@@ -3874,10 +3874,24 @@ no text gives the reason (`checkSkips`).
   `tests/suites/test_scene.nim` and 3 in `tests/suites/test_share.nim`.
 - The 27 that pass stand under a gate around a whole suite. They are 19 in `test_orrery.nim`, 4 in
   `test_arenas_frame.nim` and 4 in `test_image.nim`, under `tests/suites`.
-- The ruling of rule 17 counts 17 places in `pga_visualiser`. Of them, 16 are a test under a
-  gate, and 1 is a skip. That skip gives its reason above the head of its branch, so it passes
-  here. So knoller reports one test more than the ruling counts. The cause of the difference is
-  unmeasured (`## Open questions`).
+- The ruling of rule 17 counts 17 places in `pga_visualiser`. Of them, 16 stand under a bare
+  `when not defined(js):`, and 1 is a skip. Knoller gives 17 reports there at `16a573cc`, each a
+  test under a gate, and no skip. So the totals agree, and knoller reports one test more.
+- That test is `the sampler counts a loop of PGA calls as PGA's`, at line 153 of
+  `tests/suites/test_share.nim`. It stands under `when IS_SAMPLER_BUILT:`, inside
+  `when not defined(js):`. The constant is `defined(linux) and compileOption("stacktrace")`
+  (`src/desktop/sampler.nim:25`), so the test leaves the run on each other build. The ruling
+  names no gate but `when not defined(js):`, so its count lacks this test.
+- The other 16 reports name the gate `when not defined(js):`, as the ruling does.
+- Each skip of `tests/suites/test_picking.nim`, at lines 122 and 221, gives its reason above the
+  head of its branch, so both pass here. The ruling counts one skip, and gives no line. The page
+  that counted it cannot be read from a delegate, so which skip it counted stays unknown.
+- No commit changed the tests of `pga_visualiser` between `838611fd1`, the last `main` before the
+  ruling, and `16a573cc`. So both counts read one tree, and the difference is one of reading.
+- Verified by hand with knoller built at `b0fdc772a`, 2026-12-17. In `pga_visualiser`, it ran
+  `knoller --check --rules:skip-reason --form:line tests`. At `16a573cc` it gives the 17 reports
+  above. At `b0fdc772a` it gives 19: 18 under `when not defined(js):`, 16 of them in
+  `test_scene.nim`, and the same test under `when IS_SAMPLER_BUILT:`.
 - Cost: knoller reads the lines with a scanner, and never with a parser. A test reads from a line
   that opens with `test` and ends in `:`, and a line at its indent or shallower ends it. So a
   test on one line, as `test "a": skip()`, and a head as `test("a"):` are unread. A line of a
@@ -4202,7 +4216,6 @@ there is unverified.
 
 - Why does rule 11 make 49 routines a `func` where the ruling counts 22? `pga_visualiser` takes
   33 against 16, and `dance_ontology` 13 against 6.
-- Why does rule 17 report one test more in `pga_visualiser` than the ruling counts?
 - Nimble 0.26.2, which 2.4.0 ships, is not verified with the `?subdir=curator/knoller` form of a
   git URL. Its check needs the package list of nimble, which the proxy of the machine of a
   delegate refuses with status 405. Atlas reads the form through an override (`## Package`).
