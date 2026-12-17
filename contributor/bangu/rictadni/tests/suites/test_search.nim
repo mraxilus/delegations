@@ -1,27 +1,31 @@
-## Hold search of `search.nim` to its laws: query shows what any of its terms finds, most terms
-##   first, so entities satisfying every term lead as conjunction finds them; more tags never lose
-##   entity; lujvo term finds what its gismu find together; English finds union of meanings.
+## Hold search of `search.nim` to its laws.
+##   Query shows what any of its terms finds, most terms first. So entities satisfying every term
+##       lead as conjunction finds them.
+##   More tags never lose entity.
+##   Lujvo term finds what its gismu find together.
+##   English finds union of meanings.
 ##   CLL covers no search, so suite is `Internal:`, tests named by behaviour (Article IX.10).
 ##   Random tags draw from twelve gismu of `POOL` alone, so entities share gismu and terms find
-##     often; with every gismu of list, nearly every query would find nothing (Article IX.3).
-##   Half of queries name gismu of one entity index holds, so tag removed from it, and tag
-##     holding every gismu query names, change what query finds often; floors hold both counts.
-##   English terms are every word that keyword, hint or gloss of meaning made of `POOL` holds,
-##     enumerated whole; each may lead to gismu outside `POOL` too, which finds nothing here.
-##   Union law adds two or three entities, each tagged with gismu of one meaning of English word
-##     whose meanings hold two gismu sets, neither inside other, so union outgrows every meaning
-##     alone often; floor holds that count.
-##   Ranking law adds tag of `se` or `te` and one gismu of `POOL` to one to three names, so term
-##     holding cmavo ranks some entity often. To up to two names it adds that run inside tanru
-##     of three words; to up to two more, tanru of three holding same cmavo and gismu apart. So
-##     entity ranked by run in longer tanru alone, and entity holding both words yet unranked,
-##     come often; floors hold both counts, and count where order moved.
-##   Laws of tiers add same kind of tag, alone or inside tanru of three words, to one to three
-##     names of first pool, and its lujvo to query half time, so term holding cmavo ranks at
-##     each count of terms satisfied often; floors hold counts that make each law bite.
-##   Oracles share no code with what they check: conjunction reads gismu of tags itself, never
-##     through `find`, and ranking compares tanru as text joined by `+`, never through
-##     `positions`; text stands for tanru units only as corpus holds no `ke` and no SE after SE.
+##     often. With every gismu of list, nearly every query would find nothing (Article IX.3).
+##   Half of queries name gismu of one entity index holds. So tag removed from it, and tag
+##     holding every gismu query names, change what query finds often. Floors hold both counts.
+##   English terms are every word that keyword, hint or gloss of meaning made of `POOL`
+##       holds. They are enumerated whole. Each may lead to gismu outside `POOL` too, which finds
+##       nothing here.
+##   Union law adds two or three entities, each tagged with gismu of one meaning of English
+##       word. Meanings of that word hold two gismu sets, neither inside other. So union outgrows
+##       every meaning alone often. Floor holds that count.
+##   Ranking law adds tag of `se` or `te` and one gismu of `POOL` to one to three names. So term
+##       holding cmavo ranks some entity often. To up to two names it adds that run inside tanru
+##       of three words. To up to two more, tanru of three holding same cmavo and gismu apart. So
+##       entity ranked by run in longer tanru alone comes often. So does entity holding both
+##       words yet unranked. Floors hold both counts, and count where order moved.
+##   Laws of tiers add same kind of tag, alone or inside tanru of three words. They add it to one
+##       to three names of first pool, and its lujvo to query half time. So term holding cmavo
+##       ranks at each count of terms satisfied often. Floors hold counts that make each law bite.
+##   Oracles share no code with what they check. Conjunction reads gismu of tags itself, never
+##       through `find`. Ranking compares tanru as text joined by `+`, never through
+##       `positions`. Text stands for tanru units only as corpus holds no `ke` and no SE after SE.
 ##   Samples are drawn into pools allocated once, after one seeding per test, and served by
 ##     `served`.
 ##   Corpus holds no index of more than thirteen names: ten random, three tagged by meanings. No
@@ -177,7 +181,8 @@ proc poolSamples(english: openArray[string]): seq[Sample] =
 
 proc poolUnion(wide: openArray[string]): seq[Sample] =
   ## Draw `SAMPLES` cases into pool allocated once, each random index with two or three entities
-  ##   added, tagged with gismu of one meaning of wide English word; caller seeds first.
+  ##     added.
+  ##   Entities are tagged with gismu of one meaning of wide English word; caller seeds first.
   result = newSeqOfCap[Sample](SAMPLES)
   for _ in 1..SAMPLES:
     let term = readTerm(wide.sample)
@@ -188,8 +193,9 @@ proc poolUnion(wide: openArray[string]): seq[Sample] =
 
 proc poolRanked(english: openArray[string]): seq[Sample] =
   ## Draw `SAMPLES` cases as `poolSamples` does, then tag one to three names with `se` or `te`
-  ##   before gismu of `POOL`, alone or inside tanru of three words, and add its lujvo to query
-  ##   half time; caller seeds first.
+  ##     before gismu of `POOL`.
+  ##   Tag stands alone or inside tanru of three words. Its lujvo is added to query half time;
+  ##       caller seeds first.
   result = poolSamples(english)
   for sample in result.mitems:
     let converted = readTanru(["se", "te"].sample & "+" & POOL.sample).get
@@ -229,16 +235,16 @@ func termsGismu(words: openArray[Word]): seq[Term] =
 
 
 func isSatisfyingAll(entity: Entity, terms: openArray[Term]): bool =
-  ## Test words of tags of entity hold every gismu of some gismu set of each term; oracle of
-  ##   conjunction, sharing no code with `isSatisfying`.
+  ## Test words of tags of entity hold every gismu of some gismu set of each term.
+  ##   Oracle of conjunction, sharing no code with `isSatisfying`.
   var held: seq[Word]
   for tag in entity.tags: held.add tag.words
   terms.allIt it.alternatives.anyIt(it.allIt(it in held))
 
 
 func isRankedText(entity: Entity, terms: openArray[Term]): bool =
-  ## Test tanru of some term read as tag holding cmavo stands unbroken in some tag of entity,
-  ##   compared as text; oracle of `isRanked` while no tag holds `ke` or SE after SE.
+  ## Test tanru of some term read as tag holding cmavo stands unbroken in some tag of entity.
+  ##   Tanru is compared as text; oracle of `isRanked` while no tag holds `ke` or SE after SE.
   for term in terms:
     if not term.reading.is_tag or term.reading.tag.isGismuAlone: continue
     let run = term.reading.tag.toTanru
@@ -247,8 +253,9 @@ func isRankedText(entity: Entity, terms: openArray[Term]): bool =
 
 
 func findConjunction(index: Index, terms: openArray[Term]): seq[string] =
-  ## Find names of entities satisfying every term, ranked ones first, then rest, each tier in order
-  ##   of index; oracle of conjunction, sharing no code with `find`; none where no term given.
+  ## Find names of entities satisfying every term, ranked ones first, then rest.
+  ##   Each tier is in order of index. Oracle of conjunction, sharing no code with `find`; none
+  ##       where no term given.
   if terms.len == 0: return
   var rest: seq[string]
   for entity in index.entities:
@@ -259,8 +266,9 @@ func findConjunction(index: Index, terms: openArray[Term]): seq[string] =
 
 
 func findUnion(index: Index, terms: openArray[Term]): seq[string] =
-  ## Find names some term finds alone: most terms finding them first, then ranked before rest,
-  ##   each tier in order of index; union of queries of one term, ordered by ranking oracle.
+  ## Find names some term finds alone.
+  ##   Names that most terms find come first, then ranked before rest, each tier in order of index.
+  ##   Union of queries of one term, ordered by ranking oracle.
   let found_each = terms.mapIt(index.find([it]).names)
   for count in countdown(terms.len, 1):
     for is_ranked in [true, false]:

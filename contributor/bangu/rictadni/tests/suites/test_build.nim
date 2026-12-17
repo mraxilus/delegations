@@ -1,13 +1,13 @@
 ## Hold that driver runs before Atlas restores any package, as `koch list-packages` runs it.
-##   Regression of CI job 132944576548, as found on 2026-11-15: `koch list-packages` printed
+##   Regression of CI job 132944576548, as found on 2026-11-15. `koch list-packages` printed
 ##     nothing, and stub stopped at `test_exchanges.nim:449` with
 ##     `/bin/sh: 1: protoc: not found`.
 ##   CI installs each package that `system` prints before it restores `dependencies/`
-##     (`.github/workflows/check.yml`); driver that does not compile there prints none.
-##   Copy of project without `dependencies/` stands in for that checkout: relative import into
-##     clone resolves wherever clone stands, so compile in project itself proves nothing.
-##   Cost: copy, compile and run of driver took 1.30 s to 1.53 s over three runs on 2026-11-15,
-##     against 94.72 s for whole stub.
+##     (`.github/workflows/check.yml`). Driver that does not compile there prints none.
+##   Copy of project without `dependencies/` stands in for that checkout. Relative import into
+##     clone resolves wherever clone stands. So compile in project itself proves nothing.
+##   Cost: copy, compile and run of driver took 1.30 s to 1.53 s over three runs on
+##       2026-11-15. It stands against 94.72 s for whole stub.
 
 {.experimental: "strictFuncs".}
 
@@ -37,8 +37,8 @@ proc nameFolder(rng: var Rand): string =
 
 
 func pathsCopied(directory: string): seq[string] =
-  ## Read each entry that driver may read in project whose folder is `directory`: nimble file
-  ##   takes name of folder, so move of folder renames it, and copy follows.
+  ## Read each entry that driver may read in project whose folder is `directory`.
+  ##   Nimble file takes name of folder, so move of folder renames it, and copy follows.
   @PATHS_COPIED & (directory.lastPathPart & ".nimble")
 
 
@@ -76,9 +76,9 @@ suite "Driver before restore of packages":
 
 
   test "Copy holds nimble file of project under each folder name, as move gives":
-    #  Guard against regression of #939, as found on 2026-11-15: on branch that moves this folder to
-    #    `contributor/bangu/rictadni`, copy stopped with
-    #    `OSError: No such file or directory: …/rictadni/lojban_tagger.nimble`.
+    #  Guard against regression of #939, as found on 2026-11-15.
+    #    On branch that moves this folder to `contributor/bangu/rictadni`, copy stopped with
+    #        `OSError: No such file or directory: …/rictadni/lojban_tagger.nimble`.
     #    Domain: old name, new name, and seeded names of form `[a-z][a-z0-9_]*`.
     var
       rng = initRand(SEED_NAMES)

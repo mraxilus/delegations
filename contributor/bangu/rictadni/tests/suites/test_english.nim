@@ -1,12 +1,13 @@
 ## Hold English leading to gismu against `english.nim`: tokens, keywords, glosses and phrases.
-##   CLL defines no English, so every suite is internal and every test is named by behaviour
-##     (Article IX.10); comment on each check names law it holds.
-##   Examples are lines of lists as committed (`cukta`, `ci'erkei`); laws run exhaustively over
-##     every meaning, every gismu and every lujvo line, and over pool of seeded meanings, each
-##     with its tokens shuffled, that iterator serves (Article IX.3, STYLE.md §6).
+##   CLL defines no English. So every suite is internal and every test is named by behaviour
+##     (Article IX.10). Comment on each check names law it holds.
+##   Examples are lines of lists as committed (`cukta`, `ci'erkei`). Laws run exhaustively over
+##       every meaning, every gismu and every lujvo line. They run too over pool of seeded
+##       meanings that iterator serves (Article IX.3, STYLE.md §6). Each meaning of pool has its
+##       tokens shuffled.
 ##   Words of lujvo line come two ways: parts named, and word read. For lojban notation, laws
 ##     hold one way against other. English notation names no word, so meaning comes from reader
-##     itself there, and reader is held to keywords its parts write instead.
+##     itself there. Reader is held to keywords its parts write instead.
 ##   Corpus does not cover yet: phrases of three words or more, and English no list holds.
 
 {.experimental: "strictFuncs".}
@@ -28,20 +29,21 @@ const  #  Fix sample counts, floors and fixtures of laws of English.
     ## Bound from below count of those holding two distinct tokens or more, that phrase law reads:
     ##   230 read at seed `0`; keyword and hint mostly hold one word, many glosses several.
   FLOOR_FOUND = 4700
-    ## Bound from below meanings whose English holds token, that completeness law reads: 4815 of
-    ##   4838 read; 23 keywords hold digits or function words alone.
+    ## Bound from below meanings whose English holds token, that completeness law reads.
+    ##   4815 of 4838 read; 23 keywords hold digits or function words alone.
   FLOOR_READ_LOJBAN = 2950
-    ## Bound from below lines of lojban notation whose parts are listed words ending in gismu: 3038
-    ##   of 3044 read; rest name compound cmavo or English, as `LUJVO_READ_ODD` pins.
+    ## Bound from below lines of lojban notation whose parts are listed words ending in gismu.
+    ##   3038 of 3044 read; rest name compound cmavo or English, as `LUJVO_READ_ODD` pins.
   FLOOR_READ_ENGLISH = 740
     ## Bound from below lines of English notation whose word reads: 755 of 758 read.
   FLOOR_MEANINGS_CMAVO = 600
     ## Bound from below meanings whose tanru holds cmavo, which ruling admits: 653 of 5491 read.
   FLOOR_KEYWORD = 600
-    ## Bound from below lines of English notation whose words carry keywords parts write, case and
-    ##   hyphens aside: 631 of 755 that read. Rest write phrase for cmavo (`2nd-place-of` for `se`),
-    ##   synonym (`old` for `slabu`), misspell, name gismu in lojban, name rafsi of other gismu
-    ##   (`sakybasti` spells `sak` of `sakci`), or list other count of parts (`LUJVO_PARTS_ODD`).
+    ## Bound from below lines of English notation whose words carry keywords parts write.
+    ##   Case and hyphens stand aside. 631 of 755 that read. Rest write phrase for cmavo
+    ##       (`2nd-place-of` for `se`), synonym (`old` for `slabu`), or misspell. Or they name gismu
+    ##       in lojban, or name rafsi of other gismu (`sakybasti` spells `sak` of `sakci`). Or they
+    ##       list other count of parts (`LUJVO_PARTS_ODD`).
   LUJVO_PARTS_ODD = ["tolmipygau", "vikmau"]
     ## Hold lines of English notation whose parts and words differ in count; list data, not reader.
     ##   `tolmipygau` writes `secret` and `do` for `to'e`, `mipri` and `gasnu`.
@@ -63,8 +65,8 @@ const  #  Fix sample counts, floors and fixtures of laws of English.
     ## Bound from below lines of English notation whose parts are all keywords, which exact
     ##   law reads.
   LUJVO_KEYWORDS_ODD = ["natmyrgu'e", "tolmipygau"]
-    ## Hold lines of English notation whose parts are all keywords, yet whose word reads as no tag
-    ##   of those keywords in order; list data, not reader.
+    ## Hold lines of English notation whose parts are all keywords; list data, not reader.
+    ##   Yet word of each reads as no tag of those keywords in order.
     ##   `natmyrgu'e` holds `r` after `natmy`, which fits no rafsi; `natmygu'e` would read.
     ##   `tolmipygau` holds `tol` of cmavo `to'e`, which its parts leave out.
   DIGITS = ["bi", "ci", "mu", "no", "pa", "re", "so", "vo", "xa", "ze"]
@@ -149,7 +151,7 @@ suite "Internal: English":
 
 
   test "Every function word is dropped, since list is sorted for binary search":
-    # Regression: `english.nim` held `something` before `someone`, so binary search missed
+    # Regression: `english.nim` held `something` before `someone`. So binary search missed
     #   `someone`, and `meanings` of it found 62.
     check WORDS_FUNCTION.isSorted  # binary search reads sorted list
     check "someone".toTokens.len == 0  # case as found: search missed it

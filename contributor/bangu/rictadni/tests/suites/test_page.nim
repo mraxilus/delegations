@@ -1,6 +1,7 @@
 ## Hold that build of tag page fills worked example `alice` of `tools/examples.nim` into real
-##   shell `pages/tagger.html`, text and answer each once, escaped; native build, no store.
-##   `tests/browser/suite_page.nim` holds that page shows what build put in; this suite holds
+##     shell `pages/tagger.html`.
+##   Build fills text and answer each once, escaped; native build, no store.
+##   `tests/browser/suite_page.nim` holds that page shows what build put in. This suite holds
 ##     which example that is, so page names `alice` and shows `alice`.
 
 {.experimental: "strictFuncs".}
@@ -21,8 +22,9 @@ const  #  Locate shell, and name example page shows.
 
 
 func escapedSuite(text: string): string =
-  ## Escape text for content of element, as build escapes it; sibling of `escapedSuite` of
-  ##   `test_suggester.nim`, written apart so test reads no code it tests (II.9).
+  ## Escape text for content of element, as build escapes it.
+  ##   Sibling of `escapedSuite` of `test_suggester.nim`, written apart so test reads no code it
+  ##       tests (II.9).
   text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ("\"", "&quot;"))
 
 
