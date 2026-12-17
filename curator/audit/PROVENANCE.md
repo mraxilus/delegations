@@ -4391,8 +4391,8 @@ option a. `rulingsIn` reads a ruling where `GUIDE.md` says. Rejected: a claim of
   chances fail the sign-off check. A later `a` reads as an article, so `D1 b, unless a is cheaper`
   rules `b`. Assumed: a harness may write a typed `/rule` in tags, as `suites/test_hooks.nim`
   models, though each transcript read on 2026-12-14 holds plain text.
-- Verified by `suites/test_hooks.nim` and `suites/test_claims_log.nim`. By hand on 2026-12-14,
-  `koch hook stop` at `dbdd9a8f6` wrote one row for `/rule 35D1 b` and committed the log alone. A
+- Verified by `suites/test_hooks.nim` and `suites/test_claims_log.nim`. By hand on 2026-12-17,
+  `koch hook stop` at `eafaaacb0` wrote one row for `/rule 35D1 b` and committed the log alone. A
   second stop and a reply wrote none.
 
 **The branch of the checkout names the log, in the scope that its role may write.**
