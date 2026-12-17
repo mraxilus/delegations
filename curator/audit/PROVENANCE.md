@@ -2068,7 +2068,7 @@ pin 2.4.4, the second patch release of 2.4. Each project keeps up with the patch
 series, security fixes first, as the Architect asked on 2026-11-26. Nothing fails while a pin
 lags, and a project leaves the series only when the Architect asks.
 
-- Verified by `nim r koch check` on Nim 2.4.4, 2026-12-17: each curator suite passes, 0 findings.
+- Verified by each job of `check.yml` at `061b3083`, 2026-12-17, with each curator suite on 2.4.4.
 - Atlas moved with the toolchain, from 0.14.7 to 0.16.3. Its claims below were verified on 0.14.7.
   On 0.16.3 a restore of assayer joins `srcDir` to the root of the clone, warns that the remote
   differs, and `atlas changed` exits 0, 2026-11-26. Nim 2.4.4 ships the same Atlas, at `fa19ace5`,
@@ -2216,7 +2216,7 @@ before koch reads the exit of `atlas changed`.
 - Cost: koch parses the lock at each restore, beside `rep` and `changed`, which each parse it too.
   One parse of koch serves both demands.
 - Cost: one run of git for each item of each lock, at each restore. Its time is unmeasured on Nim
-  2.4.2, the pin of the audit (VII.6).
+  2.4.4, the pin of the audit (VII.6).
 - Verified by `suites/test_dependencies.nim` over a project with and without the directory, and
   over a lock that is not JSON. It also holds a checkout at the commit of its lock, at another
   commit and at none, through real git.
@@ -2303,7 +2303,7 @@ the lock. Git gives it as `git rev-list --count <commit>..origin/main -- <folder
   one package there (`curator/assayer/PROVENANCE.md`, Package).
 - Cost: git lists the tree once and reads the base once. It then runs two times for each item of
   this repository, and once more for each item whose folder the base no longer holds. Its time is
-  unmeasured on Nim 2.4.2, the pin of the audit (VII.6).
+  unmeasured on Nim 2.4.4, the pin of the audit (VII.6).
 - Verified by `suites/test_lags.nim`, for each form of address and each line, and by real git on a
   throwaway repository. There it holds a move of the folder, a branch past the base, and each record
   that changes alone. Verified by `suites/test_hooks.nim`: the start hook prints the lines after the

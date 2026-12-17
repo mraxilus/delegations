@@ -1474,7 +1474,7 @@ as `koch fix` runs it, and holds the exact output and a second run that writes n
 - Each case asks the parser of the compiler that builds the suite, 2.4.4 in the job of knoller. A
   case with glyph operators asks it too. Commit `27763495` gave the same verdict on each such case,
   verified by hand, 2026-10-05, and 2.4.0 gives it, verified by hand, 2026-10-29. 2.4.4 gives it
-  too, verified by `nim r koch check` with Nim 2.4.4 on `PATH`, 2026-12-17.
+  too, verified by the jobs of `check.yml` at `061b3083`, 2026-12-17.
 - The case of `test_mesh.nim` (#521) leaves no finding under the present rules, because spacing
   now fixes `)*radius`. So it holds that each report on its lines prints at its line as given.
   `suites/test_command.nim` holds a finding left at its line as given.
@@ -1492,8 +1492,8 @@ as `koch fix` runs it, and holds the exact output and a second run that writes n
 **`tokens.nim` keeps the rules of the lexer of the compiler.** A run of operator characters is one
 operator. A `-` before a digit opens a number after a space or an opening bracket.
 
-- The glyphs are the largest set that a pinned compiler reads, that of 2.4.0 to 2.4.4. It adds
-  `☆ ⟑ ⟇ ⩓ ⩔ ■ □` to the glyphs of 2.2.12, and commit `27763495` reads the same set as 2.4.0.
+- The glyphs are the largest set that a pinned compiler reads, that of 2.4.0, 2.4.2 and 2.4.4. It
+  adds `☆ ⟑ ⟇ ⩓ ⩔ ■ □` to the glyphs of 2.2.12, and commit `27763495` reads the same set as 2.4.0.
   Verified by hand, 2026-10-29, in the source of each lexer. `unicodeOprLen` of the lexer is the
   same bytes in 2.4.2, verified by hand, 2026-11-26. The lexer of 2.4.4 is the same bytes as that
   of 2.4.2, verified by `diff`, 2026-12-17.
