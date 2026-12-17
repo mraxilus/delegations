@@ -13,8 +13,12 @@ Origin: a curator project, from the brief of the Architect. It runs each test fi
 configuration of its testament header, and all the runs go in parallel. There is no vendored
 source.
 
-The reference for each rule of testament is its source at the pin of this project, Nim 2.4.2.
-Its `testament/specs.nim` and `testament/testament.nim` are the same bytes as in 2.4.0.
+The reference for each rule of testament is its source at the pin of this project, Nim 2.4.4.
+Its `testament/specs.nim` is the same bytes as in 2.4.0. Its `testament/testament.nim` keeps each
+line of 2.4.0, and adds an import and two routines that end a command after a timeout. Only the
+test of nimble packages reaches them, in the `categories.nim` that it includes. Verified by `diff`
+of 2.4.0, 2.4.2 and 2.4.4, 2026-12-17.
+
 The header comes from `testament/specs.nim`, and the command and the verdict come from
 `testament/testament.nim`. Testament takes `--ic`, which is off by default, and which adds
 `--ic:on` to the command of each C and C++ run. Assayer takes no such option, so it builds the
@@ -69,7 +73,7 @@ first commit that carries the version of knoller.
   repository. `atlas rep` restored the lock into a fresh clone, `atlas changed` exited 0, and a
   program that imports `compilers` and `pins` built and ran. Each rejected form failed as this
   section says.
-- Atlas 0.16.3, of Nim 2.4.2, writes the git hash of the compiler beside its version in
+- Atlas 0.16.3, of Nim 2.4.2 and 2.4.4, writes the git hash of the compiler beside its version in
   `nimVersion`, where 0.14.7 wrote the version alone. A lock in the old form warns of a mismatch
   at each restore. Verified by `atlas install` and `atlas pin`, 2026-11-26: the restore warns no
   more, `atlas changed` exits 0, and `nim.cfg` keeps each byte.
@@ -312,10 +316,10 @@ Both start from an empty cache, on one file that lists the 8 configurations. Ass
 
 ## Toolchain
 
-**The compiler is pinned exactly at 2.4.2**: `requires "nim == 2.4.2"` in `assayer.nimble`. The pin
+**The compiler is pinned exactly at 2.4.4**: `requires "nim == 2.4.4"` in `assayer.nimble`. The pin
 is the pin of this project, and it moves apart from the pin of knoller. Assayer compiles the knoller
-of its lock with its own compiler, so its suites verify that pair. Verified by the jobs of
-`check.yml` on the runner at `d4f7e2b1`, 2026-11-26: the suites pass on 2.4.2.
+of its lock with its own compiler, so its suites verify that pair. Verified by `nim r koch check`
+with Nim 2.4.4 on `PATH`, 2026-12-17: the suites pass on 2.4.4.
 
 ## Rules audits
 

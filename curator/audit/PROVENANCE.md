@@ -2064,15 +2064,15 @@ workflows state a version. Verified by `suites/test_toolchain.nim` over both pat
 
 **A pin moves on evidence, and the evidence is a run rather than a release note.** Nim assigns
 no CVE, so the reason to move is what the release notes carry, or a ruling. The curator projects
-pin 2.4.2, the first patch release of 2.4. Each project keeps up with the patch releases of that
+pin 2.4.4, the second patch release of 2.4. Each project keeps up with the patch releases of that
 series, security fixes first, as the Architect asked on 2026-11-26. Nothing fails while a pin
 lags, and a project leaves the series only when the Architect asks.
 
-- Verified by `check.yml` on the runner at `d4f7e2b1`, 2026-11-26: the suites of audit, knoller,
-  assayer and probe pass on 2.4.2, and `nim r koch check` gives 0 findings.
+- Verified by `nim r koch check` on Nim 2.4.4, 2026-12-17: each curator suite passes, 0 findings.
 - Atlas moved with the toolchain, from 0.14.7 to 0.16.3. Its claims below were verified on 0.14.7.
   On 0.16.3 a restore of assayer joins `srcDir` to the root of the clone, warns that the remote
-  differs, and `atlas changed` exits 0, 2026-11-26.
+  differs, and `atlas changed` exits 0, 2026-11-26. Nim 2.4.4 ships the same Atlas, at `fa19ace5`,
+  and a restore with it keeps each byte of `nim.cfg`, the nimble file and the lock, 2026-12-17.
 - Cost: koch compiles under each pin, as each project installs its own, which the matrix shows.
 
 **Two mechanisms name a pin that lags, and neither blocks a branch** (CURATOR.md, duty 8).

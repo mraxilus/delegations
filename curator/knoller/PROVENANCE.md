@@ -1374,7 +1374,8 @@ in folder alone, and the pass runs each once.
   reads the edited file or a module it imports. A stale key would give a false finding.
 - Cost: the `nim.cfg` and `config.nims` of `~/.config/nim`, which the compiler reads for each entry,
   can also read the folder where the run starts, as above. The pass does not look for them. The
-  `config/config.nims` of the toolchain also runs for each entry, and in 2.4.2 it reads no folder.
+  `config/config.nims` of the toolchain also runs for each entry. It reads no folder in 2.4.2, and
+  2.4.4 keeps its bytes, verified by `cmp`, 2026-12-17.
 
 **A rename that text refuses asks no compiler (`planText` of `rewrites.nim`).** Text refuses a new
 name that is a keyword or `result`. It also reads the declaring file, where that file is the first
@@ -1470,10 +1471,10 @@ as `koch fix` runs it, and holds the exact output and a second run that writes n
   2026-11-20: each fails with knoller at `d6bc8979`, before those rules.
 - A case keeps its domain test in the suite of its rule, which holds the rule over many inputs.
   The regression suite holds that the case as found is fixed. Neither one alone holds both.
-- Each case asks the parser of the compiler that builds the suite, 2.4.2 in the job of knoller. A
+- Each case asks the parser of the compiler that builds the suite, 2.4.4 in the job of knoller. A
   case with glyph operators asks it too. Commit `27763495` gave the same verdict on each such case,
-  verified by hand, 2026-10-05, and 2.4.0 gives it, verified by hand, 2026-10-29. 2.4.2 gives it
-  too, verified by the jobs of `check.yml` on the runner at `d4f7e2b1`, 2026-11-26.
+  verified by hand, 2026-10-05, and 2.4.0 gives it, verified by hand, 2026-10-29. 2.4.4 gives it
+  too, verified by `nim r koch check` with Nim 2.4.4 on `PATH`, 2026-12-17.
 - The case of `test_mesh.nim` (#521) leaves no finding under the present rules, because spacing
   now fixes `)*radius`. So it holds that each report on its lines prints at its line as given.
   `suites/test_command.nim` holds a finding left at its line as given.
@@ -1491,10 +1492,11 @@ as `koch fix` runs it, and holds the exact output and a second run that writes n
 **`tokens.nim` keeps the rules of the lexer of the compiler.** A run of operator characters is one
 operator. A `-` before a digit opens a number after a space or an opening bracket.
 
-- The glyphs are the largest set that a pinned compiler reads, that of 2.4.0 and 2.4.2. It adds
+- The glyphs are the largest set that a pinned compiler reads, that of 2.4.0 to 2.4.4. It adds
   `☆ ⟑ ⟇ ⩓ ⩔ ■ □` to the glyphs of 2.2.12, and commit `27763495` reads the same set as 2.4.0.
   Verified by hand, 2026-10-29, in the source of each lexer. `unicodeOprLen` of the lexer is the
-  same bytes in 2.4.2, verified by hand, 2026-11-26.
+  same bytes in 2.4.2, verified by hand, 2026-11-26. The lexer of 2.4.4 is the same bytes as that
+  of 2.4.2, verified by `diff`, 2026-12-17.
 - Cost: where code on a pin that reads fewer glyphs spells one of them in a name, the scan reads
   it otherwise than that compiler. No code on 2.2.12 did, verified by hand, 2026-10-29.
 - Verified by `suites/test_tokens.nim`. Verified by hand over the tree, 2026-10-02: each byte of
