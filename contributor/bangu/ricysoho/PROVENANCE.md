@@ -3955,14 +3955,14 @@ ni'o **le gunka cu tcidu ro ju'agri pa roi gi'e ralte ro ju'agri poi pu se tcidu
   .i le se jdima cu du lo nu pa jufra poi pa kunti linji cu katna ke'a cu binxo re jufra
   .i le pamoi bivjetka pe ro lerfu cu jarco le klani be lo bivjetka ki'u lo nu `runeLenAt` cu fukpi
       le selci'a ne'i `JavaScript` Verified by `suites/test_editor.nim`.
-  .i pa pagbu be lo se spuda cu se benji ba lo nu tcidu pa ju'agri
-      Verified by `browser/suite_editor.nim`.
-  .i le gunka cu tcidu ro ju'agri poi se viska pu ro drata Verified by `suites/test_editor.nim`.
+  .i pa pagbu cu se benji ba lo nu tcidu pa ju'agri Verified by `browser/suite_editor.nim`.
+  .i le gunka cu tcidu ro ju'agri poi se viska pu ro drata Verified by `browser/suite_editor.nim`.
   .i le gunka cu benji le bavla'i pagbu ba lo nu le papri cu pixra le romoi pagbu to `#1430` toi
   .i de'i `2026-12-17` ne'i `headless Chromium` le pamoi pagbu pe `Alice` cu klama ze'a `208 ms` ce
       `244 ms` ca `6b9bf2c3f`
-  .i le gunka cu tcidu ro ju'agri ze'a `134.2 s` ce `138.7 s` gi'e pilno ze'a `25.9 s` ce `26.2 s`
-      le papri lo nu pixra ro pagbu
+  .i le gunka cu tcidu ro ju'agri ze'a `134.2 s` ce `138.7 s`
+  .i va'o lo nu no pagbu cu se benji kei le gunka cu tcidu ro ju'agri ze'a `135.0 s` ce `136.0 s`
+  .i le papri cu pilno ro pagbu ze'a `25.9 s` ce `26.2 s`
 
 ni'o **le papri cu vasru le selfi'i pe `Alice` va'o lo nu le stopapri cu zvati to `#1382D7` toi**
     Verified by `suites/test_samples.nim`.
