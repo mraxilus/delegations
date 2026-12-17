@@ -1876,7 +1876,9 @@ suite "Hooks":
     check checkSignoff(head & blocks & others & fact & tail, BRANCH)
       .messages.anyIt("got `#310D2` after `#310D1`" in it)  # several roles after one
     check checkSignoff(head & blocks & workaround & others & fact & tail, BRANCH)
-      .messages.anyIt("got `#310D2` after `#310D3`" in it)  # latest class above, not next one
+      .messages.anyIt("got `#310D2` after `#310D3`" in it)  # several roles after workaround
+    check checkSignoff(head & fact & blocks & workaround & tail, BRANCH)
+      .messages.anyIt("got `#310D3` after `#331D1`" in it)  # highest class above, not last one
     let twin = blocks.replace("#310D1", "#310D4")
     check checkSignoff(head & twin & blocks & fact & tail, BRANCH)
       .messages == newSeq[string]()  # one class keeps order of delegate
@@ -1887,6 +1889,8 @@ suite "Hooks":
       .messages.anyIt("gives class and home" in it)
     check checkSignoff(head & blocks & fact & unread & tail, BRANCH)
       .messages.allIt("by class" notin it)
+    check checkSignoff(head & fact & unread & blocks & tail, BRANCH)
+      .messages.anyIt("got `#310D1` after `#331D1`" in it)  # unread class keeps class above
 
 
   test "sign-off decision reads label of each option and its pick through bold (#844)":
