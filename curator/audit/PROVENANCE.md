@@ -3833,7 +3833,8 @@ rule line `---` that opens the work on #844. The work ends where `Summary` start
   decision blocks this delegate. Then the line gives the short head and `pushed` or
   `not pushed`, and nothing more. The bold line of each pull request gives its state and its run.
 - The block holds no brief line, by the choice of the Architect, until the Architect trials the
-  coordinator. No check reports a line above the rule line, so reading holds this rule.
+  coordinator. No check reports a line above the rule line, so reading holds this rule. Verified
+  by hand through the built hook, 2026-11-14: a brief line under the role line passes.
 - A decision is a short paragraph (#1433). Its bold heading holds the marker, the name, a period and
   the question, then a first sentence of class and home. Options, a prediction, a recommendation and
   the cost of delay follow. A heading opens a paragraph, and any other passes unread.
