@@ -1,7 +1,7 @@
 ## Run `suggester`: read passage, ask service or exchange, print gismu checked against lists.
-##   `nim r tools/build.nim suggester` compiles it to `binaries/suggester`, with TLS; steps are
-##   in `suggestions.nim` and transport in `exchanges.nim`, which this file wires to
-##   environment, sockets, files and streams.
+##   `nim r tools/build.nim suggester` compiles it to `binaries/suggester`, with TLS.
+##   Steps are in `suggestions.nim` and transport in `exchanges.nim`.
+##   This file wires them to environment, sockets, files and streams.
 ##
 ##   |---------------------------|--------------------------------------------------------|
 ##   | Usage                     | Effect                                                 |
@@ -16,104 +16,130 @@
 ##   | --serve[:<port>]          | serve tag page on loopback; each text posted runs this |
 ##   |                           | binary on it, under same mode, and page shows report   |
 ##   |---------------------------|--------------------------------------------------------|
-##   Exit: 0 gismu printed, 1 none kept and each failure named, 2 usage, input or settings error,
-##     nothing sent.
+##   Exit: 0 gismu printed, 1 none kept and each failure named, 2 usage, input or settings error.
+##   Exit 2 sends nothing.
 ##
-##   Standard output gets each gismu kept, one to line, in order of answer, so
-##     `tagger tag <name> $(suggester ...)`, unquoted, takes each as tag: gismu holds five letters,
-##     so no glob or space enters split; report goes to standard error.
-##   Argument opening with `-`, but `-` alone, is flag before text and after it, unless `--`
-##     came first; flag usage does not take exits 2 before any setting, credential or socket, so
-##     mistyped flag never goes out as passage of paid request.
+##   Standard output gets each gismu kept, one to line, in order of answer.
+##   So `tagger tag <name> $(suggester ...)`, unquoted, takes each as tag.
+##   Gismu holds five letters, so no glob or space enters split.
+##   Report goes to standard error.
+##   Argument opening with `-`, but `-` alone, is flag before text and after it.
+##   That holds unless `--` came first.
+##   Flag usage does not take exits 2 before any setting, credential or socket.
+##   So mistyped flag never goes out as passage of paid request.
 ##     Cost: text holding word opening with `-`, but `-` alone, needs `--` before it.
-##   One argument shaped as http or https URL, one token naming host (`isShapedURL`), is page,
-##     never text: one `isURL` refuses exits 2 naming URL, before any setting, so mistyped port or
-##     host never goes out as passage of paid request. Problem names port rule where port alone
-##     fails (`isPortFaulty`), else rule of authority, as RFC 3986 section 3.2 splits it.
+##   One argument shaped as http or https URL, one token naming host (`isShapedURL`), is page.
+##   It is never text: one `isURL` refuses exits 2 naming URL, before any setting.
+##   So mistyped port or host never goes out as passage of paid request.
+##   Problem names port rule where port alone fails (`isPortFaulty`).
+##   Else it names rule of authority, as RFC 3986 section 3.2 splits it.
 ##     Cost: such text goes as passage only through `-`.
-##   Text given that reads as tag already asks no service, so it needs no credential, and prints
-##     gismu of that tag, each once, cmavo left out; text given whose passage holds no visible
-##     character (`isBlank`) once cut at `BYTES_PASSAGE_MAX`, as model reads it, exits 2, as page
-##     holding none gives no text.
+##   Text given that reads as tag already asks no service, so it needs no credential.
+##   It prints gismu of that tag, each once, cmavo left out.
+##   Text given whose passage holds no visible character (`isBlank`) exits 2.
+##   Blank is judged once passage is cut at `BYTES_PASSAGE_MAX`, as model reads it.
+##   Page holding none gives no text likewise.
 ##     Cost: text is read into passage twice, once to test it and once to send it.
 ##     Cost: text of rarer default-ignorables alone, as U+180E, is not blank (`RANGES_BLANK`), so
 ##       it goes out.
-##   `-` reads text from standard input, so it never stands on command line, which `ps` shows
-##     every user; at most `BYTES_PAGE_MAX` bytes, as page, else exit 2. Text read goes as text
-##     given: shortcut, passage, request; URL it holds is text, never fetched.
-##     Cost: page is fetched only from argument, so its URL stands on command line, token of its
-##       query included; URL given to `-` is tagged as text.
-##   Service, endpoint, model, effort, workspace and credential come from environment on each
-##     run, as index path does for `tagger`: credential exists only at run time, and rest must
-##     agree with it (Article II.2). Credential is read from `RICTADNI_API_KEY`, then from
-##     usual name of service; report names variable, never value. `ANTHROPIC_BASE_URL` is never
-##     read.
-##   Each variable still reads under its name before project took name `rictadni`, opening
-##     `LOJBAN_TAGGER_`, where new name is empty, as D1 on #946 ruled; problem names variable read.
-##   Usual name of service is read only where endpoint has host of default endpoint of service,
-##     compared without case: key exported for other tools never goes to other host, which
-##     reads `RICTADNI_API_KEY` alone, as `chat` does.
-##   `RICTADNI_WORKSPACE` names workspace `claude` sends as `anthropic-workspace-id`, which
-##     key scoped to no workspace needs on every request; ID of `wrkspc_` and visible ASCII
-##     alone, at most `BYTES_WORKSPACE_MAX` bytes, so no line break reaches header. Other service
-##     refuses any value. It stays out of stamp, so exchange replays under any workspace.
-##   Second binary, not verb of `tagger`: `-d:ssl` loads libssl when program starts, so every
-##     verb of `tagger` would need it; Architect chose second binary.
+##   `-` reads text from standard input, so it never stands on command line.
+##   `ps` shows that line to every user.
+##   It reads at most `BYTES_PAGE_MAX` bytes, as page, else exit 2.
+##   Text read goes as text given: shortcut, passage, request; URL it holds is text, never fetched.
+##     Cost: page is fetched only from argument, so its URL stands on command line.
+##     Token of its query stands there too; URL given to `-` is tagged as text.
+##   Service, endpoint, model, effort, workspace and credential come from environment on each run.
+##   Index path does so for `tagger` too.
+##   Credential exists only at run time, and rest must agree with it (Article II.2).
+##   Credential is read from `RICTADNI_API_KEY`, then from usual name of service.
+##   Report names variable, never value.
+##   `ANTHROPIC_BASE_URL` is never read.
+##   Each variable still reads under its name before project took name `rictadni`.
+##   That name opens `LOJBAN_TAGGER_`, and is read where new name is empty, as D1 on #946 ruled.
+##   Problem names variable read.
+##   Usual name of service is read only where endpoint has host of default endpoint of service.
+##   Host is compared without case.
+##   So key exported for other tools never goes to other host.
+##   Other host reads `RICTADNI_API_KEY` alone, as `chat` does.
+##   `RICTADNI_WORKSPACE` names workspace `claude` sends as `anthropic-workspace-id`.
+##   Key scoped to no workspace needs it on every request.
+##   It is ID of `wrkspc_` and visible ASCII alone, at most `BYTES_WORKSPACE_MAX` bytes.
+##   So no line break reaches header.
+##   Other service refuses any value.
+##   It stays out of stamp, so exchange replays under any workspace.
+##   Second binary, not verb of `tagger`: `-d:ssl` loads libssl when program starts.
+##   So every verb of `tagger` would need it; Architect chose second binary.
 ##     Cost: second build and binary to ship, and tags from service run two programs, as
 ##       `tagger tag <name> $(suggester ...)` composes them.
-##   Page redirects are followed here, at most `COUNT_REDIRECTS_MAX`, choosing proxy again for
-##     each hop; https never falls to http, and URL seen twice ends loop. Service redirect is
-##     never followed, so credential stays with its endpoint.
-##     Refusal of redirect names location or URL seen twice by scheme, host, port and path alone
-##       (`dropSecrets`), as report names page URL, so token in user part, query or fragment,
-##       which page may give, never reaches report. Cost: token held in path is named.
-##   Record mode makes its directory before it reads or sends, so directory it cannot make refuses
-##     run with `Replay`, and nothing is paid for; exchange file it cannot write after reply is
-##     named in note, and gismu still print. Cost: failed send leaves empty directory behind.
-##   Record mode replays service reply holding answer model produced (`isAnswered`), never by
-##     status alone: tags, and failure of answer itself, replay, so no answer is paid twice;
-##     refusal, error by status or inside 2xx, redirect, and body cut, coded or holding no JSON
-##     object go out again, as OpenRouter answers 200 holding provider error, which it does not
-##     bill and which passes, and as refusal names model to retry where fallback was skipped.
-##     Cost: refusal service bills, in category `bio`, `frontier_llm` or `reasoning_extraction`,
-##       or after partial output, is paid again on each record run.
+##   Page redirects are followed here, at most `COUNT_REDIRECTS_MAX`.
+##   Proxy is chosen again for each hop.
+##   Https never falls to http, and URL seen twice ends loop.
+##   Service redirect is never followed, so credential stays with its endpoint.
+##     Refusal of redirect names location or URL seen twice by scheme, host, port and path alone.
+##     It does so by `dropSecrets`, as report names page URL.
+##     So token in user part, query or fragment, which page may give, never reaches report.
+##     Cost: token held in path is named.
+##   Record mode makes its directory before it reads or sends.
+##   So directory it cannot make refuses run with `Replay`, and nothing is paid for.
+##   Exchange file it cannot write after reply is named in note, and gismu still print.
+##   Cost: failed send leaves empty directory behind.
+##   Record mode replays service reply holding answer model produced (`isAnswered`).
+##   It never replays by status alone.
+##   Tags, and failure of answer itself, replay, so no answer is paid twice.
+##   Refusal, error by status or inside 2xx, and redirect go out again.
+##   So does body cut, coded or holding no JSON object.
+##   OpenRouter answers 200 holding provider error, which it does not bill and which passes.
+##   Refusal names model to retry where fallback was skipped.
+##     Cost: refusal service bills is paid again on each record run.
+##     That is refusal in category `bio`, `frontier_llm` or `reasoning_extraction`.
+##     Or it is refusal after partial output.
 ##     Cost: recorded reply is read twice, once to choose and once to report.
-##   Exchange files hold passage, page and reply, so they stay private: record mode makes each
-##     directory it makes with mode `0700`, and writes each exchange file with mode `0600` to new
-##     sibling, refusing file or link there, before rename.
+##   Exchange files hold passage, page and reply, so they stay private.
+##   Record mode makes each directory it makes with mode `0700`.
+##   It writes each exchange file with mode `0600` to new sibling, refusing file or link there.
+##   Then it renames sibling.
 ##     Cost: no other user, group included, reads exchange file; sharing one takes copy or `chmod`.
-##   Record and replay refuse directory every user may write, as `/tmp`, before any read or send,
-##     since other user could plant link where exchange file goes.
-##     Path of exchange file joins directory and name as written, and each parent made is
-##       directory cut at its last `/`, never normalized, so kernel resolves what that check
-##       stats, where `joinPath` and `parentDir` drop `<link>/..` lexically.
+##   Record and replay refuse directory every user may write, as `/tmp`, before any read or send.
+##   Other user could plant link where exchange file goes.
+##     Path of exchange file joins directory and name as written.
+##     Each parent made is directory cut at its last `/`, never normalized.
+##     So kernel resolves what that check stats.
+##     `joinPath` and `parentDir` drop `<link>/..` lexically instead.
 ##       Cost: path named keeps `.` and `..` as written.
 ##     Cost: owner of directory, and members of group that may write it, are trusted.
-##   Exchange file is read only where it stands at its path itself: link there, as clone or archive
-##     keeps it, is refused before read, never followed, so no file outside directory is read,
-##     nor its first line echoed.
+##   Exchange file is read only where it stands at its path itself.
+##   Link there, as clone or archive keeps it, is refused before read, never followed.
+##   So no file outside directory is read, nor its first line echoed.
 ##     Cost: exchange file kept as link on purpose is refused.
-##   Exchange file past its request, cap of its body and `BYTES_FIELDS_MAX` is refused before it
-##     is read, and body past its cap once read, so replay holds no more than send would.
-##     Caps held by test "exchange past its caps is refused: file before it is read, and body
-##       past its cap" of `test_suggester.nim`; memory, by test "exchange and input past their
-##       caps are refused unread, under cap of address space" there.
-##     Record writes no file past those caps, naming it in note, so no run writes file later run
-##     refuses. Cost: reply whose head passes `BYTES_FIELDS_MAX`, less frame and keys of fields,
-##     goes unrecorded, so each record run sends it again.
-##     Exchange file that stands but cannot be read is refused with `Replay`, never traceback, as
-##       test "exchange file that stands but cannot be read exits 1 with `Replay`, never
-##       traceback" of `test_suggester.nim` holds where suite runs as user other than root.
-##     Cost: exchange file past its caps, or unreadable, fails record run too, sending nothing,
-##       until removed by hand.
-##   Request of service exchange, which stamp names and exchange file keeps, is `POST` and endpoint,
-##     line break, then body (`requestService` of `exchanges.nim`, which `tools/examples.nim`
-##     builds by too), so exchange replays for its endpoint alone; request of page hop is `GET`
-##     and URL. Credential stays out, so exchange replays under any credential.
-##     Cost: endpoint is kept as written, so same endpoint spelled otherwise, in case, by `:443` or
-##       closing dot, misses its exchange, and record mode pays again.
-##   Refusal and note of exchange name path whose directory alone is made printable and cut;
-##     refusal names problem first, so long directory hides neither problem nor stamp.
+##   Exchange file past its request, cap of its body and `BYTES_FIELDS_MAX` is refused.
+##   It is refused before it is read, and body past its cap once read.
+##   So replay holds no more than send would.
+##     Caps held by test of `test_suggester.nim`.
+##     Test is "exchange past its caps is refused: file before it is read, and body past its cap".
+##     Memory held by test there too.
+##     Test is "exchange and input past their caps are refused unread, under cap of address space".
+##     Record writes no file past those caps, naming it in note.
+##     So no run writes file later run refuses.
+##     Cost: reply whose head passes `BYTES_FIELDS_MAX`, less frame and keys of fields, goes
+##         unrecorded.
+##     So each record run sends it again.
+##     Exchange file that stands but cannot be read is refused with `Replay`, never traceback.
+##     Test of `test_suggester.nim` holds that where suite runs as user other than root.
+##     Test is "exchange file that stands but cannot be read exits 1 with `Replay`, never
+##         traceback".
+##     Cost: exchange file past its caps, or unreadable, fails record run too, sending nothing.
+##     That holds until it is removed by hand.
+##   Request of service exchange is `POST` and endpoint, line break, then body.
+##   Stamp names it, and exchange file keeps it.
+##   `requestService` of `exchanges.nim` builds it, and `tools/examples.nim` builds by it too.
+##   So exchange replays for its endpoint alone.
+##   Request of page hop is `GET` and URL.
+##   Credential stays out, so exchange replays under any credential.
+##     Cost: endpoint is kept as written.
+##     So same endpoint spelled otherwise, in case, by `:443` or closing dot, misses its exchange.
+##     Record mode then pays again.
+##   Refusal and note of exchange name path whose directory alone is made printable and cut.
+##   Refusal names problem first, so long directory hides neither problem nor stamp.
 ##     Cost: path named is not whole where directory passes `RUNES_SHOWN` characters.
 
 {.experimental: "strictFuncs".}
@@ -135,8 +161,9 @@ type  #  Define mode, command line, variable, and outcome of settings, fetch and
   Mode {.pure.} = enum  ## Define how run reaches each exchange.
     Live  ## Send every exchange; write nothing.
     Record
-      ## Replay exchange of same request: page hop of 2xx or 3xx, or service reply holding
-      ##   answer model produced (`isAnswered`); send rest, and write each reply.
+      ## Replay exchange of same request: page hop of 2xx or 3xx.
+      ##   Or replay service reply holding answer model produced (`isAnswered`).
+      ##   Send rest, and write each reply.
     Replay  ## Read every exchange from its file; send nothing, read no credential.
 
   Command = object  ## Define what arguments ask.
@@ -169,8 +196,8 @@ type  #  Define mode, command line, variable, and outcome of settings, fetch and
     of true:
       reply: Reply  ## Reply sent or replayed.
       note: string
-        ## Hold report line naming exchange file replayed, written or unwritten, at path refusal
-        ##   names; empty if live.
+        ## Hold report line naming exchange file replayed, written or unwritten.
+        ##   It names it at path refusal names; empty if live.
     of false:
       failure: Failure  ## Hold `Network` or `Replay`.
       detail: string
@@ -195,9 +222,9 @@ const  #  Fix usage, flags, marks of page, environment names and bounds of run.
       "       suggester [--record:<directory>|--replay:<directory>] --serve[:<port>]\n"
     ## Hold text printed on usage error.
   RULE_AUTHORITY = "name host and port as RFC 3986 section 3.2 splits them"
-    ## Hold rule problem of URL argument and of endpoint states where `isURL` refuses authority past
-    ##   its port alone, i.e. where `isPortFaulty` holds not; proxy problem of `send` in
-    ##   `exchanges.nim` words same rule.
+    ## Hold rule problem of URL argument and of endpoint states where `isURL` refuses authority.
+    ##   That is past its port alone, i.e. where `isPortFaulty` holds not.
+    ##   Proxy problem of `send` in `exchanges.nim` words same rule.
   FLAG_RECORD = "--record:"  ## Hold prefix of flag naming directory record mode writes.
   FLAG_REPLAY = "--replay:"  ## Hold prefix of flag naming directory replay mode reads.
   FLAG_SERVE = "--serve"  ## Hold flag serving tag page; `:<port>` after it names port.
@@ -234,8 +261,9 @@ const  #  Fix usage, flags, marks of page, environment names and bounds of run.
   MS_DEADLINE_SERVICE = 600_000
     ## Hold milliseconds service request may take, whole; long answer without streaming needs it.
   BYTES_FIELDS_MAX = 65_536
-    ## Bound bytes exchange file holds past its request and cap of its body: frame, label,
-    ##   headers and keys of fields, i.e. 64 KiB; larger file is refused before it is read.
+    ## Bound bytes exchange file holds past its request and cap of its body, i.e. 64 KiB.
+    ##   Those bytes are frame, label, headers and keys of fields.
+    ##   Larger file is refused before it is read.
 
 
 
@@ -243,21 +271,23 @@ const  #  Fix usage, flags, marks of page, environment names and bounds of run.
 
 func readCommand(arguments: openArray[string]): Commanded =
   ## Read mode and text given, URL or `-` from arguments; usage error where usage is wrong.
-  ##   Leading arguments opening with `-` are flags: one `--record:<directory>` or
-  ##     `--replay:<directory>`, directory nonempty, then `--`, which ends flags; any other flag
-  ##     is usage error, so mistyped flag never goes out as passage of paid request.
-  ##   Without `--`, no argument of passage but `-` alone opens with `-`, so flag after text,
-  ##     mistyped or not, is usage error too, never read as text; passage opens with `-` only
-  ##     where `-` is all of it.
-  ##   Passage holding no visible character (`isBlank`) once cut at `BYTES_PASSAGE_MAX`
-  ##     (`toPassage`), as model reads it, is usage error, as page holding none gives no text, so
-  ##     empty passage never goes out.
-  ##   One argument shaped as URL (`isShapedURL`) that `isURL` refuses is usage error naming URL
-  ##     by scheme, host, port and path alone (`dropSecrets`), never passage, so mistyped port or
-  ##     host never goes out as paid request; problem states `RULE_PORT` where port alone fails
-  ##     (`isPortFaulty`), else `RULE_AUTHORITY`.
-  ##   `--serve` or `--serve:<port>`, port in `1..65535`, serves tag page and takes no text, since
-  ##     page posts each; text after it is usage error, so no word goes out unasked.
+  ##   Leading arguments opening with `-` are flags.
+  ##   One is `--record:<directory>` or `--replay:<directory>`, directory nonempty.
+  ##   Then comes `--`, which ends flags.
+  ##   Any other flag is usage error, so mistyped flag never goes out as passage of paid request.
+  ##   Without `--`, no argument of passage but `-` alone opens with `-`.
+  ##   So flag after text, mistyped or not, is usage error too, never read as text.
+  ##   Passage opens with `-` only where `-` is all of it.
+  ##   Passage holding no visible character (`isBlank`) is usage error.
+  ##   Blank is judged once passage is cut at `BYTES_PASSAGE_MAX` (`toPassage`), as model reads it.
+  ##   So empty passage never goes out, as page holding none gives no text.
+  ##   One argument shaped as URL (`isShapedURL`) that `isURL` refuses is usage error.
+  ##   It is never passage, and names URL by scheme, host, port and path alone (`dropSecrets`).
+  ##   So mistyped port or host never goes out as paid request.
+  ##   Problem states `RULE_PORT` where port alone fails (`isPortFaulty`), else `RULE_AUTHORITY`.
+  ##   `--serve` or `--serve:<port>`, port in `1..65535`, serves tag page and takes no text.
+  ##   It takes none since page posts each.
+  ##   Text after it is usage error, so no word goes out unasked.
   var
     command = Command(mode: Mode.Live)
     at = 0
@@ -304,10 +334,11 @@ func readCommand(arguments: openArray[string]): Commanded =
 
 
 proc readInput(): Option[string] =
-  ## Read text from standard input, at most `BYTES_PAGE_MAX` bytes, as page is read; `none`
-  ##   where input holds more, so huge input never fills memory; `IOError` where it cannot be read.
-  ##   Memory held by test "exchange and input past their caps are refused unread, under cap of
-  ##     address space" of `test_suggester.nim`.
+  ## Read text from standard input, at most `BYTES_PAGE_MAX` bytes, as page is read.
+  ##   `none` where input holds more, so huge input never fills memory.
+  ##   `IOError` where it cannot be read.
+  ##   Memory held by test of `test_suggester.nim`.
+  ##   Test is "exchange and input past their caps are refused unread, under cap of address space".
   ##   Cost: buffer of cap is allocated, whatever input holds.
   var text = newString(BYTES_PAGE_MAX + 1)
   text.setLen stdin.readBuffer(text[0].addr, text.len)
@@ -327,13 +358,14 @@ proc readVariable(name: string): Variable =
 
 
 func readSettings(service, endpoint, model, effort, workspace: Variable): Configured =
-  ## Read settings from environment variables; empty value takes default of service, and each
-  ##   problem names variable read.
-  ##   Endpoint refused names its fault: shape of URL where `isShapedURL` refuses it; `RULE_PORT`
-  ##     where port alone fails `isURL` (`isPortFaulty`), else `RULE_AUTHORITY`; scheme, https or
-  ##     http to loopback host, only where URL is well formed.
-  ##   Workspace is for `claude` alone: `OPENING_WORKSPACE`, then visible ASCII alone, so no line
-  ##     break splits header, at most `BYTES_WORKSPACE_MAX` bytes; empty names none.
+  ## Read settings from environment variables.
+  ##   Empty value takes default of service, and each problem names variable read.
+  ##   Endpoint refused names its fault: shape of URL where `isShapedURL` refuses it.
+  ##   `RULE_PORT` where port alone fails `isURL` (`isPortFaulty`), else `RULE_AUTHORITY`.
+  ##   Scheme, https or http to loopback host, only where URL is well formed.
+  ##   Workspace is for `claude` alone: `OPENING_WORKSPACE`, then visible ASCII alone.
+  ##   So no line break splits header.
+  ##   It holds at most `BYTES_WORKSPACE_MAX` bytes; empty names none.
 
   func refuse(text, name: string): Configured =
     ## Build outcome refusing settings, naming variable.
@@ -394,10 +426,11 @@ func readSettings(service, endpoint, model, effort, workspace: Variable): Config
 #[ Exchanges ]#
 
 proc findCredential(settings: Settings): Credentialed =
-  ## Read credential from first variable holding one: `RICTADNI_API_KEY`, then its old name
-  ##   (#946), then usual name of service, read only where endpoint has host of default endpoint
-  ##   of service, compared without case; other host reads first two alone, so key exported for
-  ##   other tools never goes there, and problem says why.
+  ## Read credential from first variable holding one: `RICTADNI_API_KEY`, then its old name (#946).
+  ##   Then usual name of service, read only where endpoint has host of default endpoint of service.
+  ##   Hosts are compared without case.
+  ##   Other host reads first two alone, so key exported for other tools never goes there.
+  ##   Problem says why.
   ##   Problem names new name and usual name alone, since old name is read for old setups only.
   let
     host = LUT_ENDPOINT_BY_SERVICE[settings.service].parseUri.hostname
@@ -415,16 +448,18 @@ proc findCredential(settings: Settings): Credentialed =
 
 
 func isReplayed(reply: Reply, service: Option[Service]): bool =
-  ## Test record mode replays recorded reply: page hop of 2xx or 3xx; reply of `service` holding
-  ##   answer model produced (`isAnswered`), so refusal, error by status or inside 2xx, redirect,
-  ##   and body cut, coded or holding no JSON object go out again.
+  ## Test record mode replays recorded reply: page hop of 2xx or 3xx.
+  ##   Or reply of `service` holding answer model produced (`isAnswered`).
+  ##   So refusal, error by status or inside 2xx, and redirect go out again.
+  ##   So does body cut, coded or holding no JSON object.
   if service.isNone: return reply.status in 200..399
   service.get.isAnswered(reply)
 
 
 proc isShared(directory: string): bool =
-  ## Test every user may write directory, as `/tmp` lets them, so other user could plant link
-  ##   where exchange file goes; false where no directory stands at path.
+  ## Test every user may write directory, as `/tmp` lets them.
+  ##   So other user could plant link where exchange file goes.
+  ##   False where no directory stands at path.
   try:
     dirExists(directory) and fpOthersWrite in getFilePermissions(directory)
   except OSError:
@@ -432,10 +467,11 @@ proc isShared(directory: string): bool =
 
 
 proc createDirectoryPrivate(directory: string) =
-  ## Make directory, and each parent missing, with mode `0700`, so no other user lists or reads
-  ##   exchange files; directory standing keeps its mode. `OSError` where one cannot be made.
-  ##   Parent is directory cut at its last `/`, never normalized as `parentDir` normalizes it, so
-  ##     kernel resolves each parent as it resolves directory, `..` after link included.
+  ## Make directory, and each parent missing, with mode `0700`.
+  ##   So no other user lists or reads exchange files; directory standing keeps its mode.
+  ##   `OSError` where one cannot be made.
+  ##   Parent is directory cut at its last `/`, never normalized as `parentDir` normalizes it.
+  ##   So kernel resolves each parent as it resolves directory, `..` after link included.
   if directory.len == 0 or dirExists(directory): return
   let trimmed = directory.strip(leading = false, chars = {'/'})
   createDirectoryPrivate(trimmed[0..<max(trimmed.rfind('/'), 0)])
@@ -445,9 +481,9 @@ proc createDirectoryPrivate(directory: string) =
 
 
 proc writePrivate(path, text: string) =
-  ## Write text to file made new at path with mode `0600`, so no other user reads it; file or
-  ##   link standing at path is refused, as `O_EXCL` refuses it. `OSError` or `IOError` where
-  ##   write fails.
+  ## Write text to file made new at path with mode `0600`, so no other user reads it.
+  ##   File or link standing at path is refused, as `O_EXCL` refuses it.
+  ##   `OSError` or `IOError` where write fails.
   let handle = open(cstring(path), O_WRONLY or O_CREAT or O_EXCL, cint(0o600))
   if handle < 0: raiseOSError(osLastError(), path)
   var file: File
@@ -470,21 +506,25 @@ proc exchange(
   context: var SslContext;
 ): Exchanged =
   ## Answer one exchange by mode: replay its file, or send, and write its file in record mode.
-  ##   `service` names wire format of service exchange, whose reply record mode reads before it
-  ##     replays it (`isReplayed`); `none` for page hop.
-  ##   Record mode makes directory before reading or sending, mode `0700` where it makes it,
-  ##     refusing where it cannot; write failing after reply is named in note, and reply is kept,
-  ##     as is reply whose file would pass caps below, which note names unwritten.
-  ##   Directory every user may write is refused before any read or send; link or other than
-  ##     file at path of exchange is refused before it is read, never followed; exchange file
-  ##     past request, `bytes_max` and `BYTES_FIELDS_MAX` is refused before it is read, and body
-  ##     past `bytes_max` is refused once read.
+  ##   `service` names wire format of service exchange.
+  ##   Record mode reads its reply before it replays it (`isReplayed`); `none` for page hop.
+  ##   Record mode makes directory before reading or sending, mode `0700` where it makes it.
+  ##   It refuses where it cannot.
+  ##   Write failing after reply is named in note, and reply is kept.
+  ##   So is reply whose file would pass caps below, which note names unwritten.
+  ##   Directory every user may write is refused before any read or send.
+  ##   Link or other than file at path of exchange is refused before it is read, never followed.
+  ##   Exchange file past request, `bytes_max` and `BYTES_FIELDS_MAX` is refused before it is read.
+  ##   Body past `bytes_max` is refused once read.
   ##   Exchange file that stands but cannot be read is refused, naming first line of error.
-  ##   Where request has no file, same request under old session of OpenRouter is read
-  ##     (`requestsRead`), so exchange recorded before rename replays (#946); write keeps request.
-  ##   Refusal names problem in words of tool first, then path, so long directory never hides
-  ##     either: outside text, directory and error, is made printable and cut alone, and name
-  ##     holding stamp stays whole. Note names path as refusal does.
+  ##   Where request has no file, same request under old session of OpenRouter is read.
+  ##   So exchange recorded before rename replays (`requestsRead`, #946).
+  ##   Write keeps request.
+  ##   Refusal names problem in words of tool first, then path.
+  ##   So long directory never hides either.
+  ##   Outside text, directory and error, is made printable and cut alone.
+  ##   Name holding stamp stays whole.
+  ##   Note names path as refusal does.
 
   func refuse(detail: string): Exchanged =
     ## Build outcome refusing exchange; caller made each outside part of detail printable.
@@ -495,8 +535,8 @@ proc exchange(
     error.msg.splitLines[0].toPrintable(RUNES_SHOWN)
 
   func joinVerbatim(directory, name: string): string =
-    ## Join directory and name with one `/` between them, `..` and `.` kept as written, so kernel
-    ##   resolves directory `isShared` stats; `joinPath` drops `<link>/..` lexically.
+    ## Join directory and name with one `/` between them, `..` and `.` kept as written.
+    ##   So kernel resolves directory `isShared` stats; `joinPath` drops `<link>/..` lexically.
     if directory.endsWith('/'): directory & name else: directory & "/" & name
 
   # Name exchange file of request, path shown of it, cut and made printable, and bound of its bytes.
@@ -516,8 +556,8 @@ proc exchange(
   if command.mode != Mode.Live and command.directory.isShared:
     return refuse("writable by every user at " & shown_directory)
 
-  # Read exchange of request, else of same request under old session where its file alone
-  #   stands (`requestsRead`, #946); record mode writes under request alone.
+  # Read exchange of request, else of same request under old session (`requestsRead`, #946).
+  # Old one is read only where its file alone stands; record mode writes under request alone.
   var (request_read, path_read, shown_read) = (request, path, shown)
   if command.mode != Mode.Live and not fileExists(path):
     for held in request.requestsRead[1 .. ^1]:
@@ -570,8 +610,8 @@ proc exchange(
     return Exchanged(is_replied: false, failure: Failure.Network,
         detail: sent.problem.toPrintable(RUNES_SHOWN))
 
-  # Write reply in record mode: new sibling of mode `0600`, then rename over exchange file; file
-  #   past caps replay reads is never written, so no run writes file later run refuses.
+  # Write reply in record mode: new sibling of mode `0600`, then rename over exchange file.
+  # File past caps replay reads is never written, so no run writes file later run refuses.
   var note = ""
   if command.mode == Mode.Record:
     let bytes = Exchange(
@@ -595,10 +635,10 @@ proc exchange(
 
 
 proc fetch(url: string, command: Command, context: var SslContext): Fetched =
-  ## Fetch page through `exchange`, following at most `COUNT_REDIRECTS_MAX` redirects, refusing
-  ##   loop and fall from https to http.
-  ##   Refusal names location or URL seen twice by scheme, host, port and path alone
-  ##     (`dropSecrets`), as report names page URL.
+  ## Fetch page through `exchange`, following at most `COUNT_REDIRECTS_MAX` redirects.
+  ##   Refuse loop and fall from https to http.
+  ##   Refusal names location or URL seen twice by scheme, host, port and path alone.
+  ##   It does so by `dropSecrets`, as report names page URL.
   var
     current = url
     seen = @[url]
@@ -633,8 +673,8 @@ proc fetch(url: string, command: Command, context: var SslContext): Fetched =
 #[ Tag page ]#
 
 func toPageServed(page, text, output, report: string; code: int): string =
-  ## Fill page with text posted, in its box, and run of child, in hidden elements its script
-  ##   shows: report in `served` with exit as `data-code`, and gismu printed in `served-output`.
+  ## Fill page with text posted, in its box, and run of child, in hidden elements its script shows.
+  ##   Report goes in `served` with exit as `data-code`, and gismu printed in `served-output`.
   page.replace(
     MARK_TEXT,
     MARK_TEXT.replace("></textarea>", ">" & text.escapeMarkup & "</textarea>")
@@ -665,8 +705,9 @@ proc runChild(command: Command, text: string): tuple[output, report: string, cod
 
 
 proc answerPage(request: Request, page: string, port: int, command: Command) {.async.} =
-  ## Answer one request: page at `/`, and text posted there run as child; refuse request whose
-  ##   host or origin is not this server, so page of other site can spend no request.
+  ## Answer one request: page at `/`, and text posted there run as child.
+  ##   Refuse request whose host or origin is not this server.
+  ##   So page of other site can spend no request.
   let
     hosts = ["127.0.0.1:" & $port, "localhost:" & $port]
     host = request.headers.getOrDefault("host")
@@ -701,8 +742,9 @@ proc answerPage(request: Request, page: string, port: int, command: Command) {.a
 proc toProblemServed(
   command: Command, configured: Configured, found: Option[Credentialed]
 ): string =
-  ## Name what stops each post from running, before server listens: settings, credential where
-  ##   mode is not replay, or directory of replay; empty where none.
+  ## Name what stops each post from running, before server listens.
+  ##   That is settings, credential where mode is not replay, or directory of replay.
+  ##   Empty where none.
   if not configured.is_valid: return configured.problem
   if found.isSome and not found.get.is_read: return found.get.problem
   if command.mode == Mode.Replay and not command.directory.dirExists:
@@ -711,9 +753,11 @@ proc toProblemServed(
 
 
 proc serve(command: Command): int =
-  ## Serve tag page on loopback at port of command until stopped; exit 2 where page is absent or
-  ##   lacks text box or main, where settings, credential or directory of replay would refuse each
-  ##   post, or where port is taken, so nothing listens that cannot run text posted.
+  ## Serve tag page on loopback at port of command until stopped.
+  ##   Exit 2 where page is absent or lacks text box or main.
+  ##   Exit 2 where settings, credential or directory of replay would refuse each post.
+  ##   Exit 2 where port is taken.
+  ##   So nothing listens that cannot run text posted.
   let
     path = (let named = getEnv(KEY_PAGE); if named.len > 0: named else: PATH_PAGE_DEFAULT)
     port = command.port_served.get
@@ -759,8 +803,8 @@ proc serve(command: Command): int =
 #[ Entry ]#
 
 proc main(): int =
-  ## Read arguments and environment, build passage, ask service or exchange, print each gismu
-  ##   kept and report.
+  ## Read arguments and environment, build passage, ask service or exchange.
+  ##   Print each gismu kept and report.
   let parsed = commandLineParams().readCommand
   if not parsed.is_read:
     if parsed.problem.len > 0: stderr.writeLine parsed.problem
