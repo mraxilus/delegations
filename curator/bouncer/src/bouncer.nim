@@ -1,0 +1,17 @@
+## Check each identifier against its type, as TypeID over UUID; library umbrella.
+##   `uuids.nim` holds 128 bits of RFC 9562, their text, and maker of each UUIDv7.
+##   `typeids.nim` holds TypeID of specification 0.3.0: prefix of type, then those bits in base32.
+##     Prefix is part of type, so identifier of one type where other is asked fails build.
+##     Text read at run time is checked against type it should hold (`flaw`, `toTypeId`).
+##   Every import stays inside `src/` (`tests/suites/test_imports.nim`).
+##     So package requires compiler alone, as crier does.
+##   Cost: each project that imports this umbrella takes `std/times` and `std/sysrand` too.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import ./bouncer/[typeids, uuids]
+
+export typeids, uuids
