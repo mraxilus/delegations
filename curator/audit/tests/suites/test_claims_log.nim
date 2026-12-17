@@ -1053,12 +1053,44 @@ suite "Log of claims":
       "claims { choice { options: [{label: x}] chosen: \"a\" } }",
       "claims { choice { options: [{chance: 0.5 {}}] chosen: \"a\" } }",
       "claims { options: [{chance: 0.5}] }",  # option outside choice
+      "claims { text: \"a\\qb\" }",  # escape that writer never writes
+      "claims { text: \"\\xx1\" }",  # escape of hex with no hex digit
+      "claims { text: \"\\x_1\" }",
+      "claims { tokens: +5 }",  # `+` that opens number, `_` in it, or 0 that opens double
+      "claims { tokens: 1_000 }",
+      "claims { confidence: +0.5 }",
+      "claims { confidence: 1_0.5 }",
+      "claims { confidence: 010 }",
+      "claims { confidence: 05.5 }",
     ]:
       expect ValueError: discard row.claimLine
       check protoc("--encode", row & "\n").code != 0
-    let unquoted = "prior { date_first: 2026-11-20 }"
-    expect ValueError: discard unquoted.priorLine
-    check protoc("--encode", unquoted & "\n").code != 0
+    for row in [
+      "prior { date_first: 2026-11-20 }",  # text with no quotes
+      "prior { keys: [+5] }",
+      "prior { keys: [1_0] }",
+      "prior { tallies: [{band: 2147483648}] }",  # past range of `int32`, at either end
+      "prior { tallies: [{band: -2147483649}] }",
+      "prior { tallies: [{is_doubted: yes}] }",  # truth that `parseBool` of Nim reads
+      "prior { tallies: [{is_doubted: on}] }",
+    ]:
+      expect ValueError: discard row.priorLine
+      check protoc("--encode", row & "\n").code != 0
+    for band in [-2147483648, 2147483647]:  # each end of range of `int32` reads
+      check priorLine("prior { tallies: [{band: " & $band & "}] }").tallies[0].band == band
+
+    # Refuse each value that writer never writes and `protoc` reads otherwise, as octal `010`.
+    for (row, field) in [
+      ("claims { text: \"a\\101b\" }", "text: \"aAb\""),
+      ("claims { text: \"a\\ab\" }", "text: \"a\\007b\""),
+      ("claims { text: \"a\\u0041b\" }", "text: \"aAb\""),
+      ("claims { tokens: 010 }", "tokens: 8"),
+      ("claims { tokens: -010 }", "tokens: -8"),
+    ]:
+      expect ValueError: discard row.claimLine
+      let encoded = protoc("--encode", row & "\n")
+      check encoded.code == 0
+      check protoc("--decode", encoded.output).output.splitLines.anyIt(it.strip == field)
 
 
   test "tree joins rows of each log it holds, by order of path, and reads no other file":
