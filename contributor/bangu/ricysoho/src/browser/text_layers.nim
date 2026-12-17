@@ -67,6 +67,10 @@ const  # lo stodi pe le papri
   HEIGHT_WORD = 15.0
     ## lo ni clani be pa valsi pe pa pagbu poi no pagbu cu ponse lo merli ni clani to `px` toi
     ##   .i ca le pamoi nu pixra le papri cu merli ro pagbu poi se pixra gi'e basti le namcu
+  UNITS_WORD = 4.5
+    ## lo ni clani be pa valsi .e le kunti poi lidne ke'a to `UTF-16` .e `#1457D1` toi
+    ##   .i ri jdice lo klani be lo valsi pe pa pagbu poi le gunka na pu tcidu ke'a
+    ##   .i le selfi'i pe `Alice` cu vasru ji'i 148 ki'o lerfu .e ji'i 33 ki'o valsi
   SCREENS_LOADED* = 2
     ## le klani be lo se viska poi le papri cu pixra ro pagbu pe ke'a ne'i le gapru .e le cnita
     ##   .i ro nu muvdu le papri cu klama pa pagbu poi pu se pixra
@@ -207,6 +211,9 @@ type  # lo klesi pe le se tcidu pe le papri
       ##   .i va'o lo nu ke'a kunti kei le papri na pu ciska ke'a
     is_present: bool  ## le ju'agri cu zvati le selci'a poi le papri ca'o tcidu ke'a
 
+  Presence = enum  ## le du'u pa ju'agri cu zvati `PARAGRAPHS_HELD` kei poi le gunka pu jdice ke'a
+    Unknown, Held, Absent
+
   Job = object  ## pa nu tcidu poi le gunka ca'o zukte ke'a to `#1430` toi
     id: int
     text: cstring
@@ -214,6 +221,7 @@ type  # lo klesi pe le se tcidu pe le papri
     is_structured: bool
     paragraphs: seq[Slice[int]]  ## le stuzi be ro ju'agri ta'i `UTF-8`
     keys: seq[string]  ## le selci'a be ro ju'agri to `PARAGRAPHS_HELD` toi
+    presences: seq[Presence]  ## le du'u ro ju'agri cu zvati `PARAGRAPHS_HELD` to `isHeld` toi
     units: seq[int]  ## le stuzi ta'i `UTF-16` pe ro lerfu to `unitsByByte` toi
     order: seq[int]  ## le porsi be lo nu tcidu ro ju'agri to `orderRead` toi
     at: int  ## le stuna'u pe le bavla'i ju'agri ne'i `order`
@@ -473,6 +481,23 @@ proc isSpace(text: cstring, at: int): bool {.importjs: "/\\s/.test(#.charAt(#))"
   ## jdice lo du'u lo lerfu cu kunti
 proc lines(text: cstring): seq[cstring] {.importjs: "#.split('\\n')".}
   ## katna le selci'a bu'u ro linji fanmo
+proc startsParagraph(text: cstring, a, b: int): seq[int] {.importjs: "(function(t, a, b) { " &
+  "var r = /\\n[ \\t\\r]*\\n[ \\t\\r\\n]*/g, s = t.slice(a, b), o = [], m; " &
+  "while ((m = r.exec(s)) !== null) { var k = m.index + m[0].length; " &
+  "if (a + m.index > 0) o.push(a + k); } return o; })(#, #, #)".}
+  ## le stuzi be ro ju'agri cfari poi zmadu `a` gi'e na zmadu `b` to `units` toi
+  ##   .i pa kunti linji cu sepli re ju'agri
+  ##   .i ku'i pa kunti linji poi cfari le selci'a cu sepli no ju'agri
+  ##   .i `RegExp` cu sisku ki'u lo nu pa nu tcidu ro lerfu ta'i `Nim` cu fukpi ro lerfu
+proc initHeights(): JsObject {.importjs: "new Map()".}
+  ## zbasu pa kunti `Map`
+  ##   .i le selci'a be pa pagbu cu ckiku le ni clani be ri
+  ##   .i `Map` cu pilno le ckiku pe `JavaScript` ki'u lo nu le ckiku pe `Nim` cu fukpi le selci'a
+proc heightSet(heights: JsObject, text: cstring, height: float) {.importjs: "#.set(#, #)".}
+  ## punji le ni clani be le pagbu poi le selci'a be ke'a cu du `text`
+proc heightKept(heights: JsObject, text: cstring): JsObject {.importjs: "#.get(#)".}
+  ## le ni clani be le pagbu poi le selci'a be ke'a cu du `text`
+  ##   .i le se spuda cu du `undefined` va'o lo nu le ni clani na se punji
 proc lineEnds(text: cstring): cstring {.importjs: "#.replace(/\\r\\n?/g, '\\n')".}
   ## basti ro linji fanmo pe `CR` lo linji fanmo pe `LF`
 proc data(event: JsObject): JsObject {.importjs: "#.data".}
@@ -680,6 +705,9 @@ var  # le ju'agri poi le gunka .a le papri pu tcidu ke'a
   PARAGRAPHS_HELD: Table[string, Paragraph]
     ## ro ju'agri pe le romoi selci'a poi se tcidu
     ##   .i pa nu tcidu poi cnino cu tcidu ro ju'agri poi na zvati po'o
+  LENGTHS_HELD: HashSet[int]
+    ## le klani be lo bivjetka be ro ckiku pe `PARAGRAPHS_HELD` to `#1457D1` toi
+    ##   .i pa ju'agri poi le klani be ke'a na zvati cu na zvati `PARAGRAPHS_HELD`
   PARAGRAPHS_READ = 0  ## lo klani be lo ju'agri poi le romoi nu tcidu cu cnino tcidu ke'a
   JOB_CURRENT: Job  ## le nu tcidu poi le gunka ca'o zukte ke'a
   IS_READING = false  ## le gunka ca'o tcidu `JOB_CURRENT`
@@ -688,11 +716,30 @@ var  # le ju'agri poi le gunka .a le papri pu tcidu ke'a
   COST_PART = 0.0  ## le temci poi le gunka cu pilno ke'a lo nu zbasu gi'e benji le romoi pagbu
 
 
+proc heldMeasured() =
+  ## zbasu `LENGTHS_HELD` ta'i ro ckiku pe `PARAGRAPHS_HELD`
+  LENGTHS_HELD.clear
+  for key in PARAGRAPHS_HELD.keys: LENGTHS_HELD.incl key.len
+
+
+proc isHeld(job: var Job, k: int): bool =
+  ## jdice lo du'u le ju'agri `k` pe `job` cu zvati `PARAGRAPHS_HELD` to `#1457D1` toi
+  ##   .i pa ju'agri poi le klani be ke'a na zvati `LENGTHS_HELD` cu na se ckiku
+  ##   .i ro ju'agri cu se ckiku pa roi po'o ca pa nu tcidu
+  ##   .i se ki'u bo pa pagbu cu se ckiku no ju'agri poi pu se jdice
+  if job.presences[k] == Presence.Unknown:
+    job.presences[k] =
+      if job.keys[k].len in LENGTHS_HELD and job.keys[k] in PARAGRAPHS_HELD: Presence.Held
+      else: Presence.Absent
+  job.presences[k] == Presence.Held
+
+
 proc toModelCached*(text: cstring, is_structured: bool): Model =
   ## tcidu ro ju'agri be le selci'a poi na zvati `PARAGRAPHS_HELD` po'o to `#1277D1` toi
   ##   .i le se tcidu cu mintu le se dunda be `toModel` poi tcidu le stuzi to
   ##       `browser/suite_editor.nim` toi
-  toModelHeld(text, true, is_structured, PARAGRAPHS_HELD, PARAGRAPHS_READ)
+  result = toModelHeld(text, true, is_structured, PARAGRAPHS_HELD, PARAGRAPHS_READ)
+  heldMeasured()
 
 
 func stopNear(model: Model, s: int): int =
@@ -713,19 +760,22 @@ func isStop(model: Model, near, s: int): bool =
 
 #[ ni'o ni'o ni'o le gunka ]#
 
-proc toModelPart(job: Job): Model =
+proc toModelPart(job: var Job): Model =
   ## gunma ro ju'agri pe `PARAGRAPHS_HELD` poi zvati le selci'a pe `job` to `#1430` toi
   ##   .i pa ju'agri poi na se tcidu cu jmina no valsi gi'e se kancu fi `waiting`
-  ##   .i no linji pe `NIF` cu se ciska
+  ##   .i va'o lo nu `job.is_structured` jetnu kei cu ciska ji'a le linji pe `NIF` pe ro ju'agri
+  ##       poi se tcidu to `#1457D1` toi
+  ##   .i se ki'u bo le tricu cu pixra le ju'agri pu lo nu le gunka cu tcidu ro ju'agri
   ##   .i `merged` cu mipri ro ju'agri poi zvati gi'e na se vimcu ca le bavla'i nu vimcu
   ##   .i ki'u bo pa ju'agri pe pa nu tcidu poi se basti cu stali ze'a pa nu vimcu po'o
-  var nif = ""
-  result = Model(text: job.text, is_placed: true, nif: cstring(""))
+  var nif = if job.is_structured: HEADER else: ""
+  result = Model(text: job.text, is_placed: true)
   for k, range in job.paragraphs:
-    if job.keys[k] notin PARAGRAPHS_HELD:
+    if not job.isHeld(k):
       inc result.waiting
       continue
-    result.merged(PARAGRAPHS_HELD[job.keys[k]], range, job.units[range.a], nif, false)
+    result.merged(PARAGRAPHS_HELD[job.keys[k]], range, job.units[range.a], nif, job.is_structured)
+  result.nif = cstring(nif)
 
 
 proc posted(model: Model, is_part: bool) =
@@ -755,13 +805,15 @@ proc stepped() =
     ##   .i pa `let` cu fukpi le selci'a pe ri
   template isHeld(k: int): bool =
     ## jdice lo du'u le ju'agri pe `k` ne'i `order` cu zvati `PARAGRAPHS_HELD`
-    job.keys[job.order[k]] in PARAGRAPHS_HELD
+    job.isHeld(job.order[k])
   let start = now()
 
   # tcidu ro ju'agri poi na se tcidu ta'i le porsi pe `order`
   #   .i le pamoi pagbu cu se benji ba lo nu tcidu le pamoi ju'agri
   #   .i ti sutra pluta ca ro nu tcidu pa ju'agri
   #   .i pa nu sisku pa ju'agri ne'i `PARAGRAPHS_HELD` cu pilno pa ckiku pe `keys` gi'e fukpi no da
+  #   .i ro ju'agri cu se sisku pa roi po'o ca pa nu tcidu to `isHeld` toi
+  #   .i pa pagbu cu cipra ro ju'agri ta'i pa `Presence` po'o
   #   .i pa nu tcidu pa ju'agri cu fukpi le selci'a be ri pa roi
   #   .i pa pagbu cu fukpi ro valsi .e ro linji pe ro ju'agri poi se tcidu
   #   .i se ki'u bo `RATIO_READ_PART` cu jdice lo temci be lo nu denpa
@@ -770,6 +822,8 @@ proc stepped() =
     if job.at >= job.order.len: break
     let k = job.order[job.at]
     PARAGRAPHS_HELD[job.keys[k]] = toParagraph(job.keys[k], true)
+    LENGTHS_HELD.incl job.keys[k].len
+    job.presences[k] = Presence.Held
     inc job.reads
     while job.at < job.order.len and isHeld(job.at): inc job.at
     if job.at >= job.order.len: break
@@ -785,6 +839,7 @@ proc stepped() =
   # benji le se spuda poi mulno gi'e vimcu ro ju'agri poi na zvati le selci'a
   var count_read = 0
   toModelHeld(job.text, true, job.is_structured, PARAGRAPHS_HELD, count_read).posted(false)
+  heldMeasured()
   PARAGRAPHS_READ = job.reads
   IS_READING = false
 
@@ -815,6 +870,7 @@ proc answered(event: JsObject) =
   JOB_CURRENT.units = JOB_CURRENT.source.unitsByByte
   JOB_CURRENT.paragraphs = JOB_CURRENT.source.toParagraphsWhole
   JOB_CURRENT.keys = JOB_CURRENT.paragraphs.mapIt(JOB_CURRENT.source[it])
+  JOB_CURRENT.presences = newSeq[Presence](JOB_CURRENT.paragraphs.len)
   JOB_CURRENT.ordered(view)
   (IS_PART_TAKEN, TIME_PART_NEXT, COST_PART) = (true, 0.0, 0.0)
   if IS_READING: return
@@ -1672,7 +1728,8 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
         tk.append alone
         box.append tk
       at += line.lengthUnits + 1
-  if u == 0: between(0, if model.words.len > 0: model.words[0].s else: text.lengthUnits, nil)
+  if unit.last < unit.first: between(unit.s, unit.e, nil)
+  elif u == 0: between(0, model.words[0].s, nil)
   elif unit.s < model.words[unit.first].s:
     let
       lead = spanned("span", "tk")
@@ -1803,24 +1860,50 @@ func units(model: Model): seq[Unit] =
   ##   .i ji'a pa pagbu cu cfari ca le pamoi valsi pe pa ju'agri to `#1277D4` toi
   ##   .i se ki'u bo le pagbu cu mapti le linji poi `columns` cu cfari ke'a
   ##   .i ji'a no pagbu cu zvati re ju'agri
+  ##   .i ji'a pa ju'agri poi vasru no valsi cu pagbu pa pagbu poi vasru no valsi to `#1457D1` toi
+  ##   .i se ki'u bo pa se tcidu poi le gunka na pu tcidu so'i ju'agri be ke'a cu ponse so'i pagbu
+  ##   .i se ki'u bo le papri cu pixra le ju'agri poi jibni le se viska po'o
   let text = model.text
   var unit = Unit(first: 0, last: -1, s: 0, e: text.lengthUnits)
+  template opened(at, word_first, word_last, low: int) =
+    ## fanmo le pagbu bu'u le pamoi lerfu poi na kunti gi'e lidne `at` gi'e cfari pa cnino pagbu
+    ##   .i le lerfu cu na zvati pu `low`
+    var cut = at
+    while cut > low and not text.isSpace(cut - 1): dec cut
+    unit.e = cut
+    result.add unit
+    unit = Unit(first: word_first, last: word_last, s: cut, e: text.lengthUnits)
+
+  # ro ju'agri poi lidne le pamoi valsi cu ponse pa pagbu poi vasru no valsi
+  if model.words.len > 0:
+    for at in text.startsParagraph(0, model.words[0].s): opened(at, 0, -1, unit.s)
+
+  # pa pagbu cu cfari bu'u pa ju'agri .a pa valsi pe `I` .a `NIhO`
+  #   .i ro ju'agri poi zvati re valsi gi'e vasru no valsi cu ponse pa pagbu poi vasru no valsi
+  #   .i le romoi ju'agri poi cfari bu'u le kunti cu vasru le bavla'i valsi
   for i in 0..<model.words.len:
     unit.last = i
     if i + 1 >= model.words.len: break
     let
       next_s = model.words[i + 1].s
-      lines = text.slice(model.words[i].e, next_s).lines
-      is_paragraph = lines.len > 2 and
-          lines[1..^2].anyIt(($it).strip(chars = {' ', '\t', '\r'}).len == 0)
-    if not is_paragraph and ($model.words[i + 1].gloss notin ["I", "NIhO"] or lines.len != 1):
-      continue
-    var cut = next_s
-    while cut > model.words[i].e and not text.isSpace(cut - 1): dec cut
-    unit.e = cut
-    result.add unit
-    unit = Unit(first: i + 1, last: i + 1, s: cut, e: text.lengthUnits)
+      starts = text.startsParagraph(model.words[i].e, next_s)
+    for k in 0 ..< starts.len - 1: opened(starts[k], i + 1, i, max(unit.s, model.words[i].e))
+    if starts.len == 0 and ($model.words[i + 1].gloss notin ["I", "NIhO"] or
+        text.slice(model.words[i].e, next_s).lines.len != 1): continue
+    opened(next_s, i + 1, i + 1, max(unit.s, model.words[i].e))
+
+  # ro ju'agri poi lidne le romoi valsi cu ponse pa pagbu poi vasru no valsi
+  let tail = if model.words.len > 0: model.words[^1].e else: 0
+  for at in text.startsParagraph(tail, text.lengthUnits):
+    if at < text.lengthUnits: opened(at, model.words.len, model.words.len - 1, unit.s)
   result.add unit
+
+
+func weight(unit: Unit): int =
+  ## le klani be lo valsi pe `unit` .a le se jdice be ri ta'i le ni clani to `UNITS_WORD` toi
+  ##   .i pa pagbu poi vasru no valsi cu ponse su'o pa valsi
+  if unit.last >= unit.first: unit.last - unit.first + 1
+  else: max(1, int(float(unit.e - unit.s) / UNITS_WORD))
 
 
 
@@ -3198,18 +3281,20 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
 
   # pa pagbu poi le selci'a be ke'a na cenba cu ponse le ni clani pe le pu pixra
   #   .i se ki'u bo pa nu danre pa batke cu muvdu no drata pagbu
-  var
-    lut_height_by_text = initTable[string, float]()
-    is_guessed = newSeq[bool](units.len)
+  #   .i `initHeights` cu ckiku ta'i `JavaScript` to `#1457D1` toi
+  #   .i se ki'u bo no selci'a cu se fukpi fi `Nim`
+  #   .i no lerfu cu se ckiku ta'i `Nim`
+  var is_guessed = newSeq[bool](units.len)
+  let heights = initHeights()
   if not kept.isNil:
     for u in 0..<kept.units.len:
-      lut_height_by_text[$kept.model.text.slice(kept.units[u].s, kept.units[u].e)] =
-          if kept.is_loaded[u]: kept.elements[u].rect.height.to(float) else: kept.heights[u]
+      heights.heightSet(kept.model.text.slice(kept.units[u].s, kept.units[u].e),
+          if kept.is_loaded[u]: kept.elements[u].rect.height.to(float) else: kept.heights[u])
   for u in 0..<units.len:
-    let found = lut_height_by_text.getOrDefault($model.text.slice(units[u].s, units[u].e), -1.0)
-    is_guessed[u] = found < 0
-    view.heights[u] = if found >= 0: found
-      else: HEIGHT_WORD * float(max(1, units[u].last - units[u].first + 1))
+    let height = heights.heightKept(model.text.slice(units[u].s, units[u].e))
+    is_guessed[u] = height.isUndefined
+    view.heights[u] = if is_guessed[u]: HEIGHT_WORD * float(units[u].weight)
+      else: height.to(float)
 
   # le papri cu pixra ro pagbu poi zvati le se viska .e le jibni be ri to `SCREENS_LOADED` toi
   #   .i ro drata pagbu cu se basti pa dacti poi vasru le selci'a be ri po'o
@@ -3237,12 +3322,12 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
   var (words, height) = (0, 0.0)
   for u in 0..<units.len:
     if not view.is_loaded[u] or not is_guessed[u]: continue
-    words += max(1, units[u].last - units[u].first + 1)
+    words += units[u].weight
     height += view.elements[u].rect.height.to(float)
   if words > 0:
     for u in 0..<units.len:
       if view.is_loaded[u] or not is_guessed[u]: continue
-      view.heights[u] = height / float(words) * float(max(1, units[u].last - units[u].first + 1))
+      view.heights[u] = height / float(words) * float(units[u].weight)
       view.elements[u].styled("height", cstring($view.heights[u] & "px"))
 
   # le papri cu pixra pa pagbu ca lo nu ri klama le jibni be le se viska to `SCREENS_LOADED` toi
@@ -3629,12 +3714,16 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
   ##   .i lo valsi poi lidne le nu cenba cu stali
   ##   .i lo valsi poi selkra le nu cenba cu muvdu
   ##   .i pa valsi poi le nu cenba cu pencu le fanmo .a le krasi be ke'a cu banro
+  ##   .i ku'i pa selci'a poi vasru pa kunti lerfu cu pagbu no valsi to `#1457D1` toi
+  ##   .i se ki'u bo pa valsi poi le nu cenba cu katna ke'a cu stali le pagbu be ke'a po'o
+  ##       poi na se vimcu
   ##   .i no valsi cu cfari ne'i lo valsi poi lidne ke'a
   ##   .i pa linji cu stali ro valsi poi stali
   let d = inserted.lengthUnits - (high - low)
   var is_solid = inserted.lengthUnits > 0
   for k in 0 ..< inserted.lengthUnits:
     if inserted.isSpace(k): is_solid = false
+  let is_spaced = inserted.lengthUnits > 0 and not is_solid
   template moved(at: int): int =
     ## le stuzi poi `at` cu muvdu fi ke'a
     if at >= high: at + d else: min(at, low)
@@ -3654,6 +3743,8 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
       e = if word.e <= low: word.e elif word.e >= high: word.e + d else: low
     if is_solid and word.e == low: e = low + inserted.lengthUnits
     elif is_solid and word.s == high and not (i > 0 and model.words[i - 1].e == low): s = low
+    elif is_spaced and word.s < low and word.e >= high: e = low
+    elif is_spaced and word.s >= low and word.s < high and word.e >= high: s = high + d
     s = max(s, after)
     if e <= s:
       index[i] = -1
@@ -4171,7 +4262,7 @@ proc took(model: Model) =
       keep = selectionOffsets()
     if not model.redrawnUnits(keep): drawn(model, keep)
     if key.isSome and not DRAWING.isNil: DRAWING.picked(key.get)
-    if IS_NIF_WANTED and model.nif.lengthUnits > 0:
+    if IS_NIF_WANTED and model.waiting == 0 and model.nif.lengthUnits > 0:
       IS_NIF_WANTED = false
       copied(model.nif, Caption.CopyNif)
     return
@@ -4515,12 +4606,14 @@ proc structured() =
     button.attribute("type", "button")
     button.attribute("data-b", cstring($bar))
     trail.append button.voiced
-  # pa pagbu be lo se spuda cu ponse no selci'a be fi `NIF`
-  #   .i se ki'u bo le tricu .e le selci'a be fi `NIF` cu stali ca ro pagbu
-  if model.waiting > 0: return
-  if TAB_SHOWN == "tree":
+  # pa pagbu be lo se spuda cu ponse le linji pe `NIF` pe ro ju'agri poi se tcidu po'o
+  #   .i se ki'u bo le tricu cu pixra ri ca ro pagbu to `#1457D1` toi
+  #   .i ku'i pa pagbu pe pa nu tcidu poi na tcidu fi `NIF` cu ponse no selci'a
+  #   .i se ki'u bo le tricu cu stali ca ri
+  #   .i le selci'a be fi `NIF` cu denpa le se spuda poi mulno ki'u lo nu ri se fukpi
+  if TAB_SHOWN == "tree" and (model.waiting == 0 or model.nif.lengthUnits > 0):
     byId("view-tree").innerHTML = cstring(draw.drawn($model.nif, "", as_alone = true).html)
-  if TAB_SHOWN == "nif": byId("view-nif").textContent = model.nif
+  if TAB_SHOWN == "nif" and model.waiting == 0: byId("view-nif").textContent = model.nif
 
 
 proc pointed(node: JsObject, is_on: bool) =
