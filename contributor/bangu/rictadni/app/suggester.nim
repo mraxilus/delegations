@@ -58,7 +58,7 @@
 ##   That name opens `LOJBAN_TAGGER_`, and is read where new name is empty, as D1 on #946 ruled.
 ##   Problem names variable read.
 ##   Usual name of service is read only where endpoint has host of default endpoint of service.
-##   Host is compared without case.
+##     Host is compared without case.
 ##   So key exported for other tools never goes to other host.
 ##   Other host reads `RICTADNI_API_KEY` alone, as `chat` does.
 ##   `RICTADNI_WORKSPACE` names workspace `claude` sends as `anthropic-workspace-id`.
@@ -88,8 +88,9 @@
 ##   Tags, and failure of answer itself, replay, so no answer is paid twice.
 ##   Refusal, error by status or inside 2xx, and redirect go out again.
 ##   So does body cut, coded or holding no JSON object.
-##   OpenRouter answers 200 holding provider error, which it does not bill and which passes.
-##   Refusal names model to retry where fallback was skipped.
+##     They go out again since OpenRouter answers 200 holding provider error.
+##       It does not bill that error, and that error passes.
+##     They go out again too since refusal names model to retry where fallback was skipped.
 ##     Cost: refusal service bills is paid again on each record run.
 ##     That is refusal in category `bio`, `frontier_llm` or `reasoning_extraction`.
 ##     Or it is refusal after partial output.
@@ -280,7 +281,8 @@ func readCommand(arguments: openArray[string]): Commanded =
   ##   Passage opens with `-` only where `-` is all of it.
   ##   Passage holding no visible character (`isBlank`) is usage error.
   ##   Blank is judged once passage is cut at `BYTES_PASSAGE_MAX` (`toPassage`), as model reads it.
-  ##   So empty passage never goes out, as page holding none gives no text.
+  ##     It is usage error as page holding none gives no text.
+  ##   So empty passage never goes out.
   ##   One argument shaped as URL (`isShapedURL`) that `isURL` refuses is usage error.
   ##   It is never passage, and names URL by scheme, host, port and path alone (`dropSecrets`).
   ##   So mistyped port or host never goes out as paid request.
@@ -361,8 +363,9 @@ func readSettings(service, endpoint, model, effort, workspace: Variable): Config
   ## Read settings from environment variables.
   ##   Empty value takes default of service, and each problem names variable read.
   ##   Endpoint refused names its fault: shape of URL where `isShapedURL` refuses it.
-  ##   `RULE_PORT` where port alone fails `isURL` (`isPortFaulty`), else `RULE_AUTHORITY`.
-  ##   Scheme, https or http to loopback host, only where URL is well formed.
+  ##     Fault is `RULE_PORT` where port alone fails `isURL` (`isPortFaulty`).
+  ##     Else fault is `RULE_AUTHORITY`.
+  ##     Fault is scheme, https or http to loopback host, only where URL is well formed.
   ##   Workspace is for `claude` alone: `OPENING_WORKSPACE`, then visible ASCII alone.
   ##   So no line break splits header.
   ##   It holds at most `BYTES_WORKSPACE_MAX` bytes; empty names none.
@@ -506,8 +509,8 @@ proc exchange(
   context: var SslContext;
 ): Exchanged =
   ## Answer one exchange by mode: replay its file, or send, and write its file in record mode.
-  ##   `service` names wire format of service exchange.
-  ##   Record mode reads its reply before it replays it (`isReplayed`); `none` for page hop.
+  ##   `service` names wire format of service exchange; `none` for page hop.
+  ##   Record mode reads reply of service exchange before it replays it (`isReplayed`).
   ##   Record mode makes directory before reading or sending, mode `0700` where it makes it.
   ##   It refuses where it cannot.
   ##   Write failing after reply is named in note, and reply is kept.

@@ -464,7 +464,8 @@ func repairEncoding*(bytes: string): tuple[text: string, count_repaired: int] =
   ##     chapter 3.
   ##   Count replacements.
   ##   Exported for `app/exchanges.nim`, which repairs label of exchange file by it.
-  ##   It refuses label it would repair, as `string` of protobuf holds well-formed UTF-8 alone.
+  ##   That module refuses label it would repair.
+  ##     It does so since `string` of protobuf holds well-formed UTF-8 alone.
   result.text = newStringOfCap(bytes.len)
   var i = 0
   while i < bytes.len:

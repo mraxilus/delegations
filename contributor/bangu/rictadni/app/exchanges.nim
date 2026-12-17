@@ -57,12 +57,13 @@
 ##       tunnel".
 ##   Empty host is refused, since empty pin checks no name.
 ##   So is host opening with dot, since OpenSSL reads such name as any subdomain of rest.
-##   That would take leaf naming other host.
+##   Such reading would take leaf naming other host.
 ##   Absolute name pins without dot that closes it, as certificate names host without it.
 ##   Curl pins it so too.
 ##   Client takes host without that dot too.
-##   It does so since on Nim 2.4.0, unlike 2.2.12, it checks certificate against host it dials.
-##   It checks host it tunnels to and names for SNI too.
+##   It does so since on Nim 2.4.0, unlike 2.2.12, async client checks certificate against host
+##       it dials.
+##   On 2.4.0 it also checks host it tunnels to and names for SNI.
 ##   Address closing with dot is refused, since client would dial address where pin holds name.
 ##     Cost: lookup, tunnel and `Host` take absolute name without its dot.
 ##     So resolver, that of proxy through tunnel, reads it as relative.
@@ -76,9 +77,9 @@
 ##   Proxy URL should be `http://`, in any case, with host, port `isPort` takes or none.
 ##   Its authority should be one `isAuthority` takes.
 ##   Else `send` refuses it before client exists, naming part.
-##   Https proxy takes TLS of its own, which no pin covers.
-##   Client opens it even for http URL, on context `send` may lack.
-##   Client reads `socks5` as http proxy, and only `socks5h` as SOCKS.
+##     It is refused since https proxy takes TLS of its own, which no pin covers.
+##     Client opens it even for http URL, on context `send` may lack.
+##     Client reads `socks5` as http proxy, and only `socks5h` as SOCKS.
 ##   So one kind of proxy stays, which suite drives.
 ##   Client reads port modulo 65536, as it reads port of URL.
 ##   It splits authority as `isURL` below says it would.
@@ -93,7 +94,7 @@
 ##     So its bytes stand where host and port do, and client would dial user as host.
 ##     Proxy holding `@` past authority is refused after its scheme, echoing nothing.
 ##       Cost: proxy URL holding `@` in path, query or fragment is refused.
-##       Yet RFC 3986 takes it, and client reads none of them.
+##       Yet RFC 3986 takes it, and client reads none of path, query or fragment.
 ##     Cost: proxy reachable only by https or SOCKS is refused, naming its scheme.
 ##     Cost: `socks5h` proxy is refused though client speaks it.
 ##     `newConnection` of `std/httpclient` opens SOCKS 5 handshake to it.
@@ -123,8 +124,8 @@
 ##       (`isAuthority`).
 ##   `isEndpoint`, `redirect` and proxy check of `send` follow it.
 ##   All four do so since client of `std/uri` joins digits after each colon into one port.
-##   So `127.0.0.1:80:90` would reach port 8090, which URL never names.
 ##   That client drops each bracket of host too.
+##   So `127.0.0.1:80:90` would reach port 8090, which URL never names.
 ##     Cost: IPvFuture and zone of IPv6 address are refused, as URL Standard of WHATWG refuses them.
 ##     So is proxy at either, or at name in brackets.
 ##   Deadline is future caller passes, so suite completes it itself and reads no clock.
@@ -144,7 +145,7 @@
 ##   It waits on socket client opens with no TCP keep-alive and keeps private.
 ##   So `send` cannot set it.
 ##     Cost: connection network drops while model thinks loses answer service still bills.
-##     Record mode writes nothing, so next run pays again.
+##     Record mode then writes nothing, so next run pays again.
 ##     Streaming, which keeps bytes moving, is documented remedy, not taken.
 ##   Credential goes as Bearer on service request alone, never on page.
 ##   Its `$` is poisoned, so no report or exchange file can render it.
@@ -164,7 +165,7 @@
 ##     Transfer rewriting line ends is refused there, naming carriage return.
 ##     Reader takes format line of file written before project took name `rictadni` too
 ##         (`LINES_FORMAT_READ`).
-##     It takes frame past it, as D1 on #946 ruled; writer writes new one alone.
+##     It takes frame past it too, both as D1 on #946 ruled; writer writes new one alone.
 ##     Length takes four bytes, as protobuf caps message at 2 GiB.
 ##     Checksum is CRC-32C, Castagnoli polynomial of RFC 3720 section 12.1.
 ##     It detects every run of up to 32 bits changed within message, and every odd count of bits.
@@ -211,7 +212,7 @@
 ##   So `send` unfolds each value, as RFC 7230 section 3.2.4 asks of recipient.
 ##   So every reply `send` gives records, and replay reads it back.
 ##   Proxy follows curl: `https_proxy` then `HTTPS_PROXY` for https, `http_proxy` alone for http.
-##   `no_proxy` then `NO_PROXY` for bypass; loopback always goes direct.
+##     Bypass reads `no_proxy` then `NO_PROXY`; loopback always goes direct.
 ##   Value naming no port, or empty one, takes port 1080, as curl assumes, where client would dial
 ##       80.
 ##   Port is read as RFC 3986 section 3.2 splits it (`readPort`).
