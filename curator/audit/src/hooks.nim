@@ -2532,7 +2532,8 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
       "Decisions label stands alone over its decisions; got `" & Part.Decisions.rest.shortened &
         "`.",
     )
-  var latest = none(tuple[class: ClassDecision, name: string])  # Latest class above, and its name.
+  var highest = none(tuple[class: ClassDecision, name: string])
+    # Highest class above, and name of its last decision.
   for i, d in decisions:
     result.add findingsDecision(d)
     # Name stays one decision across sign-offs, so second decision under it is error, not ask.
@@ -2546,7 +2547,7 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
     # Keep order of queue, so Architect rules first on what costs most while it waits.
     let class = d.classQueue
     if class.isNone: continue  # Unread class takes finding of its own.
-    if latest.isSome and class.get < latest.get.class:
+    if highest.isSome and class.get < highest.get.class:
       result.add finding(
         "",
         0,
@@ -2554,9 +2555,9 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
         "Decisions stand by class, as queue sorts them: `" & SENTENCE_CLASS & CLASS_BLOCKS_OTHERS &
           "<role>`, `" & SENTENCE_CLASS & CLASS_BLOCKS & "`, `" & SENTENCE_CLASS &
           CLASS_WORKAROUND & "`, then `" & SENTENCE_FACT.strip & "` (#1435); got `" & d.name &
-          "` after `" & latest.get.name & "`.",
+          "` after `" & highest.get.name & "`.",
       )
-    else: latest = some((class: class.get, name: d.name))
+    else: highest = some((class: class.get, name: d.name))
   result.add findingsWork(after.linesWork(starts).groupsIn, decisions.mapIt(it.name))
   var k = starts[Part.Next] + 1
   while k < after.len and after[k].strip.len > 0: inc k
