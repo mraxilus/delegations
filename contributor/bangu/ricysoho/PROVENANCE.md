@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 089ffb4759d73e8e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | eb0afdfde1d2bffa1ed79dd15bd2265a08a8d4a0 |
+| Pruned  | 1991ffac4bdb4ecdec267983a71255c5e99dace0 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -3963,13 +3963,20 @@ ni'o **pa ju'agri poi le gunka na pu tcidu ke'a cu pagbu pa pagbu poi vasru no v
     `#1457D1` toi** Verified by `browser/suite_editor.nim`.
   .i se ki'u bo pa pagbu be le se spuda cu zbasu lo ju'agri poi jibni le se viska po'o
   .i pa selci'a poi vasru pa kunti lerfu cu pagbu no valsi Verified by `browser/suite_editor.nim`.
+  .i se ki'u bo pa kunti lerfu poi se ciska ne'i pa valsi cu katna ri
+  .i le pagbu be ri poi lidne cu na valsi ze'a lo nu le gunka cu spuda
   .i le papri cu na stuzi le selci'a pe pa pagbu poi darno le se viska to `content-visibility` toi
+  .i le temci be le pamoi linji cu jdika fi `121 ms` ki'u ri pu lo nu cikre `shifted`
+      va'o lo nu le selci'a cu vasru `66212` valsi
   .i pa pagbu cu vasru le linji pe `NIF` pe ro ju'agri poi se tcidu
       Verified by `browser/suite_editor.nim`.
-  .i le selci'a be fi `NIF` cu denpa le se spuda poi mulno ki'u lo nu ri se fukpi
+  .i le selci'a be fi `NIF` cu denpa le se spuda poi mulno Verified by `browser/suite_editor.nim`.
   .i de'i `2026-12-17` ne'i `headless Chromium` le pamoi linji cu se pixra ze'a `137 ms` ce
       `329 ms` ca `685cae509` va'o lo nu le selci'a cu vasru `7` ce `66212` valsi
   .i ri du `135 ms` ce `710 ms` ca `57547eabb`
+  .i ro namcu cu midju lo ci namcu gi'e se merli va'o lo nu le tricu na se viska
+  .i le selci'a cu pagbu le selfi'i pe `Alice` gi'a vasru re selfi'i pe `Alice`
+  .i le gunka cu tcidu le selfi'i ze'a `44.6 s` ce `43.2 s` ca `685cae509` ce `57547eabb`
 
 ni'o **le papri cu vasru le selfi'i pe `Alice` va'o lo nu le stopapri cu zvati to `#1382D7` toi**
     Verified by `suites/test_samples.nim`.
@@ -4399,13 +4406,6 @@ ni'o le jicmu cu du `40718874` no'u le romoi cenba pe `#828`
       `4.0 s` .e `4.0 s` .e `3.9 s` sepi'o `Nim 2.2.12`
   .i lo flalu pe le cipra cu tcidu 4000 porsi be lo valsi poi selci'a ne'i pa selci'avla ku'o
       gi'e tcidu ro stuzi be lo valsi pe le liste
-- ny.mai **le cipra pe lo tarmi po'o**
-  .i pa samtci cu vasru le cipra pe `test_forms.nim` po'o
-  .i le fanva na troci lo nu le samtci cu sutra
-  .i le samtci cu gunka ze'a `2.02 s` .e `2.02 s` .e `2.10 s` sepi'o `Nim 2.4.0` gi'e gunka ze'a
-      `2.03 s` .e `2.07 s` .e `2.13 s` sepi'o `Nim 2.2.12`
-  .i le jicmu cu gunka ze'a `2.01 s` .e `2.02 s` .e `2.04 s`
-  .i se ki'u bo le selku'e be le namcu cu jorne
 - ny.mai **`Tatoeba`**
   .i pa samtci poi selzba sepi'o `-d:release` tcidu le 17495 jufra pe le vreji pe `Tatoeba`
       sepi'o `readStream`
