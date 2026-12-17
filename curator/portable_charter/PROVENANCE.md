@@ -172,14 +172,14 @@ size: commutativity, associativity, identity, inverse and involution. Cost: only
 equality of the code blocks and the files (Open questions).
 
 The command that the style names, `testament pattern 'tests/test_*.nim'`, passes both stubs in a
-copy of this project. Verified by hand on 2026-12-07, with Nim 2.4.2 on `PATH`.
+copy of this project. Verified by hand on 2026-12-17, with Nim 2.4.4 on `PATH`.
 
 ## Toolchain
 
 **The compiler is pinned exactly, at the version that this project was verified on**:
-`requires "nim == 2.4.2"` in `portable_charter.nimble`. The pin moves with `curator/audit`, which
+`requires "nim == 2.4.4"` in `portable_charter.nimble`. The pin moves with `curator/audit`, which
 holds the version that builds koch. Verified by `test_modulus_4.nim` and `test_modulus_5.nim` on Nim
-2.4.2.
+2.4.4.
 
 ## Python style
 

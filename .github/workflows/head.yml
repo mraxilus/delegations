@@ -47,7 +47,7 @@ permissions:
   issues: write
 
 env:
-  NIM_VERSION: '2.4.2'
+  NIM_VERSION: '2.4.4'
 
 jobs:
   list-projects:
