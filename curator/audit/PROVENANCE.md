@@ -4319,6 +4319,14 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
 `Log` of `src/claims.proto` as text, one `Claim` to a line, beside the record (#964, comment
 7016211726). A row names as project the role of its branch, and its delegate by `sessionId`.
 
+- Each UUID is a TypeID of its field (#1454): `delegate` of `sessionId`, `entry` of the `uuid` of
+  the reflection. The reader derives key and address from them, `row` and `position`, and
+  `claims.proto` reserves both, so no hand edit makes them disagree (#1442). A key keeps its UUID in
+  the text of RFC 9562, so each hash of a prior names its row. By `cmp` on 2026-12-18, each of the
+  1,821 rows of the three curator logs derives its stored key and address.
+- The reader reads a bare delegate beside a stored key and address, and refuses one that differs.
+  Contributor logs keep that form, as duty 11 bars a curator branch. Cost: `protoc` 3.21.12 drops a
+  reserved field. A `sessionId` or `uuid` of no UUID gives no row. Verified by `test_claims_*.nim`.
 - A claim is a row of a table of claims of a `## Reflection` of the current model turn, below a
   sign-off too. It quotes a claim of a block that a call took (`isQuoting`). `No prediction`, a row
   that quotes no claim, and a cell under `State` with no marker give none. The hook refuses such a
@@ -4462,7 +4470,7 @@ as a new one, as D4 a rules.
 - Two priors read as the one whose keys hold those of the other. Where none does, `koch check` names
   the log, so a merge of `main` fails its branch. Since branches need not be up to date, two green
   pull requests can still put such a log on `main`. Then revert one roll, merge, and roll.
-- A rolled row stays in each commit before its roll, and `git log -S` of its key names that roll.
+- A rolled row stays in each commit before its roll, and `git log -S` of its entry names that roll.
   The verb refuses a log that differs from `HEAD`. Verified by hand with git 2.43.0 on 2026-11-27.
 - An exact sum is one integer in units of `2^-1074`, and rounds once, as `math.fsum` rounds. Past
   the largest float it gives an infinity, and NaN or an infinity of each sign gives NaN. The header
