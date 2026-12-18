@@ -171,12 +171,12 @@ func wedge*(m, n: Multivector): Multivector {.inline.} = m ∧ n
    each type the minimal enumerated set of delegated operations, and annotate each one with
    its reason. Write no wrapper that prevents no realistic mistake.
 
-   An identifier is such a primitive, so an identifier of a value of one type is a TypeID. Its
-   prefix names that type, and the build refuses it where code asks for another type. Only an
-   identifier that names no type is a bare UUIDv7. Code makes each new identifier as a UUIDv7, and
-   an identifier that another system gives keeps its bits. A reader of stored data reads each
-   identifier as the type of its field. A check runs that reader over each stored file, so an
-   identifier of another type fails it.
+   A UUID that identifies a value is such a primitive. Where it identifies a value of one type, it
+   is a TypeID, whose prefix names that type. So the build refuses it where code asks for a UUID of
+   another type. Only a UUID that names no type stays bare, in the text of RFC 9562. Code makes each
+   new UUID as a UUIDv7, and a UUID that another system gives keeps its bits. A reader of stored
+   data reads each UUID as the type of its field, and a check runs that reader over each stored
+   file.
 3. Take the weakest construct that does the job, and escalate only on need. Bindings run
    `build-time constant → immutable → mutable`. Callables run `pure function → effectful
    procedure → lazy iterator → syntactic substitution → generation`. Declare purity with the
