@@ -3449,6 +3449,19 @@ proc rewatched(view: View) =
   view.units_missed.setLen 0
 
 
+proc held(element: JsObject): JsObject =
+  ## curmi lo nu le skami cu na pixra le pagbu `element` ca lo nu darno to `content-visibility` toi
+  ##   .i le skami cu ganra le pagbu ca le pamoi pixra gi'e morji le ni clani be ri
+  ##   .i ba bo le klesi `held` cu curmi lo nu le skami cu na ganra ri ca lo nu darno
+  ##   .i ki'u bo le ni clani be pa pagbu cu du le ni clani poi le skami pu ganra ke'a
+  ##   .i se ki'u bo le stuzi be ro drata pagbu cu na muvdu ca lo nu le skami cu pixra ri
+  ##   .i le klesi cu se jmina ca le remoi pixra
+  ##   .i ki'u bo pa fancu pe `framed` poi pa nu fasnu cu pilno ke'a cu fasnu pu le pamoi nu ganra
+  ##   .i se ki'u bo ri jmina le klesi pu lo nu le skami cu morji le ni clani
+  discard framed(proc() = discard framed(proc() = element.toggled("held", true)))
+  element
+
+
 proc loaded(view: View, u: int) =
   ## pixra le pagbu `u` gi'e basti le dacti poi basti ri
   ##   .i le cuxna poi zvati le pagbu cu stali
@@ -3459,7 +3472,7 @@ proc loaded(view: View, u: int) =
     element = view.model.columns(view.lookups.chains, view.texts, view.units[u], u,
         u == view.units.high)
   view.rowsBuilt(u, element, view.barsNamed(view.key_named))
-  view.swapped(u, element)
+  view.swapped(u, element.held)
   view.is_loaded[u] = true
   caretKept(keep)
 
@@ -3497,7 +3510,7 @@ proc rebuilt(view: View, u: int) =
   let element = view.model.columns(view.lookups.chains, view.texts, view.units[u], u,
       u == view.units.high)
   view.rowsBuilt(u, element, view.barsNamed(view.key_named))
-  view.swapped(u, element)
+  view.swapped(u, element.held)
   view.is_built[u] = false
   for k in 0..<view.pieces.len:
     if view.pieces[k].len > 0: view.pieces[k].keepItIf(it.isConnected.to(bool))

@@ -166,8 +166,14 @@ button.count:hover { text-decoration: underline; }
 .editor { --gl-c: 17px; --gl-g: 17px; --gl: calc(var(--gl-c) + var(--gl-g)); }
 .brk { display: block; height: 6px; }
 /* le papri cu na stuzi le selci'a pe pa pagbu poi darno le se viska to `#1457D1` toi
-   .i se ki'u bo le temci be lo nu stuzi cu jdika to `PROVENANCE.md` toi */
-.unit.off { overflow: hidden; content-visibility: auto; }
+   .i se ki'u bo le temci be lo nu stuzi cu jdika to `PROVENANCE.md` toi
+   .i ro pagbu cu morji le ni clani poi le skami pu ganra ke'a to `auto` toi
+   .i ro pagbu poi darno cu ponse pa ni clani pe vo'a
+   .i le skami cu pilno `300px` po'o va'o lo nu ri na pu ganra pa pagbu pe le klesi `held`
+   .i ku'i `held` cu fanta lo nu go'i */
+.unit { contain-intrinsic-size: auto 300px; }
+.unit.off, .unit.held { content-visibility: auto; }
+.unit.off { overflow: hidden; }
 .unit.off .tx { white-space: pre-wrap; }
 .tk { display: inline-block; vertical-align: top; white-space: nowrap; margin-bottom: 10px; }
 .col { display: inline-block; vertical-align: top; position: relative; white-space: pre;
