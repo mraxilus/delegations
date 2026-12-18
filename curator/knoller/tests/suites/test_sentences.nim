@@ -27,6 +27,7 @@ suite "Article VI":
     check found("## " & sentence(101) & "\n") == @[(1, 4, "101")]
     check found("## " & sentence(100) & "\n").len == 0  # 100 fits
     check found("# " & sentence(100).replace("Word", "Wörd") & "\n").len == 0  # runes, not bytes
+    check found("# " & sentence(100).replace("Word", "W\u0302ord") & "\n").len == 0  # mark joins
     check found("## - " & sentence(100) & "\n").len == 0  # bullet marker counts not
     check found("## - " & sentence(101) & "\n") == @[(1, 6, "101")]
     check found("## 𝐦 is it. " & sentence(101) & "\n") == @[(1, 13, "101")]  # column in runes
