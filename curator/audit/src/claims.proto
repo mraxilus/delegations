@@ -10,10 +10,10 @@
 //   Prior stands on one line at head of log, before each row, and role that writes log rolls it
 //     (`claims_prior.nim`), as `D2 a` of #1049 rules (comment 7200192998); each sum of tally is
 //     canonical partials of exact sum (`sums_exact.nim`), so figures read same sum in any order.
-//   Each UUID is TypeID of type of its field, as IV.2 asks (#1454): `delegate_` or `entry_`.
+//   Each UUID of new row is TypeID of its field, as IV.2 asks (#1454): `delegate_` or `entry_`.
 //     TypeID keeps bits that Claude Code gives, UUIDv5 or UUIDv4, as TypeID 0.3.0 allows.
 //   Key and address of row are read from its fields, never stored (#1442).
-//     Reader still reads row of earlier form, whose `key` and `address` it checks against fields.
+//     Earlier row stays as written (`D3 a` of #1491); reader checks its `key` and `address`.
 
 syntax = "proto3";
 

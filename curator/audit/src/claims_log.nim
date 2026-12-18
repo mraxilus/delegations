@@ -55,11 +55,15 @@
 ##     Row takes no tokens, cost, effort or cause, since no subagent ran.
 ##     Rejected: claim of recommendation, which `D2 b` of #1435 leaves out.
 ##   Date, delegate and entry come from entry of reflection: `timestamp`, `sessionId`, `uuid`.
-##     Each UUID is TypeID of its field, as IV.2 asks (#1454): `Delegate` and `Entry` keep its bits.
+##     Each UUID of new row is TypeID of its field, as IV.2 asks (#1454).
+##       `Delegate` and `EntryTranscript` keep its bits.
 ##     Transcript whose `sessionId` or `uuid` reads as no UUID gives no row.
 ##   Key is delegate, id of call, position of claim in block, and state, read from fields (`key`).
 ##     Row of resolver adds its marker, and UUID stands in text of RFC 9562, so hash of prior holds.
 ##     Neither key nor address is stored, so no hand edit makes one disagree with fields (#1442).
+##     Earlier row stays as written, with bare delegate, key and address (`D3 a` of #1491).
+##       Rewrite changes each line, so `union` keeps both forms where older branch adds rows.
+##       Reader checks its key and address against its fields, and roll folds it into prior.
 ##     So reflection written again in later turn adds no row.
 ##     Later mark of claim that waits adds one.
 ##     Turns that one stop reads keep latest row of each claim alone (`claimsTurn`).
