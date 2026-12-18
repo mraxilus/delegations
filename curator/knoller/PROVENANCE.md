@@ -612,7 +612,7 @@ together.
   2026-11-30, and its load is not recorded.
 - The library holds no conversion candidate and no needless group, so neither pass asks a
   compiler there.
-- So the fast class is every other rule. Its standard run takes about 0.4 s with the pass of
+- So the fast class is every other rule. Its standard run takes about 0.46 s with the pass of
   `sentence-width` (below), and no expensive pass fits in what is left of 1 s.
 - No rule is experimental. A new rule waits in that class while the curator projects break it.
   Each of their findings blocks each branch of the root curator (`CURATOR.md`, duty 3).
@@ -628,36 +628,39 @@ load of one minute after each run is 1.39 to 2.21.
   3.05, 3.33 and 3.10 s. The method is the same, and the load was 1.58 to 1.89. So the limit of 1 s
   holds for the release build alone, and the README builds it so.
 
-**`sentence-width` is fast, since the standard run takes its pass within the spread of runs.** The
-figures below come from the bound of characters. The bound of lines reads the same sentences, and
-counts lines in place of characters. So its cost is expected to be the same, and is unmeasured.
-Three release builds of knoller take the standard run on the PGA library, as above. One is `main` at
-`f49058faf`, where the rule is experimental, and one is `a7f4a4dd4`, where it is fast. The third is
-a probe outside the tree, built from `f49058faf`. In it, the call of `checkSentences` in
-`checkFormattingUnfenced` takes a guard that is always false. The machine is a cloud container with
-4 cores of an Intel Xeon at 2.30 GHz.
+**`sentence-width` is fast, since the standard run takes its pass within the spread of runs.**
+Three release builds of knoller take the standard run on the PGA library at `681633c` of
+`mraxilus/replications`. One is `main` at `bdb400d54`, with a bound of 100 characters on a
+sentence. One is `d8f4030f2`, with the bound of two lines (`## Sentences`). The third is a probe
+outside the tree, built from `d8f4030f2`, where the call of `checkSentences` in
+`checkFormattingUnfenced` takes a guard that is always false.
 
-Each figure is the median of 5 runs, in real time from `time.monotonic`, 2026-12-12. One run of
-each build warms up, then the runs alternate between the builds. The second set runs the builds in
-the reverse order. The load of one minute after each run is 0.88 to 1.34.
+Each build is by `nim c -d:release` with Nim 2.4.4. The machine is a cloud container with 4 cores
+of an Intel Xeon at 2.10 GHz. Each figure is the median of 5 runs, in real time from
+`time.monotonic`, 2026-12-18. One run of each build warms up, then the runs alternate between the
+builds. The second set runs the builds in the reverse order. The load of one minute after each run
+is 1.56 to 1.72.
 
 | Build | First set | Second set |
 |-------|-----------|------------|
-| rule experimental, `f49058faf` | 0.398 s | 0.397 s |
-| rule fast, `a7f4a4dd4` | 0.396 s | 0.409 s |
-| no pass of sentences | 0.398 s | 0.394 s |
+| bound of characters, `bdb400d54` | 0.424 s | 0.461 s |
+| bound of lines, `d8f4030f2` | 0.465 s | 0.481 s |
+| no pass of sentences | 0.465 s | 0.465 s |
 
-- The runs of the first set are 0.397, 0.435, 0.398, 0.397 and 0.411 s with the rule experimental.
-  They are 0.399, 0.398, 0.396, 0.389 and 0.396 s with the rule fast. With no pass, they are 0.398,
-  0.397, 0.406, 0.397 and 0.402 s.
-- The runs of the second set are 0.399, 0.397, 0.396, 0.395 and 0.400 s with the rule experimental.
-  They are 0.424, 0.409, 0.439, 0.399 and 0.388 s with the rule fast. With no pass, they are 0.402,
-  0.395, 0.394, 0.383 and 0.390 s.
-- The medians differ by at most 15 ms, and the runs of one build spread over up to 51 ms. So the
-  pass and its findings take less than that spread, and no run measures a finer figure.
-- The build with the rule fast prints 66 findings, and each other build prints 62. Each of the 4
-  more is a finding of `sentence-width`.
-- The standard run takes about 0.4 s here, and 0.685 s at `40b017fe` above. The machine, the load
+- The runs of the first set are 0.505, 0.400, 0.424, 0.415 and 0.470 s with the bound of
+  characters. They are 0.510, 0.515, 0.465, 0.440 and 0.459 s with the bound of lines. With no
+  pass, they are 0.483, 0.458, 0.464, 0.510 and 0.465 s.
+- The runs of the second set are 0.438, 0.474, 0.535, 0.436 and 0.461 s with the bound of
+  characters. They are 0.481, 0.417, 0.411, 0.501 and 0.579 s with the bound of lines. With no
+  pass, they are 0.582, 0.415, 0.440, 0.503 and 0.465 s.
+- The bound of lines and no pass differ by 0 and 16 ms, and the runs of one build spread over up to
+  168 ms. So the pass and its findings take less than that spread, and no run measures a finer
+  figure.
+- The bound of characters runs faster than no pass, by 41 and 4 ms, though it runs the pass. So a
+  difference of that size is noise of the machine, and not a cost of either bound.
+- The build of `main` prints 3 findings of `sentence-width` on the library, and each other build
+  prints none.
+- The standard run takes about 0.46 s here, and 0.685 s at `40b017fe` above. The machine, the load
   and the code differ, so the two figures form no pair.
 
 **`--full` meets the aim of 10 s on the PGA library.** It takes 7.63 s at `b43f85e9`, in runs of
@@ -3523,6 +3526,9 @@ of 100 characters, which `line-width` holds (X.1).
   characters. Two lines keep a continuation rare (VI.2), since each sentence wraps once at most.
 - Rejected: no bound on a sentence, with the bound of a line alone. Then nothing keeps a
   continuation rare.
+- Rejected: a bound of 100 characters on the text of a sentence, with its lines joined. The ruling
+  on #1490 (D1 b) replaced it, since it reported sentences of two short lines. The table below
+  gives what each bound reports.
 - The name keeps the word `width` of the old bound, since `findings.nim` of `curator/audit` names
   the member `Rule.WidthSentence`. A new name waits for one pull request of the root curator that
   changes both (#1493).
@@ -3538,28 +3544,42 @@ of 100 characters, which `line-width` holds (X.1).
 - A sentence takes each line that holds a part of it. So a line that holds the end of one sentence
   and the start of the next counts in both.
 - A line that holds a code string alone counts as no line of the sentence (`isCodeString`). A code
-  string is a span in backticks or a URL, as the ruling on #1272 (D1 b) gave for the old bound. A
-  bracket before it and a closing mark after it stand aside. So a long code string on a line of its
-  own forces no report.
+  string is a span in backticks or a URL, as the ruling on #1272 (D1 b) gave for the old bound. So
+  a long code string on a line of its own forces no report.
+- A bracket or a double quote before the code string stands aside. So do a closing mark, a bracket
+  and a double quote after it. A line that opens with `[` holds no prose already, so a square
+  bracket needs no case.
+- A span opens and closes with one run of backticks, as a span in double backticks does. A line
+  that holds two spans holds prose between them.
+- A URL opens with its scheme, letters before `://`, and holds no space. So a word glued before it,
+  as in `see:https://…`, or a word after it holds prose.
+- Cost: a code string beside a word on its line counts that line. The hand then moves the word, or
+  puts the code string on a line of its own.
 - A span in backticks is a code string wherever double quotes stand, since it reads before them
   (`## Claims`). So a period inside it ends no sentence. A `#` line whose quotes hold a call and a
   span reads as prose, since the quotes hide the call. Verified by `suites/test_sentences.nim`,
-  with the lines that #1310 and #1402 found.
+  with lines in the shape of the cases of #1310 and #1402.
 - Where the comments of a file keep their own language, the rule reads no sentence, as the
   Architect ruled on #1235 (D3 a). The chain runs the check only where its caller says that it
   reads sentences (`should_read_sentences`).
 - The rule is fast (`## Classes of rules`), so each caller of the library takes its findings. The
   static pass of `curator/audit` reads it beside the form of a claim (`## Prose` there).
-- Verified by `suites/test_sentences.nim`. Each of 15 breaks of the rule fails a test there, by
-  hand on the code of `94d52a2b8`, 2026-12-18.
-- The breaks drop the exemption of a code string, the bracket and the marks around it, the check
-  of one span, and the guard of a URL. They drop the first and the last line of a sentence, and
-  move the bound to three. They drop each end of a sentence: inside a line, at a line that ends
-  one, and before a shallower line. They drop the mask of backticks, the skip of a bullet marker,
-  the skip of lines with no prose, and the guard of the chain.
-- Counted by the command line built at `94d52a2b8` and at `44bb3a8fa`, 2026-12-18. Each run takes
-  `--check --rules:sentence-width` over `contributor`, `curator` and `koch.nim`. The table gives
-  each project.
+- Verified by `suites/test_sentences.nim`. Each of 22 breaks of the rule fails a test there, by
+  script on the code of `d8f4030f2`, 2026-12-18.
+- The breaks drop the exemption of a code string, the bracket and the marks around it, and the
+  quote before a span. They drop the check of one span, the run of backticks, the scheme of a URL
+  and its guard against a space.
+- They count a line of a code string alone where it is the first or the last line of a sentence.
+  They take the first line of the run for the first line of a sentence, and for the line that
+  reports it. They take the line where a sentence opens for its last line. They leave out the line
+  where a sentence ends inside a line.
+- They move the bound to three. They drop each end of a sentence: inside a line, at a line that
+  ends one, and before a shallower line. They drop the mask of backticks, the skip of a bullet
+  marker, the skip of lines with no prose, and the guard of the chain.
+- Counted by the command line, built at `44bb3a8fa` for the bound of characters, 2026-12-18. For
+  the bound of lines it is built at `94d52a2b8` and at `d8f4030f2`, and both give each count of the
+  table. Each run takes `--check --rules:sentence-width` over `contributor`, `curator` and
+  `koch.nim`.
 - The command line reads `ricysoho`, and the static pass reads no sentence there, since it keeps
   its own language (`isProseOwn` of `curator/audit`).
 
