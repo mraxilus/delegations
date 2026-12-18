@@ -76,8 +76,8 @@ misuse with `compiles`.
 
 - Two types of one name in two modules take the name of their module, as `TypeId[users.User]` and
   `TypeId[admins.User]`. Each reads its own prefix.
-- Two modules whose types hold the IDs of each other import each other with `{.cyclic.}`, as the
-  manual of Nim 2.4.4 gives in section Cyclic imports. No marker type is needed.
+- Two modules whose types hold the IDs of each other import each other with `{.cyclic.}`. The
+  manual of Nim 2.4.4 gives that pragma in section Cyclic imports, and no marker type is needed.
 - Cost: a prefix read from text at run time has no type. `flaw` names what the text breaks, and
   the caller picks the type.
 - Cost: the rules of the text read the prefix as text (`toText`, `reading`). So the suite drives
@@ -86,8 +86,8 @@ misuse with `compiles`.
   edit of `typeids.nim`. Ten clean builds, each on a cache of its own, did not. That fault fails 14
   tests of `suites/test_typeids.nim`, so a build of the suite that shows it goes red.
 
-**Each error of the build is one error of Nim, at the line of the caller, and says what is wrong
-and then how to fix it.** The Architect ruled so as #1454D6, and crier renders none of them.
+**Each error of the build is one error of Nim, at the line of the caller.** It says what is wrong,
+and then how to fix it. The Architect ruled so as #1454D6, and crier renders none of them.
 
 - A prefix that breaks section Type Prefix fails at its own text, as the `prefix` macro checks it.
   The message names the character or the length at fault, and gives a valid prefix where one
