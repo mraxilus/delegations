@@ -331,11 +331,19 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     radius*: float32  ## Carry drawn radius, in world units.
     red*, green*, blue*, alpha*: float32
 
+  MarkOverlay* = distinct int  ## Define where overlay run begins, if mesh has one.
+    ##   Holds index plus one, so zero is none: default of mesh nobody cleared draws nothing over.
+    ##     `var` of object takes no field default on either backend (probed on 2.4.4).
+    ##   Scalar rather than `Option[int]`: frame clears and marks four meshes.
+    ##     Each `Option` assigned is two copies on JS backend.
+    ##   Index is read through `get` alone, which fails at once where none was marked.
+    ##     So it fails as `Option.get` does.
+
   Mesh* = object  ## Define point vertices, in storage fixed at compile time.
     ##   One shape still uploaded as vertices; every widened kind crosses wire as records.
     vertices*: array[VERTICES_MAX, Vertex]
     count_vertices*: int
-    index_overlay*: Option[int]  ## Mark where overlay run begins, if this mesh has one.
+    index_overlay*: MarkOverlay  ## Mark where overlay run begins, if this mesh has one.
       ##   Vertices below it are drawn against depth buffer.
       ##   Rest are drawn after against depth cleared first.
       ##     They land over whatever is there, and in depth order among themselves.
@@ -367,7 +375,7 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
   RibbonMesh* = object  ## Define every ribbon segment of one frame, in fixed storage.
     records*: array[RIBBONS_MAX, RibbonRecord]
     count*: int
-    index_overlay*: Option[int]  ## Mark where overlay run begins; see `Mesh.index_overlay`.
+    index_overlay*: MarkOverlay  ## Mark where overlay run begins; see `Mesh.index_overlay`.
 
   DiscRecord* = object  ## Define one filled disc exactly as it is uploaded.
     ##   Disc-fill vertex shader's input, not vertex.
@@ -423,7 +431,7 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
   RingMesh* = object  ## Define every ring record of one frame, in fixed storage.
     records*: array[RINGS_MAX, RingRecord]
     count*: int
-    index_overlay*: Option[int]  ## Mark where overlay run begins; see `Mesh.index_overlay`.
+    index_overlay*: MarkOverlay  ## Mark where overlay run begins; see `Mesh.index_overlay`.
       ##   Rim needs own split as line does.
       ##     Selected plane is tessellated second time after `markOverlay`.
       ##     Without mark, second rim draws behind own translucent fill, exactly highlight it
@@ -450,7 +458,7 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     ##     Usually one run per object, of one record.
     runs*: array[DISCS_MAX+DOMES_MAX, VeilRun]
     count*: int
-    index_overlay*: Option[int]  ## Give index of first *run* of overlay pass.
+    index_overlay*: MarkOverlay  ## Give index of first *run* of overlay pass.
       ##   `Mesh.index_overlay`'s rule at run grain, since run never straddles mark.
       ##     `markOverlay` seals current run, and append refuses to extend across it.
 
@@ -832,18 +840,41 @@ func animationProgress*(now, born: float): float =
 
 #[ Vertex Assembly ]#
 
+const MARK_OVERLAY_NONE* = MarkOverlay(0)
+  ## Hold mark of mesh nothing asked to be drawn over.
+
+
+func initMarkOverlay*(index: int): MarkOverlay = MarkOverlay(index + 1)
+  ## Mark overlay run as beginning at `index`.
+
+
+func isSome*(mark: MarkOverlay): bool = int(mark) > 0
+  ## Report whether overlay run was marked.
+
+
+func isNone*(mark: MarkOverlay): bool = int(mark) == 0
+  ## Report whether no overlay run was marked.
+
+
+func get*(mark: MarkOverlay): int =
+  ## Read index overlay run begins at.
+  ##   Fails at once where none was marked, as `Option.get` does.
+  doAssert mark.isSome, "Overlay index must be read off mark that was set; got none."
+  int(mark) - 1
+
+
 func clearMeshes*(meshes: var Meshes) =
   ## Drop every vertex and record assembled so far, so frame may be rebuilt from scratch.
   meshes.points.count_vertices = 0
-  meshes.points.index_overlay = none(int)
+  meshes.points.index_overlay = MARK_OVERLAY_NONE
   meshes.ribbons.count = 0
-  meshes.ribbons.index_overlay = none(int)
+  meshes.ribbons.index_overlay = MARK_OVERLAY_NONE
   meshes.discs.count = 0
   meshes.rings.count = 0
-  meshes.rings.index_overlay = none(int)
+  meshes.rings.index_overlay = MARK_OVERLAY_NONE
   meshes.domes.count = 0
   meshes.veils.count = 0
-  meshes.veils.index_overlay = none(int)
+  meshes.veils.index_overlay = MARK_OVERLAY_NONE
 
 
 func markOverlay*(meshes: var Meshes) =
@@ -851,10 +882,10 @@ func markOverlay*(meshes: var Meshes) =
   ##   Called once, between ordinary objects and selected ones.
   ##   Calling twice moves boundary rather than adding second one.
   ##     Assembly order decides what is over what.
-  meshes.points.index_overlay = some(meshes.points.count_vertices)
-  meshes.ribbons.index_overlay = some(meshes.ribbons.count)
-  meshes.rings.index_overlay = some(meshes.rings.count)
-  meshes.veils.index_overlay = some(meshes.veils.count)
+  meshes.points.index_overlay = initMarkOverlay(meshes.points.count_vertices)
+  meshes.ribbons.index_overlay = initMarkOverlay(meshes.ribbons.count)
+  meshes.rings.index_overlay = initMarkOverlay(meshes.rings.count)
+  meshes.veils.index_overlay = initMarkOverlay(meshes.veils.count)
 
 
 func addMarker*(meshes: var Meshes, at: Position, radius: float, tint: Rgba, alpha: float32) =
@@ -1527,8 +1558,9 @@ func appendVeilRun(meshes: var Meshes, kind: VeilKind) =
   ##   Extends current run where it is same kind and this side of overlay mark, opens
   ##   new one otherwise. See `VeilRuns`.
   let count = meshes.veils.count
-  if count > 0 and meshes.veils.runs[count-1].kind == kind and
-      meshes.veils.index_overlay != some(count):
+  let is_overlay_here =
+    meshes.veils.index_overlay.isSome and meshes.veils.index_overlay.get == count
+  if count > 0 and meshes.veils.runs[count-1].kind == kind and not is_overlay_here:
     meshes.veils.runs[count-1].count += 1
     return
   doAssert count < len(meshes.veils.runs),
