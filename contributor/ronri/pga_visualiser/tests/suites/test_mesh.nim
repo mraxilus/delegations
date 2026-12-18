@@ -465,6 +465,24 @@ suite "Mesh":
     check float(MESHES_SCENE.points.vertices[0].x) == float32(at.x)
 
 
+  test "a colour and a view origin read in place cannot be written through":
+    # Each read must refuse write on both backends, as `test_scene` holds for geometry.
+    #   `lent` func on C, template ending in `block` on JS.
+    # Inner parentheses turn each write into statement.
+    #   In `compiles`, bare `a = b` is named argument: check reads false, so cannot fail.
+    #   Writable copy holds that form: same write through it compiles.
+    var
+      scale = scale_test
+      tint = Ink.Rose.colour
+      origin_copy = scale.origin
+    check compiles((tint.red = 1.0))
+    check not compiles((Ink.Rose.colour = tint))
+    check not compiles((Ink.Rose.colour.red = 1.0))
+    check compiles((origin_copy.x = 1.0))
+    check not compiles((scale.origin = origin_copy))
+    check not compiles((scale.origin.x = 1.0))
+
+
   test "point becomes one marker where it stands":
     for i in 0..<SAMPLES:
       MESHES_SCENE.clearMeshes
