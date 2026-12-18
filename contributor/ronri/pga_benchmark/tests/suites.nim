@@ -4147,6 +4147,7 @@ suiteInProc "Internal: Proposal list":
 
 
   test "links out of one base leave on one line where selection shows no other link of trunk":
+    # Case: on Proposals page (#1481) at 390 px, line of P04 to P08 split from other lines of P04.
     let
       overview = htmlLayers(
         @[listed(1), listed(2), listed(3, bases = @[1]), listed(4, bases = @[2]),
@@ -4188,6 +4189,7 @@ suiteInProc "Internal: Proposal list":
 
 
   test "arrowhead ends its line at its base, so line hides none of its point":
+    # Case: on Proposals page (#1481), line ran under its head to card, and hid its point.
     const shell = staticRead("../pages/shell.html")
     let overview = htmlLayers(chain_skipping, urls)
     for (head, start) in [
@@ -4205,6 +4207,7 @@ suiteInProc "Internal: Proposal list":
 
 
   test "each stretch of line draws once, however many links run along it":
+    # Case: on Proposals page (#1481), dashed lines of P07 ran one over other, out of phase.
     let
       fan = @[listed(1), listed(2, bases = @[1]), listed(3, bases = @[1])]
       overview = htmlLayers(fan, urls)
@@ -4218,6 +4221,7 @@ suiteInProc "Internal: Proposal list":
 
 
   test "each joint draws its square once: corner by its vertical, junction by line through it":
+    # Case: on Proposals page (#1481), corner into P10 stood open where its lines met.
     const shell = staticRead("../pages/shell.html")
     let
       fan = @[listed(1), listed(2, bases = @[1]), listed(3, bases = @[1])]
