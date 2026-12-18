@@ -87,10 +87,26 @@ suite "Scene":
   test "a geometry read by handle cannot be written through":
     # Every writer sits inside `scene`, so revision counts each edit. Read must refuse write
     #   on both backends: `lent` func on C, template ending in `block` on JS.
+    # Inner parentheses turn each write into statement.
+    #   In `compiles`, bare `a = b` is named argument: check reads false, so cannot fail.
+    #   Writable copy holds that form: same write through it compiles.
     var scene = initScene()
     discard scene.addObject(POINTS[0], "a", Ink.Rose)
-    check not compiles(scene.geometryAt(0) = POINTS[1])
-    check not compiles(scene.geometryAt(0)[Basis.E1] = 1.0)
+    var geometry = scene.geometryAt(0)
+    check compiles((geometry = POINTS[1]))
+    check not compiles((scene.geometryAt(0) = POINTS[1]))
+    check not compiles((scene.geometryAt(0)[Basis.E1] = 1.0))
+
+
+  test "an anchor read by handle cannot be written through":
+    # Same refusal as geometry read above, for same reason, on both backends.
+    #   Same inner parentheses, and same writable copy.
+    var scene = initScene()
+    discard scene.addObject(POINTS[0], "a", Ink.Rose)
+    var anchor = scene.anchorOverrideAt(0)
+    check compiles((anchor = none(Position)))
+    check not compiles((scene.anchorOverrideAt(0) = none(Position)))
+    check not compiles((scene.anchorOverrideAt(0).get.x = 1.0))
 
 
   test "scene fills to capacity and reports it":
