@@ -433,10 +433,15 @@ proc runHook(root, event, input: string): int =
       #   Reply to refusal passes, and reads refused turn too, so reflection written again stands.
       #   Each ruling of Architect on decision of sign-off adds row too (#1435).
       #   Key skips row whose key log holds, and failed write blocks no turn.
-      discard logStop(
+      let logged = logStop(
         root, branch_root, pathWaiting(), turn.subagents, reason, is_reply = is_reply,
         picks = turn.picks
       )
+      # Reflection that logged rows takes gap of each form over window of all delegates (#1515).
+      #   Next prompt gives it once (`takeNotice`); gap of delegate alone is never printed.
+      let turn_first = turn.subagents.turns - (if is_reply: 2 else: 1)
+      if logged > 0 and turn.subagents.reflections.anyIt(it.place.turn >= turn_first):
+        writeNotice(data{"session_id"}.getStr, root.gapsTree)
       # Log that holds new rows commits alone, by its path, where guards allow (`commitClaims`).
       discard commitClaims(root, branch_root)
       if reason.len == 0: return 0
@@ -445,10 +450,12 @@ proc runHook(root, event, input: string): int =
   of "prompt":
     # Line names skill of moment message holds.
     #   Log names findings of last message and kinds last messages repeat (#1300).
-    #   Line and log each add context, and never block message.
+    #   Notice of last reflection gives gap of each form once (#1515).
+    #   Line, log and notice each add context, and never block message.
     let
       data = input.parseJson
-      context = [contextPrompt(data{"prompt"}.getStr), readReminders(data{"session_id"}.getStr)]
+      session = data{"session_id"}.getStr
+      context = [contextPrompt(data{"prompt"}.getStr), session.readReminders, session.takeNotice]
         .filterIt(it.len > 0)
         .join("\n")
     if context.len == 0: return 0

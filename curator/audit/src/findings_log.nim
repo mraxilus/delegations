@@ -16,6 +16,10 @@
 ##   This module alone writes and reads log, inside koch.
 ##     So rule of #755 on data that one program writes and another reads binds none of it.
 ##   Hook input is JSON already, so log takes no parser of its own.
+##   Notice beside log holds text that next prompt gives once, then removes (`takeNotice`).
+##     Stop writes gap of each form there after each reflection that logged rows (`D6 a` of #1515).
+##     Stop hook gives no context that does not block turn, so prompt gives it.
+##     Cost: prompt that never comes leaves notice, and next stop writes over it.
 ##
 ##   Cost: no schema names form of log to any reader outside this module.
 ##   Cost: log of ended conversation stays, at most `MESSAGES_REMINDED` lines; nothing prunes it.
@@ -40,6 +44,7 @@ const  #  Fix place, size and words of log of findings.
   DIRECTORY_FINDINGS* = ".cache/koch/findings"
     ## Name default folder of logs, under home, beside rows that wait (`DIRECTORY_CLAIMS`).
   EXTENSION_LOG = ".jsonl"  ## Close name of each log: JSON, one message to line.
+  EXTENSION_NOTICE = ".notice"  ## Close name of notice of each conversation, beside its log.
   HEADER_FINDINGS* = "Findings of your last message (GUIDE.md, Output contract). It stands on " &
     "screen, so fix none of them there, and write each next message without them:"
   HEADER_KINDS* = "Kinds found in your last $1, most first, each with its remedy:"
@@ -54,6 +59,32 @@ proc pathFindings*(session: string): string =
   if session.len == 0 or not session.allCharsInSet(IdentChars + {'-'}): return ""
   let root = getEnv(KEY_FINDINGS)
   (if root.len > 0: root else: getHomeDir() / DIRECTORY_FINDINGS) / session & EXTENSION_LOG
+
+
+proc pathNotice*(session: string): string =
+  ## Read path of notice of conversation that `session` names, beside its log; empty where none.
+  let path = session.pathFindings
+  if path.len == 0: "" else: path.changeFileExt(EXTENSION_NOTICE)
+
+
+proc writeNotice*(session: string; lines: openArray[string]) =
+  ## Write lines as notice of conversation, which next prompt gives once (`D6 a` of #1515).
+  ##   No line writes none, so notice of earlier stop stands.
+  let path = session.pathNotice
+  if path.len == 0 or lines.len == 0: return
+  createDir(path.parentDir)
+  writeFile(path, lines.join("\n") & "\n")
+
+
+proc takeNotice*(session: string): string =
+  ## Read notice of conversation and remove it, so prompt gives it once; empty where none.
+  ##   Notice that reads no way gives none, so it never blocks prompt.
+  let path = session.pathNotice
+  if path.len == 0 or not fileExists(path): return ""
+  try:
+    result = readFile(path).strip
+    removeFile(path)
+  except IOError, OSError: result = ""
 
 
 func lineShown(f: Finding): string =
