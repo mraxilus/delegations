@@ -2738,7 +2738,7 @@ on C copies through a temporary, and `noinit`, which leaves the default built on
 demo. The check fails at one multivector of the project's own code for each object. One that a
 function of the library builds is counted apart and reported, and never bound. That count above zero
 also shows that the wrapper saw multivectors at all. In `counted.ts`, the calls of a still frame
-hold each template, and the copies of a pool strip fill hold `colour` and its return.
+hold each template, and the copies of a pool strip fill hold `colour` and the strip's return.
 
 Over 3 frames at 5,038 objects the check reads 1,467 multivectors of the project and 7,605 of the
 library. On `64efd55d`, which adds the check to the page of `28c559ae`, it reads 16,581 and 7,605.
@@ -4791,7 +4791,7 @@ the cyclic redundancy check, Lempel–Ziv–Welch and model-view-projection.
 
 The six overlay exports for each frame answer from module flat buffers. An array literal handed to
 an `openArray` parameter is a `new Float32Array` for each call, so the fills are templates. The pool
-strip answers from one too, since a kept `seq` copies each float as it returns, 15,121 a fill.
+strip answers from one too, since a kept `seq` copies itself and its 15,120 floats as it returns.
 
 The `pga` library is unmodified by request. There is one substantive deviation. `pga.nim:28` asserts
 that its own module doc is the source of truth for names, which makes the notation trap easy to fall
