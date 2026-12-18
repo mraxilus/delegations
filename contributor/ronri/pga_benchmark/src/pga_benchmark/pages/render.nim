@@ -1,17 +1,52 @@
-## Judge where blocks of card touch when harness rendered pages.
+## Judge where blocks of card touch, box of layers clips, or card of layers misleads, as rendered.
 ##   Hold that judgement to control that proves layout read sees.
 ##   Harness (`tools/drive/`) renders each page. It writes, as data, every pair of blocks of card
 ##     that stand closer than 4 px. It judges nothing: wording and verdict are here, where suites
 ##     reach them (Article II.9).
+##   Harness also writes each box of layers (`layers.nim`) whose content passes its edge. Box has
+##     fixed height and hides what passes it, so clipped chip reads as absent, not as broken.
+##     Harness reads boxes at narrowest width of each band shell's `@media (max-width)` rules
+##     mark, and at `WIDTH_NARROWEST`. Within one band, wider box wraps no more, so narrowest
+##     width of band is its worst case. Widths come from shell here, so new breakpoint is read
+##     without edit of harness.
+##     Cost: box behind closed reading is hidden, so read skips it; its own page reads it.
+##   Harness also clicks each card of layers that selects, at widest and narrowest width.
+##     Links selection shows change with layout of layers alone, and those widths take one each.
+##     Cost: layout `@media` would add between them goes unclicked.
+##     Click at five widths took harness 79 to 82 s per run, and at two 49 s (measured, Dec 2026).
+##     It writes each card whose click scrolls page.
+##     It writes each card that then shows piece of link outside its chain, or hides one of its
+##       chain. Piece names selections that draw it in `data-solid` and `data-dashed`.
+##     It writes each card that then runs links of two sources along one line.
+##       Eye reads them as one link (Architect, on #1481). Piece names its link in `data-link`.
+##     Card stays where reader clicked it, and draws its chain, own links solid (Architect, on
+##       #1481).
 ##   Verdict on font faces is not here. Harness writes what each page draws, and font faces it
 ##     ships, into `build/font-faces/written.json`. `koch drive` judges that file
 ##     (`font_stacks.nim` of curator; CONTRIBUTOR.md, Pages and assets). Harness reads control
 ##     page `koch drive` writes there as page `control`, which proves collector sees.
 ##   Control page here is positive control of layout read. Its cards come from fixture
-##     `tests/fixtures/control_render.json`, built into page through shell, so it ships styles
+##     `tests/fixtures/control_render.json`, built into page through shell. So it ships styles
 ##     every page ships. Card marked crowded sets inline margin of zero on its second block. No
 ##     style of shell outranks that margin. Other card keeps margins shell gives, so it holds
 ##     shell to spacing each block.
+##     Box marked clipped sets inline height below what it holds. It must raise at each width
+##     read, so read that skips width reads as blind there. Other box takes height of what it
+##     holds, so read that raises every box raises it too.
+##     Card of layers marked scrolling ticks box that stands far below it, so focus of box scrolls
+##     page. Card marked straying shows piece of link that names no card of its own. Card
+##     marked hiding leaves its own piece hidden. Card marked overlapping shows two pieces of
+##     links that share no end, end to end `GAP_OVERLAPPING` px apart. Card marked doubling shows
+##     two pieces of one link, one over other. Card marked jogging shows link that turns twice
+##     within `LENGTH_JOG` px. Card marked crossing shows two links of one base crossing with no
+##     gap (#1481D9 rejected). Card marked covering shows arrowhead its line runs under, its
+##     point on card. Card marked drifting shows arrowhead its line stops at, its point off every
+##     card.
+##     Card marked notching shows corner whose vertical starts half line under its horizontal.
+##     So part of its square stands open. Card marked stacking shows corner whose two pieces each
+##     run half line past it. So both cover its square. Jogging card draws its corners as layers
+##     draw them, so it raises jogging alone. Each must raise its fault at each width read.
+##     Card marked none of these takes box `display: none`, as shell sets, and must raise nothing.
 ##     Control's expected findings are never page's failure. Expected finding absent is finding
 ##     instead, since read that misses it is blind. Finding control does not expect is one too.
 ##     Harness reads it for layout alone, so it stays out of `written.json`. It is no page project
@@ -20,29 +55,73 @@
 ##   Written file is held here too. Each page must write every character of bar it draws. Some
 ##     string must mix ASCII with characters past it. Collector keeping characters past ASCII
 ##     alone fails both. `koch drive` judges runs collector writes alone (D1 b of #751).
-##   Harness names element with id as `<tag>#<id>`, then its classes (`tools/drive/layout.ts`). So
-##     control's card `crowded` is `details#crowded.card`. Misnamed one reads as blind, so drive
-##     holds naming too.
+##   Harness names element with id as `<tag>#<id>`, then its classes (`tools/drive/layout.ts`).
+##     So control's card `crowded` is `details#crowded.card`. Its box `clipped` is
+##     `div#clipped.node`, and its card of layers `scrolling` is `label#scrolling.node`. Misnamed
+##     one reads as blind, so drive holds naming too.
 
 {.experimental: "strictFuncs".}
 
-import std/[json, options, os, sets]
+import std/[algorithm, json, options, os, sequtils, sets, strutils]
 
 import ../[guard, markdown]
 from ./shell import VIEWS
 
 
-type CardControl* = object  ## Define one card of control page.
-  id*: string  ## Name card by id, as harness selects it: `details#<id>.card`.
-  is_crowded*: bool  ## Tell whether second block of card sits on first, so pair must raise finding.
+type  # Define cards, boxes and cards of layers of control page.
+  CardControl* = object  ## Define one card of control page.
+    id*: string  ## Name card by id, as harness selects it: `details#<id>.card`.
+    is_crowded*: bool
+      ## Tell whether second block of card sits on first, so pair must raise finding.
+  BoxControl* = object  ## Define one box of layers on control page.
+    id*: string  ## Name box by id, as harness selects it: `div#<id>.node`.
+    is_clipped*: bool  ## Tell whether box stands lower than what it holds, so it must raise.
+  PickControl* = object  ## Define one card of layers on control page, which selects on click.
+    id*: string  ## Name card by id, as harness selects it: `label#<id>.node`.
+    is_scrolling*: bool  ## Tell whether its box stands far below card, so click scrolls page.
+    is_straying*: bool  ## Tell whether selection shows piece of link of no card of its own.
+    is_hiding*: bool  ## Tell whether selection leaves piece of its own link hidden.
+    is_overlapping*: bool
+      ## Tell whether selection shows pieces of links that share no end along one line.
+    is_doubling*: bool  ## Tell whether selection shows one stretch of line drawn twice.
+    is_jogging*: bool  ## Tell whether selection shows link that turns twice within `LENGTH_JOG` px.
+    is_crossing*: bool
+      ## Tell whether selection shows two links of one base crossing, with no gap.
+    is_covering*: bool  ## Tell whether selection shows arrowhead its own line runs under.
+    is_drifting*: bool  ## Tell whether selection shows arrowhead whose point stands off every card.
+    is_notching*: bool  ## Tell whether selection shows corner whose square stands open in part.
+    is_stacking*: bool  ## Tell whether selection shows corner whose square both its pieces cover.
 
 
-const  # Name control page, and options page harness reads.
+const  # Name control page, options page harness reads, and narrowest width it reads.
   CONTROL* = "control_render"  ## Name control page renders under, beside every page.
   FLAG_LAYOUT_ONLY = "--layout-only"
     ## Flag page harness reads for layout alone; twin in `tools/drive/main.ts`.
   FLAG_TEXT_ONLY = "--text-only"
     ## Flag page harness reads for text alone; twin in `tools/drive/main.ts`.
+  FLAG_WIDTHS = "--widths"
+    ## Flag widths harness reads boxes of layers at, comma apart; twin in `tools/drive/main.ts`.
+  FLAG_WIDTHS_PICKED = "--widths-picked"
+    ## Flag widths harness clicks cards of layers at, comma apart; twin in `tools/drive/main.ts`.
+  WIDTH_NARROWEST* = 320
+    ## Set narrowest viewport, in CSS px, pages lay out for.
+  HEIGHT_CLIPPED = 24
+    ## Set height of control's clipped box, in px: below one line of name and one of chips.
+  TOP_SCROLLING = 4000
+    ## Set how far down control's scrolling card stands its box, in px: past any viewport read.
+  WIDTH_OVERLAPPING = 40
+    ## Set width of each piece of control's overlapping, doubling and heading cards, in px.
+    ##   Wider than any slack of read.
+  GAP_OVERLAPPING = 4
+    ## Set px between ends of control's overlapping pieces: under `GAP_LINE` of `layout.ts`.
+  LENGTH_JOG = 8
+    ## Set length of control's jog, in px: under `MIN_JOG` of `tools/drive/layout.ts`.
+  LENGTH_TURN = 20  ## Set length of control's pieces either side of its jog, in px.
+  LENGTH_CROSSING = 30
+    ## Set length of each piece of control's crossing card, in px; pieces cross at their middles.
+  TOP_HEADING = 10
+    ## Set px under top of cards where heads of control stand: inside first card, over its edge.
+  LENGTH_CORNER = 20  ## Set length of each piece of control's notching and stacking cards, in px.
 
 
 
@@ -54,14 +133,128 @@ func cards*(control: JsonNode): seq[CardControl] =
     result.add CardControl(id: card{"id"}.getStr, is_crowded: card{"is_crowded"}.getBool)
 
 
-func bodyControl*(cards: openArray[CardControl]): string =
+func boxes*(control: JsonNode): seq[BoxControl] =
+  ## Read boxes of layers of control fixture, in order written.
+  for box in control{"boxes"}.getElems:
+    result.add BoxControl(id: box{"id"}.getStr, is_clipped: box{"is_clipped"}.getBool)
+
+
+func picks*(control: JsonNode): seq[PickControl] =
+  ## Read cards of layers of control fixture, in order written.
+  for pick in control{"picks"}.getElems:
+    result.add PickControl(
+      id: pick{"id"}.getStr,
+      is_scrolling: pick{"is_scrolling"}.getBool,
+      is_straying: pick{"is_straying"}.getBool,
+      is_hiding: pick{"is_hiding"}.getBool,
+      is_overlapping: pick{"is_overlapping"}.getBool,
+      is_jogging: pick{"is_jogging"}.getBool,
+      is_doubling: pick{"is_doubling"}.getBool,
+      is_crossing: pick{"is_crossing"}.getBool,
+      is_covering: pick{"is_covering"}.getBool,
+      is_drifting: pick{"is_drifting"}.getBool,
+      is_notching: pick{"is_notching"}.getBool,
+      is_stacking: pick{"is_stacking"}.getBool,
+    )
+
+
+func bodyControl*(
+  cards: openArray[CardControl]; boxes: openArray[BoxControl]; picks: openArray[PickControl]
+): string =
   ## Render control's body: one open card each, of two blocks, second set on first where card is
-  ##   crowded.
+  ##   crowded. Then boxes of layers, in flow, one stood lower than it holds where box is clipped.
+  ##   Then cards of layers in flow, each with piece of its own link, rules that show it, and box.
+  ##     Straying card shows piece of link named for none; hiding one has no rule for its own.
+  ##     Overlapping card has two more pieces of its own, end to end, of links sharing no end.
+  ##     Doubling card has two more, of one link, one over other.
+  ##     Jogging card has three more, of one link: across, down `LENGTH_JOG` px, across.
+  ##       Vertical takes square of each corner, as layers draw it, so card raises jogging alone.
+  ##     Crossing card has two more, of links of one base, crossing at their middles.
+  ##     Covering card has headed piece left of first card, its head pulled over line's end.
+  ##       Its point meets left edge of first card, so it raises covering alone.
+  ##     Drifting card has headed piece over first card, as shell draws it, point off every edge.
+  ##     Notching card has corner of two pieces of one link, vertical half line under horizontal.
+  ##     Stacking card has corner of two pieces of one link, each half line past other.
   for card in cards:
     let style = if card.is_crowded: " style=\"margin-top: 0 !important\"" else: ""
     result.add "<details class=\"card\" id=\"" & escapeHtml(card.id) & "\" open>" &
         "<summary><h3>Card</h3></summary><p>First block.</p><p" & style &
         ">Second block.</p></details>"
+  result.add "<div class=\"layers\">"
+  for box in boxes:
+    let height = if box.is_clipped: "height: " & $HEIGHT_CLIPPED & "px" else: "height: auto"
+    result.add "<div class=\"node\" id=\"" & escapeHtml(box.id) & "\" style=\"position: " &
+        "relative; " & height & "\"><span class=\"name\"><b>P00</b> Control</span>" &
+        "<span class=\"chips\"><span class=\"chip\">needs P00</span></span></div>"
+  result.add "</div>"
+  if picks.len == 0: return
+
+  # Draw each card of layers, with piece of its own link, then piece named for no card.
+  result.add "<div class=\"layers\">"
+  var rules: seq[string]
+  for pick in picks:
+    let
+      (id, picked) = (escapeHtml(pick.id), "body:has(#pick-" & pick.id & ":checked) .layers ")
+      own = "<i class=\"segment h\" data-solid=\"" & id & "\""
+    result.add "<label class=\"node\" id=\"" & id & "\" for=\"pick-" & id & "\" style=\"" &
+        "position: relative; height: auto\"><span class=\"name\"><b>P00</b> Control</span>" &
+        "</label>" & own & "></i>"
+    if pick.is_overlapping:
+      for at, source in ["first", "second"]:
+        result.add own & " data-link=\"" & source & " " & source & "-" & id &
+            "\" style=\"left: " & $(at * (WIDTH_OVERLAPPING + GAP_OVERLAPPING)) & "px; width: " &
+            $WIDTH_OVERLAPPING & "px\"></i>"
+    if pick.is_doubling:
+      for _ in 0..1:
+        result.add own & " data-link=\"double-" & id & " " & id & "\" style=\"width: " &
+            $WIDTH_OVERLAPPING & "px\"></i>"
+    if pick.is_jogging:
+      let (linked, turn, down) = (" data-link=\"jog-" & id & " " & id & "\"", $LENGTH_TURN & "px",
+          $(LENGTH_TURN + LENGTH_JOG) & "px")
+      result.add own & linked & " style=\"left: 0; top: " & turn & "; width: calc(" & turn &
+          " - var(--line-w) / 2)\"></i>" & own.replace("segment h", "segment v") & linked &
+          " style=\"left: " & turn & "; top: calc(" & turn & " - var(--line-w) / 2); height: " &
+          "calc(" & $LENGTH_JOG & "px + var(--line-w))\"></i>" & own & linked &
+          " style=\"left: calc(" & turn & " + var(--line-w) / 2); top: " & down &
+          "; width: calc(" & turn & " - var(--line-w) / 2)\"></i>"
+    for (is_cornering, kind, across, down) in [
+      (pick.is_notching, "notch", "", " + var(--line-w) / 2"),
+      (pick.is_stacking, "stack", " + var(--line-w) / 2", " - var(--line-w) / 2"),
+    ]:
+      if not is_cornering: continue
+      let (linked, length) = (" data-link=\"" & kind & "-" & id & " " & id & "\"",
+          $LENGTH_CORNER & "px")
+      result.add own & linked & " style=\"left: 0; top: " & length & "; width: calc(" & length &
+          across & ")\"></i>" & own.replace("segment h", "segment v") & linked &
+          " style=\"left: " & length & "; top: calc(" & length & down & "); height: " & length &
+          "\"></i>"
+    if pick.is_crossing:
+      let (middle, length) = ($(LENGTH_CROSSING div 2) & "px", $LENGTH_CROSSING & "px")
+      result.add own & " data-link=\"west east\" style=\"left: 0; top: " & middle &
+          "; width: " & length & "\"></i>" & own.replace("segment h", "segment v") &
+          " data-link=\"west south\" style=\"left: " & middle & "; top: 0; height: " & length &
+          "\"></i>"
+    for (is_heading, kind) in [(pick.is_covering, "cover"), (pick.is_drifting, "drift")]:
+      if not is_heading: continue
+      let left = if kind == "cover": -WIDTH_OVERLAPPING else: 0
+      result.add own.replace("segment h", "segment h arrow-right") & " data-link=\"" & kind &
+          "-" & id & " " & id & "\" style=\"left: " & $left & "px; top: " & $TOP_HEADING &
+          "px; width: " & $WIDTH_OVERLAPPING & "px\"></i>"
+      if kind == "cover":
+        rules.add ".layers .segment.arrow-right[data-link=\"cover-" & id & " " & id &
+            "\"]::after{right:0}"  # Outranks head of shell, so head covers end of line.
+    if not pick.is_hiding: rules.add picked & "[data-solid~=\"" & pick.id & "\"]{display:block}"
+    if pick.is_straying: rules.add picked & "[data-solid~=\"stray\"]{display:block}"
+  result.add "<i class=\"segment h\" data-solid=\"stray\"></i></div><style>" & rules.join("") &
+      "</style>"
+
+  # Stand each box where focus scrolls nothing, but scrolling card's far below its card.
+  for pick in picks:
+    let style =
+      if pick.is_scrolling: "position: absolute; top: " & $TOP_SCROLLING & "px; opacity: 0"
+      else: "display: none"
+    result.add "<input type=\"checkbox\" id=\"pick-" & escapeHtml(pick.id) & "\" style=\"" &
+        style & "\">"
 
 
 func crowdedExpected*(cards: openArray[CardControl]): seq[string] =
@@ -70,18 +263,75 @@ func crowdedExpected*(cards: openArray[CardControl]): seq[string] =
     if card.is_crowded: result.add "details#" & card.id & ".card"
 
 
+func clippedExpected*(boxes: openArray[BoxControl]): seq[string] =
+  ## List boxes control must raise as clipped, at each width read, each as harness names it.
+  for box in boxes:
+    if box.is_clipped: result.add "div#" & box.id & ".node"
+
+
+func pickedExpected*(picks: openArray[PickControl]): seq[(string, string)] =
+  ## List cards of layers control must raise, each as harness names it, with fault it must raise.
+  ##   Fault names count harness writes, as field of `Picked` of `tools/drive/layout.ts`.
+  for pick in picks:
+    let element = "label#" & pick.id & ".node"
+    if pick.is_scrolling: result.add (element, "scrolled")
+    if pick.is_straying: result.add (element, "foreign")
+    if pick.is_hiding: result.add (element, "missing")
+    if pick.is_overlapping: result.add (element, "overlapping")
+    if pick.is_doubling: result.add (element, "doubled")
+    if pick.is_jogging: result.add (element, "jogging")
+    if pick.is_crossing: result.add (element, "crossing")
+    if pick.is_covering: result.add (element, "hidden")
+    if pick.is_drifting: result.add (element, "adrift")
+    if pick.is_notching: result.add (element, "notched")
+    if pick.is_stacking: result.add (element, "stacked")
+
+
+func widthsPicked*(widths: openArray[int]): seq[int] =
+  ## List widths harness clicks cards of layers at: widest and narrowest it reads, each once.
+  if widths.len == 0: return
+  result = @[widths[0]]
+  if widths[^1] != widths[0]: result.add widths[^1]
+
+
+func widthsNarrowest*(shell: string): seq[int] =
+  ## List narrowest viewport of each band of width shell's `@media (max-width)` rules mark.
+  ##   Band above breakpoint `N px` starts at `N + 1`; band below every one starts at
+  ##     `WIDTH_NARROWEST`. Widest first, as harness reads them.
+  const mark = "@media (max-width: "
+  var at = shell.find(mark)
+  while at >= 0:
+    let
+      start = at + mark.len
+      stop = shell.find("px)", start)
+    if stop > start and shell[start..<stop].allCharsInSet(Digits):
+      let width = parseInt(shell[start..<stop]) + 1
+      if width > WIDTH_NARROWEST and width notin result: result.add width
+    at = shell.find(mark, start)
+  result.sort(SortOrder.Descending)
+  result.add WIDTH_NARROWEST
+
+
 
 #[ Harness ]#
 
 func argumentsHarness*(
-  written, crowded, control: string; pages: openArray[string]; control_font_faces: Option[string]
+  written, crowded, clipped, picked, control: string;
+  widths: openArray[int];
+  pages: openArray[string];
+  control_font_faces: Option[string];
 ): seq[string] =
-  ## List command line of harness: files it writes, `written` and `crowded`, then each page.
+  ## List command line of harness: files it writes, then widths it reads at, then pages.
+  ##   Files are `written`, `crowded`, `clipped` and `picked`, in that order.
+  ##   Widths are those it reads boxes at, then those it clicks cards at (`widthsPicked`).
   ##   Each page is for both reads; `control` follows, for layout alone.
   ##   Control page of font faces comes last, for text alone.
   ##   Control page of font faces is one `koch drive` writes and leaves in place. Where none
   ##     exists, `written` holds pages alone, and nothing judges it.
-  result = @[written, crowded]
+  result = @[
+    written, crowded, clipped, picked, FLAG_WIDTHS, widths.mapIt($it).join(","),
+    FLAG_WIDTHS_PICKED, widthsPicked(widths).mapIt($it).join(","),
+  ]
   result.add pages
   result.add [FLAG_LAYOUT_ONLY, control]
   if control_font_faces.isSome: result.add [FLAG_TEXT_ONLY, control_font_faces.get]
@@ -123,6 +373,102 @@ func checkCrowded*(
       path: path_control,
       message: element & ": Check is blind, since control raised no crowded pair here; got none.",
     )
+
+
+func checkClipped*(
+  clipped: JsonNode; expected: openArray[string]; widths: openArray[int]; control, directory: string
+): seq[Finding] =
+  ## Turn each box of layers that harness found clipping what it holds into finding at its page.
+  ##   Hold control to exactly boxes it expects clipped, at each width read.
+  ##   Document maps page name to its boxes (element, holds, width, overflow). Control absent
+  ##     from it raised nothing, so each expected is blind at each width.
+  var seen: HashSet[(string, int)]
+  for page, entries in clipped.pairs:
+    let path = directory / page & ".html"
+    for entry in entries.getElems:
+      let (element, width) = (entry{"element"}.getStr, entry{"width"}.getInt)
+      if page == control and element in expected:
+        seen.incl (element, width)
+        continue
+      result.add Finding(
+        path: path,
+        message: element & " `" & entry{"holds"}.getStr & "`: Box of layers clips what it holds " &
+            "at `" & $width & " px` wide; got `" & $entry{"overflow"}.getInt & " px` past edge.",
+      )
+  let path_control = directory / control & ".html"
+  if expected.len == 0:
+    result.add Finding(
+      path: path_control,
+      message: "Control expects no clipped box, so clip check proves nothing; got `0` expected.",
+    )
+  for element in expected:
+    for width in widths:
+      if (element, width) in seen: continue
+      result.add Finding(
+        path: path_control,
+        message: element & ": Check is blind at `" & $width & " px`, since control raised no " &
+            "clipped box there; got none.",
+      )
+
+
+func checkPicked*(
+  picked: JsonNode; expected: openArray[(string, string)]; widths: openArray[int];
+  control, directory: string;
+): seq[Finding] =
+  ## Turn each fault harness found when it clicked card of layers into finding at its page.
+  ##   Hold control to exactly faults it expects of each card, at each width read.
+  ##   Document maps page name to its cards: element, holds, width, then count of each fault.
+  ##     Control absent from it raised nothing, so each expected is blind at each width.
+  const faults = [
+    ("scrolled", "Click on card of layers scrolls page; got `", " px`"),
+    ("foreign", "Selected card of layers shows pieces of links outside its chain; got `",
+        "` pieces"),
+    ("missing", "Selected card of layers hides pieces of links of its chain; got `", "` pieces"),
+    ("overlapping", "Selected card of layers runs links that share no end along one line; got `",
+        "` pairs"),
+    ("doubled", "Selected card of layers draws one stretch of line twice; got `", "` pairs"),
+    ("jogging", "Selected card of layers draws short jogs between two turns of one link; got `",
+        "` pieces"),
+    ("crossing", "Selected card of layers crosses links with no gap; got `", "` crossings"),
+    ("hidden", "Selected card of layers runs line past base of arrowhead, over its point; got `",
+        "` heads"),
+    ("adrift", "Selected card of layers points arrowhead off edge of every card; got `", "` heads"),
+    ("notched", "Selected card of layers leaves square of joint of two lines open in part; got `",
+        "` joints"),
+    ("stacked", "Selected card of layers covers square of joint with both its lines; got `",
+        "` joints"),
+  ]
+  var seen: HashSet[(string, string, int)]
+  for page, entries in picked.pairs:
+    let path = directory / page & ".html"
+    for entry in entries.getElems:
+      let (element, width) = (entry{"element"}.getStr, entry{"width"}.getInt)
+      for (fault, words, unit) in faults:
+        let count = entry{fault}.getInt
+        if count == 0: continue
+        if page == control and (element, fault) in expected:
+          seen.incl (element, fault, width)
+          continue
+        result.add Finding(
+          path: path,
+          message: element & " `" & entry{"holds"}.getStr & "`: " & words & $count & unit &
+              " at `" & $width & " px` wide.",
+        )
+  let path_control = directory / control & ".html"
+  if expected.len == 0:
+    result.add Finding(
+      path: path_control,
+      message: "Control expects no fault of card of layers, so pick check proves nothing; got " &
+          "`0` expected.",
+    )
+  for (element, fault) in expected:
+    for width in widths:
+      if (element, fault, width) in seen: continue
+      result.add Finding(
+        path: path_control,
+        message: element & ": Check is blind at `" & $width & " px`, since control raised no `" &
+            fault & "` there; got none.",
+      )
 
 
 func checkWritten*(
