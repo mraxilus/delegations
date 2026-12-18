@@ -203,8 +203,10 @@ button.count:hover { text-decoration: underline; }
 .ann .gl.g { top: var(--gl-c); color: var(--ink-soft); }
 .ann .gl::before { content: attr(data-gl); }
 .cell { height: var(--h, 7px); }
+/* ro pagbu cu pixra le linji ta'i le skari be vo'a to `#1489` toi
+   .i ki'u bo pa pagbu cu jmina no dacti poi stuzi gi'e se pixra so'u roi */
 .cell i { position: absolute; left: 0; right: 0; height: 3px; top: calc((var(--h, 7px) - 3px) / 2);
-  background: transparent; }
+  background: var(--k); }
 .cell i.thin, .cell i.dot { height: 2px; top: calc((var(--h, 7px) - 2px) / 2); }
 .cell i.s { left: 1px; border-top-left-radius: 3px; border-bottom-left-radius: 3px; }
 .cell i.e { right: 1px; border-top-right-radius: 3px; border-bottom-right-radius: 3px; }
@@ -219,17 +221,15 @@ button.count:hover { text-decoration: underline; }
 .cell i.thin b, .cell i.dot b { top: -5.5px; }
 .cell i b span { opacity: 0; background: var(--bg); }
 .cell i b span::before { content: attr(data-c); }
-.cell i::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; right: 0;
-  background: var(--k); border-radius: inherit; }
-.cell i.solo::before { visibility: hidden; }
 .cell i .fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px;
   background: var(--k); pointer-events: none; }
-.cell i.half::before, .cell i.half .fill {
+.cell i.half, .cell i.half .fill {
   background: color-mix(in oklab, var(--k) 55%, var(--bg)); }
-.cell i.dash::before, .cell i.dash .fill {
+.cell i.dash, .cell i.dash .fill {
   background: repeating-linear-gradient(90deg, var(--k) 0 5px, transparent 5px 8px); }
-.cell i.dot::before, .cell i.dot .fill {
+.cell i.dot, .cell i.dot .fill {
   background: repeating-linear-gradient(90deg, var(--k) 0 2px, transparent 2px 5px); }
+.cell i.solo { background: none; }
 /* ro fanmo poi le linji be le se ciska cu katna ke'a cu ponse lo sferi to `#1395` toi
    .i ro sferi cu mintu le linji lo ka clani .e lo ka skari
    .i `built` cu ciska le ni ganra .e le ni jbini be le sferi */
