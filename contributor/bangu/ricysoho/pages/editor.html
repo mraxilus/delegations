@@ -168,14 +168,13 @@ button.count:hover { text-decoration: underline; }
 .flow { font: 1em/1.3 var(--sans); --surface-flow: var(--bg); }
 .editor { --gl-c: 17px; --gl-g: 17px; --gl: calc(var(--gl-c) + var(--gl-g)); }
 .brk { display: block; height: 6px; }
-/* le papri cu na stuzi le selci'a pe pa pagbu poi darno le se viska to `#1457D1` toi
+/* le papri cu na stuzi le selci'a pe pa girzu poi darno le se viska to `#1489` toi
    .i se ki'u bo le temci be lo nu stuzi cu jdika to `PROVENANCE.md` toi
-   .i ro pagbu cu morji le ni clani poi le skami pu ganra ke'a to `auto` toi
-   .i ro pagbu poi darno cu ponse pa ni clani pe vo'a
-   .i le skami cu pilno `300px` po'o va'o lo nu ri na pu ganra pa pagbu pe le klesi `held`
-   .i ku'i `held` cu fanta lo nu go'i */
-.unit { contain-intrinsic-size: auto 300px; }
-.unit.off, .unit.held { content-visibility: auto; }
+   .i ro darno girzu cu morji le ni clani poi le skami pu ganra ke'a to `auto` toi
+   .i va'o lo nu le skami na pu ganra pa girzu kei le papri cu jdice le ni clani be ri
+   .i no pagbu cu fendi le nu ganra
+   .i ki'u bo le skami cu jitro so'u dacti po'o ca ro pixra to `WORDS_CHUNK` toi */
+.chunk.far { content-visibility: auto; }
 .unit.off { overflow: hidden; }
 .unit.off .tx { white-space: pre-wrap; }
 .tk { display: inline-block; vertical-align: top; white-space: nowrap; margin-bottom: 10px; }

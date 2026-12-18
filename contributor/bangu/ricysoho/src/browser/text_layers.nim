@@ -79,6 +79,16 @@ const  # lo stodi pe le papri
     ## le klani be lo se viska poi le papri na vimcu ro pagbu pe ke'a ne'i le gapru .e le cnita
     ##   .i ri zmadu `SCREENS_LOADED`
     ##   .i se ki'u bo pa nu muvdu fi le gapru .e le cnita cu pixra pa pagbu pa roi po'o
+  WORDS_CHUNK* = 500
+    ## le traji klani be lo valsi pe pa girzu be lo pagbu poi le papri cu jitro ke'a to `#1489` toi
+    ##   .i pa darno girzu po'o cu fendi le nu ganra .e le nu pixra be le se vasru be vo'a
+    ##   .i ki'u bo le skami cu jitro ro dacti poi fendi ri ca ro pixra
+    ##   .i pa nu tcidu cu fendi pa pagbu lo pagbu gi'e na galfi le klani be lo valsi
+    ##   .i ki'u bo pa nu tcidu cu fendi no girzu to `chunkSplit` toi
+    ##   .i ca lo nu ro pagbu be le selfi'i cu fendi ri kei le jitro cu temci `8.1 ms` ca pa pixra
+    ##   .i ca lo nu ro girzu cu fendi ri kei pa nu muvdu le papri cu temci no pixra poi zmadu
+    ##       `8.33 ms`
+    ##   .i di'u se merli ne'i `headless Chromium` de'i `2026-12-18`
   PAUSE_PART = 50
     ## lo traji cmalu temci poi le gunka cu denpa ke'a pu lo nu benji pa cnino pagbu be lo se spuda
     ##   .i le temci cu cfari ca lo nu le papri cu pixra le romoi pagbu to `ms` .e `#1430` toi
@@ -380,19 +390,16 @@ type  # lo klesi pe le se tcidu pe le papri
     is_loaded: seq[bool]
     is_built: seq[bool]
     is_whole: bool  ## ro pagbu cu stali lo nu se pixra to `loadedAll` toi
-    watcher_near: JsObject  ## le `IntersectionObserver` poi pixra ro pagbu poi klama
-    watcher_far: JsObject  ## le `IntersectionObserver` poi vimcu ro pagbu poi cliva
-    units_missed: seq[int]
-      ## ro pagbu poi pa `IntersectionObserver` pu cliva pa nu fasnu be ke'a ca lo nu pa nu pixra
-      ##     cu denpa
+    chunks: seq[JsObject]  ## ro girzu be lo pagbu ta'i le porsi to `WORDS_CHUNK` toi
+    is_chunk_near: seq[bool]  ## ro girzu poi zvati le se viska pe `SCREENS_KEPT`
+    watcher: JsObject  ## le `IntersectionObserver` poi jitro ro girzu to `unitsLoaded` toi
+    chunks_flipped: seq[JsObject]  ## ro girzu poi binxo lo ka jibni .a lo ka darno pu le pixra
     lut_unit_by_bar: seq[int]  ## le pagbu poi le cmene be ro linji cu zvati ke'a
     lut_line_by_bar: seq[int]  ## le linji poi le cmene be ro linji cu zvati ke'a
     is_unit_pending: seq[bool]  ## ro pagbu poi pa nu pixra be le cmene be ke'a cu ca'o denpa
     rows_open: seq[seq[bool]]
       ## ro ni gapru poi kalri ne'i ro pagbu poi se pixra to `rowsWanted` toi
     key_named: Option[Key]  ## le cuxna poi le romoi nu cmene cu pilno ke'a
-    units_queued: seq[int]
-      ## ro pagbu poi jibni le se viska gi'e denpa lo nu se pixra to `unitsLoaded` toi
     raf_load: int  ## le nu pixra poi `unitsLoaded` cu denpa ke'a .a li 0
 
 
@@ -552,6 +559,8 @@ proc joined(items: seq[cstring]): cstring {.importjs: "#.join('')".}
   ## jorne ro selci'a pe `items`
 proc replacedWithAll(node: JsObject, nodes: seq[JsObject]) {.importjs: "#.replaceWith(...#)".}
   ## basti `node` ro dacti pe `nodes`
+proc followed(node, next: JsObject) {.importjs: "#.after(#)".}
+  ## punji `next` ba `node` ne'i le mamta be `node`
 proc plain(event: JsObject): cstring {.importjs:
   "(function(e) { " &
   "return (e.dataTransfer && e.dataTransfer.getData('text/plain')) || e.data || ''; })(#)".}
@@ -3427,39 +3436,10 @@ proc placeheld(view: View, u: int): JsObject =
 
 
 proc swapped(view: View, u: int, element: JsObject) =
-  ## basti le dacti pe le pagbu `u` `element` gi'e jitro ri
-  for watcher in [view.watcher_near, view.watcher_far]:
-    watcher.unwatched(view.elements[u])
-    watcher.watched(element)
+  ## basti le dacti pe le pagbu `u` `element`
+  ##   .i le girzu be le pagbu cu vasru `element` gi'e stali le nu jitro to `unitsLoaded` toi
   view.elements[u].replacedWith element
   view.elements[u] = element
-
-
-proc rewatched(view: View) =
-  ## rapli lo nu jitro ro pagbu poi pa nu fasnu be ke'a cu pu se cliva ca lo nu pa nu pixra cu
-  ##     denpa
-  ##   .i ki'u bo ro `IntersectionObserver` cu jarco le ca stuzi be ro le pagbu
-  ##   .i ku'i pa `IntersectionObserver` cu jarco pa pagbu po'o ca lo nu ri muvdu
-  ##   .i le temci cu zenba ta'i le klani be lo se cliva po'o
-  for u in view.units_missed:
-    if u < 0 or u >= view.elements.len: continue
-    for watcher in [view.watcher_near, view.watcher_far]:
-      watcher.unwatched(view.elements[u])
-      watcher.watched(view.elements[u])
-  view.units_missed.setLen 0
-
-
-proc held(element: JsObject): JsObject =
-  ## curmi lo nu le skami cu na pixra le pagbu `element` ca lo nu darno to `content-visibility` toi
-  ##   .i le skami cu ganra le pagbu ca le pamoi pixra gi'e morji le ni clani be ri
-  ##   .i ba bo le klesi `held` cu curmi lo nu le skami cu na ganra ri ca lo nu darno
-  ##   .i ki'u bo le ni clani be pa pagbu cu du le ni clani poi le skami pu ganra ke'a
-  ##   .i se ki'u bo le stuzi be ro drata pagbu cu na muvdu ca lo nu le skami cu pixra ri
-  ##   .i le klesi cu se jmina ca le remoi pixra
-  ##   .i ki'u bo pa fancu pe `framed` poi pa nu fasnu cu pilno ke'a cu fasnu pu le pamoi nu ganra
-  ##   .i se ki'u bo ri jmina le klesi pu lo nu le skami cu morji le ni clani
-  discard framed(proc() = discard framed(proc() = element.toggled("held", true)))
-  element
 
 
 proc loaded(view: View, u: int) =
@@ -3472,29 +3452,28 @@ proc loaded(view: View, u: int) =
     element = view.model.columns(view.lookups.chains, view.texts, view.units[u], u,
         u == view.units.high)
   view.rowsBuilt(u, element, view.barsNamed(view.key_named))
-  view.swapped(u, element.held)
+  view.swapped(u, element)
   view.is_loaded[u] = true
   caretKept(keep)
 
 
 proc unloaded(view: View, units: seq[int]) =
   ## vimcu le pixra be ro pagbu pe `units` gi'e basti ri lo dacti poi vasru le selci'a be ri po'o
-  ##   .i le papri cu tcidu le ni clani be ro pagbu pu lo nu ciska
-  ##   .i ki'u bo le papri cu ganra pa roi po'o
+  ##   .i ro dacti cu ponse le ni clani poi `unitsLoaded` cu tcidu ke'a ca le romoi pixra
+  ##   .i ki'u bo ti tcidu le stuzi be no pagbu gi'e na ganra
   ##   .i ro tanxe .e ro cmene pe ro pagbu cu se vimcu
   ##   .i le cuxna cu stali le stuzi be vo'a ne'i le selci'a
   var keep = none((int, int, bool))
   for u in units:
     if keep.isNone: keep = view.elements[u].caretIn
-    view.heights[u] = view.elements[u].rect.height.to(float)
-  var is_gone = newSeq[bool](view.units.len)
+  let gone = units.toHashSet
   for u in units:
-    (view.is_loaded[u], view.is_built[u], is_gone[u]) = (false, false, true)
+    (view.is_loaded[u], view.is_built[u]) = (false, false)
     view.rows_open[u].setLen 0
     view.swapped(u, view.placeheld(u))
   caretKept(keep)
-  view.fills.keepItIf(not is_gone[it.unit])
-  view.labels.keepItIf(not is_gone[it.unit])
+  view.fills.keepItIf(it.unit notin gone)
+  view.labels.keepItIf(it.unit notin gone)
   for k in 0..<view.pieces.len:
     if view.pieces[k].len > 0: view.pieces[k].keepItIf(it.isConnected.to(bool))
 
@@ -3510,7 +3489,7 @@ proc rebuilt(view: View, u: int) =
   let element = view.model.columns(view.lookups.chains, view.texts, view.units[u], u,
       u == view.units.high)
   view.rowsBuilt(u, element, view.barsNamed(view.key_named))
-  view.swapped(u, element.held)
+  view.swapped(u, element)
   view.is_built[u] = false
   for k in 0..<view.pieces.len:
     if view.pieces[k].len > 0: view.pieces[k].keepItIf(it.isConnected.to(bool))
@@ -3540,46 +3519,158 @@ var  # le pevycpu .e le nu muvdu le papri
   IS_SCROLLED = false  ## le papri pu muvdu ba le romoi nu le pevycpu cu muvdu
 
 
+proc unitsChunk(view: View, c: int): Slice[int] =
+  ## le pagbu pe le girzu `c` ta'i le porsi to `WORDS_CHUNK` toi
+  ##   .i ro girzu cu vasru su'o pa pagbu to `chunksPruned` toi
+  let chunk = view.chunks[c]
+  chunk.firstElementChild.attributeInt("data-u") .. chunk.lastElementChild.attributeInt("data-u")
+
+
+proc farSet(chunk: JsObject, is_far: bool) =
+  ## curmi ja fanta lo nu le skami cu ganra gi'e pixra le girzu `chunk` to `WORDS_CHUNK` toi
+  ##   .i pa girzu poi binxo lo ka darno cu ponse le ni clani poi le skami cu ganra ke'a
+  ##   .i se ki'u bo pa nu muvdu le papri cu muvdu no drata pagbu
+  ##   .i le klesi `held` cu sinxa lo du'u le skami pu ganra le girzu
+  if is_far:
+    chunk.styled("contain-intrinsic-size", cstring("auto " & $chunk.rect.height.to(float) & "px"))
+  chunk.toggled("far", is_far)
+  chunk.toggled("held", is_far)
+
+
 proc unitsLoaded(view: View) =
-  ## pixra le pagbu pe `units_queued` poi traji lo ka jibni le se viska to `#1457D4 a` toi
-  ##   .i ca pa pixra le papri cu pixra pa pagbu po'o
-  ##   .i ki'u bo le midju temci be pa nu pixra pa pagbu pe le selfi'i cu du ji'i `40 ms`
-  ##       to `PROVENANCE.md` toi
-  ##   .i se ki'u bo re pagbu cu rinka pa clani pixra
-  ##   .i `watcher_near` po'o cu vimcu pa pagbu le liste ca lo nu ri cliva
-  ##   .i ki'u bo pa pagbu poi ri jarco lo du'u ri jibni cu se pixra ro roi
-  ##   .i le stuzi be ro pagbu pe `units_queued` cu se tcidu pa roi po'o pu ro nu pixra
+  ## pixra le pagbu poi traji lo ka jibni le se viska gi'e vimcu ro pagbu poi darno to `#1489` toi
+  ##   .i le papri cu tcidu le stuzi be ro pagbu pe ro girzu poi jibni po'o
+  ##   .i ki'u bo ro drata girzu cu fendi le nu ganra gi'e se tcidu no roi
+  ##   .i le stuzi be ro pagbu cu se tcidu pa roi po'o pu ro nu ciska
+  ##   .i ro pagbu poi se pixra cu ponse le ni clani poi se tcidu to `unloaded` toi
   ##   .i ki'u bo le papri cu ganra ro dacti pa roi po'o ca pa pixra to `#1457D4 a` toi
-  ##   .i ku'i pa pagbu poi muvdu fi le se viska ba pa nu pixra cu se pixra ca le bavla'i pixra
-  ##   .i ti sutra pluta ca ro pixra
-  ##   .i le temci cu zenba ta'i le klani be `units_queued` .e le pagbu poi se pixra po'o
-  ##   .i ri cenba `units_queued` gi'e na zbasu lo cnino liste
-  ##   .i ku'i ri zbasu pa liste be pa pagbu ca ro nu pixra to `shownUnits` toi
+  ##   .i ca pa pixra le papri cu pixra pa pagbu po'o
+  ##   .i ti sutra pluta ca ro pixra poi pa pagbu cu denpa ca ke'a
+  ##   .i le temci cu zenba ta'i le klani be lo pagbu pe lo girzu poi jibni po'o
+  ##   .i le liste be lo pagbu poi darno cu cnino
   view.raf_load = 0
+
+  # pa girzu poi binxo lo ka darno cu vimcu ro pagbu be vo'a poi se pixra gi'e fendi le nu ganra
+  #   .i le papri cu tcidu le ni clani be ro pagbu be ri pu lo nu ri fendi
+  #   .i ki'u bo le papri cu ganra no se vasru be pa girzu poi fendi
+  #   .i pa girzu poi binxo lo ka jibni cu sisti lo nu fendi
+  var gone: seq[int]
+  for chunk in view.chunks_flipped:
+    let c = chunk.attributeInt("data-c")
+    if c >= view.chunks.len or view.chunks[c] != chunk or view.is_chunk_near[c] or
+        view.is_whole: continue
+    for u in view.unitsChunk(c):
+      if not view.is_loaded[u]: continue
+      view.heights[u] = view.elements[u].rect.height.to(float)
+      gone.add u
+  if gone.len > 0: view.unloaded(gone)
+  for chunk in view.chunks_flipped:
+    let c = chunk.attributeInt("data-c")
+    if c < view.chunks.len and view.chunks[c] == chunk: chunk.farSet(not view.is_chunk_near[c])
+  view.chunks_flipped.setLen 0
   if IS_DRAW_PENDING:
-    view.units_missed.add view.units_queued
-    view.units_queued.setLen 0
+    if gone.len > 0: view.shownUnits(@[])
     return
   let height = heightView()
 
-  # le papri cu facki le pagbu poi traji lo ka jibni le se viska
+  # le papri cu facki le pagbu poi traji lo ka jibni le se viska .e ro pagbu poi darno
   #   .i va'o lo nu pa pagbu cu se viska kei le ni darno kei cu du li 0
   #   .i va'o lo drata fasnu ku le ni darno kei cu zmadu li 0
-  var (found, distance_least) = (-1, Inf)
-  view.units_queued.keepItIf(it < view.units.len and not view.is_loaded[it])
-  for u in view.units_queued:
-    let
-      r = view.elements[u].rect
-      (top, bottom) = (r.top.to(float), r.bottom.to(float))
-      distance = if bottom <= 0: 1 - bottom elif top >= height: 1 + top - height else: 0.0
-    if distance < distance_least: (found, distance_least) = (u, distance)
+  var (found, distance_least, far) = (-1, Inf, gone.len)
+  for c in 0..<view.chunks.len:
+    if not view.is_chunk_near[c]: continue
+    for u in view.unitsChunk(c):
+      let
+        r = view.elements[u].rect
+        (top, bottom) = (r.top.to(float), r.bottom.to(float))
+      if view.is_loaded[u]:
+        view.heights[u] = bottom - top
+        if not view.is_whole and (bottom < -height * float(SCREENS_KEPT) or
+            top > height * float(1 + SCREENS_KEPT)): gone.add u
+        continue
+      if bottom <= -height * float(SCREENS_LOADED) or top >= height * float(1 + SCREENS_LOADED):
+        continue
+      let distance = if bottom <= 0: 1 - bottom elif top >= height: 1 + top - height else: 0.0
+      if distance < distance_least: (found, distance_least) = (u, distance)
 
-  # le papri cu pixra le pagbu poi traji lo ka jibni le se viska po'o
-  if found >= 0:
-    view.units_queued.keepItIf(it != found)
-    view.loaded(found)
-    view.shownUnits(@[found])
-  if view.units_queued.len > 0: view.raf_load = framed(proc() = view.unitsLoaded)
+  # le papri cu vimcu ro pagbu poi darno gi'e pixra le pagbu poi traji lo ka jibni po'o
+  if gone.len > far: view.unloaded(gone[far..^1])
+  if gone.len > 0: view.shownUnits(@[])
+  if found < 0: return
+  view.loaded(found)
+  view.shownUnits(@[found])
+  view.raf_load = framed(proc() = view.unitsLoaded)
+
+
+proc loadAsked(view: View) =
+  ## cpedu lo nu `unitsLoaded` cu pixra lo pagbu ca le bavla'i pixra
+  ##   .i pa nu cpedu po'o cu denpa ca pa pixra
+  if view.raf_load == 0: view.raf_load = framed(proc() = view.unitsLoaded)
+
+
+proc chunked(c: int): JsObject =
+  ## pa kunti girzu poi stuna'u `c`
+  result = spanned("div", "chunk")
+  result.attribute("data-c", cstring($c))
+
+
+proc chunkSplit(view: View, c: int) =
+  ## fendi le girzu `c` lo girzu poi le klani be lo valsi pe ke'a cu na zmadu `WORDS_CHUNK`
+  ##   .i ti fendi le girzu va'o lo nu le klani be lo valsi pe ri cu zmadu `2 * WORDS_CHUNK` po'o
+  ##   .i ki'u bo pa nu tcidu cu fendi no girzu
+  ##   .i ro cnino girzu cu ponse le ni darno be le girzu `c`
+  ##   .i pa cnino darno girzu cu ponse le ni clani be ro pagbu be ri to `heights` toi
+  let units = view.unitsChunk(c)
+  var words = 0
+  for u in units: words += view.units[u].weight
+  if units.len < 2 or words <= 2 * WORDS_CHUNK: return
+
+  # ro pagbu poi na zvati le pamoi girzu cu klama pa cnino girzu poi zvati ba ri
+  var
+    made: seq[JsObject]
+    heights: seq[float]
+    (words_chunk, last) = (0, view.chunks[c])
+  for u in units:
+    if words_chunk + view.units[u].weight > WORDS_CHUNK:
+      made.add chunked(c + 1 + made.len)
+      heights.add 0.0
+      last.followed made[^1]
+      (last, words_chunk) = (made[^1], 0)
+    words_chunk += view.units[u].weight
+    if made.len == 0: continue
+    made[^1].append view.elements[u]
+    heights[^1] += view.heights[u]
+
+  # ro cnino girzu cu se jitro gi'e ponse le ni darno be le girzu `c`
+  #   .i ro girzu poi zvati ba ri cu ponse lo cnino stuna'u
+  let is_near = view.is_chunk_near[c]
+  for k, chunk in made:
+    view.chunks.insert(chunk, c + 1 + k)
+    view.is_chunk_near.insert(is_near, c + 1 + k)
+    if not is_near:
+      chunk.styled("contain-intrinsic-size", cstring($heights[k] & "px"))
+      chunk.toggled("far", true)
+      chunk.toggled("held", true)
+    view.watcher.watched(chunk)
+  for k in c + 1 + made.len ..< view.chunks.len:
+    view.chunks[k].attribute("data-c", cstring($k))
+
+
+proc chunksPruned(view: View) =
+  ## vimcu ro girzu poi vasru no pagbu gi'e cenba le stuna'u be ro drata girzu
+  ##   .i pa nu cenba pa ju'agri cu ka'e vimcu ro pagbu pe pa girzu to `paragraphsShown` toi
+  var kept = 0
+  for c in 0..<view.chunks.len:
+    let chunk = view.chunks[c]
+    if chunk.childElementCount.to(int) == 0:
+      view.watcher.unwatched(chunk)
+      chunk.removed
+      continue
+    if kept != c: chunk.attribute("data-c", cstring($kept))
+    (view.chunks[kept], view.is_chunk_near[kept]) = (chunk, view.is_chunk_near[c])
+    inc kept
+  view.chunks.setLen kept
+  view.is_chunk_near.setLen kept
 
 
 proc toCounts(model: JsObject): Counts =
@@ -3879,10 +3970,6 @@ proc paragraphsShown(
           key.get.index.moved(ats_words, removed_words, sizes_words)
         else: key.get.index.moved(ats_bars, removed_bars, sizes_bars)
       key = if index < 0: none(Key) else: some(Key(is_word: key.get.is_word, index: index))
-  template unitsMoved(items: untyped) {.dirty.} =
-    ## basti ro pagbu pe `items` le cnino stuna'u be ri gi'e vimcu ro pagbu poi se basti
-    items = items.filterIt(it < lut_new_by_old.len and lut_new_by_old[it] >= 0)
-        .mapIt(lut_new_by_old[it])
   let
     units = view.model.units
     spans = added.mapIt((it.s.to(int), it.e.to(int)))
@@ -3976,18 +4063,26 @@ proc paragraphsShown(
   view.is_unit_pending = is_pending
 
   # ro pagbu pe ro ju'agri pe `spans` cu se basti lo dacti poi na se pixra to `placeheld` toi
-  #   .i ba bo `watcher_near` cu jmina ro pagbu poi jibni le se viska `units_queued`
+  #   .i ro cnino pagbu cu zvati le girzu be le pamoi pagbu poi se basti
+  #   .i ba bo `unitsLoaded` cu pixra ro pagbu poi jibni le se viska
   for k in 0..<spans.len:
     var nodes: seq[JsObject]
     for j in lut_units_by_paragraph[k]:
       view.elements[j] = view.placeheld(j)
       nodes.add view.elements[j]
     for n, i in lut_units_old_by_paragraph[k]:
-      for watcher in [view.watcher_near, view.watcher_far]: watcher.unwatched(elements_old[i])
       if n == 0: elements_old[i].replacedWithAll(nodes) else: elements_old[i].removed
-    for node in nodes:
-      view.watcher_near.watched(node)
-      view.watcher_far.watched(node)
+  view.chunksPruned
+
+  # pa girzu poi binxo lo ka vasru so'i valsi cu se fendi to `chunkSplit` toi
+  #   .i le romoi girzu cu se fendi pa moi
+  #   .i ki'u bo le stuna'u be ro drata girzu poi se fendi cu stali
+  var touched: seq[int]
+  for k in 0..<spans.len:
+    touched.add view.elements[lut_units_by_paragraph[k][0]].parentNode.attributeInt("data-c")
+  touched.sort(Descending)
+  for n, c in touched:
+    if n == 0 or c != touched[n-1]: view.chunkSplit(c)
   caretKept(keep)
 
   # ro pagbu poi muvdu cu ponse le cnino stuna'u be vo'a
@@ -4053,21 +4148,12 @@ proc paragraphsShown(
   keyMoved(view.clicked)
   keyMoved(view.hovered)
   keyMoved(view.key_named)
-  unitsMoved(view.units_missed)
-  unitsMoved(view.units_queued)
 
-  # ro cnino pagbu poi se viska cu se pixra ca le ca pixra to `unitsLoaded` toi
+  # pa cnino pagbu poi se viska cu se pixra ca le ca pixra to `unitsLoaded` toi
   #   .i ki'u bo pa nu ciska cu na rinka lo nu pa pagbu poi se viska cu claxu lo linji ca pa pixra
   #   .i le papri cu pixra pa pagbu po'o ca pa pixra to `unitsLoaded` toi
-  let height = heightView()
-  for k in 0..<spans.len:
-    for j in lut_units_by_paragraph[k]:
-      let r = view.elements[j].rect
-      if r.bottom.to(float) > 0 and r.top.to(float) < height and j notin view.units_queued:
-        view.units_queued.add j
-  if view.units_queued.len > 0:
-    unframed(view.raf_load)
-    view.unitsLoaded
+  unframed(view.raf_load)
+  view.unitsLoaded
 
   # le karda .e le tricu cu jarco le cnino stuna'u
   view.highlighted(if view.hovered.isSome: view.hovered else: view.clicked)
@@ -4127,13 +4213,22 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
     if is_near[u]: view.labeled(u)
     top += view.heights[u]
   let is_named = view.barsNamed(none(Key))
+  (view.chunks, view.chunks_flipped) = (newSeq[JsObject](), newSeq[JsObject]())
+  var (starts, words_chunk) = (newSeq[int](), 0)  # le pamoi pagbu .e le klani be lo valsi
   for u in 0..<units.len:
     view.elements[u] = if is_near[u]:
         model.columns(view.lookups.chains, view.texts, units[u], u, u == units.high)
       else: view.placeheld(u)
     if is_near[u]: view.rowsBuilt(u, view.elements[u], is_named)
     view.is_loaded[u] = is_near[u]
-    view.box.append view.elements[u]
+    if starts.len == 0 or words_chunk + units[u].weight > WORDS_CHUNK:
+      view.chunks.add chunked(view.chunks.len)
+      view.box.append view.chunks[^1]
+      starts.add u
+      words_chunk = 0
+    words_chunk += units[u].weight
+    view.chunks[^1].append view.elements[u]
+  view.is_chunk_near = newSeq[bool](view.chunks.len)
   host.replaced view.box
 
   # le ni clani be ro cnino pagbu poi darno cu se jdice le ni clani be ro valsi poi se pixra
@@ -4148,42 +4243,37 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
       view.heights[u] = height / float(words) * float(units[u].weight)
       view.elements[u].styled("height", cstring($view.heights[u] & "px"))
 
-  # le papri cu pixra pa pagbu ca lo nu ri klama le jibni be le se viska to `SCREENS_LOADED` toi
-  #   .i `unitsLoaded` cu pixra ri ca lo bavla'i pixra ta'i le porsi be le ni jibni
-  #   .i le papri cu vimcu le pixra be ri ca lo nu ri cliva lo jibni poi zmadu to `SCREENS_KEPT` toi
-  #   .i se ki'u bo pa nu muvdu fi le gapru .e le cnita cu pixra pa pagbu pa roi po'o
-  view.watcher_near = intersections(proc(entries: JsObject) =
-    if IS_DRAW_PENDING:
-      for entry in entries.to(seq[JsObject]):
-        view.units_missed.add entry.target.attributeInt("data-u")
-      return
+  # pa girzu poi darno le se viska pe `SCREENS_KEPT` cu fendi le nu ganra .e le nu pixra
+  #   .i le ni clani be ri cu du le ni clani be ro pagbu be ri to `farSet` toi
+  var top_chunk = host.rect.top.to(float)
+  for c in 0..<view.chunks.len:
+    var height = 0.0
+    for u in starts[c] ..< (if c < starts.high: starts[c+1] else: units.len):
+      height += (if view.is_loaded[u]: view.elements[u].rect.height.to(float) else: view.heights[u])
+    view.is_chunk_near[c] = top_chunk + height > -height_view * float(SCREENS_KEPT) and
+        top_chunk < height_view * float(1 + SCREENS_KEPT)
+    if not view.is_chunk_near[c]:
+      view.chunks[c].styled("contain-intrinsic-size", cstring("auto " & $height & "px"))
+      view.chunks[c].toggled("far", true)
+    top_chunk += height
+
+  # le papri cu jitro ro girzu po'o gi'e jitro no pagbu to `WORDS_CHUNK` toi
+  #   .i pa girzu poi klama le se viska pe `SCREENS_KEPT` cu binxo lo ka jibni
+  #   .i ba bo `unitsLoaded` cu pixra ro pagbu be ri poi jibni le se viska pe `SCREENS_LOADED`
+  #   .i ji'a ri vimcu ro pagbu poi darno
+  #   .i pa girzu poi binxo lo ka darno cu vimcu ro pagbu be vo'a poi se pixra to `unitsLoaded` toi
+  #   .i ki'u bo pa nu muvdu le papri poi zmadu `SCREENS_KEPT` cu vimcu ro pagbu poi darno
+  #   .i ti ciska le ni jibni po'o gi'e galfi no dacti
+  view.watcher = intersections(proc(entries: JsObject) =
     for entry in entries.to(seq[JsObject]):
-      let u = entry.target.attributeInt("data-u")
-      if u >= view.units.len or entry.target != view.elements[u] or view.is_loaded[u]: continue
-      let k = view.units_queued.find u
-      if not entry.isIntersecting.to(bool):
-        if k >= 0: view.units_queued.del k
-      elif k < 0: view.units_queued.add u
-    if view.units_queued.len > 0 and view.raf_load == 0:
-      view.raf_load = framed(proc() = view.unitsLoaded), cstring($(100 * SCREENS_LOADED) & "% 0px"))
-  view.watcher_far = intersections(proc(entries: JsObject) =
-    if IS_DRAW_PENDING:
-      for entry in entries.to(seq[JsObject]):
-        view.units_missed.add entry.target.attributeInt("data-u")
-      return
-    var gone: seq[int]
-    for entry in entries.to(seq[JsObject]):
-      if entry.isIntersecting.to(bool) or view.is_whole: continue
-      let u = entry.target.attributeInt("data-u")
-      if u >= view.units.len or entry.target != view.elements[u] or not view.is_loaded[u]:
-        continue
-      gone.add u
-    if gone.len > 0:
-      view.unloaded(gone)
-      view.shownUnits(@[]), cstring($(100 * SCREENS_KEPT) & "% 0px"))
-  for element in view.elements:
-    view.watcher_near.watched(element)
-    view.watcher_far.watched(element)
+      let c = entry.target.attributeInt("data-c")
+      if c >= view.chunks.len or entry.target != view.chunks[c]: continue
+      let is_near = entry.isIntersecting.to(bool)
+      if is_near == view.is_chunk_near[c]: continue
+      view.is_chunk_near[c] = is_near
+      view.chunks_flipped.add view.chunks[c]
+    view.loadAsked, cstring($(100 * SCREENS_KEPT) & "% 0px"))
+  for chunk in view.chunks: view.watcher.watched(chunk)
   # pa nu fasnu poi le pevycpu cu stali bu'u ke'a ba pa nu muvdu le papri cu cenba no da
   #   .i ku'i pa nu muvdu le pevycpu cu cuxna le valsi
   view.box.listened("pointerover", proc(event: JsObject) =
@@ -4743,8 +4833,7 @@ proc drawn*(model: Model, keep: Option[(int, int, bool)]) =
     unframed(DRAWING.raf_width)
     unframed(DRAWING.raf_load)
     DRAWING.observer.unobserved
-    DRAWING.watcher_near.unobserved
-    DRAWING.watcher_far.unobserved
+    DRAWING.watcher.unobserved
   DRAWING = EDITOR.viewed(model, DRAWING)
   model.drawnAround(keep)
   # ro pagbu poi denpa cu se pixra ba lo nu le papri cu pixra le se tcidu pe le mintu selci'a
@@ -4857,7 +4946,7 @@ proc redrawnUnits(model: Model, keep: Option[(int, int, bool)]): bool =
     drawn_units.add u
   view.shownUnits(drawn_units)
   model.drawnAround(keep)
-  view.rewatched
+  view.loadAsked
   true
 
 
@@ -5239,25 +5328,38 @@ proc viewShown(): Slice[int] =
   let
     view = DRAWING
     whole = 0 .. CURRENT.text.lengthUnits
-  if view.isNil or view.units.len == 0 or view.elements.len != view.units.len: return whole
+  if view.isNil or view.units.len == 0 or view.elements.len != view.units.len or
+      view.chunks.len == 0: return whole
   let
     rect = EDITOR.rect
     height = heightView()
   if rect.bottom.to(float) <= 0 or rect.top.to(float) >= height: return whole
 
-  # le pamoi pagbu poi le cnita be ke'a cu zvati le se viska .a le romoi pagbu
-  var (a, b) = (0, view.units.high)
+  # le pamoi girzu .e le pamoi pagbu poi le cnita be ke'a cu zvati le se viska
+  #   .i le papri cu sisku le girzu pu le pagbu to `WORDS_CHUNK` toi
+  #   .i ki'u bo ri tcidu le stuzi be no pagbu pe pa darno girzu
+  var (a, b) = (0, view.chunks.high)
+  while a < b:
+    let middle = (a + b) div 2
+    if view.chunks[middle].rect.bottom.to(float) > 0: b = middle else: a = middle + 1
+  var reach = view.unitsChunk(a)
+  (a, b) = (reach.a, reach.b)
   while a < b:
     let middle = (a + b) div 2
     if view.elements[middle].rect.bottom.to(float) > 0: b = middle else: a = middle + 1
   let first = a
 
-  # le romoi pagbu poi le gapru be ke'a cu zvati le se viska .a le pamoi pagbu
-  b = view.units.high
+  # le romoi girzu .e le romoi pagbu poi le gapru be ke'a cu zvati le se viska
+  (a, b) = (0, view.chunks.high)
+  while a < b:
+    let middle = (a + b + 1) div 2
+    if view.chunks[middle].rect.top.to(float) < height: a = middle else: b = middle - 1
+  reach = view.unitsChunk(a)
+  (a, b) = (max(reach.a, first), reach.b)
   while a < b:
     let middle = (a + b + 1) div 2
     if view.elements[middle].rect.top.to(float) < height: a = middle else: b = middle - 1
-  min(view.units[first].s, whole.b) .. min(view.units[a].e, whole.b)
+  min(view.units[first].s, whole.b) .. min(view.units[max(a, first)].e, whole.b)
 
 
 proc viewSent() =
@@ -6418,6 +6520,7 @@ proc wiredEditor() =
   SELF.listened("scroll", proc(event: JsObject) =
     IS_SCROLLED = true
     if IS_BUSY: viewSent()
+    if not DRAWING.isNil: DRAWING.loadAsked
     if DRAWING.isNil or DRAWING.hovered.isNone: return
     DRAWING.hovered = none(Key)
     DRAWING.highlighted(DRAWING.clicked))
@@ -6562,6 +6665,17 @@ proc loadedAll*() =
   DRAWING.marked(if DRAWING.hovered.isSome: DRAWING.hovered else: DRAWING.clicked)
   if (DRAWING.clicked.isSome or DRAWING.always.len > 0) and not EDITOR.hasClass("no-bars"):
     DRAWING.named(DRAWING.clicked, true)
+
+
+proc chunksWords*(): seq[(int, int)] =
+  ## le klani be lo pagbu .e lo valsi pe ro girzu pe le pixra to `WORDS_CHUNK` toi
+  ##   .i le cipra pe `browser/suite_editor.nim` po'o cu pilno ri
+  if DRAWING.isNil: return
+  for c in 0..<DRAWING.chunks.len:
+    let units = DRAWING.unitsChunk(c)
+    var words = 0
+    for u in units: words += DRAWING.units[u].weight
+    result.add (units.len, words)
 
 
 proc answersTaken*(): int = ANSWERS
