@@ -2722,23 +2722,23 @@ objects. Verified by a read of the emitted code, 2026-10-24: no `nimCopy` stands
 
 **A read in place builds nothing.** On JavaScript, `geometryAt`, `anchorOverrideAt`, `colour` and
 `origin` are templates. Rejected: a `lent` func there, which builds its default result at each call.
-That is a multivector of 128 bytes, an `Option` and its `Position`, an `Rgba` or a `Position`. A
-frame reads each about once for each live object: about 5,038 builds of each in a still frame of the
-largest demo, for nothing. A `let` of a template copies as much, so a caller reads in place.
+That is a multivector of 128 bytes, an `Option` and its `Position`, an `Rgba` or a `Position`.
+Placing reads each live geometry and anchor once a frame, 5,038 in the largest demo, and emission
+reads each drawn colour and origin. A `let` of a template that ends in a `block` copies as much.
 
 **The `block` keeps the read a value.** A write through a template fails to compile, as a write
 through a `lent` func does, on both backends (`test_scene`, `test_mesh`). The slot alone would be a
-location that a caller could write with nothing recorded (Scene storage). `colour` ends in its slot
-alone, since a `const` table refuses a write. On the C backend all four are `lent` funcs, which
-return a pointer and build nothing. Rejected: the templates on both backends, since a `block` on C
-copies through a temporary, and `noinit`, which leaves the default built on JavaScript.
+location that a caller could write unrecorded (Scene storage). `colour` ends in its slot alone,
+since a `const` table refuses a write, and a `let` of it aliases. On C all four are `lent` funcs,
+which return a pointer and build nothing. Rejected: the templates on both backends, since a `block`
+on C copies through a temporary, and `noinit`, which leaves the default built on JavaScript.
 
 **A count holds the design, as it holds the copies.** `driveBuiltStill` wraps the constructor of
 `Float64Array`, and counts each array of one multivector's length over 3 still frames of the largest
 demo. The check fails at one multivector of the project's own code for each object. One that a
 function of the library builds is counted apart and reported, and never bound. That count above zero
 also shows that the wrapper saw multivectors at all. The calls of a still frame in `counted.ts` hold
-each template, since each saves a call for each read.
+each template, and the copies of a fill of the pool strip hold `colour`.
 
 Over 3 frames at 5,038 objects the check reads 1,467 multivectors of the project and 7,605 of the
 library. On `64efd55d`, which adds the check to the page of `28c559ae`, it reads 16,581 and 7,605.
