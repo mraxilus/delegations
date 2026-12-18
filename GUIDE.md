@@ -405,9 +405,9 @@ $0.40 to $2.00 and 5 to 30 min.
 | # | Estimate @ 90% | 5th | 50th | 95th | Resolution criterion |
 | --- | --- | ---: | ---: | ---: | --- |
 | 4 | The report ranks 2 to 8 findings. | 2 | 4 | 8 | The findings it ranks, each once. |
-| 5 | The reviewer uses 100k to 300k tokens. | 100k | 160k | 300k | Its line `**Subagent:**`. |
-| 6 | The reviewer costs $0.40 to $2.00. | $0.40 | $0.90 | $2.00 | Its line `**Subagent:**`. |
-| 7 | The reviewer takes 5 to 30 min. | 5 min | 12 min | 30 min | Its line `**Subagent:**`. |
+| 5 | The reviewer uses 100k to 300k tokens. | 100k | 160k | 300k | The reflection gives it. |
+| 6 | The reviewer costs $0.40 to $2.00. | $0.40 | $0.90 | $2.00 | The reflection gives it. |
+| 7 | The reviewer takes 5 to 30 min. | 5 min | 12 min | 30 min | The reflection gives it. |
 
 **Working:** a timer of 5 s wakes this delegate, and the next turn starts the reviewer.
 ```
