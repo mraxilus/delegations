@@ -4033,6 +4033,16 @@ ni'o **no fancu cu fukpi le mulno tricu be le se viska to `STYLE.md §7` toi**
   .i ro pagbu cu cmene le jufra pe vo'a ca lo nu le pagbu cu se zbasu
       Verified by `browser/suite_editor.nim`.
 
+ni'o **pa batke po'u `Alt+P` cu kalri ja ganlo le liste be lo temci be lo pixra to `#1489` toi**
+    Verified by `browser/suite_editor.nim`.
+  .i le liste cu ralte lo pixra ca lo nu ri kalri po'o Verified by `browser/suite_editor.nim`.
+  .i le liste cu fukpi le liste pe `contributor/ronri/pga_visualiser` to `Article II.9` toi
+  .i le liste cu ralte lo pixra be `FRAMES_WINDOW` gi'e kancu ro pixra ne'i pa tanxe be `MS_BUCKET`
+      Verified by `suites/test_frames.nim`.
+  .i le skari be le linji cu cusku le klesi be le sutra pe `Band`
+  .i le liste cu jarco le temci be lo nu `requestAnimationFrame` cu fasnu to `#1489D2` toi
+  .i se ki'u bo le temci cu se rinka le skami ji'a
+
 ## ni'o ni'o ni'o lo cipra
 
 ni'o **pa cmalu samtci cu jitro ro cipra ta'i pa samtci**
