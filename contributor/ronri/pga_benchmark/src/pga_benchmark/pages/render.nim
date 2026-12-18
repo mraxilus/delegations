@@ -26,7 +26,7 @@
 ##     (`font_stacks.nim` of curator; CONTRIBUTOR.md, Pages and assets). Harness reads control
 ##     page `koch drive` writes there as page `control`, which proves collector sees.
 ##   Control page here is positive control of layout read. Its cards come from fixture
-##     `tests/fixtures/control_render.json`, built into page through shell, so it ships styles
+##     `tests/fixtures/control_render.json`, built into page through shell. So it ships styles
 ##     every page ships. Card marked crowded sets inline margin of zero on its second block. No
 ##     style of shell outranks that margin. Other card keeps margins shell gives, so it holds
 ##     shell to spacing each block.
