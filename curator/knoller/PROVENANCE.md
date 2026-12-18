@@ -1604,7 +1604,6 @@ one flag. So `𝐦̂`, `☑️` and an emoji sequence each count one.
 - Verified by `suites/test_form.nim`, with each kind of mark and join. There a line of 100
   characters passes, and a line of 101 reports at the column of character 101. Each holds a
   combining mark, a variation selector or a sequence of joined runes. Verified by
-  `suites/test_sentences.nim` too, with a sentence of 100 characters and 101 runes. Verified by
   `suites/test_wrapping.nim` too, where the report of a line of 106 characters and 151 runes gives
   106.
 - Cost: a mark of another script, as a vowel sign of Devanagari, counts as a character of its own.
