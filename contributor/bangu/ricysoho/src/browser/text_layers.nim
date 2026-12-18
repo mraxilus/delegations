@@ -75,6 +75,13 @@ const  # lo stodi pe le papri
   SCREENS_LOADED* = 2
     ## le klani be lo se viska poi le papri cu pixra ro pagbu pe ke'a ne'i le gapru .e le cnita
     ##   .i ro nu muvdu le papri cu klama pa pagbu poi pu se pixra
+  LOADS_FRAME_MOST* = 4
+    ## le traji klani be lo pagbu poi le papri cu pixra ke'a ca pa pixra to `#1457D4 a` toi
+    ##   .i le papri cu pixra le pagbu poi traji lo ka jibni le se viska kei pamoi
+    ##   .i ri sisti ji'a ca lo nu le temci pe `TIME_LOADS_FRAME` cu mulno
+  TIME_LOADS_FRAME = 8.0
+    ## lo temci poi le papri cu pixra lo pagbu ke'a ca pa pixra to `ms` .e `#1457D4 a` toi
+    ##   .i le papri cu pixra su'o pa pagbu ca ro pixra ku'i
   SCREENS_KEPT* = 4
     ## le klani be lo se viska poi le papri na vimcu ro pagbu pe ke'a ne'i le gapru .e le cnita
     ##   .i ri zmadu `SCREENS_LOADED`
@@ -84,11 +91,21 @@ const  # lo stodi pe le papri
     ##   .i le temci cu cfari ca lo nu le papri cu pixra le romoi pagbu to `ms` .e `#1430` toi
   RATIO_READ_PART = 9.0
     ## lo frinu be le temci be lo nu tcidu bei le temci be lo nu zbasu pa pagbu to `#1430` toi
-    ##   .i ro pagbu cu fukpi ro ju'agri poi pu se tcidu
-    ##   .i se ki'u bo le temci be lo nu zbasu ro pagbu cu zenba ta'i lo tenfa be le klani bei li 2
+    ##   .i pa pagbu cu vasru lo ju'agri poi le papri na pu te benji ke'a po'o
+    ##       to `paragraphsPosted` toi
+    ##   .i se ki'u bo le temci be lo nu zbasu pa pagbu cu zenba ta'i le klani be lo cnino
+    ##       ju'agri po'o
+  LENGTH_PART_MOST* = 8000
+    ## le traji klani be ro ju'agri pe pa pagbu be lo se spuda ta'i `UTF-16` to `#1457D4 a` toi
+    ##   .i pa pagbu cu ka'e zmadu ri ta'i pa ju'agri po'o
+    ##   .i ki'u bo pa se spuda poi le gunka cu tcidu ro ju'agri pe ke'a ta'i le vreji cu rinka
+    ##       no nu le papri cu denpa
   SLICE_READ = 50
     ## lo temci poi le gunka cu tcidu ke'a pu lo nu ri curmi lo notci pe le papri to `ms` toi
     ##   .i le gunka cu ka'e cfari lo cnino nu tcidu ca lo nu le papri cu cpedu
+  SLICE_WAIT = 8
+    ## lo temci poi le gunka cu denpa ke'a pu lo nu catlu lo du'u ri ka'e benji pa pagbu to `ms` toi
+    ##   .i ri cmalu ki'u lo nu ro ju'agri cu ca se tcidu
   PAUSE_DRAW* = 150
     ## lo temci poi le papri cu denpa ba lo nu ciska pu lo nu pixra le linji to `ms` toi
     ##   .i ca lo nu ciska le papri cu jarco le lerfu po'o
@@ -224,6 +241,7 @@ type  # lo klesi pe le se tcidu pe le papri
     order: seq[int]  ## le porsi be lo nu tcidu ro ju'agri to `orderRead` toi
     at: int  ## le stuna'u pe le bavla'i ju'agri ne'i `order`
     reads: int  ## lo klani be lo ju'agri poi le nu tcidu cu cnino tcidu ke'a
+    sent: seq[bool]  ## le du'u le gunka pu benji ro ju'agri le papri to `paragraphsPosted` toi
 
   Fill = ref object  ## pa pagbu be pa linji poi zvati pa linji be lo selci'a
     el: JsObject
@@ -265,6 +283,13 @@ type  # lo klesi pe le se tcidu pe le papri
     start: float
     length: float
     is_done: bool
+
+  Counts = object  ## le klani be ro liste pe pa se tcidu to `paragraphsMerged` toi
+    words: int
+    bars: int
+    places: int
+    converted: int
+    stops: int
 
   Unit = object  ## pa pagbu be le selci'a poi pa linji be le se ciska cu krasi bu'u ke'a
     first: int  ## le stuna'u pe le pamoi valsi
@@ -365,6 +390,9 @@ type  # lo klesi pe le se tcidu pe le papri
     rows_open: seq[seq[bool]]
       ## ro ni gapru poi kalri ne'i ro pagbu poi se pixra to `rowsWanted` toi
     key_named: Option[Key]  ## le cuxna poi le romoi nu cmene cu pilno ke'a
+    units_queued: seq[int]
+      ## ro pagbu poi jibni le se viska gi'e denpa lo nu se pixra to `unitsLoaded` toi
+    raf_load: int  ## le nu pixra poi `unitsLoaded` cu denpa ke'a .a li 0
 
 
 
@@ -510,6 +538,18 @@ proc lineEnds(text: cstring): cstring {.importjs: "#.replace(/\\r\\n?/g, '\\n')"
   ## basti ro linji fanmo pe `CR` lo linji fanmo pe `LF`
 proc data(event: JsObject): JsObject {.importjs: "#.data".}
   ## dunda le datni pe pa nu fasnu
+proc pushed[T](items: seq[T], item: T) {.importjs: "#.push(#)".}
+  ## jmina `item` le fanmo be `items` gi'e na fukpi ri to `nimCopy` toi
+proc cloned[T](item: T): T {.importjs: "Object.assign({}, #)".}
+  ## fukpi ro cmima be `item` gi'e na fukpi lo liste poi ri vasru
+proc clonedDeep[T](item: T): T {.importjs: "structuredClone(#)".}
+  ## fukpi `item` .e ro liste poi ri vasru
+proc splicedIn[T](items: seq[T], at: int, added: seq[T]) {.importjs: "#.splice(#, 0, ...#)".}
+  ## jmina ro cmima be `added` `items` bu'u le stuna'u `at`
+proc joined(items: seq[cstring]): cstring {.importjs: "#.join('')".}
+  ## jorne ro selci'a pe `items`
+proc replacedWithAll(node: JsObject, nodes: seq[JsObject]) {.importjs: "#.replaceWith(...#)".}
+  ## basti `node` ro dacti pe `nodes`
 proc plain(event: JsObject): cstring {.importjs:
   "(function(e) { " &
   "return (e.dataTransfer && e.dataTransfer.getData('text/plain')) || e.data || ''; })(#)".}
@@ -658,6 +698,16 @@ func toParagraphsWhole(source: string): seq[Slice[int]] =
   if found.len > 0: found else: @[0..source.high]
 
 
+proc heldPruned(held: var Table[string, Paragraph]) =
+  ## vimcu ro ju'agri pe `held` poi `merged` na pu jmina ke'a ba le romoi nu vimcu
+  ##   .i ri cfari lo nu jdice ro ju'agri poi zvati gi'e na se vimcu ca le bavla'i nu vimcu
+  var gone: seq[string]
+  for key, part in held.mpairs:
+    if part.is_present: part.is_present = false
+    else: gone.add key
+  for key in gone: held.del key
+
+
 proc toModelHeld(text: cstring, is_placed, is_structured: bool,
     held: var Table[string, Paragraph], count_read: var int): Model =
   ## tcidu ro ju'agri be le selci'a ta'i `toParagraph` gi'e gunma ro se tcidu ta'i `merged`
@@ -690,12 +740,7 @@ proc toModelHeld(text: cstring, is_placed, is_structured: bool,
       inc count_read
     result.merged(held[key], range, units[range.a], nif, is_structured)
 
-  # vimcu ro ju'agri poi na zvati le selci'a
-  var gone: seq[string]
-  for key, part in held.mpairs:
-    if part.is_present: part.is_present = false
-    else: gone.add key
-  for key in gone: held.del key
+  held.heldPruned
   result.nif = cstring(nif)
 
 
@@ -766,32 +811,61 @@ func isStop(model: Model, near, s: int): bool =
 
 #[ ni'o ni'o ni'o le gunka ]#
 
-proc toModelPart(job: var Job): Model =
-  ## gunma ro ju'agri pe `PARAGRAPHS_HELD` poi zvati le selci'a pe `job` to `#1430` toi
-  ##   .i pa ju'agri poi na se tcidu cu jmina no valsi gi'e se kancu fi `waiting`
-  ##   .i va'o lo nu `job.is_structured` jetnu kei cu ciska ji'a le linji pe `NIF` pe ro ju'agri
-  ##       poi se tcidu to `#1457D1` toi
-  ##   .i se ki'u bo le tricu cu pixra le ju'agri pu lo nu le gunka cu tcidu ro ju'agri
-  ##   .i `merged` cu mipri ro ju'agri poi zvati gi'e na se vimcu ca le bavla'i nu vimcu
+proc paragraphsPosted(job: var Job, is_part: bool) =
+  ## benji ro ju'agri pe `job` poi zvati `PARAGRAPHS_HELD` gi'e na pu se benji le papri
+  ##     to `#1457D4 a` toi
+  ##   .i pa ju'agri cu se benji pa roi po'o ca pa nu tcidu
+  ##   .i se ki'u bo ro valsi pe le selci'a cu se fukpi pa roi po'o ca ro se spuda be pa nu cpedu
+  ##   .i ro stuzi pe pa ju'agri cu cfari bu'u le krasi be le selci'a
+  ##   .i ku'i ro stuna'u pe ri cu cfari bu'u le ju'agri
+  ##   .i se ki'u bo le papri cu jmina ri ta'i lo nu muvdu ro stuna'u po'o to `paragraphsMerged` toi
+  ##   .i pa ju'agri poi na se tcidu cu se kancu fi `waiting`
+  ##   .i va'o lo nu `job.is_structured` jetnu kei pa ju'agri cu vasru le linji be fi `NIF` be'o
+  ##       pe ri
+  ##   .i `merged` cu mipri ro ju'agri poi se benji gi'e na se vimcu ca le bavla'i nu vimcu
   ##   .i ki'u bo pa ju'agri pe pa nu tcidu poi se basti cu stali ze'a pa nu vimcu po'o
-  var nif = if job.is_structured: HEADER else: ""
-  result = Model(text: job.text, is_placed: true)
-  for k, range in job.paragraphs:
-    if not job.isHeld(k):
-      inc result.waiting
-      continue
-    result.merged(PARAGRAPHS_HELD[job.keys[k]], range, job.units[range.a], nif, job.is_structured)
-  result.nif = cstring(nif)
-
-
-proc posted(model: Model, is_part: bool) =
-  ## benji pa se spuda pe `JOB_CURRENT` le papri
+  ##   .i pa pagbu cu cuxna ro ju'agri ta'i le porsi pe `order` gi'e sisti ba lo nu le klani be ri
+  ##       cu zmadu `LENGTH_PART_MOST`
+  ##   .i ki'u bo le pamoi pagbu cu vasru ro ju'agri poi se viska
+  ##   .i ro ju'agri poi na se benji cu se kancu fi `waiting`
   let answer = emptyObject()
-  answer.id = JOB_CURRENT.id
-  answer.model = model.toJs
-  answer.reads = JOB_CURRENT.reads
+  var
+    is_chosen = newSeq[bool](job.paragraphs.len)
+    (length, waiting) = (0, 0)
+  for k in job.order:
+    if job.sent[k]: continue
+    if not job.isHeld(k) or (is_part and length >= LENGTH_PART_MOST):
+      inc waiting
+      continue
+    is_chosen[k] = true
+    length += job.units[job.paragraphs[k].b + 1] - job.units[job.paragraphs[k].a]
+
+  # ro ju'agri poi se cuxna cu se benji ta'i le porsi pe le selci'a to `paragraphsTaken` toi
+  var paragraphs: seq[JsObject]
+  for k, range in job.paragraphs:
+    if not is_chosen[k]: continue
+    var
+      read = Model(is_placed: true)
+      nif = ""
+    read.merged(PARAGRAPHS_HELD[job.keys[k]], range, job.units[range.a], nif, job.is_structured)
+    let paragraph = emptyObject()
+    paragraph.model = read.toJs
+    paragraph.nif = cstring(nif)
+    (paragraph.s, paragraph.e) = (job.units[range.a], job.units[range.b + 1])
+    paragraphs.add paragraph
+    job.sent[k] = true
+  answer.id = job.id
+  answer.paragraphs = paragraphs
+  answer.waiting = waiting
+  answer.reads = job.reads
   answer.is_part = is_part
   SELF.postMessage(answer)
+
+
+func lengthUnsent(job: Job): int =
+  ## le klani be ro ju'agri pe `job` poi na pu se benji ta'i `UTF-16`
+  for k, range in job.paragraphs:
+    if not job.sent[k]: result += job.units[range.b + 1] - job.units[range.a]
 
 
 proc ordered(job: var Job, view: Slice[int]) =
@@ -821,7 +895,7 @@ proc stepped() =
   #   .i ro ju'agri cu se sisku pa roi po'o ca pa nu tcidu to `isHeld` toi
   #   .i pa pagbu cu cipra ro ju'agri ta'i `held` .e `LENGTHS_HELD`
   #   .i pa nu tcidu pa ju'agri cu fukpi le selci'a be ri pa roi
-  #   .i pa pagbu cu fukpi ro valsi .e ro linji pe ro ju'agri poi se tcidu
+  #   .i pa pagbu cu fukpi ro valsi .e ro linji pe ro ju'agri poi cnino se benji po'o
   #   .i se ki'u bo `RATIO_READ_PART` cu jdice lo temci be lo nu denpa
   while true:
     while job.at < job.order.len and isHeld(job.at): inc job.at
@@ -836,15 +910,28 @@ proc stepped() =
     if IS_PART_TAKEN and now() >= TIME_PART_NEXT:
       IS_PART_TAKEN = false
       let mark = now()
-      job.toModelPart.posted(is_part = true)
+      job.paragraphsPosted(is_part = true)
       COST_PART = now() - mark
     if now() - start >= SLICE_READ:
       discard later(stepped, 0)
       return
 
-  # benji le se spuda poi mulno gi'e vimcu ro ju'agri poi na zvati le selci'a
-  var count_read = 0
-  toModelHeld(job.text, true, job.is_structured, PARAGRAPHS_HELD, count_read).posted(false)
+  # benji ro ju'agri ta'i lo pagbu poi na zmadu `LENGTH_PART_MOST` to `#1457D4 a` toi
+  #   .i ki'u bo pa se spuda poi le gunka cu tcidu ro ju'agri pe ke'a ta'i le vreji cu rinka no nu
+  #       le papri cu denpa
+  #   .i le gunka cu denpa ze'a `SLICE_WAIT` le nu le papri cu pixra le romoi pagbu
+  if job.lengthUnsent > LENGTH_PART_MOST:
+    if IS_PART_TAKEN and now() >= TIME_PART_NEXT:
+      IS_PART_TAKEN = false
+      let mark = now()
+      job.paragraphsPosted(is_part = true)
+      COST_PART = now() - mark
+    discard later(stepped, SLICE_WAIT)
+    return
+
+  # benji ro ju'agri poi na pu se benji gi'e vimcu ro ju'agri poi na zvati le selci'a
+  job.paragraphsPosted(is_part = false)
+  PARAGRAPHS_HELD.heldPruned
   heldMeasured()
   PARAGRAPHS_READ = job.reads
   IS_READING = false
@@ -877,6 +964,7 @@ proc answered(event: JsObject) =
   JOB_CURRENT.paragraphs = JOB_CURRENT.source.toParagraphsWhole
   JOB_CURRENT.keys = JOB_CURRENT.paragraphs.mapIt(JOB_CURRENT.source[it])
   JOB_CURRENT.held = newSeq[bool](JOB_CURRENT.paragraphs.len)
+  JOB_CURRENT.sent = newSeq[bool](JOB_CURRENT.paragraphs.len)
   JOB_CURRENT.ordered(view)
   (IS_PART_TAKEN, TIME_PART_NEXT, COST_PART) = (true, 0.0, 0.0)
   if IS_READING: return
@@ -3074,8 +3162,9 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
       return
     for (element, row, _, goal) in row_moves:
       if goal == ROW: element.unstyled(cstring("--h" & $row)) else: rowSet(element, row, goal)
+    # le nu muvdu cu tcidu `is_unit_pending` ki'u lo nu `paragraphsShown` cu muvdu le stuna'u be ri
     for fill in view.fills:
-      if not is_unit_wanted[fill.unit]: continue
+      if fill.unit >= view.is_unit_pending.len or not view.is_unit_pending[fill.unit]: continue
       fill.cut = fill.target
       fill.edge = fill.edge_target
       fill.el.styled("left", cstring($fill.cut & "px"))
@@ -3283,19 +3372,24 @@ proc loaded(view: View, u: int) =
   caretKept(keep)
 
 
-proc unloaded(view: View, u: int) =
-  ## vimcu le pixra be le pagbu `u` gi'e basti ri pa dacti poi vasru le selci'a be ri po'o
-  ##   .i ro tanxe .e ro cmene pe le pagbu cu se vimcu
+proc unloaded(view: View, units: seq[int]) =
+  ## vimcu le pixra be ro pagbu pe `units` gi'e basti ri lo dacti poi vasru le selci'a be ri po'o
+  ##   .i le papri cu tcidu le ni clani be ro pagbu pu lo nu ciska
+  ##   .i ki'u bo le papri cu ganra pa roi po'o
+  ##   .i ro tanxe .e ro cmene pe ro pagbu cu se vimcu
   ##   .i le cuxna cu stali le stuzi be vo'a ne'i le selci'a
-  if not view.is_loaded[u]: return
-  let keep = view.elements[u].caretIn
-  view.heights[u] = view.elements[u].rect.height.to(float)
-  (view.is_loaded[u], view.is_built[u]) = (false, false)
-  view.rows_open[u].setLen 0
-  view.swapped(u, view.placeheld(u))
+  var keep = none((int, int, bool))
+  for u in units:
+    if keep.isNone: keep = view.elements[u].caretIn
+    view.heights[u] = view.elements[u].rect.height.to(float)
+  var is_gone = newSeq[bool](view.units.len)
+  for u in units:
+    (view.is_loaded[u], view.is_built[u], is_gone[u]) = (false, false, true)
+    view.rows_open[u].setLen 0
+    view.swapped(u, view.placeheld(u))
   caretKept(keep)
-  view.fills.keepItIf(it.unit != u)
-  view.labels.keepItIf(it.unit != u)
+  view.fills.keepItIf(not is_gone[it.unit])
+  view.labels.keepItIf(not is_gone[it.unit])
   for k in 0..<view.pieces.len:
     if view.pieces[k].len > 0: view.pieces[k].keepItIf(it.isConnected.to(bool))
 
@@ -3339,6 +3433,456 @@ var  # lo nu pixra le linji poi denpa lo nu le nu ciska cu sisti
 var  # le pevycpu .e le nu muvdu le papri
   POINTER_LAST = none((float, float))  ## le stuzi pe le pevycpu ca le romoi nu fasnu
   IS_SCROLLED = false  ## le papri pu muvdu ba le romoi nu le pevycpu cu muvdu
+
+
+proc unitsLoaded(view: View) =
+  ## pixra ro pagbu pe `units_queued` poi traji lo ka jibni le se viska kei pamoi to `#1457D4 a` toi
+  ##   .i ca pa pixra le papri cu pixra lo pagbu poi zmadu `LOADS_FRAME_MOST` no roi
+  ##   .i ji'a ri sisti ca lo nu le temci pe `TIME_LOADS_FRAME` cu mulno
+  ##   .i ku'i ri pixra su'o pa pagbu ca ro pixra
+  ##   .i `watcher_near` po'o cu vimcu pa pagbu le liste ca lo nu ri cliva
+  ##   .i ki'u bo pa pagbu poi ri jarco lo du'u ri jibni cu se pixra ro roi
+  ##   .i le ni darno kei cu se tcidu ca ro nu pixra pa pagbu
+  ##   .i ki'u bo pa pagbu poi muvdu fi le se viska ba pa nu pixra cu pamoi se pixra
+  ##   .i ti sutra pluta ca ro pixra
+  ##   .i le temci cu zenba ta'i le klani be `units_queued` .e lo pagbu poi se pixra po'o
+  view.raf_load = 0
+  if IS_DRAW_PENDING:
+    view.units_missed.add view.units_queued
+    view.units_queued.setLen 0
+    return
+  let (start, height) = (now(), heightView())
+  var done: seq[int]
+  while done.len < LOADS_FRAME_MOST and (done.len == 0 or now() - start < TIME_LOADS_FRAME):
+    # le papri cu cuxna le pagbu poi traji lo ka jibni le se viska
+    #   .i va'o lo nu pa pagbu cu se viska kei le ni darno kei cu du li 0
+    #   .i va'o lo drata fasnu ku le ni darno kei cu zmadu li 0
+    var
+      (nearest, least) = (-1, Inf)
+      k = 0
+    while k < view.units_queued.len:
+      let u = view.units_queued[k]
+      if u >= view.units.len or view.is_loaded[u]:
+        view.units_queued.del k
+        continue
+      let
+        r = view.elements[u].rect
+        (top, bottom) = (r.top.to(float), r.bottom.to(float))
+        distance = if bottom <= 0: 1 - bottom elif top >= height: 1 + top - height else: 0.0
+      if distance < least: (nearest, least) = (u, distance)
+      inc k
+    if nearest < 0: break
+    view.loaded(nearest)
+    done.add nearest
+  if done.len > 0: view.shownUnits(done)
+  if view.units_queued.len > 0: view.raf_load = framed(proc() = view.unitsLoaded)
+
+
+proc toCounts(model: JsObject): Counts =
+  ## le klani be ro liste pe le se tcidu `model` poi le gunka cu benji ke'a
+  Counts(words: model.words.length.to(int), bars: model.bars.length.to(int),
+      places: model.places.length.to(int), converted: model.converted.length.to(int),
+      stops: model.stops.length.to(int))
+
+
+proc summed(counts: var Counts, model: JsObject) =
+  ## jmina le klani be ro liste pe `model` `counts`
+  let added = model.toCounts
+  counts.words += added.words
+  counts.bars += added.bars
+  counts.places += added.places
+  counts.converted += added.converted
+  counts.stops += added.stops
+
+
+func moved(at: int, ats, sizes: seq[int]): int =
+  ## le stuna'u be le cmima `at` ba lo nu jmina `sizes[k]` cmima bu'u ro `ats[k]`
+  ##   .i `ats` cu se porsi gi'e stuna'u le pu liste
+  result = at
+  for k in 0..<ats.len:
+    if ats[k] > at: break
+    result += sizes[k]
+
+
+func paragraphAt(spans: seq[(int, int)], unit: Unit, k: var int): int =
+  ## le stuna'u pe le ju'agri pe `spans` poi `unit` cu zvati ke'a .a li -1
+  ##   .i ro ju'agri .e ro pagbu cu se porsi ta'i le stuzi
+  ##   .i se ki'u bo `k` cu zenba po'o ca lo nu pilno ro pagbu ta'i le porsi
+  while k < spans.len and spans[k][1] <= unit.s: inc k
+  if k < spans.len and unit.s < spans[k][1] and unit.e > spans[k][0]: k else: -1
+
+
+func spansFresh(units, units_old: seq[Unit], spans: seq[(int, int)]): seq[(int, int)] =
+  ## ro ju'agri pe `spans` .e ro pagbu pe `units` poi na mintu pa pu pagbu to `#1457D4 a` toi
+  ##   .i ro pagbu pe `units` poi na zvati pa ju'agri pe `spans` cu vasru no valsi
+  ##   .i pa pu pagbu cu mintu ri va'o lo nu ri ponse le mintu stuzi gi'e vasru no valsi
+  ##   .i se ki'u bo pa pagbu poi pu vasru lo valsi pe pa drata nu tcidu cu se basti
+  ##   .i ro liste cu se porsi ta'i le stuzi gi'e se pilno pa roi po'o
+  var (i, k) = (0, 0)
+  for unit in units:
+    while k < spans.len and spans[k][1] <= unit.s:
+      result.add spans[k]
+      inc k
+    if k < spans.len and unit.s < spans[k][1] and unit.e > spans[k][0]: continue
+    while i < units_old.len and units_old[i].e <= unit.s: inc i
+    var n = i
+    while n < units_old.len and units_old[n].s < unit.e: inc n
+    let is_same = n == i + 1 and units_old[i].s == unit.s and units_old[i].e == unit.e and
+        units_old[i].last < units_old[i].first and
+        units_old[i].last - units_old[i].first == unit.last - unit.first
+    if not is_same: result.add (unit.s, unit.e)
+  while k < spans.len:
+    result.add spans[k]
+    inc k
+
+
+proc paragraphsMerged(target: JsObject, added: seq[JsObject], ats: seq[Counts]) =
+  ## jmina ro ju'agri pe `added` le se tcidu `target` bu'u le stuna'u pe `ats` to `#1457D4 a` toi
+  ##   .i `ats[k]` cu stuna'u le ju'agri `added[k]` ne'i ro liste pe `target` pu lo nu jmina
+  ##   .i ro stuna'u pe pa ju'agri cu cfari bu'u ke'a gi'e se muvdu fi le stuna'u pe `target`
+  ##   .i ro cmima pe `target` poi zvati ba pa ju'agri cu se muvdu ne'i vo'a
+  ##   .i ro cmima pe `added` cu se fukpi
+  ##   .i se ki'u bo ro cmima cu pagbu pa se tcidu po'o
+  ##   .i ki'u bo `nimCopy` cu ciska ro cmima pe le se tcidu poi ke'a basti ri ca lo nu ri se basti
+  ##   .i ti sutra pluta ca ro pagbu be lo se spuda
+  ##   .i le temci cu zenba ta'i le klani be ro liste pe `target`
+  ##   .i ro liste cu cnino
+  ##   .i ku'i ro cmima pe `added` po'o cu cnino
+  template kept(goal: Counts) {.dirty.} =
+    ## jmina ro cmima pe `target` pu `goal` gi'e muvdu ro stuna'u be ri ta'i lo ju'agri poi pu
+    ##     se jmina
+    while at.words < goal.words:
+      words_new.pushed words[at.words]
+      inc at.words
+    while at.bars < goal.bars:
+      if shift_words != 0 or shift_bars != 0:
+        bars[at.bars].first += shift_words
+        bars[at.bars].last += shift_words
+        if bars[at.bars].parent >= 0: bars[at.bars].parent += shift_bars
+      bars_new.pushed bars[at.bars]
+      inc at.bars
+    while at.places < goal.places:
+      if shift_words != 0:
+        places[at.places].first += shift_words
+        places[at.places].last += shift_words
+        places[at.places].head += shift_words
+        places[at.places].unit_first += shift_words
+        places[at.places].unit_last += shift_words
+      places_new.pushed places[at.places]
+      inc at.places
+    while at.converted < goal.converted:
+      if shift_words != 0:
+        converted[at.converted].first += shift_words
+        converted[at.converted].head += shift_words
+      converted_new.pushed converted[at.converted]
+      inc at.converted
+    while at.stops < goal.stops:
+      stops_new.pushed stops[at.stops]
+      inc at.stops
+  var
+    words = target.words.to(seq[Word])
+    bars = target.bars.to(seq[BarView])
+    places = target.places.to(seq[PlaceView])
+    converted = target.converted.to(seq[ConvertedView])
+    stops = target.stops.to(seq[StopView])
+    words_new: seq[Word]
+    bars_new: seq[BarView]
+    places_new: seq[PlaceView]
+    converted_new: seq[ConvertedView]
+    stops_new: seq[StopView]
+    at = Counts()  # le stuna'u pe le bavla'i cmima pe ro liste pe `target`
+    (shift_words, shift_bars) = (0, 0)
+    (rows, nodes, sentences) = (target.rows.to(int), target.nodes.to(int),
+        target.sentences.to(int))
+
+  # ro ju'agri cu se jmina ta'i le porsi pe le selci'a
+  #   .i ro stuna'u pe ri cu se muvdu fi le stuna'u pe le pamoi valsi .e le pamoi linji be ri
+  for k, paragraph in added:
+    kept(ats[k])
+    let
+      read = paragraph.model
+      (word_first, bar_first) = (words_new.len, bars_new.len)
+      read_words = read.words.to(seq[Word])
+      read_bars = read.bars.to(seq[BarView])
+      read_places = read.places.to(seq[PlaceView])
+      read_converted = read.converted.to(seq[ConvertedView])
+      read_stops = read.stops.to(seq[StopView])
+    for i in 0..<read_words.len: words_new.pushed read_words[i].cloned
+    for i in 0..<read_bars.len:
+      var bar = read_bars[i].cloned
+      bar.first += word_first
+      bar.last += word_first
+      if bar.parent >= 0: bar.parent += bar_first
+      bars_new.pushed bar
+    for i in 0..<read_places.len:
+      var found = read_places[i].cloned
+      found.first += word_first
+      found.last += word_first
+      found.head += word_first
+      found.unit_first += word_first
+      found.unit_last += word_first
+      places_new.pushed found
+    for i in 0..<read_converted.len:
+      var found = read_converted[i].clonedDeep
+      found.first += word_first
+      found.head += word_first
+      converted_new.pushed found
+    for i in 0..<read_stops.len: stops_new.pushed read_stops[i].clonedDeep
+    shift_words += read_words.len
+    shift_bars += read_bars.len
+    rows = max(rows, read.rows.to(int))
+    nodes += read.nodes.to(int)
+    sentences += read.sentences.to(int)
+  kept(Counts(words: words.len, bars: bars.len, places: places.len, converted: converted.len,
+      stops: stops.len))
+
+  # ro liste pe `target` cu se basti ro cnino liste gi'e na se fukpi
+  target.words = words_new
+  target.bars = bars_new
+  target.places = places_new
+  target.converted = converted_new
+  target.stops = stops_new
+  target.rows = rows
+  target.nodes = nodes
+  target.sentences = sentences
+
+
+proc paragraphsShown(
+    view: View, units_old: seq[Unit], added: seq[JsObject], ats: seq[Counts], is_fresh: bool
+): bool =
+  ## jmina ro pagbu pe ro ju'agri pe `added` le pixra gi'e dunda `true` to `#1457D4 a` toi
+  ##   .i `view.model` cu vasru ro ju'agri pe `added`
+  ##   .i `units_old` cu pagbu le pu se tcidu
+  ##   .i pa ju'agri pe `added` pu ponse pa pagbu poi vasru no valsi
+  ##   .i ri se basti ro pagbu be ri
+  ##   .i ro pagbu be ri cu na se pixra
+  ##   .i va'o lo nu `is_fresh` jetnu kei le pu se tcidu cu se tcidu pa drata nu tcidu
+  ##   .i ki'u bo ro pagbu poi na mintu pa pu pagbu cu se basti ji'a to `spansFresh` toi
+  ##   .i ro liste pe ro linji cu cnino
+  ##   .i no cuxna cu stali
+  ##   .i ba bo `unitsLoaded` cu pixra ro pagbu poi jibni le se viska ca lo bavla'i pixra
+  ##   .i ro drata pagbu cu stali le dacti .e le cmene be vo'a
+  ##   .i ku'i le stuna'u be ro valsi .e ro linji .e ro pagbu pe ri cu se muvdu
+  ##   .i dunda `false` va'o lo nu `units_old` na mapti `view.model` gi'e cenba no da
+  ##   .i ti sutra pluta ca ro pagbu be lo se spuda
+  ##   .i le temci cu zenba ta'i le klani be ro pagbu .e ro linji to `indexed` .e `units` toi
+  ##   .i lo nu ciska le dacti cu zenba ta'i le klani be lo pagbu poi se pixra .e lo pagbu poi
+  ##       muvdu po'o
+  ##   .i ro liste pe ro pagbu cu cnino
+  ##   .i ku'i ro liste pe ro linji cu cnino lo cmima pe `added` po'o
+  template spread(items: untyped, fill: untyped) {.dirty.} =
+    ## jmina `fill` `items` bu'u le linji pe ro ju'agri pe `added`
+    ##   .i pa liste poi le klani be ke'a na du le klani be lo pu linji cu se cenba no da
+    if items.len == bars_old:
+      for k in countdown(added.high, 0):
+        items.splicedIn(ats_bars[k], newSeqWith(sizes_bars[k], fill))
+  template keyMoved(key: untyped) {.dirty.} =
+    ## muvdu le stuna'u pe le cuxna `key` ta'i ro ju'agri pe `added`
+    if key.isSome:
+      let index = if key.get.is_word: key.get.index.moved(ats_words, sizes_words)
+        else: key.get.index.moved(ats_bars, sizes_bars)
+      key = some(Key(is_word: key.get.is_word, index: index))
+  template unitsMoved(items: untyped) {.dirty.} =
+    ## basti ro pagbu pe `items` le cnino stuna'u be ri gi'e vimcu ro pagbu poi se basti
+    items = items.filterIt(it < lut_new_by_old.len and lut_new_by_old[it] >= 0)
+        .mapIt(lut_new_by_old[it])
+  let
+    units = view.model.units
+    spans_added = added.mapIt((it.s.to(int), it.e.to(int)))
+    spans = if is_fresh: units.spansFresh(units_old, spans_added) else: spans_added
+    counts = added.mapIt(it.model.toCounts)
+    (ats_words, ats_bars) = (ats.mapIt(it.words), ats.mapIt(it.bars))
+    (sizes_words, sizes_bars) = (counts.mapIt(it.words), counts.mapIt(it.bars))
+    bars_old = view.model.bars.len - sizes_bars.foldl(a + b, 0)
+
+  # ro pagbu pe le pu se tcidu poi na zvati pa ju'agri pe `added` cu mapti pa pagbu pe `units`
+  #   .i le mapti pagbu cu ponse le mintu stuzi .e le mintu klani be lo valsi
+  #   .i le stuna'u be le pamoi valsi be ri cu muvdu ta'i le klani be lo valsi pe lo ju'agri
+  #       poi lidne
+  var
+    lut_new_by_old = newSeqWith(units_old.len, -1)
+    lut_old_by_new = newSeqWith(units.len, -1)
+    lut_paragraph_by_old = newSeqWith(units_old.len, -1)
+    lut_paragraph_by_new = newSeqWith(units.len, -1)
+    (at_old, k_old, k_new) = (0, 0, 0)
+  for j in 0..<units.len:
+    lut_paragraph_by_new[j] = spans.paragraphAt(units[j], k_new)
+    if lut_paragraph_by_new[j] >= 0: continue
+    while at_old < units_old.len:
+      lut_paragraph_by_old[at_old] = spans.paragraphAt(units_old[at_old], k_old)
+      if lut_paragraph_by_old[at_old] < 0: break
+      inc at_old
+    if at_old >= units_old.len: return false
+    let unit = units_old[at_old]
+    if unit.s != units[j].s or unit.e != units[j].e or
+        unit.last - unit.first != units[j].last - units[j].first or
+        (unit.last >= unit.first and units[j].first != unit.first.moved(ats_words, sizes_words)):
+      return false
+    (lut_new_by_old[at_old], lut_old_by_new[j]) = (j, at_old)
+    inc at_old
+  for rest in at_old..<units_old.len:
+    lut_paragraph_by_old[rest] = spans.paragraphAt(units_old[rest], k_old)
+    if lut_paragraph_by_old[rest] < 0: return false
+  var
+    lut_units_old_by_paragraph = newSeq[seq[int]](spans.len)
+    lut_units_by_paragraph = newSeq[seq[int]](spans.len)
+  for i, k in lut_paragraph_by_old:
+    if k >= 0: lut_units_old_by_paragraph[k].add i
+  for j, k in lut_paragraph_by_new:
+    if k >= 0: lut_units_by_paragraph[k].add j
+  for k in 0..<spans.len:
+    if lut_units_old_by_paragraph[k].len == 0 or lut_units_by_paragraph[k].len == 0: return false
+
+  # le ni clani .e le cuxna pe ro pagbu poi se basti cu se tcidu pu ro nu ciska
+  #   .i ki'u bo le papri cu ganra pa roi po'o
+  #   .i ro cnino pagbu cu ponse pa pagbu be le ni clani be le ju'agri ta'i le klani be lo valsi
+  var
+    lut_height_by_paragraph = newSeq[float](spans.len)
+    lut_weight_by_paragraph = newSeq[int](spans.len)
+    keep = none((int, int, bool))
+  for k in 0..<spans.len:
+    for i in lut_units_old_by_paragraph[k]:
+      lut_height_by_paragraph[k] += (if view.is_loaded[i]: view.elements[i].rect.height.to(float)
+        else: view.heights[i])
+      if keep.isNone and view.is_loaded[i]: keep = view.elements[i].caretIn
+    for j in lut_units_by_paragraph[k]: lut_weight_by_paragraph[k] += units[j].weight
+
+  # ro liste pe ro pagbu cu se cnino ta'i le stuna'u pe `units`
+  let elements_old = view.elements
+  var
+    elements = newSeq[JsObject](units.len)
+    heights = newSeq[float](units.len)
+    is_loaded = newSeq[bool](units.len)
+    is_built = newSeq[bool](units.len)
+    rows_open = newSeq[seq[bool]](units.len)
+    is_pending = newSeq[bool](if view.is_unit_pending.len == units_old.len: units.len else: 0)
+  for j in 0..<units.len:
+    let i = lut_old_by_new[j]
+    if i < 0:
+      let k = lut_paragraph_by_new[j]
+      heights[j] = if lut_height_by_paragraph[k] > 0:
+          lut_height_by_paragraph[k] * float(units[j].weight) / float(lut_weight_by_paragraph[k])
+        else: HEIGHT_WORD * float(units[j].weight)
+      continue
+    elements[j] = elements_old[i]
+    (heights[j], is_loaded[j], is_built[j]) = (view.heights[i], view.is_loaded[i], view.is_built[i])
+    rows_open[j] = view.rows_open[i]
+    if is_pending.len > 0: is_pending[j] = view.is_unit_pending[i]
+  view.lookups = view.model.indexed
+  view.units = units
+  view.elements = elements
+  view.heights = heights
+  view.is_loaded = is_loaded
+  view.is_built = is_built
+  view.rows_open = rows_open
+  view.is_unit_pending = is_pending
+
+  # ro pagbu pe ro ju'agri pe `spans` cu se basti lo dacti poi na se pixra to `placeheld` toi
+  #   .i ba bo `watcher_near` cu jmina ro pagbu poi jibni le se viska `units_queued`
+  for k in 0..<spans.len:
+    var nodes: seq[JsObject]
+    for j in lut_units_by_paragraph[k]:
+      view.elements[j] = view.placeheld(j)
+      nodes.add view.elements[j]
+    for n, i in lut_units_old_by_paragraph[k]:
+      for watcher in [view.watcher_near, view.watcher_far]: watcher.unwatched(elements_old[i])
+      if n == 0: elements_old[i].replacedWithAll(nodes) else: elements_old[i].removed
+    for node in nodes:
+      view.watcher_near.watched(node)
+      view.watcher_far.watched(node)
+  caretKept(keep)
+
+  # ro pagbu poi muvdu cu ponse le cnino stuna'u be vo'a
+  #   .i ji'a ro valsi .e ro linji be ri cu ponse lo cnino stuna'u
+  #   .i pa pagbu poi na se pixra cu vasru no stuna'u be lo valsi .a lo linji
+  var (k, shift_words, shift_bars) = (0, 0, 0)
+  for j in 0..<units.len:
+    let i = lut_old_by_new[j]
+    if i < 0: continue
+    while k < spans_added.len and spans_added[k][1] <= units[j].s:
+      shift_words += sizes_words[k]
+      shift_bars += sizes_bars[k]
+      inc k
+    if i != j: view.elements[j].attribute("data-u", cstring($j))
+    if is_fresh or not view.is_loaded[j] or (shift_words == 0 and shift_bars == 0): continue
+    for node in view.elements[j].queryAll("[data-w]"):
+      node.attribute("data-w", cstring($(node.attributeInt("data-w") + shift_words)))
+    for node in view.elements[j].queryAll("[data-b]"):
+      node.attribute("data-b", cstring($(node.attributeInt("data-b") + shift_bars)))
+
+  # pa nu tcidu poi cnino cu cnino ro liste pe ro linji gi'e vimcu ro cuxna to `is_fresh` toi
+  #   .i ro pagbu poi stali cu vasru no linji to `spansFresh` toi
+  if is_fresh:
+    let bars = view.model.bars.len
+    view.pieces = newSeq[seq[JsObject]](bars)
+    view.texts = initTexts(bars)
+    view.is_rooted = newSeq[bool](bars)
+    view.lut_unit_by_bar = newSeqWith(bars, -1)
+    view.lut_line_by_bar = newSeqWith(bars, -1)
+    view.always.setLen 0
+    view.fills.setLen 0
+    view.labels.setLen 0
+    view.lut_labels_by_bar.clear
+    (view.clicked, view.hovered, view.key_named) = (none(Key), none(Key), none(Key))
+  else:
+    # ro stuna'u be lo linji .e lo pagbu pe le pixra cu se muvdu
+    #   .i ro liste pe ro linji cu se jmina lo kunti cmima bu'u le linji pe ro ju'agri pe `added`
+    #   .i pa liste poi le klani be ke'a na du le klani be lo linji cu se zbasu ba lo nu pilno
+    if view.lut_unit_by_bar.len == bars_old:
+      for bar in 0..<bars_old:
+        if view.lut_unit_by_bar[bar] >= 0:
+          view.lut_unit_by_bar[bar] = lut_new_by_old[view.lut_unit_by_bar[bar]]
+    var (at_bar, shift) = (0, 0)
+    for bar in 0..<view.texts.spellings.len:
+      while at_bar < ats_bars.len and ats_bars[at_bar] <= bar:
+        shift += sizes_bars[at_bar]
+        inc at_bar
+      if shift == 0 or view.texts.spellings[bar].isNone: continue
+      var spelling = view.texts.spellings[bar].get
+      for n in 0..<spelling.names.len:
+        if spelling.names[n][1].isSome:
+          spelling.names[n][1] = some(spelling.names[n][1].get + shift)
+      view.texts.spellings[bar] = some(spelling)
+    spread(view.pieces, newSeq[JsObject]())
+    spread(view.texts.places, cstring(""))
+    spread(view.texts.rest, cstring(""))
+    spread(view.texts.chosen, cstring(""))
+    spread(view.texts.spellings, none(Spelling))
+    spread(view.is_rooted, false)
+    spread(view.lut_unit_by_bar, -1)
+    spread(view.lut_line_by_bar, -1)
+    for n in 0..<view.always.len: view.always[n] = view.always[n].moved(ats_bars, sizes_bars)
+    for fill in view.fills:
+      fill.bar = fill.bar.moved(ats_bars, sizes_bars)
+      fill.unit = lut_new_by_old[fill.unit]
+    view.lut_labels_by_bar.clear
+    for label in view.labels:
+      label.bar = label.bar.moved(ats_bars, sizes_bars)
+      label.unit = lut_new_by_old[label.unit]
+      label.key = $label.bar & ":" & $label.unit & ":" & $label.line
+      view.lut_labels_by_bar.mgetOrPut(label.bar, @[]).add label
+    keyMoved(view.clicked)
+    keyMoved(view.hovered)
+    keyMoved(view.key_named)
+  unitsMoved(view.units_missed)
+  unitsMoved(view.units_queued)
+
+  # ro cnino pagbu poi se viska cu se pixra ca le ca pixra to `unitsLoaded` toi
+  #   .i ki'u bo pa nu ciska cu na rinka lo nu pa pagbu poi se viska cu claxu lo linji ca pa pixra
+  #   .i le papri cu pixra lo pagbu poi zmadu `LOADS_FRAME_MOST` no roi
+  let height = heightView()
+  for k in 0..<spans.len:
+    for j in lut_units_by_paragraph[k]:
+      let r = view.elements[j].rect
+      if r.bottom.to(float) > 0 and r.top.to(float) < height and j notin view.units_queued:
+        view.units_queued.add j
+  if view.units_queued.len > 0:
+    unframed(view.raf_load)
+    view.unitsLoaded
+
+  # le karda .e le tricu cu jarco le cnino stuna'u
+  view.highlighted(if view.hovered.isSome: view.hovered else: view.clicked)
+  true
 
 
 proc observed(target: JsObject, handler: proc()): JsObject
@@ -3416,6 +3960,7 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
       view.elements[u].styled("height", cstring($view.heights[u] & "px"))
 
   # le papri cu pixra pa pagbu ca lo nu ri klama le jibni be le se viska to `SCREENS_LOADED` toi
+  #   .i `unitsLoaded` cu pixra ri ca lo bavla'i pixra ta'i le porsi be le ni jibni
   #   .i le papri cu vimcu le pixra be ri ca lo nu ri cliva lo jibni poi zmadu to `SCREENS_KEPT` toi
   #   .i se ki'u bo pa nu muvdu fi le gapru .e le cnita cu pixra pa pagbu pa roi po'o
   view.watcher_near = intersections(proc(entries: JsObject) =
@@ -3423,28 +3968,30 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
       for entry in entries.to(seq[JsObject]):
         view.units_missed.add entry.target.attributeInt("data-u")
       return
-    var units: seq[int]
     for entry in entries.to(seq[JsObject]):
-      if not entry.isIntersecting.to(bool): continue
       let u = entry.target.attributeInt("data-u")
       if u >= view.units.len or entry.target != view.elements[u] or view.is_loaded[u]: continue
-      view.loaded(u)
-      units.add u
-    if units.len > 0: view.shownUnits(units), cstring($(100 * SCREENS_LOADED) & "% 0px"))
+      let k = view.units_queued.find u
+      if not entry.isIntersecting.to(bool):
+        if k >= 0: view.units_queued.del k
+      elif k < 0: view.units_queued.add u
+    if view.units_queued.len > 0 and view.raf_load == 0:
+      view.raf_load = framed(proc() = view.unitsLoaded), cstring($(100 * SCREENS_LOADED) & "% 0px"))
   view.watcher_far = intersections(proc(entries: JsObject) =
     if IS_DRAW_PENDING:
       for entry in entries.to(seq[JsObject]):
         view.units_missed.add entry.target.attributeInt("data-u")
       return
-    var is_changed = false
+    var gone: seq[int]
     for entry in entries.to(seq[JsObject]):
       if entry.isIntersecting.to(bool) or view.is_whole: continue
       let u = entry.target.attributeInt("data-u")
       if u >= view.units.len or entry.target != view.elements[u] or not view.is_loaded[u]:
         continue
-      view.unloaded(u)
-      is_changed = true
-    if is_changed: view.shownUnits(@[]), cstring($(100 * SCREENS_KEPT) & "% 0px"))
+      gone.add u
+    if gone.len > 0:
+      view.unloaded(gone)
+      view.shownUnits(@[]), cstring($(100 * SCREENS_KEPT) & "% 0px"))
   for element in view.elements:
     view.watcher_near.watched(element)
     view.watcher_far.watched(element)
@@ -3544,6 +4091,15 @@ var  # lo selra'e pe le se ciska
   IS_WANTED = false
   ASKED = 0
   TIMER = 0
+  TEXT_ASKED: cstring  ## le selci'a pe le nu tcidu pe `ASKED` to `sent` toi
+  IS_STRUCTURED_ASKED = false  ## le nu tcidu pe `ASKED` cu ciska ji'a le selci'a be fi `NIF`
+  JOB_TAKEN = -1  ## le nu tcidu poi `JOB_PARAGRAPHS` cu vasru le ju'agri poi ke'a pu benji
+  JOB_PARAGRAPHS: seq[JsObject]
+    ## ro ju'agri poi le nu tcidu pe `JOB_TAKEN` pu benji ke'a ta'i le porsi pe le selci'a
+    ##   .i ro ju'agri cu vasru le se tcidu be ri .e le linji be fi `NIF` .e `s` .e `e`
+  JOB_SHOWN = -1
+    ## le nu tcidu poi `CURRENT` .e le pixra cu vasru ro ju'agri pe `JOB_PARAGRAPHS` pe ke'a
+    ##   .i li -1 va'o lo nu `drawn` .a `redrawnUnits` cu pixra pa drata se tcidu
 
 
 proc hostsAll(): seq[JsObject] = EDITOR.queryAll("[data-s]")
@@ -3988,9 +4544,11 @@ proc drawn*(model: Model, keep: Option[(int, int, bool)]) =
     STACK.setLen 0
     paused()
   CURRENT = model
+  JOB_SHOWN = -1
   if not DRAWING.isNil:
     unframed(DRAWING.raf)
     unframed(DRAWING.raf_width)
+    unframed(DRAWING.raf_load)
     DRAWING.observer.unobserved
     DRAWING.watcher_near.unobserved
     DRAWING.watcher_far.unobserved
@@ -4089,6 +4647,7 @@ proc redrawnUnits(model: Model, keep: Option[(int, int, bool)]): bool =
   (IS_DRAW_PENDING, ANSWER_PENDING) = (false, none(Model))
   unlater(TIMER_DRAW)
   CURRENT = model
+  JOB_SHOWN = -1
   view.model = model
   view.units = units
   if view.hovered.isSome:
@@ -4357,6 +4916,101 @@ proc took(model: Model) =
   if not (IS_BUSY or IS_WANTED): asked(CURRENT.text)
 
 
+proc nifJoined(): cstring =
+  ## le selci'a be fi `NIF` be'o pe ro ju'agri pe `JOB_PARAGRAPHS` .a lo kunti selci'a
+  ##   .i ri kunti va'o lo nu le nu tcidu pe `ASKED` cu na ciska fi `NIF`
+  if not IS_STRUCTURED_ASKED: return ""
+  var lines = @[cstring(HEADER)]
+  for paragraph in JOB_PARAGRAPHS: lines.add paragraph.nif.to(cstring)
+  lines.joined
+
+
+proc toModelJob(waiting: int): Model =
+  ## le se tcidu be ro ju'agri pe `JOB_PARAGRAPHS` to `#1457D4 a` toi
+  ##   .i ri fukpi ro valsi .e ro linji pe ro ju'agri ca ro nu pilno
+  ##   .i se ki'u bo `paragraphsTaken` cu pilno ri va'o lo nu le pixra na vasru ro ju'agri po'o
+  result = Model(text: TEXT_ASKED, is_placed: true, waiting: waiting, nif: nifJoined())
+  result.toJs.paragraphsMerged(JOB_PARAGRAPHS, newSeq[Counts](JOB_PARAGRAPHS.len))
+
+
+proc paragraphsTaken(id: int, added: seq[JsObject], waiting: int) =
+  ## jmina ro ju'agri pe `added` le se tcidu pe le nu tcidu `id` gi'e pixra ri to `#1457D4 a` toi
+  ##   .i va'o lo nu le pixra cu vasru le selci'a pe le nu tcidu kei le papri cu jmina ro ju'agri
+  ##       le pixra po'o to `paragraphsShown` toi
+  ##   .i se ki'u bo ro pagbu poi ca se pixra cu stali
+  ##   .i ku'i va'o lo drata fasnu ku le papri cu pixra le se tcidu be ro ju'agri ta'i `took`
+  ##   .i ti sutra pluta ca ro pagbu be lo se spuda
+  ##   .i le temci cu zenba ta'i le klani be lo ju'agri .e lo valsi .e lo linji pe le selci'a
+
+  # jmina ro ju'agri le liste pe le nu tcidu ta'i le porsi pe le selci'a
+  #   .i le stuna'u be ro ju'agri ne'i ro liste pe le se tcidu cu se jdice ta'i lo nu sumji
+  if id != JOB_TAKEN:
+    JOB_TAKEN = id
+    JOB_PARAGRAPHS.setLen 0
+  var
+    paragraphs: seq[JsObject]
+    ats: seq[Counts]
+    at = Counts()
+    k = 0
+  for paragraph in added:
+    let s = paragraph.s.to(int)
+    while k < JOB_PARAGRAPHS.len and JOB_PARAGRAPHS[k].s.to(int) < s:
+      at.summed(JOB_PARAGRAPHS[k].model)
+      paragraphs.add JOB_PARAGRAPHS[k]
+      inc k
+    ats.add at
+    paragraphs.add paragraph
+  while k < JOB_PARAGRAPHS.len:
+    paragraphs.add JOB_PARAGRAPHS[k]
+    inc k
+  JOB_PARAGRAPHS = paragraphs
+
+  # le papri cu jmina ro ju'agri le pixra va'o lo nu le pixra cu vasru le selci'a pe le nu tcidu
+  #   .i ro drata pixra cu se basti ta'i `took` gi'e ba bo vasru ro ju'agri
+  let view = DRAWING
+  if view.isNil or IS_COMPOSING or IS_DRAW_PENDING or view.is_whole or
+      CURRENT.text != TEXT_ASKED or view.model.text != TEXT_ASKED:
+    let is_drawn = not (IS_COMPOSING or IS_DRAW_PENDING) and CURRENT.text == TEXT_ASKED
+    took(toModelJob(waiting))
+    JOB_SHOWN = if is_drawn: id else: -1
+    return
+
+  # le pamoi pagbu be pa nu tcidu cu jmina ro ju'agri pe le nu tcidu pa kunti se tcidu
+  #   .i ki'u bo le pu se tcidu cu se tcidu pa drata nu tcidu
+  #   .i ji'a `shifted` cu ralte ro stuzi .e ro klani pe le pu selci'a to `nodes` .e `sentences` toi
+  #   .i pa valsi poi se cuxna cu stali ta'i le stuzi be ri va'o lo nu le selci'a na cenba
+  let is_fresh = JOB_SHOWN != id
+  var span = none((int, int))
+  if is_fresh and not CURRENT.is_moved and view.clicked.isSome and view.clicked.get.is_word and
+      view.clicked.get.index < view.model.words.len:
+    let word = view.model.words[view.clicked.get.index]
+    span = some((word.s, word.e))
+  if is_fresh:
+    CURRENT = Model(text: TEXT_ASKED, is_placed: true, is_moved: true)
+    view.model = Model(text: TEXT_ASKED, is_placed: true, is_moved: true)
+  let
+    (units_old, nif) = (view.units, nifJoined())
+    (shown, ats_shown) = if is_fresh: (JOB_PARAGRAPHS, newSeq[Counts](JOB_PARAGRAPHS.len))
+      else: (added, ats)
+  for model in [CURRENT.toJs, view.model.toJs]:
+    model.paragraphsMerged(shown, ats_shown)
+    model.waiting = waiting
+    model.is_moved = false
+    model.nif = nif
+  if view.paragraphsShown(units_old, shown, ats_shown, is_fresh):
+    CURRENT.drawnAround(none((int, int, bool)))
+  else: drawn(CURRENT, selectionOffsets())
+  if span.isSome and not DRAWING.isNil:
+    for k in 0..<CURRENT.words.len:
+      if (CURRENT.words[k].s, CURRENT.words[k].e) != span.get: continue
+      DRAWING.picked(Key(is_word: true, index: k))
+      break
+  JOB_SHOWN = id
+  if IS_NIF_WANTED and waiting == 0 and nif.lengthUnits > 0:
+    IS_NIF_WANTED = false
+    copied(nif, Caption.CopyNif)
+
+
 proc pointAt(x, y: float): JsObject {.importjs: "(function(x, y) { var d = document; " &
     "if (d.caretPositionFromPoint) { var p = d.caretPositionFromPoint(x, y); " &
     "return p ? { node: p.offsetNode, at: p.offset } : null; } " &
@@ -4406,6 +5060,7 @@ proc sent() =
   ask.id = ASKED
   ask.text = WANTED
   ask.is_structured = IS_STRUCTURE or IS_NIF_WANTED
+  (TEXT_ASKED, IS_STRUCTURED_ASKED) = (WANTED, IS_STRUCTURE or IS_NIF_WANTED)
   VIEW_ASKED = viewShown()
   ask.view_a = VIEW_ASKED.a
   ask.view_b = VIEW_ASKED.b
@@ -4441,32 +5096,38 @@ proc started*(script: cstring) =
   if worker.isNull: return
   worker.onmessage = proc(event: JsObject) =
     if event.data.isNull or event.data.id.isUndefined: return
-    PARAGRAPHS_READ = event.data.reads.to(int)
-    let is_latest = event.data.id.to(int) == ASKED
+    let
+      data = event.data
+      id = data.id.to(int)
+      is_part = data.is_part.to(bool)
+    PARAGRAPHS_READ = data.reads.to(int)
 
-    # le papri cu pixra pa pagbu gi'e benji pa notci pe `taken` le gunka to `#1430` toi
+    # le papri cu cpedu le selci'a poi denpa ca lo nu le gunka cu dunda pa pagbu .a pa se spuda
+    #   .i ku'i le papri cu cpedu no da ca lo nu le gunka cu ca'o tcidu le romoi nu cpedu
+    if is_part: inc PARTS
+    else:
+      inc ANSWERS
+      if id == ASKED: IS_BUSY = false
+    if IS_WANTED and (is_part or not IS_BUSY): sent()
+
+    # le papri cu jmina ro ju'agri pe le se spuda be le romoi nu cpedu po'o to `#1457D4 a` toi
+    #   .i pa se spuda be pa pu nu cpedu cu se vimcu
+    #   .i ki'u bo le pamoi pagbu be le romoi nu cpedu cu vasru ro ju'agri poi le gunka pu tcidu
+    if id != ASKED: return
+    let start = now()
+    paragraphsTaken(id, data.paragraphs.to(seq[JsObject]), data.waiting.to(int))
+    if is_part and PART_FIRST[0] < 0:
+      PART_FIRST = (PARAGRAPHS_READ, toModelJob(data.waiting.to(int)))
+
+    # le papri cu benji pa notci pe `taken` le gunka ba lo nu pixra pa pagbu to `#1430` toi
     #   .i le notci cu vasru le temci poi le nu pixra cu pilno ke'a
     #   .i se ki'u bo le gunka cu denpa ze'a ri pu lo nu benji le bavla'i pagbu
-    if event.data.is_part.to(bool):
-      inc PARTS
-      let part = event.data.model.to(Model)
-      if PART_FIRST[0] < 0 and is_latest: PART_FIRST = (PARAGRAPHS_READ, part)
-      if IS_WANTED: sent()
-      let start = now()
-      took(part)
-      let taken = emptyObject()
-      taken.kind = cstring("taken")
-      taken.id = event.data.id
-      taken.cost = now() - start
-      worker.postMessage(taken)
-      return
-
-    # le papri cu pixra le se spuda be lo pu nu cpedu kei gi'e na sisti lo nu denpa
-    #   .i ki'u bo le papri cu cpedu no da ca lo nu le gunka cu ca'o tcidu
-    inc ANSWERS
-    if is_latest: IS_BUSY = false
-    if IS_WANTED and not IS_BUSY: sent()
-    took(event.data.model.to(Model))
+    if not is_part: return
+    let taken = emptyObject()
+    taken.kind = cstring("taken")
+    taken.id = id
+    taken.cost = now() - start
+    worker.postMessage(taken)
   worker.onerror = proc(event: JsObject) =
     worker.terminate()
     if WORKER == worker:
