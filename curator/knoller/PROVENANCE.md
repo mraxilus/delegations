@@ -3577,7 +3577,8 @@ of 100 characters, which `line-width` holds (X.1).
 - Counted on the tree of `1831307a1`, 2026-12-18, by the command line. It is built at `bdb400d54`
   for the bound of characters, and at `1831307a1` and `3fc1a2492` for the bound of lines. Both
   builds of the bound of lines give each count of the table. Each run takes
-  `--check` with this rule alone, over `contributor`, `curator` and `koch.nim`.
+  `--check` with this rule alone (`--rules:sentence-width` in those builds), over `contributor`,
+  `curator` and `koch.nim`.
 - The command line reads `ricysoho`, and the static pass reads no sentence there, since it keeps
   its own language (`isProseOwn` of `curator/audit`).
 
