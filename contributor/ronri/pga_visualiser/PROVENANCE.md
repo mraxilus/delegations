@@ -549,13 +549,17 @@ processor, and every input is held, the clock among them. Three runs in fresh br
 read each count the same. A count under its baseline passes, and the baseline is then counted again.
 
 **A static count stands beside each count of the machine, because it names the line.** The check of
-the marker reports the copy sites in the functions that its span reaches: 53 sites in 83 functions.
+the marker reports the copy sites in the functions that its span reaches: 33 sites in 82 functions.
 The check of the lattice reports those that only the lattice reaches: 6 sites in 19 functions.
 
-| Count | Baseline, at pin `681633c` | Repair, 2026-10-22 | With its fault, 2026-10-22 |
-|-------|---------------------------|--------------------|----------------------------|
-| Copies of a marker and its pulse, over 5 objects | 15,888 | 15,883 | 16,523 |
-| Calls of a marker and its pulse, over 5 objects | 48,649 | 48,642 | 79,810 |
+**The baselines of the marker are counted at `c10ed30c`, which writes the marker in place.** The
+others are counted at the pin `681633c`. The repair and the fault of the marker were read before
+it was written in place, when its baselines were 15,888 copies and 48,649 calls.
+
+| Count | Baseline | Repair, 2026-10-22 | With its fault, 2026-10-22 |
+|-------|----------|--------------------|----------------------------|
+| Copies of a marker and its pulse, over 5 objects | 6,120 | 15,883 | 16,523 |
+| Calls of a marker and its pulse, over 5 objects | 30,291 | 48,642 | 79,810 |
 | Calls that the lattice adds to 9 moving frames | 3,032,084 | 4,817,506 | 8,893,698 |
 | Bytes that the lattice adds to those frames | 219,136 | 219,136 | 219,136 |
 
@@ -2701,6 +2705,31 @@ copies 33 values of the project at `9944a73c`, against 3,364 on `efc735f3`. It c
 library, against 10,224. On 2026-10-04, under SwiftShader at 1200 by 900 px, the six operators alone
 took its median to 1.0 ms. It read 1.5 to 1.7 ms before.
 
+**A marker is written into its storage in place, and built whole only where its kind changes.** On
+JavaScript the literal of a `Marker` allocates the arrays of every kind, 302 screen positions, and
+copies each. So `initMarkerInto` builds it whole where the kind changes, and otherwise zeroes each
+count, flag and lone point. Each array keeps its points past its count, and every reader walks to
+the count (IV.6). Rejected: a zero fill of each array in each frame, which writes 302 points that no
+reader reads.
+
+**The loop of a plane steps round its circle twice, and holds no point of it.** The first walk reads
+the depth of each point alone, and keeps which points stand in front. The second projects each point
+kept straight into the marker. `depthClip` spells the depth once for the projection and for
+`depthAlongSight`, so both walks read the same bits. Cost: one more step round the circle for each
+point kept, where a held point cost seven copies.
+
+Measured on 2026-12-18 by the same probe, at the opening scene, at `2961638b` against `2f30c717`. A
+frame with the pointer over the plane copies 98 values of the project, against 959. A frame with a
+point picked copies 92, against 399, and one with the plane picked 96, against 957. The library
+calls of each such frame match function by function, and so do its copies. About 60 copies over a
+still frame remain, in the overlay, the aim and the hover pick.
+
+*Checked.* Verified by `suites.nim`: a marker shaped into storage that another marker filled reads
+as one shaped fresh, over 180 pairs. The loop of a plane emits the points of the walk that held each
+point, bit for bit, over 192 views, 127 of them cut. Verified by a break on purpose, 2026-12-18: a
+reset that keeps the count of a loop fails the first of these, and no older test. Verified by driven
+check: `counted.ts` holds the marker and each picked frame to its baseline.
+
 **A count holds the design, as it holds a fault close to its speed bound** (Clocks of the driven
 checks). `driveCopiesStill` counts the outermost `nimCopy` calls over 3 still frames of the largest
 demo, each of which places, builds and flattens the whole scene. The check fails at one copy of the
@@ -2710,8 +2739,9 @@ JavaScript for the six operators alone, which passes a copy for each object at a
 
 A copy that a function of the reference library asks for is counted apart and reported, and never
 bound (Render paths). The check names the maker of each copy by the function that calls `nimCopy`.
-Over 3 frames at 5,038 objects it reads 4,470 copies of the project and 31,989 of the library. The
-pointer rests over the canvas there, and the pick under it makes most of the project's.
+Over 3 frames at 5,038 objects it reads 1,977 copies of the project and 31,989 of the library, at
+`b7fe4e4f` on 2026-12-18. The pointer rests over the canvas there, and the hover under it makes
+most of the project's: 4,470 before the marker was written in place.
 
 **The hang of the selection menu writes its place field by field too** (Interaction model). The page
 hangs the menu on each frame that it shows, and an object built into the result of the hang costs
