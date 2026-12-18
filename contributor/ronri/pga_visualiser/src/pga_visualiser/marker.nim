@@ -359,8 +359,7 @@ type  #  Define kind of marker, marker ready to draw, and where its pulse travel
 func initMarkerInto(marker: var Marker, kind: MarkerKind) =
   ## Clear `marker` into fresh one of `kind`, as `Marker(kind: kind)` would read.
   ##   Builds whole only where kind changes.
-  ##     On JS that literal allocates every kind's arrays, 314 points, and copies 302 one by one
-  ##         (read in emitted JS).
+  ##     On JS that literal allocates 314 points of every kind, and copies 302 (read in emitted JS).
   ##   Same kind zeroes every count, flag and lone point in place.
   ##     Arrays keep points past their counts, which no reader walks past (Art. IV.6).
   ##     Held by suite: marker shaped into used storage reads as one shaped fresh.
