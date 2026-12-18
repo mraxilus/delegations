@@ -22,11 +22,18 @@
 //     it in, or hides piece that either names it in. Pieces of layout `@media` hides are not
 //     read. Click lands near inner corner of card, clear of link its citation holds. Box clears,
 //     and page scrolls back, before next card.
-//   Read also counts each pair of pieces shown that run along one line and belong to links of two
-//     sources. Piece names its link in `data-link`, base first. Pair runs along one line where both
-//     pieces run one way, their axes stand within `SLACK_LINE`, and their spans overlap or stand
-//     closer than `GAP_LINE`. So eye reads them as one link, as Architect found on #1481. Links
-//     of one source share their trunk by design, so read leaves those pairs out.
+//   Read also counts each pair of pieces shown that run along one line and belong to links that
+//     share no end. Piece names its link in `data-link`, base first. Pair runs along one line where
+//     both pieces run one way, their axes stand within `SLACK_LINE`, and their spans overlap or
+//     stand closer than `GAP_LINE`. So eye reads them as one link, as Architect found on #1481.
+//     Links of one base share line out, and links of one card share line in, as #1481D4 rules, so
+//     read leaves those pairs out. Pair whose ends some third piece joins is one line through
+//     junction, so read leaves it out too.
+//   Read counts each jog: piece shorter than `MIN_JOG` that turns into piece of its own link at
+//     each end, as #1481D5 rules.
+//   Read counts each crossing with no gap: horizontal and vertical piece of links that share no
+//     end, crossing inside both, where no piece ends and no `.hop` shows. Gap is `.hop`, patch of
+//     page's colour over line under, as Progress page draws it (#1481D5).
 
 import type { Page } from '@playwright/test';
 
@@ -46,6 +53,10 @@ export const SLACK_LINE = 1.5;
 /** Least CSS pixels between ends of two pieces on one line before they read as two links;
  *  intended, not measured: past it, turn of either piece shows between them. */
 export const GAP_LINE = 12;
+
+/** Least CSS pixels of piece between two turns of one link before it reads as jog; intended, not
+ *  measured: jogs Architect found on #1481 ran 10 to 22 px. */
+export const MIN_JOG = 24;
 
 /** Height of viewport while widths are read, in CSS pixels; height wraps nothing. */
 const HEIGHT_READ = 900;
@@ -68,8 +79,8 @@ export interface Clipped {
   overflow: number;
 }
 
-/** One card of layers whose click scrolls page, draws what is not its own, or draws links of two
- *  sources along one line, at one width. */
+/** One card of layers whose click scrolls page, draws what is not its own, runs links that share no
+ *  end along one line, jogs, or crosses with no gap, at one width. */
 export interface Picked {
   element: string;
   holds: string;
@@ -78,6 +89,8 @@ export interface Picked {
   foreign: number;
   missing: number;
   overlapping: number;
+  jogging: number;
+  crossing: number;
 }
 
 /** Read every pair of blocks of card that stand closer than `GAP_MIN`, on each tab of page. */
@@ -192,8 +205,8 @@ export async function readClipped(page: Page, widths: number[]): Promise<Clipped
 }
 
 /** Read every card of layers whose click scrolls page, shows piece of link outside its chain,
- *  hides piece of its chain, or shows links of two sources along one line, at each width, on each
- *  tab. */
+ *  hides piece of its chain, runs links that share no end along one line, jogs, or crosses with no
+ *  gap, at each width, on each tab. */
 export async function readPicked(page: Page, widths: number[]): Promise<Picked[]> {
   const viewport = page.viewportSize();
   const picked: Picked[] = [];
@@ -231,17 +244,24 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
         // Click as reader does, then read scroll and each piece of link drawn now.
         await page.mouse.click(...point);
         const read = await card.evaluate((
-          element, [y_before, width_read, slack, slack_line, gap_line],
+          element, [y_before, width_read, slack, slack_line, gap_line, min_jog],
         ) => {
           const name = (element.getAttribute('for') ?? '').replace(/^pick-/, '');
-          const lines: { source: string; is_horizontal: boolean; axis: number; from: number;
-            to: number }[] = [];
+          type Line = { base: string; built: string; is_horizontal: boolean; axis: number;
+            from: number; to: number };
+          const lines: Line[] = [];
+          const hops: DOMRect[] = [];
           let foreign = 0;
           let missing = 0;
-          for (const piece of element.closest('.layers')?.querySelectorAll('.segment') ?? []) {
+          for (const piece of element.closest('.layers')?.querySelectorAll('.segment, .hop') ??
+            []) {
             const layout = piece.closest('.layers-columns, .layers-bands');
             if (layout !== null && getComputedStyle(layout).display === 'none') continue;
             const is_shown = getComputedStyle(piece).display !== 'none';
+            if (piece.classList.contains('hop')) {
+              if (is_shown) hops.push(piece.getBoundingClientRect());
+              continue;
+            }
             const is_own = ['data-solid', 'data-dashed'].some((attribute) =>
               (piece.getAttribute(attribute) ?? '').split(/\s+/).includes(name));
             if (is_shown && !is_own) foreign += 1;
@@ -250,28 +270,75 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
             if (!is_shown || link === null) continue;
             const rect = piece.getBoundingClientRect();
             const is_horizontal = piece.classList.contains('h');
+            const [base = '', built = ''] = link.split(/\s+/);
             lines.push({
-              source: link.split(/\s+/)[0] ?? '',
+              base,
+              built,
               is_horizontal,
               axis: is_horizontal ? (rect.top + rect.bottom) / 2 : (rect.left + rect.right) / 2,
               from: is_horizontal ? rect.left : rect.top,
               to: is_horizontal ? rect.right : rect.bottom,
             });
           }
+          const isRelated = (a: Line, b: Line) => a.base === b.base || a.built === b.built;
+          const isEndAt = (q: Line, x: number, y: number) => q.is_horizontal
+            ? Math.abs(q.axis - y) <= slack_line &&
+              (Math.abs(q.from - x) <= slack_line || Math.abs(q.to - x) <= slack_line)
+            : Math.abs(q.axis - x) <= slack_line &&
+              (Math.abs(q.from - y) <= slack_line || Math.abs(q.to - y) <= slack_line);
 
-          // Count pairs of two sources that run one way, on one axis, with spans that meet.
+          // Tell whether pieces on axis of `a` cover span between two ends, as through junction.
+          const isBridged = (a: Line, from: number, to: number) => {
+            let reach = from;
+            for (const q of lines.filter((q) => q.is_horizontal === a.is_horizontal &&
+              Math.abs(q.axis - a.axis) <= slack_line).sort((p, q) => p.from - q.from)) {
+              if (q.from <= reach + slack_line) reach = Math.max(reach, q.to);
+            }
+            return reach >= to - slack_line;
+          };
+
+          // Count pairs that share no end and run one way on one axis, and meet off junction.
           let overlapping = 0;
           for (const [i, a] of lines.entries()) {
             for (const b of lines.slice(i + 1)) {
-              if (a.source === b.source || a.is_horizontal !== b.is_horizontal) continue;
+              if (isRelated(a, b) || a.is_horizontal !== b.is_horizontal) continue;
               if (Math.abs(a.axis - b.axis) > slack_line) continue;
-              if (Math.max(a.from, b.from) - Math.min(a.to, b.to) >= gap_line) continue;
+              const gap = Math.max(a.from, b.from) - Math.min(a.to, b.to);
+              if (gap >= gap_line) continue;
+              if (gap > -slack_line && isBridged(a, Math.min(a.to, b.to), Math.max(a.from, b.from)))
+                continue;
               overlapping += 1;
+            }
+          }
+
+          // Count jogs: short piece that turns into piece of its own link at both ends.
+          let jogging = 0;
+          for (const p of lines) {
+            if (p.to - p.from >= min_jog) continue;
+            const turns = lines.filter((q) => q.base === p.base && q.built === p.built &&
+              q.is_horizontal !== p.is_horizontal);
+            const isTurnAt = (at: number) => turns.some((q) => p.is_horizontal
+              ? isEndAt(q, at, p.axis) : isEndAt(q, p.axis, at));
+            if (isTurnAt(p.from) && isTurnAt(p.to)) jogging += 1;
+          }
+
+          // Count crossings inside both pieces, where no piece ends, that no gap shows.
+          let crossing = 0;
+          for (const h of lines.filter((q) => q.is_horizontal)) {
+            for (const v of lines.filter((q) => !q.is_horizontal)) {
+              if (isRelated(h, v)) continue;
+              const [x, y] = [v.axis, h.axis];
+              if (x <= h.from + slack_line || x >= h.to - slack_line) continue;
+              if (y <= v.from + slack_line || y >= v.to - slack_line) continue;
+              if (lines.some((q) => isEndAt(q, x, y))) continue;
+              if (hops.some((r) => r.left <= x && x <= r.right && r.top <= y && y <= r.bottom))
+                continue;
+              crossing += 1;
             }
           }
           const scrolled = Math.round(window.scrollY - y_before);
           if (Math.abs(scrolled) <= slack && foreign === 0 && missing === 0 &&
-            overlapping === 0) return null;
+            overlapping === 0 && jogging === 0 && crossing === 0) return null;
           const classes = (element.getAttribute('class') ?? '').split(/\s+/)
             .filter((word) => word.length > 0).map((word) => `.${word}`).join('');
           const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -288,9 +355,11 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
             foreign,
             missing,
             overlapping,
+            jogging,
+            crossing,
           };
-        }, [before, width, SLACK_SCROLL, SLACK_LINE, GAP_LINE] as
-          [number, number, number, number, number]);
+        }, [before, width, SLACK_SCROLL, SLACK_LINE, GAP_LINE, MIN_JOG] as
+          [number, number, number, number, number, number]);
         if (read !== null) picked.push(read);
 
         // Clear box and scroll back, so next card reads page as it was.

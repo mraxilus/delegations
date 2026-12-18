@@ -18,8 +18,8 @@
 //   Data alone crosses, keyed by page: in `written.json`, shape curator reads, i.e. `runs`,
 //     `declared` and `refused`; in crowded file, each pair of blocks of card that touch; in
 //     clipped file, each box of layers that clips, with width it clips at; in picked file, each
-//     card of layers whose click scrolls page, draws what is not its own, or runs links of two
-//     sources along one line, with width.
+//     card of layers whose click scrolls page, draws what is not its own, runs links that share no
+//     end along one line, jogs, or crosses with no gap, with width.
 //   Chromium is one `PGA_CHROMIUM` names, else Playwright's own, which `package-lock.json`
 //     pins through `@playwright/test` and `drive` fetches first.
 

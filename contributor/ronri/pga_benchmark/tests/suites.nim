@@ -4020,25 +4020,60 @@ suiteInProc "Internal: Proposal list":
     check htmlLayers([listed(1, "implemented")], urls) == ""  # nothing undecided, nothing drawn
 
 
-  test "links into one card enter at own heights and lanes, each with arrowhead, as #1481 asks":
-    let overview = htmlLayers(chain & listed(6, bases = @[3, 5]), urls)
-    for link in ["p3 p6", "p5 p6"]:
-      check overview.count("arrow-right\" data-link=\"" & link & "\"") == 2
-        # own arrowhead in each layout
-    check overview.count(" - 9px") > 0  # links leave over middle of card
-    check overview.count("0 * var(--step-y) + var(--card-h) / 2 + 1px)\"></i>") == 1
-    check overview.count("0 * var(--step-y) + var(--card-h) / 2 + 13px)\"></i>") == 1
-      # P03 arrives from above, so enters P06 higher than P05, which skips in from below
-    check "<i class=\"segment v\" data-link=\"p5 p6\" data-solid=\"p5 p6\" style=\"left: " &
-        "calc(12px);" in overview  # P05 meets P01 in chain of P06, so takes second lane
-    check "<i class=\"segment v\" data-link=\"p3 p6\" data-solid=\"p3 p6\" data-dashed=\"p1\" " &
-        "style=\"left: calc(20px);" in overview  # P03 takes lane nearest cards, 20 px out
-    check "data-link=\"p3 p6\" data-solid=\"p3 p6\" data-dashed=\"p1\" style=\"left: calc(20px); " &
-        "width: calc((40px) - (20px)); top: calc(180px + 4 * var(--step-y) + " &
-        "16px)" in overview  # P03 enters P06 first in bands, since its lane stands nearer cards
-    check "data-link=\"p5 p6\" data-solid=\"p5 p6\" style=\"left: calc(12px); width: " &
-        "calc((40px) - (12px)); top: calc(180px + 4 * var(--step-y) + " &
-        "25px)" in overview  # P05 enters 9 px under it
+  test "links into one card meet under one arrowhead, at one height, as #1481D4 rules":
+    let
+      overview = htmlLayers(chain & listed(6, bases = @[3, 5]), urls)
+      at_bands = overview.find("<div class=\"layers-bands\"")
+      (columns, bands) = (overview[0..<at_bands], overview[at_bands..^1])
+
+    func pointHead(figure, link: string): string =
+      ## Read point of arrowhead of link in figure, as end of its piece and its height.
+      let
+        at = figure.find("arrow-right\" data-link=\"" & link & "\"")
+        at_end = figure.find("width: calc((", at) + "width: calc((".len
+        at_top = figure.find("top: ", at)
+      figure[at_end..<figure.find(") - (", at_end)] & "; " &
+        figure[at_top..<figure.find(")\"", at_top)]
+
+    for figure in [columns, bands]:
+      check pointHead(figure, "p3 p6") == pointHead(figure, "p5 p6")
+        # P03 and P05 enter P06 at one point, so one arrowhead shows, in each layout
+    check pointHead(bands, "p3 p6") == "40px; top: calc(180px + 4 * var(--step-y) + 16px"
+      # in bands, at one height under top of P06, and each lane runs in to it
+    check "<i class=\"segment v\" data-link=\"p3 p6\"" notin columns
+      # P03 and P06 share row, so link runs straight, with no jog (#1481D5)
+    check overview.count("<i class=\"segment v\" data-link=\"p5 p6\"") == 2 + 1
+      # P05 skips: down bus of P05, up trunk of P06, and down one lane in bands
+
+
+  test "trunk of card stands right of other lines of base in its row, so no line runs along it":
+    let overview = htmlLayers(
+      @[listed(1), listed(2), listed(3, bases = @[1]), listed(4, bases = @[1, 2]),
+        listed(5, bases = @[1, 2])],
+      urls,
+    )
+    check "<i class=\"segment v\" data-link=\"p1 p4\" data-solid=\"p1 p4\" style=\"left: " &
+        "calc(0 * var(--step-x) + var(--card-w) + var(--gap-x) / 2 + 2px);" in overview
+      # trunk of P04 stands third, since line out of P02 runs straight into P04
+    check "<i class=\"segment v\" data-link=\"p1 p5\" data-solid=\"p1 p5\" style=\"left: " &
+        "calc(0 * var(--step-x) + var(--card-w) + var(--gap-x) / 2 + -4px);" in overview
+      # trunk of P05 stands second, though base order puts it last
+
+
+  test "crossing takes gap where no link shown turns, for each selection that shows both":
+    let
+      overview = htmlLayers(
+        @[listed(1), listed(2), listed(3, bases = @[1]), listed(4, bases = @[2]),
+          listed(5, bases = @[3, 4])],
+        urls,
+      )
+      bands = overview[overview.find("<div class=\"layers-bands\"")..^1]
+    check overview.count("<i class=\"hop\"") == 1
+    check "<i class=\"hop\" data-hop=\"p5\" style=\"left: calc(100% - 20px); top: calc(84px + " &
+        "2 * var(--step-y) + 16px)\"></i>" in bands
+      # P01 enters P03 across lane of P02 at right, which chain of P05 alone draws, by #1481D5.
+    check "body:has(#pick-p5:checked) .layers [data-hop~=\"p5\"]{display:block}" in overview
+      # gap shows with selection that draws both links
 
 
   test "bands draw chain of selection on sides by hops: own and odd at left, even at right":
@@ -4069,7 +4104,8 @@ suiteInProc "Internal: Proposal list":
     check around.count("<div class=\"node farther\"") == 2 and "<b>P03</b> P3" in around
       # P03 folds into chip beside P02
     check "<b>Layer 2</b> · farther</div>" in around  # chip alone names its layer so
-    check around.count(" data-farther") == 3 + 3  # one dashed link, of three pieces in each layout
+    check around.count(" data-farther") == 2 + 3
+      # one dashed link: straight in columns, since P02 and chip share row; three pieces in bands
     check htmlLayersAround(chain, chain[3], urls) == ""  # implemented P04 is decided
     check htmlLayersAround(chain, chain[4], urls) == ""  # P05 links to no proposal
     let fan = htmlLayersAround(
@@ -4770,19 +4806,28 @@ suiteInProc "Internal: Render":
       picks = picks(parseJson(fixture))
       body = bodyControl(cards(parseJson(fixture)), boxes(parseJson(fixture)), picks)
       expected = pickedExpected(picks)
-    for fault in ["scrolled", "foreign", "missing", "overlapping"]:
+    for fault in ["scrolled", "foreign", "missing", "overlapping", "jogging", "crossing"]:
       check expected.anyIt(it[1] == fault)  # control proves each fault read
     check picks.anyIt(not (it.is_scrolling or it.is_straying or it.is_hiding or
-        it.is_overlapping))  # one card raises nothing, so read that raises every card raises it too
+        it.is_overlapping or it.is_jogging or it.is_crossing))
+      # one card raises nothing, so read that raises every card raises it too
     for pick in picks:
       check ("<label class=\"node\" id=\"" & pick.id & "\" for=\"pick-" & pick.id & "\"") in body
         # each card on page, by id, selecting its own box
       check (("pick-" & pick.id & ":checked) .layers [data-solid~=\"" & pick.id & "\"]") in body) ==
           not pick.is_hiding  # hiding card alone has no rule for its own piece
     check body.count("top: 4000px") == picks.countIt(it.is_scrolling)  # scrolling box alone far
-    check body.count("data-link=\"first ") == picks.countIt(it.is_overlapping) and
-        body.count("data-link=\"second ") == picks.countIt(it.is_overlapping)
-      # overlapping card alone draws pieces of links of two sources
+    check body.count("data-link=\"first first-") == picks.countIt(it.is_overlapping) and
+        body.count("data-link=\"second second-") == picks.countIt(it.is_overlapping)
+      # overlapping card alone draws pieces of two links that share no end
+    check body.count("data-link=\"jog-") == 3 * picks.countIt(it.is_jogging)
+      # jogging card alone draws one link: across, down, across
+    check body.count("height: 8px") == picks.countIt(it.is_jogging)
+      # its middle piece stands under least jog read takes
+    check body.count("data-link=\"west east\"") == picks.countIt(it.is_crossing) and
+        body.count("data-link=\"north south\"") == picks.countIt(it.is_crossing)
+      # crossing card alone draws two links that share no end
+    check body.count("class=\"hop\"") == 0  # no card draws gap, so crossing stays bare
     check body.count("width: 40px") == 2 * picks.countIt(it.is_overlapping)
       # its pieces stand one over other, wide enough to share line past any slack
     check body.count("style=\"display: none\">") == picks.countIt(not it.is_scrolling)
@@ -4907,7 +4952,7 @@ suiteInProc "Internal: Render":
       # Found on Proposals page (#1481): selection drew links of other cards, which overlapped.
 
 
-  test "selected card that runs links of two sources along one line is finding, as on #1481":
+  test "selected card that runs links sharing no end along one line is finding, as on #1481":
     let
       expected = @[("label#overlapping.node", "overlapping")]
       picked = %*{
@@ -4918,9 +4963,32 @@ suiteInProc "Internal: Render":
       }
     check checkPicked(picked, expected, [1128], "control", "h").mapIt(it.render) == @[
       "h/proposals.html:0: label.node `P08 Compound tables`: Selected card of layers runs links " &
-          "of two sources along one line; got `2` pairs at `1128 px` wide.",
+          "that share no end along one line; got `2` pairs at `1128 px` wide.",
     ]  # page's pairs are finding, control's expected pair is not
-      # Found on Proposals page (#1481): links of P01 and P04 entered P08 at one height.
+      # Links into one card share their line by #1481D4, so pair read here shares no end.
+
+
+  test "selected card that jogs, or crosses links with no gap, is finding, as #1481D5 rules":
+    let
+      expected = @[("label#jogging.node", "jogging"), ("label#crossing.node", "crossing")]
+      picked = %*{
+        "proposals": [{"element": "label.node", "holds": "P08 Compound tables", "width": 1280,
+            "scrolled": 0, "foreign": 0, "missing": 0, "overlapping": 0, "jogging": 1,
+            "crossing": 2}],
+        "control": [
+          {"element": "label#jogging.node", "holds": "P00 Control", "width": 1280, "scrolled": 0,
+              "foreign": 0, "missing": 0, "overlapping": 0, "jogging": 1, "crossing": 0},
+          {"element": "label#crossing.node", "holds": "P00 Control", "width": 1280,
+              "scrolled": 0, "foreign": 0, "missing": 0, "overlapping": 0, "jogging": 0,
+              "crossing": 1}],
+      }
+    check checkPicked(picked, expected, [1280], "control", "h").mapIt(it.render) == @[
+      "h/proposals.html:0: label.node `P08 Compound tables`: Selected card of layers draws short " &
+          "jogs between two turns of one link; got `1` pieces at `1280 px` wide.",
+      "h/proposals.html:0: label.node `P08 Compound tables`: Selected card of layers crosses " &
+          "links with no gap; got `2` crossings at `1280 px` wide.",
+    ]  # page's jog and crossings are finding, control's expected ones are not
+      # Found on Proposals page (#1481): P04 stepped 10 px just before its head into P08.
 
 
   test "picked control fault absent at one width is blind there, and one nobody expects is finding":
