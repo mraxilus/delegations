@@ -416,66 +416,96 @@ function scanExceedance() {
   return count_exceedance;
 }
 
-// **Main thread's long work, read off browser's long-animation-frame entries.**
-//   Browser's share of frame was one figure: display wait, GPU and other main-thread work.
-//   Entry marks rendering update main thread held past 50 ms, from its first task on.
-//   Span from that task to rendering start is main-thread work before frame's own callback.
-//   Scripts inside entry carry own spans; collection or browser task reads as tasks, not script.
-//   Cost: shorter hold reports nothing, so frame of 40 ms reads `tasks <50` whatever held it.
-//   Listened for only while panel is shown; see `tickLongFrames`.
+// **Main thread's long tasks inside frame, read off browser's own entries.**
+//   Browser's share of frame mixes display wait, GPU wait and other main-thread work.
+//   Long-task entry spans one task of 50 ms or more, from its start to its end.
+//     Wait between tasks lies outside every such span, so idle wait never reads as work.
+//       Rests on entry's definition: no page here idles inside slot, so no check reads it.
+//   Long-animation-frame entry names scripts of 5 ms or more inside frame, as `script`.
+//     Its own span runs from first task to rendering, idle wait included, so it gives no tasks.
+//     Two main-thread stalls of 15 s on SwiftShader drew long tasks and no such entry.
+//   Span lands in slot it starts inside, and its part past slot's end is cut off.
+//     Slot is listened for from its opening, so entry that comes before slot closes lands too.
+//     Thread runs one thing at time, so task that holds slot's start is frame's own task.
+//       Its part before frame's callback lands in slot before; page and `render` time its rest.
+//     Script that holds slot's start or end is frame's own callback, which page times.
+//   Cost: shorter task reports nothing, so 40 ms of short tasks read `tasks <50`.
+//   Cost: task that runs before render's message lands reads in both `render` and `tasks`.
+//   Listened for only while panel is shown; see `tickLongTasks`.
 /** Define fields of long-animation-frame entry read here, which DOM types of TypeScript lack. */
 interface EntryLongFrame extends PerformanceEntry {
-  readonly renderStart: number;
   readonly scripts: ReadonlyArray<{ readonly startTime: number, readonly duration: number }>;
 }
-// Each slot's own end, main-thread work before it, script share of that work, and whether
-//   slot was listened for at all. Same ring as frame's, so slowest frame reads its own slot.
+// Each slot's own end, long tasks inside it, script share of them, and whether slot was
+//   listened for whole. Same ring as frame's, so slowest frame reads its own slot.
+//   Open slot's end reads infinite until next frame closes it.
 const history_frame_end = new Float64Array(FRAMES_HISTORY);
 const history_tasks = new Float64Array(FRAMES_HISTORY);
 const history_script = new Float64Array(FRAMES_HISTORY);
 const written_tasks = new Uint8Array(FRAMES_HISTORY);
-const is_long_frame_supported = typeof PerformanceObserver === 'function' &&
-  (PerformanceObserver.supportedEntryTypes ?? []).includes('long-animation-frame');
-const observer_long_frame = is_long_frame_supported
-  ? new PerformanceObserver(attributeLongFrames) : null;
-let is_long_frame_observed = false;
+const TYPES_ENTRY_SUPPORTED: ReadonlyArray<string> = typeof PerformanceObserver === 'function'
+  ? PerformanceObserver.supportedEntryTypes ?? [] : [];
+const is_long_task_supported = TYPES_ENTRY_SUPPORTED.includes('longtask');
+const is_long_frame_supported = TYPES_ENTRY_SUPPORTED.includes('long-animation-frame');
+const observer_long_task = is_long_task_supported
+  ? new PerformanceObserver((list) => attributeLongTasks(list.getEntries())) : null;
+let is_long_task_observed = false;
+let ms_slot_open = 0; // Start of slot frame ring has open, where its next entries land.
 
-/** Listen for long animation frames while panel is shown, and not otherwise. */
-function tickLongFrames(is_shown: boolean) {
-  if (observer_long_frame === null || is_shown === is_long_frame_observed) return;
-  is_long_frame_observed = is_shown;
-  if (is_shown) observer_long_frame.observe({ type: 'long-animation-frame' });
-  else observer_long_frame.disconnect();
+/** Listen for long tasks while panel is shown, and not otherwise. */
+function tickLongTasks(is_shown: boolean) {
+  if (observer_long_task === null || is_shown === is_long_task_observed) return;
+  is_long_task_observed = is_shown;
+  if (is_shown) {
+    observer_long_task.observe({ type: 'longtask' });
+    if (is_long_frame_supported) observer_long_task.observe({ type: 'long-animation-frame' });
+    return;
+  }
+  // Entries still queued belong to slots already marked listened, so they land first.
+  //   Open slot then goes unheard for its rest, so it reads as not listened.
+  attributeLongTasks(observer_long_task.takeRecords());
+  observer_long_task.disconnect();
+  written_tasks[index_history_frame] = 0;
 }
 
-/** Add each entry's main-thread work to every frame slot its span overlaps. */
-function attributeLongFrames(list: PerformanceObserverEntryList) {
-  for (const entry of list.getEntries() as EntryLongFrame[]) {
-    // Work before draw: first task to rendering start, or whole entry where nothing rendered.
-    const end = entry.renderStart > 0 ? entry.renderStart : entry.startTime + entry.duration;
-    for (let i = 0; i < FRAMES_HISTORY; i += 1) {
-      if (written_tasks[i] !== 1) continue;
-      const slot_end = flatAt(history_frame_end, i);
-      const slot_start = slot_end - flatAt(history_frame, i);
-      const overlap = Math.min(end, slot_end) - Math.max(entry.startTime, slot_start);
-      if (overlap <= 0) continue;
-      history_tasks[i] = flatAt(history_tasks, i) + overlap;
-      for (const script of entry.scripts) {
-        const script_end = Math.min(script.startTime + script.duration, end, slot_end);
-        const part = script_end - Math.max(script.startTime, slot_start);
-        if (part > 0) history_script[i] = flatAt(history_script, i) + part;
-      }
+/** Add each long task, and each script of long frame, to slot it starts inside. */
+function attributeLongTasks(entries: ReadonlyArray<PerformanceEntry>) {
+  for (const entry of entries) {
+    if (entry.entryType === 'longtask') {
+      const at = findSlotListened(entry.startTime);
+      if (at === undefined) continue;
+      const end = Math.min(entry.startTime + entry.duration, flatAt(history_frame_end, at));
+      history_tasks[at] = flatAt(history_tasks, at) + end - entry.startTime;
+      continue;
+    }
+    for (const script of (entry as EntryLongFrame).scripts) {
+      // Script that runs past slot's end is next frame's own callback.
+      const at = findSlotListened(script.startTime);
+      if (at === undefined) continue;
+      if (script.startTime + script.duration > flatAt(history_frame_end, at)) continue;
+      history_script[at] = flatAt(history_script, at) + script.duration;
     }
   }
 }
 
+/** Find listened slot that instant falls inside, after its start and by its end. */
+function findSlotListened(instant: number): number | undefined {
+  if (written_tasks[index_history_frame] === 1 && instant > ms_slot_open) {
+    return index_history_frame;
+  }
+  for (let i = 0; i < FRAMES_HISTORY; i += 1) {
+    if (written_tasks[i] !== 1 || i === index_history_frame) continue;
+    const slot_end = flatAt(history_frame_end, i);
+    if (instant > slot_end - flatAt(history_frame, i) && instant <= slot_end) return i;
+  }
+  return undefined;
+}
+
 function recordFrameTime(delta_milliseconds: number) {
   history_frame[index_history_frame] = delta_milliseconds;
-  // Slot's end, where entries that arrive later find it; see `attributeLongFrames`.
-  if (is_long_frame_observed) {
-    history_frame_end[index_history_frame] = performance.now();
-    written_tasks[index_history_frame] = 1;
-  }
+  // Slot's end, where entries that arrive later find it; see `attributeLongTasks`.
+  const ms_frame_end = performance.now();
+  history_frame_end[index_history_frame] = ms_frame_end;
   // **Everything page did not spend itself**: waiting on display, and browser's.
   //   own style, layout, paint, compositing and collection. Without it breakdown
   //   accounted for fraction of frame and left rest unexplained, so spike could
@@ -496,9 +526,12 @@ function recordFrameTime(delta_milliseconds: number) {
   //   Phase that does not run this frame (UI block) then reads as absent rather than as
   //   whatever it cost one ring ago.
   for (const [name] of PHASES_DIAGNOSTIC) writtenOf(name)[index_history_frame] = 0;
-  written_tasks[index_history_frame] = 0;
+  // Next slot is listened for whole only where listening runs from its opening.
+  written_tasks[index_history_frame] = is_long_task_observed ? 1 : 0;
   history_tasks[index_history_frame] = 0;
   history_script[index_history_frame] = 0;
+  history_frame_end[index_history_frame] = Infinity;
+  ms_slot_open = ms_frame_end;
 }
 
 // How far log axis runs, when reader switches to it: decades from every frame down.
@@ -1325,7 +1358,7 @@ function refreshDiagnostics() {
   // PGA share samples while section is shown, and stops when it is not.
   tickShare(isDiagnosticsShown());
   tickCrossings(isDiagnosticsShown());
-  tickLongFrames(isDiagnosticsShown());
+  tickLongTasks(isDiagnosticsShown());
   if (!isDiagnosticsShown()) { is_diagnostics_shown_last = false; return; }
   // Which slow-pass job this tick asks for; see `TICKS_DISTRIBUTION` and `askSlowPass`.
   //   Numeric rows below run every tick, here on frame.
@@ -1379,8 +1412,8 @@ function refreshDiagnostics() {
   }
   const browser = flatAt(writtenOf('idle'), at_slowest) === 1
     ? flatAt(ringOf('idle'), at_slowest) : 0;
-  // Browser's share split where timer measured it, and by long main-thread work where
-  //   browser reports it; see `markRendered` and `attributeLongFrames`.
+  // Browser's share split where timer measured it, and by long tasks where browser
+  //   reports them; see `markRendered` and `attributeLongTasks`.
   const parts_browser: string[] = [];
   if (flatAt(writtenOf('render'), at_slowest) === 1) {
     parts_browser.push('render ' + flatAt(ringOf('render'), at_slowest).toFixed(1));
