@@ -981,11 +981,11 @@ proc nimPoolCellColors(): seq[float32] {.exportc.} =
   ##   Fills kept buffer rather than growing fresh sequence: runs inside panel's per-frame
   ##   refresh.
   for handle in 0..<OBJECTS_MAX:
-    # Bind ink, not colour: colour read in place builds nothing on JS, and `let` of it copies.
-    let ink = if SCENE_PAGE.isAlive(handle): SCENE_PAGE.inkAt(handle) else: INK_POOL_FREE
-    FLAT_POOL[3*handle] = ink.colour.red
-    FLAT_POOL[3*handle+1] = ink.colour.green
-    FLAT_POOL[3*handle+2] = ink.colour.blue
+    let colour =
+      if SCENE_PAGE.isAlive(handle): SCENE_PAGE.inkAt(handle).colour else: INK_POOL_FREE.colour
+    FLAT_POOL[3*handle] = colour.red
+    FLAT_POOL[3*handle+1] = colour.green
+    FLAT_POOL[3*handle+2] = colour.blue
   FLAT_POOL
 
 
@@ -2087,9 +2087,11 @@ proc nimDragTint(): FlatBuffer {.exportc.} =
   ## Report colour rubber-band wears right now, as `[r, g, b]` triple.
   ##   From `interaction.inkOfDrag`, so this file keeps no copy of operation-to-ink table.
   ##   View over `FLAT_TINT`, refilled per frame of drag.
-  # Read colour in place, three times: `colour` builds nothing on JS, and `let` of it copies.
-  let ink = inkOfDrag(INTERACTION_PAGE, SCENE_PAGE.inkNext)
-  FLAT_TINT.fill3(ink.colour.red, ink.colour.green, ink.colour.blue)
+  # Bind colour once: `let` of it aliases on JS, so three reads share one slot (read in JS).
+  let
+    ink = inkOfDrag(INTERACTION_PAGE, SCENE_PAGE.inkNext)
+    tint = ink.colour
+  FLAT_TINT.fill3(tint.red, tint.green, tint.blue)
 
 
 proc nimDragComet(width, height: cint): FlatBuffer {.exportc.} =

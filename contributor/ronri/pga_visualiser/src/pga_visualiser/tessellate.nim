@@ -332,12 +332,12 @@ func placeAxes(scratch: var DrawScratch, extent: float, scale: DrawExtent): int 
     if half_squared <= 0.0: continue
     let
       half = sqrt(half_squared)
+      tint = ink.colour
       foot_point = unitize(foot_raw)
       axis_point = axis.toMultivector
     # Place one piece for whole chord: fade and across both run in shaders.
     #   See `mesh.expandRibbon` and `mesh.alphaGridFade`.
-    #   Colour read in place: `let` of it copies on JS (`mesh.colour`).
-    scratch.placeChord(count_assembled, foot_point, axis_point, half, ink.colour, scale)
+    scratch.placeChord(count_assembled, foot_point, axis_point, half, tint, scale)
 
   count_assembled
 
@@ -513,7 +513,8 @@ proc addLattice*(
     )
   if reach.isNone: return
   let
-    tint = Ink.Grid.colour.fade(Ink.Grid.colour.alpha * ALPHA_GRID)  # In place; see `placeAxes`.
+    base = Ink.Grid.colour
+    tint = base.fade(base.alpha * ALPHA_GRID)
     radius = reach.get
     size_cell = sizeCellGridFor(radius)
     (first, second) = (axes.axis_first, axes.axis_second)
