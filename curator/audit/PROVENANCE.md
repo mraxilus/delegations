@@ -3445,7 +3445,7 @@ that holds it. The events, each one a verb argument:
   in no copy whole (section Skills). At the end of each model turn, it holds some of the steps for a
   subagent of a kind (section Blocks of subagents).
 - `agent` refuses an `Agent` call that no block serves, before the call runs (#1501). Its rule is
-  that of `stop`, so a miss never runs (section Blocks of subagents).
+  that of `stop`, so a miss that the transcript shows never runs (section Blocks of subagents).
 - `start` prints the role, the read order, each finding of drift, and each commit of a lock that
   lags `main` (section Dependencies). Then it prints the headings of the record that the branch
   works on, and the carried list. It prints at the start, at resume and after each compaction.
@@ -4140,18 +4140,21 @@ entry as a report. A call that launched names its subagent, so it keeps its effe
 **`agent` holds the rule of the prediction before the call runs (#1501).** A miss that `stop` finds
 has already run, and its row stands in the log of claims. So `checkAgent` reads the transcript and
 adds the call as the harness writes it, last in the current model turn. It adds none where an entry
-holds the id of the call already. Then `checkPredictions` reports that call alone, with help: end
-the turn with the block as its last message, then call again. `usesRejected` drops the refused call
-at stop, so the block that ends its turn serves the next call.
+holds the id of the call already. Then `checkPredictions` reports that call alone. Its help names a
+short background timer, then the block as the last message of the turn, then the call again.
+
+`usesRejected` drops the refused call at stop, so the block that ends its turn serves the next call.
 
 - The curator chose so alone, as fact #1501D1, since the change moves a refusal earlier and adds
   no rule. `GUIDE.md` stays as it is. The refusal names the way out, and a sentence in the guide
   would re-stamp each project.
-- Verified by hand on 2026-12-18, in Claude Code 2.1.352, in a scratch project whose hook on `Agent`
+- Verified by hand on 2026-12-18, in Claude Code 2.1.352, in scratch projects whose hook on `Agent`
   saved its input and the transcript. The input held `tool_use_id`, and the transcript held no
-  entry of the call.
-- A call with no id passes, and so does a transcript that koch cannot read. `stop` still holds
-  each such call after it ran.
+  entry of the call. A call that the hook refused got a result entry of its own, with `is_error`
+  and no `agentId`.
+- A miss passes the hook in three cases, and `stop` still holds each one after it ran. They are a
+  call with no id, a transcript that koch cannot read, and the second of two calls of one message.
+  In the probe, the hook of each of two such calls read neither call.
 - Cost: the hook reads the whole transcript at each call of a subagent, as `stop` reads it at each
   stop. Measured on 2026-12-18, on the container of the curator (4 cores), with koch built at
   `beb9effc1`. Over 3 runs it took 9.3 to 9.9 s on a transcript of 286 MB and 101,032 lines.
@@ -4159,16 +4162,18 @@ at stop, so the block that ends its turn serves the next call.
 - Rejected: a read of the tail of the transcript alone. It would be a second reader beside
   `toSubagents`, and the two would drift (Article II.1).
 - Cost: text or thinking of the message of the call adds no hint before the call, since the
-  harness has not written it yet (assumed). Of two calls of one message, the later may not read
-  the earlier, so both can take one block. `stop` still holds them after they ran.
-- Verified by `suites/test_hooks.nim`. Before the call, the finding of each of 45 layouts is the
-  finding of `stop` after it, and 14 of them refuse. The suite also holds a call that the
-  transcript holds already, and a call with no id. It holds a refused call whose turn ends with
-  the block too. Each of five mutations turns it red. They add no call, add the call always, drop
-  the filter by id, drop the help, and drop the guard on an empty id.
+  harness has not written it yet (assumed). The refusal holds still.
+- Verified by `suites/test_hooks.nim`. Before the call, the finding of each of 90 layouts is the
+  finding of `stop` after it, and 28 of them refuse. Half of them carry an id in each message, as
+  the harness writes them, since a turn ends by id. The suite also holds a call that the transcript
+  holds already, and a call with no id. It holds a refused call in the shape of the probe too.
+- Each of six mutations turns that test red. Three of them add no call, add the call always, or
+  give it the id of the last message. Three drop the filter by id, the help, or the guard on an
+  empty id.
 - Verified by hand on 2026-12-18, by fake inputs to koch built at `beb9effc1`. With no block it
   exits 2 and prints the help. A block, a type that no template names, a transcript that it cannot
-  read and no id each exit 0.
+  read and no id each exit 0. No suite runs `main` of koch, so its call of `checkAgent` holds by
+  hand alone.
 
 **Each report of a kind in `KINDS_REFLECTED` takes a `## Reflection` heading of its own after it**
 (comment 6974524232, `D1 b` of #1117). Reports take headings earliest first, so n reports need n
