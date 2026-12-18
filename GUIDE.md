@@ -265,7 +265,7 @@ Each claim follows these rules for forecasting:
   [arXiv 2602.06948](https://arxiv.org/abs/2602.06948) (#1515).
 - **Write your own figure under `%`, and never the figure of a map.** The stop hook fits a map of
   each form on the last 150 judgements of that form that held or missed. It logs the figure of
-  the map beside yours. The start hook scores both, so the map learns from your figures (#1515).
+  the map beside yours. The map fits on your figures alone, and the start hook scores both (#1515).
 - **Each claim has a resolution criterion.** A reader can resolve it from the report, the critic
   and the tree alone.
 - **A number is three percentiles: the 5th, the 50th and the 95th.** Its confidence is 90%, the
@@ -287,9 +287,9 @@ Each claim follows these rules for forecasting:
   each level stated (#1119). Its column `doubted` counts the one lowest claim of each call of two
   claims or more that held or missed. No level counts that claim (#1191).
 - **A table of each kind and form follows, then the gap of each form (#1515).** Each cell reads
-  the last 150 judgements of its kind and form. The gap is the log odds of the share held less the
-  log odds of the mean figure. It has a 90% band, and stands for your figure and for the figure of
-  the map.
+  the last 150 judgements of its kind and form. The gap is the log odds of the share held, with one
+  hit and one miss added, less the log odds of the mean figure. It has a 90% band, and stands for
+  your figure and for the figure of the map.
   A gap above 0 says that claims of that form held more often than stated.
 - **After each reflection that logs rows, the next prompt gives the gap of each form once.** It
   reads the judgements of all delegates, and never your gap alone, since a gap of few claims
