@@ -3453,9 +3453,11 @@ suite "Hooks":
     check refused == count_refused
 
     # Refusal names call as stop does, and its line ends with way out.
+    #   Way out names timer, since turn that ends with block wakes on nothing else (GUIDE.md).
     check checkAgent(asked & lineSaid(PREDICTION) & wake, "toolu_next", input, KINDS).len == 0
     check checkAgent(asked & read & wake, "toolu_next", input, KINDS).messages ==
-      @[refusalCall("builder", "Build it") & "; help: " & HELP_AGENT]
+      @[refusalCall("builder", "Build it") & "; help: start short background timer, end this " &
+        "turn with block as its last message, then call again when timer wakes next turn"]
 
     # Transcript that holds call already keeps it, so call takes one block and no second.
     check checkAgent(asked & lineSaid(PREDICTION) & wake & lineAgent("builder", "Build it",
