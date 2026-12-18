@@ -4441,9 +4441,16 @@ option a. `rulingsIn` reads a ruling where `GUIDE.md` says. Rejected: a claim of
 `contributor/<domain>/<project>/<name>` and `curator/<project>/<name>` write `claims.txtpb` at the
 root of the project. A root branch `curator/<name>` writes `curator/audit/claims.txtpb`, as
 `checkLayout` takes only the index right under `curator/`. Each other checkout writes
-`~/.cache/koch/claims/waiting.txtpb`, which `nim r koch claims` on a root branch moves into its log.
-On another branch, `koch claims` counts the rows that wait, and refuses only where some do.
+`~/.cache/koch/claims/waiting.txtpb`.
 
+- `nim r koch claims` on a branch of the curator moves the rows that wait into its log, and
+  commits that log alone. The waiting file goes once `HEAD` holds each row. The push hook refuses
+  a push of each such branch while rows wait. So the rows ride in the current pull request, or in
+  the next one (#1491). A moved row keeps its project, `curator`. Verified by
+  `suites/test_claims_log.nim`, but for the read of the file in `koch.nim`.
+- Cost: a push after a turn that wrote rows runs `koch claims`, then `koch check` again.
+- Rejected: `stop` commits the rows into the worktree whose branch holds the newest commit. A ready
+  pull request may take no more pushes, so that commit can stay local.
 - A new log opens with a comment that names its schema. `stop` writes no row whose key the log or
   the waiting file holds, and a failed write refuses no turn.
 - A stop that refuses writes no row (#1380). Its reply always passes (`verdictStop`), and reads the
