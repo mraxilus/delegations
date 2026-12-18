@@ -77,6 +77,11 @@ suite "Plan":
       "+| Date   | 2026-12-18 |\n")  # other field
     check not isStampAlone(PATCH_HEAD & "+| Rules  | ffffffffffffffff |\n+mi cipra\n")  # both
     check not isStampAlone(PATCH_HEAD & "+| Rules  | ffffffffffffffff | x |\n")  # third cell
+    check not isStampAlone(PATCH_HEAD & "-| Rules  | 0000000000000000 |\n" &
+      "+| Rules  | mi cipra ti |\n")  # value of prose, as reviewer of #1498 found
+    check not isStampAlone(PATCH_HEAD & "+| Ported | 1 |\n")  # value too short
+    check not isStampAlone(PATCH_HEAD & "+| Rules  | 000000000000000g |\n")  # digit not hex
+    check isStampAlone(PATCH_HEAD & "+| Ported | 0123456789abcdef |\n")  # row of port added
     check not isStampAlone(PATCH_HEAD & "+---\n")  # body line opening as header does
     check not isStampAlone("")  # no line changed, as change of mode alone
 
