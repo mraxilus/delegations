@@ -75,13 +75,18 @@ type resolves as each name of Nim does. Verified by `suites/test_typeids.nim`, w
 misuse with `compiles`.
 
 - Each call takes the type that declares the prefix, as `initTypeId(User)`, `User.prefix`,
-  `text.flaw(User)` and `text.toTypeId(User)`. The Architect asked for this form in chat on
-  2026-12-18. `TypeId[User]` in place of `User` fails at the line of the caller. An overload
-  with the pragma `error` refuses it, and names the call to write (IV.1).
+  `text.flaw(User)` and `text.toTypeId(User)`. The Architect asked for this form (fact #1473D1).
+  `TypeId[User]` in place of `User` fails at the line of a direct call. An overload with the
+  pragma `error` refuses it, and gives the form of the call with `User` as its example (IV.1).
 - Cost: each of the four calls keeps a second overload that only refuses. Nim adds its own
   words, "usage of … is an {.error.}", after the message.
-- The pragma is `typeid`, as the Architect asked, and `prefix` reads the prefix. Cost: the pragma
-  `typeid` and the type `TypeId` differ only in the case of their first letter, which Nim reads.
+- Cost: the text of the pragma `error` is a constant. So the message names `User` whatever type
+  the caller wrote. A template could name that type, but its error would stand in bouncer, and not
+  at the caller (#1454D6). Through a generic, the error stands in the generic, below the line of
+  the caller.
+- The pragma is `typeid`, as the Architect asked (fact #1473D1), and `prefix` reads the prefix.
+  The pragma is a noun and not a verb (V.3), since it reads as a property of the type. Cost: the
+  pragma `typeid` and the type `TypeId` differ only in the case of their first letter.
 - Two types of one name in two modules take the name of their module, as `TypeId[users.User]` and
   `TypeId[admins.User]`. Each reads its own prefix.
 - Two modules whose types hold the IDs of each other import each other with `{.cyclic.}`. The
@@ -109,6 +114,8 @@ and then how to fix it. The Architect ruled so as #1454D6, and crier renders non
 - A type that declares no prefix fails at its name, once the first routine reads its prefix. The
   message gives the pragma to add.
 - Cost: above that error, the compiler prints one line for each instantiation. No library cuts it.
+- A type built into Nim, as `int`, has no declaration to mark. So its error stands in bouncer,
+  below the line of the caller, and names a type to pass in its place.
 - Cost: the error of a prefix stands in the body of the type, as a `typeof` of a block. A macro of
   a pragma of a type returns a definition of a type alone, so no plain error pragma fits there.
   The `error` of `std/macros` would print a stack trace of bouncer first.
