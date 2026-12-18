@@ -45,7 +45,7 @@ type Sentence = object  ## Define one sentence of comment: where it opens, and l
 const  #  Give bound and help of report, and characters that open sentence inside line.
   LINES_SENTENCE_MAX = 2  ## Bound lines that one sentence takes (`D1 b` of #1490).
   HELP_SENTENCE = "split the sentence, so that each part takes at most " & $LINES_SENTENCE_MAX &
-    " lines"
+      " lines"
   MARKS_CODE_OPENING = {'"', '(', '['}  ## List marks that may open line before its code string.
   MARKS_CODE_CLOSING = {'!', '"', ')', ',', '.', ':', ';', '?', ']'}
     ## List marks that may close line after its code string.
@@ -172,7 +172,7 @@ func checkSentences*(path, source: string): seq[Report] =
         s.line + 1,
         Rule.WidthSentence,
         "Sentence of comment exceeds " & $LINES_SENTENCE_MAX & " lines; got `" & $s.count_lines &
-          "`.",
+        "`.",
         expected = some("at most " & $LINES_SENTENCE_MAX),
         help = HELP_SENTENCE,
         column = column,
