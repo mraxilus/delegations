@@ -419,47 +419,47 @@ suite "Internal: Typed Identifier":
     for (source, line) in [
       (
         "type Account {.prefix: \"UserAccount\".} = object\n",
-        "bad.nim(3, 24) Error: TypeID prefix \"UserAccount\" is not valid: it holds 'U', but a " &
-          "prefix holds only the lowercase letters a to z and '_'. Write " &
-          "{.prefix: \"user_account\".} instead."
+        "bad.nim(3, 24) Error: TypeID prefix `UserAccount` is not valid: it holds `U`, but a " &
+          "prefix holds only the lowercase letters a to z and `_`. Write " &
+          "`{.prefix: \"user_account\".}` instead."
       ),
       (
         "type Account {.prefix: \"HTTPServer2Account\".} = object\n",
-        "bad.nim(3, 24) Error: TypeID prefix \"HTTPServer2Account\" is not valid: it holds 'H', " &
-          "but a prefix holds only the lowercase letters a to z and '_'. Write " &
-          "{.prefix: \"http_server_account\".} instead."
+        "bad.nim(3, 24) Error: TypeID prefix `HTTPServer2Account` is not valid: it holds `H`, " &
+          "but a prefix holds only the lowercase letters a to z and `_`. Write " &
+          "`{.prefix: \"http_server_account\".}` instead."
       ),
       (
         "type Account {.prefix: \"\u00DCber\".} = object\n",
-        "bad.nim(3, 24) Error: TypeID prefix \"\u00DCber\" is not valid: it holds a character " &
-          "that is not ASCII, but a prefix holds only the lowercase letters a to z and '_'. " &
+        "bad.nim(3, 24) Error: TypeID prefix `\u00DCber` is not valid: it holds a character " &
+          "that is not ASCII, but a prefix holds only the lowercase letters a to z and `_`. " &
           "Write each letter that is not ASCII in the letters a to z."
       ),
       (
         "type Account {.prefix: \"_user\".} = object\n",
-        "bad.nim(3, 24) Error: TypeID prefix \"_user\" is not valid: it starts with '_', but a " &
-          "prefix cannot start or end with '_'. Write {.prefix: \"user\".} instead."
+        "bad.nim(3, 24) Error: TypeID prefix `_user` is not valid: it starts with `_`, but a " &
+          "prefix cannot start or end with `_`. Write `{.prefix: \"user\".}` instead."
       ),
       (
         "type Account {.prefix: \"" & 'a'.repeat(64) & "\".} = object\n",
-        "bad.nim(3, 24) Error: TypeID prefix \"" & 'a'.repeat(64) & "\" is not valid: it has 64 " &
+        "bad.nim(3, 24) Error: TypeID prefix `" & 'a'.repeat(64) & "` is not valid: it has 64 " &
           "characters, but a prefix has at most 63. Write a prefix of 63 characters or fewer."
       ),
       (
         "let text = \"user\"\ntype Account {.prefix: text.} = object\n",
         "bad.nim(4, 24) Error: TypeID prefix must be a string literal or a constant, as " &
-          "{.prefix: \"user\".}."
+          "`{.prefix: \"user\".}`."
       ),
       (
         "type Comment* = object\n\necho $initTypeId(TypeId[Comment])\n",
-        "bad.nim(3, 13) Error: type 'Comment' declares no TypeID prefix, so no routine can write " &
-          "or read its IDs. Declare one after its name, as: Comment* {.prefix: \"comment\".}"
+        "bad.nim(3, 13) Error: type `Comment` declares no TypeID prefix, so no routine can write " &
+          "or read its IDs. Declare one after its name, as: `Comment* {.prefix: \"comment\".}`"
       ),
       (
         "type UserAccount = object\n\necho $initTypeId(TypeId[UserAccount])\n",
-        "bad.nim(3, 6) Error: type 'UserAccount' declares no TypeID prefix, so no routine can " &
-          "write or read its IDs. Declare one after its name, as: UserAccount " &
-          "{.prefix: \"user_account\".}"
+        "bad.nim(3, 6) Error: type `UserAccount` declares no TypeID prefix, so no routine can " &
+          "write or read its IDs. Declare one after its name, as: " &
+          "`UserAccount {.prefix: \"user_account\".}`"
       )
     ]:
       check build([("bad.nim", header & source)], command = "check") == line  # Type Prefix
