@@ -196,8 +196,9 @@ const  #  TODO: Document.
     ## Open table of each kind and form with line that reads its cells (`D1 a` of #1515).
   HEADS_FORMS = ["kind", "some", "none", "other"]  ## Name columns of table of each kind and form.
   LINE_GAPS = "Gap of each form, over last " & $JUDGEMENTS_WINDOW & " judgements of each form " &
-    "of all delegates (#1515): log odds of share held less log odds of mean figure, with 90% " &
-    "band; above 0, claims held more often than stated. Map: figure hook logs beside one stated."
+    "of all delegates (#1515): log odds of share held, with one hit and one miss added, less log " &
+    "odds of mean figure, with 90% band; above 0, claims held more often than stated. Map: " &
+    "figure hook logs beside one stated."
     ## Open table of gap of each form with line that reads its cells (`D3 a`, `D6 a` of #1515).
   HEADS_GAPS = ["form", "judgements", "held", "stated", "gap", "mapped", "gap of map"]
     ## Name columns of table of gap of each form.
@@ -1005,8 +1006,8 @@ func cellForm(judgements: openArray[JudgementScored]): string =
 func linesGaps*(judgements: openArray[JudgementScored]): seq[string] =
   ## Format table of gap of each form over its last judgements of all delegates (#1515).
   ##   Gap reads figures stated, then figures map logged beside them, which `mapped` counts apart.
-  ##     So start scores both figures, as `D3 a` of #1515 rules, and stop prints same table
-  ##         after reflection, as `D6 a` rules.
+  ##     So start scores both figures, as `D3 a` of #1515 rules.
+  ##   Stop writes same table as notice after reflection, which next prompt gives (`noticeStop`).
   ##   Form of no judgement reads `CELL_NONE` in each cell.
   let window = judgements.windowForms
   var rows: seq[seq[string]]

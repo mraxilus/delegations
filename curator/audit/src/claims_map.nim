@@ -12,7 +12,10 @@
 ##     Order is day, then delegate, call and position, so window reads same claims on any machine.
 ##     Cost: count of 150 is choice that no test measured.
 ##   Fit is Newton's method on log likelihood, with penalty that pulls map toward identity.
-##     Penalty `PENALTY_MAP` weighs as about one claim, and keeps fit finite where form only held.
+##     Penalty `PENALTY_MAP` is unit Gaussian prior on each parameter, and keeps fit finite where
+##         form only held.
+##       Claim near 80% gives information of 0.16 to intercept and 0.31 to slope.
+##       So prior weighs as about 6 such claims on intercept, and 3 on slope (from formula).
 ##     Cost: map of few claims stays near identity.
 ##   Form of fewer than `JUDGEMENTS_FIT_MIN` judgements in window takes no map.
 ##     So its claims log no mapped figure, and no map of few claims reads as measured.
