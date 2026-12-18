@@ -368,10 +368,10 @@ suite "Internal: Typed Identifier":
 
   test "type that declares no prefix builds; routine reading its prefix fails build":
     type Bare = object
-    check compiles(TypeId[Bare](uuid: Uuid()))
-    check not compiles($TypeId[Bare](uuid: Uuid()))
-    check not compiles(SUFFIX_EXAMPLE.toTypeId(Bare))
-    check not compiles(initTypeId(Bare))
+    check compiles(TypeId[Bare](uuid: Uuid()))  # Type Prefix: type with no prefix
+    check not compiles($TypeId[Bare](uuid: Uuid()))  # Type Prefix: type with no prefix
+    check not compiles(SUFFIX_EXAMPLE.toTypeId(Bare))  # Type Prefix: type with no prefix
+    check not compiles(initTypeId(Bare))  # Type Prefix: type with no prefix
 
 
   test "type built into Nim fails build, saying it can declare no prefix, and what to pass":
@@ -391,10 +391,10 @@ suite "Internal: Typed Identifier":
 
 
   test "type of IDs in place of type that declares prefix fails build at caller, naming call":
-    check compiles(User.prefix)
-    check compiles(SUFFIX_EXAMPLE.flaw(User))
-    check compiles(SUFFIX_EXAMPLE.toTypeId(User))
-    check compiles(initTypeId(User))
+    check compiles(User.prefix)  # Type Prefix: call form
+    check compiles(SUFFIX_EXAMPLE.flaw(User))  # Type Prefix: call form
+    check compiles(SUFFIX_EXAMPLE.toTypeId(User))  # Type Prefix: call form
+    check compiles(initTypeId(User))  # Type Prefix: call form
     let header = "import \"" & PATH_UMBRELLA & "\"\n\ntype User {.typeid: \"user\".} = object\n\n"
     for (call, column, written) in [
       ("TypeId[User].prefix", 20, "User.prefix"),
@@ -403,7 +403,7 @@ suite "Internal: Typed Identifier":
       ("initTypeId(TypeId[User])", 7, "initTypeId(User)")
     ]:
       let line = build([("bad.nim", header & "echo $" & call & "\n")], command = "check")
-      check line.startsWith(  # Type Prefix
+      check line.startsWith(  # Type Prefix: call form
         "bad.nim(5, " & $column & ") Error: Pass the type that declares the prefix, as `" &
           written & "`, and not `TypeId[User]`, the type of its IDs."
       )
