@@ -106,6 +106,7 @@ type  #  Define camera in both languages, kind and placement of drawable, and vi
 func extentFurniture*(d: DrawExtent): float = d.scale.extent_furniture
   ## Read how far furniture reaches.
 
+
 when defined(js):
   template origin*(d: DrawExtent): Position =
     ## Read view origin, as world position, that every place of frame is about.
@@ -118,6 +119,7 @@ else:
   func origin*(d: DrawExtent): lent Position = d.scale.origin
     ## Read view origin, as world position, that every place of frame is about.
     ##   `lent` on C backend: pointer, and builds nothing.
+
 
 func eye*(d: DrawExtent): Position = d.scale.eye
   ## Read where eye stands, about view origin.
