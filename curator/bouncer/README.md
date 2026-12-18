@@ -2,7 +2,9 @@
 
 The checker of identifiers. It checks each identifier against its type. Each type declares its
 prefix beside its name, as `type User* {.typeid: "user".} = object`, and `TypeId[User]` is the
-type of its identifiers. Each call takes the type itself, as `initTypeId(User)`.
+type of its identifiers. Each call takes the type itself, as `initTypeId(User)`, which makes a
+new identifier. `TypeId[User]()` gives the nil identifier, `user_00000000000000000000000000`, and
+each call of it gives that same identifier.
 
 It reads and writes the TypeID of the TypeID specification 0.3.0. Inside each TypeID is a
 universally unique identifier (UUID), as Request for Comments (RFC) 9562 defines it. It makes each
