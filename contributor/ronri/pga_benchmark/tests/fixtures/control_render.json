@@ -2,5 +2,9 @@
   "cards": [
     {"id": "crowded", "is_crowded": true},
     {"id": "spaced", "is_crowded": false}
+  ],
+  "boxes": [
+    {"id": "clipped", "is_clipped": true},
+    {"id": "fitted", "is_clipped": false}
   ]
 }

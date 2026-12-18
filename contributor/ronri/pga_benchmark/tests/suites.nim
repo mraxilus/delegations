@@ -4658,7 +4658,7 @@ suiteInProc "Internal: Render":
   test "control fixture expects one crowded card, and its page writes each card it names":
     let
       cards = cards(parseJson(fixture))
-      body = bodyControl(cards)
+      body = bodyControl(cards, boxes(parseJson(fixture)))
     check crowdedExpected(cards).len > 0  # control proves something
     check cards.anyIt(not it.is_crowded)  # one card keeps margins of shell, unexpected
     for card in cards:
@@ -4666,6 +4666,32 @@ suiteInProc "Internal: Render":
       check opening in body  # each card on page, open, by id
       check crowdedExpected(cards).contains("details#" & card.id & ".card") == card.is_crowded
     check body.count("margin-top: 0 !important") == cards.countIt(it.is_crowded)  # crowded alone
+
+
+  test "control fixture expects one clipped box, and its page writes each box it names":
+    let
+      boxes = boxes(parseJson(fixture))
+      body = bodyControl(cards(parseJson(fixture)), boxes)
+    check clippedExpected(boxes).len > 0  # control proves something
+    check boxes.anyIt(not it.is_clipped)  # one box takes height of what it holds, unexpected
+    for box in boxes:
+      check ("<div class=\"node\" id=\"" & box.id & "\"") in body  # each box on page, by id
+      check clippedExpected(boxes).contains("div#" & box.id & ".node") == box.is_clipped
+    check body.count("height: 24px") == boxes.countIt(it.is_clipped)  # clipped alone stands low
+    check body.count("<div class=\"waves\">") == 1  # boxes inside `.waves`, as harness selects
+
+
+  test "widths read are one past each breakpoint of shell, then narrowest phone":
+    const shell = staticRead("../pages/shell.html")
+    let widths = widthsNarrowest(shell)
+    check widths[^1] == WIDTH_NARROWEST  # band under every breakpoint
+    check widths == widths.sorted(SortOrder.Descending)  # widest first, each once
+    check widths.deduplicate == widths
+    for width in widths[0..^2]:
+      check ("@media (max-width: " & $(width - 1) & "px)") in shell  # band starts past breakpoint
+    check widthsNarrowest("@media (max-width: 860px) {} @media (max-width: 860px) {} " &
+        "@media (max-width: 200px) {} @media (prefers-color-scheme: dark) {}") ==
+        @[861, WIDTH_NARROWEST]  # repeat read once, breakpoint under narrowest dropped
 
 
   test "crowded pair reads as finding at its page, and control passes on cards it expects":
@@ -4693,6 +4719,37 @@ suiteInProc "Internal: Render":
     check none.len == 1 and "proves nothing" in none[0].message  # vacuous control refused
 
 
+  test "clipped box reads as finding at its page, and control passes at each width it expects":
+    let
+      expected = @["div#clipped.node"]
+      clipped = %*{
+        "proposals": [
+          {"element": "label.node", "holds": "P04 Basis set forms", "width": 861, "overflow": 3}],
+        "control": [
+          {"element": "div#clipped.node", "holds": "P00", "width": 861, "overflow": 40},
+          {"element": "div#clipped.node", "holds": "P00", "width": 320, "overflow": 40}],
+      }
+    check checkClipped(clipped, expected, [861, 320], "control", "h").mapIt(it.render) == @[
+      "h/proposals.html:0: label.node `P04 Basis set forms`: Box of waves clips what it holds " &
+          "at `861 px` wide; got `3 px` past edge.",
+    ]  # page's box is finding, control's expected box is not
+
+
+  test "clipped control box absent at one width is blind there, and one nobody expects is finding":
+    let
+      expected = @["div#clipped.node"]
+      once = %*{"control": [
+        {"element": "div#clipped.node", "holds": "P00", "width": 861, "overflow": 40}]}
+      blind = checkClipped(once, expected, [861, 320], "control", "h")
+    check blind.len == 1 and "Check is blind at `320 px`" in blind[0].message  # width skipped
+    let fitted = %*{"control": [
+      {"element": "div#clipped.node", "holds": "P00", "width": 320, "overflow": 40},
+      {"element": "div#fitted.node", "holds": "P00", "width": 320, "overflow": 1}]}
+    check checkClipped(fitted, expected, [320], "control", "h").len == 1  # fitted box raised
+    let none = checkClipped(newJObject(), [], [320], "control", "h")
+    check none.len == 1 and "proves nothing" in none[0].message  # vacuous control refused
+
+
   test "page whose strings lack ASCII of its bar is finding, as #784 found the collector":
     let
       bar = VIEWS.mapIt(it[1]).join  # titles bar of every page draws, all ASCII
@@ -4711,16 +4768,19 @@ suiteInProc "Internal: Render":
   test "harness reads control of layout for layout alone, and of font faces for text alone":
     let pages = ["h/docket.html", "h/home.html"]
     check argumentsHarness(
-      "f/written.json", "b/crowded.json", "h/control_render.html", pages, some("f/control.html")
+      "f/written.json", "b/crowded.json", "b/clipped.json", "h/control_render.html", [861, 320],
+      pages, some("f/control.html"),
     ) == @[
-      "f/written.json", "b/crowded.json", "h/docket.html", "h/home.html",
+      "f/written.json", "b/crowded.json", "b/clipped.json", "--widths", "861,320",
+      "h/docket.html", "h/home.html",
       "--layout-only", "h/control_render.html", "--text-only", "f/control.html",
     ]  # each page read for both, control of layout never for text, so out of `written.json`
     check argumentsHarness(
-      "f/written.json", "b/crowded.json", "h/control_render.html", pages, none(string)
+      "f/written.json", "b/crowded.json", "b/clipped.json", "h/control_render.html", [320],
+      pages, none(string),
     ) == @[
-      "f/written.json", "b/crowded.json", "h/docket.html", "h/home.html",
-      "--layout-only", "h/control_render.html",
+      "f/written.json", "b/crowded.json", "b/clipped.json", "--widths", "320",
+      "h/docket.html", "h/home.html", "--layout-only", "h/control_render.html",
     ]  # no control page of font faces, so `written.json` holds pages alone
 
 
@@ -4825,12 +4885,16 @@ suiteInProc "Internal: Driver":
     check ("(\"libbrotli1\"," in driver) == is_woff2_shipped  # CONTRIBUTOR.md, Pages and assets
 
 
-  test "render runs harness on command line render.nim builds, and judges crowded file it writes":
+  test "render runs harness on command line render.nim builds, and judges layout files it writes":
     let
       start = verbs.find("proc renderedChecked(")
       body = verbs[start..<verbs.find("\n\n\n", start)]
-    check "argumentsHarness(PATH_WRITTEN, PATH_CROWDED," in body  # held by `Internal: Render`
+    check "PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, path_control, widths," in body
+      # arguments of `argumentsHarness`, held by `Internal: Render`
+    check "widths = widthsNarrowest(text_shell)" in body  # widths come from shell pages ship
     check "checkCrowded(readDocument(PATH_CROWDED)" in body  # judge reads file harness writes
+    check "readDocument(PATH_CLIPPED), clippedExpected(boxes), widths," in body
+      # judge reads clipped file, held to control at each width harness read
     check "checkWritten(readDocument(PATH_WRITTEN)" in body  # and holds file it writes for koch
 
 
