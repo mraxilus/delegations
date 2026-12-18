@@ -3948,6 +3948,9 @@ ni'o **le gunka cu tcidu ro ju'agri pa roi gi'e ralte ro ju'agri poi pu se tcidu
   .i pa linji poi vasru lo kunti lerfu po'o cu fendi lo ju'agri to `#1277D4` toi
       Verified by `suites/test_editor.nim`.
   .i pa nu cenba be pa ju'agri cu tcidu pa ju'agri po'o Verified by `browser/suite_editor.nim`.
+  .i ji'a ri basti le pagbu pe ri po'o to `blocksFound` toi Verified by `browser/suite_editor.nim`.
+  .i ki'u bo ro pagbu cu cfari bu'u le krasi be pa ju'agri to `units` toi
+  .i le se jdima cu du lo nu le klani be lo jgena cu drani ca le romoi pagbu po'o
   .i ro ju'agri cu ponse pa stuzi po'o .a no stuzi poi le gerna cu sisti bu'u ke'a
   .i ro ju'agri cu krasi pa pagbu be le pixra Verified by `browser/suite_editor.nim`.
   .i le se jdima cu du lo nu pa jufra poi pa kunti linji cu katna ke'a cu binxo re jufra
@@ -3955,6 +3958,9 @@ ni'o **le gunka cu tcidu ro ju'agri pa roi gi'e ralte ro ju'agri poi pu se tcidu
       le selci'a ne'i `JavaScript` Verified by `suites/test_editor.nim`.
   .i pa pagbu cu se benji ba lo nu tcidu pa ju'agri Verified by `browser/suite_editor.nim`.
   .i le gunka cu tcidu ro ju'agri poi se viska pu ro drata Verified by `browser/suite_editor.nim`.
+  .i le papri cu facki le se viska ta'i le stuzi be lo pagbu gi'e sisku no dacti bu'u pa stuzi
+      Verified by `browser/suite_editor.nim`.
+  .i ba pa nu ciska pa nu sisku cu temci `10 ms` ne'i `headless Chromium` de'i `2026-12-18`
   .i le gunka cu benji le bavla'i pagbu ba lo nu le papri cu pixra le romoi pagbu to `#1430` toi
 
 ni'o **pa ju'agri poi le gunka na pu tcidu ke'a cu pagbu pa pagbu poi vasru no valsi to
@@ -3967,8 +3973,9 @@ ni'o **pa ju'agri poi le gunka na pu tcidu ke'a cu pagbu pa pagbu poi vasru no v
   .i pa pagbu cu vasru le linji pe `NIF` pe ro ju'agri poi se tcidu
       Verified by `browser/suite_editor.nim`.
   .i le selci'a be fi `NIF` cu denpa le se spuda poi mulno Verified by `browser/suite_editor.nim`.
-  .i de'i `2026-12-18` ne'i `headless Chromium` le pamoi linji cu se pixra ze'a `135 ms` ce
-      `154 ms` ce `198 ms` ce `342 ms` ca `3de7aeed4`
+  .i de'i `2026-12-18` ne'i `headless Chromium` le pamoi linji cu se pixra ze'a `110 ms` ce
+      `120 ms` ce `137 ms` ce `166 ms` ca `dec9c50be`
+  .i ca ro klani le cpedu cu se benji ze'a lo temci poi jbini `47 ms` ce `64 ms`
   .i le klani be lo valsi be'o pe le selci'a cu du `7` ce `1100` ce `16089` ce `66212`
   .i ro namcu cu midju lo ci namcu gi'e se merli va'o lo nu le tricu na se viska
 
@@ -3977,11 +3984,15 @@ ni'o **pa pagbu be lo se spuda cu vasru lo ju'agri poi le gunka na pu benji ke'a
   .i pa pagbu cu na zmadu `LENGTH_PART_MOST` .e pa ju'agri Verified by `browser/suite_editor.nim`.
   .i pa pixra cu pixra lo pagbu poi zmadu `LOADS_FRAME_MOST` no roi
       Verified by `browser/suite_editor.nim`.
+  .i le papri cu tcidu le stuzi be ro pagbu pa roi po'o ca pa pixra
+      Verified by `browser/suite_editor.nim`.
   .i le se jdima cu du lo nu pa pagbu poi jibni cu claxu lo linji ze'a so'u pixra
-  .i ca `3de7aeed4` le traji clani pixra cu du `317 ms` ca lo nu tcidu le selfi'i gi'e muvdu
+  .i ca `dec9c50be` le traji clani pixra cu du `183 ms` ca lo nu tcidu le selfi'i gi'e muvdu
+  .i 143 le 690 pixra cu zmadu `50 ms`
 
 ni'o **le papri cu vasru le selfi'i pe `Alice` va'o lo nu le stopapri cu zvati to `#1382D7` toi**
     Verified by `suites/test_samples.nim`.
+  .i le batke cu cpedu lo nu tcidu pu lo nu pixra le selci'a Verified by `browser/suite_editor.nim`.
   .i le batke be le selfi'i cu jarco le selci'a ca le nu samcu'a gi'e na denpa lo nu tcidu
       Verified by `browser/suite_editor.nim`.
 
@@ -4989,11 +5000,13 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
   .i se ki'u bo le gerna cu to'e curmi zoi gy. zo €5 cu valsi .gy. .e zoi gy. zo ½ cu valsi .gy.
       Verified by `suites/test_prose.nim`.
   .i `Architect` jdice no da fi le nu zo zo sitna ro valsi pe le sinxa
-- ny.mai **lo temci be lo nu pixra le pamoi linji cu zenba ca lo nu le se ciska cu zenba**
+- ny.mai **lo temci be pa pixra cu zenba ca lo nu le se ciska cu zenba**
+  .i ro pagbu be lo se spuda cu zbasu ro liste pe `Lookups` .e ro pagbu pe le se tcidu
+      to `indexed` .e `units` toi
   .i ro ju'agri poi darno cu ponse pa dacti to `placeheld` toi
-  .i le gunka cu fukpi ro lerfu pa roi pu le pamoi pagbu to `unitsByByte` toi
-  .i pa nu cenba cu basti ro pagbu poi vasru lo valsi to `spansFresh` toi
-  .i ca `3de7aeed4` ri se tcidu ze'a `94 ms` ce `572 ms` ce `155 ms` bu'u le krasi ce le midju ce
-      le fanmo be le selfi'i gi'e se tcidu ze'a `42 ms` bu'u lo selci'a be `1100` valsi
-  .i lo cumki cu du lo nu pa dacti cu basti ro ju'agri poi darno
+  .i ca `dec9c50be` `indexed` cu temci `1433 ms` ne'i ro pixra poi zmadu `50 ms` ca lo nu muvdu
+  .i le traji clani pixra ba pa batke bu'u le midju be le selfi'i cu temci `367 ms`
+  .i pa nu cenba cu se tcidu ze'a `72 ms` ce `145 ms` ce `170 ms` bu'u le krasi ce le midju ce
+      le fanmo be le selfi'i gi'e se tcidu ze'a `37 ms` bu'u lo selci'a be `1100` valsi
+  .i lo cumki cu du lo nu ro liste pe `Lookups` cu se zbasu pa ju'agri pa roi
   .i `Architect` jdice no da
