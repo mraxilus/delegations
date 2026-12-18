@@ -3522,6 +3522,8 @@ of 100 characters, which `line-width` holds (X.1).
 - The Architect ruled on #1490 (D1 b) that the bound of 100 holds the width of a line, and not the
   characters of a sentence. So a sentence of two short lines passes, whatever its count of
   characters. Two lines keep a continuation rare (VI.2), since each sentence wraps once at most.
+- The text of VI.2 still bounds a sentence by 100 characters. So the rule and the charter disagree
+  until the root curator changes that text (#1493).
 - Rejected: no bound on a sentence, with the bound of a line alone. Then nothing keeps a
   continuation rare.
 - Rejected: a bound of 100 characters on the text of a sentence, with its lines joined. The ruling
@@ -3544,13 +3546,15 @@ of 100 characters, which `line-width` holds (X.1).
 - A line that holds a code string alone counts as no line of the sentence (`isCodeString`). A code
   string is a span in backticks or a URL, as the ruling on #1272 (D1 b) gave for the old bound. So
   a long code string on a line of its own forces no report.
-- A bracket or a double quote before the code string stands aside. So do a closing mark, a bracket
-  and a double quote after it. A line that opens with `[` holds no prose already, so a square
-  bracket needs no case.
-- A span opens and closes with one run of backticks, as a span in double backticks does. A line
-  that holds two spans holds prose between them.
-- A URL opens with its scheme, letters before `://`, and holds no space. So a word glued before it,
-  as in `see:https://…`, or a word after it holds prose.
+- A round or a square bracket, or a double quote, before the code string stands aside. So do a
+  closing mark, a bracket and a double quote after it.
+- A span opens and closes with one run of backticks, and holds no run as long inside. So a span in
+  double backticks may hold a backtick. A line that holds two spans holds prose between them.
+- A URL opens with its scheme and holds no space. A scheme is a letter, then letters, digits, `+`,
+  `-` or `.`, as RFC 3986 gives (3.1). So a word joined before it by another mark, as in
+  `see:https://…`, holds prose, and so does a word after it.
+- Cost: a word glued before a scheme with no mark, as in `seehttps://…`, reads as a part of the
+  scheme.
 - Cost: a code string beside a word on its line counts that line. The hand then moves the word, or
   puts the code string on a line of its own.
 - A span in backticks is a code string wherever double quotes stand, since it reads before them
@@ -3563,7 +3567,8 @@ of 100 characters, which `line-width` holds (X.1).
 - The rule is fast (`## Classes of rules`), so each caller of the library takes its findings. The
   static pass of `curator/audit` reads it beside the form of a claim (`## Prose` there).
 - Verified by `suites/test_sentences.nim`. Each of 22 breaks of the rule fails a test there, by
-  script on the code of `d8f4030f2`, 2026-12-18.
+  script on the code of `d8f4030f2`, 2026-12-18. The test walks each mark that may stand beside a
+  code string, and each form of scheme.
 - The breaks drop the exemption of a code string, the bracket and the marks around it, and the
   quote before a span. They drop the check of one span, the run of backticks, the scheme of a URL
   and its guard against a space.
@@ -3574,16 +3579,16 @@ of 100 characters, which `line-width` holds (X.1).
 - They move the bound to three. They drop each end of a sentence: inside a line, at a line that
   ends one, and before a shallower line. They drop the mask of backticks, the skip of a bullet
   marker, the skip of lines with no prose, and the guard of the chain.
-- Counted by the command line, built at `44bb3a8fa` for the bound of characters, 2026-12-18. For
-  the bound of lines it is built at `94d52a2b8` and at `d8f4030f2`, and both give each count of the
-  table. Each run takes `--check --rules:sentence-width` over `contributor`, `curator` and
-  `koch.nim`.
+- Counted on the tree of `1831307a1`, 2026-12-18, by the command line. It is built at `bdb400d54`
+  for the bound of characters, and at `1831307a1` and `3fc1a2492` for the bound of lines. Both
+  builds of the bound of lines give each count of the table. Each run takes
+  `--check --rules:sentence-width` over `contributor`, `curator` and `koch.nim`.
 - The command line reads `ricysoho`, and the static pass reads no sentence there, since it keeps
   its own language (`isProseOwn` of `curator/audit`).
 
 | Project | Bound of 100 characters | Bound of two lines |
 | --- | ---: | ---: |
-| `contributor/bangu/ricysoho` | 2,244 | 1,671 |
+| `contributor/bangu/ricysoho` | 2,341 | 1,725 |
 | `contributor/bangu/rictadni` | 0 | 0 |
 | `contributor/ronri/pga_benchmark` | 0 | 2 |
 | `contributor/ronri/pga_visualiser` | 0 | 1 |
@@ -3598,6 +3603,8 @@ of 100 characters, which `line-width` holds (X.1).
 - Each of the 26 findings outside `ricysoho` opens inside its first line. A count that leaves
   that line out gives none of them. The Architect ruled on #1490 (D2 a) that the line counts, so
   each of those sentences wraps twice and stays a finding.
+- The static pass holds those 26 findings apart until each project next moves (`CURATOR.md`, duty
+  3). An issue on each project quotes its findings: #1506, #1507 and #1508.
 - Cost: a claim that runs on to a capitalised line of its step joins it, as comment form reads a
   wrap. So two claims read as one sentence where the hand closed the first with no mark.
 - Cost: a mark inside a line before a lowercase word, as `etc. and`, ends no sentence there.
