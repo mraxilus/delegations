@@ -1286,14 +1286,22 @@ func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
     )
 
 
+func isJudgement*(claim: Claim): bool =
+  ## Decide whether claim is judgement of delegate: neither number nor pick.
+  claim.number.isNone and claim.kind != KIND_PICK
+
+
 func mapClaims*(claims: var seq[Claim]; earlier: openArray[Claim]) =
   ## Give each judgement of claims figure that map of earlier claims gives its form (#1515).
   ##   Map reads last judgements of each form (`windowForms`), and none of claims it maps.
   ##     So log scores map as it stood before outcome of each claim, out of sample.
+  ##   Judgement of bullets has no cell of form, so it maps by form of its words, as older row does.
+  ##     Its field of form stays unspecified, so log keeps form of column apart from form of words.
   let map = earlier.judgementsScored.windowForms.fitMap
   for claim in claims.mitems:
-    if claim.number.isSome or claim.form == FormClaim.Unspecified: continue
-    claim.confidence_mapped = map.mapped(claim.form, claim.confidence)
+    if not claim.isJudgement: continue
+    let form = (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.formWords)
+    claim.confidence_mapped = map.mapped(form, claim.confidence)
 
 
 proc logStop*(
@@ -1320,7 +1328,7 @@ proc logStop*(
 
     # Give each judgement figure of map that earlier rows of tree fit, read only where one waits.
     #   Log that reads no way leaves map of no claim, so stop still writes rows.
-    if claims.anyIt(it.form != FormClaim.Unspecified):
+    if claims.anyIt(it.isJudgement):
       claims.mapClaims(try: root.claimsTree except IOError, OSError, ValueError: @[])
     appendClaims(root, branch, waiting, claims)
   except IOError, OSError:
