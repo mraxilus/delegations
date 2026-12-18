@@ -754,10 +754,18 @@ let LUT_NAME_BY_INK* = block:
   lut
 
 
-func colour*(ink: Ink): lent Rgba = LUT_RGBA_BY_INK[ink]
-  ## Read colour of ink.
-  ##   Borrowed, not returned by value.
-  ##     JS backend deep-copied entry per call, once per object per frame (Art. VII.1).
+when defined(js):
+  template colour*(ink: Ink): Rgba =
+    ## Read colour of ink, in place in its table.
+    ##   Template on JS backend, as `scene.geometryAt` is: `lent` func there builds its default.
+    ##     Default is fresh `Rgba` for each call; frame reads about one for each object drawn.
+    ##   Table is `const`, so write through it fails to compile with no `block`.
+    ##     JS hands slot on uncopied, and `let` of it aliases (read in JS).
+    LUT_RGBA_BY_INK[ink]
+else:
+  func colour*(ink: Ink): lent Rgba = LUT_RGBA_BY_INK[ink]
+    ## Read colour of ink.
+    ##   Borrowed, not returned by value: `lent` on C backend is pointer, and builds nothing.
 
 
 func fade*(base: Rgba, alpha: float32): Rgba =
