@@ -111,7 +111,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, os, sequtils, sets, strformat, strutils, tables]
+import std/[options, os, sequtils, sets, strformat, strutils, tables]
 from std/unicode import runeLen
 import ./[checks, commits, domains, findings, hooks, sums_exact, tree]
 
@@ -1120,11 +1120,6 @@ func rowsTaken(text, branch: string): seq[string] =
   text.splitLines.filterIt(it.startsWith(OPENING_ROW) and it.projectLine in projects)
 
 
-func projectsWaiting(text: string): seq[string] =
-  ## Read project of each row of log text, once each, in order of name.
-  text.splitLines.filterIt(it.startsWith(OPENING_ROW)).mapIt(it.projectLine).deduplicate.sorted
-
-
 proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string] =
   ## Move each row of file `waiting` that branch takes, and whose key its log lacks, into that log.
   ##   Count rows moved, with path of log from root.
@@ -1275,20 +1270,22 @@ proc claimsMoved*(root, branch, waiting: string): tuple[code: int, line: string]
   ##     Else code is 1, and line names each cause that holds commit back.
   ##     Rows of other project stay, and file goes once it holds none (`removeRows`).
   ##   Rows that log holds and `HEAD` lacks commit too, and line says so.
-  ##   Checkout outside grammar takes none, so its line counts rows that wait, with their projects.
+  ##   Checkout outside grammar takes none, so its line counts rows of its project that wait.
   ##     Code is 1 only where some do (#1117).
+  ##     Rows of other project refuse nothing there, since that checkout cannot move them.
   ##   Line names file that `claims` reads alone.
   ##     Stop writes with branch of root checkout, which can differ from checkout that runs
   ##         `claims`.
   let
     path = moveClaims(root, branch, waiting).path
     text = (if fileExists(waiting): readFile(waiting) else: "")
-    rows = text.rowsLog
   if path.len == 0:
-    if rows == 0: return (0, "No row waits in `" & waiting & "`.")
-    return (1, $rows & " row(s) wait in `" & waiting & "`, with project `" &
-      text.projectsWaiting.join("`, `") & "`; run `nim r koch claims` on work branch of each " &
-      "project to move them; got `" & branch & "`.")
+    let
+      project = branch.projectBranch
+      rows = text.splitLines.countIt(it.startsWith(OPENING_ROW) and it.projectLine == project)
+    if rows == 0: return (0, "No row of project `" & project & "` waits in `" & waiting & "`.")
+    return (1, $rows & " row(s) of project `" & project & "` wait in `" & waiting & "`; run " &
+      "`nim r koch claims` on work branch of that project to move them; got `" & branch & "`.")
 
   # Commit log, then free `waiting` of rows of branch only where `HEAD` holds each.
   let
