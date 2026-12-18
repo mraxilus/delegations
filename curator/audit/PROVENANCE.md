@@ -4171,8 +4171,8 @@ missing reflection now, and each part refused again. Verified by `suites/test_ho
 
 **A block of tables gives each claim a row of its own, as D1 a of #1028 rules (comment
 7218520265).** The design is that of comment 7200557915, on comments 7194411522 and 7196051993.
-Each table takes the columns of its form, as `GUIDE.md` names them. `forecasts` reads each claim
-from its row, and its criterion from the row of the same number.
+Each table takes the columns of its form, as `GUIDE.md` names them, and each claim holds its
+criterion in its own row (#1466). The hook reads each claim and its criterion from its row.
 
 - A table is a run of lines that open with `|`, and the hook reads columns by name, in any order. So
   the bold label and sentence above a table read as no row. The claim is the whole cell of its text,
@@ -4180,8 +4180,7 @@ from its row, and its criterion from the row of the same number.
   holds `#`, `Judgement`, `Estimate @ 90%` or `Resolution criterion`, as `GUIDE.md` says, and
   refusals of one name them. Choice: `#` makes one, so a header one character off is refused.
 - At the stop of its turn, `findingsPrediction` refuses each part of a block that `GUIDE.md` lists.
-  Once each table holds its form and each row its number, it refuses a criterion of no claim or of
-  one named before. A block written again in the reply serves the call (comment 7027197745).
+  A block written again in the reply serves the call (comment 7027197745).
 - A block holds at most 5 judgements and 5 estimates (`D1 b` of #1413). It holds at least the three
   numbers and 2 claims beside them (`D2 c`). A count whose 5th and 50th stand at 0 does not rise, so
   a claim of none stays a judgement (`D3 a`). Only the numbers take tokens and cost (`D4 a`). They
@@ -4190,11 +4189,12 @@ from its row, and its criterion from the row of the same number.
 - Choice: a block after its call is no evidence, so the stop of the call is too late. The cells rise
   strictly, as a number that does not rise takes no score. A bullet and a row share keys of the log.
   Each bullet with no indent reads as a claim, one with no mark too (comment 7017902016), so one of
-  the basis is refused too. Claims meet criteria once each table holds its form, as a row read as
-  none reads as missing. Rejected: a check of the sentences, and a key of its own for each form.
+  the basis is refused too. Rejected: a check of the sentences, and a key of its own for each form.
+  Rejected too: a table of criteria apart (comment 7196051993), read by number, as #1466 rules.
 - Cost: an unmended block serves its call, and the log keeps one of a bullet and a row of one
-  number. A header with none of those columns, as `| No. | % | Judgements |`, reads as no table, so
-  its block takes findings. A block of bullets takes no count, so an older charter escapes it.
+  number. A header with none of those columns, as `| No. | % | Judgements |`, reads as no table.
+  A block of bullets takes no count, so an older charter escapes it. A block with criteria apart,
+  the form before #1466, takes one refusal, and later reads as one with no claim.
 - Verified by `suites/test_hooks.nim`: the case found, with no sentence, each refusal and each block
   written again, samples of `GUIDE.md`, and each order. It holds each column of a form dropped or a
   character off, and each that makes a table of claims or none. It holds each cell under `#` and
