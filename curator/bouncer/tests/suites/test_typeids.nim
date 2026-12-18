@@ -2,8 +2,12 @@
 ##   Each suite is section of specification or file of cases, and each assertion cites it.
 ##   Cases of `valid.yml` and `invalid.yml`, and both tables of Examples, are transcribed.
 ##     So suite reads no network; `PROVENANCE.md` gives date and sha256 of each file read.
-##   Typed reader and writer take prefix as static parameter, so each case names its type.
-##     Prefix that breaks section Type Prefix fails build, so `compiles` holds that law.
+##   Typed reader and writer take type that declares prefix, so suite declares type for each prefix.
+##     Prefix that breaks section Type Prefix fails build at its declaration, as `compiles` holds.
+##   Each error of build is read as text from compiler, on sources written to new folder.
+##     So test reads message caller meets, at its line, as knoller reads its own (`test_purity.nim`).
+##     Each build takes own cache, since cache Nim names after main module serves stale result.
+##     Cost: each such build takes about 1 s, unmeasured.
 ##   `{.all.}` reaches `flawPrefix` and `toSuffix`, so suite holds prefix and suffix apart.
 ##   Base32 is held against reference that splits 130 bits written as text (`toSuffixReference`).
 ##     Reference reads table of section Base32 Encoding, never `ALPHABET` of module.
@@ -14,7 +18,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, random, strutils, unittest]
+import std/[options, os, osproc, random, strutils, tempfiles, unittest]
 import ../../src/bouncer/[typeids {.all.}, uuids]
 import ./samples
 
@@ -89,6 +93,20 @@ const  #  Bound samples, and transcribe each case and table of specification.
     ("prefix-empty", "prefix_", Flaw.SuffixLength)
   ]
     ## Pair each case of `invalid.yml`, in its order, with flaw its description names.
+  PATH_UMBRELLA = currentSourcePath.parentDir.parentDir.parentDir / "src" / "bouncer"
+    ## Locate umbrella of library, as source of caller written to new folder imports it.
+
+type  #  Declare type for each prefix that cases of specification hold.
+  Empty {.prefix: "".} = object
+  Letter {.prefix: "a".} = object
+  User {.prefix: "user".} = object
+  Post {.prefix: "post".} = object
+  Prefix {.prefix: "prefix".} = object
+  PrefixUnderscore {.prefix: "pre_fix".} = object
+  MyType {.prefix: "my_type".} = object
+  MyTypeDoubled {.prefix: "my__type".} = object
+  LettersJoined {.prefix: "a_b_c".} = object
+  Longest {.prefix: PREFIX_EXAMPLE_LONGEST.} = object
 
 
 func isMatch(prefix: string): bool =
@@ -126,29 +144,50 @@ proc drawPrefix(generator: var Rand, length: Natural): string =
     result.add generator.sample(if is_edge: LETTERS_LOWERCASE else: CHARACTERS_SNAKE)
 
 
-template checkExample(prefix: static string, typeid: string) =
-  ## Check row of first table of Examples: text reads as TypeID of `prefix`, and writes back.
-  ##   Template, since `check` marks test that expands it, and type of row needs static prefix.
+template checkExample(id_type: typedesc, typeid: string) =
+  ## Check row of first table of Examples: text reads as TypeID of `id_type`, and writes back.
+  ##   Template, since `check` marks test that expands it, and row needs type of its prefix.
   check typeid.flaw.isNone  # Examples
-  check $typeid.toTypeId(TypeId[prefix]).get == typeid  # Examples
+  check $typeid.toTypeId(TypeId[id_type]).get == typeid  # Examples
 
 
-template checkCasesValid(prefix_type: static string, count_checked: untyped) =
-  ## Check each case of `valid.yml` of prefix `prefix_type` both ways, as header of file asks.
-  ##   Template, since `check` marks test that expands it, and type of case needs static prefix.
+template checkCasesValid(id_type: typedesc, count_checked: untyped) =
+  ## Check each case of `valid.yml` of prefix of `id_type` both ways, as header of file asks.
+  ##   Template, since `check` marks test that expands it, and case needs type of its prefix.
   for (typeid, prefix, text_uuid) in CASES_VALID:
-    if prefix != prefix_type: continue
-    let id = TypeId[prefix_type](uuid: text_uuid.toUuid.get)
-    check typeid.toTypeId(TypeId[prefix_type]) == some(id)  # `valid.yml`: header, 1
+    if prefix != TypeId[id_type].prefix: continue
+    let id = TypeId[id_type](uuid: text_uuid.toUuid.get)
+    check typeid.toTypeId(TypeId[id_type]) == some(id)  # `valid.yml`: header, 1
     check $id == typeid  # `valid.yml`: header, 2
     inc count_checked
+
+
+template isDeclarable(text: static string): bool =
+  ## Tell whether type that declares prefix `text` builds.
+  ##   Template, since `compiles` reads type section of block where it expands.
+  compiles((block:
+    type Declared {.prefix: text.} = object
+    discard))
+
+
+proc build(sources: openArray[(string, string)], command: string): string =
+  ## Write each source into new folder, run compiler on last, and give last line it prints.
+  ##   Folder is cut from each path, so line reads as caller meets it, as `bad.nim(3, 25) Error: …`.
+  ##   Build takes cache of its own folder (header).
+  let directory = createTempDir("bouncer_", "_build")
+  defer: removeDir(directory)
+  for (name, source) in sources: writeFile(directory / name, source)
+  let (output, _) = execCmdEx(getCurrentCompilerExe().quoteShell & " " & command &
+    " --hints:off --warnings:off --nimcache:" & (directory / "cache").quoteShell & " " &
+    (directory / sources[^1][0]).quoteShell)
+  output.strip.splitLines[^1].replace(directory & DirSep, "")
 
 
 
 suite "Specification":
   test "TypeID writes prefix, separator, then suffix":
     for uuid in drawUuids(SAMPLES, SEED):
-      check $TypeId["user"](uuid: uuid) == "user_" & uuid.toSuffixReference  # Specification
+      check $TypeId[User](uuid: uuid) == "user_" & uuid.toSuffixReference  # Specification
 
 
 
@@ -165,8 +204,8 @@ suite "Length Constraints":
 
   test "shortest and longest TypeID hold 26 and 90 characters":
     let
-      text_shortest = $TypeId[""](uuid: Uuid())
-      text_longest = $TypeId[PREFIX_EXAMPLE_LONGEST](uuid: Uuid())
+      text_shortest = $TypeId[Empty](uuid: Uuid())
+      text_longest = $TypeId[Longest](uuid: Uuid())
     check text_shortest.len == LENGTH_TYPEID_MIN  # Length Constraints: minimum
     check text_longest.len == LENGTH_TYPEID_MAX  # Length Constraints: maximum
 
@@ -193,13 +232,13 @@ suite "Type Prefix":
 
 
   test "Examples: each TypeID of first table reads and writes back":
-    checkExample("", "01h5fskfsk4fpeqwnsyz5hj55t")
-    checkExample("user", "user_01h5fskfsk4fpeqwnsyz5hj55t")
-    checkExample("my_type", "my_type_01h5fskfsk4fpeqwnsyz5hj55t")
-    checkExample("a_b_c", "a_b_c_01h5fskfsk4fpeqwnsyz5hj55t")
-    checkExample("my__type", "my__type_01h5fskfsk4fpeqwnsyz5hj55t")
-    checkExample("a", "a_01h5fskfsk4fpeqwnsyz5hj55t")
-    checkExample(PREFIX_EXAMPLE_LONGEST, PREFIX_EXAMPLE_LONGEST & "_01h5fskfsk4fpeqwnsyz5hj55t")
+    checkExample(Empty, "01h5fskfsk4fpeqwnsyz5hj55t")
+    checkExample(User, "user_01h5fskfsk4fpeqwnsyz5hj55t")
+    checkExample(MyType, "my_type_01h5fskfsk4fpeqwnsyz5hj55t")
+    checkExample(LettersJoined, "a_b_c_01h5fskfsk4fpeqwnsyz5hj55t")
+    checkExample(MyTypeDoubled, "my__type_01h5fskfsk4fpeqwnsyz5hj55t")
+    checkExample(Letter, "a_01h5fskfsk4fpeqwnsyz5hj55t")
+    checkExample(Longest, PREFIX_EXAMPLE_LONGEST & "_01h5fskfsk4fpeqwnsyz5hj55t")
 
 
   test "Examples: each TypeID of second table reads as flaw its reason names":
@@ -207,26 +246,25 @@ suite "Type Prefix":
       check typeid.flaw == some(flaw_reason)  # Examples: second table
 
 
-  test "prefix that breaks section fails build at each routine that reads it":
-    check compiles(TypeId["user"].prefix)  # Type Prefix
-    check not compiles(TypeId["User"].prefix)  # Type Prefix: no uppercase letters
-    check not compiles(TypeId["us3r"].prefix)  # Type Prefix: no digits
-    check not compiles(TypeId["_user"].prefix)  # Type Prefix: start with `[a-z]`
-    check not compiles(TypeId["user_"].prefix)  # Type Prefix: end with `[a-z]`
-    check not compiles(TypeId[PREFIX_EXAMPLE_LONGEST&"l"].prefix)  # Type Prefix: at most 63
-    check not compiles($TypeId["_user"]())  # Type Prefix
-    check not compiles(SUFFIX_EXAMPLE.toTypeId(TypeId["_user"]))  # Type Prefix
-    check not compiles(initTypeId(TypeId["_user"]))  # Type Prefix
+  test "prefix that breaks section fails build at its declaration":
+    check isDeclarable("user")  # Type Prefix
+    check isDeclarable("")  # Type Prefix: prefix may be empty
+    check not isDeclarable("User")  # Type Prefix: no uppercase letters
+    check not isDeclarable("us3r")  # Type Prefix: no digits
+    check not isDeclarable("_user")  # Type Prefix: start with `[a-z]`
+    check not isDeclarable("user_")  # Type Prefix: end with `[a-z]`
+    check isDeclarable(PREFIX_EXAMPLE_LONGEST)  # Type Prefix: at most 63
+    check not isDeclarable(PREFIX_EXAMPLE_LONGEST & "l")  # Type Prefix: at most 63
 
 
 
 suite "Separator":
   test "separator stands only where prefix is not empty":
     for uuid in drawUuids(SAMPLES, SEED):
-      let text = $TypeId[""](uuid: uuid)
+      let text = $TypeId[Empty](uuid: uuid)
       check '_' notin text  # Separator: omitted
       check ('_' & text).flaw == some(Flaw.Separator)  # Separator: omitted
-      check $TypeId["user"](uuid: uuid) == "user_" & text  # Separator
+      check $TypeId[User](uuid: uuid) == "user_" & text  # Separator
 
 
 
@@ -235,8 +273,8 @@ suite "UUID Suffix":
     for uuid in drawUuids(SAMPLES, SEED):
       let suffix = uuid.toSuffixReference
       check uuid.toSuffix == suffix  # Base32 Encoding
-      check $TypeId[""](uuid: uuid) == suffix  # Base32 Encoding
-      check suffix.toTypeId(TypeId[""]) == some(TypeId[""](uuid: uuid))  # Base32 Encoding
+      check $TypeId[Empty](uuid: uuid) == suffix  # Base32 Encoding
+      check suffix.toTypeId(TypeId[Empty]) == some(TypeId[Empty](uuid: uuid))  # Base32 Encoding
 
 
   test "Base32 Encoding: each symbol of table, and no other character, reads at each place":
@@ -251,11 +289,11 @@ suite "UUID Suffix":
           else: none(Flaw)
         check suffix.flaw == flaw_section  # Separator; Base32 Encoding: alphabet, first character
         if flaw_section.isSome: continue
-        check suffix.toTypeId(TypeId[""]).get.uuid.toSuffixReference == suffix  # Base32 Encoding
+        check suffix.toTypeId(TypeId[Empty]).get.uuid.toSuffixReference == suffix  # Base32 Encoding
 
 
   test "Base32 Encoding: maximum suffix holds 128 bits of one":
-    let typeid_max = "7zzzzzzzzzzzzzzzzzzzzzzzzz".toTypeId(TypeId[""])
+    let typeid_max = "7zzzzzzzzzzzzzzzzzzzzzzzzz".toTypeId(TypeId[Empty])
     check typeid_max.isSome  # Base32 Encoding: maximum
     check typeid_max.get.uuid.toBinary == '1'.repeat(128)  # Base32 Encoding: maximum
 
@@ -265,25 +303,25 @@ suite "Compatibility with UUID":
   test "each new TypeID decodes to UUIDv7":
     for _ in 1..SAMPLES_NOW:
       let
-        text = $initTypeId(TypeId["user"])
-        bits = text.toTypeId(TypeId["user"]).get.uuid.toBinary
+        text = $initTypeId(TypeId[User])
+        bits = text.toTypeId(TypeId[User]).get.uuid.toBinary
       check bits[48..51] == "0111"  # Compatibility with UUID: version 7
       check bits[64..65] == "10"  # Compatibility with UUID: variant
 
 
   test "UUID of any version and variant reads and writes back":
     for uuid in drawUuids(SAMPLES, SEED):
-      let id = TypeId["user"](uuid: uuid)
-      check toTypeId($id, TypeId["user"]) == some(id)  # Compatibility with UUID: other variants
+      let id = TypeId[User](uuid: uuid)
+      check toTypeId($id, TypeId[User]) == some(id)  # Compatibility with UUID: other variants
 
 
 
 suite "valid.yml":
   test "each case reads to its prefix and UUID, and writes back, through its type":
     var count_checked = 0
-    checkCasesValid("", count_checked)
-    checkCasesValid("prefix", count_checked)
-    checkCasesValid("pre_fix", count_checked)
+    checkCasesValid(Empty, count_checked)
+    checkCasesValid(Prefix, count_checked)
+    checkCasesValid(PrefixUnderscore, count_checked)
     check count_checked == CASES_VALID.len  # `valid.yml`: each case
 
 
@@ -296,7 +334,7 @@ suite "valid.yml":
     for _ in 1..SAMPLES_TEXT:
       var text = "user_" & generator.sample(LUT_SYMBOL_BY_VALUE.toOpenArray(0, 7))
       for _ in 2..GROUPS_SUFFIX: text.add generator.sample(LUT_SYMBOL_BY_VALUE)
-      check $text.toTypeId(TypeId["user"]).get == text  # `valid.yml`: header
+      check $text.toTypeId(TypeId[User]).get == text  # `valid.yml`: header
 
 
 
@@ -305,35 +343,104 @@ suite "invalid.yml":
     for (name, typeid, flaw_description) in CASES_INVALID:
       checkpoint "invalid.yml: " & name
       check typeid.flaw == some(flaw_description)  # `invalid.yml`
-      check typeid.toTypeId(TypeId["prefix"]).isNone  # `invalid.yml`
-      check typeid.toTypeId(TypeId[""]).isNone  # `invalid.yml`
+      check typeid.toTypeId(TypeId[Prefix]).isNone  # `invalid.yml`
+      check typeid.toTypeId(TypeId[Empty]).isNone  # `invalid.yml`
 
 
 
 suite "Internal: Typed Identifier":
   test "valid text of other type reads as flaw `PrefixOther`, and as no TypeID":
-    let text = $TypeId["user"](uuid: Uuid())
-    check text.flaw(TypeId["user"]).isNone  # Type Prefix: type of ID
-    check text.flaw(TypeId["post"]) == some(Flaw.PrefixOther)  # Type Prefix: type of ID
-    check text.toTypeId(TypeId["post"]).isNone  # Type Prefix: type of ID
-    check text.toTypeId(TypeId[""]).isNone  # Type Prefix: type of ID
-    check SUFFIX_EXAMPLE.flaw(TypeId["user"]) == some(Flaw.PrefixOther)  # Type Prefix: type of ID
+    let text = $TypeId[User](uuid: Uuid())
+    check text.flaw(TypeId[User]).isNone  # Type Prefix: type of ID
+    check text.flaw(TypeId[Post]) == some(Flaw.PrefixOther)  # Type Prefix: type of ID
+    check text.toTypeId(TypeId[Post]).isNone  # Type Prefix: type of ID
+    check text.toTypeId(TypeId[Empty]).isNone  # Type Prefix: type of ID
+    check SUFFIX_EXAMPLE.flaw(TypeId[User]) == some(Flaw.PrefixOther)  # Type Prefix: type of ID
 
 
   test "identifier of one type where other is asked fails build":
-    var id = TypeId["user"]()
-    check compiles((id = TypeId["user"]()))  # Type Prefix: type of ID
-    check not compiles((id = TypeId["post"]()))  # Type Prefix: type of ID
-    check compiles(id == TypeId["user"]())  # Type Prefix: type of ID
-    check not compiles(id == TypeId["post"]())  # Type Prefix: type of ID
+    var id = TypeId[User]()
+    check compiles((id = TypeId[User]()))  # Type Prefix: type of ID
+    check not compiles((id = TypeId[Post]()))  # Type Prefix: type of ID
+    check compiles(id == TypeId[User]())  # Type Prefix: type of ID
+    check not compiles(id == TypeId[Post]())  # Type Prefix: type of ID
 
 
-  test "type of prefix that breaks section builds; routine reading its prefix fails build":
-    check compiles(TypeId["_user"](uuid: Uuid()))  # Type Prefix
-    check not compiles($TypeId["_user"](uuid: Uuid()))  # Type Prefix
+  test "type that declares no prefix builds; routine reading its prefix fails build":
+    type Bare = object
+    check compiles(TypeId[Bare](uuid: Uuid()))
+    check not compiles($TypeId[Bare](uuid: Uuid()))
+    check not compiles(SUFFIX_EXAMPLE.toTypeId(TypeId[Bare]))
+    check not compiles(initTypeId(TypeId[Bare]))
 
 
   test "first rule text breaks is named, in order of `Flaw`":
     check ("PREFIX_" & '8'.repeat(26)).flaw == some(Flaw.PrefixCharacter)  # Type Prefix
     check ("prefix_" & 'U'.repeat(30)).flaw == some(Flaw.SuffixCharacter)  # UUID Suffix
     check ("prefix_" & '8'.repeat(25)).flaw == some(Flaw.SuffixLength)  # UUID Suffix
+
+
+  test "two types of one name in two modules each read own prefix, by name of module":
+    let
+      import_umbrella = "import \"" & PATH_UMBRELLA & "\""
+      line = build(
+        [
+          ("users.nim", import_umbrella & "\n\ntype User* {.prefix: \"user\".} = object\n"),
+          ("admins.nim", import_umbrella & "\n\ntype User* {.prefix: \"admin\".} = object\n"),
+          ("main.nim", import_umbrella & ", ./users, ./admins\n\n" &
+            "var id = TypeId[users.User]()\n" &
+            "echo $id, \" \", $TypeId[admins.User](), \" \", compiles((id = TypeId[admins.User]()))\n")
+        ],
+        command = "c -r"
+      )
+    check line == "user_" & '0'.repeat(26) & " admin_" & '0'.repeat(26) & " false"  # Type Prefix
+
+
+  test "types of two modules that import each other hold IDs of each other":
+    let
+      import_umbrella = "import \"" & PATH_UMBRELLA & "\""
+      line = build(
+        [
+          ("users.nim", import_umbrella & ", ./posts {.cyclic.}\n\n" &
+            "type User* {.prefix: \"user\".} = object\n  pinned*: TypeId[Post]\n"),
+          ("posts.nim", import_umbrella & ", ./users {.cyclic.}\n\n" &
+            "type Post* {.prefix: \"post\".} = object\n  author*: TypeId[User]\n"),
+          ("main.nim", import_umbrella & ", ./users, ./posts\n\n" &
+            "let (post, user) = (Post(), User())\necho $post.author, \" \", $user.pinned\n")
+        ],
+        command = "c -r"
+      )
+    check line == "user_" & '0'.repeat(26) & " post_" & '0'.repeat(26)  # Type Prefix
+
+
+  test "each error of build says what is wrong, then how to fix it, at line of caller":
+    let header = "import \"" & PATH_UMBRELLA & "\"\n\n"
+    for (source, line) in [
+      (
+        "type Account {.prefix: \"Account\".} = object\n",
+        "bad.nim(3, 24) Error: TypeID prefix \"Account\" is not valid: it holds 'A', but a " &
+          "prefix holds only the lowercase letters a to z and '_'. Write {.prefix: \"account\".} " &
+          "instead."
+      ),
+      (
+        "type Account {.prefix: \"_user\".} = object\n",
+        "bad.nim(3, 24) Error: TypeID prefix \"_user\" is not valid: it starts with '_', but a " &
+          "prefix cannot start or end with '_'. Write {.prefix: \"user\".} instead."
+      ),
+      (
+        "type Account {.prefix: \"" & 'a'.repeat(64) & "\".} = object\n",
+        "bad.nim(3, 24) Error: TypeID prefix \"" & 'a'.repeat(64) & "\" is not valid: it has 64 " &
+          "characters, but a prefix has at most 63. Write a prefix of 63 characters or fewer."
+      ),
+      (
+        "let text = \"user\"\ntype Account {.prefix: text.} = object\n",
+        "bad.nim(4, 24) Error: TypeID prefix must be a string literal or a constant, as " &
+          "{.prefix: \"user\".}."
+      ),
+      (
+        "type Comment = object\n\necho $initTypeId(TypeId[Comment])\n",
+        "bad.nim(3, 6) Error: type 'Comment' declares no TypeID prefix, so no routine can write " &
+          "or read its IDs. Declare one after its name, as: Comment {.prefix: \"comment\".}"
+      )
+    ]:
+      check build([("bad.nim", header & source)], command = "check") == line  # Type Prefix

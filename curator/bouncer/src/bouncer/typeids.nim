@@ -1,20 +1,31 @@
 ## Read, write and make TypeID of specification 0.3.0: prefix of type, then UUID in base32.
 ##
-##   |-----------------|---------------------|---------------------------------------------|
-##   | Code            | TypeID 0.3.0        | Section                                     |
-##   |-----------------|---------------------|---------------------------------------------|
-##   | `TypeId[P]`     | typeid              | Specification                               |
-##   | `P`, `prefix`   | type prefix         | Type Prefix                                 |
-##   | `SEPARATOR`     | separator `_`       | Separator                                   |
-##   | `uuid`          | UUID suffix         | UUID Suffix                                 |
-##   | `ALPHABET`      | base32 alphabet     | Base32 Encoding: table of value and symbol  |
-##   | `Flaw`          | each rule of text   | Type Prefix, Separator, UUID Suffix         |
-##   |-----------------|---------------------|---------------------------------------------|
+##   |------------------------|---------------------|---------------------------------------------|
+##   | Code                   | TypeID 0.3.0        | Section                                     |
+##   |------------------------|---------------------|---------------------------------------------|
+##   | `TypeId[T]`            | typeid              | Specification                               |
+##   | `{.prefix.}`, `prefix` | type prefix         | Type Prefix                                 |
+##   | `SEPARATOR`            | separator `_`       | Separator                                   |
+##   | `uuid`                 | UUID suffix         | UUID Suffix                                 |
+##   | `ALPHABET`             | base32 alphabet     | Base32 Encoding: table of value and symbol  |
+##   | `Flaw`                 | each rule of text   | Type Prefix, Separator, UUID Suffix         |
+##   |------------------------|---------------------|---------------------------------------------|
 ##
-##   Prefix is static parameter of type, as `TypeId["user"]` is.
-##     So identifier of one type where other is asked fails build, and prefix takes no byte.
-##     Prefix that breaks section Type Prefix fails build at first routine reading it (`prefix`).
+##   Type declares its prefix beside its name, as `type User* {.prefix: "user".} = object` does.
+##     So `TypeId[User]` is keyed by type itself, as ruling of #1454D5 asks.
+##     Name of type resolves as each name of Nim does, so two types of one name take module.
+##       I.e. `TypeId[users.User]` and `TypeId[admins.User]` are two types.
+##     Two modules whose types hold IDs of each other import each other with `{.cyclic.}`.
+##     Identifier of one type where other is asked fails build, and prefix takes no byte.
 ##     Cost: prefix read from text at run time has no type; `flaw` names it, and caller picks type.
+##   Each build error is one error of Nim, at line of caller, as ruling of #1454D6 asks.
+##     It says what is wrong, then how to fix it.
+##     Prefix that breaks section Type Prefix fails at its own text (`prefix` macro).
+##     Type that declares no prefix fails at its name, once first routine reads its prefix.
+##       Cost: compiler prints line of each instantiation above that error, and no library cuts it.
+##     Error of prefix stands in body of type, as `typeof` of block (`prefix` macro).
+##       Cost: odd form, since macro of pragma of type returns definition of type alone.
+##   Rules of text read prefix as text (`toText`, `reading`), so suite drives them over any prefix.
 ##   Text is read once (`reading`), and first rule it breaks is named, in order of `Flaw`.
 ##     Characters of suffix are read before its length, as each case of `invalid.yml` names cause.
 ##   Suffix holds 128 bits of any version and variant, as section Compatibility with UUID allows.
@@ -25,12 +36,12 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strutils]
+import std/[macros, options, strutils]
 import ./uuids {.all.}
 
 
 type  #  Define typed identifier, each rule its text can break, and what reader reads.
-  TypeId*[P: static string] = object  ## Define identifier of type whose prefix is `P`.
+  TypeId*[T] = object  ## Define identifier of type `T`, whose prefix `T` declares.
     uuid*: Uuid
 
   Flaw* {.pure.} = enum  ## Define each rule of TypeID that text can break, in order reader reads.
@@ -74,6 +85,10 @@ const  #  Spell text of TypeID (sections Type Prefix, Separator and Base32 Encod
 
 #[ Prefix ]#
 
+template prefixDeclared(text: static string) {.pragma.}
+  ## Mark type with prefix that passed section Type Prefix; `prefix` macro alone writes it.
+
+
 func flawPrefix(prefix: string): Option[Flaw] =
   ## Find first rule of section Type Prefix that prefix breaks; none for valid prefix.
   ##   Valid prefix matches `^([a-z]([a-z_]{0,61}[a-z])?)?$`, as section gives it.
@@ -84,11 +99,105 @@ func flawPrefix(prefix: string): Option[Flaw] =
   else: none(Flaw)
 
 
-func prefix*(t: typedesc[TypeId]): string =
-  ## Read prefix of type; build fails where it breaks section Type Prefix.
-  when t.P.flawPrefix.isSome:
-    {.error: "Prefix breaks section Type Prefix of TypeID 0.3.0; got `" & t.P & "`.".}
-  t.P
+func toPrefix(name: string): string =
+  ## Spell name as prefix: lowercase, and `_` where word of name ends.
+  ##   Capital after small letter or digit opens word, so `UserAccount` reads `user_account`.
+  ##   Each other character closes word, so `user-account` reads `user_account` too.
+  ##   No `_` follows `_`, and none closes prefix.
+  for i, c in name:
+    if c in {'A'..'Z'}:
+      if i > 0 and name[i-1] in {'a'..'z', '0'..'9'}: result.add SEPARATOR
+      result.add c.toLowerAscii
+    elif c in {'a'..'z'}: result.add c
+    elif result.len > 0 and result[^1] != SEPARATOR: result.add SEPARATOR
+  result.removeSuffix(SEPARATOR)
+
+
+func explain(prefix: string, flaw: Flaw): string =
+  ## Tell what in prefix breaks rule `flaw` names, then how to fix it, as error of build says.
+  ##   Fix names valid prefix where `toPrefix` gives one.
+  let
+    mended = prefix.toPrefix
+    fix =
+      if mended.len > 0 and mended.flawPrefix.isNone:
+        " Write {.prefix: \"" & mended & "\".} instead."
+      elif flaw == Flaw.PrefixLength:
+        " Write a prefix of " & $LENGTH_PREFIX_MAX & " characters or fewer."
+      else: ""
+  case flaw
+  of Flaw.PrefixLength:
+    "it has " & $prefix.len & " characters, but a prefix has at most " & $LENGTH_PREFIX_MAX & "." &
+      fix
+  of Flaw.PrefixEdge:
+    "it " & (if prefix[0] == SEPARATOR: "starts" else: "ends") &
+      " with '_', but a prefix cannot start or end with '_'." & fix
+  else:
+    let
+      c = prefix[prefix.find({char.low..char.high} - CHARACTERS_PREFIX)]
+      shown = if c in {' '..'~'}: "'" & c & "'" else: "a character that is not ASCII"
+    "it holds " & shown & ", but a prefix holds only the lowercase letters a to z and '_'." & fix
+
+
+proc refusal(message: string, at: NimNode): NimNode =
+  ## Build error pragma of Nim that stands at line and column of node `at`.
+  ##   Proc, since `copyLineInfo` writes node, which `strictFuncs` refuses in func.
+  result = nnkPragma.newTree(newColonExpr(ident"error", newLit(message)))
+  result.copyLineInfo(at)
+  result[0].copyLineInfo(at)
+
+
+macro prefix*(text: string, definition: untyped): untyped =
+  ## Declare prefix of type, as `type User* {.prefix: "user".} = object` does.
+  ##   Build fails at text where it breaks section Type Prefix, and error tells how to fix it.
+  ##   Text is literal or constant of string; other expression fails build too.
+  let
+    is_literal = text.kind in {nnkStrLit..nnkTripleStrLit}
+    is_constant = text.kind == nnkSym and text.symKind == nskConst
+    value =
+      if is_literal: text.strVal
+      elif is_constant: text.getImpl[2].strVal
+      else: ""
+  result = definition
+
+  # Refuse text that is no literal or constant, then text that breaks section Type Prefix.
+  let reason =
+    if not (is_literal or is_constant):
+      "TypeID prefix must be a string literal or a constant, as {.prefix: \"user\".}."
+    elif value.flawPrefix.isSome:
+      "TypeID prefix \"" & value & "\" is not valid: " & value.explain(value.flawPrefix.get)
+    else: ""
+  if reason.len > 0:
+    let refused = nnkStmtListExpr.newTree(refusal(reason, at = text), newLit(0))
+    result[2] = newCall(ident"typeof", nnkBlockExpr.newTree(newEmptyNode(), refused))
+    return
+
+  # Mark type with prefix that passed, beside each other pragma of its name.
+  let mark = newColonExpr(bindSym"prefixDeclared", newLit(value))
+  if result[0].kind == nnkPragmaExpr: result[0][1].add mark
+  else: result[0] = nnkPragmaExpr.newTree(result[0], nnkPragma.newTree(mark))
+
+
+macro refuseMissing(T: typedesc): untyped =
+  ## Fail build at name of type that declares no prefix, and tell how to declare one.
+  let
+    instance = T.getTypeInst[1]
+    name = instance.repr
+    marker = if instance.kind == nnkSym and instance.isExported: "*" else: ""
+    at = if instance.kind == nnkSym: instance.getImpl[0] else: T
+  refusal(
+    "type '" & name & "' declares no TypeID prefix, so no routine can write or read its IDs. " &
+      "Declare one after its name, as: " & name & marker & " {.prefix: \"" & name.toPrefix &
+      "\".}",
+    at
+  )
+
+
+func prefix*[T](t: typedesc[TypeId[T]]): string =
+  ## Read prefix that type `T` declares; build fails where it declares none.
+  when not T.hasCustomPragma(prefixDeclared): refuseMissing(T)
+  else:
+    const prefix_declared = T.getCustomPragmaVal(prefixDeclared)
+    prefix_declared.text
 
 
 
@@ -136,6 +245,12 @@ func reading(text: string): Reading =
 
 #[ Text ]#
 
+func toText(uuid: Uuid, prefix: string): string =
+  ## Write TypeID as text: prefix, separator, then suffix; suffix alone where prefix is empty.
+  if prefix.len == 0: uuid.toSuffix
+  else: prefix & SEPARATOR & uuid.toSuffix
+
+
 func flaw*(text: string): Option[Flaw] =
   ## Find first rule of TypeID that text breaks, in order of `Flaw`; none for TypeID.
   text.reading.flaw
@@ -156,15 +271,13 @@ func toTypeId*(text: string, t: typedesc[TypeId]): Option[t] =
   else: some(t(uuid: reading.uuid.get))
 
 
-func `$`*[P: static string](id: TypeId[P]): string =
-  ## Write TypeID as text: prefix, separator, then suffix; suffix alone where prefix is empty.
-  let prefix = TypeId[P].prefix
-  if prefix.len == 0: id.uuid.toSuffix
-  else: prefix & SEPARATOR & id.uuid.toSuffix
+func `$`*[T](id: TypeId[T]): string =
+  ## Write TypeID as text: prefix of its type, separator, then suffix (section Separator).
+  id.uuid.toText(TypeId[T].prefix)
 
 
 proc initTypeId*(t: typedesc[TypeId]): t {.raises: [OSError].} =
   ## Make TypeID of type `t` over new UUIDv7, as section Compatibility with UUID asks.
   ##   Raises `OSError` where random source of system fails (`initUuidV7`).
-  static: discard t.prefix  # Refuse prefix breaking section Type Prefix, at build time.
+  static: discard t.prefix  # Refuse type that declares no prefix, at build time.
   t(uuid: initUuidV7())
