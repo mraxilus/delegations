@@ -4953,14 +4953,14 @@ a hand-written copy drifts from it. So `audit.nim` names no module order.
 Warm means that koch and the test binaries were already compiled.
 
 **The static pass costs about 54 s, and rule `sentence lines` adds about 4 s of it.** Warm `nim r
-koch check-files` took a median of 53.6 s at `dcf3d470e`. It took 49.1 s on a probe of that commit,
-whose prose check calls no `checkSentences` (`## Prose`). The runs alternated in six pairs on
-2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-core Intel Xeon 2.30 GHz
-container, timed with `date +%s.%N`. Rules `comment-form` and `doc-summary` added about 12 s at
-`78f64f91a`, in two pairs of 2026-12-06.
+koch check-files` took a median of 53.6 s at `dcf3d470e`. It took a median of 49.1 s on a probe of
+that commit, whose prose check calls no `checkSentences` (`## Prose`). The runs alternated in six
+pairs on 2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-core Intel Xeon
+2.30 GHz container, timed with `date +%s.%N`. Rules `comment-form` and `doc-summary` added about
+12 s at `78f64f91a`, in two pairs of 2026-12-06.
 
-- With the rule, the runs took 53.5, 57.4, 53.7, 52.8, 56.8 and 51.2 s. Without it, they took 52.3,
-  51.1, 48.5, 49.0, 49.3 and 49.0 s. The probe ran first in the last three pairs.
+- With the rule, the runs took 53.51, 57.35, 53.67, 52.84, 56.78 and 51.22 s. Without it, they
+  took 52.27, 51.10, 48.47, 48.98, 49.28 and 48.98 s. The probe ran first in the last three pairs.
 - Each pair ran slower with the rule, by 1.2 to 7.5 s, and by 4.4 s on average. The runs of one
   build spread over up to 6.1 s. So 4 s is a rough figure, and a cost from 1 to 8 s fits these runs.
 - Both builds printed the same findings, except the 26 of the rule, which `koch check` holds for
