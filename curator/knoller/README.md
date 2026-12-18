@@ -24,7 +24,7 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
   the curator projects still break it.
 - The rule `sentence-width` counts the lines of a sentence, and not its characters. It has no fix,
   so the hand splits each sentence that it reports. Its name keeps the word `width` until the
-  audit can take a new one (#1490).
+  audit can take a new one (#1493).
 - `--full` takes every rule but an experimental one. `--rules:name-case,tab` takes those rules
   alone, or adds them to `--full`. `--skip:missing-doc` takes every rule of the run but that one.
   An experimental rule runs only where `--rules` names it. Each option takes the ids of the table

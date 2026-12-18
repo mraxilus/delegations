@@ -84,7 +84,7 @@ type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in orde
     ##     `Define`.
   WidthSentence = "sentence width"
     ## Ask that sentence of comment takes at most two lines, line of code string alone aside.
-    ##   Name keeps word of old bound of characters, since `findings.nim` of audit names it (#1490).
+    ##   Name keeps word of old bound of characters, since `findings.nim` of audit names it (#1493).
   ValueMessage = "message value"  ## Ask that message echoes its value in backticks.
   BracesInterpolation = "interpolation braces"
     ## Ask that interpolated string takes each value in braces, and joins none to it by `&`.
