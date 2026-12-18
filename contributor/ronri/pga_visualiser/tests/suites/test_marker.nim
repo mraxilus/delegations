@@ -128,6 +128,49 @@ suite "Marker":
           hypot(marker.points[j].x - marker.points[i].x, marker.points[j].y - marker.points[i].y),
         )
 
+  func isSameBits(p, q: ScreenPosition): bool =
+    ## Compare two screen positions exactly.
+    p.x == q.x and p.y == q.y and p.depth == q.depth
+
+  func isSameReading(a, b: Marker): bool =
+    ## Compare everything reader of marker reads, bit for bit, each array to its count.
+    if a.kind != b.kind or a.lap != b.lap or a.lap_behind != b.lap_behind: return false
+    if a.count_run_pulse != b.count_run_pulse or a.counts_pulse != b.counts_pulse: return false
+    for run in 0..<RUNS_MARKER_PULSE:
+      if not isSameBits(a.anchors_pulse[run], b.anchors_pulse[run]): return false
+    for run in 0..<a.count_run_pulse:
+      for i in 0..<a.counts_pulse[run]:
+        if not isSameBits(a.pulses[run][i], b.pulses[run][i]): return false
+    if a.has_label != b.has_label or not isSameBits(a.label_at, b.label_at): return false
+    if a.is_label_beside != b.is_label_beside or a.label_away_x != b.label_away_x or
+        a.label_away_y != b.label_away_y:
+      return false
+    case a.kind
+    of MarkerKind.Ring:
+      isSameBits(a.centre, b.centre) and a.radius == b.radius and a.fraction == b.fraction
+    of MarkerKind.Rails:
+      if a.count_segment != b.count_segment: return false
+      for i in 0..<a.count_segment:
+        for end_rail in 0..1:
+          if not isSameBits(a.segments[i][end_rail], b.segments[i][end_rail]): return false
+      true
+    of MarkerKind.Loop:
+      if a.count_point != b.count_point or a.is_closed != b.is_closed: return false
+      for i in 0..<a.count_point:
+        if not isSameBits(a.points[i], b.points[i]): return false
+      true
+    of MarkerKind.Bands:
+      if a.counts_band != b.counts_band or a.are_closed_band != b.are_closed_band: return false
+      for side in 0..1:
+        for i in 0..<a.counts_band[side]:
+          if not isSameBits(a.points_band[side][i], b.points_band[side][i]): return false
+      true
+    of MarkerKind.Frame:
+      if a.count_frame != b.count_frame: return false
+      for i in 0..<a.count_frame:
+        if not isSameBits(a.points_frame[i], b.points_frame[i]): return false
+      true
+
   let
     point_a = Position(x: 1.0, y: 0.0, z: 2.0).toMultivector
     point_b = Position(x: 4.0, y: 1.0, z: 2.0).toMultivector
@@ -1119,50 +1162,6 @@ suite "Marker":
     # Storage is emptied in place where kind holds, and arrays keep points past their counts.
     #   Held over every pair of shapes and views, pulsed and part-built, so counts shrink and grow.
     #   Fresh storage is ring, so fresh ring is emptied in place too, and every other kind rebuilt.
-
-    func isSameBits(p, q: ScreenPosition): bool =
-      ## Compare two screen positions exactly.
-      p.x == q.x and p.y == q.y and p.depth == q.depth
-
-    func isSameReading(a, b: Marker): bool =
-      ## Compare everything reader of marker reads, bit for bit, each array to its count.
-      if a.kind != b.kind or a.lap != b.lap or a.lap_behind != b.lap_behind: return false
-      if a.count_run_pulse != b.count_run_pulse or a.counts_pulse != b.counts_pulse: return false
-      for run in 0..<RUNS_MARKER_PULSE:
-        if not isSameBits(a.anchors_pulse[run], b.anchors_pulse[run]): return false
-      for run in 0..<a.count_run_pulse:
-        for i in 0..<a.counts_pulse[run]:
-          if not isSameBits(a.pulses[run][i], b.pulses[run][i]): return false
-      if a.has_label != b.has_label or not isSameBits(a.label_at, b.label_at): return false
-      if a.is_label_beside != b.is_label_beside or a.label_away_x != b.label_away_x or
-          a.label_away_y != b.label_away_y:
-        return false
-      case a.kind
-      of MarkerKind.Ring:
-        isSameBits(a.centre, b.centre) and a.radius == b.radius and a.fraction == b.fraction
-      of MarkerKind.Rails:
-        if a.count_segment != b.count_segment: return false
-        for i in 0..<a.count_segment:
-          for end_rail in 0..1:
-            if not isSameBits(a.segments[i][end_rail], b.segments[i][end_rail]): return false
-        true
-      of MarkerKind.Loop:
-        if a.count_point != b.count_point or a.is_closed != b.is_closed: return false
-        for i in 0..<a.count_point:
-          if not isSameBits(a.points[i], b.points[i]): return false
-        true
-      of MarkerKind.Bands:
-        if a.counts_band != b.counts_band or a.are_closed_band != b.are_closed_band: return false
-        for side in 0..1:
-          for i in 0..<a.counts_band[side]:
-            if not isSameBits(a.points_band[side][i], b.points_band[side][i]): return false
-        true
-      of MarkerKind.Frame:
-        if a.count_frame != b.count_frame: return false
-        for i in 0..<a.count_frame:
-          if not isSameBits(a.points_frame[i], b.points_frame[i]): return false
-        true
-
     const pairs_least = 170  #  Bound below count of pairs second shape was shaped in: 180 of 200.
     let
       shapes = [point_a, line, plane, line_horizon, plane_horizon]
@@ -1219,6 +1218,46 @@ suite "Marker":
               check isSameReading(box, fresh.get)
               inc count_compared
     check count_compared >= pairs_least
+
+
+  test "storage of any kind, every field astray, clears into a fresh marker of each kind":
+    # Shaping reaches no field it leaves alone, so this holds each reset `initMarkerInto` makes.
+    #   Flags read whatever counts say, as bridge reads both bands' closure: each reset counts.
+    #   Every field of storage stands off its zero, so reset left out reads as stray value.
+
+    proc astray(kind: MarkerKind): Marker =
+      ## Build marker of `kind` whose every field stands off its zero.
+      result = Marker(kind: kind)
+      for run in 0..<RUNS_MARKER_PULSE:
+        result.anchors_pulse[run] = ScreenPosition(x: 1.5, y: 2.5, depth: 3.5)
+        result.counts_pulse[run] = 5 + run
+      result.lap = 7.0
+      result.lap_behind = 3.0
+      result.count_run_pulse = RUNS_MARKER_PULSE
+      result.has_label = true
+      result.label_at = ScreenPosition(x: 4.5, y: 5.5, depth: 1.0)
+      result.is_label_beside = true
+      result.label_away_x = 0.6
+      result.label_away_y = 0.8
+      case kind
+      of MarkerKind.Ring:
+        result.centre = ScreenPosition(x: 6.5, y: 7.5, depth: 2.0)
+        result.radius = 9.0
+        result.fraction = 0.5
+      of MarkerKind.Rails: result.count_segment = 3
+      of MarkerKind.Loop:
+        result.count_point = 10
+        result.is_closed = true
+      of MarkerKind.Bands:
+        result.counts_band = [4, 5]
+        result.are_closed_band = [true, true]
+      of MarkerKind.Frame: result.count_frame = 9
+
+    for kind_from in MarkerKind:
+      for kind_to in MarkerKind:
+        var storage = astray(kind_from)
+        storage.initMarkerInto(kind_to)
+        check isSameReading(storage, Marker(kind: kind_to))
 
 
   test "each shape fills the way its own outline is read":
