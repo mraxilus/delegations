@@ -1574,6 +1574,11 @@ suite "Log of claims":
       check appendClaims(root, "HEAD", waiting, claims & other) == claims.len + other.len
       check claimsMoved(root, branch, waiting) == stand
       check readFile(waiting).keysIn == other.mapIt(it.key).toHashSet  # other rows stay
+      check readFile(waiting).startsWith(HEADER_LOG)  # file stays log that takes rows
+      check readFile(waiting).endsWith("\n")
+      let extra = "contributor/sincopa/dance_ontology".claimsProject
+      check appendClaims(waiting.parentDir, "HEAD", waiting, extra) == extra.len
+      check readFile(waiting).rowsLog == other.len + extra.len
       check readFile(root / path).count("project: \"" & project & "\"") == claims.len
       check root.subject == &"chore({scope}): log the claims of the reviewer and the critic"
       check root.git("log -1 --format=%b").strip ==
