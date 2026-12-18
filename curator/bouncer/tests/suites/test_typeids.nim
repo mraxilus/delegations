@@ -97,16 +97,16 @@ const  #  Bound samples, and transcribe each case and table of specification.
     ## Locate umbrella of library, as source of caller written to new folder imports it.
 
 type  #  Define type for each prefix that cases of specification hold.
-  Empty {.prefix: "".} = object
-  Letter {.prefix: "a".} = object
-  User {.prefix: "user".} = object
-  Post {.prefix: "post".} = object
-  Prefix {.prefix: "prefix".} = object
-  PrefixUnderscore {.prefix: "pre_fix".} = object
-  MyType {.prefix: "my_type".} = object
-  MyTypeDoubled {.prefix: "my__type".} = object
-  LettersJoined {.prefix: "a_b_c".} = object
-  Longest {.prefix: PREFIX_EXAMPLE_LONGEST.} = object
+  Empty {.typeid: "".} = object
+  Letter {.typeid: "a".} = object
+  User {.typeid: "user".} = object
+  Post {.typeid: "post".} = object
+  Prefix {.typeid: "prefix".} = object
+  PrefixUnderscore {.typeid: "pre_fix".} = object
+  MyType {.typeid: "my_type".} = object
+  MyTypeDoubled {.typeid: "my__type".} = object
+  LettersJoined {.typeid: "a_b_c".} = object
+  Longest {.typeid: PREFIX_EXAMPLE_LONGEST.} = object
 
 
 func isMatch(prefix: string): bool =
@@ -166,7 +166,7 @@ template isDeclarable(text: static string): bool =
   ## Tell whether type that declares prefix `text` builds.
   ##   Template, since `compiles` reads type section of block where it expands.
   compiles((block:
-    type Declared {.prefix: text.} = object
+    type Declared {.typeid: text.} = object
     discard))
 
 
@@ -385,8 +385,8 @@ suite "Internal: Typed Identifier":
       import_umbrella = "import \"" & PATH_UMBRELLA & "\""
       line = build(
         [
-          ("users.nim", import_umbrella & "\n\ntype User* {.prefix: \"user\".} = object\n"),
-          ("admins.nim", import_umbrella & "\n\ntype User* {.prefix: \"admin\".} = object\n"),
+          ("users.nim", import_umbrella & "\n\ntype User* {.typeid: \"user\".} = object\n"),
+          ("admins.nim", import_umbrella & "\n\ntype User* {.typeid: \"admin\".} = object\n"),
           ("main.nim", import_umbrella & ", ./users, ./admins\n\n" &
             "var id = TypeId[users.User]()\n" &
             "echo $id, \" \", $TypeId[admins.User](), \" \", " &
@@ -403,9 +403,9 @@ suite "Internal: Typed Identifier":
       line = build(
         [
           ("users.nim", import_umbrella & ", ./posts {.cyclic.}\n\n" &
-            "type User* {.prefix: \"user\".} = object\n  pinned*: TypeId[Post]\n"),
+            "type User* {.typeid: \"user\".} = object\n  pinned*: TypeId[Post]\n"),
           ("posts.nim", import_umbrella & ", ./users {.cyclic.}\n\n" &
-            "type Post* {.prefix: \"post\".} = object\n  author*: TypeId[User]\n"),
+            "type Post* {.typeid: \"post\".} = object\n  author*: TypeId[User]\n"),
           ("main.nim", import_umbrella & ", ./users, ./posts\n\n" &
             "let (post, user) = (Post(), User())\necho $post.author, \" \", $user.pinned\n")
         ],
@@ -418,48 +418,48 @@ suite "Internal: Typed Identifier":
     let header = "import \"" & PATH_UMBRELLA & "\"\n\n"
     for (source, line) in [
       (
-        "type Account {.prefix: \"UserAccount\".} = object\n",
+        "type Account {.typeid: \"UserAccount\".} = object\n",
         "bad.nim(3, 24) Error: TypeID prefix `UserAccount` is not valid: it holds `U`, but a " &
           "prefix holds only the lowercase letters a to z and `_`. Write " &
-          "`{.prefix: \"user_account\".}` instead."
+          "`{.typeid: \"user_account\".}` instead."
       ),
       (
-        "type Account {.prefix: \"HTTPServer2Account\".} = object\n",
+        "type Account {.typeid: \"HTTPServer2Account\".} = object\n",
         "bad.nim(3, 24) Error: TypeID prefix `HTTPServer2Account` is not valid: it holds `H`, " &
           "but a prefix holds only the lowercase letters a to z and `_`. Write " &
-          "`{.prefix: \"http_server_account\".}` instead."
+          "`{.typeid: \"http_server_account\".}` instead."
       ),
       (
-        "type Account {.prefix: \"\u00DCber\".} = object\n",
+        "type Account {.typeid: \"\u00DCber\".} = object\n",
         "bad.nim(3, 24) Error: TypeID prefix `\u00DCber` is not valid: it holds a character " &
           "that is not ASCII, but a prefix holds only the lowercase letters a to z and `_`. " &
           "Write each letter that is not ASCII in the letters a to z."
       ),
       (
-        "type Account {.prefix: \"_user\".} = object\n",
+        "type Account {.typeid: \"_user\".} = object\n",
         "bad.nim(3, 24) Error: TypeID prefix `_user` is not valid: it starts with `_`, but a " &
-          "prefix cannot start or end with `_`. Write `{.prefix: \"user\".}` instead."
+          "prefix cannot start or end with `_`. Write `{.typeid: \"user\".}` instead."
       ),
       (
-        "type Account {.prefix: \"" & 'a'.repeat(64) & "\".} = object\n",
+        "type Account {.typeid: \"" & 'a'.repeat(64) & "\".} = object\n",
         "bad.nim(3, 24) Error: TypeID prefix `" & 'a'.repeat(64) & "` is not valid: it has 64 " &
           "characters, but a prefix has at most 63. Write a prefix of 63 characters or fewer."
       ),
       (
-        "let text = \"user\"\ntype Account {.prefix: text.} = object\n",
+        "let text = \"user\"\ntype Account {.typeid: text.} = object\n",
         "bad.nim(4, 24) Error: TypeID prefix must be a string literal or a constant, as " &
-          "`{.prefix: \"user\".}`."
+          "`{.typeid: \"user\".}`."
       ),
       (
         "type Comment* = object\n\necho $initTypeId(TypeId[Comment])\n",
         "bad.nim(3, 13) Error: type `Comment` declares no TypeID prefix, so no routine can write " &
-          "or read its IDs. Declare one after its name, as: `Comment* {.prefix: \"comment\".}`"
+          "or read its IDs. Declare one after its name, as: `Comment* {.typeid: \"comment\".}`"
       ),
       (
         "type UserAccount = object\n\necho $initTypeId(TypeId[UserAccount])\n",
         "bad.nim(3, 6) Error: type `UserAccount` declares no TypeID prefix, so no routine can " &
           "write or read its IDs. Declare one after its name, as: " &
-          "`UserAccount {.prefix: \"user_account\".}`"
+          "`UserAccount {.typeid: \"user_account\".}`"
       )
     ]:
       check build([("bad.nim", header & source)], command = "check") == line  # Type Prefix

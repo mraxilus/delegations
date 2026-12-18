@@ -4,14 +4,14 @@
 ##   | Code                   | TypeID 0.3.0        | Section                                     |
 ##   |------------------------|---------------------|---------------------------------------------|
 ##   | `TypeId[T]`            | typeid              | Specification                               |
-##   | `{.prefix.}`, `prefix` | type prefix         | Type Prefix                                 |
+##   | `{.typeid.}`, `prefix` | type prefix         | Type Prefix                                 |
 ##   | `SEPARATOR`            | separator `_`       | Separator                                   |
 ##   | `uuid`                 | UUID suffix         | UUID Suffix                                 |
 ##   | `ALPHABET`             | base32 alphabet     | Base32 Encoding: table of value and symbol  |
 ##   | `Flaw`                 | each rule of text   | Type Prefix, Separator, UUID Suffix         |
 ##   |------------------------|---------------------|---------------------------------------------|
 ##
-##   Type declares its prefix beside its name, as `type User* {.prefix: "user".} = object` does.
+##   Type declares its prefix beside its name, as `type User* {.typeid: "user".} = object` does.
 ##     So `TypeId[User]` is keyed by type itself, as ruling of #1454D5 asks.
 ##     Name of type resolves as each name of Nim does, so two types of one name take module.
 ##       I.e. `TypeId[users.User]` and `TypeId[admins.User]` are two types.
@@ -20,10 +20,10 @@
 ##     Cost: prefix read from text at run time has no type; `flaw` names it, and caller picks type.
 ##   Each build error is one error of Nim, at line of caller, as ruling of #1454D6 asks.
 ##     It says what is wrong, then how to fix it.
-##     Prefix that breaks section Type Prefix fails at its own text (`prefix` macro).
+##     Prefix that breaks section Type Prefix fails at its own text (`typeid` macro).
 ##     Type that declares no prefix fails at its name, once first routine reads its prefix.
 ##       Cost: compiler prints line of each instantiation above that error, and no library cuts it.
-##     Error of prefix stands in body of type, as `typeof` of block (`prefix` macro).
+##     Error of prefix stands in body of type, as `typeof` of block (`typeid` macro).
 ##       Cost: odd form, since macro of pragma of type returns definition of type alone.
 ##   Rules of text read prefix as text (`toText`, `reading`), so suite drives them over any prefix.
 ##   Text is read once (`reading`), and first rule it breaks is named, in order of `Flaw`.
@@ -87,7 +87,7 @@ const  #  Spell text of TypeID (sections Type Prefix, Separator and Base32 Encod
 #[ Prefix ]#
 
 template prefixDeclared(text: static string) {.pragma.}
-  ## Mark type with prefix that passed section Type Prefix; `prefix` macro alone writes it.
+  ## Mark type with prefix that passed section Type Prefix; `typeid` macro alone writes it.
 
 
 func flawPrefix(prefix: string): Option[Flaw] =
@@ -135,7 +135,7 @@ func explain(prefix: string, flaw: Flaw): string =
     mended = prefix.toPrefix
     fix =
       if mended.len > 0 and mended.flawPrefix.isNone:
-        " Write `{.prefix: \"" & mended & "\".}` instead."
+        " Write `{.typeid: \"" & mended & "\".}` instead."
       elif flaw == Flaw.PrefixLength:
         " Write a prefix of " & $LENGTH_PREFIX_MAX & " characters or fewer."
       elif prefix.contains(CHARACTERS_OUTSIDE_ASCII):
@@ -163,8 +163,8 @@ proc emitRefusal(message: string, at: NimNode): NimNode =
   result[0].copyLineInfo(at)
 
 
-macro prefix*(text: string, definition: untyped): untyped =
-  ## Declare prefix of type, as `type User* {.prefix: "user".} = object` does.
+macro typeid*(text: string, definition: untyped): untyped =
+  ## Declare prefix of type, as `type User* {.typeid: "user".} = object` does.
   ##   Build fails at text where it breaks section Type Prefix, and error tells how to fix it.
   ##   Text is literal or constant of string; other expression fails build too.
   let
@@ -179,7 +179,7 @@ macro prefix*(text: string, definition: untyped): untyped =
   # Refuse text that is no literal or constant, then text that breaks section Type Prefix.
   let reason =
     if not (is_literal or is_constant):
-      "TypeID prefix must be a string literal or a constant, as `{.prefix: \"user\".}`."
+      "TypeID prefix must be a string literal or a constant, as `{.typeid: \"user\".}`."
     elif value.flawPrefix.isSome:
       "TypeID prefix `" & value & "` is not valid: " & value.explain(value.flawPrefix.get)
     else: ""
@@ -203,7 +203,7 @@ macro refuseMissing(T: typedesc): untyped =
     at = if instance.kind == nnkSym: instance.getImpl[0] else: T
   emitRefusal(
     "type `" & name & "` declares no TypeID prefix, so no routine can write or read its IDs. " &
-      "Declare one after its name, as: `" & name & marker & " {.prefix: \"" & name.toPrefix &
+      "Declare one after its name, as: `" & name & marker & " {.typeid: \"" & name.toPrefix &
       "\".}`",
     at
   )
@@ -291,14 +291,14 @@ func toTypeId*(text: string, t: typedesc[TypeId]): Option[t] =
 func `$`*[T](id: TypeId[T]): string =
   ## Write TypeID as text: prefix of its type, separator, then suffix (section Separator).
   ##   Prefix resolves at build time, and build fails where it breaks section Type Prefix.
-  ##     Macro `prefix` checked text already, so this guards only fault of build itself.
+  ##     Macro `typeid` checked text already, so this guards only fault of build itself.
   ##     Trap: some builds wrote name of type as prefix, cause unknown (PROVENANCE.md, Open
   ##         questions).
   const text_prefix = TypeId[T].prefix
   static:
     doAssert text_prefix.flawPrefix.isNone,
       "TypeID prefix `" & text_prefix & "` of type `" & $T & "` breaks section Type Prefix, " &
-        "though macro `prefix` checked it. Build again with clean cache, and report it on #1454."
+        "though macro `typeid` checked it. Build again with clean cache, and report it on #1454."
   id.uuid.toText(text_prefix)
 
 
