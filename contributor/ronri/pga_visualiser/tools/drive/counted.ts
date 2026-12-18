@@ -44,8 +44,8 @@ const COPIES_MARKER = 15888; // Fault: outline summed sample by sample.
 const CALLS_MARKER = 48649;
 
 /** Calls, copies and bytes lattice adds to `FRAMES_LATTICE` frames of moving camera. */
-const CALLS_LATTICE = 3531389; // Fault: fade sampled at each boundary.
-const COPIES_LATTICE = 356725; // Pins copy any change adds, as library's `+` added one per sum.
+const CALLS_LATTICE = 3032084; // Fault: fade sampled at each boundary.
+const COPIES_LATTICE = 80906; // Pins copy any change adds, as library's `+` added one per sum.
 const BYTES_LATTICE = 219136;
 
 /** Calls and copies of one still page frame, as page's own loop draws it, with each kind picked.
@@ -54,8 +54,8 @@ const BYTES_LATTICE = 219136;
  *  span above reads it, as move of library pin can. Opening scene holds points and plane.
  */
 const FRAMES_PICKED = [
-  { kind: 'point', calls: 30845, copies: 4844 },
-  { kind: 'plane', calls: 93871, copies: 10002 },
+  { kind: 'point', calls: 28732, copies: 3829 },
+  { kind: 'plane', calls: 88029, copies: 7026 },
 ];
 
 /** Copies of one fill of drawer's pool strip, over every cell of scene's capacity.
