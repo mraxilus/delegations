@@ -19,7 +19,7 @@ import ../src/pga_benchmark/[
   measurements, model, notes, proposals, report, trace,
 ]
 import ../src/pga_benchmark/pages/[
-  completion, docket, evaluation, home, listing, proposal, render, search, shell,
+  completion, docket, evaluation, home, listing, proposal, render, search, shell, waves,
 ]
 from ../src/pga_benchmark/evaluations {.all.} import
   algebrasEvaluated, buildCosts, Candidate, checkClaims, compareNan, compileCost, CostBuild,
@@ -3979,20 +3979,60 @@ suiteInProc "Internal: Proposal list":
     check "P03 Title 3 (through P02)" in root  # downstream named with path
     check "P01</a> Title 1 (through P02)" in leaf  # upstream named with path
     check "Blocks if rejected</dt><dd><span class=\"none\">none</span>" in leaf  # leaf blocks none
+    check "<div class=\"waves static\">" in body and "Proposals one link from P02" in body
+      # neighbourhood drawn under what proposal depends on
 
 
-  test "graph draws undecided proposals alone, one arrow per base, deeper ones further right":
-    let
-      graph = htmlGraph(chain)
-      decided = htmlGraph([listed(1, "implemented")])
-    check graph.count("class=\"node\"") == 4 and graph.count("class=\"edge\"") == 2
-      # P04 left out
-    check "<label class=\"node\" for=\"pick-p1\" title=\"P01: Title 1\"" in graph
-      # box selects proposal for reading
-    check "style=\"left: 8px; top: 8px; width: 264px" in graph  # P01 first column, first row
-    check "left: 356px; top: 8px" in graph and "left: 704px; top: 8px" in graph  # P02, then P03
-    check "left: 8px; top: 100px" in graph  # P05 under P01, since it builds on none
-    check decided == ""  # nothing undecided, nothing drawn
+  test "waves place each proposal one wave past its deepest base, and keep links no chain implies":
+    let waves = initWaves(chain & listed(6, bases = @[1, 3]))
+    check waves.proposals.mapIt(it.number) == @[1, 2, 3, 5, 6]  # implemented P04 left out
+    check waves.waves == @[0, 1, 2, 0, 3]  # each one wave past its deepest base
+    check waves.rows == @[0, 0, 0, 1, 0]  # number order within wave
+    check waves.links == @[(0, 1), (1, 2), (2, 4)]  # P01 to P06 implied through P02 and P03
+    check waves.is_under[0][4] and not waves.is_under[3][4]  # reach closes over chains alone
+
+
+  test "overview draws each card in both layouts, and links only where selection names them":
+    let overview = htmlWaves(chain, urls)
+    check overview.count("class=\"node\"") == 8  # four undecided, once in each layout
+    check overview.count("<label class=\"node\" for=\"pick-p1\" title=\"P01: Title 1\"") == 2
+      # card selects proposal for reading, in each layout
+    check "data-near=\"p1 p2 p3\"" in overview and "data-near=\"p5\"" in overview
+      # chain keeps P01 lit, P05 alone keeps itself
+    check "--column: 2; --row: 0\">" in overview  # P03 in third column
+    check "top: calc(0px + 0 * var(--step-y))\">" in overview  # first band starts at top
+    check "top: calc(36px + 1 * var(--step-y))\">" in overview
+      # P02 under head and one card, which shell sizes by width
+    check "<i class=\"segment h arrow-right\" data-solid=\"p1 p2\" data-dashed=\"p3\"" in overview
+      # neighbours in one row join straight; link drawn solid by its ends, dashed by P03
+    check "data-solid=\"p2 p3\" data-dashed=\"p1\"" in overview  # link among dependents of P01
+    check "body:has(#pick-p1:checked) .waves [data-dashed~=\"p1\"]{display:block" in overview
+    check overview.find("[data-dashed~=\"p5\"]") < overview.find("[data-solid~=\"p1\"]")
+      # solid rules follow dashed ones, so solid wins where two selections draw one link
+    check htmlWaves([listed(1, "implemented")], urls) == ""  # nothing undecided, nothing drawn
+
+
+  test "neighbourhood draws proposals one link away, and folds farther ones into chip":
+    let around = htmlWavesAround(chain, chain[0], urls)
+    check around.count("<div class=\"node this\" title=\"P01: Title 1\"") == 2
+      # proposal itself, once in each layout
+    check around.count("<div class=\"node\" title=\"P02: Title 2\"") == 2
+      # dependent one link away, unlinked since unpublished
+    check around.count("<div class=\"node farther\"") == 2 and "<b>P03</b> P3" in around
+      # P03 folds into chip beside P02
+    check "<b>Wave 3</b> · farther</div>" in around  # chip alone names its wave so
+    check around.count(" data-farther") == 1 + 3  # one dashed link: one piece, then three in bands
+    check htmlWavesAround(chain, chain[3], urls) == ""  # implemented P04 is decided
+    check htmlWavesAround(chain, chain[4], urls) == ""  # P05 links to no proposal
+    let fan = htmlWavesAround(
+      chain & listed(6, bases = @[2]) & listed(7, bases = @[2]), chain[0], urls
+    )
+    check fan.count("<span class=\"names codes\">") == 2 and "<b>P07</b></span>" in fan
+      # chip of three, past two named, lists codes alone, so it fits card
+
+
+  test "selected card draws its links in browser":
+    skip()  # `drive` reads no selection yet, so `:has()` rules of `waves.nim` run untested
 
 
   test "list page names every proposal, with standing, claims, dependencies and blocks":
@@ -4018,7 +4058,7 @@ suiteInProc "Internal: Proposal list":
     check "<span class=\"chip pass\">implemented</span>" in body  # frozen one stands so
     check "<td>P02, P03</td></tr>" in body  # P01 blocks both downstream
     check "<td><a href=\"https://example.org/p1\">P01</a>, P02</td>" in body  # P03 needs both
-    check "<div class=\"graph\"" in body  # graph drawn above table
+    check "<div class=\"waves overview\">" in body  # waves drawn above table
 
 
   test "list page holds every proposal whole behind its checkbox, none checked at rest":
@@ -4036,8 +4076,8 @@ suiteInProc "Internal: Proposal list":
       let id = "pick-p" & $number
       check "<input class=\"pick\" type=\"checkbox\" id=\"" & id & "\"><article" in body
         # checkbox stands right before reading it shows
-      check body.count(" for=\"" & id & "\"") == 2 + (if number == 4: 0 else: 1)
-        # table row, close, and graph box where undecided
+      check body.count(" for=\"" & id & "\"") == 2 + (if number == 4: 0 else: 2)
+        # table row, close, and card in each layout of waves where undecided
       check "body:has(#" & id & ":checked) [for=\"" & id & "\"]" in body  # labels mark choice
     check "\" checked" notin body and "checked=" notin body  # page opens with none selected
     check "<h2>P02: Title 2</h2>" in body and "<h4>Claims</h4>" in body  # nested one level down

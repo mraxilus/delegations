@@ -28,7 +28,7 @@
   --rule: #e1e6ec; --rule-strong: #c6ced8; --track: #edf0f4; --hover: #eef2f6;
   --code: #eef1f5; --library: #eb6834; --bound: #2a78d6; --reference: #1baf7a;
   --pass: #1f7a4d; --pass-wash: #e3f4ea; --fail: #b3303b; --fail-wash: #fbe9eb;
-  --status: #5a4a9c; --status-wash: #ece9f8;
+  --status: #5a4a9c; --status-wash: #ece9f8; --bound-wash: #e8f0fb;
   --added: #1f6f43; --added-wash: #e6f4ec; --removed: #a3303a; --removed-wash: #fbeaec;
   --keyword: #5a4a9c; --name: #1d5fa8; --comment-doc: #3d6b4f; --literal: #8a4a12;
   --serif: "Noto Serif", "Noto Sans Math", "Noto Sans Symbols 2", "Noto Sans", Georgia, serif;
@@ -43,7 +43,7 @@
     --rule: #242e3a; --rule-strong: #34404f; --track: #1f2731; --hover: #1b222c;
     --code: #1f2731; --library: #d95926; --bound: #3987e5; --reference: #199e70;
     --pass: #6fcf97; --pass-wash: #1d3327; --fail: #ec7b86; --fail-wash: #3a2226;
-    --status: #b3a6ec; --status-wash: #2a2540;
+    --status: #b3a6ec; --status-wash: #2a2540; --bound-wash: #17283d;
     --added: #7fd4a2; --added-wash: #17301f; --removed: #f08a94; --removed-wash: #3a1f24;
     --keyword: #b3a6ec; --name: #7db3f0; --comment-doc: #93c9a4; --literal: #e2ad74;
   }
@@ -54,7 +54,7 @@
   --rule: #242e3a; --rule-strong: #34404f; --track: #1f2731; --hover: #1b222c;
   --code: #1f2731; --library: #d95926; --bound: #3987e5; --reference: #199e70;
   --pass: #6fcf97; --pass-wash: #1d3327; --fail: #ec7b86; --fail-wash: #3a2226;
-  --status: #b3a6ec; --status-wash: #2a2540;
+  --status: #b3a6ec; --status-wash: #2a2540; --bound-wash: #17283d;
   --added: #7fd4a2; --added-wash: #17301f; --removed: #f08a94; --removed-wash: #3a1f24;
   --keyword: #b3a6ec; --name: #7db3f0; --comment-doc: #93c9a4; --literal: #e2ad74;
 }
@@ -357,20 +357,58 @@ figure.figure figcaption { color: var(--muted); font-size: 0.86rem; }
 span.none { color: var(--muted); }
 table.proposals td:nth-child(2) { min-width: 12rem; }
 table.proposals th, table.proposals .chip { white-space: nowrap; }
-.graph-art { overflow-x: auto; }
-.graph { position: relative; }
-.graph svg { position: absolute; inset: 0; display: block; }
-.graph .edge { fill: none; stroke: var(--ink-2); stroke-width: 1.5; }
-.graph marker path { fill: var(--ink-2); }
-.graph .node { position: absolute; display: grid; gap: 2px; align-content: start;
-  grid-template-columns: minmax(0, 1fr); padding: 8px 12px; border-radius: 6px;
+.waves { position: relative; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.waves-columns { position: relative; --gap-x: 56px; --gap-y: 12px; --card-h: 64px;
+  --head-h: 40px; --card-w: calc((100% - (var(--columns) - 1) * var(--gap-x)) / var(--columns));
+  --step-x: calc(var(--card-w) + var(--gap-x)); --step-y: calc(var(--card-h) + var(--gap-y));
+  height: calc(var(--head-h) + var(--rows) * var(--step-y) - var(--gap-y)); }
+.waves-bands { position: relative; display: none; --card-h: 64px; --gap-y: 12px;
+  --step-y: calc(var(--card-h) + var(--gap-y)); }
+.waves .wave-head { position: absolute; top: 0; box-sizing: border-box; padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule-strong); white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.waves .wave-head b { font-size: 15px; font-weight: 600; color: var(--ink); }
+.waves .node { position: absolute; box-sizing: border-box; display: grid; gap: 6px;
+  grid-template-columns: minmax(0, 1fr); align-content: start; padding: 8px 12px;
+  border-radius: 8px; overflow: hidden;
+  color: var(--ink-2); text-decoration: none;
   border: 1px solid var(--pick-ring, var(--rule-strong));
-  background: var(--pick-fill, var(--surface)); cursor: pointer;
+  background: var(--pick-fill, var(--surface));
   box-shadow: inset 0 0 0 calc(var(--pick-on, 0) * 1px) var(--pick-ring, transparent); }
-.graph .node:hover { border-color: var(--bound); }
-.graph .node b { font-weight: 600; font-size: 14px; line-height: 1.3; color: var(--ink); }
-.graph .node span { font-size: 12px; line-height: 1.35; color: var(--ink-2); overflow: hidden;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.waves-columns > .wave-head, .waves-columns > .node {
+  left: calc(var(--column) * var(--step-x)); width: var(--card-w); }
+.waves-columns > .node { top: calc(var(--head-h) + var(--row) * var(--step-y));
+  height: var(--card-h); }
+.waves-bands > .wave-head, .waves-bands > .node { left: 40px; right: 24px; }
+.waves-bands > .node { height: var(--card-h); }
+.waves label.node { cursor: pointer; }
+.waves label.node:hover, .waves a.node:hover { border-color: var(--bound); }
+.waves .node b { font-weight: 600; color: var(--ink); }
+.waves .node .chips { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.waves .node.this { padding: 7px 11px; border: 2px solid var(--bound);
+  background: var(--bound-wash); }
+.waves .node.farther { align-content: center; border: 1px dashed var(--muted);
+  background: transparent; }
+.waves .node.farther .names { display: grid; grid-template-columns: minmax(0, 1fr); }
+.waves .node.farther .names.codes { display: flex; flex-wrap: wrap; gap: 0 8px; }
+body:has(.pick:checked) .waves.overview .node { opacity: 0.4; }
+.waves .segment { position: absolute; display: none; color: var(--ink-2);
+  border: 0 solid currentColor; }
+.waves .segment.h { height: 0; margin-top: -1px; border-top-width: 2px; }
+.waves .segment.v { width: 0; margin-left: -1px; border-left-width: 2px; }
+.waves.static .segment { display: block; }
+.waves .segment[data-farther] { border-style: dashed; color: var(--muted); }
+.waves .segment.arrow-right::after, .waves .segment.arrow-left::after { content: "";
+  position: absolute; top: -5px; width: 0; height: 0; border-block: 4px solid transparent; }
+.waves .segment.arrow-right::after { right: 0; border-left: 7px solid currentColor; }
+.waves .segment.arrow-left::after { left: 0; border-right: 7px solid currentColor; }
+@media (max-width: 1127px) { .waves-columns { --gap-x: 32px; } }
+@media (max-width: 1055px) { .waves-columns { --card-h: 94px; } }
+@media (max-width: 860px) {
+  .waves-columns { display: none; }
+  .waves-bands { display: block; }
+}
+@media (max-width: 379px) { .waves-bands { --card-h: 94px; } }
 .pick { position: absolute; opacity: 0; pointer-events: none; }
 .pick:not(:checked) + .reading { display: none; }
 .readings:has(.pick:checked) > .hint, .readings:not(:has(.pick:checked)) .clear { display: none; }
