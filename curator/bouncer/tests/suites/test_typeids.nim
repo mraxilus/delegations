@@ -2,10 +2,10 @@
 ##   Each suite is section of specification or file of cases, and each assertion cites it.
 ##   Cases of `valid.yml` and `invalid.yml`, and both tables of Examples, are transcribed.
 ##     So suite reads no network; `PROVENANCE.md` gives date and sha256 of each file read.
-##   Typed reader and writer take type that declares prefix, so suite declares type for each prefix.
+##   Typed reader and writer take type that declares prefix, so suite declares one for each prefix.
 ##     Prefix that breaks section Type Prefix fails build at its declaration, as `compiles` holds.
 ##   Each error of build is read as text from compiler, on sources written to new folder.
-##     So test reads message caller meets, at its line, as knoller reads its own (`test_purity.nim`).
+##     So test reads message caller meets, at its line, as `test_purity.nim` of knoller does.
 ##     Each build takes own cache, since cache Nim names after main module serves stale result.
 ##     Cost: each such build takes about 1 s, unmeasured.
 ##   `{.all.}` reaches `flawPrefix` and `toSuffix`, so suite holds prefix and suffix apart.
@@ -96,7 +96,7 @@ const  #  Bound samples, and transcribe each case and table of specification.
   PATH_UMBRELLA = currentSourcePath.parentDir.parentDir.parentDir / "src" / "bouncer"
     ## Locate umbrella of library, as source of caller written to new folder imports it.
 
-type  #  Declare type for each prefix that cases of specification hold.
+type  #  Define type for each prefix that cases of specification hold.
   Empty {.prefix: "".} = object
   Letter {.prefix: "a".} = object
   User {.prefix: "user".} = object
@@ -144,20 +144,20 @@ proc drawPrefix(generator: var Rand, length: Natural): string =
     result.add generator.sample(if is_edge: LETTERS_LOWERCASE else: CHARACTERS_SNAKE)
 
 
-template checkExample(id_type: typedesc, typeid: string) =
-  ## Check row of first table of Examples: text reads as TypeID of `id_type`, and writes back.
+template checkExample(T: typedesc, typeid: string) =
+  ## Check row of first table of Examples: text reads as TypeID of `T`, and writes back.
   ##   Template, since `check` marks test that expands it, and row needs type of its prefix.
   check typeid.flaw.isNone  # Examples
-  check $typeid.toTypeId(TypeId[id_type]).get == typeid  # Examples
+  check $typeid.toTypeId(TypeId[T]).get == typeid  # Examples
 
 
-template checkCasesValid(id_type: typedesc, count_checked: untyped) =
-  ## Check each case of `valid.yml` of prefix of `id_type` both ways, as header of file asks.
+template checkCasesValid(T: typedesc, count_checked: untyped) =
+  ## Check each case of `valid.yml` of prefix of `T` both ways, as header of file asks.
   ##   Template, since `check` marks test that expands it, and case needs type of its prefix.
   for (typeid, prefix, text_uuid) in CASES_VALID:
-    if prefix != TypeId[id_type].prefix: continue
-    let id = TypeId[id_type](uuid: text_uuid.toUuid.get)
-    check typeid.toTypeId(TypeId[id_type]) == some(id)  # `valid.yml`: header, 1
+    if prefix != TypeId[T].prefix: continue
+    let id = TypeId[T](uuid: text_uuid.toUuid.get)
+    check typeid.toTypeId(TypeId[T]) == some(id)  # `valid.yml`: header, 1
     check $id == typeid  # `valid.yml`: header, 2
     inc count_checked
 
@@ -389,7 +389,8 @@ suite "Internal: Typed Identifier":
           ("admins.nim", import_umbrella & "\n\ntype User* {.prefix: \"admin\".} = object\n"),
           ("main.nim", import_umbrella & ", ./users, ./admins\n\n" &
             "var id = TypeId[users.User]()\n" &
-            "echo $id, \" \", $TypeId[admins.User](), \" \", compiles((id = TypeId[admins.User]()))\n")
+            "echo $id, \" \", $TypeId[admins.User](), \" \", " &
+            "compiles((id = TypeId[admins.User]()))\n")
         ],
         command = "c -r"
       )
