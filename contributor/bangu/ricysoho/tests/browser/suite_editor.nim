@@ -310,6 +310,12 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo traji ni jbini be pa se katna cmene .e le fanmo be le se ciska to `px` toi
     ##   .i pa cmene cu se katna bu'u pa lerfu .e pa kunti lerfu pu le fanmo
   FRAMES_STILL = 3  ## lo klani be lo pixra poi le korbi cu na muvdu ze'a ke'a
+  PAUSE_TYPED = 1000
+    ## lo temci poi pa batke cu denpa ke'a pu lo nu pixra le linji to `ms` .e `#1489D4 a` toi
+  TEXT_SPLIT_BEFORE = "mi djica lo nu"
+    ## le pamoi pagbu be pa jufra poi pa nu ciska zo .i ba ri cu fendi ke'a
+  TEXT_SPLIT_AFTER = " do klama lo zarci .i mi klama le zarci"
+    ## le romoi pagbu be le jufra pe `TEXT_SPLIT_BEFORE`
   FRAMES_WATCHED = 10
     ## lo klani be lo pixra poi le cipra cu denpa ke'a pu lo nu pixra
     ##   .i le papri cu catlu le pagbu poi muvdu ne'i le pixra
@@ -583,6 +589,12 @@ proc unitElement(u: int): JsObject {.importjs:
 proc unitsOn(): int {.importjs:
   "(document.getElementById('editor').querySelectorAll('.unit:not(.off)').length)".}
   ## le klani be lo pagbu poi se pixra
+proc topScrolled(): float {.importjs: "(window.scrollY)".}
+  ## le ni le papri cu muvdu
+proc caretTop(): float {.importjs: "(function() { var s = getSelection(); " &
+    "if (!s.rangeCount) return NaN; var r = s.getRangeAt(0); var rs = r.getClientRects(); " &
+    "return rs.length ? rs[0].top : r.getBoundingClientRect().top; })()".}
+  ## le stuzi be le gapru be le korbi ne'i le se viska
 proc unitsOffShown(): int {.importjs: "(function() { var h = innerHeight, n = 0; " &
   "document.querySelectorAll('.flow .unit.off').forEach(function(u) { " &
   "var r = u.getBoundingClientRect(); if (r.bottom > 0 && r.top < h) n++; }); return n; })()".}
@@ -3779,6 +3791,92 @@ proc runSuite() {.async.} =
   unfaked()
   await settled()
   ended "Keys draw no bars, and bars draw once after pause that last key starts"
+
+  # pa batke cu denpa ze'a `PAUSE_TYPED` pu lo nu pixra le linji to `#1489D4 a` toi
+  #   .i ki'u bo pa nu pixra le linji cu na muvdu le linji pe le korbi ca lo nu le prenu cu ciska
+  faked(PAUSE_TYPED)
+  drawn(cstring(text_long).toModel(true), none((int, int, bool)))
+  await settled()
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  editor.focused
+  let
+    word_second = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
+    at_second = parseInt($word_second.getAttribute("data-s").to(cstring)) +
+        ($word_second.textContent.to(cstring)).len
+    unit_second = unitElement(0)
+  selected(at_second, at_second)
+  editor.inputted("insertText", "y")
+  editor.inputted("insertText", "y")
+  expectThat unitElement(0) == unit_second and pausesHeld(PAUSE_TYPED) == 1,
+      "two keys wait for one pause of " & $PAUSE_TYPED & " ms; got `" & $pausesHeld(PAUSE_TYPED) &
+      "` held"
+  expectThat fired(PAUSE_TYPED) == 1 and unitElement(0) != unit_second,
+      "end of pause draws unit of keys"
+  unfaked()
+  await settled()
+  ended "Keys wait for one pause of 1 s before bars draw"
+
+  # pa korbi poi cliva le ju'agri be pa batke cu pixra le linji be ri ca le nu cliva
+  #     to `#1489D4 a` toi
+  faked(PAUSE_TYPED)
+  let text_parted = paragraphsLong().join("\n\n")
+  drawn(cstring(text_parted).toModel(true), none((int, int, bool)))
+  await settled()
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  editor.focused
+  let
+    word_left = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
+    at_left = parseInt($word_left.getAttribute("data-s").to(cstring)) +
+        ($word_left.textContent.to(cstring)).len
+    unit_left = unitElement(0)
+  selected(at_left, at_left)
+  editor.inputted("insertText", "y")
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  expectThat unitElement(0) == unit_left, "caret in paragraph of key draws no bars"
+  let at_other = ($current().text).toParagraphs[1].a
+  selected(at_other, at_other)
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  expectThat unitElement(0) != unit_left and pausesHeld(PAUSE_TYPED) == 0,
+      "caret that leaves paragraph of key draws its bars at once, and ends pause; got `" &
+      $pausesHeld(PAUSE_TYPED) & "` held"
+  unfaked()
+  await settled()
+  ended "Caret that leaves paragraph of key draws its bars at once"
+
+  # le linji pe le korbi cu stali bu'u le se viska ca lo nu le linji cu se pixra to `#1489D4 a` toi
+  #   .i pa nu ciska zo .i cu fendi pa jufra gi'e cenba le ni gapru be ro linji be le pagbu
+  #   .i ku'i le papri cu muvdu le se viska lo nu le linji pe le korbi cu stali
+  #   .i pa ju'agri cu zvati pu le se cenba ki'u lo nu le papri cu ka'e muvdu ro sinxa
+  #   .i le cipra cu denpa le se tcidu pe le gunka pu lo nu le temci pe `PAUSE_DRAW` cu fanmo
+  faked(PAUSE_DRAW)
+  let
+    text_split = TEXT_SPLIT_BEFORE & TEXT_SPLIT_AFTER
+    text_held = paragraphsLong()[0] & "\n\n" & text_split & "\n\n" &
+        paragraphsLong()[1..^1].join("\n\n")
+  drawn(cstring(text_held).toModel(true), none((int, int, bool)))
+  scrolledTo(0)
+  await settled()
+  await loadsStilled()
+  editor.focused
+  let at_held = ($current().text).find(text_split) + TEXT_SPLIT_BEFORE.len
+  selected(at_held, at_held)
+  scrolledTo(topScrolled() + caretTop() - heightShown() / 2)
+  await loadsStilled()
+  editor.inputted("insertText", " .i")
+  for k in 0..<WAIT_MOST:
+    if not isAsking(): break
+    await nextFrame()
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  let top_typed = caretTop()
+  expectThat fired(PAUSE_DRAW) == 1, "end of pause draws bars of split sentence"
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  let top_drawn = caretTop()
+  expectThat abs(top_drawn - top_typed) <= 0.5, "line of caret keeps its place when bars draw; " &
+      "got top `" & $top_typed & "` before and `" & $top_drawn & "` after"
+  unfaked()
+  scrolledTo(0)
+  await settled()
+  ended "Bars that draw after keys keep line of caret in its place on screen"
 
   # pa nu muvdu le papri ca lo nu pa nu pixra cu denpa cu na rinka lo nu pa pagbu poi jibni le se
   #     viska cu na se pixra

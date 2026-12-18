@@ -704,6 +704,20 @@ suite "Internal: Editor":
       check text.toParagraphs == paragraphs  # `#1277D4`
 
 
+  test "Caret leaves paragraph of key where line of blanks lies between, or outside paragraphs":
+    for (text, paragraphs) in PARAGRAPHS_TEXT:
+      proc owner(at: int): int =
+        ## le ju'agri poi vasru le stuzi `at` .a li -1
+        ##   .i le stuzi poi lidne le fanmo be pa ju'agri cu cmima le ju'agri
+        result = -1
+        for k, paragraph in paragraphs:
+          if paragraph.a <= at and at <= paragraph.b + 1: return k
+      for a in 0..text.len:
+        for b in 0..text.len:
+          checkpoint text.escape & " " & $a & " " & $b
+          check text.isParagraphLeft(a, b) == (owner(a) < 0 or owner(a) != owner(b))  # `#1489D4 a`
+
+
   test "Text outside paragraphs holds blanks alone, and each sample of page is one paragraph":
     for (_, text) in SAMPLES:
       let paragraphs = text.toParagraphs
