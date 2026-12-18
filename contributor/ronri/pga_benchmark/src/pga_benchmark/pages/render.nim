@@ -36,9 +36,12 @@
 ##     Card of layers marked scrolling ticks box that stands far below it, so focus of box scrolls
 ##     page. Card marked straying shows piece of link that names no card of its own. Card
 ##     marked hiding leaves its own piece hidden. Card marked overlapping shows two pieces of
-##     links that share no end at one place. Card marked jogging shows link that turns twice
-##     within `LENGTH_JOG` px. Card marked crossing shows two links that share no end crossing
-##     with no gap. Each must raise its fault at each width read.
+##     links that share no end, end to end `GAP_OVERLAPPING` px apart. Card marked doubling shows
+##     two pieces of one link, one over other. Card marked jogging shows link that turns twice
+##     within `LENGTH_JOG` px. Card marked crossing shows two links of one base crossing with no
+##     gap (#1481D9). Card marked covering shows arrowhead its line runs under, its point on
+##     card. Card marked drifting shows arrowhead its line stops at, its point off every card.
+##     Each must raise its fault at each width read.
 ##     Card marked none of these takes box `display: none`, as shell sets, and must raise nothing.
 ##     Control's expected findings are never page's failure. Expected finding absent is finding
 ##     instead, since read that misses it is blind. Finding control does not expect is one too.
@@ -75,10 +78,13 @@ type  # Define cards, boxes and cards of layers of control page.
     is_straying*: bool  ## Tell whether selection shows piece of link of no card of its own.
     is_hiding*: bool  ## Tell whether selection leaves piece of its own link hidden.
     is_overlapping*: bool
-      ## Tell whether selection shows pieces of links that share no end at one place.
+      ## Tell whether selection shows pieces of links that share no end along one line.
+    is_doubling*: bool  ## Tell whether selection shows one stretch of line drawn twice.
     is_jogging*: bool  ## Tell whether selection shows link that turns twice within `LENGTH_JOG` px.
     is_crossing*: bool
-      ## Tell whether selection shows two links that share no end crossing, with no gap.
+      ## Tell whether selection shows two links of one base crossing, with no gap.
+    is_covering*: bool  ## Tell whether selection shows arrowhead its own line runs under.
+    is_drifting*: bool  ## Tell whether selection shows arrowhead whose point stands off every card.
 
 
 const  # Name control page, options page harness reads, and narrowest width it reads.
@@ -98,12 +104,17 @@ const  # Name control page, options page harness reads, and narrowest width it r
   TOP_SCROLLING = 4000
     ## Set how far down control's scrolling card stands its box, in px: past any viewport read.
   WIDTH_OVERLAPPING = 40
-    ## Set width of each piece of control's overlapping card, in px: wider than any slack of read.
+    ## Set width of each piece of control's overlapping, doubling and heading cards, in px.
+    ##   Wider than any slack of read.
+  GAP_OVERLAPPING = 4
+    ## Set px between ends of control's overlapping pieces: under `GAP_LINE` of `layout.ts`.
   LENGTH_JOG = 8
     ## Set length of control's jog, in px: under `MIN_JOG` of `tools/drive/layout.ts`.
   LENGTH_TURN = 20  ## Set length of control's pieces either side of its jog, in px.
   LENGTH_CROSSING = 30
     ## Set length of each piece of control's crossing card, in px; pieces cross at their middles.
+  TOP_HEADING = 10
+    ## Set px under top of cards where heads of control stand: inside first card, over its edge.
 
 
 
@@ -131,7 +142,10 @@ func picks*(control: JsonNode): seq[PickControl] =
       is_hiding: pick{"is_hiding"}.getBool,
       is_overlapping: pick{"is_overlapping"}.getBool,
       is_jogging: pick{"is_jogging"}.getBool,
+      is_doubling: pick{"is_doubling"}.getBool,
       is_crossing: pick{"is_crossing"}.getBool,
+      is_covering: pick{"is_covering"}.getBool,
+      is_drifting: pick{"is_drifting"}.getBool,
     )
 
 
@@ -142,9 +156,13 @@ func bodyControl*(
   ##   crowded. Then boxes of layers, in flow, one stood lower than it holds where box is clipped.
   ##   Then cards of layers in flow, each with piece of its own link, rules that show it, and box.
   ##     Straying card shows piece of link named for none; hiding one has no rule for its own.
-  ##     Overlapping card has two more pieces of its own, one over other, of links sharing no end.
+  ##     Overlapping card has two more pieces of its own, end to end, of links sharing no end.
+  ##     Doubling card has two more, of one link, one over other.
   ##     Jogging card has three more, of one link: across, down `LENGTH_JOG` px, across.
-  ##     Crossing card has two more, of links that share no end, crossing at their middles.
+  ##     Crossing card has two more, of links of one base, crossing at their middles.
+  ##     Covering card has headed piece left of first card, its head pulled over line's end.
+  ##       Its point meets left edge of first card, so it raises covering alone.
+  ##     Drifting card has headed piece over first card, as shell draws it, point off every edge.
   for card in cards:
     let style = if card.is_crowded: " style=\"margin-top: 0 !important\"" else: ""
     result.add "<details class=\"card\" id=\"" & escapeHtml(card.id) & "\" open>" &
@@ -170,9 +188,14 @@ func bodyControl*(
         "position: relative; height: auto\"><span class=\"name\"><b>P00</b> Control</span>" &
         "</label>" & own & "></i>"
     if pick.is_overlapping:
-      for source in ["first", "second"]:
+      for at, source in ["first", "second"]:
         result.add own & " data-link=\"" & source & " " & source & "-" & id &
-            "\" style=\"width: " & $WIDTH_OVERLAPPING & "px\"></i>"
+            "\" style=\"left: " & $(at * (WIDTH_OVERLAPPING + GAP_OVERLAPPING)) & "px; width: " &
+            $WIDTH_OVERLAPPING & "px\"></i>"
+    if pick.is_doubling:
+      for _ in 0..1:
+        result.add own & " data-link=\"double-" & id & " " & id & "\" style=\"width: " &
+            $WIDTH_OVERLAPPING & "px\"></i>"
     if pick.is_jogging:
       let (linked, turn, down) = (" data-link=\"jog-" & id & " " & id & "\"", $LENGTH_TURN & "px",
           $(LENGTH_TURN + LENGTH_JOG) & "px")
@@ -184,8 +207,17 @@ func bodyControl*(
       let (middle, length) = ($(LENGTH_CROSSING div 2) & "px", $LENGTH_CROSSING & "px")
       result.add own & " data-link=\"west east\" style=\"left: 0; top: " & middle &
           "; width: " & length & "\"></i>" & own.replace("segment h", "segment v") &
-          " data-link=\"north south\" style=\"left: " & middle & "; top: 0; height: " & length &
+          " data-link=\"west south\" style=\"left: " & middle & "; top: 0; height: " & length &
           "\"></i>"
+    for (is_heading, kind) in [(pick.is_covering, "cover"), (pick.is_drifting, "drift")]:
+      if not is_heading: continue
+      let left = if kind == "cover": -WIDTH_OVERLAPPING else: 0
+      result.add own.replace("segment h", "segment h arrow-right") & " data-link=\"" & kind &
+          "-" & id & " " & id & "\" style=\"left: " & $left & "px; top: " & $TOP_HEADING &
+          "px; width: " & $WIDTH_OVERLAPPING & "px\"></i>"
+      if kind == "cover":
+        rules.add ".layers .segment.arrow-right[data-link=\"cover-" & id & " " & id &
+            "\"]::after{right:0}"  # Outranks head of shell, so head covers end of line.
     if not pick.is_hiding: rules.add picked & "[data-solid~=\"" & pick.id & "\"]{display:block}"
     if pick.is_straying: rules.add picked & "[data-solid~=\"stray\"]{display:block}"
   result.add "<i class=\"segment h\" data-solid=\"stray\"></i></div><style>" & rules.join("") &
@@ -214,16 +246,19 @@ func clippedExpected*(boxes: openArray[BoxControl]): seq[string] =
 
 func pickedExpected*(picks: openArray[PickControl]): seq[(string, string)] =
   ## List cards of layers control must raise, each as harness names it, with fault it must raise.
-  ##   Fault names count harness writes: `scrolled`, `foreign`, `missing`, `overlapping`,
-  ##     `jogging` or `crossing`.
+  ##   Fault names count harness writes. They are `scrolled`, `foreign`, `missing`,
+  ##     `overlapping`, `doubled`, `jogging`, `crossing`, `hidden` or `adrift`.
   for pick in picks:
     let element = "label#" & pick.id & ".node"
     if pick.is_scrolling: result.add (element, "scrolled")
     if pick.is_straying: result.add (element, "foreign")
     if pick.is_hiding: result.add (element, "missing")
     if pick.is_overlapping: result.add (element, "overlapping")
+    if pick.is_doubling: result.add (element, "doubled")
     if pick.is_jogging: result.add (element, "jogging")
     if pick.is_crossing: result.add (element, "crossing")
+    if pick.is_covering: result.add (element, "hidden")
+    if pick.is_drifting: result.add (element, "adrift")
 
 
 func widthsPicked*(widths: openArray[int]): seq[int] =
@@ -365,9 +400,13 @@ func checkPicked*(
     ("missing", "Selected card of layers hides pieces of links of its chain; got `", "` pieces"),
     ("overlapping", "Selected card of layers runs links that share no end along one line; got `",
         "` pairs"),
+    ("doubled", "Selected card of layers draws one stretch of line twice; got `", "` pairs"),
     ("jogging", "Selected card of layers draws short jogs between two turns of one link; got `",
         "` pieces"),
     ("crossing", "Selected card of layers crosses links with no gap; got `", "` crossings"),
+    ("hidden", "Selected card of layers runs line past base of arrowhead, over its point; got `",
+        "` heads"),
+    ("adrift", "Selected card of layers points arrowhead off edge of every card; got `", "` heads"),
   ]
   var seen: HashSet[(string, string, int)]
   for page, entries in picked.pairs:

@@ -12,8 +12,11 @@
     {"id": "straying", "is_straying": true},
     {"id": "hiding", "is_hiding": true},
     {"id": "overlapping", "is_overlapping": true},
+    {"id": "doubling", "is_doubling": true},
     {"id": "jogging", "is_jogging": true},
     {"id": "crossing", "is_crossing": true},
+    {"id": "covering", "is_covering": true},
+    {"id": "drifting", "is_drifting": true},
     {"id": "kept"}
   ]
 }
