@@ -39,10 +39,10 @@ const BUILD_BASELINE: BuildCounted = {
  *
  *  Each baseline is repair's count at current pin, and band is zero; readings, and fault's, are in
  *  `PROVENANCE.md`. Count under baseline passes, and baseline is then counted again.
- *  `Marker.lap_behind` adds 1 copy and 2 calls to each shaping, since copy walks every field.
+ *  Copies pin marker written in place too: built whole and held point by point, it read 15,888.
  */
-const COPIES_MARKER = 15888; // Fault: outline summed sample by sample.
-const CALLS_MARKER = 48649;
+const COPIES_MARKER = 6120; // Fault: outline summed sample by sample, or marker built whole.
+const CALLS_MARKER = 30291;
 
 /** Calls, copies and bytes lattice adds to `FRAMES_LATTICE` frames of moving camera. */
 const CALLS_LATTICE = 3032084; // Fault: fade sampled at each boundary.
@@ -57,8 +57,8 @@ const BYTES_LATTICE = 219136;
  *  zero slide of still frame added no call to it (measured), so it is no still frame.
  */
 const FRAMES_PICKED = [
-  { kind: 'point', calls: 28732, copies: 3829 },
-  { kind: 'plane', calls: 88029, copies: 7026 },
+  { kind: 'point', calls: 23720, copies: 1317 },
+  { kind: 'plane', calls: 79718, copies: 2294 },
 ];
 
 /** Copies of one still page frame with nothing picked, nested and library's included.

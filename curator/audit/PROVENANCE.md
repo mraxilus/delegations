@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | f48e907e35379c75 |
+| Rules   | e944bbb503ad5941 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -177,15 +177,16 @@ comments of every other kind go to that same check, so each kind reports in the 
 VI.5. The rule, its data and its fixer are in the record of knoller, under Articles.
 
 **In Nim, the check also reads each doc, claim and sentence.** Rules `doc verb` and `doc summary`
-hold the doc (VI.1), `comment form` the claim (VI.10), and `sentence width` the sentence (VI.2). The
+hold the doc (VI.1), `comment form` the claim (VI.10), and `sentence lines` the sentence (VI.2). The
 last three skip fenced lines, as `koch fix` does, and run in the static pass before step 4 of #443.
 The outline of a doc (VI.2) waits for that step. A project of its own prose takes backticks alone.
 Where fix cannot read a fence, the check reports the fence instead.
 
 - Verified by `suites/test_prose.nim`: a line that holds an article is reported in Nim, in cfg and
   in TypeScript. So is a doc of Nim that opens with a noun, and each finding cites its rule. A
-  claim with no period, a summary that runs on and a sentence of 101 characters are reported too,
-  off fenced lines. So is a fence that fix cannot read, in their place.
+  claim with no period, a summary that runs on and a sentence of three lines are reported too,
+  off fenced lines. So is a fence that fix cannot read, in their place. A sentence of two lines
+  and more than 100 characters passes.
 
 ## English
 
@@ -4961,12 +4962,19 @@ a hand-written copy drifts from it. So `audit.nim` names no module order.
 
 Warm means that koch and the test binaries were already compiled.
 
-**The static pass costs about 70 s, and rule `sentence width` adds about 6 s of it.** Warm `nim r
-koch check-files` took 69.4 s and 66.6 s at `f49058faf` of `main`. It took 73.9 s and 74.2 s at
-`77d1bca07`, which reads the rule (`## Prose`). The runs alternated on 2026-12-12, from separate
-worktrees, with Nim 2.4.2 on a four-core Intel Xeon 2.10 GHz container, timed with `date +%s.%N`.
-Rules `comment-form` and `doc-summary` added about 12 s at `78f64f91a`, in two pairs of 2026-12-06.
+**The static pass costs about 54 s, and rule `sentence lines` adds about 4 s of it.** Warm `nim r
+koch check-files` took a median of 53.6 s at `dcf3d470e`. It took a median of 49.1 s on a probe of
+that commit, whose prose check calls no `checkSentences` (`## Prose`). The runs alternated in six
+pairs on 2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-core Intel Xeon
+2.30 GHz container, timed with `date +%s.%N`. Rules `comment-form` and `doc-summary` added about
+12 s at `78f64f91a`, in two pairs of 2026-12-06.
 
+- With the rule, the runs took 53.51, 57.35, 53.67, 52.84, 56.78 and 51.22 s. Without it, they
+  took 52.27, 51.10, 48.47, 48.98, 49.28 and 48.98 s. The probe ran first in the last three pairs.
+- Each pair ran slower with the rule, by 1.2 to 7.5 s, and by 4.4 s on average. The runs of one
+  build spread over up to 6.1 s. So 4 s is a rough figure, and a cost from 1 to 8 s fits these runs.
+- Both builds printed the same findings, except the 26 of the rule, which `koch check` holds for
+  their projects.
 - In one debug process, `checkClaims` took 4.6 s and `checkOutlines` 3.8 s. Part of the latter
   derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take

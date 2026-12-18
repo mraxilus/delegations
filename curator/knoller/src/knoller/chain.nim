@@ -127,7 +127,7 @@
 ##     Where comments keep their own language (`outlines.nim`, `D3 a` of #1235):
 ##       - indent alone tells continuation from nuance in outline;
 ##       - no summary of doc is read.
-##     Width of sentence reads none there either (`sentences.nim`).
+##     Sentence lines reads none there either (`sentences.nim`).
 ##     Command line sets none, so it reads sentences in every file, as it drops articles.
 ##   Caller names nimble file nearest each file (`nimble`), written as path is.
 ##     Name is empty where none stands above.
@@ -260,7 +260,7 @@ func checkFormattingUnfenced(
   ##   Checks of tests and profiler import read nimble file nearest file.
   ##   Comment form reads capitals and periods only where comments drop articles.
   ##   Outline reads sentences only where caller says so.
-  ##     Width of sentence reads sentences only where caller says so too.
+  ##     Sentence lines reads sentences only where caller says so too.
   ##   Name cut, landmark alias and calls of constructor read names of package.
   let
     checks_form = [checkComments, checkBanners]

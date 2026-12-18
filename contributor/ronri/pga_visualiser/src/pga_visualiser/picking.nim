@@ -212,31 +212,65 @@ type  #  Define pick's position, rank, report and walk, frame's placements, and 
       ##     So wheel stopped there would stop at nothing reader picked.
 
 
-func towards*(start, finish: ScreenPosition; fraction: float): ScreenPosition =
-  ## Step `fraction` of way from `start` to `finish`, along screen.
-  ##   Returns `finish` itself at fraction 1 rather than `start + 1.0*(finish - start)`.
+func setTo*(screen: var ScreenPosition; x, y, depth: float) =
+  ## Write coordinates into `screen`, one by one, never as constructor assigned whole.
+  ##   On JS backend that is copy (read in emitted JS).
+  ##     Marker writes every point of its outline in every frame it is drawn.
+  screen.x = x
+  screen.y = y
+  screen.depth = depth
+
+
+func setTo*(screen: var ScreenPosition, source: ScreenPosition) =
+  ## Write `source`'s coordinates into `screen`, one by one; see `setTo` above.
+  screen.setTo(source.x, source.y, source.depth)
+
+
+func towardsInto*(start, finish: ScreenPosition; fraction: float; at: var ScreenPosition) =
+  ## Write point `fraction` of way from `start` to `finish` into `at`, along screen.
+  ##   Writes `finish` itself at fraction 1 rather than `start + 1.0*(finish - start)`.
   ##     Same point in arithmetic and not always same bits.
   ##       Overlay shortening segment for animation has to land exactly on earlier segment.
   ##         Earlier segment is one it drew before animation existed.
-  if fraction >= 1.0: return finish
-  ScreenPosition(
-    x: start.x + fraction * (finish.x - start.x),
-    y: start.y + fraction * (finish.y - start.y),
-    depth: start.depth + fraction * (finish.depth - start.depth),
+  ##   `at` may be `start` or `finish`: each coordinate is read before any is written.
+  if fraction >= 1.0:
+    at.setTo(finish)
+    return
+  at.setTo(
+    start.x + fraction * (finish.x - start.x),
+    start.y + fraction * (finish.y - start.y),
+    start.depth + fraction * (finish.depth - start.depth),
   )
+
+
+func towards*(start, finish: ScreenPosition; fraction: float): ScreenPosition {.noinit.} =
+  ## Step `fraction` of way from `start` to `finish`, along screen; see `towardsInto`.
+  start.towardsInto(finish, fraction, result)
 
 
 
 #[ Screen Projection ]#
 
-func projectToScreen*(
-  view_projection: Matrix4; width, height: int; position: Position
-): ScreenPosition =
-  ## Project position, about view origin, through clip space onto window pixels.
+template weightClip(view_projection: Matrix4; x, y, z: float): float =
+  ## Apply projection's fourth row to position: homogeneous weight perspective divides by.
+  ##   One spelling for `projectToScreenInto` and `depthAlongSight`, so both read same bits.
+  ##     Plane's marker tests depth alone, then projects what it kept; see `marker.markerLoop`.
+  ##   Template, not `inline` func: JS backend emits each `inline` func as call, as `pga.add`
+  ##       (read in emitted JS).
+  ##     Call would add one to each projection, which `counted.ts` counts.
+  float(view_projection.at(3, 0)) * x + float(view_projection.at(3, 1)) * y +
+      float(view_projection.at(3, 2)) * z + float(view_projection.at(3, 3))
+
+
+func projectToScreenInto*(
+  view_projection: Matrix4; width, height: int; position: Position; screen: var ScreenPosition
+) =
+  ## Project position, about view origin, through clip space onto window pixels, into `screen`.
   ##   Written out rather than looped; hot proc.
   ##     Nested loops allocated two four-element arrays per call on JS backend.
   ##       That was once per live handle per pick, and copies dominated pick's profile.
   ##   Only three rows read are computed: depth is taken from w, which `isInFront` tests.
+  ##   Writes `screen` field by field: marker projects every point of its outline each frame.
   let
     x = position.x
     y = position.y
@@ -245,13 +279,19 @@ func projectToScreen*(
         float(view_projection.at(0, 2)) * z + float(view_projection.at(0, 3))
     clip_y = float(view_projection.at(1, 0)) * x + float(view_projection.at(1, 1)) * y +
         float(view_projection.at(1, 2)) * z + float(view_projection.at(1, 3))
-    clip_w = float(view_projection.at(3, 0)) * x + float(view_projection.at(3, 1)) * y +
-        float(view_projection.at(3, 2)) * z + float(view_projection.at(3, 3))
-  ScreenPosition(
-    x: ((clip_x / clip_w) * 0.5 + 0.5) * float(width),
-    y: (1.0 - ((clip_y / clip_w) * 0.5 + 0.5)) * float(height),
-    depth: clip_w,
+    clip_w = weightClip(view_projection, x, y, z)
+  screen.setTo(
+    ((clip_x / clip_w) * 0.5 + 0.5) * float(width),
+    (1.0 - ((clip_y / clip_w) * 0.5 + 0.5)) * float(height),
+    clip_w,
   )
+
+
+func projectToScreen*(
+  view_projection: Matrix4; width, height: int; position: Position
+): ScreenPosition {.noinit.} =
+  ## Project position, about view origin, onto window pixels; see `projectToScreenInto`.
+  projectToScreenInto(view_projection, width, height, position, result)
 
 
 func depthAlongSight*(view_projection: Matrix4, position: Position): float =
@@ -260,8 +300,8 @@ func depthAlongSight*(view_projection: Matrix4, position: Position): float =
   ##     So same reading `worldPerPixelAt` takes off eye and forward, without building offset
   ##         per point.
   ##   Held equal to that dot product by suite case.
-  float(view_projection.at(3, 0)) * position.x + float(view_projection.at(3, 1)) * position.y +
-      float(view_projection.at(3, 2)) * position.z + float(view_projection.at(3, 3))
+  ##   Same bits as depth `projectToScreenInto` writes, through one `weightClip`.
+  weightClip(view_projection, position.x, position.y, position.z)
 
 
 func pixelsFromCursor*(
@@ -297,6 +337,13 @@ func isInFront*(screen: ScreenPosition): bool = screen.depth > DISTANCE_LIMIT_NE
   ##   Floor is camera's own, `DISTANCE_LIMIT_NEAR`: no distance to pivot camera holds
   ##   reads behind.
   ##     Not fixed millionth, which reads star of least radius, picked 2.4e-7 off, as behind.
+
+
+func isInFront*(view_projection: Matrix4, position: Position): bool =
+  ## Report whether `position` would project in front of eye, reading its depth alone.
+  ##   Same test as `isInFront` of its projection, through `depthAlongSight`'s same bits.
+  ##   For caller that tests many points and projects few, as plane's marker does.
+  depthAlongSight(view_projection, position) > DISTANCE_LIMIT_NEAR
 
 
 
