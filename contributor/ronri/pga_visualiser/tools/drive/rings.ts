@@ -13,6 +13,10 @@ interface Rings {
   at: number;
   frames: number[];
   phases: Record<string, number[][]>;
+  ends: number[];
+  tasks: number[];
+  script: number[];
+  written_tasks: number[];
 }
 
 /** Copy every ring out of page, so synthetic runs can be undone. */
@@ -24,7 +28,11 @@ async function keepRings(page: Page): Promise<Rings> {
         Array.from(history_phase[name] ?? []), Array.from(written_phase[name] ?? []),
       ];
     }
-    return { at: index_history_frame, frames: Array.from(history_frame), phases };
+    return {
+      at: index_history_frame, frames: Array.from(history_frame), phases,
+      ends: Array.from(history_frame_end), tasks: Array.from(history_tasks),
+      script: Array.from(history_script), written_tasks: Array.from(written_tasks),
+    };
   });
 }
 
@@ -40,6 +48,10 @@ async function restoreRings(page: Page, kept: Rings): Promise<void> {
       history_phase[name]?.set(given.phases[name]?.[0] ?? []);
       written_phase[name]?.set(given.phases[name]?.[1] ?? []);
     }
+    history_frame_end.set(given.ends);
+    history_tasks.set(given.tasks);
+    history_script.set(given.script);
+    written_tasks.set(given.written_tasks);
   }, kept);
 }
 
@@ -90,22 +102,38 @@ export async function driveRings(page: Page): Promise<void> {
   // Rows are window means, which dilute one spike past telling whether page authored it;
   //   readout reads that frame's own slots. One 30 ms frame carrying 6 ms of `ui` among
   //   16.7 ms frames carrying 0.5, so page, its largest row and browser's remainder are all
-  //   known.
+  //   known. Its slot then carries main-thread work as browser reports it, or none.
   const slowest = await page.evaluate(() => {
+    let at_slow = -1;
     for (let i = 0; i < 240; i += 1) {
+      if (i === 100) at_slow = index_history_frame;
       recordPhaseTime('build', 1);
       recordPhaseTime('ui', i === 100 ? 6 : 0.5);
       recordPhaseTime('render', i === 100 ? 3 : 0.2);
       recordFrameTime(i === 100 ? 30 : 16.7);
     }
+    /** Read slowest frame's two rows as one line. */
+    const read = (): string => (document.getElementById('diagnostic-slowest')?.textContent ?? '') +
+      ' / ' + (document.getElementById('diagnostic-slowest-split')?.textContent ?? '');
+    written_tasks[at_slow] = 0;
     refreshDiagnostics();
-    return (document.getElementById('diagnostic-slowest')?.textContent ?? '') + ' / ' +
-      (document.getElementById('diagnostic-slowest-split')?.textContent ?? '');
+    const unheard = read();
+    written_tasks[at_slow] = 1;
+    history_tasks[at_slow] = 0;
+    history_script[at_slow] = 0;
+    refreshDiagnostics();
+    const quiet = read();
+    history_tasks[at_slow] = 20;
+    history_script[at_slow] = 5;
+    refreshDiagnostics();
+    return { unheard, quiet, held: read() };
   });
   report(
     'the slowest frame in the ring is named, split between the page and the browser',
-    slowest === '30.0 ms / 7.0 (ui 6.0) · 23.0 (render 3.0)',
-    `the rows read "${slowest}"`,
+    slowest.unheard === '30.0 ms / 7.0 (ui 6.0) · 23.0 (render 3.0)' &&
+      slowest.quiet === '30.0 ms / 7.0 (ui 6.0) · 23.0 (render 3.0, tasks <50)' &&
+      slowest.held === '30.0 ms / 7.0 (ui 6.0) · 23.0 (render 3.0, tasks 20.0, script 5.0)',
+    `the rows read "${slowest.unheard}", "${slowest.quiet}" and "${slowest.held}"`,
   );
 
   await driveExperiments(page);
@@ -158,6 +186,64 @@ async function driveExperiments(page: Page): Promise<void> {
 export async function driveRingsTimed(page: Page): Promise<void> {
   await driveRendered(page);
   await driveAccounted(page);
+  await driveLongFrames(page);
+}
+
+/** How long timer below holds main thread: past 50 ms, which long frame needs. */
+const MILLISECONDS_HELD = 120;
+
+/** Assert main-thread work past 50 ms lands in slot of frame it held, as tasks and script.
+ *
+ *  Timer that spins is work no frame of page does, so browser reports it as long animation
+ *  frame. Read off live ring: entry reaches page after frame it describes, so check waits for
+ *  it frame by frame, as `driveRendered` waits for its count.
+ */
+async function driveLongFrames(page: Page): Promise<void> {
+  const held = await page.evaluate(async ([wanted, ceiling, spin]) => {
+    if (!(document.getElementById('drawer')?.classList.contains('open') ?? false)) {
+      document.getElementById('button-drawer')?.click();
+    }
+    document.querySelector('.section[data-section="diagnostics"]')?.classList.add('open');
+    /** Wait one drawn frame, so loop advances with page rather than with clock. */
+    const nextFrame = (): Promise<unknown> => new Promise((done) => {
+      requestAnimationFrame(() => done(null));
+    });
+    const listened = (): number => written_tasks.reduce((sum, is_written) => sum + is_written, 0);
+    const started = performance.now();
+    while (listened() < (wanted ?? 0) && performance.now() - started < (ceiling ?? 0)) {
+      await nextFrame();
+    }
+    // Hold main thread in task of its own, between two frames.
+    const at_held = performance.now();
+    setTimeout(() => {
+      const at_spin = performance.now();
+      while (performance.now() - at_spin < (spin ?? 0)) { /* Hold main thread. */ }
+    }, 0);
+    /** Find slot that ends after hold began and carries long work, or -1. */
+    const found = (): number => {
+      for (let i = 0; i < FRAMES_HISTORY; i += 1) {
+        if (written_tasks[i] === 1 && (history_tasks[i] ?? 0) > 0 &&
+          (history_frame_end[i] ?? 0) > at_held) return i;
+      }
+      return -1;
+    };
+    while (found() < 0 && performance.now() - started < (ceiling ?? 0)) await nextFrame();
+    const at = found();
+    return {
+      is_supported: is_long_frame_supported, listened: listened(), at,
+      frame: history_frame[at] ?? 0, tasks: history_tasks[at] ?? 0,
+      script: history_script[at] ?? 0, waited: Math.round(performance.now() - started),
+    };
+  }, [FRAMES_TIMED_WANTED, WAIT_TIMED_MAX, MILLISECONDS_HELD]);
+  report(
+    'main-thread work past 50 ms lands in the slot of the frame it held, as tasks and script',
+    held.is_supported && held.at >= 0 &&
+      held.tasks >= MILLISECONDS_HELD - 1 && held.tasks <= held.frame &&
+      held.script >= MILLISECONDS_HELD - 1 && held.script <= held.tasks + 1,
+    `supported ${held.is_supported}, ${held.listened} slots listened, slot ${held.at}:`
+      + ` frame ${held.frame.toFixed(1)}, tasks ${held.tasks.toFixed(1)},`
+      + ` script ${held.script.toFixed(1)} ms, in ${held.waited} ms`,
+  );
 }
 
 /** How many timed frames this check reads, and how long it waits to be handed them.

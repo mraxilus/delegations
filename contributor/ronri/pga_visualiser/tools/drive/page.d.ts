@@ -141,6 +141,21 @@ declare const written_phase: Record<string, Uint8Array>;
 /** Advance frame ring by one, as draw loop does every frame. */
 declare function recordFrameTime(delta_milliseconds: number): void;
 
+/** Whether this browser reports long animation frames at all. */
+declare const is_long_frame_supported: boolean;
+
+/** Each slot's own end, on page's clock, where long-frame entries find it. */
+declare const history_frame_end: Float64Array;
+
+/** Main-thread work before each slot's draw, from long-frame entries. */
+declare const history_tasks: Float64Array;
+
+/** Script share of that work, from scripts long-frame entries name. */
+declare const history_script: Float64Array;
+
+/** Whether each slot was listened for, so zero there means no long frame. */
+declare const written_tasks: Uint8Array;
+
 /** Write one row's reading into frame ring's current slot. */
 declare function recordPhaseTime(name: string, delta_milliseconds: number): void;
 

@@ -416,8 +416,66 @@ function scanExceedance() {
   return count_exceedance;
 }
 
+// **Main thread's long work, read off browser's long-animation-frame entries.**
+//   Browser's share of frame was one figure: display wait, GPU and other main-thread work.
+//   Entry marks rendering update main thread held past 50 ms, from its first task on.
+//   Span from that task to rendering start is main-thread work before frame's own callback.
+//   Scripts inside entry carry own spans; collection or browser task reads as tasks, not script.
+//   Cost: shorter hold reports nothing, so frame of 40 ms reads `tasks <50` whatever held it.
+//   Listened for only while panel is shown; see `tickLongFrames`.
+/** Define fields of long-animation-frame entry read here, which DOM types of TypeScript lack. */
+interface EntryLongFrame extends PerformanceEntry {
+  readonly renderStart: number;
+  readonly scripts: ReadonlyArray<{ readonly startTime: number, readonly duration: number }>;
+}
+// Each slot's own end, main-thread work before it, script share of that work, and whether
+//   slot was listened for at all. Same ring as frame's, so slowest frame reads its own slot.
+const history_frame_end = new Float64Array(FRAMES_HISTORY);
+const history_tasks = new Float64Array(FRAMES_HISTORY);
+const history_script = new Float64Array(FRAMES_HISTORY);
+const written_tasks = new Uint8Array(FRAMES_HISTORY);
+const is_long_frame_supported = typeof PerformanceObserver === 'function' &&
+  (PerformanceObserver.supportedEntryTypes ?? []).includes('long-animation-frame');
+const observer_long_frame = is_long_frame_supported
+  ? new PerformanceObserver(attributeLongFrames) : null;
+let is_long_frame_observed = false;
+
+/** Listen for long animation frames while panel is shown, and not otherwise. */
+function tickLongFrames(is_shown: boolean) {
+  if (observer_long_frame === null || is_shown === is_long_frame_observed) return;
+  is_long_frame_observed = is_shown;
+  if (is_shown) observer_long_frame.observe({ type: 'long-animation-frame' });
+  else observer_long_frame.disconnect();
+}
+
+/** Add each entry's main-thread work to every frame slot its span overlaps. */
+function attributeLongFrames(list: PerformanceObserverEntryList) {
+  for (const entry of list.getEntries() as EntryLongFrame[]) {
+    // Work before draw: first task to rendering start, or whole entry where nothing rendered.
+    const end = entry.renderStart > 0 ? entry.renderStart : entry.startTime + entry.duration;
+    for (let i = 0; i < FRAMES_HISTORY; i += 1) {
+      if (written_tasks[i] !== 1) continue;
+      const slot_end = flatAt(history_frame_end, i);
+      const slot_start = slot_end - flatAt(history_frame, i);
+      const overlap = Math.min(end, slot_end) - Math.max(entry.startTime, slot_start);
+      if (overlap <= 0) continue;
+      history_tasks[i] = flatAt(history_tasks, i) + overlap;
+      for (const script of entry.scripts) {
+        const script_end = Math.min(script.startTime + script.duration, end, slot_end);
+        const part = script_end - Math.max(script.startTime, slot_start);
+        if (part > 0) history_script[i] = flatAt(history_script, i) + part;
+      }
+    }
+  }
+}
+
 function recordFrameTime(delta_milliseconds: number) {
   history_frame[index_history_frame] = delta_milliseconds;
+  // Slot's end, where entries that arrive later find it; see `attributeLongFrames`.
+  if (is_long_frame_observed) {
+    history_frame_end[index_history_frame] = performance.now();
+    written_tasks[index_history_frame] = 1;
+  }
   // **Everything page did not spend itself**: waiting on display, and browser's.
   //   own style, layout, paint, compositing and collection. Without it breakdown
   //   accounted for fraction of frame and left rest unexplained, so spike could
@@ -438,6 +496,9 @@ function recordFrameTime(delta_milliseconds: number) {
   //   Phase that does not run this frame (UI block) then reads as absent rather than as
   //   whatever it cost one ring ago.
   for (const [name] of PHASES_DIAGNOSTIC) writtenOf(name)[index_history_frame] = 0;
+  written_tasks[index_history_frame] = 0;
+  history_tasks[index_history_frame] = 0;
+  history_script[index_history_frame] = 0;
 }
 
 // How far log axis runs, when reader switches to it: decades from every frame down.
@@ -1264,6 +1325,7 @@ function refreshDiagnostics() {
   // PGA share samples while section is shown, and stops when it is not.
   tickShare(isDiagnosticsShown());
   tickCrossings(isDiagnosticsShown());
+  tickLongFrames(isDiagnosticsShown());
   if (!isDiagnosticsShown()) { is_diagnostics_shown_last = false; return; }
   // Which slow-pass job this tick asks for; see `TICKS_DISTRIBUTION` and `askSlowPass`.
   //   Numeric rows below run every tick, here on frame.
@@ -1317,14 +1379,24 @@ function refreshDiagnostics() {
   }
   const browser = flatAt(writtenOf('idle'), at_slowest) === 1
     ? flatAt(ringOf('idle'), at_slowest) : 0;
-  // Browser's share split where timer measured it; see `markRendered`.
-  const render = flatAt(writtenOf('render'), at_slowest) === 1
-    ? ' (render ' + flatAt(ringOf('render'), at_slowest).toFixed(1) + ')' : '';
+  // Browser's share split where timer measured it, and by long main-thread work where
+  //   browser reports it; see `markRendered` and `attributeLongFrames`.
+  const parts_browser: string[] = [];
+  if (flatAt(writtenOf('render'), at_slowest) === 1) {
+    parts_browser.push('render ' + flatAt(ringOf('render'), at_slowest).toFixed(1));
+  }
+  if (flatAt(written_tasks, at_slowest) === 1) {
+    const tasks = flatAt(history_tasks, at_slowest);
+    const script = flatAt(history_script, at_slowest);
+    parts_browser.push(tasks > 0 ? 'tasks ' + tasks.toFixed(1) : 'tasks <50');
+    if (script > 0) parts_browser.push('script ' + script.toFixed(1));
+  }
   writeText(diagnostic_slowest, flatAt(history_frame, at_slowest).toFixed(1) + ' ms');
   writeText(diagnostic_slowest_split,
     page.toFixed(1) +
     (name_largest === '' ? '' : ' (' + name_largest + ' ' + largest.toFixed(1) + ')') +
-    ' \u00b7 ' + browser.toFixed(1) + render);
+    ' \u00b7 ' + browser.toFixed(1) +
+    (parts_browser.length === 0 ? '' : ' (' + parts_browser.join(', ') + ')'));
 
   // Each step of drawing process, as `mean over 200 ms (median over the ring)`:
   //   short mean is what reader watches while changing something, long median is settled figure to
