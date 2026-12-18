@@ -319,11 +319,12 @@ the second, the outline reads indent alone (D3 a on #1235). The static pass read
   comment of lojban passes in Nim, cfg and TypeScript, and `koch fix` keeps its `a` and its outline.
   The note of a fence counts neither, and the same source elsewhere keeps each finding and fix.
 - Verified by `suites/test_plan.nim`: each record of the listed project selects it, and an
-  importer of that project reads no record. On three real branches, a change of its stamp rows
-  alone selects nothing, and a change of its prose, alone or beside them, selects it. A patch of
-  another field, of a third cell, of a value that is no stamp or of no line selects it too. In a
-  real repository, the window of `--recent` skips a re-stamp, and selects the project once its
-  prose changes.
+  importer of that project reads no record. For each record of each listed project, on real
+  branches, a change of its stamp rows alone selects nothing. A change of its prose, alone or beside
+  them, selects it. A patch of another field, of a third cell, of a value that is no stamp or of no
+  line selects it too. In a real repository, the window of `--recent` skips a re-stamp of each
+  listed project, and selects each once its prose changes. So an entry that the list gains later
+  is tested with no edit.
 - Verified by `suites/test_audit.nim`: the static pass reports an entry whose project is gone.
 
 ## Form
