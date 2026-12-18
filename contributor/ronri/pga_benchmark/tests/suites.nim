@@ -4097,6 +4097,39 @@ suiteInProc "Internal: Proposal list":
       # P05 skips: down bus of P05, up line of its own into P06, and down one lane in bands
 
 
+  test "links into one card enter by side they come from, so none crosses other (#1481D9)":
+    let
+      overview = htmlLayers(
+        @[listed(1), listed(2), listed(3, bases = @[1]), listed(4, bases = @[3]),
+          listed(5, bases = @[3, 2]), listed(6, bases = @[3])],
+        urls,
+      )
+      columns = overview[0..<overview.find("<div class=\"layers-bands\"")]
+    check pointHead(columns, "p3 p5").endsWith("var(--card-h) / 2 - 5px")
+      # P03 comes down from row above, so it enters 12 px over P02
+    check pointHead(columns, "p2 p5").endsWith("var(--card-h) / 2 + 7px")
+      # P02 skips layer and rises from gap under row, so it enters under P03, 31 px over that gap
+    for hop in columns.split("<i class=\"hop\" data-hop=\"")[1..^1]:
+      check "p5" notin hop[0..<hop.find('"')].split(' ')  # no selection of P05 shows crossing
+
+
+  test "lane of trunk stands inside bus of base that runs on past its card, so neither crosses":
+    let
+      overview = htmlLayers(
+        @[listed(1), listed(2), listed(3, bases = @[1]), listed(4, bases = @[2]),
+          listed(5, bases = @[3, 4]), listed(6, bases = @[4])],
+        urls,
+      )
+      bands = overview[overview.find("<div class=\"layers-bands\"")..^1]
+    check style(bands, "segment v", "p4 p5").startsWith("left: calc(20px);")
+      # trunk of P05 takes inner lane, so it ends at P05 before bus of P04 passes it
+    check style(bands, "segment v", "p4 p6").startsWith("left: calc(12px);")
+      # bus of P04 runs on to P06 in outer lane, out past end of trunk
+    check overview.count("<i class=\"hop\"") == 1 and
+        "<i class=\"hop\" data-hop=\"p5\" style=\"left: calc(100% - 20px);" in bands
+      # one crossing is left, at right, where runs of P01 and P02 interleave, so no lane parts them
+
+
   test "trunk of card stands right of other lines of base in its row, so no line runs along it":
     let overview = htmlLayers(
       @[listed(1), listed(2), listed(3, bases = @[1]), listed(4, bases = @[1, 2]),
