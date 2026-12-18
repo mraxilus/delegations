@@ -175,17 +175,30 @@ func norm*(d: Direction): float = sqrt(dot(d, d))
   ## Get magnitude of direction.
 
 
-func normalize*(d: Direction, scale = 0.0): Option[Direction] =
-  ## Scale direction to unit magnitude.
-  ##   None where direction has no magnitude, as it names no direction at all.
+func normalizeInto*(d: Direction, unit: var Direction, scale = 0.0): bool =
+  ## Scale direction to unit magnitude into `unit`, and report whether it has magnitude.
+  ##   False where direction has no magnitude, as it names no direction at all.
+  ##     `unit` then keeps what it held.
   ##   Magnitude is judged against `scale`, size of what direction was read from.
-  ##     None where it is no more than `TOLERANCE_ABS` of that.
+  ##     False where it is no more than `TOLERANCE_ABS` of that.
   ##     Default zero refuses zero alone, as direction of any length names one.
   ##     Never against absolute tolerance: line metre long one unit out runs along
   ##     direction of length 7e-12.
+  ##   Writes `unit` field by field rather than building `Option`.
+  ##     Frame reads direction of every line and plane.
+  ##     Each `Option` built is copy on JS backend (read in emitted JS).
   let magnitude = d.norm
-  if magnitude <= TOLERANCE_ABS * scale: return
-  some(Direction(x: d.x / magnitude, y: d.y / magnitude, z: d.z / magnitude))
+  if magnitude <= TOLERANCE_ABS * scale: return false
+  unit.x = d.x / magnitude
+  unit.y = d.y / magnitude
+  unit.z = d.z / magnitude
+  true
+
+
+func normalize*(d: Direction, scale = 0.0): Option[Direction] =
+  ## Scale direction to unit magnitude; none where `normalizeInto` writes none.
+  var unit: Direction
+  if d.normalizeInto(unit, scale): some(unit) else: none(Direction)
 
 
 func positionOnLineNearest*(support: Position; toward: Direction; place: Position): Position =
@@ -194,9 +207,15 @@ func positionOnLineNearest*(support: Position; toward: Direction; place: Positio
   ##     Frame reads it for every line it draws and picks.
   ##     Frame builds no multivector for it (Art. VII.1).
   ##   `toward` of any length. `support` itself where it has none.
+  ##   Writes `result` by components: `Position` sum returned is copy on JS backend.
   let length_squared = dot(toward, toward)
-  if length_squared == 0.0: return support
-  support + (dot(place - support, toward) / length_squared) * toward
+  if length_squared == 0.0:
+    result.setTo(support)
+    return
+  let along = dot(place - support, toward) / length_squared
+  result.x = support.x + along * toward.x
+  result.y = support.y + along * toward.y
+  result.z = support.z + along * toward.z
 
 
 func unitRing*[N: static int](segments: Positive): array[N, RingAngle] =

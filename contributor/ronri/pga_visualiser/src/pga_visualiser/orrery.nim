@@ -343,7 +343,9 @@ func turnedAbout(d, axis: Direction; radians: float): Direction =
   ##     Rigid motion keeps horizon in horizon.
   let turn = turnAbout(1.0.e4 ∧ axis.toMultivector, radians)
   doAssert turn.isSome, &"Turn must take axis with direction; got `{axis}`."
-  let turned = directionHorizon(d.toMultivector.carried(turn.get))
+  let
+    motor = turn.get
+    turned = directionHorizon(d.toMultivector.carried(motor))
   doAssert turned.isSome, &"Rigid turn must keep direction in horizon; got none for `{d}`."
   turned.get
 

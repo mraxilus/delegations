@@ -331,11 +331,19 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     radius*: float32  ## Carry drawn radius, in world units.
     red*, green*, blue*, alpha*: float32
 
+  MarkOverlay* = distinct int  ## Define where overlay run begins, if mesh has one.
+    ##   Holds index plus one, so zero is none: default of mesh nobody cleared draws nothing over.
+    ##     `var` of object takes no field default on either backend (probed on 2.4.4).
+    ##   Scalar rather than `Option[int]`: frame clears and marks four meshes.
+    ##     Each `Option` assigned is two copies on JS backend (read in emitted JS).
+    ##   Index is read through `get` alone, which fails at once where none was marked.
+    ##     So it fails as `Option.get` does.
+
   Mesh* = object  ## Define point vertices, in storage fixed at compile time.
     ##   One shape still uploaded as vertices; every widened kind crosses wire as records.
     vertices*: array[VERTICES_MAX, Vertex]
     count_vertices*: int
-    index_overlay*: Option[int]  ## Mark where overlay run begins, if this mesh has one.
+    index_overlay*: MarkOverlay  ## Mark where overlay run begins, if this mesh has one.
       ##   Vertices below it are drawn against depth buffer.
       ##   Rest are drawn after against depth cleared first.
       ##     They land over whatever is there, and in depth order among themselves.
@@ -367,7 +375,7 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
   RibbonMesh* = object  ## Define every ribbon segment of one frame, in fixed storage.
     records*: array[RIBBONS_MAX, RibbonRecord]
     count*: int
-    index_overlay*: Option[int]  ## Mark where overlay run begins; see `Mesh.index_overlay`.
+    index_overlay*: MarkOverlay  ## Mark where overlay run begins; see `Mesh.index_overlay`.
 
   DiscRecord* = object  ## Define one filled disc exactly as it is uploaded.
     ##   Disc-fill vertex shader's input, not vertex.
@@ -423,7 +431,7 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
   RingMesh* = object  ## Define every ring record of one frame, in fixed storage.
     records*: array[RINGS_MAX, RingRecord]
     count*: int
-    index_overlay*: Option[int]  ## Mark where overlay run begins; see `Mesh.index_overlay`.
+    index_overlay*: MarkOverlay  ## Mark where overlay run begins; see `Mesh.index_overlay`.
       ##   Rim needs own split as line does.
       ##     Selected plane is tessellated second time after `markOverlay`.
       ##     Without mark, second rim draws behind own translucent fill, exactly highlight it
@@ -450,7 +458,7 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     ##     Usually one run per object, of one record.
     runs*: array[DISCS_MAX+DOMES_MAX, VeilRun]
     count*: int
-    index_overlay*: Option[int]  ## Give index of first *run* of overlay pass.
+    index_overlay*: MarkOverlay  ## Give index of first *run* of overlay pass.
       ##   `Mesh.index_overlay`'s rule at run grain, since run never straddles mark.
       ##     `markOverlay` seals current run, and append refuses to extend across it.
 
@@ -612,6 +620,16 @@ func alphaGridFade*(radius, radius_fade_start, radius_end: float): float =
   1.0 - clamp((radius - radius_fade_start) / (radius_end - radius_fade_start), 0.0, 1.0)
 
 
+func radiusFogGoneFor*(extent: float): float = FRACTION_GRID_FADE_END * extent
+  ## Solve where world furniture has faded wholly, as distance from eye; see `fogFurnitureFor`.
+
+
+func radiusFogFullFor*(extent: float): float =
+  ## Solve where world furniture's fog begins, as distance from eye; see `fogFurnitureFor`.
+  ##   Inner radius is held as ratio of outer, so two keep same proportion at any reach.
+  radiusFogGoneFor(extent) * (FRACTION_GRID_FADE_START / FRACTION_GRID_FADE_END)
+
+
 func fogFurnitureFor*(extent: float): tuple[radius_full, radius_gone: float] =
   ## Solve where world furniture's fog begins and ends, as distances from eye.
   ##   Grid line or axis holds full strength within `radius_full` and has faded by `radius_gone`.
@@ -623,10 +641,9 @@ func fogFurnitureFor*(extent: float): tuple[radius_full, radius_gone: float] =
   ##   Uncapped: outer radius stopping at `CELLS_GRID_HALF_MAX` cells left camera far out
   ##   in black void, axes included.
   ##     Line count is bounded by `sizeCellGridFor` stepping *cell* instead.
-  let radius_gone = FRACTION_GRID_FADE_END * extent
-  # Hold inner radius as ratio of outer, so two keep same proportion at any reach.
-  (radius_full: radius_gone * (FRACTION_GRID_FADE_START / FRACTION_GRID_FADE_END),
-   radius_gone: radius_gone)
+  ##   Each radius has reader of its own below, which frame calls several times.
+  ##     Tuple returned is copy on JS backend (read in emitted JS).
+  (radius_full: radiusFogFullFor(extent), radius_gone: radiusFogGoneFor(extent))
 
 
 func sizeCellGridFor*(radius_ground: float): float =
@@ -768,9 +785,26 @@ else:
     ##   Borrowed, not returned by value: `lent` on C backend is pointer, and builds nothing.
 
 
-func fade*(base: Rgba, alpha: float32): Rgba =
-  ## Rewrite colour's opacity, leaving its hue alone.
-  Rgba(red: base.red, green: base.green, blue: base.blue, alpha: alpha)
+func setTo*(tint: var Rgba, source: Rgba) =
+  ## Write `source`'s channels into `tint`, one by one; see `euclid.setTo`.
+  tint.red = source.red
+  tint.green = source.green
+  tint.blue = source.blue
+  tint.alpha = source.alpha
+
+
+when defined(js):
+  template fade*(base: Rgba, opacity: float32): Rgba =
+    ## Rewrite colour's opacity, leaving its hue alone.
+    ##   Template on JS backend: func returning `Rgba` copies it there, once for each object drawn.
+    ##     `let` of constructor it expands to binds it uncopied (read in JS).
+    ##   `base` is read three times, so caller hands name or slot, never call.
+    ##   Parameter is not `alpha`: template would put it in place of field name too.
+    Rgba(red: base.red, green: base.green, blue: base.blue, alpha: opacity)
+else:
+  func fade*(base: Rgba, opacity: float32): Rgba =
+    ## Rewrite colour's opacity, leaving its hue alone.
+    Rgba(red: base.red, green: base.green, blue: base.blue, alpha: opacity)
 
 
 func muted*(base: Rgba): Rgba =
@@ -806,18 +840,41 @@ func animationProgress*(now, born: float): float =
 
 #[ Vertex Assembly ]#
 
+const MARK_OVERLAY_NONE = MarkOverlay(0)
+  ## Hold mark of mesh nothing asked to be drawn over.
+
+
+func initMarkOverlay(index: int): MarkOverlay = MarkOverlay(index + 1)
+  ## Mark overlay run as beginning at `index`.
+
+
+func isSome*(mark: MarkOverlay): bool = int(mark) > 0
+  ## Report whether overlay run was marked.
+
+
+func isNone*(mark: MarkOverlay): bool = int(mark) == 0
+  ## Report whether no overlay run was marked.
+
+
+func get*(mark: MarkOverlay): int =
+  ## Read index overlay run begins at.
+  ##   Fails at once where none was marked, as `Option.get` does.
+  doAssert mark.isSome, "Overlay index must be read off mark that was set; got none."
+  int(mark) - 1
+
+
 func clearMeshes*(meshes: var Meshes) =
   ## Drop every vertex and record assembled so far, so frame may be rebuilt from scratch.
   meshes.points.count_vertices = 0
-  meshes.points.index_overlay = none(int)
+  meshes.points.index_overlay = MARK_OVERLAY_NONE
   meshes.ribbons.count = 0
-  meshes.ribbons.index_overlay = none(int)
+  meshes.ribbons.index_overlay = MARK_OVERLAY_NONE
   meshes.discs.count = 0
   meshes.rings.count = 0
-  meshes.rings.index_overlay = none(int)
+  meshes.rings.index_overlay = MARK_OVERLAY_NONE
   meshes.domes.count = 0
   meshes.veils.count = 0
-  meshes.veils.index_overlay = none(int)
+  meshes.veils.index_overlay = MARK_OVERLAY_NONE
 
 
 func markOverlay*(meshes: var Meshes) =
@@ -825,10 +882,10 @@ func markOverlay*(meshes: var Meshes) =
   ##   Called once, between ordinary objects and selected ones.
   ##   Calling twice moves boundary rather than adding second one.
   ##     Assembly order decides what is over what.
-  meshes.points.index_overlay = some(meshes.points.count_vertices)
-  meshes.ribbons.index_overlay = some(meshes.ribbons.count)
-  meshes.rings.index_overlay = some(meshes.rings.count)
-  meshes.veils.index_overlay = some(meshes.veils.count)
+  meshes.points.index_overlay = initMarkOverlay(meshes.points.count_vertices)
+  meshes.ribbons.index_overlay = initMarkOverlay(meshes.ribbons.count)
+  meshes.rings.index_overlay = initMarkOverlay(meshes.rings.count)
+  meshes.veils.index_overlay = initMarkOverlay(meshes.veils.count)
 
 
 func addMarker*(meshes: var Meshes, at: Position, radius: float, tint: Rgba, alpha: float32) =
@@ -1000,24 +1057,26 @@ func addRibbon*(
   doAssert count < RIBBONS_MAX,
     &"Frame holds at most {RIBBONS_MAX} ribbons, raise `--define:visualiser.ribbons_max`; " &
     &"got `{count}`."
-  meshes.ribbons.records[count] = RibbonRecord(
-    tail_x: float32(tail.x),
-    tail_y: float32(tail.y),
-    tail_z: float32(tail.z),
-    head_x: float32(head.x),
-    head_y: float32(head.y),
-    head_z: float32(head.z),
-    width: width,
-    fog: (if is_fogged: 1.0'f32 else: 0.0'f32),
-    tail_red: tint_tail.red,
-    tail_green: tint_tail.green,
-    tail_blue: tint_tail.blue,
-    tail_alpha: tint_tail.alpha,
-    head_red: tint_head.red,
-    head_green: tint_head.green,
-    head_blue: tint_head.blue,
-    head_alpha: tint_head.alpha,
-  )
+  # Write record field by field: `RibbonRecord` built and assigned is copy on JS backend.
+  #   Copy is one call for record and one for each of its sixteen fields.
+  template record: untyped = meshes.ribbons.records[count]
+    ## Name free slot of ribbon records, so each field writes in place.
+  record.tail_x = float32(tail.x)
+  record.tail_y = float32(tail.y)
+  record.tail_z = float32(tail.z)
+  record.head_x = float32(head.x)
+  record.head_y = float32(head.y)
+  record.head_z = float32(head.z)
+  record.width = width
+  record.fog = (if is_fogged: 1.0'f32 else: 0.0'f32)
+  record.tail_red = tint_tail.red
+  record.tail_green = tint_tail.green
+  record.tail_blue = tint_tail.blue
+  record.tail_alpha = tint_tail.alpha
+  record.head_red = tint_head.red
+  record.head_green = tint_head.green
+  record.head_blue = tint_head.blue
+  record.head_alpha = tint_head.alpha
   meshes.ribbons.count = count + 1
 
 
@@ -1499,18 +1558,20 @@ func appendVeilRun(meshes: var Meshes, kind: VeilKind) =
   ## Note one more record of `kind` in veil draw order.
   ##   Extends current run where it is same kind and this side of overlay mark, opens
   ##   new one otherwise. See `VeilRuns`.
-  let count = meshes.veils.count
-  if count > 0 and meshes.veils.runs[count-1].kind == kind and
-      meshes.veils.index_overlay != some(count):
+  let
+    count = meshes.veils.count
+    is_overlay_here = meshes.veils.index_overlay.isSome and meshes.veils.index_overlay.get == count
+  if count > 0 and meshes.veils.runs[count-1].kind == kind and not is_overlay_here:
     meshes.veils.runs[count-1].count += 1
     return
   doAssert count < len(meshes.veils.runs),
     &"Frame holds at most {len(meshes.veils.runs)} veil runs; got `{count}`."
-  meshes.veils.runs[count] = VeilRun(
-    kind: kind,
-    first: int32(if kind == VeilKind.Disc: meshes.discs.count else: meshes.domes.count),
-    count: 1,
-  )
+  # Write run field by field: `VeilRun` built and assigned is copy on JS backend.
+  template run: untyped = meshes.veils.runs[count]
+    ## Name free slot of veil runs, so each field writes in place.
+  run.kind = kind
+  run.first = int32(if kind == VeilKind.Disc: meshes.discs.count else: meshes.domes.count)
+  run.count = 1
   meshes.veils.count = count + 1
 
 
@@ -1568,14 +1629,15 @@ func addDome*(meshes: var Meshes, center: Position, radius: float, tint: Rgba) =
     &"Frame holds at most {DOMES_MAX} domes, raise `--define:visualiser.domes_max`; got " &
     &"`{count}`."
   meshes.appendVeilRun(VeilKind.Dome)
-  meshes.domes.records[count] = DomeRecord(
-    centre_x: float32(center.x),
-    centre_y: float32(center.y),
-    centre_z: float32(center.z),
-    radius: float32(radius),
-    red: tint.red,
-    green: tint.green,
-    blue: tint.blue,
-    alpha: tint.alpha,
-  )
+  # Write record field by field, as `addRibbon` does.
+  template record: untyped = meshes.domes.records[count]
+    ## Name free slot of dome records, so each field writes in place.
+  record.centre_x = float32(center.x)
+  record.centre_y = float32(center.y)
+  record.centre_z = float32(center.z)
+  record.radius = float32(radius)
+  record.red = tint.red
+  record.green = tint.green
+  record.blue = tint.blue
+  record.alpha = tint.alpha
   meshes.domes.count = count + 1

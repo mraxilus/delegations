@@ -121,20 +121,36 @@ else:
     ##   `lent` on C backend: pointer, and builds nothing.
 
 
-func eye*(d: DrawExtent): Position = d.scale.eye
-  ## Read where eye stands, about view origin.
+# Four readers of view's placing below are templates on JS backend, as `origin` is.
+#   Func returning `Position` or `Direction` copies its answer there, once for each call.
+#   Expansion ends in `block`, so write through it fails to compile, as through `origin`.
+when defined(js):
+  template eye*(d: DrawExtent): Position = (block: d.scale.eye)
+    ## Read where eye stands, about view origin.
+
+  template forward*(d: DrawExtent): Direction = (block: d.scale.forward)
+    ## Read sight direction.
+
+  template axisRight*(d: DrawExtent): Direction = (block: d.scale.axis_right)
+    ## Read camera's screen-right axis.
+
+  template axisUp*(d: DrawExtent): Direction = (block: d.scale.axis_up)
+    ## Read camera's screen-up axis.
+else:
+  func eye*(d: DrawExtent): Position = d.scale.eye
+    ## Read where eye stands, about view origin.
+
+  func forward*(d: DrawExtent): Direction = d.scale.forward
+    ## Read sight direction.
+
+  func axisRight*(d: DrawExtent): Direction = d.scale.axis_right
+    ## Read camera's screen-right axis.
+
+  func axisUp*(d: DrawExtent): Direction = d.scale.axis_up
+    ## Read camera's screen-up axis.
 
 func radiusHorizon*(d: DrawExtent): float = d.scale.radius_horizon
   ## Read how far out horizon objects are drawn about eye.
-
-func forward*(d: DrawExtent): Direction = d.scale.forward
-  ## Read sight direction.
-
-func axisRight*(d: DrawExtent): Direction = d.scale.axis_right
-  ## Read camera's screen-right axis.
-
-func axisUp*(d: DrawExtent): Direction = d.scale.axis_up
-  ## Read camera's screen-up axis.
 
 func tangentHalfView*(d: DrawExtent): float = d.scale.tangent_half_view
   ## Read tangent of half vertical field of view.
@@ -154,21 +170,29 @@ func depthLog*(d: DrawExtent): float = d.scale.depth_log
 converter toScale*(d: DrawExtent): DrawScale = d.scale
 
 
-func algebraFilled*(scale: DrawExtent): DrawExtent =
-  ## Return extent with its four multivector twins derived from its plain fields.
-  ##   One derivation point: `camera.drawExtentFor` goes through here.
+func algebraFill*(extent: var DrawExtent) =
+  ## Derive extent's four multivector twins from its plain fields, in place.
+  ##   One derivation point: `camera.drawExtentInto` and `algebraFilled` go through here.
   ##   So must any hand-built extent (test fixture, partial one).
   ##     Otherwise twins are zero multivectors.
   ##       Everything algebraic downstream then silently draws nothing.
   ##     Suite's fixtures once built extents fieldwise and lost lattice.
-  result = scale
-  result.eye_point = scale.eye.toMultivector
-  result.forward_point = scale.forward.toMultivector
-  result.plane_eye = planeThrough(result.eye_point, result.forward_point)
-  result.plane_near = planeThrough(
-    add(result.eye_point, wedge(scale.depthNear, result.forward_point)),
-    result.forward_point,
+  ##   Each twin assigned is one copy on JS backend: four for each frame.
+  ##     Written element by element instead, each would ask library sixteen more writes.
+  extent.eye_point = extent.scale.eye.toMultivector
+  extent.forward_point = extent.scale.forward.toMultivector
+  extent.plane_eye = planeThrough(extent.eye_point, extent.forward_point)
+  extent.plane_near = planeThrough(
+    add(extent.eye_point, wedge(extent.scale.depthNear, extent.forward_point)),
+    extent.forward_point,
   )
+
+
+func algebraFilled*(scale: DrawExtent): DrawExtent =
+  ## Return extent with its four multivector twins derived; see `algebraFill`.
+  ##   For hand-built extent, off frame's path.
+  result = scale
+  result.algebraFill
 
 
 
@@ -281,18 +305,19 @@ func placeChord(
   ##     Depth along sight axis is linear along segment, so two behind-eye endpoints put
   ##     all of it behind.
   if count_assembled >= len(scratch.ribbons): return
-  let
-    tail = pointFrom(add(centre, wedge(-span, axis_point)))
-    head = pointFrom(add(centre, wedge(span, axis_point)))
+  var tail, head: Position
+  pointFromInto(add(centre, wedge(-span, axis_point)), tail)
+  pointFromInto(add(centre, wedge(span, axis_point)), head)
   if dot(tail - scale.eye, scale.forward) < scale.depthNear and
       dot(head - scale.eye, scale.forward) < scale.depthNear:
     return
-  scratch.ribbons[count_assembled] = RibbonPiece(
-    tail: tail,
-    head: head,
-    tint_tail: tint,
-    tint_head: tint,
-  )
+  # Write piece field by field: `RibbonPiece` built and assigned is copy on JS backend.
+  template piece: untyped = scratch.ribbons[count_assembled]
+    ## Name free slot of ribbon pieces, so each field writes in place.
+  piece.tail.setTo(tail)
+  piece.head.setTo(head)
+  piece.tint_tail.setTo(tint)
+  piece.tint_head.setTo(tint)
   count_assembled += 1
 
 
@@ -316,10 +341,17 @@ func placeAxes(scratch: var DrawScratch, extent: float, scale: DrawExtent): int 
     (Direction(x: 0, y: 0, z: 1), Ink.AxisZ),
   ]
   let
-    fog = fogFurnitureFor(extent)
+    radius_gone = radiusFogGoneFor(extent)
     origin_world = ORIGIN_WORLD.toView(scale.origin).toMultivector
-  var count_assembled = 0
-  for (axis, ink) in axes_world:
+  var
+    count_assembled = 0
+    foot: Position
+  for index in 0..<len(axes_world):
+    # Read axis in place: tuple of table bound is copy of its direction on JS backend.
+    template axis: untyped = axes_world[index][0]
+      ## Read direction of this axis in place.
+    template ink: untyped = axes_world[index][1]
+      ## Read ink of this axis in place.
     # Solve chord of fog sphere along this axis, about eye's perpendicular foot on it.
     #   Foot is algebra's orthogonal projection of eye onto axis line.
     #   Chord half-length stays scalar solve: one documented exception.
@@ -327,11 +359,10 @@ func placeAxes(scratch: var DrawScratch, extent: float, scale: DrawExtent): int 
     let
       axis_line = wedge(origin_world, axis.toMultivector)
       foot_raw = projectOrthogonal(scale.eye_point, axis_line)
-      foot = position(foot_raw)
-    if foot.isNone: continue
+    if not positionInto(foot_raw, foot): continue
     let
       separation = distanceBetween(unitize(foot_raw), scale.eye_point)
-      half_squared = fog.radius_gone * fog.radius_gone - separation * separation
+      half_squared = radius_gone * radius_gone - separation * separation
     if half_squared <= 0.0: continue
     let
       half = sqrt(half_squared)
@@ -366,9 +397,9 @@ func radiusOnPlaneFor*(extent: float, scale: DrawExtent, plane: Multivector): Op
   ##   `plane` is about view origin, as eye is; `addLattice` builds one.
   ##   None where eye stands further off than fog reaches.
   let
-    fog = fogFurnitureFor(extent)
+    radius_gone = radiusFogGoneFor(extent)
     height = abs(depthAgainst(plane, scale.eye_point))
-    radius_squared = fog.radius_gone * fog.radius_gone - height * height
+    radius_squared = radius_gone * radius_gone - height * height
   if radius_squared <= 0.0: return
   some(sqrt(radius_squared))
 
@@ -561,7 +592,8 @@ func placeUntimed(placed: var Placement, geometry: Multivector, anchor_override:
   ##   Written field by field, never assigned whole: frame places every object.
   ##     `Placement` or `Option` built and assigned is copy on JS backend (read in emitted JS).
   ##     Coordinates go one by one (`euclid.setTo`), so `placed` shares no storage with any
-  ##     input. Fields `kind` leaves meaningless keep whatever they held.
+  ##     input. Fields `kind` leaves meaningless hold nothing to read, spans written part way
+  ##     among them.
   var kind = Kind.Point
   if not geometry.kindInto(kind):
     placed.kind = Case.Nothing
@@ -572,10 +604,8 @@ func placeUntimed(placed: var Placement, geometry: Multivector, anchor_override:
     if geometry.positionInto(placed.at):
       placed.kind = Case.PointAt
       return
-    let heading = directionHorizon(geometry)
-    if heading.isSome:
+    if geometry.directionHorizonInto(placed.toward):
       placed.kind = Case.PointToward
-      placed.toward.setTo(heading.get)
       return
   of Kind.Line:
     # Read tests horizon once, and writes each answer that holds.
@@ -588,11 +618,11 @@ func placeUntimed(placed: var Placement, geometry: Multivector, anchor_override:
       # Span great circle's plane at origin.
       #   Which plane depends on line, not eye.
       #     So circle is centred on eye when drawn rather than when placed.
-      let spanned = spanPerpendicular(ORIGIN_WORLD, normal)
-      if spanned.isSome:
+      let is_spanned = spanPerpendicularInto(
+        ORIGIN_WORLD, normal, placed.axes.axis_first, placed.axes.axis_second
+      )
+      if is_spanned:
         placed.kind = Case.LineAcross
-        placed.axes.axis_first.setTo(spanned.get[0])
-        placed.axes.axis_second.setTo(spanned.get[1])
         placed.axes.normal.setTo(normal)
         return
     of ReadingLine.Nothing: discard
@@ -606,15 +636,11 @@ func placeUntimed(placed: var Placement, geometry: Multivector, anchor_override:
     if not geometry.readPlaneInto(support, normal):
       placed.kind = Case.PlaneEverywhere
       return
-    let axes = frame(support, normal)
-    if axes.isNone:
+    if not frameInto(support, normal, placed.axes):
       placed.kind = Case.PlaneEverywhere
       return
     placed.kind = Case.PlaneOn
     placed.at.setTo(if anchor_override.isSome: anchor_override.get else: support)
-    placed.axes.axis_first.setTo(axes.get.axis_first)
-    placed.axes.axis_second.setTo(axes.get.axis_second)
-    placed.axes.normal.setTo(axes.get.normal)
     return
   placed.kind = Case.Nothing
 
@@ -740,13 +766,13 @@ proc tessellateObject*(
     #     Line picked far out passes 1e-8 from eye.
     #     Pivot zoomed out stands 1e5 off (repository issue 922).
     #     Image is same from any point of line, so meeting sets only precision.
-    var far_ahead, far_behind = ORIGIN_WORLD
+    var far_ahead, far_behind: Position  # Zero is origin; binding `ORIGIN_WORLD` copies on JS.
     timed(Side.Placing):
       let
         reach = progress * scale.radiusHorizon
         axis_point = placed.toward.toMultivector
-      far_ahead = pointFrom(add(scale.eye_point, wedge(reach, axis_point)))
-      far_behind = pointFrom(add(scale.eye_point, wedge(-reach, axis_point)))
+      pointFromInto(add(scale.eye_point, wedge(reach, axis_point)), far_ahead)
+      pointFromInto(add(scale.eye_point, wedge(-reach, axis_point)), far_behind)
     let
       tint_progress = tint.fade(tint.alpha * progress)
       meeting = positionOnLineNearest(placed.at.toView(scale.origin), placed.toward, scale.eye)
