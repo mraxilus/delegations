@@ -5445,6 +5445,16 @@ suite "Hooks":
     check heldBlock(PREDICTION_TABLES.replace("**Working:**",
       apart & "\n| --- | --- |\n| 1 | The line. |\n\n**Working:**")) == @[rule & apart & "`"]
 
+    # Whole block of that form takes refusal of each of its three tables, and reads no claim.
+    #   So its reflection, read after #1466, quotes no claim (cost in record).
+    let
+      narrowed = PREDICTION_TABLES.tableColumns(forms[0][0], [0, 1, 2])
+      old = narrowed.tableColumns(forms[1][0], [0, 1, 2, 3, 4]).replace("**Working:**",
+        apart & "\n| --- | --- |\n| 1 | The line. |\n\n**Working:**")
+    check heldBlock(old) == @[rule & "| # | % | Judgement |`",
+      rule & "| # | Estimate @ 90% | 5th | 50th | 95th |`", rule & apart & "`"]
+    check old.forecasts.len == 0
+
 
   test "block holds at most 5 judgements and 5 estimates, and 3 numbers with 2 beside (#1413)":
     # Domain: each count of judgements from 0 to 6, of counts from 0 to 3, and each set of numbers.
