@@ -1206,6 +1206,11 @@ The clock of Firefox 158 steps 1 ms, and that of Chromium 0.1 ms.
 Rejected: the mean on every browser, which loses the resistance of the median to one slow frame
 where the clock is fine enough.
 
+*Checked.* Verified by driven check, on a page whose clock is cut to whole milliseconds before its
+scripts run. No row that ran this window reads 0.00 in brackets, and the note shows. Without the
+rule, the page fails that check, with 6 of 10 such rows at 0.00. On the real clock of Chromium, the
+brackets keep the median, and no note shows.
+
 **The slowest frame of the ring is split between the page and the browser, and the browser's share
 again.** The share of the page is the sum of its rows, and the share of the browser is the rest of
 the frame. A message that the frame posts as its callback ends times the main-thread rendering of
@@ -1235,11 +1240,6 @@ place of the app.
 
 A build with 2 undo steps still read 40.3 ms in the app. Which of the main thread or a wait holds
 the rest is open, and `tasks` tells the two apart.
-
-*Checked.* Verified by driven check, on a page whose clock is cut to whole milliseconds before its
-scripts run. No row that ran this window reads 0.00 in brackets, and the note shows. Without the
-rule, the page fails that check, with 6 of 10 such rows at 0.00. On the real clock of Chromium, the
-brackets keep the median, and no note shows.
 
 ## PGA share
 
