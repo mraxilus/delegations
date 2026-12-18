@@ -1583,12 +1583,9 @@ skin tone or a tag (`isMark`). A joiner joins the rune after it, and two regiona
 one flag. So `𝐦̂`, `☑️` and an emoji sequence each count one.
 
 - Each check and each fix of width takes this count, so a fix never writes a line that the check
-  reports for its width alone. The column of a report stays in runes (`placed`). That is intended:
-  no test holds it. A grep on 2026-12-18 found each comparison with `LINE_MAX` reading `width` or
-  `isWide`.
-- The report of a line that breaks after its operator still gives its count of runes, as its text
-  says. A test of `curator/audit` holds that text, and only the root curator writes there
-  (#1479).
+  reports for its width alone. Each report of a width gives this count, and calls it
+  "characters". The column of a report stays in runes (`placed`). That is intended: no test holds
+  it. A grep on 2026-12-18 found each comparison with `LINE_MAX` reading `width` or `isWide`.
 - A mark that opens a text opens no character. So the width of a text is the sum of the widths of
   its pieces. That holds where no cut falls after a joiner or inside a pair of regional indicators.
   The wrap of a call adds the widths token by token (`flatten` of `wrapping.nim`). No token of Nim
