@@ -2391,15 +2391,17 @@ window. So every run compiles what changed and nothing else (CURATOR.md duty 11)
 a contributor is the contributor's to run. A path inside no project selects nothing by itself.
 So rules propagation compiles no project, while every stamp is still checked.
 
-- Rejected: a scope on the static pass. The static pass costs about 54 s, against seconds to
-  minutes for the suites of one project (Figures). A scope saves a part of that, and costs a
-  second code path and the whole-tree layout and stamp guarantees.
+- Rejected: a scope on the static pass. The static pass costs about 54 s, against about 66 s
+  warm for the suites of `curator/audit`, which a change to the checker selects (Figures). A
+  scope saves a part of the 54 s, and costs a second code path and the whole-tree layout and
+  stamp guarantees.
 - Cost: a change to the checker can leave an unchanged project red until it next changes, and
   nothing compiles it sooner. To run that suite is the work of that project, as the rule intends.
 - Cost: `projectsTest` reads the path, and never the content. So a comment edit in `koch.nim`
-  compiles `curator/audit`: one project, seconds. `comments.nim` already extracts comments for
-  each kind, so `list-projects` could ask whether anything but comments changed. The plan reads
-  one content alone: a stamp row of a record that keeps its own prose, which `koch stamp` writes.
+  compiles `curator/audit`: one project, about 66 s warm (Figures). `comments.nim` already
+  extracts comments for each kind, so `list-projects` could ask whether anything but comments
+  changed. The plan reads one content alone: a stamp row of a record that keeps its own prose,
+  which `koch stamp` writes.
 - Rejected: that comment detector, because it errs toward compiling too little. A wrong
   "comments only" reports green for work it never did, which is the failure this repository
   refuses everywhere else.
@@ -4967,6 +4969,9 @@ pairs on 2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-
   their projects.
 - In one debug process, `checkClaims` took 4.6 s and `checkOutlines` 3.8 s. Part of the latter
   derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
+- Warm `nim r koch test curator/audit` took a median of 65.8 s at `954d360ed`, on the same
+  container and timer on 2026-12-18. The three warm runs took 66.00, 65.09 and 65.81 s, after a
+  cold run of 127.99 s. So the static pass costs less than the suites of `curator/audit`.
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
 
