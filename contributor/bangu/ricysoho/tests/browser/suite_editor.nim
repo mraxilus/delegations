@@ -942,6 +942,11 @@ proc stackedOutside(): seq[int] {.importjs: "(function() { var n = 0, out = 0; "
   "if (s.isolation !== 'isolate' && !/paint|strict|content/.test(s.contain)) out++; }); " &
   "return [n, out]; })()".}
   ## le klani be ro dacti poi stuzi ne'i pa pagbu .e le klani be ro ri poi le pagbu na sepli
+proc piecesLayered(): seq[int] {.importjs: "(function() { var n = 0, out = 0; " &
+  "document.getElementById('editor').querySelectorAll('.cell i').forEach(function(e) { n++; " &
+  "var s = getComputedStyle(e, '::before'); " &
+  "if (s.content !== 'none' && s.position !== 'static') out++; }); return [n, out]; })()".}
+  ## le klani be ro pagbu be lo linji .e le klani be ro ri poi ponse pa dacti poi stuzi
 proc inked(selector: cstring): int {.importjs: "(function(s) { var c = " &
   "document.querySelector(s); if (!c || !c.width || !c.height) return 0; var d = " &
   "c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = 0; " &
@@ -4007,6 +4012,15 @@ proc runSuite() {.async.} =
   expectThat positioned > 0 and outside == 0, "each positioned element of text stacks inside " &
       "its unit; got `" & $outside & "` of `" & $positioned & "` outside"
   ended "Bars and labels of each unit stack inside their unit, and none joins stacking of page"
+
+  # ro pagbu be pa linji cu pixra le linji ta'i le skari be vo'a to `#1489` toi
+  #   .i ki'u bo pa pagbu cu jmina no dacti poi stuzi
+  let
+    counts_layered = piecesLayered()
+    (pieces, layered) = (counts_layered[0], counts_layered[1])
+  expectThat pieces > 0 and layered == 0, "each piece of bar draws its line as its own " &
+      "background; got `" & $layered & "` of `" & $pieces & "` with positioned pseudo-element"
+  ended "Each piece of bar draws its line as its own background, and adds no positioned layer"
 
   # le cipra pe le selfi'i cu fasnu ne'i pa papri poi ri po'o cu zvati ke'a to `MODE_BOOK` toi
   #   .i ki'u bo ro papri cu mulno pu le temci pe `TIMEOUT_PAGE` pe `tools/drive.nim`
