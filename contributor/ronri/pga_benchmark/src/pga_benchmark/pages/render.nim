@@ -10,7 +10,10 @@
 ##     width of band is its worst case. Widths come from shell here, so new breakpoint is read
 ##     without edit of harness.
 ##     Cost: box behind closed reading is hidden, so read skips it; its own page reads it.
-##   Harness also clicks each card of waves that selects, at each width.
+##   Harness also clicks each card of waves that selects, at widest and narrowest width.
+##     Links selection shows change with layout of waves alone, and those widths take one each.
+##     Cost: layout `@media` would add between them goes unclicked.
+##     Click at five widths took harness 79 to 82 s per run, and at two 49 s (measured, Dec 2026).
 ##     It writes each card whose click scrolls page.
 ##     It writes each card that then shows piece of link of other cards alone, or hides its own.
 ##     Card stays where reader clicked it, and draws its own links alone (Architect, on #1481).
@@ -74,6 +77,8 @@ const  # Name control page, options page harness reads, and narrowest width it r
     ## Flag page harness reads for text alone; twin in `tools/drive/main.ts`.
   FLAG_WIDTHS = "--widths"
     ## Flag widths harness reads boxes of waves at, comma apart; twin in `tools/drive/main.ts`.
+  FLAG_WIDTHS_PICKED = "--widths-picked"
+    ## Flag widths harness clicks cards of waves at, comma apart; twin in `tools/drive/main.ts`.
   WIDTH_NARROWEST* = 320
     ## Set narrowest viewport, in CSS px, pages lay out for.
   HEIGHT_CLIPPED = 24
@@ -173,6 +178,13 @@ func pickedExpected*(picks: openArray[PickControl]): seq[(string, string)] =
     if pick.is_hiding: result.add (element, "missing")
 
 
+func widthsPicked*(widths: openArray[int]): seq[int] =
+  ## List widths harness clicks cards of waves at: widest and narrowest it reads, each once.
+  if widths.len == 0: return
+  result = @[widths[0]]
+  if widths[^1] != widths[0]: result.add widths[^1]
+
+
 func widthsNarrowest*(shell: string): seq[int] =
   ## List narrowest viewport of each band of width shell's `@media (max-width)` rules mark.
   ##   Band above breakpoint `N px` starts at `N + 1`; band below every one starts at
@@ -200,13 +212,17 @@ func argumentsHarness*(
   pages: openArray[string];
   control_font_faces: Option[string];
 ): seq[string] =
-  ## List command line of harness: files it writes, then widths it reads boxes at, then pages.
+  ## List command line of harness: files it writes, then widths it reads at, then pages.
   ##   Files are `written`, `crowded`, `clipped` and `picked`, in that order.
+  ##   Widths are those it reads boxes at, then those it clicks cards at (`widthsPicked`).
   ##   Each page is for both reads; `control` follows, for layout alone.
   ##   Control page of font faces comes last, for text alone.
   ##   Control page of font faces is one `koch drive` writes and leaves in place. Where none
   ##     exists, `written` holds pages alone, and nothing judges it.
-  result = @[written, crowded, clipped, picked, FLAG_WIDTHS, widths.mapIt($it).join(",")]
+  result = @[
+    written, crowded, clipped, picked, FLAG_WIDTHS, widths.mapIt($it).join(","),
+    FLAG_WIDTHS_PICKED, widthsPicked(widths).mapIt($it).join(","),
+  ]
   result.add pages
   result.add [FLAG_LAYOUT_ONLY, control]
   if control_font_faces.isSome: result.add [FLAG_TEXT_ONLY, control_font_faces.get]

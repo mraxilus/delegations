@@ -4748,6 +4748,15 @@ suiteInProc "Internal: Render":
         @[861, WIDTH_NARROWEST]  # repeat read once, breakpoint under narrowest dropped
 
 
+  test "cards are clicked at widest and narrowest width read, one in each layout of waves":
+    const shell = staticRead("../pages/shell.html")
+    let widths = widthsNarrowest(shell)
+    check widthsPicked(widths) == @[widths[0], WIDTH_NARROWEST]  # widest, then narrowest
+    check widths[0] > 860 and "@media (max-width: 860px)" in shell
+      # widest lays waves out as columns, narrowest as bands (`waves.nim`)
+    check widthsPicked([320]) == @[320] and widthsPicked([]).len == 0  # each width once
+
+
   test "crowded pair reads as finding at its page, and control passes on cards it expects":
     let
       expected = @["details#crowded.card"]
@@ -4895,7 +4904,7 @@ suiteInProc "Internal: Render":
       "h/control_render.html", [861, 320], pages, some("f/control.html"),
     ) == @[
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "--widths", "861,320",
-      "h/docket.html", "h/home.html",
+      "--widths-picked", "861,320", "h/docket.html", "h/home.html",
       "--layout-only", "h/control_render.html", "--text-only", "f/control.html",
     ]  # each page read for both, control of layout never for text, so out of `written.json`
     check argumentsHarness(
@@ -4903,7 +4912,8 @@ suiteInProc "Internal: Render":
       "h/control_render.html", [320], pages, none(string),
     ) == @[
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "--widths", "320",
-      "h/docket.html", "h/home.html", "--layout-only", "h/control_render.html",
+      "--widths-picked", "320", "h/docket.html", "h/home.html", "--layout-only",
+      "h/control_render.html",
     ]  # no control page of font faces, so `written.json` holds pages alone
 
 
@@ -5018,8 +5028,8 @@ suiteInProc "Internal: Driver":
     check "checkCrowded(readDocument(PATH_CROWDED)" in body  # judge reads file harness writes
     check "readDocument(PATH_CLIPPED), clippedExpected(boxes), widths," in body
       # judge reads clipped file, held to control at each width harness read
-    check "readDocument(PATH_PICKED), pickedExpected(picks), widths," in body
-      # judge reads picked file, held to control at each width harness read
+    check "readDocument(PATH_PICKED), pickedExpected(picks), widthsPicked(widths)," in body
+      # judge reads picked file, held to control at each width harness clicked
     check "checkWritten(readDocument(PATH_WRITTEN)" in body  # and holds file it writes for koch
 
 

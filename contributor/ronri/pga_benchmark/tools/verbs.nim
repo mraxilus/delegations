@@ -834,7 +834,9 @@ proc renderedChecked(
     checkClipped(
       readDocument(PATH_CLIPPED), clippedExpected(boxes), widths, CONTROL, BUILD_HOSTED
     ) &
-    checkPicked(readDocument(PATH_PICKED), pickedExpected(picks), widths, CONTROL, BUILD_HOSTED) &
+    checkPicked(
+      readDocument(PATH_PICKED), pickedExpected(picks), widthsPicked(widths), CONTROL, BUILD_HOSTED
+    ) &
     checkWritten(readDocument(PATH_WRITTEN), toSeq(built.keys), BUILD_HOSTED, PATH_WRITTEN)
 
 

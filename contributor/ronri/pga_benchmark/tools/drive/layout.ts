@@ -16,11 +16,12 @@
 //     widths from shell (`render.nim`), so this file holds no breakpoint. Viewport returns to
 //     what it was, so reads after see page as before.
 //   Card of waves that selects is label of class `node` inside `.waves`, for its `pick-` box.
-//     Read sets each width, clicks each card drawn on each tab with mouse, as reader does, and
-//     keeps each whose click scrolls page more than `SLACK_SCROLL`. It also keeps each that then
-//     shows piece of link whose `data-solid` names other cards alone, or hides piece that names
-//     it. Pieces of layout `@media` hides are not read. Click lands near inner corner of card,
-//     clear of link its citation holds. Box clears, and page scrolls back, before next card.
+//     Read sets each width driver names for it, clicks each card drawn on each tab with mouse,
+//     as reader does, and keeps each whose click scrolls page more than `SLACK_SCROLL`. It also
+//     keeps each that then shows piece of link whose `data-solid` names other cards alone, or
+//     hides piece that names it. Pieces of layout `@media` hides are not read. Click lands near
+//     inner corner of card, clear of link its citation holds. Box clears, and page scrolls back,
+//     before next card.
 
 import type { Page } from '@playwright/test';
 

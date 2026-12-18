@@ -5,8 +5,8 @@
 //   through glue that would leave every expression run inside page unchecked string.
 //   Run by `nim r tools/build.nim drive`, which builds every page and control page of layout,
 //     wraps each as publish host does into `build/hosted/<name>.html`, and names output files,
-//     then widths to read boxes at, then each page, here as arguments (`argumentsHarness` of
-//     `render.nim`).
+//     then widths to read boxes at, then widths to click cards at, then each page, here as
+//     arguments (`argumentsHarness` of `render.nim`).
 //   Verdict is never here. `koch drive` resolves `written.json` and judges font faces
 //     (`font_stacks.nim` of curator; CONTRIBUTOR.md, Pages and assets), and driver judges
 //     crowded, clipped and picked files (`render.nim`).
@@ -50,10 +50,15 @@ const FLAG_TEXT_ONLY = '--text-only';
  *  `render.nim`. */
 const FLAG_WIDTHS = '--widths';
 
+/** Option naming widths to click cards of waves at, comma apart; twin of `FLAG_WIDTHS_PICKED` in
+ *  `render.nim`. */
+const FLAG_WIDTHS_PICKED = '--widths-picked';
+
 /** Text printed on usage error. */
 const USAGE = 'Usage: node build/drive/main.js <written.json> <crowded.json> <clipped.json> ' +
   '<picked.json> ' +
-  `${FLAG_WIDTHS} <width,...> <page.html>... [${FLAG_LAYOUT_ONLY} <page.html>] ` +
+  `${FLAG_WIDTHS} <width,...> ${FLAG_WIDTHS_PICKED} <width,...> <page.html>... ` +
+  `[${FLAG_LAYOUT_ONLY} <page.html>] ` +
   `[${FLAG_TEXT_ONLY} <page.html>]`;
 
 /** What one page writes, as `written.json` holds it for `koch drive`. */
@@ -100,16 +105,19 @@ function parsePages(words: string[]): Named[] | undefined {
   return pages;
 }
 
-/** Read widths option, each whole count of CSS pixels; none where option is malformed. */
-function parseWidths(flag: string | undefined, list: string | undefined): number[] | undefined {
-  if (flag !== FLAG_WIDTHS || list === undefined) return undefined;
+/** Read widths option `name` flags, each whole count of CSS pixels; none where option is
+ *  malformed. */
+function parseWidths(
+  name: string, flag: string | undefined, list: string | undefined,
+): number[] | undefined {
+  if (flag !== name || list === undefined) return undefined;
   const widths = list.split(',').map((word) => Number(word));
   return widths.every((width) => Number.isInteger(width) && width > 0) ? widths : undefined;
 }
 
 /** Render one page, take each read command line asks of it, and say what each gave. */
 async function pageRead(
-  browser: Browser, named: Named, directory: string, widths: number[],
+  browser: Browser, named: Named, directory: string, widths: number[], widths_picked: number[],
 ): Promise<Read> {
   const page = await browser.newPage();
   await page.goto(pathToFileURL(named.path).href);
@@ -120,7 +128,7 @@ async function pageRead(
   if (named.should_read_layout) {
     read.crowded = await readCrowded(page);
     read.clipped = await readClipped(page, widths);
-    read.picked = await readPicked(page, widths);
+    read.picked = await readPicked(page, widths_picked);
     said.push(
       `${read.crowded.length} crowded pairs`,
       `${read.clipped.length} clipped boxes`,
@@ -158,13 +166,17 @@ function writeDocument(path: string, pages: Map<string, unknown>): void {
 
 /** Render every page command line names, write what each held, and say exit code. */
 async function main(): Promise<number> {
-  const [path_written, path_crowded, path_clipped, path_picked, flag, list, ...words] =
-    process.argv.slice(2);
-  const widths = parseWidths(flag, list);
+  const [
+    path_written, path_crowded, path_clipped, path_picked, flag, list, flag_picked, list_picked,
+    ...words
+  ] = process.argv.slice(2);
+  const widths = parseWidths(FLAG_WIDTHS, flag, list);
+  const widths_picked = parseWidths(FLAG_WIDTHS_PICKED, flag_picked, list_picked);
   const pages = parsePages(words);
   if (path_written === undefined || path_crowded === undefined || path_clipped === undefined ||
       path_picked === undefined ||
-      widths === undefined || pages === undefined || pages.length === 0) {
+      widths === undefined || widths_picked === undefined || pages === undefined ||
+      pages.length === 0) {
     console.error(USAGE);
     return EXIT_USAGE;
   }
@@ -185,7 +197,7 @@ async function main(): Promise<number> {
       const name = basename(named.path, '.html');
       if (names.has(name)) throw new Error(`Each page read has name of its own; got \`${name}\`.`);
       names.add(name);
-      const read = await pageRead(browser, named, directory, widths);
+      const read = await pageRead(browser, named, directory, widths, widths_picked);
       if (read.written !== undefined) written.set(name, read.written);
       if (read.crowded !== undefined) crowded.set(name, read.crowded);
       if (read.clipped !== undefined) clipped.set(name, read.clipped);
