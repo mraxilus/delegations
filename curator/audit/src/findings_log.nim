@@ -70,10 +70,13 @@ proc pathNotice*(session: string): string =
 proc writeNotice*(session: string; lines: openArray[string]) =
   ## Write lines as notice of conversation, which next prompt gives once (`D6 a` of #1515).
   ##   No line writes none, so notice of earlier stop stands.
+  ##   Write that fails writes none, so it never blocks stop, as log of findings never does.
   let path = session.pathNotice
   if path.len == 0 or lines.len == 0: return
-  createDir(path.parentDir)
-  writeFile(path, lines.join("\n") & "\n")
+  try:
+    createDir(path.parentDir)
+    writeFile(path, lines.join("\n") & "\n")
+  except IOError, OSError: discard
 
 
 proc takeNotice*(session: string): string =
