@@ -840,11 +840,11 @@ func animationProgress*(now, born: float): float =
 
 #[ Vertex Assembly ]#
 
-const MARK_OVERLAY_NONE* = MarkOverlay(0)
+const MARK_OVERLAY_NONE = MarkOverlay(0)
   ## Hold mark of mesh nothing asked to be drawn over.
 
 
-func initMarkOverlay*(index: int): MarkOverlay = MarkOverlay(index + 1)
+func initMarkOverlay(index: int): MarkOverlay = MarkOverlay(index + 1)
   ## Mark overlay run as beginning at `index`.
 
 
