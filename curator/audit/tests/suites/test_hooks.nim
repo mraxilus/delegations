@@ -3000,6 +3000,18 @@ suite "Hooks":
     check runHook(root, toolchain, "path") == "built from b"
     check readFile(toolchain / "builds.log").countLines == built + 3  # crier source moved key
 
+    # Bouncer, which checker imports by path for TypeIDs of log of claims, comes after crier.
+    root.writeInto("curator/crier/crier.nimble", "requires \"nim == 0.0.1\"\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(curator): nimble file of crier'")
+    check runHook(root, toolchain, "path") == "built from b"
+    check readFile(toolchain / "builds.log").countLines == built + 4  # crier nimble moved key
+    root.writeInto("curator/bouncer/src/bouncer.nim", "discard\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(curator): source of bouncer'")
+    check runHook(root, toolchain, "path") == "built from b"
+    check readFile(toolchain / "builds.log").countLines == built + 5  # bouncer source moved key
+
 
   test "each hook that sees moment of skill names that skill (D2 a of #870)":
     # Description of skill leaves model to notice moment; hook sees it, so names skill.
