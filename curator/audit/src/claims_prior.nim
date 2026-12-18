@@ -86,7 +86,6 @@ const  #  TODO: Document.
     ##   Cap bounds rows alone.
     ##     Prior keeps key of about 26 bytes for each row it rolls.
     ##     So file, and read of each log at each start, grow by that with each roll, with no bound.
-    ##   Same number of lines as `LINES_RECORD` gives record.
   DAYS_OPEN* = 30
     ## Count days before latest day of log whose month, and each later, stays at roll.
     ##   Month stays since delegate of its rows may still write.
