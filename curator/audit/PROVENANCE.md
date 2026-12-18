@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 2af613cd8c7110bb |
+| Rules   | f48e907e35379c75 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -254,10 +254,11 @@ of the project that the branch names (`termsBranch`).
 
 **A project of `bangu` that the Architect approves keeps its records and its comments in its own
 language.** `PROJECTS_PROSE_OWN` in `prose_own.nim` names each such project, as ruling D4 a of #818
-approves `ricyso'o`. The English check reads none of its three records, and the plan reads each of
-them as code. Every other check reads the project. Of its comments, the prose check reads
-backticks alone (`## Prose`), and `koch fix` drops no article there (`fixes.nim`). Reading alone
-holds their capitals and periods, which follow their own language (VI.10, ruling D1 a on #817).
+approves `ricyso'o`. The English check reads none of its three records, and the plan reads each
+as code, save a change of its stamp rows alone. Every other check reads the project. Of its
+comments, the prose check reads backticks alone (`## Prose`), and `koch fix` drops no article
+there (`fixes.nim`). Reading alone holds their capitals and periods, which follow their own
+language (VI.10, ruling D1 a on #817).
 
 **A record or a comment in another language breaks a rule of English with no fault of its own.**
 In lojban, `a` joins two names as "or" does. So the check reads `# la .alis. a la .bob. cu klama`
@@ -271,6 +272,11 @@ Such a suite reads the prose of its project in its own language, where no rule o
 The entry says whether the audit demands the suite (`should_demand_suite`), and the entry of
 `ricyso'o` demands its suite. A change to a record of a listed project runs its suites, so
 a record that breaks a suite of its project never merges unseen.
+
+**A change of the `Rules` or `Ported` row alone of a listed project runs none of its suites.** The
+curator chose so on #1492 (D1 a, a fact). That suite reads no table, so such a change reaches
+nothing that the suite reads. The plan takes a row as a stamp only where its value is 16
+lowercase hex digits on each side, as `stamp` writes them.
 
 **A static assertion holds each entry to a project directly under `contributor/bangu/`.**
 Language is the subject of that domain alone, so an entry outside it fails the build. The audit
@@ -289,8 +295,16 @@ the second, the outline reads indent alone (D3 a on #1235). The static pass read
   outline as English. A delegate of a listed project runs `koch fix`, not `knoller` alone.
 - Cost: an entry that demands no suite gives no finding where the tree lacks its suite. So an
   entry demands its suite once its project holds one.
-- Cost: each rules change re-stamps the record of each listed project. So it runs the suites and
-  the driven check of that project, as a change to its code does.
+- Measured on 2026-12-18 by `koch check` at `311596950`, which re-stamps each record, on the
+  container of the curator (4 cores, 15 GB). The suite of `ricyso'o` took 190 s, and its driven
+  check about 8 min, of 14 min in all.
+- Rejected: the suites and the driven check of a listed project on each re-stamp. That is the
+  run measured above, for a change that no suite reads.
+- Rejected: its suites alone on each re-stamp. That keeps 190 s on a change that the suite cannot
+  see.
+- Cost: the plan reads the patch of each changed record of a listed project, with one call of git
+  for each. A suite of that project that came to read its table would miss a change of stamp. The
+  static pass still checks each stamp.
 - Cost: the fixture tree holds each listed project, as it holds each domain. So an entry added to
   the list adds a project to that tree, and each assertion that lists its projects names it too.
 - Verified by `suites/test_prose_own.nim`: a path inside the listed project keeps its own prose, at
@@ -304,17 +318,23 @@ the second, the outline reads indent alone (D3 a on #1235). The static pass read
 - Verified by `suites/test_prose.nim`, `suites/test_fixes.nim` and `suites/test_audit.nim`: the
   comment of lojban passes in Nim, cfg and TypeScript, and `koch fix` keeps its `a` and its outline.
   The note of a fence counts neither, and the same source elsewhere keeps each finding and fix.
-- Verified by `suites/test_plan.nim`: each record of the listed project selects it, rules
-  propagation selects it alone, and an importer of that project reads no record.
+- Verified by `suites/test_plan.nim`: each record of the listed project selects it, and an
+  importer of that project reads no record. For each record of each listed project, on real
+  branches, a change of its stamp rows alone selects nothing. A change of its prose, alone or beside
+  them, selects it. A patch of another field, of a third cell, of a value that is no stamp or of no
+  line selects it too. In a real repository, the window of `--recent` skips a re-stamp of each
+  listed project, and selects each once its prose changes. So an entry that the list gains later
+  is tested with no edit.
 - Verified by `suites/test_audit.nim`: the static pass reports an entry whose project is gone.
 
 ## Form
 
-**Width is counted in runes. Any tab, any CR, and any ending but exactly one newline is a
-finding.** An over-long line passes only where a break cannot fix it. Its longest
-whitespace-free token, with the indent of the line, already overruns. That token is within
-`TOKEN_MAX` (400 runes), and the rest fits once it is removed. A font URL has no whitespace to
-break at, prose always does, and minified markup is one run far past the bound.
+**Width is counted in visible characters, as `width` of knoller counts them. Any tab, any CR,
+and any ending but exactly one newline is a finding.** An over-long line passes only where a
+break cannot fix it. Its longest whitespace-free token, with the indent of the line, already
+overruns. That token is within `TOKEN_MAX` (400 visible characters), and the rest fits once it is
+removed. A font URL has no whitespace to break at, prose always does, and minified markup is one
+run far past the bound.
 
 **Knoller holds these rules, and the audit runs them on every kind.** They read text alone, so
 knoller holds one copy of them (`checkForm` there), and its record gives them under Form. The
@@ -2360,14 +2380,15 @@ package and the module that imports it.
 
 **The static pass stays whole-tree, and only compilation is scoped.** A project enters the test
 set when a changed path under it is anything but its records (`FILES_PROJECT`). The records of a
-project that keeps its own prose are its code (`## Prose in its own language`). A change to
-`koch.nim`, `koch.nim.cfg` or `curator/audit/src/` selects `curator/audit` alone. Its suites
-read koch, and the check sources are its code. Nothing selects every project.
+project that keeps its own prose are its code, save their stamp rows (`## Prose in its own
+language`). A change to `koch.nim`, `koch.nim.cfg` or `curator/audit/src/` selects
+`curator/audit` alone. Its suites read koch, and the check sources are its code. Nothing selects
+every project.
 
 The push run on `main` plans against the base of that push, and the weekly run against its
 window. So every run compiles what changed and nothing else (CURATOR.md duty 11). The suite of
 a contributor is the contributor's to run. A path inside no project selects nothing by itself.
-So rules propagation compiles no project but a listed one, while every stamp is still checked.
+So rules propagation compiles no project, while every stamp is still checked.
 
 - Rejected: a scope on the static pass. The static pass costs about twelve seconds, against
   seconds to minutes for the suites of one project (Figures). A scope saves a part of that, and
@@ -2376,7 +2397,8 @@ So rules propagation compiles no project but a listed one, while every stamp is 
   nothing compiles it sooner. To run that suite is the work of that project, as the rule intends.
 - Cost: `projectsTest` reads the path, and never the content. So a comment edit in `koch.nim`
   compiles `curator/audit`: one project, seconds. `comments.nim` already extracts comments for
-  each kind, so `list-projects` could ask whether anything but comments changed.
+  each kind, so `list-projects` could ask whether anything but comments changed. The plan reads
+  one content alone: a stamp row of a record that keeps its own prose, which `koch stamp` writes.
 - Rejected: that comment detector, because it errs toward compiling too little. A wrong
   "comments only" reports green for work it never did, which is the failure this repository
   refuses everywhere else.
@@ -3422,6 +3444,8 @@ that holds it. The events, each one a verb argument:
   done row names (section Sign-off). It refuses a turn of `refresh` that reads a file of the charter
   in no copy whole (section Skills). At the end of each model turn, it holds some of the steps for a
   subagent of a kind (section Blocks of subagents).
+- `agent` refuses an `Agent` call that no block serves, before the call runs (#1501). Its rule is
+  that of `stop`, so a miss that the transcript shows never runs (section Blocks of subagents).
 - `start` prints the role, the read order, each finding of drift, and each commit of a lock that
   lags `main` (section Dependencies). Then it prints the headings of the record that the branch
   works on, and the carried list. It prints at the start, at resume and after each compaction.
@@ -4113,6 +4137,44 @@ entry as a report. A call that launched names its subagent, so it keeps its effe
 - Verified by `suites/test_hooks.nim`: probe Q5 of the critic of D1 c, each call type against each
   result, and a critic in the foreground. A launch before a rejected call keeps its block.
 
+**`agent` holds the rule of the prediction before the call runs (#1501).** A miss that `stop` finds
+has already run, and its row stands in the log of claims. So `checkAgent` reads the transcript and
+adds the call as the harness writes it, last in the current model turn. It adds none where an entry
+holds the id of the call already. Then `checkPredictions` reports that call alone. Its help names a
+short background timer, then the block as the last message of the turn, then the call again.
+
+`usesRejected` drops the refused call at stop, so the block that ends its turn serves the next call.
+
+- The curator chose so alone, as fact #1501D1, since the change moves a refusal earlier and adds
+  no rule. `GUIDE.md` stays as it is. The refusal names the way out, and a sentence in the guide
+  would re-stamp each project.
+- Verified by hand on 2026-12-18, in Claude Code 2.1.352, in scratch projects whose hook on `Agent`
+  saved its input and the transcript. The input held `tool_use_id`, and the transcript held no
+  entry of the call. A call that the hook refused got a result entry of its own, with `is_error`
+  and no `agentId`.
+- A miss passes the hook in three cases, and `stop` still holds each one after it ran. They are a
+  call with no id, a transcript that koch cannot read, and the second of two calls of one message.
+  In the probe, the hook of each of two such calls read neither call.
+- Cost: the hook reads the whole transcript at each call of a subagent, as `stop` reads it at each
+  stop. Measured on 2026-12-18, on the container of the curator (4 cores), with koch built at
+  `beb9effc1`. Over 3 runs it took 9.3 to 9.9 s on a transcript of 286 MB and 101,032 lines.
+  On a transcript of 3 lines it took 8 ms.
+- Rejected: a read of the tail of the transcript alone. It would be a second reader beside
+  `toSubagents`, and the two would drift (Article II.1).
+- Cost: text or thinking of the message of the call adds no hint before the call, since the
+  harness has not written it yet (assumed). The refusal holds still.
+- Verified by `suites/test_hooks.nim`. Before the call, the finding of each of 90 layouts is the
+  finding of `stop` after it, and 28 of them refuse. Half of them carry an id in each message, as
+  the harness writes them, since a turn ends by id. The suite also holds a call that the transcript
+  holds already, and a call with no id. It holds a refused call in the shape of the probe too.
+- Each of six mutations turns that test red. Three of them add no call, add the call always, or
+  give it the id of the last message. Three drop the filter by id, the help, or the guard on an
+  empty id.
+- Verified by hand on 2026-12-18, by fake inputs to koch built at `beb9effc1`. With no block it
+  exits 2 and prints the help. A block, a type that no template names, a transcript that it cannot
+  read and no id each exit 0. No suite runs `main` of koch, so its call of `checkAgent` holds by
+  hand alone.
+
 **Each report of a kind in `KINDS_REFLECTED` takes a `## Reflection` heading of its own after it**
 (comment 6974524232, `D1 b` of #1117). Reports take headings earliest first, so n reports need n
 headings. The kinds are `critic` and the four with no critic: `reviewer`, `researcher`, `surveyor`
@@ -4379,9 +4441,16 @@ option a. `rulingsIn` reads a ruling where `GUIDE.md` says. Rejected: a claim of
 `contributor/<domain>/<project>/<name>` and `curator/<project>/<name>` write `claims.txtpb` at the
 root of the project. A root branch `curator/<name>` writes `curator/audit/claims.txtpb`, as
 `checkLayout` takes only the index right under `curator/`. Each other checkout writes
-`~/.cache/koch/claims/waiting.txtpb`, which `nim r koch claims` on a root branch moves into its log.
-On another branch, `koch claims` counts the rows that wait, and refuses only where some do.
+`~/.cache/koch/claims/waiting.txtpb`.
 
+- `nim r koch claims` on a branch of the curator moves the rows that wait into its log, and
+  commits that log alone. The waiting file goes once `HEAD` holds each row. The push hook refuses
+  a push of each such branch while rows wait. So the rows ride in the current pull request, or in
+  the next one (#1491). A moved row keeps its project, `curator`. Verified by
+  `suites/test_claims_log.nim`, but for the read of the file in `koch.nim`.
+- Cost: a push after a turn that wrote rows runs `koch claims`, then `koch check` again.
+- Rejected: `stop` commits the rows into the worktree whose branch holds the newest commit. A ready
+  pull request may take no more pushes, so that commit can stay local.
 - A new log opens with a comment that names its schema. `stop` writes no row whose key the log or
   the waiting file holds, and a failed write refuses no turn.
 - A stop that refuses writes no row (#1380). Its reply always passes (`verdictStop`), and reads the

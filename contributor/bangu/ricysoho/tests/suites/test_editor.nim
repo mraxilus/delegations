@@ -5,7 +5,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, random, sequtils, strutils, unittest]
+import std/[algorithm, options, random, sequtils, strutils, unittest]
 from std/unicode import `$`, Rune, runeAt, runeLen, runeLenAt, runeSubStr
 
 import ../../src/browser/editor
@@ -34,6 +34,8 @@ const  # lo stodi pe le cipra pe le papri
   TEXT_PROBLEM = "lo mlatu cu cu klama"
     ## le selci'a pe le cimoi pixra pe le pixra be le papri
     ##   .i le gerna cu sisti bu'u le remoi valsi po'u zo cu
+  COUNT_ORDER_MOST = 5
+    ## lo traji klani be lo ju'agri poi le cipra cu cipra ro porsi be lo nu tcidu ke'a
   SEED_SCROLL = 1186  ## lo tsiju be lo cunso stuzi be lo valsi .e lo karda
   COUNT_SCROLL = 1000  ## lo klani be lo cunso stuzi poi le cipra cu cipra ke'a
   COUNT_SCROLLED_LEAST = 300
@@ -338,6 +340,13 @@ suite "Internal: Editor":
     check openLine(Language.English, 2) == "2 unfinished"
     check openLine(Language.Lojban, 1) == "1 na mulno"
     check openLine(Language.Lojban, 2) == "2 na mulno"
+
+
+  test "Count of paragraphs that wait for read takes its plural in English, and Lojban counts bare":
+    check waitingLine(Language.English, 1) == "1 paragraph to read"
+    check waitingLine(Language.English, 2) == "2 paragraphs to read"
+    check waitingLine(Language.Lojban, 1) == "1 denpa"
+    check waitingLine(Language.Lojban, 2) == "2 denpa"
 
   test "Title and button of problem name its word, and Lojban quotes no refused text":
     check problemTitle(Language.English, "cu", false) == "This cu has no place here"
@@ -706,3 +715,24 @@ suite "Internal: Editor":
         for at in paragraph: is_inside[at] = true
       for at in 0..<text.len:
         if not is_inside[at]: check text[at] in {' ', '\t', '\r', '\n'}  # `#1277D4`
+
+
+  test "Order of reads takes each paragraph once, those in view first, then rest outward from view":
+    for count in 0..COUNT_ORDER_MOST:
+      let paragraphs = (0..<count).mapIt(it * 10 .. it * 10 + 5)
+      for a in -1 .. count * 10:
+        for b in a - 1 .. count * 10:
+          let
+            order = orderRead(paragraphs, a..b)
+            seen = toSeq(0..<count).filterIt(paragraphs[it].a <= b and paragraphs[it].b >= a)
+            rest = order[seen.len .. ^1]
+          proc distance(k: int): int =
+            ## le ni darno be le ju'agri pe `k` bei le se viska
+            ##   .i va'o lo nu re ju'agri cu mintu le ni darno kei le ju'agri poi cnita cu lidne
+            let paragraph = paragraphs[k]
+            if paragraph.b < a: 2 * (a - paragraph.b) + 1 else: 2 * (paragraph.a - b)
+          checkpoint $count & " " & $a & ".." & $b & " " & $order
+          check order.sorted == toSeq(0..<count)  # `#1430`
+          check order[0..<seen.len] == seen  # `#1430`
+          for k in 1 ..< rest.len:
+            check distance(rest[k - 1]) < distance(rest[k])  # `#1457D4 a`

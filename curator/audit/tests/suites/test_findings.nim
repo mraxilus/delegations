@@ -325,7 +325,7 @@ suite "Findings":
       "Call stays on its line where it fits, else takes one argument to line (X.3); got `4` " &
       "lines.",
       "Line fitting nowhere breaks after its operator of lowest precedence (STYLE.md §5); got " &
-      "`101` runes.",
+      "`101` characters.",
       "Bracket of one module drops its bracket (STYLE.md §5); got `std/[math]`.",
     ]
     for (rule, article) in [

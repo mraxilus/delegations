@@ -165,11 +165,13 @@ that it spells, as (VI.9).
     last use of the binding. Where the source can change before that use, the binding copies. A
     write through the variable that the source reads from is such a change. So is a call that
     takes that variable as a `ref` or a `var`.
-  - On the JavaScript backend, a `let` or a `for` item from a global always copies. A `let` from a
-    `var` result copies too. A `let` from a `lent` result copies where its source can change, is
-    a global, or reaches the routine as a `ref`. It aliases a local, a parameter or a dereferenced
-    `ref` that does not change. Where a copy costs, read such a result inline. A `template` alias
-    and an index never copy.
+  - On the JavaScript backend, a `let` or a `for` item from a `let` or `var` global always copies.
+    A `let` from a `var` result copies too. A `let` from a `lent` result copies where its source
+    can change, is a global, or reaches the routine as a `ref`. It aliases a local, a parameter or
+    a dereferenced `ref` that does not change. Where a copy costs, read such a result inline. A
+    `template` alias and an index never copy.
+  - On the JavaScript backend, a `let` or a `for` item from a `const` never copies, since a `const`
+    cannot change.
   - On the JavaScript backend, a closure copies each object, `seq`, string, array or tuple that it
     captures, each time it is made. So capture the scalar fields that it reads, or an index.
   - On the JavaScript backend of Nim 2.4.0 and 2.4.2, a `let` in a closure aliases a captured

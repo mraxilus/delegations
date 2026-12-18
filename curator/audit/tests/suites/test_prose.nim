@@ -128,20 +128,22 @@ suite "Article VI":
       @[1, 1, 3, 1]  # left out: verb, capital, backticks, summary
 
 
-  test "VI.2 sentence of Nim comment fits in 100 characters, outside project keeping its own prose":
-    # Case of #1272: comment held sentence past 100 characters, which static pass read not.
+  test "VI.2 long sentence of Nim comment is reported, outside project keeping its own prose":
+    # Case of #1272: comment held long sentence, which static pass read not.
+    #   Sentence takes three lines and passes 100 characters.
+    #     So bound of lines and bound of characters both report it (#1490).
     #   Domain:
-    #     Sentence of 101 and of 100 characters in project of English.
-    #     Same sentence on fenced lines, and in project keeping its own prose.
+    #     Long sentence, and short one, in project of English.
+    #     Same long sentence on fenced lines, and in project keeping its own prose.
     #     Kind other than Nim.
     const
-      fits = "# Read" & " rows".repeat(19) & ".\n"
-      long = "# Reads" & " rows".repeat(19) & ".\n"
-    check checkProse("x.nim", long, Syntax.Nim).mapIt((it.line, it.brief)) == @[
-      (1, "sentence of comment exceeds 100 characters (VI.2); got `101`; expect `at most 100`; " &
-        "help: split the sentence, so that each part fits in 100 characters"),
-    ]  # IV.4 echo value
-    check checkProse("x.nim", fits, Syntax.Nim).len == 0  # 100 fits
+      fits = "# Read rows.\n"
+      long = "# Read" & " rows".repeat(8) & "\n#     and" & " rows".repeat(8) & "\n#     and" &
+        " rows".repeat(8) & ".\n"
+    let found = checkProse("x.nim", long, Syntax.Nim)
+    check found.mapIt(it.line) == @[1]
+    check found.allIt("(VI.2)" in it.brief)  # IV.4 echo value
+    check checkProse("x.nim", fits, Syntax.Nim).len == 0
     check checkProse("x.nim", "#!fix off\n" & long & "#!fix on\n", Syntax.Nim).len == 0  # fenced
     check checkProse(DIRECTORY_PARSER & "/src/a.nim", long, Syntax.Nim).len == 0  # own language
     check checkProse("nim.cfg", long, Syntax.Hash).len == 0  # Nim alone

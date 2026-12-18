@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 2af613cd8c7110bb |
+| Rules   | f48e907e35379c75 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect. It holds the fixers of `koch fix`
@@ -1588,12 +1588,9 @@ skin tone or a tag (`isMark`). A joiner joins the rune after it, and two regiona
 one flag. So `𝐦̂`, `☑️` and an emoji sequence each count one.
 
 - Each check and each fix of width takes this count, so a fix never writes a line that the check
-  reports for its width alone. The column of a report stays in runes (`placed`). That is intended:
-  no test holds it. A grep on 2026-12-18 found each comparison with `LINE_MAX` reading `width` or
-  `isWide`.
-- The report of a line that breaks after its operator still gives its count of runes, as its text
-  says. A test of `curator/audit` holds that text, and only the root curator writes there
-  (#1479).
+  reports for its width alone. Each report of a width gives this count, and calls it
+  "characters". The column of a report stays in runes (`placed`). That is intended: no test holds
+  it. A grep on 2026-12-18 found each comparison with `LINE_MAX` reading `width` or `isWide`.
 - A mark that opens a text opens no character. So the width of a text is the sum of the widths of
   its pieces. That holds where no cut falls after a joiner or inside a pair of regional indicators.
   The wrap of a call adds the widths token by token (`flatten` of `wrapping.nim`). No token of Nim
@@ -1607,7 +1604,9 @@ one flag. So `𝐦̂`, `☑️` and an emoji sequence each count one.
 - Verified by `suites/test_form.nim`, with each kind of mark and join. There a line of 100
   characters passes, and a line of 101 reports at the column of character 101. Each holds a
   combining mark, a variation selector or a sequence of joined runes. Verified by
-  `suites/test_sentences.nim` too, with a sentence of 100 characters and 101 runes.
+  `suites/test_sentences.nim` too, with a sentence of 100 characters and 101 runes. Verified by
+  `suites/test_wrapping.nim` too, where the report of a line of 106 characters and 151 runes gives
+  106.
 - Cost: a mark of another script, as a vowel sign of Devanagari, counts as a character of its own.
   `isCombining` of `std/unicode` holds the combining blocks of Latin and of symbols alone.
 - Cost: a wide character, as a character of Han or an emoji, counts one, though a terminal gives

@@ -969,17 +969,21 @@ const INK_POOL_FREE = Ink.Grid
   ##   Palette's recessive furniture colour, which is what free object-pool handle is.
 
 
-var FLAT_POOL: seq[float32] = newSeq[float32](OBJECTS_MAX * 3)
+let FLAT_POOL = newFlatBuffer(OBJECTS_MAX * 3)
   ## Hold what `nimPoolCellColors` writes, kept across calls so it never allocates.
+  ##   Allocated once, at module start: `let` of `ref` is never rebound, and `[]=` writes in place.
+  ##   Always full, so whole buffer is strip, and no `FlatFloats` bound is needed.
 
-proc nimPoolCellColors(): seq[float32] {.exportc.} =
+proc nimPoolCellColors(): FlatBuffer {.exportc.} =
   ## Report object-pool strip's colours, one `[r, g, b]` triple per handle in handle order.
   ##   Cell wears ink of whatever object holds it and free one stays recessive; mirrors
   ##   `panel.layoutDiagnosticsObjectPool`'s cell loop.
   ##   Capacity, not watermark: strip whose subject is how much room is left has to show
   ##   room.
-  ##   Fills kept buffer rather than growing fresh sequence: runs inside panel's per-frame
-  ##   refresh.
+  ##   Fills kept buffer and hands it over itself: rebuilds on each scene edit while drawer is open.
+  ##     Caller reads it before next call, and holds nothing across two: next fill rewrites it.
+  ##     Rejected: `seq`, whose return copies buffer and each of its 15,120 floats: 15,121 per fill.
+  ##     `counted.ts` counts copies of one fill against bound of none.
   for handle in 0..<OBJECTS_MAX:
     let colour =
       if SCENE_PAGE.isAlive(handle): SCENE_PAGE.inkAt(handle).colour else: INK_POOL_FREE.colour
@@ -2788,26 +2792,29 @@ proc nimBuildFrame(
   # Move view origin to eye, after ease moved camera, and read eye and frame about it once.
   #   Hand both to every reader: each `eye` or `frame` read lifts motor again; see
   #   `camera.drawExtentFor`.
-  #   Unpacked and handed on with no copy.
+  #   Written in place, as tuple returned is copy on JS backend.
   #   Motor kept below is one copy of eight floats.
   #     Both were read in emitted JS.
-  var (eye, frame) = CAMERA_PAGE.moveOriginView
+  var
+    eye: Position
+    frame: FrameCamera
+  CAMERA_PAGE.moveOriginViewInto(eye, frame)
+  var origin_view: Position
+  CAMERA_PAGE.originViewInto(origin_view)
   # Read local scale once for this frame, before extent reads clip planes off it.
   #   Walks every placement, so here rather than in `ensureViewOverlay`; see `REACH_NEAR`.
-  REACH_NEAR = reachNear(placements, SCENE_PAGE, CAMERA_PAGE.originView, eye, frame.forward)
+  REACH_NEAR = reachNear(placements, SCENE_PAGE, origin_view, eye, frame.forward)
   CAMERA_PAGE.reach_near = REACH_NEAR
   # Take framebuffer's height, not window's.
   #   Ribbon's width is measured in pixels drawn, and this build renders at
   #   device-pixel-ratio multiple.
   #   Kept with camera it was derived from, for overlay of this frame; see `SIGHT_FRAME`.
-  EXTENT_FRAME = CAMERA_PAGE.drawExtentFor(eye, frame, int(height_pixels), REACH_SCENE)
-  let
-    origin_view = CAMERA_PAGE.originView
-    sight: SettingsOverlay = (
-      origin_view.x, origin_view.y, origin_view.z, CAMERA_PAGE.motor, CAMERA_PAGE.distance,
-      CAMERA_PAGE.degrees_field_of_view, CAMERA_PAGE.reach_near, REACH_SCENE, 0,
-      int(height_pixels),
-    )
+  EXTENT_FRAME.drawExtentInto(CAMERA_PAGE, eye, frame, int(height_pixels), REACH_SCENE)
+  let sight: SettingsOverlay = (
+    origin_view.x, origin_view.y, origin_view.z, CAMERA_PAGE.motor, CAMERA_PAGE.distance,
+    CAMERA_PAGE.degrees_field_of_view, CAMERA_PAGE.reach_near, REACH_SCENE, 0,
+    int(height_pixels),
+  )
   SIGHT_FRAME = some(sight)
 
   template scale: DrawExtent = EXTENT_FRAME
@@ -2836,7 +2843,8 @@ proc nimBuildFrame(
   if CAMERA_PAGE.motor != motor_offered: (eye, frame) = CAMERA_PAGE.sight
   # Derive frustum once, for cull of every point below; see `isPointInView`.
   #   Past hold, as desktop's `assembleMeshes` derives it, so cull reads stance frame draws.
-  let bounds = CAMERA_PAGE.viewBoundsFor(eye, frame, scale, float(aspect), REACH_SCENE)
+  var bounds: ViewBounds
+  bounds.viewBoundsInto(CAMERA_PAGE, eye, frame, scale, float(aspect), REACH_SCENE)
 
   let
     ms_after_camera = performanceNow()
@@ -3019,8 +3027,8 @@ proc nimBuildFrame(
     camera_up_x: float32(scale.axisUp.x),
     camera_up_y: float32(scale.axisUp.y),
     camera_up_z: float32(scale.axisUp.z),
-    fog_radius_full: float32(fogFurnitureFor(scale.extentFurniture).radius_full),
-    fog_radius_gone: float32(fogFurnitureFor(scale.extentFurniture).radius_gone),
+    fog_radius_full: float32(radiusFogFullFor(scale.extentFurniture)),
+    fog_radius_gone: float32(radiusFogGoneFor(scale.extentFurniture)),
     ms_grid: float32(ms_grid),
     ms_axes: float32(ms_axes),
     count_grid_segments: count_grid_segments,

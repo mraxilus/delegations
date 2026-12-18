@@ -274,7 +274,7 @@ proc jobsPlanned(options: Options, tree: Tree): seq[Job] =
     tree.jobsFor([options.project.strip(chars = {'/'})])
   elif options.is_recent: recentFor(options.root, tree, DAYS_RECENT)
   elif options.is_all: tree.jobsAll
-  else: tree.jobs(pathsChanged(options.root, options.baseOrDefault))
+  else: tree.jobs(pathsPlanned(options.root, options.baseOrDefault))
 
 
 proc directoriesScoped(options: Options, tree: Tree): seq[string] =
@@ -291,7 +291,7 @@ proc directoriesScoped(options: Options, tree: Tree): seq[string] =
     let directories = tree.directoriesProject
     projectsTest(
       directories,
-      pathsChanged(options.root, options.baseOrDefault),
+      pathsPlanned(options.root, options.baseOrDefault),
       tree.importersByFolder(directories),
     )
 
@@ -321,9 +321,11 @@ proc runHook(root, event, input: string): int =
   ##   `path` judges through `checkPathEditMoved`, which suite calls too.
   ##     Name line of moved lock passes, as `check-scope` does, against base koch compares with.
   ##       I.e. env `BASE`, else `origin/main`.
+  ##   `agent` refuses call of subagent that no block serves, before it runs (#1501).
+  ##     Unread transcript passes call, since `stop` still holds it after it ran.
   let branch_root = root.branch
   case event
-  of "path", "bash", "body", "edit", "stop":
+  of "path", "bash", "body", "edit", "stop", "agent":
     let
       data = input.parseJson
       tool = data{"tool_name"}.getStr
@@ -348,6 +350,13 @@ proc runHook(root, event, input: string): int =
       # Post through `gh api` speaks for delegate, so role line reads root's branch, as `body` does.
       found.add checkPosts(branch_root, command, directory, termsBranch(root, branch_root))
       refuse(found, 2)
+    of "agent":
+      let transcript =
+        try: readFile(data{"transcript_path"}.getStr)
+        except IOError: return 0
+      refuse(
+        checkAgent(transcript, data{"tool_use_id"}.getStr, data{"tool_input"}, readKinds(root)), 2
+      )
     of "body":
       if not isPost(tool, data{"tool_input", "body"} != nil): return 0
       let labels = data{"tool_input", "labels"}.getElems.mapIt(it.getStr)
@@ -499,6 +508,12 @@ proc runHook(root, event, input: string): int =
       let fields = line.splitWhitespace
       if fields.len < 2 or fields[1].allCharsInSet({'0'}): continue
       found.add checkPush(recorded, fieldsGit(root, ["rev-parse", fields[1] & "^{tree}"])[0])
+    # Rows that wait outside tree ride in each branch of curator pushed, so push waits for
+    #     `koch claims` (#1491).
+    let waiting = pathWaiting()
+    found.add checkWaitingPush(
+      (if fileExists(waiting): readFile(waiting).rowsLog else: 0), waiting, input
+    )
     refuse(found, 1)
   of "msg":
     let
@@ -612,7 +627,7 @@ proc checkInPlace(options: Options; branch, base: string): int =
   # Compile and test, then ask semantic pass, which runs once restore stands (D1 of #558).
   found = own
   found.add runJobsType(options.root, tree, options.directoriesScoped(tree))
-  let jobs = tree.jobs(pathsChanged(options.root, base))
+  let jobs = tree.jobs(pathsPlanned(options.root, base))
   found.add runJobsCi(options.root, tree, jobs)
   let (converted, unread) = checkConversions(options.root, tree, jobs.mapIt(it.directory))
   found.add converted
@@ -706,8 +721,8 @@ proc run(options: Options): int =
   of "claims":
     # Rows of checkout outside grammar wait outside tree, as root curator's do.
     #   They wait there since hook never writes in detached checkout.
-    #   Root branch of curator takes them into its log (`claimsMoved`).
-    #   On other branch verb exits 1 only where rows wait (`claimsMoved`, #1117).
+    #   Branch of curator takes them into its log, in commit of its own (`claimsMoved`, #1491).
+    #   Other checkout exits 1 only where rows wait (`claimsMoved`, #1117).
     if not options.isReadAll({Root}): return options.refused
     let (code, line) = claimsMoved(options.root, options.root.branch, pathWaiting())
     if code == 0: echo line else: stderr.writeLine line
