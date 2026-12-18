@@ -579,6 +579,29 @@ func toParagraphs*(text: string): seq[Slice[int]] =
   if first >= 0: result.add first..last
 
 
+func isLineBlank[T: string | cstring](text: T, at: int): bool =
+  ## le du'u le linji poi vasru le stuzi `at` cu vasru lo kunti lerfu po'o to `toParagraphs` toi
+  var start = min(at, text.len)
+  while start > 0 and text[start - 1] != '\n': dec start
+  for k in start..<text.len:
+    if text[k] == '\n': return true
+    if text[k] notin {' ', '\t', '\r'}: return false
+  true
+
+
+func isParagraphLeft*[T: string | cstring](text: T, a, b: int): bool =
+  ## le du'u le stuzi `b` cu cliva le ju'agri pe le stuzi `a` to `#1489D4 a` toi
+  ##   .i pa kunti linji cu jbini `a` `b`
+  ##   .ija pa stuzi cu zvati pa kunti linji
+  ##   .i ti tcidu le lerfu poi zvati `a` .e `b` .e le linji be ri po'o
+  ##   .i ki'u bo pa nu muvdu le korbi ne'i pa clani se ciska cu sutra
+  let (low, high) = (min(a, b), max(a, b))
+  if text.isLineBlank(low) or text.isLineBlank(high): return true
+  for at in low ..< min(high, text.len):
+    if text[at] == '\n' and text.isLineBlank(at + 1): return true
+  false
+
+
 func orderRead*(paragraphs: seq[Slice[int]], view: Slice[int]): seq[int] =
   ## le porsi be lo nu le gunka cu tcidu ro ju'agri to `#1430` .e `#1457D4 a` toi
   ##   .i ro ju'agri poi pa lerfu be ke'a cu zvati `view` cu lidne ta'i le porsi pe le selci'a

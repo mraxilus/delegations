@@ -47,6 +47,10 @@ const  # lo stodi pe le papri
   EDGE_LEAST = 160.0  ## lo traji cmalu temci be lo nu muvdu pa korbi to `ms` toi
   EDGE_MOST = 420.0  ## lo traji barda temci be lo nu muvdu pa korbi to `ms` toi
   TIME_ROWS = 220.0  ## lo temci be lo nu muvdu lo pagbu be lo ni gapru to `ms` toi
+  TIME_HELD = 500.0
+    ## lo temci poi le papri cu jgari le linji pe le korbi ba pa nu pixra to `ms` .e `#1489D4 a` toi
+    ##   .i ri zmadu le temci be lo nu pixra lo pagbu poi jibni gi'e muvdu lo cmene
+    ##       to `TIME_ROWS` toi
   GAP = 3.0  ## lo ni jbini be pa cmene .e le linji poi lidne ke'a to `px` toi
   LABELS_APART = 10.0
     ## lo ni jbini be re cmene poi zvati pa pagbu be lo ni gapru to `px` toi
@@ -109,10 +113,13 @@ const  # lo stodi pe le papri
   SLICE_WAIT = 8
     ## lo temci poi le gunka cu denpa ke'a pu lo nu catlu lo du'u ri ka'e benji pa pagbu to `ms` toi
     ##   .i ri cmalu ki'u lo nu ro ju'agri cu ca se tcidu
-  PAUSE_DRAW* = 150
+  PAUSE_DRAW* = 1000
     ## lo temci poi le papri cu denpa ba lo nu ciska pu lo nu pixra le linji to `ms` toi
     ##   .i ca lo nu ciska le papri cu jarco le lerfu po'o
     ##   .i se ki'u bo pa nu pixra le linji cu na denpa pa nu danre pa batke
+    ##   .i ji'a pa nu pixra le linji cu na muvdu le linji pe le korbi ca lo nu le prenu cu ciska
+    ##       to `#1489D4 a` toi
+    ##   .i ku'i le linji pe pa ju'agri poi le korbi cu cliva ke'a cu se pixra ca le nu cliva
   PAUSE = 250
     ## lo temci poi le papri cu denpa pu lo nu tcidu to `ms` toi
     ##   .i le papri cu denpa va'o lo nu le papri cu ponse no gunka
@@ -510,6 +517,11 @@ proc isNarrow(): bool {.importjs:
 proc scrolledBy(shift: float, is_still: bool) {.importjs:
   "window.scrollBy({ top: #, behavior: # ? 'auto' : 'smooth' })".}
   ## muvdu le papri gi'e pilno `shift`
+proc caretTop(editor: JsObject): float {.importjs: "(function(e) { var s = getSelection(); " &
+    "if (!s.rangeCount || !e.contains(s.anchorNode)) return NaN; var r = s.getRangeAt(0); " &
+    "var rs = r.getClientRects(); return rs.length ? rs[0].top : r.getBoundingClientRect().top; " &
+    "})(#)".}
+  ## le gapru be le korbi ne'i le se viska .a `NaN` va'o lo nu no korbi cu zvati `editor`
 proc selection(): JsObject {.importjs: "getSelection()".}
   ## dunda le cuxna pe le papri
 proc range(): JsObject {.importjs: "document.createRange()".}
@@ -3589,6 +3601,11 @@ var  # lo nu pixra le linji poi denpa lo nu le nu ciska cu sisti
     ##   .i le selci'a pe `CURRENT` cu cnino
     ##   .i ku'i le valsi .e le linji pe ri cu tolcnino
   TIMER_DRAW = 0  ## lo temci poi `setTimeout` cu pixra le linji ba ke'a
+  AT_TYPED = 0  ## le stuzi pe le korbi ca le romoi nu ciska to `#1489D4 a` toi
+  TOP_HELD = NaN  ## le gapru be le korbi ne'i le se viska poi le papri cu jgari ke'a
+  TIME_HELD_END = 0.0
+    ## le temci poi le papri cu sisti lo nu jgari le linji pe le korbi to `now` toi
+    ##   .i pa nu danre pa batke .a pa nu muvdu le papri fi le prenu cu sisti ri
   ANSWER_PENDING = none(Model)  ## le se tcidu poi le gunka cu dunda ke'a ca lo nu ciska
 
 
@@ -5109,6 +5126,26 @@ proc modelPending(): Model =
 proc took(model: Model)
 
 
+proc caretReturned(top: float) =
+  ## muvdu le se viska lo nu le linji pe le korbi cu zvati le stuzi `top` to `#1489D4 a` toi
+  ##   .i ki'u bo pa nu pixra le linji cu na muvdu le linji pe le korbi bu'u le se viska
+  ##   .i ku'i pa nu muvdu le se viska cu na ka'e zmadu le korbi be le papri
+  ##   .i se ki'u bo le linji cu muvdu ca lo nu le cmalu gapru be le papri cu na ka'e muvdu
+  if top.isNaN: return
+  let now = caretTop(EDITOR)
+  if now.isNaN or abs(now - top) < 0.5: return
+  scrolledBy(now - top, true)
+
+
+proc caretHeld(top: float) =
+  ## jgari le linji pe le korbi bu'u le stuzi `top` ze'a `TIME_HELD` to `#1489D4 a` toi
+  ##   .i ba lo nu pixra kei lo pagbu poi jibni cu se pixra
+  ##   .i ri cenba le ni ganra be le selci'a
+  ##   .i ku'i `ResizeObserver` cu xruti le linji pu lo nu le skami cu pixra to `held` toi
+  (TOP_HELD, TIME_HELD_END) = (top, now() + TIME_HELD)
+  caretReturned(top)
+
+
 proc drawnPending*() =
   ## pixra le linji pe le selci'a poi pu se ciska
   ##   .i pa se tcidu pe le gunka poi tcidu le ca selci'a cu se pixra ta'i `took`
@@ -5123,8 +5160,9 @@ proc drawnPending*() =
     unlater(TIMER_DRAW)
     took(answer.get)
     return
-  let (keep, model) = (selectionOffsets(), modelPending())
+  let (keep, model, top) = (selectionOffsets(), modelPending(), caretTop(EDITOR))
   if not model.redrawnUnits(keep): drawn(model, keep)
+  caretHeld(top)
   if IS_JOB_PENDING: jobShown(JOB_PARAGRAPHS, JOB_WAITING)
 
 
@@ -5159,6 +5197,7 @@ proc changed(text: cstring, a: int, f = -1, is_shown = false) =
   paused()
   EDITOR.toggled("empty", text.lengthUnits == 0)
   selected(a, if f < 0: a else: f)
+  AT_TYPED = a
   drawnLater()
   asked(text)
 
@@ -5277,16 +5316,20 @@ proc took(model: Model) =
     #   .i se ki'u bo ri ralte no da
     let
       key = if DRAWING.isNil or CURRENT.is_moved: none(Key) else: DRAWING.clicked
-      keep = selectionOffsets()
+      (keep, top) = (selectionOffsets(), caretTop(EDITOR))
     if not model.redrawnUnits(keep): drawn(model, keep)
+    caretHeld(top)
     if key.isSome and not DRAWING.isNil: DRAWING.picked(key.get)
     if IS_NIF_WANTED and model.waiting == 0 and model.nif.lengthUnits > 0:
       IS_NIF_WANTED = false
       copied(model.nif, Caption.CopyNif)
     return
   if not CURRENT.is_moved: return
-  let (low, high, inserted) = diff(model.text, CURRENT.text)
+  let
+    (low, high, inserted) = diff(model.text, CURRENT.text)
+    top = caretTop(EDITOR)
   drawn(model.shifted(low, high, inserted, CURRENT.text), selectionOffsets())
+  caretHeld(top)
   if not (IS_BUSY or IS_WANTED): asked(CURRENT.text)
 
 
@@ -6703,11 +6746,20 @@ proc wiredEditor() =
     unframed(RAF_REVEAL)
     RAF_REVEAL = framed(Work.Scrolling, proc() =
       if not DRAWING.isNil and DRAWING.clicked.isSome: DRAWING.revealed(DRAWING.clicked.get)))
+  # le linji pe le korbi cu stali ca lo nu pa pagbu cu cenba le ni ganra ba pa nu pixra
+  #   .i pa nu danre pa batke .a pa nu muvdu le papri fi le prenu cu sisti lo nu jgari
+  discard EDITOR.observed(proc() =
+    if now() < TIME_HELD_END: caretReturned(TOP_HELD))
+  for name in [cstring("keydown"), "pointerdown", "wheel", "touchstart"]:
+    DOCUMENT_PAGE.listened(name, Work.Controls, proc(event: JsObject) = TIME_HELD_END = 0.0)
   DOCUMENT_PAGE.listened("selectionchange", Work.Typing, proc(event: JsObject) =
     if not IS_COMPOSING:
       settled()
       let chosen = selectionOffsets()
       if chosen.isSome: CARET_KEPT = chosen.get[1]
+      # le korbi poi cliva le ju'agri pe `AT_TYPED` cu rinka lo nu pixra le linji to `#1489D4 a` toi
+      if IS_DRAW_PENDING and chosen.isSome and
+          CURRENT.text.isParagraphLeft(AT_TYPED, chosen.get[1]): drawnPending()
       if IS_STRUCTURE and DOCUMENT_PAGE.activeElement == EDITOR: structured())
   DOCUMENT_PAGE.listened("click", Work.Pointing, proc(event: JsObject) =
     # pa nu samcu'a ne'i le ctuca .a le stedu be le papri .a le tricu .a le liste be lo se zukte
