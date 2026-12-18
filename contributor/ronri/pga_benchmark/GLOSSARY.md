@@ -178,6 +178,11 @@ A future state of the library, explored before the Architect adopts it. One dire
 cited as `P01`, and its status is proposed, implemented, withdrawn or deferred.
 _Avoid_: design, plan, RFC
 
+**Layer**:
+A set of undecided proposals of one depth, where the depth of a proposal is its longest path of
+undecided bases. Its number is that depth, so layer 0 builds on no undecided proposal.
+_Avoid_: wave, stage, round, tier, rank
+
 **Evaluation**:
 What a change or a proposal measured when tried on a copy of the library at pin. One document
 in `evaluations/` holds it.

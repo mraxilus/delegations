@@ -9,6 +9,10 @@
 ##     inlined, so page names no font face viewer may lack (Article X.8).
 ##   Page holds no document skeleton, since publish host wraps it in its own. `hosted` spells
 ##     that skeleton, so `drive` renders page as viewer receives it.
+##   Page holds no byte past ASCII: `toAscii` spells each other one as escape of its context.
+##     Host declares UTF-8, yet Architect saw page read as Latin-1 on 2026-12-18 (#1481D8).
+##     Cause lies past page, so escapes hold for any decoding that keeps ASCII.
+##     Cost: each such character takes 6 to 12 bytes in place of 2 to 4.
 ##   Interaction is CSS: tabs, filters and toggles are inputs read by `:has()` rules, rows open
 ##     as `details`. Docket's search box alone runs script, constant text in `docket.nim`. So
 ##     build stays deterministic and digest of page is digest of what those files say.
@@ -168,9 +172,56 @@ func htmlMarked*(html: string): string =
         break
 
 
+func toAscii(page: string): string =
+  ## Spell each character past ASCII as escape of its context, so page reads alike in any decoding.
+  ##   Text and attributes take character reference, `&#183;`.
+  ##   Raw text of `style` takes CSS escape, `\0000B7 `, whose space ends it and is eaten.
+  ##   Raw text of `script` takes JavaScript escape of each UTF-16 unit, `\u00B7`.
+
+  func isTagAt(page: string; at: int; tag: string): bool =
+    ## Tell whether `tag` opens at `at`, any case, and ends there by space, `>` or `/`.
+    if at + tag.len >= page.len: return false
+    for i, c in tag:
+      if page[at+i].toLowerAscii != c: return false
+    page[at+tag.len] in Whitespace + {'>', '/'}
+
+  var
+    at = 0
+    opening, raw = ""  # Element whose start tag holds `at`, and whose raw text does; else empty.
+  while at < page.len:
+    let c = page[at]
+
+    # Escape character past ASCII by context it stands in.
+    if ord(c) >= 0x80:
+      let code = int(page.runeAt(at))
+      case raw
+      of "style": result.add "\\" & toHex(code, 6) & " "
+      of "script":
+        if code < 0x10000: result.add "\\u" & toHex(code, 4)
+        else:
+          let offset = code - 0x10000
+          result.add "\\u" & toHex(0xD800 + offset shr 10, 4) & "\\u" &
+              toHex(0xDC00 + (offset and 0x3FF), 4)
+      else: result.add "&#" & $code & ";"
+      at += page.runeLenAt(at)
+      continue
+
+    # Track raw text of `style` and `script`, from end of start tag to end tag.
+    if c == '<' and raw.len > 0 and isTagAt(page, at, "</" & raw): raw = ""
+    elif c == '<' and raw.len == 0 and opening.len == 0:
+      for element in ["style", "script"]:
+        if isTagAt(page, at, "<" & element): opening = element
+    elif c == '>' and opening.len > 0: (opening, raw) = ("", opening)
+    result.add c
+    inc at
+
+
 func assemble*(shell, title, body: string; font_faces: Table[string, string]): string =
   ## Fill shell: title escaped, body as rendered with marks boxed, each font face as base64 data.
-  result = shell.replace(TOKEN_TITLE, escapeHtml(title)).replace(TOKEN_BODY, htmlMarked(body))
+  ##   Every character beyond ASCII is escaped before font faces go in, which are ASCII already.
+  result = toAscii(
+    shell.replace(TOKEN_TITLE, escapeHtml(title)).replace(TOKEN_BODY, htmlMarked(body))
+  )
   for font_face, bytes in font_faces.pairs:
     result = result.replace(
       TOKEN_EMBED & font_face & "@",
