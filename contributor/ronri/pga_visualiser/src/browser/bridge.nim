@@ -969,8 +969,9 @@ const INK_POOL_FREE = Ink.Grid
   ##   Palette's recessive furniture colour, which is what free object-pool handle is.
 
 
-var FLAT_POOL = newFlatBuffer(OBJECTS_MAX * 3)
+let FLAT_POOL = newFlatBuffer(OBJECTS_MAX * 3)
   ## Hold what `nimPoolCellColors` writes, kept across calls so it never allocates.
+  ##   Allocated once, at module start: `let` of `ref` is never rebound, and `[]=` writes in place.
   ##   Always full, so whole buffer is strip, and no `FlatFloats` bound is needed.
 
 proc nimPoolCellColors(): FlatBuffer {.exportc.} =
