@@ -4325,14 +4325,18 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
 `Log` of `src/claims.proto` as text, one `Claim` to a line, beside the record (#964, comment
 7016211726). A row names as project the role of its branch, and its delegate by `sessionId`.
 
-- Each UUID is a TypeID of its field (#1454): `delegate` of `sessionId`, `entry` of the `uuid` of
-  the reflection. The reader derives key and address from them, `row` and `position`, and
-  `claims.proto` reserves both, so no hand edit makes them disagree (#1442). A key keeps its UUID in
-  the text of RFC 9562, so each hash of a prior names its row. By `cmp` on 2026-12-18, each of the
-  1,821 rows of the three curator logs derives its stored key and address.
-- The reader reads a bare delegate beside a stored key and address, and refuses one that differs.
-  Contributor logs keep that form (duty 11). A `sessionId` or `uuid` of no UUID gives no row.
-  Verified by `suites/test_claims_log.nim`. Cost: `protoc` 3.21.12 drops a reserved field.
+- Each UUID of a new row is a TypeID of its field (#1454): `delegate` of `sessionId`, `entry` of
+  the `uuid` of the reflection. The reader derives key and address from them, `row` and `position`,
+  and `claims.proto` reserves both, so no hand edit makes them disagree (#1442). A key keeps its
+  UUID in the text of RFC 9562, so each hash of a prior names its row. By `cmp` on 2026-12-18, each
+  of the 1,821 rows of the three curator logs derives its stored key and address.
+- Each earlier row stays as written, a new version of the schema alone (`D3 a` of #1491). The
+  reader reads its bare delegate beside its stored key and address, and refuses one that differs,
+  or a bare delegate with no key. A `sessionId` or `uuid` of no UUID gives no row. Verified by
+  `suites/test_claims_log.nim`.
+- Rejected: a rewrite of each log. It changes each line, so `union` keeps both forms where a branch
+  forked before it adds rows. Cost: earlier rows keep bare UUIDs until a roll folds them, and
+  `protoc` 3.21.12 drops a reserved field.
 - A claim is a row of a table of claims of a `## Reflection` of the current model turn, below a
   sign-off too. It quotes a claim of a block that a call took (`isQuoting`). `No prediction`, a row
   that quotes no claim, and a cell under `State` with no marker give none. The hook refuses such a
