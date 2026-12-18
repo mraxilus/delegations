@@ -4022,6 +4022,8 @@ ni'o **no fancu cu fukpi le mulno tricu be le se viska to `STYLE.md §7` toi**
   .i ro pagbu cu cmene le jufra pe vo'a ca lo nu le pagbu cu se zbasu
       Verified by `browser/suite_editor.nim`.
 
+## ni'o ni'o ni'o lo temci be lo pixra
+
 ni'o **pa batke po'u `Alt+P` cu kalri ja ganlo le liste be lo temci be lo pixra to `#1489` toi**
     Verified by `browser/suite_editor.nim`.
   .i le liste cu ralte lo pixra ca lo nu ri kalri po'o Verified by `browser/suite_editor.nim`.
