@@ -7,7 +7,7 @@
 | Date    | 2026-12-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | e944bbb503ad5941 |
-| Ported  | c6b16e6327383e7b |
+| Ported  | ef72df49e1b71016 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from a request of the Architect in a review of the charter. The

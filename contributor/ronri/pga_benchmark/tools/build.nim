@@ -42,7 +42,9 @@
 ##   |           | then `types`, render every page as host serves it, write what each   |
 ##   |           | draws and font faces it ships into `build/font-faces/written.json`   |
 ##   |           | for `koch drive` to judge, and fail where blocks of card touch, or   |
-##   |           | where control page crowds other cards than it expects (`render.nim`) |
+##   |           | card of layers clips at narrowest width of band of shell, or click on |
+##   |           | card of layers scrolls page or draws what is not its own, or where    |
+##   |           | control page raises other cards than it expects (`render.nim`)       |
 ##   | head      | compare pin with library head; finding where library moved since     |
 ##   | gaps      | regenerate `gaps.md` and docket from committed baselines             |
 ##   | show      | print one function's emitted C, its counts, its movement and its     |
