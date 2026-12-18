@@ -218,25 +218,30 @@ func motorSliding*(offset: Multivector): Multivector =
   result[Basis.E1234] = 1.0
 
 
-func toMotor*(m: Multivector): Motor =
-  ## Read rigid motion back out of motor.
+func toMotorInto*(m: Multivector, motor: var Motor) =
+  ## Read rigid motion back out of motor, into `motor`.
   ##   Fails where `m` holds odd-grade part: such value names no rigid motion.
   ##     Reading even grades alone would drop that part in silence.
   ##     Product of motors holds none.
   ##     Fails before its tally, as read handing no value out counts no crossing.
+  ##   Writes field by field: camera stores motor each frame.
+  ##     `Motor` returned and assigned is two copies on JS backend.
   doAssert m.isWithin(MultivectorEven.bases),
     "Rigid motion must read motor of even grade alone; got `" & $m & "`."
   tallyCrossing(Crossing.ToEuclidean)
-  Motor(
-    turn_x: m[Basis.E41],
-    turn_y: m[Basis.E42],
-    turn_z: m[Basis.E43],
-    slide_x: m[Basis.E23],
-    slide_y: m[Basis.E31],
-    slide_z: m[Basis.E12],
-    scalar: m[Basis.scalar],
-    antiscalar: m[Basis.E1234],
-  )
+  motor.turn_x = m[Basis.E41]
+  motor.turn_y = m[Basis.E42]
+  motor.turn_z = m[Basis.E43]
+  motor.slide_x = m[Basis.E23]
+  motor.slide_y = m[Basis.E31]
+  motor.slide_z = m[Basis.E12]
+  motor.scalar = m[Basis.scalar]
+  motor.antiscalar = m[Basis.E1234]
+
+
+func toMotor*(m: Multivector): Motor =
+  ## Read rigid motion back out of motor; see `toMotorInto`.
+  m.toMotorInto(result)
 
 
 
@@ -280,25 +285,37 @@ func positionSupport*(m: Multivector): Option[Position] =
   position(∩m)
 
 
-func positionAnchor*(m: Multivector): Option[Position] =
-  ## Choose point of object to build its drawing around.
+func positionAnchorInto*(m: Multivector, at: var Position): bool =
+  ## Choose point of object to build its drawing around into `at`, and report whether it has one.
   ##   Support point where object misses origin, origin itself where it does not.
-  ##   None where object lies in horizon, as it then has no finite point at all.
+  ##   False where object lies in horizon, as it then has no finite point at all.
+  ##     `at` then keeps what it held.
   ##   Tests horizon only where support is none; private twin below takes answer held.
-  let support = positionSupport(m)
-  if support.isSome: return support
-  if m.isHorizon: return
-  some(Position(x: 0, y: 0, z: 0))
+  ##   Writes `at` field by field, as `positionInto` does: frame anchors every line and plane.
+  if positionInto(∩m, at): return true
+  if m.isHorizon: return false
+  at.x = 0
+  at.y = 0
+  at.z = 0
+  true
 
 
-func positionAnchor(m: Multivector, is_horizon: bool): Option[Position] =
-  ## Choose point of object to build its drawing around, given whether it lies in horizon.
-  ##   For read here holding `isHorizon(m)` already, as `readLineInto` does: one test serves
-  ##   each read. Same rule as twin above, which tests horizon itself.
-  let support = positionSupport(m)
-  if support.isSome: return support
-  if is_horizon: return
-  some(Position(x: 0, y: 0, z: 0))
+func positionAnchorInto(m: Multivector, is_horizon: bool, at: var Position): bool =
+  ## Choose point of object to build its drawing around into `at`, given its horizon answer.
+  ##   For read here holding `isHorizon(m)` already, as `readLineInto` does.
+  ##     One test serves each read. Same rule as twin above, which tests horizon itself.
+  if positionInto(∩m, at): return true
+  if is_horizon: return false
+  at.x = 0
+  at.y = 0
+  at.z = 0
+  true
+
+
+func positionAnchor*(m: Multivector): Option[Position] =
+  ## Choose point of object to build its drawing around; see `positionAnchorInto`.
+  var at: Position
+  if m.positionAnchorInto(at): some(at) else: none(Position)
 
 
 # Four readers of direction share one `scale`, as `position` takes it.
@@ -310,67 +327,94 @@ func positionAnchor(m: Multivector, is_horizon: bool): Option[Position] =
 #     it and forwards.
 #   Twins are private: `readLineInto` and `readPlaneInto` test once and hand answer to each read.
 #     So no caller hands in answer that disagrees with its value.
-func direction(m: Multivector, is_horizon: bool, scale = 0.0): Option[Direction] =
+# Each writes its direction field by field into `toward`, as `euclid.normalizeInto` does, and
+#     reports whether it holds; `toward` keeps what it held where it does not.
+#   Frame reads direction of every line and plane; each `Option` built is copy on JS backend.
+#   Public reader building `Option` wraps each, for caller off frame's path.
+func directionInto(m: Multivector, is_horizon: bool, toward: var Direction, scale = 0.0): bool =
   ## Read unit direction line extends along.
-  ##   None where line lies in horizon (`isHorizon`), as its attitude then vanishes.
-  if is_horizon: return
+  ##   False where line lies in horizon (`isHorizon`), as its attitude then vanishes.
+  if is_horizon: return false
   let attitude = ⊖m
-  result =
-    normalize(Direction(x: attitude[Basis.E1], y: attitude[Basis.E2], z: attitude[Basis.E3]), scale)
-  tallyCrossing(Crossing.ToEuclidean, result.isSome)
+  result = normalizeInto(
+    Direction(x: attitude[Basis.E1], y: attitude[Basis.E2], z: attitude[Basis.E3]), toward, scale
+  )
+  tallyCrossing(Crossing.ToEuclidean, result)
 
 
 func direction*(m: Multivector, scale = 0.0): Option[Direction] =
   ## Read unit direction line extends along, testing horizon itself.
-  direction(m, m.isHorizon, scale)
+  var toward: Direction
+  if directionInto(m, m.isHorizon, toward, scale): some(toward) else: none(Direction)
 
 
-func directionHorizon(m: Multivector, is_horizon: bool, scale = 0.0): Option[Direction] =
+func directionHorizonInto(
+  m: Multivector, is_horizon: bool, toward: var Direction, scale = 0.0
+): bool =
   ## Read unit direction horizon point stands for.
-  ##   None where point has weight, as it then names place rather than direction.
-  if not is_horizon: return
-  result = normalize(Direction(x: m[Basis.E1], y: m[Basis.E2], z: m[Basis.E3]), scale)
-  tallyCrossing(Crossing.ToEuclidean, result.isSome)
+  ##   False where point has weight, as it then names place rather than direction.
+  if not is_horizon: return false
+  result = normalizeInto(Direction(x: m[Basis.E1], y: m[Basis.E2], z: m[Basis.E3]), toward, scale)
+  tallyCrossing(Crossing.ToEuclidean, result)
+
+
+func directionHorizonInto*(m: Multivector, toward: var Direction, scale = 0.0): bool =
+  ## Read unit direction horizon point stands for into `toward`, testing horizon itself.
+  directionHorizonInto(m, m.isHorizon, toward, scale)
 
 
 func directionHorizon*(m: Multivector, scale = 0.0): Option[Direction] =
   ## Read unit direction horizon point stands for, testing horizon itself.
-  directionHorizon(m, m.isHorizon, scale)
+  var toward: Direction
+  if m.directionHorizonInto(toward, scale): some(toward) else: none(Direction)
 
 
-func directionNormalHorizon(m: Multivector, is_horizon: bool, scale = 0.0): Option[Direction] =
+func directionNormalHorizonInto(
+  m: Multivector, is_horizon: bool, toward: var Direction, scale = 0.0
+): bool =
   ## Read unit direction normal to pencil of directions horizon line stands for.
   ##   Line's weight lives in `E41`/`E42`/`E43`.
   ##   `E23`/`E31`/`E12` survive in horizon.
   ##     They carry same normal finite plane's attitude would leave there, unnormalized.
   ##     Confirmed component for component against `(⊖ plane)[E23], [E31], [E12]`.
-  ##   None where line has weight, as it then runs along direction, not perpendicular to
+  ##   False where line has weight, as it then runs along direction, not perpendicular to
   ##   pencil of them.
-  if not is_horizon: return
-  result = normalize(Direction(x: m[Basis.E23], y: m[Basis.E31], z: m[Basis.E12]), scale)
-  tallyCrossing(Crossing.ToEuclidean, result.isSome)
+  if not is_horizon: return false
+  result =
+    normalizeInto(Direction(x: m[Basis.E23], y: m[Basis.E31], z: m[Basis.E12]), toward, scale)
+  tallyCrossing(Crossing.ToEuclidean, result)
 
 
 func directionNormalHorizon*(m: Multivector, scale = 0.0): Option[Direction] =
   ## Read unit direction normal to horizon line's pencil, testing horizon itself.
-  directionNormalHorizon(m, m.isHorizon, scale)
+  var toward: Direction
+  if directionNormalHorizonInto(m, m.isHorizon, toward, scale): some(toward) else: none(Direction)
 
 
-func directionNormal(m: Multivector, is_horizon: bool, scale = 0.0): Option[Direction] =
+func directionNormalInto(
+  m: Multivector, is_horizon: bool, toward: var Direction, scale = 0.0
+): bool =
   ## Read unit direction perpendicular to plane.
   ##   Antidual is negated so normal runs along plane's own weight gˣ, gʸ, gᶻ.
-  ##   None where plane lies in horizon (`isHorizon`), as horizon has no normal in
+  ##   False where plane lies in horizon (`isHorizon`), as horizon has no normal in
   ##   Euclidean space.
-  if is_horizon: return
+  if is_horizon: return false
   let normal = -(☆m)
-  result =
-    normalize(Direction(x: normal[Basis.E1], y: normal[Basis.E2], z: normal[Basis.E3]), scale)
-  tallyCrossing(Crossing.ToEuclidean, result.isSome)
+  result = normalizeInto(
+    Direction(x: normal[Basis.E1], y: normal[Basis.E2], z: normal[Basis.E3]), toward, scale
+  )
+  tallyCrossing(Crossing.ToEuclidean, result)
+
+
+func directionNormalInto*(m: Multivector, toward: var Direction, scale = 0.0): bool =
+  ## Read unit direction perpendicular to plane into `toward`, testing horizon itself.
+  directionNormalInto(m, m.isHorizon, toward, scale)
 
 
 func directionNormal*(m: Multivector, scale = 0.0): Option[Direction] =
   ## Read unit direction perpendicular to plane, testing horizon itself.
-  directionNormal(m, m.isHorizon, scale)
+  var toward: Direction
+  if m.directionNormalInto(toward, scale): some(toward) else: none(Direction)
 
 
 type ReadingLine* {.pure.} = enum  ## Define which reads of line hold, after one horizon test.
@@ -386,17 +430,21 @@ func readLineInto*(m: Multivector; at: var Position; toward, normal: var Directi
   ##   Fields of read that does not hold keep what they held.
   ##   Takes value alone, so no caller hands in horizon answer that disagrees with it.
   ##   Writes field by field, as `positionInto` does: placing reads every line of frame.
+  # Read each into local first, so read that holds alone leaves caller's fields as they were.
+  let is_horizon = m.isHorizon
+  var
+    anchor: Position
+    axis: Direction
   let
-    is_horizon = m.isHorizon
-    anchor = positionAnchor(m, is_horizon)
-    axis = direction(m, is_horizon)
-  if anchor.isSome and axis.isSome:
-    at.setTo(anchor.get)
-    toward.setTo(axis.get)
+    has_anchor = positionAnchorInto(m, is_horizon, anchor)
+    has_axis = directionInto(m, is_horizon, axis)
+  if has_anchor and has_axis:
+    at.setTo(anchor)
+    toward.setTo(axis)
     return ReadingLine.Through
-  let pencil = directionNormalHorizon(m, is_horizon)
-  if pencil.isNone: return ReadingLine.Nothing
-  normal.setTo(pencil.get)
+  var pencil: Direction
+  if not directionNormalHorizonInto(m, is_horizon, pencil): return ReadingLine.Nothing
+  normal.setTo(pencil)
   ReadingLine.Across
 
 
@@ -405,27 +453,36 @@ func readPlaneInto*(m: Multivector; support: var Position; normal: var Direction
   ##   hold. False for horizon plane, which has neither; fields keep what they held then.
   ##   Support is origin where plane passes through it, as `positionAnchor` reads it.
   ##   Takes value alone, so no caller hands in horizon answer that disagrees with it.
+  let is_horizon = m.isHorizon
+  var
+    anchor: Position
+    perpendicular: Direction
   let
-    is_horizon = m.isHorizon
-    anchor = positionAnchor(m, is_horizon)
-    perpendicular = directionNormal(m, is_horizon)
-  if anchor.isNone or perpendicular.isNone: return false
-  support.setTo(anchor.get)
-  normal.setTo(perpendicular.get)
+    has_anchor = positionAnchorInto(m, is_horizon, anchor)
+    has_normal = directionNormalInto(m, is_horizon, perpendicular)
+  if not (has_anchor and has_normal): return false
+  support.setTo(anchor)
+  normal.setTo(perpendicular)
   true
 
 
 
 #[ Plane Frame ]#
 
-func spanPerpendicular*(anchor: Position, normal: Direction): Option[(Direction, Direction)] =
-  ## Derive orthonormal pair of directions perpendicular to `normal`, through `anchor`.
+func spanPerpendicularInto*(
+  anchor: Position, normal: Direction; first, second: var Direction
+): bool =
+  ## Derive orthonormal pair perpendicular to `normal`, through `anchor`, into `first` and `second`.
+  ##   Reports whether both resolve.
   ##   Built as `frame` spans plane's own axes.
   ##     So caller holding normal read some other way still spans it algebraically.
   ##     It spans through joins and antiduals, not raw cross product.
   ##   Pair is arbitrary up to rotation about `normal`; only plane it spans is meaningful.
   ##     `anchor` only fixes where spanning joins are built through.
-  ##   None only where library's antiduals fail to resolve, which no unit `normal` causes.
+  ##   False only where library's antiduals fail to resolve, which no unit `normal` causes.
+  ##     `first` may hold its axis then: caller reads neither.
+  ##   Writes each axis field by field rather than building `Option` of pair.
+  ##     Frame spans every plane, and every horizon line; each `Option` is copy on JS backend.
 
   # Pick world axis least aligned with normal, so joins below stay well conditioned.
   const axes_world = [
@@ -445,26 +502,36 @@ func spanPerpendicular*(anchor: Position, normal: Direction): Option[(Direction,
     anchor_point = anchor.toMultivector
     normal_point = normal.toMultivector
     plane_first = anchor_point ∧ axis_world.toMultivector ∧ normal_point
-    axis_first = directionNormal(plane_first)
-  if axis_first.isNone: return
+  if not plane_first.directionNormalInto(first): return false
 
   # Repeat against first axis, to obtain second axis perpendicular to it inside plane.
-  let
-    plane_second = anchor_point ∧ axis_first.get.toMultivector ∧ normal_point
-    axis_second = directionNormal(plane_second)
-  if axis_second.isNone: return
+  let plane_second = anchor_point ∧ first.toMultivector ∧ normal_point
+  plane_second.directionNormalInto(second)
 
-  some((axis_first.get, axis_second.get))
+
+func spanPerpendicular*(anchor: Position, normal: Direction): Option[(Direction, Direction)] =
+  ## Derive orthonormal pair perpendicular to `normal`; see `spanPerpendicularInto`.
+  var first, second: Direction
+  if spanPerpendicularInto(anchor, normal, first, second): some((first, second))
+  else: none((Direction, Direction))
+
+
+func frameInto*(anchor: Position, normal: Direction, axes: var FramePlane): bool =
+  ## Derive orthonormal pair inside plane through `anchor` normal to `normal`, into `axes`.
+  ##   Reports whether pair resolves.
+  ##   For caller holding plane's anchor and normal already, as placing does.
+  ##   False only where `spanPerpendicularInto` resolves none.
+  ##     Caller reads no field of `axes` then.
+  ##   `normal` is written last, so `axes.normal` may be argument itself.
+  if not spanPerpendicularInto(anchor, normal, axes.axis_first, axes.axis_second): return false
+  axes.normal.setTo(normal)
+  true
 
 
 func frame*(anchor: Position, normal: Direction): Option[FramePlane] =
-  ## Derive orthonormal pair of directions inside plane through `anchor` normal to `normal`.
-  ##   For caller holding plane's anchor and normal already, as placing does.
-  ##   None only where `spanPerpendicular` gives none.
-  let axes = spanPerpendicular(anchor, normal)
-  if axes.isNone: return
-  let (axis_first, axis_second) = axes.get
-  some(FramePlane(axis_first: axis_first, axis_second: axis_second, normal: normal))
+  ## Derive orthonormal pair inside plane through `anchor` normal to `normal`; see `frameInto`.
+  var axes: FramePlane
+  if frameInto(anchor, normal, axes): some(axes) else: none(FramePlane)
 
 
 func frame*(m: Multivector): Option[FramePlane] =
@@ -478,12 +545,36 @@ func frame*(m: Multivector): Option[FramePlane] =
   frame(anchor.get, normal.get)
 
 
-func directionFrom*(m: Multivector): Direction =
-  ## Read weightless point back out as direction, at its own length.
+func directionFromInto*(m: Multivector, toward: var Direction) =
+  ## Read weightless point back out as direction, at its own length, into `toward`.
   ##   For caller that carried direction through algebra and wants it whole, as camera's frame does.
   ##     Length is part of answer, so nothing normalizes and nothing refuses.
+  ##   Writes field by field: frame carries three axes.
+  ##     Each `Direction` returned is copy on JS backend.
   tallyCrossing(Crossing.ToEuclidean)
-  Direction(x: m[Basis.E1], y: m[Basis.E2], z: m[Basis.E3])
+  toward.x = m[Basis.E1]
+  toward.y = m[Basis.E2]
+  toward.z = m[Basis.E3]
+
+
+func directionFrom*(m: Multivector): Direction =
+  ## Read weightless point back out as direction, at its own length; see `directionFromInto`.
+  m.directionFromInto(result)
+
+
+func pointFromInto*(m: Multivector, place: var Position) =
+  ## Read point assembled through algebra back out as place, into `place`; see `pointFrom`.
+  ##   Writes field by field: frame reads two for each line drawn and each axis.
+  ##     Each `Position` returned is copy on JS backend.
+  let weight = m[Basis.E4]
+  doAssert weight != 0.0, &"Assembled point must carry weight, its assembly is wrong; got `{m}`."
+  tallyCrossing(Crossing.ToEuclidean)
+  # Cast covers tally alone: instrument's own state, which no caller reads as result.
+  {.cast(noSideEffect).}:
+    if IS_COUNTING_POINTS_READ: inc COUNT_POINTS_READ
+  place.x = m[Basis.E1] / weight
+  place.y = m[Basis.E2] / weight
+  place.z = m[Basis.E3] / weight
 
 
 func pointFrom*(m: Multivector): Position =
@@ -496,13 +587,8 @@ func pointFrom*(m: Multivector): Position =
   ##       Assert then stopped frame.
   ##   Asserted rather than defaulted: zero weight here means assembly upstream is wrong.
   ##   Tallied while suite counts; see `countPointsRead`.
-  let weight = m[Basis.E4]
-  doAssert weight != 0.0, &"Assembled point must carry weight, its assembly is wrong; got `{m}`."
-  tallyCrossing(Crossing.ToEuclidean)
-  # Cast covers tally alone: instrument's own state, which no caller reads as result.
-  {.cast(noSideEffect).}:
-    if IS_COUNTING_POINTS_READ: inc COUNT_POINTS_READ
-  Position(x: m[Basis.E1] / weight, y: m[Basis.E2] / weight, z: m[Basis.E3] / weight)
+  ##   Writes `result` through `pointFromInto`, so value returned is built once.
+  m.pointFromInto(result)
 
 
 func pointAlong*(place: Position, direction: Direction, length: float): Position =

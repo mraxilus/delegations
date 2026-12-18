@@ -612,6 +612,16 @@ func alphaGridFade*(radius, radius_fade_start, radius_end: float): float =
   1.0 - clamp((radius - radius_fade_start) / (radius_end - radius_fade_start), 0.0, 1.0)
 
 
+func radiusFogGoneFor*(extent: float): float = FRACTION_GRID_FADE_END * extent
+  ## Solve where world furniture has faded wholly, as distance from eye; see `fogFurnitureFor`.
+
+
+func radiusFogFullFor*(extent: float): float =
+  ## Solve where world furniture's fog begins, as distance from eye; see `fogFurnitureFor`.
+  ##   Inner radius is held as ratio of outer, so two keep same proportion at any reach.
+  radiusFogGoneFor(extent) * (FRACTION_GRID_FADE_START / FRACTION_GRID_FADE_END)
+
+
 func fogFurnitureFor*(extent: float): tuple[radius_full, radius_gone: float] =
   ## Solve where world furniture's fog begins and ends, as distances from eye.
   ##   Grid line or axis holds full strength within `radius_full` and has faded by `radius_gone`.
@@ -623,10 +633,9 @@ func fogFurnitureFor*(extent: float): tuple[radius_full, radius_gone: float] =
   ##   Uncapped: outer radius stopping at `CELLS_GRID_HALF_MAX` cells left camera far out
   ##   in black void, axes included.
   ##     Line count is bounded by `sizeCellGridFor` stepping *cell* instead.
-  let radius_gone = FRACTION_GRID_FADE_END * extent
-  # Hold inner radius as ratio of outer, so two keep same proportion at any reach.
-  (radius_full: radius_gone * (FRACTION_GRID_FADE_START / FRACTION_GRID_FADE_END),
-   radius_gone: radius_gone)
+  ##   Each radius has reader of its own below, which frame calls several times.
+  ##     Tuple returned is copy on JS backend.
+  (radius_full: radiusFogFullFor(extent), radius_gone: radiusFogGoneFor(extent))
 
 
 func sizeCellGridFor*(radius_ground: float): float =
@@ -768,9 +777,26 @@ else:
     ##   Borrowed, not returned by value: `lent` on C backend is pointer, and builds nothing.
 
 
-func fade*(base: Rgba, alpha: float32): Rgba =
-  ## Rewrite colour's opacity, leaving its hue alone.
-  Rgba(red: base.red, green: base.green, blue: base.blue, alpha: alpha)
+func setTo*(tint: var Rgba, source: Rgba) =
+  ## Write `source`'s channels into `tint`, one by one; see `euclid.setTo`.
+  tint.red = source.red
+  tint.green = source.green
+  tint.blue = source.blue
+  tint.alpha = source.alpha
+
+
+when defined(js):
+  template fade*(base: Rgba, opacity: float32): Rgba =
+    ## Rewrite colour's opacity, leaving its hue alone.
+    ##   Template on JS backend: func returning `Rgba` copies it there, once for each object drawn.
+    ##     `let` of constructor it expands to binds it uncopied (read in JS).
+    ##   `base` is read three times, so caller hands name or slot, never call.
+    ##   Parameter is not `alpha`: template would put it in place of field name too.
+    Rgba(red: base.red, green: base.green, blue: base.blue, alpha: opacity)
+else:
+  func fade*(base: Rgba, opacity: float32): Rgba =
+    ## Rewrite colour's opacity, leaving its hue alone.
+    Rgba(red: base.red, green: base.green, blue: base.blue, alpha: opacity)
 
 
 func muted*(base: Rgba): Rgba =
@@ -1000,24 +1026,25 @@ func addRibbon*(
   doAssert count < RIBBONS_MAX,
     &"Frame holds at most {RIBBONS_MAX} ribbons, raise `--define:visualiser.ribbons_max`; " &
     &"got `{count}`."
-  meshes.ribbons.records[count] = RibbonRecord(
-    tail_x: float32(tail.x),
-    tail_y: float32(tail.y),
-    tail_z: float32(tail.z),
-    head_x: float32(head.x),
-    head_y: float32(head.y),
-    head_z: float32(head.z),
-    width: width,
-    fog: (if is_fogged: 1.0'f32 else: 0.0'f32),
-    tail_red: tint_tail.red,
-    tail_green: tint_tail.green,
-    tail_blue: tint_tail.blue,
-    tail_alpha: tint_tail.alpha,
-    head_red: tint_head.red,
-    head_green: tint_head.green,
-    head_blue: tint_head.blue,
-    head_alpha: tint_head.alpha,
-  )
+  # Write record field by field: `RibbonRecord` built and assigned is copy on JS backend.
+  #   Copy is one call for record and one for each of its sixteen fields.
+  template record: untyped = meshes.ribbons.records[count]
+  record.tail_x = float32(tail.x)
+  record.tail_y = float32(tail.y)
+  record.tail_z = float32(tail.z)
+  record.head_x = float32(head.x)
+  record.head_y = float32(head.y)
+  record.head_z = float32(head.z)
+  record.width = width
+  record.fog = (if is_fogged: 1.0'f32 else: 0.0'f32)
+  record.tail_red = tint_tail.red
+  record.tail_green = tint_tail.green
+  record.tail_blue = tint_tail.blue
+  record.tail_alpha = tint_tail.alpha
+  record.head_red = tint_head.red
+  record.head_green = tint_head.green
+  record.head_blue = tint_head.blue
+  record.head_alpha = tint_head.alpha
   meshes.ribbons.count = count + 1
 
 
@@ -1506,11 +1533,11 @@ func appendVeilRun(meshes: var Meshes, kind: VeilKind) =
     return
   doAssert count < len(meshes.veils.runs),
     &"Frame holds at most {len(meshes.veils.runs)} veil runs; got `{count}`."
-  meshes.veils.runs[count] = VeilRun(
-    kind: kind,
-    first: int32(if kind == VeilKind.Disc: meshes.discs.count else: meshes.domes.count),
-    count: 1,
-  )
+  # Write run field by field: `VeilRun` built and assigned is copy on JS backend.
+  template run: untyped = meshes.veils.runs[count]
+  run.kind = kind
+  run.first = int32(if kind == VeilKind.Disc: meshes.discs.count else: meshes.domes.count)
+  run.count = 1
   meshes.veils.count = count + 1
 
 
@@ -1568,14 +1595,14 @@ func addDome*(meshes: var Meshes, center: Position, radius: float, tint: Rgba) =
     &"Frame holds at most {DOMES_MAX} domes, raise `--define:visualiser.domes_max`; got " &
     &"`{count}`."
   meshes.appendVeilRun(VeilKind.Dome)
-  meshes.domes.records[count] = DomeRecord(
-    centre_x: float32(center.x),
-    centre_y: float32(center.y),
-    centre_z: float32(center.z),
-    radius: float32(radius),
-    red: tint.red,
-    green: tint.green,
-    blue: tint.blue,
-    alpha: tint.alpha,
-  )
+  # Write record field by field, as `addRibbon` does.
+  template record: untyped = meshes.domes.records[count]
+  record.centre_x = float32(center.x)
+  record.centre_y = float32(center.y)
+  record.centre_z = float32(center.z)
+  record.radius = float32(radius)
+  record.red = tint.red
+  record.green = tint.green
+  record.blue = tint.blue
+  record.alpha = tint.alpha
   meshes.domes.count = count + 1

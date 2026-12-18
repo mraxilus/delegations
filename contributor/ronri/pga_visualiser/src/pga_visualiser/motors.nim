@@ -216,16 +216,24 @@ func turnAbout*(axis: Multivector, radians: float): Option[Multivector] =
 
 #[ Carry ]#
 
-func carried*(m, motor: Multivector): Multivector =
-  ## Carry `m` through rigid motion `motor`, i.e. 𝐐 ⟇ 𝐦 ⟇ ~∘𝐐.
-  ##   One form for point, line and plane alike, since sandwich reads grade from `m`.
-  ##   Expects unit motor: antireverse is inverse only there.
-  ##   Takes antireverse itself, so no caller hands in one that disagrees with `motor`.
-  ##     Caller carrying several operands through one motor pays one antireverse each.
-  ##     Rejected: pair holding motor beside its antireverse, built once.
-  ##       On JS backend each build copies motor into pair.
-  ##       Frame still copied 30 to 79 times more, over counted bounds (`PROVENANCE.md`, Motors).
-  ##     Operator antireverse copies nothing.
-  ##   Spelled with operators: JS backend inlines neither `wedgeDotAnti` nor `reverseAnti`.
-  ##     So each named call allocates and copies one more result (read in emitted JS).
-  (motor ⟇ m) ⟇ ~∘motor
+when defined(js):
+  template carried*(m, motor: Multivector): Multivector =
+    ## Carry `m` through rigid motion `motor`, i.e. 𝐐 ⟇ 𝐦 ⟇ ~∘𝐐; see C twin below.
+    ##   Template on JS backend: func copies its answer there, and frame carries eye and axes.
+    ##     Expansion is product, which `let` binds uncopied (read in JS).
+    ##   `motor` is read twice, so caller hands name or slot, never call that asks library.
+    (motor ⟇ m) ⟇ ~∘motor
+else:
+  func carried*(m, motor: Multivector): Multivector =
+    ## Carry `m` through rigid motion `motor`, i.e. 𝐐 ⟇ 𝐦 ⟇ ~∘𝐐.
+    ##   One form for point, line and plane alike, since sandwich reads grade from `m`.
+    ##   Expects unit motor: antireverse is inverse only there.
+    ##   Takes antireverse itself, so no caller hands in one that disagrees with `motor`.
+    ##     Caller carrying several operands through one motor pays one antireverse each.
+    ##     Rejected: pair holding motor beside its antireverse, built once.
+    ##       On JS backend each build copies motor into pair.
+    ##       Frame still copied 30 to 79 times more, over counted bounds (`PROVENANCE.md`, Motors).
+    ##     Operator antireverse copies nothing.
+    ##   Spelled with operators: JS backend inlines neither `wedgeDotAnti` nor `reverseAnti`.
+    ##     So each named call allocates and copies one more result (read in emitted JS).
+    (motor ⟇ m) ⟇ ~∘motor
