@@ -59,6 +59,8 @@ import ./[
 const  #  TODO: Document.
   FIELDS_STAMP = ["Rules", PORTED]
     ## List header rows of record holding stamp, i.e. digest that `koch stamp` or port writes.
+  COUNT_DIGITS_STAMP = stamp([""]).len  ## Count digits of stamp, as `stamp` renders one.
+  CHARACTERS_STAMP = {'0'..'9', 'a'..'f'}  ## List digits of stamp, lowercase hex as `stamp` writes.
   FILES_CHECKER* = ["koch.nim", "koch.nim.cfg"]  ## List root files driving every project's checks.
   DAYS_RECENT* = 7
     ## Count days `--recent` looks back over, matching weekly cron in `check.yml`.
@@ -99,10 +101,16 @@ func isRecordProseOwn(path: string): bool =
     path.startsWith(it.directory & "/") and path[it.directory.len + 1 .. ^1] in FILES_PROJECT
 
 
+func isStamp(value: string): bool =
+  ## Decide whether value is stamp as `stamp` renders it, i.e. 16 lowercase hex digits.
+  value.len == COUNT_DIGITS_STAMP and value.allCharsInSet(CHARACTERS_STAMP)
+
+
 func isStampAlone*(patch: string): bool =
   ## Decide whether patch of one record changes stamp rows alone, i.e. `Rules` and `Ported`.
   ##   Patch is `git diff -U0` output, so each line of hunk is line added or removed.
-  ##   Row is read as `fieldsHeader` reads it: two cells, first naming field.
+  ##   Stamp row holds two cells: its field, then its stamp (`isStamp`).
+  ##     Row whose value is anything else is code, as prose is.
   ##   Patch changing no line is not, so change of mode alone still compiles.
   var is_header = true
   for line in patch.splitLines:
@@ -111,7 +119,9 @@ func isStampAlone*(patch: string): bool =
       continue
     if is_header or line.len == 0 or line[0] notin {'+', '-'}: continue
     let rows = line[1 .. ^1].rowsTable
-    if rows.len != 1 or rows[0].len != 2 or rows[0][0] notin FIELDS_STAMP: return false
+    if rows.len != 1 or rows[0].len != 2: return false
+    let (field, value) = (rows[0][0], rows[0][1])
+    if field notin FIELDS_STAMP or not value.isStamp: return false
     result = true
 
 
