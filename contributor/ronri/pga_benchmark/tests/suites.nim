@@ -4006,13 +4006,31 @@ suiteInProc "Internal: Proposal list":
     check "top: calc(36px + 1 * var(--step-y))\">" in overview
       # P02 under head and one card, which shell sizes by width
     check "<i class=\"segment h arrow-right\" data-link=\"p1 p2\" data-solid=\"p1 p2\" style=" in
-        overview  # neighbours in one row join straight; link named, and drawn by its ends
+        overview  # entry carries arrowhead; link named, and drawn by its ends
     check overview.count("<i class=\"segment") == overview.count(" data-link=\"")
       # each piece names its link, so `drive` tells two links of one line apart
     check "data-dashed" notin overview  # no link drawn for selection of another, as #1481 asks
     check "body:has(#pick-p1:checked) .layers [data-solid~=\"p1\"]{display:block}" in overview
     check overview.count("[data-solid~=\"p1\"]") == 1  # one rule draws links of P01
     check htmlLayers([listed(1, "implemented")], urls) == ""  # nothing undecided, nothing drawn
+
+
+  test "links into one card enter at own heights and lanes, each with arrowhead, as #1481 asks":
+    let overview = htmlLayers(chain & listed(6, bases = @[3, 5]), urls)
+    for link in ["p3 p6", "p5 p6"]:
+      check overview.count("arrow-right\" data-link=\"" & link & "\"") == 2
+        # own arrowhead in each layout
+    check overview.count(" - 9px") > 0  # links leave over middle of card
+    check overview.count("0 * var(--step-y) + var(--card-h) / 2 + 1px)\"></i>") == 1
+    check overview.count("0 * var(--step-y) + var(--card-h) / 2 + 13px)\"></i>") == 1
+      # P03 arrives from above, so enters P06 higher than P05, which skips in from below
+    check "<i class=\"segment v\" data-link=\"p3 p6\" data-solid=\"p3 p6\" style=\"left: " &
+        "calc(16px);" in overview  # P03 meets P05 beside P06, so takes second lane
+    check "<i class=\"segment v\" data-link=\"p5 p6\" data-solid=\"p5 p6\" style=\"left: " &
+        "calc(24px);" in overview  # P05 takes lane nearest cards, 16 px out
+    check overview.count("4 * var(--step-y) + 16px)\"></i>") == 1  # P05 enters P06 first in bands
+    check overview.count("4 * var(--step-y) + 25px)\"></i>") == 1
+      # P03 enters 9 px under it, since lane of P05 stands nearer cards
 
 
   test "neighbourhood draws proposals one link away, and folds farther ones into chip":
@@ -4024,7 +4042,7 @@ suiteInProc "Internal: Proposal list":
     check around.count("<div class=\"node farther\"") == 2 and "<b>P03</b> P3" in around
       # P03 folds into chip beside P02
     check "<b>Layer 2</b> · farther</div>" in around  # chip alone names its layer so
-    check around.count(" data-farther") == 1 + 3  # one dashed link: one piece, then three in bands
+    check around.count(" data-farther") == 3 + 3  # one dashed link, of three pieces in each layout
     check htmlLayersAround(chain, chain[3], urls) == ""  # implemented P04 is decided
     check htmlLayersAround(chain, chain[4], urls) == ""  # P05 links to no proposal
     let fan = htmlLayersAround(
