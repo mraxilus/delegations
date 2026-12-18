@@ -49,10 +49,12 @@ const CALLS_LATTICE = 3032084; // Fault: fade sampled at each boundary.
 const COPIES_LATTICE = 80906; // Pins copy any change adds, as library's `+` added one per sum.
 const BYTES_LATTICE = 219136;
 
-/** Calls and copies of second page frame after each kind is picked, as page's own loop draws it.
+/** Calls and copies of one page frame after each kind is picked, as page's own loop draws it.
  *
  *  Net over whole frame: build, overlay, marker and label. Pins work any change adds where no
  *  span above reads it, as move of library pin can. Opening scene holds points and plane.
+ *  Frame counted is `FRAMES_SETTLED + 1` after pick, and camera still eases toward pick on it:
+ *  zero slide of still frame added no call to it (measured), so it is no still frame.
  */
 const FRAMES_PICKED = [
   { kind: 'point', calls: 28732, copies: 3829 },
@@ -358,11 +360,12 @@ export async function driveCounted(
     if (handle >= 0) await picked.page.evaluate((each) => { selectOnly(each, null); }, handle);
     const frame = await countFrame(picked.devtools, picked.page);
     reportCount(
-      `a still frame with a ${one.kind} picked makes no more calls than its baseline`,
+      `frame ${FRAMES_SETTLED + 1} after a ${one.kind} is picked makes no more calls than its ` +
+        'baseline',
       handle < 0 ? Infinity : callsAll(frame), one.calls, is_build_same, 'calls of one frame',
     );
     reportCount(
-      `a still frame with a ${one.kind} picked copies no more than its baseline`,
+      `frame ${FRAMES_SETTLED + 1} after a ${one.kind} is picked copies no more than its baseline`,
       handle < 0 ? Infinity : frame.by_name.get(NAME_COPY) ?? 0, one.copies, is_build_same,
       'copies of one frame',
     );
