@@ -43,10 +43,11 @@ const  #  TODO: Document.
     ## Bound lines record may hold before prune to log is asked.
     ##   `LINES_SECTION` is instrument that reads narration. This is only backstop.
     ##     Backstop that fires on ordinary work reports growth rather than narration.
-    ##   10,000 is Architect's choice (`#1467D1`).
+    ##   10,000 is Architect's choice (`D1 a` of #1467).
     ##     At 5,000, records of `curator/audit` and `pga_visualiser` stood exactly at ceiling.
     ##     So every addition there had to prune first, and few cuts left lost no evidence.
-    ##     Record of `curator/audit` grew about 64 lines per day, so 10,000 lasts about 80 days.
+    ##     Record of `curator/audit` grew 64 lines per day, 2026-10-20 to 2026-11-26 (git log).
+    ##       Expected, never measured: at that rate, 10,000 lasts about 80 days.
     ##   Cost: whole-file prune is asked later.
     ##     So long record may grow further before anyone prunes it.
     ##     Section ceiling still catches narration inside it.
