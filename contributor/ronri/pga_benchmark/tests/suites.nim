@@ -4291,6 +4291,11 @@ suiteInProc "Internal: Proposal list":
         urls,
       )
       plain = htmlLayers(chain, urls)
+      swapping = htmlLayers(
+        @[listed(1), listed(2), listed(3, bases = @[1]), listed(4, bases = @[1, 2]), listed(5),
+          listed(6, bases = @[1, 4, 5])],
+        urls,
+      )
     check crossing.count("<i class=\"hop\"") == 0
       # number order crosses line of P02 into P03 over line of P01 into P04, in columns
     check place(crossing, "p2") == "--column: 0; --row: 0" and
@@ -4302,6 +4307,10 @@ suiteInProc "Internal: Proposal list":
         "var(--step-y))\"" in crossing
       # number order crosses nothing in bands, so bands keep it, apart from columns
     check place(plain, "p5") == "--column: 0; --row: 1"  # nothing crosses, so number order stays
+    check swapping[0..<swapping.find("<div class=\"layers-bands\"")].count("<i class=\"hop\"") == 0
+    check place(swapping, "p5") == "--column: 0; --row: 0" and
+        place(swapping, "p2") == "--column: 0; --row: 1"
+      # of orders that cross nothing, swap of P01 and P05 moves fewest cards, so P02 keeps row
 
 
   test "bands draw chain of selection on sides by hops: own and odd at left, even at right":
