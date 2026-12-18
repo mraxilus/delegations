@@ -357,58 +357,58 @@ figure.figure figcaption { color: var(--muted); font-size: 0.86rem; }
 span.none { color: var(--muted); }
 table.proposals td:nth-child(2) { min-width: 12rem; }
 table.proposals th, table.proposals .chip { white-space: nowrap; }
-.waves { position: relative; font-size: 13px; line-height: 18px; color: var(--ink-2); }
-.waves-columns { position: relative; --gap-x: 56px; --gap-y: 12px; --card-h: 64px;
+.layers { position: relative; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.layers-columns { position: relative; --gap-x: 56px; --gap-y: 12px; --card-h: 64px;
   --head-h: 40px; --card-w: calc((100% - (var(--columns) - 1) * var(--gap-x)) / var(--columns));
   --step-x: calc(var(--card-w) + var(--gap-x)); --step-y: calc(var(--card-h) + var(--gap-y));
   height: calc(var(--head-h) + var(--rows) * var(--step-y) - var(--gap-y)); }
-.waves-bands { position: relative; display: none; --card-h: 64px; --gap-y: 12px;
+.layers-bands { position: relative; display: none; --card-h: 64px; --gap-y: 12px;
   --step-y: calc(var(--card-h) + var(--gap-y)); }
-.waves .wave-head { position: absolute; top: 0; box-sizing: border-box; padding-bottom: 6px;
+.layers .layer-head { position: absolute; top: 0; box-sizing: border-box; padding-bottom: 6px;
   border-bottom: 1px solid var(--rule-strong); white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis; }
-.waves .wave-head b { font-size: 15px; font-weight: 600; color: var(--ink); }
-.waves .node { position: absolute; box-sizing: border-box; display: grid; gap: 6px;
+.layers .layer-head b { font-size: 15px; font-weight: 600; color: var(--ink); }
+.layers .node { position: absolute; box-sizing: border-box; display: grid; gap: 6px;
   grid-template-columns: minmax(0, 1fr); align-content: start; padding: 8px 12px;
   border-radius: 8px; overflow: hidden;
   color: var(--ink-2); text-decoration: none;
   border: 1px solid var(--pick-ring, var(--rule-strong));
   background: var(--pick-fill, var(--surface));
   box-shadow: inset 0 0 0 calc(var(--pick-on, 0) * 1px) var(--pick-ring, transparent); }
-.waves-columns > .wave-head, .waves-columns > .node {
+.layers-columns > .layer-head, .layers-columns > .node {
   left: calc(var(--column) * var(--step-x)); width: var(--card-w); }
-.waves-columns > .node { top: calc(var(--head-h) + var(--row) * var(--step-y));
+.layers-columns > .node { top: calc(var(--head-h) + var(--row) * var(--step-y));
   height: var(--card-h); }
-.waves-bands > .wave-head, .waves-bands > .node { left: 40px; right: 24px; }
-.waves-bands > .node { height: var(--card-h); }
-.waves label.node { cursor: pointer; }
-.waves label.node:hover, .waves a.node:hover { border-color: var(--bound); }
-.waves .node b { font-weight: 600; color: var(--ink); }
-.waves .node .chips { display: flex; flex-wrap: wrap; gap: 4px 6px; }
-.waves .node.this { padding: 7px 11px; border: 2px solid var(--bound);
+.layers-bands > .layer-head, .layers-bands > .node { left: 40px; right: 24px; }
+.layers-bands > .node { height: var(--card-h); }
+.layers label.node { cursor: pointer; }
+.layers label.node:hover, .layers a.node:hover { border-color: var(--bound); }
+.layers .node b { font-weight: 600; color: var(--ink); }
+.layers .node .chips { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.layers .node.this { padding: 7px 11px; border: 2px solid var(--bound);
   background: var(--bound-wash); }
-.waves .node.farther { align-content: center; border: 1px dashed var(--muted);
+.layers .node.farther { align-content: center; border: 1px dashed var(--muted);
   background: transparent; }
-.waves .node.farther .names { display: grid; grid-template-columns: minmax(0, 1fr); }
-.waves .node.farther .names.codes { display: flex; flex-wrap: wrap; gap: 0 8px; }
-body:has(.pick:checked) .waves.overview .node { opacity: 0.4; }
-.waves .segment { position: absolute; display: none; color: var(--ink-2);
+.layers .node.farther .names { display: grid; grid-template-columns: minmax(0, 1fr); }
+.layers .node.farther .names.codes { display: flex; flex-wrap: wrap; gap: 0 8px; }
+body:has(.pick:checked) .layers.overview .node { opacity: 0.4; }
+.layers .segment { position: absolute; display: none; color: var(--ink-2);
   border: 0 solid currentColor; }
-.waves .segment.h { height: 0; margin-top: -1px; border-top-width: 2px; }
-.waves .segment.v { width: 0; margin-left: -1px; border-left-width: 2px; }
-.waves.static .segment { display: block; }
-.waves .segment[data-farther] { border-style: dashed; color: var(--muted); }
-.waves .segment.arrow-right::after, .waves .segment.arrow-left::after { content: "";
+.layers .segment.h { height: 0; margin-top: -1px; border-top-width: 2px; }
+.layers .segment.v { width: 0; margin-left: -1px; border-left-width: 2px; }
+.layers.static .segment { display: block; }
+.layers .segment[data-farther] { border-style: dashed; color: var(--muted); }
+.layers .segment.arrow-right::after, .layers .segment.arrow-left::after { content: "";
   position: absolute; top: -5px; width: 0; height: 0; border-block: 4px solid transparent; }
-.waves .segment.arrow-right::after { right: 0; border-left: 7px solid currentColor; }
-.waves .segment.arrow-left::after { left: 0; border-right: 7px solid currentColor; }
-@media (max-width: 1127px) { .waves-columns { --gap-x: 32px; } }
-@media (max-width: 1055px) { .waves-columns { --card-h: 94px; } }
+.layers .segment.arrow-right::after { right: 0; border-left: 7px solid currentColor; }
+.layers .segment.arrow-left::after { left: 0; border-right: 7px solid currentColor; }
+@media (max-width: 1127px) { .layers-columns { --gap-x: 32px; } }
+@media (max-width: 1055px) { .layers-columns { --card-h: 94px; } }
 @media (max-width: 860px) {
-  .waves-columns { display: none; }
-  .waves-bands { display: block; }
+  .layers-columns { display: none; }
+  .layers-bands { display: block; }
 }
-@media (max-width: 379px) { .waves-bands { --card-h: 94px; } }
+@media (max-width: 379px) { .layers-bands { --card-h: 94px; } }
 .pick { display: none; }
 .pick:not(:checked) + .reading { display: none; }
 .readings:has(.pick:checked) > .hint, .readings:not(:has(.pick:checked)) .clear { display: none; }

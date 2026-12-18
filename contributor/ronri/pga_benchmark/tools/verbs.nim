@@ -113,10 +113,10 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   PATH_CROWDED = BUILD / "crowded.json"
     ## Locate pairs of blocks of card harness found too close, page by page, as data (`render.nim`).
   PATH_CLIPPED = BUILD / "clipped.json"
-    ## Locate boxes of waves harness found clipping what they hold, page by page, as data
+    ## Locate boxes of layers harness found clipping what they hold, page by page, as data
     ##   (`render.nim`).
   PATH_PICKED = BUILD / "picked.json"
-    ## Locate cards of waves harness found faulty when it clicked them, page by page, as data.
+    ## Locate cards of layers harness found faulty when it clicked them, page by page, as data.
     ##   Card scrolls page, or draws what is not its own (`render.nim`).
   BUILD_FONT_FACES = BUILD / "font-faces"
     ## Name directory `koch drive` writes its control page into.
@@ -787,8 +787,8 @@ proc renderedChecked(
 ): seq[Finding] =
   ## Render every built page and control pages as publish host serves them.
   ##   Write what each page draws for `koch drive` to judge.
-  ##   Judge where blocks of card touch, and where box of waves clips (`render.nim`).
-  ##   Judge where click on card of waves scrolls page, or draws what is not its own.
+  ##   Judge where blocks of card touch, and where box of layers clips (`render.nim`).
+  ##   Judge where click on card of layers scrolls page, or draws what is not its own.
   ##   Hold control to cards and boxes it expects.
   ##   Harness and browser are dispatcher's to ready, before `drive` reaches here.
 

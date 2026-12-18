@@ -1,4 +1,4 @@
-// Read where two blocks of card touch, and where box of waves clips, as browser lays page out;
+// Read where two blocks of card touch, and where box of layers clips, as browser lays page out;
 //   not Nim because each read runs inside page through Playwright's `evaluate`, as `text.ts` says.
 //   Card is element of class `card`. Its children that draw box read in order, summary of
 //     `details` among them, and two in turn that share column and stand closer than `GAP_MIN`
@@ -10,12 +10,12 @@
 //     (Article II.9).
 //   Cost: page is read at one viewport, Playwright's default; card that `@media` lays out
 //     otherwise at other width is unread. Pair side by side, as columns of grid, is not compared.
-//   Box of waves is element of class `node` inside `.waves` (`waves.nim`). It has fixed height and
-//     hides what passes it. Read sets each width driver names, reads each box drawn on each tab,
-//     and keeps each whose child passes its inner edge by more than `SLACK_CLIP`. Driver derives
-//     widths from shell (`render.nim`), so this file holds no breakpoint. Viewport returns to
-//     what it was, so reads after see page as before.
-//   Card of waves that selects is label of class `node` inside `.waves`, for its `pick-` box.
+//   Box of layers is element of class `node` inside `.layers` (`layers.nim`). It has fixed height
+//     and hides what passes it. Read sets each width driver names, reads each box drawn on each
+//     tab, and keeps each whose child passes its inner edge by more than `SLACK_CLIP`. Driver
+//     derives widths from shell (`render.nim`), so this file holds no breakpoint. Viewport returns
+//     to what it was, so reads after see page as before.
+//   Card of layers that selects is label of class `node` inside `.layers`, for its `pick-` box.
 //     Read sets each width driver names for it, clicks each card drawn on each tab with mouse,
 //     as reader does, and keeps each whose click scrolls page more than `SLACK_SCROLL`. It also
 //     keeps each that then shows piece of link whose `data-solid` names other cards alone, or
@@ -47,7 +47,7 @@ export interface Crowded {
   gap: number;
 }
 
-/** One box of waves whose child passes its inner edge, at one width. */
+/** One box of layers whose child passes its inner edge, at one width. */
 export interface Clipped {
   element: string;
   holds: string;
@@ -55,7 +55,7 @@ export interface Clipped {
   overflow: number;
 }
 
-/** One card of waves whose click scrolls page, or draws what is not its own, at one width. */
+/** One card of layers whose click scrolls page, or draws what is not its own, at one width. */
 export interface Picked {
   element: string;
   holds: string;
@@ -116,7 +116,7 @@ export async function readCrowded(page: Page): Promise<Crowded[]> {
   }, GAP_MIN);
 }
 
-/** Read every box of waves that clips what it holds, at each width, on each tab of page. */
+/** Read every box of layers that clips what it holds, at each width, on each tab of page. */
 export async function readClipped(page: Page, widths: number[]): Promise<Clipped[]> {
   const viewport = page.viewportSize();
   const clipped: Clipped[] = [];
@@ -135,7 +135,7 @@ export async function readClipped(page: Page, widths: number[]): Promise<Clipped
 
       // Read each box drawn now, against inner edge its border leaves.
       const readBoxes = (): void => {
-        for (const box of document.querySelectorAll('.waves .node')) {
+        for (const box of document.querySelectorAll('.layers .node')) {
           const outer = box.getBoundingClientRect();
           if (outer.width === 0 || outer.height === 0) continue;
           const style = getComputedStyle(box);
@@ -176,7 +176,7 @@ export async function readClipped(page: Page, widths: number[]): Promise<Clipped
   return clipped;
 }
 
-/** Read every card of waves whose click scrolls page, shows piece of link of other cards, or hides
+/** Read every card of layers whose click scrolls page, shows piece of link of other cards, or hides
  *  piece of its own, at each width, on each tab of page. */
 export async function readPicked(page: Page, widths: number[]): Promise<Picked[]> {
   const viewport = page.viewportSize();
@@ -191,7 +191,7 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
       if (count_tabs > 0) await tabs.nth(tab).evaluate((input) => {
         (input as HTMLInputElement).checked = true;
       });
-      const cards = page.locator('.waves label.node[for]');
+      const cards = page.locator('.layers label.node[for]');
       const count = await cards.count();
       for (let k = 0; k < count; k += 1) {
         const card = cards.nth(k);
@@ -218,8 +218,8 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
           const name = (element.getAttribute('for') ?? '').replace(/^pick-/, '');
           let foreign = 0;
           let missing = 0;
-          for (const piece of element.closest('.waves')?.querySelectorAll('.segment') ?? []) {
-            const layout = piece.closest('.waves-columns, .waves-bands');
+          for (const piece of element.closest('.layers')?.querySelectorAll('.segment') ?? []) {
+            const layout = piece.closest('.layers-columns, .layers-bands');
             if (layout !== null && getComputedStyle(layout).display === 'none') continue;
             const is_shown = getComputedStyle(piece).display !== 'none';
             const is_own = (piece.getAttribute('data-solid') ?? '').split(/\s+/).includes(name);

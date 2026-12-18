@@ -1,7 +1,7 @@
-## Lay out undecided proposals in waves, then draw overview of all and neighbourhood of one.
-##   Wave of proposal is longest chain of undecided bases under it. So wave can merge once each
-##     wave before it has, and waves stand as columns, left to right. Row orders proposals of one
-##     wave by number.
+## Lay out undecided proposals in layers, then draw overview of all and neighbourhood of one.
+##   Layer of proposal is longest chain of undecided bases under it. So layer can merge once each
+##     layer before it has, and layers stand as columns, left to right. Row orders proposals of one
+##     layer by number.
 ##   Link joins base to proposal that builds on it. Link that longer chain implies is left out,
 ##     as P03 on P04, so figure draws each order once.
 ##   Overview, on Proposals page, draws no link at rest. Selected proposal draws its own links
@@ -10,10 +10,10 @@
 ##     it blocks, and fades every other card. One rule set per proposal does it, so interaction
 ##     stays CSS, as page's picks are.
 ##   Proposal page draws neighbourhood: bases and dependents one link away, each in column of its
-##     wave. Proposals farther fold into chip beside one they pass through. So figure keeps about
+##     layer. Proposals farther fold into chip beside one they pass through. So figure keeps about
 ##     one size on each page.
-##   Figure holds two layouts, as Architect ruled on #1452. Above 860 px, waves are columns whose
-##     width follows page. At 860 px and below, waves are bands, top to bottom, as Progress page
+##   Figure holds two layouts, as Architect ruled on #1452. Above 860 px, layers are columns whose
+##     width follows page. At 860 px and below, layers are bands, top to bottom, as Progress page
 ##     runs. Links there run down lanes beside cards. Shell's `@media` shows one layout.
 ##   Each position is `calc()` over card and gap of `shell.html`, in both layouts. So shell alone
 ##     sizes cards, and makes them taller where their chips wrap.
@@ -22,7 +22,7 @@
 ##   Cost: card has fixed height and hides what passes it. `drive` reads each card at narrowest
 ##     width of each band of shell, and fails where one clips (`render.nim`).
 ##   Cost: chip past `COUNT_NAMED` proposals lists codes alone; past about ten, codes pass card.
-##   Cost: link that skips wave runs in gap under row it ends at, so it crosses no card. It runs
+##   Cost: link that skips layer runs in gap under row it ends at, so it crosses no card. It runs
 ##     6 px from cards on either side.
 ##   Cost: buses in one gap stand 6 px apart, so past five, at 1127 px and below, outer ones reach
 ##     cards.
@@ -38,22 +38,22 @@ import ../[markdown, proposals]
 import ./shell
 
 
-type  # Define waves of undecided proposals, and parts of figure drawn from them.
-  Waves* = object  ## Define undecided proposals laid out in waves, with links between them.
+type  # Define layers of undecided proposals, and parts of figure drawn from them.
+  Layers* = object  ## Define undecided proposals laid out in layers, with links between them.
     proposals*: seq[Proposal]  ## Hold undecided proposals, in number order.
-    waves*: seq[int]  ## Hold wave of each proposal, from zero.
-    rows*: seq[int]  ## Hold row of each proposal within its wave, from zero.
+    layers*: seq[int]  ## Hold layer of each proposal, from zero.
+    rows*: seq[int]  ## Hold row of each proposal within its layer, from zero.
     links*: seq[(int, int)]  ## Hold each link as index of base, then of proposal building on it.
     is_under*: seq[seq[bool]]  ## Tell, at `[a][b]`, whether `b` builds on `a` through any chain.
   Place = object  ## Define where one box of figure stands.
-    column: int  ## Hold column of box, i.e. its wave less first wave figure shows.
+    column: int  ## Hold column of box, i.e. its layer less first layer figure shows.
     row: int  ## Hold row of box within its column.
   Arrow {.pure.} = enum  ## Define which end of horizontal piece of link carries arrowhead.
     None, Right, Left
   Box = object  ## Define one box of neighbourhood: proposal, or chip of proposals farther.
-    members: seq[int]  ## Hold proposal of box, or each one chip folds, as index into waves.
+    members: seq[int]  ## Hold proposal of box, or each one chip folds, as index into layers.
     is_chip: bool  ## Tell whether box folds proposals farther than one link.
-    wave: int  ## Hold wave box stands in.
+    layer: int  ## Hold layer box stands in.
     neighbour: int  ## Hold box chip stands beside, as index into boxes; -1 for proposal.
   Stack = object  ## Define height in bands: px of heads and gaps above, plus cards above.
     px: int  ## Hold px of heads and gaps between bands above.
@@ -92,8 +92,8 @@ func nameShort*(proposal: Proposal): string =
   if result.len > 0: result[0] = result[0].toUpperAscii
 
 
-func initWaves*(proposals: openArray[Proposal]): Waves =
-  ## Lay out undecided proposals in waves, and keep each link no longer chain implies.
+func initLayers*(proposals: openArray[Proposal]): Layers =
+  ## Lay out undecided proposals in layers, and keep each link no longer chain implies.
 
   # Read undecided proposals and links between them, in number order.
   result.proposals = proposals.filterIt(not it.isFrozen)
@@ -114,17 +114,17 @@ func initWaves*(proposals: openArray[Proposal]): Waves =
       for b in 0..<count:
         if result.is_under[middle][b]: result.is_under[a][b] = true
 
-  # Place each proposal one wave past deepest base; n passes settle any graph without cycles.
-  result.waves = newSeq[int](count)
+  # Place each proposal one layer past deepest base; n passes settle any graph without cycles.
+  result.layers = newSeq[int](count)
   for _ in 0..<count:
     for index in 0..<count:
       for base in bases[index]:
-        result.waves[index] = max(result.waves[index], result.waves[base] + 1)
+        result.layers[index] = max(result.layers[index], result.layers[base] + 1)
   result.rows = newSeq[int](count)
   var filled: CountTable[int]
   for index in 0..<count:
-    result.rows[index] = filled.getOrDefault(result.waves[index])
-    filled.inc result.waves[index]
+    result.rows[index] = filled.getOrDefault(result.layers[index])
+    filled.inc result.layers[index]
 
   # Keep link unless another base of same proposal stands over its base.
   for index in 0..<count:
@@ -133,9 +133,9 @@ func initWaves*(proposals: openArray[Proposal]): Waves =
       result.links.add (base, index)
 
 
-func isRelated(waves: Waves; a, b: int): bool =
+func isRelated(layers: Layers; a, b: int): bool =
   ## Tell whether one of `a` and `b` builds on other, through any chain, or they are one.
-  a == b or waves.is_under[a][b] or waves.is_under[b][a]
+  a == b or layers.is_under[a][b] or layers.is_under[b][a]
 
 
 
@@ -162,7 +162,7 @@ func yCentre(row: int): string =
 
 
 func yUnder(row: int): string =
-  ## Place middle of gap under row, where link that skips wave runs.
+  ## Place middle of gap under row, where link that skips layer runs.
   "var(--head-h) + " & $row & " * var(--step-y) + var(--card-h) + var(--gap-y) / 2"
 
 
@@ -310,8 +310,8 @@ func title(proposal: Proposal): string =
   escapeHtml(proposal.citation & ": " & proposal.title.replace("`", ""))
 
 
-func wordsWave(is_this, has_base, has_built, has_chip: bool): string =
-  ## Name what column of neighbourhood holds, after its wave.
+func wordsLayer(is_this, has_base, has_built, has_chip: bool): string =
+  ## Name what column of neighbourhood holds, after its layer.
   if is_this: "this proposal"
   elif has_base: "builds on"
   elif has_built: "built on by"
@@ -319,9 +319,9 @@ func wordsWave(is_this, has_base, has_built, has_chip: bool): string =
   else: ""
 
 
-func htmlHead(wave: int; words, position: string): string =
-  ## Render head of column or band: its wave, from one, and what it holds.
-  "<div class=\"wave-head\" style=\"" & position & "\"><b>Wave " & $(wave + 1) & "</b>" &
+func htmlHead(layer: int; words, position: string): string =
+  ## Render head of column or band: its layer, from one, and what it holds.
+  "<div class=\"layer-head\" style=\"" & position & "\"><b>Layer " & $(layer + 1) & "</b>" &
       (if words.len > 0: " · " & words else: "") & "</div>"
 
 
@@ -329,39 +329,39 @@ func htmlHead(wave: int; words, position: string): string =
 #[ Figures ]#
 
 func topsBands(
-  waves_of: openArray[int], rows: openArray[int]
+  layers_of: openArray[int], rows: openArray[int]
 ): (seq[Stack], seq[(int, Stack)], Stack) =
-  ## Stack boxes in bands of their wave, top to bottom; return top of each, of each head, bottom.
-  ##   Head lists as (wave, top); empty wave takes no band. Bottom keeps gap under last card.
-  let order = toSeq(0..<waves_of.len).mapIt((waves_of[it], rows[it], it)).sorted.mapIt(it[2])
+  ## Stack boxes in bands of their layer, top to bottom; return top of each, of each head, bottom.
+  ##   Head lists as (layer, top); empty layer takes no band. Bottom keeps gap under last card.
+  let order = toSeq(0..<layers_of.len).mapIt((layers_of[it], rows[it], it)).sorted.mapIt(it[2])
   var
-    tops = newSeq[Stack](waves_of.len)
+    tops = newSeq[Stack](layers_of.len)
     heads: seq[(int, Stack)]
     y: Stack
   for at, index in order:
-    if at == 0 or waves_of[order[at - 1]] != waves_of[index]:
+    if at == 0 or layers_of[order[at - 1]] != layers_of[index]:
       if at > 0: y.px += GAP_BAND
-      heads.add (waves_of[index], y)
+      heads.add (layers_of[index], y)
       y.px += HEIGHT_HEAD
     tops[index] = y
     y.cards += 1
   (tops, heads, y)
 
 
-func htmlWaves*(proposals: openArray[Proposal], urls: Table[string, string]): string =
-  ## Draw every undecided proposal in waves, with rules that draw links of selected ones.
+func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): string =
+  ## Draw every undecided proposal in layers, with rules that draw links of selected ones.
   ##   Card is label of proposal's `pick-` box; its citation links to its page.
   ##   Empty where none is undecided.
-  let waves = initWaves(proposals)
-  if waves.proposals.len == 0: return ""
+  let layers = initLayers(proposals)
+  if layers.proposals.len == 0: return ""
   let
-    count = waves.proposals.len
-    places = toSeq(0..<count).mapIt(Place(column: waves.waves[it], row: waves.rows[it]))
-    count_columns = max(waves.waves) + 1
-    count_rows = max(waves.rows) + 1
-    (tops, heads, bottom) = topsBands(waves.waves, waves.rows)
-    offsets = offsetsBus(places, waves.links)
-    names = waves.proposals.mapIt(it.name)
+    count = layers.proposals.len
+    places = toSeq(0..<count).mapIt(Place(column: layers.layers[it], row: layers.rows[it]))
+    count_columns = max(layers.layers) + 1
+    count_rows = max(layers.rows) + 1
+    (tops, heads, bottom) = topsBands(layers.layers, layers.rows)
+    offsets = offsetsBus(places, layers.links)
+    names = layers.proposals.mapIt(it.name)
 
   func listed(names: openArray[string], chosen: openArray[bool]): string =
     ## Join names chosen, space apart, for one attribute `~=` reads.
@@ -369,11 +369,11 @@ func htmlWaves*(proposals: openArray[Proposal], urls: Table[string, string]): st
 
   # Mark each card with proposals whose selection keeps it, needs it, or it blocks under.
   var cards: seq[string]
-  for index, proposal in waves.proposals:
+  for index, proposal in layers.proposals:
     let
-      near = listed(names, toSeq(0..<count).mapIt(waves.isRelated(index, it)))
-      needed_by = listed(names, waves.is_under[index])
-      blocked_by = listed(names, toSeq(0..<count).mapIt(waves.is_under[it][index]))
+      near = listed(names, toSeq(0..<count).mapIt(layers.isRelated(index, it)))
+      needed_by = listed(names, layers.is_under[index])
+      blocked_by = listed(names, toSeq(0..<count).mapIt(layers.is_under[it][index]))
     cards.add "<label class=\"node\" for=\"" & idPick(proposal) & "\" title=\"" &
         title(proposal) & "\" data-near=\"" & near & "\" data-needed-by=\"" & needed_by &
         "\" data-blocked-by=\"" & blocked_by & "\" style=\"@POSITION@\">" &
@@ -381,15 +381,15 @@ func htmlWaves*(proposals: openArray[Proposal], urls: Table[string, string]): st
         "<span class=\"chips\">" & htmlChips(proposals, proposal) & "</span></label>"
 
   # Give each link proposals that draw it: its ends alone.
-  let solid = waves.links.mapIt(" data-solid=\"" & names[it[0]] & " " & names[it[1]] & "\"")
+  let solid = layers.links.mapIt(" data-solid=\"" & names[it[0]] & " " & names[it[1]] & "\"")
 
   # Draw columns: heads, links under cards, then cards.
-  result = "<div class=\"waves overview\"><div class=\"waves-columns\" style=\"--columns: " &
+  result = "<div class=\"layers overview\"><div class=\"layers-columns\" style=\"--columns: " &
       $count_columns & "; --rows: " & $count_rows & "\">"
-  for wave in 0..<count_columns:
-    let words = if wave == 0: "needs nothing" else: "after wave " & $wave
-    result.add htmlHead(wave, words, "--column: " & $wave)
-  for at, (base, built) in waves.links:
+  for layer in 0..<count_columns:
+    let words = if layer == 0: "needs nothing" else: "after layer " & $layer
+    result.add htmlHead(layer, words, "--column: " & $layer)
+  for at, (base, built) in layers.links:
     result.add htmlLinkColumns(
       places[base], places[built], offsets[at][0], offsets[at][1], solid[at]
     )
@@ -398,12 +398,12 @@ func htmlWaves*(proposals: openArray[Proposal], urls: Table[string, string]): st
         $places[index].row)
 
   # Draw bands: each link down lane at left.
-  result.add "</div><div class=\"waves-bands\" style=\"height: calc(" & yBand(bottom) &
+  result.add "</div><div class=\"layers-bands\" style=\"height: calc(" & yBand(bottom) &
       " - var(--gap-y))\">"
-  for (wave, top) in heads:
-    let words = if wave == 0: "needs nothing" else: "after wave " & $wave
-    result.add htmlHead(wave, words, "top: calc(" & yBand(top) & ")")
-  for at, (base, built) in waves.links:
+  for (layer, top) in heads:
+    let words = if layer == 0: "needs nothing" else: "after layer " & $layer
+    result.add htmlHead(layer, words, "top: calc(" & yBand(top) & ")")
+  for at, (base, built) in layers.links:
     result.add htmlLinkLeft(tops[base], tops[built], solid[at])
   for index, card in cards:
     result.add card.replace("@POSITION@", "top: calc(" & yBand(tops[index]) & ")")
@@ -411,8 +411,8 @@ func htmlWaves*(proposals: openArray[Proposal], urls: Table[string, string]): st
 
   # Mark what each selected proposal reaches, then draw its own links.
   var rules: seq[string]
-  for proposal in waves.proposals:
-    let (picked, name) = ("body:has(#" & idPick(proposal) & ":checked) .waves ", proposal.name)
+  for proposal in layers.proposals:
+    let (picked, name) = ("body:has(#" & idPick(proposal) & ":checked) .layers ", proposal.name)
     rules.add picked & "[data-near~=\"" & name & "\"]{opacity:1}"
     rules.add picked & "[data-needed-by~=\"" & name & "\"]{border-style:dashed;" &
         "border-color:var(--bound)}"
@@ -421,53 +421,53 @@ func htmlWaves*(proposals: openArray[Proposal], urls: Table[string, string]): st
   result.add "<style>" & rules.join("") & "</style>"
 
 
-func htmlWavesAround*(
+func htmlLayersAround*(
   proposals: openArray[Proposal]; proposal: Proposal; urls: Table[string, string]
 ): string =
-  ## Draw neighbourhood of proposal in waves: bases and dependents one link away, rest in chips.
+  ## Draw neighbourhood of proposal in layers: bases and dependents one link away, rest in chips.
   ##   Empty where proposal is decided, or where no undecided proposal links to it.
   let
-    waves = initWaves(proposals)
-    this = waves.proposals.mapIt(it.name).find(proposal.name)
+    layers = initLayers(proposals)
+    this = layers.proposals.mapIt(it.name).find(proposal.name)
   if this < 0: return ""
   let
-    bases = waves.links.filterIt(it[1] == this).mapIt(it[0])
-    builts = waves.links.filterIt(it[0] == this).mapIt(it[1])
+    bases = layers.links.filterIt(it[1] == this).mapIt(it[0])
+    builts = layers.links.filterIt(it[0] == this).mapIt(it[1])
   if bases.len == 0 and builts.len == 0: return ""
 
   # Gather boxes: this one, each neighbour, then chips of proposals farther beside them.
-  var boxes = @[Box(members: @[this], wave: waves.waves[this], neighbour: -1)]
+  var boxes = @[Box(members: @[this], layer: layers.layers[this], neighbour: -1)]
   for neighbour in bases.sorted & builts.sorted:
-    boxes.add Box(members: @[neighbour], wave: waves.waves[neighbour], neighbour: -1)
+    boxes.add Box(members: @[neighbour], layer: layers.layers[neighbour], neighbour: -1)
   var folded = @[this] & bases & builts
   for at in 1..<boxes.len:
     let
       neighbour = boxes[at].members[0]
       is_base = neighbour in bases
-      farther = toSeq(0..<waves.proposals.len).filterIt(it notin folded and
-          (if is_base: waves.is_under[it][neighbour] else: waves.is_under[neighbour][it]))
+      farther = toSeq(0..<layers.proposals.len).filterIt(it notin folded and
+          (if is_base: layers.is_under[it][neighbour] else: layers.is_under[neighbour][it]))
     if farther.len == 0: continue
     folded.add farther
     boxes.add Box(
       members: farther,
       is_chip: true,
-      wave: boxes[at].wave + (if is_base: -1 else: 1),
+      layer: boxes[at].layer + (if is_base: -1 else: 1),
       neighbour: at,
     )
 
-  # Give each box row in its wave: proposals first, then chip beside its neighbour where free.
-  let first = min(boxes.mapIt(it.wave))
+  # Give each box row in its layer: proposals first, then chip beside its neighbour where free.
+  let first = min(boxes.mapIt(it.layer))
   var
     rows = newSeq[int](boxes.len)
     taken: Table[int, seq[int]]
   for at, box in boxes:
     var row = if box.is_chip: rows[box.neighbour] else: 0
-    while row in taken.getOrDefault(box.wave): inc row
+    while row in taken.getOrDefault(box.layer): inc row
     rows[at] = row
-    taken.mgetOrPut(box.wave, @[]).add row
+    taken.mgetOrPut(box.layer, @[]).add row
   let
-    places = toSeq(0..<boxes.len).mapIt(Place(column: boxes[it].wave - first, row: rows[it]))
-    count_columns = max(boxes.mapIt(it.wave)) - first + 1
+    places = toSeq(0..<boxes.len).mapIt(Place(column: boxes[it].layer - first, row: rows[it]))
+    count_columns = max(boxes.mapIt(it.layer)) - first + 1
     count_rows = max(rows) + 1
 
   # Link this one to each neighbour solid, and each neighbour to its chip dashed.
@@ -476,17 +476,17 @@ func htmlWavesAround*(
     if at == 0: continue
     if box.is_chip:
       let neighbour = box.neighbour
-      farther.add (if box.wave < boxes[neighbour].wave: (at, neighbour) else: (neighbour, at))
+      farther.add (if box.layer < boxes[neighbour].layer: (at, neighbour) else: (neighbour, at))
     elif box.members[0] in bases: links.add (at, 0)
     else: links.add (0, at)
   let
-    (tops, heads, bottom) = topsBands(boxes.mapIt(it.wave), rows)
+    (tops, heads, bottom) = topsBands(boxes.mapIt(it.layer), rows)
     every = links & farther
     offsets = offsetsBus(places, every)
     lanes = lanesRight(tops, farther)
 
   func htmlBox(
-    proposals: openArray[Proposal]; waves: Waves; box: Box; is_this: bool;
+    proposals: openArray[Proposal]; layers: Layers; box: Box; is_this: bool;
     urls: Table[string, string];
   ): string =
     ## Render box: this proposal plain, neighbour as link to its page, chip as one line each.
@@ -496,12 +496,12 @@ func htmlWavesAround*(
       result = "<div class=\"node farther\" style=\"@POSITION@\"><span class=\"names" &
           (if is_named: "" else: " codes") & "\">"
       for member in box.members:
-        let proposal = waves.proposals[member]
+        let proposal = layers.proposals[member]
         result.add "<span title=\"" & title(proposal) & "\"><b>" & citeLinked(proposal, urls) &
             "</b>" & (if is_named: " " & escapeHtml(nameShort(proposal)) else: "") & "</span>"
       return result & "</span></div>"
     let
-      proposal = waves.proposals[box.members[0]]
+      proposal = layers.proposals[box.members[0]]
       url = urls.getOrDefault(proposal.name)
       (open, close) =
         if is_this: ("<div class=\"node this\"", "</div>")
@@ -511,10 +511,10 @@ func htmlWavesAround*(
         htmlName(proposal, escapeHtml(proposal.citation)) & "<span class=\"chips\">" &
         htmlChips(proposals, proposal) & "</span>" & close
 
-  func wordsColumn(boxes: openArray[Box]; wave: int; bases: openArray[int]): string =
-    ## Name what wave holds in neighbourhood.
-    let held = boxes.filterIt(it.wave == wave)
-    wordsWave(
+  func wordsColumn(boxes: openArray[Box]; layer: int; bases: openArray[int]): string =
+    ## Name what layer holds in neighbourhood.
+    let held = boxes.filterIt(it.layer == layer)
+    wordsLayer(
       is_this = held.anyIt(it.members == boxes[0].members and not it.is_chip),
       has_base = held.anyIt(not it.is_chip and it.members[0] in bases),
       has_built = held.anyIt(not it.is_chip and it.members[0] notin bases and
@@ -522,10 +522,10 @@ func htmlWavesAround*(
       has_chip = held.anyIt(it.is_chip),
     )
 
-  # Draw columns, every wave between first and last, empty ones by head alone.
+  # Draw columns, every layer between first and last, empty ones by head alone.
   var shown: seq[string]
-  for at, box in boxes: shown.add htmlBox(proposals, waves, box, is_this = at == 0, urls)
-  result = "<div class=\"waves static\"><div class=\"waves-columns\" style=\"--columns: " &
+  for at, box in boxes: shown.add htmlBox(proposals, layers, box, is_this = at == 0, urls)
+  result = "<div class=\"layers static\"><div class=\"layers-columns\" style=\"--columns: " &
       $count_columns & "; --rows: " & $count_rows & "\">"
   for column in 0..<count_columns:
     result.add htmlHead(first + column, wordsColumn(boxes, first + column, bases),
@@ -540,10 +540,10 @@ func htmlWavesAround*(
         $places[at].row)
 
   # Draw bands: solid links down lane at left, dashed ones down lanes at right.
-  result.add "</div><div class=\"waves-bands\" style=\"height: calc(" & yBand(bottom) &
+  result.add "</div><div class=\"layers-bands\" style=\"height: calc(" & yBand(bottom) &
       " - var(--gap-y))\">"
-  for (wave, top) in heads:
-    result.add htmlHead(wave, wordsColumn(boxes, wave, bases), "top: calc(" & yBand(top) & ")")
+  for (layer, top) in heads:
+    result.add htmlHead(layer, wordsColumn(boxes, layer, bases), "top: calc(" & yBand(top) & ")")
   for (base, built) in links:
     result.add htmlLinkLeft(tops[base], tops[built], "")
   for at, (base, built) in farther:

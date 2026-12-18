@@ -1,5 +1,5 @@
 // Render each page `drive` builds, and write as data what each draws, font faces it ships,
-//   where two blocks of card touch, where box of waves clips, and where click on card of waves
+//   where two blocks of card touch, where box of layers clips, and where click on card of layers
 //   moves page or draws what is not its own; not Nim because question is
 //   browser's own cascade and layout, asked through Playwright's API, which Nim reaches only
 //   through glue that would leave every expression run inside page unchecked string.
@@ -16,8 +16,8 @@
 //     as one.
 //   Data alone crosses, keyed by page: in `written.json`, shape curator reads, i.e. `runs`,
 //     `declared` and `refused`; in crowded file, each pair of blocks of card that touch; in
-//     clipped file, each box of waves that clips, with width it clips at; in picked file, each
-//     card of waves whose click scrolls page or draws what is not its own, with width.
+//     clipped file, each box of layers that clips, with width it clips at; in picked file, each
+//     card of layers whose click scrolls page or draws what is not its own, with width.
 //   Chromium is one `PGA_CHROMIUM` names, else Playwright's own, which `package-lock.json`
 //     pins through `@playwright/test` and `drive` fetches first.
 
@@ -46,11 +46,11 @@ const FLAG_LAYOUT_ONLY = '--layout-only';
 /** Option naming page read for text alone; twin of `FLAG_TEXT_ONLY` in `render.nim`. */
 const FLAG_TEXT_ONLY = '--text-only';
 
-/** Option naming widths to read boxes of waves at, comma apart; twin of `FLAG_WIDTHS` in
+/** Option naming widths to read boxes of layers at, comma apart; twin of `FLAG_WIDTHS` in
  *  `render.nim`. */
 const FLAG_WIDTHS = '--widths';
 
-/** Option naming widths to click cards of waves at, comma apart; twin of `FLAG_WIDTHS_PICKED` in
+/** Option naming widths to click cards of layers at, comma apart; twin of `FLAG_WIDTHS_PICKED` in
  *  `render.nim`. */
 const FLAG_WIDTHS_PICKED = '--widths-picked';
 

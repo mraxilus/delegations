@@ -9,7 +9,7 @@
 ##     cycles (`proposals.nim`). Proposals tab shows that graph for those still proposed. So reader
 ##     sees what one decision blocks before opening any page. Frozen ones are decided, so graph
 ##     leaves them out and table alone keeps them.
-##   Graph lays proposals in waves, as columns, and draws links of selected ones (`waves.nim`).
+##   Graph lays proposals in layers, as columns, and draws links of selected ones (`layers.nim`).
 ##   Each proposal is read in place. Graph card and table row are labels of one checkbox per
 ##     proposal. Checked one shows whole proposal under table, as its own page renders it.
 ##     Interaction is CSS, as shell's is. One rule per proposal ties its labels to its checkbox,
@@ -22,7 +22,7 @@
 import std/[json, sequtils, strutils, tables]
 
 import ../[markdown, proposals]
-import ./[evaluation, proposal, shell, waves]
+import ./[evaluation, layers, proposal, shell]
 
 
 const TABS = [("proposals", "Proposals"), ("marginalia", "Marginalia")]
@@ -64,7 +64,7 @@ func htmlListing*(
     if cited.len == 0: "<span class=\"none\">none</span>"
     else: cited.mapIt(citeLinked(it, urls)).join(", ")
 
-  let graph = htmlWaves(proposals, urls)
+  let graph = htmlLayers(proposals, urls)
   result = "<p class=\"lead\">Each proposal is one future state of the library, argued and " &
       "measured at the pin. The Architect decides each one on its own. A proposal needs each " &
       "proposal that it depends on. A rejected proposal blocks each proposal that depends on " &
@@ -73,8 +73,8 @@ func htmlListing*(
   if graph.len == 0:
     result.add "<p class=\"note\">No proposal waits on a decision.</p>"
   else:
-    result.add "<figure class=\"figure\">" & graph & "<figcaption>Each wave is a column, or a " &
-        "band on a narrow screen. A proposal can merge once each wave before it has merged. " &
+    result.add "<figure class=\"figure\">" & graph & "<figcaption>Each layer is a column, or a " &
+        "band on a narrow screen. A proposal can merge once each layer before it has merged. " &
         "Select a card to draw its links, to mark what it needs and what it blocks, and to " &
         "read it below.</figcaption></figure>"
   result.add "</section><section class=\"block\"><h2>Every proposal</h2><div class=\"table\">" &

@@ -19,7 +19,7 @@ import ../src/pga_benchmark/[
   measurements, model, notes, proposals, report, trace,
 ]
 import ../src/pga_benchmark/pages/[
-  completion, docket, evaluation, home, listing, proposal, render, search, shell, waves,
+  completion, docket, evaluation, home, layers, listing, proposal, render, search, shell,
 ]
 from ../src/pga_benchmark/evaluations {.all.} import
   algebrasEvaluated, buildCosts, Candidate, checkClaims, compareNan, compileCost, CostBuild,
@@ -3979,21 +3979,21 @@ suiteInProc "Internal: Proposal list":
     check "P03 Title 3 (through P02)" in root  # downstream named with path
     check "P01</a> Title 1 (through P02)" in leaf  # upstream named with path
     check "Blocks if rejected</dt><dd><span class=\"none\">none</span>" in leaf  # leaf blocks none
-    check "<div class=\"waves static\">" in body and "Proposals one link from P02" in body
+    check "<div class=\"layers static\">" in body and "Proposals one link from P02" in body
       # neighbourhood drawn under what proposal depends on
 
 
-  test "waves place each proposal one wave past its deepest base, and keep links no chain implies":
-    let waves = initWaves(chain & listed(6, bases = @[1, 3]))
-    check waves.proposals.mapIt(it.number) == @[1, 2, 3, 5, 6]  # implemented P04 left out
-    check waves.waves == @[0, 1, 2, 0, 3]  # each one wave past its deepest base
-    check waves.rows == @[0, 0, 0, 1, 0]  # number order within wave
-    check waves.links == @[(0, 1), (1, 2), (2, 4)]  # P01 to P06 implied through P02 and P03
-    check waves.is_under[0][4] and not waves.is_under[3][4]  # reach closes over chains alone
+  test "layers place each proposal one past its deepest base, and keep links no chain implies":
+    let layers = initLayers(chain & listed(6, bases = @[1, 3]))
+    check layers.proposals.mapIt(it.number) == @[1, 2, 3, 5, 6]  # implemented P04 left out
+    check layers.layers == @[0, 1, 2, 0, 3]  # each one layer past its deepest base
+    check layers.rows == @[0, 0, 0, 1, 0]  # number order within layer
+    check layers.links == @[(0, 1), (1, 2), (2, 4)]  # P01 to P06 implied through P02 and P03
+    check layers.is_under[0][4] and not layers.is_under[3][4]  # reach closes over chains alone
 
 
   test "overview draws each card in both layouts, and each link for selection of its ends alone":
-    let overview = htmlWaves(chain, urls)
+    let overview = htmlLayers(chain, urls)
     check overview.count("class=\"node\"") == 8  # four undecided, once in each layout
     check overview.count("<label class=\"node\" for=\"pick-p1\" title=\"P01: Title 1\"") == 2
       # card selects proposal for reading, in each layout
@@ -4006,24 +4006,24 @@ suiteInProc "Internal: Proposal list":
     check "<i class=\"segment h arrow-right\" data-solid=\"p1 p2\" style=" in overview
       # neighbours in one row join straight; link drawn by its ends
     check "data-dashed" notin overview  # no link drawn for selection of another, as #1481 asks
-    check "body:has(#pick-p1:checked) .waves [data-solid~=\"p1\"]{display:block}" in overview
+    check "body:has(#pick-p1:checked) .layers [data-solid~=\"p1\"]{display:block}" in overview
     check overview.count("[data-solid~=\"p1\"]") == 1  # one rule draws links of P01
-    check htmlWaves([listed(1, "implemented")], urls) == ""  # nothing undecided, nothing drawn
+    check htmlLayers([listed(1, "implemented")], urls) == ""  # nothing undecided, nothing drawn
 
 
   test "neighbourhood draws proposals one link away, and folds farther ones into chip":
-    let around = htmlWavesAround(chain, chain[0], urls)
+    let around = htmlLayersAround(chain, chain[0], urls)
     check around.count("<div class=\"node this\" title=\"P01: Title 1\"") == 2
       # proposal itself, once in each layout
     check around.count("<div class=\"node\" title=\"P02: Title 2\"") == 2
       # dependent one link away, unlinked since unpublished
     check around.count("<div class=\"node farther\"") == 2 and "<b>P03</b> P3" in around
       # P03 folds into chip beside P02
-    check "<b>Wave 3</b> · farther</div>" in around  # chip alone names its wave so
+    check "<b>Layer 3</b> · farther</div>" in around  # chip alone names its layer so
     check around.count(" data-farther") == 1 + 3  # one dashed link: one piece, then three in bands
-    check htmlWavesAround(chain, chain[3], urls) == ""  # implemented P04 is decided
-    check htmlWavesAround(chain, chain[4], urls) == ""  # P05 links to no proposal
-    let fan = htmlWavesAround(
+    check htmlLayersAround(chain, chain[3], urls) == ""  # implemented P04 is decided
+    check htmlLayersAround(chain, chain[4], urls) == ""  # P05 links to no proposal
+    let fan = htmlLayersAround(
       chain & listed(6, bases = @[2]) & listed(7, bases = @[2]), chain[0], urls
     )
     check fan.count("<span class=\"names codes\">") == 2 and "<b>P07</b></span>" in fan
@@ -4053,7 +4053,7 @@ suiteInProc "Internal: Proposal list":
     check "<span class=\"chip pass\">implemented</span>" in body  # frozen one stands so
     check "<td>P02, P03</td></tr>" in body  # P01 blocks both downstream
     check "<td><a href=\"https://example.org/p1\">P01</a>, P02</td>" in body  # P03 needs both
-    check "<div class=\"waves overview\">" in body  # waves drawn above table
+    check "<div class=\"layers overview\">" in body  # layers drawn above table
 
 
   test "list page holds every proposal whole behind its checkbox, none checked at rest":
@@ -4072,7 +4072,7 @@ suiteInProc "Internal: Proposal list":
       check "<input class=\"pick\" type=\"checkbox\" id=\"" & id & "\"><article" in body
         # checkbox stands right before reading it shows
       check body.count(" for=\"" & id & "\"") == 2 + (if number == 4: 0 else: 2)
-        # table row, close, and card in each layout of waves where undecided
+        # table row, close, and card in each layout of layers where undecided
       check "body:has(#" & id & ":checked) [for=\"" & id & "\"]" in body  # labels mark choice
     check "\" checked" notin body and "checked=" notin body  # page opens with none selected
     check "<h2>P02: Title 2</h2>" in body and "<h4>Claims</h4>" in body  # nested one level down
@@ -4713,10 +4713,10 @@ suiteInProc "Internal: Render":
       check ("<div class=\"node\" id=\"" & box.id & "\"") in body  # each box on page, by id
       check clippedExpected(boxes).contains("div#" & box.id & ".node") == box.is_clipped
     check body.count("height: 24px") == boxes.countIt(it.is_clipped)  # clipped alone stands low
-    check body.count("<div class=\"waves\">") == 2  # boxes, then cards, each inside `.waves`
+    check body.count("<div class=\"layers\">") == 2  # boxes, then cards, each inside `.layers`
 
 
-  test "control fixture expects each fault of card of waves, and its page writes each card":
+  test "control fixture expects each fault of card of layers, and its page writes each card":
     let
       picks = picks(parseJson(fixture))
       body = bodyControl(cards(parseJson(fixture)), boxes(parseJson(fixture)), picks)
@@ -4728,7 +4728,7 @@ suiteInProc "Internal: Render":
     for pick in picks:
       check ("<label class=\"node\" id=\"" & pick.id & "\" for=\"pick-" & pick.id & "\"") in body
         # each card on page, by id, selecting its own box
-      check (("pick-" & pick.id & ":checked) .waves [data-solid~=\"" & pick.id & "\"]") in body) ==
+      check (("pick-" & pick.id & ":checked) .layers [data-solid~=\"" & pick.id & "\"]") in body) ==
           not pick.is_hiding  # hiding card alone has no rule for its own piece
     check body.count("top: 4000px") == picks.countIt(it.is_scrolling)  # scrolling box alone far
     check body.count("style=\"display: none\">") == picks.countIt(not it.is_scrolling)
@@ -4748,12 +4748,12 @@ suiteInProc "Internal: Render":
         @[861, WIDTH_NARROWEST]  # repeat read once, breakpoint under narrowest dropped
 
 
-  test "cards are clicked at widest and narrowest width read, one in each layout of waves":
+  test "cards are clicked at widest and narrowest width read, one in each layout of layers":
     const shell = staticRead("../pages/shell.html")
     let widths = widthsNarrowest(shell)
     check widthsPicked(widths) == @[widths[0], WIDTH_NARROWEST]  # widest, then narrowest
     check widths[0] > 860 and "@media (max-width: 860px)" in shell
-      # widest lays waves out as columns, narrowest as bands (`waves.nim`)
+      # widest lays layers out as columns, narrowest as bands (`layers.nim`)
     check widthsPicked([320]) == @[320] and widthsPicked([]).len == 0  # each width once
 
 
@@ -4793,7 +4793,7 @@ suiteInProc "Internal: Render":
           {"element": "div#clipped.node", "holds": "P00", "width": 320, "overflow": 40}],
       }
     check checkClipped(clipped, expected, [861, 320], "control", "h").mapIt(it.render) == @[
-      "h/proposals.html:0: label.node `P04 Basis set forms`: Box of waves clips what it holds " &
+      "h/proposals.html:0: label.node `P04 Basis set forms`: Box of layers clips what it holds " &
           "at `861 px` wide; got `3 px` past edge.",
     ]  # page's box is finding, control's expected box is not
 
@@ -4826,7 +4826,7 @@ suiteInProc "Internal: Render":
               "scrolled": 3100, "foreign": 0, "missing": 0}],
       }
     check checkPicked(picked, expected, [861, 380], "control", "h").mapIt(it.render) == @[
-      "h/proposals.html:0: label.node `P08 Compound tables`: Click on card of waves scrolls " &
+      "h/proposals.html:0: label.node `P08 Compound tables`: Click on card of layers scrolls " &
           "page; got `1181 px` at `380 px` wide.",
     ]  # page's card is finding, control's expected card is not
       # Found on Proposals page (#1481): click on card jumped down page.
@@ -4845,9 +4845,9 @@ suiteInProc "Internal: Render":
               "scrolled": 0, "foreign": 0, "missing": 1}],
       }
     check checkPicked(picked, expected, [1128], "control", "h").mapIt(it.render) == @[
-      "h/proposals.html:0: label.node `P04 Basis set forms`: Selected card of waves shows " &
+      "h/proposals.html:0: label.node `P04 Basis set forms`: Selected card of layers shows " &
           "pieces of links of other cards alone; got `9` pieces at `1128 px` wide.",
-      "h/proposals.html:0: label.node `P04 Basis set forms`: Selected card of waves hides " &
+      "h/proposals.html:0: label.node `P04 Basis set forms`: Selected card of layers hides " &
           "pieces of its own links; got `2` pieces at `1128 px` wide.",
     ]  # each fault of page's card is finding, control's expected faults are not
       # Found on Proposals page (#1481): selection drew links of other cards, which overlapped.
