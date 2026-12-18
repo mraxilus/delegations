@@ -58,6 +58,13 @@ const FRAMES_PICKED = [
   { kind: 'plane', calls: 93871, copies: 10002 },
 ];
 
+/** Copies of one fill of drawer's pool strip, over every cell of scene's capacity.
+ *
+ *  Each is strip returned by copy: one for buffer, and one for each of its 15,120 floats.
+ *  TODO: Return view over strip, as `nimDragTint` does, so fill copies nothing.
+ */
+const COPIES_POOL = 15121; // Fault: `lent` func of colour, whose `let` copies each cell's.
+
 /** Frames page draws after pick before one is counted, so pick's own first frames pass. */
 const FRAMES_SETTLED = 2;
 
@@ -186,7 +193,7 @@ function reportCount(
   report(name, is_build_same && value <= baseline, `${value}, ${verdict}; ${beside}`);
 }
 
-/** Count marker and moving lattice on page of their own, in engine with optimiser off.
+/** Count marker, pool strip and moving lattice on page of their own, with optimiser off.
  *
  *  Browser of its own, since engine flags are process's. Page is on simulated clock, paused,
  *  so no frame or timer runs between counter reset and read: span counts work it asked for.
@@ -230,6 +237,16 @@ export async function driveCounted(
   reportCount(
     'a marker and its pulse make no more calls than the repair does',
     callsAll(marker.calls), CALLS_MARKER, is_build_same, `calls over ${marker.value} objects`,
+  );
+
+  // Fill pool strip as open drawer does each frame; first fill warms it, as first marker does.
+  const poolFilled = (): number => nimPoolCellColors().length / 3;
+  await page.evaluate(poolFilled);
+  const pool = await countOver(devtools, page, poolFilled, null);
+  reportCount(
+    'the pool strip copies no colour of a cell as it fills',
+    pool.calls.by_name.get(NAME_COPY) ?? 0, COPIES_POOL, is_build_same,
+    `copies over ${pool.value} cells`,
   );
 
   // Lattice lies on plane picked, so one is picked: world rules no ground of its own.
