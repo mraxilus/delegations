@@ -3013,7 +3013,7 @@ words.
 - Verified by `suites/test_articles.nim`, with the Nim cases of the scanner of `curator/audit`.
 
 **Commented code holds no article, as comment form reads it (VI.10).** The check and the fixer
-skip each line that comment form reads as code (`linesCode` of `claims.nim`). There `a` names a
+skip each line that comment form reads as code (`linesCode` of `outlines.nim`). There `a` names a
 value, as in the commented `func` of `pga/cayleys.nim:48`, and no article. The Architect ruled so on
 [D3 a of #980](https://github.com/mraxilus/delegations/pull/980#issuecomment-7062317070).
 Code commented by hand, with no space after the marker, and by a tool, with one, both read as
@@ -3069,10 +3069,19 @@ two spaces past where `TODO:` starts, and a continuation four.
   is the nearest line above it in its comment at a smaller step that opens its sentence. A
   continuation is no claim (VI.2), so it is the parent of no line.
 - A table row (`|`), a diagram and code between fences of three backticks hold no step. So does a
-  blank line. A `#` comment whose first line stands at an even step is commented code, as `#func`
-  is, so it holds no outline. One at two spaces is so only where its text reads as code (`isCode`).
-  Else it is a doc that Nim does not read, whose outline and summary read as those of a doc (Marks
-  of docs).
+  blank line. Commented code holds no step either, as comment form reads it (`linesCode`,
+  `## Claims`). So a `# TODO:` line above code keeps its outline, and the code below it holds none
+  (#1475). A `#` comment whose first line stands at two spaces is code only where its text reads
+  as code (`isCode`). Else it is a doc that Nim does not read, whose outline and summary read as
+  those of a doc (Marks of docs).
+- The reading of commented code stands in `outlines.nim` (`reading`). `claims.nim`, `articles.nim`
+  and `sentences.nim` reach it there, so each rule reads one decision. It cannot stand in
+  `claims.nim`, since `claims.nim` imports `outlines.nim`.
+- Rejected: commented code by the step of the first line of a comment alone. Code below a prose
+  line then reads as prose, and the fix moves it four spaces deeper, as a continuation.
+- Verified by `suites/test_outlines.nim`, with the commented test of #1475, and a prose line that
+  moves between lines of code. Verified too by knoller at `fa7191ac0` over `contributor` and
+  `curator` on 2026-12-18. The rules of comments report the same findings there as at `7f6014656`.
 - A diagram holds one item, a name or a bracket group, each side of each arrow `->` outside
   backticks. A bracket group alone above an arrow is a line of it too. So an arrow that prose
   quotes in backticks, or writes between measures, marks no diagram (`isDiagram`). Verified by
@@ -3306,6 +3315,17 @@ stands bare. The rule reads no string that a generator passes as a doc.
   glued to a name, to an operator name or export marker, or to a name in backticks. So
   `# func <=(a, b: Order)` reads as code. So does an assignment or comparison after a name. It is
   also a line that ends in `=`, a keyword line that ends in `:`, or a nested marker.
+- A command call is code too, as `echo &"…"` or `check |⊘𝐦` (`isCommand`, #1475). It is a name in
+  lowercase and one space, then `&`, `$` or `|` glued to its operand, or `@[`. A name before a
+  quote whose literal closes the line is one too, as `echo "x"`. The quotes hide all of
+  `echo &"…"` but its name, so no other test reads it.
+- Another operator opens prose, as `and *never*`, `with @mention` or `point -> point` do. So does
+  a quote that text follows, as `see "README" for usage.` does. The prose lines of the tree that
+  stand close to a command call stand in a test, beside those that the review of #1475 found.
+- Rejected: any operator or quote after the name. It read lowercase prose as code, as `see "x" for
+  y` and `and *never* this`. Each held its fix for hand, with the rest of its claim (#1213).
+- Cost: a claim in lowercase that closes with a quoted literal reads as code, as `say "hi"` does.
+  VI.10 asks a capital there. Where such a line continues a claim, its fix stays for hand.
 - A doc after `#` and two spaces holds prose, as a `##` doc does, unless its text reads as code
   (Marks of docs).
 - The hand comments code with no space after the marker, and a tool leaves one. So both read as
@@ -3450,7 +3470,7 @@ its width in characters. It has no fix, so the hand splits each such sentence, a
 ruled on #1235 (D5 b). The width is `LINE_MAX` of `form.nim`, the bound of a line (X.1).
 
 - A sentence runs over the prose lines of one comment, as comment form reads them
-  (`linesStepless` of `claims.nim`). It opens at the start of a claim. It ends at a line that ends
+  (`linesStepless` of `outlines.nim`). It opens at the start of a claim. It ends at a line that ends
   a sentence (`isSentenceEnd`), or that opens a list with `:` or `…`. It ends too before a bullet,
   a line shallower than its first line, or a line that holds no prose. Its lines join with one
   space.
