@@ -2391,9 +2391,9 @@ window. So every run compiles what changed and nothing else (CURATOR.md duty 11)
 a contributor is the contributor's to run. A path inside no project selects nothing by itself.
 So rules propagation compiles no project, while every stamp is still checked.
 
-- Rejected: a scope on the static pass. The static pass costs about twelve seconds, against
-  seconds to minutes for the suites of one project (Figures). A scope saves a part of that, and
-  costs a second code path and the whole-tree layout and stamp guarantees.
+- Rejected: a scope on the static pass. The static pass costs about 54 s, against seconds to
+  minutes for the suites of one project (Figures). A scope saves a part of that, and costs a
+  second code path and the whole-tree layout and stamp guarantees.
 - Cost: a change to the checker can leave an unchanged project red until it next changes, and
   nothing compiles it sooner. To run that suite is the work of that project, as the rule intends.
 - Cost: `projectsTest` reads the path, and never the content. So a comment edit in `koch.nim`
