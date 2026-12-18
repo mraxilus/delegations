@@ -554,7 +554,8 @@ The check of the lattice reports those that only the lattice reaches: 6 sites in
 
 **The baselines of the marker are counted at `c10ed30c`, which writes the marker in place.** The
 others are counted at the pin `681633c`. The repair and the fault of the marker were read before
-it was written in place, when its baselines were 15,888 copies and 48,649 calls.
+it was written in place, when its baselines were 15,888 copies and 48,649 calls. Unmeasured: the
+fault against the new baselines, expected over them as its stand-in only adds work.
 
 | Count | Baseline | Repair, 2026-10-22 | With its fault, 2026-10-22 |
 |-------|----------|--------------------|----------------------------|
@@ -2706,29 +2707,35 @@ library, against 10,224. On 2026-10-04, under SwiftShader at 1200 by 900 px, the
 took its median to 1.0 ms. It read 1.5 to 1.7 ms before.
 
 **A marker is written into its storage in place, and built whole only where its kind changes.** On
-JavaScript the literal of a `Marker` allocates the arrays of every kind, 302 screen positions, and
-copies each. So `initMarkerInto` builds it whole where the kind changes, and otherwise zeroes each
-count, flag and lone point. Each array keeps its points past its count, and every reader walks to
-the count (IV.6). Rejected: a zero fill of each array in each frame, which writes 302 points that no
-reader reads.
+JavaScript the literal of a `Marker` allocates 314 screen positions for the arrays of every kind,
+and copies 302 of them one by one. So `initMarkerInto` builds it whole where the kind changes, and
+otherwise zeroes each count, flag and lone point. Each array keeps its points past its count, and
+every reader walks to the count (IV.6). Rejected: a zero fill of each array in each frame, which
+writes 302 points that no reader reads.
 
 **The loop of a plane steps round its circle twice, and holds no point of it.** The first walk reads
 the depth of each point alone, and keeps which points stand in front. The second projects each point
-kept straight into the marker. `depthClip` spells the depth once for the projection and for
+kept straight into the marker. `weightClip` spells the depth once for the projection and for
 `depthAlongSight`, so both walks read the same bits. Cost: one more step round the circle for each
-point kept, where a held point cost seven copies.
+point kept, where a held point cost seven copies, 448 in each frame.
 
 Measured on 2026-12-18 by the same probe, at the opening scene, at `2961638b` against `2f30c717`. A
 frame with the pointer over the plane copies 98 values of the project, against 959. A frame with a
 point picked copies 92, against 399, and one with the plane picked 96, against 957. The library
-calls of each such frame match function by function, and so do its copies. About 60 copies over a
-still frame remain, in the overlay, the aim and the hover pick.
+calls of each such frame match function by function, and so do its copies. Against the 33 of a
+still frame, the hover frame copies 65 more, and a picked frame 59 to 63 more. Those stay in the
+overlay, the aim and the hover pick.
 
 *Checked.* Verified by `suites.nim`: a marker shaped into storage that another marker filled reads
-as one shaped fresh, over 180 pairs. The loop of a plane emits the points of the walk that held each
-point, bit for bit, over 192 views, 127 of them cut. Verified by a break on purpose, 2026-12-18: a
-reset that keeps the count of a loop fails the first of these, and no older test. Verified by driven
-check: `counted.ts` holds the marker and each picked frame to its baseline.
+as one shaped fresh, over 180 pairs. Storage of each kind, with every field off its zero, clears
+into each kind as a fresh marker. The loop of a plane emits the points of the walk that held each
+point, bit for bit, over 192 views, 127 of them cut. A place reads in front from its depth alone
+where its projection does, off an oblique camera and on the floor itself.
+
+Verified by breaks on purpose, 2026-12-18. Each of the 19 resets, left out alone, fails the test of
+storage astray, and 10 of them fail the test of shaped pairs. A sum of depth in another order, and a
+test of `>=` for `>`, each fail the test of depth. Verified by driven check: `counted.ts` holds the
+marker and each picked frame to its baseline.
 
 **A count holds the design, as it holds a fault close to its speed bound** (Clocks of the driven
 checks). `driveCopiesStill` counts the outermost `nimCopy` calls over 3 still frames of the largest
@@ -3240,10 +3247,11 @@ out from the drawn size. A ring of a point then hugs a wide disc and a dot alike
 px, asserted thinner than the line that it marks.
 
 **A marker reads a fixed few points out of the algebra, and never one for each sample.** A loop and
-a band step their samples off `UNIT_RING_LOOP` and `UNIT_RING_BANDS` through `onCircleAt`. The suite
-holds each point of a loop to its multivector sum. Rails read 14 points: the base and both far ends
-of each rail, in each of two layouts, and two ends for the label. Bands read their two centres, and
-a ring, a loop and a frame read none. A loop that sums its 64 samples reads 64, and its count fails.
+a band step their samples off `UNIT_RING_LOOP` and `UNIT_RING_BANDS`, through `onCircleAtInto` and
+`onCircleAt`. The suite holds each point of a loop to a whole ring, and that ring to its multivector
+sums. Rails read 14 points: the base and both far ends of each rail, in each of two layouts, and two
+ends for the label. Bands read their two centres, and a ring, a loop and a frame read none. A loop
+that sums its 64 samples reads 64, and its count fails.
 
 Each render path strokes the markers in its foreground layer, and never as scene geometry. A loop on
 a plane would z-fight its fill, and a marker that the object can occlude is not a marker. It is not
@@ -3283,9 +3291,9 @@ front-end centres its own text.
   overlay layer, because text off the document has no length, and the hold then has no box.
 
   **The label of a plane stands on the column of the disc, at the height of the true top of its
-  circle.** `marker.topmostOnCircle` solves the top of the projected circle in closed form: screen y
-  is stationary where `(b·d − a·e) + (c·d − a·f)·sin + (b·f − c·e)·cos = 0`. Rejected: the highest
-  of 64 projected vertices, which hops a segment at a time.
+  circle.** `marker.topmostOnCircleInto` solves the top of the projected circle in closed form:
+  screen y is stationary where `(b·d − a·e) + (c·d − a·f)·sin + (b·f − c·e)·cos = 0`. Rejected: the
+  highest of 64 projected vertices, which hops a segment at a time.
 
   Its **height** alone is used, and the label's x is the column of the disc's centre, which makes
   the flip invisible. At the edge-on moment the tops of the far rim and the near rim part in x. Both
