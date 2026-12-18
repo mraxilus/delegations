@@ -135,7 +135,7 @@ func explain(prefix: string, flaw: Flaw): string =
     mended = prefix.toPrefix
     fix =
       if mended.len > 0 and mended.flawPrefix.isNone:
-        " Write {.prefix: \"" & mended & "\".} instead."
+        " Write `{.prefix: \"" & mended & "\".}` instead."
       elif flaw == Flaw.PrefixLength:
         " Write a prefix of " & $LENGTH_PREFIX_MAX & " characters or fewer."
       elif prefix.contains(CHARACTERS_OUTSIDE_ASCII):
@@ -147,12 +147,12 @@ func explain(prefix: string, flaw: Flaw): string =
       fix
   of Flaw.PrefixEdge:
     "it " & (if prefix[0] == SEPARATOR: "starts" else: "ends") &
-      " with '_', but a prefix cannot start or end with '_'." & fix
+      " with `_`, but a prefix cannot start or end with `_`." & fix
   else:
     let
       c = prefix[prefix.find({char.low..char.high} - CHARACTERS_PREFIX)]
-      shown = if c in {' '..'~'}: "'" & c & "'" else: "a character that is not ASCII"
-    "it holds " & shown & ", but a prefix holds only the lowercase letters a to z and '_'." & fix
+      shown = if c in {' '..'~'}: "`" & c & "`" else: "a character that is not ASCII"
+    "it holds " & shown & ", but a prefix holds only the lowercase letters a to z and `_`." & fix
 
 
 proc refusal(message: string, at: NimNode): NimNode =
@@ -179,9 +179,9 @@ macro prefix*(text: string, definition: untyped): untyped =
   # Refuse text that is no literal or constant, then text that breaks section Type Prefix.
   let reason =
     if not (is_literal or is_constant):
-      "TypeID prefix must be a string literal or a constant, as {.prefix: \"user\".}."
+      "TypeID prefix must be a string literal or a constant, as `{.prefix: \"user\".}`."
     elif value.flawPrefix.isSome:
-      "TypeID prefix \"" & value & "\" is not valid: " & value.explain(value.flawPrefix.get)
+      "TypeID prefix `" & value & "` is not valid: " & value.explain(value.flawPrefix.get)
     else: ""
   if reason.len > 0:
     let refused = nnkStmtListExpr.newTree(refusal(reason, at = text), newLit(0))
@@ -202,9 +202,9 @@ macro refuseMissing(T: typedesc): untyped =
     marker = if instance.kind == nnkSym and instance.isExported: "*" else: ""
     at = if instance.kind == nnkSym: instance.getImpl[0] else: T
   refusal(
-    "type '" & name & "' declares no TypeID prefix, so no routine can write or read its IDs. " &
-      "Declare one after its name, as: " & name & marker & " {.prefix: \"" & name.toPrefix &
-      "\".}",
+    "type `" & name & "` declares no TypeID prefix, so no routine can write or read its IDs. " &
+      "Declare one after its name, as: `" & name & marker & " {.prefix: \"" & name.toPrefix &
+      "\".}`",
     at
   )
 
