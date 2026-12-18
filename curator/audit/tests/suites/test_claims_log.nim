@@ -1153,7 +1153,7 @@ suite "Log of claims":
 
 
   test "rest branch gives rows project of its role, and checkout of no role gives curator":
-    # Architect ruled #1491D4 a: rows of resting delegate keep project of its role.
+    # Architect ruled `D4 a` of #1491: rows of resting delegate keep project of its role.
     #   Domain: rest branch of each role; detached checkout, `main`, tool branch, unknown domain.
     const named = [
       ("contributor/bangu/rictadni", PROJECT),
@@ -1473,7 +1473,7 @@ suite "Log of claims":
 
 
   test "work branch moves waiting rows of its project once, and leaves rows of each other":
-    # Architect ruled #1491D4 a: each work branch takes waiting rows of its own project.
+    # Architect ruled `D4 a` of #1491: each work branch takes waiting rows of its own project.
     #   Branch of curator project takes rows of `curator` too, which root curator writes (#1494).
     #   Domain: branch of each role, of other contributor, and checkout outside grammar.
     #     Waiting rows of three projects; row its log holds moves once, and `waiting` stays.
@@ -1552,7 +1552,7 @@ suite "Log of claims":
 
   test "claims moves rows of its project into log of pull request, and commits log alone":
     # Case held: delegate commits its rows into its current pull request, as #1491 asks.
-    #   Rows of each other project stay waiting for branch of theirs (#1491D4 a).
+    #   Rows of each other project stay waiting for branch of theirs (`D4 a` of #1491).
     #   Domain: branch of each role; rows, none, and rows log lacked alone.
     const branches = [
       ("curator/claims-log", "audit", "curator"),

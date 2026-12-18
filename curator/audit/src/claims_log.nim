@@ -62,8 +62,8 @@
 ##   Log is `claims.txtpb` of scope branch writes (`pathLog`), with project its role names.
 ##   Other checkout writes file outside tree, with project its role names (`projectBranch`).
 ##     Rest branch names role, so rows of resting delegate keep its project (`D4 a` of #1491).
-##     Checkout that names no role gives `curator`: detached one, which root curator alone keeps,
-##         and tool branch (`claude/...`), which delegate leaves at once.
+##     Checkout that names no role gives `curator`, as detached one of root curator does.
+##       Tool branch (`claude/...`) names none either, and delegate leaves it at once.
 ##   `moveClaims` copies rows of that file into log of each work branch of their project, and
 ##       `claims` commits it.
 ##     So rows ride in current pull request, else in next one, as Architect asked on #1491.
@@ -1105,8 +1105,8 @@ func projectLine(line: string): string =
 
 func projectsTaken(branch: string): seq[string] =
   ## Read projects whose rows waiting outside tree work branch takes: its own (`D4 a` of #1491).
-  ##   Branch of curator project takes rows of `curator` too, which root curator writes from its
-  ##       detached checkout, so they ride in its current pull request (#1494).
+  ##   Branch of curator project takes rows of `curator` too, which root curator writes (#1494).
+  ##     So rows of its detached checkout ride in current pull request.
   ##   Checkout outside grammar takes none, since it commits nothing.
   let parsed = branch.parseBranch
   if parsed.isNone: return

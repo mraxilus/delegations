@@ -508,8 +508,8 @@ proc runHook(root, event, input: string): int =
       let fields = line.splitWhitespace
       if fields.len < 2 or fields[1].allCharsInSet({'0'}): continue
       found.add checkPush(recorded, fieldsGit(root, ["rev-parse", fields[1] & "^{tree}"])[0])
-    # Rows that wait outside tree ride in each work branch of their project pushed, so push waits
-    #     for `koch claims` (#1491).
+    # Rows that wait outside tree ride in push of work branch of their project (#1491).
+    #   So that push waits for `koch claims`.
     let waiting = pathWaiting()
     found.add checkWaitingPush((if fileExists(waiting): readFile(waiting) else: ""), waiting, input)
     refuse(found, 1)
