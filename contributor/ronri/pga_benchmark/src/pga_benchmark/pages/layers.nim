@@ -9,8 +9,9 @@
 ##     dashed. Architect ruled so on #1481. Proposal is selected where its `pick-` box is checked
 ##     (`listing.nim`). It marks what it needs and what it blocks, and fades every other card.
 ##     One rule set per proposal does it, so interaction stays CSS, as page's picks are.
-##   Each piece of link names its link in `data-link`, base first. So `drive` tells two links that
-##     run along one line apart (`render.nim`).
+##   Each stretch drawn names each link along it in `data-link`, base first, comma apart. So
+##     `drive` tells links that run along one line apart (`render.nim`).
+##     Cost: element names each link along any part of its stretch, so `drive` reads them so.
 ##   Proposal page draws neighbourhood: bases and dependents one link away, each in column of its
 ##     layer. Proposals farther fold into chip beside one they pass through. So figure keeps about
 ##     one size on each page.
@@ -28,7 +29,17 @@
 ##     Two or more take trunk, which joins them at first exit they share. Link that skips layer
 ##     takes trunk too, so it joins no line of layer before card (#1481D7). Link alone of its
 ##     layer into card rides bus of its base, which serves each such card of that base.
+##     Link of trunk takes it only for selection that shows other link of it. Each other one
+##       draws it on bus of its base. So lines out of one base leave as one, as Architect found
+##       on #1481.
 ##     So line two links share means base, or card and layer of bases (intended).
+##     Cost: two selections checked at once may draw one link twice, on trunk and on bus.
+##   Each selection draws each stretch of line once, as Architect found on #1481. Pieces along one
+##     line that overlap or meet join. Solid stretch covers dashed one, so dashes keep one phase.
+##     Selections that draw one stretch alike, along same links, share its element.
+##     Cost: selections checked at once may draw stretches that overlap.
+##   Headed line stops `--arrow-w` short of its card, and head stands past its end (`shell.html`).
+##     So line hides none of its point, and point meets card, as Architect found on #1481.
 ##   Link leaves card 9 px over its middle. Card takes one entry for each layer its links leave,
 ##     12 px apart, under its own arrowhead (#1481D7). Lowest stands 7 px under middle.
 ##     Link from base in same row enters 9 px over middle, so it runs straight (#1481D5).
@@ -56,8 +67,9 @@
 ##     Cost: bands draw each link twice, once on each side its selections need.
 ##   Bands give each line its own lane on each side, apart from each line one selection shows
 ##     beside it. Line is bus of base, or trunk that joins links into one card from one layer.
-##     Trunk joins two or more at first exit (#1481D6). Lanes stand 8 px apart, nearest 20 px
-##     from cards, so arrowhead has room to turn in. Gutter of 40 px on each side holds three.
+##     Trunk joins two or more at first exit (#1481D6). It takes link as columns do.
+##     Lanes stand 8 px apart, nearest 20 px from cards, so arrowhead has room to turn in.
+##     Gutter of 40 px on each side holds three.
 ##     Lines take lanes in turn, latest start first. Group of lines that meet then tries each
 ##       choice of lanes (#1481D9). It keeps first of fewest lines shared, then crossings shown.
 ##       Cost: group past eight lines keeps lanes it took in turn.
@@ -106,6 +118,18 @@ type  # Define layers of undecided proposals, and parts of figure drawn from the
     drawn: int  ## Hold link drawn, as index into links of its layout.
     a, b: Point  ## Hold ends, left or top first; horizontal where heights match.
     arrow: Arrow  ## Hold end that carries arrowhead, if any.
+  Run = object  ## Define stretch along one line, from where it starts to where it finishes.
+    start, finish: Key  ## Hold ends along line: across for horizontal, down for vertical.
+    is_headed_start, is_headed_finish: bool  ## Tell which end carries arrowhead, if any.
+    links: seq[int]  ## Hold each link whose piece runs along it, as index into links of figure.
+  Drawing = object  ## Define stretch of line drawn once, with each selection that shows it.
+    piece: Piece  ## Hold stretch as piece, arrowhead included; its `drawn` goes unread.
+    links: seq[int]  ## Hold each link that runs along it, as index into links of figure.
+    solid, dashed: seq[int]  ## Hold selections that draw it solid, and those that draw it dashed.
+  Route = object  ## Define way link runs for some selections: along trunk of its card, or bus.
+    link: int  ## Hold link routed, as index into links of figure.
+    is_trunk: bool  ## Tell whether link joins trunk of its card, not bus of its base.
+    showing: seq[int]  ## Hold selections that draw link this way.
   Vertical = object  ## Define vertical line in gap of columns: bus out of base, or trunk into card.
     is_trunk: bool  ## Tell whether line gathers links into one card, not out of one base.
     box: int  ## Hold base bus leaves, or card trunk enters.
@@ -253,12 +277,15 @@ func yBand(stack: Stack): string =
 
 func htmlHorizontal(x_from, x_to, y: string; arrow: Arrow; attributes: string): string =
   ## Draw horizontal piece of link from `x_from` to `x_to`, left to right, at height `y`.
-  let ending = case arrow
-    of Arrow.None: ""
-    of Arrow.Right: " arrow-right"
-    of Arrow.Left: " arrow-left"
-  "<i class=\"segment h" & ending & "\"" & attributes & " style=\"left: calc(" & x_from &
-      "); width: calc((" & x_to & ") - (" & x_from & ")); top: calc(" & y & ")\"></i>"
+  ##   Line stops `--arrow-w` short of headed end, where arrowhead of `shell.html` starts.
+  ##     So line hides no point of head, and its tip meets card.
+  let (ending, start, shortening) = case arrow
+    of Arrow.None: ("", x_from, "")
+    of Arrow.Right: (" arrow-right", x_from, " - var(--arrow-w)")
+    of Arrow.Left: (" arrow-left", x_from & " + var(--arrow-w)", " - var(--arrow-w)")
+  "<i class=\"segment h" & ending & "\"" & attributes & " style=\"left: calc(" & start &
+      "); width: calc((" & x_to & ") - (" & x_from & ")" & shortening & "); top: calc(" & y &
+      ")\"></i>"
 
 
 func htmlVertical(x, y_from, y_to: string; attributes: string): string =
@@ -310,6 +337,131 @@ func addPiece(pieces: var seq[Piece]; drawn: int; a, b: Point; is_headed = false
     elif a < b: Arrow.Right
     else: Arrow.Left
   pieces.add Piece(drawn: drawn, a: min(a, b), b: max(a, b), arrow: arrow)
+
+
+func isAcross(piece: Piece): bool = piece.a.y == piece.b.y
+  ## Tell whether piece runs across figure, not down it.
+
+
+func along(piece: Piece): (Key, Key) =
+  ## Give ends of piece along its line: across for horizontal, down for vertical.
+  if piece.isAcross: (piece.a.x, piece.b.x) else: (piece.a.y, piece.b.y)
+
+
+func runsJoined(pieces: openArray[Piece]; routes: openArray[int]): seq[Run] =
+  ## Join pieces of one line that overlap or meet into runs, each with its links and arrowheads.
+  ##   `routes` gives link of each route piece draws.
+  for piece in pieces.sortedByIt(along(it)):
+    let (start, finish) = along(piece)
+    if result.len == 0 or start > result[^1].finish: result.add Run(start: start, finish: finish)
+    result[^1].finish = max(result[^1].finish, finish)
+    if routes[piece.drawn] notin result[^1].links: result[^1].links.add routes[piece.drawn]
+  for run in result.mitems:
+    run.links.sort
+    for piece in pieces:
+      let (start, finish) = along(piece)
+      if piece.arrow == Arrow.Left and start == run.start: run.is_headed_start = true
+      if piece.arrow == Arrow.Right and finish == run.finish: run.is_headed_finish = true
+
+
+func runsUncovered(
+  run: Run; covers: openArray[Run]; pieces: openArray[Piece]; routes: openArray[int]
+): seq[Run] =
+  ## Cut from run each stretch `covers` holds, so dashed line stops where solid one runs.
+  ##   Part keeps arrowhead at end it keeps, and links of `pieces` that run along it.
+  result = @[run]
+  for cover in covers:
+    var kept: seq[Run]
+    for part in result:
+      if cover.finish <= part.start or part.finish <= cover.start:
+        kept.add part
+        continue
+      if part.start < cover.start:
+        kept.add Run(start: part.start, finish: cover.start, is_headed_start: part.is_headed_start)
+      if cover.finish < part.finish:
+        kept.add Run(start: cover.finish, finish: part.finish,
+            is_headed_finish: part.is_headed_finish)
+    result = kept
+  for part in result.mitems:
+    for piece in pieces:
+      let (start, finish) = along(piece)
+      if start < part.finish and part.start < finish and routes[piece.drawn] notin part.links:
+        part.links.add routes[piece.drawn]
+    part.links.sort
+
+
+func drawingsMerged(
+  pieces: openArray[Piece];
+  routes: openArray[int];
+  showing, solid: openArray[seq[int]];
+): seq[Drawing] =
+  ## Draw each stretch of line once for each selection, so links along one line share one drawing.
+  ##   `routes` gives link of each route pieces draw; `showing` and `solid` give its selections.
+  ##   Selection draws solid where solid piece runs, and dashed on rest, so dash keeps one phase.
+  ##   Selections that draw one stretch alike, along same links, share its drawing.
+  ##     So drawing names links each selection draws along it, as `drive` reads them.
+  var
+    selections: seq[int]
+    found: Table[(Point, Point, Arrow, seq[int]), int]  # Stretch and its links, to its drawing.
+  for list in showing:
+    for selection in list:
+      if selection notin selections: selections.add selection
+  for selection in selections.sorted:
+    # Gather pieces selection shows on each line, dashed apart from solid.
+    var lines: Table[(bool, Key), array[bool, seq[Piece]]]  # Line, to dashed and solid pieces.
+    for piece in pieces:
+      if selection notin showing[piece.drawn]: continue
+      let line = if piece.isAcross: (true, piece.a.y) else: (false, piece.a.x)
+      lines.mgetOrPut(line, [newSeq[Piece](), newSeq[Piece]()])[
+        selection in solid[piece.drawn]
+      ].add piece
+
+    # Join pieces of each kind into runs, cut dashed runs where solid ones run, then draw runs.
+    for line in toSeq(lines.keys).sorted:
+      let
+        (is_across, at) = line
+        solids = runsJoined(lines[line][true], routes)
+      var runs = solids.mapIt((it, true))
+      for run in runsJoined(lines[line][false], routes):
+        for part in runsUncovered(run, solids, lines[line][false], routes): runs.add (part, false)
+      for (run, is_solid) in runs:
+        let
+          (a, b) =
+            if is_across: ((x: run.start, y: at), (x: run.finish, y: at))
+            else: ((x: at, y: run.start), (x: at, y: run.finish))
+          arrow =
+            if run.is_headed_finish: Arrow.Right
+            elif run.is_headed_start: Arrow.Left
+            else: Arrow.None
+        if (a, b, arrow, run.links) notin found:
+          found[(a, b, arrow, run.links)] = result.len
+          result.add Drawing(piece: Piece(drawn: -1, a: a, b: b, arrow: arrow), links: run.links)
+        let index = found[(a, b, arrow, run.links)]
+        if is_solid: result[index].solid.add selection else: result[index].dashed.add selection
+
+
+func routesShown(
+  links: openArray[(int, int)];
+  columns: openArray[int];
+  is_trunk, is_joinable: openArray[bool];
+  showing: openArray[seq[int]];
+): seq[Route] =
+  ## Route each link drawn along trunk of its card where selection draws other link of that trunk.
+  ##   Else link rides bus of its base, so lines out of one base leave as one line.
+  ##   `is_joinable` tells whether link of trunk may ride bus; else it keeps route `is_trunk` gives.
+  ##   Link no selection draws takes no route.
+  for at, (base, built) in links:
+    if showing[at].len == 0: continue
+    if not is_joinable[at]:
+      result.add Route(link: at, is_trunk: is_trunk[at], showing: showing[at])
+      continue
+    let
+      partners = toSeq(0..<links.len).filterIt(it != at and links[it][1] == built and
+          columns[links[it][0]] == columns[base])
+      joined = showing[at].filterIt((let selection = it; partners.anyIt(selection in showing[it])))
+      alone = showing[at].filterIt(it notin joined)
+    if joined.len > 0: result.add Route(link: at, is_trunk: true, showing: joined)
+    if alone.len > 0: result.add Route(link: at, showing: alone)
 
 
 func isSharing(ends: openArray[(int, int)]; columns: openArray[int]; a, b: int): bool =
@@ -643,22 +795,23 @@ func lanesBands(
   columns: openArray[int];
   shown: openArray[seq[int]];
   ranks: openArray[int];
+  is_trunk: openArray[bool];
   side: Side;
 ): seq[int] =
   ## Give each link lane on one side of bands: bus of its base, or trunk of its card and layer.
   ##   `shown` lists, for each selection, links it draws on this side, as index into `links`.
+  ##   `is_trunk` tells which links take trunk (`routesShown`); one link may stand twice in `links`.
   ##   Trunk gathers two or more links into one card from one layer, so they join at first exit.
   ##   Two lines meet where one selection draws links of both, and their runs down side overlap.
   ##     Run of line spans from its highest exit to its lowest entry among links drawn.
   ##   Line first takes lowest lane no line it meets holds, latest start first, to `COUNT_LANES`.
   ##     So run that starts later stands nearer cards.
   ##   Each group of lines that meet then takes lanes of fewest overlaps, then crossings shown.
-  ##     So trunk stands inside bus of its base where bus runs on past card (#1481D9).
+  ##     So lanes cross fewest lines selections show (#1481D9).
   ##     Group past `COUNT_LANINGS_MOST` choices keeps first lanes; tie keeps them too.
 
   # Name line each link runs down: trunk as (1, card, layer), bus as (0, base, 0).
   let
-    is_trunk = trunks(columns, links)
     lines = toSeq(0..<links.len).mapIt(
       if is_trunk[it]: (1, links[it][1], columns[links[it][0]]) else: (0, links[it][0], 0)
     )
@@ -817,84 +970,119 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
         htmlName(proposal, citeLinked(proposal, urls)) &
         "<span class=\"chips\">" & htmlChips(proposals, proposal) & "</span></label>"
 
-  func dashed(names: openArray[string]; chosen: openArray[int]): string =
-    ## Name proposals that draw link dashed, as attribute; empty where none does.
-    if chosen.len > 0: " data-dashed=\"" & chosen.mapIt(names[it]).join(" ") & "\"" else: ""
+  func attributesDrawn(
+    names: openArray[string]; links: openArray[(int, int)]; drawing: Drawing
+  ): string =
+    ## Name links drawing runs along, base first and comma apart, and proposals that show it.
+    result = " data-link=\"" & drawing.links.mapIt(names[links[it][0]] & " " &
+        names[links[it][1]]).join(", ") & "\""
+    if drawing.solid.len > 0:
+      result.add " data-solid=\"" & drawing.solid.mapIt(names[it]).join(" ") & "\""
+    if drawing.dashed.len > 0:
+      result.add " data-dashed=\"" & drawing.dashed.mapIt(names[it]).join(" ") & "\""
 
   func hopped(names: openArray[string]; chosen: openArray[int]): string =
     ## Name proposals whose selection shows gap, as attribute.
     " data-hop=\"" & chosen.mapIt(names[it]).join(" ") & "\""
 
-  # Name each link, base first, and give it proposals that draw it.
-  #   Its ends draw it solid, and each other one whose chain holds it draws it dashed.
+  # Give each link proposals that draw it: its ends, and each other one whose chain holds it.
   #   In bands, side holds each one that draws it there: ends and odd hops left, even right.
   let hops = hopsLinks(count, layers.links)
-  var
-    attributes, lefts, rights: seq[string]
-    showing, showing_left, showing_right: seq[seq[int]]  # Link, to selections drawing it there.
-    shown_left, shown_right = newSeq[seq[int]](count)  # Selection, to links it draws there.
+  var showing, showing_left, showing_right: seq[seq[int]]  # Link, to selections drawing it there.
   for at, (base, built) in layers.links:
     let
       chained = toSeq(0..<count).filterIt(it != base and it != built and
           (layers.is_under[built][it] or layers.is_under[it][base]))
       odd = chained.filterIt(min(hops[built][it], hops[it][base]) mod 2 == 0)
-      even = chained.filterIt(min(hops[built][it], hops[it][base]) mod 2 == 1)
-      named = " data-link=\"" & names[base] & " " & names[built] & "\" data-solid=\"" &
-          names[base] & " " & names[built] & "\""
-    attributes.add named & dashed(names, chained)
-    lefts.add named & dashed(names, odd)
-    rights.add (if even.len == 0: "" else: " data-link=\"" & names[base] & " " & names[built] &
-        "\"" & dashed(names, even))
     showing.add @[base, built] & chained
     showing_left.add @[base, built] & odd
-    showing_right.add even
-    for selection in showing_left[at]: shown_left[selection].add at
-    for selection in even: shown_right[selection].add at
+    showing_right.add chained.filterIt(it notin odd)
+
+  # Route each link for each selection, then lay out routes: orders and entries in columns.
+  #   Route takes trunk where selection draws other link of it, else bus (`routesShown`).
+  #   Link that skips layer keeps its own trunk into card, in columns (#1481D7).
   let
     is_trunk = trunksColumns(places, layers.links)
+    is_trunk_bands = trunks(layers.layers, layers.links)
     ranks = ranksEntry(layers.layers, layers.links)
-    (orders, stacks) = ordersColumns(places, layers.links, is_trunk, ranks, showing)
-    entries = entriesColumns(places, layers.links, ranks, stacks)
-    pieces = piecesColumns(places, layers.links, is_trunk, ranks, entries, orders)
-    right = toSeq(0..<layers.links.len).filterIt(rights[it].len > 0)
-    links_right = right.mapIt(layers.links[it])
-    (ranks_left, ranks_right) =
-      (ranksEntry(layers.layers, layers.links), ranksEntry(layers.layers, links_right))
-    lanes_left = lanesBands(tops, layers.links, layers.layers, shown_left, ranks_left, Side.Left)
-    lanes_right = lanesBands(
-      tops,
-      links_right,
+    routes = routesShown(
+      layers.links,
       layers.layers,
-      shown_right.mapIt(it.mapIt(right.find(it))),
-      ranks_right,
-      Side.Right,
+      is_trunk,
+      toSeq(0..<layers.links.len).mapIt(is_trunk_bands[it] and
+          places[layers.links[it][1]].column == places[layers.links[it][0]].column + 1),
+      showing,
     )
-    pieces_left = piecesBands(tops, layers.links, Side.Left, lanes_left, ranks_left)
-    pieces_right = piecesBands(tops, links_right, Side.Right, lanes_right, ranks_right)
+    (routes_left, routes_right) = (
+      routesShown(layers.links, layers.layers, is_trunk_bands, is_trunk_bands, showing_left),
+      routesShown(layers.links, layers.layers, is_trunk_bands, is_trunk_bands, showing_right),
+    )
 
-  # Draw columns: heads, links under cards, gaps where they cross, then cards.
+  func laidBands(
+    routes: openArray[Route];
+    links: openArray[(int, int)];
+    layers: openArray[int];
+    tops: openArray[Stack];
+    count: int;
+    side: Side;
+  ): seq[Piece] =
+    ## Give lanes to routes of one side of bands, and route each down its lane.
+    ##   Entry of each route ranks among links that side draws into its card (`ranksEntry`).
+    let
+      drawn = routes.mapIt(links[it.link]).deduplicate
+      ranks = routes.mapIt(ranksEntry(layers, drawn)[drawn.find(links[it.link])])
+    var shown = newSeq[seq[int]](count)  # Selection, to routes it draws on this side.
+    for at, route in routes:
+      for selection in route.showing: shown[selection].add at
+    let lanes = lanesBands(
+      tops, routes.mapIt(links[it.link]), layers, shown, ranks, routes.mapIt(it.is_trunk), side
+    )
+    piecesBands(tops, routes.mapIt(links[it.link]), side, lanes, ranks)
+
+  let
+    links_routed = routes.mapIt(layers.links[it.link])
+    (trunks_routed, ranks_routed) = (routes.mapIt(it.is_trunk), routes.mapIt(ranks[it.link]))
+    showing_routed = routes.mapIt(it.showing)
+    (orders, stacks) = ordersColumns(places, links_routed, trunks_routed, ranks_routed,
+        showing_routed)
+    entries = entriesColumns(places, links_routed, ranks_routed, stacks)
+    pieces = piecesColumns(places, links_routed, trunks_routed, ranks_routed, entries, orders)
+    pieces_left = laidBands(routes_left, layers.links, layers.layers, tops, count, Side.Left)
+    pieces_right = laidBands(routes_right, layers.links, layers.layers, tops, count, Side.Right)
+
+  func solids(routes: openArray[Route]; links: openArray[(int, int)]): seq[seq[int]] =
+    ## Give, for each route, selections that draw it solid: ends of its link.
+    routes.mapIt((let link = links[it.link]; it.showing.filterIt(it == link[0] or it == link[1])))
+
+  # Draw columns: heads, each stretch of line once, gaps where lines cross, then cards.
   result = "<div class=\"layers overview\"><div class=\"layers-columns\" style=\"--columns: " &
       $count_columns & "; --rows: " & $count_rows & "\">"
   for layer in 0..<count_columns:
     let words = if layer == 0: "needs nothing" else: "after layer " & $(layer - 1)
     result.add htmlHead(layer, words, "--column: " & $layer)
-  for piece in pieces: result.add htmlPiece(Layout.Columns, piece, attributes[piece.drawn])
-  for (point, chosen) in hopsDrawn(pieces, showing):
+  for drawing in drawingsMerged(pieces, routes.mapIt(it.link), showing_routed,
+      solids(routes, layers.links)):
+    result.add htmlPiece(Layout.Columns, drawing.piece,
+        attributesDrawn(names, layers.links, drawing))
+  for (point, chosen) in hopsDrawn(pieces, showing_routed):
     result.add htmlHop(Layout.Columns, point, hopped(names, chosen))
   for index, card in cards:
     result.add card.replace("@POSITION@", "--column: " & $places[index].column & "; --row: " &
         $places[index].row)
 
-  # Draw bands: each link down lane of its base at left, and at right where selection needs it.
+  # Draw bands: own links and odd hops down lanes at left, even hops at right, each stretch once.
   result.add "</div><div class=\"layers-bands\" style=\"height: calc(" & yBand(bottom) &
       " - var(--gap-y))\">"
   for (layer, top) in heads:
     let words = if layer == 0: "needs nothing" else: "after layer " & $(layer - 1)
     result.add htmlHead(layer, words, "top: calc(" & yBand(top) & ")")
-  for piece in pieces_left: result.add htmlPiece(Layout.Bands, piece, lefts[piece.drawn])
-  for piece in pieces_right: result.add htmlPiece(Layout.Bands, piece, rights[right[piece.drawn]])
-  for (point, chosen) in hopsDrawn(pieces_left, showing_left) &
-      hopsDrawn(pieces_right, right.mapIt(showing_right[it])):
+  for (routes_side, pieces_side) in [(routes_left, pieces_left), (routes_right, pieces_right)]:
+    for drawing in drawingsMerged(pieces_side, routes_side.mapIt(it.link),
+        routes_side.mapIt(it.showing), solids(routes_side, layers.links)):
+      result.add htmlPiece(Layout.Bands, drawing.piece,
+          attributesDrawn(names, layers.links, drawing))
+  for (point, chosen) in hopsDrawn(pieces_left, routes_left.mapIt(it.showing)) &
+      hopsDrawn(pieces_right, routes_right.mapIt(it.showing)):
     result.add htmlHop(Layout.Bands, point, hopped(names, chosen))
   for index, card in cards:
     result.add card.replace("@POSITION@", "top: calc(" & yBand(tops[index]) & ")")
@@ -983,10 +1171,18 @@ func htmlLayersAround*(
     entries = entriesColumns(places, every, ranks, stacks)
     pieces = piecesColumns(places, every, is_trunk, ranks, entries, orders)
     (ranks_left, ranks_right) = (ranksEntry(columns, links), ranksEntry(columns, farther))
-    lanes_left =
-      lanesBands(tops, links, columns, [toSeq(0..<links.len)], ranks_left, Side.Left)
-    lanes_right =
-      lanesBands(tops, farther, columns, [toSeq(0..<farther.len)], ranks_right, Side.Right)
+    lanes_left = lanesBands(
+      tops, links, columns, [toSeq(0..<links.len)], ranks_left, trunks(columns, links), Side.Left
+    )
+    lanes_right = lanesBands(
+      tops,
+      farther,
+      columns,
+      [toSeq(0..<farther.len)],
+      ranks_right,
+      trunks(columns, farther),
+      Side.Right,
+    )
     pieces_left = piecesBands(tops, links, Side.Left, lanes_left, ranks_left)
     pieces_right = piecesBands(tops, farther, Side.Right, lanes_right, ranks_right)
 
@@ -1028,6 +1224,7 @@ func htmlLayersAround*(
     )
 
   # Draw columns, every layer between first and last, empty ones by head alone, gaps at crossings.
+  #   Each stretch of line draws once; solid one covers dashed one along it.
   var shown: seq[string]
   for at, box in boxes: shown.add htmlBox(proposals, layers, box, is_this = at == 0, urls)
   result = "<div class=\"layers static\"><div class=\"layers-columns\" style=\"--columns: " &
@@ -1035,9 +1232,13 @@ func htmlLayersAround*(
   for column in 0..<count_columns:
     result.add htmlHead(first + column, wordsColumn(boxes, first + column, bases),
         "--column: " & $column)
-  for piece in pieces:
+  for drawing in drawingsMerged(
+    pieces, toSeq(0..<every.len), every.mapIt(@[0]), toSeq(0..<every.len).mapIt(
+      if it < links.len: @[0] else: @[]
+    )
+  ):
     result.add htmlPiece(
-      Layout.Columns, piece, if piece.drawn >= links.len: " data-farther" else: ""
+      Layout.Columns, drawing.piece, if drawing.dashed.len > 0: " data-farther" else: ""
     )
   for (point, _) in hopsDrawn(pieces, every.mapIt(@[0])):
     result.add htmlHop(Layout.Columns, point, "")
@@ -1050,8 +1251,14 @@ func htmlLayersAround*(
       " - var(--gap-y))\">"
   for (layer, top) in heads:
     result.add htmlHead(layer, wordsColumn(boxes, layer, bases), "top: calc(" & yBand(top) & ")")
-  for piece in pieces_left: result.add htmlPiece(Layout.Bands, piece, "")
-  for piece in pieces_right: result.add htmlPiece(Layout.Bands, piece, " data-farther")
+  for drawing in drawingsMerged(
+    pieces_left, toSeq(0..<links.len), links.mapIt(@[0]), links.mapIt(@[0])
+  ):
+    result.add htmlPiece(Layout.Bands, drawing.piece, "")
+  for drawing in drawingsMerged(
+    pieces_right, toSeq(0..<farther.len), farther.mapIt(@[0]), farther.mapIt(newSeq[int]())
+  ):
+    result.add htmlPiece(Layout.Bands, drawing.piece, " data-farther")
   for (point, _) in hopsDrawn(pieces_left, links.mapIt(@[0])) &
       hopsDrawn(pieces_right, farther.mapIt(@[0])):
     result.add htmlHop(Layout.Bands, point, "")

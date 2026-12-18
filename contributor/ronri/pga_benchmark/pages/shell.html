@@ -357,7 +357,8 @@ figure.figure figcaption { color: var(--muted); font-size: 0.86rem; }
 span.none { color: var(--muted); }
 table.proposals td:nth-child(2) { min-width: 12rem; }
 table.proposals th, table.proposals .chip { white-space: nowrap; }
-.layers { position: relative; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.layers { position: relative; font-size: 13px; line-height: 18px; color: var(--ink-2);
+  --arrow-w: 7px; }
 .layers-columns { position: relative; isolation: isolate; --gap-x: 56px; --gap-y: 12px;
   --card-h: 64px; --head-h: 40px;
   --card-w: calc((100% - (var(--columns) - 1) * var(--gap-x)) / var(--columns));
@@ -403,8 +404,10 @@ body:has(.pick:checked) .layers.overview .node { opacity: 0.4; }
 .layers .segment[data-farther] { border-style: dashed; color: var(--muted); }
 .layers .segment.arrow-right::after, .layers .segment.arrow-left::after { content: "";
   position: absolute; top: -5px; width: 0; height: 0; border-block: 4px solid transparent; }
-.layers .segment.arrow-right::after { right: 0; border-left: 7px solid currentColor; }
-.layers .segment.arrow-left::after { left: 0; border-right: 7px solid currentColor; }
+.layers .segment.arrow-right::after { right: calc(0px - var(--arrow-w));
+  border-left: var(--arrow-w) solid currentColor; }
+.layers .segment.arrow-left::after { left: calc(0px - var(--arrow-w));
+  border-right: var(--arrow-w) solid currentColor; }
 @media (max-width: 1127px) { .layers-columns { --gap-x: 32px; } }
 @media (max-width: 1055px) { .layers-columns { --card-h: 94px; } }
 @media (max-width: 860px) {
