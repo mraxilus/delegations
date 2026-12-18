@@ -21,6 +21,8 @@
 ##   Each call takes declaring type (`initTypeId(User)`); `TypeId[User]` fails at caller (IV.1).
 ##     Cost: each of four calls keeps second overload that only refuses, with `User` as example.
 ##     Cost: pragma `typeid` and type `TypeId` differ only in case of first letter, which Nim reads.
+##   Bare constructor `TypeId[User]()` gives nil ID, case `nil` of `valid.yml` (#1473D2).
+##     Cost: careless call makes nil ID; Nim runs field default at build time, so none is new.
 ##   Each build error is one error of Nim, at line of caller, as ruling of #1454D6 asks.
 ##     It says what is wrong, then how to fix it.
 ##     Prefix that breaks section Type Prefix fails at its own text (`typeid` macro).
