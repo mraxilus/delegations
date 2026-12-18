@@ -15,9 +15,10 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $opt
 ##
 ##   Rejected:
 ##     One testament target per suite.
-##       I.e. thirty compiles of one standard library (PROVENANCE.md, Figures).
-##     Same targets run in parallel, which costs twice joined time on four cores and interleaves
-##         output.
+##       I.e. one compile of standard library per suite, about ten times joined compile
+##           (PROVENANCE.md, Figures).
+##     Same targets run four at once, which compile in about three times joined time on four
+##         cores, and interleave output.
 ##     Testament's `joinable` megatest, which `pattern` never reads.
 ##   Cost: compile error in one suite, or exception raised outside `test`, stops every suite.
 
