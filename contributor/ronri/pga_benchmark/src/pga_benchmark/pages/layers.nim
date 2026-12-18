@@ -31,7 +31,8 @@
 ##     So line two links share always shares base, or card and layer of bases.
 ##   Link leaves card 9 px over its middle, and enters 7 px under it.
 ##     Link from base in same row enters 9 px over middle, so it runs straight (#1481D5).
-##     Each layer farther enters 12 px lower, under its own arrowhead (#1481D7).
+##     Each layer farther enters 12 px higher, under its own arrowhead (#1481D7). It skips, so its
+##     link rises from gap under row, and higher entry keeps that rise past jog (#1481D5).
 ##   Lines of one gap stand 6 px apart, centred 4 px left of its middle, so arrowhead keeps room.
 ##     Gap tries every order of its lines, and keeps first of least cost (intended).
 ##       Score of order counts lines shared by links that share no end, then crossings.
@@ -54,7 +55,7 @@
 ##     Trunk joins two or more at first exit (#1481D6). Lanes stand 8 px apart, nearest 20 px
 ##     from cards, so arrowhead has room to turn in. Gutter of 40 px on each side holds three.
 ##     Links into one card from one layer enter at one height, under one arrowhead (#1481D4).
-##     Each layer farther enters 12 px lower, under its own (#1481D7).
+##     Each layer farther enters 12 px lower, under its own (#1481D7), since lanes come down.
 ##     Cost: past three, lines share outer lane, and `drive` fails where their links meet.
 ##     Cost: gutters take 80 px of width from cards, at 860 px and below.
 ##   Cost: card names proposal by directory, as `Basis set forms`; whole title reads on hover.
@@ -376,15 +377,16 @@ func trunksColumns(places: openArray[Place], links: openArray[(int, int)]): seq[
 func entriesColumns(
   places: openArray[Place]; links: openArray[(int, int)]; ranks: openArray[int]
 ): seq[Level] =
-  ## Place where each link enters its card: each layer farther `SPACING_ENTRY` px under nearest.
+  ## Place where each link enters its card: each layer farther `SPACING_ENTRY` px over nearest.
   ##   Nearest enters level with exit of base of its row, so it runs straight, else under middle.
+  ##   Farther layer skips, so its link rises from gap under row; higher entry keeps rise long.
   var is_straight = newSeq[bool](places.len)
   for (base, built) in links:
     if places[built].column == places[base].column + 1 and places[built].row == places[base].row:
       is_straight[built] = true
   for at, (base, built) in links:
     let first = if is_straight[built]: -EXIT_ABOVE else: ENTRY_BELOW
-    result.add levelCentre(places[built].row, first + SPACING_ENTRY * ranks[at])
+    result.add levelCentre(places[built].row, first - SPACING_ENTRY * ranks[at])
 
 
 func verticalsColumns(
