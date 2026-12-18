@@ -2738,7 +2738,7 @@ on C copies through a temporary, and `noinit`, which leaves the default built on
 demo. The check fails at one multivector of the project's own code for each object. One that a
 function of the library builds is counted apart and reported, and never bound. That count above zero
 also shows that the wrapper saw multivectors at all. The calls of a still frame in `counted.ts` hold
-each template, and the copies of a fill of the pool strip hold `colour`.
+each template, and the copies of a fill of the pool strip hold `colour` and the strip's return.
 
 Over 3 frames at 5,038 objects the check reads 1,467 multivectors of the project and 7,605 of the
 library. On `64efd55d`, which adds the check to the page of `28c559ae`, it reads 16,581 and 7,605.
@@ -2812,11 +2812,10 @@ against 144 to 158. A turn and a frame build take 0.93 to 0.94 ms, against 0.86 
 
 Verified by `suites.nim`: placing charges the placing side on each of its seven exits, and a stretch
 that leaves early fails to build. Verified by driven check: a still frame under the largest demo
-copies fewer values than the scene has objects. It also builds fewer multivectors than the scene
-has objects. Verified by `suites.nim`: a geometry read by handle refuses a write, on both backends.
+copies fewer values than the scene has objects. It also builds fewer multivectors than the scene has
+objects. Verified by `suites.nim`: a geometry read by handle refuses a write, on both backends.
 Verified by a read of the emitted code on 2026-10-04: no `nimCopy` stands in the six operators,
-`addRing` or `addDisc` on the JavaScript backend. On the C backend each operator is three field
-stores with no fill.
+`addRing` or `addDisc` on JavaScript. On C each operator is three field stores with no fill.
 
 Verified by a read of the emitted code of the suite and probes on 2026-10-24. On C, `geometryAt`
 returns a pointer, and a `block` copies through a temporary. On JavaScript, a `lent` func builds its
@@ -4791,7 +4790,8 @@ the cyclic redundancy check, Lempel–Ziv–Welch and model-view-projection.
 - browser scripts and `shell.html` use snake_case for data bindings and camelCase for callables.
 
 The six overlay exports for each frame answer from module flat buffers. An array literal handed to
-an `openArray` parameter is a `new Float32Array` for each call, so the fills are templates.
+an `openArray` parameter is a `new Float32Array` for each call, so the fills are templates. The pool
+strip answers from one too, since a kept `seq` copies each float as it returns, 15,121 a fill.
 
 The `pga` library is unmodified by request. There is one substantive deviation. `pga.nim:28` asserts
 that its own module doc is the source of truth for names, which makes the notation trap easy to fall
