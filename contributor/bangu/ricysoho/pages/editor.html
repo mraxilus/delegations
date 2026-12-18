@@ -335,7 +335,9 @@ button.count:hover { text-decoration: underline; }
   margin-bottom: 4px; }
 .frames-top b { font: 600 12px var(--sans); color: var(--ink); }
 .frames canvas { display: block; width: 100%; height: 74px; }
-.frames-legend { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.frames-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px;
+  margin-top: 4px; }
+.frames-legend > * { white-space: nowrap; }
 .frames-legend b { font-weight: 600; color: var(--ink); }
 .palette { position: absolute; top: 72px; left: 50%; transform: translateX(-50%);
   box-sizing: content-box; width: min(640px, calc(100% - 32px)); max-height: calc(100vh - 104px);

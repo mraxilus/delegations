@@ -5735,6 +5735,7 @@ const  # lo stodi pe le pixra be le liste be lo temci be lo pixra to `#1489` toi
   MS_AXIS_LEAST = 1000.0 / 30.0 / SHARE_MARK_LEAST
     ## le traji cmalu temci be le dizlo to `ms` toi
   DECADES_LOG = 3.0  ## le klani be lo dekto pe le logji be le frano
+  HEIGHT_LABEL = 10.0  ## le ni gapru be pa linji be lo cmene be lo lerpoi to `px` toi
   COLOURS_BAND: array[Band, cstring] = [cstring("--speed-fast"), "--speed-good",
       "--speed-fair", "--speed-poor"]
     ## le cmene be le skari pe ro klesi be le sutra ne'i `pages/editor.html`
@@ -5802,12 +5803,18 @@ proc curveDrawn*() =
     else: height - share_below * height
 
   # ro lerpoi cu katna linji gi'e ponse le cmene be ri
+  #   .i pa cmene poi pencu le cmene poi lidne cu zvati pa drata linji to `rowsLabel` toi
   context.font = cstring("9px " & $styled("--mono"))
   context.textBaseline = cstring("top")
   context.lineWidth = 1
+  var (lefts, widths) = (newSeq[float](), newSeq[float]())
   for mark in MARKS:
     if mark.ms > ms_full: break
-    let x = round(abscissa(mark.ms)) + 0.5
+    lefts.add round(abscissa(mark.ms)) + 2.5
+    widths.add context.measureText(cstring(mark.label)).width.to(float) + 2.0
+  let rows = rowsLabel(lefts, widths)
+  for k in 0..<rows.len:
+    let (mark, x) = (MARKS[k], lefts[k] - 2.0)
     context.strokeStyle = styled(COLOURS_BAND[mark.band])
     context.fillStyle = context.strokeStyle
     discard context.setLineDash([3, 3])
@@ -5815,7 +5822,7 @@ proc curveDrawn*() =
     discard context.moveTo(x, 0)
     discard context.lineTo(x, height)
     discard context.stroke()
-    discard context.fillText(cstring(mark.label), x + 2.0, 1.0)
+    discard context.fillText(cstring(mark.label), x + 2.0, 1.0 + float(rows[k]) * HEIGHT_LABEL)
   discard context.setLineDash(newSeq[int]())
 
   # le linji cu se pixra ta'i pa pagbu ca ro klesi be le sutra

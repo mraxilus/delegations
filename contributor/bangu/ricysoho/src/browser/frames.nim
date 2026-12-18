@@ -121,3 +121,18 @@ func oneInHundred*(shares: array[BUCKETS, float]): float =
   for k in countdown(BUCKETS - 1, 0):
     if shares[k] >= 0.01: return float(k) * MS_BUCKET
   0.0
+
+
+func rowsLabel*(lefts, widths: openArray[float]): seq[int] =
+  ## le linji be ro cmene be lo lerpoi poi `lefts` .e `widths` cu stuzi ke'a
+  ##   .i pa cmene cu zvati le traji cmalu linji poi no drata cmene be ke'a cu pencu ke'a
+  ##   .i se ki'u bo re cmene be pa linji na pencu
+  ##   .i ro cmene cu se porsi le stuzi be vo'a
+  ##   .i ki'u bo pa cmene poi lidne cu pritu le romoi cmene be pa linji
+  var rights: seq[float]  # le pritu stuzi be le romoi cmene be ro linji
+  for k in 0..<lefts.len:
+    var row = 0
+    while row < rights.len and rights[row] > lefts[k]: inc row
+    if row == rights.len: rights.add 0.0
+    rights[row] = lefts[k] + widths[k]
+    result.add row
