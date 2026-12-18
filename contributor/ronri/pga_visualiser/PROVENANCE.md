@@ -589,6 +589,9 @@ table gives, and no count of the other span moved. Verified by a break on purpos
 no slide where the eye stands still. Each check of a still frame failed, 185 calls against 190.
 Assumed: each fault still reads over its baseline, as each stand-in only adds work.
 
+Verified by a break on purpose, 2026-12-18, with the extent derived in each hover step. Each check
+of a drag failed, 220 calls against 190, with 13 functions apart.
+
 ## Browser front-end
 
 **The page is one self-contained file.** It opens from `file://`, or from an artefact host that
@@ -1373,8 +1376,8 @@ overlay reads the extent of the frame. Nothing in the pipeline asks whether anyt
 
 **Frame consistency over work savings: every frame does the same work, still or moving.** The page
 is a stress test of the reference library, so as the library gets faster, the page gets faster.
-Every frame runs the library for the whole scene, and no result of the library is kept across
-frames. A kept result hides what the library costs.
+Every frame runs the library for the whole scene, and no frame skips work of the library for a
+result kept from the frame before. A kept result hides what the library costs.
 
 The project adds no work beyond what the frame needs. Each library call runs once in a frame for
 what needs it, and the own copies, conversions, allocations and glue stay lean. A speed-up of the
@@ -1385,8 +1388,18 @@ moved. A still frame then reads cheaper than the work it stands for.
 
 **A count holds each frame to the work of the library.** A still frame with nothing picked asks it
 for 190 calls, no fewer and no more (`counted.ts`). A turn, a dolly and a pan each ask what the
-still frame at their pose asks, with a line and without. Each pair starts after the UI tick, which
-asks the library for camera readings. Unverified: a hold that moves the camera, and a real gesture.
+still frame at their pose asks. They do so as the scene opens, with a line, and with a point or a
+plane picked on a page of its own. Each pair starts after the UI tick, which asks the library for
+camera readings. The dolly steps in where nothing is picked, and back where something is, since a
+step in breaks the framing of a plane picked.
+
+**A real drag asks what a still frame of the same drag asks.** The mouse presses on empty space,
+then turns or pans the camera through `pointer.ts`, on a page of its own. Each frame of the drag is
+set against a frame where the button stays down and the mouse stands, at the pose the drag reached.
+Hover is hidden in both, so the two frames differ by motion alone. A still frame with the button up
+picks hover under a resting mouse, 37 calls at the opening scene, which a drag hides by design.
+Unverified: a held key and the wheel, which move the camera inside the frame, a touch drag, and a
+move that the aim answers.
 
 The rule keeps sharing within one frame. The stance is read once and handed to every reader, each
 object is placed once, and every reader of the frame reads that placement. `MARKER_SHAPED` hands a
@@ -1398,6 +1411,17 @@ extent of the overlay and the marker that the frame before shaped (`SETTINGS_OVE
 the same camera and viewport shares it. Where the camera stands as the build left it, the overlay
 takes the extent of the build at its own pixel height (`camera.atHeight`). So the stance is read,
 and the algebra twins derived, once in the frame.
+
+**The hover step derives the extent only where it picks.** The step runs before the build, so at a
+camera that stands as the last build left it, it takes the extent of that build. Each frame still
+derives the extent once, in its build. While the camera moves, nothing is hovered, so the step
+derives nothing (`interaction.isHoverPicking`). Rejected: a derivation in each hover step. It asks
+the library again for the view of a moved camera, 30 calls in each frame of a drag.
+
+Measured on 2026-12-18 by a probe that is not kept, at the opening scene. It ran on the counted
+build: Chromium 153.0.8010.12, its optimiser off, and Nim 2.4.4. A frame of a mouse drag asks the
+library for 190 calls and copies 537 values, where a still frame copies 525. With the derivation
+in each hover step, it asked for 220 calls and copied 734.
 
 **A reader between two frames reads the placements of the last frame.** Pointer events land between
 frames. After an edit that no frame has placed yet, `placeStamped` places only the handles that the
