@@ -100,7 +100,7 @@ const CITATIONS*: array[Rule, string] = [
   Rule.OutlineDoc: "VI.2",
   Rule.SummaryDoc: "VI.1",
   Rule.VerbDoc: "VI.1",
-  Rule.WidthSentence: "VI.2",
+  Rule.LinesSentence: "VI.2",
   Rule.ValueMessage: "IV.4",
   Rule.BracesInterpolation: "STYLE.md §3",
   Rule.EchoMessage: "IV.4",

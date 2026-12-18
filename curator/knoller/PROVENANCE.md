@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | f48e907e35379c75 |
+| Rules   | e944bbb503ad5941 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect. It holds the fixers of `koch fix`
@@ -613,7 +613,7 @@ together.
 - The library holds no conversion candidate and no needless group, so neither pass asks a
   compiler there.
 - So the fast class is every other rule. Its standard run takes about 0.46 s with the pass of
-  `sentence-width` (below), and no expensive pass fits in what is left of 1 s.
+  `sentence-lines` (below), and no expensive pass fits in what is left of 1 s.
 - No rule is experimental. A new rule waits in that class while the curator projects break it.
   Each of their findings blocks each branch of the root curator (`CURATOR.md`, duty 3).
 
@@ -628,7 +628,7 @@ load of one minute after each run is 1.39 to 2.21.
   3.05, 3.33 and 3.10 s. The method is the same, and the load was 1.58 to 1.89. So the limit of 1 s
   holds for the release build alone, and the README builds it so.
 
-**`sentence-width` is fast, since the standard run takes its pass within the spread of runs.**
+**`sentence-lines` is fast, since the standard run takes its pass within the spread of runs.**
 Three release builds of knoller take the standard run on the PGA library at `681633c` of
 `mraxilus/replications`. One is `main` at `bdb400d54`, with a bound of 100 characters on a
 sentence. One is `d8f4030f2`, with the bound of two lines (`## Sentences`). The third is a probe
@@ -658,8 +658,8 @@ is 1.56 to 1.72.
   figure.
 - The bound of characters runs faster than no pass, by 41 and 4 ms, though it runs the pass. So a
   difference of that size is noise of the machine, and not a cost of either bound.
-- The build of `main` prints 3 findings of `sentence-width` on the library, and each other build
-  prints none.
+- The build of `main` prints 3 findings of the bound of characters on the library, and each other
+  build prints none.
 - The standard run takes about 0.46 s here, and 0.685 s at `40b017fe` above. The machine, the load
   and the code differ, so the two figures form no pair.
 
@@ -3090,7 +3090,7 @@ two spaces past where `TODO:` starts, and a continuation four.
 - The `-` of a bullet is text of its line too. So a continuation of a bullet stands four spaces past
   the `-`, and two past the text after it.
 - A sentence takes at most two lines, so that a continuation stays rare, as the Architect ruled on
-  #1490. The rule `sentence-width` reads it (`## Sentences`). Where a move would widen a line past
+  #1490. The rule `sentence-lines` reads it (`## Sentences`). Where a move would widen a line past
   `LINE_MAX`, the fixer leaves the comment for the hand, and the hand splits the line.
 - Rejected: a nuance past each leading tag, as the ruling on tags of rule 3 of #443 read it. A
   nuance then hung off the width of its tag, and the Architect wants one step under any line.
@@ -3514,7 +3514,7 @@ every language.
 
 ## Sentences
 
-**A sentence of a comment takes at most two lines (VI.2).** The rule `sentence-width` reports each
+**A sentence of a comment takes at most two lines (VI.2).** The rule `sentence-lines` reports each
 sentence of three lines or more at its first line, with its count of lines. It has no fix, so the
 hand splits each such sentence, as the Architect ruled on #1235 (D5 b). Each line keeps the bound
 of 100 characters, which `line-width` holds (X.1).
@@ -3522,16 +3522,11 @@ of 100 characters, which `line-width` holds (X.1).
 - The Architect ruled on #1490 (D1 b) that the bound of 100 holds the width of a line, and not the
   characters of a sentence. So a sentence of two short lines passes, whatever its count of
   characters. Two lines keep a continuation rare (VI.2), since each sentence wraps once at most.
-- The text of VI.2 still bounds a sentence by 100 characters. So the rule and the charter disagree
-  until the root curator changes that text (#1493).
 - Rejected: no bound on a sentence, with the bound of a line alone. Then nothing keeps a
   continuation rare.
 - Rejected: a bound of 100 characters on the text of a sentence, with its lines joined. The ruling
   on #1490 (D1 b) replaced it, since it reported sentences of two short lines. The table below
   gives what each bound reports.
-- The name keeps the word `width` of the old bound, since `findings.nim` of `curator/audit` names
-  the member `Rule.WidthSentence`. A new name waits for one pull request of the root curator that
-  changes both (#1493).
 - A sentence runs over the prose lines of one comment, as comment form reads them
   (`linesStepless` of `outlines.nim`). It opens at the start of a claim. It ends at a line that ends
   a sentence (`isSentenceEnd`), or that opens a list with `:` or `…`. It ends too before a bullet,
@@ -3582,7 +3577,8 @@ of 100 characters, which `line-width` holds (X.1).
 - Counted on the tree of `1831307a1`, 2026-12-18, by the command line. It is built at `bdb400d54`
   for the bound of characters, and at `1831307a1` and `3fc1a2492` for the bound of lines. Both
   builds of the bound of lines give each count of the table. Each run takes
-  `--check --rules:sentence-width` over `contributor`, `curator` and `koch.nim`.
+  `--check` with this rule alone (`--rules:sentence-width` in those builds), over `contributor`,
+  `curator` and `koch.nim`.
 - The command line reads `ricysoho`, and the static pass reads no sentence there, since it keeps
   its own language (`isProseOwn` of `curator/audit`).
 

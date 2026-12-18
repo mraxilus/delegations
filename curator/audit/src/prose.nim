@@ -4,18 +4,18 @@
 ##     Verb opening each doc (VI.1).
 ##     Form of each comment (VI.10).
 ##     Period closing summary of each doc (VI.1).
-##     Width of each sentence of comment (VI.2).
+##     Lines of each sentence of comment (VI.2).
 ##   Articles are found, reported and fixed in Nim by knoller (`articles.nim`).
 ##     Nim source takes its check whole, which reads comments as its fixer does.
 ##     Comments of every other syntax are read here and passed to same check.
 ##     So each kind reports in same words, with article `toFinding` cites.
 ##   Verb of doc is read by knoller (`verbs.nim`) in Nim alone, since it places docs of Nim alone.
-##   Form of comment, summary of doc and width of sentence are read by knoller.
+##   Form of comment, summary of doc and lines of sentence are read by knoller.
 ##     Its modules are `claims.nim`, `outlines.nim` and `sentences.nim`.
 ##     They are read in Nim alone, off fenced lines, as `koch fix` reads them.
 ##     They join ahead of rest of step 4 of issue #443.
 ##       Form and summary join as Architect ruled (`D1 a` there).
-##       Width of sentence joins as #1272 asks.
+##       Lines of sentence join as #1272 asks, with bound of two lines (#1490).
 ##     Outline of doc (VI.2), which `checkOutlines` reports beside summary, waits with that step.
 ##     Step 4 runs `checkFormatting` of tree, which reads these rules and fence.
 ##       It drops `checkSentencesUnfenced` then, or each finding of these reports twice.
@@ -48,7 +48,7 @@ import ./[comments, findings, kinds, prose_own]
 func checkSentencesUnfenced(path, source: string; is_own: bool): seq[Report] =
   ## Report each claim of comment off its form (VI.10), off fenced lines.
   ##   Each summary of doc running on with no period counts too (VI.1).
-  ##   So does each sentence past `LINE_MAX` without its longest code string (VI.2).
+  ##   So does each sentence of more than two lines, line of code string alone aside (VI.2).
   ##   Report backticks alone where comments keep their own language.
   ##   Fence fix cannot read is reported in their place.
   let fence = source.fence
@@ -69,7 +69,7 @@ func checkProse*(path, source: string; syntax: Syntax): seq[Finding] =
   ##   Report both outside project keeping its own prose.
   ##   Report each comment of Nim off its form, and each summary of its doc running on with no
   ##       period.
-  ##   Report each sentence of comment of Nim past width.
+  ##   Report each sentence of comment of Nim past two lines.
   let is_own = path.isProseOwn
   if syntax != Syntax.Nim:
     if is_own: return
