@@ -358,6 +358,12 @@ suite "Internal: Typed Identifier":
     check SUFFIX_EXAMPLE.flaw(User) == some(Flaw.PrefixOther)  # Type Prefix: type of ID
 
 
+  test "bare constructor gives nil ID, and only maker gives new one":
+    check $TypeId[User]() == "user_" & '0'.repeat(LENGTH_SUFFIX)  # `valid.yml`: nil
+    check TypeId[User]() == default(TypeId[User])  # `valid.yml`: nil
+    check initTypeId(User) != TypeId[User]()  # Compatibility with UUID
+
+
   test "identifier of one type where other is asked fails build":
     var id = TypeId[User]()
     check compiles((id = TypeId[User]()))  # Type Prefix: type of ID
