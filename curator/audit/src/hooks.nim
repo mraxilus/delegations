@@ -656,8 +656,10 @@ const  #  TODO: Document.
     ##   Prediction of critic is optional (6975216328).
     ##   Resolver marks prediction, so it takes none.
   HEADING_PREDICTION* = "## Prediction"  ## Open block that predicts subagent, as its heading.
-  HELP_AGENT* = "end this turn with block as its last message, then call again in next turn"
+  HELP_AGENT* = "start short background timer, end this turn with block as its last message, " &
+    "then call again when timer wakes next turn"
     ## Tell delegate whose call `agent` refuses how block comes to serve that call (#1501).
+    ##   Timer starts next turn, since turn that ends with block wakes on nothing else.
   LABEL_SUBAGENT = "**Subagent:**"
     ## Open line of block whose first word after it names kind of call that block serves
     ##   (7017187857).
