@@ -3259,6 +3259,20 @@ articles.
   the 14,101 docs of the tree at `815ec08c`, outside `ricysoho`. Each word that is common as a
   command stays on it. A scratch program read the seed on 2026-12-06, over the files that git
   lists.
+- Common English verbs widen the list, as the Architect asked on #1476. So a doc passes that opens
+  with a verb that no doc of the tree used, as `Borrow` or `Populate` do. The curator wrote them on
+  2026-12-18, from two sources. One is the first words of the docs of the standard library of Nim
+  2.4.4, with the ending of the third person cut. The other is common usage.
+- Each verb in `-ize` stands beside its twin in `-ise`, as `initialize` and `initialise`, since the
+  tree writes both spellings. `resize` has no twin, since `size` is no ending.
+- Rejected for the widening: a verb that opens a noun phrase in most of its docs, as for the seed.
+  In the docs of the standard library of Nim 2.4.4, `Slice` opens 8 of 8 so, and `Dereference` 2
+  of 2. In the docs of the tree at `815ec08c`, `Claim`, `Couple`, `Guide`, `Limit` and `Tie` open
+  noun phrases in most of theirs. A scratch program found these docs on 2026-12-18, and the
+  curator read each one by hand.
+- Rejected too: a verb that opens a noun or adjective phrase more often than a command in common
+  usage. `Stream`, `Coordinate`, `Mask`, `Lower` and `Empty` are such verbs. No doc of either
+  source opens with these words, so the curator judged each by hand, with no count.
 - Rejected: a word that opens a noun phrase in most of its docs. A doc that opens with such a word
   names a value. At `815ec08c`, `Help` does so in 37 of 41 docs, `Index` in 35 of 47 and `Seed`
   in 27 of 27. A scratch program counted them on 2026-12-06.
@@ -3280,6 +3294,8 @@ articles.
   the root.
 - Verified by `suites/test_verbs.nim`, `suites/test_parts.nim` and `suites/test_chain.nim`: the
   reader, and the rule with its word, its column in runes, its help and its mode.
+- Verified by `suites/test_verbs.nim`. The verbs of #1476 and each twin in `-ise` stand on the list
+  there, and each rejected word stays off it.
 - Cost: a word that is a verb and a noun passes as either, as `Name` or `Report`. Reading holds
   that it states a purpose.
 - Cost: a verb that is not on the list is reported. The list grows by a pull request of knoller.
