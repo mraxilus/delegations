@@ -1,4 +1,8 @@
-## Report each sentence of comment whose text passes `LINE_MAX` characters (VI.2).
+## Report each sentence of comment that takes more than `LINES_SENTENCE_MAX` lines (VI.2).
+##   Bound is on lines, and not on characters of joined text, as Architect ruled (`D1 b` of #1490).
+##     Bound of `LINE_MAX` holds width of each line, which `line-width` checks (X.1).
+##     So sentence of short lines passes, whatever count of its characters.
+##     Two lines keep continuation rare (VI.2), since each sentence wraps once at most.
 ##   Rule has no fix, so hand splits each such sentence, as Architect ruled (`D5 b` of #1235).
 ##   Sentence runs over prose lines of one comment, as comment form reads them (`linesStepless`).
 ##     It opens at claim start.
@@ -10,11 +14,10 @@
 ##       Abbreviation ends none, as `e.g.` does not, and nor does reference, as `p. 55` or
 ##           `et al. 2023` (`ABBREVIATIONS_REFERENCE`).
 ##       Mark after period ends none, so range `0 .. 22` stays whole.
-##   Length counts visible characters of joined text (`width` of `form.nim`).
-##     Marker of comment, step and bullet marker stand aside.
-##   Sentence passes where it fits once its longest code string is removed (`D1 b` of #1272).
-##     Code string is span in backticks or URL.
-##     So one code string may make sentence long, as one token may make line wide (`form.nim`).
+##   Sentence takes each line that holds part of it, so line holding two sentences counts in both.
+##   Line holding code string alone counts as no line of sentence (`isCodeString`).
+##     Code string is span in backticks or URL, as for bound of characters (`D1 b` of #1272).
+##     So long code string on line of its own forces no report.
 ##   Where comments keep their own language, rule reads no sentence (`D3 a` of #1235).
 ##     Caller decides (`chain.nim`).
 ##   Rule is fast (`rules.nim`), so static pass of `curator/audit` reads it (`prose.nim` there).
@@ -23,21 +26,29 @@
 ##     So two claims read as one sentence where hand closed first with no mark.
 ##   Cost: mark inside line before lowercase word, as `etc. and`, ends no sentence there.
 ##   Cost: code in doc outside fence reads as prose, so it joins sentence of line below it.
+##   Cost: code string beside word on its line counts that line.
+##     Hand then moves word, or code string to line of its own.
 
 {.experimental: "strictFuncs".}
 
 import std/[options, sequtils, strutils]
 from std/unicode import isUpper, runeAt
-import ./[form, outlines {.all.}, reports]
+import ./[outlines {.all.}, reports]
 
 
-type Sentence = object  ## Define one sentence of comment: where it opens, and its joined text.
+type Sentence = object
+  ## Define one sentence of comment: where it opens, its joined text, and lines it takes.
   line: int  ## Locate line sentence opens on, zero-based.
   first: int  ## Locate byte offset on that line where sentence opens.
   text: string  ## Hold text of its lines, joined with one space.
+  count_lines: int  ## Count lines that hold part of it, each line of code string alone aside.
 
-const  #  Give help of report, and characters that open sentence inside line.
-  HELP_SENTENCE = "split the sentence, so that each part fits in " & $LINE_MAX & " characters"
+const  #  Give bound and help of report, and characters that open sentence inside line.
+  LINES_SENTENCE_MAX = 2  ## Bound lines that one sentence takes (`D1 b` of #1490).
+  HELP_SENTENCE = "split the sentence, so that each part takes at most " & $LINES_SENTENCE_MAX &
+    " lines"
+  MARKS_CODE_CLOSING = {'.', ',', ';', ':', '!', '?', ')'}
+    ## List marks that may close line after its code string.
   CHARS_OPENING = {'"', '*', '`'} + Digits
     ## List characters besides capital that open sentence after mark inside line.
   ABBREVIATIONS_REFERENCE = ["al", "cf", "eq", "fig", "p", "pp", "vs"]
@@ -77,12 +88,13 @@ func splitSentences(text: string): seq[(int, string)] =
   if first < text.len: result.add (first, text[first .. ^1])
 
 
-func widthCode(text: string): int =
-  ## Count characters of longest code string of text, i.e. span in backticks or URL; `0` where none.
-  for span in text.quotes:
-    if text[span.a] == '`': result = max(result, text[span].width)
-  for token in text.splitWhitespace:
-    if "://" in token: result = max(result, token.width)
+func isCodeString(text: string): bool =
+  ## Decide whether text holds code string alone, i.e. one span in backticks or one URL.
+  ##   Opening bracket before it and closing marks after it (`MARKS_CODE_CLOSING`) stand aside.
+  let bare = text.strip(trailing = false, chars = Whitespace + {'('}).strip(
+      leading = false, chars = Whitespace + MARKS_CODE_CLOSING)
+  if bare.len > 1 and bare[0] == '`' and bare[^1] == '`': return bare.count('`') == 2
+  "://" in bare and not bare.anyIt(it in Whitespace)
 
 
 func sentences(c: Comment): seq[Sentence] =
@@ -112,6 +124,7 @@ func sentences(c: Comment): seq[Sentence] =
       text = ""
       starts: seq[int]  # Byte offset in `text` where each line of run opens.
       skips: seq[int]  # Bytes of bullet marker each line of run opens with, none past first.
+      codes: seq[bool]  # Whether each line of run holds code string alone.
     for i in run:
       let
         text_line = c.lines[i].text.strip(leading = false)
@@ -119,32 +132,35 @@ func sentences(c: Comment): seq[Sentence] =
       if text.len > 0: text.add ' '
       starts.add text.len
       skips.add skip
+      codes.add text_line[skip..^1].isCodeString
       text.add text_line[skip..^1]
     for (first, part) in text.splitSentences:
-      var k = starts.high
+      var (k, last) = (starts.high, starts.high)
       while starts[k] > first: dec k
+      while starts[last] > first + part.len - 1: dec last
       let l = c.lines[run[k]]
       result.add Sentence(
         line: l.line,
         first: l.marker + l.width + l.step + skips[k] + first - starts[k],
         text: part,
+        count_lines: toSeq(k..last).countIt(not codes[it]),
       )
 
 
 func checkSentences*(path, source: string): seq[Report] =
-  ## Report each sentence of comment past `LINE_MAX` characters without its longest code string.
+  ## Report each sentence of comment taking more than `LINES_SENTENCE_MAX` lines.
   let given = source.split('\n')
   for c in source.comments:
     for s in c.sentences:
-      let width = s.text.width
-      if width <= LINE_MAX or width - s.text.widthCode <= LINE_MAX: continue
+      if s.count_lines <= LINES_SENTENCE_MAX: continue
       let (column, span) = given[s.line].placed(s.first, given[s.line].len)
       result.add initReport(
         path,
         s.line + 1,
         Rule.WidthSentence,
-        "Sentence of comment exceeds " & $LINE_MAX & " characters; got `" & $width & "`.",
-        expected = some("at most " & $LINE_MAX),
+        "Sentence of comment exceeds " & $LINES_SENTENCE_MAX & " lines; got `" & $s.count_lines &
+          "`.",
+        expected = some("at most " & $LINES_SENTENCE_MAX),
         help = HELP_SENTENCE,
         column = column,
         span = span,
