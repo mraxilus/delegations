@@ -104,6 +104,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i le klani be lo cmene pe ri cu zmadu lo vomei be le klani pe pa jufra
   WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
   FRAMES_CURVE = 12  ## lo klani be lo pixra poi le cipra pe le liste be lo temci cu denpa ke'a
+  KEYS_PROFILE = 5  ## lo klani be lo nu danre poi le cipra pe le liste be lo nu gunka cu rinka ke'a
   FRAMES_LOADS = 120
     ## lo klani be lo pixra poi le cipra cu denpa ke'a ba lo nu muvdu le papri to `#1457D4 a` toi
     ##   .i ri zmadu le klani be lo pixra poi le papri cu pilno ke'a lo nu pixra ro pagbu poi jibni
@@ -926,6 +927,14 @@ proc touched(node: JsObject) = node.crossed("touch")
   ##   .i `Chromium` cu na samcu'a va'o lo nu le papri cu cenba ca lo nu le degji cu klama
 
 
+proc worksListed(): seq[cstring] {.importjs: "Array.from(document.getElementById(" &
+  "'frames-tasks').querySelectorAll('tbody tr'), function(r) { " &
+  "return r.getAttribute('data-task'); })".}
+  ## le klesi be ro linji be le liste be lo nu gunka ta'i le porsi
+proc partsGrown(selector: cstring): float {.importjs: "(function(s) { var n = 0; " &
+  "document.querySelectorAll(s + ' .frames-bar > i').forEach(function(i) { " &
+  "if (!i.hidden) n += +i.style.flexGrow || 0; }); return n; })(#)".}
+  ## le sumji be le ni ganra be ro pagbu poi se viska be le linji `selector`
 proc inked(selector: cstring): int {.importjs: "(function(s) { var c = " &
   "document.querySelector(s); if (!c || !c.width || !c.height) return 0; var d = " &
   "c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = 0; " &
@@ -3949,6 +3958,39 @@ proc runSuite() {.async.} =
       CAPTIONS[Caption.ShowFrames][Language.English]), "palette lists curve of frame times"
   DOCUMENT.getElementById("palette-input").keyed("Escape", "Escape", false, false)
   ended "Key opens and shuts curve of frame times, which records frames only while open"
+
+  # le liste cu fendi le temci be ro pixra ta'i le klesi be lo nu gunka to `#1489` toi
+  #   .i ro klesi poi fasnu cu ponse pa linji ta'i le porsi be le traji clani nu gunka
+  #   .i le liste cu ralte lo nu gunka ca lo nu ri kalri po'o
+  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  editor.focused
+  for k in 0..<KEYS_PROFILE: editor.inputted("insertText", " ")
+  for k in 0..<FRAMES_CURVE: await nextFrame()
+  curveDrawn()
+  let
+    works = worksListed()
+    calls = shownAll("#frames-tasks tbody td:nth-child(2)").mapIt(parseInt($it))
+    longest = shownAll("#frames-tasks tbody td:nth-child(3)").mapIt(parseFloat($it))
+    at_typing = works.find(cstring("Typing"))
+  expectThat at_typing >= 0 and calls[at_typing] >= KEYS_PROFILE,
+      "each key counts as work of typing; got `" & $works & "` with calls `" & $calls & "`"
+  expectThat works.contains(cstring("Profiling")), "panel counts its own work as profiling"
+  expectThat (1..<longest.len).allIt(longest[it-1] >= longest[it]),
+      "rows run by longest task; got `" & $longest & "`"
+  for row in ["every", "slowest"]:
+    expectThat partsGrown(cstring("#frames-" & row)) > 0.0,
+        "bar of " & row & " splits its time by work"
+  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  for k in 0..<KEYS_PROFILE: editor.inputted("insertText", " ")
+  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  curveDrawn()
+  let calls_shut = shownAll("#frames-tasks tbody td:nth-child(2)").mapIt(parseInt($it))
+  expectThat worksListed().find(cstring("Typing")) == at_typing and
+      calls_shut[at_typing] == calls[at_typing],
+      "shut panel counts no work; got `" & $calls_shut & "` after `" & $calls & "`"
+  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  ended "Panel splits time of frames by work, and lists each work by its longest task, while " &
+      "open alone"
 
   # le cipra pe le selfi'i cu fasnu ne'i pa papri poi ri po'o cu zvati ke'a to `MODE_BOOK` toi
   #   .i ki'u bo ro papri cu mulno pu le temci pe `TIMEOUT_PAGE` pe `tools/drive.nim`

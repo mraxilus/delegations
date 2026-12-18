@@ -17,6 +17,14 @@ const  # lo stodi pe le cipra pe le liste be lo temci be lo pixra
   COUNT_RANDOM = 5000  ## lo klani be lo cunso temci poi le cipra cu cipra ke'a
   MS_LONGEST = 40.0  ## lo traji temci be pa cunso pixra to `ms` toi
   COUNT_LABELS = 2000  ## lo klani be lo cunso liste be lo cmene poi le cipra cu cipra ke'a
+  COUNT_WORK = 2000  ## lo klani be lo cunso pixra poi le cipra be lo gunka cu cipra ke'a
+  COUNT_OVER_LEAST = 200  ## lo traji cmalu klani be lo pixra poi zmadu `RATE_LEAST` ne'i le cunso
+
+
+type  # lo cunso pixra pe le cipra pe lo gunka
+  FrameDrawn = object  ## pa cunso pixra .e ro nu gunka be ri
+    ms: float  ## le temci be le pixra to `ms` toi
+    tasks: seq[(Work, float)]  ## ro nu gunka be le pixra ta'i le porsi
 
 
 func sharesOverReference(times: openArray[float], ms: float): float =
@@ -35,6 +43,46 @@ proc framesRandom(rng: var Rand, count: int): seq[float] =
     result.add:
       if rng.rand(9) == 0: rng.rand(MS_LONGEST)
       else: rng.rand(2.0) + 1.0
+
+
+proc framesWorked(rng: var Rand, count: int): seq[FrameDrawn] =
+  ## lo cunso pixra .e lo cunso nu gunka be ri
+  ##   .i so'e pixra cu sutra gi'e vasru so'u nu gunka
+  ##   .i ku'i so'u pixra cu masno to `IX.3` toi
+  ##   .i so'u nu gunka cu zmadu le temci be le pixra
+  for _ in 0..<count:
+    var frame = FrameDrawn(ms: if rng.rand(5) == 0: rng.rand(MS_LONGEST)
+        else: rng.rand(6.0) + 1.0)
+    for _ in 0..<rng.rand(4):
+      frame.tasks.add (Work(rng.rand(ord(Work.Browser))), rng.rand(frame.ms * 0.6))
+    result.add frame
+
+
+func splitReference(frames: openArray[FrameDrawn]): Split =
+  ## le gunka be ro klesi be lo pixra ta'i lo nu kancu ro nu gunka be ro pixra
+  let ms_budget = 1000.0 / RATE_LEAST
+  var
+    spents = newSeq[array[Work, float]](frames.len)  # le gunka be ro pixra
+    slowest = 0
+  for k, frame in frames:
+    let ms = float(float32(frame.ms))
+    for (work, task) in frame.tasks: spents[k][work] += float(float32(task))
+    var measured = 0.0
+    for work in Work.Typing..Work.Browser: measured += spents[k][work]
+    spents[k][Work.Untimed] = max(0.0, ms - measured)
+    for work in Work: result.every[work] += spents[k][work] / float(frames.len)
+    if ms > float(float32(frames[slowest].ms)): slowest = k
+    if ms <= ms_budget: continue
+    inc result.count_over
+    for work in Work: result.over[work] += spents[k][work]
+  for work in Work:
+    if result.count_over > 0: result.over[work] /= float(result.count_over)
+  result.slowest = spents[slowest]
+  result.ms_slowest = float(float32(frames[slowest].ms))
+
+
+func isNear(a, b: float): bool = abs(a - b) <= 1e-3 * max(1.0, abs(b))
+  ## jdice lo du'u `a` .e `b` cu dunli ta'i lo cmalu frica
 
 
 
@@ -122,3 +170,59 @@ suite "Internal: Frame times":
           if rows[j] == rows[k]: check lefts[j] + widths[j] <= lefts[k]
         for row in 0..<rows[k]:
           check (0..<k).anyIt(rows[it] == row and lefts[it] + widths[it] > lefts[k])
+
+
+  test "Work of each frame and idle rest sum to its time, over random frames":
+    var
+      rng = initRand(SEED_FRAMES)
+      frames: FrameTimes
+    let drawn = framesWorked(rng, COUNT_WORK)
+    for frame in drawn:
+      for (work, ms) in frame.tasks: frames.added(work, ms)
+      frames.recorded(frame.ms)
+    let (split, reference) = (frames.split, splitReference(drawn))
+    check reference.count_over >= COUNT_OVER_LEAST
+    check split.count_over == reference.count_over
+    for work in Work:
+      check isNear(split.every[work], reference.every[work])
+      check isNear(split.over[work], reference.over[work])
+      check isNear(split.slowest[work], reference.slowest[work])
+    check isNear(split.ms_slowest, reference.ms_slowest)
+    var sum = 0.0
+    for work in Work: sum += split.slowest[work]
+    check sum >= split.ms_slowest - 1e-3
+
+
+  test "Rows count each call and each call over task budget, and sort by longest call":
+    var
+      rng = initRand(SEED_FRAMES + 1)
+      frames: FrameTimes
+    let drawn = framesWorked(rng, COUNT_WORK)
+    var lut_row_by_work: array[Work, Row]
+    for frame in drawn:
+      for (work, ms) in frame.tasks:
+        frames.added(work, ms)
+        lut_row_by_work[work].calls += 1
+        lut_row_by_work[work].longest = max(lut_row_by_work[work].longest, float(float32(ms)))
+        if ms > MS_TASK_MOST: lut_row_by_work[work].over += 1
+      frames.recorded(frame.ms)
+    let rows = frames.rows
+    check rows.len == Work.high.ord + 1 - lut_row_by_work.countIt(it.calls == 0)
+    for k, row in rows:
+      check row.work != Work.Untimed
+      check row.calls == lut_row_by_work[row.work].calls
+      check row.over == lut_row_by_work[row.work].over
+      check isNear(row.longest, lut_row_by_work[row.work].longest)
+      if k > 0: check rows[k-1].longest >= row.longest
+
+
+  test "Window forgets work of frames that leave it":
+    var frames: FrameTimes
+    for k in 0 ..< FRAMES_WINDOW + 37:
+      frames.added(if k < 37: Work.Typing else: Work.Drawing, 1.0)
+      frames.recorded(2.0)
+    let rows = frames.rows
+    check rows.len == 1
+    check rows[0].work == Work.Drawing
+    check rows[0].calls == FRAMES_WINDOW
+    check isNear(frames.split.every[Work.Untimed], 1.0)
