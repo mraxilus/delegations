@@ -4397,8 +4397,8 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
   copy disagree with the fields (#1442). A key keeps its UUID in the text of RFC 9562, so each hash
   of a prior names its row. By `cmp` on 2026-12-18, each of the 1,821 rows of the three curator logs
   derives its stored key and address.
-- A judgement stores its form in field 23 and the figure of the map of its form in field 24
-  (#1515), as section Scores of claims gives them.
+- A judgement stores its form in field 23, and the figure of the map of its form in field 24
+  (#1515). Section Scores of claims gives both.
 - Each earlier row stays as written, since `D3 a` of #1491 asks for a new version of the schema and
   no rewrite. The reader reads its bare delegate beside its stored key and address, and refuses one
   that differs, or a bare delegate with no key. A `sessionId` or `uuid` of no UUID gives no row.
@@ -4646,9 +4646,10 @@ its row, which only the baseline score charges. Verified by `suites/test_claims_
   its band is wider: 71, down from 160, at 51% to 60% of `reviewer`.
 
 **`start` and `koch figures` print the spread of each kind after its base rates (#1179).** It gives
-the 5th, 50th and 95th percentiles of the tokens, cost and time of the last 20 calls of the kind,
-by date (`D4 a` of #1515). Each call counts once, and its row of last position gives each figure
-(`D6 a` of #1413). A last time with no result gives none. A cell under 3 calls takes `-`.
+the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. It reads
+the last 20 calls of the kind, by date (`D4 a` of #1515). Each call counts once, and its row of last
+position gives each figure (`D6 a` of #1413). A last time with no result gives none. A cell under 3
+calls takes `-`.
 
 - Choice: a later block of a call gives each figure, as it likely covers more (expected, from one
   call of 403 at `6c97f2e80`). Cost: a later block that numbers its claims from 1 again gives none.
@@ -4682,8 +4683,8 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
 - Evidence: the measurer of #1515 backtested 12 methods on 1,560 judgements at `427589778`. A map
   of each form beat one map by 0.044 bits a claim, band [+0.024, +0.063], in each of three tests.
   The rate of each form alone trailed it by 0.027, with a band that holds 0. A correction of each
-  delegate gained nothing. The research found that bots on Metaculus fit such a map after the
-  forecast, and that it beats a history given in context (arXiv 2509.24988).
+  delegate gained nothing. The research found that forecasting programs on Metaculus fit such a
+  map after the forecast. Such a map beats a history given in context (arXiv 2509.24988).
 - Rejected: a decay of 4 days. It added +0.000 once training began at 11-30, so its gain was that
   of a window. Rejected: a product of the chances of the places of a `none` claim, which no source
   tests. The guide asks for a search for faults in its place (`D5 a`, arXiv 2602.06948).
