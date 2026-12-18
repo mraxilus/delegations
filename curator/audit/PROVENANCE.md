@@ -2318,10 +2318,10 @@ folder breaks it. A path into the clone under `dependencies/` stays inside its o
 passes. The compiler tries a bare name in the folder of its source first, so only a path that opens
 `./` or `../` leaves a project.
 
-- The checker is the one exception, as the Architect ruled on D1 of #927. Root `koch.nim`,
-  `curator/audit`, `curator/knoller` and `curator/crier` build as one program from each checkout.
-  An import by path among them stands (`PROJECTS_CHECKER`). An import from any of them into
-  another project is a finding, as any other.
+- The checker is the one exception, as the Architect ruled on D1 of #927. Root `koch.nim` and the
+  projects `audit`, `knoller`, `crier` and `bouncer` of `curator/` build as one program from each
+  checkout. An import by path among them stands (`PROJECTS_CHECKER`). An import from any of them
+  into another project is a finding, as any other.
 - A line takes one finding for each project that it reaches, so a bracket of modules is one.
 - Cost: a `--path` of `nim.cfg` into another project is unread, and none stands in the tree, read
   on 2026-11-15. NimScript and nimble files are unread, as the plan reads modules alone.
@@ -2873,14 +2873,14 @@ it gives no value (D2 a of #505). `toFinding` puts the article of the rule where
   `member-case` and `placeholder-letter`, and each cites one article.
 - Each message of the static pass cites its article, as `Line holds tab (X.1).` does.
 
-**The checker holds knoller and crier as it holds itself, because koch compiles both.**
+**The checker holds knoller, crier and bouncer as it holds itself, because koch compiles each.**
 
 - The rebuild key of `.claude/hooks.sh` holds the source and the nimble file of knoller, then of
-  crier. `git rev-parse` prints the first path that HEAD lacks and then stops. So the newest
-  project comes last, each source before its nimble file, and an older branch keeps a stable key.
-  Verified by `suites/test_hooks.nim`: a commit of the source of either alone builds the binary
+  crier, then of bouncer. `git rev-parse` prints the first path that HEAD lacks and stops. So the
+  newest project comes last, each source before its nimble file, and an older branch keeps its key.
+  Verified by `suites/test_hooks.nim`: a commit of the source of each alone builds the binary
   again. The key of the koch of the merge holds the same paths (Merge with base).
-- A change to the source or the nimble file of either is a change of the checker. So it reaches a
+- A change to the source or the nimble file of each is a change of the checker. So it reaches a
   branch through the merge that `koch check` judges, and drift names it not. It selects that
   project for test, and each project that imports it, as a folder that another project imports
   does (Scoped checks). So a change to crier selects audit and knoller too. A change to a suite
