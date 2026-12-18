@@ -145,11 +145,15 @@ const  #  TODO: Document.
 
 | # | % | Form | Judgement | Resolution criterion |
 | --- | :---: | :---: | --- | --- |
-| 1 | 80% | none | Its last commit passes `nim r koch check` with 0 findings. | The log of `koch check`. |
-| 2 | 80% | none | Its notice names each of the five contributor projects as lagging 2.4.2. | Its output. |
-| 3 | 75% | none | It adds no network call to the start hook. | No HTTP request in code of `start`. |
+""" & "| 1 | 80% | none | Its last commit passes `nim r koch check` with 0 findings. | " &
+    "The log of `koch check`. |\n" &
+    "| 2 | 80% | none | Its notice names each of the five contributor projects as lagging " &
+    "2.4.2. | Its output. |\n" &
+    "| 3 | 75% | none | It adds no network call to the start hook. | No HTTP request in code " &
+    "of `start`. |\n" & """
 | 4 | 75% | some | It tests the search for the latest release with no network. | A test. |
-| 5 | 55% | some | The critic finds a claim of its report that the evidence does not hold. | Its report. |
+""" & "| 5 | 55% | some | The critic finds a claim of its report that the evidence does " &
+    "not hold. | Its report. |\n" & """
 
 **Estimates.** The size of the work, 5M to 45M tokens, $2.50 to $20.00 and 20 to 120 min, as
 its 90% range.

@@ -38,8 +38,8 @@ const  #  TODO: Document.
     "more claims that held or missed, its one lowest claim, which no level counts."
     ## Quote first line of table of base rates, as start prints it (#1119, #1191).
   LEGEND_SPREAD = "Spread of what last 20 calls of each kind took, from rows of logs of " &
-    "claims: 5th, 50th and 95th percentiles. Start each range from it, then adjust it for your case. " &
-    "-: fewer than 3 calls give it."
+    "claims: 5th, 50th and 95th percentiles. Start each range from it, then adjust it for your " &
+    "case. -: fewer than 3 calls give it."
     ## Quote first line of table of spread, as start prints it (#1179).
 
 
@@ -951,11 +951,16 @@ suite "figures of tree":
     ]
     check lines[6].startsWith("Gap of each form, over last 150 judgements of each form ")
     check lines[7 .. ^1] == @[
-      "| form  | judgements | held | stated | gap                  | mapped   | gap of map           |",
-      "| ----- | ---------- | ---- | ------ | -------------------- | -------- | -------------------- |",
-      "| some  | 10         | 90%  | 70%    | +0.76 [-0.29, +2.52] | 90% of 4 | -0.59 [-2.00, +2.38] |",
-      "| none  | 10         | 60%  | 80%    | -1.05 [-2.01, +0.00] | -        | -                    |",
-      "| other | 0          | -    | -      | -                    | -        | -                    |",
+      "| form  | judgements | held | stated | gap                  | mapped   | " &
+        "gap of map           |",
+      "| ----- | ---------- | ---- | ------ | -------------------- | -------- | " &
+        "-------------------- |",
+      "| some  | 10         | 90%  | 70%    | +0.76 [-0.29, +2.52] | 90% of 4 | " &
+        "-0.59 [-2.00, +2.38] |",
+      "| none  | 10         | 60%  | 80%    | -1.05 [-2.01, +0.00] | -        | " &
+        "-                    |",
+      "| other | 0          | -    | -      | -                    | -        | " &
+        "-                    |",
     ]
     check judgements.linesGaps == lines[6 .. ^1]  # table that stop prints after reflection
     check newSeq[JudgementScored]().linesForms.len == 0

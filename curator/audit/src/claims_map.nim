@@ -40,7 +40,8 @@ type  #  Define judgement that map reads, and map that fit gives.
     form*: FormClaim  ## Name form of judgement, from its cell or else from its words.
     confidence*: float  ## Hold figure delegate stated, as fraction.
     is_hit*: bool  ## Tell whether judgement held.
-    confidence_mapped*: Option[float]  ## Hold figure map logged beside it; none where it logged none.
+    confidence_mapped*: Option[float]
+      ## Hold figure map logged beside it; none where it logged none.
 
   MapForms* = object  ## Define map of figures of each form: `σ(a_form + b · logit(p))`.
     slope*: float  ## Hold `b`, shared by each form.
@@ -97,7 +98,6 @@ func sigmoid(z: float): float = 1 / (1 + exp(-z))
 
 
 #[ Words of Judgement ]#
-
 
 func tokens(text: string): seq[string] =
   ## Split text into lowercase words: runs of letters, digits and `_`, as `\w` of regex.
@@ -190,7 +190,6 @@ func formWords*(text: string): FormClaim =
 
 
 #[ Window and Fit ]#
-
 
 func windowForms*(
   judgements: openArray[JudgementScored]; limit = JUDGEMENTS_WINDOW

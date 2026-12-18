@@ -519,7 +519,8 @@ func blockEstimate(text: string, cells: array[3, string]): string =
   result.add "\n**Judgements.** Claims beside numbers.\n\n" & HEADER_JUDGEMENTS
   while number < 5:
     inc number
-    result.add "| " & $number & " | 70% | other | The fix holds part " & $number & ". | The line. |\n"
+    result.add "| " & $number & " | 70% | other | The fix holds part " & $number &
+      ". | The line. |\n"
 
 
 func isNear(value, expected: float): bool =
@@ -5596,7 +5597,8 @@ suite "Hooks":
             prediction = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n"
             rows, given: seq[string]
           for number in 1..judgements:
-            rows.add "| " & $number & " | 70% | other | The fix holds part " & $number & ". | The line. |"
+            rows.add "| " & $number & " | 70% | other | The fix holds part " & $number &
+              ". | The line. |"
           if rows.len > 0: prediction.add HEADER_JUDGEMENTS & rows.join("\n") & "\n\n"
 
           # Write each count, then each number that mask holds, after judgements.
@@ -5639,8 +5641,8 @@ suite "Hooks":
       ## Read findings of block whose estimate 3 is row extra, past its `#`.
       var prediction = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
         HEADER_JUDGEMENTS & "| 1 | 70% | other | The fix holds part 1. | The line. |\n" &
-        "| 2 | 60% | other | The fix holds part 2. | The line. |\n\n" & HEADER_ESTIMATES & "| 3 " & extra &
-        "\n"
+        "| 2 | 60% | other | The fix holds part 2. | The line. |\n\n" & HEADER_ESTIMATES & "| 3 " &
+        extra & "\n"
       for k, row in ROWS_NUMBERS: prediction.add "| " & $(k + 4) & " " & row & "\n"
       heldBlock(prediction)
     check held(ROWS_NUMBERS[0]) == @[REFUSAL_SOLE & "2` for `tokens`"]
