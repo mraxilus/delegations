@@ -22,6 +22,11 @@
 //     hides piece that names it. Pieces of layout `@media` hides are not read. Click lands near
 //     inner corner of card, clear of link its citation holds. Box clears, and page scrolls back,
 //     before next card.
+//   Read also counts each pair of pieces shown that run along one line and belong to links of two
+//     sources. Piece names its link in `data-link`, base first. Pair runs along one line where both
+//     pieces run one way, their axes stand within `SLACK_LINE`, and their spans overlap or stand
+//     closer than `GAP_LINE`. So eye reads them as one link, as Architect found on #1481. Links
+//     of one source share their trunk by design, so read leaves those pairs out.
 
 import type { Page } from '@playwright/test';
 
@@ -33,6 +38,14 @@ export const SLACK_CLIP = 0.5;
 
 /** Most CSS pixels page may scroll on click of card before click reads as moving it; rounding. */
 export const SLACK_SCROLL = 0.5;
+
+/** Most CSS pixels between axes of two pieces that run one way before they read as two lines;
+ *  rounding. */
+export const SLACK_LINE = 1.5;
+
+/** Least CSS pixels between ends of two pieces on one line before they read as two links;
+ *  intended, not measured: past it, turn of either piece shows between them. */
+export const GAP_LINE = 12;
 
 /** Height of viewport while widths are read, in CSS pixels; height wraps nothing. */
 const HEIGHT_READ = 900;
@@ -55,7 +68,8 @@ export interface Clipped {
   overflow: number;
 }
 
-/** One card of layers whose click scrolls page, or draws what is not its own, at one width. */
+/** One card of layers whose click scrolls page, draws what is not its own, or draws links of two
+ *  sources along one line, at one width. */
 export interface Picked {
   element: string;
   holds: string;
@@ -63,6 +77,7 @@ export interface Picked {
   scrolled: number;
   foreign: number;
   missing: number;
+  overlapping: number;
 }
 
 /** Read every pair of blocks of card that stand closer than `GAP_MIN`, on each tab of page. */
@@ -176,8 +191,8 @@ export async function readClipped(page: Page, widths: number[]): Promise<Clipped
   return clipped;
 }
 
-/** Read every card of layers whose click scrolls page, shows piece of link of other cards, or hides
- *  piece of its own, at each width, on each tab of page. */
+/** Read every card of layers whose click scrolls page, shows piece of link of other cards, hides
+ *  piece of its own, or shows links of two sources along one line, at each width, on each tab. */
 export async function readPicked(page: Page, widths: number[]): Promise<Picked[]> {
   const viewport = page.viewportSize();
   const picked: Picked[] = [];
@@ -214,8 +229,12 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
 
         // Click as reader does, then read scroll and each piece of link drawn now.
         await page.mouse.click(...point);
-        const read = await card.evaluate((element, [y_before, width_read, slack]) => {
+        const read = await card.evaluate((
+          element, [y_before, width_read, slack, slack_line, gap_line],
+        ) => {
           const name = (element.getAttribute('for') ?? '').replace(/^pick-/, '');
+          const lines: { source: string; is_horizontal: boolean; axis: number; from: number;
+            to: number }[] = [];
           let foreign = 0;
           let missing = 0;
           for (const piece of element.closest('.layers')?.querySelectorAll('.segment') ?? []) {
@@ -225,9 +244,32 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
             const is_own = (piece.getAttribute('data-solid') ?? '').split(/\s+/).includes(name);
             if (is_shown && !is_own) foreign += 1;
             if (!is_shown && is_own) missing += 1;
+            const link = piece.getAttribute('data-link');
+            if (!is_shown || link === null) continue;
+            const rect = piece.getBoundingClientRect();
+            const is_horizontal = piece.classList.contains('h');
+            lines.push({
+              source: link.split(/\s+/)[0] ?? '',
+              is_horizontal,
+              axis: is_horizontal ? (rect.top + rect.bottom) / 2 : (rect.left + rect.right) / 2,
+              from: is_horizontal ? rect.left : rect.top,
+              to: is_horizontal ? rect.right : rect.bottom,
+            });
+          }
+
+          // Count pairs of two sources that run one way, on one axis, with spans that meet.
+          let overlapping = 0;
+          for (const [i, a] of lines.entries()) {
+            for (const b of lines.slice(i + 1)) {
+              if (a.source === b.source || a.is_horizontal !== b.is_horizontal) continue;
+              if (Math.abs(a.axis - b.axis) > slack_line) continue;
+              if (Math.max(a.from, b.from) - Math.min(a.to, b.to) >= gap_line) continue;
+              overlapping += 1;
+            }
           }
           const scrolled = Math.round(window.scrollY - y_before);
-          if (Math.abs(scrolled) <= slack && foreign === 0 && missing === 0) return null;
+          if (Math.abs(scrolled) <= slack && foreign === 0 && missing === 0 &&
+            overlapping === 0) return null;
           const classes = (element.getAttribute('class') ?? '').split(/\s+/)
             .filter((word) => word.length > 0).map((word) => `.${word}`).join('');
           const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -243,8 +285,10 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
             scrolled,
             foreign,
             missing,
+            overlapping,
           };
-        }, [before, width, SLACK_SCROLL] as [number, number, number]);
+        }, [before, width, SLACK_SCROLL, SLACK_LINE, GAP_LINE] as
+          [number, number, number, number, number]);
         if (read !== null) picked.push(read);
 
         // Clear box and scroll back, so next card reads page as it was.

@@ -9,6 +9,8 @@
 ##     selected where its `pick-` box is checked (`listing.nim`). It marks what it needs and what
 ##     it blocks, and fades every other card. One rule set per proposal does it, so interaction
 ##     stays CSS, as page's picks are.
+##   Each piece of link names its link in `data-link`, base first. So `drive` tells two links that
+##     run along one line apart (`render.nim`).
 ##   Proposal page draws neighbourhood: bases and dependents one link away, each in column of its
 ##     layer. Proposals farther fold into chip beside one they pass through. So figure keeps about
 ##     one size on each page.
@@ -380,8 +382,9 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
         htmlName(proposal, citeLinked(proposal, urls)) &
         "<span class=\"chips\">" & htmlChips(proposals, proposal) & "</span></label>"
 
-  # Give each link proposals that draw it: its ends alone.
-  let solid = layers.links.mapIt(" data-solid=\"" & names[it[0]] & " " & names[it[1]] & "\"")
+  # Name each link, base first, and give it proposals that draw it: its ends alone.
+  let solid = layers.links.mapIt(" data-link=\"" & names[it[0]] & " " & names[it[1]] &
+      "\" data-solid=\"" & names[it[0]] & " " & names[it[1]] & "\"")
 
   # Draw columns: heads, links under cards, then cards.
   result = "<div class=\"layers overview\"><div class=\"layers-columns\" style=\"--columns: " &

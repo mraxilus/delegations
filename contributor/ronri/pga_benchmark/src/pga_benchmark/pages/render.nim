@@ -16,6 +16,8 @@
 ##     Click at five widths took harness 79 to 82 s per run, and at two 49 s (measured, Dec 2026).
 ##     It writes each card whose click scrolls page.
 ##     It writes each card that then shows piece of link of other cards alone, or hides its own.
+##     It writes each card that then runs links of two sources along one line.
+##       Eye reads them as one link (Architect, on #1481). Piece names its link in `data-link`.
 ##     Card stays where reader clicked it, and draws its own links alone (Architect, on #1481).
 ##   Verdict on font faces is not here. Harness writes what each page draws, and font faces it
 ##     ships, into `build/font-faces/written.json`. `koch drive` judges that file
@@ -31,7 +33,8 @@
 ##     holds, so read that raises every box raises it too.
 ##     Card of layers marked scrolling ticks box that stands far below it, so focus of box scrolls
 ##     page. Card marked straying shows piece of link that names no card of its own. Card
-##     marked hiding leaves its own piece hidden. Each must raise its fault at each width read.
+##     marked hiding leaves its own piece hidden. Card marked overlapping shows two pieces of
+##     links of two sources at one place. Each must raise its fault at each width read.
 ##     Card marked none of these takes box `display: none`, as shell sets, and must raise nothing.
 ##     Control's expected findings are never page's failure. Expected finding absent is finding
 ##     instead, since read that misses it is blind. Finding control does not expect is one too.
@@ -67,6 +70,8 @@ type  # Define cards, boxes and cards of layers of control page.
     is_scrolling*: bool  ## Tell whether its box stands far below card, so click scrolls page.
     is_straying*: bool  ## Tell whether selection shows piece of link of no card of its own.
     is_hiding*: bool  ## Tell whether selection leaves piece of its own link hidden.
+    is_overlapping*: bool
+      ## Tell whether selection shows pieces of links of two sources at one place.
 
 
 const  # Name control page, options page harness reads, and narrowest width it reads.
@@ -85,6 +90,8 @@ const  # Name control page, options page harness reads, and narrowest width it r
     ## Set height of control's clipped box, in px: below one line of name and one of chips.
   TOP_SCROLLING = 4000
     ## Set how far down control's scrolling card stands its box, in px: past any viewport read.
+  WIDTH_OVERLAPPING = 40
+    ## Set width of each piece of control's overlapping card, in px: wider than any slack of read.
 
 
 
@@ -110,6 +117,7 @@ func picks*(control: JsonNode): seq[PickControl] =
       is_scrolling: pick{"is_scrolling"}.getBool,
       is_straying: pick{"is_straying"}.getBool,
       is_hiding: pick{"is_hiding"}.getBool,
+      is_overlapping: pick{"is_overlapping"}.getBool,
     )
 
 
@@ -120,6 +128,7 @@ func bodyControl*(
   ##   crowded. Then boxes of layers, in flow, one stood lower than it holds where box is clipped.
   ##   Then cards of layers in flow, each with piece of its own link, rules that show it, and box.
   ##     Straying card shows piece of link named for none; hiding one has no rule for its own.
+  ##     Overlapping card has two more pieces of its own, one over other, of links of two sources.
   for card in cards:
     let style = if card.is_crowded: " style=\"margin-top: 0 !important\"" else: ""
     result.add "<details class=\"card\" id=\"" & escapeHtml(card.id) & "\" open>" &
@@ -142,6 +151,10 @@ func bodyControl*(
     result.add "<label class=\"node\" id=\"" & id & "\" for=\"pick-" & id & "\" style=\"" &
         "position: relative; height: auto\"><span class=\"name\"><b>P00</b> Control</span>" &
         "</label><i class=\"segment h\" data-solid=\"" & id & "\"></i>"
+    if pick.is_overlapping:
+      for source in ["first", "second"]:
+        result.add "<i class=\"segment h\" data-solid=\"" & id & "\" data-link=\"" & source &
+            " " & id & "\" style=\"width: " & $WIDTH_OVERLAPPING & "px\"></i>"
     if not pick.is_hiding: rules.add picked & "[data-solid~=\"" & pick.id & "\"]{display:block}"
     if pick.is_straying: rules.add picked & "[data-solid~=\"stray\"]{display:block}"
   result.add "<i class=\"segment h\" data-solid=\"stray\"></i></div><style>" & rules.join("") &
@@ -170,12 +183,14 @@ func clippedExpected*(boxes: openArray[BoxControl]): seq[string] =
 
 func pickedExpected*(picks: openArray[PickControl]): seq[(string, string)] =
   ## List cards of layers control must raise, each as harness names it, with fault it must raise.
-  ##   Fault is `scrolled`, `foreign` or `missing`, as harness names count it writes.
+  ##   Fault is `scrolled`, `foreign`, `missing` or `overlapping`, as harness names count it
+  ##     writes.
   for pick in picks:
     let element = "label#" & pick.id & ".node"
     if pick.is_scrolling: result.add (element, "scrolled")
     if pick.is_straying: result.add (element, "foreign")
     if pick.is_hiding: result.add (element, "missing")
+    if pick.is_overlapping: result.add (element, "overlapping")
 
 
 func widthsPicked*(widths: openArray[int]): seq[int] =
@@ -308,25 +323,27 @@ func checkPicked*(
 ): seq[Finding] =
   ## Turn each fault harness found when it clicked card of layers into finding at its page.
   ##   Hold control to exactly faults it expects of each card, at each width read.
-  ##   Document maps page name to its cards (element, holds, width, scrolled, foreign, missing).
+  ##   Document maps page name to its cards: element, holds, width, then count of each fault.
   ##     Control absent from it raised nothing, so each expected is blind at each width.
   const faults = [
-    ("scrolled", "Click on card of layers scrolls page; got `"),
-    ("foreign", "Selected card of layers shows pieces of links of other cards alone; got `"),
-    ("missing", "Selected card of layers hides pieces of its own links; got `"),
+    ("scrolled", "Click on card of layers scrolls page; got `", " px`"),
+    ("foreign", "Selected card of layers shows pieces of links of other cards alone; got `",
+        "` pieces"),
+    ("missing", "Selected card of layers hides pieces of its own links; got `", "` pieces"),
+    ("overlapping", "Selected card of layers runs links of two sources along one line; got `",
+        "` pairs"),
   ]
   var seen: HashSet[(string, string, int)]
   for page, entries in picked.pairs:
     let path = directory / page & ".html"
     for entry in entries.getElems:
       let (element, width) = (entry{"element"}.getStr, entry{"width"}.getInt)
-      for (fault, words) in faults:
+      for (fault, words, unit) in faults:
         let count = entry{fault}.getInt
         if count == 0: continue
         if page == control and (element, fault) in expected:
           seen.incl (element, fault, width)
           continue
-        let unit = if fault == "scrolled": " px`" else: "` pieces"
         result.add Finding(
           path: path,
           message: element & " `" & entry{"holds"}.getStr & "`: " & words & $count & unit &

@@ -4005,8 +4005,10 @@ suiteInProc "Internal: Proposal list":
     check "top: calc(0px + 0 * var(--step-y))\">" in overview  # first band starts at top
     check "top: calc(36px + 1 * var(--step-y))\">" in overview
       # P02 under head and one card, which shell sizes by width
-    check "<i class=\"segment h arrow-right\" data-solid=\"p1 p2\" style=" in overview
-      # neighbours in one row join straight; link drawn by its ends
+    check "<i class=\"segment h arrow-right\" data-link=\"p1 p2\" data-solid=\"p1 p2\" style=" in
+        overview  # neighbours in one row join straight; link named, and drawn by its ends
+    check overview.count("<i class=\"segment") == overview.count(" data-link=\"")
+      # each piece names its link, so `drive` tells two links of one line apart
     check "data-dashed" notin overview  # no link drawn for selection of another, as #1481 asks
     check "body:has(#pick-p1:checked) .layers [data-solid~=\"p1\"]{display:block}" in overview
     check overview.count("[data-solid~=\"p1\"]") == 1  # one rule draws links of P01
@@ -4723,16 +4725,21 @@ suiteInProc "Internal: Render":
       picks = picks(parseJson(fixture))
       body = bodyControl(cards(parseJson(fixture)), boxes(parseJson(fixture)), picks)
       expected = pickedExpected(picks)
-    for fault in ["scrolled", "foreign", "missing"]:
+    for fault in ["scrolled", "foreign", "missing", "overlapping"]:
       check expected.anyIt(it[1] == fault)  # control proves each fault read
-    check picks.anyIt(not (it.is_scrolling or it.is_straying or it.is_hiding))
-      # one card raises nothing, so read that raises every card raises it too
+    check picks.anyIt(not (it.is_scrolling or it.is_straying or it.is_hiding or
+        it.is_overlapping))  # one card raises nothing, so read that raises every card raises it too
     for pick in picks:
       check ("<label class=\"node\" id=\"" & pick.id & "\" for=\"pick-" & pick.id & "\"") in body
         # each card on page, by id, selecting its own box
       check (("pick-" & pick.id & ":checked) .layers [data-solid~=\"" & pick.id & "\"]") in body) ==
           not pick.is_hiding  # hiding card alone has no rule for its own piece
     check body.count("top: 4000px") == picks.countIt(it.is_scrolling)  # scrolling box alone far
+    check body.count("data-link=\"first ") == picks.countIt(it.is_overlapping) and
+        body.count("data-link=\"second ") == picks.countIt(it.is_overlapping)
+      # overlapping card alone draws pieces of links of two sources
+    check body.count("width: 40px") == 2 * picks.countIt(it.is_overlapping)
+      # its pieces stand one over other, wide enough to share line past any slack
     check body.count("style=\"display: none\">") == picks.countIt(not it.is_scrolling)
       # every other box takes `display: none`, as shell sets, so its focus scrolls nothing
 
@@ -4853,6 +4860,22 @@ suiteInProc "Internal: Render":
           "pieces of its own links; got `2` pieces at `1128 px` wide.",
     ]  # each fault of page's card is finding, control's expected faults are not
       # Found on Proposals page (#1481): selection drew links of other cards, which overlapped.
+
+
+  test "selected card that runs links of two sources along one line is finding, as on #1481":
+    let
+      expected = @[("label#overlapping.node", "overlapping")]
+      picked = %*{
+        "proposals": [{"element": "label.node", "holds": "P08 Compound tables", "width": 1128,
+            "scrolled": 0, "foreign": 0, "missing": 0, "overlapping": 2}],
+        "control": [{"element": "label#overlapping.node", "holds": "P00 Control", "width": 1128,
+            "scrolled": 0, "foreign": 0, "missing": 0, "overlapping": 1}],
+      }
+    check checkPicked(picked, expected, [1128], "control", "h").mapIt(it.render) == @[
+      "h/proposals.html:0: label.node `P08 Compound tables`: Selected card of layers runs links " &
+          "of two sources along one line; got `2` pairs at `1128 px` wide.",
+    ]  # page's pairs are finding, control's expected pair is not
+      # Found on Proposals page (#1481): links of P01 and P04 entered P08 at one height.
 
 
   test "picked control fault absent at one width is blind there, and one nobody expects is finding":
