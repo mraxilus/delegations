@@ -1319,19 +1319,41 @@ rules for each proposal does this through `:has()`, so the page runs no script. 
 lists in `data-solid` the proposals that draw it solid, and in `data-dashed` those that draw it
 dashed.
 
-**No two links read as one line.** In columns, a link leaves its card 9 px over the middle, and
-enters 7 px under it. Links into one card stand 12 px apart, each with its own arrowhead. Links from
-above enter first, bus nearest the card highest, and links from below after them, nearest lowest.
-So no two links into one card cross (intended). The suite holds one case, and no read checks
-crossings on the page.
+**Links into one card from one layer meet under one arrowhead,** as the Architect ruled on #1481,
+as #1481D4 and #1481D7. A link that skips a layer joins no line of the layer before its card, and
+enters under an arrowhead of its own. So a piece of line that two links share always means one
+base, or one card and one layer. Two links share a line only there.
 
-Each base owns a bus in its gap, and each link that skips a layer owns its bus in. In bands, a base
-takes its own lane on each side. It keeps apart from each base whose run one selection shows beside
-it, where the two runs overlap. Lanes stand 8 px apart. A link leaves 16 px above the bottom of its
-card, and links in enter from 16 px below the top, 9 px apart.
+In columns, two or more links into one card from one layer take a trunk in the gap before it. The
+trunk joins them at the first exit that they share, as #1481D6 asks. A link that skips a layer
+takes a trunk of its own, and runs to it in the gap under the row of its card. A link alone of its
+layer into a card rides the bus of its base, which serves each such card of that base.
 
-Bases take lanes from the bottom up. So a run nested in another stands nearer the cards and crosses
-none (intended, as for entries). `drive` holds the rule of one line on the page (Render of pages).
+A link leaves its card 9 px over the middle, and enters 7 px under it. A link from a base in the
+same row enters 9 px over the middle instead, so it runs straight, as #1481D5 rules. Each layer
+farther enters 12 px higher than the layer before it. Its link rises from the gap under the row, so
+a higher entry keeps that rise past a jog. The lines of one gap stand 6 px apart, centred 4 px left
+of its middle, so that each arrowhead keeps room.
+
+Each gap tries every order of its lines, up to seven, and keeps the first of least cost (intended).
+The cost counts the pieces that links which may not share a line share, then the crossings. The
+suite holds one case. Past seven lines, a gap keeps the order of its bases.
+
+In bands, each base takes its own lane on each side. So does each trunk that joins two or more
+links into one card from one layer. A line keeps apart from each line whose run one selection shows
+beside it, where the two runs overlap. Lanes stand 8 px apart.
+
+A link leaves 16 px above the bottom of its card. Links from the nearest layer enter 16 px below the
+top, and each layer farther 12 px lower, since lanes come down from above. Lines take lanes from the
+latest start up. So a run nested in another stands nearer the cards and crosses none (intended, as
+for gaps).
+
+**A crossing takes a gap in its horizontal line,** as on the Progress page, by #1481D5. A crossing
+counts between links that may not share a line, inside both pieces. The gap shows for each
+selection that draws both links, where no piece that it draws turns or ends at that point. There
+the lines read as a junction. The gap is an 8 px patch of the page colour, over the horizontal line
+and under the vertical one. `drive` holds the rule of one line, of no short jog, and of a gap at
+each crossing, on the page (Render of layers).
 
 **In bands, the side of a link follows its hops from the selection,** as #1481D1 rules. Own links
 run down the left. Each other link of the chain runs at the left where its hops are odd, and at the
@@ -1352,10 +1374,11 @@ the table. It scrolls 920 px at 1280 px wide, and 1181 to 2230 px at 390 px. Rej
 position for each checkbox. Chromium 158 then scrolls the page at 390 px to 0 or 10 px from its top,
 as if the box stood there. Probes by hand gave each figure on 2026-12-18.
 
-Rejected: own links alone (`2c2f07bfa`), which hide the chain that #1481D1 asks for. Rejected: the
-chain in shared lanes and entries (`da31aee`). There two links into one card enter at one height
-under one arrowhead, and read as one line. Rejected, by #1481D1: every link drawn at rest, one
-arrowhead for each card, and sides by layer in bands.
+Rejected: own links alone (`2c2f07bfa`), which hide the chain that #1481D1 asks for. Rejected, by
+#1481D4: an entry and an arrowhead for each link (`6b9af1614`). Links into one card then ran apart,
+and short jogs stood before the heads. Rejected, by #1481D7: one arrowhead for every link into one
+card (`c65555002`). A link that skips a layer then ran into the line of the layer before, and read
+as part of it. Rejected, by #1481D1: every link drawn at rest, and sides by layer in bands.
 
 Rejected: a graph in columns by depth with each arrow drawn at rest. Its edges crossed each other
 more as proposals grew. Rejected: a dot of colour for the family of each proposal. Each proposal
@@ -1374,15 +1397,16 @@ below, and in bands at 379 px and below.
 Costs:
 
 - The page carries each card twice, with one layout hidden. `build/proposals.html` grew from
-  6 655 536 bytes at `7f60146` to 6 796 158 bytes at `0ba20249a`, by `ls -l` on 2026-12-18.
+  6 655 536 bytes at `7f60146` to 6 850 450 bytes at `e03120d0a`, by `ls -l` on 2026-12-18.
 - A link that skips a layer runs in the gap under the row that it ends at, so it crosses no card.
-  Two that skip into cards of one row share that height, and `drive` fails where they meet. Buses
-  in one gap stand 6 px apart. Past five, at 1127 px and below, the outer buses reach the cards, as
-  the arithmetic of `offsetsBus` gives.
-- Past three links into one card, its top entry nears the height where the card left of it leaves.
-- Each gutter of the bands holds three lanes. Past three, bases share the outer lane, and `drive`
-  fails where their links meet. The page at `020de7362` uses two on each side, by a read of the
-  lanes of `build/proposals.html` on 2026-12-18.
+  Two that skip into cards of one row share that height, and `drive` fails where they meet.
+- Lines in one gap stand 6 px apart, 4 px left of its middle. Past four, at 1127 px and below, the
+  leftmost line reaches the card at its left, as the arithmetic of `piecesColumns` gives. The page
+  at `e03120d0a` holds three at most, by a read of `build/proposals.html` on 2026-12-18.
+- Past two layers into one card, an entry in columns can stand at the top edge of the card. On the
+  page at `e03120d0a`, P10 alone takes links from two layers, by the same read.
+- Each gutter of the bands holds three lanes. Past three, lines share the outer lane, and `drive`
+  fails where their links meet. The page at `e03120d0a` uses two on each side, by the same read.
 - The gutters take 80 px of width from the cards at 860 px and below. Each card still fits at
   320 px, as `drive` read at `020de7362`.
 - Bands draw a link a second time, at the right, where a selection needs it there. The size that
@@ -1403,9 +1427,13 @@ codes it clips, as the width of a code against the narrowest card gives (expecte
 
 Verified by `test_rga4d.nim` and the other stubs, suite `Internal: Proposal list`. It holds the
 layers and the links that it keeps, and the cards of both layouts. It holds the chain that a
-selection draws, its own links solid and the rest dashed. It holds the entries and lanes of links
-into one card, the sides by hops, and the neighbourhood with its chips. `drive` holds each card
-whole at each width, and holds what a click on each card draws (Render of pages).
+selection draws, its own links solid and the rest dashed. It holds one arrowhead for the links into
+one card from one layer, joined at their first exit. It holds a line and an arrowhead of its own for
+a link that skips. It holds the place of a trunk in its gap, a gap at a crossing, the sides by hops,
+and the neighbourhood with its chips.
+
+`drive` holds each card whole at each width, and holds what a click on each card draws (Render of
+layers).
 
 ## Notes
 
@@ -1423,6 +1451,24 @@ hand-written. The body is rendered in Nim from committed files, so a page says o
 say. The font faces are the six that `pga_visualiser` embeds, fetched through `koch fetch-assets`
 and inlined as base64. Interaction is CSS: tabs, filters and sort are inputs that `:has()` rules
 read.
+
+**A page holds no byte past ASCII.** `toAscii` in `shell.nim` spells each other character as an
+escape of its context. Text and attributes take a character reference, and the raw text of `style`
+takes a CSS escape. The raw text of `script` takes a JavaScript escape of each UTF-16 unit.
+
+The host wraps each page in a skeleton that declares `<meta charset=utf8>`, and stores its bytes
+whole. A read of the published page of P08 showed both on 2026-12-18. Yet the Architect saw `·` read
+as `Â·` on two published pages that day, on a phone and on a desktop. That is a read as Latin-1, by
+a cause past the page (unresolved). Escapes read alike in any decoding that keeps ASCII. So the page
+holds, whatever that cause is (expected, until the Architect reads a page published with them).
+
+The cost is that each such character takes 6 to 12 bytes in place of 2 to 4. Verified by
+`test_rga4d.nim`, suite `Internal: Pages`, which holds the escape of each context. No page that
+`pages` built at `e03120d0a` held a byte past ASCII, by `grep` on 2026-12-18.
+
+Chromium 158.0.8127.88 drew the Proposals page of `57d0eac56` alike under a declared UTF-8 and a
+declared `windows-1252`, by a read by hand on 2026-12-18. The published page of P08, without
+escapes, read `Layer 0 Â· farther` under `windows-1252`, as the Architect saw.
 
 **Each Noto font face ships whole, as the TrueType of its own release** (Article X.8, as the
 Architect ruled it on 2026-10-03). Commit Mono is no Noto, so it ships as the Latin `woff2` of
@@ -1646,6 +1692,34 @@ too, and so is a control that expects nothing. The harness reads this page for l
 stays out of `written.json`. It is no page that the project ships, and `koch drive` would judge it
 as one. The fixture lives under `tests/`, since the suites read it as `drive` does.
 
+The resolver moved into `koch drive` on a pair of 2026-10-24. Three runs of the harness over every
+page and both control pages took 11.4 to 12.0 s then. The harness that resolved each character
+itself, built from `28c559ae`, took 11.3 to 11.6 s in three runs. Those
+runs read every page and the control page of layout. The wall clock timed each run, on `linux amd64,
+4 cores` on 2026-10-24. The resolver of `koch drive` is unmeasured, so the pair holds the harness
+alone.
+
+Verified by `koch drive` on 2026-10-24, in Chromium 153.0.8010.12, which is revision 1243 that the
+lock pins. Every page held no finding, and `found.json` held each numeral of the control page. A run
+of `drive` alone with no control page wrote `written.json` with the pages alone, and said so. With
+the read of placeholders removed by hand, `koch drive` failed so:
+
+```text
+contributor/ronri/pga_benchmark/build/font-faces/written.json: Collector reads text in every kind
+of place control page holds; got `U+4E8C` in placeholder of field uncollected.
+```
+
+Suite `Internal: Render` of `test_rga4d.nim` holds the verdict on blocks, on cards of layers and on
+clicks on them, and its control. It also holds the widths that the driver takes from the shell, and
+the command line of the harness. Suite `Internal: Pages` holds the skeleton, and suite
+`Internal: Driver` holds one build for both uses.
+
+The one script is the search box of the docket. It is Nim, `pages/find.nim`, which the driver
+compiles to JavaScript under the flags of every build. The compiler is pinned, so the script
+and the digest of each page still follow those files.
+
+## Render of layers
+
 **Each card of the layers holds what it draws, at each width.** A card of `.layers` has a fixed
 height and hides what passes it. So a chip that wraps past its edge shows as absent, and not as
 broken. After the read of blocks, the harness reads each card of `.layers` on each tab, at several
@@ -1697,35 +1771,48 @@ chain. A piece is outside the chain where neither its `data-solid` nor its `data
 card. It also writes each card whose selection hides a piece whose `data-solid` or `data-dashed`
 names it. It reads no piece of a layout that `@media` hides.
 
-It also writes each card whose selection runs links of two sources along one line. Each piece names
-its link in `data-link`, base first. Two pieces run along one line where both run one way with axes
-within 1.5 px, and their spans meet or stand within 12 px. Links of one source share their trunk by
-design, so the read leaves those pairs out. The 12 px is intended, and not measured: past it, the
-turn of either piece shows between them. `render.nim` turns each fault into a finding at its page:
+It also writes each card whose selection runs links that share no end along one line. Each piece
+names its link in `data-link`, base first. Two pieces run along one line where both run one way
+with axes within 1.5 px, and their spans meet or stand within 12 px. Links of one base, or of one
+card, may share their line by #1481D4, so the read leaves those pairs out. It also leaves out a pair
+whose ends a third piece joins, since one line runs through there. The 12 px is intended, and not
+measured: past it, the turn of either piece shows between them.
+
+The read knows no layer, so it does not tell a link that skips a layer from a link of the layer
+before. The suite alone holds that the two keep apart (#1481D7).
+
+It also writes each card whose selection draws a short jog. A jog is a piece under 24 px that turns
+into a piece of its own link at each end. The jogs that the Architect marked on #1481 ran 10 to 22
+px. It also writes each card whose selection crosses links that share no end where no gap shows.
+Such a crossing is a horizontal and a vertical piece that cross inside both, where no piece ends,
+and no `.hop` covers the point. `render.nim` turns each fault into a finding at its page:
 
 ```text
 build/hosted/proposals.html:0: label.node `P01 Cayley derivation needs P12 blocks 2`: Click on
 card of layers scrolls page; got `956 px` at `1128 px` wide.
-build/hosted/proposals.html:0: label.node `P08 Compound tables needs P01, P04 blocks 1`:
-Selected card of layers runs links of two sources along one line; got `2` pairs at `320 px`
-wide.
+build/hosted/proposals.html:0: label.node `P10 Homogeneous scalar needs P04, P12`: Selected card
+of layers crosses links with no gap; got `1` crossings at `1128 px` wide.
 ```
 
-The control page holds five cards of layers that select. The card `scrolling` checks a box that
+The control page holds seven cards of layers that select. The card `scrolling` checks a box that
 stands 4000 px down the page, so its click must scroll the page. The card `straying` shows a piece
 of a link that names no card, and the card `hiding` has no rule for its own piece. The card
-`overlapping` shows two pieces of links of two sources, 40 px wide, one over the other. Each must
-raise its fault at each width that the harness clicks at, and the card `kept` must raise nothing.
-Each box but the far one has `display: none`, as the shell gives it.
+`overlapping` shows two pieces, 40 px wide, of links that share no end, one over the other. The card
+`jogging` draws a piece of 8 px between two turns of its link. The card `crossing` crosses two links
+that share no end, with no gap.
 
-Verified by `drive` at `020de7362`, in Chromium 158.0.8127.88 on 2026-12-18. It clicked each card
-at 1128 and 320 px, and no page raised one. The control raised its four faults at both widths, and
+Each card must raise its fault at each width that the harness clicks at, and the card `kept` must
+raise nothing. Each box but the far one has `display: none`, as the shell gives it.
+
+Verified by `drive` at `e03120d0a`, in Chromium 158.0.8127.88 on 2026-12-18. It clicked each card
+at 1128 and 320 px, and no page raised one. The control raised its six faults at both widths, and
 the card `kept` raised none.
 
 At `55037a6b9`, with each checkbox at opacity 0, the read of scrolls raises all 14 cards at five
-widths, by 897 to 2482 px. At `97c3cd10e`, where two links entered one card at one height, the read
-of pairs raised P08 and P10. Each held 1 pair at 1128 px and 2 at 320 px. Each ran through `drive`
-on 2026-12-18. Its control card alone holds the read of pieces outside the chain.
+widths, by 897 to 2482 px. At `6b9af1614`, where each link had its own entry, the read of jogs
+raised P03, P04, P08 and P14 at 1128 px. The read of crossings raised P04, P10 and P14 at 1128 px,
+and P03, P08 and P12 at 320 px. Each ran through `drive` on 2026-12-18. On those pages the read of
+pairs raised none, and its control card alone holds the read of pieces outside the chain.
 
 Costs: the read of blocks and the collector read one viewport, the default of Playwright. So a
 string, a stack or a block that `@media` changes at another width is unread there. The harness
@@ -1749,32 +1836,6 @@ of cards, took 21.3 to 22.2 s a run, and that of `59953e5a0` took 26.9 to 28.4 s
 alternating runs of each read the same 21 pages, built with the layers, and both control pages, by
 the wall clock. They ran in Chromium 158.0.8127.88 on `linux amd64, 4 cores`, a Xeon of family 6
 model 207, on 2026-12-18.
-
-The resolver moved into `koch drive` on a pair of 2026-10-24. Three runs of the harness over every
-page and both control pages took 11.4 to 12.0 s then. The harness that resolved each character
-itself, built from `28c559ae`, took 11.3 to 11.6 s in three runs. Those
-runs read every page and the control page of layout. The wall clock timed each run, on `linux amd64,
-4 cores` on 2026-10-24. The resolver of `koch drive` is unmeasured, so the pair holds the harness
-alone.
-
-Verified by `koch drive` on 2026-10-24, in Chromium 153.0.8010.12, which is revision 1243 that the
-lock pins. Every page held no finding, and `found.json` held each numeral of the control page. A run
-of `drive` alone with no control page wrote `written.json` with the pages alone, and said so. With
-the read of placeholders removed by hand, `koch drive` failed so:
-
-```text
-contributor/ronri/pga_benchmark/build/font-faces/written.json: Collector reads text in every kind
-of place control page holds; got `U+4E8C` in placeholder of field uncollected.
-```
-
-Suite `Internal: Render` of `test_rga4d.nim` holds the verdict on blocks, on cards of layers and on
-clicks on them, and its control. It also holds the widths that the driver takes from the shell, and
-the command line of the harness. Suite `Internal: Pages` holds the skeleton, and suite
-`Internal: Driver` holds one build for both uses.
-
-The one script is the search box of the docket. It is Nim, `pages/find.nim`, which the driver
-compiles to JavaScript under the flags of every build. The compiler is pinned, so the script
-and the digest of each page still follow those files.
 
 ## Home and views
 
