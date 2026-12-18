@@ -251,10 +251,13 @@ func towards*(start, finish: ScreenPosition; fraction: float): ScreenPosition {.
 
 #[ Screen Projection ]#
 
-template depthClip(view_projection: Matrix4; x, y, z: float): float =
+template weightClip(view_projection: Matrix4; x, y, z: float): float =
   ## Apply projection's fourth row to position: homogeneous weight perspective divides by.
   ##   One spelling for `projectToScreenInto` and `depthAlongSight`, so both read same bits.
   ##     Plane's marker tests depth alone, then projects what it kept; see `marker.markerLoop`.
+  ##   Template, not `inline` func: JS backend emits each `inline` func as call, as `pga.add`
+  ##       (read in emitted JS).
+  ##     Call would add one to each projection, which `counted.ts` counts.
   float(view_projection.at(3, 0)) * x + float(view_projection.at(3, 1)) * y +
       float(view_projection.at(3, 2)) * z + float(view_projection.at(3, 3))
 
@@ -276,7 +279,7 @@ func projectToScreenInto*(
         float(view_projection.at(0, 2)) * z + float(view_projection.at(0, 3))
     clip_y = float(view_projection.at(1, 0)) * x + float(view_projection.at(1, 1)) * y +
         float(view_projection.at(1, 2)) * z + float(view_projection.at(1, 3))
-    clip_w = depthClip(view_projection, x, y, z)
+    clip_w = weightClip(view_projection, x, y, z)
   screen.setTo(
     ((clip_x / clip_w) * 0.5 + 0.5) * float(width),
     (1.0 - ((clip_y / clip_w) * 0.5 + 0.5)) * float(height),
@@ -297,8 +300,8 @@ func depthAlongSight*(view_projection: Matrix4, position: Position): float =
   ##     So same reading `worldPerPixelAt` takes off eye and forward, without building offset
   ##         per point.
   ##   Held equal to that dot product by suite case.
-  ##   Same bits as depth `projectToScreenInto` writes, through one `depthClip`.
-  depthClip(view_projection, position.x, position.y, position.z)
+  ##   Same bits as depth `projectToScreenInto` writes, through one `weightClip`.
+  weightClip(view_projection, position.x, position.y, position.z)
 
 
 func pixelsFromCursor*(
