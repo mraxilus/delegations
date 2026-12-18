@@ -2737,8 +2737,8 @@ on C copies through a temporary, and `noinit`, which leaves the default built on
 `Float64Array`, and counts each array of one multivector's length over 3 still frames of the largest
 demo. The check fails at one multivector of the project's own code for each object. One that a
 function of the library builds is counted apart and reported, and never bound. That count above zero
-also shows that the wrapper saw multivectors at all. The calls of a still frame in `counted.ts` hold
-each template, and the copies of a fill of the pool strip hold `colour` and the strip's return.
+also shows that the wrapper saw multivectors at all. In `counted.ts`, the calls of a still frame
+hold each template, and the copies of a pool strip fill hold `colour` and its return.
 
 Over 3 frames at 5,038 objects the check reads 1,467 multivectors of the project and 7,605 of the
 library. On `64efd55d`, which adds the check to the page of `28c559ae`, it reads 16,581 and 7,605.
