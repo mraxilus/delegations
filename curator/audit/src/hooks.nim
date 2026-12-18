@@ -134,7 +134,7 @@
 ##     `D1 a` of #1028 rules so (comment 7218520265).
 ##     Block holds so at stop of its own turn.
 ##     Each table of claims holds its form whole.
-##     Each criterion names by digits alone claim no other names.
+##     Each claim holds its criterion in its own row, as #1466 rules.
 ##     No bullet stands beside tables.
 ##   Each row of reflection names claim by number and quotes it whole.
 ##     Row stands in table that holds its form whole.
@@ -346,6 +346,7 @@ type  #  TODO: Document.
     confidence: string  ## Hold cell under `%`; empty for estimate.
     percentiles: array[3, string]
       ## Hold cells under `5th`, `50th` and `95th`; empty for judgement.
+    criterion: string  ## Hold cell under `Resolution criterion`.
     is_estimate: bool  ## Tell whether row stands in table of estimates.
 
   RowReflection* = object  ## Define row of table of claims of reflection, as check and log read it.
@@ -740,7 +741,7 @@ const  #  TODO: Document.
     ##   It names confidence of each estimate (7194411522).
   COLUMNS_PERCENTILE* = ["5th", "50th", "95th"]
     ## Name columns of percentiles of estimate, in order.
-  COLUMN_CRITERION* = "Resolution criterion"  ## Name column of table of criteria of block.
+  COLUMN_CRITERION* = "Resolution criterion"  ## Name column of criterion of each claim (#1466).
   COLUMN_STATE* = "State"  ## Name column of reflection whose marker gives state of claim.
   COLUMN_CONFIDENCE_PREDICTED* = "Confidence"
     ## Name column of confidence of table with column `Predicted`, as block of bullets takes it.
@@ -749,13 +750,12 @@ const  #  TODO: Document.
     ## Name column of reflection that says why claim missed, or why delegate doubted hit at 60% or
     ##     less.
     ##   Table takes it where row needs it, so it stays out of each form (choice).
-  COLUMNS_JUDGEMENTS = [COLUMN_NUMBER, COLUMN_CONFIDENCE, COLUMN_JUDGEMENT]
+  COLUMNS_JUDGEMENTS = [COLUMN_NUMBER, COLUMN_CONFIDENCE, COLUMN_JUDGEMENT, COLUMN_CRITERION]
     ## List columns of table of judgements of block, in any order (7196051993).
+    ##   Criterion stands in row of its claim, so reader sees which goes with which (#1466).
   COLUMNS_ESTIMATES = [COLUMN_NUMBER, COLUMN_ESTIMATE, COLUMNS_PERCENTILE[0],
-    COLUMNS_PERCENTILE[1], COLUMNS_PERCENTILE[2]]
-    ## List columns of table of estimates of block, in any order (7194411522).
-  COLUMNS_CRITERIA = [COLUMN_NUMBER, COLUMN_CRITERION]
-    ## List columns of table of criteria of block, in any order (7196051993).
+    COLUMNS_PERCENTILE[1], COLUMNS_PERCENTILE[2], COLUMN_CRITERION]
+    ## List columns of table of estimates of block, in any order (7194411522, #1466).
   COLUMNS_REFLECTION_JUDGEMENTS = [COLUMN_NUMBER, COLUMN_STATE, COLUMN_CONFIDENCE,
     COLUMN_JUDGEMENT, COLUMN_RESULT]
     ## List columns of table of judgements of reflection, in any order (7200557915).
@@ -923,19 +923,15 @@ const  #  TODO: Document.
     "Prediction, critic and reflection)"
     ## State rule of finding of estimate whose text names no range of its cells (`D1 a` of
     ##   #1175).
-  RULE_CRITERION = "Claim takes its resolution criterion in row of its number of table with " &
-    "column `" & COLUMN_CRITERION & "` (GUIDE.md, Prediction, critic and reflection)"
+  RULE_CRITERION = "Claim takes its resolution criterion under `" & COLUMN_CRITERION &
+    "` in its own row (GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of claim with no criterion.
   RULE_FORM = "Table of block whose header holds `#`, `Judgement`, `Estimate @ 90%` or " &
-    "`Resolution criterion` holds each column of one form: `#`, `%` and `Judgement`, or `#`, " &
-    "`Estimate @ 90%`, `5th`, `50th` and `95th`, or `#` and `Resolution criterion` (GUIDE.md, " &
-    "Prediction, critic and reflection)"
+    "`Resolution criterion` holds each column of one form: `#`, `%`, `Judgement` and " &
+    "`Resolution criterion`, or `#`, `Estimate @ 90%`, `5th`, `50th`, `95th` and " &
+    "`Resolution criterion` (GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of table of claims of block whose header holds no form whole.
-  RULE_CRITERION_ROW = "Row of table of criteria of block names, by its number under `#` as " &
-    "digits alone, from 1, claim of block that no other row names (GUIDE.md, Prediction, critic " &
-    "and reflection)"
-    ## State rule of finding of row of criteria of no number, or of number of no claim.
-    ##   Row of claim named twice takes it too.
+    ##   Table of `#` and `Resolution criterion` alone, form that #1466 replaced, takes it.
   RULE_BULLET = "Block that holds table whose header holds `#`, `Judgement`, `Estimate @ 90%` or " &
     "`Resolution criterion` holds no bullet beside it (GUIDE.md, Prediction, critic and " &
     "reflection)"
@@ -3855,26 +3851,12 @@ func rowsClaim(text: string): seq[RowClaim] =
       at_text = table.header.find(if is_estimate: COLUMN_ESTIMATE else: COLUMN_JUDGEMENT)
     for row in table.rows:
       var claim = RowClaim(cell_number: row.cellAt(at_number), is_estimate: is_estimate,
-        text: row.cellAt(at_text))
+        text: row.cellAt(at_text), criterion: row.cellAt(table.header.find(COLUMN_CRITERION)))
       if is_estimate:
         for k, column in COLUMNS_PERCENTILE:
           claim.percentiles[k] = row.cellAt(table.header.find(column))
       else: claim.confidence = row.cellAt(table.header.find(COLUMN_CONFIDENCE))
       result.add claim
-
-
-func criteriaBlock(text: string): seq[tuple[cell: string, number: Option[int], criterion: string]] =
-  ## Read cell under `#`, number and criterion of each row of each table of criteria of block text.
-  ##   Header of such table holds each column of `COLUMNS_CRITERIA` (7196051993).
-  ##   Number is none where `#` holds no digits alone from 1 (`numberCell`).
-  for table in text.tablesMarkdown:
-    if not table.header.isHolding(COLUMNS_CRITERIA): continue
-    let
-      at_number = table.header.find(COLUMN_NUMBER)
-      at_criterion = table.header.find(COLUMN_CRITERION)
-    for row in table.rows:
-      let cell = row.cellAt(at_number)
-      result.add (cell, cell.numberCell, row.cellAt(at_criterion))
 
 
 func forecastsTable(text: string): seq[Forecast] =
@@ -3971,8 +3953,7 @@ func findingsPrediction*(text: string): seq[Finding] =
   ##     Judgement whose `%` holds no percentage alone, or one outside 51% to 98% (#1117).
   ##     Estimate whose cells are no rising values of one unit.
   ##     Estimate whose text names no range of them (`isRanging`, #1175).
-  ##     Claim whose number takes no criterion.
-  ##     Row of criteria whose `#` holds no number, or names no claim or claim that other row names.
+  ##     Claim whose row holds no criterion under `Resolution criterion` (#1466).
   ##     Bullet beside tables (7200557915).
   ##     Bullet of block of bullets whose confidence in brackets stands outside 51% to 98% (#1117).
   ##     Block over its cap or under its floor of claims (`findingsCount`).
@@ -3987,12 +3968,8 @@ func findingsPrediction*(text: string): seq[Finding] =
   ##     One that holds no form whole takes that finding, since its rows read as none (choice).
   ##   Row with no number takes that finding alone, since others name it by its number. Bullets
   ##     take none, since check of their form reads only cell that quotes them.
-  ##   Claims are held to criteria only where each table holds its form.
-  ##   Criteria are held to claims only where each row of claims has number of its own too.
-  ##   Both limits stand since claim or criterion of row that reads as none reads as missing.
-  ##   Row of criteria with no number takes finding of its own, whatever tables hold.
-  ##     It does so as number of claim is digits alone (GUIDE.md).
-  let criteria = text.criteriaBlock
+  ##   Each claim takes its criterion from cell of its own row (#1466).
+  ##     So no criterion names claim by number, and none names claim of no row or of two.
   var
     seen: seq[int]
     is_formed = true  # Each table of claims holds each column of its form.
@@ -4015,7 +3992,7 @@ func findingsPrediction*(text: string): seq[Finding] =
 
   # Refuse table of claims that holds no form whole, since its rows read as none.
   for table in tables:
-    let forms = [@COLUMNS_JUDGEMENTS, @COLUMNS_ESTIMATES, @COLUMNS_CRITERIA]
+    let forms = [@COLUMNS_JUDGEMENTS, @COLUMNS_ESTIMATES]
     if not table.header.isClaims(COLUMNS_NAMING_BLOCK) or forms.anyIt(table.header.isHolding(it)):
       continue
     is_formed = false
@@ -4048,27 +4025,11 @@ func findingsPrediction*(text: string): seq[Finding] =
     elif not row.is_estimate and confidence.get notin CONFIDENCE_SIDE:
       result.add finding("", 0, Check.TablesPrediction, RULE_SIDE & "; got `" & row.confidence &
         "`" & named)
-    if is_formed and not criteria.anyIt(it.number == number and it.criterion.len > 0):
+    if row.criterion.len == 0:
       result.add finding("", 0, Check.TablesPrediction, RULE_CRITERION & "; got none" & named)
 
   # Refuse block over its cap or under its floor of claims, where each row reads by number.
   if is_formed and is_numbered: result.add text.findingsCount
-
-  # Refuse each row of criteria whose `#` holds no number, so no row names claim by `6.` or none.
-  for (cell, number, _) in criteria:
-    if number.isNone:
-      result.add finding("", 0, Check.TablesPrediction, RULE_CRITERION_ROW & "; got `" & cell &
-        "`.")
-
-  # Refuse each row of criteria that names no claim, or claim that row before it names.
-  if not (is_formed and is_numbered): return
-  var named: seq[int]
-  for (_, number, _) in criteria:
-    if number.isNone: continue
-    if number.get notin seen or number.get in named:
-      result.add finding("", 0, Check.TablesPrediction, RULE_CRITERION_ROW & "; got `" &
-        $number.get & "`.")
-    named.add number.get
 
 
 func isFormedReflection(header: openArray[string]): bool =
