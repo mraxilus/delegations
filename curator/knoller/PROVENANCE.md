@@ -628,8 +628,10 @@ load of one minute after each run is 1.39 to 2.21.
   3.05, 3.33 and 3.10 s. The method is the same, and the load was 1.58 to 1.89. So the limit of 1 s
   holds for the release build alone, and the README builds it so.
 
-**`sentence-width` is fast, since the standard run takes its pass within the spread of runs.** Three
-release builds of knoller take the standard run on the PGA library, as above. One is `main` at
+**`sentence-width` is fast, since the standard run takes its pass within the spread of runs.** The
+figures below come from the bound of characters. The bound of lines reads the same sentences, and
+counts lines in place of characters. So its cost is expected to be the same, and is unmeasured.
+Three release builds of knoller take the standard run on the PGA library, as above. One is `main` at
 `f49058faf`, where the rule is experimental, and one is `a7f4a4dd4`, where it is fast. The third is
 a probe outside the tree, built from `f49058faf`. In it, the call of `checkSentences` in
 `checkFormattingUnfenced` takes a guard that is always false. The machine is a cloud container with
@@ -3086,9 +3088,9 @@ two spaces past where `TODO:` starts, and a continuation four.
 
 - The `-` of a bullet is text of its line too. So a continuation of a bullet stands four spaces past
   the `-`, and two past the text after it.
-- By the same ruling, a sentence fits within 100 characters, so that a continuation stays rare.
-  The rule `sentence-width` reads it (`## Sentences`). Where a move would widen a line past
-  `LINE_MAX`, the fixer leaves the comment for the hand, and the hand splits the sentence.
+- A sentence takes at most two lines, so that a continuation stays rare, as the Architect ruled on
+  #1490. The rule `sentence-width` reads it (`## Sentences`). Where a move would widen a line past
+  `LINE_MAX`, the fixer leaves the comment for the hand, and the hand splits the line.
 - Rejected: a nuance past each leading tag, as the ruling on tags of rule 3 of #443 read it. A
   nuance then hung off the width of its tag, and the Architect wants one step under any line.
 
@@ -3511,11 +3513,19 @@ every language.
 
 ## Sentences
 
-**A sentence of a comment fits in 100 characters, once its longest code string is removed
-(VI.2).** The rule `sentence-width` reports each sentence past that width at its first line, with
-its width in characters. It has no fix, so the hand splits each such sentence, as the Architect
-ruled on #1235 (D5 b). The width is `LINE_MAX` of `form.nim`, the bound of a line (X.1).
+**A sentence of a comment takes at most two lines (VI.2).** The rule `sentence-width` reports each
+sentence of three lines or more at its first line, with its count of lines. It has no fix, so the
+hand splits each such sentence, as the Architect ruled on #1235 (D5 b). Each line keeps the bound
+of 100 characters, which `line-width` holds (X.1).
 
+- The Architect ruled on #1490 (D1 b) that the bound of 100 holds the width of a line, and not the
+  characters of a sentence. So a sentence of two short lines passes, whatever its count of
+  characters. Two lines keep a continuation rare (VI.2), since each sentence wraps once at most.
+- Rejected: no bound on a sentence, with the bound of a line alone. Then nothing keeps a
+  continuation rare.
+- The name keeps the word `width` of the old bound, since `findings.nim` of `curator/audit` names
+  the member `Rule.WidthSentence`. A new name waits for one pull request of the root curator that
+  changes both (#1493).
 - A sentence runs over the prose lines of one comment, as comment form reads them
   (`linesStepless` of `outlines.nim`). It opens at the start of a claim. It ends at a line that ends
   a sentence (`isSentenceEnd`), or that opens a list with `:` or `…`. It ends too before a bullet,
@@ -3525,50 +3535,51 @@ ruled on #1235 (D5 b). The width is `LINE_MAX` of `form.nim`, the bound of a lin
   mark, then a capital, a digit, a backtick, a quote or `*`. An abbreviation ends none, as `e.g.`
   does not. A reference ends none, as `p. 55` and `et al. 2023` do not
   (`ABBREVIATIONS_REFERENCE`). A mark after a period ends none, so `0 .. 22` stays whole.
-- The width counts the visible characters of the joined text (`width` of `form.nim`). The marker
-  of the comment, the step and the marker of a bullet stand aside.
-- A sentence passes where it fits once its longest code string is removed, as the Architect ruled
-  on #1272 (D1 b). A code string is a span in backticks or a URL. So one code string may make a
-  sentence long, as one token may make a line wide (`isUnbreakable`).
+- A sentence takes each line that holds a part of it. So a line that holds the end of one sentence
+  and the start of the next counts in both.
+- A line that holds a code string alone counts as no line of the sentence (`isCodeString`). A code
+  string is a span in backticks or a URL, as the ruling on #1272 (D1 b) gave for the old bound. A
+  bracket before it and a closing mark after it stand aside. So a long code string on a line of its
+  own forces no report.
 - A span in backticks is a code string wherever double quotes stand, since it reads before them
   (`## Claims`). So a period inside it ends no sentence. A `#` line whose quotes hold a call and a
   span reads as prose, since the quotes hide the call. Verified by `suites/test_sentences.nim`,
-  with the line that #1310 found.
+  with the lines that #1310 and #1402 found.
 - Where the comments of a file keep their own language, the rule reads no sentence, as the
   Architect ruled on #1235 (D3 a). The chain runs the check only where its caller says that it
   reads sentences (`should_read_sentences`).
 - The rule is fast (`## Classes of rules`), so each caller of the library takes its findings. The
   static pass of `curator/audit` reads it beside the form of a claim (`## Prose` there).
-- Verified by `suites/test_sentences.nim`. Each of 16 breaks of the rule fails a test there, by
-  hand on the code of `1843671c1`, 2026-12-11.
-- The breaks drop the exemption and the mask of backticks. They drop each end of a sentence:
-  inside a line, at `:` or `…`, before a bullet and before a shallower line. They drop the
-  abbreviation, the reference, the guard of a range, the openers and the space after a mark. They
-  drop the count of runes in a width and in a column, and the skip of a bullet marker. They also
-  drop the skip of lines with no prose and the guard of the chain.
-- Verified by `nim r koch check` with the static pass of `6bf2ab2b2`, 2026-12-12. It holds 5,747
-  findings of the rule, each in a contributor project, until that project next moves (`CURATOR.md`,
-  duty 3). The table gives each project and `koch.nim` from that run.
-- The pass reads each file in Nim syntax, nimble files included. It reads no sentence of `ricysoho`,
-  which keeps its own language (`isProseOwn` of `curator/audit`).
+- Verified by `suites/test_sentences.nim`. Each of 15 breaks of the rule fails a test there, by
+  hand on the code of `94d52a2b8`, 2026-12-18.
+- The breaks drop the exemption of a code string, the bracket and the marks around it, the check
+  of one span, and the guard of a URL. They drop the first and the last line of a sentence, and
+  move the bound to three. They drop each end of a sentence: inside a line, at a line that ends
+  one, and before a shallower line. They drop the mask of backticks, the skip of a bullet marker,
+  the skip of lines with no prose, and the guard of the chain.
+- Counted by the command line built at `94d52a2b8` and at `44bb3a8fa`, 2026-12-18. Each run takes
+  `--check --rules:sentence-width` over `contributor`, `curator` and `koch.nim`. The table gives
+  each project.
+- The command line reads `ricysoho`, and the static pass reads no sentence there, since it keeps
+  its own language (`isProseOwn` of `curator/audit`).
 
-| Project | Findings | Files |
+| Project | Bound of 100 characters | Bound of two lines |
 | --- | ---: | ---: |
-| `contributor/bangu/rictadni` | 790 | 42 |
-| `contributor/ronri/pga_benchmark` | 564 | 64 |
-| `contributor/ronri/pga_visualiser` | 2,319 | 69 |
-| `contributor/sincopa/dance_ontology` | 2,074 | 91 |
-| `curator/assayer` | 0 | 0 |
-| `curator/audit` | 0 | 0 |
-| `curator/crier` | 0 | 0 |
-| `curator/knoller` | 0 | 0 |
-| `curator/portable_charter` | 0 | 0 |
-| `curator/probe` | 0 | 0 |
+| `contributor/bangu/ricysoho` | 2,244 | 1,671 |
+| `contributor/bangu/rictadni` | 0 | 0 |
+| `contributor/ronri/pga_benchmark` | 0 | 2 |
+| `contributor/ronri/pga_visualiser` | 0 | 1 |
+| `contributor/sincopa/dance_ontology` | 0 | 23 |
+| each project of `curator` | 0 | 0 |
 | `koch.nim` | 0 | 0 |
 
-- Verified by hand on 12 findings of a run at `b944ce4d3`, drawn at random. Each is one sentence
-  past 100 characters. Two of them open inside a line, and the report gives the column where each
-  opens.
+- On the PGA library at `681633c` of `mraxilus/replications`, the bound of characters gives 3
+  findings and the bound of lines gives none. Each of those 3 sentences takes two lines.
+- Verified by hand on 5 findings of the bound of lines, one or more in each project outside
+  `ricysoho`. Each is one sentence over three lines, and each opens inside its first line.
+- Each of the 26 findings outside `ricysoho` opens inside its first line. A count that leaves
+  that line out gives none of them. The Architect ruled on #1490 (D2 a) that the line counts, so
+  each of those sentences wraps twice and stays a finding.
 - Cost: a claim that runs on to a capitalised line of its step joins it, as comment form reads a
   wrap. So two claims read as one sentence where the hand closed the first with no mark.
 - Cost: a mark inside a line before a lowercase word, as `etc. and`, ends no sentence there.
