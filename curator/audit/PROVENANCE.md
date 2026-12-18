@@ -4673,7 +4673,8 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
   (`formWords`), and no rewrite gives it one, as `union` keeps both forms of a rewritten row.
 - `formWords` ports the rule of the measurer of #1515. On 2026-12-18 it gave the form of that rule
   to each of the 1,252 texts of the logs at `427589778`. That rule was wrong on 2 of 30 claims that
-  the critic read, so a new row takes its form from its column alone.
+  the critic read, so a new row of a table takes its form from its column. A judgement of bullets
+  has no column, so it maps by the form of its words, and its field 23 stays unspecified.
 - `stop` fits `σ(a_form + b · logit p)` over the last 150 judgements of each form that held or
   missed (`D3 a`, `D4 a`). One slope serves each form, and an L2 pull of weight 1 holds the fit
   near `a = 0, b = 1`. A form of fewer than 30 judgements takes no map. Field 24 stores the figure
@@ -4690,17 +4691,22 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
   tests. The guide asks for a search for faults in its place (`D5 a`, arXiv 2602.06948).
 - `start` and `koch figures` print the share held of each kind and form, then the gap of each
   form. The gap is `logit((h + 1) / (n + 2)) − logit(mean figure)`, with the 5th and 95th
-  percentiles of `Beta(h + 1, m + 1)` in log odds. It stands for the stated figure and for the
-  figure of the map, over rows that hold one.
+  percentiles of `Beta(h + 1, n − h + 1)` in log odds. It stands for the stated figure and for
+  the figure of the map, over rows that hold one.
 - After a reflection that logs rows, `stop` writes the table of gaps to a notice beside the log of
-  findings. The next `prompt` gives it once (`D6 a`). It reads each delegate, as the gap of one
-  delegate rests on few claims. Cost: a turn that a task wakes runs no `prompt`, so the notice
-  waits.
+  findings (`noticeStop`). The next `prompt` gives it once (`D6 a`). It reads each delegate, as the
+  gap of one delegate rests on few claims. A notice that cannot be written gives none, so it never
+  blocks `stop`. `turnFirst` gives the turns of both notice and rows. Cost: a turn that a task
+  wakes runs no `prompt`, so the notice waits.
 - Cost: `stop` reads each log of the tree twice after such a reflection, once to fit and once for
   the gaps. Each read took 31 to 35 ms in a release build at `93b3ce496`, and the gaps 44 ms.
 - Verified by `suites/test_claims_map.nim`, `suites/test_claims_scores.nim`,
   `suites/test_claims_log.nim`, `suites/test_findings_log.nim` and `suites/test_hooks.nim`. The
   map suite fits 3,000 draws of each form of a known map, at seed 1515, and finds it within 0.15.
+- By hand on 2026-12-18, a suite failed on each of five faults put on purpose into the code, one
+  at a time. Two dropped a window, of the map and of the gaps. The others dropped the refused turn
+  of a reply, the guard of the notice and the map of bullets. No suite runs `main` of koch, so its
+  calls of `noticeStop` and `takeNotice` rest on reading.
 
 ## Skills
 
