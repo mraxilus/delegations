@@ -1060,14 +1060,14 @@ proposal names what it depends on and what its rejection blocks. Where a proposa
 another, the page names that one too, as `(through P08)`. The proposals tab of the Proposals page
 gives each proposal its standing, its claims that hold, its dependencies and what it blocks.
 
-**Above the table, the tab draws the undecided proposals in waves.** Waves of proposals gives
+**Above the table, the tab draws the undecided proposals in layers.** Layers of proposals gives
 their layout.
 
 **The proposals tab shows each selected proposal in place,** as the Architect asked. Each card of
-the waves and each row of the table is a label of one checkbox for each proposal. A checked proposal
-shows whole under the table, as its own page renders it, one heading level down. A close label
-deselects one, and the reset of the form clears them all. One rule for each proposal ties its labels
-to its checkbox, so the page runs no script.
+the layers and each row of the table is a label of one checkbox for each proposal. A checked
+proposal shows whole under the table, as its own page renders it, one heading level down. A close
+label deselects one, and the reset of the form clears them all. One rule for each proposal ties its
+labels to its checkbox, so the page runs no script.
 
 The cost is weight: the page carries each proposal whole. On 2026-10-04 that was 4.5 MiB against
 4.3 MiB without them, by `ls -l build`, and the share of the readings now is unmeasured.
@@ -1292,13 +1292,18 @@ Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Proposals`, 
 and `Internal: Proposal list`. They cover numbers taken twice or skipped in either block, and each
 status that freezes a proposal. They cover the page and the list row of a deferred proposal too.
 
-## Waves of proposals
+## Layers of proposals
 
-**The proposals tab draws the undecided proposals in waves, above its table,** as the Architect
+**The proposals tab draws the undecided proposals in layers, above its table,** as the Architect
 ruled on [the graph redesign (#1452)](https://github.com/mraxilus/delegations/issues/1452). The
-wave of a proposal is the longest chain of undecided bases under it. So a proposal can merge once
-each wave before it has merged. Each wave is a column, and its proposals stand in it in number
-order. A decided proposal needs no choice, so the figure leaves it out, and the table keeps it.
+layer of a proposal is the length of its longest path of undecided bases, so the first layer is
+layer 0. So a proposal can merge once each layer before it has merged. Each layer is a column, and
+its proposals stand in it in number order. A decided proposal needs no choice, so the figure leaves
+it out, and the table keeps it.
+
+The Architect chose the word and the count from 0 on #1481, as #1481D3. Layered graph drawing uses
+the same word for the same sets, and the charter uses it for nothing else. A count from 0 makes the
+number of a layer its depth. Rejected: the word wave, and a count from 1.
 
 A link joins a base to a proposal that builds on it. A link that a longer chain implies is left
 out, as P03 on P04, which P08 carries. At rest the figure draws no link, since the shell hides each
@@ -1306,7 +1311,7 @@ piece of a link until a rule of selection shows it. A screenshot in Chromium 158
 2026-12-18, and no test holds it.
 
 A selected proposal draws its own links alone, to its bases and its dependents one link away, as
-the Architect asked on [wave columns (#1481)](https://github.com/mraxilus/delegations/pull/1481).
+the Architect asked on [layer columns (#1481)](https://github.com/mraxilus/delegations/pull/1481).
 It marks with a dashed border each proposal that it needs, and washes each one that it blocks.
 Every other card fades. One set of rules for each proposal does this through `:has()`, so the page
 runs no script.
@@ -1314,7 +1319,7 @@ runs no script.
 **A click on a card leaves the page still.** Each checkbox of the page has `display: none`. So a
 click on its label checks it, and moves no focus.
 
-The cost is that a reader on the keyboard can select no proposal, on the waves or in the table. A
+The cost is that a reader on the keyboard can select no proposal, on the layers or in the table. A
 label takes no focus, and the one focusable part of a card is the link of its citation, which leaves
 the page.
 
@@ -1331,13 +1336,13 @@ Rejected: a graph in columns by depth with each arrow drawn at rest. Its edges c
 more as proposals grew. Rejected: a dot of colour for the family of each proposal. Each proposal
 would then need a family that a person keeps by hand.
 
-**The figure has two layouts, and the shell shows one by `@media`.** Above 860 px the waves are
+**The figure has two layouts, and the shell shows one by `@media`.** Above 860 px the layers are
 columns. At 860 px and below they are bands, top to bottom, as the Progress page runs. There a link
 runs down a lane at the left. The Architect ruled for columns and asked that the figure read on a
 phone. The bands are fact #1452D4 on #1452, which the Architect can still overturn.
 
 Each position of a card or a link is a `calc()` over the card and the gap of the shell. Heads and
-lanes keep fixed px in `waves.nim`. So the shell alone sizes the cards of both layouts, and makes
+lanes keep fixed px in `layers.nim`. So the shell alone sizes the cards of both layouts, and makes
 them taller where their chips wrap. A card is 94 px high, and not 64 px, in columns at 1055 px and
 below, and in bands at 379 px and below.
 
@@ -1345,7 +1350,7 @@ Costs:
 
 - The page carries each card twice, with one layout hidden. `build/proposals.html` grew from
   6 655 536 bytes at `7f60146` to 6 796 158 bytes at `0ba20249a`, by `ls -l` on 2026-12-18.
-- A link that skips a wave runs in the gap under the row that it ends at, so it crosses no card.
+- A link that skips a layer runs in the gap under the row that it ends at, so it crosses no card.
   Buses in one gap stand 6 px apart. Past five, at 1127 px and below, the outer buses reach the
   cards, as the arithmetic of `offsetsBus` gives.
 - In bands of a neighbourhood, each dashed link to a chip runs down one of three lanes at the
@@ -1354,9 +1359,9 @@ Costs:
 - A card names its proposal by its directory, as `Basis set forms`. The whole title shows on
   hover.
 
-**The card that opens each proposal page draws its neighbourhood in waves,** as the Architect
+**The card that opens each proposal page draws its neighbourhood in layers,** as the Architect
 ruled on #1452. It shows the proposal, and each base and dependent one link away, in the column of
-its wave. Proposals farther fold into a dashed chip, beside the neighbour that they pass through.
+its layer. Proposals farther fold into a dashed chip, beside the neighbour that they pass through.
 So the figure keeps about one size on each page. Each code links to its page, and the figure takes
 both layouts of the overview. A reading on the Proposals page shows it too, since a reading
 renders the page.
@@ -1366,7 +1371,7 @@ codes it clips, as the width of a code against the narrowest card gives (expecte
 `drive` says so where a page holds such a chip.
 
 Verified by `test_rga4d.nim` and the other stubs, suite `Internal: Proposal list`. It holds the
-waves and the links that it keeps, the cards of both layouts, and the neighbourhood with its
+layers and the links that it keeps, the cards of both layouts, and the neighbourhood with its
 chips. `drive` holds each card whole at each width, and holds what a click on each card draws
 (Render of pages).
 
@@ -1609,9 +1614,9 @@ too, and so is a control that expects nothing. The harness reads this page for l
 stays out of `written.json`. It is no page that the project ships, and `koch drive` would judge it
 as one. The fixture lives under `tests/`, since the suites read it as `drive` does.
 
-**Each card of the waves holds what it draws, at each width.** A card of `.waves` has a fixed
+**Each card of the layers holds what it draws, at each width.** A card of `.layers` has a fixed
 height and hides what passes it. So a chip that wraps past its edge shows as absent, and not as
-broken. After the read of blocks, the harness reads each card of `.waves` on each tab, at several
+broken. After the read of blocks, the harness reads each card of `.layers` on each tab, at several
 widths.
 
 Each width is one past a breakpoint of an `@media (max-width)` rule of the shell. The last is
@@ -1624,10 +1629,10 @@ into `build/clipped.json`. `render.nim` turns each one into a finding at its pag
 
 ```text
 build/hosted/proposals.html:0: label.node `P08 Compound tables needs P01, P04 blocks 1`: Box of
-waves clips what it holds at `861 px` wide; got `4 px` past edge.
+layers clips what it holds at `861 px` wide; got `4 px` past edge.
 ```
 
-The control page holds two cards of waves. The card `clipped` stands 24 px high, under what it
+The control page holds two cards of layers. The card `clipped` stands 24 px high, under what it
 holds, so it must raise a finding at each width. The card `fitted` takes the height of what it
 holds, so it must raise none. A width where the control raises nothing is a finding, because the
 read is blind there.
@@ -1638,20 +1643,20 @@ below in `build/hosted/proposals.html`, the read raises P01, P04, P07 and P08 at
 4 px past its edge, in Chromium 158.0.8127.88 on 2026-12-18. The sample finding above comes from
 that mutation.
 
-**A click on a card of the waves leaves the page still, and draws the links of that card alone.**
+**A click on a card of the layers leaves the page still, and draws the links of that card alone.**
 The Architect found both faults on #1481. After the read of cards, the harness clicks each card of
-`.waves` that selects, on each tab. It clicks at the widest and the narrowest width that it reads.
+`.layers` that selects, on each tab. It clicks at the widest and the narrowest width that it reads.
 
 It clicks with the mouse, as a reader does. The click lands 6 px inside the bottom right corner of
 the card, clear of the link of its citation. The box then clears, and the page scrolls back, before
 the next card.
 
-The links that a selection shows change with the layout of the waves alone. A read at all five
+The links that a selection shows change with the layout of the layers alone. A read at all five
 widths at `6518adf4a` gave each card one count at 1128, 1056 and 861 px. It gave each card one count
 at 380 and 320 px. A box with `display: none` takes no focus at any width, since no `@media` rule
 changes it. So the widest width, in columns, and the narrowest, in bands, stand for the rest.
 
-Test `cards are clicked at widest and narrowest width read, one in each layout of waves` holds the
+Test `cards are clicked at widest and narrowest width read, one in each layout of layers` holds the
 two widths. A layout that a new `@media` rule adds between them goes unclicked.
 
 The harness writes each card whose click scrolls the page by more than 0.5 px into
@@ -1662,13 +1667,13 @@ hides. `render.nim` turns each fault into a finding at its page:
 
 ```text
 build/hosted/proposals.html:0: label.node `P01 Cayley derivation needs P12 blocks 2`: Click on
-card of waves scrolls page; got `956 px` at `1128 px` wide.
+card of layers scrolls page; got `956 px` at `1128 px` wide.
 build/hosted/proposals.html:0: label.node `P03 Partner sign needs P01, P04, P08, P12`:
-Selected card of waves shows pieces of links of other cards alone; got `10` pieces at
+Selected card of layers shows pieces of links of other cards alone; got `10` pieces at
 `1128 px` wide.
 ```
 
-The control page holds four cards of waves that select. The card `scrolling` checks a box that
+The control page holds four cards of layers that select. The card `scrolling` checks a box that
 stands 4000 px down the page, so its click must scroll the page. The card `straying` shows a piece
 of a link that names no card, and the card `hiding` has no rule for its own piece. Each must raise
 its fault at each width that the harness clicks at. The card `kept` must raise nothing. Each box but
@@ -1702,7 +1707,7 @@ whole page (expected, unmeasured). The cost of a click to a reader is unmeasured
 
 The read of cards adds about 5.5 s to a run of the harness. The harness of `7f60146`, with no read
 of cards, took 21.3 to 22.2 s a run, and that of `59953e5a0` took 26.9 to 28.4 s. Three
-alternating runs of each read the same 21 pages, built with the waves, and both control pages, by
+alternating runs of each read the same 21 pages, built with the layers, and both control pages, by
 the wall clock. They ran in Chromium 158.0.8127.88 on `linux amd64, 4 cores`, a Xeon of family 6
 model 207, on 2026-12-18.
 
@@ -1723,7 +1728,7 @@ contributor/ronri/pga_benchmark/build/font-faces/written.json: Collector reads t
 of place control page holds; got `U+4E8C` in placeholder of field uncollected.
 ```
 
-Suite `Internal: Render` of `test_rga4d.nim` holds the verdict on blocks, on cards of waves and on
+Suite `Internal: Render` of `test_rga4d.nim` holds the verdict on blocks, on cards of layers and on
 clicks on them, and its control. It also holds the widths that the driver takes from the shell, and
 the command line of the harness. Suite `Internal: Pages` holds the skeleton, and suite
 `Internal: Driver` holds one build for both uses.
@@ -2034,7 +2039,7 @@ its formula in brown.
 
 **Every proposal page has one shape, argument first, as the Architect ordered on 2026-10-16.** A
 card opens it: what the proposal is, is for and costs, what it needs and blocks, and its verdicts.
-The card ends with the neighbourhood of the proposal, as Waves of proposals gives. Then five
+The card ends with the neighbourhood of the proposal, as Layers of proposals gives. Then five
 numbered sections follow: Problem, Idea, Alternatives, Costs and Open decisions. An appendix
 holds Code and Evidence, so the reader meets the idea and its cost before what checks it.
 
