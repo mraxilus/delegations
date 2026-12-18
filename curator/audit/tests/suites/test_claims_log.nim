@@ -133,30 +133,21 @@ const  #  TODO: Document.
 
 **Judgements.** One claim.
 
-| # | % | Judgement |
-| --- | :---: | --- |
-| 1 | 85% | The diff weakens no test. |
+| # | % | Judgement | Resolution criterion |
+| --- | :---: | --- | --- |
+| 1 | 85% | The diff weakens no test. | No assertion goes. |
 
 **Estimates.** Four numbers.
 
-| # | Estimate @ 90% | 5th | 50th | 95th |
-| --- | --- | ---: | ---: | ---: |
-| 2 | The reviewer uses ~160k tokens. | 100k | 160k | 300k |
-| 3 | The reviewer costs ~$0.90. | $0.40 | $0.90 | $2.00 |
-| 4 | The reviewer takes ~12 min. | 5 min | 12 min | 30 min |
-| 5 | The report ranks ~6 findings. | 3 | 6 | 11 |
-
-**Criteria.** By number.
-
-| # | Resolution criterion |
-| --- | --- |
-| 1 | No assertion goes. |
-| 2 | The sum of the usage of its requests. |
-| 3 | The cost on the line `**Subagent:**` of the reflection. |
-| 4 | The minutes on the line `**Subagent:**` of the reflection. |
-| 5 | The count of the findings that the report ranks. |
+| # | Estimate @ 90% | 5th | 50th | 95th | Resolution criterion |
+| --- | --- | ---: | ---: | ---: | --- |
+| 2 | The reviewer uses ~160k tokens. | 100k | 160k | 300k | The sum of its requests. |
+| 3 | The reviewer costs ~$0.90. | $0.40 | $0.90 | $2.00 | The line `**Subagent:**`. |
+| 4 | The reviewer takes ~12 min. | 5 min | 12 min | 30 min | The line `**Subagent:**`. |
+| 5 | The report ranks ~6 findings. | 3 | 6 | 11 | The count of findings. |
 """
     ## Hold block of `PREDICTION_BULLETS` in tables of comment 7200557915 on #1028.
+    ##   Each criterion stands in row of its claim, as #1466 rules.
   REFLECTION_TABLE = """## Reflection
 
 **Subagent:** reviewer of the diff, 170,000 tokens and $1.10 at list price, 57 calls, 15 min.
