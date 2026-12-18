@@ -1585,9 +1585,9 @@ suite "Log of claims":
         claims = project.claimsProject
         stand = (0, $claims.len & " row(s) that waited in `" & waiting & "` stand in `" & path &
           "` at `HEAD`.")
-        none = (0, "No row of this branch waits in `" & waiting & "`.")
+        line_none = (0, "No row of this branch waits in `" & waiting & "`.")
       checkpoint branch
-      check claimsMoved(root, branch, waiting) == none
+      check claimsMoved(root, branch, waiting) == line_none
       check appendClaims(root, "HEAD", waiting, claims & other) == claims.len + other.len
       check claimsMoved(root, branch, waiting) == stand
       check readFile(waiting).keysIn == other.mapIt(it.key).toHashSet  # other rows stay
@@ -1603,7 +1603,7 @@ suite "Log of claims":
           "the log alone."
       check root.git("show --name-only --format= HEAD").strip == path
       check root.git("status --porcelain").strip.len == 0
-      check claimsMoved(root, branch, waiting) == none
+      check claimsMoved(root, branch, waiting) == line_none
 
       # Rows log holds that `HEAD` lacks commit with no row of branch waiting, and line says so.
       root.writeInto(path, readFile(root / path) & rowKind("builder", 1))

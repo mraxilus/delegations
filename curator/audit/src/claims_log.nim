@@ -1291,10 +1291,10 @@ proc claimsMoved*(root, branch, waiting: string): tuple[code: int, line: string]
   let
     is_committed = commitClaims(root, branch)
     taken = text.rowsTaken(branch)
-    none = "No row of this branch waits in `" & waiting & "`"
+    line_none = "No row of this branch waits in `" & waiting & "`"
   if taken.len == 0:
-    if not is_committed: return (0, none & ".")
-    return (0, none & "; rows of `" & path & "` that `HEAD` lacked are committed.")
+    if not is_committed: return (0, line_none & ".")
+    return (0, line_none & "; rows of `" & path & "` that `HEAD` lacked are committed.")
   var pending = taken.len  # Rows `HEAD` lacks; each where git fails.
   try: pending = (taken.join("\n").keysIn - keysHead(root, path)).len
   except IOError: discard
