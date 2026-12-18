@@ -19,7 +19,6 @@
 ##     Code string is span in backticks or URL (`D1 b` of #1272).
 ##     So long code string on line of its own forces no report.
 ##     Bracket or quote around it, and mark after it, stand aside.
-##     Line opening with `[` holds no prose already, so square bracket needs no case.
 ##   Where comments keep their own language, rule reads no sentence (`D3 a` of #1235).
 ##     Caller decides (`chain.nim`).
 ##   Rule is fast (`rules.nim`), so static pass of `curator/audit` reads it (`prose.nim` there).
@@ -47,9 +46,11 @@ const  #  Give bound and help of report, and characters that open sentence insid
   LINES_SENTENCE_MAX = 2  ## Bound lines that one sentence takes (`D1 b` of #1490).
   HELP_SENTENCE = "split the sentence, so that each part takes at most " & $LINES_SENTENCE_MAX &
     " lines"
-  MARKS_CODE_OPENING = {'(', '"'}  ## List marks that may open line before its code string.
-  MARKS_CODE_CLOSING = {'.', ',', ';', ':', '!', '?', ')', '"'}
+  MARKS_CODE_OPENING = {'"', '(', '['}  ## List marks that may open line before its code string.
+  MARKS_CODE_CLOSING = {'!', '"', ')', ',', '.', ':', ';', '?', ']'}
     ## List marks that may close line after its code string.
+  CHARS_SCHEME = Letters + Digits + {'+', '-', '.'}
+    ## List characters of scheme of URL after its first letter (RFC 3986, 3.1).
   CHARS_OPENING = {'"', '*', '`'} + Digits
     ## List characters besides capital that open sentence after mark inside line.
   ABBREVIATIONS_REFERENCE = ["al", "cf", "eq", "fig", "p", "pp", "vs"]
@@ -92,16 +93,22 @@ func splitSentences(text: string): seq[(int, string)] =
 func isCodeString(text: string): bool =
   ## Decide whether text holds code string alone, i.e. one span in backticks or one URL.
   ##   Marks before it (`MARKS_CODE_OPENING`) and after it (`MARKS_CODE_CLOSING`) stand aside.
-  ##   Span opens and closes with one run of backticks, as span in double backticks does.
-  ##   URL opens with its scheme, so word glued before it holds prose.
+  ##   Span opens and closes with one run of backticks, and holds no run as long inside.
+  ##     So span in double backticks may hold backtick.
+  ##   URL opens with its scheme: letter, then letters, digits, `+`, `-` or `.` (RFC 3986, 3.1).
+  ##     So word joined before it by other mark, as `see:`, holds prose.
+  ##     Cost: word glued before it with no mark, as `seehttps://`, reads as part of scheme.
   let bare = text.strip(trailing = false, chars = Whitespace + MARKS_CODE_OPENING).strip(
       leading = false, chars = Whitespace + MARKS_CODE_CLOSING)
   var run = 0  # Backticks that open span.
   while run < bare.len and bare[run] == '`': inc run
   if run > 0:
-    return bare.len > 2 * run and bare.endsWith('`'.repeat(run)) and bare.count('`') == 2 * run
+    if bare.len <= 2 * run or not bare.endsWith('`'.repeat(run)): return false
+    let inside = bare[run ..< ^run]
+    return not inside.endsWith('`') and '`'.repeat(run) notin inside
   let scheme = bare.find("://")
-  scheme > 0 and bare[0..<scheme].allIt(it in Letters) and not bare.anyIt(it in Whitespace)
+  scheme > 0 and bare[0] in Letters and bare[1..<scheme].allIt(it in CHARS_SCHEME) and
+      not bare.anyIt(it in Whitespace)
 
 
 func sentences(c: Comment): seq[Sentence] =
