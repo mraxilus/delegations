@@ -935,6 +935,13 @@ proc partsGrown(selector: cstring): float {.importjs: "(function(s) { var n = 0;
   "document.querySelectorAll(s + ' .frames-bar > i').forEach(function(i) { " &
   "if (!i.hidden) n += +i.style.flexGrow || 0; }); return n; })(#)".}
   ## le sumji be le ni ganra be ro pagbu poi se viska be le linji `selector`
+proc stackedOutside(): seq[int] {.importjs: "(function() { var n = 0, out = 0; " &
+  "document.getElementById('editor').querySelectorAll('.unit *').forEach(function(e) { " &
+  "if (getComputedStyle(e).position === 'static') return; n++; " &
+  "var s = getComputedStyle(e.closest('.unit')); " &
+  "if (s.isolation !== 'isolate' && !/paint|strict|content/.test(s.contain)) out++; }); " &
+  "return [n, out]; })()".}
+  ## le klani be ro dacti poi stuzi ne'i pa pagbu .e le klani be ro ri poi le pagbu na sepli
 proc inked(selector: cstring): int {.importjs: "(function(s) { var c = " &
   "document.querySelector(s); if (!c || !c.width || !c.height) return 0; var d = " &
   "c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = 0; " &
@@ -3991,6 +3998,15 @@ proc runSuite() {.async.} =
   editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
   ended "Panel splits time of frames by work, and lists each work by its longest task, while " &
       "open alone"
+
+  # ro pagbu cu ponse pa liste be ro dacti poi stuzi ne'i vo'a to `#1489` toi
+  #   .i ki'u bo pa nu facki le dacti poi le pevycpu cu zvati ke'a cu na tcidu ro dacti be le papri
+  let
+    counts_stacked = stackedOutside()
+    (positioned, outside) = (counts_stacked[0], counts_stacked[1])
+  expectThat positioned > 0 and outside == 0, "each positioned element of text stacks inside " &
+      "its unit; got `" & $outside & "` of `" & $positioned & "` outside"
+  ended "Bars and labels of each unit stack inside their unit, and none joins stacking of page"
 
   # le cipra pe le selfi'i cu fasnu ne'i pa papri poi ri po'o cu zvati ke'a to `MODE_BOOK` toi
   #   .i ki'u bo ro papri cu mulno pu le temci pe `TIMEOUT_PAGE` pe `tools/drive.nim`
