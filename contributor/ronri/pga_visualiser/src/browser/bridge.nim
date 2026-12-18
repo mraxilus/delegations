@@ -1650,13 +1650,16 @@ proc nimUpdateHover(width, height: cint) {.exportc.} =
   #   Runs from event handler, so frame reporting it is next one.
   #   Accumulated: pointer can move many times between two frames.
   let ms_entered_hover = nowMilliseconds()
-  # Read through frame's placements, so pick ranks what was drawn.
-  #   `placeEdited` first, since pick can land between edit and frame that places it.
-  placeEdited()
-  # Read through frame's overlay extent.
-  #   Each move would rebuild view matrix for camera that cannot have changed.
-  #     Hover skips while camera moves.
-  ensureViewOverlay(int(width), int(height))
+  # Derive what pick reads only where hover picks; see `interaction.isHoverPicking`.
+  #   While camera moves, frame runs this step to drop hover, and nothing reads extent.
+  #     Deriving it then asks library for view of moved camera, which build asks again.
+  if INTERACTION_PAGE.isHoverPicking:
+    # Read through frame's placements, so pick ranks what was drawn.
+    #   `placeEdited` first, since pick can land between edit and frame that places it.
+    placeEdited()
+    # Read through frame's overlay extent.
+    #   Each move would rebuild view matrix for camera that cannot have changed.
+    ensureViewOverlay(int(width), int(height))
   interaction.updateHover(
     INTERACTION_PAGE,
     SCENE_PAGE,
