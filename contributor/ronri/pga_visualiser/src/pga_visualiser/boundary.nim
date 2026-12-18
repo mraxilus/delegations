@@ -431,11 +431,11 @@ func readLineInto*(m: Multivector; at: var Position; toward, normal: var Directi
   ##   Takes value alone, so no caller hands in horizon answer that disagrees with it.
   ##   Writes field by field, as `positionInto` does: placing reads every line of frame.
   # Read each into local first, so read that holds alone leaves caller's fields as they were.
-  let is_horizon = m.isHorizon
   var
     anchor: Position
     axis: Direction
   let
+    is_horizon = m.isHorizon
     has_anchor = positionAnchorInto(m, is_horizon, anchor)
     has_axis = directionInto(m, is_horizon, axis)
   if has_anchor and has_axis:
@@ -453,11 +453,11 @@ func readPlaneInto*(m: Multivector; support: var Position; normal: var Direction
   ##   hold. False for horizon plane, which has neither; fields keep what they held then.
   ##   Support is origin where plane passes through it, as `positionAnchor` reads it.
   ##   Takes value alone, so no caller hands in horizon answer that disagrees with it.
-  let is_horizon = m.isHorizon
   var
     anchor: Position
     perpendicular: Direction
   let
+    is_horizon = m.isHorizon
     has_anchor = positionAnchorInto(m, is_horizon, anchor)
     has_normal = directionNormalInto(m, is_horizon, perpendicular)
   if not (has_anchor and has_normal): return false

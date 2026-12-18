@@ -1557,9 +1557,9 @@ func appendVeilRun(meshes: var Meshes, kind: VeilKind) =
   ## Note one more record of `kind` in veil draw order.
   ##   Extends current run where it is same kind and this side of overlay mark, opens
   ##   new one otherwise. See `VeilRuns`.
-  let count = meshes.veils.count
-  let is_overlay_here =
-    meshes.veils.index_overlay.isSome and meshes.veils.index_overlay.get == count
+  let
+    count = meshes.veils.count
+    is_overlay_here = meshes.veils.index_overlay.isSome and meshes.veils.index_overlay.get == count
   if count > 0 and meshes.veils.runs[count-1].kind == kind and not is_overlay_here:
     meshes.veils.runs[count-1].count += 1
     return
