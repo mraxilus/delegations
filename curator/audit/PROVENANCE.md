@@ -4325,8 +4325,8 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
   the text of RFC 9562, so each hash of a prior names its row. By `cmp` on 2026-12-18, each of the
   1,821 rows of the three curator logs derives its stored key and address.
 - The reader reads a bare delegate beside a stored key and address, and refuses one that differs.
-  Contributor logs keep that form, as duty 11 bars a curator branch. Cost: `protoc` 3.21.12 drops a
-  reserved field. A `sessionId` or `uuid` of no UUID gives no row. Verified by `test_claims_*.nim`.
+  Contributor logs keep that form (duty 11). A `sessionId` or `uuid` of no UUID gives no row.
+  Verified by `suites/test_claims_log.nim`. Cost: `protoc` 3.21.12 drops a reserved field.
 - A claim is a row of a table of claims of a `## Reflection` of the current model turn, below a
   sign-off too. It quotes a claim of a block that a call took (`isQuoting`). `No prediction`, a row
   that quotes no claim, and a cell under `State` with no marker give none. The hook refuses such a
