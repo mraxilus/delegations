@@ -41,10 +41,10 @@ const BUILD_BASELINE: BuildCounted = {
  *  `Marker.lap_behind` adds 1 copy and 2 calls to each shaping, since copy walks every field.
  */
 const COPIES_MARKER = 15888; // Fault: outline summed sample by sample.
-const CALLS_MARKER = 48654;
+const CALLS_MARKER = 48649;
 
 /** Calls, copies and bytes lattice adds to `FRAMES_LATTICE` frames of moving camera. */
-const CALLS_LATTICE = 3531425; // Fault: fade sampled at each boundary.
+const CALLS_LATTICE = 3531389; // Fault: fade sampled at each boundary.
 const COPIES_LATTICE = 356725; // Pins copy any change adds, as library's `+` added one per sum.
 const BYTES_LATTICE = 219136;
 
@@ -54,8 +54,8 @@ const BYTES_LATTICE = 219136;
  *  span above reads it, as move of library pin can. Opening scene holds points and plane.
  */
 const FRAMES_PICKED = [
-  { kind: 'point', calls: 30891, copies: 4859 },
-  { kind: 'plane', calls: 93921, copies: 10017 },
+  { kind: 'point', calls: 30845, copies: 4844 },
+  { kind: 'plane', calls: 93871, copies: 10002 },
 ];
 
 /** Frames page draws after pick before one is counted, so pick's own first frames pass. */
