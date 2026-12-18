@@ -1127,7 +1127,8 @@ func rowsFewestCrossings(layers: Layers; layout: Layout): seq[int] =
   ##   Turns try every order of one layer, others fixed, from first layer, until none gains.
   ##     Then turns try two neighbouring layers at once, since one crossing can need both to move.
   ##     On Proposals page, layers alone left one crossing in columns, and pairs cleared it.
-  ##   Turn keeps first order of fewest crossings, so tie keeps order it had: number order first.
+  ##   Turn keeps order of fewest crossings, then of fewest cards out of number order, as gaps do.
+  ##     Tie past both keeps order it had, so number order stands where nothing crosses.
   ##   Cards of one layer with same bases and same dependents trade places and draw alike.
   ##     So they keep number order among themselves, and turn tries fewer orders.
   ##   Cost: crossing that only change of three layers at once clears stays (unmeasured).
@@ -1173,12 +1174,12 @@ func rowsFewestCrossings(layers: Layers; layout: Layout): seq[int] =
       orders[layer].add order
       if not order.nextPermutation: break
 
-  # Take turns over one layer, then two, while any crossing is left; keep first order of fewest.
+  # Take turns over one layer, then two, while any crossing is left; keep order of least cost.
   var
     tried = layers
-    fewest = crossingsLaid(tried, layout)
+    fewest = (crossingsLaid(tried, layout), 0)  # Crossings, then cards out of number order.
   for span in 1..2:
-    var is_improved = fewest > 0
+    var is_improved = fewest[0] > 0
     while is_improved:
       is_improved = false
       for first in 0..orders.len - span:
@@ -1187,10 +1188,11 @@ func rowsFewestCrossings(layers: Layers; layout: Layout): seq[int] =
         for pick in picks(window.mapIt(orders[it].len)):
           let
             candidate = arranged(tried, twins, orders, window, pick)
-            crossings = crossingsLaid(candidate, layout)
-          if crossings < fewest: (fewest, chosen, is_improved) = (crossings, candidate.rows, true)
+            cost = (crossingsLaid(candidate, layout),
+                toSeq(0..<layers.rows.len).countIt(candidate.rows[it] != layers.rows[it]))
+          if cost < fewest: (fewest, chosen, is_improved) = (cost, candidate.rows, true)
         tried.rows = chosen
-        if fewest == 0: return tried.rows
+        if fewest[0] == 0: return tried.rows
   tried.rows
 
 
