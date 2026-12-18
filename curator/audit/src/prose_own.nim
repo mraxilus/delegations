@@ -13,6 +13,7 @@
 ##         `prose.nim`, `D3 a` of #1235).
 ##     Planner reads those records as its code, so change to one runs suites of its project
 ##         (`plan.nim`).
+##       Change of their stamp rows alone runs none, since that suite reads no table.
 ##   Every other check reads them.
 ##   Entry names:
 ##     Project.
@@ -37,7 +38,6 @@
 ##     So suite could go unseen.
 ##     Entry demands suite once project holds it, as
 ##         `curator/audit/tests/suites/test_prose_own.nim` holds.
-##   Cost: each rules change re-stamps record of listed project, so it runs suites of that project.
 
 {.experimental: "strictFuncs".}
 
