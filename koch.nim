@@ -321,9 +321,11 @@ proc runHook(root, event, input: string): int =
   ##   `path` judges through `checkPathEditMoved`, which suite calls too.
   ##     Name line of moved lock passes, as `check-scope` does, against base koch compares with.
   ##       I.e. env `BASE`, else `origin/main`.
+  ##   `agent` refuses call of subagent that no block serves, before it runs (#1501).
+  ##     Unread transcript passes call, since `stop` still holds it after it ran.
   let branch_root = root.branch
   case event
-  of "path", "bash", "body", "edit", "stop":
+  of "path", "bash", "body", "edit", "stop", "agent":
     let
       data = input.parseJson
       tool = data{"tool_name"}.getStr
@@ -348,6 +350,13 @@ proc runHook(root, event, input: string): int =
       # Post through `gh api` speaks for delegate, so role line reads root's branch, as `body` does.
       found.add checkPosts(branch_root, command, directory, termsBranch(root, branch_root))
       refuse(found, 2)
+    of "agent":
+      let transcript =
+        try: readFile(data{"transcript_path"}.getStr)
+        except IOError: return 0
+      refuse(
+        checkAgent(transcript, data{"tool_use_id"}.getStr, data{"tool_input"}, readKinds(root)), 2
+      )
     of "body":
       if not isPost(tool, data{"tool_input", "body"} != nil): return 0
       let labels = data{"tool_input", "labels"}.getElems.mapIt(it.getStr)

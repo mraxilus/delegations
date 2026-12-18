@@ -307,18 +307,36 @@ func lineThought(kind = "thinking"): string =
   }}) & "\n"
 
 
-func linesAgent(kind: string, description = "Do the work"): string =
+func lineAgent(kind, description, id: string): string =
+  ## Write transcript line of `Agent` call of kind under id, as harness writes it before result.
+  $(%*{"type": "assistant", "message": {"content": [{
+    "type": "tool_use", "id": id, "name": "Agent",
+    "input": {"subagent_type": kind, "description": description, "prompt": "Do it."},
+  }], "stop_reason": "tool_use"}}) & "\n"
+
+
+func linesAgent(kind: string; description = "Do the work"; id = ""): string =
   ## Write transcript lines of `Agent` call of kind and its launch notice.
   ##   Notice arrives as user entry, as harness writes call it runs in background.
+  ##   Call takes id `toolu_<kind>` where none is given.
   let
-    call = %*{"type": "assistant", "message": {"content": [{
-      "type": "tool_use", "id": "toolu_" & kind, "name": "Agent",
-      "input": {"subagent_type": kind, "description": description, "prompt": "Do it."},
-    }], "stop_reason": "tool_use"}}
+    id_call = if id.len > 0: id else: "toolu_" & kind
     answer = %*{"type": "user", "message": {"content": [{
-      "type": "tool_result", "tool_use_id": "toolu_" & kind, "content": "Async agent launched.",
+      "type": "tool_result", "tool_use_id": id_call, "content": "Async agent launched.",
     }]}, "toolUseResult": {"status": "async_launched", "agentId": "a" & kind}}
-  $call & "\n" & $answer & "\n"
+  lineAgent(kind, description, id_call) & $answer & "\n"
+
+
+func linesRefused(kind: string, description = "Do the work"): string =
+  ## Write transcript lines of `Agent` call of kind that hook `agent` refused, and its error result.
+  ##   Result holds error of hook and no `agentId`, as Claude Code writes refused Bash call.
+  let
+    id = "toolu_refused_" & kind
+    error = "PreToolUse:Agent hook error: [command hook 2]: Call refused."
+    answer = %*{"type": "user", "message": {"content": [{
+      "type": "tool_result", "tool_use_id": id, "content": error, "is_error": true,
+    }]}, "toolUseResult": "Error: " & error}
+  lineAgent(kind, description, id) & $answer & "\n"
 
 
 func lineHandback(name: string, agent = "a1", is_handback = true): string =
@@ -3379,6 +3397,63 @@ suite "Hooks":
     # Call of earlier turn was held at its own stop.
     check blocksHeld(asked & read & wake & linesAgent("builder") & started &
       lineUser("Thanks.", "human") & lineSaid("Noted.")).len == 0
+
+
+  test "call about to run is held as stop holds it, and refused before it runs (#1501)":
+    # Hook `agent` runs rule of stop before call, so miss never runs and never reaches log.
+    #   Claude Code 2.1.352 writes no entry of call before its hook runs, so `checkAgent` adds one.
+    let
+      asked = lineUser("Build the check.", "human")
+      read = lineSaid("Read.")
+      wake = lineUser("<task-notification>timer</task-notification>", "task-notification")
+      started = lineSaid("Started.")
+      input = %*{"subagent_type": "builder", "description": "Build it", "prompt": "Do it."}
+
+    # Verdict before call is verdict of stop after it, for each layout stop holds above.
+    #   Stop names each call of turn, so law reads its finding of call under test alone.
+    #   Help names way out, and it alone stands apart.
+    let prefixes = [
+      asked & lineSaid(PREDICTION) & wake,  # block of turn before
+      asked & read & wake,  # no block
+      asked & read & wake & lineSaid(PREDICTION, "tool_use"),  # block in turn of call
+      asked & read & wake & lineThought(),  # thinking alone before call
+      asked & lineSaid(predicting("reviewer")) & wake,  # block of other kind
+      asked & lineSaid(PREDICTION) & wake & linesAgent("builder", "First"),  # block taken
+      asked & lineSaid(PREDICTION) & wake & lineSaid("Waiting.") & wake,  # block two turns back
+      asked & linesAgent("web-fetch") & lineSaid(PREDICTION) & wake,  # block in turn of web-fetch
+      asked & lineSaid(PREDICTION) & wake & linesAgent("reviewer", "Review it"),  # other unserved
+    ]
+    var refused = 0
+    for prefix in prefixes:
+      for kind in ["builder", "reviewer", "critic", "resolver", "general-purpose"]:
+        let
+          call = %*{"subagent_type": kind, "description": "Build it", "prompt": "Do it."}
+          before = checkAgent(prefix, "toolu_next", call, KINDS)
+          after = (prefix & linesAgent(kind, "Build it", "toolu_next") & started).parseTurn
+            .subagents.checkBlocks(KINDS).filterIt("call `Build it`" in it.message)
+        check before.mapIt(it.message) == after.mapIt(it.message)
+        check before.allIt(it.help == HELP_AGENT)
+        if before.len > 0: inc refused
+    check refused >= 10  # 14 of 45 layouts refuse, so law is no pass alone
+
+    # Refusal names call as stop does, and its line ends with way out.
+    check checkAgent(asked & lineSaid(PREDICTION) & wake, "toolu_next", input, KINDS).len == 0
+    check checkAgent(asked & read & wake, "toolu_next", input, KINDS).messages ==
+      @[refusalCall("builder", "Build it") & "; help: " & HELP_AGENT]
+
+    # Transcript that holds call already keeps it, so call takes one block and no second.
+    check checkAgent(asked & lineSaid(PREDICTION) & wake & lineAgent("builder", "Build it",
+      "toolu_next"), "toolu_next", input, KINDS).len == 0
+
+    # Call with no id passes, as stop holds it after it ran.
+    check checkAgent(asked & read & wake, "", input, KINDS).len == 0
+
+    # Refused call drops out at stop, so block that turn ends with serves call of next turn.
+    let ended = asked & read & wake & linesRefused("builder", "Build it") & lineSaid(PREDICTION)
+    check blocksHeld(ended).len == 0
+    check checkAgent(ended & wake, "toolu_next", input, KINDS).len == 0
+    check blocksHeld(ended & wake & linesAgent("builder", "Build it", "toolu_next") & started)
+      .len == 0
 
 
   test "block serves later call across turns that start no subagent (D1 c of #969)":

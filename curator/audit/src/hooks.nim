@@ -29,6 +29,8 @@
 ##       Result of estimate whose state or arrow differs from side of its value (#1175).
 ##       Turn of skill `refresh` that reads one of these files in no copy whole (`checkRefresh`):
 ##         File of charter, entry file, root glossary, or file of role.
+##     `agent` refuses call of subagent that no block serves, before it runs (#1501, `checkAgent`).
+##       Rule is that of `stop`, so miss never runs, and never reaches log of claims.
 ##     `stop` logs each finding in text of message, which blocks nothing (#1300, `logFindings`):
 ##       Sign-off out of shape, whatever its turn did.
 ##       `#N` outside link, or charter reference with no description.
@@ -184,6 +186,12 @@
 ##   Cost: call that starts subagent and then fails is skipped too, where result has `is_error`
 ##       and no `agentId`.
 ##     It is skipped as rejected call is.
+##   Cost: Claude Code 2.1.352 writes no entry of message of call before `agent` runs (#1501).
+##     So `checkAgent` adds call itself, and text or thinking of that message adds no hint there.
+##       Assumed: harness writes that text no earlier than call.
+##     Refusal holds still, since block in turn of call is no evidence.
+##     Of two calls of one message, later one may not read earlier one, so both take one block.
+##       `stop` still holds them after they ran.
 
 {.experimental: "strictFuncs".}
 
@@ -648,6 +656,8 @@ const  #  TODO: Document.
     ##   Prediction of critic is optional (6975216328).
     ##   Resolver marks prediction, so it takes none.
   HEADING_PREDICTION* = "## Prediction"  ## Open block that predicts subagent, as its heading.
+  HELP_AGENT* = "end this turn with block as its last message, then call again in next turn"
+    ## Tell delegate whose call `agent` refuses how block comes to serve that call (#1501).
   LABEL_SUBAGENT = "**Subagent:**"
     ## Open line of block whose first word after it names kind of call that block serves
     ##   (7017187857).
@@ -3169,7 +3179,7 @@ func blocksTaken*(subagents: Subagents, kinds: openArray[string]): seq[int] =
     if free.len > 0: result[k] = subagents.nearestFirst(free)[0]
 
 
-func checkPredictions(subagents: Subagents, kinds: openArray[string]): seq[Finding] =
+func checkPredictions(subagents: Subagents, kinds: openArray[string], id = ""): seq[Finding] =
   ## Report each call of current model turn, of kind that is not exempt, that took no block.
   ##   Missing prediction asks for no block, since block after call is no evidence.
   ##     Reply names it, and reflection counts it as miss, with its cause (6979936148).
@@ -3179,6 +3189,7 @@ func checkPredictions(subagents: Subagents, kinds: openArray[string]): seq[Findi
   ##   Thinking with no text before call adds that block in thinking reaches neither chat nor hook.
   ##     `D3 a` of 6982373798 rules so.
   ##   Call of earlier turn was held at its own stop.
+  ##   Where `id` is given, call of that id alone is reported, as call about to run (`checkAgent`).
   let
     taken = subagents.blocksTaken(kinds)
     current = subagents.turns - 1
@@ -3187,7 +3198,7 @@ func checkPredictions(subagents: Subagents, kinds: openArray[string]): seq[Findi
       .filterIt(subagents.predictions[it].place.turn in back and it notin taken))
   for k, call in subagents.calls:
     if call.place.turn != current or call.kind notin kinds or call.kind in KINDS_EXEMPT or
-        taken[k] >= 0:
+        taken[k] >= 0 or (id.len > 0 and call.id != id):
       continue
     template isBefore(other: Place): bool =
       ## Decide whether place stands in turn of call, before it.
@@ -5301,6 +5312,14 @@ func toSubagents(entries: openArray[JsonNode]): Subagents =
       else: discard
 
 
+proc entriesTranscript(transcript: string): seq[JsonNode] =
+  ## Read each entry of transcript, which is JSON lines; line that parses as none is skipped.
+  for line in transcript.splitLines:
+    if line.strip.len == 0: continue
+    try: result.add line.parseJson
+    except JsonParsingError, ValueError: discard
+
+
 proc parseTurn*(transcript: string): Turn =
   ## Read tool calls since last message person wrote, and text of last assistant message.
   ##   Read each earlier sign-off too: since last message of Architect, and before it by window.
@@ -5320,11 +5339,7 @@ proc parseTurn*(transcript: string): Turn =
   ##     Window that holds no sign-off is left out.
   ##   Call whose result came back as error stays, marked failed.
   ##     So queue read that `gh` refused still counts, and send that failed carries no picture.
-  var entries: seq[JsonNode]
-  for line in transcript.splitLines:
-    if line.strip.len == 0: continue
-    try: entries.add line.parseJson
-    except JsonParsingError, ValueError: discard
+  let entries = transcript.entriesTranscript
   result.subagents = entries.toSubagents
   var
     start = 0
@@ -5502,3 +5517,33 @@ proc verdictStop*(
       blocks.len == 0:
     return ""
   reasonStop(unclosed, unread, turn.text.isSignoff, blocks, unsent, unread_whole)
+
+
+proc checkAgent*(
+  transcript, id: string, input: JsonNode, kinds: openArray[string]
+): seq[Finding] =
+  ## Refuse call of subagent about to run that no block serves, as `stop` does after it ran (#1501).
+  ##   Call stands last in current model turn, as entry harness writes for it.
+  ##     Transcript that holds its id already keeps it where it stands.
+  ##   Rule is that of `checkPredictions`, so call passes here where it passes at stop.
+  ##   Refused call drops out at stop (`usesRejected`), so it asks for no block there.
+  ##   Call with no id passes, since call it would add could stand beside itself in transcript.
+  ##     Stop still holds it, after it ran.
+  if id.len == 0: return
+  var entries = transcript.entriesTranscript
+
+  # Add call as harness writes it, where transcript holds it not yet.
+  var is_held = false  # Whether transcript holds call by its id.
+  for e in entries:
+    if e{"type"}.getStr != "assistant": continue
+    for item in e{"message", "content"}.getElems:
+      if item{"type"}.getStr == "tool_use" and item{"id"}.getStr == id: is_held = true
+  if not is_held:
+    entries.add %*{"type": "assistant", "message": {
+      "content": [{"type": "tool_use", "id": id, "name": TOOL_AGENT, "input": input}],
+      "stop_reason": REASON_TOOL,
+    }}
+
+  # Report that call alone, with help that names way out.
+  result = entries.toSubagents.checkPredictions(kinds, id)
+  for f in result.mitems: f.help = HELP_AGENT
