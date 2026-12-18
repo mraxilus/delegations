@@ -940,10 +940,12 @@ func claimLine*(line: string): Claim =
     case name
     of "date": result.date = value.toText
     of "delegate":
-      let text = value.toText
-      is_delegate_bare = text.toUuid.isSome
+      let
+        text = value.toText
+        uuid = text.toUuid  # Bare UUID of earlier row, read once.
+      is_delegate_bare = uuid.isSome
       result.delegate =
-        if is_delegate_bare: TypeId[Delegate](uuid: text.readUuid("delegate"))
+        if is_delegate_bare: TypeId[Delegate](uuid: uuid.get)
         else: text.readTypeId(Delegate, "delegate")
     of "project": result.project = value.toText
     of "kind": result.kind = value.toText
