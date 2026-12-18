@@ -3,6 +3,7 @@
 ##     Bound of `LINE_MAX` holds width of each line, which `line-width` checks (X.1).
 ##     So sentence of short lines passes, whatever count of its characters.
 ##     Two lines keep continuation rare (VI.2), since each sentence wraps once at most.
+##     Text of VI.2 still bounds sentence by characters, until root curator changes it (#1493).
 ##   Rule has no fix, so hand splits each such sentence, as Architect ruled (`D5 b` of #1235).
 ##   Sentence runs over prose lines of one comment, as comment form reads them (`linesStepless`).
 ##     It opens at claim start.
