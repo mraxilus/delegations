@@ -374,6 +374,22 @@ suite "Internal: Typed Identifier":
     check not compiles(initTypeId(Bare))
 
 
+  test "type built into Nim fails build, saying it can declare no prefix, and what to pass":
+    let header = "import \"" & PATH_UMBRELLA & "\"\n\n"
+    for (call, name) in [
+      ("$initTypeId(int)", "int"),
+      ("\"x\".toTypeId(string)", "string"),
+      ("\"x\".flaw(char)", "char"),
+      ("float.prefix", "float")
+    ]:
+      let line = build([("bad.nim", header & "echo " & call & "\n")], command = "check")
+      check line.endsWith(  # Type Prefix: type built into Nim
+        " Error: type `" & name & "` is built into Nim, so it declares no TypeID prefix and " &
+          "can declare none. Pass a type that declares one, as `User` of " &
+          "`type User {.typeid: \"user\".} = object`."
+      )
+
+
   test "type of IDs in place of type that declares prefix fails build at caller, naming call":
     check compiles(User.prefix)
     check compiles(SUFFIX_EXAMPLE.flaw(User))
