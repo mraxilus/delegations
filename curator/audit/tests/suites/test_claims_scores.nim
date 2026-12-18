@@ -69,7 +69,7 @@ func initClaimCall(call: string; confidence: float; state: State; delegate = "d"
 
 
 func numbered(claims: seq[Claim]): seq[Claim] =
-  ## Number rows of each call from 1, as block of call numbers its claims.
+  ## Give each row of call position from 1, as block of call numbers its claims.
   ##   Key derives from position (#1442), so rows at one position of call would mark one claim.
   var counts: Table[string, int]
   for claim in claims:

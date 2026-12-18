@@ -154,7 +154,7 @@ type  #  TODO: Document.
     marker*: Marker  ## Name who marked state; delegate where none is named.
     tokens*: int  ## Count tokens line of reflection gives for call.
     cost*: float  ## Hold dollars line of reflection gives for call.
-    entry*: TypeId[EntryTranscript]  ## Name entry of reflection by its `uuid`; nil where row names none.
+    entry*: TypeId[EntryTranscript]  ## Name entry of reflection by its `uuid`; nil where none.
     row*: int  ## Locate claim among rows of its reflection, from 1; 0 where row names none.
     position*: int  ## Locate claim in its block by number or place, from 1; 0 where row names none.
     number*: Option[Number]  ## Hold percentiles and outcome; none where claim is no number.
@@ -900,8 +900,8 @@ func claimLine*(line: string): Claim =
   ##   Field of option goes to option opened last, since option holds no block.
   ##   Delegate and entry read as TypeID of their type, so other prefix fails (#1454).
   ##   Row of earlier form holds bare delegate, `address` and `key` (`FIELDS_CLAIM_EARLIER`).
-  ##     Reader takes entry, row and position from them, and refuses key or address that differs
-  ##         from fields, so no row of either form carries two truths (#1442).
+  ##     Reader takes entry, row and position from them.
+  ##     It refuses key or address that differs from fields, so no row carries two truths (#1442).
   ##     Branch that forked before move appends such rows until it merges `main`.
   var
     has_chosen = false

@@ -21,7 +21,7 @@ const  #  TODO: Document.
     ## List kinds templates of scratch root name.
   UUID_DELEGATE = "06f787d6-e4d8-50f2-be13-7dd6e7b6391d"
     ## Name delegate by `sessionId` of each entry of reflection: UUIDv5, as harness writes it.
-  UUID_ENTRY = "c9df8686-c1c7-4069-8bd0-556fe7a6f9da"  ## Name `uuid` of entry of reflection: UUIDv4.
+  UUID_ENTRY = "c9df8686-c1c7-4069-8bd0-556fe7a6f9da"  ## Name `uuid` of entry of reflection.
   STAMP = "2026-11-20T11:57:03.512Z"  ## Hold `timestamp` of entry of reflection.
   MODEL = "model-a"  ## Name model result of each call names, unless test names other.
   PROJECT = "contributor/bangu/rictadni"  ## Name project rows of `BRANCH` belong to.
@@ -205,9 +205,8 @@ func lineUser(text, kind: string): string =
 func lineSaid(text: string, uuid = ""): string =
   ## Write transcript line of assistant entry holding text that ends model turn.
   ##   Line is entry of delegate `UUID_DELEGATE` at `STAMP`, with uuid.
-  $(%*{"type": "assistant", "uuid": uuid, "timestamp": STAMP, "sessionId": UUID_DELEGATE, "message": {
-    "content": [{"type": "text", "text": text}], "stop_reason": "end_turn",
-  }}) & "\n"
+  $(%*{"type": "assistant", "uuid": uuid, "timestamp": STAMP, "sessionId": UUID_DELEGATE,
+    "message": {"content": [{"type": "text", "text": text}], "stop_reason": "end_turn"}}) & "\n"
 
 
 func lineFeedback(text: string): string =
@@ -248,7 +247,8 @@ func linesAgent(kind: string; effort = ""; id = ""; model = ""; resolved = MODEL
 func linesCalling(text, kind, effort, id: string): string =
   ## Write transcript lines of one assistant entry holding text, then `Agent` call of kind.
   ##   Call stands in same message, and its launch notice and text that ends model turn follow.
-  let entry = %*{"type": "assistant", "uuid": UUID_ENTRY, "timestamp": STAMP, "sessionId": UUID_DELEGATE,
+  let entry = %*{"type": "assistant", "uuid": UUID_ENTRY, "timestamp": STAMP,
+    "sessionId": UUID_DELEGATE,
     "message": {"content": [
       {"type": "text", "text": text},
       {"type": "tool_use", "id": id, "name": "Agent", "input": inputAgent(kind, effort, "")},
@@ -272,7 +272,8 @@ func linesPredicted(prediction, kind: string; effort = ""; id = ""; model = ""):
 func transcriptOne(prediction, kind, reflection: string): string =
   ## Write transcript of one call of kind, with block prediction in turn of its own.
   ##   Reflection then stands in last turn.
-  lineUser("Do the work.", "human") & linesPredicted(prediction, kind) & lineSaid(reflection, UUID_ENTRY)
+  lineUser("Do the work.", "human") & linesPredicted(prediction, kind) &
+    lineSaid(reflection, UUID_ENTRY)
 
 
 func transcript(reflection = REFLECTION): string =
@@ -563,7 +564,8 @@ suite "Log of claims":
     check claims.allIt((it.tokens, it.cost) == (39_100_000, 14.4))
     check claims.mapIt(it.key) == toSeq(1..8).mapIt(UUID_DELEGATE & "/toolu_builder/" & $it &
       "/STATE_HIT")
-    check claims.mapIt(it.address) == toSeq(1..8).mapIt(UUID_DELEGATE & "/" & UUID_ENTRY & "/" & $it)
+    check claims.mapIt(it.address) ==
+      toSeq(1..8).mapIt(UUID_DELEGATE & "/" & UUID_ENTRY & "/" & $it)
     check claims[0 .. 4].allIt(it.number.isNone)
     check claims[5].number == some(Number(low: 5e6, median: 15e6, high: 45e6,
       outcome: some(39_100_000.0), unit: UnitNumber.Tokens))
@@ -833,10 +835,10 @@ suite "Log of claims":
       line = claim.lineClaim
       earlier = claim.lineEarlier
     for (old, wrong) in [
-      ($claim.delegate, $TypeId[EntryTranscript](uuid: claim.delegate.uuid)),  # prefix of other type
+      ($claim.delegate, $TypeId[EntryTranscript](uuid: claim.delegate.uuid)),  # other prefix
       ($claim.entry, $TypeId[Delegate](uuid: claim.entry.uuid)),
       ($claim.delegate, "s1"),  # no TypeID and no UUID
-      ($claim.delegate, UUID_DELEGATE),  # bare UUID_ENTRY stands only beside stored key
+      ($claim.delegate, UUID_DELEGATE),  # bare UUID stands only beside stored key
     ]:
       checkpoint wrong
       expect ValueError: discard line.replace(old, wrong).claimLine
@@ -851,7 +853,8 @@ suite "Log of claims":
 
     # Tell field, form it takes and rule of TypeID that text breaks, as `D6` of #1454 asks.
     var message = ""
-    try: discard line.replace($claim.delegate, $TypeId[EntryTranscript](uuid: claim.delegate.uuid)).claimLine
+    let other = $TypeId[EntryTranscript](uuid: claim.delegate.uuid)
+    try: discard line.replace($claim.delegate, other).claimLine
     except ValueError as error: message = error.msg
     check "Field `delegate`" in message
     check "`delegate_` then 26 characters of base32" in message
@@ -1000,7 +1003,7 @@ suite "Log of claims":
         (newSeqWith(count, OptionChoice(chance: 1 / count, label: "Score")), chosen)
       check claimsPicks([faulty], 3, "curator").len == 0
 
-    # Write no row for pick whose delegate or entry is no UUID_ENTRY, as IV.2 types each.
+    # Write no row for pick whose delegate or entry is no UUID, as IV.2 types each.
     for (delegate, uuid) in [("s1", uuidEntry(2)), (UUID_DELEGATE, "u2")]:
       var unnamed = picks[1]
       (unnamed.delegate, unnamed.uuid) = (delegate, uuid)
@@ -1224,7 +1227,7 @@ suite "Log of claims":
     check "claims { delegate: \"s1\" }".keysIn.len == 0  # line reader refuses names none
     let resolved = Claim(delegate: idDelegate(), call: "c", state: State.Miss, position: 2,
       marker: Marker.Resolver)
-    check resolved.key == UUID_DELEGATE & "/c/2/STATE_MISS/MARKER_RESOLVER"  # mark beside delegate's
+    check resolved.key == UUID_DELEGATE & "/c/2/STATE_MISS/MARKER_RESOLVER"  # beside delegate's
 
 
   test "branch names log and project in scope it writes, and checkout outside grammar names none":
@@ -1337,7 +1340,8 @@ suite "Log of claims":
     check logStop(root, BRANCH, waiting, refused.parseTurn.subagents, "Write the cause.") == 0
     check logStop(root, BRANCH, waiting, again.parseTurn.subagents, is_reply = true) == 3
     let race = readFile(root / pathLog(BRANCH)).splitLines.filterIt(
-      it.startsWith("claims") and (it.claimLine.call, it.claimLine.position) == ("toolu_reviewer", 1)
+      it.startsWith("claims") and
+        (it.claimLine.call, it.claimLine.position) == ("toolu_reviewer", 1)
     )
     check race.len == 1
     check race[0].claimLine.cause == "the lock raced"

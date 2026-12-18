@@ -83,7 +83,8 @@ proc claimRandom(at: int): Claim =
     confidence: CONFIDENCES.sample,
     state: state,
     marker: marker,
-    entry: TypeId[EntryTranscript](uuid: ("00000000-0000-4000-8000-" & align($at, 12, '0')).toUuid.get),
+    entry: TypeId[EntryTranscript](
+      uuid: ("00000000-0000-4000-8000-" & align($at, 12, '0')).toUuid.get),
     row: 1,
     position: position,
   )
@@ -178,7 +179,7 @@ suite "Rows that stay":
     let others = [none(Claim), some(rowDated("2026-01-01", State.Hit, "s1/c1/1/STATE_HIT")),
       some(rowDated("2026-01-01", State.Waiting, "s1/c1/1/STATE_WAITING/MARKER_RESOLVER")),
       some(rowDated("2026-01-01", State.Miss, "s1/c1/1/STATE_MISS/MARKER_RESOLVER")),
-      some(rowDated(CUTOFF, State.Hit, "s1/c1/1/STATE_HIT"))]  # mark of cutoff or later settles none
+      some(rowDated(CUTOFF, State.Hit, "s1/c1/1/STATE_HIT"))]  # mark from cutoff on settles none
     for state in State:
       for k, other in others:
         for date in ["", "2026-13", "2026-09-30", CUTOFF, "2026-10-02"]:
@@ -221,19 +222,20 @@ suite "Rows that stay":
     #     So it stays, and holds no call of `s4`, which rolls on its own.
     var keyless = rowCall("2026-01-01", "s4", "toolu_4", 1)
     keyless.delegate = TypeId[Delegate]()
-    let waiting = rowDated("2026-01-01", State.Waiting, "s3/toolu_3/1/STATE_WAITING")
-    let rows = [
-      rowCall("2026-01-01", "s1", "toolu_1", 1),
-      rowCall(CUTOFF, "s1", "toolu_1", 2),  # stays by its day, so holds row above
-      rowCall("2026-01-01", "s2", "toolu_1", 1),
-      rowCall("2026-01-01", "s1", "toolu_2", 1),
-      rowCall("2026-01-01", "s1", "toolu_2", 2),
-      rowDated("2026-01-01", key = "s1/c1/1/STATE_HIT"),
-      waiting,  # no row settles it
-      rowCall("2026-01-01", "s3", "toolu_3", 2),
-      keyless,
-      rowCall("2026-01-01", "s4", "toolu_4", 2),
-    ]
+    let
+      waiting = rowDated("2026-01-01", State.Waiting, "s3/toolu_3/1/STATE_WAITING")
+      rows = [
+        rowCall("2026-01-01", "s1", "toolu_1", 1),
+        rowCall(CUTOFF, "s1", "toolu_1", 2),  # stays by its day, so holds row above
+        rowCall("2026-01-01", "s2", "toolu_1", 1),
+        rowCall("2026-01-01", "s1", "toolu_2", 1),
+        rowCall("2026-01-01", "s1", "toolu_2", 2),
+        rowDated("2026-01-01", key = "s1/c1/1/STATE_HIT"),
+        waiting,  # no row settles it
+        rowCall("2026-01-01", "s3", "toolu_3", 2),
+        keyless,
+        rowCall("2026-01-01", "s4", "toolu_4", 2),
+      ]
     check rows.isHeld(CUTOFF, []) ==
       @[true, true, false, false, false, false, true, true, true, false]
     check rows.isHeld(CUTOFF, ["s1/toolu_2/1".keyNamed]) ==
@@ -361,8 +363,10 @@ suite "Prior":
       let
         whole = textRolled(text, "2026-10-15", ["s4".keyNamed]).text
         line = whole.splitLines.filterIt(it.startsWith(OPENING_PRIOR))
-        reordered = textRolled(HEADER_LOG & rows.mapIt(it & "\n").join, "2026-10-15", ["s4".keyNamed]).text
-        split = textRolled(textRolled(text, "2026-09-01", ["s4".keyNamed]).text, "2026-10-15", ["s4".keyNamed]).text
+        reordered =
+          textRolled(HEADER_LOG & rows.mapIt(it & "\n").join, "2026-10-15", ["s4".keyNamed]).text
+        split = textRolled(textRolled(text, "2026-09-01", ["s4".keyNamed]).text, "2026-10-15",
+          ["s4".keyNamed]).text
       check line.len == 1
       check reordered.splitLines.filterIt(it.startsWith(OPENING_PRIOR)) == line
       check split.splitLines.filterIt(it.startsWith(OPENING_PRIOR)) == line
@@ -551,7 +555,8 @@ suite "Roll of branch":
       (@["0000-01-01", "0000-06-01"], 1), (@["0001-01-01", "0001-01-20"], 0), (@["0000-01-01"], 0),
     ]:
       var rows: seq[Claim]
-      for index, day in days: rows.add rowDated(day, key = "s1/c" & $(index + 1) & "/" & $(index + 1) & "/STATE_HIT")
+      for index, day in days:
+        rows.add rowDated(day, key = "s1/c" & $(index + 1) & "/" & $(index + 1) & "/STATE_HIT")
       let root = repoLog(rows)
       check rollLog(root, BRANCH, []) == (rolled, PATH_LOG)
       check readFile(root / PATH_LOG).logText.claims == rows[rolled .. ^1]
