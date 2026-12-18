@@ -4072,6 +4072,17 @@ ni'o **ro pagbu cu ponse pa liste be ro dacti poi stuzi ne'i vo'a to `isolation`
   .i ku'i va'o lo nu no dacti be pa pagbu cu stuzi kei lo nu pixra cu temci `2.8 s` po'o
   .i se ki'u bo pa nu punji ro linji .e ro cmene ne'i le ganra be le se ciska cu se pensi
 
+ni'o **ro pagbu be pa linji cu pixra le linji ta'i le skari be vo'a to `#1489` toi**
+    Verified by `browser/suite_editor.nim`.
+  .i ki'u bo pa pagbu cu jmina no dacti poi stuzi
+  .i ca lo nu ro pagbu cu ponse pa dacti poi stuzi to `::before` toi kei lo nu pixra cu temci
+      `6.6–7.0 s` ca lo nu muvdu le selfi'i 120 roi
+  .i ca lo nu ro pagbu cu pixra le linji ta'i le skari be vo'a kei lo nu pixra cu temci
+      `4.8–5.2 s`
+  .i di'u se merli fi lo nu muvdu le selfi'i ne'i `headless Chromium` ca `183f3f809` .e `fb9ca88df`
+      de'i `2026-12-18`
+  .i le skari be ro dacti cu mintu ca re nu pixra le selfi'i bu'u vo stuzi
+
 ni'o **le liste cu fendi le temci be ro pixra ta'i le klesi be lo nu gunka to `Work` toi**
     Verified by `suites/test_frames.nim`.
   .i ro klesi cu se cmene le cfari be lo nu gunka
