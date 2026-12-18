@@ -6311,6 +6311,18 @@ proc rootsLabeled*(): (int, int) =
     if DRAWING.is_rooted[k]: inc result[0]
 
 
+proc chainsHeld*(): JsObject =
+  ## le liste pe `chains` pe le pixra to `indexed` toi
+  ##   .i le cipra pe `browser/suite_editor.nim` po'o cu pilno ri
+  if DRAWING.isNil: newJsObject() else: DRAWING.lookups.chains.toJs
+
+
+proc isIndexFresh*(): bool =
+  ## jdice lo du'u ro liste pe `Lookups` pe le pixra cu mintu ro liste poi cnino se zbasu
+  ##   .i le cipra pe `browser/suite_editor.nim` po'o cu pilno ri
+  not DRAWING.isNil and DRAWING.lookups == DRAWING.model.indexed
+
+
 proc partsTaken*(): int = PARTS
   ## lo klani be lo pagbu be lo se tcidu poi le gunka cu dunda ke'a to `#1430` toi
 

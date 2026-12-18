@@ -20,10 +20,16 @@ from ../articles_wikipedia/articles import PARAGRAPHS_WIKIPEDIA
 import ./report
 
 
-type  # lo cipra pe le selfi'i
+type  # lo cipra pe le selfi'i .e lo nu cenba pe le cipra be `Lookups`
   TestBook {.pure.} = enum
     ## lo cipra pe le selfi'i pe `Alice` poi fasnu ne'i le papri pe `MODE_BOOK`
-    Works, Parts, Loads, Edit, Place, View
+    Works, Parts, Loads, Edit, Place, View, Index, IndexParagraphs
+  EditIndex {.pure.} = enum
+    ## lo klesi be pa nu cenba pe le cipra be `Lookups`
+    Letter, Space, Split, Join
+  PlaceIndex {.pure.} = enum
+    ## le ju'agri poi pa nu cenba pe le cipra be `Lookups` cu zvati ke'a
+    First, Middle, Last
 
 
 const  # lo stodi pe le cipra pe le papri pe lo nu ciska
@@ -463,8 +469,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
         "frame loads more than its count of units",
     "Edit of read book posts its paragraphs in parts of bounded length, and no part holds " &
         "whole book",
-    "Edit of read book replaces drawn units of paragraph that it changes alone",
-    "Scroll during read of edited book finds view with no hit test of point"]
+    "Edit of read book replaces drawn units and index of paragraph that it changes alone",
+    "Scroll during read of edited book finds view with no hit test of point",
+    "Each edit of read book at its first, middle or last paragraph leaves index equal to index " &
+        "built anew, and edit of letter or space keeps index of each other paragraph",
+    "Edit that splits or joins paragraphs keeps index of each other paragraph"]
     ## le cmene be ro cipra pe le selfi'i
 
 
@@ -649,6 +658,8 @@ proc unitsTwice(): cstring {.importjs: "(function() { var w = window.unitsHeld, 
   "return out.join(', '); })()".}
   ## liste ro pagbu poi se vimcu re roi
   ##   .i ji'a le klesi be ro nu vimcu to `off` .a le klani be lo dacti toi
+proc isSameObject(a, b: JsObject): bool {.importjs: "(# === #)".}
+  ## jdice lo du'u re dacti pe `JavaScript` cu du
 proc unitsRemoved(): seq[int] {.importjs: "(function() { var w = window.unitsHeld; " &
   "w.observer.takeRecords().forEach(function(r) { r.removedNodes.forEach(w.seen); }); " &
   "w.observer.disconnect(); var out = []; " &
@@ -1576,6 +1587,8 @@ proc bookTested(editor: JsObject) {.async.} =
         "whatever count of parts it takes; got `" & $replaced & "` times, for `" & $twice & "`"
     expectThat posted == current().words.len, "worker posts each word of book once over " &
         "all its answers; got `" & $posted & "` of `" & $current().words.len & "`"
+    expectThat isIndexFresh(), "read of book in parts leaves index of each word and bar " &
+        "equal to index built anew from whole read"
   ended TestBook.Parts
 
   # le papri cu pixra lo pagbu poi jibni le se viska ba lo nu muvdu le papri to `#1457D4 a` toi
@@ -1642,18 +1655,29 @@ proc bookTested(editor: JsObject) {.async.} =
     if found >= 0:
       at = paragraphs[found].a
       unitsWatched()
+      let
+        (chains, last) = (chainsHeld(), current().words.high)
+        (chain_first, chain_last) = (chains[0], chains[last])
       editor.focused
       selected(at, at)
-      editor.inputted("insertText", " ")
+      editor.inputted("insertText", "a")
       for k in 0..<WAIT_BOOK:
         if not isAsking() and not current().is_moved: break
         await nextFrame()
       let
         removed = unitsRemoved()
         outside = removed.filterIt(it < at or it > paragraphs[found].b + 1)
+        chains_after = chainsHeld()
       expectThat removed.len > 0 and outside.len == 0, "edit replaces drawn units of its " &
           "paragraph `" & $at & ".." & $(paragraphs[found].b + 1) & "` alone; got starts `" &
           $outside & "` outside it, of `" & $removed.len & "` replaced"
+      # pa nu cenba cu basti le liste pe `Lookups` pe le ju'agri pe vo'a po'o to `#1457D4 a` toi
+      #   .i ro drata ju'agri cu stali le liste be vo'a
+      #   .i se ki'u bo le temci be pa pagbu cu na zenba le klani be le se ciska
+      expectThat chains_after[0].isSameObject(chain_first) and
+          chains_after[current().words.high].isSameObject(chain_last), "edit keeps index of " &
+          "first and last word of book, and builds none of it again"
+      expectThat isIndexFresh(), "index after edit equals index built anew from whole text"
   ended TestBook.Place
 
   # le papri cu facki le se viska ta'i le stuzi be lo pagbu ca lo nu le gunka cu tcidu
@@ -1673,6 +1697,70 @@ proc bookTested(editor: JsObject) {.async.} =
         $hits & "` hit tests"
     scrolledTo(0)
   ended TestBook.View
+
+  # ro nu cenba cu curmi lo nu ro liste pe `Lookups` cu mintu ro liste poi cnino se zbasu
+  #   .i pa nu cenba cu jmina pa lerfu .a pa kunti lerfu .a pa ju'agri gi'a jorne re ju'agri
+  #   .i ri fasnu bu'u le pamoi .a le midju .a le romoi ju'agri
+  #   .i pa nu cenba poi jmina pa lerfu .a pa kunti lerfu cu basti le liste pe ri po'o
+  #       to `#1457D4 a` toi
+  #   .i ro valsi pe pa ju'agri poi na cenba cu stali le liste be vo'a
+  if works.len == 1:
+    var failed: seq[string]
+    for edit in EditIndex:
+      for place in PlaceIndex:
+        let
+          text = $current().text
+          paragraphs = text.toParagraphs
+          paragraph = case place
+            of PlaceIndex.First: 0
+            of PlaceIndex.Middle: paragraphs.len div 2
+            of PlaceIndex.Last: paragraphs.high
+          # le nu jorne cu jorne le ju'agri `paragraph` le ju'agri poi lidne ri
+          #   .i ku'i le pamoi ju'agri cu se jorne le remoi ju'agri
+          joined = if paragraph == 0: 0..1 else: paragraph - 1 .. paragraph
+          changed = if edit == EditIndex.Join: joined else: paragraph..paragraph
+          (chains, words_high) = (chainsHeld(), current().words.high)
+          # le liste cu se basti ca lo nu cenba gi'e ponse lo stuna'u poi cnino
+          #   .i se ki'u bo le cipra cu jgari le liste be le pamoi .e le romoi valsi pu le nu cenba
+          (chain_first, chain_last) = (chains[0], chains[words_high])
+        var middle = (paragraphs[paragraph].a + paragraphs[paragraph].b) div 2
+        while middle > paragraphs[paragraph].a and text[middle] != ' ': dec middle
+        editor.focused
+        case edit
+        of EditIndex.Letter:
+          selected(paragraphs[paragraph].a, paragraphs[paragraph].a)
+          editor.inputted("insertText", "a")
+        of EditIndex.Space:
+          selected(paragraphs[paragraph].a, paragraphs[paragraph].a)
+          editor.inputted("insertText", " ")
+        of EditIndex.Split:
+          selected(middle, middle)
+          editor.inputted("insertText", "\n\n")
+        of EditIndex.Join:
+          selected(paragraphs[joined.a].b + 1, paragraphs[joined.b].a)
+          editor.inputted("insertText", " ")
+        for k in 0..<WAIT_BOOK:
+          if not isAsking() and not current().is_moved: break
+          await nextFrame()
+        let chains_after = chainsHeld()
+        if not isIndexFresh(): failed.add $edit & " at " & $place & ": index is not fresh"
+        if edit in {EditIndex.Split, EditIndex.Join}: continue
+        if changed.a > 0 and not chains_after[0].isSameObject(chain_first):
+          failed.add $edit & " at " & $place & ": first word got new index"
+        if changed.b < paragraphs.high and
+            not chains_after[current().words.high].isSameObject(chain_last):
+          failed.add $edit & " at " & $place & ": last word got new index"
+    expectThat failed.len == 0, "each edit leaves index equal to index built anew, and edit " &
+        "of letter or space keeps index of each word outside its paragraph; got `" &
+        failed.join(", ") & "`"
+  ended TestBook.Index
+
+  # pa nu cenba poi jmina pa ju'agri gi'a jorne re ju'agri cu basti le liste pe ri po'o
+  #   .i ku'i ca lo nu le klani be ro ju'agri cu cenba kei le papri cu pixra le mulno selfi'i
+  #       to `viewed` toi
+  #   .i se ki'u bo ro liste pe `Lookups` cu se zbasu
+  report "  [SKIPPED] " & NAMES_BOOK[TestBook.IndexParagraphs] & ": pause draws whole book " &
+      "again when count of paragraphs changes, an open question of PROVENANCE.md"
 
 
 proc runSuite() {.async.} =
