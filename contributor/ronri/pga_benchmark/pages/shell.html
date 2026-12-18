@@ -358,12 +358,13 @@ span.none { color: var(--muted); }
 table.proposals td:nth-child(2) { min-width: 12rem; }
 table.proposals th, table.proposals .chip { white-space: nowrap; }
 .layers { position: relative; font-size: 13px; line-height: 18px; color: var(--ink-2); }
-.layers-columns { position: relative; --gap-x: 56px; --gap-y: 12px; --card-h: 64px;
-  --head-h: 40px; --card-w: calc((100% - (var(--columns) - 1) * var(--gap-x)) / var(--columns));
+.layers-columns { position: relative; isolation: isolate; --gap-x: 56px; --gap-y: 12px;
+  --card-h: 64px; --head-h: 40px;
+  --card-w: calc((100% - (var(--columns) - 1) * var(--gap-x)) / var(--columns));
   --step-x: calc(var(--card-w) + var(--gap-x)); --step-y: calc(var(--card-h) + var(--gap-y));
   height: calc(var(--head-h) + var(--rows) * var(--step-y) - var(--gap-y)); }
-.layers-bands { position: relative; display: none; --card-h: 64px; --gap-y: 12px;
-  --step-y: calc(var(--card-h) + var(--gap-y)); }
+.layers-bands { position: relative; isolation: isolate; display: none; --card-h: 64px;
+  --gap-y: 12px; --step-y: calc(var(--card-h) + var(--gap-y)); }
 .layers .layer-head { position: absolute; top: 0; box-sizing: border-box; padding-bottom: 6px;
   border-bottom: 1px solid var(--rule-strong); white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis; }
@@ -395,8 +396,10 @@ body:has(.pick:checked) .layers.overview .node { opacity: 0.4; }
 .layers .segment { position: absolute; display: none; color: var(--ink-2);
   border: 0 solid currentColor; }
 .layers .segment.h { height: 0; margin-top: -1px; border-top-width: 2px; }
-.layers .segment.v { width: 0; margin-left: -1px; border-left-width: 2px; }
-.layers.static .segment { display: block; }
+.layers .segment.v { z-index: 2; width: 0; margin-left: -1px; border-left-width: 2px; }
+.layers .hop { position: absolute; display: none; z-index: 1; width: 8px; height: 8px;
+  margin: -4px 0 0 -4px; background: var(--bg); }
+.layers.static .segment, .layers.static .hop { display: block; }
 .layers .segment[data-farther] { border-style: dashed; color: var(--muted); }
 .layers .segment.arrow-right::after, .layers .segment.arrow-left::after { content: "";
   position: absolute; top: -5px; width: 0; height: 0; border-block: 4px solid transparent; }
