@@ -9,16 +9,12 @@
 ##     cycles (`proposals.nim`). Proposals tab shows that graph for those still proposed. So reader
 ##     sees what one decision blocks before opening any page. Frozen ones are decided, so graph
 ##     leaves them out and table alone keeps them.
-##   Graph lays proposals in columns by depth, as longest path to one that builds on no proposed
-##     one. It lays them in rows by number within column. Arrow points from proposal to one it
-##     builds on, as `builds_on` reads.
-##   Each proposal is read in place. Graph box and table row are labels of one checkbox per
+##   Graph lays proposals in layers, as columns, and draws links of selected ones (`layers.nim`).
+##   Each proposal is read in place. Graph card and table row are labels of one checkbox per
 ##     proposal. Checked one shows whole proposal under table, as its own page renders it.
 ##     Interaction is CSS, as shell's is. One rule per proposal ties its labels to its checkbox,
 ##     and form's reset clears every one.
 ##
-##   Cost: edge spanning more than one column passes through column between, and may cross node
-##     there. Five proposals hold none such.
 ##   Cost: page carries every proposal whole, so it weighs their bodies on top of its font faces.
 
 {.experimental: "strictFuncs".}
@@ -26,71 +22,12 @@
 import std/[json, sequtils, strutils, tables]
 
 import ../[markdown, proposals]
-import ./[evaluation, proposal, shell]
+import ./[evaluation, layers, proposal, shell]
 
 
-const  # Size nodes and gaps of graph, and name tabs of page.
-  WIDTH_NODE = 264  ## Set width of one node of graph, in px.
-  HEIGHT_NODE = 72  ## Set height of one node, in px: citation and two lines of title.
-  GAP_COLUMN = 84  ## Set gap between columns, in px, where arrows run.
-  GAP_ROW = 20  ## Set gap between rows, in px.
-  MARGIN_GRAPH = 8  ## Set margin around graph, in px.
-  TABS = [("proposals", "Proposals"), ("marginalia", "Marginalia")]
-    ## Name and title each tab of page, in order shown; first is checked at rest.
+const TABS = [("proposals", "Proposals"), ("marginalia", "Marginalia")]
+  ## Name and title each tab of page, in order shown; first is checked at rest.
 
-
-func idPick*(proposal: Proposal): string =
-  ## Name checkbox that selects proposal for reading, as `pick-cayley-derivation`.
-  "pick-" & proposal.name
-
-
-func htmlGraph*(proposals: openArray[Proposal]): string =
-  ## Draw undecided proposals as graph: one box each, one arrow per base it builds on.
-  ##   Box is label of proposal's checkbox; arrows are SVG beneath boxes.
-  ##   Empty where none is undecided.
-  let undecided = proposals.filterIt(not it.isFrozen)
-  if undecided.len == 0: return ""
-  var depths = newSeq[int](undecided.len)
-  for _ in 0..<undecided.len:  # n passes settle any graph without cycles
-    for index, proposal in undecided:
-      for base in proposal.builds_on:
-        for at, other in undecided:
-          if other.name == base: depths[index] = max(depths[index], depths[at] + 1)
-  var
-    rows = newSeq[int](undecided.len)
-    counts = newSeq[int](max(depths) + 1)
-  for index, depth in depths:
-    rows[index] = counts[depth]
-    inc counts[depth]
-  let
-    width = 2 * MARGIN_GRAPH + counts.len * WIDTH_NODE + (counts.len - 1) * GAP_COLUMN
-    height = 2 * MARGIN_GRAPH + max(counts) * HEIGHT_NODE + (max(counts) - 1) * GAP_ROW
-    xs = depths.mapIt(MARGIN_GRAPH + it * (WIDTH_NODE + GAP_COLUMN))
-    ys = rows.mapIt(MARGIN_GRAPH + it * (HEIGHT_NODE + GAP_ROW))
-  result = "<div class=\"graph\" style=\"width: " & $width & "px; height: " & $height &
-      "px\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" & $width & "\" height=\"" &
-      $height & "\" viewBox=\"0 0 " & $width & " " & $height & "\" aria-hidden=\"true\"><defs>" &
-      "<marker id=\"builds-on\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" " &
-      "markerHeight=\"7\" orient=\"auto\"><path d=\"M0,0 L10,5 L0,10 z\"/></marker></defs>"
-  for index, proposal in undecided:
-    for base in proposal.builds_on:
-      for at, other in undecided:
-        if other.name != base: continue
-        let
-          (x_from, y_from) = (xs[index], ys[index] + HEIGHT_NODE div 2)
-          (x_to, y_to) = (xs[at] + WIDTH_NODE + 2, ys[at] + HEIGHT_NODE div 2)
-          bend = GAP_COLUMN div 2
-        result.add "<path class=\"edge\" marker-end=\"url(#builds-on)\" d=\"M" & $x_from & "," &
-            $y_from & " C" & $(x_from - bend) & "," & $y_from & " " & $(x_to + bend) & "," &
-            $y_to & " " & $x_to & "," & $y_to & "\"/>"
-  result.add "</svg>"
-  for index, proposal in undecided:
-    result.add "<label class=\"node\" for=\"" & idPick(proposal) & "\" title=\"" &
-        escapeHtml(proposal.citation & ": " & proposal.title.replace("`", "")) &
-        "\" style=\"left: " & $xs[index] & "px; top: " & $ys[index] & "px; width: " & $WIDTH_NODE &
-        "px; height: " & $HEIGHT_NODE & "px\"><b>" & escapeHtml(proposal.citation) & "</b><span>" &
-        renderInline(proposal.title) & "</span></label>"
-  result.add "</div>"
 
 
 func htmlListing*(
@@ -127,7 +64,7 @@ func htmlListing*(
     if cited.len == 0: "<span class=\"none\">none</span>"
     else: cited.mapIt(citeLinked(it, urls)).join(", ")
 
-  let graph = htmlGraph(proposals)
+  let graph = htmlLayers(proposals, urls)
   result = "<p class=\"lead\">Each proposal is one future state of the library, argued and " &
       "measured at the pin. The Architect decides each one on its own. A proposal needs each " &
       "proposal that it depends on. A rejected proposal blocks each proposal that depends on " &
@@ -136,10 +73,11 @@ func htmlListing*(
   if graph.len == 0:
     result.add "<p class=\"note\">No proposal waits on a decision.</p>"
   else:
-    result.add "<figure class=\"figure\"><div class=\"graph-art\">" & graph &
-        "</div><figcaption>An arrow points from a proposal to one that it builds on. A " &
-        "rejected proposal blocks each proposal whose arrows lead to it. Select a box to read " &
-        "its proposal below.</figcaption></figure>"
+    result.add "<figure class=\"figure\">" & graph & "<figcaption>Each layer is a column, or a " &
+        "band on a narrow screen. A proposal can merge once each layer before it has merged. " &
+        "Select a card to draw each link of its chain, with its own links solid. Selection " &
+        "also marks what the card needs and what it blocks, and shows the card below to read." &
+        "</figcaption></figure>"
   result.add "</section><section class=\"block\"><h2>Every proposal</h2><div class=\"table\">" &
       "<table class=\"proposals\"><tr><th>Read</th><th>Proposal</th><th>Standing</th>" &
       "<th>Claims</th><th>Depends on</th><th>Blocks if rejected</th></tr>"

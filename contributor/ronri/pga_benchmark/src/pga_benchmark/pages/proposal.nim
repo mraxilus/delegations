@@ -35,19 +35,12 @@
 import std/[json, options, sequtils, strutils, tables]
 
 import ../[changes, markdown, proposals]
-import ./[evaluation, shell]
+import ./[evaluation, layers, shell]
 
 
 const TEXT_DEFERRED* = "deferred, tested apart"
   ## Fill chip of deferred proposal where evaluation would stand.
   ##   It waits on release outside project, so general evaluation leaves it out.
-
-
-func citeLinked*(proposal: Proposal, urls: Table[string, string]): string =
-  ## Cite proposal, linked to its page where published.
-  let url = urls.getOrDefault(proposal.name)
-  if url.len == 0: escapeHtml(proposal.citation)
-  else: "<a href=\"" & escapeHtml(url) & "\">" & escapeHtml(proposal.citation) & "</a>"
 
 
 func htmlBlocks(
@@ -232,7 +225,15 @@ func htmlProposal*(
   result.add htmlDependencies(proposals, proposal, urls) &
       "<dl class=\"depends\"><div><dt>Tried at pin</dt><dd><div class=\"chips\">" &
       (if proposal.isDeferred and evaluation.isNil: chip(TEXT_DEFERRED, "")
-       else: chipsVerdict(evaluation, baselines, spread)) & "</div></dd></div></dl></section>"
+       else: chipsVerdict(evaluation, baselines, spread)) & "</div></dd></div></dl>"
+  let around = htmlLayersAround(proposals, proposal, urls)
+  if around.len > 0:
+    result.add "<figure class=\"figure\">" & around & "<figcaption>Proposals one link from " &
+        escapeHtml(proposal.citation) & ", each in the layer that it belongs to. A dashed box " &
+        "holds the proposals farther away, beside the one that they pass through. Each code " &
+        "links to its page." &
+        "</figcaption></figure>"
+  result.add "</section>"
 
   func opening(anchor, section, name, mark: string): string =
     ## Open section of name under its mark, with id contents link to; appendix opens apart.
