@@ -10,26 +10,27 @@
 ##   | meanings(english)        | every meaning whose English holds each word given       |
 ##   |--------------------------|---------------------------------------------------------|
 ##
-##   English of gismu list stays here, and its words and rafsi stand in `ricysoho`, as
-##     Architect ruled: English gives meaning, never validity. Both lists are cut from one
-##     `gismu.txt`, so entry `i` here is English of `Word(i)` there; static check holds it, entry
-##     for entry, so list moved on one side alone fails build.
+##   English of gismu list stays here, and its words and rafsi stand in `ricysoho`.
+##   Architect ruled so: English gives meaning, never validity.
+##   Both lists are cut from one `gismu.txt`, so entry `i` here is English of `Word(i)` there.
+##   Static check holds it, entry for entry, so list moved on one side alone fails build.
 ##   English leads to meaning three ways, each built at compile time (Article II.2):
-##     keyword and hint of gismu lead to that gismu;
-##     gloss of lujvo line in lojban notation leads to gismu its parts name;
-##     gloss of lujvo line in English notation leads to gismu reader finds in its word, since
-##     those parts are English keywords, never gismu (`entries.nim`).
+##     Keyword and hint of gismu lead to that gismu.
+##     Gloss of lujvo line in lojban notation leads to gismu its parts name.
+##     Gloss of lujvo line in English notation leads to gismu reader finds in its word.
+##       Those parts are English keywords, never gismu (`entries.nim`).
 ##   Meaning keeps cmavo of its tanru, as tag does (`tags.nim`), and search matches it on its
 ##     gismu alone. Tanru holding word no list holds, or ending in cmavo, is left out.
 ##   Rejected: words of definitions, which lead `book` to `papri` and every place structure
-##     mentioning books; Architect chose keywords and glosses.
-##   English is folded to lowercase and split at every character outside `a .. z`; tokens of
-##     one letter, and function words of `WORDS_FUNCTION`, are dropped, so article or
-##     preposition of gloss leads nowhere and never narrows phrase.
+##       mentioning books.
+##   Architect chose keywords and glosses.
+##   English is folded to lowercase and split at every character outside `a .. z`.
+##   Tokens of one letter, and function words of `WORDS_FUNCTION`, are dropped.
+##   So article or preposition of gloss leads nowhere and never narrows phrase.
 ##     Cost: list is judgement, not standard; word it holds cannot be searched alone.
 ##     Cost: no stemming, so `files` finds nothing `file` finds (open question in PROVENANCE).
-##   Cost: reading every word of English notation at compile time, and both sorted tables, add
-##     to compile of every module importing this one (PROVENANCE.md, Figures).
+##   Cost: every module importing this one compiles longer (PROVENANCE.md, Figures).
+##     Reading every word of English notation, and both sorted tables, add that time.
 
 {.experimental: "strictFuncs".}
 
@@ -103,8 +104,8 @@ func wordsLujvo*(entry: EntryLujvo): seq[Word] =
 
 
 func constructMeanings(): seq[Meaning] {.compileTime.} =
-  ## Build every meaning English leads to: keyword and hint of each gismu, then gloss of each
-  ##   lujvo whose tanru holds listed words, last one gismu.
+  ## Build every meaning English leads to: keyword and hint of each gismu.
+  ##   Then gloss of each lujvo whose tanru holds listed words, last one gismu.
   for i, entry in LIST_GISMU:
     if not entry.word.isGismu: continue
     result.add Meaning(words: @[Word(i)], origin: Origin.Keyword, entry: i)

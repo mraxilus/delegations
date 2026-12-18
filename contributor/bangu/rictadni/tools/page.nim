@@ -13,11 +13,13 @@
 ##   Exit: 0 done, 1 build or drive failed, 2 usage error.
 ##
 ##   Runs as own program, so driver `tools/build.nim` imports no package (its header says why).
-##   Siblings: `ricysoho/tools/page.nim` and `ricysoho/tools/browser.nim`, whose steps of build
-##     and collection this file takes (II.9). Each project drives its own pages, as D1 on #1058
-##     ruled; copy takes fix of original when pin of `ricysoho` moves.
-##   Page ships each font face whole, as `data:` source, since store serves them and page loads
-##     nothing else (Article X.8, CONTRIBUTOR.md, Pages and assets).
+##   Siblings: `ricysoho/tools/page.nim` and `ricysoho/tools/browser.nim`.
+##   This file takes their steps of build and collection (II.9).
+##   Each project drives its own pages, as D1 on #1058 ruled.
+##   Copy takes fix of original when pin of `ricysoho` moves.
+##   Page ships each font face whole, as `data:` source (Article X.8, CONTRIBUTOR.md, Pages and
+##       assets).
+##   It does so since store serves them and page loads nothing else.
 ##     Cost: page holds about 3 MiB, nearly all font faces; ceiling of Artifact page is 16 MiB.
 ##   Script may never hold `</script`, since it would close element it stands in; build refuses.
 
@@ -132,8 +134,8 @@ proc fontFaces(shell: string): Table[string, string] =
 
 
 func filledTokens(shell, script: string): string =
-  ## Fill script and worked example `NAME_EXAMPLE` into shell, each as content of its element;
-  ##   refuse shell that holds token other than once in header comment and once in element.
+  ## Fill script and worked example `NAME_EXAMPLE` into shell, each as content of its element.
+  ##   Refuse shell that holds token other than once in header comment and once in element.
   ##   Apart from font faces, so suite fills real shell with no store (`test_page.nim`).
   var example = EXAMPLES[0]
   for each in EXAMPLES:
@@ -202,8 +204,8 @@ proc findChromium(): string =
 
 
 proc toFile(source: string): string =
-  ## Write font file of `data:` source beside `written.json`, named by its digest; its name, or
-  ##   empty where source inlines no font.
+  ## Write font file of `data:` source beside `written.json`, named by its digest.
+  ##   Return its name, or empty where source inlines no font.
   let
     opening = source.find("data:font/")
     marker = source.find(";base64,", opening)
@@ -229,8 +231,9 @@ proc collected(chromium, page: string): JsonNode =
 
 proc passesSuite(chromium, page: string): bool =
   ## Run suite on page in each mode, before script of page, and print what it logged; each passes.
-  ##   Suite runs inside function of its own, since each program Nim compiles to JavaScript
-  ##     declares same global names, and second program on page would replace those of first.
+  ##   Suite runs inside function of its own.
+  ##     It does so since each program Nim compiles to JavaScript declares same global names.
+  ##     So second program on page would replace those of first.
   result = true
   let
     at = page.rfind("<script>")

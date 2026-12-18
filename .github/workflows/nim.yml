@@ -84,10 +84,9 @@ jobs:
               to that series waits on the Architect (GUIDE.md, Toolchain).
     steps:
       - uses: actions/checkout@v7
-      - uses: jiro4989/setup-nim-action@v2
+      - uses: ./.github/actions/setup-nim
         with:
           nim-version: ${{ env.NIM_VERSION }}
-          parent-nim-install-directory: ${{ runner.temp }}
       - run: nim c koch
 
       # Exit is read rather than obeyed: exit 1 is finding for issue, never red job.

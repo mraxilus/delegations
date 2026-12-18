@@ -17,9 +17,8 @@ STYLE.md §3. Knoller, `audit` and `koch.nim` import it by a relative path.
 runs in parallel. It requires knoller as a package, for the compiler of each pin, and its
 `atlas.lock` pins the commit of knoller that it builds with.
 
-`bouncer` checks each identifier against its type. It reads and writes the TypeID of the TypeID
-specification 0.3.0, and the UUID of RFC 9562 inside it. It makes each new UUIDv7 from the clock
-and the random source of the system, and it requires its compiler alone.
+`bouncer` is registered for a library that will check each identifier against its type, as a
+TypeID over a UUID. Its folder opens with that library, from branch `curator/bouncer/codec`.
 
 Work on a project from branch `curator/<project>/<name>`, and rest on `curator/<project>`. Work on
 the rules and the root files from `curator/<name>`, and rest on `curator`. See

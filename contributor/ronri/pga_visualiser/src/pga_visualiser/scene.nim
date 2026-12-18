@@ -922,7 +922,8 @@ when defined(js):
     ##     `noinit` leaves that build in place, as library's own `+` shows.
     ##   Expansion ends in `block`, so it is value rather than location.
     ##     Write through it fails to compile, as through C's `lent`; see `test_scene`.
-    ##     JS hands slot on uncopied; binding result to `let` copies, as `lent` did.
+    ##     JS hands slot on uncopied; `let` of it copies, from unchanged parameter too (read in JS).
+    ##       `lent` func would alias there, but builds as much at each call (read in JS).
     ##   Borrow lives only while scene is unchanged; do not hold one across edit.
     ##   Message concatenated: `fmt` macro cannot see template's own `let`.
     let handle_read = handle

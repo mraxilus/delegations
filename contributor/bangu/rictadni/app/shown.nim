@@ -1,9 +1,12 @@
-## Read what tag page shows from answer of `sample`, or from run of `suggester --serve`: tiles,
-##   command of `tagger`, report and status; no element of page is touched here.
-##   Tiles come from verdicts `readAnswer` keeps, so page shows gismu reader kept, each once, in
-##     order, as `gismu` of `suggestions.nim` prints them; report is never read back (II.9).
-##   Run of server gives tiles from gismu child printed, one to line, with no gloss: child prints
-##     none, and report holds each.
+## Read what tag page shows from answer of `sample`, or from run of `suggester --serve`.
+##   That is tiles, command of `tagger`, report and status.
+##   No element of page is touched here.
+##   Tiles come from verdicts `readAnswer` keeps.
+##   So page shows gismu reader kept, each once, in order.
+##   It shows them as `gismu` of `suggestions.nim` prints them.
+##   Report is never read back (II.9).
+##   Run of server gives tiles from gismu child printed, one to line, with no gloss.
+##   Child prints none, and report holds each.
 ##     Cost: served tiles carry no gloss; report beside them names each.
 ##
 ##   |-----------------|-----------------------------------------------------------------------|
@@ -62,8 +65,8 @@ func toStatusKept(count: int): string =
 
 
 func spanObject*(answer: string): string =
-  ## Cut answer to its span from first `{` to last `}`, since model may wrap object in words;
-  ##   whole answer where none opens, so reader names what came.
+  ## Cut answer to its span from first `{` to last `}`, since model may wrap object in words.
+  ##   Whole answer where none opens, so reader names what came.
   let start = answer.find('{')
   if start < 0: answer else: answer[start..max(start, answer.rfind('}'))]
 

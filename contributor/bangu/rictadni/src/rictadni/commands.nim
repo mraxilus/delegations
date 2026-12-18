@@ -13,18 +13,19 @@
 ##   Exit: 0 done, 1 refused or found nothing, 2 usage error; `grep` does same.
 ##
 ##   Verbs compute; `app/tagger.nim` reads file, calls `run`, writes file where index changed,
-##     and prints. So suites drive every verb without file, and one suite drives built binary
-##     too, for wiring (Article IX.5).
-##   Entity prints as name, tab, then each tag in form 4.12 prefers, space apart: line any
-##     other tool splits at tab.
+##       and prints.
+##   So suites drive every verb without file.
+##   One suite drives built binary too, for wiring (Article IX.5).
+##   Entity prints as name, tab, then each tag in form 4.12 prefers, space apart.
+##   It is line any other tool splits at tab.
 ##     Cost: line says nothing of how many terms of `find` its entity satisfies.
 ##   Report goes to standard error: how each term read, and why each refusal.
-##     `find` names each term finding nothing in index, since such term empties no result
-##     (`search.nim`), so output alone cannot show it. Test reads entities found alone, since
-##     they hold every entity any term satisfies. Term reading as neither tag nor English says
-##     so on its own line already.
-##     Term of query of several ranks only among entities satisfying same count of terms, so
-##     its report says so.
+##     `find` names each term finding nothing in index.
+##     Such term empties no result (`search.nim`), so output alone cannot show it.
+##     Test reads entities found alone, since they hold every entity any term satisfies.
+##     Term reading as neither tag nor English says so on its own line already.
+##     Term of query of several ranks only among entities satisfying same count of terms.
+##     So its report says so.
 
 {.experimental: "strictFuncs".}
 
