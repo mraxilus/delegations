@@ -254,10 +254,11 @@ of the project that the branch names (`termsBranch`).
 
 **A project of `bangu` that the Architect approves keeps its records and its comments in its own
 language.** `PROJECTS_PROSE_OWN` in `prose_own.nim` names each such project, as ruling D4 a of #818
-approves `ricyso'o`. The English check reads none of its three records, and the plan reads each of
-them as code. Every other check reads the project. Of its comments, the prose check reads
-backticks alone (`## Prose`), and `koch fix` drops no article there (`fixes.nim`). Reading alone
-holds their capitals and periods, which follow their own language (VI.10, ruling D1 a on #817).
+approves `ricyso'o`. The English check reads none of its three records, and the plan reads each
+as code, save a change of its stamp rows alone. Every other check reads the project. Of its
+comments, the prose check reads backticks alone (`## Prose`), and `koch fix` drops no article
+there (`fixes.nim`). Reading alone holds their capitals and periods, which follow their own
+language (VI.10, ruling D1 a on #817).
 
 **A record or a comment in another language breaks a rule of English with no fault of its own.**
 In lojban, `a` joins two names as "or" does. So the check reads `# la .alis. a la .bob. cu klama`
@@ -271,6 +272,11 @@ Such a suite reads the prose of its project in its own language, where no rule o
 The entry says whether the audit demands the suite (`should_demand_suite`), and the entry of
 `ricyso'o` demands its suite. A change to a record of a listed project runs its suites, so
 a record that breaks a suite of its project never merges unseen.
+
+**A change of the `Rules` or `Ported` row alone of a listed project runs none of its suites.** The
+curator chose so on #1492 (D1 a, a fact). That suite reads no table, so such a change reaches
+nothing that the suite reads. The plan takes a row as a stamp only where its value is 16
+lowercase hex digits on each side, as `stamp` writes them.
 
 **A static assertion holds each entry to a project directly under `contributor/bangu/`.**
 Language is the subject of that domain alone, so an entry outside it fails the build. The audit
@@ -289,8 +295,16 @@ the second, the outline reads indent alone (D3 a on #1235). The static pass read
   outline as English. A delegate of a listed project runs `koch fix`, not `knoller` alone.
 - Cost: an entry that demands no suite gives no finding where the tree lacks its suite. So an
   entry demands its suite once its project holds one.
-- Cost: each rules change re-stamps the record of each listed project. So it runs the suites and
-  the driven check of that project, as a change to its code does.
+- Measured on 2026-12-18 by `koch check` at `311596950`, which re-stamps each record, on the
+  container of the curator (4 cores, 15 GB). The suite of `ricyso'o` took 190 s, and its driven
+  check about 8 min, of 14 min in all.
+- Rejected: the suites and the driven check of a listed project on each re-stamp. That is the
+  run measured above, for a change that no suite reads.
+- Rejected: its suites alone on each re-stamp. That keeps 190 s on a change that the suite cannot
+  see.
+- Cost: the plan reads the patch of each changed record of a listed project, with one call of git
+  for each. A suite of that project that came to read its table would miss a change of stamp. The
+  static pass still checks each stamp.
 - Cost: the fixture tree holds each listed project, as it holds each domain. So an entry added to
   the list adds a project to that tree, and each assertion that lists its projects names it too.
 - Verified by `suites/test_prose_own.nim`: a path inside the listed project keeps its own prose, at
@@ -304,8 +318,13 @@ the second, the outline reads indent alone (D3 a on #1235). The static pass read
 - Verified by `suites/test_prose.nim`, `suites/test_fixes.nim` and `suites/test_audit.nim`: the
   comment of lojban passes in Nim, cfg and TypeScript, and `koch fix` keeps its `a` and its outline.
   The note of a fence counts neither, and the same source elsewhere keeps each finding and fix.
-- Verified by `suites/test_plan.nim`: each record of the listed project selects it, rules
-  propagation selects it alone, and an importer of that project reads no record.
+- Verified by `suites/test_plan.nim`: each record of the listed project selects it, and an
+  importer of that project reads no record. For each record of each listed project, on real
+  branches, a change of its stamp rows alone selects nothing. A change of its prose, alone or beside
+  them, selects it. A patch of another field, of a third cell, of a value that is no stamp or of no
+  line selects it too. In a real repository, the window of `--recent` skips a re-stamp of each
+  listed project, and selects each once its prose changes. So an entry that the list gains later
+  is tested with no edit.
 - Verified by `suites/test_audit.nim`: the static pass reports an entry whose project is gone.
 
 ## Form
@@ -2360,14 +2379,15 @@ package and the module that imports it.
 
 **The static pass stays whole-tree, and only compilation is scoped.** A project enters the test
 set when a changed path under it is anything but its records (`FILES_PROJECT`). The records of a
-project that keeps its own prose are its code (`## Prose in its own language`). A change to
-`koch.nim`, `koch.nim.cfg` or `curator/audit/src/` selects `curator/audit` alone. Its suites
-read koch, and the check sources are its code. Nothing selects every project.
+project that keeps its own prose are its code, save their stamp rows (`## Prose in its own
+language`). A change to `koch.nim`, `koch.nim.cfg` or `curator/audit/src/` selects
+`curator/audit` alone. Its suites read koch, and the check sources are its code. Nothing selects
+every project.
 
 The push run on `main` plans against the base of that push, and the weekly run against its
 window. So every run compiles what changed and nothing else (CURATOR.md duty 11). The suite of
 a contributor is the contributor's to run. A path inside no project selects nothing by itself.
-So rules propagation compiles no project but a listed one, while every stamp is still checked.
+So rules propagation compiles no project, while every stamp is still checked.
 
 - Rejected: a scope on the static pass. The static pass costs about twelve seconds, against
   seconds to minutes for the suites of one project (Figures). A scope saves a part of that, and
@@ -2376,7 +2396,8 @@ So rules propagation compiles no project but a listed one, while every stamp is 
   nothing compiles it sooner. To run that suite is the work of that project, as the rule intends.
 - Cost: `projectsTest` reads the path, and never the content. So a comment edit in `koch.nim`
   compiles `curator/audit`: one project, seconds. `comments.nim` already extracts comments for
-  each kind, so `list-projects` could ask whether anything but comments changed.
+  each kind, so `list-projects` could ask whether anything but comments changed. The plan reads
+  one content alone: a stamp row of a record that keeps its own prose, which `koch stamp` writes.
 - Rejected: that comment detector, because it errs toward compiling too little. A wrong
   "comments only" reports green for work it never did, which is the failure this repository
   refuses everywhere else.
