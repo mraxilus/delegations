@@ -214,26 +214,27 @@ return it confirmed.
   number, so the log takes the last time as that of the subagent.
 - **Make at least two claims about the outcome beside the three numbers.** Each one is a judgement
   or an estimate. So a block holds from five to ten claims.
-- **The block holds the line `**Subagent:**`, the line `**Basis:**`, then three tables.** Each
+- **The block holds the line `**Subagent:**`, the line `**Basis:**`, then two tables.** Each
   table opens with its bold label and one sentence that says what the table holds and sums it
   up. The hook skips that sentence.
-- **`**Judgements.**` takes the columns `#`, `%` and `Judgement`.** Each judgement is a whole
-  sentence, with its subject, its capital and its full stop. Its confidence stands alone under
-  `%`, as `70%`.
-- **`**Estimates.**` takes the columns `#`, `Estimate @ 90%`, `5th`, `50th` and `95th`.** Each
-  estimate names its 5th and 95th percentiles in its text, and not its 50th (#1175). It writes
-  `to` between them, and each value with the marks of its cell, as `100k to 300k tokens`. The
-  first value may drop the mark of unit, as `5 to 30 min`.
-- **`**Criteria.**` takes the columns `#` and `Resolution criterion`.** It holds one row for each
-  claim above. Each criterion stands alone, so that a resolver reads it with its claim alone.
+- **`**Judgements.**` takes the columns `#`, `%`, `Judgement` and `Resolution criterion`.** Each
+  judgement is a whole sentence, with its subject, its capital and its full stop. Its confidence
+  stands alone under `%`, as `70%`.
+- **`**Estimates.**` takes the columns `#`, `Estimate @ 90%`, `5th`, `50th`, `95th` and
+  `Resolution criterion`.** Each estimate names its 5th and 95th percentiles in its text, and not
+  its 50th (#1175). It writes `to` between them, and each value with the marks of its cell, as
+  `100k to 300k tokens`. The first value may drop the mark of unit, as `5 to 30 min`.
+- **Each claim holds its resolution criterion in its own row (#1466).** So a reader sees which
+  criterion goes with which claim. Each criterion stands alone, so that a resolver reads it with
+  its claim alone.
 - **A table of a block is a table of claims where its header holds `#`, `Judgement`,
   `Estimate @ 90%` or `Resolution criterion`.** A table of a reflection is one where its header
   holds `#`, `Judgement` or `Estimate @ 90%`. The hook also reads the first table of a reflection
   whose header holds `Predicted` as one, for a block of bullets. So a table of other content
   holds none of these columns, as `| Step | Cause |`.
 - **Each claim takes a number of its own, from 1, across the judgements and the estimates.** The
-  number is digits alone, as `6`, and never `6.` or `#6`. The hook reads each claim from its row,
-  and its criterion from the row of the same number.
+  number is digits alone, as `6`, and never `6.` or `#6`. The hook reads each claim and its
+  criterion from its row.
 - **Each cell of a percentile holds one value with its unit.** `$` marks cost, as `$2.50`.
   `s`, `min` or `h` after one space marks time, as `50 s` or `20 min`, as SI writes it (#1090).
   A glued mark of time, as `20m`, takes a refusal, and so does `m`, the metre of SI. The word
@@ -338,8 +339,7 @@ Then the subagent runs, and these steps follow:
   its criterion.** It also refuses a judgement below 51% or above 98%, and an estimate whose cells
   do not rise in one unit. It refuses an estimate whose text lacks its range, a table of claims
   that lacks a column of its form, and a bullet beside them. A bullet with an indent, or a numbered
-  item, holds no claim, so the hook passes it, as under `**Basis:**`. It refuses a criterion whose
-  `#` holds no number, or names no claim or a claim of an earlier criterion. Write the block again,
+  item, holds no claim, so the hook passes it, as under `**Basis:**`. Write the block again,
   whole and fixed, in your reply, a later turn whose block serves the call.
 - **The hook refuses a block of tables that holds more than five judgements or five estimates.**
   It also refuses a block whose estimates, read by number, do not close with the three numbers in
@@ -393,33 +393,21 @@ diff, with no new read.
 **Judgements.** Three claims of yes or no about the findings, each set from the curve of
 `reviewer`.
 
-| # | % | Judgement |
-| --- | :---: | --- |
-| 1 | 74% | The race to save one shared key leads the findings. |
-| 2 | 93% | The report finds that each failed fetch names its cause. |
-| 3 | 58% | The report names a lock as a risk. |
+| # | % | Judgement | Resolution criterion |
+| --- | :---: | --- | --- |
+| 1 | 74% | The race to save one shared key leads the findings. | It is the first finding. |
+| 2 | 93% | The report finds that each failed fetch names its cause. | No finding says otherwise. |
+| 3 | 58% | The report names a lock as a risk. | A finding names a lock. |
 
 **Estimates.** The count of findings, 2 to 8, then the size of the review, 100k to 300k tokens,
 $0.40 to $2.00 and 5 to 30 min.
 
-| # | Estimate @ 90% | 5th | 50th | 95th |
-| --- | --- | ---: | ---: | ---: |
-| 4 | The report ranks 2 to 8 findings. | 2 | 4 | 8 |
-| 5 | The reviewer uses 100k to 300k tokens. | 100k | 160k | 300k |
-| 6 | The reviewer costs $0.40 to $2.00. | $0.40 | $0.90 | $2.00 |
-| 7 | The reviewer takes 5 to 30 min. | 5 min | 12 min | 30 min |
-
-**Criteria.** How a reader decides each claim above, by its number.
-
-| # | Resolution criterion |
-| --- | --- |
-| 1 | The race is the first finding of the report. |
-| 2 | No finding of the report says that a failed fetch hides its cause. |
-| 3 | A finding of the report names a lock. |
-| 4 | The number of findings that the report ranks, each counted once. |
-| 5 | The tokens on the line `**Subagent:**` of the reflection. |
-| 6 | The cost on the line `**Subagent:**` of the reflection. |
-| 7 | The minutes on the line `**Subagent:**` of the reflection. |
+| # | Estimate @ 90% | 5th | 50th | 95th | Resolution criterion |
+| --- | --- | ---: | ---: | ---: | --- |
+| 4 | The report ranks 2 to 8 findings. | 2 | 4 | 8 | The findings it ranks, each once. |
+| 5 | The reviewer uses 100k to 300k tokens. | 100k | 160k | 300k | The reflection gives it. |
+| 6 | The reviewer costs $0.40 to $2.00. | $0.40 | $0.90 | $2.00 | The reflection gives it. |
+| 7 | The reviewer takes 5 to 30 min. | 5 min | 12 min | 30 min | The reflection gives it. |
 
 **Working:** a timer of 5 s wakes this delegate, and the next turn starts the reviewer.
 ```
