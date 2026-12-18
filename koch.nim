@@ -274,7 +274,7 @@ proc jobsPlanned(options: Options, tree: Tree): seq[Job] =
     tree.jobsFor([options.project.strip(chars = {'/'})])
   elif options.is_recent: recentFor(options.root, tree, DAYS_RECENT)
   elif options.is_all: tree.jobsAll
-  else: tree.jobs(pathsChanged(options.root, options.baseOrDefault))
+  else: tree.jobs(pathsPlanned(options.root, options.baseOrDefault))
 
 
 proc directoriesScoped(options: Options, tree: Tree): seq[string] =
@@ -291,7 +291,7 @@ proc directoriesScoped(options: Options, tree: Tree): seq[string] =
     let directories = tree.directoriesProject
     projectsTest(
       directories,
-      pathsChanged(options.root, options.baseOrDefault),
+      pathsPlanned(options.root, options.baseOrDefault),
       tree.importersByFolder(directories),
     )
 
@@ -618,7 +618,7 @@ proc checkInPlace(options: Options; branch, base: string): int =
   # Compile and test, then ask semantic pass, which runs once restore stands (D1 of #558).
   found = own
   found.add runJobsType(options.root, tree, options.directoriesScoped(tree))
-  let jobs = tree.jobs(pathsChanged(options.root, base))
+  let jobs = tree.jobs(pathsPlanned(options.root, base))
   found.add runJobsCi(options.root, tree, jobs)
   let (converted, unread) = checkConversions(options.root, tree, jobs.mapIt(it.directory))
   found.add converted

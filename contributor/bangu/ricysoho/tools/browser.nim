@@ -98,6 +98,9 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
     ## lo selci'a poi le cipra pe lo linji cu cipra ke'a ku'o jmina lo mupli pe le papri
   MODE_REFUSED = "refused"
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
+  MODE_BOOK = "book"
+    ## lo tadji be lo papri poi cipra le selfi'i pe `Alice` po'o to `suite_editor.nim` toi
+    ##   .i ri curmi lo nu ro papri pe le cipra pe lo nu ciska cu mulno pu `TIMEOUT_PAGE`
   POLICY_REFUSED = ("Content-Security-Policy", "worker-src 'none'")
     ## lo sedli'i pe lo papri pe `MODE_REFUSED`
     ##   .i le sedli'i cu to'e curmi ro gunka ta'i lo nu lo javni pe lo papri cu ka'e to'e curmi ro
@@ -439,5 +442,6 @@ proc runDrive*(): int =
   let suite_layers = builtEditor(readFile(DIRECTORY_DRIVE / "suite_layers.js"), faces)
   for mode in ["", MODE_REFUSED]: result = max(result, chromium.runSuitePage(suite_layers, mode))
   let suite_editor = builtEditor(readFile(DIRECTORY_DRIVE / "suite_editor.js"), faces)
-  for mode in ["", MODE_REFUSED]: result = max(result, chromium.runSuitePage(suite_editor, mode))
+  for mode in ["", MODE_REFUSED, MODE_BOOK]:
+    result = max(result, chromium.runSuitePage(suite_editor, mode))
   result = max(result, chromium.collectPages(faces))
