@@ -165,6 +165,11 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
 
 - Wrap a primitive in a `distinct` type (`BasisDigits = distinct string`). Give it only the
   iterators and accessors that it needs.
+- Key an identifier by the type of its value, as `TypeId[User]` of `curator/bouncer` does (IV.2).
+  The type declares its prefix after its name (`type User* {.typeid: "user".} = object`).
+  `initTypeId(User)` makes a new identifier, and `text.toTypeId(User)` reads one as an `Option`,
+  empty for a prefix of another type. `TypeId[User]()` gives the nil identifier, and never a new
+  one.
 - Close a generic type with `Of` only where an alias takes its bare name (V.13). Nim refuses a
   generic type and an alias of one name as a redefinition. A default for the parameter does not
   make the bare name valid.

@@ -170,6 +170,13 @@ func wedge*(m, n: Multivector): Multivector {.inline.} = m ∧ n
 2. Wrap a primitive in a distinct domain type where interchange is a plausible error. Grant
    each type the minimal enumerated set of delegated operations, and annotate each one with
    its reason. Write no wrapper that prevents no realistic mistake.
+
+   An identifier is such a primitive, so an identifier of a value of one type is a TypeID. Its
+   prefix names that type, and the build refuses it where code asks for another type. Only an
+   identifier that names no type is a bare UUIDv7. Code makes each new identifier as a UUIDv7, and
+   an identifier that another system gives keeps its bits. A reader of stored data reads each
+   identifier as the type of its field. A check runs that reader over each stored file, so an
+   identifier of another type fails it.
 3. Take the weakest construct that does the job, and escalate only on need. Bindings run
    `build-time constant → immutable → mutable`. Callables run `pure function → effectful
    procedure → lazy iterator → syntactic substitution → generation`. Declare purity with the
