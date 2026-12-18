@@ -1321,8 +1321,9 @@ dashed.
 
 **Links into one card from one layer meet under one arrowhead,** as the Architect ruled on #1481,
 as #1481D4 and #1481D7. A link that skips a layer joins no line of the layer before its card, and
-enters under an arrowhead of its own. So a piece of line that two links share always means one
-base, or one card and one layer. Two links share a line only there.
+enters under an arrowhead of its own. So a piece of line that two links share means one base, or one
+card and one layer (intended). The suite holds it for its chain of six. `drive` holds it for a base
+and a card alone, since its read knows no layer. Costs name where two links can still meet.
 
 In columns, two or more links into one card from one layer take a trunk in the gap before it. The
 trunk joins them at the first exit that they share, as #1481D6 asks. A link that skips a layer
@@ -1335,9 +1336,10 @@ farther enters 12 px higher than the layer before it. Its link rises from the ga
 a higher entry keeps that rise past a jog. The lines of one gap stand 6 px apart, centred 4 px left
 of its middle, so that each arrowhead keeps room.
 
-Each gap tries every order of its lines, up to seven, and keeps the first of least cost (intended).
-The cost counts the pieces that links which may not share a line share, then the crossings. The
-suite holds one case. Past seven lines, a gap keeps the order of its bases.
+Each gap tries every order of its lines, up to seven, and keeps the first of least cost. The cost
+counts the pieces that links which may not share a line share, then the crossings. That the least
+cost shares no such piece is intended, and the suite holds one case. Past seven lines, a gap keeps
+the order of its bases.
 
 In bands, each base takes its own lane on each side. So does each trunk that joins two or more
 links into one card from one layer. A line keeps apart from each line whose run one selection shows
@@ -1397,7 +1399,9 @@ below, and in bands at 379 px and below.
 Costs:
 
 - The page carries each card twice, with one layout hidden. `build/proposals.html` grew from
-  6 655 536 bytes at `7f60146` to 6 850 450 bytes at `e03120d0a`, by `ls -l` on 2026-12-18.
+  6 655 536 bytes at `7f60146` to 6 813 381 bytes at `e03120d0a`, before its escapes past ASCII.
+  The escapes add 37 069 bytes more, to 6 850 450. `ls -l` gave each size on 2026-12-18. A count of
+  each escape in the built page, less the bytes of its character in UTF-8, gave their share.
 - A link that skips a layer runs in the gap under the row that it ends at, so it crosses no card.
   Two that skip into cards of one row share that height, and `drive` fails where they meet.
 - Lines in one gap stand 6 px apart, 4 px left of its middle. Past four, at 1127 px and below, the
@@ -1692,11 +1696,11 @@ too, and so is a control that expects nothing. The harness reads this page for l
 stays out of `written.json`. It is no page that the project ships, and `koch drive` would judge it
 as one. The fixture lives under `tests/`, since the suites read it as `drive` does.
 
-The resolver moved into `koch drive` on a pair of 2026-10-24. Three runs of the harness over every
-page and both control pages took 11.4 to 12.0 s then. The harness that resolved each character
-itself, built from `28c559ae`, took 11.3 to 11.6 s in three runs. Those
-runs read every page and the control page of layout. The wall clock timed each run, on `linux amd64,
-4 cores` on 2026-10-24. The resolver of `koch drive` is unmeasured, so the pair holds the harness
+`koch drive` resolves each character, and the harness does not. On a pair of 2026-10-24, three runs
+of the harness over every page and both control pages took 11.4 to 12.0 s. The harness that
+resolved each character itself, built from `28c559ae`, took 11.3 to 11.6 s in three runs. Those runs
+read every page and the control page of layout. The wall clock timed each run, on `linux amd64, 4
+cores` on 2026-10-24. The resolver of `koch drive` is unmeasured, so the pair holds the harness
 alone.
 
 Verified by `koch drive` on 2026-10-24, in Chromium 153.0.8010.12, which is revision 1243 that the
@@ -1708,6 +1712,10 @@ the read of placeholders removed by hand, `koch drive` failed so:
 contributor/ronri/pga_benchmark/build/font-faces/written.json: Collector reads text in every kind
 of place control page holds; got `U+4E8C` in placeholder of field uncollected.
 ```
+
+Costs: the read of blocks and the collector read one viewport, the default of Playwright. So a
+string, a stack or a block that `@media` changes at another width is unread there. The harness
+compares no two blocks that stand side by side, as the columns of a grid do.
 
 Suite `Internal: Render` of `test_rga4d.nim` holds the verdict on blocks, on cards of layers and on
 clicks on them, and its control. It also holds the widths that the driver takes from the shell, and
@@ -1783,8 +1791,11 @@ before. The suite alone holds that the two keep apart (#1481D7).
 
 It also writes each card whose selection draws a short jog. A jog is a piece under 24 px that turns
 into a piece of its own link at each end. The jogs that the Architect marked on #1481 ran 10 to 22
-px. It also writes each card whose selection crosses links that share no end where no gap shows.
-Such a crossing is a horizontal and a vertical piece that cross inside both, where no piece ends,
+px. A script in scratch, `jogs.js`, read them at `6b9af1614` on 2026-12-18. It clicked each card at
+1280 px and listed each shown piece under 24 px.
+
+It also writes each card whose selection crosses links that share no end where no gap shows. Such a
+crossing is a horizontal and a vertical piece that cross inside both, where no piece ends,
 and no `.hop` covers the point. `render.nim` turns each fault into a finding at its page:
 
 ```text
@@ -1814,17 +1825,16 @@ raised P03, P04, P08 and P14 at 1128 px. The read of crossings raised P04, P10 a
 and P03, P08 and P12 at 320 px. Each ran through `drive` on 2026-12-18. On those pages the read of
 pairs raised none, and its control card alone holds the read of pieces outside the chain.
 
-Costs: the read of blocks and the collector read one viewport, the default of Playwright. So a
-string, a stack or a block that `@media` changes at another width is unread there. The harness
-compares no two blocks that stand side by side, as the columns of a grid do. A card behind a closed
-reading draws no box, so the read of cards skips it, and the page of its proposal holds it. The read
-of clicks clicks no row of the table, so a scroll from a row goes unread.
+Costs: a card behind a closed reading draws no box, so the read of cards skips it, and the page of
+its proposal holds it. The read of clicks clicks no row of the table, so a scroll from a row goes
+unread.
 
-The read of clicks adds about 24 s to a run of the harness. A run took 48.6 to 49.4 s with it, and
-24.3 to 25.8 s without it. At all five widths it added about 55 s: a run took 79.1 to 81.7 s with
-it, and 24.4 to 24.9 s without it. Three alternating runs of each read the same pages, by the wall
-clock, on 2026-12-18. They ran in Chromium 158.0.8127.88 on `linux amd64, 4 cores`, a Xeon of family
-6 model 207.
+Before the reads of jogs and crossings (`dea951653`), the read of clicks added about 24 s to a run
+of the harness. A run took 48.6 to 49.4 s with it, and 24.3 to 25.8 s without it. At all five
+widths it added about 55 s: a run took 79.1 to 81.7 s with it, and 24.4 to 24.9 s without it. Three
+alternating runs of each read the same pages, by the wall clock, on 2026-12-18. They ran in Chromium
+158.0.8127.88 on `linux amd64, 4 cores`, a Xeon of family 6 model 207. Those reads add loops to each
+click, so the cost at `e03120d0a` is unmeasured.
 
 A profile at 1128 px timed about 460 ms for each click, in the first read of style after it. The
 profile was `prof.js` in scratch, in Chromium 158 on 2026-12-18. The page holds 61 489 elements. The
