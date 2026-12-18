@@ -250,6 +250,7 @@ type  # lo klesi pe le se tcidu pe le papri
     unit: int
     line: int
     is_alive: bool
+    rights: seq[float]  ## le pritu stuzi be ro lerfu be le cmene to `lettersFitted` toi
 
   Segment = ref object  ## pa nu muvdu pa korbi
     row: int
@@ -496,6 +497,15 @@ proc heightSet(heights: JsObject, text: cstring, height: float) {.importjs: "#.s
 proc heightKept(heights: JsObject, text: cstring): JsObject {.importjs: "#.get(#)".}
   ## le ni clani be le pagbu poi le selci'a be ke'a cu du `text`
   ##   .i le se spuda cu du `undefined` va'o lo nu le ni clani na se punji
+proc initWidths(): JsObject {.importjs: "new Map()".}
+  ## zbasu pa kunti `Map` poi pa lerfu cu ckiku le ni ganra be ri to `#1457D4 a` toi
+proc widthSet(widths: JsObject, letter: cstring, width: float) {.importjs: "#.set(#, #)".}
+  ## punji le ni ganra be le lerfu `letter`
+proc widthKept(widths: JsObject, letter: cstring): JsObject {.importjs: "#.get(#)".}
+  ## le ni ganra be le lerfu `letter`
+  ##   .i le se spuda cu du `undefined` va'o lo nu le ni ganra na se punji
+proc widthsCleared(widths: JsObject) {.importjs: "#.clear()".}
+  ## vimcu ro ni ganra
 proc lineEnds(text: cstring): cstring {.importjs: "#.replace(/\\r\\n?/g, '\\n')".}
   ## basti ro linji fanmo pe `CR` lo linji fanmo pe `LF`
 proc data(event: JsObject): JsObject {.importjs: "#.data".}
@@ -2651,33 +2661,90 @@ func clamped(x, least, most: float): float = min(most, max(least, x))
   ## le namcu poi zvati lo jbini be `least` .e `most`
 
 
-proc lettered(name: JsObject, text: cstring, limit: float) =
-  ## ciska ro lerfu pe `text` ne'i le cmene `name` gi'e katna ri bu'u `limit` to `#1186` toi
+var LUT_WIDTH_BY_LETTER = initWidths()
+  ## le ni ganra be ro lerfu pe lo cmene to `px` .e `#1457D4 a` toi
+  ##   .i ri na stali ki'u lo nu le papri cu jmina lo cnino lerfu
+  ##   .i le papri cu mapti ro lerfu pa roi po'o
+  ##   .i ri kunti ca lo nu le papri cu cpacu pa cnino tadji be lo lerfu to `loadingdone` toi
+
+
+proc widthsMeasured(texts: openArray[cstring]) =
+  ## mapti le ni ganra be ro lerfu pe `texts` poi na zvati `LUT_WIDTH_BY_LETTER` to `#1457D4 a` toi
+  ##   .i le papri cu ganra pa roi po'o ki'u lo nu ro lerfu cu se tcidu ba lo nu ciska ro ri
+  ##   .i le pamoi nu mapti cu mapti ro lerfu pe `ASCII` .e `MARK_MORE` ji'a
+  ##   .i ro lerfu cu se ciska ne'i pa dacti ta'i `::before` to `lettered` toi
+  ##   .i se ki'u bo le ni ganra be pa cmene cu sumji le ni ganra be ro lerfu be ri
+  var missing: seq[cstring]
+  proc wanted(letter: cstring) =
+    ## jmina `letter` le liste pe `missing` va'o lo nu ri na se mapti
+    if LUT_WIDTH_BY_LETTER.widthKept(letter).isUndefined and letter notin missing:
+      missing.add letter
+  if LUT_WIDTH_BY_LETTER.widthKept(cstring(MARK_MORE)).isUndefined:
+    for code in 32..126: wanted(cstring($chr(code)))
+    wanted(cstring(MARK_MORE))
+  for text in texts:
+    for at in 0..<text.lengthUnits: wanted(text.slice(at, at + 1))
+  if missing.len == 0: return
+
+  # pa dacti poi na se viska cu vasru ro lerfu gi'e ponse le klesi pe pa cmene
+  let (cell, piece, name) = (spanned("div", "cell"), created("i"), created("b"))
+  cell.styled("position", "absolute")
+  cell.styled("visibility", "hidden")
+  var letters: seq[JsObject]
+  for letter in missing:
+    letters.add created("span")
+    letters[^1].attribute("data-c", letter)
+    name.append letters[^1]
+  piece.append name
+  cell.append piece
+  DOCUMENT_PAGE.body.append cell
+  for k, letter in letters:
+    LUT_WIDTH_BY_LETTER.widthSet(missing[k], letter.rect.width.to(float))
+  cell.removed
+
+
+proc lettersFitted(text: cstring, left, limit: float): (seq[cstring], seq[float], bool) =
+  ## ro lerfu poi pa cmene pe `text` cu jarco ke'a .e le pritu stuzi be ro ri to `#1457D4 a` toi
+  ##   .i le cmene cu cfari bu'u `left` gi'e katna bu'u `limit` to `#1186` toi
   ##   .i pa cmene poi zmadu cu fanmo fi `MARK_MORE` gi'e vasru no kunti lerfu pu ri
-  ##   .i le papri cu tcidu le stuzi be ro lerfu pa roi
-  ##   .i ba bo le papri cu vimcu lo lerfu
+  ##   .i le romoi se spuda cu jetnu va'o lo nu le cmene cu se katna
+  ##   .i ro ni ganra cu zvati `LUT_WIDTH_BY_LETTER` to `widthsMeasured` toi
+  ##   .i se ki'u bo le papri cu ganra no da
+  var
+    (letters, rights) = (newSeq[cstring](), newSeq[float]())
+    right = left
+  for at in 0..<text.lengthUnits:
+    letters.add text.slice(at, at + 1)
+    right += LUT_WIDTH_BY_LETTER.widthKept(letters[^1]).to(float)
+    rights.add right
+  if right <= limit + 0.5: return (letters, rights, false)
+  let width = LUT_WIDTH_BY_LETTER.widthKept(cstring(MARK_MORE)).to(float)
+  var keep = letters.len
+  while keep > 0 and (rights[keep - 1] + width > limit or letters[keep - 1] == " "): dec keep
+  letters.setLen keep
+  rights.setLen keep
+  letters.add cstring(MARK_MORE)
+  rights.add (if keep > 0: rights[keep - 1] else: left) + width
+  (letters, rights, true)
+
+
+proc lettered(name: JsObject, letters: seq[cstring], is_cut: bool) =
+  ## ciska ro lerfu pe `letters` ne'i le cmene `name` to `#1186` toi
   ##   .i ro lerfu poi pagbu le krasi pe le pu se ciska .e le cnino se ciska cu stali
   ##   .i se ki'u bo pa nu cuxna cu na mipri pa lerfu poi se viska
-  let shown = name.queryAll("span[data-c]")
-  var kept = 0
-  while kept < min(shown.len, text.lengthUnits) and
-      shown[kept].attributeOf("data-c") == text.slice(kept, kept + 1): inc kept
-  for k in kept..<shown.len: shown[k].removed
-  for at in kept..<text.lengthUnits:
-    let letter = created("span")
-    letter.attribute("data-c", text.slice(at, at + 1))
-    name.append letter
-  if name.rect.right.to(float) <= limit + 0.5: return
-  let mark = created("span")
-  mark.attribute("data-c", MARK_MORE)
-  name.append mark
+  ##   .i `MARK_MORE` pe pa cmene poi se katna cu cnino ro roi
+  ##   .i le papri cu tcidu no stuzi to `#1457D4 a` toi
   let
-    letters = name.queryAll("span[data-c]")
-    width = mark.rect.width.to(float)
-  var keep = letters.len - 1
-  while keep > 0 and (letters[keep - 1].rect.right.to(float) + width > limit or
-      letters[keep - 1].attributeOf("data-c") == " "): dec keep
-  for k in keep ..< letters.len - 1: letters[k].removed
+    shown = name.queryAll("span[data-c]")
+    count = letters.len - ord(is_cut)
+  var kept = 0
+  while kept < min(shown.len, count) and shown[kept].attributeOf("data-c") == letters[kept]:
+    inc kept
+  for k in kept..<shown.len: shown[k].removed
+  for at in kept..<letters.len:
+    let letter = created("span")
+    letter.attribute("data-c", letters[at])
+    name.append letter
 
 
 proc shown(label: Label): string =
@@ -2809,6 +2876,16 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
     view.lut_labels_by_bar.mgetOrPut(label.bar, @[]).add label
   for label in view.labels:
     if is_unit_wanted[label.unit]: label.is_alive = false
+
+  # le papri cu mapti le ni ganra be ro lerfu pe ro cmene pu lo nu ciska to `#1457D4 a` toi
+  #   .i ki'u bo pa nu cmene cu ganra no da
+  var texts: seq[cstring]
+  for list in groups:
+    for fill in list:
+      for name in [cstring("data-n"), cstring("data-f")]:
+        if fill.host.hasAttribute(name): texts.add fill.host.attributeOf(name)
+  widthsMeasured(texts)
+
   # ro ni gapru cu se cmene ta'i le porsi be le ni gapru
   #   .i se ki'u bo ro sumti cu se cmene pu le bridi poi vasru ke'a to `formsRest` toi
   var order = toSeq(0..<groups.len)
@@ -2859,25 +2936,32 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
       #   .i `data-x` pe ro pagbu be le linji cu liste le cmene mu'i le cipra
       #   .i le papri cu ciska ri va'o lo nu pa samtci cu jitro le papri po'o to `VII.4` toi
       #   .i ca ro nu le papri cu pilno `named` kei ro bridi cu troci su'e ci cmene
-      #   .i ro nu troci cu zbasu pa cnino selci'a gi'e tcidu pa `rect`
-      #   .i le temci cu na se merli to `VII.2` toi
+      #   .i le papri cu kancu le ni ganra be ro cmene gi'e ciska le cmene poi mapti po'o
+      #       to `#1457D4 a` toi
       #   .i le cmene be pa linji pe `whole` cu mulno gi'e ka'e gapru le sferi to `#1395D1 a` toi
-      var found_fitted = false
+      var
+        found_fitted = false
+        fitted: (seq[cstring], seq[float], bool)
       if not is_whole and view.texts.spellings[fill.bar].isSome:
         let
           next = if at + 1 < marked.len: marked[at + 1].left else: Inf
           forms = view.formsRest(fill.bar)
         if IS_DRIVEN:
           for piece in view.pieces[fill.bar]: piece.attribute("data-x", cstring(forms.join("\n")))
+        widthsMeasured(forms.mapIt(cstring(it)))
         for form in forms:
-          label.el.lettered(cstring(form), Inf)
-          let right = label.el.rect.right.to(float)
+          fitted = lettersFitted(cstring(form), start, Inf)
+          let right = if fitted[1].len > 0: fitted[1][^1] else: start
           if right <= min(edge, fill.left + fill.width - fill.tail) + 0.5 and
               right + LABELS_APART <= next + 0.5:
             found_fitted = true
             break
-      if not found_fitted: label.el.lettered(text, limit)
-      runs[^1][1] = label.el.rect.right.to(float) + GAP
+      if not found_fitted:
+        widthsMeasured([text])
+        fitted = lettersFitted(text, start, limit)
+      label.el.lettered(fitted[0], fitted[2])
+      label.rights = fitted[1]
+      runs[^1][1] = (if fitted[1].len > 0: fitted[1][^1] else: start) + GAP
     for fill in list:
       fill.target = fill.lead
       fill.edge_target = 0
@@ -2939,8 +3023,9 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
     segment.start = if segment.goal < segment.source: 0.0 else: leave + time_rows
     let high = max(segment.source, segment.goal)
     for label in lut_labels_by_place.getOrDefault((segment.row, segment.unit, segment.line)):
-      for letter in label.el.queryAll("span"):
-        let right = letter.rect.right.to(float)
+      for k, letter in label.el.queryAll("span"):
+        if k >= label.rights.len: break
+        let right = label.rights[k]
         if right <= segment.origin or right > high + 1: continue
         segment.letters.add (letter, right)
         letter.moving = true
@@ -5467,6 +5552,8 @@ proc wiredPage*() =
   wiredPalette()
   measured()
   DOCUMENT_PAGE.fonts.ready.then(proc() = measured())
+  DOCUMENT_PAGE.fonts.listened("loadingdone", proc(event: JsObject) =
+    LUT_WIDTH_BY_LETTER.widthsCleared)
   drawn(cstring(SAMPLES[0][1]).toModel(true, IS_STRUCTURE), none((int, int, bool)))
 
 
