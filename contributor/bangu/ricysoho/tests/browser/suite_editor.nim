@@ -947,6 +947,15 @@ proc piecesLayered(): seq[int] {.importjs: "(function() { var n = 0, out = 0; " 
   "var s = getComputedStyle(e, '::before'); " &
   "if (s.content !== 'none' && s.position !== 'static') out++; }); return [n, out]; })()".}
   ## le klani be ro pagbu be lo linji .e le klani be ro ri poi ponse pa dacti poi stuzi
+proc rowsPositioned(): seq[int] {.importjs: "(function() { var editor = " &
+  "document.getElementById('editor'), r = [0, 0, 0, 0, 0]; " &
+  "var placed = function(e) { return getComputedStyle(e).position !== 'static'; }; " &
+  "editor.querySelectorAll('.ann > span').forEach(function(e) { r[0]++; if (placed(e)) r[1]++; " &
+  "}); editor.querySelectorAll('.cell i').forEach(function(e) { var is_host = " &
+  "!!e.querySelector(':scope > .fill, :scope > .more, :scope > b'); if (is_host) r[2]++; " &
+  "if (placed(e) !== is_host) r[3]++; if (is_host && placed(e)) r[4]++; }); return r; })()".}
+  ## le klani be ro linji be le pixra .e ro ri poi stuzi .e ro pagbu poi vasru lo cmene
+  ##   .i ji'a le klani be ro pagbu poi stuzi ki'u no da .e ro pagbu poi vasru gi'e stuzi
 proc inked(selector: cstring): int {.importjs: "(function(s) { var c = " &
   "document.querySelector(s); if (!c || !c.width || !c.height) return 0; var d = " &
   "c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = 0; " &
@@ -4021,6 +4030,20 @@ proc runSuite() {.async.} =
   expectThat pieces > 0 and layered == 0, "each piece of bar draws its line as its own " &
       "background; got `" & $layered & "` of `" & $pieces & "` with positioned pseudo-element"
   ended "Each piece of bar draws its line as its own background, and adds no positioned layer"
+
+  # ro linji be le pixra cu zvati le porsi be le pixra to `#1489` toi
+  #   .i pa pagbu poi vasru le se tcidu .a lo sferi .a pa cmene po'o cu stuzi
+  let
+    counts_rows = rowsPositioned()
+    (rows_drawn, rows_placed, hosts, pieces_amiss, hosts_placed) =
+      (counts_rows[0], counts_rows[1], counts_rows[2], counts_rows[3], counts_rows[4])
+  expectThat rows_drawn > 0 and rows_placed == 0, "each row of glosses and bars lies in flow; " &
+      "got `" & $rows_placed & "` of `" & $rows_drawn & "` positioned"
+  expectThat hosts > 0 and hosts_placed == hosts and pieces_amiss == 0, "only a piece that " &
+      "holds fill, dots or label is positioned; got `" & $pieces_amiss & "` amiss, `" &
+      $hosts_placed & "` of `" & $hosts & "` holders positioned"
+  ended "Rows of glosses and bars lie in flow, and only a piece that holds fill, dots or label " &
+      "is positioned"
 
   # le cipra pe le selfi'i cu fasnu ne'i pa papri poi ri po'o cu zvati ke'a to `MODE_BOOK` toi
   #   .i ki'u bo ro papri cu mulno pu le temci pe `TIMEOUT_PAGE` pe `tools/drive.nim`
