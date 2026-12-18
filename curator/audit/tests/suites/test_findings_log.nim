@@ -145,3 +145,13 @@ suite "Internal: Log of findings":
     check takeNotice(SESSION) == "Gap of each form:\n| some | 10 |"
     check takeNotice(SESSION) == ""  # given once
     check toSeq(walkDir(directory)).len == 0  # id that names path outside folder writes none
+
+
+  test "notice that cannot be written writes none, and raises nothing into stop":
+    let file = createTempFile("delegations_", "_notice")
+    file.cfile.close
+    defer: removeFile(file.path)
+    putEnv(KEY_FINDINGS, file.path)  # folder of logs is file, so no folder can be made under it
+    defer: delEnv(KEY_FINDINGS)
+    writeNotice(SESSION, ["Gap of each form:"])
+    check takeNotice(SESSION) == ""
