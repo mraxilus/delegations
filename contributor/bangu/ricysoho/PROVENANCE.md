@@ -4094,6 +4094,30 @@ ni'o **ro linji be lo valsi .e lo pixra cu zvati le porsi be le pixra to `#1489`
       de'i `2026-12-18`
   .i le skari be ro dacti cu mintu ca lo nu le papri cu pilno le stuzi poi pu se pilno
 
+ni'o **pa nu pixra pa pagbu cu gunka ta'i le se viska po'o gi'e na gunka ta'i le se ciska
+    to `#1489` toi** Verified by `browser/suite_editor.nim`.
+  .i `is_named` .e `is_always` cu stali ne'i le pixra
+  .i ki'u bo pa nu pixra pa pagbu cu zbasu no liste be ro linji
+  .i pa nu cenba le cuxna cu cenba ro linji pe le pu cuxna .e le ca cuxna po'o
+  .i le traji clani pagbu be ro linji cu zvati pa liste to `lut_slot_by_bar` toi
+  .i ki'u bo pa nu pixra cu tcidu ro linji poi ponse lo pagbu ca le ca nu cmene .a le pu nu cmene
+  .i pa nu cenba le se ciska cu zbasu ro liste pa roi
+  .i ri na jmina pa nu gunka ki'u lo nu ri tcidu ro linji ji'a
+  .i le porsi be `always` na sinxa da
+  .i ca lo nu muvdu ci se viska kei lo nu cipra lo stuna'u cu du `351,294` .e `354,522`
+      ne'i pa se ciska .e pa se ciska poi vo roi clani
+  .i pu lo nu cenba kei ri du `360,569` .e `391,037`
+  .i ku'i pa nu pixra cu tcidu le klesi be ro pagbu
+  .i ri jmina `1 %` po'o le klani
+  .i se ki'u bo `LOADS_INDEXES_GROWTH_MOST` cu du `1.02`
+  .i ca lo nu muvdu le selfi'i 60 roi kei lo nu fukpi cu temci `20–40 ms`
+  .i pu lo nu cenba kei ri temci `140–190 ms`
+  .i `unitsLoaded` cu temci `1.05–1.35 s`
+  .i pu lo nu cenba kei ri temci `1.20–1.55 s`
+  .i di'u se merli fi re nu muvdu le cukta ne'i `headless Chromium` ca `c910e224f` .e `57db809f8`
+      de'i `2026-12-18`
+  .i le tarmi .e le stuzi be ro cmene .e ro linji pe le cukta cu mintu bu'u mu stuzi
+
 ni'o **le liste cu fendi le temci be ro pixra ta'i le klesi be lo nu gunka to `Work` toi**
     Verified by `suites/test_frames.nim`.
   .i ro klesi cu se cmene le cfari be lo nu gunka
