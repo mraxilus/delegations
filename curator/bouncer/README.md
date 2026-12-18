@@ -1,7 +1,8 @@
 # bouncer
 
-The checker of identifiers. It checks each identifier against its type. It reads and writes the
-TypeID of the TypeID specification 0.3.0. Inside each TypeID is a universally unique identifier
+The checker of identifiers. It checks each identifier against its type. Each type declares its
+prefix beside its name, as `type User* {.prefix: "user".} = object`, and `TypeId[User]` is the
+type of its identifiers. It reads and writes the TypeID of the TypeID specification 0.3.0. Inside each TypeID is a universally unique identifier
 (UUID), as Request for Comments (RFC) 9562 defines it. It makes each new UUIDv7 from the clock
 and the random source of the system. A project pins it through Atlas, or imports
 `src/bouncer.nim` by a relative path where koch compiles both.
@@ -25,6 +26,7 @@ None. Bouncer publishes no page.
 
 ## Status
 
-The project holds the reader, the writer and the maker of TypeID and UUIDv7. It has a suite for
-each authority, and the suite of its imports. No project imports it yet.
+The project holds the reader, the writer and the maker of TypeID and UUIDv7. Each misuse fails
+the build with one error that says what to fix. It has a suite for each authority, and the suite
+of its imports. No project imports it yet.
 Unreviewed by a human.

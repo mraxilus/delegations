@@ -68,14 +68,39 @@ random source of the system fails. Verified by `suites/test_uuids.nim`.
 
 ## TypeID
 
-**`typeids.nim` takes the prefix as a static parameter of the type, as `TypeId["user"]` does.** So
-an identifier of one type where the code asks for another fails the build. The prefix also takes
-no byte at run time. Verified by `suites/test_typeids.nim`, which holds each misuse with `compiles`.
+**`TypeId[T]` is keyed by a Nim type, which declares its prefix beside its name.** The type reads
+`type User* {.prefix: "user".} = object`, as #1454D5 a asks. So an identifier of one type where the
+code asks for another fails the build, and the prefix takes no byte at run time. The name of the
+type resolves as each name of Nim does. Verified by `suites/test_typeids.nim`, which holds each
+misuse with `compiles`.
 
+- Two types of one name in two modules take the name of their module, as `TypeId[users.User]` and
+  `TypeId[admins.User]`. Each reads its own prefix.
+- Two modules whose types hold the IDs of each other import each other with `{.cyclic.}`, as the
+  manual of Nim 2.4.4 gives in section Cyclic imports. No marker type is needed.
 - Cost: a prefix read from text at run time has no type. `flaw` names what the text breaks, and
   the caller picks the type.
-- Trap: a prefix that breaks section Type Prefix fails the build only at the first routine that
-  reads it. The type alone builds. Verified by `suites/test_typeids.nim`.
+- Cost: the rules of the text read the prefix as text (`toText`, `reading`). So the suite drives
+  them over drawn prefixes, and the typed form over one declared type for each prefix of a case.
+- Trap: three probes printed the name of the type as its prefix, each on the first build after an
+  edit of `typeids.nim`. Ten clean builds, each on a cache of its own, did not. That fault fails 14
+  tests of `suites/test_typeids.nim`, so a build of the suite that shows it goes red.
+
+**Each error of the build is one error of Nim, at the line of the caller, and says what is wrong
+and then how to fix it.** The Architect ruled so as #1454D6, and crier renders none of them.
+
+- A prefix that breaks section Type Prefix fails at its own text, as the `prefix` macro checks it.
+  The message names the character or the length at fault, and gives a valid prefix where one
+  follows.
+- A type that declares no prefix fails at its name, once the first routine reads its prefix. The
+  message gives the pragma to add.
+- Cost: above that error, the compiler prints one line for each instantiation. No library cuts it.
+- Cost: the error of a prefix stands in the body of the type, as a `typeof` of a block. A macro of
+  a pragma of a type returns a definition of a type alone, so no plain error pragma fits there.
+  The `error` of `std/macros` would print a stack trace of bouncer first.
+- Verified by `suites/test_typeids.nim`, which writes each source into a new folder and reads the
+  last line of the compiler, as knoller does in `test_purity.nim`. Each build takes a cache of its
+  own folder, since Nim names a cache after the main module.
 
 **The reader names the first rule that a text breaks, in the order of `Flaw`.** It reads the
 separator, then the prefix, then the characters of the suffix, its length and its first
@@ -122,12 +147,16 @@ Rejected: a copy of the Apache License 2.0 in this folder, which Section 4 of th
 for with each derivative work. Cost: where short cases of test make such a work, the copy is
 missing.
 
-**Each suite fails where its module breaks.** Verified by hand on 2026-12-17, with Nim 2.4.4. Each
-fault was one `sed` on a copy of the package, and `nim r` of the suite of its module failed one
-test or more. In `uuids.nim` they were a fraction rounded up, an edge of the variant
-moved, uppercase text, and the version shifted by one bit. In `typeids.nim` they were length read
-before characters, and a first character of `8`. They were also two symbols swapped, a prefix of
-64 characters, and a `_` at the end of a prefix left unread.
+**Each suite fails where its module breaks.** Verified by hand with Nim 2.4.4. Each fault was one
+`sed` on a copy of a module, and `nim r` of the suite of that module failed one test or more.
+
+- On 2026-12-17, in `uuids.nim`: a fraction rounded up, an edge of the variant moved, uppercase
+  text, and the version shifted by one bit.
+- On 2026-12-17, in `typeids.nim`: length read before characters, and a first character of `8`.
+  Also two symbols swapped, a prefix of 64 characters, and a `_` at the end of a prefix left
+  unread.
+- On 2026-12-18, in `typeids.nim`: other words in the fix of an error failed 1 test. A prefix read
+  as the name of its type failed 14. A declaration that checks nothing failed 2.
 
 ## Open questions
 
@@ -137,3 +166,7 @@ before characters, and a first character of `8`. They were also two symbols swap
   - The question waits on a caller that needs that order.
 - Should `toUuid` read the URN form of Figure 4, or a form in braces? Each now reads as none.
   - The question waits on a caller that holds such text.
+- Should two types refuse to declare one prefix? A check of stored identifiers then cannot tell
+  their IDs apart. The check of the repository that refuses a wrong prefix can also refuse a prefix
+  that two types declare (#1454).
+  - The question waits on that check.
