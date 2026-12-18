@@ -1885,12 +1885,15 @@ suite "Log of claims":
       Claim(kind: "reviewer", text: "c", confidence: 0.9,
         number: some(Number(low: 1, median: 2, high: 3))),
       Claim(kind: KIND_PICK, text: "d", confidence: 0.6),
+      Claim(kind: "reviewer", text: "The report finds no fault.", confidence: 0.8),
     ]
     claims.mapClaims(earlier)
     check claims[0].confidence_mapped ==
       earlier.judgementsScored.windowForms.fitMap.mapped(FormClaim.None, 0.8)
     check claims[0].confidence_mapped.get < 0.8
     check claims[1..3].allIt(it.confidence_mapped.isNone)  # no map, number, and pick
+    check claims[4].confidence_mapped == claims[0].confidence_mapped  # bullet maps by its words
+    check claims[4].form == FormClaim.Unspecified  # field keeps form of column alone
 
     # Earlier row written before column of form takes form from its words, so map is same.
     var words = earlier
@@ -1909,6 +1912,21 @@ suite "Log of claims":
     marked.add claims[2 .. 3]
     check marked.judgementsScored.len == 1
     check marked.judgementsScored[0].is_hit
+
+
+  test "map reads last 150 judgements of each form alone (D4 a of #1515)":
+    # Domain: 200 older misses, then 150 newer hits, of one form at 80%.
+    #   Window reads hits alone, so map gives more than 80%; all 350 rows would give less.
+    var earlier: seq[Claim]
+    for n in 1..350:
+      earlier.add Claim(date: (if n <= 200: "2026-12-01" else: "2026-12-10"),
+        delegate: idDelegate(), kind: "reviewer", call: "toolu_" & $n, position: 1,
+        text: "The report finds no fault.", confidence: 0.8,
+        state: (if n <= 200: State.Miss else: State.Hit), marker: Marker.Delegate,
+        form: FormClaim.None)
+    var claims = @[Claim(kind: "reviewer", text: "a", confidence: 0.8, form: FormClaim.None)]
+    claims.mapClaims(earlier)
+    check claims[0].confidence_mapped.get > 0.8
 
 
   test "stop writes figure of map beside confidence, read from log of tree (D3 a of #1515)":

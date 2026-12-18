@@ -17,7 +17,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[math, options, os, osproc, sequtils, strutils, tables, tempfiles, unittest]
-import ../../src/[claims_log, claims_map, claims_scores, hooks, sums_exact]
+import ../../src/[claims_log, claims_map, claims_scores, findings_log, hooks, sums_exact]
 import ./[fixtures, fixtures_claims]
 
 
@@ -962,5 +962,40 @@ suite "figures of tree":
       "| other | 0          | -    | -      | -                    | -        | " &
         "-                    |",
     ]
-    check judgements.linesGaps == lines[6 .. ^1]  # table that stop prints after reflection
+    check judgements.linesGaps == lines[6 .. ^1]  # table that notice gives after reflection
     check newSeq[JudgementScored]().linesForms.len == 0
+
+
+  test "gap of each form reads last 150 judgements of that form alone (D4 a of #1515)":
+    # Domain: 200 older misses, then 150 newer hits, of one form.
+    #   Whole log would give 150 of 350, so window shows in count and share held.
+    var judgements: seq[JudgementScored]
+    for n in 1..350:
+      judgements.add JudgementScored(date: (if n <= 200: "2026-12-01" else: "2026-12-10"),
+        order: $n, kind: "reviewer", form: FormClaim.Some, confidence: 0.7, is_hit: n > 200)
+    check judgements.linesGaps[3].startsWith("| some  | 150        | 100% ")
+
+
+  test "stop writes gap of each form as notice where reflection logged rows (D6 a of #1515)":
+    # Domain: rows logged or none, and reflection of current turn or of refused turn.
+    let
+      root = createTempDir("figures_", "_notice")
+      session = "notice-session"
+    check execCmdEx("git init -q", workingDir = root).exitCode == 0
+    putEnv(KEY_FINDINGS, root / "findings")
+    defer: delEnv(KEY_FINDINGS)
+    var held = initClaimCall("toolu_1", 0.8, State.Hit)
+    held.form = FormClaim.None
+    root.writeInto(PATH_LOG_CURATOR, HEADER_LOG & held.lineClaim & "\n")
+    let
+      current = Subagents(turns: 3, reflections: @[Block(place: Place(turn: 2))])
+      refused = Subagents(turns: 3, reflections: @[Block(place: Place(turn: 1))])
+    noticeStop(root, session, current, logged = 0)  # reflection that logged no row
+    noticeStop(root, session, refused, logged = 2)  # reflection of earlier turn
+    check takeNotice(session) == ""
+    noticeStop(root, session, refused, logged = 2, is_reply = true)  # reply reads refused turn
+    check takeNotice(session) == root.gapsTree.join("\n")
+    noticeStop(root, session, current, logged = 2)
+    check takeNotice(session).startsWith("Gap of each form, over last 150 judgements")
+    check takeNotice(session) == ""  # given once
+    removeDir(root)
