@@ -86,10 +86,11 @@ misuse with `compiles`.
   the caller.
 - `TypeId[User]()` gives the nil ID, `user_00000000000000000000000000`, which the case `nil` of
   `valid.yml` holds. Only `initTypeId(User)` makes a new ID. The Architect ruled to keep this form
-  and document it (#1473D2 a). Cost: two IDs made with it are one ID. The pragma `requiresInit`
-  would refuse it, but its message names the field `uuid` and not the call to write. It would also
-  bind each type that holds an ID, and `default(TypeId[User])` would still give the nil ID. Nim
-  runs the default of a field at build time, so no form of the constructor can make a new ID.
+  and document it (#1473D2 a).
+- Cost: two IDs made with it are one ID. The pragma `requiresInit` would refuse it, but its
+  message names the field `uuid` and not the call to write. It would also bind each type that
+  holds an ID, and `default(TypeId[User])` would still give the nil ID. Nim runs the default of a
+  field at build time, so no form of the constructor can make a new ID.
 - The pragma is `typeid`, as the Architect asked (fact #1473D1), and `prefix` reads the prefix.
   The pragma is a noun and not a verb (V.3), since it reads as a property of the type. Cost: the
   pragma `typeid` and the type `TypeId` differ only in the case of their first letter.
