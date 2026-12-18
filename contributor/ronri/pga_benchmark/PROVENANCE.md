@@ -1592,12 +1592,49 @@ too, and so is a control that expects nothing. The harness reads this page for l
 stays out of `written.json`. It is no page that the project ships, and `koch drive` would judge it
 as one. The fixture lives under `tests/`, since the suites read it as `drive` does.
 
-Costs: the harness reads one viewport, the default of Playwright. So a string, a stack or a card
-that `@media` changes at another width is unread. The harness compares no two blocks that stand
-side by side, as the columns of a grid do.
+**Each card of the waves holds what it draws, at each width.** A card of `.waves` has a fixed
+height and hides what passes it. So a chip that wraps past its edge shows as absent, and not as
+broken. After the read of blocks, the harness reads each card of `.waves` on each tab, at several
+widths.
 
-Three runs of the harness over every page and both control pages took 11.4 to 12.0 s. The harness
-that resolved each character itself, built from `28c559ae`, took 11.3 to 11.6 s in three runs. Those
+Each width is one past a breakpoint of an `@media (max-width)` rule of the shell. The last is
+320 px (`WIDTH_NARROWEST`), the narrowest viewport that the pages lay out for. A wider card in one
+band of width wraps no more, so the narrowest width of each band is its worst case.
+
+The driver takes the widths from the shell, in `render.nim`, so a new breakpoint needs no edit of
+the harness. The harness writes each card whose child passes its inner edge by more than 0.5 px
+into `build/clipped.json`. `render.nim` turns each one into a finding at its page:
+
+```text
+build/hosted/proposals.html:0: label.node `P08 Compound tables needs P01, P04 blocks 1`: Box of
+waves clips what it holds at `861 px` wide; got `4 px` past edge.
+```
+
+The control page holds two cards of waves. The card `clipped` stands 24 px high, under what it
+holds, so it must raise a finding at each width. The card `fitted` takes the height of what it
+holds, so it must raise none. A width where the control raises nothing is a finding, because the
+read is blind there.
+
+Verified by `drive` on 2026-12-18: no page held a clipped card, and the control raised one at each
+of the five widths. A mutation by hand holds the read too. With `--card-h: 82px` at 1055 px and
+below in `build/hosted/proposals.html`, the read raises P01, P04, P07 and P08 at 861 px. Each is
+4 px past its edge, in Chromium 158.0.8127.88 on 2026-12-18. The sample finding above comes from
+that mutation.
+
+Costs: the read of blocks and the collector read one viewport, the default of Playwright. So a
+string, a stack or a block that `@media` changes at another width is unread there. The harness
+compares no two blocks that stand side by side, as the columns of a grid do. A card behind a closed
+reading draws no box, so the read of cards skips it, and the page of its proposal holds it.
+
+The read of cards adds about 5.5 s to a run of the harness. The harness of `7f60146`, with no read
+of cards, took 21.3 to 22.2 s a run, and that of `59953e5a0` took 26.9 to 28.4 s. Three
+alternating runs of each read the same 21 pages, built with the waves, and both control pages, by
+the wall clock. They ran in Chromium 158.0.8127.88 on `linux amd64, 4 cores`, a Xeon of family 6
+model 207, on 2026-12-18.
+
+The resolver moved into `koch drive` on a pair of 2026-10-24. Three runs of the harness over every
+page and both control pages took 11.4 to 12.0 s then. The harness that resolved each character
+itself, built from `28c559ae`, took 11.3 to 11.6 s in three runs. Those
 runs read every page and the control page of layout. The wall clock timed each run, on `linux amd64,
 4 cores` on 2026-10-24. The resolver of `koch drive` is unmeasured, so the pair holds the harness
 alone.
@@ -1612,9 +1649,10 @@ contributor/ronri/pga_benchmark/build/font-faces/written.json: Collector reads t
 of place control page holds; got `U+4E8C` in placeholder of field uncollected.
 ```
 
-Suite `Internal: Render` of `test_rga4d.nim` holds the verdict on cards, its control, and the
-command line of the harness. Suite `Internal: Pages` holds the skeleton, and suite
-`Internal: Driver` holds one build for both uses.
+Suite `Internal: Render` of `test_rga4d.nim` holds the verdict on blocks and on cards of waves,
+and its control. It also holds the widths that the driver takes from the shell, and the command
+line of the harness. Suite `Internal: Pages` holds the skeleton, and suite `Internal: Driver`
+holds one build for both uses.
 
 The one script is the search box of the docket. It is Nim, `pages/find.nim`, which the driver
 compiles to JavaScript under the flags of every build. The compiler is pinned, so the script
