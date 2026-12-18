@@ -27,7 +27,7 @@
 
 import std/[options, sequtils, strutils]
 from std/unicode import isUpper, runeAt, runeLen
-import ./[claims, form, outlines {.all.}, reports]
+import ./[form, outlines {.all.}, reports]
 
 
 type Sentence = object  ## Define one sentence of comment: where it opens, and its joined text.
@@ -85,7 +85,7 @@ func widthCode(text: string): int =
 
 
 func sentences(c: Comment): seq[Sentence] =
-  ## Read each sentence of comment, over its prose lines (`linesStepless` of `claims.nim`).
+  ## Read each sentence of comment, over its prose lines (`linesStepless` of `outlines.nim`).
   let stepless = c.linesStepless
   var
     runs: seq[seq[int]]
