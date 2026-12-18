@@ -82,9 +82,10 @@ misuse with `compiles`.
   the caller picks the type.
 - Cost: the rules of the text read the prefix as text (`toText`, `reading`). So the suite drives
   them over drawn prefixes, and the typed form over one declared type for each prefix of a case.
-- Trap: three probes printed the name of the type as its prefix, each on the first build after an
-  edit of `typeids.nim`. Ten clean builds, each on a cache of its own, did not. That fault fails 14
-  tests of `suites/test_typeids.nim`, so a build of the suite that shows it goes red.
+- Trap: some builds wrote the name of the type as its prefix (Open questions). `$` reads its
+  prefix as a constant, and the build fails where that constant breaks section Type Prefix. So the
+  fault stops the build, and no identifier takes it. A prefix read as the name of its type,
+  planted by hand, failed the build there.
 
 **Each error of the build is one error of Nim, at the line of the caller.** It says what is wrong,
 and then how to fix it. The Architect ruled so as #1454D6, and crier renders none of them.
@@ -92,6 +93,9 @@ and then how to fix it. The Architect ruled so as #1454D6, and crier renders non
 - A prefix that breaks section Type Prefix fails at its own text, as the `prefix` macro checks it.
   The message names the character or the length at fault, and gives a valid prefix where one
   follows. That prefix is the text in snake case, as `user_account` for `UserAccount` (#1454D9 a).
+  An acronym ends a word before its last capital, as `http_server` for `HTTPServer`. A text that
+  holds a letter outside ASCII gives no prefix, and the message asks for that letter in a to z.
+- Each value that a message echoes stands in backticks, as IV.4 asks, so an empty value shows.
 - A prefix with capital letters fails, and the library never writes it in lowercase itself
   (#1454D8 a). So the text in the code is the prefix of each stored identifier.
 - A type that declares no prefix fails at its name, once the first routine reads its prefix. The
@@ -157,11 +161,17 @@ missing.
 - On 2026-12-17, in `typeids.nim`: length read before characters, and a first character of `8`.
   Also two symbols swapped, a prefix of 64 characters, and a `_` at the end of a prefix left
   unread.
-- On 2026-12-18, in `typeids.nim`: other words in the fix of an error failed 1 test. A prefix read
-  as the name of its type failed 14. A declaration that checks nothing failed 2. A word break
-  dropped from `toPrefix` failed each case of a name of two words.
+- On 2026-12-18, in `typeids.nim`: other words in the fix of an error failed 1 test. A
+  declaration that checks nothing failed 2. A word break dropped from `toPrefix` failed each case
+  of a name of two words. Other words for a letter outside ASCII failed 1 test, and so did an
+  export marker dropped from the fix.
 
 ## Open questions
+
+- Why did some builds write the name of a type as its prefix? Three probes did so, each on the
+  first build after an edit of `typeids.nim`, on a shared cache. The reviewer of #1473 saw it in
+  2 of 47 fresh builds of a caller with no edit. 22 other fresh builds wrote the declared prefix.
+  - The guard in `$` stops such a build. A build that shows it again gives the case to reduce.
 
 - Should the maker keep its last identifier, and check each new one against it? §6.2, Monotonic
   Error Checking, says it SHOULD. Two identifiers made in one tick would then also sort in the
