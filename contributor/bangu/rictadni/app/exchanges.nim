@@ -47,7 +47,7 @@
 ##     No connection is reused.
 ##   `send` pins host of https URL on its context before client exists.
 ##     It does so since async client of `std/httpclient` checks no name on Nim 2.2.12.
-##     On 2.4.0 that client reads common name of subject even where leaf holds DNS names
+##     From 2.4.0 that client reads common name of subject even where leaf holds DNS names
 ##         (`X509_CHECK_FLAG_ALWAYS_CHECK_SUBJECT`).
 ##     RFC 6125 section 6.4.4 forbids that.
 ##   Name pins as name, address as address, other kind cleared.
@@ -61,9 +61,9 @@
 ##   Absolute name pins without dot that closes it, as certificate names host without it.
 ##   Curl pins it so too.
 ##   Client takes host without that dot too.
-##   It does so since on Nim 2.4.0, unlike 2.2.12, async client checks certificate against host
+##   It does so since from 2.4.0, unlike 2.2.12, async client checks certificate against host
 ##       it dials.
-##   On 2.4.0 it also checks host it tunnels to and names for SNI.
+##   From 2.4.0 it also checks host it tunnels to and names for SNI.
 ##   Address closing with dot is refused, since client would dial address where pin holds name.
 ##     Cost: lookup, tunnel and `Host` take absolute name without its dot.
 ##     So resolver, that of proxy through tunnel, reads it as relative.

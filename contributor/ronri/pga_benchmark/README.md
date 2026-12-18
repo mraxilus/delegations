@@ -43,6 +43,7 @@ itself fails where two blocks of a card touch, and a control page of the project
 | [P13 Transform operator][transform-operator] | proposal | transform by the types of its operands |
 | [P14 Typed sums][typed-sums] | proposal | sum and difference of any basis-set types and scalars |
 | [P15 Narrow scale][narrow-scale] | proposal | narrowing by the zero test of `grade` |
+| [P16 Typed comparison][typed-comparison] | proposal | `=~` across two basis-set types |
 | [P99 Nimony port][nimony-port] | deferred | the library ported to Nimony, until its release |
 
 Progress and Performance show the library as it is. A **proposal** page shows a future state of the
@@ -197,4 +198,5 @@ checked against.
 
 [typed-sums]: https://claude.ai/artifact/NdUQo9YpLqCbYi5SBpUKDB
 [narrow-scale]: https://claude.ai/artifact/5RmFAuUabz3DjYGcZiaeGz
+[typed-comparison]: https://claude.ai/artifact/5L9Ma72hfB29w5wKAaQdW5
 [nimony-port]: https://claude.ai/artifact/L3Em5xnxr3K4CUyUo4AWN9

@@ -194,13 +194,15 @@ The gap list reads the baseline of each algebra.
     "each other quantity as count, or as time where it is claim about performance (GUIDE.md, " &
     "Prediction, critic and reflection); got `"
     ## Open finding of block with second estimate of tokens or of cost (`D4 a` of #1413).
-  ROWS_NUMBERS = ["| The builder uses 1M to 4M tokens. | 1M | 2M | 4M |",
-    "| The builder costs $1.00 to $4.00. | $1.00 | $2.00 | $4.00 |",
-    "| The builder takes 10 to 40 min. | 10 min | 20 min | 40 min |"]
+  ROWS_NUMBERS = ["| The builder uses 1M to 4M tokens. | 1M | 2M | 4M | The line. |",
+    "| The builder costs $1.00 to $4.00. | $1.00 | $2.00 | $4.00 | The line. |",
+    "| The builder takes 10 to 40 min. | 10 min | 20 min | 40 min | The line. |"]
     ## List row of each of three numbers of builder past its `#`: tokens, cost, then time.
-  HEADER_ESTIMATES = "| # | Estimate @ 90% | 5th | 50th | 95th |\n" &
-    "| --- | --- | ---: | ---: | ---: |\n"
+  HEADER_ESTIMATES = "| # | Estimate @ 90% | 5th | 50th | 95th | Resolution criterion |\n" &
+    "| --- | --- | ---: | ---: | ---: | --- |\n"
     ## Open table of estimates with its header and rule, as `GUIDE.md` gives it.
+  HEADER_JUDGEMENTS = "| # | % | Judgement | Resolution criterion |\n| --- | --- | --- | --- |\n"
+    ## Open table of judgements with its header and rule, as `GUIDE.md` gives it.
   NUMBERS_BULLETS = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
     "- Work: tokens summed over its requests: 100,000, 160,000 and 300,000, as the 5th, 50th " &
     "and 95th percentiles.\n- Cost: cost at list price: $0.40, $0.90 and $2.00, as the 5th, " &
@@ -441,7 +443,8 @@ func dropCause(line, state: string): string =
 
 func unitEstimate(text: string, cells: array[3, string]): UnitNumber =
   ## Read unit of estimate of text with cells, as hook reads it; count where it reads none.
-  let read = (HEADER_ESTIMATES & "| 1 | " & text & " | " & cells.join(" | ") & " |\n").forecasts
+  let read = (HEADER_ESTIMATES & "| 1 | " & text & " | " & cells.join(" | ") &
+    " | The line. |\n").forecasts
   if read.len > 0 and read[0].estimate.isSome: read[0].estimate.get.unit else: UnitNumber.Count
 
 
@@ -452,8 +455,8 @@ func numberEstimate(text: string, cells: array[3, string]): int =
   if unitEstimate(text, cells) == UnitNumber.Cost: 2 else: 1
 
 
-func blockEstimate(text: string, cells: array[3, string], has_criterion = true): string =
-  ## Write block whose claim under test holds text with cells, with its criterion where asked.
+func blockEstimate(text: string, cells: array[3, string]): string =
+  ## Write block whose claim under test holds text with cells, each claim with its criterion.
   ##   Numbers of builder close estimates by number, as tokens, cost and time (`D6 a` of #1413).
   ##     Estimate of tokens or of cost takes place of number of its unit, as second is refused.
   ##       So estimate of cost takes 2 (`numberEstimate`).
@@ -462,9 +465,10 @@ func blockEstimate(text: string, cells: array[3, string], has_criterion = true):
   ##     So block meets its floor of claims (`D2 c`), and takes findings of claim under test alone.
   const units_rows = [UnitNumber.Tokens, UnitNumber.Cost, UnitNumber.Time]  # Unit of each row.
 
-  # Find place of claim under test: in place of number of its unit, else first.
+  # Write row of claim under test past its number, and find its place.
+  #   It stands in place of number of its unit, else first.
   let
-    row_tested = " | " & text & " | " & cells.join(" | ") & " |\n"  # Row past its number.
+    row_tested = " | " & text & " | " & cells.join(" | ") & " | The line. |\n"
     unit = unitEstimate(text, cells)
     is_replacing = unit in {UnitNumber.Tokens, UnitNumber.Cost}
 
@@ -480,16 +484,11 @@ func blockEstimate(text: string, cells: array[3, string], has_criterion = true):
     if is_replacing and units_rows[k] == unit: result.add "| " & $number & row_tested
     else: result.add "| " & $number & " " & row & "\n"
 
-  # Write judgements to 5 claims, then criterion of each but claim under test where asked.
-  result.add "\n**Judgements.** Claims beside numbers.\n\n| # | % | Judgement |\n" &
-    "| --- | --- | --- |\n"
+  # Write judgements to 5 claims, each with its criterion.
+  result.add "\n**Judgements.** Claims beside numbers.\n\n" & HEADER_JUDGEMENTS
   while number < 5:
     inc number
-    result.add "| " & $number & " | 70% | The fix holds part " & $number & ". |\n"
-  result.add "\n| # | Resolution criterion |\n| --- | --- |\n"
-  let tested = numberEstimate(text, cells)
-  for k in 1..5:
-    if has_criterion or k != tested: result.add "| " & $k & " | The line. |\n"
+    result.add "| " & $number & " | 70% | The fix holds part " & $number & ". | The line. |\n"
 
 
 func isNear(value, expected: float): bool =
@@ -1548,13 +1547,13 @@ suite "Hooks":
     check held(start & lineQueued("builder", "abuilder") &
       lineSaid("**Working:** CI run 891 on `1a2b3c4`, about 6 min.")).len == 0  # reported in turn
     let ahead = PREDICTION_TABLES.replace("| 6 | The builder uses",
-      "| 9 | The static pass takes 10 to 15 s at the head. | 10 s | 12 s | 15 s |\n" &
+      "| 9 | The static pass takes 10 to 15 s at the head. | 10 s | 12 s | 15 s | The log. |\n" &
         "| 6 | The builder uses")
     check held(asked & lineSaid(ahead) & wake & linesAgent("builder") &
       lineSaid("**Working:** builder, about 50 min (20 to 120 min).")).len == 0  # last estimate
-    let untimed = PREDICTION_TABLES.replace(
-      "| 8 | The builder takes 20 to 120 min. | 20 min | 50 min | 120 min |\n", ""
-    )
+    let untimed = PREDICTION_TABLES.replace("| 8 | The builder takes 20 to 120 min. | 20 min | " &
+      "50 min | 120 min | The line `**Subagent:**`. |\n", "")
+    check untimed != PREDICTION_TABLES
     check held(asked & lineSaid(untimed) & wake & linesAgent("builder") &
       lineSaid("**Working:** builder, about 1 h.")).len == 0  # no estimate of time
 
@@ -5123,18 +5122,15 @@ suite "Hooks":
     check "5 100-line files".outcomeResult(UnitNumber.Count).get == 5100.0
 
     # Header with none of columns that make table of claims reads as no table.
-    #   E.g. `| No. | % | Judgements |`.
-    #   So block reads 3 claims of 8, and takes 6 findings.
-    #     5 come from its criteria, which name no claim.
-    #     1 comes from its floor, since no claim stands beside its numbers (`D2 c` of #1413).
-    let
-      off = PREDICTION_TABLES.replace("| # | % | Judgement |", "| No. | % | Judgements |")
-      found = heldBlock(off)
+    #   E.g. `| No. | % | Judgements | Criterion |`.
+    #   So block reads 3 claims of 8, and takes 1 finding, from its floor.
+    #     No claim stands beside its numbers (`D2 c` of #1413).
+    let off = PREDICTION_TABLES.replace("| # | % | Judgement | Resolution criterion |",
+      "| No. | % | Judgements | Criterion |")
+    check off != PREDICTION_TABLES
     check off.forecasts.len == 3
-    check found.len == 6
-    check found.countIt(it.startsWith("row of table of criteria of block names")) == 5
-    check found.countIt(it == REFUSAL_FLOOR &
-      "tokens, cost, time` for last estimates, and `0` for claims beside numbers") == 1
+    check heldBlock(off) == @[REFUSAL_FLOOR &
+      "tokens, cost, time` for last estimates, and `0` for claims beside numbers"]
 
 
   test "block of tables reads each claim from its row, by its number (7200557915 of #1028)":
@@ -5158,7 +5154,7 @@ suite "Hooks":
     var bare = PREDICTION_TABLES
     for line in PREDICTION_TABLES.splitLines:
       if line.startsWith("**Judgements.**") or line.startsWith("**Estimates.**") or
-          line.startsWith("**Criteria.**") or line == "its 90% range.":
+          line == "its 90% range.":
         bare = bare.replace(line & "\n", "")
     check bare != PREDICTION_TABLES
     check bare.forecasts == read
@@ -5300,34 +5296,30 @@ suite "Hooks":
 
 
   test "each claim of tables takes number of its own, text, confidence and criterion (#1028)":
-    func without(text, line: string): string =
-      ## Write text with line, and its newline, taken out.
-      doAssert line & "\n" in text
-      text.replace(line & "\n", "")
     func refusal(rule, got: string): string =
       ## Write finding of block that rule states, with what it got.
       rule & " (GUIDE.md, Prediction, critic and reflection); got " & got
     const
-      criterion = "claim takes its resolution criterion in row of its number of table with " &
-        "column `Resolution criterion`"
+      criterion = "claim takes its resolution criterion under `Resolution criterion` in its own row"
       number = "row of table of judgements or estimates of block opens with number of its own " &
         "under `#`, as digits alone, from 1"
-      row_criteria = "row of table of criteria of block names, by its number under `#` as digits " &
-        "alone, from 1, claim of block that no other row names"
       confidence = "judgement states its confidence alone under `%`, as `70%` or `62.5%`"
       text = "claim of table states its text under `Judgement` or `Estimate @ 90%`"
-      row3 = "| 3 | The critic finds no HTTP request in the code that `start` runs. |"
+      claim3 = "| 3 | 75% | It adds no network call to the start hook. |"
+      row3 = claim3 & " No HTTP request in code of `start`. |"
 
-    # Missing criterion, empty one, and one of no number each leave claim with none.
-    check heldBlock(PREDICTION_TABLES.without(row3)) ==
+    # Empty criterion, and row that stops before its cell, each leave claim with none (#1466).
+    check heldBlock(PREDICTION_TABLES.replace(row3, claim3 & "  |")) ==
       @[refusal(criterion, "none for claim `3`")]
-    check rulesHeld(lineUser("Build it.", "human") & lineSaid(PREDICTION_TABLES.without(row3))) ==
-      @["koch.prediction-tables"]
-    check heldBlock(PREDICTION_TABLES.replace(row3, "| 3 |  |")) ==
+    check rulesHeld(lineUser("Build it.", "human") &
+      lineSaid(PREDICTION_TABLES.replace(row3, claim3 & "  |"))) == @["koch.prediction-tables"]
+    check heldBlock(PREDICTION_TABLES.replace(row3, claim3)) ==
       @[refusal(criterion, "none for claim `3`")]
-    check heldBlock(PREDICTION_TABLES.replace(row3, row3.replace("| 3 |", "| 3. |"))) ==
-      @[refusal(criterion, "none for claim `3`"), refusal(row_criteria, "`3.`")]
-    let none = PREDICTION_TABLES[0 ..< PREDICTION_TABLES.find("**Criteria.**")]
+    var none = PREDICTION_TABLES
+    for line in PREDICTION_TABLES.splitLines:
+      if line.startsWith("| ") and line[2] in Digits:
+        none = none.replace(line, line[0 .. line[0 .. ^2].rfind('|')] & "  |")
+    check none != PREDICTION_TABLES
     check heldBlock(none) == toSeq(1..8).mapIt(refusal(criterion, "none for claim `" & $it & "`"))
 
     # Number of row is whole number from 1, of its own across both tables.
@@ -5379,33 +5371,30 @@ suite "Hooks":
     check heldBlock(PREDICTION).len == 0
 
 
-  test "each table of claims of block holds its form whole, and each criterion names claim (#1028)":
-    # Case as found: header one character off its form read as no table.
+  test "each table of claims of block holds its form whole, its criterion among them (#1466)":
+    # Case as found: header one character off its form read as no table (#1028).
     #   It gave no finding at stop of its own turn.
     #   So reflection was refused later, where no block written again serves call.
     #   Domain (GUIDE.md, Prediction, critic and reflection):
     #     Each column of each form dropped or one character off.
     #     Each order of columns.
-    #     Each criterion of no claim or of claim that other row names.
+    #     Table of criteria apart, form that #1466 replaced.
     const
       forms = [
-        ("| # | % | Judgement |", @["#", "%", "Judgement"]),
-        ("| # | Estimate @ 90% | 5th | 50th | 95th |",
-          @["#", "Estimate @ 90%", "5th", "50th", "95th"]),
-        ("| # | Resolution criterion |", @["#", "Resolution criterion"]),
+        ("| # | % | Judgement | Resolution criterion |",
+          @["#", "%", "Judgement", "Resolution criterion"]),
+        ("| # | Estimate @ 90% | 5th | 50th | 95th | Resolution criterion |",
+          @["#", "Estimate @ 90%", "5th", "50th", "95th", "Resolution criterion"]),
       ]
       rule = "table of block whose header holds `#`, `Judgement`, `Estimate @ 90%` or " &
-        "`Resolution criterion` holds each column of one form: `#`, `%` and `Judgement`, or `#`, " &
-        "`Estimate @ 90%`, `5th`, `50th` and `95th`, or `#` and `Resolution criterion` " &
-        "(GUIDE.md, Prediction, critic and reflection); got `"
-      orphan = "row of table of criteria of block names, by its number under `#` as digits " &
-        "alone, from 1, claim of block that no other row names (GUIDE.md, Prediction, critic " &
-        "and reflection); got `"
+        "`Resolution criterion` holds each column of one form: `#`, `%`, `Judgement` and " &
+        "`Resolution criterion`, or `#`, `Estimate @ 90%`, `5th`, `50th`, `95th` and " &
+        "`Resolution criterion` (GUIDE.md, Prediction, critic and reflection); got `"
     func header(names: openArray[string]): string =
       ## Write header row of names, as table of fixture writes it.
       "| " & names.join(" | ") & " |"
-    for (line, names) in [(forms[0][0], @["#", "%", "Judgements"]),
-        (forms[1][0], @["#", "Estimate @90%", "5th", "50th", "95th"])]:
+    for (line, names) in [(forms[0][0], @["#", "%", "Judgements", "Resolution criterion"]),
+        (forms[1][0], @["#", "Estimate @90%", "5th", "50th", "95th", "Resolution criterion"])]:
       let changed = PREDICTION_TABLES.tableColumns(line, toSeq(0 ..< names.len), names)
       check heldBlock(changed) == @[rule & names.header & "`"]  # case as found
       # Its rows read none.
@@ -5413,7 +5402,6 @@ suite "Hooks":
 
     # Table that drops column of its form, or holds column one character off, takes one finding.
     #   Its rows read as none.
-    #   Criteria are held to claims only once each table holds form.
     var count = 0
     for (line, names) in forms:
       for k, column in names:
@@ -5424,17 +5412,17 @@ suite "Hooks":
         let dropped = PREDICTION_TABLES.tableColumns(line, kept)
         check heldBlock(dropped) == @[rule & kept.mapIt(names[it]).header & "`"]
         check dropped.forecasts.len == PREDICTION_TABLES.forecasts.len -
-          (if line == forms[0][0]: 5 elif line == forms[1][0]: 3 else: 0)
+          (if line == forms[0][0]: 5 else: 3)
         for off in offs:
           var named = names
           named[k] = off
           check heldBlock(PREDICTION_TABLES.tableColumns(line, toSeq(0 ..< names.len), named)) ==
             @[rule & named.header & "`"]
           inc count
-    check count == 3 * 2 + 5 * 2 + 2 * 2 + 3  # added, dropped, and case of each opening letter
+    check count == 4 * 2 + 6 * 2 + 4  # added, dropped, and case of each opening letter
 
     # Each order of columns of each form reads same claims, since hook reads columns by name.
-    #   Table with extra column, or with no column that names form, reads too.
+    #   Table with extra column, or with no column that names table of claims, reads too.
     for (line, names) in forms:
       var order = toSeq(0 ..< names.len)
       while true:
@@ -5442,19 +5430,29 @@ suite "Hooks":
         check heldBlock(moved).len == 0
         check moved.forecasts == PREDICTION_TABLES.forecasts
         if not order.nextPermutation: break
-    check heldBlock(blockEstimate("1 to 3 findings.", ["1", "2", "3"], has_criterion = false) &
-      "\n| # | Resolution criterion | Note |\n| --- | --- | --- |\n| 1 | The line. | x |\n")
-      .len == 0
+    let noted = PREDICTION_TABLES.replace(forms[0][0] & "\n| --- | :---: | --- | --- |",
+      forms[0][0] & " Note |\n| --- | :---: | --- | --- | --- |")
+    check noted != PREDICTION_TABLES
+    check heldBlock(noted).len == 0
+    check noted.forecasts == PREDICTION_TABLES.forecasts
     check heldBlock(PREDICTION_TABLES.replace("**Working:**",
       "| Option | Cost |\n| --- | --- |\n| a | $1 |\n\n**Working:**")).len == 0
 
-    # Criterion of number of no claim, or of claim of other row, is refused.
-    #   So is row of no number (finding 5 of critic of follow-up round).
-    const row8 = "| 8 | The minutes on the line `**Subagent:**` of the reflection. |"
-    for number in 0 .. 10:
-      let extra = PREDICTION_TABLES.replace(row8, row8 & "\n| " & $number & " | A criterion. |")
-      check heldBlock(extra) == @[orphan & $number & "`"]
-    check heldBlock(PREDICTION_TABLES.replace(row8, row8 & "\n| x | A note. |")) == @[orphan & "x`"]
+    # Table of criteria apart, form that #1466 replaced, holds no form whole, so it is refused.
+    #   Delegate whose block predates #1466 then writes it again once, in form of rows.
+    const apart = "| # | Resolution criterion |"
+    check heldBlock(PREDICTION_TABLES.replace("**Working:**",
+      apart & "\n| --- | --- |\n| 1 | The line. |\n\n**Working:**")) == @[rule & apart & "`"]
+
+    # Whole block of that form takes refusal of each of its three tables, and reads no claim.
+    #   So its reflection, read after #1466, quotes no claim (cost in record).
+    let
+      narrowed = PREDICTION_TABLES.tableColumns(forms[0][0], [0, 1, 2])
+      old = narrowed.tableColumns(forms[1][0], [0, 1, 2, 3, 4]).replace("**Working:**",
+        apart & "\n| --- | --- |\n| 1 | The line. |\n\n**Working:**")
+    check heldBlock(old) == @[rule & "| # | % | Judgement |`",
+      rule & "| # | Estimate @ 90% | 5th | 50th | 95th |`", rule & apart & "`"]
+    check old.forecasts.len == 0
 
 
   test "block holds at most 5 judgements and 5 estimates, and 3 numbers with 2 beside (#1413)":
@@ -5464,7 +5462,7 @@ suite "Hooks":
     #   Block of no claim holds no table, and takes floor with empty set of numbers.
     const
       units = ["tokens", "cost", "time"]
-      count = " | It ranks 3 to 11 findings. | 3 | 6 | 11 |"
+      count = " | It ranks 3 to 11 findings. | 3 | 6 | 11 | The line. |"
     var held = 0
     for judgements in 0..6:
       for counts in 0..3:
@@ -5473,9 +5471,8 @@ suite "Hooks":
             prediction = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n"
             rows, given: seq[string]
           for number in 1..judgements:
-            rows.add "| " & $number & " | 70% | The fix holds part " & $number & ". |"
-          if rows.len > 0:
-            prediction.add "| # | % | Judgement |\n| --- | --- | --- |\n" & rows.join("\n") & "\n\n"
+            rows.add "| " & $number & " | 70% | The fix holds part " & $number & ". | The line. |"
+          if rows.len > 0: prediction.add HEADER_JUDGEMENTS & rows.join("\n") & "\n\n"
 
           # Write each count, then each number that mask holds, after judgements.
           #   Numbers close estimates, as worked example of GUIDE.md writes them.
@@ -5485,13 +5482,7 @@ suite "Hooks":
             if (mask and (1 shl k)) == 0: continue
             given.add units[k]
             rows.add "| " & $(judgements + counts + given.len) & " " & row
-          if rows.len > 0:
-            prediction.add "| # | Estimate @ 90% | 5th | 50th | 95th |\n" &
-              "| --- | --- | ---: | ---: | ---: |\n" & rows.join("\n") & "\n\n"
-          let claims = judgements + given.len + counts
-          if claims > 0:
-            prediction.add "| # | Resolution criterion |\n| --- | --- |\n" &
-              toSeq(1..claims).mapIt("| " & $it & " | The line. |").join("\n") & "\n"
+          if rows.len > 0: prediction.add HEADER_ESTIMATES & rows.join("\n") & "\n\n"
 
           # Hold block to cap and floor, each finding with counts and numbers it echoes.
           var expected: seq[string]
@@ -5522,18 +5513,16 @@ suite "Hooks":
     proc held(extra: string): seq[string] =
       ## Read findings of block whose estimate 3 is row extra, past its `#`.
       var prediction = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
-        "| # | % | Judgement |\n| --- | --- | --- |\n| 1 | 70% | The fix holds part 1. |\n" &
-        "| 2 | 60% | The fix holds part 2. |\n\n| # | Estimate @ 90% | 5th | 50th | 95th |\n" &
-        "| --- | --- | ---: | ---: | ---: |\n| 3 " & extra & "\n"
+        HEADER_JUDGEMENTS & "| 1 | 70% | The fix holds part 1. | The line. |\n" &
+        "| 2 | 60% | The fix holds part 2. | The line. |\n\n" & HEADER_ESTIMATES & "| 3 " & extra &
+        "\n"
       for k, row in ROWS_NUMBERS: prediction.add "| " & $(k + 4) & " " & row & "\n"
-      prediction.add "\n| # | Resolution criterion |\n| --- | --- |\n" &
-        toSeq(1..6).mapIt("| " & $it & " | The line. |").join("\n") & "\n"
       heldBlock(prediction)
     check held(ROWS_NUMBERS[0]) == @[REFUSAL_SOLE & "2` for `tokens`"]
     check held(ROWS_NUMBERS[1]) == @[REFUSAL_SOLE & "2` for `cost`"]
     check held(ROWS_NUMBERS[2]).len == 0
-    check held("| The suite runs in 30 to 90 s. | 30 s | 45 s | 90 s |").len == 0
-    check held("| The page loads in 0.2 to 2 s. | 0.2 s | 0.5 s | 2 s |").len == 0
+    check held("| The suite runs in 30 to 90 s. | 30 s | 45 s | 90 s | The line. |").len == 0
+    check held("| The page loads in 0.2 to 2 s. | 0.2 s | 0.5 s | 2 s | The line. |").len == 0
 
 
   test "three numbers close estimates by number, as tokens, cost and time (`D6 a` of #1413)":
@@ -5544,21 +5533,18 @@ suite "Hooks":
     #   It stood above numbers 3 to 5, and hook read rows in order they stand.
     #   Log keeps number of each claim and not its row, so spread took that time as time of call.
     const
-      count = "| It ranks 3 to 11 findings. | 3 | 6 | 11 |"
-      performance = "| The suite runs in 30 to 90 s. | 30 s | 45 s | 90 s |"
+      count = "| It ranks 3 to 11 findings. | 3 | 6 | 11 | The line. |"
+      performance = "| The suite runs in 30 to 90 s. | 30 s | 45 s | 90 s | The line. |"
       names = ["tokens", "cost", "time"]
     proc held(estimates: seq[string]; numbers: seq[int] = @[]): seq[string] =
       ## Read findings of block of two judgements, then estimates of rows past their `#`.
       ##   Each estimate takes number given, else number after one above it.
       var prediction = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
-        "| # | % | Judgement |\n| --- | --- | --- |\n| 1 | 70% | The fix holds part 1. |\n" &
-        "| 2 | 60% | The fix holds part 2. |\n\n| # | Estimate @ 90% | 5th | 50th | 95th |\n" &
-        "| --- | --- | ---: | ---: | ---: |\n"
+        HEADER_JUDGEMENTS & "| 1 | 70% | The fix holds part 1. | The line. |\n" &
+        "| 2 | 60% | The fix holds part 2. | The line. |\n\n" & HEADER_ESTIMATES
       for k, row in estimates:
         let number = (if numbers.len > 0: numbers[k] else: k + 3)
         prediction.add "| " & $number & " " & row & "\n"
-      prediction.add "\n| # | Resolution criterion |\n| --- | --- |\n" &
-        toSeq(1 .. estimates.len + 2).mapIt("| " & $it & " | The line. |").join("\n") & "\n"
       heldBlock(prediction)
     var order = @[0, 1, 2]
     while true:
@@ -5578,34 +5564,23 @@ suite "Hooks":
 
 
   test "number under `#` of each table of claims of block is digits alone, from 1 (#1028)":
-    # Case as found (finding 5 of critic of follow-up round): row `6.` of criteria beside row `6`
-    #     passed.
-    #   Row of criteria with no number passed too.
+    # Case as found (finding 5 of critic of follow-up round): row `6.` of criteria by `6` passed.
     #   So two criteria could name one claim.
+    #   Each criterion stands in row of its claim since #1466, so rows of claims alone take law.
     #   Domain: each cell that is no digits alone, or 0, under `#` of each table of claims of
     #   block.
     const
       number = "row of table of judgements or estimates of block opens with number of its own " &
         "under `#`, as digits alone, from 1 (GUIDE.md, Prediction, critic and reflection); got `"
-      row_criteria = "row of table of criteria of block names, by its number under `#` as digits " &
-        "alone, from 1, claim of block that no other row names (GUIDE.md, Prediction, critic " &
-        "and reflection); got `"
-      row6 = "| 6 | The tokens on the line `**Subagent:**` of the reflection. |"
       row7 = "| 7 | The builder costs $2.50 to $20.00. | $2.50 | $7.00 | $20.00 |"
-    check heldBlock(PREDICTION_TABLES.replace(row6, row6 & "\n| 6. | The line. |")) ==
-      @[row_criteria & "6.`"]  # case as found
-    check heldBlock(PREDICTION_TABLES.replace(row6, row6 & "\n|  | The line. |")) ==
-      @[row_criteria & "`"]
     var count = 0
     for cell in ["", "0", "6.", "#6", "x", "6 7", "-6", "+6", "6a", "(6)", "６"]:
-      check heldBlock(PREDICTION_TABLES.replace(row6, row6 & "\n| " & cell & " | The line. |")) ==
-        @[row_criteria & cell & "`"]
       check heldBlock(PREDICTION_TABLES.replace(row7, row7.replace("| 7 |", "| " & cell & " |"))) ==
         @[number & cell & "`"]
       inc count
     check count == 11
-    check heldBlock(PREDICTION_TABLES.replace(row6, row6 & "\n| 06 | The line. |")) ==
-      @[row_criteria & "6`"]  # digits alone read past leading zero, so claim is named twice
+    check heldBlock(PREDICTION_TABLES.replace(row7, row7.replace("| 7 |", "| 06 |"))) ==
+      @[number & "06`"]  # digits alone read past leading zero, so claim 6 is named twice
     check heldBlock(PREDICTION_TABLES).len == 0
 
 
@@ -5622,19 +5597,19 @@ suite "Hooks":
     check found.forecasts.mapIt(it.position).count(1) == 2  # bullet and row share one number
     check heldBlock(found) == @[rule & "Work: four to eight findings`"]  # case as found
     for marker in ["-", "*", "+"]:
-      for before in ["**Judgements.**", "**Estimates.**", "**Criteria.**", "**Working:**"]:
+      for before in ["**Judgements.**", "**Estimates.**", "**Working:**"]:
         for (bullet, claim) in [("Work: four to eight findings (60%).",
             "Work: four to eight findings"), ("the report ranks 9 findings (60%).",
             "the report ranks 9 findings")]:
           let text = PREDICTION_TABLES.replace(before, marker & " " & bullet & "\n\n" & before)
           check heldBlock(text) == @[rule & claim & "`"]
-    let two = PREDICTION_TABLES.replace("**Criteria.**",
-      "- Work: a (60%).\n- Work: b (70%).\n\n**Criteria.**")
+    let two = PREDICTION_TABLES.replace("**Working:**",
+      "- Work: a (60%).\n- Work: b (70%).\n\n**Working:**")
     check heldBlock(two) == @[rule & "Work: a`", rule & "Work: b`"]
     check heldBlock(PREDICTION).len == 0  # bullets alone, as block of delegate that runs at merge
 
     # Table of claims that reads no row of claims still makes bullet beside it refused.
-    #   E.g. one of criteria alone, or one character off its form.
+    #   E.g. one of criteria alone, form that #1466 replaced, or one character off its form.
     #   It does so since its rows share numbers too.
     let criteria = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
       "- Work: four to eight findings (60%).\n\n| # | Resolution criterion |\n| --- | --- |\n" &
@@ -5991,9 +5966,9 @@ suite "Hooks":
       block_naming = ["#", "Judgement", "Estimate @ 90%", "Resolution criterion"]
       reflection_naming = ["#", "Judgement", "Estimate @ 90%"]
       form_block = "table of block whose header holds `#`, `Judgement`, `Estimate @ 90%` or " &
-        "`Resolution criterion` holds each column of one form: `#`, `%` and `Judgement`, or `#`, " &
-        "`Estimate @ 90%`, `5th`, `50th` and `95th`, or `#` and `Resolution criterion` " &
-        "(GUIDE.md, Prediction, critic and reflection); got `"
+        "`Resolution criterion` holds each column of one form: `#`, `%`, `Judgement` and " &
+        "`Resolution criterion`, or `#`, `Estimate @ 90%`, `5th`, `50th`, `95th` and " &
+        "`Resolution criterion` (GUIDE.md, Prediction, critic and reflection); got `"
       form_reflection = "table of reflection whose header holds `#`, `Judgement` or " &
         "`Estimate @ 90%` holds each column of one form: `#`, `State`, `%`, `Judgement` and " &
         "`Result`, or `#`, `State`, `Estimate @ 90%` and `Result` (GUIDE.md, Prediction, critic " &
