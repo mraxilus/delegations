@@ -30,7 +30,8 @@
 ##       Turn of skill `refresh` that reads one of these files in no copy whole (`checkRefresh`):
 ##         File of charter, entry file, root glossary, or file of role.
 ##     `agent` refuses call of subagent that no block serves, before it runs (#1501, `checkAgent`).
-##       Rule is that of `stop`, so miss never runs, and never reaches log of claims.
+##       Rule is that of `stop`, so miss that transcript shows never runs.
+##       Call with no id, unread transcript and calls of one message still reach `stop` alone.
 ##     `stop` logs each finding in text of message, which blocks nothing (#1300, `logFindings`):
 ##       Sign-off out of shape, whatever its turn did.
 ##       `#N` outside link, or charter reference with no description.
@@ -186,12 +187,12 @@
 ##   Cost: call that starts subagent and then fails is skipped too, where result has `is_error`
 ##       and no `agentId`.
 ##     It is skipped as rejected call is.
-##   Cost: Claude Code 2.1.352 writes no entry of message of call before `agent` runs (#1501).
-##     So `checkAgent` adds call itself, and text or thinking of that message adds no hint there.
-##       Assumed: harness writes that text no earlier than call.
-##     Refusal holds still, since block in turn of call is no evidence.
-##     Of two calls of one message, later one may not read earlier one, so both take one block.
-##       `stop` still holds them after they ran.
+##   Cost: Claude Code 2.1.352 writes no entry of call before `agent` runs (#1501, by hand).
+##     So `checkAgent` adds call itself.
+##     Assumed: text or thinking of that message is unwritten too, so it adds no hint there.
+##       Refusal holds still, since block in turn of call is no evidence.
+##     Of two calls of one message, hook of each reads neither call (by hand).
+##       So both take one block, and `stop` holds second after it ran.
 
 {.experimental: "strictFuncs".}
 

@@ -3412,7 +3412,7 @@ suite "Hooks":
 
 
   test "call about to run is held as stop holds it, and refused before it runs (#1501)":
-    # Hook `agent` runs rule of stop before call, so miss never runs and never reaches log.
+    # Hook `agent` runs rule of stop before call, so miss that transcript shows never runs.
     #   Claude Code 2.1.352 writes no entry of call before its hook runs, so `checkAgent` adds one.
     let
       asked = lineUser("Build the check.", "human")
