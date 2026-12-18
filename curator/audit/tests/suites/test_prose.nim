@@ -1,7 +1,7 @@
 ## Replicate Article VI.5, VI.1, VI.2, VI.10 and X.1.
 ##   VI.5: comments are telegraphic, i.e. hold no articles.
 ##   VI.1: doc of Nim opens with verb, and its summary line ends in period.
-##   VI.2: sentence of Nim comment fits within 100 characters.
+##   VI.2: sentence of Nim comment takes at most two lines.
 ##   VI.10: claim of Nim comment opens with capital and closes with period, and names stand in
 ##       backticks.
 ##   X.1: fence fix cannot read is reported in place of each.
@@ -130,20 +130,22 @@ suite "Article VI":
 
   test "VI.2 long sentence of Nim comment is reported, outside project keeping its own prose":
     # Case of #1272: comment held long sentence, which static pass read not.
-    #   Sentence takes three lines and passes 100 characters.
-    #     So bound of lines and bound of characters both report it (#1490).
+    #   Sentence takes three lines, one past bound of two (#1490).
     #   Domain:
     #     Long sentence, and short one, in project of English.
+    #     Sentence of two lines past 100 characters, which bound of lines passes.
     #     Same long sentence on fenced lines, and in project keeping its own prose.
     #     Kind other than Nim.
     const
       fits = "# Read rows.\n"
+      wrapped = "# Read" & " rows".repeat(12) & "\n#     and" & " rows".repeat(12) & ".\n"
       long = "# Read" & " rows".repeat(8) & "\n#     and" & " rows".repeat(8) & "\n#     and" &
         " rows".repeat(8) & ".\n"
     let found = checkProse("x.nim", long, Syntax.Nim)
     check found.mapIt(it.line) == @[1]
     check found.allIt("(VI.2)" in it.brief)  # IV.4 echo value
     check checkProse("x.nim", fits, Syntax.Nim).len == 0
+    check checkProse("x.nim", wrapped, Syntax.Nim).len == 0  # two lines
     check checkProse("x.nim", "#!fix off\n" & long & "#!fix on\n", Syntax.Nim).len == 0  # fenced
     check checkProse(DIRECTORY_PARSER & "/src/a.nim", long, Syntax.Nim).len == 0  # own language
     check checkProse("nim.cfg", long, Syntax.Hash).len == 0  # Nim alone
