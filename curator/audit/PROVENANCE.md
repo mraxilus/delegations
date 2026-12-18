@@ -500,12 +500,14 @@ the guide asks for. The ceiling is a backstop, and `LINES_SECTION` is the instru
 narration. The Architect chose 10,000 (#1467D1 a).
 
 - Cost: a record grows further before a prune is asked, and the section ceiling catches narration.
-  At about 64 lines a day, the rate of this record before it met 5,000, it meets 10,000 in about
-  80 days.
-- Rejected: 3,000 and 5,000. The largest records stood at each ceiling, so each addition had to
-  prune first, and few cuts were left that lost no evidence. A backstop that fires on ordinary
-  work reports growth, and not narration.
-- Rejected: a split of the hooks into a project of their own, and no cap at all (#1467D1).
+  This record grew about 64 lines a day in `git log` from 2026-10-20 to 2026-11-26. At that rate,
+  it is expected to meet 10,000 in about 80 days.
+- Rejected: 3,000 and 5,000. The largest record stood at 3,000, and two stood at 5,000. So each
+  addition had to prune first, and few cuts were left that lost no evidence. A backstop that
+  fires on ordinary work reports growth, and not narration.
+- Rejected: a split of the hooks, which moves each path of a hook and `.claude/settings.json`.
+  Rejected too: no cap, since nothing then reports a record that grows past what a reader reads
+  (#1467D1).
 
 **A `##` section over `LINES_SECTION`, 200, is the same finding, on the unit where narration
 collects.** The whole-file ceiling is crude. It punishes a wide project and lets a narrow one
