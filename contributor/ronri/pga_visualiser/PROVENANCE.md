@@ -9,7 +9,7 @@ _Who made this, from what, and how far it has been checked._
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 089ffb4759d73e8e |
-| Pruned  | 4bcc5eecf428fe1f4836d33d50463d80a950b795 |
+| Pruned  | ea2bb06f8e03686c4ab9c08a93d938ac0a66ade1 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 An interactive visualiser of rigid geometric algebra objects, built as a testbed for the `pga`
@@ -545,7 +545,7 @@ the nimble file. A run on another build fails, and names its build. The counted 
 shipped one, which runs the optimiser. So a count is evidence for the interpreter alone (IX.6).
 
 **The band of each count is zero.** The counted code calls nothing that selects its code by
-processor, and every input is held, the clock among them. Three runs in fresh browsers on 2026-11-26
+processor, and every input is held, the clock among them. Three runs in fresh browsers on 2026-12-18
 read each count the same. A count under its baseline passes, and the baseline is then counted again.
 
 **A static count stands beside each count of the machine, because it names the line.** The check of
@@ -569,10 +569,8 @@ records stay one for each line, and only the count of calls reads that fault.
 18.9 ms in 5 runs, under the budget of 26 ms. Without it, the grid read 8.4 to 10.8 ms.
 
 **A whole frame is counted too, as a net for work that no span names.** A page of its own picks a
-point, then the plane, and counts the second frame after each pick. A third page counts a still
-frame with nothing picked: 525 copies. These nets and the copies of the lattice pin no named fault,
-but the work that a change adds. Unverified: that what a pick sets moving stops within two frames.
-Six frames after a pick of the plane, a frame with nothing picked read 5,758 copies.
+point, then the plane, and counts frame 3 after each pick, while the camera still eases. These nets
+and the copies of the lattice pin no named fault, but the work that a change adds.
 
 **A move of the library or the compiler pin is counted at both pins, and each count that grows is
 traced to its cause.** The baselines are counted at the pin, so a count that grows on a move fails
@@ -581,10 +579,10 @@ the drive. The generic `+` of the library copies at each call, and its fix belon
 2026-10-22: a `+` that adds the packed slots in order copies nothing more.
 
 *Checked.* Verified by driven check: `counted.ts` reads each count at or under its baseline, on the
-build its baseline names. It read each count on 2.4.2 as on 2.4.0, 2026-11-29, and on 2.4.4 as on
-2.4.2 at `681633c`, 2026-12-17. Verified by runs, 2026-10-22: each stand-in read over its repair as
-the table gives, and no count of the other span moved. Assumed: each fault still reads over the
-baselines of 2026-11-26, as each stand-in only adds work and the band is zero.
+build its baseline names. Verified by runs, 2026-10-22: each stand-in read over its repair as the
+table gives, and no count of the other span moved. Verified by a break on purpose, 2026-12-18: with
+the view origin held where the eye stands still, each check of a still frame failed, 185 against
+190. Assumed: each fault still reads over its baseline, as each stand-in only adds work.
 
 ## Browser front-end
 
@@ -1371,8 +1369,7 @@ overlay reads the extent of the frame. Nothing in the pipeline asks whether anyt
 **Frame consistency over work savings: every frame does the same work, still or moving.** The page
 is a stress test of the reference library, so as the library gets faster, the page gets faster.
 Every frame runs the library for the whole scene, and no result of the library is kept across
-frames. A kept result hides what the library costs. `counted.ts` holds a still and a turning frame
-to the same calls of each library function, but counts no frame where a hold moves the camera.
+frames. A kept result hides what the library costs.
 
 The project adds no work beyond what the frame needs. Each library call runs once in a frame for
 what needs it, and the own copies, conversions, allocations and glue stay lean. A speed-up of the
@@ -1380,6 +1377,11 @@ own code is welcome where every frame pays the overhead it removes, and one that
 is rejected. Rejected: the scene hold, the furniture holds and the overlay hold, and a view origin
 that slides only where the eye moved. Each keeps work of the library from a frame where nothing
 moved. A still frame then reads cheaper than the work it stands for.
+
+**A count holds each frame to the work of the library.** A still frame with nothing picked asks it
+for 190 calls, no fewer and no more (`counted.ts`). A turn, a dolly and a pan each ask what the
+still frame at their pose asks, with a line and without. Each pair starts after the UI tick, which
+asks the library for camera readings. Unverified: a hold that moves the camera, and a real gesture.
 
 The rule keeps sharing within one frame. The stance is read once and handed to every reader, each
 object is placed once, and every reader of the frame reads that placement. `MARKER_SHAPED` hands a
@@ -2685,18 +2687,19 @@ one to `result` or to a slot. A field write is a plain store.
 
 Each write does the constructor's operations, in order, so each result is the same to the bit. On
 the C backend `noinit` skips each operator's zero fill, so it emits the constructor's stores. Cost:
-one statement for each field, not one constructor.
+a statement for each field.
 
 **Each routine that a frame calls writes into a target that its caller holds.** On JavaScript a
-routine copies each object that it returns, the result of a call too, as `genAsgnAux` of the backend
-does. So the frame calls a form in place, as `drawExtentInto` or `pointFromInto`, with a `var`
-target. The value form wraps it for each other caller. `fade`, `eye`, `forward` and `carried` are
-templates on JavaScript, and funcs on C. Cost: two forms of each such routine.
+routine copies each object that it returns, a result of a call too (`genAsgnAux`). So the frame
+calls a form in place, as `drawExtentInto`, with a `var` target. Its value form wraps it. `fade`,
+`carried` and the four readers of the view are templates on JS, and funcs on C. Cost: two forms of
+each such routine. `carried` takes its motor by name, as its template reads it twice.
 
 Measured on 2026-12-18 by a probe that is not kept, which reads the maker of each outermost
 `nimCopy` off the stack. A still frame of the largest demo, with nothing picked and no pointer,
-copies 33 values of the project, against 3,364 on `efc735f3`. It copies 10,225 of the library,
-against 10,224. On 2026-10-04 the six operators alone took it from 1.5 to 1.7 ms to 1.0 ms.
+copies 33 values of the project at `9944a73c`, against 3,364 on `efc735f3`. It copies 10,225 of the
+library, against 10,224. On 2026-10-04, the six operators alone took the median still frame there
+from 1.5 to 1.7 ms to 1.0 ms, under SwiftShader at 1200 by 900 px.
 
 **A count holds the design, as it holds a fault close to its speed bound** (Clocks of the driven
 checks). `driveCopiesStill` counts the outermost `nimCopy` calls over 3 still frames of the largest
@@ -2706,10 +2709,9 @@ baseline, so it fails at one copy more (Counts of the machine). Rejected: a read
 JavaScript for the six operators alone, which passes a copy for each object at any other site.
 
 A copy that a function of the reference library asks for is counted apart and reported, and never
-bound. What the library costs is the library's (Render paths). The check names the maker of each
-copy by the function that calls `nimCopy`, from the stack. Over 3 frames at 5,038 objects it reads
-4,470 copies of the project and 31,989 of the library. The pointer rests over the canvas there, so
-each frame picks under it, and that pick makes most of the project's copies.
+bound (Render paths). The check names the maker of each copy by the function that calls `nimCopy`.
+Over 3 frames at 5,038 objects it reads 4,470 copies of the project and 31,989 of the library. The
+pointer rests over the canvas there, and the pick under it makes most of the project's.
 
 **The hang of the selection menu writes its place field by field too** (Interaction model). The page
 hangs the menu on each frame that it shows, and an object built into the result of the hang costs
@@ -2932,8 +2934,7 @@ page of `0fdcfcfc`, the same check read 403 px off the middle, and the drag turn
 unit is one astronomical unit. A join of two points a metre apart, one unit out, carries
 coefficients near 1e-12. The library's `TOLERANCE_ABS` is an absolute 1e-9, so the library alone
 reads that line as no object. So `objects.classify` reads the grade of a copy divided by its largest
-coefficient. A coefficient over a billionth of the largest then counts. There the rule of
-`scaleFree` is spelled in place, since its return is a copy on JavaScript.
+coefficient. A coefficient over a billionth of the largest then counts.
 
 **The copy is skipped where it changes nothing.** Where the weight `E4` is one or more and the
 library reads one grade, the largest coefficient is at least one. The threshold of the copy then
@@ -3177,10 +3178,9 @@ JavaScript under Node 22, it costs 53.8 to 54.7 ms with `contains` and 0.50 to 0
 Each range is three runs.
 
 **A selected object is drawn over every other object.** Each mesh has one watermark,
-`index_overlay`, a `MarkOverlay` that holds the index plus one. Zero then reads as no mark, which a
-mesh declared with `var` holds, since an index of zero means "all of it". A second pass then runs
-over **every** primitive kind, against a depth buffer cleared first, so selected objects still
-reject one another by depth.
+`index_overlay`, a `MarkOverlay` that holds the index plus one. Zero reads as no mark, which a `var`
+of a mesh holds, as index zero means "all of it". A second pass then runs over **every** primitive
+kind, against a depth buffer cleared first, so selected objects still reject one another by depth.
 
 Rejected: an `Option[int]`, which JavaScript copies at each clear and mark, and a field default,
 which no `var` takes. Rejected: the depth test turned off, under which a planet selected after its
