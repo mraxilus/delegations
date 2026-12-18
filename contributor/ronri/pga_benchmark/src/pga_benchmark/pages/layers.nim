@@ -40,6 +40,12 @@
 ##     Cost: selections checked at once may draw stretches that overlap.
 ##   Headed line stops `--arrow-w` short of its card, and head stands past its end (`shell.html`).
 ##     So line hides none of its point, and point meets card, as Architect found on #1481.
+##   Each joint of two lines draws its square once, as Architect found on #1481. Each side of
+##     square is `--line-w` of `shell.html`, and it centres where axes meet.
+##     Line that runs on through joint takes square. Line that ends there stops half line short.
+##     Else joint is corner, and vertical takes square. Vertical runs half line past it, and
+##       horizontal stops half line short. So corner stands square, and no stretch draws twice.
+##     Cost: selections checked at once may draw joint twice.
 ##   Link leaves card 9 px over its middle. Card takes one entry for each layer its links leave,
 ##     12 px apart, under its own arrowhead (#1481D7). Lowest stands 7 px under middle.
 ##     Link from base in same row enters 9 px over middle, so it runs straight (#1481D5).
@@ -102,6 +108,8 @@ type  # Define layers of undecided proposals, and parts of figure drawn from the
     offset: int  ## Hold px off it, under half card, so `(key, offset)` orders heights.
   Arrow {.pure.} = enum  ## Define which end of horizontal piece of link carries arrowhead.
     None, Right, Left
+  Reach {.pure.} = enum  ## Define where drawn line stops at end of piece: on it, or half line off.
+    Flush, Short, Past
   Side {.pure.} = enum  ## Define side of bands link runs down.
     Left, Right
   Layout {.pure.} = enum  ## Define layout of figure, which renders keys of its points.
@@ -118,6 +126,7 @@ type  # Define layers of undecided proposals, and parts of figure drawn from the
     drawn: int  ## Hold link drawn, as index into links of its layout.
     a, b: Point  ## Hold ends, left or top first; horizontal where heights match.
     arrow: Arrow  ## Hold end that carries arrowhead, if any.
+    reach_a, reach_b: Reach  ## Hold where drawn line stops at each end, so joint draws once.
   Run = object  ## Define stretch along one line, from where it starts to where it finishes.
     start, finish: Key  ## Hold ends along line: across for horizontal, down for vertical.
     is_headed_start, is_headed_finish: bool  ## Tell which end carries arrowhead, if any.
@@ -314,12 +323,33 @@ func cssDown(layout: Layout; key: Key): string =
         (if key[1] == 0: " + " & $ENTRY_HIGH & "px" else: " + var(--card-h) - " & $EXIT_LOW & "px")
 
 
+func termReach(reach: Reach; is_finish: bool): string =
+  ## Render where drawn line stops past end, as `calc()` term on its point.
+  ##   Term moves end half of `--line-w` of `shell.html`: into piece where short, out where past.
+  case reach
+  of Reach.Flush: ""
+  of Reach.Short: (if is_finish: " - " else: " + ") & "var(--line-w) / 2"
+  of Reach.Past: (if is_finish: " + " else: " - ") & "var(--line-w) / 2"
+
+
 func htmlPiece(layout: Layout; piece: Piece; attributes: string): string =
   ## Draw piece in its layout: horizontal where its ends share height, else vertical.
-  let (x_from, y_from) = (cssAcross(layout, piece.a.x), cssDown(layout, piece.a.y))
+  ##   Each end stops where its reach gives, so joint of two lines draws its square once.
   if piece.a.y == piece.b.y:
-    htmlHorizontal(x_from, cssAcross(layout, piece.b.x), y_from, piece.arrow, attributes)
-  else: htmlVertical(x_from, y_from, cssDown(layout, piece.b.y), attributes)
+    htmlHorizontal(
+      cssAcross(layout, piece.a.x) & termReach(piece.reach_a, is_finish = false),
+      cssAcross(layout, piece.b.x) & termReach(piece.reach_b, is_finish = true),
+      cssDown(layout, piece.a.y),
+      piece.arrow,
+      attributes,
+    )
+  else:
+    htmlVertical(
+      cssAcross(layout, piece.a.x),
+      cssDown(layout, piece.a.y) & termReach(piece.reach_a, is_finish = false),
+      cssDown(layout, piece.b.y) & termReach(piece.reach_b, is_finish = true),
+      attributes,
+    )
 
 
 func htmlHop(layout: Layout; point: Point; attributes: string): string =
@@ -390,6 +420,29 @@ func runsUncovered(
     part.links.sort
 
 
+func sidesCovered(runs: openArray[(Run, bool)]; along: Key): (bool, bool) =
+  ## Tell whether runs of one line cover it before `along`, and after it.
+  for (run, _) in runs:
+    if run.start < along and along <= run.finish: result[0] = true
+    if run.start <= along and along < run.finish: result[1] = true
+
+
+func reachJoint(
+  runs: Table[(bool, Key), seq[(Run, bool)]]; line: (bool, Key); along: Key
+): Reach =
+  ## Stop end of run at `along` where joint there gives its square, so square draws once.
+  ##   Line through joint takes square; else vertical does, as corner.
+  ##   End where own line runs on, or no line meets, stays on its point.
+  let
+    (is_across, at) = line
+    (before, after) = sidesCovered(runs[line], along)
+    (meeting_before, meeting_after) =
+      sidesCovered(runs.getOrDefault((not is_across, along)), at)
+  if (before and after) or not (meeting_before or meeting_after): Reach.Flush
+  elif is_across or (meeting_before and meeting_after): Reach.Short
+  else: Reach.Past
+
+
 func drawingsMerged(
   pieces: openArray[Piece];
   routes: openArray[int];
@@ -400,9 +453,10 @@ func drawingsMerged(
   ##   Selection draws solid where solid piece runs, and dashed on rest, so dash keeps one phase.
   ##   Selections that draw one stretch alike, along same links, share its drawing.
   ##     So drawing names links each selection draws along it, as `drive` reads them.
+  ##   Each end stops where joint gives its square (`reachJoint`), so joint draws once.
   var
     selections: seq[int]
-    found: Table[(Point, Point, Arrow, seq[int]), int]  # Stretch and its links, to its drawing.
+    found: Table[(Piece, seq[int]), int]  # Stretch with its ends and links, to its drawing.
   for list in showing:
     for selection in list:
       if selection notin selections: selections.add selection
@@ -416,15 +470,18 @@ func drawingsMerged(
         selection in solid[piece.drawn]
       ].add piece
 
-    # Join pieces of each kind into runs, cut dashed runs where solid ones run, then draw runs.
-    for line in toSeq(lines.keys).sorted:
-      let
-        (is_across, at) = line
-        solids = runsJoined(lines[line][true], routes)
-      var runs = solids.mapIt((it, true))
-      for run in runsJoined(lines[line][false], routes):
-        for part in runsUncovered(run, solids, lines[line][false], routes): runs.add (part, false)
-      for (run, is_solid) in runs:
+    # Join pieces of each kind into runs, and cut dashed runs where solid ones run.
+    var runs: Table[(bool, Key), seq[(Run, bool)]]  # Line, to each run on it and its solidity.
+    for line, kinds in lines:
+      let solids = runsJoined(kinds[true], routes)
+      runs[line] = solids.mapIt((it, true))
+      for run in runsJoined(kinds[false], routes):
+        for part in runsUncovered(run, solids, kinds[false], routes): runs[line].add (part, false)
+
+    # Draw each run, its ends stopped where joints give their squares.
+    for line in toSeq(runs.keys).sorted:
+      let (is_across, at) = line
+      for (run, is_solid) in runs[line]:
         let
           (a, b) =
             if is_across: ((x: run.start, y: at), (x: run.finish, y: at))
@@ -433,10 +490,13 @@ func drawingsMerged(
             if run.is_headed_finish: Arrow.Right
             elif run.is_headed_start: Arrow.Left
             else: Arrow.None
-        if (a, b, arrow, run.links) notin found:
-          found[(a, b, arrow, run.links)] = result.len
-          result.add Drawing(piece: Piece(drawn: -1, a: a, b: b, arrow: arrow), links: run.links)
-        let index = found[(a, b, arrow, run.links)]
+          piece = Piece(drawn: -1, a: a, b: b, arrow: arrow,
+              reach_a: reachJoint(runs, line, run.start),
+              reach_b: reachJoint(runs, line, run.finish))
+        if (piece, run.links) notin found:
+          found[(piece, run.links)] = result.len
+          result.add Drawing(piece: piece, links: run.links)
+        let index = found[(piece, run.links)]
         if is_solid: result[index].solid.add selection else: result[index].dashed.add selection
 
 

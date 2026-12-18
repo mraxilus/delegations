@@ -4093,12 +4093,13 @@ suiteInProc "Internal: Proposal list":
     for figure in [columns, bands]:
       check pointHead(figure, "p3 p6") == pointHead(figure, "p4 p6")
         # P03 and P04 stand in layer 1, so they enter P06 at one point, in each layout (#1481D4).
-    check "top: calc(var(--head-h) + 0 * var(--step-y) + var(--card-h) / 2 - 9px)" in
-        style(columns, "segment v", "p4 p6", selection = "p6")
-      # in columns, P04 rises to P06 up to line P03 leaves on, where P06 shows both
-    check style(bands, "segment h", "p4 p6", selection = "p6") == "left: calc(20px); width: " &
-        "calc((40px) - (20px)); top: calc(84px + 4 * var(--step-y) + var(--card-h) - 16px)"
-      # in bands, P04 joins lane of P03 at its own exit (#1481D6)
+    check "top: calc(var(--head-h) + 0 * var(--step-y) + var(--card-h) / 2 - 9px + " &
+        "var(--line-w) / 2)" in style(columns, "segment v", "p4 p6", selection = "p6")
+      # in columns, P04 rises to line P03 leaves on, where P06 shows both, and stops half line under
+    check style(bands, "segment h", "p4 p6", selection = "p6") == "left: calc(20px + " &
+        "var(--line-w) / 2); width: calc((40px) - (20px + var(--line-w) / 2)); top: calc(84px + " &
+        "4 * var(--step-y) + var(--card-h) - 16px)"
+      # in bands, P04 joins lane of P03 at its own exit (#1481D6), half line short, as lane runs on
     check linksPiece(shownBy(bands, "p6").filterIt(it.startsWith(" v\"") and
         "p4 p6" in linksPiece(it))[0]) == @["p3 p6", "p4 p6"]
       # so one line runs down to P06, drawn once for both
