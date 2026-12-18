@@ -495,10 +495,18 @@ proc runHook(root, event, input: string): int =
       mark = root.fileMark
       recorded = if fileExists(mark): readFile(mark) else: ""
     var found: seq[Finding]
+    var is_written = false  # Push writes some ref, not only deletes.
     for line in input.splitLines:
       let fields = line.splitWhitespace
       if fields.len < 2 or fields[1].allCharsInSet({'0'}): continue
+      is_written = true
       found.add checkPush(recorded, fieldsGit(root, ["rev-parse", fields[1] & "^{tree}"])[0])
+    # Rows that wait outside tree ride in this branch, so push waits for `koch claims` (#1491).
+    if is_written:
+      let waiting = pathWaiting()
+      found.add checkWaiting(
+        (if fileExists(waiting): readFile(waiting).rowsLog else: 0), waiting, root.branch
+      )
     refuse(found, 1)
   of "msg":
     let
@@ -706,8 +714,8 @@ proc run(options: Options): int =
   of "claims":
     # Rows of checkout outside grammar wait outside tree, as root curator's do.
     #   They wait there since hook never writes in detached checkout.
-    #   Root branch of curator takes them into its log (`claimsMoved`).
-    #   On other branch verb exits 1 only where rows wait (`claimsMoved`, #1117).
+    #   Branch inside grammar takes them into its log, in commit of its own (`claimsMoved`, #1491).
+    #   Outside grammar verb exits 1 only where rows wait (`claimsMoved`, #1117).
     if not options.isReadAll({Root}): return options.refused
     let (code, line) = claimsMoved(options.root, options.root.branch, pathWaiting())
     if code == 0: echo line else: stderr.writeLine line

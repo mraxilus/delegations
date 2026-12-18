@@ -1433,51 +1433,118 @@ suite "Log of claims":
       removeDir(root)
 
 
-  test "rows waiting outside tree move into log of root branch once each, and file goes":
+  test "rows waiting outside tree move into log of each branch inside grammar once, and file goes":
+    # Architect asked on #1491 that rows ride in current pull request, else in next one.
+    #   Domain: root branch, branch of curator project and of contributor, and none.
+    #     Each takes rows that wait, and row its log holds stays once.
     let
-      root = createTempDir("claims_", "_move")
-      waiting = root / "outside" / FILE_WAITING
       claims = transcript().claimsRead
-      branch = "curator/claims-log"
-    check appendClaims(root, "HEAD", waiting, claims) == claims.len
-    for other in ["claude/fix-x", BRANCH, "curator/audit/rule-names"]:
-      check moveClaims(root, other, waiting) == (0, "")  # rows of root curator stay waiting
-    check fileExists(waiting)
-    discard appendClaims(root, branch, root / "none.txtpb", claims[0 .. 0])
-    check moveClaims(root, branch, waiting) == (claims.len - 1, PATH_LOG_CURATOR)
-    check not fileExists(waiting)
-    let text = readFile(root / PATH_LOG_CURATOR)
-    check text.startsWith(HEADER_LOG)
-    check text.keysIn == claims.mapIt(it.key).toHashSet
-    check text.count(claims[0].key) == 1
-    removeDir(root)
+      waiting_kept = createTempDir("claims_", "_kept") / FILE_WAITING
+    check appendClaims(waiting_kept.parentDir, "HEAD", waiting_kept, claims) == claims.len
+    for outside in ["claude/fix-x", "HEAD", "main", "curator"]:
+      checkpoint outside
+      check moveClaims(waiting_kept.parentDir, outside, waiting_kept) == (0, "")  # rows stay
+    check fileExists(waiting_kept)
+    removeDir(waiting_kept.parentDir)
+    for branch in ["curator/claims-log", "curator/knoller/rule-docs", BRANCH]:
+      let
+        root = createTempDir("claims_", "_move")
+        waiting = root / "outside" / FILE_WAITING
+        path = pathLog(branch)
+      check appendClaims(root, "HEAD", waiting, claims) == claims.len
+      discard appendClaims(root, branch, root / "none.txtpb", claims[0 .. 0])
+      checkpoint branch
+      check moveClaims(root, branch, waiting) == (claims.len - 1, path)
+      check not fileExists(waiting)
+      let text = readFile(root / path)
+      check text.startsWith(HEADER_LOG)
+      check text.keysIn == claims.mapIt(it.key).toHashSet
+      check text.count(claims[0].key) == 1
+      check text.count("project: \"" & PROJECT & "\"") == claims.len  # no row takes project of log
+      removeDir(root)
 
 
-  test "claims on other branch says whether rows wait, and refuses only where some do (#1117)":
+  test "claims outside grammar says whether rows wait, and refuses only where some do (#1117)":
     let
       root = createTempDir("claims_", "_said")
       waiting = root / "outside" / FILE_WAITING
       claims = transcript().claimsRead
       none = (0, "No row waits in `" & waiting & "`.")
-    # Domain: each kind of branch but root of curator, by no file, header alone, and rows.
-    const branches = [
-      "contributor/bangu/rictadni/section-docs", "curator/audit/rule-names", "claude/fix-x", "HEAD",
-    ]
-    for branch in branches:
+    # Domain: each checkout outside grammar, by no file, header alone, and rows.
+    const outside = ["claude/fix-x", "HEAD", "curator"]
+    for branch in outside:
       check claimsMoved(root, branch, waiting) == none
     createDir(waiting.parentDir)
     writeFile(waiting, HEADER_LOG)
-    for branch in branches:
+    for branch in outside:
       check claimsMoved(root, branch, waiting) == none
     check appendClaims(root, "HEAD", waiting, claims) == claims.len
-    for branch in branches:
+    for branch in outside:
       check claimsMoved(root, branch, waiting) == (1, $claims.len & " row(s) wait in `" & waiting &
-        "`, with project `curator`; run `nim r koch claims` on root branch of curator to move " &
-        "them; got `" & branch & "`.")
-    check fileExists(waiting)  # rows stay for root branch of curator
-    check claimsMoved(root, "curator/claims-log", waiting) ==
-      (0, $claims.len & " row(s) moved to `" & PATH_LOG_CURATOR & "`.")
+        "`, with project `curator`; run `nim r koch claims` on branch of your pull request to " &
+        "move them; got `" & branch & "`.")
+    check fileExists(waiting)  # rows stay for branch inside grammar
     removeDir(root)
+
+
+  test "claims moves rows into log of branch of pull request, and commits log alone (#1491)":
+    # Case held: rows of root curator took 8 pull requests of their own, as #1491 lists.
+    #   Domain: root branch, branch of curator project and of contributor; rows, none, and guard.
+    let claims = transcript().claimsRead
+    const branches = [
+      ("curator/claims-log", "audit"),
+      ("curator/knoller/rule-docs", "knoller"),
+      (BRANCH, "rictadni"),
+    ]
+    for (branch, scope) in branches:
+      let
+        root = repoBranch(branch)
+        waiting = createTempDir("claims_", "_outside") / FILE_WAITING
+        path = pathLog(branch)
+      checkpoint branch
+      check claimsMoved(root, branch, waiting) == (0, "No row waits in `" & waiting & "`.")
+      check appendClaims(root, "HEAD", waiting, claims) == claims.len
+      check claimsMoved(root, branch, waiting) ==
+        (0, $claims.len & " row(s) moved to `" & path & "`, in commit of its own.")
+      check not fileExists(waiting)
+      check root.subject == &"chore({scope}): log the claims of the reviewer and the critic"
+      check root.git("show --name-only --format= HEAD").strip == path
+      check root.git("status --porcelain").strip.len == 0
+      check claimsMoved(root, branch, waiting) == (0, "No row waits in `" & waiting & "`.")
+      removeDir(waiting.parentDir)
+      removeDir(root)
+
+    # Commit right after `test` waits for its `fix`, so rows stay in tree, and line says so.
+    let
+      root = repoBranch(BRANCH)
+      waiting = createTempDir("claims_", "_outside") / FILE_WAITING
+    root.writeInto("a.txt", "a\n")
+    discard root.git("add a.txt")
+    discard root.git("commit -q -m 'test(rictadni): hold a'")
+    check appendClaims(root, "HEAD", waiting, claims) == claims.len
+    check claimsMoved(root, BRANCH, waiting) == (0, $claims.len & " row(s) moved to `" &
+      pathLog(BRANCH) & "`; commit it alone once no merge runs and last commit is no `test`.")
+    check root.subject == "test(rictadni): hold a"
+    check root.git("status --porcelain --untracked-files=all").strip == "?? " & pathLog(BRANCH)
+    removeDir(waiting.parentDir)
+    removeDir(root)
+
+
+  test "push of branch inside grammar waits while rows wait outside tree (#1491)":
+    # Push hook asks for `koch claims`, so rows ride in next push of current pull request.
+    #   Domain: rows and none, branch inside grammar and outside.
+    let waiting = "/home/x/.cache/koch/claims/waiting.txtpb"
+    check checkWaiting(0, waiting, BRANCH).len == 0
+    for outside in ["HEAD", "curator", "claude/fix-x"]:
+      check checkWaiting(3, waiting, outside).len == 0  # rows cannot move there
+    for branch in ["curator/claims-log", "curator/knoller/rule-docs", BRANCH]:
+      let found = checkWaiting(3, waiting, branch)
+      checkpoint branch
+      check found.len == 1
+      check found[0].rule == "koch.claims-waiting"
+      check found[0].message == "3 row(s) of log of claims wait in `" & waiting & "`; run " &
+        "`nim r koch claims` on this branch, which moves and commits them, then `nim r koch " &
+        "check`; got `" & branch & "`."
 
 
   test "effort of each template reads by its kind, and template naming none adds none":

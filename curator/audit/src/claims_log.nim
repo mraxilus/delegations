@@ -62,8 +62,12 @@
 ##   Log is `claims.txtpb` of scope branch writes (`pathLog`), with project its role names.
 ##   Other checkout writes file outside tree, with project `curator`.
 ##     Root curator alone keeps checkout outside grammar.
-##   `moveClaims` empties that file into log of root branch alone.
-##     On other branch, `claimsMoved` counts rows that wait, and gives code 1 only where some do.
+##   `moveClaims` empties that file into log of each branch inside grammar, and `claims` commits it.
+##     So rows ride in current pull request, else in next one, as Architect asked on #1491.
+##     Push hook refuses push of such branch while rows wait (`checkWaiting`).
+##     Outside grammar, `claimsMoved` counts rows that wait, and gives code 1 only where some do.
+##     Rejected: `stop` committing into worktree of newest branch, since ready pull request can
+##         keep commit that never goes out.
 ##   `stop` then commits log of branch alone, by its path, so next push carries rows with no turn
 ##       spent.
 ##   Nothing is committed in these cases (`commitClaims`, `D1 a` of #1059):
@@ -102,7 +106,7 @@
 
 import std/[options, os, sequtils, sets, strformat, strutils, tables]
 from std/unicode import runeLen
-import ./[commits, domains, hooks, sums_exact, tree]
+import ./[checks, commits, domains, findings, hooks, sums_exact, tree]
 
 
 type  #  TODO: Document.
@@ -1082,12 +1086,11 @@ proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string]
   ## Move each row of file `waiting` whose key log of branch lacks into that log.
   ##   Then remove `waiting`.
   ##   Count rows moved, with path of log from root.
-  ##   Only root branch of curator takes them, since their project is `curator`.
-  ##   Path is empty for each other branch, and `waiting` then stays.
-  let parsed = branch.parseBranch
-  if parsed.isNone or parsed.get.role != Role.Curator: return
-  result.path = PATH_LOG_CURATOR
-  if not fileExists(waiting): return
+  ##   Each branch inside grammar takes them, so they ride in current pull request (#1491).
+  ##     Row keeps project that wrote it, `curator`, whatever log takes it.
+  ##   Path is empty for checkout outside grammar, and `waiting` then stays.
+  result.path = branch.pathLog
+  if result.path.len == 0 or not fileExists(waiting): return
   let
     path = root / result.path
     known = (if fileExists(path): readFile(path).keysIn else: initHashSet[string]())
@@ -1100,22 +1103,6 @@ proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string]
     inc result.moved
   if text.len > 0: writeLines(path, text)
   removeFile(waiting)
-
-
-proc claimsMoved*(root, branch, waiting: string): tuple[code: int, line: string] =
-  ## Move rows waiting outside tree into log of root branch of curator (`moveClaims`).
-  ##   Say what moved.
-  ##   Other branch takes none, so its line counts rows that wait in `waiting`.
-  ##     Code is 1 only where some do (#1117).
-  ##   Line names file that `claims` reads alone.
-  ##     Stop writes with branch of root checkout, which can differ from checkout that runs
-  ##         `claims`.
-  let (moved, path) = moveClaims(root, branch, waiting)
-  if path.len > 0: return (0, $moved & " row(s) moved to `" & path & "`.")
-  let rows = (if fileExists(waiting): readFile(waiting).rowsLog else: 0)
-  if rows == 0: return (0, "No row waits in `" & waiting & "`.")
-  (1, $rows & " row(s) wait in `" & waiting & "`, with project `curator`; run `nim r koch " &
-    "claims` on root branch of curator to move them; got `" & branch & "`.")
 
 
 proc logStop*(
@@ -1214,3 +1201,40 @@ proc commitClaims*(root, branch: string): bool =
       try: discard fieldsGit(root, ["reset", "--quiet", "--", relative])
       except IOError: discard
     false
+
+
+proc claimsMoved*(root, branch, waiting: string): tuple[code: int, line: string] =
+  ## Move rows waiting outside tree into log of branch (`moveClaims`), then commit that log alone
+  ##     (`commitClaims`).
+  ##   Say what moved, and whether its commit waits.
+  ##     Commit waits during merge and right after `test`, as guard of `stop` holds.
+  ##   Checkout outside grammar takes none, so its line counts rows that wait in `waiting`.
+  ##     Code is 1 only where some do (#1117).
+  ##   Line names file that `claims` reads alone.
+  ##     Stop writes with branch of root checkout, which can differ from checkout that runs
+  ##         `claims`.
+  let (moved, path) = moveClaims(root, branch, waiting)
+  if path.len > 0:
+    let is_committed = commitClaims(root, branch)
+    if moved == 0: return (0, "No row waits in `" & waiting & "`.")
+    if is_committed: return (0, $moved & " row(s) moved to `" & path & "`, in commit of its own.")
+    return (0, $moved & " row(s) moved to `" & path & "`; commit it alone once no merge runs and " &
+      "last commit is no `test`.")
+  let rows = (if fileExists(waiting): readFile(waiting).rowsLog else: 0)
+  if rows == 0: return (0, "No row waits in `" & waiting & "`.")
+  (1, $rows & " row(s) wait in `" & waiting & "`, with project `curator`; run `nim r koch " &
+    "claims` on branch of your pull request to move them; got `" & branch & "`.")
+
+
+func checkWaiting*(rows: int; waiting, branch: string): seq[Finding] =
+  ## Report push of branch inside grammar while rows wait outside tree, so next push carries them
+  ##     (#1491).
+  ##   Checkout outside grammar takes none, so its push waits for nothing.
+  if rows == 0 or branch.pathLog.len == 0: return
+  result.add finding(
+    "",
+    0,
+    Check.ClaimsWaiting,
+    $rows & " row(s) of log of claims wait in `" & waiting & "`; run `nim r koch claims` on " &
+      "this branch, which moves and commits them, then `nim r koch check`; got `" & branch & "`.",
+  )
