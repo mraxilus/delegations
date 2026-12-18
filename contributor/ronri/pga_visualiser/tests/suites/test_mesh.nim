@@ -465,9 +465,10 @@ suite "Mesh":
     check float(MESHES_SCENE.points.vertices[0].x) == float32(at.x)
 
 
-  test "a view origin read in place cannot be written through":
+  test "a view read in place cannot be written through":
     # Read must refuse write on both backends, as `test_scene` holds for geometry.
-    #   `lent` func on C, template ending in `block` on JS.
+    #   Origin: `lent` func on C, template ending in `block` on JS.
+    #   Eye and three axes: func returning value on C, template ending in `block` on JS.
     #   Colour needs none: its table refuses write, and `var` table breaks purity of its readers.
     # Inner parentheses turn each write into statement.
     #   In `compiles`, bare `a = b` is named argument: check reads false, so cannot fail.
@@ -478,6 +479,10 @@ suite "Mesh":
     check compiles((origin_copy.x = 1.0))
     check not compiles((scale.origin = origin_copy))
     check not compiles((scale.origin.x = 1.0))
+    check not compiles((scale.eye.x = 1.0))
+    check not compiles((scale.forward.x = 1.0))
+    check not compiles((scale.axisRight.x = 1.0))
+    check not compiles((scale.axisUp.x = 1.0))
 
 
   test "point becomes one marker where it stands":

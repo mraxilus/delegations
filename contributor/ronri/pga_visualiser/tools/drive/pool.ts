@@ -23,7 +23,7 @@ async function watchCells(page: Page): Promise<void> {
     window.__cells = 0;
     const scope = globalThis as unknown as { nimPoolCellColors: typeof nimPoolCellColors };
     const original = scope.nimPoolCellColors;
-    scope.nimPoolCellColors = function (): number[] {
+    scope.nimPoolCellColors = function (): Float32Array {
       window.__cells = (window.__cells ?? 0) + 1;
       return original();
     };

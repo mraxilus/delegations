@@ -868,7 +868,10 @@ suite "Interaction":
       depth_near: 0.1,
       forward: Direction(x: 0, y: 0, z: -1),
     )))
+    #   Mark is scalar, so default holds it too: mesh nobody cleared draws nothing over.
     var meshes: Meshes
+    check meshes.points.index_overlay.isNone
+    check meshes.veils.index_overlay.isNone
     clearMeshes(meshes)
     check meshes.points.index_overlay.isNone
     check meshes.ribbons.index_overlay.isNone
@@ -881,16 +884,16 @@ suite "Interaction":
 
     markOverlay(meshes)
     discard meshes.addObject(SCRATCH, GENERAL_POINTS[1], Ink.Jade.colour, scale)
-    check meshes.points.index_overlay == some(count_under)
+    check meshes.points.index_overlay.get == count_under
     check meshes.points.count_vertices > count_under
     # Stream nothing was added to after mark still reports mark, with empty overlay.
     #   That makes "drawn over" property of order.
     #     It is not property of which stream object happens to tessellate into.
-    check meshes.ribbons.index_overlay == some(0)
+    check meshes.ribbons.index_overlay.get == 0
     check meshes.ribbons.count == 0
-    check meshes.rings.index_overlay == some(0)
+    check meshes.rings.index_overlay.get == 0
     check meshes.rings.count == 0
-    check meshes.veils.index_overlay == some(0)
+    check meshes.veils.index_overlay.get == 0
     check meshes.veils.count == 0
 
     # Veil run never straddles mark.
@@ -920,7 +923,7 @@ suite "Interaction":
       Ink.Jade.colour,
     )
     check meshes.veils.count == 2
-    check meshes.veils.index_overlay == some(1)
+    check meshes.veils.index_overlay.get == 1
     check meshes.veils.runs[0].count == 1 and meshes.veils.runs[1].count == 1
 
     # **Plane's rim needs its own mark**.
@@ -936,7 +939,7 @@ suite "Interaction":
     check count_rim_under == 1
     markOverlay(meshes)
     discard meshes.addObject(SCRATCH, PLANES[0], Ink.Jade.colour, scale)
-    check meshes.rings.index_overlay == some(count_rim_under)
+    check meshes.rings.index_overlay.get == count_rim_under
     check meshes.rings.count == count_rim_under + 1
 
     # And clearing forgets it, so one frame's selection cannot outlive its own frame.

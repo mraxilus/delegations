@@ -148,6 +148,12 @@ suite "Objects":
     check not compiles(directionHorizon(POINTS[0], is_horizon = true))
     check not compiles(directionNormalHorizon(LINES[0], is_horizon = true))
     check not compiles(directionNormal(line_horizon, is_horizon = false))
+    var
+      at = ORIGIN
+      toward = Direction(x: 1.0, y: 0.0, z: 0.0)
+    check not compiles(positionAnchorInto(line_horizon, false, at))
+    check not compiles(directionHorizonInto(POINTS[0], true, toward))
+    check not compiles(directionNormalInto(line_horizon, false, toward))
 
 
   test "frame of plane is orthonormal, inside plane, and normal to its normal":
@@ -166,6 +172,34 @@ suite "Objects":
       check axis_second.toMultivector ∧ plane =~ 0
       # Frame's own normal is same one `directionNormal` derives independently.
       check normal =~ directionNormal(plane).get
+
+
+  test "a read into a target leaves it as it held where the read gives none":
+    # Read that writes field by field builds no `Option`, which is copy on JS backend.
+    #   So its target is what caller holds, and where read gives none caller still holds it.
+    # Domain: each sample's horizon line, which has no anchor.
+    #   Each sample's point, which names no horizon direction.
+    #   One horizon plane, which has no normal, and zero direction.
+    let
+      place_held = Position(x: 7.0, y: -3.0, z: 5.0)
+      heading_held = Direction(x: 0.6, y: 0.0, z: 0.8)
+      plane_horizon = ⊖(POINTS[10] ∧ PLANES[0])
+    for i in 0..<SAMPLES:
+      var
+        at = place_held
+        toward = heading_held
+      check not positionAnchorInto(⊖PLANES[i], at)
+      check at =~ place_held
+      check not directionHorizonInto(POINTS[i], toward)
+      check toward =~ heading_held
+    var
+      normal = heading_held
+      unit = heading_held
+    check plane_horizon.isHorizon
+    check not directionNormalInto(plane_horizon, normal)
+    check normal =~ heading_held
+    check not normalizeInto(Direction(x: 0.0, y: 0.0, z: 0.0), unit)
+    check unit =~ heading_held
 
 
   test "object in horizon yields no anchor":
@@ -353,8 +387,8 @@ suite "Objects":
         # Line about metre long is still axis to turn about; turn keeps its own points.
         let turn = turnAbout(line, 0.5 * PI)
         check turn.isSome
-        check norm(position(q.toMultivector.carried(turn.get)).get - q) <=
-            TOLERANCE_HOLD_METRE * metre
+        let motor = turn.get
+        check norm(position(q.toMultivector.carried(motor)).get - q) <= TOLERANCE_HOLD_METRE * metre
 
 
   test "a plane a metre across holds its three points, and a line meets it where it crosses":
