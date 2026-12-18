@@ -1315,9 +1315,28 @@ piece of a link until a rule of selection shows it. A screenshot in Chromium 158
 each link on a path through it, up to its bases and down to its dependents. Its own links, which
 touch it, are solid, and the rest of its chain is dashed. It marks with a dashed border each
 proposal that it needs, washes each one that it blocks, and fades every other card. One set of
-rules for each proposal does this through `:has()`, so the page runs no script. Each piece of a link
+rules for each proposal does this through `:has()`, so the page runs no script. Each stretch of line
 lists in `data-solid` the proposals that draw it solid, and in `data-dashed` those that draw it
 dashed.
+
+**Each selection draws each stretch of line once,** as the Architect found on #1481. Dashed lines of
+P07 ran one over the other there, so their dashes fell out of phase. For each selection, the pieces
+along one line that overlap or meet join into one element. A solid stretch covers a dashed one along
+it. Selections that draw one stretch alike, along the same links, share its element. `data-link`
+names each link along the stretch, base first, comma apart.
+
+**A headed line stops short of its card by the length of its head,** as the Architect found on
+#1481. The line ran under the head to the card, and hid its point. The head is 7 px long
+(`--arrow-w` of the shell). It stands past the end of the line, so its point meets the card.
+
+**Each joint of two lines draws its square once,** as the Architect found on #1481. The corner
+into P10 stood open there, since each piece ended on the axis of the other. A line that runs on
+through a joint takes its square, and a line that ends there stops half a line short. Else the
+joint is a corner, and the vertical runs half a line past it to take the square. The horizontal
+stops half a line short. The cost is that two selections checked at once can draw a joint twice.
+
+Rejected: a path of SVG with round joins, as on the Progress page. A path takes no `calc()` over
+the shell, so the shell could no longer size the figure.
 
 **Links into one card from one layer meet under one arrowhead,** as the Architect ruled on #1481,
 as #1481D4 and #1481D7. A link that skips a layer joins no line of the layer before its card, and
@@ -1330,20 +1349,40 @@ trunk joins them at the first exit that they share, as #1481D6 asks. A link that
 takes a trunk of its own, and runs to it in the gap under the row of its card. A link alone of its
 layer into a card rides the bus of its base, which serves each such card of that base.
 
-A link leaves its card 9 px over the middle, and enters 7 px under it. A link from a base in the
-same row enters 9 px over the middle instead, so it runs straight, as #1481D5 rules. Each layer
-farther enters 12 px higher than the layer before it. Its link rises from the gap under the row, so
-a higher entry keeps that rise past a jog. The lines of one gap stand 6 px apart, centred 4 px left
-of its middle, so that each arrowhead keeps room.
+**A link of a trunk takes the trunk only for a selection that draws another link of it.** Each other
+selection draws the link on the bus of its base, in both layouts. So the lines out of one base leave
+as one line. The Architect found on #1481 that P04 to P08 split from the other links of P04. It
+ran on the trunk of P08, though P01 was not drawn. The cost is that two selections checked at once
+can draw one link twice, on the trunk and on the bus.
 
-Each gap tries every order of its lines, up to seven, and keeps the first of least cost. The cost
-counts the pieces that links which may not share a line share, then the crossings. That the least
-cost shares no such piece is intended, and the suite holds one case. Past seven lines, a gap keeps
-the order of its bases.
+A link leaves its card 9 px over the middle. A card takes one entry for each layer that its links
+leave, 12 px apart, the lowest 7 px under the middle. A link from a base in the same row enters 9 px
+over the middle instead, so it runs straight, as #1481D5 rules. The lines of one gap stand 6 px
+apart, centred 4 px left of its middle, so that each arrowhead keeps room.
+
+**Each gap tries every order of its lines with each order of the entries of the cards after it.**
+The Architect ruled so on #1481, when Decision #1481D9 was rejected. The default order stands each
+layer farther higher, so a link that skips rises past a jog. An order keeps each entry within 24 px
+over the middle, so the head stays on the card. The gap keeps the first order of least cost.
+
+The cost counts the pieces that links which may not share a line share. Then it counts each crossing
+once for each selection that shows it. A tie goes to the fewest cards whose entries leave the
+default order. So a line from above enters over a line that rises from below, and neither crosses
+the other. That the least cost shares no such piece is intended, and the suite holds one case.
+
+Past seven lines, a gap keeps the order of its bases. Past 5 040 tries, entries keep the default
+order.
+
+Rejected: entries fixed by layer before the search (`e03120d0a`). The link from P04 into P10 then
+crossed the link from P12, and the search could not undo it.
 
 In bands, each base takes its own lane on each side. So does each trunk that joins two or more
 links into one card from one layer. A line keeps apart from each line whose run one selection shows
 beside it, where the two runs overlap. Lanes stand 8 px apart.
+
+Lines first take lanes in turn, latest start first. Then each group of lines that meet tries
+each choice of lanes, as #1481D9 asks. It keeps the first choice of fewest pieces shared, then
+fewest crossings shown. A group past eight lines keeps the lanes that it took in turn.
 
 A link leaves 16 px above the bottom of its card. Links from the nearest layer enter 16 px below the
 top, and each layer farther 12 px lower, since lanes come down from above. Lines take lanes from the
@@ -1351,11 +1390,13 @@ latest start up. So a run nested in another stands nearer the cards and crosses 
 for gaps).
 
 **A crossing takes a gap in its horizontal line,** as on the Progress page, by #1481D5. A crossing
-counts between links that may not share a line, inside both pieces. The gap shows for each
-selection that draws both links, where no piece that it draws turns or ends at that point. There
-the lines read as a junction. The gap is an 8 px patch of the page colour, over the horizontal line
-and under the vertical one. `drive` holds the rule of one line, of no short jog, and of a gap at
-each crossing, on the page (Render of layers).
+counts between any two links, inside both pieces. Links that share a base or a card cross as any two
+do (#1481D9).
+
+The gap shows for each selection that draws both links, where no piece that it draws turns or ends
+at that point. There the lines read as a junction. The gap is an 8 px patch of the page colour, over
+the horizontal line and under the vertical one. `drive` holds one line, no short jog, a gap at each
+crossing and each joint drawn once, on the page (Render of layers).
 
 **In bands, the side of a link follows its hops from the selection,** as #1481D1 rules. Own links
 run down the left. Each other link of the chain runs at the left where its hops are odd, and at the
@@ -1380,7 +1421,9 @@ Rejected: own links alone (`2c2f07bfa`), which hide the chain that #1481D1 asks 
 #1481D4: an entry and an arrowhead for each link (`6b9af1614`). Links into one card then ran apart,
 and short jogs stood before the heads. Rejected, by #1481D7: one arrowhead for every link into one
 card (`c65555002`). A link that skips a layer then ran into the line of the layer before, and read
-as part of it. Rejected, by #1481D1: every link drawn at rest, and sides by layer in bands.
+as part of it. Rejected: a trunk for each link of it under every selection (`866f0e308`). Lines out
+of one base then split where the trunk partner was not drawn. Rejected, by #1481D1: every link
+drawn at rest, and sides by layer in bands.
 
 Rejected: a graph in columns by depth with each arrow drawn at rest. Its edges crossed each other
 more as proposals grew. Rejected: a dot of colour for the family of each proposal. Each proposal
@@ -1417,6 +1460,13 @@ Costs:
   this adds to the page is unmeasured.
 - A card names its proposal by its directory, as `Basis set forms`. The whole title shows on
   hover.
+- Some crossings remain. At `d7748bd32`, one selection shows one crossing at most. Three selections
+  show one at 1280 px, and three at 390 px, each with its gap. Each pair of runs interleaves, by the
+  order of cards in their layers. `single.js` in scratch read each pick on 2026-12-18.
+- Each crossing left stands 6 to 8 px from an elbow. The Progress page keeps 40 units from each
+  elbow; a gap of 56 px between columns cannot (expected, unmeasured).
+- An element names each link along any part of its stretch. So a read of links knows the whole
+  stretch, and not each part of it.
 
 **The card that opens each proposal page draws its neighbourhood in layers,** as the Architect
 ruled on #1452. It shows the proposal, and each base and dependent one link away, in the column of
@@ -1433,8 +1483,12 @@ Verified by `test_rga4d.nim` and the other stubs, suite `Internal: Proposal list
 layers and the links that it keeps, and the cards of both layouts. It holds the chain that a
 selection draws, its own links solid and the rest dashed. It holds one arrowhead for the links into
 one card from one layer, joined at their first exit. It holds a line and an arrowhead of its own for
-a link that skips. It holds the place of a trunk in its gap, a gap at a crossing, the sides by hops,
-and the neighbourhood with its chips.
+a link that skips.
+
+The suite also holds entries in the order that crosses no line, and one line out of a base whose
+trunk partner is not drawn. It holds each stretch drawn once, each joint drawn once, and a headed
+line short of its card. It holds the place of a trunk in its gap, a gap at a crossing, the sides by
+hops, and the neighbourhood with its chips.
 
 `drive` holds each card whole at each width, and holds what a click on each card draws (Render of
 layers).
@@ -1780,11 +1834,11 @@ card. It also writes each card whose selection hides a piece whose `data-solid` 
 names it. It reads no piece of a layout that `@media` hides.
 
 It also writes each card whose selection runs links that share no end along one line. Each piece
-names its link in `data-link`, base first. Two pieces run along one line where both run one way
-with axes within 1.5 px, and their spans meet or stand within 12 px. Links of one base, or of one
-card, may share their line by #1481D4, so the read leaves those pairs out. It also leaves out a pair
-whose ends a third piece joins, since one line runs through there. The 12 px is intended, and not
-measured: past it, the turn of either piece shows between them.
+names each link along it in `data-link`, base first, comma apart. Two pieces run along one line
+where both run one way with axes within 1.5 px, and their spans meet or stand within 12 px. Links
+of one base, or of one card, may share their line by #1481D4, so the read leaves those pairs out.
+It also leaves out a pair whose ends a third piece joins, since one line runs through there. The
+12 px is intended, and not measured: past it, the turn of either piece shows between them.
 
 The read knows no layer, so it does not tell a link that skips a layer from a link of the layer
 before. The suite alone holds that the two keep apart (#1481D7).
@@ -1794,9 +1848,29 @@ into a piece of its own link at each end. The jogs that the Architect marked on 
 px. A script in scratch, `jogs.js`, read them at `6b9af1614` on 2026-12-18. It clicked each card at
 1280 px and listed each shown piece under 24 px.
 
-It also writes each card whose selection crosses links that share no end where no gap shows. Such a
-crossing is a horizontal and a vertical piece that cross inside both, where no piece ends,
-and no `.hop` covers the point. `render.nim` turns each fault into a finding at its page:
+It also writes each card whose selection draws one stretch twice. Two pieces along one line whose
+spans overlap by more than 1.5 px count, whatever their links. The Architect found on #1481 that
+such dashes fall out of phase.
+
+It also writes each card whose selection crosses two links where no gap shows, whatever their ends
+(#1481D9). Such a crossing is a horizontal and a vertical piece that cross inside both, where no
+piece ends, and no `.hop` covers the point. Two pieces along one link meet where it turns, so the
+read leaves them out.
+
+It also writes each arrowhead whose line runs past its base, over its point. It writes each one
+whose point stands more than 1.5 px off the near edge of every card at its height. The head is the
+`::after` of a piece of class `arrow-right` or `arrow-left`. The Architect found on #1481 that a
+line hid the point of its head.
+
+It also writes each joint whose square stands open in part, and each joint whose square both its
+pieces cover. A joint is where a horizontal and a vertical piece meet, and either of them ends. Its
+square is as wide as both lines, centred where their axes meet. A crossing inside both pieces is no
+joint. The Architect found on #1481 that the corner into P10 stood open.
+
+The read takes the box of each piece, and not the dashes that it paints. So a dashed corner that
+starts on a gap would read as covered. Chromium 158 paints a dash at each end of a dashed piece, as
+a crop at 8 times scale showed on 2026-12-18. `render.nim` turns each fault into a finding at its
+page:
 
 ```text
 build/hosted/proposals.html:0: label.node `P01 Cayley derivation needs P12 blocks 2`: Click on
@@ -1805,25 +1879,40 @@ build/hosted/proposals.html:0: label.node `P10 Homogeneous scalar needs P04, P12
 of layers crosses links with no gap; got `1` crossings at `1128 px` wide.
 ```
 
-The control page holds seven cards of layers that select. The card `scrolling` checks a box that
+The control page holds twelve cards of layers that select. The card `scrolling` checks a box that
 stands 4000 px down the page, so its click must scroll the page. The card `straying` shows a piece
 of a link that names no card, and the card `hiding` has no rule for its own piece. The card
-`overlapping` shows two pieces, 40 px wide, of links that share no end, one over the other. The card
-`jogging` draws a piece of 8 px between two turns of its link. The card `crossing` crosses two links
-that share no end, with no gap.
+`overlapping` shows two pieces, 40 px wide, of links that share no end, end to end 4 px apart.
+
+The card `doubling` shows two pieces of one link, one over the other. The card `jogging` draws a
+piece of 8 px between two turns of its link. It draws its corners as the layers do, so it raises
+its jog alone. The card `crossing` crosses two links of one base, with no gap.
+
+The card `covering` draws a head that a rule pulls over the end of its line. Its point stands at
+the left edge of the first card. The card `drifting` draws a head as the shell does, with its point
+47 px inside the first card. So each raises one fault of heads alone.
+
+The card `notching` draws a corner whose vertical starts half a line under its horizontal, so part
+of its square stands open. The card `stacking` draws a corner whose pieces each run half a line
+past it, so both cover its square.
 
 Each card must raise its fault at each width that the harness clicks at, and the card `kept` must
 raise nothing. Each box but the far one has `display: none`, as the shell gives it.
 
-Verified by `drive` at `e03120d0a`, in Chromium 158.0.8127.88 on 2026-12-18. It clicked each card
-at 1128 and 320 px, and no page raised one. The control raised its six faults at both widths, and
-the card `kept` raised none.
+Verified by `drive` at `02038bfe1`, in Chromium 158.0.8127.88 on 2026-12-18. It clicked each card
+at 1128 and 320 px, and no page raised one. The control raised its eleven faults at both widths, 22
+in all, and the card `kept` raised none.
 
 At `55037a6b9`, with each checkbox at opacity 0, the read of scrolls raises all 14 cards at five
 widths, by 897 to 2482 px. At `6b9af1614`, where each link had its own entry, the read of jogs
 raised P03, P04, P08 and P14 at 1128 px. The read of crossings raised P04, P10 and P14 at 1128 px,
 and P03, P08 and P12 at 320 px. Each ran through `drive` on 2026-12-18. On those pages the read of
 pairs raised none, and its control card alone holds the read of pieces outside the chain.
+
+The reads of heads, stretches and joints raised on the pages before each fix, at 1128 and 320 px.
+With the emitter and shell of `866f0e308`, the read of heads raised 112 heads on 13 cards at each
+width. The read of stretches raised 118 pairs. At `9ee7191f1`, 13 cards at each width left 162
+joints open in part, and covered 190 joints twice. Each ran through `drive` on 2026-12-18.
 
 Costs: a card behind a closed reading draws no box, so the read of cards skips it, and the page of
 its proposal holds it. The read of clicks clicks no row of the table, so a scroll from a row goes
