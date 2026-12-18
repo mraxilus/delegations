@@ -1266,9 +1266,11 @@ func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
     result.add JudgementScored(
       date: claim.date,
       order: identity,
+      kind: claim.kind,
       form: (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.formWords),
       confidence: claim.confidence,
       is_hit: claim.state == State.Hit,
+      confidence_mapped: claim.confidence_mapped,
     )
 
 

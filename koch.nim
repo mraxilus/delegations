@@ -472,8 +472,8 @@ proc runHook(root, event, input: string): int =
     try: notices.add noticesPin(readPins(root))
     except CatchableError: discard
     # Past figures of each kind come from logs of tree; log that reads no row names its fault.
-    #   Spread of each kind follows its base rates (#1179).
-    let rates = root.ratesTree & root.spreadTree
+    #   Table of each kind and form follows them, then spread of each kind (#1179, #1515).
+    let rates = root.ratesTree & root.formsTree & root.spreadTree
     # Record branch works on is read where it exists; new project has none until it writes one.
     #   File of role is read same way, in `readPrompt`, where suite reaches it. Checkout detached
     #   at commit of `main` reads as curator root, after fetch above moves `main` on (#1246).
@@ -731,7 +731,9 @@ proc run(options: Options): int =
     if not options.isReadAll({Root}, has_project = true): return options.refused
     var lines: seq[string]
     # Row or field that reads no way, and root that holds no repository, each name fault.
-    try: lines = linesTree(options.root, options.project) & options.root.spreadTree
+    try:
+      lines = linesTree(options.root, options.project) & options.root.formsTree &
+        options.root.spreadTree
     except CatchableError as error:
       stderr.writeLine error.msg
       return 1

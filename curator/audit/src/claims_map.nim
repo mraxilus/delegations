@@ -36,9 +36,11 @@ type  #  Define judgement that map reads, and map that fit gives.
     ## Define judgement that log scored, as map and rates of each form read it.
     date*: string  ## Name day of reflection, as `2026-11-20`.
     order*: string  ## Order judgements of one day: delegate, call and position, joined.
+    kind*: string  ## Name kind of call that judgement takes.
     form*: FormClaim  ## Name form of judgement, from its cell or else from its words.
     confidence*: float  ## Hold figure delegate stated, as fraction.
     is_hit*: bool  ## Tell whether judgement held.
+    confidence_mapped*: Option[float]  ## Hold figure map logged beside it; none where it logged none.
 
   MapForms* = object  ## Define map of figures of each form: `σ(a_form + b · logit(p))`.
     slope*: float  ## Hold `b`, shared by each form.

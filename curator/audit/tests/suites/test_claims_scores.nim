@@ -17,7 +17,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[math, options, os, osproc, sequtils, strutils, tables, tempfiles, unittest]
-import ../../src/[claims_log, claims_scores, hooks, sums_exact]
+import ../../src/[claims_log, claims_map, claims_scores, hooks, sums_exact]
 import ./[fixtures, fixtures_claims]
 
 
@@ -37,8 +37,8 @@ const  #  TODO: Document.
     "there, as its 90% band lies above it. ↓: state lower. doubted: in each call of two or " &
     "more claims that held or missed, its one lowest claim, which no level counts."
     ## Quote first line of table of base rates, as start prints it (#1119, #1191).
-  LEGEND_SPREAD = "Spread of what past calls of each kind took, from rows of logs of claims: " &
-    "5th, 50th and 95th percentiles. Start each range from it, then adjust it for your case. " &
+  LEGEND_SPREAD = "Spread of what last 20 calls of each kind took, from rows of logs of " &
+    "claims: 5th, 50th and 95th percentiles. Start each range from it, then adjust it for your case. " &
     "-: fewer than 3 calls give it."
     ## Quote first line of table of spread, as start prints it (#1179).
 
@@ -909,3 +909,53 @@ suite "figures of tree":
       "| reviewer | 100% of 1 | -      | 100% of 1 | -      | -      | -       | 2 of 2 | " &
         "40.8        | -       | -            |"
     removeDir(root)
+
+
+  test "spread of each kind reads its last 20 calls, by day, then by delegate and id (#1515)":
+    # Domain: kind of more calls than window, kind of fewer, and calls of one day ordered by id.
+    #   Calls 1 to 5 stand on earlier day, so last 20 are calls 6 to 25, of $6 to $25.
+    var found: seq[Claim]
+    for n in 1..25:
+      var row = initCall("reviewer", "c" & ($n).align(2, '0'), cost = float(n))
+      row.date = (if n <= 5: "2026-12-01" else: "2026-12-02")
+      found.add row
+    found.add initCall("builder", "b", cost = 1)
+    check found.linesSpread[3 .. 4] == @[
+      "| builder  | 1     | -      | -                     | 0     | -    |",
+      # $6 + 0.95 × 1, $15 + 0.5 × 1, $24 + 0.05 × 1 over 20 calls of $6 to $25.
+      "| reviewer | 20    | -      | $6.95, $15.50, $24.05 | 0     | -    |",
+    ]
+
+
+  test "table of forms gives share held of each kind and form, then gap of each form (#1515)":
+    # Domain: two kinds, two forms of judgements, form of none, and judgements with and without map.
+    #   Gap of `some`: 9 of 10 held at 70%, so posterior mean 10 / 12, less log odds of 70%.
+    #   Gap of map: 4 of 4 held at 90%, so posterior mean 5 / 6, less log odds of 90%.
+    var judgements: seq[JudgementScored]
+    for n in 1..10:
+      judgements.add JudgementScored(date: "2026-12-18", order: $n, kind: "reviewer",
+        form: FormClaim.None, confidence: 0.8, is_hit: n <= 6)
+      judgements.add JudgementScored(date: "2026-12-18", order: $n, kind: "builder",
+        form: FormClaim.Some, confidence: 0.7, is_hit: n <= 9,
+        confidence_mapped: (if n <= 4: some(0.9) else: none(float)))
+    check (ln((10 / 12) / (2 / 12)) - ln(0.7 / 0.3)).isNear(0.7621400520468966)  # cell: +0.76
+    check (ln((5 / 6) / (1 / 6)) - ln(0.9 / 0.1)).isNear(-0.5877866649021193)  # cell: -0.59
+    let lines = judgements.linesForms
+    check lines[0].startsWith("Share held at mean figure stated, of how many, over last 150 ")
+    check lines[1 .. 5] == @[
+      "| kind     | some             | none             | other |",
+      "| -------- | ---------------- | ---------------- | ----- |",
+      "| builder  | 90% at 70% of 10 | -                | -     |",
+      "| reviewer | -                | 60% at 80% of 10 | -     |",
+      "| all      | 90% at 70% of 10 | 60% at 80% of 10 | -     |",
+    ]
+    check lines[6].startsWith("Gap of each form, over last 150 judgements of each form ")
+    check lines[7 .. ^1] == @[
+      "| form  | judgements | held | stated | gap                  | mapped   | gap of map           |",
+      "| ----- | ---------- | ---- | ------ | -------------------- | -------- | -------------------- |",
+      "| some  | 10         | 90%  | 70%    | +0.76 [-0.29, +2.52] | 90% of 4 | -0.59 [-2.00, +2.38] |",
+      "| none  | 10         | 60%  | 80%    | -1.05 [-2.01, +0.00] | -        | -                    |",
+      "| other | 0          | -    | -      | -                    | -        | -                    |",
+    ]
+    check judgements.linesGaps == lines[6 .. ^1]  # table that stop prints after reflection
+    check newSeq[JudgementScored]().linesForms.len == 0
