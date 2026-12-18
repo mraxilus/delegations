@@ -18,11 +18,15 @@
 ##     Two modules whose types hold IDs of each other import each other with `{.cyclic.}`.
 ##     Identifier of one type where other is asked fails build, and prefix takes no byte.
 ##     Cost: prefix read from text at run time has no type; `flaw` names it, and caller picks type.
+##   Each call takes declaring type (`initTypeId(User)`); `TypeId[User]` fails at caller (IV.1).
+##     Cost: each of four calls keeps second overload that only refuses, with `User` as example.
+##     Cost: pragma `typeid` and type `TypeId` differ only in case of first letter, which Nim reads.
 ##   Each build error is one error of Nim, at line of caller, as ruling of #1454D6 asks.
 ##     It says what is wrong, then how to fix it.
 ##     Prefix that breaks section Type Prefix fails at its own text (`typeid` macro).
 ##     Type that declares no prefix fails at its name, once first routine reads its prefix.
 ##       Cost: compiler prints line of each instantiation above that error, and no library cuts it.
+##     Type built into Nim has no declaration to mark, so error stands in bouncer (`refuseMissing`).
 ##     Error of prefix stands in body of type, as `typeof` of block (`typeid` macro).
 ##       Cost: odd form, since macro of pragma of type returns definition of type alone.
 ##   Rules of text read prefix as text (`toText`, `reading`), so suite drives them over any prefix.
