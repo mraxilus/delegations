@@ -80,7 +80,8 @@
 import std/[algorithm, math, options, sequtils, strformat, strutils, tables]
 from std/unicode import runeLen
 import ./[claims_log, claims_map, sums_exact]
-from ./hooks import CELLS_FORM, FormClaim, UnitNumber, unitText
+from ./findings_log import writeNotice
+from ./hooks import CELLS_FORM, FormClaim, Subagents, UnitNumber, unitText
 
 
 type  #  TODO: Document.
@@ -1099,6 +1100,15 @@ proc gapsTree*(root: string): seq[string] =
     let judgements = root.claimsTree.judgementsScored
     if judgements.len == 0: @[] else: judgements.linesGaps
   except CatchableError: @[]
+
+
+proc noticeStop*(root, session: string; subagents: Subagents; logged: int; is_reply = false) =
+  ## Write gap of each form as notice of conversation, where reflection of stop logged rows.
+  ##   Next prompt gives it once (`takeNotice`), as `D6 a` of #1515 rules.
+  ##   Rows of ruling alone write none, as notice follows reflection.
+  ##   Table reads all delegates (`gapsTree`), and never gap of one delegate.
+  if logged > 0 and subagents.isReflected(is_reply = is_reply):
+    writeNotice(session, root.gapsTree)
 
 
 proc spreadTree*(root: string): seq[string] =

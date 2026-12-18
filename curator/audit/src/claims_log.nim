@@ -402,6 +402,19 @@ func numberForecast(forecast: Forecast, row: RowReflection): Option[Number] =
   ))
 
 
+func turnFirst*(subagents: Subagents; is_reply = false): int =
+  ## Locate first model turn whose reflections stop reads: current one, and refused one on reply.
+  ##   Reply to refusal reads turn that `stop` refused too, since that stop wrote none (#1380).
+  ##     Refused turn ends where model stops, so reply is model turn of its own (`turnsModel`).
+  ##   `claimsTurn` and notice of gaps read it, so both count same reflections (#1515).
+  subagents.turns - (if is_reply: 2 else: 1)
+
+
+func isReflected*(subagents: Subagents; is_reply = false): bool =
+  ## Decide whether turns that stop reads hold reflection (`turnFirst`).
+  subagents.reflections.anyIt(it.place.turn >= subagents.turnFirst(is_reply = is_reply))
+
+
 func claimsTurn*(
   subagents: Subagents;
   kinds: openArray[string];
@@ -409,16 +422,15 @@ func claimsTurn*(
   project: string;
   is_reply = false
 ): seq[Claim] =
-  ## Read claim of each row of each reflection of current model turn, each of project.
-  ##   Reply to refusal reads turn that `stop` refused too, since that stop wrote none (#1380).
-  ##     Refused turn ends where model stops, so reply is model turn of its own (`turnsModel`).
+  ## Read claim of each row of each reflection of turns that stop reads, each of project.
+  ##   Turns run from `turnFirst`, refused turn included on reply, to current one.
   ##   Row is read only where it quotes claim of block call took, and its cell under `State`
   ##       opens with marker.
   ##   Claim takes latest row of its call and position, so reflection written again stands.
   ##     It keeps place of its first row, so claims come in order of first rows.
   let
     current = subagents.turns - 1
-    turn_first = (if is_reply: current - 1 else: current)
+    turn_first = subagents.turnFirst(is_reply = is_reply)
     taken = subagents.blocksTaken(kinds)
     forecasts = taken.mapIt(if it >= 0: subagents.predictions[it].text.forecasts else: @[])
   var lut_index_by_identity: Table[string, int]  # Claim in `result` by key without state.

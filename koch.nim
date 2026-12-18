@@ -439,9 +439,7 @@ proc runHook(root, event, input: string): int =
       )
       # Reflection that logged rows takes gap of each form over window of all delegates (#1515).
       #   Next prompt gives it once (`takeNotice`); gap of delegate alone is never printed.
-      let turn_first = turn.subagents.turns - (if is_reply: 2 else: 1)
-      if logged > 0 and turn.subagents.reflections.anyIt(it.place.turn >= turn_first):
-        writeNotice(data{"session_id"}.getStr, root.gapsTree)
+      noticeStop(root, data{"session_id"}.getStr, turn.subagents, logged, is_reply = is_reply)
       # Log that holds new rows commits alone, by its path, where guards allow (`commitClaims`).
       discard commitClaims(root, branch_root)
       if reason.len == 0: return 0
