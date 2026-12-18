@@ -402,7 +402,7 @@ func numberForecast(forecast: Forecast, row: RowReflection): Option[Number] =
   ))
 
 
-func turnFirst*(subagents: Subagents; is_reply = false): int =
+func turnFirst(subagents: Subagents; is_reply = false): int =
   ## Locate first model turn whose reflections stop reads: current one, and refused one on reply.
   ##   Reply to refusal reads turn that `stop` refused too, since that stop wrote none (#1380).
   ##     Refused turn ends where model stops, so reply is model turn of its own (`turnsModel`).
@@ -1286,7 +1286,7 @@ func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
     )
 
 
-func isJudgement*(claim: Claim): bool =
+func isJudgement(claim: Claim): bool =
   ## Decide whether claim is judgement of delegate: neither number nor pick.
   claim.number.isNone and claim.kind != KIND_PICK
 
