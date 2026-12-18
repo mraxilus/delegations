@@ -134,14 +134,14 @@ suite "Article VI":
     check found(first & "##     word word word\n" & last) == @[(1, 4, "4")]  # all prose
 
 
-  test "VI.2 sentence width reads no sentence where comments keep their own language":
+  test "VI.2 sentence lines reads no sentence where comments keep their own language":
     # Ruling `D3 a` of #1235: knoller reads no end of sentence there. Domain: each dialect.
     let source = sentenceWrapped(3) & "let a = 1\n"
     for dialect in Dialect:
       let path = "a" & EXTENSIONS[dialect]
-      check Rule.WidthSentence notin
+      check Rule.LinesSentence notin
           checkSource(path, source, dialect, should_read_sentences = false).mapIt(it.rule)
-      check Rule.WidthSentence in checkSource(path, source, dialect).mapIt(it.rule)
+      check Rule.LinesSentence in checkSource(path, source, dialect).mapIt(it.rule)
 
 
   test "VI.2 lone double quote opens no span, so period in span after it ends no sentence":
