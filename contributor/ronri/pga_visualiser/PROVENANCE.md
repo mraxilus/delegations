@@ -2723,8 +2723,8 @@ objects. Verified by a read of the emitted code, 2026-10-24: no `nimCopy` stands
 **A read in place builds nothing.** On JavaScript, `geometryAt`, `anchorOverrideAt`, `colour` and
 `origin` are templates. Rejected: a `lent` func there, which builds its default result at each call.
 That is a multivector of 128 bytes, an `Option` and its `Position`, an `Rgba` or a `Position`. A
-frame reads each about once for each live object, so such funcs build about 5,038 of each in a still
-frame of the largest demo. A `let` of a template copies as much, so a caller reads in place.
+frame reads each about once for each live object: about 5,038 builds of each in a still frame of the
+largest demo, for nothing. A `let` of a template copies as much, so a caller reads in place.
 
 **The `block` keeps the read a value.** A write through a template fails to compile, as a write
 through a `lent` func does, on both backends (`test_scene`, `test_mesh`). The slot alone would be a
