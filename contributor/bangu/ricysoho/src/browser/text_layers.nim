@@ -2063,7 +2063,6 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
       for cell in [cell_word, cell_gap]:
         cell.attribute("data-r", lut_number_by_row[row])
         cell.styled("--h", lut_height_by_row[row])
-        cell.styled("top", lut_top_by_row[row])
       let k = per[row]
       if k >= 0:
         template bar: untyped = model.bars[k]
@@ -2228,6 +2227,7 @@ proc built(view: View) =
     fill.styled("right", cstring($(right + tail) & "px"))
     fill.styled("left", cstring($lead & "px"))
     group[5].prepend fill
+    group[5].toggled("host", true)
     for part in group[8]: part.toggled("solo", true)
     view.fills.add Fill(el: fill, host: group[5], bar: group[0], unit: group[9], line: group[1],
         row: group[2], left: group[3], width: group[4] - group[3], cut: lead, lead: lead,
@@ -3387,6 +3387,7 @@ proc reset(view: View) =
   view.labels.setLen 0
   for fill in view.fills:
     fill.el.removed
+    fill.host.toggled("host", false)
     for dot in fill.dots: dot.removed
   view.fills.setLen 0
   for node in view.box.queryAll(".solo"): node.toggled("solo", false)

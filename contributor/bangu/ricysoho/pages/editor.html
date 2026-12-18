@@ -196,20 +196,25 @@ button.count:hover { text-decoration: underline; }
   min-width: calc(var(--n, 0) * var(--gl-ch, 6.5px)); padding-bottom: var(--pb, 0px); }
 .col .tx { white-space: pre; min-height: 1.3em; }
 .ann { position: absolute; left: 0; right: 0; top: 1.3em; }
-.ann > span { position: absolute; left: 0; right: 0; }
-.ann .gl { top: 0; height: 17px; padding-top: 1px; font: 10.5px/13px var(--mono);
+/* ro linji be lo valsi .e lo pixra cu zvati le porsi be le pixra to `#1489` toi
+   .i ki'u bo ri jmina no dacti poi stuzi gi'e se tcidu so'u roi ca pa nu facki le dacti
+   .i pa pagbu poi vasru le se tcidu .a lo sferi .a pa cmene po'o cu stuzi to `host` toi */
+.ann > span { display: block; }
+.ann .gl { height: 17px; padding-top: 1px; font: 10.5px/13px var(--mono);
   color: var(--muted); white-space: pre; letter-spacing: .02em;
   font-variant-ligatures: common-ligatures contextual; }
-.ann .gl.g { top: var(--gl-c); color: var(--ink-soft); }
+.ann .gl.g { color: var(--ink-soft); }
 .ann .gl::before { content: attr(data-gl); }
 .cell { height: var(--h, 7px); }
+.ann > .cell { display: flow-root; }
 /* ro pagbu cu pixra le linji ta'i le skari be vo'a to `#1489` toi
    .i ki'u bo pa pagbu cu jmina no dacti poi stuzi gi'e se pixra so'u roi */
-.cell i { position: absolute; left: 0; right: 0; height: 3px; top: calc((var(--h, 7px) - 3px) / 2);
+.cell i { display: block; height: 3px; margin-top: calc((var(--h, 7px) - 3px) / 2);
   background: var(--k); }
-.cell i.thin, .cell i.dot { height: 2px; top: calc((var(--h, 7px) - 2px) / 2); }
-.cell i.s { left: 1px; border-top-left-radius: 3px; border-bottom-left-radius: 3px; }
-.cell i.e { right: 1px; border-top-right-radius: 3px; border-bottom-right-radius: 3px; }
+.cell i.host { position: relative; }
+.cell i.thin, .cell i.dot { height: 2px; margin-top: calc((var(--h, 7px) - 2px) / 2); }
+.cell i.s { margin-left: 1px; border-top-left-radius: 3px; border-bottom-left-radius: 3px; }
+.cell i.e { margin-right: 1px; border-top-right-radius: 3px; border-bottom-right-radius: 3px; }
 .cell i[data-b] { cursor: pointer; }
 .dimmed .cell i:not(.hl) { opacity: .25; }
 .no-gloss { --gl-c: 0px; } .no-gloss .ann .gl.c { display: none; }
