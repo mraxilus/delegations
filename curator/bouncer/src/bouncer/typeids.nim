@@ -209,12 +209,19 @@ macro refuseMissing(T: typedesc): untyped =
   )
 
 
-func prefix*[T](t: typedesc[TypeId[T]]): string =
-  ## Read prefix that type `T` declares; build fails where it declares none.
+func prefix*[T](t: typedesc[T]): string =
+  ## Read prefix that type `T` declares, as `User.prefix`; build fails where it declares none.
   when not T.hasCustomPragma(prefixDeclared): refuseMissing(T)
   else:
     const prefix_declared = T.getCustomPragmaVal(prefixDeclared)
     prefix_declared.text
+
+
+func prefix*[T](t: typedesc[TypeId[T]]): string {.error:
+  "Pass the type that declares the prefix, as `User.prefix`, and not `TypeId[User]`, the " &
+    "type of its IDs."
+.}
+  ## Refuse type of IDs in place of type that declares prefix.
 
 
 
@@ -273,19 +280,34 @@ func flaw*(text: string): Option[Flaw] =
   text.reading.flaw
 
 
-func flaw*(text: string, t: typedesc[TypeId]): Option[Flaw] =
-  ## Find first rule text breaks as TypeID of type `t`: rule of specification, then prefix.
+func flaw*[T](text: string, t: typedesc[T]): Option[Flaw] =
+  ## Find first rule text breaks as TypeID of type `T`: rule of specification, then prefix.
   let reading = text.reading
   if reading.flaw.isSome: reading.flaw
-  elif reading.prefix != t.prefix: some(Flaw.PrefixOther)
+  elif reading.prefix != T.prefix: some(Flaw.PrefixOther)
   else: none(Flaw)
 
 
-func toTypeId*(text: string, t: typedesc[TypeId]): Option[t] =
-  ## Read TypeID of type `t` from text; none where text breaks rule `flaw` names.
+func flaw*[T](text: string, t: typedesc[TypeId[T]]): Option[Flaw] {.error:
+  "Pass the type that declares the prefix, as `text.flaw(User)`, and not `TypeId[User]`, the " &
+    "type of its IDs."
+.}
+  ## Refuse type of IDs in place of type that declares prefix.
+
+
+func toTypeId*[T](text: string, t: typedesc[T]): Option[TypeId[T]] =
+  ## Read TypeID of type `T` from text, as `text.toTypeId(User)`; none where text breaks rule.
+  ##   Rule is one that `flaw` names.
   let reading = text.reading
-  if reading.uuid.isNone or reading.prefix != t.prefix: none(t)
-  else: some(t(uuid: reading.uuid.get))
+  if reading.uuid.isNone or reading.prefix != T.prefix: none(TypeId[T])
+  else: some(TypeId[T](uuid: reading.uuid.get))
+
+
+func toTypeId*[T](text: string, t: typedesc[TypeId[T]]): Option[TypeId[T]] {.error:
+  "Pass the type that declares the prefix, as `text.toTypeId(User)`, and not `TypeId[User]`, " &
+    "the type of its IDs."
+.}
+  ## Refuse type of IDs in place of type that declares prefix.
 
 
 func `$`*[T](id: TypeId[T]): string =
@@ -294,7 +316,7 @@ func `$`*[T](id: TypeId[T]): string =
   ##     Macro `typeid` checked text already, so this guards only fault of build itself.
   ##     Trap: some builds wrote name of type as prefix, cause unknown (PROVENANCE.md, Open
   ##         questions).
-  const text_prefix = TypeId[T].prefix
+  const text_prefix = T.prefix
   static:
     doAssert text_prefix.flawPrefix.isNone,
       "TypeID prefix `" & text_prefix & "` of type `" & $T & "` breaks section Type Prefix, " &
@@ -302,8 +324,16 @@ func `$`*[T](id: TypeId[T]): string =
   id.uuid.toText(text_prefix)
 
 
-proc initTypeId*(t: typedesc[TypeId]): t {.raises: [OSError].} =
-  ## Make TypeID of type `t` over new UUIDv7, as section Compatibility with UUID asks.
+proc initTypeId*[T](t: typedesc[T]): TypeId[T] {.raises: [OSError].} =
+  ## Make TypeID of type `T` over new UUIDv7, as `initTypeId(User)` does.
+  ##   Section Compatibility with UUID asks for UUIDv7.
   ##   Raises `OSError` where random source of system fails (`initUuidV7`).
-  static: discard t.prefix  # Refuse type that declares no prefix, at build time.
-  t(uuid: initUuidV7())
+  static: discard T.prefix  # Refuse type that declares no prefix, at build time.
+  TypeId[T](uuid: initUuidV7())
+
+
+proc initTypeId*[T](t: typedesc[TypeId[T]]): TypeId[T] {.error:
+  "Pass the type that declares the prefix, as `initTypeId(User)`, and not `TypeId[User]`, the " &
+    "type of its IDs."
+.}
+  ## Refuse type of IDs in place of type that declares prefix.

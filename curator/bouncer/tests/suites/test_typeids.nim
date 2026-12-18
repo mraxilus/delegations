@@ -148,16 +148,16 @@ template checkExample(T: typedesc, typeid: string) =
   ## Check row of first table of Examples: text reads as TypeID of `T`, and writes back.
   ##   Template, since `check` marks test that expands it, and row needs type of its prefix.
   check typeid.flaw.isNone  # Examples
-  check $typeid.toTypeId(TypeId[T]).get == typeid  # Examples
+  check $typeid.toTypeId(T).get == typeid  # Examples
 
 
 template checkCasesValid(T: typedesc, count_checked: untyped) =
   ## Check each case of `valid.yml` of prefix of `T` both ways, as header of file asks.
   ##   Template, since `check` marks test that expands it, and case needs type of its prefix.
   for (typeid, prefix, text_uuid) in CASES_VALID:
-    if prefix != TypeId[T].prefix: continue
+    if prefix != T.prefix: continue
     let id = TypeId[T](uuid: text_uuid.toUuid.get)
-    check typeid.toTypeId(TypeId[T]) == some(id)  # `valid.yml`: header, 1
+    check typeid.toTypeId(T) == some(id)  # `valid.yml`: header, 1
     check $id == typeid  # `valid.yml`: header, 2
     inc count_checked
 
@@ -274,7 +274,7 @@ suite "UUID Suffix":
       let suffix = uuid.toSuffixReference
       check uuid.toSuffix == suffix  # Base32 Encoding
       check $TypeId[Empty](uuid: uuid) == suffix  # Base32 Encoding
-      check suffix.toTypeId(TypeId[Empty]) == some(TypeId[Empty](uuid: uuid))  # Base32 Encoding
+      check suffix.toTypeId(Empty) == some(TypeId[Empty](uuid: uuid))  # Base32 Encoding
 
 
   test "Base32 Encoding: each symbol of table, and no other character, reads at each place":
@@ -289,11 +289,11 @@ suite "UUID Suffix":
           else: none(Flaw)
         check suffix.flaw == flaw_section  # Separator; Base32 Encoding: alphabet, first character
         if flaw_section.isSome: continue
-        check suffix.toTypeId(TypeId[Empty]).get.uuid.toSuffixReference == suffix  # Base32 Encoding
+        check suffix.toTypeId(Empty).get.uuid.toSuffixReference == suffix  # Base32 Encoding
 
 
   test "Base32 Encoding: maximum suffix holds 128 bits of one":
-    let typeid_max = "7zzzzzzzzzzzzzzzzzzzzzzzzz".toTypeId(TypeId[Empty])
+    let typeid_max = "7zzzzzzzzzzzzzzzzzzzzzzzzz".toTypeId(Empty)
     check typeid_max.isSome  # Base32 Encoding: maximum
     check typeid_max.get.uuid.toBinary == '1'.repeat(128)  # Base32 Encoding: maximum
 
@@ -303,8 +303,8 @@ suite "Compatibility with UUID":
   test "each new TypeID decodes to UUIDv7":
     for _ in 1..SAMPLES_NOW:
       let
-        text = $initTypeId(TypeId[User])
-        bits = text.toTypeId(TypeId[User]).get.uuid.toBinary
+        text = $initTypeId(User)
+        bits = text.toTypeId(User).get.uuid.toBinary
       check bits[48..51] == "0111"  # Compatibility with UUID: version 7
       check bits[64..65] == "10"  # Compatibility with UUID: variant
 
@@ -312,7 +312,7 @@ suite "Compatibility with UUID":
   test "UUID of any version and variant reads and writes back":
     for uuid in drawUuids(SAMPLES, SEED):
       let id = TypeId[User](uuid: uuid)
-      check toTypeId($id, TypeId[User]) == some(id)  # Compatibility with UUID: other variants
+      check toTypeId($id, User) == some(id)  # Compatibility with UUID: other variants
 
 
 
@@ -334,7 +334,7 @@ suite "valid.yml":
     for _ in 1..SAMPLES_TEXT:
       var text = "user_" & generator.sample(LUT_SYMBOL_BY_VALUE.toOpenArray(0, 7))
       for _ in 2..GROUPS_SUFFIX: text.add generator.sample(LUT_SYMBOL_BY_VALUE)
-      check $text.toTypeId(TypeId[User]).get == text  # `valid.yml`: header
+      check $text.toTypeId(User).get == text  # `valid.yml`: header
 
 
 
@@ -343,19 +343,19 @@ suite "invalid.yml":
     for (name, typeid, flaw_description) in CASES_INVALID:
       checkpoint "invalid.yml: " & name
       check typeid.flaw == some(flaw_description)  # `invalid.yml`
-      check typeid.toTypeId(TypeId[Prefix]).isNone  # `invalid.yml`
-      check typeid.toTypeId(TypeId[Empty]).isNone  # `invalid.yml`
+      check typeid.toTypeId(Prefix).isNone  # `invalid.yml`
+      check typeid.toTypeId(Empty).isNone  # `invalid.yml`
 
 
 
 suite "Internal: Typed Identifier":
   test "valid text of other type reads as flaw `PrefixOther`, and as no TypeID":
     let text = $TypeId[User](uuid: Uuid())
-    check text.flaw(TypeId[User]).isNone  # Type Prefix: type of ID
-    check text.flaw(TypeId[Post]) == some(Flaw.PrefixOther)  # Type Prefix: type of ID
-    check text.toTypeId(TypeId[Post]).isNone  # Type Prefix: type of ID
-    check text.toTypeId(TypeId[Empty]).isNone  # Type Prefix: type of ID
-    check SUFFIX_EXAMPLE.flaw(TypeId[User]) == some(Flaw.PrefixOther)  # Type Prefix: type of ID
+    check text.flaw(User).isNone  # Type Prefix: type of ID
+    check text.flaw(Post) == some(Flaw.PrefixOther)  # Type Prefix: type of ID
+    check text.toTypeId(Post).isNone  # Type Prefix: type of ID
+    check text.toTypeId(Empty).isNone  # Type Prefix: type of ID
+    check SUFFIX_EXAMPLE.flaw(User) == some(Flaw.PrefixOther)  # Type Prefix: type of ID
 
 
   test "identifier of one type where other is asked fails build":
@@ -370,8 +370,27 @@ suite "Internal: Typed Identifier":
     type Bare = object
     check compiles(TypeId[Bare](uuid: Uuid()))
     check not compiles($TypeId[Bare](uuid: Uuid()))
-    check not compiles(SUFFIX_EXAMPLE.toTypeId(TypeId[Bare]))
-    check not compiles(initTypeId(TypeId[Bare]))
+    check not compiles(SUFFIX_EXAMPLE.toTypeId(Bare))
+    check not compiles(initTypeId(Bare))
+
+
+  test "type of IDs in place of type that declares prefix fails build at caller, naming call":
+    check compiles(User.prefix)
+    check compiles(SUFFIX_EXAMPLE.flaw(User))
+    check compiles(SUFFIX_EXAMPLE.toTypeId(User))
+    check compiles(initTypeId(User))
+    let header = "import \"" & PATH_UMBRELLA & "\"\n\ntype User {.typeid: \"user\".} = object\n\n"
+    for (call, column, written) in [
+      ("TypeId[User].prefix", 20, "User.prefix"),
+      ("\"x\".flaw(TypeId[User])", 11, "text.flaw(User)"),
+      ("\"x\".toTypeId(TypeId[User])", 11, "text.toTypeId(User)"),
+      ("initTypeId(TypeId[User])", 7, "initTypeId(User)")
+    ]:
+      let line = build([("bad.nim", header & "echo $" & call & "\n")], command = "check")
+      check line.startsWith(  # Type Prefix
+        "bad.nim(5, " & $column & ") Error: Pass the type that declares the prefix, as `" &
+          written & "`, and not `TypeId[User]`, the type of its IDs."
+      )
 
 
   test "first rule text breaks is named, in order of `Flaw`":
@@ -451,12 +470,12 @@ suite "Internal: Typed Identifier":
           "`{.typeid: \"user\".}`."
       ),
       (
-        "type Comment* = object\n\necho $initTypeId(TypeId[Comment])\n",
+        "type Comment* = object\n\necho $initTypeId(Comment)\n",
         "bad.nim(3, 13) Error: type `Comment` declares no TypeID prefix, so no routine can write " &
           "or read its IDs. Declare one after its name, as: `Comment* {.typeid: \"comment\".}`"
       ),
       (
-        "type UserAccount = object\n\necho $initTypeId(TypeId[UserAccount])\n",
+        "type UserAccount = object\n\necho $initTypeId(UserAccount)\n",
         "bad.nim(3, 6) Error: type `UserAccount` declares no TypeID prefix, so no routine can " &
           "write or read its IDs. Declare one after its name, as: " &
           "`UserAccount {.typeid: \"user_account\".}`"
