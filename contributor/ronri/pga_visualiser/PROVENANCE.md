@@ -580,9 +580,9 @@ the drive. The generic `+` of the library copies at each call, and its fix belon
 
 *Checked.* Verified by driven check: `counted.ts` reads each count at or under its baseline, on the
 build its baseline names. Verified by runs, 2026-10-22: each stand-in read over its repair as the
-table gives, and no count of the other span moved. Verified by a break on purpose, 2026-12-18: with
-the view origin held where the eye stands still, each check of a still frame failed, 185 against
-190. Assumed: each fault still reads over its baseline, as each stand-in only adds work.
+table gives, and no count of the other span moved. Verified by a break on purpose, 2026-12-18, with
+no slide where the eye stands still. Each check of a still frame failed, 185 calls against 190.
+Assumed: each fault still reads over its baseline, as each stand-in only adds work.
 
 ## Browser front-end
 
@@ -2691,15 +2691,15 @@ a statement for each field.
 
 **Each routine that a frame calls writes into a target that its caller holds.** On JavaScript a
 routine copies each object that it returns, a result of a call too (`genAsgnAux`). So the frame
-calls a form in place, as `drawExtentInto`, with a `var` target. Its value form wraps it. `fade`,
+calls a form in place, as `drawExtentInto`, with a `var` target, which its value form wraps. `fade`,
 `carried` and the four readers of the view are templates on JS, and funcs on C. Cost: two forms of
 each such routine. `carried` takes its motor by name, as its template reads it twice.
 
 Measured on 2026-12-18 by a probe that is not kept, which reads the maker of each outermost
 `nimCopy` off the stack. A still frame of the largest demo, with nothing picked and no pointer,
 copies 33 values of the project at `9944a73c`, against 3,364 on `efc735f3`. It copies 10,225 of the
-library, against 10,224. On 2026-10-04, the six operators alone took the median still frame there
-from 1.5 to 1.7 ms to 1.0 ms, under SwiftShader at 1200 by 900 px.
+library, against 10,224. On 2026-10-04, under SwiftShader at 1200 by 900 px, the six operators alone
+took its median to 1.0 ms. It read 1.5 to 1.7 ms before.
 
 **A count holds the design, as it holds a fault close to its speed bound** (Clocks of the driven
 checks). `driveCopiesStill` counts the outermost `nimCopy` calls over 3 still frames of the largest
