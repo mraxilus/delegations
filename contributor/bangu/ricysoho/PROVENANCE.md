@@ -3994,17 +3994,6 @@ ni'o **pa pagbu be lo se spuda cu vasru lo ju'agri poi le gunka na pu benji ke'a
   .i ki'u bo le midju temci be pa nu pixra pa pagbu pe le selfi'i cu du `35 ms` .e `37 ms`
       ca re nu cipra de'i `2026-12-18` ca `0780c6985`
   .i le traji temci cu du `123 ms` .e `212 ms`
-  .i ro pagbu cu fendi le nu ganra .e le nu pixra be le se vasru be vo'a
-      Verified by `browser/suite_editor.nim`.
-  .i le skami cu na pixra pa pagbu poi darno ba lo nu ri morji le ni clani be ri to `held` toi
-      Verified by `browser/suite_editor.nim`.
-  .i le klesi `held` cu se jmina ca le remoi pixra
-  .i ki'u bo pa fancu pe `framed` poi pa nu fasnu cu pilno ke'a cu fasnu pu le pamoi nu ganra
-  .i va'o lo nu le klesi cu se jmina ca le pamoi pixra kei le cipra cu fliba ca re le vo nu cipra
-  .i ro pagbu poi darno cu ponse pa ni clani pe vo'a
-  .i le skami cu pilno `300px` pe `contain-intrinsic-size` po'o va'o lo nu ri na pu ganra pa
-      pagbu pe le klesi `held`
-  .i le se jdima cu du lo nu le skami cu ganra gi'e pixra ro cnino pagbu ca le pamoi pixra
   .i le papri cu tcidu le stuzi be ro pagbu pa roi po'o ca pa pixra
       Verified by `browser/suite_editor.nim`.
   .i le se jdima cu du lo nu pa pagbu poi jibni cu claxu lo linji ze'a so'u pixra
@@ -4042,6 +4031,61 @@ ni'o **pa batke po'u `Alt+P` cu kalri ja ganlo le liste be lo temci be lo pixra 
   .i le skari be le linji cu cusku le klesi be le sutra pe `Band`
   .i le liste cu jarco le temci be lo nu `requestAnimationFrame` cu fasnu to `#1489D2` toi
   .i se ki'u bo le temci cu se rinka le skami ji'a
+  .i ro cmene be lo lerpoi cu zvati le traji cmalu linji poi no drata cmene cu pencu ke'a bu'u ri
+      Verified by `suites/test_frames.nim`.
+
+ni'o **ro pagbu cu zvati pa girzu poi le klani be lo valsi pe ke'a cu na zmadu `WORDS_CHUNK` ca
+    lo nu zbasu ri to `#1489` toi** Verified by `browser/suite_editor.nim`.
+  .i pa darno girzu po'o cu fendi le nu ganra .e le nu pixra be le se vasru be vo'a
+      Verified by `browser/suite_editor.nim`.
+  .i le papri cu jitro ro girzu po'o gi'e jitro no pagbu Verified by `browser/suite_editor.nim`.
+  .i ca pa nu muvdu le papri le skami cu jitro so'u girzu po'o
+  .i ku'i ca lo nu ro pagbu cu fendi gi'e se jitro kei le jitro cu temci `8.1 ms` ca pa pixra
+  .i ca lo nu ro girzu cu vasru lo 40 pagbu gi'e fendi gi'e na se jitro kei le jitro cu temci
+      `1.76 ms` ca pa pixra
+  .i ca bo no pixra cu zmadu `8.33 ms`
+  .i di'u se merli fi lo nu muvdu le selfi'i ne'i `headless Chromium` ca `4c0296660`
+      de'i `2026-12-18`
+  .i le klani be lo valsi cu se cuxna ki'u lo nu pa nu tcidu cu fendi pa ju'agri lo jufra
+  .i ca lo nu le girzu cu vasru lo 40 pagbu kei pa nu tcidu cu zenba ri lo 219 pagbu
+  .i pa girzu cu se fendi va'o lo nu le klani be lo valsi pe ri cu zmadu `2 * WORDS_CHUNK` po'o
+  .i ki'u bo pa nu tcidu cu fendi no girzu
+  .i pa girzu poi binxo lo ka darno cu vimcu ro pagbu be vo'a poi se pixra ca le bavla'i pixra
+      Verified by `browser/suite_editor.nim`.
+  .i le papri cu tcidu le stuzi be ro pagbu be ri pu lo nu le girzu cu fendi
+  .i ki'u bo le skami cu ganra no se vasru be pa girzu poi fendi
+  .i pa darno girzu cu morji le ni clani poi le skami pu ganra ke'a to `held` toi
+      Verified by `browser/suite_editor.nim`.
+
+ni'o **le liste cu fendi le temci be ro pixra ta'i le klesi be lo nu gunka to `Work` toi**
+    Verified by `suites/test_frames.nim`.
+  .i ro klesi cu se cmene le cfari be lo nu gunka
+  .i ro fancu pe pa nu fasnu .a pa pixra .a pa temci cu ponse pa klesi to `listened` toi
+  .i ki'u bo le zbasu cu fliba va'o lo nu pa fancu cu ponse no klesi
+  .i pa nu gunka poi pa drata nu gunka cu cfari ke'a cu zvati le klesi be le cfari to `timed` toi
+  .i ki'u bo no temci cu se kancu re roi
+  .i pa notci poi se benji ca le romoi nu gunka pe pa pixra cu ralte le temci be lo nu le skami cu
+      ganra gi'e pixra to `rendered` toi
+  .i le temci poi no nu gunka poi se ralte cu pilno ke'a cu zvati le klesi `Untimed`
+      Verified by `suites/test_frames.nim`.
+  .i ri vasru lo nu denpa le bavla'i pixra .e lo nu le skami cu gunka gi'e na se ralte
+  .i ki'u bo le klesi `Untimed` pe pa masno pixra cu cusku pa nu gunka poi na se ralte
+  .i le liste cu jarco le gunka be ro pixra .e ro pixra poi zmadu `RATE_LEAST` .e le traji masno
+      pixra Verified by `browser/suite_editor.nim`.
+  .i ki'u bo pa pixra poi masno cu na se fliba ro sutra pixra
+  .i le liste pe `contributor/ronri/pga_visualiser` cu jarco lo mijyzmi be lo temci be `200 ms`
+  .i ri fliba pa pixra poi masno
+  .i le liste be lo nu gunka cu se porsi le traji clani nu gunka gi'e kancu ro nu gunka poi zmadu
+      `MS_TASK_MOST` Verified by `suites/test_frames.nim` .e `browser/suite_editor.nim`.
+  .i ki'u bo le pamoi linji cu cusku le nu gunka poi pa nu cpedu cu traji lo ka masno ke'a
+  .i le liste cu ralte lo nu gunka ca lo nu ri kalri po'o Verified by `browser/suite_editor.nim`.
+  .i ca lo nu ri kalri kei pa nu gunka cu tcidu le temci re roi
+  .i le temci be lo nu tcidu le temci na se merli
+  .i pa nu gunka poi fasnu ba lo nu ralte pa pixra cu se kancu le bavla'i pixra
+  .i le skari be ro klesi cu se cuxna fi le skari pe `dataviz`
+  .i ri se cipra fi `validate_palette.js`
+  .i ca le blabi skari ku vo skari cu na zmadu `3:1` le skari be le dizlo
+  .i se ki'u bo le liste cu cusku le cmene .e le namcu be ro klesi
 
 ## ni'o ni'o ni'o lo cipra
 
