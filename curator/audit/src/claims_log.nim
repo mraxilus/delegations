@@ -1034,8 +1034,7 @@ func pathLog*(branch: string): string =
 func projectBranch*(branch: string): string =
   ## Read project rows of branch belong to: role string of branch that names role, else `curator`.
   ##   Rest branch names role too, so rows of resting delegate keep its project (`D4 a` of #1491).
-  ##   Detached checkout names no role, and root curator keeps it so on purpose (CURATOR.md, Branch
-  ##       and commits).
+  ##   Detached checkout names no role, as root curator keeps it (CURATOR.md, Branch and commits).
   ##     Tool branch (`claude/...`) names none either, so its rows take `curator` too.
   let parsed = branch.parseBranchRole
   if parsed.isSome: parsed.get.nameRole else: CURATOR
