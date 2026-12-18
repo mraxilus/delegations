@@ -1,4 +1,4 @@
-## Judge where blocks of card touch, or box of waves clips, when harness rendered pages.
+## Judge where blocks of card touch, box of waves clips, or card of waves scrolls, as rendered.
 ##   Hold that judgement to control that proves layout read sees.
 ##   Harness (`tools/drive/`) renders each page. It writes, as data, every pair of blocks of card
 ##     that stand closer than 4 px. It judges nothing: wording and verdict are here, where suites
@@ -10,6 +10,9 @@
 ##     width of band is its worst case. Widths come from shell here, so new breakpoint is read
 ##     without edit of harness.
 ##     Cost: box behind closed reading is hidden, so read skips it; its own page reads it.
+##   Harness also clicks each card of waves that selects, at each width.
+##     It writes each card whose click scrolls page.
+##     Card stays where reader clicked it (Architect, on #1481).
 ##   Verdict on font faces is not here. Harness writes what each page draws, and font faces it
 ##     ships, into `build/font-faces/written.json`. `koch drive` judges that file
 ##     (`font_stacks.nim` of curator; CONTRIBUTOR.md, Pages and assets). Harness reads control
@@ -22,6 +25,9 @@
 ##     Box marked clipped sets inline height below what it holds. It must raise at each width
 ##     read, so read that skips width reads as blind there. Other box takes height of what it
 ##     holds, so read that raises every box raises it too.
+##     Card of waves marked scrolling ticks box that stands far below it, so focus of box scrolls
+##     page. It must raise at each width read. Other card takes box `display: none`, as shell
+##     sets, and must raise nothing.
 ##     Control's expected findings are never page's failure. Expected finding absent is finding
 ##     instead, since read that misses it is blind. Finding control does not expect is one too.
 ##     Harness reads it for layout alone, so it stays out of `written.json`. It is no page project
@@ -32,7 +38,8 @@
 ##     alone fails both. `koch drive` judges runs collector writes alone (D1 b of #751).
 ##   Harness names element with id as `<tag>#<id>`, then its classes (`tools/drive/layout.ts`).
 ##     So control's card `crowded` is `details#crowded.card`. Its box `clipped` is
-##     `div#clipped.node`. Misnamed one reads as blind, so drive holds naming too.
+##     `div#clipped.node`, and its card of waves `scrolling` is `label#scrolling.node`. Misnamed
+##     one reads as blind, so drive holds naming too.
 
 {.experimental: "strictFuncs".}
 
@@ -42,7 +49,7 @@ import ../[guard, markdown]
 from ./shell import VIEWS
 
 
-type  # Define cards and boxes of control page.
+type  # Define cards, boxes and cards of waves of control page.
   CardControl* = object  ## Define one card of control page.
     id*: string  ## Name card by id, as harness selects it: `details#<id>.card`.
     is_crowded*: bool
@@ -50,6 +57,9 @@ type  # Define cards and boxes of control page.
   BoxControl* = object  ## Define one box of waves on control page.
     id*: string  ## Name box by id, as harness selects it: `div#<id>.node`.
     is_clipped*: bool  ## Tell whether box stands lower than what it holds, so it must raise.
+  PickControl* = object  ## Define one card of waves on control page, which selects on click.
+    id*: string  ## Name card by id, as harness selects it: `label#<id>.node`.
+    is_scrolling*: bool  ## Tell whether its box stands far below card, so click scrolls page.
 
 
 const  # Name control page, options page harness reads, and narrowest width it reads.
@@ -64,6 +74,8 @@ const  # Name control page, options page harness reads, and narrowest width it r
     ## Set narrowest viewport, in CSS px, pages lay out for.
   HEIGHT_CLIPPED = 24
     ## Set height of control's clipped box, in px: below one line of name and one of chips.
+  TOP_SCROLLING = 4000
+    ## Set how far down control's scrolling card stands its box, in px: past any viewport read.
 
 
 
@@ -81,9 +93,18 @@ func boxes*(control: JsonNode): seq[BoxControl] =
     result.add BoxControl(id: box{"id"}.getStr, is_clipped: box{"is_clipped"}.getBool)
 
 
-func bodyControl*(cards: openArray[CardControl]; boxes: openArray[BoxControl]): string =
+func picks*(control: JsonNode): seq[PickControl] =
+  ## Read cards of waves of control fixture, in order written.
+  for pick in control{"picks"}.getElems:
+    result.add PickControl(id: pick{"id"}.getStr, is_scrolling: pick{"is_scrolling"}.getBool)
+
+
+func bodyControl*(
+  cards: openArray[CardControl]; boxes: openArray[BoxControl]; picks: openArray[PickControl]
+): string =
   ## Render control's body: one open card each, of two blocks, second set on first where card is
   ##   crowded. Then boxes of waves, in flow, one stood lower than it holds where box is clipped.
+  ##   Then cards of waves in flow, each with box it ticks.
   for card in cards:
     let style = if card.is_crowded: " style=\"margin-top: 0 !important\"" else: ""
     result.add "<details class=\"card\" id=\"" & escapeHtml(card.id) & "\" open>" &
@@ -96,6 +117,24 @@ func bodyControl*(cards: openArray[CardControl]; boxes: openArray[BoxControl]): 
         "relative; " & height & "\"><span class=\"name\"><b>P00</b> Control</span>" &
         "<span class=\"chips\"><span class=\"chip\">needs P00</span></span></div>"
   result.add "</div>"
+  if picks.len == 0: return
+
+  # Draw each card of waves.
+  result.add "<div class=\"waves\">"
+  for pick in picks:
+    let id = escapeHtml(pick.id)
+    result.add "<label class=\"node\" id=\"" & id & "\" for=\"pick-" & id & "\" style=\"" &
+        "position: relative; height: auto\"><span class=\"name\"><b>P00</b> Control</span>" &
+        "</label>"
+  result.add "</div>"
+
+  # Stand each box where focus scrolls nothing, but scrolling card's far below its card.
+  for pick in picks:
+    let style =
+      if pick.is_scrolling: "position: absolute; top: " & $TOP_SCROLLING & "px; opacity: 0"
+      else: "display: none"
+    result.add "<input type=\"checkbox\" id=\"pick-" & escapeHtml(pick.id) & "\" style=\"" &
+        style & "\">"
 
 
 func crowdedExpected*(cards: openArray[CardControl]): seq[string] =
@@ -108,6 +147,13 @@ func clippedExpected*(boxes: openArray[BoxControl]): seq[string] =
   ## List boxes control must raise as clipped, at each width read, each as harness names it.
   for box in boxes:
     if box.is_clipped: result.add "div#" & box.id & ".node"
+
+
+func pickedExpected*(picks: openArray[PickControl]): seq[(string, string)] =
+  ## List cards of waves control must raise, each as harness names it, with fault it must raise.
+  ##   Fault is `scrolled`, as harness names count it writes.
+  for pick in picks:
+    if pick.is_scrolling: result.add ("label#" & pick.id & ".node", "scrolled")
 
 
 func widthsNarrowest*(shell: string): seq[int] =
@@ -132,18 +178,18 @@ func widthsNarrowest*(shell: string): seq[int] =
 #[ Harness ]#
 
 func argumentsHarness*(
-  written, crowded, clipped, control: string;
+  written, crowded, clipped, picked, control: string;
   widths: openArray[int];
   pages: openArray[string];
   control_font_faces: Option[string];
 ): seq[string] =
   ## List command line of harness: files it writes, then widths it reads boxes at, then pages.
-  ##   Files are `written`, `crowded` and `clipped`, in that order.
+  ##   Files are `written`, `crowded`, `clipped` and `picked`, in that order.
   ##   Each page is for both reads; `control` follows, for layout alone.
   ##   Control page of font faces comes last, for text alone.
   ##   Control page of font faces is one `koch drive` writes and leaves in place. Where none
   ##     exists, `written` holds pages alone, and nothing judges it.
-  result = @[written, crowded, clipped, FLAG_WIDTHS, widths.mapIt($it).join(",")]
+  result = @[written, crowded, clipped, picked, FLAG_WIDTHS, widths.mapIt($it).join(",")]
   result.add pages
   result.add [FLAG_LAYOUT_ONLY, control]
   if control_font_faces.isSome: result.add [FLAG_TEXT_ONLY, control_font_faces.get]
@@ -220,6 +266,49 @@ func checkClipped*(
         path: path_control,
         message: element & ": Check is blind at `" & $width & " px`, since control raised no " &
             "clipped box there; got none.",
+      )
+
+
+func checkPicked*(
+  picked: JsonNode; expected: openArray[(string, string)]; widths: openArray[int];
+  control, directory: string;
+): seq[Finding] =
+  ## Turn each fault harness found when it clicked card of waves into finding at its page.
+  ##   Hold control to exactly faults it expects of each card, at each width read.
+  ##   Document maps page name to its cards (element, holds, width, scrolled).
+  ##     Control absent from it raised nothing, so each expected is blind at each width.
+  const faults = [("scrolled", "Click on card of waves scrolls page; got `")]
+  var seen: HashSet[(string, string, int)]
+  for page, entries in picked.pairs:
+    let path = directory / page & ".html"
+    for entry in entries.getElems:
+      let (element, width) = (entry{"element"}.getStr, entry{"width"}.getInt)
+      for (fault, words) in faults:
+        let count = entry{fault}.getInt
+        if count == 0: continue
+        if page == control and (element, fault) in expected:
+          seen.incl (element, fault, width)
+          continue
+        let unit = if fault == "scrolled": " px`" else: "` pieces"
+        result.add Finding(
+          path: path,
+          message: element & " `" & entry{"holds"}.getStr & "`: " & words & $count & unit &
+              " at `" & $width & " px` wide.",
+        )
+  let path_control = directory / control & ".html"
+  if expected.len == 0:
+    result.add Finding(
+      path: path_control,
+      message: "Control expects no fault of card of waves, so pick check proves nothing; got " &
+          "`0` expected.",
+    )
+  for (element, fault) in expected:
+    for width in widths:
+      if (element, fault, width) in seen: continue
+      result.add Finding(
+        path: path_control,
+        message: element & ": Check is blind at `" & $width & " px`, since control raised no `" &
+            fault & "` there; got none.",
       )
 
 

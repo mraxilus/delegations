@@ -15,6 +15,11 @@
 //     and keeps each whose child passes its inner edge by more than `SLACK_CLIP`. Driver derives
 //     widths from shell (`render.nim`), so this file holds no breakpoint. Viewport returns to
 //     what it was, so reads after see page as before.
+//   Card of waves that selects is label of class `node` inside `.waves`, for its `pick-` box.
+//     Read sets each width, clicks each card drawn on each tab with mouse, as reader does, and
+//     keeps each whose click scrolls page more than `SLACK_SCROLL`. Click lands near inner
+//     corner of card, clear of link its citation holds. Box clears, and page scrolls back,
+//     before next card.
 
 import type { Page } from '@playwright/test';
 
@@ -24,8 +29,14 @@ export const GAP_MIN = 4;
 /** Most CSS pixels child may pass inner edge of box before box reads as clipping it; rounding. */
 export const SLACK_CLIP = 0.5;
 
+/** Most CSS pixels page may scroll on click of card before click reads as moving it; rounding. */
+export const SLACK_SCROLL = 0.5;
+
 /** Height of viewport while widths are read, in CSS pixels; height wraps nothing. */
 const HEIGHT_READ = 900;
+
+/** CSS pixels from inner corner of card where click lands, past border and radius of corner. */
+const INSET_CLICK = 6;
 
 /** One pair of blocks of card that stand closer than `GAP_MIN`. */
 export interface Crowded {
@@ -40,6 +51,14 @@ export interface Clipped {
   holds: string;
   width: number;
   overflow: number;
+}
+
+/** One card of waves whose click scrolls page, at one width. */
+export interface Picked {
+  element: string;
+  holds: string;
+  width: number;
+  scrolled: number;
 }
 
 /** Read every pair of blocks of card that stand closer than `GAP_MIN`, on each tab of page. */
@@ -151,4 +170,77 @@ export async function readClipped(page: Page, widths: number[]): Promise<Clipped
   }
   if (viewport !== null) await page.setViewportSize(viewport);
   return clipped;
+}
+
+/** Read every card of waves whose click scrolls page, at each width, on each tab of page. */
+export async function readPicked(page: Page, widths: number[]): Promise<Picked[]> {
+  const viewport = page.viewportSize();
+  const picked: Picked[] = [];
+  const tabs = page.locator('nav.tabs input[type="radio"]');
+  const count_tabs = await tabs.count();
+  const checked = await tabs.evaluateAll((inputs) =>
+    inputs.findIndex((input) => (input as HTMLInputElement).checked));
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: HEIGHT_READ });
+    for (let tab = 0; tab < Math.max(count_tabs, 1); tab += 1) {
+      if (count_tabs > 0) await tabs.nth(tab).evaluate((input) => {
+        (input as HTMLInputElement).checked = true;
+      });
+      const cards = page.locator('.waves label.node[for]');
+      const count = await cards.count();
+      for (let k = 0; k < count; k += 1) {
+        const card = cards.nth(k);
+        if (!(await card.isVisible())) continue;
+
+        // Bring card into view, then aim at its inner corner, where no link stands.
+        await card.scrollIntoViewIfNeeded();
+        const box = await card.boundingBox();
+        if (box === null) continue;
+        const point: [number, number] =
+          [box.x + box.width - INSET_CLICK, box.y + box.height - INSET_CLICK];
+        const before = await card.evaluate((element, [x, y]) => {
+          const hit = document.elementFromPoint(x, y);
+          if (hit === null || !element.contains(hit) || hit.closest('a') !== null) {
+            throw new Error('Click lands inside card, clear of its link; got ' +
+              `\`${hit?.tagName.toLowerCase() ?? 'nothing'}\` at \`${x}, ${y}\`.`);
+          }
+          return window.scrollY;
+        }, point);
+
+        // Click as reader does, then read scroll.
+        await page.mouse.click(...point);
+        const read = await card.evaluate((element, [y_before, width_read, slack]) => {
+          const scrolled = Math.round(window.scrollY - y_before);
+          if (Math.abs(scrolled) <= slack) return null;
+          const classes = (element.getAttribute('class') ?? '').split(/\s+/)
+            .filter((word) => word.length > 0).map((word) => `.${word}`).join('');
+          const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+          const words: string[] = [];
+          for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+            words.push(node.textContent ?? '');
+          }
+          return {
+            element: `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}` +
+              classes,
+            holds: words.join(' ').replace(/\s+/g, ' ').trim().slice(0, 48),
+            width: width_read,
+            scrolled,
+          };
+        }, [before, width, SLACK_SCROLL] as [number, number, number]);
+        if (read !== null) picked.push(read);
+
+        // Clear box and scroll back, so next card reads page as it was.
+        await card.evaluate((element, y_before) => {
+          const input = document.getElementById(element.getAttribute('for') ?? '');
+          if (input instanceof HTMLInputElement) input.checked = false;
+          window.scrollTo(0, y_before);
+        }, before);
+      }
+    }
+  }
+  if (checked >= 0) await tabs.nth(checked).evaluate((input) => {
+    (input as HTMLInputElement).checked = true;
+  });
+  if (viewport !== null) await page.setViewportSize(viewport);
+  return picked;
 }

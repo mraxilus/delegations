@@ -6,5 +6,9 @@
   "boxes": [
     {"id": "clipped", "is_clipped": true},
     {"id": "fitted", "is_clipped": false}
+  ],
+  "picks": [
+    {"id": "scrolling", "is_scrolling": true},
+    {"id": "kept"}
   ]
 }

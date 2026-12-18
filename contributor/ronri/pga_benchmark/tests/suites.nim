@@ -4698,7 +4698,7 @@ suiteInProc "Internal: Render":
   test "control fixture expects one crowded card, and its page writes each card it names":
     let
       cards = cards(parseJson(fixture))
-      body = bodyControl(cards, boxes(parseJson(fixture)))
+      body = bodyControl(cards, boxes(parseJson(fixture)), picks(parseJson(fixture)))
     check crowdedExpected(cards).len > 0  # control proves something
     check cards.anyIt(not it.is_crowded)  # one card keeps margins of shell, unexpected
     for card in cards:
@@ -4711,14 +4711,31 @@ suiteInProc "Internal: Render":
   test "control fixture expects one clipped box, and its page writes each box it names":
     let
       boxes = boxes(parseJson(fixture))
-      body = bodyControl(cards(parseJson(fixture)), boxes)
+      body = bodyControl(cards(parseJson(fixture)), boxes, picks(parseJson(fixture)))
     check clippedExpected(boxes).len > 0  # control proves something
     check boxes.anyIt(not it.is_clipped)  # one box takes height of what it holds, unexpected
     for box in boxes:
       check ("<div class=\"node\" id=\"" & box.id & "\"") in body  # each box on page, by id
       check clippedExpected(boxes).contains("div#" & box.id & ".node") == box.is_clipped
     check body.count("height: 24px") == boxes.countIt(it.is_clipped)  # clipped alone stands low
-    check body.count("<div class=\"waves\">") == 1  # boxes inside `.waves`, as harness selects
+    check body.count("<div class=\"waves\">") == 2  # boxes, then cards, each inside `.waves`
+
+
+  test "control fixture expects card of waves that scrolls, and its page writes each card":
+    let
+      picks = picks(parseJson(fixture))
+      body = bodyControl(cards(parseJson(fixture)), boxes(parseJson(fixture)), picks)
+    check pickedExpected(picks).len > 0  # control proves something
+    check picks.anyIt(not it.is_scrolling)
+      # one card raises nothing, so read that raises every card raises it too
+    for pick in picks:
+      check ("<label class=\"node\" id=\"" & pick.id & "\" for=\"pick-" & pick.id & "\"") in body
+        # each card on page, by id, selecting its own box
+      check pickedExpected(picks).contains(("label#" & pick.id & ".node", "scrolled")) ==
+          pick.is_scrolling
+    check body.count("top: 4000px") == picks.countIt(it.is_scrolling)  # scrolling box alone far
+    check body.count("style=\"display: none\">") == picks.countIt(not it.is_scrolling)
+      # every other box takes `display: none`, as shell sets, so its focus scrolls nothing
 
 
   test "widths read are one past each breakpoint of shell, then narrowest phone":
@@ -4790,6 +4807,42 @@ suiteInProc "Internal: Render":
     check none.len == 1 and "proves nothing" in none[0].message  # vacuous control refused
 
 
+  test "card whose click scrolls page is finding, as Architect found on Proposals page (#1481)":
+    let
+      expected = @[("label#scrolling.node", "scrolled")]
+      picked = %*{
+        "proposals": [{"element": "label.node", "holds": "P08 Compound tables", "width": 380,
+            "scrolled": 1181}],
+        "control": [
+          {"element": "label#scrolling.node", "holds": "P00 Control", "width": 861,
+              "scrolled": 3100},
+          {"element": "label#scrolling.node", "holds": "P00 Control", "width": 380,
+              "scrolled": 3100}],
+      }
+    check checkPicked(picked, expected, [861, 380], "control", "h").mapIt(it.render) == @[
+      "h/proposals.html:0: label.node `P08 Compound tables`: Click on card of waves scrolls " &
+          "page; got `1181 px` at `380 px` wide.",
+    ]  # page's card is finding, control's expected card is not
+      # Found on Proposals page (#1481): click on card jumped down page.
+
+
+  test "picked control fault absent at one width is blind there, and one nobody expects is finding":
+    let
+      expected = @[("label#scrolling.node", "scrolled")]
+      once = %*{"control": [
+        {"element": "label#scrolling.node", "holds": "P00", "width": 861, "scrolled": 3100}]}
+      blind = checkPicked(once, expected, [861, 320], "control", "h")
+    check blind.len == 1 and "Check is blind at `320 px`" in blind[0].message  # width skipped
+    check "`scrolled`" in blind[0].message  # names fault read missed
+    let kept = %*{"control": [
+      {"element": "label#scrolling.node", "holds": "P00", "width": 320, "scrolled": 3100},
+      {"element": "label#kept.node", "holds": "P00", "width": 320, "scrolled": 40}]}
+    check checkPicked(kept, expected, [320], "control", "h").len == 1
+      # kept card raised, as card whose box shell hides would
+    let none = checkPicked(newJObject(), [], [320], "control", "h")
+    check none.len == 1 and "proves nothing" in none[0].message  # vacuous control refused
+
+
   test "page whose strings lack ASCII of its bar is finding, as #784 found the collector":
     let
       bar = VIEWS.mapIt(it[1]).join  # titles bar of every page draws, all ASCII
@@ -4808,18 +4861,18 @@ suiteInProc "Internal: Render":
   test "harness reads control of layout for layout alone, and of font faces for text alone":
     let pages = ["h/docket.html", "h/home.html"]
     check argumentsHarness(
-      "f/written.json", "b/crowded.json", "b/clipped.json", "h/control_render.html", [861, 320],
-      pages, some("f/control.html"),
+      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json",
+      "h/control_render.html", [861, 320], pages, some("f/control.html"),
     ) == @[
-      "f/written.json", "b/crowded.json", "b/clipped.json", "--widths", "861,320",
+      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "--widths", "861,320",
       "h/docket.html", "h/home.html",
       "--layout-only", "h/control_render.html", "--text-only", "f/control.html",
     ]  # each page read for both, control of layout never for text, so out of `written.json`
     check argumentsHarness(
-      "f/written.json", "b/crowded.json", "b/clipped.json", "h/control_render.html", [320],
-      pages, none(string),
+      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json",
+      "h/control_render.html", [320], pages, none(string),
     ) == @[
-      "f/written.json", "b/crowded.json", "b/clipped.json", "--widths", "320",
+      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "--widths", "320",
       "h/docket.html", "h/home.html", "--layout-only", "h/control_render.html",
     ]  # no control page of font faces, so `written.json` holds pages alone
 
@@ -4929,12 +4982,14 @@ suiteInProc "Internal: Driver":
     let
       start = verbs.find("proc renderedChecked(")
       body = verbs[start..<verbs.find("\n\n\n", start)]
-    check "PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, path_control, widths," in body
+    check "PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, path_control, widths," in body
       # arguments of `argumentsHarness`, held by `Internal: Render`
     check "widths = widthsNarrowest(text_shell)" in body  # widths come from shell pages ship
     check "checkCrowded(readDocument(PATH_CROWDED)" in body  # judge reads file harness writes
     check "readDocument(PATH_CLIPPED), clippedExpected(boxes), widths," in body
       # judge reads clipped file, held to control at each width harness read
+    check "readDocument(PATH_PICKED), pickedExpected(picks), widths," in body
+      # judge reads picked file, held to control at each width harness read
     check "checkWritten(readDocument(PATH_WRITTEN)" in body  # and holds file it writes for koch
 
 

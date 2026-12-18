@@ -115,6 +115,9 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   PATH_CLIPPED = BUILD / "clipped.json"
     ## Locate boxes of waves harness found clipping what they hold, page by page, as data
     ##   (`render.nim`).
+  PATH_PICKED = BUILD / "picked.json"
+    ## Locate cards of waves whose click harness found scrolling page, page by page, as data
+    ##   (`render.nim`).
   BUILD_FONT_FACES = BUILD / "font-faces"
     ## Name directory `koch drive` writes its control page into.
     ##   `koch drive` resolves what harness writes there too.
@@ -785,13 +788,14 @@ proc renderedChecked(
   ## Render every built page and control pages as publish host serves them.
   ##   Write what each page draws for `koch drive` to judge.
   ##   Judge where blocks of card touch, and where box of waves clips (`render.nim`).
+  ##   Judge where click on card of waves scrolls page.
   ##   Hold control to cards and boxes it expects.
   ##   Harness and browser are dispatcher's to ready, before `drive` reaches here.
 
   # Write each page, and control page of layout, as publish host serves it.
   let
     control = readDocument(PATH_CONTROL)
-    (cards, boxes) = (cards(control), boxes(control))
+    (cards, boxes, picks) = (cards(control), boxes(control), picks(control))
     text_shell = readFile(PATH_SHELL)
     widths = widthsNarrowest(text_shell)
   createDir BUILD_HOSTED
@@ -803,7 +807,7 @@ proc renderedChecked(
   let path_control = BUILD_HOSTED / CONTROL & ".html"
   writeFile(
     path_control,
-    hosted(assemble(text_shell, "Render Control", bodyControl(cards, boxes), font_faces)),
+    hosted(assemble(text_shell, "Render Control", bodyControl(cards, boxes, picks), font_faces)),
   )
 
   # Read control page of font faces where `koch drive` wrote one, and say where none stands.
@@ -813,11 +817,12 @@ proc renderedChecked(
     echo "No control page at ", PATH_CONTROL_FONT_FACES, ", which `koch drive` writes; ",
       PATH_WRITTEN, " holds pages alone."
 
-  # Render, then judge crowded and clipped files; `koch drive` judges written file after.
-  for path in [PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED]: removeFile path
+  # Render, then judge crowded, clipped and picked files; `koch drive` judges written file after.
+  for path in [PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED]: removeFile path
   let
     arguments = argumentsHarness(
-      PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, path_control, widths, paths, control_font_faces
+      PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, path_control, widths, paths,
+      control_font_faces,
     )
     code = runStatus("node", @[ENTRY_HARNESS] & arguments)
   if code != 0:
@@ -829,6 +834,7 @@ proc renderedChecked(
     checkClipped(
       readDocument(PATH_CLIPPED), clippedExpected(boxes), widths, CONTROL, BUILD_HOSTED
     ) &
+    checkPicked(readDocument(PATH_PICKED), pickedExpected(picks), widths, CONTROL, BUILD_HOSTED) &
     checkWritten(readDocument(PATH_WRITTEN), toSeq(built.keys), BUILD_HOSTED, PATH_WRITTEN)
 
 
