@@ -32,12 +32,15 @@
 ##     `drive` fails where they meet.
 ##   Cost: buses in one gap stand 6 px apart, so past five, at 1127 px and below, outer ones reach
 ##     cards.
-##   Bands give each base its own lane, apart from each base one selection shows beside it.
-##     Lanes stand 8 px apart, nearest 16 px from cards, so arrowhead has room to turn in.
-##     Cost: left side holds three lanes. Past three, bases share outer one, and `drive` fails
-##       where their links meet.
-##   Cost: bands of neighbourhood give dashed links three lanes at right; past three, links
-##     share lanes.
+##   Bands draw own links of selection at left. Each other link of its chain stands on side by
+##     its hops from selection: odd at left, even at right. So links of neighbouring hops part,
+##     as Architect ruled on #1481. Hops count links kept, shortest path first.
+##     Cost: bands draw each link twice, once on each side its selections need.
+##   Bands give each base its own lane on each side, apart from each base one selection shows
+##     beside it. Lanes stand 8 px apart, nearest 20 px from cards, so arrowhead has room to turn
+##     in. Gutter of 40 px on each side holds three lanes.
+##     Cost: past three, bases share outer lane, and `drive` fails where their links meet.
+##     Cost: gutters take 80 px of width from cards, at 860 px and below.
 ##   Cost: card names proposal by directory, as `Basis set forms`; whole title reads on hover.
 
 {.experimental: "strictFuncs".}
@@ -63,6 +66,8 @@ type  # Define layers of undecided proposals, and parts of figure drawn from the
     offset: int  ## Hold px off it, under half card, so `(key, offset)` orders heights.
   Arrow {.pure.} = enum  ## Define which end of horizontal piece of link carries arrowhead.
     None, Right, Left
+  Side {.pure.} = enum  ## Define side of bands link runs down.
+    Left, Right
   Box = object  ## Define one box of neighbourhood: proposal, or chip of proposals farther.
     members: seq[int]  ## Hold proposal of box, or each one chip folds, as index into layers.
     is_chip: bool  ## Tell whether box folds proposals farther than one link.
@@ -76,13 +81,10 @@ type  # Define layers of undecided proposals, and parts of figure drawn from the
 const  # Size heads of bands, in px; cards and gaps between them take theirs from `shell.html`.
   HEIGHT_HEAD = 36  ## Set height of head of band, rule included.
   GAP_BAND = 12  ## Set gap after last card of band, on top of `--gap-y`.
-  EDGE_LEFT = 40  ## Place left edge of cards, in px, as `.layers-bands > .node` of shell does.
-  LANE_INNER = 16  ## Set px from cards to nearest lane of bands, so arrowhead turns in.
+  GUTTER = 40  ## Set px between each side of bands and cards, as `.layers-bands > .node` does.
+  LANE_INNER = 20  ## Set px from cards to nearest lane of bands, so arrowhead has room to turn in.
   SPACING_LANE = 8  ## Set px between lanes on one side of bands.
-  COUNT_LANES_LEFT = 3  ## Set count of lanes `EDGE_LEFT` holds, nearest 16 px from cards.
-  EDGE_RIGHT = "100% - 24px"
-    ## Place right edge of cards; dashed lanes of neighbourhood stand right of it.
-  COUNT_LANES = 3  ## Set count of dashed lanes at right of bands of neighbourhood.
+  COUNT_LANES = 3  ## Set count of lanes each gutter holds, inside figure.
   SPACING_BUS = 6  ## Set px between buses that share one gap between columns.
   EXIT_ABOVE = 9  ## Set px over middle of card where links out leave, in columns.
   ENTRY_BELOW = 7  ## Set px under middle of card around which links in arrive, in columns.
@@ -91,6 +93,13 @@ const  # Size heads of bands, in px; cards and gaps between them take theirs fro
   SPACING_ENTRY_BAND = 9  ## Set px between links into one card, in bands.
   EXIT_LOW = 16  ## Set px above bottom of card where link out leaves, in bands.
   COUNT_NAMED = 2  ## Set most proposals chip names in words; past it, chip lists codes alone.
+
+
+# Validate lanes of bands stand inside their gutter.
+static:
+  doAssert LANE_INNER + SPACING_LANE * (COUNT_LANES - 1) < GUTTER,
+    "Outer lane should stand inside gutter; got `" & $(LANE_INNER + SPACING_LANE *
+        (COUNT_LANES - 1)) & " px` for gutter of `" & $GUTTER & " px`."
 
 
 func citeLinked*(proposal: Proposal, urls: Table[string, string]): string =
@@ -237,29 +246,24 @@ func htmlLinkColumns(
   result.add htmlHorizontal(into, xLeft(built.column), yLevel(entry), Arrow.Right, attributes)
 
 
-func htmlLinkLeft(top_base, top_built: Stack; lane, rank: int; attributes: string): string =
-  ## Draw link down lane `lane` at left of bands: out low from base, in high to one built.
-  ##   Link of rank `rank` among links into one card enters `SPACING_ENTRY_BAND` px under one
-  ##     before it. Each enters with its own arrowhead.
+func htmlLinkBand(
+  top_base, top_built: Stack; side: Side; lane, rank: int; attributes: string
+): string =
+  ## Draw link down lane `lane` on `side` of bands: out low from base, in high to one built.
+  ##   Link of rank `rank` among links into one card on its side enters `SPACING_ENTRY_BAND` px
+  ##     under one before it. Each enters with its own arrowhead.
   ##   Lane nearest card ranks first, so no two links into one card cross.
   let
-    (x, edge) = ($(EDGE_LEFT - LANE_INNER - SPACING_LANE * lane) & "px", $EDGE_LEFT & "px")
+    reach = $(GUTTER - LANE_INNER - SPACING_LANE * lane) & "px"  # Lane, from edge of figure.
+    (low, high, arrow) = case side
+      of Side.Left: (reach, $GUTTER & "px", Arrow.Right)
+      of Side.Right: ("100% - " & $GUTTER & "px", "100% - " & reach, Arrow.Left)
+    x = if side == Side.Left: low else: high
     y_out = yBand(top_base) & " + var(--card-h) - " & $EXIT_LOW & "px"
     y_in = yBand(top_built) & " + " & $(ENTRY_HIGH + SPACING_ENTRY_BAND * rank) & "px"
-  htmlHorizontal(x, edge, y_out, Arrow.None, attributes) &
+  htmlHorizontal(low, high, y_out, Arrow.None, attributes) &
       htmlVertical(x, y_out, y_in, attributes) &
-      htmlHorizontal(x, edge, y_in, Arrow.Right, attributes)
-
-
-func htmlLinkRight(top_base, top_built: Stack; lane: int; attributes: string): string =
-  ## Draw dashed link down lane `lane` at right of bands, into middle of each card.
-  let
-    x = EDGE_RIGHT & " + " & $(SPACING_BUS * (lane + 1)) & "px"
-    y_out = yBand(top_base) & " + var(--card-h) / 2"
-    y_in = yBand(top_built) & " + var(--card-h) / 2"
-  htmlHorizontal(EDGE_RIGHT, x, y_out, Arrow.None, attributes) &
-      htmlVertical(x, y_out, y_in, attributes) &
-      htmlHorizontal(EDGE_RIGHT, x, y_in, Arrow.Left, attributes)
+      htmlHorizontal(low, high, y_in, arrow, attributes)
 
 
 func offsetsBus(places: openArray[Place], links: openArray[(int, int)]): seq[(int, int)] =
@@ -320,7 +324,8 @@ func lanesBands(
   ##   `shown` lists, for each selection, links it draws on this side, as index into `links`.
   ##   Two bases meet where one selection draws links of both, and their runs down side overlap.
   ##     Run of base spans from its exit to lowest entry among links drawn.
-  ##   Base takes lowest lane no base it meets holds, top to bottom, up to `COUNT_LANES_LEFT`.
+  ##   Base takes lowest lane no base it meets holds, bottom to top, up to `COUNT_LANES`.
+  ##     So run that starts later stands nearer cards, and run nested in another crosses none.
   var meeting: HashSet[(int, int)]  # Pairs of bases, lower index first, that meet.
   for drawn in shown:
     var runs: Table[int, (int, int)]  # Base, to keys of its exit and its lowest entry.
@@ -333,33 +338,26 @@ func lanesBands(
       for b, run_b in runs:
         if a < b and run_a[0] < run_b[1] and run_b[0] < run_a[1]: meeting.incl (a, b)
   var lane_of: Table[int, int]
-  for base in links.mapIt((tops[it[0]].cards, it[0])).deduplicate.sorted.mapIt(it[1]):
+  for base in links.mapIt((tops[it[0]].cards, it[0])).deduplicate.sorted(
+    SortOrder.Descending
+  ).mapIt(it[1]):
     var lane = 0
-    while lane < COUNT_LANES_LEFT - 1 and toSeq(lane_of.pairs).anyIt(it[1] == lane and
+    while lane < COUNT_LANES - 1 and toSeq(lane_of.pairs).anyIt(it[1] == lane and
         (min(base, it[0]), max(base, it[0])) in meeting): inc lane
     lane_of[base] = lane
   links.mapIt(lane_of[it[0]])
 
 
-func lanesRight(tops: openArray[Stack], links: openArray[(int, int)]): seq[int] =
-  ## Give each link lane at right of bands, so links of bases whose spans meet take others.
-  ##   Spans of one base share its lane; past `COUNT_LANES` overlapping spans, lanes repeat.
-  ##   Cards above order boxes, since each box is one card.
-  var spans: Table[int, (int, int)]  # Base, to cards above it and above lowest box it reaches.
-  for (base, built) in links:
-    let span = spans.getOrDefault(base, (tops[base].cards, tops[base].cards))
-    spans[base] = (span[0], max(span[1], tops[built].cards))
-  var
-    lane_of: Table[int, int]
-    ends = newSeq[int](COUNT_LANES)
-  for base in toSeq(spans.keys).mapIt((spans[it][0], it)).sorted.mapIt(it[1]):
-    var lane = 0
-    for at in 0..<COUNT_LANES:
-      if ends[at] < ends[lane]: lane = at
-      if ends[at] < spans[base][0]: (lane = at; break)
-    lane_of[base] = lane
-    ends[lane] = spans[base][1]
-  links.mapIt(lane_of[it[0]])
+func hopsLinks(count: int; links: openArray[(int, int)]): seq[seq[int]] =
+  ## Count least links from each proposal down to each other, at `[a][b]`; `count` where none.
+  ##   `count` passes any path, since path visits each proposal once.
+  result = newSeqWith(count, newSeqWith(count, count))
+  for index in 0..<count: result[index][index] = 0
+  for (base, built) in links: result[base][built] = 1
+  for middle in 0..<count:
+    for a in 0..<count:
+      for b in 0..<count:
+        result[a][b] = min(result[a][b], result[a][middle] + result[middle][b])
 
 
 
@@ -456,22 +454,41 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
         htmlName(proposal, citeLinked(proposal, urls)) &
         "<span class=\"chips\">" & htmlChips(proposals, proposal) & "</span></label>"
 
+  func dashed(names: openArray[string]; chosen: openArray[int]): string =
+    ## Name proposals that draw link dashed, as attribute; empty where none does.
+    if chosen.len > 0: " data-dashed=\"" & chosen.mapIt(names[it]).join(" ") & "\"" else: ""
+
   # Name each link, base first, and give it proposals that draw it.
   #   Its ends draw it solid, and each other one whose chain holds it draws it dashed.
+  #   In bands, side holds each one that draws it there: ends and odd hops left, even right.
+  let hops = hopsLinks(count, layers.links)
   var
-    attributes: seq[string]
-    shown = newSeq[seq[int]](count)  # Selection, to links it draws.
+    attributes, lefts, rights: seq[string]
+    shown_left, shown_right = newSeq[seq[int]](count)  # Selection, to links it draws there.
   for at, (base, built) in layers.links:
-    let chained = toSeq(0..<count).filterIt(it != base and it != built and
-        (layers.is_under[built][it] or layers.is_under[it][base]))
-    attributes.add " data-link=\"" & names[base] & " " & names[built] & "\" data-solid=\"" &
-        names[base] & " " & names[built] & "\"" & (if chained.len == 0: "" else: " data-dashed=\"" &
-        chained.mapIt(names[it]).join(" ") & "\"")
-    for selection in @[base, built] & chained: shown[selection].add at
+    let
+      chained = toSeq(0..<count).filterIt(it != base and it != built and
+          (layers.is_under[built][it] or layers.is_under[it][base]))
+      odd = chained.filterIt(min(hops[built][it], hops[it][base]) mod 2 == 0)
+      even = chained.filterIt(min(hops[built][it], hops[it][base]) mod 2 == 1)
+      named = " data-link=\"" & names[base] & " " & names[built] & "\" data-solid=\"" &
+          names[base] & " " & names[built] & "\""
+    attributes.add named & dashed(names, chained)
+    lefts.add named & dashed(names, odd)
+    rights.add (if even.len == 0: "" else: " data-link=\"" & names[base] & " " & names[built] &
+        "\"" & dashed(names, even))
+    for selection in @[base, built] & odd: shown_left[selection].add at
+    for selection in even: shown_right[selection].add at
   let
-    lanes = lanesBands(tops, layers.links, shown)
-    ranks = ranksEntry(toSeq(0..<lanes.len).mapIt((lanes[it], tops[layers.links[it][0]].cards)),
-        layers.links)
+    lanes_left = lanesBands(tops, layers.links, shown_left)
+    lanes_right = lanesBands(tops, layers.links, shown_right)
+    ranks_left = ranksEntry(
+      toSeq(0..<layers.links.len).mapIt((lanes_left[it], tops[layers.links[it][0]].cards)),
+      layers.links,
+    )
+    right = toSeq(0..<layers.links.len).filterIt(rights[it].len > 0)
+    ranks_right = ranksEntry(right.mapIt((lanes_right[it], tops[layers.links[it][0]].cards)),
+        right.mapIt(layers.links[it]))
 
   # Draw columns: heads, links under cards, then cards.
   result = "<div class=\"layers overview\"><div class=\"layers-columns\" style=\"--columns: " &
@@ -487,14 +504,21 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
     result.add card.replace("@POSITION@", "--column: " & $places[index].column & "; --row: " &
         $places[index].row)
 
-  # Draw bands: each link down lane of its base at left.
+  # Draw bands: each link down lane of its base at left, and at right where selection needs it.
   result.add "</div><div class=\"layers-bands\" style=\"height: calc(" & yBand(bottom) &
       " - var(--gap-y))\">"
   for (layer, top) in heads:
     let words = if layer == 0: "needs nothing" else: "after layer " & $(layer - 1)
     result.add htmlHead(layer, words, "top: calc(" & yBand(top) & ")")
   for at, (base, built) in layers.links:
-    result.add htmlLinkLeft(tops[base], tops[built], lanes[at], ranks[at][0], attributes[at])
+    result.add htmlLinkBand(
+      tops[base], tops[built], Side.Left, lanes_left[at], ranks_left[at][0], lefts[at]
+    )
+  for at, link in right:
+    let (base, built) = layers.links[link]
+    result.add htmlLinkBand(
+      tops[base], tops[built], Side.Right, lanes_right[link], ranks_right[at][0], rights[link]
+    )
   for index, card in cards:
     result.add card.replace("@POSITION@", "top: calc(" & yBand(tops[index]) & ")")
   result.add "</div></div>"
@@ -575,10 +599,14 @@ func htmlLayersAround*(
     every = links & farther
     offsets = offsetsBus(places, every)
     entries = offsetsEntry(places, every, offsets)
-    lanes = lanesRight(tops, farther)
     lanes_left = lanesBands(tops, links, [toSeq(0..<links.len)])
-    ranks = ranksEntry(toSeq(0..<links.len).mapIt((lanes_left[it], tops[links[it][0]].cards)),
-        links)
+    lanes_right = lanesBands(tops, farther, [toSeq(0..<farther.len)])
+    ranks_left = ranksEntry(
+      toSeq(0..<links.len).mapIt((lanes_left[it], tops[links[it][0]].cards)), links
+    )
+    ranks_right = ranksEntry(
+      toSeq(0..<farther.len).mapIt((lanes_right[it], tops[farther[it][0]].cards)), farther
+    )
 
   func htmlBox(
     proposals: openArray[Proposal]; layers: Layers; box: Box; is_this: bool;
@@ -640,9 +668,13 @@ func htmlLayersAround*(
   for (layer, top) in heads:
     result.add htmlHead(layer, wordsColumn(boxes, layer, bases), "top: calc(" & yBand(top) & ")")
   for at, (base, built) in links:
-    result.add htmlLinkLeft(tops[base], tops[built], lanes_left[at], ranks[at][0], "")
+    result.add htmlLinkBand(
+      tops[base], tops[built], Side.Left, lanes_left[at], ranks_left[at][0], ""
+    )
   for at, (base, built) in farther:
-    result.add htmlLinkRight(tops[base], tops[built], lanes[at], " data-farther")
+    result.add htmlLinkBand(
+      tops[base], tops[built], Side.Right, lanes_right[at], ranks_right[at][0], " data-farther"
+    )
   for at, box in shown:
     result.add box.replace("@POSITION@", "top: calc(" & yBand(tops[at]) & ")")
   result.add "</div></div>"

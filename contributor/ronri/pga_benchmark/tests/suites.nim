@@ -4030,12 +4030,34 @@ suiteInProc "Internal: Proposal list":
     check overview.count("0 * var(--step-y) + var(--card-h) / 2 + 13px)\"></i>") == 1
       # P03 arrives from above, so enters P06 higher than P05, which skips in from below
     check "<i class=\"segment v\" data-link=\"p5 p6\" data-solid=\"p5 p6\" style=\"left: " &
-        "calc(16px);" in overview  # P05 meets P01 in chain of P06, so takes second lane
-    check "<i class=\"segment v\" data-link=\"p3 p6\" data-solid=\"p3 p6\" data-dashed=\"p1 p2\" " &
-        "style=\"left: calc(24px);" in overview  # P03 takes lane nearest cards, 16 px out
-    check overview.count("4 * var(--step-y) + 16px)\"></i>") == 1  # P03 enters P06 first in bands
-    check overview.count("4 * var(--step-y) + 25px)\"></i>") == 1
-      # P05 enters 9 px under it, since lane of P03 stands nearer cards
+        "calc(12px);" in overview  # P05 meets P01 in chain of P06, so takes second lane
+    check "<i class=\"segment v\" data-link=\"p3 p6\" data-solid=\"p3 p6\" data-dashed=\"p1\" " &
+        "style=\"left: calc(20px);" in overview  # P03 takes lane nearest cards, 20 px out
+    check "data-link=\"p3 p6\" data-solid=\"p3 p6\" data-dashed=\"p1\" style=\"left: calc(20px); " &
+        "width: calc((40px) - (20px)); top: calc(180px + 4 * var(--step-y) + " &
+        "16px)" in overview  # P03 enters P06 first in bands, since its lane stands nearer cards
+    check "data-link=\"p5 p6\" data-solid=\"p5 p6\" style=\"left: calc(12px); width: " &
+        "calc((40px) - (12px)); top: calc(180px + 4 * var(--step-y) + " &
+        "25px)" in overview  # P05 enters 9 px under it
+
+
+  test "bands draw chain of selection on sides by hops: own and odd at left, even at right":
+    let
+      overview = htmlLayers(chain & listed(6, bases = @[3]), urls)
+      bands = overview[overview.find("<div class=\"layers-bands\"")..^1]
+    check "data-link=\"p1 p2\" data-solid=\"p1 p2\" data-dashed=\"p6\" style=" in bands
+      # three hops from P06, so at left beside own link of P01 and P02, as #1481D1 rules
+    check "data-link=\"p1 p2\" data-dashed=\"p3\" style=" in bands  # two hops from P03: at right
+    check "data-link=\"p2 p3\" data-dashed=\"p1 p6\" style=" in bands
+      # two hops from P01 down and from P06 up, so at right
+    check "data-link=\"p2 p3\" data-solid=\"p2 p3\" style=" in bands  # own link alone at left
+    check "<i class=\"segment v\" data-link=\"p1 p2\" data-dashed=\"p3\" style=\"left: " &
+        "calc(100% - 20px);" in bands  # lane at right stands 20 px off cards, so arrowhead turns in
+    check "<i class=\"segment h arrow-left\" data-link=\"p1 p2\" data-dashed=\"p3\" style=" in bands
+      # link at right enters its card leftward, with own arrowhead
+    check overview.count("data-dashed=\"p3\"") == 3  # link of P01 and P02, at right in bands alone
+    check "data-link=\"p1 p2\" data-solid=\"p1 p2\" data-dashed=\"p3 p6\" style=" in overview
+      # columns draw it once, dashed for both
 
 
   test "neighbourhood draws proposals one link away, and folds farther ones into chip":
