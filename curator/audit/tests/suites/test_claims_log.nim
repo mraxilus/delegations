@@ -1665,7 +1665,7 @@ suite "Log of claims":
     removeDir(busy)
 
 
-  test "push of work branch waits while rows of its project wait outside tree (#1491D4)":
+  test "push of work branch waits while rows of its project wait outside tree (#1491)":
     # Push hook asks for `koch claims`, so rows ride in next push of current pull request.
     #   Domain: no file; branch of each role, of other contributor, and checkout outside grammar.
     #     Rows of three projects, so count of each branch reads which it takes.

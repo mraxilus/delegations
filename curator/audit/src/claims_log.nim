@@ -1034,7 +1034,8 @@ func pathLog*(branch: string): string =
 func projectBranch*(branch: string): string =
   ## Read project rows of branch belong to: role string of branch that names role, else `curator`.
   ##   Rest branch names role too, so rows of resting delegate keep its project (`D4 a` of #1491).
-  ##   Root curator alone keeps checkout that names no role (CURATOR.md, Branch and commits).
+  ##   Detached checkout names no role, and root curator keeps it so on purpose (CURATOR.md, Branch
+  ##       and commits).
   ##     Tool branch (`claude/...`) names none either, so its rows take `curator` too.
   let parsed = branch.parseBranchRole
   if parsed.isSome: parsed.get.nameRole else: CURATOR
@@ -1095,6 +1096,8 @@ proc appendClaims*(root, branch, waiting: string; claims: openArray[Claim]): int
 func projectLine(line: string): string =
   ## Read project of row of log text: quoted value after first `project: "` of line, else empty.
   ##   Field comes before `text`, which alone holds prose, so first such mark opens field.
+  ##   Empty project marks row of no writer here, since `projectBranch` gives `curator` at least.
+  ##     No branch takes such row, so it waits until hand removes it.
   let at = line.find(FIELD_PROJECT)
   if at < 0: return
   let
