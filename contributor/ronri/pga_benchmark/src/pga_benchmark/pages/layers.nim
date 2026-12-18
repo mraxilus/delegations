@@ -4,11 +4,11 @@
 ##     as columns, left to right. Row orders proposals of one layer by number.
 ##   Link joins base to proposal that builds on it. Link that longer chain implies is left out,
 ##     as P03 on P04, so figure draws each order once.
-##   Overview, on Proposals page, draws no link at rest. Selected proposal draws its own links
-##     alone, to bases and dependents one link away. Architect asked so on #1481. Proposal is
-##     selected where its `pick-` box is checked (`listing.nim`). It marks what it needs and what
-##     it blocks, and fades every other card. One rule set per proposal does it, so interaction
-##     stays CSS, as page's picks are.
+##   Overview, on Proposals page, draws no link at rest. Selected proposal draws its chain: each
+##     link on path through it, up and down. Its own links, which touch it, are solid, and rest
+##     dashed. Architect ruled so on #1481. Proposal is selected where its `pick-` box is checked
+##     (`listing.nim`). It marks what it needs and what it blocks, and fades every other card.
+##     One rule set per proposal does it, so interaction stays CSS, as page's picks are.
 ##   Each piece of link names its link in `data-link`, base first. So `drive` tells two links that
 ##     run along one line apart (`render.nim`).
 ##   Proposal page draws neighbourhood: bases and dependents one link away, each in column of its
@@ -456,15 +456,20 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
         htmlName(proposal, citeLinked(proposal, urls)) &
         "<span class=\"chips\">" & htmlChips(proposals, proposal) & "</span></label>"
 
-  # Name each link, base first, and give it proposals that draw it: its ends alone.
-  let solid = layers.links.mapIt(" data-link=\"" & names[it[0]] & " " & names[it[1]] &
-      "\" data-solid=\"" & names[it[0]] & " " & names[it[1]] & "\"")
-  var own = newSeq[seq[int]](count)  # Selection, to links it draws.
+  # Name each link, base first, and give it proposals that draw it.
+  #   Its ends draw it solid, and each other one whose chain holds it draws it dashed.
+  var
+    attributes: seq[string]
+    shown = newSeq[seq[int]](count)  # Selection, to links it draws.
   for at, (base, built) in layers.links:
-    own[base].add at
-    own[built].add at
+    let chained = toSeq(0..<count).filterIt(it != base and it != built and
+        (layers.is_under[built][it] or layers.is_under[it][base]))
+    attributes.add " data-link=\"" & names[base] & " " & names[built] & "\" data-solid=\"" &
+        names[base] & " " & names[built] & "\"" & (if chained.len == 0: "" else: " data-dashed=\"" &
+        chained.mapIt(names[it]).join(" ") & "\"")
+    for selection in @[base, built] & chained: shown[selection].add at
   let
-    lanes = lanesBands(tops, layers.links, own)
+    lanes = lanesBands(tops, layers.links, shown)
     ranks = ranksEntry(toSeq(0..<lanes.len).mapIt((lanes[it], tops[layers.links[it][0]].cards)),
         layers.links)
 
@@ -476,7 +481,7 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
     result.add htmlHead(layer, words, "--column: " & $layer)
   for at, (base, built) in layers.links:
     result.add htmlLinkColumns(
-      places[base], places[built], offsets[at][0], offsets[at][1], entries[at], solid[at]
+      places[base], places[built], offsets[at][0], offsets[at][1], entries[at], attributes[at]
     )
   for index, card in cards:
     result.add card.replace("@POSITION@", "--column: " & $places[index].column & "; --row: " &
@@ -489,12 +494,12 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
     let words = if layer == 0: "needs nothing" else: "after layer " & $(layer - 1)
     result.add htmlHead(layer, words, "top: calc(" & yBand(top) & ")")
   for at, (base, built) in layers.links:
-    result.add htmlLinkLeft(tops[base], tops[built], lanes[at], ranks[at][0], solid[at])
+    result.add htmlLinkLeft(tops[base], tops[built], lanes[at], ranks[at][0], attributes[at])
   for index, card in cards:
     result.add card.replace("@POSITION@", "top: calc(" & yBand(tops[index]) & ")")
   result.add "</div></div>"
 
-  # Mark what each selected proposal reaches, then draw its own links.
+  # Mark what each selected proposal reaches, then draw its chain: rest dashed, own links solid.
   var rules: seq[string]
   for proposal in layers.proposals:
     let (picked, name) = ("body:has(#" & idPick(proposal) & ":checked) .layers ", proposal.name)
@@ -502,6 +507,7 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
     rules.add picked & "[data-needed-by~=\"" & name & "\"]{border-style:dashed;" &
         "border-color:var(--bound)}"
     rules.add picked & "[data-blocked-by~=\"" & name & "\"]{background:var(--bound-wash)}"
+    rules.add picked & "[data-dashed~=\"" & name & "\"]{display:block;border-style:dashed}"
     rules.add picked & "[data-solid~=\"" & name & "\"]{display:block}"
   result.add "<style>" & rules.join("") & "</style>"
 

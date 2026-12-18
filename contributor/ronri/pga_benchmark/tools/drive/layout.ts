@@ -18,10 +18,10 @@
 //   Card of layers that selects is label of class `node` inside `.layers`, for its `pick-` box.
 //     Read sets each width driver names for it, clicks each card drawn on each tab with mouse,
 //     as reader does, and keeps each whose click scrolls page more than `SLACK_SCROLL`. It also
-//     keeps each that then shows piece of link whose `data-solid` names other cards alone, or
-//     hides piece that names it. Pieces of layout `@media` hides are not read. Click lands near
-//     inner corner of card, clear of link its citation holds. Box clears, and page scrolls back,
-//     before next card.
+//     keeps each that then shows piece of link that neither `data-solid` nor `data-dashed` names
+//     it in, or hides piece that either names it in. Pieces of layout `@media` hides are not
+//     read. Click lands near inner corner of card, clear of link its citation holds. Box clears,
+//     and page scrolls back, before next card.
 //   Read also counts each pair of pieces shown that run along one line and belong to links of two
 //     sources. Piece names its link in `data-link`, base first. Pair runs along one line where both
 //     pieces run one way, their axes stand within `SLACK_LINE`, and their spans overlap or stand
@@ -191,8 +191,9 @@ export async function readClipped(page: Page, widths: number[]): Promise<Clipped
   return clipped;
 }
 
-/** Read every card of layers whose click scrolls page, shows piece of link of other cards, hides
- *  piece of its own, or shows links of two sources along one line, at each width, on each tab. */
+/** Read every card of layers whose click scrolls page, shows piece of link outside its chain,
+ *  hides piece of its chain, or shows links of two sources along one line, at each width, on each
+ *  tab. */
 export async function readPicked(page: Page, widths: number[]): Promise<Picked[]> {
   const viewport = page.viewportSize();
   const picked: Picked[] = [];
@@ -241,7 +242,8 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
             const layout = piece.closest('.layers-columns, .layers-bands');
             if (layout !== null && getComputedStyle(layout).display === 'none') continue;
             const is_shown = getComputedStyle(piece).display !== 'none';
-            const is_own = (piece.getAttribute('data-solid') ?? '').split(/\s+/).includes(name);
+            const is_own = ['data-solid', 'data-dashed'].some((attribute) =>
+              (piece.getAttribute(attribute) ?? '').split(/\s+/).includes(name));
             if (is_shown && !is_own) foreign += 1;
             if (!is_shown && is_own) missing += 1;
             const link = piece.getAttribute('data-link');

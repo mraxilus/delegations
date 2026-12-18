@@ -15,10 +15,12 @@
 ##     Cost: layout `@media` would add between them goes unclicked.
 ##     Click at five widths took harness 79 to 82 s per run, and at two 49 s (measured, Dec 2026).
 ##     It writes each card whose click scrolls page.
-##     It writes each card that then shows piece of link of other cards alone, or hides its own.
+##     It writes each card that then shows piece of link outside its chain, or hides one of its
+##       chain. Piece names selections that draw it in `data-solid` and `data-dashed`.
 ##     It writes each card that then runs links of two sources along one line.
 ##       Eye reads them as one link (Architect, on #1481). Piece names its link in `data-link`.
-##     Card stays where reader clicked it, and draws its own links alone (Architect, on #1481).
+##     Card stays where reader clicked it, and draws its chain, own links solid (Architect, on
+##       #1481).
 ##   Verdict on font faces is not here. Harness writes what each page draws, and font faces it
 ##     ships, into `build/font-faces/written.json`. `koch drive` judges that file
 ##     (`font_stacks.nim` of curator; CONTRIBUTOR.md, Pages and assets). Harness reads control
@@ -327,9 +329,9 @@ func checkPicked*(
   ##     Control absent from it raised nothing, so each expected is blind at each width.
   const faults = [
     ("scrolled", "Click on card of layers scrolls page; got `", " px`"),
-    ("foreign", "Selected card of layers shows pieces of links of other cards alone; got `",
+    ("foreign", "Selected card of layers shows pieces of links outside its chain; got `",
         "` pieces"),
-    ("missing", "Selected card of layers hides pieces of its own links; got `", "` pieces"),
+    ("missing", "Selected card of layers hides pieces of links of its chain; got `", "` pieces"),
     ("overlapping", "Selected card of layers runs links of two sources along one line; got `",
         "` pairs"),
   ]

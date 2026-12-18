@@ -3992,7 +3992,7 @@ suiteInProc "Internal: Proposal list":
     check layers.is_under[0][4] and not layers.is_under[3][4]  # reach closes over chains alone
 
 
-  test "overview draws each card in both layouts, and each link for selection of its ends alone":
+  test "overview draws each card in both layouts, and chain of selection, its own links solid":
     let overview = htmlLayers(chain, urls)
     check overview.count("class=\"node\"") == 8  # four undecided, once in each layout
     check overview.count("<label class=\"node\" for=\"pick-p1\" title=\"P01: Title 1\"") == 2
@@ -4005,13 +4005,18 @@ suiteInProc "Internal: Proposal list":
     check "top: calc(0px + 0 * var(--step-y))\">" in overview  # first band starts at top
     check "top: calc(36px + 1 * var(--step-y))\">" in overview
       # P02 under head and one card, which shell sizes by width
-    check "<i class=\"segment h arrow-right\" data-link=\"p1 p2\" data-solid=\"p1 p2\" style=" in
-        overview  # entry carries arrowhead; link named, and drawn by its ends
+    check "<i class=\"segment h arrow-right\" data-link=\"p1 p2\" data-solid=\"p1 p2\" " in
+        overview  # entry carries arrowhead; link named, and drawn solid by its ends
     check overview.count("<i class=\"segment") == overview.count(" data-link=\"")
       # each piece names its link, so `drive` tells two links of one line apart
-    check "data-dashed" notin overview  # no link drawn for selection of another, as #1481 asks
+    check "data-link=\"p1 p2\" data-solid=\"p1 p2\" data-dashed=\"p3\" style=" in overview and
+        "data-link=\"p2 p3\" data-solid=\"p2 p3\" data-dashed=\"p1\" style=" in overview
+      # chain of P03 holds link of P01, and chain of P01 link of P03, dashed as #1481D1 rules
+    check "data-dashed=\"p5" notin overview  # P05 alone holds no chain
     check "body:has(#pick-p1:checked) .layers [data-solid~=\"p1\"]{display:block}" in overview
-    check overview.count("[data-solid~=\"p1\"]") == 1  # one rule draws links of P01
+    check "body:has(#pick-p1:checked) .layers [data-dashed~=\"p1\"]{display:block;" &
+        "border-style:dashed}" in overview
+    check overview.count("[data-solid~=\"p1\"]") == 1  # one rule draws own links of P01
     check htmlLayers([listed(1, "implemented")], urls) == ""  # nothing undecided, nothing drawn
 
 
@@ -4024,13 +4029,13 @@ suiteInProc "Internal: Proposal list":
     check overview.count("0 * var(--step-y) + var(--card-h) / 2 + 1px)\"></i>") == 1
     check overview.count("0 * var(--step-y) + var(--card-h) / 2 + 13px)\"></i>") == 1
       # P03 arrives from above, so enters P06 higher than P05, which skips in from below
-    check "<i class=\"segment v\" data-link=\"p3 p6\" data-solid=\"p3 p6\" style=\"left: " &
-        "calc(16px);" in overview  # P03 meets P05 beside P06, so takes second lane
     check "<i class=\"segment v\" data-link=\"p5 p6\" data-solid=\"p5 p6\" style=\"left: " &
-        "calc(24px);" in overview  # P05 takes lane nearest cards, 16 px out
-    check overview.count("4 * var(--step-y) + 16px)\"></i>") == 1  # P05 enters P06 first in bands
+        "calc(16px);" in overview  # P05 meets P01 in chain of P06, so takes second lane
+    check "<i class=\"segment v\" data-link=\"p3 p6\" data-solid=\"p3 p6\" data-dashed=\"p1 p2\" " &
+        "style=\"left: calc(24px);" in overview  # P03 takes lane nearest cards, 16 px out
+    check overview.count("4 * var(--step-y) + 16px)\"></i>") == 1  # P03 enters P06 first in bands
     check overview.count("4 * var(--step-y) + 25px)\"></i>") == 1
-      # P03 enters 9 px under it, since lane of P05 stands nearer cards
+      # P05 enters 9 px under it, since lane of P03 stands nearer cards
 
 
   test "neighbourhood draws proposals one link away, and folds farther ones into chip":
@@ -4873,9 +4878,9 @@ suiteInProc "Internal: Render":
       }
     check checkPicked(picked, expected, [1128], "control", "h").mapIt(it.render) == @[
       "h/proposals.html:0: label.node `P04 Basis set forms`: Selected card of layers shows " &
-          "pieces of links of other cards alone; got `9` pieces at `1128 px` wide.",
+          "pieces of links outside its chain; got `9` pieces at `1128 px` wide.",
       "h/proposals.html:0: label.node `P04 Basis set forms`: Selected card of layers hides " &
-          "pieces of its own links; got `2` pieces at `1128 px` wide.",
+          "pieces of links of its chain; got `2` pieces at `1128 px` wide.",
     ]  # each fault of page's card is finding, control's expected faults are not
       # Found on Proposals page (#1481): selection drew links of other cards, which overlapped.
 
