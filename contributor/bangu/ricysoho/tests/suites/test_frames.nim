@@ -7,7 +7,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[random, unittest]
+import std/[random, sequtils, unittest]
 
 import ../../src/browser/frames
 
@@ -16,6 +16,7 @@ const  # lo stodi pe le cipra pe le liste be lo temci be lo pixra
   SEED_FRAMES = 1489  ## lo tsiju be lo cunso temci
   COUNT_RANDOM = 5000  ## lo klani be lo cunso temci poi le cipra cu cipra ke'a
   MS_LONGEST = 40.0  ## lo traji temci be pa cunso pixra to `ms` toi
+  COUNT_LABELS = 2000  ## lo klani be lo cunso liste be lo cmene poi le cipra cu cipra ke'a
 
 
 func sharesOverReference(times: openArray[float], ms: float): float =
@@ -102,3 +103,22 @@ suite "Internal: Frame times":
     for mark in MARKS: check bucket(mark.ms) < BUCKETS - 1
     check MARKS[0].label == "240"
     check MARKS[1].label == "120"
+
+
+  test "Labels of one row never overlap, and each label takes lowest row where it fits":
+    var rng = initRand(SEED_FRAMES)
+    for sample in 0..<COUNT_LABELS:
+      var
+        (lefts, widths) = (newSeq[float](), newSeq[float]())
+        left = 0.0
+      for k in 0..rng.rand(MARKS.high):
+        left += rng.rand(30.0)
+        lefts.add left
+        widths.add 4.0 + rng.rand(20.0)
+      let rows = rowsLabel(lefts, widths)
+      check rows.len == lefts.len
+      for k in 0..<lefts.len:
+        for j in 0..<k:
+          if rows[j] == rows[k]: check lefts[j] + widths[j] <= lefts[k]
+        for row in 0..<rows[k]:
+          check (0..<k).anyIt(rows[it] == row and lefts[it] + widths[it] > lefts[k])
