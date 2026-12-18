@@ -345,11 +345,14 @@ type  # lo klesi pe le se tcidu pe le papri
   Lookups = object
     ## ro liste poi facki ro linji .e ro stuzi pe pa se tcidu to `indexed` toi
     ##   .i ro liste cu se zbasu ca pa nu tcidu ro linji .e ro stuzi
+    ##   .i ba bo pa pagbu be lo se spuda cu basti le cmima pe ro ju'agri poi cenba po'o
+    ##       to `indexSpliced` toi
     ##   .i se ki'u bo pa nu sisku cu tcidu pa cmima po'o gi'e na tcidu ro linji
     chains: seq[seq[int]]  ## ro linji poi vasru ro valsi
     kids: seq[seq[int]]  ## ro panzi be ro linji ta'i le porsi pe le se ciska
-    lut_sumti_by_span: Table[(int, int), int]
-      ## le sumti linji poi traji lo ka bartu ku'o pe ro porsi be lo valsi
+    lut_sumti_by_first: seq[seq[(int, int)]]
+      ## le romoi valsi .e le sumti linji poi traji lo ka bartu ku'o pe ro porsi be lo valsi
+      ##   .i ro porsi cu cfari ro valsi
     lut_places_by_head: seq[seq[int]]  ## ro stuzi pe ro brivla ta'i le porsi pe `places`
     lut_places_by_first: seq[seq[int]]  ## ro stuzi poi cfari ro valsi ta'i le porsi pe `places`
     lut_root_by_bar: seq[int]  ## le linji poi vasru ro linji gi'e se vasru no linji
@@ -990,8 +993,10 @@ func sumtiBar(lookups: Lookups, found: PlaceView): Option[int] =
   ## le linji pe le sumti poi zvati le stuzi
   ##   .i le linji cu sumti gi'e vasru ro valsi pe le sumti po'o
   ##   .i va'o lo nu su'o re linji cu go'i kei le linji poi traji lo ka bartu cu se cuxna
-  let bar = lookups.lut_sumti_by_span.getOrDefault((found.first, found.last), -1)
-  if bar >= 0: some(bar) else: none(int)
+  if found.first < 0 or found.first > lookups.lut_sumti_by_first.high: return none(int)
+  for (last, bar) in lookups.lut_sumti_by_first[found.first]:
+    if last == found.last: return some(bar)
+  none(int)
 
 
 func placeName(found: PlaceView): Option[string] =
@@ -1129,36 +1134,120 @@ proc voiced(node: JsObject): JsObject =
 
 #[ ni'o ni'o ni'o lo nu pixra ]#
 
+func indexedOver(lookups: var Lookups, model: Model, bars, places, converted: Slice[int]) =
+  ## ciska ro cmima pe `Lookups` pe ro linji pe `bars` .e ro stuzi pe `places`
+  ##   .i ro liste cu ponse ro cmima pe le stuna'u gi'e kunti bu'u ri
+  ##   .i ro valsi pe ro linji .e ro stuzi .e ro cmima pe `converted` cu zvati pa ju'agri po'o
+  ##   .i ro porsi be lo valsi cu ponse le sumti linji poi traji lo ka bartu to `sumtiBar` toi
+  for k in bars:
+    template bar: untyped = model.bars[k]
+    if bar.parent >= 0: lookups.kids[bar.parent].add k
+    for word in bar.first .. min(bar.last, model.words.high): lookups.chains[word].add k
+    if Category(bar.category) != Category.Sumti or bar.first < 0 or bar.first > model.words.high:
+      continue
+    let found = lookups.lut_sumti_by_first[bar.first].findIt(it[0] == bar.last)
+    if found < 0: lookups.lut_sumti_by_first[bar.first].add (bar.last, k)
+    elif bar.depth < model.bars[lookups.lut_sumti_by_first[bar.first][found][1]].depth:
+      lookups.lut_sumti_by_first[bar.first][found] = (bar.last, k)
+  for k in places:
+    template found: untyped = model.places[k]
+    if found.head >= 0 and found.head <= model.words.high:
+      lookups.lut_places_by_head[found.head].add k
+    if found.first >= 0 and found.first <= model.words.high:
+      lookups.lut_places_by_first[found.first].add k
+  for k in countdown(converted.b, converted.a):
+    let head = model.converted[k].head
+    if head >= 0 and head <= model.words.high: lookups.lut_converted_by_head[head] = k
+  for k in bars:
+    var root = k
+    while model.bars[root].parent >= 0: root = model.bars[root].parent
+    lookups.lut_root_by_bar[k] = root
+
+
 func indexed(model: Model): Lookups =
   ## zbasu ro liste pe `Lookups` ta'i pa nu tcidu ro linji .e ro stuzi
-  ##   .i ro porsi be lo valsi cu ponse le sumti linji poi traji lo ka bartu to `sumtiBar` toi
   result = Lookups(chains: newSeq[seq[int]](model.words.len),
       kids: newSeq[seq[int]](model.bars.len),
+      lut_sumti_by_first: newSeq[seq[(int, int)]](model.words.len),
       lut_places_by_head: newSeq[seq[int]](model.words.len),
       lut_places_by_first: newSeq[seq[int]](model.words.len),
       lut_root_by_bar: newSeq[int](model.bars.len),
       lut_converted_by_head: newSeqWith(model.words.len, -1))
-  for k in 0..<model.bars.len:
-    template bar: untyped = model.bars[k]
-    if bar.parent >= 0: result.kids[bar.parent].add k
-    for word in bar.first .. min(bar.last, model.words.high): result.chains[word].add k
-    if Category(bar.category) != Category.Sumti: continue
-    let found = result.lut_sumti_by_span.getOrDefault((bar.first, bar.last), -1)
-    if found < 0 or bar.depth < model.bars[found].depth:
-      result.lut_sumti_by_span[(bar.first, bar.last)] = k
-  for k in 0..<model.places.len:
-    template found: untyped = model.places[k]
-    if found.head >= 0 and found.head <= model.words.high:
-      result.lut_places_by_head[found.head].add k
-    if found.first >= 0 and found.first <= model.words.high:
-      result.lut_places_by_first[found.first].add k
-  for k in countdown(model.converted.high, 0):
-    let head = model.converted[k].head
-    if head >= 0 and head <= model.words.high: result.lut_converted_by_head[head] = k
-  for k in 0..<model.bars.len:
-    var root = k
-    while model.bars[root].parent >= 0: root = model.bars[root].parent
-    result.lut_root_by_bar[k] = root
+  result.indexedOver(model, 0..model.bars.high, 0..model.places.high, 0..model.converted.high)
+
+
+proc indexSpliced(lookups: var Lookups, model: Model, ats, removed, sizes: seq[Counts]) =
+  ## basti ro cmima pe `Lookups` pe ro ju'agri poi se basti gi'e muvdu ro drata to `#1457D4 a` toi
+  ##   .i `model` cu vasru ro ju'agri poi se basti
+  ##   .i `ats[k]` cu stuna'u le ju'agri `k` ne'i ro liste pe le pu se tcidu
+  ##   .i ro cmima pe pa ju'agri poi na se basti cu stali le liste be vo'a gi'e se muvdu po'o
+  ##   .i le klani be `lookups` cu mapti le pu se tcidu
+  ##   .i ki'u bo `viewed` po'o cu zbasu ri
+  ##   .i ji'a `paragraphsShown` po'o cu cenba ri
+  ##   .i ti sutra pluta ca ro pagbu be lo se spuda
+  ##   .i le temci cu zenba ta'i le klani be ro cmima pe `Lookups`
+  ##   .i ku'i lo nu zbasu lo cnino liste cu zenba ta'i le klani be ro ju'agri poi se basti po'o
+  var (words_old, bars_old) = (model.words.len, model.bars.len)
+  for k in 0..<ats.len:
+    words_old += removed[k].words - sizes[k].words
+    bars_old += removed[k].bars - sizes[k].bars
+  doAssert lookups.chains.len == words_old and lookups.kids.len == bars_old,
+    "Index should match read before splice; got `" & $lookups.chains.len & "` chains for `" &
+    $words_old & "` words, and `" & $lookups.kids.len & "` kids for `" & $bars_old & "` bars."
+
+  # ro cmima pe ro ju'agri poi se basti cu se vimcu gi'e se basti lo kunti cmima
+  for k in countdown(ats.high, 0):
+    let (at, count, size) = (ats[k].words, removed[k].words, sizes[k].words)
+    lookups.chains.splicedOver(at, count, newSeq[seq[int]](size))
+    lookups.lut_sumti_by_first.splicedOver(at, count, newSeq[seq[(int, int)]](size))
+    lookups.lut_places_by_head.splicedOver(at, count, newSeq[seq[int]](size))
+    lookups.lut_places_by_first.splicedOver(at, count, newSeq[seq[int]](size))
+    lookups.lut_converted_by_head.splicedOver(at, count, newSeqWith(size, -1))
+    lookups.kids.splicedOver(ats[k].bars, removed[k].bars, newSeq[seq[int]](sizes[k].bars))
+    lookups.lut_root_by_bar.splicedOver(ats[k].bars, removed[k].bars, newSeq[int](sizes[k].bars))
+
+  # ro cmima pe pa ju'agri poi na se basti cu se muvdu ta'i ro ju'agri poi lidne gi'e se basti
+  #   .i pa ju'agri cu vasru ro linji .e ro stuzi .e ro cmima pe `converted` poi le valsi be ri
+  #       cu zvati ke'a to `blocksFound` toi
+  var
+    shift = Counts()
+    (at_word, at_bar) = (0, 0)
+  for k in 0..ats.len:
+    let
+      word_end = if k < ats.len: ats[k].words + shift.words else: lookups.chains.len
+      bar_end = if k < ats.len: ats[k].bars + shift.bars else: lookups.kids.len
+    if shift.words != 0 or shift.bars != 0 or shift.places != 0 or shift.converted != 0:
+      for i in at_word..<word_end:
+        for bar in lookups.chains[i].mitems: bar += shift.bars
+        for sumti in lookups.lut_sumti_by_first[i].mitems:
+          sumti = (sumti[0] + shift.words, sumti[1] + shift.bars)
+        for place in lookups.lut_places_by_head[i].mitems: place += shift.places
+        for place in lookups.lut_places_by_first[i].mitems: place += shift.places
+        if lookups.lut_converted_by_head[i] >= 0:
+          lookups.lut_converted_by_head[i] += shift.converted
+      for b in at_bar..<bar_end:
+        for kid in lookups.kids[b].mitems: kid += shift.bars
+        lookups.lut_root_by_bar[b] += shift.bars
+    if k == ats.len: break
+    shift.words += sizes[k].words - removed[k].words
+    shift.bars += sizes[k].bars - removed[k].bars
+    shift.places += sizes[k].places - removed[k].places
+    shift.converted += sizes[k].converted - removed[k].converted
+    (at_word, at_bar) = (word_end + sizes[k].words, bar_end + sizes[k].bars)
+
+  # ro ju'agri poi se basti cu ponse ro cnino cmima be vo'a
+  shift = Counts()
+  for k in 0..<ats.len:
+    let
+      bar = ats[k].bars + shift.bars
+      place = ats[k].places + shift.places
+      converted = ats[k].converted + shift.converted
+    lookups.indexedOver(model, bar ..< bar + sizes[k].bars, place ..< place + sizes[k].places,
+        converted ..< converted + sizes[k].converted)
+    shift.words += sizes[k].words - removed[k].words
+    shift.bars += sizes[k].bars - removed[k].bars
+    shift.places += sizes[k].places - removed[k].places
+    shift.converted += sizes[k].converted - removed[k].converted
 
 
 func rowsAbove(row: int): cstring =
@@ -3766,7 +3855,7 @@ proc paragraphsShown(
   ##   .i ku'i le stuna'u be ro valsi .e ro linji .e ro pagbu pe ri cu se muvdu
   ##   .i dunda `false` va'o lo nu `units_old` na mapti `view.model` gi'e cenba no da
   ##   .i ti sutra pluta ca ro pagbu be lo se spuda
-  ##   .i le temci cu zenba ta'i le klani be ro pagbu .e ro linji to `indexed` .e `units` toi
+  ##   .i le temci cu zenba ta'i le klani be ro pagbu .e ro linji to `indexSpliced` .e `units` toi
   ##   .i lo nu ciska le dacti cu zenba ta'i le klani be lo pagbu poi se pixra .e lo pagbu poi
   ##       muvdu po'o
   ##   .i ro liste pe ro pagbu cu cnino
@@ -3872,7 +3961,7 @@ proc paragraphsShown(
     (heights[j], is_loaded[j], is_built[j]) = (view.heights[i], view.is_loaded[i], view.is_built[i])
     rows_open[j] = view.rows_open[i]
     if is_pending.len > 0: is_pending[j] = view.is_unit_pending[i]
-  view.lookups = view.model.indexed
+  view.lookups.indexSpliced(view.model, ats, removed, counts)
   view.units = units
   view.elements = elements
   view.heights = heights
