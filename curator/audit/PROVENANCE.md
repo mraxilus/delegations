@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 6337d12af6b1b04c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 33208c458097bb8b170e761f65590d47b5f48ca7 |
+| Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -1527,8 +1527,7 @@ that the shape is settled for all time.
   container of Claude Code, at `32b589292`. Each range holds three runs, from the start of the
   suite to its exit. Into an empty store, it fetched 5,670,612 bytes in 3.8 to 5.0 s, and warm it
   took 0.078 to 0.085 s. With one entry removed, it took 0.32 to 0.47 s, and wrote that entry
-  alone. The `test` job of `curator/audit` restores an entry of its own, so a run there fetches
-  only what that entry lacks.
+  alone. The `test` job of `curator/audit` restores an entry of its own (`## Driven checks`).
 
 The name is general, and names no class of file. So a second class needs no rename across
 projects that a curator may not edit.
@@ -1966,8 +1965,6 @@ beside the section that each title comes from.
   Claude Code passes, and so does one below a block in other words, also with `\r\n` line ends. A
   block over no role line, an unfilled template and a null body are named. A pattern on the words of
   the harness names the block in other words, so this fixture tells the two apart.
-- Cost: `gh` runs `--jq` through `gojq`, at 0.12.17 in `gh` 2.89.0, so that `gojq` agrees on that
-  pattern is inferred. It holds no lookaround and no back-reference.
 - Verified by hand through a stub for `gh` that serves fixture JSON through real `jq` 1.7,
   2026-09-24. The step runs as the workflow holds it. Over the fixture titles, each expected
   title is named and no other, among them `fix:`, `feat(audit)!:`, `bug:` and `koch:`. Over
@@ -2010,9 +2007,9 @@ label would show a stale queue.
   fixture bodies read as the workflow holds them. `**Role:** coordinator`, after a marker or
   alone, passes, and so does `Role: coordinator` unbolded. `**Role:** coordinat`, a missing
   role line, a null body and an unfilled template are named.
-- Cost: `gh` runs `--jq` through `gojq`, and the two checks above ran `jq` 1.7. That the two
-  agree here is inferred. No program calls a builtin that `gojq` lacks, and the pattern holds
-  no lookaround and no back-reference.
+- Cost: `gh` runs `--jq` through `gojq`, at 0.12.17 in `gh` 2.89.0, and each check of the ledger
+  by hand ran `jq` 1.7. That the two agree is inferred. No program calls a builtin that `gojq`
+  lacks, and no pattern holds a lookaround or a back-reference.
 
 ## Toolchain
 
@@ -2326,9 +2323,6 @@ passes. The compiler tries a bare name in the folder of its source first, so onl
   An import by path among them stands (`PROJECTS_CHECKER`). An import from any of them into
   another project is a finding, as any other.
 - A line takes one finding for each project that it reaches, so a bracket of modules is one.
-- Verified by `nim r koch check-files` over the whole tree at `853a986af`, 2026-11-15: 0 findings.
-  On a copy of `d565311c8^1`, which is `main` before #905, the check named 2 imports of knoller in
-  assayer, and 16 of lojban_parser in lojban_tagger.
 - Cost: a `--path` of `nim.cfg` into another project is unread, and none stands in the tree, read
   on 2026-11-15. NimScript and nimble files are unread, as the plan reads modules alone.
 - Verified by `suites/test_imports.nim`, for the imports of lojban_tagger as found, each form of
@@ -2351,10 +2345,6 @@ package and the module that imports it.
   of paths reports that import.
 - Cost: a module of the standard library written without `std/` reads as a package, as knoller
   ranks it (`rankImport`). Each driver of the tree writes `std/`, read on 2026-11-15.
-- Verified by `nim r koch check-files` over the whole tree at `853a986af`, 2026-11-15: 0 findings.
-  On a copy of `c83a6a204`, the test commit of #934, the check named line 42 of the driver of
-  lojban_tagger. That line imports `./lists`, and `tools/lists.nim` imports the parser from its
-  clone.
 - Verified by `suites/test_imports.nim`, for the case as found and its domain. The domain is the
   standard library, and modules of the project by path, by bare name and by `include`. It is also a
   cycle, a name of a package, a `pkg/` name, a file the tree lacks, and a module of another project.
@@ -2696,7 +2686,7 @@ already selected. It inherits the scoping, `--all` and `--recent` from there.
 **The shared store is cached, and `build/fonts` is not.** `koch fetch-assets` fetches into
 `~/.cache/koch/assets`, and that store is the repository's. So the cache keys on its
 declaration, `curator/audit/src/assets.nim`, and the entry of `drive` serves each `drive` job.
-The `test` job of `curator/audit` keeps an entry of its own, as Assets says. On the runner the
+The `test` job of `curator/audit` keeps an entry of its own. On the runner the
 fetch is 6.6 s cold, and the copy into `build/fonts` is milliseconds, recorded 2026-09-11.
 
 - Verified on the runner, 2026-11-16: the `drive` job of ricyso'o restored the entry of its key
@@ -3128,7 +3118,6 @@ project, so only a name reaches it.
 - Verified by `suites/test_idioms.nim`: `return result` goes at the end of a routine, and becomes
   `return` in a branch and before more body. A wrapped signature reads as one. Each place without
   one fix keeps its line, and a report after a deleted line names the line of the source as given.
-- Assumed over the whole tree: no fix changes what code means, as `## Layout fixes` says.
 
 ## Layout fixes
 
@@ -3252,7 +3241,6 @@ hand, with the reason as help in the words of the report of knoller (`checkBlock
   global and a local, and never measured.
 - Verified by `suites/test_names.nim` and `suites/test_fixes.nim`. The tree proof is in
   `## Semantic pass`, beside the case rename that runs with it.
-- Assumed: no content fix changes what code means, as `## Layout fixes` says of both kinds.
 
 ## Semantic pass
 
@@ -4171,8 +4159,8 @@ missing reflection now, and each part refused again. Verified by `suites/test_ho
 
 **A block of tables gives each claim a row of its own, as D1 a of #1028 rules (comment
 7218520265).** The design is that of comment 7200557915, on comments 7194411522 and 7196051993.
-Each table takes the columns of its form, as `GUIDE.md` names them. `forecasts` reads each claim
-from its row, and its criterion from the row of the same number.
+Each table takes the columns of its form, as `GUIDE.md` names them, and each claim holds its
+criterion in its own row (#1466). The hook reads each claim and its criterion from its row.
 
 - A table is a run of lines that open with `|`, and the hook reads columns by name, in any order. So
   the bold label and sentence above a table read as no row. The claim is the whole cell of its text,
@@ -4180,8 +4168,7 @@ from its row, and its criterion from the row of the same number.
   holds `#`, `Judgement`, `Estimate @ 90%` or `Resolution criterion`, as `GUIDE.md` says, and
   refusals of one name them. Choice: `#` makes one, so a header one character off is refused.
 - At the stop of its turn, `findingsPrediction` refuses each part of a block that `GUIDE.md` lists.
-  Once each table holds its form and each row its number, it refuses a criterion of no claim or of
-  one named before. A block written again in the reply serves the call (comment 7027197745).
+  A block written again in the reply serves the call (comment 7027197745).
 - A block holds at most 5 judgements and 5 estimates (`D1 b` of #1413). It holds at least the three
   numbers and 2 claims beside them (`D2 c`). A count whose 5th and 50th stand at 0 does not rise, so
   a claim of none stays a judgement (`D3 a`). Only the numbers take tokens and cost (`D4 a`). They
@@ -4190,11 +4177,12 @@ from its row, and its criterion from the row of the same number.
 - Choice: a block after its call is no evidence, so the stop of the call is too late. The cells rise
   strictly, as a number that does not rise takes no score. A bullet and a row share keys of the log.
   Each bullet with no indent reads as a claim, one with no mark too (comment 7017902016), so one of
-  the basis is refused too. Claims meet criteria once each table holds its form, as a row read as
-  none reads as missing. Rejected: a check of the sentences, and a key of its own for each form.
+  the basis is refused too. Rejected: a check of the sentences, and a key of its own for each form.
+  Rejected too: a table of criteria apart (comment 7196051993), read by number, as #1466 rules.
 - Cost: an unmended block serves its call, and the log keeps one of a bullet and a row of one
-  number. A header with none of those columns, as `| No. | % | Judgements |`, reads as no table, so
-  its block takes findings. A block of bullets takes no count, so an older charter escapes it.
+  number. A header with none of those columns, as `| No. | % | Judgements |`, reads as no table.
+  A block of bullets takes no count, so an older charter escapes it. A block with criteria apart,
+  the form before #1466, takes one refusal, and later reads as one with no claim.
 - Verified by `suites/test_hooks.nim`: the case found, with no sentence, each refusal and each block
   written again, samples of `GUIDE.md`, and each order. It holds each column of a form dropped or a
   character off, and each that makes a table of claims or none. It holds each cell under `#` and
@@ -4751,8 +4739,8 @@ and impossible to see afterwards.
 - `check.yml` declares `permissions: contents: read`, because checkout is the only use of the token
   and nothing in it writes. The caches take their own runtime token, and no step calls `gh`. Cost: a
   step that later reaches the API needs its scope named, which `workflows.nim` reports for the steps
-  that it can read. Verified on the runner, 2026-09-24, for every job but `test` and `drive`. A
-  change that touched no project code skipped those two, so the grant is unverified for them.
+  that it can read. Verified on the runner for each job: in run 50147958754 of 2026-12-17, and
+  `drive` in run 50183726086 the same day.
 - Verified on the runner, recorded 2026-09-08: a record-only change emits `[]`, `test` is
   skipped, and the gate passes on a skipped dependency. The gate passes on `skipped`, and fails
   on `failure` or `cancelled`.
