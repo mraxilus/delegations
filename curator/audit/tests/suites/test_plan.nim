@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, os, sequtils, tables, tempfiles, unittest]
+import std/[json, os, sequtils, strutils, tables, tempfiles, unittest]
 import ../../src/[domains, findings, layout, plan, projects, toolchain]
 import ./fixtures
 
@@ -14,6 +14,13 @@ const  #  TODO: Document.
   DIRECTORY_IMPORTING = CURATOR & "/assayer"
     ## Name curator project of fixture that imports knoller, besides driver, by path or as package.
   DIRECTORY_PROBE = CURATOR & "/probe"  ## Name curator project importing no knoller.
+  PATH_RECORD_PARSER = DIRECTORY_PARSER & "/PROVENANCE.md"
+    ## Locate record of project keeping its own prose, whose stamp rows rules change rewrites.
+  RECORD_PARSER = "| Field  | Value |\n|--------|-------|\n| Rules  | 0000000000000000 |\n" &
+    "| Ported | 0000000000000000 |\n\nmi cipra ti\n"
+    ## Hold that record at merge base: header table with both stamp rows, then line of prose.
+  PATCH_HEAD = "diff --git R.md R.md\nindex 1..2 100644\n--- R.md\n+++ R.md\n@@ -3 +3 @@\n"
+    ## Open patch of one record as `git diff -U0 --no-prefix` writes it, up to its first hunk.
 
 
 
@@ -54,10 +61,47 @@ suite "Plan":
       check projectsTest(directories, [DIRECTORY_PARSER & "/" & file]) == @[DIRECTORY_PARSER]
       check projectsTest(directories, [DIRECTORY_TAGGER & "/" & file]).len == 0  # left out
     check projectsTest(directories, directories.mapIt(it & "/PROVENANCE.md")) ==
-      @[DIRECTORY_PARSER]  # rules propagation compiles listed project alone
+      @[DIRECTORY_PARSER]  # prose change of each record compiles listed project alone
     let importers = {DIRECTORY_PARSER & "/src": @[DIRECTORY_TAGGER]}.toTable
     check projectsTest(directories, [DIRECTORY_PARSER & "/README.md"], importers) ==
       @[DIRECTORY_PARSER]  # importer reads no record
+
+
+  test "patch of stamp rows alone is told from patch of any other line":
+    check isStampAlone(PATCH_HEAD & "-| Rules  | 0000000000000000 |\n" &
+      "+| Rules  | ffffffffffffffff |\n")  # rules propagation
+    check isStampAlone(PATCH_HEAD & "-| Ported | 0000000000000000 |\n" &
+      "+| Ported | ffffffffffffffff |\n")  # port
+    check not isStampAlone(PATCH_HEAD & "-mi cipra ti\n+mi cipra ta\n")  # prose
+    check not isStampAlone(PATCH_HEAD & "-| Date   | 2026-11-10 |\n" &
+      "+| Date   | 2026-12-18 |\n")  # other field
+    check not isStampAlone(PATCH_HEAD & "+| Rules  | ffffffffffffffff |\n+mi cipra\n")  # both
+    check not isStampAlone(PATCH_HEAD & "+| Rules  | ffffffffffffffff | x |\n")  # third cell
+    check not isStampAlone(PATCH_HEAD & "+---\n")  # body line opening as header does
+    check not isStampAlone("")  # no line changed, as change of mode alone
+
+
+  test "stamp rows alone of record keeping its own prose select nothing, so re-stamp compiles none":
+    # Case: rules change re-stamps record of `ricysoho`, by ruling `D1 a` of #1492.
+    #   Its suite reads no table, so 16 new digits of stamp change nothing suite reads.
+    proc planned(root, branch, record: string): seq[string] =
+      ## Commit record on new branch off `main`, then select projects that branch asks to compile.
+      discard root.git("checkout -q -b " & branch & " main")
+      root.writeInto(PATH_RECORD_PARSER, record)
+      discard root.git("commit -q -am 'docs(ricysoho): change record'")
+      projectsTest([DIRECTORY_PARSER], pathsPlanned(root, "main"))
+
+    let root = repoTemp()
+    defer: removeDir(root)
+    root.writeInto(PATH_RECORD_PARSER, RECORD_PARSER)
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'docs(ricysoho): add record'")
+    let
+      stamped = RECORD_PARSER.replace("0000000000000000", "ffffffffffffffff")
+      prose = RECORD_PARSER.replace("ti\n", "ta\n")
+    check root.planned("stamp", stamped).len == 0  # rules propagation and port
+    check root.planned("prose", prose) == @[DIRECTORY_PARSER]  # suite reads prose
+    check root.planned("both", stamped.replace("ti\n", "ta\n")) == @[DIRECTORY_PARSER]
 
 
   test "project gains type check by carrying node manifest and its lock":
