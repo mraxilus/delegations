@@ -4130,7 +4130,7 @@ suiteInProc "Internal: Proposal list":
       # P05 skips: down bus of P05, up line of its own into P06, and down one lane in bands
 
 
-  test "links into one card enter by side they come from, so none crosses other (#1481D9)":
+  test "links into one card enter by side they come from, so none crosses other (#1481D9 rejected)":
     let
       overview = htmlLayers(
         @[listed(1), listed(2), listed(3, bases = @[1]), listed(4, bases = @[3]),
@@ -5035,7 +5035,7 @@ suiteInProc "Internal: Render":
       # stacking card alone runs both pieces half line past corner, so both cover its square
     check body.count("data-link=\"west east\"") == picks.countIt(it.is_crossing) and
         body.count("data-link=\"west south\"") == picks.countIt(it.is_crossing)
-      # crossing card alone draws two links of one base, which cross as any two do (#1481D9)
+      # crossing card alone draws two links of one base, crossing as any two do (#1481D9 rejected)
     check body.count("arrow-right\" data-solid=\"covering\" data-link=\"cover-covering " &
         "covering\" style=\"left: -40px;") == picks.countIt(it.is_covering) and
         body.count(".layers .segment.arrow-right[data-link=\"cover-covering covering\"]" &

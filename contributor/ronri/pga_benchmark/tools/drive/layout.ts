@@ -35,9 +35,9 @@
 //   Read counts each jog: piece shorter than `MIN_JOG` that turns into piece of its own link at
 //     each end, as #1481D5 rules.
 //   Read counts each crossing with no gap: horizontal and vertical piece crossing inside both,
-//     where no piece ends and no `.hop` shows, whatever their links (#1481D9). Gap is `.hop`,
-//     patch of page's colour over line under, as Progress page draws it (#1481D5). Pieces that
-//     run along one link meet where it turns, as junction, so read leaves them out.
+//     where no piece ends and no `.hop` shows, whatever their links (#1481D9 rejected). Gap is
+//     `.hop`, patch of page's colour over line under, as Progress page draws it (#1481D5).
+//     Pieces that run along one link meet where it turns, as junction, so read leaves them out.
 //   Read counts each arrowhead whose line runs past its base, so line hides its point, and each
 //     whose point stands off edge of every card it faces, as Architect found on #1481. Head is
 //     `::after` of piece of class `arrow-right` or `arrow-left`; its border across is its length.

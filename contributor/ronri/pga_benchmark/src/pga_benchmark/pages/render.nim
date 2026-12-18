@@ -39,8 +39,9 @@
 ##     links that share no end, end to end `GAP_OVERLAPPING` px apart. Card marked doubling shows
 ##     two pieces of one link, one over other. Card marked jogging shows link that turns twice
 ##     within `LENGTH_JOG` px. Card marked crossing shows two links of one base crossing with no
-##     gap (#1481D9). Card marked covering shows arrowhead its line runs under, its point on
-##     card. Card marked drifting shows arrowhead its line stops at, its point off every card.
+##     gap (#1481D9 rejected). Card marked covering shows arrowhead its line runs under, its
+##     point on card. Card marked drifting shows arrowhead its line stops at, its point off every
+##     card.
 ##     Card marked notching shows corner whose vertical starts half line under its horizontal.
 ##     So part of its square stands open. Card marked stacking shows corner whose two pieces each
 ##     run half line past it. So both cover its square. Jogging card draws its corners as layers

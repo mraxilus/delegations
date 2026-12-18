@@ -51,7 +51,7 @@
 ##     Link from base in same row enters 9 px over middle, so it runs straight (#1481D5).
 ##     Default order stands each layer farther higher, so link that skips rises past jog (#1481D5).
 ##   Lines of one gap stand 6 px apart, centred 4 px left of its middle, so arrowhead keeps room.
-##     Gap tries every order of its lines with each order of entries of cards after it (#1481D9).
+##     Gap tries each order of its lines with each order of entries after it (#1481D9 rejected).
 ##       It keeps first of least cost. Entry stays within 24 px over middle, so head stays on card.
 ##       Score counts lines shared by links that may not share one, then crossings shown.
 ##         Tie goes to fewest cards whose entries leave default order.
@@ -60,7 +60,7 @@
 ##     Cost: past seven lines, gap keeps base order; past 5040 tries, entries keep default order.
 ##       Past four lines, at 1127 px and below, outer ones reach cards.
 ##   Each crossing left takes gap in its horizontal line, as on Progress page (#1481D5).
-##     Links that share base or card cross as any two do, so their crossing counts (#1481D9).
+##     Links that share base or card cross as any two do, so crossing counts (#1481D9 rejected).
 ##     Gap shows where both lines show, and no piece shown turns or ends at it.
 ##     Gap is patch of page's colour, under vertical line.
 ##     Cost: patch hides 8 px of line under, and assumes figure stands on page's colour.
@@ -77,7 +77,8 @@
 ##     Lanes stand 8 px apart, nearest 20 px from cards, so arrowhead has room to turn in.
 ##     Gutter of 40 px on each side holds three.
 ##     Lines take lanes in turn, latest start first. Group of lines that meet then tries each
-##       choice of lanes (#1481D9). It keeps first of fewest lines shared, then crossings shown.
+##       choice of lanes (#1481D9 rejected). It keeps first of fewest lines shared, then
+##       crossings shown.
 ##       Cost: group past eight lines keeps lanes it took in turn.
 ##     Links into one card from one layer enter at one height, under one arrowhead (#1481D4).
 ##     Each layer farther enters 12 px lower, under its own (#1481D7), since lanes come down.
@@ -533,7 +534,7 @@ func isSharing(ends: openArray[(int, int)]; columns: openArray[int]; a, b: int):
 
 func crossings(pieces: openArray[Piece]): seq[(Point, int, int)] =
   ## List each crossing of two links, inside both pieces: point, link across, link down.
-  ##   Links of one base, or of one card, cross as any two do, so each pair counts (#1481D9).
+  ##   Links of one base, or of one card, cross as any two do, so pair counts (#1481D9 rejected).
   for h in pieces:
     if h.a.y != h.b.y: continue
     for v in pieces:
@@ -746,7 +747,7 @@ func ordersColumns(
   ## Order lines of each gap, and entries of cards after it, for fewest overlaps, then crossings.
   ##   Return order of lines of each gap, and order of entries, top first, of each card it set.
   ##   Order of gap and of entries after it change pieces in that gap alone, so gaps order apart.
-  ##   Card picks order of its entries with gap, as #1481D9 asks.
+  ##   Card picks order of its entries with gap, as rejection of #1481D9 asks.
   ##     So line from above can enter over line rising from below, and neither crosses other.
   ##   Past `COUNT_ORDERS_MOST` tries, entries keep `stackDefault`; past `COUNT_SEARCHED` lines,
   ##     gap keeps base order too.
@@ -867,7 +868,7 @@ func lanesBands(
   ##   Line first takes lowest lane no line it meets holds, latest start first, to `COUNT_LANES`.
   ##     So run that starts later stands nearer cards.
   ##   Each group of lines that meet then takes lanes of fewest overlaps, then crossings shown.
-  ##     So lanes cross fewest lines selections show (#1481D9).
+  ##     So lanes cross fewest lines selections show (#1481D9 rejected).
   ##     Group past `COUNT_LANINGS_MOST` choices keeps first lanes; tie keeps them too.
 
   # Name line each link runs down: trunk as (1, card, layer), bus as (0, base, 0).
