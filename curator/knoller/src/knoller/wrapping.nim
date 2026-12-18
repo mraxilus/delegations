@@ -944,7 +944,7 @@ func checkCalls*(path, source: string): seq[Report] =
         rewrite.first + 1,
         rewrite.rule,
         "Line fitting nowhere breaks after its operator of lowest precedence; got `" &
-          $s.lines[rewrite.first].runeLen & "` runes.",
+          $s.lines[rewrite.first].width & "` characters.",
         help = "break the line after its operator of lowest precedence",
       )
     else:
