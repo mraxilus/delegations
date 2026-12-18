@@ -8,7 +8,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, asyncjs, jsffi, options, sequtils, strutils]
+import std/[algorithm, asyncjs, jsffi, options, sequtils, strutils, tables]
 
 import ../../src/browser/[editor, text_layers]
 from ../../src/browser/draw import nil
@@ -89,6 +89,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo klani be lo jufra pe pa ju'agri poi ponse lo so'i cmene to `#1457D4 a` toi
     ##   .i le klani be lo cmene pe ri cu zmadu lo vomei be le klani pe pa jufra
   WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
+  FRAMES_LOADS = 120
+    ## lo klani be lo pixra poi le cipra cu denpa ke'a ba lo nu muvdu le papri to `#1457D4 a` toi
+    ##   .i ri zmadu le klani be lo pixra poi le papri cu pilno ke'a lo nu pixra ro pagbu poi jibni
   WAIT_BOOK = 12000
     ## lo klani be lo nu le cipra cu denpa le se tcidu be le selfi'i pe `Alice` ta'i pa pixra
     ##   .i le gunka pu tcidu le selfi'i ze'a ji'i 110 snidu ne'i le papri pe `651009652`
@@ -600,6 +603,66 @@ proc layoutsWatched() {.importjs: "(function() { var w = window.layoutsHeld; if 
 proc layoutsCounted(): int {.importjs:
   "(function() { var w = window.layoutsHeld; w.on = false; return w.count; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo nu ganra
+proc unitsWatched() {.importjs: "(function() { var w = window.unitsHeld = { counts: {} }; " &
+  "var key = function(n) { var h = n.querySelector('[data-s]'); " &
+  "return h ? h.dataset.s : null; }; " &
+  "var add = function(u) { var k = key(u); " &
+  "if (k !== null) w.counts[k] = (w.counts[k] || 0) + 1; }; " &
+  "var seen = function(n) { if (!n.classList) return; if (n.classList.contains('unit')) { " &
+  "if (!n.classList.contains('off')) add(n); return; } " &
+  "n.querySelectorAll('.unit:not(.off)').forEach(add); }; " &
+  "w.observer = new MutationObserver(function(records) { records.forEach(function(r) { " &
+  "r.removedNodes.forEach(seen); }); }); " &
+  "w.observer.observe(document.getElementById('editor'), { childList: true, subtree: true }); " &
+  "})()".}
+  ## cfari lo nu kancu ro nu le papri cu vimcu pa pagbu poi se pixra ta'i le stuzi be ri
+proc unitsReplacedMost(): int {.importjs: "(function() { var w = window.unitsHeld; " &
+  "w.observer.takeRecords(); w.observer.disconnect(); var most = 0; " &
+  "for (var k in w.counts) most = Math.max(most, w.counts[k]); return most; })()".}
+  ## sisti lo nu kancu gi'e dunda le traji klani be lo nu vimcu pa pagbu bu'u pa stuzi
+proc wordsWatched() {.importjs: "(function() { window.wordsHeld = { count: 0, " &
+  "seen: new WeakSet() }; if (window.wordsGetter) return; " &
+  "var d = window.wordsGetter = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'data'); " &
+  "Object.defineProperty(MessageEvent.prototype, 'data', { configurable: true, " &
+  "get: function() { var v = d.get.call(this), h = window.wordsHeld; " &
+  "if (h && v && typeof v === 'object' && !h.seen.has(this)) { h.seen.add(this); " &
+  "if (v.model && v.model.words) h.count += v.model.words.length; " &
+  "if (v.paragraphs) v.paragraphs.forEach(function(b) { " &
+  "if (b.model && b.model.words) h.count += b.model.words.length; }); } return v; } }); " &
+  "})()".}
+  ## cfari lo nu kancu ro valsi poi le gunka cu benji ke'a le papri
+proc wordsCounted(): int {.importjs: "(function() { var h = window.wordsHeld; " &
+  "window.wordsHeld = null; return h.count; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani be lo valsi poi le gunka cu benji
+proc partsWatched() {.importjs: "(function() { window.partsHeld = { sizes: [], " &
+  "seen: new WeakSet() }; if (window.partsGetter) return; " &
+  "var d = window.partsGetter = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'data'); " &
+  "Object.defineProperty(MessageEvent.prototype, 'data', { configurable: true, " &
+  "get: function() { var v = d.get.call(this), h = window.partsHeld; " &
+  "if (h && v && typeof v === 'object' && v.paragraphs && !h.seen.has(this)) { " &
+  "h.seen.add(this); var n = 0, most = 0; v.paragraphs.forEach(function(b) { " &
+  "n += b.e - b.s; most = Math.max(most, b.e - b.s); }); h.sizes.push([n, most]); } " &
+  "return v; } }); })()".}
+  ## cfari lo nu kancu le klani be ro se spuda be le gunka ta'i `UTF-16`
+  ##   .i ro cmima cu vasru le klani be ro ju'agri .e le klani be le traji ju'agri
+proc partsCounted(): seq[JsObject] {.importjs: "(function() { var h = window.partsHeld; " &
+  "window.partsHeld = null; return h ? h.sizes : []; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani be ro se spuda
+proc loadsWatched() {.importjs: "(function() { var w = window.loadsHeld; if (!w) { " &
+  "w = window.loadsHeld = { on: false, frame: 0, loads: [] }; " &
+  "var f = Element.prototype.replaceWith; " &
+  "Element.prototype.replaceWith = function() { var n = arguments[0]; " &
+  "if (w.on && this.classList && this.classList.contains('unit') && " &
+  "this.classList.contains('off') && n && n.classList && n.classList.contains('unit') && " &
+  "!n.classList.contains('off')) { var r = this.getBoundingClientRect(); " &
+  "w.loads.push([w.frame, r.bottom > 0 && r.top < innerHeight]); } " &
+  "return f.apply(this, arguments); }; " &
+  "var tick = function() { w.frame += 1; requestAnimationFrame(tick); }; " &
+  "requestAnimationFrame(tick); } w.on = true; w.loads = []; })()".}
+  ## cfari lo nu liste ro nu le papri cu pixra pa pagbu .e le pixra .e lo du'u ri se viska
+proc loadsCounted(): seq[JsObject] {.importjs:
+  "(function() { var w = window.loadsHeld; w.on = false; return w.loads; })()".}
+  ## sisti lo nu liste gi'e dunda ro nu pixra pa pagbu
 proc keyed(node: JsObject, code, key: cstring, is_alt, is_control: bool) {.importjs:
   "#.dispatchEvent(new KeyboardEvent('keydown', { code: #, key: #, altKey: #, ctrlKey: #, " &
   "bubbles: true, cancelable: true }))".}
@@ -1324,6 +1387,14 @@ proc settled() {.async.} =
   ## denpa lo nu le papri cu pixra lo se tcidu pe le ca selci'a
   for k in 0 ..< WAIT_MOST:
     if not isAsking() and not current().is_moved: return
+    await nextFrame()
+
+
+proc loadsSettled() {.async.} =
+  ## denpa lo nu le papri cu pixra ro pagbu poi jibni le se viska to `#1457D4 a` toi
+  ##   .i le papri cu pixra lo pagbu ca so'i pixra to `LOADS_FRAME_MOST` toi
+  for k in 0 ..< WAIT_MOST:
+    if $unitsAmiss("#editor .unit", SCREENS_LOADED, SCREENS_KEPT) == "": return
     await nextFrame()
 
 
@@ -3133,6 +3204,7 @@ proc runSuite() {.async.} =
   for k in 0..<WAIT_MOST:
     if isUnitDrawn("#editor .unit:last-child") and not isUnitDrawn("#editor .unit"): break
     await nextFrame()
+  await loadsSettled()
   expectThat isUnitDrawn("#editor .unit:last-child") and not isUnitDrawn("#editor .unit"),
       "scroll to end draws last unit and lets first one go"
   let units_amiss_end = $unitsAmiss("#editor .unit", SCREENS_LOADED, SCREENS_KEPT)
@@ -3143,7 +3215,7 @@ proc runSuite() {.async.} =
   # pa nu denpa ba lo nu ciska cu pixra ro pagbu poi cenba po'o
   #   .i ro drata pagbu cu stali le dacti be vo'a
   #   .i ro pagbu poi se pixra cu mintu le pixra be le mintu se tcidu ta'i pa nu pixra ro da
-  for k in 0..<FRAMES_STILL: await nextFrame()
+  await loadsSettled()
   editor.focused
   let
     word_typed = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
@@ -3432,12 +3504,20 @@ proc runSuite() {.async.} =
     works = worksBuilt()
     name_works = "Chip of book loads its text at once, draws paragraphs near view alone, names " &
         "its source, and worker reads each paragraph alone"
+    name_parts = "Read of book replaces each unit near view once, and worker posts each word " &
+        "of book once"
+    name_loads = "Scroll loads units in view first, and no frame loads more than its count of " &
+        "units"
+    name_edit = "Edit of read book posts its paragraphs in parts of bounded length, and no part " &
+        "holds whole book"
   if works.len == 0:
     # le zbasu cu punji no selfi'i ki'u lo nu le stopapri cu na zvati to `#819D3 a` toi
-    report "  [SKIPPED] " & name_works & ": page holds no work, since no translation is fetched"
+    for name in [name_works, name_parts, name_loads, name_edit]:
+      report "  [SKIPPED] " & name & ": page holds no work, since no translation is fetched"
   elif is_refused:
-    report "  [SKIPPED] " & name_works & ": page without worker reads book on its own thread, " &
-        "and mode with worker holds the read"
+    for name in [name_works, name_parts, name_loads, name_edit]:
+      report "  [SKIPPED] " & name & ": page without worker reads book on its own thread, " &
+          "and mode with worker holds the read"
   else:
     let chips = queryAll("[data-work]")
     expectThat chips.len == 1 and works.len == 1, "page shows one chip for its one work; got `" &
@@ -3448,7 +3528,9 @@ proc runSuite() {.async.} =
           chip.getAttribute("title").to(cstring) == work.source.to(cstring),
           "chip names its work and source of its work; got `" & $chip.textContent.to(cstring) &
           "`"
+      wordsWatched()
       discard chip.click()
+      unitsWatched()
       expectThat current().text == work.text.to(cstring) and current().is_moved and isAsking(),
           "chip replaces text with whole work at once, and leaves its read to worker"
       # no valsi pe le pu selci'a cu banro le selci'a pe le selfi'i to `#1457D1` toi
@@ -3465,6 +3547,60 @@ proc runSuite() {.async.} =
           "worker reads each paragraph of book alone, so 788 of its 856 paragraphs read with " &
           "no stop; got `" & $current().stops.len & "` stops"
     ended name_works
+
+    # pa pagbu cu basti le pixra be lo ju'agri poi le gunka cu tcidu ke'a po'o to `#1457D4 a` toi
+    #   .i ji'a ro se spuda cu vasru le ju'agri poi le gunka cu cnino tcidu ke'a po'o
+    #   .i se ki'u bo le ni temci be pa pagbu cu na zenba le klani be lo ju'agri poi pu se tcidu
+    if works.len == 1:
+      let (replaced, posted) = (unitsReplacedMost(), wordsCounted())
+      expectThat replaced <= 1, "read replaces each built unit near view at most once, " &
+          "whatever count of parts it takes; got `" & $replaced & "` times"
+      expectThat posted == current().words.len, "worker posts each word of book once over " &
+          "all its answers; got `" & $posted & "` of `" & $current().words.len & "`"
+    ended name_parts
+
+    # le papri cu pixra lo pagbu poi jibni le se viska ba lo nu muvdu le papri to `#1457D4 a` toi
+    #   .i le pagbu poi se viska cu pamoi se pixra
+    #   .i no pixra cu pixra lo pagbu poi zmadu `LOADS_FRAME_MOST`
+    if works.len == 1:
+      loadsWatched()
+      scrolledTo(heightPage() / 2)
+      for k in 0..<FRAMES_LOADS: await nextFrame()
+      let loads = loadsCounted()
+      var
+        per_frame = initCountTable[int]()
+        (is_out_seen, is_in_late) = (false, false)
+      for load in loads:
+        per_frame.inc load[0].to(int)
+        if not load[1].to(bool): is_out_seen = true
+        elif is_out_seen: is_in_late = true
+      expectThat loads.len > LOADS_FRAME_MOST, "scroll to middle of book loads several units; " &
+          "got `" & $loads.len & "`"
+      expectThat per_frame.len > 0 and per_frame.largest.val <= LOADS_FRAME_MOST,
+          "no frame loads more than `" & $LOADS_FRAME_MOST & "` units; got `" &
+          $(if per_frame.len > 0: per_frame.largest.val else: 0) & "`"
+      expectThat not is_in_late, "each unit in view loads before each unit out of view"
+      scrolledTo(0)
+    ended name_loads
+
+    # pa nu cenba pa selfi'i poi pu se tcidu cu rinka lo nu le gunka cu benji so'i cmalu pagbu
+    #   .i le gunka cu tcidu ro drata ju'agri ta'i le vreji to `PARAGRAPHS_HELD` toi
+    #   .i ku'i pa pagbu cu vasru lo ju'agri poi le klani be ke'a na zmadu `LENGTH_PART_MOST`
+    #       .e pa ju'agri to `#1457D4 a` toi
+    if works.len == 1:
+      partsWatched()
+      editor.focused
+      selected(0, 0)
+      editor.inputted("insertText", " ")
+      for k in 0..<WAIT_BOOK:
+        if not isAsking() and not current().is_moved: break
+        await nextFrame()
+      let sizes = partsCounted()
+      expectThat sizes.len > 1 and
+          sizes.allIt(it[0].to(int) <= LENGTH_PART_MOST + it[1].to(int)),
+          "edit of read book posts its paragraphs in parts of at most `" & $LENGTH_PART_MOST &
+          "` units and one paragraph; got `" & $sizes.mapIt(it[0].to(int)) & "`"
+    ended name_edit
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 
