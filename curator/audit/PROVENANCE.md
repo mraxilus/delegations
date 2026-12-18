@@ -495,13 +495,17 @@ that the guide states.** No heading carries a date. `## Open questions` is the l
 section. No heading text appears twice. No title is underlined, because every reader here sees
 `#` lines, and an underlined title is invisible to all of them.
 
-**A provenance file over `LINES_RECORD`, 5,000, is a finding.** Its remedy is the prune that
+**A provenance file over `LINES_RECORD`, 10,000, is a finding.** Its remedy is the prune that
 the guide asks for. The ceiling is a backstop, and `LINES_SECTION` is the instrument that reads
-narration. The Architect chose 5,000 over 3,000.
+narration. The Architect chose 10,000 (#1467D1 a).
 
 - Cost: a record grows further before a prune is asked, and the section ceiling catches narration.
-- Rejected: 3,000. The largest record stood at that ceiling, so each addition had to prune first.
-  A backstop that fires on ordinary work reports growth, and not narration.
+  At about 64 lines a day, the rate of this record before it met 5,000, it meets 10,000 in about
+  80 days.
+- Rejected: 3,000 and 5,000. The largest records stood at each ceiling, so each addition had to
+  prune first, and few cuts were left that lost no evidence. A backstop that fires on ordinary
+  work reports growth, and not narration.
+- Rejected: a split of the hooks into a project of their own, and no cap at all (#1467D1).
 
 **A `##` section over `LINES_SECTION`, 200, is the same finding, on the unit where narration
 collects.** The whole-file ceiling is crude. It punishes a wide project and lets a narrow one
