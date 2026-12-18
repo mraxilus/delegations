@@ -18,7 +18,7 @@
 ##     by path compiles whatever checkout holds, and move of either folder breaks it. Path into
 ##     clone under `dependencies/` stays inside its own project, so it passes.
 ##   Checker is one exception.
-##     Root `koch.nim`, audit, knoller and crier build as one program from each checkout.
+##     Root `koch.nim`, audit, knoller, crier and bouncer build as one program from each checkout.
 ##     Audit imports knoller, and both import crier, by path.
 ##     Import among them stands.
 ##     Import from them into any other project is finding, as any other.

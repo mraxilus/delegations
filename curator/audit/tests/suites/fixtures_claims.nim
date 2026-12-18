@@ -1,5 +1,5 @@
-## Hold result of each scored number of log of root curator.
-##   They serve as fixture of read of result of number of bullets (#1028).
+## Hold fixtures of log of claims: result of each scored number, and delegate of short name.
+##   Results serve as fixture of read of result of number of bullets (#1028).
 ##   Each holds text of claim, cell under `Result`, and outcome row logged.
 ##   Rows are those of `curator/audit/claims.txtpb` at `eb79c7ef` whose state is hit or miss
 ##       and that hold `number`.
@@ -8,7 +8,13 @@
 ##   Outcome of row of study of #963 came from usage its script read (comment 7065645801).
 ##     It came not from its cell, so read of cell may give other value, or none.
 
+##   Delegate of short name, as `s1`, takes UUID that spells name, so key of row reads it.
+##     Key derives from fields of row (#1442), so suite can no longer write `s1` as key.
+
 {.experimental: "strictFuncs".}
+
+import std/[options, strutils]
+import ../../src/claims_log
 
 
 const RESULTS_LOGGED* = [
@@ -541,3 +547,19 @@ const RESULTS_LOGGED* = [
   ("time to its report, in minutes: 3, 7 and 18", "8.7, inside", 8.7),
 ]
   ## List text of claim, cell under `Result`, and outcome row logged, of each scored number.
+
+
+func uuidNamed*(name: string): string =
+  ## Name delegate of short name, as `s1`, by UUIDv5 whose last group spells name in hex.
+  "00000000-0000-5000-8000-" & name.toHex.toLowerAscii.align(12, '0')
+
+
+func idNamed*(name: string): TypeId[Delegate] =
+  ## Name delegate of short name as TypeID of its type, as row holds it.
+  TypeId[Delegate](uuid: name.uuidNamed.toUuid.get)
+
+
+func keyNamed*(key: string): string =
+  ## Write key whose delegate is short name, as `s1/c/1/STATE_HIT`, as row derives it (#1442).
+  let parts = key.split('/')
+  (@[parts[0].uuidNamed] & parts[1 .. ^1]).join("/")
