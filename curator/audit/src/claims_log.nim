@@ -68,12 +68,17 @@
 ##     Later mark of claim that waits adds one.
 ##     Turns that one stop reads keep latest row of each claim alone (`claimsTurn`).
 ##   Log is `claims.txtpb` of scope branch writes (`pathLog`), with project its role names.
-##   Other checkout writes file outside tree, with project `curator`.
-##     Root curator alone keeps checkout outside grammar.
-##   `moveClaims` copies that file into log of each branch of curator, and `claims` commits it.
+##   Other checkout writes file outside tree, with project its role names (`projectBranch`).
+##     Rest branch names role, so rows of resting delegate keep its project (`D4 a` of #1491).
+##     Checkout that names no role gives `curator`, as detached one of root curator does.
+##       Tool branch (`claude/...`) names none either, and delegate leaves it at once.
+##   `moveClaims` copies rows of that file into log of each work branch of their project, and
+##       `claims` commits it.
 ##     So rows ride in current pull request, else in next one, as Architect asked on #1491.
-##     File goes once `HEAD` holds each row, so removed worktree loses none.
-##     Push hook refuses push of such branch while rows wait (`checkWaitingPush`).
+##     Branch of curator project takes rows of `curator` too, so root curator's ride in it.
+##     Each row leaves file once `HEAD` holds it, so removed worktree loses none.
+##       Rows of other project stay, and file goes once it holds none.
+##     Push hook refuses push of such branch while its rows wait (`checkWaitingPush`).
 ##     Cost: push after turn that wrote rows runs `koch claims`, then `koch check` again.
 ##     Other checkout takes none; `claimsMoved` counts its rows, and gives code 1 where some wait.
 ##     Rejected: `stop` committing into worktree of newest branch.
@@ -225,6 +230,7 @@ const  #  TODO: Document.
     "writes it (#964).\n#   Text format of message `Log` of `curator/audit/src/claims.proto`.\n"
     ## Open new log with comment naming its schema.
   FIELD_LOG = "claims"  ## Name field of `Log` each row fills.
+  FIELD_PROJECT = "project: \""  ## Mark opening of project of row, as `lineClaim` writes it.
   MARK_KEY = '/'  ## Separate parts of key of row.
   PART_POSITION = 2  ## Locate position of claim among parts of key: delegate, call, then position.
   PART_STATE = 3  ## Locate state among parts of key: delegate, call, position, then state.
@@ -1117,9 +1123,11 @@ func pathLog*(branch: string): string =
 
 
 func projectBranch*(branch: string): string =
-  ## Read project rows of branch belong to: role string of branch inside grammar, else `curator`.
-  ##   Root curator alone keeps checkout outside grammar (CURATOR.md, Branch and commits).
-  let parsed = branch.parseBranch
+  ## Read project rows of branch belong to: role string of branch that names role, else `curator`.
+  ##   Rest branch names role too, so rows of resting delegate keep its project (`D4 a` of #1491).
+  ##   Detached checkout names no role, as root curator keeps it (CURATOR.md, Branch and commits).
+  ##     Tool branch (`claude/...`) names none either, so its rows take `curator` too.
+  let parsed = branch.parseBranchRole
   if parsed.isSome: parsed.get.nameRole else: CURATOR
 
 
@@ -1175,29 +1183,51 @@ proc appendClaims*(root, branch, waiting: string; claims: openArray[Claim]): int
   if text.len > 0: writeLines(path, text)
 
 
-func pathMoved(branch: string): string =
-  ## Read path of log that takes rows waiting outside tree: log of branch of curator, else none.
-  ##   Rows are of project `curator`, so log of contributor takes none of them.
+func projectLine(line: string): string =
+  ## Read project of row of log text: quoted value after first `project: "` of line, else empty.
+  ##   Field comes before `text`, which alone holds prose, so first such mark opens field.
+  ##   Empty project marks row of no writer here, since `projectBranch` gives `curator` at least.
+  ##     No branch takes such row, so it waits until hand removes it.
+  let at = line.find(FIELD_PROJECT)
+  if at < 0: return
+  let
+    start = at + FIELD_PROJECT.len
+    stop = line.find('"', start)
+  if stop > start: result = line[start ..< stop]
+
+
+func projectsTaken(branch: string): seq[string] =
+  ## Read projects whose rows waiting outside tree work branch takes: its own (`D4 a` of #1491).
+  ##   Branch of curator project takes rows of `curator` too, which root curator writes (#1494).
+  ##     So rows of its detached checkout ride in current pull request.
+  ##   Checkout outside grammar takes none, since it commits nothing.
   let parsed = branch.parseBranch
-  if parsed.isSome and parsed.get.role in {Role.Curator, Role.CuratorProject}: branch.pathLog
-  else: ""
+  if parsed.isNone: return
+  result.add parsed.get.nameRole
+  if parsed.get.role == Role.CuratorProject: result.add CURATOR
+
+
+func rowsTaken(text, branch: string): seq[string] =
+  ## Read each row of log text whose project branch takes (`projectsTaken`).
+  let projects = branch.projectsTaken
+  text.splitLines.filterIt(it.startsWith(OPENING_ROW) and it.projectLine in projects)
 
 
 proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string] =
-  ## Move each row of file `waiting` whose key log of branch lacks into that log.
+  ## Move each row of file `waiting` that branch takes, and whose key its log lacks, into that log.
   ##   Count rows moved, with path of log from root.
-  ##   Each branch of curator takes them, so they ride in current pull request (#1491).
-  ##     Row keeps project that wrote it, `curator`, whatever log takes it.
-  ##   `waiting` stays, so `claimsMoved` removes it once `HEAD` holds each row.
-  ##   Path is empty for other checkout, and nothing moves.
-  result.path = branch.pathMoved
+  ##   Work branch takes rows of its project (`projectsTaken`), so they ride in current pull
+  ##       request (#1491).
+  ##     Row keeps project that wrote it, whatever log takes it.
+  ##   `waiting` stays, so `claimsMoved` frees each row once `HEAD` holds it.
+  ##   Path is empty for checkout outside grammar, and nothing moves.
+  result.path = branch.pathLog
   if result.path.len == 0 or not fileExists(waiting): return
   let
     path = root / result.path
     known = (if fileExists(path): readFile(path).keysIn else: initHashSet[string]())
   var text = ""
-  for line in readFile(waiting).splitLines:
-    if not line.startsWith(FIELD_LOG & " "): continue
+  for line in readFile(waiting).rowsTaken(branch):
     let keys = line.keysIn
     if keys.len > 0 and keys.toSeq[0] in known: continue
     text.add line & "\n"
@@ -1311,49 +1341,70 @@ proc keysHead(root, relative: string): HashSet[string] =
     result = fieldsGit(root, ["show", "HEAD:" & relative]).join.keysIn
 
 
+proc removeRows(waiting: string; rows: openArray[string]) =
+  ## Remove each of rows from file `waiting`, and file itself once it holds no row.
+  ##   Rest goes back through file beside it, so file is never half written.
+  ##   Cost: row that `stop` of other session adds between read and write is lost.
+  let
+    gone = rows.toHashSet
+    kept = readFile(waiting).splitLines.filterIt(it notin gone)
+  if not kept.anyIt(it.startsWith(OPENING_ROW)):
+    removeFile(waiting)
+    return
+  let written = waiting & ".new"
+  writeFile(written, kept.join("\n"))
+  moveFile(written, waiting)
+
+
 proc claimsMoved*(root, branch, waiting: string): tuple[code: int, line: string] =
-  ## Move rows waiting outside tree into log of branch (`moveClaims`), then commit that log alone
-  ##     (`commitClaims`).
-  ##   `waiting` goes once `HEAD` holds each of its rows, so removed worktree loses none.
+  ## Move rows of branch waiting outside tree into its log (`moveClaims`), then commit that log
+  ##     alone (`commitClaims`).
+  ##   Rows of branch leave `waiting` once `HEAD` holds each, so removed worktree loses none.
   ##     Else code is 1, and line names each cause that holds commit back.
+  ##     Rows of other project stay, and file goes once it holds none (`removeRows`).
   ##   Rows that log holds and `HEAD` lacks commit too, and line says so.
-  ##   Other checkout takes none, so its line counts rows that wait in `waiting`.
+  ##   Checkout outside grammar takes none, so its line counts rows of its project that wait.
   ##     Code is 1 only where some do (#1117).
+  ##     Rows of other project refuse nothing there, since that checkout cannot move them.
   ##   Line names file that `claims` reads alone.
   ##     Stop writes with branch of root checkout, which can differ from checkout that runs
   ##         `claims`.
   let
     path = moveClaims(root, branch, waiting).path
-    rows = (if fileExists(waiting): readFile(waiting).rowsLog else: 0)
+    text = (if fileExists(waiting): readFile(waiting) else: "")
   if path.len == 0:
-    if rows == 0: return (0, "No row waits in `" & waiting & "`.")
-    return (1, $rows & " row(s) wait in `" & waiting & "`, with project `curator`; run `nim r " &
-      "koch claims` on branch of curator of your pull request to move them; got `" & branch &
-      "`.")
+    let
+      project = branch.projectBranch
+      rows = text.splitLines.countIt(it.startsWith(OPENING_ROW) and it.projectLine == project)
+    if rows == 0: return (0, "No row of project `" & project & "` waits in `" & waiting & "`.")
+    return (1, $rows & " row(s) of project `" & project & "` wait in `" & waiting & "`; run " &
+      "`nim r koch claims` on work branch of that project to move them; got `" & branch & "`.")
 
-  # Commit log, then free `waiting` only where `HEAD` holds each of its rows.
-  let is_committed = commitClaims(root, branch)
-  if rows == 0:
-    if not is_committed: return (0, "No row waits in `" & waiting & "`.")
-    return (0, "No row waits in `" & waiting & "`; rows of `" & path & "` that `HEAD` lacked " &
-      "are committed.")
-  var pending = rows  # Rows `HEAD` lacks; each where git fails.
-  try: pending = (readFile(waiting).keysIn - keysHead(root, path)).len
+  # Commit log, then free `waiting` of rows of branch only where `HEAD` holds each.
+  let
+    is_committed = commitClaims(root, branch)
+    taken = text.rowsTaken(branch)
+    line_none = "No row of this branch waits in `" & waiting & "`"
+  if taken.len == 0:
+    if not is_committed: return (0, line_none & ".")
+    return (0, line_none & "; rows of `" & path & "` that `HEAD` lacked are committed.")
+  var pending = taken.len  # Rows `HEAD` lacks; each where git fails.
+  try: pending = (taken.join("\n").keysIn - keysHead(root, path)).len
   except IOError: discard
-  if pending == 0:
-    removeFile(waiting)
-    return (0, $rows & " row(s) that waited in `" & waiting & "` stand in `" & path &
-      "` at `HEAD`.")
-  (1, $pending & " row(s) moved to `" & path & "` wait for its commit; run `nim r koch claims` " &
-    "again once none holds: merge in progress, `test` as last commit, row lost from log, or " &
-    "error of git.")
+  if pending > 0:
+    return (1, $pending & " row(s) moved to `" & path & "` wait for its commit; run `nim r " &
+      "koch claims` again once none holds: merge in progress, `test` as last commit, row lost " &
+      "from log, or error of git.")
+  waiting.removeRows(taken)
+  (0, $taken.len & " row(s) that waited in `" & waiting & "` stand in `" & path & "` at `HEAD`.")
 
 
-func checkWaiting*(rows: int; waiting, branch: string): seq[Finding] =
-  ## Report push of branch of curator while rows wait outside tree, so next push carries them.
-  ##   Architect asked for it on #1491.
-  ##   Other branch takes none, so its push waits for nothing.
-  if rows == 0 or branch.pathMoved.len == 0: return
+func checkWaiting*(text, waiting, branch: string): seq[Finding] =
+  ## Report push of work branch while rows of its project wait in text of file `waiting`.
+  ##   So next push carries them, as Architect asked on #1491.
+  ##   Branch that takes no row of text (`projectsTaken`) waits for nothing.
+  let rows = text.rowsTaken(branch).len
+  if rows == 0: return
   result.add finding(
     "",
     0,
@@ -1363,8 +1414,9 @@ func checkWaiting*(rows: int; waiting, branch: string): seq[Finding] =
   )
 
 
-func checkWaitingPush*(rows: int; waiting, input: string): seq[Finding] =
-  ## Report each branch that input of pre-push hook names, while rows wait outside tree.
+func checkWaitingPush*(text, waiting, input: string): seq[Finding] =
+  ## Report each branch that input of pre-push hook names, while its rows wait in text of
+  ##     `waiting`.
   ##   Line of input is local ref, its object, remote ref and its object, as git gives it.
   ##     So branch is one that git pushes, whatever checkout pushes it.
   ##   Delete, whose object is zeros, and ref outside `refs/heads/` push no branch.
@@ -1373,4 +1425,4 @@ func checkWaitingPush*(rows: int; waiting, input: string): seq[Finding] =
     let fields = line.splitWhitespace
     if fields.len < 2 or fields[1].allCharsInSet({'0'}) or not fields[0].startsWith(prefix_heads):
       continue
-    result.add checkWaiting(rows, waiting, fields[0][prefix_heads.len .. ^1])
+    result.add checkWaiting(text, waiting, fields[0][prefix_heads.len .. ^1])
