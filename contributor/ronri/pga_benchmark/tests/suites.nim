@@ -4165,9 +4165,10 @@ suiteInProc "Internal: Proposal list":
     check shownBy(bands, "p5").filterIt(it.startsWith(" v\"") and
         "p4 p5" in linksPiece(it)).mapIt(linksPiece(it)) == @[@["p3 p5", "p4 p5"]]
       # P05 draws both links of layer 1, so they join on its trunk, as #1481D6 rules.
-    check overview.count("<i class=\"hop\"") == 1 and
-        "<i class=\"hop\" data-hop=\"p5\" style=\"left: calc(100% - 20px);" in bands
-      # one crossing is left, at right, where runs of P01 and P02 interleave, so no lane parts them
+    check overview.count("<i class=\"hop\"") == 0 and
+        "for=\"pick-p2\" title=\"P02: Title 2\" data-near=\"p2 p4 p5 p6 p7\" data-needed-by=\"p4 " &
+        "p5 p6 p7\" data-blocked-by=\"\" style=\"top: calc(36px + 0 * var(--step-y))\"" in bands
+      # bands stand P02 over P01, so runs of P01 and P02 no longer interleave (#1481D10)
 
 
   test "trunk of card and bus of base never stand on one line that one selection shows":
@@ -4259,16 +4260,17 @@ suiteInProc "Internal: Proposal list":
   test "crossing takes gap where no link shown turns, for each selection that shows both":
     let
       overview = htmlLayers(
-        @[listed(1), listed(2), listed(3, bases = @[1]), listed(4, bases = @[2]),
-          listed(5, bases = @[3, 4])],
+        @[listed(1), listed(2), listed(3, bases = @[2]), listed(4, bases = @[1, 3]),
+          listed(5, bases = @[1, 2, 3]), listed(6, bases = @[3, 4, 5])],
         urls,
       )
       bands = overview[overview.find("<div class=\"layers-bands\"")..^1]
-    check overview.count("<i class=\"hop\"") == 1
-    check "<i class=\"hop\" data-hop=\"p5\" style=\"left: calc(100% - 20px); top: calc(84px + " &
-        "2 * var(--step-y) + 16px)\"></i>" in bands
-      # P01 enters P03 across lane of P02 at right, which chain of P05 alone draws, by #1481D5.
-    check "body:has(#pick-p5:checked) .layers [data-hop~=\"p5\"]{display:block}" in overview
+    check overview.count("<i class=\"hop\"") == 2  # one crossing in each layout, in any order
+    check "<i class=\"hop\" data-hop=\"p6\" style=\"left: calc(100% - 20px); top: calc(144px + " &
+        "3 * var(--step-y) + 16px)\"></i>" in bands
+      # Buses of P01 and P03 at right both serve P04 and P05, which chain of P06 alone draws there.
+      # So line into P04 from outer bus crosses inner one, by #1481D5.
+    check "body:has(#pick-p6:checked) .layers [data-hop~=\"p6\"]{display:block}" in overview
       # gap shows with selection that draws both links
 
 
@@ -4295,6 +4297,10 @@ suiteInProc "Internal: Proposal list":
         place(crossing, "p1") == "--column: 0; --row: 1"
       # first layer tried first leaves number order, since it uncrosses both lines
     check place(crossing, "p3") == "--column: 1; --row: 0"  # second layer then keeps number order
+    check "for=\"pick-p1\" title=\"P01: Title 1\" data-near=\"p1 p4 p5\" " &
+        "data-needed-by=\"p4 p5\" data-blocked-by=\"\" style=\"top: calc(36px + 0 * " &
+        "var(--step-y))\"" in crossing
+      # number order crosses nothing in bands, so bands keep it, apart from columns
     check place(plain, "p5") == "--column: 0; --row: 1"  # nothing crosses, so number order stays
 
 
