@@ -17,6 +17,8 @@
     {"id": "crossing", "is_crossing": true},
     {"id": "covering", "is_covering": true},
     {"id": "drifting", "is_drifting": true},
+    {"id": "notching", "is_notching": true},
+    {"id": "stacking", "is_stacking": true},
     {"id": "kept"}
   ]
 }

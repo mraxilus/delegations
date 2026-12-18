@@ -41,7 +41,10 @@
 ##     within `LENGTH_JOG` px. Card marked crossing shows two links of one base crossing with no
 ##     gap (#1481D9). Card marked covering shows arrowhead its line runs under, its point on
 ##     card. Card marked drifting shows arrowhead its line stops at, its point off every card.
-##     Each must raise its fault at each width read.
+##     Card marked notching shows corner whose vertical starts half line under its horizontal.
+##     So part of its square stands open. Card marked stacking shows corner whose two pieces each
+##     run half line past it. So both cover its square. Jogging card draws its corners as layers
+##     draw them, so it raises jogging alone. Each must raise its fault at each width read.
 ##     Card marked none of these takes box `display: none`, as shell sets, and must raise nothing.
 ##     Control's expected findings are never page's failure. Expected finding absent is finding
 ##     instead, since read that misses it is blind. Finding control does not expect is one too.
@@ -85,6 +88,8 @@ type  # Define cards, boxes and cards of layers of control page.
       ## Tell whether selection shows two links of one base crossing, with no gap.
     is_covering*: bool  ## Tell whether selection shows arrowhead its own line runs under.
     is_drifting*: bool  ## Tell whether selection shows arrowhead whose point stands off every card.
+    is_notching*: bool  ## Tell whether selection shows corner whose square stands open in part.
+    is_stacking*: bool  ## Tell whether selection shows corner whose square both its pieces cover.
 
 
 const  # Name control page, options page harness reads, and narrowest width it reads.
@@ -115,6 +120,7 @@ const  # Name control page, options page harness reads, and narrowest width it r
     ## Set length of each piece of control's crossing card, in px; pieces cross at their middles.
   TOP_HEADING = 10
     ## Set px under top of cards where heads of control stand: inside first card, over its edge.
+  LENGTH_CORNER = 20  ## Set length of each piece of control's notching and stacking cards, in px.
 
 
 
@@ -146,6 +152,8 @@ func picks*(control: JsonNode): seq[PickControl] =
       is_crossing: pick{"is_crossing"}.getBool,
       is_covering: pick{"is_covering"}.getBool,
       is_drifting: pick{"is_drifting"}.getBool,
+      is_notching: pick{"is_notching"}.getBool,
+      is_stacking: pick{"is_stacking"}.getBool,
     )
 
 
@@ -159,10 +167,13 @@ func bodyControl*(
   ##     Overlapping card has two more pieces of its own, end to end, of links sharing no end.
   ##     Doubling card has two more, of one link, one over other.
   ##     Jogging card has three more, of one link: across, down `LENGTH_JOG` px, across.
+  ##       Vertical takes square of each corner, as layers draw it, so card raises jogging alone.
   ##     Crossing card has two more, of links of one base, crossing at their middles.
   ##     Covering card has headed piece left of first card, its head pulled over line's end.
   ##       Its point meets left edge of first card, so it raises covering alone.
   ##     Drifting card has headed piece over first card, as shell draws it, point off every edge.
+  ##     Notching card has corner of two pieces of one link, vertical half line under horizontal.
+  ##     Stacking card has corner of two pieces of one link, each half line past other.
   for card in cards:
     let style = if card.is_crowded: " style=\"margin-top: 0 !important\"" else: ""
     result.add "<details class=\"card\" id=\"" & escapeHtml(card.id) & "\" open>" &
@@ -199,10 +210,23 @@ func bodyControl*(
     if pick.is_jogging:
       let (linked, turn, down) = (" data-link=\"jog-" & id & " " & id & "\"", $LENGTH_TURN & "px",
           $(LENGTH_TURN + LENGTH_JOG) & "px")
-      result.add own & linked & " style=\"left: 0; top: " & turn & "; width: " & turn &
-          "\"></i>" & own.replace("segment h", "segment v") & linked & " style=\"left: " & turn &
-          "; top: " & turn & "; height: " & $LENGTH_JOG & "px\"></i>" & own & linked &
-          " style=\"left: " & turn & "; top: " & down & "; width: " & turn & "\"></i>"
+      result.add own & linked & " style=\"left: 0; top: " & turn & "; width: calc(" & turn &
+          " - var(--line-w) / 2)\"></i>" & own.replace("segment h", "segment v") & linked &
+          " style=\"left: " & turn & "; top: calc(" & turn & " - var(--line-w) / 2); height: " &
+          "calc(" & $LENGTH_JOG & "px + var(--line-w))\"></i>" & own & linked &
+          " style=\"left: calc(" & turn & " + var(--line-w) / 2); top: " & down &
+          "; width: calc(" & turn & " - var(--line-w) / 2)\"></i>"
+    for (is_cornering, kind, across, down) in [
+      (pick.is_notching, "notch", "", " + var(--line-w) / 2"),
+      (pick.is_stacking, "stack", " + var(--line-w) / 2", " - var(--line-w) / 2"),
+    ]:
+      if not is_cornering: continue
+      let (linked, length) = (" data-link=\"" & kind & "-" & id & " " & id & "\"",
+          $LENGTH_CORNER & "px")
+      result.add own & linked & " style=\"left: 0; top: " & length & "; width: calc(" & length &
+          across & ")\"></i>" & own.replace("segment h", "segment v") & linked &
+          " style=\"left: " & length & "; top: calc(" & length & down & "); height: " & length &
+          "\"></i>"
     if pick.is_crossing:
       let (middle, length) = ($(LENGTH_CROSSING div 2) & "px", $LENGTH_CROSSING & "px")
       result.add own & " data-link=\"west east\" style=\"left: 0; top: " & middle &
@@ -246,8 +270,7 @@ func clippedExpected*(boxes: openArray[BoxControl]): seq[string] =
 
 func pickedExpected*(picks: openArray[PickControl]): seq[(string, string)] =
   ## List cards of layers control must raise, each as harness names it, with fault it must raise.
-  ##   Fault names count harness writes. They are `scrolled`, `foreign`, `missing`,
-  ##     `overlapping`, `doubled`, `jogging`, `crossing`, `hidden` or `adrift`.
+  ##   Fault names count harness writes, as field of `Picked` of `tools/drive/layout.ts`.
   for pick in picks:
     let element = "label#" & pick.id & ".node"
     if pick.is_scrolling: result.add (element, "scrolled")
@@ -259,6 +282,8 @@ func pickedExpected*(picks: openArray[PickControl]): seq[(string, string)] =
     if pick.is_crossing: result.add (element, "crossing")
     if pick.is_covering: result.add (element, "hidden")
     if pick.is_drifting: result.add (element, "adrift")
+    if pick.is_notching: result.add (element, "notched")
+    if pick.is_stacking: result.add (element, "stacked")
 
 
 func widthsPicked*(widths: openArray[int]): seq[int] =
@@ -407,6 +432,10 @@ func checkPicked*(
     ("hidden", "Selected card of layers runs line past base of arrowhead, over its point; got `",
         "` heads"),
     ("adrift", "Selected card of layers points arrowhead off edge of every card; got `", "` heads"),
+    ("notched", "Selected card of layers leaves square of joint of two lines open in part; got `",
+        "` joints"),
+    ("stacked", "Selected card of layers covers square of joint with both its lines; got `",
+        "` joints"),
   ]
   var seen: HashSet[(string, string, int)]
   for page, entries in picked.pairs:

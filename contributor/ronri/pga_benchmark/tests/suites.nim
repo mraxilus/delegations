@@ -4216,6 +4216,41 @@ suiteInProc "Internal: Proposal list":
     check around.count("<i class=\"segment") == 3 + 4  # neighbourhood draws same, in each layout
 
 
+  test "each joint draws its square once: corner by its vertical, junction by line through it":
+    const shell = staticRead("../pages/shell.html")
+    let
+      fan = @[listed(1), listed(2, bases = @[1]), listed(3, bases = @[1])]
+      overview = htmlLayers(fan, urls)
+      at_bands = overview.find("<div class=\"layers-bands\"")
+      (columns, bands) = (overview[0..<at_bands], overview[at_bands..^1])
+      exit = "var(--head-h) + 0 * var(--step-y) + var(--card-h) / 2 - 9px"
+      entry = "var(--head-h) + 1 * var(--step-y) + var(--card-h) / 2 + 7px"
+      gap = "0 * var(--step-x) + var(--card-w) + var(--gap-x) / 2 + -4px"
+      half = "var(--line-w) / 2"
+    check style(columns, "segment v", "p1 p3", "p3").startsWith("left: calc(" & gap &
+        "); top: calc(" & exit & " - " & half & "); height: calc((" & entry & " + " & half &
+        ") - (" & exit & " - " & half & "))")
+      # link of P01 to P03 alone turns twice, so its vertical takes square of each corner
+    check style(columns, "segment h", "p1 p3", "p3").startsWith("left: calc(0 * var(--step-x) + " &
+        "var(--card-w)); width: calc((" & gap & " - " & half & ") - (")
+      # and its line out stops half line short of first corner
+    check style(columns, "segment h arrow-right", "p1 p3", "p3").startsWith("left: calc(" & gap &
+        " + " & half & "); ")  # and line in starts half line past second
+    check style(columns, "segment v", "p1 p3", "p1").startsWith("left: calc(" & gap &
+        "); top: calc(" & exit & " + " & half & "); ")
+      # line from P01 to P02 runs on through junction, so it takes square, and vertical starts under
+    check style(bands, "segment h arrow-right", "p1 p2", "p1").startsWith("left: calc(20px + " &
+        half & "); ")
+      # lane runs on past P02 to P03, so it takes square, and line into P02 starts past it
+    check style(bands, "segment v", "p1 p3", "p1").startsWith("left: calc(20px); top: " &
+        "calc(36px + 0 * var(--step-y) + var(--card-h) - 16px - " & half & "); height: " &
+        "calc((84px + 2 * var(--step-y) + 16px + " & half & ") - (")
+      # lane turns at both ends, so it takes square of each corner
+    check ".layers .segment.v { z-index: 2; width: 0; margin-left: calc(var(--line-w) / -2);\n  " &
+        "border-left-width: var(--line-w); }" in shell
+      # shell draws each line `--line-w` wide, centred on its axis; `drive` reads each joint so
+
+
   test "crossing takes gap where no link shown turns, for each selection that shows both":
     let
       overview = htmlLayers(
@@ -4964,11 +4999,11 @@ suiteInProc "Internal: Render":
       body = bodyControl(cards(parseJson(fixture)), boxes(parseJson(fixture)), picks)
       expected = pickedExpected(picks)
     for fault in ["scrolled", "foreign", "missing", "overlapping", "doubled", "jogging", "crossing",
-        "hidden", "adrift"]:
+        "hidden", "adrift", "notched", "stacked"]:
       check expected.anyIt(it[1] == fault)  # control proves each fault read
     check picks.anyIt(not (it.is_scrolling or it.is_straying or it.is_hiding or
         it.is_overlapping or it.is_doubling or it.is_jogging or it.is_crossing or
-        it.is_covering or it.is_drifting))
+        it.is_covering or it.is_drifting or it.is_notching or it.is_stacking))
       # one card raises nothing, so read that raises every card raises it too
     for pick in picks:
       check ("<label class=\"node\" id=\"" & pick.id & "\" for=\"pick-" & pick.id & "\"") in body
@@ -4985,8 +5020,18 @@ suiteInProc "Internal: Render":
       # doubling card alone draws one link twice, one piece over other
     check body.count("data-link=\"jog-") == 3 * picks.countIt(it.is_jogging)
       # jogging card alone draws one link: across, down, across
-    check body.count("height: 8px") == picks.countIt(it.is_jogging)
-      # its middle piece stands under least jog read takes
+    check body.count("height: calc(8px + var(--line-w))") == picks.countIt(it.is_jogging)
+      # its middle piece stands under least jog read takes, and takes square of each corner
+    check body.count("width: calc(20px - var(--line-w) / 2)") == 2 * picks.countIt(it.is_jogging)
+      # pieces across stop half line short of corner, so jogging card raises jogging alone
+    check body.count("data-link=\"notch-notching notching\" style=\"left: 20px; top: calc(20px " &
+        "+ var(--line-w) / 2)") == picks.countIt(it.is_notching)
+      # notching card alone starts its vertical half line under its horizontal, so corner opens
+    check body.count("data-link=\"stack-stacking stacking\" style=\"left: 0; top: 20px; width: " &
+        "calc(20px + var(--line-w) / 2)") == picks.countIt(it.is_stacking) and
+        body.count("data-link=\"stack-stacking stacking\" style=\"left: 20px; top: calc(20px " &
+            "- var(--line-w) / 2)") == picks.countIt(it.is_stacking)
+      # stacking card alone runs both pieces half line past corner, so both cover its square
     check body.count("data-link=\"west east\"") == picks.countIt(it.is_crossing) and
         body.count("data-link=\"west south\"") == picks.countIt(it.is_crossing)
       # crossing card alone draws two links of one base, which cross as any two do (#1481D9)
@@ -5186,6 +5231,25 @@ suiteInProc "Internal: Render":
           "arrowhead off edge of every card; got `1` heads at `390 px` wide.",
     ]  # page's faults are findings, control's expected ones are not
       # Found on Proposals page (#1481): dashed lines of P07 ran one over other, and line hid point.
+
+
+  test "selected card that leaves square of joint open, or covers it twice, is finding":
+    let
+      expected = @[("label#notching.node", "notched"), ("label#stacking.node", "stacked")]
+      picked = %*{
+        "proposals": [{"element": "label.node", "holds": "P10 Homogeneous scalar", "width": 1280,
+            "notched": 5, "stacked": 7}],
+        "control": [
+          {"element": "label#notching.node", "holds": "P00 Control", "width": 1280, "notched": 1},
+          {"element": "label#stacking.node", "holds": "P00 Control", "width": 1280, "stacked": 1}],
+      }
+    check checkPicked(picked, expected, [1280], "control", "h").mapIt(it.render) == @[
+      "h/proposals.html:0: label.node `P10 Homogeneous scalar`: Selected card of layers leaves " &
+          "square of joint of two lines open in part; got `5` joints at `1280 px` wide.",
+      "h/proposals.html:0: label.node `P10 Homogeneous scalar`: Selected card of layers covers " &
+          "square of joint with both its lines; got `7` joints at `1280 px` wide.",
+    ]  # page's faults are findings, control's expected ones are not
+      # Found on Proposals page (#1481): corner into P10 stood open where its lines met.
 
 
   test "picked control fault absent at one width is blind there, and one nobody expects is finding":

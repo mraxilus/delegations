@@ -41,6 +41,12 @@
 //   Read counts each arrowhead whose line runs past its base, so line hides its point, and each
 //     whose point stands off edge of every card it faces, as Architect found on #1481. Head is
 //     `::after` of piece of class `arrow-right` or `arrow-left`; its border across is its length.
+//   Read counts each joint whose square some part of no piece covers, and each that both its
+//     pieces cover, as Architect found on #1481. Joint is where horizontal and vertical piece meet
+//     and either ends: corner, or junction of line into line. Its square spans width of both
+//     lines, centred where their axes meet. Crossing inside both pieces is no joint.
+//     Cost: read takes box of each piece, not dashes it paints, so dashed corner that starts on
+//       gap reads covered.
 
 import type { Page } from '@playwright/test';
 
@@ -65,6 +71,10 @@ export const GAP_LINE = 12;
  *  measured: jogs Architect found on #1481 ran 10 to 22 px. */
 export const MIN_JOG = 24;
 
+/** Most CSS pixels square of joint may stand open, or two pieces may overlap on it, before joint
+ *  reads as notched or stacked; rounding. */
+export const SLACK_JOINT = 0.5;
+
 /** Height of viewport while widths are read, in CSS pixels; height wraps nothing. */
 const HEIGHT_READ = 900;
 
@@ -87,8 +97,8 @@ export interface Clipped {
 }
 
 /** One card of layers whose click scrolls page, draws what is not its own, runs links that share no
- *  end along one line, draws one stretch twice, jogs, crosses with no gap, or hides or strands
- *  arrowhead, at one width. */
+ *  end along one line, draws one stretch twice, jogs, crosses with no gap, hides or strands
+ *  arrowhead, or leaves square of joint open or covers it twice, at one width. */
 export interface Picked {
   element: string;
   holds: string;
@@ -102,6 +112,8 @@ export interface Picked {
   crossing: number;
   hidden: number;
   adrift: number;
+  notched: number;
+  stacked: number;
 }
 
 /** Read every pair of blocks of card that stand closer than `GAP_MIN`, on each tab of page. */
@@ -255,11 +267,11 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
         // Click as reader does, then read scroll and each piece of link drawn now.
         await page.mouse.click(...point);
         const read = await card.evaluate((
-          element, [y_before, width_read, slack, slack_line, gap_line, min_jog],
+          element, [y_before, width_read, slack, slack_line, gap_line, min_jog, slack_joint],
         ) => {
           const name = (element.getAttribute('for') ?? '').replace(/^pick-/, '');
           type Line = { links: [string, string][]; is_horizontal: boolean; axis: number;
-            from: number; to: number };
+            from: number; to: number; rect: DOMRect };
           const lines: Line[] = [];
           const hops: DOMRect[] = [];
           const cards: DOMRect[] = [];
@@ -298,6 +310,7 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
               axis: is_horizontal ? (rect.top + rect.bottom) / 2 : (rect.left + rect.right) / 2,
               from: is_horizontal ? rect.left : rect.top,
               to: is_horizontal ? rect.right : rect.bottom,
+              rect,
             });
 
             // Find tip and base of arrowhead, and tell whether line hides point or tip strands.
@@ -386,10 +399,34 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
               crossing += 1;
             }
           }
+
+          // Count joints whose square stands open in part, and those both pieces cover.
+          let notched = 0;
+          let stacked = 0;
+          const isCovered = (x: number, y: number) => lines.some(({ rect }) =>
+            rect.left <= x && x <= rect.right && rect.top <= y && y <= rect.bottom);
+          for (const h of lines.filter((q) => q.is_horizontal)) {
+            for (const v of lines.filter((q) => !q.is_horizontal)) {
+              const [x, y] = [v.axis, h.axis];
+              const [half_x, half_y] = [v.rect.width / 2, h.rect.height / 2];
+              if (x < h.from - half_x - slack_line || x > h.to + half_x + slack_line) continue;
+              if (y < v.from - half_y - slack_line || y > v.to + half_y + slack_line) continue;
+              if (x > h.from + half_x + slack_line && x < h.to - half_x - slack_line &&
+                y > v.from + half_y + slack_line && y < v.to - half_y - slack_line) continue;
+              const signs: [number, number][] = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+              if (!signs.every(([sign_x, sign_y]) => isCovered(x + sign_x * (half_x - slack_joint),
+                y + sign_y * (half_y - slack_joint)))) notched += 1;
+              const across = Math.min(h.rect.right, v.rect.right) -
+                Math.max(h.rect.left, v.rect.left);
+              const down = Math.min(h.rect.bottom, v.rect.bottom) -
+                Math.max(h.rect.top, v.rect.top);
+              if (across > slack_joint && down > slack_joint) stacked += 1;
+            }
+          }
           const scrolled = Math.round(window.scrollY - y_before);
           if (Math.abs(scrolled) <= slack && foreign === 0 && missing === 0 &&
             overlapping === 0 && doubled === 0 && jogging === 0 && crossing === 0 &&
-            hidden === 0 && adrift === 0) return null;
+            hidden === 0 && adrift === 0 && notched === 0 && stacked === 0) return null;
           const classes = (element.getAttribute('class') ?? '').split(/\s+/)
             .filter((word) => word.length > 0).map((word) => `.${word}`).join('');
           const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -411,9 +448,11 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
             crossing,
             hidden,
             adrift,
+            notched,
+            stacked,
           };
-        }, [before, width, SLACK_SCROLL, SLACK_LINE, GAP_LINE, MIN_JOG] as
-          [number, number, number, number, number, number]);
+        }, [before, width, SLACK_SCROLL, SLACK_LINE, GAP_LINE, MIN_JOG, SLACK_JOINT] as
+          [number, number, number, number, number, number, number]);
         if (read !== null) picked.push(read);
 
         // Clear box and scroll back, so next card reads page as it was.
