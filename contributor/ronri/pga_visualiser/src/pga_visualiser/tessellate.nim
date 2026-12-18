@@ -106,9 +106,17 @@ type  #  Define camera in both languages, kind and placement of drawable, and vi
 func extentFurniture*(d: DrawExtent): float = d.scale.extent_furniture
   ## Read how far furniture reaches.
 
-func origin*(d: DrawExtent): lent Position = d.scale.origin
-  ## Read view origin, as world position, that every place of frame is about.
-  ##   `lent`: emission reads it once for each object, and value is copy on JS backend.
+when defined(js):
+  template origin*(d: DrawExtent): Position =
+    ## Read view origin, as world position, that every place of frame is about.
+    ##   Template on JS backend, as `scene.geometryAt` is: `lent` func there builds its default.
+    ##     Default is fresh `Position`; emission reads it once for each object (read in JS).
+    ##   Expansion ends in `block`, so write through it fails to compile; see `test_mesh`.
+    (block: d.scale.origin)
+else:
+  func origin*(d: DrawExtent): lent Position = d.scale.origin
+    ## Read view origin, as world position, that every place of frame is about.
+    ##   `lent` on C backend: pointer, and builds nothing.
 
 func eye*(d: DrawExtent): Position = d.scale.eye
   ## Read where eye stands, about view origin.
@@ -324,12 +332,12 @@ func placeAxes(scratch: var DrawScratch, extent: float, scale: DrawExtent): int 
     if half_squared <= 0.0: continue
     let
       half = sqrt(half_squared)
-      tint = ink.colour
       foot_point = unitize(foot_raw)
       axis_point = axis.toMultivector
     # Place one piece for whole chord: fade and across both run in shaders.
     #   See `mesh.expandRibbon` and `mesh.alphaGridFade`.
-    scratch.placeChord(count_assembled, foot_point, axis_point, half, tint, scale)
+    #   Colour read in place: `let` of it copies on JS (`mesh.colour`).
+    scratch.placeChord(count_assembled, foot_point, axis_point, half, ink.colour, scale)
 
   count_assembled
 
@@ -505,8 +513,7 @@ proc addLattice*(
     )
   if reach.isNone: return
   let
-    base = Ink.Grid.colour
-    tint = base.fade(base.alpha * ALPHA_GRID)
+    tint = Ink.Grid.colour.fade(Ink.Grid.colour.alpha * ALPHA_GRID)  # In place; see `placeAxes`.
     radius = reach.get
     size_cell = sizeCellGridFor(radius)
     (first, second) = (axes.axis_first, axes.axis_second)
