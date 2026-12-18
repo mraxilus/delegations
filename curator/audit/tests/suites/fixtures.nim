@@ -143,40 +143,28 @@ const  #  TODO: Document.
 
 **Judgements.** Five claims of yes or no about the work, at a confidence of 55% to 80%.
 
-| # | % | Judgement |
-| --- | :---: | --- |
-| 1 | 80% | Its last commit passes `nim r koch check` with 0 findings. |
-| 2 | 80% | Its notice names each of the five contributor projects as lagging 2.4.2. |
-| 3 | 75% | It adds no network call to the start hook. |
-| 4 | 75% | It tests the search for the latest release with no network. |
-| 5 | 55% | The critic finds a claim of its report that the evidence does not hold. |
+| # | % | Judgement | Resolution criterion |
+| --- | :---: | --- | --- |
+| 1 | 80% | Its last commit passes `nim r koch check` with 0 findings. | The log of `koch check`. |
+| 2 | 80% | Its notice names each of the five contributor projects as lagging 2.4.2. | Its output. |
+| 3 | 75% | It adds no network call to the start hook. | No HTTP request in code of `start`. |
+| 4 | 75% | It tests the search for the latest release with no network. | A test. |
+| 5 | 55% | The critic finds a claim of its report that the evidence does not hold. | Its report. |
 
 **Estimates.** The size of the work, 5M to 45M tokens, $2.50 to $20.00 and 20 to 120 min, as
 its 90% range.
 
-| # | Estimate @ 90% | 5th | 50th | 95th |
-| --- | --- | ---: | ---: | ---: |
-| 6 | The builder uses 5M to 45M tokens. | 5M | 15M | 45M |
-| 7 | The builder costs $2.50 to $20.00. | $2.50 | $7.00 | $20.00 |
-| 8 | The builder takes 20 to 120 min. | 20 min | 50 min | 120 min |
-
-**Criteria.** How a reader decides each claim above, by its number.
-
-| # | Resolution criterion |
-| --- | --- |
-| 1 | The critic runs `nim r koch check` at that commit. |
-| 2 | Output of `koch check` has a line for each of the five projects. |
-| 3 | The critic finds no HTTP request in the code that `start` runs. |
-| 4 | A test runs the search over a fixed list of versions. |
-| 5 | The report of the critic names such a claim. |
-| 6 | The tokens on the line `**Subagent:**` of the reflection. |
-| 7 | The cost on the line `**Subagent:**` of the reflection. |
-| 8 | The minutes on the line `**Subagent:**` of the reflection. |
+| # | Estimate @ 90% | 5th | 50th | 95th | Resolution criterion |
+| --- | --- | ---: | ---: | ---: | --- |
+| 6 | The builder uses 5M to 45M tokens. | 5M | 15M | 45M | The line `**Subagent:**`. |
+| 7 | The builder costs $2.50 to $20.00. | $2.50 | $7.00 | $20.00 | The line `**Subagent:**`. |
+| 8 | The builder takes 20 to 120 min. | 20 min | 50 min | 120 min | The line `**Subagent:**`. |
 
 **Working:** a timer of 5 s wakes this delegate, and the next turn starts the builder.
 """
-    ## Hold block of builder of #1050 in layout of comment 7200557915 on #1028, word for word.
+    ## Hold block of builder of #1050 in layout of comment 7200557915 on #1028.
     ##   Design of tables rules that layout.
+    ##   Each criterion stands in row of its claim, as #1466 rules.
     ##   Block holds lines of subagent and basis that example of that comment leaves out.
     ##   Text of each estimate names its range, as #1175 rules.
   REFLECTION_TABLES_POSTED* = "## Reflection\n\n**Subagent:** builder of the weekly release " &
