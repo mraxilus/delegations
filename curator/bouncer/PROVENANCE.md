@@ -76,8 +76,8 @@ misuse with `compiles`.
 
 - Each call takes the type that declares the prefix, as `initTypeId(User)`, `User.prefix`,
   `text.flaw(User)` and `text.toTypeId(User)`. The Architect asked for this form in chat on
-  2026-12-18. `TypeId[User]` in place of `User` fails at the line of the caller, through an
-  overload with the pragma `error` that names the call to write (IV.1).
+  2026-12-18. `TypeId[User]` in place of `User` fails at the line of the caller. An overload
+  with the pragma `error` refuses it, and names the call to write (IV.1).
 - Cost: each of the four calls keeps a second overload that only refuses. Nim adds its own
   words, "usage of … is an {.error.}", after the message.
 - The pragma is `typeid`, as the Architect asked, and `prefix` reads the prefix. Cost: the pragma
