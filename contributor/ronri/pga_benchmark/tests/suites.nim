@@ -4313,6 +4313,34 @@ suiteInProc "Internal: Proposal list":
       # of orders that cross nothing, swap of P01 and P05 moves fewest cards, so P02 keeps row
 
 
+  test "turns over two layers clear crossing that turns over one leave, and twins keep order":
+    # Case: undecided proposals of this project on 2026-12-18, without decided P02 and P06.
+    #   Turns over one layer leave one crossing in columns, and turns over two clear it.
+    func styleCard(overview, name: string, start: int): string =
+      ## Read style of card of proposal, in layout that opens at `start`.
+      let at = overview.find("style=\"", overview.find("for=\"pick-" & name & "\"", start))
+      overview[at + "style=\"".len..<overview.find('"', at + "style=\"".len)]
+
+    let
+      overview = htmlLayers(
+        @[listed(1, bases = @[12]), listed(3, bases = @[1, 4, 8, 12]), listed(4, bases = @[14]),
+          listed(5), listed(7, bases = @[4]), listed(8, bases = @[1, 4]), listed(9, bases = @[4]),
+          listed(10, bases = @[4, 12]), listed(11, bases = @[4]), listed(12),
+          listed(13, bases = @[4]), listed(14), listed(15, bases = @[7]), listed(16, bases = @[7])],
+        urls,
+      )
+      bands = overview.find("<div class=\"layers-bands\"")
+    check overview[0..<bands].count("<i class=\"hop\"") == 0
+      # turns over one layer leave hop in columns, so turns over two clear it
+    check overview[bands..^1].count("<i class=\"hop\"") == 0
+    check ["p9", "p11", "p13"].mapIt(styleCard(overview, it, 0)) ==
+        @["--column: 2; --row: 2", "--column: 2; --row: 4", "--column: 2; --row: 5"]
+      # twins P09, P11 and P13 share bases and dependents, so keep number order as layer turns
+    check ["p9", "p11", "p13"].mapIt(styleCard(overview, it, bands)) ==
+        @["top: calc(132px + 7 * var(--step-y))", "top: calc(132px + 9 * var(--step-y))",
+          "top: calc(132px + 10 * var(--step-y))"]  # same in bands, apart from columns
+
+
   test "bands draw chain of selection on sides by hops: own and odd at left, even at right":
     let
       overview = htmlLayers(chain & listed(6, bases = @[3]), urls)
