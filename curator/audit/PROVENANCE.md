@@ -2595,10 +2595,11 @@ compiler reads the standard library and `std/unittest` once, and not once for ea
 import list is read from the directory at compile time, so a suite that is added also runs.
 The stub leaves out `-d:nimUnittestAbortOnError:on`, so every failure shows in one run.
 
-- Rejected: one stub for each suite, as each suite compiles the same standard library again. On
-  2026-09-24 with Nim 2.2.12, the joined program took 3.8 s to 4.2 s warm, against 31.9 s.
-- Rejected: one testament for each suite, four at a time. It took twice as long as the joined
-  program on four cores, and its output interleaves.
+- Rejected: one stub for each suite, as each suite compiles the same standard library again. A
+  warm compile of the joined program takes about 16 s, and of each suite in turn about 174 s
+  (Figures).
+- Rejected: one testament for each suite, four at a time. Its compiles take about 45 s warm on
+  four cores, about three times the joined program (Figures), and its output interleaves.
 - Rejected: the `joinable` megatest of testament. `pattern` never reads that key, and
   `testament all` reports "output different" for passing `std/unittest` suites.
 - Rejected: `-d:nimBetterRun`, which skips a compile whose inputs did not change. The import
@@ -4984,6 +4985,20 @@ pairs on 2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-
   cold run of 127.99 s. So the static pass costs less than the suites of `curator/audit`.
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
+
+**The joined suites of `curator/audit` compile about ten times faster than each suite in turn.**
+A warm compile of `tests/test_suites.nim` took a median of 16.26 s at `37d57db80`. One compile of
+each suite under `tests/suites/` in turn took a median of 174.07 s, and four at a time 44.90 s.
+The three builds ran in turn, in three rounds on 2026-12-18. Each took the flags of the stub, and
+a nimcache of its own that an earlier build had filled. They ran with Nim 2.4.4 on a four-core
+Intel Xeon 2.10 GHz container, timed with `date +%s.%N`.
+
+- The joined program took 16.26, 15.21 and 17.10 s. Each suite in turn took 171.70, 181.18 and
+  174.07 s, and four at a time took 44.90, 53.64 and 44.13 s.
+- The first builds, with each nimcache empty, took 80.11 s joined and 312.61 s for each suite in
+  turn.
+- The 65.8 s of `nim r koch test curator/audit` above also builds koch and runs each suite, at
+  another commit.
 
 **The second tree costs a build of koch where the checker moved, and its warm time is unmeasured.**
 
