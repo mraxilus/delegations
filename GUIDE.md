@@ -258,14 +258,23 @@ Each claim follows these rules for forecasting:
   you are almost sure of at its rate, up to 98%, and add one that you doubt. A claim that always
   holds shows little of what you know. Start the judgement that you doubt from the cell `doubted`
   of your row, and not from its level stated (#1191).
+- **Before you state a judgement of form `none`, list how it can fail.** Search for each X that
+  would make it false, as a fault would, then state its chance from that list. Do not multiply
+  the chances of its parts, since parts of one piece of work are seldom independent. A search
+  for faults gave the best calibration of models in
+  [arXiv 2602.06948](https://arxiv.org/abs/2602.06948) (#1515).
+- **Write your own figure under `%`, and never the figure of a map.** The stop hook fits a map of
+  each form on the last 150 judgements of that form that held or missed. It logs the figure of
+  the map beside yours. The start hook scores both, so the map learns from your figures (#1515).
 - **Each claim has a resolution criterion.** A reader can resolve it from the report, the critic
   and the tree alone.
 - **A number is three percentiles: the 5th, the 50th and the 95th.** Its confidence is 90%, the
   mass between its 5th and 95th percentiles, as the header `Estimate @ 90%` says. Its state is ✅
   where the result falls between them, and a result on either percentile counts as inside.
 - **Start each range from the past spread of your kind, then adjust it for this case.** The start
-  hook gives the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of each
-  kind (#1179). A spread of few calls says little, so weigh your case more there.
+  hook gives the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls
+  (#1179). It reads the last 20 calls of each kind (#1515). A spread of few calls says little, so
+  weigh your case more there.
 - **Set the 5th and the 95th percentile each on its own.** For each, name what would put the
   result past it. A range set out from the 50th alone runs narrow (#1119).
 - **The cell under `Result` of a number opens with its value in the unit of its cells**, as
@@ -277,6 +286,14 @@ Each claim follows these rules for forecasting:
   base rate (#964). It lays them out as a Markdown table, a row for each kind and a column for
   each level stated (#1119). Its column `doubted` counts the one lowest claim of each call of two
   claims or more that held or missed. No level counts that claim (#1191).
+- **A table of each kind and form follows, then the gap of each form (#1515).** Each cell reads
+  the last 150 judgements of its kind and form. The gap is the log odds of the share held less the
+  log odds of the mean figure. It has a 90% band, and stands for your figure and for the figure of
+  the map.
+  A gap above 0 says that claims of that form held more often than stated.
+- **After each reflection that logs rows, the next prompt gives the gap of each form once.** It
+  reads the judgements of all delegates, and never your gap alone, since a gap of few claims
+  misleads (#1515).
 - **The log scores each claim by the baseline score of Metaculus, from the log score.** A number
   scores by the log score of the distribution of its percentiles, with a floor, as Metaculus
   scores it. The track record is a calibration curve with its 90% credible band.
