@@ -3953,6 +3953,21 @@ suiteInProc "Internal: Proposal list":
     chain = @[listed(1), listed(2, bases = @[1]), listed(3, bases = @[2]), listed(4, "implemented"),
       listed(5)]
     urls = {"p1": "https://example.org/p1", "p3": ""}.toTable
+    chain_skipping = @[listed(1), listed(2), listed(3, bases = @[1]), listed(4, bases = @[2]),
+      listed(5), listed(6, bases = @[3, 4, 5])]
+      ## Hold P06 on two bases of layer 1, P03 in its row, and on P05 of layer 0, which skips.
+
+  func style(figure, piece, link: string): string =
+    ## Read style of first piece of class `piece` of link in figure.
+    let at = figure.find("<i class=\"" & piece & "\" data-link=\"" & link & "\"")
+    figure[figure.find("style=\"", at) + "style=\"".len..<figure.find("\"></i>", at)]
+
+  func pointHead(figure, link: string): string =
+    ## Read point of arrowhead of link in figure, as end of its piece and its height.
+    let
+      piece = style(figure, "segment h arrow-right", link)
+      at_end = piece.find("width: calc((") + "width: calc((".len
+    piece[at_end..<piece.find(") - (", at_end)] & "; " & piece[piece.find("top: ")..^2]
 
 
   test "proposal page states what it depends on and what rejection blocks, through which one":
@@ -4020,30 +4035,47 @@ suiteInProc "Internal: Proposal list":
     check htmlLayers([listed(1, "implemented")], urls) == ""  # nothing undecided, nothing drawn
 
 
-  test "links into one card meet under one arrowhead, at one height, as #1481D4 rules":
+  test "links into one card from one layer join at first exit they share, under one head":
     let
-      overview = htmlLayers(chain & listed(6, bases = @[3, 5]), urls)
+      overview = htmlLayers(chain_skipping, urls)
       at_bands = overview.find("<div class=\"layers-bands\"")
       (columns, bands) = (overview[0..<at_bands], overview[at_bands..^1])
-
-    func pointHead(figure, link: string): string =
-      ## Read point of arrowhead of link in figure, as end of its piece and its height.
-      let
-        at = figure.find("arrow-right\" data-link=\"" & link & "\"")
-        at_end = figure.find("width: calc((", at) + "width: calc((".len
-        at_top = figure.find("top: ", at)
-      figure[at_end..<figure.find(") - (", at_end)] & "; " &
-        figure[at_top..<figure.find(")\"", at_top)]
-
     for figure in [columns, bands]:
-      check pointHead(figure, "p3 p6") == pointHead(figure, "p5 p6")
-        # P03 and P05 enter P06 at one point, so one arrowhead shows, in each layout
-    check pointHead(bands, "p3 p6") == "40px; top: calc(180px + 4 * var(--step-y) + 16px"
-      # in bands, at one height under top of P06, and each lane runs in to it
+      check pointHead(figure, "p3 p6") == pointHead(figure, "p4 p6")
+        # P03 and P04 stand in layer 1, so they enter P06 at one point, in each layout (#1481D4).
+    check style(columns, "segment v", "p4 p6").startsWith(
+      "left: calc(1 * var(--step-x) + var(--card-w) + var(--gap-x) / 2 + -7px)"
+    )  # in columns, P04 rises to P06 up line P03 leaves on
+    check "(1 * var(--step-x) + var(--card-w) + var(--gap-x) / 2 + -7px)" in
+        style(columns, "segment h", "p3 p6")
+    check style(bands, "segment v", "p4 p6").startsWith(
+      "left: calc(20px); top: calc(84px + 4 * var(--step-y) + var(--card-h) - 16px)"
+    )  # in bands, P04 joins lane of P03 at its own exit, so one line runs down from there (#1481D6)
+    check style(bands, "segment v", "p3 p6").startsWith("left: calc(20px);")
     check "<i class=\"segment v\" data-link=\"p3 p6\"" notin columns
-      # P03 and P06 share row, so link runs straight, with no jog (#1481D5)
+      # P03 and P06 share row, so link runs straight, with no jog (#1481D5).
+
+
+  test "link that skips layer keeps own line, and enters under own arrowhead, as #1481D7 rules":
+    let
+      overview = htmlLayers(chain_skipping, urls)
+      at_bands = overview.find("<div class=\"layers-bands\"")
+      (columns, bands) = (overview[0..<at_bands], overview[at_bands..^1])
+    for figure in [columns, bands]:
+      check pointHead(figure, "p5 p6") != pointHead(figure, "p3 p6")
+        # P05 stands in layer 0, so it joins no line of layer 1, in each layout.
+    check pointHead(columns, "p5 p6") ==
+        "2 * var(--step-x); top: calc(var(--head-h) + 0 * var(--step-y) + var(--card-h) / 2 + 3px"
+      # in columns, 12 px under entry of layer 1, which runs straight 9 px over middle
+    check style(columns, "segment h arrow-right", "p5 p6").startsWith(
+      "left: calc(1 * var(--step-x) + var(--card-w) + var(--gap-x) / 2 + -1px)"
+    )  # in columns, up line of its own in gap before P06, 6 px right of line of layer 1
+    check pointHead(bands, "p5 p6") == "40px; top: calc(144px + 5 * var(--step-y) + 16px"
+      # in bands, 12 px under entry of layer 1, at 132 px
+    check style(bands, "segment v", "p5 p6").startsWith("left: calc(12px);")
+      # in bands, down lane of P05, apart from lane of layer 1
     check overview.count("<i class=\"segment v\" data-link=\"p5 p6\"") == 2 + 1
-      # P05 skips: down bus of P05, up trunk of P06, and down one lane in bands
+      # P05 skips: down bus of P05, up line of its own into P06, and down one lane in bands
 
 
   test "trunk of card stands right of other lines of base in its row, so no line runs along it":
