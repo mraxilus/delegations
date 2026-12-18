@@ -13,7 +13,10 @@
 ##     README describes project and runs nothing, by same reasoning.
 ##     Records of project whose prose stays in its own language are its code.
 ##       Suite its entry names holds that prose (`prose_own.nim`).
-##       So rules propagation compiles each such project.
+##       Change of their stamp rows alone is not, by ruling `D1 a` of #1492 (`pathsPlanned`).
+##         That suite reads no table, which `test_prose_own.nim` of `ricysoho` holds.
+##         Row of stamp holds 16 hex digits before and after, so it changes nothing suite reads.
+##         So rules propagation compiles no project.
 ##   Change to `koch.nim` or `koch.nim.cfg` selects driver's project, whose suites read them.
 ##     Check sources are that project's code, and select it as any code does.
 ##   Importer is project whose Nim source imports or includes folder of other project by relative
@@ -36,20 +39,26 @@
 ##         source.
 ##   Cost: import is read from text of source, by one reader (`imports.nim`).
 ##     So path that macro builds selects no importer.
+##   Cost: patch of each changed record of own-prose project is read, one call of git each.
+##     Suite of such project that came to read its table would miss change of stamp.
+##       Static pass still checks each stamp.
 ##   Cost: rot checker change brings to unchanged project is unseen until that project next changes.
 ##     So is rot from outside repository, such as runner image moving under pinned compiler.
 ##     Weekly run compiles what merged inside its window, nothing more.
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, json, options, strutils, tables]
+import std/[algorithm, json, options, sequtils, strutils, tables]
 import ../../knoller/src/knoller
 import ./[
-  checker, compilers, dependencies, findings, imports, layout, projects, prose_own, toolchain, tree,
+  checker, compilers, dependencies, findings, imports, layout, markdown, projects, prose_own,
+  provenance, toolchain, tree,
 ]
 
 
 const  #  TODO: Document.
+  FIELDS_STAMP = ["Rules", PORTED]
+    ## List header rows of record holding stamp, i.e. digest that `koch stamp` or port writes.
   FILES_CHECKER* = ["koch.nim", "koch.nim.cfg"]  ## List root files driving every project's checks.
   DAYS_RECENT* = 7
     ## Count days `--recent` looks back over, matching weekly cron in `check.yml`.
@@ -82,6 +91,28 @@ func isCode(directory, path: string): bool =
   ##     Suite its entry names holds that prose (`isProseOwn`).
   if not path.startsWith(directory & "/"): return false
   path[directory.len + 1 .. ^1] notin FILES_PROJECT or path.isProseOwn
+
+
+func isRecordProseOwn(path: string): bool =
+  ## Decide whether path is one of `FILES_PROJECT` of project keeping its own prose.
+  PROJECTS_PROSE_OWN.anyIt:
+    path.startsWith(it.directory & "/") and path[it.directory.len + 1 .. ^1] in FILES_PROJECT
+
+
+func isStampAlone*(patch: string): bool =
+  ## Decide whether patch of one record changes stamp rows alone, i.e. `Rules` and `Ported`.
+  ##   Patch is `git diff -U0` output, so each line of hunk is line added or removed.
+  ##   Row is read as `fieldsHeader` reads it: two cells, first naming field.
+  ##   Patch changing no line is not, so change of mode alone still compiles.
+  var is_header = true
+  for line in patch.splitLines:
+    if line.startsWith("@@ "):
+      is_header = false
+      continue
+    if is_header or line.len == 0 or line[0] notin {'+', '-'}: continue
+    let rows = line[1 .. ^1].rowsTable
+    if rows.len != 1 or rows[0].len != 2 or rows[0][0] notin FIELDS_STAMP: return false
+    result = true
 
 
 func isInside(folder, path: string): bool =
@@ -288,6 +319,14 @@ func jobsAll*(tree: Tree): seq[Job] =
   tree.jobsFor(tree.directoriesProject)
 
 
+proc pathsPlanned*(root, base: string): seq[string] =
+  ## List changed paths planner reads, i.e. all but own-prose record whose stamp rows alone changed.
+  ##   Rules change re-stamps such record, and its suite reads no table (`D1 a` of #1492).
+  for path in pathsChanged(root, base):
+    if path.isRecordProseOwn and patchPath(root, base, path).isStampAlone: continue
+    result.add path
+
+
 proc recentFor*(root: string, tree: Tree, days: int): seq[Job] =
   ## Build jobs for window ending now; repository younger than window runs whole.
   ##   Projects whose code merged in window, none when nothing did.
@@ -296,7 +335,7 @@ proc recentFor*(root: string, tree: Tree, days: int): seq[Job] =
   ##   Record-only merge counts as nothing, by same rule scoped runs use.
   let base = revBefore(root, days)
   if base.len == 0: return tree.jobsAll
-  tree.jobs(pathsChanged(root, base))
+  tree.jobs(pathsPlanned(root, base))
 
 
 proc render*(jobs: openArray[Job]): string =
