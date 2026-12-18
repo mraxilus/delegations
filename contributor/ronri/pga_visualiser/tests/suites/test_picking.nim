@@ -581,20 +581,45 @@ suite "Picking":
   test "a position reads in front from its depth alone exactly where its projection does":
     # Plane's marker tests every point of its circle by depth, and projects only those it keeps.
     #   One spelling of depth serves both, so both read same bits.
+    #   Camera looks along no axis, so each term of depth's sum is nonzero, and their order shows.
     #   Held at every distance above, over sample places and over places straddling near floor.
     const steps_floor = [-1.0e-12, -2.0e-13, -1.0e-13, -5.0e-14, 0.0, 5.0e-14, 1.0e-13, 1.0e-12]
+    let
+      out_to = Direction(x: 0.8, y: 0.5, z: 0.3)
+      out_unit = (1.0 / norm(out_to)) * out_to
     for power in -8..3:
       let
         depth = pow(10.0, float(power))
-        camera = cameraFacingOrigin(depth)
+        camera = cameraAround(ORIGIN, depth, out_to)
         view_projection = camera.initMatrixViewProjection(width_pick / height_pick)
-      var places = @PLACES
+      var
+        places = @PLACES
+        (count_front, count_behind) = (0, 0)
       for step in steps_floor:
-        places.add Position(x: depth - DISTANCE_LIMIT_NEAR + step, y: 0.0, z: 0.0)
+        let place = ORIGIN + (depth - DISTANCE_LIMIT_NEAR + step) * out_unit
+        if view_projection.isInFront(place): inc count_front else: inc count_behind
+        places.add place
+      check count_front > 0 and count_behind > 0
       for place in places:
         let screen = projectToScreen(view_projection, width_pick, height_pick, place)
         check view_projection.isInFront(place) == screen.isInFront
         check depthAlongSight(view_projection, place) == screen.depth
+
+    # Hold place standing on floor itself, which reads behind: view along world's -z from origin.
+    #   Depth there is `-z`, bit for bit, as each other term of its row is zero.
+    let
+      on_axes = initMatrixProjection(60.0, 1.5, 0.1) * initMatrixView(
+        ORIGIN,
+        FrameCamera(
+          axis_right: Direction(x: 1, y: 0, z: 0),
+          axis_up: Direction(x: 0, y: 1, z: 0),
+          forward: Direction(x: 0, y: 0, z: -1),
+        ),
+      )
+      on_floor = Position(x: 0.3, y: -0.2, z: -DISTANCE_LIMIT_NEAR)
+    check depthAlongSight(on_axes, on_floor) == DISTANCE_LIMIT_NEAR
+    check not on_axes.isInFront(on_floor)
+    check not projectToScreen(on_axes, width_pick, height_pick, on_floor).isInFront
 
 
   test "cursor far from every object picks nothing":
