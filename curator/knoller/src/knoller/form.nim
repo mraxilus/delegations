@@ -1,6 +1,11 @@
 ## Check form of text, and fix form of Nim source (Article X.1, X.2, X.9, VIII.5).
 ##   Read width each fixer guards.
-##   Width: line holds at most `LINE_MAX` runes, not bytes.
+##   Width: line holds at most `LINE_MAX` visible characters (`width`), not runes or bytes.
+##     Character is rune with each mark after it, so `𝐦̂` and `☑️` count one each.
+##       Mark is combining mark, variation selector, skin tone or tag (`isMark`).
+##       Joiner (U+200D) joins rune after it, and regional indicator joins pair, as emoji does.
+##     Every check and fix of width counts so, so they agree on each line.
+##       Intended: each comparison with `LINE_MAX` reads `width` or `isWide`, as grep found.
 ##     Line over width passes only when breaking cannot fix it, i.e. when these all hold:
 ##       - one whitespace-free token with its indent already exceeds limit;
 ##       - that token is no longer than `TOKEN_MAX`;
@@ -56,6 +61,10 @@
 ##     - width, which reflow, wrap or rename each fix;
 ##     - empty file.
 ##
+##   Cost: mark of other script, as Devanagari vowel sign, counts as character of its own.
+##     `isCombining` of `std/unicode` holds combining blocks of Latin and symbols alone.
+##   Cost: wide character, as Han or emoji, counts one, though terminal gives it two columns.
+##     Architect asked for typed characters, not columns (#1474).
 ##   Cost: column of aligned trailing comments reads as finding, and fixer sets each to two.
 ##     Architect's ruling: X.9 asks exactly two, since column breaks on rename.
 ##       One longer name moves every comment of block, so one-line change rewrites whole column.
@@ -67,9 +76,9 @@ import ./[reports, tokens, views]
 
 
 const  #  TODO: Document.
-  LINE_MAX* = 100  ## Bound widest line allowed, in runes (Article X.1).
+  LINE_MAX* = 100  ## Bound widest line allowed, in visible characters (`width`, Article X.1).
   TOKEN_MAX* = 400
-    ## Bound longest unbreakable token exemption covers, in runes.
+    ## Bound longest unbreakable token exemption covers, in visible characters.
     ##   Font and data URLs run to few hundred characters.
     ##   Minified markup runs to thousands, and belongs under `build/`, never committed.
   GAP_COMMENT* = 2  ## Count spaces before trailing comment's marker (Article X.9).
@@ -98,6 +107,10 @@ const  #  TODO: Document.
     ## Count blank lines banner of each tier takes before it (X.2).
   BLANKS_AFTER_BANNER = 1  ## Count blank lines either banner takes after it (X.2).
   QUOTE_LONG = "\"\"\""  ## Bound long string, which reads backslash as itself.
+  RANGES_MARK = [0xFE00..0xFE0F, 0x1F3FB..0x1F3FF, 0xE0020..0xE007F, 0xE0100..0xE01EF]
+    ## List code points of marks `isCombining` misses: variation selectors, skin tones, tags.
+  JOINER = 0x200D  ## Join rune after it to character before it, as emoji sequence does.
+  INDICATORS_REGIONAL = 0x1F1E6..0x1F1FF  ## Spell flag, pair of them one character.
   KEYWORDS_SECTION = ["const", "let", "type", "var"]
     ## List keywords that, alone on line, open section, whose doc too long for that line
     ##     stands above.
@@ -127,6 +140,48 @@ func tierOfBanner(line: string): int =
   else: 0
 
 
+func isMark(r: Rune): bool =
+  ## Decide whether rune is mark, which joins character before it (`RANGES_MARK`).
+  r.isCombining or RANGES_MARK.anyIt(int(r) in it)
+
+
+iterator startsVisible(text: string): int =
+  ## Yield byte offset each visible character of text opens at.
+  ##   Mark (`isMark`), joiner and rune after joiner open none.
+  ##   Second regional indicator of pair opens none, so flag is one character.
+  ##   Mark opening text opens none, so width of text is sum of widths of its pieces.
+##     Sum holds where no cut falls after joiner or inside pair of regional indicators.
+  var
+    i = 0
+    is_joining = false  # Joiner stands before rune.
+    is_paired = false  # Regional indicator before rune waits for its pair.
+  while i < text.len:
+    let first = i
+    var r: Rune
+    fastRuneAt(text, i, r, true)
+    let
+      code = int(r)
+      is_indicator = code in INDICATORS_REGIONAL
+      is_joined = is_joining or code == JOINER or r.isMark or (is_indicator and is_paired)
+    is_joining = code == JOINER
+    is_paired = is_indicator and not is_paired
+    if not is_joined: yield first
+
+
+func width*(text: string): int =
+  ## Count visible characters of text (`startsVisible`), i.e. width Article X.1 bounds.
+  for _ in text.startsVisible: inc result
+
+
+func offsetVisible(text: string, count: int): int =
+  ## Locate byte where visible character `count` of text opens, zero-based; text length past last.
+  var k = 0
+  for first in text.startsVisible:
+    if k == count: return first
+    inc k
+  text.len
+
+
 func isUnbreakable*(line: string): bool =
   ## Decide whether line exceeds limit only through one whitespace-free token, e.g. URL.
   ##   True when no reflow helps, i.e. when these all hold:
@@ -136,13 +191,13 @@ func isUnbreakable*(line: string): bool =
   let indent = line.len - line.strip(trailing = false).len
   var longest = 0
   for token in strutils.splitWhitespace(line):
-    longest = max(longest, token.runeLen)
-  longest + indent > LINE_MAX and longest <= TOKEN_MAX and line.runeLen - longest <= LINE_MAX
+    longest = max(longest, token.width)
+  longest + indent > LINE_MAX and longest <= TOKEN_MAX and line.width - longest <= LINE_MAX
 
 
 func isWide*(line: string): bool =
-  ## Decide whether width check reports line: over `LINE_MAX` runes, and breakable.
-  line.runeLen > LINE_MAX and not line.isUnbreakable
+  ## Decide whether width check reports line: over `LINE_MAX` visible characters, and breakable.
+  line.width > LINE_MAX and not line.isUnbreakable
 
 
 func isEndedInWhitespace(line: string): bool =
@@ -202,16 +257,16 @@ func checkForm*(path, source: string): seq[Report] =
         span = span,
       )
     if line.isWide:
-      let runes = line.runeLen
+      let (column, span) = line.placed(line.offsetVisible(LINE_MAX), line.len)
       result.add initReport(
         path,
         i + 1,
         Rule.LineWidth,
-        "Line exceeds " & $LINE_MAX & " characters; got `" & $runes & "`.",
+        "Line exceeds " & $LINE_MAX & " characters; got `" & $line.width & "`.",
         expected = some("at most " & $LINE_MAX),
         help = HELP_WIDTH,
-        column = LINE_MAX + 1,
-        span = runes - LINE_MAX,
+        column = column,
+        span = span,
       )
 
 
@@ -282,7 +337,7 @@ func checkCommentsAbove*(path, source: string): seq[Report] =
       gap.line + 1,
       Rule.CommentAbove,
       "Trailing comment widening line past `" & $LINE_MAX & "` takes own line above; got `" &
-          $lines[gap.line].runeLen & "` runes.",
+          $lines[gap.line].width & "` characters.",
       help = HELP_ABOVE,
       column = column,
       span = span,
