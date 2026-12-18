@@ -4000,6 +4000,8 @@ suiteInProc "Internal: Proposal list":
     check "data-near=\"p1 p2 p3\"" in overview and "data-near=\"p5\"" in overview
       # chain keeps P01 lit, P05 alone keeps itself
     check "--column: 2; --row: 0\">" in overview  # P03 in third column
+    check "<b>Layer 0</b> · needs nothing</div>" in overview  # layers count from zero, as #1481D3
+    check "<b>Layer 2</b> · after layer 1</div>" in overview  # head names layer before it
     check "top: calc(0px + 0 * var(--step-y))\">" in overview  # first band starts at top
     check "top: calc(36px + 1 * var(--step-y))\">" in overview
       # P02 under head and one card, which shell sizes by width
@@ -4019,7 +4021,7 @@ suiteInProc "Internal: Proposal list":
       # dependent one link away, unlinked since unpublished
     check around.count("<div class=\"node farther\"") == 2 and "<b>P03</b> P3" in around
       # P03 folds into chip beside P02
-    check "<b>Layer 3</b> · farther</div>" in around  # chip alone names its layer so
+    check "<b>Layer 2</b> · farther</div>" in around  # chip alone names its layer so
     check around.count(" data-farther") == 1 + 3  # one dashed link: one piece, then three in bands
     check htmlLayersAround(chain, chain[3], urls) == ""  # implemented P04 is decided
     check htmlLayersAround(chain, chain[4], urls) == ""  # P05 links to no proposal

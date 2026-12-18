@@ -1,7 +1,7 @@
 ## Lay out undecided proposals in layers, then draw overview of all and neighbourhood of one.
-##   Layer of proposal is longest chain of undecided bases under it. So layer can merge once each
-##     layer before it has, and layers stand as columns, left to right. Row orders proposals of one
-##     layer by number.
+##   Layer of proposal is length of its longest path of undecided bases, so first layer is 0, as
+##     Architect ruled on #1481. Layer can merge once each layer before it has, and layers stand as
+##     columns, left to right. Row orders proposals of one layer by number.
 ##   Link joins base to proposal that builds on it. Link that longer chain implies is left out,
 ##     as P03 on P04, so figure draws each order once.
 ##   Overview, on Proposals page, draws no link at rest. Selected proposal draws its own links
@@ -320,8 +320,8 @@ func wordsLayer(is_this, has_base, has_built, has_chip: bool): string =
 
 
 func htmlHead(layer: int; words, position: string): string =
-  ## Render head of column or band: its layer, from one, and what it holds.
-  "<div class=\"layer-head\" style=\"" & position & "\"><b>Layer " & $(layer + 1) & "</b>" &
+  ## Render head of column or band: its layer, from zero as Architect ruled, and what it holds.
+  "<div class=\"layer-head\" style=\"" & position & "\"><b>Layer " & $layer & "</b>" &
       (if words.len > 0: " · " & words else: "") & "</div>"
 
 
@@ -387,7 +387,7 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
   result = "<div class=\"layers overview\"><div class=\"layers-columns\" style=\"--columns: " &
       $count_columns & "; --rows: " & $count_rows & "\">"
   for layer in 0..<count_columns:
-    let words = if layer == 0: "needs nothing" else: "after layer " & $layer
+    let words = if layer == 0: "needs nothing" else: "after layer " & $(layer - 1)
     result.add htmlHead(layer, words, "--column: " & $layer)
   for at, (base, built) in layers.links:
     result.add htmlLinkColumns(
@@ -401,7 +401,7 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
   result.add "</div><div class=\"layers-bands\" style=\"height: calc(" & yBand(bottom) &
       " - var(--gap-y))\">"
   for (layer, top) in heads:
-    let words = if layer == 0: "needs nothing" else: "after layer " & $layer
+    let words = if layer == 0: "needs nothing" else: "after layer " & $(layer - 1)
     result.add htmlHead(layer, words, "top: calc(" & yBand(top) & ")")
   for at, (base, built) in layers.links:
     result.add htmlLinkLeft(tops[base], tops[built], solid[at])
