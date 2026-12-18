@@ -260,6 +260,21 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##     re roi clani
     ##   .i lo pixra poi mapti `VII.10` cu zenba le klani re roi
     ##   .i lo pixra poi pa nu sisku cu tcidu ro linji ca ro linji cu zenba le klani vo roi
+  LOADS_COPIES = 4
+    ## le ni clani be le selci'a poi le cipra pe lo nu pixra pa pagbu cu pilno ke'a
+    ##   .i le clani selci'a cu vasru pa selci'a poi cmalu ta'i le klani be 4 roi
+  LOADS_SCREENS = 3
+    ## le klani be lo se viska poi le cipra pe lo nu pixra pa pagbu cu muvdu le papri ke'a
+    ##   .i ri zmadu le ni clani be pa pagbu
+    ##   .i se ki'u bo pa nu muvdu cu pixra su'o pa pagbu
+  FRAMES_LOADS_STILL = 3
+    ## lo klani be lo pixra poi le papri cu pixra no pagbu ze'a ke'a pu lo nu le cipra cu kancu
+  LOADS_INDEXES_GROWTH_MOST = 1.02
+    ## jdice lo traji barda ni lo klani be lo nu cipra pa stuna'u ca pa nu pixra pa pagbu cu zenba
+    ##     ca lo nu le selci'a cu vo roi clani
+    ##   .i lo pixra poi tcidu lo pagbu poi jibni le se viska po'o cu cipra lo stuna'u poi mintu
+    ##   .i ku'i pa nu sisku pa pagbu ne'i le liste cu cipra re drata stuna'u
+    ##   .i lo pixra poi tcidu ro linji pe le selci'a cu zenba le klani to `#1489` toi
   TANRU_LEAST = 2
     ## jdice lo traji cmalu klani be lo tanru poi jarco le selci'a be lo pagbu be vo'a
     ##   .i le tanru cu zvati le selci'a pe le cipra be lo klesi .e lo stuzi
@@ -565,6 +580,9 @@ proc unitBelow(edge: float): int {.importjs: "(function(e) { " &
 proc unitElement(u: int): JsObject {.importjs:
   "document.querySelector('.flow .unit[data-u=\"' + # + '\"]')".}
   ## le dacti pe le pagbu `u`
+proc unitsOn(): int {.importjs:
+  "(document.getElementById('editor').querySelectorAll('.unit:not(.off)').length)".}
+  ## le klani be lo pagbu poi se pixra
 proc unitsOffShown(): int {.importjs: "(function() { var h = innerHeight, n = 0; " &
   "document.querySelectorAll('.flow .unit.off').forEach(function(u) { " &
   "var r = u.getBoundingClientRect(); if (r.bottom > 0 && r.top < h) n++; }); return n; })()".}
@@ -1557,6 +1575,19 @@ proc loadsSettled() {.async.} =
   ##   .i le papri cu pixra pa pagbu po'o ca pa pixra to `unitsLoaded` toi
   for k in 0 ..< WAIT_MOST:
     if $unitsAmiss("#editor .unit", SCREENS_LOADED, SCREENS_KEPT) == "": return
+    await nextFrame()
+
+
+proc loadsStilled() {.async.} =
+  ## denpa lo nu le papri cu sisti lo nu pixra lo pagbu
+  ##   .i le papri cu pixra pa pagbu ca ro pixra poi pa pagbu cu denpa ca ke'a to `unitsLoaded` toi
+  ##   .i se ki'u bo lo pixra poi pixra no pagbu cu sinxa lo du'u no pagbu cu denpa
+  await loadsSettled()
+  var (last, same) = (-1, 0)
+  for k in 0 ..< WAIT_MOST:
+    let on = unitsOn()
+    if on == last: inc same else: (last, same) = (on, 0)
+    if same >= FRAMES_LOADS_STILL: return
     await nextFrame()
 
 
@@ -3594,6 +3625,35 @@ proc runSuite() {.async.} =
       " times as many indexes: " & $indexes_half & " and " & $indexes_whole
   await settled()
   ended "Draw of twice the text checks at most 2.5 times the indexes, so no label scan is square"
+
+  # pa nu pixra pa pagbu ca pa nu muvdu cu cipra lo stuna'u ta'i le se viska po'o to `#1489` toi
+  #   .i se ki'u bo le temci be pa nu muvdu cu na zenba le ni clani be le selci'a
+  #   .i le re selci'a cu ponse pa frica fanmo po'o
+  #   .i se ki'u bo pa nu muvdu cu pixra lo pagbu poi mintu ne'i le re selci'a
+  #   .i le papri cu muvdu le gapru pu ro nu pixra
+  #   .i ki'u bo pa nu pixra cu pixra no pagbu poi jibni le stuzi be le pu nu muvdu
+  var loads_by_size, indexes_by_size: array[2, int]
+  for k, copies in [2, 2 * LOADS_COPIES]:
+    scrolledTo(0)
+    drawn(cstring(newSeqWith(copies, text_half).join(" ")).toModel(true),
+        none((int, int, bool)))
+    await settled()
+    await loadsStilled()
+    let on_before = unitsOn()
+    indexesWatched()
+    scrolledTo(heightShown() * float(LOADS_SCREENS))
+    await loadsStilled()
+    indexes_by_size[k] = indexesCounted()
+    loads_by_size[k] = unitsOn() - on_before
+  expectThat loads_by_size[0] > 0 and loads_by_size[0] == loads_by_size[1], "scroll of " &
+      $LOADS_SCREENS & " screens loads same units in text and in text " & $LOADS_COPIES &
+      " times as long; got `" & $loads_by_size[0] & "` and `" & $loads_by_size[1] & "` units"
+  expectThat float(indexes_by_size[1]) <= LOADS_INDEXES_GROWTH_MOST * float(indexes_by_size[0]),
+      "load of units in text " & $LOADS_COPIES & " times as long checks at most " &
+      $LOADS_INDEXES_GROWTH_MOST & " times as many indexes; got `" & $indexes_by_size[0] &
+      "` and `" & $indexes_by_size[1] & "`"
+  scrolledTo(0)
+  ended "Scroll of 3 screens loads units with as many index checks in text 4 times as long"
 
   # pa nu tcidu cu fukpi le selci'a no roi ro lerfu to `VII.3` toi
   #   .i se ki'u bo le temci be pa nu tcidu cu zenba ta'i le ni clani be le selci'a po'o
