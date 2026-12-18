@@ -14,6 +14,7 @@ import {
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { advanceFrames, simulateClock, waitUntil } from './clock';
+import { MARK_LIBRARY } from './frame';
 import { pickPlane } from './ground';
 import { report } from './report';
 
@@ -48,7 +49,7 @@ const CALLS_LATTICE = 3032084; // Fault: fade sampled at each boundary.
 const COPIES_LATTICE = 80906; // Pins copy any change adds, as library's `+` added one per sum.
 const BYTES_LATTICE = 219136;
 
-/** Calls and copies of one still page frame, as page's own loop draws it, with each kind picked.
+/** Calls and copies of second page frame after each kind is picked, as page's own loop draws it.
  *
  *  Net over whole frame: build, overlay, marker and label. Pins work any change adds where no
  *  span above reads it, as move of library pin can. Opening scene holds points and plane.
@@ -58,6 +59,13 @@ const FRAMES_PICKED = [
   { kind: 'plane', calls: 88029, copies: 7026 },
 ];
 
+/** Copies of one still page frame with nothing picked, nested and library's included.
+ *
+ *  Pins each copy any change adds to frame's path. Project's own code makes 33 outermost copies
+ *  each frame, at opening scene as at largest demo; library makes 57 here, and more per object.
+ */
+const COPIES_STILL = 525;
+
 /** Copies of one fill of drawer's pool strip, over every cell of scene's capacity.
  *
  *  Pins two faults, one in each place copy can enter fill.
@@ -65,6 +73,11 @@ const FRAMES_PICKED = [
  *    `lent` func of colour, whose `let` copies each cell's colour: 5 for each of 5,040 cells.
  */
 const COPIES_POOL = 0;
+
+/** Functions of reference library whose calls differ between still and moving frame, at most
+ *  this many named in report; rest are counted.
+ */
+const NAMES_DIFFERING_MOST = 8;
 
 /** Frames page draws after pick before one is counted, so pick's own first frames pass. */
 const FRAMES_SETTLED = 2;
@@ -131,6 +144,41 @@ async function countFrame(devtools: CDPSession, page: Page): Promise<Calls> {
   await readCalls(devtools, url);
   await advanceFrames(page, 1);
   return readCalls(devtools, url);
+}
+
+/** Run `work` on page outside count, then advance one frame and read calls of that frame alone.
+ *
+ *  For frame right after camera moved: move is no part of frame, so it is not counted.
+ */
+async function countFrameAfter<A>(
+  devtools: CDPSession, page: Page, work: (given: A) => void, given: A,
+): Promise<Calls> {
+  const url = page.url();
+  // Loosened as `countOver` loosens it.
+  await page.evaluate(work as (given: unknown) => void, given as unknown);
+  await readCalls(devtools, url);
+  await advanceFrames(page, 1);
+  return readCalls(devtools, url);
+}
+
+/** Calls of each reference library function one span counted, by name JS backend emits. */
+function callsLibrary(calls: Calls): Map<string, number> {
+  const library = new Map<string, number>();
+  for (const [name, count] of calls.by_name) {
+    if (name.includes(MARK_LIBRARY)) library.set(name, count);
+  }
+  return library;
+}
+
+/** Name each library function two spans called unequal numbers of times, as `name a/b`. */
+function namesDiffering(a: Map<string, number>, b: Map<string, number>): string[] {
+  const names = new Set([...a.keys(), ...b.keys()]);
+  const differing: string[] = [];
+  for (const name of names) {
+    const [count_a, count_b] = [a.get(name) ?? 0, b.get(name) ?? 0];
+    if (count_a !== count_b) differing.push(`${name} ${count_a}/${count_b}`);
+  }
+  return differing;
 }
 
 /** Open built page on simulated clock, paused, with V8's counters armed. */
@@ -319,7 +367,35 @@ export async function driveCounted(
       'copies of one frame',
     );
   }
+
   await picked.devtools.send('Profiler.stopPreciseCoverage');
+  await picked.page.close();
+
+  // Count still frame, then frame right after camera turns: both must ask library same work.
+  //   Page is reference library's benchmark, so no frame may skip algebra because view held still.
+  //   Page of its own, so no ease that pick started moves camera through still frame.
+  //   Turn is outside count; frame after it is counted alone.
+  const held = await openCounted(browser, url, size, errors_page);
+  const frame_still = await countFrame(held.devtools, held.page);
+  reportCount(
+    'a still frame with nothing picked copies no more than its baseline',
+    frame_still.by_name.get(NAME_COPY) ?? 0, COPIES_STILL, is_build_same,
+    `copies of one frame, ${await sitesCopy(held.devtools, frame_still)}`,
+  );
+  const still = callsLibrary(frame_still);
+  const moving = callsLibrary(await countFrameAfter(
+    held.devtools, held.page, (radians) => { nimCameraOrbit(radians, 0); }, RADIANS_TURN,
+  ));
+  const differing = namesDiffering(still, moving);
+  const sum = (library: Map<string, number>): number =>
+    [...library.values()].reduce((total, count) => total + count, 0);
+  report(
+    'a frame while the camera turns asks the reference library what a still frame asks',
+    differing.length === 0 && still.size > 0,
+    `${sum(still)} calls still, ${sum(moving)} turning; ${differing.length} functions differ` +
+      (differing.length > 0 ? `: ${differing.slice(0, NAMES_DIFFERING_MOST).join(', ')}` : ''),
+  );
+  await held.devtools.send('Profiler.stopPreciseCoverage');
   report(
     'the counted page raised no error', errors_page.length === 0, errors_page.join(' | '),
   );

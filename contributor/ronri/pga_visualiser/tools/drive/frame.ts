@@ -293,7 +293,7 @@ const FRAMES_COPIES = 3;
 /** Mark of reference library's own functions in compiled names: its directory, as JS backend
  *  mangles it into each function it compiles from there.
  */
-const MARK_LIBRARY = 'projective95geometric95algebra95illuminatedZpga';
+export const MARK_LIBRARY = 'projective95geometric95algebra95illuminatedZpga';
 
 /** Count values still frames copy, and assert each frame copies fewer than scene has objects.
  *
