@@ -409,7 +409,7 @@ body:has(.pick:checked) .waves.overview .node { opacity: 0.4; }
   .waves-bands { display: block; }
 }
 @media (max-width: 379px) { .waves-bands { --card-h: 94px; } }
-.pick { position: absolute; opacity: 0; pointer-events: none; }
+.pick { display: none; }
 .pick:not(:checked) + .reading { display: none; }
 .readings:has(.pick:checked) > .hint, .readings:not(:has(.pick:checked)) .clear { display: none; }
 .reading { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); padding-block: 12px 8px;
