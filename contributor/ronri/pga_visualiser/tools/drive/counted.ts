@@ -89,7 +89,7 @@ const MOVES_CAMERA = [
 const FACTOR_DOLLY = 0.9;
 const PIXELS_PAN = 20;
 
-/** Function page's frame callback runs on UI tick, five times a second whatever camera does.
+/** Function page's frame callback runs on UI tick, five times each second whatever camera does.
  *
  *  Tick reads camera's readings, which ask library; frame it lands on asks more for cadence,
  *  not for motion. So each pair counted starts just after tick, and runs none (`alignTick`).
@@ -246,7 +246,7 @@ function moveCamera(
 
 /** Add line joining first two points of scene, born long ago, and pick nothing.
  *
- *  Opening scene holds no line. Birth a minute back, so no growth moves frame counted after.
+ *  Opening scene holds no line. Birth one minute back, so no growth moves frame counted after.
  */
 function addLineJoining(): void {
   const points = nimSceneHandles().filter((each) => nimObjectKindWord(each) === 'point');

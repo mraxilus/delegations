@@ -327,8 +327,8 @@ func positionAnchor*(m: Multivector): Option[Position] =
 #     it and forwards.
 #   Twins are private: `readLineInto` and `readPlaneInto` test once and hand answer to each read.
 #     So no caller hands in answer that disagrees with its value.
-# Each writes its direction field by field into `toward`, as `euclid.normalizeInto` does, and
-#     reports whether it holds; `toward` keeps what it held where it does not.
+# Each writes its direction field by field into `toward`, as `euclid.normalizeInto` does.
+#   Each reports whether it holds; `toward` keeps what it held where it does not.
 #   Frame reads direction of every line and plane.
 #     Each `Option` built is copy on JS backend (read in emitted JS).
 #   Public reader building `Option` wraps each, for caller off frame's path.
