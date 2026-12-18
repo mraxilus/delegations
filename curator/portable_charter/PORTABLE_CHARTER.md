@@ -217,11 +217,13 @@ A language with no style file waits for the Architect.
    minimal set of operations, each with its reason. Write no wrapper that prevents no realistic
    mistake.
 
-   An identifier of a value of one type is a TypeID, whose prefix names that type. The build
-   refuses it where code asks for another type. Only an identifier that names no type is a bare
-   UUIDv7, and code makes each new identifier as a UUIDv7. An identifier that another system gives
-   keeps its bits. A check reads each stored identifier as the type of its field, so an identifier
-   of another type fails it.
+   A universally unique identifier (UUID) of Request for Comments (RFC) 9562 that identifies a value
+   is such a primitive. Where it identifies a value of one type, it is a TypeID of the TypeID
+   specification 0.3.0 of Jetify, whose prefix names that type. The build refuses it where code asks
+   for a UUID of another type. Only a UUID that names no type stays bare, in the text of RFC 9562.
+   Code makes each new UUID as a UUID of version 7 (UUIDv7), and a UUID that another system gives
+   keeps its bits. A reader of stored data reads each UUID as the type of its field, and a check
+   runs that reader over each stored file.
 3. Take the weakest construct that does the job. `STYLE.md`, Idioms, orders the bindings and the
    callables of the language from the weakest to the strongest.
 4. Detect each error at its earliest boundary. An invalid configuration fails statically, and an

@@ -129,10 +129,11 @@ that it spells, as (VI.9).
   a default (II.5). Validate it in `static: doAssert`, as the worked example does. Build a lookup
   table as a `const` block, with a local `var` and an immutable result. Branch on configuration
   or type with `when`, and never take a runtime branch on what the build fixes.
-- **Identifiers:** make the type of an identifier generic over the type of its value, as
-  `TypeId[User]`. The compiler then refuses an identifier of another type (IV.2). A pragma on the
-  type declares its prefix, as `{.typeid: "user".}`. A maker makes each new identifier, since a
-  bare constructor gives the nil one.
+- **Identifiers:** make the type of a UUID that identifies a value generic over the type of that
+  value, as `TypeId[User]`. The compiler then refuses a UUID of another type (IV.2). A pragma on the
+  type declares its prefix, as `{.typeid: "user".}`. Where no library of the project gives the type
+  and the pragma, write them with the standard library (II.8). A maker makes each new identifier,
+  since a bare constructor gives the nil one.
 - **Absence and floats:** return `Option[T]` for absence, and never `-1` or `NaN` (IV.4). Define
   `=~` as `abs(a - b) <= TOLERANCE_ABS * max(1.0, max(abs(a), abs(b)))`, and poison `==` on floats
   (IV.5). Put an expensive check under `when compileOption("assertions"):`.
