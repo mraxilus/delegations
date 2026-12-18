@@ -38,6 +38,7 @@
 ##         (`outcomeBullets`).
 ##       Hook reads that value too.
 ##   So one claim in either form gives same row but its text.
+##   Form is cell under `Form` of row of block, as `D2 a` of #1515 rules; number and pick take none.
 ##   Cause is cell under `Cause` of row, which hook asks of miss and of hit at 60% or less (#1216).
 ##     Placeholder (`isPlaceholderCause`) and table with no such column give none.
 ##     Stop that refuses writes no row, and its reply reads refused turn too (`logStop`, #1380).
@@ -176,6 +177,8 @@ type  #  TODO: Document.
     result*: string  ## Quote cell under `Result`.
     cause*: string  ## Quote cell under `Cause`: why claim missed, or why delegate doubted it.
     choice*: Option[Choice]  ## Hold options of decision that ruling resolves; none otherwise.
+    form*: FormClaim
+      ## Name form cell under `Form` of judgement names (#1515); unspecified for number and pick.
 
   Tally* = object
     ## Define tally of prior, as message `Tally` of `claims.proto`.
@@ -239,7 +242,7 @@ const  #  TODO: Document.
   FIELD_OPTIONS = "options"  ## Name field of `Choice` that holds each message `OptionChoice`.
   FIELDS_CLAIM* = ["date", "delegate", "project", "kind", "call", "model", "effort", "text",
     "confidence", "state", "marker", "tokens", "cost", FIELD_NUMBER, "result", "cause",
-    FIELD_CHOICE, "entry", "row", "position"]
+    FIELD_CHOICE, "entry", "row", "position", "form"]
     ## List fields of message `Claim` of `claims.proto` that reader of row knows.
   FIELDS_CLAIM_EARLIER* = ["address", "key"]
     ## List fields that `claims.proto` reserves and reader still reads, in row of earlier form.
@@ -286,6 +289,9 @@ const  #  TODO: Document.
     ## Name each value of enum `State` of `claims.proto`.
   NAMES_MARKER: array[Marker, string] = ["MARKER_UNSPECIFIED", "MARKER_DELEGATE", "MARKER_RESOLVER"]
     ## Name each value of enum `Marker` of `claims.proto`.
+  NAMES_FORM: array[FormClaim, string] = ["FORM_UNSPECIFIED", "FORM_SOME", "FORM_NONE",
+    "FORM_OTHER"]
+    ## Name each value of enum `Form` of `claims.proto`.
   NAMES_UNIT: array[UnitNumber, string] =
     ["UNIT_UNSPECIFIED", "UNIT_TOKENS", "UNIT_COST", "UNIT_TIME", "UNIT_COUNT"]
     ## Name each value of enum `Unit` of `claims.proto`.
@@ -451,6 +457,7 @@ func claimsTurn*(
           number: forecast.numberForecast(row),
           result: row.result,
           cause: (if row.cause.isPlaceholderCause: "" else: row.cause),
+          form: forecast.form,
         )
       # Keep latest row of each claim at place of its first row.
       if identity in lut_index_by_identity:
@@ -581,6 +588,7 @@ func lineClaim*(claim: Claim): string =
   if claim.entry.uuid != Uuid(): put "entry", quotedText($claim.entry)
   if claim.row != 0: put "row", $claim.row
   if claim.position != 0: put "position", $claim.position
+  if claim.form != FormClaim.Unspecified: put "form", NAMES_FORM[claim.form]
   FIELD_LOG & " { " & fields.join(" ") & " }"
 
 
@@ -989,6 +997,7 @@ func claimLine*(line: string): Claim =
     of "entry": result.entry = value.toText.readTypeId(EntryTranscript, "entry")
     of "row": result.row = value.numeral.parseInt
     of "position": result.position = value.numeral.parseInt
+    of "form": result.form = NAMES_FORM.valueName(value)
     else: raise newException(ValueError, &"Row of log holds unknown field; got `{name}`.")
 
   # Refuse choice whose option ruled would read as `a`, its default.

@@ -217,9 +217,14 @@ return it confirmed.
 - **The block holds the line `**Subagent:**`, the line `**Basis:**`, then two tables.** Each
   table opens with its bold label and one sentence that says what the table holds and sums it
   up. The hook skips that sentence.
-- **`**Judgements.**` takes the columns `#`, `%`, `Judgement` and `Resolution criterion`.** Each
-  judgement is a whole sentence, with its subject, its capital and its full stop. Its confidence
-  stands alone under `%`, as `70%`.
+- **`**Judgements.**` takes the columns `#`, `%`, `Form`, `Judgement` and `Resolution
+  criterion`.** Each judgement is a whole sentence, with its subject, its capital and its full
+  stop. Its confidence stands alone under `%`, as `70%`.
+- **Each judgement names its form alone under `Form` (#1515).** `some` is a claim that at least
+  one X exists, as `The report names a lock`. `none` is a claim that no X exists, or that each X
+  holds, as `The report finds no fault` or `Each test passes`. `other` is each other claim, as a
+  rank. The hook refuses any other cell. Claims of these forms err in opposite ways, so the log
+  of claims scores each form apart.
 - **`**Estimates.**` takes the columns `#`, `Estimate @ 90%`, `5th`, `50th`, `95th` and
   `Resolution criterion`.** Each estimate names its 5th and 95th percentiles in its text, and not
   its 50th (#1175). It writes `to` between them, and each value with the marks of its cell, as
@@ -393,11 +398,11 @@ diff, with no new read.
 **Judgements.** Three claims of yes or no about the findings, each set from the curve of
 `reviewer`.
 
-| # | % | Judgement | Resolution criterion |
-| --- | :---: | --- | --- |
-| 1 | 74% | The race to save one shared key leads the findings. | It is the first finding. |
-| 2 | 93% | The report finds that each failed fetch names its cause. | No finding says otherwise. |
-| 3 | 58% | The report names a lock as a risk. | A finding names a lock. |
+| # | % | Form | Judgement | Resolution criterion |
+| --- | :---: | :---: | --- | --- |
+| 1 | 74% | other | The race to save one shared key leads the findings. | It is the first finding. |
+| 2 | 93% | none | The report finds that each failed fetch names its cause. | Each finding agrees. |
+| 3 | 58% | some | The report names a lock as a risk. | A finding names a lock. |
 
 **Estimates.** The count of findings, 2 to 8, then the size of the review, 100k to 300k tokens,
 $0.40 to $2.00 and 5 to 30 min.

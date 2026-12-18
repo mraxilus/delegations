@@ -134,9 +134,9 @@ const  #  TODO: Document.
 
 **Judgements.** One claim.
 
-| # | % | Judgement | Resolution criterion |
-| --- | :---: | --- | --- |
-| 1 | 85% | The diff weakens no test. | No assertion goes. |
+| # | % | Form | Judgement | Resolution criterion |
+| --- | :---: | :---: | --- | --- |
+| 1 | 85% | none | The diff weakens no test. | No assertion goes. |
 
 **Estimates.** Four numbers.
 
@@ -602,10 +602,12 @@ suite "Log of claims":
       none(UnitNumber), some(UnitNumber.Tokens), some(UnitNumber.Cost), some(UnitNumber.Time),
       some(UnitNumber.Count)]
     check bullets[0].text == table[0].text  # judgement quotes one text in either form
+    check table.mapIt(it.form) == @[FormClaim.None] & FormClaim.Unspecified.repeat(4)
+    check bullets.allIt(it.form == FormClaim.Unspecified)  # bullet names no form (#1515)
     for k in 0 ..< bullets.len:
       var (a, b) = (bullets[k], table[k])
       check a.number.isSome == (k > 0)
-      (a.text, b.text) = ("", "")
+      (a.text, b.text, b.form) = ("", "", FormClaim.Unspecified)
       check a == b
     check bullets[4].number.get == Number(low: 3, median: 6, high: 11, outcome: some(12.0),
       unit: UnitNumber.Count)
@@ -771,7 +773,7 @@ suite "Log of claims":
     check not claims[0].lineClaim.contains(" cause: ")
     let line = claims[4].lineClaim
     check line.endsWith(" result: \"It fails two claims.\" cause: \"" & cause & "\" entry: \"" &
-      $claims[4].entry & "\" row: 5 position: 5 }")
+      $claims[4].entry & "\" row: 5 position: 5 form: FORM_SOME }")
     check line.claimLine == claims[4]
     let (encoded, code) = protoc("--encode", HEADER_LOG & line & "\n")
     check code == 0
@@ -824,6 +826,7 @@ suite "Log of claims":
       "text: \"quote \\\" slash \\\\ tab \\t mark \\342\\234\\205 2.4\\302\\260\"",
       "text: \"a\\\\b\\n\\t\\001\"", "marker: MARKER_RESOLVER", "model: \"model-a\"",
       "unit: UNIT_TOKENS", "unit: UNIT_COST", "unit: UNIT_TIME", "unit: UNIT_COUNT", "low: 0.4",
+      "form: FORM_NONE",
     ]:
       check decoded.splitLines.anyIt(it.strip == field)
     check lines.mapIt(it.claimLine) == claims  # each field `protoc` printed, as claim holds it

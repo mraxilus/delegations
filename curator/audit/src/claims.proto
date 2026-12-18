@@ -78,6 +78,7 @@ message Claim {
   string entry = 20;  // TypeID of entry of reflection, `entry_`, of `uuid` of that entry.
   int64 row = 21;  // Row of claim in reflection from 1; place of decision in sign-off for pick.
   int64 position = 22;  // Number or place of claim in its block from 1; 1 for pick.
+  Form form = 23;  // Form cell under `Form` of judgement names; unspecified for number and pick.
 }
 
 // Define decision as question of several outcomes: each option, and option ruled (#1435).
@@ -111,6 +112,16 @@ enum Unit {
   UNIT_COST = 2;  // Dollars at list price.
   UNIT_TIME = 3;  // Minutes.
   UNIT_COUNT = 4;  // Count of things.
+}
+
+// Define form of judgement, as cell under `Form` of its row of block names it (#1515).
+//   Forms err in opposite ways, so each takes map and rate of its own.
+//   Row written before column of form leaves it unspecified; reader takes it from words of text.
+enum Form {
+  FORM_UNSPECIFIED = 0;
+  FORM_SOME = 1;  // `some`: at least one X, as "report names lock".
+  FORM_NONE = 2;  // `none`: no X, or each X holds, as "report finds no fault".
+  FORM_OTHER = 3;  // `other`: claim of neither form, as rank.
 }
 
 // Define state of claim, as marker of first cell of row gives it.
