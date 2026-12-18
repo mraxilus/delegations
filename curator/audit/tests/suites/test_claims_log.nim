@@ -1525,27 +1525,44 @@ suite "Log of claims":
       removeDir(root)
 
 
-  test "claims outside work branch says which projects wait, and refuses only where rows do":
+  test "claims outside work branch counts rows of its own project, and refuses where some wait":
     # Case held: #1117, where verb gave code 1 for no row.
-    #   Rest branch commits nothing, so its rows wait for work branch of their project (#1491D4).
+    #   Rest branch commits nothing, so its rows wait for work branch of their project.
+    #   Each checkout counts rows of its project alone (`projectBranch`), which it can move.
+    #     So rows of other role, as on machine that delegates share, refuse nothing here.
+    func lineNone(project, waiting: string): (int, string) =
+      ## Render result where no row of project waits in file `waiting`.
+      (0, "No row of project `" & project & "` waits in `" & waiting & "`.")
+    func lineRows(project, waiting, branch: string): (int, string) =
+      ## Render result where 3 rows of project wait in file `waiting`, for checkout of branch.
+      (1, "3 row(s) of project `" & project & "` wait in `" & waiting & "`; run `nim r koch " &
+        "claims` on work branch of that project to move them; got `" & branch & "`.")
+
     let
       root = createTempDir("claims_", "_said")
       waiting = root / "outside" / FILE_WAITING
       claims = transcript().claimsRead & "curator".claimsProject
-      none = (0, "No row waits in `" & waiting & "`.")
     # Domain: each checkout outside grammar, and rest branch; by no file, header alone, and rows.
-    const outside = ["claude/fix-x", "HEAD", "curator", "curator/knoller", PROJECT]
-    for branch in outside:
-      check claimsMoved(root, branch, waiting) == none
+    const outside = [
+      ("claude/fix-x", "curator"),
+      ("HEAD", "curator"),
+      ("curator", "curator"),
+      ("curator/knoller", "curator/knoller"),
+      (PROJECT, PROJECT),
+    ]
+    for (branch, project) in outside:
+      check claimsMoved(root, branch, waiting) == lineNone(project, waiting)
     createDir(waiting.parentDir)
     writeFile(waiting, HEADER_LOG)
-    for branch in outside:
-      check claimsMoved(root, branch, waiting) == none
+    for (branch, project) in outside:
+      check claimsMoved(root, branch, waiting) == lineNone(project, waiting)
     check appendClaims(root, "HEAD", waiting, claims) == claims.len
-    for branch in outside:
-      check claimsMoved(root, branch, waiting) == (1, $claims.len & " row(s) wait in `" &
-        waiting & "`, with project `" & PROJECT & "`, `curator`; run `nim r koch claims` on " &
-        "work branch of each project to move them; got `" & branch & "`.")
+    for (branch, project) in outside:
+      checkpoint branch
+      if project == "curator/knoller":
+        check claimsMoved(root, branch, waiting) == lineNone(project, waiting)  # others wait
+      else:
+        check claimsMoved(root, branch, waiting) == lineRows(project, waiting, branch)
     check readFile(waiting).rowsLog == claims.len  # rows stay for work branch of their project
     removeDir(root)
 
