@@ -980,8 +980,9 @@ proc nimPoolCellColors(): FlatBuffer {.exportc.} =
   ##   `panel.layoutDiagnosticsObjectPool`'s cell loop.
   ##   Capacity, not watermark: strip whose subject is how much room is left has to show
   ##   room.
-  ##   Fills kept buffer and hands it over itself: rebuilds while drawer is open.
-  ##     Rejected: `seq`, whose return across `exportc` copies each float, 15,121 for each fill.
+  ##   Fills kept buffer and hands it over itself: rebuilds on each scene edit while drawer is open.
+  ##     Caller reads it before next call, and holds nothing across two: next fill rewrites it.
+  ##     Rejected: `seq`, whose return copies buffer and each of its 15,120 floats, 15,121 a fill.
   ##     `counted.ts` counts copies of one fill against bound of none.
   for handle in 0..<OBJECTS_MAX:
     let colour =

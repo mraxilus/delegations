@@ -240,7 +240,7 @@ export async function driveCounted(
     callsAll(marker.calls), CALLS_MARKER, is_build_same, `calls over ${marker.value} objects`,
   );
 
-  // Fill pool strip as open drawer does each frame; first fill warms it, as first marker does.
+  // Fill pool strip as open drawer does on scene edit; first fill warms it, as first marker does.
   const poolFilled = (): number => nimPoolCellColors().length / 3;
   await page.evaluate(poolFilled);
   const pool = await countOver(devtools, page, poolFilled, null);
