@@ -829,6 +829,39 @@ suite "Log of claims":
     check protoc("--decode", encoded).output.splitLines.allIt(not it.strip.startsWith("key:"))
 
 
+  test "earlier row of resolver and of pick derives key and address that log stores (#1442)":
+    # Domain: real rows of log of root curator, whose prior names each row by hash of its key.
+    let
+      key_resolver = "06f787d6-e4d8-50f2-be13-7dd6e7b6391d/toolu_014bQ8hLgEzMRVRQNR2Rq2Rr/1/" &
+        "STATE_MISS/MARKER_RESOLVER"
+      address_resolver = "06f787d6-e4d8-50f2-be13-7dd6e7b6391d/" &
+        "906821c0-a25d-442d-8634-67602e784d8b/1"
+      key_pick = "c2bb26f2-af4e-5e00-b115-12c09d4a0508/#1441D3/1/STATE_HIT"
+      address_pick = "c2bb26f2-af4e-5e00-b115-12c09d4a0508/" &
+        "17dc9ad8-53c4-4d6d-86de-bd744cffd0c2/1"
+      resolver = "claims { date: \"2026-11-20\" delegate: " &
+        "\"06f787d6-e4d8-50f2-be13-7dd6e7b6391d\" project: \"curator\" kind: \"measurer\" " &
+        "call: \"toolu_014bQ8hLgEzMRVRQNR2Rq2Rr\" effort: \"low\" text: \"the report gives 52 " &
+        "of 60\" confidence: 0.8 state: STATE_MISS marker: MARKER_RESOLVER tokens: 127577 " &
+        "cost: 0.3542 address: \"" & address_resolver & "\" key: \"" & key_resolver &
+        "\" result: \"⬜\" }"
+      pick = "claims { date: \"2026-12-14\" delegate: " &
+        "\"c2bb26f2-af4e-5e00-b115-12c09d4a0508\" project: \"curator\" kind: \"pick\" " &
+        "call: \"#1441D3\" text: \"Store each option of a choice as one pair of chance and " &
+        "label?\" confidence: 0.55 state: STATE_HIT marker: MARKER_DELEGATE address: \"" &
+        address_pick & "\" key: \"" & key_pick & "\" result: \"a. Pairs\" choice { options: " &
+        "[{chance: 0.55 label: \"Pairs\"}, {chance: 0.45 label: \"Two lists\"}] chosen: \"a\" } }"
+    for (line, key, address) in [
+      (resolver, key_resolver, address_resolver),
+      (pick, key_pick, address_pick),
+    ]:
+      checkpoint key
+      let claim = line.claimLine  # Reader refuses row whose stored key differs from its fields.
+      check claim.key == key
+      check claim.address == address
+      check line.keysIn == [key].toHashSet
+
+
   test "reader refuses UUID of other type or none, bare delegate of no key, and key that differs":
     let
       claim = transcript().claimsRead[0]
