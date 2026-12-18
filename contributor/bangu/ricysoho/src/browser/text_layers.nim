@@ -75,13 +75,6 @@ const  # lo stodi pe le papri
   SCREENS_LOADED* = 2
     ## le klani be lo se viska poi le papri cu pixra ro pagbu pe ke'a ne'i le gapru .e le cnita
     ##   .i ro nu muvdu le papri cu klama pa pagbu poi pu se pixra
-  LOADS_FRAME_MOST* = 4
-    ## le traji klani be lo pagbu poi le papri cu pixra ke'a ca pa pixra to `#1457D4 a` toi
-    ##   .i le papri cu pixra le pagbu poi traji lo ka jibni le se viska kei pamoi
-    ##   .i ri sisti ji'a ca lo nu le temci pe `TIME_LOADS_FRAME` cu mulno
-  TIME_LOADS_FRAME = 8.0
-    ## lo temci poi le papri cu pixra lo pagbu ke'a ca pa pixra to `ms` .e `#1457D4 a` toi
-    ##   .i le papri cu pixra su'o pa pagbu ca ro pixra ku'i
   SCREENS_KEPT* = 4
     ## le klani be lo se viska poi le papri na vimcu ro pagbu pe ke'a ne'i le gapru .e le cnita
     ##   .i ri zmadu `SCREENS_LOADED`
@@ -3535,45 +3528,44 @@ var  # le pevycpu .e le nu muvdu le papri
 
 
 proc unitsLoaded(view: View) =
-  ## pixra ro pagbu pe `units_queued` poi traji lo ka jibni le se viska kei pamoi to `#1457D4 a` toi
-  ##   .i ca pa pixra le papri cu pixra lo pagbu poi zmadu `LOADS_FRAME_MOST` no roi
-  ##   .i ji'a ri sisti ca lo nu le temci pe `TIME_LOADS_FRAME` cu mulno
-  ##   .i ku'i ri pixra su'o pa pagbu ca ro pixra
+  ## pixra le pagbu pe `units_queued` poi traji lo ka jibni le se viska to `#1457D4 a` toi
+  ##   .i ca pa pixra le papri cu pixra pa pagbu po'o
+  ##   .i ki'u bo le midju temci be pa nu pixra pa pagbu pe le selfi'i cu du ji'i `40 ms`
+  ##       to `PROVENANCE.md` toi
+  ##   .i se ki'u bo re pagbu cu rinka pa clani pixra
   ##   .i `watcher_near` po'o cu vimcu pa pagbu le liste ca lo nu ri cliva
   ##   .i ki'u bo pa pagbu poi ri jarco lo du'u ri jibni cu se pixra ro roi
   ##   .i le stuzi be ro pagbu pe `units_queued` cu se tcidu pa roi po'o pu ro nu pixra
   ##   .i ki'u bo le papri cu ganra ro dacti pa roi po'o ca pa pixra to `#1457D4 a` toi
   ##   .i ku'i pa pagbu poi muvdu fi le se viska ba pa nu pixra cu se pixra ca le bavla'i pixra
   ##   .i ti sutra pluta ca ro pixra
-  ##   .i le temci cu zenba ta'i le klani be `units_queued` .e lo pagbu poi se pixra po'o
+  ##   .i le temci cu zenba ta'i le klani be `units_queued` .e le pagbu poi se pixra po'o
+  ##   .i ri cenba `units_queued` gi'e na zbasu lo cnino liste
+  ##   .i ku'i ri zbasu pa liste be pa pagbu ca ro nu pixra to `shownUnits` toi
   view.raf_load = 0
   if IS_DRAW_PENDING:
     view.units_missed.add view.units_queued
     view.units_queued.setLen 0
     return
-  let (start, height) = (now(), heightView())
+  let height = heightView()
 
-  # le papri cu porsi ro pagbu ta'i le ni darno be ri le se viska
+  # le papri cu facki le pagbu poi traji lo ka jibni le se viska
   #   .i va'o lo nu pa pagbu cu se viska kei le ni darno kei cu du li 0
   #   .i va'o lo drata fasnu ku le ni darno kei cu zmadu li 0
-  var near: seq[(float, int)]
+  var (found, distance_least) = (-1, Inf)
+  view.units_queued.keepItIf(it < view.units.len and not view.is_loaded[it])
   for u in view.units_queued:
-    if u >= view.units.len or view.is_loaded[u]: continue
     let
       r = view.elements[u].rect
       (top, bottom) = (r.top.to(float), r.bottom.to(float))
       distance = if bottom <= 0: 1 - bottom elif top >= height: 1 + top - height else: 0.0
-    near.add (distance, u)
-  near.sort
+    if distance < distance_least: (found, distance_least) = (u, distance)
 
-  # le papri cu pixra le pagbu poi traji lo ka jibni le se viska
-  var done: seq[int]
-  for (distance, u) in near:
-    if done.len >= LOADS_FRAME_MOST or (done.len > 0 and now() - start >= TIME_LOADS_FRAME): break
-    view.loaded(u)
-    done.add u
-  view.units_queued = near[done.len..^1].mapIt(it[1])
-  if done.len > 0: view.shownUnits(done)
+  # le papri cu pixra le pagbu poi traji lo ka jibni le se viska po'o
+  if found >= 0:
+    view.units_queued.keepItIf(it != found)
+    view.loaded(found)
+    view.shownUnits(@[found])
   if view.units_queued.len > 0: view.raf_load = framed(proc() = view.unitsLoaded)
 
 
@@ -4053,7 +4045,7 @@ proc paragraphsShown(
 
   # ro cnino pagbu poi se viska cu se pixra ca le ca pixra to `unitsLoaded` toi
   #   .i ki'u bo pa nu ciska cu na rinka lo nu pa pagbu poi se viska cu claxu lo linji ca pa pixra
-  #   .i le papri cu pixra lo pagbu poi zmadu `LOADS_FRAME_MOST` no roi
+  #   .i le papri cu pixra pa pagbu po'o ca pa pixra to `unitsLoaded` toi
   let height = heightView()
   for k in 0..<spans.len:
     for j in lut_units_by_paragraph[k]:
