@@ -38,11 +38,9 @@ from std/unicode import isUpper, runeAt
 import ./[outlines {.all.}, reports]
 
 
-type Sentence = object
-  ## Define one sentence of comment: where it opens, its joined text, and lines it takes.
+type Sentence = object  ## Define one sentence of comment: where it opens, and lines it takes.
   line: int  ## Locate line sentence opens on, zero-based.
   first: int  ## Locate byte offset on that line where sentence opens.
-  text: string  ## Hold text of its lines, joined with one space.
   count_lines: int  ## Count lines that hold part of it, each line of code string alone aside.
 
 const  #  Give bound and help of report, and characters that open sentence inside line.
@@ -133,7 +131,7 @@ func sentences(c: Comment): seq[Sentence] =
       text = ""
       starts: seq[int]  # Byte offset in `text` where each line of run opens.
       skips: seq[int]  # Bytes of bullet marker each line of run opens with, none past first.
-      codes: seq[bool]  # Whether each line of run holds code string alone.
+      code_alone: seq[bool]  # Whether each line of run holds code string alone.
     for i in run:
       let
         text_line = c.lines[i].text.strip(leading = false)
@@ -141,7 +139,7 @@ func sentences(c: Comment): seq[Sentence] =
       if text.len > 0: text.add ' '
       starts.add text.len
       skips.add skip
-      codes.add text_line[skip..^1].isCodeString
+      code_alone.add text_line[skip..^1].isCodeString
       text.add text_line[skip..^1]
     for (first, part) in text.splitSentences:
       var (k, last) = (starts.high, starts.high)
@@ -151,8 +149,7 @@ func sentences(c: Comment): seq[Sentence] =
       result.add Sentence(
         line: l.line,
         first: l.marker + l.width + l.step + skips[k] + first - starts[k],
-        text: part,
-        count_lines: toSeq(k..last).countIt(not codes[it]),
+        count_lines: code_alone[k..last].count(false),
       )
 
 
