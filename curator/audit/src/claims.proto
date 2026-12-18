@@ -10,6 +10,8 @@
 //   Prior stands on one line at head of log, before each row, and role that writes log rolls it
 //     (`claims_prior.nim`), as `D2 a` of #1049 rules (comment 7200192998); each sum of tally is
 //     canonical partials of exact sum (`sums_exact.nim`), so figures read same sum in any order.
+//   Figure map of form gives judgement stands beside confidence, as `D3 a` of #1515 rules.
+//     Map is fitted at stop on earlier rows alone, so log scores it as map stood then.
 //   Each UUID of new row is TypeID of its field, as IV.2 asks (#1454): `delegate_` or `entry_`.
 //     TypeID keeps bits that Claude Code gives, UUIDv5 or UUIDv4, as TypeID 0.3.0 allows.
 //   Key and address of row are read from its fields, never stored (#1442).
@@ -79,6 +81,7 @@ message Claim {
   int64 row = 21;  // Row of claim in reflection from 1; place of decision in sign-off for pick.
   int64 position = 22;  // Number or place of claim in its block from 1; 1 for pick.
   Form form = 23;  // Form cell under `Form` of judgement names; unspecified for number and pick.
+  double confidence_mapped = 24;  // Figure map of its form gives confidence; absent without map.
 }
 
 // Define decision as question of several outcomes: each option, and option ruled (#1435).
