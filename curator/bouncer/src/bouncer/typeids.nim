@@ -196,9 +196,21 @@ macro typeid*(text: string, definition: untyped): untyped =
 
 macro refuseMissing(T: typedesc): untyped =
   ## Fail build at name of type that declares no prefix, and tell how to declare one.
+  ##   Type built into Nim has no declaration to mark, so error names type to pass instead.
+  ##     Cost: that error stands in bouncer, below line of each instantiation, caller's first.
   let
     instance = T.getTypeInst[1]
     name = instance.repr
+  if instance.kind == nnkSym and instance.getImpl.kind == nnkNilLit:
+    return emitRefusal(
+      "type `" & name & "` is built into Nim, so it declares no TypeID prefix and can declare " &
+        "none. Pass a type that declares one, as `User` of `type User {.typeid: \"user\".} = " &
+        "object`.",
+      T
+    )
+
+  # Point at name of declared type, and tell how to mark it.
+  let
     marker = if instance.kind == nnkSym and instance.isExported: "*" else: ""
     at = if instance.kind == nnkSym: instance.getImpl[0] else: T
   emitRefusal(
