@@ -982,7 +982,7 @@ proc nimPoolCellColors(): FlatBuffer {.exportc.} =
   ##   room.
   ##   Fills kept buffer and hands it over itself: rebuilds on each scene edit while drawer is open.
   ##     Caller reads it before next call, and holds nothing across two: next fill rewrites it.
-  ##     Rejected: `seq`, whose return copies buffer and each of its 15,120 floats, 15,121 a fill.
+  ##     Rejected: `seq`, whose return copies buffer and each of its 15,120 floats: 15,121 per fill.
   ##     `counted.ts` counts copies of one fill against bound of none.
   for handle in 0..<OBJECTS_MAX:
     let colour =
