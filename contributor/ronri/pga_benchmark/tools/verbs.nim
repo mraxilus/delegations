@@ -112,6 +112,12 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
     ## Name directory each page lands in as publish host serves it, for harness to render.
   PATH_CROWDED = BUILD / "crowded.json"
     ## Locate pairs of blocks of card harness found too close, page by page, as data (`render.nim`).
+  PATH_CLIPPED = BUILD / "clipped.json"
+    ## Locate boxes of layers harness found clipping what they hold, page by page, as data
+    ##   (`render.nim`).
+  PATH_PICKED = BUILD / "picked.json"
+    ## Locate cards of layers harness found faulty when it clicked them, page by page, as data.
+    ##   Card scrolls page, or draws what is not its own (`render.nim`).
   BUILD_FONT_FACES = BUILD / "font-faces"
     ## Name directory `koch drive` writes its control page into.
     ##   `koch drive` resolves what harness writes there too.
@@ -781,11 +787,17 @@ proc renderedChecked(
 ): seq[Finding] =
   ## Render every built page and control pages as publish host serves them.
   ##   Write what each page draws for `koch drive` to judge.
-  ##   Judge where blocks of card touch, and hold control to cards it expects (`render.nim`).
+  ##   Judge where blocks of card touch, and where box of layers clips (`render.nim`).
+  ##   Judge where click on card of layers scrolls page, or draws what is not its own.
+  ##   Hold control to cards and boxes it expects.
   ##   Harness and browser are dispatcher's to ready, before `drive` reaches here.
 
   # Write each page, and control page of layout, as publish host serves it.
-  let cards = cards(readDocument(PATH_CONTROL))
+  let
+    control = readDocument(PATH_CONTROL)
+    (cards, boxes, picks) = (cards(control), boxes(control), picks(control))
+    text_shell = readFile(PATH_SHELL)
+    widths = widthsNarrowest(text_shell)
   createDir BUILD_HOSTED
   var paths: seq[string]
   for name, page in built.pairs:
@@ -795,7 +807,7 @@ proc renderedChecked(
   let path_control = BUILD_HOSTED / CONTROL & ".html"
   writeFile(
     path_control,
-    hosted(assemble(readFile(PATH_SHELL), "Render Control", bodyControl(cards), font_faces)),
+    hosted(assemble(text_shell, "Render Control", bodyControl(cards, boxes, picks), font_faces)),
   )
 
   # Read control page of font faces where `koch drive` wrote one, and say where none stands.
@@ -805,12 +817,13 @@ proc renderedChecked(
     echo "No control page at ", PATH_CONTROL_FONT_FACES, ", which `koch drive` writes; ",
       PATH_WRITTEN, " holds pages alone."
 
-  # Render, then judge crowded file; `koch drive` judges written file once `drive` passes.
-  removeFile PATH_WRITTEN
-  removeFile PATH_CROWDED
+  # Render, then judge crowded, clipped and picked files; `koch drive` judges written file after.
+  for path in [PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED]: removeFile path
   let
-    arguments =
-      argumentsHarness(PATH_WRITTEN, PATH_CROWDED, path_control, paths, control_font_faces)
+    arguments = argumentsHarness(
+      PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, path_control, widths, paths,
+      control_font_faces,
+    )
     code = runStatus("node", @[ENTRY_HARNESS] & arguments)
   if code != 0:
     return @[Finding(
@@ -818,6 +831,12 @@ proc renderedChecked(
       message: "Render of pages failed, as harness printed above; got exit `" & $code & "`.",
     )]
   checkCrowded(readDocument(PATH_CROWDED), crowdedExpected(cards), CONTROL, BUILD_HOSTED) &
+    checkClipped(
+      readDocument(PATH_CLIPPED), clippedExpected(boxes), widths, CONTROL, BUILD_HOSTED
+    ) &
+    checkPicked(
+      readDocument(PATH_PICKED), pickedExpected(picks), widthsPicked(widths), CONTROL, BUILD_HOSTED
+    ) &
     checkWritten(readDocument(PATH_WRITTEN), toSeq(built.keys), BUILD_HOSTED, PATH_WRITTEN)
 
 

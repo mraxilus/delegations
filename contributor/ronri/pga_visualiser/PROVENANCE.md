@@ -8,8 +8,8 @@ _Who made this, from what, and how far it has been checked._
 | Author  | Claude Opus 5 and Claude Sonnet 5 |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | f48e907e35379c75 |
-| Pruned  | 4bcc5eecf428fe1f4836d33d50463d80a950b795 |
+| Rules   | e944bbb503ad5941 |
+| Pruned  | ea2bb06f8e03686c4ab9c08a93d938ac0a66ade1 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 An interactive visualiser of rigid geometric algebra objects, built as a testbed for the `pga`
@@ -545,18 +545,23 @@ the nimble file. A run on another build fails, and names its build. The counted 
 shipped one, which runs the optimiser. So a count is evidence for the interpreter alone (IX.6).
 
 **The band of each count is zero.** The counted code calls nothing that selects its code by
-processor, and every input is held, the clock among them. Three runs in fresh browsers on 2026-11-26
+processor, and every input is held, the clock among them. Three runs in fresh browsers on 2026-12-18
 read each count the same. A count under its baseline passes, and the baseline is then counted again.
 
 **A static count stands beside each count of the machine, because it names the line.** The check of
-the marker reports the copy sites in the functions that its span reaches: 50 sites in 84 functions.
-The check of the lattice reports those that only the lattice reaches: 12 sites in 16 functions.
+the marker reports the copy sites in the functions that its span reaches: 33 sites in 82 functions.
+The check of the lattice reports those that only the lattice reaches: 6 sites in 19 functions.
 
-| Count | Baseline, at `7ef9f4d` and `681633c` | Repair, 2026-10-22 | With its fault, 2026-10-22 |
-|-------|-------------------------------------|--------------------|----------------------------|
-| Copies of a marker and its pulse, over 5 objects | 15,888 | 15,883 | 16,523 |
-| Calls of a marker and its pulse, over 5 objects | 48,654 | 48,642 | 79,810 |
-| Calls that the lattice adds to 9 moving frames | 3,531,425 | 4,817,506 | 8,893,698 |
+**The baselines of the marker are counted at `c10ed30c`, which writes the marker in place.** The
+others are counted at the pin `681633c`. The repair and the fault of the marker were read before
+it was written in place, when its baselines were 15,888 copies and 48,649 calls. Unmeasured: the
+fault against the new baselines, expected over them as its stand-in only adds work.
+
+| Count | Baseline | Repair, 2026-10-22 | With its fault, 2026-10-22 |
+|-------|----------|--------------------|----------------------------|
+| Copies of a marker and its pulse, over 5 objects | 6,120 | 15,883 | 16,523 |
+| Calls of a marker and its pulse, over 5 objects | 30,291 | 48,642 | 79,810 |
+| Calls that the lattice adds to 9 moving frames | 3,032,084 | 4,817,506 | 8,893,698 |
 | Bytes that the lattice adds to those frames | 219,136 | 219,136 | 219,136 |
 
 **Each fault is stood in for by hand, and its count reads over its repair.** Neither fault was
@@ -569,23 +574,20 @@ records stay one for each line, and only the count of calls reads that fault.
 18.9 ms in 5 runs, under the budget of 26 ms. Without it, the grid read 8.4 to 10.8 ms.
 
 **A whole frame is counted too, as a net for work that no span names.** A page of its own picks a
-point, then the plane, and counts one still frame after each pick settles. That net and the copies
-of the lattice pin no named fault, so each says that it pins the work that a change adds.
+point, then the plane, and counts frame 3 after each pick, while the camera still eases. These nets
+and the copies of the lattice pin no named fault, but the work that a change adds.
 
 **A move of the library or the compiler pin is counted at both pins, and each count that grows is
 traced to its cause.** The baselines are counted at the pin, so a count that grows on a move fails
-the drive. At `3d9696e`, the copies grew for one cause, the generic `+` of the library, whose fix
-belongs there (Dependencies and vendoring, II.8). Verified by `counted.ts` in a scratch copy of the
-library, 2026-10-22: a `+` that adds the packed slots in order copies nothing more. At `7ef9f4d`, no
-count grew, and the calls of the lattice fell 27%, since a read of the whole multivector indexes its
-basis at once. Verified by a break on purpose, 2026-11-26: with that read undone in the library,
-each count returned to its reading at `3d9696e`.
+the drive. The generic `+` of the library copies at each call, and its fix belongs there
+(Dependencies and vendoring, II.8). Verified by `counted.ts` in a scratch copy of the library,
+2026-10-22: a `+` that adds the packed slots in order copies nothing more.
 
 *Checked.* Verified by driven check: `counted.ts` reads each count at or under its baseline, on the
-build its baseline names. It read each count on 2.4.2 as on 2.4.0, 2026-11-29, and on 2.4.4 as on
-2.4.2 at `681633c`, 2026-12-17. Verified by runs, 2026-10-22: each stand-in read over its repair as
-the table gives, and no count of the other span moved. Assumed: each fault still reads over the
-baselines of 2026-11-26, as each stand-in only adds work and the band is zero.
+build its baseline names. Verified by runs, 2026-10-22: each stand-in read over its repair as the
+table gives, and no count of the other span moved. Verified by a break on purpose, 2026-12-18, with
+no slide where the eye stands still. Each check of a still frame failed, 185 calls against 190.
+Assumed: each fault still reads over its baseline, as each stand-in only adds work.
 
 ## Browser front-end
 
@@ -1377,9 +1379,14 @@ frames. A kept result hides what the library costs.
 The project adds no work beyond what the frame needs. Each library call runs once in a frame for
 what needs it, and the own copies, conversions, allocations and glue stay lean. A speed-up of the
 own code is welcome where every frame pays the overhead it removes, and one that skips library work
-is rejected. Rejected: the scene hold, the furniture holds and the overlay hold. Each keeps the
-records, the furniture or the extent of the overlay from an earlier frame where nothing moved. A
-still frame then reads cheaper than the work it stands for.
+is rejected. Rejected: the scene hold, the furniture holds and the overlay hold, and a view origin
+that slides only where the eye moved. Each keeps work of the library from a frame where nothing
+moved. A still frame then reads cheaper than the work it stands for.
+
+**A count holds each frame to the work of the library.** A still frame with nothing picked asks it
+for 190 calls, no fewer and no more (`counted.ts`). A turn, a dolly and a pan each ask what the
+still frame at their pose asks, with a line and without. Each pair starts after the UI tick, which
+asks the library for camera readings. Unverified: a hold that moves the camera, and a real gesture.
 
 The rule keeps sharing within one frame. The stance is read once and handed to every reader, each
 object is placed once, and every reader of the frame reads that placement. `MARKER_SHAPED` hands a
@@ -2678,40 +2685,70 @@ The dense 16-coefficient `Multivector` stays, because a change to its storage ch
 measured. On JS it is a 128-byte `Float64Array` that V8 allocates off its heap, at 1 µs each.
 
 **The picture writes each value in place, one field at a time.** The six operators of `euclid.nim`
-that return a `Position` or a `Direction` set `x`, `y` and `z` in turn. `addRing` and `addDisc`
-write each field of their record into its slot, as `addMarker` writes its vertex. The JavaScript
-backend copies an object constructor through `nimCopy` wherever it assigns one to `result` or to a
-slot. A field write is a plain store.
+that return a `Position` or a `Direction` set `x`, `y` and `z` in turn. `addRing`, `addDisc`,
+`addRibbon` and `addDome` write each field of their record into its slot, as `addMarker` writes its
+vertex. The JavaScript backend copies an object constructor through `nimCopy` wherever it assigns
+one to `result` or to a slot. A field write is a plain store.
 
 Each write does the constructor's operations, in order, so each result is the same to the bit. On
-the C backend `noinit` skips each operator's zero fill, so it emits the constructor's stores.
+the C backend `noinit` skips each operator's zero fill, so it emits the constructor's stores. Cost:
+a statement for each field.
 
-The copy matters most in `framing.reachNear`, which subtracts two positions for each object each
-frame. Cost: one statement for each field, not one constructor. `fade` and `addRibbon` keep their
-constructors, because their copies read 1.7% and 0.3% of a moving frame at 5,038 objects.
+**Each routine that a frame calls writes into a target that its caller holds.** On JavaScript a
+routine copies each object that it returns, a result of a call too (`genAsgnAux`). So the frame
+calls a form in place, as `drawExtentInto`, with a `var` target, which its value form wraps. `fade`,
+`carried` and the four readers of the view are templates on JS, and funcs on C. Cost: two forms of
+each such routine. `carried` takes its motor by name, as its template reads it twice.
 
-Measured on 2026-10-04 on one delegate, under the lock of the gate, by a harness that is not kept.
-It drives the page at 1200 by 900 px under SwiftShader, with antialias. It times 6 s of frames for
-each scene, then profiles 6 s more through the DevTools protocol of Chromium. An orbit turns the
-camera 0.004 radians in each frame. Three pairs ran in turn, `c4e7e1fd` first, in ms of the frame
-callback. At the opening scene, which holds five objects, the two builds overlap.
+Measured on 2026-12-18 by a probe that is not kept, which reads the maker of each outermost
+`nimCopy` off the stack. A still frame of the largest demo, with nothing picked and no pointer,
+copies 33 values of the project at `9944a73c`, against 3,364 on `efc735f3`. It copies 10,225 of the
+library, against 10,224. On 2026-10-04, under SwiftShader at 1200 by 900 px, the six operators alone
+took its median to 1.0 ms. It read 1.5 to 1.7 ms before.
 
-At 5,038 objects the median still frame reads 1.0 ms in place, against 1.5 to 1.7 ms on `c4e7e1fd`.
-In orbit it reads 1.6 to 2.2 ms, against 2.3 to 2.6 ms. The profile puts `nimCopy` at 39% of the
-script of a still frame on `c4e7e1fd`, and at 10% in place. The subtraction of `reachNear` alone is
-31.5% of it. A moving frame reads 34% and 10%. With the operators alone in place, the copies of
-`addRing` and `addDisc` read 2.6% and 2.7% of a moving frame.
+**A marker is written into its storage in place, and built whole only where its kind changes.** On
+JavaScript the literal of a `Marker` allocates 314 screen positions for the arrays of every kind,
+and copies 302 of them one by one. So `initMarkerInto` builds it whole where the kind changes, and
+otherwise zeroes each count, flag and lone point. Each array keeps its points past its count, and
+every reader walks to the count (IV.6). Rejected: a zero fill of each array in each frame, which
+writes 302 points that no reader reads.
+
+**The loop of a plane steps round its circle twice, and holds no point of it.** The first walk reads
+the depth of each point alone, and keeps which points stand in front. The second projects each point
+kept straight into the marker. `weightClip` spells the depth once for the projection and for
+`depthAlongSight`, so both walks read the same bits. Cost: one more step round the circle for each
+point kept, where a held point cost seven copies, 448 in each frame.
+
+Measured on 2026-12-18 by the same probe, at the opening scene, at `2961638b` against `2f30c717`. A
+frame with the pointer over the plane copies 98 values of the project, against 959. A frame with a
+point picked copies 92, against 399, and one with the plane picked 96, against 957. The library
+calls of each such frame match function by function, and so do its copies. Against the 33 of a
+still frame, the hover frame copies 65 more, and a picked frame 59 to 63 more. Those stay in the
+overlay, the aim and the hover pick.
+
+*Checked.* Verified by `suites.nim`: a marker shaped into storage that another marker filled reads
+as one shaped fresh, over 180 pairs. Storage of each kind, with every field off its zero, clears
+into each kind as a fresh marker. The loop of a plane emits the points of the walk that held each
+point, bit for bit, over 192 views, 127 of them cut. A place reads in front from its depth alone
+where its projection does, off an oblique camera and on the floor itself.
+
+Verified by breaks on purpose, 2026-12-18. Each of the 19 resets, left out alone, fails the test of
+storage astray, and 10 of them fail the test of shaped pairs. A sum of depth in another order, and a
+test of `>=` for `>`, each fail the test of depth. Verified by driven check: `counted.ts` holds the
+marker and each picked frame to its baseline.
 
 **A count holds the design, as it holds a fault close to its speed bound** (Clocks of the driven
 checks). `driveCopiesStill` counts the outermost `nimCopy` calls over 3 still frames of the largest
 demo, each of which places, builds and flattens the whole scene. The check fails at one copy of the
-own code of the project for each object. Rejected: a reading of the emitted JavaScript for the six
-operators alone, which passes a copy for each object at any other site.
+own code of the project for each object. `counted.ts` holds a still frame with nothing picked to its
+baseline, so it fails at one copy more (Counts of the machine). Rejected: a reading of the emitted
+JavaScript for the six operators alone, which passes a copy for each object at any other site.
 
 A copy that a function of the reference library asks for is counted apart and reported, and never
-bound. What the library costs is the library's (Render paths). The check names the maker of each
-copy by the function that calls `nimCopy`, from the stack. Over 3 frames at 5,038 objects it reads
-9,639 copies of the project and 30,663 of the library, 13,434 a frame in all.
+bound (Render paths). The check names the maker of each copy by the function that calls `nimCopy`.
+Over 3 frames at 5,038 objects it reads 1,977 copies of the project and 31,989 of the library, at
+`b7fe4e4f` on 2026-12-18. The pointer rests over the canvas there, and the hover under it makes
+most of the project's: 4,470 before the marker was written in place.
 
 **The hang of the selection menu writes its place field by field too** (Interaction model). The page
 hangs the menu on each frame that it shows, and an object built into the result of the hang costs
@@ -2737,8 +2774,8 @@ on C copies through a temporary, and `noinit`, which leaves the default built on
 `Float64Array`, and counts each array of one multivector's length over 3 still frames of the largest
 demo. The check fails at one multivector of the project's own code for each object. One that a
 function of the library builds is counted apart and reported, and never bound. That count above zero
-also shows that the wrapper saw multivectors at all. The calls of a still frame in `counted.ts` hold
-each template, and the copies of a fill of the pool strip hold `colour`.
+also shows that the wrapper saw multivectors at all. In `counted.ts`, the calls of a still frame
+hold each template, and the copies of a pool strip fill hold `colour` and the strip's return.
 
 Over 3 frames at 5,038 objects the check reads 1,467 multivectors of the project and 7,605 of the
 library. On `64efd55d`, which adds the check to the page of `28c559ae`, it reads 16,581 and 7,605.
@@ -2812,11 +2849,10 @@ against 144 to 158. A turn and a frame build take 0.93 to 0.94 ms, against 0.86 
 
 Verified by `suites.nim`: placing charges the placing side on each of its seven exits, and a stretch
 that leaves early fails to build. Verified by driven check: a still frame under the largest demo
-copies fewer values than the scene has objects. It also builds fewer multivectors than the scene
-has objects. Verified by `suites.nim`: a geometry read by handle refuses a write, on both backends.
+copies fewer values than the scene has objects. It also builds fewer multivectors than the scene has
+objects. Verified by `suites.nim`: a geometry read by handle refuses a write, on both backends.
 Verified by a read of the emitted code on 2026-10-04: no `nimCopy` stands in the six operators,
-`addRing` or `addDisc` on the JavaScript backend. On the C backend each operator is three field
-stores with no fill.
+`addRing` or `addDisc` on JavaScript. On C each operator is three field stores with no fill.
 
 Verified by a read of the emitted code of the suite and probes on 2026-10-24. On C, `geometryAt`
 returns a pointer, and a `block` copies through a temporary. On JavaScript, a `lent` func builds its
@@ -2934,8 +2970,8 @@ page of `0fdcfcfc`, the same check read 403 px off the middle, and the drag turn
 **An object is judged against its own scale, and never against an absolute tolerance.** One world
 unit is one astronomical unit. A join of two points a metre apart, one unit out, carries
 coefficients near 1e-12. The library's `TOLERANCE_ABS` is an absolute 1e-9, so the library alone
-reads that line as no object. So `objects.classify` reads the grade of a copy that `scaleFree`
-divides by its largest coefficient. A coefficient over a billionth of the largest then counts.
+reads that line as no object. So `objects.classify` reads the grade of a copy divided by its largest
+coefficient. A coefficient over a billionth of the largest then counts.
 
 **The copy is skipped where it changes nothing.** Where the weight `E4` is one or more and the
 library reads one grade, the largest coefficient is at least one. The threshold of the copy then
@@ -3178,16 +3214,17 @@ On C at `-d:release`, one frame costs 17.2 to 18.4 ms with `contains` and 0.012 
 JavaScript under Node 22, it costs 53.8 to 54.7 ms with `contains` and 0.50 to 0.56 ms with marks.
 Each range is three runs.
 
-**A selected object is drawn over every other object.** Each mesh has one watermark
-(`index_overlay`, an `Option[int]`, because an index of zero means "all of it"). A second pass then
-runs over **every** primitive kind, against a depth buffer cleared first, so selected objects still
-reject one another by depth.
+**A selected object is drawn over every other object.** Each mesh has one watermark,
+`index_overlay`, a `MarkOverlay` that holds the index plus one. Zero reads as no mark, which a `var`
+of a mesh holds, as index zero means "all of it". A second pass then runs over **every** primitive
+kind, against a depth buffer cleared first, so selected objects still reject one another by depth.
 
-Rejected: the depth test turned off, under which a planet selected after its moon buried the moon in
-front of it. Rejected: a tail on each kind, which left a selected line tinted by a later veil.
-Rejected: a third `Meshes`, which reserves every cap for a run that is usually one object. On the
-desktop the marks draw on the **background** list of Dear ImGui, beneath the panels, and the drag
-menu alone stays foreground.
+Rejected: an `Option[int]`, which JavaScript copies at each clear and mark, and a field default,
+which no `var` takes. Rejected: the depth test turned off, under which a planet selected after its
+moon buried the moon in front of it. Rejected: a tail on each kind, which left a selected line
+tinted by a later veil. Rejected: a third `Meshes`, which reserves every cap for a run that is
+usually one object. On the desktop the marks draw on the **background** list of Dear ImGui, beneath
+the panels, and the drag menu alone stays foreground.
 
 "Just built" and "currently selected" are one mechanism. There is one marker for each selected
 handle, in plain white, and every construction path replaces the selection with the handle that it
@@ -3210,10 +3247,11 @@ out from the drawn size. A ring of a point then hugs a wide disc and a dot alike
 px, asserted thinner than the line that it marks.
 
 **A marker reads a fixed few points out of the algebra, and never one for each sample.** A loop and
-a band step their samples off `UNIT_RING_LOOP` and `UNIT_RING_BANDS` through `onCircleAt`. The suite
-holds each point of a loop to its multivector sum. Rails read 14 points: the base and both far ends
-of each rail, in each of two layouts, and two ends for the label. Bands read their two centres, and
-a ring, a loop and a frame read none. A loop that sums its 64 samples reads 64, and its count fails.
+a band step their samples off `UNIT_RING_LOOP` and `UNIT_RING_BANDS`, through `onCircleAtInto` and
+`onCircleAt`. The suite holds each point of a loop to a whole ring, and that ring to its multivector
+sums. Rails read 14 points: the base and both far ends of each rail, in each of two layouts, and two
+ends for the label. Bands read their two centres, and a ring, a loop and a frame read none. A loop
+that sums its 64 samples reads 64, and its count fails.
 
 Each render path strokes the markers in its foreground layer, and never as scene geometry. A loop on
 a plane would z-fight its fill, and a marker that the object can occlude is not a marker. It is not
@@ -3253,9 +3291,9 @@ front-end centres its own text.
   overlay layer, because text off the document has no length, and the hold then has no box.
 
   **The label of a plane stands on the column of the disc, at the height of the true top of its
-  circle.** `marker.topmostOnCircle` solves the top of the projected circle in closed form: screen y
-  is stationary where `(b·d − a·e) + (c·d − a·f)·sin + (b·f − c·e)·cos = 0`. Rejected: the highest
-  of 64 projected vertices, which hops a segment at a time.
+  circle.** `marker.topmostOnCircleInto` solves the top of the projected circle in closed form:
+  screen y is stationary where `(b·d − a·e) + (c·d − a·f)·sin + (b·f − c·e)·cos = 0`. Rejected: the
+  highest of 64 projected vertices, which hops a segment at a time.
 
   Its **height** alone is used, and the label's x is the column of the disc's centre, which makes
   the flip invisible. At the edge-on moment the tops of the far rim and the near rim part in x. Both
@@ -3412,7 +3450,7 @@ in to, so `Rank.Eye` takes none.
 **Everything drawn is pickable, and the horizon is included.** The rank is point, finite line,
 horizon line, finite plane, and horizon plane. The horizon line is tested against the great circle
 that it draws as. The horizon plane matches every ray, so it comes last. The extent goes through
-`algebraFilled`, the one derivation point, because built field by field, a horizon point is
+`algebraFill`, the one derivation point, because built field by field, a horizon point is
 unpickable with its multivector twins zero.
 
 **The sky is a click and hold target and never a drag handle, as is a plane that nearly fills the
@@ -4791,7 +4829,8 @@ the cyclic redundancy check, Lempel–Ziv–Welch and model-view-projection.
 - browser scripts and `shell.html` use snake_case for data bindings and camelCase for callables.
 
 The six overlay exports for each frame answer from module flat buffers. An array literal handed to
-an `openArray` parameter is a `new Float32Array` for each call, so the fills are templates.
+an `openArray` parameter is a `new Float32Array` for each call, so the fills are templates. The pool
+strip answers from one too, since a kept `seq` copies itself and its 15,120 floats as it returns.
 
 The `pga` library is unmodified by request. There is one substantive deviation. `pga.nim:28` asserts
 that its own module doc is the source of truth for names, which makes the notation trap easy to fall
@@ -4820,11 +4859,10 @@ commit of pga it builds against, and whether that is head. The pin stands at
 `681633c6aa369902092d157e0cfa48ca1a4f6f39`, which was the head of the library on 2026-12-17.
 
 **The pin does not wait on a fix of the library, and two faults of the library stand at the pin.**
-At the pin, the generic `+` copies its constant set of bases at each call on the JS backend. So the
-lattice adds 356,725 copies to 9 moving frames, against 340,767 at `295bafc` (V8, optimiser off, at
-each pin since 2026-10-22). The counted drive holds those copies to their baseline (Counts of the
-machine). A product takes only the full multivector, so the project reads a plane whole where three
-bases serve. Issue 734 waits on the library for typed products.
+The generic `+` copies its constant set of bases at each call on JavaScript. The lattice adds 80,906
+copies to 9 moving frames, the library's among them. The counted drive holds those copies to their
+baseline (Counts of the machine). A product takes only the full multivector, so the project reads a
+plane whole where three bases serve. Issue 734 waits on the library for typed products.
 
 **The `head` verb holds the pin to the head, and only a daily run reads it.** `nim r tools/build.nim
 head` compares the directory of the library at the pin with the same directory at the head of

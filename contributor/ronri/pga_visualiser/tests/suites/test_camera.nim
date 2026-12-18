@@ -567,24 +567,34 @@ suite "Camera":
     check abs(reachLines([limit_over]) - 2.0 * DISTANCE_LIMIT_NEAR) <= 1.0e-3 * DISTANCE_LIMIT_NEAR
 
 
-  test "a moved camera carries the view origin to its eye, and a still one leaves it standing":
+  test "a moved camera carries the view origin to its eye, and a still one keeps every read":
     # Front-ends move origin once for each frame.
     #   Eye stands where it stood, now about origin at it.
-    #   Frame whose camera stood still keeps origin and motor bit for bit.
-    #     So every record stays about same origin.
+    #   Frame whose camera stood still slides by zero step, and keeps every read bit for bit.
+    #     So every record stays about same origin, and still frame asks library what moving does.
+
+    func isSameBits(a, b: Position | Direction): bool =
+      ## Compare two triples exactly: slide by zero step adds zero to each term alone.
+      a.x == b.x and a.y == b.y and a.z == b.z
+
     var camera = cameraAround(ORIGIN, 19.0, Direction(x: 1, y: 0, z: 0))
     for step in [0.5, 1.0e5, 3.0e-7, 2.5e6]:
       camera.travel(step, 0.3 * step, -0.2 * step)
-      let eye_world = camera.eyeWorld
-      discard camera.moveOriginView
+      let
+        eye_world = camera.eyeWorld
+        (eye_moved, frame_moved) = camera.moveOriginView
       check camera.eyeWorld =~ eye_world
       check camera.originView =~ eye_world
       check norm(camera.eye - ORIGIN) <= 1.0e-15 * norm(eye_world - ORIGIN)
-      let (origin, motor) = (camera.originView, camera.motor)
-      discard camera.moveOriginView
-      check camera.originView.x == origin.x and camera.originView.y == origin.y and
-          camera.originView.z == origin.z
+      let
+        (origin, motor) = (camera.originView, camera.motor)
+        (eye_still, frame_still) = camera.moveOriginView
+      check isSameBits(camera.originView, origin)
       check camera.motor == motor
+      check isSameBits(eye_still, eye_moved)
+      check isSameBits(frame_still.axis_right, frame_moved.axis_right)
+      check isSameBits(frame_still.axis_up, frame_moved.axis_up)
+      check isSameBits(frame_still.forward, frame_moved.forward)
 
 
   test "a point is culled only where the frustum, sprite margin included, does not reach":

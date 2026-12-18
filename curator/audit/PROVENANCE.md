@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | f48e907e35379c75 |
+| Rules   | e944bbb503ad5941 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -177,15 +177,16 @@ comments of every other kind go to that same check, so each kind reports in the 
 VI.5. The rule, its data and its fixer are in the record of knoller, under Articles.
 
 **In Nim, the check also reads each doc, claim and sentence.** Rules `doc verb` and `doc summary`
-hold the doc (VI.1), `comment form` the claim (VI.10), and `sentence width` the sentence (VI.2). The
+hold the doc (VI.1), `comment form` the claim (VI.10), and `sentence lines` the sentence (VI.2). The
 last three skip fenced lines, as `koch fix` does, and run in the static pass before step 4 of #443.
 The outline of a doc (VI.2) waits for that step. A project of its own prose takes backticks alone.
 Where fix cannot read a fence, the check reports the fence instead.
 
 - Verified by `suites/test_prose.nim`: a line that holds an article is reported in Nim, in cfg and
   in TypeScript. So is a doc of Nim that opens with a noun, and each finding cites its rule. A
-  claim with no period, a summary that runs on and a sentence of 101 characters are reported too,
-  off fenced lines. So is a fence that fix cannot read, in their place.
+  claim with no period, a summary that runs on and a sentence of three lines are reported too,
+  off fenced lines. So is a fence that fix cannot read, in their place. A sentence of two lines
+  and more than 100 characters passes.
 
 ## English
 
@@ -2344,10 +2345,10 @@ folder breaks it. A path into the clone under `dependencies/` stays inside its o
 passes. The compiler tries a bare name in the folder of its source first, so only a path that opens
 `./` or `../` leaves a project.
 
-- The checker is the one exception, as the Architect ruled on D1 of #927. Root `koch.nim`,
-  `curator/audit`, `curator/knoller` and `curator/crier` build as one program from each checkout.
-  An import by path among them stands (`PROJECTS_CHECKER`). An import from any of them into
-  another project is a finding, as any other.
+- The checker is the one exception, as the Architect ruled on D1 of #927. Root `koch.nim` and the
+  projects `audit`, `knoller`, `crier` and `bouncer` of `curator/` build as one program from each
+  checkout. An import by path among them stands (`PROJECTS_CHECKER`). An import from any of them
+  into another project is a finding, as any other.
 - A line takes one finding for each project that it reaches, so a bracket of modules is one.
 - Cost: a `--path` of `nim.cfg` into another project is unread, and none stands in the tree, read
   on 2026-11-15. NimScript and nimble files are unread, as the plan reads modules alone.
@@ -2901,14 +2902,14 @@ it gives no value (D2 a of #505). `toFinding` puts the article of the rule where
   `member-case` and `placeholder-letter`, and each cites one article.
 - Each message of the static pass cites its article, as `Line holds tab (X.1).` does.
 
-**The checker holds knoller and crier as it holds itself, because koch compiles both.**
+**The checker holds knoller, crier and bouncer as it holds itself, because koch compiles each.**
 
 - The rebuild key of `.claude/hooks.sh` holds the source and the nimble file of knoller, then of
-  crier. `git rev-parse` prints the first path that HEAD lacks and then stops. So the newest
-  project comes last, each source before its nimble file, and an older branch keeps a stable key.
-  Verified by `suites/test_hooks.nim`: a commit of the source of either alone builds the binary
+  crier, then of bouncer. `git rev-parse` prints the first path that HEAD lacks and stops. So the
+  newest project comes last, each source before its nimble file, and an older branch keeps its key.
+  Verified by `suites/test_hooks.nim`: a commit of the source of each alone builds the binary
   again. The key of the koch of the merge holds the same paths (Merge with base).
-- A change to the source or the nimble file of either is a change of the checker. So it reaches a
+- A change to the source or the nimble file of each is a change of the checker. So it reaches a
   branch through the merge that `koch check` judges, and drift names it not. It selects that
   project for test, and each project that imports it, as a folder that another project imports
   does (Scoped checks). So a change to crier selects audit and knoller too. A change to a suite
@@ -3444,6 +3445,8 @@ that holds it. The events, each one a verb argument:
   done row names (section Sign-off). It refuses a turn of `refresh` that reads a file of the charter
   in no copy whole (section Skills). At the end of each model turn, it holds some of the steps for a
   subagent of a kind (section Blocks of subagents).
+- `agent` refuses an `Agent` call that no block serves, before the call runs (#1501). Its rule is
+  that of `stop`, so a miss that the transcript shows never runs (section Blocks of subagents).
 - `start` prints the role, the read order, each finding of drift, and each commit of a lock that
   lags `main` (section Dependencies). Then it prints the headings of the record that the branch
   works on, and the carried list. It prints at the start, at resume and after each compaction.
@@ -4135,6 +4138,44 @@ entry as a report. A call that launched names its subagent, so it keeps its effe
 - Verified by `suites/test_hooks.nim`: probe Q5 of the critic of D1 c, each call type against each
   result, and a critic in the foreground. A launch before a rejected call keeps its block.
 
+**`agent` holds the rule of the prediction before the call runs (#1501).** A miss that `stop` finds
+has already run, and its row stands in the log of claims. So `checkAgent` reads the transcript and
+adds the call as the harness writes it, last in the current model turn. It adds none where an entry
+holds the id of the call already. Then `checkPredictions` reports that call alone. Its help names a
+short background timer, then the block as the last message of the turn, then the call again.
+
+`usesRejected` drops the refused call at stop, so the block that ends its turn serves the next call.
+
+- The curator chose so alone, as fact #1501D1, since the change moves a refusal earlier and adds
+  no rule. `GUIDE.md` stays as it is. The refusal names the way out, and a sentence in the guide
+  would re-stamp each project.
+- Verified by hand on 2026-12-18, in Claude Code 2.1.352, in scratch projects whose hook on `Agent`
+  saved its input and the transcript. The input held `tool_use_id`, and the transcript held no
+  entry of the call. A call that the hook refused got a result entry of its own, with `is_error`
+  and no `agentId`.
+- A miss passes the hook in three cases, and `stop` still holds each one after it ran. They are a
+  call with no id, a transcript that koch cannot read, and the second of two calls of one message.
+  In the probe, the hook of each of two such calls read neither call.
+- Cost: the hook reads the whole transcript at each call of a subagent, as `stop` reads it at each
+  stop. Measured on 2026-12-18, on the container of the curator (4 cores), with koch built at
+  `beb9effc1`. Over 3 runs it took 9.3 to 9.9 s on a transcript of 286 MB and 101,032 lines.
+  On a transcript of 3 lines it took 8 ms.
+- Rejected: a read of the tail of the transcript alone. It would be a second reader beside
+  `toSubagents`, and the two would drift (Article II.1).
+- Cost: text or thinking of the message of the call adds no hint before the call, since the
+  harness has not written it yet (assumed). The refusal holds still.
+- Verified by `suites/test_hooks.nim`. Before the call, the finding of each of 90 layouts is the
+  finding of `stop` after it, and 28 of them refuse. Half of them carry an id in each message, as
+  the harness writes them, since a turn ends by id. The suite also holds a call that the transcript
+  holds already, and a call with no id. It holds a refused call in the shape of the probe too.
+- Each of six mutations turns that test red. Three of them add no call, add the call always, or
+  give it the id of the last message. Three drop the filter by id, the help, or the guard on an
+  empty id.
+- Verified by hand on 2026-12-18, by fake inputs to koch built at `beb9effc1`. With no block it
+  exits 2 and prints the help. A block, a type that no template names, a transcript that it cannot
+  read and no id each exit 0. No suite runs `main` of koch, so its call of `checkAgent` holds by
+  hand alone.
+
 **Each report of a kind in `KINDS_REFLECTED` takes a `## Reflection` heading of its own after it**
 (comment 6974524232, `D1 b` of #1117). Reports take headings earliest first, so n reports need n
 headings. The kinds are `critic` and the four with no critic: `reviewer`, `researcher`, `surveyor`
@@ -4347,6 +4388,19 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
 `Log` of `src/claims.proto` as text, one `Claim` to a line, beside the record (#964, comment
 7016211726). A row names as project the role of its branch, and its delegate by `sessionId`.
 
+- Each UUID of a new row is a TypeID of its field (#1454): `delegate` of `sessionId`, `entry` of the
+  `uuid` of the reflection. The reader derives key and address from `delegate`, `entry`, `row` and
+  `position`. `claims.proto` reserves the fields `key` and `address`, so no hand edit makes a stored
+  copy disagree with the fields (#1442). A key keeps its UUID in the text of RFC 9562, so each hash
+  of a prior names its row. By `cmp` on 2026-12-18, each of the 1,821 rows of the three curator logs
+  derives its stored key and address.
+- Each earlier row stays as written, since `D3 a` of #1491 asks for a new version of the schema and
+  no rewrite. The reader reads its bare delegate beside its stored key and address, and refuses one
+  that differs, or a bare delegate with no key. A `sessionId` or `uuid` of no UUID gives no row.
+  Verified by `suites/test_claims_log.nim`.
+- Rejected: a rewrite of each log. It changes each line, so `union` keeps both forms where a branch
+  forked before it adds rows. Cost: earlier rows keep bare UUIDs until a roll folds them, and
+  `protoc` 3.21.12 drops a reserved field.
 - A claim is a row of a table of claims of a `## Reflection` of the current model turn, below a
   sign-off too. It quotes a claim of a block that a call took (`isQuoting`). `No prediction`, a row
   that quotes no claim, and a cell under `State` with no marker give none. The hook refuses such a
@@ -4401,9 +4455,26 @@ option a. `rulingsIn` reads a ruling where `GUIDE.md` says. Rejected: a claim of
 `contributor/<domain>/<project>/<name>` and `curator/<project>/<name>` write `claims.txtpb` at the
 root of the project. A root branch `curator/<name>` writes `curator/audit/claims.txtpb`, as
 `checkLayout` takes only the index right under `curator/`. Each other checkout writes
-`~/.cache/koch/claims/waiting.txtpb`, which `nim r koch claims` on a root branch moves into its log.
-On another branch, `koch claims` counts the rows that wait, and refuses only where some do.
+`~/.cache/koch/claims/waiting.txtpb`, with the project that its role names (`projectBranch`). A
+rest branch names its role, so the rows of a resting delegate keep its project (#1491D4 a). A
+checkout that names no role gives `curator`: the detached checkout of the root curator, and a tool
+branch.
 
+- `nim r koch claims` on a work branch moves the waiting rows of its project into its log, and
+  commits that log alone. A branch of a curator project takes the rows of `curator` too, so the
+  rows of the root curator ride in it (#1494). A moved row keeps its project.
+- Each row leaves the waiting file once `HEAD` holds it, and the file goes once it holds no row.
+  The push hook refuses a push of each work branch while rows of its project wait. So the rows
+  ride in the current pull request, or in the next one (#1491). Verified by
+  `suites/test_claims_log.nim`, but for the read of the file in `koch.nim`.
+- Cost: a push after a turn that wrote rows runs `koch claims`, then `koch check` again. A tool
+  branch names no role, so a row that a contributor writes there takes `curator`. A row that
+  another delegate writes while `koch claims` writes the file is lost.
+- Rejected: `stop` commits the rows into the worktree whose branch holds the newest commit. A ready
+  pull request may take no more pushes, so that commit can stay local.
+- Rejected: a rest branch writes its rows into the log in the tree, with no commit (#1491D4 c). The
+  rest branch then shows a change, and `git merge --ff-only` refuses it where `main` changed that
+  log.
 - A new log opens with a comment that names its schema. `stop` writes no row whose key the log or
   the waiting file holds, and a failed write refuses no turn.
 - A stop that refuses writes no row (#1380). Its reply always passes (`verdictStop`), and reads the
@@ -4490,7 +4561,8 @@ as a new one, as D4 a rules.
 - Two priors read as the one whose keys hold those of the other. Where none does, `koch check` names
   the log, so a merge of `main` fails its branch. Since branches need not be up to date, two green
   pull requests can still put such a log on `main`. Then revert one roll, merge, and roll.
-- A rolled row stays in each commit before its roll, and `git log -S` of its key names that roll.
+- A rolled row stays in each commit before its roll. `git log -S` of its entry names that roll: of
+  its TypeID, or of the bare UUID that an earlier row holds in `address`.
   The verb refuses a log that differs from `HEAD`. Verified by hand with git 2.43.0 on 2026-11-27.
 - An exact sum is one integer in units of `2^-1074`, and rounds once, as `math.fsum` rounds. Past
   the largest float it gives an infinity, and NaN or an infinity of each sign gives NaN. The header
@@ -4890,12 +4962,19 @@ a hand-written copy drifts from it. So `audit.nim` names no module order.
 
 Warm means that koch and the test binaries were already compiled.
 
-**The static pass costs about 70 s, and rule `sentence width` adds about 6 s of it.** Warm `nim r
-koch check-files` took 69.4 s and 66.6 s at `f49058faf` of `main`. It took 73.9 s and 74.2 s at
-`77d1bca07`, which reads the rule (`## Prose`). The runs alternated on 2026-12-12, from separate
-worktrees, with Nim 2.4.2 on a four-core Intel Xeon 2.10 GHz container, timed with `date +%s.%N`.
-Rules `comment-form` and `doc-summary` added about 12 s at `78f64f91a`, in two pairs of 2026-12-06.
+**The static pass costs about 54 s, and rule `sentence lines` adds about 4 s of it.** Warm `nim r
+koch check-files` took a median of 53.6 s at `dcf3d470e`. It took a median of 49.1 s on a probe of
+that commit, whose prose check calls no `checkSentences` (`## Prose`). The runs alternated in six
+pairs on 2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-core Intel Xeon
+2.30 GHz container, timed with `date +%s.%N`. Rules `comment-form` and `doc-summary` added about
+12 s at `78f64f91a`, in two pairs of 2026-12-06.
 
+- With the rule, the runs took 53.51, 57.35, 53.67, 52.84, 56.78 and 51.22 s. Without it, they
+  took 52.27, 51.10, 48.47, 48.98, 49.28 and 48.98 s. The probe ran first in the last three pairs.
+- Each pair ran slower with the rule, by 1.2 to 7.5 s, and by 4.4 s on average. The runs of one
+  build spread over up to 6.1 s. So 4 s is a rough figure, and a cost from 1 to 8 s fits these runs.
+- Both builds printed the same findings, except the 26 of the rule, which `koch check` holds for
+  their projects.
 - In one debug process, `checkClaims` took 4.6 s and `checkOutlines` 3.8 s. Part of the latter
   derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take

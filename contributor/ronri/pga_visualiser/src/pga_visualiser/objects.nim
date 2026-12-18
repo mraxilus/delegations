@@ -87,6 +87,7 @@ func scaleFree*(m: Multivector): Multivector =
   ## Scale `m` so its largest coefficient has magnitude one, naming same object.
   ##   Every object is homogeneous: positive multiple of it names it.
   ##   Zero where `m` is, and where its largest is subnormal, whose reciprocal overflows.
+  ##   `kindInto` spells same rule inline, since frame reads it and this return copies on JS.
   let largest = m.coefficientLargest
   if largest.classify in {fcZero, fcSubnormal}: return
   (1.0 / largest) * m
@@ -184,7 +185,13 @@ func kindInto*(m: Multivector, kind: var Kind): bool =
   {.cast(noSideEffect).}:
     if IS_COUNTING_KINDS: inc COUNT_KINDS
   var level = if abs(m[Basis.E4]) >= 1.0: m.grade.toLevel else: -1
-  if level < 0: level = m.scaleFree.grade.toLevel
+  if level < 0:
+    # Read grade off `scaleFree` copy, its rule spelled here: its return is copy on JS backend.
+    #   Product is library's, so frame asks library what `scaleFree` would.
+    let largest = m.coefficientLargest
+    level =
+      if largest.classify in {fcZero, fcSubnormal}: default(Multivector).grade.toLevel
+      else: ((1.0 / largest) * m).grade.toLevel
   case level
   of 1: kind = Kind.Point
   of 2: kind = Kind.Line

@@ -627,30 +627,46 @@ func reachTaken*(camera: Camera): float =
   norm(camera.eye.toWorld(camera.origin_view) - camera.point_taken)
 
 
-func eyeCarried(motion: Multivector): Position =
-  ## Carry reference stance's own eye through lifted motion.
+# Three carries below write their answer field by field, into `result` or into target.
+#   Frame carries eye and three axes once.
+#     Each `Option`, `Position` or `Direction` returned and assigned is copy on JS backend.
+#       Read in emitted JS.
+func eyeCarriedInto(motion: Multivector, eye: var Position) =
+  ## Carry reference stance's own eye through lifted motion, into `eye`.
   ##   Unit motor carries unit-weight point to unit-weight point, so read cannot refuse.
   ##     Refusal names motion that is no unit motor, internal impossibility, so it fails here.
-  let placed = position(EYE_REFERENCE.toMultivector.carried(motion))
-  doAssert placed.isSome,
+  let is_placed = positionInto(EYE_REFERENCE.toMultivector.carried(motion), eye)
+  doAssert is_placed,
     "Camera motion must carry reference eye to place; got none for motor `" & $motion & "`."
-  placed.get
+
+
+func eyeCarried(motion: Multivector): Position =
+  ## Carry reference stance's own eye through lifted motion; see `eyeCarriedInto`.
+  motion.eyeCarriedInto(result)
+
+
+func borneInto(motion: Multivector; d: Direction; toward: var Direction) =
+  ## Carry reference direction through lifted motion, and read back weightless result.
+  d.toMultivector.carried(motion).directionFromInto(toward)
 
 
 func borne(motion: Multivector; d: Direction): Direction =
-  ## Carry reference direction through lifted motion, and read back weightless result.
-  d.toMultivector.carried(motion).directionFrom
+  ## Carry reference direction through lifted motion; see `borneInto`.
+  borneInto(motion, d, result)
+
+
+func frameCarriedInto(motion: Multivector, frame: var FrameCamera) =
+  ## Carry reference stance's three axes through lifted motion, into `frame`.
+  ##   Motor is rigid, so three carried directions stay orthonormal and stay weightless:
+  ##   no join to refuse, no antidual sign to pin, and no clamp to keep them defined.
+  borneInto(motion, RIGHT_REFERENCE, frame.axis_right)
+  borneInto(motion, UP_REFERENCE, frame.axis_up)
+  borneInto(motion, FORWARD_REFERENCE, frame.forward)
 
 
 func frameCarried(motion: Multivector): FrameCamera =
-  ## Carry reference stance's three axes through lifted motion.
-  ##   Motor is rigid, so three carried directions stay orthonormal and stay weightless:
-  ##   no join to refuse, no antidual sign to pin, and no clamp to keep them defined.
-  FrameCamera(
-    axis_right: borne(motion, RIGHT_REFERENCE),
-    axis_up: borne(motion, UP_REFERENCE),
-    forward: borne(motion, FORWARD_REFERENCE),
-  )
+  ## Carry reference stance's three axes through lifted motion; see `frameCarriedInto`.
+  motion.frameCarriedInto(result)
 
 
 func eye*(camera: Camera): Position =
@@ -882,7 +898,9 @@ func turnsCarrying(frame: FrameCamera; held, under: Direction): (Direction, floa
   func lifted(pitch: float): Multivector =
     ## Carry `toward` about `across` by `pitch`, as right hand turns.
     let turn = turnAbout(axis, pitch)
-    if turn.isNone: toward else: toward.carried(turn.get)
+    if turn.isNone: return toward
+    let motor = turn.get
+    toward.carried(motor)
 
   func bearing(pitch: float): float =
     ## Solve yaw about world up that closes bearing of lifted `toward` on `target`'s.
@@ -1088,8 +1106,12 @@ func originView*(camera: Camera): Position = camera.origin_view
   ## Read view origin, as world position: point camera's stance and frame are held about.
 
 
-func moveOriginView*(camera: var Camera): (Position, FrameCamera) =
-  ## Move view origin to double nearest eye, and read eye and frame about it, off one lift.
+func originViewInto*(camera: Camera, origin: var Position) = origin.setTo(camera.origin_view)
+  ## Read view origin into `origin`; see `originView`, whose return is copy on JS backend.
+
+
+func moveOriginViewInto*(camera: var Camera; eye: var Position; frame: var FrameCamera) =
+  ## Move view origin to double nearest eye, and read eye and frame about it off one lift.
   ##   Front-ends call it once for each frame, in place of `sight`; nothing else moves it.
   ##   Eye rather than pivot: free flight turns about eye.
   ##     So pivot swings through whole arc while eye stands.
@@ -1102,18 +1124,31 @@ func moveOriginView*(camera: var Camera): (Position, FrameCamera) =
   ##     So eye keeps remainder world double cannot hold.
   ##   One lift, as `sight`: slide composes onto motion already lifted (counted by
   ##   `driveStanceReadOnce`).
+  ##   Slides by zero step too, where camera holds still.
+  ##     So still frame asks reference library what moving one asks; page is its benchmark.
+  ##     `counted.ts` holds library calls of still and turning frame equal.
+  ##     Zero step slides by identity motor, each of whose terms adds zero: eye keeps its value.
+  ##       Held bit for bit by `test_camera`, with motor, origin and frame.
+  ##     Cost: one antiproduct, one carry of eye and two copies on JS, on each still frame.
+  ##       Rule against work for nobody (VII.3) would skip all three.
+  ##   Writes field by field, as each carry does: front-end moves it each frame.
+  ##     Tuple returned or motor assigned is copy on JS backend (read in emitted JS).
+  let motion = camera.motor.toMultivector
+  motion.eyeCarriedInto(eye)
   let
-    motion = camera.motor.toMultivector
-    eye = eyeCarried(motion)
     origin = camera.origin_view
     moved = eye.toWorld(origin)
     step = moved - origin
-  if step.x == 0.0 and step.y == 0.0 and step.z == 0.0:
-    return (eye, frameCarried(motion))
-  let slid = wedgeDotAnti(motorSliding(toMultivector(-step)), motion)
-  camera.motor = slid.toMotor
-  camera.origin_view = moved
-  (eyeCarried(slid), frameCarried(slid))
+    slid = wedgeDotAnti(motorSliding(toMultivector(-step)), motion)
+  slid.toMotorInto(camera.motor)
+  camera.origin_view.setTo(moved)
+  slid.eyeCarriedInto(eye)
+  slid.frameCarriedInto(frame)
+
+
+func moveOriginView*(camera: var Camera): (Position, FrameCamera) =
+  ## Move view origin to eye, and read eye and frame about it; see `moveOriginViewInto`.
+  camera.moveOriginViewInto(result[0], result[1])
 
 
 func rebasedTo(stance: CameraStance, origin: Position): CameraStance =
@@ -1166,10 +1201,15 @@ func drawExtentFor*(camera: Camera, height_pixels: int, reach_scene: float): Dra
   camera.drawExtentFor(eye, frame, height_pixels, reach_scene)
 
 
-func drawExtentFor*(
-  camera: Camera, eye: Position, frame: FrameCamera, height_pixels: int, reach_scene: float
-): DrawExtent =
-  ## Derive this frame's draw scale from camera.
+func drawExtentInto*(
+  extent: var DrawExtent;
+  camera: Camera;
+  eye: Position;
+  frame: FrameCamera;
+  height_pixels: int;
+  reach_scene: float;
+) =
+  ## Derive this frame's draw scale from camera, into `extent`.
   ##   How far geometry reaches, where from, and everything ribbon needs to hold constant
   ##   width on screen.
   ##   One constructor: literal copies in each front-end drifted.
@@ -1184,25 +1224,32 @@ func drawExtentFor*(
   ##   `height_pixels` is framebuffer's, not window's: ribbon's width is measured in
   ##   pixels actually drawn.
   ##   `reach_scene` is scene's, and only far bound reads it; see `distanceFar`.
+  ##   Writes field by field: front-end derives it each frame.
+  ##     `DrawExtent` assigned from call is copy on JS backend, of every field and twin.
+  ##       Read in emitted JS, where overlay assigns `drawExtentFor`.
   let far = camera.distanceFar(eye, reach_scene)
-  # Derive four multivector twins through `algebraFilled`.
+  # Furniture follows local scale, not scene's reach; see `mesh.extentFurnitureFor`.
+  extent.scale.extent_furniture = extentFurnitureFor(camera.scaleLocal * FACTOR_CLIP_FAR)
+  extent.scale.origin.setTo(camera.origin_view)
+  extent.scale.eye.setTo(eye)
+  extent.scale.radius_horizon = radiusHorizonFor(far)
+  extent.scale.forward.setTo(frame.forward)
+  extent.scale.axis_right.setTo(frame.axis_right)
+  extent.scale.axis_up.setTo(frame.axis_up)
+  extent.scale.tangent_half_view = tan(0.5 * degToRad(camera.degrees_field_of_view))
+  extent.scale.height_pixels = height_pixels
+  extent.scale.depth_near = camera.distanceNear
+  extent.scale.depth_log = scaleLogOver(far, camera.distanceNear)
+  # Derive four multivector twins through `algebraFill`.
   #   One derivation point shared with every hand-built extent.
-  algebraFilled(DrawExtent(
-    scale: DrawScale(
-      # Furniture follows local scale, not scene's reach; see `mesh.extentFurnitureFor`.
-      extent_furniture: extentFurnitureFor(camera.scaleLocal * FACTOR_CLIP_FAR),
-      origin: camera.origin_view,
-      eye: eye,
-      radius_horizon: radiusHorizonFor(far),
-      forward: frame.forward,
-      axis_right: frame.axis_right,
-      axis_up: frame.axis_up,
-      tangent_half_view: tan(0.5 * degToRad(camera.degrees_field_of_view)),
-      height_pixels: height_pixels,
-      depth_near: camera.distanceNear,
-      depth_log: scaleLogOver(far, camera.distanceNear),
-    ),
-  ))
+  extent.algebraFill
+
+
+func drawExtentFor*(
+  camera: Camera, eye: Position, frame: FrameCamera, height_pixels: int, reach_scene: float
+): DrawExtent =
+  ## Derive this frame's draw scale from camera; see `drawExtentInto`.
+  result.drawExtentInto(camera, eye, frame, height_pixels, reach_scene)
 
 
 func atHeight*(scale: DrawExtent, height_pixels: int): DrawExtent =
@@ -1213,9 +1260,14 @@ func atHeight*(scale: DrawExtent, height_pixels: int): DrawExtent =
   result.scale.height_pixels = height_pixels
 
 
-func viewBoundsFor*(
-  camera: Camera; eye: Position; frame: FrameCamera; scale: DrawExtent; aspect, reach_scene: float
-): ViewBounds =
+func viewBoundsInto*(
+  bounds: var ViewBounds;
+  camera: Camera;
+  eye: Position;
+  frame: FrameCamera;
+  scale: DrawExtent;
+  aspect, reach_scene: float;
+) =
   ## Derive frustum points are culled against, once per frame; see `tessellate.isPointInView`.
   ##   Margin is least on-screen radius and one pixel more, as tangent per unit of depth.
   ##     So smallest disc straddling edge is still emitted whatever GPU does with centre just
@@ -1224,18 +1276,24 @@ func viewBoundsFor*(
   ##   `eye` and `frame` are read off camera's stance once for frame by caller; see
   ##   `drawExtentFor`.
   ##   `aspect` is framebuffer's width over height, which `drawExtentFor` never needs.
+  ##   Writes field by field, as `drawExtentInto` does.
   let margin = (0.5 * float(DIAMETER_POINT_LEAST) + 1.0) * scale.scale.radiansPerPixel
-  ViewBounds(
-    origin: camera.origin_view,
-    eye: eye,
-    forward: frame.forward,
-    right: frame.axis_right,
-    up: frame.axis_up,
-    depth_near: camera.distanceNear * (1.0 - TOLERANCE_CULL_CLIP),
-    depth_far: camera.distanceFar(eye, reach_scene) * (1.0 + TOLERANCE_CULL_CLIP),
-    bound_width: scale.tangentHalfView * aspect + margin,
-    bound_height: scale.tangentHalfView + margin,
-  )
+  bounds.origin.setTo(camera.origin_view)
+  bounds.eye.setTo(eye)
+  bounds.forward.setTo(frame.forward)
+  bounds.right.setTo(frame.axis_right)
+  bounds.up.setTo(frame.axis_up)
+  bounds.depth_near = camera.distanceNear * (1.0 - TOLERANCE_CULL_CLIP)
+  bounds.depth_far = camera.distanceFar(eye, reach_scene) * (1.0 + TOLERANCE_CULL_CLIP)
+  bounds.bound_width = scale.tangentHalfView * aspect + margin
+  bounds.bound_height = scale.tangentHalfView + margin
+
+
+func viewBoundsFor*(
+  camera: Camera; eye: Position; frame: FrameCamera; scale: DrawExtent; aspect, reach_scene: float
+): ViewBounds =
+  ## Derive frustum points are culled against, once per frame; see `viewBoundsInto`.
+  result.viewBoundsInto(camera, eye, frame, scale, aspect, reach_scene)
 
 
 func initMatrixViewProjection*(camera: Camera, aspect: float): Matrix4 =
@@ -1757,7 +1815,9 @@ func release*(tween: var CameraTween) =
   ##   session closed.
   ##   Clearing goal outright lets picking same object again aim afresh.
   ##   Not for camera *user* just moved: see `abandon`.
-  tween.goal = none(CameraAim)
+  ##   Goal held none is left as it stands: offer with nothing to offer releases each frame.
+  ##     `none` assigned is two copies on JS backend (read in emitted JS).
+  if tween.goal.isSome: tween.goal = none(CameraAim)
   tween.is_arrived = false
   tween.is_adopting = false
 

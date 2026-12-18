@@ -82,9 +82,8 @@ type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in orde
   VerbDoc = "doc verb"
     ## Ask that doc opens with verb stating purpose of its declaration, and doc of type with
     ##     `Define`.
-  WidthSentence = "sentence width"
-    ## Ask that sentence of comment fits in `LINE_MAX` characters, once its longest code string
-    ##     is removed.
+  LinesSentence = "sentence lines"
+    ## Ask that sentence of comment takes at most two lines, line of code string alone aside.
   ValueMessage = "message value"  ## Ask that message echoes its value in backticks.
   BracesInterpolation = "interpolation braces"
     ## Ask that interpolated string takes each value in braces, and joins none to it by `&`.
@@ -177,7 +176,7 @@ const  #  Classify each rule, and hold set of every rule.
             Rule.TableLookup, Rule.CaseName, Rule.CaseMember, Rule.LetterPlaceholder,
             Rule.Notation, Rule.WordGlobal, Rule.HeadRepresentation, Rule.SuffixRoutine,
             Rule.SuffixGeneric, Rule.NameCollection, Rule.AliasLandmark, Rule.ArticleInComment,
-            Rule.FormComment, Rule.OutlineDoc, Rule.SummaryDoc, Rule.VerbDoc, Rule.WidthSentence,
+            Rule.FormComment, Rule.OutlineDoc, Rule.SummaryDoc, Rule.VerbDoc, Rule.LinesSentence,
             Rule.ValueMessage, Rule.BracesInterpolation, Rule.EchoMessage, Rule.AndWithOr,
             Rule.NotOverBinary, Rule.ParenthesesNeedless, Rule.SubjectTarget, Rule.PrefixConversion,
             Rule.CallGeneration, Rule.CommandDotted, Rule.ReturnResult, Rule.ImportBracket,

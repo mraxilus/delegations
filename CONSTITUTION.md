@@ -368,9 +368,9 @@ CAYLEYS_WEDGE  # module constant
    included.
 
    A continuation line stands four spaces deeper than the first line of its sentence, never
-   two. It is no claim of its own. A sentence fits within 100 characters (X.1), so that a
-   continuation stays rare. A doc that the compiler does not read takes its outline so too
-   (VI.9).
+   two. It is no claim of its own. A sentence takes at most two lines, each within 100
+   characters (X.1), so that a continuation stays rare. A doc that the compiler does not read
+   takes its outline so too (VI.9).
 3. Length follows weight. Where a façade exists, it carries the full explanation, and the
    procedure that it forwards to carries one line. The length of a doc follows the weight of
    the concept, and not the size of the body.

@@ -22,7 +22,8 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
   before any call, since its new name stands in its file.
 - No rule is experimental. A rule of that class gates no push, so a new rule can wait there while
   the curator projects still break it.
-- The rule `sentence-width` has no fix, so the hand splits each sentence that it reports.
+- The rule `sentence-lines` counts the lines of a sentence, and not its characters. It has no fix,
+  so the hand splits each sentence that it reports.
 - `--full` takes every rule but an experimental one. `--rules:name-case,tab` takes those rules
   alone, or adds them to `--full`. `--skip:missing-doc` takes every rule of the run but that one.
   An experimental rule runs only where `--rules` names it. Each option takes the ids of the table
@@ -310,7 +311,7 @@ each rule where the sentence ends, as in
 | `doc-outline` | A nuance stands two spaces past the text of its parent, and a continuation four. |
 | `doc-summary` | A doc holds one summary line, whose sentence ends in a period. |
 | `doc-verb` | A doc opens with a verb that states its purpose. No fix reaches it. |
-| `sentence-width` | A sentence of a comment fits in 100 characters, one code string aside. |
+| `sentence-lines` | A sentence of a comment takes at most two lines, a code string alone aside. |
 | `message-value` | A message echoes its value in backticks. |
 | `interpolation-braces` | An interpolated string takes each value in braces, never by `&`. |
 | `message-echo` | A message echoes each value in backticks, wherever it stands. |
