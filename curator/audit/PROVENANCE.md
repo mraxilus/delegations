@@ -4325,15 +4325,16 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
 `Log` of `src/claims.proto` as text, one `Claim` to a line, beside the record (#964, comment
 7016211726). A row names as project the role of its branch, and its delegate by `sessionId`.
 
-- Each UUID of a new row is a TypeID of its field (#1454): `delegate` of `sessionId`, `entry` of
-  the `uuid` of the reflection. The reader derives key and address from them, `row` and `position`,
-  and `claims.proto` reserves both, so no hand edit makes them disagree (#1442). A key keeps its
-  UUID in the text of RFC 9562, so each hash of a prior names its row. By `cmp` on 2026-12-18, each
-  of the 1,821 rows of the three curator logs derives its stored key and address.
-- Each earlier row stays as written, a new version of the schema alone (`D3 a` of #1491). The
-  reader reads its bare delegate beside its stored key and address, and refuses one that differs,
-  or a bare delegate with no key. A `sessionId` or `uuid` of no UUID gives no row. Verified by
-  `suites/test_claims_log.nim`.
+- Each UUID of a new row is a TypeID of its field (#1454): `delegate` of `sessionId`, `entry` of the
+  `uuid` of the reflection. The reader derives key and address from `delegate`, `entry`, `row` and
+  `position`. `claims.proto` reserves the fields `key` and `address`, so no hand edit makes a stored
+  copy disagree with the fields (#1442). A key keeps its UUID in the text of RFC 9562, so each hash
+  of a prior names its row. By `cmp` on 2026-12-18, each of the 1,821 rows of the three curator logs
+  derives its stored key and address.
+- Each earlier row stays as written, since `D3 a` of #1491 asks for a new version of the schema and
+  no rewrite. The reader reads its bare delegate beside its stored key and address, and refuses one
+  that differs, or a bare delegate with no key. A `sessionId` or `uuid` of no UUID gives no row.
+  Verified by `suites/test_claims_log.nim`.
 - Rejected: a rewrite of each log. It changes each line, so `union` keeps both forms where a branch
   forked before it adds rows. Cost: earlier rows keep bare UUIDs until a roll folds them, and
   `protoc` 3.21.12 drops a reserved field.
@@ -4480,7 +4481,8 @@ as a new one, as D4 a rules.
 - Two priors read as the one whose keys hold those of the other. Where none does, `koch check` names
   the log, so a merge of `main` fails its branch. Since branches need not be up to date, two green
   pull requests can still put such a log on `main`. Then revert one roll, merge, and roll.
-- A rolled row stays in each commit before its roll, and `git log -S` of its entry names that roll.
+- A rolled row stays in each commit before its roll. `git log -S` of its entry names that roll: of
+  its TypeID, or of the bare UUID that an earlier row holds in `address`.
   The verb refuses a log that differs from `HEAD`. Verified by hand with git 2.43.0 on 2026-11-27.
 - An exact sum is one integer in units of `2^-1074`, and rounds once, as `math.fsum` rounds. Past
   the largest float it gives an infinity, and NaN or an infinity of each sign gives NaN. The header
