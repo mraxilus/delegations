@@ -20,6 +20,7 @@
 ##     Cost: at most `4^n` joins and readings per tag of `n` gismu.
 ##       Whole suite runs in 0.64 s to 0.78 s with `SAMPLES` and `SAMPLES_CMAVO` tags, debug build.
 ##       Those times are measured, five runs on each of Nim 2.2.12 and 2.4.0, 2026-11-08.
+##       They are unmeasured on pin, 2.4.4.
 ##   Corpus does not cover yet: tags of seven words or more.
 ##   Nor does it yet cover lowest score of tags of five words or more or holding cmavo.
 
