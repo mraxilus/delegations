@@ -91,7 +91,9 @@ and then how to fix it. The Architect ruled so as #1454D6, and crier renders non
 
 - A prefix that breaks section Type Prefix fails at its own text, as the `prefix` macro checks it.
   The message names the character or the length at fault, and gives a valid prefix where one
-  follows.
+  follows. That prefix is the text in snake case, as `user_account` for `UserAccount` (#1454D9 a).
+- A prefix with capital letters fails, and the library never writes it in lowercase itself
+  (#1454D8 a). So the text in the code is the prefix of each stored identifier.
 - A type that declares no prefix fails at its name, once the first routine reads its prefix. The
   message gives the pragma to add.
 - Cost: above that error, the compiler prints one line for each instantiation. No library cuts it.
@@ -156,7 +158,8 @@ missing.
   Also two symbols swapped, a prefix of 64 characters, and a `_` at the end of a prefix left
   unread.
 - On 2026-12-18, in `typeids.nim`: other words in the fix of an error failed 1 test. A prefix read
-  as the name of its type failed 14. A declaration that checks nothing failed 2.
+  as the name of its type failed 14. A declaration that checks nothing failed 2. A word break
+  dropped from `toPrefix` failed each case of a name of two words.
 
 ## Open questions
 
