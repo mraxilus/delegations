@@ -16,9 +16,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, os, osproc, sequtils, strutils, tempfiles, unittest]
+import std/[math, options, os, osproc, sequtils, strutils, tables, tempfiles, unittest]
 import ../../src/[claims_log, claims_scores, hooks, sums_exact]
-import ./fixtures
+import ./[fixtures, fixtures_claims]
 
 
 const  #  TODO: Document.
@@ -65,7 +65,19 @@ func initChoice(chances: seq[float]; chosen: int; state = State.Unspecified): Cl
 func initClaimCall(call: string; confidence: float; state: State; delegate = "d"): Claim =
   ## Build claim of reviewer at confidence, marked in state, in call of delegate.
   result = initClaim(confidence, state)
-  (result.delegate, result.call) = (delegate, call)
+  (result.delegate, result.call) = (delegate.idNamed, call)
+
+
+func numbered(claims: seq[Claim]): seq[Claim] =
+  ## Number rows of each call from 1, as block of call numbers its claims.
+  ##   Key derives from position (#1442), so rows at one position of call would mark one claim.
+  var counts: Table[string, int]
+  for claim in claims:
+    var each = claim
+    if each.call.len > 0:
+      counts[each.keyCall] = counts.getOrDefault(each.keyCall) + 1
+      each.position = counts[each.keyCall]
+    result.add each
 
 
 func linesBase(claims: openArray[Claim]): seq[string] =
@@ -85,14 +97,14 @@ func initNumber(
 func initCall(kind, call: string; tokens = 0; cost = 0.0): Claim =
   ## Build row of call of kind, by one delegate, that holds, with tokens and cost its reflection
   ##   gives.
-  Claim(delegate: "d", call: call, kind: kind, confidence: 0.8, state: State.Hit, tokens: tokens,
-    cost: cost)
+  Claim(delegate: "d".idNamed, call: call, kind: kind, confidence: 0.8, state: State.Hit,
+    tokens: tokens, cost: cost)
 
 
 func initTime(kind, call: string; outcome: float): Claim =
   ## Build row of call of kind, by same delegate, whose number of time gives outcome in minutes.
   result = initNumber(TEXT_TIME, 5, 12, 30, outcome)
-  result.delegate = "d"
+  result.delegate = "d".idNamed
   result.call = call
   result.kind = kind
 
@@ -508,9 +520,10 @@ suite "groups":
 
 
   test "value of each field is that field of claim, and claim that names no marker is delegate's":
-    let claim = Claim(delegate: "s1", model: "m1", effort: "e1", project: "p1", kind: "k1")
+    let claim = Claim(delegate: "s1".idNamed, model: "m1", effort: "e1", project: "p1", kind: "k1")
     check Field.items.toSeq.mapIt(claim.value(it)) ==
-        @["s1", "m1", "e1", "p1", "k1", "delegate"]
+        @[$"s1".idNamed, "m1", "e1", "p1", "k1", "delegate"]
+    check Claim().value(Field.Delegate) == ""  # row of no delegate names none, not nil TypeID
     check Claim(marker: Marker.Resolver).value(Field.Marker) == "resolver"
     check Claim(marker: Marker.Delegate).value(Field.Marker) == "delegate"
 
@@ -614,7 +627,7 @@ suite "lines of figures":
     var
       number = initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 1101421)
       resolver = initClaimCall("e", 0.45, State.Hit)
-    (number.delegate, number.call, number.kind) = ("d", "a", "reviewer")
+    (number.delegate, number.call, number.kind) = ("d".idNamed, "a", "reviewer")
     resolver.marker = Marker.Resolver
     let found = @[
       initClaimCall("a", 0.55, State.Hit),  # one lowest of call `a`: doubted
@@ -634,7 +647,7 @@ suite "lines of figures":
       initClaimCall("g", 0.601, State.Hit),  # 60% by whole percent, so tie with row below: none
       initClaimCall("g", 0.6, State.Miss),
       initClaimCall("g", 0.9, State.Hit),
-    ]
+    ].numbered
     check found.marksDoubted == @[true, false, false, false, false, false, false, false, false,
       false, false, true, false, false, false, false, false]
     check found.linesBase[1 .. 3] == @[
@@ -653,7 +666,7 @@ suite "lines of figures":
       "  51% to 60%: 8 of 10, 90% band 0.53 to 0.92"
     # Arrow of cell `doubted` follows rule of each level: 5 of 5 at 55%, band from 0.61, above it.
     let sure = toSeq(1 .. 5).mapIt(@[initClaimCall($it, 0.55, State.Hit),
-      initClaimCall($it, 0.9, State.Hit)]).concat
+      initClaimCall($it, 0.9, State.Hit)]).concat.numbered
     check sure.linesBase[3] ==  # 5 of 5 at 90%: band 0.61 to 0.99 holds it, so no arrow
       "| reviewer | -      | -      | -      | 100% of 5 | -      | 100% of 5 ↑ | 10 of 10 | " &
         "49.3        | -       | -            |"
@@ -666,8 +679,7 @@ suite "lines of figures":
     #     So lowest claim of such call takes no mark.
     var twice = @[initClaimCall("f", 0.55, State.Hit), initClaimCall("f", 0.55, State.Miss),
       initClaimCall("f", 0.8, State.Hit)]
-    for i, position in [1, 1, 2]:
-      twice[i].key = ["d", "f", $position, "STATE_" & ($twice[i].state).toUpperAscii].join("/")
+    for i, position in [1, 1, 2]: twice[i].position = position
     check twice.marksDoubted == @[true, true, false]
     check twice[0 .. 1].marksDoubted == @[false, false]  # one claim alone: call of one
 
@@ -698,7 +710,7 @@ suite "spread of each kind":
       resolver = initCall("reviewer", "a", 100_000, 0.5)
       tokens = initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 2e6)
     resolver.marker = Marker.Resolver
-    (tokens.delegate, tokens.call, tokens.kind) = ("d", "a", "reviewer")
+    (tokens.delegate, tokens.call, tokens.kind) = ("d".idNamed, "a", "reviewer")
     let found = @[
       initCall("reviewer", "a", 100_000, 0.5),
       tokens,  # number of tokens of call gives no time, though its outcome stands first
@@ -729,23 +741,23 @@ suite "spread of each kind":
 
 
   test "spread takes time of last estimate of time of each call, as numbers close them (#1413)":
-    # Domain: claim about performance in time above time of subagent, and rows of no key.
+    # Domain: claim about performance in time above time of subagent, and rows of no position.
     #   Row of time of subagent stands last of its call by position, whatever place in log.
     #   So row of resolver of claim above it takes no place (`D6 a`).
-    #   Row of no key keeps first time of its call, and row with position stands after it.
+    #   Row of no position keeps first time of its call, and row with position stands after it.
     func initTimeAt(call: string; position: int; outcome: float): Claim =
       ## Build row of time of reviewer of call, at position in its block, whose result is outcome.
       result = initTime("reviewer", call, outcome)
-      result.key = "d/" & call & "/" & $position & "/STATE_HIT"
+      result.position = position
     var resolver = initTimeAt("a", 4, 0.75)
-    (resolver.key, resolver.marker) = (resolver.key & "/MARKER_RESOLVER", Marker.Resolver)
+    resolver.marker = Marker.Resolver
     let found = @[
       initTimeAt("a", 4, 0.75),  # time of suite, above numbers, first in log
       initTimeAt("a", 7, 20),  # time of subagent, last of three numbers
       resolver,  # later in log, but at position above time of subagent
-      initTime("reviewer", "b", 12),  # row of no key
-      initTime("reviewer", "b", 99),  # second row of no key keeps first
-      initTime("reviewer", "c", 30),  # row of no key
+      initTime("reviewer", "b", 12),  # row of no position
+      initTime("reviewer", "b", 99),  # second row of no position keeps first
+      initTime("reviewer", "c", 30),  # row of no position
       initTimeAt("c", 3, 31),  # row with position stands after it
     ]
     check found.linesSpread == @[
@@ -765,7 +777,7 @@ suite "spread of each kind":
       ## Build row of time of reviewer of call, at position in its block, whose result is outcome.
       result = initTime("reviewer", call, 0)
       result.number = some(Number(low: 5, median: 12, high: 30, outcome: outcome))
-      result.key = "d/" & call & "/" & $position & "/STATE_HIT"
+      result.position = position
     var found = @[
       initTimeAt("a", 4, some(0.75)),  # time of suite, with result
       initTimeAt("a", 7, none(float)),  # time of subagent, annulled
@@ -794,7 +806,7 @@ suite "spread of each kind":
       ## Build row of time of builder of call, at position, with figures that its block gives.
       result = initTime("builder", call, outcome)
       (result.tokens, result.cost) = (tokens, cost)
-      result.key = "d/" & call & "/" & $position & "/STATE_HIT"
+      result.position = position
     let found = @[
       initBlockAt("a", 6, 1_000_000, 1, 10),  # first block of call
       initBlockAt("a", 12, 2_000_000, 2, 20),  # second block, numbered after first
@@ -883,7 +895,7 @@ suite "figures of tree":
     #   Call that two logs split then gives none, which no call of `1554d7e4d` does.
     let
       root = createTempDir("figures_", "_calls")
-      rows = [initClaimCall("a", 0.55, State.Hit), initClaimCall("a", 0.8, State.Hit)]
+      rows = @[initClaimCall("a", 0.55, State.Hit), initClaimCall("a", 0.8, State.Hit)].numbered
       paths = [root / PATH_LOG_CURATOR, root / "curator/assayer" / FILE_LOG]
     check execCmdEx("git init -q", workingDir = root).exitCode == 0
     for path in paths: createDir(path.parentDir)

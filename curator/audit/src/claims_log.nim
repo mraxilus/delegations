@@ -54,8 +54,12 @@
 ##       Score reads count of options, and chance of option ruled.
 ##     Row takes no tokens, cost, effort or cause, since no subagent ran.
 ##     Rejected: claim of recommendation, which `D2 b` of #1435 leaves out.
-##   Date, delegate and address come from entry of reflection: `timestamp`, `sessionId`, `uuid`.
-##   Key is delegate, id of call, number or position of claim in its block, and state (`keysIn`).
+##   Date, delegate and entry come from entry of reflection: `timestamp`, `sessionId`, `uuid`.
+##     Each UUID is TypeID of its field, as IV.2 asks (#1454): `Delegate` and `Entry` keep its bits.
+##     Transcript whose `sessionId` or `uuid` reads as no UUID gives no row.
+##   Key is delegate, id of call, position of claim in block, and state, read from fields (`key`).
+##     Row of resolver adds its marker, and UUID stands in text of RFC 9562, so hash of prior holds.
+##     Neither key nor address is stored, so no hand edit makes one disagree with fields (#1442).
 ##     So reflection written again in later turn adds no row.
 ##     Later mark of claim that waits adds one.
 ##     Turns that one stop reads keep latest row of each claim alone (`claimsTurn`).
@@ -102,10 +106,17 @@
 
 import std/[options, os, sequtils, sets, strformat, strutils, tables]
 from std/unicode import runeLen
+import ../../bouncer/src/bouncer
 import ./[commits, domains, hooks, sums_exact, tree]
+
+export bouncer  # Caller of `Claim` writes its TypeIDs; else `$` of object prints fields, unrefused.
 
 
 type  #  TODO: Document.
+  Delegate* {.typeid: "delegate".} = object  ## Define delegate, which `sessionId` names.
+  EntryTranscript* {.typeid: "entry".} = object
+    ## Define entry of transcript, which its `uuid` names; `layout.Entry` holds bare name.
+
   State* {.pure.} = enum  ## Define state of claim, in order of enum `State` of `claims.proto`.
     Unspecified, Hit, Miss, Annulled, Waiting
 
@@ -131,7 +142,7 @@ type  #  TODO: Document.
 
   Claim* = object  ## Define one row of log: message `Claim` of `claims.proto`.
     date*: string  ## Name day of reflection, as `2026-11-20`.
-    delegate*: string  ## Name delegate by `sessionId` of entry of reflection.
+    delegate*: TypeId[Delegate]  ## Name delegate by `sessionId` of entry; nil where row names none.
     project*: string  ## Name role string of branch that writes row, as `curator/audit`.
     kind*: string  ## Name kind of call claim takes, or `pick` for ruling of Architect (#1435).
     call*: string  ## Name id of tool use of that call, or decision of pick, as `#1435D2`.
@@ -143,10 +154,9 @@ type  #  TODO: Document.
     marker*: Marker  ## Name who marked state; delegate where none is named.
     tokens*: int  ## Count tokens line of reflection gives for call.
     cost*: float  ## Hold dollars line of reflection gives for call.
-    address*: string
-      ## Locate row by delegate, `uuid` of entry of reflection, and row from 1, by `/`.
-    key*: string
-      ## Name row by delegate, call, number or position of claim in its block, and state, by `/`.
+    entry*: TypeId[EntryTranscript]  ## Name entry of reflection by its `uuid`; nil where row names none.
+    row*: int  ## Locate claim among rows of its reflection, from 1; 0 where row names none.
+    position*: int  ## Locate claim in its block by number or place, from 1; 0 where row names none.
     number*: Option[Number]  ## Hold percentiles and outcome; none where claim is no number.
     result*: string  ## Quote cell under `Result`.
     cause*: string  ## Quote cell under `Cause`: why claim missed, or why delegate doubted it.
@@ -205,7 +215,6 @@ const  #  TODO: Document.
     "writes it (#964).\n#   Text format of message `Log` of `curator/audit/src/claims.proto`.\n"
     ## Open new log with comment naming its schema.
   FIELD_LOG = "claims"  ## Name field of `Log` each row fills.
-  FIELD_KEY = "key: \""  ## Mark opening of key of row, as `lineClaim` writes it.
   MARK_KEY = '/'  ## Separate parts of key of row.
   PART_POSITION = 2  ## Locate position of claim among parts of key: delegate, call, then position.
   PART_STATE = 3  ## Locate state among parts of key: delegate, call, position, then state.
@@ -213,9 +222,11 @@ const  #  TODO: Document.
   FIELD_CHOICE = "choice"  ## Name field of `Claim` that holds message `Choice`.
   FIELD_OPTIONS = "options"  ## Name field of `Choice` that holds each message `OptionChoice`.
   FIELDS_CLAIM* = ["date", "delegate", "project", "kind", "call", "model", "effort", "text",
-    "confidence", "state", "marker", "tokens", "cost", "address", "key", FIELD_NUMBER, "result",
-    "cause", FIELD_CHOICE]
+    "confidence", "state", "marker", "tokens", "cost", FIELD_NUMBER, "result", "cause",
+    FIELD_CHOICE, "entry", "row", "position"]
     ## List fields of message `Claim` of `claims.proto` that reader of row knows.
+  FIELDS_CLAIM_EARLIER* = ["address", "key"]
+    ## List fields that `claims.proto` reserves and reader still reads, in row of earlier form.
   FIELDS_NUMBER* = ["low", "median", "high", "outcome", "unit"]
     ## List fields of message `Number` of `claims.proto` that reader of row knows.
   FIELDS_CHOICE* = [FIELD_OPTIONS, "chosen"]
@@ -388,6 +399,8 @@ func claimsTurn*(
   var lut_index_by_identity: Table[string, int]  # Claim in `result` by key without state.
   for reflection in subagents.reflections:
     if reflection.place.turn notin turn_first..current: continue
+    let (delegate, entry) = (reflection.delegate.toUuid, reflection.uuid.toUuid)
+    if delegate.isNone or entry.isNone: continue  # Transcript of no UUID names no row (IV.2).
     let
       named = reflection.text.kindNamed(kinds)
       figures_subagent = reflection.text.figuresLine(LABELS_SUBAGENT)
@@ -405,7 +418,7 @@ func claimsTurn*(
         identity = [reflection.delegate, call.id, $forecast.position].join("/")
         claim = Claim(
           date: reflection.timestamp[0 ..< min(LENGTH_DATE, reflection.timestamp.len)],
-          delegate: reflection.delegate,
+          delegate: TypeId[Delegate](uuid: delegate.get),
           project: project,
           kind: call.kind,
           call: call.id,
@@ -416,8 +429,9 @@ func claimsTurn*(
           marker: Marker.Delegate,
           tokens: figures.tokens.get(0),
           cost: figures.cost.get(0),
-          address: reflection.delegate & "/" & reflection.uuid & "/" & $(n + 1),
-          key: identity & "/" & NAMES_STATE[state],
+          entry: TypeId[EntryTranscript](uuid: entry.get),
+          row: n + 1,
+          position: forecast.position,
           number: forecast.numberForecast(row),
           result: row.result,
           cause: (if row.cause.isPlaceholderCause: "" else: row.cause),
@@ -451,10 +465,12 @@ func claimsPicks*(
     if pick.turn notin turn_first..current or pick.chosen notin 0..<pick.options.len or
         pick.chosen > high(Choice.chosen):
       continue
+    let (delegate, entry) = (pick.delegate.toUuid, pick.uuid.toUuid)
+    if delegate.isNone or entry.isNone: continue  # Transcript of no UUID names no row (IV.2).
     let state = (if pick.chosen == 0: State.Hit else: State.Miss)
     result.add Claim(
       date: pick.timestamp[0..<min(LENGTH_DATE, pick.timestamp.len)],
-      delegate: pick.delegate,
+      delegate: TypeId[Delegate](uuid: delegate.get),
       project: project,
       kind: KIND_PICK,
       call: pick.name,
@@ -462,8 +478,9 @@ func claimsPicks*(
       confidence: pick.options[0].chance,
       state: state,
       marker: Marker.Delegate,
-      address: [pick.delegate, pick.uuid, $pick.position].join($MARK_KEY),
-      key: [pick.delegate, pick.name, "1", NAMES_STATE[state]].join($MARK_KEY),
+      entry: TypeId[EntryTranscript](uuid: entry.get),
+      row: pick.position,
+      position: 1,
       result: char(ord('a') + pick.chosen) & ". " & pick.options[pick.chosen].label,
       choice: some(Choice(
         options: pick.options,
@@ -510,12 +527,14 @@ func lineClaim*(claim: Claim): string =
   ##   Options of `choice` take list form of blocks (`lineOption`), as `D3 a` of #1441 rules.
   ##     Empty list stays out.
   ##   Option ruled takes its letter, as `D2 b` there rules.
+  ##   Nil delegate and nil entry stay out too, as text format leaves default.
+  ##   Key and address stay out, since reader derives each from fields (#1442).
   var fields: seq[string]
   template put(name, value: string) =
     ## Add field of name and its value, as text format writes it.
     fields.add name & ": " & value
   if claim.date.len > 0: put "date", claim.date.quotedText
-  if claim.delegate.len > 0: put "delegate", claim.delegate.quotedText
+  if claim.delegate.uuid != Uuid(): put "delegate", quotedText($claim.delegate)
   if claim.project.len > 0: put "project", claim.project.quotedText
   if claim.kind.len > 0: put "kind", claim.kind.quotedText
   if claim.call.len > 0: put "call", claim.call.quotedText
@@ -528,8 +547,6 @@ func lineClaim*(claim: Claim): string =
   put "marker", NAMES_MARKER[marker]
   if claim.tokens != 0: put "tokens", $claim.tokens
   if claim.cost != 0: put "cost", $claim.cost
-  if claim.address.len > 0: put "address", claim.address.quotedText
-  if claim.key.len > 0: put "key", claim.key.quotedText
   if claim.number.isSome:
     let number = claim.number.get
     var inside = @["low: " & $number.low, "median: " & $number.median, "high: " & $number.high]
@@ -545,7 +562,28 @@ func lineClaim*(claim: Claim): string =
       inside.add FIELD_OPTIONS & ": " & choice.options.mapIt(it.lineOption).lineList
     inside.add "chosen: " & quotedText($char(ord('a') + choice.chosen))
     fields.add FIELD_CHOICE & " { " & inside.join(" ") & " }"
+  if claim.entry.uuid != Uuid(): put "entry", quotedText($claim.entry)
+  if claim.row != 0: put "row", $claim.row
+  if claim.position != 0: put "position", $claim.position
   FIELD_LOG & " { " & fields.join(" ") & " }"
+
+
+func key*(claim: Claim): string =
+  ## Name row by delegate, call, position of claim in its block and state, by `/` (#1442).
+  ##   Row that resolver marks adds its marker, so its mark stands beside mark of delegate.
+  ##   UUID stands in text of RFC 9562, as each key that prior hashes stood (#1049).
+  ##   Empty where row names no delegate, so prior names none and row counts each time.
+  if claim.delegate.uuid == Uuid(): return ""
+  var parts = @[$claim.delegate.uuid, claim.call, $claim.position, NAMES_STATE[claim.state]]
+  if claim.marker == Marker.Resolver: parts.add NAMES_MARKER[Marker.Resolver]
+  parts.join($MARK_KEY)
+
+
+func address*(claim: Claim): string =
+  ## Locate row by delegate, entry of reflection and row, by `/`, each UUID in text of RFC 9562.
+  ##   Empty where row names no delegate or no entry.
+  if claim.delegate.uuid == Uuid() or claim.entry.uuid == Uuid(): return ""
+  [$claim.delegate.uuid, $claim.entry.uuid, $claim.row].join($MARK_KEY)
 
 
 func claimMarked*(key: string): string =
@@ -557,17 +595,6 @@ func claimMarked*(key: string): string =
   let parts = key.split(MARK_KEY)
   if parts.len <= PART_STATE: return key
   (parts[0 ..< PART_STATE] & parts[PART_STATE + 1 .. ^1]).join($MARK_KEY)
-
-
-func position*(claim: Claim): Option[int] =
-  ## Read position of claim in its block from its key: its number in tables, else its place.
-  ##   None where key holds no digits there, as row of no key does.
-  ##   `claims_scores.nim` reaches it, as spread takes each figure from row of last position.
-  ##     I.e. `D6 a` of #1413.
-  let parts = claim.key.split(MARK_KEY)
-  if parts.len > PART_POSITION and parts[PART_POSITION].len > 0 and
-      parts[PART_POSITION].allCharsInSet(Digits):
-    result = some(parts[PART_POSITION].parseInt)
 
 
 func hashKey*(key: string): uint64 =
@@ -844,6 +871,26 @@ func fieldsLine(
     raise newException(ValueError, &"Line of log holds text after its closing brace; got `{line}`.")
 
 
+func readTypeId[T](text: string, t: typedesc[T], field: string): TypeId[T] =
+  ## Read TypeID that field of row holds, as type of field asks (IV.2).
+  ##   `ValueError` names first rule of TypeID that text breaks, other prefix among them.
+  let id = text.toTypeId(T)
+  if id.isNone:
+    raise newException(ValueError, &"Field `{field}` of row holds no TypeID of type `{$T}`, " &
+      &"which reads `{T.prefix}_` then 26 characters of base32, as `lineClaim` writes it; " &
+      &"text breaks rule `{text.flaw(T).get}` of `bouncer`; got `{text}`.")
+  id.get
+
+
+func readUuid(text, field: string): Uuid =
+  ## Read bare UUID that row of earlier form holds; `ValueError` where text holds none.
+  let uuid = text.toUuid
+  if uuid.isNone:
+    raise newException(ValueError, &"Field `{field}` of row of earlier form holds no UUID, " &
+      &"which reads 32 digits of hex in groups of 8, 4, 4, 4 and 12; got `{text}`.")
+  uuid.get
+
+
 func claimLine*(line: string): Claim =
   ## Read claim of one row that `lineClaim` writes, each field by its name.
   ##   `ValueError` for row that `fieldsLine` refuses, or that holds unknown field or value.
@@ -851,7 +898,15 @@ func claimLine*(line: string): Claim =
   ##   Field of text takes quoted value alone, as `protoc` reads it (`toText`).
   ##   Number takes form that writer writes alone (`numeral`).
   ##   Field of option goes to option opened last, since option holds no block.
-  var has_chosen = false
+  ##   Delegate and entry read as TypeID of their type, so other prefix fails (#1454).
+  ##   Row of earlier form holds bare delegate, `address` and `key` (`FIELDS_CLAIM_EARLIER`).
+  ##     Reader takes entry, row and position from them, and refuses key or address that differs
+  ##         from fields, so no row of either form carries two truths (#1442).
+  ##     Branch that forked before move appends such rows until it merges `main`.
+  var
+    has_chosen = false
+    is_delegate_bare = false  # Delegate stands as bare UUID, as row of earlier form holds it.
+    key_earlier, address_earlier: string  # Key and address that row of earlier form stores.
   for (nest, name, value) in line.fieldsLine(OPENING_ROW, PATHS_BLOCK_ROW, PATHS_REPEATED_ROW):
     if nest == FIELD_NUMBER:
       case name
@@ -880,7 +935,12 @@ func claimLine*(line: string): Claim =
       continue
     case name
     of "date": result.date = value.toText
-    of "delegate": result.delegate = value.toText
+    of "delegate":
+      let text = value.toText
+      is_delegate_bare = text.toUuid.isSome
+      result.delegate =
+        if is_delegate_bare: TypeId[Delegate](uuid: text.readUuid("delegate"))
+        else: text.readTypeId(Delegate, "delegate")
     of "project": result.project = value.toText
     of "kind": result.kind = value.toText
     of "call": result.call = value.toText
@@ -892,15 +952,41 @@ func claimLine*(line: string): Claim =
     of "marker": result.marker = NAMES_MARKER.valueName(value)
     of "tokens": result.tokens = value.numeral.parseInt
     of "cost": result.cost = value.numeral.parseFloat
-    of "address": result.address = value.toText
-    of "key": result.key = value.toText
+    of "address":
+      address_earlier = value.toText
+      let parts = address_earlier.split(MARK_KEY)
+      if parts.len != 3:
+        raise newException(ValueError,
+          &"Address of row holds no three parts; got `{address_earlier}`.")
+      result.entry = TypeId[EntryTranscript](uuid: parts[1].readUuid("address"))
+      result.row = parts[2].numeral.parseInt
+    of "key":
+      key_earlier = value.toText
+      let parts = key_earlier.split(MARK_KEY)
+      if parts.len <= PART_POSITION:
+        raise newException(ValueError, &"Key of row names no position; got `{key_earlier}`.")
+      result.position = parts[PART_POSITION].numeral.parseInt
     of "result": result.result = value.toText
     of "cause": result.cause = value.toText
+    of "entry": result.entry = value.toText.readTypeId(EntryTranscript, "entry")
+    of "row": result.row = value.numeral.parseInt
+    of "position": result.position = value.numeral.parseInt
     else: raise newException(ValueError, &"Row of log holds unknown field; got `{name}`.")
 
   # Refuse choice whose option ruled would read as `a`, its default.
   if result.choice.isSome and not has_chosen:
     raise newException(ValueError, &"Choice of row names no option chosen; got `{line}`.")
+
+  # Refuse row of earlier form whose stored key or address differs from its fields.
+  if is_delegate_bare and key_earlier.len == 0:
+    raise newException(ValueError, &"Bare UUID of delegate stands only in row of earlier form, " &
+      &"which holds `key`; got `{line}`.")
+  if key_earlier.len > 0 and key_earlier != result.key:
+    raise newException(ValueError, &"Key of row differs from its fields: `{result.key}`; got " &
+      &"`{key_earlier}`.")
+  if address_earlier.len > 0 and address_earlier != result.address:
+    raise newException(ValueError, &"Address of row differs from its fields: " &
+      &"`{result.address}`; got `{address_earlier}`.")
 
 
 func priorLine*(line: string): Prior =
@@ -997,15 +1083,14 @@ func rowsLog*(text: string): int =
 
 
 func keysIn*(text: string): HashSet[string] =
-  ## Read key of each row of log text: quoted value after first `key: "` of each line.
-  ##   Quote inside string is escaped, so `key: "` stands only where field opens.
+  ## Read key of each row of log text, from its fields (`key`), rows of earlier form too.
+  ##   Line that reader refuses, and row of no key, give none.
   for line in text.splitLines:
-    let at = line.find(FIELD_KEY)
-    if at < 0: continue
-    let
-      start = at + FIELD_KEY.len
-      stop = line.find('"', start)
-    if stop > start: result.incl line[start ..< stop]
+    if not line.startsWith(OPENING_ROW): continue
+    try:
+      let key = line.claimLine.key
+      if key.len > 0: result.incl key
+    except ValueError: discard
 
 
 func pathLog*(branch: string): string =

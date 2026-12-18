@@ -10,6 +10,10 @@
 //   Prior stands on one line at head of log, before each row, and role that writes log rolls it
 //     (`claims_prior.nim`), as `D2 a` of #1049 rules (comment 7200192998); each sum of tally is
 //     canonical partials of exact sum (`sums_exact.nim`), so figures read same sum in any order.
+//   Each UUID is TypeID of type of its field, as IV.2 asks (#1454): `delegate_` or `entry_`.
+//     TypeID keeps bits that Claude Code gives, UUIDv5 or UUIDv4, as TypeID 0.3.0 allows.
+//   Key and address of row are read from its fields, never stored (#1442).
+//     Reader still reads row of earlier form, whose `key` and `address` it checks against fields.
 
 syntax = "proto3";
 
@@ -53,7 +57,7 @@ message Tally {
 // Define one scored claim: what delegate predicted, and how its reflection marked it.
 message Claim {
   string date = 1;  // Day of reflection, as `2026-11-20`, in UTC.
-  string delegate = 2;  // Id of delegate: `sessionId` of its transcript.
+  string delegate = 2;  // TypeID of delegate, `delegate_`, of `sessionId` of its transcript.
   string project = 3;  // Role of branch that writes row, as `curator/audit`; `curator` outside it.
   string kind = 4;  // Kind of subagent, as `reviewer`; `pick` for ruling of Architect (#1435).
   string call = 5;  // Id of tool use of call that claim takes; name of decision of pick.
@@ -65,12 +69,15 @@ message Claim {
   Marker marker = 11;  // Who marked state.
   int64 tokens = 12;  // Tokens of subagent, summed over its requests, as reflection gives them.
   double cost = 13;  // Cost of subagent in dollars, at list price, as reflection gives it.
-  string address = 14;  // Id of delegate, `uuid` of entry of reflection, and row, by `/`.
-  string key = 15;  // Delegate, call, number or position of claim in its block, and state, by `/`.
+  reserved 14, 15;  // Address and key, which reader derives from fields (#1442).
+  reserved "address", "key";
   Number number = 16;  // Percentiles and outcome of claim that is number; absent otherwise.
   string result = 17;  // Cell under `Result`.
   string cause = 18;  // Cell under `Cause`: why claim missed, or why delegate doubted it.
   Choice choice = 19;  // Options of decision that ruling resolves, and option ruled; else absent.
+  string entry = 20;  // TypeID of entry of reflection, `entry_`, of `uuid` of that entry.
+  int64 row = 21;  // Row of claim in reflection from 1; place of decision in sign-off for pick.
+  int64 position = 22;  // Number or place of claim in its block from 1; 1 for pick.
 }
 
 // Define decision as question of several outcomes: each option, and option ruled (#1435).
