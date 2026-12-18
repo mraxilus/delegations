@@ -85,6 +85,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   COUNT_PARAGRAPHS_FAR = 200
     ## lo klani be lo ju'agri pe pa selci'a poi zmadu le se viska to `#1457D1` toi
     ##   .i le ni clani be ro ju'agri kei cu zmadu le ni clani be le se viska
+  COUNT_SENTENCES_LABELED = 12
+    ## lo klani be lo jufra pe pa ju'agri poi ponse lo so'i cmene to `#1457D4 a` toi
+    ##   .i le klani be lo cmene pe ri cu zmadu lo vomei be le klani pe pa jufra
   WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
   WAIT_BOOK = 12000
     ## lo klani be lo nu le cipra cu denpa le se tcidu be le selfi'i pe `Alice` ta'i pa pixra
@@ -576,6 +579,27 @@ proc isUnitDrawn(selector: cstring): bool {.importjs: "(function(s) { var u = " 
 proc nextFrame(): Future[void] {.importjs:
   "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
   ## dunda pa nupre be le bavla'i nu pixra
+proc layoutsWatched() {.importjs: "(function() { var w = window.layoutsHeld; if (!w) { " &
+  "w = window.layoutsHeld = { on: false, dirty: false, count: 0 }; " &
+  "var mark = function(p, names) { names.forEach(function(n) { var f = p[n]; if (!f) return; " &
+  "p[n] = function() { if (w.on) w.dirty = true; return f.apply(this, arguments); }; }); }; " &
+  "var read = function(p, names) { names.forEach(function(n) { var f = p[n]; if (!f) return; " &
+  "p[n] = function() { if (w.on && w.dirty) { w.count += 1; w.dirty = false; } " &
+  "return f.apply(this, arguments); }; }); }; " &
+  "mark(Node.prototype, ['appendChild', 'insertBefore', 'removeChild', 'replaceChild']); " &
+  "mark(Element.prototype, ['append', 'prepend', 'remove', 'replaceWith', 'replaceChildren', " &
+  "'before', 'after', 'setAttribute', 'removeAttribute', 'toggleAttribute']); " &
+  "mark(CSSStyleDeclaration.prototype, ['setProperty', 'removeProperty']); " &
+  "mark(DOMTokenList.prototype, ['add', 'remove', 'toggle', 'replace']); " &
+  "read(Element.prototype, ['getBoundingClientRect', 'getClientRects']); " &
+  "read(Range.prototype, ['getBoundingClientRect', 'getClientRects']); " &
+  "read(Document.prototype, ['caretPositionFromPoint', 'caretRangeFromPoint']); } " &
+  "document.body.getBoundingClientRect(); w.on = true; w.dirty = false; w.count = 0; })()".}
+  ## cfari lo nu kancu ro nu le papri cu ganra lo dacti ki'u lo nu tcidu lo stuzi ba lo nu ciska
+  ##   .i pa nu tcidu poi lo nu ciska cu lidne ke'a cu rinka pa nu ganra
+proc layoutsCounted(): int {.importjs:
+  "(function() { var w = window.layoutsHeld; w.on = false; return w.count; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani be lo nu ganra
 proc keyed(node: JsObject, code, key: cstring, is_alt, is_control: bool) {.importjs:
   "#.dispatchEvent(new KeyboardEvent('keydown', { code: #, key: #, altKey: #, ctrlKey: #, " &
   "bubbles: true, cancelable: true }))".}
@@ -2724,6 +2748,31 @@ proc runSuite() {.async.} =
       "whatever count of paragraphs waits after it"
   report "  [SKIPPED] Part builds no element for each far paragraph: page builds one " &
       "placeholder for each far paragraph, an open question of PROVENANCE.md"
+
+  # le papri cu ganra ro cmene pe pa nu pixra ca pa roi to `#1457D4 a` toi
+  #   .i pa nu ganra cu fasnu ca ro nu le papri cu tcidu lo stuzi ba lo nu ciska
+  #   .i se ki'u bo le klani be lo nu ganra cu na zenba le klani be lo cmene
+  #   .i le pamoi nu pixra cu cfari le liste pe le ni clani be lo lerfu
+  let sentence_labeled = "mi klama le zarci"
+  var layouts_draw, labels_draw: seq[int]
+  let text_labeled = (0..<COUNT_SENTENCES_LABELED).mapIt(sentence_labeled).join(" .i ")
+  drawn(cstring(text_labeled).toModel(true), none((int, int, bool)))
+  await settled()
+  for count in [1, COUNT_SENTENCES_LABELED]:
+    drawn(cstring("coi").toModel(true), none((int, int, bool)))
+    await settled()
+    let model = cstring((0..<count).mapIt(sentence_labeled).join(" .i ")).toModel(true)
+    layoutsWatched()
+    drawn(model, none((int, int, bool)))
+    layouts_draw.add layoutsCounted()
+    labels_draw.add queryAll("#editor b.auto").len
+    await settled()
+  expectThat labels_draw[0] > 0 and labels_draw[1] >= 4 * labels_draw[0],
+      "longer text names more labels; got `" & $labels_draw & "`"
+  expectThat layouts_draw[1] == layouts_draw[0],
+      "page lays out each draw same count of times, whatever count of labels it names; got `" &
+      $layouts_draw & "` for `" & $labels_draw & "` labels"
+  ended "Page lays out labels of draw at once, whatever count of labels it names"
 
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   for text in TEXTS_ALONE:

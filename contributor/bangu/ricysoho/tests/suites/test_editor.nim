@@ -717,7 +717,7 @@ suite "Internal: Editor":
         if not is_inside[at]: check text[at] in {' ', '\t', '\r', '\n'}  # `#1277D4`
 
 
-  test "Order of reads takes each paragraph once, those in view first, then rest in order of text":
+  test "Order of reads takes each paragraph once, those in view first, then rest outward from view":
     for count in 0..COUNT_ORDER_MOST:
       let paragraphs = (0..<count).mapIt(it * 10 .. it * 10 + 5)
       for a in -1 .. count * 10:
@@ -725,7 +725,14 @@ suite "Internal: Editor":
           let
             order = orderRead(paragraphs, a..b)
             seen = toSeq(0..<count).filterIt(paragraphs[it].a <= b and paragraphs[it].b >= a)
+            rest = order[seen.len .. ^1]
+          proc distance(k: int): int =
+            ## le ni darno be le ju'agri pe `k` bei le se viska
+            ##   .i va'o lo nu re ju'agri cu mintu le ni darno kei le ju'agri poi cnita cu lidne
+            let paragraph = paragraphs[k]
+            if paragraph.b < a: 2 * (a - paragraph.b) + 1 else: 2 * (paragraph.a - b)
           checkpoint $count & " " & $a & ".." & $b & " " & $order
           check order.sorted == toSeq(0..<count)  # `#1430`
           check order[0..<seen.len] == seen  # `#1430`
-          check order[seen.len .. ^1] == toSeq(0..<count).filterIt(it notin seen)  # `#1430`
+          for k in 1 ..< rest.len:
+            check distance(rest[k - 1]) < distance(rest[k])  # `#1457D4 a`
