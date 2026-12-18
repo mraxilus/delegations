@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 089ffb4759d73e8e |
+| Rules   | 2af613cd8c7110bb |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect. It holds the fixers of `koch fix`
@@ -1569,13 +1569,44 @@ plain. The message rule and the rename planner read literals so.
 ## Form
 
 **Each check of form reads text alone, so it serves every kind (`checkForm`).** A line holds no
-CR, no tab and no trailing whitespace, and at most 100 runes where a break can fix it. A file ends
-in exactly one newline, so an empty file breaks that rule too. The static pass of `curator/audit`
-runs these checks on every kind it reads, and the command line on each Nim file.
+CR, no tab and no trailing whitespace, and at most 100 visible characters where a break can fix
+it. A file ends in exactly one newline, so an empty file breaks that rule too. The static pass of
+`curator/audit` runs these checks on every kind it reads, and the command line on each Nim file.
 
 - Each finding names its rule: `trailing-whitespace`, `line-ending`, `tab`, `line-width` or
   `file-ending`. A fixer reaches trailing whitespace, the file ending, and a tab in a plain string.
 - Verified by `suites/test_form.nim`.
+
+**Width counts visible characters (`width` of `form.nim`), as the Architect asked on #1474.** A
+character is a rune with each mark after it. A mark is a combining mark, a variation selector, a
+skin tone or a tag (`isMark`). A joiner joins the rune after it, and two regional indicators make
+one flag. So `𝐦̂`, `☑️` and an emoji sequence each count one.
+
+- Each check and each fix of width takes this count, so a fix never writes a line that the check
+  reports for its width alone. The column of a report stays in runes (`placed`). That is intended:
+  no test holds it. A grep on 2026-12-18 found each comparison with `LINE_MAX` reading `width` or
+  `isWide`.
+- The report of a line that breaks after its operator still gives its count of runes, as its text
+  says. A test of `curator/audit` holds that text, and only the root curator writes there
+  (#1479).
+- A mark that opens a text opens no character. So the width of a text is the sum of the widths of
+  its pieces. That holds where no cut falls after a joiner or inside a pair of regional indicators.
+  The wrap of a call adds the widths token by token (`flatten` of `wrapping.nim`). No token of Nim
+  ends with a joiner or splits a flag, so the sum holds there.
+- A text counts no more characters than runes. So this count reports no line that a count of
+  runes passes.
+- Rejected: a count of runes. It counts `𝐦̂` as two, so a doc of 86 visible characters with 20
+  such marks reads as 106.
+- Rejected: a count of columns, where a wide character counts two. The Architect asked for the
+  characters that the hand types (#1474).
+- Verified by `suites/test_form.nim`, with each kind of mark and join. There a line of 100
+  characters passes, and a line of 101 reports at the column of character 101. Each holds a
+  combining mark, a variation selector or a sequence of joined runes. Verified by
+  `suites/test_sentences.nim` too, with a sentence of 100 characters and 101 runes.
+- Cost: a mark of another script, as a vowel sign of Devanagari, counts as a character of its own.
+  `isCombining` of `std/unicode` holds the combining blocks of Latin and of symbols alone.
+- Cost: a wide character, as a character of Han or an emoji, counts one, though a terminal gives
+  it two columns.
 
 **A trailing comment in Nim takes exactly two spaces before its marker (X.9).** The marker is the
 first `#` after the code of a line. The check reads it on the code-only view and on a
@@ -2800,8 +2831,8 @@ takes one report. The fix joins it into one interpolated literal.
   `$` gives its content. A plain
   literal joins as text, with each brace doubled. A backtick round a value stays (IV.4).
 - A wrap of literals whose joined line would not fit `LINE_MAX` passes, since X.1 lets a long
-  string break so. The fit counts runes alone, since the width check lets a line of one long
-  token stand. A wrap whose joined line fits is joined.
+  string break so. The fit counts visible characters alone (`width`), since the width check lets
+  a line of one long token stand. A wrap whose joined line fits is joined.
 - A value stays for hand, with its report, where it holds a quote, a brace, a backslash or a
   backtick. So does one that holds a line break or a colon outside brackets. So do a raw or long
   literal and a comment between two operands, and a concatenation whose joined line would not fit.
@@ -3013,7 +3044,7 @@ words.
 - Verified by `suites/test_articles.nim`, with the Nim cases of the scanner of `curator/audit`.
 
 **Commented code holds no article, as comment form reads it (VI.10).** The check and the fixer
-skip each line that comment form reads as code (`linesCode` of `claims.nim`). There `a` names a
+skip each line that comment form reads as code (`linesCode` of `outlines.nim`). There `a` names a
 value, as in the commented `func` of `pga/cayleys.nim:48`, and no article. The Architect ruled so on
 [D3 a of #980](https://github.com/mraxilus/delegations/pull/980#issuecomment-7062317070).
 Code commented by hand, with no space after the marker, and by a tool, with one, both read as
@@ -3069,10 +3100,19 @@ two spaces past where `TODO:` starts, and a continuation four.
   is the nearest line above it in its comment at a smaller step that opens its sentence. A
   continuation is no claim (VI.2), so it is the parent of no line.
 - A table row (`|`), a diagram and code between fences of three backticks hold no step. So does a
-  blank line. A `#` comment whose first line stands at an even step is commented code, as `#func`
-  is, so it holds no outline. One at two spaces is so only where its text reads as code (`isCode`).
-  Else it is a doc that Nim does not read, whose outline and summary read as those of a doc (Marks
-  of docs).
+  blank line. Commented code holds no step either, as comment form reads it (`linesCode`,
+  `## Claims`). So a `# TODO:` line above code keeps its outline, and the code below it holds none
+  (#1475). A `#` comment whose first line stands at two spaces is code only where its text reads
+  as code (`isCode`). Else it is a doc that Nim does not read, whose outline and summary read as
+  those of a doc (Marks of docs).
+- The reading of commented code stands in `outlines.nim` (`reading`). `claims.nim`, `articles.nim`
+  and `sentences.nim` reach it there, so each rule reads one decision. It cannot stand in
+  `claims.nim`, since `claims.nim` imports `outlines.nim`.
+- Rejected: commented code by the step of the first line of a comment alone. Code below a prose
+  line then reads as prose, and the fix moves it four spaces deeper, as a continuation.
+- Verified by `suites/test_outlines.nim`, with the commented test of #1475, and a prose line that
+  moves between lines of code. Verified too by knoller at `fa7191ac0` over `contributor` and
+  `curator` on 2026-12-18. The rules of comments report the same findings there as at `7f6014656`.
 - A diagram holds one item, a name or a bracket group, each side of each arrow `->` outside
   backticks. A bracket group alone above an arrow is a line of it too. So an arrow that prose
   quotes in backticks, or writes between measures, marks no diagram (`isDiagram`). Verified by
@@ -3259,6 +3299,20 @@ articles.
   the 14,101 docs of the tree at `815ec08c`, outside `ricysoho`. Each word that is common as a
   command stays on it. A scratch program read the seed on 2026-12-06, over the files that git
   lists.
+- Common English verbs widen the list, as the Architect asked on #1476. So a doc passes that opens
+  with a verb that no doc of the tree used, as `Borrow` or `Populate` do. The curator wrote them on
+  2026-12-18, from two sources. One is the first words of the docs of the standard library of Nim
+  2.4.4, with the ending of the third person cut. The other is common usage.
+- Each verb in `-ize` stands beside its twin in `-ise`, as `initialize` and `initialise`, since the
+  tree writes both spellings. `resize` has no twin, since `size` is no ending.
+- Rejected for the widening: a verb that opens a noun phrase in most of its docs, as for the seed.
+  In the docs of the standard library of Nim 2.4.4, `Slice` opens 8 of 8 so, and `Dereference` 2
+  of 2. In the docs of the tree at `815ec08c`, `Claim`, `Couple`, `Guide`, `Limit` and `Tie` open
+  noun phrases in most of theirs. A scratch program found these docs on 2026-12-18, and the
+  curator read each one by hand.
+- Rejected too: a verb that opens a noun or adjective phrase more often than a command in common
+  usage. `Stream`, `Coordinate`, `Mask`, `Lower` and `Empty` are such verbs. No doc of either
+  source opens with these words, so the curator judged each by hand, with no count.
 - Rejected: a word that opens a noun phrase in most of its docs. A doc that opens with such a word
   names a value. At `815ec08c`, `Help` does so in 37 of 41 docs, `Index` in 35 of 47 and `Seed`
   in 27 of 27. A scratch program counted them on 2026-12-06.
@@ -3280,6 +3334,8 @@ articles.
   the root.
 - Verified by `suites/test_verbs.nim`, `suites/test_parts.nim` and `suites/test_chain.nim`: the
   reader, and the rule with its word, its column in runes, its help and its mode.
+- Verified by `suites/test_verbs.nim`. The verbs of #1476 and each twin in `-ise` stand on the list
+  there, and each rejected word stays off it.
 - Cost: a word that is a verb and a noun passes as either, as `Name` or `Report`. Reading holds
   that it states a purpose.
 - Cost: a verb that is not on the list is reported. The list grows by a pull request of knoller.
@@ -3306,6 +3362,17 @@ stands bare. The rule reads no string that a generator passes as a doc.
   glued to a name, to an operator name or export marker, or to a name in backticks. So
   `# func <=(a, b: Order)` reads as code. So does an assignment or comparison after a name. It is
   also a line that ends in `=`, a keyword line that ends in `:`, or a nested marker.
+- A command call is code too, as `echo &"…"` or `check |⊘𝐦` (`isCommand`, #1475). It is a name in
+  lowercase and one space, then `&`, `$` or `|` glued to its operand, or `@[`. A name before a
+  quote whose literal closes the line is one too, as `echo "x"`. The quotes hide all of
+  `echo &"…"` but its name, so no other test reads it.
+- Another operator opens prose, as `and *never*`, `with @mention` or `point -> point` do. So does
+  a quote that text follows, as `see "README" for usage.` does. The prose lines of the tree that
+  stand close to a command call stand in a test, beside those that the review of #1475 found.
+- Rejected: any operator or quote after the name. It read lowercase prose as code, as `see "x" for
+  y` and `and *never* this`. Each held its fix for hand, with the rest of its claim (#1213).
+- Cost: a claim in lowercase that closes with a quoted literal reads as code, as `say "hi"` does.
+  VI.10 asks a capital there. Where such a line continues a claim, its fix stays for hand.
 - A doc after `#` and two spaces holds prose, as a `##` doc does, unless its text reads as code
   (Marks of docs).
 - The hand comments code with no space after the marker, and a tool leaves one. So both read as
@@ -3450,7 +3517,7 @@ its width in characters. It has no fix, so the hand splits each such sentence, a
 ruled on #1235 (D5 b). The width is `LINE_MAX` of `form.nim`, the bound of a line (X.1).
 
 - A sentence runs over the prose lines of one comment, as comment form reads them
-  (`linesStepless` of `claims.nim`). It opens at the start of a claim. It ends at a line that ends
+  (`linesStepless` of `outlines.nim`). It opens at the start of a claim. It ends at a line that ends
   a sentence (`isSentenceEnd`), or that opens a list with `:` or `…`. It ends too before a bullet,
   a line shallower than its first line, or a line that holds no prose. Its lines join with one
   space.
@@ -3458,8 +3525,8 @@ ruled on #1235 (D5 b). The width is `LINE_MAX` of `form.nim`, the bound of a lin
   mark, then a capital, a digit, a backtick, a quote or `*`. An abbreviation ends none, as `e.g.`
   does not. A reference ends none, as `p. 55` and `et al. 2023` do not
   (`ABBREVIATIONS_REFERENCE`). A mark after a period ends none, so `0 .. 22` stays whole.
-- The width counts the runes of the joined text. The marker of the comment, the step and the
-  marker of a bullet stand aside.
+- The width counts the visible characters of the joined text (`width` of `form.nim`). The marker
+  of the comment, the step and the marker of a bullet stand aside.
 - A sentence passes where it fits once its longest code string is removed, as the Architect ruled
   on #1272 (D1 b). A code string is a span in backticks or a URL. So one code string may make a
   sentence long, as one token may make a line wide (`isUnbreakable`).
