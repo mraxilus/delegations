@@ -578,6 +578,25 @@ suite "Picking":
       ) == some(0)
 
 
+  test "a position reads in front from its depth alone exactly where its projection does":
+    # Plane's marker tests every point of its circle by depth, and projects only those it keeps.
+    #   One spelling of depth serves both, so both read same bits.
+    #   Held at every distance above, over sample places and over places straddling near floor.
+    const steps_floor = [-1.0e-12, -2.0e-13, -1.0e-13, -5.0e-14, 0.0, 5.0e-14, 1.0e-13, 1.0e-12]
+    for power in -8..3:
+      let
+        depth = pow(10.0, float(power))
+        camera = cameraFacingOrigin(depth)
+        view_projection = camera.initMatrixViewProjection(width_pick / height_pick)
+      var places = @PLACES
+      for step in steps_floor:
+        places.add Position(x: depth - DISTANCE_LIMIT_NEAR + step, y: 0.0, z: 0.0)
+      for place in places:
+        let screen = projectToScreen(view_projection, width_pick, height_pick, place)
+        check view_projection.isInFront(place) == screen.isInFront
+        check depthAlongSight(view_projection, place) == screen.depth
+
+
   test "cursor far from every object picks nothing":
     var scene = initScene()
     scene.addObject(Position(x: 0, y: 0, z: 0).toMultivector, "p", Ink.Rose)

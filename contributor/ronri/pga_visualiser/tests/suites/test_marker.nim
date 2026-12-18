@@ -505,6 +505,79 @@ suite "Marker":
     check moved > 1.0
 
 
+  test "a plane's marker emits its circle's points in front of eye, as walk holding each did":
+    # Reference places whole ring, projects it, then emits run from first point past cut.
+    #   That is walk `markerLoop` made while it held each point; held equal bit for bit.
+    #   Eye stands near enough, and low enough, on some views to cut circle; floor holds they ran.
+    const
+      seed_views = 1499  #  Set seed of generator eyes are drawn from, local to this test.
+      cuts_least = 120  #  Bound below count of views whose circle eye cut: 127 of 192 here.
+
+    proc pointsHeld(
+      placed: Placement; scale: DrawExtent; placement: Camera; view_projection: Matrix4
+    ): (seq[ScreenPosition], bool) =
+      ## Emit plane's marker points as walk holding each did, and whether ring stayed closed.
+      let
+        anchor = placed.at.toView(scale.origin)
+        radius = radiusMarkerLoop(anchor, scale, placement, height_mark)
+        ring = positionsMarkerLoop(anchor, placed.axes, radius)
+      var
+        screens: array[SEGMENTS_MARKER_LOOP, ScreenPosition]
+        count_in_front = 0
+      for i in 0..<SEGMENTS_MARKER_LOOP:
+        screens[i] = projectToScreen(view_projection, width_mark, height_mark, ring[i])
+        if screens[i].isInFront: inc count_in_front
+      result[1] = count_in_front == SEGMENTS_MARKER_LOOP
+      var start = 0
+      if not result[1]:
+        for i in 0..<SEGMENTS_MARKER_LOOP:
+          let before = (i + SEGMENTS_MARKER_LOOP - 1) mod SEGMENTS_MARKER_LOOP
+          if screens[i].isInFront and not screens[before].isInFront:
+            start = i
+            break
+      for step in 0..<SEGMENTS_MARKER_LOOP:
+        let i = (start + step) mod SEGMENTS_MARKER_LOOP
+        if not screens[i].isInFront: break
+        result[0].add screens[i]
+
+    var
+      generator = initRand(seed_views)
+      count_cut = 0
+    for plane in PLANES:
+      let placed = placeObject(plane)
+      check placed.kind == Case.PlaneOn
+      # Eye far, near, and nearly on plane inside its own rim.
+      for (distance, lean) in [(19.0, 1.0), (3.0, 0.3), (0.5, 0.05)]:
+        let
+          out_to = generator.rand(-1.0..1.0) * placed.axes.axis_first +
+              generator.rand(-1.0..1.0) * placed.axes.axis_second + lean * placed.axes.normal
+          placement = cameraAround(placed.at, distance, out_to)
+          view_projection = placement.initMatrixViewProjection(width_mark / height_mark)
+          scale = placement.drawExtentFor(height_mark, 0.0)
+          (held, is_closed) = pointsHeld(placed, scale, placement, view_projection)
+        var marker: Marker
+        let is_shaped = markerFor(
+          placed,
+          RADIUS_OBJECT_DEFAULT,
+          scale,
+          placement,
+          view_projection,
+          width_mark,
+          height_mark,
+          marker,
+        )
+        check is_shaped == (held.len > 0)
+        if not is_shaped: continue
+        if not is_closed: inc count_cut
+        check marker.is_closed == is_closed
+        check marker.count_point == held.len
+        for k in 0..<min(marker.count_point, held.len):
+          check marker.points[k].x == held[k].x
+          check marker.points[k].y == held[k].y
+          check marker.points[k].depth == held[k].depth
+    check count_cut >= cuts_least
+
+
   test "a horizon line is flanked by bands, wrapping the sky as its own circle does":
     # Plane's own attitude is horizon line -- pencil of directions lying in it.
     let marker = shapeMarker(line_horizon).get
@@ -1040,6 +1113,112 @@ suite "Marker":
     check shapeMarker(point_a, progress = 1.0).get.fraction == 1.0
     check reachRails(shapeMarker(line, progress = 1.0).get) =~ reachRails(shapeMarker(line).get)
     check radiusLoop(shapeMarker(plane, progress = 1.0).get) =~ radiusLoop(shapeMarker(plane).get)
+
+
+  test "a marker shaped into storage another marker filled reads as one shaped fresh":
+    # Storage is emptied in place where kind holds, and arrays keep points past their counts.
+    #   Held over every pair of shapes and views, pulsed and part-built, so counts shrink and grow.
+    #   Fresh storage is ring, so fresh ring is emptied in place too, and every other kind rebuilt.
+
+    func isSameBits(p, q: ScreenPosition): bool =
+      ## Compare two screen positions exactly.
+      p.x == q.x and p.y == q.y and p.depth == q.depth
+
+    func isSameReading(a, b: Marker): bool =
+      ## Compare everything reader of marker reads, bit for bit, each array to its count.
+      if a.kind != b.kind or a.lap != b.lap or a.lap_behind != b.lap_behind: return false
+      if a.count_run_pulse != b.count_run_pulse or a.counts_pulse != b.counts_pulse: return false
+      for run in 0..<RUNS_MARKER_PULSE:
+        if not isSameBits(a.anchors_pulse[run], b.anchors_pulse[run]): return false
+      for run in 0..<a.count_run_pulse:
+        for i in 0..<a.counts_pulse[run]:
+          if not isSameBits(a.pulses[run][i], b.pulses[run][i]): return false
+      if a.has_label != b.has_label or not isSameBits(a.label_at, b.label_at): return false
+      if a.is_label_beside != b.is_label_beside or a.label_away_x != b.label_away_x or
+          a.label_away_y != b.label_away_y:
+        return false
+      case a.kind
+      of MarkerKind.Ring:
+        isSameBits(a.centre, b.centre) and a.radius == b.radius and a.fraction == b.fraction
+      of MarkerKind.Rails:
+        if a.count_segment != b.count_segment: return false
+        for i in 0..<a.count_segment:
+          for end_rail in 0..1:
+            if not isSameBits(a.segments[i][end_rail], b.segments[i][end_rail]): return false
+        true
+      of MarkerKind.Loop:
+        if a.count_point != b.count_point or a.is_closed != b.is_closed: return false
+        for i in 0..<a.count_point:
+          if not isSameBits(a.points[i], b.points[i]): return false
+        true
+      of MarkerKind.Bands:
+        if a.counts_band != b.counts_band or a.are_closed_band != b.are_closed_band: return false
+        for side in 0..1:
+          for i in 0..<a.counts_band[side]:
+            if not isSameBits(a.points_band[side][i], b.points_band[side][i]): return false
+        true
+      of MarkerKind.Frame:
+        if a.count_frame != b.count_frame: return false
+        for i in 0..<a.count_frame:
+          if not isSameBits(a.points_frame[i], b.points_frame[i]): return false
+        true
+
+    const pairs_least = 170  #  Bound below count of pairs second shape was shaped in: 180 of 200.
+    let
+      shapes = [point_a, line, plane, line_horizon, plane_horizon]
+      views = [setUp(), setUpAt(outToward(2.0, 0.3), 7.0)]
+    var
+      box: Marker
+      count_compared = 0
+    for first in shapes:
+      for view_first in views:
+        for second in shapes:
+          for view_second in views:
+            for (progress, travel) in [(1.0, some(30.0)), (0.4, none(float))]:
+              let (placement, view_projection, scale) = view_first
+              discard markerFor(
+                first,
+                none(Position),
+                RADIUS_OBJECT_DEFAULT,
+                scale,
+                placement,
+                view_projection,
+                width_mark,
+                height_mark,
+                box,
+                travel = some(90.0),
+              )
+              let
+                (placement_second, view_projection_second, scale_second) = view_second
+                fresh = shapedMarkerFor(
+                  second,
+                  none(Position),
+                  scale_second,
+                  placement_second,
+                  view_projection_second,
+                  width_mark,
+                  height_mark,
+                  progress,
+                  travel = travel,
+                )
+                is_shaped = markerFor(
+                  second,
+                  none(Position),
+                  RADIUS_OBJECT_DEFAULT,
+                  scale_second,
+                  placement_second,
+                  view_projection_second,
+                  width_mark,
+                  height_mark,
+                  box,
+                  progress,
+                  travel = travel,
+                )
+              check is_shaped == fresh.isSome
+              if not is_shaped: continue
+              check isSameReading(box, fresh.get)
+              inc count_compared
+    check count_compared >= pairs_least
 
 
   test "each shape fills the way its own outline is read":
