@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 2af613cd8c7110bb |
+| Rules   | f48e907e35379c75 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -329,11 +329,12 @@ the second, the outline reads indent alone (D3 a on #1235). The static pass read
 
 ## Form
 
-**Width is counted in runes. Any tab, any CR, and any ending but exactly one newline is a
-finding.** An over-long line passes only where a break cannot fix it. Its longest
-whitespace-free token, with the indent of the line, already overruns. That token is within
-`TOKEN_MAX` (400 runes), and the rest fits once it is removed. A font URL has no whitespace to
-break at, prose always does, and minified markup is one run far past the bound.
+**Width is counted in visible characters, as `width` of knoller counts them. Any tab, any CR,
+and any ending but exactly one newline is a finding.** An over-long line passes only where a
+break cannot fix it. Its longest whitespace-free token, with the indent of the line, already
+overruns. That token is within `TOKEN_MAX` (400 visible characters), and the rest fits once it is
+removed. A font URL has no whitespace to break at, prose always does, and minified markup is one
+run far past the bound.
 
 **Knoller holds these rules, and the audit runs them on every kind.** They read text alone, so
 knoller holds one copy of them (`checkForm` there), and its record gives them under Form. The
