@@ -69,11 +69,19 @@ random source of the system fails. Verified by `suites/test_uuids.nim`.
 ## TypeID
 
 **`TypeId[T]` is keyed by a Nim type, which declares its prefix beside its name.** The type reads
-`type User* {.prefix: "user".} = object`, as #1454D5 a asks. So an identifier of one type where the
+`type User* {.typeid: "user".} = object`, as #1454D5 a asks. So an identifier of one type where the
 code asks for another fails the build, and the prefix takes no byte at run time. The name of the
 type resolves as each name of Nim does. Verified by `suites/test_typeids.nim`, which holds each
 misuse with `compiles`.
 
+- Each call takes the type that declares the prefix, as `initTypeId(User)`, `User.prefix`,
+  `text.flaw(User)` and `text.toTypeId(User)`. The Architect asked for this form in chat on
+  2026-12-18. `TypeId[User]` in place of `User` fails at the line of the caller, through an
+  overload with the pragma `error` that names the call to write (IV.1).
+- Cost: each of the four calls keeps a second overload that only refuses. Nim adds its own
+  words, "usage of … is an {.error.}", after the message.
+- The pragma is `typeid`, as the Architect asked, and `prefix` reads the prefix. Cost: the pragma
+  `typeid` and the type `TypeId` differ only in the case of their first letter, which Nim reads.
 - Two types of one name in two modules take the name of their module, as `TypeId[users.User]` and
   `TypeId[admins.User]`. Each reads its own prefix.
 - Two modules whose types hold the IDs of each other import each other with `{.cyclic.}`. The
@@ -90,7 +98,7 @@ misuse with `compiles`.
 **Each error of the build is one error of Nim, at the line of the caller.** It says what is wrong,
 and then how to fix it. The Architect ruled so as #1454D6, and crier renders none of them.
 
-- A prefix that breaks section Type Prefix fails at its own text, as the `prefix` macro checks it.
+- A prefix that breaks section Type Prefix fails at its own text, as the `typeid` macro checks it.
   The message names the character or the length at fault, and gives a valid prefix where one
   follows. That prefix is the text in snake case, as `user_account` for `UserAccount` (#1454D9 a).
   An acronym ends a word before its last capital, as `http_server` for `HTTPServer`. A text that
