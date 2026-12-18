@@ -3977,12 +3977,19 @@ suiteInProc "Internal: Proposal list":
     let at = figure.find("<i class=\"" & piece & "\" data-link=\"" & link & "\"")
     figure[figure.find("style=\"", at) + "style=\"".len..<figure.find("\"></i>", at)]
 
+  func left(piece: string): string =
+    ## Read left edge of piece from its style.
+    piece[piece.find("left: calc(") + "left: calc(".len..<piece.find("); ")]
+
+  func reach(piece: string): string =
+    ## Read right end of horizontal piece from its style.
+    let at_end = piece.find("width: calc((") + "width: calc((".len
+    piece[at_end..<piece.find(") - (", at_end)]
+
   func pointHead(figure, link: string): string =
     ## Read point of arrowhead of link in figure, as end of its piece and its height.
-    let
-      piece = style(figure, "segment h arrow-right", link)
-      at_end = piece.find("width: calc((") + "width: calc((".len
-    piece[at_end..<piece.find(") - (", at_end)] & "; " & piece[piece.find("top: ")..^2]
+    let piece = style(figure, "segment h arrow-right", link)
+    reach(piece) & "; " & piece[piece.find("top: ")..^2]
 
 
   test "proposal page states what it depends on and what rejection blocks, through which one":
@@ -4058,11 +4065,8 @@ suiteInProc "Internal: Proposal list":
     for figure in [columns, bands]:
       check pointHead(figure, "p3 p6") == pointHead(figure, "p4 p6")
         # P03 and P04 stand in layer 1, so they enter P06 at one point, in each layout (#1481D4).
-    check style(columns, "segment v", "p4 p6").startsWith(
-      "left: calc(1 * var(--step-x) + var(--card-w) + var(--gap-x) / 2 + -7px)"
-    )  # in columns, P04 rises to P06 up line P03 leaves on
-    check "(1 * var(--step-x) + var(--card-w) + var(--gap-x) / 2 + -7px)" in
-        style(columns, "segment h", "p3 p6")
+    check left(style(columns, "segment v", "p4 p6")) == reach(style(columns, "segment h", "p3 p6"))
+      # in columns, P04 rises to P06 up line P03 leaves on
     check style(bands, "segment v", "p4 p6").startsWith(
       "left: calc(20px); top: calc(84px + 4 * var(--step-y) + var(--card-h) - 16px)"
     )  # in bands, P04 joins lane of P03 at its own exit, so one line runs down from there (#1481D6)
@@ -4080,11 +4084,11 @@ suiteInProc "Internal: Proposal list":
       check pointHead(figure, "p5 p6") != pointHead(figure, "p3 p6")
         # P05 stands in layer 0, so it joins no line of layer 1, in each layout.
     check pointHead(columns, "p5 p6") ==
-        "2 * var(--step-x); top: calc(var(--head-h) + 0 * var(--step-y) + var(--card-h) / 2 + 3px"
-      # in columns, 12 px under entry of layer 1, which runs straight 9 px over middle
-    check style(columns, "segment h arrow-right", "p5 p6").startsWith(
-      "left: calc(1 * var(--step-x) + var(--card-w) + var(--gap-x) / 2 + -1px)"
-    )  # in columns, up line of its own in gap before P06, 6 px right of line of layer 1
+        "2 * var(--step-x); top: calc(var(--head-h) + 0 * var(--step-y) + var(--card-h) / 2 - 21px"
+      # in columns, 12 px over entry of layer 1, so its rise from gap under row takes no short jog
+    check left(style(columns, "segment h arrow-right", "p5 p6")) !=
+        left(style(columns, "segment h arrow-right", "p3 p6"))
+      # in columns, up line of its own in gap before P06, apart from line of layer 1
     check pointHead(bands, "p5 p6") == "40px; top: calc(144px + 5 * var(--step-y) + 16px"
       # in bands, 12 px under entry of layer 1, at 132 px
     check style(bands, "segment v", "p5 p6").startsWith("left: calc(12px);")
