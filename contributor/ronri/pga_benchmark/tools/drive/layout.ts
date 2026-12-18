@@ -17,9 +17,10 @@
 //     what it was, so reads after see page as before.
 //   Card of waves that selects is label of class `node` inside `.waves`, for its `pick-` box.
 //     Read sets each width, clicks each card drawn on each tab with mouse, as reader does, and
-//     keeps each whose click scrolls page more than `SLACK_SCROLL`. Click lands near inner
-//     corner of card, clear of link its citation holds. Box clears, and page scrolls back,
-//     before next card.
+//     keeps each whose click scrolls page more than `SLACK_SCROLL`. It also keeps each that then
+//     shows piece of link whose `data-solid` names other cards alone, or hides piece that names
+//     it. Pieces of layout `@media` hides are not read. Click lands near inner corner of card,
+//     clear of link its citation holds. Box clears, and page scrolls back, before next card.
 
 import type { Page } from '@playwright/test';
 
@@ -53,12 +54,14 @@ export interface Clipped {
   overflow: number;
 }
 
-/** One card of waves whose click scrolls page, at one width. */
+/** One card of waves whose click scrolls page, or draws what is not its own, at one width. */
 export interface Picked {
   element: string;
   holds: string;
   width: number;
   scrolled: number;
+  foreign: number;
+  missing: number;
 }
 
 /** Read every pair of blocks of card that stand closer than `GAP_MIN`, on each tab of page. */
@@ -172,7 +175,8 @@ export async function readClipped(page: Page, widths: number[]): Promise<Clipped
   return clipped;
 }
 
-/** Read every card of waves whose click scrolls page, at each width, on each tab of page. */
+/** Read every card of waves whose click scrolls page, shows piece of link of other cards, or hides
+ *  piece of its own, at each width, on each tab of page. */
 export async function readPicked(page: Page, widths: number[]): Promise<Picked[]> {
   const viewport = page.viewportSize();
   const picked: Picked[] = [];
@@ -207,11 +211,22 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
           return window.scrollY;
         }, point);
 
-        // Click as reader does, then read scroll.
+        // Click as reader does, then read scroll and each piece of link drawn now.
         await page.mouse.click(...point);
         const read = await card.evaluate((element, [y_before, width_read, slack]) => {
+          const name = (element.getAttribute('for') ?? '').replace(/^pick-/, '');
+          let foreign = 0;
+          let missing = 0;
+          for (const piece of element.closest('.waves')?.querySelectorAll('.segment') ?? []) {
+            const layout = piece.closest('.waves-columns, .waves-bands');
+            if (layout !== null && getComputedStyle(layout).display === 'none') continue;
+            const is_shown = getComputedStyle(piece).display !== 'none';
+            const is_own = (piece.getAttribute('data-solid') ?? '').split(/\s+/).includes(name);
+            if (is_shown && !is_own) foreign += 1;
+            if (!is_shown && is_own) missing += 1;
+          }
           const scrolled = Math.round(window.scrollY - y_before);
-          if (Math.abs(scrolled) <= slack) return null;
+          if (Math.abs(scrolled) <= slack && foreign === 0 && missing === 0) return null;
           const classes = (element.getAttribute('class') ?? '').split(/\s+/)
             .filter((word) => word.length > 0).map((word) => `.${word}`).join('');
           const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -225,6 +240,8 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
             holds: words.join(' ').replace(/\s+/g, ' ').trim().slice(0, 48),
             width: width_read,
             scrolled,
+            foreign,
+            missing,
           };
         }, [before, width, SLACK_SCROLL] as [number, number, number]);
         if (read !== null) picked.push(read);

@@ -3992,7 +3992,7 @@ suiteInProc "Internal: Proposal list":
     check waves.is_under[0][4] and not waves.is_under[3][4]  # reach closes over chains alone
 
 
-  test "overview draws each card in both layouts, and links only where selection names them":
+  test "overview draws each card in both layouts, and each link for selection of its ends alone":
     let overview = htmlWaves(chain, urls)
     check overview.count("class=\"node\"") == 8  # four undecided, once in each layout
     check overview.count("<label class=\"node\" for=\"pick-p1\" title=\"P01: Title 1\"") == 2
@@ -4003,12 +4003,11 @@ suiteInProc "Internal: Proposal list":
     check "top: calc(0px + 0 * var(--step-y))\">" in overview  # first band starts at top
     check "top: calc(36px + 1 * var(--step-y))\">" in overview
       # P02 under head and one card, which shell sizes by width
-    check "<i class=\"segment h arrow-right\" data-solid=\"p1 p2\" data-dashed=\"p3\"" in overview
-      # neighbours in one row join straight; link drawn solid by its ends, dashed by P03
-    check "data-solid=\"p2 p3\" data-dashed=\"p1\"" in overview  # link among dependents of P01
-    check "body:has(#pick-p1:checked) .waves [data-dashed~=\"p1\"]{display:block" in overview
-    check overview.find("[data-dashed~=\"p5\"]") < overview.find("[data-solid~=\"p1\"]")
-      # solid rules follow dashed ones, so solid wins where two selections draw one link
+    check "<i class=\"segment h arrow-right\" data-solid=\"p1 p2\" style=" in overview
+      # neighbours in one row join straight; link drawn by its ends
+    check "data-dashed" notin overview  # no link drawn for selection of another, as #1481 asks
+    check "body:has(#pick-p1:checked) .waves [data-solid~=\"p1\"]{display:block}" in overview
+    check overview.count("[data-solid~=\"p1\"]") == 1  # one rule draws links of P01
     check htmlWaves([listed(1, "implemented")], urls) == ""  # nothing undecided, nothing drawn
 
 
@@ -4029,10 +4028,6 @@ suiteInProc "Internal: Proposal list":
     )
     check fan.count("<span class=\"names codes\">") == 2 and "<b>P07</b></span>" in fan
       # chip of three, past two named, lists codes alone, so it fits card
-
-
-  test "selected card draws its links in browser":
-    skip()  # `drive` reads no selection yet, so `:has()` rules of `waves.nim` run untested
 
 
   test "list page names every proposal, with standing, claims, dependencies and blocks":
@@ -4721,18 +4716,20 @@ suiteInProc "Internal: Render":
     check body.count("<div class=\"waves\">") == 2  # boxes, then cards, each inside `.waves`
 
 
-  test "control fixture expects card of waves that scrolls, and its page writes each card":
+  test "control fixture expects each fault of card of waves, and its page writes each card":
     let
       picks = picks(parseJson(fixture))
       body = bodyControl(cards(parseJson(fixture)), boxes(parseJson(fixture)), picks)
-    check pickedExpected(picks).len > 0  # control proves something
-    check picks.anyIt(not it.is_scrolling)
+      expected = pickedExpected(picks)
+    for fault in ["scrolled", "foreign", "missing"]:
+      check expected.anyIt(it[1] == fault)  # control proves each fault read
+    check picks.anyIt(not (it.is_scrolling or it.is_straying or it.is_hiding))
       # one card raises nothing, so read that raises every card raises it too
     for pick in picks:
       check ("<label class=\"node\" id=\"" & pick.id & "\" for=\"pick-" & pick.id & "\"") in body
         # each card on page, by id, selecting its own box
-      check pickedExpected(picks).contains(("label#" & pick.id & ".node", "scrolled")) ==
-          pick.is_scrolling
+      check (("pick-" & pick.id & ":checked) .waves [data-solid~=\"" & pick.id & "\"]") in body) ==
+          not pick.is_hiding  # hiding card alone has no rule for its own piece
     check body.count("top: 4000px") == picks.countIt(it.is_scrolling)  # scrolling box alone far
     check body.count("style=\"display: none\">") == picks.countIt(not it.is_scrolling)
       # every other box takes `display: none`, as shell sets, so its focus scrolls nothing
@@ -4812,12 +4809,12 @@ suiteInProc "Internal: Render":
       expected = @[("label#scrolling.node", "scrolled")]
       picked = %*{
         "proposals": [{"element": "label.node", "holds": "P08 Compound tables", "width": 380,
-            "scrolled": 1181}],
+            "scrolled": 1181, "foreign": 0, "missing": 0}],
         "control": [
           {"element": "label#scrolling.node", "holds": "P00 Control", "width": 861,
-              "scrolled": 3100},
+              "scrolled": 3100, "foreign": 0, "missing": 0},
           {"element": "label#scrolling.node", "holds": "P00 Control", "width": 380,
-              "scrolled": 3100}],
+              "scrolled": 3100, "foreign": 0, "missing": 0}],
       }
     check checkPicked(picked, expected, [861, 380], "control", "h").mapIt(it.render) == @[
       "h/proposals.html:0: label.node `P08 Compound tables`: Click on card of waves scrolls " &
@@ -4826,19 +4823,52 @@ suiteInProc "Internal: Render":
       # Found on Proposals page (#1481): click on card jumped down page.
 
 
+  test "selected card that draws links of others is finding, as Architect found (#1481)":
+    let
+      expected = @[("label#straying.node", "foreign"), ("label#hiding.node", "missing")]
+      picked = %*{
+        "proposals": [{"element": "label.node", "holds": "P04 Basis set forms", "width": 1128,
+            "scrolled": 0, "foreign": 9, "missing": 2}],
+        "control": [
+          {"element": "label#straying.node", "holds": "P00 Control", "width": 1128,
+              "scrolled": 0, "foreign": 1, "missing": 0},
+          {"element": "label#hiding.node", "holds": "P00 Control", "width": 1128,
+              "scrolled": 0, "foreign": 0, "missing": 1}],
+      }
+    check checkPicked(picked, expected, [1128], "control", "h").mapIt(it.render) == @[
+      "h/proposals.html:0: label.node `P04 Basis set forms`: Selected card of waves shows " &
+          "pieces of links of other cards alone; got `9` pieces at `1128 px` wide.",
+      "h/proposals.html:0: label.node `P04 Basis set forms`: Selected card of waves hides " &
+          "pieces of its own links; got `2` pieces at `1128 px` wide.",
+    ]  # each fault of page's card is finding, control's expected faults are not
+      # Found on Proposals page (#1481): selection drew links of other cards, which overlapped.
+
+
   test "picked control fault absent at one width is blind there, and one nobody expects is finding":
     let
-      expected = @[("label#scrolling.node", "scrolled")]
+      expected = @[("label#scrolling.node", "scrolled"), ("label#hiding.node", "missing")]
       once = %*{"control": [
-        {"element": "label#scrolling.node", "holds": "P00", "width": 861, "scrolled": 3100}]}
+        {"element": "label#scrolling.node", "holds": "P00", "width": 861, "scrolled": 3100,
+            "foreign": 0, "missing": 0},
+        {"element": "label#hiding.node", "holds": "P00", "width": 861, "scrolled": 0,
+            "foreign": 0, "missing": 1},
+        {"element": "label#hiding.node", "holds": "P00", "width": 320, "scrolled": 0,
+            "foreign": 0, "missing": 1}]}
       blind = checkPicked(once, expected, [861, 320], "control", "h")
     check blind.len == 1 and "Check is blind at `320 px`" in blind[0].message  # width skipped
     check "`scrolled`" in blind[0].message  # names fault read missed
     let kept = %*{"control": [
-      {"element": "label#scrolling.node", "holds": "P00", "width": 320, "scrolled": 3100},
-      {"element": "label#kept.node", "holds": "P00", "width": 320, "scrolled": 40}]}
-    check checkPicked(kept, expected, [320], "control", "h").len == 1
+      {"element": "label#hiding.node", "holds": "P00", "width": 320, "scrolled": 0,
+          "foreign": 0, "missing": 1},
+      {"element": "label#kept.node", "holds": "P00", "width": 320, "scrolled": 40,
+          "foreign": 0, "missing": 0}]}
+    check checkPicked(kept, [("label#hiding.node", "missing")], [320], "control", "h").len == 1
       # kept card raised, as card whose box shell hides would
+    let hiding = %*{"control": [
+      {"element": "label#hiding.node", "holds": "P00", "width": 320, "scrolled": 12,
+          "foreign": 0, "missing": 1}]}
+    check checkPicked(hiding, [("label#hiding.node", "missing")], [320], "control", "h").len == 1
+      # fault control does not expect of card is finding, beside one it does
     let none = checkPicked(newJObject(), [], [320], "control", "h")
     check none.len == 1 and "proves nothing" in none[0].message  # vacuous control refused
 

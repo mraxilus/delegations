@@ -1,4 +1,4 @@
-## Judge where blocks of card touch, box of waves clips, or card of waves scrolls, as rendered.
+## Judge where blocks of card touch, box of waves clips, or card of waves misleads, as rendered.
 ##   Hold that judgement to control that proves layout read sees.
 ##   Harness (`tools/drive/`) renders each page. It writes, as data, every pair of blocks of card
 ##     that stand closer than 4 px. It judges nothing: wording and verdict are here, where suites
@@ -12,7 +12,8 @@
 ##     Cost: box behind closed reading is hidden, so read skips it; its own page reads it.
 ##   Harness also clicks each card of waves that selects, at each width.
 ##     It writes each card whose click scrolls page.
-##     Card stays where reader clicked it (Architect, on #1481).
+##     It writes each card that then shows piece of link of other cards alone, or hides its own.
+##     Card stays where reader clicked it, and draws its own links alone (Architect, on #1481).
 ##   Verdict on font faces is not here. Harness writes what each page draws, and font faces it
 ##     ships, into `build/font-faces/written.json`. `koch drive` judges that file
 ##     (`font_stacks.nim` of curator; CONTRIBUTOR.md, Pages and assets). Harness reads control
@@ -26,8 +27,9 @@
 ##     read, so read that skips width reads as blind there. Other box takes height of what it
 ##     holds, so read that raises every box raises it too.
 ##     Card of waves marked scrolling ticks box that stands far below it, so focus of box scrolls
-##     page. It must raise at each width read. Other card takes box `display: none`, as shell
-##     sets, and must raise nothing.
+##     page. Card marked straying shows piece of link that names no card of its own. Card
+##     marked hiding leaves its own piece hidden. Each must raise its fault at each width read.
+##     Card marked none of these takes box `display: none`, as shell sets, and must raise nothing.
 ##     Control's expected findings are never page's failure. Expected finding absent is finding
 ##     instead, since read that misses it is blind. Finding control does not expect is one too.
 ##     Harness reads it for layout alone, so it stays out of `written.json`. It is no page project
@@ -60,6 +62,8 @@ type  # Define cards, boxes and cards of waves of control page.
   PickControl* = object  ## Define one card of waves on control page, which selects on click.
     id*: string  ## Name card by id, as harness selects it: `label#<id>.node`.
     is_scrolling*: bool  ## Tell whether its box stands far below card, so click scrolls page.
+    is_straying*: bool  ## Tell whether selection shows piece of link of no card of its own.
+    is_hiding*: bool  ## Tell whether selection leaves piece of its own link hidden.
 
 
 const  # Name control page, options page harness reads, and narrowest width it reads.
@@ -96,7 +100,12 @@ func boxes*(control: JsonNode): seq[BoxControl] =
 func picks*(control: JsonNode): seq[PickControl] =
   ## Read cards of waves of control fixture, in order written.
   for pick in control{"picks"}.getElems:
-    result.add PickControl(id: pick{"id"}.getStr, is_scrolling: pick{"is_scrolling"}.getBool)
+    result.add PickControl(
+      id: pick{"id"}.getStr,
+      is_scrolling: pick{"is_scrolling"}.getBool,
+      is_straying: pick{"is_straying"}.getBool,
+      is_hiding: pick{"is_hiding"}.getBool,
+    )
 
 
 func bodyControl*(
@@ -104,7 +113,8 @@ func bodyControl*(
 ): string =
   ## Render control's body: one open card each, of two blocks, second set on first where card is
   ##   crowded. Then boxes of waves, in flow, one stood lower than it holds where box is clipped.
-  ##   Then cards of waves in flow, each with box it ticks.
+  ##   Then cards of waves in flow, each with piece of its own link, rules that show it, and box.
+  ##     Straying card shows piece of link named for none; hiding one has no rule for its own.
   for card in cards:
     let style = if card.is_crowded: " style=\"margin-top: 0 !important\"" else: ""
     result.add "<details class=\"card\" id=\"" & escapeHtml(card.id) & "\" open>" &
@@ -119,14 +129,18 @@ func bodyControl*(
   result.add "</div>"
   if picks.len == 0: return
 
-  # Draw each card of waves.
+  # Draw each card of waves, with piece of its own link, then piece named for no card.
   result.add "<div class=\"waves\">"
+  var rules: seq[string]
   for pick in picks:
-    let id = escapeHtml(pick.id)
+    let (id, picked) = (escapeHtml(pick.id), "body:has(#pick-" & pick.id & ":checked) .waves ")
     result.add "<label class=\"node\" id=\"" & id & "\" for=\"pick-" & id & "\" style=\"" &
         "position: relative; height: auto\"><span class=\"name\"><b>P00</b> Control</span>" &
-        "</label>"
-  result.add "</div>"
+        "</label><i class=\"segment h\" data-solid=\"" & id & "\"></i>"
+    if not pick.is_hiding: rules.add picked & "[data-solid~=\"" & pick.id & "\"]{display:block}"
+    if pick.is_straying: rules.add picked & "[data-solid~=\"stray\"]{display:block}"
+  result.add "<i class=\"segment h\" data-solid=\"stray\"></i></div><style>" & rules.join("") &
+      "</style>"
 
   # Stand each box where focus scrolls nothing, but scrolling card's far below its card.
   for pick in picks:
@@ -151,9 +165,12 @@ func clippedExpected*(boxes: openArray[BoxControl]): seq[string] =
 
 func pickedExpected*(picks: openArray[PickControl]): seq[(string, string)] =
   ## List cards of waves control must raise, each as harness names it, with fault it must raise.
-  ##   Fault is `scrolled`, as harness names count it writes.
+  ##   Fault is `scrolled`, `foreign` or `missing`, as harness names count it writes.
   for pick in picks:
-    if pick.is_scrolling: result.add ("label#" & pick.id & ".node", "scrolled")
+    let element = "label#" & pick.id & ".node"
+    if pick.is_scrolling: result.add (element, "scrolled")
+    if pick.is_straying: result.add (element, "foreign")
+    if pick.is_hiding: result.add (element, "missing")
 
 
 func widthsNarrowest*(shell: string): seq[int] =
@@ -275,9 +292,13 @@ func checkPicked*(
 ): seq[Finding] =
   ## Turn each fault harness found when it clicked card of waves into finding at its page.
   ##   Hold control to exactly faults it expects of each card, at each width read.
-  ##   Document maps page name to its cards (element, holds, width, scrolled).
+  ##   Document maps page name to its cards (element, holds, width, scrolled, foreign, missing).
   ##     Control absent from it raised nothing, so each expected is blind at each width.
-  const faults = [("scrolled", "Click on card of waves scrolls page; got `")]
+  const faults = [
+    ("scrolled", "Click on card of waves scrolls page; got `"),
+    ("foreign", "Selected card of waves shows pieces of links of other cards alone; got `"),
+    ("missing", "Selected card of waves hides pieces of its own links; got `"),
+  ]
   var seen: HashSet[(string, string, int)]
   for page, entries in picked.pairs:
     let path = directory / page & ".html"

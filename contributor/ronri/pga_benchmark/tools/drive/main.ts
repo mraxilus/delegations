@@ -1,6 +1,6 @@
 // Render each page `drive` builds, and write as data what each draws, font faces it ships,
 //   where two blocks of card touch, where box of waves clips, and where click on card of waves
-//   scrolls page; not Nim because question is
+//   moves page or draws what is not its own; not Nim because question is
 //   browser's own cascade and layout, asked through Playwright's API, which Nim reaches only
 //   through glue that would leave every expression run inside page unchecked string.
 //   Run by `nim r tools/build.nim drive`, which builds every page and control page of layout,
@@ -17,7 +17,7 @@
 //   Data alone crosses, keyed by page: in `written.json`, shape curator reads, i.e. `runs`,
 //     `declared` and `refused`; in crowded file, each pair of blocks of card that touch; in
 //     clipped file, each box of waves that clips, with width it clips at; in picked file, each
-//     card of waves whose click scrolls page, with width.
+//     card of waves whose click scrolls page or draws what is not its own, with width.
 //   Chromium is one `PGA_CHROMIUM` names, else Playwright's own, which `package-lock.json`
 //     pins through `@playwright/test` and `drive` fetches first.
 

@@ -9,6 +9,8 @@
   ],
   "picks": [
     {"id": "scrolling", "is_scrolling": true},
+    {"id": "straying", "is_straying": true},
+    {"id": "hiding", "is_hiding": true},
     {"id": "kept"}
   ]
 }
