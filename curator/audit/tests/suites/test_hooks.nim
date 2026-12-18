@@ -455,8 +455,8 @@ func numberEstimate(text: string, cells: array[3, string]): int =
   if unitEstimate(text, cells) == UnitNumber.Cost: 2 else: 1
 
 
-func blockEstimate(text: string, cells: array[3, string], has_criterion = true): string =
-  ## Write block whose claim under test holds text with cells, with its criterion where asked.
+func blockEstimate(text: string, cells: array[3, string]): string =
+  ## Write block whose claim under test holds text with cells, each claim with its criterion.
   ##   Numbers of builder close estimates by number, as tokens, cost and time (`D6 a` of #1413).
   ##     Estimate of tokens or of cost takes place of number of its unit, as second is refused.
   ##       So estimate of cost takes 2 (`numberEstimate`).
@@ -468,8 +468,7 @@ func blockEstimate(text: string, cells: array[3, string], has_criterion = true):
   # Write row of claim under test past its number, and find its place.
   #   It stands in place of number of its unit, else first.
   let
-    criterion = (if has_criterion: "The line." else: "")
-    row_tested = " | " & text & " | " & cells.join(" | ") & " | " & criterion & " |\n"
+    row_tested = " | " & text & " | " & cells.join(" | ") & " | The line. |\n"
     unit = unitEstimate(text, cells)
     is_replacing = unit in {UnitNumber.Tokens, UnitNumber.Cost}
 
