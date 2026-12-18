@@ -1,7 +1,9 @@
-## Hold what tag page shows against `shown.nim`, native build: tiles are verdicts reader keeps,
-##   never report read back, and status of served run follows exit of child.
-##   Expected tiles and statuses are written here by hand, so suite checks reading rather than
-##     repeating it; `tests/browser/suite_page.nim` holds same routines in page, in Chromium.
+## Hold what tag page shows against `shown.nim`, native build.
+##   Tiles are verdicts reader keeps, never report read back.
+##   Status of served run follows exit of child.
+##   Expected tiles and statuses are written here by hand.
+##   So suite checks reading rather than repeating it.
+##   `tests/browser/suite_page.nim` holds same routines in page, in Chromium.
 
 {.experimental: "strictFuncs".}
 

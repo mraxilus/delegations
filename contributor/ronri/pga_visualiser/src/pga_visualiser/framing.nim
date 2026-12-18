@@ -199,7 +199,7 @@ func reachNear*(
   result = 0.0
   for handle in 0..<scene.bound:
     if not scene.isAlive(handle) or not scene.isVisible(handle): continue
-    template place: untyped = placed[handle]  # Alias; `let` deep-copies on JS backend.
+    template place: untyped = placed[handle]  # Alias, which copies on no backend.
       ## Read placement of `handle` in place.
     if place.kind notin {Case.PointAt, Case.LineThrough, Case.PlaneOn}: continue
     var

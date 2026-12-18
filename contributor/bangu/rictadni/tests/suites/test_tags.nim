@@ -1,22 +1,28 @@
 ## Replicate tag reading of CLL chapters 3 and 4 against `tags.nim`, and hold laws CLL implies.
-##   Spellings, tanru and scores are copied from CLL text, never from library output, so suite
-##     checks reading rather than repeating it. 4.13 misstates V of `gerzda` as 3; total 5878 is
-##     right, and is what suite holds. CLL lujvo given without rafsi split are marked split
-##     inferred; word no source holds is marked constructed.
-##   Folding capitals and stripping commas are project's choice (`tags.nim` header), and refusing
-##     rafsi of cmavo is Architect's brief, so `Internal: ReadingTag` holds them; CLL there is only
-##     source of word.
-##   Tags form unbounded domain, so laws run over seeded random tags of one to four gismu, drawn
-##     from every gismu of list, and over each entry of list exhaustively (Article IX.3).
-##   Round trip runs again over seeded tags of one to six words, cmavo among them, since
-##     `tagger show` and `tagger find` print every tag through `$`.
+##   Spellings, tanru and scores are copied from CLL text, never from library output.
+##   So suite checks reading rather than repeating it.
+##   4.13 misstates V of `gerzda` as 3; total 5878 is right, and is what suite holds.
+##   CLL lujvo given without rafsi split are marked split inferred.
+##   Word no source holds is marked constructed.
+##   Folding capitals and stripping commas are project's choice (`tags.nim` header).
+##   Refusing rafsi of cmavo is Architect's brief.
+##   So `Internal: ReadingTag` holds them.
+##   CLL there is only source of word.
+##   Tags form unbounded domain, so laws run two ways (Article IX.3).
+##     They run over seeded random tags of one to four gismu, drawn from every gismu of list.
+##     They run too over each entry of list exhaustively.
+##   `tagger show` and `tagger find` print every tag through `$`.
+##   So round trip runs again over seeded tags of one to six words, cmavo among them.
 ##   Reference for lowest score enumerates every rafsi 4.11 steps 1 and 2 allow, shared `brod`
-##     included, and keeps spellings that read back; rendering is held to their minimum.
-##     Cost: at most `4^n` joins and readings per tag of `n` gismu; whole suite runs in 0.64 s to
-##     0.78 s with `SAMPLES` and `SAMPLES_CMAVO` tags, debug build (measured, five runs on each
-##     of Nim 2.2.12 and 2.4.0, 2026-11-08).
-##   Corpus does not cover yet: tags of seven words or more, and lowest score of tags of five
-##     words or more or holding cmavo.
+##       included.
+##   It keeps spellings that read back.
+##   Rendering is held to their minimum.
+##     Cost: at most `4^n` joins and readings per tag of `n` gismu.
+##       Whole suite runs in 0.64 s to 0.78 s with `SAMPLES` and `SAMPLES_CMAVO` tags, debug build.
+##       Those times are measured, five runs on each of Nim 2.2.12 and 2.4.0, 2026-11-08.
+##       They are unmeasured on pin, 2.4.4.
+##   Corpus does not cover yet: tags of seven words or more.
+##   Nor does it yet cover lowest score of tags of five words or more or holding cmavo.
 
 {.experimental: "strictFuncs".}
 
@@ -35,8 +41,8 @@ import ../../src/rictadni/lists/gismu
 const  #  Fix sample counts, floors and fixtures of laws of tags.
   SAMPLES = 1000  ## Count random tags laws draw, seeded.
   FLOOR_ROUND = 950
-    ## Bound from below samples free of `brodi`, `brodo` and `brodu` before last gismu: 997 read at
-    ##   seed `0`; about one sample in three hundred holds one.
+    ## Bound from below samples free of `brodi`, `brodo` and `brodu` before last gismu.
+    ##   997 read at seed `0`; about one sample in three hundred holds one.
   FLOOR_LOWEST = 650
     ## Bound from below samples of two gismu or more, free of those, that lowest score law reads:
     ##   719 read at seed `0`; three quarters expected.
@@ -75,8 +81,8 @@ const  #  Fix sample counts, floors and fixtures of laws of tags.
   SPELLINGS_CLL_REFUSED = [
     "patta'a", "mudsiclu", "ro'ire'o", "ro'irre'o", "nunynau", "nakykemcinctu",
   ]
-    ## Hold every chapter 4 spelling suite quotes that reader refuses: hyphens 4.6 forbids, or rafsi
-    ##   of cmavo, which brief forbids.
+    ## Hold every chapter 4 spelling suite quotes that reader refuses.
+    ##   I.e. hyphens 4.6 forbids, or rafsi of cmavo, which brief forbids.
 
   #  Hold every gismu of list, by index; cmavo carrying rafsi left out.
   WORDS_GISMU = block:
@@ -95,13 +101,15 @@ const  #  Fix sample counts, floors and fixtures of laws of tags.
     "\u0080", "é", "ĉ", "ʼ", "߿", "ࠀ", "’", "日", "�",
     "￿", "\u{10000}", "\u{1D44E}", "\u{1F600}", "\u{10FFFF}",
   ]
-    ## Hold characters outside letters, by bytes of UTF-8 each takes, Table 3-6 of Unicode Standard:
-    ##   two (`é`, `ĉ`, modifier apostrophe, both ends of range), three (curly apostrophe,
-    ##   ideograph, U+FFFD, both ends), four (mathematical italic, emoji, both ends).
+    ## Hold characters outside letters, by bytes of UTF-8 each takes, Table 3-6 of Unicode Standard.
+    ##   Two bytes: `é`, `ĉ`, modifier apostrophe, both ends of range.
+    ##   Three bytes: curly apostrophe, ideograph, U+FFFD, both ends.
+    ##   Four bytes: mathematical italic, emoji, both ends.
     ##   Structured corpus alone, never whole domain: `SAMPLES_FOREIGN` seeded draws read rest.
   SAMPLES_FOREIGN = 1000
-    ## Count random draws past ASCII Letter law reads, seeded: bytes of UTF-8 drawn first, two to
-    ##   four, then code point of that length, so each row of Table 3-6 is read often.
+    ## Count random draws past ASCII Letter law reads, seeded.
+    ##   Bytes of UTF-8 are drawn first, two to four, then code point of that length.
+    ##   So each row of Table 3-6 is read often.
   FLOOR_FOREIGN = 950
     ## Bound from below random draws that are scalar values, surrogates aside; 986 read at seed `0`.
 
@@ -183,9 +191,11 @@ iterator tagsRandom(): lent Tag =
 
 
 proc drawTagsCmavo(): seq[Tag] =
-  ## Draw `SAMPLES_CMAVO` tags of one to `COUNT_WORDS_CMAVO_MAX` words, seeded: last word gismu,
-  ##   each word before it cmavo one time in three, else `brodi`, `brodo` or `brodu` one time in
-  ##   twenty-five, else gismu; each from every word of its kind in list.
+  ## Draw `SAMPLES_CMAVO` tags of one to `COUNT_WORDS_CMAVO_MAX` words, seeded.
+  ##   Last word is gismu.
+  ##   Each word before it is cmavo one time in three.
+  ##   Else it is `brodi`, `brodo` or `brodu` one time in twenty-five, else gismu.
+  ##   Each is drawn from every word of its kind in list.
   randomize(0)
   for _ in 1..SAMPLES_CMAVO:
     let count = rand(1..COUNT_WORDS_CMAVO_MAX)

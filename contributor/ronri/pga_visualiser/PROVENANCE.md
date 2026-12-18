@@ -2720,24 +2720,25 @@ anchors past, near and between the edges of the canvas. It counts the outermost 
 fails at one. Rejected: a bound in `driveCopiesStill`, which passes fewer copies than the scene has
 objects. Verified by a read of the emitted code, 2026-10-24: no `nimCopy` stands in `pointMenuHung`.
 
-**A read of a geometry builds no multivector.** On the JavaScript backend, `geometryAt` is a
-template whose expansion ends in a `block`. Rejected: a `lent` func there, which builds its default
-result, a fresh multivector of 128 bytes, at each call. It then returns the slot of the scene over
-that result. Placing reads each live object once in a frame, so such a func builds 5,038 in each
-still frame of the largest demo, for nothing.
+**A read in place builds nothing.** On JavaScript, `geometryAt`, `anchorOverrideAt`, `colour` and
+`origin` are templates. Rejected: a `lent` func there, which builds its default result at each call.
+That is a multivector of 128 bytes, an `Option` and its `Position`, an `Rgba` or a `Position`.
+Placing reads each live geometry and anchor once a frame, 5,038 in the largest demo, and emission
+reads each drawn colour and origin. A `let` of a template that ends in a `block` copies as much.
 
-**The `block` keeps the read a value.** A write through the template fails to compile, as a write
-through a `lent` func does, on both backends (`test_scene`). The slot alone, as the last line of
-the template, is a location that a caller could write with nothing recorded (Scene storage). On the
-C backend `geometryAt` is a `lent` func, which returns a pointer and builds nothing. Rejected: the
-template on both backends, since a `block` on C copies its value into a temporary and out.
-Rejected: `noinit` on the func, which leaves the default result built on the JavaScript backend.
+**The `block` keeps the read a value.** A write through a template fails to compile, as a write
+through a `lent` func does, on both backends (`test_scene`, `test_mesh`). The slot alone would be a
+location that a caller could write unrecorded (Scene storage). `colour` ends in its slot alone,
+since a `const` table refuses a write, and a `let` of it aliases. On C all four are `lent` funcs,
+which return a pointer and build nothing. Rejected: the templates on both backends, since a `block`
+on C copies through a temporary, and `noinit`, which leaves the default built on JavaScript.
 
 **A count holds the design, as it holds the copies.** `driveBuiltStill` wraps the constructor of
-`Float64Array`, and counts each array of one multivector's length over 3 still frames of the
-largest demo. The check fails at one multivector of the project's own code for each object. One
-that a function of the library builds is counted apart and reported, and never bound. That count
-above zero also shows that the wrapper saw multivectors at all.
+`Float64Array`, and counts each array of one multivector's length over 3 still frames of the largest
+demo. The check fails at one multivector of the project's own code for each object. One that a
+function of the library builds is counted apart and reported, and never bound. That count above zero
+also shows that the wrapper saw multivectors at all. The calls of a still frame in `counted.ts` hold
+each template, and the copies of a fill of the pool strip hold `colour`.
 
 Over 3 frames at 5,038 objects the check reads 1,467 multivectors of the project and 7,605 of the
 library. On `64efd55d`, which adds the check to the page of `28c559ae`, it reads 16,581 and 7,605.
@@ -2817,11 +2818,11 @@ Verified by a read of the emitted code on 2026-10-04: no `nimCopy` stands in the
 `addRing` or `addDisc` on the JavaScript backend. On the C backend each operator is three field
 stores with no fill.
 
-Verified by a read of the emitted code of the suite and of probes on 2026-10-24. On C, `geometryAt`
-returns a pointer, and a `block` copies its value into a temporary and out. On JavaScript, a `lent`
-func builds its default result, with `noinit` and without it. Verified by a probe on the same day:
-through a template that ends in the slot alone, a whole write compiles. So do a write of a field
-and a `var` argument.
+Verified by a read of the emitted code of the suite and probes on 2026-10-24. On C, `geometryAt`
+returns a pointer, and a `block` copies through a temporary. On JavaScript, a `lent` func builds its
+default result, with `noinit` or without. A probe of that day: through a template that ends in the
+slot alone, a whole write compiles. So do a write of a field and a `var` argument. Probes on 2.4.2
+and 2.4.4, 2026-12-17: a `let` of a template copies even from an unchanged parameter.
 
 ## Origins
 
@@ -4789,9 +4790,8 @@ the cyclic redundancy check, Lempel–Ziv–Welch and model-view-projection.
 - the FFI-boundary cases of the bridge translate through one `SLOT_NONE` at the return of each proc;
 - browser scripts and `shell.html` use snake_case for data bindings and camelCase for callables.
 
-The six overlay exports for each frame answer from module flat buffers. `nimDragTint` binds the ink,
-and not the colour: `colour` reads a global, so a `let` of it copies. An array literal handed to an
-`openArray` parameter is a `new Float32Array` for each call, which is why the fills are templates.
+The six overlay exports for each frame answer from module flat buffers. An array literal handed to
+an `openArray` parameter is a `new Float32Array` for each call, so the fills are templates.
 
 The `pga` library is unmodified by request. There is one substantive deviation. `pga.nim:28` asserts
 that its own module doc is the source of truth for names, which makes the notation trap easy to fall

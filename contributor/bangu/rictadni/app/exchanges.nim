@@ -28,131 +28,166 @@
 ##   | merge               | merge (5.2.3)                                               |
 ##   | removeDotSegments   | remove_dot_segments (5.2.4)                                 |
 ##   |---------------------|-------------------------------------------------------------|
-##   Reference R, its parse by appendix `B` (`toReference`) and its recomposition (`toText`, 5.3)
-##     stand in `suggestions.nim`, which `dropSecrets` splits by too.
+##   Reference R and its parse by appendix `B` (`toReference`) stand in `suggestions.nim`.
+##   So does its recomposition (`toText`, 5.3).
+##   `dropSecrets` splits by that parse too.
 ##
-##   Every routine but `send` and what it calls to reach socket and TLS context (`pinHost`,
-##     `exchange`, `readBody` and bindings of OpenSSL) is pure, so suites hold each choice by
-##     table; suite drives `send` over loopback.
-##     Each pure routine is `func`, so compiler refuses its write, I/O and global state under
-##       `strictFuncs`, enabled below; `func` still admits read of environment, which none
-##       makes, as intended: `proxy` takes environment as parameter.
-##   `send` makes fresh client for each request and follows no redirect: client loop would keep
-##     its headers across hosts, so credential could reach other host, and it would keep one
-##     proxy for every hop. `suggester` follows page redirects itself, choosing proxy again.
-##     Cost: each hop and service request opens new connection, and new TLS handshake for
-##     https; no connection is reused.
-##   `send` pins host of https URL on its context before client exists, since async client of
-##     `std/httpclient` checks no name on Nim 2.2.12, and on 2.4.0 reads common name of subject
-##     even where leaf holds DNS names (`X509_CHECK_FLAG_ALWAYS_CHECK_SUBJECT`), which RFC 6125
-##     section 6.4.4 forbids: name pins as name, address as address, other kind cleared, so
-##     trusted leaf naming other host is refused before any byte of request leaves, as test "TLS
-##     refuses leaf naming other host before request leaves, directly and through tunnel" of
-##     `test_exchanges.nim` holds over each leaf and host. Empty host is refused, since empty pin
-##     checks no name, and so is host opening with dot, since OpenSSL reads such name as any
-##     subdomain of rest, which would take leaf naming other host. Absolute name pins without
-##     dot that closes it, as certificate names host without it, and curl pins it; client takes
-##     host without that dot too, since async client of Nim 2.4.0, unlike that of 2.2.12, checks
-##     certificate against host it dials, tunnels to and names for SNI. Address closing with dot
-##     is refused, since client would dial address where pin holds name.
-##     Cost: lookup, tunnel and `Host` take absolute name without its dot, so resolver, that of
-##       proxy through tunnel, reads it as relative: hosts file matches it, and DNS tries search
-##       list first where it holds fewer dots than `ndots`; so `send` can reach host curl never
-##       dials, as curl resolves name with dot. Pin still refuses leaf naming other host.
-##     Cost: context holds one pin at time, so sends sharing context run in turn, as `suggester`
-##     runs them; through proxy, target host is pinned for tunnel.
-##   Proxy URL should be `http://`, in any case, with host, port `isPort` takes or none, and
-##     authority `isAuthority` takes, else `send` refuses it before client exists, naming part:
-##     https proxy takes TLS of its own, which no pin covers, and client opens it even for http
-##     URL, on context `send` may lack; client reads `socks5` as http proxy, and only `socks5h`
-##     as SOCKS, so one kind of proxy stays, which suite drives; client reads port modulo 65536,
-##     as it reads port of URL, and splits authority as `isURL` below says it would.
-##     Host is checked first: text naming none after `//` may hold user where scheme stands, as
-##       curl reads `alice:secret@proxy:3128`; host and port stand after last `@` of authority,
-##       so problem echoes no user part or password.
-##     Port problem names port as RFC 3986 section 3.2 splits it from host (`readPort`), never
-##       as `std/uri` joins it, which value never holds; where no port splits from host, as for
-##       IPvFuture, authority problem names value past its user part.
-##     User part holding `/`, `?` or `#` unencoded ends authority there, so its bytes stand where
-##       host and port do, and client would dial user as host: proxy holding `@` past authority
-##       is refused after its scheme, echoing nothing.
-##       Cost: proxy URL holding `@` in path, query or fragment is refused, though RFC 3986 takes
-##         it and client reads none of them.
+##   Every routine but `send` and what it calls to reach socket and TLS context is pure.
+##   Those it calls are `pinHost`, `exchange`, `readBody` and bindings of OpenSSL.
+##   So suites hold each choice by table; suite drives `send` over loopback.
+##     Each pure routine is `func`, so compiler refuses its write, I/O and global state.
+##     It does so under `strictFuncs`, enabled below.
+##     `func` still admits read of environment, which none makes, as intended.
+##     `proxy` takes environment as parameter.
+##   `send` makes fresh client for each request and follows no redirect.
+##   Client loop would keep its headers across hosts, so credential could reach other host.
+##   Loop would also keep one proxy for every hop.
+##   `suggester` follows page redirects itself, choosing proxy again.
+##     Cost: each hop and service request opens new connection, and new TLS handshake for https.
+##     No connection is reused.
+##   `send` pins host of https URL on its context before client exists.
+##     It does so since async client of `std/httpclient` checks no name on Nim 2.2.12.
+##     From 2.4.0 that client reads common name of subject even where leaf holds DNS names
+##         (`X509_CHECK_FLAG_ALWAYS_CHECK_SUBJECT`).
+##     RFC 6125 section 6.4.4 forbids that.
+##   Name pins as name, address as address, other kind cleared.
+##   So trusted leaf naming other host is refused before any byte of request leaves.
+##   Test of `test_exchanges.nim` holds that over each leaf and host.
+##   Test is "TLS refuses leaf naming other host before request leaves, directly and through
+##       tunnel".
+##   Empty host is refused, since empty pin checks no name.
+##   So is host opening with dot, since OpenSSL reads such name as any subdomain of rest.
+##   Such reading would take leaf naming other host.
+##   Absolute name pins without dot that closes it, as certificate names host without it.
+##   Curl pins it so too.
+##   Client takes host without that dot too.
+##   It does so since from 2.4.0, unlike 2.2.12, async client checks certificate against host
+##       it dials.
+##   From 2.4.0 it also checks host it tunnels to and names for SNI.
+##   Address closing with dot is refused, since client would dial address where pin holds name.
+##     Cost: lookup, tunnel and `Host` take absolute name without its dot.
+##     So resolver, that of proxy through tunnel, reads it as relative.
+##     Hosts file matches it.
+##     DNS tries search list first where it holds fewer dots than `ndots`.
+##     So `send` can reach host curl never dials, as curl resolves name with dot.
+##     Pin still refuses leaf naming other host.
+##     Cost: context holds one pin at time.
+##     So sends sharing context run in turn, as `suggester` runs them.
+##     Through proxy, target host is pinned for tunnel.
+##   Proxy URL should be `http://`, in any case, with host, port `isPort` takes or none.
+##   Its authority should be one `isAuthority` takes.
+##   Else `send` refuses it before client exists, naming part.
+##     It is refused since https proxy takes TLS of its own, which no pin covers.
+##     Client opens it even for http URL, on context `send` may lack.
+##     Client reads `socks5` as http proxy, and only `socks5h` as SOCKS.
+##   So one kind of proxy stays, which suite drives.
+##   Client reads port modulo 65536, as it reads port of URL.
+##   It splits authority as `isURL` below says it would.
+##     Host is checked first: text naming none after `//` may hold user where scheme stands.
+##     Curl reads `alice:secret@proxy:3128` so.
+##     Host and port stand after last `@` of authority, so problem echoes no user part or password.
+##     Port problem names port as RFC 3986 section 3.2 splits it from host (`readPort`).
+##     It never names it as `std/uri` joins it, which value never holds.
+##     Where no port splits from host, as for IPvFuture, authority problem names value past its
+##         user part.
+##     User part holding `/`, `?` or `#` unencoded ends authority there.
+##     So its bytes stand where host and port do, and client would dial user as host.
+##     Proxy holding `@` past authority is refused after its scheme, echoing nothing.
+##       Cost: proxy URL holding `@` in path, query or fragment is refused.
+##       Yet RFC 3986 takes it, and client reads none of path, query or fragment.
 ##     Cost: proxy reachable only by https or SOCKS is refused, naming its scheme.
-##     Cost: `socks5h` proxy is refused though client speaks it: `newConnection` of
-##       `std/httpclient` opens SOCKS 5 handshake to it, which names host for proxy to resolve.
-##   Proxy URL holding user or password is refused for https URL before client exists: client
-##     writes `Proxy-Authorization` on each request it builds, request inside tunnel included,
-##     so service and page would read login of proxy. Http URL keeps it, as proxy itself reads
-##     that request. Problem names host of proxy, never byte of user part.
+##     Cost: `socks5h` proxy is refused though client speaks it.
+##     `newConnection` of `std/httpclient` opens SOCKS 5 handshake to it.
+##     Handshake names host for proxy to resolve.
+##   Proxy URL holding user or password is refused for https URL before client exists.
+##   Client writes `Proxy-Authorization` on each request it builds, request inside tunnel included.
+##   So service and page would read login of proxy.
+##   Http URL keeps it, as proxy itself reads that request.
+##   Problem names host of proxy, never byte of user part.
 ##     Cost: proxy needing login cannot reach https.
-##   `send` lowercases scheme of URL and of proxy URL before client sees either, and `redirect`
-##     scheme of its target, as RFC 3986 section 3.1 compares scheme without case: client compares
-##     it with case, so `HTTPS` through proxy would open no tunnel and send request, bearer
-##     included, to proxy in clear.
+##   `send` lowercases scheme of URL and of proxy URL before client sees either.
+##   `redirect` lowercases scheme of its target.
+##   RFC 3986 section 3.1 compares scheme without case; client compares it with case.
+##   So `HTTPS` through proxy would open no tunnel and send request, bearer included, to proxy in
+##       clear.
 ##     Cost: URL client sends differs from URL caller gave where scheme holds capital.
 ##   `redirect` resolves location as RFC 3986 section 5.2 resolves reference, read strictly:
 ##     reference holding scheme keeps it, so `http:g` names no host and gives no redirect.
 ##     Cost: location `http:/page` that browser takes as relative is no redirect here.
-##     Rejected: `combine` of `std/uri`, which keeps dot segments that end path and reads empty
-##     query or fragment as none.
-##   URL holding whitespace or control character is refused by `send` before client exists, and
-##     by `redirect` as target: such byte would split or corrupt request line, and client checks
-##     line break alone, by assertion.
+##     Rejected: `combine` of `std/uri`, which keeps dot segments that end path.
+##     It reads empty query or fragment as none.
+##   URL holding whitespace or control character is refused by `send` before client exists.
+##   `redirect` refuses it as target too.
+##   Such byte would split or corrupt request line, and client checks line break alone, by
+##       assertion.
 ##   `isURL` takes URL alone whose authority splits as RFC 3986 section 3.2 splits it
-##     (`isAuthority`), and `isEndpoint`, `redirect` and proxy check of `send` follow it: client
-##     of `std/uri` joins digits after each colon into one port, and drops each bracket of host,
-##     so `127.0.0.1:80:90` would reach port 8090, which URL never names.
-##     Cost: IPvFuture and zone of IPv6 address are refused, as URL Standard of WHATWG refuses
-##       them; so is proxy at either, or at name in brackets.
-##   Deadline is future caller passes, so suite completes it itself and reads no clock; body
-##     is read from stream up to its cap, so huge body never fills memory.
-##     Cost: head of reply has no byte cap: client counts header names against `headerLimit`,
-##     never bytes, appends folded line to its value uncounted, and reads line past 1,000,000
-##     bytes as next one, so peer sending head until deadline makes process hold all of it.
+##       (`isAuthority`).
+##   `isEndpoint`, `redirect` and proxy check of `send` follow it.
+##   All four do so since client of `std/uri` joins digits after each colon into one port.
+##   That client drops each bracket of host too.
+##   So `127.0.0.1:80:90` would reach port 8090, which URL never names.
+##     Cost: IPvFuture and zone of IPv6 address are refused, as URL Standard of WHATWG refuses them.
+##     So is proxy at either, or at name in brackets.
+##   Deadline is future caller passes, so suite completes it itself and reads no clock.
+##   Body is read from stream up to its cap, so huge body never fills memory.
+##     Cost: head of reply has no byte cap.
+##     Client counts header names against `headerLimit`, never bytes.
+##     It appends folded line to its value uncounted, and reads line past 1,000,000 bytes as next
+##         one.
+##     So peer sending head until deadline makes process hold all of it.
 ##     Cost: name lookup blocks before deadline exists; through proxy, only proxy host resolves.
 ##     `send` races deadline by `addCallback`, so other waiters on it keep their callbacks.
 ##     Cost: `or` that caller puts on deadline after `send` clears callback of `send`.
-##     Cost: deadline that completes while client connects ends `send`, yet request goes out once
-##     connection opens: client cancels nothing, and closes no socket it has not opened.
-##   Service request waits for whole reply, not streamed, on socket client opens with no TCP
-##     keep-alive and keeps private, so `send` cannot set it.
-##     Cost: connection network drops while model thinks loses answer service still bills, and
-##     record mode writes nothing, so next run pays again; streaming, which keeps bytes moving,
-##     is documented remedy, not taken.
-##   Credential goes as Bearer on service request alone, never on page; its `$` is poisoned,
-##     so no report or exchange file can render it. Bearer is how authentication guide of Anthropic
-##     sends API key, and `x-api-key` its legacy header
-##     (https://platform.claude.com/docs/en/manage-claude/authentication, read 2026-10-29).
+##     Cost: deadline that completes while client connects ends `send`.
+##     Yet request goes out once connection opens.
+##     Client cancels nothing, and closes no socket it has not opened.
+##   Service request waits for whole reply, not streamed.
+##   It waits on socket client opens with no TCP keep-alive and keeps private.
+##   So `send` cannot set it.
+##     Cost: connection network drops while model thinks loses answer service still bills.
+##     Record mode then writes nothing, so next run pays again.
+##     Streaming, which keeps bytes moving, is documented remedy, not taken.
+##   Credential goes as Bearer on service request alone, never on page.
+##   Its `$` is poisoned, so no report or exchange file can render it.
+##   Bearer is how authentication guide of Anthropic sends API key, and `x-api-key` its legacy
+##       header.
+##   Guide read 2026-10-29: https://platform.claude.com/docs/en/manage-claude/authentication.
 ##     Cost: service reading key from `x-api-key` alone answers 401.
-##   Exchange file is frame, then message of `exchanges.proto`, whose types `exchanges_schema.nim`
-##     declares; `protobuf_serialization` writes and reads message, since data one program writes
-##     and another reads is Protocol Buffers (CONTRIBUTOR.md, Data). Decoder reads message cut
-##     between two fields as fewer fields, so frame opens file, and reader checks it whole before
-##     any byte decodes: `LINE_FORMAT_EXCHANGE`, then length and checksum of message, four bytes
-##     each, least significant first, as protobuf lays out `fixed32`.
-##     Format line names format and version, and closes with line break: `head -n 1` prints it,
-##       and transfer rewriting line ends is refused there, naming carriage return.
+##   Exchange file is frame, then message of `exchanges.proto`.
+##   `exchanges_schema.nim` declares types of that message.
+##   Data one program writes and another reads is Protocol Buffers (CONTRIBUTOR.md, Data).
+##   So `protobuf_serialization` writes and reads message.
+##   Decoder reads message cut between two fields as fewer fields.
+##   So frame opens file, and reader checks it whole before any byte decodes.
+##   Frame is `LINE_FORMAT_EXCHANGE`, then length and checksum of message.
+##   Each takes four bytes, least significant first, as protobuf lays out `fixed32`.
+##     Format line names format and version, and closes with line break: `head -n 1` prints it.
+##     Transfer rewriting line ends is refused there, naming carriage return.
 ##     Reader takes format line of file written before project took name `rictadni` too
-##       (`LINES_FORMAT_READ`), and frame past it, as D1 on #946 ruled; writer writes new one alone.
+##         (`LINES_FORMAT_READ`).
+##     It takes frame past it too, both as D1 on #946 ruled; writer writes new one alone.
 ##     Length takes four bytes, as protobuf caps message at 2 GiB.
-##     Checksum is CRC-32C, Castagnoli polynomial of RFC 3720 section 12.1: it detects every run
-##       of up to 32 bits changed within message, and every odd count of bits, since `x + 1`
-##       divides its polynomial of 18 terms; test "each run of up to 32 bits, and each odd count
-##       of bits, changed within message is refused" of `test_exchanges.nim` holds both.
-##       Rejected: CRC-32 of IEEE 802.3, polynomial of 15 terms, which no `x + 1` divides, so odd
-##       count goes unguarded; SHA-256, which `sha256sum` checks by hand but standard library
-##       lacks, and whose strength buys nothing, since checksum carries no key; FNV-1a 64 of
-##       `stamp`, hash for names guaranteeing change of one byte alone, which would tie checksum
-##       to name of file.
-##     Cost: 28 bytes of frame on each file written, 33 on file of old line; person reads file
-##       through `protoc`, past frame.
-##   Message holds what `Exchange` holds, field for field. Label is `string`, which protobuf
-##     holds as well-formed UTF-8 alone, so `toBytes` repairs it by Table 3-7 of Unicode Standard,
-##     and reader refuses label that rule would repair, as `protoc` does: decoder of Nim takes
-##     surrogate and code point past U+10FFFF. Request and every field of reply are `bytes`, so
-##     any bytes read back; status reads from 0 to 999, three digits of status line, within which
-##     `send` gives 0 to 599.
+##     Checksum is CRC-32C, Castagnoli polynomial of RFC 3720 section 12.1.
+##     It detects every run of up to 32 bits changed within message, and every odd count of bits.
+##     Odd counts are caught since `x + 1` divides its polynomial of 18 terms.
+##     Test of `test_exchanges.nim` holds both.
+##     Test is "each run of up to 32 bits, and each odd count of bits, changed within message is
+##         refused".
+##       Rejected: CRC-32 of IEEE 802.3, polynomial of 15 terms, which no `x + 1` divides.
+##       So odd count goes unguarded.
+##       Rejected: SHA-256, which `sha256sum` checks by hand but standard library lacks.
+##       Its strength buys nothing, since checksum carries no key.
+##       Rejected: FNV-1a 64 of `stamp`, hash for names guaranteeing change of one byte alone.
+##       It would tie checksum to name of file.
+##     Cost: 28 bytes of frame on each file written, 33 on file of old line.
+##     Person reads file through `protoc`, past frame.
+##   Message holds what `Exchange` holds, field for field.
+##   Label is `string`, which protobuf holds as well-formed UTF-8 alone.
+##   So `toBytes` repairs it by Table 3-7 of Unicode Standard.
+##   Reader refuses label that rule would repair, as `protoc` does.
+##   Decoder of Nim takes surrogate and code point past U+10FFFF.
+##   Request and every field of reply are `bytes`, so any bytes read back.
+##   Status reads from 0 to 999, three digits of status line, within which `send` gives 0 to 599.
 ##     Field of newer version is skipped, as decoder skips unknown field, so older reader reads
 ##       newer file.
 ##     Cost: label of ill-formed bytes reads back repaired; record mode writes ASCII alone.
@@ -160,26 +195,32 @@
 ##     Sibling of `stamp` in `curator/audit/src/provenance.nim`, which project does not import
 ##     (Article II.9).
 ##     Rejected: `std/hashes`, whose values change between versions; `std/sha1`, deprecated.
-##     Cost: each exchange file of service holds whole request body, its system text and word list
-##       included, beside reply, where stamp alone would name it.
-##   Refusal of exchange file names part that fails, ending in value refused: first line of file
-##     at format line, count of bytes, checksum, error of decoder, label or status, never bytes of
-##     request or body. First line and label show each URL they name by scheme, host, port and
-##     path alone, wherever it stands (`dropSecretsText`): token in user part, query or fragment
-##     never reaches report, as test "refusal of malformed page exchange shows no user part, query
-##     or fragment of its URL" of `test_exchanges.nim` holds over each part and fault.
+##     Cost: each exchange file of service holds whole request body beside reply.
+##     That body includes its system text and word list.
+##     Stamp alone would name it instead.
+##   Refusal of exchange file names part that fails, ending in value refused.
+##   Value is first line of file at format line, count of bytes, or checksum.
+##   Or it is error of decoder, label or status, never bytes of request or body.
+##   First line and label show each URL they name by scheme, host, port and path alone.
+##   That holds wherever URL stands (`dropSecretsText`).
+##   So token in user part, query or fragment never reaches report.
+##   Test of `test_exchanges.nim` holds that over each part and fault.
+##   Test is "refusal of malformed page exchange shows no user part, query or fragment of its
+##       URL".
 ##     Cost: query of reference with no `//`, as of `mailto:`, is echoed whole.
-##   Client joins folded header lines by line break, so `send` unfolds each value, as RFC 7230
-##     section 3.2.4 asks of recipient. So every reply `send` gives records, and replay reads it
-##     back.
-##   Proxy follows curl: `https_proxy` then `HTTPS_PROXY` for https, `http_proxy` alone for
-##     http, `no_proxy` then `NO_PROXY` for bypass; loopback always goes direct. Value naming no
-##     port, or empty one, takes port 1080, as curl assumes, where client would dial 80; port is
-##     read as RFC 3986 section 3.2 splits it (`readPort`), since `parseUri` reads every colon
-##     after unclosed `[` into host, and value from which no port splits stays as written.
-##     Host is read without its one closing dot, as pin and dial read it, and as curl reads it
-##       against bypass list: `localhost.` is loopback, and entry `example.org` names
-##       `api.example.org.`.
+##   Client joins folded header lines by line break.
+##   So `send` unfolds each value, as RFC 7230 section 3.2.4 asks of recipient.
+##   So every reply `send` gives records, and replay reads it back.
+##   Proxy follows curl: `https_proxy` then `HTTPS_PROXY` for https, `http_proxy` alone for http.
+##     Bypass reads `no_proxy` then `NO_PROXY`; loopback always goes direct.
+##   Value naming no port, or empty one, takes port 1080, as curl assumes, where client would dial
+##       80.
+##   Port is read as RFC 3986 section 3.2 splits it (`readPort`).
+##   It is read so since `parseUri` reads every colon after unclosed `[` into host.
+##   Value from which no port splits stays as written.
+##     Host is read without its one closing dot, as pin and dial read it.
+##     Curl reads it so against bypass list too.
+##     `localhost.` is loopback, and entry `example.org` names `api.example.org.`.
 ##     Cost: bypass entry of address range is never matched, so such host goes through proxy.
 
 {.experimental: "strictFuncs".}
@@ -217,8 +258,8 @@ type  #  Define credential, exchange file, and outcome of each send and read.
   Exchange* = object  ## Define one exchange as file keeps it: origin, request and reply.
     label*: string  ## Hold origin: `recorded <date>`, or documented shape of reply.
     request*: string
-      ## Hold `GET <url>` of page, or `POST <endpoint>`, line break, then body of service, so
-      ##   exchange replays for its endpoint alone; no credential.
+      ## Hold `GET <url>` of page, or `POST <endpoint>`, line break, then body of service.
+      ##   So exchange replays for its endpoint alone; no credential.
     reply*: Reply  ## Hold reply as read.
 
   Recorded* = object  ## Define outcome of reading exchange file.
@@ -227,25 +268,27 @@ type  #  Define credential, exchange file, and outcome of each send and read.
       exchange*: Exchange  ## Hold exchange file holds.
     of false:
       problem*: string
-        ## Hold part that fails, ending in value refused, made printable; text echoed from file
-        ##   shows each URL it names by scheme, host, port and path alone, wherever it stands.
+        ## Hold part that fails, ending in value refused, made printable.
+        ##   Text echoed from file shows each URL it names by scheme, host, port and path alone.
+        ##   That holds wherever URL stands.
 
 const  #  Fix format of exchange file, its checksum, and rules of each request and reply.
   LINE_FORMAT_EXCHANGE = "rictadni exchange 2\n"
     ## Hold format line of exchange file written: format and version, then line break.
   LINES_FORMAT_READ = [LINE_FORMAT_EXCHANGE, "lojban_tagger exchange 2\n"]
-    ## Hold format lines reader takes: one written, and one of file written before rename (#946),
-    ##   whose frame past line is same; version 1, text in format of its own, is refused.
+    ## Hold format lines reader takes: one written, and one of file written before rename (#946).
+    ##   Frame past line of that file is same.
+    ##   Version 1, text in format of its own, is refused.
   AT_LENGTH = LINE_FORMAT_EXCHANGE.len
     ## Hold byte length of message opens at in file written, past format line.
   AT_CHECKSUM = AT_LENGTH + 4  ## Hold byte checksum of message opens at, past length.
   AT_MESSAGE = AT_CHECKSUM + 4  ## Hold byte message opens at, past checksum, i.e. bytes of frame.
   POLYNOMIAL_CHECKSUM = 0x82F6_3B78'u32
-    ## Hold polynomial of CRC-32C, i.e. `0x1EDC6F41` of RFC 3720 section 12.1, bits reversed, as
-    ##   checksum reads lowest bit of each byte first.
+    ## Hold polynomial of CRC-32C, i.e. `0x1EDC6F41` of RFC 3720 section 12.1, bits reversed.
+    ##   Checksum reads lowest bit of each byte first.
 
-  #  Hold remainder of each byte, lowest bit first, divided by `POLYNOMIAL_CHECKSUM`, i.e. table
-  #    that steps CRC-32C one byte at time.
+  #  Hold remainder of each byte, lowest bit first, divided by `POLYNOMIAL_CHECKSUM`.
+  #    It is table that steps CRC-32C one byte at time.
   LUT_REMAINDER_BY_BYTE = block:
     var lut: array[byte, uint32]
     for b in byte.low..byte.high:
@@ -267,8 +310,10 @@ const  #  Fix format of exchange file, its checksum, and rules of each request a
     ## Hold problem `send` gives for https URL with no context, whose host it cannot pin.
   PORT_CURL = "1080"  ## Hold port curl assumes where proxy string specifies none, as `proxy` gives.
   RULE_PORT* = "name port of one to five digits from 1 to 65535, or none"
-    ## Hold rule each problem of port states, as `isPort` holds it: of proxy here, and of URL
-    ##   argument and endpoint `app/suggester.nim` refuses where `isPortFaulty` holds.
+    ## Hold rule each problem of port states, as `isPort` holds it.
+    ##   Problem is that of proxy here.
+    ##   Or it is that of URL argument and endpoint `app/suggester.nim` refuses.
+    ##   That file refuses them where `isPortFaulty` holds.
 
 func `$`*(credential: Credential): string {.error:
     "Credential renders nowhere; `send` alone writes it, into `authorization` of request.".}
@@ -279,8 +324,8 @@ func `$`*(credential: Credential): string {.error:
 #[ Choices ]#
 
 func readCredential*(name, value: string; service: Service): Credentialed =
-  ## Read credential from value of variable `name`: trimmed; visible ASCII alone, so no line
-  ##   break splits header; opening of other service refused.
+  ## Read credential from value of variable `name`: trimmed.
+  ##   Visible ASCII alone, so no line break splits header; opening of other service refused.
   let trimmed = value.strip
   if trimmed.len == 0:
     return Credentialed(is_read: false, problem: "Credential should be set; got `` for `" &
@@ -298,17 +343,19 @@ func readCredential*(name, value: string; service: Service): Credentialed =
 
 
 func isPort(text: string): bool =
-  ## Test text is port client reaches as named: one to five digits from 1 to 65535, as RFC 6335
-  ##   section 6 ranges it; client reads larger number modulo 65536, so `65616` would reach 80.
+  ## Test text is port client reaches as named: one to five digits from 1 to 65535.
+  ##   That is range of RFC 6335 section 6.
+  ##   Client reads larger number modulo 65536, so `65616` would reach 80.
   ##   `RULE_PORT` words it for problems, so change to either checks other.
   text.len in 1..5 and text.allIt(it in Digits) and text.parseInt in 1..65_535
 
 
 func readPort(authority: string): Option[string] =
-  ## Read port of authority as RFC 3986 section 3.2 splits it, colon opening it included, empty
-  ##   where authority names none: past user part, which runs to last `@` and holds no bracket,
-  ##   and past host, IPv6 address in brackets or text to first colon holding no bracket; `none`
-  ##   where user part or host fails, so no port splits from authority.
+  ## Read port of authority as RFC 3986 section 3.2 splits it, colon opening it included.
+  ##   Empty where authority names none.
+  ##   Port stands past user part, which runs to last `@` and holds no bracket.
+  ##   It stands past host too: IPv6 address in brackets, or text to first colon holding no bracket.
+  ##   `none` where user part or host fails, so no port splits from authority.
   ##   Client of `std/uri` drops each bracket, so `[example.org]` would reach that name.
   ##   Brackets hold IPv6 address alone, as URL Standard of WHATWG reads host.
   ##     Cost: IPvFuture of RFC 3986 section 3.2.2, and zone of RFC 6874, are refused.
@@ -340,8 +387,8 @@ func isAuthority(text: string): bool =
 
 
 func isShapedURL*(text: string): bool =
-  ## Test text is shaped as URL `isURL` takes, authority aside: one token, scheme `http` or
-  ##   `https` in any case, then `//` and host `std/uri` reads.
+  ## Test text is shaped as URL `isURL` takes, authority aside.
+  ##   One token, scheme `http` or `https` in any case, then `//` and host `std/uri` reads.
   ##   Exported for `app/suggester.nim`, which takes such text as page, never as passage, and
   ##     refuses it where `isURL` does.
   if text.len == 0 or text.anyIt(it in Whitespace): return false
@@ -350,17 +397,19 @@ func isShapedURL*(text: string): bool =
 
 
 func isURL*(text: string): bool =
-  ## Test text is one http or https URL with host and no whitespace (`isShapedURL`), and
-  ##   authority `isAuthority` takes, so port of `isPort` or none, which `suggester` fetches.
+  ## Test text is one http or https URL with host and no whitespace (`isShapedURL`).
+  ##   Its authority is one `isAuthority` takes, so port of `isPort` or none.
+  ##   `suggester` fetches it.
   if not text.isShapedURL: return false
   let authority = text.toReference.authority
   authority.isSome and authority.get.isAuthority
 
 
 func isPortFaulty*(text: string): bool =
-  ## Test `isURL` refuses shaped text (`isShapedURL`) for its port alone: user part and host split
-  ##   as RFC 3986 section 3.2 splits them (`readPort`), and port after them fails `isPort`, so
-  ##   problem states `RULE_PORT` only where port is what fails.
+  ## Test `isURL` refuses shaped text (`isShapedURL`) for its port alone.
+  ##   User part and host split as RFC 3986 section 3.2 splits them (`readPort`).
+  ##   Port after them fails `isPort`.
+  ##   So problem states `RULE_PORT` only where port is what fails.
   ##   Exported for `app/suggester.nim`, which words refusal of URL argument and endpoint by it.
   if not text.isShapedURL: return false
   let port = text.toReference.authority.get("").readPort
@@ -408,11 +457,11 @@ func lookup(environment: openArray[(string, string)], names: openArray[string]):
 
 
 func proxy*(url: string, environment: openArray[(string, string)]): Option[string] =
-  ## Choose proxy for URL: https takes `https_proxy`, else `HTTPS_PROXY`; http takes
-  ##   `http_proxy` alone, as curl reads it; loopback and bypassed hosts go direct; `http://`
-  ##   added where value has no scheme, and port 1080 where authority names none as RFC 3986
-  ##   section 3.2 splits it (`readPort`), as curl assumes 1080 where proxy names no port, and
-  ##   client would dial 80.
+  ## Choose proxy for URL: https takes `https_proxy`, else `HTTPS_PROXY`.
+  ##   Http takes `http_proxy` alone, as curl reads it; loopback and bypassed hosts go direct.
+  ##   `http://` is added where value has no scheme.
+  ##   Port 1080 is added where authority names none as RFC 3986 section 3.2 splits it (`readPort`).
+  ##   Curl assumes 1080 where proxy names no port, and client would dial 80.
   ##   Authority from which no port splits is kept as written, so refusal of `send` names it.
   let
     uri = url.parseUri
@@ -434,14 +483,15 @@ func proxy*(url: string, environment: openArray[(string, string)]): Option[strin
 
 
 func removeDotSegments(path: string): string =
-  ## Remove segments `.` and `..` from path, i.e. remove_dot_segments of RFC 3986 section 5.2.4;
-  ##   branches run its steps `A` to `E` in order, input buffer being path from index `at`.
-  ##   No step copies rest of path, and step `C` scans back over segment it drops alone, so time
-  ##     grows linearly with path, which location of up to 1,000,000 bytes `send` reads may
-  ##     fill: measured 2026-10-29, release build on x86-64, location of 128 KiB of `/a`
-  ##     resolved within 5 ms.
-  ##   `/.` and `/..` closing path leave `/` as input, which step `E` moves to output, so branch
-  ##     adds it and ends.
+  ## Remove segments `.` and `..` from path, i.e. remove_dot_segments of RFC 3986 section 5.2.4.
+  ##   Branches run its steps `A` to `E` in order, input buffer being path from index `at`.
+  ##   No step copies rest of path, and step `C` scans back over segment it drops alone.
+  ##   So time grows linearly with path (expected from steps above; no test holds it).
+  ##     Location of up to 1,000,000 bytes `send` reads may fill path.
+  ##     Location of 128 KiB of `/a` resolved within 5 ms.
+  ##       Measured 2026-10-29, release build on x86-64.
+  ##   `/.` and `/..` closing path leave `/` as input, which step `E` moves to output.
+  ##   So branch adds it and ends.
   var at = 0
   while at < path.len:
     let count_left = path.len - at
@@ -474,8 +524,8 @@ func merge(base: Reference, path: string): string =
 
 
 func resolve(reference, base: Reference): Reference =
-  ## Resolve reference against base, i.e. T of RFC 3986 section 5.2.2, read strictly: reference
-  ##   holding scheme keeps it, even scheme of base.
+  ## Resolve reference against base, i.e. T of RFC 3986 section 5.2.2, read strictly.
+  ##   Reference holding scheme keeps it, even scheme of base.
   result = reference
   if reference.scheme.isSome or reference.authority.isSome:
     if reference.scheme.isNone: result.scheme = base.scheme
@@ -490,19 +540,21 @@ func resolve(reference, base: Reference): Reference =
 
 
 func lowercaseScheme(url: string): string =
-  ## Convert scheme of URL to lowercase as `toReference` splits it, as RFC 3986 section 6.2.2.1
-  ##   normalizes it, since section 3.1 compares scheme without case and client of `std/httpclient`
-  ##   compares it with case; rest of URL kept as written, since `toText` recomposes what
-  ##   `toReference` splits.
+  ## Convert scheme of URL to lowercase as `toReference` splits it.
+  ##   RFC 3986 section 6.2.2.1 normalizes it so.
+  ##   It converts since section 3.1 compares scheme without case, and client of `std/httpclient`
+  ##       with case.
+  ##   Rest of URL kept as written, since `toText` recomposes what `toReference` splits.
   var reference = url.toReference
   if reference.scheme.isSome: reference.scheme = some(reference.scheme.get.toLowerAscii)
   reference.toText
 
 
 func redirect*(url: string, reply: Reply): Option[string] =
-  ## Resolve URL redirect names, as RFC 3986 section 5.2 resolves location against `url`;
-  ##   `none` where status is no redirect, target is no http or https URL with host, holds
-  ##   whitespace or control character, or https falls to http; scheme of target lowercased.
+  ## Resolve URL redirect names, as RFC 3986 section 5.2 resolves location against `url`.
+  ##   `none` where status is no redirect, or target is no http or https URL with host.
+  ##   `none` too where target holds whitespace or control character, or https falls to http.
+  ##   Scheme of target lowercased.
   if reply.status notin STATUSES_REDIRECT or reply.location.len == 0: return none(string)
   let target = reply.location.strip.toReference.resolve(url.toReference).toText.lowercaseScheme
   if not target.isURL or target.find(Whitespace + CHARACTERS_CONTROL) >= 0: return none(string)
@@ -520,8 +572,8 @@ func stamp*(request: string): string =
 
 
 func requestService*(settings: Settings, body: string): string =
-  ## Build request of service exchange, which stamp names and exchange keeps: `POST` and
-  ##   endpoint, line break, then body, so exchange replays for its endpoint alone.
+  ## Build request of service exchange, which stamp names and exchange keeps.
+  ##   `POST` and endpoint, line break, then body, so exchange replays for its endpoint alone.
   ##   Exported for `app/suggester.nim` and `tools/examples.nim`, so each builds same request.
   "POST " & settings.endpoint & "\n" & body
 
@@ -540,9 +592,10 @@ func readFixed(bytes: string, at: int): uint32 =
 
 
 func checksum(message: openArray[char]): uint32 =
-  ## Compute CRC-32C of message, i.e. checksum of RFC 3720 section 12.1, which frame of exchange
-  ##   file holds: register opens with every bit set, steps one byte at time by
-  ##   `LUT_REMAINDER_BY_BYTE`, and closes inverted.
+  ## Compute CRC-32C of message, i.e. checksum of RFC 3720 section 12.1.
+  ##   Frame of exchange file holds it.
+  ##   Register opens with every bit set, steps one byte at time by `LUT_REMAINDER_BY_BYTE`.
+  ##   It closes inverted.
   var register = 0xFFFF_FFFF'u32
   for character in message:
     register = LUT_REMAINDER_BY_BYTE[byte(register and 0xFF) xor byte(character)] xor
@@ -562,8 +615,9 @@ func toText(field: openArray[byte]): string =
 
 
 func toMessage(exchange: Exchange): exchanges_schema.Exchange =
-  ## Build message of schema from exchange: label repaired to well-formed UTF-8, as `string` of
-  ##   protobuf holds it, and every other field byte for byte.
+  ## Build message of schema from exchange.
+  ##   Label repaired to well-formed UTF-8, as `string` of protobuf holds it.
+  ##   Every other field byte for byte.
   let reply = exchange.reply
   exchanges_schema.Exchange(
     label: repairEncoding(exchange.label).text,
@@ -597,19 +651,21 @@ func toExchange(message: exchanges_schema.Exchange): Exchange =
 
 
 func toBytes*(exchange: Exchange): string =
-  ## Render exchange as bytes of its file: format line, length and checksum of message, then
-  ##   message of `exchanges.proto`; label repaired to well-formed UTF-8, every other field byte
-  ##   for byte.
+  ## Render exchange as bytes of its file: format line, length and checksum of message.
+  ##   Then message of `exchanges.proto`.
+  ##   Label repaired to well-formed UTF-8, every other field byte for byte.
   let message = Protobuf.encode(exchange.toMessage).toText
   LINE_FORMAT_EXCHANGE & uint32(message.len).toFixed & message.checksum.toFixed & message
 
 
 func dropSecretsText(text: string): string =
-  ## Show each URL text names by scheme, host, port and path alone (`dropSecrets`), and every
-  ##   other byte as held: authority of URL opens at each `//`, and URL runs on to whitespace,
-  ##   control character or end of text, wherever it stands in line.
-  ##   `dropSecrets` of whole line splits it as one URL, so `:`, `/`, `?` or `#` standing before
-  ##     URL, as in binary bytes of message, would leave its user part whole.
+  ## Show each URL text names by scheme, host, port and path alone (`dropSecrets`).
+  ##   Show every other byte as held.
+  ##   Authority of URL opens at each `//`.
+  ##   URL runs on to whitespace, control character or end of text, wherever it stands in line.
+  ##   `dropSecrets` of whole line splits it as one URL.
+  ##   So `:`, `/`, `?` or `#` standing before URL would leave its user part whole.
+  ##   Binary bytes of message are one such case.
   var at = 0
   while at < text.len:
     let opening = text.find("//", at)
@@ -622,23 +678,26 @@ func dropSecretsText(text: string): string =
 
 
 func readExchange*(bytes: string): Recorded =
-  ## Read exchange file; refuse at first part that fails, naming it: format line, length and
-  ##   checksum of frame, before any byte decodes, then message, label and status.
+  ## Read exchange file; refuse at first part that fails, naming it.
+  ##   Parts are format line, length and checksum of frame, before any byte decodes.
+  ##   Then message, label and status.
   ##   Echo of format line and of label shows each URL it names by scheme, host, port and path
-  ##     alone (`dropSecretsText`), so token of page URL never reaches report; every other echo
-  ##     is count, checksum or error of decoder, never byte of request or body.
+  ##       alone (`dropSecretsText`).
+  ##   So token of page URL never reaches report.
+  ##   Every other echo is count, checksum or error of decoder, never byte of request or body.
 
   func refuse(problem: string): Recorded =
     ## Build outcome refusing file for problem.
     Recorded(is_read: false, problem: problem)
 
   func toEcho(text: string): string =
-    ## Show text as refusal echoes it: each URL by scheme, host, port and path alone
-    ##   (`dropSecretsText`), then made printable and cut.
+    ## Show text as refusal echoes it.
+    ##   Each URL shows by scheme, host, port and path alone (`dropSecretsText`).
+    ##   Then text is made printable and cut.
     text.dropSecretsText.toPrintable(RUNES_ANSWER_SHOWN)
 
-  # Check format line, then length and checksum of message, so no message cut or changed decodes;
-  #   frame past line opens where line read closes.
+  # Check format line, then length and checksum of message, so no message cut or changed decodes.
+  # Frame past line opens where line read closes.
   var at_length = 0  # Byte length of message opens at, past format line file opens with.
   for line in LINES_FORMAT_READ:
     if bytes.startsWith(line): at_length = line.len
@@ -700,14 +759,16 @@ when defined(ssl):
 
 
   proc pinHost(context: SslContext, host: string): bool =
-    ## Pin host on context, so each connection it opens next refuses certificate naming other
-    ##   host: name as name, address as address, other kind cleared; false where host is empty,
-    ##   whose pin checks nothing, opens with dot, which OpenSSL reads as any subdomain of rest,
-    ##   or where OpenSSL refuses it.
+    ## Pin host on context, so each connection it opens next refuses certificate naming other host.
+    ##   Name as name, address as address, other kind cleared.
+    ##   False where host is empty, whose pin checks nothing.
+    ##   False where host opens with dot, which OpenSSL reads as any subdomain of rest.
+    ##   False where OpenSSL refuses it.
     ##   Host `parseUri` gives holds no brackets, so IPv6 address reads as address.
-    ##   Name closing with dot pins without that one dot, as certificate names host without it;
-    ##     dot alone opens with dot too, so no pin is ever empty. Address closing with dot is
-    ##     refused: client dials address once dot drops, where name would pin.
+    ##   Name closing with dot pins without that one dot, as certificate names host without it.
+    ##   Dot alone opens with dot too, so no pin is ever empty.
+    ##   Address closing with dot is refused.
+    ##   Client dials address once dot drops, where name would pin.
     if host.len == 0 or host.startsWith('.'): return false
     let name = host.dropDotClosing
     if name != host and name.isIpAddress: return false
@@ -721,8 +782,8 @@ when defined(ssl):
 
 
 func unfold(text: string): string =
-  ## Unfold text onto one line: each line break, with spaces and tabs after it, becomes one space,
-  ##   as RFC 7230 section 3.2.4 replaces obs-fold of header value.
+  ## Unfold text onto one line: each line break, with spaces and tabs after it, becomes one space.
+  ##   RFC 7230 section 3.2.4 replaces obs-fold of header value so.
   var is_folding = false
   for character in text:
     if character == '\n':
@@ -772,30 +833,32 @@ proc send*(
   deadline: Future[void];
 ):
     Future[Sent] {.async.} =
-  ## Send one request, GET or POST where body holds text, through fresh client following no
-  ##   redirect; read body until `bytes_max`; end when `deadline` completes first.
+  ## Send one request, GET or POST where body holds text.
+  ##   Send it through fresh client following no redirect.
+  ##   Read body until `bytes_max`; end when `deadline` completes first.
   ##   URL holding whitespace or control character is refused, naming byte, and nothing is sent.
   ##   Deadline finished already sends nothing, since client still connecting would send later.
-  ##   Proxy URL sends nothing where any part below fails, problem naming first part failing, in
-  ##     this order, and no byte of user part:
-  ##     Host, none after `//`, problem echoing nothing;
-  ##     Scheme, other than `http` in any case;
-  ##     Character `@` past authority, which user part holding `/`, `?` or `#` unencoded leaves
-  ##       there, problem echoing nothing;
-  ##     Port `std/uri` reads, other than `isPort` takes where port splits from host, problem
-  ##       naming port as RFC 3986 section 3.2 splits it (`readPort`), never as joined;
-  ##     Authority `isAuthority` refuses, problem naming it past user part;
-  ##     User part, for https URL alone, since client repeats its login inside tunnel, problem
-  ##       naming host of proxy.
+  ##   Proxy URL sends nothing where any part below fails.
+  ##   Problem names first part failing, in this order, and no byte of user part:
+  ##     Host, none after `//`, problem echoing nothing.
+  ##     Scheme, other than `http` in any case.
+  ##     Character `@` past authority.
+  ##       User part holding `/`, `?` or `#` unencoded leaves it there, and problem echoes nothing.
+  ##     Port `std/uri` reads, other than `isPort` takes where port splits from host.
+  ##       Problem names port as RFC 3986 section 3.2 splits it (`readPort`), never as joined.
+  ##     Authority `isAuthority` refuses, problem naming it past user part.
+  ##     User part, for https URL alone, since client repeats its login inside tunnel.
+  ##       Problem names host of proxy.
   ##   Client sees scheme of URL and of proxy URL lowercased.
   ##   Client sees host of https URL without one dot closing it, as pin holds it.
-  ##   URL of scheme https pins its host on `context`, so certificate naming other host is
-  ##     refused; no context, or host TLS cannot pin, sends nothing.
+  ##   URL of scheme https pins its host on `context`, so certificate naming other host is refused.
+  ##   No context, or host TLS cannot pin, sends nothing.
   ##   Agent, encoding and bearer are its own, whatever caller headers name.
 
   proc race(a, b: FutureBase): Future[void] =
-    ## Complete future once `a` or `b` finishes, by `addCallback`, which keeps callbacks others
-    ##   put on either; `or` of `std/asyncdispatch` sets `callback=`, which clears them.
+    ## Complete future once `a` or `b` finishes, by `addCallback`.
+    ##   It keeps callbacks others put on either.
+    ##   `or` of `std/asyncdispatch` sets `callback=`, which clears them.
     let raced = newFuture[void]("race")
     for future in [a, b]:
       future.addCallback proc() =

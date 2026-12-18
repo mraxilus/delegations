@@ -1345,8 +1345,30 @@ the same tree.
 - Pure routines: 150 reports, by koch built at `0ca2555c` (2026-11-21). Of them, 49 make a `proc` a
   `func`: 33 in `pga_visualiser`, 13 in `dance_ontology` and 3 in `rictadni`. The ruling counts 22,
   as 16 and 6. The page names a short list of pure routines of the standard library, and does not
-  give it. So `TRANSFORMS` is the list of this rule. The cause of the difference is unmeasured
-  (`## Open questions`).
+  give it. So `TRANSFORMS` is the list of this rule. The cause of the difference stays open
+  (`## Open questions`), and the facts below bound it.
+  - The tree of the day of the ruling does not cause it. The three projects are the same at
+    `838611fd1`, the last `main` before the ruling, and at `16a573cc`, save each `PROVENANCE.md`.
+  - At `c8a7a413`, knoller gives 30, 13 and none, since `rictadni` is not in that tree. So that
+    tree explains at most 6 of the 27.
+  - No compiler that ran changes the count. Nim 2.2.12 and Nim 2.4.0 give the same 13 routines of
+    `dance_ontology` at `c8a7a413`. The pin of `pga_visualiser` there, `27763495b`, gives the same
+    reports as Nim 2.4.0.
+  - Of the 33 of `pga_visualiser`, 17 stand two blocks deep or more: in a `test`, in a routine, or
+    in a `suite` under `when`. The other 16 stand at module level or directly in a `suite`. At
+    `c8a7a413`, that split is 15 against 15.
+  - Strict funcs over the whole build refuses `design/reference_page.nim` of `dance_ontology` as
+    given, through its own `confirmedIn`. It refuses `tests/suites/test_suggestions.nim` of
+    `rictadni` through `toSchema` of a module that it imports. That removes 2 routines of
+    `dance_ontology` and 3 of `rictadni`, and none of `pga_visualiser`.
+  - `design/rig_view.nim` of `dance_ontology` imports `std/dom`, so it checks with the JavaScript
+    backend alone. Four routines of `simulation/answers.nim` call `doAssert`, and no other routine
+    of the standard library.
+  - Verified by hand, 2026-12-17, with knoller built at `0ca2555cc` and Nim 2.4.0. It read a
+    worktree of `16a573cc` with the checkouts of its locks, and one of `c8a7a413`. The checkout of
+    `replications` that the second took is not recorded.
+  - A second reader checked the figures of this record against the saved output. It ran the checks
+    of strict funcs and of the backend again.
 - The other 101 are of a `func` that points: 65 in `pga_benchmark`, 24 in `dance_ontology`, 11 in
   `rictadni` and 1 in `pga_visualiser`.
 - The ruling of 2026-11-20 keeps `mergeAllocations` of `pga_benchmark` a `proc`. Koch built at
@@ -1547,13 +1569,44 @@ plain. The message rule and the rename planner read literals so.
 ## Form
 
 **Each check of form reads text alone, so it serves every kind (`checkForm`).** A line holds no
-CR, no tab and no trailing whitespace, and at most 100 runes where a break can fix it. A file ends
-in exactly one newline, so an empty file breaks that rule too. The static pass of `curator/audit`
-runs these checks on every kind it reads, and the command line on each Nim file.
+CR, no tab and no trailing whitespace, and at most 100 visible characters where a break can fix
+it. A file ends in exactly one newline, so an empty file breaks that rule too. The static pass of
+`curator/audit` runs these checks on every kind it reads, and the command line on each Nim file.
 
 - Each finding names its rule: `trailing-whitespace`, `line-ending`, `tab`, `line-width` or
   `file-ending`. A fixer reaches trailing whitespace, the file ending, and a tab in a plain string.
 - Verified by `suites/test_form.nim`.
+
+**Width counts visible characters (`width` of `form.nim`), as the Architect asked on #1474.** A
+character is a rune with each mark after it. A mark is a combining mark, a variation selector, a
+skin tone or a tag (`isMark`). A joiner joins the rune after it, and two regional indicators make
+one flag. So `𝐦̂`, `☑️` and an emoji sequence each count one.
+
+- Each check and each fix of width takes this count, so a fix never writes a line that the check
+  reports for its width alone. The column of a report stays in runes (`placed`). That is intended:
+  no test holds it. A grep on 2026-12-18 found each comparison with `LINE_MAX` reading `width` or
+  `isWide`.
+- The report of a line that breaks after its operator still gives its count of runes, as its text
+  says. A test of `curator/audit` holds that text, and only the root curator writes there
+  (#1479).
+- A mark that opens a text opens no character. So the width of a text is the sum of the widths of
+  its pieces. That holds where no cut falls after a joiner or inside a pair of regional indicators.
+  The wrap of a call adds the widths token by token (`flatten` of `wrapping.nim`). No token of Nim
+  ends with a joiner or splits a flag, so the sum holds there.
+- A text counts no more characters than runes. So this count reports no line that a count of
+  runes passes.
+- Rejected: a count of runes. It counts `𝐦̂` as two, so a doc of 86 visible characters with 20
+  such marks reads as 106.
+- Rejected: a count of columns, where a wide character counts two. The Architect asked for the
+  characters that the hand types (#1474).
+- Verified by `suites/test_form.nim`, with each kind of mark and join. There a line of 100
+  characters passes, and a line of 101 reports at the column of character 101. Each holds a
+  combining mark, a variation selector or a sequence of joined runes. Verified by
+  `suites/test_sentences.nim` too, with a sentence of 100 characters and 101 runes.
+- Cost: a mark of another script, as a vowel sign of Devanagari, counts as a character of its own.
+  `isCombining` of `std/unicode` holds the combining blocks of Latin and of symbols alone.
+- Cost: a wide character, as a character of Han or an emoji, counts one, though a terminal gives
+  it two columns.
 
 **A trailing comment in Nim takes exactly two spaces before its marker (X.9).** The marker is the
 first `#` after the code of a line. The check reads it on the code-only view and on a
@@ -2778,8 +2831,8 @@ takes one report. The fix joins it into one interpolated literal.
   `$` gives its content. A plain
   literal joins as text, with each brace doubled. A backtick round a value stays (IV.4).
 - A wrap of literals whose joined line would not fit `LINE_MAX` passes, since X.1 lets a long
-  string break so. The fit counts runes alone, since the width check lets a line of one long
-  token stand. A wrap whose joined line fits is joined.
+  string break so. The fit counts visible characters alone (`width`), since the width check lets
+  a line of one long token stand. A wrap whose joined line fits is joined.
 - A value stays for hand, with its report, where it holds a quote, a brace, a backslash or a
   backtick. So does one that holds a line break or a colon outside brackets. So do a raw or long
   literal and a comment between two operands, and a concatenation whose joined line would not fit.
@@ -3237,6 +3290,20 @@ articles.
   the 14,101 docs of the tree at `815ec08c`, outside `ricysoho`. Each word that is common as a
   command stays on it. A scratch program read the seed on 2026-12-06, over the files that git
   lists.
+- Common English verbs widen the list, as the Architect asked on #1476. So a doc passes that opens
+  with a verb that no doc of the tree used, as `Borrow` or `Populate` do. The curator wrote them on
+  2026-12-18, from two sources. One is the first words of the docs of the standard library of Nim
+  2.4.4, with the ending of the third person cut. The other is common usage.
+- Each verb in `-ize` stands beside its twin in `-ise`, as `initialize` and `initialise`, since the
+  tree writes both spellings. `resize` has no twin, since `size` is no ending.
+- Rejected for the widening: a verb that opens a noun phrase in most of its docs, as for the seed.
+  In the docs of the standard library of Nim 2.4.4, `Slice` opens 8 of 8 so, and `Dereference` 2
+  of 2. In the docs of the tree at `815ec08c`, `Claim`, `Couple`, `Guide`, `Limit` and `Tie` open
+  noun phrases in most of theirs. A scratch program found these docs on 2026-12-18, and the
+  curator read each one by hand.
+- Rejected too: a verb that opens a noun or adjective phrase more often than a command in common
+  usage. `Stream`, `Coordinate`, `Mask`, `Lower` and `Empty` are such verbs. No doc of either
+  source opens with these words, so the curator judged each by hand, with no count.
 - Rejected: a word that opens a noun phrase in most of its docs. A doc that opens with such a word
   names a value. At `815ec08c`, `Help` does so in 37 of 41 docs, `Index` in 35 of 47 and `Seed`
   in 27 of 27. A scratch program counted them on 2026-12-06.
@@ -3258,6 +3325,8 @@ articles.
   the root.
 - Verified by `suites/test_verbs.nim`, `suites/test_parts.nim` and `suites/test_chain.nim`: the
   reader, and the rule with its word, its column in runes, its help and its mode.
+- Verified by `suites/test_verbs.nim`. The verbs of #1476 and each twin in `-ise` stand on the list
+  there, and each rejected word stays off it.
 - Cost: a word that is a verb and a noun passes as either, as `Name` or `Report`. Reading holds
   that it states a purpose.
 - Cost: a verb that is not on the list is reported. The list grows by a pull request of knoller.
@@ -3436,8 +3505,8 @@ ruled on #1235 (D5 b). The width is `LINE_MAX` of `form.nim`, the bound of a lin
   mark, then a capital, a digit, a backtick, a quote or `*`. An abbreviation ends none, as `e.g.`
   does not. A reference ends none, as `p. 55` and `et al. 2023` do not
   (`ABBREVIATIONS_REFERENCE`). A mark after a period ends none, so `0 .. 22` stays whole.
-- The width counts the runes of the joined text. The marker of the comment, the step and the
-  marker of a bullet stand aside.
+- The width counts the visible characters of the joined text (`width` of `form.nim`). The marker
+  of the comment, the step and the marker of a bullet stand aside.
 - A sentence passes where it fits once its longest code string is removed, as the Architect ruled
   on #1272 (D1 b). A code string is a span in backticks or a URL. So one code string may make a
   sentence long, as one token may make a line wide (`isUnbreakable`).
@@ -3904,10 +3973,24 @@ no text gives the reason (`checkSkips`).
   `tests/suites/test_scene.nim` and 3 in `tests/suites/test_share.nim`.
 - The 27 that pass stand under a gate around a whole suite. They are 19 in `test_orrery.nim`, 4 in
   `test_arenas_frame.nim` and 4 in `test_image.nim`, under `tests/suites`.
-- The ruling of rule 17 counts 17 places in `pga_visualiser`. Of them, 16 are a test under a
-  gate, and 1 is a skip. That skip gives its reason above the head of its branch, so it passes
-  here. So knoller reports one test more than the ruling counts. The cause of the difference is
-  unmeasured (`## Open questions`).
+- The ruling of rule 17 counts 17 reports in `pga_visualiser`, with the library at `3d9696e`
+  (#443, comment 6986984707). It says that 16 are tests under a bare `when not defined(js):`, and
+  names no gate for the 17th. Knoller gives 17 at `16a573cc`: those 16, and one test under
+  `when IS_SAMPLER_BUILT:`. So the counts agree, where the 17th report of the ruling is that test.
+- That test is `the sampler counts a loop of PGA calls as PGA's`, at line 153 of
+  `tests/suites/test_share.nim`. It stands under `when IS_SAMPLER_BUILT:`, inside
+  `when not defined(js):`, and its report names the inner gate. The constant is
+  `defined(linux) and compileOption("stacktrace")` (`src/desktop/sampler.nim:25`), so the test
+  leaves the run on each other build. Verified by `suites/test_skips.nim`, for the inner gate.
+- The tests of `pga_visualiser` are the same at `838611fd1`, the last `main` before the ruling,
+  and at `16a573cc`. At `c8a7a413`, knoller gives 16: 15 under `when not defined(js):`, and the
+  same test. So the 16 of the ruling under that gate fit the tree of its day, and not
+  `c8a7a413`.
+- Verified by hand with knoller built at `b0fdc772a`, 2026-12-17. In `pga_visualiser`, it ran
+  `knoller --check --rules:skip-reason --form:line tests`. It gives the 17 reports above at
+  `16a573cc`, and the 16 above at `c8a7a413`. At `b0fdc772a` it gives 19: 18 under
+  `when not defined(js):`, 16 of them in `test_scene.nim`, and the same test under
+  `when IS_SAMPLER_BUILT:`.
 - Cost: knoller reads the lines with a scanner, and never with a parser. A test reads from a line
   that opens with `test` and ends in `:`, and a line at its indent or shallower ends it. So a
   test on one line, as `test "a": skip()`, and a head as `test("a"):` are unread. A line of a
@@ -4231,8 +4314,17 @@ there is unverified.
 ## Open questions
 
 - Why does rule 11 make 49 routines a `func` where the ruling counts 22? `pga_visualiser` takes
-  33 against 16, and `dance_ontology` 13 against 6.
-- Why does rule 17 report one test more in `pga_visualiser` than the ruling counts?
+  33 against 16, and `dance_ontology` 13 against 6. The tree and the compiler do not explain it
+  (`## Pure routines`).
+  - Depth of nesting, strict funcs over the whole build, the backend and `doAssert` each fit a
+    part. They give 22 at `16a573cc`, but the page cites line 810 of `test_camera.nim`. Only
+    `c8a7a413` holds that line there (`## Names of a package`), and depth gives 15 on it.
+  - A second set gives 6 in `dance_ontology` with no strict funcs. A routine inside a routine
+    drops `facingNote`, and `doAssert` and the backend drop six more.
+  - The count of rule 17 fits the tree of the day of the ruling, and not `c8a7a413` (`## Skips`).
+    So the counts of #443 may not all read one tree.
+  - The 22 names of the page, or its short list, would decide it. Until one comes to light, the
+    question stays open.
 - Should the fast rules that ask the compiler where a file asks be expensive? That holds 1 s on
   each input, and takes these rules out of each default run. One such file takes the standard run
   of the library past 1 s (`## Classes of rules`).

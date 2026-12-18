@@ -75,7 +75,9 @@ const  #  TODO: Document.
       theme: "Game development across every other domain.",
     ),
   ]
-  PROJECTS_CURATOR* = ["assayer", "audit", "crier", "knoller", "portable_charter", "probe"]
+  PROJECTS_CURATOR* = [
+    "assayer", "audit", "bouncer", "crier", "knoller", "portable_charter", "probe"
+  ]
     ## List folders of curator projects, so `curator/<project>` reads as rest branch (#1248).
   CURATOR* = "curator"  ## Name root of curator projects; head of curator branches.
   CONTRIBUTOR* = "contributor"  ## Name root of domain folders; head of contributor branches.

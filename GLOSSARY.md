@@ -20,6 +20,12 @@ standard.
   at `rigidgeometricalgebra.org` and `conformalgeometricalgebra.org` expand them.
 - **NIF data format**, nim-lang, version 2027, at commit `a31513c6` of `nifspec`, 2026: `NIF`,
   from the title of `doc/nif-spec.md`. Nimony, the next compiler of Nim, holds its trees in it.
+- **RFC 9562**, IETF, Universally Unique IDentifiers (UUIDs), May 2024: `UUID` (section 4), and
+  the versions `UUIDv4`, `UUIDv5` and `UUIDv7` (sections 5.4, 5.5 and 5.7).
+- **TypeID specification**, Jetify, version 0.3.0 as read on 2026-12-17: `TypeID`, from the title
+  of `spec/README.md` at `github.com/jetify-com/typeid`. A TypeID is the prefix of its type, then
+  `_`, then a UUID in base32, as `user_01h455vb4pex5vsknk084sn02q`. A TypeID whose prefix is
+  empty holds the UUID alone.
 - **The Complete Lojban Language**, Logical Language Group, first edition 1997: `C` and `V`.
   `C` is a consonant, and `V` is a vowel other than `y` (4.1). The forms are `CVC`, `CCV`,
   `CVV`, `CVCC`, `CCVC`, `CVCCV` and `CCVCV` (4.4, 4.6). A `/` marks a medial pair that need

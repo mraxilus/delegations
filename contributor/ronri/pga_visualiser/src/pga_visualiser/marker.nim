@@ -1156,8 +1156,7 @@ func markerRails(
   ##       So camera restretching rails does not move comet, and pair cannot drift apart.
   ##     None leaves rails still.
   ##   None where line collapses to point on screen.
-  ##   Support and direction are placement's; each read in place (`placed.toward`), since
-  ##   `let` deep-copies on JS backend.
+  ##   Support and direction are placement's; each read in place (`placed.toward`).
   # Read support about view origin, and join eye with line through it.
   let
     anchor = placed.at.toView(scale.origin)

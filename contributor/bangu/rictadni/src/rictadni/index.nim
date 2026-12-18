@@ -1,22 +1,28 @@
 ## Hold tagged entities and their tags, and read and write them as one text file.
 ##
-##   File holds one header line, then one line per entity: name, tab, then each tag as tanru
-##     (`datni+vreji`), space apart. Entities sort by name, and tags keep order they were added.
+##   File holds one header line, then one line per entity.
+##   Each such line is name, tab, then each tag as tanru (`datni+vreji`), space apart.
+##   Entities sort by name, and tags keep order they were added.
 ##
 ##     `rictadni index 1`,
 ##     `notes/plan.md<TAB>notci datni+vreji`.
 ##
-##   Header names project; reader takes header of file written before project took name
-##     `rictadni` too (`HEADERS_INDEX_READ`), and writer writes new one alone, as D1 on #946 ruled.
-##   Tag is stored as tanru, never as lujvo spelling: tanru is what tag is (`tags.nim`), and it
-##     stays readable if scoring of 4.12 ever prefers other spelling.
+##   Header names project.
+##   Reader takes header of file written before project took name `rictadni` too
+##       (`HEADERS_INDEX_READ`).
+##   Writer writes new one alone, as D1 on #946 ruled.
+##   Tag is stored as tanru, never as lujvo spelling.
+##   Tanru is what tag is (`tags.nim`).
+##   It stays readable if scoring of 4.12 ever prefers other spelling.
 ##   Reader refuses whole file at first bad line, naming line and text, rather than keep part:
 ##     writer that kept part would drop rest of index on next write.
 ##   Name holds no tab, carriage return or line feed, and is otherwise any text: path, URL,
-##     title. Rejected: JSON, which Architect asked to stop defaulting to; line format is typed
-##     by its reader, which checks every tag against list.
-##   Cost: shell tool reads and writes whole file per command; `seq` and `string` serve it,
-##     which STYLE.md §4 admits for tool shell runs once. Lookup by name is binary search.
+##       title.
+##   Rejected: JSON, which Architect asked to stop defaulting to.
+##   Line format is typed by its reader, which checks every tag against list.
+##   Cost: shell tool reads and writes whole file per command.
+##   `seq` and `string` serve it, which STYLE.md §4 admits for tool shell runs once.
+##   Lookup by name is binary search.
 
 {.experimental: "strictFuncs".}
 
