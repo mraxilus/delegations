@@ -3471,6 +3471,21 @@ suiteInProc "Internal: Pages":
       check tag notin shell_html.toLowerAscii  # shell holds no skeleton, so none doubles
 
 
+  test "page holds no byte beyond ASCII, so it reads alike in any decoding, as #1481D8 asks":
+    let page = assemble(
+      "<title>@TITLE@</title><style>a::after { content: \" ↓\"; }</style>@BODY@" &
+        "<script>const dot = \"·\", letter = \"𝐆\";</script>",
+      "Layer · 𝐆",
+      "<p title=\"·\">Layer 0 · 𝐆</p>",
+      initTable[string, string](),
+    )
+    check page.allIt(ord(it) < 0x80)  # host read page as Latin-1 on #1481, though it says UTF-8
+    check "<title>Layer &#183; &#119814;</title>" in page  # title takes character reference
+    check "<p title=\"&#183;\">Layer 0 &#183; &#119814;</p>" in page  # so do text and attribute
+    check "content: \" \\002193 \"" in page  # style takes CSS escape, closed by space it eats
+    check "dot = \"\\u00B7\", letter = \"\\uD835\\uDC06\"" in page  # script takes UTF-16 units
+
+
   test "bold letter with bar mark is boxed with its mark, and tags, SVG and script pass as are":
 
     func stripped(html: string): string =
