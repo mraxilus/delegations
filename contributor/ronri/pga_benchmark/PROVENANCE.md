@@ -1387,11 +1387,11 @@ top, and each layer farther 12 px lower, since lanes come down from above.
 
 **Each layout orders the cards of each layer so that selections show the fewest crossings,** as the
 Architect ruled in #1481D10. Turns try each order of one layer with the others fixed, then of two
-neighbouring layers at once. A tie goes to the fewest cards out of number order, as in a gap, so
-number order stays where nothing crosses. Cards with the same bases and dependents draw alike, and
-keep number order among themselves. Columns and bands search apart, so one layer can stand in two
-orders. Rejected: one order for both layouts, which left 5 crossings at `cffae98ab`, and every
-order of each layer at once, 4320 orders on the page.
+neighbouring layers at once. A tie goes to the fewest cards out of number order, so number order
+stays where nothing crosses. Cards with the same bases and dependents draw alike, and keep number
+order among themselves. Columns and bands search apart, so one layer can stand in two orders.
+Rejected: one order for both layouts, which left 5 crossings, and a search of all layers at once,
+over 4320 orders (harness, 2026-12-18).
 
 **A crossing takes a gap in its horizontal line,** as on the Progress page, by #1481D5. A crossing
 counts between any two links, inside both pieces. Links that share a base or a card cross as any two
@@ -1410,21 +1410,20 @@ keep the left. Each gutter is 40 px, and the nearest lane stands 20 px from the 
 arrowhead has room to turn in.
 
 **A click on a card leaves the page still.** Each checkbox of the page has `display: none`. So a
-click on its label checks it, and moves no focus.
-
-The cost is that a reader on the keyboard can select no proposal, on the layers or in the table. A
-label takes no focus, and the one focusable part of a card is the link of its citation, which leaves
-the page.
+click on its label checks it, and moves no focus. The cost is that a reader on the keyboard can
+select no proposal, on the layers or in the table. A label takes no focus, and the one focusable
+part of a card is the link of its citation, which leaves the page.
 
 Rejected: a checkbox at opacity 0, which takes focus. Chromium 158 then scrolls to it under the
 table: 920 px at 1280 px wide, and 1181 to 2230 px at 390 px. Rejected: a fixed place for each
 checkbox, which Chromium 158 scrolls to 0 or 10 px from the top at 390 px (probes, 2026-12-18).
 
 Rejected: own links alone (`2c2f07bfa`), which hide the chain of #1481D1. Rejected by #1481D4: an
-entry and a head for each link (`6b9af1614`), so links into one card ran apart. Rejected by #1481D7:
-one head for every link into a card (`c65555002`), so a link that skips read as part of the layer
-before. Rejected: a trunk for each of its links under every selection (`866f0e308`), which split the
-lines out of one base. Rejected by #1481D1: every link drawn at rest, and sides by layer in bands.
+entry and an arrowhead for each link (`6b9af1614`), so links into one card ran apart. Rejected by
+#1481D7: one arrowhead for every link into a card (`c65555002`). A link that skips a layer then read
+as part of the layer before it. Rejected: a trunk for each of its links under every selection
+(`866f0e308`), which split the lines out of one base. Rejected by #1481D1: every link drawn at rest,
+and sides by layer in bands.
 
 Rejected: a graph in columns by depth with each arrow drawn at rest. Its edges crossed each other
 more as proposals grew. Rejected: a dot of colour for the family of each proposal. Each proposal
@@ -1443,8 +1442,9 @@ below, and in bands at 379 px and below.
 Costs:
 
 - The page carries each card twice, with one layout hidden. `build/proposals.html` grew from
-  6 655 536 bytes at `7f60146` to 6 813 381 bytes at `e03120d0a` (`ls -l`, 2026-12-18). Escapes
-  past ASCII add 37 069 bytes, as their count less the bytes of each character in UTF-8 gave.
+  6 655 536 bytes at `7f60146` to 6 813 381 bytes at `e03120d0a`, before its escapes past ASCII.
+  The escapes add 37 069 bytes, to 6 850 450 (`ls -l`, 2026-12-18). A count of each escape, less
+  the bytes of its character in UTF-8, gave their share.
 - A link that skips a layer runs in the gap under the row that it ends at, so it crosses no card.
   Two that skip into cards of one row share that height, and `drive` fails where they meet.
 - Lines in one gap stand 6 px apart, 4 px left of its middle. Past four, at 1127 px and below, the
@@ -1461,9 +1461,10 @@ Costs:
 - A card names its proposal by its directory, as `Basis set forms`, and its title on hover.
 - The search of order takes 6.2 to 6.7 s of each build of the page, over 14 undecided proposals.
   That is the debug build of `pages`, in three runs on 2026-12-18. Number order took 0.06 s.
-- At `89397b4b7`, no selection shows a crossing at 1280, 1128, 390 or 320 px. A script of
-  Playwright in scratch clicked each card alone and counted crossings shown, on 2026-12-18. A
-  crossing that no turn clears keeps its gap, near an elbow where 56 px between columns holds it.
+- No selection shows a crossing at `89397b4b7`, at 1280, 1128, 390 or 320 px, in Chromium 158. A
+  script of Playwright in scratch clicked each card alone and counted them, on 2026-12-18.
+- A crossing that only a change of three layers at once can clear stays, with its gap (unmeasured).
+  The Progress page keeps 40 units from each elbow, which a gap of 56 px cannot (expected).
 - An element names each link along any part of its stretch, so a read cannot tell its parts apart.
 
 **The card that opens each proposal page draws its neighbourhood in layers,** as the Architect
@@ -1483,14 +1484,12 @@ selection draws, its own links solid and the rest dashed. It holds one arrowhead
 one card from one layer, joined at their first exit. It holds a line and an arrowhead of its own for
 a link that skips.
 
-The suite also holds the order of each layer for fewest crossings in each layout, with its tie. It
-holds entries in the order that crosses no line. It holds one line out of a base where the other
-link of its trunk is not drawn. It holds each stretch and each joint drawn once, and a headed line
-short of its card. It holds the place of a trunk in its gap, a gap at a crossing, the sides by hops,
-and the neighbourhood with its chips.
-
-`drive` holds each card whole at each width, and holds what a click on each card draws (Render of
-layers).
+The suite also holds the order of fewest crossings in both layouts: its tie, its twins, and a turn
+of two layers. It holds entries in the order that crosses no line. It holds one line out of a base
+where the other link of its trunk is not drawn. It holds each stretch and each joint drawn once, and
+a headed line short of its card. It holds the place of a trunk in its gap, a gap at a crossing, the
+sides by hops, and the neighbourhood with its chips. `drive` holds each card whole at each width,
+and what a click on each card draws (Render of layers).
 
 ## Notes
 
