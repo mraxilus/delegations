@@ -1121,6 +1121,12 @@ func moveOriginViewInto*(camera: var Camera; eye: var Position; frame: var Frame
   ##     So eye keeps remainder world double cannot hold.
   ##   One lift, as `sight`: slide composes onto motion already lifted (counted by
   ##   `driveStanceReadOnce`).
+  ##   Slides by zero step too, where camera holds still.
+  ##     So still frame asks reference library what moving one asks; page is its benchmark.
+  ##     `counted.ts` holds library calls of still and turning frame equal.
+  ##     Zero step slides by identity motor, each of whose terms adds zero: eye keeps its value.
+  ##     Cost: one antiproduct and one carry of eye on each still frame.
+  ##       Rule against work for nobody (VII.3) would skip both.
   ##   Writes field by field, as each carry does: front-end moves it each frame.
   ##     Tuple returned or motor assigned is copy on JS backend.
   let motion = camera.motor.toMultivector
@@ -1129,10 +1135,7 @@ func moveOriginViewInto*(camera: var Camera; eye: var Position; frame: var Frame
     origin = camera.origin_view
     moved = eye.toWorld(origin)
     step = moved - origin
-  if step.x == 0.0 and step.y == 0.0 and step.z == 0.0:
-    motion.frameCarriedInto(frame)
-    return
-  let slid = wedgeDotAnti(motorSliding(toMultivector(-step)), motion)
+    slid = wedgeDotAnti(motorSliding(toMultivector(-step)), motion)
   slid.toMotorInto(camera.motor)
   camera.origin_view.setTo(moved)
   slid.eyeCarriedInto(eye)
