@@ -1,7 +1,7 @@
 ## Lay out undecided proposals in layers, then draw overview of all and neighbourhood of one.
-##   Layer of proposal is length of its longest path of undecided bases, so first layer is 0, as
-##     Architect ruled on #1481. Layer can merge once each layer before it has, and layers stand as
-##     columns, left to right. Row orders proposals of one layer by number.
+##   Layer of proposal is length of its longest path of undecided bases, so first layer is 0.
+##     Architect ruled so on #1481. Layer can merge once each layer before it has, and layers stand
+##     as columns, left to right. Row orders proposals of one layer by number.
 ##   Link joins base to proposal that builds on it. Link that longer chain implies is left out,
 ##     as P03 on P04, so figure draws each order once.
 ##   Overview, on Proposals page, draws no link at rest. Selected proposal draws its own links
