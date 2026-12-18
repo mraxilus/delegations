@@ -537,6 +537,34 @@ func toParagraphs*(text: string): seq[Slice[int]] =
   if first >= 0: result.add first..last
 
 
+func orderRead*(paragraphs: seq[Slice[int]], view: Slice[int]): seq[int] =
+  ## le porsi be lo nu le gunka cu tcidu ro ju'agri to `#1430` .e `#1457D4 a` toi
+  ##   .i ro ju'agri poi pa lerfu be ke'a cu zvati `view` cu lidne ta'i le porsi pe le selci'a
+  ##   .i ba bo ro drata ju'agri cu se tcidu ta'i le ni darno be ke'a bei `view`
+  ##   .i va'o lo nu re ju'agri cu mintu le ni darno kei le ju'agri poi cnita cu lidne
+  ##   .i ki'u bo le tcidu cu tcidu ta'i le porsi pe le selci'a
+  ##   .i se ki'u bo le gunka cu tcidu le jibni be le se viska pu lo nu le prenu cu muvdu le papri
+  ##   .i ro stuzi cu stuzi ta'i `UTF-16` gi'e vasru le fanmo
+  var above, below: seq[int]
+  for k, paragraph in paragraphs:
+    if paragraph.a <= view.b and paragraph.b >= view.a: result.add k
+    elif paragraph.b < view.a: above.add k
+    else: below.add k
+
+  # ro ju'agri poi gapru ja cnita cu se tcidu ta'i le ni darno
+  #   .i le liste pe `above` cu se porsi ta'i le selci'a gi'e se tcidu fi le romoi
+  var (up, down) = (above.high, 0)
+  while up >= 0 or down < below.len:
+    let is_below = up < 0 or (down < below.len and
+        paragraphs[below[down]].a - view.b <= view.a - paragraphs[above[up]].b)
+    if is_below:
+      result.add below[down]
+      inc down
+    else:
+      result.add above[up]
+      dec up
+
+
 func called*(
   language: Language, place: int, spoken: string, name: Option[string]
 ): Option[string] =
@@ -780,6 +808,14 @@ func openLine*(language: Language, count: int): string =
   ## le klani be lo jufra poi na mulno ne'i le sarji mu'u `2 unfinished`
   ##   .i ro ju'agri cu vasru pa jufra poi na mulno .a no da to `#1277D4` toi
   if language == Language.Lojban: $count & " na mulno" else: $count & " unfinished"
+
+
+func waitingLine*(language: Language, count: int): string =
+  ## le klani be lo ju'agri poi denpa lo nu le gunka cu tcidu mu'u `2 paragraphs to read`
+  ##   .i pa pagbu be lo se spuda cu jarco ri to `#1430` toi
+  if language == Language.Lojban: $count & " denpa"
+  elif count == 1: "1 paragraph to read"
+  else: $count & " paragraphs to read"
 
 
 func problemTitle*(language: Language, word: string, is_refused: bool): string =

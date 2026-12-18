@@ -78,7 +78,9 @@ const  # lo stodi pe le minde po'u `drive`
     ## lo datnyvau poi cmene `Chromium` poi seltro
   TIMEOUT_PAGE = initDuration(seconds = 300)
     ## le rairtei be pa nu cipra
-    ##   .i lo cipra poi fasnu ne'i lo tcidu be lo papri cu fasnu ze'a lo temci poi jibni `20 s`
+    ##   .i de'i `2026-12-18` pa papri poi temci `181 s` ne'i pa pruce po'o cu zmadu `300 s`
+    ##       ca lo nu `koch check` cu cipra ro drata ca le mintu temci
+    ##   .i se ki'u bo le cipra pe le selfi'i cu fasnu ne'i pa papri pe vo'a to `MODE_BOOK` toi
     ##   .i ro le cipra cu mulno
   ADDRESS_LOOPBACK = "127.0.0.1"
     ## le judri poi le samtci cu denpa lo nu cpedu bu'u ke'a ku'o zi'e noi no datskami cu ka'e klama
