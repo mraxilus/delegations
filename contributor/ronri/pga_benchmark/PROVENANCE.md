@@ -1321,13 +1321,17 @@ dashed.
 
 **No two links read as one line.** In columns, a link leaves its card 9 px over the middle, and
 enters 7 px under it. Links into one card stand 12 px apart, each with its own arrowhead. Links from
-above enter first, the bus nearest the card highest. Links from below enter after them, the bus
-nearest the card lowest. So no two links into one card cross.
+above enter first, bus nearest the card highest, and links from below after them, nearest lowest.
+So no two links into one card cross (intended). The suite holds one case, and no read checks
+crossings on the page.
 
-Each base owns a bus in its gap, and each link that skips a layer owns its bus in. In bands, each
-base takes its own lane on each side, apart from each base that one selection shows beside it.
-Bases take lanes from the bottom up, so a run nested in another stands nearer the cards and crosses
-none. `drive` holds the rule on the page (Render of pages).
+Each base owns a bus in its gap, and each link that skips a layer owns its bus in. In bands, a base
+takes its own lane on each side. It keeps apart from each base whose run one selection shows beside
+it, where the two runs overlap. Lanes stand 8 px apart. A link leaves 16 px above the bottom of its
+card, and links in enter from 16 px below the top, 9 px apart.
+
+Bases take lanes from the bottom up. So a run nested in another stands nearer the cards and crosses
+none (intended, as for entries). `drive` holds the rule of one line on the page (Render of pages).
 
 **In bands, the side of a link follows its hops from the selection,** as #1481D1 rules. Own links
 run down the left. Each other link of the chain runs at the left where its hops are odd, and at the
@@ -1348,12 +1352,10 @@ the table. It scrolls 920 px at 1280 px wide, and 1181 to 2230 px at 390 px. Rej
 position for each checkbox. Chromium 158 then scrolls the page at 390 px to 0 or 10 px from its top,
 as if the box stood there. Probes by hand gave each figure on 2026-12-18.
 
-Rejected: own links alone, as the figure drew them at `2c2f07bfa`. The Architect asked for the
-whole chain back, with its arrows fixed, on #1481. Rejected: the chain in shared lanes and entries,
-as at `da31aee`. Two links into one card entered at one height, under one arrowhead, and the
-Architect found the overlap confusing on #1481. Rejected: every link drawn at rest, one arrowhead
-for each card, and sides by layer in bands. Mock-ups of each went to the Architect on #1481, who
-chose the chain, an arrowhead for each link, and sides by hops.
+Rejected: own links alone (`2c2f07bfa`), which hide the chain that #1481D1 asks for. Rejected: the
+chain in shared lanes and entries (`da31aee`). There two links into one card enter at one height
+under one arrowhead, and read as one line. Rejected, by #1481D1: every link drawn at rest, one
+arrowhead for each card, and sides by layer in bands.
 
 Rejected: a graph in columns by depth with each arrow drawn at rest. Its edges crossed each other
 more as proposals grew. Rejected: a dot of colour for the family of each proposal. Each proposal
@@ -1372,19 +1374,19 @@ below, and in bands at 379 px and below.
 Costs:
 
 - The page carries each card twice, with one layout hidden. `build/proposals.html` grew from
-  6 655 536 bytes at `7f60146` to 6 796 158 bytes at `0ba20249a`. It held 6 820 186 bytes at
-  `020de7362`, by `ls -l` on 2026-12-18.
+  6 655 536 bytes at `7f60146` to 6 796 158 bytes at `0ba20249a`, by `ls -l` on 2026-12-18.
 - A link that skips a layer runs in the gap under the row that it ends at, so it crosses no card.
   Two that skip into cards of one row share that height, and `drive` fails where they meet. Buses
   in one gap stand 6 px apart. Past five, at 1127 px and below, the outer buses reach the cards, as
   the arithmetic of `offsetsBus` gives.
 - Past three links into one card, its top entry nears the height where the card left of it leaves.
-  P08 and P10 take two each, the most of any card now.
 - Each gutter of the bands holds three lanes. Past three, bases share the outer lane, and `drive`
-  fails where their links meet. The page built at `020de7362` uses two on each side.
-- The gutters take 80 px of width from the cards at 860 px and below, where they took 64 px. At
-  320 px the chip of P03 wraps to two lines, and fits its card of 94 px.
-- Bands draw a link a second time, at the right, where a selection needs it there.
+  fails where their links meet. The page at `020de7362` uses two on each side, by a read of the
+  lanes of `build/proposals.html` on 2026-12-18.
+- The gutters take 80 px of width from the cards at 860 px and below. Each card still fits at
+  320 px, as `drive` read at `020de7362`.
+- Bands draw a link a second time, at the right, where a selection needs it there. The size that
+  this adds to the page is unmeasured.
 - A card names its proposal by its directory, as `Basis set forms`. The whole title shows on
   hover.
 
@@ -1400,10 +1402,10 @@ codes it clips, as the width of a code against the narrowest card gives (expecte
 `drive` says so where a page holds such a chip.
 
 Verified by `test_rga4d.nim` and the other stubs, suite `Internal: Proposal list`. It holds the
-layers and the links that it keeps, the cards of both layouts, and the chain that each selection
-draws. It holds the entries and lanes of links into one card, the sides by hops, and the
-neighbourhood with its chips. `drive` holds each card whole at each width, and holds what a click on
-each card draws (Render of pages).
+layers and the links that it keeps, and the cards of both layouts. It holds the chain that a
+selection draws, its own links solid and the rest dashed. It holds the entries and lanes of links
+into one card, the sides by hops, and the neighbourhood with its chips. `drive` holds each card
+whole at each width, and holds what a click on each card draws (Render of pages).
 
 ## Notes
 
@@ -1692,12 +1694,12 @@ two widths. A layout that a new `@media` rule adds between them goes unclicked.
 The harness writes each card whose click scrolls the page by more than 0.5 px into
 `build/picked.json`. It also writes each card whose selection shows a piece of a link outside its
 chain. A piece is outside the chain where neither its `data-solid` nor its `data-dashed` names the
-card. It also writes each card whose selection hides a piece that either names it in. It reads no
-piece of a layout that `@media` hides.
+card. It also writes each card whose selection hides a piece whose `data-solid` or `data-dashed`
+names it. It reads no piece of a layout that `@media` hides.
 
-It also writes each card whose selection runs links of two sources along one line. Each piece
-names its link in `data-link`, base first. Two pieces run along one line where both run one way,
-their axes within 1.5 px and their ends closer than 12 px. Links of one source share their trunk by
+It also writes each card whose selection runs links of two sources along one line. Each piece names
+its link in `data-link`, base first. Two pieces run along one line where both run one way with axes
+within 1.5 px, and their spans meet or stand within 12 px. Links of one source share their trunk by
 design, so the read leaves those pairs out. The 12 px is intended, and not measured: past it, the
 turn of either piece shows between them. `render.nim` turns each fault into a finding at its page:
 
@@ -1720,10 +1722,10 @@ Verified by `drive` at `020de7362`, in Chromium 158.0.8127.88 on 2026-12-18. It 
 at 1128 and 320 px, and no page raised one. The control raised its four faults at both widths, and
 the card `kept` raised none.
 
-The read finds each fault that it holds, at five widths too. At `55037a6b9`, which keeps each
-checkbox at opacity 0, it raises each of the 14 cards at each width, 897 to 2482 px. At `97c3cd10e`,
-where two links entered one card at one height, the read of pairs raised P08 and P10. Each held
-1 pair at 1128 px and 2 pairs at 320 px. Each ran through `drive` on 2026-12-18.
+At `55037a6b9`, with each checkbox at opacity 0, the read of scrolls raises all 14 cards at five
+widths, by 897 to 2482 px. At `97c3cd10e`, where two links entered one card at one height, the read
+of pairs raised P08 and P10. Each held 1 pair at 1128 px and 2 at 320 px. Each ran through `drive`
+on 2026-12-18. Its control card alone holds the read of pieces outside the chain.
 
 Costs: the read of blocks and the collector read one viewport, the default of Playwright. So a
 string, a stack or a block that `@media` changes at another width is unread there. The harness
