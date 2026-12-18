@@ -307,18 +307,48 @@ func lineThought(kind = "thinking"): string =
   }}) & "\n"
 
 
-func linesAgent(kind: string, description = "Do the work"): string =
+func lineAgent(kind, description, id: string): string =
+  ## Write transcript line of `Agent` call of kind under id, as harness writes it before result.
+  $(%*{"type": "assistant", "message": {"content": [{
+    "type": "tool_use", "id": id, "name": "Agent",
+    "input": {"subagent_type": kind, "description": description, "prompt": "Do it."},
+  }], "stop_reason": "tool_use"}}) & "\n"
+
+
+func linesAgent(kind: string; description = "Do the work"; id = ""): string =
   ## Write transcript lines of `Agent` call of kind and its launch notice.
   ##   Notice arrives as user entry, as harness writes call it runs in background.
+  ##   Call takes id `toolu_<kind>` where none is given.
   let
-    call = %*{"type": "assistant", "message": {"content": [{
-      "type": "tool_use", "id": "toolu_" & kind, "name": "Agent",
-      "input": {"subagent_type": kind, "description": description, "prompt": "Do it."},
-    }], "stop_reason": "tool_use"}}
+    id_call = if id.len > 0: id else: "toolu_" & kind
     answer = %*{"type": "user", "message": {"content": [{
-      "type": "tool_result", "tool_use_id": "toolu_" & kind, "content": "Async agent launched.",
+      "type": "tool_result", "tool_use_id": id_call, "content": "Async agent launched.",
     }]}, "toolUseResult": {"status": "async_launched", "agentId": "a" & kind}}
-  $call & "\n" & $answer & "\n"
+  lineAgent(kind, description, id_call) & $answer & "\n"
+
+
+func linesRefused(kind: string, description = "Do the work"): string =
+  ## Write transcript lines of `Agent` call of kind that hook `agent` refused, and its error result.
+  ##   Result entry of its own holds error of hook and no `agentId`.
+  ##     Claude Code 2.1.352 wrote it so in probe on #1501.
+  let
+    id = "toolu_refused_" & kind
+    error = "PreToolUse:Agent hook error: [command hook]: Refused by probe.\n"
+    answer = %*{"type": "user", "message": {"content": [{
+      "type": "tool_result", "tool_use_id": id, "content": error, "is_error": true,
+    }]}, "toolUseResult": "Error: " & error}
+  lineAgent(kind, description, id) & $answer & "\n"
+
+
+proc withIds(transcript: string): string =
+  ## Write transcript with id of its own in `message` of each assistant entry, as harness writes it.
+  ##   Fixtures above write none, and `turnsModel` ends turn by id.
+  let lines = transcript.splitLines
+  for k, line in lines:
+    if line.strip.len == 0: continue
+    let entry = line.parseJson
+    if entry{"type"}.getStr == "assistant": entry["message"]["id"] = %("msg_" & $k)
+    result.add $entry & "\n"
 
 
 func lineHandback(name: string, agent = "a1", is_handback = true): string =
@@ -3000,6 +3030,18 @@ suite "Hooks":
     check runHook(root, toolchain, "path") == "built from b"
     check readFile(toolchain / "builds.log").countLines == built + 3  # crier source moved key
 
+    # Bouncer, which checker imports by path for TypeIDs of log of claims, comes after crier.
+    root.writeInto("curator/crier/crier.nimble", "requires \"nim == 0.0.1\"\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(curator): nimble file of crier'")
+    check runHook(root, toolchain, "path") == "built from b"
+    check readFile(toolchain / "builds.log").countLines == built + 4  # crier nimble moved key
+    root.writeInto("curator/bouncer/src/bouncer.nim", "discard\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(curator): source of bouncer'")
+    check runHook(root, toolchain, "path") == "built from b"
+    check readFile(toolchain / "builds.log").countLines == built + 5  # bouncer source moved key
+
 
   test "each hook that sees moment of skill names that skill (D2 a of #870)":
     # Description of skill leaves model to notice moment; hook sees it, so names skill.
@@ -3379,6 +3421,69 @@ suite "Hooks":
     # Call of earlier turn was held at its own stop.
     check blocksHeld(asked & read & wake & linesAgent("builder") & started &
       lineUser("Thanks.", "human") & lineSaid("Noted.")).len == 0
+
+
+  test "call about to run is held as stop holds it, and refused before it runs (#1501)":
+    # Hook `agent` runs rule of stop before call, so miss that transcript shows never runs.
+    #   Claude Code 2.1.352 writes no entry of call before its hook runs, so `checkAgent` adds one.
+    let
+      asked = lineUser("Build the check.", "human")
+      read = lineSaid("Read.")
+      wake = lineUser("<task-notification>timer</task-notification>", "task-notification")
+      started = lineSaid("Started.")
+      input = %*{"subagent_type": "builder", "description": "Build it", "prompt": "Do it."}
+
+    # Verdict before call is verdict of stop after it, for each layout stop holds above.
+    #   Stop names each call of turn, so law reads its finding of call under test alone.
+    #   Help names way out, and it alone stands apart.
+    #   Each layout runs again with id in each message, as harness writes it, since turn ends by id.
+    const count_refused = 28  # layouts that refuse, of 90, so law is no pass alone
+    let prefixes = [
+      asked & lineSaid(PREDICTION) & wake,  # block of turn before
+      asked & read & wake,  # no block
+      asked & read & wake & lineSaid(PREDICTION, "tool_use"),  # block in turn of call
+      asked & read & wake & lineThought(),  # thinking alone before call
+      asked & lineSaid(predicting("reviewer")) & wake,  # block of other kind
+      asked & lineSaid(PREDICTION) & wake & linesAgent("builder", "First"),  # block taken
+      asked & lineSaid(PREDICTION) & wake & lineSaid("Waiting.") & wake,  # block two turns back
+      asked & linesAgent("web-fetch") & lineSaid(PREDICTION) & wake,  # block in turn of web-fetch
+      asked & lineSaid(PREDICTION) & wake & linesAgent("reviewer", "Review it"),  # other unserved
+    ]
+    var refused = 0
+    for has_ids in [false, true]:
+      for prefix in prefixes:
+        for kind in ["builder", "reviewer", "critic", "resolver", "general-purpose"]:
+          let
+            call = %*{"subagent_type": kind, "description": "Build it", "prompt": "Do it."}
+            ran = prefix & linesAgent(kind, "Build it", "toolu_next") & started
+            before = checkAgent(if has_ids: prefix.withIds else: prefix, "toolu_next", call, KINDS)
+            after = (if has_ids: ran.withIds else: ran).parseTurn.subagents.checkBlocks(KINDS)
+              .filterIt("call `Build it`" in it.message)
+          check before.mapIt(it.message) == after.mapIt(it.message)
+          check before.allIt(it.help == HELP_AGENT)
+          if before.len > 0: inc refused
+    check refused == count_refused
+
+    # Refusal names call as stop does, and its line ends with way out.
+    #   Way out names timer, since turn that ends with block wakes on nothing else (GUIDE.md).
+    check checkAgent(asked & lineSaid(PREDICTION) & wake, "toolu_next", input, KINDS).len == 0
+    check checkAgent(asked & read & wake, "toolu_next", input, KINDS).messages ==
+      @[refusalCall("builder", "Build it") & "; help: start short background timer, end this " &
+        "turn with block as its last message, then call again when timer wakes next turn"]
+
+    # Transcript that holds call already keeps it, so call takes one block and no second.
+    check checkAgent(asked & lineSaid(PREDICTION) & wake & lineAgent("builder", "Build it",
+      "toolu_next"), "toolu_next", input, KINDS).len == 0
+
+    # Call with no id passes, as stop holds it after it ran.
+    check checkAgent(asked & read & wake, "", input, KINDS).len == 0
+
+    # Refused call drops out at stop, so block that turn ends with serves call of next turn.
+    let ended = asked & read & wake & linesRefused("builder", "Build it") & lineSaid(PREDICTION)
+    check blocksHeld(ended).len == 0
+    check checkAgent(ended & wake, "toolu_next", input, KINDS).len == 0
+    check blocksHeld(ended & wake & linesAgent("builder", "Build it", "toolu_next") & started)
+      .len == 0
 
 
   test "block serves later call across turns that start no subagent (D1 c of #969)":

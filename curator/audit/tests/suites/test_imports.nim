@@ -121,7 +121,8 @@ suite "Imports by path":
       entry(SOURCE_CHECKER & "/probing.nim", "import ../../probe/src/probe\n"),
       entry("koch.nim", "import ./curator/audit/src/audit\nimport ./curator/probe/src/probe\n"),
     ]
-    check PROJECTS_CHECKER == @[DIRECTORY_DRIVER, DIRECTORY_KNOLLER, DIRECTORY_CRIER]
+    check PROJECTS_CHECKER ==
+      @[DIRECTORY_DRIVER, DIRECTORY_KNOLLER, DIRECTORY_CRIER, DIRECTORY_BOUNCER]
     check tree.found == @[(SOURCE_CHECKER & "/probing.nim", 1)]  # `koch.nim` is in no project
     check tree.checkImportsProject[0].brief.endsWith("got `" & PROBE & "`" & HELP)
     check tree.checkImportsProject.anyIt(it.rule == "koch.project-import")

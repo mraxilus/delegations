@@ -19,8 +19,9 @@ import ./fixtures
 const  #  TODO: Document.
   KINDS = ["builder", "critic", "resolver", "reviewer"]
     ## List kinds templates of scratch root name.
-  DELEGATE = "s1"  ## Name delegate by `sessionId` of each entry of reflection.
-  UUID = "u9"  ## Name `uuid` of entry of reflection.
+  UUID_DELEGATE = "06f787d6-e4d8-50f2-be13-7dd6e7b6391d"
+    ## Name delegate by `sessionId` of each entry of reflection: UUIDv5, as harness writes it.
+  UUID_ENTRY = "c9df8686-c1c7-4069-8bd0-556fe7a6f9da"  ## Name `uuid` of entry of reflection.
   STAMP = "2026-11-20T11:57:03.512Z"  ## Hold `timestamp` of entry of reflection.
   MODEL = "model-a"  ## Name model result of each call names, unless test names other.
   PROJECT = "contributor/bangu/rictadni"  ## Name project rows of `BRANCH` belong to.
@@ -170,6 +171,32 @@ const  #  TODO: Document.
     ## Hold reflection on `PREDICTION_TABLE`, each result as `REFLECTION_BULLETS` gives it.
 
 
+func uuidEntry(n: int): string =
+  ## Name `uuid` of entry `n` of transcript: UUIDv4 whose last group holds `n`.
+  "00000000-0000-4000-8000-" & align($n, 12, '0')
+
+
+func idDelegate(): TypeId[Delegate] =
+  ## Name `UUID_DELEGATE` as TypeID of its type, as row holds it.
+  TypeId[Delegate](uuid: UUID_DELEGATE.toUuid.get)
+
+
+func idEntry(text: string): TypeId[EntryTranscript] =
+  ## Name entry of `uuid` text as TypeID of its type, as row holds it.
+  TypeId[EntryTranscript](uuid: text.toUuid.get)
+
+
+func lineEarlier(claim: Claim): string =
+  ## Write row of claim in earlier form: bare delegate, with key and address stored (#1442).
+  ##   Form stands before `result`, where `claims.proto` placed both fields.
+  claim.lineClaim
+    .replace("delegate: \"" & $claim.delegate & "\"", "delegate: \"" & $claim.delegate.uuid & "\"")
+    .replace(" entry: \"" & $claim.entry & "\" row: " & $claim.row & " position: " &
+      $claim.position, "")
+    .replace(" result: ", " address: \"" & claim.address & "\" key: \"" & claim.key &
+      "\" result: ")
+
+
 func lineUser(text, kind: string): string =
   ## Write transcript line of user entry holding text, from origin of kind.
   $(%*{"type": "user", "origin": {"kind": kind}, "message": {"content": text}}) & "\n"
@@ -177,10 +204,9 @@ func lineUser(text, kind: string): string =
 
 func lineSaid(text: string, uuid = ""): string =
   ## Write transcript line of assistant entry holding text that ends model turn.
-  ##   Line is entry of delegate `DELEGATE` at `STAMP`, with uuid.
-  $(%*{"type": "assistant", "uuid": uuid, "timestamp": STAMP, "sessionId": DELEGATE, "message": {
-    "content": [{"type": "text", "text": text}], "stop_reason": "end_turn",
-  }}) & "\n"
+  ##   Line is entry of delegate `UUID_DELEGATE` at `STAMP`, with uuid.
+  $(%*{"type": "assistant", "uuid": uuid, "timestamp": STAMP, "sessionId": UUID_DELEGATE,
+    "message": {"content": [{"type": "text", "text": text}], "stop_reason": "end_turn"}}) & "\n"
 
 
 func lineFeedback(text: string): string =
@@ -221,7 +247,8 @@ func linesAgent(kind: string; effort = ""; id = ""; model = ""; resolved = MODEL
 func linesCalling(text, kind, effort, id: string): string =
   ## Write transcript lines of one assistant entry holding text, then `Agent` call of kind.
   ##   Call stands in same message, and its launch notice and text that ends model turn follow.
-  let entry = %*{"type": "assistant", "uuid": UUID, "timestamp": STAMP, "sessionId": DELEGATE,
+  let entry = %*{"type": "assistant", "uuid": UUID_ENTRY, "timestamp": STAMP,
+    "sessionId": UUID_DELEGATE,
     "message": {"content": [
       {"type": "text", "text": text},
       {"type": "tool_use", "id": id, "name": "Agent", "input": inputAgent(kind, effort, "")},
@@ -245,7 +272,8 @@ func linesPredicted(prediction, kind: string; effort = ""; id = ""; model = ""):
 func transcriptOne(prediction, kind, reflection: string): string =
   ## Write transcript of one call of kind, with block prediction in turn of its own.
   ##   Reflection then stands in last turn.
-  lineUser("Do the work.", "human") & linesPredicted(prediction, kind) & lineSaid(reflection, UUID)
+  lineUser("Do the work.", "human") & linesPredicted(prediction, kind) &
+    lineSaid(reflection, UUID_ENTRY)
 
 
 func transcript(reflection = REFLECTION): string =
@@ -253,7 +281,7 @@ func transcript(reflection = REFLECTION): string =
   ##   Reflection then stands in last turn.
   lineUser("Review the diff.", "human") &
     linesPredicted(PREDICTION_REVIEWER, "reviewer", "medium") &
-    linesPredicted(PREDICTION_CRITIC, "critic") & lineSaid(reflection, UUID)
+    linesPredicted(PREDICTION_CRITIC, "critic") & lineSaid(reflection, UUID_ENTRY)
 
 
 proc claimsRead(text: string; is_reply = false): seq[Claim] =
@@ -264,9 +292,10 @@ proc claimsRead(text: string; is_reply = false): seq[Claim] =
 
 proc rowKind(kind: string, n: int): string =
   ## Render row `n` of first claim of transcript under kind, one line of log, key unique to `n`.
+  ##   Position `n` makes key unique, since reader derives key from fields (#1442).
   var each = transcript().claimsRead[0]
   each.kind = kind
-  each.key = &"{each.key}/{n}"
+  each.position = n
   each.lineClaim & "\n"
 
 
@@ -322,7 +351,7 @@ func fieldsMessage(schema, message: string; label = ""): seq[string] =
       is_inside = true
     elif is_inside and row.startsWith("}"):
       break
-    elif is_inside and row.len > 0 and not row.startsWith("//"):
+    elif is_inside and row.len > 0 and not row.startsWith("//") and not row.startsWith("reserved"):
       let
         words = row.split({' ', '='}).filterIt(it.len > 0)
         at = (if words[0] in ["optional", "repeated"]: 2 else: 1)
@@ -378,7 +407,7 @@ suite "Log of claims":
     ]
     let first = claims[0]
     check first.date == "2026-11-20"
-    check first.delegate == DELEGATE
+    check first.delegate == idDelegate()
     check first.project == PROJECT
     check (first.kind, first.call) == ("reviewer", "toolu_reviewer")
     check first.model == ""  # `D1 b` of #1025: row names no model
@@ -386,8 +415,9 @@ suite "Log of claims":
     check first.confidence == 0.7
     check first.state == State.Hit
     check (first.tokens, first.cost) == (170_000, 1.1)
-    check first.address == DELEGATE & "/" & UUID & "/1"
-    check first.key == DELEGATE & "/toolu_reviewer/1/STATE_HIT"
+    check (first.entry, first.row, first.position) == (idEntry(UUID_ENTRY), 1, 1)
+    check first.address == UUID_DELEGATE & "/" & UUID_ENTRY & "/1"
+    check first.key == UUID_DELEGATE & "/toolu_reviewer/1/STATE_HIT"
     check first.result == "it leads, as \"high\" | first"
     check first.number.isNone
 
@@ -396,7 +426,7 @@ suite "Log of claims":
     let number = transcript().claimsRead[1]
     check number.state == State.Miss
     check number.confidence == 0.8
-    check number.key == DELEGATE & "/toolu_reviewer/2/STATE_MISS"
+    check number.key == UUID_DELEGATE & "/toolu_reviewer/2/STATE_MISS"
     check number.number.isSome
     let percentiles = number.number.get
     check (percentiles.low, percentiles.median, percentiles.high) == (1e5, 1.6e5, 3e5)
@@ -411,8 +441,8 @@ suite "Log of claims":
     check critic.effort == "xhigh"
     check (critic.tokens, critic.cost) == (50_000, 0.35)
     check critic.state == State.Waiting
-    check critic.address == DELEGATE & "/" & UUID & "/5"
-    check critic.key == DELEGATE & "/toolu_critic/1/STATE_WAITING"
+    check critic.address == UUID_DELEGATE & "/" & UUID_ENTRY & "/5"
+    check critic.key == UUID_DELEGATE & "/toolu_critic/1/STATE_WAITING"
 
 
   test "line of subagent reads each scale of its figures as cell does (#1028)":
@@ -474,7 +504,7 @@ suite "Log of claims":
         "$5.57 at list price, 40 calls, 31 min.\n\n| State | Confidence | Predicted | Result " &
         "|\n| --- | --- | --- | --- |\n| ✅ | 65% | it fails one claim of the report | it does |\n"
       text = lineUser("Check the report.", "human") &
-        linesPredicted(PREDICTION_CRITIC, "critic", "max") & lineSaid(reflection, UUID)
+        linesPredicted(PREDICTION_CRITIC, "critic", "max") & lineSaid(reflection, UUID_ENTRY)
       claims = text.claimsRead
     check claims.len == 1
     check (claims[0].kind, claims[0].effort) == ("critic", "max")
@@ -503,7 +533,7 @@ suite "Log of claims":
       text = lineUser("Review the diff.", "human") &
         lineSaid(PREDICTION_REVIEWER) & lineUser("timer", "task-notification") &
         linesAgent("reviewer", "", "", "opus", "") & lineSaid("Started.") &
-        lineHandback("reviewer") & lineSaid(REFLECTION_RACE, UUID)
+        lineHandback("reviewer") & lineSaid(REFLECTION_RACE, UUID_ENTRY)
       claims = text.claimsRead
     check claims.len == 1
     check claims[0].model == ""  # input names `opus`, and result names none
@@ -532,9 +562,10 @@ suite "Log of claims":
     check claims.mapIt(it.confidence) == @[0.8, 0.8, 0.75, 0.75, 0.55, 0.9, 0.9, 0.9]
     check claims.allIt(it.state == State.Hit and it.kind == "builder")
     check claims.allIt((it.tokens, it.cost) == (39_100_000, 14.4))
-    check claims.mapIt(it.key) == toSeq(1..8).mapIt(DELEGATE & "/toolu_builder/" & $it &
+    check claims.mapIt(it.key) == toSeq(1..8).mapIt(UUID_DELEGATE & "/toolu_builder/" & $it &
       "/STATE_HIT")
-    check claims.mapIt(it.address) == toSeq(1..8).mapIt(DELEGATE & "/" & UUID & "/" & $it)
+    check claims.mapIt(it.address) ==
+      toSeq(1..8).mapIt(UUID_DELEGATE & "/" & UUID_ENTRY & "/" & $it)
     check claims[0 .. 4].allIt(it.number.isNone)
     check claims[5].number == some(Number(low: 5e6, median: 15e6, high: 45e6,
       outcome: some(39_100_000.0), unit: UnitNumber.Tokens))
@@ -723,7 +754,8 @@ suite "Log of claims":
       .claimsRead[4].cause.len == 0  # placeholder gives none (`isPlaceholderCause`)
     check not claims[0].lineClaim.contains(" cause: ")
     let line = claims[4].lineClaim
-    check line.endsWith(" result: \"It fails two claims.\" cause: \"" & cause & "\" }")
+    check line.endsWith(" result: \"It fails two claims.\" cause: \"" & cause & "\" entry: \"" &
+      $claims[4].entry & "\" row: 5 position: 5 }")
     check line.claimLine == claims[4]
     let (encoded, code) = protoc("--encode", HEADER_LOG & line & "\n")
     check code == 0
@@ -733,12 +765,12 @@ suite "Log of claims":
 
   test "line writes each field in order of schema, escaped, and leaves out each default":
     let claim = transcript().claimsRead[0]
-    check claim.lineClaim == "claims { date: \"2026-11-20\" delegate: \"s1\" project: " &
-      "\"contributor/bangu/rictadni\" kind: \"reviewer\" call: \"toolu_reviewer\" " &
-      "effort: \"medium\" text: \"the race leads the findings\" " &
+    check claim.lineClaim == "claims { date: \"2026-11-20\" delegate: \"" & $idDelegate() &
+      "\" project: \"contributor/bangu/rictadni\" kind: \"reviewer\" " &
+      "call: \"toolu_reviewer\" effort: \"medium\" text: \"the race leads the findings\" " &
       "confidence: 0.7 state: STATE_HIT marker: MARKER_DELEGATE tokens: 170000 cost: 1.1 " &
-      "address: \"s1/u9/1\" key: \"s1/toolu_reviewer/1/STATE_HIT\" result: " &
-      "\"it leads, as \\\"high\\\" | first\" }"
+      "result: \"it leads, as \\\"high\\\" | first\" entry: \"" & $idEntry(UUID_ENTRY) &
+      "\" row: 1 position: 1 }"  # no key or address, since reader derives each (#1442)
     check Claim(text: "a\\b\n\t\x01").lineClaim ==
         "claims { text: \"a\\\\b\\n\\t\\x01\" marker: MARKER_DELEGATE }"
     check Claim(text: "a", marker: Marker.Resolver).lineClaim ==
@@ -765,11 +797,12 @@ suite "Log of claims":
     check back == 0
     check decoded.count("claims {") == claims.len
     for field in [  # as `protoc` prints each field it read, by name, from first row and others
-      "date: \"2026-11-20\"", "delegate: \"s1\"", "project: \"contributor/bangu/rictadni\"",
+      "date: \"2026-11-20\"", "delegate: \"" & $idDelegate() & "\"",
+      "project: \"contributor/bangu/rictadni\"",
       "kind: \"reviewer\"", "call: \"toolu_reviewer\"",
       "effort: \"medium\"", "text: \"the race leads the findings\"", "confidence: 0.7",
       "state: STATE_HIT", "marker: MARKER_DELEGATE", "tokens: 170000", "cost: 1.1",
-      "address: \"s1/u9/1\"", "key: \"s1/toolu_reviewer/1/STATE_HIT\"",
+      "entry: \"" & $idEntry(UUID_ENTRY) & "\"", "row: 1", "position: 1",
       "result: \"it leads, as \\\"high\\\" | first\"", "low: 100000", "median: 160000",
       "high: 300000", "outcome: 320000", "state: STATE_WAITING", "state: STATE_ANNULLED",
       "text: \"quote \\\" slash \\\\ tab \\t mark \\342\\234\\205 2.4\\302\\260\"",
@@ -779,6 +812,93 @@ suite "Log of claims":
       check decoded.splitLines.anyIt(it.strip == field)
     check lines.mapIt(it.claimLine) == claims  # each field `protoc` printed, as claim holds it
     check protoc("--encode", "claims { dat: \"2026-11-20\" }\n").code != 0  # misspelt field
+
+
+  test "row of earlier form reads as same claim, and writer writes TypeID form alone (#1454)":
+    # Domain: bare delegate, stored key and address, as branch forked before TypeID form writes.
+    let
+      claim = transcript().claimsRead[0]
+      earlier = claim.lineEarlier
+    check earlier.claimLine == claim
+    check earlier.claimLine.lineClaim == claim.lineClaim
+    check earlier.keysIn == [claim.key].toHashSet
+    # Trap: `protoc` 3.21 reads reserved `key` and `address` with no error, and drops each.
+    #   So reader of koch alone reads entry, row and position of such row.
+    let (encoded, code) = protoc("--encode", HEADER_LOG & earlier & "\n")
+    check code == 0
+    check protoc("--decode", encoded).output.splitLines.allIt(not it.strip.startsWith("key:"))
+
+
+  test "earlier row of resolver and of pick derives key and address that log stores (#1442)":
+    # Domain: real rows of log of root curator, whose prior names each row by hash of its key.
+    let
+      key_resolver = "06f787d6-e4d8-50f2-be13-7dd6e7b6391d/toolu_014bQ8hLgEzMRVRQNR2Rq2Rr/1/" &
+        "STATE_MISS/MARKER_RESOLVER"
+      address_resolver = "06f787d6-e4d8-50f2-be13-7dd6e7b6391d/" &
+        "906821c0-a25d-442d-8634-67602e784d8b/1"
+      key_pick = "c2bb26f2-af4e-5e00-b115-12c09d4a0508/#1441D3/1/STATE_HIT"
+      address_pick = "c2bb26f2-af4e-5e00-b115-12c09d4a0508/" &
+        "17dc9ad8-53c4-4d6d-86de-bd744cffd0c2/1"
+      resolver = "claims { date: \"2026-11-20\" delegate: " &
+        "\"06f787d6-e4d8-50f2-be13-7dd6e7b6391d\" project: \"curator\" kind: \"measurer\" " &
+        "call: \"toolu_014bQ8hLgEzMRVRQNR2Rq2Rr\" effort: \"low\" text: \"the report gives 52 " &
+        "of 60\" confidence: 0.8 state: STATE_MISS marker: MARKER_RESOLVER tokens: 127577 " &
+        "cost: 0.3542 address: \"" & address_resolver & "\" key: \"" & key_resolver &
+        "\" result: \"⬜\" }"
+      pick = "claims { date: \"2026-12-14\" delegate: " &
+        "\"c2bb26f2-af4e-5e00-b115-12c09d4a0508\" project: \"curator\" kind: \"pick\" " &
+        "call: \"#1441D3\" text: \"Store each option of a choice as one pair of chance and " &
+        "label?\" confidence: 0.55 state: STATE_HIT marker: MARKER_DELEGATE address: \"" &
+        address_pick & "\" key: \"" & key_pick & "\" result: \"a. Pairs\" choice { options: " &
+        "[{chance: 0.55 label: \"Pairs\"}, {chance: 0.45 label: \"Two lists\"}] chosen: \"a\" } }"
+    for (line, key, address) in [
+      (resolver, key_resolver, address_resolver),
+      (pick, key_pick, address_pick),
+    ]:
+      checkpoint key
+      let claim = line.claimLine  # Reader refuses row whose stored key differs from its fields.
+      check claim.key == key
+      check claim.address == address
+      check line.keysIn == [key].toHashSet
+
+
+  test "reader refuses UUID of other type or none, bare delegate of no key, and key that differs":
+    let
+      claim = transcript().claimsRead[0]
+      line = claim.lineClaim
+      earlier = claim.lineEarlier
+    for (old, wrong) in [
+      ($claim.delegate, $TypeId[EntryTranscript](uuid: claim.delegate.uuid)),  # other prefix
+      ($claim.entry, $TypeId[Delegate](uuid: claim.entry.uuid)),
+      ($claim.delegate, "s1"),  # no TypeID and no UUID
+      ($claim.delegate, UUID_DELEGATE),  # bare UUID stands only beside stored key
+    ]:
+      checkpoint wrong
+      expect ValueError: discard line.replace(old, wrong).claimLine
+    for (old, wrong) in [
+      ("/STATE_HIT\"", "/STATE_MISS\""),  # key names other state than field
+      ("/1\" key", "\" key"),  # address of two parts names no row
+      ("address: \"" & UUID_DELEGATE, "address: \"" & UUID_ENTRY),  # address names other delegate
+    ]:
+      checkpoint wrong
+      check earlier.replace(old, wrong) != earlier
+      expect ValueError: discard earlier.replace(old, wrong).claimLine
+
+    # Tell field, form it takes and rule of TypeID that text breaks, as `D6` of #1454 asks.
+    var message = ""
+    let other = $TypeId[EntryTranscript](uuid: claim.delegate.uuid)
+    try: discard line.replace($claim.delegate, other).claimLine
+    except ValueError as error: message = error.msg
+    check "Field `delegate`" in message
+    check "`delegate_` then 26 characters of base32" in message
+    check "rule `PrefixOther`" in message
+
+
+  test "reflection whose delegate or entry is no UUID gives no row (IV.2)":
+    let whole = transcript()
+    check whole.claimsRead.len == 3
+    check whole.replace(UUID_DELEGATE, "s1").claimsRead.len == 0
+    check whole.replace(UUID_ENTRY, "u9").claimsRead.len == 0
 
 
   test "reader reads each row of writer back into same claim, and each row of log in order":
@@ -836,17 +956,18 @@ suite "Log of claims":
 
   test "row of pick writes each option as block of chance and label, and option chosen as letter":
     let
-      pick = Claim(date: "2026-12-14", delegate: DELEGATE, project: "curator", kind: KIND_PICK,
-        call: "#1435D2", text: "Log the count of matches too?", confidence: 0.55,
-        state: State.Miss, marker: Marker.Delegate, address: DELEGATE & "/u1/1",
-        key: DELEGATE & "/#1435D2/1/STATE_MISS", result: "b. Count",
+      pick = Claim(date: "2026-12-14", delegate: idDelegate(), project: "curator",
+        kind: KIND_PICK, call: "#1435D2", text: "Log the count of matches too?", confidence: 0.55,
+        state: State.Miss, marker: Marker.Delegate, entry: idEntry(uuidEntry(1)), row: 1,
+        position: 1, result: "b. Count",
         choice: some(Choice(options: @[OptionChoice(chance: 0.55, label: "Score both"),
           OptionChoice(chance: 0.45, label: "Count \"all\"")], chosen: 1)))
       first = Claim(text: "a", state: State.Hit, marker: Marker.Delegate, choice: some(Choice(
         options: @[OptionChoice(chance: 0.7), OptionChoice(label: "Home"), OptionChoice()])))
       lines = [pick.lineClaim, first.lineClaim]
     check lines[0].endsWith(" choice { options: [{chance: 0.55 label: \"Score both\"}, " &
-      "{chance: 0.45 label: \"Count \\\"all\\\"\"}] chosen: \"b\" } }")  # 7700438449
+      "{chance: 0.45 label: \"Count \\\"all\\\"\"}] chosen: \"b\" } entry: \"" & $pick.entry &
+      "\" row: 1 position: 1 }")  # 7700438449
     check lines[1].endsWith(" choice { options: [{chance: 0.7}, {label: \"Home\"}, {}] " &
       "chosen: \"a\" } }")  # defaults stay out, and `a` stands
     check lines.mapIt(it.claimLine) == @[pick, first]
@@ -859,7 +980,7 @@ suite "Log of claims":
         "chance: 0.45\nlabel: \"Count \\\"all\\\"\"", "chance: 0.7", "label: \"Home\""]:
       check "options {\n" & option & "\n}" in blocks  # `protoc` reads chance and label as pair
     check "options {\n}" in blocks
-    for field in ["chosen: \"b\"", "chosen: \"a\"", "key: \"s1/#1435D2/1/STATE_MISS\"",
+    for field in ["chosen: \"b\"", "chosen: \"a\"", "entry: \"" & $pick.entry & "\"",
         "kind: \"pick\""]:
       check decoded.splitLines.anyIt(it.strip == field)
 
@@ -888,16 +1009,18 @@ suite "Log of claims":
       Pick(name: "#1435D1", question: "Order the decisions by home?",
         options: @[OptionChoice(chance: 0.7, label: "Keep"),
           OptionChoice(chance: 0.2, label: "Home"), OptionChoice(chance: 0.1, label: "Chance")],
-        chosen: 0, turn: 1, position: 1, uuid: "u1", timestamp: STAMP, delegate: DELEGATE),
+        chosen: 0, turn: 1, position: 1, uuid: uuidEntry(1), timestamp: STAMP,
+        delegate: UUID_DELEGATE),
       Pick(name: "#1435D2", question: "Log the count of matches too?",
         options: @[OptionChoice(chance: 0.55, label: "Score"),
           OptionChoice(chance: 0.45, label: "Count")], chosen: 1, turn: 2, position: 2,
-        uuid: "u2", timestamp: "2026-12-14T02:11:48.752Z", delegate: DELEGATE),
+        uuid: uuidEntry(2), timestamp: "2026-12-14T02:11:48.752Z", delegate: UUID_DELEGATE),
     ]
-    check claimsPicks(picks, 3, "curator") == @[Claim(date: "2026-12-14", delegate: DELEGATE,
-      project: "curator", kind: KIND_PICK, call: "#1435D2", text: "Log the count of matches too?",
-      confidence: 0.55, state: State.Miss, marker: Marker.Delegate, address: DELEGATE & "/u2/2",
-      key: DELEGATE & "/#1435D2/1/STATE_MISS", result: "b. Count",
+    check claimsPicks(picks, 3, "curator") == @[Claim(date: "2026-12-14",
+      delegate: idDelegate(), project: "curator", kind: KIND_PICK, call: "#1435D2",
+      text: "Log the count of matches too?", confidence: 0.55, state: State.Miss,
+      marker: Marker.Delegate, entry: idEntry(uuidEntry(2)), row: 2, position: 1,
+      result: "b. Count",
       choice: some(Choice(options: @[OptionChoice(chance: 0.55, label: "Score"),
         OptionChoice(chance: 0.45, label: "Count")], chosen: 1)))]
     check claimsPicks(picks, 2, "curator").mapIt((it.call, it.state, it.result)) ==
@@ -913,15 +1036,21 @@ suite "Log of claims":
         (newSeqWith(count, OptionChoice(chance: 1 / count, label: "Score")), chosen)
       check claimsPicks([faulty], 3, "curator").len == 0
 
+    # Write no row for pick whose delegate or entry is no UUID, as IV.2 types each.
+    for (delegate, uuid) in [("s1", uuidEntry(2)), (UUID_DELEGATE, "u2")]:
+      var unnamed = picks[1]
+      (unnamed.delegate, unnamed.uuid) = (delegate, uuid)
+      check claimsPicks([unnamed], 3, "curator").len == 0
+
 
   test "stop logs ruling of Architect on decision of sign-off once, as row of pick (#1435)":
     let
       root = rootTemplates()
       waiting = root / "outside" / FILE_WAITING
-      ruled = lineSaid(SIGNOFF_DECISION, "u1") &
-        $(%*{"type": "user", "uuid": "u2", "timestamp": STAMP, "sessionId": DELEGATE,
+      ruled = lineSaid(SIGNOFF_DECISION, uuidEntry(1)) &
+        $(%*{"type": "user", "uuid": uuidEntry(2), "timestamp": STAMP, "sessionId": UUID_DELEGATE,
           "origin": {"kind": "human"}, "message": {"content": "5D1 b"}}) & "\n" &
-        lineSaid("Done.", "u3")
+        lineSaid("Done.", uuidEntry(3))
       turn = ruled.parseTurn
     check logStop(root, BRANCH, waiting, turn.subagents, picks = turn.picks) == 1
     check logStop(root, BRANCH, waiting, turn.subagents, picks = turn.picks) == 0  # same key
@@ -932,7 +1061,7 @@ suite "Log of claims":
     check row.choice == some(Choice(options: @[OptionChoice(chance: 0.7, label: "Keep"),
       OptionChoice(chance: 0.2, label: "Home"), OptionChoice(chance: 0.1, label: "Chance")],
       chosen: 1))
-    check (row.project, row.address) == (PROJECT, DELEGATE & "/u2/1")
+    check (row.project, row.address) == (PROJECT, UUID_DELEGATE & "/" & uuidEntry(2) & "/1")
     removeDir(root)
 
 
@@ -967,8 +1096,10 @@ suite "Log of claims":
 
   test "each key counts once: in prior that names it, else in its first row; row of no key always":
     let
-      a = Claim(text: "a", key: "s1/c/1/STATE_HIT", marker: Marker.Delegate)
-      b = Claim(text: "b", key: "s1/c/2/STATE_HIT", marker: Marker.Delegate)
+      a = Claim(delegate: idDelegate(), call: "c", text: "a", state: State.Hit,
+        marker: Marker.Delegate, position: 1)
+      b = Claim(delegate: idDelegate(), call: "c", text: "b", state: State.Hit,
+        marker: Marker.Delegate, position: 2)
       keyless = Claim(text: "none", marker: Marker.Delegate)
       log = Log(claims: @[a, b, keyless, a, keyless, b],
         prior: some(Prior(keys: @[b.key.hashKey], tallies: @[Tally(rows: 1)])))
@@ -983,6 +1114,7 @@ suite "Log of claims":
   test "reader knows each field of schema, and no field that schema lacks":
     let schema = readFile(currentSourcePath().parentDir / "../../src/claims.proto")
     check schema.fieldsMessage("Claim") == @FIELDS_CLAIM
+    check "reserved " & FIELDS_CLAIM_EARLIER.mapIt("\"" & it & "\"").join(", ") & ";" in schema
     check schema.fieldsMessage("Number") == @FIELDS_NUMBER
     check schema.fieldsMessage("Choice") == @FIELDS_CHOICE
     check schema.fieldsMessage("OptionChoice") == @FIELDS_OPTION_CHOICE
@@ -1120,10 +1252,15 @@ suite "Log of claims":
     check output.splitLines.anyIt(it.strip == "protobuf-compiler")
 
 
-  test "escaped quote in text is no key, so only field opens one":
-    let line = Claim(text: "key: \"x\"", key: "s/c/1/STATE_HIT").lineClaim
-    check line.keysIn == ["s/c/1/STATE_HIT"].toHashSet
-    check "claims { text: \"none\" }".keysIn.len == 0
+  test "key of each row derives from its fields, so text that quotes key names none (#1442)":
+    let line = Claim(delegate: idDelegate(), call: "c", text: "key: \"x\"", state: State.Hit,
+      position: 1).lineClaim
+    check line.keysIn == [UUID_DELEGATE & "/c/1/STATE_HIT"].toHashSet
+    check "claims { text: \"none\" }".keysIn.len == 0  # row of no delegate names no key
+    check "claims { delegate: \"s1\" }".keysIn.len == 0  # line reader refuses names none
+    let resolved = Claim(delegate: idDelegate(), call: "c", state: State.Miss, position: 2,
+      marker: Marker.Resolver)
+    check resolved.key == UUID_DELEGATE & "/c/2/STATE_MISS/MARKER_RESOLVER"  # beside delegate's
 
 
   test "branch names log and project in scope it writes, and checkout outside grammar names none":
@@ -1167,17 +1304,18 @@ suite "Log of claims":
       waiting = root / "outside" / FILE_WAITING
       first = transcript()
       again = first & lineSaid(REFLECTION.replace("| 🚫 | 60% | a claim of no block | none |\n",
-        ""), "u10")
+        ""), uuidEntry(10))
       later = again & lineSaid("## Reflection\n\n**Subagent:** critic of the report.\n\n" &
         "| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n" &
-        "| ✅ | 65% | it fails one claim of the report | the resolver marks it |\n", "u11")
+        "| ✅ | 65% | it fails one claim of the report | the resolver marks it |\n",
+        uuidEntry(11))
     check logStop(root, BRANCH, waiting, first.parseTurn.subagents) == 3
     check logStop(root, BRANCH, waiting, first.parseTurn.subagents) == 0  # reply reads it again
     check logStop(root, BRANCH, waiting, again.parseTurn.subagents) == 0  # same keys
     check logStop(root, BRANCH, waiting, later.parseTurn.subagents) == 1
     let keys = readFile(root / pathLog(BRANCH)).keysIn
-    check DELEGATE & "/toolu_critic/1/STATE_WAITING" in keys
-    check DELEGATE & "/toolu_critic/1/STATE_HIT" in keys
+    check UUID_DELEGATE & "/toolu_critic/1/STATE_WAITING" in keys
+    check UUID_DELEGATE & "/toolu_critic/1/STATE_HIT" in keys
     check keys.len == 4
     removeDir(root)
 
@@ -1190,14 +1328,14 @@ suite "Log of claims":
     let
       refused = transcript()
       again = refused & lineFeedback("Write the cause.") &
-        lineSaid(REFLECTION.replace(ROW_RACE, ROW_RACE_MISSED), "u10")
-      bare = refused & lineFeedback("Write the cause.") & lineSaid("Done.", "u10")
+        lineSaid(REFLECTION.replace(ROW_RACE, ROW_RACE_MISSED), uuidEntry(10))
+      bare = refused & lineFeedback("Write the cause.") & lineSaid("Done.", uuidEntry(10))
       claims = again.claimsRead(is_reply = true)
     check REFLECTION.count(ROW_RACE) == 1  # row written again replaces race alone
     check claims.mapIt(it.text) == refused.claimsRead.mapIt(it.text)  # one claim of each row
     check claims[0].state == State.Miss
     check claims[0].result == "it leads second"
-    check claims[0].address == DELEGATE & "/u10/1"
+    check claims[0].address == UUID_DELEGATE & "/" & uuidEntry(10) & "/1"
     check bare.claimsRead(is_reply = true).mapIt(it.key) == refused.claimsRead.mapIt(it.key)
     check bare.claimsRead.len == 0  # stop that passes with no reply reads own turn alone
 
@@ -1208,14 +1346,14 @@ suite "Log of claims":
       waiting = root / "outside" / FILE_WAITING
       refused = transcript()
       again = refused & lineFeedback("Write the cause.") &
-        lineSaid(REFLECTION.replace(ROW_RACE, ROW_RACE_MISSED), "u10")
+        lineSaid(REFLECTION.replace(ROW_RACE, ROW_RACE_MISSED), uuidEntry(10))
     check logStop(root, BRANCH, waiting, refused.parseTurn.subagents, "Write the cause.") == 0
     check not fileExists(root / pathLog(BRANCH))
     check not fileExists(waiting)
     check logStop(root, BRANCH, waiting, again.parseTurn.subagents, is_reply = true) == 3
     let keys = readFile(root / pathLog(BRANCH)).keysIn
-    check DELEGATE & "/toolu_reviewer/1/STATE_MISS" in keys
-    check DELEGATE & "/toolu_reviewer/1/STATE_HIT" notin keys
+    check UUID_DELEGATE & "/toolu_reviewer/1/STATE_MISS" in keys
+    check UUID_DELEGATE & "/toolu_reviewer/1/STATE_HIT" notin keys
     check keys.len == 3
     removeDir(root)
 
@@ -1231,15 +1369,16 @@ suite "Log of claims":
         "at list price, 57 calls, 15 min.\n\n" &
         "| State | Confidence | Predicted | Result | Cause |\n| --- | --- | --- | --- | --- |\n" &
         ROW_RACE & " the lock raced |\n"
-      again = refused & lineFeedback("Write the cause.") & lineSaid(caused, "u10")
+      again = refused & lineFeedback("Write the cause.") & lineSaid(caused, uuidEntry(10))
     check logStop(root, BRANCH, waiting, refused.parseTurn.subagents, "Write the cause.") == 0
     check logStop(root, BRANCH, waiting, again.parseTurn.subagents, is_reply = true) == 3
     let race = readFile(root / pathLog(BRANCH)).splitLines.filterIt(
-      it.startsWith("claims") and "/toolu_reviewer/1/" in it
+      it.startsWith("claims") and
+        (it.claimLine.call, it.claimLine.position) == ("toolu_reviewer", 1)
     )
     check race.len == 1
     check race[0].claimLine.cause == "the lock raced"
-    check race[0].claimLine.address == DELEGATE & "/u10/1"
+    check race[0].claimLine.address == UUID_DELEGATE & "/" & uuidEntry(10) & "/1"
     removeDir(root)
 
 
@@ -1279,8 +1418,8 @@ suite "Log of claims":
     check commitClaims(root, BRANCH)  # log new to git
     check root.subject == "chore(rictadni): log the claims of the reviewer"
     let body = root.git("log -1 --format=%b").strip
-    check body ==
-        "The `stop` hook commits the rows of each reflection, by the path of the log alone."
+    check body == "The `stop` hook or `koch claims` commits the rows of each reflection, by the " &
+      "path of the log alone."  # either commits log, so body names both
     check checkCommits(BRANCH, [root.subject]).len == 0  # as commit hook reads subject
     check checkBody(root.subject, body).len == 0
     check checkCommitRecord(root.subject, [path]).len == 0
@@ -1433,51 +1572,179 @@ suite "Log of claims":
       removeDir(root)
 
 
-  test "rows waiting outside tree move into log of root branch once each, and file goes":
+  test "rows waiting outside tree move into log of each branch of curator once, and file stays":
+    # Architect asked on #1491 that rows ride in current pull request, else in next one.
+    #   Domain: root branch and branch of curator project take rows; contributor and none take none.
+    #     Row its log holds stays once, and `waiting` stays until `HEAD` holds each row.
     let
-      root = createTempDir("claims_", "_move")
-      waiting = root / "outside" / FILE_WAITING
       claims = transcript().claimsRead
-      branch = "curator/claims-log"
-    check appendClaims(root, "HEAD", waiting, claims) == claims.len
-    for other in ["claude/fix-x", BRANCH, "curator/audit/rule-names"]:
-      check moveClaims(root, other, waiting) == (0, "")  # rows of root curator stay waiting
-    check fileExists(waiting)
-    discard appendClaims(root, branch, root / "none.txtpb", claims[0 .. 0])
-    check moveClaims(root, branch, waiting) == (claims.len - 1, PATH_LOG_CURATOR)
-    check not fileExists(waiting)
-    let text = readFile(root / PATH_LOG_CURATOR)
-    check text.startsWith(HEADER_LOG)
-    check text.keysIn == claims.mapIt(it.key).toHashSet
-    check text.count(claims[0].key) == 1
-    removeDir(root)
+      waiting_kept = createTempDir("claims_", "_kept") / FILE_WAITING
+    check appendClaims(waiting_kept.parentDir, "HEAD", waiting_kept, claims) == claims.len
+    for outside in ["claude/fix-x", "HEAD", "main", "curator", BRANCH]:
+      checkpoint outside
+      check moveClaims(waiting_kept.parentDir, outside, waiting_kept) == (0, "")  # rows stay
+    check fileExists(waiting_kept)
+    check not fileExists(waiting_kept.parentDir / pathLog(BRANCH))  # contributor log takes none
+    removeDir(waiting_kept.parentDir)
+    for branch in ["curator/claims-log", "curator/knoller/rule-docs"]:
+      let
+        root = createTempDir("claims_", "_move")
+        waiting = root / "outside" / FILE_WAITING
+        path = pathLog(branch)
+      check appendClaims(root, "HEAD", waiting, claims) == claims.len
+      discard appendClaims(root, branch, root / "none.txtpb", claims[0 .. 0])
+      checkpoint branch
+      check moveClaims(root, branch, waiting) == (claims.len - 1, path)
+      check fileExists(waiting)  # `claimsMoved` removes it once `HEAD` holds each row
+      let text = readFile(root / path)
+      check text.startsWith(HEADER_LOG)
+      check text.keysIn == claims.mapIt(it.key).toHashSet
+      check text.splitLines.filterIt(it.startsWith("claims")).countIt(
+        it.claimLine.key == claims[0].key) == 1
+      check text.count("project: \"" & PROJECT & "\"") == claims.len  # no row takes project of log
+      check moveClaims(root, branch, waiting) == (0, path)  # second move writes nothing
+      removeDir(root)
 
 
-  test "claims on other branch says whether rows wait, and refuses only where some do (#1117)":
+  test "claims outside branch of curator says whether rows wait, and refuses only where some do":
+    # Case held: #1117, where verb gave code 1 for no row.
     let
       root = createTempDir("claims_", "_said")
       waiting = root / "outside" / FILE_WAITING
       claims = transcript().claimsRead
       none = (0, "No row waits in `" & waiting & "`.")
-    # Domain: each kind of branch but root of curator, by no file, header alone, and rows.
-    const branches = [
-      "contributor/bangu/rictadni/section-docs", "curator/audit/rule-names", "claude/fix-x", "HEAD",
-    ]
-    for branch in branches:
+    # Domain: each checkout outside grammar, and contributor; by no file, header alone, and rows.
+    const outside = ["claude/fix-x", "HEAD", "curator", BRANCH]
+    for branch in outside:
       check claimsMoved(root, branch, waiting) == none
     createDir(waiting.parentDir)
     writeFile(waiting, HEADER_LOG)
-    for branch in branches:
+    for branch in outside:
       check claimsMoved(root, branch, waiting) == none
     check appendClaims(root, "HEAD", waiting, claims) == claims.len
-    for branch in branches:
+    for branch in outside:
       check claimsMoved(root, branch, waiting) == (1, $claims.len & " row(s) wait in `" & waiting &
-        "`, with project `curator`; run `nim r koch claims` on root branch of curator to move " &
-        "them; got `" & branch & "`.")
-    check fileExists(waiting)  # rows stay for root branch of curator
-    check claimsMoved(root, "curator/claims-log", waiting) ==
-      (0, $claims.len & " row(s) moved to `" & PATH_LOG_CURATOR & "`.")
+        "`, with project `curator`; run `nim r koch claims` on branch of curator of your pull " &
+        "request to move them; got `" & branch & "`.")
+    check fileExists(waiting)  # rows stay for branch of curator
     removeDir(root)
+
+
+  test "claims moves rows into log of branch of pull request, and commits log alone (#1491)":
+    # Case held: root curator commits its rows into its current pull request, as #1491 asks.
+    #   Domain: root branch and branch of curator project; rows, none, and rows log lacked alone.
+    let claims = transcript().claimsRead
+    const branches = [("curator/claims-log", "audit"), ("curator/knoller/rule-docs", "knoller")]
+    for (branch, scope) in branches:
+      let
+        root = repoBranch(branch)
+        waiting = createTempDir("claims_", "_outside") / FILE_WAITING
+        path = pathLog(branch)
+        stand = (0, $claims.len & " row(s) that waited in `" & waiting & "` stand in `" & path &
+          "` at `HEAD`.")
+      checkpoint branch
+      check claimsMoved(root, branch, waiting) == (0, "No row waits in `" & waiting & "`.")
+      check appendClaims(root, "HEAD", waiting, claims) == claims.len
+      check claimsMoved(root, branch, waiting) == stand
+      check not fileExists(waiting)
+      check root.subject == &"chore({scope}): log the claims of the reviewer and the critic"
+      check root.git("log -1 --format=%b").strip ==
+        "The `stop` hook or `koch claims` commits the rows of each reflection, by the path of " &
+          "the log alone."
+      check root.git("show --name-only --format= HEAD").strip == path
+      check root.git("status --porcelain").strip.len == 0
+      check claimsMoved(root, branch, waiting) == (0, "No row waits in `" & waiting & "`.")
+
+      # Rows log holds that `HEAD` lacks commit with no file waiting, and line says so.
+      root.writeInto(path, readFile(root / path) & rowKind("builder", 1))
+      check claimsMoved(root, branch, waiting) == (0, "No row waits in `" & waiting & "`; rows " &
+        "of `" & path & "` that `HEAD` lacked are committed.")
+      check root.git("status --porcelain").strip.len == 0
+      removeDir(waiting.parentDir)
+      removeDir(root)
+
+
+  test "claims keeps waiting rows while their commit waits, and line names each cause (#1491)":
+    # Rows leave file outside tree only once `HEAD` holds each, so no removed worktree loses them.
+    #   Domain: `test` as last commit, then its `fix`; merge in progress.
+    const
+      branch = "curator/knoller/rule-docs"
+      held = "; run `nim r koch claims` again once none holds: merge in progress, `test` as " &
+        "last commit, row lost from log, or error of git."
+    let claims = transcript().claimsRead
+
+    # Commit right after `test` waits for its `fix`, and rows stay in file outside tree.
+    let
+      root = repoBranch(branch)
+      waiting = createTempDir("claims_", "_outside") / FILE_WAITING
+      path = pathLog(branch)
+    root.writeInto("a.txt", "a\n")
+    discard root.git("add a.txt")
+    discard root.git("commit -q -m 'test(knoller): hold a'")
+    check appendClaims(root, "HEAD", waiting, claims) == claims.len
+    check claimsMoved(root, branch, waiting) ==
+      (1, $claims.len & " row(s) moved to `" & path & "` wait for its commit" & held)
+    check root.subject == "test(knoller): hold a"
+    check root.git("status --porcelain --untracked-files=all").strip == "?? " & path
+    check fileExists(waiting)
+    root.writeInto("a.txt", "b\n")
+    discard root.git("commit -q -a -m 'fix(knoller): correct a'")
+    check claimsMoved(root, branch, waiting) == (0, $claims.len & " row(s) that waited in `" &
+      waiting & "` stand in `" & path & "` at `HEAD`.")
+    check not fileExists(waiting)
+    removeDir(waiting.parentDir)
+    removeDir(root)
+
+    # Merge in progress holds commit back too.
+    let
+      busy = repoBranch(branch)
+      waiting_busy = createTempDir("claims_", "_outside") / FILE_WAITING
+    writeFile(busy / busy.git("rev-parse --git-path MERGE_HEAD").strip, "")
+    check appendClaims(busy, "HEAD", waiting_busy, claims) == claims.len
+    check claimsMoved(busy, branch, waiting_busy) ==
+      (1, $claims.len & " row(s) moved to `" & path & "` wait for its commit" & held)
+    check busy.subject == "chore(curator): init"
+    check fileExists(waiting_busy)
+    removeDir(waiting_busy.parentDir)
+    removeDir(busy)
+
+
+  test "push of branch of curator waits while rows wait outside tree (#1491)":
+    # Push hook asks for `koch claims`, so rows ride in next push of current pull request.
+    #   Domain: rows and none; branch of curator, of contributor and outside grammar.
+    let waiting = "/home/x/.cache/koch/claims/waiting.txtpb"
+    check checkWaiting(0, waiting, "curator/claims-log").len == 0
+    for other in ["HEAD", "curator", "claude/fix-x", BRANCH]:
+      check checkWaiting(3, waiting, other).len == 0  # rows cannot move there
+    for branch in ["curator/claims-log", "curator/knoller/rule-docs"]:
+      let found = checkWaiting(3, waiting, branch)
+      checkpoint branch
+      check found.len == 1
+      check found[0].rule == "koch.claims-waiting"
+      check found[0].message == "3 row(s) of log of claims wait in `" & waiting & "`; run " &
+        "`nim r koch claims` on this branch, which moves and commits them, then `nim r koch " &
+        "check`; got `" & branch & "`."
+
+
+  test "push hook reads each branch that git pushes, and skips delete and tag (#1491)":
+    # Branch of push is ref git gives on each line, never branch of checkout that pushes.
+    #   Domain: branch of curator, of contributor, tag, delete, and short line.
+    const
+      object_new = "1111111111111111111111111111111111111111"
+      object_none = "0000000000000000000000000000000000000000"
+    let
+      waiting = "/home/x/.cache/koch/claims/waiting.txtpb"
+      input = [
+        &"refs/heads/curator/claims-log {object_new} refs/heads/curator/claims-log {object_none}",
+        &"refs/heads/{BRANCH} {object_new} refs/heads/{BRANCH} {object_none}",
+        &"refs/tags/v1 {object_new} refs/tags/v1 {object_none}",
+        &"(delete) {object_none} refs/heads/curator/old {object_new}",
+        "refs/heads/curator/short",
+      ].join("\n")
+      found = checkWaitingPush(3, waiting, input)
+    check found.len == 1
+    check found[0].message.endsWith("got `curator/claims-log`.")
+    check checkWaitingPush(0, waiting, input).len == 0  # no row waits
 
 
   test "effort of each template reads by its kind, and template naming none adds none":

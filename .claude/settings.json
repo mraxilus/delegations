@@ -43,6 +43,12 @@
         ]
       },
       {
+        "matcher": "Agent",
+        "hooks": [
+          {"type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks.sh\" agent"}
+        ]
+      },
+      {
         "matcher": "mcp__github__.*",
         "hooks": [
           {"type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks.sh\" body"}
