@@ -3430,7 +3430,9 @@ ni'o **pa papri cu cusku sepi'o lo nu cpedu pe vo'a
 ni'o **lo nu cipra poi cusku no fanmo pu `300 s` fliba mu'u lo papri poi renro lo srera pu lo nu le
     cusku pe ke'a selcpa**
   .i lo du'u le rairtei cu drani cu selru'a
-  .i ki'u bo no nu cipra cu klama le rairtei
+  .i de'i `2026-12-18` pa papri poi temci `181 s` ne'i pa pruce po'o cu zmadu `300 s` ca lo nu
+      `koch check` cu cipra ro drata ca le mintu temci
+  .i se ki'u bo le cipra pe le selfi'i cu fasnu ne'i pa papri pe vo'a to `MODE_BOOK` toi
 
 ni'o **lo nu cipra cu sisti ro pruce pe `Chromium` gi'e cpacu lo fanmo be ro pruce pu lo nu vimcu le
     vreji pe `Chromium`**
@@ -3949,6 +3951,11 @@ ni'o **le gunka cu tcidu ro ju'agri pa roi gi'e ralte ro ju'agri poi pu se tcidu
       Verified by `suites/test_editor.nim`.
   .i pa nu cenba be pa ju'agri cu tcidu pa ju'agri po'o Verified by `browser/suite_editor.nim`.
   .i ji'a ri basti le pagbu pe ri po'o to `blocksFound` toi Verified by `browser/suite_editor.nim`.
+  .i ji'a ri basti le liste pe `Lookups` pe ri po'o gi'e muvdu le stuna'u pe ro drata
+      to `indexSpliced` toi Verified by `browser/suite_editor.nim`.
+  .i ku'i pa nu cenba poi jmina pa ju'agri gi'a jorne re ju'agri cu rinka lo nu le papri cu
+      pixra le mulno se ciska to `viewed` toi
+  .i se ki'u bo ro liste pe `Lookups` cu se zbasu
   .i ki'u bo ro pagbu cu cfari bu'u le krasi be pa ju'agri to `units` toi
   .i le se jdima cu du lo nu le klani be lo jgena cu drani ca le romoi pagbu po'o
   .i ro ju'agri cu ponse pa stuzi po'o .a no stuzi poi le gerna cu sisti bu'u ke'a
@@ -3973,22 +3980,46 @@ ni'o **pa ju'agri poi le gunka na pu tcidu ke'a cu pagbu pa pagbu poi vasru no v
   .i pa pagbu cu vasru le linji pe `NIF` pe ro ju'agri poi se tcidu
       Verified by `browser/suite_editor.nim`.
   .i le selci'a be fi `NIF` cu denpa le se spuda poi mulno Verified by `browser/suite_editor.nim`.
-  .i de'i `2026-12-18` ne'i `headless Chromium` le pamoi linji cu se pixra ze'a `110 ms` ce
-      `120 ms` ce `137 ms` ce `166 ms` ca `dec9c50be`
-  .i ca ro klani le cpedu cu se benji ze'a lo temci poi jbini `47 ms` ce `64 ms`
+  .i de'i `2026-12-18` ne'i `headless Chromium` le pamoi linji cu se pixra ze'a `158 ms` ce
+      `170 ms` ce `216 ms` ce `275 ms` ca `0780c6985`
+  .i le pamoi linji cu se pixra ze'a `177 ms` ce `169 ms` ce `201 ms` ce `263 ms` ca `dec9c50be`
+  .i ca ro klani le cpedu cu se benji ze'a lo temci poi jbini `57 ms` ce `97 ms`
   .i le klani be lo valsi be'o pe le selci'a cu du `7` ce `1100` ce `16089` ce `66212`
-  .i ro namcu cu midju lo ci namcu gi'e se merli va'o lo nu le tricu na se viska
+  .i ro namcu cu midju lo vo namcu gi'e se merli va'o lo nu le tricu na se viska
 
 ni'o **pa pagbu be lo se spuda cu vasru lo ju'agri poi le gunka na pu benji ke'a po'o to
     `#1457D4 a` toi** Verified by `browser/suite_editor.nim`.
   .i pa pagbu cu na zmadu `LENGTH_PART_MOST` .e pa ju'agri Verified by `browser/suite_editor.nim`.
-  .i pa pixra cu pixra lo pagbu poi zmadu `LOADS_FRAME_MOST` no roi
+  .i pa pixra cu pixra pa pagbu po'o Verified by `browser/suite_editor.nim`.
+  .i ki'u bo le midju temci be pa nu pixra pa pagbu pe le selfi'i cu du `35 ms` .e `37 ms`
+      ca re nu cipra de'i `2026-12-18` ca `0780c6985`
+  .i le traji temci cu du `123 ms` .e `212 ms`
+  .i ro pagbu cu fendi le nu ganra .e le nu pixra be le se vasru be vo'a
       Verified by `browser/suite_editor.nim`.
+  .i le skami cu na pixra pa pagbu poi darno ba lo nu ri morji le ni clani be ri to `held` toi
+      Verified by `browser/suite_editor.nim`.
+  .i le klesi `held` cu se jmina ca le remoi pixra
+  .i ki'u bo pa fancu pe `framed` poi pa nu fasnu cu pilno ke'a cu fasnu pu le pamoi nu ganra
+  .i va'o lo nu le klesi cu se jmina ca le pamoi pixra kei le cipra cu fliba ca re le vo nu cipra
+  .i ro pagbu poi darno cu ponse pa ni clani pe vo'a
+  .i le skami cu pilno `300px` pe `contain-intrinsic-size` po'o va'o lo nu ri na pu ganra pa
+      pagbu pe le klesi `held`
+  .i le se jdima cu du lo nu le skami cu ganra gi'e pixra ro cnino pagbu ca le pamoi pixra
   .i le papri cu tcidu le stuzi be ro pagbu pa roi po'o ca pa pixra
       Verified by `browser/suite_editor.nim`.
   .i le se jdima cu du lo nu pa pagbu poi jibni cu claxu lo linji ze'a so'u pixra
-  .i ca `dec9c50be` le traji clani pixra cu du `183 ms` ca lo nu tcidu le selfi'i gi'e muvdu
-  .i 143 le 690 pixra cu zmadu `50 ms`
+  .i de'i `2026-12-18` ne'i `headless Chromium` le se merli cu du lo nu tcidu le selfi'i gi'e muvdu
+  .i re nu cipra cu fasnu ca `0780c6985` .e `dec9c50be` ta'i lo nu cipra ro mei pa roi
+  .i ca `0780c6985` 34 le 683 pixra .e 22 le 712 pixra cu zmadu `100 ms`
+  .i ca `0780c6985` 151 le 683 pixra .e 108 le 712 pixra cu zmadu `50 ms`
+  .i ca `dec9c50be` 98 le 673 pixra .e 107 le 635 pixra cu zmadu `100 ms`
+  .i ca `dec9c50be` 203 le 673 pixra .e 223 le 635 pixra cu zmadu `50 ms`
+  .i le traji clani pixra cu du `400 ms` .e `200 ms` ca `0780c6985`
+  .i le traji clani pixra cu du `250 ms` .e `283 ms` ca `dec9c50be`
+  .i le traji clani pixra cu se rinka lo nu zbasu pa pagbu to `built` .e `namedUnits` toi
+  .i le mulno nu tcidu cu temci `62.0 s` .e `61.1 s` ca `0780c6985`
+  .i ri temci `53.7 s` .e `56.8 s` ca `dec9c50be`
+  .i no da djuno lo rinka be lo nu ri zenba
 
 ni'o **le papri cu vasru le selfi'i pe `Alice` va'o lo nu le stopapri cu zvati to `#1382D7` toi**
     Verified by `suites/test_samples.nim`.
@@ -5001,12 +5032,21 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
       Verified by `suites/test_prose.nim`.
   .i `Architect` jdice no da fi le nu zo zo sitna ro valsi pe le sinxa
 - ny.mai **lo temci be pa pixra cu zenba ca lo nu le se ciska cu zenba**
-  .i ro pagbu be lo se spuda cu zbasu ro liste pe `Lookups` .e ro pagbu pe le se tcidu
-      to `indexed` .e `units` toi
+  .i ro nu sisti lo nu ciska cu fukpi le se tcidu to `shifted` .e `redrawnUnits` toi
+  .i ro pagbu be lo se spuda cu zbasu ro pagbu pe le se tcidu to `units` toi
+  .i ji'a ri kancu ro valsi to `status` toi
+  .i pa nu cmene pa pagbu cu tcidu ro tanxe pe ro pagbu poi se pixra to `namedUnits` toi
   .i ro ju'agri poi darno cu ponse pa dacti to `placeheld` toi
-  .i ca `dec9c50be` `indexed` cu temci `1433 ms` ne'i ro pixra poi zmadu `50 ms` ca lo nu muvdu
-  .i le traji clani pixra ba pa batke bu'u le midju be le selfi'i cu temci `367 ms`
-  .i pa nu cenba cu se tcidu ze'a `72 ms` ce `145 ms` ce `170 ms` bu'u le krasi ce le midju ce
-      le fanmo be le selfi'i gi'e se tcidu ze'a `37 ms` bu'u lo selci'a be `1100` valsi
-  .i lo cumki cu du lo nu ro liste pe `Lookups` cu se zbasu pa ju'agri pa roi
+  .i de'i `2026-12-18` ca `0780c6985` ba pa batke le traji clani pixra cu jbini `67 ms` ce
+      `117 ms` bu'u lo selci'a be `1100` valsi
+  .i le traji clani pixra cu jbini `167 ms` ce `233 ms` bu'u lo selci'a be `16089` valsi
+  .i le traji clani pixra cu jbini `283 ms` ce `517 ms` bu'u le selfi'i
+  .i ri jbini `400 ms` ce `767 ms` bu'u le selfi'i ca `dec9c50be`
+  .i le pamoi se spuda ba pa batke cu se benji ze'a lo temci poi jbini `122 ms` ce `684 ms`
+  .i ri se benji ze'a lo temci poi jbini `111 ms` ce `765 ms` ca `dec9c50be`
+  .i le pamoi se spuda cu denpa lo nu `drawnPending` cu mulno va'o lo nu ri lidne le se spuda
+  .i ji'a pa nu cenba poi jmina pa ju'agri gi'a jorne re ju'agri cu pixra le mulno selfi'i
+      to `viewed` toi
+  .i pa cipra pe `browser/suite_editor.nim` poi se cliva cu jarco ri
+  .i lo cumki cu du lo nu le se tcidu cu se cenba ta'i pa ju'agri ca ro nu ciska
   .i `Architect` jdice no da
