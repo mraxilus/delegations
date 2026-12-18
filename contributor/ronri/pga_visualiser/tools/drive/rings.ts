@@ -136,6 +136,25 @@ export async function driveRings(page: Page): Promise<void> {
     `the rows read "${slowest.unheard}", "${slowest.quiet}" and "${slowest.held}"`,
   );
 
+  // Entry can reach page before frame closes slot it belongs to, or after; live run cannot
+  //   choose which. Here slot stays open across one call, so entries come before it closes.
+  //   Second starts before slot opened, so it belongs to slot before and never to open one.
+  const landed = await page.evaluate(() => {
+    const at = index_history_frame;
+    written_tasks[at] = 1;
+    history_tasks[at] = 0;
+    attributeLongTasks([
+      { entryType: 'longtask', startTime: ms_slot_open + 1, duration: 60 },
+      { entryType: 'longtask', startTime: ms_slot_open - 1, duration: 60 },
+    ] as unknown as PerformanceEntry[]);
+    return history_tasks[at] ?? 0;
+  });
+  report(
+    'a long task whose entry comes before its slot closes lands in that open slot',
+    Math.abs(landed - 60) < 1e-6,
+    `the open slot holds ${landed.toFixed(3)} ms of a 60 ms task`,
+  );
+
   await driveExperiments(page);
   await restoreRings(page, kept);
   report(
@@ -186,19 +205,30 @@ async function driveExperiments(page: Page): Promise<void> {
 export async function driveRingsTimed(page: Page): Promise<void> {
   await driveRendered(page);
   await driveAccounted(page);
-  await driveLongFrames(page);
+  await driveLongTasks(page);
 }
 
-/** How long timer below holds main thread: past 50 ms, which long frame needs. */
+/** How long each hold below takes main thread: past 50 ms, which long task needs. */
 const MILLISECONDS_HELD = 120;
 
-/** Assert main-thread work past 50 ms lands in slot of frame it held, as tasks and script.
+/** How far hold may read past its own length: dispatch of its task, and spin's last read.
  *
- *  Timer that spins is work no frame of page does, so browser reports it as long animation
- *  frame. Read off live ring: entry reaches page after frame it describes, so check waits for
- *  it frame by frame, as `driveRendered` waits for its count.
+ *  Measured 0.0 ms over for tasks, and at most 0.1 ms for script, in 5 runs on Chromium 153.
+ *  Slot read whole as tasks would read frame's own length, about 140 ms, far past this.
  */
-async function driveLongFrames(page: Page): Promise<void> {
+const MILLISECONDS_HELD_MARGIN = 5;
+
+/** Assert long task lands in slot it starts inside, and frame's own task never does.
+ *
+ *  Timer that spins is task of its own between two frames, so it reads as tasks and script.
+ *  Callback of frame that spins runs inside frame's own task, so it reads in `render` instead.
+ *    Asked for from timer, so it runs after page's own callback in that frame.
+ *  Panel that hides from message of long task still lands that task's queued entry.
+ *    Message ran before entry's delivery in 10 of 10 runs on Chromium 153.
+ *  Read off live ring once check's own observer has heard of both entries.
+ *    Observers hear of entry in one task, so page has placed it by next frame.
+ */
+async function driveLongTasks(page: Page): Promise<void> {
   const held = await page.evaluate(async ([wanted, ceiling, spin]) => {
     if (!(document.getElementById('drawer')?.classList.contains('open') ?? false)) {
       document.getElementById('button-drawer')?.click();
@@ -213,36 +243,94 @@ async function driveLongFrames(page: Page): Promise<void> {
     while (listened() < (wanted ?? 0) && performance.now() - started < (ceiling ?? 0)) {
       await nextFrame();
     }
-    // Hold main thread in task of its own, between two frames.
-    const at_held = performance.now();
-    setTimeout(() => {
-      const at_spin = performance.now();
-      while (performance.now() - at_spin < (spin ?? 0)) { /* Hold main thread. */ }
-    }, 0);
-    /** Find slot that ends after hold began and carries long work, or -1. */
-    const found = (): number => {
+    /** Hold main thread through given scheduler, then read slot that hold starts inside. */
+    const readHold = async (schedule: (hold: () => void) => void) => {
+      let at_hold = Infinity;
+      const seen = new Set<string>();
+      const observer = new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          if (entry.startTime <= at_hold && entry.startTime + entry.duration >= at_hold) {
+            seen.add(entry.entryType);
+          }
+        }
+      });
+      observer.observe({ type: 'longtask' });
+      observer.observe({ type: 'long-animation-frame' });
+      schedule(() => {
+        at_hold = performance.now();
+        while (performance.now() - at_hold < (spin ?? 0)) { /* Hold main thread. */ }
+      });
+      while (seen.size < 2 && performance.now() - started < (ceiling ?? 0)) await nextFrame();
+      await nextFrame();
+      observer.disconnect();
+      let at = -1;
       for (let i = 0; i < FRAMES_HISTORY; i += 1) {
-        if (written_tasks[i] === 1 && (history_tasks[i] ?? 0) > 0 &&
-          (history_frame_end[i] ?? 0) > at_held) return i;
+        const end = history_frame_end[i] ?? 0;
+        if (written_tasks[i] === 1 && end - (history_frame[i] ?? 0) < at_hold && at_hold <= end) {
+          at = i;
+        }
       }
-      return -1;
+      return {
+        seen: seen.size, at, frame: history_frame[at] ?? 0, tasks: history_tasks[at] ?? 0,
+        script: history_script[at] ?? 0,
+        render: written_phase['render']?.[at] === 1 ? history_phase['render']?.[at] ?? 0 : -1,
+      };
     };
-    while (found() < 0 && performance.now() - started < (ceiling ?? 0)) await nextFrame();
-    const at = found();
+    const timer = await readHold((hold) => { setTimeout(hold, 0); });
+    const callback = await readHold((hold) => {
+      setTimeout(() => { requestAnimationFrame(hold); }, 0);
+    });
+    // Hide panel from message that long task posts, which runs before browser hands page
+    //   that task's entry; then show it again for checks after this one.
+    const section = document.querySelector('.section[data-section="diagnostics"]');
+    const hidden = await new Promise<number>((done) => {
+      const channel = new MessageChannel();
+      let at_hold = 0;
+      channel.port1.onmessage = () => {
+        section?.classList.remove('open');
+        refreshDiagnostics();
+        const at = at_hold > ms_slot_open ? index_history_frame : findSlotListened(at_hold);
+        const tasks = at === undefined ? 0 : history_tasks[at] ?? 0;
+        section?.classList.add('open');
+        refreshDiagnostics();
+        done(tasks);
+      };
+      setTimeout(() => {
+        at_hold = performance.now();
+        while (performance.now() - at_hold < (spin ?? 0)) { /* Hold main thread. */ }
+        channel.port2.postMessage(0);
+      }, 0);
+    });
     return {
-      is_supported: is_long_frame_supported, listened: listened(), at,
-      frame: history_frame[at] ?? 0, tasks: history_tasks[at] ?? 0,
-      script: history_script[at] ?? 0, waited: Math.round(performance.now() - started),
+      is_supported: is_long_task_supported && is_long_frame_supported, listened: listened(),
+      timer, callback, hidden, waited: Math.round(performance.now() - started),
     };
   }, [FRAMES_TIMED_WANTED, WAIT_TIMED_MAX, MILLISECONDS_HELD]);
+  const { timer, callback } = held;
+  const ceiling = MILLISECONDS_HELD + MILLISECONDS_HELD_MARGIN;
+  /** Name one hold's reading for report. */
+  const describe = (hold: typeof timer): string =>
+    `heard ${hold.seen} of 2, slot ${hold.at}: frame ${hold.frame.toFixed(1)},`
+      + ` render ${hold.render.toFixed(1)}, tasks ${hold.tasks.toFixed(1)},`
+      + ` script ${hold.script.toFixed(1)} ms`;
   report(
-    'main-thread work past 50 ms lands in the slot of the frame it held, as tasks and script',
-    held.is_supported && held.at >= 0 &&
-      held.tasks >= MILLISECONDS_HELD - 1 && held.tasks <= held.frame &&
-      held.script >= MILLISECONDS_HELD - 1 && held.script <= held.tasks + 1,
-    `supported ${held.is_supported}, ${held.listened} slots listened, slot ${held.at}:`
-      + ` frame ${held.frame.toFixed(1)}, tasks ${held.tasks.toFixed(1)},`
-      + ` script ${held.script.toFixed(1)} ms, in ${held.waited} ms`,
+    'a long task between two frames lands in the slot it starts inside, as tasks and script',
+    held.is_supported && timer.seen === 2 && timer.at >= 0 &&
+      timer.tasks >= MILLISECONDS_HELD - 1 && timer.tasks <= ceiling &&
+      timer.script >= MILLISECONDS_HELD - 1 && timer.script <= timer.tasks + 1,
+    `supported ${held.is_supported}, ${held.listened} slots listened, ${describe(timer)}`,
+  );
+  report(
+    'a frame\'s own task stays out of tasks, and its wait reads in render and script',
+    held.is_supported && callback.seen === 2 && callback.at >= 0 && callback.tasks === 0 &&
+      callback.render >= MILLISECONDS_HELD - 1 &&
+      callback.script >= MILLISECONDS_HELD - 1 && callback.script <= ceiling,
+    `${describe(callback)}, in ${held.waited} ms`,
+  );
+  report(
+    'a long task whose entry is still queued when the panel hides lands before listening stops',
+    held.hidden >= MILLISECONDS_HELD - 1 && held.hidden <= ceiling,
+    `its slot holds ${held.hidden.toFixed(1)} ms of a ${MILLISECONDS_HELD} ms task`,
   );
 }
 

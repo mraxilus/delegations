@@ -141,20 +141,32 @@ declare const written_phase: Record<string, Uint8Array>;
 /** Advance frame ring by one, as draw loop does every frame. */
 declare function recordFrameTime(delta_milliseconds: number): void;
 
-/** Whether this browser reports long animation frames at all. */
+/** Whether this browser reports long tasks at all. */
+declare const is_long_task_supported: boolean;
+
+/** Whether this browser reports long animation frames, whose scripts give `script`. */
 declare const is_long_frame_supported: boolean;
 
-/** Each slot's own end, on page's clock, where long-frame entries find it. */
+/** Each slot's own end, on page's clock, where entries find it. */
 declare const history_frame_end: Float64Array;
 
-/** Main-thread work before each slot's draw, from long-frame entries. */
+/** Long tasks that start inside each slot, past frame's own task. */
 declare const history_tasks: Float64Array;
 
-/** Script share of that work, from scripts long-frame entries name. */
+/** Scripts of long frames that start inside each slot, past frame's own callback. */
 declare const history_script: Float64Array;
 
-/** Whether each slot was listened for, so zero there means no long frame. */
+/** Whether each slot was listened for whole, so zero there means no long task. */
 declare const written_tasks: Uint8Array;
+
+/** Start of slot frame ring has open, where its next entries land. */
+declare let ms_slot_open: number;
+
+/** Add each long task, and each script of long frame, to slot it starts inside. */
+declare function attributeLongTasks(entries: ReadonlyArray<PerformanceEntry>): void;
+
+/** Find listened slot that instant falls inside, after its start and by its end. */
+declare function findSlotListened(instant: number): number | undefined;
 
 /** Write one row's reading into frame ring's current slot. */
 declare function recordPhaseTime(name: string, delta_milliseconds: number): void;
