@@ -87,7 +87,7 @@ suite "Plan":
 
 
   test "stamp rows alone of record keeping its own prose select nothing, so re-stamp compiles none":
-    # Case: rules change re-stamps record of `ricysoho`, by ruling `D1 a` of #1492.
+    # Case: rules change re-stamps record of `ricysoho`, by fact `D1 a` of curator on #1492.
     #   Its suite reads no table, so 16 new digits of stamp change nothing suite reads.
     proc planned(root, branch, record: string): seq[string] =
       ## Commit record on new branch off `main`, then select projects that branch asks to compile.

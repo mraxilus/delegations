@@ -13,10 +13,10 @@
 ##     README describes project and runs nothing, by same reasoning.
 ##     Records of project whose prose stays in its own language are its code.
 ##       Suite its entry names holds that prose (`prose_own.nim`).
-##       Change of their stamp rows alone is not, by ruling `D1 a` of #1492 (`pathsPlanned`).
+##       Change of their stamp rows alone is not, by fact `D1 a` of curator on #1492.
 ##         That suite reads no table, which `test_prose_own.nim` of `ricysoho` holds.
-##         Row of stamp holds 16 hex digits before and after, so it changes nothing suite reads.
-##         So rules propagation compiles no project.
+##         Planner takes row as stamp only where its value is stamp on each side (`isStampAlone`).
+##         So rules propagation compiles no project (`pathsPlanned`).
 ##   Change to `koch.nim` or `koch.nim.cfg` selects driver's project, whose suites read them.
 ##     Check sources are that project's code, and select it as any code does.
 ##   Importer is project whose Nim source imports or includes folder of other project by relative
@@ -331,7 +331,7 @@ func jobsAll*(tree: Tree): seq[Job] =
 
 proc pathsPlanned*(root, base: string): seq[string] =
   ## List changed paths planner reads, i.e. all but own-prose record whose stamp rows alone changed.
-  ##   Rules change re-stamps such record, and its suite reads no table (`D1 a` of #1492).
+  ##   Rules change re-stamps such record, and its suite reads no table (fact `D1 a` of #1492).
   for path in pathsChanged(root, base):
     if path.isRecordProseOwn and patchPath(root, base, path).isStampAlone: continue
     result.add path
