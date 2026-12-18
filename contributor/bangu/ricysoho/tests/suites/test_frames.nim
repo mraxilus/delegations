@@ -70,7 +70,7 @@ suite "Internal: Frame times":
     check frames.sharesOver(shares) == FRAMES_WINDOW
     check shares[first] == 1.0
     for k in first .. last:
-      check abs(shares[k] - kept.sharesOverReference(k.float * MS_BUCKET)) < 1e-12
+      check abs(shares[k] - kept.sharesOverReference(float(k) * MS_BUCKET)) < 1e-12
       if k > first: check shares[k] <= shares[k - 1]
 
 

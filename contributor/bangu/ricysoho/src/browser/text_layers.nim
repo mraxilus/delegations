@@ -5791,7 +5791,7 @@ proc curveDrawn*() =
   # le dizlo cu fanmo bu'u le romoi tanxe gi'e na cmalu `MS_AXIS_LEAST`
   let
     (first, last) = TIMES_FRAME.span
-    ms_full = max(MS_AXIS_LEAST, (last + 1).float * MS_BUCKET)
+    ms_full = max(MS_AXIS_LEAST, float(last + 1) * MS_BUCKET)
   template abscissa(ms: float): float =
     ## le dizlo pe le temci `ms`
     ms / ms_full * width
@@ -5823,7 +5823,7 @@ proc curveDrawn*() =
   var band_open = -1
   for k in first .. last:
     let
-      ms = k.float * MS_BUCKET
+      ms = float(k) * MS_BUCKET
       band = ms.band.ord
       (x, y) = (abscissa(ms), ordinate(1.0 - SHARES_FRAME[k]))
     if band == band_open:
@@ -5836,7 +5836,7 @@ proc curveDrawn*() =
     discard context.moveTo(x, y)
     context.strokeStyle = styled(COLOURS_BAND[Band(band)])
     band_open = band
-  discard context.lineTo(abscissa((last + 1).float * MS_BUCKET), ordinate(1.0))
+  discard context.lineTo(abscissa(float(last + 1) * MS_BUCKET), ordinate(1.0))
   discard context.stroke()
 
   # le namcu cu cusku le temci pe pa lo 100 pixra .e le dizlo

@@ -84,10 +84,10 @@ func band*(ms: float): Band =
 func recorded*(frames: var FrameTimes, ms: float) =
   ## ralte pa pixra gi'e vimcu le pixra poi traji tolci'o va'o lo nu le liste cu culno
   if frames.count == FRAMES_WINDOW:
-    let leaving = bucket(frames.times[frames.at].float)
+    let leaving = bucket(float(frames.times[frames.at]))
     dec frames.buckets[leaving]
   else: inc frames.count
-  frames.times[frames.at] = ms.float32
+  frames.times[frames.at] = float32(ms)
   inc frames.buckets[bucket(ms)]
   frames.at = (frames.at + 1) mod FRAMES_WINDOW
 
@@ -119,5 +119,5 @@ func span*(frames: FrameTimes): (int, int) =
 func oneInHundred*(shares: array[BUCKETS, float]): float =
   ## le traji clani temci poi pa lo 100 pixra cu dunli ja zmadu ke'a to `ms` toi
   for k in countdown(BUCKETS - 1, 0):
-    if shares[k] >= 0.01: return k.float * MS_BUCKET
+    if shares[k] >= 0.01: return float(k) * MS_BUCKET
   0.0
