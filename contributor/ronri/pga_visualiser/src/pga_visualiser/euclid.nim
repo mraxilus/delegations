@@ -235,19 +235,29 @@ func unitRing*[N: static int](segments: Positive): array[N, RingAngle] =
     result[i] = (cos_angle: cos(angle), sin_angle: sin(angle))
 
 
-func onCircleAt*(
-  centre: Position; arm_first, arm_second: Direction; cos_angle, sin_angle: float
-): Position =
-  ## Step round circle whose trigonometry caller already holds.
+func onCircleAtInto*(
+  centre: Position;
+  arm_first, arm_second: Direction;
+  cos_angle, sin_angle: float;
+  place: var Position;
+) =
+  ## Step round circle whose trigonometry caller already holds, into `place`.
   ##   Centre, plus two radius-long arms weighted by given cosine and sine.
   ##   Trig-free core of `onCircle`, for callers walking fixed ring of angles.
   ##     Rim table and shader's static corner buffer are such callers.
   ##     Each caller pays each angle's trigonometry once.
-  Position(
-    x: centre.x + cos_angle * arm_first.x + sin_angle * arm_second.x,
-    y: centre.y + cos_angle * arm_first.y + sin_angle * arm_second.y,
-    z: centre.z + cos_angle * arm_first.z + sin_angle * arm_second.z,
-  )
+  ##   Writes `place` field by field: plane's marker steps round its whole circle each frame.
+  ##     `place` may be `centre`: each coordinate reads own axis of `centre` alone.
+  place.x = centre.x + cos_angle * arm_first.x + sin_angle * arm_second.x
+  place.y = centre.y + cos_angle * arm_first.y + sin_angle * arm_second.y
+  place.z = centre.z + cos_angle * arm_first.z + sin_angle * arm_second.z
+
+
+func onCircleAt*(
+  centre: Position; arm_first, arm_second: Direction; cos_angle, sin_angle: float
+): Position {.noinit.} =
+  ## Step round circle whose trigonometry caller already holds; see `onCircleAtInto`.
+  onCircleAtInto(centre, arm_first, arm_second, cos_angle, sin_angle, result)
 
 
 func onCircle*(centre: Position; arm_first, arm_second: Direction; angle: float): Position =
