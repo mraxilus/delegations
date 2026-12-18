@@ -897,7 +897,9 @@ func turnsCarrying(frame: FrameCamera; held, under: Direction): (Direction, floa
   func lifted(pitch: float): Multivector =
     ## Carry `toward` about `across` by `pitch`, as right hand turns.
     let turn = turnAbout(axis, pitch)
-    if turn.isNone: toward else: toward.carried(turn.get)
+    if turn.isNone: return toward
+    let motor = turn.get
+    toward.carried(motor)
 
   func bearing(pitch: float): float =
     ## Solve yaw about world up that closes bearing of lifted `toward` on `target`'s.

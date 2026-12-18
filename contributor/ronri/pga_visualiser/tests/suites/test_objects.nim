@@ -387,8 +387,8 @@ suite "Objects":
         # Line about metre long is still axis to turn about; turn keeps its own points.
         let turn = turnAbout(line, 0.5 * PI)
         check turn.isSome
-        check norm(position(q.toMultivector.carried(turn.get)).get - q) <=
-            TOLERANCE_HOLD_METRE * metre
+        let motor = turn.get
+        check norm(position(q.toMultivector.carried(motor)).get - q) <= TOLERANCE_HOLD_METRE * metre
 
 
   test "a plane a metre across holds its three points, and a line meets it where it crosses":

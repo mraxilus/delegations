@@ -216,15 +216,18 @@ func turnAbout*(axis: Multivector, radians: float): Option[Multivector] =
 
 #[ Carry ]#
 
+# Carry takes its motor as name or slot on both backends, since JS form reads it twice.
+#   Call handed as motor fails to build, and twin below names fix.
+#   C takes same rule, so one caller builds alike on both.
 when defined(js):
-  template carried*(m, motor: Multivector): Multivector =
+  template carried*(m: Multivector, motor: Multivector{sym|lvalue}): Multivector =
     ## Carry `m` through rigid motion `motor`, i.e. 𝐐 ⟇ 𝐦 ⟇ ~∘𝐐; see C twin below.
     ##   Template on JS backend: func copies its answer there, and frame carries eye and axes.
     ##     Expansion is product, which `let` binds uncopied (read in JS).
-    ##   `motor` is read twice, so caller hands name or slot, never call that asks library.
+    ##   `motor` is read twice, so call handed as motor would ask library twice.
     (motor ⟇ m) ⟇ ~∘motor
 else:
-  func carried*(m, motor: Multivector): Multivector =
+  func carried*(m: Multivector, motor: Multivector{sym|lvalue}): Multivector =
     ## Carry `m` through rigid motion `motor`, i.e. 𝐐 ⟇ 𝐦 ⟇ ~∘𝐐.
     ##   One form for point, line and plane alike, since sandwich reads grade from `m`.
     ##   Expects unit motor: antireverse is inverse only there.
@@ -237,3 +240,8 @@ else:
     ##   Spelled with operators: JS backend inlines neither `wedgeDotAnti` nor `reverseAnti`.
     ##     So each named call allocates and copies one more result (read in emitted JS).
     (motor ⟇ m) ⟇ ~∘motor
+
+func carried*(m: Multivector, motor: Multivector{~(sym|lvalue)}): Multivector {.error:
+  "Bind motor to name first, as `let motor = turn.get`: JS form of `carried` reads it twice."
+.}
+  ## Refuse motor handed as call, which JS form of `carried` would evaluate twice.

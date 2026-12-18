@@ -33,7 +33,9 @@ suite "Motors":
     for radians in [0.0, 0.25 * PI, 0.5 * PI, PI, 1.5 * PI, -0.75 * PI]:
       let turned = turnAbout(1.0.e43, radians)
       check turned.isSome
-      let moved = position(Position(x: 1, y: 0, z: 0).toMultivector.carried(turned.get))
+      let
+        motor = turned.get
+        moved = position(Position(x: 1, y: 0, z: 0).toMultivector.carried(motor))
       check moved.isSome
       check moved.get =~ Position(x: cos(radians), y: sin(radians), z: 0.0)
 
@@ -45,8 +47,8 @@ suite "Motors":
         Position(x: 1, y: 0, z: 1).toMultivector
     let turned = turnAbout(axis, 0.5 * PI)
     check turned.isSome
-    check position(ORIGIN.toMultivector.carried(turned.get)).get =~
-        Position(x: 1, y: -1, z: 0)
+    let motor = turned.get
+    check position(ORIGIN.toMultivector.carried(motor)).get =~ Position(x: 1, y: -1, z: 0)
 
 
   test "a horizon line names no axis, so it turns nothing":
@@ -151,10 +153,12 @@ suite "Motors":
   test "the identity moves nothing and a motor undoes itself":
     # Antireverse is inverse of unit motor, which is what lets `carried` stand alone.
     for i in 0..<COUNT_GENERAL:
-      let turn = turnAbout(LINES[i], 0.3 + 0.1 * float(i)).get
+      let
+        turn = turnAbout(LINES[i], 0.3 + 0.1 * float(i)).get
+        back = reverseAnti(turn)
       for m in [POINTS[i], LINES[i], PLANES[i]]:
         check m.carried(MOTOR_IDENTITY) =~ m
-        check m.carried(turn).carried(reverseAnti(turn)) =~ m
+        check m.carried(turn).carried(back) =~ m
         # Grade survives, so one sandwich serves point, line and plane alike.
         check grade(m.carried(turn)) == grade(m)
 
@@ -172,6 +176,13 @@ suite "Motors":
     # Fault: carry took antireverse from caller, and nothing held it to its motor (repository
     #   issue 970).
     check not compiles(1.0.e4.carried(MOTOR_IDENTITY, Multivector()))
+
+
+  test "a carry takes its motor by name, since its JS form reads the motor twice":
+    # Call handed as motor would ask library twice on JS backend, so it fails to build on both.
+    check not compiles(1.0.e4.carried(reverseAnti(MOTOR_IDENTITY)))
+    check not compiles(1.0.e4.carried(turnAbout(1.0.e43, 0.5).get))
+    check compiles(1.0.e4.carried(MOTOR_IDENTITY))
 
 
   test "a motor is rigid: it keeps every distance and every weight":
@@ -193,5 +204,6 @@ suite "Motors":
       let
         first = turnAbout(LINES[i], 0.4 + 0.1 * float(i)).get
         second = turnAbout(LINES[(i+1) mod COUNT_GENERAL], -0.9).get
+        composed = wedgeDotAnti(second, first)
       for m in [POINTS[i], LINES[i], PLANES[i]]:
-        check m.carried(first).carried(second) =~ m.carried(wedgeDotAnti(second, first))
+        check m.carried(first).carried(second) =~ m.carried(composed)
