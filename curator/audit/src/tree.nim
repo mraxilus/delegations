@@ -108,6 +108,14 @@ proc pathsChanged*(root, base: string): seq[string] =
   fieldsGit(root, ["diff", "-z", "--name-only", "--no-renames", base & "...HEAD"])
 
 
+proc patchPath*(root, base, path: string): string =
+  ## Read `-U0` patch of one path between merge base of `base` and HEAD, as `pathsChanged` spans.
+  ##   Output is patch text rather than NUL-separated fields, so it joins back whole.
+  fieldsGit(root, [
+    "diff", "-U0", "--no-color", "--no-prefix", "--no-renames", base & "...HEAD", "--", path,
+  ]).join
+
+
 func linesHunks*(diff: string): Table[string, HashSet[int]] =
   ## Read lines each hunk of `git diff -U0 --no-prefix` adds, by path after change.
   ##   Deleted file adds none.
