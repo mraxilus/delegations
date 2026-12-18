@@ -39,14 +39,15 @@ const  #  TODO: Document.
     ##     Section is where narration collects, so section is where it is caught.
     ##   200 rather than 150: measured then, 150 flagged three sections of three projects.
     ##     200 flagged one, and both flagged same narration.
-  LINES_RECORD* = 5000
+  LINES_RECORD* = 10000
     ## Bound lines record may hold before prune to log is asked.
     ##   `LINES_SECTION` is instrument that reads narration. This is only backstop.
     ##     Backstop that fires on ordinary work reports growth rather than narration.
-    ##   5,000 is Architect's choice.
-    ##     At 3,000, largest record (`rga_visualiser`) stood exactly at ceiling.
-    ##     So every addition there had to prune first.
-    ##     5,000 leaves it two fifths clear.
+    ##   10,000 is Architect's choice (`D1 a` of #1467).
+    ##     At 5,000, records of `curator/audit` and `pga_visualiser` stood exactly at ceiling.
+    ##     So every addition there had to prune first, and few cuts left lost no evidence.
+    ##     Record of `curator/audit` grew 64 lines per day, 2026-10-20 to 2026-11-26 (git log).
+    ##       Expected, never measured: at that rate, 10,000 lasts about 80 days.
     ##   Cost: whole-file prune is asked later.
     ##     So long record may grow further before anyone prunes it.
     ##     Section ceiling still catches narration inside it.

@@ -83,6 +83,15 @@ suite "Article VIII":
     check found.anyIt(it.rule == "koch.record-length")
     check messages(textProvenance("d") & "line\n".repeat(LINES_SECTION - 10)).len == 0
 
+    # Record of exactly `LINES_RECORD` lines stays quiet, and one line more takes finding.
+    let
+      head = textProvenance("d")
+      exact = head & "line\n".repeat(LINES_RECORD - head.count('\n'))
+    check exact.count('\n') == LINES_RECORD
+    check checkRecord("p", exact).len == 0
+    check checkRecord("p", exact & "line\n").len == 1
+    check LINES_RECORD == 10000  # ceiling that `D1 a` of #1467 sets
+
 
   test "VIII.6 section over ceiling asks for prune or split":
     let
