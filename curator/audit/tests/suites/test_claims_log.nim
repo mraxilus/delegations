@@ -815,7 +815,7 @@ suite "Log of claims":
 
 
   test "row of earlier form reads as same claim, and writer writes TypeID form alone (#1454)":
-    # Domain: bare delegate with stored key and address, which branch forked before move writes.
+    # Domain: bare delegate, stored key and address, as branch forked before TypeID form writes.
     let
       claim = transcript().claimsRead[0]
       earlier = claim.lineEarlier

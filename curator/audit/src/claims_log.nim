@@ -906,7 +906,7 @@ func claimLine*(line: string): Claim =
   ##   Row of earlier form holds bare delegate, `address` and `key` (`FIELDS_CLAIM_EARLIER`).
   ##     Reader takes entry, row and position from them.
   ##     It refuses key or address that differs from fields, so no row carries two truths (#1442).
-  ##     Branch that forked before move appends such rows until it merges `main`.
+  ##     Branch that forked before TypeID form appends such rows until it merges `main`.
   var
     has_chosen = false
     is_delegate_bare = false  # Delegate stands as bare UUID, as row of earlier form holds it.
