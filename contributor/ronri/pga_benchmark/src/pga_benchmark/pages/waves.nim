@@ -4,10 +4,11 @@
 ##     wave by number.
 ##   Link joins base to proposal that builds on it. Link that longer chain implies is left out,
 ##     as P03 on P04, so figure draws each order once.
-##   Overview, on Proposals page, draws no link at rest. Selected proposal draws its links solid,
-##     and links among proposals it reaches dashed. Proposal is selected where its `pick-` box is
-##     checked (`listing.nim`). It marks what it needs and what it blocks, and fades every other
-##     card. One rule set per proposal does it, so interaction stays CSS, as page's picks are.
+##   Overview, on Proposals page, draws no link at rest. Selected proposal draws its own links
+##     alone, to bases and dependents one link away. Architect asked so on #1481. Proposal is
+##     selected where its `pick-` box is checked (`listing.nim`). It marks what it needs and what
+##     it blocks, and fades every other card. One rule set per proposal does it, so interaction
+##     stays CSS, as page's picks are.
 ##   Proposal page draws neighbourhood: bases and dependents one link away, each in column of its
 ##     wave. Proposals farther fold into chip beside one they pass through. So figure keeps about
 ##     one size on each page.
@@ -25,7 +26,8 @@
 ##     6 px from cards on either side.
 ##   Cost: buses in one gap stand 6 px apart, so past five, at 1127 px and below, outer ones reach
 ##     cards.
-##   Cost: bands give dashed links three lanes at right; past three, links share lanes.
+##   Cost: bands of neighbourhood give dashed links three lanes at right; past three, links
+##     share lanes.
 ##   Cost: card names proposal by directory, as `Basis set forms`; whole title reads on hover.
 
 {.experimental: "strictFuncs".}
@@ -63,8 +65,9 @@ const  # Size heads of bands, in px; cards and gaps between them take theirs fro
   GAP_BAND = 12  ## Set gap after last card of band, on top of `--gap-y`.
   LANE_LEFT = "20px"  ## Place lane of solid links, between left edge and cards.
   EDGE_LEFT = "40px"  ## Place left edge of cards.
-  EDGE_RIGHT = "100% - 24px"  ## Place right edge of cards; dashed lanes stand right of it.
-  COUNT_LANES = 3  ## Set count of dashed lanes at right of bands.
+  EDGE_RIGHT = "100% - 24px"
+    ## Place right edge of cards; dashed lanes of neighbourhood stand right of it.
+  COUNT_LANES = 3  ## Set count of dashed lanes at right of bands of neighbourhood.
   SPACING_BUS = 6  ## Set px between buses that share one gap between columns.
   ENTRY_HIGH = 20  ## Set px below top of card where link in arrives, in bands.
   EXIT_LOW = 20  ## Set px above bottom of card where link out leaves, in bands.
@@ -358,7 +361,6 @@ func htmlWaves*(proposals: openArray[Proposal], urls: Table[string, string]): st
     count_rows = max(waves.rows) + 1
     (tops, heads, bottom) = topsBands(waves.waves, waves.rows)
     offsets = offsetsBus(places, waves.links)
-    lanes = lanesRight(tops, waves.links)
     names = waves.proposals.mapIt(it.name)
 
   func listed(names: openArray[string], chosen: openArray[bool]): string =
@@ -378,14 +380,8 @@ func htmlWaves*(proposals: openArray[Proposal], urls: Table[string, string]): st
         htmlName(proposal, citeLinked(proposal, urls)) &
         "<span class=\"chips\">" & htmlChips(proposals, proposal) & "</span></label>"
 
-  # Give each link proposals that draw it solid, its ends, and those that draw it dashed.
-  var solid, dashed: seq[string]
-  for (base, built) in waves.links:
-    solid.add " data-solid=\"" & names[base] & " " & names[built] & "\""
-    let farther = toSeq(0..<count).filterIt(it != base and it != built and
-        ((waves.is_under[it][base] and waves.is_under[it][built]) or
-          (waves.is_under[base][it] and waves.is_under[built][it])))
-    dashed.add " data-dashed=\"" & farther.mapIt(names[it]).join(" ") & "\""
+  # Give each link proposals that draw it: its ends alone.
+  let solid = waves.links.mapIt(" data-solid=\"" & names[it[0]] & " " & names[it[1]] & "\"")
 
   # Draw columns: heads, links under cards, then cards.
   result = "<div class=\"waves overview\"><div class=\"waves-columns\" style=\"--columns: " &
@@ -395,13 +391,13 @@ func htmlWaves*(proposals: openArray[Proposal], urls: Table[string, string]): st
     result.add htmlHead(wave, words, "--column: " & $wave)
   for at, (base, built) in waves.links:
     result.add htmlLinkColumns(
-      places[base], places[built], offsets[at][0], offsets[at][1], solid[at] & dashed[at]
+      places[base], places[built], offsets[at][0], offsets[at][1], solid[at]
     )
   for index, card in cards:
     result.add card.replace("@POSITION@", "--column: " & $places[index].column & "; --row: " &
         $places[index].row)
 
-  # Draw bands: each link twice, solid down lane at left and dashed down one at right.
+  # Draw bands: each link down lane at left.
   result.add "</div><div class=\"waves-bands\" style=\"height: calc(" & yBand(bottom) &
       " - var(--gap-y))\">"
   for (wave, top) in heads:
@@ -409,12 +405,11 @@ func htmlWaves*(proposals: openArray[Proposal], urls: Table[string, string]): st
     result.add htmlHead(wave, words, "top: calc(" & yBand(top) & ")")
   for at, (base, built) in waves.links:
     result.add htmlLinkLeft(tops[base], tops[built], solid[at])
-    result.add htmlLinkRight(tops[base], tops[built], lanes[at], dashed[at])
   for index, card in cards:
     result.add card.replace("@POSITION@", "top: calc(" & yBand(tops[index]) & ")")
   result.add "</div></div>"
 
-  # Draw links of each selected proposal: dashed first, so solid wins where both draw one.
+  # Mark what each selected proposal reaches, then draw its own links.
   var rules: seq[string]
   for proposal in waves.proposals:
     let (picked, name) = ("body:has(#" & idPick(proposal) & ":checked) .waves ", proposal.name)
@@ -422,11 +417,7 @@ func htmlWaves*(proposals: openArray[Proposal], urls: Table[string, string]): st
     rules.add picked & "[data-needed-by~=\"" & name & "\"]{border-style:dashed;" &
         "border-color:var(--bound)}"
     rules.add picked & "[data-blocked-by~=\"" & name & "\"]{background:var(--bound-wash)}"
-    rules.add picked & "[data-dashed~=\"" & name & "\"]{display:block;border-style:dashed;" &
-        "color:var(--muted)}"
-  for proposal in waves.proposals:
-    rules.add "body:has(#" & idPick(proposal) & ":checked) .waves [data-solid~=\"" &
-        proposal.name & "\"]{display:block;border-style:solid;color:var(--ink-2)}"
+    rules.add picked & "[data-solid~=\"" & name & "\"]{display:block}"
   result.add "<style>" & rules.join("") & "</style>"
 
 
