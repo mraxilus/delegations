@@ -8,7 +8,7 @@ _Who made this, from what, and how far it has been checked._
 | Author  | Claude Opus 5 and Claude Sonnet 5 |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 089ffb4759d73e8e |
+| Rules   | c1c8f8327fd7de27 |
 | Pruned  | 4bcc5eecf428fe1f4836d33d50463d80a950b795 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -2720,25 +2720,25 @@ anchors past, near and between the edges of the canvas. It counts the outermost 
 fails at one. Rejected: a bound in `driveCopiesStill`, which passes fewer copies than the scene has
 objects. Verified by a read of the emitted code, 2026-10-24: no `nimCopy` stands in `pointMenuHung`.
 
-**A read of a geometry or an anchor builds nothing.** On the JavaScript backend, `geometryAt` and
-`anchorOverrideAt` are templates that end in a `block`. Rejected: a `lent` func there, which builds
-its default result at each call, a multivector of 128 bytes or an `Option` and its `Position`.
-Placing reads each live object once in a frame. So in each still frame of the largest demo, such
-funcs build 5,038 of each, for nothing. A `let` of a template copies as much.
+**A read in place builds nothing.** On JavaScript, `geometryAt`, `anchorOverrideAt`, `colour` and
+`origin` are templates. Rejected: a `lent` func there, which builds its default result at each call.
+That is a multivector of 128 bytes, an `Option` and its `Position`, an `Rgba` or a `Position`.
+Placing reads each live geometry and anchor once a frame, 5,038 in the largest demo, and emission
+reads each drawn colour and origin. A `let` of a template that ends in a `block` copies as much.
 
-**The `block` keeps the read a value.** A write through either template fails to compile, as a write
-through a `lent` func does, on both backends (`test_scene`). The slot alone, as the last line of a
-template, is a location that a caller could write with nothing recorded (Scene storage). On the C
-backend both are `lent` funcs, which return a pointer and build nothing. Rejected: the templates on
-both backends, since a `block` on C copies its value into a temporary and out. Rejected: `noinit` on
-the func, which leaves the default result built on the JavaScript backend.
+**The `block` keeps the read a value.** A write through a template fails to compile, as a write
+through a `lent` func does, on both backends (`test_scene`, `test_mesh`). The slot alone would be a
+location that a caller could write unrecorded (Scene storage). `colour` ends in its slot alone,
+since a `const` table refuses a write, and a `let` of it aliases. On C all four are `lent` funcs,
+which return a pointer and build nothing. Rejected: the templates on both backends, since a `block`
+on C copies through a temporary, and `noinit`, which leaves the default built on JavaScript.
 
 **A count holds the design, as it holds the copies.** `driveBuiltStill` wraps the constructor of
 `Float64Array`, and counts each array of one multivector's length over 3 still frames of the largest
 demo. The check fails at one multivector of the project's own code for each object. One that a
 function of the library builds is counted apart and reported, and never bound. That count above zero
 also shows that the wrapper saw multivectors at all. The calls of a still frame in `counted.ts` hold
-the anchor: its template saves a call for each object.
+each template, and the copies of a fill of the pool strip hold `colour`.
 
 Over 3 frames at 5,038 objects the check reads 1,467 multivectors of the project and 7,605 of the
 library. On `64efd55d`, which adds the check to the page of `28c559ae`, it reads 16,581 and 7,605.

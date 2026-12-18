@@ -106,9 +106,20 @@ type  #  Define camera in both languages, kind and placement of drawable, and vi
 func extentFurniture*(d: DrawExtent): float = d.scale.extent_furniture
   ## Read how far furniture reaches.
 
-func origin*(d: DrawExtent): lent Position = d.scale.origin
-  ## Read view origin, as world position, that every place of frame is about.
-  ##   `lent`: emission reads it once for each object, and value is copy on JS backend.
+
+when defined(js):
+  template origin*(d: DrawExtent): Position =
+    ## Read view origin, as world position, that every place of frame is about.
+    ##   Template on JS backend, as `scene.geometryAt` is: `lent` func there builds its default.
+    ##     Default is fresh `Position`; emission reads about one for each object drawn.
+    ##   Expansion ends in `block`, so write through it fails to compile; see `test_mesh`.
+    ##     JS hands slot on uncopied; `let` of it copies, as of `geometryAt` (read in JS).
+    (block: d.scale.origin)
+else:
+  func origin*(d: DrawExtent): lent Position = d.scale.origin
+    ## Read view origin, as world position, that every place of frame is about.
+    ##   `lent` on C backend: pointer, and builds nothing.
+
 
 func eye*(d: DrawExtent): Position = d.scale.eye
   ## Read where eye stands, about view origin.

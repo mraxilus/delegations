@@ -18,7 +18,7 @@
 ##     Capital `A`, `An` or `The`, since `A` is often label and capital opens sentence.
 ##     Article with punctuation glued after it (`the.`), at line end, or before word above.
 ##   Commented code holds no prose (VI.10).
-##     So check and fixer skip each line comment form reads as code (`linesCode` of `claims.nim`).
+##     So check and fixer skip each line comment form reads as code (`linesCode` of `outlines.nim`).
 ##       Hand comments code with no space after marker, and tool with one.
 ##         Architect ruled so (#980, `D3 a` on commented code).
 ##     So `#func <=(a, b)` names value `a`, never article.
@@ -33,7 +33,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, sequtils, strutils]
-import ./[claims, outlines, reports, tokens]
+import ./[outlines, reports, tokens]
 
 
 const  #  TODO: Document.
@@ -132,7 +132,7 @@ func checkArticles*(path: string, lines: openArray[(int, string)]): seq[Report] 
 
 func linesCode(source: string): seq[int] =
   ## Read one-based line of each comment line of source that holds commented code.
-  ##   Comment form reads it so (`linesCode` of `claims.nim`).
+  ##   Comment form reads it so (`linesCode` of `outlines.nim`).
   for c in source.comments:
     for i, is_code in c.linesCode:
       if is_code: result.add c.lines[i].line + 1
@@ -140,7 +140,7 @@ func linesCode(source: string): seq[int] =
 
 func linesHeld(source: string): seq[int] =
   ## Read one-based line of each comment line of source whose fix stays for hand.
-  ##   Comment form reads it so (`linesHeld` of `claims.nim`).
+  ##   Comment form reads it so (`linesHeld` of `outlines.nim`).
   ##     Line reads as code yet holds prose, or continues claim of such line.
   for c in source.comments:
     for i, is_held in c.linesHeld:

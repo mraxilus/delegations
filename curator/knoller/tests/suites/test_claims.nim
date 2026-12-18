@@ -10,6 +10,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[chain, claims, reports, tokens]
+import ./sources
 
 
 const  #  TODO: Document.
@@ -436,6 +437,7 @@ suite "Claims":
       "## Do.\n##   ```nim\n##   let x = seq[int]\n##   ```\n",
       COMMENTED,
       "# TODO: Fit.\n#   let x = seq[int]\n",  # line of code under prose
+      SQRT_ANTI,  # command call under prose, as #1475 gives it
     ]:
       check kept.isSettled
 

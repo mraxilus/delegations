@@ -112,10 +112,10 @@ type  #  TODO: Document.
     separator: int  ## Locate `,` or `;` after item by index; `-1` where none follows.
 
   Flat = object
-    ## Define tokens rendered on one line, with rune column each token opens and closes at.
+    ## Define tokens rendered on one line, with column each token opens and closes at (`width`).
     text: string
-    opens: seq[int]  ## Locate rune column of each token's start, by index from first token.
-    closes: seq[int]  ## Bound rune column after each token's end, by same index.
+    opens: seq[int]  ## Locate column of each token's start, by index from first token.
+    closes: seq[int]  ## Bound column after each token's end, by same index.
 
   Rewrite = object  ## Define lines to replace, lines replacing them, and rule rewrite holds.
     first: int  ## Locate zero-based first line replaced.
@@ -496,7 +496,7 @@ func flatten(s: Scan; a, b: int): Flat =
   ##   Trailing comma is dropped before closing bracket on later line.
   ##     In range `isFlattenable` passes, that bracket closes call.
   var
-    runes = 0
+    column = 0  # Visible characters before token, in line flattened.
     previous = -1
   for k in a .. b:
     let
@@ -504,8 +504,8 @@ func flatten(s: Scan; a, b: int): Flat =
       is_trailing = t.kind == KindToken.Comma and k < b and
         s.tokens[k + 1].kind == KindToken.Close and s.tokens[k + 1].line > t.line
     if is_trailing:
-      result.opens.add runes
-      result.closes.add runes
+      result.opens.add column
+      result.closes.add column
       continue
     if previous >= 0:
       let gap =
@@ -513,11 +513,11 @@ func flatten(s: Scan; a, b: int): Flat =
         elif s.tokens[previous].kind == KindToken.Open or t.kind == KindToken.Close: ""
         else: " "
       result.text.add gap
-      runes += gap.runeLen
-    result.opens.add runes
+      column += gap.width
+    result.opens.add column
     result.text.add s.spelling(k)
-    runes += s.spelling(k).runeLen
-    result.closes.add runes
+    column += s.spelling(k).width
+    result.closes.add column
     previous = k
 
 
@@ -811,7 +811,7 @@ func layout(
     let
       flat = s.flatten(a, b)
       one = lead & flat.text & trail
-      start = lead.runeLen
+      start = lead.width
     if not one.isWide: return some(Laid(lines: @[one], rule: Rule.WrappingCall))
     let hand = s.linesHand(lead, a, b, trail)
     if hand.isSome: return some(Laid(lines: hand.get, rule: Rule.WrappingCall))

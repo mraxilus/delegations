@@ -11,6 +11,7 @@
 
 import std/[algorithm, math, sequtils, strutils, unittest]
 import ../../src/knoller/[outlines, reports, tokens]
+import ./sources
 
 
 const  #  TODO: Document.
@@ -676,6 +677,33 @@ suite "Outlines":
     ]:
       checkpoint kept
       check kept.isSettled
+
+
+  test "code below prose line of `#` comment holds no outline, as comment form reads it":
+    # Case of #1475: outline moved each line of commented test below `# TODO:` line.
+    #   It read whole comment as prose, since its first line stands at odd step.
+    #   Domain:
+    #     Command call, glued call, keyword line and comparison, at steps one to seven.
+    #     Prose line that opens comment, and prose line between code lines, keep outline.
+    check SQRT_ANTI.isSettled
+    check "# TODO: Fit.\n#  Child.\n# echo &\"{x}\"\n".fixed ==
+        "# TODO: Fit.\n#   Child.\n# echo &\"{x}\"\n"  # code stays, nuance moves
+
+
+  test "command call reads as code, and arrow, dash and sign before digit read as prose":
+    # Case of #1475: `echo &"…"` read as prose, since quotes hide all but `echo &`.
+    #   Domain:
+    #     Quote that closes line, and prefix operator glued to its operand, after name.
+    #     Prose of tree that is close, and lowercase prose that review of #1475 found close.
+    for code in ["echo &\"{x=}\"", "echo \"x\"", "check |⊘𝐦 =~ y", "discard $x", "add @[1]"]:
+      check code.isCode
+    for prose in [
+      "point -> point, line, plane.", "chord -- never past it.", "lies -101 to +76.",
+      "Echo &\"x\"", "and `x` stays.", "see \"README\" for usage.", "called \"seed\" by the book.",
+      "and *never* this.", "under /tmp the file stays.", "costs ~half the time.", "or !done.",
+      "with @mention.", "is <b> here.",
+    ]:
+      check not prose.isCode
 
 
   test "doc Nim reads not opens with `#` and two spaces, and holds outline and one summary line":

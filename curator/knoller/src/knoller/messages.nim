@@ -43,7 +43,7 @@
 ##       - prefix of first interpolated literal kept;
 ##       - `$x` as `{x}`;
 ##       - text of plain literal with each brace doubled.
-##   Wrap of literals whose joined line would not fit `LINE_MAX`, by runes alone, passes (X.1).
+##   Wrap of literals whose joined line would not fit `LINE_MAX`, by `width` alone, passes (X.1).
 ##     These stay for hand, report and all:
 ##       - value holding quote, brace, backslash, backtick, line break or colon outside brackets;
 ##       - raw or long literal;
@@ -66,7 +66,6 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, sequtils, strutils]
-from std/unicode import runeLen
 import ./[declared, form, precedence, reports, tokens]
 
 
@@ -606,8 +605,8 @@ func joining(
     joined = prefix & "\"" & content & "\""
     ending = source.find('\n', tokens[last].after)
     rest = source[tokens[last].after ..< (if ending < 0: source.len else: ending)]
-    is_fit = (source[starts[line] ..< tokens[first].first] & joined & rest).runeLen <= LINE_MAX
-      # runes alone, since width check lets line of one long token stand
+    is_fit = (source[starts[line] ..< tokens[first].first] & joined & rest).width <= LINE_MAX
+      # `width` alone, since width check lets line of one long token stand
     is_wrap = tokens[last].lineLast(source) > line
   if is_wrap and not is_fit and kinds.allIt(it in {KindRun.Interpolated, KindRun.Plain}): return
   result.add Join(
@@ -682,7 +681,7 @@ func fixInterpolations*(path, source: string): Fix =
       shaped.add join.text
       at = join.after
     shaped.add source[at .. ^1]
-    let wide = toSeq(0 ..< joins.len).filterIt(shaped.split('\n')[lines[it]].runeLen > LINE_MAX)
+    let wide = toSeq(0 ..< joins.len).filterIt(shaped.split('\n')[lines[it]].width > LINE_MAX)
     if wide.len == 0: break
     joins = toSeq(0 ..< joins.len).filterIt(it notin wide).mapIt(joins[it])
   if joins.len == 0: return
