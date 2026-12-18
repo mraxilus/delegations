@@ -190,6 +190,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that line `**Subagent:**` of reflection gives tokens and cost.
   Reflection = "reflection"  ## Ask that report of critic takes reflection of its own.
   CheckPush = "push check"  ## Ask that commit pushed is one `koch check` passed.
+  ClaimsWaiting = "claims waiting"
+    ## Ask that no row of log of claims waits outside tree while branch that can take it pushes.
 
 
 func id*(check: Check): string =

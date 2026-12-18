@@ -53,7 +53,10 @@ const  #  TODO: Document.
   DIRECTORY_CRIER* = "curator/crier"
     ## Name renderer driver and knoller import by path, so koch compiles it and it pins driver
     ##   version.
-  PROJECTS_IMPORTED* = [DIRECTORY_KNOLLER, DIRECTORY_CRIER]
+  DIRECTORY_BOUNCER* = "curator/bouncer"
+    ## Name checker of identifiers driver imports by path, so koch compiles it and it pins driver
+    ##   version.
+  PROJECTS_IMPORTED* = [DIRECTORY_KNOLLER, DIRECTORY_CRIER, DIRECTORY_BOUNCER]
     ## List projects driver imports by path, each of which koch compiles and pins driver version.
   PATH_WORKFLOW* = ".github/workflows/check.yml"
     ## Name driver's own workflow, which must name driver version; others must agree where they do.

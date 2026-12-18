@@ -128,10 +128,10 @@ Every rule below serves it:
   root curator rests on `curator` in its primary checkout, in place of detached `main`. Git
   cannot hold `curator` beside a branch under it. The hooks refuse each write and commit on
   `curator` too (`/merged`).
-- **The log of claims of the root curator.** The `stop` hook adds each row of a reflection to
-  the log of the branch, and never writes in the detached checkout. So the rows of the root
-  curator wait outside the tree. `nim r koch claims` in the worktree of a root branch moves them
-  into `curator/audit/claims.txtpb`, which you commit in a commit of its own.
+- **The log of claims of the root curator.** The `stop` hook never writes in the detached
+  checkout, so your rows wait outside the tree. They ride in your current pull request, or in the
+  next one. `nim r koch claims` in its worktree moves them into the log of its branch, and commits
+  that log alone. The push hook refuses a push while rows wait.
 - A branch that a tool named for you (`claude/...`) is outside the grammar and fails
   `check-scope`.
   Push to a branch inside it, and where the tool decides the name, ask the Architect.

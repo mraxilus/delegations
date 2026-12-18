@@ -15,7 +15,7 @@
 
 import std/[algorithm, options, os, random, sequtils, sets, strutils, times, unittest]
 import ../../src/[audit, claims_log, claims_prior, claims_scores, findings]
-import ./fixtures
+import ./[fixtures, fixtures_claims]
 
 
 const  #  TODO: Document.
@@ -42,7 +42,7 @@ const  #  TODO: Document.
   DAY_FIRST = "2026-08-01"  ## Name first day of random log.
   DAYS_SPAN = 120  ## Count days random log spans.
   CUTOFF = "2026-10-01"  ## Name cutoff of rule of row that stays.
-  DELEGATES = ["s1", "s2", "s3", "s4"]  ## List sessions of random rows.
+  DELEGATES = ["s1", "s2", "s3", "s4"]  ## List short names of delegates of random rows (`idNamed`).
   MODELS = ["", "model-a", "model-b"]  ## List models of random rows; `stop` writes none.
   EFFORTS = ["", "low", "high", "max"]  ## List efforts of random rows.
   PROJECTS = ["curator", "curator/audit", PROJECT]  ## List projects of random rows.
@@ -70,10 +70,10 @@ proc claimRandom(at: int): Claim =
     state = sample([State.Hit, State.Hit, State.Hit, State.Miss, State.Miss, State.Annulled,
       State.Waiting, State.Unspecified])
     marker = sample([Marker.Delegate, Marker.Delegate, Marker.Resolver, Marker.Unspecified])
-    position = $rand(1 .. 5)
+    position = rand(1 .. 5)
   result = Claim(
     date: DAY_FIRST.dayAfter(rand(0 ..< DAYS_SPAN)),
-    delegate: delegate,
+    delegate: delegate.idNamed,
     project: PROJECTS.sample,
     kind: KINDS.sample,
     call: call,
@@ -83,9 +83,10 @@ proc claimRandom(at: int): Claim =
     confidence: CONFIDENCES.sample,
     state: state,
     marker: marker,
-    address: delegate & "/u" & $at & "/1",
-    key: [delegate, call, position, "STATE_" & ($state).toUpperAscii].join("/") &
-      (if marker == Marker.Resolver: "/MARKER_RESOLVER" else: ""),
+    entry: TypeId[EntryTranscript](
+      uuid: ("00000000-0000-4000-8000-" & align($at, 12, '0')).toUuid.get),
+    row: 1,
+    position: position,
   )
   if rand(3) == 0:
     if rand(1) == 0:
@@ -153,16 +154,21 @@ proc repoLog(rows: openArray[Claim]): string =
 
 
 func rowDated(date: string, state = State.Hit, key = "s1/toolu_1/1/STATE_HIT"): Claim =
-  ## Build row of reviewer on day, in state, under key.
-  Claim(date: date, delegate: key.split('/')[0], kind: "reviewer", confidence: 0.7, state: state,
-    marker: Marker.Delegate, key: key)
+  ## Build row of reviewer on day, in state, under key whose delegate is short name.
+  ##   Row takes delegate, call, position and marker from key, since reader derives key (#1442).
+  let parts = key.split('/')
+  result = Claim(date: date, delegate: parts[0].idNamed, kind: "reviewer", call: parts[1],
+    confidence: 0.7, state: state, position: parts[2].parseInt,
+    marker: (if parts.len > 4: Marker.Resolver else: Marker.Delegate))
+  doAssert result.key == key.keyNamed, "Key names other state than `" & $state & "`; got `" &
+    key & "`."
 
 
 func rowCall(date, delegate, call: string; position: int; confidence = 0.7): Claim =
   ## Build row of reviewer on day, held, at confidence, as delegate writes it at position of its
   ##   call.
   result = rowDated(date, key = [delegate, call, $position, "STATE_HIT"].join("/"))
-  (result.call, result.confidence) = (call, confidence)
+  result.confidence = confidence
 
 
 
@@ -170,23 +176,26 @@ suite "Rows that stay":
   test "row of cutoff or later, of no day, or of prefix named stays, and each other marked rolls":
     # Domain: each state, each other row of same claim, each kind of day, and each prefix.
     var cases = 0
-    let others = [none(Claim), some(rowDated("2026-01-01", State.Hit, "s1/c/1/STATE_HIT")),
-      some(rowDated("2026-01-01", State.Waiting, "s1/c/1/STATE_WAITING/MARKER_RESOLVER")),
-      some(rowDated("2026-01-01", State.Miss, "s1/c/1/STATE_MISS/MARKER_RESOLVER")),
-      some(rowDated(CUTOFF, State.Hit, "s1/c/1/STATE_HIT"))]  # mark of cutoff or later settles none
+    let others = [none(Claim), some(rowDated("2026-01-01", State.Hit, "s1/c1/1/STATE_HIT")),
+      some(rowDated("2026-01-01", State.Waiting, "s1/c1/1/STATE_WAITING/MARKER_RESOLVER")),
+      some(rowDated("2026-01-01", State.Miss, "s1/c1/1/STATE_MISS/MARKER_RESOLVER")),
+      some(rowDated(CUTOFF, State.Hit, "s1/c1/1/STATE_HIT"))]  # mark from cutoff on settles none
     for state in State:
       for k, other in others:
         for date in ["", "2026-13", "2026-09-30", CUTOFF, "2026-10-02"]:
-          for prefixes in [newSeq[string](), @["s1/c"], @["s2"]]:
+          for prefixes in [newSeq[string](), @["s1/c".keyNamed], @["s2".keyNamed]]:
             inc cases
-            var row = rowDated(date, state, "s1/c/1/STATE_" & ($state).toUpperAscii)
+            var row = rowDated(date, state, "s1/c1/1/STATE_" & ($state).toUpperAscii)
             row.marker = Marker.Delegate
             let
               claims = (if other.isSome: @[row, other.get] else: @[row])
               is_held = claims.isHeld(CUTOFF, prefixes)[0]
               is_settled = k == 1  # other row marks claim, by same marker, in other state
-            if date.len != 10 or date >= CUTOFF or prefixes == @["s1/c"]:
+              is_other_held = k in [2, 4]  # waits for resolver, or stands at cutoff, so stays
+            if date.len != 10 or date >= CUTOFF or prefixes == @["s1/c".keyNamed]:
               check is_held  # may still change, or age reads no way
+            elif is_other_held:
+              check is_held  # other row of claim stays, so holds row of its call (#1191)
             elif state == State.Waiting:
               check is_held == not is_settled  # waits until same marker marks claim again
             else:
@@ -196,39 +205,41 @@ suite "Rows that stay":
 
   test "waiting claim of resolver settles by row of resolver alone":
     let
-      waiting = rowDated("2026-01-01", State.Waiting, "s1/c/2/STATE_WAITING/MARKER_RESOLVER")
-      by_resolver = rowDated("2026-01-02", State.Hit, "s1/c/2/STATE_HIT/MARKER_RESOLVER")
-      by_delegate = rowDated("2026-01-02", State.Hit, "s1/c/2/STATE_HIT")
+      waiting = rowDated("2026-01-01", State.Waiting, "s1/c2/2/STATE_WAITING/MARKER_RESOLVER")
+      by_resolver = rowDated("2026-01-02", State.Hit, "s1/c2/2/STATE_HIT/MARKER_RESOLVER")
+      by_delegate = rowDated("2026-01-02", State.Hit, "s1/c2/2/STATE_HIT")
     check @[waiting, by_resolver].isHeld(CUTOFF, []) == @[false, false]
-    check @[waiting, by_delegate].isHeld(CUTOFF, []) == @[true, false]
+    check @[waiting, by_delegate].isHeld(CUTOFF, []) == @[true, true]  # call of waiting row stays
     check @[waiting, waiting].isHeld(CUTOFF, []) == @[true, true]  # wait twice settles none
 
 
   test "each row of call stays where one row of that call stays, by delegate and id of call":
     # Roll splits no call, so doubted claim of call, its one lowest figure, reads same after roll
     #     (#1191).
-    #   Same id of call of other delegate, and row of no call, roll on their own.
-    #   Claim that waits and row of no key stay, so each holds its call, as review of #1258 asks.
-    var
+    #   Same id of call of other delegate rolls on its own.
+    #   Claim that waits stays, so it holds its call, as review of #1258 asks.
+    #   Row of no key names no delegate, since key derives from delegate (#1442).
+    #     So it stays, and holds no call of `s4`, which rolls on its own.
+    var keyless = rowCall("2026-01-01", "s4", "toolu_4", 1)
+    keyless.delegate = TypeId[Delegate]()
+    let
       waiting = rowDated("2026-01-01", State.Waiting, "s3/toolu_3/1/STATE_WAITING")
-      keyless = rowCall("2026-01-01", "s4", "toolu_4", 1)
-    (waiting.call, keyless.key) = ("toolu_3", "")
-    let rows = [
-      rowCall("2026-01-01", "s1", "toolu_1", 1),
-      rowCall(CUTOFF, "s1", "toolu_1", 2),  # stays by its day, so holds row above
-      rowCall("2026-01-01", "s2", "toolu_1", 1),
-      rowCall("2026-01-01", "s1", "toolu_2", 1),
-      rowCall("2026-01-01", "s1", "toolu_2", 2),
-      rowDated("2026-01-01", key = "s1/c/1/STATE_HIT"),
-      waiting,  # no row settles it
-      rowCall("2026-01-01", "s3", "toolu_3", 2),
-      keyless,
-      rowCall("2026-01-01", "s4", "toolu_4", 2),
-    ]
+      rows = [
+        rowCall("2026-01-01", "s1", "toolu_1", 1),
+        rowCall(CUTOFF, "s1", "toolu_1", 2),  # stays by its day, so holds row above
+        rowCall("2026-01-01", "s2", "toolu_1", 1),
+        rowCall("2026-01-01", "s1", "toolu_2", 1),
+        rowCall("2026-01-01", "s1", "toolu_2", 2),
+        rowDated("2026-01-01", key = "s1/c1/1/STATE_HIT"),
+        waiting,  # no row settles it
+        rowCall("2026-01-01", "s3", "toolu_3", 2),
+        keyless,
+        rowCall("2026-01-01", "s4", "toolu_4", 2),
+      ]
     check rows.isHeld(CUTOFF, []) ==
-      @[true, true, false, false, false, false, true, true, true, true]
-    check rows.isHeld(CUTOFF, ["s1/toolu_2/1"]) ==
-      @[true, true, false, true, true, false, true, true, true, true]
+      @[true, true, false, false, false, false, true, true, true, false]
+    check rows.isHeld(CUTOFF, ["s1/toolu_2/1".keyNamed]) ==
+      @[true, true, false, true, true, false, true, true, true, false]
 
 
   test "row whose day has form of date but names no day of calendar stays, as row of no day":
@@ -285,7 +296,7 @@ suite "Prior":
       log = rolled.text.logText
     check rolled.rolled == 2
     check log.prior.get.tallies.mapIt((it.rows, it.is_doubted)).sorted == @[(1, false), (1, true)]
-    check log.claims.mapIt(it.delegate) == @["s2", "s2", "s3", "s3"]
+    check log.claims.mapIt(it.delegate) == @["s2", "s2", "s3", "s3"].mapIt(it.idNamed)
     check linesPrinted([rolled.text]) == linesPrinted([text])
     check linesPrinted([text])[^1] ==
       "| reviewer | -      | 100% of 2 | 100% of 1 | -      | -      | 100% of 3 | 6 of 6 | " &
@@ -303,8 +314,8 @@ suite "Prior":
       for cutoff in ["2026-09-01", "2026-10-15"]:
         let
           claims = text.logText.claims
-          held = claims.isHeld(cutoff, ["s4"])
-          (written, count) = textRolled(text, cutoff, ["s4"])
+          held = claims.isHeld(cutoff, ["s4".keyNamed])
+          (written, count) = textRolled(text, cutoff, ["s4".keyNamed])
         for k, claim in claims:
           if not held[k]: dates.add claim.date
         rolled += count
@@ -320,14 +331,14 @@ suite "Prior":
 
   test "prior stands after comments of head, and text stays as it is where no row rolls":
     let text = HEADER_LOG & [rowDated("2026-01-01"),
-      rowDated("2026-10-09", key = "s2/c/1/STATE_HIT")].mapIt(it.lineClaim & "\n").join
+      rowDated("2026-10-09", key = "s2/c1/1/STATE_HIT")].mapIt(it.lineClaim & "\n").join
     check textRolled(text, "", []) == (text, 0)  # each day is cutoff or later
     let (written, count) = textRolled(text, CUTOFF, [])
     check count == 1
     let lines = written.splitLines
     check lines[0 .. 1] == HEADER_LOG.splitLines[0 .. 1]
     check lines[2].startsWith(OPENING_PRIOR)
-    check lines[3] == rowDated("2026-10-09", key = "s2/c/1/STATE_HIT").lineClaim
+    check lines[3] == rowDated("2026-10-09", key = "s2/c1/1/STATE_HIT").lineClaim
     check lines.len == 5 and lines[4] == ""
     check textRolled(written, CUTOFF, []) == (written, 0)  # roll again rolls none
 
@@ -335,10 +346,10 @@ suite "Prior":
   test "group by delegate reads rows prior holds as one delegate, `prior`, which is cost of roll":
     let
       text = HEADER_LOG & [rowDated("2026-01-01"),
-        rowDated("2026-10-09", key = "s2/c/1/STATE_HIT")].mapIt(it.lineClaim & "\n").join
+        rowDated("2026-10-09", key = "s2/c1/1/STATE_HIT")].mapIt(it.lineClaim & "\n").join
       log = textRolled(text, CUTOFF, []).text.logText
     check log.claims.groups({Field.Delegate}, log.prior.get.tallies).mapIt(it.key) ==
-      @[DELEGATE_PRIOR, "s2"]
+      @[$"s2".idNamed, DELEGATE_PRIOR]  # TypeID sorts before `prior`
 
 
   test "line of prior is one function of rows it rolls, in any order of log and split into rolls":
@@ -350,10 +361,12 @@ suite "Prior":
       var rows = text.splitLines.filterIt(it.startsWith(OPENING_ROW))
       rows.shuffle
       let
-        whole = textRolled(text, "2026-10-15", ["s4"]).text
+        whole = textRolled(text, "2026-10-15", ["s4".keyNamed]).text
         line = whole.splitLines.filterIt(it.startsWith(OPENING_PRIOR))
-        reordered = textRolled(HEADER_LOG & rows.mapIt(it & "\n").join, "2026-10-15", ["s4"]).text
-        split = textRolled(textRolled(text, "2026-09-01", ["s4"]).text, "2026-10-15", ["s4"]).text
+        reordered =
+          textRolled(HEADER_LOG & rows.mapIt(it & "\n").join, "2026-10-15", ["s4".keyNamed]).text
+        split = textRolled(textRolled(text, "2026-09-01", ["s4".keyNamed]).text, "2026-10-15",
+          ["s4".keyNamed]).text
       check line.len == 1
       check reordered.splitLines.filterIt(it.startsWith(OPENING_PRIOR)) == line
       check split.splitLines.filterIt(it.startsWith(OPENING_PRIOR)) == line
@@ -370,8 +383,8 @@ suite "Prior":
       let
         text = textRandom()
         claims = text.logText.claims
-        held = claims.isHeld("2026-10-15", ["s4"])
-        prior = textRolled(text, "2026-10-15", ["s4"]).text.logText.prior.get
+        held = claims.isHeld("2026-10-15", ["s4".keyNamed])
+        prior = textRolled(text, "2026-10-15", ["s4".keyNamed]).text.logText.prior.get
         other = textRolled(text, "2026-10-15", []).text.logText.prior.get
         rolled = toSeq(0 ..< claims.len).filterIt(not held[it]).mapIt(claims[it].key.hashKey)
       check prior.keys == rolled.sorted.deduplicate(isSorted = true)  # ascending, each once
@@ -388,12 +401,12 @@ suite "Prior":
       let
         text = textRandom()
         rows = text.splitLines.filterIt(it.startsWith(OPENING_ROW))
-        rolled = textRolled(text, "2026-10-15", ["s4"]).text
+        rolled = textRolled(text, "2026-10-15", ["s4".keyNamed]).text
       var lines = rolled.splitLines.filterIt(it.len > 0)
       for copy in 0 ..< 20: lines.insert(rows.sample, rand(2 .. lines.len))  # after head
       let
         copied = lines.mapIt(it & "\n").join
-        again = textRolled(copied, "2026-10-15", ["s4"])
+        again = textRolled(copied, "2026-10-15", ["s4".keyNamed])
         keys = again.text.logText.claims.mapIt(it.key)
       check linesPrinted([copied]) == linesPrinted([text])
       check again.rolled == 0
@@ -421,7 +434,7 @@ suite "Prior":
 
   test "roll writes one prior at head again, where merge put it after rows or twice":
     let
-      row = rowDated("2026-06-01", key = "s1/c/1/STATE_HIT").lineClaim & "\n"
+      row = rowDated("2026-06-01", key = "s1/c1/1/STATE_HIT").lineClaim & "\n"
       prior = Prior(keys: @[7'u64],
         tallies: @[Tally(kind: "reviewer", marker: Marker.Delegate, rows: 1)]).linePrior & "\n"
     for text in [HEADER_LOG & row & prior, HEADER_LOG & prior & prior & row,
@@ -436,10 +449,10 @@ suite "Roll of branch":
     #   30 days before it is 2026-01-30, across month of 28 days.
     #   So cutoff is first day of that month, 2026-01-01, across year.
     let
-      rows = @[rowDated("2025-12-30", key = "s1/c/1/STATE_HIT"),
-        rowDated("2025-12-31", key = "s1/c/2/STATE_HIT"),
-        rowDated("2026-01-01", key = "s1/c/3/STATE_HIT"),
-        rowDated("2026-03-01", key = "s1/c/4/STATE_HIT")]
+      rows = @[rowDated("2025-12-30", key = "s1/c1/1/STATE_HIT"),
+        rowDated("2025-12-31", key = "s1/c2/2/STATE_HIT"),
+        rowDated("2026-01-01", key = "s1/c3/3/STATE_HIT"),
+        rowDated("2026-03-01", key = "s1/c4/4/STATE_HIT")]
       root = repoLog(rows)
       before = (linesTree(root, "kind,effort,project,model"), ratesTree(root))
     check DAYS_OPEN == 30
@@ -478,16 +491,16 @@ suite "Roll of branch":
     #   So two rolls of same rows wrote two lines, which `union` joined into two priors.
     #   Claim that waits settles on branch `a` alone, by its mark after cutoff, so it stays on each.
     let
-      base = @[rowDated("2026-01-01", key = "s1/c/1/STATE_HIT"),
-        rowDated("2026-01-02", key = "s1/c/2/STATE_HIT"),
-        rowDated("2026-01-03", State.Waiting, "s1/c/5/STATE_WAITING"),
-        rowDated("2026-05-10", key = "s1/c/3/STATE_HIT"),
-        rowDated("2026-06-01", key = "s1/c/4/STATE_HIT")]
+      base = @[rowDated("2026-01-01", key = "s1/c1/1/STATE_HIT"),
+        rowDated("2026-01-02", key = "s1/c2/2/STATE_HIT"),
+        rowDated("2026-01-03", State.Waiting, "s1/c5/5/STATE_WAITING"),
+        rowDated("2026-05-10", key = "s1/c3/3/STATE_HIT"),
+        rowDated("2026-06-01", key = "s1/c4/4/STATE_HIT")]
       root = repoLog(base)
     var lines: seq[string]
-    for (name, rows) in [("a", @[rowDated("2026-06-05", key = "sa/c/1/STATE_HIT"),
-        rowDated("2026-06-05", key = "s1/c/5/STATE_HIT")]),
-        ("b", @[rowDated("2026-06-15", key = "sb/c/1/STATE_HIT")])]:
+    for (name, rows) in [("a", @[rowDated("2026-06-05", key = "sa/c1/1/STATE_HIT"),
+        rowDated("2026-06-05", key = "s1/c5/5/STATE_HIT")]),
+        ("b", @[rowDated("2026-06-15", key = "sb/c1/1/STATE_HIT")])]:
       let branch = PROJECT & "/" & name
       discard root.git("checkout -q -b " & branch & " " & BRANCH)
       writeFile(root / PATH_LOG, readFile(root / PATH_LOG) & rows.mapIt(it.lineClaim & "\n").join)
@@ -499,22 +512,22 @@ suite "Roll of branch":
     discard root.git("merge -q " & PROJECT & "/a -m 'chore(rictadni): merge a'")
     let merged = readFile(root / PATH_LOG)
     check merged.splitLines.filterIt(it.startsWith(OPENING_PRIOR)) == lines[0 .. 0]
-    check merged.logText.claims.mapIt(it.key).toHashSet == ["s1/c/5/STATE_WAITING",
-      "s1/c/3/STATE_HIT", "s1/c/4/STATE_HIT", "sa/c/1/STATE_HIT", "s1/c/5/STATE_HIT",
-      "sb/c/1/STATE_HIT"].toHashSet
+    check merged.logText.claims.mapIt(it.key).toHashSet == ["s1/c5/5/STATE_WAITING",
+      "s1/c3/3/STATE_HIT", "s1/c4/4/STATE_HIT", "sa/c1/1/STATE_HIT", "s1/c5/5/STATE_HIT",
+      "sb/c1/1/STATE_HIT"].mapIt(it.keyNamed).toHashSet
     check merged.rowsLog == 6  # each row once
     removeDir(root)
 
 
   test "verb holds rows of prefix named, and refuses log that differs from `HEAD`":
     let
-      rows = @[rowDated("2026-01-01", key = "s1/c/1/STATE_HIT"),
-        rowDated("2026-01-01", key = "s2/c/1/STATE_HIT"), rowDated("2026-06-01")]
+      rows = @[rowDated("2026-01-01", key = "s1/c1/1/STATE_HIT"),
+        rowDated("2026-01-01", key = "s2/c1/1/STATE_HIT"), rowDated("2026-06-01")]
       root = repoLog(rows)
     writeFile(root / PATH_LOG, readFile(root / PATH_LOG) & rowDated("2026-06-02").lineClaim & "\n")
     expect IOError: discard rollLog(root, BRANCH, [])  # row no commit holds
     discard root.git("checkout -q -- " & PATH_LOG)
-    check rollLog(root, BRANCH, ["s2"]) == (1, PATH_LOG)
+    check rollLog(root, BRANCH, ["s2".keyNamed]) == (1, PATH_LOG)
     check readFile(root / PATH_LOG).logText.claims == rows[1 .. 2]
     removeDir(root)
 
@@ -523,9 +536,9 @@ suite "Roll of branch":
     # Case as found on #1049: `2026-13-45` sorts after each real day.
     #   So `dateCutoff` parsed it, raised, and `koch roll` exited 1.
     let
-      rows = @[rowDated("2026-01-01", key = "s1/c/1/STATE_HIT"),
-        rowDated("2026-13-45", key = "s1/c/2/STATE_HIT"),
-        rowDated("2026-06-01", key = "s1/c/3/STATE_HIT")]
+      rows = @[rowDated("2026-01-01", key = "s1/c1/1/STATE_HIT"),
+        rowDated("2026-13-45", key = "s1/c2/2/STATE_HIT"),
+        rowDated("2026-06-01", key = "s1/c3/3/STATE_HIT")]
       root = repoLog(rows)
     check rollLog(root, BRANCH, []) == (1, PATH_LOG)
     check readFile(root / PATH_LOG).logText.claims == rows[1 .. 2]
@@ -542,7 +555,8 @@ suite "Roll of branch":
       (@["0000-01-01", "0000-06-01"], 1), (@["0001-01-01", "0001-01-20"], 0), (@["0000-01-01"], 0),
     ]:
       var rows: seq[Claim]
-      for index, day in days: rows.add rowDated(day, key = "s1/c/" & $(index + 1) & "/STATE_HIT")
+      for index, day in days:
+        rows.add rowDated(day, key = "s1/c" & $(index + 1) & "/" & $(index + 1) & "/STATE_HIT")
       let root = repoLog(rows)
       check rollLog(root, BRANCH, []) == (rolled, PATH_LOG)
       check readFile(root / PATH_LOG).logText.claims == rows[rolled .. ^1]
@@ -565,16 +579,16 @@ suite "Roll of branch":
     #   After prior it counted twice, and before it reader refused log.
     #   Guard that refused such roll read only branches of its own clone.
     let
-      old = @[rowDated("2026-01-01", key = "s1/c/1/STATE_HIT"),
-        rowDated("2026-01-02", key = "s1/c/2/STATE_HIT")]
+      old = @[rowDated("2026-01-01", key = "s1/c1/1/STATE_HIT"),
+        rowDated("2026-01-02", key = "s1/c2/2/STATE_HIT")]
       root = repoLog(old)
     discard root.git("branch stale")
     writeFile(root / PATH_LOG, readFile(root / PATH_LOG) &
-      rowDated("2026-06-01", key = "s1/c/3/STATE_HIT").lineClaim & "\n")
+      rowDated("2026-06-01", key = "s1/c3/3/STATE_HIT").lineClaim & "\n")
     discard root.git("commit -q -am 'chore(rictadni): log the claims'")
     discard root.git("checkout -q stale")
     writeFile(root / PATH_LOG, readFile(root / PATH_LOG) &
-      rowDated("2026-06-02", key = "s3/c/1/STATE_HIT").lineClaim & "\n")
+      rowDated("2026-06-02", key = "s3/c1/1/STATE_HIT").lineClaim & "\n")
     discard root.git("commit -q -am 'chore(rictadni): log the claims'")
     discard root.git("checkout -q -b plain " & BRANCH)
     discard root.git("merge -q stale -m 'chore(rictadni): merge stale'")
@@ -598,8 +612,8 @@ suite "Roll of branch":
   test "row that `stop` writes again after roll counts once, as replay of reflection writes it":
     # Log holds no key that prior holds, so `stop` writes row again whose key roll took (#1049).
     let
-      rows = @[rowDated("2026-01-01", key = "s1/c/1/STATE_HIT"),
-        rowDated("2026-06-01", key = "s1/c/2/STATE_HIT")]
+      rows = @[rowDated("2026-01-01", key = "s1/c1/1/STATE_HIT"),
+        rowDated("2026-06-01", key = "s1/c2/2/STATE_HIT")]
       root = repoLog(rows)
     check rollLog(root, BRANCH, []) == (1, PATH_LOG)
     discard root.git("commit -q -am 'chore(rictadni): roll the log'")
@@ -647,16 +661,16 @@ suite "Form of log":
     #   `koch figures` then exits 1, start prints no base rate, and `koch check` passes.
     #   Each branch also holds old row of its own, so its roll takes other rows.
     let
-      base = @[rowDated("2026-01-01", key = "s1/c/1/STATE_HIT"),
-        rowDated("2026-01-02", key = "s1/c/2/STATE_HIT"),
-        rowDated("2026-06-01", key = "s1/c/3/STATE_HIT")]
+      base = @[rowDated("2026-01-01", key = "s1/c1/1/STATE_HIT"),
+        rowDated("2026-01-02", key = "s1/c2/2/STATE_HIT"),
+        rowDated("2026-06-01", key = "s1/c3/3/STATE_HIT")]
       root = repoLog(base)
     for (name, delegate) in [("a", "s2"), ("b", "s3")]:
       let branch = PROJECT & "/" & name
       discard root.git("checkout -q -b " & branch & " " & BRANCH)
       writeFile(root / PATH_LOG, readFile(root / PATH_LOG) &
-        rowDated("2026-01-10", key = delegate & "/c/1/STATE_HIT").lineClaim & "\n" &
-        rowDated("2026-06-02", key = delegate & "/c/2/STATE_HIT").lineClaim & "\n")
+        rowDated("2026-01-10", key = delegate & "/c1/1/STATE_HIT").lineClaim & "\n" &
+        rowDated("2026-06-02", key = delegate & "/c2/2/STATE_HIT").lineClaim & "\n")
       discard root.git("commit -q -am 'chore(rictadni): log the claims'")
       check rollLog(root, branch, []).rolled == 3  # two old rows of base, and old row of branch
       discard root.git("commit -q -am 'chore(rictadni): roll the log'")
