@@ -4272,6 +4272,32 @@ suiteInProc "Internal: Proposal list":
       # gap shows with selection that draws both links
 
 
+  test "each layer orders its cards to cross fewest lines, and keeps number order on tie":
+    # Case: on Proposals page (#1481), number order crossed line of P12 into P10 over line of P14
+    #   into P04, at 1280 px. Architect chose in #1481D10 that layers order cards to cross fewest.
+    func place(overview, name: string): string =
+      ## Read column and row of card of proposal, in columns.
+      let
+        at = overview.find("<label class=\"node\" for=\"pick-" & name & "\"")
+        start = overview.find("style=\"", at) + "style=\"".len
+      overview[start..<overview.find('"', start)]
+
+    let
+      crossing = htmlLayers(
+        @[listed(1), listed(2), listed(3, bases = @[2]), listed(4, bases = @[1]),
+          listed(5, bases = @[3, 4])],
+        urls,
+      )
+      plain = htmlLayers(chain, urls)
+    check crossing.count("<i class=\"hop\"") == 0
+      # number order crosses line of P02 into P03 over line of P01 into P04, in columns
+    check place(crossing, "p2") == "--column: 0; --row: 0" and
+        place(crossing, "p1") == "--column: 0; --row: 1"
+      # first layer tried first leaves number order, since it uncrosses both lines
+    check place(crossing, "p3") == "--column: 1; --row: 0"  # second layer then keeps number order
+    check place(plain, "p5") == "--column: 0; --row: 1"  # nothing crosses, so number order stays
+
+
   test "bands draw chain of selection on sides by hops: own and odd at left, even at right":
     let
       overview = htmlLayers(chain & listed(6, bases = @[3]), urls)
