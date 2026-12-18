@@ -65,6 +65,7 @@ const  #  Spell text of TypeID (sections Type Prefix, Separator and Base32 Encod
   LENGTH_SUFFIX = 26  ## Count characters of suffix: 130 bits, 5 to each.
   LENGTH_PREFIX_MAX = 63  ## Bound characters of prefix.
   CHARACTERS_PREFIX = {'a'..'z', SEPARATOR}  ## List characters prefix may hold.
+  CHARACTERS_OUTSIDE_ASCII = {'\x80'..'\xFF'}  ## List bytes of UTF-8 that no prefix spells.
   CHARACTER_FIRST_MAX = '7'  ## Bound first character of suffix, so its 130 bits hold 128.
   BITS_DIGIT = 5  ## Count bits each character of suffix holds.
   MASK_DIGIT = (1'u64 shl BITS_DIGIT) - 1  ## Keep 5 low bits of half.
@@ -100,16 +101,30 @@ func flawPrefix(prefix: string): Option[Flaw] =
 
 
 func toPrefix(name: string): string =
-  ## Spell name as prefix: lowercase, and `_` where word of name ends.
+  ## Spell name as prefix in snake case, as #1454D9 rules: lowercase, `_` where word ends.
   ##   Capital after small letter or digit opens word, so `UserAccount` reads `user_account`.
+  ##   Capital before small letter opens word after capital too, so `HTTPServer` reads
+  ##       `http_server`.
   ##   Each other character closes word, so `user-account` reads `user_account` too.
-  ##   No `_` follows `_`, and none closes prefix.
+  ##   No `_` follows `_`, and none opens or closes prefix.
+  ##   Empty where name holds character outside ASCII, since no prefix spells it.
   for i, c in name:
-    if c in {'A'..'Z'}:
-      if i > 0 and name[i-1] in {'a'..'z', '0'..'9'}: result.add SEPARATOR
-      result.add c.toLowerAscii
-    elif c in {'a'..'z'}: result.add c
-    elif result.len > 0 and result[^1] != SEPARATOR: result.add SEPARATOR
+    if c in CHARACTERS_OUTSIDE_ASCII: return ""
+    if c in {'a'..'z'}:
+      result.add c
+      continue
+    if c notin {'A'..'Z'}:
+      if result.len > 0 and result[^1] != SEPARATOR: result.add SEPARATOR
+      continue
+
+    # Open word at capital that follows small letter, or that ends acronym before small letter.
+    let
+      is_after_small = i > 0 and name[i-1] in {'a'..'z', '0'..'9'}
+      is_acronym_end =
+        i > 0 and name[i-1] in {'A'..'Z'} and i + 1 < name.len and name[i+1] in {'a'..'z'}
+    if (is_after_small or is_acronym_end) and result.len > 0 and result[^1] != SEPARATOR:
+      result.add SEPARATOR
+    result.add c.toLowerAscii
   result.removeSuffix(SEPARATOR)
 
 
@@ -123,6 +138,8 @@ func explain(prefix: string, flaw: Flaw): string =
         " Write {.prefix: \"" & mended & "\".} instead."
       elif flaw == Flaw.PrefixLength:
         " Write a prefix of " & $LENGTH_PREFIX_MAX & " characters or fewer."
+      elif prefix.contains(CHARACTERS_OUTSIDE_ASCII):
+        " Write each letter that is not ASCII in the letters a to z."
       else: ""
   case flaw
   of Flaw.PrefixLength:
