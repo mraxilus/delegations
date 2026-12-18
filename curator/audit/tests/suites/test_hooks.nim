@@ -329,14 +329,26 @@ func linesAgent(kind: string; description = "Do the work"; id = ""): string =
 
 func linesRefused(kind: string, description = "Do the work"): string =
   ## Write transcript lines of `Agent` call of kind that hook `agent` refused, and its error result.
-  ##   Result holds error of hook and no `agentId`, as Claude Code writes refused Bash call.
+  ##   Result entry of its own holds error of hook and no `agentId`.
+  ##     Claude Code 2.1.352 wrote it so in probe on #1501.
   let
     id = "toolu_refused_" & kind
-    error = "PreToolUse:Agent hook error: [command hook 2]: Call refused."
+    error = "PreToolUse:Agent hook error: [command hook]: Refused by probe.\n"
     answer = %*{"type": "user", "message": {"content": [{
       "type": "tool_result", "tool_use_id": id, "content": error, "is_error": true,
     }]}, "toolUseResult": "Error: " & error}
   lineAgent(kind, description, id) & $answer & "\n"
+
+
+proc withIds(transcript: string): string =
+  ## Write transcript with id of its own in `message` of each assistant entry, as harness writes it.
+  ##   Fixtures above write none, and `turnsModel` ends turn by id.
+  let lines = transcript.splitLines
+  for k, line in lines:
+    if line.strip.len == 0: continue
+    let entry = line.parseJson
+    if entry{"type"}.getStr == "assistant": entry["message"]["id"] = %("msg_" & $k)
+    result.add $entry & "\n"
 
 
 func lineHandback(name: string, agent = "a1", is_handback = true): string =
@@ -3412,6 +3424,8 @@ suite "Hooks":
     # Verdict before call is verdict of stop after it, for each layout stop holds above.
     #   Stop names each call of turn, so law reads its finding of call under test alone.
     #   Help names way out, and it alone stands apart.
+    #   Each layout runs again with id in each message, as harness writes it, since turn ends by id.
+    const count_refused = 28  # layouts that refuse, of 90, so law is no pass alone
     let prefixes = [
       asked & lineSaid(PREDICTION) & wake,  # block of turn before
       asked & read & wake,  # no block
@@ -3424,17 +3438,19 @@ suite "Hooks":
       asked & lineSaid(PREDICTION) & wake & linesAgent("reviewer", "Review it"),  # other unserved
     ]
     var refused = 0
-    for prefix in prefixes:
-      for kind in ["builder", "reviewer", "critic", "resolver", "general-purpose"]:
-        let
-          call = %*{"subagent_type": kind, "description": "Build it", "prompt": "Do it."}
-          before = checkAgent(prefix, "toolu_next", call, KINDS)
-          after = (prefix & linesAgent(kind, "Build it", "toolu_next") & started).parseTurn
-            .subagents.checkBlocks(KINDS).filterIt("call `Build it`" in it.message)
-        check before.mapIt(it.message) == after.mapIt(it.message)
-        check before.allIt(it.help == HELP_AGENT)
-        if before.len > 0: inc refused
-    check refused >= 10  # 14 of 45 layouts refuse, so law is no pass alone
+    for has_ids in [false, true]:
+      for prefix in prefixes:
+        for kind in ["builder", "reviewer", "critic", "resolver", "general-purpose"]:
+          let
+            call = %*{"subagent_type": kind, "description": "Build it", "prompt": "Do it."}
+            ran = prefix & linesAgent(kind, "Build it", "toolu_next") & started
+            before = checkAgent(if has_ids: prefix.withIds else: prefix, "toolu_next", call, KINDS)
+            after = (if has_ids: ran.withIds else: ran).parseTurn.subagents.checkBlocks(KINDS)
+              .filterIt("call `Build it`" in it.message)
+          check before.mapIt(it.message) == after.mapIt(it.message)
+          check before.allIt(it.help == HELP_AGENT)
+          if before.len > 0: inc refused
+    check refused == count_refused
 
     # Refusal names call as stop does, and its line ends with way out.
     check checkAgent(asked & lineSaid(PREDICTION) & wake, "toolu_next", input, KINDS).len == 0
