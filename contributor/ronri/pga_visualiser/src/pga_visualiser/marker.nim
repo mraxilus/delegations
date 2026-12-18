@@ -359,8 +359,8 @@ type  #  Define kind of marker, marker ready to draw, and where its pulse travel
 func initMarkerInto(marker: var Marker, kind: MarkerKind) =
   ## Clear `marker` into fresh one of `kind`, as `Marker(kind: kind)` would read.
   ##   Builds whole only where kind changes.
-  ##     On JS that literal allocates every kind's arrays, 302 points copied one by one (read in
-  ##         emitted JS).
+  ##     On JS that literal allocates every kind's arrays, 314 points, and copies 302 one by one
+  ##         (read in emitted JS).
   ##   Same kind zeroes every count, flag and lone point in place.
   ##     Arrays keep points past their counts, which no reader walks past (Art. IV.6).
   ##     Held by suite: marker shaped into used storage reads as one shaped fresh.
@@ -505,8 +505,7 @@ func ribbonAlong(
     normal_x = 0.0
     normal_y = 0.0
   for i in 0..<count:
-    # Read neighbours by index, never bound whole: each such `let` is copy on JS (read in
-    #   emitted JS).
+    # Read neighbours by index, never bound whole: each such `let` is copy on JS (read in JS).
     let
       (before, after) = (max(0, i-1), min(count-1, i+1))
       offset_x = spine[after].x - spine[before].x
@@ -952,7 +951,7 @@ func markerRing(
   ##     Ring growing outward reads as point swelling, inward collides with it.
   ##   Drawn point is placement's place, or its star about eye; see `tessellate.anchorFor`.
   ##   Written into `marker` in place, centre projected straight into it.
-  ##     Built whole and assigned, marker was 302 copies on JS each frame; see `initMarkerInto`.
+  ##     Built whole each frame, marker would cost 302 copies on JS; see `initMarkerInto`.
   let anchor = anchorFor(placed, scale)
   if anchor.isNone: return
   marker.initMarkerInto(MarkerKind.Ring)
@@ -1391,7 +1390,7 @@ proc markerLoop(
   ##     First walk reads depth alone, and keeps which points stand in front.
   ##     Second projects each kept point straight into `marker.points`.
   ##     Held, each point cost seven copies on JS, 448 per frame (measured; see
-  ##         `PROVENANCE.md`, Render paths).
+  ##         `PROVENANCE.md`, Algebra boundary).
   ##     Cost: one more step round circle for each point kept.
   ##     Suite holds each point to walk that held whole ring, bit for bit.
 
