@@ -158,6 +158,22 @@ suite "Verbs of docs":
     for word in ["read", "define", "report", "decide", "hold", "bound", "name"]: check word in VERBS
 
 
+  test "list holds common verb no doc of tree opened with, in each spelling of `-ize`":
+    # Case of #1476: reader reported doc outside tree opening with `Borrow`.
+    #   Same held for `Populate`, `Determine` and `Initialize`.
+    #   List held first words of docs of tree at `815ec08c` alone.
+    #   Domain: each such verb, and each verb of list in `-ize` beside its twin in `-ise`.
+    for word in ["borrow", "populate", "determine", "initialize", "initialise"]: check word in VERBS
+    for word in VERBS:
+      if not word.endsWith("ize") or word == "resize": continue  # `resize` holds `size`
+      check word[0 ..< ^3] & "ise" in VERBS
+    check "proc f() =\n  ## Borrow operations of base type.\n  discard\n".found.len == 0
+    for word in ["claim", "couple", "dereference", "guide", "limit", "slice", "tie"]:
+      check word notin VERBS  # open noun phrase in most of their docs, counted (#1476)
+    for word in ["batch", "center", "coordinate", "empty", "lower", "mask", "stream", "support"]:
+      check word notin VERBS  # open noun or adjective phrase more often, judged by hand
+
+
   test "doc opening with verb of examples of charter passes":
     # Case of review of #1202: examples of VI.1 open docs with `Normalize` and `Perform`.
     #   Example of `EXAMPLES.md` opens doc with `Transform`.

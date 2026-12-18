@@ -14,6 +14,9 @@ const  #  TODO: Document.
   TAB = "line holds tab; help: write spaces in place of the tab"  ## Spell short text of tab.
   WHITESPACE = "line ends with whitespace; help: remove the whitespace at the end of the line"
     ## Spell short text of trailing whitespace.
+  MARKED = "\u{1D426}\u0302"  ## Spell bold `m` with circumflex, i.e. 𝐦̂: one character, two runes.
+  SELECTED = "\u2611\uFE0F"  ## Spell ballot box with check as emoji, i.e. ☑️: one character.
+  WORKER = "\u{1F469}\u200D\u{1F4BB}"  ## Spell woman at computer: three runes, one character.
 
 
 func fixed(source: string): Fix =
@@ -40,11 +43,32 @@ func findings(source: string): seq[(Rule, string)] =
 
 
 suite "Article X":
-  test "X.1 width counts runes, not bytes":
-    check findings("é ".repeat(49) & "éé\n").len == 0  # 100 runes pass
+  test "X.1 width counts visible characters, not runes or bytes":
+    check findings("é ".repeat(49) & "éé\n").len == 0  # 100 characters pass
     check findings("é ".repeat(49) & "ééé\n") ==
-      @[(Rule.LineWidth, "line exceeds 100 characters; got `101`" & WIDTH)]  # 101 runes
-    check findings("é".repeat(101) & "\n").len == 0  # one 101-rune token: no whitespace to break
+      @[(Rule.LineWidth, "line exceeds 100 characters; got `101`" & WIDTH)]  # 101 characters
+    check findings("é".repeat(101) & "\n").len == 0  # one 101-character token: no break fixes it
+    check findings((MARKED & " ").repeat(49) & MARKED.repeat(2) & "\n").len == 0  # #1474
+    let wide = checkForm("a.txt", (MARKED & " ").repeat(49) & MARKED.repeat(3) & "\n")
+    check wide.mapIt(it.brief) ==
+        @["line exceeds 100 characters; got `101`" & WIDTH]  # mark joins its character
+    check (wide[0].column, wide[0].span) == (152, 2)  # column, in runes, of character 101
+    for joined in [SELECTED, WORKER]:
+      check findings((joined & " ").repeat(49) & joined.repeat(2) & "\n").len == 0  # 100
+      check findings((joined & " ").repeat(49) & joined.repeat(3) & "\n").mapIt(it[1]) ==
+          @["line exceeds 100 characters; got `101`" & WIDTH]  # 101
+
+
+  test "X.1 character is rune with its marks, joined runes, or pair of regional indicators":
+    check "e\u0302".width == 1  # combining mark
+    check "\u2611\uFE0F".width == 1  # variation selector
+    check "\u{1F44D}\u{1F3FD}".width == 1  # skin tone
+    check "\u{1F469}\u200D\u{1F4BB}".width == 1  # joiner and rune after it
+    check "\u{1F1E9}\u{1F1EA}\u{1F1EB}\u{1F1F7}".width == 2  # two flags
+    check "\u{1F3F4}\u{E0067}\u{E0062}\u{E007F}".width == 1  # tags
+    check "\u0302a".width == 1  # mark opening text opens no character
+    check "ab".width + "\u0302c".width == "ab\u0302c".width  # width of text is sum of its pieces
+    check "\u4E2D\u6587".width == 2  # wide character counts one (#1474)
 
 
   test "X.1 line over limit passes only when breaking cannot fix it":

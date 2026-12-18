@@ -10,7 +10,8 @@
 ##       Abbreviation ends none, as `e.g.` does not, and nor does reference, as `p. 55` or
 ##           `et al. 2023` (`ABBREVIATIONS_REFERENCE`).
 ##       Mark after period ends none, so range `0 .. 22` stays whole.
-##   Length counts runes of joined text; marker of comment, step and bullet marker stand aside.
+##   Length counts visible characters of joined text (`width` of `form.nim`).
+##     Marker of comment, step and bullet marker stand aside.
 ##   Sentence passes where it fits once its longest code string is removed (`D1 b` of #1272).
 ##     Code string is span in backticks or URL.
 ##     So one code string may make sentence long, as one token may make line wide (`form.nim`).
@@ -26,8 +27,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, sequtils, strutils]
-from std/unicode import isUpper, runeAt, runeLen
-import ./[claims, form, outlines {.all.}, reports]
+from std/unicode import isUpper, runeAt
+import ./[form, outlines {.all.}, reports]
 
 
 type Sentence = object  ## Define one sentence of comment: where it opens, and its joined text.
@@ -77,15 +78,15 @@ func splitSentences(text: string): seq[(int, string)] =
 
 
 func widthCode(text: string): int =
-  ## Count runes of longest code string of text, i.e. span in backticks or URL; `0` where none.
+  ## Count characters of longest code string of text, i.e. span in backticks or URL; `0` where none.
   for span in text.quotes:
-    if text[span.a] == '`': result = max(result, text[span].runeLen)
+    if text[span.a] == '`': result = max(result, text[span].width)
   for token in text.splitWhitespace:
-    if "://" in token: result = max(result, token.runeLen)
+    if "://" in token: result = max(result, token.width)
 
 
 func sentences(c: Comment): seq[Sentence] =
-  ## Read each sentence of comment, over its prose lines (`linesStepless` of `claims.nim`).
+  ## Read each sentence of comment, over its prose lines (`linesStepless` of `outlines.nim`).
   let stepless = c.linesStepless
   var
     runs: seq[seq[int]]
@@ -131,11 +132,11 @@ func sentences(c: Comment): seq[Sentence] =
 
 
 func checkSentences*(path, source: string): seq[Report] =
-  ## Report each sentence of comment that passes `LINE_MAX` runes without its longest code string.
+  ## Report each sentence of comment past `LINE_MAX` characters without its longest code string.
   let given = source.split('\n')
   for c in source.comments:
     for s in c.sentences:
-      let width = s.text.runeLen
+      let width = s.text.width
       if width <= LINE_MAX or width - s.text.widthCode <= LINE_MAX: continue
       let (column, span) = given[s.line].placed(s.first, given[s.line].len)
       result.add initReport(
