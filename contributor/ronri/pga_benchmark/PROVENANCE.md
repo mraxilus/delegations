@@ -1305,20 +1305,33 @@ out, as P03 on P04, which P08 carries. At rest the figure draws no link, since t
 piece of a link until a rule of selection shows it. A screenshot in Chromium 158 showed so on
 2026-12-18, and no test holds it.
 
-A selected proposal draws its own links solid, and the links among the proposals that it reaches
-dashed. It marks with a dashed border each proposal that it needs, and washes each one that it
-blocks. Every other card fades. One set of rules for each proposal does this through `:has()`, so
-the page runs no script.
+A selected proposal draws its own links alone, to its bases and its dependents one link away, as
+the Architect asked on [wave columns (#1481)](https://github.com/mraxilus/delegations/pull/1481).
+It marks with a dashed border each proposal that it needs, and washes each one that it blocks.
+Every other card fades. One set of rules for each proposal does this through `:has()`, so the page
+runs no script.
+
+**A click on a card leaves the page still.** Each checkbox of the page has `display: none`. So a
+click on its label checks it, and moves no focus. A box that takes focus scrolls the page to itself,
+under the table. On #1481 the Architect found that a click on a card jumped down the page. In
+Chromium 158 it moved 920 px at 1280 px wide, and 1181 to 2230 px at 390 px.
+
+The cost is that no checkbox takes focus from the keyboard. Before, each one took focus, but at
+opacity 0 a reader saw none. Rejected: a fixed position for each checkbox. Chromium 158 then
+scrolled the page at 390 px to 0 or 10 px from its top, as if the box stood there.
+
+Rejected: dashed links among the proposals that a selected one reaches. In columns they ran in the
+same gaps as its own links, and in bands down three lanes beside them. A selection showed 3 to 27 of
+their pieces, and the Architect found the overlap confusing on #1481.
 
 Rejected: a graph in columns by depth with each arrow drawn at rest. Its edges crossed each other
 more as proposals grew. Rejected: a dot of colour for the family of each proposal. Each proposal
 would then need a family that a person keeps by hand.
 
 **The figure has two layouts, and the shell shows one by `@media`.** Above 860 px the waves are
-columns. At 860 px and below they are bands, top to bottom, as the Progress page runs. There a
-solid link runs down a lane at the left, and a dashed link down one of three lanes at the right.
-The Architect ruled for columns and asked that the figure read on a phone. The bands are fact
-#1452D4 on #1452, which the Architect can still overturn.
+columns. At 860 px and below they are bands, top to bottom, as the Progress page runs. There a link
+runs down a lane at the left. The Architect ruled for columns and asked that the figure read on a
+phone. The bands are fact #1452D4 on #1452, which the Architect can still overturn.
 
 Each position of a card or a link is a `calc()` over the card and the gap of the shell. Heads and
 lanes keep fixed px in `waves.nim`. So the shell alone sizes the cards of both layouts, and makes
@@ -1332,11 +1345,11 @@ Costs:
 - A link that skips a wave runs in the gap under the row that it ends at, so it crosses no card.
   Buses in one gap stand 6 px apart. Past five, at 1127 px and below, the outer buses reach the
   cards, as the arithmetic of `offsetsBus` gives.
-- In bands, dashed links whose spans overlap take other lanes. Past three, they share a lane.
+- In bands of a neighbourhood, each dashed link to a chip runs down one of three lanes at the
+  right. Links whose spans overlap take other lanes, and past three they share one. The overview
+  draws no dashed link, so its cards leave those 24 px empty.
 - A card names its proposal by its directory, as `Basis set forms`. The whole title shows on
   hover.
-- `drive` reads no selection. So the rules of `:has()` run untested, and a skipped test in suite
-  `Internal: Proposal list` says so.
 
 **The card that opens each proposal page draws its neighbourhood in waves,** as the Architect
 ruled on #1452. It shows the proposal, and each base and dependent one link away, in the column of
@@ -1351,7 +1364,8 @@ codes it clips, as the width of a code against the narrowest card gives (expecte
 
 Verified by `test_rga4d.nim` and the other stubs, suite `Internal: Proposal list`. It holds the
 waves and the links that it keeps, the cards of both layouts, and the neighbourhood with its
-chips. `drive` holds each card whole at each width (Render of pages).
+chips. `drive` holds each card whole at each width, and holds what a click on each card draws
+(Render of pages).
 
 ## Notes
 
@@ -1621,10 +1635,58 @@ below in `build/hosted/proposals.html`, the read raises P01, P04, P07 and P08 at
 4 px past its edge, in Chromium 158.0.8127.88 on 2026-12-18. The sample finding above comes from
 that mutation.
 
+**A click on a card of the waves leaves the page still, and draws the links of that card alone.**
+The Architect found both faults on #1481. After the read of cards, the harness clicks each card of
+`.waves` that selects, on each tab. It clicks at the widest and the narrowest width that it reads.
+It clicks with the mouse near the inner corner of the card, clear of the link of its citation, as a
+reader does. The box then clears, and the page scrolls back, before the next card.
+
+The links that a selection shows change with the layout of the waves alone, and not with the width
+inside a layout. The widest width lays the waves out as columns, and the narrowest as bands
+(`widthsPicked` of `render.nim`). A layout that a new `@media` rule adds between them goes
+unclicked.
+
+The harness writes each card whose click scrolls the page by more than 0.5 px into
+`build/picked.json`. It also writes each card whose selection shows a piece of a link of other cards
+alone. A piece is of other cards alone where its `data-solid` does not name the card. It also writes
+each card whose selection hides a piece that names it. It reads no piece of a layout that `@media`
+hides. `render.nim` turns each fault into a finding at its page:
+
+```text
+build/hosted/proposals.html:0: label.node `P01 Cayley derivation needs P12 blocks 2`: Click on
+card of waves scrolls page; got `956 px` at `1128 px` wide.
+build/hosted/proposals.html:0: label.node `P03 Partner sign needs P01, P04, P08, P12`:
+Selected card of waves shows pieces of links of other cards alone; got `10` pieces at
+`1128 px` wide.
+```
+
+The control page holds four cards of waves that select. The card `scrolling` checks a box that
+stands 4000 px down the page, so its click must scroll the page. The card `straying` shows a piece
+of a link that names no card, and the card `hiding` has no rule for its own piece. Each must raise
+its fault at each width that the harness clicks at. The card `kept` must raise nothing. Each box but
+the far one has `display: none`, as the shell gives it.
+
+Verified by `drive` in Chromium 158.0.8127.88 on 2026-12-18, with the read at all five widths.
+Before the fix of the scroll, the read raised each of the 14 cards at each width, each 897 to 2482
+px. Before the fix of the links, it raised 13 cards at each width, each with 3 to 27 pieces of other
+links. After both fixes, no page raised a card. The control raised its three faults at each width,
+and the card `kept` raised none. The read at two widths raised the same three faults of the control
+at both, and nothing on a page.
+
 Costs: the read of blocks and the collector read one viewport, the default of Playwright. So a
 string, a stack or a block that `@media` changes at another width is unread there. The harness
 compares no two blocks that stand side by side, as the columns of a grid do. A card behind a closed
 reading draws no box, so the read of cards skips it, and the page of its proposal holds it.
+
+The read of clicks adds about 24 s to a run of the harness. A run took 48.6 to 49.4 s with it, and
+24.3 to 25.8 s without it. At all five widths it added about 55 s, at 79.1 to 81.7 s a run. Three
+alternating runs of each read the same pages, by the wall clock, on the machine below, on
+2026-12-18.
+
+Each click restyles the Proposals page, of 61 489 elements. A profile at 1128 px gave about 460 ms
+of each click to the first read of style after it. The likely cause is that each rule of selection
+is `body:has()`, so a change of one box restyles the whole page (expected, unmeasured). A reader
+pays that restyle on each click too (expected; unmeasured on a phone).
 
 The read of cards adds about 5.5 s to a run of the harness. The harness of `7f60146`, with no read
 of cards, took 21.3 to 22.2 s a run, and that of `59953e5a0` took 26.9 to 28.4 s. Three
@@ -1649,10 +1711,10 @@ contributor/ronri/pga_benchmark/build/font-faces/written.json: Collector reads t
 of place control page holds; got `U+4E8C` in placeholder of field uncollected.
 ```
 
-Suite `Internal: Render` of `test_rga4d.nim` holds the verdict on blocks and on cards of waves,
-and its control. It also holds the widths that the driver takes from the shell, and the command
-line of the harness. Suite `Internal: Pages` holds the skeleton, and suite `Internal: Driver`
-holds one build for both uses.
+Suite `Internal: Render` of `test_rga4d.nim` holds the verdict on blocks, on cards of waves and on
+clicks on them, and its control. It also holds the widths that the driver takes from the shell, and
+the command line of the harness. Suite `Internal: Pages` holds the skeleton, and suite
+`Internal: Driver` holds one build for both uses.
 
 The one script is the search box of the docket. It is Nim, `pages/find.nim`, which the driver
 compiles to JavaScript under the flags of every build. The compiler is pinned, so the script
