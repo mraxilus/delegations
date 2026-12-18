@@ -77,6 +77,8 @@ suite "Article VI":
   test "VI.2 line holding code string alone counts as no line of sentence":
     # Ruling `D1 b` of #1272: code string alone stands aside, as wide token does for line (X.1).
     #   Domain: span and URL alone, with brackets, quotes and marks, beside word, first and last.
+    #     Each mark that may stand beside code string, and each form of scheme (RFC 3986, 3.1).
+    #     Span in double backticks holding backtick, and run that closes it early.
     const
       first = "## Word word word word\n"
       last = "##     word word word.\n"
@@ -101,6 +103,20 @@ suite "Article VI":
     check found("## - " & span & "\n##     word word\n" & last).len == 0
       # first line, after bullet marker
     check found(first & "##     word word\n##     " & span & ".\n").len == 0  # last line
+    for code in [span, url]:
+      for mark in "!\"),.:;?]":  # each closing mark
+        check found(first & "##     " & code & mark & "\n" & last).len == 0
+      for mark in "\"([":  # each opening mark
+        check found(first & "##     " & mark & code & "\n" & last).len == 0
+    check found(first & "##     [" & span & "],\n" & last).len == 0  # square bracket around it
+    for scheme in ["s3", "git+ssh", "view-source", "a.b"]:  # scheme of RFC 3986
+      check found(first & "##     " & url.replace("https", scheme) & "\n" & last).len == 0
+    check found(first & "##     " & url.replace("https", "3s") & "\n" & last) == @[(1, 4, "3")]
+      # scheme opens with letter
+    check found(first & "##     ``c`" & "c".repeat(76) & "``\n" & last).len == 0
+      # backtick inside span of double backticks
+    check found(first & "##     ``c``" & "c".repeat(74) & "``\n" & last) == @[(1, 4, "3")]
+      # run of two closes span early, so two spans
 
 
   test "VI.2 line holding no prose joins no sentence":
