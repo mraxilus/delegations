@@ -66,8 +66,8 @@
 ##     So rows ride in current pull request, else in next one, as Architect asked on #1491.
 ##     Push hook refuses push of such branch while rows wait (`checkWaiting`).
 ##     Outside grammar, `claimsMoved` counts rows that wait, and gives code 1 only where some do.
-##     Rejected: `stop` committing into worktree of newest branch, since ready pull request can
-##         keep commit that never goes out.
+##     Rejected: `stop` committing into worktree of newest branch.
+##       Ready pull request can keep that commit, which never goes out.
 ##   `stop` then commits log of branch alone, by its path, so next push carries rows with no turn
 ##       spent.
 ##   Nothing is committed in these cases (`commitClaims`, `D1 a` of #1059):
@@ -1227,8 +1227,8 @@ proc claimsMoved*(root, branch, waiting: string): tuple[code: int, line: string]
 
 
 func checkWaiting*(rows: int; waiting, branch: string): seq[Finding] =
-  ## Report push of branch inside grammar while rows wait outside tree, so next push carries them
-  ##     (#1491).
+  ## Report push of branch inside grammar while rows wait outside tree, so next push carries them.
+  ##   Architect asked for it on #1491.
   ##   Checkout outside grammar takes none, so its push waits for nothing.
   if rows == 0 or branch.pathLog.len == 0: return
   result.add finding(

@@ -494,8 +494,9 @@ proc runHook(root, event, input: string): int =
     let
       mark = root.fileMark
       recorded = if fileExists(mark): readFile(mark) else: ""
-    var found: seq[Finding]
-    var is_written = false  # Push writes some ref, not only deletes.
+    var
+      found: seq[Finding]
+      is_written = false  # Push writes some ref, not only deletes.
     for line in input.splitLines:
       let fields = line.splitWhitespace
       if fields.len < 2 or fields[1].allCharsInSet({'0'}): continue
