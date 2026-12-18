@@ -25,7 +25,8 @@
 ##     width of each band of shell, and fails where one clips (`render.nim`).
 ##   Cost: chip past `COUNT_NAMED` proposals lists codes alone; past about ten, codes pass card.
 ##   Link leaves card 9 px over its middle, and enters 7 px under it. Links into one card stand
-##     12 px apart, ordered so none cross. So no two links of one row read as one line (#1481).
+##     12 px apart, ordered so none cross (intended; suite holds one case). So no two links of one
+##     row read as one line (#1481).
 ##     Cost: past three links into one card, top entry nears height where card left of it leaves.
 ##   Cost: link that skips layer runs in gap under row it ends at, so it crosses no card. It runs
 ##     6 px from cards on either side. Two that skip into cards of one row share that height, and
@@ -306,7 +307,8 @@ func offsetsEntry(
 ): seq[int] =
   ## Place each link's entry into its box, `SPACING_ENTRY` px apart around `ENTRY_BELOW`.
   ##   Links from above enter first, bus nearest card highest.
-  ##   Links from below enter after them, bus nearest card lowest. So no two links into card cross.
+  ##   Links from below enter after them, bus nearest card lowest.
+  ##   So no two links into card cross (intended; suite holds one case).
   ##   Link that skips column arrives from gap under row of card, so from below.
   var keys: seq[(int, int)]  # Link, to side it arrives from, then order of its bus in gap.
   for at, (base, built) in links:
@@ -325,7 +327,8 @@ func lanesBands(
   ##   Two bases meet where one selection draws links of both, and their runs down side overlap.
   ##     Run of base spans from its exit to lowest entry among links drawn.
   ##   Base takes lowest lane no base it meets holds, bottom to top, up to `COUNT_LANES`.
-  ##     So run that starts later stands nearer cards, and run nested in another crosses none.
+  ##     So run that starts later stands nearer cards.
+  ##     Run nested in another crosses none (intended; no read checks crossings).
   var meeting: HashSet[(int, int)]  # Pairs of bases, lower index first, that meet.
   for drawn in shown:
     var runs: Table[int, (int, int)]  # Base, to keys of its exit and its lowest entry.
