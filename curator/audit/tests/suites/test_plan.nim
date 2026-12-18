@@ -2,8 +2,8 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, os, sequtils, strutils, tables, tempfiles, unittest]
-import ../../src/[domains, findings, layout, plan, projects, toolchain]
+import std/[algorithm, json, os, sequtils, strutils, tables, tempfiles, unittest]
+import ../../src/[domains, findings, layout, plan, projects, prose_own, toolchain]
 import ./fixtures
 
 
@@ -14,13 +14,18 @@ const  #  TODO: Document.
   DIRECTORY_IMPORTING = CURATOR & "/assayer"
     ## Name curator project of fixture that imports knoller, besides driver, by path or as package.
   DIRECTORY_PROBE = CURATOR & "/probe"  ## Name curator project importing no knoller.
-  PATH_RECORD_PARSER = DIRECTORY_PARSER & "/PROVENANCE.md"
-    ## Locate record of project keeping its own prose, whose stamp rows rules change rewrites.
-  RECORD_PARSER = "| Field  | Value |\n|--------|-------|\n| Rules  | 0000000000000000 |\n" &
+  RECORD_PROSE_OWN = "| Field  | Value |\n|--------|-------|\n| Rules  | 0000000000000000 |\n" &
     "| Ported | 0000000000000000 |\n\nmi cipra ti\n"
-    ## Hold that record at merge base: header table with both stamp rows, then line of prose.
+    ## Hold record of project keeping its own prose at merge base.
+    ##   Header table with both stamp rows, then line of prose.
   PATCH_HEAD = "diff --git R.md R.md\nindex 1..2 100644\n--- R.md\n+++ R.md\n@@ -3 +3 @@\n"
     ## Open patch of one record as `git diff -U0 --no-prefix` writes it, up to its first hunk.
+
+  #  List directory of each project keeping its own prose, in order of its list.
+  DIRECTORIES_PROSE_OWN = block:
+    var directories: seq[string]
+    for p in PROJECTS_PROSE_OWN: directories.add p.directory
+    directories
 
 
 
@@ -89,24 +94,31 @@ suite "Plan":
   test "stamp rows alone of record keeping its own prose select nothing, so re-stamp compiles none":
     # Case: rules change re-stamps record of `ricysoho`, by fact `D1 a` of curator on #1492.
     #   Its suite reads no table, so 16 new digits of stamp change nothing suite reads.
-    proc planned(root, branch, record: string): seq[string] =
+    #   Domain: each record of each project list names, so entry added later is held too.
+    proc planned(root, branch, path, record: string): seq[string] =
       ## Commit record on new branch off `main`, then select projects that branch asks to compile.
       discard root.git("checkout -q -b " & branch & " main")
-      root.writeInto(PATH_RECORD_PARSER, record)
-      discard root.git("commit -q -am 'docs(ricysoho): change record'")
-      projectsTest([DIRECTORY_PARSER], pathsPlanned(root, "main"))
+      root.writeInto(path, record)
+      discard root.git("commit -q -am 'docs(project): change record'")
+      projectsTest(DIRECTORIES_PROSE_OWN, pathsPlanned(root, "main"))
 
+    check DIRECTORIES_PROSE_OWN.len >= 1  # list holds `ricysoho`, so loops below read it
     let root = repoTemp()
     defer: removeDir(root)
-    root.writeInto(PATH_RECORD_PARSER, RECORD_PARSER)
+    for directory in DIRECTORIES_PROSE_OWN:
+      for file in FILES_PROJECT: root.writeInto(directory & "/" & file, RECORD_PROSE_OWN)
     discard root.git("add -A")
-    discard root.git("commit -q -m 'docs(ricysoho): add record'")
+    discard root.git("commit -q -m 'docs(project): add records'")
     let
-      stamped = RECORD_PARSER.replace("0000000000000000", "ffffffffffffffff")
-      prose = RECORD_PARSER.replace("ti\n", "ta\n")
-    check root.planned("stamp", stamped).len == 0  # rules propagation and port
-    check root.planned("prose", prose) == @[DIRECTORY_PARSER]  # suite reads prose
-    check root.planned("both", stamped.replace("ti\n", "ta\n")) == @[DIRECTORY_PARSER]
+      stamped = RECORD_PROSE_OWN.replace("0000000000000000", "ffffffffffffffff")
+      prose = RECORD_PROSE_OWN.replace("ti\n", "ta\n")
+    for directory in DIRECTORIES_PROSE_OWN:
+      for file in FILES_PROJECT:
+        let (path, branch) = (directory & "/" & file, directory.extractFilename & "-" & file)
+        check root.planned("stamp-" & branch, path, stamped).len == 0  # rules propagation, port
+        check root.planned("prose-" & branch, path, prose) == @[directory]  # suite reads prose
+        check root.planned("both-" & branch, path, stamped.replace("ti\n", "ta\n")) ==
+          @[directory]
 
 
   test "project gains type check by carrying node manifest and its lock":
@@ -376,22 +388,26 @@ suite "Plan":
   test "recent window skips record keeping its own prose whose stamp rows alone changed":
     # Case: weekly run plans through `pathsPlanned`, as each caller in `koch.nim` does.
     #   Reviewer of #1498 found no test holding that wiring.
-    proc planned(root, record: string): seq[string] =
-      ## Commit record now, then select projects that window of `DAYS_RECENT` compiles.
-      root.writeInto(PATH_RECORD_PARSER, record)
-      discard root.git("commit -q -am 'docs(ricysoho): change record'")
+    #   Domain: record of each project list names.
+    proc planned(root: string; paths: openArray[string]; record: string): seq[string] =
+      ## Commit each record now, then select projects that window of `DAYS_RECENT` compiles.
+      for path in paths: root.writeInto(path, record)
+      discard root.git("commit -q -am 'docs(project): change records'")
       recentFor(root, treeGood(), DAYS_RECENT).mapIt(it.directory)
 
-    let root = repoTemp()
+    let
+      root = repoTemp()
+      paths = DIRECTORIES_PROSE_OWN.mapIt(it & "/PROVENANCE.md")
+      stamped = RECORD_PROSE_OWN.replace("0000000000000000", "ffffffffffffffff")
     defer: removeDir(root)
-    root.writeInto(PATH_RECORD_PARSER, RECORD_PARSER)
+    for path in paths: root.writeInto(path, RECORD_PROSE_OWN)
     discard root.git("add -A")
     putEnv("GIT_COMMITTER_DATE", "2000-01-01T00:00:00Z")  # older than any window
-    discard root.git("commit -q -m 'docs(ricysoho): add record'")
+    discard root.git("commit -q -m 'docs(project): add records'")
     delEnv("GIT_COMMITTER_DATE")
-    let stamped = RECORD_PARSER.replace("0000000000000000", "ffffffffffffffff")
-    check root.planned(stamped).len == 0  # re-stamp inside window
-    check root.planned(stamped.replace("ti\n", "ta\n")) == @[DIRECTORY_PARSER]  # then prose
+    check root.planned(paths, stamped).len == 0  # re-stamp inside window
+    check root.planned(paths, stamped.replace("ti\n", "ta\n")) ==
+      DIRECTORIES_PROSE_OWN.sorted  # then prose
 
 
   test "koch declares what it needs, as the rule it enforces asks of every project":
