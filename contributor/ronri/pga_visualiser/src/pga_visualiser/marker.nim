@@ -932,16 +932,6 @@ func topmostOnCircleInto*(
       result = true
 
 
-func topmostOnCircle*(
-  centre: Position; arm_first, arm_second: Direction; view_projection: Matrix4; width, height: int
-): Option[ScreenPosition] =
-  ## Solve highest screen point of world circle; none where `topmostOnCircleInto` writes none.
-  var top: ScreenPosition
-  if not topmostOnCircleInto(centre, arm_first, arm_second, view_projection, width, height, top):
-    return none(ScreenPosition)
-  some(top)
-
-
 func markerRing(
   placed: Placement;
   radius: float;
@@ -1373,30 +1363,6 @@ let  #  Hold fixed rings of angles of plane's marker circle and of horizon line'
     ## Hold horizon line's marker bands' ring, by same rule.
 
 
-proc positionsMarkerLoop*(
-  centre: Position, axes: FramePlane, radius: float
-): array[SEGMENTS_MARKER_LOOP, Position] =
-  ## Trace plane's marker circle in world space, in order around it.
-  ##   Every point is `centre` plus combination of two axes spanning plane.
-  ##     So whole circle lies *on* plane by construction.
-  ##     Asserted in suite, point by point.
-  # Hoist circle's frame once, then step off fixed table.
-  #   Arithmetic, as disc rim it is concentric with.
-  #   Suite holds this equal to multivector sums it replaced.
-  let
-    arm_first = radius * axes.axis_first
-    arm_second = radius * axes.axis_second
-  for i in 0..<SEGMENTS_MARKER_LOOP:
-    onCircleAtInto(
-      centre,
-      arm_first,
-      arm_second,
-      UNIT_RING_LOOP[i].cos_angle,
-      UNIT_RING_LOOP[i].sin_angle,
-      result[i],
-    )
-
-
 proc markerLoop(
   placed: Placement;
   scale: DrawExtent;
@@ -1427,7 +1393,7 @@ proc markerLoop(
   ##     Held, each point cost seven copies on JS, 448 per frame (measured; see
   ##         `PROVENANCE.md`, Render paths).
   ##     Cost: one more step round circle for each point kept.
-  ##     Points are those of `positionsMarkerLoop`: same arms, same sums.
+  ##     Suite holds each point to walk that held whole ring, bit for bit.
 
   template stepTo(i: int, place: var Position) =
     ## Step round circle to its point `i`, into `place`.

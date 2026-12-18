@@ -171,6 +171,35 @@ suite "Marker":
         if not isSameBits(a.points_frame[i], b.points_frame[i]): return false
       true
 
+  proc positionsMarkerLoop(
+    centre: Position, axes: FramePlane, radius: float
+  ): array[SEGMENTS_MARKER_LOOP, Position] =
+    ## Trace plane's marker circle in world space, in order around it, as `markerLoop` steps it.
+    ##   Every point is `centre` plus combination of two axes spanning plane.
+    ##     So whole circle lies *on* plane by construction.
+    ##   Reference whole ring: suite holds it to algebra's sums, and marker's points to it.
+    let
+      arm_first = radius * axes.axis_first
+      arm_second = radius * axes.axis_second
+    for i in 0..<SEGMENTS_MARKER_LOOP:
+      onCircleAtInto(
+        centre,
+        arm_first,
+        arm_second,
+        UNIT_RING_LOOP[i].cos_angle,
+        UNIT_RING_LOOP[i].sin_angle,
+        result[i],
+      )
+
+  proc topmostOnCircle(
+    centre: Position; arm_first, arm_second: Direction; view_projection: Matrix4; width, height: int
+  ): Option[ScreenPosition] =
+    ## Solve highest screen point of world circle; none where `topmostOnCircleInto` writes none.
+    var top: ScreenPosition
+    if not topmostOnCircleInto(centre, arm_first, arm_second, view_projection, width, height, top):
+      return none(ScreenPosition)
+    some(top)
+
   let
     point_a = Position(x: 1.0, y: 0.0, z: 2.0).toMultivector
     point_b = Position(x: 4.0, y: 1.0, z: 2.0).toMultivector
