@@ -4673,7 +4673,7 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
   (`formWords`), and no rewrite gives it one, as `union` keeps both forms of a rewritten row.
 - `formWords` ports the rule of the measurer of #1515. On 2026-12-18 it gave the form of that rule
   to each of the 1,252 texts of the logs at `427589778`. That rule was wrong on 2 of 30 claims that
-  the critic read, so a new row of a table takes its form from its column. A judgement of bullets
+  the critic read. So a new row of a table takes its form from its column. A judgement of bullets
   has no column, so it maps by the form of its words, and its field 23 stays unspecified.
 - `stop` fits `σ(a_form + b · logit p)` over the last 150 judgements of each form that held or
   missed (`D3 a`, `D4 a`). One slope serves each form, and an L2 pull of weight 1 holds the fit
