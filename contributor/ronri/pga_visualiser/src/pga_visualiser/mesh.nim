@@ -335,7 +335,7 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     ##   Holds index plus one, so zero is none: default of mesh nobody cleared draws nothing over.
     ##     `var` of object takes no field default on either backend (probed on 2.4.4).
     ##   Scalar rather than `Option[int]`: frame clears and marks four meshes.
-    ##     Each `Option` assigned is two copies on JS backend.
+    ##     Each `Option` assigned is two copies on JS backend (read in emitted JS).
     ##   Index is read through `get` alone, which fails at once where none was marked.
     ##     So it fails as `Option.get` does.
 
@@ -642,7 +642,7 @@ func fogFurnitureFor*(extent: float): tuple[radius_full, radius_gone: float] =
   ##   in black void, axes included.
   ##     Line count is bounded by `sizeCellGridFor` stepping *cell* instead.
   ##   Each radius has reader of its own below, which frame calls several times.
-  ##     Tuple returned is copy on JS backend.
+  ##     Tuple returned is copy on JS backend (read in emitted JS).
   (radius_full: radiusFogFullFor(extent), radius_gone: radiusFogGoneFor(extent))
 
 
@@ -1060,6 +1060,7 @@ func addRibbon*(
   # Write record field by field: `RibbonRecord` built and assigned is copy on JS backend.
   #   Copy is one call for record and one for each of its sixteen fields.
   template record: untyped = meshes.ribbons.records[count]
+    ## Name free slot of ribbon records, so each field writes in place.
   record.tail_x = float32(tail.x)
   record.tail_y = float32(tail.y)
   record.tail_z = float32(tail.z)
@@ -1567,6 +1568,7 @@ func appendVeilRun(meshes: var Meshes, kind: VeilKind) =
     &"Frame holds at most {len(meshes.veils.runs)} veil runs; got `{count}`."
   # Write run field by field: `VeilRun` built and assigned is copy on JS backend.
   template run: untyped = meshes.veils.runs[count]
+    ## Name free slot of veil runs, so each field writes in place.
   run.kind = kind
   run.first = int32(if kind == VeilKind.Disc: meshes.discs.count else: meshes.domes.count)
   run.count = 1
@@ -1629,6 +1631,7 @@ func addDome*(meshes: var Meshes, center: Position, radius: float, tint: Rgba) =
   meshes.appendVeilRun(VeilKind.Dome)
   # Write record field by field, as `addRibbon` does.
   template record: untyped = meshes.domes.records[count]
+    ## Name free slot of dome records, so each field writes in place.
   record.centre_x = float32(center.x)
   record.centre_y = float32(center.y)
   record.centre_z = float32(center.z)

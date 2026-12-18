@@ -313,6 +313,7 @@ func placeChord(
     return
   # Write piece field by field: `RibbonPiece` built and assigned is copy on JS backend.
   template piece: untyped = scratch.ribbons[count_assembled]
+    ## Name free slot of ribbon pieces, so each field writes in place.
   piece.tail.setTo(tail)
   piece.head.setTo(head)
   piece.tint_tail.setTo(tint)
@@ -348,7 +349,9 @@ func placeAxes(scratch: var DrawScratch, extent: float, scale: DrawExtent): int 
   for index in 0..<len(axes_world):
     # Read axis in place: tuple of table bound is copy of its direction on JS backend.
     template axis: untyped = axes_world[index][0]
+      ## Read direction of this axis in place.
     template ink: untyped = axes_world[index][1]
+      ## Read ink of this axis in place.
     # Solve chord of fog sphere along this axis, about eye's perpendicular foot on it.
     #   Foot is algebra's orthogonal projection of eye onto axis line.
     #   Chord half-length stays scalar solve: one documented exception.

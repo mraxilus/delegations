@@ -629,7 +629,8 @@ func reachTaken*(camera: Camera): float =
 
 # Three carries below write their answer field by field, into `result` or into target.
 #   Frame carries eye and three axes once.
-#     Each `Option`, `Position` or `Direction` returned is copy on JS backend.
+#     Each `Option`, `Position` or `Direction` returned and assigned is copy on JS backend.
+#       Read in emitted JS.
 func eyeCarriedInto(motion: Multivector, eye: var Position) =
   ## Carry reference stance's own eye through lifted motion, into `eye`.
   ##   Unit motor carries unit-weight point to unit-weight point, so read cannot refuse.
@@ -1127,10 +1128,11 @@ func moveOriginViewInto*(camera: var Camera; eye: var Position; frame: var Frame
   ##     So still frame asks reference library what moving one asks; page is its benchmark.
   ##     `counted.ts` holds library calls of still and turning frame equal.
   ##     Zero step slides by identity motor, each of whose terms adds zero: eye keeps its value.
-  ##     Cost: one antiproduct and one carry of eye on each still frame.
-  ##       Rule against work for nobody (VII.3) would skip both.
+  ##       Held bit for bit by `test_camera`, with motor, origin and frame.
+  ##     Cost: one antiproduct, one carry of eye and two copies on JS, on each still frame.
+  ##       Rule against work for nobody (VII.3) would skip all three.
   ##   Writes field by field, as each carry does: front-end moves it each frame.
-  ##     Tuple returned or motor assigned is copy on JS backend.
+  ##     Tuple returned or motor assigned is copy on JS backend (read in emitted JS).
   let motion = camera.motor.toMultivector
   motion.eyeCarriedInto(eye)
   let
@@ -1223,7 +1225,8 @@ func drawExtentInto*(
   ##   pixels actually drawn.
   ##   `reach_scene` is scene's, and only far bound reads it; see `distanceFar`.
   ##   Writes field by field: front-end derives it each frame.
-  ##     `DrawExtent` built and assigned is copy on JS backend, of every field and twin.
+  ##     `DrawExtent` assigned from call is copy on JS backend, of every field and twin.
+  ##       Read in emitted JS, where overlay assigns `drawExtentFor`.
   let far = camera.distanceFar(eye, reach_scene)
   # Furniture follows local scale, not scene's reach; see `mesh.extentFurnitureFor`.
   extent.scale.extent_furniture = extentFurnitureFor(camera.scaleLocal * FACTOR_CLIP_FAR)
@@ -1813,7 +1816,7 @@ func release*(tween: var CameraTween) =
   ##   Clearing goal outright lets picking same object again aim afresh.
   ##   Not for camera *user* just moved: see `abandon`.
   ##   Goal held none is left as it stands: offer with nothing to offer releases each frame.
-  ##     `none` assigned is two copies on JS backend.
+  ##     `none` assigned is two copies on JS backend (read in emitted JS).
   if tween.goal.isSome: tween.goal = none(CameraAim)
   tween.is_arrived = false
   tween.is_adopting = false

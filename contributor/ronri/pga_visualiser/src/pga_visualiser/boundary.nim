@@ -225,7 +225,7 @@ func toMotorInto*(m: Multivector, motor: var Motor) =
   ##     Product of motors holds none.
   ##     Fails before its tally, as read handing no value out counts no crossing.
   ##   Writes field by field: camera stores motor each frame.
-  ##     `Motor` returned and assigned is two copies on JS backend.
+  ##     `Motor` returned and assigned is two copies on JS backend (read in emitted JS).
   doAssert m.isWithin(MultivectorEven.bases),
     "Rigid motion must read motor of even grade alone; got `" & $m & "`."
   tallyCrossing(Crossing.ToEuclidean)
@@ -329,7 +329,8 @@ func positionAnchor*(m: Multivector): Option[Position] =
 #     So no caller hands in answer that disagrees with its value.
 # Each writes its direction field by field into `toward`, as `euclid.normalizeInto` does, and
 #     reports whether it holds; `toward` keeps what it held where it does not.
-#   Frame reads direction of every line and plane; each `Option` built is copy on JS backend.
+#   Frame reads direction of every line and plane.
+#     Each `Option` built is copy on JS backend (read in emitted JS).
 #   Public reader building `Option` wraps each, for caller off frame's path.
 func directionInto(m: Multivector, is_horizon: bool, toward: var Direction, scale = 0.0): bool =
   ## Read unit direction line extends along.
