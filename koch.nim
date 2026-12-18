@@ -508,12 +508,10 @@ proc runHook(root, event, input: string): int =
       let fields = line.splitWhitespace
       if fields.len < 2 or fields[1].allCharsInSet({'0'}): continue
       found.add checkPush(recorded, fieldsGit(root, ["rev-parse", fields[1] & "^{tree}"])[0])
-    # Rows that wait outside tree ride in each branch of curator pushed, so push waits for
-    #     `koch claims` (#1491).
+    # Rows that wait outside tree ride in push of work branch of their project (#1491).
+    #   So that push waits for `koch claims`.
     let waiting = pathWaiting()
-    found.add checkWaitingPush(
-      (if fileExists(waiting): readFile(waiting).rowsLog else: 0), waiting, input
-    )
+    found.add checkWaitingPush((if fileExists(waiting): readFile(waiting) else: ""), waiting, input)
     refuse(found, 1)
   of "msg":
     let
@@ -719,9 +717,10 @@ proc run(options: Options): int =
     found.add checkTitle(options.branchOrDefault, getEnv("ROLE_TITLE"))
     found.add checkBodyPull(getEnv("ROLE_BODY"))
   of "claims":
-    # Rows of checkout outside grammar wait outside tree, as root curator's do.
-    #   They wait there since hook never writes in detached checkout.
-    #   Branch of curator takes them into its log, in commit of its own (`claimsMoved`, #1491).
+    # Rows of checkout outside grammar wait outside tree, as root curator's and rest branch's do.
+    #   They wait there since hook never writes in checkout that commits nothing.
+    #   Work branch of their project takes them into its log, in commit of its own (`claimsMoved`,
+    #       #1491).
     #   Other checkout exits 1 only where rows wait (`claimsMoved`, #1117).
     if not options.isReadAll({Root}): return options.refused
     let (code, line) = claimsMoved(options.root, options.root.branch, pathWaiting())

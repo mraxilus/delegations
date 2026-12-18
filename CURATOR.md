@@ -131,7 +131,7 @@ Every rule below serves it:
 - **The log of claims of the root curator.** The `stop` hook never writes in the detached
   checkout, so your rows wait outside the tree. They ride in your current pull request, or in the
   next one. `nim r koch claims` in its worktree moves them into the log of its branch, and commits
-  that log alone. The push hook refuses a push while rows wait.
+  that log alone. The push hook refuses a push while rows that its branch takes wait.
 - A branch that a tool named for you (`claude/...`) is outside the grammar and fails
   `check-scope`.
   Push to a branch inside it, and where the tool decides the name, ask the Architect.

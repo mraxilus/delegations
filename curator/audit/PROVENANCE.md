@@ -2391,15 +2391,17 @@ window. So every run compiles what changed and nothing else (CURATOR.md duty 11)
 a contributor is the contributor's to run. A path inside no project selects nothing by itself.
 So rules propagation compiles no project, while every stamp is still checked.
 
-- Rejected: a scope on the static pass. The static pass costs about twelve seconds, against
-  seconds to minutes for the suites of one project (Figures). A scope saves a part of that, and
-  costs a second code path and the whole-tree layout and stamp guarantees.
+- Rejected: a scope on the static pass. The static pass costs about 54 s, against about 66 s
+  warm for the suites of `curator/audit`, which a change to the checker selects (Figures). A
+  scope saves a part of the 54 s, and costs a second code path and the whole-tree layout and
+  stamp guarantees.
 - Cost: a change to the checker can leave an unchanged project red until it next changes, and
   nothing compiles it sooner. To run that suite is the work of that project, as the rule intends.
 - Cost: `projectsTest` reads the path, and never the content. So a comment edit in `koch.nim`
-  compiles `curator/audit`: one project, seconds. `comments.nim` already extracts comments for
-  each kind, so `list-projects` could ask whether anything but comments changed. The plan reads
-  one content alone: a stamp row of a record that keeps its own prose, which `koch stamp` writes.
+  compiles `curator/audit`: one project, about 66 s warm (Figures). `comments.nim` already
+  extracts comments for each kind, so `list-projects` could ask whether anything but comments
+  changed. The plan reads one content alone: a stamp row of a record that keeps its own prose,
+  which `koch stamp` writes.
 - Rejected: that comment detector, because it errs toward compiling too little. A wrong
   "comments only" reports green for work it never did, which is the failure this repository
   refuses everywhere else.
@@ -4455,16 +4457,26 @@ option a. `rulingsIn` reads a ruling where `GUIDE.md` says. Rejected: a claim of
 `contributor/<domain>/<project>/<name>` and `curator/<project>/<name>` write `claims.txtpb` at the
 root of the project. A root branch `curator/<name>` writes `curator/audit/claims.txtpb`, as
 `checkLayout` takes only the index right under `curator/`. Each other checkout writes
-`~/.cache/koch/claims/waiting.txtpb`.
+`~/.cache/koch/claims/waiting.txtpb`, with the project that its role names (`projectBranch`). A
+rest branch names its role, so the rows of a resting delegate keep its project (#1491D4 a). A
+checkout that names no role gives `curator`: the detached checkout of the root curator, and a tool
+branch.
 
-- `nim r koch claims` on a branch of the curator moves the rows that wait into its log, and
-  commits that log alone. The waiting file goes once `HEAD` holds each row. The push hook refuses
-  a push of each such branch while rows wait. So the rows ride in the current pull request, or in
-  the next one (#1491). A moved row keeps its project, `curator`. Verified by
+- `nim r koch claims` on a work branch moves the waiting rows of its project into its log, and
+  commits that log alone. A branch of a curator project takes the rows of `curator` too, so the
+  rows of the root curator ride in it (#1494). A moved row keeps its project.
+- Each row leaves the waiting file once `HEAD` holds it, and the file goes once it holds no row.
+  The push hook refuses a push of each work branch while rows of its project wait. So the rows
+  ride in the current pull request, or in the next one (#1491). Verified by
   `suites/test_claims_log.nim`, but for the read of the file in `koch.nim`.
-- Cost: a push after a turn that wrote rows runs `koch claims`, then `koch check` again.
+- Cost: a push after a turn that wrote rows runs `koch claims`, then `koch check` again. A tool
+  branch names no role, so a row that a contributor writes there takes `curator`. A row that
+  another delegate writes while `koch claims` writes the file is lost.
 - Rejected: `stop` commits the rows into the worktree whose branch holds the newest commit. A ready
   pull request may take no more pushes, so that commit can stay local.
+- Rejected: a rest branch writes its rows into the log in the tree, with no commit (#1491D4 c). The
+  rest branch then shows a change, and `git merge --ff-only` refuses it where `main` changed that
+  log.
 - A new log opens with a comment that names its schema. `stop` writes no row whose key the log or
   the waiting file holds, and a failed write refuses no turn.
 - A stop that refuses writes no row (#1380). Its reply always passes (`verdictStop`), and reads the
@@ -4967,6 +4979,9 @@ pairs on 2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-
   their projects.
 - In one debug process, `checkClaims` took 4.6 s and `checkOutlines` 3.8 s. Part of the latter
   derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
+- Warm `nim r koch test curator/audit` took a median of 65.8 s at `954d360ed`, on the same
+  container and timer on 2026-12-18. The three warm runs took 66.00, 65.09 and 65.81 s, after a
+  cold run of 127.99 s. So the static pass costs less than the suites of `curator/audit`.
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
 
