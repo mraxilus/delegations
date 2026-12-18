@@ -418,10 +418,10 @@ suite "Internal: Typed Identifier":
     let header = "import \"" & PATH_UMBRELLA & "\"\n\n"
     for (source, line) in [
       (
-        "type Account {.prefix: \"Account\".} = object\n",
-        "bad.nim(3, 24) Error: TypeID prefix \"Account\" is not valid: it holds 'A', but a " &
-          "prefix holds only the lowercase letters a to z and '_'. Write {.prefix: \"account\".} " &
-          "instead."
+        "type Account {.prefix: \"UserAccount\".} = object\n",
+        "bad.nim(3, 24) Error: TypeID prefix \"UserAccount\" is not valid: it holds 'U', but a " &
+          "prefix holds only the lowercase letters a to z and '_'. Write " &
+          "{.prefix: \"user_account\".} instead."
       ),
       (
         "type Account {.prefix: \"_user\".} = object\n",
@@ -439,9 +439,10 @@ suite "Internal: Typed Identifier":
           "{.prefix: \"user\".}."
       ),
       (
-        "type Comment = object\n\necho $initTypeId(TypeId[Comment])\n",
-        "bad.nim(3, 6) Error: type 'Comment' declares no TypeID prefix, so no routine can write " &
-          "or read its IDs. Declare one after its name, as: Comment {.prefix: \"comment\".}"
+        "type UserAccount = object\n\necho $initTypeId(TypeId[UserAccount])\n",
+        "bad.nim(3, 6) Error: type 'UserAccount' declares no TypeID prefix, so no routine can " &
+          "write or read its IDs. Declare one after its name, as: UserAccount " &
+          "{.prefix: \"user_account\".}"
       )
     ]:
       check build([("bad.nim", header & source)], command = "check") == line  # Type Prefix
