@@ -465,8 +465,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     "Chip of book loads its text at once, posts its read before it draws book, draws " &
         "paragraphs near view alone, names its source, and worker reads each paragraph alone",
     "Read of book replaces each unit near view once, and worker posts each word of book once",
-    "Scroll loads units in view first, reads position of each unit once in each frame, and no " &
-        "frame loads more than its count of units",
+    "Scroll loads units in view first, one unit in each frame, and reads position of each unit " &
+        "once in each frame",
     "Edit of read book posts its paragraphs in parts of bounded length, and no part holds " &
         "whole book",
     "Edit of read book replaces drawn units and index of paragraph that it changes alone",
@@ -1478,7 +1478,7 @@ proc settled() {.async.} =
 
 proc loadsSettled() {.async.} =
   ## denpa lo nu le papri cu pixra ro pagbu poi jibni le se viska to `#1457D4 a` toi
-  ##   .i le papri cu pixra lo pagbu ca so'i pixra to `LOADS_FRAME_MOST` toi
+  ##   .i le papri cu pixra pa pagbu po'o ca pa pixra to `unitsLoaded` toi
   for k in 0 ..< WAIT_MOST:
     if $unitsAmiss("#editor .unit", SCREENS_LOADED, SCREENS_KEPT) == "": return
     await nextFrame()
@@ -1593,7 +1593,8 @@ proc bookTested(editor: JsObject) {.async.} =
 
   # le papri cu pixra lo pagbu poi jibni le se viska ba lo nu muvdu le papri to `#1457D4 a` toi
   #   .i le pagbu poi se viska cu pamoi se pixra
-  #   .i no pixra cu pixra lo pagbu poi zmadu `LOADS_FRAME_MOST`
+  #   .i no pixra cu pixra lo pagbu poi zmadu pa pagbu
+  #   .i ki'u bo re pagbu cu rinka pa clani pixra to `unitsLoaded` toi
   #   .i le papri cu tcidu le stuzi be pa pagbu pa roi po'o ca pa pixra
   #   .i se ki'u bo le papri na ganra ro dacti ba ro nu pixra pa pagbu
   if works.len == 1:
@@ -1609,10 +1610,10 @@ proc bookTested(editor: JsObject) {.async.} =
       per_frame.inc load[0].to(int)
       if not load[1].to(bool): is_out_seen = true
       elif is_out_seen: is_in_late = true
-    expectThat loads.len > LOADS_FRAME_MOST, "scroll to middle of book loads several units; " &
-        "got `" & $loads.len & "`"
-    expectThat per_frame.len > 0 and per_frame.largest.val <= LOADS_FRAME_MOST,
-        "no frame loads more than `" & $LOADS_FRAME_MOST & "` units; got `" &
+    expectThat loads.len > 1, "scroll to middle of book loads several units; got `" &
+        $loads.len & "`"
+    expectThat per_frame.len > 0 and per_frame.largest.val <= 1,
+        "no frame loads more than one unit; got `" &
         $(if per_frame.len > 0: per_frame.largest.val else: 0) & "`"
     expectThat not is_in_late, "each unit in view loads before each unit out of view"
     expectThat twice == 0, "loader reads position of each unit once in each frame; got `" &
