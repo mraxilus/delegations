@@ -60,10 +60,11 @@ const FRAMES_PICKED = [
 
 /** Copies of one fill of drawer's pool strip, over every cell of scene's capacity.
  *
- *  Each is strip returned by copy: one for buffer, and one for each of its 15,120 floats.
- *  TODO: Return view over strip, as `nimDragTint` does, so fill copies nothing.
+ *  Pins two faults, one in each place copy can enter fill.
+ *    Strip returned as `seq`, which copies buffer and each of its 15,120 floats: 15,121.
+ *    `lent` func of colour, whose `let` copies each cell's colour: 5 for each of 5,040 cells.
  */
-const COPIES_POOL = 15121; // Fault: `lent` func of colour, whose `let` copies each cell's.
+const COPIES_POOL = 0;
 
 /** Frames page draws after pick before one is counted, so pick's own first frames pass. */
 const FRAMES_SETTLED = 2;
@@ -239,7 +240,7 @@ export async function driveCounted(
     callsAll(marker.calls), CALLS_MARKER, is_build_same, `calls over ${marker.value} objects`,
   );
 
-  // Fill pool strip as open drawer does each frame; first fill warms it, as first marker does.
+  // Fill pool strip as open drawer does on scene edit; first fill warms it, as first marker does.
   const poolFilled = (): number => nimPoolCellColors().length / 3;
   await page.evaluate(poolFilled);
   const pool = await countOver(devtools, page, poolFilled, null);

@@ -969,17 +969,21 @@ const INK_POOL_FREE = Ink.Grid
   ##   Palette's recessive furniture colour, which is what free object-pool handle is.
 
 
-var FLAT_POOL: seq[float32] = newSeq[float32](OBJECTS_MAX * 3)
+let FLAT_POOL = newFlatBuffer(OBJECTS_MAX * 3)
   ## Hold what `nimPoolCellColors` writes, kept across calls so it never allocates.
+  ##   Allocated once, at module start: `let` of `ref` is never rebound, and `[]=` writes in place.
+  ##   Always full, so whole buffer is strip, and no `FlatFloats` bound is needed.
 
-proc nimPoolCellColors(): seq[float32] {.exportc.} =
+proc nimPoolCellColors(): FlatBuffer {.exportc.} =
   ## Report object-pool strip's colours, one `[r, g, b]` triple per handle in handle order.
   ##   Cell wears ink of whatever object holds it and free one stays recessive; mirrors
   ##   `panel.layoutDiagnosticsObjectPool`'s cell loop.
   ##   Capacity, not watermark: strip whose subject is how much room is left has to show
   ##   room.
-  ##   Fills kept buffer rather than growing fresh sequence: runs inside panel's per-frame
-  ##   refresh.
+  ##   Fills kept buffer and hands it over itself: rebuilds on each scene edit while drawer is open.
+  ##     Caller reads it before next call, and holds nothing across two: next fill rewrites it.
+  ##     Rejected: `seq`, whose return copies buffer and each of its 15,120 floats: 15,121 per fill.
+  ##     `counted.ts` counts copies of one fill against bound of none.
   for handle in 0..<OBJECTS_MAX:
     let colour =
       if SCENE_PAGE.isAlive(handle): SCENE_PAGE.inkAt(handle).colour else: INK_POOL_FREE.colour
