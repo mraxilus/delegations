@@ -20,9 +20,17 @@ from ../articles_wikipedia/articles import PARAGRAPHS_WIKIPEDIA
 import ./report
 
 
+type  # lo cipra pe le selfi'i
+  TestBook {.pure.} = enum
+    ## lo cipra pe le selfi'i pe `Alice` poi fasnu ne'i le papri pe `MODE_BOOK`
+    Works, Parts, Loads, Edit, Place, View
+
+
 const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   MODE_REFUSED = "refused"
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
+  MODE_BOOK = "book"
+    ## lo tadji be lo papri poi cipra le selfi'i pe `Alice` po'o to `bookTested` toi
   TEXT_CLL = "la bastn. cu se klama mi"  ## le mupli pe `CLL 9.18`
   PLACES_KLAMA = [("destination", "la bastn"), ("goer", "mi"), ("origin", ""), ("route", ""),
       ("means", "")]
@@ -447,6 +455,17 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   MOVES_LEAST = 10
     ## jdice lo traji cmalu klani be lo valsi poi `Alt+→` cu muvdu ke'a ne'i `TEXT_RELATIVE`
     ##   .i `IX.3` cu cpedu ri
+  NAMES_BOOK: array[TestBook, string] = [
+    "Chip of book loads its text at once, posts its read before it draws book, draws " &
+        "paragraphs near view alone, names its source, and worker reads each paragraph alone",
+    "Read of book replaces each unit near view once, and worker posts each word of book once",
+    "Scroll loads units in view first, reads position of each unit once in each frame, and no " &
+        "frame loads more than its count of units",
+    "Edit of read book posts its paragraphs in parts of bounded length, and no part holds " &
+        "whole book",
+    "Edit of read book replaces drawn units of paragraph that it changes alone",
+    "Scroll during read of edited book finds view with no hit test of point"]
+    ## le cmene be ro cipra pe le selfi'i
 
 
 let
@@ -1492,10 +1511,177 @@ proc runFramed() =
   SELF.isSettled = proc(): bool = not isAsking() and not current().is_moved
 
 
+proc bookTested(editor: JsObject) {.async.} =
+  ## cipra le selfi'i pe `Alice` ne'i pa papri poi ri po'o cu zvati ke'a to `MODE_BOOK` toi
+  ##   .i le cipra pe le selfi'i cu temci so'i snidu
+  ##   .i ki'u bo ro papri cu mulno pu le temci pe `TIMEOUT_PAGE` pe `tools/drive.nim`
+  var failures = countFailures()
+
+  template ended(test: TestBook) =
+    report "  [" & (if countFailures() > failures: "FAILED" else: "OK") & "] " & NAMES_BOOK[test]
+    failures = countFailures()
+
+  # ro selfi'i poi le zbasu cu punji ke'a le papri cu ponse pa batke to `#1382D7` toi
+  #   .i le batke cu basti le selci'a le selfi'i gi'e cusku le krasi be le selfi'i
+  #   .i le gunka cu tcidu le selfi'i
+  #   .i le papri na denpa le nu tcidu
+  let works = worksBuilt()
+  if works.len == 0:
+    # le zbasu cu punji no selfi'i ki'u lo nu le stopapri cu na zvati to `#819D3 a` toi
+    for name in NAMES_BOOK:
+      report "  [SKIPPED] " & name & ": page holds no work, since no translation is fetched"
+    return
+
+  let chips = queryAll("[data-work]")
+  expectThat chips.len == 1 and works.len == 1, "page shows one chip for its one work; got `" &
+      $chips.len & "` chips"
+  if chips.len == 1 and works.len == 1:
+    let (chip, work) = (chips[0], works[0])
+    expectThat $chip.textContent.to(cstring) == "la .alis." and
+        chip.getAttribute("title").to(cstring) == work.source.to(cstring),
+        "chip names its work and source of its work; got `" & $chip.textContent.to(cstring) &
+        "`"
+    wordsWatched()
+    postsWatched()
+    discard chip.click()
+    unitsWatched()
+    let posts = postsCounted()
+    expectThat current().text == work.text.to(cstring) and current().is_moved and isAsking(),
+        "chip replaces text with whole work at once, and leaves its read to worker"
+    # no valsi pe le pu selci'a cu banro le selci'a pe le selfi'i to `#1457D1` toi
+    #   .i se ki'u bo le papri cu pixra le ju'agri poi jibni le se viska po'o
+    let
+      loaded = shownAll("#editor .unit:not(.off)").foldl(a + b.len, 0)
+      size = ($work.text.to(cstring)).len
+    expectThat loaded * 10 < size, "chip draws paragraphs near view alone before worker " &
+        "reads them; got `" & $loaded & "` of `" & $size & "` characters"
+    # le papri cu cpedu lo nu tcidu pu lo nu pixra le selci'a to `#1457D4 a` toi
+    #   .i se ki'u bo le gunka cu tcidu ca lo nu le papri cu pixra
+    expectThat posts.len > 0 and posts[0] * 10 < size, "chip posts its read to worker " &
+        "before it draws text of book; got `" & $posts & "` characters drawn at each post"
+    for k in 0..<WAIT_BOOK:
+      if not isAsking() and not current().is_moved: break
+      await nextFrame()
+    expectThat not current().is_moved and current().stops.len == COUNT_STOPS_ALICE,
+        "worker reads each paragraph of book alone, so 788 of its 856 paragraphs read with " &
+        "no stop; got `" & $current().stops.len & "` stops"
+  ended TestBook.Works
+
+  # pa pagbu cu basti le pixra be lo ju'agri poi le gunka cu tcidu ke'a po'o to `#1457D4 a` toi
+  #   .i ji'a ro se spuda cu vasru le ju'agri poi le gunka cu cnino tcidu ke'a po'o
+  #   .i se ki'u bo le ni temci be pa pagbu cu na zenba le klani be lo ju'agri poi pu se tcidu
+  if works.len == 1:
+    let (twice, replaced, posted) = (unitsTwice(), unitsReplacedMost(), wordsCounted())
+    expectThat replaced <= 1, "read replaces each built unit near view at most once, " &
+        "whatever count of parts it takes; got `" & $replaced & "` times, for `" & $twice & "`"
+    expectThat posted == current().words.len, "worker posts each word of book once over " &
+        "all its answers; got `" & $posted & "` of `" & $current().words.len & "`"
+  ended TestBook.Parts
+
+  # le papri cu pixra lo pagbu poi jibni le se viska ba lo nu muvdu le papri to `#1457D4 a` toi
+  #   .i le pagbu poi se viska cu pamoi se pixra
+  #   .i no pixra cu pixra lo pagbu poi zmadu `LOADS_FRAME_MOST`
+  #   .i le papri cu tcidu le stuzi be pa pagbu pa roi po'o ca pa pixra
+  #   .i se ki'u bo le papri na ganra ro dacti ba ro nu pixra pa pagbu
+  if works.len == 1:
+    rectsWatched()
+    loadsWatched()
+    scrolledTo(heightPage() / 2)
+    for k in 0..<FRAMES_LOADS: await nextFrame()
+    let (loads, twice) = (loadsCounted(), rectsTwice())
+    var
+      per_frame = initCountTable[int]()
+      (is_out_seen, is_in_late) = (false, false)
+    for load in loads:
+      per_frame.inc load[0].to(int)
+      if not load[1].to(bool): is_out_seen = true
+      elif is_out_seen: is_in_late = true
+    expectThat loads.len > LOADS_FRAME_MOST, "scroll to middle of book loads several units; " &
+        "got `" & $loads.len & "`"
+    expectThat per_frame.len > 0 and per_frame.largest.val <= LOADS_FRAME_MOST,
+        "no frame loads more than `" & $LOADS_FRAME_MOST & "` units; got `" &
+        $(if per_frame.len > 0: per_frame.largest.val else: 0) & "`"
+    expectThat not is_in_late, "each unit in view loads before each unit out of view"
+    expectThat twice == 0, "loader reads position of each unit once in each frame; got `" &
+        $twice & "` second reads"
+    scrolledTo(0)
+  ended TestBook.Loads
+
+  # pa nu cenba pa selfi'i poi pu se tcidu cu rinka lo nu le gunka cu benji so'i cmalu pagbu
+  #   .i le gunka cu tcidu ro drata ju'agri ta'i le vreji to `PARAGRAPHS_HELD` toi
+  #   .i ku'i pa pagbu cu vasru lo ju'agri poi le klani be ke'a na zmadu `LENGTH_PART_MOST`
+  #       .e pa ju'agri to `#1457D4 a` toi
+  if works.len == 1:
+    partsWatched()
+    editor.focused
+    selected(0, 0)
+    editor.inputted("insertText", " ")
+    for k in 0..<WAIT_BOOK:
+      if not isAsking() and not current().is_moved: break
+      await nextFrame()
+    let sizes = partsCounted()
+    expectThat sizes.len > 1 and
+        sizes.allIt(it[0].to(int) <= LENGTH_PART_MOST + it[1].to(int)),
+        "edit of read book posts its paragraphs in parts of at most `" & $LENGTH_PART_MOST &
+        "` units and one paragraph; got `" & $sizes.mapIt(it[0].to(int)) & "`"
+  ended TestBook.Edit
+
+  # pa nu cenba pa ju'agri poi se viska cu basti le pagbu pe le ju'agri po'o to `#1457D4 a` toi
+  #   .i ro drata ju'agri cu stali le pagbu .e le linji be vo'a
+  #   .i ku'i le gunka cu benji ro ju'agri
+  #   .i le papri cu pixra no ju'agri poi na cenba
+  var at = -1
+  if works.len == 1:
+    scrolledTo(heightPage() / 2)
+    await loadsSettled()
+    let
+      start = startInView()
+      paragraphs = ($current().text).toParagraphs
+      found = paragraphs.findIt(it.a <= start and start <= it.b)
+    expectThat found >= 0, "middle of book shows one drawn unit whole; got start `" & $start & "`"
+    if found >= 0:
+      at = paragraphs[found].a
+      unitsWatched()
+      editor.focused
+      selected(at, at)
+      editor.inputted("insertText", " ")
+      for k in 0..<WAIT_BOOK:
+        if not isAsking() and not current().is_moved: break
+        await nextFrame()
+      let
+        removed = unitsRemoved()
+        outside = removed.filterIt(it < at or it > paragraphs[found].b + 1)
+      expectThat removed.len > 0 and outside.len == 0, "edit replaces drawn units of its " &
+          "paragraph `" & $at & ".." & $(paragraphs[found].b + 1) & "` alone; got starts `" &
+          $outside & "` outside it, of `" & $removed.len & "` replaced"
+  ended TestBook.Place
+
+  # le papri cu facki le se viska ta'i le stuzi be lo pagbu ca lo nu le gunka cu tcidu
+  #   .i ku'i le papri na sisku pa dacti bu'u pa stuzi pe le se viska to `#1457D4 a` toi
+  #   .i pa nu sisku cu rinka lo nu le papri cu ganra ro dacti ba lo nu pa pagbu cu se ciska
+  if works.len == 1 and at >= 0:
+    hitsWatched()
+    selected(at, at)
+    editor.inputted("insertText", " ")
+    let top = heightPage() / 2
+    for k in 0..<WAIT_BOOK:
+      if k < FRAMES_LOADS: scrolledTo(top + float(k * 40))
+      if k > 0 and not isAsking() and not current().is_moved: break
+      await nextFrame()
+    let hits = hitsCounted()
+    expectThat hits == 0, "page finds view during read with no hit test of point; got `" &
+        $hits & "` hit tests"
+    scrolledTo(0)
+  ended TestBook.View
+
+
 proc runSuite() {.async.} =
   ## cipra le papri ne'i `Chromium`
-  let is_refused = DOCUMENT.body.dataset.mode.to(cstring) == MODE_REFUSED
-  report "[Suite] Internal: Page of editor" & (if is_refused: ", worker refused" else: "")
+  let
+    mode = DOCUMENT.body.dataset.mode.to(cstring)
+    (is_refused, is_book) = (mode == MODE_REFUSED, mode == MODE_BOOK)
+  report "[Suite] Internal: Page of editor" &
+      (if is_refused: ", worker refused" elif is_book: ", book" else: "")
   var failures = countFailures()
 
   template ended(name: string) =
@@ -1507,6 +1693,10 @@ proc runSuite() {.async.} =
   let script = scriptText()
   started(script)
   let editor = DOCUMENT.getElementById("editor")
+  if is_book:
+    await editor.bookTested
+    reportEnd(if countFailures() > 0: 1 else: 0)
+    return
 
   expectThat attributed(".page", "lang") == "en", "page starts in English"
   expectThat shown("h1 .sub") == CAPTIONS[Caption.Title][Language.English], "title is English"
@@ -3552,172 +3742,12 @@ proc runSuite() {.async.} =
   frame.remove()
   ended "On phone, tap and turn of phone each bring chosen word above sheet"
 
-  # ro selfi'i poi le zbasu cu punji ke'a le papri cu ponse pa batke to `#1382D7` toi
-  #   .i le batke cu basti le selci'a le selfi'i gi'e cusku le krasi be le selfi'i
-  #   .i le gunka cu tcidu le selfi'i
-  #   .i le papri na denpa le nu tcidu
-  let
-    works = worksBuilt()
-    name_works = "Chip of book loads its text at once, posts its read before it draws book, " &
-        "draws paragraphs near view alone, names its source, and worker reads each paragraph alone"
-    name_parts = "Read of book replaces each unit near view once, and worker posts each word " &
-        "of book once"
-    name_loads = "Scroll loads units in view first, reads position of each unit once in each " &
-        "frame, and no frame loads more than its count of units"
-    name_edit = "Edit of read book posts its paragraphs in parts of bounded length, and no part " &
-        "holds whole book"
-    name_place = "Edit of read book replaces drawn units of paragraph that it changes alone"
-    name_view = "Scroll during read of edited book finds view with no hit test of point"
-  if works.len == 0:
-    # le zbasu cu punji no selfi'i ki'u lo nu le stopapri cu na zvati to `#819D3 a` toi
-    for name in [name_works, name_parts, name_loads, name_edit, name_place, name_view]:
-      report "  [SKIPPED] " & name & ": page holds no work, since no translation is fetched"
-  elif is_refused:
-    for name in [name_works, name_parts, name_loads, name_edit, name_place, name_view]:
-      report "  [SKIPPED] " & name & ": page without worker reads book on its own thread, " &
-          "and mode with worker holds the read"
-  else:
-    let chips = queryAll("[data-work]")
-    expectThat chips.len == 1 and works.len == 1, "page shows one chip for its one work; got `" &
-        $chips.len & "` chips"
-    if chips.len == 1 and works.len == 1:
-      let (chip, work) = (chips[0], works[0])
-      expectThat $chip.textContent.to(cstring) == "la .alis." and
-          chip.getAttribute("title").to(cstring) == work.source.to(cstring),
-          "chip names its work and source of its work; got `" & $chip.textContent.to(cstring) &
-          "`"
-      wordsWatched()
-      postsWatched()
-      discard chip.click()
-      unitsWatched()
-      let posts = postsCounted()
-      expectThat current().text == work.text.to(cstring) and current().is_moved and isAsking(),
-          "chip replaces text with whole work at once, and leaves its read to worker"
-      # no valsi pe le pu selci'a cu banro le selci'a pe le selfi'i to `#1457D1` toi
-      #   .i se ki'u bo le papri cu pixra le ju'agri poi jibni le se viska po'o
-      let
-        loaded = shownAll("#editor .unit:not(.off)").foldl(a + b.len, 0)
-        size = ($work.text.to(cstring)).len
-      expectThat loaded * 10 < size, "chip draws paragraphs near view alone before worker " &
-          "reads them; got `" & $loaded & "` of `" & $size & "` characters"
-      # le papri cu cpedu lo nu tcidu pu lo nu pixra le selci'a to `#1457D4 a` toi
-      #   .i se ki'u bo le gunka cu tcidu ca lo nu le papri cu pixra
-      expectThat posts.len > 0 and posts[0] * 10 < size, "chip posts its read to worker " &
-          "before it draws text of book; got `" & $posts & "` characters drawn at each post"
-      for k in 0..<WAIT_BOOK:
-        if not isAsking() and not current().is_moved: break
-        await nextFrame()
-      expectThat not current().is_moved and current().stops.len == COUNT_STOPS_ALICE,
-          "worker reads each paragraph of book alone, so 788 of its 856 paragraphs read with " &
-          "no stop; got `" & $current().stops.len & "` stops"
-    ended name_works
-
-    # pa pagbu cu basti le pixra be lo ju'agri poi le gunka cu tcidu ke'a po'o to `#1457D4 a` toi
-    #   .i ji'a ro se spuda cu vasru le ju'agri poi le gunka cu cnino tcidu ke'a po'o
-    #   .i se ki'u bo le ni temci be pa pagbu cu na zenba le klani be lo ju'agri poi pu se tcidu
-    if works.len == 1:
-      let (twice, replaced, posted) = (unitsTwice(), unitsReplacedMost(), wordsCounted())
-      expectThat replaced <= 1, "read replaces each built unit near view at most once, " &
-          "whatever count of parts it takes; got `" & $replaced & "` times, for `" & $twice & "`"
-      expectThat posted == current().words.len, "worker posts each word of book once over " &
-          "all its answers; got `" & $posted & "` of `" & $current().words.len & "`"
-    ended name_parts
-
-    # le papri cu pixra lo pagbu poi jibni le se viska ba lo nu muvdu le papri to `#1457D4 a` toi
-    #   .i le pagbu poi se viska cu pamoi se pixra
-    #   .i no pixra cu pixra lo pagbu poi zmadu `LOADS_FRAME_MOST`
-    #   .i le papri cu tcidu le stuzi be pa pagbu pa roi po'o ca pa pixra
-    #   .i se ki'u bo le papri na ganra ro dacti ba ro nu pixra pa pagbu
-    if works.len == 1:
-      rectsWatched()
-      loadsWatched()
-      scrolledTo(heightPage() / 2)
-      for k in 0..<FRAMES_LOADS: await nextFrame()
-      let (loads, twice) = (loadsCounted(), rectsTwice())
-      var
-        per_frame = initCountTable[int]()
-        (is_out_seen, is_in_late) = (false, false)
-      for load in loads:
-        per_frame.inc load[0].to(int)
-        if not load[1].to(bool): is_out_seen = true
-        elif is_out_seen: is_in_late = true
-      expectThat loads.len > LOADS_FRAME_MOST, "scroll to middle of book loads several units; " &
-          "got `" & $loads.len & "`"
-      expectThat per_frame.len > 0 and per_frame.largest.val <= LOADS_FRAME_MOST,
-          "no frame loads more than `" & $LOADS_FRAME_MOST & "` units; got `" &
-          $(if per_frame.len > 0: per_frame.largest.val else: 0) & "`"
-      expectThat not is_in_late, "each unit in view loads before each unit out of view"
-      expectThat twice == 0, "loader reads position of each unit once in each frame; got `" &
-          $twice & "` second reads"
-      scrolledTo(0)
-    ended name_loads
-
-    # pa nu cenba pa selfi'i poi pu se tcidu cu rinka lo nu le gunka cu benji so'i cmalu pagbu
-    #   .i le gunka cu tcidu ro drata ju'agri ta'i le vreji to `PARAGRAPHS_HELD` toi
-    #   .i ku'i pa pagbu cu vasru lo ju'agri poi le klani be ke'a na zmadu `LENGTH_PART_MOST`
-    #       .e pa ju'agri to `#1457D4 a` toi
-    if works.len == 1:
-      partsWatched()
-      editor.focused
-      selected(0, 0)
-      editor.inputted("insertText", " ")
-      for k in 0..<WAIT_BOOK:
-        if not isAsking() and not current().is_moved: break
-        await nextFrame()
-      let sizes = partsCounted()
-      expectThat sizes.len > 1 and
-          sizes.allIt(it[0].to(int) <= LENGTH_PART_MOST + it[1].to(int)),
-          "edit of read book posts its paragraphs in parts of at most `" & $LENGTH_PART_MOST &
-          "` units and one paragraph; got `" & $sizes.mapIt(it[0].to(int)) & "`"
-    ended name_edit
-
-    # pa nu cenba pa ju'agri poi se viska cu basti le pagbu pe le ju'agri po'o to `#1457D4 a` toi
-    #   .i ro drata ju'agri cu stali le pagbu .e le linji be vo'a
-    #   .i ku'i le gunka cu benji ro ju'agri
-    #   .i le papri cu pixra no ju'agri poi na cenba
-    var at = -1
-    if works.len == 1:
-      scrolledTo(heightPage() / 2)
-      await loadsSettled()
-      let
-        start = startInView()
-        paragraphs = ($current().text).toParagraphs
-        found = paragraphs.findIt(it.a <= start and start <= it.b)
-      expectThat found >= 0, "middle of book shows one drawn unit whole; got start `" & $start & "`"
-      if found >= 0:
-        at = paragraphs[found].a
-        unitsWatched()
-        editor.focused
-        selected(at, at)
-        editor.inputted("insertText", " ")
-        for k in 0..<WAIT_BOOK:
-          if not isAsking() and not current().is_moved: break
-          await nextFrame()
-        let
-          removed = unitsRemoved()
-          outside = removed.filterIt(it < at or it > paragraphs[found].b + 1)
-        expectThat removed.len > 0 and outside.len == 0, "edit replaces drawn units of its " &
-            "paragraph `" & $at & ".." & $(paragraphs[found].b + 1) & "` alone; got starts `" &
-            $outside & "` outside it, of `" & $removed.len & "` replaced"
-    ended name_place
-
-    # le papri cu facki le se viska ta'i le stuzi be lo pagbu ca lo nu le gunka cu tcidu
-    #   .i ku'i le papri na sisku pa dacti bu'u pa stuzi pe le se viska to `#1457D4 a` toi
-    #   .i pa nu sisku cu rinka lo nu le papri cu ganra ro dacti ba lo nu pa pagbu cu se ciska
-    if works.len == 1 and at >= 0:
-      hitsWatched()
-      selected(at, at)
-      editor.inputted("insertText", " ")
-      let top = heightPage() / 2
-      for k in 0..<WAIT_BOOK:
-        if k < FRAMES_LOADS: scrolledTo(top + float(k * 40))
-        if k > 0 and not isAsking() and not current().is_moved: break
-        await nextFrame()
-      let hits = hitsCounted()
-      expectThat hits == 0, "page finds view during read with no hit test of point; got `" &
-          $hits & "` hit tests"
-      scrolledTo(0)
-    ended name_view
+  # le cipra pe le selfi'i cu fasnu ne'i pa papri poi ri po'o cu zvati ke'a to `MODE_BOOK` toi
+  #   .i ki'u bo ro papri cu mulno pu le temci pe `TIMEOUT_PAGE` pe `tools/drive.nim`
+  for name in NAMES_BOOK:
+    report "  [SKIPPED] " & name & ": " & (if is_refused: "page without worker reads book " &
+        "on its own thread, and mode with worker holds the read" else: "page of its own, " &
+        "mode `book`, drives book, so each page ends within its time limit")
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 
