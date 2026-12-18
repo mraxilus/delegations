@@ -290,7 +290,16 @@ func toTypeId*(text: string, t: typedesc[TypeId]): Option[t] =
 
 func `$`*[T](id: TypeId[T]): string =
   ## Write TypeID as text: prefix of its type, separator, then suffix (section Separator).
-  id.uuid.toText(TypeId[T].prefix)
+  ##   Prefix resolves at build time, and build fails where it breaks section Type Prefix.
+  ##     Macro `prefix` checked text already, so this guards only fault of build itself.
+  ##     Trap: some builds wrote name of type as prefix, cause unknown (PROVENANCE.md, Open
+  ##         questions).
+  const text_prefix = TypeId[T].prefix
+  static:
+    doAssert text_prefix.flawPrefix.isNone,
+      "TypeID prefix `" & text_prefix & "` of type `" & $T & "` breaks section Type Prefix, " &
+        "though macro `prefix` checked it. Build again with clean cache, and report it on #1454."
+  id.uuid.toText(text_prefix)
 
 
 proc initTypeId*(t: typedesc[TypeId]): t {.raises: [OSError].} =
