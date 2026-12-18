@@ -170,6 +170,13 @@ func wedge*(m, n: Multivector): Multivector {.inline.} = m ∧ n
 2. Wrap a primitive in a distinct domain type where interchange is a plausible error. Grant
    each type the minimal enumerated set of delegated operations, and annotate each one with
    its reason. Write no wrapper that prevents no realistic mistake.
+
+   A UUID that identifies a value is such a primitive. Where it identifies a value of one type, it
+   is a TypeID, whose prefix names that type. So the build refuses it where code asks for a UUID of
+   another type. Only a UUID that names no type stays bare, in the text of RFC 9562. Code makes each
+   new UUID as a UUIDv7, and a UUID that another system gives keeps its bits. A reader of stored
+   data reads each UUID as the type of its field, and a check runs that reader over each stored
+   file.
 3. Take the weakest construct that does the job, and escalate only on need. Bindings run
    `build-time constant → immutable → mutable`. Callables run `pure function → effectful
    procedure → lazy iterator → syntactic substitution → generation`. Declare purity with the
