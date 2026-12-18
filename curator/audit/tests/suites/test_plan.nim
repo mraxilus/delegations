@@ -373,6 +373,27 @@ suite "Plan":
     check recentFor(root, tree, 0).len == 0  # quiet week
 
 
+  test "recent window skips record keeping its own prose whose stamp rows alone changed":
+    # Case: weekly run plans through `pathsPlanned`, as each caller in `koch.nim` does.
+    #   Reviewer of #1498 found no test holding that wiring.
+    proc planned(root, record: string): seq[string] =
+      ## Commit record now, then select projects that window of `DAYS_RECENT` compiles.
+      root.writeInto(PATH_RECORD_PARSER, record)
+      discard root.git("commit -q -am 'docs(ricysoho): change record'")
+      recentFor(root, treeGood(), DAYS_RECENT).mapIt(it.directory)
+
+    let root = repoTemp()
+    defer: removeDir(root)
+    root.writeInto(PATH_RECORD_PARSER, RECORD_PARSER)
+    discard root.git("add -A")
+    putEnv("GIT_COMMITTER_DATE", "2000-01-01T00:00:00Z")  # older than any window
+    discard root.git("commit -q -m 'docs(ricysoho): add record'")
+    delEnv("GIT_COMMITTER_DATE")
+    let stamped = RECORD_PARSER.replace("0000000000000000", "ffffffffffffffff")
+    check root.planned(stamped).len == 0  # re-stamp inside window
+    check root.planned(stamped.replace("ti\n", "ta\n")) == @[DIRECTORY_PARSER]  # then prose
+
+
   test "koch declares what it needs, as the rule it enforces asks of every project":
     # No project here declares anything, so what comes back is koch's own alone.
     #   That makes this readable without running any project's verb.
