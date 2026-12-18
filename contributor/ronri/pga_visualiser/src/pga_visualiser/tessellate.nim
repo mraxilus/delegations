@@ -110,8 +110,9 @@ when defined(js):
   template origin*(d: DrawExtent): Position =
     ## Read view origin, as world position, that every place of frame is about.
     ##   Template on JS backend, as `scene.geometryAt` is: `lent` func there builds its default.
-    ##     Default is fresh `Position`; emission reads it once for each object (read in JS).
+    ##     Default is fresh `Position`; emission reads about one for each object drawn.
     ##   Expansion ends in `block`, so write through it fails to compile; see `test_mesh`.
+    ##     JS hands slot on uncopied; `let` of it copies, as of `geometryAt` (read in JS).
     (block: d.scale.origin)
 else:
   func origin*(d: DrawExtent): lent Position = d.scale.origin

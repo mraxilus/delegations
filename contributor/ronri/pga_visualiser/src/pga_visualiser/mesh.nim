@@ -758,9 +758,9 @@ when defined(js):
   template colour*(ink: Ink): Rgba =
     ## Read colour of ink, in place in its table.
     ##   Template on JS backend, as `scene.geometryAt` is: `lent` func there builds its default.
-    ##     Default is fresh `Rgba` for each call; frame reads it once for each object (read in JS).
-    ##   Table is `const`, so write through it fails to compile with no `block`; see `test_mesh`.
-    ##     JS hands slot on uncopied; `let` of it copies (read in JS), so caller reads in place.
+    ##     Default is fresh `Rgba` for each call; frame reads about one for each object drawn.
+    ##   Table is `const`, so write through it fails to compile with no `block`.
+    ##     JS hands slot on uncopied, and `let` of it aliases (read in JS).
     LUT_RGBA_BY_INK[ink]
 else:
   func colour*(ink: Ink): lent Rgba = LUT_RGBA_BY_INK[ink]
