@@ -546,7 +546,7 @@ func keyCall*(claim: Claim): string =
   ## Read key of call of claim: its delegate and id of call.
   ##   So rows of delegate and of resolver give one call.
   ##   `claims_prior.nim` reaches it, as its roll keeps each call whole.
-  claim.delegate & SEPARATOR_KEY & claim.call
+  $claim.delegate & SEPARATOR_KEY & claim.call
 
 
 func isRanked(claim: Claim): bool =
@@ -678,7 +678,7 @@ func figures*(group: Group): Figures =
 func value*(claim: Claim, field: Field): string =
   ## Read value of field of claim.
   case field
-  of Field.Delegate: claim.delegate
+  of Field.Delegate: (if claim.delegate.uuid == Uuid(): "" else: $claim.delegate)
   of Field.Model: claim.model
   of Field.Effort: claim.effort
   of Field.Project: claim.project
@@ -876,7 +876,7 @@ func calls(claims: openArray[Claim]): seq[Call] =
       positions.add (0, 0, 0)
     let
       i = at[key]
-      position = claim.position.get(0)  # Row of no key stands first.
+      position = claim.position  # Row of no position stands first, at 0.
     if claim.tokens > 0 and (result[i].tokens == 0 or position > positions[i].tokens):
       (result[i].tokens, positions[i].tokens) = (float(claim.tokens), position)
     if claim.cost > 0 and (result[i].cost == 0 or position > positions[i].cost):

@@ -2344,10 +2344,10 @@ folder breaks it. A path into the clone under `dependencies/` stays inside its o
 passes. The compiler tries a bare name in the folder of its source first, so only a path that opens
 `./` or `../` leaves a project.
 
-- The checker is the one exception, as the Architect ruled on D1 of #927. Root `koch.nim`,
-  `curator/audit`, `curator/knoller` and `curator/crier` build as one program from each checkout.
-  An import by path among them stands (`PROJECTS_CHECKER`). An import from any of them into
-  another project is a finding, as any other.
+- The checker is the one exception, as the Architect ruled on D1 of #927. Root `koch.nim` and the
+  projects `audit`, `knoller`, `crier` and `bouncer` of `curator/` build as one program from each
+  checkout. An import by path among them stands (`PROJECTS_CHECKER`). An import from any of them
+  into another project is a finding, as any other.
 - A line takes one finding for each project that it reaches, so a bracket of modules is one.
 - Cost: a `--path` of `nim.cfg` into another project is unread, and none stands in the tree, read
   on 2026-11-15. NimScript and nimble files are unread, as the plan reads modules alone.
@@ -2901,14 +2901,14 @@ it gives no value (D2 a of #505). `toFinding` puts the article of the rule where
   `member-case` and `placeholder-letter`, and each cites one article.
 - Each message of the static pass cites its article, as `Line holds tab (X.1).` does.
 
-**The checker holds knoller and crier as it holds itself, because koch compiles both.**
+**The checker holds knoller, crier and bouncer as it holds itself, because koch compiles each.**
 
 - The rebuild key of `.claude/hooks.sh` holds the source and the nimble file of knoller, then of
-  crier. `git rev-parse` prints the first path that HEAD lacks and then stops. So the newest
-  project comes last, each source before its nimble file, and an older branch keeps a stable key.
-  Verified by `suites/test_hooks.nim`: a commit of the source of either alone builds the binary
+  crier, then of bouncer. `git rev-parse` prints the first path that HEAD lacks and stops. So the
+  newest project comes last, each source before its nimble file, and an older branch keeps its key.
+  Verified by `suites/test_hooks.nim`: a commit of the source of each alone builds the binary
   again. The key of the koch of the merge holds the same paths (Merge with base).
-- A change to the source or the nimble file of either is a change of the checker. So it reaches a
+- A change to the source or the nimble file of each is a change of the checker. So it reaches a
   branch through the merge that `koch check` judges, and drift names it not. It selects that
   project for test, and each project that imports it, as a folder that another project imports
   does (Scoped checks). So a change to crier selects audit and knoller too. A change to a suite
@@ -4387,6 +4387,19 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
 `Log` of `src/claims.proto` as text, one `Claim` to a line, beside the record (#964, comment
 7016211726). A row names as project the role of its branch, and its delegate by `sessionId`.
 
+- Each UUID of a new row is a TypeID of its field (#1454): `delegate` of `sessionId`, `entry` of the
+  `uuid` of the reflection. The reader derives key and address from `delegate`, `entry`, `row` and
+  `position`. `claims.proto` reserves the fields `key` and `address`, so no hand edit makes a stored
+  copy disagree with the fields (#1442). A key keeps its UUID in the text of RFC 9562, so each hash
+  of a prior names its row. By `cmp` on 2026-12-18, each of the 1,821 rows of the three curator logs
+  derives its stored key and address.
+- Each earlier row stays as written, since `D3 a` of #1491 asks for a new version of the schema and
+  no rewrite. The reader reads its bare delegate beside its stored key and address, and refuses one
+  that differs, or a bare delegate with no key. A `sessionId` or `uuid` of no UUID gives no row.
+  Verified by `suites/test_claims_log.nim`.
+- Rejected: a rewrite of each log. It changes each line, so `union` keeps both forms where a branch
+  forked before it adds rows. Cost: earlier rows keep bare UUIDs until a roll folds them, and
+  `protoc` 3.21.12 drops a reserved field.
 - A claim is a row of a table of claims of a `## Reflection` of the current model turn, below a
   sign-off too. It quotes a claim of a block that a call took (`isQuoting`). `No prediction`, a row
   that quotes no claim, and a cell under `State` with no marker give none. The hook refuses such a
@@ -4547,7 +4560,8 @@ as a new one, as D4 a rules.
 - Two priors read as the one whose keys hold those of the other. Where none does, `koch check` names
   the log, so a merge of `main` fails its branch. Since branches need not be up to date, two green
   pull requests can still put such a log on `main`. Then revert one roll, merge, and roll.
-- A rolled row stays in each commit before its roll, and `git log -S` of its key names that roll.
+- A rolled row stays in each commit before its roll. `git log -S` of its entry names that roll: of
+  its TypeID, or of the bare UUID that an earlier row holds in `address`.
   The verb refuses a log that differs from `HEAD`. Verified by hand with git 2.43.0 on 2026-11-27.
 - An exact sum is one integer in units of `2^-1074`, and rounds once, as `math.fsum` rounds. Past
   the largest float it gives an infinity, and NaN or an infinity of each sign gives NaN. The header

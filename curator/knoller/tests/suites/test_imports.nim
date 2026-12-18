@@ -8,7 +8,8 @@
 ##     Umbrella alone, so no module of crier is reached by wider path (Article I.6).
 ##   Copied as `curator/assayer/tests/suites/test_imports.nim`, which adds packages its nimble
 ##       file requires and files under `tests/`.
-##   Copied as `curator/crier/tests/suites/test_imports.nim` too, which reaches no sibling.
+##   Copied as `curator/crier/tests/suites/test_imports.nim` and
+##       `curator/bouncer/tests/suites/test_imports.nim` too, each of which reaches no sibling.
 ##   Fix to one is finished only when each other is checked (Article II.9).
 ##   Cost: statement is read by line, not by token.
 ##     Import is read outside triple-quoted string, where it opens line:
