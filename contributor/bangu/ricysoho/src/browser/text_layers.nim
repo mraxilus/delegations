@@ -26,7 +26,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, jsffi, options, sequtils, sets, sugar, tables]
+import std/[algorithm, jsffi, math, options, sequtils, sets, sugar, tables]
 from std/strutils import find, join, parseEnum, parseFloat, replace, split, splitWhitespace,
   strip, toLowerAscii
 
@@ -34,7 +34,7 @@ import ../ricysoho/[grammar, layers, names, prose, stream]
 from ../ricysoho/nif import HEADER, spelling, toNif
 from ../ricysoho/places import toConverted, toPlace, toPlaces
 from ../ricysoho/tanru import Reading, Refusal, readWord
-import ./[editor, lessons, samples_layers]
+import ./[editor, frames, lessons, samples_layers]
 from ./search import Entry, Field, Match, `<`, matched, normal, ranked, toEntry
 from ./draw import nil
 
@@ -5721,6 +5721,174 @@ proc shownInStructure() =
   if not panel.isNull: panel.scrolledIntoView
 
 
+
+#[ ni'o ni'o ni'o le liste be lo temci be lo pixra ]#
+
+const  # lo stodi pe le pixra be le liste be lo temci be lo pixra to `#1489` toi
+  MS_CURVE_DRAWN = 1000.0
+    ## le temci poi le papri cu denpa ke'a ba lo nu pixra le liste to `ms` toi
+    ##   .i pa nu pixra cu temci so'u `ms`
+    ##   .i se ki'u bo pa nu pixra ca ro pixra cu fanta lo nu sutra
+  SHARE_MARK_LEAST = 0.86
+    ## le frano be le dizlo poi le lerpoi pe `30` cu zvati ke'a to `diagnostics.ts` toi
+    ##   .i ti curmi lo nu le cmene be le lerpoi cu zvati le pixra tanxe
+  MS_AXIS_LEAST = 1000.0 / 30.0 / SHARE_MARK_LEAST
+    ## le traji cmalu temci be le dizlo to `ms` toi
+  DECADES_LOG = 3.0  ## le klani be lo dekto pe le logji be le frano
+  COLOURS_BAND: array[Band, cstring] = [cstring("--speed-fast"), "--speed-good",
+      "--speed-fair", "--speed-poor"]
+    ## le cmene be le skari pe ro klesi be le sutra ne'i `pages/editor.html`
+
+
+var  # le liste be lo temci be lo pixra to `#1489` toi
+  TIMES_FRAME: FrameTimes
+    ## le temci be le romoi pixra
+    ##   .i ri cenba ca ro pixra poi le liste cu kalri
+  SHARES_FRAME: array[BUCKETS, float]
+    ## le frano be lo pixra poi zmadu ro tanxe to `curveDrawn` toi
+    ##   .i ri zvati le munje
+    ##   .i se ki'u bo pa nu pixra cu zbasu no cnino liste
+  IS_CURVE_SHOWN = false  ## le liste cu kalri
+  IS_CURVE_LOOPED = false  ## pa nu cpedu le bavla'i pixra cu denpa
+  IS_CURVE_LOG = false  ## le liste cu pilno le logji be le frano
+  TIME_FRAME_LAST = -1.0  ## le temci be le prula'i pixra to `-1` va'o lo nu no pixra cu fasnu toi
+  TIME_CURVE_DRAWN = 0.0  ## le temci be le romoi nu pixra le liste
+
+
+proc animated(handler: proc(time: float)): int {.importjs: "requestAnimationFrame(#)".}
+  ## cpedu lo nu le skami cu pilno `handler` ca le bavla'i pixra
+proc idled(handler: proc()) {.importjs: "(function(h) { if (typeof requestIdleCallback === " &
+  "'function') requestIdleCallback(h, { timeout: 200 }); else setTimeout(h, 0); })(#)".}
+  ## cpedu lo nu le skami cu pilno `handler` ca lo nu ri na gunka
+proc styled(name: cstring): cstring {.importjs:
+  "getComputedStyle(document.documentElement).getPropertyValue(#).trim()".}
+  ## le se stodi pe le cmene `name` ne'i le lerpoi pe le papri
+proc fixed(value: float, digits: int): cstring {.importjs: "#.toFixed(#)".}
+  ## le lerpoi be `value` poi le klani be lo pagbu be ke'a cu du `digits`
+proc ratioPixels(): float {.importjs: "(window.devicePixelRatio || 1)".}
+  ## le klani be lo pixra pagbu be le skami ca pa pixra pagbu be le papri
+
+
+proc curveDrawn*() =
+  ## pixra le liste be lo temci be lo pixra ne'i le pixra tanxe gi'e ciska le namcu be ri
+  ##   .i ti fasnu ca lo nu le skami na gunka
+  ##   .i se ki'u bo ri na fanta pa pixra
+  let
+    canvas = DOCUMENT_PAGE.querySelector("#frames canvas")
+    ratio = ratioPixels()
+    width = (if canvas.clientWidth.to(float) > 0.0: canvas.clientWidth.to(float) else: 300.0)
+    height = (if canvas.clientHeight.to(float) > 0.0: canvas.clientHeight.to(float) else: 74.0)
+    context = canvas.getContext("2d")
+  canvas.width = int(width * ratio)
+  canvas.height = int(height * ratio)
+  discard context.setTransform(ratio, 0, 0, ratio, 0, 0)
+  discard context.clearRect(0, 0, width, height)
+  let count = TIMES_FRAME.sharesOver(SHARES_FRAME)
+  if count == 0:
+    byId("frames-reading").textContent = "—"
+    return
+
+  # le dizlo cu fanmo bu'u le romoi tanxe gi'e na cmalu `MS_AXIS_LEAST`
+  let
+    (first, last) = TIMES_FRAME.span
+    ms_full = max(MS_AXIS_LEAST, (last + 1).float * MS_BUCKET)
+  template abscissa(ms: float): float =
+    ## le dizlo pe le temci `ms`
+    ms / ms_full * width
+  template ordinate(share_below: float): float =
+    ## le gapru pe le frano be lo pixra poi cmalu
+    if IS_CURVE_LOG:
+      height * (1.0 + log10(max(1.0 - share_below, pow(10.0, -DECADES_LOG))) / DECADES_LOG)
+    else: height - share_below * height
+
+  # ro lerpoi cu katna linji gi'e ponse le cmene be ri
+  context.font = cstring("9px " & $styled("--mono"))
+  context.textBaseline = cstring("top")
+  context.lineWidth = 1
+  for mark in MARKS:
+    if mark.ms > ms_full: break
+    let x = round(abscissa(mark.ms)) + 0.5
+    context.strokeStyle = styled(COLOURS_BAND[mark.band])
+    context.fillStyle = context.strokeStyle
+    discard context.setLineDash([3, 3])
+    discard context.beginPath()
+    discard context.moveTo(x, 0)
+    discard context.lineTo(x, height)
+    discard context.stroke()
+    discard context.fillText(cstring(mark.label), x + 2.0, 1.0)
+  discard context.setLineDash(newSeq[int]())
+
+  # le linji cu se pixra ta'i pa pagbu ca ro klesi be le sutra
+  context.lineWidth = 1.5
+  var band_open = -1
+  for k in first .. last:
+    let
+      ms = k.float * MS_BUCKET
+      band = ms.band.ord
+      (x, y) = (abscissa(ms), ordinate(1.0 - SHARES_FRAME[k]))
+    if band == band_open:
+      discard context.lineTo(x, y)
+      continue
+    if band_open >= 0:
+      discard context.lineTo(x, y)
+      discard context.stroke()
+    discard context.beginPath()
+    discard context.moveTo(x, y)
+    context.strokeStyle = styled(COLOURS_BAND[Band(band)])
+    band_open = band
+  discard context.lineTo(abscissa((last + 1).float * MS_BUCKET), ordinate(1.0))
+  discard context.stroke()
+
+  # le namcu cu cusku le temci pe pa lo 100 pixra .e le dizlo
+  byId("frames-reading").textContent = said(Caption.OneInHundred) & ": " &
+      SHARES_FRAME.oneInHundred.fixed(1) & " ms · " & cstring($count) & " " &
+      said(Caption.FramesCounted)
+  byId("frames-span").textContent = cstring("· 0–") & ms_full.fixed(0) & " ms" &
+      (if IS_CURVE_LOG: cstring(" · log") else: cstring(""))
+
+
+proc framesRecorded(time: float) =
+  ## ralte le temci be pa pixra gi'e cpedu le bavla'i pixra ca lo nu le liste cu kalri
+  ##   .i ti sutra pluta ca ro pixra
+  ##   .i ri ciska re namcu po'o to `recorded` toi
+  ##   .i ji'a ri cpedu pa nu pixra le liste ca ro `MS_CURVE_DRAWN`
+  if not IS_CURVE_SHOWN:
+    IS_CURVE_LOOPED = false
+    return
+  if TIME_FRAME_LAST >= 0.0: TIMES_FRAME.recorded(time - TIME_FRAME_LAST)
+  TIME_FRAME_LAST = time
+  if time - TIME_CURVE_DRAWN >= MS_CURVE_DRAWN:
+    TIME_CURVE_DRAWN = time
+    idled(curveDrawn)
+  discard animated(framesRecorded)
+
+
+proc framesFlipped() =
+  ## kalri ja ganlo le liste be lo temci be lo pixra
+  ##   .i le liste cu ralte lo pixra ca lo nu ri kalri po'o to `Article VII.4` toi
+  IS_CURVE_SHOWN = not IS_CURVE_SHOWN
+  byId("frames").hidden = not IS_CURVE_SHOWN
+  if not IS_CURVE_SHOWN or IS_CURVE_LOOPED: return
+  IS_CURVE_LOOPED = true
+  TIME_FRAME_LAST = -1.0
+  discard animated(framesRecorded)
+
+
+proc wiredFrames() =
+  ## jitro le batke poi cuxna le logji be le frano be lo pixra
+  let button = byId("frames-log")
+  if button.isNull: return
+  button.listened("click", proc(event: JsObject) =
+    IS_CURVE_LOG = not IS_CURVE_LOG
+    button.attribute("aria-pressed", if IS_CURVE_LOG: cstring("true") else: cstring("false"))
+    curveDrawn())
+
+
+proc framesCounted*(): int = TIMES_FRAME.len
+  ## le klani be lo pixra poi le liste cu ralte ke'a to `browser/suite_editor.nim` toi
+
+
+
 proc paletted(is_shown: bool)
 
 
@@ -5743,6 +5911,7 @@ proc acted(action: Action) =
   of Action.Close:
     STACK.setLen 0
     if not DRAWING.isNil: DRAWING.closed
+  of Action.Frames: framesFlipped()
 
 
 proc wiredEditorPage() =
@@ -6048,6 +6217,9 @@ proc listed(query: cstring) =
   commands.add (Caption.Show, Caption.OnlyNew, said(if IS_ONLY_NEW: Caption.On
       else: Caption.Off))
   acts.add proc() = onlyNewFlipped()
+  commands.add (Caption.Show, Caption.ShowFrames, said(if IS_CURVE_SHOWN: Caption.On
+      else: Caption.Off))
+  acts.add proc() = framesFlipped()
   for (caption, act) in [(Caption.Explain, explained), (Caption.GoNext, problemNext),
       (Caption.CopyGloss, glossCopied), (Caption.CopyNif, nifCopied)]:
     commands.add (Caption.Text, caption, cstring(""))
@@ -6446,6 +6618,7 @@ proc wiredPage*() =
   wiredControls()
   wiredStructure()
   wiredPalette()
+  wiredFrames()
   measured()
   DOCUMENT_PAGE.fonts.ready.then(proc() = measured())
   DOCUMENT_PAGE.fonts.listened("loadingdone", proc(event: JsObject) =

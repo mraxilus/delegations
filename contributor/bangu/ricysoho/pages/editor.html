@@ -33,6 +33,7 @@
   --open: #8a5300; --open-wash: #fdf3dc;
   --c-pred: #277c99; --c-sumti: #991451; --c-num: #524806; --c-tag: #418032; --c-link: #513f91;
   --c-bridi: #5a6475; --shadow: rgba(26, 33, 48, .08);
+  --speed-fast: #2a6fc0; --speed-good: #0f7d55; --speed-fair: #9a6200; --speed-poor: #c0392b;
   --serif: "Noto Serif", serif;
   --sans: "Noto Sans", sans-serif;
   --mono: "Commit Mono", monospace;
@@ -50,6 +51,7 @@
     --open: #f0c060; --open-wash: #3a3018;
     --c-pred: #77d2f5; --c-sumti: #faa9c1; --c-num: #ebd229; --c-tag: #5cbb45; --c-link: #9d95d3;
     --c-bridi: #98a2b3; --shadow: rgba(0, 0, 0, .35);
+    --speed-fast: #3d8ee0; --speed-good: #14a06e; --speed-fair: #bb8215; --speed-poor: #d03b3b;
   }
 }
 :root[data-theme="dark"] {
@@ -61,6 +63,7 @@
   --open: #f0c060; --open-wash: #3a3018;
   --c-pred: #77d2f5; --c-sumti: #faa9c1; --c-num: #ebd229; --c-tag: #5cbb45; --c-link: #9d95d3;
   --c-bridi: #98a2b3; --shadow: rgba(0, 0, 0, .35);
+  --speed-fast: #3d8ee0; --speed-good: #14a06e; --speed-fair: #bb8215; --speed-poor: #d03b3b;
 }
 
 * { box-sizing: border-box; }
@@ -323,6 +326,17 @@ button.count:hover { text-decoration: underline; }
 /* le liste be lo se zukte */
 .palette-back { position: fixed; inset: 0; z-index: 40;
   background: color-mix(in srgb, var(--bg) 70%, transparent); }
+.frames { position: fixed; right: 16px; bottom: 16px; z-index: 30; width: 320px;
+  max-width: calc(100vw - 32px); padding: 8px 10px; background: var(--surface);
+  border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 4px 16px var(--shadow);
+  font: 11px var(--mono); color: var(--ink-soft); }
+.frames[hidden] { display: none; }
+.frames-top { display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 4px; }
+.frames-top b { font: 600 12px var(--sans); color: var(--ink); }
+.frames canvas { display: block; width: 100%; height: 74px; }
+.frames-legend { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.frames-legend b { font-weight: 600; color: var(--ink); }
 .palette { position: absolute; top: 72px; left: 50%; transform: translateX(-50%);
   box-sizing: content-box; width: min(640px, calc(100% - 32px)); max-height: calc(100vh - 104px);
   display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--edge);
@@ -542,6 +556,15 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
       rule of CLL 21.1 after it.</p>
   </section>
 
+  <section class="frames" id="frames" data-label="ShowFrames" aria-label="Frame times" lang="en"
+    hidden>
+    <div class="frames-top"><b data-caption="ShowFrames">Frame times</b><button type="button"
+      class="chip" id="frames-log" aria-pressed="false">log</button></div>
+    <canvas aria-hidden="true"></canvas>
+    <div class="frames-legend"><span><span data-caption="FramesUnder">frames under</span>
+      <span id="frames-span"></span></span><b id="frames-reading">&mdash;</b></div>
+  </section>
+
   <div class="palette-back" id="palette-back" hidden>
     <div class="palette" id="palette" role="dialog" aria-modal="true" data-label="Palette"
       aria-label="Command palette" lang="en">
@@ -588,6 +611,8 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
         data-caption="NextProblem">Next problem</span></span>
       <span class="hint"><kbd data-shortcut="Close"></kbd> <span
         data-caption="Close">Close</span></span>
+      <span class="hint"><kbd data-shortcut="Frames"></kbd> <span
+        data-caption="ShowFrames">Frame times</span></span>
     </div>
     <div class="row">
       <span data-caption="Samples">Samples</span>
