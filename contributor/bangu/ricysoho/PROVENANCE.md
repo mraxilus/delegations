@@ -4057,6 +4057,21 @@ ni'o **ro pagbu cu zvati pa girzu poi le klani be lo valsi pe ke'a cu na zmadu `
   .i pa darno girzu cu morji le ni clani poi le skami pu ganra ke'a to `held` toi
       Verified by `browser/suite_editor.nim`.
 
+ni'o **ro pagbu cu ponse pa liste be ro dacti poi stuzi ne'i vo'a to `isolation` .e `#1489` toi**
+    Verified by `browser/suite_editor.nim`.
+  .i ki'u bo pa nu facki le dacti poi le pevycpu cu zvati ke'a cu na tcidu ro dacti be le papri
+  .i ji'a pa nu pixra cu na tcidu ro dacti be le papri
+  .i ca lo nu ro dacti cu zvati pa liste be le papri kei lo nu pixra cu temci `10.8–12.0 s`
+      ca lo nu muvdu le selfi'i 120 roi
+  .i ca lo nu ro pagbu cu ponse pa liste kei lo nu pixra cu temci `7.5–7.6 s`
+  .i pu lo nu cenba kei le midju temci be pa pixra cu du `33.4 ms`
+  .i ba lo nu cenba kei le midju temci be pa pixra cu du `16.7 ms`
+  .i di'u se merli fi lo nu muvdu le selfi'i ne'i `headless Chromium` ca `7ee666b72` .e `bddeace76`
+      de'i `2026-12-18`
+  .i le skari be ro dacti cu mintu ca re nu pixra le selfi'i bu'u vo stuzi
+  .i ku'i va'o lo nu no dacti be pa pagbu cu stuzi kei lo nu pixra cu temci `2.8 s` po'o
+  .i se ki'u bo pa nu punji ro linji .e ro cmene ne'i le ganra be le se ciska cu se pensi
+
 ni'o **le liste cu fendi le temci be ro pixra ta'i le klesi be lo nu gunka to `Work` toi**
     Verified by `suites/test_frames.nim`.
   .i ro klesi cu se cmene le cfari be lo nu gunka
