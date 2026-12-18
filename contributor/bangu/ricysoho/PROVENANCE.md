@@ -4070,7 +4070,7 @@ ni'o **ro pagbu cu ponse pa liste be ro dacti poi stuzi ne'i vo'a to `isolation`
       de'i `2026-12-18`
   .i le skari be ro dacti cu mintu ca re nu pixra le selfi'i bu'u vo stuzi
   .i ku'i va'o lo nu no dacti be pa pagbu cu stuzi kei lo nu pixra cu temci `2.8 s` po'o
-  .i se ki'u bo pa nu punji ro linji .e ro cmene ne'i le ganra be le se ciska cu se pensi
+  .i se ki'u bo pa nu punji ro cmene .e ro sferi .e ro se tcidu ne'i le ganra cu se pensi
 
 ni'o **ro pagbu be pa linji cu pixra le linji ta'i le skari be vo'a to `#1489` toi**
     Verified by `browser/suite_editor.nim`.
@@ -4082,6 +4082,17 @@ ni'o **ro pagbu be pa linji cu pixra le linji ta'i le skari be vo'a to `#1489` t
   .i di'u se merli fi lo nu muvdu le selfi'i ne'i `headless Chromium` ca `183f3f809` .e `fb9ca88df`
       de'i `2026-12-18`
   .i le skari be ro dacti cu mintu ca re nu pixra le selfi'i bu'u vo stuzi
+
+ni'o **ro linji be lo valsi .e lo pixra cu zvati le porsi be le pixra to `#1489` toi**
+    Verified by `browser/suite_editor.nim`.
+  .i pa pagbu poi vasru le se tcidu .a lo sferi .a pa cmene po'o cu stuzi to `host` toi
+  .i ki'u bo pa nu facki le dacti cu tcidu so'u dacti
+  .i ca lo nu ro linji cu stuzi kei lo nu facki le dacti cu temci `1.3–1.6 s`
+      ca lo nu muvdu le selfi'i 120 roi
+  .i ca lo nu ro linji cu zvati le porsi kei lo nu facki le dacti cu temci `0.49–0.61 s`
+  .i di'u se merli fi lo nu muvdu le selfi'i ne'i `headless Chromium` ca `52edeed46` .e `6da418f35`
+      de'i `2026-12-18`
+  .i le skari be ro dacti cu mintu ca lo nu le papri cu pilno le stuzi poi pu se pilno
 
 ni'o **le liste cu fendi le temci be ro pixra ta'i le klesi be lo nu gunka to `Work` toi**
     Verified by `suites/test_frames.nim`.
