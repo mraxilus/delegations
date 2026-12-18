@@ -242,6 +242,13 @@ suite "Wrapping":
     for source in [statement, mixed]: check source.isBrokenAlone
 
 
+  test "report of operator break counts visible characters, so mark joins its character":
+    let statement = "  let label = \"" & "𝐦̂".repeat(45) & "\" & \"" & "x".repeat(40) & "\"\n"
+    check checkCalls("a.nim", statement).mapIt(it.message) == @[
+      "Line fitting nowhere breaks after its operator of lowest precedence; got `106` characters."
+    ]  # 151 runes, since each `𝐦̂` is rune and its mark
+
+
   test "operator break holds inside split call, under `if`, and on continuation line":
     let call = "  result.add finding(path, \"" & "x".repeat(60) & "\" & name & \"" &
         "y".repeat(30) & "\")\n"
