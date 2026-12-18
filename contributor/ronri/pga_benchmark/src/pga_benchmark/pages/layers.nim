@@ -28,16 +28,16 @@
 ##     Two or more take trunk, which joins them at first exit they share. Link that skips layer
 ##     takes trunk too, so it joins no line of layer before card (#1481D7). Link alone of its
 ##     layer into card rides bus of its base, which serves each such card of that base.
-##     So line two links share always shares base, or card and layer of bases.
+##     So line two links share means base, or card and layer of bases (intended).
 ##   Link leaves card 9 px over its middle, and enters 7 px under it.
 ##     Link from base in same row enters 9 px over middle, so it runs straight (#1481D5).
 ##     Each layer farther enters 12 px higher, under its own arrowhead (#1481D7). It skips, so its
 ##     link rises from gap under row, and higher entry keeps that rise past jog (#1481D5).
 ##   Lines of one gap stand 6 px apart, centred 4 px left of its middle, so arrowhead keeps room.
-##     Gap tries every order of its lines, and keeps first of least cost (intended).
-##       Score of order counts lines shared by links that share no end, then crossings.
-##       Suite holds one case.
-##     Cost: past seven lines, gap keeps base order. Past five, at 1127 px and below, outer ones
+##     Gap tries every order of its lines, and keeps first of least cost.
+##       Score of order counts lines shared by links that may not share one, then crossings.
+##       That least cost shares no such line is intended; suite holds one case.
+##     Cost: past seven lines, gap keeps base order. Past four, at 1127 px and below, outer ones
 ##       reach cards.
 ##   Each crossing left takes gap in its horizontal line, as on Progress page (#1481D5).
 ##     Gap shows where both lines show, and no piece shown turns or ends at it.
