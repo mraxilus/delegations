@@ -216,6 +216,12 @@ A language with no style file waits for the Architect.
 2. Wrap a primitive in a distinct type where interchange is a plausible error. Borrow the
    minimal set of operations, each with its reason. Write no wrapper that prevents no realistic
    mistake.
+
+   An identifier of a value of one type is a TypeID, whose prefix names that type. The build
+   refuses it where code asks for another type. Only an identifier that names no type is a bare
+   UUIDv7, and code makes each new identifier as a UUIDv7. An identifier that another system gives
+   keeps its bits. A check reads each stored identifier as the type of its field, so an identifier
+   of another type fails it.
 3. Take the weakest construct that does the job. `STYLE.md`, Idioms, orders the bindings and the
    callables of the language from the weakest to the strongest.
 4. Detect each error at its earliest boundary. An invalid configuration fails statically, and an
