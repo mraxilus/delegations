@@ -507,7 +507,7 @@ func ribbonAlong(
   for i in 0..<count:
     # Read neighbours by index, never bound whole: each such `let` is copy on JS (read in JS).
     let
-      (before, after) = (max(0, i-1), min(count-1, i+1))
+      (before, after) = (max(0, i - 1), min(count - 1, i + 1))
       offset_x = spine[after].x - spine[before].x
       offset_y = spine[after].y - spine[before].y
       span = hypot(offset_x, offset_y)
