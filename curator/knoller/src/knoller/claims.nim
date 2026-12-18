@@ -7,7 +7,7 @@
 ##   Commented code holds no prose:
 ##     - `#` comment whose first line stands at even step, or reads as code (`isCode` of
 ##         `outlines.nim`);
-##     - `#` line that reads as code (`linesCode`).
+##     - `#` line that reads as code (`linesCode` of `outlines.nim`).
 ##     Hand comments code with no space after marker, and tool with one (#980, `D3 a` on
 ##         commented code).
 ##       So both read as code.
@@ -36,7 +36,8 @@
 ##       So capitals alone take `_` or digit.
 ##     Dotted name takes backticks where file declares one of its parts.
 ##     Backtick span is as `quotes` of `outlines.nim` reads it.
-##       So span that line leaves open runs on to next line of its paragraph (`linesRun`).
+##       So span that line leaves open runs on to next line of its paragraph (`linesRun` of
+##           `outlines.nim`).
 ##         It runs on only where later line of that paragraph closes run.
 ##   Span stays bare where reader cannot tell it from word:
 ##     - lowercase word, as `sqrt`;
@@ -119,12 +120,6 @@ type  #  TODO: Document.
     faults: seq[Fault]
     is_held: bool  ## Tell whether fix of line stays for hand (`linesHeld`).
 
-  Reading = object  ## Define what comment form reads of each line of one comment, read once.
-    code: seq[bool]  ## Tell whether line holds commented code (`linesCode`).
-    held: seq[bool]  ## Tell whether fix of line stays for hand (`linesHeld`).
-    runs: seq[int]  ## Count backticks of span line opens inside (`linesRun`).
-    stepless: seq[bool]  ## Tell whether line holds no prose: no step, aligned column or code.
-
   Names = object  ## Define names file declares, each sorted.
     alone: seq[string]  ## List names that take backticks alone: every kind but enum member.
     every: seq[string]  ## List every name, which dotted name reads.
@@ -155,8 +150,6 @@ const  #  TODO: Document.
   ]
     ## List function words claim cannot end on, so claim ending on one is cut.
   ELLIPSES = ["...", "…"]  ## List fillers that literals operators part may hold between them.
-  MARKS_CLOSING = {'!', '.', ':', '?'}  ## Mark end of claim (VIII.2 asks question as one).
-  MARKS_LISTED = {',', ';'}  ## Mark end of bullet before bullet, as VIII writes it.
   CHARS_LEADING = {'"', '\'', '(', '[', '{'}  ## List characters cut from start of word.
   CHARS_TRAILING = {'!', '"', '\'', ')', ',', '.', ':', ';', '?', ']', '}'}
     ## List characters cut from end of word.
@@ -281,11 +274,9 @@ func masks(text: string, run: int): (seq[bool], seq[Span]) =
   ##   Span is backtick span or quoted text (`quotes` of `outlines.nim`).
   ##   Text opens inside span of `run` backticks.
   ##   Path in double quotes reads as span its quotes hold.
-  var
-    masked = newSeq[bool](text.len)
-    quoted: seq[Span]
+  let masked = text.masked(run)
+  var quoted: seq[Span]
   for k, span in text.quotes(run):
-    for j in span: masked[j] = true
     let is_carried = k == 0 and run > 0  # Backtick span of line above, whatever its first byte.
     if not is_carried and text[span.a] == '"' and span.b > span.a and text[span.b] == '"' and
         text[span.a + 1 ..< span.b].isPath:
@@ -343,35 +334,6 @@ func spans(text: string, names: Names, run: int): seq[Span] =
   result = result.sortedByIt(it.first)
 
 
-func isAligned(text: string, run: int): bool =
-  ## Decide whether text holds aligned column: two spaces or more between words.
-  ##   They count only outside backticks and quotes, and after no closing mark, comma or semicolon.
-  ##     Two spaces after those marks space prose.
-  ##   Text opens inside span of `run` backticks.
-  let (masked, _) = text.masks(run)
-  var k = 0
-  while k < text.len:
-    if text[k] != ' ' or masked[k]:
-      inc k
-      continue
-    var after = k
-    while after < text.len and text[after] == ' ' and not masked[after]: inc after
-    let before = text[0 ..< k].strip(leading = false, chars = CHARS_CLOSER + {'`'})
-    if after - k > 1 and before.len > 0 and after < text.len and
-        before[^1] notin MARKS_CLOSING + MARKS_LISTED:
-      return true
-    k = after
-
-
-func isClosed(text: string, is_listed: bool): bool =
-  ## Decide whether text closes claim.
-  ##   Closing mark past brackets and quotes closes it, and so does `,` or `;` before bullet.
-  ##   Abbreviation closes none.
-  let body = text.body
-  if body.len == 0 or text.isAbbreviated: return false
-  body.endsWith("…") or body[^1] in MARKS_CLOSING or (is_listed and body[^1] in MARKS_LISTED)
-
-
 func wordFirst(text: string, at: int): string =
   ## Read word of text that opens at byte offset.
   var after = at
@@ -382,106 +344,6 @@ func wordFirst(text: string, at: int): string =
 func wordLast(text: string): string =
   ## Read last word of text.
   text[text.rfind(' ') + 1 .. ^1]
-
-
-func linesRun(c: Comment): seq[int] =
-  ## Count backticks of span each line of comment opens inside, else `0`.
-  ##   Line opens inside span only where both hold:
-  ##     - line above leaves span open (`runOpen` of `outlines.nim`);
-  ##     - line of its paragraph closes span (`isClosingSpan`).
-  ##   So run that no line closes masks rest of its own line alone, and span ends with paragraph.
-  result = newSeq[int](c.lines.len)
-  let stepless = c.lines.isStepless
-  for i in 1 ..< c.lines.len:
-    if stepless[i - 1]: continue
-    let run = c.lines[i - 1].text.runOpen(result[i - 1])
-    if run == 0: continue
-    var close = i  # First line of paragraph, from line `i` on, that closes run.
-    while close < c.lines.len and not stepless[close] and
-        not c.lines[close].text.isClosingSpan(run):
-      inc close
-    if close < c.lines.len and not stepless[close]: result[i] = run
-
-
-func linesAligned(c: Comment, runs: seq[int]): seq[bool] =
-  ## Decide of each line of comment whether it is aligned column, or deeper line that continues one.
-  ##   Such line holds no prose.
-  result = newSeq[bool](c.lines.len)
-  for i, l in c.lines:
-    result[i] = l.text.isAligned(runs[i]) or
-      (i > 0 and result[i - 1] and l.step > c.lines[i - 1].step)
-
-
-func reading(c: Comment): Reading =
-  ## Read each line of comment once, as comment form reads it.
-  ##   Reading gives these:
-  ##     - span line opens inside;
-  ##     - commented code;
-  ##     - line holding no prose;
-  ##     - line whose fix stays for hand.
-  ##   `#` line that reads as code holds prose where it continues claim of prose line above it.
-  ##     It holds only where prose line runs on, and `#` line stands at its step or deeper (#1213).
-  ##   Fix of that `#` line stays for hand.
-  ##   So does fix of each line after it in its claim, to sentence end.
-  ##     Fix of those lines stays since hand may have left code there.
-  let
-    n = c.lines.len
-    first = c.lines.mapIt(it.text.strip.len > 0).find(true)
-  result = Reading(
-    code: newSeq[bool](n),
-    held: newSeq[bool](n),
-    runs: c.linesRun,
-    stepless: c.lines.isStepless,
-  )
-  let aligned = c.linesAligned(result.runs)
-
-  # Read commented code: whole `#` comment that opens so, else each `#` line continuing no claim.
-  if c.kind == KindComment.Plain and first >= 0 and
-      (c.lines[first].step mod 2 == 0 or c.lines[first].text.isCode):
-    result.code = newSeqWith(n, true)
-  elif c.kind == KindComment.Plain:
-    for i, l in c.lines:
-      let
-        is_code = l.text.isCode(result.runs[i])
-        is_wrap = i > 0 and
-          not (result.code[i - 1] or result.stepless[i - 1] or aligned[i - 1]) and
-          l.step >= c.lines[i - 1].step and not c.lines[i - 1].text.isClosed(is_listed = false)
-      result.code[i] = is_code and not is_wrap
-      result.held[i] = is_code and is_wrap
-  for i in 0 ..< n:
-    if aligned[i] or result.code[i]: result.stepless[i] = true
-
-  # Hold fix of each line after held line in its claim, to sentence end or bullet.
-  for i in 1 ..< n:
-    let above = c.lines[i - 1]
-    if result.stepless[i] or not result.held[i - 1] or c.lines[i].step < above.step: continue
-    if c.lines[i].text.isBullet or above.text.isSentenceEnd: continue
-    result.held[i] = true
-
-
-func linesCode*(c: Comment): seq[bool] =
-  ## Decide of each line of comment whether it holds commented code, which holds no prose.
-  ##   Every line of `#` comment whose first line stands at even step or reads as code (`isCode`)
-  ##       holds it.
-  ##   Else each `#` line that reads as code and continues no claim holds it (`reading`).
-  ##   Doc holds none.
-  c.reading.code
-
-
-func linesStepless*(c: Comment): seq[bool] =
-  ## Decide of each line of comment whether it holds no prose (`reading`).
-  ##   Such line holds no step, aligned column or commented code.
-  ##   Width of sentence reads it (`sentences.nim`).
-  c.reading.stepless
-
-
-func linesHeld*(c: Comment): seq[bool] =
-  ## Decide of each line of comment whether its fix stays for hand.
-  ##   Fix stays for these lines (`reading`):
-  ##     - `#` line that reads as code yet holds prose;
-  ##     - each line after it in its claim.
-  ##   Article fixer reads that decision too (`articles.nim`).
-  c.reading.held
 
 
 func isClosable(text: string): bool =

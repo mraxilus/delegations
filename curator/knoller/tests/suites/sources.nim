@@ -110,3 +110,14 @@ when isMainModule:
     "  Basis.origin.complement(Chirality.Right)\n"
     ## Quote aliases of `pga/algebra.nim` at `3d9696e`, lines 300 to 337, and `horizon` of
     ##     `pga/cayleys.nim`, line 929.
+  SQRT_ANTI* =
+    "proc f() =\n" &
+    "  skip()\n" &
+    "  # TODO: Implement correct versions of dual number operators.\n" &
+    "  # when IS_RIGID: skip()\n" &
+    "  # when IS_CONFORMAL:\n" &
+    "  #   for 𝐦, 𝐧, 𝐨 in sampleMultivectors():\n" &
+    "  #     if not(|⊘𝐦 =~ sqrtAnti(𝐦 ∘ 𝐦)):\n" &
+    "  #       echo &\"{𝐦=}, {𝐦 ∘ 𝐦=}, {|⊘𝐦=}, {`|⊘²`(𝐦)=}, {sqrtAnti(𝐦 ∘ 𝐦)=}\"\n" &
+    "  #       check |⊘𝐦 =~ sqrtAnti(𝐦 ∘ 𝐦)\n"
+    ## Quote commented test `Equation 4.45` of PGA library, below prose line, as #1475 gives it.
