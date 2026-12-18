@@ -271,9 +271,12 @@ that opens a comment can change how the parser of `ricyso'o` reads the first wor
 Such a suite reads the prose of its project in its own language, where no rule of English can.
 The entry says whether the audit demands the suite (`should_demand_suite`), and the entry of
 `ricyso'o` demands its suite. A change to a record of a listed project runs its suites, so
-a record that breaks a suite of its project never merges unseen. A change of its `Rules` or
-`Ported` row alone runs none, as ruling D1 a of #1492 asks. That suite reads no table, and each
-such row holds 16 hex digits before and after, so the change reaches nothing that the suite reads.
+a record that breaks a suite of its project never merges unseen.
+
+**A change of the `Rules` or `Ported` row alone of a listed project runs none of its suites.** The
+curator chose so on #1492 (D1 a, a fact). That suite reads no table, so such a change reaches
+nothing that the suite reads. The plan takes a row as a stamp only where its value is 16
+lowercase hex digits on each side, as `stamp` writes them.
 
 **A static assertion holds each entry to a project directly under `contributor/bangu/`.**
 Language is the subject of that domain alone, so an entry outside it fails the build. The audit
@@ -292,8 +295,9 @@ the second, the outline reads indent alone (D3 a on #1235). The static pass read
   outline as English. A delegate of a listed project runs `koch fix`, not `knoller` alone.
 - Cost: an entry that demands no suite gives no finding where the tree lacks its suite. So an
   entry demands its suite once its project holds one.
-- Measured on 2026-12-18 by `koch check` at `311596950`, which re-stamps each record. The suite
-  of `ricyso'o` took 190 s, and its driven check about 8 min, of 14 min in all.
+- Measured on 2026-12-18 by `koch check` at `311596950`, which re-stamps each record, on the
+  container of the curator (4 cores, 15 GB). The suite of `ricyso'o` took 190 s, and its driven
+  check about 8 min, of 14 min in all.
 - Rejected: the suites and the driven check of a listed project on each re-stamp. That is the
   run measured above, for a change that no suite reads.
 - Rejected: its suites alone on each re-stamp. That keeps 190 s on a change that the suite cannot
@@ -317,7 +321,9 @@ the second, the outline reads indent alone (D3 a on #1235). The static pass read
 - Verified by `suites/test_plan.nim`: each record of the listed project selects it, and an
   importer of that project reads no record. On three real branches, a change of its stamp rows
   alone selects nothing, and a change of its prose, alone or beside them, selects it. A patch of
-  another row, of a third cell, or of no line, is no change of stamp rows alone.
+  another field, of a third cell, of a value that is no stamp or of no line selects it too. In a
+  real repository, the window of `--recent` skips a re-stamp, and selects the project once its
+  prose changes.
 - Verified by `suites/test_audit.nim`: the static pass reports an entry whose project is gone.
 
 ## Form
