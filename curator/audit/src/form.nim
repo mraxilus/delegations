@@ -1,7 +1,7 @@
 ## Enforce form of source (Article X.1, X.2, X.9, VIII.5): width, whitespace, endings, banners.
 ##   Per line:
 ##     No CR, no tab, and no trailing whitespace.
-##     At most `LINE_MAX` characters counted as Unicode runes, not bytes, where breaking can fix it.
+##     At most `LINE_MAX` visible characters (`width` of knoller), where breaking can fix it.
 ##   Per file: non-empty; ends with exactly one newline.
 ##   Knoller holds these rules (`form.checkForm` there), which read text alone.
 ##     So every kind takes one copy of them.
