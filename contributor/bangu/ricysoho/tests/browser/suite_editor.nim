@@ -103,6 +103,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo klani be lo jufra pe pa ju'agri poi ponse lo so'i cmene to `#1457D4 a` toi
     ##   .i le klani be lo cmene pe ri cu zmadu lo vomei be le klani pe pa jufra
   WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
+  FRAMES_CURVE = 12  ## lo klani be lo pixra poi le cipra pe le liste be lo temci cu denpa ke'a
   FRAMES_LOADS = 120
     ## lo klani be lo pixra poi le cipra cu denpa ke'a ba lo nu muvdu le papri to `#1457D4 a` toi
     ##   .i ri zmadu le klani be lo pixra poi le papri cu pilno ke'a lo nu pixra ro pagbu poi jibni
@@ -903,6 +904,13 @@ proc hovered(node: JsObject) = node.crossed("mouse")
 proc touched(node: JsObject) = node.crossed("touch")
   ## rinka lo nu pa degji cu pencu le dacti
   ##   .i `Chromium` cu na samcu'a va'o lo nu le papri cu cenba ca lo nu le degji cu klama
+
+
+proc inked(selector: cstring): int {.importjs: "(function(s) { var c = " &
+  "document.querySelector(s); if (!c || !c.width || !c.height) return 0; var d = " &
+  "c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = 0; " &
+  "for (var k = 3; k < d.length; k += 4) if (d[k] > 0) n += 1; return n; })(#)".}
+  ## le klani be lo pixra pagbu poi na kunti ne'i le pixra tanxe poi mapti `selector`
 
 
 proc pressed(selector: cstring): bool =
@@ -3863,6 +3871,34 @@ proc runSuite() {.async.} =
   expectThat frame.isAboveFramed("plise"), "turn of phone back to narrow scrolls word above sheet"
   frame.remove()
   ended "On phone, tap and turn of phone each bring chosen word above sheet"
+
+  # le papri cu jarco le temci be ro pixra ca lo nu le batke cu kalri ri po'o to `#1489` toi
+  let curve = DOCUMENT.getElementById("frames")
+  expectThat curve.hidden.to(bool) and framesCounted() == 0,
+      "curve of frame times is shut at first, and records no frame"
+  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  for k in 0..<FRAMES_CURVE: await nextFrame()
+  expectThat not curve.hidden.to(bool) and framesCounted() >= FRAMES_CURVE - 1,
+      "key opens curve, and open curve records each frame"
+  curveDrawn()
+  expectThat inked("#frames canvas") > 0, "curve draws its line and its marks"
+  expectThat shown("#frames-reading").startsWith("1 in 100"),
+      "curve names time that one frame in hundred reaches"
+  expectThat pressed("#frames-log") and
+      DOCUMENT.querySelector("#frames-log").getAttribute("aria-pressed").to(cstring) == "true" and
+      shown("#frames-span").endsWith("log"), "log button draws share of frames over on log axis"
+  discard pressed("#frames-log")
+  expectThat not shown("#frames-span").endsWith("log"), "second press draws linear axis again"
+  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  let counted = framesCounted()
+  for k in 0..<FRAMES_CURVE: await nextFrame()
+  expectThat curve.hidden.to(bool) and framesCounted() == counted,
+      "key shuts curve, and shut curve records no frame"
+  expectThat pressed("#palette-open"), "button opens palette for curve"
+  expectThat shownAll("#palette-list [role=option] > span:first-child").anyIt(it ==
+      CAPTIONS[Caption.ShowFrames][Language.English]), "palette lists curve of frame times"
+  DOCUMENT.getElementById("palette-input").keyed("Escape", "Escape", false, false)
+  ended "Key opens and shuts curve of frame times, which records frames only while open"
 
   # le cipra pe le selfi'i cu fasnu ne'i pa papri poi ri po'o cu zvati ke'a to `MODE_BOOK` toi
   #   .i ki'u bo ro papri cu mulno pu le temci pe `TIMEOUT_PAGE` pe `tools/drive.nim`
