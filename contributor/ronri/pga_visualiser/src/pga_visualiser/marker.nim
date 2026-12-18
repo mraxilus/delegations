@@ -354,6 +354,47 @@ type  #  Define kind of marker, marker ready to draw, and where its pulse travel
 
 
 
+#[ Marker Storage ]#
+
+func initMarkerInto(marker: var Marker, kind: MarkerKind) =
+  ## Clear `marker` into fresh one of `kind`, as `Marker(kind: kind)` would read.
+  ##   Builds whole only where kind changes.
+  ##     On JS that literal allocates every kind's arrays, 302 points copied one by one (read in
+  ##         emitted JS).
+  ##   Same kind zeroes every count, flag and lone point in place.
+  ##     Arrays keep points past their counts, which no reader walks past (Art. IV.6).
+  ##     Held by suite: marker shaped into used storage reads as one shaped fresh.
+  if marker.kind != kind:
+    marker = Marker(kind: kind)
+    return
+  for run in 0..<RUNS_MARKER_PULSE:
+    marker.anchors_pulse[run].setTo(0.0, 0.0, 0.0)
+    marker.counts_pulse[run] = 0
+  marker.lap = 0.0
+  marker.lap_behind = 0.0
+  marker.count_run_pulse = 0
+  marker.has_label = false
+  marker.label_at.setTo(0.0, 0.0, 0.0)
+  marker.is_label_beside = false
+  marker.label_away_x = 0.0
+  marker.label_away_y = 0.0
+  case marker.kind
+  of MarkerKind.Ring:
+    marker.centre.setTo(0.0, 0.0, 0.0)
+    marker.radius = 0.0
+    marker.fraction = 0.0
+  of MarkerKind.Rails: marker.count_segment = 0
+  of MarkerKind.Loop:
+    marker.count_point = 0
+    marker.is_closed = false
+  of MarkerKind.Bands:
+    for side in 0..1:
+      marker.counts_band[side] = 0
+      marker.are_closed_band[side] = false
+  of MarkerKind.Frame: marker.count_frame = 0
+
+
+
 #[ Orientation Pulse ]#
 
 func lengthOfOutline*(points: openArray[ScreenPosition], count: int, is_closed: bool): float =
@@ -464,11 +505,12 @@ func ribbonAlong(
     normal_x = 0.0
     normal_y = 0.0
   for i in 0..<count:
+    # Read neighbours by index, never bound whole: each such `let` is copy on JS (read in
+    #   emitted JS).
     let
-      before = spine[max(0, i-1)]
-      after = spine[min(count-1, i+1)]
-      offset_x = after.x - before.x
-      offset_y = after.y - before.y
+      (before, after) = (max(0, i-1), min(count-1, i+1))
+      offset_x = spine[after].x - spine[before].x
+      offset_y = spine[after].y - spine[before].y
       span = hypot(offset_x, offset_y)
     if span > 0.0:
       normal_x = -offset_y / span
@@ -478,15 +520,9 @@ func ribbonAlong(
       half = 0.5 * (width_tail + (width_head - width_tail) * falling)
     # Fill both sides at once, far one from back.
     #   Outline then closes as one loop rather than crossing itself at tail.
-    outline[i] = ScreenPosition(
-      x: spine[i].x + normal_x * half,
-      y: spine[i].y + normal_y * half,
-      depth: spine[i].depth,
-    )
-    outline[2*count-1-i] = ScreenPosition(
-      x: spine[i].x - normal_x * half,
-      y: spine[i].y - normal_y * half,
-      depth: spine[i].depth,
+    outline[i].setTo(spine[i].x + normal_x * half, spine[i].y + normal_y * half, spine[i].depth)
+    outline[2*count-1-i].setTo(
+      spine[i].x - normal_x * half, spine[i].y - normal_y * half, spine[i].depth
     )
   result = 2 * count
 
@@ -511,10 +547,8 @@ func ribbonAlong(
       turn = PI * float(j) / float(SEGMENTS_MARKER_CAP + 1)
       swing_x = -head_x * cos(turn) + forward_x * sin(turn)
       swing_y = -head_y * cos(turn) + forward_y * sin(turn)
-    outline[result] = ScreenPosition(
-      x: spine[0].x + swing_x * half_head,
-      y: spine[0].y + swing_y * half_head,
-      depth: spine[0].depth,
+    outline[result].setTo(
+      spine[0].x + swing_x * half_head, spine[0].y + swing_y * half_head, spine[0].depth
     )
     inc result
 
@@ -577,8 +611,10 @@ func samplePulse(
         segment = j
         break
     let width = starts[segment+1] - starts[segment]
-    run[result] = points[segment].towards(
-      points[(segment+1) mod count], (if width > 0.0: (along - starts[segment]) / width else: 0.0)
+    points[segment].towardsInto(
+      points[(segment+1) mod count],
+      (if width > 0.0: (along - starts[segment]) / width else: 0.0),
+      run[result],
     )
     inc result
   if result < 2: result = 0  # Too little left of it to read as anything.
@@ -607,7 +643,7 @@ func addPulse(
     marker.pulses[marker.count_run_pulse],
   )
   if used == 0: return
-  marker.anchors_pulse[marker.count_run_pulse] = points[track.origin]
+  marker.anchors_pulse[marker.count_run_pulse].setTo(points[track.origin])
   marker.counts_pulse[marker.count_run_pulse] = used
   inc marker.count_run_pulse
 
@@ -667,11 +703,7 @@ func clearanceTouch*(swell: float, is_touch: bool): float =
 func placeLabelAbove(marker: var Marker; x, top: float) =
   ## Place name label centred `GAP_MARKER` and half its height above outline's top at `x`.
   marker.has_label = true
-  marker.label_at = ScreenPosition(
-    x: x,
-    y: top - GAP_MARKER - 0.5 * HEIGHT_MARKER_LABEL,
-    depth: 1.0,
-  )
+  marker.label_at.setTo(x, top - GAP_MARKER - 0.5 * HEIGHT_MARKER_LABEL, 1.0)
 
 
 func clearanceBeside*(away_x, away_y, half_width: float): float =
@@ -816,7 +848,7 @@ func placeLabelBesideLine(
     f = clamp(f_support, f0 + inset, f1 - inset)
   marker.has_label = true
   marker.is_label_beside = true
-  marker.label_at = ScreenPosition(x: a.x + f * offset_x, y: a.y + f * offset_y, depth: 1.0)
+  marker.label_at.setTo(a.x + f * offset_x, a.y + f * offset_y, 1.0)
   (marker.label_away_x, marker.label_away_y) = (offset_y / length, -offset_x / length)
 
 
@@ -844,10 +876,15 @@ func placeLabelAboveLeftmost(marker: var Marker, points: openArray[ScreenPositio
       marker.placeLabelAbove(points[i].x, points[i].y)
 
 
-func topmostOnCircle*(
-  centre: Position; arm_first, arm_second: Direction; view_projection: Matrix4; width, height: int
-): Option[ScreenPosition] =
+func topmostOnCircleInto*(
+  centre: Position;
+  arm_first, arm_second: Direction;
+  view_projection: Matrix4;
+  width, height: int;
+  top: var ScreenPosition;
+): bool =
   ## Solve highest screen point of world circle `centre + cos·arm_first + sin·arm_second`.
+  ##   Writes it into `top`, and reports whether there is one.
   ##   Closed form, so label above plane's circle glides as camera orbits.
   ##     Highest of sampled vertices hopped segment by segment, label with it.
   ##   Clip y and clip w are affine in (cos, sin): `N = a·cos + b·sin + c`,
@@ -859,9 +896,10 @@ func topmostOnCircle*(
   ##     Whichever is in front and higher is taken.
   ##   Continuous in camera, so caller's label glides; its height alone is read where
   ##   flip matters, see `markerLoop`.
-  ##   None where circle is degenerate on screen (`√(Q²+R²)` vanishing) or neither candidate is
+  ##   False where circle is degenerate on screen (`√(Q²+R²)` vanishing) or neither candidate is
   ##       in front of eye.
   ##     Caller falls back to sampled top.
+  ##   Writes field by field, holding no `Option`: plane's marker asks each frame it is drawn.
 
   template rowDot(row: int, d: Direction): float =
     ## Apply row `row` of `view_projection` to direction `d`, with no translation.
@@ -882,15 +920,26 @@ func topmostOnCircle*(
   let
     phase = arctan2(q, r)
     spread = arccos(clamp(-p / reach, -1.0, 1.0))
+  var
+    place: Position
+    at: ScreenPosition
   for angle in [phase + spread, phase - spread]:
-    let at = projectToScreen(
-      view_projection,
-      width,
-      height,
-      onCircleAt(centre, arm_first, arm_second, cos(angle), sin(angle)),
-    )
+    onCircleAtInto(centre, arm_first, arm_second, cos(angle), sin(angle), place)
+    projectToScreenInto(view_projection, width, height, place, at)
     if not at.isInFront: continue
-    if result.isNone or at.y < result.get.y: result = some(at)
+    if not result or at.y < top.y:
+      top.setTo(at)
+      result = true
+
+
+func topmostOnCircle*(
+  centre: Position; arm_first, arm_second: Direction; view_projection: Matrix4; width, height: int
+): Option[ScreenPosition] =
+  ## Solve highest screen point of world circle; none where `topmostOnCircleInto` writes none.
+  var top: ScreenPosition
+  if not topmostOnCircleInto(centre, arm_first, arm_second, view_projection, width, height, top):
+    return none(ScreenPosition)
+  some(top)
 
 
 func markerRing(
@@ -912,17 +961,16 @@ func markerRing(
   ##   `progress` sweeps ring rather than growing it.
   ##     Ring growing outward reads as point swelling, inward collides with it.
   ##   Drawn point is placement's place, or its star about eye; see `tessellate.anchorFor`.
+  ##   Written into `marker` in place, centre projected straight into it.
+  ##     Built whole and assigned, marker was 302 copies on JS each frame; see `initMarkerInto`.
   let anchor = anchorFor(placed, scale)
   if anchor.isNone: return
-  let centre = projectToScreen(view_projection, width, height, anchor.get)
-  if not centre.isInFront: return
-  marker = Marker(
-    kind: MarkerKind.Ring,
-    centre: centre,
-    radius: radiusPixelsAt(radius, anchor.get, scale.scale) + GAP_MARKER + clearance,
-    fraction: progress,
-  )
-  marker.placeLabelAbove(centre.x, centre.y - marker.radius)
+  marker.initMarkerInto(MarkerKind.Ring)
+  projectToScreenInto(view_projection, width, height, anchor.get, marker.centre)
+  if not marker.centre.isInFront: return
+  marker.radius = radiusPixelsAt(radius, anchor.get, scale.scale) + GAP_MARKER + clearance
+  marker.fraction = progress
+  marker.placeLabelAbove(marker.centre.x, marker.centre.y - marker.radius)
   true
 
 
@@ -1163,7 +1211,7 @@ func markerRails(
     across = directionAcross(anchor.toMultivector ∧ placed.toward.toMultivector, scale.eye)
   if across.isNone: return
 
-  marker = Marker(kind: MarkerKind.Rails)
+  marker.initMarkerInto(MarkerKind.Rails)
   var
     walks: array[2, array[3, Option[ScreenPosition]]]
     rails: array[2, array[3, ScreenPosition]]  #  Hold each side compacted to what survived.
@@ -1339,12 +1387,13 @@ proc positionsMarkerLoop*(
     arm_first = radius * axes.axis_first
     arm_second = radius * axes.axis_second
   for i in 0..<SEGMENTS_MARKER_LOOP:
-    result[i] = onCircleAt(
+    onCircleAtInto(
       centre,
       arm_first,
       arm_second,
       UNIT_RING_LOOP[i].cos_angle,
       UNIT_RING_LOOP[i].sin_angle,
+      result[i],
     )
 
 
@@ -1372,26 +1421,45 @@ proc markerLoop(
   ##     Points are generated around plane's frame, and projection answers which way
   ##     that order reads. None leaves circle still.
   ##   Frame is placement's (`placed.axes`), read in place.
+  ##   Steps round circle twice, holding no point of it.
+  ##     First walk reads depth alone, and keeps which points stand in front.
+  ##     Second projects each kept point straight into `marker.points`.
+  ##     Held, each point cost seven copies on JS, 448 per frame (measured; see
+  ##         `PROVENANCE.md`, Render paths).
+  ##     Cost: one more step round circle for each point kept.
+  ##     Points are those of `positionsMarkerLoop`: same arms, same sums.
+
+  template stepTo(i: int, place: var Position) =
+    ## Step round circle to its point `i`, into `place`.
+    onCircleAtInto(
+      anchor,
+      arm_first,
+      arm_second,
+      UNIT_RING_LOOP[i].cos_angle,
+      UNIT_RING_LOOP[i].sin_angle,
+      place,
+    )
+
   # Read anchor about view origin, as transform reads it.
   let anchor = placed.at.toView(scale.origin)
 
+  # Keep which points of circle stand in front of eye.
   let
     radius_loop = progress * radiusMarkerLoop(anchor, scale, placement, height, clearance)
-    positions = positionsMarkerLoop(anchor, placed.axes, radius_loop)
+    arm_first = radius_loop * placed.axes.axis_first
+    arm_second = radius_loop * placed.axes.axis_second
   var
-    ring: array[SEGMENTS_MARKER_LOOP, ScreenPosition]
+    place: Position
     are_in_front: array[SEGMENTS_MARKER_LOOP, bool]
     count_in_front = 0
   for i in 0..<SEGMENTS_MARKER_LOOP:
-    ring[i] = projectToScreen(view_projection, width, height, positions[i])
-    are_in_front[i] = ring[i].isInFront
+    stepTo(i, place)
+    are_in_front[i] = view_projection.isInFront(place)
     if are_in_front[i]: inc count_in_front
   if count_in_front == 0: return
 
-  marker = Marker(
-    kind: MarkerKind.Loop,
-    is_closed: count_in_front == SEGMENTS_MARKER_LOOP,
-  )
+  marker.initMarkerInto(MarkerKind.Loop)
+  marker.is_closed = count_in_front == SEGMENTS_MARKER_LOOP
   # Start arc at first point whose predecessor was cut.
   #   Surviving run is then emitted unbroken instead of wrapping cut and drawing chord
   #   across view.
@@ -1405,24 +1473,20 @@ proc markerLoop(
   for step in 0..<SEGMENTS_MARKER_LOOP:
     let i = (start + step) mod SEGMENTS_MARKER_LOOP
     if not are_in_front[i]: break
-    marker.points[marker.count_point] = ring[i]
+    stepTo(i, place)
+    projectToScreenInto(view_projection, width, height, place, marker.points[marker.count_point])
     inc marker.count_point
   # Place label on disc centre's column, at height of circle's true top.
   #   Both continuous in camera, so label glides, and passes flip unseen.
   #   Far rim's top and near rim's top part in x for disc off sight axis.
   #   Centre's column does not.
   #   Sampled top only where true top is cut away.
-  let
-    top = topmostOnCircle(
-      anchor,
-      radius_loop * placed.axes.axis_first,
-      radius_loop * placed.axes.axis_second,
-      view_projection,
-      width,
-      height,
-    )
-    centre = projectToScreen(view_projection, width, height, anchor)
-  if top.isSome and centre.isInFront: marker.placeLabelAbove(centre.x, top.get.y)
+  var top, centre: ScreenPosition
+  let is_top = topmostOnCircleInto(
+    anchor, arm_first, arm_second, view_projection, width, height, top
+  )
+  projectToScreenInto(view_projection, width, height, anchor, centre)
+  if is_top and centre.isInFront: marker.placeLabelAbove(centre.x, top.y)
   else: marker.placeLabelAboveTopmost(marker.points, marker.count_point)
   if travel.isSome:
     # Anchor at circle's angle zero, walked back through cut; see `originAfterCut`.
@@ -1519,7 +1583,7 @@ proc markerBands(
     radius = scale.radiusHorizon * cos(angle)
     offset = scale.radiusHorizon * sin(angle)
 
-  marker = Marker(kind: MarkerKind.Bands)
+  marker.initMarkerInto(MarkerKind.Bands)
   var tracks: array[2, PulseTrack]  # Measure each band's track, lapped together after.
   # Place each band's centre through algebra, eye stepped along normal, and ring off table.
   #   Two rings of multivector sums per frame was cost before.
@@ -1656,15 +1720,13 @@ func markerFrame(width, height: int; progress, clearance: float; marker: var Mar
     turns_corner = [
       turn_corner, PI - turn_corner, PI + turn_corner, 2.0 * PI - turn_corner
     ]
-  marker = Marker(kind: MarkerKind.Frame)
+  marker.initMarkerInto(MarkerKind.Frame)
 
   template emit(angle: float) =
     ## Add boundary point at `angle`, at reach or at edge of view, whichever is nearer.
     let radius = min(reach, radiusToEdge(half_width, half_height, angle))
-    marker.points_frame[marker.count_frame] = ScreenPosition(
-      x: centre_x + radius * cos(angle),
-      y: centre_y + radius * sin(angle),
-      depth: 1.0,
+    marker.points_frame[marker.count_frame].setTo(
+      centre_x + radius * cos(angle), centre_y + radius * sin(angle), 1.0
     )
     inc marker.count_frame
 
@@ -1690,10 +1752,10 @@ func markerFrame(width, height: int; progress, clearance: float; marker: var Mar
   marker.has_label = true
   marker.is_label_beside = true
   (marker.label_away_x, marker.label_away_y) = (1.0, 0.0)
-  marker.label_at = ScreenPosition(
-    x: inset + MARGIN_LABEL_HORIZON,
-    y: float(height) - MARGIN_LABEL_FOOT - MARGIN_LABEL_HORIZON - 0.5 * HEIGHT_MARKER_LABEL,
-    depth: 1.0,
+  marker.label_at.setTo(
+    inset + MARGIN_LABEL_HORIZON,
+    float(height) - MARGIN_LABEL_FOOT - MARGIN_LABEL_HORIZON - 0.5 * HEIGHT_MARKER_LABEL,
+    1.0,
   )
   true
 
