@@ -102,7 +102,7 @@ suite "Classes of rules":
     #     rules).
     #   Markers, pure routines and cut renames each take seconds on PGA library at `7ef9f4db`.
     #     So each takes more than 1 s, which bounds run.
-    #   Sentence width takes no time there beyond spread of run, so it is fast.
+    #   Sentence lines takes no time there beyond spread of run, so it is fast.
     #   Case over every rule builds table, so compiler holds one class for each rule; test pins
     #       which class.
     var classed: array[Class, seq[Rule]]

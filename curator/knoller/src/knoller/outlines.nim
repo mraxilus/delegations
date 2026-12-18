@@ -184,7 +184,7 @@ func isSentenceEnd(text: string): bool =
   ## Decide whether text ends sentence, past closing brackets and quotes and on no abbreviation.
   ##   So line below it is new claim.
   ##   `claims.nim` reaches it too, so both read one end.
-  ##   Width of sentence reaches it too (`sentences.nim`).
+  ##   Sentence lines reaches it too (`sentences.nim`).
   let
     stripped = text.strip(leading = false)
     body = stripped.body
@@ -193,7 +193,7 @@ func isSentenceEnd(text: string): bool =
 
 func opening(text: string): int =
   ## Read byte offset where claim of text opens, past bullet marker; `0` where none stands.
-  ##   Width of sentence reaches it too (`sentences.nim`).
+  ##   Sentence lines reaches it too (`sentences.nim`).
   if text.startsWith("- ") or text.startsWith("* "): return 2
   var k = 0
   while k < text.len and text[k] in Digits: inc k
@@ -576,7 +576,7 @@ func linesCode*(c: Comment): seq[bool] =
 func linesStepless*(c: Comment): seq[bool] =
   ## Decide of each line of comment whether it holds no prose (`reading`).
   ##   Such line holds no step, aligned column or commented code.
-  ##   Width of sentence reads it (`sentences.nim`).
+  ##   Sentence lines reads it (`sentences.nim`).
   c.reading.stepless
 
 
