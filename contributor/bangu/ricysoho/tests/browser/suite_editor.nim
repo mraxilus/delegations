@@ -23,7 +23,7 @@ import ./report
 type  # lo cipra pe le selfi'i .e lo nu cenba pe le cipra be `Lookups`
   TestBook {.pure.} = enum
     ## lo cipra pe le selfi'i pe `Alice` poi fasnu ne'i le papri pe `MODE_BOOK`
-    Works, Parts, Loads, Edit, Place, View, Index, IndexParagraphs
+    Works, Parts, Contained, Loads, Edit, Place, View, Index, IndexParagraphs
   EditIndex {.pure.} = enum
     ## lo klesi be pa nu cenba pe le cipra be `Lookups`
     Letter, Space, Split, Join
@@ -106,6 +106,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   FRAMES_LOADS = 120
     ## lo klani be lo pixra poi le cipra cu denpa ke'a ba lo nu muvdu le papri to `#1457D4 a` toi
     ##   .i ri zmadu le klani be lo pixra poi le papri cu pilno ke'a lo nu pixra ro pagbu poi jibni
+  FRAMES_HELD = 2
+    ## lo klani be lo pixra poi le papri cu denpa ke'a pu lo nu jmina le klesi `held` to `held` toi
   WAIT_BOOK = 12000
     ## lo klani be lo nu le cipra cu denpa le se tcidu be le selfi'i pe `Alice` ta'i pa pixra
     ##   .i le gunka pu tcidu le selfi'i ze'a ji'i 110 snidu ne'i le papri pe `651009652`
@@ -465,6 +467,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     "Chip of book loads its text at once, posts its read before it draws book, draws " &
         "paragraphs near view alone, names its source, and worker reads each paragraph alone",
     "Read of book replaces each unit near view once, and worker posts each word of book once",
+    "Each unit declares containment of its layout and paint off screen, and each held unit " &
+        "keeps height that browser laid out",
     "Scroll loads units in view first, one unit in each frame, and reads position of each unit " &
         "once in each frame",
     "Edit of read book posts its paragraphs in parts of bounded length, and no part holds " &
@@ -660,6 +664,20 @@ proc unitsTwice(): cstring {.importjs: "(function() { var w = window.unitsHeld, 
   ##   .i ji'a le klesi be ro nu vimcu to `off` .a le klani be lo dacti toi
 proc isSameObject(a, b: JsObject): bool {.importjs: "(# === #)".}
   ## jdice lo du'u re dacti pe `JavaScript` cu du
+proc unitsContained(): seq[int] {.importjs: "(function() { " &
+  "var units = document.getElementById('editor').querySelectorAll('.unit'), n = 0; " &
+  "units.forEach(function(u) { if (getComputedStyle(u).contentVisibility === 'auto') n += 1; }); " &
+  "return [units.length, n]; })()".}
+  ## le klani be ro pagbu .e le klani be ro pagbu poi le skami ka'e na pixra ke'a ca lo nu darno
+proc unitsHeightsHeld(): seq[int] {.importjs: "(function() { " &
+  "var units = Array.from(document.getElementById('editor').querySelectorAll('.unit.held')); " &
+  "var heights = units.map(function(u) { return u.getBoundingClientRect().height; }); " &
+  "units.forEach(function(u) { u.classList.remove('held'); }); var n = 0; " &
+  "units.forEach(function(u, i) { " &
+  "if (Math.abs(u.getBoundingClientRect().height - heights[i]) > 0.5) n += 1; }); " &
+  "units.forEach(function(u) { u.classList.add('held'); }); return [units.length, n]; })()".}
+  ## le klani be ro pagbu pe le klesi `held` .e le klani be ro pagbu poi le ni clani be ke'a cu
+  ##     cenba ca lo nu vimcu le klesi
 proc unitsRemoved(): seq[int] {.importjs: "(function() { var w = window.unitsHeld; " &
   "w.observer.takeRecords().forEach(function(r) { r.removedNodes.forEach(w.seen); }); " &
   "w.observer.disconnect(); var out = []; " &
@@ -1590,6 +1608,21 @@ proc bookTested(editor: JsObject) {.async.} =
     expectThat isIndexFresh(), "read of book in parts leaves index of each word and bar " &
         "equal to index built anew from whole read"
   ended TestBook.Parts
+
+  # ro pagbu cu fendi le nu ganra .e le nu pixra be le se vasru be vo'a to `#1457D4 a` toi
+  #   .i se ki'u bo pa nu cenba pa pagbu cu ganra no drata pagbu
+  #   .i le skami cu ganra pa pagbu pu lo nu le klesi `held` cu curmi lo nu ri na pixra ke'a
+  #   .i se ki'u bo pa pagbu poi le skami na pixra ke'a cu stali le ni clani be vo'a
+  if works.len == 1:
+    await loadsSettled()
+    for k in 0..<FRAMES_HELD: await nextFrame()
+    let (contained, kept) = (unitsContained(), unitsHeightsHeld())
+    expectThat contained[0] > 0 and contained[1] == contained[0], "each unit, loaded or not, " &
+        "declares containment of its layout and paint off screen; got `" & $contained[1] &
+        "` of `" & $contained[0] & "`"
+    expectThat kept[0] > 0 and kept[1] == 0, "each held unit keeps height that browser laid " &
+        "out; got `" & $kept[1] & "` of `" & $kept[0] & "` held units with other height"
+  ended TestBook.Contained
 
   # le papri cu pixra lo pagbu poi jibni le se viska ba lo nu muvdu le papri to `#1457D4 a` toi
   #   .i le pagbu poi se viska cu pamoi se pixra
