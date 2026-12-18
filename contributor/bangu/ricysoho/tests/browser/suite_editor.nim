@@ -23,7 +23,7 @@ import ./report
 type  # lo cipra pe le selfi'i .e lo nu cenba pe le cipra be `Lookups`
   TestBook {.pure.} = enum
     ## lo cipra pe le selfi'i pe `Alice` poi fasnu ne'i le papri pe `MODE_BOOK`
-    Works, Parts, Contained, Loads, Edit, Place, View, Index, IndexParagraphs
+    Works, Parts, Contained, Watched, Loads, Edit, Place, View, Index, IndexParagraphs
   EditIndex {.pure.} = enum
     ## lo klesi be pa nu cenba pe le cipra be `Lookups`
     Letter, Space, Split, Join
@@ -468,8 +468,10 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     "Chip of book loads its text at once, posts its read before it draws book, draws " &
         "paragraphs near view alone, names its source, and worker reads each paragraph alone",
     "Read of book replaces each unit near view once, and worker posts each word of book once",
-    "Each unit declares containment of its layout and paint off screen, and each held unit " &
-        "keeps height that browser laid out",
+    "Each unit lies in one chunk, each chunk of two or more units holds at most twice " &
+        "`WORDS_CHUNK` words, each far chunk declares containment of its layout and paint and " &
+        "no unit does, and each held chunk keeps height that browser laid out",
+    "Loader watches chunks of units alone, and no unit",
     "Scroll loads units in view first, one unit in each frame, and reads position of each unit " &
         "once in each frame",
     "Edit of read book posts its paragraphs in parts of bounded length, and no part holds " &
@@ -665,20 +667,38 @@ proc unitsTwice(): cstring {.importjs: "(function() { var w = window.unitsHeld, 
   ##   .i ji'a le klesi be ro nu vimcu to `off` .a le klani be lo dacti toi
 proc isSameObject(a, b: JsObject): bool {.importjs: "(# === #)".}
   ## jdice lo du'u re dacti pe `JavaScript` cu du
-proc unitsContained(): seq[int] {.importjs: "(function() { " &
-  "var units = document.getElementById('editor').querySelectorAll('.unit'), n = 0; " &
-  "units.forEach(function(u) { if (getComputedStyle(u).contentVisibility === 'auto') n += 1; }); " &
-  "return [units.length, n]; })()".}
-  ## le klani be ro pagbu .e le klani be ro pagbu poi le skami ka'e na pixra ke'a ca lo nu darno
-proc unitsHeightsHeld(): seq[int] {.importjs: "(function() { " &
-  "var units = Array.from(document.getElementById('editor').querySelectorAll('.unit.held')); " &
-  "var heights = units.map(function(u) { return u.getBoundingClientRect().height; }); " &
-  "units.forEach(function(u) { u.classList.remove('held'); }); var n = 0; " &
-  "units.forEach(function(u, i) { " &
-  "if (Math.abs(u.getBoundingClientRect().height - heights[i]) > 0.5) n += 1; }); " &
-  "units.forEach(function(u) { u.classList.add('held'); }); return [units.length, n]; })()".}
-  ## le klani be ro pagbu pe le klesi `held` .e le klani be ro pagbu poi le ni clani be ke'a cu
-  ##     cenba ca lo nu vimcu le klesi
+proc chunksContained(): seq[int] {.importjs: "(function() { " &
+  "var editor = document.getElementById('editor'), units = editor.querySelectorAll('.unit'); " &
+  "var chunks = editor.querySelectorAll('.chunk'), inside = 0, own = 0, far = 0; " &
+  "var contained = 0; units.forEach(function(u) { " &
+  "if (u.parentNode.classList.contains('chunk')) inside += 1; " &
+  "if (getComputedStyle(u).contentVisibility === 'auto') own += 1; }); " &
+  "chunks.forEach(function(c) { if (!c.classList.contains('far')) return; far += 1; " &
+  "if (getComputedStyle(c).contentVisibility === 'auto') contained += 1; }); " &
+  "return [units.length, inside, own, far, contained, chunks.length]; })()".}
+  ## le klani be ro pagbu .e lo pagbu poi zvati pa girzu .e lo pagbu poi ponse le klesi pe
+  ##     `content-visibility` ku'o .e lo darno girzu .e lo darno girzu poi ponse le klesi ku'o
+  ##     .e ro girzu
+proc chunksHeightsHeld(): seq[int] {.importjs: "(function() { " &
+  "var chunks = Array.from(document.getElementById('editor').querySelectorAll('.chunk.held')); " &
+  "var heights = chunks.map(function(c) { return c.getBoundingClientRect().height; }); " &
+  "chunks.forEach(function(c) { c.classList.remove('far'); }); var n = 0; " &
+  "chunks.forEach(function(c, i) { " &
+  "if (Math.abs(c.getBoundingClientRect().height - heights[i]) > 0.5) n += 1; }); " &
+  "chunks.forEach(function(c) { c.classList.add('far'); }); return [chunks.length, n]; })()".}
+  ## le klani be ro girzu pe le klesi `held` .e le klani be ro girzu poi le ni clani be ke'a cu
+  ##     cenba ca lo nu vimcu le klesi `far`
+proc observersWatched() {.importjs: "(function() { if (window.observedHeld) return; " &
+  "var held = window.observedHeld = []; var f = IntersectionObserver.prototype.observe; " &
+  "IntersectionObserver.prototype.observe = function(t) { held.push(t); " &
+  "return f.apply(this, arguments); }; })()".}
+  ## cfari lo nu ralte ro dacti poi pa `IntersectionObserver` cu jitro ke'a
+proc observedAmiss(): seq[int] {.importjs: "(function() { " &
+  "var editor = document.getElementById('editor'), all = 0, amiss = 0; " &
+  "(window.observedHeld || []).forEach(function(t) { if (!editor.contains(t)) return; all += 1; " &
+  "if (!t.classList.contains('chunk')) amiss += 1; }); return [all, amiss]; })()".}
+  ## le klani be ro dacti pe le stuzi be lo nu ciska poi pa `IntersectionObserver` cu jitro ke'a
+  ##     ku'o .e le klani be ro le dacti poi na girzu lo pagbu
 proc unitsRemoved(): seq[int] {.importjs: "(function() { var w = window.unitsHeld; " &
   "w.observer.takeRecords().forEach(function(r) { r.removedNodes.forEach(w.seen); }); " &
   "w.observer.disconnect(); var out = []; " &
@@ -1580,6 +1600,7 @@ proc bookTested(editor: JsObject) {.async.} =
         "`"
     wordsWatched()
     postsWatched()
+    observersWatched()
     discard chip.click()
     unitsWatched()
     let posts = postsCounted()
@@ -1617,20 +1638,48 @@ proc bookTested(editor: JsObject) {.async.} =
         "equal to index built anew from whole read"
   ended TestBook.Parts
 
-  # ro pagbu cu fendi le nu ganra .e le nu pixra be le se vasru be vo'a to `#1457D4 a` toi
-  #   .i se ki'u bo pa nu cenba pa pagbu cu ganra no drata pagbu
-  #   .i le skami cu ganra pa pagbu pu lo nu le klesi `held` cu curmi lo nu ri na pixra ke'a
-  #   .i se ki'u bo pa pagbu poi le skami na pixra ke'a cu stali le ni clani be vo'a
+  # ro pagbu cu zvati pa girzu to `#1489` toi
+  #   .i le klani be lo valsi pe pa girzu poi vasru su'o re pagbu cu na zmadu `2 * WORDS_CHUNK`
+  #   .i pa darno girzu po'o cu fendi le nu ganra .e le nu pixra be le se vasru be vo'a
+  #   .i le skami cu ganra pa girzu pu lo nu le klesi `held` cu curmi lo nu ri na pixra ke'a
+  #   .i se ki'u bo pa girzu poi le skami na pixra ke'a cu stali le ni clani be vo'a
   if works.len == 1:
     await loadsSettled()
     for k in 0..<FRAMES_HELD: await nextFrame()
-    let (contained, kept) = (unitsContained(), unitsHeightsHeld())
-    expectThat contained[0] > 0 and contained[1] == contained[0], "each unit, loaded or not, " &
-        "declares containment of its layout and paint off screen; got `" & $contained[1] &
-        "` of `" & $contained[0] & "`"
-    expectThat kept[0] > 0 and kept[1] == 0, "each held unit keeps height that browser laid " &
-        "out; got `" & $kept[1] & "` of `" & $kept[0] & "` held units with other height"
+    let
+      contained = chunksContained()
+      words = chunksWords()
+      over = words.countIt(it[0] >= 2 and it[1] > 2 * WORDS_CHUNK)
+    expectThat contained[0] > 0 and contained[1] == contained[0], "each unit lies in a chunk; " &
+        "got `" & $contained[1] & "` of `" & $contained[0] & "`"
+    expectThat words.len == contained[5] and words.mapIt(it[0]).foldl(a + b, 0) == contained[0],
+        "chunks of view hold units of page; got `" & $words.len & "` chunks of `" &
+        $contained[5] & "`"
+    expectThat contained[2] == 0 and over == 0, "no unit declares containment, and no chunk " &
+        "of two or more units holds over `" & $(2 * WORDS_CHUNK) & "` words; got `" &
+        $contained[2] & "` units and `" & $over & "` chunks"
+    expectThat contained[3] > 0 and contained[4] == contained[3], "each far chunk declares " &
+        "containment of its layout and paint; got `" & $contained[4] & "` of `" & $contained[3] &
+        "`"
+    # pa girzu poi le skami pu ganra ke'a cu ponse le ni clani be ri ca lo nu darno
+    #   .i se ki'u bo pa nu muvdu le papri cu muvdu no drata pagbu
+    scrolledTo(heightPage() / 2)
+    await loadsSettled()
+    scrolledTo(0)
+    await loadsSettled()
+    for k in 0..<FRAMES_HELD: await nextFrame()
+    let kept = chunksHeightsHeld()
+    expectThat kept[0] > 0 and kept[1] == 0, "each held chunk keeps height that browser laid " &
+        "out; got `" & $kept[1] & "` of `" & $kept[0] & "` held chunks with other height"
   ended TestBook.Contained
+
+  # le papri cu jitro ro girzu be lo pagbu po'o gi'e jitro no pagbu to `#1489` toi
+  #   .i se ki'u bo le temci be pa nu jitro cu zenba ta'i le klani be lo girzu po'o
+  if works.len == 1:
+    let amiss = observedAmiss()
+    expectThat amiss[0] > 0 and amiss[1] == 0, "loader watches chunks alone; got `" & $amiss[1] &
+        "` of `" & $amiss[0] & "` watched nodes that are no chunk"
+  ended TestBook.Watched
 
   # le papri cu pixra lo pagbu poi jibni le se viska ba lo nu muvdu le papri to `#1457D4 a` toi
   #   .i le pagbu poi se viska cu pamoi se pixra
@@ -3577,11 +3626,12 @@ proc runSuite() {.async.} =
   expectThat units_lost == "", "each unit far from view keeps its text: " & units_lost
   expectThat queryAll("#editor .unit.off [data-b]").len == 0, "no unit far from view holds bars"
   scrolledTo(heightPage())
+  let unit_last = cstring("#editor .chunk:last-child .unit:last-child")
   for k in 0..<WAIT_MOST:
-    if isUnitDrawn("#editor .unit:last-child") and not isUnitDrawn("#editor .unit"): break
+    if isUnitDrawn(unit_last) and not isUnitDrawn("#editor .unit"): break
     await nextFrame()
   await loadsSettled()
-  expectThat isUnitDrawn("#editor .unit:last-child") and not isUnitDrawn("#editor .unit"),
+  expectThat isUnitDrawn(unit_last) and not isUnitDrawn("#editor .unit"),
       "scroll to end draws last unit and lets first one go"
   let units_amiss_end = $unitsAmiss("#editor .unit", SCREENS_LOADED, SCREENS_KEPT)
   expectThat units_amiss_end == "", "after scroll, each unit near view is drawn: " & units_amiss_end
