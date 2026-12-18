@@ -155,7 +155,7 @@ func explain(prefix: string, flaw: Flaw): string =
     "it holds " & shown & ", but a prefix holds only the lowercase letters a to z and `_`." & fix
 
 
-proc refusal(message: string, at: NimNode): NimNode =
+proc emitRefusal(message: string, at: NimNode): NimNode =
   ## Build error pragma of Nim that stands at line and column of node `at`.
   ##   Proc, since `copyLineInfo` writes node, which `strictFuncs` refuses in func.
   result = nnkPragma.newTree(newColonExpr(ident"error", newLit(message)))
@@ -184,7 +184,7 @@ macro prefix*(text: string, definition: untyped): untyped =
       "TypeID prefix `" & value & "` is not valid: " & value.explain(value.flawPrefix.get)
     else: ""
   if reason.len > 0:
-    let refused = nnkStmtListExpr.newTree(refusal(reason, at = text), newLit(0))
+    let refused = nnkStmtListExpr.newTree(emitRefusal(reason, at = text), newLit(0))
     result[2] = newCall(ident"typeof", nnkBlockExpr.newTree(newEmptyNode(), refused))
     return
 
@@ -201,7 +201,7 @@ macro refuseMissing(T: typedesc): untyped =
     name = instance.repr
     marker = if instance.kind == nnkSym and instance.isExported: "*" else: ""
     at = if instance.kind == nnkSym: instance.getImpl[0] else: T
-  refusal(
+  emitRefusal(
     "type `" & name & "` declares no TypeID prefix, so no routine can write or read its IDs. " &
       "Declare one after its name, as: `" & name & marker & " {.prefix: \"" & name.toPrefix &
       "\".}`",
