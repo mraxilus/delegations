@@ -2818,11 +2818,11 @@ Verified by a read of the emitted code on 2026-10-04: no `nimCopy` stands in the
 `addRing` or `addDisc` on the JavaScript backend. On the C backend each operator is three field
 stores with no fill.
 
-Verified by a read of the emitted code of the suite and of probes on 2026-10-24. On C, `geometryAt`
-returns a pointer, and a `block` copies its value into a temporary and out. On JavaScript, a `lent`
-func builds its default result, with `noinit` and without it. Verified by a probe on the same day:
-through a template that ends in the slot alone, a whole write compiles. So do a write of a field and
-a `var` argument. Probes, 2026-12-17: a `let` of a template copies even from an unchanged parameter.
+Verified by a read of the emitted code of the suite and probes on 2026-10-24. On C, `geometryAt`
+returns a pointer, and a `block` copies through a temporary. On JavaScript, a `lent` func builds its
+default result, with `noinit` or without. A probe of that day: through a template that ends in the
+slot alone, a whole write compiles. So do a write of a field and a `var` argument. Probes on 2.4.2
+and 2.4.4, 2026-12-17: a `let` of a template copies even from an unchanged parameter.
 
 ## Origins
 
