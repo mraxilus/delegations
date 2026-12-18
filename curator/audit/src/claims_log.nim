@@ -62,10 +62,12 @@
 ##   Log is `claims.txtpb` of scope branch writes (`pathLog`), with project its role names.
 ##   Other checkout writes file outside tree, with project `curator`.
 ##     Root curator alone keeps checkout outside grammar.
-##   `moveClaims` empties that file into log of each branch inside grammar, and `claims` commits it.
+##   `moveClaims` copies that file into log of each branch of curator, and `claims` commits it.
 ##     So rows ride in current pull request, else in next one, as Architect asked on #1491.
-##     Push hook refuses push of such branch while rows wait (`checkWaiting`).
-##     Outside grammar, `claimsMoved` counts rows that wait, and gives code 1 only where some do.
+##     File goes once `HEAD` holds each row, so removed worktree loses none.
+##     Push hook refuses push of such branch while rows wait (`checkWaitingPush`).
+##     Cost: push after turn that wrote rows runs `koch claims`, then `koch check` again.
+##     Other checkout takes none; `claimsMoved` counts its rows, and gives code 1 where some wait.
 ##     Rejected: `stop` committing into worktree of newest branch.
 ##       Ready pull request can keep that commit, which never goes out.
 ##   `stop` then commits log of branch alone, by its path, so next push carries rows with no turn
@@ -1082,14 +1084,22 @@ proc appendClaims*(root, branch, waiting: string; claims: openArray[Claim]): int
   if text.len > 0: writeLines(path, text)
 
 
+func pathMoved(branch: string): string =
+  ## Read path of log that takes rows waiting outside tree: log of branch of curator, else none.
+  ##   Rows are of project `curator`, so log of contributor takes none of them.
+  let parsed = branch.parseBranch
+  if parsed.isSome and parsed.get.role in {Role.Curator, Role.CuratorProject}: branch.pathLog
+  else: ""
+
+
 proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string] =
   ## Move each row of file `waiting` whose key log of branch lacks into that log.
-  ##   Then remove `waiting`.
   ##   Count rows moved, with path of log from root.
-  ##   Each branch inside grammar takes them, so they ride in current pull request (#1491).
+  ##   Each branch of curator takes them, so they ride in current pull request (#1491).
   ##     Row keeps project that wrote it, `curator`, whatever log takes it.
-  ##   Path is empty for checkout outside grammar, and `waiting` then stays.
-  result.path = branch.pathLog
+  ##   `waiting` stays, so `claimsMoved` removes it once `HEAD` holds each row.
+  ##   Path is empty for other checkout, and nothing moves.
+  result.path = branch.pathMoved
   if result.path.len == 0 or not fileExists(waiting): return
   let
     path = root / result.path
@@ -1102,7 +1112,6 @@ proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string]
     text.add line & "\n"
     inc result.moved
   if text.len > 0: writeLines(path, text)
-  removeFile(waiting)
 
 
 proc logStop*(
@@ -1147,7 +1156,8 @@ func messageClaims(path: string, kinds: openArray[string]): (string, string) =
     opening = &"chore({path.parentDir.extractFilename}): log the claims of the "
     named = opening & kinds.phraseKinds
     subject = if named.runeLen <= SUBJECT_MAX: named else: opening & "subagents"
-  (subject, "The `stop` hook commits the rows of each reflection, by the path of the log alone.")
+  (subject, "The `stop` hook or `koch claims` commits the rows of each reflection, by the path " &
+    "of the log alone.")
 
 
 proc isOperationGit(root: string): bool =
@@ -1203,34 +1213,56 @@ proc commitClaims*(root, branch: string): bool =
     false
 
 
+proc keysHead(root, relative: string): HashSet[string] =
+  ## Read key of each row that log at path holds at `HEAD`; none where `HEAD` lacks log.
+  ##   `IOError` where git fails.
+  if fieldsGit(root, ["ls-tree", "-z", "--name-only", "HEAD", "--", relative]).len > 0:
+    result = fieldsGit(root, ["show", "HEAD:" & relative]).join.keysIn
+
+
 proc claimsMoved*(root, branch, waiting: string): tuple[code: int, line: string] =
   ## Move rows waiting outside tree into log of branch (`moveClaims`), then commit that log alone
   ##     (`commitClaims`).
-  ##   Say what moved, and whether its commit waits.
-  ##     Commit waits during merge and right after `test`, as guard of `stop` holds.
-  ##   Checkout outside grammar takes none, so its line counts rows that wait in `waiting`.
+  ##   `waiting` goes once `HEAD` holds each of its rows, so removed worktree loses none.
+  ##     Else code is 1, and line names each cause that holds commit back.
+  ##   Rows that log holds and `HEAD` lacks commit too, and line says so.
+  ##   Other checkout takes none, so its line counts rows that wait in `waiting`.
   ##     Code is 1 only where some do (#1117).
   ##   Line names file that `claims` reads alone.
   ##     Stop writes with branch of root checkout, which can differ from checkout that runs
   ##         `claims`.
-  let (moved, path) = moveClaims(root, branch, waiting)
-  if path.len > 0:
-    let is_committed = commitClaims(root, branch)
-    if moved == 0: return (0, "No row waits in `" & waiting & "`.")
-    if is_committed: return (0, $moved & " row(s) moved to `" & path & "`, in commit of its own.")
-    return (0, $moved & " row(s) moved to `" & path & "`; commit it alone once no merge runs and " &
-      "last commit is no `test`.")
-  let rows = (if fileExists(waiting): readFile(waiting).rowsLog else: 0)
-  if rows == 0: return (0, "No row waits in `" & waiting & "`.")
-  (1, $rows & " row(s) wait in `" & waiting & "`, with project `curator`; run `nim r koch " &
-    "claims` on branch of your pull request to move them; got `" & branch & "`.")
+  let
+    path = moveClaims(root, branch, waiting).path
+    rows = (if fileExists(waiting): readFile(waiting).rowsLog else: 0)
+  if path.len == 0:
+    if rows == 0: return (0, "No row waits in `" & waiting & "`.")
+    return (1, $rows & " row(s) wait in `" & waiting & "`, with project `curator`; run `nim r " &
+      "koch claims` on branch of curator of your pull request to move them; got `" & branch &
+      "`.")
+
+  # Commit log, then free `waiting` only where `HEAD` holds each of its rows.
+  let is_committed = commitClaims(root, branch)
+  if rows == 0:
+    if not is_committed: return (0, "No row waits in `" & waiting & "`.")
+    return (0, "No row waits in `" & waiting & "`; rows of `" & path & "` that `HEAD` lacked " &
+      "are committed.")
+  var pending = rows  # Rows `HEAD` lacks; each where git fails.
+  try: pending = (readFile(waiting).keysIn - keysHead(root, path)).len
+  except IOError: discard
+  if pending == 0:
+    removeFile(waiting)
+    return (0, $rows & " row(s) that waited in `" & waiting & "` stand in `" & path &
+      "` at `HEAD`.")
+  (1, $pending & " row(s) moved to `" & path & "` wait for its commit; run `nim r koch claims` " &
+    "again once none holds: merge in progress, `test` as last commit, row lost from log, or " &
+    "error of git.")
 
 
 func checkWaiting*(rows: int; waiting, branch: string): seq[Finding] =
-  ## Report push of branch inside grammar while rows wait outside tree, so next push carries them.
+  ## Report push of branch of curator while rows wait outside tree, so next push carries them.
   ##   Architect asked for it on #1491.
-  ##   Checkout outside grammar takes none, so its push waits for nothing.
-  if rows == 0 or branch.pathLog.len == 0: return
+  ##   Other branch takes none, so its push waits for nothing.
+  if rows == 0 or branch.pathMoved.len == 0: return
   result.add finding(
     "",
     0,
@@ -1238,3 +1270,16 @@ func checkWaiting*(rows: int; waiting, branch: string): seq[Finding] =
     $rows & " row(s) of log of claims wait in `" & waiting & "`; run `nim r koch claims` on " &
       "this branch, which moves and commits them, then `nim r koch check`; got `" & branch & "`.",
   )
+
+
+func checkWaitingPush*(rows: int; waiting, input: string): seq[Finding] =
+  ## Report each branch that input of pre-push hook names, while rows wait outside tree.
+  ##   Line of input is local ref, its object, remote ref and its object, as git gives it.
+  ##     So branch is one that git pushes, whatever checkout pushes it.
+  ##   Delete, whose object is zeros, and ref outside `refs/heads/` push no branch.
+  const prefix_heads = "refs/heads/"  ## Spell prefix git writes before name of branch.
+  for line in input.splitLines:
+    let fields = line.splitWhitespace
+    if fields.len < 2 or fields[1].allCharsInSet({'0'}) or not fields[0].startsWith(prefix_heads):
+      continue
+    result.add checkWaiting(rows, waiting, fields[0][prefix_heads.len .. ^1])
