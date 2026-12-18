@@ -34,6 +34,9 @@
   --c-pred: #277c99; --c-sumti: #991451; --c-num: #524806; --c-tag: #418032; --c-link: #513f91;
   --c-bridi: #5a6475; --shadow: rgba(26, 33, 48, .08);
   --speed-fast: #2a6fc0; --speed-good: #0f7d55; --speed-fair: #9a6200; --speed-poor: #c0392b;
+  --work-typing: #257de0; --work-pointing: #f47230; --work-scrolling: #00b894;
+  --work-controls: #f2a600; --work-reading: #ee7fac; --work-drawing: #008a17;
+  --work-loading: #6a4ce2; --work-browser: #ec4647;
   --serif: "Noto Serif", serif;
   --sans: "Noto Sans", sans-serif;
   --mono: "Commit Mono", monospace;
@@ -52,6 +55,9 @@
     --c-pred: #77d2f5; --c-sumti: #faa9c1; --c-num: #ebd229; --c-tag: #5cbb45; --c-link: #9d95d3;
     --c-bridi: #98a2b3; --shadow: rgba(0, 0, 0, .35);
     --speed-fast: #3d8ee0; --speed-good: #14a06e; --speed-fair: #bb8215; --speed-poor: #d03b3b;
+    --work-typing: #338ced; --work-pointing: #e76624; --work-scrolling: #00a888;
+    --work-controls: #d28e05; --work-reading: #e24d8b; --work-drawing: #0aac23;
+    --work-loading: #9887ef; --work-browser: #eb6263;
   }
 }
 :root[data-theme="dark"] {
@@ -64,6 +70,9 @@
   --c-pred: #77d2f5; --c-sumti: #faa9c1; --c-num: #ebd229; --c-tag: #5cbb45; --c-link: #9d95d3;
   --c-bridi: #98a2b3; --shadow: rgba(0, 0, 0, .35);
   --speed-fast: #3d8ee0; --speed-good: #14a06e; --speed-fair: #bb8215; --speed-poor: #d03b3b;
+  --work-typing: #338ced; --work-pointing: #e76624; --work-scrolling: #00a888;
+  --work-controls: #d28e05; --work-reading: #e24d8b; --work-drawing: #0aac23;
+  --work-loading: #9887ef; --work-browser: #eb6263;
 }
 
 * { box-sizing: border-box; }
@@ -338,6 +347,35 @@ button.count:hover { text-decoration: underline; }
   margin-top: 4px; }
 .frames-legend > * { white-space: nowrap; }
 .frames-legend b { font-weight: 600; color: var(--ink); }
+/* le gunka be ro klesi be lo pixra cu pa linji poi se fendi ta'i ro klesi be lo nu gunka
+   .i le skari be ro klesi cu ckaji le klesi po'o gi'e na ckaji le porsi to `Work` toi
+   .i lo re pagbu cu se sepli lo kunti be lo `2px` gi'e ponse no korbi
+   .i le temci poi na se ralte cu se skari le skari be le linji po'o */
+.frames-split { display: grid; grid-template-columns: max-content 1fr max-content; gap: 4px 8px;
+  align-items: center; margin-top: 8px; }
+.frames-row { display: contents; }
+.frames-row b { font-weight: 600; color: var(--ink); text-align: right; }
+.frames-bar { display: flex; gap: 2px; height: 8px; min-width: 0; }
+.frames-bar i { display: block; min-width: 1px; border-radius: 4px; background: var(--work); }
+.frames-bar i[hidden] { display: none; }
+.frames-tasks { width: 100%; margin-top: 8px; border-collapse: collapse;
+  font-variant-numeric: tabular-nums; }
+.frames-tasks th { font-weight: 400; color: var(--muted); text-align: right; padding: 0 0 2px; }
+.frames-tasks td { text-align: right; padding: 1px 0; color: var(--ink-soft); }
+.frames-tasks th:first-child, .frames-tasks td:first-child { text-align: left; }
+.frames-tasks td.over { font-weight: 700; color: var(--ink); }
+.frames-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px;
+  border-radius: 50%; background: var(--work); vertical-align: -1px; }
+[data-task="Typing"] { --work: var(--work-typing); }
+[data-task="Pointing"] { --work: var(--work-pointing); }
+[data-task="Scrolling"] { --work: var(--work-scrolling); }
+[data-task="Controls"] { --work: var(--work-controls); }
+[data-task="Reading"] { --work: var(--work-reading); }
+[data-task="Drawing"] { --work: var(--work-drawing); }
+[data-task="Loading"] { --work: var(--work-loading); }
+[data-task="Browser"] { --work: var(--work-browser); }
+[data-task="Profiling"] { --work: var(--muted); }
+[data-task="Untimed"] { --work: var(--line); }
 .palette { position: absolute; top: 72px; left: 50%; transform: translateX(-50%);
   box-sizing: content-box; width: min(640px, calc(100% - 32px)); max-height: calc(100vh - 104px);
   display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--edge);
@@ -564,6 +602,20 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
     <canvas aria-hidden="true"></canvas>
     <div class="frames-legend"><span><span data-caption="FramesUnder">frames under</span>
       <span id="frames-span"></span></span><b id="frames-reading">&mdash;</b></div>
+    <div class="frames-split">
+      <div class="frames-row" id="frames-every"><span data-caption="FramesEvery">every frame</span
+        ><span class="frames-bar"></span><b>&mdash;</b></div>
+      <div class="frames-row" id="frames-over"><span id="frames-over-name">over</span
+        ><span class="frames-bar"></span><b>&mdash;</b></div>
+      <div class="frames-row" id="frames-slowest"><span data-caption="FramesSlowest">slowest</span
+        ><span class="frames-bar"></span><b>&mdash;</b></div>
+    </div>
+    <table class="frames-tasks" id="frames-tasks">
+      <thead><tr><th data-caption="TasksWork">work</th><th data-caption="TasksCalls">calls</th
+        ><th data-caption="TasksMost">longest</th><th id="frames-tasks-over">&gt; 4 ms</th></tr
+        ></thead>
+      <tbody></tbody>
+    </table>
   </section>
 
   <div class="palette-back" id="palette-back" hidden>

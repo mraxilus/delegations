@@ -9,6 +9,13 @@
 ##   .i pa pixra poi zmadu le romoi tanxe cu zvati le romoi tanxe gi'e na se vimcu
 ##   .i le skari cu cusku le sutra be pa pixra ta'i le lerpoi pe `MARKS`
 ##   .i le skari pe `Band.Poor` cu se pilno ro roi ba `60` gi'e cusku no drata klesi
+##   .i ro pixra cu ponse le gunka be vo'a ta'i ro klesi be lo nu gunka to `Work` toi
+##   .i ro klesi cu se cmene le cfari be lo nu gunka
+##   .i ki'u bo pa nu gunka poi pa drata nu gunka cu cfari ke'a cu zvati le klesi be le cfari
+##   .i le liste cu cusku le gunka be ro pixra poi zmadu le temci pe `RATE_LEAST` po'o
+##   .i ki'u bo pa pixra poi masno cu na se fliba ro sutra pixra to `split` toi
+##   .i le liste be lo nu gunka cu se porsi le traji clani nu gunka to `rows` toi
+##   .i ki'u bo le pamoi linji cu cusku le nu gunka poi traji lo ka zmadu `MS_TASK_MOST`
 
 {.experimental: "strictFuncs".}
 
@@ -29,6 +36,10 @@ const  # lo stodi pe le liste be lo temci be lo pixra
   BUCKETS* = int(1000.0 / RATE_SLOWEST / MS_BUCKET) + 2
     ## le klani be lo tanxe
     ##   .i le romoi lerpoi cu zvati le tanxe poi lidne le romoi tanxe
+  MS_TASK_MOST* = 4.0
+    ## le traji clani temci be pa nu gunka poi le papri cu zukte ke'a fi lo pa nu cpedu to `ms` toi
+    ##   .i ti du le temci poi `Architect` cu cuxna ke'a to `#1489` toi
+    ##   .i ba le temci le papri cu kakne lo nu spuda pa drata nu cpedu
 
 
 
@@ -44,11 +55,44 @@ type  # lo liste be lo temci be lo pixra
     label*: string  ## le cmene be le lerpoi
     band*: Band  ## le klesi be le pixra poi na zmadu le temci
 
+  Work* {.pure.} = enum  ## le klesi be lo nu gunka ca pa pixra ta'i le cfari be vo'a
+    Typing  ## lo nu ciska .a lo nu cuxna lo lerfu
+    Pointing  ## lo nu pilno le pevycpu ne'i le selci'a
+    Scrolling  ## lo nu muvdu le papri .a lo nu cenba le ni barda be le papri
+    Controls  ## lo nu pilno pa batke .a pa liste
+    Reading  ## lo nu jmina lo se spuda be le gunka
+    Drawing  ## lo nu pixra lo pagbu .e lo cmene be lo linji
+    Loading  ## lo nu pixra ja vimcu lo pagbu poi jibni le se viska
+    Profiling  ## lo nu pixra le liste be lo temci be lo pixra
+    Browser  ## lo nu le skami cu ganra gi'e pixra ba ro nu gunka pe le papri
+    Untimed  ## le temci poi no nu gunka poi se ralte cu pilno ke'a
+
+  Tally* = object  ## le gunka be pa pixra ta'i ro klesi
+    spent*: array[Work, float32]  ## le temci be ro klesi to `ms` toi
+    longest*: array[Work, float32]  ## le traji clani nu gunka be ro klesi to `ms` toi
+    calls*: array[Work, int32]  ## le klani be lo nu gunka be ro klesi
+    over*: array[Work, int32]  ## le klani be lo nu gunka poi zmadu `MS_TASK_MOST`
+
   FrameTimes* = object  ## le liste be le romoi pixra .e le tanxe be ro pixra
     times: array[FRAMES_WINDOW, float32]  ## le temci be ro pixra ne'i le sirji
+    tallies: array[FRAMES_WINDOW, Tally]  ## le gunka be ro pixra ne'i le sirji
+    open: Tally  ## le gunka be le pixra poi ca fasnu
     buckets: array[BUCKETS, int32]  ## le klani be lo pixra ne'i ro tanxe
     at: int  ## le stuzi be le bavla'i pixra ne'i le sirji
     count: int  ## le klani be lo pixra poi le liste cu ralte ke'a
+
+  Split* = object  ## le gunka be lo klesi be lo pixra ta'i ro klesi be lo nu gunka
+    every*: array[Work, float]  ## le mijyzmi be ro pixra to `ms` toi
+    over*: array[Work, float]  ## le mijyzmi be ro pixra poi zmadu le temci pe `RATE_LEAST`
+    count_over*: int  ## le klani be lo pixra poi zmadu le temci pe `RATE_LEAST`
+    slowest*: array[Work, float]  ## le gunka be le traji masno pixra
+    ms_slowest*: float  ## le temci be le traji masno pixra
+
+  Row* = object  ## pa linji be le liste be lo nu gunka
+    work*: Work  ## le klesi be lo nu gunka
+    calls*: int  ## le klani be lo nu gunka
+    longest*: float  ## le traji clani nu gunka to `ms` toi
+    over*: int  ## le klani be lo nu gunka poi zmadu `MS_TASK_MOST`
 
 
 const
@@ -81,14 +125,41 @@ func band*(ms: float): Band =
   Band.Poor
 
 
+func added*(tally: var Tally, work: Work, ms: float) =
+  ## jmina pa nu gunka be le klesi `work` be le temci `ms` le gunka be pa pixra
+  tally.spent[work] += float32(ms)
+  tally.longest[work] = max(tally.longest[work], float32(ms))
+  inc tally.calls[work]
+  if ms > MS_TASK_MOST: inc tally.over[work]
+
+
+func closed*(tally: var Tally, ms: float) =
+  ## ciska le temci poi no nu gunka poi se ralte cu pilno ke'a ne'i le pixra
+  ##   .i ri vasru lo nu denpa le bavla'i pixra .e lo nu le skami cu gunka gi'e na se ralte
+  ##   .i ki'u bo le gunka be ro klesi cu sumji le temci be le pixra
+  ##   .i va'o lo nu ro nu gunka cu zmadu `ms` kei le temci poi na se ralte cu du li 0
+  var measured = 0.0
+  for work in Work.Typing..Work.Browser: measured += float(tally.spent[work])
+  tally.spent[Work.Untimed] = float32(max(0.0, ms - measured))
+
+
 func recorded*(frames: var FrameTimes, ms: float) =
-  ## ralte pa pixra gi'e vimcu le pixra poi traji tolci'o va'o lo nu le liste cu culno
+  ## ralte pa pixra .e le gunka be ri gi'e vimcu le pixra poi traji tolci'o va'o lo nu culno
+  ##   .i le gunka be le pixra cu se fukpi ro namcu pa roi po'o gi'e se kunti
+  ##   .i ki'u bo pa nu ralte cu cupra no cnino liste to `nimCopy` toi
   if frames.count == FRAMES_WINDOW:
     let leaving = bucket(float(frames.times[frames.at]))
     dec frames.buckets[leaving]
   else: inc frames.count
   frames.times[frames.at] = float32(ms)
   inc frames.buckets[bucket(ms)]
+  frames.open.closed(ms)
+  template slot: untyped = frames.tallies[frames.at]
+  for work in Work:
+    (slot.spent[work], slot.longest[work]) = (frames.open.spent[work], frames.open.longest[work])
+    (slot.calls[work], slot.over[work]) = (frames.open.calls[work], frames.open.over[work])
+    (frames.open.spent[work], frames.open.longest[work]) = (0'f32, 0'f32)
+    (frames.open.calls[work], frames.open.over[work]) = (0'i32, 0'i32)
   frames.at = (frames.at + 1) mod FRAMES_WINDOW
 
 
@@ -136,3 +207,48 @@ func rowsLabel*(lefts, widths: openArray[float]): seq[int] =
     if row == rights.len: rights.add 0.0
     rights[row] = lefts[k] + widths[k]
     result.add row
+
+
+func added*(frames: var FrameTimes, work: Work, ms: float) =
+  ## jmina pa nu gunka be le klesi `work` be le temci `ms` le pixra poi ca fasnu
+  frames.open.added(work, ms)
+
+
+func split*(frames: FrameTimes): Split =
+  ## le gunka be ro pixra .e ro pixra poi zmadu le temci pe `RATE_LEAST` .e le traji masno pixra
+  ##   .i le liste cu kancu ro pixra pa roi po'o
+  let ms_budget = 1000.0 / RATE_LEAST
+  var slowest = -1
+  for k in 0..<frames.count:
+    let ms = float(frames.times[k])
+    for work in Work: result.every[work] += float(frames.tallies[k].spent[work])
+    if slowest < 0 or ms > float(frames.times[slowest]): slowest = k
+    if ms <= ms_budget: continue
+    inc result.count_over
+    for work in Work: result.over[work] += float(frames.tallies[k].spent[work])
+  if slowest < 0: return
+  for work in Work:
+    result.every[work] /= float(frames.count)
+    if result.count_over > 0: result.over[work] /= float(result.count_over)
+    result.slowest[work] = float(frames.tallies[slowest].spent[work])
+  result.ms_slowest = float(frames.times[slowest])
+
+
+func rows*(frames: FrameTimes): seq[Row] =
+  ## ro klesi be lo nu gunka poi fasnu ne'i le liste ta'i le porsi be le traji clani nu gunka
+  ##   .i le temci poi na se ralte cu na se liste
+  ##   .i re linji poi dunli le traji clani nu gunka cu se porsi le klesi
+  var lut_row_by_work: array[Work, Row]
+  for k in 0..<frames.count:
+    for work in Work.Typing..Work.Browser:
+      template row: untyped = lut_row_by_work[work]
+      row.calls += int(frames.tallies[k].calls[work])
+      row.longest = max(row.longest, float(frames.tallies[k].longest[work]))
+      row.over += int(frames.tallies[k].over[work])
+  for work in Work.Typing..Work.Browser:
+    if lut_row_by_work[work].calls == 0: continue
+    var row = lut_row_by_work[work]
+    row.work = work
+    var at = result.len
+    while at > 0 and result[at-1].longest < row.longest: dec at
+    result.insert(row, at)

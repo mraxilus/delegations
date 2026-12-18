@@ -475,19 +475,19 @@ proc styleOwn(node: JsObject, name: cstring): cstring {.importjs: "#.style.getPr
   ## dunda pa ckaji pe `CSS` poi le dacti po'o cu ponse ke'a gi'e na tcidu le dizlo
 proc rect(node: JsObject): JsObject {.importjs: "#.getBoundingClientRect()".}
   ## dunda le kurfa be le dacti
-proc listened(node: JsObject, name: cstring, handler: proc(event: JsObject))
+proc listenedUntimed(node: JsObject, name: cstring, handler: proc(event: JsObject))
     {.importjs: "#.addEventListener(#, #)".}
-  ## jmina pa fancu pe pa nu fasnu
+  ## jmina pa fancu pe pa nu fasnu gi'e na ralte le temci be ri to `listened` toi
 proc prevented(event: JsObject) {.importjs: "#.preventDefault()".}
   ## rivbi lo nu le papri cu gunka le nu fasnu
 proc now(): float {.importjs: "performance.now()".}
   ## dunda le ca temci to `ms` toi
-proc framed(handler: proc()): int {.importjs: "requestAnimationFrame(#)".}
-  ## gunka `handler` ca le bavla'i nu le papri cu pixra
+proc frameAsked(handler: proc()): int {.importjs: "requestAnimationFrame(#)".}
+  ## gunka `handler` ca le bavla'i nu le papri cu pixra gi'e na ralte le temci to `framed` toi
 proc unframed(id: int) {.importjs: "cancelAnimationFrame(#)".}
   ## rivbi pa nu gunka ca lo nu pixra
-proc later(handler: proc(), milliseconds: int): int {.importjs: "setTimeout(#, #)".}
-  ## gunka `handler` ba lo temci
+proc laterUntimed(handler: proc(), milliseconds: int): int {.importjs: "setTimeout(#, #)".}
+  ## gunka `handler` ba lo temci gi'e na ralte le temci to `later` toi
 proc unlater(id: int) {.importjs: "clearTimeout(#)".}
   ## rivbi pa nu gunka ba lo temci
 proc isStill(): bool {.importjs:
@@ -565,6 +565,49 @@ proc plain(event: JsObject): cstring {.importjs:
   "(function(e) { " &
   "return (e.dataTransfer && e.dataTransfer.getData('text/plain')) || e.data || ''; })(#)".}
   ## dunda le selci'a pe pa nu punji
+
+
+var  # le ralte be lo nu gunka be ro pixra to `#1489` toi
+  TIMES_FRAME: FrameTimes
+    ## le temci .e le gunka be le romoi pixra
+    ##   .i ri cenba ca ro pixra poi le liste cu kalri
+  IS_CURVE_SHOWN = false  ## le liste cu kalri
+  DEPTH_TIMED = 0  ## le klani be lo nu gunka poi ca cfari gi'e na fanmo
+  TIME_TIMED_END = 0.0  ## le temci be le romoi nu gunka poi fanmo to `ms` toi
+
+
+template timed(work: Work, body: untyped) =
+  ## gunka `body` gi'e ralte le temci be ri ta'i le klesi `work` ca lo nu le liste cu kalri po'o
+  ##   .i pa nu gunka poi pa drata nu gunka cu cfari ke'a cu zvati le klesi be le cfari
+  ##   .i ki'u bo no temci cu se kancu re roi
+  ##   .i ca lo nu le liste cu ganlo kei ti jdice pa roi po'o to `Article VII.4` toi
+  if IS_CURVE_SHOWN and DEPTH_TIMED == 0:
+    let start = now()
+    inc DEPTH_TIMED
+    try:
+      body
+    finally:
+      dec DEPTH_TIMED
+      TIME_TIMED_END = now()
+      TIMES_FRAME.added(work, TIME_TIMED_END - start)
+  else: body
+
+
+proc listened(node: JsObject, name: cstring, work: Work, handler: proc(event: JsObject)) =
+  ## jmina pa fancu pe pa nu fasnu gi'e ralte le temci be ri ta'i le klesi `work`
+  ##   .i ro fancu pe pa nu fasnu cu ponse pa klesi
+  ##   .i ki'u bo pa nu gunka poi no klesi cu ponse ke'a na ka'e se zbasu
+  node.listenedUntimed(name, proc(event: JsObject) = timed(work): handler(event))
+
+
+proc framed(work: Work, handler: proc()): int =
+  ## gunka `handler` ca le bavla'i nu le papri cu pixra gi'e ralte le temci be ri
+  frameAsked(proc() = timed(work): handler())
+
+
+proc later(work: Work, handler: proc(), milliseconds: int): int =
+  ## gunka `handler` ba lo temci gi'e ralte le temci be ri
+  laterUntimed(proc() = timed(work): handler(), milliseconds)
 
 
 
@@ -924,7 +967,7 @@ proc stepped() =
       job.paragraphsPosted(is_part = true)
       COST_PART = now() - mark
     if now() - start >= SLICE_READ:
-      discard later(stepped, 0)
+      discard later(Work.Reading, stepped, 0)
       return
 
   # benji ro ju'agri ta'i lo pagbu poi na zmadu `LENGTH_PART_MOST` to `#1457D4 a` toi
@@ -937,7 +980,7 @@ proc stepped() =
       let mark = now()
       job.paragraphsPosted(is_part = true)
       COST_PART = now() - mark
-    discard later(stepped, SLICE_WAIT)
+    discard later(Work.Reading, stepped, SLICE_WAIT)
     return
 
   # benji ro ju'agri poi na pu se benji gi'e vimcu ro ju'agri poi na zvati le selci'a
@@ -2274,7 +2317,7 @@ proc picking(view: View, node: JsObject, key: Key) =
   ## rinka lo nu pa nu samcu'a `node` cu cuxna `key`
   ##   .i le nu samcu'a cu na klama le papri
   ##   .i ki'u bo le papri cu vimcu ro cuxna va'o lo nu samcu'a lo drata be le pixra
-  node.listened("click", proc(event: JsObject) =
+  node.listened("click", Work.Controls, proc(event: JsObject) =
     discard event.stopPropagation()
     STACK.setLen 0
     view.picked(key))
@@ -2286,7 +2329,7 @@ proc rowed(view: View, row: JsObject, key: Key) =
   row.attribute("tabindex", "0")
   row.attribute("role", "button")
   view.picking(row, key)
-  row.listened("keydown", proc(event: JsObject) =
+  row.listened("keydown", Work.Controls, proc(event: JsObject) =
     let pressed = event.key.to(cstring)
     if pressed == "Enter" or pressed == " ":
       discard event.preventDefault()
@@ -2500,7 +2543,7 @@ proc acting(view: View, sheet: JsObject, key: Key) =
     shown.attribute("aria-hidden", "true")
     button.append shown
     capture action:
-      button.listened("click", proc(event: JsObject) =
+      button.listened("click", Work.Controls, proc(event: JsObject) =
         discard event.stopPropagation()
         acted(action)
         # le ctuca cu cnino gi'e vimcu le batke poi ponse le cuxna pe le skami
@@ -2520,7 +2563,7 @@ proc closing(): JsObject =
   result.attribute("aria-label", said(Caption.Close))
   result.attribute("aria-keyshortcuts", cstring(ariaKeys(Action.Close)))
   result.attribute("title", cstring(SHORTCUTS[Action.Close].shown))
-  result.listened("click", proc(event: JsObject) =
+  result.listened("click", Work.Controls, proc(event: JsObject) =
     discard event.stopPropagation()
     acted(Action.Close)
     byId("editor").focused)
@@ -2621,10 +2664,10 @@ proc faulted(view: View, index: int): JsObject =
   for button in [remove, structure]:
     button.attribute("type", "button")
     row.append button
-  remove.listened("click", proc(event: JsObject) =
+  remove.listened("click", Work.Controls, proc(event: JsObject) =
     discard event.stopPropagation()
     view.removed(index))
-  structure.listened("click", proc(event: JsObject) =
+  structure.listened("click", Work.Controls, proc(event: JsObject) =
     discard event.stopPropagation()
     shownInStructure())
   result.append row
@@ -3259,7 +3302,7 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
     for (element, row, source, goal) in row_moves:
       rowSet(element, row, source + (goal - source) * p_rows.eased)
     if is_busy:
-      view.raf = framed(frame)
+      view.raf = framed(Work.Drawing, frame)
       return
     for (element, row, _, goal) in row_moves:
       if goal == ROW: element.unstyled(cstring("--h" & $row)) else: rowSet(element, row, goal)
@@ -3275,7 +3318,7 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
     view.labels = kept
     view.is_unit_pending.setLen 0
   view.is_unit_pending = is_unit_wanted
-  view.raf = framed(frame)
+  view.raf = framed(Work.Drawing, frame)
 
 
 proc named(view: View, key: Option[Key], is_instant = false) =
@@ -3599,13 +3642,13 @@ proc unitsLoaded(view: View) =
   if found < 0: return
   view.loaded(found)
   view.shownUnits(@[found])
-  view.raf_load = framed(proc() = view.unitsLoaded)
+  view.raf_load = framed(Work.Loading, proc() = view.unitsLoaded)
 
 
 proc loadAsked(view: View) =
   ## cpedu lo nu `unitsLoaded` cu pixra lo pagbu ca le bavla'i pixra
   ##   .i pa nu cpedu po'o cu denpa ca pa pixra
-  if view.raf_load == 0: view.raf_load = framed(proc() = view.unitsLoaded)
+  if view.raf_load == 0: view.raf_load = framed(Work.Loading, proc() = view.unitsLoaded)
 
 
 proc chunked(c: int): JsObject =
@@ -4276,7 +4319,7 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
   for chunk in view.chunks: view.watcher.watched(chunk)
   # pa nu fasnu poi le pevycpu cu stali bu'u ke'a ba pa nu muvdu le papri cu cenba no da
   #   .i ku'i pa nu muvdu le pevycpu cu cuxna le valsi
-  view.box.listened("pointerover", proc(event: JsObject) =
+  view.box.listened("pointerover", Work.Pointing, proc(event: JsObject) =
     if event.isTouch: return
     let point = some((event.clientX.to(float), event.clientY.to(float)))
     if IS_SCROLLED and point == POINTER_LAST: return
@@ -4287,16 +4330,16 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
     if key != view.hovered:
       view.hovered = key
       view.highlighted(key))
-  view.box.listened("pointermove", proc(event: JsObject) =
+  view.box.listened("pointermove", Work.Pointing, proc(event: JsObject) =
     if event.isTouch: return
     let point = some((event.clientX.to(float), event.clientY.to(float)))
     if point != POINTER_LAST: (POINTER_LAST, IS_SCROLLED) = (point, false))
-  view.box.listened("pointerleave", proc(event: JsObject) =
+  view.box.listened("pointerleave", Work.Pointing, proc(event: JsObject) =
     if event.isTouch: return
     POINTER_LAST = none((float, float))
     view.hovered = none(Key)
     view.highlighted(view.clicked))
-  view.box.listened("click", proc(event: JsObject) =
+  view.box.listened("click", Work.Pointing, proc(event: JsObject) =
     let node = event.chosenNode
     if node.isNull: return
     let key = some(node.toKey)
@@ -4317,7 +4360,7 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
   #   .i ki'u bo le nu jitro cu cenba no ni ganra gi'e na rinka pa srera pe `ResizeObserver`
   view.observer = view.box.observed(proc() =
     unframed(view.raf_width)
-    view.raf_width = framed(proc() =
+    view.raf_width = framed(Work.Drawing, proc() =
       let width = int(view.box.rect.width.to(float))
       if width != view.width:
         view.width = width
@@ -4795,7 +4838,7 @@ proc paused() =
   ##   .i lo selci'a poi ca'o se ciska cu na srera to le cimoi pixra toi
   IS_PAUSED = false
   unlater(TIMER_PAUSE)
-  TIMER_PAUSE = later(proc() =
+  TIMER_PAUSE = later(Work.Drawing, proc() =
     IS_PAUSED = true
     if not CURRENT.is_moved: CURRENT.tallied, PAUSE_OPEN)
 
@@ -5048,7 +5091,7 @@ proc drawnLater() =
   ## pixra le linji ba lo nu le nu ciska cu denpa ze'a `PAUSE_DRAW`
   IS_DRAW_PENDING = true
   unlater(TIMER_DRAW)
-  TIMER_DRAW = later(drawnPending, PAUSE_DRAW)
+  TIMER_DRAW = later(Work.Drawing, drawnPending, PAUSE_DRAW)
 
 
 proc changed(text: cstring, a: int, f = -1, is_shown = false) =
@@ -5367,7 +5410,7 @@ proc viewSent() =
   ##   .i pa notci po'o cu se benji ca pa pixra
   if IS_VIEW_PENDING or WORKER.isNil: return
   IS_VIEW_PENDING = true
-  discard framed(proc() =
+  discard framed(Work.Reading, proc() =
     IS_VIEW_PENDING = false
     if not IS_BUSY or WORKER.isNil: return
     let (view, notice) = (viewShown(), emptyObject())
@@ -5402,7 +5445,7 @@ proc asked(text: cstring) =
     if not IS_BUSY: sent()
     return
   unlater(TIMER)
-  TIMER = later(proc() =
+  TIMER = later(Work.Reading, proc() =
     if not IS_WANTED: return
     IS_WANTED = false
     took(WANTED.toModelCached(IS_STRUCTURE or IS_NIF_WANTED)), PAUSE)
@@ -5420,39 +5463,40 @@ proc started*(script: cstring) =
   let worker = spawnedWorker(script, NAME_WORKER)
   if worker.isNull: return
   worker.onmessage = proc(event: JsObject) =
-    if event.data.isNull or event.data.id.isUndefined: return
-    let
-      data = event.data
-      id = data.id.to(int)
-      is_part = data.is_part.to(bool)
-    PARAGRAPHS_READ = data.reads.to(int)
+    timed(Work.Reading):
+      if event.data.isNull or event.data.id.isUndefined: return
+      let
+        data = event.data
+        id = data.id.to(int)
+        is_part = data.is_part.to(bool)
+      PARAGRAPHS_READ = data.reads.to(int)
 
-    # le papri cu cpedu le selci'a poi denpa ca lo nu le gunka cu dunda pa pagbu .a pa se spuda
-    #   .i ku'i le papri cu cpedu no da ca lo nu le gunka cu ca'o tcidu le romoi nu cpedu
-    if is_part: inc PARTS
-    else:
-      inc ANSWERS
-      if id == ASKED: IS_BUSY = false
-    if IS_WANTED and (is_part or not IS_BUSY): sent()
+      # le papri cu cpedu le selci'a poi denpa ca lo nu le gunka cu dunda pa pagbu .a pa se spuda
+      #   .i ku'i le papri cu cpedu no da ca lo nu le gunka cu ca'o tcidu le romoi nu cpedu
+      if is_part: inc PARTS
+      else:
+        inc ANSWERS
+        if id == ASKED: IS_BUSY = false
+      if IS_WANTED and (is_part or not IS_BUSY): sent()
 
-    # le papri cu jmina ro ju'agri pe le se spuda be le romoi nu cpedu po'o to `#1457D4 a` toi
-    #   .i pa se spuda be pa pu nu cpedu cu se vimcu
-    #   .i ki'u bo le pamoi pagbu be le romoi nu cpedu cu vasru ro ju'agri poi le gunka pu tcidu
-    if id != ASKED: return
-    let start = now()
-    paragraphsTaken(id, data.paragraphs.to(seq[JsObject]), data.waiting.to(int))
-    if is_part and PART_FIRST[0] < 0:
-      PART_FIRST = (PARAGRAPHS_READ, toModelJob(data.waiting.to(int)))
+      # le papri cu jmina ro ju'agri pe le se spuda be le romoi nu cpedu po'o to `#1457D4 a` toi
+      #   .i pa se spuda be pa pu nu cpedu cu se vimcu
+      #   .i ki'u bo le pamoi pagbu be le romoi nu cpedu cu vasru ro ju'agri poi le gunka pu tcidu
+      if id != ASKED: return
+      let start = now()
+      paragraphsTaken(id, data.paragraphs.to(seq[JsObject]), data.waiting.to(int))
+      if is_part and PART_FIRST[0] < 0:
+        PART_FIRST = (PARAGRAPHS_READ, toModelJob(data.waiting.to(int)))
 
-    # le papri cu benji pa notci pe `taken` le gunka ba lo nu pixra pa pagbu to `#1430` toi
-    #   .i le notci cu vasru le temci poi le nu pixra cu pilno ke'a
-    #   .i se ki'u bo le gunka cu denpa ze'a ri pu lo nu benji le bavla'i pagbu
-    if not is_part: return
-    let taken = emptyObject()
-    taken.kind = cstring("taken")
-    taken.id = id
-    taken.cost = now() - start
-    worker.postMessage(taken)
+      # le papri cu benji pa notci pe `taken` le gunka ba lo nu pixra pa pagbu to `#1430` toi
+      #   .i le notci cu vasru le temci poi le nu pixra cu pilno ke'a
+      #   .i se ki'u bo le gunka cu denpa ze'a ri pu lo nu benji le bavla'i pagbu
+      if not is_part: return
+      let taken = emptyObject()
+      taken.kind = cstring("taken")
+      taken.id = id
+      taken.cost = now() - start
+      worker.postMessage(taken)
   worker.onerror = proc(event: JsObject) =
     worker.terminate()
     if WORKER == worker:
@@ -5734,14 +5778,14 @@ proc wiredStructure() =
   let toggle = byId("show-structure")
   if toggle.isNull: return
   IS_STRUCTURE = toggle.checked.to(bool)
-  toggle.listened("change", proc(event: JsObject) =
+  toggle.listened("change", Work.Controls, proc(event: JsObject) =
     IS_STRUCTURE = event.target.checked.to(bool)
     if IS_STRUCTURE and CURRENT.nif.lengthUnits == 0: asked(CURRENT.text)
     structured())
   for tab in DOCUMENT_PAGE.queryAll("[role=tab]"):
-    tab.listened("click", proc(event: JsObject) =
+    tab.listened("click", Work.Controls, proc(event: JsObject) =
       tabbed(cstring(($event.currentTarget.id.to(cstring))[4 .. ^1])))
-    tab.listened("keydown", proc(event: JsObject) =
+    tab.listened("keydown", Work.Controls, proc(event: JsObject) =
       let
         name = event.key.to(cstring)
         tabs = DOCUMENT_PAGE.queryAll("[role=tab]")
@@ -5757,21 +5801,21 @@ proc wiredStructure() =
   # pa nu samcu'a pa tanxe cu na klama le papri
   #   .i ki'u bo le papri cu na ganlo le ctuca poi le nu samcu'a cu cuxna ke'a
   for host in [byId("view-boxes"), byId("trail")]:
-    host.listened("click", proc(event: JsObject) =
+    host.listened("click", Work.Controls, proc(event: JsObject) =
       discard event.stopPropagation()
       chosenIn(event.target))
   let boxes = byId("view-boxes")
-  boxes.listened("keydown", proc(event: JsObject) =
+  boxes.listened("keydown", Work.Controls, proc(event: JsObject) =
     let name = event.key.to(cstring)
     if name == "Enter" or name == " ":
       event.prevented
       chosenIn(event.target))
-  boxes.listened("pointerover", proc(event: JsObject) =
+  boxes.listened("pointerover", Work.Controls, proc(event: JsObject) =
     if not event.isTouch: pointed(event.target, true))
-  boxes.listened("pointerleave", proc(event: JsObject) =
+  boxes.listened("pointerleave", Work.Controls, proc(event: JsObject) =
     if not event.isTouch: pointed(nil, false))
-  boxes.listened("focusin", proc(event: JsObject) = pointed(event.target, true))
-  boxes.listened("focusout", proc(event: JsObject) = pointed(nil, false))
+  boxes.listened("focusin", Work.Controls, proc(event: JsObject) = pointed(event.target, true))
+  boxes.listened("focusout", Work.Controls, proc(event: JsObject) = pointed(nil, false))
 
 
 proc flipped(toggle: JsObject) =
@@ -5826,6 +5870,12 @@ proc shownInStructure() =
 
 #[ ni'o ni'o ni'o le liste be lo temci be lo pixra ]#
 
+func constructCaptionsWork(): array[Work, Caption] {.compileTime.} =
+  ## le cmene be ro klesi be lo nu gunka ta'i le cmene `Work` .e le cmene be le klesi
+  for work in Work: result[work] = parseEnum[Caption]("Work" & $work)
+
+
+
 const  # lo stodi pe le pixra be le liste be lo temci be lo pixra to `#1489` toi
   MS_CURVE_DRAWN = 1000.0
     ## le temci poi le papri cu denpa ke'a ba lo nu pixra le liste to `ms` toi
@@ -5841,23 +5891,30 @@ const  # lo stodi pe le pixra be le liste be lo temci be lo pixra to `#1489` toi
   COLOURS_BAND: array[Band, cstring] = [cstring("--speed-fast"), "--speed-good",
       "--speed-fair", "--speed-poor"]
     ## le cmene be le skari pe ro klesi be le sutra ne'i `pages/editor.html`
+  LUT_CAPTION_BY_WORK = constructCaptionsWork()
+    ## le cmene be ro klesi be lo nu gunka to `Caption` toi
+    ##   .i ri se jdice le cmene be le klesi ca lo nu zbasu
 
 
 var  # le liste be lo temci be lo pixra to `#1489` toi
-  TIMES_FRAME: FrameTimes
-    ## le temci be le romoi pixra
-    ##   .i ri cenba ca ro pixra poi le liste cu kalri
   SHARES_FRAME: array[BUCKETS, float]
     ## le frano be lo pixra poi zmadu ro tanxe to `curveDrawn` toi
     ##   .i ri zvati le munje
     ##   .i se ki'u bo pa nu pixra cu zbasu no cnino liste
-  IS_CURVE_SHOWN = false  ## le liste cu kalri
   IS_CURVE_LOOPED = false  ## pa nu cpedu le bavla'i pixra cu denpa
   IS_CURVE_LOG = false  ## le liste cu pilno le logji be le frano
   TIME_FRAME_LAST = -1.0  ## le temci be le prula'i pixra to `-1` va'o lo nu no pixra cu fasnu toi
   TIME_CURVE_DRAWN = 0.0  ## le temci be le romoi nu pixra le liste
+  CHANNEL_RENDER: JsObject
+    ## le benji be lo notci poi ralte le temci be lo nu le skami cu pixra to `MessageChannel` toi
+  TIME_RENDER_POSTED = -1.0
+    ## le temci be le nu benji le notci to `-1` va'o lo nu no notci cu denpa toi
+  FRAMES_RECORDED = 0  ## le klani be lo pixra poi le liste pu ralte ke'a
+  FRAME_RENDER_POSTED = 0  ## le klani be lo pixra poi pu se ralte ca lo nu benji le notci
 
 
+proc channelMade(): JsObject {.importjs: "new MessageChannel()".}
+  ## zbasu pa `MessageChannel` poi benji lo notci pa roi pa nu gunka
 proc animated(handler: proc(time: float)): int {.importjs: "requestAnimationFrame(#)".}
   ## cpedu lo nu le skami cu pilno `handler` ca le bavla'i pixra
 proc idled(handler: proc()) {.importjs: "(function(h) { if (typeof requestIdleCallback === " &
@@ -5870,6 +5927,52 @@ proc fixed(value: float, digits: int): cstring {.importjs: "#.toFixed(#)".}
   ## le lerpoi be `value` poi le klani be lo pagbu be ke'a cu du `digits`
 proc ratioPixels(): float {.importjs: "(window.devicePixelRatio || 1)".}
   ## le klani be lo pixra pagbu be le skami ca pa pixra pagbu be le papri
+
+
+proc barDrawn(row: JsObject, spent: array[Work, float]) =
+  ## ciska le ni ganra be ro pagbu be le linji `row` ta'i le gunka `spent` be ro klesi
+  ##   .i pa pagbu poi le gunka be ri du li 0 cu se mipri
+  ##   .i le namcu pe le linji cu sumji le gunka be ro klesi
+  let parts = row.queryAll(".frames-bar > i")
+  var ms = 0.0
+  for work in Work:
+    let part = parts[ord(work)]
+    ms += spent[work]
+    part.hidden = spent[work] <= 0.0
+    part.style.flexGrow = cstring($spent[work])
+    part.title = said(LUT_CAPTION_BY_WORK[work]) & ": " & spent[work].fixed(2) & " ms"
+  row.querySelector("b").textContent = ms.fixed(1) & " ms"
+
+
+proc profileDrawn() =
+  ## pixra le gunka be ro klesi be lo pixra .e le liste be lo nu gunka to `split` .e `rows` toi
+  ##   .i ti fasnu ca lo nu le liste be lo temci be lo pixra cu se pixra po'o
+  ##   .i ki'u bo ri gunka ca lo nu le liste cu kalri po'o
+  let split = TIMES_FRAME.split
+  byId("frames-every").barDrawn(split.every)
+  byId("frames-over").barDrawn(split.over)
+  byId("frames-slowest").barDrawn(split.slowest)
+  byId("frames-over-name").textContent = said(Caption.FramesOver) & " " &
+      (1000.0 / RATE_LEAST).fixed(1) & " ms · " & cstring($split.count_over)
+
+  # ro klesi be lo nu gunka poi fasnu cu ponse pa linji ta'i le porsi be le traji clani nu gunka
+  #   .i le linji poi le traji clani nu gunka be ri cu zmadu `MS_TASK_MOST` cu ponse le klesi `over`
+  let body = byId("frames-tasks").querySelector("tbody")
+  body.textContent = ""
+  for row in TIMES_FRAME.rows:
+    let line = created("tr")
+    line.attribute("data-task", cstring($row.work))
+    let name = created("td")
+    name.append spanned("span", "frames-dot")
+    name.append spanned("span", "", said(LUT_CAPTION_BY_WORK[row.work]))
+    line.append name
+    line.append spanned("td", "", cstring($row.calls))
+    line.append spanned("td", if row.longest > MS_TASK_MOST: cstring("over") else: cstring(""),
+        row.longest.fixed(1))
+    line.append spanned("td", if row.over > 0: cstring("over") else: cstring(""),
+        cstring($row.over))
+    body.append line
+  byId("frames-tasks-over").textContent = cstring("> ") & MS_TASK_MOST.fixed(0) & " ms"
 
 
 proc curveDrawn*() =
@@ -5887,6 +5990,7 @@ proc curveDrawn*() =
   discard context.setTransform(ratio, 0, 0, ratio, 0, 0)
   discard context.clearRect(0, 0, width, height)
   let count = TIMES_FRAME.sharesOver(SHARES_FRAME)
+  profileDrawn()
   if count == 0:
     byId("frames-reading").textContent = "—"
     return
@@ -5956,6 +6060,19 @@ proc curveDrawn*() =
       (if IS_CURVE_LOG: cstring(" · log") else: cstring(""))
 
 
+proc rendered(event: JsObject) =
+  ## ralte le temci be lo nu le skami cu ganra gi'e pixra ba ro nu gunka pe le pixra
+  ##   .i le notci cu se benji ca le romoi nu gunka pe le pixra
+  ##   .i ri se cpacu ba lo nu le skami cu pixra
+  ##   .i va'o lo nu pa nu gunka cu fasnu ba le nu benji kei le temci cu cfari ba ri
+  ##   .i va'o lo nu le bavla'i pixra pu fasnu kei le temci cu na se ralte
+  ##   .i ki'u bo pa pixra poi masno cu na se kancu re roi
+  ##   .i lo nu ganra poi pa nu gunka pe le papri cu rinka ke'a cu zvati le klesi be le nu gunka
+  if IS_CURVE_SHOWN and TIME_RENDER_POSTED >= 0.0 and FRAME_RENDER_POSTED == FRAMES_RECORDED:
+    TIMES_FRAME.added(Work.Browser, now() - max(TIME_RENDER_POSTED, TIME_TIMED_END))
+  TIME_RENDER_POSTED = -1.0
+
+
 proc framesRecorded(time: float) =
   ## ralte le temci be pa pixra gi'e cpedu le bavla'i pixra ca lo nu le liste cu kalri
   ##   .i ti sutra pluta ca ro pixra
@@ -5964,11 +6081,17 @@ proc framesRecorded(time: float) =
   if not IS_CURVE_SHOWN:
     IS_CURVE_LOOPED = false
     return
-  if TIME_FRAME_LAST >= 0.0: TIMES_FRAME.recorded(time - TIME_FRAME_LAST)
-  TIME_FRAME_LAST = time
-  if time - TIME_CURVE_DRAWN >= MS_CURVE_DRAWN:
-    TIME_CURVE_DRAWN = time
-    idled(curveDrawn)
+  timed(Work.Profiling):
+    if TIME_FRAME_LAST >= 0.0:
+      TIMES_FRAME.recorded(time - TIME_FRAME_LAST)
+      inc FRAMES_RECORDED
+    TIME_FRAME_LAST = time
+    if time - TIME_CURVE_DRAWN >= MS_CURVE_DRAWN:
+      TIME_CURVE_DRAWN = time
+      idled(proc() = timed(Work.Profiling): curveDrawn())
+  if TIME_RENDER_POSTED < 0.0:
+    (TIME_RENDER_POSTED, FRAME_RENDER_POSTED) = (now(), FRAMES_RECORDED)
+    CHANNEL_RENDER.port2.postMessage(0)
   discard animated(framesRecorded)
 
 
@@ -5984,10 +6107,18 @@ proc framesFlipped() =
 
 
 proc wiredFrames() =
-  ## jitro le batke poi cuxna le logji be le frano be lo pixra
+  ## jitro le batke poi cuxna le logji be le frano be lo pixra gi'e zbasu ro pagbu be ro linji
+  ##   .i ro linji be le gunka cu ponse pa pagbu ro klesi be lo nu gunka ta'i le porsi be `Work`
   let button = byId("frames-log")
   if button.isNull: return
-  button.listened("click", proc(event: JsObject) =
+  CHANNEL_RENDER = channelMade()
+  CHANNEL_RENDER.port1.onmessage = rendered
+  for bar in DOCUMENT_PAGE.queryAll("#frames .frames-bar"):
+    for work in Work:
+      let part = created("i")
+      part.attribute("data-task", cstring($work))
+      bar.append part
+  button.listened("click", Work.Profiling, proc(event: JsObject) =
     IS_CURVE_LOG = not IS_CURVE_LOG
     button.attribute("aria-pressed", if IS_CURVE_LOG: cstring("true") else: cstring("false"))
     curveDrawn())
@@ -6031,14 +6162,14 @@ proc wiredEditorPage() =
   for node in DOCUMENT_PAGE.queryAll("[data-reading]"):
     let reading = node.attributeOf("data-reading")
     capture reading:
-      node.listened("click", proc(event: JsObject) = meant(reading == "meaning"))
+      node.listened("click", Work.Controls, proc(event: JsObject) = meant(reading == "meaning"))
   for node in DOCUMENT_PAGE.queryAll("[data-language]"):
     let code = node.attributeOf("data-language")
     capture code:
-      node.listened("click", proc(event: JsObject) = spoke(toLanguage($code)))
+      node.listened("click", Work.Controls, proc(event: JsObject) = spoke(toLanguage($code)))
   # le klani be lo srera .e le batke pe le bavla'i srera cu cuxna le bavla'i srera
   for id in [cstring("count-problems"), cstring("next-problem")]:
-    byId(id).listened("click", proc(event: JsObject) =
+    byId(id).listened("click", Work.Controls, proc(event: JsObject) =
       discard event.stopPropagation()
       acted(Action.Next))
   # `aria-keyshortcuts` cu zvati le batke poi ka'e ponse le cuxna pe le skami
@@ -6201,10 +6332,10 @@ proc rowed(list: JsObject, label: cstring, state: cstring, act: proc()) : JsObje
   result.append spanned("span", "k", state).voiced
   ROWS.add act
   let at = ROWS.high
-  result.listened("click", proc(event: JsObject) =
+  result.listened("click", Work.Controls, proc(event: JsObject) =
     discard event.stopPropagation()
     ran(at))
-  result.listened("pointermove", proc(event: JsObject) =
+  result.listened("pointermove", Work.Controls, proc(event: JsObject) =
     if not event.isTouch: moved(at))
   list.append result
 
@@ -6260,10 +6391,10 @@ proc wordRowed(list: JsObject, spoken: cstring, found: Found, should_list_seen: 
   ROWS.add proc() =
     if seen.len > 0: wentTo(seen[0]) else: cardLookedUp(spoken, found, reading)
   let at = ROWS.high
-  row.listened("click", proc(event: JsObject) =
+  row.listened("click", Work.Controls, proc(event: JsObject) =
     discard event.stopPropagation()
     ran(at))
-  row.listened("pointermove", proc(event: JsObject) =
+  row.listened("pointermove", Work.Controls, proc(event: JsObject) =
     if not event.isTouch: moved(at))
   list.append row
   if not should_list_seen: return
@@ -6389,15 +6520,15 @@ proc wiredPalette() =
   ##   .i ro nu samcu'a ne'i le liste cu na klama le papri ki'u lo nu ri ganlo le karda
   let back = byId("palette-back")
   if back.isNull: return
-  byId("palette-open").listened("click", proc(event: JsObject) =
+  byId("palette-open").listened("click", Work.Controls, proc(event: JsObject) =
     discard event.stopPropagation()
     paletted(true))
-  back.listened("click", proc(event: JsObject) =
+  back.listened("click", Work.Controls, proc(event: JsObject) =
     discard event.stopPropagation()
     if event.target == back: paletted(false))
   let input = byId("palette-input")
-  input.listened("input", proc(event: JsObject) = listed(input.value.to(cstring)))
-  input.listened("keydown", proc(event: JsObject) =
+  input.listened("input", Work.Controls, proc(event: JsObject) = listed(input.value.to(cstring)))
+  input.listened("keydown", Work.Controls, proc(event: JsObject) =
     let name = event.key.to(cstring)
     if name == "ArrowDown" and ROWS.len > 0: moved((AT + 1) mod ROWS.len)
     elif name == "ArrowUp" and ROWS.len > 0: moved((AT + ROWS.len - 1) mod ROWS.len)
@@ -6424,7 +6555,7 @@ proc settled() =
 
 proc wiredEditor() =
   ## jitro ro nu cenba poi le prenu cu rinka ke'a
-  EDITOR.listened("beforeinput", proc(event: JsObject) =
+  EDITOR.listened("beforeinput", Work.Typing, proc(event: JsObject) =
     let kind = event.inputType.to(cstring)
     if kind == "insertCompositionText" or (event.isComposing.to(bool) and
         kind != "insertFromComposition"): return
@@ -6469,7 +6600,7 @@ proc wiredEditor() =
         high = if e == high: min(text.lengthUnits, high + 1) else: e
     elif kind notin [cstring("deleteByCut"), "deleteByDrag", "deleteContent"]: return
     edited(low, high, inserted.lineEnds, kind, chosen))
-  EDITOR.listened("keydown", proc(event: JsObject) =
+  EDITOR.listened("keydown", Work.Typing, proc(event: JsObject) =
     # `Alt+←` .e `Alt+→` cu muvdu le korbi fi pa valsi va'o lo nu no pagbu cu se cuxna
     #   .i ji'a go'i fi lo pagbu
     let
@@ -6496,28 +6627,28 @@ proc wiredEditor() =
     event.clipboardData.setData("text/plain", CURRENT.text.slice(low, high))
     event.prevented
     chosen
-  EDITOR.listened("copy", proc(event: JsObject) = discard event.copied)
-  EDITOR.listened("cut", proc(event: JsObject) =
+  EDITOR.listened("copy", Work.Typing, proc(event: JsObject) = discard event.copied)
+  EDITOR.listened("cut", Work.Typing, proc(event: JsObject) =
     let chosen = event.copied
     if chosen.isSome:
       let (low, high) = (min(chosen.get[0], chosen.get[1]), max(chosen.get[0], chosen.get[1]))
       edited(low, high, "", "deleteByCut", chosen))
-  EDITOR.listened("dragstart", proc(event: JsObject) = event.prevented)
-  EDITOR.listened("compositionstart", proc(event: JsObject) =
+  EDITOR.listened("dragstart", Work.Typing, proc(event: JsObject) = event.prevented)
+  EDITOR.listened("compositionstart", Work.Typing, proc(event: JsObject) =
     IS_COMPOSING = true
     let chosen = selectionOffsets()
     COMPOSED = (if chosen.isSome: some((chosen.get[0], chosen.get[1])) else: none((int, int))))
-  EDITOR.listened("compositionend", proc(event: JsObject) =
+  EDITOR.listened("compositionend", Work.Typing, proc(event: JsObject) =
     IS_COMPOSING = false
     let was = COMPOSED
     COMPOSED = none((int, int))
     adopted(if was.isSome: some((was.get[0], was.get[1], false)) else: none((int, int, bool))))
-  EDITOR.listened("input", proc(event: JsObject) =
+  EDITOR.listened("input", Work.Typing, proc(event: JsObject) =
     if IS_COMPOSING or event.isComposing.to(bool): return
     if readBack()[0] != CURRENT.text: adopted(none((int, int, bool))))
   # pa nu muvdu le papri cu vimcu le se cuxna pe le pevycpu
   #   .i se ki'u bo pa valsi poi le papri cu muvdu ke'a fi le pevycpu cu jarco no karda
-  SELF.listened("scroll", proc(event: JsObject) =
+  SELF.listened("scroll", Work.Scrolling, proc(event: JsObject) =
     IS_SCROLLED = true
     if IS_BUSY: viewSent()
     if not DRAWING.isNil: DRAWING.loadAsked
@@ -6527,24 +6658,24 @@ proc wiredEditor() =
   # pa nu cenba le ni ganra be le papri cu muvdu le valsi poi se cuxna fi lo gapru be le karda
   #   .i `reveal` pe le mumoi pixra cu go'i ji'a
   #   .i lo nu cenba poi fasnu ca pa pixra cu rinka pa nu muvdu po'o
-  SELF.listened("resize", proc(event: JsObject) =
+  SELF.listened("resize", Work.Scrolling, proc(event: JsObject) =
     unframed(RAF_REVEAL)
-    RAF_REVEAL = framed(proc() =
+    RAF_REVEAL = framed(Work.Scrolling, proc() =
       if not DRAWING.isNil and DRAWING.clicked.isSome: DRAWING.revealed(DRAWING.clicked.get)))
-  DOCUMENT_PAGE.listened("selectionchange", proc(event: JsObject) =
+  DOCUMENT_PAGE.listened("selectionchange", Work.Typing, proc(event: JsObject) =
     if not IS_COMPOSING:
       settled()
       let chosen = selectionOffsets()
       if chosen.isSome: CARET_KEPT = chosen.get[1]
       if IS_STRUCTURE and DOCUMENT_PAGE.activeElement == EDITOR: structured())
-  DOCUMENT_PAGE.listened("click", proc(event: JsObject) =
+  DOCUMENT_PAGE.listened("click", Work.Pointing, proc(event: JsObject) =
     # pa nu samcu'a ne'i le ctuca .a le stedu be le papri .a le tricu .a le liste be lo se zukte
     #     cu na vimcu le cuxna
     #   .i ki'u bo pa nu samcu'a pa batke cu simsa pa nu danre le batke pe `Alt`
     if not DRAWING.isNil and not DRAWING.box.contains(event.target).to(bool) and
         event.target.closest(".lesson, header.bar, .structure, .palette-back").isNull:
       DRAWING.closed)
-  DOCUMENT_PAGE.listened("keydown", proc(event: JsObject) =
+  DOCUMENT_PAGE.listened("keydown", Work.Controls, proc(event: JsObject) =
     if event.key.to(cstring) == "Escape" and not DRAWING.isNil:
       STACK.setLen 0
       DRAWING.closed
@@ -6589,7 +6720,7 @@ proc wiredControls() =
   for button in DOCUMENT_PAGE.queryAll("[data-sample]"):
     let sample = button.attributeOf("data-sample")
     capture sample:
-      button.listened("click", proc(event: JsObject) =
+      button.listened("click", Work.Controls, proc(event: JsObject) =
         if sample == CURRENT.text: return
         UNDO.add Edit(text: CURRENT.text, a: 0, f: 0)
         REDO.setLen 0
@@ -6618,7 +6749,7 @@ proc wiredControls() =
     button.attribute("title", work.source.to(cstring))
     chips.append button
     capture text:
-      button.listened("click", proc(event: JsObject) =
+      button.listened("click", Work.Controls, proc(event: JsObject) =
         if text == CURRENT.text: return
         UNDO.add Edit(text: CURRENT.text, a: 0, f: 0)
         REDO.setLen 0
@@ -6630,7 +6761,7 @@ proc wiredControls() =
     let toggle = byId(id)
     if toggle.isNull: continue
     capture class_name:
-      toggle.listened("change", proc(event: JsObject) =
+      toggle.listened("change", Work.Controls, proc(event: JsObject) =
         EDITOR.toggled(class_name, not event.target.checked.to(bool))
         redrawn())
 
@@ -6742,7 +6873,7 @@ proc wiredPage*() =
   wiredFrames()
   measured()
   DOCUMENT_PAGE.fonts.ready.then(proc() = measured())
-  DOCUMENT_PAGE.fonts.listened("loadingdone", proc(event: JsObject) =
+  DOCUMENT_PAGE.fonts.listened("loadingdone", Work.Drawing, proc(event: JsObject) =
     LUT_WIDTH_BY_LETTER.widthsCleared)
   drawn(cstring(SAMPLES[0][1]).toModel(true, IS_STRUCTURE), none((int, int, bool)))
 
