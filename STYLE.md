@@ -534,11 +534,12 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
     parameter, or from a call that does not take the first name, stays an alias. Where another
     name can reach the source, bind the value through a routine that returns it, since that
     return copies.
-  - A `let`, or the item of a `for`, from a global always copies. A `let` from a `var` result
-    copies too. A `let` from a `lent` result copies where its source can change, is a global, or
-    reaches the routine as a `ref`. It aliases a local, a parameter or a dereferenced `ref` that
-    does not change. Where a copy costs, read such a result inline. A `template` alias and an
-    index never copy.
+  - A `let`, or the item of a `for`, from a `let` or `var` global always copies. A `let` from a
+    `var` result copies too. A `let` from a `lent` result copies where its source can change, is
+    a global, or reaches the routine as a `ref`. It aliases a local, a parameter or a dereferenced
+    `ref` that does not change. Where a copy costs, read such a result inline. A `template` alias
+    and an index never copy.
+  - A `let`, or the item of a `for`, from a `const` never copies, since a `const` cannot change.
   - A closure copies each value of such a type that it captures, a parameter or a local, each
     time it is made. Capture the scalar fields that it reads, or an index.
   - On Nim 2.4.0 and 2.4.2, a `let` in a closure aliases a captured object that the closure then
