@@ -5314,7 +5314,7 @@ func toSubagents(entries: openArray[JsonNode]): Subagents =
       else: discard
 
 
-proc entriesTranscript(transcript: string): seq[JsonNode] =
+proc toEntries(transcript: string): seq[JsonNode] =
   ## Read each entry of transcript, which is JSON lines; line that parses as none is skipped.
   for line in transcript.splitLines:
     if line.strip.len == 0: continue
@@ -5341,7 +5341,7 @@ proc parseTurn*(transcript: string): Turn =
   ##     Window that holds no sign-off is left out.
   ##   Call whose result came back as error stays, marked failed.
   ##     So queue read that `gh` refused still counts, and send that failed carries no picture.
-  let entries = transcript.entriesTranscript
+  let entries = transcript.toEntries
   result.subagents = entries.toSubagents
   var
     start = 0
@@ -5532,7 +5532,7 @@ proc checkAgent*(
   ##   Call with no id passes, since call it would add could stand beside itself in transcript.
   ##     Stop still holds it, after it ran.
   if id.len == 0: return
-  var entries = transcript.entriesTranscript
+  var entries = transcript.toEntries
 
   # Add call as harness writes it, where transcript holds it not yet.
   var is_held = false  # Whether transcript holds call by its id.
