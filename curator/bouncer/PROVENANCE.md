@@ -169,7 +169,7 @@ missing.
 ## Open questions
 
 - Why did some builds write the name of a type as its prefix? Three probes did so, each on the
-  first build after an edit of `typeids.nim`, on a shared cache. The reviewer of #1473 saw it in
+  first build after an edit of `typeids.nim`, on a shared cache. The review of #1473 saw it in
   2 of 47 fresh builds of a caller with no edit. 22 other fresh builds wrote the declared prefix.
   - The guard in `$` stops such a build. A build that shows it again gives the case to reduce.
 
