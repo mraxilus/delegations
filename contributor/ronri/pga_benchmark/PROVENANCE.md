@@ -1060,16 +1060,17 @@ proposal names what it depends on and what its rejection blocks. Where a proposa
 another, the page names that one too, as `(through P08)`. The proposals tab of the Proposals page
 gives each proposal its standing, its claims that hold, its dependencies and what it blocks.
 
-Above the table, the tab draws the undecided proposals as a graph, in columns by depth and in rows
-by number. An arrow points from a proposal to one that it builds on, as `builds_on` reads. A decided
-proposal needs no choice, so the graph leaves it out, and the table keeps it.
+**Above the table, the tab draws the undecided proposals in waves.** Waves of proposals gives
+their layout.
 
-**The proposals tab shows each selected proposal in place,** as the Architect asked. Each box of the
-graph and each row of the table is a label of one checkbox for each proposal. A checked proposal
+**The proposals tab shows each selected proposal in place,** as the Architect asked. Each card of
+the waves and each row of the table is a label of one checkbox for each proposal. A checked proposal
 shows whole under the table, as its own page renders it, one heading level down. A close label
 deselects one, and the reset of the form clears them all. One rule for each proposal ties its labels
-to its checkbox, so the page runs no script. The cost is weight: the page carries each proposal, 4.5
-MiB against 4.3 MiB without them, by `ls -l build` on 2026-10-04.
+to its checkbox, so the page runs no script.
+
+The cost is weight: the page carries each proposal whole. On 2026-10-04 that was 4.5 MiB against
+4.3 MiB without them, by `ls -l build`, and the share of the readings now is unmeasured.
 
 **An evaluation measures a copy of the library at pin.** It copies the checkout, applies the edits
 (what the proposal depends on first, in the order of `dependencies`), and measures the copy
@@ -1290,6 +1291,67 @@ project then checks each proposal that is not frozen against that head, and upda
 Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Proposals`, `Internal: Pages`
 and `Internal: Proposal list`. They cover numbers taken twice or skipped in either block, and each
 status that freezes a proposal. They cover the page and the list row of a deferred proposal too.
+
+## Waves of proposals
+
+**The proposals tab draws the undecided proposals in waves, above its table,** as the Architect
+ruled on [the graph redesign (#1452)](https://github.com/mraxilus/delegations/issues/1452). The
+wave of a proposal is the longest chain of undecided bases under it. So a proposal can merge once
+each wave before it has merged. Each wave is a column, and its proposals stand in it in number
+order. A decided proposal needs no choice, so the figure leaves it out, and the table keeps it.
+
+A link joins a base to a proposal that builds on it. A link that a longer chain implies is left
+out, as P03 on P04, which P08 carries. At rest the figure draws no link, since the shell hides each
+piece of a link until a rule of selection shows it. A screenshot in Chromium 158 showed so on
+2026-12-18, and no test holds it.
+
+A selected proposal draws its own links solid, and the links among the proposals that it reaches
+dashed. It marks with a dashed border each proposal that it needs, and washes each one that it
+blocks. Every other card fades. One set of rules for each proposal does this through `:has()`, so
+the page runs no script.
+
+Rejected: a graph in columns by depth with each arrow drawn at rest. Its edges crossed each other
+more as proposals grew. Rejected: a dot of colour for the family of each proposal. Each proposal
+would then need a family that a person keeps by hand.
+
+**The figure has two layouts, and the shell shows one by `@media`.** Above 860 px the waves are
+columns. At 860 px and below they are bands, top to bottom, as the Progress page runs. There a
+solid link runs down a lane at the left, and a dashed link down one of three lanes at the right.
+The Architect ruled for columns and asked that the figure read on a phone. The bands are fact
+#1452D4 on #1452, which the Architect can still overturn.
+
+Each position of a card or a link is a `calc()` over the card and the gap of the shell. Heads and
+lanes keep fixed px in `waves.nim`. So the shell alone sizes the cards of both layouts, and makes
+them taller where their chips wrap. A card is 94 px high, and not 64 px, in columns at 1055 px and
+below, and in bands at 379 px and below.
+
+Costs:
+
+- The page carries each card twice, with one layout hidden. `build/proposals.html` grew from
+  6 655 536 bytes at `7f60146` to 6 796 158 bytes at `0ba20249a`, by `ls -l` on 2026-12-18.
+- A link that skips a wave runs in the gap under the row that it ends at, so it crosses no card.
+  Buses in one gap stand 6 px apart. Past five, at 1127 px and below, the outer buses reach the
+  cards, as the arithmetic of `offsetsBus` gives.
+- In bands, dashed links whose spans overlap take other lanes. Past three, they share a lane.
+- A card names its proposal by its directory, as `Basis set forms`. The whole title shows on
+  hover.
+- `drive` reads no selection. So the rules of `:has()` run untested, and a skipped test in suite
+  `Internal: Proposal list` says so.
+
+**The card that opens each proposal page draws its neighbourhood in waves,** as the Architect
+ruled on #1452. It shows the proposal, and each base and dependent one link away, in the column of
+its wave. Proposals farther fold into a dashed chip, beside the neighbour that they pass through.
+So the figure keeps about one size on each page. Each code links to its page, and the figure takes
+both layouts of the overview. A reading on the Proposals page shows it too, since a reading
+renders the page.
+
+A chip of more than two proposals lists their codes alone, so that it fits a card. Past about ten
+codes it clips, as the width of a code against the narrowest card gives (expected, unmeasured).
+`drive` says so where a page holds such a chip.
+
+Verified by `test_rga4d.nim` and the other stubs, suite `Internal: Proposal list`. It holds the
+waves and the links that it keeps, the cards of both layouts, and the neighbourhood with its
+chips. `drive` holds each card whole at each width (Render of pages).
 
 ## Notes
 
@@ -1860,8 +1922,9 @@ its formula in brown.
 
 **Every proposal page has one shape, argument first, as the Architect ordered on 2026-10-16.** A
 card opens it: what the proposal is, is for and costs, what it needs and blocks, and its verdicts.
-Then five numbered sections follow: Problem, Idea, Alternatives, Costs and Open decisions. An
-appendix holds Code and Evidence, so the reader meets the idea and its cost before what checks it.
+The card ends with the neighbourhood of the proposal, as Waves of proposals gives. Then five
+numbered sections follow: Problem, Idea, Alternatives, Costs and Open decisions. An appendix
+holds Code and Evidence, so the reader meets the idea and its cost before what checks it.
 
 **Each fact stands once.** The page generates the dependencies, the verdicts, the code and the
 measurements, so `proposal.md` restates none of them. Its summary is three labelled paragraphs,
