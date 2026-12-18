@@ -1312,13 +1312,16 @@ Every other card fades. One set of rules for each proposal does this through `:h
 runs no script.
 
 **A click on a card leaves the page still.** Each checkbox of the page has `display: none`. So a
-click on its label checks it, and moves no focus. A box that takes focus scrolls the page to itself,
-under the table. On #1481 the Architect found that a click on a card jumped down the page. In
-Chromium 158 it moved 920 px at 1280 px wide, and 1181 to 2230 px at 390 px.
+click on its label checks it, and moves no focus.
 
-The cost is that no checkbox takes focus from the keyboard. Before, each one took focus, but at
-opacity 0 a reader saw none. Rejected: a fixed position for each checkbox. Chromium 158 then
-scrolled the page at 390 px to 0 or 10 px from its top, as if the box stood there.
+The cost is that a reader on the keyboard can select no proposal, on the waves or in the table. A
+label takes no focus, and the one focusable part of a card is the link of its citation, which leaves
+the page.
+
+Rejected: a checkbox at opacity 0. It takes focus, and Chromium 158 scrolls the page to it, under
+the table. It scrolls 920 px at 1280 px wide, and 1181 to 2230 px at 390 px. Rejected: a fixed
+position for each checkbox. Chromium 158 then scrolls the page at 390 px to 0 or 10 px from its top,
+as if the box stood there. Probes by hand gave each figure on 2026-12-18.
 
 Rejected: dashed links among the proposals that a selected one reaches. In columns they ran in the
 same gaps as its own links, and in bands down three lanes beside them. A selection showed 3 to 27 of
@@ -1638,13 +1641,18 @@ that mutation.
 **A click on a card of the waves leaves the page still, and draws the links of that card alone.**
 The Architect found both faults on #1481. After the read of cards, the harness clicks each card of
 `.waves` that selects, on each tab. It clicks at the widest and the narrowest width that it reads.
-It clicks with the mouse near the inner corner of the card, clear of the link of its citation, as a
-reader does. The box then clears, and the page scrolls back, before the next card.
 
-The links that a selection shows change with the layout of the waves alone, and not with the width
-inside a layout. The widest width lays the waves out as columns, and the narrowest as bands
-(`widthsPicked` of `render.nim`). A layout that a new `@media` rule adds between them goes
-unclicked.
+It clicks with the mouse, as a reader does. The click lands 6 px inside the bottom right corner of
+the card, clear of the link of its citation. The box then clears, and the page scrolls back, before
+the next card.
+
+The links that a selection shows change with the layout of the waves alone. A read at all five
+widths at `6518adf4a` gave each card one count at 1128, 1056 and 861 px. It gave each card one count
+at 380 and 320 px. A box with `display: none` takes no focus at any width, since no `@media` rule
+changes it. So the widest width, in columns, and the narrowest, in bands, stand for the rest.
+
+Test `cards are clicked at widest and narrowest width read, one in each layout of waves` holds the
+two widths. A layout that a new `@media` rule adds between them goes unclicked.
 
 The harness writes each card whose click scrolls the page by more than 0.5 px into
 `build/picked.json`. It also writes each card whose selection shows a piece of a link of other cards
@@ -1666,27 +1674,31 @@ of a link that names no card, and the card `hiding` has no rule for its own piec
 its fault at each width that the harness clicks at. The card `kept` must raise nothing. Each box but
 the far one has `display: none`, as the shell gives it.
 
-Verified by `drive` in Chromium 158.0.8127.88 on 2026-12-18, with the read at all five widths.
-Before the fix of the scroll, the read raised each of the 14 cards at each width, each 897 to 2482
-px. Before the fix of the links, it raised 13 cards at each width, each with 3 to 27 pieces of other
-links. After both fixes, no page raised a card. The control raised its three faults at each width,
-and the card `kept` raised none. The read at two widths raised the same three faults of the control
-at both, and nothing on a page.
+Verified by `koch check` at `ae890c7`, in Chromium 158.0.8127.88 on 2026-12-18. Its `drive` clicked
+each card at 1128 and 320 px, and no page raised one. The control raised its three faults at both
+widths, and the card `kept` raised none.
+
+The read finds each fault that it holds, at five widths too. At `55037a6b9`, which keeps each
+checkbox at opacity 0, it raises each of the 14 cards at each width, 897 to 2482 px. At `6518adf4a`,
+which keeps the dashed links, it raises 13 cards at each width, with 3 to 27 pieces of other links.
+Each ran through `drive` on 2026-12-18.
 
 Costs: the read of blocks and the collector read one viewport, the default of Playwright. So a
 string, a stack or a block that `@media` changes at another width is unread there. The harness
 compares no two blocks that stand side by side, as the columns of a grid do. A card behind a closed
-reading draws no box, so the read of cards skips it, and the page of its proposal holds it.
+reading draws no box, so the read of cards skips it, and the page of its proposal holds it. The read
+of clicks clicks no row of the table, so a scroll from a row goes unread.
 
 The read of clicks adds about 24 s to a run of the harness. A run took 48.6 to 49.4 s with it, and
-24.3 to 25.8 s without it. At all five widths it added about 55 s, at 79.1 to 81.7 s a run. Three
-alternating runs of each read the same pages, by the wall clock, on the machine below, on
-2026-12-18.
+24.3 to 25.8 s without it. At all five widths it added about 55 s: a run took 79.1 to 81.7 s with
+it, and 24.4 to 24.9 s without it. Three alternating runs of each read the same pages, by the wall
+clock, on 2026-12-18. They ran in Chromium 158.0.8127.88 on `linux amd64, 4 cores`, a Xeon of family
+6 model 207.
 
-Each click restyles the Proposals page, of 61 489 elements. A profile at 1128 px gave about 460 ms
-of each click to the first read of style after it. The likely cause is that each rule of selection
-is `body:has()`, so a change of one box restyles the whole page (expected, unmeasured). A reader
-pays that restyle on each click too (expected; unmeasured on a phone).
+A profile at 1128 px timed about 460 ms for each click, in the first read of style after it. The
+profile was `prof.js` in scratch, in Chromium 158 on 2026-12-18. The page holds 61 489 elements. The
+likely cause is that each rule of selection is `body:has()`, so a change of one box restyles the
+whole page (expected, unmeasured). The cost of a click to a reader is unmeasured.
 
 The read of cards adds about 5.5 s to a run of the harness. The harness of `7f60146`, with no read
 of cards, took 21.3 to 22.2 s a run, and that of `59953e5a0` took 26.9 to 28.4 s. Three
