@@ -87,6 +87,7 @@ suite "Article VI":
     check found(first & "##     (" & span & "),\n" & last).len == 0  # bracket around it
     check found(first & "##     see " & span & "\n" & last) == @[(1, 4, "3")]  # word beside it
     check found(first & "##     see " & url & "\n" & last) == @[(1, 4, "3")]
+    check found(first & "##     " & url & " here\n" & last) == @[(1, 4, "3")]  # word after URL
     check found(first & "##     " & span & " and " & span & "\n" & last) == @[(1, 4, "3")]
       # two spans
     check found(first & "##     word word\n##     " & span & "\n" & last) == @[(1, 4, "3")]
