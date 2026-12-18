@@ -1,6 +1,6 @@
 ## Replicate Article VI.2: sentence of comment takes at most two lines, as Architect ruled (#1490).
 ##   Each line keeps bound of 100 characters, which `line-width` checks (X.1).
-##   Line holding code string alone counts not, as code string counted not for old bound (#1272).
+##   Line holding code string alone counts not (`D1 b` of #1272).
 ##   Rule reports, and fixes nothing.
 
 {.experimental: "strictFuncs".}
@@ -58,6 +58,10 @@ suite "Article VI":
       # line that ends sentence
     check found(first & "##     word word. Word word\n" & last).len == 0
       # mark inside line: 2 lines each, line 2 in both
+    check found(first & "##     word word\n##     word. Word word.\n") == @[(1, 4, "3")]
+      # line of its end counts, though next sentence shares it (`D2 a` of #1490)
+    check found(first & "##     word. Word word\n##     word word\n" & last) == @[(2, 14, "3")]
+      # sentence opening on second line takes it
     check found(first & "##     word word. 12 word\n" & last).len == 0  # digit opens sentence
     check found(first.replace("word\n", "word:\n") & "##     word word word\n" & last).len == 0
       # list opener
@@ -71,8 +75,8 @@ suite "Article VI":
 
 
   test "VI.2 line holding code string alone counts as no line of sentence":
-    # Old bound let one code string make sentence long (`D1 b` of #1272), and this keeps that.
-    #   Domain: span and URL alone, with brackets and marks, and beside word.
+    # Ruling `D1 b` of #1272: code string alone stands aside, as wide token does for line (X.1).
+    #   Domain: span and URL alone, with brackets, quotes and marks, beside word, first and last.
     const
       first = "## Word word word word\n"
       last = "##     word word word.\n"
@@ -89,6 +93,13 @@ suite "Article VI":
       # three lines of prose
     check found(first & "##     " & span[0..^2] & "\n" & last) == @[(1, 4, "3")]
       # unclosed span
+    check found(first & "##     ``" & "c".repeat(78) & "``\n" & last).len == 0  # run of backticks
+    check found(first & "##     \"" & span & "\",\n" & last).len == 0  # quotes around it
+    check found(first & "##     see:" & url & "\n" & last) == @[(1, 4, "3")]
+      # word glued before URL
+    check found("## - " & span & "\n##     word word\n" & last).len == 0
+      # first line, after bullet marker
+    check found(first & "##     word word\n##     " & span & ".\n").len == 0  # last line
 
 
   test "VI.2 line holding no prose joins no sentence":
