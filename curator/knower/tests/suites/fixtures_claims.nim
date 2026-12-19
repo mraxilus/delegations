@@ -14,7 +14,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, strutils]
-import ../../src/claims_log
+import ../../src/knower/claims_log
 
 
 const RESULTS_LOGGED* = [

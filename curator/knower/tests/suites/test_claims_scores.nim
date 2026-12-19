@@ -17,8 +17,10 @@
 {.experimental: "strictFuncs".}
 
 import std/[math, options, os, osproc, sequtils, strutils, tables, tempfiles, unittest]
-import ../../src/[claims_log, claims_map, claims_scores, findings_log, hooks, sums_exact]
-import ./[fixtures, fixtures_claims]
+import ../../../audit/src/[findings_log, hooks, sums_exact]
+import ../../../audit/tests/suites/fixtures
+import ../../src/knower/[claims_log, claims_map, claims_scores]
+import ./fixtures_claims
 
 
 const  #  TODO: Document.

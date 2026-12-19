@@ -12,8 +12,9 @@
 import std/[json, options, os, osproc, sequtils, sets, streams, strformat, strutils, tables,
   tempfiles, unicode]
 import std/unittest
-import ../../src/[claims_log, claims_map, commits, hooks, sums_exact]
-import ./fixtures
+import ../../../audit/src/[commits, hooks, sums_exact]
+import ../../../audit/tests/suites/fixtures
+import ../../src/knower/[claims_log, claims_map]
 
 
 const  #  TODO: Document.
@@ -346,7 +347,7 @@ proc protoc(verb, input: string): tuple[output: string, code: int] =
   ##   Input is small, so writing all of it first fills no pipe.
   let process = startProcess(
     "protoc",
-    currentSourcePath().parentDir / "../../src",
+    currentSourcePath().parentDir / "../../src/knower",
     [verb & "=claims.Log", "claims.proto"],
     options = {poUsePath, poStdErrToStdOut},
   )
@@ -1133,7 +1134,7 @@ suite "Log of claims":
 
 
   test "reader knows each field of schema, and no field that schema lacks":
-    let schema = readFile(currentSourcePath().parentDir / "../../src/claims.proto")
+    let schema = readFile(currentSourcePath().parentDir / "../../src/knower/claims.proto")
     check schema.fieldsMessage("Claim") == @FIELDS_CLAIM
     check "reserved " & FIELDS_CLAIM_EARLIER.mapIt("\"" & it & "\"").join(", ") & ";" in schema
     check schema.fieldsMessage("Number") == @FIELDS_NUMBER
@@ -1264,7 +1265,7 @@ suite "Log of claims":
     removeDir(root)
 
 
-  test "driver of audit declares `protoc` that suite reads log with":
+  test "driver of knower declares `protoc` that suite reads log with":
     let (output, code) = execCmdEx(
       "nim r --hints:off tools/build.nim system",
       workingDir = currentSourcePath().parentDir / "../..",
@@ -1817,7 +1818,7 @@ suite "Log of claims":
     #   Domain: no file; branch of each role, of other contributor, and checkout outside grammar.
     #     Rows of three projects, so count of each branch reads which it takes.
     let
-      waiting = "/home/x/.cache/koch/claims/waiting.txtpb"
+      waiting = "x/.cache/koch/claims/waiting.txtpb"
       text = HEADER_LOG & ["curator", "curator/knoller", PROJECT].mapIt(it.rowsProject).join
     check checkWaiting("", waiting, "curator/claims-log").len == 0
     const others = [
@@ -1845,7 +1846,7 @@ suite "Log of claims":
       object_new = "1111111111111111111111111111111111111111"
       object_none = "0000000000000000000000000000000000000000"
     let
-      waiting = "/home/x/.cache/koch/claims/waiting.txtpb"
+      waiting = "x/.cache/koch/claims/waiting.txtpb"
       input = [
         &"refs/heads/curator/claims-log {object_new} refs/heads/curator/claims-log {object_none}",
         &"refs/heads/{BRANCH} {object_new} refs/heads/{BRANCH} {object_none}",

@@ -4,7 +4,8 @@
 
 import std/[algorithm, json, options, os, osproc, sequtils, strutils, tempfiles, unittest]
 import ../../src/[findings, findings_log, hooks, lags, markdown, tree]
-import ./[fixtures, fixtures_claims]
+import ../../../knower/tests/suites/fixtures_claims
+import ./fixtures
 
 
 const  #  TODO: Document.

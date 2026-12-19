@@ -92,9 +92,6 @@ import ./curator/audit/src/[
   assets,
   audit,
   base,
-  claims_log,
-  claims_prior,
-  claims_scores,
   commits,
   domains,
   findings,
@@ -116,6 +113,7 @@ import ./curator/audit/src/[
 ]
 import ./curator/crier/src/crier
 import ./curator/knoller/src/knoller
+import ./curator/knower/src/knower
 
 
 const USAGE = """
