@@ -3141,8 +3141,12 @@ harness, and `@playwright/test` 1.66.1 drives Chromium. Both are Microsoft's, un
 reaches. The `license` field of each entry in `package-lock.json` gives these licences, and the
 licences of what they bring.
 
-Each version was the latest on 2026-12-19, and `npm audit` found no advisory. The major version of
-`@types/node` is 22, the major version of node here, so it types no call that this node lacks.
+`@playwright/test` and `typescript` were the latest releases on 2026-12-19, and `npm audit` found no
+advisory. `@types/node` 22.20.8 is the latest of major version 22, and its latest release is
+26.6.12. It stays on 22, the major version of node v22.23.5 in the container of this delegate, so it
+types no call that this node lacks. The runner takes node from its image, and nothing pins it.
+Cost: each run of `koch advisories` names `@types/node` as behind its latest release, and fails
+nothing.
 
 **Chromium is the one that Playwright pins, unless `DANCE_CHROMIUM` names one.** `package-lock.json`
 pins `@playwright/test`, and that version pins the revision of the browser. `drive` fetches it with
@@ -3162,7 +3166,8 @@ of a probe that imports each Nim copy on the other backend, with Nim 2.4.0, on 2
 **`types` compiles this driver, and the project code that it imports, on the compiler of koch.**
 The runner builds koch on 2.4.4 (`NIM_VERSION` in `.github/workflows/check.yml`), and the pin of
 this project is 2.4.4 too. So one compiler builds the driver, the tests and the pages. Where the
-two pins part again, the driver and the code that it imports compile on both.
+two pins part again, the driver and the code that it imports must compile on both. That is
+intended, and `koch check` then shows whether it holds.
 
 ## Mirror twins
 
@@ -3667,6 +3672,11 @@ is 0.2 s for `test_suites.nim` and 0.004 s for `test_rigid.nim`.
   on 2026-12-11, and asked all 534 jobs. A second run at `2adb28474`, beside another record on the
   same machine, took 51 min 44 s and 100 min 15 s of user time. Neither is a pair with 21 min 42 s,
   since the machine and its load differ. So the saving of the change is unmeasured.
+- `tools/build.nim record` on Nim 2.4.4, with the shown way of the rig planned alone. It took 31 min
+  46 s of wall time and 115 min 23 s of user time, at `aa1618064`. It ran on four cores of a 2.1 GHz
+  Xeon, on 2026-12-19, and asked all 534 jobs. An install of npm, a run of `tsc` and a download of
+  Chromium ran beside it in its first minutes. It is no pair with the run on 2.4.0 above, since the
+  load differs.
 - `design/record`, rig and modelled alone, with each still planned by the plain cost: 6.3 h on
   four cores on 2026-10-03 (Kept answers).
 - `tools/build.nim verdicts`, with its readings kept: 2.8 s to 3.9 s after a change to words,
@@ -4410,8 +4420,8 @@ project moves its pin to each patch release of that series, as `GUIDE.md`, Toolc
 
 On 2.4.4, every test file passes, verified 2026-12-19 by `nim r koch test` of this project. Each
 recording that `tools/build.nim record` writes on 2.4.4 equals its copy from 2.4.0, once each line
-that holds `"stamp"` is dropped. So the move changes no figure of the simulation. That record took
-31 min 46 s and 115 min 23 s of user time, on four cores, at `aa1618064`, on 2026-12-19.
+that holds `"stamp"` is dropped. So the move changes no figure of the simulation. Figures gives the
+time of that record.
 
 The pages that 2.4.4 builds are those of 2.4.0, verified 2026-12-19 by a comparison of two builds
 of `pages`. `design/reference.html` and `app/index.html` are byte for byte the same. The scripts
