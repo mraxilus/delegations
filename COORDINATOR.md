@@ -362,6 +362,7 @@ Its parts come in this order, and a section with nothing in it says `None.`:
 **Give a group in full where the Architect asks for it.** A pick of one group asks for that
 group, and a request for the next group asks for the first group that waits. A request for all
 groups asks for each group that waits, in one message. Then you sign off, after the last group.
+The skill `groups` points here.
 
 - Each group in full opens with its bold line and sentences, as your last sign-off gave them.
 - Then the whole card of each decision in the group follows, word for word, as the sign-off of
