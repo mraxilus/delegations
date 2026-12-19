@@ -34,8 +34,9 @@
 ##   Two types that declare one prefix fail build at second, naming first (`typeid` macro, #1521D1).
 ##     Macro keeps each prefix with type that declared it, in table at build time.
 ##     Cost: it holds within one program alone; two programs that share prefix can write one file.
-##     Trap: declaration that Nim read twice would refuse itself; none did in suite, cyclic import
-##         among them.
+##     Second read of one place passes, since Nim reads body of generic again for each instance.
+##       Cost: two types that one template declares in two blocks share place, so both pass.
+##     Cost: `compiles` keeps prefix that its probe declared, so later type of it fails build.
 ##   Rules of text read prefix as text (`toText`, `reading`), so suite drives them over any prefix.
 ##   Text is read once (`reading`), and first rule it breaks is named, in order of `Flaw`.
 ##     Characters of suffix are read before its length, as each case of `invalid.yml` names cause.
@@ -177,12 +178,17 @@ func toDeclaration(definition: NimNode): Declaration =
   ## Read name of type and its place in source, as `User` and `users.nim(3, 6)`.
   ##   Name stands under pragma and export marker where they stand.
   ##   Place is place of name, column counted from 1, as error of Nim counts it.
+  ##   Name is name as written, without backticks or mark that template adds (`gensym`).
   var name = definition[0]
   if name.kind == nnkPragmaExpr: name = name[0]
   if name.kind == nnkPostfix: name = name[1]
   let info = name.lineInfoObj
+  var text_name = ""
+  if name.kind == nnkAccQuoted:
+    for part in name: text_name.add $part
+  else: text_name = $name
   Declaration(
-    name: name.repr,
+    name: text_name,
     place: info.filename & "(" & $info.line & ", " & $(info.column + 1) & ")"
   )
 
@@ -215,10 +221,11 @@ macro typeid*(text: string, definition: untyped): untyped =
       "TypeID prefix must be a string literal or a constant, as `{.typeid: \"user\".}`."
     elif value.flawPrefix.isSome:
       "TypeID prefix `" & value & "` is not valid: " & value.explain(value.flawPrefix.get)
-    elif value in LUT_DECLARATION_BY_PREFIX:
+    elif value in LUT_DECLARATION_BY_PREFIX and
+        LUT_DECLARATION_BY_PREFIX[value].place != definition.toDeclaration.place:
       let first = LUT_DECLARATION_BY_PREFIX[value]
-      "TypeID prefix `" & value & "` belongs to type `" & first.name & "` at " & first.place &
-        " already, so a reader cannot tell the IDs of the two types apart. Declare " &
+      "TypeID prefix `" & value & "` belongs to type `" & first.name & "` at `" & first.place &
+        "` already, so a reader cannot tell the IDs of the two types apart. Declare " &
         "another prefix for type `" & definition.toDeclaration.name & "`."
     else: ""
   if reason.len > 0:
