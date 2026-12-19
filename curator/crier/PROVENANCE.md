@@ -157,6 +157,8 @@ Architect ruled it on 2026-12-19, on #1016 (D3 b).
   each language, so crier would repeat that lookup for one tool.
 - Cost: a finding holds the words of one language. A switch of language builds each finding again.
 - Cost: a tool that wants words as data asks for the catalog on an issue of crier first.
+- Cost: where a catalog comes, ricysoho moves its words into it, a second change of its words.
+- Guaranteed by the type: `Notice.summary` is a `string`, so no key reaches the renderer.
 
 **A finding marks each span beside its primary span, with a broken dim marker and a label.**
 `spans_secondary` holds each `Span`, with its column, its width and its label. The primary span
@@ -213,7 +215,7 @@ count after the summary, dim, as `bridi-tail (43 word classes)`.
 - The line form keeps `expect` as the summary, and gives no items. The ruling lists them on a page
   or under `--verbose`, and the design of ricysoho on #1124 gives none in its line.
 - Cost: a noun holds two numbers, as English counts. A language with more numbers waits for the
-  catalog of messages.
+  catalog, so for a second tool that needs one.
 - Cost: a tool that reads the line form gets the summary alone.
 - Cost: the list joins items with `, `, so an item that holds `, ` reads as two items there.
 - Verified by `suites/test_report.nim`: the count in each number, each color, the line form, and
