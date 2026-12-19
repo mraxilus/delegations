@@ -471,7 +471,12 @@ proc runHook(root, event, input: string): int =
     let
       data = input.parseJson
       session = data{"session_id"}.getStr
-      context = [contextPrompt(data{"prompt"}.getStr), session.readReminders, session.takeNotice]
+      at = now().utc.format("HH:mm")  # Time of message, from which coordinator counts mark 🆕.
+      context = [
+        contextPrompt(data{"prompt"}.getStr, is_coordinator, at),
+        session.readReminders,
+        session.takeNotice,
+      ]
         .filterIt(it.len > 0)
         .join("\n")
     if context.len == 0: return 0
@@ -503,6 +508,7 @@ proc runHook(root, event, input: string): int =
     #   Log of conversation gives findings and kinds after compaction too (#1300).
     #     It does so since summary can drop them.
     #   Harness without hooks sends no input, so reads none.
+    #   Key of role names coordinator, whose file of role is read in place of one of branch.
     let
       is_detached_main = root.isDetachedMain
       record = pathRecord(branch_root, is_detached_main)
@@ -511,7 +517,7 @@ proc runHook(root, event, input: string): int =
         except JsonParsingError, ValueError: ""
     echo contextStart(
       branch_root,
-      readPrompt(root, branch_root, is_detached_main),
+      readPrompt(root, branch_root, is_detached_main, is_coordinator),
       readFile(root / "CONTRIBUTOR.md"),
       "## Carry the unchecked list in the open",
       if record.len > 0 and fileExists(root / record): readFile(root / record) else: "",
@@ -519,6 +525,7 @@ proc runHook(root, event, input: string): int =
       notices,
       rates,
       is_detached_main,
+      is_coordinator,
     )
     if reminders.len > 0: echo reminders
     0

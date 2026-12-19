@@ -57,7 +57,10 @@
 ##       It prints carried list, and that log (`readReminders`), too.
 ##       It reads checkout detached at commit of `main` as curator root (#1246).
 ##       It reads rest branch as role of its project (#1248).
+##       It reads key of role of coordinator, then names its file and queue (#1525).
+##         Checkout detached at `main` with no key names verb that sets key.
 ##     `prompt` reads each message of Architect, and that log.
+##       For coordinator, it gives time of message, from which mark 🆕 counts (#1525).
 ##     `send` refuses wake of next read less than 1 min or more than 2 weeks away (`checkWake`).
 ##       For coordinator, it refuses session that names no project or issue, and message that
 ##           links no comment and names no decision (`checkSendCoordinator`, #1525).
@@ -77,6 +80,7 @@
 ##     `start` names `/sync` and `/triage`.
 ##     `edit` names `/propose-term` and `/record`.
 ##     `prompt` names `/rule`, `/triage`, `/merged` and `/refresh`.
+##       It names `/groups`, and `/triage all` in place of `/triage`, to coordinator alone.
 ##   Line is hint, never refusal.
 ##   `gh api` in Bash posts as GitHub tools do.
 ##     So `bash` reads each `gh api` write, and maps it to tool whose rules it shares.
@@ -400,6 +404,9 @@ const  #  TODO: Document.
   INITIATION_HUMAN = "human_request"
     ## Name initiation of wake that person asked for, which is no read of `/poll`.
   FILE_COORDINATOR = "COORDINATOR.md"  ## Name file of role of coordinator, which key names.
+  COMMAND_ROLE = "nim r koch role coordinator"  ## Spell command that sets key of coordinator.
+  COMMAND_QUEUE = "gh issue list --label architect --state open"
+    ## Spell command that reads queue of coordinator, which `isQueueRead` takes.
   MARK_NEW = "🆕"  ## Mark item new since last message of Architect, in coordinator sign-off.
   WORD_GROUP = "Group "  ## Open bold line of group of decisions, before its number.
   PARTS_COORDINATOR = [
@@ -556,6 +563,17 @@ const  #  TODO: Document.
   ]
     ## List phrases of message of Architect that asks where work stands, or what delegate owes.
   WORD_MERGED = "merged"  ## Spell word of message of Architect that reports merge.
+  LINE_TIME* = "This message arrived at $1 UTC. Where the Architect wrote it, each mark 🆕 of " &
+    "your next sign-off counts from it (COORDINATOR.md, Markers)."
+    ## Spell line `prompt` adds for coordinator, with time of message for `$1`.
+  LINE_TRIAGE_ALL* = "The skill /triage all reads every delegate before you answer " &
+    "(COORDINATOR.md, Output contract)."
+    ## Spell line `prompt` adds for coordinator where message asks for status, or to triage.
+  WORD_TRIAGE = "triage"  ## Spell word of message that asks coordinator to triage.
+  LINE_GROUPS* = "The skill /groups gives the next group, or each group, in full " &
+    "(COORDINATOR.md, Your sign-off)."
+    ## Spell line `prompt` adds for coordinator where message asks for group.
+  WORDS_GROUP = ["group", "groups"]  ## Spell words of message that ask coordinator for group.
   LINE_REFRESH* = "The skill /refresh reads each file of the charter whole before you answer."
     ## Spell line `prompt` adds where message asks delegate to read charter again.
   PHRASES_REFRESH = ["reread", "re read", "rereading", "re reading", "refresh"]
@@ -3769,6 +3787,7 @@ func contextStart*(
   lags: openArray[string] = [];
   rates: openArray[string] = [];
   is_detached_main = false;
+  is_coordinator = false;
 ): string =
   ## Compose text `start` adds to context.
   ##   Text gives role, read order, grammar warning and drift.
@@ -3793,23 +3812,38 @@ func contextStart*(
   ##     Delegate reads its headings, then each section work touches, and Open questions
   ##         (GUIDE.md).
   ##       Line each heading opens on lets it read that section alone.
+  ##   Key of role that names coordinator gives its role, its read order and read of its queue
+  ##       (#1525).
+  ##     Coordinator holds no record and carries no rule, so neither prints.
+  ##     Checkout detached at `main` with no key names verb that sets it.
   let
     parsed = parseBranchStart(branch, is_detached_main)
     path_record = pathRecord(branch, is_detached_main)
   var lines: seq[string]
-  if parsed.isNone:
+  if is_coordinator:
+    lines.add "Role: " & COORDINATOR & ", from key `" & KEY_ROLE_GIT & "` of this clone " &
+      "(COORDINATOR.md, Hooks)."
+    lines.add ""
+    lines.add "Read first, from `" & FILE_COORDINATOR & "`:"
+    lines.add prompt.section(HEADING_READ).strip
+    lines.add ""
+    lines.add "Read queue of label `" & LABEL_QUEUE_COORDINATOR & "` first: `" & COMMAND_QUEUE &
+      "` (COORDINATOR.md, The queue)."
+  elif parsed.isNone:
     lines.add "Branch `" & branch & "` is outside grammar; push to `curator/<name>`, " &
       "`curator/<project>/<name>` or `contributor/<domain>/<project>/<name>` (AGENTS.md)."
   elif is_detached_main:
     lines.add "Role: " & parsed.get.nameRole & ", on checkout detached at commit of `main`, as " &
       "root curator keeps it (CURATOR.md, Branch and commits); delegate whose opening prompt " &
       "names other role follows that prompt."
+    lines.add "Coordinator sets its role for hooks first: `" & COMMAND_ROLE &
+      "` (COORDINATOR.md, Hooks)."
   elif branch.parseBranch.isNone:
     lines.add "Role: " & parsed.get.nameRole & ", on rest branch `" & branch & "`, which takes " &
       "no work; leave it before first work: `" & branch.stepLeave & "` (`/merged`)."
   else:
     lines.add "Role: " & parsed.get.nameRole & ", on branch `" & branch & "`."
-  if parsed.isSome:
+  if parsed.isSome and not is_coordinator:
     lines.add ""
     lines.add "Read first, from `" & pathPrompt(branch, is_detached_main) & "`:"
     lines.add prompt.section(HEADING_READ).strip
@@ -3825,7 +3859,7 @@ func contextStart*(
     for line in rates: lines.add "  " & line
   lines.add "Turn that pushed or posted ends with `" & HEADING_SIGNOFF & "` once done, " &
     "blocked or waiting, else with line `" & LABEL_WORKING & "` (GUIDE.md, Output contract)."
-  if record.len > 0 and path_record.len > 0:
+  if record.len > 0 and path_record.len > 0 and not is_coordinator:
     lines.add ""
     lines.add "Record `" & path_record & "`: read each section that your work touches, and " &
       "Open questions, from line where its heading opens (GUIDE.md, How to build on a project)."
@@ -3833,6 +3867,7 @@ func contextStart*(
     for part in record.sections:
       if part.heading.len > 0: lines.add $line & ": " & part.heading
       line += part.text.count('\n')
+  if is_coordinator: return lines.join("\n")
   lines.add ""
   lines.add heading_carried
   lines.add contributor.section(heading_carried).strip
@@ -4083,20 +4118,28 @@ func textArchitect(e: JsonNode): string =
   content.getElems.filterIt(it{"type"}.getStr == "text").mapIt(it{"text"}.getStr).join("\n")
 
 
-func contextPrompt*(message: string): string =
+func contextPrompt*(message: string; is_coordinator = false; at = ""): string =
   ## Compose lines naming each skill whose moment message of Architect holds; empty where none.
   ##   Phrase matches whole words, so `status` matches `status?` and never `statuses`.
   ##   Line is hint and refuses nothing, so word that matches by chance costs one line read.
   ##   Notice of harness opens with tag, as `<task-notification>` does, and Architect asked
   ##     nothing in it, so it takes no line.
+  ##   Coordinator takes time `at` of message, from which mark 🆕 counts (#1525).
+  ##     It takes `/groups` where message asks for group, and `/triage all` where it asks for
+  ##         status, as row 17 of #1525 rules.
+  ##     Cost: wake whose text opens with no tag takes time too, as hook tells it from no message.
   if message.strip.startsWith('<'): return ""
   let
     words = message.wordsPrompt
     text = " " & words.join(" ") & " "
   var lines: seq[string]
+  if is_coordinator and at.len > 0: lines.add LINE_TIME.replace("$1", at)
   if words.isRuling: lines.add LINE_RULE
   if " " & WORD_MERGED & " " in text: lines.add LINE_MERGED
-  if PHRASES_STATUS.anyIt(" " & it & " " in text): lines.add LINE_TRIAGE
+  if is_coordinator and (PHRASES_STATUS.anyIt(" " & it & " " in text) or WORD_TRIAGE in words):
+    lines.add LINE_TRIAGE_ALL
+  elif PHRASES_STATUS.anyIt(" " & it & " " in text): lines.add LINE_TRIAGE
+  if is_coordinator and WORDS_GROUP.anyIt(it in words): lines.add LINE_GROUPS
   if PHRASES_REFRESH.anyIt(" " & it & " " in text) or ("read" in words and "again" in words):
     lines.add LINE_REFRESH
   lines.join("\n")

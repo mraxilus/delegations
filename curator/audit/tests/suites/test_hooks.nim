@@ -2758,6 +2758,50 @@ suite "Hooks":
     check findingsRoleGit("contributor/ronri/pga_benchmark", ["curator/x"]).len == 2
 
 
+  test "start prints role, read order and queue of coordinator that key of role names (#1525)":
+    # Section `Hooks` of final text of #1525: `start` prints role, read order of `COORDINATOR.md`,
+    #     and command that reads queue; detached checkout with no key names verb that sets key.
+    #   Domain: key set, detached checkout with no key, and branch of grammar.
+    let root = repoTemp()
+    defer: removeDir(root)
+    const
+      heading = "## Read first, in this order"  # `HEADING_READ` of `prompts.nim`
+      coordinator = "# Coordinator\n\n" & heading & "\n\n1. Constitution.\n\n## Brief\n\nGo.\n"
+    writeFile(root / "COORDINATOR.md", coordinator)
+    check readPrompt(root, "HEAD", is_detached_main = true, is_coordinator = true) == coordinator
+    let text = contextStart("HEAD", coordinator, "## List\n\n1. one\n", "## List",
+      "## Build\n", @[], is_detached_main = true, is_coordinator = true)
+    check text.startsWith("Role: coordinator, from key `delegations.role` of this clone")
+    check "\n\nRead first, from `COORDINATOR.md`:\n1. Constitution.\n\n" in text
+    check "`gh issue list --label architect --state open`" in text
+    check "Record" notin text and "## List" notin text  # no record, and no carried rule
+    let reads = Call(name: "Bash", command: "gh issue list --label architect --state open")
+    check checkSignoffRead(SIGNOFF_COORDINATOR, [reads], COORDINATOR).len == 0  # command reads
+
+    # Name verb that sets key where detached checkout lacks it, and nowhere else.
+    check "`nim r koch role coordinator`" in contextStart("HEAD", coordinator, "## List\n",
+      "## List", "", @[], is_detached_main = true)
+    check "koch role" notin contextStart(BRANCH, "", "## List\n", "## List", "", @[])
+
+
+  test "prompt gives coordinator time of message, `/groups` and `/triage all` (#1525)":
+    # Section `Hooks` of final text, ruling on `/groups`, and row 17 of corrections of #1525.
+    #   Domain: coordinator and delegate, ask for group, for status, to triage, and notice.
+    let timed = contextPrompt("Next group, please.", is_coordinator = true, at = "18:11")
+    check timed.splitLines[0] == "This message arrived at 18:11 UTC. Where the Architect wrote " &
+      "it, each mark 🆕 of your next sign-off counts from it (COORDINATOR.md, Markers)."
+    check LINE_GROUPS in timed
+    for asking in ["Give me all groups", "group 2", "next group"]:
+      check LINE_GROUPS in contextPrompt(asking, is_coordinator = true)
+      check LINE_GROUPS notin contextPrompt(asking)  # skill of coordinator alone
+    for asking in ["status", "triage", "Triage all, please", "what is the merge order"]:
+      let lines = contextPrompt(asking, is_coordinator = true)
+      check LINE_TRIAGE_ALL in lines and LINE_TRIAGE notin lines
+    check LINE_TRIAGE in contextPrompt("status") and LINE_TRIAGE_ALL notin contextPrompt("status")
+    check contextPrompt("triage").len == 0  # delegate keeps phrases it had
+    check contextPrompt("<task-notification>x</task-notification>", true, "18:11").len == 0
+
+
   test "transcript parse finds calls since last message of person":
     const transcript =
       "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"do it\"}]}}\n" &
