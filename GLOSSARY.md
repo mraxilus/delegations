@@ -57,7 +57,7 @@ The role that works in one project under `contributor/`, and nowhere else.
 _Avoid_: developer, worker, author
 
 **Coordinator**:
-The role that starts delegates, carries the words of the Architect to their issues, and
+The role that starts delegates, relays the rulings of the Architect to them, and
 presents to the Architect what waits on them. It decides nothing, holds no branch, and writes
 no file. At most one root coordinator works at a time, beside any coordinator of an effort that
 spans several contributor projects.
@@ -181,9 +181,9 @@ The moment when a delegate ends. It posts the carried list in full, and what is 
 _Avoid_: end of session, wrap-up, sign-off
 
 **Brief**:
-The issue, and the one chat message that points at it, that start a delegate. It quotes the
-words of the Architect, and names the role, the branch, and each default that the coordinator
-chose.
+The issue, and the one chat message that points at it, that start a delegate. The issue says in
+other words what the Architect asked, and the message may give the exact words. Both name the
+role, the branch, and each default that the coordinator chose.
 _Avoid_: assignment, task, ticket
 
 **Digest**:
