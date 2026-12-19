@@ -282,8 +282,10 @@ type  #  TODO: Document.
     results*: seq[string]
       ## List text of each tool result since last message of Architect, as coordinator relays it.
       ##   Each string its JSON holds follows it, so text that JSON escapes reads as written.
+      ##   Empty for other role, whose checks read none.
     texts*: seq[tuple[text: string, calls: int]]
       ## List text of each assistant message of turn, with count of calls of turn before it.
+      ##   Empty for other role, whose checks read none.
     paths_read*: seq[string]
       ## List path of each call of Read in whole transcript, in normal form, as picture sent asks.
 
@@ -4340,8 +4342,10 @@ proc leavesJson*(text: string): seq[string] =
     else: discard
 
 
-proc parseTurn*(transcript: string): Turn =
+proc parseTurn*(transcript: string; is_coordinator = false): Turn =
   ## Read tool calls since last message person wrote, and text of last assistant message.
+  ##   Read result of each call and each text of turn only for coordinator, which relays them.
+  ##     No check of other role reads either, and each result reads through `leavesJson`.
   ##   Read each earlier sign-off too: since last message of Architect, and before it by window.
   ##   Read each ruling of Architect on decision of sign-off too, as pick (`rulingsIn`, #1435).
   ##   Transcript is JSON lines.
@@ -4397,14 +4401,14 @@ proc parseTurn*(transcript: string): Turn =
         result.skills.add text[MARK_SKILL.len .. ^1].splitLines[0].strip.lastPathPart
 
   # Read id of each call whose result came back as error, so failed send carries no picture.
-  #   Read text of each result since message of Architect too, as coordinator relays it.
+  #   Read text of each result since message of Architect too, where coordinator relays it.
   var failed: seq[string]
   for i, e in entries:
     if e{"type"}.getStr != "user": continue
     for item in e{"message", "content"}.getElems:
       if item{"type"}.getStr != "tool_result": continue
       if item{"is_error"}.getBool: failed.add item{"tool_use_id"}.getStr
-      if i < opened: continue
+      if i < opened or not is_coordinator: continue
       let content = item{"content"}
       if content != nil and content.kind == JString: result.results.add content.getStr.leavesJson
       elif content != nil and content.kind == JArray:
@@ -4458,7 +4462,7 @@ proc parseTurn*(transcript: string): Turn =
     let joined = text.join("\n")
     if i >= start:
       (result.text, at_message) = (joined, i)
-      result.texts.add (text: joined, calls: calls_before)
+      if is_coordinator: result.texts.add (text: joined, calls: calls_before)
     if HEADING_SIGNOFF in joined: texts.add (at: i, text: joined)
 
   # Sort each earlier sign-off into last window, or into window it sits in before that one.

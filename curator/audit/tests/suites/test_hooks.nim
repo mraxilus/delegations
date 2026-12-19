@@ -1147,9 +1147,9 @@ suite "Hooks":
       path = directory / "log.jsonl"
       asked = lineUser("Status?", "human")
       posted = linesCall("gh api repos/o/r/issues/5/comments -F body=@x.md")
-      unread = (asked & posted & lineSaid(SIGNOFF_COORDINATOR)).parseTurn
+      unread = (asked & posted & lineSaid(SIGNOFF_COORDINATOR)).parseTurn(is_coordinator = true)
       read = (asked & linesCall("gh issue list -l architect") & posted &
-        lineSaid(SIGNOFF_COORDINATOR)).parseTurn
+        lineSaid(SIGNOFF_COORDINATOR)).parseTurn(is_coordinator = true)
       refused = verdictStop(unread, "HEAD", path, "t1", [], [], [], false, is_coordinator = true)
     check "labelled `architect`" in refused  # coordinator reads its queue before sign-off
     check verdictStop(read, "HEAD", path, "t2", [], [], [], false, is_coordinator = true) == ""
@@ -1222,8 +1222,10 @@ suite "Hooks":
       asked = lineUser("Go on.", "human")
       sent = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use",
         "id": "toolu_s", "name": "SendUserFile", "input": {"files": ["/r/a.png"]}}]}}) & "\n"
-      before = (asked & lineAssistant(update) & sent & lineSaid("Sent.")).parseTurn
-      after = (asked & sent & lineAssistant(update) & lineSaid("Sent.")).parseTurn
+      before = (asked & lineAssistant(update) & sent & lineSaid("Sent."))
+        .parseTurn(is_coordinator = true)
+      after = (asked & sent & lineAssistant(update) & lineSaid("Sent."))
+        .parseTurn(is_coordinator = true)
     check before.texts.mapIt(it.calls) == @[0, 1] and before.calls[0].files == @["/r/a.png"]
     check checkPicturesUpdate(before).len == 0
     check checkPicturesUpdate(after).mapIt(it.rule) == @["koch.live-update"]
@@ -1309,10 +1311,11 @@ suite "Hooks":
       asked = lineUser("Status?", "human")
       read = linesCall("gh issue list -l architect")
       wrong = SIGNOFF_COORDINATOR.replace("| 18:20 |", "| at 18:20 |")
-      turn = (asked & read & lineSaid(wrong)).parseTurn
+      turn = (asked & read & lineSaid(wrong)).parseTurn(is_coordinator = true)
     check verdictStop(turn, "HEAD", path, "t1", [], [], [], false, is_coordinator = true) == ""
     check "koch.coordinator-sign-off" in readFile(path)
-    let pushed = (asked & read & linesCall("git push") & lineSaid("Pushed.\n")).parseTurn
+    let pushed = (asked & read & linesCall("git push") & lineSaid("Pushed.\n"))
+      .parseTurn(is_coordinator = true)
     check verdictStop(pushed, "HEAD", path, "t2", [], [], [], false, is_coordinator = true)
       .startsWith("Close this turn")
 
@@ -1321,11 +1324,16 @@ suite "Hooks":
     # Case as found: critic of #1525 saw `parseTurn` read text of each tool result through
     #     `leavesJson`, and each text of turn, at each stop of each role.
     #   Only checks of coordinator read them, so that work had no reader (Article VII.3).
-    #   Domain: turn with result and texts, read for other role; rest of turn still reads.
-    let turn = (lineUser("Go on.", "human") & lineAssistant("Reading.") &
-      linesCall("gh api repos/o/r/issues/5") & lineSaid("Done.")).parseTurn
+    #   Domain: turn with result and texts, read for other role and for coordinator; rest of turn.
+    let
+      transcript = lineUser("Go on.", "human") & lineAssistant("Reading.") &
+        linesCall("gh api repos/o/r/issues/5") & lineSaid("Done.")
+      turn = transcript.parseTurn
+      relayed = transcript.parseTurn(is_coordinator = true)
     check turn.results.len == 0 and turn.texts.len == 0
     check turn.text == "Done." and turn.calls.len == 1
+    check relayed.results == @["ok"] and relayed.texts.mapIt(it.text) == @["Reading.", "Done."]
+    check relayed.text == turn.text and relayed.calls == turn.calls
 
 
   test "sign-off that names picture follows file sent in its turn (D2 a on #1196)":

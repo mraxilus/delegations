@@ -324,9 +324,10 @@ proc runHook(root, event, input: string): int =
   ##     Unread transcript passes call, since `stop` still holds it after it ran.
   ##   Key of role of clone names coordinator, which holds no branch (`readRoleGit`, #1525).
   ##     Each hook then holds act that coordinator does not do, and refuses no other role for it.
+  ##     `edit` reads no key, since no rule of coordinator binds what it returns.
   let
     branch_root = root.branch
-    is_coordinator = root.readRoleGit == COORDINATOR
+    is_coordinator = event != "edit" and root.readRoleGit == COORDINATOR  # `edit` reads no role.
   case event
   of "path", "bash", "body", "edit", "stop", "agent", "send":
     let
@@ -426,7 +427,7 @@ proc runHook(root, event, input: string): int =
       #   Turn of skill `refresh` reads each file whole (`findingsRefresh`).
       #   Blocks of subagents hold at end of every model turn, for kinds root names now.
       let
-        turn = readFile(data{"transcript_path"}.getStr).parseTurn
+        turn = readFile(data{"transcript_path"}.getStr).parseTurn(is_coordinator)
         kinds = readKinds(root)
         terms = termsBranch(root, branch_root)
         is_reply = data{"stop_hook_active"}.getBool
