@@ -313,10 +313,9 @@ its row, which only the baseline score charges. Verified by `suites/test_claims_
 
 **The table of levels of `start` reads the last 150 judgements of each kind (#1533).** #1051D1 a
 rules a window in place of a decay of the prior. `talliesRecent` walks back from the latest row of
-each kind, by day, delegate, call and position, as the map of forms orders them. It stops at the
-150th judgement that the delegate marked, and keeps each row after it. The window is
-`JUDGEMENTS_WINDOW`, the window of the table of forms, so one constant names one span of recent
-claims.
+each kind, by day, delegate, call, and position as an integer. It stops at the 150th judgement that
+the delegate marked, and keeps each row after it. The window is `JUDGEMENTS_WINDOW`, the window of
+the table of forms, so one constant names one span of recent claims.
 
 - Reason: on #1191, the gap of held over stated was +0.66 log odds up to 2026-11-29, and +0.19
   after it. So the claims before that day pull the arrows toward a bias that delegates no longer
@@ -324,17 +323,23 @@ claims.
   `reviewer`. A window of 300 still reaches the builder claims of 2026-11-21. Each other kind holds
   fewer than 150, so it reads each claim.
 - The mark of a doubted claim comes from its whole log before the window cuts, so the window moves
-  no mark. A number or a mark of the resolver stays where it stands after the cut, and goes where it
-  stands before it.
-- A kind whose rows hold fewer than 150 judgements also reads each tally of its prior, since a
-  prior keeps no day. Cost: a roll then changes the table where a kind held more than 150 in all
-  and its rows hold fewer after the roll. Where each kind holds 150 in its rows, or no more in all,
-  the table reads the same after a roll.
+  no mark. A number or a mark of the resolver after the cut stays, and one before it goes. A kind
+  of no more than 150 judgements in its rows keeps each row, a number before its first included.
+- The prior of a kind counts only where its judgements and those of the rows hold no more than 150.
+  A prior keeps no day, so the window cannot cut it, and the table never reads past the window.
+- So a kind of no more than 150 judgements in all reads the same after a roll. Cost: a kind of more
+  can change at a roll, since the rows that a roll keeps or drops move its cut. A kind whose rows
+  hold fewer than 150 and whose prior passes the window reads its rows alone.
 - Cost: each level holds fewer claims, so its band is wider and its arrow rarer. The verb `figures`
   still reads each claim and each prior.
-- Verified by `suites/test_claims_scores.nim`: a judgement and a number before the window count in
-  no cell, in any order of rows. A kind that holds the window in its rows drops its prior, and a
-  kind of fewer judgements reads its prior whole.
+- Verified by `suites/test_claims_scores.nim`, against tallies that the test keeps by hand. Rows
+  before the 150th judgement count in no cell, in each order, and each mark comes from the whole
+  log. A kind of exactly 150 keeps a number before its first judgement. A prior counts where it fits
+  the window, and not where it passes it. Each of four faults put into `talliesRecent` on purpose
+  fails the suite: a walk that counts each row, or the resolver, a window that drops each number,
+  and no keep of the rows before the first judgement.
+- The random law of the roll in `suites/test_claims_prior.nim` reads the window too. Its logs of
+  150 rows over four kinds never pass the window, so it holds kinds of no more than 150 alone.
 
 **`start` and `koch figures` print the spread of each kind after its base rates (#1179).** It gives
 the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. It reads
