@@ -194,6 +194,9 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that key of role names coordinator alone, set in clone that holds no branch of role.
   ActCoordinator = "coordinator act"
     ## Ask that coordinator does no act that COORDINATOR.md, What you may do, refuses it.
+  SendCoordinator = "coordinator send"
+    ## Ask that message coordinator sends links its comment, and session names project and issue.
+  GapPoll = "poll gap"  ## Ask that wake of next read lies between 1 min and 2 weeks away.
   ClaimsWaiting = "claims waiting"
     ## Ask that no row of log of claims waits outside tree while branch that can take it pushes.
 

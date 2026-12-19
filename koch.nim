@@ -328,7 +328,7 @@ proc runHook(root, event, input: string): int =
     branch_root = root.branch
     is_coordinator = root.readRoleGit == COORDINATOR
   case event
-  of "path", "bash", "body", "edit", "stop", "agent":
+  of "path", "bash", "body", "edit", "stop", "agent", "send":
     let
       data = input.parseJson
       tool = data{"tool_name"}.getStr
@@ -368,6 +368,11 @@ proc runHook(root, event, input: string): int =
       refuse(
         checkAgent(transcript, data{"tool_use_id"}.getStr, data{"tool_input"}, readKinds(root)), 2
       )
+    of "send":
+      # Wake of `/poll` binds each role; message and session bind coordinator alone (#1525).
+      var found = checkWake(tool, data{"tool_input"}, getTime())
+      if is_coordinator: found.add checkSendCoordinator(tool, data{"tool_input"})
+      refuse(found, 2)
     of "body":
       # Act of coordinator reads before post, since merge, close and label carry no body.
       var found =

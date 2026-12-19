@@ -50,6 +50,9 @@
 ##       It reads checkout detached at commit of `main` as curator root (#1246).
 ##       It reads rest branch as role of its project (#1248).
 ##     `prompt` reads each message of Architect, and that log.
+##     `send` refuses wake of next read less than 1 min or more than 2 weeks away (`checkWake`).
+##       For coordinator, it refuses session that names no project or issue, and message that
+##           links no comment and names no decision (`checkSendCoordinator`, #1525).
 ##     `push` and `msg` serve git hooks, and `msg` refuses commit where `bash` does.
 ##       Both refuse clone of coordinator, which makes no commit or push (#1525).
 ##   Each finding hook names prints in line form of renderer, help last (`toLine`).
@@ -167,7 +170,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, json, math, options, os, sequtils, strutils, tables, uri]
+import std/[algorithm, json, math, options, os, sequtils, strutils, tables, times, uri]
 from ../../knoller/src/knoller/chain import FILE_LOCK
 import ../../knower/src/knower/blocks
 from ../../knower/src/knower/claims_log import OptionChoice, Pick
@@ -367,6 +370,17 @@ const  #  TODO: Document.
     ## List flags of `git config` that write, whatever else command names.
   COMMANDS_WRITE_CONFIG = ["edit", "remove-section", "rename-section", "set", "unset"]
     ## List subcommands of `git config` that write, in form of git 2.46 onward.
+  OPENING_SESSION = "https://claude.ai/code/session_"  ## Open address of thread of session.
+  OPENING_GITHUB = "https://github.com/"  ## Open address of item on GitHub, before its owner.
+  MARK_COMMENT = "#issuecomment-"  ## Join address of item to id of its comment.
+  TOOL_SEND_MESSAGE = "send_message"  ## Name tool that sends message to other session.
+  TOOL_SESSION = "create_session"  ## Name tool that starts session with its brief.
+  TOOL_WAKE = "send_later"  ## Name tool that arms wake of this session, as `/poll` does.
+  GAP_POLL_MIN = 1
+    ## Bound minutes between two reads from below (GUIDE.md, section `The sign-off`).
+  GAP_POLL_MAX = 14 * 24 * 60  ## Bound minutes between two reads from above, i.e. 2 weeks.
+  INITIATION_HUMAN = "human_request"
+    ## Name initiation of wake that person asked for, which is no read of `/poll`.
   KEY_ROLE_GIT* = "delegations.role"
     ## Name key of local config of git that names role of clone, where no branch names it.
     ##   Coordinator alone sets it (`writeRoleGit`), as each other role reads role of its branch.
@@ -1289,7 +1303,7 @@ proc checkPosts*(
 func checkLabelsCoordinator(added, removed: openArray[string]; got: string): seq[Finding] =
   ## Report label coordinator adds as `coordinator`, or removes but `architect`.
   ##   Coordinator removes `architect` alone, since role label names whose work item is.
-  ##     So it stays (COORDINATOR.md, The queue).
+  ##     So it stays (COORDINATOR.md, section `The queue`).
   for label in added:
     if label != COORDINATOR: continue
     result.add refusalCoordinator(
@@ -1375,8 +1389,9 @@ func checkGhCoordinator(words: openArray[Word]): seq[Finding] =
       got,
     )
   elif verb == "edit":
-    var (added, removed) = (newSeq[string](), newSeq[string]())
-    var i = 3
+    var
+      (added, removed) = (newSeq[string](), newSeq[string]())
+      i = 3  # Word read next, past `gh`, noun and verb.
     while i < words.len:
       var (flag, value) = (words[i].text, "")
       if '=' in flag: (flag, value) = (flag.split('=', 1)[0], flag.split('=', 1)[1])
@@ -3914,3 +3929,99 @@ proc checkAgent*(
   # Report that call alone, with help that names way out.
   result = entries.toSubagents.checkPredictions(kinds, id)
   for f in result.mitems: f.help = HELP_AGENT
+
+
+func nameToolMcp(tool: string): string =
+  ## Read name of tool of MCP server after its last `__`, as `send_message` of
+  ##   `mcp__claude-code-remote__send_message`; whole name where none.
+  let at = tool.rfind("__")
+  if at < 0: tool else: tool[at + 2 .. ^1]
+
+
+func isLinkingItem(text, kind: string; is_comment = false): bool =
+  ## Decide whether text links item of kind on GitHub, as `issues` or `pull`.
+  ##   Link is `https://github.com/<owner>/<repo>/<kind>/<n>`, with id of comment after it where
+  ##       `is_comment`.
+  var at = text.find(OPENING_GITHUB)
+  while at >= 0:
+    let parts = text[at + OPENING_GITHUB.len .. ^1].split('/', 3)
+    if parts.len == 4 and parts[2] == kind:
+      let (number, stop) = parts[3].numberAt(0)
+      if number > 0 and (not is_comment or parts[3].continuesWith(MARK_COMMENT, stop)): return true
+    at = text.find(OPENING_GITHUB, at + 1)
+  false
+
+
+func checkSendCoordinator*(tool: string; input: JsonNode): seq[Finding] =
+  ## Report message or session of coordinator that its rules refuse (COORDINATOR.md, Hooks).
+  ##   Session takes title of role string of project, colon and title, and brief linking issue.
+  ##     Role string is no `coordinator`, since coordinator starts no thread of its own.
+  ##   Message links comment that states instruction, posted before it.
+  ##     COORDINATOR.md, section `After the brief`, gives rule.
+  ##     Message naming decision is answer or ask for explanation, which needs no comment.
+  ##       Text before #1525D2 asked comment of each, and ruling there drops it for answer.
+  ##   Cost: instruction that names decision passes unread.
+  let name = tool.nameToolMcp
+  if name == TOOL_SESSION:
+    let
+      title = input{"title"}.getStr
+      role = title.split(": ", 1)[0]
+    if not (": " in title and role.isStringRole and role != COORDINATOR):
+      result.add finding(
+        "",
+        0,
+        Check.SendCoordinator,
+        "Coordinator names thread by role string of project it starts, colon and title of pull " &
+          "request, and starts no thread of its own (COORDINATOR.md, Start a delegate); got `" &
+          title.shortened & "`.",
+      )
+    if not input{"prompt"}.getStr.isLinkingItem("issues"):
+      result.add finding(
+        "",
+        0,
+        Check.SendCoordinator,
+        "Brief of coordinator links issue that carries work (COORDINATOR.md, Start a delegate); " &
+          "got `" & input{"prompt"}.getStr.shortened & "`.",
+        help = "link `https://github.com/<owner>/<repo>/issues/<n>` in brief",
+      )
+  elif name == TOOL_SEND_MESSAGE:
+    let text = input{"message"}.getStr
+    if text.isLinkingItem("issues", is_comment = true) or
+        text.isLinkingItem("pull", is_comment = true) or text.namesDecision.len > 0:
+      return
+    result.add finding(
+      "",
+      0,
+      Check.SendCoordinator,
+      "Coordinator sends instruction after comment that states it on issue of brief, and links " &
+        "that comment (COORDINATOR.md, After the brief); got `" & text.shortened & "`.",
+      help = "post comment first and link it, or name decision that message answers",
+    )
+
+
+proc checkWake*(tool: string; input: JsonNode; now: Time): seq[Finding] =
+  ## Report wake of next read that lies less than 1 min or more than 2 weeks away.
+  ##   Proc, since `parse` of `times` and zone it reads into are effects to compiler.
+  ##   Rule of `/poll` binds each role (GUIDE.md, section `The sign-off`).
+  ##   Wake person asked for is no read, so it passes (`INITIATION_HUMAN`).
+  ##   Time `at` reads in form of RFC 3339 alone; time in named zone passes unread.
+  ##     Cost: zone in brackets needs table of zones, which standard library lacks.
+  if tool.nameToolMcp != TOOL_WAKE or input{"initiation"}.getStr == INITIATION_HUMAN: return
+  var minutes = none(int)  # Gap from now to wake; none where it does not read.
+  if input{"delay_minutes"} != nil: minutes = some(input{"delay_minutes"}.getInt)
+  else:
+    for form in ["yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd'T'HH:mm:sszzz"]:
+      try:
+        minutes = some(int((input{"at"}.getStr.parse(form, utc()).toTime - now).inMinutes))
+        break
+      except TimeParseError: discard
+  if minutes.isNone or minutes.get in GAP_POLL_MIN .. GAP_POLL_MAX: return
+  @[finding(
+    "",
+    0,
+    Check.GapPoll,
+    "Wake of next read lies between " & $GAP_POLL_MIN & " min and 2 weeks away (GUIDE.md, The " &
+      "sign-off); got `" & $minutes.get & " min`.",
+    help = "arm wake inside both bounds, or set `initiation` to `" & INITIATION_HUMAN &
+      "` where person asked for it",
+  )]

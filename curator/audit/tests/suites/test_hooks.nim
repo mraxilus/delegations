@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, options, os, osproc, sequtils, strutils, tempfiles, unittest]
+import std/[json, options, os, osproc, sequtils, strutils, tempfiles, times, unittest]
 import ../../../knower/src/knower/blocks
 from ../../../knower/src/knower/claims_log import OptionChoice, Pick
 import ../../../knower/tests/suites/fixtures_blocks
@@ -621,6 +621,49 @@ suite "Hooks":
     writeFile(directory / "open.json", $(%*{"state": "open"}))
     check checkPostsCoordinator(repo & "issues/5 -X PATCH --input close.json", directory).len == 1
     check checkPostsCoordinator(repo & "issues/5 -X PATCH --input open.json", directory).len == 0
+
+
+  test "coordinator starts session of project with its issue, and sends after comment (#1525)":
+    # Rows 1 and 2 of corrections of #1525, `send` of its final text, and ruling `#1525D2 a`.
+    #   Domain: title of each role, none and own; brief with and without issue; message with
+    #       comment, decision, or neither; tool of other name.
+    const
+      session = "mcp__claude-code-remote__create_session"
+      message = "mcp__claude-code-remote__send_message"
+      issue = "Brief on https://github.com/mraxilus/delegations/issues/1525 for this work."
+      comment = "https://github.com/mraxilus/delegations/issues/1525#issuecomment-7871585478"
+    for title in ["curator: fix(audit): read the role line", "curator/assayer: feat(assayer): x",
+        "contributor/ronri/pga_benchmark: feat(pga_benchmark): add gap list"]:
+      check checkSendCoordinator(session, %*{"title": title, "prompt": issue}).len == 0
+    for title in ["coordinator: read the threads", "reviewer: read #1536", "fix(audit): x", ""]:
+      check checkSendCoordinator(session, %*{"title": title, "prompt": issue})
+        .mapIt(it.rule) == @["koch.coordinator-send"]
+    for prompt in ["Do the work of #1525.", "See https://github.com/o/r/pull/5.", ""]:
+      check checkSendCoordinator(session, %*{"title": "curator: x", "prompt": prompt}).len == 1
+    for text in ["Stop now, as " & comment & " says.", "#1525D2 a, at 17:33 UTC.",
+        "Explain D4 of your sign-off.", "As https://github.com/o/r/pull/5#issuecomment-1 asks."]:
+      check checkSendCoordinator(message, %*{"message": text}).len == 0
+    for text in ["Stop now.", "See https://github.com/o/r/issues/5.", ""]:
+      check checkSendCoordinator(message, %*{"message": text}).len == 1
+    check checkSendCoordinator("mcp__claude-code-remote__send_later", %*{"message": "x"}).len == 0
+
+
+  test "wake of next read lies between 1 min and 2 weeks away, unless person asked for it":
+    # Ruling on timing of `/poll` of #1525: gap between two reads is 1 min to 2 weeks.
+    #   Domain: each bound and one past it, time of RFC 3339 and of named zone, wake person
+    #       asked for, and tool of other name.
+    const wake = "mcp__claude-code-remote__send_later"
+    let now = "2026-12-19T18:00:00Z".parse("yyyy-MM-dd'T'HH:mm:ss'Z'", utc()).toTime
+    for minutes in [1, 9, 20160]:
+      check checkWake(wake, %*{"delay_minutes": minutes}, now).len == 0
+    for minutes in [0, -5, 20161]:
+      check checkWake(wake, %*{"delay_minutes": minutes}, now).mapIt(it.rule) == @["koch.poll-gap"]
+    check checkWake(wake, %*{"at": "2026-12-19T18:30:00Z"}, now).len == 0
+    check checkWake(wake, %*{"at": "2027-01-05T18:00:00Z"}, now).len == 1  # 17 days
+    check checkWake(wake, %*{"at": "2026-12-19T19:30:00+01:00"}, now).len == 0  # 30 min
+    check checkWake(wake, %*{"at": "2027-02-01T09:00:00[Europe/Berlin]"}, now).len == 0  # unread
+    check checkWake(wake, %*{"delay_minutes": 40000, "initiation": "human_request"}, now).len == 0
+    check checkWake("mcp__x__send_message", %*{"delay_minutes": 0}, now).len == 0
 
 
   test "write without body is no post, so label-only update passes unread":
