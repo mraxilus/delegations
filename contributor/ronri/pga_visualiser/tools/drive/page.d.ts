@@ -162,7 +162,7 @@ declare const written_tasks: Uint8Array;
 /** Own time of largest script of each slot. */
 declare const history_script_largest: Float64Array;
 
-/** Name of largest script of each slot, by its event, its call or its kind. */
+/** Name of largest script of each slot, by its listener's target and event, call or kind. */
 declare const history_script_largest_name: string[];
 
 /** Start of slot frame ring has open, where its next entries land. */

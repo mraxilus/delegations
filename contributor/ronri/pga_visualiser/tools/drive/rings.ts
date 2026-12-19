@@ -135,7 +135,7 @@ export async function driveRings(page: Page): Promise<void> {
     refreshDiagnostics();
     const held = read();
     history_script_largest[at_slow] = 4;
-    history_script_largest_name[at_slow] = 'pointerdown';
+    history_script_largest_name[at_slow] = 'CANVAS#gl pointerdown';
     refreshDiagnostics();
     return { unheard, quiet, held, named: read() };
   });
@@ -145,7 +145,8 @@ export async function driveRings(page: Page): Promise<void> {
       slowest.quiet === '30.0 ms / 7.0 (ui 6.0) · 23.0 (render 3.0, tasks <50)' &&
       slowest.held === '30.0 ms / 7.0 (ui 6.0) · 23.0 (render 3.0, tasks 20.0, script 5.0)' &&
       slowest.named ===
-        '30.0 ms / 7.0 (ui 6.0) · 23.0 (render 3.0, tasks 20.0, script 5.0, pointerdown 4.0)',
+        '30.0 ms / 7.0 (ui 6.0) · 23.0 (render 3.0, tasks 20.0, script 5.0,'
+          + ' CANVAS#gl pointerdown 4.0)',
     `the rows read "${slowest.unheard}", "${slowest.quiet}", "${slowest.held}"`
       + ` and "${slowest.named}"`,
   );
@@ -169,8 +170,9 @@ export async function driveRings(page: Page): Promise<void> {
     `the open slot holds ${landed.toFixed(3)} ms of a 60 ms task`,
   );
 
-  // Each kind of invoker that `nameScript` reads, in strings Chromium 153 gives, one entry at
-  //   time, so name after each says which script is largest so far.
+  // Each branch of `nameScript`, in form of strings Chromium 153 gives, one entry at time, so
+  //   name after each says which script is largest so far.
+  //   Two listeners of one event on two targets, as canvas's pick and `#document`'s, read apart.
   //   Last is smaller than largest, so name stays.
   const named = await page.evaluate(() => {
     const at = index_history_frame;
@@ -179,7 +181,8 @@ export async function driveRings(page: Page): Promise<void> {
     history_script_largest[at] = 0;
     history_script_largest_name[at] = '';
     const scripts: Array<[number, string, string, string]> = [
-      [7, 'DOMWindow.onpointerdown', 'event-listener', 'self'],
+      [6, '#document.onpointerdown', 'event-listener', 'self'],
+      [7, 'CANVAS#gl.onpointerdown', 'event-listener', 'self'],
       [9, 'Response.json.then', 'resolve-promise', 'self'],
       [12, 'TimerHandler:setTimeout', 'user-callback', 'ancestor'],
       [5, 'FrameRequestCallback', 'user-callback', 'self'],
@@ -194,10 +197,12 @@ export async function driveRings(page: Page): Promise<void> {
     return { names, script: history_script[at] ?? 0, largest: history_script_largest[at] ?? 0 };
   });
   report(
-    'the largest script of a slot is named by its event, its call or its kind, and its window',
+    'the largest script of a slot is named by its target and event, its call or its kind,'
+      + ' and its window',
     named.names.join(', ') ===
-      'pointerdown, resolve-promise, ancestor setTimeout, ancestor setTimeout' &&
-      named.script === 33 && named.largest === 12,
+      '#document pointerdown, CANVAS#gl pointerdown, resolve-promise, ancestor setTimeout,'
+        + ' ancestor setTimeout' &&
+      named.script === 39 && named.largest === 12,
     `names after each script: ${named.names.join(', ')}; script ${named.script},`
       + ` largest ${named.largest} ms`,
   );
@@ -455,8 +460,8 @@ async function drivePointerHold(page: Page): Promise<void> {
     };
   }, WAIT_TIMED_MAX);
   report(
-    'a real press whose listener holds the thread names its event as the largest script',
-    held.seen === 2 && held.at >= 0 && held.name === 'pointerdown' &&
+    'a real press whose listener holds the thread names its target and event as the largest script',
+    held.seen === 2 && held.at >= 0 && held.name === 'DOMWindow pointerdown' &&
       held.largest >= MILLISECONDS_HELD - 1 &&
       held.largest <= MILLISECONDS_HELD + MILLISECONDS_HELD_MARGIN,
     `heard ${held.seen} of 2, slot ${held.at}: script ${held.script.toFixed(1)} ms,`

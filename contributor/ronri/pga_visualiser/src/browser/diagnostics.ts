@@ -422,7 +422,8 @@ function scanExceedance() {
 //     Wait between tasks lies outside every such span, so idle wait never reads as work.
 //       Rests on entry's definition: no page here idles inside slot, so no check reads it.
 //   Long-animation-frame entry names scripts of 5 ms or more inside frame, as `script`.
-//     Largest shows by name and own time, as `pointerdown 26.1`, so reader sees whose code ran.
+//     Largest shows by name and own time, as `CANVAS#gl pointerdown 26.1`.
+//       Name gives listener's target and event, or call, or kind, and never function that ran.
 //     Its own span runs from first task to rendering, idle wait included, so it gives no tasks.
 //     Two main-thread stalls of 15 s on SwiftShader drew long tasks and no such entry.
 //   Span lands in slot it starts inside, and its part past slot's end is cut off.
@@ -453,7 +454,7 @@ const history_tasks = new Float64Array(FRAMES_HISTORY);
 const history_script = new Float64Array(FRAMES_HISTORY);
 const written_tasks = new Uint8Array(FRAMES_HISTORY);
 // Largest script of each slot: its own time and its name; see `nameScript`.
-//   Sum alone cannot say whose code held thread, and name of largest is what reader acts on.
+//   Sum alone cannot say which code held thread, and name of largest narrows it.
 const history_script_largest = new Float64Array(FRAMES_HISTORY);
 const history_script_largest_name = new Array<string>(FRAMES_HISTORY).fill('');
 const TYPES_ENTRY_SUPPORTED: ReadonlyArray<string> = typeof PerformanceObserver === 'function'
@@ -504,15 +505,18 @@ function attributeLongTasks(entries: ReadonlyArray<PerformanceEntry>) {
   }
 }
 
-/** Name script by what invoked it: event, scheduling call, or kind of invocation. */
+/** Name script by what invoked it: listener's target and event, scheduling call, or kind. */
 function nameScript(script: ScriptLongFrame): string {
-  // Event listener reads `CANVAS#gl.onpointerdown`, callback `TimerHandler:setTimeout`.
+  // Listener reads `CANVAS#gl.onpointerdown`, callback `TimerHandler:setTimeout`.
+  //   Target stays, since canvas's pick and `#document`'s dismissal both hear `pointerdown`.
   //   Promise or script load names its source, which says less than its kind.
-  const tail = script.invoker.slice(Math.max(
-    script.invoker.lastIndexOf('.'), script.invoker.lastIndexOf(':')) + 1);
-  const name = script.invokerType === 'event-listener' && tail.startsWith('on') ? tail.slice(2)
+  const at_tail = Math.max(script.invoker.lastIndexOf('.'), script.invoker.lastIndexOf(':'));
+  const tail = script.invoker.slice(at_tail + 1);
+  const target = at_tail < 0 ? '' : script.invoker.slice(0, at_tail) + ' ';
+  const name = script.invokerType === 'event-listener' && tail.startsWith('on')
+    ? target + tail.slice(2)
     : script.invokerType === 'user-callback' ? tail : script.invokerType;
-  // Script of another window on same thread, as host page of artifact, says whose it is.
+  // Script of another window that entry reports says which window it ran in.
   return script.windowAttribution === 'self' ? name : script.windowAttribution + ' ' + name;
 }
 
