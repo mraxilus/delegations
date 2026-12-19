@@ -122,9 +122,9 @@
 
 import std/[options, os, sequtils, sets, strformat, strutils, tables]
 from std/unicode import runeLen
-import ../../../audit/src/[checks, commits, domains, findings, hooks, sums_exact, tree]
+import ../../../audit/src/[checks, commits, domains, findings, hooks, tree]
 import ../../../bouncer/src/bouncer
-import ./claims_map
+import ./[claims_map, sums_exact]
 
 export bouncer  # Caller of `Claim` writes its TypeIDs; else `$` of object prints fields, unrefused.
 

@@ -79,8 +79,7 @@
 
 import std/[algorithm, math, options, sequtils, strformat, strutils, tables]
 from std/unicode import runeLen
-import ../../../audit/src/sums_exact
-import ./[claims_log, claims_map]
+import ./[claims_log, claims_map, sums_exact]
 from ../../../audit/src/findings_log import writeNotice
 from ../../../audit/src/hooks import CELLS_FORM, FormClaim, Subagents, UnitNumber, unitText
 
