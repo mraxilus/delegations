@@ -3837,6 +3837,25 @@ proc runSuite() {.async.} =
   await settled()
   ended "Bars that draw after keys keep line of caret in its place on screen"
 
+  # le linji pe le korbi cu stali ji'a ca lo nu le papri cu zvati le fanmo be vo'a
+  #   .i le selci'a cu fanmo pu le fanmo be le pamoi se viska
+  #   .i se ki'u bo le papri cu ka'e muvdu va'o lo nu jmina lo kunti stuzi po'o
+  block:
+    let
+      (top_typed, top_drawn, is_drawn) = await editor.caretDrawn(
+          TEXT_SPLIT_BEFORE & TEXT_SPLIT_AFTER, proc(): float = heightPage())
+      bottom_text = editor.getBoundingClientRect().bottom.to(float) + topScrolled()
+    expectThat bottom_text < heightShown(), "text ends inside first view; got bottom `" &
+        $bottom_text & "` in view of `" & $heightShown() & "`"
+    expectThat top_typed >= 0 and top_typed < heightShown(), "line of caret stands in view " &
+        "before bars draw; got top `" & $top_typed & "`"
+    expectThat is_drawn, "read of key draws unit of caret"
+    expectThat abs(top_drawn - top_typed) <= 0.5, "line of caret keeps its place when bars " &
+        "draw; got top `" & $top_typed & "` before and `" & $top_drawn & "` after"
+  scrolledTo(0)
+  await settled()
+  ended "Bars that draw after keys keep line of caret at end of page"
+
   # pa nu muvdu le papri ca lo nu pa nu pixra cu denpa cu na rinka lo nu pa pagbu poi jibni le se
   #     viska cu na se pixra
   #   .i ba lo nu pixra le papri cu rapli lo nu catlu ro pagbu
