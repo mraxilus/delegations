@@ -422,6 +422,7 @@ function scanExceedance() {
 //     Wait between tasks lies outside every such span, so idle wait never reads as work.
 //       Rests on entry's definition: no page here idles inside slot, so no check reads it.
 //   Long-animation-frame entry names scripts of 5 ms or more inside frame, as `script`.
+//     Largest shows by name and own time, as `pointerdown 26.1`, so reader sees whose code ran.
 //     Its own span runs from first task to rendering, idle wait included, so it gives no tasks.
 //     Two main-thread stalls of 15 s on SwiftShader drew long tasks and no such entry.
 //   Span lands in slot it starts inside, and its part past slot's end is cut off.
@@ -434,7 +435,15 @@ function scanExceedance() {
 //   Listened for only while panel is shown; see `tickLongTasks`.
 /** Define fields of long-animation-frame entry read here, which DOM types of TypeScript lack. */
 interface EntryLongFrame extends PerformanceEntry {
-  readonly scripts: ReadonlyArray<{ readonly startTime: number, readonly duration: number }>;
+  readonly scripts: ReadonlyArray<ScriptLongFrame>;
+}
+/** Define fields of script of long-animation-frame entry, which DOM types of TypeScript lack. */
+interface ScriptLongFrame {
+  readonly startTime: number;
+  readonly duration: number;
+  readonly invoker: string;
+  readonly invokerType: string;
+  readonly windowAttribution: string;
 }
 // Each slot's own end, long tasks inside it, script share of them, and whether slot was
 //   listened for whole. Same ring as frame's, so slowest frame reads its own slot.
@@ -443,6 +452,10 @@ const history_frame_end = new Float64Array(FRAMES_HISTORY);
 const history_tasks = new Float64Array(FRAMES_HISTORY);
 const history_script = new Float64Array(FRAMES_HISTORY);
 const written_tasks = new Uint8Array(FRAMES_HISTORY);
+// Largest script of each slot: its own time and its name; see `nameScript`.
+//   Sum alone cannot say whose code held thread, and name of largest is what reader acts on.
+const history_script_largest = new Float64Array(FRAMES_HISTORY);
+const history_script_name = new Array<string>(FRAMES_HISTORY).fill('');
 const TYPES_ENTRY_SUPPORTED: ReadonlyArray<string> = typeof PerformanceObserver === 'function'
   ? PerformanceObserver.supportedEntryTypes ?? [] : [];
 const is_long_task_supported = TYPES_ENTRY_SUPPORTED.includes('longtask');
@@ -484,8 +497,23 @@ function attributeLongTasks(entries: ReadonlyArray<PerformanceEntry>) {
       if (at === undefined) continue;
       if (script.startTime + script.duration > flatAt(history_frame_end, at)) continue;
       history_script[at] = flatAt(history_script, at) + script.duration;
+      if (script.duration <= flatAt(history_script_largest, at)) continue;
+      history_script_largest[at] = script.duration;
+      history_script_name[at] = nameScript(script);
     }
   }
+}
+
+/** Name script by what invoked it: event, scheduling call, or kind of invocation. */
+function nameScript(script: ScriptLongFrame): string {
+  // Event listener reads `CANVAS#gl.onpointerdown`, callback `TimerHandler:setTimeout`.
+  //   Promise or script load names its source, which says less than its kind.
+  const tail = script.invoker.slice(Math.max(
+    script.invoker.lastIndexOf('.'), script.invoker.lastIndexOf(':')) + 1);
+  const name = script.invokerType === 'event-listener' && tail.startsWith('on') ? tail.slice(2)
+    : script.invokerType === 'user-callback' ? tail : script.invokerType;
+  // Script of another window on same thread, as host page of artifact, says whose it is.
+  return script.windowAttribution === 'self' ? name : script.windowAttribution + ' ' + name;
 }
 
 /** Find listened slot that instant falls inside, after its start and by its end. */
@@ -530,6 +558,8 @@ function recordFrameTime(delta_milliseconds: number) {
   written_tasks[index_history_frame] = is_long_task_observed ? 1 : 0;
   history_tasks[index_history_frame] = 0;
   history_script[index_history_frame] = 0;
+  history_script_largest[index_history_frame] = 0;
+  history_script_name[index_history_frame] = '';
   history_frame_end[index_history_frame] = Infinity;
   ms_slot_open = ms_frame_end;
 }
@@ -1423,6 +1453,10 @@ function refreshDiagnostics() {
     const script = flatAt(history_script, at_slowest);
     parts_browser.push(tasks > 0 ? 'tasks ' + tasks.toFixed(1) : 'tasks <50');
     if (script > 0) parts_browser.push('script ' + script.toFixed(1));
+    const name = history_script_name[at_slowest] ?? '';
+    if (name !== '') {
+      parts_browser.push(name + ' ' + flatAt(history_script_largest, at_slowest).toFixed(1));
+    }
   }
   writeText(diagnostic_slowest, flatAt(history_frame, at_slowest).toFixed(1) + ' ms');
   writeText(diagnostic_slowest_split,
