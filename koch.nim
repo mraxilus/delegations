@@ -444,7 +444,8 @@ proc runHook(root, event, input: string): int =
           subjects,
           terms,
           is_reply,
-          if is_reply: @[] else: findingsRefresh(root, branch_root, turn),
+          if is_reply: @[] else: findingsRefresh(root, branch_root, turn, is_coordinator),
+          is_coordinator,
         )
       # Rows of reflection reach log of claims only at stop that passes (`logStop`, #1380).
       #   Reply to refusal passes, and reads refused turn too, so reflection written again stands.

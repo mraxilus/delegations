@@ -39,6 +39,8 @@
 ##       It refuses each call of coordinator, which starts no subagent (#1525).
 ##     `stop` logs each finding in text of message, which blocks nothing (#1300, `logFindings`):
 ##       Sign-off out of shape, whatever its turn did.
+##         Coordinator sign-off takes no shape of delegate, and its turn reads queue of label
+##             `architect`, as key of role names it (#1525).
 ##       `#N` outside link, or charter reference with no description.
 ##       Working line with any of these (#1214):
 ##         No time in SI symbols.
@@ -157,10 +159,9 @@
 ##   Cost: sign-off check reads shape, never whether row or decision says anything.
 ##     Second cell of each row must be non-empty and nothing more.
 ##     Option need not be honest.
-##   Cost: `stop` cannot tell coordinator, which holds no branch, from delegate.
-##     Where it runs for coordinator, whose message is digest, turn that posted is asked once for
-##         sign-off.
-##     Second stop passes.
+##   Cost: clone of coordinator that lacks key of role reads as delegate outside grammar.
+##     Then `stop` reads its sign-off with shape of delegate, and asks no read of its queue.
+##     `start` names verb `role` where checkout detached at `main` lacks key.
 ##   Cost: Claude Code 2.1.352 writes no entry of call before `agent` runs (#1501, by hand).
 ##     So `checkAgent` adds call itself.
 ##     Assumed: text or thinking of that message is unwritten too, so it adds no hint there.
@@ -381,6 +382,7 @@ const  #  TODO: Document.
   GAP_POLL_MAX = 14 * 24 * 60  ## Bound minutes between two reads from above, i.e. 2 weeks.
   INITIATION_HUMAN = "human_request"
     ## Name initiation of wake that person asked for, which is no read of `/poll`.
+  FILE_COORDINATOR = "COORDINATOR.md"  ## Name file of role of coordinator, which key names.
   KEY_ROLE_GIT* = "delegations.role"
     ## Name key of local config of git that names role of clone, where no branch names it.
     ##   Coordinator alone sets it (`writeRoleGit`), as each other role reads role of its branch.
@@ -2801,15 +2803,16 @@ func roleSignoff(message: string): string =
   ""
 
 
-func checkSignoffRead*(message: string, calls: openArray[Call]): seq[Finding] =
+func checkSignoffRead*(message: string; calls: openArray[Call]; role = ""): seq[Finding] =
   ## Report sign-off from turn that read no open issue of its role (GUIDE.md, Output contract).
   ##   Request can arrive while delegate works, and reads at start see none of it (#742).
-  ##   Role comes from role line of sign-off.
+  ##   Role is one key of role gives, else role line of sign-off.
+  ##     Coordinator sign-off holds no role line, so key names it (#1525).
   ##   Line naming no role string asks nothing here, as `checkSignoff` reads its shape.
   ##   Coordinator reads label `architect` in its place.
   ##   Cost: hook sees that read happened, and never that delegate took what it showed.
-  let role = message.roleSignoff
-  if not role.isStringRole: return
+  let role = if role.len > 0: role elif message.isSignoff: message.roleSignoff else: ""
+  if not message.isSignoff or not role.isStringRole: return
   let label = if role == COORDINATOR: LABEL_QUEUE_COORDINATOR else: role
   if calls.anyIt(it.isQueueRead(label)): return
   @[finding(
@@ -3213,15 +3216,15 @@ func pathRecord*(branch: string; is_detached_main = false): string =
   of Role.CuratorProject, Role.Contributor: parsed.get.prefix & FILE_RECORD
 
 
-func pathPrompt*(branch: string; is_detached_main = false): string =
+func pathPrompt*(branch: string; is_detached_main = false; is_coordinator = false): string =
   ## Read path of file of role branch names, whose reading order `start` prints; empty outside
   ##   grammar.
   ##   Curator root and one curator project read CURATOR.md, and contributor CONTRIBUTOR.md.
   ##   Checkout detached at `main` reads as curator root, and rest branch as its role
   ##     (`parseBranchStart`).
-  ##   Coordinator holds no branch, so it reads as branch outside grammar.
-  ##     It gets no reading order until its trial, as Architect ruled on #891.
-  ##     Detached at `main`, role line sends it to its own prompt.
+  ##   Coordinator holds no branch, so key of role names it, and it reads COORDINATOR.md (#1525).
+  ##     Without key, it reads as branch outside grammar, or as curator detached at `main`.
+  if is_coordinator: return FILE_COORDINATOR
   let parsed = parseBranchStart(branch, is_detached_main)
   if parsed.isNone: return ""
   case parsed.get.role
@@ -3229,23 +3232,22 @@ func pathPrompt*(branch: string; is_detached_main = false): string =
   of Role.Contributor: "CONTRIBUTOR.md"
 
 
-func namesRefresh*(branch: string; is_detached_main = false): seq[string] =
+func namesRefresh*(branch: string; is_detached_main = false; is_coordinator = false): seq[string] =
   ## List files turn of skill `refresh` reads whole.
   ##   First comes each root file port distils, i.e. charter, entry file and root glossary.
-  ##   Then comes file of role branch names (`pathPrompt`).
-  ##   Coordinator holds no branch, so reading alone holds its own file.
+  ##   Then comes file of role branch or key of role names (`pathPrompt`).
   result = @SOURCES_PORT
-  let role = pathPrompt(branch, is_detached_main)
+  let role = pathPrompt(branch, is_detached_main, is_coordinator)
   if role.len > 0 and role notin result: result.add role
 
 
-proc readPrompt*(root, branch: string; is_detached_main = false): string =
+proc readPrompt*(root, branch: string; is_detached_main = false; is_coordinator = false): string =
   ## Read text of file of role branch names (`pathPrompt`), as `start` passes it to `contextStart`.
   ##   Text is empty outside grammar, or where root holds no such file.
-  ##   Rest branches and checkout detached at `main` read as in `pathPrompt`.
+  ##   Rest branches, checkout detached at `main` and key of role read as in `pathPrompt`.
   ##   Read lives here and not in koch, since no suite runs `main` of koch, and suite reads it
   ##     over scratch root.
-  let path = pathPrompt(branch, is_detached_main)
+  let path = pathPrompt(branch, is_detached_main, is_coordinator)
   if path.len > 0 and fileExists(root / path): readFile(root / path) else: ""
 
 
@@ -3328,11 +3330,11 @@ proc writeRoleGit*(root, role: string): seq[Finding] =
   if result.len == 0: discard fieldsGit(root, ["config", "--local", KEY_ROLE_GIT, role])
 
 
-proc findingsRefresh*(root, branch: string; turn: Turn): seq[Finding] =
+proc findingsRefresh*(root, branch: string; turn: Turn; is_coordinator = false): seq[Finding] =
   ## Report each file that turn of skill `refresh` reads in no copy whole, as `stop` calls it.
   ##   Git and files are read only where skill loaded since last message of Architect.
   if SKILL_REFRESH notin turn.skills: return
-  let names = namesRefresh(branch, root.isDetachedMain)
+  let names = namesRefresh(branch, root.isDetachedMain, is_coordinator)
   checkRefresh(turn.reads, copiesRefresh(root, names), names)
 
 
@@ -3855,20 +3857,21 @@ func isSignoffEarlier*(turn: Turn): bool =
 
 
 func findingsStop(
-  turn: Turn; branch: string; kinds, subjects, terms: openArray[string]
+  turn: Turn; branch: string; kinds, subjects, terms: openArray[string]; is_coordinator: bool
 ): tuple[unclosed, logged: seq[Finding]] =
   ## Split findings of closing message of turn: missing close blocks, and text goes to log (#1300).
   ##   Message lacking its close takes no shape check, since close is what it lacks.
   ##   Window of sign-offs reads subjects of `main` that koch hands in.
   ##     It reads them only where earlier sign-off exists (`isSignoffEarlier`).
+  ##   Coordinator sign-off takes no shape of delegate, since it holds parts of its own (#1525).
   let is_writing = turn.calls.isTurnWriting
   result.unclosed = checkEndTurnUnclosed(turn.text, is_writing)
   result.logged = checkNumbersBare(turn.text) & checkReferencesBare(turn.text) &
     checkLinksReference(turn.text)
-  if result.unclosed.len == 0:
+  if result.unclosed.len == 0 and not is_coordinator:
     result.logged.add checkEndTurn(turn.text, branch, is_writing, terms)
   result.logged.add checkWorking(turn.text, turn.subagents, kinds)
-  if turn.isSignoffEarlier and turn.text.isSignoff:
+  if turn.isSignoffEarlier and turn.text.isSignoff and not is_coordinator:
     result.logged.add checkSignoffWindow(
       turn.text, branch, turn.signoffs_earlier, subjects, turn.signoffs_before, terms
     )
@@ -3879,20 +3882,22 @@ proc verdictStop*(
   branch, path, at: string;
   kinds, subjects, terms: openArray[string];
   is_reply: bool;
-  unread_whole: openArray[Finding] = [],
+  unread_whole: openArray[Finding] = [];
+  is_coordinator = false,
 ): string =
   ## Keep findings of text of closing message of turn in log at path.
   ##   Then render why `stop` blocks turn; empty where it blocks not.
   ##   Reply to refusal logs its own findings, so next turn names reply as last message.
   ##   Such reply blocks nothing, so blocked turn cannot loop (`stop_hook_active`).
   ##   Empty path logs nothing, and failed write blocks no turn.
-  let (unclosed, logged) = findingsStop(turn, branch, kinds, subjects, terms)
+  ##   Key of role names coordinator, whose sign-off holds no role line (#1525).
+  let (unclosed, logged) = findingsStop(turn, branch, kinds, subjects, terms, is_coordinator)
   if path.len > 0:
     try: logFindings(path, logged, at)
     except CatchableError: discard
   if is_reply: return ""
   let
-    unread = checkSignoffRead(turn.text, turn.calls)
+    unread = checkSignoffRead(turn.text, turn.calls, if is_coordinator: COORDINATOR else: "")
     unsent = checkSignoffPicture(turn.text, turn.calls)
     blocks = turn.subagents.checkBlocks(kinds)
   if unclosed.len == 0 and unread.len == 0 and unsent.len == 0 and unread_whole.len == 0 and
