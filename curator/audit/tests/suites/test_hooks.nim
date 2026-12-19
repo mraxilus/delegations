@@ -1317,6 +1317,17 @@ suite "Hooks":
       .startsWith("Close this turn")
 
 
+  test "stop of other role reads no tool result or text that coordinator alone relays":
+    # Case as found: critic of #1525 saw `parseTurn` read text of each tool result through
+    #     `leavesJson`, and each text of turn, at each stop of each role.
+    #   Only checks of coordinator read them, so that work had no reader (Article VII.3).
+    #   Domain: turn with result and texts, read for other role; rest of turn still reads.
+    let turn = (lineUser("Go on.", "human") & lineAssistant("Reading.") &
+      linesCall("gh api repos/o/r/issues/5") & lineSaid("Done.")).parseTurn
+    check turn.results.len == 0 and turn.texts.len == 0
+    check turn.text == "Done." and turn.calls.len == 1
+
+
   test "sign-off that names picture follows file sent in its turn (D2 a on #1196)":
     # Case as found: carried rule 4 held by reading alone.
     #   So done row could claim picture that no message carried (carried list of `CONTRIBUTOR.md`).
