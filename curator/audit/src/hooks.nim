@@ -46,6 +46,11 @@
 ##         No time in SI symbols.
 ##         Table of waits out of shape.
 ##         No median and range of prediction of time of background call of turn.
+##       For coordinator, each of these, as `#1525D17 a` rules:
+##         Coordinator sign-off out of form (`checkSignoffCoordinator`).
+##         Live update out of form, or picture before its update.
+##         Opening of group that differs from first sign-off, and card or block no result holds.
+##         Block quote in post, and relayed ruling with no time.
 ##     `start` prints role, read order, each finding of drift, and headings of record branch
 ##         works on.
 ##       It prints carried list, and that log (`readReminders`), too.
@@ -241,6 +246,10 @@ type  #  TODO: Document.
     path*: string  ## Hold input `file_path`, in normal form; empty for tool that names none.
     offset*: int  ## Hold input `offset` of Read, line it starts at; 0 where none.
     limit*: int  ## Hold input `limit` of Read, count of lines it reads; 0 where none.
+    body*: string  ## Hold input `body` of GitHub write; empty where none.
+    message*: string  ## Hold input `message` of tool that sends to session; empty where none.
+    files*: seq[string]  ## List input `files` of tool that sends file, as given.
+    directory*: string  ## Locate directory call ran in, as `cwd` of its entry; empty where none.
 
   Copy* = object  ## Define one copy of file that turn of skill `refresh` reads, in one checkout.
     name*: string  ## Name file, relative to root of its checkout.
@@ -263,6 +272,11 @@ type  #  TODO: Document.
     subagents*: Subagents  ## Hold what whole transcript says about subagents, by model turn.
     picks*: seq[Pick]
       ## List each ruling of Architect on decision of last sign-off before it, in order (#1435).
+    results*: seq[string]
+      ## List text of each tool result since last message of Architect, as coordinator relays it.
+      ##   Each string its JSON holds follows it, so text that JSON escapes reads as written.
+    texts*: seq[tuple[text: string, calls: int]]
+      ## List text of each assistant message of turn, with count of calls of turn before it.
 
   Word = object  ## Define one word of shell text, as shell passes it to command.
     text: string  ## Hold word with quotes and escapes taken out.
@@ -383,6 +397,32 @@ const  #  TODO: Document.
   INITIATION_HUMAN = "human_request"
     ## Name initiation of wake that person asked for, which is no read of `/poll`.
   FILE_COORDINATOR = "COORDINATOR.md"  ## Name file of role of coordinator, which key names.
+  MARK_NEW = "🆕"  ## Mark item new since last message of Architect, in coordinator sign-off.
+  WORD_GROUP = "Group "  ## Open bold line of group of decisions, before its number.
+  PARTS_COORDINATOR = [
+    "### Decision groups", "### Delegate states", "### Coordinator acts and notes",
+    "**Coordinator's view:**", "**Next step:**",
+  ]
+    ## Spell part of coordinator sign-off after its head line, in order each stands.
+  HEADERS_COORDINATOR = [
+    @["State", "Delegate", "#", "Decision"],
+    @["State", "Delegate", "Waits on", "Since (UTC)"],
+    @["State", "Item", "Detail"],
+  ]
+    ## Spell header of each table of first three parts, in order of `PARTS_COORDINATOR`.
+  MARKERS_COORDINATOR = [@["⚠", "⛔", "ℹ"], @["⏳", "⏸", "⚠", "⛔", "❌", "⬜"],
+    @["☑", "✅", "❎", "⏭", "↩", "ℹ", "⏸"]]
+    ## List markers cell `State` of each table holds, selector taken out (COORDINATOR.md, Markers).
+  PARTS_HEAD = [
+    ("❌", "main"), ("⚠", "decide"), ("⛔", "merge"), ("⛔", "act"), ("❌", "failed"),
+    (MARK_NEW, "new"),
+  ]
+    ## Spell marker and word of each part of head line, in order; first holds no count.
+  NONE_COORDINATOR = "None."  ## Spell head line or part with nothing in it.
+  OPENING_MERGE_WAIT = "Your merge of"  ## Open cell `Waits on` of delegate that waits on merge.
+  OPENING_ACT_WAIT = "Your"  ## Open cell `Waits on` of delegate that waits on act of Architect.
+  MARKERS_DONE_NOW = ["✅", "❎"]
+    ## List markers that take no mark 🆕, since green already means new (row 3 of #1525).
   KEY_ROLE_GIT* = "delegations.role"
     ## Name key of local config of git that names role of clone, where no branch names it.
     ##   Coordinator alone sets it (`writeRoleGit`), as each other role reads role of its branch.
@@ -830,6 +870,13 @@ func checkBash*(branch, command: string; is_head_pushed: bool): seq[Finding] =
 func refusalCoordinator(rule, got: string; help = ""): Finding =
   ## Construct refusal of act that coordinator does not do, with rule, its citation and what came.
   finding("", 0, Check.ActCoordinator, "Coordinator " & rule & "; got `" & got & "`.", help = help)
+
+
+func nameToolMcp(tool: string): string =
+  ## Read name of tool of MCP server after its last `__`, as `send_message` of
+  ##   `mcp__claude-code-remote__send_message`; whole name where none.
+  let at = tool.rfind("__")
+  if at < 0: tool else: tool[at + 2 .. ^1]
 
 
 func checkPathCoordinator*(path: string): seq[Finding] =
@@ -2524,6 +2571,340 @@ func checkSignoffWindow*(
   findingsGroups(message, base, merged, is_window_same = window_base == before.len)
 
 
+func tablesIn(lines: openArray[string]): seq[tuple[header: seq[string], rows: seq[seq[string]]]] =
+  ## Read each pipe table of lines: cells of its header, then cells of each row, separator dropped.
+  ##   Line that opens no `|` closes table, so two tables stand apart.
+  var is_open = false
+  for line in lines:
+    let cells = line.cellsRow
+    if cells.len == 0:
+      is_open = false
+    elif not is_open:
+      result.add (header: cells, rows: newSeq[seq[string]]())
+      is_open = true
+    elif not cells.isRowSeparator: result[^1].rows.add cells
+
+
+func stateCell(cell: string): tuple[is_new: bool, marker: string] =
+  ## Read mark 🆕 of cell `State`, and text after it with selector taken out.
+  var text = cell.strip.replace(SELECTOR, "")
+  if text.startsWith(MARK_NEW):
+    result.is_new = true
+    text = text[MARK_NEW.len .. ^1].strip
+  result.marker = text
+
+
+func isTimeCell(cell: string): bool =
+  ## Decide whether cell `Since (UTC)` holds time `11:06`, or date and time `12-18 11:06`, alone.
+  func isPair(text: string; mark: char): bool =
+    ## Decide whether text is two digits, mark, then two digits.
+    text.len == 5 and text[2] == mark and text[0..1].allCharsInSet(Digits) and
+      text[3..4].allCharsInSet(Digits)
+  let parts = cell.strip.split(' ')
+  (parts.len == 1 and parts[0].isPair(':')) or
+    (parts.len == 2 and parts[0].isPair('-') and parts[1].isPair(':'))
+
+
+func isChanceNamed(cell: string): bool =
+  ## Decide whether cell holds chance in percent, as `75%`, which card alone gives.
+  for i in 1 ..< cell.len:
+    if cell[i] == '%' and cell[i - 1] in Digits: return true
+
+
+func checkSignoffCoordinator*(message: string): seq[Finding] =
+  ## Report coordinator sign-off out of form (COORDINATOR.md, Your sign-off).
+  ##   Stop logs each finding, and never refuses sign-off for it, as Architect ruled (`#1525D17 a`).
+  ##   Parts stand in order, and no other heading of third level stands among them.
+  ##   Head line counts what its parts count, with no part of count 0.
+  ##     `❌ main` shows red `main`, which hook cannot read, so it passes as it stands.
+  ##   Table of each part has its columns, and each cell its form.
+  ##   Cost: hook reads form, and never whether row says anything true.
+  ##   Kept whole past sixty lines: one pass over parts, whose counts head line needs.
+  let at = message.atSignoff
+  if at < 0: return
+  let lines = message.fencedOut.splitLines[at + 1 .. ^1]
+
+  template report(text: string) =
+    result.add finding("", 0, Check.SignoffCoordinator, text & " (COORDINATOR.md, Your sign-off).")
+
+  # Find each part, as first line that opens with it, and each heading of third level of no part.
+  var starts = newSeq[int](PARTS_COORDINATOR.len)
+  for k, label in PARTS_COORDINATOR:
+    starts[k] = -1
+    for j, line in lines:
+      if line.strip.startsWith(label):
+        starts[k] = j
+        break
+    if starts[k] < 0: report "Coordinator sign-off lacks part `" & label & "`"
+  for line in lines:
+    if line.startsWith("### ") and line.strip notin PARTS_COORDINATOR:
+      report "Coordinator sign-off titles its parts as `" & PARTS_COORDINATOR[0 .. 2].join("`, `") &
+        "`; got `" & line.strip & "`"
+  var last = -1  # Line of part found before.
+  for k, start in starts:
+    if start < 0: continue
+    if start < last: report "Part `" & PARTS_COORDINATOR[k] & "` stands out of order"
+    last = max(last, start)
+
+  # Read tables of first three parts, and check each cell where it stands.
+  var counts: array[PARTS_HEAD.len, int]  # Count of each part of head line, as rows give it.
+  let ends = starts.filterIt(it >= 0).sorted & @[lines.len]
+  for k in 0 .. 2:
+    if starts[k] < 0: continue
+    let stop = ends[ends.find(starts[k]) + 1]
+    for (header, rows) in lines[starts[k] + 1 ..< stop].tablesIn:
+      if header != HEADERS_COORDINATOR[k]:
+        report "Table of `" & PARTS_COORDINATOR[k] & "` has columns `" &
+          HEADERS_COORDINATOR[k].join(" | ") & "`; got `" & header.join(" | ") & "`"
+        continue
+      for cells in rows:
+        if cells.len != header.len: continue
+        let (is_new, marker) = cells[0].stateCell
+        if marker notin MARKERS_COORDINATOR[k]:
+          if MARKERS.anyIt(it == marker):
+            report "Cell `State` of `" & PARTS_COORDINATOR[k] & "` holds marker that Markers " &
+              "places there; got `" & marker & "`"
+          else: report "Cell `State` holds marker alone, after any mark 🆕; got `" & cells[0] & "`"
+        if is_new and marker in MARKERS_DONE_NOW:
+          report "Green marker takes no mark 🆕, since green already means new; got `" &
+            cells[0] & "`"
+        if k < 2 and ("](" & OPENING_SESSION) notin cells[1]:
+          report "Cell `Delegate` links live thread, as `" & OPENING_SESSION & "…`; got `" &
+            cells[1].shortened & "`"
+        if k == 0:
+          if ("](" & OPENING_GITHUB) notin cells[2]:
+            report "Cell `#` links card on GitHub; got `" & cells[2].shortened & "`"
+          if cells[3].isChanceNamed or PARAGRAPH_PREDICTION.strip in cells[3] or
+              PARAGRAPH_RECOMMENDATION.strip in cells[3]:
+            report "Cell `Decision` holds first paragraph of card, and no chance, prediction or " &
+              "recommendation; got `" & cells[3].shortened & "`"
+          if marker == MARKER_INPUT: inc counts[1]
+        if k == 1:
+          if not cells[3].isTimeCell:
+            report "Cell `Since (UTC)` holds time, as `11:06`, or date and time, as " &
+              "`12-18 11:06`; got `" & cells[3] & "`"
+          if marker == MARKER_HALT and cells[2].startsWith(OPENING_MERGE_WAIT): inc counts[2]
+          elif marker == MARKER_HALT and cells[2].startsWith(OPENING_ACT_WAIT): inc counts[3]
+          elif marker == "❌": inc counts[4]
+
+  # Hold head line, first line after heading, to counts rows and marks give.
+  var head = 0
+  while head < lines.len and lines[head].strip.len == 0: inc head
+  if head >= lines.len: return
+  counts[5] = lines[head + 1 .. ^1].join("\n").count(MARK_NEW)
+  let text = lines[head].strip.strip(chars = {'*'}).replace(SELECTOR, "")
+  var
+    shown = newSeq[bool](PARTS_HEAD.len)
+    kind_last = -1  # Kind of part read before.
+  if text != NONE_COORDINATOR:
+    for part in text.split(" · "):
+      let words = part.splitWhitespace
+      var kind = -1
+      for k, (marker, word) in PARTS_HEAD:
+        if k == 0 and words == @[marker, word]: kind = 0
+        elif k > 0 and words.len == 3 and words[0] == marker and words[2] == word and
+            words[1].len > 0 and words[1].allCharsInSet(Digits):
+          kind = k
+      if kind < 0:
+        report "Part of head line reads as `" &
+          PARTS_HEAD.mapIt(it[0] & " N " & it[1]).join(" · ") & "`; got `" & part & "`"
+        continue
+      if kind <= kind_last: report "Part `" & part & "` of head line stands out of order"
+      kind_last = kind
+      shown[kind] = true
+      if kind == 0: continue
+      let count = words[1].parseInt
+      if count == 0: report "Head line shows no part of count 0; got `" & part & "`"
+      elif count != counts[kind]:
+        report "Part `" & part & "` of head line counts `" & $counts[kind] & "`"
+  for kind in 1 ..< PARTS_HEAD.len:
+    if not shown[kind] and counts[kind] > 0:
+      report "Head line shows `" & PARTS_HEAD[kind][0] & " " & $counts[kind] & " " &
+        PARTS_HEAD[kind][1] & "`, which rows count"
+
+
+func isUpdateLive(unit: string): bool =
+  ## Decide whether unit of Markdown opens live update: bold `🆕`, and no group of decisions.
+  unit.startsWith(BOLD & MARK_NEW) and not unit.startsWith(BOLD & MARK_NEW & " " & WORD_GROUP)
+
+
+func unitsBefore(message: string): seq[string] =
+  ## Read units of Markdown of message before its sign-off, fences blanked; each unit where none.
+  let
+    at = message.atSignoff
+    lines = message.fencedOut.splitLines
+    before = if at < 0: lines else: lines[0 ..< at]
+  before.unitsIn
+
+
+func checkUpdatesLive*(texts: openArray[string]): seq[Finding] =
+  ## Report live update whose bold sentence links no session, or whose context holds fewer than two
+  ##   or more than three sentences (COORDINATOR.md, Live updates).
+  ##   Update is paragraph before sign-off that opens with bold `🆕`, as no group opens.
+  ##   Cost: sentence ends at each word that closes one, so `e.g.` ends one too (`sentences`).
+  for text in texts:
+    for unit in text.unitsBefore:
+      if not unit.isUpdateLive: continue
+      let
+        close = unit.find(BOLD, BOLD.len)
+        (bold, rest) =
+          if close < 0: (unit, "") else: (unit[0 ..< close], unit[close + BOLD.len .. ^1].strip)
+        count = rest.sentences.len
+      if ("](" & OPENING_SESSION) notin bold:
+        result.add finding(
+          "",
+          0,
+          Check.UpdateLive,
+          "Bold sentence of live update links live thread of its delegate (COORDINATOR.md, Live " &
+            "updates); got `" & bold.shortened & "`.",
+        )
+      if count notin 2 .. 3:
+        result.add finding(
+          "",
+          0,
+          Check.UpdateLive,
+          "Live update gives context in two or three sentences after its bold one " &
+            "(COORDINATOR.md, Live updates); got `" & $count & "`.",
+        )
+
+
+func checkPicturesUpdate*(turn: Turn): seq[Finding] =
+  ## Report picture coordinator sends where no text of turn before it holds live update.
+  ##   Picture follows its update (COORDINATOR.md, Live updates).
+  for k, call in turn.calls:
+    if call.name notin TOOLS_FILE or call.is_failed: continue
+    if turn.texts.anyIt(it.calls <= k and it.text.unitsBefore.anyIt(it.isUpdateLive)): continue
+    result.add finding(
+      "",
+      0,
+      Check.UpdateLive,
+      "Coordinator sends each picture after live update that it belongs to (COORDINATOR.md, Live " &
+        "updates); got `" & call.files.join(", ") & "`.",
+    )
+
+
+func openingsGroup(message: string; is_signoff_only: bool): seq[tuple[topic, text: string]] =
+  ## Read opening of each group of message: its topic, then bold line and sentences.
+  ##   Opening drops each mark 🆕 and number of group, since order of queue may move it.
+  ##   Opening in sign-off alone reads where `is_signoff_only`, as first sign-off gives it.
+  let
+    at = message.atSignoff
+    lines = message.fencedOut.splitLines
+  if is_signoff_only and at < 0: return
+  let read = if is_signoff_only: lines[at + 1 .. ^1] else: lines
+  for unit in read.unitsIn:
+    let text = unit.replace(MARK_NEW & " ", "").replace(MARK_NEW, "").collapsed
+    if not text.startsWith(BOLD & WORD_GROUP): continue
+    let (number, stop) = text.numberAt(BOLD.len + WORD_GROUP.len)
+    if number == 0 or not text.continuesWith(". ", stop): continue
+    let
+      rest = text[stop + 2 .. ^1]
+      close = rest.find("." & BOLD)
+    if close > 0: result.add (topic: rest[0 ..< close], text: rest)
+
+
+func checkGroupsOpening*(message: string; earlier: openArray[string]): seq[Finding] =
+  ## Report group whose opening differs from what first sign-off of coordinator gave it.
+  ##   Opening stands word for word, but for mark 🆕 (COORDINATOR.md, Your sign-off).
+  ##   Earlier sign-offs come oldest first, so first one to give topic holds its words.
+  ##   Cost: group whose topic changes reads as new group.
+  var first: Table[string, string]
+  for text in earlier:
+    for (topic, opening) in text.openingsGroup(is_signoff_only = true):
+      if topic notin first: first[topic] = opening
+  for (topic, opening) in message.openingsGroup(is_signoff_only = false):
+    if topic notin first or first[topic] == opening: continue
+    result.add finding(
+      "",
+      0,
+      Check.CardRelayed,
+      "Group `" & topic & "` opens with words its first sign-off gave, but for mark 🆕 " &
+        "(COORDINATOR.md, Your sign-off); got `" & opening.shortened & "`.",
+      expected = some(first[topic].shortened),
+    )
+
+
+func unitsRelayed(message: string): seq[string] =
+  ## Read each unit of card or block of pull request that message gives whole, in order.
+  ##   Card is heading of decision, then each option, prediction, recommendation and cost of
+  ##       delay, or what fact chose and its alternatives.
+  ##   Block is bold line of pull request with its sentence, then its table.
+  ##   Table row of sign-off opens no unit, so cell `Decision` reads as no card.
+  var (is_card, is_block) = (false, false)
+  let lines = message.fencedOut.splitLines
+  for unit in lines.unitsIn:
+    let bare = unit.replace(BOLD, "")
+    if unit.headingIn.stop > 0:
+      (is_card, is_block) = (true, false)
+    elif unit.startsWith(OPENING_PULL) and SEGMENT_PULL in unit:
+      (is_card, is_block) = (false, true)
+    elif is_card and (
+      (bare.len > 4 and bare.startsWith("- ") and bare[2] in LowercaseLetters and
+        bare[3 .. 4] == ". ") or
+      [PARAGRAPH_PREDICTION, PARAGRAPH_RECOMMENDATION, PARAGRAPH_DELAY, ITEM_CHOSE,
+        ITEM_ALTERNATIVES].anyIt(bare.startsWith(it))
+    ):
+      discard
+    elif is_block and unit.startsWith("|"): is_block = false
+    else:
+      (is_card, is_block) = (false, false)
+      continue
+    result.add unit
+
+
+func checkCardsRelayed*(message: string; sources: openArray[string]): seq[Finding] =
+  ## Report part of card or block that message gives and no tool result since last message of
+  ##   Architect holds, whitespace collapsed (rows 4, 9, 10 and 16 of #1525).
+  ##   Coordinator takes each card from transcript of its delegate (COORDINATOR.md, Your sign-off).
+  ##   Cost: own card of coordinator, and card read before that message, read as unrelayed.
+  let collapsed = sources.mapIt(it.collapsed)
+  for unit in message.unitsRelayed:
+    let text = unit.collapsed
+    if collapsed.anyIt(text in it): continue
+    result.add finding(
+      "",
+      0,
+      Check.CardRelayed,
+      "Coordinator gives each card and block whole, word for word as tool result of its " &
+        "delegate gave it (COORDINATOR.md, Combine without hiding); got `" & text.shortened & "`.",
+    )
+
+
+func checkPostsQuoted*(bodies: openArray[string]): seq[Finding] =
+  ## Report post of coordinator that holds block quote, as Architect is paraphrased on GitHub.
+  ##   GUIDE.md, Output contract, gives rule, and row 6 of #1525 holds it so.
+  ##   Stop logs it, as `#1525D17 a` rules.
+  ##   Cost: quote of other source than Architect reads as one too.
+  for body in bodies:
+    for line in body.fencedOut.splitLines:
+      if not line.strip.startsWith(">"): continue
+      result.add finding(
+        "",
+        0,
+        Check.QuotePost,
+        "Coordinator paraphrases Architect in post, and quotes no words in block quote " &
+          "(GUIDE.md, Output contract); got `" & line.strip.shortened & "`.",
+      )
+      break
+
+
+proc bodiesPosted*(calls: openArray[Call]): seq[string] =
+  ## Read body of each post of turn: input of GitHub tool, or text or file of `gh api`.
+  ##   File resolves against directory of call, and file gone since reads as none.
+  for call in calls:
+    if call.is_failed: continue
+    if isPost(call.name, call.has_body): result.add call.body
+    if call.name != "Bash": continue
+    for request in requests(call.command, call.directory):
+      if not request.isPost: continue
+      if request.body.len > 0 or request.path.len == 0: result.add request.body
+      elif request.path.fileExists:
+        try:
+          let text = readFile(request.path)
+          result.add(if request.is_input: text.parseJson{"body"}.getStr else: text)
+        except IOError, JsonParsingError, ValueError: discard
+
+
 func labelDefined(line: string): string =
   ## Read label that line defines as `[label]: url`, lowercased; empty where it defines none.
   let s = line.strip(trailing = false)
@@ -3476,6 +3857,40 @@ func isRuling(words: openArray[string]): bool =
   words.anyIt(it.isNamingDecision)
 
 
+func isRulingNamed(text: string): bool =
+  ## Decide whether text names decision with letter of option after it, as `#1525D2 a` or `d2a`.
+  let words = text.wordsPrompt
+  for k, word in words:
+    let name = word.nameRuling
+    if name.stop == 0: continue
+    if word.len == name.stop + 1 and word[^1] in LETTERS_OPTION: return true
+    if k + 1 < words.len and words[k + 1].len == 1 and words[k + 1][0] in LETTERS_OPTION:
+      return true
+
+
+func isTimeNamed(text: string): bool =
+  ## Decide whether text names time of clock, as `17:33`.
+  for i in 1 ..< text.len - 2:
+    if text[i] == ':' and text[i - 1] in Digits and text[i + 1 .. i + 2].allCharsInSet(Digits):
+      return true
+
+
+func checkRulingsRelayed*(calls: openArray[Call]): seq[Finding] =
+  ## Report message of coordinator that relays ruling and gives no time of it (`#1525D2 a`).
+  ##   Delegate records ruling with its time (COORDINATOR.md, section `After the brief`).
+  ##   Cost: question that names decision and letter, as `#1525D2 a or b?`, reads as ruling too.
+  for call in calls:
+    if call.name.nameToolMcp != TOOL_SEND_MESSAGE or call.is_failed: continue
+    if not call.message.isRulingNamed or call.message.isTimeNamed: continue
+    result.add finding(
+      "",
+      0,
+      Check.TimeRuling,
+      "Coordinator relays ruling with words of Architect and their time (COORDINATOR.md, After " &
+        "the brief); got `" & call.message.shortened & "`.",
+    )
+
+
 func isOpeningRuling(words: openArray[tuple[text, before: string]]; k: int): bool =
   ## Decide whether name of decision at word `k` of message opens ruling, as `rulingsIn` reads it.
   ##   It opens message, or line or clause after one of `OPENINGS_RULING`.
@@ -3704,6 +4119,27 @@ func isTurnWriting*(calls: openArray[Call]): bool =
   false
 
 
+proc leavesJson*(text: string): seq[string] =
+  ## Read text, then each string its JSON holds, and each string JSON of such string holds.
+  ##   Result of tool that reads other transcript holds its text as JSON, escaped twice at most.
+  ##   Text that is no JSON gives itself alone.
+  result = @[text]
+  var nodes: seq[tuple[node: JsonNode, depth: int]]
+  try: nodes.add (node: text.parseJson, depth: 1)
+  except JsonParsingError, ValueError: return
+  while nodes.len > 0:
+    let (node, depth) = nodes.pop
+    case node.kind
+    of JString:
+      result.add node.getStr
+      if depth < 2:
+        try: nodes.add (node: node.getStr.parseJson, depth: depth + 1)
+        except JsonParsingError, ValueError: discard
+    of JArray: (for item in node.getElems: nodes.add (node: item, depth: depth))
+    of JObject: (for _, item in node.pairs: nodes.add (node: item, depth: depth))
+    else: discard
+
+
 proc parseTurn*(transcript: string): Turn =
   ## Read tool calls since last message person wrote, and text of last assistant message.
   ##   Read each earlier sign-off too: since last message of Architect, and before it by window.
@@ -3761,12 +4197,18 @@ proc parseTurn*(transcript: string): Turn =
         result.skills.add text[MARK_SKILL.len .. ^1].splitLines[0].strip.lastPathPart
 
   # Read id of each call whose result came back as error, so failed send carries no picture.
+  #   Read text of each result since message of Architect too, as coordinator relays it.
   var failed: seq[string]
-  for e in entries:
+  for i, e in entries:
     if e{"type"}.getStr != "user": continue
     for item in e{"message", "content"}.getElems:
-      if item{"type"}.getStr == "tool_result" and item{"is_error"}.getBool:
-        failed.add item{"tool_use_id"}.getStr
+      if item{"type"}.getStr != "tool_result": continue
+      if item{"is_error"}.getBool: failed.add item{"tool_use_id"}.getStr
+      if i < opened: continue
+      let content = item{"content"}
+      if content != nil and content.kind == JString: result.results.add content.getStr.leavesJson
+      elif content != nil and content.kind == JArray:
+        result.results.add content.getElems.mapIt(it{"text"}.getStr).join("\n").leavesJson
 
   # Read calls of turn, its last text, and each assistant text that names heading of sign-off.
   var
@@ -3778,6 +4220,7 @@ proc parseTurn*(transcript: string): Turn =
     let content = e{"message", "content"}
     if content == nil or content.kind != JArray: continue
     var text: seq[string]
+    let calls_before = result.calls.len  # Text of message stands before its calls.
     for item in content.getElems:
       case item{"type"}.getStr
       of "tool_use":
@@ -3794,6 +4237,10 @@ proc parseTurn*(transcript: string): Turn =
             path: if path.len > 0: path.normalizedPath else: "",
             offset: item{"input", "offset"}.getInt,
             limit: item{"input", "limit"}.getInt,
+            body: item{"input", "body"}.getStr,
+            message: item{"input", "message"}.getStr,
+            files: item{"input", "files"}.getElems.mapIt(it.getStr),
+            directory: e{"cwd"}.getStr,
           )
         if i >= start: result.calls.add call
         if i >= opened and call.name == TOOL_READ: result.reads.add call
@@ -3801,7 +4248,9 @@ proc parseTurn*(transcript: string): Turn =
       else: discard
     if text.len == 0: continue
     let joined = text.join("\n")
-    if i >= start: (result.text, at_message) = (joined, i)
+    if i >= start:
+      (result.text, at_message) = (joined, i)
+      result.texts.add (text: joined, calls: calls_before)
     if HEADING_SIGNOFF in joined: texts.add (at: i, text: joined)
 
   # Sort each earlier sign-off into last window, or into window it sits in before that one.
@@ -3857,13 +4306,18 @@ func isSignoffEarlier*(turn: Turn): bool =
 
 
 func findingsStop(
-  turn: Turn; branch: string; kinds, subjects, terms: openArray[string]; is_coordinator: bool
+  turn: Turn;
+  branch: string;
+  kinds, subjects, terms: openArray[string];
+  is_coordinator: bool;
+  bodies: openArray[string],
 ): tuple[unclosed, logged: seq[Finding]] =
   ## Split findings of closing message of turn: missing close blocks, and text goes to log (#1300).
   ##   Message lacking its close takes no shape check, since close is what it lacks.
   ##   Window of sign-offs reads subjects of `main` that koch hands in.
   ##     It reads them only where earlier sign-off exists (`isSignoffEarlier`).
-  ##   Coordinator sign-off takes no shape of delegate, since it holds parts of its own (#1525).
+  ##   Coordinator sign-off takes form of its own, logged, and never shape of delegate (#1525).
+  ##     Its updates, cards, groups, posts and relays of turn take log too, as `#1525D17 a` rules.
   let is_writing = turn.calls.isTurnWriting
   result.unclosed = checkEndTurnUnclosed(turn.text, is_writing)
   result.logged = checkNumbersBare(turn.text) & checkReferencesBare(turn.text) &
@@ -3875,6 +4329,16 @@ func findingsStop(
     result.logged.add checkSignoffWindow(
       turn.text, branch, turn.signoffs_earlier, subjects, turn.signoffs_before, terms
     )
+  if is_coordinator:
+    result.logged.add checkSignoffCoordinator(turn.text)
+    result.logged.add checkUpdatesLive(turn.texts.mapIt(it.text))
+    result.logged.add checkPicturesUpdate(turn)
+    result.logged.add checkGroupsOpening(
+      turn.text, turn.signoffs_before.concat & turn.signoffs_earlier
+    )
+    result.logged.add checkCardsRelayed(turn.text, turn.results)
+    result.logged.add checkPostsQuoted(bodies)
+    result.logged.add checkRulingsRelayed(turn.calls)
 
 
 proc verdictStop*(
@@ -3891,7 +4355,10 @@ proc verdictStop*(
   ##   Such reply blocks nothing, so blocked turn cannot loop (`stop_hook_active`).
   ##   Empty path logs nothing, and failed write blocks no turn.
   ##   Key of role names coordinator, whose sign-off holds no role line (#1525).
-  let (unclosed, logged) = findingsStop(turn, branch, kinds, subjects, terms, is_coordinator)
+  let (unclosed, logged) = findingsStop(
+    turn, branch, kinds, subjects, terms, is_coordinator,
+    if is_coordinator: turn.calls.bodiesPosted else: @[],
+  )
   if path.len > 0:
     try: logFindings(path, logged, at)
     except CatchableError: discard
@@ -3934,13 +4401,6 @@ proc checkAgent*(
   # Report that call alone, with help that names way out.
   result = entries.toSubagents.checkPredictions(kinds, id)
   for f in result.mitems: f.help = HELP_AGENT
-
-
-func nameToolMcp(tool: string): string =
-  ## Read name of tool of MCP server after its last `__`, as `send_message` of
-  ##   `mcp__claude-code-remote__send_message`; whole name where none.
-  let at = tool.rfind("__")
-  if at < 0: tool else: tool[at + 2 .. ^1]
 
 
 func isLinkingItem(text, kind: string; is_comment = false): bool =

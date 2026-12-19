@@ -197,6 +197,14 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   SendCoordinator = "coordinator send"
     ## Ask that message coordinator sends links its comment, and session names project and issue.
   GapPoll = "poll gap"  ## Ask that wake of next read lies between 1 min and 2 weeks away.
+  SignoffCoordinator = "coordinator sign-off"
+    ## Ask that coordinator sign-off holds its parts, tables and cells in form (COORDINATOR.md).
+  UpdateLive = "live update"
+    ## Ask that live update of coordinator links session and gives two or three sentences.
+  CardRelayed = "relayed card"
+    ## Ask that card, block or opening of group coordinator relays stands as its source gave it.
+  QuotePost = "post quote"  ## Ask that no post of coordinator quotes Architect in block quote.
+  TimeRuling = "ruling time"  ## Ask that ruling coordinator relays gives its time.
   ClaimsWaiting = "claims waiting"
     ## Ask that no row of log of claims waits outside tree while branch that can take it pushes.
 

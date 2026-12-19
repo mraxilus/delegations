@@ -1040,6 +1040,132 @@ suite "Hooks":
     check "CURATOR.md" in namesRefresh("HEAD", is_detached_main = true)
 
 
+  test "coordinator sign-off holds parts, head line, tables and cells in form (#1525)":
+    # Section `Hooks` of final text of #1525 lists each form that stop logs (`#1525D17 a`).
+    #   Domain: each part, each part of head line, each table, and each kind of cell.
+    check checkSignoffCoordinator(SIGNOFF_COORDINATOR).len == 0
+    check checkSignoffCoordinator("Read.\n").len == 0  # no sign-off, nothing asked
+    let found = checkSignoffCoordinator(SIGNOFF_COORDINATOR.replace("### Delegate states", ""))
+    check found.mapIt(it.rule).allIt(it == "koch.coordinator-sign-off")
+    check found.messages.anyIt("lacks part `### Delegate states`" in it)
+    for (before, after, said) in [
+      ("### Decision groups", "### Groups", "titles its parts"),
+      ("**Coordinator's view:** Merge #1540 first.\n\n**Next step:**",
+        "**Next step:**", "lacks part `**Coordinator's view:**`"),
+      ("⚠️ 1 decide · ⛔ 1 merge", "⛔ 1 merge · ⚠️ 1 decide", "stands out of order"),
+      ("⚠️ 1 decide", "⚠️ 2 decide", "counts `1`"),
+      ("· 🆕 3 new", "· ❌ 0 failed · 🆕 3 new", "no part of count 0"),
+      ("⚠️ 1 decide · ", "", "shows `⚠ 1 decide`"),
+      ("🆕 3 new**", "🆕 2 new**", "counts `3`"),
+      ("1 decide", "one decide", "reads as"),
+      ("| State | Item | Detail |", "| State | Act | Detail |", "has columns"),
+      ("| ⏸️ | Next read", "| set aside | Next read", "marker alone"),
+      ("| 🆕 ⛔ | [curator]", "| 🆕 ℹ️ | [curator]", "holds marker that markers places there"),
+      ("| ✅ | Brief", "| 🆕 ✅ | Brief", "takes no mark 🆕"),
+      ("[curator/assayer](https://claude.ai/code/session_01B)", "curator/assayer",
+        "links live thread"),
+      ("[#1525D21](" & ISSUE_TRIAL & "#issuecomment-1)", "#1525D21", "links card"),
+      ("| 18:20 |", "| 18:20 UTC |", "holds time"),
+      ("Refuse a block quote?** It", "Refuse a block quote?** (75%) It", "no chance"),
+      ("hook logs it, and", "hook logs it. I recommend a, and", "no chance"),
+    ]:
+      let messages = checkSignoffCoordinator(SIGNOFF_COORDINATOR.replace(before, after)).messages
+      check messages.anyIt(said.toLowerAscii in it.toLowerAscii)
+    check checkSignoffCoordinator(SIGNOFF_COORDINATOR.replace("**⚠️ 1 decide · ⛔ 1 merge · " &
+      "🆕 3 new**", "None.")).len == 3  # each part that rows count
+
+
+  test "live update links its thread, gives two or three sentences, and leads its picture":
+    # Section `Live updates` of `COORDINATOR.md`, and section `Hooks` of final text of #1525.
+    #   Domain: update as fixture gives it, with no link, one and four sentences, and group line.
+    check checkUpdatesLive([SIGNOFF_COORDINATOR]).len == 0
+    const update = "**🆕 [curator](" & THREAD & ") opened the hooks half.** One. Two."
+    check checkUpdatesLive([update]).len == 0
+    check checkUpdatesLive(["**🆕 curator opened the hooks half.** One. Two."])
+      .mapIt(it.rule) == @["koch.live-update"]
+    check checkUpdatesLive([update.replace(" Two.", "")]).messages[0].endsWith("got `1`")
+    check checkUpdatesLive([update & " Three. Four."]).messages[0].endsWith("got `4`")
+    check checkUpdatesLive(["**🆕 Group 1. Hooks.** One sentence."]).len == 0  # group, no update
+
+    # Read order of texts and calls of turn, so picture follows its update.
+    let
+      asked = lineUser("Go on.", "human")
+      sent = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use",
+        "id": "toolu_s", "name": "SendUserFile", "input": {"files": ["/r/a.png"]}}]}}) & "\n"
+      before = (asked & lineAssistant(update) & sent & lineSaid("Sent.")).parseTurn
+      after = (asked & sent & lineAssistant(update) & lineSaid("Sent.")).parseTurn
+    check before.texts.mapIt(it.calls) == @[0, 1] and before.calls[0].files == @["/r/a.png"]
+    check checkPicturesUpdate(before).len == 0
+    check checkPicturesUpdate(after).mapIt(it.rule) == @["koch.live-update"]
+
+
+  test "group opens with words of its first sign-off, and card relays as tool result gave it":
+    # Rows 4, 8, 9, 10 and 16 of corrections of #1525: coordinator relays words of delegate whole.
+    #   Domain: group kept, moved and reworded; card and block as given, reworded, and escaped
+    #       as JSON of tool that reads transcript.
+    const reworded = SIGNOFF_COORDINATOR.replace("The hooks hold the rules", "Hooks hold rules")
+    check checkGroupsOpening(SIGNOFF_COORDINATOR, [SIGNOFF_COORDINATOR]).len == 0
+    check checkGroupsOpening(SIGNOFF_COORDINATOR.replace("🆕 Group 1.", "Group 2."),
+      [SIGNOFF_COORDINATOR]).len == 0  # mark and number may change
+    check checkGroupsOpening(reworded, [SIGNOFF_COORDINATOR]).mapIt(it.rule) ==
+      @["koch.relayed-card"]
+    check checkGroupsOpening(reworded, ["Read.\n"]).len == 0  # no sign-off gave group yet
+    let
+      card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
+      group = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
+      escaped = $(%*{"events": [{"text": SIGNOFF}]})
+      results = ("Events: " & escaped).leavesJson & escaped.leavesJson
+    check checkCardsRelayed("Context.\n\n" & card & "\n\n" & group, [SIGNOFF]).len == 0
+    check checkCardsRelayed(card & "\n\n" & group, results).len == 0  # escaped as JSON
+    check checkCardsRelayed(card.replace("Keep** (75%)", "Keep** (70%)"), [SIGNOFF])
+      .mapIt(it.rule) == @["koch.relayed-card"]
+    check checkCardsRelayed(group.replace("412 green", "413 green"), [SIGNOFF]).len == 1
+    check checkCardsRelayed(SIGNOFF_COORDINATOR, []).len == 0  # cell of table is no card
+
+
+  test "coordinator quotes Architect in no post, and relays ruling with its time (#1525)":
+    # Row 6 of corrections and `#1525D2 a`, both logged, as `#1525D17 a` rules.
+    check checkPostsQuoted(["**Role:** coordinator\n\n> Do it now.\n"]).mapIt(it.rule) ==
+      @["koch.post-quote"]
+    check checkPostsQuoted(["**Role:** coordinator\n\n```\n> shell\n```\n"]).len == 0
+    check checkPostsQuoted(["**Role:** coordinator\n\nThe Architect asked for it.\n"]).len == 0
+    const message = "mcp__claude-code-remote__send_message"
+    for text in ["#1525D2 a", "Ruling: 25D2 b, thanks.", "d2a"]:
+      check checkRulingsRelayed([Call(name: message, message: text)]).mapIt(it.rule) ==
+        @["koch.ruling-time"]
+    for text in ["#1525D2 a, at 17:33 UTC.", "Explain #1525D2 for the Architect.", "Stop now."]:
+      check checkRulingsRelayed([Call(name: message, message: text)]).len == 0
+    check checkRulingsRelayed([Call(name: message, message: "D2 a", is_failed: true)]).len == 0
+
+    # Read body of `gh api` post from file it names, against directory of its call.
+    let directory = createTempDir("delegations_", "_bodies")
+    defer: removeDir(directory)
+    writeFile(directory / "body.md", "**Role:** coordinator\n\n> Quoted.\n")
+    let bodies = bodiesPosted([
+      Call(name: "Bash", command: "gh api repos/o/r/issues/5/comments -F body=@body.md",
+        directory: directory),
+      Call(name: "mcp__github__add_issue_comment", has_body: true, body: "Text."),
+    ])
+    check bodies.len == 2 and checkPostsQuoted(bodies).len == 1
+
+
+  test "stop logs findings of coordinator turn, and never refuses its sign-off for form":
+    # `#1525D17 a`: stop logs each finding of form, and blocks only turn with neither close.
+    let directory = createTempDir("delegations_", "_stop_coordinator")
+    defer: removeDir(directory)
+    let
+      path = directory / "log.jsonl"
+      asked = lineUser("Status?", "human")
+      read = linesCall("gh issue list -l architect")
+      wrong = SIGNOFF_COORDINATOR.replace("| 18:20 |", "| at 18:20 |")
+      turn = (asked & read & lineSaid(wrong)).parseTurn
+    check verdictStop(turn, "HEAD", path, "t1", [], [], [], false, is_coordinator = true) == ""
+    check "koch.coordinator-sign-off" in readFile(path)
+    let pushed = (asked & read & linesCall("git push") & lineSaid("Pushed.\n")).parseTurn
+    check verdictStop(pushed, "HEAD", path, "t2", [], [], [], false, is_coordinator = true)
+      .startsWith("Close this turn")
+
+
   test "sign-off that names picture follows file sent in its turn (D2 a on #1196)":
     # Case as found: carried rule 4 held by reading alone.
     #   So done row could claim picture that no message carried (carried list of `CONTRIBUTOR.md`).
