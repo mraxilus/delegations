@@ -76,7 +76,7 @@ const  #  TODO: Document.
     ),
   ]
   PROJECTS_CURATOR* = [
-    "assayer", "audit", "bouncer", "crier", "knoller", "portable_charter", "probe"
+    "assayer", "audit", "bouncer", "crier", "knoller", "knower", "portable_charter", "probe"
   ]
     ## List folders of curator projects, so `curator/<project>` reads as rest branch (#1248).
   CURATOR* = "curator"  ## Name root of curator projects; head of curator branches.

@@ -137,7 +137,7 @@ func identifiers(source: string): CountTable[string] =
 func isExporting*(path: string): bool =
   ## Decide whether dead-export rule reads exports of path.
   ##   Such path is check module, `koch.nim`, or module of project driver imports by path,
-  ##       knoller, crier or bouncer.
+  ##       knoller, crier, bouncer or knower.
   path.startsWith(DIRECTORY_CHECK) or path == PATH_KOCH or
     PROJECTS_IMPORTED.anyIt(path.startsWith(it & FOLDER_SOURCE))
 

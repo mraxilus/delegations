@@ -74,6 +74,8 @@ const  #  TODO: Document.
     ## List sources and nimble file of renderer driver and knoller import by path.
   FILES_BOUNCER* = [DIRECTORY_BOUNCER & "/src", DIRECTORY_BOUNCER & "/bouncer.nimble"]
     ## List sources and nimble file of checker of identifiers driver imports by path.
+  FILES_KNOWER* = [DIRECTORY_KNOWER & "/src", DIRECTORY_KNOWER & "/knower.nimble"]
+    ## List sources and nimble file of log and scores of claims driver imports by path.
 
 
 type Job* = object  ## Define one project to compile, with compiler it pins.
@@ -171,6 +173,8 @@ func projectsTest*(
     DIRECTORY_KNOLLER & "/src": @[DIRECTORY_DRIVER],
     DIRECTORY_CRIER & "/src": @[DIRECTORY_DRIVER, DIRECTORY_KNOLLER],
     DIRECTORY_BOUNCER & "/src": @[DIRECTORY_DRIVER],
+    DIRECTORY_KNOWER & "/src": @[DIRECTORY_DRIVER],
+    DIRECTORY_DRIVER & "/src": @[DIRECTORY_KNOWER],
   }.toTable,
 ): seq[string] =
   ## Select projects one change asks to compile, sorted.
@@ -180,6 +184,7 @@ func projectsTest*(
   ##     Each project importing folder that changed, or folder of project whose nimble file did.
   ##     Importers of those, until none is added.
   ##   `importers` defaults to driver importing knoller and bouncer, and both first importing crier.
+  ##     Driver and knower import each other: modules of claims read parse of blocks of `hooks.nim`.
   ##     Caller holding tree reads them from it (`importersByFolder`).
   for directory in directories:
     for path in paths:

@@ -246,6 +246,17 @@ suite "Plan":
     check projectsTest(directories, [DIRECTORY_BOUNCER & "/PROVENANCE.md"]).len == 0  # record
 
 
+  test "knower source selects driver's project, and driver's source knower: each imports other":
+    let directories = [DIRECTORY_ALPHA, DIRECTORY_AUDIT, DIRECTORY_KNOWER]
+    check projectsTest(directories, [FILES_KNOWER[0] & "/knower/claims_log.nim"]) ==
+      @[DIRECTORY_AUDIT, DIRECTORY_KNOWER]  # source both read
+    check projectsTest(directories, [FILES_KNOWER[1]]) ==
+      @[DIRECTORY_AUDIT, DIRECTORY_KNOWER]  # nimble file names pin
+    check projectsTest(directories, [DIRECTORY_KNOWER & "/PROVENANCE.md"]).len == 0  # record
+    check projectsTest(directories, [DIRECTORY_AUDIT & "/src/hooks.nim"]) ==
+      @[DIRECTORY_AUDIT, DIRECTORY_KNOWER]  # parse of blocks, which modules of claims read
+
+
   test "crier source selects driver's project and knoller, which import it, and crier itself":
     let directories = [DIRECTORY_ALPHA, DIRECTORY_AUDIT, DIRECTORY_CRIER, DIRECTORY_KNOLLER]
     check projectsTest(directories, [FILES_CRIER[0] & "/crier/report.nim"]) ==
