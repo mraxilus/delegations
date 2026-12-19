@@ -1,6 +1,6 @@
 ## Read what transcript says about subagents, by model turn: calls, blocks, reports and items.
 ##   `hooks.nim` reads each turn through it (`parseTurn`, `checkAgent`).
-##   `blocks.nim` of knower holds blocks it reads, and imports this module in place of `hooks.nim`.
+##   `blocks.nim` of knower parses blocks this module reads, and imports it in place of `hooks.nim`.
 ##     So parse of blocks keeps one direction: hook imports knower, and knower reads types here.
 ##   Transcript is JSON lines (`toEntries`); line that parses as none is skipped.
 ##   Model turn ends where model stops, never at `user` entry (`turnsModel`).

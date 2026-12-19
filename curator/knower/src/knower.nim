@@ -5,7 +5,7 @@
 ##   `claims_prior.nim` rolls rows that can change no more into prior at head of log.
 ##   `sums_exact.nim` adds floats exactly, so tallies of prior and scores take no order.
 ##   Modules read transcript through `curator/audit/src/transcripts.nim`, by relative import.
-##     They read other checks of audit so too, as `checks.nim` and `tree.nim`.
+##     They read other modules of audit so too, as `checks.nim` and `tree.nim`.
 ##     `curator/audit` and `koch.nim` reach this umbrella by relative import, so audit and knower
 ##         import each other.
 ##     No module of `src/` imports `hooks.nim`, so parse of blocks keeps one direction (#1522).
