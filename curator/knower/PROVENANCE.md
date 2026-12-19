@@ -22,9 +22,10 @@ umbrella, and the modules sit under `src/knower/`, as in crier. `tools/build.nim
 
 **Knower and audit import each other by a relative path, and koch compiles both as one program.**
 The parse of blocks (`blocks.nim`) reads a transcript through `curator/audit/src/transcripts.nim`,
-and the modules of claims read some checks of audit. `hooks.nim` of audit calls the parse at each
-stop. Audit, its form check and `koch.nim` read the log through the umbrella. A sibling project
-imported by its path is not a package, so it needs no requirement and no lock.
+and the rule row of a table through `markdown.nim` of audit. The modules of claims read some checks
+of audit. `hooks.nim` of audit calls the parse at each stop. Audit, its form check and `koch.nim`
+read the log through the umbrella. A sibling project imported by its path is not a package, so it
+needs no requirement and no lock.
 
 - Choice: no module here imports `hooks.nim`, so the parse of blocks keeps one direction (#1522).
   `hooks.nim` imports knower, and knower reads the types of a transcript in `transcripts.nim`.
@@ -35,7 +36,7 @@ imported by its path is not a package, so it needs no requirement and no lock.
 - Choice: the sign-off of `hooks.nim` reads cells, values and bounds of `blocks.nim`, as `cellsRow`,
   `BOLD` and `DIGITS_NUMBER`, so each stands once. Its working line reads the estimates of time of
   a block there too (`checkWorking`).
-- Rejected: a move of the 7 other modules of audit that knower reads, as `checks.nim` and
+- Rejected: a move of the other modules of audit that knower reads, as `checks.nim` and
   `tree.nim`. It would take most of the checker into knower.
 - Cost: a change to audit runs the suites of knower, and a change to knower runs those of audit
   (`plan.nim` of audit). The suites of knower import the fixtures of audit, and `test_hooks.nim` of
