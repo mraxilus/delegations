@@ -16,4 +16,8 @@ lost, so record it before you act on it.
    the guide's "Output contract" asks.
 3. Act on each ruling, then end the turn with `/sign-off`.
 
+The coordinator records a ruling on a card of its own on the home of that card. It relays
+each other ruling to the delegate of the decision, with its words and their time, and that
+delegate records it (`COORDINATOR.md`, Record a ruling).
+
 If this file and the charter disagree, the charter wins.

@@ -14,4 +14,6 @@ Use this when a design changes, before you commit its record.
    Provenance guide, section "Prune, never narrate", and `CONTRIBUTOR.md`, section "Tests are
    paramount". Push the changes that the review asks for, with no second review.
 
+The coordinator does none of this work. The delegate whose scope holds it does it.
+
 If this file and the charter disagree, the charter wins.
