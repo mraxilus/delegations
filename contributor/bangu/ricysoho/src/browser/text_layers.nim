@@ -1,7 +1,7 @@
 ## le samtci pe le papri poi skari lo valsi gi'e pixra lo linji pe lo tricu ne'i le selci'a
 ##   .i le stuzi be lo nu ciska cu du le se ciska poi skari to `D2` pe `#1055` toi
-##   .i ro nu cenba cu cenba le selci'a gi'e rinka lo nu le papri cu pixra le selci'a ba lo nu
-##       denpa ze'a `PAUSE_DRAW`
+##   .i ro nu cenba cu cenba le selci'a gi'e rinka lo nu le papri cu pixra le selci'a ca lo nu
+##       le gunka cu dunda le se tcidu be ri to `#1489` toi
 ##   .i pa gunka cu tcidu ro ju'agri be le selci'a ta'i `readTextMarked` gi'e gunma le tricu ta'i lo
 ##       linji to `layers.nim` toi
 ##   .i le gunka cu ralte ro ju'agri poi pu se tcidu gi'e tcidu ro ju'agri poi cenba po'o to
@@ -48,7 +48,7 @@ const  # lo stodi pe le papri
   EDGE_MOST = 420.0  ## lo traji barda temci be lo nu muvdu pa korbi to `ms` toi
   TIME_ROWS = 220.0  ## lo temci be lo nu muvdu lo pagbu be lo ni gapru to `ms` toi
   TIME_HELD = 500.0
-    ## lo temci poi le papri cu jgari le linji pe le korbi ba pa nu pixra to `ms` .e `#1489D4 a` toi
+    ## lo temci poi le papri cu jgari le linji pe le korbi ba pa nu pixra to `ms` .e `#1489D5 c` toi
     ##   .i ri zmadu le temci be lo nu pixra lo pagbu poi jibni gi'e muvdu lo cmene
     ##       to `TIME_ROWS` toi
   GAP = 3.0  ## lo ni jbini be pa cmene .e le linji poi lidne ke'a to `px` toi
@@ -113,13 +113,6 @@ const  # lo stodi pe le papri
   SLICE_WAIT = 8
     ## lo temci poi le gunka cu denpa ke'a pu lo nu catlu lo du'u ri ka'e benji pa pagbu to `ms` toi
     ##   .i ri cmalu ki'u lo nu ro ju'agri cu ca se tcidu
-  PAUSE_DRAW* = 1000
-    ## lo temci poi le papri cu denpa ba lo nu ciska pu lo nu pixra le linji to `ms` toi
-    ##   .i ca lo nu ciska le papri cu jarco le lerfu po'o
-    ##   .i se ki'u bo pa nu pixra le linji cu na denpa pa nu danre pa batke
-    ##   .i ji'a pa nu pixra le linji cu na muvdu le linji pe le korbi ca lo nu le prenu cu ciska
-    ##       to `#1489D4 a` toi
-    ##   .i ku'i le linji pe pa ju'agri poi le korbi cu cliva ke'a cu se pixra ca le nu cliva
   PAUSE = 250
     ## lo temci poi le papri cu denpa pu lo nu tcidu to `ms` toi
     ##   .i le papri cu denpa va'o lo nu le papri cu ponse no gunka
@@ -3600,8 +3593,6 @@ var  # lo nu pixra le linji poi denpa lo nu le nu ciska cu sisti
     ## pa nu pixra le linji cu denpa
     ##   .i le selci'a pe `CURRENT` cu cnino
     ##   .i ku'i le valsi .e le linji pe ri cu tolcnino
-  TIMER_DRAW = 0  ## lo temci poi `setTimeout` cu pixra le linji ba ke'a
-  AT_TYPED = 0  ## le stuzi pe le korbi ca le romoi nu ciska to `#1489D4 a` toi
   TOP_HELD = NaN  ## le gapru be le korbi ne'i le se viska poi le papri cu jgari ke'a
   TIME_HELD_END = 0.0
     ## le temci poi le papri cu sisti lo nu jgari le linji pe le korbi to `now` toi
@@ -4921,7 +4912,6 @@ proc drawn*(model: Model, keep: Option[(int, int, bool)]) =
   ##   .i ro nu pixra poi denpa cu se vimcu
   if IS_COMPOSING: return
   (IS_DRAW_PENDING, ANSWER_PENDING) = (false, none(Model))
-  unlater(TIMER_DRAW)
   # pa cnino selci'a cu ponse lo drata valsi .e lo drata linji
   #   .i ki'u bo `narrowed` cu cuxna no pagbu be le pu selci'a
   if model.text != CURRENT.text:
@@ -5032,7 +5022,6 @@ proc redrawnUnits(model: Model, keep: Option[(int, int, bool)]): bool =
   # le pixra cu cenba ro pagbu poi cenba gi'e cmene ri
   #   .i ro da poi lo cnino pixra cu vimcu ke'a cu se vimcu ji'a to `drawn` toi
   (IS_DRAW_PENDING, ANSWER_PENDING) = (false, none(Model))
-  unlater(TIMER_DRAW)
   CURRENT = model
   view.model = model
   view.units = units
@@ -5117,7 +5106,6 @@ proc modelPending(): Model =
   ##   .i le se tcidu cu se lebna le se tcidu pe le gunka .a le pixra
   if not IS_DRAW_PENDING: return CURRENT
   IS_DRAW_PENDING = false
-  unlater(TIMER_DRAW)
   result = if ANSWER_PENDING.isSome: ANSWER_PENDING.get.shiftedTo(CURRENT.text)
     else: DRAWING.model.shiftedTo(CURRENT.text)
   ANSWER_PENDING = none(Model)
@@ -5127,7 +5115,7 @@ proc took(model: Model)
 
 
 proc caretReturned(top: float) =
-  ## muvdu le se viska lo nu le linji pe le korbi cu zvati le stuzi `top` to `#1489D4 a` toi
+  ## muvdu le se viska lo nu le linji pe le korbi cu zvati le stuzi `top` to `#1489D5 c` toi
   ##   .i ki'u bo pa nu pixra le linji cu na muvdu le linji pe le korbi bu'u le se viska
   ##   .i ku'i pa nu muvdu le se viska cu na ka'e zmadu le korbi be le papri
   ##   .i se ki'u bo le linji cu muvdu ca lo nu le cmalu gapru be le papri cu na ka'e muvdu
@@ -5138,7 +5126,7 @@ proc caretReturned(top: float) =
 
 
 proc caretHeld(top: float) =
-  ## jgari le linji pe le korbi bu'u le stuzi `top` ze'a `TIME_HELD` to `#1489D4 a` toi
+  ## jgari le linji pe le korbi bu'u le stuzi `top` ze'a `TIME_HELD` to `#1489D5 c` toi
   ##   .i ba lo nu pixra kei lo pagbu poi jibni cu se pixra
   ##   .i ri cenba le ni ganra be le selci'a
   ##   .i ku'i `ResizeObserver` cu xruti le linji pu lo nu le skami cu pixra to `held` toi
@@ -5157,26 +5145,19 @@ proc drawnPending*() =
     #   .i `swap` cu fukpi le se tcidu ne'i `JavaScript`
     let answer = move(ANSWER_PENDING)
     IS_DRAW_PENDING = false
-    unlater(TIMER_DRAW)
     took(answer.get)
     return
   let (keep, model, top) = (selectionOffsets(), modelPending(), caretTop(EDITOR))
   if not model.redrawnUnits(keep): drawn(model, keep)
-  caretHeld(top)
   if IS_JOB_PENDING: jobShown(JOB_PARAGRAPHS, JOB_WAITING)
-
-
-proc drawnLater() =
-  ## pixra le linji ba lo nu le nu ciska cu denpa ze'a `PAUSE_DRAW`
-  IS_DRAW_PENDING = true
-  unlater(TIMER_DRAW)
-  TIMER_DRAW = later(Work.Drawing, drawnPending, PAUSE_DRAW)
+  caretHeld(top)
 
 
 proc changed(text: cstring, a: int, f = -1, is_shown = false) =
   ## cenba le selci'a gi'e pixra lo se tcidu poi muvdu gi'e cpedu lo nu tcidu
   ##   .i le selci'a cu se jarco ca le nu cenba to `textPatched` toi
-  ##   .i ku'i le linji cu se pixra ba lo nu le nu ciska cu denpa to `drawnLater` toi
+  ##   .i ku'i le linji cu se pixra ca lo nu le gunka cu dunda le se tcidu be le selci'a
+  ##       to `took` toi
   ##   .i va'o lo nu `is_shown` jetnu kei le stuzi cu jarco le selci'a
   ##   .i se ki'u bo le papri cu pixra ca le nu cenba
   ##   .i va'o lo nu le papri cu pixra ro selci'a kei ri cpedu lo nu tcidu pu lo nu pixra
@@ -5197,8 +5178,7 @@ proc changed(text: cstring, a: int, f = -1, is_shown = false) =
   paused()
   EDITOR.toggled("empty", text.lengthUnits == 0)
   selected(a, if f < 0: a else: f)
-  AT_TYPED = a
-  drawnLater()
+  IS_DRAW_PENDING = true
   asked(text)
 
 
@@ -5305,10 +5285,12 @@ proc took(model: Model) =
   ##   .i pa se tcidu pe pa pu selci'a cu muvdu ja'i ro nu cenba poi ba fasnu
   ##   .i ku'i ri na basti pa se tcidu poi na muvdu
   if IS_COMPOSING: return
-  # pa se tcidu poi klama ca lo nu ciska cu denpa lo nu le nu ciska cu sisti to `drawnPending` toi
+  # pa se tcidu pe le ca selci'a cu se pixra ca lo nu klama to `#1489` toi
+  #   .i pa se tcidu pe pa pu selci'a cu denpa lo se tcidu pe le ca selci'a
   if IS_DRAW_PENDING:
     ANSWER_PENDING = some(model)
-    if model.text != CURRENT.text and not (IS_BUSY or IS_WANTED): asked(CURRENT.text)
+    if model.text == CURRENT.text: drawnPending()
+    elif not (IS_BUSY or IS_WANTED): asked(CURRENT.text)
     return
   if model.text == CURRENT.text:
     # pa se tcidu pe le mintu selci'a cu ralte le se cuxna mu'u lo nu tcidu fi `NIF` mu'i le tricu
@@ -5409,8 +5391,9 @@ proc jobShown(added: seq[JsObject], waiting: int) =
 
 proc paragraphsTaken(id: int, added: seq[JsObject], waiting: int) =
   ## jmina ro ju'agri pe `added` le se tcidu pe le nu tcidu `id` gi'e pixra ri to `#1457D4 a` toi
-  ##   .i pa pagbu poi klama ca lo nu le nu ciska cu denpa cu denpa `drawnPending`
-  ##   .i ki'u bo le papri na pixra le linji ca lo nu ciska to `drawnLater` toi
+  ##   .i pa pagbu pe le ca selci'a poi klama ca lo nu le nu pixra cu denpa cu se pixra ta'i
+  ##       `drawnPending`
+  ##   .i ki'u bo le papri na pixra le linji pu lo nu le gunka cu tcidu le ca selci'a to `took` toi
   ##   .i ti sutra pluta ca ro pagbu be lo se spuda
 
   # jmina ro ju'agri le liste pe le nu tcidu ta'i le porsi pe le selci'a
@@ -5432,10 +5415,11 @@ proc paragraphsTaken(id: int, added: seq[JsObject], waiting: int) =
   JOB_PARAGRAPHS = paragraphs
   JOB_WAITING = waiting
 
-  # pa pagbu pe le selci'a pe le nu ciska cu denpa lo nu le nu ciska cu sisti
-  #   .i va'o lo nu pa pagbu pu denpa kei le papri cu basti ro ju'agri pe `JOB_PARAGRAPHS`
+  # pa pagbu pe le selci'a pe le nu ciska cu se pixra ca lo nu klama to `#1489` toi
+  #   .i le papri cu pixra le se tcidu poi muvdu pu lo nu basti ro ju'agri pe `JOB_PARAGRAPHS`
   if IS_DRAW_PENDING and not IS_COMPOSING and CURRENT.text == TEXT_ASKED:
     IS_JOB_PENDING = true
+    drawnPending()
     return
   jobShown(if IS_JOB_PENDING: JOB_PARAGRAPHS else: added, waiting)
 
@@ -6757,9 +6741,6 @@ proc wiredEditor() =
       settled()
       let chosen = selectionOffsets()
       if chosen.isSome: CARET_KEPT = chosen.get[1]
-      # le korbi poi cliva le ju'agri pe `AT_TYPED` cu rinka lo nu pixra le linji to `#1489D4 a` toi
-      if IS_DRAW_PENDING and chosen.isSome and
-          CURRENT.text.isParagraphLeft(AT_TYPED, chosen.get[1]): drawnPending()
       if IS_STRUCTURE and DOCUMENT_PAGE.activeElement == EDITOR: structured())
   DOCUMENT_PAGE.listened("click", Work.Pointing, proc(event: JsObject) =
     # pa nu samcu'a ne'i le ctuca .a le stedu be le papri .a le tricu .a le liste be lo se zukte
