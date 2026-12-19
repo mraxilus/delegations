@@ -38,6 +38,15 @@ func lineSaid*(text: string, reason = "end_turn"): string =
   }}) & "\n"
 
 
+func lineThought*(kind = "thinking"): string =
+  ## Write transcript line of assistant entry holding thinking of kind, before tool call of its
+  ##     message.
+  ##   Harness keeps text of thinking empty.
+  $(%*{"type": "assistant", "message": {
+    "content": [{"type": kind, "thinking": "", "signature": "s"}], "stop_reason": "tool_use",
+  }}) & "\n"
+
+
 func lineAgent*(kind, description, id: string): string =
   ## Write transcript line of `Agent` call of kind under id, as harness writes it before result.
   $(%*{"type": "assistant", "message": {"content": [{
@@ -56,3 +65,10 @@ func linesAgent*(kind: string; description = "Do the work"; id = ""): string =
       "type": "tool_result", "tool_use_id": id_call, "content": "Async agent launched.",
     }]}, "toolUseResult": {"status": "async_launched", "agentId": "a" & kind}}
   lineAgent(kind, description, id_call) & $answer & "\n"
+
+
+func lineQueued*(name: string, agent = "a1"): string =
+  ## Write transcript line of hand-back that arrives inside model turn, queued as attachment.
+  $(%*{"type": "attachment", "attachment": {"type": "queued_command", "prompt": "Report.",
+    "origin": {"kind": "peer", "from": agent, "name": name, "handback": true},
+  }}) & "\n"

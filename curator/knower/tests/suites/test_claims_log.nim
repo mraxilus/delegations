@@ -14,7 +14,7 @@ import std/[json, options, os, osproc, sequtils, sets, streams, strformat, strut
 import std/unittest
 import ../../../audit/src/[commits, hooks, transcripts]
 import ../../../audit/tests/suites/fixtures
-import ../../src/knower/[claims_log, claims_map, sums_exact]
+import ../../src/knower/[blocks, claims_log, claims_map, sums_exact]
 
 
 const  #  TODO: Document.
