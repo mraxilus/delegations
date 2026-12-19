@@ -4217,9 +4217,10 @@ missing reflection now, and each part refused again. Verified by `suites/test_ho
 - The block check reads headers, columns that quote, `State` and `Result` of a number and the line
   `**Subagent:**`, not whether the resolver ran. It holds two rules for forecasting of `D1 a`
   (comment 6982373798). Estimate cells rise, each judgement holds its side, 51% to 98% (#1117), and
-  the state of an estimate fits its value (#1175). It never checks whether a judgement meets its
-  criterion (comment 6982623146), or the effort of a critic (comment 6977822742). Nor does it check
-  that a quantity in a range stands as an estimate (#1413).
+  the state of an estimate fits its value (#1175). Each judgement names `some`, `none` or `other`
+  under `Form` (#1515), as `formCell` reads it exactly. It never checks whether a judgement meets
+  its criterion (comment 6982623146), or the effort of a critic (comment 6977822742). Nor does it
+  check that a quantity in a range stands as an estimate (#1413).
 - The hook never reads one choice of the guide that no comment holds. The delegate answers the
   resolver in the turn of its report, after the reflection.
 - A reply to a refusal passes unread, as the stop branch of `koch.nim` reads `stop_hook_active`. So
@@ -4398,6 +4399,8 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
   copy disagree with the fields (#1442). A key keeps its UUID in the text of RFC 9562, so each hash
   of a prior names its row. By `cmp` on 2026-12-18, each of the 1,821 rows of the three curator logs
   derives its stored key and address.
+- A judgement stores its form in field 23, and the figure of the map of its form in field 24
+  (#1515). Section Scores of claims gives both.
 - Each earlier row stays as written, since `D3 a` of #1491 asks for a new version of the schema and
   no rewrite. The reader reads its bare delegate beside its stored key and address, and refuses one
   that differs, or a bare delegate with no key. A `sessionId` or `uuid` of no UUID gives no row.
@@ -4645,9 +4648,10 @@ its row, which only the baseline score charges. Verified by `suites/test_claims_
   its band is wider: 71, down from 160, at 51% to 60% of `reviewer`.
 
 **`start` and `koch figures` print the spread of each kind after its base rates (#1179).** It gives
-the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. Each call
-counts once, and its row of last position gives each figure (`D6 a` of #1413). A last time with no
-result gives none. A cell under 3 calls takes `-`.
+the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. It reads
+the last 20 calls of the kind, by date (`D4 a` of #1515). Each call counts once, and its row of last
+position gives each figure (`D6 a` of #1413). A last time with no result gives none. A cell under 3
+calls takes `-`.
 
 - Choice: a later block of a call gives each figure, as it likely covers more (expected, from one
   call of 403 at `6c97f2e80`). Cost: a later block that numbers its claims from 1 again gives none.
@@ -4660,6 +4664,51 @@ result gives none. A cell under 3 calls takes `-`.
   four-core Xeon ran them at 2.30 GHz on 2026-12-08 and 2.10 GHz on 2026-12-12.
 - Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
 - Verified by `suites/test_claims_scores.nim`.
+
+**Each judgement names its form, and the log scores each form apart (#1515).** `some` claims that
+at least one X exists, `none` that no X exists or that each X holds, and `other` is each other
+claim. The first two forms err in opposite ways. At `93b3ce496`, the last 150 judgements of `some`
+held 90% at a stated 71%, and those of `none` held 70% at 81%.
+
+- The cell under `Form` of a table of a block gives the form (`D2 a`), and the hook refuses any
+  other cell. Field 23 of a row stores it. An older row takes its form from its words
+  (`formWords`), and no rewrite gives it one, as `union` keeps both forms of a rewritten row.
+- `formWords` ports the rule of the measurer of #1515. On 2026-12-18 it gave the form of that rule
+  to each of the 1,252 texts of the logs at `427589778`. That rule was wrong on 2 of 30 claims that
+  the critic read. So a new row of a table takes its form from its column. A judgement of bullets
+  has no column, so it maps by the form of its words, and its field 23 stays unspecified.
+- `stop` fits `σ(a_form + b · logit p)` over the last 150 judgements of each form that held or
+  missed (`D3 a`, `D4 a`). One slope serves each form, and an L2 pull of weight 1 holds the fit
+  near `a = 0, b = 1`. A form of fewer than 30 judgements takes no map. Field 24 stores the figure
+  of the map, and the delegate writes its own figure, so the map always fits on stated figures.
+- At `93b3ce496`, the fit gives a slope of 1.00, and intercepts of +1.26 for `some`, −0.60 for
+  `none` and +0.21 for `other`. So a `none` at 90% maps to 83%, and a `some` at 70% to 89%.
+- Evidence: the measurer of #1515 backtested 12 methods on 1,560 judgements at `427589778`. A map
+  of each form beat one map by 0.044 bits a claim, band [+0.024, +0.063], in each of three tests.
+  The rate of each form alone trailed it by 0.027, with a band that holds 0. A correction of each
+  delegate gained nothing. The research found that forecasting programs on Metaculus fit such a
+  map after the forecast. Such a map beats a history given in context (arXiv 2509.24988).
+- Rejected: a decay of 4 days. It added +0.000 once training began at 11-30, so its gain was that
+  of a window. Rejected: a product of the chances of the places of a `none` claim, which no source
+  tests. The guide asks for a search for faults in its place (`D5 a`, arXiv 2602.06948).
+- `start` and `koch figures` print the share held of each kind and form, then the gap of each
+  form. The gap is `logit((h + 1) / (n + 2)) − logit(mean figure)`, with the 5th and 95th
+  percentiles of `Beta(h + 1, n − h + 1)` in log odds. It stands for the stated figure and for
+  the figure of the map, over rows that hold one.
+- After a reflection that logs rows, `stop` writes the table of gaps to a notice beside the log of
+  findings (`noticeStop`). The next `prompt` gives it once (`D6 a`). It reads each delegate, as the
+  gap of one delegate rests on few claims. A notice that cannot be written gives none, so it never
+  blocks `stop`. `turnFirst` gives the turns of both notice and rows. Cost: a turn that a task
+  wakes runs no `prompt`, so the notice waits.
+- Cost: `stop` reads each log of the tree twice after such a reflection, once to fit and once for
+  the gaps. Each read took 31 to 35 ms in a release build at `93b3ce496`, and the gaps 44 ms.
+- Verified by `suites/test_claims_map.nim`, `suites/test_claims_scores.nim`,
+  `suites/test_claims_log.nim`, `suites/test_findings_log.nim` and `suites/test_hooks.nim`. The
+  map suite fits 3,000 draws of each form of a known map, at seed 1515, and finds it within 0.15.
+- By hand on 2026-12-18, a suite failed on each of five faults put on purpose into the code, one
+  at a time. Two dropped a window, of the map and of the gaps. The others dropped the refused turn
+  of a reply, the guard of the notice and the map of bullets. No suite runs `main` of koch, so its
+  calls of `noticeStop` and `takeNotice` rest on reading.
 
 ## Skills
 

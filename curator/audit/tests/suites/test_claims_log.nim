@@ -12,7 +12,7 @@
 import std/[json, options, os, osproc, sequtils, sets, streams, strformat, strutils, tables,
   tempfiles, unicode]
 import std/unittest
-import ../../src/[claims_log, commits, hooks, sums_exact]
+import ../../src/[claims_log, claims_map, commits, hooks, sums_exact]
 import ./fixtures
 
 
@@ -134,9 +134,9 @@ const  #  TODO: Document.
 
 **Judgements.** One claim.
 
-| # | % | Judgement | Resolution criterion |
-| --- | :---: | --- | --- |
-| 1 | 85% | The diff weakens no test. | No assertion goes. |
+| # | % | Form | Judgement | Resolution criterion |
+| --- | :---: | :---: | --- | --- |
+| 1 | 85% | none | The diff weakens no test. | No assertion goes. |
 
 **Estimates.** Four numbers.
 
@@ -602,10 +602,12 @@ suite "Log of claims":
       none(UnitNumber), some(UnitNumber.Tokens), some(UnitNumber.Cost), some(UnitNumber.Time),
       some(UnitNumber.Count)]
     check bullets[0].text == table[0].text  # judgement quotes one text in either form
+    check table.mapIt(it.form) == @[FormClaim.None] & FormClaim.Unspecified.repeat(4)
+    check bullets.allIt(it.form == FormClaim.Unspecified)  # bullet names no form (#1515)
     for k in 0 ..< bullets.len:
       var (a, b) = (bullets[k], table[k])
       check a.number.isSome == (k > 0)
-      (a.text, b.text) = ("", "")
+      (a.text, b.text, b.form) = ("", "", FormClaim.Unspecified)
       check a == b
     check bullets[4].number.get == Number(low: 3, median: 6, high: 11, outcome: some(12.0),
       unit: UnitNumber.Count)
@@ -771,7 +773,7 @@ suite "Log of claims":
     check not claims[0].lineClaim.contains(" cause: ")
     let line = claims[4].lineClaim
     check line.endsWith(" result: \"It fails two claims.\" cause: \"" & cause & "\" entry: \"" &
-      $claims[4].entry & "\" row: 5 position: 5 }")
+      $claims[4].entry & "\" row: 5 position: 5 form: FORM_SOME }")
     check line.claimLine == claims[4]
     let (encoded, code) = protoc("--encode", HEADER_LOG & line & "\n")
     check code == 0
@@ -805,6 +807,8 @@ suite "Log of claims":
     claims.add Claim(text: "a\\b\n\t\x01", state: State.Hit, marker: Marker.Delegate)
     claims.add Claim(text: "b", state: State.Miss, marker: Marker.Resolver)
     claims.add Claim(model: "model-a", text: "m", state: State.Hit, marker: Marker.Delegate)
+    claims.add Claim(text: "n", state: State.Hit, form: FormClaim.Other,
+      confidence_mapped: some(0.875), marker: Marker.Delegate)
     let
       lines = claims.mapIt(it.lineClaim)
       (encoded, code) = protoc("--encode", HEADER_LOG & lines.mapIt(it & "\n").join)
@@ -824,6 +828,7 @@ suite "Log of claims":
       "text: \"quote \\\" slash \\\\ tab \\t mark \\342\\234\\205 2.4\\302\\260\"",
       "text: \"a\\\\b\\n\\t\\001\"", "marker: MARKER_RESOLVER", "model: \"model-a\"",
       "unit: UNIT_TOKENS", "unit: UNIT_COST", "unit: UNIT_TIME", "unit: UNIT_COUNT", "low: 0.4",
+      "form: FORM_NONE", "form: FORM_OTHER", "confidence_mapped: 0.875",
     ]:
       check decoded.splitLines.anyIt(it.strip == field)
     check lines.mapIt(it.claimLine) == claims  # each field `protoc` printed, as claim holds it
@@ -1862,4 +1867,87 @@ suite "Log of claims":
     writeFile(root / DIRECTORY_AGENTS / "driver.md", "---\nname: driver\n---\n")
     check readEfforts(root) == {"critic": "xhigh"}.toTable
     check readKinds(root) == @["critic", "driver"]
+    removeDir(root)
+
+
+  test "judgement takes figure of map of its form, fitted on earlier rows alone (D3 a of #1515)":
+    # Domain: form with map, form of no map, number, pick, and earlier rows with and without form.
+    #   Earlier rows of `none` held 2 of each 3 at 80%, so map gives judgement of `none` less.
+    var earlier: seq[Claim]
+    for n in 1..45:
+      earlier.add Claim(date: "2026-12-1" & $(n mod 9), delegate: idDelegate(),
+        kind: "reviewer", call: "toolu_" & $n, position: 1, text: "The report finds no fault.",
+        confidence: 0.8, state: (if n mod 3 == 0: State.Miss else: State.Hit),
+        marker: Marker.Delegate, form: FormClaim.None)
+    var claims = @[
+      Claim(kind: "reviewer", text: "a", confidence: 0.8, form: FormClaim.None),
+      Claim(kind: "reviewer", text: "b", confidence: 0.8, form: FormClaim.Some),
+      Claim(kind: "reviewer", text: "c", confidence: 0.9,
+        number: some(Number(low: 1, median: 2, high: 3))),
+      Claim(kind: KIND_PICK, text: "d", confidence: 0.6),
+      Claim(kind: "reviewer", text: "The report finds no fault.", confidence: 0.8),
+    ]
+    claims.mapClaims(earlier)
+    check claims[0].confidence_mapped ==
+      earlier.judgementsScored.windowForms.fitMap.mapped(FormClaim.None, 0.8)
+    check claims[0].confidence_mapped.get < 0.8
+    check claims[1..3].allIt(it.confidence_mapped.isNone)  # no map, number, and pick
+    check claims[4].confidence_mapped == claims[0].confidence_mapped  # bullet maps by its words
+    check claims[4].form == FormClaim.Unspecified  # field keeps form of column alone
+
+    # Earlier row written before column of form takes form from its words, so map is same.
+    var words = earlier
+    for claim in words.mitems: claim.form = FormClaim.Unspecified
+    var again = claims[0 .. 0]
+    again[0].confidence_mapped = none(float)
+    again.mapClaims(words)
+    check again[0].confidence_mapped == claims[0].confidence_mapped
+
+    # First mark of claim counts once; mark of resolver, number and pick count none.
+    var marked = earlier[0 .. 0]
+    marked.add earlier[0]
+    marked[1].state = State.Miss
+    marked.add Claim(delegate: idDelegate(), call: "toolu_r", position: 1, confidence: 0.8,
+      state: State.Hit, marker: Marker.Resolver, form: FormClaim.None)
+    marked.add claims[2 .. 3]
+    check marked.judgementsScored.len == 1
+    check marked.judgementsScored[0].is_hit
+
+
+  test "map reads last 150 judgements of each form alone (D4 a of #1515)":
+    # Domain: 200 older misses, then 150 newer hits, of one form at 80%.
+    #   Window reads hits alone, so map gives more than 80%; all 350 rows would give less.
+    var earlier: seq[Claim]
+    for n in 1..350:
+      earlier.add Claim(date: (if n <= 200: "2026-12-01" else: "2026-12-10"),
+        delegate: idDelegate(), kind: "reviewer", call: "toolu_" & $n, position: 1,
+        text: "The report finds no fault.", confidence: 0.8,
+        state: (if n <= 200: State.Miss else: State.Hit), marker: Marker.Delegate,
+        form: FormClaim.None)
+    var claims = @[Claim(kind: "reviewer", text: "a", confidence: 0.8, form: FormClaim.None)]
+    claims.mapClaims(earlier)
+    check claims[0].confidence_mapped.get > 0.8
+
+
+  test "stop writes figure of map beside confidence, read from log of tree (D3 a of #1515)":
+    let
+      root = repoBranch(BRANCH)
+      waiting = root / "outside" / FILE_WAITING
+    var earlier = HEADER_LOG
+    for n in 1..45:
+      earlier.add Claim(date: "2026-12-10", delegate: idDelegate(), kind: "reviewer",
+        call: "toolu_earlier" & $n, position: 1, text: "The diff weakens no test.",
+        confidence: 0.85, state: (if n mod 4 == 0: State.Miss else: State.Hit),
+        marker: Marker.Delegate, form: FormClaim.None).lineClaim & "\n"
+    root.writeInto(pathLog(BRANCH), earlier)
+    root.writeInto(DIRECTORY_AGENTS / "reviewer.md", "---\nname: reviewer\n---\n")
+    let turn = transcriptOne(PREDICTION_TABLE, "reviewer", REFLECTION_TABLE).parseTurn
+    check logStop(root, BRANCH, waiting, turn.subagents) == 5
+    let rows = readFile(root / pathLog(BRANCH)).splitLines.filterIt(it.startsWith(OPENING_ROW))
+      .mapIt(it.claimLine)
+    check rows.len == 45 + 5
+    check rows[45].form == FormClaim.None
+    check rows[45].confidence_mapped.isSome  # judgement of `none`, which 45 rows map
+    check rows[46 .. ^1].allIt(it.confidence_mapped.isNone)  # numbers take none
+    check readFile(root / pathLog(BRANCH)).contains(" confidence_mapped: ")
     removeDir(root)

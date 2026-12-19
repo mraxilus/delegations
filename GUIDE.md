@@ -217,9 +217,14 @@ return it confirmed.
 - **The block holds the line `**Subagent:**`, the line `**Basis:**`, then two tables.** Each
   table opens with its bold label and one sentence that says what the table holds and sums it
   up. The hook skips that sentence.
-- **`**Judgements.**` takes the columns `#`, `%`, `Judgement` and `Resolution criterion`.** Each
-  judgement is a whole sentence, with its subject, its capital and its full stop. Its confidence
-  stands alone under `%`, as `70%`.
+- **`**Judgements.**` takes the columns `#`, `%`, `Form`, `Judgement` and `Resolution
+  criterion`.** Each judgement is a whole sentence, with its subject, its capital and its full
+  stop. Its confidence stands alone under `%`, as `70%`.
+- **Each judgement names its form alone under `Form` (#1515).** `some` is a claim that at least
+  one X exists, as `The report names a lock`. `none` is a claim that no X exists, or that each X
+  holds, as `The report finds no fault` or `Each test passes`. `other` is each other claim, as a
+  rank. The hook refuses any other cell. Claims of these forms err in opposite ways, so the log
+  of claims scores each form apart.
 - **`**Estimates.**` takes the columns `#`, `Estimate @ 90%`, `5th`, `50th`, `95th` and
   `Resolution criterion`.** Each estimate names its 5th and 95th percentiles in its text, and not
   its 50th (#1175). It writes `to` between them, and each value with the marks of its cell, as
@@ -253,14 +258,23 @@ Each claim follows these rules for forecasting:
   you are almost sure of at its rate, up to 98%, and add one that you doubt. A claim that always
   holds shows little of what you know. Start the judgement that you doubt from the cell `doubted`
   of your row, and not from its level stated (#1191).
+- **Before you state a judgement of form `none`, list how it can fail.** Search for each X that
+  would make it false, as a fault would, then state its chance from that list. Do not multiply
+  the chances of its parts, since parts of one piece of work are seldom independent. A search
+  for faults gave the best calibration of models in
+  [arXiv 2602.06948](https://arxiv.org/abs/2602.06948) (#1515).
+- **Write your own figure under `%`, and never the figure of a map.** The stop hook fits a map of
+  each form on the last 150 judgements of that form that held or missed. It logs the figure of
+  the map beside yours. The map fits on your figures alone, and the start hook scores both (#1515).
 - **Each claim has a resolution criterion.** A reader can resolve it from the report, the critic
   and the tree alone.
 - **A number is three percentiles: the 5th, the 50th and the 95th.** Its confidence is 90%, the
   mass between its 5th and 95th percentiles, as the header `Estimate @ 90%` says. Its state is ✅
   where the result falls between them, and a result on either percentile counts as inside.
 - **Start each range from the past spread of your kind, then adjust it for this case.** The start
-  hook gives the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of each
-  kind (#1179). A spread of few calls says little, so weigh your case more there.
+  hook gives the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls
+  (#1179). It reads the last 20 calls of each kind (#1515). A spread of few calls says little, so
+  weigh your case more there.
 - **Set the 5th and the 95th percentile each on its own.** For each, name what would put the
   result past it. A range set out from the 50th alone runs narrow (#1119).
 - **The cell under `Result` of a number opens with its value in the unit of its cells**, as
@@ -272,6 +286,14 @@ Each claim follows these rules for forecasting:
   base rate (#964). It lays them out as a Markdown table, a row for each kind and a column for
   each level stated (#1119). Its column `doubted` counts the one lowest claim of each call of two
   claims or more that held or missed. No level counts that claim (#1191).
+- **A table of each kind and form follows, then the gap of each form (#1515).** Each cell reads
+  the last 150 judgements of its kind and form. The gap is the log odds of the share held, with one
+  hit and one miss added, less the log odds of the mean figure. It has a 90% band, and stands for
+  your figure and for the figure of the map.
+  A gap above 0 says that claims of that form held more often than stated.
+- **After each reflection that logs rows, the next prompt gives the gap of each form once.** It
+  reads the judgements of all delegates, and never your gap alone, since a gap of few claims
+  misleads (#1515).
 - **The log scores each claim by the baseline score of Metaculus, from the log score.** A number
   scores by the log score of the distribution of its percentiles, with a floor, as Metaculus
   scores it. The track record is a calibration curve with its 90% credible band.
@@ -393,11 +415,11 @@ diff, with no new read.
 **Judgements.** Three claims of yes or no about the findings, each set from the curve of
 `reviewer`.
 
-| # | % | Judgement | Resolution criterion |
-| --- | :---: | --- | --- |
-| 1 | 74% | The race to save one shared key leads the findings. | It is the first finding. |
-| 2 | 93% | The report finds that each failed fetch names its cause. | No finding says otherwise. |
-| 3 | 58% | The report names a lock as a risk. | A finding names a lock. |
+| # | % | Form | Judgement | Resolution criterion |
+| --- | :---: | :---: | --- | --- |
+| 1 | 74% | other | The race to save one shared key leads the findings. | It is the first finding. |
+| 2 | 93% | none | The report finds that each failed fetch names its cause. | Each finding agrees. |
+| 3 | 58% | some | The report names a lock as a risk. | A finding names a lock. |
 
 **Estimates.** The count of findings, 2 to 8, then the size of the review, 100k to 300k tokens,
 $0.40 to $2.00 and 5 to 30 min.

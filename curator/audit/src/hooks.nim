@@ -302,6 +302,14 @@ type  #  TODO: Document.
     timestamp*: string  ## Hold `timestamp` of that entry, in ISO 8601; empty where it gives none.
     delegate*: string  ## Hold `sessionId` of that entry, which names delegate; empty where none.
 
+  FormClaim* {.pure.} = enum
+    ## Define form of judgement, in order of enum `Form` of `claims.proto` (#1515).
+    ##   Forms err apart, so each takes map of its own (`claims_map.nim`).
+    Unspecified  ## Mark estimate, and judgement written before column of form.
+    Some  ## Mark existential claim: at least one X, as "report finds fault".
+    None  ## Mark universal claim: no X, or each X holds, as "report finds no fault".
+    Other  ## Mark claim of neither form.
+
   UnitNumber* {.pure.} = enum
     ## Define unit of number, in order of enum `Unit` of `claims.proto`.
     ##   Unit is what its cells mark, or what text of bullet names (7194411522).
@@ -338,6 +346,7 @@ type  #  TODO: Document.
     position*: int
       ## Locate claim by number under `#` of its row, else by position from 1 of its bullet.
     forms*: seq[string]  ## List text cell may quote: claim whole, and without label of its bullet.
+    form*: FormClaim  ## Name form its cell under `Form` gives; unspecified for estimate or bullet.
     is_row*: bool
       ## Tell whether claim is row of table, so row of table with `#` names it by number too.
     is_number*: bool  ## Tell whether claim is estimate, or bullet that percentiles end.
@@ -353,6 +362,7 @@ type  #  TODO: Document.
     cell_number: string  ## Hold cell under `#`.
     text: string  ## Hold cell under `Judgement` or `Estimate @ 90%`, collapsed.
     confidence: string  ## Hold cell under `%`; empty for estimate.
+    form: string  ## Hold cell under `Form`; empty for estimate.
     percentiles: array[3, string]
       ## Hold cells under `5th`, `50th` and `95th`; empty for judgement.
     criterion: string  ## Hold cell under `Resolution criterion`.
@@ -755,6 +765,9 @@ const  #  TODO: Document.
   COLUMNS_PERCENTILE* = ["5th", "50th", "95th"]
     ## Name columns of percentiles of estimate, in order.
   COLUMN_CRITERION* = "Resolution criterion"  ## Name column of criterion of each claim (#1466).
+  COLUMN_FORM* = "Form"  ## Name column of form of each judgement of block (`D2 a` of #1515).
+  CELLS_FORM*: array[FormClaim, string] = ["", "some", "none", "other"]
+    ## Name cell under `Form` of each form; unspecified takes none, so no cell gives it.
   COLUMN_STATE* = "State"  ## Name column of reflection whose marker gives state of claim.
   COLUMN_CONFIDENCE_PREDICTED* = "Confidence"
     ## Name column of confidence of table with column `Predicted`, as block of bullets takes it.
@@ -763,9 +776,11 @@ const  #  TODO: Document.
     ## Name column of reflection that says why claim missed, or why delegate doubted hit at 60% or
     ##     less.
     ##   Table takes it where row needs it, so it stays out of each form (choice).
-  COLUMNS_JUDGEMENTS = [COLUMN_NUMBER, COLUMN_CONFIDENCE, COLUMN_JUDGEMENT, COLUMN_CRITERION]
+  COLUMNS_JUDGEMENTS = [COLUMN_NUMBER, COLUMN_CONFIDENCE, COLUMN_FORM, COLUMN_JUDGEMENT,
+    COLUMN_CRITERION]
     ## List columns of table of judgements of block, in any order (7196051993).
     ##   Criterion stands in row of its claim, so reader sees which goes with which (#1466).
+    ##   Form stands there too, so delegate names it as it states figure (`D2 a` of #1515).
   COLUMNS_ESTIMATES = [COLUMN_NUMBER, COLUMN_ESTIMATE, COLUMNS_PERCENTILE[0],
     COLUMNS_PERCENTILE[1], COLUMNS_PERCENTILE[2], COLUMN_CRITERION]
     ## List columns of table of estimates of block, in any order (7194411522, #1466).
@@ -939,8 +954,12 @@ const  #  TODO: Document.
   RULE_CRITERION = "Claim takes its resolution criterion under `" & COLUMN_CRITERION &
     "` in its own row (GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of claim with no criterion.
+  RULE_FORM_CLAIM = "Judgement states its form alone under `" & COLUMN_FORM & "`: `some` for at " &
+    "least one X, `none` for no X or each X, `other` for neither (GUIDE.md, Prediction, critic " &
+    "and reflection)"
+    ## State rule of finding of judgement whose cell under `Form` names no form (`D2 a` of #1515).
   RULE_FORM = "Table of block whose header holds `#`, `Judgement`, `Estimate @ 90%` or " &
-    "`Resolution criterion` holds each column of one form: `#`, `%`, `Judgement` and " &
+    "`Resolution criterion` holds each column of one form: `#`, `%`, `Form`, `Judgement` and " &
     "`Resolution criterion`, or `#`, `Estimate @ 90%`, `5th`, `50th`, `95th` and " &
     "`Resolution criterion` (GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of table of claims of block whose header holds no form whole.
@@ -3459,6 +3478,13 @@ func numberCell(cell: string): Option[int] =
   if number >= 1: some(number) else: none(int)
 
 
+func formCell(cell: string): Option[FormClaim] =
+  ## Read form that cell names alone, as `CELLS_FORM` writes it; none for any other text.
+  ##   Case and backticks count, so one spelling names each form (`D2 a` of #1515).
+  for form in FormClaim.Some .. FormClaim.Other:
+    if cell == CELLS_FORM[form]: return some(form)
+
+
 func percentageCell(cell: string): Option[float] =
   ## Read confidence that cell holds alone, as fraction.
   ##   Form is digits, point and digits where it has decimal part, then `%`, as `70%` or `62.5%`.
@@ -3869,7 +3895,9 @@ func rowsClaim(text: string): seq[RowClaim] =
       if is_estimate:
         for k, column in COLUMNS_PERCENTILE:
           claim.percentiles[k] = row.cellAt(table.header.find(column))
-      else: claim.confidence = row.cellAt(table.header.find(COLUMN_CONFIDENCE))
+      else:
+        claim.confidence = row.cellAt(table.header.find(COLUMN_CONFIDENCE))
+        claim.form = row.cellAt(table.header.find(COLUMN_FORM))
       result.add claim
 
 
@@ -3888,7 +3916,9 @@ func forecastsTable(text: string): seq[Forecast] =
     if row.is_estimate:
       forecast.confidence = some(CONFIDENCE_ESTIMATE)
       forecast.estimate = row.text.estimateCells(row.percentiles)
-    else: forecast.confidence = row.confidence.percentageCell
+    else:
+      forecast.confidence = row.confidence.percentageCell
+      forecast.form = row.form.formCell.get(FormClaim.Unspecified)
     result.add forecast
 
 
@@ -3965,6 +3995,7 @@ func findingsPrediction*(text: string): seq[Finding] =
   ##     Row of table of judgements or estimates whose `#` holds no number of its own.
   ##     Row whose text is empty.
   ##     Judgement whose `%` holds no percentage alone, or one outside 51% to 98% (#1117).
+  ##     Judgement whose `Form` names no form of `CELLS_FORM` (`D2 a` of #1515).
   ##     Estimate whose cells are no rising values of one unit.
   ##     Estimate whose text names no range of them (`isRanging`, #1175).
   ##     Claim whose row holds no criterion under `Resolution criterion` (#1466).
@@ -4038,6 +4069,9 @@ func findingsPrediction*(text: string): seq[Finding] =
         row.confidence & "`" & named)
     elif not row.is_estimate and confidence.get notin CONFIDENCE_SIDE:
       result.add finding("", 0, Check.TablesPrediction, RULE_SIDE & "; got `" & row.confidence &
+        "`" & named)
+    if not row.is_estimate and row.form.formCell.isNone:
+      result.add finding("", 0, Check.TablesPrediction, RULE_FORM_CLAIM & "; got `" & row.form &
         "`" & named)
     if row.criterion.len == 0:
       result.add finding("", 0, Check.TablesPrediction, RULE_CRITERION & "; got none" & named)
