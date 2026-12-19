@@ -163,8 +163,7 @@
 ##     So only sign-offs of that turn are compared, and no group past it.
 ##   Cost: sign-off whose groups do not read takes findings of its shape alone.
 ##     So group it drops goes unnamed until next sign-off, which is compared with base before it.
-##   Cost: `commandsGit` splits on shell operators by text.
-##     So `git` inside quoted string is read as command.
+##   Cost: word `git` after command that runs nothing reads as git, as in `echo git push`.
 ##     Refusal then errs on safe side.
 ##   Cost: post whose body file same command writes, as by heredoc, is refused.
 ##     So it takes two calls: one writes file, next posts it.
@@ -372,6 +371,8 @@ const  #  TODO: Document.
     ## List flags of `gh api` taking value, as next word or after `=`; short one also glued to it.
   COORDINATOR* = "coordinator"
     ## Name role string no branch names: coordinator opens issues and comments, and no pull request.
+  SHELLS = ["bash", "dash", "ksh", "sh", "zsh"]
+    ## Name shells whose script of `-c` hook reads as shell text, for git it runs.
   SUBCOMMANDS_READ = [
     "blame", "cat-file", "check-attr", "check-ignore", "cherry", "count-objects", "describe",
     "diff", "diff-files", "diff-index", "diff-tree", "for-each-ref", "grep", "help", "log",
@@ -796,32 +797,145 @@ proc checkPathEditMoved*(
   except IOError, OSError: discard  # Base git lacks, or read failed: refusal stays.
 
 
-func segments(command: string): seq[seq[string]] =
-  ## Read words of each segment of shell text, split on shell operators.
-  var text = command
-  for op in ["&&", "||", ";", "|"]: text = text.replace(op, "\n")
-  for segment in text.splitLines: result.add segment.splitWhitespace
+func wordsShell(command: string): seq[seq[Word]] =
+  ## Read words of each command of shell text, quotes honoured, as shell splits them.
+  ##   Operator or newline ends command only outside quotes, so quoted body spanning lines stays
+  ##       one word.
+  ##     Single quotes keep each character.
+  ##     Double quotes and bare text expand `$` and backtick, and backslash escapes.
+  ##   Heredoc text is skipped, so apostrophe in it opens no quote.
+  ##   `#` opening word comments out rest of line.
+  ##   Kept whole past sixty lines: one pass over characters, where each branch is one state of
+  ##       quoting.
+  ##     Split would hide which state each character is read in.
+  ##   Cost: subshell and substitution outside quotes read as commands of their own.
+  ##     Shift `<<` reads as heredoc, and redirection as word.
+  var
+    words: seq[Word]
+    word: Word
+    is_open = false  # Word begun, though empty quotes leave it empty.
+    quote = '\0'  # Quote character open; NUL outside quotes.
+    heredocs: seq[tuple[delimiter: string, is_tabbed: bool]]  # Bodies skipped at next newline.
+    i = 0
+
+  template close() =
+    if is_open: words.add word
+    (word, is_open) = (Word(), false)
+
+  template finish() =
+    close()
+    if words.len > 0: result.add words
+    words = @[]
+
+  while i < command.len:
+    let c = command[i]
+    if quote == '\'':
+      if c == '\'': quote = '\0' else: word.text.add c
+    elif quote == '"':
+      if c == '"': quote = '\0'
+      elif c == '\\' and i + 1 < command.len and command[i + 1] in {'$', '`', '"', '\\', '\n'}:
+        inc i
+        if command[i] != '\n': word.text.add command[i]
+      else:
+        if c in {'$', '`'}: word.is_expanded = true
+        word.text.add c
+    elif c == '\\' and i + 1 < command.len:
+      inc i
+      if command[i] != '\n':
+        word.text.add command[i]
+        is_open = true
+    elif c in {'\'', '"'}:
+      quote = c
+      is_open = true
+    elif c == '#' and not is_open:
+      while i + 1 < command.len and command[i + 1] != '\n': inc i
+    elif command.continuesWith("<<<", i):
+      close()  # Here-string: word follows, and no heredoc opens.
+      i += 3
+      continue
+    elif command.continuesWith("<<", i):
+      # Read delimiter, quotes dropped; `<<-` strips leading tabs of its lines.
+      close()
+      i += 2
+      let is_tabbed = i < command.len and command[i] == '-'
+      if is_tabbed: inc i
+      while i < command.len and command[i] in {' ', '\t'}: inc i
+      var delimiter = ""
+      while i < command.len and command[i] notin Whitespace + {';', '&', '|', '(', ')', '<', '>'}:
+        if command[i] notin {'\'', '"', '\\'}: delimiter.add command[i]
+        inc i
+      heredocs.add (delimiter: delimiter, is_tabbed: is_tabbed)
+      continue
+    elif c == '\n':
+      # Skip each heredoc body opened on this line, through its delimiter line.
+      finish()
+      for heredoc in heredocs:
+        while i < command.len:
+          let
+            stop = command.find('\n', i + 1)
+            last = if stop < 0: command.len else: stop
+            line = command[i + 1 ..< last]
+          i = last
+          if heredoc.delimiter == (
+            if heredoc.is_tabbed: line.strip(trailing = false, chars = {'\t'}) else: line
+          ): break
+      heredocs = @[]
+    elif c in {';', '&', '|', '(', ')'}: finish()
+    elif c in {' ', '\t', '\r'}: close()
+    else:
+      if c in {'$', '`'}: word.is_expanded = true
+      word.text.add c
+      is_open = true
+    inc i
+  finish()
+
+
+func isNameGit(text: string): bool =
+  ## Decide whether word runs git: `git`, or path closing with it, as `/usr/bin/git`.
+  text == "git" or text.endsWith("/git")
+
+
+func scriptShell(words: openArray[Word]): Option[string] =
+  ## Read script that shell runs where words open with it, as `sh -c 'git push'`.
+  ##   Shell is word of `SHELLS`, by name or path; short flag holding `c`, as `-c` or `-lc`,
+  ##       takes it.
+  ##   None where words open with no shell, or shell reads no script from its words.
+  ##   Cost: long flag taking value, as `--rcfile file`, ends flags, so script after it is unread.
+  if words.len < 3 or words[0].text.lastPathPart notin SHELLS: return
+  for i in 1 ..< words.len - 1:
+    let flag = words[i].text
+    if not flag.startsWith("-"): return
+    if not flag.startsWith("--") and 'c' in flag: return some(words[i + 1].text)
 
 
 func commandsGit*(command: string): seq[seq[string]] =
   ## Read arguments of every `git` command in shell text, subcommand first.
-  ##   Shell operators split segments.
+  ##   Words split as shell splits them (`wordsShell`), so quoted text or heredoc runs no git.
+  ##   Git runs by name or path (`isNameGit`), after any word that runs it, as `env git`.
+  ##   Script that shell runs reads as shell text of its own (`scriptShell`).
   ##   `-c key=value` and `-C dir` before subcommand are skipped, so `git -c x=y push` reads as
   ##       `push`.
-  for tokens in command.segments:
-    let at = tokens.find("git")
-    if at < 0: continue
-    var i = at + 1
-    while i < tokens.len and tokens[i].startsWith("-"):
-      if tokens[i] in ["-c", "-C"]: inc i
-      inc i
-    result.add tokens[i .. ^1]
+  ##   Cost: word `git` after command that runs nothing, as in `echo git push`, reads as git too.
+  for words in command.wordsShell:
+    for k, word in words:
+      let script = words.toOpenArray(k, words.high).scriptShell
+      if script.isSome:
+        result.add script.get.commandsGit
+        break
+      if not word.text.isNameGit: continue
+      var i = k + 1
+      while i < words.len and words[i].text.startsWith("-"):
+        if words[i].text in ["-c", "-C"]: inc i
+        inc i
+      result.add (if i < words.len: words[i .. ^1].mapIt(it.text) else: @[])
+      break
 
 
 func directoryCommand*(command, directory: string): string =
   ## Read directory first `git` command of shell text acts in.
   ##   It is its `-C`, else last `cd` before it, else `directory` call was made in.
   ##   Relative path resolves against directory so far.
+  ##   Words, git and script of shell read as `commandsGit` reads them.
   ##   Worktree is its own checkout on its own branch.
   ##     So hook reading branch of directory command acts in judges subagent's commit by subagent's
   ##         branch.
@@ -829,20 +943,25 @@ func directoryCommand*(command, directory: string): string =
   ##     directory.
 
   template resolved(base, path: string): string =
-    let bare = path.strip(chars = {'"', '\''})
-    if bare.isAbsolute: bare else: base / bare
+    if path.isAbsolute: path else: base / path
 
   result = directory
-  for tokens in command.segments:
-    if tokens.len > 1 and tokens[0] == "cd": result = resolved(result, tokens[1])
-    let at = tokens.find("git")
-    if at < 0: continue
-    var i = at + 1
-    while i < tokens.len and tokens[i].startsWith("-"):
-      if tokens[i] == "-C" and i + 1 < tokens.len: return resolved(result, tokens[i + 1])
-      if tokens[i] == "-c": inc i
-      inc i
-    return
+  for words in command.wordsShell:
+    if words[0].text == "cd":
+      if words.len > 1: result = resolved(result, words[1].text)
+      continue
+    for k, word in words:
+      let script = words.toOpenArray(k, words.high).scriptShell
+      if script.isSome:
+        if script.get.commandsGit.len > 0: return directoryCommand(script.get, result)
+        break
+      if not word.text.isNameGit: continue
+      var i = k + 1
+      while i < words.len and words[i].text.startsWith("-"):
+        if words[i].text == "-C" and i + 1 < words.len: return resolved(result, words[i + 1].text)
+        if words[i].text == "-c": inc i
+        inc i
+      return
 
 
 func stepLeave(rest: string): string =
@@ -977,7 +1096,7 @@ func isGitReading(arguments: openArray[string]): bool =
 func checkBashCoordinator*(command: string): seq[Finding] =
   ## Report each git command of shell text that writes working tree, commit or ref.
   ##   Coordinator writes none (COORDINATOR.md, Hooks).
-  ##   Cost: `git` inside quoted string reads as command, as `commandsGit` reads it.
+  ##   Cost: word `git` after command that runs nothing reads as git, as `commandsGit` reads it.
   for arguments in command.commandsGit:
     if arguments.len == 0 or arguments.isGitReading: continue
     result.add refusalCoordinator(
@@ -1002,99 +1121,6 @@ func isPost*(tool: string, has_body: bool): bool =
   ## Decide whether tool call posts text: GitHub write tool whose input carries body.
   ##   Update of labels or draft state alone carries none, and has nothing to read.
   tool in TOOLS_WRITE and has_body
-
-
-func wordsShell(command: string): seq[seq[Word]] =
-  ## Read words of each command of shell text, quotes honoured, as shell splits them.
-  ##   Operator or newline ends command only outside quotes, so quoted body spanning lines stays
-  ##       one word.
-  ##     Single quotes keep each character.
-  ##     Double quotes and bare text expand `$` and backtick, and backslash escapes.
-  ##   Heredoc text is skipped, so apostrophe in it opens no quote.
-  ##   `#` opening word comments out rest of line.
-  ##   Kept whole past sixty lines: one pass over characters, where each branch is one state of
-  ##       quoting.
-  ##     Split would hide which state each character is read in.
-  ##   Cost: subshell and substitution outside quotes read as commands of their own.
-  ##     Shift `<<` reads as heredoc, and redirection as word.
-  var
-    words: seq[Word]
-    word: Word
-    is_open = false  # Word begun, though empty quotes leave it empty.
-    quote = '\0'  # Quote character open; NUL outside quotes.
-    heredocs: seq[tuple[delimiter: string, is_tabbed: bool]]  # Bodies skipped at next newline.
-    i = 0
-
-  template close() =
-    if is_open: words.add word
-    (word, is_open) = (Word(), false)
-
-  template finish() =
-    close()
-    if words.len > 0: result.add words
-    words = @[]
-
-  while i < command.len:
-    let c = command[i]
-    if quote == '\'':
-      if c == '\'': quote = '\0' else: word.text.add c
-    elif quote == '"':
-      if c == '"': quote = '\0'
-      elif c == '\\' and i + 1 < command.len and command[i + 1] in {'$', '`', '"', '\\', '\n'}:
-        inc i
-        if command[i] != '\n': word.text.add command[i]
-      else:
-        if c in {'$', '`'}: word.is_expanded = true
-        word.text.add c
-    elif c == '\\' and i + 1 < command.len:
-      inc i
-      if command[i] != '\n':
-        word.text.add command[i]
-        is_open = true
-    elif c in {'\'', '"'}:
-      quote = c
-      is_open = true
-    elif c == '#' and not is_open:
-      while i + 1 < command.len and command[i + 1] != '\n': inc i
-    elif command.continuesWith("<<<", i):
-      close()  # Here-string: word follows, and no heredoc opens.
-      i += 3
-      continue
-    elif command.continuesWith("<<", i):
-      # Read delimiter, quotes dropped; `<<-` strips leading tabs of its lines.
-      close()
-      i += 2
-      let is_tabbed = i < command.len and command[i] == '-'
-      if is_tabbed: inc i
-      while i < command.len and command[i] in {' ', '\t'}: inc i
-      var delimiter = ""
-      while i < command.len and command[i] notin Whitespace + {';', '&', '|', '(', ')', '<', '>'}:
-        if command[i] notin {'\'', '"', '\\'}: delimiter.add command[i]
-        inc i
-      heredocs.add (delimiter: delimiter, is_tabbed: is_tabbed)
-      continue
-    elif c == '\n':
-      # Skip each heredoc body opened on this line, through its delimiter line.
-      finish()
-      for heredoc in heredocs:
-        while i < command.len:
-          let
-            stop = command.find('\n', i + 1)
-            last = if stop < 0: command.len else: stop
-            line = command[i + 1 ..< last]
-          i = last
-          if heredoc.delimiter == (
-            if heredoc.is_tabbed: line.strip(trailing = false, chars = {'\t'}) else: line
-          ): break
-      heredocs = @[]
-    elif c in {';', '&', '|', '(', ')'}: finish()
-    elif c in {' ', '\t', '\r'}: close()
-    else:
-      if c in {'$', '`'}: word.is_expanded = true
-      word.text.add c
-      is_open = true
-    inc i
-  finish()
 
 
 func tool(action, endpoint: string): string =
