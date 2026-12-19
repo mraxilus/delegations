@@ -1941,6 +1941,10 @@ is the failure it exists to catch.
   carries its marker first, and a marker renders as nothing. Rejected: the pattern that read
   from the first character, which named each such issue as having no role line. The same
   pattern still names an unfilled template, whose role line opens `**Role:** <!--`.
+- **`posts.yml` reads the role line of each post as it lands, through one `awk` over a
+  here-string.** An `awk` that exits at the first line closes its pipe. A writer of a long post
+  then fails on that pipe, and `pipefail` fails the job. Verified by
+  `suites/test_workflows.nim`: a fake `sed` that outlives its reader fails the piped form.
 - **On a pull request, the role line may also follow an italic line**, as the block of Claude
   Code ends (section Role). The ledger passes any italic line after any leading comment, and it
   reads no words of a harness. That is looser than `lineRole`, as the rest of the ledger reading
