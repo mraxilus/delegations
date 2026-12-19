@@ -494,7 +494,10 @@ The key goes with the container, so set it again in each new one.
 | `bash` and `body` | refuse each post whose body does not open with `**Role:** coordinator` |
 | `agent` | refuses each subagent |
 | `send` | refuses a thread that names no project or issue, and a message with no comment |
-| `stop` | refuses a turn that pushed or posted and has no close, or no read of the queue |
+| `send` | refuses a wake less than 1 min or more than 2 weeks away, as for each role |
+| `stop` | refuses a turn that pushed or posted and has no close |
+| `stop` | refuses each sign-off whose turn has no read of the queue that succeeded |
+| `stop` | refuses a turn of `/refresh` that reads a file of its read order in no copy whole |
 | `stop` | logs each finding of form below, and refuses no message for it |
 | git `commit-msg` and `pre-push` | refuse each commit and each push from your clone |
 
