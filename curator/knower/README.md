@@ -2,9 +2,10 @@
 
 The thinking of delegates. A delegate states its claims in the prediction of each subagent, and
 marks them in its reflection, as `GUIDE.md`, Prediction, critic and reflection, gives. Knower
-writes each marked claim to the log of its project, and rolls old rows into a prior. It scores
-each claim as Metaculus does, and fits a map of each form of judgement. `curator/audit` and
-`koch.nim` import knower by a relative path, and knower imports modules of audit the same way.
+reads each block and its claims, and reports what the `stop` hook refuses of them. It writes each
+marked claim to the log of its project, and rolls old rows into a prior. It scores each claim as
+Metaculus does, and fits a map of each form of judgement. `curator/audit` and `koch.nim` import
+knower by a relative path, and knower imports modules of audit the same way.
 
 Authority replicated: none. The log, its scores and its map are the ones that the Architect ruled
 on #964, #1049, #1191 and #1515. #1522 makes them a project of its own.
@@ -25,7 +26,7 @@ None. Knower publishes no page.
 
 ## Status
 
-The project holds the log of claims, its prior, its scores and the map of each form, with their
-suites. The parse of blocks of predictions and reflections stays in `curator/audit` until step 2
-of #1522.
+The project holds the parse of blocks of predictions and reflections, with its suite. It holds
+the log of claims, its prior, its scores and the map of each form, with their suites. The read of
+a transcript stays in `curator/audit`, which the parse imports.
 Unreviewed by a human.
