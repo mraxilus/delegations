@@ -235,8 +235,9 @@ You record each ruling on your own cards, and each other ruling that you hear:
 - **A standing rule** of the Architect binds every later delegate, so it goes into the charter,
   and never into memory alone. Add it in the same turn to the standing instructions that each
   conversation receives. Then state the rule on an issue labelled `curator`, so that a pull
-  request of the curator writes it into the charter. The one exception is the effort preference
-  for each model, which may change from day to day, so memory holds it.
+  request of the curator writes it into the charter. The skill `correct` records a correction of
+  a process so (`GUIDE.md`, A decision). The one exception is the effort preference for each
+  model, which may change from day to day, so memory holds it.
 
 The delegate then acts on the ruling as on its own queue, because the Architect decided it.
 
