@@ -54,7 +54,8 @@
 ##   Five needs of ricysoho take optional part, in same style (ruling of 2026-11-30 on #1016).
 ##     So finding holding none prints as before.
 ##     Each earlier case of suite holds its text.
-##     Catalog of messages, one more need of that ruling, waits.
+##     Catalog of messages waits on second tool needing it (ruling D3 b of #1016).
+##       Caller picks language and gives words as text, as ricysoho does.
 ##     Other span of line (`spans_secondary`) prints broken marker `┄` under its span, dim.
 ##       Primary is drawn over that marker.
 ##       Label of other span prints dim on line of its own, at its column, in order given.
@@ -83,7 +84,7 @@
 ##       opening.
 ##   Cost: window keeps primary, so other span cuts at its edge, or shows none past it.
 ##   Cost: noun of items holds two numbers, as English counts them.
-##     Language of more numbers waits on catalog of messages.
+##     Language of more numbers waits on catalog of messages, so on second tool needing it.
 ##     Line form drops items, so pipe reads summary alone.
 ##   Cost: renderer adds angle brackets, so name given in them prints in two pairs.
 ##   Cost: path wins where finding names both, so name of source then shows nowhere.
