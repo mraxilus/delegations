@@ -5082,6 +5082,22 @@ suiteInProc "Internal: Chains":
         check count > 0
 
 
+  test "line from upper member into lower member stays dim, since it passes selection by":
+    let links = links(map)
+    var passing = 0
+    for id in frames(map).mapIt(it.id):
+      var hops = chain(links, id).mapIt((it.id, it.hop)).toTable
+      hops[id] = 0
+      for link in links:
+        if link.box_from notin hops or link.box_into notin hops: continue
+        let (hop_from, hop_into) = (hops[link.box_from], hops[link.box_into])
+        check not (hop_from >= 0 and hop_into <= 0)  # no line runs back up; map holds no cycle
+        let is_passing = hop_from < 0 and hop_into > 0
+        check isLit(hop_from, hop_into) == not is_passing  # each other line along chain lights
+        if is_passing: passing += 1
+    check passing > 0  # map holds such lines, as from wedge into antisupport, so law reads one
+
+
   test "geometric product needs ten boxes over four hops, and feeds fourteen over three":
     let
       members = chain(links(map), "map-box-wedge-dot")
