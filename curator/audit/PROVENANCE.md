@@ -4090,8 +4090,8 @@ holds kind `peer`, a name and `handback` true. It is also an attachment `queued_
 - A result with the status `async_launched` is a launch notice, and no report. A result whose
   `agentId` is the `from` of a later hand-back points at it, so the pair is one report. A hand-back
   of another subagent points at no result, and a result with no `agentId` at no hand-back.
-- Verified by `test_blocks.nim` of knower, through `checkBlocks`: each shape and entry that is no
-  report, a pair, and a hand-back of another subagent.
+- Verified by the suite of blocks of knower, `test_blocks.nim`, which reads `checkBlocks`. It holds
+  each shape and entry that is no report, a pair, and a hand-back of another subagent.
 
 **An `Agent` call whose result has `is_error` and no `agentId` is skipped** (comment 7022770415). So
 it takes no block, ends no turns that a later call looks back over, asks for no block, and its
@@ -4105,9 +4105,9 @@ too.
   result with `is_error`.
 - Choice: `agentId` is read from `toolUseResult`, as for a report, and `is_error` from the item of
   the result, as `true` alone. A text, an empty id or no field names none.
-- Verified by `test_blocks.nim` of knower, through `checkBlocks`: probe Q5 of the critic of D1 c,
-  each call type against each result, and a critic in the foreground. A launch before a rejected
-  call keeps its block.
+- Verified by the suite of blocks of knower, `test_blocks.nim`, which reads `checkBlocks`. It holds
+  probe Q5 of the critic of D1 c, and each call type against each result. It holds a critic in the
+  foreground, and a launch before a rejected call keeps its block.
 
 **A model turn ends where the model stops**: at the last entry of a message, by `message.id`, whose
 `stop_reason` is a string other than `tool_use`. The harness writes each item as an entry. An entry
