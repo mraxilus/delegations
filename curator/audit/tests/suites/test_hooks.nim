@@ -1165,6 +1165,7 @@ suite "Hooks":
         "\n"
       turn = (viewed & lineUser("Send it.", "human") & sent & lineSaid("Sent.")).parseTurn
     check turn.paths_read == @["/r/a.png"]  # read before message of Architect counts
+    check checkPicturesViewed(turn).mapIt(it.rule) == @["koch.picture-viewed"]
     check checkPicturesViewed(turn).messages == @[
       "delegate views each picture with Read before it sends it (GUIDE.md, Output contract); " &
         "got `b.png`"]
