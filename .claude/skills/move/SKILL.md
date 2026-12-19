@@ -11,4 +11,6 @@ Use this when a project takes a new folder or domain, whether you move it or it 
 1. Follow duty 13 in `CURATOR.md`, "Move of a project". It gives the part of the curator, of
    the moved project, and of each project that names or locks it.
 
+The coordinator does none of this work. The delegate whose scope holds it does it.
+
 If this file and the charter disagree, the charter wins.
