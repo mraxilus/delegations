@@ -3109,9 +3109,10 @@ browser. That default is a font family of the system too, so `koch drive` finds 
 
 Verified by `suites/test_render.nim`, which holds each page inside the skeleton of the host, and the
 skeleton to no font family. Verified by `nim r koch drive contributor/sincopa/dance_ontology` on
-2026-10-23, in Chromium 153 (revision 1243) under Playwright 1.63.0. It gave no finding. No page
-that `pages` wrote draws a character from a font face of the system, and every font face loaded.
-Each of the five numerals of the control page was in `found.json`, at the element that holds it.
+2026-12-19, in Chrome Headless Shell 161.0.8219.4 (revision 1260) under Playwright 1.66.1. It gave
+no finding. No page that `pages` wrote draws a character from a font face of the system, and every
+font face loaded. Each of the five numerals of the control page was in `found.json`, at the element
+that holds it.
 
 Two breaks, each made by hand on 2026-10-23 and then reverted, show that the check sees. With the
 read of `placeholder` taken out of the collector, `koch drive` fails, and names `U+4E8C` in the
@@ -3146,7 +3147,7 @@ Each version was the latest on 2026-12-19, and `npm audit` found no advisory. Th
 **Chromium is the one that Playwright pins, unless `DANCE_CHROMIUM` names one.** `package-lock.json`
 pins `@playwright/test`, and that version pins the revision of the browser. `drive` fetches it with
 `npx playwright install chromium`. Playwright publishes no checksum, so the bytes arrive on TLS
-alone. The run above used revision 1243, which Playwright 1.63.0 pins, with no `DANCE_CHROMIUM` set.
+alone. The run above used revision 1260, which Playwright 1.66.1 pins, with no `DANCE_CHROMIUM` set.
 
 **`tools/build.nim`, `tools/drive/main.ts` and `design/shot.nim` each read `DANCE_CHROMIUM`, under
 a copy of the name of their own (Article II.9).** `tools/build.nim` fetches no browser where it is
@@ -4403,12 +4404,22 @@ is inline in each caller and writes each element once. It was read by hand on 20
 
 ## Toolchain
 
-**The compiler is pinned exactly, at 2.4.0.** `requires "nim == 2.4.0"` in `dance_ontology.nimble`.
-It is the newest release, as the Architect asked on 2026-10-29.
+**The compiler is pinned exactly, at 2.4.4.** `requires "nim == 2.4.4"` in `dance_ontology.nimble`.
+It is the pin of `curator/audit`, and the newest release of the 2.4 series on 2026-12-19. The
+project moves its pin to each patch release of that series, as `GUIDE.md`, Toolchain, asks.
 
-On 2.4.0, every test file passes, and 2.4.0 warns of nothing that 2.2.12 does not. The Reference
-that it builds is byte for byte what 2.2.12 builds. Only the scripts that the compiler writes for
-the Explorer and the rig viewer differ. Verified 2026-10-29.
+On 2.4.4, every test file passes, verified 2026-12-19 by `nim r koch test` of this project. Each
+recording that `tools/build.nim record` writes on 2.4.4 equals its copy from 2.4.0, once each line
+that holds `"stamp"` is dropped. So the move changes no figure of the simulation. That record took
+31 min 46 s and 115 min 23 s of user time, on four cores, at `aa1618064`, on 2026-12-19.
+
+The pages that 2.4.4 builds are those of 2.4.0, verified 2026-12-19 by a comparison of two builds
+of `pages`. `design/reference.html` and `app/index.html` are byte for byte the same. The scripts
+that the compiler writes differ in three things alone. These are its version in the first line, the
+numbers of mangled names, and the lines of the standard library in assertions.
+
+A figure or a reading of emitted code in another section that names Nim 2.4.0 or 2.4.2 holds for
+that compiler. It is unmeasured on 2.4.4, unless its own section gives a figure on 2.4.4.
 
 **A float `result` needs no value before `+=`.** From Nim 2.2.8 to 2.2.12, the VM gives an
 unassigned float `result` an int register, and then reads `floatVal` from that register. The
@@ -4417,8 +4428,8 @@ rkInt'`. The crash occurs only at compile time, and only where the VM reaches th
 `lengthPolyline` in `draw/route.nim`, through `const SCENES = buildScenes()` in `draw/scene.nim`.
 
 Five lines reproduce the crash on 2.2.12 with nothing from this project, verified 2026-09-10 (issue
-106). The same five lines run on 2.4.0 and print 3.0, verified 2026-10-29. Since 2026-11-03, koch
-and the runner build on 2.4.0 too (pull request 775), so no step compiles this project on 2.2.12.
+106). The same five lines run on 2.4.0 and print 3.0, verified 2026-10-29. Koch and the runner
+build on 2.4.4, the pin of `curator/audit`, so no step compiles this project on 2.2.12.
 So `lengthPolyline` adds to its `result` with no line before it, verified by `koch check` on
 2026-11-03.
 
