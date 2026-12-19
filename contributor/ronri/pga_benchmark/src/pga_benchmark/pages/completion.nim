@@ -1291,7 +1291,9 @@ func bodyCompletion*(
       "route that the library takes wrongly at the pin, because the suite of the library " &
       "skips its test. Its box takes the route that the library intends too. " &
       "The goal is a map with nothing faded or red, and one solid route into each box. " &
-      "Brown text holds in RGA alone, and blue text in CGA alone.</figcaption></figure>" &
+      "Brown text holds in RGA alone, and blue text in CGA alone. Tap a box to light each " &
+      "box that it needs and each box that needs it, by the main routes, with the hops " &
+      "between them.</figcaption></figure>" &
       "</section>"
   result.add "<section class=\"block\"><h2>Every box</h2><div class=\"table\"><table " &
       "class=\"boxes\"><tr><th>Block</th><th>Box</th><th>Library</th><th>State</th></tr>"
