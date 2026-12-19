@@ -254,7 +254,7 @@ suite "Plan":
       @[DIRECTORY_AUDIT, DIRECTORY_KNOWER]  # nimble file names pin
     check projectsTest(directories, [DIRECTORY_KNOWER & "/PROVENANCE.md"]).len == 0  # record
     check projectsTest(directories, [DIRECTORY_AUDIT & "/src/hooks.nim"]) ==
-      @[DIRECTORY_AUDIT, DIRECTORY_KNOWER]  # parse of blocks, which modules of claims read
+      @[DIRECTORY_AUDIT, DIRECTORY_KNOWER]  # folder knower imports, for transcript and checks
 
 
   test "crier source selects driver's project and knoller, which import it, and crier itself":
