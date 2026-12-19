@@ -11,9 +11,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, os, osproc, strutils, tempfiles]
+import std/[json, os, osproc, sequtils, strutils, tempfiles]
 import ../../../knoller/src/knoller
-import ../../src/[domains, kinds, layout, markdown, prose_own, provenance]
+import ../../src/[domains, findings, kinds, layout, markdown, prose_own, provenance]
 
 
 func entry*(path, content: string): Entry =
@@ -208,6 +208,11 @@ its 90% range.
       "The critic finds a claim of its report that the evidence does not hold."),
   ]
     ## Pair part of claim that rows 2, 4 and 5 of `REFLECTION_TABLES_POSTED` quote with whole claim.
+
+
+func messages*(found: seq[Finding]): seq[string] =
+  ## Read messages of findings, as each suite compares them.
+  found.mapIt(it.brief)
 
 
 func tableHeader*(source: string): seq[seq[string]] =

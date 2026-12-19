@@ -232,8 +232,8 @@ and the shared allowance. This section adds only what differs for a curator.
    and the `bash` hook refuses it.
 
 4. **Regression.** Every mistake that slipped past the checks becomes a fixture-driven test,
-   before the fix. It lives in the tests of the package that holds the check, `curator/audit/tests/`
-   or `curator/knoller/tests/`. It holds the case as found and its domain, as the regression rule
+   before the fix. It lives in the `tests/` of the curator project that holds the check, as audit,
+   knower or knoller. It holds the case as found and its domain, as the regression rule
    of `CONTRIBUTOR.md` asks. A suite takes the name of the article that it replicates, or of its
    module where no article fits. The assertions cite the rule.
 
@@ -588,7 +588,7 @@ pull request. So re-read the whole list whenever a check is added or an API is f
 left there after it became checkable is the one that teaches the skimming.
 
 A Claude Code hook is such a way. `.claude/settings.json` names the events. Each hook calls
-one `koch hook` verb and holds no rule of its own, so the rule lives in the audit once. A hook
+one `koch hook` verb and holds no rule of its own, so the rule lives in koch once. A hook
 reaches only Claude Code, and only where it holds this repository alone, so CI stays the gate
 and the hook shortens the loop. A hook has a suite, as every check has.
 
