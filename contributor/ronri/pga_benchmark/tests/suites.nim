@@ -5170,7 +5170,7 @@ suiteInProc "Internal: Chains":
             at = centres[member.id]
             places = members.filterIt(it.hop == member.hop + sign).mapIt(centres[it.id])
             picked = nearest(places, at, sign)
-            ahead = places.filterIt(sign.float * (it.y - at.y) >= 0)
+            ahead = places.filterIt(float(sign) * (it.y - at.y) >= 0)
             span = proc (place: Place): float = hypot(place.x - at.x, place.y - at.y)
           if places.len == 0: continue
           walks += 1
@@ -5187,7 +5187,7 @@ suiteInProc "Internal: Chains":
         for low in -6..10:
           for high in low + 1 .. 12:
             let
-              (low, high, start, ending) = (low.float, high.float, start.float, ending.float)
+              (low, high, start, ending) = (float(low), float(high), float(start), float(ending))
               moved = shift(low, high, start, ending)
             count += 1
             if low >= start and high <= ending: check moved == 0.0

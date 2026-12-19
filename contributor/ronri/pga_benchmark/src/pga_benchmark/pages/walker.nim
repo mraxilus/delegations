@@ -216,12 +216,12 @@ proc main() =
       element = boxes[walk.target].element
       box = element.getBoundingClientRect
       art = element.closest(".figure-art")
-      bar = if walker.hasAttribute("hidden"): window.innerHeight.float
+      bar = if walker.hasAttribute("hidden"): float(window.innerHeight)
         else: walker.getBoundingClientRect.top
-      (art_left, art_right) = if art == nil: (0.0, window.innerWidth.float)
+      (art_left, art_right) = if art == nil: (0.0, float(window.innerWidth))
         else: (art.getBoundingClientRect.left, art.getBoundingClientRect.right)
       dx = shift(box.left, box.right, max(art_left, 0.0) + ROOM_MARGIN,
-        min(art_right, window.innerWidth.float) - ROOM_MARGIN)
+        min(art_right, float(window.innerWidth)) - ROOM_MARGIN)
       dy = shift(box.top, box.bottom, ROOM_MARGIN, bar - ROOM_MARGIN)
       is_smooth = not isMotionReduced()
     if art != nil and abs(dx) >= 1: art.scrollBy(dx, 0, is_smooth)

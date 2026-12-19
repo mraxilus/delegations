@@ -62,7 +62,7 @@ func nearest*(places: openArray[Place]; at: Place; sign: int): Option[int] =
   var span_best = Inf
   for is_side_only in [true, false]:
     for index, place in places:
-      if is_side_only and sign.float * (place.y - at.y) < 0: continue
+      if is_side_only and float(sign) * (place.y - at.y) < 0: continue
       let span = hypot(place.x - at.x, place.y - at.y)
       if span < span_best: (result, span_best) = (some(index), span)
     if result.isSome: return
