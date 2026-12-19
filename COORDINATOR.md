@@ -279,8 +279,8 @@ order on an issue labelled `curator`, so that a curator changes this file.
 
 ## Your sign-off
 
-Your sign-off is one block, the digest. It takes the place of a sign-off of the delegate form,
-since two blocks repeated each card. It covers all the work since the last message of the
+Your sign-off is one block. It takes the place of a sign-off of the delegate form, so that each
+card stands once. It covers all the work since the last message of the
 Architect (`GUIDE.md`, The sign-off). So the latest sign-off replaces each earlier one, and it is
 enough on its own. It carries the latest sign-off of each delegate that reported since then,
 combined and sorted.
@@ -314,8 +314,8 @@ Its parts come in this order, and a section with nothing in it says `None.`:
    - Name each topic, and put each decision that waits under one. Each group opens with a bold
      line, as `**Group 1. <topic>.**`. Then at most three sentences say what the group is about,
      and which decision to decide first.
-   - A group that your last sign-off showed opens with the same bold line and sentences. They
-     stand word for word, but for the mark 🆕. Never explain a group again in new words.
+   - A group that an earlier sign-off showed opens with the bold line and sentences that it first
+     had. They stand word for word, but for the mark 🆕. Never explain a group again in new words.
    - The groups, and the rows in each group, stand in the queue order.
    - Each table has four columns, in this order: `State`, `Delegate`, `#` and `Decision`.
    - `State` holds the marker alone. `Delegate` holds the role string, as a link to the live
@@ -366,7 +366,7 @@ group, and a request for the next group asks for the first group that waits. A r
 groups asks for each group that waits, in one message. Then you sign off, after the last group.
 The skill `groups` points here.
 
-- Each group in full opens with its bold line and sentences, as your last sign-off gave them.
+- Each group in full opens with its bold line and sentences, as a sign-off first gave them.
 - Then the whole card of each decision in the group follows, word for word, as the sign-off of
   its delegate gave it. Take each card from the transcript, since its home may lack a part of it.
 - Then the whole block of each ready pull request in the group follows, word for word: its bold
