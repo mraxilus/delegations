@@ -538,6 +538,8 @@ Its `system` verb declares `libbrotli1` where its pages ship `woff2`, because `k
 - **Show the change before and after, as whoever meets it sees it, and not by a count alone.**
   That is a person who opens a page, a person at a terminal, or a delegate that reads a hook.
   One screenshot proves that a thing exists, and two prove that it changed.
+  - A minor change of text, even on a page, takes no picture. Its line before and after is its
+    worked example.
   - Where it is visual, give two screenshots of the same view, at the same size and with the
     same data. Take the before from `main`, and the after from the commit you ask to merge. A
     `driver` can take both.
@@ -550,9 +552,8 @@ Its `system` verb declares `libbrotli1` where its pages ship `woff2`, because `k
       half.
     - A thing that only moved on the screen takes no box. A list that took a new order is a
       change, and takes one yellow box around the list on each half.
-  - Where it is not visual, or is a minor change of text, even on a page, give a worked example of
-    each. That is the command and its real output, the message that a check gives, or the line
-    whose meaning changed.
+  - Where it is not visual, give a worked example of each. That is the command and its real
+    output, the message that a check gives, or the line whose meaning changed.
   - Where the change adds a thing that did not exist, the before is its absence, in one line. A
     view that did not exist takes a picture of its after half alone, with its label and commit.
   - Never give a description of what would happen.
