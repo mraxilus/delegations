@@ -335,9 +335,9 @@ the table of forms, so one constant names one span of recent claims.
 - Verified by `suites/test_claims_scores.nim`, against tallies that the test keeps by hand. Rows
   before the 150th judgement count in no cell, in each order, and each mark comes from the whole
   log. A kind of exactly 150 keeps a number before its first judgement. A prior counts where it fits
-  the window, and not where it passes it. Each of four faults put into `talliesRecent` on purpose
-  fails the suite: a walk that counts each row, or the resolver, a window that drops each number,
-  and no keep of the rows before the first judgement.
+  the window, and not where it passes it. Four faults put into `talliesRecent` on purpose each fail
+  the suite. They count each row, or the resolver, drop each number, or drop the rows before the
+  first judgement.
 - The random law of the roll in `suites/test_claims_prior.nim` reads the window too. Its logs of
   150 rows over four kinds never pass the window, so it holds kinds of no more than 150 alone.
 
