@@ -6,7 +6,7 @@
 
 import std/[os, sequtils, strutils, unittest]
 import ../../../knoller/src/knoller
-import ../../src/checks
+import ../../src/[checks, toolchain]
 
 
 suite "Checks":
@@ -25,7 +25,10 @@ suite "Checks":
 
 
   test "each id stands in suite, so one test of each check holds what tool reads (D3 of #1002)":
+    # Checks of log of claims run in knower, so its suites hold their ids.
+    let root = currentSourcePath.parentDir / "../../../.."
     var text = ""
-    for kind, path in walkDir(currentSourcePath.parentDir):
-      if path.endsWith(".nim") and path != currentSourcePath: text.add readFile(path)
+    for directory in [currentSourcePath.parentDir, root / DIRECTORY_KNOWER / "tests/suites"]:
+      for kind, path in walkDir(directory):
+        if path.endsWith(".nim") and path != currentSourcePath: text.add readFile(path)
     for member in Check: check ("\"" & member.id & "\"") in text

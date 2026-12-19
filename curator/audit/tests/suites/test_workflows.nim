@@ -1,6 +1,7 @@
 ## Replicate grant `permissions` block makes, and drive report step of `watch.yml` as runner does.
 ##   Scope left out of block is `none`, never left alone.
 ##   Report step runs its own `run` block under `bash -e`, as runner hands it over.
+##   Step of `posts.yml` that reads role line runs so too, over post of each length.
 ##     Fake `gh` and fake `sleep` stand first on `PATH`, so no call reaches GitHub.
 ##     Suite moves time itself, so no wait passes (Article IX.12).
 ##   Cost: drive needs `bash` and `jq`, and skips where either lacks or where fake cannot run.
@@ -91,6 +92,16 @@ esac
   COUNT_CALLS = 4  ## Count `gh` calls of report that fails nowhere: run, jobs, issues, report.
   MARKER_CHECK = "<!-- watch:red:check -->"  ## Mark issue of `check`, whose run fake reads.
   MARKER_LEDGER = "<!-- watch:red:ledger -->"  ## Mark issue of `ledger`, which `check` never finds.
+  PATH_POSTS = currentSourcePath().parentDir / "../../../../.github/workflows/posts.yml"
+    ## Locate workflow that answers post with no role line.
+  SCRIPT_SED = """#!/usr/bin/env bash
+"$FAKE_SED" "$@" || exit
+while printf '\n'; do :; done
+exit 4
+"""
+    ## Write what `sed` writes, then blank lines until reader closes, then exit 4 as `sed` did.
+  LINE_ROLE = "**Role:** curator"  ## Open post with role line.
+  LENGTHS_POST = [0, 12_963, 60_000]  ## Count characters after role line: none, case, near cap.
 
 type  #  Define what one drive of report step leaves behind.
   Trace = object
@@ -182,6 +193,40 @@ proc drive(
     reports: readEntries(state / "reports"),
     sleeps: readEntries(state / "sleeps"),
   )
+  removeDir(state)
+
+
+proc drivePost(script, body: string): tuple[code: int, reports: seq[string]] =
+  ## Run role-line step of `posts.yml` on post, with fake `gh` and `sed` first on `PATH`.
+  ##   Fake `sed` outlives its reader, as `sed` of runner did on long post.
+
+  # Lay out fakes and step in directory of their own.
+  let
+    state = createTempDir("posts_", "")
+    bin = state / "bin"
+  createDir(bin)
+  for (name, script_fake) in [("gh", SCRIPT_GH), ("sed", SCRIPT_SED)]:
+    writeFile(bin / name, script_fake)
+    setFilePermissions(bin / name, {fpUserRead, fpUserWrite, fpUserExec})
+  writeFile(state / "step.sh", script)
+
+  # Hand step environment of runner, with post as event carries it.
+  let environment = newStringTable(modeCaseSensitive)
+  for key, value in envPairs(): environment[key] = value
+  environment["FAKE_SED"] = findExe("sed")
+  environment["PATH"] = bin & PathSep & getEnv("PATH")
+  environment["FAKE_STATE"] = state
+  environment["BODY"] = body
+  environment["KIND"] = "issue_comment"
+  environment["GH_TOKEN"] = "fake"
+  environment["REPO"] = "o/r"
+  environment["NUMBER"] = "41"
+
+  # Run step, then read back each comment it made.
+  let (output, code) =
+    execCmdEx(quoteShellCommand(["bash", "-e", state / "step.sh"]), env = environment)
+  checkpoint(output)
+  result = (code, readEntries(state / "reports"))
   removeDir(state)
 
 
@@ -410,3 +455,19 @@ suite "Watch":
       check drive(script, marker_standing = MARKER_CHECK).reports == @["comment 41"]
       # Red `ledger` never hides red `check`, so issue of other workflow takes no comment.
       check drive(script, marker_standing = MARKER_LEDGER).reports == @["create"]
+
+
+
+suite "Posts":
+  test "a post that opens with its role line passes at each length, and one with none fails":
+    # Case as found (#1526): `sed` of step wrote into pipe that `awk` closed, and exited 4.
+    #   Comment of 12,963 characters lost that race on runner; none lost it here in 100 runs.
+    #   So fake `sed` writes until its reader closes, then exits 4, and race is lost each time.
+    whereDrivable:
+      let script = readFile(PATH_POSTS).scriptReport
+      for length in LENGTHS_POST:
+        let body = LINE_ROLE & "\n\n" & 'x'.repeat(length)
+        check drivePost(script, body) == (0, newSeq[string]())  # no comment answers it
+      for body in ["Text alone.", "\n  \n" & 'x'.repeat(LENGTHS_POST[^1])]:
+        check drivePost(script, body) == (0, @["comment 41"])  # one comment answers it
+      check drivePost(script, "<!-- mark -->\n" & LINE_ROLE).reports.len == 0  # comment first

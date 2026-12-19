@@ -35,7 +35,7 @@
 import std/[sequtils, strutils]
 import ../../knoller/src/knoller
 import ./[findings, kinds]
-from ./claims_log import FILE_LOG
+from ../../knower/src/knower import FILE_LOG
 
 
 const WIDTH_EXEMPT = ["LICENSE.md"]

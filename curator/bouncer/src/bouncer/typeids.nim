@@ -31,6 +31,12 @@
 ##     Type built into Nim has no declaration to mark, so error stands in bouncer (`refuseMissing`).
 ##     Error of prefix stands in body of type, as `typeof` of block (`typeid` macro).
 ##       Cost: odd form, since macro of pragma of type returns definition of type alone.
+##   Two types that declare one prefix fail build at second, naming first (`typeid` macro, #1521D1).
+##     Macro keeps each prefix with type that declared it, in table at build time.
+##     Cost: it holds within one program alone; two programs that share prefix can write one file.
+##     Second read of one place passes, since Nim reads body of generic again for each instance.
+##       Cost: two types that one template declares in two blocks share place, so both pass.
+##     Cost: `compiles` keeps prefix that its probe declared, so later type of it fails build.
 ##   Rules of text read prefix as text (`toText`, `reading`), so suite drives them over any prefix.
 ##   Text is read once (`reading`), and first rule it breaks is named, in order of `Flaw`.
 ##     Characters of suffix are read before its length, as each case of `invalid.yml` names cause.
@@ -42,7 +48,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[macros, options, strutils]
+import std/[macros, options, strutils, tables]
 import ./uuids {.all.}
 
 
@@ -64,6 +70,10 @@ type  #  Define typed identifier, each rule its text can break, and what reader 
     prefix: string
     uuid: Option[Uuid]
     flaw: Option[Flaw]
+
+  Declaration = object  ## Define type that declared prefix: its name, then its place in source.
+    name: string
+    place: string
 
 const  #  Spell text of TypeID (sections Type Prefix, Separator and Base32 Encoding).
   SEPARATOR = '_'  ## Separate prefix from suffix; stands only where prefix is not empty.
@@ -87,6 +97,9 @@ const  #  Spell text of TypeID (sections Type Prefix, Separator and Base32 Encod
     var lut: array[char, Option[uint64]]
     for i, c in ALPHABET: lut[c] = some(uint64(i))
     lut
+
+var LUT_DECLARATION_BY_PREFIX {.compileTime.}: Table[string, Declaration]
+  ## Hold type that declared each prefix in this build; mutable, since each `typeid` adds one.
 
 
 
@@ -161,6 +174,25 @@ func explain(prefix: string, flaw: Flaw): string =
     "it holds " & shown & ", but a prefix holds only the lowercase letters a to z and `_`." & fix
 
 
+func toDeclaration(definition: NimNode): Declaration =
+  ## Read name of type and its place in source, as `User` and `users.nim(3, 6)`.
+  ##   Name stands under pragma and export marker where they stand.
+  ##   Place is place of name, column counted from 1, as error of Nim counts it.
+  ##   Name is name as written, without backticks or mark that template adds (`gensym`).
+  var name = definition[0]
+  if name.kind == nnkPragmaExpr: name = name[0]
+  if name.kind == nnkPostfix: name = name[1]
+  let info = name.lineInfoObj
+  var text_name = ""
+  if name.kind == nnkAccQuoted:
+    for part in name: text_name.add $part
+  else: text_name = $name
+  Declaration(
+    name: text_name,
+    place: info.filename & "(" & $info.line & ", " & $(info.column + 1) & ")"
+  )
+
+
 proc emitRefusal(message: string, at: NimNode): NimNode =
   ## Build error pragma of Nim that stands at line and column of node `at`.
   ##   Proc, since `copyLineInfo` writes node, which `strictFuncs` refuses in func.
@@ -173,6 +205,7 @@ macro typeid*(text: string, definition: untyped): untyped =
   ## Declare prefix of type, as `type User* {.typeid: "user".} = object` does.
   ##   Build fails at text where it breaks section Type Prefix, and error tells how to fix it.
   ##   Text is literal or constant of string; other expression fails build too.
+  ##   Prefix that other type declared fails build too, and error names that type and its place.
   let
     is_literal = text.kind in {nnkStrLit..nnkTripleStrLit}
     is_constant = text.kind == nnkSym and text.symKind == nskConst
@@ -182,19 +215,26 @@ macro typeid*(text: string, definition: untyped): untyped =
       else: ""
   result = definition
 
-  # Refuse text that is no literal or constant, then text that breaks section Type Prefix.
+  # Refuse text that is no literal or constant, text that breaks its section, then prefix of other.
   let reason =
     if not (is_literal or is_constant):
       "TypeID prefix must be a string literal or a constant, as `{.typeid: \"user\".}`."
     elif value.flawPrefix.isSome:
       "TypeID prefix `" & value & "` is not valid: " & value.explain(value.flawPrefix.get)
+    elif value in LUT_DECLARATION_BY_PREFIX and
+        LUT_DECLARATION_BY_PREFIX[value].place != definition.toDeclaration.place:
+      let first = LUT_DECLARATION_BY_PREFIX[value]
+      "TypeID prefix `" & value & "` belongs to type `" & first.name & "` at `" & first.place &
+        "` already, so a reader cannot tell the IDs of the two types apart. Declare " &
+        "another prefix for type `" & definition.toDeclaration.name & "`."
     else: ""
   if reason.len > 0:
     let refused = nnkStmtListExpr.newTree(emitRefusal(reason, at = text), newLit(0))
     result[2] = newCall(ident"typeof", nnkBlockExpr.newTree(newEmptyNode(), refused))
     return
 
-  # Mark type with prefix that passed, beside each other pragma of its name.
+  # Keep type that declared prefix, then mark type with prefix that passed.
+  LUT_DECLARATION_BY_PREFIX[value] = definition.toDeclaration
   let mark = newColonExpr(bindSym"prefixDeclared", newLit(value))
   if result[0].kind == nnkPragmaExpr: result[0][1].add mark
   else: result[0] = nnkPragmaExpr.newTree(result[0], nnkPragma.newTree(mark))

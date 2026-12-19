@@ -107,7 +107,8 @@
 ##
 ##   Rejected: bytes through `protobuf_serialization`, then text through `protoc --decode`, as
 ##       Data asks.
-##     That is first dependency of audit, and `protoc` at each stop of each delegate.
+##     That is first dependency of knower, which koch compiles, and `protoc` at each stop of each
+##         delegate.
 ##     Row then spans 14 lines, which `union` joins into one block that `protoc` refuses.
 ##   Rejected: tokens summed from transcript of subagent.
 ##     Cost would need price of each model in code, and reflection states both.
@@ -122,8 +123,9 @@
 
 import std/[options, os, sequtils, sets, strformat, strutils, tables]
 from std/unicode import runeLen
-import ../../bouncer/src/bouncer
-import ./[checks, claims_map, commits, domains, findings, hooks, sums_exact, tree]
+import ../../../audit/src/[checks, commits, domains, findings, hooks, tree]
+import ../../../bouncer/src/bouncer
+import ./[claims_map, sums_exact]
 
 export bouncer  # Caller of `Claim` writes its TypeIDs; else `$` of object prints fields, unrefused.
 
@@ -233,7 +235,8 @@ const  #  TODO: Document.
   KIND_PICK* = "pick"
     ## Name kind of row that ruling of Architect resolves, where no call stands (#1435).
   HEADER_LOG* = "# Log of claims of this project: one row of reflection to line, as `stop` " &
-    "writes it (#964).\n#   Text format of message `Log` of `curator/audit/src/claims.proto`.\n"
+    "writes it (#964).\n#   Text format of message `Log` of " &
+    "`curator/knower/src/knower/claims.proto`.\n"
     ## Open new log with comment naming its schema.
   FIELD_LOG = "claims"  ## Name field of `Log` each row fills.
   FIELD_PROJECT = "project: \""  ## Mark opening of project of row, as `lineClaim` writes it.
