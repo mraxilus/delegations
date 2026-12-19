@@ -232,8 +232,8 @@ and the shared allowance. This section adds only what differs for a curator.
    and the `bash` hook refuses it.
 
 4. **Regression.** Every mistake that slipped past the checks becomes a fixture-driven test,
-   before the fix. It lives in the tests of the package that holds the check, `curator/audit/tests/`
-   or `curator/knoller/tests/`. It holds the case as found and its domain, as the regression rule
+   before the fix. It lives in the `tests/` of the curator project that holds the check, as audit,
+   knower or knoller. It holds the case as found and its domain, as the regression rule
    of `CONTRIBUTOR.md` asks. A suite takes the name of the article that it replicates, or of its
    module where no article fits. The assertions cite the rule.
 
