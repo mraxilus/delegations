@@ -165,6 +165,7 @@ template checkCasesValid(T: typedesc, count_checked: untyped) =
 template isDeclarable(text: static string): bool =
   ## Tell whether type that declares prefix `text` builds.
   ##   Template, since `compiles` reads type section of block where it expands.
+  ##   Prefix that builds stays declared for whole program, so no other type of suite takes it.
   compiles((block:
     type Declared {.typeid: text.} = object
     discard))
@@ -247,13 +248,13 @@ suite "Type Prefix":
 
 
   test "prefix that breaks section fails build at its declaration":
-    check isDeclarable("user")  # Type Prefix
-    check isDeclarable("")  # Type Prefix: prefix may be empty
+    check isDeclarable("account")  # Type Prefix
+    check Empty.prefix == ""  # Type Prefix: prefix may be empty
     check not isDeclarable("User")  # Type Prefix: no uppercase letters
     check not isDeclarable("us3r")  # Type Prefix: no digits
     check not isDeclarable("_user")  # Type Prefix: start with `[a-z]`
     check not isDeclarable("user_")  # Type Prefix: end with `[a-z]`
-    check isDeclarable(PREFIX_EXAMPLE_LONGEST)  # Type Prefix: at most 63
+    check isDeclarable('z'.repeat(63))  # Type Prefix: at most 63
     check not isDeclarable(PREFIX_EXAMPLE_LONGEST & "l")  # Type Prefix: at most 63
 
 
@@ -372,6 +373,12 @@ suite "Internal: Typed Identifier":
     check not compiles(id == TypeId[Post]())  # Type Prefix: type of ID
 
 
+  test "second type that declares prefix of other fails build; first type keeps it":
+    check not isDeclarable("user")  # Type Prefix: prefix of `User`
+    check not isDeclarable("")  # Type Prefix: prefix of `Empty`
+    check User.prefix == "user"  # Type Prefix: prefix of `User`
+
+
   test "type that declares no prefix builds; routine reading its prefix fails build":
     type Bare = object
     check compiles(TypeId[Bare](uuid: Uuid()))  # Type Prefix: type with no prefix
@@ -438,6 +445,16 @@ suite "Internal: Typed Identifier":
     check line == "user_" & '0'.repeat(26) & " admin_" & '0'.repeat(26) & " false"  # Type Prefix
 
 
+  test "generic routine that declares type builds for each instance, and reads one prefix":
+    let line = build(
+      [("main.nim", "import \"" & PATH_UMBRELLA & "\"\n\n" &
+        "proc show[T](x: T) =\n  type Local {.typeid: \"local\".} = object\n" &
+        "  echo Local.prefix\n\nshow(1)\nshow(\"text\")\n")],
+      command = "c -r"
+    )
+    check line == "local"  # Type Prefix: second read of one place
+
+
   test "types of two modules that import each other hold IDs of each other":
     let
       import_umbrella = "import \"" & PATH_UMBRELLA & "\""
@@ -490,6 +507,18 @@ suite "Internal: Typed Identifier":
         "let text = \"user\"\ntype Account {.typeid: text.} = object\n",
         "bad.nim(4, 24) Error: TypeID prefix must be a string literal or a constant, as " &
           "`{.typeid: \"user\".}`."
+      ),
+      (
+        "type User {.typeid: \"user\".} = object\ntype Admin* {.typeid: \"user\".} = object\n",
+        "bad.nim(4, 23) Error: TypeID prefix `user` belongs to type `User` at `bad.nim(3, 6)` " &
+          "already, so a reader cannot tell the IDs of the two types apart. Declare another " &
+          "prefix for type `Admin`."
+      ),
+      (
+        "type User {.typeid: \"user\".} = object\ntype `Admin` {.typeid: \"user\".} = object\n",
+        "bad.nim(4, 24) Error: TypeID prefix `user` belongs to type `User` at `bad.nim(3, 6)` " &
+          "already, so a reader cannot tell the IDs of the two types apart. Declare another " &
+          "prefix for type `Admin`."
       ),
       (
         "type Comment* = object\n\necho $initTypeId(Comment)\n",
