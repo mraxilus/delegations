@@ -3803,8 +3803,8 @@ proc readPrompt*(root, branch: string; is_detached_main = false; is_coordinator 
   ## Read text of file of role branch names (`pathPrompt`), as `start` passes it to `contextStart`.
   ##   Text is empty outside grammar, or where root holds no such file.
   ##   Rest branches, checkout detached at `main` and key of role read as in `pathPrompt`.
-  ##   Read lives here and not in koch, since no suite runs `main` of koch, and suite reads it
-  ##     over scratch root.
+  ##   Read lives here and not in koch, since no suite runs event `start` of koch.
+  ##     So suite reads it here, over scratch root.
   let path = pathPrompt(branch, is_detached_main, is_coordinator)
   if path.len > 0 and fileExists(root / path): readFile(root / path) else: ""
 

@@ -626,7 +626,7 @@ proc checkInPlace(options: Options; branch, base: string): int =
   ##   Cost: suite failure shows only after static pass is clean.
   ##   Cost: this order, and call of `recordMark` after green run, hold by hand
   ##       (`curator/audit/PROVENANCE.md`, Merge with base).
-  ##     They hold so since no suite runs `main` of koch.
+  ##     They hold so since no suite runs verb `check` of koch.
   ##     Both were read on 2026-11-15, and run that day as `nim r koch check` in place on branch
   ##         holding `origin/main`.
   ##       That run recorded tree of HEAD.

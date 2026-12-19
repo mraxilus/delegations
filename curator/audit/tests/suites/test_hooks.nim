@@ -2744,7 +2744,7 @@ suite "Hooks":
 
 
   test "start reads file of role that branch names, from root of checkout":
-    # Koch passes this text to `contextStart`, and no suite runs `main` of koch.
+    # Koch passes this text to `contextStart`, and no suite runs event `start` of koch.
     #   So read is held here, over scratch root.
     #   Domain: curator branch, contributor branch, branch outside grammar, and root lacking file
     #       of role.
@@ -3338,6 +3338,76 @@ suite "Hooks":
     discard root.git("commit -q -m 'chore(curator): source of knower'")
     check runHook(root, toolchain, "path") == "built from b"
     check readFile(toolchain / "builds.log").countLines == built + 7  # knower source moved key
+
+
+  test "hook file and koch built from this checkout refuse coordinator by its key alone (#1525)":
+    # Critic of #1525 saw no suite drive dispatch of `is_coordinator` in `runHook` of `koch.nim`.
+    #   Real `sh` runs hook file, which runs koch built here from this checkout, over real git.
+    #     So one test rebuilds, then drives what it built (Article IX.5 and IX.6).
+    #   Stub compiler of hook file copies that koch, so hook file runs it as one it built.
+    #   Domain: `path`, `bash`, `agent`, `send` and `body`, each with key set and with none.
+    #     Wake of poll binds each role, so it is refused either way.
+    const hooks_script = staticRead("../../../../.claude/hooks.sh")
+    let
+      root = repoTemp()
+      toolchain = createTempDir("delegations_", "_nim")
+      built = createTempDir("delegations_", "_koch")
+    defer:
+      removeDir(root)
+      removeDir(toolchain)
+      removeDir(built)
+
+    proc runHookFile(event: string, input: JsonNode): tuple[output: string, code: int] =
+      ## Run hook file of root for event, with input on stdin, as Claude Code runs it.
+      let command = "KNOLLER_NIM_DIR=" & toolchain.quoteShell & " CLAUDE_ENV_FILE= sh " &
+        (root / ".claude" / "hooks.sh").quoteShell & " " & event
+      let (output, code) = execCmdEx(command, input = $input)
+      (output.strip, code)
+
+    # Build koch from source of this checkout, with compiler that built this suite.
+    let (output, code) = execCmdEx(getCurrentCompilerExe().quoteShell & " c --hints:off " &
+      "--nimcache:" & (built / "cache").quoteShell & " -o:" & (built / "koch").quoteShell & " " &
+      (currentSourcePath().parentDir / "../../../../koch.nim").quoteShell)
+    checkpoint output
+    require code == 0
+    toolchain.writeInto("0.0.1/bin/nim", "#!/bin/sh\n" &
+      "for a in \"$@\"; do case \"$a\" in -o:*) out=\"${a#-o:}\" ;; esac; done\n" &
+      "cp " & (built / "koch").quoteShell & " \"$out\"\n")
+    inclFilePermissions(toolchain / "0.0.1" / "bin" / "nim", {fpUserExec})
+    root.writeInto(".claude/hooks.sh", hooks_script)
+    root.writeInto("curator/audit/audit.nimble", "requires \"nim == 0.0.1\"\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(curator): hooks'")
+    discard root.git("checkout -q -b curator/x")
+
+    # Pass each call with no key, as on branch of root curator, then refuse it once key is set.
+    let
+      calls = [
+        ("path", "koch.coordinator-act", %*{"tool_name": "Write", "cwd": root,
+          "tool_input": {"file_path": root / "notes.md", "content": "Notes.\n"}}),
+        ("bash", "koch.coordinator-act", %*{"tool_name": "Bash", "cwd": root,
+          "tool_input": {"command": "git commit -m x"}}),
+        ("agent", "koch.coordinator-act", %*{"tool_name": "Agent", "cwd": root,
+          "tool_use_id": "toolu_a", "transcript_path": root / "absent.jsonl",
+          "tool_input": {"subagent_type": "builder", "prompt": "Build."}}),
+        ("send", "koch.coordinator-send", %*{"tool_name": "mcp__claude-code-remote__send_message",
+          "cwd": root, "tool_input": {"message": "Stop now."}}),
+        ("body", "koch.coordinator-act", %*{"tool_name": "mcp__github__merge_pull_request",
+          "cwd": root, "tool_input": {"pullNumber": 5}}),
+      ]
+      wake = %*{"tool_name": "mcp__claude-code-remote__send_later", "cwd": root,
+        "tool_input": {"delay_minutes": 0, "message": "/poll"}}
+    for (event, _, input) in calls:
+      let (output, code) = runHookFile(event, input)
+      checkpoint event & ": " & output
+      check code == 0 and output.len == 0
+    check runHookFile("send", wake).code == 2  # wake binds each role
+    discard root.git("config --local delegations.role coordinator")
+    for (event, rule, input) in calls:
+      let (output, code) = runHookFile(event, input)
+      checkpoint event & ": " & output
+      check code == 2 and rule in output
+    check "koch.poll-gap" in runHookFile("send", wake).output
 
 
   test "each hook that sees moment of skill names that skill (D2 a of #870)":
