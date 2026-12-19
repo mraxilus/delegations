@@ -237,12 +237,12 @@ suite "Plan":
       @[DIRECTORY_KNOLLER]  # folder sharing prefix is no source
 
 
-  test "bouncer source selects driver's project, which imports it, and bouncer itself":
-    let directories = [DIRECTORY_ALPHA, DIRECTORY_AUDIT, DIRECTORY_BOUNCER]
+  test "bouncer source selects knower, which imports it, driver's project and bouncer itself":
+    let directories = [DIRECTORY_ALPHA, DIRECTORY_AUDIT, DIRECTORY_BOUNCER, DIRECTORY_KNOWER]
     check projectsTest(directories, [FILES_BOUNCER[0] & "/bouncer/typeids.nim"]) ==
-      @[DIRECTORY_AUDIT, DIRECTORY_BOUNCER]  # source both read
+      @[DIRECTORY_AUDIT, DIRECTORY_BOUNCER, DIRECTORY_KNOWER]  # source each reads
     check projectsTest(directories, [FILES_BOUNCER[1]]) ==
-      @[DIRECTORY_AUDIT, DIRECTORY_BOUNCER]  # nimble file names pin
+      @[DIRECTORY_AUDIT, DIRECTORY_BOUNCER, DIRECTORY_KNOWER]  # nimble file names pin
     check projectsTest(directories, [DIRECTORY_BOUNCER & "/PROVENANCE.md"]).len == 0  # record
 
 

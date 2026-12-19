@@ -25,7 +25,9 @@
 ##     Change inside that folder, or to nimble file of its project, selects importer.
 ##     Importers of those are selected next, until none is added, since each compiles what it
 ##         imports (`importersByFolder`).
-##     Knoller and crier are imported projects: driver imports both, and knoller imports crier.
+##     Knoller, crier and knower are imported projects: driver imports each, and knoller imports
+##         crier.
+##     Knower imports bouncer and driver's sources, so change to either selects knower.
 ##     Folder no importer imports, as its suites, reaches none.
 ##   Nothing selects every project.
 ##     Push run on `main` plans against push's own base, and weekly run against its window.
@@ -73,7 +75,7 @@ const  #  TODO: Document.
   FILES_CRIER* = [DIRECTORY_CRIER & "/src", DIRECTORY_CRIER & "/crier.nimble"]
     ## List sources and nimble file of renderer driver and knoller import by path.
   FILES_BOUNCER* = [DIRECTORY_BOUNCER & "/src", DIRECTORY_BOUNCER & "/bouncer.nimble"]
-    ## List sources and nimble file of checker of identifiers driver imports by path.
+    ## List sources and nimble file of checker of identifiers knower imports by path.
   FILES_KNOWER* = [DIRECTORY_KNOWER & "/src", DIRECTORY_KNOWER & "/knower.nimble"]
     ## List sources and nimble file of log and scores of claims driver imports by path.
 
@@ -172,7 +174,7 @@ func projectsTest*(
   importers = {
     DIRECTORY_KNOLLER & "/src": @[DIRECTORY_DRIVER],
     DIRECTORY_CRIER & "/src": @[DIRECTORY_DRIVER, DIRECTORY_KNOLLER],
-    DIRECTORY_BOUNCER & "/src": @[DIRECTORY_DRIVER],
+    DIRECTORY_BOUNCER & "/src": @[DIRECTORY_KNOWER],
     DIRECTORY_KNOWER & "/src": @[DIRECTORY_DRIVER],
     DIRECTORY_DRIVER & "/src": @[DIRECTORY_KNOWER],
   }.toTable,
@@ -183,7 +185,8 @@ func projectsTest*(
   ##     Driver's project when driver's root files did.
   ##     Each project importing folder that changed, or folder of project whose nimble file did.
   ##     Importers of those, until none is added.
-  ##   `importers` defaults to driver importing knoller and bouncer, and both first importing crier.
+  ##   `importers` defaults to driver importing knoller, crier and knower, and knoller crier.
+  ##     Knower imports bouncer, for TypeIDs of each row of log of claims.
   ##     Driver and knower import each other: modules of claims read parse of blocks of `hooks.nim`.
   ##     Caller holding tree reads them from it (`importersByFolder`).
   for directory in directories:
