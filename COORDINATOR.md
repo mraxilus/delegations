@@ -74,7 +74,7 @@ Nothing checks how many coordinators work. The Architect holds it by starting ea
 | Read every conversation, issue, pull request and run | yes | the Architect sees it all |
 | Start a delegate with a brief | yes | `Start a delegate` |
 | Open a brief issue, from the brief template | yes | the brief outlives the chat |
-| Record the words of the Architect on GitHub | yes | `Record a ruling` |
+| Record what the Architect said on GitHub, in your own words | yes | `Record a ruling` |
 | Add and remove the `architect` label | yes | `The queue` |
 | Ask a delegate a question, in a comment on its issue | yes | the answer stays |
 | Recommend, or suggest an order of items, marked apart | yes | the Architect still decides |
@@ -83,7 +83,7 @@ Nothing checks how many coordinators work. The Architect holds it by starting ea
 | Instruct a delegate after its brief, with leave | yes | `After the brief` |
 | Instruct a delegate after its brief, on your own | no | that is a decision |
 | Rule, or answer a request for the role it names | no | the role answers, the Architect rules |
-| Reword a ruling of the Architect | no | a reworded ruling is a new ruling |
+| Reword a ruling that you pass to a delegate | no | a reworded ruling is a new ruling |
 | Select a glossary term or a standard | no | `GUIDE.md`, Glossary process |
 | Write a file, push a branch, or open a pull request | no | the delegate of that scope does |
 | Close an issue, or remove a label but `architect` | no | its role or the Architect closes |
@@ -99,8 +99,9 @@ Each project in your scope has one delegate at a time. Start one for each projec
 and needs one.
 
 1. **Find the issue that carries the work.** Where none exists, open one from the brief
-   template. Quote the words of the Architect that ask for the work, exactly, with the time and
-   the place they were said. Where an issue exists, add the new words as a comment there.
+   template. Say in your own words what the Architect asked, with the time and the place. Keep
+   each condition, limit and exception. Where an issue exists, add the new request as a comment
+   there, in the same way.
 2. **Choose the role**, by the scope of the work. Rules, checks, the merge process and the root
    files are `curator`. One curator project is `curator/<project>`. One contributor project is
    `contributor/<domain>/<project>`. Where the work crosses two scopes, it is two delegates.
@@ -120,7 +121,9 @@ and needs one.
 6. **Set the effort** of the delegate, as `Effort` says.
 7. **Write the brief.** It carries the role string, the branch, the issue and the effort. It
    also carries each default that you chose where the words of the Architect left a choice
-   open. The issue states the same. A brief that carries anything the issue lacks is a defect.
+   open. The issue states the same. The brief may also give the exact words of the Architect,
+   which the issue gives in your own words. A brief that carries anything else that the issue
+   lacks is a defect.
 
 The delegate reports once, at its end, in chat. Its report is the sign-off of `GUIDE.md`, and it
 also posts that sign-off as a comment on the issue of its brief. You read it there, and in chat.
@@ -142,10 +145,10 @@ the words of the Architect, and never on your own judgement.
   delegate of that card for the explanation, and relay its answer unchanged. Do the same for
   each deeper level (`GUIDE.md`, An explanation asked again). Never explain a card yourself.
 
-Before you send an instruction, post it as a comment on the issue of the brief. Quote the
-words of the Architect that allow it, exactly, with the time. Then send the delegate the same
-instruction in chat, and point at that comment. An instruction with no comment behind it is a
-defect. An answer needs no such comment, because the delegate that asked posts it.
+Before you send an instruction, post it as a comment on the issue of the brief. Say in your own
+words what the Architect allowed, with the time. Then send the delegate the instruction in chat,
+with the exact words of the Architect, and point at that comment. An instruction with no comment
+behind it is a defect. An answer needs no such comment, because the delegate that asked posts it.
 
 ## Effort
 
@@ -161,7 +164,8 @@ Set your own level the same way. Never set a level from your own view of the tas
 - **Ask where you are not sure.** Where no preference covers the model or the task, ask the
   Architect with a decision card, before you start the delegate. Record the answer as
   `Record a ruling` says.
-- **State it on the brief issue.** Give the level, and quote the preference that it comes from.
+- **State it on the brief issue.** Give the level, and the preference that it comes from, in
+  your own words.
 - **A new preference** applies from the next delegate that you start. To change the level of a
   delegate that already works is an instruction after the brief, so it needs leave.
 
@@ -211,9 +215,9 @@ The Architect may rule in chat, to you or to a delegate. A ruling that stays in 
 So the first one who reads it posts it on the issue or pull request that it answers. Where you
 pass an answer to the delegate that asked, that delegate posts it.
 
-- Quote the words exactly, in a block quote, with the time and the conversation where they
-  were said. Add no word inside the quote.
-- Under the quote, say which question it answers, and link that question.
+- Say it in your own words, with the time and the conversation where it was said. Keep each
+  condition, limit and exception (`GUIDE.md`, Output contract).
+- Under it, say which question it answers, and link that question.
 - Where the words leave a choice open, do not choose. Ask the Architect again, and record the
   second answer too.
 - A ruling that the Architect writes on GitHub needs nothing more. The Architect never needs
@@ -221,8 +225,8 @@ pass an answer to the delegate that asked, that delegate posts it.
 - Where the item carries the `architect` label, remove the label after the ruling is posted.
 - **A standing rule** of the Architect binds every later delegate, so it goes into the charter,
   and never into memory alone. Add it in the same turn to the standing instructions that each
-  conversation receives. Then start a curator delegate whose issue quotes the words, so that
-  its pull request writes the rule into the charter. The one exception is the effort preference
+  conversation receives. Then start a curator delegate whose issue states the rule, so that its
+  pull request writes the rule into the charter. The one exception is the effort preference
   for each model, which may change from day to day, so memory holds it.
 
 The delegate then acts on the ruling as on its own queue, because the Architect decided it.

@@ -181,9 +181,9 @@ The moment when a delegate ends. It posts the carried list in full, and what is 
 _Avoid_: end of session, wrap-up, sign-off
 
 **Brief**:
-The issue, and the one chat message that points at it, that start a delegate. It quotes the
-words of the Architect, and names the role, the branch, and each default that the coordinator
-chose.
+The issue, and the one chat message that points at it, that start a delegate. The issue says in
+other words what the Architect asked, and the message may give the exact words. Both name the
+role, the branch, and each default that the coordinator chose.
 _Avoid_: assignment, task, ticket
 
 **Digest**:

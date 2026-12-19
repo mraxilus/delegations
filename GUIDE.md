@@ -683,9 +683,8 @@ as raw text where its address stands below it.
 **Paraphrase the Architect in a comment, an issue or a pull request, and never quote.** Say in
 your own words what the Architect ruled or asked. Keep the whole meaning: each condition, each
 limit and each exception. A paraphrase that drops a condition changes the ruling, so read it
-against the words before you post. The issue of a brief is the one exception. There the
-coordinator quotes the words exactly, as `COORDINATOR.md` asks, so that a delegate can verify
-where the work comes from.
+against the words before you post. Only a message of the coordinator to a delegate gives the
+exact words, so that the delegate acts on them (`COORDINATOR.md`, After the brief).
 
 **Cite each article and duty by a short description and its reference**, such as
 `names read head first (V.2)` or `a check that reddens a project (duty 3)`. The Architect does
