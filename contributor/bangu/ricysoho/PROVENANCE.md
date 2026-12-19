@@ -3948,6 +3948,11 @@ ni'o **pa batke cu jarco le lerfu be vo'a ca pa roi gi'e rinka lo nu le linji cu
   .i pa se tcidu pe pa pu selci'a cu denpa lo se tcidu pe le ca selci'a
   .i ba pa nu pixra le papri cu jgari le gapru be le korbi ze'a `TIME_HELD` to `#1489D5 c` toi
       Verified by `browser/suite_editor.nim`.
+  .i ro pagbu pe pa se spuda be le gunka cu jgari ri ji'a Verified by `browser/suite_editor.nim`.
+  .i ki'u bo pa pagbu poi klama ba le temci pe `TIME_HELD` cu muvdu no linji pe le korbi
+  .i va'o lo nu le korbi na zvati le se viska kei le papri cu jgari no da
+  .i ki'u bo pa pagbu cu muvdu no se viska ca lo nu le prenu cu catlu lo drata stuzi
+  .i no cipra cu jarco ti
   .i `ResizeObserver` cu xruti le linji pu lo nu le skami cu pixra
   .i ki'u bo pa pagbu poi se pixra ba le nu pixra cu muvdu no linji bu'u le se viska
   .i pa nu danre pa batke .a pa nu muvdu le papri fi le prenu cu sisti lo nu jgari
@@ -3962,10 +3967,13 @@ ni'o **pa batke cu jarco le lerfu be vo'a ca pa roi gi'e rinka lo nu le linji cu
   .i pa batke poi fendi pa jufra ne'i le cukta cu muvdu ri `60 px`
   .i ne'i le selci'a poi le papri cu cfari ke'a ku'o pa valsi poi na mulno cu cenba le tricu be le
       jufra poi gapru
-  .i se ki'u bo le se ciska poi gapru cu muvdu `13 px` pu lo nu le valsi cu mulno
+  .i se ki'u bo le se ciska poi gapru cu muvdu su'o `13 px` gi'e muvdu su'e `24 px` pu lo nu le
+      valsi cu mulno
   .i va'o lo nu no jufra cu se fendi kei lo 60 batke ne'i ci selci'a cu muvdu no se ciska poi gapru
       zmadu `1 px`
-  .i le klani cu se merli ne'i `Chromium` poi na jarco ca `6e7f6de4d` de'i `2026-12-19`
+  .i no nu muvdu le linji pe le korbi cu zmadu `1 px` ne'i ro di'u
+  .i le klani cu se merli ne'i `Chromium` poi na jarco ca `8e53f6bdb` de'i `2026-12-19`
+  .i le samtci cu se zbasu ta'i `Nim` `2.4.0` poi le vi selgu'a cu jgari ke'a
 
 ni'o **le gunka cu tcidu ro ju'agri pa roi gi'e ralte ro ju'agri poi pu se tcidu to `#1277D1` toi**
     Verified by `browser/suite_editor.nim`.
@@ -4074,6 +4082,9 @@ ni'o **ro pagbu cu zvati pa girzu poi le klani be lo valsi pe ke'a cu na zmadu `
   .i ca lo nu le girzu cu vasru lo 40 pagbu kei pa nu tcidu cu zenba ri lo 219 pagbu
   .i pa girzu cu se fendi va'o lo nu le klani be lo valsi pe ri cu zmadu `2 * WORDS_CHUNK` po'o
   .i ki'u bo pa nu tcidu cu fendi no girzu
+  .i ro pagbu poi muvdu cu ponse le cnino stuna'u be vo'a pu lo nu fendi pa girzu
+      Verified by `browser/suite_editor.nim`.
+  .i ki'u bo le nu fendi cu muvdu no pagbu pe pa drata girzu
   .i pa girzu poi binxo lo ka darno cu vimcu ro pagbu be vo'a poi se pixra ca le bavla'i pixra
       Verified by `browser/suite_editor.nim`.
   .i le papri cu tcidu le stuzi be ro pagbu be ri pu lo nu le girzu cu fendi
