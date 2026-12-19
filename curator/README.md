@@ -21,8 +21,8 @@ imports modules of `audit` the same way.
 runs in parallel. It requires knoller as a package, for the compiler of each pin, and its
 `atlas.lock` pins the commit of knoller that it builds with.
 
-`bouncer` is registered for a library that will check each identifier against its type, as a
-TypeID over a UUID. Its folder opens with that library, from branch `curator/bouncer/codec`.
+`bouncer` checks each identifier against its type, as a TypeID over a UUID. `knower` imports it
+by a relative path, for the TypeIDs of each row of a log of claims.
 
 Work on a project from branch `curator/<project>/<name>`, and rest on `curator/<project>`. Work on
 the rules and the root files from `curator/<name>`, and rest on `curator`. See
