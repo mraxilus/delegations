@@ -19,7 +19,8 @@ source.
 **Bouncer is a nimble package that requires its compiler and nothing else.** `src/bouncer.nim` is
 the umbrella, and the modules sit under `src/bouncer/`. So a project can pin it through Atlas, as
 `curator/assayer` pins `curator/knoller`. A project that koch compiles can import the umbrella by
-a relative path instead, as `audit` reaches crier. No project pins or imports it yet.
+a relative path instead, as `audit` reaches crier. Knower imports it so, and no project pins it
+yet.
 
 - Cost: Atlas writes a `--path` that drops the subfolder of the package (#1463). So a project that
   pins bouncer writes that path into its own `nim.cfg`, as `curator/assayer` does.

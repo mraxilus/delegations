@@ -80,8 +80,8 @@
 import std/[algorithm, math, options, sequtils, strformat, strutils, tables]
 from std/unicode import runeLen
 import ./[claims_log, claims_map, sums_exact]
-from ./findings_log import writeNotice
-from ./hooks import CELLS_FORM, FormClaim, Subagents, UnitNumber, unitText
+from ../../../audit/src/findings_log import writeNotice
+from ../../../audit/src/hooks import CELLS_FORM, FormClaim, Subagents, UnitNumber, unitText
 
 
 type  #  TODO: Document.
