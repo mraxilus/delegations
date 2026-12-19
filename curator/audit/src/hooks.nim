@@ -2646,7 +2646,15 @@ func checkSignoffCoordinator*(message: string): seq[Finding] =
   let lines = message.fencedOut.splitLines[at + 1 .. ^1]
 
   template report(text: string) =
-    result.add finding("", 0, Check.SignoffCoordinator, text & " (COORDINATOR.md, Your sign-off).")
+    ## Add finding of form, its citation before what came, so renderer reads that as actual.
+    let at = text.rfind("; got ")
+    result.add finding(
+      "",
+      0,
+      Check.SignoffCoordinator,
+      if at < 0: text & " (COORDINATOR.md, Your sign-off)."
+      else: text[0 ..< at] & " (COORDINATOR.md, Your sign-off)" & text[at .. ^1] & ".",
+    )
 
   # Find each part, as first line that opens with it, and each heading of third level of no part.
   var starts = newSeq[int](PARTS_COORDINATOR.len)
