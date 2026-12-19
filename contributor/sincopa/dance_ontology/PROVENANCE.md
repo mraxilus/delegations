@@ -3134,11 +3134,14 @@ measured by hand on 2026-10-23.
 Cost: the time that `drive` takes over the kept pages is unmeasured.
 
 **`package-lock.json` pins the node tools, and git ignores their checkout.** The project commits
-`package.json` and `package-lock.json`, which pin these versions. `typescript` 7.0.2 type-checks the
-harness, and `@playwright/test` 1.63.0 drives Chromium. Both are Microsoft's, under Apache-2.0.
-`@types/node` 22.20.2 is DefinitelyTyped's, under MIT, and types the node surface that the harness
+`package.json` and `package-lock.json`, which pin these versions. `typescript` 7.1.2 type-checks the
+harness, and `@playwright/test` 1.66.1 drives Chromium. Both are Microsoft's, under Apache-2.0.
+`@types/node` 22.20.8 is DefinitelyTyped's, under MIT, and types the node surface that the harness
 reaches. The `license` field of each entry in `package-lock.json` gives these licences, and the
 licences of what they bring.
+
+Each version was the latest on 2026-12-19, and `npm audit` found no advisory. The major version of
+`@types/node` is 22, the major version of node here, so it types no call that this node lacks.
 
 **Chromium is the one that Playwright pins, unless `DANCE_CHROMIUM` names one.** `package-lock.json`
 pins `@playwright/test`, and that version pins the revision of the browser. `drive` fetches it with
@@ -3156,9 +3159,9 @@ No copy can import another. `shot` needs `asyncjs`, which the C backend refuses,
 of a probe that imports each Nim copy on the other backend, with Nim 2.4.0, on 2026-12-12.
 
 **`types` compiles this driver, and the project code that it imports, on the compiler of koch.**
-The pin of koch is 2.2.12, and the pin of this project is 2.4.0. So the driver, and the code that it
-imports, compile on both compilers until the pin of koch moves. Verified 2026-10-29 by `koch check`,
-which ran `types` on 2.2.12 and the tests on 2.4.0.
+The runner builds koch on 2.4.4 (`NIM_VERSION` in `.github/workflows/check.yml`), and the pin of
+this project is 2.4.4 too. So one compiler builds the driver, the tests and the pages. Where the
+two pins part again, the driver and the code that it imports compile on both.
 
 ## Mirror twins
 
@@ -3798,7 +3801,8 @@ The glossary of this project lists `Dof` as a term, and `svg`, `html`, `css` and
 
 **Knoller passes the project except at one line.** Its full run (`knoller --check --full .`)
 reports two manual findings of `message-echo`, both at the message of `run` in `tools/build.nim`.
-That holds for knoller built by Nim 2.4.2 from `curator/knoller` at `11fdbf1cf`, on 2026-12-12.
+That holds for knoller 0.11.0, built by Nim 2.4.4 from `curator/knoller` at `943f63cd8`, on
+2026-12-19.
 
 Where its caller gives a finding, the message of `run` opens with it, as `path:0: claim`. So an
 editor goes to that place. Knoller reads that opening as a value, so it asks for backticks and for a
