@@ -1002,6 +1002,9 @@ ask which one it answers, and choose nothing. So `38D2` fits both `#1138D2` and 
 both wait. Where the words leave a choice open, ask again, and choose nothing too. A ruling that
 binds every later delegate goes into the charter, through a curator. The skill `rule` points here.
 
+A ruling that the coordinator relays carries the words of the Architect and their time. Record
+it with `/rule`, then act on it. You may first ask the Architect to confirm it in your conversation.
+
 **A correction of a process is such a ruling, for any role.** The skill `correct` points here. The
 Architect may correct how a coordinator, a curator or a contributor works, in any conversation.
 
@@ -1012,7 +1015,6 @@ Architect may correct how a coordinator, a curator or a contributor works, in an
   of that project.
 - Give the rule, the message that set it, and how a hook can hold it. Where no hook can, say that
   reading alone holds it.
-- Act on the correction from that message on, before its rule is written.
 
 #### A decision explained
 
