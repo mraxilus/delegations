@@ -3,7 +3,7 @@
 
 version = "0.1.1"
 author = "Emmanuel M. Smith"
-description = "Log, scores, prior and map of each claim that delegates of delegations make."
+description = "Parse, log, scores, prior and map of each claim that delegates of delegations make."
 license = "Prosperity-3.0.0"
 srcDir = "src"
 

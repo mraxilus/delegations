@@ -8,7 +8,7 @@
 ##     They read other checks of audit so too, as `checks.nim` and `tree.nim`.
 ##     `curator/audit` and `koch.nim` reach this umbrella by relative import, so audit and knower
 ##         import each other.
-##     No module here imports `hooks.nim`, so parse of blocks keeps one direction (#1522).
+##     No module of `src/` imports `hooks.nim`, so parse of blocks keeps one direction (#1522).
 ##   Cost: koch compiles this package, so its pin is `curator/audit` pin.
 ##   Cost: change to audit runs suites of knower, and change to knower those of audit.
 
