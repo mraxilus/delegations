@@ -139,14 +139,26 @@ table and the sentence. The caller prints them in that order, as `joined` of kno
 
 **Each need of ricysoho is an optional part of a finding, in the style of the core.** The
 Architect ruled it on 2026-11-30, on #1016. The core is the form of knoller, as this renderer
-prints it. A finding that holds none of the new parts prints exactly as before. One more need of
-that ruling waits for a later step: the message as a key of a catalog.
+prints it. A finding that holds none of the new parts prints exactly as before.
 
 - Verified by `suites/test_report.nim`: both examples of the ruling, line for line, with color
   aside. Each earlier case of the suite keeps its text.
 - The examples differ from crier in the gutter alone. The ruling draws the number of the line two
   runes further left. Crier keeps its gutter, which indents two runes as each block does. It
   aligns the number in `WIDTH_GUTTER` runes, as the example of #1002 draws it.
+
+**A finding holds its message as text, and crier holds no catalog of messages.** The caller picks
+the language and gives its words, as ricysoho picks English or Lojban from tables of its own. The
+Architect ruled it on 2026-12-19, on #1016 (D3 b).
+
+- Crier builds a catalog, a message as a key with its arguments, only when a second tool needs it.
+  The ruling of 2026-11-30 allows that form, and one caller alone would shape it.
+- Rejected: a catalog first, with ricysoho as its one caller. Ricysoho already holds its words in
+  each language, so crier would repeat that lookup for one tool.
+- Cost: a finding holds the words of one language. A switch of language builds each finding again.
+- Cost: a tool that wants words as data asks for the catalog on an issue of crier first.
+- Cost: where a catalog comes, ricysoho moves its words into it, a second change of its words.
+- Guaranteed by the type: `Notice.summary` is a `string`, so no key reaches the renderer.
 
 **A finding marks each span beside its primary span, with a broken dim marker and a label.**
 `spans_secondary` holds each `Span`, with its column, its width and its label. The primary span
@@ -203,7 +215,7 @@ count after the summary, dim, as `bridi-tail (43 word classes)`.
 - The line form keeps `expect` as the summary, and gives no items. The ruling lists them on a page
   or under `--verbose`, and the design of ricysoho on #1124 gives none in its line.
 - Cost: a noun holds two numbers, as English counts. A language with more numbers waits for the
-  catalog of messages.
+  catalog, so for a second tool that needs one.
 - Cost: a tool that reads the line form gets the summary alone.
 - Cost: the list joins items with `, `, so an item that holds `, ` reads as two items there.
 - Verified by `suites/test_report.nim`: the count in each number, each color, the line form, and

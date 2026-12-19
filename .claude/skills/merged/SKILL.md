@@ -33,4 +33,6 @@ Use this after a pull request of yours merges, before you take your next item.
    branches.
 6. Take your next item with `/triage`.
 
+The coordinator does none of this work. The delegate whose scope holds it does it.
+
 If this file and the charter disagree, the charter wins.

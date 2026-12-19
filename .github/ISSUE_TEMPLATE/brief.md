@@ -11,10 +11,11 @@ assignees: ''
 <!-- Label this issue with the role string of the delegate it starts, and not `coordinator`.
 Copy it, and never compose it. -->
 
-## The words of the Architect
+## What the Architect asked
 
-<!-- Quote them exactly, in a block quote. Add the time and the conversation where they were
-said. Add no word inside the quote. -->
+<!-- Say it in your own words, and keep each condition, limit and exception. Add the time and the
+conversation where the Architect said it. Never quote the Architect here, because only the chat
+message of the brief gives the exact words. -->
 
 ## The work
 
@@ -25,11 +26,11 @@ imperative, with no `type(scope):` prefix. -->
 
 - Role: <!-- `curator`, `curator/<project>` or `contributor/<domain>/<project>` -->
 - Branch: <!-- inside the grammar of AGENTS.md -->
-- Effort: <!-- The level the delegate runs at. Quote the words of the Architect it comes from:
-  the preference for the model, or a level named for this task. Never a level that the
-  coordinator chose. -->
+- Effort: <!-- The level the delegate runs at. Say in your own words what the Architect said that
+  it comes from: the preference for the model, or a level named for this task. Never a level
+  that the coordinator chose. -->
 
 ## Defaults the coordinator chose
 
-<!-- Each place where the words above leave a choice open, the default chosen, and why. Write
+<!-- Each place where the request above leaves a choice open, the default chosen, and why. Write
 "None" where there is none. The Architect may overrule any default here. -->
