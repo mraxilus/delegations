@@ -64,6 +64,7 @@
 ##     `prompt` reads each message of Architect, and that log.
 ##       For coordinator, it gives time of message, from which mark 🆕 counts (#1525).
 ##     `send` refuses wake of next read less than 1 min or more than 2 weeks away (`checkWake`).
+##       Wake is `send_later`, or `create_trigger` that fires once into this session.
 ##       For coordinator, it refuses session that names no project or issue, and message that
 ##           links no comment and names no decision (`checkSendCoordinator`, #1525).
 ##     `push` and `msg` serve git hooks, and `msg` refuses commit where `bash` does.
@@ -414,6 +415,8 @@ const  #  TODO: Document.
   TOOL_SEND_MESSAGE = "send_message"  ## Name tool that sends message to other session.
   TOOL_SESSION = "create_session"  ## Name tool that starts session with its brief.
   TOOL_WAKE = "send_later"  ## Name tool that arms wake of this session, as `/poll` does.
+  TOOL_TRIGGER = "create_trigger"
+    ## Name tool that arms scheduled task; one with `run_once_at` into this session is wake too.
   GAP_POLL_MIN = 1
     ## Bound minutes between two reads from below (GUIDE.md, section `The sign-off`).
   GAP_POLL_MAX = 14 * 24 * 60  ## Bound minutes between two reads from above, i.e. 2 weeks.
@@ -4649,16 +4652,34 @@ proc checkWake*(tool: string; input: JsonNode; now: Time): seq[Finding] =
   ## Report wake of next read that lies less than 1 min or more than 2 weeks away.
   ##   Proc, since `parse` of `times` and zone it reads into are effects to compiler.
   ##   Rule of `/poll` binds each role (GUIDE.md, section `The sign-off`).
+  ##   Wake is `send_later`, or `create_trigger` that fires once into this session.
+  ##     Trigger that repeats, starts session, or fires into other session wakes no read here.
   ##   Wake person asked for is no read, so it passes (`INITIATION_HUMAN`).
-  ##   Time `at` reads in form of RFC 3339 alone; time in named zone passes unread.
+  ##   Time reads in form of RFC 3339 alone; time in named zone passes unread.
+  ##     Fraction of second drops before it reads, as wake truncates seconds.
   ##     Cost: zone in brackets needs table of zones, which standard library lacks.
-  if tool.nameToolMcp != TOOL_WAKE or input{"initiation"}.getStr == INITIATION_HUMAN: return
-  var minutes = none(int)  # Gap from now to wake; none where it does not read.
+  if input{"initiation"}.getStr == INITIATION_HUMAN: return
+  var at = ""  # Time of wake, as tool takes it.
+  case tool.nameToolMcp
+  of TOOL_WAKE: at = input{"at"}.getStr
+  of TOOL_TRIGGER:
+    if input{"create_new_session_on_fire"}.getBool or input{"persistent_session_id"} != nil:
+      return
+    at = input{"run_once_at"}.getStr
+  else: return
+
+  # Read gap from now to wake, in minutes; none where it does not read.
+  var minutes = none(int)
   if input{"delay_minutes"} != nil: minutes = some(input{"delay_minutes"}.getInt)
   else:
+    let point = at.find('.')  # Fraction of second opens there, where any does.
+    if point >= 0:
+      var stop = point + 1
+      while stop < at.len and at[stop] in Digits: inc stop
+      at = at[0 ..< point] & at[stop .. ^1]
     for form in ["yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd'T'HH:mm:sszzz"]:
       try:
-        minutes = some(int((input{"at"}.getStr.parse(form, utc()).toTime - now).inMinutes))
+        minutes = some(int((at.parse(form, utc()).toTime - now).inMinutes))
         break
       except TimeParseError: discard
   if minutes.isNone or minutes.get in GAP_POLL_MIN .. GAP_POLL_MAX: return
