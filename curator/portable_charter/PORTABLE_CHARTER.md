@@ -705,7 +705,8 @@ code keeps the telegraphic register instead (VI.5).
   happen.
   - Where it is visual, give two screenshots of the same view, at the same size and with the same
     data. Join them in one picture, and open each half with its label and its short commit, as
-    `Before, a1b2c3d`.
+    `Before, a1b2c3d`. View the picture yourself before you send it, so that you see what the
+    reader will see.
   - A box marks each difference. A change holds the same place on both halves in another form,
     and takes a yellow box on each half. A deletion takes a red box on the before half, and an
     addition a green box on the after half. A thing that only moved takes no box, and a list in
@@ -772,6 +773,8 @@ and its ruling goes on #140.
   choice open, ask again, and choose nothing.
 - Record a ruling before you act on it. A ruling that shapes the design goes into the record.
   A ruling that binds all later work goes into this file, by the Architect.
+- A correction of how you work is such a ruling. Record it in your own words, with its time, and
+  say how a check can hold it, or that reading alone holds it. Act on it from then on.
 
 End the message with this block when you stop:
 
