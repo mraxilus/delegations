@@ -826,6 +826,25 @@ as for a command, give your own estimate, with its basis. The `stop` hook report
 that gives no time, and one that misses the median or the range of such a prediction. It also
 reports a table out of this shape, and a line that ends before the longest row.
 
+**Where a wait can end with no wake, read it again on a schedule.** The skill `poll` points here.
+A wait on the Architect, on another delegate or on a subagent can end with no message to you. So
+arm one wake for your next read, with a tool that wakes you at a time. Name in it the step that
+you chose, its time, and the wait that gives that time.
+
+- **Each gap between two reads lies between 1 min and 2 weeks.**
+- **Where the waits give estimates, turn each one into times of the clock.** An estimate gives a
+  lowest time, a median and a highest time: its median and the two ends of its 90% range. Add each
+  to the start of its wait, since the waits overlap and start at different times.
+- **Then count each gap from the read before it, in four steps.** The first gap runs from now to
+  the earliest lowest time. The next ones run to the earliest median, to the earliest highest
+  time, and to the latest highest time.
+- **After the fourth step, double the gap after each read that finds nothing new**, up to 2 weeks.
+  Where no wait has a bound, choose a first gap of at least 1 min, then double it the same way.
+- **Skip each step whose time has passed.** Start the steps again where a wait ends or a new one
+  starts.
+- **Leave out a wait that ends with a message to you**, as the reply of another delegate, since
+  that message wakes you.
+
 **A finding in the text of a message never blocks it, and takes no diff.** The `stop` hook reads
 the message once it is on screen, and the message stands there. So the hook keeps each such
 finding in a log of your conversation, as the Architect ruled (#1300). Your next turn opens with
