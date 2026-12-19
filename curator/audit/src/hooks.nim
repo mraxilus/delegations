@@ -1310,68 +1310,70 @@ proc termsBranch*(root, branch: string): seq[string] =
     if fileExists(root / path): result.add readFile(root / path).termsIn
 
 
-proc checkPosts*(
-  branch, command, directory: string; terms: openArray[string] = []; is_coordinator = false
+proc checkPost(
+  request: Request; branch: string; terms: openArray[string]; is_coordinator: bool; form = "gh api"
 ): seq[Finding] =
-  ## Report each `gh api` post of shell text that `checkBody` refuses.
-  ##   Report too post whose body hook cannot read before command runs.
+  ## Report post of one request that `checkBody` refuses, or whose body hook cannot read.
   ##   Name what serves: literal path, or file written in earlier call.
+  ##   `form` names command in finding, so post of `gh issue` reads apart from one of `gh api`.
   ##   `--input` JSON with no `body` is no post, as tool call with none is not.
-  for request in requests(command, directory):
-    if not request.isPost: continue
-    if request.expansion.len > 0:
-      result.add finding(
+  let naming = if form == "gh api": "`-F body=@<path>`" else: "`--body-file <path>`"
+  if request.expansion.len > 0:
+    return @[finding(
+      "",
+      0,
+      Check.BodyPost,
+      "Hook reads `" & form & "` post before shell expands it; got `" &
+        request.expansion.shortened & "`.",
+      help = "write body to file in earlier call, name it as " & naming & ", and write " &
+        "title and labels literally",
+    )]
+  var (title, body, labels) = (request.title, request.body, request.labels)
+  if request.path.len > 0:
+    if request.path == "-" or request.path.startsWith('~') or request.path.contains({'$', '`'}):
+      return @[finding(
         "",
         0,
         Check.BodyPost,
-        "Hook reads `gh api` post before shell expands it; got `" & request.expansion.shortened &
-          "`.",
-        help = "write body to file in earlier call, name it as `-F body=@<path>`, and write " &
-          "title and labels literally",
-      )
-      continue
-    var (title, body, labels) = (request.title, request.body, request.labels)
-    if request.path.len > 0:
-      if request.path == "-" or request.path.startsWith('~') or request.path.contains({'$', '`'}):
-        result.add finding(
+        "Hook reads `" & form & "` post before command runs, so body from shell variable or " &
+          "stdin is unread; got `" & request.path & "`.",
+        help = "name file by literal path",
+      )]
+    if not request.path.fileExists:
+      return @[finding(
+        "",
+        0,
+        Check.BodyPost,
+        "Hook reads `" & form & "` post before command runs, so it cannot read file command " &
+          "itself writes; got missing `" & request.path & "`.",
+        help = "write file in earlier call",
+      )]
+    body = readFile(request.path)
+    if request.is_input:
+      let data =
+        try: body.parseJson
+        except JsonParsingError, ValueError: newJNull()
+      if data.kind != JObject:
+        return @[finding(
           "",
           0,
           Check.BodyPost,
-          "Hook reads `gh api` post before command runs, so body from shell variable or stdin " &
-            "is unread; got `" & request.path & "`.",
-          help = "name file by literal path",
-        )
-        continue
-      if not request.path.fileExists:
-        result.add finding(
-          "",
-          0,
-          Check.BodyPost,
-          "Hook reads `gh api` post before command runs, so it cannot read file command itself " &
-            "writes; got missing `" & request.path & "`.",
-          help = "write file in earlier call",
-        )
-        continue
-      body = readFile(request.path)
-      if request.is_input:
-        let data =
-          try: body.parseJson
-          except JsonParsingError, ValueError: newJNull()
-        if data.kind != JObject:
-          result.add finding(
-            "",
-            0,
-            Check.BodyPost,
-            "`--input` file of `gh api` post must hold JSON object; got `" & request.path & "`.",
-          )
-          continue
-        if data{"body"} == nil: continue
-        body = data{"body"}.getStr
-        title = data{"title"}.getStr(title)
-        if data{"labels"} != nil: labels = data{"labels"}.getElems.mapIt(it.getStr)
-    result.add checkBody(
-      request.tool, branch, title, body, labels, request.is_create, terms, is_coordinator
-    )
+          "`--input` file of `" & form & "` post must hold JSON object; got `" & request.path &
+            "`.",
+        )]
+      if data{"body"} == nil: return
+      body = data{"body"}.getStr
+      title = data{"title"}.getStr(title)
+      if data{"labels"} != nil: labels = data{"labels"}.getElems.mapIt(it.getStr)
+  checkBody(request.tool, branch, title, body, labels, request.is_create, terms, is_coordinator)
+
+
+proc checkPosts*(
+  branch, command, directory: string; terms: openArray[string] = []; is_coordinator = false
+): seq[Finding] =
+  ## Report each `gh api` post of shell text that `checkPost` refuses.
+  for request in requests(command, directory):
+    if request.isPost: result.add checkPost(request, branch, terms, is_coordinator)
 
 
 func checkLabelsCoordinator(added, removed: openArray[string]; got: string): seq[Finding] =
