@@ -461,9 +461,9 @@ place, under Settings:
   so otherwise the gate binds everyone except the one person who merges.
 - Require no approvals. GitHub refuses an approval from whoever opened the pull request, and
   the Architect opens every one, so a single required approval stops every merge.
-- Under Settings, General, allow the merge commit alone. A squash collapses the `test` before
-  `fix` ladder into one subject, which is the evidence `check-commits` exists to create.
-- Under Settings, General, delete the head branch after a merge.
+- Under Settings, General, allow the merge commit alone, and delete the head branch after a
+  merge. A squash collapses the `test` before `fix` ladder into one subject, which is the evidence
+  `check-commits` exists to create.
 
 The ledger reads the rulesets of `main` and of every branch daily and reports drift from this
 list. The token of a run reads the rules. The secret `TOKEN_DELEGATE` reads the bypass actors and
@@ -540,10 +540,10 @@ and the mark of the `pre-push` hook read the checkout itself. `curator/audit/PRO
 Merge with base, gives the design.
 
 `check` costs minutes whenever a changed project carries a `drive` verb. It then builds the
-page of that project and drives a real browser, as the runner does.
+page of that project and drives a real browser, exactly as the runner does.
 
-A change to `koch.nim` or to `koch.nim.cfg` selects `curator/audit` alone, because its suites
-read them.
+A change to `koch.nim` or to `koch.nim.cfg` selects `curator/audit` alone, because its suites are
+what read them.
 A change to the source or the nimble file of a project that the checker imports by path selects
 `curator/audit` too. A change to crier also selects knoller, which imports it. A change to the
 source or the suites of audit selects knower, which imports both.
