@@ -86,8 +86,47 @@ const MOVES_CAMERA = [
   { kind: 'dolly', verb: 'dollies' },
   { kind: 'pan', verb: 'pans' },
 ] as const;
-const FACTOR_DOLLY = 0.9;
 const PIXELS_PAN = 20;
+
+/** Factors dolly scales camera's distance by: step in, and step back where object is picked.
+ *
+ *  Step in breaks framing of plane picked, whose disc fills view, and aim eases camera back.
+ *  Ease then moves still frame counted after move.
+ */
+const FACTOR_DOLLY_IN = 0.9;
+const FACTOR_DOLLY_OUT = 1.1;
+
+/** Kinds picked, each on page of its own, in whose frames each camera move is set against still.
+ *
+ *  Pick adds marker, overlay and aim to each frame. Page is fresh, so camera starts at opening
+ *  pose: moves of pairs before would leave pose that aim corrects, which moves still frame.
+ */
+const KINDS_PAIRED = ['point', 'plane'] as const;
+
+/** Frames waited for camera to stand after pick, whose ease carries it toward picked object. */
+const FRAMES_EASE_MOST = 240;
+
+/** Frames in row camera must stand to count as landed after pick.
+ *
+ *  Pick's ease begins as frame after pick closes (`framing.offerAim` runs after camera
+ *  advances), so camera stands across that first frame before it moves. Two more are margin.
+ */
+const FRAMES_STOOD = 3;
+
+/** Where mouse presses to drag camera, as fraction of canvas: empty space of opening scene. */
+const PLACE_PRESS = { x: 0.07, y: 0.91 };
+
+/** Pixels mouse moves for each step of its drag, across and up. */
+const PIXELS_DRAG = { x: 12, y: -4 };
+
+/** Steps of drag before one is counted, so drag is under way and press is past. */
+const STEPS_DRAG = 4;
+
+/** Buttons mouse drags camera with, each pressed on empty space: left turns, right pans. */
+const DRAGS_MOUSE = [
+  { button: 'left', verb: 'turns' },
+  { button: 'right', verb: 'pans' },
+] as const;
 
 /** Function page's frame callback runs on UI tick, five times each second whatever camera does.
  *
@@ -223,6 +262,131 @@ async function alignTick(devtools: CDPSession, page: Page): Promise<boolean> {
     if (((await readCalls(devtools, url)).by_name.get(NAME_TICK) ?? 0) > 0) return true;
   }
   return false;
+}
+
+/** Advance page until camera stands across `FRAMES_STOOD` frames in row, motor same to last bit.
+ *
+ *  Report whether it stood within `FRAMES_EASE_MOST` frames.
+ */
+async function settleCamera(page: Page): Promise<boolean> {
+  let before = await page.evaluate(() => Array.from(nimCameraMotor()));
+  let stood = 0;
+  for (let frame = 0; frame < FRAMES_EASE_MOST; frame += 1) {
+    await advanceFrames(page, 1);
+    const after = await page.evaluate(() => Array.from(nimCameraMotor()));
+    stood = before.every((value, index) => value === after[index]) ? stood + 1 : 0;
+    if (stood >= FRAMES_STOOD) return true;
+    before = after;
+  }
+  return false;
+}
+
+/** Pick first object of `kind` alone; report whether scene holds one. */
+function pickKind(kind: string): boolean {
+  const handle = nimSceneHandles().find((each) => nimObjectKindWord(each) === kind) ?? -1;
+  if (handle >= 0) selectOnly(handle, null);
+  return handle >= 0;
+}
+
+/** Sum calls of every library function one span counted. */
+function callsSum(library: Map<string, number>): number {
+  return [...library.values()].reduce((total, count) => total + count, 0);
+}
+
+/** Set frame right after each camera move against still frame at pose it left, and report each.
+ *
+ *  Each move is outside count, and each pair starts just after UI tick, so tick lands in neither.
+ *  `is_ready` tells whether scene stands as its words say, pick landed included.
+ *  `factor` is dolly's; see `FACTOR_DOLLY_IN`.
+ */
+async function reportMovesPaired(
+  held: { page: Page; devtools: CDPSession }, words: string, is_ready: boolean, factor: number,
+): Promise<void> {
+  for (const move of MOVES_CAMERA) {
+    // Start from standing camera, so no reaction of aim to move before reaches this pair.
+    const is_standing = await settleCamera(held.page);
+    const is_aligned = await alignTick(held.devtools, held.page);
+    const before = await held.page.evaluate(() => Array.from(nimCameraMotor()));
+    const frame_moving = await countFrameAfter(
+      held.devtools, held.page, moveCamera,
+      { kind: move.kind, radians: RADIANS_TURN, factor, pixels: PIXELS_PAN },
+    );
+    const after = await held.page.evaluate(() => Array.from(nimCameraMotor()));
+    const is_moved = before.some((value, index) => value !== after[index]);
+    const settled = await countFrameStill(held.devtools, held.page);
+    const is_tickless = is_aligned && isTickless(frame_moving) && isTickless(settled.calls);
+    const [still, moving] = [callsLibrary(settled.calls), callsLibrary(frame_moving)];
+    const differing = namesDiffering(still, moving);
+    report(
+      `a frame while the camera ${move.verb} asks the reference library what a still frame ` +
+        `asks${words}`,
+      differing.length === 0 && still.size > 0 && is_ready && is_standing && is_moved &&
+        settled.is_still && is_tickless,
+      `${callsSum(still)} calls still, ${callsSum(moving)} moving; scene ready ${is_ready}; ` +
+        `camera stood before ${is_standing}, moved ${is_moved}, then stood ` +
+        `${settled.is_still}; no tick ${is_tickless}; ` +
+        `${differing.length} functions differ` +
+        (differing.length > 0 ? `: ${differing.slice(0, NAMES_DIFFERING_MOST).join(', ')}` : ''),
+    );
+  }
+}
+
+/** Drag camera by real mouse through `pointer.ts`, and set each frame of drag against still one.
+ *
+ *  Press lands on empty space, so it moves camera rather than starts construction drag.
+ *  Still frame keeps button down and mouse in place, at pose frame of drag reached.
+ *    Drag hides hover in both, so two frames differ by motion alone.
+ *    Still frame with button up picks hover under resting mouse, which drag hides by design.
+ *  Each step of drag moves camera as its handler runs, outside count.
+ */
+async function reportDragsPaired(
+  held: { page: Page; devtools: CDPSession }, size: { width: number; height: number },
+): Promise<void> {
+  const url = held.page.url();
+  const press = { x: size.width * PLACE_PRESS.x, y: size.height * PLACE_PRESS.y };
+  const motor = (): Promise<number[]> => held.page.evaluate(() => Array.from(nimCameraMotor()));
+  const stepTo = (step: number): Promise<void> => held.page.mouse.move(
+    press.x + PIXELS_DRAG.x * step, press.y + PIXELS_DRAG.y * step,
+  );
+  for (const drag of DRAGS_MOUSE) {
+    // Press on empty space, and carry drag past its press, outside count.
+    await held.page.mouse.move(press.x, press.y);
+    await advanceFrames(held.page, 1);
+    const is_empty = await held.page.evaluate(() => nimHoverHandle() < 0);
+    await held.page.mouse.down({ button: drag.button });
+    for (let step = 1; step <= STEPS_DRAG; step += 1) {
+      await stepTo(step);
+      await advanceFrames(held.page, 1);
+    }
+
+    // Count frame right after one step, then still frame of same drag at pose step reached.
+    const is_aligned = await alignTick(held.devtools, held.page);
+    const before = await motor();
+    await stepTo(STEPS_DRAG + 1);
+    await readCalls(held.devtools, url);
+    await advanceFrames(held.page, 1);
+    const frame_dragged = await readCalls(held.devtools, url);
+    const after = await motor();
+    const settled = await countFrameStill(held.devtools, held.page);
+    const is_dragging = await held.page.evaluate(() => nimIsMovingCamera());
+    await held.page.mouse.up({ button: drag.button });
+    await advanceFrames(held.page, FRAMES_SETTLED);
+
+    const is_moved = before.some((value, index) => value !== after[index]);
+    const is_tickless = is_aligned && isTickless(frame_dragged) && isTickless(settled.calls);
+    const [still, moving] = [callsLibrary(settled.calls), callsLibrary(frame_dragged)];
+    const differing = namesDiffering(still, moving);
+    report(
+      `a frame while the mouse ${drag.verb} the camera asks the reference library what a ` +
+        'still frame of its drag asks',
+      differing.length === 0 && still.size > 0 && is_empty && is_dragging && is_moved &&
+        settled.is_still && is_tickless,
+      `${callsSum(still)} calls still, ${callsSum(moving)} dragged; pressed on empty space ` +
+        `${is_empty}, dragging ${is_dragging}; camera moved ${is_moved}, then stood ` +
+        `${settled.is_still}; no tick ${is_tickless}; ${differing.length} functions differ` +
+        (differing.length > 0 ? `: ${differing.slice(0, NAMES_DIFFERING_MOST).join(', ')}` : ''),
+    );
+  }
 }
 
 /** Report whether span counted ran no UI tick; see `NAME_TICK`. */
@@ -473,7 +637,8 @@ export async function driveCounted(
   //   Page is reference library's benchmark, so no frame may skip algebra because view held still.
   //   Page of its own, so no ease that pick started moves camera through still frame.
   //   Each move is outside count; frame after it is set against still frame at pose it left.
-  //   Scene runs twice: as it opens, then with line, which opening scene lacks.
+  //   Scene runs as it opens and with line, then with point and with plane picked, on pages
+  //   of their own (`KINDS_PAIRED`).
   const held = await openCounted(browser, url, size, errors_page);
   await alignTick(held.devtools, held.page);
   const first = await countFrameStill(held.devtools, held.page);
@@ -482,9 +647,7 @@ export async function driveCounted(
     first.calls.by_name.get(NAME_COPY) ?? 0, COPIES_STILL, is_build_same,
     `copies of one frame, ${await sitesCopy(held.devtools, first.calls)}`,
   );
-  const sum = (library: Map<string, number>): number =>
-    [...library.values()].reduce((total, count) => total + count, 0);
-  const calls_first = sum(callsLibrary(first.calls));
+  const calls_first = callsSum(callsLibrary(first.calls));
   report(
     'a still frame with nothing picked asks the reference library for its baseline of calls',
     is_build_same && first.is_still && isTickless(first.calls) &&
@@ -492,36 +655,26 @@ export async function driveCounted(
     `${calls_first}, baseline ${CALLS_LIBRARY_STILL}; camera still ${first.is_still}, ` +
       `tick ran ${!isTickless(first.calls)}`,
   );
-  for (const scene of ['', ', with a line in the scene']) {
-    if (scene.length > 0) {
-      await held.page.evaluate(addLineJoining);
-      await advanceFrames(held.page, FRAMES_SETTLED);  // So first frame with line counts nowhere.
-    }
-    for (const move of MOVES_CAMERA) {
-      const is_aligned = await alignTick(held.devtools, held.page);
-      const before = await held.page.evaluate(() => Array.from(nimCameraMotor()));
-      const frame_moving = await countFrameAfter(
-        held.devtools, held.page, moveCamera,
-        { kind: move.kind, radians: RADIANS_TURN, factor: FACTOR_DOLLY, pixels: PIXELS_PAN },
-      );
-      const after = await held.page.evaluate(() => Array.from(nimCameraMotor()));
-      const is_moved = before.some((value, index) => value !== after[index]);
-      const settled = await countFrameStill(held.devtools, held.page);
-      const is_tickless = is_aligned && isTickless(frame_moving) && isTickless(settled.calls);
-      const [still, moving] = [callsLibrary(settled.calls), callsLibrary(frame_moving)];
-      const differing = namesDiffering(still, moving);
-      report(
-        `a frame while the camera ${move.verb} asks the reference library what a still frame ` +
-          `asks${scene}`,
-        differing.length === 0 && still.size > 0 && is_moved && settled.is_still && is_tickless,
-        `${sum(still)} calls still, ${sum(moving)} moving; camera moved ${is_moved}, then ` +
-          `stood ${settled.is_still}; no tick ${is_tickless}; ` +
-          `${differing.length} functions differ` +
-          (differing.length > 0 ? `: ${differing.slice(0, NAMES_DIFFERING_MOST).join(', ')}` : ''),
-      );
-    }
-  }
+  await reportMovesPaired(held, '', true, FACTOR_DOLLY_IN);
+  await held.page.evaluate(addLineJoining);
+  await advanceFrames(held.page, FRAMES_SETTLED);  // So first frame with line counts nowhere.
+  await reportMovesPaired(held, ', with a line in the scene', true, FACTOR_DOLLY_IN);
   await held.devtools.send('Profiler.stopPreciseCoverage');
+  await held.page.close();
+  for (const kind of KINDS_PAIRED) {
+    const chosen = await openCounted(browser, url, size, errors_page);
+    const is_picked = await chosen.page.evaluate(pickKind, kind);
+    const is_standing = await settleCamera(chosen.page);
+    await reportMovesPaired(
+      chosen, `, with a ${kind} picked`, is_picked && is_standing, FACTOR_DOLLY_OUT,
+    );
+    await chosen.devtools.send('Profiler.stopPreciseCoverage');
+    await chosen.page.close();
+  }
+
+  const dragged = await openCounted(browser, url, size, errors_page);
+  await reportDragsPaired(dragged, size);
+  await dragged.devtools.send('Profiler.stopPreciseCoverage');
   report(
     'the counted page raised no error', errors_page.length === 0, errors_page.join(' | '),
   );

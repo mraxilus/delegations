@@ -1327,9 +1327,10 @@ suite "Camera Aim":
 
   test "a line picked far off brings the pivot to its point nearest the eye, by pointer or list":
     # As found on published page, 2026-10-25, from Ross 794 (#767).
-    #   Star picked from 4.7 million units out holds eye 2.4e-7 off it. Line `sol ∧ earth`
-    #   then came in at that distance to its support, centre of Sol, and left eye inside
-    #   Sol. Ruling on #767: line comes to its point nearest eye, eye's own projection.
+    #   Star picked from 4.7 million units out holds eye 2.4e-7 off it.
+    #   Line `sol ∧ earth` then came in at that distance to its support, centre of Sol.
+    #   Eye ended inside Sol.
+    #   Ruling on #767: line comes to its point nearest eye, eye's own projection.
     #   Line here runs through origin 2.4 degrees off sight, as that one stands from star.
     const
       duration = 0.35

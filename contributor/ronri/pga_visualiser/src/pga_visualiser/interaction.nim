@@ -839,6 +839,13 @@ func isMovingCamera*(interaction: Interaction): bool =
   false
 
 
+func isHoverPicking*(interaction: Interaction): bool =
+  ## Report whether hover picks object under cursor now: interaction enabled, and camera still.
+  ##   `updateHover` reads extent, view and placements only then; page's hover step derives them
+  ##     only then.
+  interaction.is_enabled and not interaction.isMovingCamera
+
+
 func isTravelling*(interaction: Interaction): bool =
   ## Report whether key driving speed curve is held right now.
   ##   Turns and dollies run at flat rates and are not travel; see `MOTIONS_TRAVEL`.
@@ -863,7 +870,7 @@ proc updateHover*(
   ##     So pan drag would highlight across every object it sweeps.
   ##     Held W would light up whatever slides under still cursor.
   ##     Ring comes back frame move ends.
-  if interaction.is_enabled and not interaction.isMovingCamera:
+  if interaction.isHoverPicking:
     let report = pickAt(
       scene,
       camera,
