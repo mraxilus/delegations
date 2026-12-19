@@ -193,6 +193,49 @@ const  # Name library files map reads, and marks of box in map.
     ##   Count stands one above Lengyel's abbreviations, as `att(𝐦)` and `cos φ`.
   NAMES_BOOK = ["cosh", "sinh", "tanh"]
     ## List functions of book that check passes, though name reaches `LETTERS_NAME_MIN`.
+  STYLE_WALKER = """
+.map rect[data-hops], .map rect[data-box] { cursor: pointer; }
+/* Selection dims rest of map; hop stays whole, since it masks line under in colour of page. */
+.map.chain-shown rect:not(.chain-lit), .map.chain-shown text:not(.chain-lit),
+.map.chain-shown :not(marker) > path:not(.chain-lit):not(.hop) { opacity: .14; }
+.map rect.chain-selected { stroke: var(--status); stroke-width: 4; }
+.map rect.chain-hop { stroke: var(--status) !important; stroke-width: 4 !important; }
+.map rect.chain-target { stroke-width: 6 !important; stroke-dasharray: none !important; }
+.map g.chain-tag { pointer-events: none; }
+.map g.chain-tag rect { fill: var(--surface); stroke-width: 1.5; }
+.map g.chain-tag.chain-up rect { stroke: var(--reference); }
+.map g.chain-tag.chain-down rect { stroke: var(--library); }
+.map g.chain-tag text { font: 700 12px var(--mono); fill: var(--ink); }
+#walker { position: fixed; z-index: 5; left: 50%; bottom: 8px; transform: translateX(-50%);
+  width: 860px; max-width: calc(100% - 16px); box-sizing: border-box; font: 14px var(--sans);
+  color: var(--ink); background: var(--surface); border: 1px solid var(--rule-strong);
+  border-radius: 12px; box-shadow: 0 2px 12px rgb(0 0 0 / .14); }
+#walker[hidden] { display: none; }
+#walker button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+#walker .walker-bar { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center; }
+#walker .walker-arrow { align-self: stretch; min-height: 56px; font: 700 22px var(--mono);
+  color: var(--name); }
+#walker .walker-arrow:disabled { color: var(--rule-strong); cursor: default; }
+#walker .walker-middle { padding: 8px 4px; min-width: 0; }
+#walker .walker-label { display: flex; align-items: center; gap: 6px; min-height: 24px;
+  cursor: pointer; }
+#walker .walker-hop { font: 700 13px var(--mono); white-space: nowrap; }
+#walker .walker-hop.up { color: var(--reference); }
+#walker .walker-hop.down { color: var(--library); }
+#walker .walker-hop.selected { color: var(--status); }
+#walker .walker-grip { margin-left: auto; padding: 0 6px; font-size: 16px; color: var(--name); }
+#walker .walker-names { display: flex; overflow-x: auto; }
+#walker .walker-names .walker-name { flex: none; }
+#walker .walker-name { display: inline-block; margin: 3px 6px 3px 0; padding: 2px 8px;
+  color: var(--name); border: 1px solid var(--rule-strong); border-radius: 12px;
+  background: var(--surface); }
+#walker .walker-block { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
+#walker .walker-grid { max-height: 50vh; overflow: auto; }
+"""
+    ## Style selection on map and walker, which Progress page alone draws.
+    ##   Rules ride with script (`htmlWalker`), so change to their look moves digest of that page
+    ##     alone, as `STYLE` of `docket.nim` does.
 
 
 
@@ -1184,6 +1227,11 @@ func chipState(state: StateBox): string =
   of StateBox.Missing: chip("not in library", "")
 
 
+func htmlWalker*(script: string): string =
+  ## Render selection on map: its style, then its script, compiled from `walker.nim`.
+  "<style>" & STYLE_WALKER & "</style><script>" & script & "</script>"
+
+
 func bodyCompletion*(
   svg: string, library: Library, pin, url_derivation: string, script = ""
 ): string =
@@ -1258,4 +1306,4 @@ func bodyCompletion*(
         else: "<span class=\"none\">none</span>") & "</td><td>" & chipState(states[index]) &
         "</td></tr>"
   result.add "</table></div></section></div>"
-  if script.len > 0: result.add "<script>" & script & "</script>"
+  if script.len > 0: result.add htmlWalker(script)

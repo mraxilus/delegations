@@ -5180,6 +5180,14 @@ suiteInProc "Internal: Chains":
     check count > 1000
 
 
+  test "style of selection rides with its script, so page without map keeps its digest":
+    const shell = staticRead("../pages/shell.html")  ## Read shell every page ships.
+    check "chain-" notin shell and "#walker" notin shell  # shell holds no rule of selection
+    let walker = htmlWalker("main();")
+    check walker.startsWith("<style>") and walker.endsWith("<script>main();</script>")
+    check "#walker {" in walker and ".map.chain-shown" in walker  # bar and dimming ride along
+
+
 
 suiteInProc "Internal: Render":
   const fixture = staticRead("fixtures/control_render.json")  ## Read control page of layout.
