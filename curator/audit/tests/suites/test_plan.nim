@@ -294,6 +294,23 @@ suite "Plan":
     check projectsTest(directories, ["koch.nim"], importers) == @[DIRECTORY_AUDIT]  # driver alone
 
 
+  test "suite of audit or knower selects both, since suites of each import fixtures of other":
+    let
+      directories = [DIRECTORY_ALPHA, DIRECTORY_AUDIT, DIRECTORY_KNOWER]
+      tree = @[
+        entry(DIRECTORY_AUDIT & "/tests/suites/test_hooks.nim",
+            "import ../../../knower/tests/suites/fixtures_claims\n"),
+        entry(DIRECTORY_KNOWER & "/tests/suites/test_claims_log.nim",
+            "import ../../../audit/tests/suites/fixtures\n"),
+      ]
+      importers = tree.importersByFolder(directories)
+    check projectsTest(directories, [DIRECTORY_AUDIT & "/tests/suites/test_plan.nim"], importers) ==
+      @[DIRECTORY_AUDIT, DIRECTORY_KNOWER]  # suites of knower import folder of audit suites
+    check projectsTest(directories, [DIRECTORY_KNOWER & "/tests/suites/test_sums_exact.nim"],
+        importers) ==
+      @[DIRECTORY_AUDIT, DIRECTORY_KNOWER]  # and audit that of knower
+
+
   test "knoller source selects no project requiring it as package, whose lock pins its commit":
     # Case as found (#888): assayer imported knoller by path.
     #   So it built from checkout of this repository alone.
