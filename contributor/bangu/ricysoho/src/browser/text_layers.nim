@@ -3601,9 +3601,12 @@ var  # lo nu pixra le linji poi denpa lo nu le nu ciska cu sisti
     ## le temci poi le papri cu sisti lo nu jgari le linji pe le korbi to `now` toi
     ##   .i pa nu danre pa batke .a pa nu muvdu le papri fi le prenu cu sisti ri
   ANSWER_PENDING = none(Model)  ## le se tcidu poi le gunka cu dunda ke'a ca lo nu ciska
-  ROOM = 0.0
+  ROOM = 0
     ## le ni gapru be le kunti stuzi poi le papri cu jmina ke'a le fanmo to `px` .e `#1489D5 c` toi
     ##   .i ri curmi lo nu le papri cu muvdu lo nu le linji pe le korbi cu stali
+    ##   .i ri mulno namcu ki'u lo nu le skami cu vimcu le pagbu be le ni clani be le papri poi na
+    ##       mulno
+    ##   .i pa kunti stuzi poi na mulno cu rinka lo nu le linji pe le korbi cu muvdu
 
 
 var  # le pevycpu .e le nu muvdu le papri
@@ -5121,18 +5124,18 @@ proc modelPending(): Model =
 proc took(model: Model)
 
 
-proc roomSet(height: float) =
+proc roomSet(pixels: int) =
   ## cenba le kunti stuzi poi zvati le fanmo be le papri to `--room` .e `#1489D5 c` toi
-  ROOM = height
-  DOCUMENT_PAGE.documentElement.styled("--room", cstring($height & "px"))
+  ROOM = pixels
+  DOCUMENT_PAGE.documentElement.styled("--room", cstring($pixels & "px"))
 
 
 proc roomShrunk() =
   ## vimcu le pagbu be le kunti stuzi poi zvati le dizlo be le se viska to `#1489D5 c` toi
   ##   .i se ki'u bo pa nu vimcu cu muvdu no da poi se viska
   ##   .i ti tcidu le ni gapru be le papri ca ro nu muvdu va'o lo nu le kunti stuzi cu zvati po'o
-  let spare = spareBelow()
-  if spare > 0.5: roomSet(max(0.0, ROOM - spare))
+  let gone = int(spareBelow())
+  if gone > 0: roomSet(max(0, ROOM - gone))
 
 
 proc caretReturned(top: float) =
@@ -5147,7 +5150,7 @@ proc caretReturned(top: float) =
 
   # le papri cu jmina lo kunti stuzi le fanmo va'o lo nu ri na ka'e muvdu ro le se cpedu
   let (shift, spare) = (now - top, spareBelow())
-  if shift > spare: roomSet(ROOM + shift - spare)
+  if shift > spare: roomSet(ROOM + int(ceil(shift - spare)))
   scrolledBy(shift, true)
 
 
