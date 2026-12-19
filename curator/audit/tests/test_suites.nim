@@ -6,6 +6,7 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $opt
 ##   So standard library and `std/unittest` compile once rather than once per suite (STYLE.md §6).
 ##   Copied as `curator/knoller/tests/test_suites.nim` and `curator/assayer/tests/test_suites.nim`.
 ##   Copied as `curator/crier/tests/test_suites.nim` and `curator/bouncer/tests/test_suites.nim`.
+##   Copied as `curator/knower/tests/test_suites.nim`.
 ##     Fix to one is finished only when each other is checked (Article II.9).
 ##   Suite stays own module, imported rather than included, so private helpers of two suites
 ##       never clash.
@@ -15,9 +16,10 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $opt
 ##
 ##   Rejected:
 ##     One testament target per suite.
-##       I.e. thirty compiles of one standard library (PROVENANCE.md, Figures).
-##     Same targets run in parallel, which costs twice joined time on four cores and interleaves
-##         output.
+##       I.e. one compile of standard library per suite, about three times joined time warm
+##           (PROVENANCE.md, Figures).
+##     Same targets run four at once, about one fifth faster warm on four cores, but they share
+##         `testresults/` and interleave output (PROVENANCE.md, Tests).
 ##     Testament's `joinable` megatest, which `pattern` never reads.
 ##   Cost: compile error in one suite, or exception raised outside `test`, stops every suite.
 

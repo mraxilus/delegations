@@ -66,7 +66,10 @@
 ##       So sum takes no order, and roll leaves each figure of each group to last bit.
 ##     Prior keeps no session, so group by delegate reads its tallies as one delegate, `prior`.
 ##   Spread of each kind gives 5th, 50th and 95th percentiles of tokens, cost and time
-##       of its past calls.
+##       of its last `CALLS_WINDOW` calls, as `D4 a` of #1515 rules.
+##   Table of forms gives share held of each kind and form, over last judgements of both (#1515).
+##     Table of gaps then gives gap of each form over all kinds, of figures stated and mapped.
+##       So start scores map beside figures of delegates, as `D3 a` of #1515 rules.
 ##     It reads rows alone, since tally keeps no figure of call (#1179).
 ##
 ##   Cost: each percentile takes `ITERATIONS_BISECTION` masses of up to `ITERATIONS_FRACTION`
@@ -76,8 +79,9 @@
 
 import std/[algorithm, math, options, sequtils, strformat, strutils, tables]
 from std/unicode import runeLen
-import ./[claims_log, sums_exact]
-from ./hooks import UnitNumber, unitText
+import ./[claims_log, claims_map, sums_exact]
+from ../../../audit/src/findings_log import writeNotice
+from ../../../audit/src/hooks import CELLS_FORM, FormClaim, Subagents, UnitNumber, unitText
 
 
 type  #  TODO: Document.
@@ -132,6 +136,8 @@ type  #  TODO: Document.
 
   Call = object  ## Define call of subagent, as its rows give it.
     kind: string  ## Name kind of call.
+    date: string  ## Name day of its first row, as `2026-11-20`.
+    key: string  ## Name call by delegate and id (`keyCall`), so calls of one day sort alike.
     tokens: float  ## Count tokens of call; 0 where no row gives them.
     cost: float  ## Hold dollars of call; 0 where no row gives them.
     time: Option[float]
@@ -176,10 +182,29 @@ const  #  TODO: Document.
   FRACTIONS_SPREAD = (low: 0.05, median: 0.5, high: 0.95)
     ## Pick 5th, 50th and 95th percentiles of spread by fraction, as estimates name them (#1179).
   COUNT_SPREAD = 3  ## Count fewest calls giving spread of figure; fewer give `CELL_NONE` (#1179).
-  LINE_SPREAD = "Spread of what past calls of each kind took, from rows of logs of claims: 5th, " &
+  CALLS_WINDOW* = 20
+    ## Count last calls of each kind that its spread reads (`D4 a` of #1515).
+    ##   Cost: count of 20 is choice that no test measured.
+  LINE_SPREAD = "Spread of what last " & $CALLS_WINDOW & " calls of each kind took, from rows of " &
+    "logs of claims: 5th, " &
     "50th and 95th percentiles. Start each range from it, then adjust it for your case. " &
     CELL_NONE & ": fewer than " & $COUNT_SPREAD & " calls give it."
     ## Open table of spread with line that reads its cells (#1179).
+  LINE_FORMS = "Share held at mean figure stated, of how many, over last " & $JUDGEMENTS_WINDOW &
+    " judgements of each kind and form (#1515): `some` for at least one X, `none` for no X or " &
+    "each X. Write your own figure; hook logs figure of map of its form beside it."
+    ## Open table of each kind and form with line that reads its cells (`D1 a` of #1515).
+  HEADS_FORMS = ["kind", "some", "none", "other"]  ## Name columns of table of each kind and form.
+  LINE_GAPS = "Gap of each form, over last " & $JUDGEMENTS_WINDOW & " judgements of each form " &
+    "of all delegates (#1515): log odds of share held, with one hit and one miss added, less log " &
+    "odds of mean figure, with 90% band; above 0, claims held more often than stated. Map: " &
+    "figure hook logs beside one stated."
+    ## Open table of gap of each form with line that reads its cells (`D3 a`, `D6 a` of #1515).
+  HEADS_GAPS = ["form", "judgements", "held", "stated", "gap", "mapped", "gap of map"]
+    ## Name columns of table of gap of each form.
+    ##   Map gives figure to rows written after it alone, so `mapped` counts those apart.
+  KIND_ALL_FORMS = "all"  ## Name row of table of forms that reads each kind.
+  DIGITS_GAP = 2  ## Count places of gap in log odds.
   HEADS_SPREAD = ["kind", "calls", "tokens", "cost", "timed", "time"]
     ## Name columns of table of spread.
     ##   Columns are kind, calls that give figure, and spread of tokens and of cost.
@@ -872,7 +897,7 @@ func calls(claims: openArray[Claim]): seq[Call] =
     let key = claim.keyCall
     if key notin at:
       at[key] = result.len
-      result.add Call(kind: claim.kind)
+      result.add Call(kind: claim.kind, date: claim.date, key: key)
       positions.add (0, 0, 0)
     let
       i = at[key]
@@ -920,6 +945,7 @@ func linesSpread*(claims: openArray[Claim]): seq[string] =
   ##   Each cell holds 5th, 50th and 95th percentiles of one figure over calls of kind.
   ##     That holds where at least `COUNT_SPREAD` calls give it.
   ##   Reads rows alone: tally of prior keeps no figure of call, so roll drops its calls.
+  ##   Each kind reads its last `CALLS_WINDOW` calls, by day, then by delegate and id (#1515).
   ##   Call whose input names no `subagent_type` gives kind of none.
   var by_kind: Table[string, seq[Call]]
   for call in claims.calls:
@@ -931,8 +957,12 @@ func linesSpread*(claims: openArray[Claim]): seq[string] =
     rows: seq[seq[string]]
   kinds.sort
   for kind in kinds:
+    var latest = by_kind[kind]
+    latest.sort do (a, b: Call) -> int:
+      result = cmp(a.date, b.date)
+      if result == 0: result = cmp(a.key, b.key)
     let
-      found = by_kind[kind]
+      found = latest[max(0, latest.len - CALLS_WINDOW) .. ^1]  # Last calls alone (`D4 a`, #1515).
       tokens = found.filterIt(it.tokens > 0).mapIt(it.tokens)
       cost = found.filterIt(it.cost > 0).mapIt(it.cost)
       time = found.filterIt(it.time.isSome).mapIt(it.time.get)
@@ -940,6 +970,82 @@ func linesSpread*(claims: openArray[Claim]): seq[string] =
       tokens.spread.cellSpread(UnitNumber.Tokens), cost.spread.cellSpread(UnitNumber.Cost),
       $time.len, time.spread.cellSpread(UnitNumber.Time)]
   @[LINE_SPREAD] & linesMarkdown(HEADS_SPREAD, rows)
+
+
+func logOdds(p: float): float = ln(p / (1 - p))
+  ## Read log odds of share or figure strictly between 0 and 1.
+
+
+func cellGap(hits, count: int; figure: float): string =
+  ## Format gap of share held over figure, in log odds, with 90% band: `+1.25 [+0.80, +1.71]`.
+  ##   Share is mean of Beta posterior from uniform prior, so share of all hits stays finite.
+  ##   Band is 5th and 95th percentiles of that posterior, as band of each level reads them.
+  let
+    a = float(hits) + PRIOR_HITS
+    b = float(count - hits) + PRIOR_MISSES
+    tail = (1 - MASS_CREDIBLE) / 2
+    gaps = [a / (a + b), percentileBeta(tail, a, b), percentileBeta(1 - tail, a, b)]
+      .mapIt(it.logOdds - figure.logOdds)
+      .mapIt((if it >= 0: "+" else: "") & it.formatFloat(ffDecimal, DIGITS_GAP))
+  gaps[0] & " [" & gaps[1] & ", " & gaps[2] & "]"
+
+
+func percentCell(share: float): string = $int(round(share * PERCENT)) & "%"
+  ## Format share as whole percent, as `89%`.
+
+
+func cellForm(judgements: openArray[JudgementScored]): string =
+  ## Format cell of kind and form: share held at mean figure stated, of how many.
+  if judgements.len == 0: return CELL_NONE
+  let
+    held = judgements.countIt(it.is_hit) / judgements.len
+    stated = judgements.mapIt(it.confidence).sum / float(judgements.len)
+  held.percentCell & " at " & stated.percentCell & " of " & $judgements.len
+
+
+func linesGaps*(judgements: openArray[JudgementScored]): seq[string] =
+  ## Format table of gap of each form over its last judgements of all delegates (#1515).
+  ##   Gap reads figures stated, then figures map logged beside them, which `mapped` counts apart.
+  ##     So start scores both figures, as `D3 a` of #1515 rules.
+  ##   Stop writes same table as notice after reflection, which next prompt gives (`noticeStop`).
+  ##   Form of no judgement reads `CELL_NONE` in each cell.
+  let window = judgements.windowForms
+  var rows: seq[seq[string]]
+  for form in FormClaim.Some .. FormClaim.Other:
+    let
+      found = window.filterIt(it.form == form)
+      mapped = found.filterIt(it.confidence_mapped.isSome)
+    var row = @[CELLS_FORM[form], $found.len]
+    if found.len == 0: row.add newSeqWith(5, CELL_NONE)
+    else:
+      let stated = found.mapIt(it.confidence).sum / float(found.len)
+      row.add [(found.countIt(it.is_hit) / found.len).percentCell, stated.percentCell,
+        cellGap(found.countIt(it.is_hit), found.len, stated)]
+      if mapped.len == 0: row.add newSeqWith(2, CELL_NONE)
+      else:
+        let figure = mapped.mapIt(it.confidence_mapped.get).sum / float(mapped.len)
+        row.add [figure.percentCell & " of " & $mapped.len,
+          cellGap(mapped.countIt(it.is_hit), mapped.len, figure)]
+    rows.add row
+  @[LINE_GAPS] & linesMarkdown(HEADS_GAPS, rows)
+
+
+func linesForms*(judgements: openArray[JudgementScored]): seq[string] =
+  ## Format table of share held of each kind and form, then table of gap of each form (#1515).
+  ##   Cell of kind and form reads last `JUDGEMENTS_WINDOW` judgements of both, as `D4 a` rules.
+  ##   Row `all` reads last judgements of each form of all kinds, as map reads them.
+  ##   No judgement gives no line.
+  if judgements.len == 0: return
+  var kinds = judgements.mapIt(it.kind).deduplicate
+  kinds.sort
+  var rows: seq[seq[string]]
+  for kind in kinds & KIND_ALL_FORMS:
+    let window = (if kind == KIND_ALL_FORMS: judgements.toSeq
+      else: judgements.filterIt(it.kind == kind)).windowForms
+    var row = @[(if kind.len > 0: kind else: KIND_NONE)]
+    for form in FormClaim.Some .. FormClaim.Other: row.add window.filterIt(it.form == form).cellForm
+    rows.add row
+  @[LINE_FORMS] & linesMarkdown(HEADS_FORMS, rows) & judgements.linesGaps
 
 
 proc readLogs(root: string): tuple[claims: seq[Claim], tallies: seq[Tally]] =
@@ -978,6 +1084,32 @@ proc ratesTree*(root: string): seq[string] =
       if log.prior.isSome: tallies.add log.prior.get.tallies
     tallies.linesBase
   except CatchableError as error: @[LINE_NO_RATE & error.msg]
+
+
+proc formsTree*(root: string): seq[string] =
+  ## Compute tables of each kind and form over rows of logs of tree at root (`linesForms`).
+  ##   Result is none where tree or its log reads no way, as `ratesTree` names that fault.
+  ##   Prior keeps no form, so its tallies count none; each form reads its last rows alone.
+  try: root.claimsTree.judgementsScored.linesForms
+  except CatchableError: @[]
+
+
+proc gapsTree*(root: string): seq[string] =
+  ## Compute table of gap of each form over rows of logs of tree at root (`linesGaps`).
+  ##   Result is none where tree or its log reads no way, or holds no judgement.
+  try:
+    let judgements = root.claimsTree.judgementsScored
+    if judgements.len == 0: @[] else: judgements.linesGaps
+  except CatchableError: @[]
+
+
+proc noticeStop*(root, session: string; subagents: Subagents; logged: int; is_reply = false) =
+  ## Write gap of each form as notice of conversation, where reflection of stop logged rows.
+  ##   Next prompt gives it once (`takeNotice`), as `D6 a` of #1515 rules.
+  ##   Rows of ruling alone write none, as notice follows reflection.
+  ##   Table reads all delegates (`gapsTree`), and never gap of one delegate.
+  if logged > 0 and subagents.isReflected(is_reply = is_reply):
+    writeNotice(session, root.gapsTree)
 
 
 proc spreadTree*(root: string): seq[string] =

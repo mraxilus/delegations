@@ -38,6 +38,7 @@
 ##         (`outcomeBullets`).
 ##       Hook reads that value too.
 ##   So one claim in either form gives same row but its text.
+##   Form is cell under `Form` of row of block, as `D2 a` of #1515 rules; number and pick take none.
 ##   Cause is cell under `Cause` of row, which hook asks of miss and of hit at 60% or less (#1216).
 ##     Placeholder (`isPlaceholderCause`) and table with no such column give none.
 ##     Stop that refuses writes no row, and its reply reads refused turn too (`logStop`, #1380).
@@ -106,7 +107,8 @@
 ##
 ##   Rejected: bytes through `protobuf_serialization`, then text through `protoc --decode`, as
 ##       Data asks.
-##     That is first dependency of audit, and `protoc` at each stop of each delegate.
+##     That is first dependency of knower, which koch compiles, and `protoc` at each stop of each
+##         delegate.
 ##     Row then spans 14 lines, which `union` joins into one block that `protoc` refuses.
 ##   Rejected: tokens summed from transcript of subagent.
 ##     Cost would need price of each model in code, and reflection states both.
@@ -121,8 +123,9 @@
 
 import std/[options, os, sequtils, sets, strformat, strutils, tables]
 from std/unicode import runeLen
-import ../../bouncer/src/bouncer
-import ./[checks, commits, domains, findings, hooks, sums_exact, tree]
+import ../../../audit/src/[checks, commits, domains, findings, hooks, tree]
+import ../../../bouncer/src/bouncer
+import ./[claims_map, sums_exact]
 
 export bouncer  # Caller of `Claim` writes its TypeIDs; else `$` of object prints fields, unrefused.
 
@@ -176,6 +179,11 @@ type  #  TODO: Document.
     result*: string  ## Quote cell under `Result`.
     cause*: string  ## Quote cell under `Cause`: why claim missed, or why delegate doubted it.
     choice*: Option[Choice]  ## Hold options of decision that ruling resolves; none otherwise.
+    form*: FormClaim
+      ## Name form cell under `Form` of judgement names (#1515); unspecified for number and pick.
+    confidence_mapped*: Option[float]
+      ## Hold figure that map of its form gives confidence, as fraction (`D3 a` of #1515).
+      ##   None where form takes no map, and for number and pick.
 
   Tally* = object
     ## Define tally of prior, as message `Tally` of `claims.proto`.
@@ -227,7 +235,8 @@ const  #  TODO: Document.
   KIND_PICK* = "pick"
     ## Name kind of row that ruling of Architect resolves, where no call stands (#1435).
   HEADER_LOG* = "# Log of claims of this project: one row of reflection to line, as `stop` " &
-    "writes it (#964).\n#   Text format of message `Log` of `curator/audit/src/claims.proto`.\n"
+    "writes it (#964).\n#   Text format of message `Log` of " &
+    "`curator/knower/src/knower/claims.proto`.\n"
     ## Open new log with comment naming its schema.
   FIELD_LOG = "claims"  ## Name field of `Log` each row fills.
   FIELD_PROJECT = "project: \""  ## Mark opening of project of row, as `lineClaim` writes it.
@@ -239,7 +248,7 @@ const  #  TODO: Document.
   FIELD_OPTIONS = "options"  ## Name field of `Choice` that holds each message `OptionChoice`.
   FIELDS_CLAIM* = ["date", "delegate", "project", "kind", "call", "model", "effort", "text",
     "confidence", "state", "marker", "tokens", "cost", FIELD_NUMBER, "result", "cause",
-    FIELD_CHOICE, "entry", "row", "position"]
+    FIELD_CHOICE, "entry", "row", "position", "form", "confidence_mapped"]
     ## List fields of message `Claim` of `claims.proto` that reader of row knows.
   FIELDS_CLAIM_EARLIER* = ["address", "key"]
     ## List fields that `claims.proto` reserves and reader still reads, in row of earlier form.
@@ -286,6 +295,9 @@ const  #  TODO: Document.
     ## Name each value of enum `State` of `claims.proto`.
   NAMES_MARKER: array[Marker, string] = ["MARKER_UNSPECIFIED", "MARKER_DELEGATE", "MARKER_RESOLVER"]
     ## Name each value of enum `Marker` of `claims.proto`.
+  NAMES_FORM: array[FormClaim, string] = ["FORM_UNSPECIFIED", "FORM_SOME", "FORM_NONE",
+    "FORM_OTHER"]
+    ## Name each value of enum `Form` of `claims.proto`.
   NAMES_UNIT: array[UnitNumber, string] =
     ["UNIT_UNSPECIFIED", "UNIT_TOKENS", "UNIT_COST", "UNIT_TIME", "UNIT_COUNT"]
     ## Name each value of enum `Unit` of `claims.proto`.
@@ -393,6 +405,19 @@ func numberForecast(forecast: Forecast, row: RowReflection): Option[Number] =
   ))
 
 
+func turnFirst(subagents: Subagents; is_reply = false): int =
+  ## Locate first model turn whose reflections stop reads: current one, and refused one on reply.
+  ##   Reply to refusal reads turn that `stop` refused too, since that stop wrote none (#1380).
+  ##     Refused turn ends where model stops, so reply is model turn of its own (`turnsModel`).
+  ##   `claimsTurn` and notice of gaps read it, so both count same reflections (#1515).
+  subagents.turns - (if is_reply: 2 else: 1)
+
+
+func isReflected*(subagents: Subagents; is_reply = false): bool =
+  ## Decide whether turns that stop reads hold reflection (`turnFirst`).
+  subagents.reflections.anyIt(it.place.turn >= subagents.turnFirst(is_reply = is_reply))
+
+
 func claimsTurn*(
   subagents: Subagents;
   kinds: openArray[string];
@@ -400,16 +425,15 @@ func claimsTurn*(
   project: string;
   is_reply = false
 ): seq[Claim] =
-  ## Read claim of each row of each reflection of current model turn, each of project.
-  ##   Reply to refusal reads turn that `stop` refused too, since that stop wrote none (#1380).
-  ##     Refused turn ends where model stops, so reply is model turn of its own (`turnsModel`).
+  ## Read claim of each row of each reflection of turns that stop reads, each of project.
+  ##   Turns run from `turnFirst`, refused turn included on reply, to current one.
   ##   Row is read only where it quotes claim of block call took, and its cell under `State`
   ##       opens with marker.
   ##   Claim takes latest row of its call and position, so reflection written again stands.
   ##     It keeps place of its first row, so claims come in order of first rows.
   let
     current = subagents.turns - 1
-    turn_first = (if is_reply: current - 1 else: current)
+    turn_first = subagents.turnFirst(is_reply = is_reply)
     taken = subagents.blocksTaken(kinds)
     forecasts = taken.mapIt(if it >= 0: subagents.predictions[it].text.forecasts else: @[])
   var lut_index_by_identity: Table[string, int]  # Claim in `result` by key without state.
@@ -451,6 +475,7 @@ func claimsTurn*(
           number: forecast.numberForecast(row),
           result: row.result,
           cause: (if row.cause.isPlaceholderCause: "" else: row.cause),
+          form: forecast.form,
         )
       # Keep latest row of each claim at place of its first row.
       if identity in lut_index_by_identity:
@@ -581,6 +606,8 @@ func lineClaim*(claim: Claim): string =
   if claim.entry.uuid != Uuid(): put "entry", quotedText($claim.entry)
   if claim.row != 0: put "row", $claim.row
   if claim.position != 0: put "position", $claim.position
+  if claim.form != FormClaim.Unspecified: put "form", NAMES_FORM[claim.form]
+  if claim.confidence_mapped.isSome: put "confidence_mapped", $claim.confidence_mapped.get
   FIELD_LOG & " { " & fields.join(" ") & " }"
 
 
@@ -989,6 +1016,8 @@ func claimLine*(line: string): Claim =
     of "entry": result.entry = value.toText.readTypeId(EntryTranscript, "entry")
     of "row": result.row = value.numeral.parseInt
     of "position": result.position = value.numeral.parseInt
+    of "form": result.form = NAMES_FORM.valueName(value)
+    of "confidence_mapped": result.confidence_mapped = some(value.numeral.parseFloat)
     else: raise newException(ValueError, &"Row of log holds unknown field; got `{name}`.")
 
   # Refuse choice whose option ruled would read as `a`, its default.
@@ -1235,6 +1264,49 @@ proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string]
   if text.len > 0: writeLines(path, text)
 
 
+func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
+  ## Read each judgement that delegate marked as hit or miss, once, as map of forms reads it.
+  ##   Form is its cell, else its words, for row written before column of form (`formWords`).
+  ##   First mark of each claim counts, as backtest on #1515 read it.
+  ##     Identity reads UUID of delegate, so row of bare UUID and row of TypeID name one delegate.
+  ##   Number, pick, mark of resolver and figure outside 0 to 1 give none.
+  var seen: HashSet[string]
+  for claim in claims:
+    if claim.kind == KIND_PICK or claim.number.isSome or claim.marker == Marker.Resolver or
+        claim.state notin {State.Hit, State.Miss} or claim.confidence notin 0.0 .. 1.0:
+      continue
+    let identity = [$claim.delegate.uuid, claim.call, $claim.position].join($MARK_KEY)
+    if identity in seen: continue
+    seen.incl identity
+    result.add JudgementScored(
+      date: claim.date,
+      order: identity,
+      kind: claim.kind,
+      form: (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.formWords),
+      confidence: claim.confidence,
+      is_hit: claim.state == State.Hit,
+      confidence_mapped: claim.confidence_mapped,
+    )
+
+
+func isJudgement(claim: Claim): bool =
+  ## Decide whether claim is judgement of delegate: neither number nor pick.
+  claim.number.isNone and claim.kind != KIND_PICK
+
+
+func mapClaims*(claims: var seq[Claim]; earlier: openArray[Claim]) =
+  ## Give each judgement of claims figure that map of earlier claims gives its form (#1515).
+  ##   Map reads last judgements of each form (`windowForms`), and none of claims it maps.
+  ##     So log scores map as it stood before outcome of each claim, out of sample.
+  ##   Judgement of bullets has no cell of form, so it maps by form of its words, as older row does.
+  ##     Its field of form stays unspecified, so log keeps form of column apart from form of words.
+  let map = earlier.judgementsScored.windowForms.fitMap
+  for claim in claims.mitems:
+    if not claim.isJudgement: continue
+    let form = (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.formWords)
+    claim.confidence_mapped = map.mapped(form, claim.confidence)
+
+
 proc logStop*(
   root, branch, waiting: string;
   subagents: Subagents;
@@ -1244,6 +1316,7 @@ proc logStop*(
 ): int =
   ## Add claims of current model turn to log of branch, as `stop` does at each stop that passes.
   ##   Else add them to `waiting`.
+  ##   Each judgement takes figure of map of its form, fitted on earlier rows of tree (`mapClaims`).
   ##   Claims of reflections come first, then claim of each ruling of Architect (`claimsPicks`).
   ##   Stop that refuses, by `refusal`, writes none, so reflection written again stands (#1380).
   ##     Reply to refusal always passes (`verdictStop`), and reads refused turn too (`claimsTurn`).
@@ -1251,11 +1324,15 @@ proc logStop*(
   ##   Error goes to stderr, so log that cannot be written refuses no turn.
   if refusal.len > 0: return 0
   try:
-    let
-      project = branch.projectBranch
-      claims = subagents.claimsTurn(
-        readKinds(root), readEfforts(root), project, is_reply = is_reply
-      ) & claimsPicks(picks, subagents.turns, project, is_reply = is_reply)
+    let project = branch.projectBranch
+    var claims = subagents.claimsTurn(
+      readKinds(root), readEfforts(root), project, is_reply = is_reply
+    ) & claimsPicks(picks, subagents.turns, project, is_reply = is_reply)
+
+    # Give each judgement figure of map that earlier rows of tree fit, read only where one waits.
+    #   Log that reads no way leaves map of no claim, so stop still writes rows.
+    if claims.anyIt(it.isJudgement):
+      claims.mapClaims(try: root.claimsTree except IOError, OSError, ValueError: @[])
     appendClaims(root, branch, waiting, claims)
   except IOError, OSError:
     stderr.writeLine "Log of claims is not written; got `" & getCurrentExceptionMsg() & "`."

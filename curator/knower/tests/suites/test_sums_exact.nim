@@ -13,8 +13,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, bitops, math, random, sequtils, unittest]
-import ../../src/sums_exact
-import ./fixtures
+import ../../../audit/tests/suites/fixtures
+import ../../src/knower/sums_exact
 
 
 const  #  TODO: Document.

@@ -589,6 +589,9 @@ table gives, and no count of the other span moved. Verified by a break on purpos
 no slide where the eye stands still. Each check of a still frame failed, 185 calls against 190.
 Assumed: each fault still reads over its baseline, as each stand-in only adds work.
 
+Verified by a break on purpose, 2026-12-18, with the extent derived in each hover step. Each check
+of a drag failed, 220 calls against 190, with 13 functions apart.
+
 ## Browser front-end
 
 **The page is one self-contained file.** It opens from `file://`, or from an artefact host that
@@ -1208,6 +1211,56 @@ scripts run. No row that ran this window reads 0.00 in brackets, and the note sh
 rule, the page fails that check, with 6 of 10 such rows at 0.00. On the real clock of Chromium, the
 brackets keep the median, and no note shows.
 
+**The slowest frame of the ring is split between the page and the browser, and the browser's share
+again.** The share of the page is the sum of its rows, and the share of the browser is the rest of
+the frame. A message that the frame posts as its callback ends times the main-thread rendering of
+the browser, as `render`. Where the browser reports long tasks, `tasks` is the time of each task of
+50 ms or more that starts inside the frame. `script` is the time of the scripts of 5 ms or more that
+long animation frames name there.
+
+So a collection or a task of the browser reads as `tasks` without `script`. A long task spans one
+task, so a wait between two tasks never reads as `tasks`. The task that holds the start of a frame
+is the own task of that frame. Its part before the callback lands in the slot before, and the page
+and `render` time the rest. An entry can come before the next frame closes the slot, so a slot is
+listened for from its opening.
+
+Expected: a wait inside a slot reads as no `tasks`. It rests on the definition of a long task. No
+page here holds the main thread idle inside a slot, so no check reads it.
+
+The rest of the share is a wait on the display, the GPU or the compositor, or tasks under 50 ms. So
+`tasks` splits only a frame that one task of 50 ms or more holds, and `tasks <50` says that none
+did. A task that runs before the message of `render` lands reads in both figures. The panel listens
+only while it is shown, and lands each queued entry as it hides. On the simulated page the entries
+carry the real clock and the slots the simulated one, so `tasks` says nothing there.
+
+Rejected: the span of each long animation frame as `tasks`. It runs from its first task to its
+rendering, so it counts a wait before the rendering as work. In Chromium 153 on SwiftShader, two
+stalls of 15 s each drew a long task and no long animation frame.
+
+Rejected: a chain of messages that times each gap of the main thread. It keeps a core busy between
+frames, which moves the clock of the processor and takes the idle time that a collection uses.
+
+*Checked.* Verified by driven check, on the real page in Chromium 153, in 5 runs. A timer holds the
+main thread for 120 ms between two frames, and reads `tasks` 120.0 and `script` 120.0 to 120.1. A
+frame callback that holds 120 ms reads `tasks` 0.0, with `render` and `script` over 119. A panel
+that hides from the message of a long task still lands the queued entry of that task.
+
+Each of four mutations fails one check. Two attribute a task to each slot that it overlaps, or read
+the whole slot as `tasks`. Two land nothing in the open slot, or drop the queued entries on hide.
+
+A live timer entry came after its slot closed in each of 8 runs, so a synthetic check hands entries
+to the open slot. A synthetic check also reads the line without `tasks`, with `tasks <50`, and with
+both figures.
+
+**On one Android phone, the frame after a drag ends holds 20 to 150 ms that no reading names.**
+Measured on 2026-12-18 at `73c713be`, through the panel, in the Claude app and in Chrome. The four
+such frames read 33.9, 40.3, 49.7 and 155.6 ms. The code of the page took 1.1 to 9.9 ms of each, and
+`render` 0.7 to 1.2 ms. The frame kept its delay at a fixed refresh rate of 60 Hz, and in Chrome in
+place of the app.
+
+A build with 2 undo steps still read 40.3 ms in the app. Which of the main thread or a wait holds
+the rest is open. `tasks` can tell the two apart only for a frame over 50 ms, as that of 155.6 ms.
+
 ## PGA share
 
 **The diagnostics show the PGA share, and the share of each side of the algebra boundary.** A
@@ -1373,8 +1426,8 @@ overlay reads the extent of the frame. Nothing in the pipeline asks whether anyt
 
 **Frame consistency over work savings: every frame does the same work, still or moving.** The page
 is a stress test of the reference library, so as the library gets faster, the page gets faster.
-Every frame runs the library for the whole scene, and no result of the library is kept across
-frames. A kept result hides what the library costs.
+Every frame runs the library for the whole scene, and no frame skips work of the library for a
+result kept from the frame before. A kept result hides what the library costs.
 
 The project adds no work beyond what the frame needs. Each library call runs once in a frame for
 what needs it, and the own copies, conversions, allocations and glue stay lean. A speed-up of the
@@ -1385,8 +1438,18 @@ moved. A still frame then reads cheaper than the work it stands for.
 
 **A count holds each frame to the work of the library.** A still frame with nothing picked asks it
 for 190 calls, no fewer and no more (`counted.ts`). A turn, a dolly and a pan each ask what the
-still frame at their pose asks, with a line and without. Each pair starts after the UI tick, which
-asks the library for camera readings. Unverified: a hold that moves the camera, and a real gesture.
+still frame at their pose asks. They do so as the scene opens, with a line, and with a point or a
+plane picked on a page of its own. Each pair starts after the UI tick, which asks the library for
+camera readings. The dolly steps in where nothing is picked, and back where something is, since a
+step in breaks the framing of a plane picked.
+
+**A real drag asks what a still frame of the same drag asks.** The mouse presses on empty space,
+then turns or pans the camera through `pointer.ts`, on a page of its own. Each frame of the drag is
+set against a frame where the button stays down and the mouse stands, at the pose the drag reached.
+Hover is hidden in both, so the two frames differ by motion alone. A still frame with the button up
+picks hover under a resting mouse, 37 calls at the opening scene, which a drag hides by design.
+Unverified: a held key and the wheel, which move the camera inside the frame, a touch drag, and a
+move that the aim answers.
 
 The rule keeps sharing within one frame. The stance is read once and handed to every reader, each
 object is placed once, and every reader of the frame reads that placement. `MARKER_SHAPED` hands a
@@ -1398,6 +1461,17 @@ extent of the overlay and the marker that the frame before shaped (`SETTINGS_OVE
 the same camera and viewport shares it. Where the camera stands as the build left it, the overlay
 takes the extent of the build at its own pixel height (`camera.atHeight`). So the stance is read,
 and the algebra twins derived, once in the frame.
+
+**The hover step derives the extent only where it picks.** The step runs before the build, so at a
+camera that stands as the last build left it, it takes the extent of that build. Each frame still
+derives the extent once, in its build. While the camera moves, nothing is hovered, so the step
+derives nothing (`interaction.isHoverPicking`). Rejected: a derivation in each hover step. It asks
+the library again for the view of a moved camera, 30 calls in each frame of a drag.
+
+Measured on 2026-12-18 by a probe that is not kept, at the opening scene. It ran on the counted
+build: Chromium 153.0.8010.12, its optimiser off, and Nim 2.4.4. A frame of a mouse drag asks the
+library for 190 calls and copies 537 values, where a still frame copies 525. With the derivation
+in each hover step, it asked for 220 calls and copied 734.
 
 **A reader between two frames reads the placements of the last frame.** Pointer events land between
 frames. After an edit that no frame has placed yet, `placeStamped` places only the handles that the
@@ -1620,10 +1694,17 @@ blocks sit inside the frame arenas, and `BYTES_MEMORY_TOTAL` counts them there.
 is a `Scene` beside a `Camera` of twelve floats, eight of them the motor, and `CAPACITY_HISTORY` is
 32 of them. They reserve 36.8 MiB, which is 38,549,528 bytes, against 6.2 MiB for both mesh sets.
 
-In the browser the same timeline is about 105 MB of JS heap. The depth stays at 32, because an edit
-costs nothing for each step (Undo/redo), so what remains is a flat reservation. The lever is linear,
-at about 1.15 MiB of address space and 3.3 MB of JS heap for each step. `BYTES_MEMORY_TOTAL` counts
-it, because a figure that leaves out its own largest term is worse than no figure.
+In Chromium 153 the same timeline holds 80.0 MiB of the JS heap, in 1.5 million of its 2.2 million
+objects. The depth stays at 32, because an edit costs nothing for each step (Undo/redo), so what
+remains is a flat reservation. The lever is linear, at about 1.15 MiB of address space and 2.7 MiB
+of JS heap for each step. `BYTES_MEMORY_TOTAL` counts it, because a figure that leaves out its own
+largest term is worse than no figure.
+
+**Each full collection of the page traces the timeline.** A forced full collection takes 39.5 ms at
+32 steps and 11.9 ms at 2 steps, as the median of 9, on the opening scene. So the timeline triples
+the cost of each such collection. A collection that runs as its own task of 50 ms or more reads as
+`tasks` without `script` on the slowest frame (Diagnostics). One inside a callback of the page reads
+as the time of the page.
 
 The LZW dictionary of GIF is a fixed open-addressed hash table, with `CAPACITY_DICTIONARY` at 8192
 and multiplicative hashing after Knuth. It is not an arena, because it probes at random within a
@@ -1636,8 +1717,12 @@ PNG frames and a GIF go through the export scratch in one process. With its over
 ninth PNG asks for 70,010,991 bytes of 67,108,864, and the arena stops it. Verified by `suites.nim`:
 the frame arenas keep the bytes of the last frame, and the GIF round-trip holds. Verified by
 `sizeof`: the sizes of the struct and of the timeline, and on 2026-10-06, 128 bytes for a placement
-and 21,608 for `DrawScratch`. Assumed: the JS heap figure, which extrapolates the 85 MB that the
-live page measured at load on a layout without the placing stamps.
+and 21,608 for `DrawScratch`.
+
+Measured on 2026-12-18 at `73c713be`, in Chromium 153 with exact memory figures, after forced
+collections. On the opening scene the live heap is 115.0 MiB in 2,222,747 objects at 32 steps. At 2
+steps (`-d:visualiser.history_capacity=2`), it is 35.0 MiB in 709,938 objects. The live heap of the
+largest demo grew 0.20 MiB over 11,000 still frames, so no leak shows while the view holds still.
 
 ## Colour palette
 
@@ -5023,7 +5108,8 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - A camera move is not undoable on its own.
 - A cut can hold a comet, and rail ends that recede faster than it flip its head (Marker pulse).
 - Neither catalogue is checked against its archive by any tool.
-- The frame-time tail on real hardware is undiagnosed, and this container cannot see it.
+- On one Android phone, the frame after a drag ends holds 20 to 150 ms that no reading names yet.
+  This container cannot see it (Diagnostics).
 - The conformal metric (`IS_CONFORMAL`) is unfinished in the library, and this build is rigid 4D.
 - The pinned library copies a set at each `+` on JS, and its products take only the full
   multivector (Dependencies and vendoring).
