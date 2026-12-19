@@ -770,6 +770,37 @@ suite "Hooks":
     check checkWake("mcp__x__send_message", %*{"delay_minutes": 0}, now).len == 0
 
 
+  test "wake of one-shot trigger, and time with fraction of second, read as any other wake":
+    # Case as found: critic of #1525 saw `checkWake` read `send_later` alone.
+    #   So wake that `create_trigger` arms with `run_once_at` passed unread.
+    #   And time with fraction of second, which RFC 3339 allows, did not parse, so it passed too.
+    #   Domain: trigger inside bounds and past each, recurring, fresh session, other session, and
+    #       person asked for it; fraction of each length, after `Z` and before offset.
+    const
+      wake = "mcp__claude-code-remote__send_later"
+      trigger = "mcp__claude-code-remote__create_trigger"
+      far = "2027-01-05T18:00:00Z"  # 17 days past now
+    let now = "2026-12-19T18:00:00Z".parse("yyyy-MM-dd'T'HH:mm:ss'Z'", utc()).toTime
+    check checkWake(trigger, %*{"run_once_at": "2026-12-19T18:30:00Z"}, now).len == 0
+    check checkWake(trigger, %*{"run_once_at": far}, now).mapIt(it.rule) == @["koch.poll-gap"]
+    check checkWake(trigger, %*{"run_once_at": "2026-12-19T18:00:30Z"}, now).len == 1  # 0 min
+    check checkWake(trigger, %*{"cron_expression": "0 * * * *"}, now).len == 0  # no one read
+    for input in [
+      %*{"run_once_at": far, "create_new_session_on_fire": true},
+      %*{"run_once_at": far, "persistent_session_id": "session_x"},
+      %*{"run_once_at": far, "initiation": "human_request"},
+    ]:
+      check checkWake(trigger, input, now).len == 0  # wakes no read of this session
+
+    # Read fraction of second, which wake truncates.
+    for at in [
+      "2027-01-05T18:00:00.5Z", "2027-01-05T18:00:00.250Z", "2027-01-05T19:00:00.123456+01:00",
+    ]:
+      check checkWake(wake, %*{"at": at}, now).len == 1
+      check checkWake(trigger, %*{"run_once_at": at}, now).len == 1
+    check checkWake(wake, %*{"at": "2026-12-19T18:30:00.999Z"}, now).len == 0
+
+
   test "write without body is no post, so label-only update passes unread":
     check isPost("mcp__github__issue_write", has_body = true)
     check not isPost("mcp__github__issue_write", has_body = false)  # labels alone
