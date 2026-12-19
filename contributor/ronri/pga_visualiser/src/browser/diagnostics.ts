@@ -455,7 +455,7 @@ const written_tasks = new Uint8Array(FRAMES_HISTORY);
 // Largest script of each slot: its own time and its name; see `nameScript`.
 //   Sum alone cannot say whose code held thread, and name of largest is what reader acts on.
 const history_script_largest = new Float64Array(FRAMES_HISTORY);
-const history_script_name = new Array<string>(FRAMES_HISTORY).fill('');
+const history_script_largest_name = new Array<string>(FRAMES_HISTORY).fill('');
 const TYPES_ENTRY_SUPPORTED: ReadonlyArray<string> = typeof PerformanceObserver === 'function'
   ? PerformanceObserver.supportedEntryTypes ?? [] : [];
 const is_long_task_supported = TYPES_ENTRY_SUPPORTED.includes('longtask');
@@ -499,7 +499,7 @@ function attributeLongTasks(entries: ReadonlyArray<PerformanceEntry>) {
       history_script[at] = flatAt(history_script, at) + script.duration;
       if (script.duration <= flatAt(history_script_largest, at)) continue;
       history_script_largest[at] = script.duration;
-      history_script_name[at] = nameScript(script);
+      history_script_largest_name[at] = nameScript(script);
     }
   }
 }
@@ -559,7 +559,7 @@ function recordFrameTime(delta_milliseconds: number) {
   history_tasks[index_history_frame] = 0;
   history_script[index_history_frame] = 0;
   history_script_largest[index_history_frame] = 0;
-  history_script_name[index_history_frame] = '';
+  history_script_largest_name[index_history_frame] = '';
   history_frame_end[index_history_frame] = Infinity;
   ms_slot_open = ms_frame_end;
 }
@@ -1453,7 +1453,7 @@ function refreshDiagnostics() {
     const script = flatAt(history_script, at_slowest);
     parts_browser.push(tasks > 0 ? 'tasks ' + tasks.toFixed(1) : 'tasks <50');
     if (script > 0) parts_browser.push('script ' + script.toFixed(1));
-    const name = history_script_name[at_slowest] ?? '';
+    const name = history_script_largest_name[at_slowest] ?? '';
     if (name !== '') {
       parts_browser.push(name + ' ' + flatAt(history_script_largest, at_slowest).toFixed(1));
     }

@@ -18,7 +18,7 @@ interface Rings {
   script: number[];
   written_tasks: number[];
   script_largest: number[];
-  script_names: string[];
+  script_largest_name: string[];
 }
 
 /** Copy every ring out of page, so synthetic runs can be undone. */
@@ -34,7 +34,8 @@ async function keepRings(page: Page): Promise<Rings> {
       at: index_history_frame, frames: Array.from(history_frame), phases,
       ends: Array.from(history_frame_end), tasks: Array.from(history_tasks),
       script: Array.from(history_script), written_tasks: Array.from(written_tasks),
-      script_largest: Array.from(history_script_largest), script_names: [...history_script_name],
+      script_largest: Array.from(history_script_largest),
+      script_largest_name: [...history_script_largest_name],
     };
   });
 }
@@ -56,7 +57,8 @@ async function restoreRings(page: Page, kept: Rings): Promise<void> {
     history_script.set(given.script);
     written_tasks.set(given.written_tasks);
     history_script_largest.set(given.script_largest);
-    history_script_name.splice(0, given.script_names.length, ...given.script_names);
+    history_script_largest_name.splice(
+      0, given.script_largest_name.length, ...given.script_largest_name);
   }, kept);
 }
 
@@ -133,7 +135,7 @@ export async function driveRings(page: Page): Promise<void> {
     refreshDiagnostics();
     const held = read();
     history_script_largest[at_slow] = 4;
-    history_script_name[at_slow] = 'pointerdown';
+    history_script_largest_name[at_slow] = 'pointerdown';
     refreshDiagnostics();
     return { unheard, quiet, held, named: read() };
   });
@@ -175,7 +177,7 @@ export async function driveRings(page: Page): Promise<void> {
     written_tasks[at] = 1;
     history_script[at] = 0;
     history_script_largest[at] = 0;
-    history_script_name[at] = '';
+    history_script_largest_name[at] = '';
     const scripts: Array<[number, string, string, string]> = [
       [7, 'DOMWindow.onpointerdown', 'event-listener', 'self'],
       [9, 'Response.json.then', 'resolve-promise', 'self'],
@@ -187,7 +189,7 @@ export async function driveRings(page: Page): Promise<void> {
       attributeLongTasks([{ entryType: 'long-animation-frame', scripts: [{
         startTime: ms_slot_open + 1, duration, invoker, invokerType, windowAttribution,
       }] }] as unknown as PerformanceEntry[]);
-      names.push(history_script_name[at] ?? '');
+      names.push(history_script_largest_name[at] ?? '');
     }
     return { names, script: history_script[at] ?? 0, largest: history_script_largest[at] ?? 0 };
   });
@@ -318,7 +320,7 @@ async function driveLongTasks(page: Page): Promise<void> {
       }
       return {
         seen: seen.size, at, frame: history_frame[at] ?? 0, tasks: history_tasks[at] ?? 0,
-        script: history_script[at] ?? 0, name: history_script_name[at] ?? '',
+        script: history_script[at] ?? 0, name: history_script_largest_name[at] ?? '',
         render: written_phase['render']?.[at] === 1 ? history_phase['render']?.[at] ?? 0 : -1,
       };
     };
@@ -427,7 +429,7 @@ async function drivePointerHold(page: Page): Promise<void> {
     }
     return {
       seen: state.seen.size, at, script: history_script[at] ?? 0,
-      largest: history_script_largest[at] ?? 0, name: history_script_name[at] ?? '',
+      largest: history_script_largest[at] ?? 0, name: history_script_largest_name[at] ?? '',
     };
   }, WAIT_TIMED_MAX);
   report(

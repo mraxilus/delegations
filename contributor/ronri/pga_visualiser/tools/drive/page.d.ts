@@ -163,7 +163,7 @@ declare const written_tasks: Uint8Array;
 declare const history_script_largest: Float64Array;
 
 /** Name of largest script of each slot, by its event, its call or its kind. */
-declare const history_script_name: string[];
+declare const history_script_largest_name: string[];
 
 /** Start of slot frame ring has open, where its next entries land. */
 declare let ms_slot_open: number;
