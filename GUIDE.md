@@ -709,6 +709,10 @@ example of each, and where there is nothing to show, one sentence that says why.
 image into the store of GitHub, and the repository hosts none. So this message is the only channel
 that a picture has.
 
+**View each picture with Read before you send it.** You then see what the reader will see. The
+coordinator also takes each picture from your transcript, and only a picture that Read viewed
+stands there (`COORDINATOR.md`, Live updates).
+
 **Write it for a reader who did not watch.** The Architect sees the result, and not the work.
 What you tried and discarded, what a run answered, and which file you opened first are all
 invisible unless the message carries them. Say what changed, what it cost, what you verified

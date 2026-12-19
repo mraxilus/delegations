@@ -393,8 +393,9 @@ back through the updates, oldest first, and ends at your sign-off.
   Where a read finds that no delegate works, stop the reads, and sign off. Your ⏸️ row then says
   that the reads start again at the next message of the Architect.
 - **Take each picture from the transcript.** Find the call that sends it, then decode the picture
-  from the event where its delegate viewed it with Read. Where the delegate never viewed it, its
-  bytes are not in the transcript. Then the update says so in one clause, and links the thread.
+  from the event where its delegate viewed it with Read. Each delegate views each picture so
+  before it sends it (`GUIDE.md`, Output contract). Where the delegate never viewed it, its bytes
+  are not in the transcript. Then the update says so in one clause, and links the thread.
 
 ## Markers
 
