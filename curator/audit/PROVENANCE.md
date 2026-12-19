@@ -2346,9 +2346,10 @@ passes. The compiler tries a bare name in the folder of its source first, so onl
 `./` or `../` leaves a project.
 
 - The checker is the one exception, as the Architect ruled on D1 of #927. Root `koch.nim` and the
-  projects `audit`, `knoller`, `crier` and `bouncer` of `curator/` build as one program from each
-  checkout. An import by path among them stands (`PROJECTS_CHECKER`). An import from any of them
-  into another project is a finding, as any other.
+  projects `audit`, `knoller`, `crier`, `bouncer` and `knower` of `curator/` build as one program
+  from each checkout. Audit imports `checkCap`, `checkFormLog` and `FILE_LOG` from knower, and
+  knower imports modules of audit and the umbrella of bouncer. An import by path among them stands
+  (`PROJECTS_CHECKER`). An import from any of them into another project is a finding, as any other.
 - A line takes one finding for each project that it reaches, so a bracket of modules is one.
 - Cost: a `--path` of `nim.cfg` into another project is unread, and none stands in the tree, read
   on 2026-11-15. NimScript and nimble files are unread, as the plan reads modules alone.
@@ -2906,18 +2907,22 @@ it gives no value (D2 a of #505). `toFinding` puts the article of the rule where
   `member-case` and `placeholder-letter`, and each cites one article.
 - Each message of the static pass cites its article, as `Line holds tab (X.1).` does.
 
-**The checker holds knoller, crier and bouncer as it holds itself, because koch compiles each.**
+**The checker holds knoller, crier, bouncer and knower as it holds itself, because koch compiles
+each.**
 
 - The rebuild key of `.claude/hooks.sh` holds the source and the nimble file of knoller, then of
-  crier, then of bouncer. `git rev-parse` prints the first path that HEAD lacks and stops. So the
-  newest project comes last, each source before its nimble file, and an older branch keeps its key.
-  Verified by `suites/test_hooks.nim`: a commit of the source of each alone builds the binary
-  again. The key of the koch of the merge holds the same paths (Merge with base).
+  crier, then of bouncer, then of knower. `git rev-parse` prints the first path that HEAD lacks
+  and stops. So the newest project comes last, each source before its nimble file, and an older
+  branch keeps its key. Verified by `suites/test_hooks.nim`: a commit of the source of each alone
+  builds the binary again. The key of the koch of the merge holds the same paths (Merge with base).
 - A change to the source or the nimble file of each is a change of the checker. So it reaches a
   branch through the merge that `koch check` judges, and drift names it not. It selects that
   project for test, and each project that imports it, as a folder that another project imports
-  does (Scoped checks). So a change to crier selects audit and knoller too. A change to a suite
-  selects its own project alone. Verified by `suites/test_plan.nim` and `suites/test_base.nim`.
+  does (Scoped checks). So a change to crier selects audit and knoller too, and a change to bouncer
+  selects knower, then audit. Verified by `suites/test_plan.nim` and `suites/test_base.nim`.
+- A change to a suite selects its own project, and each project that imports a file of its
+  folder. The suites of audit and knower import the fixtures of each other, so a change to a suite
+  of either selects both. Verified by `suites/test_plan.nim`.
 - Each pins the driver version, and `checkPinImported` reports a pin that differs, as
   `koch.imported-pin`. Verified by `suites/test_toolchain.nim`.
 - The rule on dead exports reads the modules and suites of each too. Both rules read one list,
@@ -4313,9 +4318,10 @@ a cell under `Predicted` a claim of either form. Its refusals cite this section.
   (`unitText`). The value is bare, as its percentiles are, or marked (`outcomeBullets`). A bare
   value with a scale is no cost and no time, as `15 M`. The hook refuses each other result, as a
   label, marker or word before a value has no closed form. The log reads it as none.
-- The log holds 351 scored numbers at `eb79c7ef` (`fixtures_claims.nim`). Of their results, 148 read
-  the logged value, and 17 four places of a row of cents. The hook refuses 186, each opened by a
-  label or marker. Verified by `suites/test_hooks.nim` and `suites/test_claims_log.nim`.
+- The log holds 351 scored numbers at `eb79c7ef` (`fixtures_claims.nim` of knower). Of their
+  results, 148 read the logged value, and 17 four places of a row of cents. The hook refuses 186,
+  each opened by a label or marker. Verified by `suites/test_hooks.nim`, and by
+  `test_claims_log.nim` of knower.
 
 **A cell under `Predicted` is one whole claim of a block that a call took, or `No prediction`.**
 Comment 6975486646 rules the quote, and 6980006567 that it quotes only a block that a call used.
