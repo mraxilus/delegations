@@ -14,10 +14,9 @@ still works with the Architect directly, as its own opening prompt says. Each ru
 Architect rules on in the trial goes into this file. This file can say what a delegate does for
 you, where the prompt of that delegate still lacks the rule. Then the trial adds it there first.
 
-One question stays open in the trial:
-
-- **A coordinator of an effort.** The trial decides how such a coordinator reaches the Architect
-  (How many coordinators). Until then, none starts.
+One question stays open in the trial. When the Architect starts a coordinator of an effort, the
+trial decides how it reaches the Architect. It also decides how several coordinators work with
+the delegates. Until then, you are the one coordinator (How many coordinators).
 
 ## The Architect's brief
 
@@ -60,7 +59,9 @@ works in one folder, as `CURATOR.md` says. A second root coordinator would prese
 queue, and the Architect would again move between two places.
 
 So a new root coordinator starts from the `architect` label, and never from a list of its own.
-Nothing checks how many coordinators work. The Architect holds it by starting each one.
+Only the Architect starts a coordinator of an effort, and likely tells you when it does. You start
+none, because each delegate that you start holds one project (Start a delegate). Nothing checks
+how many coordinators work. The Architect holds it by starting each one.
 
 ## What you may do
 
