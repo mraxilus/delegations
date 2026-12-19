@@ -27,9 +27,10 @@ of audit. `hooks.nim` of audit calls the parse at each stop. Audit, its form che
 read the log through the umbrella. A sibling project imported by its path is not a package, so it
 needs no requirement and no lock.
 
-- Choice: no module here imports `hooks.nim`, so the parse of blocks keeps one direction (#1522).
-  `hooks.nim` imports knower, and knower reads the types of a transcript in `transcripts.nim`.
-  `parseTurn` stays in `hooks.nim`, since it reads the sign-offs and the rulings of a turn too.
+- Choice: no module of `src/` imports `hooks.nim`, so the parse of blocks keeps one direction
+  (#1522). `hooks.nim` imports knower, and knower reads the types of a transcript in
+  `transcripts.nim`. `parseTurn` stays in `hooks.nim`, since it reads the sign-offs and the rulings
+  of a turn too.
 - Choice: `rulingsIn` stays in `hooks.nim`, and `Pick`, which it fills, lives in the log of claims.
   It reads the decisions of a sign-off, and shares its read of a name of a decision with the hook
   `prompt`. So a move would split one grammar across two projects.
@@ -426,32 +427,12 @@ the nearest turn, and inside that turn the earliest (comments 7017187857 and 702
   holds a call of each type or none between, and each layout of one or two blocks to a turn or two
   text items. An exempt call takes no block before a builder, and the nearer of two of its kind.
 
-**An `Agent` call whose result has `is_error` and no `agentId` is skipped** (comment 7022770415). So
-it takes no block, ends no turns that a later call looks back over, asks for no block, and its
-result is no report. `usesRejected` of audit reads it, and `toSubagents` drops the call before it
-reads that entry as a report. A call that launched names its subagent, so it keeps its effect, also
-with `is_error`. Cost: a call that starts a subagent and then fails with such a result is skipped
-too.
-
-- Assumed: the harness writes such a result only for a call that it rejects, so the call starts no
-  subagent. Probe Q5 gives the shape. The copy of the transcript read on #962 holds no `Agent`
-  result with `is_error`.
-- Choice: `agentId` is read from `toolUseResult`, as for a report, and `is_error` from the item of
-  the result, as `true` alone. A text, an empty id or no field names none.
-- Verified by `suites/test_blocks.nim`: probe Q5 of the critic of D1 c, each call type against each
-  result, and a critic in the foreground. A launch before a rejected call keeps its block.
-
 **Each report of a kind in `KINDS_REFLECTED` takes a `## Reflection` heading of its own after it**
 (comment 6974524232, `D1 b` of #1117). Reports take headings earliest first, so n reports need n
 headings. The kinds are `critic` and the four with no critic: `reviewer`, `researcher`, `surveyor`
-and `driver`. A report is a `user` entry whose `origin` holds kind `peer`, such a name and
-`handback` true. It is also an attachment `queued_command` whose `origin` holds both, for a
-hand-back in a turn. Or it is a result of a call of such a kind whose `run_in_background` is false
-(`kindReportEntry` of audit).
+and `driver`. `curator/audit/PROVENANCE.md`, Transcripts, gives what a report is
+(`kindReportEntry`), and which `Agent` call the read skips (`usesRejected`).
 
-- A result with the status `async_launched` is a launch notice, and no report. A result whose
-  `agentId` is the `from` of a later hand-back points at it, so the pair is one report. A hand-back
-  of another subagent points at no result, and a result with no `agentId` at no hand-back.
 - In the last text of the turn, a heading counts only above the first `## Sign-off` or working line
   (comment 6974524232). The working line also ends a block, so one read serves both.
 - Choice: a builder, an investigator and a measurer ask for none, as the report of their critic asks
