@@ -25,6 +25,9 @@
 import std/[sequtils, strutils]
 
 
+const BOLD* = "**"  ## Open and close bold text; `blocks.nim` of knower and `hooks.nim` read it.
+
+
 type  #  TODO: Document.
   Section* = object  ## Define one part of document, cut at `## ` line outside fenced code.
     heading*: string  ## Hold heading line, line end cut; empty for part before first heading.
@@ -36,9 +39,37 @@ type  #  TODO: Document.
     line*: int  ## Locate heading by one-based line it stands on.
 
 
-func isRowSeparator(cells: seq[string]): bool =
+func isRowSeparator*(cells: openArray[string]): bool =
   ## Decide whether row is `|---|---|` rule under header.
+  ##   Parse of blocks of knower reads it too (`blocks.nim`), and table of waits of `hooks.nim`.
   cells.len > 0 and cells.allIt(it.len > 0 and it.allCharsInSet({'-', ':'}))
+
+
+func cellsRow*(line: string): seq[string] =
+  ## Read stripped cells of pipe-table row, `\|` read as `|`; none where line opens with no `|`.
+  ##   `blocks.nim` of knower reads it, and sign-off and table of waits of `hooks.nim`.
+  let s = line.strip
+  if not s.startsWith("|"): return
+  var
+    cell = ""
+    i = 1
+  while i < s.len:
+    if s[i] == '\\' and i + 1 < s.len and s[i + 1] == '|':
+      cell.add '|'
+      i += 2
+      continue
+    if s[i] == '|':
+      result.add cell.strip
+      cell = ""
+    else: cell.add s[i]
+    inc i
+  if cell.strip.len > 0: result.add cell.strip
+
+
+func collapsed*(text: string): string =
+  ## Read text with each run of whitespace as one space, and none at either end.
+  ##   `blocks.nim` of knower reads it.
+  text.splitWhitespace.join(" ")
 
 
 func rowsTable*(markdown: string): seq[seq[string]] =

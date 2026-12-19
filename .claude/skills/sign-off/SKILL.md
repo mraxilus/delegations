@@ -12,4 +12,6 @@ The `stop` hook checks a sign-off only once it is on screen, so check yours befo
 2. Before you send, check the message against each rule of the guide's "Output contract". Your
    next turn opens with each rule that the message breaks, and never fix it on screen.
 
+The coordinator writes its own sign-off instead, as `COORDINATOR.md`, Your sign-off, gives.
+
 If this file and the charter disagree, the charter wins.

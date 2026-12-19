@@ -187,7 +187,8 @@ func projectsTest*(
   ##     Importers of those, until none is added.
   ##   `importers` defaults to driver importing knoller, crier and knower, and knoller crier.
   ##     Knower imports bouncer, for TypeIDs of each row of log of claims.
-  ##     Driver and knower import each other: modules of claims read parse of blocks of `hooks.nim`.
+  ##     Driver and knower import each other, as hook reads parse of blocks in knower.
+  ##       Knower reads transcript and other modules of audit, as `transcripts.nim`.
   ##     Caller holding tree reads them from it (`importersByFolder`).
   for directory in directories:
     for path in paths:

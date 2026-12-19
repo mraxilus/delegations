@@ -19,4 +19,7 @@ The paragraph of the sign-off is level 1, and this skill gives level 2 and level
    fits.
 4. Record each ruling with `/rule`.
 
+The coordinator forwards the request to the delegate of the card, and relays its output
+unchanged. It explains a card of its own itself (`COORDINATOR.md`, After the brief).
+
 If this file and the charter disagree, the charter wins.
