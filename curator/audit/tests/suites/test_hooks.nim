@@ -664,6 +664,69 @@ suite "Hooks":
     check checkPostsCoordinator(repo & "issues/5 -X PATCH --input open.json", directory).len == 0
 
 
+  test "coordinator posts through `gh issue` and `gh pr` as itself, and merges by no auto-merge":
+    # Case as found: critic of #1525 saw these pass `bash` of coordinator, though COORDINATOR.md,
+    #     Hooks, says `bash` holds each post:
+    #   `gh issue comment`, `gh issue create` and `gh pr comment` with no role line.
+    #   `gh issue create` with label `coordinator`.
+    #   `gh api -X PUT` on `pulls/N/ccr/auto_merge`, which merges.
+    #   `gh api` close with no `-X`, which `gh` sends as POST, and GitHub reads as PATCH.
+    #   Domain: each verb of `gh` that posts, each form and source of body, title and labels of
+    #       issue, each method on auto-merge, and POST on one item and on its comments.
+    let directory = createTempDir("delegations_", "_gh")
+    defer: removeDir(directory)
+    writeFile(directory / "ok.md", "**Role:** coordinator\n\nThe brief of the gap list.\n")
+    writeFile(directory / "bare.md", "The brief of the gap list.\n")
+    template rules(command: string): seq[string] =
+      ## Name rule of each finding of command of coordinator, its files read in `directory`.
+      checkPostsCoordinator(command, directory).mapIt(it.rule)
+
+    # Hold role line of each post of `gh issue` and `gh pr`, from each source of body.
+    for command in [
+      "gh issue comment 5 --body 'The brief of the gap list.'",
+      "gh issue comment 5 -b 'The brief of the gap list.'", "gh pr comment 5 --body='The brief.'",
+      "gh issue comment 5 --body-file bare.md", "gh pr comment 5 -F bare.md",
+      "gh issue edit 5 --body-file bare.md", "gh pr review 5 --comment -b 'The brief.'",
+      "gh issue create -t 'Read the gap list' -F bare.md -l curator",
+    ]:
+      check rules(command) == @["koch.post-role"]
+    check "koch.post-role" in rules("gh pr edit 5 --body-file bare.md")
+    for command in [
+      "gh issue comment 5 --body-file ok.md", "cd " & directory & " && gh pr comment 5 -F ok.md",
+      "gh issue create --title 'Read the gap list' --body-file ok.md --label curator",
+      "gh issue create -t 'Read the gap list' -F ok.md -l architect,curator",
+      "gh issue comment 5",  # no body, so `gh` posts none outside terminal
+    ]:
+      check rules(command).len == 0
+
+    # Hold title and label of issue, and body hook cannot read before command runs.
+    check rules("gh issue create -t 'Read the gap list' -F ok.md -l coordinator") ==
+      @["koch.issue-label"]
+    check rules("gh issue create -t 'Read the gap list' -F ok.md") == @["koch.issue-label"]
+    check rules("gh issue create -t 'fix(audit): read' -F ok.md -l curator") ==
+      @["koch.issue-title"]
+    for command in [
+      "gh issue comment 5 --body \"$TEXT\"", "gh issue comment 5 --body-file -",
+      "gh issue comment 5 -F missing.md",
+    ]:
+      check rules(command) == @["koch.post-body"]
+
+    # Refuse auto-merge, and close or relabel through POST on one item, which GitHub reads as PATCH.
+    const repo = "gh api repos/o/r/"
+    for command in [
+      repo & "pulls/5/ccr/auto_merge -X PUT", repo & "pulls/5/ccr/auto_merge --method=put",
+      repo & "issues/5 -f state=closed", repo & "pulls/5 -f state=closed",
+      repo & "issues/5 -f 'labels[]=curator'",
+    ]:
+      check rules(command) == @["koch.coordinator-act"]
+    for command in [
+      repo & "pulls/5/ccr/auto_merge -X DELETE", repo & "issues/5 -f state=open",
+      repo & "issues/5/comments -F body=@ok.md", repo & "issues/5 -F body=@ok.md",
+    ]:
+      check rules(command).len == 0
+    check rules(repo & "issues/5 -F body=@bare.md") == @["koch.post-role"]  # edit of body
+
+
   test "coordinator starts session of project with its issue, and sends after comment (#1525)":
     # Rows 1 and 2 of corrections of #1525, `send` of its final text, and ruling `#1525D2 a`.
     #   Domain: title of each role, none and own; brief with and without issue; message with
