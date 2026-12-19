@@ -14,13 +14,8 @@ still works with the Architect directly, as its own opening prompt says. Each ru
 Architect rules on in the trial goes into this file. This file can say what a delegate does for
 you, where the prompt of that delegate still lacks the rule. Then the trial adds it there first.
 
-Two questions stay open in the trial:
+One question stays open in the trial:
 
-- **A relayed ruling.** A sign-off covers all the work since the last message of the Architect
-  (`GUIDE.md`, The sign-off). A ruling that you relay reaches a delegate as a message from you,
-  and the harness marks such a message as data from a peer. So the trial decides how a relayed
-  ruling reaches its record on GitHub. It also decides whether the delegate acts on it as on a
-  message of the Architect.
 - **A coordinator of an effort.** The trial decides how such a coordinator reaches the Architect
   (How many coordinators). Until then, none starts.
 
@@ -138,9 +133,10 @@ the words of the Architect, and never on your own judgement.
 - **You asked the Architect, and the Architect approved.** Ask before you act, and act only on
   a yes.
 - **The Architect answered a question of that delegate**, on a card or in chat. Pass the answer
-  to the delegate in the same turn. Send the typed words of the Architect where there are some.
-  Otherwise quote the question of the card and the chosen option exactly. Add nothing to them.
-  The answer is a ruling of the Architect and not your instruction, so it needs no other leave.
+  to the delegate in the same turn, with its time. Send the typed words of the Architect where
+  there are some. Otherwise quote the question of the card and the chosen option exactly. Add
+  nothing to them. The answer is a ruling of the Architect and not your instruction, so it needs
+  no other leave.
 - **The Architect asked you to explain a card**, with `/explain` or in other words. Ask the
   delegate of that card for the explanation, and relay its answer unchanged. Do the same for
   each deeper level (`GUIDE.md`, An explanation asked again). Never explain a card yourself.
@@ -178,7 +174,7 @@ Set your own level the same way. Never set a level from your own view of the tas
 | An answer to a delegate | chat, then its issue or pull request | coordinator, then the delegate |
 | The report, once, at the end | chat, and the brief issue | delegate |
 | A question, an answer, a decision or a hand-over | an issue, a pull request, a comment | anybody |
-| A ruling the Architect gave in chat | the issue or pull request it answers | whoever heard it |
+| A ruling the Architect gave in chat | the issue or pull request it answers | `Record a ruling` |
 | The Architect, to one delegate | the conversation of that delegate | Architect |
 | What waits on the Architect | the `architect` label, and the digest | coordinator |
 | A question with options for the Architect | a decision card, then a comment | coordinator |
@@ -211,9 +207,17 @@ Architect what works, and what waits on them, so keep it true.
 
 ## Record a ruling
 
-The Architect may rule in chat, to you or to a delegate. A ruling that stays in chat is lost.
-So the first one who reads it posts it on the issue or pull request that it answers. Where you
-pass an answer to the delegate that asked, that delegate posts it.
+The Architect may rule in chat, to you or to a delegate. A ruling that stays in chat is lost, so
+it goes on the issue or pull request that it answers. A delegate records each ruling that the
+Architect gives in its own conversation.
+
+A ruling on a decision of a delegate goes to that delegate, as After the brief says. The delegate
+records it on the home of the decision with `/rule`, then acts on it. You post no ruling on the
+home of a decision of a delegate. The harness marks your message as data from a peer, so the
+delegate may first ask the Architect to confirm it in its own conversation. That wait is the cost
+of this rule. In return, the delegate that asked writes the one record of each ruling.
+
+You record each ruling on your own cards, and each other ruling that you hear:
 
 - Say it in your own words, with the time and the conversation where it was said. Keep each
   condition, limit and exception (`GUIDE.md`, Output contract).
@@ -221,7 +225,7 @@ pass an answer to the delegate that asked, that delegate posts it.
 - Where the words leave a choice open, do not choose. Ask the Architect again, and record the
   second answer too.
 - A ruling that the Architect writes on GitHub needs nothing more. The Architect never needs
-  to write one there, because you record each ruling.
+  to write one there, because each ruling is recorded.
 - Where the item carries the `architect` label, remove the label after the ruling is posted.
 - **A standing rule** of the Architect binds every later delegate, so it goes into the charter,
   and never into memory alone. Add it in the same turn to the standing instructions that each
