@@ -13,6 +13,8 @@
 ##         It refuses that push since `koch check` holds what each project clears on its own
 ##             branch (duty 3).
 ##       For coordinator, it refuses each git command that writes, but fetch and detach at `main`.
+##       For coordinator, it holds post of `gh issue` and `gh pr` as `body` holds one of tool.
+##         It reads POST of `gh api` on one item as PATCH, and refuses auto-merge too.
 ##     `body` holds post before it lands to:
 ##       Role line, coordinator's too (#1525).
 ##       Simplified Technical English counts.
@@ -290,7 +292,9 @@ type  #  TODO: Document.
     is_expanded: bool
       ## Tell whether word holds `$` or backtick outside single quotes, which shell expands.
 
-  Request* = object  ## Define one `gh api` request of shell text, as `bash` hook reads it.
+  Request* = object
+    ## Define one `gh api` request of shell text, or post of `gh issue` or `gh pr`, as `bash` reads
+    ##     it.
     endpoint*: string  ## Hold path as written, such as `repos/o/r/issues/7/comments`.
     action*: string  ## Hold method, uppercase, such as `POST`; `method` is Nim keyword.
     tool*: string  ## Name GitHub tool whose rules request shares; empty where none.
@@ -348,6 +352,18 @@ const  #  TODO: Document.
     ##   Key is method and endpoint from `issues` or `pulls` on.
     ##   `*` stands for one segment.
     ##   Review comment and reply share rules, so edit of one takes reply's.
+  LUT_TOOL_BY_COMMAND_GH = [
+    ("issue comment", "mcp__github__add_issue_comment"),
+    ("issue create", "mcp__github__issue_write"),
+    ("issue edit", "mcp__github__issue_write"),
+    ("pr comment", "mcp__github__add_issue_comment"),
+    ("pr edit", "mcp__github__update_pull_request"),
+    ("pr review", "mcp__github__pull_request_review_write"),
+  ]
+    ## Name tool whose rules post of `gh issue` or `gh pr` shares, by noun and verb.
+    ##   Comment of pull request is comment of issue, as GitHub stores it.
+  FLAGS_POST_GH = ["--body", "--body-file", "--label", "--title", "-b", "-F", "-l", "-t"]
+    ## List flags of post of `gh issue` or `gh pr` that hook reads, each taking value.
   FLAGS_VALUE = [
     "-X", "--method", "-f", "--raw-field", "-F", "--field", "--input", "-H", "--header", "-q",
     "--jq", "-t", "--template", "-p", "--preview", "--hostname", "--cache",
@@ -1180,6 +1196,57 @@ func isPost*(request: Request): bool =
   isPost(request.tool, request.has_body)
 
 
+func toPatch(request: Request): Request =
+  ## Read POST of `gh api` on one issue, pull request or comment as PATCH, as GitHub reads it.
+  ##   `gh api` sends POST where field names no method, so close with no `-X` is POST.
+  ##   POST whose endpoint takes tool of its own, as comment of issue, keeps its meaning.
+  ##   Assumed: GitHub takes POST for PATCH there, as its REST guide on HTTP verbs gave.
+  result = request
+  if request.action != "POST" or request.tool.len > 0: return
+  let tool_patch = tool("PATCH", request.endpoint)
+  if tool_patch.len == 0: return
+  (result.action, result.is_create, result.tool) = ("PATCH", false, tool_patch)
+
+
+func toRequestGh(words: openArray[Word], directory: string): Request =
+  ## Read post of `gh issue` or `gh pr` as request whose rules tool of `LUT_TOOL_BY_COMMAND_GH`
+  ##     shares.
+  ##   Words open with `gh`, then noun and verb; tool stays empty where verb posts nothing.
+  ##   Body is `--body`, else file of `--body-file`, resolved against `directory`.
+  ##     Command with neither posts nothing outside terminal, since `gh` asks no prompt there.
+  ##   Flag takes value as next word, after `=`, or glued to short form, as `gh` reads it.
+  ##     Each `--label` splits on comma.
+  if words.len < 3: return
+  for (command, tool) in LUT_TOOL_BY_COMMAND_GH:
+    if command == words[1].text & " " & words[2].text: result.tool = tool
+  if result.tool.len == 0: return
+  result.is_create = words[2].text == "create"
+
+  # Read each flag of post with its value; other words name item or flags hook needs not.
+  var i = 3
+  while i < words.len:
+    var (flag, holder, value) = (words[i].text, words[i], "")
+    inc i
+    if flag.startsWith("--") and '=' in flag:
+      (flag, value) = (flag.split('=', 1)[0], flag.split('=', 1)[1])
+    elif flag in FLAGS_POST_GH:
+      if i >= words.len: break
+      (value, holder) = (words[i].text, words[i])
+      inc i
+    elif flag.len > 2 and not flag.startsWith("--") and flag[0 .. 1] in FLAGS_POST_GH:
+      (flag, value) = (flag[0 .. 1], flag[2 .. ^1].strip(trailing = false, chars = {'='}))
+    else: continue
+    case flag
+    of "--body-file", "-F":
+      (result.path, result.has_body) = (located(directory, value), true)
+      continue
+    of "--body", "-b": (result.body, result.has_body) = (value, true)
+    of "--title", "-t": result.title = value
+    of "--label", "-l": result.labels.add value.split(',')
+    else: continue
+    if holder.is_expanded and result.expansion.len == 0: result.expansion = flag & "=" & value
+
+
 func stopIssue(text: string, at: int): int =
   ## Read issue reference opening at `at` of text: `#N`, `<owner>/<repo>#N`, or issue URL.
   ##   Return index past it; `-1` where none opens there, or word character runs on after `N`.
@@ -1412,6 +1479,7 @@ func checkRequestCoordinator(
 ): seq[Finding] =
   ## Report `gh api` request of coordinator that opens pull request, merges, closes or relabels.
   ##   Read from segment `issues` or `pulls` on, as `tool` reads it.
+  ##   PUT on `pulls/N/ccr/auto_merge` merges once checks pass, through route of Claude Code.
   ##   `state` and `labels` come from fields, or from `--input` JSON that `checkPostsCoordinator`
   ##       reads.
   let
@@ -1428,6 +1496,9 @@ func checkRequestCoordinator(
   if rest == @["pulls"] and request.action == "POST":
     result.add refusalCoordinator("opens no pull request (COORDINATOR.md, What you may do)", got)
   elif rest.len == 3 and rest[0] == "pulls" and rest[2] == "merge":
+    result.add refusalCoordinator("merges nothing (COORDINATOR.md, What you may do)", got)
+  elif rest.len == 4 and rest[0] == "pulls" and rest[2 .. 3] == @["ccr", "auto_merge"] and
+      request.action == "PUT":
     result.add refusalCoordinator("merges nothing (COORDINATOR.md, What you may do)", got)
   elif rest.len == 2 and request.action == "PATCH":
     if state == "closed":
@@ -1480,11 +1551,17 @@ func checkGhCoordinator(words: openArray[Word]): seq[Finding] =
     result.add checkLabelsCoordinator(added, removed, got)
 
 
-proc checkPostsCoordinator*(command, directory: string): seq[Finding] =
+proc checkPostsCoordinator*(
+  command, directory: string; terms: openArray[string] = []
+): seq[Finding] =
   ## Report each `gh api`, `gh pr` or `gh issue` command of coordinator that opens pull request,
   ##   merges, closes, or relabels as COORDINATOR.md refuses (#1525).
+  ##   Report too post of `gh issue` or `gh pr` that `checkPost` refuses, as `bash` holds each post.
+  ##   POST of `gh api` on one item reads as PATCH (`toPatch`), so its body is post too.
+  ##     Hook of other role reads neither, as #1525 asks nothing of it.
   ##   `--input` JSON gives `state` and `labels` where it reads; file that does not read gives none.
-  for request in requests(command, directory):
+  for sent in requests(command, directory):
+    let request = sent.toPatch
     var (state, labels) = (request.state, @(request.labels))
     if request.is_input and request.path.fileExists:
       try:
@@ -1494,11 +1571,23 @@ proc checkPostsCoordinator*(command, directory: string): seq[Finding] =
           if data{"labels"} != nil: labels = data{"labels"}.getElems.mapIt(it.getStr)
       except IOError, JsonParsingError, ValueError: discard
     result.add checkRequestCoordinator(request, state, labels)
+    if request.tool != sent.tool and request.isPost:
+      result.add checkPost(request, "", terms, is_coordinator = true)
+
+  # Read each `gh pr` and `gh issue` command, its file against directory each `cd` moves.
+  var working = directory
   for words in command.wordsShell:
+    if words[0].text == "cd":
+      working = located(working, if words.len > 1: words[1].text else: "~")
+      continue
     for i in 0 ..< words.len:
-      if words[i].text == "gh" or words[i].text.endsWith("/gh"):
-        result.add checkGhCoordinator(words[i .. ^1])
-        break
+      if not (words[i].text == "gh" or words[i].text.endsWith("/gh")): continue
+      result.add checkGhCoordinator(words[i .. ^1])
+      let request = words.toOpenArray(i, words.high).toRequestGh(working)
+      if request.isPost:
+        let form = "gh " & words[i + 1].text & " " & words[i + 2].text
+        result.add checkPost(request, "", terms, is_coordinator = true, form = form)
+      break
 
 
 func checkToolCoordinator*(tool: string; input: JsonNode): seq[Finding] =

@@ -347,6 +347,7 @@ proc runHook(root, event, input: string): int =
       let
         command = data{"tool_input", "command"}.getStr
         checkout = checkoutAt(root, directoryCommand(command, directory))
+        terms = termsBranch(root, branch_root)
       var found: seq[Finding]
       # Coordinator runs no git that writes, so its refusal stands in place of those of branch.
       if checkout.isSome and is_coordinator: found = checkBashCoordinator(command)
@@ -355,10 +356,9 @@ proc runHook(root, event, input: string): int =
         found = checkBash(checkout.get.branch, command, is_pushed)
       # Post through `gh api` speaks for delegate, so role line reads root's branch, as `body` does.
       #   Coordinator posts as itself, and opens, merges, closes and relabels nothing it may not.
-      found.add checkPosts(
-        branch_root, command, directory, termsBranch(root, branch_root), is_coordinator
-      )
-      if is_coordinator: found.add checkPostsCoordinator(command, directory)
+      #   Its posts of `gh issue` and `gh pr` take rules of post too.
+      found.add checkPosts(branch_root, command, directory, terms, is_coordinator)
+      if is_coordinator: found.add checkPostsCoordinator(command, directory, terms)
       refuse(found, 2)
     of "agent":
       if is_coordinator: return refuse(checkAgentCoordinator(data{"tool_input"}), 2)
