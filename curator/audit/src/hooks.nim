@@ -405,8 +405,12 @@ const  #  TODO: Document.
     ## Name initiation of wake that person asked for, which is no read of `/poll`.
   FILE_COORDINATOR = "COORDINATOR.md"  ## Name file of role of coordinator, which key names.
   COMMAND_ROLE = "nim r koch role coordinator"  ## Spell command that sets key of coordinator.
-  COMMAND_QUEUE = "gh issue list --label architect --state open"
+  COMMAND_QUEUE =
+    "gh api --paginate 'repos/{owner}/{repo}/issues?labels=architect&state=open' " &
+    "--jq '.[] | .html_url + \" \" + .title'"
     ## Spell command that reads queue of coordinator, which `isQueueRead` takes.
+    ##   REST, since cloud session refuses GraphQL that `gh issue list` sends.
+    ##   List of issues holds pull requests too, and address of each tells which it is.
   MARK_NEW = "🆕"  ## Mark item new since last message of Architect, in coordinator sign-off.
   WORD_GROUP = "Group "  ## Open bold line of group of decisions, before its number.
   PARTS_COORDINATOR = [
@@ -3189,8 +3193,10 @@ func isQueueRead(call: Call, label: string): bool =
   ## Decide whether call lists open issues labelled `label`, or open issues of every label.
   ##   `mcp__github__list_issues` returns both states where input names none.
   ##   `gh issue list` and `gh api` list of `issues` return open issues alone where none is named.
+  ##   Read whose result came back as error showed no queue, so it counts for nothing.
   ##   Cost: read through any other tool, as search, or as `gh api` field `-f labels=`, counts
   ##     for nothing.
+  if call.is_failed: return false
   if call.name in TOOLS_QUEUE:
     return call.state != "closed" and (call.labels.len == 0 or label in call.labels)
   if call.name != "Bash": return false
@@ -3248,8 +3254,10 @@ func checkSignoffRead*(message: string; calls: openArray[Call]; role = ""): seq[
     0,
     Check.ReadIssues,
     "Sign-off follows read of open issues labelled `" & label & "` in its turn, " &
-      "through `mcp__github__list_issues` or `gh issue list`, since request can arrive while " &
-      "delegate works (GUIDE.md, Output contract)."
+      "through `mcp__github__list_issues`, `gh issue list` or `gh api`, since request can " &
+      "arrive while delegate works (GUIDE.md, Output contract).",
+    help = "read that came back failed counts for none; where GraphQL is refused, read `gh api " &
+      "'repos/{owner}/{repo}/issues?labels=" & label & "&state=open'`",
   )]
 
 
@@ -4230,7 +4238,7 @@ proc parseTurn*(transcript: string): Turn =
   ##     Sign-off before first one sits in window of its own.
   ##     Window that holds no sign-off is left out.
   ##   Call whose result came back as error stays, marked failed.
-  ##     So queue read that `gh` refused still counts, and send that failed carries no picture.
+  ##     So queue read that `gh` refused counts for none, and send that failed carries no picture.
   let entries = transcript.toEntries
   result.subagents = entries.toSubagents
   var
