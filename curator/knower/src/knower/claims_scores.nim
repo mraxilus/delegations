@@ -56,8 +56,9 @@
 ##     Window of 150 starts after that day for builder and reviewer, at `59b1974a4`.
 ##       Window of 300 still reaches builder claims of 2026-11-21.
 ##     Cost: each level holds fewer claims, so its band is wider and its arrow rarer.
-##     Kind of fewer judgements in rows reads its prior whole, as prior keeps no day.
-##       So table reads same after roll where each kind holds window in rows or no more in all.
+##     Prior of kind counts only where it and rows hold no more judgements than window.
+##       So table never reads past window, and kind of no more in all reads same after roll.
+##       Cost: kind of more can change at roll, as rows that roll keeps or drops move its cut.
 ##     Verb `figures` reads each claim and prior still.
 ##   Cost: rank by figure stands in for doubt that delegate names.
 ##     Tie at lowest figure, call of one judgement and claim of no call give none.
@@ -632,19 +633,34 @@ func talliesMarked*(claims: openArray[Claim]): seq[Tally] =
     result.add tally
 
 
+func judgementsPrior(tallies: openArray[Tally]): int =
+  ## Count judgements of delegate that tallies of prior hold.
+  for tally in tallies:
+    if tally.marker != Marker.Resolver: result += tally.count
+
+
+func isWindowed(claim: Claim): bool =
+  ## Decide whether claim fills window of table of levels: judgement of delegate taking score.
+  claim.marker != Marker.Resolver and claim.scoreBaseline.isSome
+
+
 func talliesRecent*(
-  claims: openArray[Claim]; marks: openArray[bool]; tallies_prior: openArray[Tally];
-  limit = JUDGEMENTS_WINDOW
+  claims: openArray[Claim],
+  marks: openArray[bool],
+  tallies_prior: openArray[Tally],
+  limit: int = JUDGEMENTS_WINDOW,
 ): seq[Tally] =
   ## Tally rows of each kind back to its `limit`-th latest judgement, as `#1051D1 a` rules (#1533).
-  ##   Row is judgement where it takes baseline score, as levels count it.
-  ##   Order is day, then delegate, call and position, as map of forms reads it (`windowForms`).
-  ##   Number and mark of resolver ride with judgement window keeps beside them.
+  ##   Judgement is row of delegate taking baseline score (`isWindowed`), as levels count it.
+  ##   Order is day, then delegate, call, and position as integer.
+  ##   Number and mark of resolver after cut stay; those before it go.
+  ##     Kind of no more than `limit` judgements in rows keeps each row, number before first too.
   ##   Mark of doubted claim comes from its whole log, as `marks` gives it, so window moves no mark.
-  ##   Kind of fewer judgements than `limit` in rows reads each tally of prior of its kind too.
-  ##     Prior keeps no day, so window cannot cut it.
-  ##     Cost: roll changes table where kind held more than `limit` and its rows now hold fewer.
-  var by_kind: Table[string, seq[tuple[date, delegate, call: string; position, row: int]]]
+  ##   Prior of kind counts only where its judgements and those of rows hold no more than `limit`.
+  ##     Prior keeps no day, so window cannot cut it, and table never reads past window.
+  ##     So kind of no more than `limit` judgements in all reads same after roll.
+  ##     Cost: kind of more can change at roll, as rows that roll keeps or drops move its cut.
+  var by_kind: Table[string, seq[tuple[date, delegate, call: string, position, row: int]]]
   for i, claim in claims:
     by_kind.mgetOrPut(claim.kind, @[]).add (claim.date, $claim.delegate.uuid, claim.call,
       claim.position, i)
@@ -658,17 +674,24 @@ func talliesRecent*(
       judgements = 0
     while first > 0 and judgements < limit:
       dec first
-      let claim = claims[rows[first]]
-      if claim.marker != Marker.Resolver and claim.scoreBaseline.isSome: inc judgements
+      if claims[rows[first]].isWindowed: inc judgements
+    if not rows[0 ..< first].anyIt(claims[it].isWindowed): first = 0
     for k in rows[first .. ^1]:
       var tally = claims[k].toTally
       tally.is_doubted = marks[k]
       result.add tally
-    if judgements < limit: result.add tallies_prior.filterIt(it.kind == kind)
 
-  # Add prior of each kind that no row names, as its rows hold no judgement.
+    # Read prior of kind where it and rows fit window together.
+    let prior = tallies_prior.filterIt(it.kind == kind)
+    if first == 0 and judgements + prior.judgementsPrior <= limit: result.add prior
+
+  # Read prior of each kind that no row names, where it fits window alone.
+  var kinds_prior: seq[string]
   for tally in tallies_prior:
-    if tally.kind notin by_kind: result.add tally
+    if tally.kind notin by_kind and tally.kind notin kinds_prior: kinds_prior.add tally.kind
+  for kind in kinds_prior:
+    let prior = tallies_prior.filterIt(it.kind == kind)
+    if prior.judgementsPrior <= limit: result.add prior
 
 
 func toBand(sum: Tally, low, high: int): Band =
