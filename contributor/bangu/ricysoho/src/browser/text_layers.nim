@@ -5156,6 +5156,9 @@ proc caretHeld(top: float) =
   ##   .i ba lo nu pixra kei lo pagbu poi jibni cu se pixra
   ##   .i ri cenba le ni ganra be le selci'a
   ##   .i ku'i `ResizeObserver` cu xruti le linji pu lo nu le skami cu pixra to `held` toi
+  ##   .i va'o lo nu le korbi na zvati le se viska kei ti jgari no da
+  ##   .i ki'u bo pa nu cenba poi darno le se viska cu muvdu no se viska
+  if top.isNaN or top < 0 or top >= heightView(): return
   (TOP_HELD, TIME_HELD_END) = (top, now() + TIME_HELD)
   caretReturned(top)
 
@@ -5367,6 +5370,8 @@ proc jobShown(added: seq[JsObject], waiting: int) =
   ##   .i ku'i va'o lo drata fasnu ku le papri cu pixra le se tcidu be ro ju'agri ta'i `took`
   ##   .i ti sutra pluta ca ro pagbu be lo se spuda
   ##   .i le temci cu zenba ta'i le klani be lo ju'agri .e lo valsi .e lo linji pe le selci'a
+  ##   .i ro pixra pe ti cu jgari le linji pe le korbi to `#1489D5 c` toi
+  ##   .i ki'u bo pa pagbu poi klama ba le temci pe `TIME_HELD` cu muvdu no linji pe le korbi
   IS_JOB_PENDING = false
   let view = DRAWING
   if view.isNil or IS_COMPOSING or IS_DRAW_PENDING or view.is_whole or
@@ -5404,12 +5409,14 @@ proc jobShown(added: seq[JsObject], waiting: int) =
       (model.rows, model.nodes, model.sentences) = (rows, nodes, sentences)
   # pa pagbu poi le papri cu basti no ju'agri be ke'a cu cenba le selci'a be fi `NIF` po'o
   #   .i se ki'u bo le tricu cu se pixra ca ri
+  let top = caretTop(EDITOR)
   if shown.len == 0:
     CURRENT.drawnAround(none((int, int, bool)))
     structured()
   elif view.paragraphsShown(units_old, shown, ats, removed):
     CURRENT.drawnAround(none((int, int, bool)))
   else: drawn(CURRENT, selectionOffsets())
+  caretHeld(top)
   if IS_NIF_WANTED and waiting == 0 and nif.lengthUnits > 0:
     IS_NIF_WANTED = false
     copied(nif, Caption.CopyNif)
