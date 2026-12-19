@@ -1216,7 +1216,13 @@ again.** The share of the page is the sum of its rows, and the share of the brow
 the frame. A message that the frame posts as its callback ends times the main-thread rendering of
 the browser, as `render`. Where the browser reports long tasks, `tasks` is the time of each task of
 50 ms or more that starts inside the frame. `script` is the time of the scripts of 5 ms or more that
-long animation frames name there.
+long animation frames name there. The largest of them shows by its name and own time, as
+`pointerdown 26.1`.
+
+The name is the event of a listener, the call that scheduled a callback, or else the kind of script,
+as `resolve-promise`. A script of another window on the same thread takes that window first, as
+`ancestor setTimeout`. Expected: a script of the host page of an artifact reads so. No check here
+runs the page inside such a host.
 
 So a collection or a task of the browser reads as `tasks` without `script`. A long task spans one
 task, so a wait between two tasks never reads as `tasks`. The task that holds the start of a frame
@@ -1249,17 +1255,29 @@ Each of four mutations fails one check. Two attribute a task to each slot that i
 the whole slot as `tasks`. Two land nothing in the open slot, or drop the queued entries on hide.
 
 A live timer entry came after its slot closed in each of 8 runs, so a synthetic check hands entries
-to the open slot. A synthetic check also reads the line without `tasks`, with `tasks <50`, and with
-both figures.
+to the open slot. A synthetic check also reads the line without `tasks`, with `tasks <50`, with both
+figures, and with the name of the largest script.
 
-**On one Android phone, the frame after a drag ends holds 20 to 150 ms that no reading names.**
+A real press, whose listener holds the thread for 120 ms, reads `pointerdown` 120.0 and 120.1 as the
+largest script, in 2 runs. The timer reads `setTimeout`, and the frame callback reads
+`FrameRequestCallback`. A synthetic check names each kind of invoker in the strings of Chromium 153.
+With the name of the last script in place of the largest, that check fails.
+
+**On one Android phone, a slow frame holds 20 to 150 ms that the rows of the page do not time.**
 Measured on 2026-12-18 at `73c713be`, through the panel, in the Claude app and in Chrome. The four
 such frames read 33.9, 40.3, 49.7 and 155.6 ms. The code of the page took 1.1 to 9.9 ms of each, and
 `render` 0.7 to 1.2 ms. The frame kept its delay at a fixed refresh rate of 60 Hz, and in Chrome in
 place of the app.
 
-A build with 2 undo steps still read 40.3 ms in the app. Which of the main thread or a wait holds
-the rest is open. `tasks` can tell the two apart only for a frame over 50 ms, as that of 155.6 ms.
+A build with 2 undo steps still read 40.3 ms in the app. At `0b238206` a frame of 55.9 ms read
+17.3 ms of the page and 38.6 ms of the browser, all of it as `render`. Of that, `tasks` read `<50`
+and `script` 29.0 ms. So scripts outside the callback of the frame held its main thread, and no wait
+on the display did.
+
+Which script it was is open, and the name in the line answers it on the next reading. In this
+container, on the same demo of 5,038 objects at 4 times slowdown, a touch `pointerdown` picks in 3.5
+to 36 ms. A release that ends a construction took 29.5 ms there, and one after a camera drag 2.5 ms
+at most.
 
 ## PGA share
 
@@ -5108,8 +5126,8 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - A camera move is not undoable on its own.
 - A cut can hold a comet, and rail ends that recede faster than it flip its head (Marker pulse).
 - Neither catalogue is checked against its archive by any tool.
-- On one Android phone, the frame after a drag ends holds 20 to 150 ms that no reading names yet.
-  This container cannot see it (Diagnostics).
+- On one Android phone, a slow frame holds 20 to 150 ms that the rows of the page do not time.
+  The line names its largest script, and this container cannot see it (Diagnostics).
 - The conformal metric (`IS_CONFORMAL`) is unfinished in the library, and this build is rigid 4D.
 - The pinned library copies a set at each `+` on JS, and its products take only the full
   multivector (Dependencies and vendoring).
