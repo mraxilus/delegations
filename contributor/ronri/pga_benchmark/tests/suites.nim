@@ -19,7 +19,8 @@ import ../src/pga_benchmark/[
   measurements, model, notes, proposals, report, trace,
 ]
 import ../src/pga_benchmark/pages/[
-  completion, docket, evaluation, home, layers, listing, proposal, render, search, shell,
+  chains, completion, docket, evaluation, home, hops, layers, listing, proposal, render, search,
+  shell,
 ]
 from ../src/pga_benchmark/evaluations {.all.} import
   algebrasEvaluated, buildCosts, Candidate, checkClaims, compareNan, compileCost, CostBuild,
@@ -5011,6 +5012,122 @@ suiteInProc "Internal: Library map":
     check named.countIt(it == "map-box-origin") == 2
     check named.countIt(it == "map-box-reverse-anti") == 1  # tilde under reverse
     check named.countIt(it == "map-box-reverse") == 0
+
+
+
+suiteInProc "Internal: Chains":
+  const map = staticRead("../pages/derivation-map.svg")  ## Read library map chains walk.
+
+
+  test "chain walks main lines alone, up and down, and through cell to box it names":
+    const fixture = "<g data-ids=\"wedge\"><rect class=\"fixed\" id=\"map-box-a\" x=\"0\" " &
+      "y=\"0\" width=\"50\" height=\"20\"/><text>a</text></g>\n" &
+      "<g data-ids=\"dot\"><rect class=\"fixed\" id=\"map-box-b\" x=\"0\" y=\"100\" " &
+      "width=\"50\" height=\"20\"/><text>b</text></g>\n" &
+      "<g data-ids=\"norm\"><rect class=\"fixed\" id=\"map-box-c\" x=\"0\" y=\"200\" " &
+      "width=\"50\" height=\"20\"/><text>c</text></g>\n" &
+      "<g data-ids=\"meet\"><rect class=\"fixed\" id=\"map-box-d\" x=\"200\" y=\"0\" " &
+      "width=\"50\" height=\"20\"/><text>d</text></g>\n" &
+      "<g data-ids=\"join\"><rect class=\"fixed\" id=\"map-box-e\" x=\"0\" y=\"400\" " &
+      "width=\"50\" height=\"20\"/><text>e</text></g>\n" &
+      "<rect class=\"cell fixed\" data-box=\"map-box-a\" x=\"100\" y=\"300\" " &
+      "width=\"30\" height=\"22\"/><text>a</text>\n" &
+      "<g class=\"route\"><path class=\"edge\" d=\"M25 20L25 100\"/></g>\n" &
+      "<g class=\"route intended\"><path class=\"edge\" d=\"M25 120L25 200\"/></g>\n" &
+      "<g class=\"route tested\" data-test=\"t\"><path class=\"edge\" " &
+      "d=\"M225 20L225 150L40 150L40 200\"/></g>\n" &
+      "<g class=\"route faded\"><path class=\"edge\" d=\"M25 220L25 400\"/></g>\n" &
+      "<g class=\"route\"><path class=\"edge\" d=\"M115 322L115 360L40 360L40 400\"/></g>\n"
+      ## Hold line of each kind: taken a to b, intended b to c, tested d to c, faded c to e.
+      ##   Taken line runs from cell of a into e too.
+    let links = links(fixture)
+    check links.mapIt((it.box_from, it.box_into)) == @[("map-box-a", "map-box-b"),
+        ("map-box-b", "map-box-c"), ("map-box-a", "map-box-e")]  # tested and faded stay out
+    check links.mapIt(it.cell) == @[none(int), none(int), some(0)]  # last leaves cell
+    check chain(links, "map-box-c") == @[(id: "map-box-b", hop: -1), (id: "map-box-a", hop: -2)]
+    check chain(links, "map-box-a") == @[(id: "map-box-b", hop: 1), (id: "map-box-e", hop: 1),
+        (id: "map-box-c", hop: 2)]
+    check chain(links, "map-box-e") == @[(id: "map-box-a", hop: -1)]  # faded line from c out
+    check chain(links, "map-box-d").len == 0  # tested line alone
+
+
+  test "each member of chain holds selection in its own chain, at hop negated":
+    let
+      links = links(map)
+      ids = frames(map).mapIt(it.id)
+    var pairs = 0
+    for id in ids:
+      for member in chain(links, id):
+        check (id: id, hop: -member.hop) in chain(links, member.id)
+        pairs += 1
+    check pairs == 1132  # every pair of box and member, over 63 boxes
+    check ids.mapIt(chain(links, it).len).max + 1 == 61  # longest chain, selection with it
+    check ids.mapIt(chain(links, it).mapIt(abs(it.hop))).concat.max == 7  # deepest hop
+
+
+  test "each member stands one hop past member nearer selection, along line that lights":
+    let links = links(map)
+    for id in frames(map).mapIt(it.id):
+      var hops = chain(links, id).mapIt((it.id, it.hop)).toTable
+      hops[id] = 0
+      for member in chain(links, id):
+        let nearer = member.hop - sgn(member.hop)  # hop of box one line toward selection
+        var count = 0
+        for link in links:
+          let (near, far) =
+            if member.hop < 0: (link.box_into, link.box_from) else: (link.box_from, link.box_into)
+          if far != member.id or hops.getOrDefault(near, int.high) != nearer: continue
+          count += 1
+          check isLit(hops[link.box_from], hops[link.box_into])
+        check count > 0
+
+
+  test "geometric product needs ten boxes over four hops, and feeds fourteen over three":
+    let
+      members = chain(links(map), "map-box-wedge-dot")
+      hops = members.mapIt(it.hop)
+    check members.countIt(it.hop < 0) == 10 and members.countIt(it.hop > 0) == 14
+    check hops.min == -4 and hops.max == 3
+
+
+  test "page carries chain of each box, and dropping what build writes gives map back":
+
+    func unchained(svg: string): string =
+      ## Drop each attribute `svgChained` writes, so map reads as committed.
+      result = svg
+      for name in ["data-hops", "data-name", "data-block", "data-from", "data-into", "data-cell",
+          "id=\"map-cell"]:
+        let opening = " " & (if '"' in name: name else: name & "=\"")
+        var at = result.find(opening)
+        while at >= 0:
+          let ending = result.find('"', at + opening.len)
+          result.delete(at..ending)
+          at = result.find(opening, at)
+
+    let
+      chained = svgChained(map)
+      links = links(map)
+    check chained.unchained == map
+    for box in frames(chained):
+      let
+        tag = chained[box.place..chained.find('>', box.place)]
+        opening = tag.find("data-hops=\"") + "data-hops=\"".len
+        members = toMembers(tag[opening..<tag.find('"', opening)])
+      check members.sortedByIt(it.id) == chain(links, box.id).sortedByIt(it.id)
+      check members.mapIt(it.hop) == members.mapIt(it.hop).sorted  # by hop first
+    check chained.count(" data-from=\"") == 117  # each main line
+    check chained.count(" data-cell=\"map-cell-") == 75  # each main line that leaves cell
+    check frames(chained).filterIt(it.id == "map-box-metric").mapIt(it.name) == @["𝖌"]
+      # table alone takes title after its group
+
+
+  test "walker names hop by its block, or by count of blocks, and arrow by side":
+    check label(3, ["Interior products"]) == "3 in Interior products"
+    check label(21, ["Bases", "Metric", "Parts"]) == "21 in 3 blocks"
+    check [arrow(-2), arrow(0), arrow(1)] == ["↑2", "this", "↓1"]
+    check toMembers("").len == 0
+    let members = chain(links(map), "map-box-wedge-dot")
+    check toMembers(toAttribute(members)) == members  # round trip
 
 
 
