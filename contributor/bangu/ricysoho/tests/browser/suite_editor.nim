@@ -1624,7 +1624,7 @@ proc caretDrawn(editor: JsObject, text_held: string,
   ##   .i pa nu ciska zo .i cu fendi pa jufra gi'e cenba le ni gapru be ro linji be le pagbu
   ##   .i `top_scrolled` cu jdice le stuzi be le se viska pu lo nu ciska
   ##   .i le pamoi se dunda cu du le gapru pu lo nu pixra
-  ##   .i le remoi se dunda cu du le gapru ba lo nu pixra
+  ##   .i le remoi se dunda cu du le traji ni le gapru cu muvdu ca pa pixra ba lo nu ciska
   ##   .i le cimoi se dunda cu jdice lo du'u le papri cu pixra le pagbu be le korbi
   drawn(cstring(text_held).toModel(true), none((int, int, bool)))
   scrolledTo(0)
@@ -1639,11 +1639,15 @@ proc caretDrawn(editor: JsObject, text_held: string,
   let unit_typed = unitCaret()
   editor.inputted("insertText", " .i")
   let top_typed = caretTop()
+  var moved_most = 0.0
   for k in 0..<WAIT_MOST:
     if not isAsking(): break
     await nextFrame()
-  for k in 0..<FRAMES_STILL: await nextFrame()
-  return (top_typed, caretTop(), unitCaret() != unit_typed)
+    moved_most = max(moved_most, abs(caretTop() - top_typed))
+  for k in 0..<FRAMES_STILL:
+    await nextFrame()
+    moved_most = max(moved_most, abs(caretTop() - top_typed))
+  return (top_typed, moved_most, unitCaret() != unit_typed)
 
 
 proc settledFramed(frame: JsObject) {.async.} =
@@ -3871,21 +3875,21 @@ proc runSuite() {.async.} =
     let
       text_held = paragraphsLong()[0] & "\n\n" & TEXT_SPLIT_BEFORE & TEXT_SPLIT_AFTER & "\n\n" &
           paragraphsLong()[1..^1].join("\n\n")
-      (top_typed, top_drawn, is_drawn) = await editor.caretDrawn(text_held,
+      (top_typed, moved_most, is_drawn) = await editor.caretDrawn(text_held,
           proc(): float = topScrolled() + caretTop() - heightShown() / 2)
     expectThat is_drawn, "read of key draws unit of caret"
-    expectThat abs(top_drawn - top_typed) <= 0.5, "line of caret keeps its place when bars " &
-        "draw; got top `" & $top_typed & "` before and `" & $top_drawn & "` after"
+    expectThat moved_most <= 0.5, "line of caret keeps its place in each frame while bars " &
+        "draw; got move of `" & $moved_most & "` px from top `" & $top_typed & "`"
   scrolledTo(0)
   await settled()
-  ended "Bars that draw after keys keep line of caret in its place on screen"
+  ended "Bars that draw after keys keep line of caret in its place on screen in each frame"
 
   # le linji pe le korbi cu stali ji'a ca lo nu le papri cu zvati le fanmo be vo'a
   #   .i le selci'a cu fanmo pu le fanmo be le pamoi se viska
   #   .i se ki'u bo le papri cu ka'e muvdu va'o lo nu jmina lo kunti stuzi po'o
   block:
     let
-      (top_typed, top_drawn, is_drawn) = await editor.caretDrawn(
+      (top_typed, moved_most, is_drawn) = await editor.caretDrawn(
           TEXT_SPLIT_BEFORE & TEXT_SPLIT_AFTER, proc(): float = heightPage())
       bottom_text = editor.getBoundingClientRect().bottom.to(float) + topScrolled()
     expectThat bottom_text < heightShown(), "text ends inside first view; got bottom `" &
@@ -3893,8 +3897,8 @@ proc runSuite() {.async.} =
     expectThat top_typed >= 0 and top_typed < heightShown(), "line of caret stands in view " &
         "before bars draw; got top `" & $top_typed & "`"
     expectThat is_drawn, "read of key draws unit of caret"
-    expectThat abs(top_drawn - top_typed) <= 0.5, "line of caret keeps its place when bars " &
-        "draw; got top `" & $top_typed & "` before and `" & $top_drawn & "` after"
+    expectThat moved_most <= 0.5, "line of caret keeps its place in each frame while bars " &
+        "draw; got move of `" & $moved_most & "` px from top `" & $top_typed & "`"
   scrolledTo(0)
   await settled()
   ended "Bars that draw after keys keep line of caret at end of page"
