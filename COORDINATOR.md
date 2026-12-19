@@ -417,7 +417,7 @@ the places below. You add one marker of your own, 🆕.
 | ⏳ | a delegate that works, and reports on its own | delegate states |
 | ⏸️ | set aside until a time or an event, as your next read | delegate states, acts and notes |
 | ⚠️ | waits on a ruling of the Architect | head line, groups, delegate states |
-| ⛔ | halted until another acts, as with a merge | head line, groups, delegate states |
+| ⛔ | halted until a merge or another party acts | head line, groups, delegate states |
 | ❌ | an error, as a red `main` or a failed turn of a delegate | head line, delegate states |
 | ⬜ | a project that no delegate holds yet | delegate states |
 | 🚫 | not used, since you state no claim | none |
