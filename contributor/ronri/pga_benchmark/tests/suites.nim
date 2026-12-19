@@ -5478,6 +5478,69 @@ suiteInProc "Internal: Render":
       # Found on Proposals page (#1481): corner into P10 stood open where its lines met.
 
 
+  test "control fixture expects box covered and box astray, and its map ends page with walker":
+    let
+      walks = walks(parseJson(fixture))
+      body = bodyControl(
+        cards(parseJson(fixture)), boxes(parseJson(fixture)), picks(parseJson(fixture)), walks,
+        walker = "<script>/* walker */</script>",
+      )
+      expected = walkedExpected(walks)
+    for fault in ["outside", "wrong"]:
+      check expected.anyIt(it[1] == fault)  # control proves each fault read
+    check walks.anyIt(not (it.is_covered or it.is_astray))
+      # one box raises nothing, so read that raises every box raises it too
+    check body.count("<svg class=\"map\"") == 1 and "top: 6000px\">" in body
+      # one map, below scrolling box at 4000 px, so its foot ends page
+    check body.count("<script>/* walker */</script>") == 1  # walker runs on control as on page
+    for walk in walks:
+      check ("<rect id=\"" & walk.id & "\"") in body  # each box on map, by id
+      check expected.contains(("rect#" & walk.id, "outside")) == walk.is_covered
+      check expected.contains(("rect#" & walk.id, "wrong")) == walk.is_astray
+    check "<rect id=\"covered\" x=\"10\" y=\"370\" width=\"100\" height=\"20\"" in body
+      # covered box ends 10 px above foot of 400 px map, under 56 px walker at any scroll
+    check "<rect id=\"shown\" x=\"10\" y=\"10\" width=\"100\" height=\"20\" " &
+        "data-hops=\"covered:1\" data-name=\"shown\" data-block=\"Control\"/>" in body
+      # plain box at top, chained to covered one a hop down
+    check "data-hops=\"covered:1\" data-name=\"astray\" data-block=\"Control\" " &
+        "data-box=\"shown\"/>" in body
+      # astray box carries chain of shown, and names it as cell does, so tap rings shown
+    let plain = bodyControl(
+      cards(parseJson(fixture)), boxes(parseJson(fixture)), picks(parseJson(fixture)))
+    check "<svg" notin plain and "<script>" notin plain  # no boxes of map, no map nor script
+
+
+  test "walked control fault absent at one width is blind there, and one nobody expects is finding":
+    let
+      expected = @[("rect#covered", "outside"), ("rect#astray", "wrong")]
+      once = %*{"control": [
+        {"element": "rect#covered", "tap": "select", "width": 1201, "outside": 56, "wrong": 0},
+        {"element": "rect#covered", "tap": "down", "width": 320, "outside": 56, "wrong": 0},
+        {"element": "rect#astray", "tap": "select", "width": 1201, "outside": 0, "wrong": 1},
+        {"element": "rect#astray", "tap": "select", "width": 320, "outside": 0, "wrong": 1}]}
+      blind = checkWalked(once, expected, [1201, 320], "control", "h")
+    check blind.len == 0  # each fault at each width, whatever tap raised it
+    let skipped = checkWalked(once, expected, [1201, 320, 861], "control", "h")
+    check skipped.len == 2 and skipped.allIt("Check is blind at `861 px`" in it.message)
+      # width read missed raises each fault blind there
+    let page = %*{"progress": [
+      {"element": "rect#map-box-wedge", "tap": "down", "width": 320, "outside": 31, "wrong": 0},
+      {"element": "rect#map-box-dot", "tap": "name", "width": 1201, "outside": 0, "wrong": 1}]}
+    check checkWalked(page, [], [320], "control", "h").mapIt(it.render) == @[
+      "h/progress.html:0: rect#map-box-wedge `down`: Tap on walker leaves box of map outside " &
+          "room above walker; got `31 px` at `320 px` wide.",
+      "h/progress.html:0: rect#map-box-dot `name`: Tap on map or walker rings other box than " &
+          "one tapped, or `Escape` leaves it; got `1` taps at `1201 px` wide.",
+      "h/control.html:0: Control expects no fault of box of map, so walk check proves nothing; " &
+          "got `0` expected.",
+    ]  # page faults named by box and tap, and vacuous control refused
+    let shown = %*{"control": [
+      {"element": "rect#shown", "tap": "up", "width": 320, "outside": 12, "wrong": 0},
+      {"element": "rect#covered", "tap": "select", "width": 320, "outside": 56, "wrong": 0}]}
+    check checkWalked(shown, [("rect#covered", "outside")], [320], "control", "h").len == 1
+      # fault on box control does not expect is finding, beside one it does
+
+
   test "picked control fault absent at one width is blind there, and one nobody expects is finding":
     let
       expected = @[("label#scrolling.node", "scrolled"), ("label#hiding.node", "missing")]
@@ -5525,19 +5588,19 @@ suiteInProc "Internal: Render":
   test "harness reads control of layout for layout alone, and of font faces for text alone":
     let pages = ["h/docket.html", "h/home.html"]
     check argumentsHarness(
-      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json",
+      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
       "h/control_render.html", [861, 320], pages, some("f/control.html"),
     ) == @[
-      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "--widths", "861,320",
-      "--widths-picked", "861,320", "h/docket.html", "h/home.html",
+      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
+      "--widths", "861,320", "--widths-picked", "861,320", "h/docket.html", "h/home.html",
       "--layout-only", "h/control_render.html", "--text-only", "f/control.html",
     ]  # each page read for both, control of layout never for text, so out of `written.json`
     check argumentsHarness(
-      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json",
+      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
       "h/control_render.html", [320], pages, none(string),
     ) == @[
-      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "--widths", "320",
-      "--widths-picked", "320", "h/docket.html", "h/home.html", "--layout-only",
+      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
+      "--widths", "320", "--widths-picked", "320", "h/docket.html", "h/home.html", "--layout-only",
       "h/control_render.html",
     ]  # no control page of font faces, so `written.json` holds pages alone
 
@@ -5647,7 +5710,8 @@ suiteInProc "Internal: Driver":
     let
       start = verbs.find("proc renderedChecked(")
       body = verbs[start..<verbs.find("\n\n\n", start)]
-    check "PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, path_control, widths," in body
+    check "PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, path_control," in
+        body
       # arguments of `argumentsHarness`, held by `Internal: Render`
     check "widths = widthsNarrowest(text_shell)" in body  # widths come from shell pages ship
     check "checkCrowded(readDocument(PATH_CROWDED)" in body  # judge reads file harness writes
@@ -5655,6 +5719,10 @@ suiteInProc "Internal: Driver":
       # judge reads clipped file, held to control at each width harness read
     check "readDocument(PATH_PICKED), pickedExpected(picks), widthsPicked(widths)," in body
       # judge reads picked file, held to control at each width harness clicked
+    check "readDocument(PATH_WALKED), walkedExpected(walks), widthsPicked(widths)," in body
+      # judge reads walked file, held to control at each width harness tapped
+    check "bodyControl(cards, boxes, picks, walks, htmlWalker(compileScript(ENTRY_WALKER)))," in
+        body  # control runs style and script Progress page runs
     check "checkWritten(readDocument(PATH_WRITTEN)" in body  # and holds file it writes for koch
 
 

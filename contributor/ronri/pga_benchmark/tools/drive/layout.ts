@@ -47,6 +47,19 @@
 //     lines, centred where their axes meet. Crossing inside both pieces is no joint.
 //     Cost: read takes box of each piece, not dashes it paints, so dashed corner that starts on
 //       gap reads covered.
+//   Walker of library map is `#walker` of Progress page (`walker.nim`), at foot of view. Read sets
+//     each width driver names for it, at height of phone, `HEIGHT_WALK`. It taps each box with
+//     chain, `rect[data-hops]`, scrolled to foot of view first. It then walks up to first hop,
+//     opens names, taps each name of each hop, and walks down to last hop.
+//     After each tap it keeps box ringed as target where it stands outside room by more than
+//       `SLACK_SCROLL`. Room is view above walker, inside map's scroll box. It also keeps tap on
+//       box or name that rings other box than one tapped, and box whose `Escape` leaves chain
+//       shown. It names box tapped or named where there is one, else box ringed, as `rect#<id>`.
+//     Architect found taps of mock-up left box under walker, on #1514. So view shows box each
+//       tap goes to.
+//     Read asks for less motion, so each scroll lands at once, and taps run in page without
+//       waits. Cost: smooth scroll goes unread; it ends where scroll at once lands.
+//     Read keeps one entry for each box, kind of tap and width, with most it stood outside.
 
 import type { Page } from '@playwright/test';
 
@@ -81,6 +94,10 @@ const HEIGHT_READ = 900;
 /** CSS pixels from inner corner of card where click lands, past border and radius of corner. */
 const INSET_CLICK = 6;
 
+/** Height of viewport while walker is read, in CSS pixels: view of phone, iPhone 13, where room
+ *  above walker is least. */
+const HEIGHT_WALK = 664;
+
 /** One pair of blocks of card that stand closer than `GAP_MIN`. */
 export interface Crowded {
   element: string;
@@ -114,6 +131,16 @@ export interface Picked {
   adrift: number;
   notched: number;
   stacked: number;
+}
+
+/** One box walker of library map rings outside room above walker, or in place of box tapped, or
+ *  leaves shown after `Escape`, at one width, for one kind of tap. */
+export interface Walked {
+  element: string;
+  tap: string;
+  width: number;
+  outside: number;
+  wrong: number;
 }
 
 /** Read every pair of blocks of card that stand closer than `GAP_MIN`, on each tab of page. */
@@ -469,4 +496,91 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
   });
   if (viewport !== null) await page.setViewportSize(viewport);
   return picked;
+}
+
+
+/** Tap each box of library map and each control of its walker, at each width, and say each tap
+ *  whose box ends outside room above walker, or is other box than one tapped for. */
+export async function readWalked(page: Page, widths: number[]): Promise<Walked[]> {
+  const has_walker = await page.evaluate(() =>
+    document.querySelector('svg.map rect[data-hops]') !== null);
+  if (!has_walker) return [];
+  const viewport = page.viewportSize();
+  const walked = new Map<string, Walked>();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: HEIGHT_WALK });
+    const read = await page.evaluate(([width_read, slack]) => {
+      const svg = document.querySelector('svg.map');
+      const walker = document.getElementById('walker');
+      if (svg === null || walker === null) {
+        throw new Error('Page with chains draws walker; got none.');
+      }
+      const found: { element: string; tap: string; outside: number; wrong: number }[] = [];
+      const arrow = (act: string): HTMLButtonElement | null =>
+        walker.querySelector(`button[data-act="${act}"]`);
+
+      // Judge box walker rings as target: where it stands against room, and whether tap named it.
+      const judge = (tap: string, named?: string): void => {
+        const target = svg.querySelector('rect.chain-target');
+        const wrong = target === null || (named !== undefined && target.id !== named) ? 1 : 0;
+        let outside = 0;
+        if (target !== null) {
+          const box = target.getBoundingClientRect();
+          const bar = walker.hidden ? innerHeight : walker.getBoundingClientRect().top;
+          const holder = target.closest('.figure-art');
+          const art = holder === null ? { left: 0, right: innerWidth } :
+            holder.getBoundingClientRect();
+          outside = Math.max(0, -box.top, box.bottom - bar, Math.max(0, art.left) - box.left,
+            box.right - Math.min(innerWidth, art.right));
+        }
+        if (outside > slack || wrong > 0) {
+          const element = `rect#${named ?? target?.id ?? ''}`;
+          found.push({ element, tap, outside: Math.round(outside), wrong });
+        }
+      };
+
+      // Tap each box from foot of view, then walk its chain: up, names of each hop, down.
+      for (const box of svg.querySelectorAll('rect[data-hops]')) {
+        box.scrollIntoView({ block: 'end', inline: 'nearest' });
+        box.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        judge('select', box.id);
+        while (arrow('up')?.disabled === false) {
+          arrow('up')?.click();
+          judge('up');
+        }
+        walker.querySelector<HTMLElement>('.walker-label')?.click();
+        judge('open');
+        for (;;) {
+          for (const name of walker.querySelectorAll<HTMLElement>('.walker-name')) {
+            name.click();
+            judge('name', name.dataset.box);
+          }
+          if (arrow('down')?.disabled !== false) break;
+          arrow('down')?.click();
+          judge('down');
+        }
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        if (!walker.hidden || svg.classList.contains('chain-shown')) {
+          found.push({ element: `rect#${box.id}`, tap: 'clear', outside: 0, wrong: 1 });
+        }
+      }
+      window.scrollTo(0, 0);
+      return found.map((entry) => ({ ...entry, width: width_read }));
+    }, [width, SLACK_SCROLL] as [number, number]);
+
+    // Keep one entry for each box, kind of tap and width, with most it stood outside.
+    for (const entry of read) {
+      const key = `${entry.element} ${entry.tap} ${entry.width}`;
+      const kept = walked.get(key);
+      walked.set(key, kept === undefined ? entry : {
+        ...kept,
+        outside: Math.max(kept.outside, entry.outside),
+        wrong: Math.max(kept.wrong, entry.wrong),
+      });
+    }
+  }
+  await page.emulateMedia({ reducedMotion: null });
+  if (viewport !== null) await page.setViewportSize(viewport);
+  return [...walked.values()];
 }
