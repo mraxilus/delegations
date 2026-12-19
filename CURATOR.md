@@ -588,7 +588,7 @@ pull request. So re-read the whole list whenever a check is added or an API is f
 left there after it became checkable is the one that teaches the skimming.
 
 A Claude Code hook is such a way. `.claude/settings.json` names the events. Each hook calls
-one `koch hook` verb and holds no rule of its own, so the rule lives in the audit once. A hook
+one `koch hook` verb and holds no rule of its own, so the rule lives in koch once. A hook
 reaches only Claude Code, and only where it holds this repository alone, so CI stays the gate
 and the hook shortens the loop. A hook has a suite, as every check has.
 
