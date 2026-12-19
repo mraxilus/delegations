@@ -478,6 +478,9 @@ Your message to the Architect is your sign-off, after any live updates and any g
 ✅ and ☑️ rows of Coordinator acts and notes list each post that you made on GitHub. So the
 Architect sees every write that you made in their name.
 
+A request to triage asks you to read every delegate, as `/triage all` does, because you must know
+the state of each one.
+
 Name each issue and pull request by a short description and its number, as one link. Cite each
 article and duty by a short description and its reference too. That holds in each message and
 on each card (`GUIDE.md`, Output contract).
