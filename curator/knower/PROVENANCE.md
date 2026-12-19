@@ -34,9 +34,11 @@ needs no requirement and no lock.
 - Choice: `rulingsIn` stays in `hooks.nim`, and `Pick`, which it fills, lives in the log of claims.
   It reads the decisions of a sign-off, and shares its read of a name of a decision with the hook
   `prompt`. So a move would split one grammar across two projects.
-- Choice: the sign-off of `hooks.nim` reads cells, values and bounds of `blocks.nim`, as `cellsRow`,
-  `BOLD` and `DIGITS_NUMBER`, so each stands once. Its working line reads the estimates of time of
-  a block there too (`checkWorking`).
+- Choice: the sign-off of `hooks.nim` reads the bound `DIGITS_NUMBER` of `blocks.nim`, so it stands
+  once. Its working line reads the estimates of time of a block there too (`checkWorking`).
+- Choice: `cellsRow`, `collapsed` and `BOLD` read Markdown, so they live in `markdown.nim` of audit,
+  beside `isRowSeparator`. Rejected: `blocks.nim`, which would make the sign-off read Markdown
+  through the parse of blocks.
 - Rejected: a move of the other modules of audit that knower reads, as `checks.nim` and
   `tree.nim`. It would take most of the checker into knower.
 - Cost: a change to audit runs the suites of knower, and a change to knower runs those of audit
