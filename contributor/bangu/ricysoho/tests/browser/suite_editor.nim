@@ -310,8 +310,6 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo traji ni jbini be pa se katna cmene .e le fanmo be le se ciska to `px` toi
     ##   .i pa cmene cu se katna bu'u pa lerfu .e pa kunti lerfu pu le fanmo
   FRAMES_STILL = 3  ## lo klani be lo pixra poi le korbi cu na muvdu ze'a ke'a
-  PAUSE_TYPED = 1000
-    ## lo temci poi pa batke cu denpa ke'a pu lo nu pixra le linji to `ms` .e `#1489D4 a` toi
   TEXT_SPLIT_BEFORE = "mi djica lo nu"
     ## le pamoi pagbu be pa jufra poi pa nu ciska zo .i ba ri cu fendi ke'a
   TEXT_SPLIT_AFTER = " do klama lo zarci .i mi klama le zarci"
@@ -595,6 +593,10 @@ proc caretTop(): float {.importjs: "(function() { var s = getSelection(); " &
     "if (!s.rangeCount) return NaN; var r = s.getRangeAt(0); var rs = r.getClientRects(); " &
     "return rs.length ? rs[0].top : r.getBoundingClientRect().top; })()".}
   ## le stuzi be le gapru be le korbi ne'i le se viska
+proc unitCaret(): JsObject {.importjs: "(function() { var s = getSelection(); " &
+    "if (!s.rangeCount) return null; var n = s.anchorNode; " &
+    "return (n.nodeType === 1 ? n : n.parentElement).closest('.unit'); })()".}
+  ## le pagbu poi le korbi cu zvati ke'a .a `null`
 proc unitsOffShown(): int {.importjs: "(function() { var h = innerHeight, n = 0; " &
   "document.querySelectorAll('.flow .unit.off').forEach(function(u) { " &
   "var r = u.getBoundingClientRect(); if (r.bottom > 0 && r.top < h) n++; }); return n; })()".}
@@ -1601,6 +1603,34 @@ proc loadsStilled() {.async.} =
     if on == last: inc same else: (last, same) = (on, 0)
     if same >= FRAMES_LOADS_STILL: return
     await nextFrame()
+
+
+proc caretDrawn(editor: JsObject, text_held: string,
+    top_scrolled: proc(): float): Future[(float, float, bool)] {.async.} =
+  ## ciska zo .i ba `TEXT_SPLIT_BEFORE` ne'i `text_held` gi'e jarco le gapru be le korbi
+  ##   .i pa nu ciska zo .i cu fendi pa jufra gi'e cenba le ni gapru be ro linji be le pagbu
+  ##   .i `top_scrolled` cu jdice le stuzi be le se viska pu lo nu ciska
+  ##   .i le pamoi se dunda cu du le gapru pu lo nu pixra
+  ##   .i le remoi se dunda cu du le gapru ba lo nu pixra
+  ##   .i le cimoi se dunda cu jdice lo du'u le papri cu pixra le pagbu be le korbi
+  drawn(cstring(text_held).toModel(true), none((int, int, bool)))
+  scrolledTo(0)
+  await settled()
+  await loadsStilled()
+  editor.focused
+  let at_held = ($current().text).find(TEXT_SPLIT_BEFORE & TEXT_SPLIT_AFTER) +
+      TEXT_SPLIT_BEFORE.len
+  selected(at_held, at_held)
+  scrolledTo(top_scrolled())
+  await loadsStilled()
+  let unit_typed = unitCaret()
+  editor.inputted("insertText", " .i")
+  let top_typed = caretTop()
+  for k in 0..<WAIT_MOST:
+    if not isAsking(): break
+    await nextFrame()
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  return (top_typed, caretTop(), unitCaret() != unit_typed)
 
 
 proc settledFramed(frame: JsObject) {.async.} =
@@ -3740,7 +3770,7 @@ proc runSuite() {.async.} =
   scrolledTo(0)
   ended "Text far from view keeps its words but no bars, and its bars come as view nears it"
 
-  # pa nu denpa ba lo nu ciska cu pixra ro pagbu poi cenba po'o
+  # pa nu pixra ba lo nu ciska cu pixra ro pagbu poi cenba po'o
   #   .i ro drata pagbu cu stali le dacti be vo'a
   #   .i ro pagbu poi se pixra cu mintu le pixra be le mintu se tcidu ta'i pa nu pixra ro da
   await loadsSettled()
@@ -3754,11 +3784,11 @@ proc runSuite() {.async.} =
   selected(at_typed, at_typed)
   editor.inputted("insertText", "y")
   drawnPending()
-  expectThat unitElement(1) == unit_kept, "pause keeps element of unit whose text stays"
-  expectThat unitElement(0) != unit_typed, "pause draws again unit of key"
+  expectThat unitElement(1) == unit_kept, "draw keeps element of unit whose text stays"
+  expectThat unitElement(0) != unit_typed, "draw draws again unit of key"
   let caret_typed = selectionOffsets()
   expectThat caret_typed.isSome and caret_typed.get[0] == at_typed + 1,
-      "pause keeps caret after letter: " & $caret_typed
+      "draw keeps caret after letter: " & $caret_typed
   let drawn_partly = unitsDrawn()
   drawn(current(), none((int, int, bool)))
   let drawn_whole = unitsDrawn()
@@ -3766,114 +3796,43 @@ proc runSuite() {.async.} =
   expectThat $unitsDiffering(drawn_partly, drawn_whole) == "",
       "each unit reads as a whole draw of same text: " & $unitsDiffering(drawn_partly, drawn_whole)
   await settled()
-  ended "Pause draws again units whose text changed alone, and each unit reads as whole draw"
+  ended "Draw of key draws again units whose text changed alone, and each unit reads as whole draw"
 
-  # pa batke na pixra lo linji
-  #   .i le linji cu se pixra ba lo nu le prenu cu sisti ze'a `PAUSE_DRAW`
-  #   .i pa batke poi lidne cu basti le nu denpa
-  faked(PAUSE_DRAW)
-  drawn(cstring(text_long).toModel(true), none((int, int, bool)))
+  # pa batke cu pixra le pagbu be ri ca lo nu le gunka cu dunda le se tcidu be le selci'a
+  #     to `#1489` toi
+  #   .i no temci cu denpa pu lo nu pixra
+  block:
+    drawn(cstring(text_long).toModel(true), none((int, int, bool)))
+    await settled()
+    for k in 0..<FRAMES_STILL: await nextFrame()
+    editor.focused
+    let
+      word_keyed = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
+      at_keyed = parseInt($word_keyed.getAttribute("data-s").to(cstring)) +
+          ($word_keyed.textContent.to(cstring)).len
+      unit_keyed = unitElement(0)
+    selected(at_keyed, at_keyed)
+    editor.inputted("insertText", "y")
+    expectThat unitElement(0) == unit_keyed, "key alone draws no bars before read of its text"
+    for k in 0..<WAIT_MOST:
+      if not isAsking(): break
+      await nextFrame()
+    expectThat unitElement(0) != unit_keyed, "read of text of key draws unit of key at once"
   await settled()
-  for k in 0..<FRAMES_STILL: await nextFrame()
-  editor.focused
-  let
-    word_paused = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
-    at_paused = parseInt($word_paused.getAttribute("data-s").to(cstring)) +
-        ($word_paused.textContent.to(cstring)).len
-    unit_paused = unitElement(0)
-  selected(at_paused, at_paused)
-  editor.inputted("insertText", "y")
-  editor.inputted("insertText", "y")
-  expectThat unitElement(0) == unit_paused and pausesHeld(PAUSE_DRAW) == 1,
-      "two keys draw no bars and wait for one pause: " & $pausesHeld(PAUSE_DRAW) & " held"
-  expectThat fired(PAUSE_DRAW) == 1 and unitElement(0) != unit_paused,
-      "end of pause draws unit of keys"
-  unfaked()
-  await settled()
-  ended "Keys draw no bars, and bars draw once after pause that last key starts"
+  ended "Key draws bars of its unit once read of its text returns, with no pause"
 
-  # pa batke cu denpa ze'a `PAUSE_TYPED` pu lo nu pixra le linji to `#1489D4 a` toi
-  #   .i ki'u bo pa nu pixra le linji cu na muvdu le linji pe le korbi ca lo nu le prenu cu ciska
-  faked(PAUSE_TYPED)
-  drawn(cstring(text_long).toModel(true), none((int, int, bool)))
-  await settled()
-  for k in 0..<FRAMES_STILL: await nextFrame()
-  editor.focused
-  let
-    word_second = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
-    at_second = parseInt($word_second.getAttribute("data-s").to(cstring)) +
-        ($word_second.textContent.to(cstring)).len
-    unit_second = unitElement(0)
-  selected(at_second, at_second)
-  editor.inputted("insertText", "y")
-  editor.inputted("insertText", "y")
-  expectThat unitElement(0) == unit_second and pausesHeld(PAUSE_TYPED) == 1,
-      "two keys wait for one pause of " & $PAUSE_TYPED & " ms; got `" & $pausesHeld(PAUSE_TYPED) &
-      "` held"
-  expectThat fired(PAUSE_TYPED) == 1 and unitElement(0) != unit_second,
-      "end of pause draws unit of keys"
-  unfaked()
-  await settled()
-  ended "Keys wait for one pause of 1 s before bars draw"
-
-  # pa korbi poi cliva le ju'agri be pa batke cu pixra le linji be ri ca le nu cliva
-  #     to `#1489D4 a` toi
-  faked(PAUSE_TYPED)
-  let text_parted = paragraphsLong().join("\n\n")
-  drawn(cstring(text_parted).toModel(true), none((int, int, bool)))
-  await settled()
-  for k in 0..<FRAMES_STILL: await nextFrame()
-  editor.focused
-  let
-    word_left = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
-    at_left = parseInt($word_left.getAttribute("data-s").to(cstring)) +
-        ($word_left.textContent.to(cstring)).len
-    unit_left = unitElement(0)
-  selected(at_left, at_left)
-  editor.inputted("insertText", "y")
-  for k in 0..<FRAMES_STILL: await nextFrame()
-  expectThat unitElement(0) == unit_left, "caret in paragraph of key draws no bars"
-  let at_other = ($current().text).toParagraphs[1].a
-  selected(at_other, at_other)
-  for k in 0..<FRAMES_STILL: await nextFrame()
-  expectThat unitElement(0) != unit_left and pausesHeld(PAUSE_TYPED) == 0,
-      "caret that leaves paragraph of key draws its bars at once, and ends pause; got `" &
-      $pausesHeld(PAUSE_TYPED) & "` held"
-  unfaked()
-  await settled()
-  ended "Caret that leaves paragraph of key draws its bars at once"
-
-  # le linji pe le korbi cu stali bu'u le se viska ca lo nu le linji cu se pixra to `#1489D4 a` toi
-  #   .i pa nu ciska zo .i cu fendi pa jufra gi'e cenba le ni gapru be ro linji be le pagbu
+  # le linji pe le korbi cu stali bu'u le se viska ca lo nu le linji cu se pixra to `#1489D5 c` toi
   #   .i ku'i le papri cu muvdu le se viska lo nu le linji pe le korbi cu stali
   #   .i pa ju'agri cu zvati pu le se cenba ki'u lo nu le papri cu ka'e muvdu ro sinxa
-  #   .i le cipra cu denpa le se tcidu pe le gunka pu lo nu le temci pe `PAUSE_DRAW` cu fanmo
-  faked(PAUSE_DRAW)
-  let
-    text_split = TEXT_SPLIT_BEFORE & TEXT_SPLIT_AFTER
-    text_held = paragraphsLong()[0] & "\n\n" & text_split & "\n\n" &
-        paragraphsLong()[1..^1].join("\n\n")
-  drawn(cstring(text_held).toModel(true), none((int, int, bool)))
-  scrolledTo(0)
-  await settled()
-  await loadsStilled()
-  editor.focused
-  let at_held = ($current().text).find(text_split) + TEXT_SPLIT_BEFORE.len
-  selected(at_held, at_held)
-  scrolledTo(topScrolled() + caretTop() - heightShown() / 2)
-  await loadsStilled()
-  editor.inputted("insertText", " .i")
-  for k in 0..<WAIT_MOST:
-    if not isAsking(): break
-    await nextFrame()
-  for k in 0..<FRAMES_STILL: await nextFrame()
-  let top_typed = caretTop()
-  expectThat fired(PAUSE_DRAW) == 1, "end of pause draws bars of split sentence"
-  for k in 0..<FRAMES_STILL: await nextFrame()
-  let top_drawn = caretTop()
-  expectThat abs(top_drawn - top_typed) <= 0.5, "line of caret keeps its place when bars draw; " &
-      "got top `" & $top_typed & "` before and `" & $top_drawn & "` after"
-  unfaked()
+  block:
+    let
+      text_held = paragraphsLong()[0] & "\n\n" & TEXT_SPLIT_BEFORE & TEXT_SPLIT_AFTER & "\n\n" &
+          paragraphsLong()[1..^1].join("\n\n")
+      (top_typed, top_drawn, is_drawn) = await editor.caretDrawn(text_held,
+          proc(): float = topScrolled() + caretTop() - heightShown() / 2)
+    expectThat is_drawn, "read of key draws unit of caret"
+    expectThat abs(top_drawn - top_typed) <= 0.5, "line of caret keeps its place when bars " &
+        "draw; got top `" & $top_typed & "` before and `" & $top_drawn & "` after"
   scrolledTo(0)
   await settled()
   ended "Bars that draw after keys keep line of caret in its place on screen"
@@ -3881,7 +3840,6 @@ proc runSuite() {.async.} =
   # pa nu muvdu le papri ca lo nu pa nu pixra cu denpa cu na rinka lo nu pa pagbu poi jibni le se
   #     viska cu na se pixra
   #   .i ba lo nu pixra le papri cu rapli lo nu catlu ro pagbu
-  faked(PAUSE_DRAW)
   drawn(cstring(text_long).toModel(true), none((int, int, bool)))
   await settled()
   for k in 0..<FRAMES_STILL: await nextFrame()
@@ -3893,8 +3851,10 @@ proc runSuite() {.async.} =
   selected(at_waited, at_waited)
   editor.inputted("insertText", "y")
   scrolledTo(heightShown() * SCREENS_WAITED)
-  for k in 0..<FRAMES_WATCHED: await nextFrame()
-  expectThat fired(PAUSE_DRAW) == 1, "scroll comes while draw waits"
+  expectThat isAsking(), "scroll comes while draw waits for read of key"
+  for k in 0..<WAIT_MOST:
+    if not isAsking(): break
+    await nextFrame()
   scrolledTo(heightShown() * SCREENS_AFTER)
   var (units_waited, frames_waited) = ("", 0)
   for k in 0..<WAIT_MOST:
@@ -3906,7 +3866,6 @@ proc runSuite() {.async.} =
       "scroll while draw waits draws each unit near view within " & $FRAMES_WATCHED &
       " frames: " & $frames_waited & " frames, " & units_waited
   scrolledTo(0)
-  unfaked()
   await settled()
   ended "Scroll while draw waits draws each unit near view within ten frames once draw runs"
 
