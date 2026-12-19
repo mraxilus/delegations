@@ -1074,6 +1074,11 @@ suite "Hooks":
     check checkSignoffCoordinator(SIGNOFF_COORDINATOR.replace("**⚠️ 1 decide · ⛔ 1 merge · " &
       "🆕 3 new**", "None.")).len == 3  # each part that rows count
 
+    # Case as found through built hook: citation stood after `got`, so line form read it as actual.
+    let line = checkSignoffCoordinator(SIGNOFF_COORDINATOR.replace("| 18:20 |", "| at 18:20 |"))[0]
+      .toLine
+    check "actual=\"at 18:20\"" in line and "Your sign-off)\"" in line
+
 
   test "live update links its thread, gives two or three sentences, and leads its picture":
     # Section `Live updates` of `COORDINATOR.md`, and section `Hooks` of final text of #1525.
