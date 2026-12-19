@@ -21,12 +21,12 @@ when compileOption("profiler"):
 import std/[options, os, sequtils, sets, strutils, tables]
 import ../../knoller/src/knoller
 import ./[
-  checker, citations_rule, citations_section, claims_prior, coverage, dependencies, domains,
+  checker, citations_rule, citations_section, coverage, dependencies, domains,
   duplicates, english, fences_charter, findings, font_families, form, glossary, idioms, imports,
   justification, kinds, layout, names, packages_node, plan, prompts, prose, prose_own, provenance,
   record, toolchain, tree, waits, workflows,
 ]
-from ./claims_log import FILE_LOG
+from ../../knower/src/knower import checkCap, checkFormLog, FILE_LOG
 
 export layout.Entry, layout.directoriesProject, layout.Tree
 

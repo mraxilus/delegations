@@ -11,8 +11,8 @@
 ##       So rule reports only routines nothing outside their module names.
 ##     Fixer (`koch fix`) drops `*` where module itself calls routine.
 ##       Routine nothing calls keeps its finding, since to delete it is choice.
-##     Knoller and crier are held to it as check module is.
-##       Driver imports each by path, and its suites call (`PROJECTS_IMPORTED`).
+##     Knoller, crier, bouncer and knower are held to it as check module is.
+##       Koch compiles each by path, and its suites call (`PROJECTS_IMPORTED`).
 ##   Missing suite: check module without `tests/suites/t<module>.nim`.
 ##   Verb mismatch: verbs koch dispatches, verbs its usage text lists, and verbs CURATOR.md tables.
 ##     These are one set named three times.
@@ -136,8 +136,8 @@ func identifiers(source: string): CountTable[string] =
 
 func isExporting*(path: string): bool =
   ## Decide whether dead-export rule reads exports of path.
-  ##   Such path is check module, `koch.nim`, or module of project driver imports by path,
-  ##       knoller, crier or bouncer.
+  ##   Such path is check module, `koch.nim`, or module of project koch compiles by path:
+  ##       knoller, crier, bouncer or knower.
   path.startsWith(DIRECTORY_CHECK) or path == PATH_KOCH or
     PROJECTS_IMPORTED.anyIt(path.startsWith(it & FOLDER_SOURCE))
 

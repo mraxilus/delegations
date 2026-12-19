@@ -75,8 +75,9 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, os, sequtils, sets, strformat, strutils, tables, times]
-import ./[checks, claims_log, claims_scores, findings, tree]
-from ./provenance import isDateIso
+import ../../../audit/src/[checks, findings, tree]
+import ./[claims_log, claims_scores]
+from ../../../audit/src/provenance import isDateIso
 
 
 const  #  TODO: Document.

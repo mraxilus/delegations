@@ -1,5 +1,5 @@
-## Run one verb of audit's own, from directory of project: `system` alone.
-##   `koch list-packages curator/audit` reads it, so runner installs what suites need.
+## Run one verb of knower's own, from directory of project: `system` alone.
+##   `koch list-packages curator/knower` reads it, so runner installs what suites need.
 ##   | Verb   | Does                                                                       |
 ##   |--------|----------------------------------------------------------------------------|
 ##   | system | print packages suites need, one per line: `protoc`, which                  |

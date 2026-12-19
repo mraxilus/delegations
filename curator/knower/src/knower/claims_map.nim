@@ -31,7 +31,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, math, options, sequtils, strutils]
-import ./hooks
+import ../../../audit/src/hooks
 
 
 type  #  Define judgement that map reads, and map that fit gives.
