@@ -26,7 +26,7 @@
 ##     Result of number opens with value in its unit.
 ##   Line `**Subagent:**` gives tokens and cost, each as cell reads value (`figuresLine`).
 ##   Kinds are read from templates at each stop (`readKinds`).
-##   Sign-off of `hooks.nim` reads cells, values and bounds here too, as `cellsRow` and `BOLD`.
+##   Sign-off of `hooks.nim` reads values and bounds here too, as `DIGITS_NUMBER`.
 ##     Hook imports this module, so each stands once.
 ##
 ##   Cost: hook never reads these, so reading holds them:
