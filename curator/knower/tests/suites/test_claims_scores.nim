@@ -36,8 +36,9 @@ const  #  TODO: Document.
     ## Quote text of number of time, as sample of `GUIDE.md` gives it.
   COUNT_STEPS = 200  ## Count steps of curve, one for each inner bucket of Metaculus.
   LEGEND_BASE = "Share of claims held at each level stated, of how many, over last 150 " &
-    "judgements of each kind (#1533). ↑: state higher there, as its 90% band lies above it. ↓: state lower. doubted: in each call of two or " &
-    "more claims that held or missed, its one lowest claim, which no level counts."
+    "judgements of each kind (#1533). ↑: state higher there, as its 90% band lies above it. " &
+    "↓: state lower. doubted: in each call of two or more claims that held or missed, its one " &
+    "lowest claim, which no level counts."
     ## Quote first line of table of base rates, as start prints it (#1119, #1191).
   LEGEND_SPREAD = "Spread of what last 20 calls of each kind took, from rows of logs of " &
     "claims: 5th, 50th and 95th percentiles. Start each range from it, then adjust it for your " &
@@ -686,7 +687,7 @@ suite "lines of figures":
     check twice[0 .. 1].marksDoubted == @[false, false]  # one claim alone: call of one
 
 
-  test "table of base rates reads last judgements of each kind, and its prior where rows hold fewer":
+  test "table of base rates reads last judgements of each kind, and prior where rows hold fewer":
     # Case as found: at `59b1974a4`, table of levels read each claim since 2026-11-20.
     #   Gap fell from +0.66 to +0.19 log odds after 2026-11-29 (#1191), so old claims misled arrows.
     #   `#1051D1 a` rules window of recent claims in place of decay of prior (#1533).
