@@ -28,7 +28,7 @@ imported by its path is not a package, so it needs no requirement and no lock.
 - Choice: step 1 of #1522 moves the modules of claims, and leaves the parse of blocks in audit
   (#1522D2). Step 2 moves that parse here, once its seams with the checks of a sign-off are clear.
   Sections Blocks of subagents and Quotes of claims of audit give that parse until then.
-- Rejected: a move of the 8 other modules of audit that knower reads, as `checks.nim` and
+- Rejected: a move of the 7 other modules of audit that knower reads, as `checks.nim` and
   `tree.nim`. It would take most of the checker into knower.
 - Cost: a change to audit runs the suites of knower, and a change to knower runs those of audit
   (`plan.nim` of audit). The suites of knower import the fixtures of audit, and `test_hooks.nim` of
@@ -224,13 +224,13 @@ as a new one, as D4 a rules.
   The verb refuses a log that differs from `HEAD`. Verified by hand with git 2.43.0 on 2026-11-27.
 - An exact sum is one integer in units of `2^-1074`, and rounds once, as `math.fsum` rounds. Past
   the largest float it gives an infinity, and NaN or an infinity of each sign gives NaN. The header
-  of `sums_exact.nim` of audit gives its cost in time.
+  of `sums_exact.nim` gives its cost in time.
 - Cost: figures by `delegate` read the prior as one delegate, `prior`. Two keys whose hashes agree
   count as one, at an expected chance near n² / 2^65. A copy counts toward the cap until the next
   roll. A probe in scratch measured 26 bytes for the key that each rolled row leaves, 2026-11-27. So
   the prior and its read at each start grow with no bound.
 - Rejected: a cutoff 30 days back, and a prior that names `HEAD`, which differ on each branch.
-- Verified by `suites/test_claims_prior.nim`, `test_sums_exact.nim` of audit against `test_fsum` of
+- Verified by `suites/test_claims_prior.nim`, `suites/test_sums_exact.nim` against `test_fsum` of
   CPython and exact rationals of Python 3.13.18, and `suites/test_claims_log.nim`. Expected: a
   delegate writes again within 30 days, as one did from 2026-11-21 to 2026-11-27.
 
