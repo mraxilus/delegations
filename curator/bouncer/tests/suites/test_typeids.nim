@@ -165,6 +165,7 @@ template checkCasesValid(T: typedesc, count_checked: untyped) =
 template isDeclarable(text: static string): bool =
   ## Tell whether type that declares prefix `text` builds.
   ##   Template, since `compiles` reads type section of block where it expands.
+  ##   Prefix that builds stays declared for whole program, so no other type of suite takes it.
   compiles((block:
     type Declared {.typeid: text.} = object
     discard))
@@ -444,6 +445,16 @@ suite "Internal: Typed Identifier":
     check line == "user_" & '0'.repeat(26) & " admin_" & '0'.repeat(26) & " false"  # Type Prefix
 
 
+  test "generic routine that declares type builds for each instance, and reads one prefix":
+    let line = build(
+      [("main.nim", "import \"" & PATH_UMBRELLA & "\"\n\n" &
+        "proc show[T](x: T) =\n  type Local {.typeid: \"local\".} = object\n" &
+        "  echo Local.prefix\n\nshow(1)\nshow(\"text\")\n")],
+      command = "c -r"
+    )
+    check line == "local"  # Type Prefix: second read of one place
+
+
   test "types of two modules that import each other hold IDs of each other":
     let
       import_umbrella = "import \"" & PATH_UMBRELLA & "\""
@@ -499,7 +510,13 @@ suite "Internal: Typed Identifier":
       ),
       (
         "type User {.typeid: \"user\".} = object\ntype Admin* {.typeid: \"user\".} = object\n",
-        "bad.nim(4, 23) Error: TypeID prefix `user` belongs to type `User` at bad.nim(3, 6) " &
+        "bad.nim(4, 23) Error: TypeID prefix `user` belongs to type `User` at `bad.nim(3, 6)` " &
+          "already, so a reader cannot tell the IDs of the two types apart. Declare another " &
+          "prefix for type `Admin`."
+      ),
+      (
+        "type User {.typeid: \"user\".} = object\ntype `Admin` {.typeid: \"user\".} = object\n",
+        "bad.nim(4, 24) Error: TypeID prefix `user` belongs to type `User` at `bad.nim(3, 6)` " &
           "already, so a reader cannot tell the IDs of the two types apart. Declare another " &
           "prefix for type `Admin`."
       ),
