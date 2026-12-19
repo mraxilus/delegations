@@ -1953,7 +1953,7 @@ proc bookTested(editor: JsObject) {.async.} =
   #   .i ku'i ca lo nu le klani be ro ju'agri cu cenba kei le papri cu pixra le mulno selfi'i
   #       to `viewed` toi
   #   .i se ki'u bo ro liste pe `Lookups` cu se zbasu
-  report "  [SKIPPED] " & NAMES_BOOK[TestBook.IndexParagraphs] & ": pause draws whole book " &
+  report "  [SKIPPED] " & NAMES_BOOK[TestBook.IndexParagraphs] & ": page draws whole book " &
       "again when count of paragraphs changes, an open question of PROVENANCE.md"
 
 
