@@ -36,8 +36,9 @@ type  #  TODO: Document.
     line*: int  ## Locate heading by one-based line it stands on.
 
 
-func isRowSeparator(cells: seq[string]): bool =
+func isRowSeparator*(cells: openArray[string]): bool =
   ## Decide whether row is `|---|---|` rule under header.
+  ##   Parse of blocks of knower reads it too (`blocks.nim`), and table of waits of `hooks.nim`.
   cells.len > 0 and cells.allIt(it.len > 0 and it.allCharsInSet({'-', ':'}))
 
 

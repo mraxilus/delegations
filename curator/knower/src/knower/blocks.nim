@@ -45,6 +45,7 @@
 import std/[algorithm, math, options, os, sequtils, strutils, tables]
 from std/unicode import `==`, isWhiteSpace, lastRune, Rune, runeAt, runeLenAt
 import ../../../audit/src/[checks, findings, transcripts]
+from ../../../audit/src/markdown import isRowSeparator
 
 
 type  #  Define claim as block and reflection write it: its form, unit, value, estimate and row.
@@ -581,11 +582,6 @@ func cellsRow*(line: string): seq[string] =
     else: cell.add s[i]
     inc i
   if cell.strip.len > 0: result.add cell.strip
-
-
-func isRowSeparator*(cells: openArray[string]): bool =
-  ## Decide whether row is `| --- | --- |` rule under header.
-  cells.len > 0 and cells.allIt(it.len > 0 and it.allCharsInSet({'-', ':'}))
 
 
 func collapsed*(text: string): string =
