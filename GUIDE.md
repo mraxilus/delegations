@@ -386,7 +386,8 @@ Then the subagent runs, and these steps follow:
   space before `tokens` gives no tokens.
 - **The `stop` hook adds each row of a reflection to the log of claims of your project.** The
   log is `claims.txtpb` beside your record, and each row is one `Claim` of
-  `curator/audit/src/claims.proto` (#964). A row takes the call whose block holds its claim.
+  `curator/knower/src/knower/claims.proto` (#964). A row takes the call whose block holds its
+  claim.
 - **The `stop` hook also adds a row for each ruling of the Architect on a decision.** The row
   has the kind `pick`. It holds the chance of each option, and the option that the ruling names
   (#1435). The log scores the row as Metaculus scores a question of several outcomes,
