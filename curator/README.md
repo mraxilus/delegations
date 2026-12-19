@@ -13,6 +13,10 @@ alone. It holds the compiler that serves each pin too. `audit` imports it by a r
 `crier` holds the renderer of findings. It prints each finding of a tool in one of the two forms of
 STYLE.md §3. Knoller, `audit` and `koch.nim` import it by a relative path.
 
+`knower` holds the thinking of delegates: the log of their claims, its prior, the score of each
+claim and the map of each form. `audit` and `koch.nim` import it by a relative path, and it
+imports modules of `audit` the same way.
+
 `assayer` runs each test file under each configuration of its testament header, with all the
 runs in parallel. It requires knoller as a package, for the compiler of each pin, and its
 `atlas.lock` pins the commit of knoller that it builds with.
