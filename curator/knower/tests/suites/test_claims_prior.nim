@@ -14,8 +14,10 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, os, random, sequtils, sets, strutils, times, unittest]
-import ../../src/[audit, claims_log, claims_prior, claims_scores, findings]
-import ./[fixtures, fixtures_claims]
+import ../../../audit/src/[audit, findings]
+import ../../../audit/tests/suites/fixtures
+import ../../src/knower/[claims_log, claims_prior, claims_scores]
+import ./fixtures_claims
 
 
 const  #  TODO: Document.
@@ -121,18 +123,19 @@ func linesPrinted(texts: openArray[string]): seq[string] =
   ##     Line that verb `figures` prints reads key and figures alone (`linesFigures`).
   var
     claims: seq[Claim]
-    marked, tallies: seq[Tally]
+    marks: seq[bool]
+    tallies: seq[Tally]
   for text in texts:
     let log = text.logText
     claims.add log.claimsCounted
-    marked.add log.claimsCounted.talliesMarked
+    marks.add log.claimsCounted.marksDoubted
     if log.prior.isSome: tallies.add log.prior.get.tallies
   for mask in 0 ..< 1 shl FIELDS_GROUP.len:
     var fields = {Field.Marker}
     for i, field in FIELDS_GROUP:
       if (mask and (1 shl i)) != 0: fields.incl field
     result.add claims.groups(fields, tallies).mapIt(it.key & ": " & $it.figures)  # each bit
-  result.add (marked & tallies).linesBase
+  result.add claims.talliesRecent(marks, tallies).linesBase  # window of `start` (#1533)
 
 
 func rowsHeld(text: string): int =

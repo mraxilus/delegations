@@ -107,7 +107,8 @@
 ##
 ##   Rejected: bytes through `protobuf_serialization`, then text through `protoc --decode`, as
 ##       Data asks.
-##     That is first dependency of audit, and `protoc` at each stop of each delegate.
+##     That is first dependency of knower, which koch compiles, and `protoc` at each stop of each
+##         delegate.
 ##     Row then spans 14 lines, which `union` joins into one block that `protoc` refuses.
 ##   Rejected: tokens summed from transcript of subagent.
 ##     Cost would need price of each model in code, and reflection states both.
@@ -122,8 +123,9 @@
 
 import std/[options, os, sequtils, sets, strformat, strutils, tables]
 from std/unicode import runeLen
-import ../../bouncer/src/bouncer
-import ./[checks, claims_map, commits, domains, findings, hooks, sums_exact, tree]
+import ../../../audit/src/[checks, commits, domains, findings, transcripts, tree]
+import ../../../bouncer/src/bouncer
+import ./[blocks, claims_map, sums_exact]
 
 export bouncer  # Caller of `Claim` writes its TypeIDs; else `$` of object prints fields, unrefused.
 
@@ -148,6 +150,25 @@ type  #  TODO: Document.
     outcome*: Option[float]  ## Hold value cell under `Result` opens with; none where it holds none.
     unit*: UnitNumber
       ## Name unit cells of estimate or text of bullet name; unspecified where none.
+
+  Pick* = object
+    ## Define ruling of Architect on decision of sign-off, with chance of pick of each option.
+    ##   Log of claims scores it as question of several outcomes (#1435).
+    name*: string  ## Name decision whole, as `#1435D2`.
+    question*: string  ## Hold question of its heading.
+    options*: seq[OptionChoice]  ## List each option, in order of letters (#1441).
+    chosen*: int  ## Locate option that ruling names, from 0, so `0` is `a`.
+    turn*: int  ## Locate model turn holding message of ruling, by index from 0.
+    position*: int  ## Count rulings of that message up to this one, from 1.
+    uuid*: string  ## Hold `uuid` of entry of message; empty where entry gives none.
+    timestamp*: string  ## Hold `timestamp` of that entry, in ISO 8601; empty where it gives none.
+    delegate*: string  ## Hold `sessionId` of that entry, which names delegate; empty where none.
+
+  OptionChoice* = object
+    ## Define one option of decision: chance of its pick, and its label.
+    ##   Log of claims writes it as message `OptionChoice` of `claims.proto`.
+    chance*: float  ## Hold chance of pick of option, as fraction.
+    label*: string  ## Name option, as decision of sign-off gives it.
 
   Choice* = object
     ## Define decision as question of several outcomes: each option, and option ruled.
@@ -233,7 +254,8 @@ const  #  TODO: Document.
   KIND_PICK* = "pick"
     ## Name kind of row that ruling of Architect resolves, where no call stands (#1435).
   HEADER_LOG* = "# Log of claims of this project: one row of reflection to line, as `stop` " &
-    "writes it (#964).\n#   Text format of message `Log` of `curator/audit/src/claims.proto`.\n"
+    "writes it (#964).\n#   Text format of message `Log` of " &
+    "`curator/knower/src/knower/claims.proto`.\n"
     ## Open new log with comment naming its schema.
   FIELD_LOG = "claims"  ## Name field of `Log` each row fills.
   FIELD_PROJECT = "project: \""  ## Mark opening of project of row, as `lineClaim` writes it.
@@ -286,7 +308,7 @@ const  #  TODO: Document.
   MARK_COMMENT = '#'  ## Open comment line of log, as header of log does.
   MARKERS_STATE = [(MARKER_HIT, State.Hit), (MARKER_MISS, State.Miss),
     (MARKER_ANNULLED, State.Annulled), (MARKER_WAITING, State.Waiting)]
-    ## Map markers of cell under `State` to states, as GUIDE.md gives them and `hooks.nim` names.
+    ## Map markers of cell under `State` to states, as GUIDE.md gives them and `blocks.nim` names.
   NAMES_STATE: array[State, string] =
     ["STATE_UNSPECIFIED", "STATE_HIT", "STATE_MISS", "STATE_ANNULLED", "STATE_WAITING"]
     ## Name each value of enum `State` of `claims.proto`.

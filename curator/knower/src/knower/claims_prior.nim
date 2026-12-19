@@ -14,7 +14,7 @@
 ##     Rows of one call roll together, so no roll splits call whose lowest figure names its doubted
 ##         claim.
 ##   Rolled claim weighs as new one (`D4 a`).
-##   Prior keeps first and last day it covers, for decay of old claims that #1051 adds.
+##   Prior keeps first and last day it covers.
 ##   Row stays in log where it can still change, or where prior could name it no way (`isHeld`):
 ##     Claim that waits, until row of log before cutoff marks same claim, by same marker, in other
 ##         state.
@@ -75,8 +75,9 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, os, sequtils, sets, strformat, strutils, tables, times]
-import ./[checks, claims_log, claims_scores, findings, tree]
-from ./provenance import isDateIso
+import ../../../audit/src/[checks, findings, tree]
+import ./[claims_log, claims_scores]
+from ../../../audit/src/provenance import isDateIso
 
 
 const  #  TODO: Document.

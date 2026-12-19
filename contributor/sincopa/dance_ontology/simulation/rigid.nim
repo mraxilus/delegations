@@ -93,10 +93,9 @@ const  #  Set engine's step, mass and contact, and bounds judge reads ends and b
     ## Mark overlap this deep as arm through body: twice engine's slop.
     ##   Holding contact is never seen that deep.
   TIE = 30.0  ## Set hertz joined hands hold at: half engine's default.  It is
-                      ##     softest thing in couple after shoulder girdle.  So
-                      ##     hold forced past what arms can do gives at hands, in
-                      ##     life as here.  Parting is what says which joint was
-                      ##     at its end.
+                      ##     softest thing in couple after shoulder girdle.  So hold forced past
+                      ##     what arms can do gives at hands, in life as here.  Parting is what
+                      ##     says which joint was at its end.
                       ##   Held as stiffly as joints, joints are expected to tear before hands
                       ##       part.
                       ##     How far past its end forced whole turn carries each joint is
@@ -119,9 +118,8 @@ const  #  Set engine's step, mass and contact, and bounds judge reads ends and b
   EASE* = 1.0  ## Set hertz of spring holding each joint toward its rest.
   EASE_DAMPING* = 1.0  ## Set its damping.  Soft: it biases pose, never drives it.
   HANG_HERTZ* = 5.0  ## Set hertz of shoulder's spring on arm hanging free.  It stands
-                      ##     in for weight that holds hanging arm plumb.  Five kilograms
-                      ##     of arm at third of metre is seventeen newton metres per
-                      ##     radian.
+                      ##     in for weight that holds hanging arm plumb.  Five kilograms of arm
+                      ##     at third of metre is seventeen newton metres per radian.
                       ##   Softer, flank's friction is expected to drag follow's arms behind
                       ##       follow's slow half turn.  It would drag them further than settle
                       ##       brings them back.
@@ -433,13 +431,12 @@ const  #  Set how arm hangs, and how girdle, collarbone and waist are sprung.
     ##   Architect's to measure.
   COLLAR_HERTZ = 4.5  ## Set hertz of spring holding each collarbone hinge where tape
                    ##     puts shoulder.
-                   ##   Engine sizes hinge's spring from inertias of two bodies it joins.  So this
-                   ##       is about seven newton metres per radian fore and aft, and four up and
-                   ##       down.
-                   ##   `MUSCLE`, what one arm pulls with, put on shoulder
-                   ##       twelve centimetres out, is about 4.8 newton metres.  It
-                   ##       carries shoulder into its ease, where `COLLAR_LEAN` holds
-                   ##       it near 19 degrees fore and 33 up.
+                   ##   Engine sizes hinge's spring from inertias of two bodies it joins.
+                   ##   So this is about seven newton metres per radian fore and aft, and four up
+                   ##       and down.
+                   ##   `MUSCLE`, what one arm pulls with, put on shoulder twelve centimetres out,
+                   ##       is about 4.8 newton metres.  It carries shoulder into its ease, where
+                   ##       `COLLAR_LEAN` holds it near 19 degrees fore and 33 up.
                    ##   Those figures are computed from capsules, and not measured.
                    ##   Hinges, since roll of shoulder turns glenoid too, which arm raised overhead
                    ##       twists by.  `PROVENANCE.md`, Joints that give, rejects spring and rope.
@@ -648,10 +645,9 @@ func foreFrame(): engine.Quaternion =
 
 func collarSign(arm: Arm, hinge: Collar): float =
   ## Tell which way hinge's own angle runs against rig's stated sense for this arm.
-  ##   Rig states protraction and elevation positive.  Right shoulder swung
-  ##       about trunk's up by positive angle goes fore; left goes aft.  Shoulder
-  ##       swung about trunk's fore by positive angle goes down at right and up at
-  ##       left.
+  ##   Rig states protraction and elevation positive.  Right shoulder swung about trunk's up by
+  ##       positive angle goes fore; left goes aft.  Shoulder swung about trunk's fore by positive
+  ##       angle goes down at right and up at left.
   case hinge
   of Collar.Fore: side(arm)
   of Collar.Up: -side(arm)
@@ -788,11 +784,10 @@ proc buildGirdle(couple: var Couple, who: Body, arm: Arm, arm_rig: var ArmRig) =
     DENSITY,
     ownGroup(who),
   )
-  # Hinge's angle is turn about its frame's local z, right handed.  Right
-  #     shoulder at trunk's right turned about trunk's up goes fore for positive
-  #     angle.  Turned about trunk's fore, it goes down.  Left shoulder goes other way
-  #     each time.  Ranges are stated for right arm's fore and up, so left's are turned
-  #     about.  Rise's sign is turned for both (`collarRange`).
+  # Hinge's angle is turn about its frame's local z, right handed.  Right shoulder at trunk's
+  #     right turned about trunk's up goes fore for positive angle.  Turned about trunk's fore,
+  #     it goes down.  Left shoulder goes other way each time.  Ranges are stated for right arm's
+  #     fore and up, so left's are turned about.  Rise's sign is turned for both (`collarRange`).
   for k in Collar:
     var hinge = engine.defaultHinge()
     if k == Collar.Fore:
@@ -1142,9 +1137,8 @@ func risen*(couple: Couple): float =
   ## Measure how far joined hands have risen from where they rest toward their band,
   ##     nought to one.
   ##   Whole from rest for hold that rests Face-to-back, which is not Face-to-face.
-  ##     Otherwise hands rise over first `RAISE` of wind and stay up.  Head that
-  ##         passes under them is under them at every wind past that, whole turns
-  ##         and all.
+  ##     Otherwise hands rise over first `RAISE` of wind and stay up.  Head that passes under
+  ##         them is under them at every wind past that, whole turns and all.
   ##     Rejected: keyed to distance from face to face, which folds whole turns away.
   ##       Hands would come down onto follow's head through second half of every
   ##           whole turn.  Every diamond and swan would be wound with hands at shoulder.
@@ -1239,10 +1233,10 @@ proc muscle(couple: Couple, arm_rig: ArmRig, force: Vector) =
   ##       force.  So what arm feels is force at wrist, and what socket feels is
   ##       nothing.  Shoulder's reaction goes to girdle, which swings on sprung
   ##       hinges of its collarbone.  It goes on to chest, which yaws on sprung waist.
-  ##   Wrist is carried, never levered: hand is what band is asked of.  Force
-  ##       put on fingertip as torque at wrist too bent every wrist to its cone in
-  ##       first moments of rise.  Hand is lightest link, and torque was sized for
-  ##       whole arm.  Dancer raising joined hands raises arm; hand comes along.
+  ##   Wrist is carried, never levered: hand is what band is asked of.  Force put on fingertip
+  ##       as torque at wrist too bent every wrist to its cone in first moments of rise.  Hand is
+  ##       lightest link, and torque was sized for whole arm.  Dancer raising joined hands raises
+  ##       arm; hand comes along.
   ##   `asEngine` is rotation and not mirror, so torque survives it whole.
   let
     shoulder_point = pointOrigin(arm_rig.link[Limb.Upper])
@@ -1540,8 +1534,7 @@ const  #  Set torques that turn twist, elbow and wrist back out of their eases.
                      ##     at end.
                      ##   Assumed.
   WRIST_LEAN = 6.0  ## Set same for wrist, two at cone.  Hand about it is four and half
-                     ##     thousandths, so this rings at six hertz there, well
-                     ##     inside step.
+                     ##     thousandths, so this rings at six hertz there, well inside step.
                      ##   Assumed.
   SINE_PLANE = 1e-3
     ## Bound sine between two links under which they span no plane for torque to turn in.
@@ -1551,9 +1544,9 @@ const  #  Set torques that turn twist, elbow and wrist back out of their eases.
 proc easeOff(couple: Couple) =
   ## Turn each joint engine holds back out of its ease, as `holdSwing` turns
   ##     swing back.
-  ##   Engine's limits are walls, and its springs, at one hertz, are nothing.  So
-  ##       every joint ran to its end and stayed: twist at ninety through rise and
-  ##       at minus seventy after.  Wrist sat at its cone from 0.40 on, and elbow straight.
+  ##   Engine's limits are walls, and its springs, at one hertz, are nothing.  So every joint
+  ##       ran to its end and stayed: twist at ninety through rise and at minus seventy after.
+  ##     Wrist sat at its cone from 0.40 on, and elbow straight.
   ##     Architect: arms are not following comfort.  Comfort is slope inside
   ##         range, free in middle and rising through ease to end.  This is that
   ##         slope, as torque between two links each joint joins.
@@ -2204,8 +2197,8 @@ const  #  Bound where arms cross: elbows apart, and arm on upper arm short of el
   ELBOW_END* = Metres(0.045)
     ## Hold distance before elbow within which other arm may lie on upper arm: one arm's radius.
     ##   There arms cross just before elbow.
-    ##   Each dancer's own two arms cross at hands or forearms (Architect, 2026-10-04).  They
-    ##       cross up to just before elbow, and their elbows rarely if ever cross over, by same
+    ##   Each dancer's own two arms cross at hands or forearms (Architect, 2026-10-04).
+    ##   They cross up to just before elbow, and their elbows rarely if ever cross over, by same
     ##       ruling.
     ##   Partners' arms are free of rule: crossed half turn lays lead's forearm on follow's upper
     ##       arm.

@@ -22,4 +22,6 @@ your branch conflicts with `main`. A change of the checker alone needs no merge,
      add a dependency, says.
 3. Push the way `/steward` describes.
 
+The coordinator does none of this work. The delegate whose scope holds it does it.
+
 If this file and the charter disagree, the charter wins.

@@ -31,7 +31,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, math, options, sequtils, strutils]
-import ./hooks
+from ./blocks import FormClaim
 
 
 type  #  Define judgement that map reads, and map that fit gives.

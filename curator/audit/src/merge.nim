@@ -173,7 +173,7 @@ proc keyKoch(directory: string): string =
   ##     `rev-parse` instead stops at first path HEAD lacks.
   ##     So no path that exists drops out of key.
   let paths = @FILES_CHECKER & @[DIRECTORY_DRIVER.pathNimble, DIRECTORY_CHECKER] &
-    @FILES_KNOLLER & @FILES_CRIER & @FILES_BOUNCER
+    @FILES_KNOLLER & @FILES_CRIER & @FILES_BOUNCER & @FILES_KNOWER
   fieldsGit(directory, @["ls-tree", "-z", "HEAD", "--"] & paths).join("\n")
 
 

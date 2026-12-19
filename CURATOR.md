@@ -198,9 +198,9 @@ and the shared allowance. This section adds only what differs for a curator.
    re-stamp once for the merged rules.
 
 2. **Merge-process change.** Anything that a pull request passes through is the merge
-   process. That is the workflows, `koch.nim`, `.gitignore`, `.gitattributes`,
-   `curator/audit/src/`, `curator/knoller/src/`, `curator/crier/src/`, the branch grammar in
-   `domains.nim`, the stamp, and the matrices that `list-projects` emits.
+   process. That is the workflows, `koch.nim`, `.gitignore`, `.gitattributes` and the branch
+   grammar in `domains.nim`. It is also the source of the checker and of each project that it
+   imports by path, the stamp, and the matrices that `list-projects` emits.
 
    Test it on the process itself, in three legs:
 
@@ -232,8 +232,8 @@ and the shared allowance. This section adds only what differs for a curator.
    and the `bash` hook refuses it.
 
 4. **Regression.** Every mistake that slipped past the checks becomes a fixture-driven test,
-   before the fix. It lives in the tests of the package that holds the check, `curator/audit/tests/`
-   or `curator/knoller/tests/`. It holds the case as found and its domain, as the regression rule
+   before the fix. It lives in the `tests/` of the curator project that holds the check, as audit,
+   knower or knoller. It holds the case as found and its domain, as the regression rule
    of `CONTRIBUTOR.md` asks. A suite takes the name of the article that it replicates, or of its
    module where no article fits. The assertions cite the rule.
 
@@ -252,7 +252,7 @@ and the shared allowance. This section adds only what differs for a curator.
    `curator/<project>/<name>`, with the full project shape from `CONTRIBUTOR.md`.
    `curator/probe` is the worked example. A project that opens by moving code out of another
    project opens on a root branch, `curator/<name>`, because the move writes outside the new
-   folder. `curator/knoller` and `curator/crier` opened that way.
+   folder. Knoller, crier and knower opened that way.
 
    A root branch `curator/<name>` first adds the name to `PROJECTS_CURATOR` in
    `curator/audit/src/domains.nim`. The branch of the project writes only inside its folder, and
@@ -271,9 +271,9 @@ and the shared allowance. This section adds only what differs for a curator.
    and moves its own pin as `GUIDE.md`, Toolchain, asks. A second issue stays open while Nim serves
    a newer series.
 
-   `curator/knoller` and `curator/crier` pin the same version, because the checker imports each
-   by path, and `toolchain.nim` fails the audit where one disagrees. A sibling imported by path is
-   not a package, so it needs no lock. Each pin moves with the pin of `curator/audit`.
+   Each project that the checker imports by path pins the same version, and `toolchain.nim` fails
+   the audit where one disagrees. A sibling imported by path is not a package, so it needs no
+   lock. Each pin moves with the pin of `curator/audit`.
 
    At each release of Nim, run the test of each open Nim fault again. Each fault is a sub-issue of
    "Faults of Nim and Nimony that this repository found", with its test and an id that opens with
@@ -541,18 +541,19 @@ Merge with base, gives the design.
 `check` costs minutes whenever a changed project carries a `drive` verb. It then builds the
 page of that project and drives a real browser, exactly as the runner does.
 
-A change to `koch.nim`, to `koch.nim.cfg` or to `curator/audit/src/` selects `curator/audit`
-alone, because its suites are what read them.
-A change to the source or the nimble file of `curator/knoller` or `curator/crier` selects
-`curator/audit` too. A change to crier also selects knoller, which imports it.
+A change to `koch.nim` or to `koch.nim.cfg` selects `curator/audit` alone, because its suites are
+what read them.
+A change to the source or the nimble file of a project that the checker imports by path selects
+`curator/audit` too. A change to crier also selects knoller, which imports it. A change to the
+source or the suites of audit selects knower, which imports both.
 So a change to the checker never compiles a contributor project. Budget for the projects your
 branch touches, and for no others.
 
 The checker holds itself to rules of its own, in `checker.nim`, because it checks every
 project and nothing checked it:
 
-- A routine exported and named by no other module and no suite is a finding. This holds in
-  `curator/knoller` and `curator/crier` too, because the checker imports them.
+- A routine exported and named by no other module and no suite is a finding. This holds in each
+  project that the checker imports by path too.
 - A check module without `tests/suites/test_<module>.nim` is a finding.
 - The verbs that koch dispatches, the verbs that its usage text lists, and the rows of the
   table above are one set named three times. Any two that differ are a finding.
@@ -587,7 +588,7 @@ pull request. So re-read the whole list whenever a check is added or an API is f
 left there after it became checkable is the one that teaches the skimming.
 
 A Claude Code hook is such a way. `.claude/settings.json` names the events. Each hook calls
-one `koch hook` verb and holds no rule of its own, so the rule lives in the audit once. A hook
+one `koch hook` verb and holds no rule of its own, so the rule lives in koch once. A hook
 reaches only Claude Code, and only where it holds this repository alone, so CI stays the gate
 and the hook shortens the loop. A hook has a suite, as every check has.
 

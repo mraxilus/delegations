@@ -16,4 +16,6 @@ The Architect asks for the whole text of each file, and never for what changed i
 The `stop` hook refuses the turn where one of the files lacks a whole read. Read each file that it
 names, and reply with one line that names them.
 
+The coordinator follows this skill too, with `COORDINATOR.md` as the file of its role.
+
 If this file and the charter disagree, the charter wins.

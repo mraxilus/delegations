@@ -237,13 +237,24 @@ suite "Plan":
       @[DIRECTORY_KNOLLER]  # folder sharing prefix is no source
 
 
-  test "bouncer source selects driver's project, which imports it, and bouncer itself":
-    let directories = [DIRECTORY_ALPHA, DIRECTORY_AUDIT, DIRECTORY_BOUNCER]
+  test "bouncer source selects knower, which imports it, driver's project and bouncer itself":
+    let directories = [DIRECTORY_ALPHA, DIRECTORY_AUDIT, DIRECTORY_BOUNCER, DIRECTORY_KNOWER]
     check projectsTest(directories, [FILES_BOUNCER[0] & "/bouncer/typeids.nim"]) ==
-      @[DIRECTORY_AUDIT, DIRECTORY_BOUNCER]  # source both read
+      @[DIRECTORY_AUDIT, DIRECTORY_BOUNCER, DIRECTORY_KNOWER]  # source each reads
     check projectsTest(directories, [FILES_BOUNCER[1]]) ==
-      @[DIRECTORY_AUDIT, DIRECTORY_BOUNCER]  # nimble file names pin
+      @[DIRECTORY_AUDIT, DIRECTORY_BOUNCER, DIRECTORY_KNOWER]  # nimble file names pin
     check projectsTest(directories, [DIRECTORY_BOUNCER & "/PROVENANCE.md"]).len == 0  # record
+
+
+  test "knower source selects driver's project, and driver's source knower: each imports other":
+    let directories = [DIRECTORY_ALPHA, DIRECTORY_AUDIT, DIRECTORY_KNOWER]
+    check projectsTest(directories, [FILES_KNOWER[0] & "/knower/claims_log.nim"]) ==
+      @[DIRECTORY_AUDIT, DIRECTORY_KNOWER]  # source both read
+    check projectsTest(directories, [FILES_KNOWER[1]]) ==
+      @[DIRECTORY_AUDIT, DIRECTORY_KNOWER]  # nimble file names pin
+    check projectsTest(directories, [DIRECTORY_KNOWER & "/PROVENANCE.md"]).len == 0  # record
+    check projectsTest(directories, [DIRECTORY_AUDIT & "/src/hooks.nim"]) ==
+      @[DIRECTORY_AUDIT, DIRECTORY_KNOWER]  # folder knower imports, for transcript and checks
 
 
   test "crier source selects driver's project and knoller, which import it, and crier itself":
@@ -281,6 +292,23 @@ suite "Plan":
     check projectsTest(directories, [FILES_KNOLLER[1]], importers) ==
         @[DIRECTORY_IMPORTING, DIRECTORY_AUDIT, DIRECTORY_KNOLLER]  # nimble file names pin
     check projectsTest(directories, ["koch.nim"], importers) == @[DIRECTORY_AUDIT]  # driver alone
+
+
+  test "suite of audit or knower selects both, since suites of each import fixtures of other":
+    let
+      directories = [DIRECTORY_ALPHA, DIRECTORY_AUDIT, DIRECTORY_KNOWER]
+      tree = @[
+        entry(DIRECTORY_AUDIT & "/tests/suites/test_hooks.nim",
+            "import ../../../knower/tests/suites/fixtures_claims\n"),
+        entry(DIRECTORY_KNOWER & "/tests/suites/test_claims_log.nim",
+            "import ../../../audit/tests/suites/fixtures\n"),
+      ]
+      importers = tree.importersByFolder(directories)
+    check projectsTest(directories, [DIRECTORY_AUDIT & "/tests/suites/test_plan.nim"], importers) ==
+      @[DIRECTORY_AUDIT, DIRECTORY_KNOWER]  # suites of knower import folder of audit suites
+    check projectsTest(directories, [DIRECTORY_KNOWER & "/tests/suites/test_sums_exact.nim"],
+        importers) ==
+      @[DIRECTORY_AUDIT, DIRECTORY_KNOWER]  # and audit that of knower
 
 
   test "knoller source selects no project requiring it as package, whose lock pins its commit":

@@ -81,10 +81,11 @@ and the name of a tool does not say which one a call takes. The measurement is i
   decide that GitHub is shut.
 - **On a refusal, wait and try again. Never hammer.** Where it will not clear before you
   hand over, the item stays unticked on the carried list, with its reason.
-- **Wait by backoff, never by drumbeat.** This holds for a run to finish, a pull request to
-  merge, and an answer to arrive. Look once after thirty seconds. Then double the wait each
-  time: a minute, two, four, on through the hours and the days. Stop the doubling at a week,
-  which is the cap. Fifteen waits reach it, and they span eleven days.
+- **Wait by backoff, never by drumbeat.** This holds for each read of GitHub that a refusal or a
+  failure stops. A wait that can end with no wake follows the skill `poll` (The sign-off). Look
+  once after thirty seconds, then double the wait each time: a minute, two, four, on through the
+  hours and the days. Stop the doubling at a week, which is the cap. Fifteen waits reach it, and
+  they span eleven days.
 - **Anything that moves starts the doubling again**, because what you waited on has changed.
   A fixed short interval is the failure that the backoff replaces. A run takes minutes, so a
   look every thirty seconds spends the shared allowance many times and learns nothing. A run
@@ -386,7 +387,8 @@ Then the subagent runs, and these steps follow:
   space before `tokens` gives no tokens.
 - **The `stop` hook adds each row of a reflection to the log of claims of your project.** The
   log is `claims.txtpb` beside your record, and each row is one `Claim` of
-  `curator/audit/src/claims.proto` (#964). A row takes the call whose block holds its claim.
+  `curator/knower/src/knower/claims.proto` (#964). A row takes the call whose block holds its
+  claim.
 - **The `stop` hook also adds a row for each ruling of the Architect on a decision.** The row
   has the kind `pick`. It holds the chance of each option, and the option that the ruling names
   (#1435). The log scores the row as Metaculus scores a question of several outcomes,
@@ -682,9 +684,8 @@ as raw text where its address stands below it.
 **Paraphrase the Architect in a comment, an issue or a pull request, and never quote.** Say in
 your own words what the Architect ruled or asked. Keep the whole meaning: each condition, each
 limit and each exception. A paraphrase that drops a condition changes the ruling, so read it
-against the words before you post. The issue of a brief is the one exception. There the
-coordinator quotes the words exactly, as `COORDINATOR.md` asks, so that a delegate can verify
-where the work comes from.
+against the words before you post. Only a message of the coordinator to a delegate gives the
+exact words, so that the delegate acts on them (`COORDINATOR.md`, After the brief).
 
 **Cite each article and duty by a short description and its reference**, such as
 `names read head first (V.2)` or `a check that reddens a project (duty 3)`. The Architect does
@@ -708,6 +709,10 @@ again in it. Under Claude Code, the tool `SendUserFile` sends it, in the form th
 example of each, and where there is nothing to show, one sentence that says why. No API puts an
 image into the store of GitHub, and the repository hosts none. So this message is the only channel
 that a picture has.
+
+**View each picture with Read before you send it.** You then see what the reader will see. The
+coordinator also takes each picture from your transcript, and only a picture that Read viewed
+stands there (`COORDINATOR.md`, Live updates).
 
 **Write it for a reader who did not watch.** The Architect sees the result, and not the work.
 What you tried and discarded, what a run answered, and which file you opened first are all
@@ -825,6 +830,25 @@ median and the range of that estimate, as `about 9 min (4 to 18 min)`. Where no 
 as for a command, give your own estimate, with its basis. The `stop` hook reports a working line
 that gives no time, and one that misses the median or the range of such a prediction. It also
 reports a table out of this shape, and a line that ends before the longest row.
+
+**Where a wait can end with no wake, read it again on a schedule.** The skill `poll` points here.
+A wait on the Architect, on another delegate or on a subagent can end with no message to you. So
+arm one wake for your next read, with a tool that wakes you at a time. Name in it the step that
+you chose, its time, and the wait that gives that time.
+
+- **Each gap between two reads lies between 1 min and 2 weeks.**
+- **Where the waits give estimates, turn each one into times of the clock.** An estimate gives a
+  lowest time, a median and a highest time: its median and the two ends of its 90% range. Add each
+  to the start of its wait, since the waits overlap and start at different times.
+- **Then count each gap from the read before it, in four steps.** The first gap runs from now to
+  the earliest lowest time. The next ones run to the earliest median, to the earliest highest
+  time, and to the latest highest time.
+- **After the fourth step, double the gap after each read that finds nothing new**, up to 2 weeks.
+  Where no wait has a bound, choose a first gap of at least 1 min, then double it the same way.
+- **Skip each step whose time has passed.** Start the steps again where a wait ends or a new one
+  starts.
+- **Leave out a wait that ends with a message to you**, as the reply of another delegate, since
+  that message wakes you.
 
 **A finding in the text of a message never blocks it, and takes no diff.** The `stop` hook reads
 the message once it is on screen, and the message stands there. So the hook keeps each such
@@ -978,6 +1002,20 @@ A bare letter answers the only decision that waits. Where an answer fits two dec
 ask which one it answers, and choose nothing. So `38D2` fits both `#1138D2` and `#1238D2` where
 both wait. Where the words leave a choice open, ask again, and choose nothing too. A ruling that
 binds every later delegate goes into the charter, through a curator. The skill `rule` points here.
+
+A ruling that the coordinator relays carries the words of the Architect and their time. Record
+it with `/rule`, then act on it. You may first ask the Architect to confirm it in your conversation.
+
+**A correction of a process is such a ruling, for any role.** The skill `correct` points here. The
+Architect may correct how a coordinator, a curator or a contributor works, in any conversation.
+
+- Record it in your own words, with its time, on an issue labelled with the role that writes the
+  rule. That label passes it to the role. Post one comment for each issue, with one row for each
+  correction.
+- A rule of the charter is the work of the curator. A rule of one project is the work of the role
+  of that project.
+- Give the rule, the message that set it, and how a hook can hold it. Where no hook can, say that
+  reading alone holds it.
 
 #### A decision explained
 

@@ -38,9 +38,10 @@ contributor/<domain>/<project>/          same shape as a curator project
 ## Roles
 
 - The **coordinator** delegate starts the other delegates and presents to the Architect, in
-  one place, everything that waits on them. It decides nothing and writes no file. Exactly
-  one works at a time. It starts from [COORDINATOR.md](COORDINATOR.md). The Architect trials
-  it at a later date, and until then every other delegate works with the Architect directly.
+  one place, everything that waits on them. It decides nothing and writes no file. At most one
+  root coordinator works at a time. It starts from [COORDINATOR.md](COORDINATOR.md). The
+  Architect trials it over the curator projects, and each contributor delegate still works with
+  the Architect directly.
 - A **curator** delegate keeps the rules, the root files and the curator projects, and never
   writes code inside a contributor project. It starts from [CURATOR.md](CURATOR.md).
 - A **contributor** delegate builds one project and touches nothing outside its folder. It

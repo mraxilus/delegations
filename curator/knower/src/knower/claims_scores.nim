@@ -50,7 +50,16 @@
 ##       Doubted ones held 72% at 56% stated, and others held 56% at 58%.
 ##   Doubted claim is marked within its log, as roll marks it there.
 ##     Prior keeps mark of each tally (`claims_prior.nim`).
-##     So table reads same after roll, to last bit.
+##   Table of base rates reads last `JUDGEMENTS_WINDOW` judgements of each kind (#1533).
+##     `#1051D1 a` rules window in place of decay of prior.
+##     Gap fell from +0.66 to +0.19 log odds after 2026-11-29 (#1191), so old claims mislead.
+##     Window of 150 starts after that day for builder and reviewer, at `59b1974a4`.
+##       Window of 300 still reaches builder claims of 2026-11-21.
+##     Cost: each level holds fewer claims, so its band is wider and its arrow rarer.
+##     Prior of kind counts only where it and rows hold no more judgements than window.
+##       So table never reads past window, and kind of no more in all reads same after roll.
+##       Cost: kind of more can change at roll, as rows that roll keeps or drops move its cut.
+##     Verb `figures` reads each claim and prior still.
 ##   Cost: rank by figure stands in for doubt that delegate names.
 ##     Tie at lowest figure, call of one judgement and claim of no call give none.
 ##     Verb `figures` keeps doubted claim in level.
@@ -80,8 +89,9 @@
 import std/[algorithm, math, options, sequtils, strformat, strutils, tables]
 from std/unicode import runeLen
 import ./[claims_log, claims_map, sums_exact]
-from ./findings_log import writeNotice
-from ./hooks import CELLS_FORM, FormClaim, Subagents, UnitNumber, unitText
+from ../../../audit/src/findings_log import writeNotice
+from ../../../audit/src/transcripts import Subagents
+from ./blocks import CELLS_FORM, FormClaim, UnitNumber, unitText
 
 
 type  #  TODO: Document.
@@ -168,7 +178,8 @@ const  #  TODO: Document.
   CELL_NONE = "-"  ## Fill cell of table of base rates that no claim fills.
   HEAD_DOUBTED = "doubted"
     ## Name column of doubted claim of each call, between levels and `HEADS_BASE` (#1191).
-  LINE_LEGEND = "Share of claims held at each level stated, of how many. ↑: state higher " &
+  LINE_LEGEND = "Share of claims held at each level stated, of how many, over last " &
+    $JUDGEMENTS_WINDOW & " judgements of each kind (#1533). ↑: state higher " &
     "there, as its 90% band lies above it. ↓: state lower. " & HEAD_DOUBTED & ": in each call " &
     "of two or more claims that held or missed, its one lowest claim, which no level counts."
     ## Open table of base rates with line that reads its marks (#1119).
@@ -620,6 +631,67 @@ func talliesMarked*(claims: openArray[Claim]): seq[Tally] =
     var tally = claim.toTally
     tally.is_doubted = marks[i]
     result.add tally
+
+
+func judgementsPrior(tallies: openArray[Tally]): int =
+  ## Count judgements of delegate that tallies of prior hold.
+  for tally in tallies:
+    if tally.marker != Marker.Resolver: result += tally.count
+
+
+func isWindowed(claim: Claim): bool =
+  ## Decide whether claim fills window of table of levels: judgement of delegate taking score.
+  claim.marker != Marker.Resolver and claim.scoreBaseline.isSome
+
+
+func talliesRecent*(
+  claims: openArray[Claim],
+  marks: openArray[bool],
+  tallies_prior: openArray[Tally],
+  limit: int = JUDGEMENTS_WINDOW,
+): seq[Tally] =
+  ## Tally rows of each kind back to its `limit`-th latest judgement, as `#1051D1 a` rules (#1533).
+  ##   Judgement is row of delegate taking baseline score (`isWindowed`), as levels count it.
+  ##   Order is day, then delegate, call, and position as integer.
+  ##   Number and mark of resolver after cut stay; those before it go.
+  ##     Kind of no more than `limit` judgements in rows keeps each row, number before first too.
+  ##   Mark of doubted claim comes from its whole log, as `marks` gives it, so window moves no mark.
+  ##   Prior of kind counts only where its judgements and those of rows hold no more than `limit`.
+  ##     Prior keeps no day, so window cannot cut it, and table never reads past window.
+  ##     So kind of no more than `limit` judgements in all reads same after roll.
+  ##     Cost: kind of more can change at roll, as rows that roll keeps or drops move its cut.
+  var by_kind: Table[string, seq[tuple[date, delegate, call: string, position, row: int]]]
+  for i, claim in claims:
+    by_kind.mgetOrPut(claim.kind, @[]).add (claim.date, $claim.delegate.uuid, claim.call,
+      claim.position, i)
+  for kind, keyed in by_kind.mpairs:
+    keyed.sort
+    let rows = keyed.mapIt(it.row)
+
+    # Walk back from latest row until window holds `limit` judgements of delegate.
+    var
+      first = rows.len
+      judgements = 0
+    while first > 0 and judgements < limit:
+      dec first
+      if claims[rows[first]].isWindowed: inc judgements
+    if not rows[0 ..< first].anyIt(claims[it].isWindowed): first = 0
+    for k in rows[first .. ^1]:
+      var tally = claims[k].toTally
+      tally.is_doubted = marks[k]
+      result.add tally
+
+    # Read prior of kind where it and rows fit window together.
+    let prior = tallies_prior.filterIt(it.kind == kind)
+    if first == 0 and judgements + prior.judgementsPrior <= limit: result.add prior
+
+  # Read prior of each kind that no row names, where it fits window alone.
+  var kinds_prior: seq[string]
+  for tally in tallies_prior:
+    if tally.kind notin by_kind and tally.kind notin kinds_prior: kinds_prior.add tally.kind
+  for kind in kinds_prior:
+    let prior = tallies_prior.filterIt(it.kind == kind)
+    if prior.judgementsPrior <= limit: result.add prior
 
 
 func toBand(sum: Tally, low, high: int): Band =
@@ -1075,14 +1147,19 @@ proc ratesTree*(root: string): seq[string] =
   ## Compute base rate of each kind over logs of tree at root, prior of each included.
   ##   Rate is as `start` prints it (`linesBase`).
   ##   Result is one line that names fault where tree or its log reads no way.
-  ##   Doubted claim of each call is marked within its log, as roll marks it.
-  ##     So roll leaves table to last bit (#1191).
+  ##   Doubted claim of each call is marked within its log, as roll marks it (#1191).
+  ##   Table reads last `JUDGEMENTS_WINDOW` judgements of each kind (`talliesRecent`, #1533).
   try:
-    var tallies: seq[Tally]
+    var
+      claims: seq[Claim]
+      marks: seq[bool]
+      tallies_prior: seq[Tally]
     for log in root.logsTree:
-      tallies.add log.claimsCounted.talliesMarked
-      if log.prior.isSome: tallies.add log.prior.get.tallies
-    tallies.linesBase
+      let counted = log.claimsCounted
+      claims.add counted
+      marks.add counted.marksDoubted
+      if log.prior.isSome: tallies_prior.add log.prior.get.tallies
+    claims.talliesRecent(marks, tallies_prior).linesBase
   except CatchableError as error: @[LINE_NO_RATE & error.msg]
 
 

@@ -1,0 +1,22 @@
+## Read, record, score and map each claim of delegates of this repository; library umbrella.
+##   `blocks.nim` reads blocks of subagents and each claim, and reports what `stop` holds of them.
+##   `claims_log.nim` writes each claim of reflection to log of its project (`claims.proto`).
+##   `claims_scores.nim` scores claims as Metaculus does, and `claims_map.nim` maps each form.
+##   `claims_prior.nim` rolls rows that can change no more into prior at head of log.
+##   `sums_exact.nim` adds floats exactly, so tallies of prior and scores take no order.
+##   Modules read transcript through `curator/audit/src/transcripts.nim`, by relative import.
+##     They read other modules of audit so too, as `checks.nim` and `tree.nim`.
+##     `curator/audit` and `koch.nim` reach this umbrella by relative import, so audit and knower
+##         import each other.
+##     No module of `src/` imports `hooks.nim`, so parse of blocks keeps one direction (#1522).
+##   Cost: koch compiles this package, so its pin is `curator/audit` pin.
+##   Cost: change to audit runs suites of knower, and change to knower those of audit.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import ./knower/[blocks, claims_log, claims_map, claims_prior, claims_scores]
+
+export blocks, claims_log, claims_map, claims_prior, claims_scores
