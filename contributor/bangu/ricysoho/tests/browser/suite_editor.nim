@@ -23,7 +23,7 @@ import ./report
 type  # lo cipra pe le selfi'i .e lo nu cenba pe le cipra be `Lookups`
   TestBook {.pure.} = enum
     ## lo cipra pe le selfi'i pe `Alice` poi fasnu ne'i le papri pe `MODE_BOOK`
-    Works, Parts, Contained, Watched, Loads, Edit, Place, View, Index, IndexParagraphs
+    Works, Parts, Contained, Watched, Loads, Edit, Place, View, Index, Reread, IndexParagraphs
   EditIndex {.pure.} = enum
     ## lo klesi be pa nu cenba pe le cipra be `Lookups`
     Letter, Space, Split, Join
@@ -116,6 +116,10 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i di'u se merli ca `2026-12-12` ne'i la .kromium. poi na jarco
   COUNT_STOPS_ALICE = 68
     ## lo klani be lo ju'agri pe `Alice` poi le gerna cu sisti bu'u ke'a to `#1382D6 b` toi
+  WORDS_SPLIT_END = 10
+    ## lo klani be lo valsi poi le cipra cu fendi le romoi ju'agri pe `Alice` pu ke'a
+    ##   .i pa nu fendi le midju be le ju'agri pu rinka no srera pe `chunkSplit`
+    ##   .i ku'i pa nu fendi bu'u ti pu rinka pa srera to `#1489` toi
   COUNT_PARAGRAPHS_SLICED = 40
     ## lo klani be lo ju'agri pe le selci'a poi le cipra cu kancu lo nu fukpi be ke'a
   SLICES_WHOLE_MOST = 0
@@ -500,6 +504,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     "Scroll during read of edited book finds view with no hit test of point",
     "Each edit of read book at its first, middle or last paragraph leaves index equal to index " &
         "built anew, and edit of letter or space keeps index of each other paragraph",
+    "Edit at end of book, which worker reads again from view upward, keeps each unit in one " &
+        "chunk in order of text, and leaves no chunk empty",
     "Edit that splits or joins paragraphs keeps index of each other paragraph"]
     ## le cmene be ro cipra pe le selfi'i
 
@@ -601,6 +607,13 @@ proc unitsOffShown(): int {.importjs: "(function() { var h = innerHeight, n = 0;
   "document.querySelectorAll('.flow .unit.off').forEach(function(u) { " &
   "var r = u.getBoundingClientRect(); if (r.bottom > 0 && r.top < h) n++; }); return n; })()".}
   ## le klani be lo pagbu poi na se pixra gi'e se viska
+proc unitsOrdered(): seq[int] {.importjs: "(function() { " &
+  "var editor = document.getElementById('editor'), units = editor.querySelectorAll('.unit'); " &
+  "var amiss = 0, empty = 0; units.forEach(function(u, k) { if (+u.dataset.u !== k) amiss++; }); " &
+  "editor.querySelectorAll('.chunk').forEach(function(c) { " &
+  "if (c.childElementCount === 0) empty++; }); return [units.length, amiss, empty]; })()".}
+  ## le klani be ro pagbu .e lo pagbu poi le stuna'u be ke'a na du le porsi be ke'a ne'i le
+  ##     pixra ku'o .e lo girzu poi vasru no pagbu
 proc wordShownNear(y: float): JsObject {.importjs: "(function(y) { " &
   "var all = document.querySelectorAll('.flow .unit:not(.off) .w[data-w]'); " &
   "for (var k = 0; k < all.length; k++) { var t = all[k].getBoundingClientRect().top; " &
@@ -1948,6 +1961,36 @@ proc bookTested(editor: JsObject) {.async.} =
         "of letter or space keeps index of each word outside its paragraph; got `" &
         failed.join(", ") & "`"
   ended TestBook.Index
+
+  # pa nu cenba pa ju'agri pe le fanmo be le selfi'i cu rinka lo nu le gunka cu tcidu ro ju'agri
+  #   .i le gunka cu tcidu le ju'agri poi jibni le se viska pu le drata ju'agri to `#1457D4 a` toi
+  #   .i se ki'u bo pa pagbu be pa ju'agri poi gapru le se viska cu se basti pu pa pagbu poi zvati
+  #       le girzu be ri gi'e na se basti
+  #   .i ku'i le pagbu poi na se basti cu ponse le stuna'u poi pu du le stuna'u be ri
+  #   .i ro pagbu cu zvati pa girzu ta'i le porsi be le selci'a
+  #   .i no girzu cu kunti
+  if works.len == 1:
+    let at = current().words[^WORDS_SPLIT_END].s
+    scrolledTo(heightPage())
+    await loadsSettled()
+    editor.focused
+    selected(at, at)
+    editor.inputted("insertText", "\n\n")
+    for k in 0..<WAIT_BOOK:
+      if not isAsking() and not current().is_moved: break
+      await nextFrame()
+    await loadsSettled()
+    let
+      ordered = unitsOrdered()
+      words = chunksWords()
+      over = words.countIt(it[0] >= 2 and it[1] > 2 * WORDS_CHUNK)
+    expectThat ordered[0] > 0 and ordered[1] == 0 and ordered[2] == 0, "edit keeps each unit " &
+        "in order of text, and leaves no chunk empty; got `" & $ordered[1] & "` of `" &
+        $ordered[0] & "` units out of order and `" & $ordered[2] & "` empty chunks"
+    expectThat over == 0, "edit leaves no chunk of two or more units with over `" &
+        $(2 * WORDS_CHUNK) & "` words; got `" & $over & "` chunks"
+    scrolledTo(0)
+  ended TestBook.Reread
 
   # pa nu cenba poi jmina pa ju'agri gi'a jorne re ju'agri cu basti le liste pe ri po'o
   #   .i ku'i ca lo nu le klani be ro ju'agri cu cenba kei le papri cu pixra le mulno selfi'i
