@@ -81,10 +81,11 @@ and the name of a tool does not say which one a call takes. The measurement is i
   decide that GitHub is shut.
 - **On a refusal, wait and try again. Never hammer.** Where it will not clear before you
   hand over, the item stays unticked on the carried list, with its reason.
-- **Wait by backoff, never by drumbeat.** This holds for a run to finish, a pull request to
-  merge, and an answer to arrive. Look once after thirty seconds. Then double the wait each
-  time: a minute, two, four, on through the hours and the days. Stop the doubling at a week,
-  which is the cap. Fifteen waits reach it, and they span eleven days.
+- **Wait by backoff, never by drumbeat.** This holds for each read of GitHub that a refusal or a
+  failure stops. A wait that can end with no wake follows the skill `poll` (The sign-off). Look
+  once after thirty seconds, then double the wait each time: a minute, two, four, on through the
+  hours and the days. Stop the doubling at a week, which is the cap. Fifteen waits reach it, and
+  they span eleven days.
 - **Anything that moves starts the doubling again**, because what you waited on has changed.
   A fixed short interval is the failure that the backoff replaces. A run takes minutes, so a
   look every thirty seconds spends the shared allowance many times and learns nothing. A run
@@ -1009,8 +1010,8 @@ it with `/rule`, then act on it. You may first ask the Architect to confirm it i
 Architect may correct how a coordinator, a curator or a contributor works, in any conversation.
 
 - Record it in your own words, with its time, on an issue labelled with the role that writes the
-  rule. That label passes it to the role. Where an open issue lists corrections of that process,
-  add a row there.
+  rule. That label passes it to the role. Post one comment for each issue, with one row for each
+  correction.
 - A rule of the charter is the work of the curator. A rule of one project is the work of the role
   of that project.
 - Give the rule, the message that set it, and how a hook can hold it. Where no hook can, say that
