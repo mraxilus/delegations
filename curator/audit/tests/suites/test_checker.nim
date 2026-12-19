@@ -174,13 +174,14 @@ when isMainModule:
     check hyphened.optionsUsage == @["dry-run"]  # hyphen inside name is name
 
 
-  test "knoller and crier, which checker imports by path, are held to dead-export rule":
+  test "knoller, crier and knower, which checker imports by path, are held to dead-export rule":
     check isExporting("curator/audit/src/layout.nim")  # check module
     check isExporting(PATH_KOCH)  # driver
     check isExporting("curator/knoller/src/knoller.nim")  # umbrella of knoller
     check isExporting("curator/knoller/src/knoller/tokens.nim")  # module of knoller
     check isExporting("curator/crier/src/crier.nim")  # umbrella of crier
     check isExporting("curator/crier/src/crier/report.nim")  # module of crier
+    check isExporting("curator/knower/src/knower/claims_log.nim")  # module of knower
     check not isExporting("curator/knoller/tests/suites/test_tokens.nim")  # suite exports none
     check not isExporting("curator/crier/tests/suites/test_report.nim")  # nor crier's
     check not isExporting("curator/probe/src/probe.nim")  # other project
@@ -188,6 +189,7 @@ when isMainModule:
     check isCalling("curator/audit/tests/suites/test_layout.nim")  # audit's suite calls
     check isCalling("curator/knoller/tests/suites/test_tokens.nim")  # knoller's suite calls
     check isCalling("curator/crier/tests/suites/test_report.nim")  # crier's suite calls
+    check isCalling("curator/knower/tests/suites/test_claims_log.nim")  # knower's suite calls
     check not isCalling("curator/knoller/src/knoller/tokens.nim")  # module is no suite
     check not isCalling("curator/crier/src/crier/report.nim")  # nor is crier's
 
