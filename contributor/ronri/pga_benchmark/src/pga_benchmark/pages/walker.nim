@@ -49,10 +49,10 @@ proc nextElement(element: Element): Element {.importjs: "#.nextElementSibling".}
 proc textLength(element: Element): float {.importjs: "#.getComputedTextLength()".}
   ## Measure length of text as drawn, in units of map.
 proc scrollBy(element: Element; left, top: float; is_smooth: bool) {.
-  importjs: "#.scrollBy({left: #, top: #, behavior: # ? 'smooth' : 'auto'})".}
+  importjs: "#.scrollBy({left: #, top: #, behavior: # ? 'smooth' : 'instant'})".}
   ## Scroll element by offset, smoothly where reader allows motion.
 proc scrollWindowBy(left, top: float; is_smooth: bool) {.
-  importjs: "window.scrollBy({left: #, top: #, behavior: # ? 'smooth' : 'auto'})".}
+  importjs: "window.scrollBy({left: #, top: #, behavior: # ? 'smooth' : 'instant'})".}
   ## Scroll page by offset, smoothly where reader allows motion.
 proc isMotionReduced(): bool {.importjs: "matchMedia('(prefers-reduced-motion: reduce)').matches".}
   ## Tell whether reader asks for less motion.
