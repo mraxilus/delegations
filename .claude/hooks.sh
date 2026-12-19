@@ -10,7 +10,7 @@
 #   `binaries/` is ignored by git, so built koch never reaches audit or repository.
 #   Binary keeps key beside it: object ids of koch, its flags, nimble file and source of audit,
 #   of knoller, which audit imports by path, of crier, which both import by path, of bouncer,
-#   which audit imports by path, and of knower, which audit imports by path, at HEAD.
+#   which knower imports by path, and of knower, which audit imports by path, at HEAD.
 #   Commit, merge or switch of branch that moves one builds again before hook runs, so no hook
 #   runs checker older than checkout holds.
 #   Key reads HEAD and never working tree, so edit in progress builds nothing until committed.

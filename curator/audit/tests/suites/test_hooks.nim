@@ -3,8 +3,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, json, options, os, osproc, sequtils, strutils, tempfiles, unittest]
-import ../../src/[findings, findings_log, hooks, lags, markdown, tree]
 import ../../../knower/tests/suites/fixtures_claims
+import ../../src/[findings, findings_log, hooks, lags, markdown, tree]
 import ./fixtures
 
 
@@ -3033,7 +3033,7 @@ suite "Hooks":
     check runHook(root, toolchain, "path") == "built from b"
     check readFile(toolchain / "builds.log").countLines == built + 3  # crier source moved key
 
-    # Bouncer, which checker imports by path for TypeIDs of log of claims, comes after crier.
+    # Bouncer, which knower imports by path for TypeIDs of log of claims, comes after crier.
     root.writeInto("curator/crier/crier.nimble", "requires \"nim == 0.0.1\"\n")
     discard root.git("add -A")
     discard root.git("commit -q -m 'chore(curator): nimble file of crier'")

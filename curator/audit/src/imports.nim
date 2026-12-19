@@ -21,7 +21,7 @@
 ##     Root `koch.nim`, audit, knoller, crier, bouncer and knower build as one program from each
 ##         checkout.
 ##     Audit imports knoller, and both import crier, by path.
-##     Audit and knower import each other by path.
+##     Audit and knower import each other by path, and knower imports bouncer.
 ##     Import among them stands.
 ##     Import from them into any other project is finding, as any other.
 ##
