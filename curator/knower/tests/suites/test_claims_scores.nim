@@ -16,7 +16,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, os, osproc, sequtils, strutils, tables, tempfiles, unittest]
+import std/[algorithm, math, options, os, osproc, sequtils, strutils, tables, tempfiles, unittest]
 import ../../../audit/src/[findings_log, transcripts]
 import ../../../audit/tests/suites/fixtures
 import ../../src/knower/[blocks, claims_log, claims_map, claims_scores, sums_exact]
@@ -687,10 +687,11 @@ suite "lines of figures":
     check twice[0 .. 1].marksDoubted == @[false, false]  # one claim alone: call of one
 
 
-  test "table of base rates reads last judgements of each kind, and prior where rows hold fewer":
+  test "table of base rates reads last judgements of each kind, and prior where both fit window":
     # Case as found: at `59b1974a4`, table of levels read each claim since 2026-11-20.
     #   Gap fell from +0.66 to +0.19 log odds after 2026-11-29 (#1191), so old claims misled arrows.
     #   `#1051D1 a` rules window of recent claims in place of decay of prior (#1533).
+    #   Review of #1537 found number before first judgement cut, and prior read past window.
     func dated(claim: Claim; date: string): Claim =
       ## Give claim day of its reflection.
       result = claim
@@ -700,36 +701,67 @@ suite "lines of figures":
       ## Format table of base rates of window of claims, as `ratesTree` reads one log.
       claims.talliesRecent(claims.marksDoubted, prior).linesBase
 
+    func expected(claims: seq[Claim]; doubted: seq[bool]; prior: seq[Tally] = @[]): seq[string] =
+      ## Format table of claims that reference keeps by hand, each with its mark of whole log.
+      var tallies: seq[Tally]
+      for i, claim in claims:
+        var tally = claim.toTally
+        tally.is_doubted = doubted[i]
+        tallies.add tally
+      (tallies & prior).linesBase
+
+    # Call `c000` holds lowest claim at position 2, so whole log marks it doubted.
+    #   Window cuts position 1, so window alone would read call of one, with no doubted claim.
     check JUDGEMENTS_WINDOW == 150
     var
-      recent = toSeq(1 .. JUDGEMENTS_WINDOW).mapIt(
-        initClaimCall("c" & $it, 0.55, State.Hit).dated("2026-12-10"))
-      number = initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 1101421).dated("2026-12-10")
-      resolver = initClaimCall("c1", 0.95, State.Miss).dated("2026-12-10")
-    var builder = initClaimCall("b1", 0.65, State.Hit).dated("2026-12-10")
-    (number.kind, builder.kind) = ("reviewer", "builder")
-    resolver.marker = Marker.Resolver
+      before = initClaimCall("c000", 0.9, State.Hit)
+      doubted = initClaimCall("c000", 0.52, State.Hit)
+      inside = toSeq(1 .. 149).mapIt(initClaimCall("c" & align($it, 3, '0'), 0.55, State.Hit))
+      resolver = initClaimCall("c050", 0.95, State.Miss)
+      resolver_before = initClaimCall("a000", 0.95, State.Miss)
+      number = initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 1101421)
+      waiting = initClaimCall("a001", 0.8, State.Waiting)
+      builder = initClaimCall("b1", 0.65, State.Hit)
+    (before.position, doubted.position) = (1, 2)
+    (resolver.marker, resolver_before.marker) = (Marker.Resolver, Marker.Resolver)
+    (number.delegate, number.call, number.kind, builder.kind) =
+      ("d".idNamed, "c999", "reviewer", "builder")
     let
-      old = initClaimCall("c0", 0.95, State.Miss).dated("2026-11-21")
-      number_old = number.dated("2026-11-21")
-      prior_reviewer = initClaim(0.95, State.Miss).toTally
+      number_before = number.dated("2026-11-21")
+      rows = (@[before, doubted] & inside & resolver & number).mapIt(it.dated("2026-12-10")) &
+        @[resolver_before, waiting, number_before].mapIt(it.dated("2026-11-21"))
+      kept = (@[doubted] & inside & resolver & number).mapIt(it.dated("2026-12-10"))
+      marks_kept = @[true] & newSeq[bool](kept.len - 1)
+    check rows.marksDoubted[0 .. 1] == @[false, true]
+
+    # Each row before 150th judgement counts in no cell, and window keeps each mark of whole log.
+    check rows.table == kept.expected(marks_kept)
+    check rows.reversed.table == kept.expected(marks_kept)  # order of rows in log changes none
+    check rows.table[3].contains("| 150 of 150 |")
+    check rows.table != rows.linesBase  # verb keeps each claim
+
+    # Kind of no more judgements than window keeps each row, number before first included.
+    var few_builder = @[number_before, builder.dated("2026-12-10")]
+    few_builder[0].kind = "builder"
+    check few_builder.table == few_builder.expected(@[false, false])
+    #   Exactly 150 judgements stop walk at first judgement, so number before it stays too.
+    let exact = @[number_before] & (@[doubted] & inside).mapIt(it.dated("2026-12-10"))
+    check exact.table == exact.expected(newSeq[bool](exact.len))
+
+    # Prior counts only where it and rows fit window together, and kind of prior alone likewise.
+    let
       prior_builder = initClaim(0.95, State.Miss, "builder").toTally
       prior_critic = initClaim(0.75, State.Hit, "critic").toTally
-    recent.add [number, resolver]
-
-    # Judgement and number before window count in no cell, in any order of rows.
-    check (recent & old & number_old).table == recent.table
-    check (old & recent).table == recent.table
-    check (recent & old).table != (recent & old).linesBase  # each claim still counts in verb
-    # Kind that holds window in rows drops its prior.
-    check recent.table(@[prior_reviewer]) == recent.table
-    # Kind of fewer judgements reads its prior whole, and so does kind of prior alone.
-    check @[builder].table(@[prior_builder, prior_critic]) ==
-      (@[builder].talliesMarked & prior_builder & prior_critic).linesBase
-    check @[builder].table(@[prior_builder]) != @[builder].table
-    check (recent & builder).table(@[prior_reviewer, prior_builder, prior_critic]) ==
-      (recent.talliesRecent(recent.marksDoubted, []) & @[builder].talliesMarked & prior_builder &
-        prior_critic).linesBase
+    var (prior_full, prior_critic_full) = (prior_builder, prior_critic)
+    for _ in 2 .. JUDGEMENTS_WINDOW: prior_full.add prior_builder
+    for _ in 1 .. JUDGEMENTS_WINDOW: prior_critic_full.add prior_critic
+    check few_builder.table(@[prior_builder]) ==
+      few_builder.expected(@[false, false], @[prior_builder])
+    check few_builder.table(@[prior_full]) == few_builder.table  # 1 + 150 pass window
+    check rows.table(@[initClaim(0.95, State.Miss).toTally]) == rows.table  # rows fill window
+    check few_builder.table(@[prior_critic]) ==
+      few_builder.expected(@[false, false], @[prior_critic])
+    check few_builder.table(@[prior_critic_full]) == few_builder.table  # 151 pass window
 
 
 
