@@ -2233,20 +2233,22 @@ its formula in brown.
 
 **A tap on a box of the map lights its chain,** as
 [selection on the Progress map (#1514)](https://github.com/mraxilus/delegations/issues/1514) asks.
-Here the chain of a box is each box that main routes link to it, up and down, and not a chain of
-the glossary. A main route is a route that the library takes or intends (#1514D2). A box up the
-chain is one that the selected box uses, and a box down the chain is one that uses it. The rest of
-the map dims. A tap on the selected box, a tap off every box, or `Escape` clears the selection.
+Here the chain of a box is each box that main routes link to it, up and down, and not a chain of the
+glossary. A main route is a route that the library takes or intends (#1514D2). A box up the chain is
+one that the selected box uses, and a box down the chain is one that uses it. The rest of the map
+dims. A tap on the selected box, a tap off every box, or `Escape` clears the selection.
 
 **Each member of the chain takes a tag of its hop** (#1514D1 and #1514D5). The hop counts the lines
 from the selected box along the chain, as ↑2 or ↓1. The tag stands at the top right corner of a box,
 and under a cell. The selected box takes no tag. A cell is a copy of a box in a dashed box, and it
 takes the hop of its box. A cell lights only where a lit line leaves it (#1514D3).
 
-A line lights where both its ends are in the chain, and it runs away from the selected box. So it
-runs into an upper member from an upper member, or into a lower member from the selected box or a
-lower member. A line from an upper member into a lower member stays dim, since it passes the
-selected box by. `isLit` in `hops.nim` holds this rule.
+A line lights where both its ends hold a hop, with the selected box at hop 0, and both ends stand on
+one side. On the upper side, it runs from an upper member into an upper member or into the selected
+box. On the lower side, it runs from the selected box or a lower member into a lower member. A line
+from an upper member into a lower member stays dim, since it passes the selected box by. `isLit` in
+`hops.nim` holds this rule. Verified by `test_rga4d.nim`, suite `Internal: Chains`, over each line
+of each chain of the map.
 
 **The build derives each chain, and the page carries it** (Article II.2). `links` in
 `completion.nim` reads each main line whose ends meet a box or a cell, by the test of `isOn`.
@@ -2254,11 +2256,11 @@ selected box by. `isLit` in `hops.nim` holds this rule.
 chain of each box into its `data-hops`, in the order of hop, then top, then left. It also writes the
 name and the block of each box, and the ends of each main line, with the cell that it leaves.
 
-Cost: these attributes add 38,771 bytes to the map of 83,732 bytes. The figure is `svgChained` over
-the map at `eb572e53d`, measured on 2026-12-19. Rejected: a walk in the script, which would hold the
-rule in JavaScript alone, where no suite runs it. Verified by `test_rga4d.nim`, suite
-`Internal: Chains`: each member holds the selected box at its hop negated, and a round trip gives
-the map back.
+Cost: these attributes add 38,771 bytes to the map of 83,732 bytes. The figure is `svgChained` at
+`f58a6c9d7` over the map, which is the same since `eb572e53d`, measured on 2026-12-19. Rejected: a
+walk in the script, which would hold the rule in JavaScript alone, where no suite runs it. Verified
+by `test_rga4d.nim`, suite `Internal: Chains`: each member holds the selected box at its hop
+negated, and a round trip gives the map back.
 
 **Each box holds an id, and each cell names its box** (#1514D4). A box takes the id
 `map-box-<name>`, and a cell names that id in `data-box`. `checkIds` finds a box with no id under
@@ -2293,20 +2295,22 @@ grew. Verified by `test_rga4d.nim`, suite `Internal: Chains`, over each span of 
 the page alone, and its rules are in `hops.nim`, which the suites run natively. Cost: the script is
 202,522 bytes, against 27,174 bytes for the search box of the docket. The first 70,997 bytes are
 tables of type information, most of them for types of the DOM. The figures are `build/walker.js` and
-`build/find.js`, read on 2026-12-19. A frame holds its element, and a handle into one list of
-elements might cut those tables (unmeasured).
+`build/find.js` at `f58a6c9d7`, under `-d:release`, read on 2026-12-19. A frame holds its element,
+and a handle into one list of elements might cut those tables (unmeasured).
 
 **`drive` taps the map as the host serves the page.** At the widest and the narrowest width that it
-reads, and a height of 664 px, the harness taps each box with a chain. It scrolls the box to the
-foot of the view first. Then it walks up to the first hop, opens the names, taps each name of each
-hop, and walks down to the last hop. After each tap, the ringed box must stand inside the room, to
-0.5 px. A tap on a box or a name must ring that box, and `Escape` must clear the selection.
+reads, and a height of 664 px, the harness taps each box. It scrolls the box to the foot of the view
+first. Then it walks up to the first hop, opens the names, taps each name of each hop, and walks
+down to the last hop. After each tap, the ringed box must stand inside the view above the walker, to
+0.5 px. The margins of 8 px of the room go unchecked. A tap on a box or a name must ring that box,
+and `Escape` must clear the selection.
 
 The control page holds a box at the foot of the page, which no scroll lifts over the walker. It also
 holds a box that names another box as a cell does, so a tap on it rings the other box. Each must
 raise its fault at each width. Cost: the harness asks for less motion, so a smooth scroll goes
 unread. Chromium alone runs the check, so WebKit, the engine of Safari, is untested. Verified by
-`test_rga4d.nim`, suite `Internal: Render`, and by `drive` on 2026-12-19.
+`test_rga4d.nim`, suite `Internal: Render`, and by `drive` at `f58a6c9d7` in Chromium 158.0.8127.88,
+on 2026-12-19.
 
 ## Proposal pages and code
 
