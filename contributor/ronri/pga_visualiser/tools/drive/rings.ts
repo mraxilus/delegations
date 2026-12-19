@@ -17,6 +17,8 @@ interface Rings {
   tasks: number[];
   script: number[];
   written_tasks: number[];
+  script_largest: number[];
+  script_largest_name: string[];
 }
 
 /** Copy every ring out of page, so synthetic runs can be undone. */
@@ -32,6 +34,8 @@ async function keepRings(page: Page): Promise<Rings> {
       at: index_history_frame, frames: Array.from(history_frame), phases,
       ends: Array.from(history_frame_end), tasks: Array.from(history_tasks),
       script: Array.from(history_script), written_tasks: Array.from(written_tasks),
+      script_largest: Array.from(history_script_largest),
+      script_largest_name: [...history_script_largest_name],
     };
   });
 }
@@ -52,6 +56,9 @@ async function restoreRings(page: Page, kept: Rings): Promise<void> {
     history_tasks.set(given.tasks);
     history_script.set(given.script);
     written_tasks.set(given.written_tasks);
+    history_script_largest.set(given.script_largest);
+    history_script_largest_name.splice(
+      0, given.script_largest_name.length, ...given.script_largest_name);
   }, kept);
 }
 
@@ -126,14 +133,22 @@ export async function driveRings(page: Page): Promise<void> {
     history_tasks[at_slow] = 20;
     history_script[at_slow] = 5;
     refreshDiagnostics();
-    return { unheard, quiet, held: read() };
+    const held = read();
+    history_script_largest[at_slow] = 4;
+    history_script_largest_name[at_slow] = 'CANVAS#gl pointerdown';
+    refreshDiagnostics();
+    return { unheard, quiet, held, named: read() };
   });
   report(
     'the slowest frame in the ring is named, split between the page and the browser',
     slowest.unheard === '30.0 ms / 7.0 (ui 6.0) · 23.0 (render 3.0)' &&
       slowest.quiet === '30.0 ms / 7.0 (ui 6.0) · 23.0 (render 3.0, tasks <50)' &&
-      slowest.held === '30.0 ms / 7.0 (ui 6.0) · 23.0 (render 3.0, tasks 20.0, script 5.0)',
-    `the rows read "${slowest.unheard}", "${slowest.quiet}" and "${slowest.held}"`,
+      slowest.held === '30.0 ms / 7.0 (ui 6.0) · 23.0 (render 3.0, tasks 20.0, script 5.0)' &&
+      slowest.named ===
+        '30.0 ms / 7.0 (ui 6.0) · 23.0 (render 3.0, tasks 20.0, script 5.0,'
+          + ' CANVAS#gl pointerdown 4.0)',
+    `the rows read "${slowest.unheard}", "${slowest.quiet}", "${slowest.held}"`
+      + ` and "${slowest.named}"`,
   );
 
   // Entry can reach page before frame closes slot it belongs to, or after; live run cannot
@@ -153,6 +168,65 @@ export async function driveRings(page: Page): Promise<void> {
     'a long task whose entry comes before its slot closes lands in that open slot',
     Math.abs(landed - 60) < 1e-6,
     `the open slot holds ${landed.toFixed(3)} ms of a 60 ms task`,
+  );
+
+  // Each branch of `nameScript`, in form of strings Chromium 153 gives, one entry at time, so
+  //   name after each says which script is largest so far.
+  //   Two listeners of one event on two targets, as canvas's pick and `#document`'s, read apart.
+  //   Last is smaller than largest, so name stays.
+  const named = await page.evaluate(() => {
+    const at = index_history_frame;
+    written_tasks[at] = 1;
+    history_script[at] = 0;
+    history_script_largest[at] = 0;
+    history_script_largest_name[at] = '';
+    const scripts: Array<[number, string, string, string]> = [
+      [6, '#document.onpointerdown', 'event-listener', 'self'],
+      [7, 'CANVAS#gl.onpointerdown', 'event-listener', 'self'],
+      [9, 'Response.json.then', 'resolve-promise', 'self'],
+      [12, 'TimerHandler:setTimeout', 'user-callback', 'ancestor'],
+      [5, 'FrameRequestCallback', 'user-callback', 'self'],
+    ];
+    const names: string[] = [];
+    for (const [duration, invoker, invokerType, windowAttribution] of scripts) {
+      attributeLongTasks([{ entryType: 'long-animation-frame', scripts: [{
+        startTime: ms_slot_open + 1, duration, invoker, invokerType, windowAttribution,
+      }] }] as unknown as PerformanceEntry[]);
+      names.push(history_script_largest_name[at] ?? '');
+    }
+    return { names, script: history_script[at] ?? 0, largest: history_script_largest[at] ?? 0 };
+  });
+  report(
+    'the largest script of a slot is named by its target and event, its call or its kind,'
+      + ' and its window',
+    named.names.join(', ') ===
+      '#document pointerdown, CANVAS#gl pointerdown, resolve-promise, ancestor setTimeout,'
+        + ' ancestor setTimeout' &&
+      named.script === 39 && named.largest === 12,
+    `names after each script: ${named.names.join(', ')}; script ${named.script},`
+      + ` largest ${named.largest} ms`,
+  );
+
+  // Ring reuses each slot, so slot that opens again holds nothing of frame one ring ago.
+  //   Stale name there would name script of frame long gone as slowest frame's own.
+  const forgotten = await page.evaluate(() => {
+    const at = (index_history_frame + 1) % FRAMES_HISTORY;
+    history_tasks[at] = 60;
+    history_script[at] = 30;
+    history_script_largest[at] = 9;
+    history_script_largest_name[at] = 'stale';
+    recordFrameTime(16.7);
+    return {
+      tasks: history_tasks[at] ?? -1, script: history_script[at] ?? -1,
+      largest: history_script_largest[at] ?? -1, name: history_script_largest_name[at] ?? 'none',
+    };
+  });
+  report(
+    'a slot that opens again forgets the long tasks and scripts it held one ring ago',
+    forgotten.tasks === 0 && forgotten.script === 0 && forgotten.largest === 0 &&
+      forgotten.name === '',
+    `the slot opened again with tasks ${forgotten.tasks}, script ${forgotten.script},`
+      + ` largest ${forgotten.largest} and name "${forgotten.name}"`,
   );
 
   await driveExperiments(page);
@@ -206,6 +280,7 @@ export async function driveRingsTimed(page: Page): Promise<void> {
   await driveRendered(page);
   await driveAccounted(page);
   await driveLongTasks(page);
+  await drivePointerHold(page);
 }
 
 /** How long each hold below takes main thread: past 50 ms, which long task needs. */
@@ -272,7 +347,7 @@ async function driveLongTasks(page: Page): Promise<void> {
       }
       return {
         seen: seen.size, at, frame: history_frame[at] ?? 0, tasks: history_tasks[at] ?? 0,
-        script: history_script[at] ?? 0,
+        script: history_script[at] ?? 0, name: history_script_largest_name[at] ?? '',
         render: written_phase['render']?.[at] === 1 ? history_phase['render']?.[at] ?? 0 : -1,
       };
     };
@@ -312,25 +387,85 @@ async function driveLongTasks(page: Page): Promise<void> {
   const describe = (hold: typeof timer): string =>
     `heard ${hold.seen} of 2, slot ${hold.at}: frame ${hold.frame.toFixed(1)},`
       + ` render ${hold.render.toFixed(1)}, tasks ${hold.tasks.toFixed(1)},`
-      + ` script ${hold.script.toFixed(1)} ms`;
+      + ` script ${hold.script.toFixed(1)} ms, largest "${hold.name}"`;
   report(
     'a long task between two frames lands in the slot it starts inside, as tasks and script',
     held.is_supported && timer.seen === 2 && timer.at >= 0 &&
       timer.tasks >= MILLISECONDS_HELD - 1 && timer.tasks <= ceiling &&
-      timer.script >= MILLISECONDS_HELD - 1 && timer.script <= timer.tasks + 1,
+      timer.script >= MILLISECONDS_HELD - 1 && timer.script <= timer.tasks + 1 &&
+      timer.name === 'setTimeout',
     `supported ${held.is_supported}, ${held.listened} slots listened, ${describe(timer)}`,
   );
   report(
     'a frame\'s own task stays out of tasks, and its wait reads in render and script',
     held.is_supported && callback.seen === 2 && callback.at >= 0 && callback.tasks === 0 &&
       callback.render >= MILLISECONDS_HELD - 1 &&
-      callback.script >= MILLISECONDS_HELD - 1 && callback.script <= ceiling,
+      callback.script >= MILLISECONDS_HELD - 1 && callback.script <= ceiling &&
+      callback.name === 'FrameRequestCallback',
     `${describe(callback)}, in ${held.waited} ms`,
   );
   report(
     'a long task whose entry is still queued when the panel hides lands before listening stops',
     held.hidden >= MILLISECONDS_HELD - 1 && held.hidden <= ceiling,
     `its slot holds ${held.hidden.toFixed(1)} ms of a ${MILLISECONDS_HELD} ms task`,
+  );
+}
+
+/** Assert real press whose listener holds thread names that event in slowest frame's line.
+ *
+ *  Press lands on slowest frame's own value, which takes no action, through real mouse events.
+ *    So invoker is browser's own dispatch, as on phone, and not script of check.
+ *  Listener on window holds once and removes itself; check reads slot that hold starts inside.
+ */
+async function drivePointerHold(page: Page): Promise<void> {
+  await page.evaluate((spin) => {
+    const state = { at_hold: Infinity, seen: new Set<string>() };
+    (window as unknown as { hold_pointer: typeof state }).hold_pointer = state;
+    const observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        if (entry.startTime <= state.at_hold && entry.startTime + entry.duration >= state.at_hold) {
+          state.seen.add(entry.entryType);
+        }
+      }
+      if (state.seen.size === 2) observer.disconnect();
+    });
+    observer.observe({ type: 'longtask' });
+    observer.observe({ type: 'long-animation-frame' });
+    window.addEventListener('pointerdown', function holdOnce() {
+      window.removeEventListener('pointerdown', holdOnce);
+      state.at_hold = performance.now();
+      while (performance.now() - state.at_hold < spin) { /* Hold main thread. */ }
+    });
+  }, MILLISECONDS_HELD);
+  await page.locator('#diagnostic-slowest').click();
+  const held = await page.evaluate(async (ceiling) => {
+    const state = (window as unknown as { hold_pointer: { at_hold: number, seen: Set<string> } })
+      .hold_pointer;
+    const started = performance.now();
+    /** Wait one drawn frame, so loop advances with page rather than with clock. */
+    const nextFrame = (): Promise<unknown> => new Promise((done) => {
+      requestAnimationFrame(() => done(null));
+    });
+    while (state.seen.size < 2 && performance.now() - started < ceiling) await nextFrame();
+    await nextFrame();
+    let at = -1;
+    for (let i = 0; i < FRAMES_HISTORY; i += 1) {
+      const end = history_frame_end[i] ?? 0;
+      const is_inside = end - (history_frame[i] ?? 0) < state.at_hold && state.at_hold <= end;
+      if (written_tasks[i] === 1 && is_inside) at = i;
+    }
+    return {
+      seen: state.seen.size, at, script: history_script[at] ?? 0,
+      largest: history_script_largest[at] ?? 0, name: history_script_largest_name[at] ?? '',
+    };
+  }, WAIT_TIMED_MAX);
+  report(
+    'a real press whose listener holds the thread names its target and event as the largest script',
+    held.seen === 2 && held.at >= 0 && held.name === 'DOMWindow pointerdown' &&
+      held.largest >= MILLISECONDS_HELD - 1 &&
+      held.largest <= MILLISECONDS_HELD + MILLISECONDS_HELD_MARGIN,
+    `heard ${held.seen} of 2, slot ${held.at}: script ${held.script.toFixed(1)} ms,`
+      + ` largest "${held.name}" ${held.largest.toFixed(1)} ms`,
   );
 }
 
