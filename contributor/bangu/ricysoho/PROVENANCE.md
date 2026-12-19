@@ -3937,31 +3937,35 @@ ni'o **le papri cu pixra ro pagbu poi jibni le se viska ku'o gi'e vimcu ro pagbu
   .i pa pagbu poi na se pixra cu vasru le selci'a be vo'a gi'e ponse no linji
       Verified by `browser/suite_editor.nim`.
 
-ni'o **pa batke cu jarco le lerfu be vo'a ca pa roi gi'e rinka lo nu le linji cu se pixra ba lo nu
-    le prenu cu sisti ze'a `PAUSE_DRAW`** Verified by `browser/suite_layers.nim`.
-  .i pa batke poi lidne cu basti le nu denpa Verified by `browser/suite_editor.nim`.
+ni'o **pa batke cu jarco le lerfu be vo'a ca pa roi gi'e rinka lo nu le linji cu se pixra ca lo nu
+    le gunka cu dunda le se tcidu be le ca selci'a to `#1489` toi**
+    Verified by `browser/suite_editor.nim`.
+  .i no temci cu denpa pu lo nu pixra ki'u lo nu le prenu cu cuxna ri
+      Verified by `browser/suite_editor.nim`.
   .i le nu pixra cu pixra lo pagbu po'o poi le selci'a .a lo tricu be ke'a cu cenba
       Verified by `browser/suite_editor.nim`.
   .i ku'i ro da cu se pixra va'o lo nu le klani be lo valsi .a lo linji .a lo stuzi cu cenba
-  .i le se jdima cu du lo nu le linji be le pagbu poi se ciska cu na drani ze'a `PAUSE_DRAW`
-  .i `PAUSE_DRAW` cu du `1000 ms` to `#1489D4 a` toi Verified by `browser/suite_editor.nim`.
-  .i ki'u bo pa nu pixra le linji cu na muvdu le linji pe le korbi ca lo nu le prenu cu ciska
-  .i ca lo nu le temci cu du `150 ms` kei pa batke poi fendi pa jufra cu muvdu le linji pe le korbi
-      ne'i pa valsi
-  .i ri muvdu `60 px` ne'i le cukta ca lo nu ciska ze'a `350 ms` ro batke
-  .i pa korbi poi cliva le ju'agri be le romoi nu ciska cu rinka lo nu pixra ca le nu cliva
-      Verified by `browser/suite_editor.nim`.
-  .i `isParagraphLeft` cu sisku pa kunti linji poi jbini re stuzi
-      Verified by `suites/test_editor.nim`.
-  .i ri tcidu le selci'a poi jbini re stuzi po'o
-  .i ki'u bo pa nu muvdu le korbi ne'i le cukta cu sutra
-  .i ba pa nu pixra le papri cu jgari le gapru be le korbi ze'a `TIME_HELD`
+  .i pa se tcidu pe pa pu selci'a cu denpa lo se tcidu pe le ca selci'a
+  .i ba pa nu pixra le papri cu jgari le gapru be le korbi ze'a `TIME_HELD` to `#1489D5 c` toi
       Verified by `browser/suite_editor.nim`.
   .i `ResizeObserver` cu xruti le linji pu lo nu le skami cu pixra
   .i ki'u bo pa pagbu poi se pixra ba le nu pixra cu muvdu no linji bu'u le se viska
   .i pa nu danre pa batke .a pa nu muvdu le papri fi le prenu cu sisti lo nu jgari
-  .i ku'i le papri na ka'e muvdu fi lo bartu be le korbi be vo'a
-  .i se ki'u bo le linji pe le korbi cu muvdu ca lo nu le selci'a cu cmalu le se viska
+  .i va'o lo nu le papri na ka'e muvdu fi le dizlo kei ri jmina lo kunti stuzi le fanmo
+      to `--room` toi Verified by `browser/suite_editor.nim`.
+  .i ri zvati le bartu be `.page` ki'u lo nu `.work` cu pilno lo kunti stuzi pe `.page`
+  .i ro nu muvdu cu vimcu le pagbu be le kunti stuzi poi zvati le dizlo be le se viska
+  .i ki'u bo pa nu vimcu cu muvdu no da poi se viska
+  .i ku'i le papri na ka'e muvdu fi le gapru be le cfari be vo'a
+  .i se ki'u bo pa linji poi gapru gi'e cmalu binxo cu muvdu le linji pe le korbi va'o le cfari
+  .i le se ciska poi gapru le korbi cu muvdu ca lo nu le tricu be ri cu cenba to `#1489D5 c` toi
+  .i pa batke poi fendi pa jufra ne'i le cukta cu muvdu ri `60 px`
+  .i ne'i le selci'a poi le papri cu cfari ke'a ku'o pa valsi poi na mulno cu cenba le tricu be le
+      jufra poi gapru
+  .i se ki'u bo le se ciska poi gapru cu muvdu `13 px` pu lo nu le valsi cu mulno
+  .i va'o lo nu no jufra cu se fendi kei lo 60 batke ne'i ci selci'a cu muvdu no se ciska poi gapru
+      zmadu `1 px`
+  .i le klani cu se merli ne'i `Chromium` poi na jarco ca `6e7f6de4d` de'i `2026-12-19`
 
 ni'o **le gunka cu tcidu ro ju'agri pa roi gi'e ralte ro ju'agri poi pu se tcidu to `#1277D1` toi**
     Verified by `browser/suite_editor.nim`.
