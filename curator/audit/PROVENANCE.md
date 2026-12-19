@@ -4075,11 +4075,39 @@ module (#1522). `curator/knower/PROVENANCE.md`, Blocks of subagents, gives what 
 
 - Choice: `parseTurn`, `Turn` and `Call` stay in `hooks.nim`. `parseTurn` reads the sign-offs and
   the rulings of a turn, and `Turn` holds each `Pick` of knower. So a move of either here would
-  make this module import `hooks.nim` or knower, and Nim refuses that cycle.
+  make this module import `hooks.nim` or knower, and Nim refuses that cycle. `Call` stays beside
+  `Turn`, which holds its calls.
 - Choice: the heading of a sign-off and the working line live here. A reflection counts above them
   alone in the last text of a turn. `hooks.nim` reads both here, so each stands once.
-- `kindReportEntry` reads each report, and `usesRejected` each `Agent` call that the harness
-  rejected. Section Blocks of subagents of knower gives both, and its suite of blocks holds each.
+- `kindReportEntry` and `usesRejected` stand below. Their tests run through `checkBlocks`, so the
+  suite of blocks of knower holds each.
+
+**`kindReportEntry` reads each report of a subagent.** A report is a `user` entry whose `origin`
+holds kind `peer`, a name and `handback` true. It is also an attachment `queued_command` whose
+`origin` holds both, for a hand-back in a turn. Or it is a result of a call whose
+`run_in_background` is false.
+
+- A result with the status `async_launched` is a launch notice, and no report. A result whose
+  `agentId` is the `from` of a later hand-back points at it, so the pair is one report. A hand-back
+  of another subagent points at no result, and a result with no `agentId` at no hand-back.
+- Verified by `test_blocks.nim` of knower, through `checkBlocks`: each shape and entry that is no
+  report, a pair, and a hand-back of another subagent.
+
+**An `Agent` call whose result has `is_error` and no `agentId` is skipped** (comment 7022770415). So
+it takes no block, ends no turns that a later call looks back over, asks for no block, and its
+result is no report. `usesRejected` reads it, and `toSubagents` drops the call before it
+reads that entry as a report. A call that launched names its subagent, so it keeps its effect, also
+with `is_error`. Cost: a call that starts a subagent and then fails with such a result is skipped
+too.
+
+- Assumed: the harness writes such a result only for a call that it rejects, so the call starts no
+  subagent. Probe Q5 gives the shape. The copy of the transcript read on #962 holds no `Agent`
+  result with `is_error`.
+- Choice: `agentId` is read from `toolUseResult`, as for a report, and `is_error` from the item of
+  the result, as `true` alone. A text, an empty id or no field names none.
+- Verified by `test_blocks.nim` of knower, through `checkBlocks`: probe Q5 of the critic of D1 c,
+  each call type against each result, and a critic in the foreground. A launch before a rejected
+  call keeps its block.
 
 **A model turn ends where the model stops**: at the last entry of a message, by `message.id`, whose
 `stop_reason` is a string other than `tool_use`. The harness writes each item as an entry. An entry
