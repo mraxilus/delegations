@@ -3958,6 +3958,10 @@ ni'o **pa batke cu jarco le lerfu be vo'a ca pa roi gi'e rinka lo nu le linji cu
   .i pa nu danre pa batke .a pa nu muvdu le papri fi le prenu cu sisti lo nu jgari
   .i va'o lo nu le papri na ka'e muvdu fi le dizlo kei ri jmina lo kunti stuzi le fanmo
       to `--room` toi Verified by `browser/suite_editor.nim`.
+  .i le kunti stuzi cu ponse lo mulno namcu be `px` Verified by `browser/suite_editor.nim`.
+  .i le skami cu vimcu le pagbu be le ni clani be le papri poi na mulno
+  .i ki'u bo pa kunti stuzi poi na mulno cu rinka lo nu le linji pe le korbi cu muvdu `0.89 px`
+      ne'i le papri poi ponse no gunka
   .i ri zvati le bartu be `.page` ki'u lo nu `.work` cu pilno lo kunti stuzi pe `.page`
   .i ro nu muvdu cu vimcu le pagbu be le kunti stuzi poi zvati le dizlo be le se viska
   .i ki'u bo pa nu vimcu cu muvdu no da poi se viska
