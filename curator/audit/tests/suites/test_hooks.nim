@@ -526,25 +526,26 @@ suite "Hooks":
     check checkPathCoordinator("README.md").mapIt(it.rule) == @["koch.coordinator-act"]
     for reading in [
       "git status", "git log --oneline -3", "git fetch -q origin main",
-      "git -C /x diff origin/main", "git switch --detach origin/main", "git switch -q --detach origin/main", "git branch",
-      "git branch -a", "git branch -r --contains abc", "git branch --list 'curator/*'",
-      "git branch --show-current", "git branch --format=%(refname) --merged main", "git tag",
-      "git tag -l v1", "git config --get core.hooksPath", "git config core.hooksPath",
-      "git config get user.name", "git config --list", "git remote", "git remote -v",
-      "git remote get-url origin", "git worktree list", "git stash list", "git reflog",
-      "git reflog show HEAD", "git merge-tree --write-tree a b", "git show HEAD:koch.nim | head",
-      "git ls-remote origin", "ls -la", "cd /x && git rev-parse HEAD",
+      "git -C /x diff origin/main", "git switch --detach origin/main",
+      "git switch -q --detach origin/main", "git branch", "git branch -a",
+      "git branch -r --contains abc", "git branch --list 'curator/*'", "git branch --show-current",
+      "git branch --format=%(refname) --merged main", "git tag", "git tag -l v1",
+      "git config --get core.hooksPath", "git config core.hooksPath", "git config get user.name",
+      "git config --list", "git remote", "git remote -v", "git remote get-url origin",
+      "git worktree list", "git stash list", "git reflog", "git reflog show HEAD",
+      "git merge-tree --write-tree a b", "git show HEAD:koch.nim | head", "git ls-remote origin",
+      "ls -la", "cd /x && git rev-parse HEAD",
     ]:
       check checkBashCoordinator(reading).len == 0
     for writing in [
       "git commit -m x", "git push -u origin x", "git checkout -b curator/x",
-      "git switch curator/x", "git switch --detach HEAD~1", "git switch -c x", "git fetch origin main:main",
-      "git branch curator/x", "git branch -d x", "git branch -m a b", "git branch -u origin/main",
-      "git tag v1", "git tag -a v1 -m x", "git tag -d v1", "git config user.name x",
-      "git config set user.name x", "git config --unset x", "git config --add x y",
-      "git remote add o u", "git worktree add ../x", "git stash", "git stash pop",
-      "git reflog expire --all", "git reset --hard", "git restore x", "git add -A", "git rm x",
-      "git merge origin/main", "git rebase origin/main", "git pull", "git clean -fd",
+      "git switch curator/x", "git switch --detach HEAD~1", "git switch -c x",
+      "git fetch origin main:main", "git branch curator/x", "git branch -d x", "git branch -m a b",
+      "git branch -u origin/main", "git tag v1", "git tag -a v1 -m x", "git tag -d v1",
+      "git config user.name x", "git config set user.name x", "git config --unset x",
+      "git config --add x y", "git remote add o u", "git worktree add ../x", "git stash",
+      "git stash pop", "git reflog expire --all", "git reset --hard", "git restore x", "git add -A",
+      "git rm x", "git merge origin/main", "git rebase origin/main", "git pull", "git clean -fd",
       "git cherry-pick a", "git revert a", "git update-ref refs/heads/x HEAD", "git gc",
       "git apply p.diff", "git mv a b", "git notes add -m x", "ls && git checkout -- x",
     ]:
@@ -558,6 +559,68 @@ suite "Hooks":
         .endsWith("got `" & kind & "`")
     check checkHookGitCoordinator("commit").messages[0].startsWith("coordinator makes no commit")
     check checkHookGitCoordinator("push").messages[0].startsWith("coordinator makes no push")
+
+
+  test "coordinator posts as itself, and opens, merges, closes and relabels nothing (#1525)":
+    # Coordinator opens no pull request, closes nothing, and removes no label but `architect`.
+    #   Domain: role line, each tool and `gh` form of each act, labels added and removed, and
+    #       each form that passes.
+    const
+      opening = "**Role:** coordinator\n\nThe brief of the gap list.\n"
+      comment = "mcp__github__add_issue_comment"
+    check checkBody(comment, "HEAD", "", opening, [], false, is_coordinator = true).len == 0
+    check checkBody(comment, "HEAD", "", ROLE & "\n\nText.\n", [], false, is_coordinator = true)
+      .mapIt(it.rule) == @["koch.post-role"]
+    check checkBody(comment, "HEAD", "", "Text.\n", [], false).len == 0  # no role, nothing asked
+
+    # Refuse each act of tool, and pass post, label-free update and open state.
+    for (tool, input) in [
+      ("mcp__github__create_pull_request", %*{"title": "x", "body": opening}),
+      ("mcp__github__merge_pull_request", %*{"pullNumber": 5}),
+      ("mcp__github__issue_write", %*{"method": "update", "issue_number": 5, "state": "closed"}),
+      ("mcp__github__issue_write", %*{"method": "update", "labels": ["curator"]}),
+      ("mcp__github__update_issue", %*{"issue_number": 5, "state": "CLOSED"}),
+      ("mcp__github__update_pull_request", %*{"pullNumber": 5, "state": "closed"}),
+    ]:
+      check checkToolCoordinator(tool, input).mapIt(it.rule) == @["koch.coordinator-act"]
+    for (tool, input) in [
+      (comment, %*{"body": opening}),
+      ("mcp__github__issue_write", %*{"method": "create", "labels": ["curator"], "body": opening}),
+      ("mcp__github__issue_write", %*{"method": "update", "state": "open"}),
+      ("mcp__github__update_pull_request", %*{"pullNumber": 5, "draft": true}),
+    ]:
+      check checkToolCoordinator(tool, input).len == 0
+
+    # Refuse each act of `gh api`, `gh pr` and `gh issue`, and pass what coordinator may do.
+    const repo = "gh api repos/o/r/"
+    for command in [
+      repo & "pulls -f title=x -f head=a -f base=main", repo & "pulls/5/merge -X PUT",
+      repo & "issues/5 -X PATCH -f state=closed", repo & "pulls/5 -X PATCH -f state=closed",
+      repo & "issues/5 -X PATCH -f 'labels[]=curator'", repo & "issues/5/labels -X PUT",
+      repo & "issues/5/labels -X DELETE", repo & "issues/5/labels/curator -X DELETE",
+      repo & "issues/5/labels/contributor%2Fronri%2Fpga_benchmark -X DELETE",
+      repo & "issues/5/labels -f 'labels[]=coordinator'", "gh pr create --fill",
+      "gh pr merge 5 --squash", "gh issue close 5", "gh pr close 5",
+      "gh issue edit 5 --remove-label curator", "gh issue edit 5 --remove-label=architect,curator",
+      "gh issue edit 5 --add-label coordinator", "cd /x && gh pr edit 5 --remove-label curator",
+    ]:
+      check checkPostsCoordinator(command, "").mapIt(it.rule) == @["koch.coordinator-act"]
+    for command in [
+      repo & "issues/5/labels -f 'labels[]=architect'",
+      repo & "issues/5/labels/architect -X DELETE", repo & "issues/5/comments -F body=@x.md",
+      repo & "issues -f title=x -F body=@x.md",
+      repo & "issues/5 -X PATCH -f state=open", "gh issue edit 5 --remove-label architect",
+      "gh issue edit 5 --add-label architect", "gh issue list -l architect", "gh pr view 5",
+    ]:
+      check checkPostsCoordinator(command, "").len == 0
+
+    # Read state and labels of `--input` JSON, as `gh api` sends them.
+    let directory = createTempDir("delegations_", "_input")
+    defer: removeDir(directory)
+    writeFile(directory / "close.json", $(%*{"state": "closed"}))
+    writeFile(directory / "open.json", $(%*{"state": "open"}))
+    check checkPostsCoordinator(repo & "issues/5 -X PATCH --input close.json", directory).len == 1
+    check checkPostsCoordinator(repo & "issues/5 -X PATCH --input open.json", directory).len == 0
 
 
   test "write without body is no post, so label-only update passes unread":

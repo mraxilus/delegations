@@ -354,7 +354,11 @@ proc runHook(root, event, input: string): int =
         let is_pushed = fieldsGit(checkout.get, ["branch", "-r", "--contains", "HEAD"]).len > 0
         found = checkBash(checkout.get.branch, command, is_pushed)
       # Post through `gh api` speaks for delegate, so role line reads root's branch, as `body` does.
-      found.add checkPosts(branch_root, command, directory, termsBranch(root, branch_root))
+      #   Coordinator posts as itself, and opens, merges, closes and relabels nothing it may not.
+      found.add checkPosts(
+        branch_root, command, directory, termsBranch(root, branch_root), is_coordinator
+      )
+      if is_coordinator: found.add checkPostsCoordinator(command, directory)
       refuse(found, 2)
     of "agent":
       if is_coordinator: return refuse(checkAgentCoordinator(data{"tool_input"}), 2)
@@ -365,20 +369,21 @@ proc runHook(root, event, input: string): int =
         checkAgent(transcript, data{"tool_use_id"}.getStr, data{"tool_input"}, readKinds(root)), 2
       )
     of "body":
-      if not isPost(tool, data{"tool_input", "body"} != nil): return 0
-      let labels = data{"tool_input", "labels"}.getElems.mapIt(it.getStr)
-      refuse(
-        checkBody(
+      # Act of coordinator reads before post, since merge, close and label carry no body.
+      var found =
+        if is_coordinator: checkToolCoordinator(tool, data{"tool_input"}) else: @[]
+      if isPost(tool, data{"tool_input", "body"} != nil):
+        found.add checkBody(
           tool,
           branch_root,
           data{"tool_input", "title"}.getStr,
           data{"tool_input", "body"}.getStr,
-          labels,
+          data{"tool_input", "labels"}.getElems.mapIt(it.getStr),
           data{"tool_input", "method"}.getStr == "create",
           termsBranch(root, branch_root),
-        ),
-        2,
-      )
+          is_coordinator,
+        )
+      refuse(found, 2)
     of "edit":
       let written = fileWritten(root, directory, data{"tool_input"})
       if written.isNone: return 0

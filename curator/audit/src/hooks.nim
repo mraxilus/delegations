@@ -14,11 +14,13 @@
 ##             branch (duty 3).
 ##       For coordinator, it refuses each git command that writes, but fetch and detach at `main`.
 ##     `body` holds post before it lands to:
-##       Role line.
+##       Role line, coordinator's too (#1525).
 ##       Simplified Technical English counts.
 ##       Issue title and label.
 ##       Pull request form.
 ##       Closing keyword before issue on line of its own alone.
+##       For coordinator, act of tool or of `gh` that opens pull request, merges, closes or
+##           relabels as COORDINATOR.md refuses (#1525).
 ##     `stop` refuses:
 ##       End of turn that pushed or posted and closes with neither sign-off block nor working
 ##           line.
@@ -280,6 +282,7 @@ type  #  TODO: Document.
       ##   empty where none.
     title*: string  ## Hold field `title`.
     labels*: seq[string]  ## List each field `labels[]`, in order.
+    state*: string  ## Hold field `state`, lowercase, as `closed` of close; empty where none.
 
 
 const  #  TODO: Document.
@@ -1048,6 +1051,7 @@ func toRequest(arguments: openArray[Word], directory: string): Request =
       if equal < 0: continue
       is_field = true
       let (key, content) = (value[0 ..< equal], value[equal + 1 .. ^1])
+      if key == "state": result.state = content.toLowerAscii
       if key notin ["body", "title", "labels[]"]: continue
       if key == "body": result.has_body = true
       if key == "body" and flag in ["-F", "--field"] and content.startsWith('@'):
@@ -1166,13 +1170,14 @@ func checkClosing(body: string): seq[Finding] =
 
 func checkBody*(
   tool, branch, title, body: string; labels: openArray[string]; is_create: bool;
-  terms: openArray[string] = []
+  terms: openArray[string] = []; is_coordinator = false
 ): seq[Finding] =
   ## Report post that breaks what every post keeps, before it lands.
   ##   Post may write terms of glossary of its project (`termsBranch`, #1149).
+  ##   Coordinator, which holds no branch, opens each post with its own role line (#1525).
   let parsed = branch.parseBranch
-  if parsed.isSome:
-    let expected = KEY_ROLE & " " & parsed.get.nameRole
+  if parsed.isSome or is_coordinator:
+    let expected = KEY_ROLE & " " & (if is_coordinator: COORDINATOR else: parsed.get.nameRole)
     if body.lineRole != expected:
       result.add finding(
         "",
@@ -1218,7 +1223,7 @@ proc termsBranch*(root, branch: string): seq[string] =
 
 
 proc checkPosts*(
-  branch, command, directory: string; terms: openArray[string] = []
+  branch, command, directory: string; terms: openArray[string] = []; is_coordinator = false
 ): seq[Finding] =
   ## Report each `gh api` post of shell text that `checkBody` refuses.
   ##   Report too post whose body hook cannot read before command runs.
@@ -1276,7 +1281,158 @@ proc checkPosts*(
         body = data{"body"}.getStr
         title = data{"title"}.getStr(title)
         if data{"labels"} != nil: labels = data{"labels"}.getElems.mapIt(it.getStr)
-    result.add checkBody(request.tool, branch, title, body, labels, request.is_create, terms)
+    result.add checkBody(
+      request.tool, branch, title, body, labels, request.is_create, terms, is_coordinator
+    )
+
+
+func checkLabelsCoordinator(added, removed: openArray[string]; got: string): seq[Finding] =
+  ## Report label coordinator adds as `coordinator`, or removes but `architect`.
+  ##   Coordinator removes `architect` alone, since role label names whose work item is.
+  ##     So it stays (COORDINATOR.md, The queue).
+  for label in added:
+    if label != COORDINATOR: continue
+    result.add refusalCoordinator(
+      "adds no label `" & COORDINATOR & "`, since no item is its work (COORDINATOR.md, Say which " &
+        "role you are)",
+      got,
+    )
+  for label in removed:
+    if label == LABEL_QUEUE_COORDINATOR: continue
+    result.add refusalCoordinator(
+      "removes no label but `" & LABEL_QUEUE_COORDINATOR & "` (COORDINATOR.md, What you may do)",
+      got,
+      help = "its role or Architect removes it",
+    )
+
+
+func refusalLabelsReplaced(got: string): Finding =
+  ## Construct refusal of call that replaces each label of item, so hook sees no label it removes.
+  refusalCoordinator(
+    "replaces no set of labels, since hook reads no label that set drops (COORDINATOR.md, Hooks)",
+    got,
+    help = "add with `gh api -X POST repos/{owner}/{repo}/issues/<n>/labels " &
+      "-f 'labels[]=<label>'`, and remove with `gh api -X DELETE " &
+      "repos/{owner}/{repo}/issues/<n>/labels/<label>`",
+  )
+
+
+func checkRequestCoordinator(
+  request: Request; state: string; labels: openArray[string]
+): seq[Finding] =
+  ## Report `gh api` request of coordinator that opens pull request, merges, closes or relabels.
+  ##   Read from segment `issues` or `pulls` on, as `tool` reads it.
+  ##   `state` and `labels` come from fields, or from `--input` JSON that `checkPostsCoordinator`
+  ##       reads.
+  let
+    parts = request.endpoint.split('?')[0].strip(chars = {'/'}).split('/')
+    at = parts.find("repos")
+    got = request.action & " " & request.endpoint
+  if at < 0: return
+  var rest: seq[string]
+  for k in at + 1 ..< parts.len:
+    if parts[k] in ["issues", "pulls"]:
+      rest = parts[k .. ^1]
+      break
+  if rest.len == 0: return
+  if rest == @["pulls"] and request.action == "POST":
+    result.add refusalCoordinator("opens no pull request (COORDINATOR.md, What you may do)", got)
+  elif rest.len == 3 and rest[0] == "pulls" and rest[2] == "merge":
+    result.add refusalCoordinator("merges nothing (COORDINATOR.md, What you may do)", got)
+  elif rest.len == 2 and request.action == "PATCH":
+    if state == "closed":
+      result.add refusalCoordinator(
+        "closes no issue or pull request, since its role or Architect closes it (COORDINATOR.md, " &
+          "What you may do)",
+        got,
+      )
+    if rest[0] == "issues" and labels.len > 0: result.add refusalLabelsReplaced(got)
+  elif rest.len == 3 and rest[0] == "issues" and rest[2] == "labels":
+    case request.action
+    of "POST": result.add checkLabelsCoordinator(labels, [], got)
+    of "PUT", "DELETE": result.add refusalLabelsReplaced(got)
+    else: discard
+  elif rest.len == 4 and rest[0] == "issues" and rest[2] == "labels" and request.action == "DELETE":
+    result.add checkLabelsCoordinator([], [rest[3].decodeUrl], got)
+
+
+func checkGhCoordinator(words: openArray[Word]): seq[Finding] =
+  ## Report `gh pr` or `gh issue` command of coordinator that opens, merges, closes or relabels.
+  ##   Words open with `gh`, then noun and verb; each flag of label takes value as next word or
+  ##       after `=`, split on comma, as `gh` reads it.
+  if words.len < 3 or words[1].text notin ["pr", "issue"]: return
+  let
+    (noun, verb) = (words[1].text, words[2].text)
+    got = "gh " & noun & " " & verb
+  if noun == "pr" and verb == "create":
+    result.add refusalCoordinator("opens no pull request (COORDINATOR.md, What you may do)", got)
+  elif noun == "pr" and verb == "merge":
+    result.add refusalCoordinator("merges nothing (COORDINATOR.md, What you may do)", got)
+  elif verb == "close":
+    result.add refusalCoordinator(
+      "closes no issue or pull request, since its role or Architect closes it (COORDINATOR.md, " &
+        "What you may do)",
+      got,
+    )
+  elif verb == "edit":
+    var (added, removed) = (newSeq[string](), newSeq[string]())
+    var i = 3
+    while i < words.len:
+      var (flag, value) = (words[i].text, "")
+      if '=' in flag: (flag, value) = (flag.split('=', 1)[0], flag.split('=', 1)[1])
+      elif flag in ["--add-label", "--remove-label"] and i + 1 < words.len:
+        inc i
+        value = words[i].text
+      if flag == "--add-label": added.add value.split(',')
+      elif flag == "--remove-label": removed.add value.split(',')
+      inc i
+    result.add checkLabelsCoordinator(added, removed, got)
+
+
+proc checkPostsCoordinator*(command, directory: string): seq[Finding] =
+  ## Report each `gh api`, `gh pr` or `gh issue` command of coordinator that opens pull request,
+  ##   merges, closes, or relabels as COORDINATOR.md refuses (#1525).
+  ##   `--input` JSON gives `state` and `labels` where it reads; file that does not read gives none.
+  for request in requests(command, directory):
+    var (state, labels) = (request.state, @(request.labels))
+    if request.is_input and request.path.fileExists:
+      try:
+        let data = readFile(request.path).parseJson
+        if data.kind == JObject:
+          state = data{"state"}.getStr(state).toLowerAscii
+          if data{"labels"} != nil: labels = data{"labels"}.getElems.mapIt(it.getStr)
+      except IOError, JsonParsingError, ValueError: discard
+    result.add checkRequestCoordinator(request, state, labels)
+  for words in command.wordsShell:
+    for i in 0 ..< words.len:
+      if words[i].text == "gh" or words[i].text.endsWith("/gh"):
+        result.add checkGhCoordinator(words[i .. ^1])
+        break
+
+
+func checkToolCoordinator*(tool: string; input: JsonNode): seq[Finding] =
+  ## Report call of GitHub tool of coordinator that opens pull request, merges, closes or relabels.
+  ##   `issue_write` that updates replaces each label it names, so hook reads no label it drops.
+  ##   Cost: tool of labels this list lacks passes unread.
+  let
+    state = input{"state"}.getStr.toLowerAscii
+    is_update = input{"method"}.getStr != "create"
+  case tool
+  of "mcp__github__create_pull_request":
+    result.add refusalCoordinator("opens no pull request (COORDINATOR.md, What you may do)", tool)
+  of "mcp__github__merge_pull_request":
+    result.add refusalCoordinator("merges nothing (COORDINATOR.md, What you may do)", tool)
+  of "mcp__github__issue_write", "mcp__github__update_issue", "mcp__github__update_pull_request":
+    if not is_update: return
+    if state == "closed":
+      result.add refusalCoordinator(
+        "closes no issue or pull request, since its role or Architect closes it (COORDINATOR.md, " &
+          "What you may do)",
+        tool,
+      )
+    if tool != "mcp__github__update_pull_request" and input{"labels"} != nil:
+      result.add refusalLabelsReplaced(tool)
+  else: discard
 
 
 func numberAt(text: string, at: int): tuple[number, stop: int] =
