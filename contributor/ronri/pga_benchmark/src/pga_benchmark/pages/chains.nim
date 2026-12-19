@@ -14,7 +14,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, sequtils, strutils, tables]
+import std/[algorithm, options, strutils, tables]
 
 import ../markdown
 import ./[completion, hops]
