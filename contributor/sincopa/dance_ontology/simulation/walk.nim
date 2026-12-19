@@ -609,10 +609,10 @@ proc stood*(
   ##   Wound, not built there.  Winding is path, not facing.  Couple built at
   ##       whole turn stand exactly as at none.  So diamond read as open and swan
   ##       as cross.  Every wound still on Reference was answered by unwound
-  ##       pose.  And built at facing and settled, lift never came.  Every joined
-  ##       hand of every still past face to face hung at hip height, 0.87 m, over
-  ##       crown.  So couple are turned there as walk turns them, hands lifted as
-  ##       they leave face to face.  Then they are let stand.
+  ##       pose.  And built at facing and settled, lift never came.  Every joined hand of every
+  ##       still past face to face hung at hip height, 0.87 m, over crown.  So couple are turned
+  ##       there as walk turns them, hands lifted as they leave face to face.  Then they are let
+  ##       stand.
   ##   Way in is walk's own, at walk's own pace, from this one distance.  Still
   ##       card claims position exists.  Position that is winding of arms
   ##       exists only where some winding gets there.
@@ -1298,10 +1298,10 @@ proc plannedStill*(
   ##   Card that draws crossing holds only where pose lays its connection over.  Swan holds only
   ##       where it winds hoop round pair card draws straight (`standsAt`).  Plan draws that hoop
   ##       past whole turn (`plan.Problem.straight`).
-  ##   First that holds answers whether any does (`isPlannedHolding`).  Where
-  ##       `should_seek_ease`, every plan is tried, and one nearest to ease is kept, as
-  ##       `standing` keeps distance.  First that held stood C06 with follow's waist at its
-  ##       end, strain 1.00.  Other path of same style held at 0.19.  Both measured 2026-10-03.
+  ##   First that holds answers whether any does (`isPlannedHolding`).  Where `should_seek_ease`,
+  ##       every plan is tried, and one nearest to ease is kept, as `standing` keeps distance.
+  ##     First that held stood C06 with follow's waist at its end, strain 1.00.  Other path of
+  ##         same style held at 0.19.  Both measured 2026-10-03.
   ##   Plan at ease ends search, since nothing betters it; earlier of two equal plans is
   ##       kept.
   let ways = (if is_either_way: @[turns, -turns] else: @[turns])
