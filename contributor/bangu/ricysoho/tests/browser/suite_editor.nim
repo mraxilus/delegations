@@ -595,6 +595,9 @@ proc unitsOn(): int {.importjs:
   ## le klani be lo pagbu poi se pixra
 proc topScrolled(): float {.importjs: "(window.scrollY)".}
   ## le ni le papri cu muvdu
+proc roomBelow(): cstring {.importjs:
+  "(document.documentElement.style.getPropertyValue('--room'))".}
+  ## le ni clani be le kunti stuzi poi le papri cu jmina ke'a le fanmo to `--room` toi
 proc caretTop(): float {.importjs: "(function() { var s = getSelection(); " &
     "if (!s.rangeCount) return NaN; var r = s.getRangeAt(0); var rs = r.getClientRects(); " &
     "return rs.length ? rs[0].top : r.getBoundingClientRect().top; })()".}
@@ -3899,6 +3902,13 @@ proc runSuite() {.async.} =
     expectThat is_drawn, "read of key draws unit of caret"
     expectThat moved_most <= 0.5, "line of caret keeps its place in each frame while bars " &
         "draw; got move of `" & $moved_most & "` px from top `" & $top_typed & "`"
+    # le kunti stuzi cu ponse lo mulno namcu be `px`
+    #   .i le skami cu vimcu le pagbu be le ni clani be le papri poi na mulno
+    #   .i pa kunti stuzi poi na mulno cu rinka lo nu le linji pe le korbi cu muvdu
+    let room = $roomBelow()
+    expectThat room.endsWith("px") and '.' notin room, "room below page holds whole pixels, " &
+        "so scroll reaches line of caret where browser rounds height of page down; got `" &
+        room & "`"
   scrolledTo(0)
   await settled()
   ended "Bars that draw after keys keep line of caret at end of page"
