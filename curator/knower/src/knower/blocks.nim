@@ -45,7 +45,7 @@
 import std/[algorithm, math, options, os, sequtils, strutils, tables]
 from std/unicode import `==`, isWhiteSpace, lastRune, Rune, runeAt, runeLenAt
 import ../../../audit/src/[checks, findings, transcripts]
-from ../../../audit/src/markdown import isRowSeparator
+from ../../../audit/src/markdown import BOLD, cellsRow, collapsed, isRowSeparator
 
 
 type  #  Define claim as block and reflection write it: its form, unit, value, estimate and row.
@@ -127,7 +127,6 @@ type  #  Define claim as block and reflection write it: its form, unit, value, e
     cause*: string  ## Hold cell under `Cause`, collapsed; empty where table has no such column.
 
 const  #  Spell columns, marks, rules and bounds of blocks, as GUIDE.md and record give them.
-  BOLD* = "**"  ## Open and close bold text; `hooks.nim` reads it too.
   DIGITS_NUMBER* = 9
     ## Bound digits number of claim, row or pull request holds, so it parses.
     ##   Sign-off of `hooks.nim` reads it too, for row and pull request.
@@ -566,32 +565,6 @@ func checkPredictions*(subagents: Subagents, kinds: openArray[string], id = ""):
     )
 
 
-func cellsRow*(line: string): seq[string] =
-  ## Read stripped cells of pipe-table row, `\|` read as `|`; none where line opens with no `|`.
-  ##   `hooks.nim` of audit reads rows of sign-off and of table of waits with it.
-  let s = line.strip
-  if not s.startsWith("|"): return
-  var
-    cell = ""
-    i = 1
-  while i < s.len:
-    if s[i] == '\\' and i + 1 < s.len and s[i + 1] == '|':
-      cell.add '|'
-      i += 2
-      continue
-    if s[i] == '|':
-      result.add cell.strip
-      cell = ""
-    else: cell.add s[i]
-    inc i
-  if cell.strip.len > 0: result.add cell.strip
-
-
-func collapsed*(text: string): string =
-  ## Read text with each run of whitespace as one space, and none at either end.
-  text.splitWhitespace.join(" ")
-
-
 func isBullet(line: string): bool =
   ## Decide whether line opens bullet: `-`, `*` or `+`, then space, after any indent.
   let s = line.strip(trailing = false)
@@ -969,13 +942,13 @@ func isValueOpening*(text: string, at: int): bool =
 
 func isRanging*(text: string, estimate: Estimate): bool =
   ## Decide whether text names 5th and 95th percentiles of estimate as range (`D1 a` of #1175):
-  ##   `hooks.nim` of audit reads it, for range of working line.
   ##   Value that opens after no letter, digit or mark of value, then `WORD_RANGE`, then value.
   ##   Each reads as cell reads it (`valueAt`), and each equals its cell in its unit (`isAmount`).
   ##   First value may stand bare and take mark of second, symbol of time too.
   ##     E.g. `5 to 30 min` or `0.40 to $2.00`.
   ##   Second takes its own, as text names unit once (choice).
   ##   Text that names its 50th too passes, as check reads range alone (choice).
+  ##   `hooks.nim` of audit reads it, for range of working line.
   for at in 0 ..< text.len:
     if text[at] notin Digits + {MARK_COST} or not text.isValueOpening(at): continue
     let low = text.valueAt(at)
