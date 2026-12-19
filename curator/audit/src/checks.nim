@@ -205,6 +205,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that card, block or opening of group coordinator relays stands as its source gave it.
   QuotePost = "post quote"  ## Ask that no post of coordinator quotes Architect in block quote.
   TimeRuling = "ruling time"  ## Ask that ruling coordinator relays gives its time.
+  PictureViewed = "picture viewed"  ## Ask that picture sent was viewed with Read in session.
   ClaimsWaiting = "claims waiting"
     ## Ask that no row of log of claims waits outside tree while branch that can take it pushes.
 

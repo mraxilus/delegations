@@ -51,6 +51,7 @@
 ##         Live update out of form, or picture before its update.
 ##         Opening of group that differs from first sign-off, and card or block no result holds.
 ##         Block quote in post, and relayed ruling with no time.
+##       Picture sent that no Read of session viewed, for each role (`#1525D15 a`).
 ##     `start` prints role, read order, each finding of drift, and headings of record branch
 ##         works on.
 ##       It prints carried list, and that log (`readReminders`), too.
@@ -277,6 +278,8 @@ type  #  TODO: Document.
       ##   Each string its JSON holds follows it, so text that JSON escapes reads as written.
     texts*: seq[tuple[text: string, calls: int]]
       ## List text of each assistant message of turn, with count of calls of turn before it.
+    paths_read*: seq[string]
+      ## List path of each call of Read in whole transcript, in normal form, as picture sent asks.
 
   Word = object  ## Define one word of shell text, as shell passes it to command.
     text: string  ## Hold word with quotes and escapes taken out.
@@ -2888,6 +2891,24 @@ func checkPostsQuoted*(bodies: openArray[string]): seq[Finding] =
       break
 
 
+func checkPicturesViewed*(turn: Turn): seq[Finding] =
+  ## Report picture sent in turn that no call of Read of session viewed (`#1525D15 a`).
+  ##   Each delegate views picture so before it sends it (GUIDE.md, Output contract).
+  ##   Relative path matches read whose path closes with it.
+  for call in turn.calls:
+    if call.name notin TOOLS_FILE or call.is_failed: continue
+    for file in call.files:
+      let path = file.normalizedPath
+      if turn.paths_read.anyIt(it == path or it.endsWith("/" & path)): continue
+      result.add finding(
+        "",
+        0,
+        Check.PictureViewed,
+        "Delegate views each picture with Read before it sends it (GUIDE.md, Output contract); " &
+          "got `" & file & "`.",
+      )
+
+
 proc bodiesPosted*(calls: openArray[Call]): seq[string] =
   ## Read body of each post of turn: input of GitHub tool, or text or file of `gh api`.
   ##   File resolves against directory of call, and file gone since reads as none.
@@ -4210,6 +4231,14 @@ proc parseTurn*(transcript: string): Turn =
       elif content != nil and content.kind == JArray:
         result.results.add content.getElems.mapIt(it{"text"}.getStr).join("\n").leavesJson
 
+  # Read path of each call of Read of whole transcript, as picture sent asks for one.
+  for e in entries:
+    if e{"type"}.getStr != "assistant": continue
+    for item in e{"message", "content"}.getElems:
+      let path = item{"input", "file_path"}.getStr
+      if item{"type"}.getStr == "tool_use" and item{"name"}.getStr == TOOL_READ and path.len > 0:
+        result.paths_read.add path.normalizedPath
+
   # Read calls of turn, its last text, and each assistant text that names heading of sign-off.
   var
     at_message = -1
@@ -4318,6 +4347,7 @@ func findingsStop(
   ##     It reads them only where earlier sign-off exists (`isSignoffEarlier`).
   ##   Coordinator sign-off takes form of its own, logged, and never shape of delegate (#1525).
   ##     Its updates, cards, groups, posts and relays of turn take log too, as `#1525D17 a` rules.
+  ##   Picture sent that no read viewed takes log for each role (`#1525D15 a`).
   let is_writing = turn.calls.isTurnWriting
   result.unclosed = checkEndTurnUnclosed(turn.text, is_writing)
   result.logged = checkNumbersBare(turn.text) & checkReferencesBare(turn.text) &
@@ -4339,6 +4369,7 @@ func findingsStop(
     result.logged.add checkCardsRelayed(turn.text, turn.results)
     result.logged.add checkPostsQuoted(bodies)
     result.logged.add checkRulingsRelayed(turn.calls)
+  result.logged.add checkPicturesViewed(turn)
 
 
 proc verdictStop*(

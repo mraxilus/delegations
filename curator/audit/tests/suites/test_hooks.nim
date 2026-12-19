@@ -1149,6 +1149,26 @@ suite "Hooks":
     check bodies.len == 2 and checkPostsQuoted(bodies).len == 1
 
 
+  test "picture sent is one that Read viewed in session, for each role (#1525D15 a)":
+    # Ruling `#1525D15 a`: delegate views each picture with Read before it sends it.
+    #   Domain: read in turn, read earlier in session, relative path, no read, failed send.
+    let
+      viewed = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use",
+        "id": "toolu_r", "name": "Read", "input": {"file_path": "/r/./a.png"}}]}}) & "\n"
+      sent = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use",
+        "id": "toolu_s", "name": "SendUserFile", "input": {"files": ["/r/a.png", "b.png"]}}]}}) &
+        "\n"
+      turn = (viewed & lineUser("Send it.", "human") & sent & lineSaid("Sent.")).parseTurn
+    check turn.paths_read == @["/r/a.png"]  # read before message of Architect counts
+    check checkPicturesViewed(turn).messages == @[
+      "delegate views each picture with Read before it sends it (GUIDE.md, Output contract); " &
+        "got `b.png`"]
+    check checkPicturesViewed(Turn(calls: @[Call(name: "SendUserFile", files: @["a.png"])],
+      paths_read: @["/r/a.png"])).len == 0  # relative path
+    check checkPicturesViewed(Turn(calls: @[Call(name: "SendUserFile", files: @["c.png"],
+      is_failed: true)])).len == 0
+
+
   test "stop logs findings of coordinator turn, and never refuses its sign-off for form":
     # `#1525D17 a`: stop logs each finding of form, and blocks only turn with neither close.
     let directory = createTempDir("delegations_", "_stop_coordinator")
