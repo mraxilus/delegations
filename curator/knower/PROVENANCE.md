@@ -213,8 +213,10 @@ The role that writes a log rolls it, as D2 a of #1049 rules (comment 7200192998)
 the first and last day of its rows, and the FNV-1a hash of each key. It holds a tally for each
 model, effort, project, kind, marker, band and doubt (#1191). Each sum of a tally is exact, so each
 figure but those by `delegate` stays to the last bit. A rolled claim weighs as a new one, as D4 a
-rules. No decay weighs it, as #1051D1 a rules: the table of levels reads a window instead.
+rules.
 
+- No decay weighs a rolled claim, as #1051D1 a rules. The table of levels reads a window instead
+  (Scores of claims).
 - A log holds at most 5,000 rows, as D3 a rules, and `koch check` names a log past that cap. That is
   about 3 MB, at the 606 bytes of a mean row of the audit log on 2026-11-27.
 - A claim that waits stays with its rows until a row before the cutoff marks it. So does a row from
