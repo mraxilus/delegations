@@ -186,12 +186,6 @@ other words what the Architect asked, and the message may give the exact words. 
 role, the branch, and each default that the coordinator chose.
 _Avoid_: assignment, task, ticket
 
-**Digest**:
-One message from the coordinator to the Architect, which covers all the work since the last
-message of the Architect. It carries the latest sign-off of each delegate, combined and sorted,
-and leaves no row of any sign-off out.
-_Avoid_: relay, roll-up, summary
-
 **Index**:
 The position of an element in an array or a sequence. A sequence counts it from zero, and an
 array counts it over its index type, which can be an enum.
