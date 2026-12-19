@@ -538,8 +538,39 @@ suite "Hooks":
 
   test "git commands read through shell operators and options":
     check commandsGit("git -c a=b push -u origin x && echo ok") == @[@["push", "-u", "origin", "x"]]
-    check commandsGit("cd x; git commit -m 'a' | cat") == @[@["commit", "-m", "'a'"]]
+    check commandsGit("cd x; git commit -m 'a' | cat") == @[@["commit", "-m", "a"]]  # as shell
     check commandsGit("ls -la").len == 0
+
+
+  test "git reads by path and in script of shell, and never in quoted text (#1525)":
+    # Case as found: critic of #1525 saw `commandsGit` miss `/usr/bin/git commit` and
+    #     `sh -c "git commit"`, so both passed `bash` of coordinator, which refuses git that writes.
+    #   Domain: git by name and by path, script of each shell and flag, nested script, quoted text
+    #       and heredoc that name git, `-C` and `cd` in script, each role that reads git.
+    check commandsGit("/usr/bin/git commit -m x") == @[@["commit", "-m", "x"]]
+    check commandsGit("sh -c \"git fetch && git push origin x\"") ==
+      @[@["fetch"], @["push", "origin", "x"]]
+    check commandsGit("bash -lc 'git -C /r commit -m \"a; b\"'") == @[@["commit", "-m", "a; b"]]
+    check commandsGit("/bin/zsh -c \"sh -c 'git push'\"") == @[@["push"]]
+    check commandsGit("env sh -c 'git push'") == @[@["push"]]
+    check commandsGit("sh -c 'ls -la'").len == 0
+    check commandsGit("grep -rn \"git push --force\" GUIDE.md").len == 0  # quoted text
+    const message = "git commit -m \"$(cat <<'EOF'\nNever run git push --force\nEOF\n)\""
+    check commandsGit(message).mapIt(it[0]) == @["commit"]  # heredoc in quotes names no git
+    check checkBash(BRANCH, message, false).len == 0  # so no force push reads there
+
+    # Refuse coordinator by path and in script, and pass script that reads.
+    for writing in ["/usr/bin/git commit -m x", "sh -c 'git push'", "bash -c \"git reset --hard\""]:
+      check checkBashCoordinator(writing).mapIt(it.rule) == @["koch.coordinator-act"]
+    check checkBashCoordinator("sh -c 'git status && git log -1'").len == 0
+    check checkBashCoordinator("grep -n \"git push\" GUIDE.md").len == 0
+
+    # Read push of script as push of turn, and directory of git in script.
+    check isTurnWriting([Call(name: "Bash", command: "bash -c 'git push -u origin x'")])
+    check directoryCommand("/usr/bin/git -C /other commit", "/work") == "/other"
+    check directoryCommand("bash -c \"git -C /other commit\"", "/work") == "/other"
+    check directoryCommand("sh -c 'cd /other && git push'", "/work") == "/other"
+    check directoryCommand("sh -c 'ls' && git push", "/work") == "/work"
 
 
   test "bash refusals":
