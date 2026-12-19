@@ -2391,15 +2391,17 @@ window. So every run compiles what changed and nothing else (CURATOR.md duty 11)
 a contributor is the contributor's to run. A path inside no project selects nothing by itself.
 So rules propagation compiles no project, while every stamp is still checked.
 
-- Rejected: a scope on the static pass. The static pass costs about twelve seconds, against
-  seconds to minutes for the suites of one project (Figures). A scope saves a part of that, and
-  costs a second code path and the whole-tree layout and stamp guarantees.
+- Rejected: a scope on the static pass. The static pass costs about 54 s, against about 66 s
+  warm for the suites of `curator/audit`, which a change to the checker selects (Figures). A
+  scope saves a part of the 54 s, and costs a second code path and the whole-tree layout and
+  stamp guarantees.
 - Cost: a change to the checker can leave an unchanged project red until it next changes, and
   nothing compiles it sooner. To run that suite is the work of that project, as the rule intends.
 - Cost: `projectsTest` reads the path, and never the content. So a comment edit in `koch.nim`
-  compiles `curator/audit`: one project, seconds. `comments.nim` already extracts comments for
-  each kind, so `list-projects` could ask whether anything but comments changed. The plan reads
-  one content alone: a stamp row of a record that keeps its own prose, which `koch stamp` writes.
+  compiles `curator/audit`: one project, about 66 s warm (Figures). `comments.nim` already
+  extracts comments for each kind, so `list-projects` could ask whether anything but comments
+  changed. The plan reads one content alone: a stamp row of a record that keeps its own prose,
+  which `koch stamp` writes.
 - Rejected: that comment detector, because it errs toward compiling too little. A wrong
   "comments only" reports green for work it never did, which is the failure this repository
   refuses everywhere else.
@@ -2593,10 +2595,12 @@ compiler reads the standard library and `std/unittest` once, and not once for ea
 import list is read from the directory at compile time, so a suite that is added also runs.
 The stub leaves out `-d:nimUnittestAbortOnError:on`, so every failure shows in one run.
 
-- Rejected: one stub for each suite, as each suite compiles the same standard library again. On
-  2026-09-24 with Nim 2.2.12, the joined program took 3.8 s to 4.2 s warm, against 31.9 s.
-- Rejected: one testament for each suite, four at a time. It took twice as long as the joined
-  program on four cores, and its output interleaves.
+- Rejected: one stub for each suite, as each suite compiles the same standard library again. Warm,
+  a compile and run of the joined program takes about 78 s, against about 231 s for each suite in
+  turn (Figures).
+- Rejected: one testament for each suite, four at a time. Warm on four cores, it takes about 63 s,
+  so it saves about 15 s (Figures). But concurrent runs share `testresults/` and interleave their
+  output, as one testament for each stub does (Project runner).
 - Rejected: the `joinable` megatest of testament. `pattern` never reads that key, and
   `testament all` reports "output different" for passing `std/unittest` suites.
 - Rejected: `-d:nimBetterRun`, which skips a compile whose inputs did not change. The import
@@ -4213,9 +4217,10 @@ missing reflection now, and each part refused again. Verified by `suites/test_ho
 - The block check reads headers, columns that quote, `State` and `Result` of a number and the line
   `**Subagent:**`, not whether the resolver ran. It holds two rules for forecasting of `D1 a`
   (comment 6982373798). Estimate cells rise, each judgement holds its side, 51% to 98% (#1117), and
-  the state of an estimate fits its value (#1175). It never checks whether a judgement meets its
-  criterion (comment 6982623146), or the effort of a critic (comment 6977822742). Nor does it check
-  that a quantity in a range stands as an estimate (#1413).
+  the state of an estimate fits its value (#1175). Each judgement names `some`, `none` or `other`
+  under `Form` (#1515), as `formCell` reads it exactly. It never checks whether a judgement meets
+  its criterion (comment 6982623146), or the effort of a critic (comment 6977822742). Nor does it
+  check that a quantity in a range stands as an estimate (#1413).
 - The hook never reads one choice of the guide that no comment holds. The delegate answers the
   resolver in the turn of its report, after the reflection.
 - A reply to a refusal passes unread, as the stop branch of `koch.nim` reads `stop_hook_active`. So
@@ -4394,6 +4399,8 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
   copy disagree with the fields (#1442). A key keeps its UUID in the text of RFC 9562, so each hash
   of a prior names its row. By `cmp` on 2026-12-18, each of the 1,821 rows of the three curator logs
   derives its stored key and address.
+- A judgement stores its form in field 23, and the figure of the map of its form in field 24
+  (#1515). Section Scores of claims gives both.
 - Each earlier row stays as written, since `D3 a` of #1491 asks for a new version of the schema and
   no rewrite. The reader reads its bare delegate beside its stored key and address, and refuses one
   that differs, or a bare delegate with no key. A `sessionId` or `uuid` of no UUID gives no row.
@@ -4641,9 +4648,10 @@ its row, which only the baseline score charges. Verified by `suites/test_claims_
   its band is wider: 71, down from 160, at 51% to 60% of `reviewer`.
 
 **`start` and `koch figures` print the spread of each kind after its base rates (#1179).** It gives
-the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. Each call
-counts once, and its row of last position gives each figure (`D6 a` of #1413). A last time with no
-result gives none. A cell under 3 calls takes `-`.
+the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. It reads
+the last 20 calls of the kind, by date (`D4 a` of #1515). Each call counts once, and its row of last
+position gives each figure (`D6 a` of #1413). A last time with no result gives none. A cell under 3
+calls takes `-`.
 
 - Choice: a later block of a call gives each figure, as it likely covers more (expected, from one
   call of 403 at `6c97f2e80`). Cost: a later block that numbers its claims from 1 again gives none.
@@ -4656,6 +4664,51 @@ result gives none. A cell under 3 calls takes `-`.
   four-core Xeon ran them at 2.30 GHz on 2026-12-08 and 2.10 GHz on 2026-12-12.
 - Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
 - Verified by `suites/test_claims_scores.nim`.
+
+**Each judgement names its form, and the log scores each form apart (#1515).** `some` claims that
+at least one X exists, `none` that no X exists or that each X holds, and `other` is each other
+claim. The first two forms err in opposite ways. At `93b3ce496`, the last 150 judgements of `some`
+held 90% at a stated 71%, and those of `none` held 70% at 81%.
+
+- The cell under `Form` of a table of a block gives the form (`D2 a`), and the hook refuses any
+  other cell. Field 23 of a row stores it. An older row takes its form from its words
+  (`formWords`), and no rewrite gives it one, as `union` keeps both forms of a rewritten row.
+- `formWords` ports the rule of the measurer of #1515. On 2026-12-18 it gave the form of that rule
+  to each of the 1,252 texts of the logs at `427589778`. That rule was wrong on 2 of 30 claims that
+  the critic read. So a new row of a table takes its form from its column. A judgement of bullets
+  has no column, so it maps by the form of its words, and its field 23 stays unspecified.
+- `stop` fits `σ(a_form + b · logit p)` over the last 150 judgements of each form that held or
+  missed (`D3 a`, `D4 a`). One slope serves each form, and an L2 pull of weight 1 holds the fit
+  near `a = 0, b = 1`. A form of fewer than 30 judgements takes no map. Field 24 stores the figure
+  of the map, and the delegate writes its own figure, so the map always fits on stated figures.
+- At `93b3ce496`, the fit gives a slope of 1.00, and intercepts of +1.26 for `some`, −0.60 for
+  `none` and +0.21 for `other`. So a `none` at 90% maps to 83%, and a `some` at 70% to 89%.
+- Evidence: the measurer of #1515 backtested 12 methods on 1,560 judgements at `427589778`. A map
+  of each form beat one map by 0.044 bits a claim, band [+0.024, +0.063], in each of three tests.
+  The rate of each form alone trailed it by 0.027, with a band that holds 0. A correction of each
+  delegate gained nothing. The research found that forecasting programs on Metaculus fit such a
+  map after the forecast. Such a map beats a history given in context (arXiv 2509.24988).
+- Rejected: a decay of 4 days. It added +0.000 once training began at 11-30, so its gain was that
+  of a window. Rejected: a product of the chances of the places of a `none` claim, which no source
+  tests. The guide asks for a search for faults in its place (`D5 a`, arXiv 2602.06948).
+- `start` and `koch figures` print the share held of each kind and form, then the gap of each
+  form. The gap is `logit((h + 1) / (n + 2)) − logit(mean figure)`, with the 5th and 95th
+  percentiles of `Beta(h + 1, n − h + 1)` in log odds. It stands for the stated figure and for
+  the figure of the map, over rows that hold one.
+- After a reflection that logs rows, `stop` writes the table of gaps to a notice beside the log of
+  findings (`noticeStop`). The next `prompt` gives it once (`D6 a`). It reads each delegate, as the
+  gap of one delegate rests on few claims. A notice that cannot be written gives none, so it never
+  blocks `stop`. `turnFirst` gives the turns of both notice and rows. Cost: a turn that a task
+  wakes runs no `prompt`, so the notice waits.
+- Cost: `stop` reads each log of the tree twice after such a reflection, once to fit and once for
+  the gaps. Each read took 31 to 35 ms in a release build at `93b3ce496`, and the gaps 44 ms.
+- Verified by `suites/test_claims_map.nim`, `suites/test_claims_scores.nim`,
+  `suites/test_claims_log.nim`, `suites/test_findings_log.nim` and `suites/test_hooks.nim`. The
+  map suite fits 3,000 draws of each form of a known map, at seed 1515, and finds it within 0.15.
+- By hand on 2026-12-18, a suite failed on each of five faults put on purpose into the code, one
+  at a time. Two dropped a window, of the map and of the gaps. The others dropped the refused turn
+  of a reply, the guard of the notice and the map of bullets. No suite runs `main` of koch, so its
+  calls of `noticeStop` and `takeNotice` rest on reading.
 
 ## Skills
 
@@ -4960,7 +5013,8 @@ a hand-written copy drifts from it. So `audit.nim` names no module order.
 
 ## Figures
 
-Warm means that koch and the test binaries were already compiled.
+Warm means that koch and the test binaries were already compiled. For a compile, warm means that its
+nimcache held an earlier build.
 
 **The static pass costs about 54 s, and rule `sentence lines` adds about 4 s of it.** Warm `nim r
 koch check-files` took a median of 53.6 s at `dcf3d470e`. It took a median of 49.1 s on a probe of
@@ -4977,8 +5031,30 @@ pairs on 2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-
   their projects.
 - In one debug process, `checkClaims` took 4.6 s and `checkOutlines` 3.8 s. Part of the latter
   derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
+- Warm `nim r koch test curator/audit` took a median of 65.8 s at `954d360ed`, on the same
+  container and timer on 2026-12-18. The three warm runs took 66.00, 65.09 and 65.81 s, after a
+  cold run of 127.99 s. So the static pass costs less than the suites of `curator/audit`.
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
+
+**Warm, the joined suites of `curator/audit` compile and run about three times faster than each
+suite in turn.** A compile and run of `tests/test_suites.nim` took a median of 77.61 s at
+`7a2e6ef10`. One compile and run of each suite under `tests/suites/` in turn took a median of
+230.87 s. Four at a time took a median of 62.67 s, about a fifth less than the joined program. Each
+build took the flags of the stub and a nimcache of its own, and the builds ran in turn in three
+rounds. They ran on 2026-12-18 with Nim 2.4.4 on a four-core Intel Xeon 2.10 GHz container, timed
+with `date +%s.%N`.
+
+- The joined program took 129.12, 74.46 and 77.61 s. Each suite in turn took 288.52, 228.37 and
+  230.87 s, and four at a time took 69.96, 62.67 and 62.32 s. The first round ran slowest in each
+  build, and its cause is unmeasured.
+- The compile alone ran in three other rounds, at `37d57db80`. It took medians of 16.26 s joined,
+  174.07 s for each suite in turn and 44.90 s four at a time. With each nimcache empty, it took
+  80.11 s joined and 312.61 s for each suite in turn.
+- The runs call `nim c` and then the binary, and not testament. The time that testament adds to
+  each target is unmeasured.
+- The 65.8 s of `nim r koch test curator/audit` above also builds koch, at another commit and on
+  another container.
 
 **The second tree costs a build of koch where the checker moved, and its warm time is unmeasured.**
 

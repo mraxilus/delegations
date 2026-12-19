@@ -128,3 +128,30 @@ suite "Internal: Log of findings":
     logFindings(pathFindings(SESSION), [numberBare(5)], AT)
     check readReminders(SESSION).splitLines[1] == numberBare(5).lineShown
     check readReminders("../escape") == ""
+
+
+  test "notice of conversation lies beside its log, and next prompt gives it once (D6 a of #1515)":
+    let directory = createTempDir("delegations_", "_notice")
+    defer: removeDir(directory)
+    putEnv(KEY_FINDINGS, directory)
+    defer: delEnv(KEY_FINDINGS)
+    check pathNotice(SESSION) == directory / SESSION & ".notice"
+    check pathNotice("../escape") == ""
+    check takeNotice(SESSION) == ""  # no notice yet
+    writeNotice(SESSION, [])
+    check not fileExists(pathNotice(SESSION))  # no line writes none
+    writeNotice(SESSION, ["Gap of each form:", "| some | 10 |"])
+    writeNotice("../escape", ["Gap of each form:"])
+    check takeNotice(SESSION) == "Gap of each form:\n| some | 10 |"
+    check takeNotice(SESSION) == ""  # given once
+    check toSeq(walkDir(directory)).len == 0  # id that names path outside folder writes none
+
+
+  test "notice that cannot be written writes none, and raises nothing into stop":
+    let file = createTempFile("delegations_", "_notice")
+    file.cfile.close
+    defer: removeFile(file.path)
+    putEnv(KEY_FINDINGS, file.path)  # folder of logs is file, so no folder can be made under it
+    defer: delEnv(KEY_FINDINGS)
+    writeNotice(SESSION, ["Gap of each form:"])
+    check takeNotice(SESSION) == ""

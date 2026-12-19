@@ -433,10 +433,13 @@ proc runHook(root, event, input: string): int =
       #   Reply to refusal passes, and reads refused turn too, so reflection written again stands.
       #   Each ruling of Architect on decision of sign-off adds row too (#1435).
       #   Key skips row whose key log holds, and failed write blocks no turn.
-      discard logStop(
+      let logged = logStop(
         root, branch_root, pathWaiting(), turn.subagents, reason, is_reply = is_reply,
         picks = turn.picks
       )
+      # Reflection that logged rows takes gap of each form over window of all delegates (#1515).
+      #   Next prompt gives it once (`takeNotice`); gap of delegate alone is never printed.
+      noticeStop(root, data{"session_id"}.getStr, turn.subagents, logged, is_reply = is_reply)
       # Log that holds new rows commits alone, by its path, where guards allow (`commitClaims`).
       discard commitClaims(root, branch_root)
       if reason.len == 0: return 0
@@ -445,10 +448,12 @@ proc runHook(root, event, input: string): int =
   of "prompt":
     # Line names skill of moment message holds.
     #   Log names findings of last message and kinds last messages repeat (#1300).
-    #   Line and log each add context, and never block message.
+    #   Notice of last reflection gives gap of each form once (#1515).
+    #   Line, log and notice each add context, and never block message.
     let
       data = input.parseJson
-      context = [contextPrompt(data{"prompt"}.getStr), readReminders(data{"session_id"}.getStr)]
+      session = data{"session_id"}.getStr
+      context = [contextPrompt(data{"prompt"}.getStr), session.readReminders, session.takeNotice]
         .filterIt(it.len > 0)
         .join("\n")
     if context.len == 0: return 0
@@ -472,8 +477,8 @@ proc runHook(root, event, input: string): int =
     try: notices.add noticesPin(readPins(root))
     except CatchableError: discard
     # Past figures of each kind come from logs of tree; log that reads no row names its fault.
-    #   Spread of each kind follows its base rates (#1179).
-    let rates = root.ratesTree & root.spreadTree
+    #   Table of each kind and form follows them, then spread of each kind (#1179, #1515).
+    let rates = root.ratesTree & root.formsTree & root.spreadTree
     # Record branch works on is read where it exists; new project has none until it writes one.
     #   File of role is read same way, in `readPrompt`, where suite reaches it. Checkout detached
     #   at commit of `main` reads as curator root, after fetch above moves `main` on (#1246).
@@ -731,7 +736,9 @@ proc run(options: Options): int =
     if not options.isReadAll({Root}, has_project = true): return options.refused
     var lines: seq[string]
     # Row or field that reads no way, and root that holds no repository, each name fault.
-    try: lines = linesTree(options.root, options.project) & options.root.spreadTree
+    try:
+      lines = linesTree(options.root, options.project) & options.root.formsTree &
+        options.root.spreadTree
     except CatchableError as error:
       stderr.writeLine error.msg
       return 1
