@@ -3148,6 +3148,16 @@ types no call that this node lacks. The runner takes node from its image, and no
 Cost: each run of `koch advisories` names `@types/node` as behind its latest release, and fails
 nothing.
 
+**`@types/node` stays on 22 only while no security update is missed.** The Architect accepted the
+choice on that condition, on 2026-12-19 (pull request 1520). Three facts hold it, each read on that
+date. `@types/node` ships declarations alone, so no code of it runs: `.d.ts` files, a README, a
+licence and its package file. Node 22 gets security releases until 2027-04-30, by the release
+schedule of Node. The `npm` workflow opens an issue on this role within a week of an advisory on
+any package of this lock.
+
+So move `@types/node` to the major version of the node that runs here once node 22 ends, or at
+once where an advisory names 22.
+
 **Chromium is the one that Playwright pins, unless `DANCE_CHROMIUM` names one.** `package-lock.json`
 pins `@playwright/test`, and that version pins the revision of the browser. `drive` fetches it with
 `npx playwright install chromium`. Playwright publishes no checksum, so the bytes arrive on TLS
