@@ -105,9 +105,13 @@ misuse with `compiles`.
   prefix counts too, since two types of it both write a bare suffix.
 - Cost: the table holds within one program. Two programs that declare one prefix can still write
   one stored file, and only a check of the whole tree would catch that.
-- Trap: a declaration that Nim read twice would refuse itself. No build of the suite did so,
-  and two modules that import each other with `{.cyclic.}` are among them. So the table keeps no
-  exception for a second read of one place.
+- A second read of one place passes. Nim reads the body of a generic routine again for each
+  instance, so a type that such a routine declares would otherwise refuse itself. Verified by
+  `suites/test_typeids.nim`, which builds one routine for two instances.
+- Cost: two types that one template declares in two blocks share one place, so both pass.
+- Cost: `compiles` keeps the prefix that its probe declared, since Nim does not undo a global of
+  build time. A later type of that prefix then fails. So each probe of the suite that builds takes
+  a prefix that no other type of the suite declares.
 - Cost: a prefix read from text at run time has no type. `flaw` names what the text breaks, and
   the caller picks the type.
 - Cost: the rules of the text read the prefix as text (`toText`, `reading`). So the suite drives
