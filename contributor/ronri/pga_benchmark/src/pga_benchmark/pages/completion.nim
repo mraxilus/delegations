@@ -106,6 +106,8 @@ type  # Define boxes of map, and operations and library state they stand for.
     left*, top*, right*, bottom*: float  ## Bound rectangle, in units of map.
     is_faded*: bool  ## Tell whether map draws box faded.
     row*: int  ## Locate line of file where rectangle stands, counted from one.
+    id*: string  ## Name box by its id, as `map-box-wedge`; empty on cell.
+    box*: string  ## Name id of box cell stands for, as `map-box-wedge`; empty on box.
   Route* = object  ## Define one route into box: what builds it, and end of each of its lines.
     kind*: KindRoute
     test*: string  ## Name test that builds route; empty unless tested.
@@ -163,6 +165,8 @@ const  # Name library files map reads, and marks of box in map.
   ATTRIBUTES = ["data-ids", "data-table"]  ## List attributes naming what box stands for.
   ATTRIBUTE_WRONG = "data-wrong"  ## Name attribute naming test route library takes fails at pin.
   ATTRIBUTE_SHARES = "data-shares"  ## Name attribute listing ids of lines route shares.
+  ATTRIBUTE_BOX = "data-box"  ## Name attribute of cell naming id of box it stands for.
+  PREFIX_BOX = "map-box-"  ## Open id of each box, so it stands apart from ids of lines.
   ATTRIBUTE_HEAD = "marker-end"  ## Name attribute of line naming its head.
   SUFFIX_FAIL = "-fail"  ## Mark head of line of route wrong at pin, drawn red.
   DISTANCE_ELBOW_MIN = 40.0
@@ -303,6 +307,8 @@ func frames*(svg: string, kind: KindFrame = KindFrame.Box): seq[Frame] =
       top: parseFloat(attribute(tag, "y")),
       is_faded: groups.anyIt("faded" in attribute(it, "class").splitWhitespace),
       row: svg.row(tag_at),
+      id: attribute(tag, "id"),
+      box: attribute(tag, ATTRIBUTE_BOX),
     )
     frame.right = frame.left + parseFloat(attribute(tag, "width"))
     frame.bottom = frame.top + parseFloat(attribute(tag, "height"))
@@ -607,6 +613,57 @@ func checkMap*(boxes: openArray[Box], library: Library, path: string): seq[Findi
         message: "Library declares table, and no box or operator names it; got `" & table & "`.",
       )
 
+
+
+func fits(cell, box: Frame): bool =
+  ## Tell whether title of cell names box: same title, left side of its formula, or part of it.
+  ##   Spaces drop, since cell sets title tighter. Decoration drops with tags, so two boxes of
+  ##     one title fit alike, as origin and horizon do; reading holds which one cell names.
+  let
+    title_cell = cell.title.replace(" ", "")
+    title_box = box.title.replace(" ", "")
+  title_cell == title_box or title_box.startsWith(title_cell & "=") or
+      title_cell.split(',').allIt(it in title_box.split(','))
+
+
+func checkIds*(svg, path: string): seq[Finding] =
+  ## Hold id of each box, and box each cell names, so selection walks map by id alone.
+  ##   Each box holds id of its own under `PREFIX_BOX`, and each cell names box whose title fits.
+  let
+    boxes = frames(svg)
+    cells = frames(svg, kind = KindFrame.Cell)
+  var seen: Table[string, Frame]
+  for box in boxes:
+    if not box.id.startsWith(PREFIX_BOX):
+      result.add Finding(
+        path: path,
+        line: box.row,
+        message: "Box holds no id under `" & PREFIX_BOX & "`, so cell cannot name it; add one; " &
+            "got `" & box.id & "` for `" & box.title & "`.",
+      )
+    elif box.id in seen:
+      result.add Finding(
+        path: path,
+        line: box.row,
+        message: "Two boxes hold one id, so cell that names it names either; rename one; got `" &
+            box.id & "` for `" & box.title & "` and `" & seen[box.id].title & "`.",
+      )
+    else: seen[box.id] = box
+  for cell in cells:
+    if cell.box notin seen:
+      result.add Finding(
+        path: path,
+        line: cell.row,
+        message: "Cell names no box of map, so its lines reach no chain; name box by id in `" &
+            ATTRIBUTE_BOX & "`; got `" & cell.box & "` for `" & cell.title & "`.",
+      )
+    elif not cell.fits(seen[cell.box]):
+      result.add Finding(
+        path: path,
+        line: cell.row,
+        message: "Cell names box whose title it does not hold; name its own box; got `" &
+            cell.box & "` for `" & cell.title & "`.",
+      )
 
 
 func checkWrong*(svg: string, library: Library, path: string): seq[Finding] =

@@ -4967,6 +4967,52 @@ suiteInProc "Internal: Library map":
     check findings.len == 0  # composite takes symbols of its formula in order, as library does
 
 
+  test "check names box with no id or id of other box, and cell that names no box or other box":
+    const map = "<g data-ids=\"wedge\"><rect class=\"fixed\" id=\"map-box-wedge\" x=\"0\" " &
+      "y=\"100\" width=\"50\" height=\"20\"/><text>∧</text></g>\n" &
+      "<g data-ids=\"dot\"><rect class=\"fixed\" id=\"map-box-wedge\" x=\"100\" y=\"100\" " &
+      "width=\"50\" height=\"20\"/><text>∙</text></g>\n" &
+      "<g><rect class=\"base\" x=\"200\" y=\"100\" width=\"50\" height=\"20\"/>" &
+      "<text>𝐞ᵒ</text></g>\n" &
+      "<g data-ids=\"power\"><rect class=\"fixed\" id=\"map-box-power\" x=\"300\" " &
+      "y=\"100\" width=\"50\" height=\"40\"/><text>𝐮ⁿ, 𝐮⁻ⁿ</text><text>𝐮⁰ = 𝟏</text></g>\n" &
+      "<rect class=\"cell fixed\" data-box=\"map-box-wedge\" x=\"20\" y=\"-25\" " &
+      "width=\"30\" height=\"22\"/><text>∧</text>\n" &
+      "<rect class=\"cell fixed\" data-box=\"map-box-power\" x=\"60\" y=\"-25\" " &
+      "width=\"30\" height=\"22\"/><text>𝐮ⁿ</text>\n" &
+      "<rect class=\"cell anti\" data-box=\"map-box-gone\" x=\"100\" y=\"-25\" " &
+      "width=\"30\" height=\"22\"/><text>∨</text>\n" &
+      "<rect class=\"cell fixed\" data-box=\"map-box-power\" x=\"140\" y=\"-25\" " &
+      "width=\"30\" height=\"22\"/><text>∧</text>\n" &
+      "<rect class=\"cell fixed\" x=\"180\" y=\"-25\" width=\"30\" height=\"22\"/>" &
+      "<text>∧</text>\n"
+      ## Map breaking each rule of ids once, beside one cell of box and one cell of part of box.
+    let findings = checkIds(map, "m.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 5
+    check findings[0].message.endsWith("got `map-box-wedge` for `∙` and `∧`.")  # id of other box
+    check findings[0].line == 2
+    check findings[1].message.endsWith("got `` for `𝐞ᵒ`.")  # box with no id
+    check findings[2].message.endsWith("got `map-box-gone` for `∨`.")  # cell names no box
+    check findings[3].message.startsWith("Cell names box whose title it does not hold")
+    check findings[3].line == 8  # cell names other box
+    check findings[4].message.endsWith("got `` for `∧`.")  # cell names nothing
+
+
+  test "library map gives each box id of its own, and each cell names its box":
+    const svg = staticRead("../pages/derivation-map.svg")
+    let findings = checkIds(svg, "pages/derivation-map.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 0
+    check frames(svg).len == 63 and frames(svg, kind = KindFrame.Cell).len == 60
+    # Decoration alone tells apart two boxes of one title, so title check passes either one.
+    let named = frames(svg, kind = KindFrame.Cell).mapIt(it.box)
+    check named.countIt(it == "map-box-horizon") == 1  # bar over origin
+    check named.countIt(it == "map-box-origin") == 2
+    check named.countIt(it == "map-box-reverse-anti") == 1  # tilde under reverse
+    check named.countIt(it == "map-box-reverse") == 0
+
+
 
 suiteInProc "Internal: Render":
   const fixture = staticRead("fixtures/control_render.json")  ## Read control page of layout.

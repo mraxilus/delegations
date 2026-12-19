@@ -1078,6 +1078,7 @@ proc pinnedChecked(pin: string, built: OrderedTable[string, string]): seq[Findin
     svg = readFile(PATH_MAP)
     library = toLibrary(files, catalogues)
   result.add checkMap(boxes(svg), library, PATH_MAP)
+  result.add checkIds(svg, PATH_MAP)
   result.add checkWrong(svg, library, PATH_MAP)
   result.add checkRoutes(svg, readFile(PATH_ROUTES), PATH_MAP)
   result.add checkHeads(svg, PATH_MAP)
