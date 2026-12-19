@@ -1184,9 +1184,12 @@ func chipState(state: StateBox): string =
   of StateBox.Missing: chip("not in library", "")
 
 
-func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string): string =
+func bodyCompletion*(
+  svg: string, library: Library, pin, url_derivation: string, script = ""
+): string =
   ## Render Progress page body: header, counts by state, map, then every box with its state.
   ##   `url_derivation` is where P01 is published; P01 stands unlinked where empty.
+  ##   `script` selects on map, compiled from `walker.nim`; empty leaves page without.
   let
     derivation =
       if url_derivation.len > 0: "<a href=\"" & escapeHtml(url_derivation) & "\">P01</a>"
@@ -1255,3 +1258,4 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
         else: "<span class=\"none\">none</span>") & "</td><td>" & chipState(states[index]) &
         "</td></tr>"
   result.add "</table></div></section></div>"
+  if script.len > 0: result.add "<script>" & script & "</script>"

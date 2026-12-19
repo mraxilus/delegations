@@ -31,7 +31,7 @@ import ../src/pga_benchmark/[
 from ../src/pga_benchmark/report import
   combineRuns, document, machineNow, nodeAlgebra, takenNow, IMPLEMENTATIONS
 import ../src/pga_benchmark/pages/[
-  completion, docket, home, listing, marginalia, render, shell
+  chains, completion, docket, home, listing, marginalia, render, shell
 ]
 import ../src/pga_benchmark/pages/proposal as page_proposal
 import ../src/pga_benchmark/pages/evaluation as page_evaluation
@@ -77,6 +77,8 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
     ## Locate program timing point operations of Lengyel's code, homogeneous against unitized.
   ENTRY_FIND = "src/pga_benchmark/pages/find.nim"
     ## Locate script of docket's search box, compiled to JavaScript for page.
+  ENTRY_WALKER = "src/pga_benchmark/pages/walker.nim"
+    ## Locate script of selection on library map, compiled to JavaScript for Progress page.
   FLAGS = "-d:release"  ## List build flags every measured build carries; documents name them.
   CONFIGS = [("rga4d", 4, false), ("cga5d", 5, true), ("rga3d", 3, false), ("cga4d", 4, true)]
     ## List algebras driven, typed ones first: name, dimensions, conformal.
@@ -725,7 +727,13 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
     text_shell,
     "PGA Progress",
     htmlViews(urls, "progress") &
-        bodyCompletion(svg, library, pin, urls.getOrDefault("cayley-derivation")),
+        bodyCompletion(
+          svgChained(svg),
+          library,
+          pin,
+          urls.getOrDefault("cayley-derivation"),
+          compileScript(ENTRY_WALKER),
+        ),
     font_faces,
   )
   result["docket"] = assemble(

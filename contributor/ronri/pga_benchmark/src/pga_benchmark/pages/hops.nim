@@ -7,12 +7,15 @@
 
 {.experimental: "strictFuncs".}
 
-import std/strutils
+import std/[math, options, strutils]
 
 
-type Member* = tuple  ## Define one box of chain: its id, and hops from selected box.
-  id: string
-  hop: int
+type
+  Member* = tuple  ## Define one box of chain: its id, and hops from selected box.
+    id: string
+    hop: int
+  Place* = tuple  ## Define centre of box on map, in units of map.
+    x, y: float
 
 
 func toAttribute*(members: openArray[Member]): string =
@@ -48,3 +51,26 @@ func label*(count: int; blocks: openArray[string]): string =
   ## Name hop as walker does: count of its boxes, then their block, or count of blocks.
   ##   List of names of blocks wrapped bar to six lines on phone, and grid names each block.
   $count & " in " & (if blocks.len == 1: blocks[0] else: $blocks.len & " blocks")
+
+
+func nearest*(places: openArray[Place]; at: Place; sign: int): Option[int] =
+  ## Pick box of hop that arrow walks to: nearest to box it leaves, on side walk runs.
+  ##   Side is below for `↓`, `sign` 1, and above for `↑`, `sign` -1; row of box leaves counts.
+  ##   Nearest of all where none stands on that side; none where hop holds no box.
+  ##   Tie goes to first place, so to first block in order of map.
+  ##   Architect chose nearest over first of hop, so arrow moves view least (#1514).
+  var span_best = Inf
+  for is_side_only in [true, false]:
+    for index, place in places:
+      if is_side_only and sign.float * (place.y - at.y) < 0: continue
+      let span = hypot(place.x - at.x, place.y - at.y)
+      if span < span_best: (result, span_best) = (some(index), span)
+    if result.isSome: return
+
+
+func shift*(low, high, start, ending: float): float =
+  ## Measure scroll that brings span into room, on one axis: none where span stands inside.
+  ##   Else centre span in room, or bring its start to start of room where span outgrows room.
+  if low >= start and high <= ending: 0.0
+  elif high - low > ending - start: low - start
+  else: (low + high) / 2 - (start + ending) / 2

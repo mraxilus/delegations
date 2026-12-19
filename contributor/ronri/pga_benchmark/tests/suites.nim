@@ -5130,6 +5130,56 @@ suiteInProc "Internal: Chains":
     check toMembers(toAttribute(members)) == members  # round trip
 
 
+  test "arrow walks to box of next hop nearest box it leaves, on side walk runs":
+    check nearest([(x: 0.0, y: 10.0), (x: 0.0, y: -5.0)], (x: 0.0, y: 0.0), 1) == some(0)
+      # below for down, though box above stands nearer
+    check nearest([(x: 0.0, y: 10.0), (x: 0.0, y: -5.0)], (x: 0.0, y: 0.0), -1) == some(1)
+    check nearest([(x: 0.0, y: -10.0), (x: 0.0, y: -5.0)], (x: 0.0, y: 0.0), 1) == some(1)
+      # nearest of all where none stands on side
+    check nearest([(x: 3.0, y: 4.0), (x: 4.0, y: 3.0)], (x: 0.0, y: 0.0), 1) == some(0)  # tie
+    check nearest([], (x: 0.0, y: 0.0), 1).isNone
+    # Hold each walk of each chain of map: pick stands on side where any does, and none nearer.
+    let
+      links = links(map)
+      boxes = frames(map)
+      centres = boxes.mapIt((it.id, (x: (it.left + it.right) / 2, y: (it.top + it.bottom) / 2))
+        ).toTable
+    var walks = 0
+    for box in boxes:
+      let members = @[(id: box.id, hop: 0)] & chain(links, box.id)
+      for member in members:
+        for sign in [-1, 1]:
+          let
+            at = centres[member.id]
+            places = members.filterIt(it.hop == member.hop + sign).mapIt(centres[it.id])
+            picked = nearest(places, at, sign)
+            ahead = places.filterIt(sign.float * (it.y - at.y) >= 0)
+            span = proc (place: Place): float = hypot(place.x - at.x, place.y - at.y)
+          if places.len == 0: continue
+          walks += 1
+          let pool = if ahead.len > 0: ahead else: places
+          check places[picked.get] in pool
+          check pool.allIt(span(it) >= span(places[picked.get]))
+    check walks == 2211  # every step from every member of every chain, both ways
+
+
+  test "scroll brings box into room on one axis, and leaves box inside room where it stands":
+    var count = 0
+    for start in 0..4:
+      for ending in start + 1 .. 8:
+        for low in -6..10:
+          for high in low + 1 .. 12:
+            let
+              (low, high, start, ending) = (low.float, high.float, start.float, ending.float)
+              moved = shift(low, high, start, ending)
+            count += 1
+            if low >= start and high <= ending: check moved == 0.0
+            elif high - low <= ending - start:
+              check low - moved >= start and high - moved <= ending  # inside once scrolled
+            else: check low - moved == start  # start of box first, where box outgrows room
+    check count > 1000
+
+
 
 suiteInProc "Internal: Render":
   const fixture = staticRead("fixtures/control_render.json")  ## Read control page of layout.
