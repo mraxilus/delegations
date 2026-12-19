@@ -142,7 +142,8 @@ the words of the Architect, and never on your own judgement.
   no other leave.
 - **The Architect asked you to explain a card**, with `/explain` or in other words. Ask the
   delegate of that card for the explanation, and relay its answer unchanged. Do the same for
-  each deeper level (`GUIDE.md`, An explanation asked again). Never explain a card yourself.
+  each deeper level (`GUIDE.md`, An explanation asked again). Never explain the card of a
+  delegate yourself. Explain only a card of your own.
 
 Before you send an instruction, post it as a comment on the issue of the brief. Say in your own
 words what the Architect allowed, with the time. Then send the delegate the instruction in chat,
