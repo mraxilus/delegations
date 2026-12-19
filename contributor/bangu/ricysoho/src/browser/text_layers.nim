@@ -4125,6 +4125,8 @@ proc paragraphsShown(
     for j in lut_units_by_paragraph[k]: lut_weight_by_paragraph[k] += units[j].weight
 
   # ro liste pe ro pagbu cu se cnino ta'i le stuna'u pe `units`
+  #   .i ro pagbu poi muvdu cu ponse le cnino stuna'u be vo'a pu lo nu fendi lo girzu
+  #   .i ki'u bo `unitsChunk` cu tcidu le cnino stuna'u ca lo nu `chunkSplit` cu fendi pa girzu
   let elements_old = view.elements
   var
     elements = newSeq[JsObject](units.len)
@@ -4142,6 +4144,7 @@ proc paragraphsShown(
         else: HEIGHT_WORD * float(units[j].weight)
       continue
     elements[j] = elements_old[i]
+    if i != j: elements[j].attribute("data-u", cstring($j))
     (heights[j], is_loaded[j], is_built[j]) = (view.heights[i], view.is_loaded[i], view.is_built[i])
     rows_open[j] = view.rows_open[i]
     if is_pending.len > 0: is_pending[j] = view.is_unit_pending[i]
@@ -4177,8 +4180,7 @@ proc paragraphsShown(
     if n == 0 or c != touched[n-1]: view.chunkSplit(c)
   caretKept(keep)
 
-  # ro pagbu poi muvdu cu ponse le cnino stuna'u be vo'a
-  #   .i ji'a ro valsi .e ro linji be ri cu ponse lo cnino stuna'u
+  # ro valsi .e ro linji be ro pagbu poi muvdu cu ponse lo cnino stuna'u
   #   .i pa pagbu poi na se pixra cu vasru no stuna'u be lo valsi .a lo linji
   var (k, shift_words, shift_bars) = (0, 0, 0)
   for j in 0..<units.len:
@@ -4188,7 +4190,6 @@ proc paragraphsShown(
       shift_words += sizes_words[k] - removed_words[k]
       shift_bars += sizes_bars[k] - removed_bars[k]
       inc k
-    if i != j: view.elements[j].attribute("data-u", cstring($j))
     if not view.is_loaded[j] or (shift_words == 0 and shift_bars == 0): continue
     for node in view.elements[j].queryAll("[data-w]"):
       node.attribute("data-w", cstring($(node.attributeInt("data-w") + shift_words)))
