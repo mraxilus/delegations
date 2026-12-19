@@ -5038,8 +5038,9 @@ suiteInProc "Internal: Chains":
       "d=\"M225 20L225 150L40 150L40 200\"/></g>\n" &
       "<g class=\"route faded\"><path class=\"edge\" d=\"M25 220L25 400\"/></g>\n" &
       "<g class=\"route\"><path class=\"edge\" d=\"M115 322L115 360L40 360L40 400\"/></g>\n"
-      ## Hold line of each kind: taken a to b, intended b to c, tested d to c, faded c to e.
-      ##   Taken line runs from cell of a into e too.
+      ## Hold line of each kind: taken `a` to `b`, intended `b` to `c`, tested `d` to `c`, faded
+      ##   `c` to `e`.
+      ##   Taken line runs from cell of `a` into `e` too.
     let links = links(fixture)
     check links.mapIt((it.box_from, it.box_into)) == @[("map-box-a", "map-box-b"),
         ("map-box-b", "map-box-c"), ("map-box-a", "map-box-e")]  # tested and faded stay out
@@ -5517,7 +5518,7 @@ suiteInProc "Internal: Render":
       # covered box ends 10 px above foot of 400 px map, under 56 px walker at any scroll
     check "<rect id=\"shown\" x=\"10\" y=\"10\" width=\"100\" height=\"20\" " &
         "data-hops=\"covered:1\" data-name=\"shown\" data-block=\"Control\"/>" in body
-      # plain box at top, chained to covered one a hop down
+      # plain box at top, chained to covered box, one hop down
     check "data-hops=\"covered:1\" data-name=\"astray\" data-block=\"Control\" " &
         "data-box=\"shown\"/>" in body
       # astray box carries chain of shown, and names it as cell does, so tap rings shown

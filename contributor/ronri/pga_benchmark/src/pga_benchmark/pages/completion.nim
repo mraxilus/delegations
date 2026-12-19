@@ -233,7 +233,7 @@ const  # Name library files map reads, and marks of box in map.
 #walker .walker-block { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
 #walker .walker-grid { max-height: 50vh; overflow: auto; }
 """
-    ## Style selection on map and walker, which Progress page alone draws.
+    ## Set look of selection on map and walker, which Progress page alone draws.
     ##   Rules ride with script (`htmlWalker`), so change to their look moves digest of that page
     ##     alone, as `STYLE` of `docket.nim` does.
 
@@ -720,7 +720,7 @@ func checkMap*(boxes: openArray[Box], library: Library, path: string): seq[Findi
 
 
 
-func fits(cell, box: Frame): bool =
+func isNaming(cell, box: Frame): bool =
   ## Tell whether title of cell names box: same title, left side of its formula, or part of it.
   ##   Spaces drop, since cell sets title tighter. Decoration drops with tags, so two boxes of
   ##     one title fit alike, as origin and horizon do; reading holds which one cell names.
@@ -762,7 +762,7 @@ func checkIds*(svg, path: string): seq[Finding] =
         message: "Cell names no box of map, so its lines reach no chain; name box by id in `" &
             ATTRIBUTE_BOX & "`; got `" & cell.box & "` for `" & cell.title & "`.",
       )
-    elif not cell.fits(seen[cell.box]):
+    elif not cell.isNaming(seen[cell.box]):
       result.add Finding(
         path: path,
         line: cell.row,
