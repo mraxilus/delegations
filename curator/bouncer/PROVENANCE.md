@@ -99,6 +99,19 @@ misuse with `compiles`.
   `TypeId[admins.User]`. Each reads its own prefix.
 - Two modules whose types hold the IDs of each other import each other with `{.cyclic.}`. The
   manual of Nim 2.4.4 gives that pragma in section Cyclic imports, and no marker type is needed.
+- Two types that declare one prefix fail the build at the second, as #1521D1 a asks. A reader
+  could not tell their IDs apart. The `typeid` macro keeps each prefix with the name and place of
+  its type, in a table at build time. The error names the first type and its place. The empty
+  prefix counts too, since two types of it both write a bare suffix.
+- Cost: the table holds within one program. Two programs that declare one prefix can still write
+  one stored file, and only a check of the whole tree would catch that.
+- A second read of one place passes. Nim reads the body of a generic routine again for each
+  instance, so a type that such a routine declares would otherwise refuse itself. Verified by
+  `suites/test_typeids.nim`, which builds one routine for two instances.
+- Cost: two types that one template declares in two blocks share one place, so both pass.
+- Cost: `compiles` keeps the prefix that its probe declared, since Nim does not undo a global of
+  build time. A later type of that prefix then fails. So each probe of the suite that builds takes
+  a prefix that no other type of the suite declares.
 - Cost: a prefix read from text at run time has no type. `flaw` names what the text breaks, and
   the caller picks the type.
 - Cost: the rules of the text read the prefix as text (`toText`, `reading`). So the suite drives
@@ -202,7 +215,3 @@ missing.
   - The question waits on a caller that needs that order.
 - Should `toUuid` read the URN form of Figure 4, or a form in braces? Each now reads as none.
   - The question waits on a caller that holds such text.
-- Should two types refuse to declare one prefix? A check of stored identifiers then cannot tell
-  their IDs apart. The check of the repository that refuses a wrong prefix can also refuse a prefix
-  that two types declare (#1454).
-  - The question waits on that check.
