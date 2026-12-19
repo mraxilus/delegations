@@ -1770,10 +1770,10 @@ Costs: the read of blocks and the collector read one viewport, the default of Pl
 string, a stack or a block that `@media` changes at another width is unread there. The harness
 compares no two blocks that stand side by side, as the columns of a grid do.
 
-Suite `Internal: Render` of `test_rga4d.nim` holds the verdict on blocks, on cards of layers, on
-clicks on them and on taps on the map, and its control. It also holds the widths that the driver
-takes from the shell, and the command line of the harness. Suite `Internal: Pages` holds the
-skeleton, and suite `Internal: Driver` holds one build for both uses.
+Suite `Internal: Render` of `test_rga4d.nim` holds the verdict on blocks, on cards of layers and on
+clicks on them. It holds the verdict on taps on the map too, and the control of each. It also holds
+the widths that the driver takes from the shell, and the command line of the harness. Suite
+`Internal: Pages` holds the skeleton, and suite `Internal: Driver` holds one build for both uses.
 
 Two scripts run: the search box of the docket, `pages/find.nim`, and the walker of the map,
 `pages/walker.nim`. Each is Nim, which the driver compiles to JavaScript under the flags of every
@@ -2302,7 +2302,7 @@ and a handle into one list of elements might cut those tables (unmeasured).
 reads, and a height of 664 px, the harness taps each box. It scrolls the box to the foot of the view
 first. Then it walks up to the first hop, opens the names, taps each name of each hop, and walks
 down to the last hop. After each tap, the ringed box must stand inside the view above the walker, to
-0.5 px. The margins of 8 px of the room go unchecked. A tap on a box or a name must ring that box,
+0.5 px, but the margins of 8 px go unchecked. A tap on a box or a name must ring that box,
 and `Escape` must clear the selection.
 
 The control page holds a box at the foot of the page, which no scroll lifts over the walker. It also
