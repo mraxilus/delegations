@@ -4,8 +4,8 @@
 
 import std/[algorithm, json, options, os, osproc, sequtils, strutils, tempfiles, unittest]
 import ../../../knower/tests/suites/fixtures_claims
-import ../../src/[findings, findings_log, hooks, lags, markdown, tree]
-import ./fixtures
+import ../../src/[findings, findings_log, hooks, lags, markdown, transcripts, tree]
+import ./[fixtures, fixtures_transcripts]
 
 
 const  #  TODO: Document.
@@ -257,14 +257,6 @@ func citedBare(message: string): seq[string] =
   checkReferencesBare(message).mapIt(it.brief.split('`')[1])
 
 
-func lineUser(text: string, kind = ""): string =
-  ## Write transcript line of user entry holding text, from origin of kind where one is given.
-  let entry =
-    if kind.len == 0: %*{"type": "user", "message": {"content": text}}
-    else: %*{"type": "user", "origin": {"kind": kind}, "message": {"content": text}}
-  $entry & "\n"
-
-
 func lineArchitect(text: string; uuid = "u1"; is_queued = false): string =
   ## Write transcript line of message Architect typed, with `uuid`, `timestamp` and `sessionId`.
   ##   Message typed inside model turn arrives queued, as attachment `queued_command`.
@@ -278,28 +270,6 @@ func lineArchitect(text: string; uuid = "u1"; is_queued = false): string =
   $entry & "\n"
 
 
-func lineAssistant(text: string): string =
-  ## Write transcript line of assistant entry holding text.
-  $(%*{"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}}) & "\n"
-
-
-func linesCall(command: string): string =
-  ## Write transcript lines of Bash call and its result, which arrives as user entry.
-  let
-    call = %*{"type": "assistant", "message": {"content": [
-      {"type": "tool_use", "name": "Bash", "input": {"command": command}},
-    ]}}
-    answer = %*{"type": "user", "message": {"content": [{"type": "tool_result", "content": "ok"}]}}
-  $call & "\n" & $answer & "\n"
-
-
-func lineSaid(text: string, reason = "end_turn"): string =
-  ## Write transcript line of assistant entry holding text, whose message stops for reason.
-  $(%*{"type": "assistant", "message": {
-    "content": [{"type": "text", "text": text}], "stop_reason": reason,
-  }}) & "\n"
-
-
 func lineThought(kind = "thinking"): string =
   ## Write transcript line of assistant entry holding thinking of kind, before tool call of its
   ##     message.
@@ -307,26 +277,6 @@ func lineThought(kind = "thinking"): string =
   $(%*{"type": "assistant", "message": {
     "content": [{"type": kind, "thinking": "", "signature": "s"}], "stop_reason": "tool_use",
   }}) & "\n"
-
-
-func lineAgent(kind, description, id: string): string =
-  ## Write transcript line of `Agent` call of kind under id, as harness writes it before result.
-  $(%*{"type": "assistant", "message": {"content": [{
-    "type": "tool_use", "id": id, "name": "Agent",
-    "input": {"subagent_type": kind, "description": description, "prompt": "Do it."},
-  }], "stop_reason": "tool_use"}}) & "\n"
-
-
-func linesAgent(kind: string; description = "Do the work"; id = ""): string =
-  ## Write transcript lines of `Agent` call of kind and its launch notice.
-  ##   Notice arrives as user entry, as harness writes call it runs in background.
-  ##   Call takes id `toolu_<kind>` where none is given.
-  let
-    id_call = if id.len > 0: id else: "toolu_" & kind
-    answer = %*{"type": "user", "message": {"content": [{
-      "type": "tool_result", "tool_use_id": id_call, "content": "Async agent launched.",
-    }]}, "toolUseResult": {"status": "async_launched", "agentId": "a" & kind}}
-  lineAgent(kind, description, id_call) & $answer & "\n"
 
 
 func linesRefused(kind: string, description = "Do the work"): string =
@@ -546,7 +496,6 @@ func tableColumns(
       else: columns.mapIt(if it < cells.len: cells[it] else: "")).join(" | ") & " |"
     inc k
   lines.join("\n")
-
 
 
 suite "Hooks":
@@ -1440,7 +1389,6 @@ suite "Hooks":
     check "or in parts that cover each line" in reason
     check "naming each file and its count of lines, and no diff" in reason
     check reason.splitLines.len == 2  # reason line, then finding
-
 
 
   test "stop hook asks for read of unread queue, and no diff for it (#742)":
@@ -3251,81 +3199,6 @@ suite "Hooks":
     check contextPrompt("  \n<system-reminder>\nPR merged; update the list\n</system-reminder>")
       .len == 0
     check "/triage" in contextPrompt("status <- this one")  # message that opens with words
-
-
-  test "model turn ends where model stops, and user entry of text inside it opens none (#962)":
-    # Case as found in transcript of delegate on #962: body of skill arrives as `user` entry.
-    #   Entry holds text after `Skill` call whose message stops for `tool_use`, and model goes on.
-    #   Summary of compaction and notice of restart arrive so too.
-    #   `parseTurn` reads each as message of person.
-    let
-      skill = $(%*{"type": "user", "isMeta": true, "message": {"content": [
-        {"type": "text", "text": "Base directory for this skill: /x"},
-      ]}}) & "\n"
-      split = lineUser("Rule.", "human") & linesCall("ls") & skill & linesAgent("builder") &
-        lineSaid("Started.") & lineUser("Next.", "human") & linesAgent("reviewer") &
-        lineSaid("Done.")
-      subagents = split.parseTurn.subagents
-    check subagents.turns == 2
-    check subagents.calls.mapIt(it.place.turn) == @[0, 1]  # body of skill opens no turn
-    check subagents.texts.mapIt(it.turn) == @[0, 1]
-
-    # Each stop reason but `tool_use` ends turn; entry with none ends none.
-    for reason in ["end_turn", "max_tokens", "stop_sequence", "refusal", "pause_turn"]:
-      check (lineSaid("One.", reason) & lineSaid("Two.")).parseTurn.subagents.turns == 2
-    check (lineSaid("One.", "tool_use") & lineSaid("Two.")).parseTurn.subagents.turns == 1
-    check (lineAssistant("One.") & lineSaid("Two.")).parseTurn.subagents.turns == 1
-
-    # Reason that is no string, as JSON `null`, ends no turn either.
-    for reason in [newJNull(), %1, %true, %*["end_turn"], %*{"type": "end_turn"}]:
-      let entry = %*{"type": "assistant", "message": {
-        "content": [{"type": "text", "text": "One."}]
-      }}
-      entry["message"]["stop_reason"] = reason
-      check ($entry & "\n" & lineSaid("Two.")).parseTurn.subagents.turns == 1
-
-    # Entries of one message end one turn, at its last entry, as harness writes each item apart.
-    func lineItem(message: string, item: JsonNode): string =
-      ## Write transcript line of entry of message holding item, which stops for `end_turn`.
-      $(%*{"type": "assistant", "message": {
-        "id": message, "content": [item], "stop_reason": "end_turn",
-      }}) & "\n"
-    let
-      thought = %*{"type": "thinking", "thinking": ""}
-      said = %*{"type": "text", "text": "Said."}
-    check (lineItem("m1", thought) & lineItem("m1", said) & lineSaid("Next.")).parseTurn
-      .subagents.turns == 2
-    check (lineItem("m0", thought) & lineItem("m1", said) & lineSaid("Next.")).parseTurn
-      .subagents.turns == 3
-
-    # End of last message closes current turn, and opens none.
-    check lineSaid("Only.").parseTurn.subagents.turns == 1
-    check (lineSaid("Only.") & lineUser("Queued.")).parseTurn.subagents.turns == 1
-    check "".parseTurn.subagents.turns == 1
-
-
-  test "block is `## Prediction` outside fence, to next heading of level 1 or 2 (#962)":
-    proc blocks(texts: varargs[string]): seq[string] =
-      ## Read text of each prediction block of one assistant entry, holding texts as its items.
-      let entry = %*{"type": "assistant", "message": {
-        "content": texts.mapIt(%*{"type": "text", "text": it}), "stop_reason": "end_turn",
-      }}
-      ($entry & "\n").parseTurn.subagents.predictions.mapIt(it.text)
-
-    check blocks("Intro.\n\n## Prediction\n\n- a (70%).\n\n## Next\n\nb") == @["\n- a (70%).\n"]
-    check blocks("  ## Prediction  \n- a\n# Title\nb") == @["- a"]  # strip; level 1 ends it
-    check blocks("## Prediction\n- a\n**Working:** a timer wakes me.\n- b") == @["- a"]
-    check blocks("## Prediction\n- a\n### Basis\n- b\n#962 holds\n- c") ==
-      @["- a\n### Basis\n- b\n#962 holds\n- c"]  # deeper heading and `#962` end nothing
-    check blocks("## Prediction\n- a\n## Prediction\n- b") == @["- a", "- b"]
-    check blocks("## Prediction\n- a", "- b") == @["- a"]  # item ends its own block
-    check blocks("## Prediction\n- a\n```\n## Next\n```\n- b") == @["- a\n\n\n\n- b"]
-    check blocks("Sample:\n\n```md\n## Prediction\n- a\n```\n").len == 0  # quoted in fence
-    check blocks("Sample:\n\n```md", "## Prediction\n- a\n```").len == 0  # fence crosses items
-    for heading in ["### Prediction", "## Predictions", "## Prediction:", "**Prediction**"]:
-      check blocks(heading & "\n- a").len == 0
-    check blocks("~~~\n## Prediction\n- a\n~~~") == @["- a\n~~~"]  # cost: tilde fence is text
-    check blocks("    ## Prediction\n- a") == @["- a"]  # cost: indented code is text
 
 
   test "call of kind takes block of model turn before its own, which starts no subagent (#962)":

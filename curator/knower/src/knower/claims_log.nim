@@ -123,7 +123,7 @@
 
 import std/[options, os, sequtils, sets, strformat, strutils, tables]
 from std/unicode import runeLen
-import ../../../audit/src/[checks, commits, domains, findings, hooks, tree]
+import ../../../audit/src/[checks, commits, domains, findings, hooks, transcripts, tree]
 import ../../../bouncer/src/bouncer
 import ./[claims_map, sums_exact]
 

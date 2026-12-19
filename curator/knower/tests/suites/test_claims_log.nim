@@ -12,7 +12,7 @@
 import std/[json, options, os, osproc, sequtils, sets, streams, strformat, strutils, tables,
   tempfiles, unicode]
 import std/unittest
-import ../../../audit/src/[commits, hooks]
+import ../../../audit/src/[commits, hooks, transcripts]
 import ../../../audit/tests/suites/fixtures
 import ../../src/knower/[claims_log, claims_map, sums_exact]
 
