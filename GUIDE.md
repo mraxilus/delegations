@@ -705,10 +705,10 @@ message or post. An acronym that the root glossary lists as one a layman knows n
 **Show the change in that same message, before and after, as whoever meets it sees it.** Where it is
 visual, send one picture of both with the message, as you put the URL of each page published
 again in it. Under Claude Code, the tool `SendUserFile` sends it, in the form that
-`CONTRIBUTOR.md`, Before you open a pull request, gives. Where it is not visual, give a worked
-example of each, and where there is nothing to show, one sentence that says why. No API puts an
-image into the store of GitHub, and the repository hosts none. So this message is the only channel
-that a picture has.
+`CONTRIBUTOR.md`, Before you open a pull request, gives. Where it is not visual or a minor change of
+text, give a worked example of each, or one sentence on why nothing shows. No API puts an image into
+the store of GitHub, and the repository hosts none. So this message is the only channel that a
+picture has.
 
 **View each picture with Read before you send it.** You then see what the reader will see. The
 coordinator also takes each picture from your transcript, and only a picture that Read viewed

@@ -550,8 +550,9 @@ Its `system` verb declares `libbrotli1` where its pages ship `woff2`, because `k
       half.
     - A thing that only moved on the screen takes no box. A list that took a new order is a
       change, and takes one yellow box around the list on each half.
-  - Where it is not visual, give a worked example of each. That is the command and its real
-    output, the message that a check gives, or the line whose meaning changed.
+  - Where it is not visual, or is a minor change of text, even on a page, give a worked example of
+    each. That is the command and its real output, the message that a check gives, or the line
+    whose meaning changed.
   - Where the change adds a thing that did not exist, the before is its absence, in one line. A
     view that did not exist takes a picture of its after half alone, with its label and commit.
   - Never give a description of what would happen.
