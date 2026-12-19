@@ -5169,7 +5169,3 @@ Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes Graph
   or later (D2 b). An older one started before `GUIDE.md` named the column, so the verdict waits for
   new ones. Once 70 stand, +0.4 or more proves D1 d wrong and brings back option `c`, and +0.33 or
   less closes about half the gap. Else a check-in of the curator waits for 70 more.
-- How each log of claims, in each project, holds each UUID as a TypeID, as IV.2 asks. The hook
-  `stop` writes the field `delegate` as a bare UUIDv5, and `address` with that UUID and the bare
-  UUIDv4 of an entry. A TypeID keeps their bits, and the reader then refuses a prefix of another
-  type (#1454). The field `call` holds no UUID, so it keeps its form.
