@@ -2779,15 +2779,62 @@ suite "Hooks":
       "## Build\n", @[], is_detached_main = true, is_coordinator = true)
     check text.startsWith("Role: coordinator, from key `delegations.role` of this clone")
     check "\n\nRead first, from `COORDINATOR.md`:\n1. Constitution.\n\n" in text
-    check "`gh issue list --label architect --state open`" in text
+    check "Read queue of label `architect` first: `" in text
     check "Record" notin text and "## List" notin text  # no record, and no carried rule
-    let reads = Call(name: "Bash", command: "gh issue list --label architect --state open")
-    check checkSignoffRead(SIGNOFF_COORDINATOR, [reads], COORDINATOR).len == 0  # command reads
 
     # Name verb that sets key where detached checkout lacks it, and nowhere else.
     check "`nim r koch role coordinator`" in contextStart("HEAD", coordinator, "## List\n",
       "## List", "", @[], is_detached_main = true)
     check "koch role" notin contextStart(BRANCH, "", "## List\n", "## List", "", @[])
+
+
+  test "start prints queue read that cloud session runs, and read that failed counts for none":
+    # Case as found: critic of #1525 saw `start` print `gh issue list --label architect --state
+    #     open`, which cloud session refuses, as GraphQL gives 403 there.
+    #   That command lists no pull request either, though queue holds them (COORDINATOR.md).
+    #   And `stop` counted read that came back failed as read of queue.
+    #   Domain: command `start` prints, read by tool and by shell, failed, failed then read again,
+    #       read of transcript, coordinator and delegate.
+    const
+      opening = "Read queue of label `architect` first: `"
+      list = "mcp__github__list_issues"
+    let
+      text = contextStart("HEAD", "", "## List\n", "## List", "", @[], is_detached_main = true,
+        is_coordinator = true)
+      at = text.find(opening) + opening.len
+      command = text[at ..< text.find('`', at)]
+    check command.startsWith("gh api ") and "/issues?" in command  # REST lists pull requests too
+    check checkSignoffRead(SIGNOFF_COORDINATOR, [Call(name: "Bash", command: command)], COORDINATOR)
+      .len == 0  # command `start` prints reads queue
+
+    # Read that came back failed showed no queue, by tool or by shell, for each role.
+    for failed in [
+      Call(name: "Bash", command: command, is_failed: true),
+      Call(name: list, labels: @["architect"], is_failed: true),
+    ]:
+      var read = failed
+      read.is_failed = false
+      check checkSignoffRead(SIGNOFF_COORDINATOR, [failed], COORDINATOR)
+        .mapIt(it.rule) == @["koch.issue-read"]
+      check checkSignoffRead(SIGNOFF_COORDINATOR, [failed, read], COORDINATOR).len == 0  # again
+    const label = "contributor/ronri/pga_benchmark"
+    check checkSignoffRead(PLAIN, [Call(name: list, labels: @[label], is_failed: true)]).len == 1
+    check checkSignoffRead(PLAIN, [Call(name: "Bash", command: "gh issue list -l " & label,
+      is_failed: true)]).len == 1
+
+    # Read failure from result of transcript, as `stop` gets it.
+    let
+      asked = lineUser("Status?", "human")
+      call = $(%*{"type": "assistant", "message": {"content": [{
+        "type": "tool_use", "id": "toolu_q", "name": "Bash", "input": {"command": command},
+      }]}}) & "\n"
+      refused = $(%*{"type": "user", "message": {"content": [{
+        "type": "tool_result", "tool_use_id": "toolu_q", "is_error": true,
+        "content": "HTTP 403: GitHub GraphQL is not available.",
+      }]}}) & "\n"
+      turn = (asked & call & refused & lineSaid(SIGNOFF_COORDINATOR)).parseTurn
+    check turn.calls.len == 1 and turn.calls[0].is_failed
+    check checkSignoffRead(turn.text, turn.calls, COORDINATOR).len == 1
 
 
   test "prompt gives coordinator time of message, `/groups` and `/triage all` (#1525)":
