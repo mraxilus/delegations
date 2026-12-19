@@ -640,9 +640,9 @@ that section. The start hook prints it from `CURATOR.md` for a curator branch, a
 finding, since its delegate would find no list, and nothing else would see it. `SECTIONS_PROCESS`
 names that heading in `CONTRIBUTOR.md` alone, because it lists rules documents only.
 
-- The start hook prints no section of `COORDINATOR.md`. The coordinator holds no branch, so it gets
-  no reading order until its trial, as ruled on #891, or the curator's where detached at `main`. The
-  entry file still sends it to that section, so the check holds the heading there too.
+- The start hook prints the section of `COORDINATOR.md` where the key of role names the coordinator,
+  which holds no branch (Hooks of the coordinator). Without the key, a clone detached at `main` gets
+  the reading order of the curator. A line then names the command that sets the key.
 - Verified by `suites/test_prompts.nim`, for each file of the pinned list of roles. The suite
   also holds a heading cut to `## Read first`, a heading that a fence quotes, and the entry file.
 
@@ -3460,6 +3460,8 @@ that holds it. The events, each one a verb argument:
   subagent of a kind (`curator/knower/PROVENANCE.md`, Blocks of subagents).
 - `agent` refuses an `Agent` call that no block serves, before the call runs (#1501). Its rule is
   that of `stop`, so a miss that the transcript shows never runs (section Hooks on blocks).
+- `send` holds the wake of each poll, and what the coordinator sends to a thread. The key of role
+  names the coordinator to each event (section Hooks of the coordinator).
 - `start` prints the role, the read order, each finding of drift, and each commit of a lock that
   lags `main` (section Dependencies). Then it prints the headings of the record that the branch
   works on, and the carried list. It prints at the start, at resume and after each compaction.
@@ -3469,8 +3471,9 @@ that holds it. The events, each one a verb argument:
 Read first of `CURATOR.md` serves a curator branch of either form, and that of `CONTRIBUTOR.md` a
 contributor branch (`pathPrompt`). A line that names the file opens the list, since its item "This
 file to the end" names no file out of its document. A checkout detached at a commit of `main` reads
-as the root curator, who keeps it so (#1246). Its role line sends a delegate of another role, as the
-coordinator, to its opening prompt. Prompts says what holds each role file to its heading.
+as the root curator, who keeps it so (#1246). Its role line sends a delegate of another role to its
+opening prompt, and names the command that sets the key of the coordinator. Prompts says what holds
+each role file to its heading.
 
 - Rejected: a copy of the list in the hook, which drifts from the file of the role unseen.
 - `hooks.nim` reads the file of the role (`readPrompt`), since no suite runs `main` of koch.
@@ -3648,6 +3651,9 @@ and the check excludes merges. Both hooks are two-line shell wrappers that call 
 git runs a hook as an executable and a binary is never committed. A clone reads them once a verb of
 koch sets `core.hooksPath`. A tool that never runs koch reaches CI unchecked, so CI stays the gate.
 
+Both hooks refuse each commit and each push from the clone of the coordinator (Hooks of the
+coordinator).
+
 The subject that `commit-msg` reads is the first paragraph, its lines joined, because git reads
 it so. A finding on an earlier subject stays with `check-commits`, because `--amend` keeps the
 old head among the earlier subjects. One earlier finding cancels one same finding, so a bad
@@ -3802,9 +3808,11 @@ through `gh api` as it counts the call of a tool.
 
 **`coordinator` is a role string that no branch names.** `isStringRole` accepts it, so a sign-off
 row or a decision class may name the coordinator as the role that acts. A hook compares a role line
-with the branch only where the branch is in the grammar, and the coordinator holds no branch. An
-issue that carries the label `coordinator` is refused. A brief carries the label of the role that it
-starts, and no item is the work of the coordinator. Verified by `suites/test_hooks.nim`.
+with the branch where the branch is in the grammar. Where the key of role names the coordinator, it
+compares the line with `coordinator` (Hooks of the coordinator).
+
+An issue that carries the label `coordinator` is refused. A brief carries the label of the role that
+it starts, and no item is the work of the coordinator. Verified by `suites/test_hooks.nim`.
 
 **`stop` names each `#N` of the closing message that stands outside a link and outside code.**
 Each issue and pull request goes by a short description and its number, as one link (`GUIDE.md`,
@@ -3875,8 +3883,7 @@ rule line `---` that opens the work on #844. The work ends where `Summary` start
   them. The check reads each item with bold taken out, since bold changes no word that it reads.
 - Rejected: a fenced block of YAML, which renders as no table and skips the `english` check.
 - Cost: the check reads shape, and never whether a decision says anything or an option is honest.
-- Cost: `stop` cannot tell the coordinator, with no branch, from a delegate. A turn of the
-  coordinator that posted, whose message is the digest, is asked once for a sign-off, then passes.
+- The coordinator sign-off takes a form of its own, and never this shape (Hooks of the coordinator).
 - Verified by `suites/test_hooks.nim`: each rule above that a check holds, the order of the
   parts, and the example sign-off of `GUIDE.md`, read as committed.
 
@@ -3953,8 +3960,9 @@ nothing, and a sign-off quoted in a fence.
 **A sign-off follows a read of the open issues on its role, in the turn that signs off.** The
 Architect ruled this check on 2026-10-24 (D2 a of #742). A request can arrive while a delegate
 works, and the reads at the start see none of it. `stop` takes the role from the role line of the
-sign-off. The coordinator reads `architect` instead, since no item carries its role. The check reads
-every turn, as the check of `#N` does, because a sign-off can close a turn that posted nothing.
+sign-off. The coordinator sign-off holds no role line, so its key names it, and it reads
+`architect`, since no item carries its role. The check reads every turn, as the check of `#N` does,
+because a sign-off can close a turn that posted nothing.
 
 - A read is a call of `mcp__github__list_issues` whose `labels` hold the role, or none, and
   whose `state` is not closed. That tool returns both states where none is given. A shell read
@@ -4063,6 +4071,154 @@ where that base sits in that span, and only groups of pull requests elsewhere.
   read, and the last base and not the first. It also holds a sign-off whose groups do not read.
   Across spans, a sign-off with a finding in an earlier span is no base. One that passed past a
   message is the base of its own span.
+
+## Hooks of the coordinator
+
+**A key of the local configuration of git names the coordinator to each hook, since no branch names
+it.** The coordinator keeps its clone detached at `main` (`COORDINATOR.md`, Say which role you are).
+A detached checkout reads as the root curator (#1246), so no branch tells the two apart. The key
+`delegations.role` holds `coordinator`, and `readRoleGit` reads it from the local configuration. A
+worktree reads the configuration of its clone, so each checkout of one clone reads one role.
+
+`nim r koch role coordinator` sets the key (`writeRoleGit`). It refuses each other value, since a
+branch names each other role. It also refuses a clone that holds the branch `curator`, or a branch
+under `curator/` or `contributor/`. So the clone of a curator or a contributor never takes the key.
+
+- Each hook reads the key at the root of its clone. Each rule below binds the coordinator alone.
+  The gap of a poll and the picture that Read viewed are the exceptions, since their rulings bind
+  each role.
+- Rejected: a variable of the environment, which a new shell can lose. Rejected: a file in the
+  tree, which a commit would carry to each clone.
+- Cost: one run of git for each hook. The key goes with the container, so the coordinator sets it
+  again in each new one. Without the key, its clone reads as the root curator, and `start` names the
+  command that sets it. No verb unsets the key, and `git config --local --unset` does it by hand.
+- Verified by `suites/test_hooks.nim`, over real git: each value, each branch of a role, a branch
+  outside the grammar, and a worktree of the clone.
+
+**Each hook before a call refuses an act that `COORDINATOR.md`, What you may do, refuses.** The
+finding is `koch.coordinator-act`, and it names the rule and its section.
+
+- `path` refuses each write inside the repository. A write outside it passes, as for each role.
+- `bash` refuses each git command that writes the working tree, a commit or a ref. It passes
+  `git fetch`, and `git switch --detach origin/main`, which keeps the clone as it stands. The list
+  of subcommands that read is closed (`SUBCOMMANDS_READ`). `branch`, `tag`, `config`, `remote`,
+  `worktree`, `stash`, `notes` and `reflog` pass in the forms that list or read. A fetch whose
+  refspec names a local ref is refused. `merge-tree` passes, since it writes objects alone, and
+  `/triage` tests a merge order with it.
+- `bash` and `body` refuse a post that opens a pull request, merges, or closes an issue or a pull
+  request. That covers the GitHub tools, `gh api`, `gh pr` and `gh issue`. They refuse the removal
+  of each label but `architect`, and the addition of the label `coordinator`.
+- They also refuse a call that replaces the whole set of labels. That is `issue_write` that updates
+  with `labels`, and a `PUT`, `PATCH` or `DELETE` of `gh api` that sets them all. The hook reads no
+  label that such a call drops, so it cannot hold the rule there. The finding names the two
+  endpoints that add and remove one label.
+- Each post of the coordinator opens with `**Role:** coordinator`.
+- `agent` refuses each subagent. Row 1 of the corrections on #1525 replaced choice 5 of the final
+  text, which kept a subagent for a tool that the coordinator lacks.
+- The git hooks `commit-msg` and `pre-push` refuse each commit and each push, under each harness.
+- Rejected: a list of git commands that write. A command that such a list lacks passes, and a
+  closed list of reads errs on the safe side.
+- Cost: a read that the list lacks is refused, and the finding names it. `git` inside a quoted
+  string reads as a command, as `commandsGit` reads it.
+- Cost: the close of a pull request is refused too, since GitHub reads a pull request as an issue.
+  A tool of labels that `checkToolCoordinator` does not name passes unread.
+- Verified by `suites/test_hooks.nim`: each form that reads, each form that writes, and each tool
+  and form of `gh` for each act.
+
+**`send` holds what the coordinator sends to a thread, and the wake of each poll.** The file
+`.claude/settings.json` runs it before `send_message`, `create_session` and `send_later` of any
+server of MCP, through `.claude/hooks.sh`, as each other hook runs.
+
+- A thread that the coordinator starts takes a title that opens with the role string of a project
+  and a colon (`COORDINATOR.md`, Start a delegate). The role string is never `coordinator`, since
+  the coordinator starts no thread of its own (rows 1 and 2 of the corrections). Its prompt links an
+  issue.
+- A message of the coordinator links a comment on GitHub, as After the brief asks of an
+  instruction. A message that names a decision passes, since an answer or a request to explain needs
+  no comment. #1525D2 a gives the delegate the record of each answer.
+- The wake of a read lies between 1 min and 2 weeks away, for each role (`GUIDE.md`, The sign-off).
+  A wake that a person asked for passes, since its `initiation` names it, and it is no read of
+  `/poll`. A time in a named zone, as `[Europe/Berlin]`, passes unread, since the standard library
+  holds no table of zones.
+- Rejected: a refusal of each message that links no comment, as the final text gave it. It would
+  refuse each relayed answer, which #1525D2 a sends with no comment.
+- Cost: an instruction that names a decision passes unread. Reading holds the step, the time and
+  the wait that `/poll` names in its wake.
+- Verified by `suites/test_hooks.nim`: each role string, a brief with and without an issue, and
+  each kind of message. It also holds each bound of the gap, each form of time, and a wake that a
+  person asked for.
+
+**`stop` reads the coordinator by its key, and logs each finding of form, as the Architect ruled on
+#1525D17 a.** The coordinator sign-off holds no role line, so no role line can name it. With the
+key, `stop` asks for a read of the queue of the label `architect` before the sign-off. A turn of
+`refresh` reads `COORDINATOR.md` whole. `stop` refuses only a turn that pushed or posted and closes
+with neither the sign-off nor a working line, as for each role. It never reads the coordinator
+sign-off with the shape of a delegate. It logs each of these, and the next turn opens with them:
+
+- A part missing or out of order, and a heading of the third level that no part names.
+- A part of the head line with a count of 0, out of order, or with a count that differs from the
+  rows. `⚠️ N decide` counts the ⚠️ rows of the groups. `⛔ N merge` counts each ⛔ row of Delegate
+  states whose cell `Waits on` opens with `Your merge of`, and `⛔ N act` each other one that opens
+  with `Your`. `❌ N failed` counts the ❌ rows, and `🆕 N new` each mark 🆕 after the head line.
+  `❌ main` passes as it stands, since the hook does not read `main`.
+- A table with other columns, and a cell out of form. That is a cell `State` with a word, or with a
+  marker out of its part. It is also a cell `Delegate` that links no thread, and a cell `#` that
+  links nothing on GitHub. It is also a cell `Since (UTC)` that is no time, and a cell `Decision`
+  that holds a chance, a prediction or a recommendation.
+- A ✅ or ❎ row with the mark 🆕, as row 3 of the corrections gives. The final text asked for the
+  mark on such a row, and row 3 replaced it.
+- A live update whose bold sentence links no thread, or whose context holds fewer than two or more
+  than three sentences. A live update is a paragraph before the sign-off that opens with a bold 🆕,
+  as no group opens. Each text of the turn is read, since an update can stand before a working line.
+- A picture that the turn sends before any of its texts holds a live update.
+- A group that opens with other words than its first sign-off gave it, but for the mark 🆕 and its
+  number (row 8). The order of the queue can move a group, so its number may
+  change.
+- A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
+  16). The results count from the last message of the Architect, with whitespace collapsed. A result
+  holds the text of a transcript as JSON, so each string of that JSON is read too, two levels deep
+  (`leavesJson`).
+- A post with a block quote (row 6), and a relayed ruling with no time (#1525D2 a). The body of a
+  post through `gh api` comes from its file, read against the directory of its call.
+
+- Rejected: a refusal of a sign-off for its form, option b of #1525D17. The message stands on
+  screen, so a refusal shows the Architect two sign-offs.
+- Cost: the hook reads form, and never whether a row says anything true. Reading holds each cell
+  `Decision` against its card. It also holds each explanation that the coordinator relays (row 11),
+  since no mark sets an explanation apart in a message.
+- Cost: a card that the coordinator writes itself, or one read before the last message of the
+  Architect, is logged as not relayed. The file of a post removed before the stop reads as no body.
+- Verified by `suites/test_hooks.nim`: each part, each part of the head line, each table and each
+  kind of cell. Verified by hand on 2026-12-19: a break of each logged check made its test fail.
+
+**`stop` logs a picture that no Read of the transcript viewed, for each role, as the Architect ruled
+on #1525D15 a.** The coordinator takes each picture from the transcript, where only a read leaves it
+(`GUIDE.md`, Output contract). The calls of Read come from the whole transcript, and a relative path
+matches a read whose path closes with it. Assumed: `SendUserFile` names its files in `files`, as
+the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.nim`.
+
+**`start` and `prompt` give the coordinator what its role reads.** `start` prints the role from the
+key, the section Read first of `COORDINATOR.md`, and the command that reads its queue. It prints no
+record and no carried list, since the coordinator holds neither. `prompt` prints the time of each
+message, from which 🆕 counts. It names `/groups` for a word of a group, and `/triage all` in place
+of `/triage`, as row 17 rules. Each line goes to the coordinator alone.
+
+- Cost: a wake whose text opens with no tag takes the time too, since the hook cannot tell it from a
+  message of the Architect.
+- Verified by `suites/test_hooks.nim`, for a coordinator, a detached checkout with no key, and a
+  branch of the grammar.
+
+**No suite runs `main` of koch, so a check by hand holds the dispatch of each event.** Verified by
+hand through koch built from this branch, 2026-12-19, in a scratch clone. `koch role coordinator`
+refused the clone while it held a branch under `curator/`, and set the key once the branch was gone.
+
+- Each event then refused a write, `git commit`, a close through `gh api`, and a call of `Agent`.
+  It refused a post with the role line of a curator, a merge, and a message with no comment.
+- It refused a wake 30,000 min away, a commit and a push. `git fetch` with a switch to `origin/main`
+  passed.
+- `stop` refused a sign-off with no read of the queue, and logged its cell `Since (UTC)`.
+- With the key unset, `bash`, `agent`, `body`, `send`, `prompt` and `start` answered as for a
+  detached clone of no role.
 
 ## Transcripts
 
@@ -4215,9 +4371,12 @@ is a hint, and it refuses nothing.
 
 - `prompt` reads each message of the Architect. A name of a decision, as `#1138D2`, `38D2` or `D2`,
   or one option letter alone, names `rule`. A word of status, duty or merge order names `triage`,
-  and `merged` names `merged`. The words `reread`, `re-read` and `refresh` name `refresh`, and so
-  do `read` and `again` in one message. A notice of the harness opens with a tag, as the end of a
-  background task does. It takes no line, since the Architect asked nothing in it.
+  and `merged` names `merged`. The words
+  `reread`, `re-read` and `refresh` name `refresh`, and so do `read` and `again` in one message. A
+  notice of the harness opens with a tag, as the end of a background task does. It takes no line,
+  since the Architect asked nothing in it.
+- For the coordinator, `prompt` names `/triage all` in place of `triage`, and `groups` for a word
+  of a group (Hooks of the coordinator).
 - `stop` names `sign-off` where it refuses a message that holds a sign-off.
 - `start` names `sync` in its drift line, and `triage` under the carried list.
 - `edit` names `propose-term` after a write to a glossary, and `record` after a write to a record.
@@ -4256,8 +4415,8 @@ one with no limit reads 2,000 lines, as the description of Read says (assumed).
 - Rejected: a diff, a search, a summary, or the import of `CLAUDE.md`, which leave out text or leave
   it far back. Rejected: the name `reread`, which a model that saves context reads as a read of a
   diff. The description of `sync` opens with the merge, so a request to read again matches no diff.
-- Cost: the hook never sees that a line was taken in, and a read before a compaction counts. The
-  coordinator holds no branch, so reading holds its file. `prompt` also names `refresh` on a
+- Cost: the hook never sees that a line was taken in, and a read before a compaction counts. The key
+  of role names the file of the coordinator, `COORDINATOR.md`. `prompt` also names `refresh` on a
   message that only talks of a reread.
 - Verified by `suites/test_hooks.nim`: parts, a gap, the default limit, copies, roles, loads and
   the window. An enumeration holds each list of up to 3 reads of a file of 4 lines.
