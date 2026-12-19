@@ -1,0 +1,636 @@
+# Provenance
+
+| Field   | Value |
+|---------|-------|
+| Harness | Claude Code |
+| Author  | Claude |
+| Date    | 2026-12-19 |
+| Style   | CONSTITUTION.md and STYLE.md, followed. |
+| Rules   | e944bbb503ad5941 |
+| Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
+
+Origin: a curator project, from the ruling of the Architect on #1522 (#1522D1 a). It holds the
+thinking of delegates. That is the log of their claims, its prior, the score of each claim, and the
+map of each form of judgement. The code came from `curator/audit`, which imports it. There is no
+vendored source.
+
+## Package
+
+**Knower is a nimble package that requires its compiler and nothing else.** `src/knower.nim` is the
+umbrella, and the modules sit under `src/knower/`, as in crier. `tools/build.nim` declares
+`protoc`, which the suite of the log needs (section Log of claims).
+
+**Knower and audit import each other by a relative path, and koch compiles both as one program.**
+The parse of blocks (`blocks.nim`) reads a transcript through `curator/audit/src/transcripts.nim`,
+and the rule row of a table through `markdown.nim` of audit. The modules of claims read some checks
+of audit. `hooks.nim` of audit calls the parse at each stop. Audit, its form check and `koch.nim`
+read the log through the umbrella. A sibling project imported by its path is not a package, so it
+needs no requirement and no lock.
+
+- Choice: no module of `src/` imports `hooks.nim`, so the parse of blocks keeps one direction
+  (#1522). `hooks.nim` imports knower, and knower reads the types of a transcript in
+  `transcripts.nim`. `parseTurn` stays in `hooks.nim`, since it reads the sign-offs and the rulings
+  of a turn too.
+- Choice: `rulingsIn` stays in `hooks.nim`, and `Pick`, which it fills, lives in the log of claims.
+  It reads the decisions of a sign-off, and shares its read of a name of a decision with the hook
+  `prompt`. So a move would split one grammar across two projects.
+- Choice: the sign-off of `hooks.nim` reads the bound `DIGITS_NUMBER` of `blocks.nim`, so it stands
+  once. Its working line reads the estimates of time of a block there too (`checkWorking`).
+- Choice: `cellsRow`, `collapsed` and `BOLD` read Markdown, so they live in `markdown.nim` of audit,
+  beside `isRowSeparator`. Rejected: `blocks.nim`, which would make the sign-off read Markdown
+  through the parse of blocks.
+- Rejected: a move of the other modules of audit that knower reads, as `checks.nim` and
+  `tree.nim`. It would take most of the checker into knower.
+- Cost: a change to audit runs the suites of knower, and a change to knower runs those of audit
+  (`plan.nim` of audit). The suites of knower import the fixtures of audit, and `test_hooks.nim` of
+  audit imports `fixtures_blocks.nim` from here.
+- Cost: knower takes no `nim.cfg`, as audit takes none, since its modules compile those of audit.
+  So an unused import fails no build of knower, as it fails a build of crier.
+- Cost: each log on `main` opens with a comment that names `curator/audit/src/claims.proto`, and a
+  new log names the schema here. A rewrite of that line in each log would make `union` keep both.
+
+## Log of claims
+
+**`stop` adds each scored claim of a reflection to the log of its role.** A log is `claims.txtpb`, a
+`Log` of `src/knower/claims.proto` as text, one `Claim` to a line, beside the record (#964, comment
+7016211726). A row names as project the role of its branch, and its delegate by `sessionId`.
+
+- Each UUID of a new row is a TypeID of its field (#1454): `delegate` of `sessionId`, `entry` of the
+  `uuid` of the reflection. The reader derives key and address from `delegate`, `entry`, `row` and
+  `position`. `claims.proto` reserves the fields `key` and `address`, so no hand edit makes a stored
+  copy disagree with the fields (#1442). A key keeps its UUID in the text of RFC 9562, so each hash
+  of a prior names its row. By `cmp` on 2026-12-18, each of the 1,821 rows of the three curator logs
+  derives its stored key and address.
+- A judgement stores its form in field 23, and the figure of the map of its form in field 24
+  (#1515). Section Scores of claims gives both.
+- Each earlier row stays as written, since `D3 a` of #1491 asks for a new version of the schema and
+  no rewrite. The reader reads its bare delegate beside its stored key and address, and refuses one
+  that differs, or a bare delegate with no key. A `sessionId` or `uuid` of no UUID gives no row.
+  Verified by `suites/test_claims_log.nim`.
+- Rejected: a rewrite of each log. It changes each line, so `union` keeps both forms where a branch
+  forked before it adds rows. Cost: earlier rows keep bare UUIDs until a roll folds them, and
+  `protoc` 3.21.12 drops a reserved field.
+- A claim is a row of a table of claims of a `## Reflection` of the current model turn, below a
+  sign-off too. It quotes a claim of a block that a call took (`isQuoting`). `No prediction`, a row
+  that quotes no claim, and a cell under `State` with no marker give none. The hook refuses such a
+  cell, as `❌` (#1420). Rejected: a log that reads `❌` as a miss, which no rule gives. Cost: a turn.
+- A ⬜ row with a cause or an arrow takes a finding, as its claim has no result yet, and a miss
+  takes 🚫 (#1425). The log stores states by name, as `STATE_MISS`, so it needs no rewrite.
+- The claim takes the latest call before the reflection whose block holds it, of the kind that its
+  line `**Subagent:**` names, else of any kind. A claim of a block of a critic takes the critic.
+- The kind is the `subagent_type` of the call, and the effort is its input `effort`, else the
+  `effort:` of its template. The model stays empty, as D1 b of #1025 rules. The state is the marker
+  under `State`. The confidence is that of the row of the block, `%` or 90% (comment 7200557915).
+  Else it is that under `Confidence` or `%` of the reflection, since a bullet states none apart.
+- The tokens are the value right before ` tokens` on the line `**Subagent:**`, and the cost the
+  value at `$`. Each reads as a cell reads it, after a space and in no mark of emphasis or code. The
+  tokens take no group after a space. A `critic` that the line does not name reads `**Critic:**`.
+- The hook refuses a line `**Subagent:**` of no tokens or no cost, or two of either, as the log
+  writes neither. A full stop, a blank line, a label, a break, HTML or another block ends the line.
+  Cost: a line with no full stop runs on into a sentence under it. Rejected: groups after a space,
+  as `round 2 170 000 tokens` reads 2,170,000. It passes the line `**Critic:**` and a reflection
+  with none. Verified by `suites/test_claims_log.nim`, and by `suites/test_blocks.nim`.
+- An estimate takes the percentiles and the unit of its cells, and the value that opens its result.
+  `Number` holds the unit under field 5, as the design gives it to the cells (comment 7194411522),
+  and the text need not name it. A number of bullets takes the last three numbers and unit of its
+  text, and its result alike. So one claim in either form gives one row but its text, with a result
+  of the form of the tables. The scorer reads the unit of an older row from its text.
+- A row takes the cause of a miss, or of a hit at 60% or less, under `Cause`, apart from `Result`
+  (XII.14, #1216). The hook refuses an empty cell or a placeholder, as `-` (IV.4), also in a row of
+  `No prediction` (comment 7466945693). `Cause` stays out of each form, as a table with no such row
+  needs none. Rejected: a table `| # | Cause |`, read as claims. Cost: older rows hold no cause.
+- Verified by `suites/test_claims_log.nim`, over a `reviewer` and `critic`, a `critic`, three calls
+  of one claim, the case as found, and one claim in both forms. By hand on 2026-11-20,
+  `koch hook stop` at `176d9e7a` read the input `effort` of a background call on #963. Assumed: so
+  does a foreground call. Both suites hold the cause, and `suites/test_blocks.nim` each refusal.
+
+**`stop` adds a row of kind `pick` for each ruling on a ⚠️ decision of the last sign-off before
+it.** D2 b of #1435 rules it (comment 7685360788). `choice` holds each option as one block of its
+chance and label (#1441D3 a), and the letter ruled (#1441D2 b). The confidence is the chance of
+option a. `rulingsIn` reads a ruling where `GUIDE.md` says. Rejected: a claim of the recommendation.
+
+- A block ties each chance to its label, and a letter shows the option ruled, `a` too. Rejected:
+  two lists, which a writer can fill to two lengths, and an index from 0, which text format leaves
+  out for `a`. Each repeated field takes one list, in a prior too (#1441D6, #1441D7).
+- Cost: a ruling in other words, as `Go with D1 b`, gives no row, nor does one on a decision whose
+  chances fail the sign-off check. A later `a` reads as an article, so `D1 b, unless a is cheaper`
+  rules `b`. Assumed: a harness may write a typed `/rule` in tags, as `test_hooks.nim` of audit
+  models, though each transcript read on 2026-12-14 holds plain text.
+- Verified by `suites/test_claims_log.nim`, and by `test_hooks.nim` of audit. By hand on 2026-12-17,
+  `koch hook stop` at `eafaaacb0` wrote one row for `/rule 35D1 b` and committed the log alone. A
+  second stop and a reply wrote none.
+
+**The branch of the checkout names the log, in the scope that its role may write.**
+`contributor/<domain>/<project>/<name>` and `curator/<project>/<name>` write `claims.txtpb` at the
+root of the project. A root branch `curator/<name>` writes `curator/audit/claims.txtpb`, as
+`checkLayout` takes only the index right under `curator/`. Each other checkout writes
+`~/.cache/koch/claims/waiting.txtpb`, with the project that its role names (`projectBranch`). A
+rest branch names its role, so the rows of a resting delegate keep its project (#1491D4 a). A
+checkout that names no role gives `curator`: the detached checkout of the root curator, and a tool
+branch.
+
+- `nim r koch claims` on a work branch moves the waiting rows of its project into its log, and
+  commits that log alone. A branch of a curator project takes the rows of `curator` too, so the
+  rows of the root curator ride in it (#1494). A moved row keeps its project.
+- Each row leaves the waiting file once `HEAD` holds it, and the file goes once it holds no row.
+  The push hook refuses a push of each work branch while rows of its project wait. So the rows
+  ride in the current pull request, or in the next one (#1491). Verified by
+  `suites/test_claims_log.nim`, but for the read of the file in `koch.nim`.
+- Cost: a push after a turn that wrote rows runs `koch claims`, then `koch check` again. A tool
+  branch names no role, so a row that a contributor writes there takes `curator`. A row that
+  another delegate writes while `koch claims` writes the file is lost.
+- Rejected: `stop` commits the rows into the worktree whose branch holds the newest commit. A ready
+  pull request may take no more pushes, so that commit can stay local.
+- Rejected: a rest branch writes its rows into the log in the tree, with no commit (#1491D4 c). The
+  rest branch then shows a change, and `git merge --ff-only` refuses it where `main` changed that
+  log.
+- A new log opens with a comment that names its schema. `stop` writes no row whose key the log or
+  the waiting file holds, and a failed write refuses no turn.
+- A stop that refuses writes no row (#1380). Its reply always passes (`verdictStop`), and reads the
+  refused turn too, since a refused turn ends where the model stops (`turnsModel`). The latest row
+  of each claim of those turns stands, with its result and cause. Verified by
+  `suites/test_claims_log.nim`. No suite drives `koch hook stop`, which ran by hand on a refusal and
+  its reply in a transcript of Claude Code 2.1.346, 2026-12-12.
+- Rejected: rows at each stop, which kept a refused state and lost a cause that the reply added.
+  Rejected: a row that replaces a row of its key, which writes each row again and cannot change a
+  committed one. Cost: a refusal with no reply logs no row. A reply that drops a row, or writes no
+  reflection, logs its refused state and cause. A stop that another hook refuses keeps its rows.
+- Each row is one line, so `.gitattributes` gives each log the merge driver `union`. Two branches
+  that add rows to one log then merge clean, by `git merge-tree` too. Git reads the attribute
+  from the working tree, or from `HEAD` in a bare repository, and never from the merged commits.
+  Verified by hand with git 2.43.0 in scratch repositories, on 2026-11-20.
+- Verified by `suites/test_claims_log.nim`, in scratch roots.
+- Cost: the log of the audit project holds the rows of the root curator too, each with its project.
+
+**`stop` commits each new row of the log of the branch, as D1 a of #1059 rules.** After
+`logStop`, `commitClaims` commits the log alone, by its path, where the log holds rows that `HEAD`
+lacks and lost none of its rows. Its subject, `chore(<project>): log the claims of the <kinds>`,
+names each new kind where it fits `SUBJECT_MAX`, and else the subagents.
+
+- A detached checkout, a branch outside the grammar, and a merge, cherry-pick, revert or rebase in
+  progress commit nothing. Nor does a `HEAD` that is a `test` commit, since its `fix` must come
+  right after it. The rows then wait in the tree, and a later stop commits them.
+- The commit takes the path alone (`--only`), so a change staged for another path stays staged. A
+  commit that git refuses prints its error, refuses no turn, and unstages the log that it staged.
+- During a merge, git refuses the partial commit too, so no test tells that guard from git.
+- Verified by `suites/test_claims_log.nim`, in scratch repositories, with the checks that the commit
+  hook runs on the message. Verified by hand on 2026-11-27 with `koch hook stop` in a scratch
+  worktree on a branch of `rictadni`. It wrote 8 rows of a `reviewer`, and committed the log alone.
+- Cost: a commit appears that the delegate did not type, and its subject names it. It moves the
+  tree, so a push after it needs `koch check` again, as each commit does.
+- Rejected: a tree hash that skips the log (proposal 2 of #1059), so no check judges pushed rows.
+
+**The log of the root curator holds the 372 claims of the effort study of #963.** D3 a of #964
+(comment 7065645801) filled them by a script, which read each reflection and report of a resolver.
+It wrote a row by `lineClaim` for each marker. No row names a model (#1025), and each run used one.
+By hand on 2026-11-26, `protoc` and `koch figures` read each of the 767 rows, and no key repeats. On
+2026-11-21, each count of a batch agrees with #963, and each of 150 outcomes with its usage.
+
+**`lineClaim` writes the text format, and `protoc` reads it back in the suite.** This is an
+exception to `CONTRIBUTOR.md`, Data, which the Architect ruled on #989 (comment 7053329096). The
+hook needs no library and no `protoc` at each stop, and one row stays one line, as `union` needs.
+`lineClaim` escapes each `\`, `"` and control character, and keeps UTF-8 as it is.
+
+- `protoc --encode` reads each line against the schema, and refuses a misspelt field. Then the suite
+  compares each field that `protoc --decode` prints. Verified by `suites/test_claims_log.nim`, and
+  by hand on 2026-11-20: a field name misspelt in `lineClaim` fails that test.
+- `tools/build.nim` declares `protobuf-compiler` through its verb `system`, so the runner installs
+  `protoc` for the suite. Cost: each other machine that runs the suite needs it too.
+- Rejected: bytes, then `protoc --decode`, as Data asks. By hand on 2026-11-21, `protoc` 3.21.12
+  prints a row over 14 lines, and `union` joins two such rows into one block that it refuses.
+  Rejected: tokens summed from the transcript of a subagent, whose cost needs a price in code.
+- Cost: a cell that `stop` refuses gives no row until a reflection quotes its claim whole. A claim
+  in blocks of calls of one kind takes the latest, so a replay at another level needs its own
+  reflection. Rows outside the tree are lost if the machine ends before `koch claims`. Whether
+  GitHub merges by `union` is unmeasured, so a branch it refuses merges `main` itself.
+
+**`claimLine` reads each row back by hand, as D1 a of #964 rules (comment 7189788889).** A row that
+names no marker reads as marked by the delegate, and `priorLine` reads a prior the same way.
+Verified by `suites/test_claims_log.nim`: `protoc` and the reader read the same value of each field.
+
+**`nim r koch roll` rolls each row that can change no more into the prior at the head of the log.**
+The role that writes a log rolls it, as D2 a of #1049 rules (comment 7200192998). The prior names
+the first and last day of its rows, for the decay of #1051, and the FNV-1a hash of each key. It
+holds a tally for each model, effort, project, kind, marker, band and doubt (#1191). Each sum of a
+tally is exact, so each figure but those by `delegate` stays to the last bit. A rolled claim weighs
+as a new one, as D4 a rules.
+
+- A log holds at most 5,000 rows, as D3 a rules, and `koch check` names a log past that cap. That is
+  about 3 MB, at the 606 bytes of a mean row of the audit log on 2026-11-27.
+- A claim that waits stays with its rows until a row before the cutoff marks it. So does a row from
+  the cutoff on, of no key, of no real day, or of a prefix for an open study.
+- Each row of a call stays where one row of that call stays, by delegate and id of call. So each
+  tally keeps the mark of its doubted claim (Scores of claims, #1191). Cost: a claim that waits
+  holds each row of its call. No call of `1554d7e4d` spans two days or two logs, so none splits.
+- The cutoff is the first day of the month that holds the day 30 days before the latest day of the
+  log. So each row of the last 30 to 60 days stays. The prior names no field of a branch, and its
+  keys, tallies and partials are canonical. So two rolls of one set of rows write one line.
+- Each key counts once, in the prior that names it, else in its first row. So a row that `union`
+  brings back, or that a replay writes again, counts none, and the next roll drops it.
+- Two priors read as the one whose keys hold those of the other. Where none does, `koch check` names
+  the log, so a merge of `main` fails its branch. Since branches need not be up to date, two green
+  pull requests can still put such a log on `main`. Then revert one roll, merge, and roll.
+- A rolled row stays in each commit before its roll. `git log -S` of its entry names that roll: of
+  its TypeID, or of the bare UUID that an earlier row holds in `address`.
+  The verb refuses a log that differs from `HEAD`. Verified by hand with git 2.43.0 on 2026-11-27.
+- An exact sum is one integer in units of `2^-1074`, and rounds once, as `math.fsum` rounds. Past
+  the largest float it gives an infinity, and NaN or an infinity of each sign gives NaN. The header
+  of `sums_exact.nim` gives its cost in time.
+- Cost: figures by `delegate` read the prior as one delegate, `prior`. Two keys whose hashes agree
+  count as one, at an expected chance near n² / 2^65. A copy counts toward the cap until the next
+  roll. A probe in scratch measured 26 bytes for the key that each rolled row leaves, 2026-11-27. So
+  the prior and its read at each start grow with no bound.
+- Rejected: a cutoff 30 days back, and a prior that names `HEAD`, which differ on each branch.
+- Verified by `suites/test_claims_prior.nim`, `suites/test_sums_exact.nim` against `test_fsum` of
+  CPython and exact rationals of Python 3.13.18, and `suites/test_claims_log.nim`. Expected: a
+  delegate writes again within 30 days, as one did from 2026-11-21 to 2026-11-27.
+
+## Scores of claims
+
+**`claims_scores.nim` scores each claim as Metaculus does, and gives the figures of each group
+(#964).** The baseline score of a claim of yes or no is `100 × (ln p − ln 0.5) / ln 2`, where `p` is
+the confidence for a hit, else one minus it. A claim annulled, waiting or unmarked takes none.
+
+- Each band of confidence, 51% to 60% and on in steps of 10 to 98%, gives its count and share of
+  hits. Its credible band is the 5th and 95th percentiles of `Beta(hits + 1, misses + 1)`.
+- A claim under 50% counts as its other side, at one minus its confidence, with its hit and miss
+  swapped. D3 c of #964 rules it (comment 7191274618), and its baseline score stays the same.
+- Verified by `suites/test_claims_scores.nim`, against a binomial sum in exact rationals. By hand
+  on 2026-11-21, it fails on each of four faults put into the module on purpose.
+- Rejected: the bins and the band of a perfect forecaster of Metaculus. Its bins of 0.05 hold 2 to
+  6 claims of a kind, where that band runs from 0 to 1.
+- A pick scores `100 × ln(N p) / ln N` for `N` options and the chance `p` of the option ruled
+  (#1435). `score_math.py` of Metaculus at `a88d843` scores several outcomes so. A chance under 1%
+  scores as 1%, with no floor in the source (choice), and one outside 0 to 1 takes none. Verified by
+  `suites/test_claims_scores.nim`.
+
+**A number scores as Metaculus scores a continuous question, as D2 a of #964 rules (comment
+7189788889).** Each step copies a step of the source of Metaculus at `8e413fb`, which was read
+and never run. The unit of a number fixes its range, as `GUIDE.md` gives it. Its confidence is
+the mass between its outer two percentiles, so it places them. They are the 5th and 95th at 90%,
+and the 10th and 90th at 80% (comment 7191274618). A number takes no baseline score, and no band.
+
+- The join of the steps is a choice, which comment 7189682360 describes and the ruling accepts.
+  The curve is that of the form of percentiles, with no mass beyond the range. The floor is that
+  of the slider, which Metaculus puts on the slider alone.
+- A curve that the form refuses takes no score. `validateUserQuantileData` refuses each step
+  under 0.01 / 200 or above 0.59. Narrow percentiles make a curve that falls, and the search of
+  the floor never ends on such a curve. A curve that is NaN at a place fails too, as the server
+  refuses it. A percentile just above the lower bound makes one. The other checks of the server
+  have no copy, since the floor gives each open bound 0.001 and caps each bucket at 0.2.
+- Time and a count take their ranges by D5 a and D1 a of #964 (comment 7193361977). A count has
+  bare cells, or the label `Count:` in bullets, and scores on the logarithm of the count plus one.
+  It runs from a closed bound at 0 to an open bound at 100,000. D1 a names 0 alone as closed, so
+  100,000 stays open, as each other bound is. An outcome beyond a closed bound takes no score.
+- Verified by `suites/test_claims_scores.nim`, against two copies by hand in Python, made and run
+  apart, for each unit at 80% and 90%. By hand on 2026-11-26, a suite fails on 32 of 35 faults put
+  on purpose into the steps, the reader and the verb. The other three pass. The first and last
+  points of `hydrateQuantiles` lie on places, so its branch for them never runs. No case gives a sum
+  of exactly 1 in the search, or a place of exactly 1.
+- Rejected: the log score on the logarithm with no range, whose level no other site shares.
+- Cost: a number of another unit takes no score until code fixes its range.
+
+**`koch figures` prints the figures of the logs of the tree, and `start` a table of the base rate of
+each kind.** The verb keeps the marks of delegate and resolver apart, grouped by the fields that it
+names, and `start` reads those of the delegate alone. Its Markdown table gives each kind a row, with
+each band's share held, and `↑` or `↓` where the credible band leaves its mean (#1119). Rejected: a
+map that corrects each level stated, as it hides the bias. Cost: a delegate can raise each claim to
+its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
+`test_hooks.nim` of audit for the lines of `start`.
+
+- The column `doubted` holds the claim of the one lowest figure of each call, by whole percent on
+  its side. That call holds two judgements or more that held or missed, as D1 d of #1191 rules
+  (comment 7517679076). No level of `start` counts it, so each arrow reads the other claims alone,
+  and the verb keeps it in its level. A tie at the lowest figure gives none.
+- At `1554d7e4d`, level 51% to 60% of `reviewer` mixed two groups, and only its 89 doubted claims
+  gave its `↑`. They held 72% at a stated 56%, and its 71 other claims held 56% at 58%.
+- Each log marks its own rows, as the roll does, and rows that mark one claim rank as that claim.
+  A claim that waits takes no rank until it settles, so the mark of its call can move then.
+- Cost: the rank stands in for the doubt that a delegate names. Each level holds fewer claims, so
+  its band is wider: 71, down from 160, at 51% to 60% of `reviewer`.
+
+**`start` and `koch figures` print the spread of each kind after its base rates (#1179).** It gives
+the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. It reads
+the last 20 calls of the kind, by date (`D4 a` of #1515). Each call counts once, and its row of last
+position gives each figure (`D6 a` of #1413). A last time with no result gives none. A cell under 3
+calls takes `-`.
+
+- Choice: a later block of a call gives each figure, as it likely covers more (expected, from one
+  call of 403 at `6c97f2e80`). Cost: a later block that numbers its claims from 1 again gives none.
+- The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
+- The spread reads the rows alone, since a tally of a prior keeps no figure of a call.
+- Cost: `start` and the verb read the logs twice. Over the logs of `b6cb01867`, the rates took
+  94 ms, and 105 ms with `doubted`. Over those of `8ed9b01b4`, six alternated pairs put the spread
+  at 102 to 113 ms. Reading the last position moved it 1.9 ms on average, and the unchanged rates
+  1.8 ms. Each figure is the median of nine runs of nine reads in a debug build of Nim 2.4.2. A
+  four-core Xeon ran them at 2.30 GHz on 2026-12-08 and 2.10 GHz on 2026-12-12.
+- Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
+- Verified by `suites/test_claims_scores.nim`.
+
+**Each judgement names its form, and the log scores each form apart (#1515).** `some` claims that
+at least one X exists, `none` that no X exists or that each X holds, and `other` is each other
+claim. The first two forms err in opposite ways. At `93b3ce496`, the last 150 judgements of `some`
+held 90% at a stated 71%, and those of `none` held 70% at 81%.
+
+- The cell under `Form` of a table of a block gives the form (`D2 a`), and the hook refuses any
+  other cell. Field 23 of a row stores it. An older row takes its form from its words
+  (`formWords`), and no rewrite gives it one, as `union` keeps both forms of a rewritten row.
+- `formWords` ports the rule of the measurer of #1515. On 2026-12-18 it gave the form of that rule
+  to each of the 1,252 texts of the logs at `427589778`. That rule was wrong on 2 of 30 claims that
+  the critic read. So a new row of a table takes its form from its column. A judgement of bullets
+  has no column, so it maps by the form of its words, and its field 23 stays unspecified.
+- `stop` fits `σ(a_form + b · logit p)` over the last 150 judgements of each form that held or
+  missed (`D3 a`, `D4 a`). One slope serves each form, and an L2 pull of weight 1 holds the fit
+  near `a = 0, b = 1`. A form of fewer than 30 judgements takes no map. Field 24 stores the figure
+  of the map, and the delegate writes its own figure, so the map always fits on stated figures.
+- At `93b3ce496`, the fit gives a slope of 1.00, and intercepts of +1.26 for `some`, −0.60 for
+  `none` and +0.21 for `other`. So a `none` at 90% maps to 83%, and a `some` at 70% to 89%.
+- Evidence: the measurer of #1515 backtested 12 methods on 1,560 judgements at `427589778`. A map
+  of each form beat one map by 0.044 bits a claim, band [+0.024, +0.063], in each of three tests.
+  The rate of each form alone trailed it by 0.027, with a band that holds 0. A correction of each
+  delegate gained nothing. The research found that forecasting programs on Metaculus fit such a
+  map after the forecast. Such a map beats a history given in context (arXiv 2509.24988).
+- Rejected: a decay of 4 days. It added +0.000 once training began at 11-30, so its gain was that
+  of a window. Rejected: a product of the chances of the places of a `none` claim, which no source
+  tests. The guide asks for a search for faults in its place (`D5 a`, arXiv 2602.06948).
+- `start` and `koch figures` print the share held of each kind and form, then the gap of each
+  form. The gap is `logit((h + 1) / (n + 2)) − logit(mean figure)`, with the 5th and 95th
+  percentiles of `Beta(h + 1, n − h + 1)` in log odds. It stands for the stated figure and for
+  the figure of the map, over rows that hold one.
+- After a reflection that logs rows, `stop` writes the table of gaps to a notice beside the log of
+  findings (`noticeStop`). The next `prompt` gives it once (`D6 a`). It reads each delegate, as the
+  gap of one delegate rests on few claims. A notice that cannot be written gives none, so it never
+  blocks `stop`. `turnFirst` gives the turns of both notice and rows. Cost: a turn that a task
+  wakes runs no `prompt`, so the notice waits.
+- Cost: `stop` reads each log of the tree twice after such a reflection, once to fit and once for
+  the gaps. Each read took 31 to 35 ms in a release build at `93b3ce496`, and the gaps 44 ms.
+- Verified by `suites/test_claims_map.nim`, `suites/test_claims_scores.nim`,
+  `suites/test_claims_log.nim`, and `test_findings_log.nim` and `test_hooks.nim` of audit. The
+  map suite fits 3,000 draws of each form of a known map, at seed 1515, and finds it within 0.15.
+- By hand on 2026-12-18, a suite failed on each of five faults put on purpose into the code, one
+  at a time. Two dropped a window, of the map and of the gaps. The others dropped the refused turn
+  of a reply, the guard of the notice and the map of bullets. No suite runs `main` of koch, so its
+  calls of `noticeStop` and `takeNotice` rest on reading.
+
+## Blocks of subagents
+
+**`stop` holds steps for each subagent of a kind at the end of each model turn.** `GUIDE.md`,
+Prediction, critic and reflection, gives the steps of #962, #969 and #1028. `checkBlocks` holds a
+prediction and its tables before each call, a reflection after each report that asks for one, and
+a quote in each row. It reads each turn, as a prediction writes nothing. Reading holds the rest.
+
+- It reads calls, blocks and reports by model turn from `transcripts.nim` of audit, which
+  `curator/audit/PROVENANCE.md`, Transcripts, gives. `hooks.nim` of audit calls it at each stop.
+
+**A kind is the `name:` of the front matter of each `*.md` template under `.claude/agents/`.**
+`readKinds` reads them at each stop, so a new template is a kind at once, and no list goes stale. A
+missing folder gives no kinds, and an indented `name:`, of an inner map, names none. A type that no
+template names, as `web-fetch`, is tool use, with no step. The read is in `blocks.nim`, as no suite
+runs koch's `main`. Verified by `suites/test_blocks.nim`, over a scratch root and its templates.
+
+**A block names a kind in its line `**Subagent:**`** (comment 7017187857): the first word after it,
+on the first line that opens with it (`kindNamed`). The label reads in any case, with its colon
+inside or outside the bold (comment 7027197745). The word drops case, backticks, bold or italic
+marks, and one final comma (comment 7022770415), full stop or colon (7027197745), so
+`**subagent:** Builder. of the fix` names `builder`. A block with no such line or word names none.
+
+- Choice: the line may open after an indent, so an indented block serves too. Rejected: the first
+  column alone, which refuses such a block. The label keeps its other marks, and the word each other
+  mark, as the rulings name these alone. So `__Subagent:__`, `builder;`, `~~builder~~` and
+  `builder,,` name no kind, nor a word with a backtick inside it, as a mark drops only at the ends.
+- Verified by `suites/test_blocks.nim`: a law of each kind in four cases, in each mark, with each
+  final mark or none, after five labels. It holds an indent, no space after the label, and a later
+  label line. As no kind, it holds another word first, a plural, other marks and another label.
+
+**A call of a kind takes a block that names its kind, of an earlier model turn, where no subagent
+starts between them.** It looks back from the turn before the call, past each turn that starts no
+subagent, at any count (comment 7014974932). A turn that starts a subagent ends that look, and its
+blocks are no evidence (`D2 a` of comment 6982373798). The call takes the free block of its kind of
+the nearest turn, and inside that turn the earliest (comments 7017187857 and 7027197745).
+
+- Each call ends those turns, `web-fetch` too, which stands in for a tool (comment 6974524232).
+- Each prediction is the last message of a turn of its own (comment 6980006567). So a block in the
+  turn of its call is no evidence (comment 7014974932). A reply to a refusal, or a wake by another
+  event, can come between a block and its call, and the block still serves it.
+- Calls of one turn take blocks in their order. An exempt call, of `critic` or `resolver`, takes
+  only a block of its kind (comment 7017187857). The prediction of a critic is optional (comment
+  6975216328). No comment exempts the resolver: that is a choice, since it marks a prediction.
+- A missing prediction asks for no block, because a block after the call is no evidence (comment
+  6979936148). The finding names the kind and the `description` of the call. Where free blocks of
+  the turns that the call looks back over name another kind or none, a hint gives what the nearest
+  names. A block before the call, in its turn, adds that a block stands in an earlier turn. Thinking
+  with no text before the call adds that a block in thinking reaches neither the chat nor the hook
+  (`D3 a` of comment 6982373798). A block or thinking after it adds no hint.
+- A call of an earlier turn is held only at its own stop. A change to the prompt of a running
+  subagent takes no new prediction (comment 6975348319), so `stop` asks for none.
+- Verified by `suites/test_blocks.nim`: the pass, each refusal and hint, and no hint after the call.
+  It holds each kind here by name, tool use, and a block of one kind before a call of another. It
+  holds a reply, hand-back or message of the Architect before the call, up to nine turns back. It
+  holds a call of each type or none between, and each layout of one or two blocks to a turn or two
+  text items. An exempt call takes no block before a builder, and the nearer of two of its kind.
+
+**Each report of a kind in `KINDS_REFLECTED` takes a `## Reflection` heading of its own after it**
+(comment 6974524232, `D1 b` of #1117). Reports take headings earliest first, so n reports need n
+headings. The kinds are `critic` and the four with no critic: `reviewer`, `researcher`, `surveyor`
+and `driver`. `curator/audit/PROVENANCE.md`, Transcripts, gives what a report is
+(`kindReportEntry`), and which `Agent` call the read skips (`usesRejected`).
+
+- In the last text of the turn, a heading counts only above the first `## Sign-off` or working line
+  (comment 6974524232). The working line also ends a block, so one read serves both.
+- Choice: a builder, an investigator and a measurer ask for none, as the report of their critic asks
+  for it. Reason for the other four: a lost reflection would drop its rows in silence.
+- Cost: a batch of reports reflected once takes a refusal at each stop of the batch. The hook cannot
+  tell a hand-back that asks a question from a report, so it asks for a reflection there too.
+- Cost: a call with no `run_in_background` runs in the background, so its hand-back, and not its
+  result, reports. Rejected: no field as the foreground, which makes each launch a report.
+- Verified by `suites/test_blocks.nim`: each shape and entry that is no report, a pair, a hand-back
+  of another subagent, two reports, and the five kinds. It holds each order of sign-off and working
+  line, a fence, two sign-offs, and two working lines around a reflection.
+
+**Costs, which reading holds:**
+
+- A block in a turn after its call serves a later call of its kind, where no subagent starts between
+  them. A block in the turn of its call serves none. A cell may quote a block of another call.
+- A block of a later turn replaces one of its kind of an earlier turn (comments 7022770415 and
+  7027197745). So of two blocks for two subagents of one kind, the first call takes the block of the
+  nearer turn. Verified by `suites/test_blocks.nim` (probe F4, and C12 inside one turn).
+- The block check reads headers, columns that quote, `State` and `Result` of a number and the line
+  `**Subagent:**`, not whether the resolver ran. It holds two rules for forecasting of `D1 a`
+  (comment 6982373798). Estimate cells rise, each judgement holds its side, 51% to 98% (#1117), and
+  the state of an estimate fits its value (#1175). Each judgement names `some`, `none` or `other`
+  under `Form` (#1515), as `formCell` reads it exactly. It never checks whether a judgement meets
+  its criterion (comment 6982623146), or the effort of a critic (comment 6977822742). Nor does it
+  check that a quantity in a range stands as an estimate (#1413).
+- The hook never reads one choice of the guide that no comment holds. The delegate answers the
+  resolver in the turn of its report, after the reflection.
+- A call of a tool other than `Agent` is no call, so a harness that names it otherwise gives none.
+
+## Quotes of claims
+
+**A block of tables gives each claim a row of its own, as D1 a of #1028 rules (comment
+7218520265).** The design is that of comment 7200557915, on comments 7194411522 and 7196051993.
+Each table takes the columns of its form, as `GUIDE.md` names them, and each claim holds its
+criterion in its own row (#1466). The hook reads each claim and its criterion from its row.
+
+- A table is a run of lines that open with `|`, and the hook reads columns by name, in any order. So
+  the bold label and sentence above a table read as no row. The claim is the whole cell of its text,
+  collapsed. A judgement takes the confidence of its `%`, and an estimate 90%. A table of claims
+  holds `#`, `Judgement`, `Estimate @ 90%` or `Resolution criterion`, as `GUIDE.md` says, and
+  refusals of one name them. Choice: `#` makes one, so a header one character off is refused.
+- At the stop of its turn, `findingsPrediction` refuses each part of a block that `GUIDE.md` lists.
+  A block written again in the reply serves the call (comment 7027197745).
+- A block holds at most 5 judgements and 5 estimates (`D1 b` of #1413). It holds at least the three
+  numbers and 2 claims beside them (`D2 c`). A count whose 5th and 50th stand at 0 does not rise, so
+  a claim of none stays a judgement (`D3 a`). Only the numbers take tokens and cost (`D4 a`). They
+  close the estimates by number, as the log reads them (`D6 a`). Choice: `findingsCount` runs once
+  the tables read whole, as the unit of each estimate names its number.
+- Choice: a block after its call is no evidence, so the stop of the call is too late. The cells rise
+  strictly, as a number that does not rise takes no score. A bullet and a row share keys of the log.
+  Each bullet with no indent reads as a claim, one with no mark too (comment 7017902016), so one of
+  the basis is refused too. Rejected: a check of the sentences, and a key of its own for each form.
+  Rejected too: a table of criteria apart (comment 7196051993), read by number, as #1466 rules.
+- Cost: an unmended block serves its call, and the log keeps one of a bullet and a row of one
+  number. A header with none of those columns, as `| No. | % | Judgements |`, reads as no table.
+  A block of bullets takes no count, so an older charter escapes it. A block with criteria apart,
+  the form before #1466, takes one refusal, and later reads as one with no claim.
+- Verified by `suites/test_blocks.nim`: the case found, with no sentence, each refusal and each
+  block written again, samples of `GUIDE.md`, and each order. It holds each column of a form
+  dropped or a character off, and each that makes a table of claims or none. It holds each cell
+  under `#` and each cost above. It holds the count of each set of numbers beside up to 6
+  judgements and 3 counts. It holds each order of the numbers by row and by number, and a count or
+  time on each side.
+
+**A value is `$` of cost, digits, `k` or `M` of scale, then `s`, `min` or `h` of time** (comment
+7194411522). A space stands before that symbol, as SI writes it (#1090). `valueAt` reads it, and
+refuses both marks of cost and time, or a letter or a digit after it. The scale moves the point
+before the digits parse, so `39.1M` reads 39,100,000 exactly. Time reads in minutes. Bare cells are
+tokens where the text holds `tokens`, else a count.
+
+- A group of three digits follows a comma or one space, and a scale may follow one space, as `M` or
+  `million`. Choice: `39.1 M` and `39 100 000` read whole, as a refusal costs a reply. Rejected: a
+  refusal of each. `isRunOn` refuses a result whose value a space and a digit, or a word of one
+  letter, of time or scale, follow. A rune of no width reads as a space.
+- Choice: a mark and a digit after a value make none, as `39 100,000` or `1.234.567`, and a space of
+  Unicode opens no group or scale. Tokens and counts take a point only where a scale moves it, so
+  `170.000` gives none. A glued mark of time, as `12m`, gives none (SI Brochure, 5.4.3). So does `m`
+  after a space, the metre of SI. Cost: a scale it lacks, as `bn`, is text, and a space joins three
+  digits of another figure as a group, as `5 100-line files`.
+- Verified by `suites/test_blocks.nim`: each mark, form of digits and scale, glued or after a space,
+  and a letter, digit or mark after it. It holds each unit, mix and order of the cells of an
+  estimate, and each cost above. It holds four spaces of Unicode and six runes of no width.
+
+**A row of a table with column `#` names its claim by number, and quotes its text whole.**
+`isQuoting` holds both, as D5 b of #969 holds a cell to a whole claim. A row of `No prediction`
+passes whatever its number. An estimate marked ✅ or 🚫 opens its cell under `Result` with a value in
+its unit (`outcomeResult`), so `15, inside` gives no minutes. One marked ➖ or ⬜ needs none. A table
+with `#`, `Judgement` or `Estimate @ 90%` whose header holds no form of a reflection is refused.
+
+- Choice of the delegate: a row that quotes a part of its claim is refused, as no ruling lets a row
+  quote a part. Rejected: a match by number alone, which design c of #1028 offered.
+- Verified by `suites/test_blocks.nim`: a number of another claim or none, a part, whitespace, an
+  empty row, and `No prediction`. It holds no table, an empty one, each state, result and header.
+
+**An estimate names its range in its text, and a missed result the side of its value** (#1175).
+`findingsPrediction` refuses an estimate whose text lacks a value, ` to `, then a value, each equal
+to its cell (`isRanging`, D1 a). `isSided` holds a hit with no arrow between the bounds, each bound
+inside. A miss takes `↑` right after its value above its 95th, or `↓` below its 5th (D2 b).
+
+- Choice: a first value may stand bare, as `5 to 30 min`. A text may name its 50th or a second
+  range too. The state is held too, so a miss inside its range is refused. A word such as `inside`
+  passes. Cost: a range in other words, as `5 to 30 minutes` or `100k–300k`, takes a refusal.
+- Verified by `suites/test_blocks.nim`: each unit, each bound off or swapped, and other words
+  between. It holds each side, bound, state and mark after the value.
+
+**The hook still reads a block of bullets alone, and the first table of a reflection with column
+`Predicted`, which `GUIDE.md` names.** Choice of the delegate: a delegate at the merge may hold one,
+and no block written after its call replaces it. A row with `#` quotes a bullet by its position, and
+a cell under `Predicted` a claim of either form. Its refusals cite this section. Cost: two readers.
+
+- A hit or missed number of bullets opens its result with its value in the unit of its text
+  (`unitText`). The value is bare, as its percentiles are, or marked (`outcomeBullets`). A bare
+  value with a scale is no cost and no time, as `15 M`. The hook refuses each other result, as a
+  label, marker or word before a value has no closed form. The log reads it as none.
+- The log holds 351 scored numbers at `eb79c7ef` (`fixtures_claims.nim`). Of their
+  results, 148 read the logged value, and 17 four places of a row of cents. The hook refuses 186,
+  each opened by a label or marker. Verified by `suites/test_blocks.nim`, and by
+  `suites/test_claims_log.nim`.
+
+**A cell under `Predicted` is one whole claim of a block that a call took, or `No prediction`.**
+Comment 6975486646 rules the quote, and 6980006567 that it quotes only a block that a call used.
+Comment 7016134603 holds a cell to one whole claim, with or without its label, and 7015791554 rules
+`No prediction`. Comments 7018501890, 7022872980, 7023048202 and 7027197745 rule where a claim of
+bullets ends and its label. The check reads each reflection of the turn, below the sign-off too.
+
+- A cell equals a claim, or the claim without its label, and no other run of words. So a part, a
+  claim with its confidence, another label before it, and a change in the case of one letter are
+  each a finding. A part passes only where it is itself a claim of a block that a call took.
+- `No prediction` passes in that case of letters alone, with a block or none. No table of claims, a
+  table with no row, and an empty cell are each a finding: a choice, since each quotes no claim. The
+  finding of an empty cell names `No prediction`, as a row of a miss.
+- A cell and a claim read whitespace runs as one space, and `\|` as `|` (comments 7016134603 and
+  7022872980). Two backslashes before a pipe read as one. `No prediction` collapses, a choice.
+
+**A claim of bullets is a bullet with no indent that opens with `- `, `* ` or `+ `.** It runs to
+the next blank line, bullet at any indent, other item, or the end of its block. No comment names
+this read, which takes a bullet at the top level, as Markdown reads it.
+
+- Choice: each marker opens a claim, as Markdown opens a bullet with each. A line with no indent
+  goes on with the bullet above. A nested bullet, below the top level, ends a claim and opens none.
+- Choice of the delegate: a line right under a claim that Markdown opens as an item ends it, as
+  Markdown reads a new item there. `isItem` reads a marker, or one to nine digits then `.` or `)`,
+  then a space, a tab or the end. From an indent of two columns, only a marker or a number of value
+  1 with text after it breaks the claim, as Markdown does. Rejected: each number at each indent,
+  which cuts a wrap of `2. `, and the text `1` alone, which keeps `01. c` in its claim.
+- Verified by hand with pandoc 3.1.3 of GFM, on 2026-11-19, for each form at each indent up to six
+  columns. On 2026-11-20, pandoc gives the verdict of the law for each of its cases, which the test
+  counts as `lines`. Verified by `suites/test_blocks.nim`, for each form at each indent up to five
+  columns, a tab as four. The law runs under a claim on one line, and under one that wraps once.
+- Cost: from six columns, Markdown reads such a line as text of the claim, yet it ends the claim.
+  An indent of one to three spaces, `1.`, or a tab after the marker opens no claim. A bullet that
+  is no claim, as a question, reads as one. Verified by `suites/test_blocks.nim`.
+
+**A claim with percentiles ends at them, and no percentage in brackets ends it** (comment
+7023048202), since its percentiles state its confidence. Choice: they end it only as the first mark
+of its bullet, since after the criterion they belong to it. Rejected: percentiles wherever they
+stand, which run a claim on into its criterion. Verified by `suites/test_blocks.nim` (probe F11).
+
+**Each other claim of bullets ends at its confidence, the last percentage in brackets before its
+criterion or its end** (comment 7018501890). Else it ends at its criterion (comment 7016134603),
+else before one final full stop (comment 7017902016). So `- a (4%) b (70%).` gives `a (4%) b`.
+
+- A percentage in brackets is a space, `(`, digits, a point and digits where it has a decimal part,
+  then `%)`, as `(62.5%)`. Choice: `(70 %)`, `(about 70%)` and `(.5%)` are none, since a looser read
+  ends a claim at a figure of its text. Probes M1, M2 and M6 hold the confidence.
+- Choice: `, as the 5th` and `, as the 10th` open percentiles (comment 7191274618), in lower case.
+- `. Resolution criterion` opens a criterion, plain or with up to three marks of emphasis (comment
+  7027197745). Choice of the delegate: it reads in any case, so no percentage after it ends a claim.
+  Rejected: the words of the samples alone, which end a claim at a percentage of such a criterion.
+- Cost: a criterion in another form is no mark. Such a form follows a semicolon or a comma, opens
+  the next line with no full stop, or is plural. So is one with no space after its full stop, four
+  marks or more, or a strike. Verified by `suites/test_blocks.nim` (probes F02, F03 and F07).
+- Cost: `` `. **Resolution criterion:**` `` in a claim ends it. Verified by
+  `suites/test_blocks.nim`.
+- Rejected: the first percentage as the end, which refuses a claim with a percentage in its text.
+- Cost: a percentage in brackets after the confidence, before a mark or the end, is the last one.
+  So the claim of `- a (70%), as 2 of 54 (4%).` is `a (70%), as 2 of 54`. Verified by
+  `suites/test_blocks.nim` (probe F20 of the critic of the claim build).
+
+**A label is any run with no space that opens with a capital from `A` to `Z`, then `: `**. It stands
+plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). So `__Judgement__:`,
+`***Judgement***:` or italics make none. A cell may drop it from its quote (comment 7016134603).
+
+- Choice: a label opens a claim, as no comment says where it stands, and each bullet of the form
+  opens with one. Rejected: a label anywhere, which drops words before a capital word and colon in a
+  sentence. Rejected: the text before the first `: `, which passes the part after an inner colon.
+- Cost: a capital word and a colon that open a claim make a label, as `Koch: the check passes`. So a
+  cell may drop that word. Verified by `suites/test_blocks.nim`, with probes M3 to M5, F21 and F22
+  as found, and each refusal, whitespace, `\|`, each mark, wrap and marker.
+
+## Open questions
+
+- Whether the column `doubted` closes the gap of the doubted claims (#1191). From 2026-11-30 to
+  `1554d7e4d`, 70 held 74% at a stated 60%, +0.65 in log odds (method of comment 7506619948). The
+  check counts only delegates whose earliest row, on `main` or at `03285c331`, is dated 2026-12-08
+  or later (D2 b). An older one started before `GUIDE.md` named the column, so the verdict waits for
+  new ones. Once 70 stand, +0.4 or more proves D1 d wrong and brings back option `c`, and +0.33 or
+  less closes about half the gap. Else a check-in of the curator waits for 70 more.

@@ -3,6 +3,8 @@
 #   unchecked, and ledger reads bodies daily and comments never. This reads both as they land.
 #   Role line is first non-blank line opening `**Role:** ` (role.nim), with leading HTML
 #   comment allowed, as ledger allows for watcher's marker.
+#   One `awk` reads body from here-string and drops comment itself, so no pipe can break.
+#     Trap: writer piped into `awk` that exits early fails job under `pipefail` (`test_workflows`).
 #   Post by github-actions is skipped, so this never answers itself, watcher or ledger.
 #   `permissions` block is whole grant: `issues: write` is what `gh issue comment` uses, and
 #   it reaches pull request comments too, since those are issue comments.
@@ -33,7 +35,7 @@ jobs:
           NUMBER: ${{ github.event.issue.number }}
         run: |
           set -euo pipefail
-          first="$(printf '%s\n' "$BODY" | sed -e 's/<!--.*-->//' | awk 'NF {print; exit}')"
+          first="$(awk '{ gsub(/<!--.*-->/, "") } NF { print; exit }' <<< "$BODY")"
           case "$first" in
             '**Role:** '*) exit 0 ;;
           esac

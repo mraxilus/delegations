@@ -12,7 +12,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[math, options, random, sequtils, unittest]
-import ../../src/[claims_map, hooks]
+import ../../src/knower/[blocks, claims_map]
 
 
 const  #  Fix samples and bounds of laws of fit.

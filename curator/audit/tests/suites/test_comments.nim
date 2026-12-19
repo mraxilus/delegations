@@ -3,7 +3,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, random, sequtils, unittest]
-import ../../src/[claims_log, comments, kinds]
+import ../../../knower/src/knower
+import ../../src/[comments, kinds]
 
 
 const  #  TODO: Document.

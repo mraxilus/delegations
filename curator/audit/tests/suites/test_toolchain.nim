@@ -57,10 +57,11 @@ suite "Toolchain":
     check checkDriver(PATH_OTHER, "name: role\n", PIN).len == 0  # left alone
 
 
-  test "knoller, crier and bouncer pin driver version, since koch compiles each":
-    check PROJECTS_IMPORTED == [DIRECTORY_KNOLLER, DIRECTORY_CRIER, DIRECTORY_BOUNCER]  # by path
+  test "knoller, crier, bouncer and knower pin driver version, since koch compiles each":
+    check PROJECTS_IMPORTED ==
+      [DIRECTORY_KNOLLER, DIRECTORY_CRIER, DIRECTORY_BOUNCER, DIRECTORY_KNOWER]  # by path
     for path in [DIRECTORY_KNOLLER & "/knoller.nimble", DIRECTORY_CRIER & "/crier.nimble",
-        DIRECTORY_BOUNCER & "/bouncer.nimble"]:
+        DIRECTORY_BOUNCER & "/bouncer.nimble", DIRECTORY_KNOWER & "/knower.nimble"]:
       check checkPinImported(path, some(PIN), some(PIN)).len == 0  # agreement
       let drifted = checkPinImported(path, some("2.2.6"), some(PIN))
       check drifted.len == 1  # drift
