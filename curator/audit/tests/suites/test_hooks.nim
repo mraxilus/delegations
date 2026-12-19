@@ -141,6 +141,47 @@ The gap list reads the baseline of each algebra.
 """
     ## Hold second decision of #310, which `SIGNOFF` gains before its fact.
   TIMESTAMP_RULING = "2026-12-14T02:11:48.752Z"  ## Hold `timestamp` of each message of ruling.
+  THREAD = "https://claude.ai/code/session_01A"  ## Hold address of thread of curator.
+  ISSUE_TRIAL = "https://github.com/mraxilus/delegations/issues/1525"
+    ## Hold address of issue of trial of coordinator.
+  SIGNOFF_COORDINATOR = """
+**🆕 [curator](https://claude.ai/code/session_01A) opened the hooks half.** It writes the hooks of
+the coordinator trial. It links [the hooks (#1540)](https://github.com/o/r/pull/1540).
+
+## Sign-off
+
+**⚠️ 1 decide · ⛔ 1 merge · 🆕 3 new**
+
+### Decision groups
+
+**🆕 Group 1. Hooks of the coordinator.** The hooks hold the rules of the trial. Decide #1525D21
+first.
+
+| State | Delegate | # | Decision |
+| --- | --- | --- | --- |
+""" & "| 🆕 ⚠️ | [curator](" & THREAD & ") | [#1525D21](" & ISSUE_TRIAL & "#issuecomment-1) | " &
+    "**⚠️ #1525D21. Refuse a block quote?** It has a workaround: the hook logs it, and its " &
+    "ruling goes on [the trial (#1525)](" & ISSUE_TRIAL & "). |" & """
+
+### Delegate states
+
+| State | Delegate | Waits on | Since (UTC) |
+| --- | --- | --- | --- |
+| 🆕 ⛔ | [curator](https://claude.ai/code/session_01A) | Your merge of #1540. | 18:20 |
+| ⏸️ | [curator/assayer](https://claude.ai/code/session_01B) | Nothing: run 412. | 12-18 11:06 |
+
+### Coordinator acts and notes
+
+| State | Item | Detail |
+| --- | --- | --- |
+| ✅ | Brief of the hooks half | [comment](https://github.com/o/r/issues/1525#issuecomment-2) |
+| ⏸️ | Next read of the threads | 18:50 |
+
+**Coordinator's view:** Merge #1540 first.
+
+**Next step:** Architect: choose a group to decide on.
+"""
+    ## Hold coordinator sign-off in form of `COORDINATOR.md`, section `Your sign-off`, after update.
   COMMAND_RULE = "<command-name>/rule</command-name>\n            " &
     "<command-message>rule</command-message>\n            <command-args>10D1 b</command-args>"
     ## Hold `/rule` typed with ruling, in tags of order harness writes for `/compact`.
@@ -967,6 +1008,36 @@ suite "Hooks":
     check "#12" in lines[0] and "#13" in lines[1] and "#14" in lines[2]
     check "koch.turn-end" notin lines[1]  # close that blocks is no finding of text
     check "#14" in readFile(path).contextReminders.splitLines[1]  # reply is last message
+
+
+  test "stop reads coordinator by key of role: own sign-off, queue `architect`, own file (#1525)":
+    # Case as found: text of #1536 gave coordinator sign-off of its own form, with no role line.
+    #   Stop read it with shape of delegate, so each one logged parts it never holds.
+    #   No role line named coordinator either, so its turn signed off with no read of queue.
+    #   And skill `refresh` named no file of role for coordinator, as no branch names one.
+    #   Domain: coordinator with and without read of queue, delegate, and files of `refresh`.
+    let directory = createTempDir("delegations_", "_coordinator")
+    defer: removeDir(directory)
+    let
+      path = directory / "log.jsonl"
+      asked = lineUser("Status?", "human")
+      posted = linesCall("gh api repos/o/r/issues/5/comments -F body=@x.md")
+      unread = (asked & posted & lineSaid(SIGNOFF_COORDINATOR)).parseTurn
+      read = (asked & linesCall("gh issue list -l architect") & posted &
+        lineSaid(SIGNOFF_COORDINATOR)).parseTurn
+      refused = verdictStop(unread, "HEAD", path, "t1", [], [], [], false, is_coordinator = true)
+    check "labelled `architect`" in refused  # coordinator reads its queue before sign-off
+    check verdictStop(read, "HEAD", path, "t2", [], [], [], false, is_coordinator = true) == ""
+    check "koch.sign-off" notin readFile(path)  # no part of delegate asked of coordinator
+
+    # Keep shape of delegate for each other role, whose branch names it.
+    discard verdictStop(read, BRANCH, path, "t3", [], [], [], false)
+    check "koch.sign-off" in readFile(path).strip.splitLines[^1]
+
+    # Read file of coordinator whole in turn of `refresh`, in place of file of curator.
+    let names = namesRefresh("HEAD", is_detached_main = true, is_coordinator = true)
+    check "COORDINATOR.md" in names and "CURATOR.md" notin names
+    check "CURATOR.md" in namesRefresh("HEAD", is_detached_main = true)
 
 
   test "sign-off that names picture follows file sent in its turn (D2 a on #1196)":
