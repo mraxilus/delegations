@@ -5,9 +5,9 @@
 ##       its own is plan position and facing.  Facing accumulates: two
 ##       whole turns are not no turns to anyone counting them.  Couple's
 ##       twist is read off difference.
-##   Simulation has its own `Arm` and `Body` on purpose.  Ontology next door
-##       has enums near these in meaning, and this directory shares nothing with
-##       it.  Thus what simulation says is evidence rather than echo.
+##   Simulation has its own `Arm` and `Body` on purpose.  Ontology next door has enums near
+##       these in meaning, and this directory shares nothing with it.  Thus what simulation says
+##       is evidence rather than echo.
 
 {.experimental: "strictFuncs".}
 
