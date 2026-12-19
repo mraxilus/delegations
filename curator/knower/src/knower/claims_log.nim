@@ -107,7 +107,8 @@
 ##
 ##   Rejected: bytes through `protobuf_serialization`, then text through `protoc --decode`, as
 ##       Data asks.
-##     That is first dependency of audit, and `protoc` at each stop of each delegate.
+##     That is first dependency of knower, which koch compiles, and `protoc` at each stop of each
+##         delegate.
 ##     Row then spans 14 lines, which `union` joins into one block that `protoc` refuses.
 ##   Rejected: tokens summed from transcript of subagent.
 ##     Cost would need price of each model in code, and reflection states both.
