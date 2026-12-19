@@ -190,6 +190,10 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that line `**Subagent:**` of reflection gives tokens and cost.
   Reflection = "reflection"  ## Ask that report of critic takes reflection of its own.
   CheckPush = "push check"  ## Ask that commit pushed is one `koch check` passed.
+  KeyRole = "role key"
+    ## Ask that key of role names coordinator alone, set in clone that holds no branch of role.
+  ActCoordinator = "coordinator act"
+    ## Ask that coordinator does no act that COORDINATOR.md, What you may do, refuses it.
   ClaimsWaiting = "claims waiting"
     ## Ask that no row of log of claims waits outside tree while branch that can take it pushes.
 

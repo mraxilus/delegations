@@ -132,6 +132,7 @@ Verbs:
   figures        figures of each log of claims, by marker, then by fields named as `kind,effort`
   roll           roll rows of log of branch that can change no more into its prior; keys named stay
   hook           answer one hook event named as argument, from its JSON or refs on stdin
+  role           set role of clone that hooks read, `coordinator` alone, where no branch names one
   test           fetch deps, then testament over tests/t*.nim, on project's own pin
   drive          fetch deps, project's own `drive` verb on its own pin, then judge its font faces
   head           fetch deps, then project's own `head` verb, on project's own pin
@@ -762,6 +763,15 @@ proc run(options: Options): int =
     #     Exit 1 refuses git hook.
     if not options.isReadAll({Root}, has_project = true): return options.refused
     return runHook(options.root, options.project, stdin.readAll)
+  of "role":
+    # Key names role of clone that no branch names, as coordinator's (COORDINATOR.md, Hooks).
+    #   Refusal writes nothing, and prints each finding as any check does.
+    if not options.isReadAll({Root}, has_project = true) or options.project.len == 0:
+      return options.refused
+    found = writeRoleGit(options.root, options.project)
+    if found.len == 0:
+      echo "Role `" & options.project & "` set in key `" & KEY_ROLE_GIT & "`, which hooks read."
+      return 0
   of "test":
     if not options.isReadAll({Root, Base, All, Recent, FormFinding}, has_project = true):
       return options.refused

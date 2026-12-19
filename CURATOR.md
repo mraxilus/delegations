@@ -488,7 +488,7 @@ merged with `main`, as the runner does.
 ## Checks reference
 
 `koch.nim` at the root is the entry point of every check. Run it as `nim r koch <verb>`, or
-build it once with `nim c koch` and then run `./koch <verb>`. `./koch` alone lists every
+build it once with `nim c koch`, then run `./koch <verb>`. `./koch` alone lists every
 verb and option with its effect. Every check is a module
 under `curator/audit/src/`, tested under `curator/audit/tests/`. Koch holds the dispatch
 alone. No check exempts an article of the constitution, so each edit of an article re-stamps
@@ -498,7 +498,7 @@ every record (duty 1).
 |------|-------|------|
 | `check` | merged `origin/main` | every `check-` verb but `check-role`, then `test` and `drive` |
 | `check-files` | git's view | every static check `auditTree` runs; `Pruned` rows against the log |
-| `check-types` | projects with `package.json` and lock | `npm ci`, then that project's `types` |
+| `check-types` | projects with `package.json` and lock | `npm ci`, then its `types` |
 | `check-scope` | changed paths | branch grammar; project paths inside scope |
 | `check-commits` | commits since base | subject, scope; test then fix; body; record apart; merges |
 | `check-drift` | charter, stamp code base changed | each changed section of charter, and its diff |
@@ -508,7 +508,8 @@ every record (duty 1).
 | `figures` | each log of claims of the tree | prints figures by marker, then by the fields named |
 | `roll` | the log of claims of the branch | rolls each row that can change no more into its prior |
 | `hook` | one hook event, named as argument, on stdin | answers in that event's protocol |
-| `test` | changed projects, or one | fetch dependencies, then testament, on that project's pin |
+| `role` | `coordinator` | sets the role key of the hooks |
+| `test` | changed projects, or one | fetch dependencies, then testament, on its pin |
 | `drive` | changed projects with a `drive` verb | fetch dependencies, the verb, judge font faces |
 | `head` | projects with a `head` verb, or one | fetch dependencies, then the verb, on its pin |
 | `releases` | Nim pins, and nim-lang.org | later releases; exit 1 on finding, 2 on failure |
@@ -539,10 +540,10 @@ and the mark of the `pre-push` hook read the checkout itself. `curator/audit/PRO
 Merge with base, gives the design.
 
 `check` costs minutes whenever a changed project carries a `drive` verb. It then builds the
-page of that project and drives a real browser, exactly as the runner does.
+page of that project and drives a real browser, as the runner does.
 
-A change to `koch.nim` or to `koch.nim.cfg` selects `curator/audit` alone, because its suites are
-what read them.
+A change to `koch.nim` or to `koch.nim.cfg` selects `curator/audit` alone, because its suites
+read them.
 A change to the source or the nimble file of a project that the checker imports by path selects
 `curator/audit` too. A change to crier also selects knoller, which imports it. A change to the
 source or the suites of audit selects knower, which imports both.

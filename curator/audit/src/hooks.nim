@@ -80,6 +80,8 @@
 ##   `coordinator` is role string with no branch.
 ##     It opens issues and comments.
 ##     No item carries it as label, since brief carries label of role it starts (COORDINATOR.md).
+##     Key `delegations.role` of local config of git names it to hooks (`readRoleGit`, #1525).
+##       Verb `role` of koch sets key, and refuses clone holding branch of role (`writeRoleGit`).
 ##   Sign-off follows order Architect set (GUIDE.md, Output contract):
 ##     Role, context, rule line, work and summary.
 ##     State with where branch stands, decisions, and next step.
@@ -319,8 +321,11 @@ const  #  TODO: Document.
     "--jq", "-t", "--template", "-p", "--preview", "--hostname", "--cache",
   ]
     ## List flags of `gh api` taking value, as next word or after `=`; short one also glued to it.
-  COORDINATOR = "coordinator"
+  COORDINATOR* = "coordinator"
     ## Name role string no branch names: coordinator opens issues and comments, and no pull request.
+  KEY_ROLE_GIT* = "delegations.role"
+    ## Name key of local config of git that names role of clone, where no branch names it.
+    ##   Coordinator alone sets it (`writeRoleGit`), as each other role reads role of its branch.
   KEYWORDS_CLOSING = [
     "resolves", "resolved", "resolve", "closes", "closed", "close", "fixes", "fixed", "fix",
   ]
@@ -2983,6 +2988,52 @@ proc isDetachedMain*(root: string): bool =
     discard fieldsGit(root, ["merge-base", "--is-ancestor", "HEAD", "origin/" & MAIN])
     true
   except IOError: false
+
+
+proc readRoleGit*(root: string): string =
+  ## Read role that key `KEY_ROLE_GIT` of local config of git names; empty where key is unset.
+  ##   Worktree reads config of its clone, so each checkout of one clone reads one role.
+  ##   Git that fails reads as unset, so each hook holds what branch gives, as before key.
+  try: fieldsGit(root, ["config", "--local", "--get", KEY_ROLE_GIT]).join.strip
+  except IOError: ""
+
+
+func findingsRoleGit*(role: string; branches: openArray[string]): seq[Finding] =
+  ## Report key of role that names other role than coordinator, or clone that holds branch of role.
+  ##   Branch names each other role, so key serves coordinator alone (COORDINATOR.md, Hooks).
+  ##   Branch of role is `curator`, or one under `curator/` or `contributor/`.
+  ##     Coordinator holds none, so key never turns clone of curator into one of coordinator.
+  if role != COORDINATOR:
+    result.add finding(
+      "",
+      0,
+      Check.KeyRole,
+      "Key `" & KEY_ROLE_GIT & "` names `" & COORDINATOR & "` alone, since branch names each " &
+        "other role (COORDINATOR.md, Hooks); got `" & role & "`.",
+    )
+  let held = branches.filterIt(
+    it == CURATOR or it.startsWith(CURATOR & "/") or it.startsWith(CONTRIBUTOR & "/")
+  )
+  if held.len > 0:
+    result.add finding(
+      "",
+      0,
+      Check.KeyRole,
+      "Coordinator sets its role in clone that holds no branch under `" & CURATOR & "/` or `" &
+        CONTRIBUTOR & "/` (COORDINATOR.md, Say which role you are); got `" & held.join(", ") &
+        "`.",
+      help = "set role in clone of its own, detached at commit of `origin/main`",
+    )
+
+
+proc writeRoleGit*(root, role: string): seq[Finding] =
+  ## Set key `KEY_ROLE_GIT` of local config of git to role, where `findingsRoleGit` passes.
+  ##   Branches are each local branch of clone, as `for-each-ref` lists them.
+  ##   Refusal writes nothing, and git that fails raises, so verb never reports key it did not set.
+  let branches = fieldsGit(root, ["for-each-ref", "--format=%(refname:short)%00", "refs/heads"])
+    .mapIt(it.strip).filterIt(it.len > 0)
+  result = findingsRoleGit(role, branches)
+  if result.len == 0: discard fieldsGit(root, ["config", "--local", KEY_ROLE_GIT, role])
 
 
 proc findingsRefresh*(root, branch: string; turn: Turn): seq[Finding] =

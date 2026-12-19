@@ -2366,6 +2366,35 @@ suite "Hooks":
     check readPrompt(root, "HEAD").len == 0
 
 
+  test "key of role names coordinator alone, in clone that holds no branch of role (#1525)":
+    # Coordinator holds no branch, so key of local config of git names its role to hooks.
+    #   Domain: unset key, other role, each branch of role, other branch, set key, and worktree.
+    let
+      root = repoTemp()
+      worktree = createTempDir("delegations_", "_worktree")
+    defer: removeDir(root)
+    defer: removeDir(worktree)
+    check root.readRoleGit.len == 0  # unset key reads as none
+    check writeRoleGit(root, "curator").mapIt(it.rule) == @["koch.role-key"]
+    check root.readRoleGit.len == 0  # refusal writes nothing
+    for branch in ["curator", "curator/x", "curator/assayer", "contributor/ronri/pga_benchmark",
+        "contributor/ronri/pga_benchmark/gap-list"]:
+      discard root.git("branch " & branch & " main")
+      let refused = writeRoleGit(root, COORDINATOR)
+      check refused.len == 1 and ("`" & branch & "`") in refused[0].message
+      check root.readRoleGit.len == 0
+      discard root.git("branch -D " & branch)
+    discard root.git("branch claude/x main")  # branch outside grammar names no role
+    check writeRoleGit(root, COORDINATOR).len == 0
+    check root.readRoleGit == COORDINATOR
+
+    # Read key of clone from each of its checkouts, as each hook of session reads it.
+    discard root.git("worktree add -q --detach " & worktree.quoteShell & " main")
+    check worktree.readRoleGit == COORDINATOR
+    check findingsRoleGit(COORDINATOR, ["main", "claude/x"]).len == 0
+    check findingsRoleGit("contributor/ronri/pga_benchmark", ["curator/x"]).len == 2
+
+
   test "transcript parse finds calls since last message of person":
     const transcript =
       "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"do it\"}]}}\n" &
