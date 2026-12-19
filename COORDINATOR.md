@@ -127,7 +127,7 @@ also posts that sign-off as a comment on the issue of its brief. You read it the
 
 ## After the brief
 
-After the brief, you send a delegate nothing in chat, with three exceptions. Each one rests on
+After the brief, you send a delegate nothing in chat, with four exceptions. Each one rests on
 the words of the Architect, and never on your own judgement.
 
 - **The Architect let you stop or redirect that delegate.** Act inside what the Architect said,
@@ -138,6 +138,9 @@ the words of the Architect, and never on your own judgement.
   to the delegate in the same turn. Send the typed words of the Architect where there are some.
   Otherwise quote the question of the card and the chosen option exactly. Add nothing to them.
   The answer is a ruling of the Architect and not your instruction, so it needs no other leave.
+- **The Architect asked you to explain a card**, with `/explain` or in other words. Ask the
+  delegate of that card for the explanation, and relay its answer unchanged. Do the same for
+  each deeper level (`GUIDE.md`, An explanation asked again). Never explain a card yourself.
 
 Before you send an instruction, post it as a comment on the issue of the brief. Quote the
 words of the Architect that allow it, exactly, with the time. Then send the delegate the same
@@ -272,16 +275,19 @@ close together go in one digest. Send one whenever the Architect asks, too.
 Its parts come in one order, and a part with nothing in it says `None.`:
 
 1. **Head.** One line: how many decisions wait, how many delegates are blocked, and whether
-   `main` is green. Under it, one reply line lists each decision that waits, with the option
-   that its delegate recommends, as `#913D1 a, #915D2 b`. The Architect copies that line, and
-   changes a letter where it disagrees.
-2. **Decisions.** One decision card for each decision, grouped by topic.
+   `main` is green.
+2. **Decisions.** One table for each group of decisions, so that the Architect understands the
+   groups first.
    - Name each topic, and put each decision that waits under one. Each group opens with at most
-     three sentences of context, and says which card to decide first. The groups, and the cards
-     in each group, stand in the queue order.
-   - A card stands whole the first time that the Architect sees it. After that it is one line,
-     with its options, the recommendation and a link to the whole card.
-   - The card is the `#<home>D<n>` paragraph of the sign-off, unchanged. It holds the question,
+     three sentences on what the group is about, and says which decision to decide first. The
+     groups, and the rows in each group, stand in the queue order.
+   - Each table has four columns: `Delegate`, `Decision`, `State`, and the first paragraph of
+     its card. That paragraph keeps the words of the delegate: the question, the class, the home,
+     and each sentence on why the question arises. The name of the decision links its whole card.
+   - The table shows no option, prediction, recommendation or cost of delay. The next step asks
+     the Architect to pick one group.
+   - Once the Architect picks a group, relay the whole card of each decision in that group. The
+     card is the `#<home>D<n>` paragraph of the sign-off, unchanged. It holds the question,
      and each option with its chance and its explanation, in the order that the delegate gave.
    - The recommended option is the one that the delegate recommends, with its chance.
    - The context of the card holds the role string, the first sentence with its class and home,
