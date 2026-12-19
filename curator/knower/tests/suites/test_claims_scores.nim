@@ -35,8 +35,8 @@ const  #  TODO: Document.
   TEXT_TIME = "Time: time to its report, in minutes: 5, 12 and 30"
     ## Quote text of number of time, as sample of `GUIDE.md` gives it.
   COUNT_STEPS = 200  ## Count steps of curve, one for each inner bucket of Metaculus.
-  LEGEND_BASE = "Share of claims held at each level stated, of how many. ↑: state higher " &
-    "there, as its 90% band lies above it. ↓: state lower. doubted: in each call of two or " &
+  LEGEND_BASE = "Share of claims held at each level stated, of how many, over last 150 " &
+    "judgements of each kind (#1533). ↑: state higher there, as its 90% band lies above it. ↓: state lower. doubted: in each call of two or " &
     "more claims that held or missed, its one lowest claim, which no level counts."
     ## Quote first line of table of base rates, as start prints it (#1119, #1191).
   LEGEND_SPREAD = "Spread of what last 20 calls of each kind took, from rows of logs of " &
@@ -684,6 +684,51 @@ suite "lines of figures":
     for i, position in [1, 1, 2]: twice[i].position = position
     check twice.marksDoubted == @[true, true, false]
     check twice[0 .. 1].marksDoubted == @[false, false]  # one claim alone: call of one
+
+
+  test "table of base rates reads last judgements of each kind, and its prior where rows hold fewer":
+    # Case as found: at `59b1974a4`, table of levels read each claim since 2026-11-20.
+    #   Gap fell from +0.66 to +0.19 log odds after 2026-11-29 (#1191), so old claims misled arrows.
+    #   `#1051D1 a` rules window of recent claims in place of decay of prior (#1533).
+    func dated(claim: Claim; date: string): Claim =
+      ## Give claim day of its reflection.
+      result = claim
+      result.date = date
+
+    func table(claims: seq[Claim]; prior: seq[Tally] = @[]): seq[string] =
+      ## Format table of base rates of window of claims, as `ratesTree` reads one log.
+      claims.talliesRecent(claims.marksDoubted, prior).linesBase
+
+    check JUDGEMENTS_WINDOW == 150
+    var
+      recent = toSeq(1 .. JUDGEMENTS_WINDOW).mapIt(
+        initClaimCall("c" & $it, 0.55, State.Hit).dated("2026-12-10"))
+      number = initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 1101421).dated("2026-12-10")
+      resolver = initClaimCall("c1", 0.95, State.Miss).dated("2026-12-10")
+    var builder = initClaimCall("b1", 0.65, State.Hit).dated("2026-12-10")
+    (number.kind, builder.kind) = ("reviewer", "builder")
+    resolver.marker = Marker.Resolver
+    let
+      old = initClaimCall("c0", 0.95, State.Miss).dated("2026-11-21")
+      number_old = number.dated("2026-11-21")
+      prior_reviewer = initClaim(0.95, State.Miss).toTally
+      prior_builder = initClaim(0.95, State.Miss, "builder").toTally
+      prior_critic = initClaim(0.75, State.Hit, "critic").toTally
+    recent.add [number, resolver]
+
+    # Judgement and number before window count in no cell, in any order of rows.
+    check (recent & old & number_old).table == recent.table
+    check (old & recent).table == recent.table
+    check (recent & old).table != (recent & old).linesBase  # each claim still counts in verb
+    # Kind that holds window in rows drops its prior.
+    check recent.table(@[prior_reviewer]) == recent.table
+    # Kind of fewer judgements reads its prior whole, and so does kind of prior alone.
+    check @[builder].table(@[prior_builder, prior_critic]) ==
+      (@[builder].talliesMarked & prior_builder & prior_critic).linesBase
+    check @[builder].table(@[prior_builder]) != @[builder].table
+    check (recent & builder).table(@[prior_reviewer, prior_builder, prior_critic]) ==
+      (recent.talliesRecent(recent.marksDoubted, []) & @[builder].talliesMarked & prior_builder &
+        prior_critic).linesBase
 
 
 
