@@ -10,9 +10,9 @@
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the ruling of the Architect on #1522 (#1522D1 a). It holds the
-thinking of delegates: the log of their claims, its prior, the score of each claim, and the map of
-each form of judgement. The code came from `curator/audit`, which imports it. There is no vendored
-source.
+thinking of delegates. That is the log of their claims, its prior, the score of each claim, and the
+map of each form of judgement. The code came from `curator/audit`, which imports it. There is no
+vendored source.
 
 ## Package
 
@@ -78,7 +78,7 @@ imported by its path is not a package, so it needs no requirement and no lock.
   writes neither. A full stop, a blank line, a label, a break, HTML or another block ends the line.
   Cost: a line with no full stop runs on into a sentence under it. Rejected: groups after a space,
   as `round 2 170 000 tokens` reads 2,170,000. It passes the line `**Critic:**` and a reflection
-  with none. Verified by `test_hooks.nim` of audit and `suites/test_claims_log.nim`.
+  with none. Verified by `suites/test_claims_log.nim`, and by `test_hooks.nim` of audit.
 - An estimate takes the percentiles and the unit of its cells, and the value that opens its result.
   `Number` holds the unit under field 5, as the design gives it to the cells (comment 7194411522),
   and the text need not name it. A number of bullets takes the last three numbers and unit of its
@@ -105,7 +105,7 @@ option a. `rulingsIn` reads a ruling where `GUIDE.md` says. Rejected: a claim of
   chances fail the sign-off check. A later `a` reads as an article, so `D1 b, unless a is cheaper`
   rules `b`. Assumed: a harness may write a typed `/rule` in tags, as `test_hooks.nim` of audit
   models, though each transcript read on 2026-12-14 holds plain text.
-- Verified by `test_hooks.nim` of audit and `suites/test_claims_log.nim`. By hand on 2026-12-17,
+- Verified by `suites/test_claims_log.nim`, and by `test_hooks.nim` of audit. By hand on 2026-12-17,
   `koch hook stop` at `eafaaacb0` wrote one row for `/rule 35D1 b` and committed the log alone. A
   second stop and a reply wrote none.
 

@@ -7,7 +7,7 @@ each claim as Metaculus does, and fits a map of each form of judgement. `curator
 `koch.nim` import knower by a relative path, and knower imports modules of audit the same way.
 
 Authority replicated: none. The log, its scores and its map are the ones that the Architect ruled
-on #964, #1049, #1191 and #1515, and #1522 makes them a project of its own.
+on #964, #1049, #1191 and #1515. #1522 makes them a project of its own.
 
 ## Build and test
 
