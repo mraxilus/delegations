@@ -520,6 +520,46 @@ suite "Hooks":
     check checkBash(BRANCH, "git status", true).len == 0
 
 
+  test "coordinator writes no file, git, subagent, commit or push (#1525)":
+    # Coordinator writes no file and holds no branch (COORDINATOR.md, What you may do).
+    #   Domain: write, each git command that reads, each form that writes, subagent, git hooks.
+    check checkPathCoordinator("README.md").mapIt(it.rule) == @["koch.coordinator-act"]
+    for reading in [
+      "git status", "git log --oneline -3", "git fetch -q origin main",
+      "git -C /x diff origin/main", "git switch --detach origin/main", "git switch -q --detach origin/main", "git branch",
+      "git branch -a", "git branch -r --contains abc", "git branch --list 'curator/*'",
+      "git branch --show-current", "git branch --format=%(refname) --merged main", "git tag",
+      "git tag -l v1", "git config --get core.hooksPath", "git config core.hooksPath",
+      "git config get user.name", "git config --list", "git remote", "git remote -v",
+      "git remote get-url origin", "git worktree list", "git stash list", "git reflog",
+      "git reflog show HEAD", "git merge-tree --write-tree a b", "git show HEAD:koch.nim | head",
+      "git ls-remote origin", "ls -la", "cd /x && git rev-parse HEAD",
+    ]:
+      check checkBashCoordinator(reading).len == 0
+    for writing in [
+      "git commit -m x", "git push -u origin x", "git checkout -b curator/x",
+      "git switch curator/x", "git switch --detach HEAD~1", "git switch -c x", "git fetch origin main:main",
+      "git branch curator/x", "git branch -d x", "git branch -m a b", "git branch -u origin/main",
+      "git tag v1", "git tag -a v1 -m x", "git tag -d v1", "git config user.name x",
+      "git config set user.name x", "git config --unset x", "git config --add x y",
+      "git remote add o u", "git worktree add ../x", "git stash", "git stash pop",
+      "git reflog expire --all", "git reset --hard", "git restore x", "git add -A", "git rm x",
+      "git merge origin/main", "git rebase origin/main", "git pull", "git clean -fd",
+      "git cherry-pick a", "git revert a", "git update-ref refs/heads/x HEAD", "git gc",
+      "git apply p.diff", "git mv a b", "git notes add -m x", "ls && git checkout -- x",
+    ]:
+      let refused = checkBashCoordinator(writing)
+      check refused.len == 1 and refused[0].rule == "koch.coordinator-act"
+    check checkBashCoordinator("git status && git commit -m x && git push").len == 2
+
+    # Refuse each subagent, one for tool coordinator lacks too (row 1 of corrections of #1525).
+    for kind in ["builder", "web-fetch", "general-purpose"]:
+      check checkAgentCoordinator(%*{"subagent_type": kind}).messages[0]
+        .endsWith("got `" & kind & "`")
+    check checkHookGitCoordinator("commit").messages[0].startsWith("coordinator makes no commit")
+    check checkHookGitCoordinator("push").messages[0].startsWith("coordinator makes no push")
+
+
   test "write without body is no post, so label-only update passes unread":
     check isPost("mcp__github__issue_write", has_body = true)
     check not isPost("mcp__github__issue_write", has_body = false)  # labels alone

@@ -322,7 +322,11 @@ proc runHook(root, event, input: string): int =
   ##       I.e. env `BASE`, else `origin/main`.
   ##   `agent` refuses call of subagent that no block serves, before it runs (#1501).
   ##     Unread transcript passes call, since `stop` still holds it after it ran.
-  let branch_root = root.branch
+  ##   Key of role of clone names coordinator, which holds no branch (`readRoleGit`, #1525).
+  ##     Each hook then holds act that coordinator does not do, and refuses no other role for it.
+  let
+    branch_root = root.branch
+    is_coordinator = root.readRoleGit == COORDINATOR
   case event
   of "path", "bash", "body", "edit", "stop", "agent":
     let
@@ -334,6 +338,7 @@ proc runHook(root, event, input: string): int =
       if tool notin TOOLS_EDIT: return 0
       let written = fileWritten(root, directory, data{"tool_input"})
       if written.isNone: return 0
+      if is_coordinator: return refuse(checkPathCoordinator(written.get.path), 2)
       let
         (checkout, path) = written.get
         base = getEnv("BASE", "origin/" & MAIN)
@@ -343,13 +348,16 @@ proc runHook(root, event, input: string): int =
         command = data{"tool_input", "command"}.getStr
         checkout = checkoutAt(root, directoryCommand(command, directory))
       var found: seq[Finding]
-      if checkout.isSome:
+      # Coordinator runs no git that writes, so its refusal stands in place of those of branch.
+      if checkout.isSome and is_coordinator: found = checkBashCoordinator(command)
+      elif checkout.isSome:
         let is_pushed = fieldsGit(checkout.get, ["branch", "-r", "--contains", "HEAD"]).len > 0
         found = checkBash(checkout.get.branch, command, is_pushed)
       # Post through `gh api` speaks for delegate, so role line reads root's branch, as `body` does.
       found.add checkPosts(branch_root, command, directory, termsBranch(root, branch_root))
       refuse(found, 2)
     of "agent":
+      if is_coordinator: return refuse(checkAgentCoordinator(data{"tool_input"}), 2)
       let transcript =
         try: readFile(data{"transcript_path"}.getStr)
         except IOError: return 0
@@ -504,6 +512,7 @@ proc runHook(root, event, input: string): int =
     if reminders.len > 0: echo reminders
     0
   of "push":
+    if is_coordinator: return refuse(checkHookGitCoordinator("push"), 1)
     let
       mark = root.fileMark
       recorded = if fileExists(mark): readFile(mark) else: ""
@@ -518,6 +527,7 @@ proc runHook(root, event, input: string): int =
     found.add checkWaitingPush((if fileExists(waiting): readFile(waiting) else: ""), waiting, input)
     refuse(found, 1)
   of "msg":
+    if is_coordinator: return refuse(checkHookGitCoordinator("commit"), 1)
     let
       earlier = subjects(root, getEnv("BASE", "origin/" & MAIN))
       staged = fieldsGit(root, ["diff", "--cached", "-z", "--name-only"])

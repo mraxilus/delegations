@@ -6,11 +6,13 @@
 ##   Events, by verb argument:
 ##     `path` refuses write inside repository and outside branch scope.
 ##       But it passes name line of moved lock, as `check-scope` does (#950).
+##       It refuses each write of coordinator inside repository (#1525).
 ##     `edit` returns static findings after write.
 ##     `bash` refuses commit or push on `main` or outside grammar.
 ##       It refuses rewrite of pushed history, and push past pre-push hook, too.
 ##         It refuses that push since `koch check` holds what each project clears on its own
 ##             branch (duty 3).
+##       For coordinator, it refuses each git command that writes, but fetch and detach at `main`.
 ##     `body` holds post before it lands to:
 ##       Role line.
 ##       Simplified Technical English counts.
@@ -32,6 +34,7 @@
 ##     `agent` refuses call of subagent that no block serves, before it runs (#1501, `checkAgent`).
 ##       Rule is that of `stop`, so miss that transcript shows never runs.
 ##       Call with no id, unread transcript and calls of one message still reach `stop` alone.
+##       It refuses each call of coordinator, which starts no subagent (#1525).
 ##     `stop` logs each finding in text of message, which blocks nothing (#1300, `logFindings`):
 ##       Sign-off out of shape, whatever its turn did.
 ##       `#N` outside link, or charter reference with no description.
@@ -46,6 +49,7 @@
 ##       It reads rest branch as role of its project (#1248).
 ##     `prompt` reads each message of Architect, and that log.
 ##     `push` and `msg` serve git hooks, and `msg` refuses commit where `bash` does.
+##       Both refuse clone of coordinator, which makes no commit or push (#1525).
 ##   Each finding hook names prints in line form of renderer, help last (`toLine`).
 ##     So reader of hook, model or person, gets remedy too (ruling 7197275206 of #1002).
 ##   `path` and `edit` judge file inside repository alone.
@@ -323,6 +327,43 @@ const  #  TODO: Document.
     ## List flags of `gh api` taking value, as next word or after `=`; short one also glued to it.
   COORDINATOR* = "coordinator"
     ## Name role string no branch names: coordinator opens issues and comments, and no pull request.
+  SUBCOMMANDS_READ = [
+    "blame", "cat-file", "check-attr", "check-ignore", "cherry", "count-objects", "describe",
+    "diff", "diff-files", "diff-index", "diff-tree", "for-each-ref", "grep", "help", "log",
+    "ls-files", "ls-remote", "ls-tree", "merge-base", "merge-tree", "name-rev", "range-diff",
+    "rev-list", "rev-parse", "shortlog", "show", "show-branch", "show-ref", "status", "var",
+    "version", "whatchanged",
+  ]
+    ## List git subcommands that write no working tree, commit or ref, in each form.
+    ##   `merge-tree` writes objects alone, and `/triage` tests merge order with it.
+  FLAGS_WRITE_BRANCH = [
+    "--copy", "--create-reflog", "--delete", "--edit-description", "--force", "--move",
+    "--no-track", "--set-upstream-to", "--track", "--unset-upstream", "-C", "-c", "-D", "-d", "-f",
+    "-M", "-m", "-t", "-u",
+  ]
+    ## List flags of `git branch` that write ref or its config.
+  FLAGS_WRITE_TAG = [
+    "--annotate", "--create-reflog", "--delete", "--edit", "--file", "--force", "--local-user",
+    "--message", "--sign", "-a", "-d", "-e", "-F", "-f", "-m", "-s", "-u",
+  ]
+    ## List flags of `git tag` that write ref; `-a` annotates here, where `git branch` lists.
+  FLAGS_LIST_REF = [
+    "--all", "--contains", "--list", "--merged", "--no-contains", "--no-merged", "--points-at",
+    "--remotes", "--show-current", "-a", "-l", "-r",
+  ]
+    ## List flags of `git branch` and `git tag` that list refs, so name after them names no new one.
+  FLAGS_READ_CONFIG = [
+    "--get", "--get-all", "--get-color", "--get-colorbool", "--get-regexp", "--get-urlmatch",
+    "--list", "-l",
+  ]
+    ## List flags of `git config` that read alone.
+  FLAGS_WRITE_CONFIG = [
+    "--add", "--edit", "--remove-section", "--rename-section", "--replace-all", "--unset",
+    "--unset-all", "-e",
+  ]
+    ## List flags of `git config` that write, whatever else command names.
+  COMMANDS_WRITE_CONFIG = ["edit", "remove-section", "rename-section", "set", "unset"]
+    ## List subcommands of `git config` that write, in form of git 2.46 onward.
   KEY_ROLE_GIT* = "delegations.role"
     ## Name key of local config of git that names role of clone, where no branch names it.
     ##   Coordinator alone sets it (`writeRoleGit`), as each other role reads role of its branch.
@@ -765,6 +806,86 @@ func checkBash*(branch, command: string; is_head_pushed: bool): seq[Finding] =
         Check.RewriteHistory,
         "Never rewrite pushed history (XI.2); HEAD is on remote; got `git " & sub & "`.",
       )
+
+
+func refusalCoordinator(rule, got: string; help = ""): Finding =
+  ## Construct refusal of act that coordinator does not do, with rule, its citation and what came.
+  finding("", 0, Check.ActCoordinator, "Coordinator " & rule & "; got `" & got & "`.", help = help)
+
+
+func checkPathCoordinator*(path: string): seq[Finding] =
+  ## Report write of coordinator inside repository, since coordinator writes no file there.
+  ##   Write outside repository reaches no commit, so it passes before this, as for each role.
+  @[refusalCoordinator(
+    "writes no file in repository (COORDINATOR.md, What you may do)",
+    path,
+    help = "delegate whose scope holds file writes it",
+  )]
+
+
+func checkAgentCoordinator*(input: JsonNode): seq[Finding] =
+  ## Report call of subagent of coordinator, since it starts none (COORDINATOR.md, Threads).
+  ##   Row 1 of corrections of #1525 refuses each, one for tool coordinator lacks too.
+  @[refusalCoordinator(
+    "starts no subagent, and each read, check, review or draft goes to delegate whose scope " &
+      "holds it (COORDINATOR.md, Threads)",
+    input{"subagent_type"}.getStr(TOOL_AGENT),
+  )]
+
+
+func isGitReading(arguments: openArray[string]): bool =
+  ## Decide whether git command writes no working tree, commit or ref, so coordinator may run it.
+  ##   `fetch` writes remote refs alone, so it passes, but not with refspec naming local ref.
+  ##   `switch --detach origin/main` passes, since clone of coordinator stands so (COORDINATOR.md).
+  ##   Subcommand of several forms passes in form that lists or reads alone.
+  ##   Cost: list is closed, so reading subcommand it lacks is refused, and finding names it.
+  let
+    sub = arguments[0]
+    rest = arguments[1 .. ^1]
+    flags = rest.filterIt(it.startsWith("-")).mapIt(it.split('=')[0])
+    positional = rest.filterIt(not it.startsWith("-"))
+    first = if positional.len > 0: positional[0] else: ""
+  case sub
+  of "fetch": positional.allIt(':' notin it)
+  of "switch": rest.filterIt(it notin ["-q", "--quiet"]) == @["--detach", "origin/" & MAIN]
+  of "branch":
+    flags.allIt(it notin FLAGS_WRITE_BRANCH) and
+      (positional.len == 0 or flags.anyIt(it in FLAGS_LIST_REF))
+  of "tag":
+    flags.allIt(it notin FLAGS_WRITE_TAG) and
+      (positional.len == 0 or flags.anyIt(it in FLAGS_LIST_REF))
+  of "config":
+    flags.allIt(it notin FLAGS_WRITE_CONFIG) and first notin COMMANDS_WRITE_CONFIG and
+      (flags.anyIt(it in FLAGS_READ_CONFIG) or first in ["get", "list"] or positional.len == 1)
+  of "remote": first in ["", "show", "get-url"]
+  of "worktree": first == "list"
+  of "stash", "notes": first in ["list", "show"]
+  of "reflog": first notin ["expire", "delete"]
+  else: sub in SUBCOMMANDS_READ
+
+
+func checkBashCoordinator*(command: string): seq[Finding] =
+  ## Report each git command of shell text that writes working tree, commit or ref.
+  ##   Coordinator writes none (COORDINATOR.md, Hooks).
+  ##   Cost: `git` inside quoted string reads as command, as `commandsGit` reads it.
+  for arguments in command.commandsGit:
+    if arguments.len == 0 or arguments.isGitReading: continue
+    result.add refusalCoordinator(
+      "runs git that writes no working tree, commit or ref, but `git fetch` and `git switch " &
+        "--detach origin/" & MAIN & "` (COORDINATOR.md, Hooks)",
+      ("git " & arguments.join(" ")).shortened,
+      help = "delegate whose scope holds change makes it",
+    )
+
+
+func checkHookGitCoordinator*(act: string): seq[Finding] =
+  ## Report commit or push from clone of coordinator, which makes neither (COORDINATOR.md, Hooks).
+  ##   Git hook holds it under each harness, as `bash` holds git that writes under Claude Code.
+  @[refusalCoordinator(
+    "makes no " & act & " from its clone (COORDINATOR.md, What you may do)",
+    "git " & act,
+    help = "delegate whose scope holds change commits and pushes it",
+  )]
 
 
 func isPost*(tool: string, has_body: bool): bool =
