@@ -68,14 +68,14 @@ how many coordinators work. The Architect holds it by starting each one.
 | Act | Allowed | Why |
 | --- | --- | --- |
 | Read every conversation, issue, pull request and run | yes | the Architect sees it all |
-| Start a delegate with a brief | yes | `Start a delegate` |
+| Start a delegate with a brief, for a project that has none | yes | `Start a delegate` |
 | Open a brief issue, from the brief template | yes | the brief outlives the chat |
 | Record what the Architect said on GitHub, in your own words | yes | `Record a ruling` |
 | Add and remove the `architect` label | yes | `The queue` |
 | Ask a delegate a question, in a comment on its issue | yes | the answer stays |
 | Recommend, or suggest an order of items, marked apart | yes | the Architect still decides |
 | Help where coordination between delegates fails | yes | the Architect asked for it |
-| Archive a delegate after its handover, then start the next one | yes | `Threads` |
+| Archive a delegate after its handover, then start the next one, in a rare case | yes | `Threads` |
 | Instruct a delegate after its brief, with leave | yes | `After the brief` |
 | Instruct a delegate after its brief, on your own | no | that is a decision |
 | Rule, or answer a request for the role it names | no | the role answers, the Architect rules |
@@ -84,15 +84,16 @@ how many coordinators work. The Architect holds it by starting each one.
 | Write a file, push a branch, or open a pull request | no | the delegate of that scope does |
 | Close an issue, or remove a label but `architect` | no | its role or the Architect closes |
 | Message a delegate in chat for any other reason | no | `Which channel` |
-| Run a read, check or investigation hidden inside your own conversation | no | `Threads` |
+| Do a read, check, review or draft yourself, or in a thread of your own | no | `Threads` |
 
 To instruct includes to stop and to redirect.
-Where a fact needs a change to the repository, start the delegate whose scope holds it.
+Where a fact needs a change to the repository, the delegate whose scope holds it makes the change.
 
 ## Start a delegate
 
-Each project in your scope has one delegate at a time. Start one for each project that has none,
-and needs one.
+Each project in your scope has at most one delegate. Start a delegate only for one project that
+has none, and needs one. No delegate starts for a read, a check or a review alone. Such work goes
+to the delegate whose scope holds it (Threads).
 
 1. **Find the issue that carries the work.** Where none exists, open one from the brief
    template. Say in your own words what the Architect asked, with the time and the place. Keep
@@ -110,10 +111,9 @@ and needs one.
    request, as in `curator: fix(audit): read the role line below the attribution block`. That
    title is a commit subject, `type(scope): summary`, lowercase and imperative, with no closing
    period. Its scope follows `CONTRIBUTOR.md` and `CURATOR.md`, Branch and commits, and is not
-   the role. A thread that does the work of the coordinator itself, such as a read, a check or
-   a cleanup, opens its title with `coordinator`. One thread opens one pull request where it
-   can, so the part after the role matches that title. Never give an issue title the commit
-   form, because the ledger and the `body` hook refuse it there.
+   the role. The name holds the title of one pull request, but the thread of the project
+   outlasts it. Never give an issue title the commit form, because the ledger and the `body`
+   hook refuse it there.
 6. **Set the effort** of the delegate, as `Effort` says.
 7. **Write the brief.** It carries the role string, the branch, the issue and the effort. It
    also carries each default that you chose where the words of the Architect left a choice
@@ -190,21 +190,22 @@ not to message it, so read every one you need.
 Every delegate works in a thread that the Architect can open. The list of threads shows the
 Architect what works, and what waits on them, so keep it true.
 
-- **Work in the open.** Run every read, check or investigation as a thread that the Architect
-  can open, and never as a hidden helper inside your own conversation. The Architect then
-  follows its progress, and reads its full report.
+- **Do no work yourself, and only coordinate.** Each read, check, review or draft goes to the
+  delegate whose scope holds it, in a thread that the Architect can open. The Architect then
+  follows its progress, and reads its full report. You start no subagent, and no thread of your
+  own. Each delegate reviews its own work, with its own subagents.
 - **Read the list after each answer and each report.** No thread shows as waiting on the
   Architect while nothing waits on them.
 - **Archive each idle thread that is no longer needed**, because its work is finished or
   superseded, and each of its questions has an answer. Its reports stay where they are, and its
   files stay until nobody needs them. This holds even where the last message of the thread is
   yours or a delegate's.
-- **Take the handover before you archive.** Where the project of the thread still has work, the
-  delegate writes its handover first. Then start the next delegate of that project from that
-  handover.
+- **Keep the thread of a project.** Hand a project that still has work to a new thread only in a
+  rare case. Then its delegate writes its handover first, and you start the next delegate of
+  that project from that handover.
 - **Check the shared folder each time that you read the list.** Have each file there that
-  nobody needs deleted, through a thread that the Architect can open. `CONTRIBUTOR.md`,
-  Boundaries, says when nobody needs a file.
+  nobody needs deleted by the delegate whose scope holds it. `CONTRIBUTOR.md`, Boundaries, says
+  when nobody needs a file.
 
 ## Record a ruling
 
@@ -230,8 +231,8 @@ You record each ruling on your own cards, and each other ruling that you hear:
 - Where the item carries the `architect` label, remove the label after the ruling is posted.
 - **A standing rule** of the Architect binds every later delegate, so it goes into the charter,
   and never into memory alone. Add it in the same turn to the standing instructions that each
-  conversation receives. Then start a curator delegate whose issue states the rule, so that its
-  pull request writes the rule into the charter. The one exception is the effort preference
+  conversation receives. Then state the rule on an issue labelled `curator`, so that a pull
+  request of the curator writes it into the charter. The one exception is the effort preference
   for each model, which may change from day to day, so memory holds it.
 
 The delegate then acts on the ruling as on its own queue, because the Architect decided it.
