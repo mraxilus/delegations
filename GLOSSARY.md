@@ -59,7 +59,8 @@ _Avoid_: developer, worker, author
 **Coordinator**:
 The role that starts delegates, carries the words of the Architect to their issues, and
 presents to the Architect what waits on them. It decides nothing, holds no branch, and writes
-no file. Exactly one works at a time.
+no file. At most one root coordinator works at a time, beside any coordinator of an effort that
+spans several contributor projects.
 _Avoid_: dispatcher, orchestrator, manager, lead
 
 **Delegate**:
