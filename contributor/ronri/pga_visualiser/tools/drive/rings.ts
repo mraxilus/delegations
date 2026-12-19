@@ -202,6 +202,28 @@ export async function driveRings(page: Page): Promise<void> {
       + ` largest ${named.largest} ms`,
   );
 
+  // Ring reuses each slot, so slot that opens again holds nothing of frame one ring ago.
+  //   Stale name there would name script of frame long gone as slowest frame's own.
+  const forgotten = await page.evaluate(() => {
+    const at = (index_history_frame + 1) % FRAMES_HISTORY;
+    history_tasks[at] = 60;
+    history_script[at] = 30;
+    history_script_largest[at] = 9;
+    history_script_largest_name[at] = 'stale';
+    recordFrameTime(16.7);
+    return {
+      tasks: history_tasks[at] ?? -1, script: history_script[at] ?? -1,
+      largest: history_script_largest[at] ?? -1, name: history_script_largest_name[at] ?? 'none',
+    };
+  });
+  report(
+    'a slot that opens again forgets the long tasks and scripts it held one ring ago',
+    forgotten.tasks === 0 && forgotten.script === 0 && forgotten.largest === 0 &&
+      forgotten.name === '',
+    `the slot opened again with tasks ${forgotten.tasks}, script ${forgotten.script},`
+      + ` largest ${forgotten.largest} and name "${forgotten.name}"`,
+  );
+
   await driveExperiments(page);
   await restoreRings(page, kept);
   report(
