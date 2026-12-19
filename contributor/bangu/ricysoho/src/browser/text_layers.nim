@@ -510,6 +510,9 @@ proc isNarrow(): bool {.importjs:
 proc scrolledBy(shift: float, is_still: bool) {.importjs:
   "window.scrollBy({ top: #, behavior: # ? 'auto' : 'smooth' })".}
   ## muvdu le papri gi'e pilno `shift`
+proc spareBelow(): float {.importjs:
+  "(document.documentElement.scrollHeight - innerHeight - scrollY)".}
+  ## le ni le papri cu ka'e muvdu fi le dizlo to `px` toi
 proc caretTop(editor: JsObject): float {.importjs: "(function(e) { var s = getSelection(); " &
     "if (!s.rangeCount || !e.contains(s.anchorNode)) return NaN; var r = s.getRangeAt(0); " &
     "var rs = r.getClientRects(); return rs.length ? rs[0].top : r.getBoundingClientRect().top; " &
@@ -3598,6 +3601,9 @@ var  # lo nu pixra le linji poi denpa lo nu le nu ciska cu sisti
     ## le temci poi le papri cu sisti lo nu jgari le linji pe le korbi to `now` toi
     ##   .i pa nu danre pa batke .a pa nu muvdu le papri fi le prenu cu sisti ri
   ANSWER_PENDING = none(Model)  ## le se tcidu poi le gunka cu dunda ke'a ca lo nu ciska
+  ROOM = 0.0
+    ## le ni gapru be le kunti stuzi poi le papri cu jmina ke'a le fanmo to `px` .e `#1489D5 c` toi
+    ##   .i ri curmi lo nu le papri cu muvdu lo nu le linji pe le korbi cu stali
 
 
 var  # le pevycpu .e le nu muvdu le papri
@@ -5114,15 +5120,34 @@ proc modelPending(): Model =
 proc took(model: Model)
 
 
+proc roomSet(height: float) =
+  ## cenba le kunti stuzi poi zvati le fanmo be le papri to `--room` .e `#1489D5 c` toi
+  ROOM = height
+  DOCUMENT_PAGE.documentElement.styled("--room", cstring($height & "px"))
+
+
+proc roomShrunk() =
+  ## vimcu le pagbu be le kunti stuzi poi zvati le dizlo be le se viska to `#1489D5 c` toi
+  ##   .i se ki'u bo pa nu vimcu cu muvdu no da poi se viska
+  ##   .i ti tcidu le ni gapru be le papri ca ro nu muvdu va'o lo nu le kunti stuzi cu zvati po'o
+  let spare = spareBelow()
+  if spare > 0.5: roomSet(max(0.0, ROOM - spare))
+
+
 proc caretReturned(top: float) =
   ## muvdu le se viska lo nu le linji pe le korbi cu zvati le stuzi `top` to `#1489D5 c` toi
   ##   .i ki'u bo pa nu pixra le linji cu na muvdu le linji pe le korbi bu'u le se viska
-  ##   .i ku'i pa nu muvdu le se viska cu na ka'e zmadu le korbi be le papri
-  ##   .i se ki'u bo le linji cu muvdu ca lo nu le cmalu gapru be le papri cu na ka'e muvdu
+  ##   .i va'o lo nu le papri na ka'e muvdu fi le dizlo kei ri jmina lo kunti stuzi le fanmo
+  ##   .i ku'i le papri na ka'e muvdu fi le gapru be le cfari be vo'a
+  ##   .i se ki'u bo pa linji poi gapru gi'e cmalu binxo cu muvdu le linji pe le korbi
   if top.isNaN: return
   let now = caretTop(EDITOR)
   if now.isNaN or abs(now - top) < 0.5: return
-  scrolledBy(now - top, true)
+
+  # le papri cu jmina lo kunti stuzi le fanmo va'o lo nu ri na ka'e muvdu ro le se cpedu
+  let (shift, spare) = (now - top, spareBelow())
+  if shift > spare: roomSet(ROOM + shift - spare)
+  scrolledBy(shift, true)
 
 
 proc caretHeld(top: float) =
@@ -6718,6 +6743,7 @@ proc wiredEditor() =
   #   .i se ki'u bo pa valsi poi le papri cu muvdu ke'a fi le pevycpu cu jarco no karda
   SELF.listened("scroll", Work.Scrolling, proc(event: JsObject) =
     IS_SCROLLED = true
+    if ROOM > 0: roomShrunk()
     if IS_BUSY: viewSent()
     if not DRAWING.isNil: DRAWING.loadAsked
     if DRAWING.isNil or DRAWING.hovered.isNone: return

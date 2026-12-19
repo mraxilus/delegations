@@ -81,6 +81,10 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .page { min-height: 100vh; display: flex; flex-direction: column; }
+/* le papri cu jmina lo kunti stuzi le fanmo be vo'a to `--room` .e `#1489D5 c` toi
+   .i ri curmi lo nu le papri cu muvdu lo nu le linji pe le korbi cu stali
+   .i ri zvati le bartu be `.page` ki'u lo nu `.work` cu pilno lo kunti stuzi pe `.page` */
+body::after { content: ""; display: block; height: var(--room, 0px); }
 .hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap; }
 
