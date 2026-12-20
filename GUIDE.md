@@ -862,8 +862,9 @@ queue, a picture, a whole read, or a block of a subagent. It can also be the sig
 working line that closes the turn. Do the act, and reply as the refusal says, with no diff.
 
 **Leave no checkout that you wrote with work that `koch check` did not pass.** The hook reads
-each checkout that the turn wrote, through a write tool or a commit. It refuses an edit that is
-not committed, and a commit whose tree `koch check` did not pass. Commit or discard the edit, run
+each checkout that the turn wrote, through a write tool or a git command that makes a commit. A
+command with no `-C` or `cd` reads as one in the root. It refuses an edit that is not committed,
+and a commit whose tree `koch check` did not pass. Commit or discard the edit, run
 the check there, and fix what it finds. The push gate holds what reaches GitHub, and this rule
 holds what stays in the container.
 
