@@ -411,6 +411,10 @@ type  # lo klesi pe le se tcidu pe le papri
       ## ro ni gapru poi kalri ne'i ro pagbu poi se pixra to `rowsWanted` toi
     key_named: Option[Key]  ## le cuxna poi le romoi nu cmene cu pilno ke'a
     raf_load: int  ## le nu pixra poi `unitsLoaded` cu denpa ke'a .a li 0
+    revision: int
+      ## le namcu poi zenba ca ro nu cenba le se tcidu .a le pagbu .a le ni ganra to `II.6` toi
+    ahead: Option[tuple[unit: int, element: JsObject, revision: int]]
+      ## le dacti poi `unitsLoaded` cu zbasu ke'a gi'e na jarco ri .e le namcu `revision` pe le nu zbasu
 
 
 
@@ -3436,6 +3440,7 @@ proc reset(view: View) =
   ## vimcu ro cmene .e ro tanxe pe lo linji ca lo nu le ni ganra cu cenba
   ##   .i le se cuxna cu stali ki'u lo nu le karda cu stali
   unframed(view.raf)
+  inc view.revision
   view.is_unit_pending.setLen 0
   for label in view.labels: label.el.removed
   view.labels.setLen 0
@@ -3539,19 +3544,29 @@ proc swapped(view: View, u: int, element: JsObject) =
   view.elements[u] = element
 
 
-proc loaded(view: View, u: int) =
-  ## pixra le pagbu `u` gi'e basti le dacti poi basti ri
-  ##   .i le cuxna poi zvati le pagbu cu stali
-  if view.is_loaded[u]: return
+proc builtAhead(view: View, u: int): JsObject =
+  ## zbasu le dacti be le pagbu `u` gi'e na jarco ri to `unitsLoaded` toi
+  ##   .i ri ciska le selci'a be ro linji pe ro tricu pe le pagbu pu lo nu zbasu to `labeled` toi
   view.labeled(u)
-  let
-    keep = view.elements[u].caretIn
-    element = view.model.columns(view.lookups.chains, view.texts, view.units[u], u,
-        u == view.units.high)
+  view.model.columns(view.lookups.chains, view.texts, view.units[u], u, u == view.units.high)
+
+
+proc swappedIn(view: View, u: int, element: JsObject) =
+  ## jarco le dacti `element` pe le pagbu `u` gi'e basti le dacti poi basti ri
+  ##   .i le cuxna poi zvati le pagbu cu stali
+  ##   .i le ni gapru be ro cmene cu se tcidu ca ti ki'u lo nu le cuxna be lo linji cu ka'e cenba
+  let keep = view.elements[u].caretIn
   view.rowsBuilt(u, element)
   view.swapped(u, element)
   view.is_loaded[u] = true
   caretKept(keep)
+
+
+proc loaded(view: View, u: int) =
+  ## pixra le pagbu `u` gi'e basti le dacti poi basti ri
+  ##   .i le cuxna poi zvati le pagbu cu stali
+  if view.is_loaded[u]: return
+  view.swappedIn(u, view.builtAhead(u))
 
 
 proc piecesPruned(view: View, u: int) =
@@ -3678,7 +3693,7 @@ proc unitsLoaded(view: View) =
   ##   .i le stuzi be ro pagbu cu se tcidu pa roi po'o pu ro nu ciska
   ##   .i ro pagbu poi se pixra cu ponse le ni clani poi se tcidu to `unloaded` toi
   ##   .i ki'u bo le papri cu ganra ro dacti pa roi po'o ca pa pixra to `#1457D4 a` toi
-  ##   .i ca pa pixra le papri cu pixra pa pagbu po'o
+  ##   .i ca pa pixra le papri cu zbasu pa pagbu po'o gi'a jarco pa pagbu po'o
   ##   .i ti sutra pluta ca ro pixra poi pa pagbu cu denpa ca ke'a
   ##   .i le temci cu zenba ta'i le klani be lo pagbu pe lo girzu poi jibni po'o
   ##   .i le liste be lo pagbu poi darno cu cnino
@@ -3712,8 +3727,11 @@ proc unitsLoaded(view: View) =
   #   .i va'o lo drata fasnu ku le ni darno kei cu zmadu li 0
   #   .i le pagbu be le korbi poi se viska cu pamoi se pixra to `#1489D7` toi
   #   .i ki'u bo le valsi poi pa kunti lerfu cu mulno ke'a cu se pixra ca le pamoi pixra
-  let caret = unitCaret()
-  var (found, distance_least, far) = (-1, Inf, gone.len)
+  #   .i ji'a le papri cu facki le pagbu poi jibni le se viska ba le pamoi to `next` toi
+  let (caret, ahead) = (unitCaret(), view.ahead)
+  var
+    (found, distance_least, next, distance_next, far) = (-1, Inf, -1, Inf, gone.len)
+    is_ahead_wanted = false
   for c in 0..<view.chunks.len:
     if not view.is_chunk_near[c]: continue
     for u in view.unitsChunk(c):
@@ -3727,16 +3745,39 @@ proc unitsLoaded(view: View) =
         continue
       if bottom <= -height * float(SCREENS_LOADED) or top >= height * float(1 + SCREENS_LOADED):
         continue
+      if ahead.isSome and ahead.get.unit == u: is_ahead_wanted = true
       var distance = if bottom <= 0: 1 - bottom elif top >= height: 1 + top - height else: 0.0
       if distance == 0 and u == caret: distance = -1
-      if distance < distance_least: (found, distance_least) = (u, distance)
+      if distance < distance_least:
+        (next, distance_next, found, distance_least) = (found, distance_least, u, distance)
+      elif distance < distance_next: (next, distance_next) = (u, distance)
 
   # le papri cu vimcu ro pagbu poi darno gi'e pixra le pagbu poi traji lo ka jibni po'o
   if gone.len > far: view.unloaded(gone[far..^1])
   if gone.len > 0: view.shownUnits(@[])
   if found < 0: return
-  view.loaded(found)
-  view.shownUnits(@[found])
+
+  # le papri cu zbasu le dacti be pa pagbu ca pa pixra gi'e jarco ri ca le bavla'i pixra
+  #     to `#1489` toi
+  #   .i le dacti poi pu se zbasu cu se jarco va'o lo nu le pagbu cu nitcu lo nu pixra
+  #       .e lo nu le namcu `revision` cu stali
+  #   .i le papri cu zbasu le pagbu poi traji lo ka jibni ca le pixra poi jarco pa pagbu
+  #   .i ki'u bo pa nu pixra pa pagbu po'o cu fendi re pixra
+  #   .i ku'i ro pixra be lo nu muvdu le papri cu jarco pa pagbu gi'e zbasu pa drata
+  #   .i se ki'u bo le papri cu pixra pa pagbu ca ro pixra to `SCREENS_LOADED` toi
+  #   .i le se jdima cu du lo nu pa pagbu poi pa pagbu na lidne ke'a cu se pixra ba re pixra
+  #   .i ji'a le se jdima cu du lo nu pa pagbu poi traji lo ka jibni cu se pixra ba le pagbu
+  #       poi pu se zbasu
+  view.ahead = none(tuple[unit: int, element: JsObject, revision: int])
+  if is_ahead_wanted and ahead.get.revision == view.revision:
+    let shown = ahead.get.unit
+    view.swappedIn(shown, ahead.get.element)
+    view.shownUnits(@[shown])
+    let built = if found != shown: found else: next
+    if built >= 0:
+      view.ahead = some((unit: built, element: view.builtAhead(built), revision: view.revision))
+  else:
+    view.ahead = some((unit: found, element: view.builtAhead(found), revision: view.revision))
   view.raf_load = framed(Work.Loading, proc() = view.unitsLoaded)
 
 
@@ -4289,6 +4330,7 @@ proc paragraphsShown(
     if is_pending.len > 0: is_pending[j] = view.is_unit_pending[i]
   view.lookups.indexSpliced(view.model, ats, removed, counts)
   view.units = units
+  inc view.revision
   view.elements = elements
   view.heights = heights
   view.is_loaded = is_loaded
@@ -5299,6 +5341,7 @@ proc redrawnUnits(
   CURRENT = model
   view.model = model
   view.units = units
+  inc view.revision
   if view.hovered.isSome:
     view.hovered = none(Key)
     view.marked(none(Key))
