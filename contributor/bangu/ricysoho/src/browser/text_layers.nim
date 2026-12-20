@@ -4318,7 +4318,7 @@ proc paragraphsShown(
   #   .i le papri cu tcidu le stuzi be ro pagbu pu lo nu pixra ri
   #   .i ki'u bo le skami cu ganra ro dacti pa roi po'o
   #   .i le se jdima cu du lo nu le temci be le gunka cu zenba ta'i le klani be ro pagbu poi se
-  #       viska gi'e cenba le stuzi to na se merli toi
+  #       viska gi'e cenba le stuzi to se merli ne'i `PROVENANCE.md` toi
   #   .i pa nu ciska ne'i le midju be pa ju'agri cu cenba le stuzi be ro pagbu poi zvati ba ri
   let height = heightView()
   var shown: seq[int]
