@@ -3325,10 +3325,11 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
     # ro nu muvdu cu ciska ca le temci pe vo'a po'o
     for segment in moving:
       if segment.is_done: continue
-      is_busy = true
-      if at < segment.start: continue
+      if at < segment.start:
+        is_busy = true
+        continue
       let p = if segment.length > 0: clamped((at - segment.start) / segment.length, 0, 1) else: 1.0
-      if p >= 1: segment.is_done = true
+      if p >= 1: segment.is_done = true else: is_busy = true
       let
         edge = segment.source + (segment.goal - segment.source) * p.eased
         is_growing = segment.goal > segment.source
@@ -5284,15 +5285,14 @@ proc drawnPending*() =
   caretHeld(top)
 
 
-proc textWanted(): cstring =
+proc textWanted(text: cstring, caret: int): cstring =
   ## le selci'a poi le gunka cu tcidu ke'a to `#1489D7` toi
-  ##   .i va'o lo nu pa valsi cu ca'o se ciska kei ri du le ca selci'a poi pa kunti lerfu cu zvati
-  ##       le korbi ke'a
+  ##   .i va'o lo nu pa valsi cu ca'o se ciska kei ri du `text` poi pa kunti lerfu cu zvati le
+  ##       korbi `caret` ke'a
   ##   .i ki'u bo le gunka cu tcidu le selci'a pu lo nu le prenu cu ciska le kunti lerfu
   ##   .i ku'i pa drata nu mulno le valsi cu cpedu lo nu tcidu le ca selci'a to `wordClosed` toi
-  if CARET_TYPED < 0: return CURRENT.text
-  CURRENT.text.slice(0, CARET_TYPED).join(" ").join(CURRENT.text.slice(CARET_TYPED,
-      CURRENT.text.lengthUnits))
+  if caret < 0: return text
+  text.slice(0, caret).join(" ").join(text.slice(caret, text.lengthUnits))
 
 
 proc answeredAhead() =
@@ -5317,11 +5317,16 @@ proc changed(text: cstring, a: int, f = -1, is_shown = false) =
     (low, high, inserted) = diff(CURRENT.text, text)
     keep = some((a, if f < 0: a else: f, false))
   if is_shown or DRAWING.isNil or not textPatched(low, high, inserted):
-    asked(text)
+    # pa valsi poi ca'o se ciska cu stali ca lo nu le papri cu pixra ro selci'a to `#1489D7` toi
+    #   .i ki'u bo pa lerfu poi cfari pa kunti linji cu skari no valsi
+    #   .i le se jdima cu du lo nu le pamoi lerfu be ri cu pixra le se viska
+    let typed = if is_shown: -1 else: CARET_TYPED
+    asked(textWanted(text, typed))
     let
       base = modelPending()
       (low_base, high_base, inserted_base) = diff(base.text, text)
     drawn(base.shifted(low_base, high_base, inserted_base, text), keep)
+    if typed >= 0: (CARET_TYPED, IS_DRAW_PENDING) = (typed, true)
     return
   (CURRENT.text, CURRENT.is_moved) = (text, true)
   STACK.setLen 0
@@ -5329,7 +5334,7 @@ proc changed(text: cstring, a: int, f = -1, is_shown = false) =
   EDITOR.toggled("empty", text.lengthUnits == 0)
   selected(a, if f < 0: a else: f)
   IS_DRAW_PENDING = true
-  asked(textWanted())
+  asked(textWanted(CURRENT.text, CARET_TYPED))
   answeredAhead()
 
 
@@ -5382,6 +5387,7 @@ proc edited(low, high: int, inserted: cstring, kind: cstring, was: Option[(int, 
 proc history(source: var seq[Edit], goal: var seq[Edit]) =
   ## xruti pa nu cenba gi'a rapli pa nu cenba
   if source.len == 0: return
+  CARET_TYPED = -1  # pa nu xruti cu mulno le valsi poi ca'o se ciska to `#1489D8` toi
   let
     edit = source.pop
     chosen = selectionOffsets()
@@ -5699,8 +5705,12 @@ proc asked(text: cstring) =
   IS_WANTED = true
   # pa selci'a poi le gunka ca'o tcidu ke'a .a pu tcidu ke'a cu se tcidu no roi to `#1489D7` toi
   #   .i ki'u bo pa kunti lerfu poi le gunka pu tcidu ke'a cu cpedu no nu tcidu
-  if (not WORKER.isNil and text == TEXT_ASKED and (IS_BUSY or IS_JOB_PENDING)) or
-      (WORKER.isNil and ANSWER_PENDING.isSome and ANSWER_PENDING.get.text == text):
+  #   .i ku'i pa nu tcidu poi na ciska fi `NIF` cu na basti pa nu tcidu poi sarcu le tricu
+  let is_structured = IS_STRUCTURE or IS_NIF_WANTED
+  if (not WORKER.isNil and text == TEXT_ASKED and (IS_BUSY or IS_JOB_PENDING) and
+      (IS_STRUCTURED_ASKED or not is_structured)) or
+      (WORKER.isNil and ANSWER_PENDING.isSome and ANSWER_PENDING.get.text == text and
+      (ANSWER_PENDING.get.nif.lengthUnits > 0 or not is_structured)):
     IS_WANTED = false
     return
   if not WORKER.isNil:
@@ -5785,7 +5795,8 @@ proc caretWord(): Option[int] =
   ##   .i va'o lo nu le korbi cu zvati no valsi kei le valsi poi lidne le korbi cu se cuxna
   ##   .i va'o lo nu le korbi cu zvati lo bartu be le selci'a kei le stuzi `CARET_KEPT` cu se pilno
   ##   .i dunda no da va'o lo nu le selci'a cu vasru no valsi .a lo nu le korbi pu zvati no stuzi
-  drawnPending()
+  ##   .i pa valsi poi ca'o se ciska cu pixra no da to `#1489D7` toi
+  if CARET_TYPED < 0: drawnPending()
   let
     chosen = selectionOffsets()
     at = if chosen.isSome: chosen.get[1] else: CARET_KEPT
@@ -6944,7 +6955,7 @@ proc wiredEditor() =
       # pa nu muvdu le korbi fi lo bartu be le valsi poi ca'o se ciska cu mulno ri to `#1489D7` toi
       if CARET_TYPED >= 0 and (chosen.isNone or chosen.get[0] != CARET_TYPED or
           chosen.get[1] != CARET_TYPED): wordClosed()
-      if IS_STRUCTURE and DOCUMENT_PAGE.activeElement == EDITOR: structured())
+      if IS_STRUCTURE and DOCUMENT_PAGE.activeElement == EDITOR and CARET_TYPED < 0: structured())
   DOCUMENT_PAGE.listened("click", Work.Pointing, proc(event: JsObject) =
     # pa nu samcu'a ne'i le ctuca .a le stedu be le papri .a le tricu .a le liste be lo se zukte
     #     cu na vimcu le cuxna
