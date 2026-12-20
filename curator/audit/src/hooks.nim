@@ -425,6 +425,8 @@ const  #  TODO: Document.
   MARK_CHECK* = "koch-check"
     ## Name file in git dir where `koch check` writes tree hash it passed on.
     ##   `pre-push` reads it, and `pathMark` places it.
+  SUBCOMMANDS_COMMIT = ["am", "cherry-pick", "commit", "merge", "pull", "rebase", "revert"]
+    ## List git subcommands that make commit, so stop reads checkout they act in.
   WORD_ROLE = "Role:"  ## Spell word after bold marker in sign-off role line.
   LINE_RULE* = "The skill /rule records this ruling before you act on it."
     ## Spell line `prompt` adds where message of Architect rules on decision.
@@ -2858,12 +2860,14 @@ func checkPush*(recorded, tree_pushed: string): seq[Finding] =
 
 
 func checkWorkUnchecked*(
-  checkout: string; is_dirty: bool; tree, tree_main, mark: string
+  checkout: string; is_dirty, is_merged: bool; tree, mark: string
 ): seq[Finding] =
   ## Report checkout that turn wrote and leaves with work `koch check` did not pass (#1540).
   ##   Edit not committed is such work, since `koch check` marks clean tree alone.
-  ##   Commit is such work where its tree differs from mark, and from tree of `main`.
-  ##     Tree of `main` holds no work of turn, so detached checkout of root curator passes.
+  ##     File git does not ignore counts, though turn wrote none, as mark refuses it too.
+  ##   Commit is such work where its tree differs from mark, and `main` holds no HEAD of it.
+  ##     `koch check` marks no detached HEAD, so detached checkout of root curator passes at any
+  ##         commit of `main`, `is_merged`.
   if is_dirty:
     return @[finding(
       "",
@@ -2873,7 +2877,7 @@ func checkWorkUnchecked*(
         "`.",
       help = "commit it and run `nim r koch check` there, or discard it",
     )]
-  if tree.strip.len == 0 or tree.strip in [mark.strip, tree_main.strip]: return
+  if is_merged or tree.strip.len == 0 or tree.strip == mark.strip: return
   @[finding(
     "",
     0,
@@ -2885,41 +2889,49 @@ func checkWorkUnchecked*(
 
 proc findingsUnchecked*(root: string; calls: openArray[Call]): seq[Finding] =
   ## Report each checkout turn wrote that it leaves with work `koch check` did not pass (#1540).
-  ##   Turn writes checkout through write tool, or through `git commit` in Bash.
+  ##   Turn writes checkout through write tool, or through git command that makes commit.
   ##     Write outside every checkout of this repository is no write of it (`fileWritten`).
+  ##     Bash call counts though it failed, since `commit && check` fails where check fails.
   ##   Mark is tree `koch check` passed last there, as `pre-push` reads it (`pathMark`).
   ##   Failure of git blocks nothing, since stop holds act and never guesses at it.
   ##   Cost: write through shell, as `>` or `sed -i`, goes unread, unless turn commits there.
-  ##   Cost: `git commit` with no `-C` or `cd` reads as commit in root, since call keeps no cwd.
+  ##   Cost: git with no `-C` or `cd`, or in subshell, reads as git in root.
+  ##     Call keeps no directory it ran in.
+
+  proc field(checkout: string; arguments: openArray[string]): string =
+    ## Read output of git in checkout; empty where git fails.
+    try: fieldsGit(checkout, arguments).join.strip
+    except IOError: ""
+
   var checkouts: seq[string]
   for call in calls:
-    if call.is_failed: continue
     var checkout = none(string)
-    if call.name in TOOLS_EDIT and call.path.len > 0:
+    if call.name in TOOLS_EDIT and call.path.len > 0 and not call.is_failed:
       let written = fileWritten(root, root, %*{"file_path": call.path})
       if written.isSome: checkout = some(written.get.checkout)
     elif call.name == "Bash" and
-        call.command.commandsGit.anyIt(it.len > 0 and it[0] == "commit"):
+        call.command.commandsGit.anyIt(it.len > 0 and it[0] in SUBCOMMANDS_COMMIT):
       checkout = checkoutAt(root, directoryCommand(call.command, root))
     if checkout.isSome and checkout.get notin checkouts: checkouts.add checkout.get
 
-  # Read state of each checkout against its mark.
+  # Read state of each checkout against its mark, and against `main`.
   for checkout in checkouts:
-    template field(arguments: openArray[string]): string =
-      try: fieldsGit(checkout, arguments).join.strip
-      except IOError: ""
+    let directory_git = checkout.field(["rev-parse", "--git-dir"])
+    if directory_git.len == 0: continue
     let
-      is_dirty = field(["status", "--porcelain"]).len > 0
-      directory_git = field(["rev-parse", "--git-dir"])
       mark =
         try: readFile(pathMark(checkout, directory_git))
         except IOError: ""
-    if directory_git.len == 0: continue
+      is_merged =
+        try:
+          discard fieldsGit(checkout, ["merge-base", "--is-ancestor", "HEAD", "origin/" & MAIN])
+          true
+        except IOError: false
     result.add checkWorkUnchecked(
       checkout,
-      is_dirty,
-      field(["rev-parse", "HEAD^{tree}"]),
-      field(["rev-parse", "origin/" & MAIN & "^{tree}"]),
+      checkout.field(["status", "--porcelain"]).len > 0,
+      is_merged,
+      checkout.field(["rev-parse", "HEAD^{tree}"]),
       mark,
     )
 
