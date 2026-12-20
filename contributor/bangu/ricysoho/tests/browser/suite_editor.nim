@@ -321,9 +321,14 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i le pagbu be le korbi cu se pixra pa moi va'o lo nu ri pamoi le pagbu poi se viska
   UNITS_SPACE = 0
     ## lo traji klani be lo pagbu poi pa kunti lerfu cu pixra ke'a ca le gunka be vo'a
-    ##   .i le pagbu be le valsi cu se pixra ca le bavla'i pixra to `FRAMES_SPACE` .e `#1489` toi
+    ##   .i le pagbu be le valsi cu se zbasu ca le bavla'i pixra gi'e se jarco ca pa ba pixra
+    ##       to `FRAMES_SPACE` .e `#1489` toi
     ##   .i ro drata pagbu cu jgari le pu pixra be vo'a ze'a lo nu vo'a se pixra
     ##   .i le papri cu pixra pa ri po'o ca ro pixra
+  LAYOUTS_SHOWN = 1
+    ## lo traji klani be lo nu ganra le se ciska ca le pixra poi jarco le pagbu be le valsi
+    ##   .i le papri cu ganra ba lo nu basti le pagbu ki'u le korbi .e le linji to `caretKept` toi
+    ##   .i le papri cu tcidu le stuzi be le tanxe pu lo nu ciska le linji to `namedUnits` toi
   TEXT_SPLIT_BEFORE = "mi djica lo nu"
     ## le pamoi pagbu be pa jufra poi pa nu ciska zo .i ba ri cu fendi ke'a
   TEXT_SPLIT_AFTER = " do klama lo zarci .i mi klama le zarci"
@@ -759,6 +764,18 @@ proc layoutsWatched() {.importjs: "(function() { var w = window.layoutsHeld; if 
 proc layoutsCounted(): int {.importjs:
   "(function() { var w = window.layoutsHeld; w.on = false; return w.count; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo nu ganra
+proc tokenReadsWatched() {.importjs: "(function() { var w = window.tokenReads; if (!w) { " &
+  "w = window.tokenReads = { on: false, counts: new Map() }; " &
+  "var f = Element.prototype.getBoundingClientRect; " &
+  "Element.prototype.getBoundingClientRect = function() { " &
+  "if (w.on && this.classList.contains('tk')) w.counts.set(this, (w.counts.get(this) || 0) + 1); " &
+  "return f.apply(this, arguments); }; } w.on = true; w.counts = new Map(); })()".}
+  ## cfari lo nu kancu ro nu tcidu le stuzi be pa dacti pe `.tk`
+proc tokenReadsCounted(): seq[int] {.importjs: "(function() { var w = window.tokenReads; " &
+  "w.on = false; var most = 0; w.counts.forEach(function(n) { if (n > most) most = n; }); " &
+  "return [w.counts.size, most]; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani be lo dacti pe `.tk` .e le traji klani be lo nu tcidu
+  ##     pa ri
 proc unitsWatched() {.importjs: "(function() { var w = window.unitsHeld = { counts: {} }; " &
   "var key = function(n) { var h = n.querySelector('[data-s]'); " &
   "return h ? h.dataset.s : null; }; " &
@@ -4009,6 +4026,35 @@ proc runSuite() {.async.} =
     await settled()
     ended "Space draws no unit in its own task, builds unit of its word in next frame and " &
         "shows it in frame after, and each unit keeps its old drawing until its turn"
+
+  # le pixra poi jarco le pagbu be le valsi cu ganra le se ciska pa roi po'o to `#1489` toi
+  #   .i le papri cu tcidu le stuzi be ro dacti pe `.tk` pa roi po'o
+  #   .i ji'a le papri cu tcidu le stuzi be le tanxe pu lo nu ciska le linji
+  #   .i ki'u bo pa nu ganra po'o cu lidne lo nu le skami cu pixra
+  if is_refused:
+    report "  [SKIPPED] Frame that shows unit of word lays out page once, and reads position " &
+        "of each token once: page without worker draws whole read at once"
+  else:
+    block:
+      await loadsStilled()
+      for letter in WORD_TYPED: editor.inputted("insertText", cstring($letter))
+      for k in 0..<WAIT_MOST:
+        if k >= FRAMES_STILL and not isAsking(): break
+        await nextFrame()
+      editor.inputted("insertText", " ")
+      await nextFrame()
+      layoutsWatched()
+      tokenReadsWatched()
+      await nextFrame()
+      let (layouts, reads) = (layoutsCounted(), tokenReadsCounted())
+      expectThat reads[0] > 0, "frame after build reads tokens of unit that it shows; got `" &
+          $reads[0] & "` tokens"
+      expectThat layouts <= LAYOUTS_SHOWN, "frame that shows unit lays out page at most `" &
+          $LAYOUTS_SHOWN & "` times before paint; got `" & $layouts & "`"
+      expectThat reads[1] == 1, "frame that shows unit reads position of each token once; " &
+          "got `" & $reads[1] & "` reads of one token"
+    await settled()
+    ended "Frame that shows unit of word lays out page once, and reads position of each token once"
 
   # pa kunti lerfu cu stali le pixra be ro drata pagbu poi le valsi .e le linji be ke'a na cenba
   #     to `#1489` toi
