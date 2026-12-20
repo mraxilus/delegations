@@ -132,7 +132,7 @@ transcript of its thread, and never ask a delegate to send it to you.
 
 ## After the brief
 
-After the brief, you send a delegate nothing in chat, with five exceptions. Each one rests on
+After the brief, you send a delegate nothing in chat, with six exceptions. Each one rests on
 the words of the Architect, and never on your own judgement.
 
 - **The Architect let you stop or redirect that delegate.** Act inside what the Architect said,
@@ -151,6 +151,8 @@ the words of the Architect, and never on your own judgement.
 - **Threads asks you to move an idle contributor delegate.** Ask it in chat to hand over, and
   point at the comment on its brief issue that asks the same. The Architect ruled the move, so it
   needs no other leave.
+- **A card or a block fails its form.** Ask the delegate to run `/refresh` and give it again
+  (Combine without hiding).
 
 Before you send an instruction, post it as a comment on the issue of the brief. Say in your own
 words what the Architect allowed, with the time. Then send the delegate the instruction in chat,
@@ -464,6 +466,10 @@ its delegate. A ➖ row goes to an ℹ️ row of its delegate, with each carried
 
 - **Keep the words of the delegate.** Never reword a question, an option or a consequence, and
   give each card and each block whole.
+- **Check the form of each card and block before you relay it.** `GUIDE.md`, A decision and The
+  sign-off, gives each form. Where the form fails, relay nothing of that item. Ask its delegate
+  to run `/refresh` and give the item again, and tell the Architect which item waits, and why.
+  The Architect ruled this check, so the request needs no other leave.
 - **Combine only the same question.** Where two delegates ask the same question, send one card.
   Name both sources, and quote both wordings where they differ. Its class becomes `blocks`
   with both role strings, so it moves up the queue.
