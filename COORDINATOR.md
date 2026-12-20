@@ -463,6 +463,7 @@ Record each answer to a card as `Record a ruling` says.
 Your role string is `coordinator`, and your clone rests on the local branch `coordinator`. The hooks
 know you by that branch (Hooks). It takes no commit and no push, because you make neither. Where
 your clone lacks it, as in a new container, make it with `git switch -c coordinator origin/main`.
+Where your clone holds it but stands on another branch, run `git switch coordinator`.
 Bring it up to `origin/main` with `git fetch origin main`, then `git merge --ff-only origin/main`.
 
 Open every issue and comment with `**Role:** coordinator`. Label a brief issue with the role string

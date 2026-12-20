@@ -59,7 +59,7 @@ _Avoid_: developer, worker, author
 **Coordinator**:
 The role that starts delegates, relays the rulings of the Architect to them, and
 presents to the Architect what waits on them. It decides nothing, rests on the branch
-`coordinator` with no commit, and writes no file. At most one root coordinator works at a
+`coordinator`, which takes no commit, and writes no file. At most one root coordinator works at a
 time, beside any coordinator of an effort that spans several contributor projects.
 _Avoid_: dispatcher, orchestrator, manager, lead
 
