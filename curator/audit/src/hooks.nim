@@ -295,8 +295,7 @@ type  #  TODO: Document.
       ## Tell whether word holds `$` or backtick outside single quotes, which shell expands.
 
   Request* = object
-    ## Define one `gh api` request of shell text, or post of `gh issue` or `gh pr`, as `bash` reads
-    ##     it.
+    ## Define one `gh api` request, or post of `gh issue` or `gh pr`, as `bash` hook reads it.
     endpoint*: string  ## Hold path as written, such as `repos/o/r/issues/7/comments`.
     action*: string  ## Hold method, uppercase, such as `POST`; `method` is Nim keyword.
     tool*: string  ## Name GitHub tool whose rules request shares; empty where none.
