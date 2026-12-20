@@ -3689,16 +3689,23 @@ the one that its `-C` or a `cd` before it names, else the working directory of t
   repository keeps its own branch, and a hook holds this repository alone. A directory in no
   repository, or a failure of git, reads as the primary checkout, so a failure still holds the
   rule inside it.
-- The words of a command split as the shell splits them (`wordsShell`), so quoted text and the
-  text of a heredoc run no git. Git runs by name or by path, as `/usr/bin/git`. The script of
-  `sh -c`, or of another shell of `SHELLS`, reads as shell text of its own. `commandsGit` and
-  `directoryCommand` read so for each role, since one reader serves each hook that reads git.
+- The words of a command split as the shell splits them (`wordsShell`), so quoted text runs no
+  git. Git runs by name or by path, as `/usr/bin/git`. The script of `sh -c`, or of another shell
+  of `SHELLS`, reads as shell text of its own. `commandsGit` and `directoryCommand` read so for
+  each role, since one reader serves each hook that reads git.
+- A shell also runs text that it reads from its input or from other words. So the body of a
+  heredoc reads as a script where a shell stands on the line that opens it, as `cat <<EOF | sh`.
+  The words of `eval` and `watch` read as a script, and so does the word after `-c` of `su`.
+  The text of a heredoc that no shell reads runs no git.
 - Cost: a word `git` after a command that runs nothing, as in `echo git push`, reads as git, so a
-  refusal errs on the safe side. A long flag of a shell, as `--rcfile`, ends the read of its flags,
-  so a script after it is unread.
+  refusal errs on the safe side. So does a heredoc that a script reads, as in `bash x.sh <<EOF`.
+  A long flag of a shell, as `--rcfile`, ends the read of its flags, so a script after it is
+  unread.
 - Verified by `suites/test_hooks.nim`: git by name and by path, and the script of each shell and
   flag. It holds a nested script, and quoted text and a heredoc that name git. It holds `-C` and
   `cd` in a script, and a commit message that names `git push --force`, which reads as no push.
+  It holds a forced push in a heredoc that a shell reads, under `eval`, `su` and `watch`, and
+  after `bash -o pipefail`.
 - Verified by `suites/test_tree.nim`, for the commit in a scratch repository of #380 as found.
   The suite also holds the root, a subdirectory, a path not yet written, a worktree and a
   directory in no repository. Fake inputs to the built koch use a detached checkout as the
