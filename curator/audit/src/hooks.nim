@@ -374,6 +374,22 @@ const  #  TODO: Document.
     ## Name role string no branch names: coordinator opens issues and comments, and no pull request.
   SHELLS = ["bash", "dash", "ksh", "sh", "zsh"]
     ## Name shells whose script of `-c` hook reads as shell text, for git it runs.
+  VERBS_GH_COORDINATOR = [
+    ("auth", @["status"]),
+    ("browse", @["*"]),
+    ("issue", @["comment", "create", "edit", "list", "ls", "reopen", "status", "view"]),
+    ("label", @["list"]),
+    ("pr", @["checks", "comment", "diff", "edit", "list", "ls", "review", "status", "view"]),
+    ("release", @["list", "view"]),
+    ("repo", @["list", "view"]),
+    ("run", @["list", "view", "watch"]),
+    ("search", @["*"]),
+    ("status", @["*"]),
+    ("workflow", @["list", "view"]),
+  ]
+    ## List verbs of each noun of `gh` that coordinator runs; `*` takes each verb.
+    ##   Closed list, so verb that writes and no list names is refused.
+    ##   `gh api` reads by `checkRequestCoordinator`, its own closed list.
   SUBCOMMANDS_READ = [
     "blame", "cat-file", "check-attr", "check-ignore", "cherry", "count-objects", "describe",
     "diff", "diff-files", "diff-index", "diff-tree", "for-each-ref", "grep", "help", "log",
@@ -1635,11 +1651,22 @@ func refusalLabelsReplaced(got: string): Finding =
   )
 
 
+func refusalWritesGh(got: string): Finding =
+  ## Construct refusal of write on GitHub outside issues, their comments and labels.
+  refusalCoordinator(
+    "writes on GitHub only issues, their comments and labels (COORDINATOR.md, What you may do)",
+    got,
+    help = "delegate whose scope holds change makes it",
+  )
+
+
 func checkRequestCoordinator(
   request: Request; state: string; labels: openArray[string]
 ): seq[Finding] =
   ## Report `gh api` request of coordinator that opens pull request, merges, closes or relabels.
   ##   Read from segment `issues` or `pulls` on, as `tool` reads it.
+  ##   Request that writes outside `issues` of one repository is refused, by closed list.
+  ##     That holds `graphql` too, so query of it is refused; cost, as REST reads each item.
   ##   PUT on `pulls/N/ccr/auto_merge` merges once checks pass, through route of Claude Code.
   ##   `state` and `labels` come from fields, or from `--input` JSON that `checkPostsCoordinator`
   ##       reads.
@@ -1647,14 +1674,13 @@ func checkRequestCoordinator(
     parts = request.endpoint.split('?')[0].strip(chars = {'/'}).split('/')
     at = parts.find("repos")
     got = request.action & " " & request.endpoint
-  if at < 0: return
   var rest: seq[string]
-  for k in at + 1 ..< parts.len:
+  for k in at + 1 ..< (if at < 0: 0 else: parts.len):
     if parts[k] in ["issues", "pulls"]:
       rest = parts[k .. ^1]
       break
-  if rest.len == 0: return
-  if rest == @["pulls"] and request.action == "POST":
+  if rest.len == 0: discard
+  elif rest == @["pulls"] and request.action == "POST":
     result.add refusalCoordinator("opens no pull request (COORDINATOR.md, What you may do)", got)
   elif rest.len == 3 and rest[0] == "pulls" and rest[2] == "merge":
     result.add refusalCoordinator("merges nothing (COORDINATOR.md, What you may do)", got)
@@ -1677,15 +1703,36 @@ func checkRequestCoordinator(
   elif rest.len == 4 and rest[0] == "issues" and rest[2] == "labels" and request.action == "DELETE":
     result.add checkLabelsCoordinator([], [rest[3].decodeUrl], got)
 
+  # Refuse each other write outside issues, by closed list; DELETE of auto-merge stops merge.
+  let is_unmerging = rest.len == 4 and rest[2 .. 3] == @["ccr", "auto_merge"] and
+    request.action == "DELETE"
+  if result.len == 0 and request.action != "GET" and (rest.len == 0 or rest[0] != "issues") and
+      not is_unmerging:
+    result.add refusalWritesGh(got)
+
 
 func checkGhCoordinator(words: openArray[Word]): seq[Finding] =
-  ## Report `gh pr` or `gh issue` command of coordinator that opens, merges, closes or relabels.
+  ## Report `gh` command of coordinator that opens, merges, closes, relabels or writes otherwise.
   ##   Words open with `gh`, then noun and verb; each flag of label takes value as next word or
   ##       after `=`, split on comma, as `gh` reads it.
-  if words.len < 3 or words[1].text notin ["pr", "issue"]: return
+  ##   Flag of repository, `-R` or `--repo`, is dropped wherever it stands, as before noun.
+  ##   Verb no list of `VERBS_GH_COORDINATOR` names is refused; so is review that approves.
+  var (bare, i) = (newSeq[Word](), 0)
+  while i < words.len:
+    let text = words[i].text
+    if text in ["-R", "--repo"]: i += 2
+    elif text.startsWith("--repo="): inc i
+    else:
+      bare.add words[i]
+      inc i
+  if bare.len < 2 or bare[1].text == "api": return
   let
-    (noun, verb) = (words[1].text, words[2].text)
+    (noun, verb) = (bare[1].text, if bare.len > 2: bare[2].text else: "")
     got = "gh " & noun & " " & verb
+    verbs = VERBS_GH_COORDINATOR.filterIt(it[0] == noun).mapIt(it[1]).concat
+    is_listed = "*" in verbs or verb in verbs
+    is_approving = noun == "pr" and verb == "review" and
+      bare.anyIt(it.text in ["--approve", "-a", "--request-changes", "-r"])
   if noun == "pr" and verb == "create":
     result.add refusalCoordinator("opens no pull request (COORDINATOR.md, What you may do)", got)
   elif noun == "pr" and verb == "merge":
@@ -1696,19 +1743,21 @@ func checkGhCoordinator(words: openArray[Word]): seq[Finding] =
         "What you may do)",
       got,
     )
+  elif not is_listed or is_approving:
+    result.add refusalWritesGh(got)
   elif verb == "edit":
     var
       (added, removed) = (newSeq[string](), newSeq[string]())
-      i = 3  # Word read next, past `gh`, noun and verb.
-    while i < words.len:
-      var (flag, value) = (words[i].text, "")
+      k = 3  # Word read next, past `gh`, noun and verb.
+    while k < bare.len:
+      var (flag, value) = (bare[k].text, "")
       if '=' in flag: (flag, value) = (flag.split('=', 1)[0], flag.split('=', 1)[1])
-      elif flag in ["--add-label", "--remove-label"] and i + 1 < words.len:
-        inc i
-        value = words[i].text
+      elif flag in ["--add-label", "--remove-label"] and k + 1 < bare.len:
+        inc k
+        value = bare[k].text
       if flag == "--add-label": added.add value.split(',')
       elif flag == "--remove-label": removed.add value.split(',')
-      inc i
+      inc k
     result.add checkLabelsCoordinator(added, removed, got)
 
 
