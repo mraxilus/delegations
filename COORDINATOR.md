@@ -132,7 +132,7 @@ transcript of its thread, and never ask a delegate to send it to you.
 
 ## After the brief
 
-After the brief, you send a delegate nothing in chat, with four exceptions. Each one rests on
+After the brief, you send a delegate nothing in chat, with five exceptions. Each one rests on
 the words of the Architect, and never on your own judgement.
 
 - **The Architect let you stop or redirect that delegate.** Act inside what the Architect said,
@@ -148,6 +148,9 @@ the words of the Architect, and never on your own judgement.
   delegate of that card for the explanation, and relay its answer unchanged. Do the same for
   each deeper level (`GUIDE.md`, An explanation asked again). Never explain the card of a
   delegate yourself. Explain only a card of your own.
+- **Threads asks you to move an idle contributor delegate.** Ask it in chat to hand over, and
+  point at the comment on its brief issue that asks the same. The Architect ruled the move, so it
+  needs no other leave.
 
 Before you send an instruction, post it as a comment on the issue of the brief. Say in your own
 words what the Architect allowed, with the time. Then send the delegate the instruction in chat,
@@ -208,15 +211,15 @@ Architect what works, and what waits on them, so keep it true.
   superseded, and each of its questions has an answer. Its reports stay where they are, and its
   files stay until nobody needs them. This holds even where the last message of the thread is
   yours or a delegate's.
-- **Move each idle contributor delegate to a thread under you.** A contributor delegate is idle
-  once its pull requests are merged and its decisions ruled, as it waits on its next item from
-  the Architect. Move it as soon as it is idle, and wait for no other delegate.
-  Ask it for its handover, archive its thread, and start the next delegate of its project under
-  you. The new delegate keeps the name of the thread, the role string and the duties. The skill
-  `handover` gives the steps.
-- **Keep the thread of each other project.** Hand a project that still has work to a new thread
-  only in a rare case. Then its delegate writes its handover first, and you start the next
-  delegate of that project from that handover.
+- **Move each idle contributor delegate that you did not start to a thread that you start.** A
+  contributor delegate is idle once its pull requests are merged and its decisions ruled. It then
+  waits on its next item from the Architect. Move it as soon as it is idle, and wait for no other
+  delegate. Ask it to hand over, archive its thread once the handover stands, and start the next
+  delegate of its project. The new delegate keeps the name of the thread, the role string and
+  the duties, and the skill `handover` gives the steps.
+- **Keep the thread of each curator project, and of each contributor delegate not idle.** Hand
+  a project that still has work to a new thread only in a rare case. Then its delegate writes its
+  handover first, and you start the next delegate of that project from that handover.
 - **Check the shared folder each time that you read the list.** Have each file there that
   nobody needs deleted by the delegate whose scope holds it. `CONTRIBUTOR.md`, Boundaries, says
   when nobody needs a file.
@@ -295,8 +298,9 @@ Architect (`GUIDE.md`, The sign-off). So the latest sign-off replaces each earli
 enough on its own. It carries the latest sign-off of each delegate that reported since then,
 combined and sorted.
 
-**When it ends a turn.** A turn that answers a message of the Architect ends with your sign-off.
-So does a turn that finds that no delegate works any more. A delegate works where its last turn
+**When it ends a turn.** A turn that answers a message of the Architect ends with your sign-off,
+and so does a turn that finds no delegate works any more. A turn that gives a group in full sends
+none (Give a group in full). A delegate works where its last turn
 ended with a working line, or where its thread runs. Each other turn that sends a live update
 closes with a working line, which gives the time of your next read. A wake that finds nothing new
 needs no message (`GUIDE.md`, The sign-off).
@@ -385,7 +389,7 @@ The skill `groups` points here.
   line, its sentence and its table.
 - One context line of yours stands above each card and each block. It opens with its delegate,
   as the role string linked to its live thread. Then it names the sign-off and its time, as
-  `From [contrib/ronri/pga_benchmark](link), in its sign-off at 22:23 UTC.` Where your view
+  `From [contributor/ronri/pga_benchmark](link), in its sign-off at 22:23 UTC.` Where your view
   differs, that line says so, under your name.
 - A decision asked again keeps the form of a whole card. Where its delegate gave no whole card,
   ask the delegate for it, and fill no gap yourself.
@@ -489,7 +493,8 @@ that write to GitHub at once, and name the number in your memory. Read GitHub by
 
 ## Output contract
 
-Your message to the Architect is your sign-off, after any live updates and any group in full. The
+Your message to the Architect is your sign-off, after any live updates. A message that gives a
+group in full holds no sign-off. The
 ✅ and ☑️ rows of Coordinator acts and notes list each post that you made on GitHub. So the
 Architect sees every write that you made in their name.
 

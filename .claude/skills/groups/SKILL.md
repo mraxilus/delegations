@@ -1,6 +1,6 @@
 ---
 name: groups
-description: For the coordinator alone, give the next group that waits, or each group, in full
+description: For the coordinator alone, give the first group in queue order, or each group, in full
 when_to_use: The Architect asks the coordinator for the next group, for all groups, or picks a group
 argument-hint: "[all | <group number>]"
 ---
