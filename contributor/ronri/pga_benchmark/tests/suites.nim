@@ -4166,9 +4166,10 @@ suiteInProc "Internal: Proposal list":
     check shownBy(bands, "p5").filterIt(it.startsWith(" v\"") and
         "p4 p5" in linksPiece(it)).mapIt(linksPiece(it)) == @[@["p3 p5", "p4 p5"]]
       # P05 draws both links of layer 1, so they join on its trunk, as #1481D6 rules.
-    check overview.count("<i class=\"hop\"") == 1 and
-        "<i class=\"hop\" data-hop=\"p5\" style=\"left: calc(100% - 20px);" in bands
-      # one crossing is left, at right, where runs of P01 and P02 interleave, so no lane parts them
+    check overview.count("<i class=\"hop\"") == 0 and
+        "for=\"pick-p2\" title=\"P02: Title 2\" data-near=\"p2 p4 p5 p6 p7\" data-needed-by=\"p4 " &
+        "p5 p6 p7\" data-blocked-by=\"\" style=\"top: calc(36px + 0 * var(--step-y))\"" in bands
+      # bands stand P02 over P01, so runs of P01 and P02 no longer interleave (#1481D10)
 
 
   test "trunk of card and bus of base never stand on one line that one selection shows":
@@ -4260,17 +4261,85 @@ suiteInProc "Internal: Proposal list":
   test "crossing takes gap where no link shown turns, for each selection that shows both":
     let
       overview = htmlLayers(
-        @[listed(1), listed(2), listed(3, bases = @[1]), listed(4, bases = @[2]),
-          listed(5, bases = @[3, 4])],
+        @[listed(1), listed(2), listed(3, bases = @[2]), listed(4, bases = @[1, 3]),
+          listed(5, bases = @[1, 2, 3]), listed(6, bases = @[3, 4, 5])],
         urls,
       )
       bands = overview[overview.find("<div class=\"layers-bands\"")..^1]
-    check overview.count("<i class=\"hop\"") == 1
-    check "<i class=\"hop\" data-hop=\"p5\" style=\"left: calc(100% - 20px); top: calc(84px + " &
-        "2 * var(--step-y) + 16px)\"></i>" in bands
-      # P01 enters P03 across lane of P02 at right, which chain of P05 alone draws, by #1481D5.
-    check "body:has(#pick-p5:checked) .layers [data-hop~=\"p5\"]{display:block}" in overview
+    check overview.count("<i class=\"hop\"") == 2  # one crossing in each layout, in any order
+    check "<i class=\"hop\" data-hop=\"p6\" style=\"left: calc(100% - 20px); top: calc(144px + " &
+        "3 * var(--step-y) + 16px)\"></i>" in bands
+      # Buses of P01 and P03 at right both serve P04 and P05, which chain of P06 alone draws there.
+      # So line into P04 from outer bus crosses inner one, by #1481D5.
+    check "body:has(#pick-p6:checked) .layers [data-hop~=\"p6\"]{display:block}" in overview
       # gap shows with selection that draws both links
+
+
+  test "each layer orders its cards to cross fewest lines, and keeps number order on tie":
+    # Case: on Proposals page (#1481), number order crossed line of P12 into P10 over line of P14
+    #   into P04, at 1280 px. Architect chose in #1481D10 that layers order cards to cross fewest.
+    func place(overview, name: string): string =
+      ## Read column and row of card of proposal, in columns.
+      let
+        at = overview.find("<label class=\"node\" for=\"pick-" & name & "\"")
+        start = overview.find("style=\"", at) + "style=\"".len
+      overview[start..<overview.find('"', start)]
+
+    let
+      crossing = htmlLayers(
+        @[listed(1), listed(2), listed(3, bases = @[2]), listed(4, bases = @[1]),
+          listed(5, bases = @[3, 4])],
+        urls,
+      )
+      plain = htmlLayers(chain, urls)
+      swapping = htmlLayers(
+        @[listed(1), listed(2), listed(3, bases = @[1]), listed(4, bases = @[1, 2]), listed(5),
+          listed(6, bases = @[1, 4, 5])],
+        urls,
+      )
+    check crossing.count("<i class=\"hop\"") == 0
+      # number order crosses line of P02 into P03 over line of P01 into P04, in columns
+    check place(crossing, "p2") == "--column: 0; --row: 0" and
+        place(crossing, "p1") == "--column: 0; --row: 1"
+      # first layer tried first leaves number order, since it uncrosses both lines
+    check place(crossing, "p3") == "--column: 1; --row: 0"  # second layer then keeps number order
+    check "for=\"pick-p1\" title=\"P01: Title 1\" data-near=\"p1 p4 p5\" " &
+        "data-needed-by=\"p4 p5\" data-blocked-by=\"\" style=\"top: calc(36px + 0 * " &
+        "var(--step-y))\"" in crossing
+      # number order crosses nothing in bands, so bands keep it, apart from columns
+    check place(plain, "p5") == "--column: 0; --row: 1"  # nothing crosses, so number order stays
+    check swapping[0..<swapping.find("<div class=\"layers-bands\"")].count("<i class=\"hop\"") == 0
+    check place(swapping, "p5") == "--column: 0; --row: 0" and
+        place(swapping, "p2") == "--column: 0; --row: 1"
+      # of orders that cross nothing, swap of P01 and P05 moves fewest cards, so P02 keeps row
+
+
+  test "turns over two layers clear crossing that turns over one leave, and twins keep order":
+    # Case: undecided proposals of this project on 2026-12-18, without decided P02 and P06.
+    #   Turns over one layer leave one crossing in columns, and turns over two clear it.
+    func styleCard(overview, name: string, start: int): string =
+      ## Read style of card of proposal, in layout that opens at `start`.
+      let at = overview.find("style=\"", overview.find("for=\"pick-" & name & "\"", start))
+      overview[at + "style=\"".len..<overview.find('"', at + "style=\"".len)]
+
+    let
+      overview = htmlLayers(
+        @[listed(1, bases = @[12]), listed(3, bases = @[1, 4, 8, 12]), listed(4, bases = @[14]),
+          listed(5), listed(7, bases = @[4]), listed(8, bases = @[1, 4]), listed(9, bases = @[4]),
+          listed(10, bases = @[4, 12]), listed(11, bases = @[4]), listed(12),
+          listed(13, bases = @[4]), listed(14), listed(15, bases = @[7]), listed(16, bases = @[7])],
+        urls,
+      )
+      bands = overview.find("<div class=\"layers-bands\"")
+    check overview[0..<bands].count("<i class=\"hop\"") == 0
+      # turns over one layer leave hop in columns, so turns over two clear it
+    check overview[bands..^1].count("<i class=\"hop\"") == 0
+    check ["p9", "p11", "p13"].mapIt(styleCard(overview, it, 0)) ==
+        @["--column: 2; --row: 2", "--column: 2; --row: 4", "--column: 2; --row: 5"]
+      # twins P09, P11 and P13 share bases and dependents, so keep number order as layer turns
+    check ["p9", "p11", "p13"].mapIt(styleCard(overview, it, bands)) ==
+        @["top: calc(132px + 7 * var(--step-y))", "top: calc(132px + 9 * var(--step-y))",
+          "top: calc(132px + 10 * var(--step-y))"]  # same in bands, apart from columns
 
 
   test "bands draw chain of selection on sides by hops: own and odd at left, even at right":

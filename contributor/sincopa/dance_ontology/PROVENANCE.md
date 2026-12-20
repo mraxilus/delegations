@@ -3109,9 +3109,10 @@ browser. That default is a font family of the system too, so `koch drive` finds 
 
 Verified by `suites/test_render.nim`, which holds each page inside the skeleton of the host, and the
 skeleton to no font family. Verified by `nim r koch drive contributor/sincopa/dance_ontology` on
-2026-10-23, in Chromium 153 (revision 1243) under Playwright 1.63.0. It gave no finding. No page
-that `pages` wrote draws a character from a font face of the system, and every font face loaded.
-Each of the five numerals of the control page was in `found.json`, at the element that holds it.
+2026-12-19, in Chrome Headless Shell 161.0.8219.4 (revision 1260) under Playwright 1.66.1. It gave
+no finding. No page that `pages` wrote draws a character from a font face of the system, and every
+font face loaded. Each of the five numerals of the control page was in `found.json`, at the element
+that holds it.
 
 Two breaks, each made by hand on 2026-10-23 and then reverted, show that the check sees. With the
 read of `placeholder` taken out of the collector, `koch drive` fails, and names `U+4E8C` in the
@@ -3134,16 +3135,33 @@ measured by hand on 2026-10-23.
 Cost: the time that `drive` takes over the kept pages is unmeasured.
 
 **`package-lock.json` pins the node tools, and git ignores their checkout.** The project commits
-`package.json` and `package-lock.json`, which pin these versions. `typescript` 7.0.2 type-checks the
-harness, and `@playwright/test` 1.63.0 drives Chromium. Both are Microsoft's, under Apache-2.0.
-`@types/node` 22.20.2 is DefinitelyTyped's, under MIT, and types the node surface that the harness
+`package.json` and `package-lock.json`, which pin these versions. `typescript` 7.1.2 type-checks the
+harness, and `@playwright/test` 1.66.1 drives Chromium. Both are Microsoft's, under Apache-2.0.
+`@types/node` 22.20.8 is DefinitelyTyped's, under MIT, and types the node surface that the harness
 reaches. The `license` field of each entry in `package-lock.json` gives these licences, and the
 licences of what they bring.
+
+`@playwright/test` and `typescript` were the latest releases on 2026-12-19, and `npm audit` found no
+advisory. `@types/node` 22.20.8 is the latest of major version 22, and its latest release is
+26.6.12. It stays on 22, the major version of node v22.23.5 in the container of this delegate, so it
+types no call that this node lacks. The runner takes node from its image, and nothing pins it.
+Cost: each run of `koch advisories` names `@types/node` as behind its latest release, and fails
+nothing.
+
+**`@types/node` stays on 22 only while no security update is missed.** The Architect accepted the
+choice on that condition, on 2026-12-19 (pull request 1520). Three facts hold it, each read on that
+date. `@types/node` ships declarations alone, so no code of it runs: `.d.ts` files, a README, a
+licence and its package file. Node 22 gets security releases until 2027-04-30, by the release
+schedule of Node. The `npm` workflow opens an issue on this role within a week of an advisory on
+any package of this lock.
+
+So move `@types/node` to the major version of the node that runs here once node 22 ends, or at
+once where an advisory names 22.
 
 **Chromium is the one that Playwright pins, unless `DANCE_CHROMIUM` names one.** `package-lock.json`
 pins `@playwright/test`, and that version pins the revision of the browser. `drive` fetches it with
 `npx playwright install chromium`. Playwright publishes no checksum, so the bytes arrive on TLS
-alone. The run above used revision 1243, which Playwright 1.63.0 pins, with no `DANCE_CHROMIUM` set.
+alone. The run above used revision 1260, which Playwright 1.66.1 pins, with no `DANCE_CHROMIUM` set.
 
 **`tools/build.nim`, `tools/drive/main.ts` and `design/shot.nim` each read `DANCE_CHROMIUM`, under
 a copy of the name of their own (Article II.9).** `tools/build.nim` fetches no browser where it is
@@ -3156,9 +3174,10 @@ No copy can import another. `shot` needs `asyncjs`, which the C backend refuses,
 of a probe that imports each Nim copy on the other backend, with Nim 2.4.0, on 2026-12-12.
 
 **`types` compiles this driver, and the project code that it imports, on the compiler of koch.**
-The pin of koch is 2.2.12, and the pin of this project is 2.4.0. So the driver, and the code that it
-imports, compile on both compilers until the pin of koch moves. Verified 2026-10-29 by `koch check`,
-which ran `types` on 2.2.12 and the tests on 2.4.0.
+The runner builds koch on 2.4.4 (`NIM_VERSION` in `.github/workflows/check.yml`), and the pin of
+this project is 2.4.4 too. So one compiler builds the driver, the tests and the pages. Where the
+two pins part again, the driver and the code that it imports must compile on both. That is
+intended, and `koch check` then shows whether it holds.
 
 ## Mirror twins
 
@@ -3663,6 +3682,11 @@ is 0.2 s for `test_suites.nim` and 0.004 s for `test_rigid.nim`.
   on 2026-12-11, and asked all 534 jobs. A second run at `2adb28474`, beside another record on the
   same machine, took 51 min 44 s and 100 min 15 s of user time. Neither is a pair with 21 min 42 s,
   since the machine and its load differ. So the saving of the change is unmeasured.
+- `tools/build.nim record` on Nim 2.4.4, with the shown way of the rig planned alone. It took 31 min
+  46 s of wall time and 115 min 23 s of user time, at `aa1618064`. It ran on four cores of a 2.1 GHz
+  Xeon, on 2026-12-19, and asked all 534 jobs. An install of npm, a run of `tsc` and a download of
+  Chromium ran beside it in its first minutes. It is no pair with the run on 2.4.0 above, since the
+  load differs.
 - `design/record`, rig and modelled alone, with each still planned by the plain cost: 6.3 h on
   four cores on 2026-10-03 (Kept answers).
 - `tools/build.nim verdicts`, with its readings kept: 2.8 s to 3.9 s after a change to words,
@@ -3798,7 +3822,8 @@ The glossary of this project lists `Dof` as a term, and `svg`, `html`, `css` and
 
 **Knoller passes the project except at one line.** Its full run (`knoller --check --full .`)
 reports two manual findings of `message-echo`, both at the message of `run` in `tools/build.nim`.
-That holds for knoller built by Nim 2.4.2 from `curator/knoller` at `11fdbf1cf`, on 2026-12-12.
+That holds for knoller 0.11.0, built by Nim 2.4.4 from `curator/knoller` at `943f63cd8`, on
+2026-12-19.
 
 Where its caller gives a finding, the message of `run` opens with it, as `path:0: claim`. So an
 editor goes to that place. Knoller reads that opening as a value, so it asks for backticks and for a
@@ -4399,12 +4424,22 @@ is inline in each caller and writes each element once. It was read by hand on 20
 
 ## Toolchain
 
-**The compiler is pinned exactly, at 2.4.0.** `requires "nim == 2.4.0"` in `dance_ontology.nimble`.
-It is the newest release, as the Architect asked on 2026-10-29.
+**The compiler is pinned exactly, at 2.4.4.** `requires "nim == 2.4.4"` in `dance_ontology.nimble`.
+It is the pin of `curator/audit`, and the newest release of the 2.4 series on 2026-12-19. The
+project moves its pin to each patch release of that series, as `GUIDE.md`, Toolchain, asks.
 
-On 2.4.0, every test file passes, and 2.4.0 warns of nothing that 2.2.12 does not. The Reference
-that it builds is byte for byte what 2.2.12 builds. Only the scripts that the compiler writes for
-the Explorer and the rig viewer differ. Verified 2026-10-29.
+On 2.4.4, every test file passes, verified 2026-12-19 by `nim r koch test` of this project. Each
+recording that `tools/build.nim record` writes on 2.4.4 equals its copy from 2.4.0, once each line
+that holds `"stamp"` is dropped. So the move changes no figure of the simulation. Figures gives the
+time of that record.
+
+The pages that 2.4.4 builds are those of 2.4.0, verified 2026-12-19 by a comparison of two builds
+of `pages`. `design/reference.html` and `app/index.html` are byte for byte the same. The scripts
+that the compiler writes differ in three things alone. These are its version in the first line, the
+numbers of mangled names, and the lines of the standard library in assertions.
+
+A figure or a reading of emitted code in another section that names Nim 2.4.0 or 2.4.2 holds for
+that compiler. It is unmeasured on 2.4.4, unless its own section gives a figure on 2.4.4.
 
 **A float `result` needs no value before `+=`.** From Nim 2.2.8 to 2.2.12, the VM gives an
 unassigned float `result` an int register, and then reads `floatVal` from that register. The
@@ -4413,8 +4448,8 @@ rkInt'`. The crash occurs only at compile time, and only where the VM reaches th
 `lengthPolyline` in `draw/route.nim`, through `const SCENES = buildScenes()` in `draw/scene.nim`.
 
 Five lines reproduce the crash on 2.2.12 with nothing from this project, verified 2026-09-10 (issue
-106). The same five lines run on 2.4.0 and print 3.0, verified 2026-10-29. Since 2026-11-03, koch
-and the runner build on 2.4.0 too (pull request 775), so no step compiles this project on 2.2.12.
+106). The same five lines run on 2.4.0 and print 3.0, verified 2026-10-29. Koch and the runner
+build on 2.4.4, the pin of `curator/audit`, so no step compiles this project on 2.2.12.
 So `lengthPolyline` adds to its `result` with no line before it, verified by `koch check` on
 2026-11-03.
 

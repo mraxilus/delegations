@@ -5,9 +5,8 @@
 ##     For each frame that is not, it shows number of moves it would take to get there.
 ##     Nothing outside offered list can be clicked.
 ##       So move ontology does not derive cannot be danced.
-##   Only rendering lives here.  Frames and moves come from
-##       `dance_ontology`, unchanged, so page cannot quietly disagree with
-##       tests.
+##   Only rendering lives here.  Frames and moves come from `dance_ontology`, unchanged, so
+##       page cannot quietly disagree with tests.
 ##   Every change of state regenerates markup from session state.
 ##     It does not patch pieces that changed.
 ##     Cost of regenerating per interaction: element under reader's finger is destroyed with rest.
