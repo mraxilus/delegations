@@ -4506,8 +4506,11 @@ proc paragraphsShown(
   # ro pagbu poi jgari pa pu dacti gi'a jibni le se viska cu se pixra to `unitsLoaded` toi
   #   .i le papri cu pixra pa ri po'o ca ro pixra
   #   .i ki'u bo pa nu ciska cu na rinka lo nu pa pagbu poi se viska cu claxu lo linji ca pa pixra
+  #   .i le pamoi be ri cu se pixra ca le bavla'i pixra
+  #   .i ki'u bo le gunka be pa kunti lerfu cu pixra no pagbu poi jgari to `#1489` toi
+  #   .i le se jdima cu du lo nu le valsi cu se skari ba pa pixra
   unframed(view.raf_load)
-  view.unitsLoaded
+  view.raf_load = framed(Work.Loading, proc() = view.unitsLoaded)
 
   # le karda .e le tricu cu jarco le cnino stuna'u
   view.highlighted(if view.hovered.isSome: view.hovered else: view.clicked)
