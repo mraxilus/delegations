@@ -315,6 +315,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i pa cmene cu se katna bu'u pa lerfu .e pa kunti lerfu pu le fanmo
   FRAMES_STILL = 3  ## lo klani be lo pixra poi le korbi cu na muvdu ze'a ke'a
   WORD_TYPED = "mi"  ## le valsi poi le cipra cu ciska ke'a ta'i pa lerfu to `#1489D7` toi
+  WORD_UNSEEN = "cipni"  ## pa brivla poi no drata cipra cu pilno ke'a
   FRAMES_SPACE = 2
     ## lo traji klani be lo pixra poi pa kunti lerfu cu denpa ke'a pu lo nu pixra le valsi
     ##   .i le papri cu zbasu pa pagbu ca pa pixra gi'e jarco ri ca le bavla'i to `unitsLoaded` toi
@@ -644,6 +645,10 @@ proc madeStaged(stage: int) {.importjs: "window.MADE_WATCHED.stage = #".}
   ## jdice le namcu be le pixra poi zbasu ro dacti ba ti
 proc madeStage(element: JsObject): int {.importjs: "(#.madeStage || 0)".}
   ## le namcu be le pixra poi zbasu `element` to `madeWatched` toi
+proc wordsShown(text: cstring): seq[JsObject] {.importjs: "(function(t) { return Array.from(" &
+  "document.getElementById('editor').querySelectorAll('.w')).filter(function(w) { " &
+  "return w.textContent === t; }); })(#)".}
+  ## ro valsi poi se pixra gi'e du `text` ta'i le porsi pe le selci'a
 proc isTextShown(text: cstring): bool {.importjs: "(function(t) { var w = " &
   "document.createTreeWalker(document.getElementById('editor'), NodeFilter.SHOW_TEXT), out = ''; " &
   "while (w.nextNode()) " &
@@ -1740,11 +1745,12 @@ proc loadsStilled() {.async.} =
     await nextFrame()
 
 
-proc wordTyped(editor: JsObject): Future[seq[JsObject]] {.async.} =
-  ## pixra le pamoi mupli gi'e ciska `WORD_TYPED` ba le fanmo be ri gi'e na ciska pa kunti lerfu
+proc wordTyped(editor: JsObject, word = WORD_TYPED, added = ""): Future[seq[JsObject]] {.async.} =
+  ## pixra le pamoi mupli poi `added` cu jmina ke'a gi'e ciska `word` ba le fanmo be ri gi'e na
+  ##     ciska pa kunti lerfu
   ##   .i le se dunda cu du ro dacti pe ro pagbu pu le kunti lerfu
   let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
-  drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))
+  drawn(cstring($text_start.to(cstring) & added).toModel(true), none((int, int, bool)))
   await settled()
   await loadsStilled()
   editor.focused
@@ -1753,7 +1759,7 @@ proc wordTyped(editor: JsObject): Future[seq[JsObject]] {.async.} =
   editor.inputted("insertText", " .i ")
   await settled()
   await loadsStilled()
-  for letter in WORD_TYPED: editor.inputted("insertText", cstring($letter))
+  for letter in word: editor.inputted("insertText", cstring($letter))
   for k in 0..<WAIT_MOST:
     if k >= FRAMES_STILL and not isAsking(): break
     await nextFrame()
@@ -4079,6 +4085,38 @@ proc runSuite() {.async.} =
     await settled()
     ended "Space draws no unit in its own task, builds unit of its word in next frame and " &
         "shows it in frame after, and each unit keeps its old drawing until its turn"
+
+  # le pagbu poi se zbasu pu lo nu kalri pa karda cu na se jarco to `OPENED` .e `#1489` toi
+  #   .i pa nu le pevycpu cu klama pa valsi cu kalri le karda gi'e muvdu no korbi
+  #   .i ki'u bo ro valsi poi mintu le valsi be le karda cu ponse le klesi `seen`
+  if is_refused:
+    report "  [SKIPPED] Card opened by hover between build and show of unit of word marks that " &
+        "word seen in unit shown: page without worker draws whole read at once"
+  else:
+    block:
+      let units_ahead = await editor.wordTyped(WORD_UNSEEN, " .i " & WORD_UNSEEN)
+      editor.inputted("insertText", " ")
+      await nextFrame()
+      let words_ahead = wordsShown(WORD_UNSEEN)
+      expectThat words_ahead.len > 0 and
+          not words_ahead[0].classList.contains(cstring("seen")).to(bool), "text before word " &
+          "holds word `" & WORD_UNSEEN & "`, whose card no test opened"
+      if words_ahead.len > 0: words_ahead[0].crossed("mouse")
+      for k in 0..<WAIT_MOST:
+        if unitsNew(units_ahead) > 0 and k >= FRAMES_STILL and not isAsking(): break
+        await nextFrame()
+      let
+        words = wordsShown(WORD_UNSEEN)
+        unseen = words.filterIt(not it.classList.contains(cstring("seen")).to(bool)).len
+        at_word = unitsCounted(current().text) - WORD_UNSEEN.len - 1
+      expectThat isWordDrawnAt(WORD_UNSEEN, at_word) and unseen == 0, "each word `" &
+          WORD_UNSEEN & "` shows seen once its card opens, in unit built before too; got `" &
+          $unseen & "` of `" & $words.len & "` words unseen"
+      let close = DOCUMENT.querySelector("#lesson .close")
+      if not close.isNull: discard close.click()
+    await settled()
+    ended "Card opened by hover between build and show of unit of word marks that word seen in " &
+        "unit shown"
 
   # pa lerfu poi se ciska ba le pixra poi zbasu le pagbu cu stali gi'e se viska to `#1489` toi
   #   .i le pagbu poi se zbasu pu le lerfu cu na se jarco
