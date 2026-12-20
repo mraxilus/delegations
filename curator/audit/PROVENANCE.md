@@ -4115,15 +4115,15 @@ there shows that the coordinator did not follow the charter, so each refusal nam
   bind each role, as their rulings do.
 - The branch is outside the grammar. `findingsCommitBranch` gives it a refusal of its own, whose
   help names `/refresh`. `bash` holds a commit and a push before they run. `commit-msg` and
-  `pre-push` hold them under each harness, and `pre-push` refuses each ref that the branch pushes.
+  `pre-push` hold them under each harness, and `pre-push` refuses each push of a checkout on it.
 - Each checkout reads its own branch, so a worktree of another role in the clone reads as that role.
   A checkout detached at `main` reads as the root curator (#1246).
 - The coordinator moves its branch with `git merge --ff-only origin/main` alone. Git refuses that
   merge where the branch holds a commit that `main` lacks, so it writes no commit. Each switch is
   refused, since it leaves the branch.
 - Rejected: `git switch -C coordinator origin/main`, which drops a commit that the branch holds.
-- Rejected: a key of the configuration of git. Each worktree of the clone reads it, so a detached
-  checkout with the key reads as two roles.
+- Rejected: a key of the configuration of git, as the Architect ruled in row 27 of #1525.
+- On drift, `start` names the fast-forward to the coordinator, since `/sync` holds no step of it.
 - Cost: a new container lacks the branch, and no hook knows the coordinator until it makes it.
   Reading holds that step (`COORDINATOR.md`, Say which role you are).
 - Verified by `suites/test_hooks.nim`, for `bash`, `commit-msg` and `pre-push` on the branch. It
@@ -4290,7 +4290,7 @@ file runs it as a koch that it built. So one test builds, then drives what it bu
 - Rejected: a suite that includes `koch.nim` and calls `runHook`. It skips `main`, the hook file
   and stdin, which each hook goes through.
 - Rejected: a build of koch kept between runs of the suite. Two runs of the suite at once would
-  share that build. By hand on 2026-12-19, on the container below, a warm build took 5.8 s at
+  share that build. By hand on 2026-12-19, in a cloud container, a warm build took 5.8 s at
   `89a2f26`. A cold one took 11.7 s at `e31d4bb`.
 - Cost: the build of koch is most of the time of the hook suite. Measured on 2026-12-20 at
   `106a949`, on a container of 4 cores, with the binary of the suite built before. The test alone
