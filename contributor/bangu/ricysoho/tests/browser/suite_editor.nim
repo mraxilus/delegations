@@ -610,6 +610,14 @@ proc isWordDrawn(text: cstring): bool {.importjs: "(function(t) { " &
   "return Array.from(document.getElementById('editor').querySelectorAll('.w')).some(" &
   "function(w) { return w.textContent === t && /\\bg-/.test(w.className); }); })(#)".}
   ## jdice lo du'u pa valsi poi le selci'a be ke'a du `text` cu ponse le skari be pa klesi
+proc isWordDrawnAt(text: cstring, s: int): bool {.importjs: "(function(t, s) { " &
+  "var w = document.getElementById('editor').querySelector('.w[data-s=\"' + s + '\"]'); " &
+  "return !!w && w.textContent === t && /\\bg-/.test(w.className); })(#, #)".}
+  ## jdice lo du'u le valsi poi cfari `s` gi'e du `text` cu ponse le skari be pa klesi
+proc wordClassAt(s: int): cstring {.importjs: "(function(s) { " &
+  "var w = document.getElementById('editor').querySelector('.w[data-s=\"' + s + '\"]'); " &
+  "return w ? w.className : ''; })(#)".}
+  ## le klesi be le valsi poi cfari `s` .a lo kunti selci'a va'o lo nu no valsi cu cfari `s`
 proc unitsOn(): int {.importjs:
   "(document.getElementById('editor').querySelectorAll('.unit:not(.off)').length)".}
   ## le klani be lo pagbu poi se pixra
@@ -3915,7 +3923,7 @@ proc runSuite() {.async.} =
     for k in 0..<WAIT_MOST:
       if unitsOffShown() > 0: inc frames_off
       if lettersDimShown() > 0: inc frames_dim
-      if frames_drawn < 0 and isWordDrawn(WORD_TYPED): frames_drawn = k
+      if frames_drawn < 0 and isWordDrawnAt(WORD_TYPED, at_end + 4): frames_drawn = k
       if frames_drawn >= 0 and k >= frames_drawn + FRAMES_STILL and not isAsking() and
           not current().is_moved: break
       await nextFrame()
@@ -3980,6 +3988,118 @@ proc runSuite() {.async.} =
     expectThat isWordDrawn(WORD_TYPED), "move of caret off word draws it"
   await settled()
   ended "Move of caret off typed word draws word"
+
+
+  # pa lerfu pe pa valsi poi ca'o se ciska cu cenba le selci'a be ri po'o ji'a ca lo nu le tricu
+  #     cu se viska to `#1489D7` toi
+  #   .i ki'u bo le tricu cu denpa le mulno be le valsi
+  block:
+    let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
+    drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))
+    await settled()
+    editor.focused
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    await settled()
+    await loadsStilled()
+    let at_end = unitsCounted(current().text)
+    selected(at_end, at_end)
+    editor.inputted("insertText", " .i ")
+    await settled()
+    await loadsStilled()
+    let (units_typed, classes_typed) = (unitElements(), wordClasses())
+    var frames_changed = 0
+    for letter in WORD_TYPED:
+      editor.inputted("insertText", cstring($letter))
+      for k in 0..<WAIT_MOST:
+        if unitElements() != units_typed or wordClasses() != classes_typed: inc frames_changed
+        if k >= FRAMES_STILL and not isAsking(): break
+        await nextFrame()
+    expectThat frames_changed == 0, "letters of word change no unit and no class of word while " &
+        "tree shows; got `" & $frames_changed & "` frames with change"
+    editor.inputted("insertText", " ")
+    await settled()
+    await loadsStilled()
+    expectThat isWordDrawnAt(WORD_TYPED, at_end + 4), "space draws word while tree shows"
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  await settled()
+  ended "Letters of word change only its text while tree shows"
+
+
+  # pa lerfu pe pa valsi poi cfari pa kunti linji cu skari no valsi ze'a lo nu le valsi cu mulno
+  #     to `#1489D7` toi
+  #   .i ki'u bo le gunka cu tcidu le selci'a poi pa kunti lerfu cu zvati le korbi ke'a ji'a
+  block:
+    let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
+    drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))
+    await settled()
+    await loadsStilled()
+    editor.focused
+    let at_end = unitsCounted(current().text)
+    selected(at_end, at_end)
+    editor.inputted("insertParagraph", "")
+    await settled()
+    await loadsStilled()
+    var frames_marked = 0
+    for letter in WORD_TYPED:
+      editor.inputted("insertText", cstring($letter))
+      for k in 0..<WAIT_MOST:
+        if wordClassAt(at_end + 1) != "": inc frames_marked
+        if k >= FRAMES_STILL and not isAsking(): break
+        await nextFrame()
+    expectThat frames_marked == 0, "letters of word on empty line make no word of class while " &
+        "typed; got `" & $frames_marked & "` frames with word at `" & $(at_end + 1) & "`"
+    editor.inputted("insertText", " ")
+    await settled()
+    await loadsStilled()
+    expectThat isWordDrawnAt(WORD_TYPED, at_end + 1), "space draws word on empty line"
+  await settled()
+  ended "Letters of word on empty line colour no word until it ends"
+
+
+  # pa nu xruti cu mulno le valsi poi ca'o se ciska to `#1489D8` toi
+  #   .i ki'u bo le papri cu cpedu lo nu tcidu le selci'a poi ca se jarco
+  block:
+    let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
+    drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))
+    await settled()
+    editor.focused
+    let at_end = unitsCounted(current().text)
+    selected(at_end, at_end)
+    editor.inputted("insertText", " .i ")
+    await settled()
+    for letter in WORD_TYPED: editor.inputted("insertText", cstring($letter))
+    editor.inputted("historyUndo", "")
+    expectThat $textAsked() == $current().text, "undo ends typed word, so page asks read of " &
+        "text that shows; got `" & $textAsked() & "` for text `" & $current().text & "`"
+  await settled()
+  ended "Undo ends typed word, so read asks text that shows"
+
+
+  # pa nu fukpi fi `NIF` ba pa kunti lerfu cu cpedu lo nu tcidu fi `NIF` to `#1457D1` toi
+  #   .i ki'u bo pa nu tcidu be le mintu selci'a poi na ciska fi `NIF` cu na fanta ri
+  #   .i le cipra cu ciska pa kunti lerfu .e cu fukpi ca lo nu le gunka cu tcidu le valsi
+  block:
+    let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
+    drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))
+    await settled()
+    clipboardFaked()
+    editor.focused
+    let at_end = unitsCounted(current().text)
+    selected(at_end, at_end)
+    editor.inputted("insertText", cstring(" .i " & WORD_TYPED[0]))
+    await settled()
+    for letter in WORD_TYPED[1..^1]: editor.inputted("insertText", cstring($letter))
+    editor.inputted("insertText", " ")
+    expectThat pressed("#palette-open"), "button opens palette for NIF while read of word runs"
+    let input_nif = DOCUMENT.getElementById("palette-input")
+    input_nif.searched("NIF")
+    input_nif.keyed("Enter", "Enter", false, false)
+    await settled()
+    expectThat ($clipboardHeld()).len > 0 and $clipboardHeld() == $current().nif,
+        "copy as NIF after space copies NIF of whole text; got `" & $($clipboardHeld()).len &
+        "` characters"
+  await settled()
+  ended "Copy as NIF after space asks read with tree, while plain read of same text runs"
 
   # le linji pe le korbi cu stali bu'u le se viska ca lo nu le linji cu se pixra to `#1489D5 c` toi
   #   .i ku'i le papri cu muvdu le se viska lo nu le linji pe le korbi cu stali
