@@ -490,6 +490,7 @@ The key goes with the container, so set it again in each new one.
 | `path` | refuses each write inside the clone |
 | `bash` | refuses each git command that writes, but `git fetch` and a switch to `origin/main` |
 | `bash` and `body` | refuse each post that opens a pull request, merges or closes an item |
+| `bash` | passes a write of `gh api` or `gh` only to issues, their comments and labels |
 | `bash` and `body` | refuse a removal of a label but `architect`, and the label `coordinator` |
 | `bash` and `body` | refuse each post whose body does not open with `**Role:** coordinator` |
 | `agent` | refuses each subagent |
@@ -528,6 +529,7 @@ turn opens with them:
 - a post that holds a block quote, and a relayed ruling that gives no time.
 
 Reading alone holds the rest. That covers how many coordinators work, and each read of the threads.
+A write through the shell, as `>` or `sed -i`, passes the hooks, so reading holds it too.
 It also covers whether each cell `Decision` keeps the words of its card, and each explanation that
 you relay.
 
