@@ -3696,7 +3696,12 @@ the one that its `-C` or a `cd` before it names, else the working directory of t
 - A shell also runs text that it reads from its input or from other words. So the body of a
   heredoc reads as a script where a shell stands on the line that opens it, as `cat <<EOF | sh`.
   The words of `eval` and `watch` read as a script, and so does the word after `-c` of `su`.
-  The text of a heredoc that no shell reads runs no git.
+  The text of a heredoc that no shell reads runs no git. A here-string reads as a heredoc does.
+- A backtick span, and a `$(` span inside double quotes, run whatever runs them, so each reads as
+  a script. A `$(` span closes at its own `)`, past the quotes and heredocs inside it. A `$'` quote
+  takes backslash escapes, so `$'it\'s'` closes where the shell closes it.
+- Cost: text piped into a shell, as `echo 'git push' | sh`, runs unread, and so does git that a
+  variable names, as `$G push`.
 - Cost: a word `git` after a command that runs nothing, as in `echo git push`, reads as git, so a
   refusal errs on the safe side. So does a heredoc that a script reads, as in `bash x.sh <<EOF`.
   A long flag of a shell, as `--rcfile`, ends the read of its flags, so a script after it is
@@ -3705,7 +3710,8 @@ the one that its `-C` or a `cd` before it names, else the working directory of t
   flag. It holds a nested script, and quoted text and a heredoc that name git. It holds `-C` and
   `cd` in a script, and a commit message that names `git push --force`, which reads as no push.
   It holds a forced push in a heredoc that a shell reads, under `eval`, `su` and `watch`, and
-  after `bash -o pipefail`.
+  after `bash -o pipefail`. It holds a push after a `$'` quote, and after a quoted `$(` whose
+  heredoc holds `"`. It holds a push in a here-string, a backtick span and a quoted `$(`.
 - Verified by `suites/test_tree.nim`, for the commit in a scratch repository of #380 as found.
   The suite also holds the root, a subdirectory, a path not yet written, a worktree and a
   directory in no repository. Fake inputs to the built koch use a detached checkout as the
@@ -4130,11 +4136,19 @@ finding is `koch.coordinator-act`, and it names the rule and its section.
   `git fetch`, and `git switch --detach origin/main`, which keeps the clone as it stands. The list
   of subcommands that read is closed (`SUBCOMMANDS_READ`). `branch`, `tag`, `config`, `remote`,
   `worktree`, `stash`, `notes` and `reflog` pass in the forms that list or read. A fetch whose
-  refspec names a local ref is refused. `merge-tree` passes, since it writes objects alone, and
-  `/triage` tests a merge order with it.
+  refspec names a local ref is refused, and so is `--set-upstream`, which writes config.
+  `merge-tree` passes, since it writes objects alone, and `/triage` tests a merge order with it.
+- `bash` reads git of the coordinator wherever it runs, in a checkout or outside every checkout.
+  Its rule needs no branch, so the checkout of the first git command never gates it.
 - `bash` and `body` refuse a post that opens a pull request, merges, or closes an issue or a pull
   request. That covers the GitHub tools, `gh api`, `gh pr` and `gh issue`. They refuse the removal
   of each label but `architect`, and the addition of the label `coordinator`.
+- Writes of `gh api` and `gh` are a closed list too, as git is. `gh api` writes only under
+  `issues` of one repository, and a DELETE of auto-merge stops a merge. `gh` runs only the verbs of
+  `VERBS_GH_COORDINATOR`, which read, comment, open an issue or edit labels. A review that approves
+  or asks for changes is refused. `-R` and `--repo` are dropped wherever they stand.
+- Cost: `gh api graphql` is refused, a query too, since the hook does not read its text. A REST read
+  gives each item that the coordinator reads.
 - They also refuse a call that replaces the whole set of labels. That is `issue_write` that updates
   with `labels`, and a `PUT`, `PATCH` or `DELETE` of `gh api` that sets them all. The hook reads no
   label that such a call drops, so it cannot hold the rule there. The finding names the two
