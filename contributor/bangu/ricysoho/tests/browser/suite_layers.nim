@@ -41,10 +41,11 @@ const  # lo stodi pe le cipra pe lo linji
   TYPED = "mi klama le zarci .i do"  ## le selci'a poi le cipra cu ciska ke'a ta'i pa lerfu
   PASTED = " cadzu"  ## le selci'a poi le cipra cu punji ke'a
   TEXT_KEYED = "mi klama le zarci"  ## le selci'a poi le cipra cu ciska ne'i le pamoi valsi
-  FRAMES_ENDED = 3
+  FRAMES_ENDED = 2
     ## lo traji klani be lo pixra poi le linji cu denpa ke'a ba lo nu le valsi cu mulno
     ##   .i le papri cu zbasu le pagbu be le valsi ca le bavla'i pixra gi'e jarco ri ca le romoi
     ##       be re pixra to `unitsLoaded` toi
+    ##   .i ki'u bo le cipra cu na curmi pa drata pixra
   WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
   CLASS_GROUP = ["g-pred", "g-sumti", "g-num", "g-tag", "g-link", "g-free", "g-struct", "g-bad"]
     ## lo klesi pe `CSS` pe ro girzu be lo valsi to `text_layers.nim` toi

@@ -315,10 +315,18 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i pa cmene cu se katna bu'u pa lerfu .e pa kunti lerfu pu le fanmo
   FRAMES_STILL = 3  ## lo klani be lo pixra poi le korbi cu na muvdu ze'a ke'a
   WORD_TYPED = "mi"  ## le valsi poi le cipra cu ciska ke'a ta'i pa lerfu to `#1489D7` toi
-  FRAMES_SPACE = 3
+  FRAMES_SPACE = 2
     ## lo traji klani be lo pixra poi pa kunti lerfu cu denpa ke'a pu lo nu pixra le valsi
     ##   .i le papri cu zbasu pa pagbu ca pa pixra gi'e jarco ri ca le bavla'i to `unitsLoaded` toi
+    ##   .i ki'u bo le cipra cu na curmi pa drata pixra
     ##   .i le pagbu be le korbi cu se pixra pa moi va'o lo nu ri pamoi le pagbu poi se viska
+  IS_LABEL_KEPT_FIXED = false
+    ## jdice lo du'u le cipra cu jarco lo nu pa pagbu poi stali cu mintu pa mulno pixra ba pa
+    ##     valsi poi le gerna cu na tcidu ke'a to `#1546` toi
+    ##   .i ma krinu lo nu pa pagbu poi stali cu jarco pa cmene poi pa mulno pixra cu na jarco ke'a
+    ##   .i no linji cu pagbu re pagbu to `indices` toi
+    ##   .i le bavla'i nu cipra cu liste le cmene .e `is_named` pe re pixra
+    ##   .i le papri pe lo ju'agri pe `#1489` cu basti le nu jgari gi'e cikre ri
   UNITS_SPACE = 0
     ## lo traji klani be lo pagbu poi pa kunti lerfu cu pixra ke'a ca le gunka be vo'a
     ##   .i le pagbu be le valsi cu se zbasu ca le bavla'i pixra gi'e se jarco ca pa ba pixra
@@ -596,6 +604,11 @@ proc unitsDiffering(a, b: JsObject): cstring {.importjs: "(function(a, b) { var 
   "for (var u in a) if (u in b && a[u] !== b[u]) out.push(u); return out.join(', '); })(#, #)".}
   ## liste ro pagbu poi se pixra ne'i `a` .e `b` gi'e ponse lo drata linji .a lo drata valsi .a
   ##     lo drata cmene
+proc unitsDifferingFirst(a, b: JsObject): cstring {.importjs: "(function(a, b) { " &
+  "for (var u in a) if (u in b && a[u] !== b[u]) { var x = a[u].split('|'), y = b[u].split('|'), " &
+  "k = 0; while (k < x.length && x[k] === y[k]) k++; " &
+  "return 'unit ' + u + ', part ' + k + ': ' + x[k] + ' against ' + y[k]; } return ''; })(#, #)".}
+  ## le pamoi pagbu .e le pamoi pagbu be ri poi `a` .e `b` cu ponse lo drata be ke'a
 proc unitsShared(a, b: JsObject): int {.importjs: "(function(a, b) { var n = 0; " &
   "for (var u in a) if (u in b) n += 1; return n; })(#, #)".}
   ## le klani be lo pagbu poi se pixra ne'i `a` .e `b`
@@ -622,6 +635,21 @@ proc unitsNew(units_ahead: seq[JsObject]): int =
   ## le klani be lo pagbu poi se pixra gi'e na cmima `units_ahead`
   unitElements().filterIt(it notin units_ahead and
       not it.classList.contains(cstring("off")).to(bool)).len
+proc madeWatched() {.importjs: "(function() { var w = window.MADE_WATCHED; if (!w) { " &
+  "w = window.MADE_WATCHED = { stage: 0 }; var make = Document.prototype.createElement; " &
+  "Document.prototype.createElement = function(t, o) { var e = make.call(this, t, o); " &
+  "e.madeStage = w.stage; return e; }; } w.stage = 0; })()".}
+  ## lanli le pixra poi zbasu ro dacti to `madeStaged` toi
+proc madeStaged(stage: int) {.importjs: "window.MADE_WATCHED.stage = #".}
+  ## jdice le namcu be le pixra poi zbasu ro dacti ba ti
+proc madeStage(element: JsObject): int {.importjs: "(#.madeStage || 0)".}
+  ## le namcu be le pixra poi zbasu `element` to `madeWatched` toi
+proc isTextShown(text: cstring): bool {.importjs: "(function(t) { var w = " &
+  "document.createTreeWalker(document.getElementById('editor'), NodeFilter.SHOW_TEXT), out = ''; " &
+  "while (w.nextNode()) " &
+  "if (!w.currentNode.parentElement.closest('b')) out += w.currentNode.data; " &
+  "return out.indexOf(t) >= 0; })(#)".}
+  ## jdice lo du'u le selci'a poi se viska cu vasru `text` to no cmene cu selci'a toi
 proc wordClasses(): cstring {.importjs:
   "Array.from(document.getElementById('editor').querySelectorAll('.w'))" &
   ".map(function(w) { return w.className; }).join(' / ')".}
@@ -1710,6 +1738,26 @@ proc loadsStilled() {.async.} =
     if on == last: inc same else: (last, same) = (on, 0)
     if same >= FRAMES_LOADS_STILL: return
     await nextFrame()
+
+
+proc wordTyped(editor: JsObject): Future[seq[JsObject]] {.async.} =
+  ## pixra le pamoi mupli gi'e ciska `WORD_TYPED` ba le fanmo be ri gi'e na ciska pa kunti lerfu
+  ##   .i le se dunda cu du ro dacti pe ro pagbu pu le kunti lerfu
+  let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
+  drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))
+  await settled()
+  await loadsStilled()
+  editor.focused
+  let at_end = unitsCounted(current().text)
+  selected(at_end, at_end)
+  editor.inputted("insertText", " .i ")
+  await settled()
+  await loadsStilled()
+  for letter in WORD_TYPED: editor.inputted("insertText", cstring($letter))
+  for k in 0..<WAIT_MOST:
+    if k >= FRAMES_STILL and not isAsking(): break
+    await nextFrame()
+  return unitElements()
 
 
 proc caretDrawn(editor: JsObject, text_held: string,
@@ -4011,21 +4059,130 @@ proc runSuite() {.async.} =
       for k in 0..<WAIT_MOST:
         if k >= FRAMES_STILL and not isAsking(): break
         await nextFrame()
+      madeWatched()
       editor.inputted("insertText", " ")
       let drawn_space = unitsNew(units_ahead)
       expectThat drawn_space <= UNITS_SPACE, "space draws at most `" & $UNITS_SPACE & "` " &
           "units in its own task; got `" & $drawn_space & "` units"
+      madeStaged(1)
       await nextFrame()
       let drawn_built = unitsNew(units_ahead)
       expectThat drawn_built == 0, "frame after space builds unit of word and shows no unit; " &
           "got `" & $drawn_built & "` units"
+      madeStaged(2)
       await nextFrame()
-      let drawn_shown = unitsNew(units_ahead)
-      expectThat drawn_shown == 1, "frame after that shows unit of word; got `" & $drawn_shown &
-          "` units"
+      let shown = unitElements().filterIt(it notin units_ahead and
+          not it.classList.contains(cstring("off")).to(bool))
+      expectThat shown.len == 1 and shown[0].madeStage == 1, "frame after that shows unit of " &
+          "word, built in frame before; got `" & $shown.len & "` units, built in frames `" &
+          $shown.mapIt(it.madeStage) & "`"
     await settled()
     ended "Space draws no unit in its own task, builds unit of its word in next frame and " &
         "shows it in frame after, and each unit keeps its old drawing until its turn"
+
+  # pa lerfu poi se ciska ba le pixra poi zbasu le pagbu cu stali gi'e se viska to `#1489` toi
+  #   .i le pagbu poi se zbasu pu le lerfu cu na se jarco
+  if is_refused:
+    report "  [SKIPPED] Letter typed between build and show of unit of word stays shown, and " &
+        "unit then reads as whole draw: page without worker draws whole read at once"
+  else:
+    block:
+      discard await editor.wordTyped
+      editor.inputted("insertText", " ")
+      await nextFrame()
+      editor.inputted("insertText", cstring($WORD_TYPED[0]))
+      for k in 0..<WAIT_MOST:
+        if k >= FRAMES_STILL and not isAsking(): break
+        await nextFrame()
+      let typed = WORD_TYPED & " " & WORD_TYPED[0]
+      expectThat isTextShown(cstring(typed)), "letter typed after frame that builds unit stays " &
+          "shown, so page shows `" & typed & "`"
+      editor.inputted("insertText", cstring(WORD_TYPED[1 ..^ 1] & " "))
+      await settled()
+      await loadsStilled()
+      let (drawn_typed, styled_typed) = (unitsDrawn(), unitsStyled())
+      drawn(current(), none((int, int, bool)))
+      await settled()
+      await loadsStilled()
+      let (drawn_whole, styled_whole) = (unitsDrawn(), unitsStyled())
+      expectThat $unitsDiffering(drawn_typed, drawn_whole) == "", "each unit reads as whole " &
+          "draw of same text: " & $unitsDifferingFirst(drawn_typed, drawn_whole)
+      expectThat $unitsDiffering(styled_typed, styled_whole) == "", "each unit holds rows, " &
+          "label places and letter light of whole draw: " &
+          $unitsDiffering(styled_typed, styled_whole)
+    await settled()
+    ended "Letter typed between build and show of unit of word stays shown, and unit then " &
+        "reads as whole draw"
+
+  # pa valsi poi le gerna cu na tcidu ke'a cu stali le pixra be ro pagbu poi mintu pa mulno pixra
+  #     to `isDrawnSame` .e `#1489` toi
+  if is_refused:
+    report "  [SKIPPED] Space after word that grammar refuses keeps each unit that reads as " &
+        "whole draw: page without worker draws whole read at once"
+  elif not IS_LABEL_KEPT_FIXED:
+    report "  [SKIPPED] Space after word that grammar refuses keeps each unit that reads as " &
+        "whole draw: kept unit shows label that whole draw lacks, open in #1546"
+  else:
+    block:
+      discard await editor.wordTyped
+      editor.inputted("insertText", " ")
+      await settled()
+      await loadsStilled()
+      editor.inputted("insertText", cstring($WORD_TYPED[0] & " "))
+      await settled()
+      await loadsStilled()
+      let (drawn_typed, styled_typed) = (unitsDrawn(), unitsStyled())
+      drawn(current(), none((int, int, bool)))
+      await settled()
+      await loadsStilled()
+      let (drawn_whole, styled_whole) = (unitsDrawn(), unitsStyled())
+      expectThat $unitsDiffering(drawn_typed, drawn_whole) == "", "each unit reads as whole " &
+          "draw of same text: " & $unitsDifferingFirst(drawn_typed, drawn_whole)
+      expectThat $unitsDiffering(styled_typed, styled_whole) == "", "each unit holds rows, " &
+          "label places and letter light of whole draw: " &
+          $unitsDiffering(styled_typed, styled_whole)
+    await settled()
+    ended "Space after word that grammar refuses keeps each unit that reads as whole draw"
+
+  # pa nu ciska ne'i le midju be pa ju'agri cu stali le pixra be ro pagbu poi zvati ba ri
+  #     to `#1489` toi
+  #   .i le papri cu cenba le namcu be ro valsi .e ro linji pe ro pagbu poi stali
+  #   .i ro pagbu poi stali cu mintu pa mulno pixra be le mintu selci'a
+  if is_refused:
+    report "  [SKIPPED] Edit in middle of paragraph keeps drawing of each unit after it, and " &
+        "each kept unit reads as whole draw: page without worker draws whole read at once"
+  else:
+    block:
+      let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
+      drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))
+      await settled()
+      await loadsStilled()
+      let
+        units_ahead = unitElements()
+        at = ($current().text).find(".alis.") + ".alis.".len
+      editor.focused
+      selected(at, at)
+      editor.inputted("insertText", cstring(" .i " & WORD_TYPED & " "))
+      await settled()
+      await loadsStilled()
+      let kept = units_ahead.filterIt(it.isConnected.to(bool)).len
+      expectThat kept >= 2, "edit keeps element of units after it; got `" & $kept & "` of `" &
+          $units_ahead.len & "` units"
+      let (drawn_kept, styled_kept) = (unitsDrawn(), unitsStyled())
+      drawn(current(), none((int, int, bool)))
+      await settled()
+      await loadsStilled()
+      let (drawn_whole, styled_whole) = (unitsDrawn(), unitsStyled())
+      expectThat unitsShared(drawn_kept, drawn_whole) > 2, "both draws draw units near view"
+      expectThat $unitsDiffering(drawn_kept, drawn_whole) == "", "each kept unit reads as " &
+          "whole draw of same text, with words and bars of new numbers: " &
+          $unitsDiffering(drawn_kept, drawn_whole)
+      expectThat $unitsDiffering(styled_kept, styled_whole) == "", "each kept unit holds rows, " &
+          "label places and letter light of whole draw: " &
+          $unitsDiffering(styled_kept, styled_whole)
+    await settled()
+    ended "Edit in middle of paragraph keeps drawing of each unit after it, and each kept unit " &
+        "reads as whole draw"
 
   # le pixra poi jarco le pagbu be le valsi cu ganra le se ciska pa roi po'o to `#1489` toi
   #   .i le papri cu tcidu le stuzi be ro dacti pe `.tk` pa roi po'o
