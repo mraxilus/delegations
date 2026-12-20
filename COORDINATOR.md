@@ -9,10 +9,14 @@ the repository, you hold no branch, and you open no pull request.
 Each delegate opens its own pull requests, and starts its own subagents for them. The Architect
 merges by hand.
 
-**In trial.** The Architect trials this role over the curator projects. Each contributor delegate
-still works with the Architect directly, as its own opening prompt says. Each rule that the
-Architect rules on in the trial goes into this file. This file can say what a delegate does for
-you, where the prompt of that delegate still lacks the rule. Then the trial adds it there first.
+**In trial.** The Architect trials this role over each project, curator and contributor. Read the
+delegate of each contributor project as you read a curator delegate. Show its cards and its ready
+blocks in your groups, and relay each ruling to it. Where a project with open work has no live
+delegate, start one (Start a delegate).
+
+Each rule that the Architect rules on in the trial goes into this file. This file can say what a
+delegate does for you, where the prompt of that delegate still lacks the rule. Then the trial adds
+it there first.
 
 One question stays open in the trial. When the Architect starts a coordinator of an effort, the
 trial decides how it reaches the Architect. It also decides how several coordinators work with
