@@ -578,7 +578,6 @@ proc splicedOver[T](items: seq[T], at, count: int, added: seq[T])
   ## basti le pagbu be `items` poi `at` .e `count` cu skicu ke'a ro cmima be `added`
 proc joined(items: seq[cstring]): cstring {.importjs: "#.join('')".}
   ## jorne ro selci'a pe `items`
-proc replacedWithAll(node: JsObject, nodes: seq[JsObject]) {.importjs: "#.replaceWith(...#)".}
 proc unitCaret(): int {.importjs: "(function() { var s = getSelection(); " &
     "if (!s.rangeCount) return -1; var n = s.focusNode; " &
     "var e = n.nodeType === 1 ? n : n.parentElement, u = e && e.closest('.unit'); " &
@@ -586,9 +585,6 @@ proc unitCaret(): int {.importjs: "(function() { var s = getSelection(); " &
   ## le stuna'u be le pagbu poi le korbi cu zvati ke'a .a li -1
 proc placedBefore(node, other: JsObject) {.importjs: "#.before(#)".}
   ## punji `other` pu `node` ne'i le mintu dacti
-proc placedAfter(node, other: JsObject) {.importjs: "#.after(#)".}
-  ## punji `other` ba `node` ne'i le mintu dacti
-  ## basti `node` ro dacti pe `nodes`
 proc followed(node, next: JsObject) {.importjs: "#.after(#)".}
   ## punji `next` ba `node` ne'i le mamta be `node`
 proc plain(event: JsObject): cstring {.importjs:
@@ -3607,7 +3603,6 @@ proc staled(view: View, u: int, element: JsObject) =
   ##   .i se ki'u bo no nu cuxna .a nu pencu cu tcidu ri
   ##   .i ku'i ro stuzi pe ri cu ponse `data-s` gi'e vasru le ca selci'a to `textPatched` toi
   element.keysDropped
-  element.toggled("stale", true)
   element.attribute("data-u", cstring($u))
   view.elements[u] = element
   (view.is_loaded[u], view.is_built[u]) = (false, false)
@@ -4230,7 +4225,7 @@ proc paragraphsShown(
         view.elements[j] = view.placeheld(j)
         if olds.anyIt(is_drawn_old[it]): placed.add j
         if before.isNil: elements_old[olds[0]].placedBefore(view.elements[j])
-        else: before.placedAfter(view.elements[j])
+        else: before.followed(view.elements[j])
       before = view.elements[j]
     for i in olds:
       if not is_kept[i]: elements_old[i].removed
@@ -4320,6 +4315,9 @@ proc paragraphsShown(
   #   .i ro pagbu poi jgari pa pu dacti cu denpa `unitsLoaded` ki'u lo nu ri na kunti
   #   .i le papri cu tcidu le stuzi be ro pagbu pu lo nu pixra ri
   #   .i ki'u bo le skami cu ganra ro dacti pa roi po'o
+  #   .i le se jdima cu du lo nu le temci be le gunka cu zenba ta'i le klani be ro pagbu poi se
+  #       viska gi'e cenba le stuzi to na se merli toi
+  #   .i pa nu ciska ne'i le midju be pa ju'agri cu cenba le stuzi be ro pagbu poi zvati ba ri
   let height = heightView()
   var shown: seq[int]
   for j in placed:
@@ -4328,9 +4326,9 @@ proc paragraphsShown(
   for j in shown: view.loaded(j)
   if shown.len > 0: view.shownUnits(shown)
 
-  # pa cnino pagbu poi se viska cu se pixra ca le ca pixra to `unitsLoaded` toi
+  # ro pagbu poi jgari pa pu dacti .a poi jibni le se viska cu se pixra pa ca pa pixra
+  #     to `unitsLoaded` toi
   #   .i ki'u bo pa nu ciska cu na rinka lo nu pa pagbu poi se viska cu claxu lo linji ca pa pixra
-  #   .i le papri cu pixra pa pagbu po'o ca pa pixra to `unitsLoaded` toi
   unframed(view.raf_load)
   view.unitsLoaded
 
