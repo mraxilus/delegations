@@ -210,11 +210,13 @@ Verified by `suites/test_claims_log.nim`: `protoc` and the reader read the same 
 
 **`nim r koch roll` rolls each row that can change no more into the prior at the head of the log.**
 The role that writes a log rolls it, as D2 a of #1049 rules (comment 7200192998). The prior names
-the first and last day of its rows, for the decay of #1051, and the FNV-1a hash of each key. It
-holds a tally for each model, effort, project, kind, marker, band and doubt (#1191). Each sum of a
-tally is exact, so each figure but those by `delegate` stays to the last bit. A rolled claim weighs
-as a new one, as D4 a rules.
+the first and last day of its rows, and the FNV-1a hash of each key. It holds a tally for each
+model, effort, project, kind, marker, band and doubt (#1191). Each sum of a tally is exact, so each
+figure but those by `delegate` stays to the last bit. A rolled claim weighs as a new one, as D4 a
+rules.
 
+- No decay weighs a rolled claim, as #1051D1 a rules. The table of levels reads a window instead
+  (Scores of claims).
 - A log holds at most 5,000 rows, as D3 a rules, and `koch check` names a log past that cap. That is
   about 3 MB, at the 606 bytes of a mean row of the audit log on 2026-11-27.
 - A claim that waits stays with its rows until a row before the cutoff marks it. So does a row from
@@ -308,6 +310,36 @@ its row, which only the baseline score charges. Verified by `suites/test_claims_
   A claim that waits takes no rank until it settles, so the mark of its call can move then.
 - Cost: the rank stands in for the doubt that a delegate names. Each level holds fewer claims, so
   its band is wider: 71, down from 160, at 51% to 60% of `reviewer`.
+
+**The table of levels of `start` reads the last 150 judgements of each kind (#1533).** #1051D1 a
+rules a window in place of a decay of the prior. `talliesRecent` walks back from the latest row of
+each kind, by day, delegate, call, and position as an integer. It stops at the 150th judgement that
+the delegate marked, and keeps each row after it. The window is `JUDGEMENTS_WINDOW`, the window of
+the table of forms, so one constant names one span of recent claims.
+
+- Reason: on #1191, the gap of held over stated was +0.66 log odds up to 2026-11-29, and +0.19
+  after it. So the claims before that day pull the arrows toward a bias that delegates no longer
+  show. At `59b1974a4`, a window of 150 starts on 2026-12-06 for `builder` and on 2026-12-13 for
+  `reviewer`. A window of 300 still reaches the builder claims of 2026-11-21. Each other kind holds
+  fewer than 150, so it reads each claim.
+- The mark of a doubted claim comes from its whole log before the window cuts, so the window moves
+  no mark. A number or a mark of the resolver after the cut stays, and one before it goes. A kind
+  of no more than 150 judgements in its rows keeps each row, a number before its first included.
+- The prior of a kind counts only where its judgements and those of the rows hold no more than 150.
+  A prior keeps no day, so the window cannot cut it, and the table never reads past the window.
+- So a kind of no more than 150 judgements in all reads the same after a roll. Cost: a kind of more
+  can change at a roll, since the rows that a roll keeps or drops move its cut. A kind whose rows
+  hold fewer than 150 and whose prior passes the window reads its rows alone.
+- Cost: each level holds fewer claims, so its band is wider and its arrow rarer. The verb `figures`
+  still reads each claim and each prior.
+- Verified by `suites/test_claims_scores.nim`, against tallies that the test keeps by hand. Rows
+  before the 150th judgement count in no cell, in each order, and each mark comes from the whole
+  log. A kind of exactly 150 keeps a number before its first judgement. A prior counts where it fits
+  the window, and not where it passes it. Four faults put into `talliesRecent` on purpose each fail
+  the suite. They count each row, or the resolver, drop each number, or drop the rows before the
+  first judgement.
+- The random law of the roll in `suites/test_claims_prior.nim` reads the window too. Its logs of
+  150 rows over four kinds never pass the window, so it holds kinds of no more than 150 alone.
 
 **`start` and `koch figures` print the spread of each kind after its base rates (#1179).** It gives
 the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. It reads

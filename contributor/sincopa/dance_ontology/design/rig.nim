@@ -4,9 +4,9 @@
 ##       figure page draws is found here and played there.
 ##   Written beside source rather than under `build/`, and recorded by verb of its own, as
 ##       `design/modelled.json` is.  Recording costs eight sweeps and one stance search for each
-##       still card that mirrors no other.  Every `pages` run would pay for it.  `rig_page`
-##       folds it into page, which is published as single document and so may leave nothing to
-##       fetch.  Its jobs share one queue with modelled's (`design/record`).
+##       still card that mirrors no other.  Every `pages` run would pay for it.
+##   `rig_page` folds it into page, which is published as single document and so may leave
+##       nothing to fetch.  Its jobs share one queue with modelled's (`design/record`).
 ##   Each sweep is planned way, at band of its hold, however far walk would carry it
 ##       (`seen.shown`).  It says so (`planned`): it keeps no moment that gave, and its last moment
 ##       stands.

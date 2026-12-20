@@ -16,9 +16,9 @@
 ##       0.19.  Palm length 0.116 / 0.108 -> 0.11.  Hand breadth 0.088 / 0.078 ->
 ##       0.083.  Hand round 0.212 / 0.187 -> 0.20.  Forearm round 0.27 -> limb
 ##       radius 0.045.
-##     Relaxed hand: middle finger at rest with arm hanging, 32, 27 and 10 degrees at
-##         its three joints.  Lee and Jung 2010 measured these on forty adults.  Rig curls
-##         it further, so hanging hand shortens to 0.77 of straight, as measured (Garrett
+##     Relaxed hand: middle finger at rest with arm hanging, 32, 27 and 10 degrees at its three
+##         joints.  Lee and Jung 2010 measured these on forty adults.
+##     Rig curls it further, so hanging hand shortens to 0.77 of straight, as measured (Garrett
 ##         1971).  So fingertip sits 0.15 from wrist crease, about 30 degrees toward palm.
 ##       Derived: no study measures that distance.
 ##     Shoulder extension 50-60 degrees and horizontal abduction 40-45 are
@@ -39,11 +39,10 @@
 ##       be forced to.  Past range is refused, and joint is named.
 ##     Last stretch before it is reported as strain, so pose near its edge
 ##         is seen coming.
-##   Torso's section is ellipse of tape's round.  Chest and waist
-##       are about three quarters as deep as they are broad.  ANSUR gives chest depth
-##       0.25 to breadth 0.31, and waist 0.22 to 0.30.  Round section of
-##       same girth stands 3 cm too far out at front and 3 cm too far in at
-##       flank.  Error is enough to refuse forearm laid across one's own belly.
+##   Torso's section is ellipse of tape's round.  Chest and waist are about three quarters as
+##       deep as they are broad.  ANSUR gives chest depth 0.25 to breadth 0.31, and waist 0.22
+##       to 0.30.  Round section of same girth stands 3 cm too far out at front and 3 cm too far
+##       in at flank.  Error is enough to refuse forearm laid across one's own belly.
 ##     That is first thing crossed hold does.  Neck and head stay
 ##         round.
 ##     Cost: one more number in rig, and contact test that scales
@@ -212,9 +211,8 @@ const HUMAN* = Rig(
 )
   ## Describe average adult.
   ##   Crown band starts limb's radius over head so hand carried there clears it by construction.
-  ##   Waist is thoracic rotation, forty degrees each way, clinical.  Its ease is
-  ##       assumed at fifteen, since tables give end and not where end starts to
-  ##       cost.
+  ##   Waist is thoracic rotation, forty degrees each way, clinical.  Its ease is assumed at
+  ##       fifteen, since tables give end and not where end starts to cost.
   ##   Collar is shoulder girdle swinging on collarbone about its joint at
   ##       breastbone (Kapandji).  Protraction and retraction are about twenty five
   ##       degrees each way (Kapandji).  Elevation is forty and depression ten, by same source.
@@ -338,9 +336,8 @@ func strainRange*(range: Range, value: Radians): float =
 func margin*(range: Range, value: Radians): float =
   ## Measure how far `value` is inside range, in units of ease at nearer end.
   ##   One and more is comfortable, nought is edge, negative is past it.
-  ##   End with no ease is stop that costs nothing to lean on.  So
-  ##       margin there is counted in other end's ease, and is only ever
-  ##       negative when value is past stop.
+  ##   End with no ease is stop that costs nothing to lean on.  So margin there is counted in
+  ##       other end's ease, and is only ever negative when value is past stop.
   let
     from_lower = value - range.lower
     from_upper = range.upper - value
