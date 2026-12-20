@@ -4189,7 +4189,7 @@ proc paragraphsShown(
           key.get.index.moved(ats_words, removed_words, sizes_words)
         else: key.get.index.moved(ats_bars, removed_bars, sizes_bars)
       key = if index < 0: none(Key) else: some(Key(is_word: key.get.is_word, index: index))
-  template model_old: Model = lists_old.to(Model)
+  template modelOld: Model = lists_old.to(Model)
     ## le se tcidu pe le pu pixra pu lo nu `paragraphsMerged` cu basti ro ju'agri pe `added`
   let
     units = view.model.units
@@ -4315,7 +4315,7 @@ proc paragraphsShown(
         let i = olds[at]
         is_kept[i] = true
         view.heights[j] = lut_height_by_old[i]
-        if is_loaded_old[i] and is_texts_old and model_old.isDrawnSame(units_old[i],
+        if is_loaded_old[i] and is_texts_old and modelOld.isDrawnSame(units_old[i],
             i == units_old.high, view.model, units[j], j == units.high):
           view.elements[j] = elements_old[i]
           pairs.add (i, j)
@@ -4377,7 +4377,7 @@ proc paragraphsShown(
     if bar < bars_old: is_always_old[bar] = true
   for n, (i, j) in pairs:
     lut_pair_by_old[i] = n
-    for bar in model_old.bars.indices(units_old[i]):
+    for bar in modelOld.bars.indices(units_old[i]):
       texts_kept[n].add (view.texts.rest[bar], view.texts.chosen[bar], view.texts.places[bar],
           view.texts.spellings[bar])
       roots_kept[n].add(view.is_rooted.len == bars_old and view.is_rooted[bar])
@@ -4446,7 +4446,7 @@ proc paragraphsShown(
       element = view.elements[j]
       bars = view.model.bars.indices(units[j])
       (shift_word, shift_bar) = (units[j].first - units_old[i].first,
-          bars.a - model_old.bars.indices(units_old[i]).a)
+          bars.a - modelOld.bars.indices(units_old[i]).a)
     if shift_word != 0:
       for node in element.queryAll("[data-w]"):
         node.attribute("data-w", cstring($(node.attributeInt("data-w") + shift_word)))
