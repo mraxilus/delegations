@@ -1064,15 +1064,15 @@ gives each proposal its standing, its claims that hold, its dependencies and wha
 their layout.
 
 **The proposals tab shows the selected proposal in place,** as the Architect asked. Each card of
-the layers and each row of the table is a label of one radio for each proposal. The checked
-proposal shows whole under the table, as its own page renders it, one heading level down. One rule
-for each proposal ties its labels to its radio, so the page runs no script.
+the layers and the tick of each row of the table is a label of one radio for each proposal. The
+checked proposal shows whole under the table, as its own page renders it, one heading level down.
+One rule for each proposal ties its labels to its radio, so the page runs no script.
 
 The cost is weight: the page carries each proposal whole. On 2026-10-04 that was 4.5 MiB against
 4.3 MiB without them, by `ls -l build`, and the share of the readings now is unmeasured.
 
 **One proposal is selected at a time,** as #1544D1 rules. The radios form one group, with a radio
-`pick-none` that selects none. A tap on another card or row moves the selection. A twin label of
+`pick-none` that selects none. A tap on another card or tick moves the selection. A twin label of
 `pick-none` over the selected card and its tick clears it on a second tap, which a radio alone
 keeps. The close label and the reset of the form clear it too. The twins add 11 KiB to the page:
 6697 KiB against 6686 KiB, by `build pages` on 2026-12-20.
@@ -1872,7 +1872,8 @@ joint.
 
 It also clicks each card a second time where it clicked, and writes each card that stays selected.
 Then it clicks the card before it, then the card, and writes each card that leaves another card
-selected. One card is selected at a time, as #1544D1 rules. The read clicks no twin of a card as a
+selected, or that stays unselected itself. It reads the scroll of each click on the card, and the
+largest counts. One card is selected at a time, as #1544D1 rules. The read clicks no twin of a card as a
 card, and reads none as a card. The first card shown has no card before it, so the read moves no
 selection off another card there.
 
@@ -1914,7 +1915,7 @@ last, since the card after it would stay selected beside it.
 Each card must raise its fault at each width that the harness clicks at, and the card `kept` must
 raise nothing. Each box but the far one has `display: none`, as the shell gives it.
 
-Verified by `drive` at `e812f72cd`, in Chromium 158.0.8127.88 on 2026-12-20. It clicked each card
+Verified by `drive` at `adb774c27`, in Chromium 158.0.8127.88 on 2026-12-20. It clicked each card
 at 1128 and 320 px, and no page raised one. Each card of the control but `kept` raised its fault at
 both widths, and the card `kept` raised none.
 
@@ -1925,15 +1926,15 @@ and P03, P08 and P12 at 320 px. Each ran through `drive` on 2026-12-18. On those
 pairs raised none, and its control card alone holds the read of pieces outside the chain.
 
 Costs: a card behind a closed reading draws no box, so the read of cards skips it, and the page of
-its proposal holds it. The read of clicks clicks no row of the table, so a scroll from a row goes
-unread.
+its proposal holds it. The read of clicks clicks no tick of the table, so a scroll from a tick goes
+unread, and the suites alone hold the twin of a tick.
 
 Before the reads of jogs and crossings (`dea951653`), the read of clicks added about 24 s to a run
 of the harness. A run took 48.6 to 49.4 s with it, and 24.3 to 25.8 s without it. At all five
 widths it added about 55 s: a run took 79.1 to 81.7 s with it, and 24.4 to 24.9 s without it. Three
 alternating runs of each read the same pages, by the wall clock, on 2026-12-18. They ran in Chromium
 158.0.8127.88 on `linux amd64, 4 cores`, a Xeon of family 6 model 207. Those reads and the clicks
-of #1544D1 add work, so the cost at `e812f72cd` is unmeasured.
+of #1544D1 add work, so the cost at `adb774c27` is unmeasured.
 
 A profile at 1128 px timed about 460 ms for each click, in the first read of style after it. The
 profile was `prof.js` in scratch, in Chromium 158 on 2026-12-18. The page holds 61 489 elements. The
