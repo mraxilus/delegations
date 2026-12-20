@@ -3131,6 +3131,8 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
     view.bars_placed.add bar
 
   # ro pagbu be lo linji .e ro cmene cu se sinxa ne'i pa liste poi le stuzi cu facki ke'a
+  #   .i ro liste cu vasru ro da pe ro pagbu poi se cmene po'o to `#1489` toi
+  #   .i ku'i `lut_labels_by_bar` cu vasru ro cmene to `formsRest` toi
   var
     moving: seq[Segment]
     groups: seq[seq[Fill]]  ## ro pagbu be lo linji poi zvati pa pagbu be lo ni gapru .e pa linji
@@ -3146,10 +3148,10 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
     groups.add @[fill]
   view.lut_labels_by_bar.clear
   for label in view.labels:
-    lut_label_by_key[label.key] = label
     view.lut_labels_by_bar.mgetOrPut(label.bar, @[]).add label
-  for label in view.labels:
-    if is_unit_wanted[label.unit]: label.is_alive = false
+    if not is_unit_wanted[label.unit]: continue
+    lut_label_by_key[label.key] = label
+    label.is_alive = false
 
   # le papri cu mapti le ni ganra be ro lerfu pe ro cmene pu lo nu ciska to `#1457D4 a` toi
   #   .i ki'u bo pa nu cmene cu ganra no da
@@ -3277,9 +3279,11 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
   #   .i pa pagbu poi na se pixra cu ponse no ni gapru gi'e na muvdu
   #   .i ro pagbu cu ponse le ni gapru pe vo'a po'o to `rowsWanted` toi
   #   .i pa nu muvdu cu ponse le dacti pe le pagbu ki'u lo nu pa cnino dacti ka'e basti ri
+  #   .i pa pagbu poi na se cmene cu stali le ni gapru be vo'a
+  #   .i ki'u bo `is_named` cu cenba ne'i lo se cmene pagbu po'o to `labeled` .e `#1489` toi
   var row_moves: seq[(JsObject, int, float, float)]
   for u in 0..<view.units.len:
-    if not view.is_loaded[u]: continue
+    if not view.is_loaded[u] or not is_unit_wanted[u]: continue
     let wanted = view.rowsWanted(u)
     for row in 0 ..< max(wanted.len, view.rows_open[u].len):
       let
@@ -3291,6 +3295,7 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
   let time_rows = if row_moves.len > 0 and not is_still: TIME_ROWS else: 0.0
   var lut_labels_by_place = initTable[(int, int, int), seq[Label]]()
   for label in view.labels:
+    if not is_unit_wanted[label.unit]: continue
     lut_labels_by_place.mgetOrPut((label.row, label.unit, label.line), @[]).add label
   for segment in moving:
     segment.length = segment.duration
@@ -3305,8 +3310,9 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
         letter.moving = true
   # pa cmene poi stali bu'u lo stuzi poi no korbi cu muvdu ke'a cu mulno se viska
   #   .i pa lerfu poi muvdu cu ponse `moving` ca le nu jdice
+  #   .i ro cmene be lo pagbu poi na se cmene cu stali ki'u lo nu ri pu mulno ca le pu nu cmene
   for label in view.labels:
-    if not label.is_alive: continue
+    if not label.is_alive or not is_unit_wanted[label.unit]: continue
     for letter in label.el.queryAll("span"):
       if not letter.moving.to(bool): letter.styled("opacity", "1")
   for segment in moving:
