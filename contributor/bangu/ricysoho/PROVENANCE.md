@@ -4014,9 +4014,14 @@ ni'o **pa pagbu poi le gunka cu cnino tcidu ke'a cu jgari le pu pixra be vo'a ze
   .i pa pu pixra poi se jgari cu stali bu'u le stuzi be vo'a ne'i le dacti
   .i pa cnino pagbu poi se viska gi'e na jgari cu se pixra ca le ca pixra
   .i le papri cu pixra pa drata pagbu po'o ca ro pixra to `unitsLoaded` toi
-  .i le pagbu be le korbi cu pamoi se pixra
-  .i se ki'u bo pa kunti lerfu cu pixra su'e pa pagbu ca le pixra be vo'a
+  .i le pagbu be le korbi cu pamoi se pixra ca le bavla'i pixra
+  .i se ki'u bo pa kunti lerfu cu pixra no pagbu ca le gunka be vo'a
       Verified by `browser/suite_editor.nim`.
+  .i le se jdima cu du lo nu le valsi cu se skari ba pa pixra
+  .i le gunka be le kunti lerfu cu temci `12.5 ms` .e `12.4 ms` ca `3026c0910`
+  .i ba lo nu le pagbu cu se pixra ca le bavla'i pixra kei ri temci `4.3 ms` .e `4.7 ms`
+  .i ku'i le traji clani gunka ba ri cu temci `9.8 ms` bi'o `12.6 ms` gi'e zmadu `8.33 ms`
+  .i ro klani cu se merli ca re nu cipra be vo valsi ne'i `headless Chromium` de'i `2026-12-20`
   .i pa pagbu poi le valsi .e le linji .e le stuzi be ke'a cu stali cu jgari le dacti be vo'a gi'e
       na se pixra to `isDrawnSame` toi Verified by `browser/suite_editor.nim`.
   .i le papri cu muvdu le stuna'u be ro valsi .e ro linji pe ri gi'e fukpi le selci'a pe ri
@@ -5291,3 +5296,10 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
   .i pa cipra pe `browser/suite_editor.nim` poi se cliva cu jarco ri
   .i lo cumki cu du lo nu le se tcidu cu se cenba ta'i pa ju'agri ca ro nu ciska
   .i `Architect` jdice no da
+- ny.mai **pa nu pixra pa pagbu cu temci zmadu `8.33 ms`**
+  .i ba pa kunti lerfu le pagbu be le valsi cu se pixra ca pa gunka be `9.8 ms` bi'o `12.6 ms`
+  .i le gunka cu zbasu le dacti gi'e tcidu le stuzi gi'e cmene to `built` .e `namedUnits` toi
+  .i lo cumki cu du lo nu le papri cu zbasu le dacti ca pa pixra gi'e basti ri ca le bavla'i pixra
+  .i ki'u bo ro pixra cu ka'e na zmadu `8.33 ms`
+  .i le se jdima cu du lo nu le pu pixra cu stali ze'a re pixra
+  .i le se nitcu cu du le temci be lo nu zbasu .e le temci be lo nu tcidu .e le temci be lo nu cmene
