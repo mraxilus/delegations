@@ -14,6 +14,7 @@ sign-off, and has no groups.
 2. With no argument, give the first group in the queue order, also where an earlier message
    showed it. With `all`, give each group that waits, in one message. Where the Architect picked
    a group, give that group.
-3. End the turn with your sign-off, as the same section says.
+3. End the turn with no sign-off, and wait for the Architect to read the group and answer, as the
+   same section says.
 
 If this file and the charter disagree, the charter wins.
