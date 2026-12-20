@@ -414,7 +414,8 @@ type  # lo klesi pe le se tcidu pe le papri
     revision: int
       ## le namcu poi zenba ca ro nu cenba le se tcidu .a le pagbu .a le ni ganra to `II.6` toi
     ahead: Option[tuple[unit: int, element: JsObject, revision: int]]
-      ## le dacti poi `unitsLoaded` cu zbasu ke'a gi'e na jarco ri .e le namcu `revision` pe le nu zbasu
+      ## le dacti poi `unitsLoaded` cu zbasu ke'a gi'e na jarco ri
+      ##     .e le namcu `revision` pe le nu zbasu
 
 
 
