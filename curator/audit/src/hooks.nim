@@ -4124,7 +4124,10 @@ func contextStart*(
     lines.add "Read first, from `" & pathPrompt(branch, is_detached_main) & "`:"
     lines.add prompt.section(HEADING_READ).strip
     lines.add ""
-  if drift.len > 0:
+  if drift.len > 0 and branch == COORDINATOR:  # `/sync` holds no step of coordinator.
+    lines.add "Base changed charter or code of stamp since this branch moved; read each change " &
+      "below, then run `git fetch origin main` and `git merge --ff-only origin/main`."
+  elif drift.len > 0:
     lines.add "Base changed charter or code of stamp since this branch forked; read each " &
       "change below, then merge `origin/main` (`check-drift`). " & LINE_SYNC
     for f in drift: lines.add "  " & f.toLine
