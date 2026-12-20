@@ -645,6 +645,13 @@ proc lettersDimShown(): int {.importjs: "(function() { var h = innerHeight, n = 
   "var r = l.getBoundingClientRect(); if (r.bottom > 0 && r.top < h && " &
   "parseFloat(getComputedStyle(l).opacity) < 0.5) n++; }); return n; })()".}
   ## le klani be lo lerfu be lo cmene poi se viska gi'e na gusni to `.cell i b span` toi
+proc rulesKeyed(): int {.importjs: "(function() { var n = 0; function walk(rules) { " &
+  "for (var k = 0; k < rules.length; k++) { var r = rules[k]; " &
+  "if (r.selectorText && /\\[data-[wb]\\b/.test(r.selectorText)) n++; " &
+  "if (r.cssRules) walk(r.cssRules); } } " &
+  "for (var k = 0; k < document.styleSheets.length; k++) walk(document.styleSheets[k].cssRules); " &
+  "return n; })()".}
+  ## le klani be lo javni pe `CSS` poi tcidu le stuna'u be lo valsi .a lo linji
 proc unitsOrdered(): seq[int] {.importjs: "(function() { " &
   "var editor = document.getElementById('editor'), units = editor.querySelectorAll('.unit'); " &
   "var amiss = 0, empty = 0; units.forEach(function(u, k) { if (+u.dataset.u !== k) amiss++; }); " &
@@ -3963,6 +3970,17 @@ proc runSuite() {.async.} =
     await settled()
     ended "Space draws one unit in its own task, and each other unit keeps its old " &
         "drawing until its turn"
+
+  # pa stuna'u be pa valsi .a pa linji cu cuxna no javni pe `CSS` to `staled` .e `#1489` toi
+  #   .i ki'u bo pa nu vimcu ro stuna'u be pa pu pixra cu cenba le tarmi be no dacti
+  #   .i pa javni poi tcidu pa stuna'u cu cenba le tarmi be ro dacti poi vimcu ri
+  block:
+    let keyed = rulesKeyed()
+    expectThat keyed == 0, "no style rule reads `data-w` or `data-b`, since stand-in drops " &
+        "them and each such rule restyles each element that drops them; got `" & $keyed &
+        "` rules"
+  ended "Key of word or bar selects no style rule, so stand-in that drops its keys " &
+      "restyles nothing"
 
   # pa nu muvdu le korbi fi lo bartu be le valsi poi ca'o se ciska cu mulno le valsi
   #   .i ki'u bo le papri cu pixra le valsi to `#1489D7` toi
