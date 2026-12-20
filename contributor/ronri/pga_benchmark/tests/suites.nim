@@ -5372,6 +5372,25 @@ suiteInProc "Internal: Render":
       # Found on Proposals page (#1481): corner into P10 stood open where its lines met.
 
 
+  test "card that leaves card before it selected, or that second click keeps, is finding":
+    let
+      expected = @[("label#adding.node", "others"), ("label#sticking.node", "stuck")]
+      picked = %*{
+        "proposals": [{"element": "label.node", "holds": "P05 Multivector align", "width": 1128,
+            "others": 1, "stuck": 1}],
+        "control": [
+          {"element": "label#adding.node", "holds": "P00 Control", "width": 1128, "others": 1},
+          {"element": "label#sticking.node", "holds": "P00 Control", "width": 1128, "stuck": 1}],
+      }
+    check checkPicked(picked, expected, [1128], "control", "h").mapIt(it.render) == @[
+      "h/proposals.html:0: label.node `P05 Multivector align`: Click on card of layers leaves " &
+          "card before it selected, or itself not; got `1` cards at `1128 px` wide.",
+      "h/proposals.html:0: label.node `P05 Multivector align`: Second click on selected card of " &
+          "layers keeps it selected; got `1` cards at `1128 px` wide.",
+    ]  # page's faults are findings, control's expected ones are not
+      # Asked on Proposals page (#1544): one selection at a time, and second tap that clears it.
+
+
   test "picked control fault absent at one width is blind there, and one nobody expects is finding":
     let
       expected = @[("label#scrolling.node", "scrolled"), ("label#hiding.node", "missing")]
