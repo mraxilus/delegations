@@ -322,7 +322,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   UNITS_SPACE = 2
     ## lo traji klani be lo pagbu poi pa kunti lerfu cu pixra ke'a ca le pixra be vo'a
     ##   .i pa pagbu po'u le cnino jufra .e pa pagbu pe `unitsLoaded` to `#1489D7` toi
-    ##   .i ro drata pagbu cu jgari le pu pixra be vo'a gi'e se pixra pa ca pa pixra
+    ##   .i ro drata pagbu cu jgari le pu pixra be vo'a ze'a lo nu vo'a se pixra
+    ##   .i le papri cu pixra pa ri po'o ca ro pixra
   TEXT_SPLIT_BEFORE = "mi djica lo nu"
     ## le pamoi pagbu be pa jufra poi pa nu ciska zo .i ba ri cu fendi ke'a
   TEXT_SPLIT_AFTER = " do klama lo zarci .i mi klama le zarci"
@@ -609,7 +610,7 @@ proc wordClasses(): cstring {.importjs:
 proc isWordDrawn(text: cstring): bool {.importjs: "(function(t) { " &
   "return Array.from(document.getElementById('editor').querySelectorAll('.w')).some(" &
   "function(w) { return w.textContent === t && /\\bg-/.test(w.className); }); })(#)".}
-  ## jdice lo du'u pa valsi poi le selci'a be ke'a du `text` cu ponse le skari be pa klesi
+  ## jdice lo du'u pa valsi poi le selci'a be ke'a cu du `text` cu ponse le skari be pa klesi
 proc isWordDrawnAt(text: cstring, s: int): bool {.importjs: "(function(t, s) { " &
   "var w = document.getElementById('editor').querySelector('.w[data-s=\"' + s + '\"]'); " &
   "return !!w && w.textContent === t && /\\bg-/.test(w.className); })(#, #)".}
@@ -3940,7 +3941,8 @@ proc runSuite() {.async.} =
   ended "Letters of word change only its text, and space draws word from read made ahead"
 
   # pa kunti lerfu cu pixra su'e re pagbu ca le pixra be vo'a to `UNITS_SPACE` .e `#1489D7` toi
-  #   .i ro drata pagbu cu jgari le pu pixra be vo'a gi'e se pixra pa ca pa pixra
+  #   .i ro drata pagbu cu jgari le pu pixra be vo'a ze'a lo nu vo'a se pixra
+  #   .i le papri cu pixra pa ri po'o ca ro pixra
   #   .i le cipra cu ciska pa valsi ba le valsi pe le cipra poi lidne
   if is_refused:
     report "  [SKIPPED] Space draws at most two units in its own task, and each other unit " &
@@ -4077,7 +4079,7 @@ proc runSuite() {.async.} =
 
   # pa nu fukpi fi `NIF` ba pa kunti lerfu cu cpedu lo nu tcidu fi `NIF` to `#1457D1` toi
   #   .i ki'u bo pa nu tcidu be le mintu selci'a poi na ciska fi `NIF` cu na fanta ri
-  #   .i le cipra cu ciska pa kunti lerfu .e cu fukpi ca lo nu le gunka cu tcidu le valsi
+  #   .i le cipra cu ciska pa kunti lerfu gi'e fukpi ca lo nu le gunka cu tcidu le valsi
   block:
     let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
     drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))

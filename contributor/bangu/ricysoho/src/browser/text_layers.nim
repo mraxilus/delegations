@@ -3055,7 +3055,8 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
   ##   .i pa cmene poi jarco `MARK_MORE` po'o cu ka'e gapru le sferi pe pa cmalu pagbu
   ##   .i pa cmene poi lo bavla'i cmene cu fendi ke'a cu mulno gi'e muvdu le bavla'i fi lo pritu
   ##   .i ku'i le cmene be ro linji poi se cuxna gi'a vasru le valsi poi se cuxna cu mulno
-  ##   .i va'o lo nu `is_instant` jetnu kei no da cu muvdu gi'e ro da cu mulno ca le nu jitro
+  ##   .i va'o lo nu `is_instant` jetnu kei no da cu muvdu
+  ##   .i se ki'u bo ro da cu mulno ca le nu jitro
   ##   .i se ki'u bo pa nu pixra pa pagbu cu cmene le pagbu po'o
   proc added(moving: var seq[Segment], list: seq[Fill], origin, source, goal: float) =
     ## jmina pa nu muvdu poi muvdu ro pagbu be `list` poi zvati le korbi pe ri
@@ -3600,7 +3601,7 @@ proc staled(view: View, u: int, element: JsObject) =
   ## jgari le pu pixra `element` pe le pagbu `u` ze'a lo nu `unitsLoaded` cu pixra ri
   ##   .i ki'u bo le skami cu jarco no dacti poi vasru le selci'a po'o to `#1489D7` toi
   ##   .i le pu pixra cu ponse no stuna'u be lo valsi .a lo linji
-  ##   .i se ki'u bo no nu cuxna .a nu pencu cu tcidu ri
+  ##   .i se ki'u bo no nu cuxna .e no nu pencu cu tcidu ri
   ##   .i ku'i ro stuzi pe ri cu ponse `data-s` gi'e vasru le ca selci'a to `textPatched` toi
   element.keysDropped
   element.attribute("data-u", cstring($u))
@@ -4208,7 +4209,8 @@ proc paragraphsShown(
   #   .i ki'u bo le skami cu jarco no dacti poi vasru le selci'a po'o ca lo nu pixra
   #   .i ro drata cnino pagbu cu se basti lo dacti poi na se pixra to `placeheld` toi
   #   .i pa pu dacti poi se jgari cu stali bu'u le stuzi be vo'a
-  #   .i ro drata cnino pagbu cu zvati ba le pagbu poi lidne ke'a .a pu le pamoi pu pagbu
+  #   .i ro drata cnino pagbu cu zvati ba le pagbu poi lidne ke'a
+  #   .i ku'i le pamoi cu zvati pu le pamoi be lo pu pagbu
   #   .i ba bo `unitsLoaded` cu pixra ro pagbu poi jibni le se viska
   var (is_kept, placed) = (newSeq[bool](units_old.len), newSeq[int]())
   for k in 0..<spans.len:
@@ -4326,8 +4328,8 @@ proc paragraphsShown(
   for j in shown: view.loaded(j)
   if shown.len > 0: view.shownUnits(shown)
 
-  # ro pagbu poi jgari pa pu dacti .a poi jibni le se viska cu se pixra pa ca pa pixra
-  #     to `unitsLoaded` toi
+  # ro pagbu poi jgari pa pu dacti gi'a jibni le se viska cu se pixra to `unitsLoaded` toi
+  #   .i le papri cu pixra pa ri po'o ca ro pixra
   #   .i ki'u bo pa nu ciska cu na rinka lo nu pa pagbu poi se viska cu claxu lo linji ca pa pixra
   unframed(view.raf_load)
   view.unitsLoaded
@@ -5050,7 +5052,7 @@ proc redrawnUnits(
   ## pixra ro pagbu poi cenba ne'i le pixra poi ca zvati gi'e dunda `true` to `#1277` toi
   ##   .i va'o lo nu `is_held` jetnu kei ro pagbu poi cenba cu jgari le pu pixra be vo'a
   ##       to `staled` .e `#1489D7` toi
-  ##   .i ki'u bo `unitsLoaded` cu pixra ri pa ca pa pixra
+  ##   .i ki'u bo `unitsLoaded` cu pixra pa ri po'o ca ro pixra
   ##   .i ku'i le pagbu `unit_now` cu se pixra ca le ca pixra
   ##   .i ro drata pagbu cu stali le dacti .e le cmene be vo'a
   ##   .i le selci'a pe `model` cu du `CURRENT.text`
@@ -5373,7 +5375,7 @@ proc edited(low, high: int, inserted: cstring, kind: cstring, was: Option[(int, 
   if UNDO.len > 200: UNDO.delete(0)
   REDO.setLen 0
   (LAST_TYPE, LAST_AT, LAST_TIME) = (kind, low + inserted.lengthUnits, time)
-  # pa valsi cu ca'o se ciska va'o lo nu pa lerfu cu se ciska .a se vimcu gi'e lidne le korbi
+  # pa valsi cu ca'o se ciska va'o lo nu pa lerfu cu se ciska gi'a se vimcu gi'e lidne le korbi
   #   .i pa kunti lerfu .a pa nu cpacu .a pa nu xruti cu mulno le valsi to `#1489D7` toi
   let
     text = old.slice(0, low).join(inserted).join(old.slice(high, old.lengthUnits))
@@ -5701,7 +5703,7 @@ proc asked(text: cstring) =
   ##   .i va'o lo nu le papri cu ponse no gunka kei le papri cu tcidu ba lo nu le nu ciska cu denpa
   WANTED = text
   IS_WANTED = true
-  # pa selci'a poi le gunka ca'o tcidu ke'a .a pu tcidu ke'a cu se tcidu no roi to `#1489D7` toi
+  # pa selci'a poi le gunka ca'o tcidu ke'a gi'a pu tcidu ke'a cu se tcidu no roi to `#1489D7` toi
   #   .i ki'u bo pa kunti lerfu poi le gunka pu tcidu ke'a cu cpedu no nu tcidu
   #   .i ku'i pa nu tcidu poi na ciska fi `NIF` cu na basti pa nu tcidu poi sarcu le tricu
   let is_structured = IS_STRUCTURE or IS_NIF_WANTED
