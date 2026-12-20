@@ -782,6 +782,8 @@ Architect, so that turn signs off as `waiting`, even while other work goes on. T
 ⏳ stands for each run and subagent that has not reported. The message that ends that turn, and
 the message of a handover, closes with one block, `## Sign-off`. Nothing follows it.
 
+The coordinator sends no sign-off after a group in full (`COORDINATOR.md`, Give a group in full).
+
 **A sign-off covers all the work since the last message of the Architect.** So the latest
 sign-off replaces each earlier one, and it is enough on its own. A wake, such as the
 end of a run or the report of a subagent, is no message of the Architect. The rows of a pull
