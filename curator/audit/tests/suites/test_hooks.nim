@@ -3368,16 +3368,20 @@ suite "Hooks":
     #     So one test rebuilds, then drives what it built (Article IX.5 and IX.6).
     #   Stub compiler of hook file copies that koch, so hook file runs it as one it built.
     #   Domain: `path`, `bash`, `agent`, `send` and `body`, each with key set and with none.
+    #     `bash` holds git whose first command acts outside every checkout.
+    #       Case as found: reviewer of #1539 saw that git pass, as its first command chose checkout.
     #     Wake of poll binds each role, so it is refused either way.
     const hooks_script = staticRead("../../../../.claude/hooks.sh")
     let
       root = repoTemp()
       toolchain = createTempDir("delegations_", "_nim")
       built = createTempDir("delegations_", "_koch")
+      other = repoTemp()  # Repository of no checkout here.
     defer:
       removeDir(root)
       removeDir(toolchain)
       removeDir(built)
+      removeDir(other)
 
     proc runHookFile(event: string, input: JsonNode): tuple[output: string, code: int] =
       ## Run hook file of root for event, with input on stdin, as Claude Code runs it.
@@ -3409,6 +3413,8 @@ suite "Hooks":
           "tool_input": {"file_path": root / "notes.md", "content": "Notes.\n"}}),
         ("bash", "koch.coordinator-act", %*{"tool_name": "Bash", "cwd": root,
           "tool_input": {"command": "git commit -m x"}}),
+        ("bash", "koch.coordinator-act", %*{"tool_name": "Bash", "cwd": root,
+          "tool_input": {"command": "git -C " & other & " log; git checkout -b y"}}),
         ("agent", "koch.coordinator-act", %*{"tool_name": "Agent", "cwd": root,
           "tool_use_id": "toolu_a", "transcript_path": root / "absent.jsonl",
           "tool_input": {"subagent_type": "builder", "prompt": "Build."}}),
