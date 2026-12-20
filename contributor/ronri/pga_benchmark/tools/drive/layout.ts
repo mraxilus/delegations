@@ -48,10 +48,12 @@
 //     Cost: read takes box of each piece, not dashes it paints, so dashed corner that starts on
 //       gap reads covered.
 //   Read clicks each card again where it clicked, and counts card that stays selected. Then it
-//     clicks card before it, then card, and counts other cards left selected. Selection holds
-//     one card alone, as Architect ruled (#1544D1). Twin label of class `unpick` stands over
-//     selected card and clears selection, so read clicks no twin as card, and reads none as card.
+//     clicks card before it, then card, and counts other cards left selected, and card itself
+//     where it is not. Selection holds one card alone, as Architect ruled (#1544D1). Twin label
+//     of class `unpick` stands over selected card and clears selection, so read clicks no twin
+//     as card, and reads none as card. Each click on card reads scroll, and largest one counts.
 //     Cost: first card shown has no card before it, so its selection is not moved there.
+//     Cost: read clicks no tick of table, so its twin is held by suites alone.
 
 import type { Locator, Page } from '@playwright/test';
 
@@ -124,7 +126,8 @@ export interface Picked {
   stuck: number;
 }
 
-/** Name each count of `Picked` that reads fault where it is past zero. */
+/** Name each count of `Picked` that reads fault where it is past zero; twin of `faults` of
+ *  `checkPicked` (`render.nim`), which words each. */
 const FAULTS_PICKED = ['foreign', 'missing', 'overlapping', 'doubled', 'jogging', 'crossing',
   'hidden', 'adrift', 'notched', 'stacked', 'others', 'stuck'] as const;
 
@@ -252,6 +255,16 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
     if (box === null) return null;
     return [box.x + box.width - INSET_CLICK, box.y + box.height - INSET_CLICK];
   };
+
+  // Click as reader does, and give how far page scrolls under it.
+  const clickScroll = async (point: [number, number]): Promise<number> => {
+    const y_before = await page.evaluate(() => window.scrollY);
+    await page.mouse.click(...point);
+    return Math.round(await page.evaluate(() => window.scrollY) - y_before);
+  };
+
+  // Keep scroll of larger size, so any click that scrolls reads.
+  const larger = (a: number, b: number): number => (Math.abs(b) > Math.abs(a) ? b : a);
 
   // Clear every box that labels of layers check, then scroll back.
   const clear = async (card: Locator, y: number): Promise<void> => {
@@ -486,31 +499,33 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
 
         // Click again where card stands, as reader does, then tell whether it stays selected.
         await page.evaluate((y_before) => window.scrollTo(0, y_before), before);
-        await page.mouse.click(...point);
+        read.scrolled = larger(read.scrolled, await clickScroll(point));
         read.stuck = await card.evaluate((element) => {
           const input = document.getElementById(element.getAttribute('for') ?? '');
           return input instanceof HTMLInputElement && input.checked ? 1 : 0;
         });
 
         // Select card before it, then card, and count boxes of other cards left checked.
+        //   Card left unchecked counts too, since selection did not move to it.
         await clear(card, before);
         const at_previous = previous === null ? null : await aim(previous);
         if (at_previous !== null) {
           await page.mouse.click(...at_previous);
           const at_card = await aim(card);
-          if (at_card !== null) await page.mouse.click(...at_card);
+          if (at_card !== null) read.scrolled = larger(read.scrolled, await clickScroll(at_card));
           read.others = await card.evaluate((element) => {
             const own = element.getAttribute('for') ?? '';
+            const isChecked = (id: string) => {
+              const input = document.getElementById(id);
+              return input instanceof HTMLInputElement && input.checked;
+            };
             const ids = new Set<string>();
             for (const label of element.closest('.layers')
               ?.querySelectorAll('label.node[for]:not(.unpick)') ?? []) {
               ids.add(label.getAttribute('for') ?? '');
             }
             ids.delete(own);
-            return [...ids].filter((id) => {
-              const input = document.getElementById(id);
-              return input instanceof HTMLInputElement && input.checked;
-            }).length;
+            return [...ids].filter(isChecked).length + (isChecked(own) ? 0 : 1);
           });
         }
         if (Math.abs(read.scrolled) > SLACK_SCROLL ||

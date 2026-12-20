@@ -13,7 +13,7 @@
 ##   Each proposal is read in place. Graph card and table row are labels of one radio per
 ##     proposal. Checked one shows whole proposal under table, as its own page renders it.
 ##     Interaction is CSS, as shell's is. One rule per proposal ties its labels to its radio,
-##     and form's reset clears every one.
+##     and form's reset clears it.
 ##   Selection holds one proposal alone, as Architect ruled (#1544D1). So radios form one group.
 ##     Selected card and tick take twin label of `pick-none`, and Close labels it. So second click
 ##       on card or tick clears selection, as before, with no script.

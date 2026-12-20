@@ -131,7 +131,7 @@ const  # Name control page, options page harness reads, and narrowest width it r
     ## Set px under top of cards where heads of control stand: inside first card, over its edge.
   LENGTH_CORNER = 20  ## Set length of each piece of control's notching and stacking cards, in px.
   HEIGHT_PICK = 36
-    ## Set height of each card of layers of control, in px: one line and padding, as shell sets.
+    ## Set height of each card of layers of control, in px: past one line and padding of shell.
     ##   Twin of card takes it as height, and less it as top margin, so it stands over card.
 
 
@@ -449,7 +449,7 @@ func checkPicked*(
   ##   Hold control to exactly faults it expects of each card, at each width read.
   ##   Document maps page name to its cards: element, holds, width, then count of each fault.
   ##     Control absent from it raised nothing, so each expected is blind at each width.
-  const faults = [
+  const faults = [  # Word each fault of `FAULTS_PICKED` of `tools/drive/layout.ts`, its twin.
     ("scrolled", "Click on card of layers scrolls page; got `", " px`"),
     ("foreign", "Selected card of layers shows pieces of links outside its chain; got `",
         "` pieces"),
@@ -467,7 +467,8 @@ func checkPicked*(
         "` joints"),
     ("stacked", "Selected card of layers covers square of joint with both its lines; got `",
         "` joints"),
-    ("others", "Click on card of layers leaves card before it selected; got `", "` cards"),
+    ("others", "Click on card of layers leaves card before it selected, or itself not; got `",
+        "` cards"),
     ("stuck", "Second click on selected card of layers keeps it selected; got `", "` cards"),
   ]
   var seen: HashSet[(string, string, int)]
