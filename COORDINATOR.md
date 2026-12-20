@@ -383,8 +383,10 @@ The skill `groups` points here.
   its delegate gave it. Take each card from the transcript, since its home may lack a part of it.
 - Then the whole block of each ready pull request in the group follows, word for word: its bold
   line, its sentence and its table.
-- One context line of yours stands above each card and each block. Where your view differs, that
-  line says so, under your name.
+- One context line of yours stands above each card and each block. It opens with its delegate,
+  as the role string linked to its live thread. Then it names the sign-off and its time, as
+  `From [contrib/ronri/pga_benchmark](link), in its sign-off at 22:23 UTC.` Where your view
+  differs, that line says so, under your name.
 - A decision asked again keeps the form of a whole card. Where its delegate gave no whole card,
   ask the delegate for it, and fill no gap yourself.
 
