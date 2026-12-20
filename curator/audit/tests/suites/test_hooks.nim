@@ -1092,6 +1092,55 @@ suite "Hooks":
     check reason.splitLines.len == 2  # reason line, then finding
 
 
+  test "stop hook refuses turn that leaves work `koch check` did not pass, and asks for no diff":
+    # Ruling of #1540: push gate holds what reaches GitHub, so stop holds what stays in container.
+    #   Domain: edit not committed, commit not marked, commit marked, tree of `main`, failed call,
+    #       write outside checkout, commit through `git -C`, reply, and reason of refusal.
+    let
+      root = repoTemp()
+      other = createTempDir("delegations_", "_outside")
+    defer:
+      removeDir(root)
+      removeDir(other)
+    let
+      wrote = Call(name: "Write", path: root / "notes.md")
+      committed = Call(name: "Bash", command: "git -C " & root & " commit -q -am x")
+
+    # Pass turn that writes no checkout, or whose write failed or lies outside each checkout.
+    root.writeInto("notes.md", "Notes.\n")
+    check findingsUnchecked(root, []).len == 0
+    check findingsUnchecked(root, [Call(name: "Read", path: root / "notes.md")]).len == 0
+    check findingsUnchecked(root, [Call(name: "Write", path: root / "notes.md", is_failed: true)])
+      .len == 0
+    check findingsUnchecked(root, [Call(name: "Write", path: other / "x.md")]).len == 0
+
+    # Refuse edit not committed, then commit not marked, and pass commit that mark holds.
+    check findingsUnchecked(root, [wrote]).mapIt(it.rule) == @["koch.unchecked-work"]
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(curator): notes'")
+    check findingsUnchecked(root, [wrote]).mapIt(it.rule) == @["koch.unchecked-work"]
+    check findingsUnchecked(root, [committed]).mapIt(it.rule) == @["koch.unchecked-work"]
+    let tree = root.git("rev-parse HEAD^{tree}").strip
+    writeFile(pathMark(root, root.git("rev-parse --git-dir").strip), tree & "\n")
+    check findingsUnchecked(root, [wrote, committed]).len == 0
+
+    # Pass tree of `main`, which holds no work of turn, as detached checkout of root curator.
+    check checkWorkUnchecked(root, false, tree, tree, "").len == 0
+    check checkWorkUnchecked(root, false, tree, "", tree).len == 0
+    check checkWorkUnchecked(root, false, tree, "other", "").len == 1
+    check checkWorkUnchecked(root, true, tree, tree, tree).len == 1  # edit, whatever mark says
+
+    # Ask for check and one line, and no diff; reply passes, so refused turn cannot loop.
+    let
+      unchecked = checkWorkUnchecked(root, true, tree, "", "")
+      reason = reasonStop([], [], unchecked = unchecked)
+    check reason.startsWith("Run `nim r koch check` in each checkout below (AGENTS.md)")
+    check "reply with one line naming its result, and no diff" in reason
+    check reason.splitLines.len == 2  # reason line, then finding
+    check verdictStop(Turn(text: PLAIN), "", "", "", [], [], [], is_reply = true,
+      unchecked = unchecked).len == 0
+
+
   test "stop hook asks for read of unread queue, and no diff for it (#742)":
     # What waits in queue can change sign-off, so delegate reads it and names it in one line.
     let
