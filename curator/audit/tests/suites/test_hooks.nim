@@ -741,6 +741,34 @@ suite "Hooks":
     check checkPostsCoordinator(repo & "issues/5 -X PATCH --input open.json", directory).len == 0
 
 
+  test "coordinator writes on GitHub only issues, their comments and labels, by closed list":
+    # Case as found: reviewer of #1539 saw writes outside `issues` and `pulls` pass `bash`.
+    #   They merge branch, write ref or file, run mutation, or delete label everywhere.
+    #   It also saw `gh pr checkout`, `gh label delete`, `gh issue delete` and `transfer` pass.
+    #   It saw `-R` before noun hide merge.
+    #   Domain: each such endpoint and verb, flag of repository at each place, and reads.
+    const repo = "gh api repos/o/r/"
+    for command in [
+      repo & "merges -f base=main -f head=x", repo & "git/refs/heads/main -X PATCH -f sha=a",
+      repo & "git/refs/heads/x -X DELETE", repo & "contents/README.md -X PUT -f message=x",
+      repo & "labels/curator -X DELETE", "gh api graphql -f query='mutation { x }'",
+      repo & "pulls/5/reviews -f event=APPROVE", "gh pr checkout 5", "gh pr ready 5",
+      "gh pr review 5 --approve", "gh label delete curator --yes", "gh issue delete 12",
+      "gh issue transfer 12 o/other", "gh pr -R o/r merge 12", "gh --repo o/r pr merge 12",
+      "gh pr merge --repo=o/r 12", "gh release create v1", "gh repo delete o/r --yes",
+    ]:
+      checkpoint command
+      check "koch.coordinator-act" in checkPostsCoordinator(command, "").mapIt(it.rule)
+    for command in [
+      repo & "issues -f title=x -F body=@x.md", repo & "issues/5/comments -F body=@x.md",
+      repo & "issues/comments/9 -X PATCH -F body=@x.md", repo & "pulls/5",
+      repo & "labels", "gh label list", "gh pr -R o/r view 5", "gh pr checks 5",
+      "gh pr diff 5", "gh run view 7 --log", "gh issue reopen 5", "gh search issues x",
+    ]:
+      checkpoint command
+      check checkPostsCoordinator(command, "").len == 0
+
+
   test "coordinator posts through `gh issue` and `gh pr` as itself, and merges by no auto-merge":
     # Case as found: critic of #1525 saw these pass `bash` of coordinator, though COORDINATOR.md,
     #     Hooks, says `bash` holds each post:
