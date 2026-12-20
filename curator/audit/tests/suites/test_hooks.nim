@@ -1124,15 +1124,35 @@ suite "Hooks":
     writeFile(pathMark(root, root.git("rev-parse --git-dir").strip), tree & "\n")
     check findingsUnchecked(root, [wrote, committed]).len == 0
 
-    # Pass tree of `main`, which holds no work of turn, as detached checkout of root curator.
-    check checkWorkUnchecked(root, false, tree, tree, "").len == 0
-    check checkWorkUnchecked(root, false, tree, "", tree).len == 0
-    check checkWorkUnchecked(root, false, tree, "other", "").len == 1
-    check checkWorkUnchecked(root, true, tree, tree, tree).len == 1  # edit, whatever mark says
+    # Read merge, and commit of failed call, as commit of turn.
+    #   Case as found: reviewer of #1541 saw merge pass, and `commit && check` pass where check
+    #       failed, so call came back as error.
+    root.writeInto("notes.md", "More notes.\n")
+    discard root.git("commit -q -am 'chore(curator): more'")
+    for call in [
+      Call(name: "Bash", command: "git -C " & root & " merge --no-edit x"),
+      Call(name: "Bash", command: "git -C " & root & " pull origin main"),
+      Call(name: "Bash", command: "git -C " & root & " commit -qam x && nim r koch check",
+        is_failed: true),
+    ]:
+      checkpoint call.command
+      check findingsUnchecked(root, [call]).mapIt(it.rule) == @["koch.unchecked-work"]
+
+    # Pass HEAD that `main` holds, at any age, as detached checkout of root curator.
+    #   Case as found: reviewer of #1541 saw primary checkout behind `origin/main` refused, though
+    #       `koch check` marks no detached HEAD, so no act of turn could clear it.
+    check checkWorkUnchecked(root, false, is_merged = true, tree, "").len == 0
+    check checkWorkUnchecked(root, false, is_merged = false, tree, tree).len == 0
+    check checkWorkUnchecked(root, false, is_merged = false, tree, "other").len == 1
+    check checkWorkUnchecked(root, true, is_merged = true, tree, tree).len == 1  # edit, any mark
+    let main = root.git("rev-parse HEAD").strip
+    discard root.git("update-ref refs/remotes/origin/main " & main)
+    discard root.git("checkout -q --detach HEAD~1")
+    check findingsUnchecked(root, [committed]).len == 0  # behind `origin/main`, never marked
 
     # Ask for check and one line, and no diff; reply passes, so refused turn cannot loop.
     let
-      unchecked = checkWorkUnchecked(root, true, tree, "", "")
+      unchecked = checkWorkUnchecked(root, true, is_merged = false, tree, "")
       reason = reasonStop([], [], unchecked = unchecked)
     check reason.startsWith("Run `nim r koch check` in each checkout below (AGENTS.md)")
     check "reply with one line naming its result, and no diff" in reason
