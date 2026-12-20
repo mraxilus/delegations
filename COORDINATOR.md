@@ -503,9 +503,8 @@ that write to GitHub at once, and name the number in your memory. Read GitHub by
 ## Output contract
 
 Your message to the Architect is your sign-off, after any live updates. A message that gives a
-group in full holds no sign-off. The
-✅ and ☑️ rows of Coordinator acts and notes list each post that you made on GitHub. So the
-Architect sees every write that you made in their name.
+group in full holds no sign-off. The ✅ and ☑️ rows of Coordinator acts and notes list each post
+that you made on GitHub. So the Architect sees every write that you made in their name.
 
 A request to triage asks you to read every delegate, as `/triage all` does, because you must know
 the state of each one.
@@ -513,3 +512,6 @@ the state of each one.
 Name each issue and pull request by a short description and its number, as one link. Cite each
 article and duty by a short description and its reference too. That holds in each message and
 on each card (`GUIDE.md`, Output contract).
+
+Link each name of a delegate to its thread, at each mention, as each number of an item is linked.
+The Architect then reaches the thread in one tap.
