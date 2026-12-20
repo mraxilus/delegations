@@ -1,9 +1,8 @@
 ## Read one arm: four points it lies at, and what each joint reads off them.
 ##
-##   Arm is three rigid links: upper arm, forearm and hand.  Its joints are
-##       shoulder that swings and twists, elbow that bends, and wrist that bends any
-##       way.  Forearm's own rotation is left free: it turns palm.  And
-##       join, where hand meets partner's, is one point.
+##   Arm is three rigid links: upper arm, forearm and hand.  Its joints are shoulder that
+##       swings and twists, elbow that bends, and wrist that bends any way.  Forearm's own
+##       rotation is left free: it turns palm.  And join, where hand meets partner's, is one point.
 ##   Given shoulder and join, pose has three freedoms.  Two are which way
 ##       hand points off wrist.  One is where elbow sits on
 ##       circle its two-link chain leaves it.  Everything else follows.
