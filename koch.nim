@@ -351,7 +351,8 @@ proc runHook(root, event, input: string): int =
         terms = termsBranch(root, branch_root)
       var found: seq[Finding]
       # Coordinator runs no git that writes, so its refusal stands in place of those of branch.
-      if checkout.isSome and is_coordinator: found = checkBashCoordinator(command)
+      #   It needs no checkout, so git outside every checkout is refused too.
+      if is_coordinator: found = checkBashCoordinator(command)
       elif checkout.isSome:
         let is_pushed = fieldsGit(checkout.get, ["branch", "-r", "--contains", "HEAD"]).len > 0
         found = checkBash(checkout.get.branch, command, is_pushed)
