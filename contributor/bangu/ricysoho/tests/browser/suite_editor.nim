@@ -577,6 +577,16 @@ proc unitsDrawn(): JsObject {.importjs: "(function() { var out = {}; " &
   "parts.push([n.tagName, d.b, d.w, d.s, d.n, d.f, n.tagName === 'B' || d.w ? n.textContent : '']" &
   ".join(':')); }); out[u.dataset.u] = parts.join('|'); }); return out; })()".}
   ## le linji .e le valsi .e le cmene pe ro pagbu poi se pixra ta'i le stuna'u be le pagbu
+proc unitsStyled(): JsObject {.importjs: "(function() { var out = {}; " &
+  "document.getElementById('editor').querySelectorAll('.unit:not(.off)').forEach(function(u) { " &
+  "var parts = []; for (var k = 0; k < u.style.length; k++) { var p = u.style[k]; " &
+  "if (p.indexOf('--h') === 0) parts.push(p + '=' + u.style.getPropertyValue(p)); } " &
+  "u.querySelectorAll('b.auto').forEach(function(n) { var light = []; " &
+  "n.querySelectorAll('span').forEach(function(s) { light.push(s.style.opacity); }); " &
+  "parts.push(n.style.left + ':' + light.join(',')); }); " &
+  "out[u.dataset.u] = parts.sort().join('|'); }); return out; })()".}
+  ## le ni gapru .e le stuzi .e le ni gusni pe ro cmene pe ro pagbu poi se pixra ta'i le stuna'u
+  ##     be le pagbu
 proc unitsDiffering(a, b: JsObject): cstring {.importjs: "(function(a, b) { var out = []; " &
   "for (var u in a) if (u in b && a[u] !== b[u]) out.push(u); return out.join(', '); })(#, #)".}
   ## liste ro pagbu poi se pixra ne'i `a` .e `b` gi'e ponse lo drata linji .a lo drata valsi .a
@@ -652,6 +662,22 @@ proc rulesKeyed(): int {.importjs: "(function() { var n = 0; function walk(rules
   "for (var k = 0; k < document.styleSheets.length; k++) walk(document.styleSheets[k].cssRules); " &
   "return n; })()".}
   ## le klani be lo javni pe `CSS` poi tcidu le stuna'u be lo valsi .a lo linji
+proc readsWatched(units: seq[JsObject]) {.importjs: "(function(units) { " &
+  "var w = window.READS_WATCHED; if (!w) { w = window.READS_WATCHED = { units: [], n: 0 }; " &
+  "var query = Element.prototype.querySelectorAll; " &
+  "Element.prototype.querySelectorAll = function(s) { " &
+  "if (this.tagName === 'B' && w.units.indexOf(this.closest('.unit')) >= 0) w.n++; " &
+  "return query.call(this, s); }; " &
+  "var style = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'style'); " &
+  "Object.defineProperty(HTMLElement.prototype, 'style', { configurable: true, " &
+  "get: function() { if (w.units.indexOf(this) >= 0) w.n++; return style.get.call(this); }, " &
+  "set: style.set }); } " &
+  "w.units = units; w.n = 0; })(#)".}
+  ## kancu ro nu tcidu le lerfu be pa cmene .a le tarmi be pa pagbu pe `units`
+  ##   .i pa nu tcidu le tarmi be pa pagbu cu tcidu le ni gapru be ri to `namedUnits` toi
+proc readsCounted(): int {.importjs:
+  "(function() { var w = window.READS_WATCHED; var n = w.n; w.units = []; return n; })()".}
+  ## le klani be ro nu tcidu poi `readsWatched` cu kancu ke'a gi'e sisti lo nu kancu
 proc unitsOrdered(): seq[int] {.importjs: "(function() { " &
   "var editor = document.getElementById('editor'), units = editor.querySelectorAll('.unit'); " &
   "var amiss = 0, empty = 0; units.forEach(function(u, k) { if (+u.dataset.u !== k) amiss++; }); " &
@@ -3978,8 +4004,9 @@ proc runSuite() {.async.} =
   #   .i ro pagbu poi stali cu mintu pa mulno pixra be le mintu selci'a
   #   .i le pamoi mupli cu ponse pa ju'agri poi vasru so'i jufra
   if is_refused:
-    report "  [SKIPPED] Space keeps drawing of each unit whose words and bars stay, and each " &
-        "kept unit reads as whole draw: page without worker draws whole read at once"
+    report "  [SKIPPED] Space keeps drawing of each unit whose words and bars stay, reads none " &
+        "of them, and each kept unit reads as whole draw: page without worker draws whole read " &
+        "at once"
   else:
     block:
       let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
@@ -3997,7 +4024,9 @@ proc runSuite() {.async.} =
         if k >= FRAMES_STILL and not isAsking(): break
         await nextFrame()
       let units_ahead = unitElements()
+      readsWatched(units_ahead[0 ..< units_ahead.len - 1])
       editor.inputted("insertText", " ")
+      let reads = readsCounted()
       await settled()
       await loadsStilled()
       let units_after = unitElements()
@@ -4007,17 +4036,22 @@ proc runSuite() {.async.} =
       expectThat units_ahead.len > 2 and kept == units_ahead.len - 1, "space keeps element of " &
           "each of `" & $(units_ahead.len - 1) & "` units before word, whose words and bars " &
           "stay; got `" & $kept & "`"
-      let drawn_kept = unitsDrawn()
+      expectThat reads == 0, "space reads letters of no label and rows of no unit that it " &
+          "keeps, since it names its own unit alone; got `" & $reads & "` reads"
+      let (drawn_kept, styled_kept) = (unitsDrawn(), unitsStyled())
       drawn(current(), none((int, int, bool)))
       await settled()
       await loadsStilled()
-      let drawn_whole = unitsDrawn()
+      let (drawn_whole, styled_whole) = (unitsDrawn(), unitsStyled())
       expectThat unitsShared(drawn_kept, drawn_whole) > 2, "both draws draw units near view"
       expectThat $unitsDiffering(drawn_kept, drawn_whole) == "", "each kept unit reads as " &
           "whole draw of same text: " & $unitsDiffering(drawn_kept, drawn_whole)
+      expectThat $unitsDiffering(styled_kept, styled_whole) == "", "each kept unit holds rows, " &
+          "label places and letter light of whole draw: " &
+          $unitsDiffering(styled_kept, styled_whole)
     await settled()
-    ended "Space keeps drawing of each unit whose words and bars stay, and each kept unit " &
-        "reads as whole draw"
+    ended "Space keeps drawing of each unit whose words and bars stay, reads none of them, and " &
+        "each kept unit reads as whole draw"
 
   # pa stuna'u be pa valsi .a pa linji cu cuxna no javni pe `CSS` to `staled` .e `#1489` toi
   #   .i ki'u bo pa nu vimcu ro stuna'u be pa pu pixra cu cenba le tarmi be no dacti
