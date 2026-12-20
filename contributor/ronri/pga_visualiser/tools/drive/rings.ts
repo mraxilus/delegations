@@ -19,6 +19,8 @@ interface Rings {
   written_tasks: number[];
   script_largest: number[];
   script_largest_name: string[];
+  event_largest: number[];
+  event_largest_name: string[];
 }
 
 /** Copy every ring out of page, so synthetic runs can be undone. */
@@ -36,6 +38,8 @@ async function keepRings(page: Page): Promise<Rings> {
       script: Array.from(history_script), written_tasks: Array.from(written_tasks),
       script_largest: Array.from(history_script_largest),
       script_largest_name: [...history_script_largest_name],
+      event_largest: Array.from(history_event_largest),
+      event_largest_name: [...history_event_largest_name],
     };
   });
 }
@@ -59,6 +63,9 @@ async function restoreRings(page: Page, kept: Rings): Promise<void> {
     history_script_largest.set(given.script_largest);
     history_script_largest_name.splice(
       0, given.script_largest_name.length, ...given.script_largest_name);
+    history_event_largest.set(given.event_largest);
+    history_event_largest_name.splice(
+      0, given.event_largest_name.length, ...given.event_largest_name);
   }, kept);
 }
 
@@ -140,14 +147,23 @@ export async function driveRings(page: Page): Promise<void> {
     const held = read();
     history_script_largest[at_slow] = 4;
     history_script_largest_name[at_slow] = 'CANVAS#gl pointerdown';
+    history_event_largest[at_slow] = 9;
+    history_event_largest_name[at_slow] = '#document pointerup';
     refreshDiagnostics();
     const named = read();
+    // Frame under 50 ms has no script entry, so event's handler names it.
+    history_tasks[at_slow] = 0;
+    history_script[at_slow] = 0;
+    history_script_largest[at_slow] = 0;
+    history_script_largest_name[at_slow] = '';
+    refreshDiagnostics();
+    const evented = read();
     for (const name of PHASES_TOP_DIAGNOSTIC) {
       const ring = history_phase[name];
       if (ring !== undefined) ring[at_slow] = 0;
     }
     refreshDiagnostics();
-    return { unheard, quiet, held, named, zeroed: read() };
+    return { unheard, quiet, held, named, evented, zeroed: read() };
   });
   const page_split = '30.0 ms / 10.0 (ui 5.5, upload 3.0, build 1.0) · 20.0 (render 3.0';
   report(
@@ -156,10 +172,10 @@ export async function driveRings(page: Page): Promise<void> {
       slowest.quiet === page_split + ', tasks <50)' &&
       slowest.held === page_split + ', tasks 20.0, script 5.0)' &&
       slowest.named === page_split + ', tasks 20.0, script 5.0, CANVAS#gl pointerdown 4.0)' &&
-      slowest.zeroed ===
-        '30.0 ms / 0.0 · 20.0 (render 3.0, tasks 20.0, script 5.0, CANVAS#gl pointerdown 4.0)',
+      slowest.evented === page_split + ', tasks <50, #document pointerup 9.0)' &&
+      slowest.zeroed === '30.0 ms / 0.0 · 20.0 (render 3.0, tasks <50, #document pointerup 9.0)',
     `the rows read "${slowest.unheard}", "${slowest.quiet}", "${slowest.held}",`
-      + ` "${slowest.named}" and "${slowest.zeroed}"`,
+      + ` "${slowest.named}", "${slowest.evented}" and "${slowest.zeroed}"`,
   );
 
   // Entry can reach page before frame closes slot it belongs to, or after; live run cannot
@@ -218,6 +234,44 @@ export async function driveRings(page: Page): Promise<void> {
       + ` largest ${named.largest} ms`,
   );
 
+  // Each branch of `nameEvent`, one event-timing entry at time, so name after each says which
+  //   event's handlers are largest so far. First runs under 5 ms, so it names nothing.
+  //   Element without id, element with id, document, and target that left document, in turn.
+  //   Fifth ties largest and sixth is smaller, so name stays after each.
+  const evented = await page.evaluate(() => {
+    const at = index_history_frame;
+    written_tasks[at] = 1;
+    history_event_largest[at] = 0;
+    history_event_largest_name[at] = '';
+    const canvas = document.getElementById('gl');
+    const events: Array<[number, string, EventTarget | null]> = [
+      [3, 'pointermove', canvas],
+      [6, 'pointerdown', document.body],
+      [12, 'pointerdown', canvas],
+      [20, 'pointerup', document],
+      [20, 'click', canvas],
+      [15, 'click', canvas],
+      [25, 'pointercancel', null],
+    ];
+    const names: string[] = [];
+    for (const [spent, name, target] of events) {
+      attributeLongTasks([{
+        entryType: 'event', name, target,
+        processingStart: ms_slot_open + 1, processingEnd: ms_slot_open + 1 + spent,
+      }] as unknown as PerformanceEntry[]);
+      names.push(history_event_largest_name[at] ?? '');
+    }
+    return { names, largest: history_event_largest[at] ?? 0 };
+  });
+  report(
+    'the largest event of a slot is named by its target and its type, from 5 ms of handlers',
+    evented.names.join(', ') ===
+      ', BODY pointerdown, CANVAS#gl pointerdown, #document pointerup, #document pointerup,'
+        + ' #document pointerup, pointercancel' &&
+      Math.abs(evented.largest - 25) < 1e-6,
+    `names after each event: ${evented.names.join(', ')}; largest ${evented.largest} ms`,
+  );
+
   // Ring reuses each slot, so slot that opens again holds nothing of frame one ring ago.
   //   Stale name there would name script of frame long gone as slowest frame's own.
   const forgotten = await page.evaluate(() => {
@@ -226,18 +280,22 @@ export async function driveRings(page: Page): Promise<void> {
     history_script[at] = 30;
     history_script_largest[at] = 9;
     history_script_largest_name[at] = 'stale';
+    history_event_largest[at] = 21;
+    history_event_largest_name[at] = 'stale';
     recordFrameTime(16.7);
     return {
       tasks: history_tasks[at] ?? -1, script: history_script[at] ?? -1,
       largest: history_script_largest[at] ?? -1, name: history_script_largest_name[at] ?? 'none',
+      event: history_event_largest[at] ?? -1, event_name: history_event_largest_name[at] ?? 'none',
     };
   });
   report(
-    'a slot that opens again forgets the long tasks and scripts it held one ring ago',
+    'a slot that opens again forgets the long tasks, scripts and events it held one ring ago',
     forgotten.tasks === 0 && forgotten.script === 0 && forgotten.largest === 0 &&
-      forgotten.name === '',
+      forgotten.name === '' && forgotten.event === 0 && forgotten.event_name === '',
     `the slot opened again with tasks ${forgotten.tasks}, script ${forgotten.script},`
-      + ` largest ${forgotten.largest} and name "${forgotten.name}"`,
+      + ` largest ${forgotten.largest}, name "${forgotten.name}", event ${forgotten.event}`
+      + ` and event's name "${forgotten.event_name}"`,
   );
 
   await driveExperiments(page);
@@ -292,6 +350,7 @@ export async function driveRingsTimed(page: Page): Promise<void> {
   await driveAccounted(page);
   await driveLongTasks(page);
   await drivePointerHold(page);
+  await drivePointerEvent(page);
 }
 
 /** How long each hold below takes main thread: past 50 ms, which long task needs. */
@@ -300,9 +359,13 @@ const MILLISECONDS_HELD = 120;
 /** How far hold may read past its own length: dispatch of its task, and spin's last read.
  *
  *  Measured 0.0 ms over for tasks, and at most 0.1 ms for script, in 5 runs on Chromium 153.
+ *  Measured at most 0.8 ms over for event's handlers, page's own `pointerdown` included, in 4 runs.
  *  Slot read whole as tasks would read frame's own length, about 140 ms, far past this.
  */
 const MILLISECONDS_HELD_MARGIN = 5;
+
+/** Hold main thread this long in short hold: under 50 ms, so browser writes no long frame. */
+const MILLISECONDS_HELD_SHORT = 20;
 
 /** Assert long task lands in slot it starts inside, and frame's own task never does.
  *
@@ -422,14 +485,26 @@ async function driveLongTasks(page: Page): Promise<void> {
   );
 }
 
-/** Assert real press whose listener holds thread names that event in slowest frame's line.
+/** Define what one held press leaves in slot its hold starts inside; see `holdPress`. */
+interface Held {
+  seen: number;
+  at: number;
+  script: number;
+  largest: number;
+  name: string;
+  event: number;
+  event_name: string;
+}
+
+/** Press slowest frame's own value with listener that holds thread, and read slot hold is in.
  *
- *  Press lands on slowest frame's own value, which takes no action, through real mouse events.
+ *  Press lands on value that takes no action, through real mouse events.
  *    So invoker is browser's own dispatch, as on phone, and not script of check.
- *  Listener on window holds once and removes itself; check reads slot that hold starts inside.
+ *  Listener on window holds once and removes itself.
+ *  Slot is read once browser reported each entry type of `types` that spans hold, or at ceiling.
  */
-async function drivePointerHold(page: Page): Promise<void> {
-  await page.evaluate((spin) => {
+async function holdPress(page: Page, spin: number, types: string[]): Promise<Held> {
+  await page.evaluate(([spin_page, types_page]) => {
     const state = { at_hold: Infinity, seen: new Set<string>() };
     (window as unknown as { hold_pointer: typeof state }).hold_pointer = state;
     const observer = new PerformanceObserver((list) => {
@@ -438,18 +513,22 @@ async function drivePointerHold(page: Page): Promise<void> {
           state.seen.add(entry.entryType);
         }
       }
-      if (state.seen.size === 2) observer.disconnect();
+      if (state.seen.size === types_page.length) observer.disconnect();
     });
-    observer.observe({ type: 'longtask' });
-    observer.observe({ type: 'long-animation-frame' });
+    for (const type of types_page) {
+      // Bound, not literal: DOM types of TypeScript lack event's `durationThreshold`.
+      const init = type === 'event'
+        ? { type, durationThreshold: MILLISECONDS_EVENT_SPAN } : { type };
+      observer.observe(init);
+    }
     window.addEventListener('pointerdown', function holdOnce() {
       window.removeEventListener('pointerdown', holdOnce);
       state.at_hold = performance.now();
-      while (performance.now() - state.at_hold < spin) { /* Hold main thread. */ }
+      while (performance.now() - state.at_hold < spin_page) { /* Hold main thread. */ }
     });
-  }, MILLISECONDS_HELD);
+  }, [spin, types] as const);
   await page.locator('#diagnostic-slowest').click();
-  const held = await page.evaluate(async (ceiling) => {
+  return await page.evaluate(async ([ceiling, wanted]) => {
     const state = (window as unknown as { hold_pointer: { at_hold: number, seen: Set<string> } })
       .hold_pointer;
     const started = performance.now();
@@ -457,7 +536,7 @@ async function drivePointerHold(page: Page): Promise<void> {
     const nextFrame = (): Promise<unknown> => new Promise((done) => {
       requestAnimationFrame(() => done(null));
     });
-    while (state.seen.size < 2 && performance.now() - started < ceiling) await nextFrame();
+    while (state.seen.size < wanted && performance.now() - started < ceiling) await nextFrame();
     await nextFrame();
     let at = -1;
     for (let i = 0; i < FRAMES_HISTORY; i += 1) {
@@ -468,8 +547,14 @@ async function drivePointerHold(page: Page): Promise<void> {
     return {
       seen: state.seen.size, at, script: history_script[at] ?? 0,
       largest: history_script_largest[at] ?? 0, name: history_script_largest_name[at] ?? '',
+      event: history_event_largest[at] ?? 0, event_name: history_event_largest_name[at] ?? '',
     };
-  }, WAIT_TIMED_MAX);
+  }, [WAIT_TIMED_MAX, types.length] as const);
+}
+
+/** Assert real press whose listener holds thread past 50 ms names its target and event. */
+async function drivePointerHold(page: Page): Promise<void> {
+  const held = await holdPress(page, MILLISECONDS_HELD, ['longtask', 'long-animation-frame']);
   report(
     'a real press whose listener holds the thread names its target and event as the largest script',
     held.seen === 2 && held.at >= 0 && held.name === 'DOMWindow pointerdown' &&
@@ -477,6 +562,23 @@ async function drivePointerHold(page: Page): Promise<void> {
       held.largest <= MILLISECONDS_HELD + MILLISECONDS_HELD_MARGIN,
     `heard ${held.seen} of 2, slot ${held.at}: script ${held.script.toFixed(1)} ms,`
       + ` largest "${held.name}" ${held.largest.toFixed(1)} ms`,
+  );
+}
+
+/** Assert real press whose listener holds thread under 50 ms names its target and event.
+ *
+ *  Frame under 50 ms gets no long-animation-frame entry, so only event's entry names it.
+ *    Phone's 48 ms frame after drag was such frame.
+ */
+async function drivePointerEvent(page: Page): Promise<void> {
+  const held = await holdPress(page, MILLISECONDS_HELD_SHORT, ['event']);
+  report(
+    'a real press whose listener holds the thread under 50 ms names its target and event',
+    held.seen === 1 && held.at >= 0 && held.event_name === 'B#diagnostic-slowest pointerdown' &&
+      held.event >= MILLISECONDS_HELD_SHORT - 1 &&
+      held.event <= MILLISECONDS_HELD_SHORT + MILLISECONDS_HELD_MARGIN,
+    `heard ${held.seen} of 1, slot ${held.at}:`
+      + ` largest event "${held.event_name}" ${held.event.toFixed(1)} ms`,
   );
 }
 

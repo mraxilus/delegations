@@ -422,10 +422,16 @@ function scanExceedance() {
 //     Wait between tasks lies outside every such span, so idle wait never reads as work.
 //       Rests on entry's definition: no page here idles inside slot, so no check reads it.
 //   Long-animation-frame entry names scripts of 5 ms or more inside frame, as `script`.
+//     Browser writes such entry only for frame over 50 ms, so shorter frame shows no `script`.
 //     Largest shows by name and own time, as `CANVAS#gl pointerdown 26.1`.
 //       Name gives listener's target and event, or call, or kind, and never function that ran.
 //     Its own span runs from first task to rendering, idle wait included, so it gives no tasks.
 //     Two main-thread stalls of 15 s on SwiftShader drew long tasks and no such entry.
+//   Event-timing entry gives time of discrete event's handlers, in frame of any length.
+//     Largest of 5 ms or more names slot where no long-animation-frame entry named script.
+//     `pointermove`, `touchmove` and `wheel` get no entry, so drag's and zoom's own go unnamed.
+//       Script's name stays first: it names listener, where event's name gives target alone.
+//     Entry comes only for event whose span from input to paint reaches 16 ms, lowest allowed.
 //   Span lands in slot it starts inside, and its part past slot's end is cut off.
 //     Slot is listened for from its opening, so entry that comes before slot closes lands too.
 //     Thread runs one thing at time, so task that holds slot's start is frame's own task.
@@ -446,6 +452,15 @@ interface ScriptLongFrame {
   readonly invokerType: string;
   readonly windowAttribution: string;
 }
+/** Define option of event observer that DOM types of TypeScript lack: lowest span of entry. */
+interface InitObserverEvent extends PerformanceObserverInit {
+  readonly durationThreshold: number;
+}
+/** Bound event that names slot, in ms: its span from input to paint, then its handlers' time.
+ *    Span of 16 is lowest that browser allows event entry.
+ *    Handlers of 5 ms or more, as long-animation-frame entry lists scripts.
+ */
+const MILLISECONDS_EVENT_SPAN = 16, MILLISECONDS_EVENT_NAMED = 5;
 // Each slot's own end, long tasks inside it, script share of them, and whether slot was
 //   listened for whole. Same ring as frame's, so slowest frame reads its own slot.
 //   Open slot's end reads infinite until next frame closes it.
@@ -457,10 +472,16 @@ const written_tasks = new Uint8Array(FRAMES_HISTORY);
 //   Sum alone cannot say which code held thread, and name of largest narrows it.
 const history_script_largest = new Float64Array(FRAMES_HISTORY);
 const history_script_largest_name = new Array<string>(FRAMES_HISTORY).fill('');
+/** Keep largest event handler of each slot: its time and its name; see `nameEvent`.
+ *    Frame under 50 ms has no long-animation-frame entry, so only this names its handler.
+ */
+const history_event_largest = new Float64Array(FRAMES_HISTORY),
+  history_event_largest_name = new Array<string>(FRAMES_HISTORY).fill('');
 const TYPES_ENTRY_SUPPORTED: ReadonlyArray<string> = typeof PerformanceObserver === 'function'
   ? PerformanceObserver.supportedEntryTypes ?? [] : [];
 const is_long_task_supported = TYPES_ENTRY_SUPPORTED.includes('longtask');
 const is_long_frame_supported = TYPES_ENTRY_SUPPORTED.includes('long-animation-frame');
+const is_event_supported = TYPES_ENTRY_SUPPORTED.includes('event');
 const observer_long_task = is_long_task_supported
   ? new PerformanceObserver((list) => attributeLongTasks(list.getEntries())) : null;
 let is_long_task_observed = false;
@@ -473,6 +494,10 @@ function tickLongTasks(is_shown: boolean) {
   if (is_shown) {
     observer_long_task.observe({ type: 'longtask' });
     if (is_long_frame_supported) observer_long_task.observe({ type: 'long-animation-frame' });
+    if (is_event_supported) {
+      const init: InitObserverEvent = { type: 'event', durationThreshold: MILLISECONDS_EVENT_SPAN };
+      observer_long_task.observe(init);
+    }
     return;
   }
   // Entries still queued belong to slots already marked listened, so they land first.
@@ -482,7 +507,7 @@ function tickLongTasks(is_shown: boolean) {
   written_tasks[index_history_frame] = 0;
 }
 
-/** Add each long task, and each script of long frame, to slot it starts inside. */
+/** Add each long task, script of long frame, and event's handlers to slot it starts inside. */
 function attributeLongTasks(entries: ReadonlyArray<PerformanceEntry>) {
   for (const entry of entries) {
     if (entry.entryType === 'longtask') {
@@ -490,6 +515,17 @@ function attributeLongTasks(entries: ReadonlyArray<PerformanceEntry>) {
       if (at === undefined) continue;
       const end = Math.min(entry.startTime + entry.duration, flatAt(history_frame_end, at));
       history_tasks[at] = flatAt(history_tasks, at) + end - entry.startTime;
+      continue;
+    }
+    if (entry.entryType === 'event') {
+      // Handlers run between frames, so their span lies inside slot they start in.
+      const event = entry as PerformanceEventTiming;
+      const spent = event.processingEnd - event.processingStart;
+      if (spent < MILLISECONDS_EVENT_NAMED) continue;
+      const at = findSlotListened(event.processingStart);
+      if (at === undefined || spent <= flatAt(history_event_largest, at)) continue;
+      history_event_largest[at] = spent;
+      history_event_largest_name[at] = nameEvent(event);
       continue;
     }
     for (const script of (entry as EntryLongFrame).scripts) {
@@ -518,6 +554,16 @@ function nameScript(script: ScriptLongFrame): string {
     : script.invokerType === 'user-callback' ? tail : script.invokerType;
   // Script of another window that entry reports says which window it ran in.
   return script.windowAttribution === 'self' ? name : script.windowAttribution + ' ' + name;
+}
+
+/** Name event by its target and its type, in form script's name gives, as `CANVAS#gl pointerup`. */
+function nameEvent(event: PerformanceEventTiming): string {
+  // Target that left document reads as null, so its type alone names it.
+  const target = event.target;
+  if (target === null) return event.name;
+  const label = target instanceof Element
+    ? target.tagName + (target.id === '' ? '' : '#' + target.id) : target.nodeName;
+  return label + ' ' + event.name;
 }
 
 /** Find listened slot that instant falls inside, after its start and by its end. */
@@ -564,6 +610,8 @@ function recordFrameTime(delta_milliseconds: number) {
   history_script[index_history_frame] = 0;
   history_script_largest[index_history_frame] = 0;
   history_script_largest_name[index_history_frame] = '';
+  history_event_largest[index_history_frame] = 0;
+  history_event_largest_name[index_history_frame] = '';
   history_frame_end[index_history_frame] = Infinity;
   ms_slot_open = ms_frame_end;
 }
@@ -1466,9 +1514,14 @@ function refreshDiagnostics() {
     const script = flatAt(history_script, at_slowest);
     parts_browser.push(tasks > 0 ? 'tasks ' + tasks.toFixed(1) : 'tasks <50');
     if (script > 0) parts_browser.push('script ' + script.toFixed(1));
-    const name = history_script_largest_name[at_slowest] ?? '';
-    if (name !== '') {
-      parts_browser.push(name + ' ' + flatAt(history_script_largest, at_slowest).toFixed(1));
+    // Script's name names listener, so it stands first; event's name serves frame under 50 ms.
+    const name_script = history_script_largest_name[at_slowest] ?? '';
+    const name_event = history_event_largest_name[at_slowest] ?? '';
+    if (name_script !== '') {
+      parts_browser.push(
+        name_script + ' ' + flatAt(history_script_largest, at_slowest).toFixed(1));
+    } else if (name_event !== '') {
+      parts_browser.push(name_event + ' ' + flatAt(history_event_largest, at_slowest).toFixed(1));
     }
   }
   writeText(diagnostic_slowest, flatAt(history_frame, at_slowest).toFixed(1) + ' ms');
