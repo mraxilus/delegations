@@ -4039,6 +4039,16 @@ ni'o **pa pagbu poi le gunka cu cnino tcidu ke'a cu jgari le pu pixra be vo'a ze
   .i ku'i le sumji be ro gunka ba le kunti lerfu cu stali bu'u `12 ms` bi'o `16 ms`
   .i ro klani cu midju be lo 12 kunti lerfu ca ci nu cipra ne'i `headless Chromium`
       de'i `2026-12-20`
+  .i le pixra poi jarco le pagbu be le valsi cu ganra le se ciska pa roi po'o ki'u le korbi
+      Verified by `browser/suite_editor.nim`.
+  .i ki'u bo `shownUnits` cu tcidu le pritu be le tanxe pu lo nu `built` cu ciska
+      to `namedUnits` toi
+  .i ji'a `built` cu tcidu le stuzi be ro dacti pe `.tk` pa roi po'o
+      Verified by `browser/suite_editor.nim`.
+  .i le sumji be ro gunka ba le kunti lerfu cu temci `14.6 ms` bi'o `15.4 ms` ca `b216c3748`
+  .i ca `cf6ebc22b` ri temci `15.9 ms` bi'o `18.5 ms`
+  .i le temci pe le traji clani gunka cu cenba bu'u lo nu le klani cu cenba ca ro nu cipra
+  .i se ki'u bo le cenba be le traji clani gunka cu na se merli
   .i pa pagbu poi le valsi .e le linji .e le stuzi be ke'a cu stali cu jgari le dacti be vo'a gi'e
       na se pixra to `isDrawnSame` toi Verified by `browser/suite_editor.nim`.
   .i le papri cu muvdu le stuna'u be ro valsi .e ro linji pe ri gi'e fukpi le selci'a pe ri
@@ -5314,8 +5324,9 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
   .i lo cumki cu du lo nu le se tcidu cu se cenba ta'i pa ju'agri ca ro nu ciska
   .i `Architect` jdice no da
 - ny.mai **pa nu pixra pa pagbu cu temci zmadu `8.33 ms`**
-  .i ba pa kunti lerfu le pixra poi jarco le pagbu be le valsi cu temci `9.8 ms` bi'o `10.8 ms`
+  .i ba pa kunti lerfu le pixra poi jarco le pagbu be le valsi cu temci `9.4 ms` bi'o `10.9 ms`
   .i le gunka cu jarco le dacti gi'e tcidu le stuzi gi'e cmene to `swappedIn` .e `namedUnits` toi
+  .i le gunka cu ganra le se ciska pa roi ki'u le korbi to `caretKept` toi
   .i lo cumki cu du lo nu `namedUnits` cu sisku ta'i lo liste na ku ta'i `Table`
   .i ji'a lo cumki cu du lo nu le papri cu tcidu le stuzi be lo cnino valsi po'o
   .i le se nitcu cu du le temci be lo nu tcidu .e le temci be lo nu cmene
