@@ -212,14 +212,15 @@ button.count:hover { text-decoration: underline; }
 .cell { height: var(--h, 7px); }
 .ann > .cell { display: flow-root; }
 /* ro pagbu cu pixra le linji ta'i le skari be vo'a to `#1489` toi
-   .i ki'u bo pa pagbu cu jmina no dacti poi stuzi gi'e se pixra so'u roi */
+   .i ki'u bo pa pagbu cu jmina no dacti poi stuzi gi'e se pixra so'u roi
+   .i no javni cu tcidu le stuna'u be pa linji to `staled` toi
+   .i ki'u bo pa nu vimcu ri cu cenba le tarmi be no dacti */
 .cell i { display: block; height: 3px; margin-top: calc((var(--h, 7px) - 3px) / 2);
-  background: var(--k); }
+  background: var(--k); cursor: pointer; }
 .cell i.host { position: relative; }
 .cell i.thin, .cell i.dot { height: 2px; margin-top: calc((var(--h, 7px) - 2px) / 2); }
 .cell i.s { margin-left: 1px; border-top-left-radius: 3px; border-bottom-left-radius: 3px; }
 .cell i.e { margin-right: 1px; border-top-right-radius: 3px; border-bottom-right-radius: 3px; }
-.cell i[data-b] { cursor: pointer; }
 .dimmed .cell i:not(.hl) { opacity: .25; }
 .no-gloss { --gl-c: 0px; } .no-gloss .ann .gl.c { display: none; }
 .no-english { --gl-g: 0px; } .no-english .ann .gl.g { display: none; }
