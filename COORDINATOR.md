@@ -80,7 +80,7 @@ how many coordinators work. The Architect holds it by starting each one.
 | Recommend, or suggest an order of items, marked apart | yes | the Architect still decides |
 | Help where coordination between delegates fails | yes | the Architect asked for it |
 | Send the Architect a live update, with the pictures of a delegate | yes | `Live updates` |
-| Archive a delegate after its handover, then start the next one, in a rare case | yes | `Threads` |
+| Archive a delegate after its handover, then start the next one | yes | `Threads` |
 | Instruct a delegate after its brief, with leave | yes | `After the brief` |
 | Instruct a delegate after its brief, on your own | no | that is a decision |
 | Rule, or answer a request for the role it names | no | the role answers, the Architect rules |
@@ -208,9 +208,15 @@ Architect what works, and what waits on them, so keep it true.
   superseded, and each of its questions has an answer. Its reports stay where they are, and its
   files stay until nobody needs them. This holds even where the last message of the thread is
   yours or a delegate's.
-- **Keep the thread of a project.** Hand a project that still has work to a new thread only in a
-  rare case. Then its delegate writes its handover first, and you start the next delegate of
-  that project from that handover.
+- **Move each idle contributor delegate to a thread under you.** A contributor delegate is idle
+  once its pull requests are merged and its decisions ruled, as it waits on its next item from
+  the Architect. Move it as soon as it is idle, and wait for no other delegate.
+  Ask it for its handover, archive its thread, and start the next delegate of its project under
+  you. The new delegate keeps the name of the thread, the role string and the duties. The skill
+  `handover` gives the steps.
+- **Keep the thread of each other project.** Hand a project that still has work to a new thread
+  only in a rare case. Then its delegate writes its handover first, and you start the next
+  delegate of that project from that handover.
 - **Check the shared folder each time that you read the list.** Have each file there that
   nobody needs deleted by the delegate whose scope holds it. `CONTRIBUTOR.md`, Boundaries, says
   when nobody needs a file.
