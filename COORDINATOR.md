@@ -378,9 +378,12 @@ Its parts come in this order, and a section with nothing in it says `None.`:
 **Give a group in full where the Architect asks for it.** A pick of one group asks for that
 group, and a request for the next group asks for the first group in the queue order. That holds
 also where an earlier message showed that group, since the Architect can miss it while away. A
-request for all groups asks for each group that waits, in one message. Send no sign-off after
-the last group, and wait for the Architect to read it and answer.
-The skill `groups` points here.
+request for all groups asks for each group that waits, in one message. The skill `groups` points
+here.
+
+**Send no sign-off after a group in full until the Architect answers.** A new update of a
+delegate is the one exception, and then your sign-off gives it. A wake that finds nothing new
+takes one line, which says that your last sign-off stands.
 
 - Each group in full opens with its bold line and sentences, as a sign-off first gave them.
 - Then the whole card of each decision in the group follows, word for word, as the sign-off of
