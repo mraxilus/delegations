@@ -814,10 +814,10 @@ proc checkPathEditMoved*(
   except IOError, OSError: discard  # Base git lacks, or read failed: refusal stays.
 
 
-func readHeredoc(command: string; first: int): tuple[delimiter: string, is_tabbed: bool, next: int] =
-  ## Read delimiter of heredoc whose `<<` closes before `first`, quotes dropped.
+func readHeredoc(command: string; at: int): tuple[delimiter: string, is_tabbed: bool, next: int] =
+  ## Read delimiter of heredoc whose `<<` closes before `at`, quotes dropped.
   ##   `<<-` strips leading tabs of its lines.
-  var i = first
+  var i = at
   result.is_tabbed = i < command.len and command[i] == '-'
   if result.is_tabbed: inc i
   while i < command.len and command[i] in {' ', '\t'}: inc i
