@@ -3497,7 +3497,7 @@ func isQueueRead(call: Call, label: string): bool =
   ##   `gh issue list` and `gh api` list of `issues` return open issues alone where none is named.
   ##   Read whose result came back as error showed no queue, so it counts for nothing.
   ##   Cost: read through any other tool, as search, counts for nothing.
-  ##   Cost: field of `gh api`, as `-f labels=x` or `-f state=closed`, is unread.
+  ##   Cost: field of `gh api -X GET`, as `-f labels=x` or `-f state=closed`, is unread.
   ##     So such read counts as read of open issues of every label, though it lists other issues.
   if call.is_failed: return false
   if call.name in TOOLS_QUEUE:
