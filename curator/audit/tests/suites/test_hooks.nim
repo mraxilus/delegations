@@ -573,6 +573,28 @@ suite "Hooks":
     check directoryCommand("sh -c 'ls' && git push", "/work") == "/work"
 
 
+  test "git reads in heredoc that shell runs, and in text of `eval`, `su` and `watch`":
+    # Case as found: critic of hooks of coordinator saw reader of shell words miss git that shell
+    #     runs from heredoc or from argument, which reader of plain text before it read.
+    #   Domain: heredoc fed to shell, by pipe and by flag; heredoc no shell runs; `eval`, `su`,
+    #       `watch`; flag with value before `-c`.
+    for forced in [
+      "bash <<'EOF'\ngit push --force origin x\nEOF\n",
+      "cat <<EOF | sh\ngit push --force origin x\nEOF",
+      "bash -s <<-EOF\n\tgit push --force origin x\n\tEOF\n",
+      "eval 'git push --force origin x'",
+      "su -c 'git push --force origin x' user",
+      "su user -c 'git push --force origin x'",
+      "watch -n 5 'git push --force origin x'",
+      "bash -o pipefail -c 'git push --force origin x'",
+    ]:
+      check commandsGit(forced) == @[@["push", "--force", "origin", "x"]]
+      check checkBash(BRANCH, forced, true).anyIt(it.rule == "koch.history-rewrite")
+      check checkBashCoordinator(forced).mapIt(it.rule) == @["koch.coordinator-act"]
+    check commandsGit("cat > x.md <<'EOF'\ngit push --force\nEOF\n").len == 0  # file, no shell
+    check directoryCommand("bash <<'EOF'\ngit -C /other push\nEOF\n", "/work") == "/other"
+
+
   test "bash refusals":
     check checkBash("main", "git commit -m x", false).messages[0].contains("never commit to `main`")
     check checkBash("main", "git commit -m x", false)[0].rule == "koch.commit-to-main"
