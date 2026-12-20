@@ -1212,7 +1212,8 @@ func checkAgentCoordinator*(input: JsonNode): seq[Finding] =
 
 func isGitReading(arguments: openArray[string]): bool =
   ## Decide whether git command writes no working tree, commit or ref, so coordinator may run it.
-  ##   `fetch` writes remote refs alone, so it passes, but not with refspec naming local ref.
+  ##   `fetch` writes remote refs, tags it follows and `FETCH_HEAD`, so it passes.
+  ##     Not with refspec naming local ref, nor with `--set-upstream`, which writes config.
   ##   `switch --detach origin/main` passes, since clone of coordinator stands so (COORDINATOR.md).
   ##   Subcommand of several forms passes in form that lists or reads alone.
   ##   Cost: list is closed, so reading subcommand it lacks is refused, and finding names it.
@@ -1223,7 +1224,7 @@ func isGitReading(arguments: openArray[string]): bool =
     positional = rest.filterIt(not it.startsWith("-"))
     first = if positional.len > 0: positional[0] else: ""
   case sub
-  of "fetch": positional.allIt(':' notin it)
+  of "fetch": positional.allIt(':' notin it) and "--set-upstream" notin flags
   of "switch": rest.filterIt(it notin ["-q", "--quiet"]) == @["--detach", "origin/" & MAIN]
   of "branch":
     flags.allIt(it notin FLAGS_WRITE_BRANCH) and
@@ -4800,13 +4801,19 @@ proc checkAgent*(
 func isLinkingItem(text, kind: string; is_comment = false): bool =
   ## Decide whether text links item of kind on GitHub, as `issues` or `pull`.
   ##   Link is `https://github.com/<owner>/<repo>/<kind>/<n>`, with id of comment after it where
-  ##       `is_comment`.
+  ##       `is_comment`; id opens with digit other than zero.
   var at = text.find(OPENING_GITHUB)
   while at >= 0:
     let parts = text[at + OPENING_GITHUB.len .. ^1].split('/', 3)
     if parts.len == 4 and parts[2] == kind:
       let (number, stop) = parts[3].numberAt(0)
-      if number > 0 and (not is_comment or parts[3].continuesWith(MARK_COMMENT, stop)): return true
+      let
+        id = stop + MARK_COMMENT.len  # Id of comment, past `DIGITS_NUMBER`, so read by digit.
+        is_linked = not is_comment or (
+          parts[3].continuesWith(MARK_COMMENT, stop) and id < parts[3].len and
+            parts[3][id] in {'1' .. '9'}
+        )
+      if number > 0 and is_linked: return true
     at = text.find(OPENING_GITHUB, at + 1)
   false
 
