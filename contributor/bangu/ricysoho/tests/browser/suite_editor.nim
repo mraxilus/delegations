@@ -317,7 +317,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   WORD_TYPED = "mi"  ## le valsi poi le cipra cu ciska ke'a ta'i pa lerfu to `#1489D7` toi
   FRAMES_SPACE = 3
     ## lo traji klani be lo pixra poi pa kunti lerfu cu denpa ke'a pu lo nu pixra le valsi
-    ##   .i le papri cu pixra pa pagbu ca pa pixra to `unitsLoaded` toi
+    ##   .i le papri cu zbasu pa pagbu ca pa pixra gi'e jarco ri ca le bavla'i to `unitsLoaded` toi
     ##   .i le pagbu be le korbi cu se pixra pa moi va'o lo nu ri pamoi le pagbu poi se viska
   UNITS_SPACE = 0
     ## lo traji klani be lo pagbu poi pa kunti lerfu cu pixra ke'a ca le gunka be vo'a
@@ -613,6 +613,10 @@ proc unitElement(u: int): JsObject {.importjs:
 proc unitElements(): seq[JsObject] {.importjs:
   "Array.from(document.getElementById('editor').querySelectorAll('.unit'))".}
   ## ro dacti pe ro pagbu pe le se ciska ta'i le porsi pe le selci'a
+proc unitsNew(units_ahead: seq[JsObject]): int =
+  ## le klani be lo pagbu poi se pixra gi'e na cmima `units_ahead`
+  unitElements().filterIt(it notin units_ahead and
+      not it.classList.contains(cstring("off")).to(bool)).len
 proc wordClasses(): cstring {.importjs:
   "Array.from(document.getElementById('editor').querySelectorAll('.w'))" &
   ".map(function(w) { return w.className; }).join(' / ')".}
@@ -3974,13 +3978,14 @@ proc runSuite() {.async.} =
   ended "Letters of word change only its text, and space draws word from read made ahead"
 
   # pa kunti lerfu cu pixra no pagbu ca le gunka be vo'a to `UNITS_SPACE` .e `#1489` toi
-  #   .i le pagbu be le valsi cu se pixra ca le bavla'i pixra
+  #   .i le papri cu zbasu le pagbu be le valsi ca le bavla'i pixra gi'e jarco ri ca le romoi
+  #       be re pixra to `unitsLoaded` toi
   #   .i ro drata pagbu cu jgari le pu pixra be vo'a ze'a lo nu vo'a se pixra
-  #   .i le papri cu pixra pa ri po'o ca ro pixra
   #   .i le cipra cu ciska pa valsi ba le valsi pe le cipra poi lidne
   if is_refused:
-    report "  [SKIPPED] Space draws no unit in its own task, and each unit keeps its old " &
-        "drawing until its turn: page without worker draws whole read at once"
+    report "  [SKIPPED] Space draws no unit in its own task, builds unit of its word in next " &
+        "frame and shows it in frame after, and each unit keeps its old drawing until its " &
+        "turn: page without worker draws whole read at once"
   else:
     block:
       await loadsStilled()
@@ -3990,13 +3995,20 @@ proc runSuite() {.async.} =
         if k >= FRAMES_STILL and not isAsking(): break
         await nextFrame()
       editor.inputted("insertText", " ")
-      let drawn_space = unitElements().filterIt(it notin units_ahead and
-          not it.classList.contains(cstring("off")).to(bool)).len
+      let drawn_space = unitsNew(units_ahead)
       expectThat drawn_space <= UNITS_SPACE, "space draws at most `" & $UNITS_SPACE & "` " &
           "units in its own task; got `" & $drawn_space & "` units"
+      await nextFrame()
+      let drawn_built = unitsNew(units_ahead)
+      expectThat drawn_built == 0, "frame after space builds unit of word and shows no unit; " &
+          "got `" & $drawn_built & "` units"
+      await nextFrame()
+      let drawn_shown = unitsNew(units_ahead)
+      expectThat drawn_shown == 1, "frame after that shows unit of word; got `" & $drawn_shown &
+          "` units"
     await settled()
-    ended "Space draws no unit in its own task, and each unit keeps its old drawing until " &
-        "its turn"
+    ended "Space draws no unit in its own task, builds unit of its word in next frame and " &
+        "shows it in frame after, and each unit keeps its old drawing until its turn"
 
   # pa kunti lerfu cu stali le pixra be ro drata pagbu poi le valsi .e le linji be ke'a na cenba
   #     to `#1489` toi
