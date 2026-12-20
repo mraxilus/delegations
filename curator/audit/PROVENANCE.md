@@ -1237,7 +1237,7 @@ merge passes, as `judgeMerged` decides.
 - Verified by `suites/test_merge.nim` for `judgeCheckout`, which chooses between the second tree
   and the path in place. It holds `recordMark`, the mark of a run in place, too. `koch.nim` calls
   the first, and its path in place calls the second.
-- Cost: no suite runs `main` of koch, so parts of `koch.nim` hold by hand alone. They are the
+- Cost: no suite runs verb `check` of koch, so parts of `koch.nim` hold by hand alone. They are the
   checks of `checkInPlace`, their order, and its call of `recordMark` after a green run. They are
   also the `check` arm: its fetch of `origin/main`, and the proc that gives `checkInPlace` its
   branch and base.
@@ -2308,8 +2308,9 @@ the lock. Git gives it as `git rev-list --count <commit>..origin/main -- <folder
   since both print `noticesLag`. Verified by hand, 2026-11-16: `nim r koch check` at `eace8f13c`
   merged the branch with `origin/main` at `81dcf9a33`. The koch of that merge printed the heading
   and the item of knoller, before the suites ran.
-- Cost: no suite runs `main` of koch, so its two calls of `noticesLag` hold by hand alone. The run
-  above holds the call of `check`, and the run of the start hook below holds the other.
+- Cost: no suite runs verb `check` or event `start` of koch, so its two calls of `noticesLag` hold
+  by hand alone. The run above holds the call of `check`, and the run of the start hook below holds
+  the other.
 - Rejected: the address of the remote `origin`, which a person may spell for SSH or a proxy. Cost:
   a fork or a rename of the repository names another address, and the notice falls silent.
 - Rejected: a count for an address with no folder, which names the whole repository. Atlas finds no
@@ -2521,7 +2522,8 @@ driver, where the compiler says why. It goes to stderr, since the runner pipes s
   koch exits 1. Verified by hand, 2026-11-16, under `bash -e`, with the lines of that step, `echo`
   in place of `apt-get`. The clone was at `eace8f13c`, with `tools/build.nim` and `tools/lists.nim`
   of lojban_tagger at `c83a6a204`. The step stopped at the assignment, before any install.
-- Cost: no suite runs `main` of koch, so its print of the finding and its exit hold by hand.
+- Cost: no suite runs verb `list-packages` of koch, so its print of the finding and its exit hold
+  by hand.
   Verified by hand in the same clone: koch named the driver on stderr and exited 1, with
   lojban_tagger named and with no project named. With the driver as committed, it printed the
   packages of lojban_tagger, wrote nothing to stderr, and exited 0.
@@ -3476,7 +3478,7 @@ opening prompt, and names the command that sets the key of the coordinator. Prom
 each role file to its heading.
 
 - Rejected: a copy of the list in the hook, which drifts from the file of the role unseen.
-- `hooks.nim` reads the file of the role (`readPrompt`), since no suite runs `main` of koch.
+- `hooks.nim` reads the file of the role (`readPrompt`), since no suite runs event `start` of koch.
 - Verified by `suites/test_hooks.nim`, for each arm of the grammar, a role file that lacks the
   heading, and a branch outside the grammar. It holds a checkout detached at `main`, off it, and
   with no `origin/main`. It reads the role file of a curator, a contributor and a detached checkout.
@@ -3530,27 +3532,6 @@ as `#859 stays open`.
 - Cost: a list item `- Closes #859` is refused, since its text is more than the keyword and the
   reference. Cost: a commit message closes on a keyword too, and no hook reads it for this rule.
 
-**`path`, `edit` and `bash` read the checkout that the call acts in, and never the primary checkout
-alone.** A subagent works in a worktree of its own, on a branch of its own (`GUIDE.md`, Work for
-subagents). The checkout of a write is the one that holds the file. The checkout of a git command is
-the one that its `-C` or a `cd` before it names, else the working directory of the call.
-
-- A detached head in the primary checkout never decides the branch of a worktree, so it never
-  refuses a subagent. Verified by hand on 2026-10-02, by fake inputs to the built koch with the
-  primary detached, before and after. A worktree's branch still refuses a write outside its scope.
-- A path is read from the top of its checkout, and never from the working directory of the
-  call, which may be a subdirectory.
-- A call in another repository has no checkout here, so the three hooks pass it unread. That
-  repository keeps its own branch, and a hook holds this repository alone. A directory in no
-  repository, or a failure of git, reads as the primary checkout, so a failure still holds the
-  rule inside it.
-- Verified by `suites/test_tree.nim`, for the commit in a scratch repository of #380 as found.
-  The suite also holds the root, a subdirectory, a path not yet written, a worktree and a
-  directory in no repository. Fake inputs to the built koch use a detached checkout as the
-  primary. They refuse a commit and a write there, and pass both in a scratch repository.
-- Cost: only the first git command of a shell line is read. A second one with another `-C`
-  is held to the branch of the first.
-
 **`path` passes the name line of a moved lock as `check-scope` does, as the Architect ruled on
 #950.** A move of a project changes one line of its lock, the line that names its nimble copy
 (section Branch scope). Where scope refuses a write of `contributor/<domain>/<project>/atlas.lock`
@@ -3584,11 +3565,12 @@ or a read fails.
   from Edit once committed. Another line, another name, a lock that stayed and a file other than a
   lock keep the refusal. So do a branch of another role, a base that git lacks and a directory in no
   repository. The suite also holds the text that each tool leaves, and each input that gives none.
-- No suite runs `main` of koch, so its call of the routine holds by hand. Verified by hand on
-  2026-11-17, by fake inputs to the built koch in the repository of the figures. At `7b26e4b0e` koch
-  refuses the name line with exit 2, and at `d1fe51d42` it passes it with exit 0. Another line still
-  exits 2, as does the name line after `mv` alone, until `git add`. `koch check-scope` then passes
-  the committed line.
+- A suite runs event `path` of koch for a write that scope passes (Hooks of the coordinator), and
+  none for a moved lock. So the call of the routine for the name line holds by hand. Verified by
+  hand on 2026-11-17, by fake inputs to the built koch in the repository of the figures. At
+  `7b26e4b0e` koch refuses the name line with exit 2, and at `d1fe51d42` it passes it with exit 0.
+  Another line still exits 2, as does the name line after `mv` alone, until `git add`.
+  `koch check-scope` then passes the committed line.
 - Verified by hand on 2026-11-17: 16 of 17 faults put on purpose into `hooks.nim` fail a test of
   #950. The one that passes drops the guard on the shape of the path, which changes no verdict.
 
@@ -3686,12 +3668,43 @@ fails no verb, and that covers a lock that another run holds.
   unset, another path, the same path, and a lock that another run holds. It also covers a
   directory in no repository, no git on `PATH`, and a worktree. Under that lock, in that
   directory and with no git, the setter raises nothing and writes nothing to descriptor 1 or 2.
-- No suite runs `main` of koch, so a check by hand holds its call of the setter. Verified by
-  hand on 2026-11-15, in a fresh clone at `c89a916f8`: `koch list-projects --all`, with koch
-  built from that clone, set the value. It printed its JSON alone, wrote nothing to standard
-  error, and left the tree clean.
+- No suite reads what `main` of koch sets, so a check by hand holds its call of the setter. Verified
+  by hand on 2026-11-15, in a fresh clone at `c89a916f8`: `koch list-projects --all`, with koch
+  built from that clone, set the value. It printed its JSON alone, wrote nothing to standard error,
+  and left the tree clean.
 
 ## Paths of write hooks
+
+**`path`, `edit` and `bash` read the checkout that the call acts in, and never the primary checkout
+alone.** A subagent works in a worktree of its own, on a branch of its own (`GUIDE.md`, Work for
+subagents). The checkout of a write is the one that holds the file. The checkout of a git command is
+the one that its `-C` or a `cd` before it names, else the working directory of the call.
+
+- A detached head in the primary checkout never decides the branch of a worktree, so it never
+  refuses a subagent. Verified by hand on 2026-10-02, by fake inputs to the built koch with the
+  primary detached, before and after. A worktree's branch still refuses a write outside its scope.
+- A path is read from the top of its checkout, and never from the working directory of the
+  call, which may be a subdirectory.
+- A call in another repository has no checkout here, so the three hooks pass it unread. That
+  repository keeps its own branch, and a hook holds this repository alone. A directory in no
+  repository, or a failure of git, reads as the primary checkout, so a failure still holds the
+  rule inside it.
+- The words of a command split as the shell splits them (`wordsShell`), so quoted text and the
+  text of a heredoc run no git. Git runs by name or by path, as `/usr/bin/git`. The script of
+  `sh -c`, or of another shell of `SHELLS`, reads as shell text of its own. `commandsGit` and
+  `directoryCommand` read so for each role, since one reader serves each hook that reads git.
+- Cost: a word `git` after a command that runs nothing, as in `echo git push`, reads as git, so a
+  refusal errs on the safe side. A long flag of a shell, as `--rcfile`, ends the read of its flags,
+  so a script after it is unread.
+- Verified by `suites/test_hooks.nim`: git by name and by path, and the script of each shell and
+  flag. It holds a nested script, and quoted text and a heredoc that name git. It holds `-C` and
+  `cd` in a script, and a commit message that names `git push --force`, which reads as no push.
+- Verified by `suites/test_tree.nim`, for the commit in a scratch repository of #380 as found.
+  The suite also holds the root, a subdirectory, a path not yet written, a worktree and a
+  directory in no repository. Fake inputs to the built koch use a detached checkout as the
+  primary. They refuse a commit and a write there, and pass both in a scratch repository.
+- Cost: only the first git command of a shell line is read. A second one with another `-C`
+  is held to the branch of the first.
 
 **`path` and `edit` judge only a file inside the repository.** A directory in no repository reads as
 the primary checkout, so a write there reaches both hooks. `insideRoot` then hands the file on
@@ -3968,13 +3981,19 @@ because a sign-off can close a turn that posted nothing.
   whose `state` is not closed. That tool returns both states where none is given. A shell read
   counts through `gh issue list`, and through a `gh api` list of issues with its query. `stop`
   reads their filters as `gh` reads them, and each of them lists open issues alone by default.
+- A read whose result came back as an error showed no queue, so it counts for nothing. The help of
+  the finding names a read through `gh api`, since the harness closes GraphQL, which `gh issue list`
+  sends, to a delegate in the cloud.
+- For the coordinator, `start` prints a read through `gh api` of the list of issues. That list
+  holds the pull requests of the queue too, and `gh issue list` lists none of them.
 - A refusal asks for the read, and no diff. What waits in the queue can change the sign-off, so
   the delegate takes it first, and names it in one line.
 - Rejected: a ledger report of an unanswered request, which lands a day late in an unread queue.
 - Cost: the hook sees that a read happened, and never that the delegate took what it showed.
 - Cost: a read through any other tool, as a search, counts for nothing.
 - Verified by `suites/test_hooks.nim`: the case as found, each form of read, a closed state and
-  another label, the coordinator, and the reason of a refusal.
+  another label, the coordinator, and the reason of a refusal. It also holds a read that failed,
+  through a tool, through the shell and through a transcript, and the read that `start` prints.
 
 **A done row of carried rule 4 or 5 that names a picture follows a file sent in the turn of its
 sign-off.** The Architect ruled it on 2026-12-06 (`D2 a` on #1196, and `D1 b` on #1199 for rule 5).
@@ -4038,7 +4057,7 @@ group comes back inside that span alone.
   that it drops goes unnamed until the next sign-off, which is compared with the base before it.
 - Koch reads the subjects only where an earlier sign-off exists, which `isSignoffEarlier`
   decides. A failure of git reads as no subject. Verified by `suites/test_hooks.nim` for that
-  decision, since no suite compiles koch.
+  decision, since no suite runs event `stop` of koch.
 - Cost: the hook counts items, so a new row can take the place of a dropped row of its group.
   Reading holds that, as it holds the words of each row.
 - Cost: a stale `origin/main` costs one finding of a group whose pull request merged. A rebase
@@ -4084,14 +4103,15 @@ worktree reads the configuration of its clone, so each checkout of one clone rea
 branch names each other role. It also refuses a clone that holds the branch `curator`, or a branch
 under `curator/` or `contributor/`. So the clone of a curator or a contributor never takes the key.
 
-- Each hook reads the key at the root of its clone. Each rule below binds the coordinator alone.
-  The gap of a poll and the picture that Read viewed are the exceptions, since their rulings bind
-  each role.
+- Each hook but `edit` reads the key at the root of its clone. `edit` reads none, since no rule of
+  the coordinator binds what it returns. Each rule below binds the coordinator alone. The gap of a
+  poll and the picture that Read viewed are the exceptions, since their rulings bind each role.
 - Rejected: a variable of the environment, which a new shell can lose. Rejected: a file in the
   tree, which a commit would carry to each clone.
-- Cost: one run of git for each hook. The key goes with the container, so the coordinator sets it
-  again in each new one. Without the key, its clone reads as the root curator, and `start` names the
-  command that sets it. No verb unsets the key, and `git config --local --unset` does it by hand.
+- Cost: one run of git for each hook but `edit`. The key goes with the container, so the coordinator
+  sets it again in each new one. Without the key, its clone reads as the root curator, and `start`
+  names the command that sets it. No verb unsets the key, and `git config --local --unset` does it
+  by hand.
 - Verified by `suites/test_hooks.nim`, over real git: each value, each branch of a role, a branch
   outside the grammar, and a worktree of the clone.
 
@@ -4112,22 +4132,38 @@ finding is `koch.coordinator-act`, and it names the rule and its section.
   with `labels`, and a `PUT`, `PATCH` or `DELETE` of `gh api` that sets them all. The hook reads no
   label that such a call drops, so it cannot hold the rule there. The finding names the two
   endpoints that add and remove one label.
-- Each post of the coordinator opens with `**Role:** coordinator`.
+- A PUT on `pulls/N/ccr/auto_merge` merges once the checks pass, so `bash` refuses it as a merge. It
+  is the route of auto-merge that the harness of Claude Code gives a delegate. A DELETE there
+  passes.
+- `gh api` sends POST where a field names no method, so a close with no `-X` is a POST. GitHub takes
+  POST in place of PATCH on one item (assumed, as its REST guide on HTTP verbs gave). So `bash`
+  reads such a POST of the coordinator as PATCH (`toPatch`), for its state, its labels and its body.
+- Each post of the coordinator opens with `**Role:** coordinator`. That covers a post of `gh issue`
+  and `gh pr`: `bash` reads its body, its file of body, its title and its labels as `gh` takes them.
+  The post takes the rules of the tool whose post it is (`LUT_TOOL_BY_COMMAND_GH`), through the
+  check of one post that `gh api` uses (`checkPost`). So an issue that the coordinator opens takes a
+  role label too, and never `coordinator`.
+- The hook of each other role reads no post of `gh issue` or `gh pr`, and no POST as PATCH, as
+  #1525 asks nothing of it.
 - `agent` refuses each subagent. Row 1 of the corrections on #1525 replaced choice 5 of the final
   text, which kept a subagent for a tool that the coordinator lacks.
 - The git hooks `commit-msg` and `pre-push` refuse each commit and each push, under each harness.
 - Rejected: a list of git commands that write. A command that such a list lacks passes, and a
   closed list of reads errs on the safe side.
-- Cost: a read that the list lacks is refused, and the finding names it. `git` inside a quoted
-  string reads as a command, as `commandsGit` reads it.
+- Cost: a read that the list lacks is refused, and the finding names it. A word `git` after a
+  command that runs nothing reads as git, as `commandsGit` reads it. Git by path and in the script
+  of a shell reads as git too (section Paths of write hooks).
 - Cost: the close of a pull request is refused too, since GitHub reads a pull request as an issue.
-  A tool of labels that `checkToolCoordinator` does not name passes unread.
+  A tool of labels that `checkToolCoordinator` does not name passes unread. A post of `gh` with no
+  body passes, since `gh` posts none outside a terminal.
 - Verified by `suites/test_hooks.nim`: each form that reads, each form that writes, and each tool
-  and form of `gh` for each act.
+  and form of `gh` for each act. It holds each verb of `gh` that posts, and each form and source of
+  a body. It holds the title and the labels of an issue, each method on auto-merge, and a POST on
+  one item.
 
 **`send` holds what the coordinator sends to a thread, and the wake of each poll.** The file
-`.claude/settings.json` runs it before `send_message`, `create_session` and `send_later` of any
-server of MCP, through `.claude/hooks.sh`, as each other hook runs.
+`.claude/settings.json` runs it before `send_message`, `create_session`, `send_later` and
+`create_trigger` of any server of MCP, through `.claude/hooks.sh`, as each other hook runs.
 
 - A thread that the coordinator starts takes a title that opens with the role string of a project
   and a colon (`COORDINATOR.md`, Start a delegate). The role string is never `coordinator`, since
@@ -4140,13 +4176,18 @@ server of MCP, through `.claude/hooks.sh`, as each other hook runs.
   A wake that a person asked for passes, since its `initiation` names it, and it is no read of
   `/poll`. A time in a named zone, as `[Europe/Berlin]`, passes unread, since the standard library
   holds no table of zones.
+- A wake is `send_later`, or `create_trigger` with `run_once_at` that wakes the delegate that arms
+  it. A trigger that repeats, starts a new delegate or wakes another one wakes no read of this one.
+  A fraction of a second drops before the time reads, as the wake truncates seconds.
 - Rejected: a refusal of each message that links no comment, as the final text gave it. It would
   refuse each relayed answer, which #1525D2 a sends with no comment.
 - Cost: an instruction that names a decision passes unread. Reading holds the step, the time and
   the wait that `/poll` names in its wake.
+- Cost: `update_trigger` moves a wake unread. It carries no `initiation`, so a refusal there would
+  also refuse a move that a person asked for.
 - Verified by `suites/test_hooks.nim`: each role string, a brief with and without an issue, and
   each kind of message. It also holds each bound of the gap, each form of time, and a wake that a
-  person asked for.
+  person asked for. It holds each kind of trigger, and a fraction of each length.
 
 **`stop` reads the coordinator by its key, and logs each finding of form, as the Architect ruled on
 #1525D17 a.** The coordinator sign-off holds no role line, so no role line can name it. With the
@@ -4181,6 +4222,8 @@ sign-off with the shape of a delegate. It logs each of these, and the next turn 
 - A post with a block quote (row 6), and a relayed ruling with no time (#1525D2 a). The body of a
   post through `gh api` comes from its file, read against the directory of its call.
 
+- `parseTurn` reads the result of each call and each text of the turn for the coordinator alone.
+  No check of another role reads them, and each result reads through `leavesJson` (Article VII.3).
 - Rejected: a refusal of a sign-off for its form, option b of #1525D17. The message stands on
   screen, so a refusal shows the Architect two sign-offs.
 - Cost: the hook reads form, and never whether a row says anything true. Reading holds each cell
@@ -4189,7 +4232,8 @@ sign-off with the shape of a delegate. It logs each of these, and the next turn 
 - Cost: a card that the coordinator writes itself, or one read before the last message of the
   Architect, is logged as not relayed. The file of a post removed before the stop reads as no body.
 - Verified by `suites/test_hooks.nim`: each part, each part of the head line, each table and each
-  kind of cell. Verified by hand on 2026-12-19: a break of each logged check made its test fail.
+  kind of cell, and a turn read for another role. Verified by hand on 2026-12-19: a break of each
+  logged check made its test fail.
 
 **`stop` logs a picture that no Read of the transcript viewed, for each role, as the Architect ruled
 on #1525D15 a.** The coordinator takes each picture from the transcript, where only a read leaves it
@@ -4208,17 +4252,32 @@ of `/triage`, as row 17 rules. Each line goes to the coordinator alone.
 - Verified by `suites/test_hooks.nim`, for a coordinator, a detached checkout with no key, and a
   branch of the grammar.
 
-**No suite runs `main` of koch, so a check by hand holds the dispatch of each event.** Verified by
-hand through koch built from this branch, 2026-12-19, in a scratch clone. `koch role coordinator`
-refused the clone while it held a branch under `curator/`, and set the key once the branch was gone.
+**A suite drives the dispatch of the coordinator through the hook file and koch built from its
+checkout.** `suites/test_hooks.nim` builds koch from the source of its own checkout, with the
+compiler that built the suite. Then real `sh` runs `.claude/hooks.sh` in a scratch clone, with the
+input of each event on stdin, as Claude Code runs it. A stub compiler copies that koch, so the hook
+file runs it as a koch that it built. So one test builds, then drives what it built (Article IX.6).
 
-- Each event then refused a write, `git commit`, a close through `gh api`, and a call of `Agent`.
-  It refused a post with the role line of a curator, a merge, and a message with no comment.
-- It refused a wake 30,000 min away, a commit and a push. `git fetch` with a switch to `origin/main`
-  passed.
-- `stop` refused a sign-off with no read of the queue, and logged its cell `Since (UTC)`.
-- With the key unset, `bash`, `agent`, `body`, `send`, `prompt` and `start` answered as for a
-  detached clone of no role.
+- With no key, on a branch of the root curator, each of `path`, `bash`, `agent`, `send` and `body`
+  passes its call. The calls are a write, `git commit`, a subagent, a message with no comment and a
+  merge. With the key, each one refuses its call with exit 2, and names its finding. A wake 0 min
+  away is refused in both states.
+- Rejected: a suite that includes `koch.nim` and calls `runHook`. It skips `main`, the hook file
+  and stdin, which each hook goes through.
+- Rejected: a build of koch kept between runs of the suite. Two runs of the suite at once would
+  share that build. A warm build took 5.8 s and a cold one 11.7 s, by hand on 2026-12-19.
+- Cost: the build of koch is most of the time of the hook suite. Measured on 2026-12-19 at
+  `e31d4bb`, on a container of 4 cores, with the binary of the suite built before. The test alone
+  ran 12.8 s to 13.7 s in 3 runs. The whole suite of hooks ran 13.5 s and 13.9 s in 2 runs.
+- Cost: no suite reads the matcher of `.claude/settings.json`, so a tool that the matcher does not
+  name reaches no hook, and nothing reports it.
+- Verified by hand through koch built from this branch, 2026-12-19, in a scratch clone, for what the
+  suite does not drive. `koch role coordinator` refused the clone while it held a branch under
+  `curator/`, and set the key once the branch was gone. Then the hooks refused a close through
+  `gh api`, a post with the role line of a curator, a commit and a push. `git fetch` with a switch
+  to `origin/main` passed. `stop` refused a sign-off with no read of the queue, and logged its cell
+  `Since (UTC)`. With the key unset, `prompt` and `start` answered as for a detached clone of no
+  role.
 
 ## Transcripts
 
@@ -4326,8 +4385,8 @@ short background timer, then the block as the last message of the turn, then the
   empty id.
 - Verified by hand on 2026-12-18, by fake inputs to koch built at `beb9effc1`. With no block it
   exits 2 and prints the help. A block, a type that no template names, a transcript that it cannot
-  read and no id each exit 0. No suite runs `main` of koch, so its call of `checkAgent` holds by
-  hand alone.
+  read and no id each exit 0. No suite drives event `agent` of koch to `checkAgent`, so that call
+  holds by hand alone.
 
 **The block findings take a part of their own in the refusal, after the closing line and the
 queue.** Each thing that it asks for is new text, so it asks for no diff. It asks that the reply
@@ -4336,8 +4395,8 @@ missing reflection now, and each part refused again. Verified by `suites/test_ho
 
 **A reply to a refusal passes unread, as the stop branch of `koch.nim` reads `stop_hook_active`.**
 So the hook never holds a call, a report or a reflection in it (`D4 a` of comment 7016134603). The
-next stop holds only its own turn. No suite runs `main` of koch, so a run by hand verified this,
-which `Pruned` holds. A `builder` with no block in a reply passes, as does the next stop.
+next stop holds only its own turn. No suite runs event `stop` of koch, so a run by hand verified
+this, which `Pruned` holds. A `builder` with no block in a reply passes, as does the next stop.
 
 ## Skills
 
