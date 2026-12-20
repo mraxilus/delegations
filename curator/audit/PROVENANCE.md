@@ -4265,7 +4265,8 @@ file runs it as a koch that it built. So one test builds, then drives what it bu
 - Rejected: a suite that includes `koch.nim` and calls `runHook`. It skips `main`, the hook file
   and stdin, which each hook goes through.
 - Rejected: a build of koch kept between runs of the suite. Two runs of the suite at once would
-  share that build. A warm build took 5.8 s and a cold one 11.7 s, by hand on 2026-12-19.
+  share that build. By hand on 2026-12-19, on the container below, a warm build took 5.8 s at
+  `89a2f26`. A cold one took 11.7 s at `e31d4bb`.
 - Cost: the build of koch is most of the time of the hook suite. Measured on 2026-12-19 at
   `e31d4bb`, on a container of 4 cores, with the binary of the suite built before. The test alone
   ran 12.8 s to 13.7 s in 3 runs. The whole suite of hooks ran 13.5 s and 13.9 s in 2 runs.
