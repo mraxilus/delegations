@@ -2763,7 +2763,10 @@ proc carded(view: View, key: Option[Key]) =
       title = spanned("span", cstring("title w " & $CLASS_GROUP[group]),
           if is_signed: model.text.slice(word.sign_s, word.sign_e) else: word.text)
     # le valsi poi le prenu cu kalri le karda be ke'a cu ganlo le glico valsi va'o `IS_ONLY_NEW`
+    #   .i le namcu `revision` cu zenba ki'u lo nu le dacti poi pu se zbasu cu na ponse le klesi
+    #       `seen` to `unitsLoaded` toi
     OPENED.incl $word.spoken
+    inc view.revision
     for k in 0..<model.words.len:
       if model.words[k].spoken != word.spoken: continue
       let node = view.box.querySelector(cstring("[data-w=\"" & $k & "\"]"))
@@ -3770,8 +3773,11 @@ proc unitsLoaded(view: View) =
       elif distance < distance_next: (next, distance_next) = (u, distance)
 
   # le papri cu vimcu ro pagbu poi darno gi'e pixra le pagbu poi traji lo ka jibni po'o
+  #   .i ji'a le papri cu vimcu le dacti poi pu se zbasu
+  #   .i ki'u bo pa dacti be pa pagbu poi no pixra cu nitcu ke'a cu se jarco no roi
   if gone.len > far: view.unloaded(gone[far..^1])
   if gone.len > 0: view.shownUnits(@[])
+  view.ahead = none(tuple[unit: int, element: JsObject, revision: int])
   if found < 0: return
 
   # le papri cu zbasu le dacti be pa pagbu ca pa pixra gi'e jarco ri ca le bavla'i pixra
@@ -3785,7 +3791,6 @@ proc unitsLoaded(view: View) =
   #   .i le se jdima cu du lo nu pa pagbu poi pa pagbu na lidne ke'a cu se pixra ba re pixra
   #   .i ji'a le se jdima cu du lo nu pa pagbu poi traji lo ka jibni cu se pixra ba le pagbu
   #       poi pu se zbasu
-  view.ahead = none(tuple[unit: int, element: JsObject, revision: int])
   if is_ahead_wanted and ahead.get.revision == view.revision:
     let shown = ahead.get.unit
     view.swappedIn(shown, ahead.get.element)
