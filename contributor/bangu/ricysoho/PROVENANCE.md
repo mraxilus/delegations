@@ -4015,40 +4015,40 @@ ni'o **pa pagbu poi le gunka cu cnino tcidu ke'a cu jgari le pu pixra be vo'a ze
   .i pa cnino pagbu poi se viska gi'e na jgari cu se pixra ca le ca pixra
   .i le papri cu pixra pa drata pagbu po'o ca ro pixra to `unitsLoaded` toi
   .i le pagbu be le korbi cu pamoi se pixra ca le bavla'i pixra
-  .i se ki'u bo pa kunti lerfu cu pixra no pagbu ca le gunka be vo'a
+  .i se ki'u bo pa kunti lerfu poi cenba le stuzi be no pagbu cu pixra no pagbu ca le gunka be vo'a
       Verified by `browser/suite_editor.nim`.
-  .i le papri cu zbasu le dacti be pa pagbu ca pa pixra gi'e jarco ri ca pa ba pixra
+  .i ku'i pa kunti lerfu poi fendi pa jufra cu pixra le cnino pagbu ca le gunka be vo'a
+      ki'u lo nu ri basti no pu pixra
+  .i le papri cu zbasu le dacti be pa pagbu ca pa pixra gi'e jarco ri ca le bavla'i pixra
       to `builtAhead` .e `swappedIn` toi Verified by `browser/suite_editor.nim`.
   .i le dacti poi pu se zbasu cu se jarco va'o lo nu le pagbu cu nitcu lo nu pixra
-      .e lo nu le namcu `revision` cu stali
-  .i le namcu `revision` cu zenba ca ro nu cenba le se tcidu .a le pagbu .a le ni ganra
-      to `II.6` toi
+      .e lo nu le namcu `revision` cu stali Verified by `browser/suite_editor.nim`.
+  .i le namcu `revision` cu zenba ca ro nu cenba le se tcidu .a le pagbu .a le ni ganra .a
+      `OPENED` to `II.6` toi
+  .i ji'a le dacti cu se vimcu va'o lo nu no pagbu cu nitcu lo nu pixra
   .i le papri cu zbasu le pagbu poi traji lo ka jibni ca le pixra poi jarco pa pagbu
   .i se ki'u bo le papri cu pixra pa pagbu ca ro pixra be lo nu muvdu
       Verified by `browser/suite_editor.nim`.
   .i le se jdima cu du lo nu le valsi cu se skari ba re pixra
   .i ji'a le se jdima cu du lo nu pa pagbu poi traji lo ka jibni cu se pixra ba le pagbu
       poi pu se zbasu
-  .i le gunka be le kunti lerfu cu temci `12.5 ms` .e `12.4 ms` ca `3026c0910`
-  .i ba lo nu le pagbu cu se pixra ca le bavla'i pixra kei ri temci `4.3 ms` .e `4.7 ms`
-  .i ku'i le traji clani gunka ba ri cu temci `9.8 ms` bi'o `12.6 ms` gi'e zmadu `8.33 ms`
-  .i ro klani cu se merli ca re nu cipra be vo valsi ne'i `headless Chromium` de'i `2026-12-20`
-  .i ca `068b3b510` le traji clani gunka ba le kunti lerfu cu temci `11.9 ms` bi'o `14.7 ms`
-      ne'i pa drata skami poi masno zmadu
-  .i ri temci `9.8 ms` bi'o `10.8 ms` ca `cf6ebc22b` gi'e zmadu `8.33 ms`
-  .i ku'i le sumji be ro gunka ba le kunti lerfu cu stali bu'u `12 ms` bi'o `16 ms`
-  .i ro klani cu midju be lo 12 kunti lerfu ca ci nu cipra ne'i `headless Chromium`
-      de'i `2026-12-20`
+  .i le gunka be pa kunti lerfu cu temci `14.3 ms` bi'o `14.9 ms` ca `b2cf34949`
+  .i ca `2ac5fa555` ri temci `4.7 ms` bi'o `5.0 ms`
+  .i le sumji be ro gunka ba le kunti lerfu cu temci `24.2 ms` bi'o `25.3 ms` ca `b2cf34949`
+  .i ca `2ac5fa555` ri temci `11.6 ms` bi'o `13.0 ms`
+  .i ku'i le traji clani gunka ba le kunti lerfu cu temci `7.8 ms` bi'o `8.5 ms` ca `2ac5fa555`
+  .i ri zmadu `8.33 ms` ca pa lo ci nu cipra
+  .i ro klani cu midju be lo 9 kunti lerfu ca ci nu cipra be ro samtci ne'i `headless Chromium`
+      `158.0.8127.36` de'i `2026-12-20`
+  .i le skami cu ponse lo 4 `CPU` pe `Intel Xeon` poi sutra `2.10 GHz`
   .i le pixra poi jarco le pagbu be le valsi cu ganra le se ciska pa roi po'o ki'u le korbi
       Verified by `browser/suite_editor.nim`.
   .i ki'u bo `shownUnits` cu tcidu le pritu be le tanxe pu lo nu `built` cu ciska
       to `namedUnits` toi
   .i ji'a `built` cu tcidu le stuzi be ro dacti pe `.tk` pa roi po'o
       Verified by `browser/suite_editor.nim`.
-  .i le sumji be ro gunka ba le kunti lerfu cu temci `14.6 ms` bi'o `15.4 ms` ca `b216c3748`
-  .i ca `cf6ebc22b` ri temci `15.9 ms` bi'o `18.5 ms`
-  .i le temci pe le traji clani gunka cu cenba bu'u lo nu le klani cu cenba ca ro nu cipra
-  .i se ki'u bo le cenba be le traji clani gunka cu na se merli
+  .i ca `08af4ef8c` le pixra cu ganra re roi gi'e tcidu le stuzi be pa dacti pe `.tk` re roi
+  .i le temci pe le nu ganra pa roi po'o cu na se merli ki'u lo nu le klani cu cenba ca ro nu cipra
   .i pa pagbu poi le valsi .e le linji .e le stuzi be ke'a cu stali cu jgari le dacti be vo'a gi'e
       na se pixra to `isDrawnSame` toi Verified by `browser/suite_editor.nim`.
   .i le papri cu muvdu le stuna'u be ro valsi .e ro linji pe ri gi'e fukpi le selci'a pe ri
@@ -4059,13 +4059,7 @@ ni'o **pa pagbu poi le gunka cu cnino tcidu ke'a cu jgari le pu pixra be vo'a ze
       Verified by `browser/suite_editor.nim`.
   .i le se jdima cu du lo nu le papri cu fukpi ro valsi .e ro linji pe ro pagbu poi stali
   .i ji'a le gunka be le kunti lerfu cu zenba
-  .i le gunka be le kunti lerfu cu temci `11.8 ms` .e `11.8 ms` ca `2a8c0b5d6`
-  .i ba lo nu jgari kei ri temci `12.3 ms` .e `14.0 ms` ca `3026c0910`
-  .i ku'i le traji clani gunka ba le kunti lerfu cu temci `7.3 ms` bi'o `11.0 ms` ca `2a8c0b5d6`
-  .i ba lo nu jgari kei ri temci `2.4 ms` bi'o `3.1 ms`
-  .i le sumji be ro gunka ba le kunti lerfu cu temci `18.6 ms` bi'o `24.7 ms` ca `2a8c0b5d6`
-  .i ba lo nu jgari kei ri temci `2.4 ms` bi'o `5.8 ms`
-  .i ro klani cu se merli ca re nu cipra be vo valsi ne'i `headless Chromium` de'i `2026-12-20`
+  .i le klani be le nu zenba cu na se merli ki'u lo nu le re mei cu merli le ro gunka
   .i pu lo nu le papri cu cmene le pagbu poi se pixra po'o kei le nu cmene cu tcidu le dacti pe lo
       pagbu poi stali ze'a 122 roi
   .i le temci pe le gunka be le kunti lerfu poi le nu cmene cu cenba ke'a na se merli
@@ -4083,13 +4077,9 @@ ni'o **pa pagbu poi le gunka cu cnino tcidu ke'a cu jgari le pu pixra be vo'a ze
   .i ki'u bo pa nu vimcu ri cu cenba le tarmi be no dacti
   .i ro pagbu be lo linji cu ponse le korbi pe lo nu pencu to `.cell i` toi
   .i le se jdima cu du lo nu pa pu pixra cu ponse ri ji'a ze'a
-  .i le nu cenba le tarmi ca pa kunti lerfu cu temci `5.0 ms` bi'o `6.3 ms` gi'e pencu lo 1569
-      dacti ca `b49df7847`
-  .i ba lo nu le javni cu cenba kei ri temci `1.5 ms` bi'o `1.6 ms` gi'e pencu lo 642 dacti
-  .i le gunka be le kunti lerfu cu temci `18.5 ms` bi'o `20.8 ms` ca `b49df7847`
-  .i ba lo nu le javni cu cenba kei ri temci `12.0 ms` bi'o `13.2 ms`
-  .i ro klani cu midju be lo 13 kunti lerfu ba lo 48 valsi ne'i `headless Chromium` de'i
-      `2026-12-20`
+  .i le nu cenba le tarmi ca pa kunti lerfu cu pencu lo 1569 dacti ca `b49df7847`
+  .i ba lo nu le javni cu cenba kei ri pencu lo 642 dacti
+  .i le klani cu se merli ne'i `headless Chromium` de'i `2026-12-20`
   .i pa cnino pixra cu jarco ro lerfu be ro cmene be vo'a noi gusni ca le pamoi pixra be vo'a
       Verified by `browser/suite_editor.nim`.
   .i ki'u bo pa nu cmene poi no da muvdu ke'a cu mulno ca le nu jitro to `namedUnits` toi
@@ -5324,9 +5314,17 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
   .i lo cumki cu du lo nu le se tcidu cu se cenba ta'i pa ju'agri ca ro nu ciska
   .i `Architect` jdice no da
 - ny.mai **pa nu pixra pa pagbu cu temci zmadu `8.33 ms`**
-  .i ba pa kunti lerfu le pixra poi jarco le pagbu be le valsi cu temci `9.4 ms` bi'o `10.9 ms`
+  .i ba pa kunti lerfu le pixra poi jarco le pagbu be le valsi cu temci `7.8 ms` bi'o `8.5 ms`
+      ca `2ac5fa555` gi'e zmadu `8.33 ms` ca pa lo ci nu cipra
   .i le gunka cu jarco le dacti gi'e tcidu le stuzi gi'e cmene to `swappedIn` .e `namedUnits` toi
   .i le gunka cu ganra le se ciska pa roi ki'u le korbi to `caretKept` toi
   .i lo cumki cu du lo nu `namedUnits` cu sisku ta'i lo liste na ku ta'i `Table`
   .i ji'a lo cumki cu du lo nu le papri cu tcidu le stuzi be lo cnino valsi po'o
   .i le se nitcu cu du le temci be lo nu tcidu .e le temci be lo nu cmene
+- ny.mai **pa pagbu poi stali cu jarco pa cmene poi pa mulno pixra cu na jarco ke'a to `#1546` toi**
+  .i ri fasnu ba pa kunti lerfu poi mulno pa valsi poi le gerna cu na tcidu ke'a
+  .i ri fasnu ca `b2cf34949` ji'a
+  .i ma krinu ri
+  .i no linji cu pagbu re pagbu to `indices` toi
+  .i pa cipra pe `browser/suite_editor.nim` poi se cliva cu jarco ri
+  .i le papri pe lo ju'agri pe `#1489` cu basti le nu jgari gi'e cikre ri
