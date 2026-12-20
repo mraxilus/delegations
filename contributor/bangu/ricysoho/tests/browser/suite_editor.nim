@@ -630,6 +630,12 @@ proc unitsOffShown(): int {.importjs: "(function() { var h = innerHeight, n = 0;
   "document.querySelectorAll('.flow .unit.off').forEach(function(u) { " &
   "var r = u.getBoundingClientRect(); if (r.bottom > 0 && r.top < h) n++; }); return n; })()".}
   ## le klani be lo pagbu poi na se pixra gi'e se viska
+proc lettersDimShown(): int {.importjs: "(function() { var h = innerHeight, n = 0; " &
+  "document.getElementById('editor').querySelectorAll('.unit:not(.off) .cell i b span')" &
+  ".forEach(function(l) { " &
+  "var r = l.getBoundingClientRect(); if (r.bottom > 0 && r.top < h && " &
+  "parseFloat(getComputedStyle(l).opacity) < 0.5) n++; }); return n; })()".}
+  ## le klani be lo lerfu be lo cmene poi se viska gi'e na gusni to `.cell i b span` toi
 proc unitsOrdered(): seq[int] {.importjs: "(function() { " &
   "var editor = document.getElementById('editor'), units = editor.querySelectorAll('.unit'); " &
   "var amiss = 0, empty = 0; units.forEach(function(u, k) { if (+u.dataset.u !== k) amiss++; }); " &
@@ -3880,6 +3886,7 @@ proc runSuite() {.async.} =
   #   .i ki'u bo le gunka pu tcidu le selci'a poi pa kunti lerfu cu zvati le korbi ke'a
   #   .i le pamoi mupli cu ponse pa ju'agri poi vasru so'i jufra
   #   .i ro pagbu pe ri poi se viska cu stali lo pixra be vo'a ca ro pixra
+  #   .i ro lerfu be lo cmene poi se viska cu gusni ca ro pixra ba le kunti lerfu
   block:
     let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
     drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))
@@ -3904,9 +3911,10 @@ proc runSuite() {.async.} =
         "word takes no mark of stop while typed; got `" & $frames_changed & "` frames with change"
     let reads = readsAsked()
     editor.inputted("insertText", " ")
-    var frames_drawn = -1
+    var (frames_drawn, frames_dim) = (-1, 0)
     for k in 0..<WAIT_MOST:
       if unitsOffShown() > 0: inc frames_off
+      if lettersDimShown() > 0: inc frames_dim
       if frames_drawn < 0 and isWordDrawn(WORD_TYPED): frames_drawn = k
       if frames_drawn >= 0 and k >= frames_drawn + FRAMES_STILL and not isAsking() and
           not current().is_moved: break
@@ -3917,6 +3925,9 @@ proc runSuite() {.async.} =
         "own; got `" & $(readsAsked() - reads) & "` reads"
     expectThat frames_off == 0, "no unit in view shows its text alone while word is typed and " &
         "drawn; got `" & $frames_off & "` frames with such unit"
+    expectThat frames_dim == 0, "each label letter in view shows lit in each frame after space, " &
+        "so drawing that replaces old one shows no blink; got `" & $frames_dim & "` frames with " &
+        "unlit letter"
   await settled()
   ended "Letters of word change only its text, and space draws word from read made ahead"
 
