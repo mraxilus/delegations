@@ -482,6 +482,8 @@ proc toggled(node: JsObject, name: cstring, is_on: bool) {.importjs: "#.classLis
   ## punji ja vimcu pa klesi pe `CSS`
 proc hasClass(node: JsObject, name: cstring): bool {.importjs: "#.classList.contains(#)".}
   ## jdice lo du'u le dacti cu ponse le klesi
+proc hasNode(host, node: JsObject): bool {.importjs: "#.contains(#)".}
+  ## jdice lo du'u `host` du `node` gi'a vasru ri
 proc styled(node: JsObject, name, value: cstring) {.importjs: "#.style.setProperty(#, #)".}
   ## punji pa ckaji pe `CSS`
 proc unstyled(node: JsObject, name: cstring) {.importjs: "#.style.removeProperty(#)".}
@@ -2181,12 +2183,10 @@ func weight(unit: Unit): int =
 
 #[ ni'o ni'o ni'o lo nu cmene lo linji ]#
 
-proc lineIndex(lines: seq[float], node: JsObject): int =
-  ## le stuna'u pe le linji be lo selci'a poi `node` zvati ke'a ne'i `lines`
+func lineIndex(lines: seq[float], top: float): int =
+  ## le stuna'u pe le linji be lo selci'a poi le gapru be ke'a cu du `top` ne'i `lines`
   ##   .i `lines` cu porsi ro linji ta'i le gapru
-  let
-    top = node.closest(".tk").rect.top.to(float)
-    k = lines.lowerBound(top - 0.5)
+  let k = lines.lowerBound(top - 0.5)
   if k < lines.len and abs(lines[k] - top) < 0.5: k else: -1
 
 
@@ -2203,15 +2203,23 @@ proc built(view: View) =
   for u in 0..<view.units.len:
     if not view.is_loaded[u] or view.is_built[u]: continue
     view.is_built[u] = true
-    var tops, lines: seq[float]
-    for tk in view.elements[u].queryAll(".tk"): tops.add tk.rect.top.to(float)
+
+    # le papri cu tcidu le stuzi be ro dacti pe `.tk` pa roi po'o to `#1489` toi
+    #   .i ro pagbu be lo linji cu zvati pa dacti pe `.tk` gi'e se porsi ta'i le porsi be ri
+    #   .i se ki'u bo pa namcu `token` cu facki le dacti pe `.tk` pe ro pagbu be lo linji
+    let tokens = view.elements[u].queryAll(".tk")
+    var tops_token, lines: seq[float]
+    for tk in tokens: tops_token.add tk.rect.top.to(float)
+    var tops = tops_token
     tops.sort
     for top in tops:
       if lines.len == 0 or top - lines[^1] >= 0.5: lines.add top
+    var token = 0
     for piece in view.elements[u].queryAll(".cell i[data-b]"):
+      while not tokens[token].hasNode(piece): inc token
       let
         bar = piece.attributeInt("data-b")
-        line = lines.lineIndex(piece)
+        line = lines.lineIndex(tops_token[token])
         r = piece.rect
         (left, right) = (r.left.to(float), r.right.to(float))
         found = lut_group_by_place.getOrDefault((bar, u, line), -1)
@@ -3044,9 +3052,13 @@ proc formsRest(view: View, bridi: int): seq[string] =
     if form notin result and form != spelling.compact: result.add form
 
 
-proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: seq[bool]) =
+proc namedUnits(
+    view: View, key: Option[Key], is_instant: bool, is_unit_asked: seq[bool], edge: float
+) =
   ## cmene ro linji pe ro pagbu pe `is_unit_asked` poi le cuxna cu vasru ke'a gi'e vimcu ro drata
   ##     cmene pe ri
+  ##   .i `edge` cu du le pritu be le tanxe poi le papri cu tcidu ke'a pu lo nu ciska to `#1489` toi
+  ##   .i ki'u bo le nu tcidu cu rinka no nu ganra
   ##   .i pa pagbu poi pa cmene cu klama ja cliva ke'a cu se cmene ji'a
   ##   .i ro drata cmene cu stali
   ##   .i lo cmene poi vimcu cu pamoi muvdu
@@ -3078,10 +3090,8 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
     moving.add segment
 
   view.built
-  let
-    whole = if key.isNone: @[] elif key.get.is_word: view.lookups.chains[key.get.index]
-      else: @[key.get.index]
-    edge = view.box.rect.right.to(float)
+  let whole = if key.isNone: @[] elif key.get.is_word: view.lookups.chains[key.get.index]
+    else: @[key.get.index]
 
   # ro linji poi le cuxna cu vasru ke'a cu se cmene ji'a to `is_named` toi
   #   .i le papri cu cenba ro linji poi le pu cuxna .a le ca cuxna cu vasru ke'a po'o
@@ -3382,20 +3392,26 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
 
 proc named(view: View, key: Option[Key], is_instant = false) =
   ## cmene ro linji poi le cuxna cu vasru ke'a gi'e vimcu ro drata cmene to `namedUnits` toi
-  view.namedUnits(key, is_instant, newSeqWith(view.units.len, true))
+  view.namedUnits(key, is_instant, newSeqWith(view.units.len, true),
+      view.box.rect.right.to(float))
 
 
 proc shownUnits(view: View, units: seq[int]) =
   ## carmi gi'e cmene ro linji pe ro pagbu pe `units` poi ca se pixra
   ##   .i ro pagbu poi pa cmene cu klama ja cliva ke'a cu se cmene ji'a
+  let is_named = (view.clicked.isSome or view.always.len > 0) and
+      not view.box.parentNode.hasClass("no-bars")
+
+  # le papri cu tcidu le pritu be le tanxe pu lo nu `built` cu ciska to `namedUnits` toi
+  #   .i va'o lo nu le papri cu cmene no da kei le papri cu tcidu no stuzi
+  let edge = if is_named: view.box.rect.right.to(float) else: 0.0
   view.built
   let key = if view.hovered.isSome: view.hovered else: view.clicked
   for u in units: view.markedIn(key, view.elements[u])
-  if (view.clicked.isNone and view.always.len == 0) or view.box.parentNode.hasClass("no-bars"):
-    return
+  if not is_named: return
   var is_unit_asked = newSeq[bool](view.units.len)
   for u in units: is_unit_asked[u] = true
-  view.namedUnits(view.clicked, true, is_unit_asked)
+  view.namedUnits(view.clicked, true, is_unit_asked, edge)
 
 
 func toKey(node: JsObject): Key =
