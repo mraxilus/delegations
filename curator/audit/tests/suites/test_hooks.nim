@@ -658,7 +658,8 @@ suite "Hooks":
     for writing in [
       "git commit -m x", "git push -u origin x", "git checkout -b curator/x",
       "git switch curator/x", "git switch --detach HEAD~1", "git switch -c x",
-      "git fetch origin main:main", "git branch curator/x", "git branch -d x", "git branch -m a b",
+      "git fetch origin main:main", "git fetch --set-upstream origin main",
+      "git branch curator/x", "git branch -d x", "git branch -m a b",
       "git branch -u origin/main", "git tag v1", "git tag -a v1 -m x", "git tag -d v1",
       "git config user.name x", "git config set user.name x", "git config --unset x",
       "git config --add x y", "git remote add o u", "git worktree add ../x", "git stash",
@@ -852,7 +853,8 @@ suite "Hooks":
     for text in ["Stop now, as " & comment & " says.", "#1525D2 a, at 17:33 UTC.",
         "Explain D4 of your sign-off.", "As https://github.com/o/r/pull/5#issuecomment-1 asks."]:
       check checkSendCoordinator(message, %*{"message": text}).len == 0
-    for text in ["Stop now.", "See https://github.com/o/r/issues/5.", ""]:
+    for text in ["Stop now.", "See https://github.com/o/r/issues/5.", "",
+        "Stop, as https://github.com/o/r/issues/5#issuecomment- says."]:  # no id of comment
       check checkSendCoordinator(message, %*{"message": text}).len == 1
     check checkSendCoordinator("mcp__claude-code-remote__send_later", %*{"message": "x"}).len == 0
 
