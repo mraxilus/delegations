@@ -1873,9 +1873,9 @@ joint.
 It also clicks each card a second time where it clicked, and writes each card that stays selected.
 Then it clicks the card before it, then the card, and writes each card that leaves another card
 selected, or that stays unselected itself. It reads the scroll of each click on the card, and the
-largest counts. One card is selected at a time, as #1544D1 rules. The read clicks no twin of a card as a
-card, and reads none as a card. The first card shown has no card before it, so the read moves no
-selection off another card there.
+largest counts. One card is selected at a time, as #1544D1 rules. The read clicks no twin of a card
+as a card, and reads none as a card. The first card shown has no card before it, so the read moves
+no selection off another card there.
 
 The read takes the box of each piece, and not the dashes that it paints. So a dashed corner that
 starts on a gap would read as covered. Chromium 158 paints a dash at each end of a dashed piece, as
@@ -1927,7 +1927,7 @@ pairs raised none, and its control card alone holds the read of pieces outside t
 
 Costs: a card behind a closed reading draws no box, so the read of cards skips it, and the page of
 its proposal holds it. The read of clicks clicks no tick of the table, so a scroll from a tick goes
-unread, and the suites alone hold the twin of a tick.
+unread. The suites alone hold the twin of a tick.
 
 Before the reads of jogs and crossings (`dea951653`), the read of clicks added about 24 s to a run
 of the harness. A run took 48.6 to 49.4 s with it, and 24.3 to 25.8 s without it. At all five
