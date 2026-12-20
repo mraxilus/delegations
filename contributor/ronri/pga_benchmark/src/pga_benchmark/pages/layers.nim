@@ -1,7 +1,10 @@
 ## Lay out undecided proposals in layers, then draw overview of all and neighbourhood of one.
 ##   Layer of proposal is length of its longest path of undecided bases, so first layer is 0.
 ##     Architect ruled so on #1481. Layer can merge once each layer before it has, and layers stand
-##     as columns, left to right. Row orders proposals of one layer by number.
+##     as columns, left to right.
+##   Each layout orders cards of each layer so selections show fewest crossings, as Architect
+##     ruled (#1481D10). Tie keeps number order (`rowsFewestCrossings`).
+##     Cost: column and band may stand cards of one layer in two orders.
 ##   Link joins base to proposal that builds on it. Link that longer chain implies is left out,
 ##     as P03 on P04, so figure draws each order once.
 ##   Overview, on Proposals page, draws no link at rest. Selected proposal draws its chain: each
@@ -152,6 +155,16 @@ type  # Define layers of undecided proposals, and parts of figure drawn from the
   Stack = object  ## Define height in bands: px of heads and gaps above, plus cards above.
     px: int  ## Hold px of heads and gaps between bands above.
     cards: int  ## Hold count of cards above, each one `--step-y` of `shell.html`.
+  LaidColumns = object  ## Define overview laid out in columns, before it renders.
+    places: seq[Place]  ## Hold place of each card.
+    routes: seq[Route]  ## Hold route of each link, with selections that show it.
+    pieces: seq[Piece]  ## Hold pieces of routes, in order of their links.
+  LaidBands = object  ## Define overview laid out in bands, before it renders.
+    tops: seq[Stack]  ## Hold top of each card.
+    heads: seq[(int, Stack)]  ## Hold top of head of each band, with its layer.
+    bottom: Stack  ## Hold bottom of bands, gap under last card included.
+    routes_left, routes_right: seq[Route]  ## Hold routes of each side, with selections showing it.
+    pieces_left, pieces_right: seq[Piece]  ## Hold pieces of routes of each side.
 
 
 const  # Size heads of bands, in px; cards and gaps between them take theirs from `shell.html`.
@@ -1000,18 +1013,205 @@ func topsBands(
   (tops, heads, y)
 
 
+func showingLinks(layers: Layers): (seq[seq[int]], seq[seq[int]], seq[seq[int]]) =
+  ## Give each link selections that draw it: in columns, then at left and at right of bands.
+  ##   Selection draws link where link is its own, or stands in its chain.
+  ##   In bands, own links and odd hops stand at left, even hops at right (#1481D1).
+  let (count, hops) = (layers.proposals.len, hopsLinks(layers.proposals.len, layers.links))
+  var showing, showing_left, showing_right: seq[seq[int]]  # Link, to selections drawing it there.
+  for (base, built) in layers.links:
+    let
+      chained = toSeq(0..<count).filterIt(it != base and it != built and
+          (layers.is_under[built][it] or layers.is_under[it][base]))
+      odd = chained.filterIt(min(hops[built][it], hops[it][base]) mod 2 == 0)
+    showing.add @[base, built] & chained
+    showing_left.add @[base, built] & odd
+    showing_right.add chained.filterIt(it notin odd)
+  (showing, showing_left, showing_right)
+
+
+func laidColumns(layers: Layers): LaidColumns =
+  ## Lay out overview in columns: place of each card, route of each link, and their pieces.
+  ##   Route takes trunk where selection draws other link of it, else bus (`routesShown`).
+  ##   Link that skips layer keeps its own trunk into card (#1481D7).
+  let
+    places = toSeq(0..<layers.proposals.len).mapIt(Place(column: layers.layers[it],
+        row: layers.rows[it]))
+    is_trunk = trunksColumns(places, layers.links)
+    is_trunk_bands = trunks(layers.layers, layers.links)
+    ranks = ranksEntry(layers.layers, layers.links)
+    routes = routesShown(
+      layers.links,
+      layers.layers,
+      is_trunk,
+      toSeq(0..<layers.links.len).mapIt(is_trunk_bands[it] and
+          places[layers.links[it][1]].column == places[layers.links[it][0]].column + 1),
+      showingLinks(layers)[0],
+    )
+
+  # Order lines of each gap and entries of cards after it, then cut pieces.
+  let
+    links_routed = routes.mapIt(layers.links[it.link])
+    (trunks_routed, ranks_routed) = (routes.mapIt(it.is_trunk), routes.mapIt(ranks[it.link]))
+    (orders, stacks) = ordersColumns(places, links_routed, trunks_routed, ranks_routed,
+        routes.mapIt(it.showing))
+    entries = entriesColumns(places, links_routed, ranks_routed, stacks)
+  LaidColumns(
+    places: places,
+    routes: routes,
+    pieces: piecesColumns(places, links_routed, trunks_routed, ranks_routed, entries, orders),
+  )
+
+
+func laidBands(layers: Layers): LaidBands =
+  ## Lay out overview in bands: top of each card and head, route of each link on each side, pieces.
+
+  func piecesSide(
+    routes: openArray[Route];
+    links: openArray[(int, int)];
+    layers: openArray[int];
+    tops: openArray[Stack];
+    count: int;
+    side: Side;
+  ): seq[Piece] =
+    ## Give lanes to routes of one side of bands, and route each down its lane.
+    ##   Entry of each route ranks among links that side draws into its card (`ranksEntry`).
+    let
+      drawn = routes.mapIt(links[it.link]).deduplicate
+      ranks = routes.mapIt(ranksEntry(layers, drawn)[drawn.find(links[it.link])])
+    var shown = newSeq[seq[int]](count)  # Selection, to routes it draws on this side.
+    for at, route in routes:
+      for selection in route.showing: shown[selection].add at
+    let lanes = lanesBands(
+      tops, routes.mapIt(links[it.link]), layers, shown, ranks, routes.mapIt(it.is_trunk), side
+    )
+    piecesBands(tops, routes.mapIt(links[it.link]), side, lanes, ranks)
+
+  # Stack cards and heads, then route links of each side down its lanes.
+  let
+    (tops, heads, bottom) = topsBands(layers.layers, layers.rows)
+    (_, showing_left, showing_right) = showingLinks(layers)
+    is_trunk = trunks(layers.layers, layers.links)
+    (routes_left, routes_right) = (
+      routesShown(layers.links, layers.layers, is_trunk, is_trunk, showing_left),
+      routesShown(layers.links, layers.layers, is_trunk, is_trunk, showing_right),
+    )
+    count = layers.proposals.len
+  LaidBands(
+    tops: tops,
+    heads: heads,
+    bottom: bottom,
+    routes_left: routes_left,
+    routes_right: routes_right,
+    pieces_left: piecesSide(routes_left, layers.links, layers.layers, tops, count, Side.Left),
+    pieces_right: piecesSide(routes_right, layers.links, layers.layers, tops, count, Side.Right),
+  )
+
+
+func crossingsLaid(layers: Layers; layout: Layout): int =
+  ## Count crossings selections show in layout, once for each selection that shows one.
+  case layout
+  of Layout.Columns:
+    let laid = laidColumns(layers)
+    crossingsShown(laid.pieces, laid.routes.mapIt(it.showing))
+  of Layout.Bands:
+    let laid = laidBands(layers)
+    crossingsShown(laid.pieces_left, laid.routes_left.mapIt(it.showing)) +
+        crossingsShown(laid.pieces_right, laid.routes_right.mapIt(it.showing))
+
+
+func rowsFewestCrossings(layers: Layers; layout: Layout): seq[int] =
+  ## Order cards of each layer so selections show fewest crossings, as Architect ruled (#1481D10).
+  ##   Each layout takes its own order, since order that uncrosses one can cross other.
+  ##     So column and band may stand cards of one layer in two orders.
+  ##   Turns try every order of one layer, others fixed, from first layer, until none gains.
+  ##     Then turns try two neighbouring layers at once, since one crossing can need both to move.
+  ##     On Proposals page, layers alone left one crossing in columns, and pairs cleared it.
+  ##   Turn keeps order of fewest crossings, then of fewest cards out of number order, as gaps do.
+  ##     Tie past both keeps order it had, so number order stands where nothing crosses.
+  ##   Cards of one layer with same bases and same dependents trade places and draw alike.
+  ##     So they keep number order among themselves, and turn tries fewer orders.
+  ##   Cost: crossing that only change of three layers at once clears stays (unmeasured).
+  ##   Cost: each order tried lays out whole layout, as `ordersColumns` and `lanesBands` search.
+  ##     Both searches took 6.2 to 6.7 s in debug build, over 14 undecided proposals (measured
+  ##     2026-12-18, three runs); number order took 0.06 s.
+
+  func arranged(
+    layers: Layers;
+    twins: openArray[seq[seq[int]]];
+    orders: openArray[seq[seq[int]]];
+    window, pick: openArray[int];
+  ): Layers =
+    ## Stand cards of each layer of window in order picked, each class filled in number order.
+    result = layers
+    for at, layer in window:
+      var placed = newSeq[int](twins[layer].len)  # Class, to count of its members placed.
+      for slot, class in orders[layer][pick[at]]:
+        result.rows[twins[layer][class][placed[class]]] = slot
+        inc placed[class]
+
+  # Class cards of each layer by bases and dependents, and list each order of its classes.
+  var
+    twins: seq[seq[seq[int]]]  # Layer, to class, to its members in number order.
+    orders: seq[seq[seq[int]]]  # Layer, to each order of its classes, as class of each slot.
+  for layer in 0..max(layers.layers):
+    var
+      signatures: seq[(seq[int], seq[int])]
+      classes: seq[int]  # Member, to its class, numbered by its first member.
+      order: seq[int]
+    twins.add @[]
+    for member in toSeq(0..<layers.proposals.len).filterIt(layers.layers[it] == layer):
+      let signature = (layers.links.filterIt(it[1] == member).mapIt(it[0]),
+          layers.links.filterIt(it[0] == member).mapIt(it[1]))
+      if signature notin signatures:
+        signatures.add signature
+        twins[layer].add @[]
+      classes.add signatures.find(signature)
+      twins[layer][classes[^1]].add member
+    orders.add @[]
+    order = classes.sorted
+    while true:
+      orders[layer].add order
+      if not order.nextPermutation: break
+
+  # Take turns over one layer, then two, while any crossing is left; keep order of least cost.
+  var
+    tried = layers
+    fewest = (crossingsLaid(tried, layout), 0)  # Crossings, then cards out of number order.
+  for span in 1..2:
+    var is_improved = fewest[0] > 0
+    while is_improved:
+      is_improved = false
+      for first in 0..orders.len - span:
+        let window = toSeq(first..<first + span)
+        var chosen = tried.rows
+        for pick in picks(window.mapIt(orders[it].len)):
+          let
+            candidate = arranged(tried, twins, orders, window, pick)
+            cost = (crossingsLaid(candidate, layout),
+                toSeq(0..<layers.rows.len).countIt(candidate.rows[it] != layers.rows[it]))
+          if cost < fewest: (fewest, chosen, is_improved) = (cost, candidate.rows, true)
+        tried.rows = chosen
+        if fewest[0] == 0: return tried.rows
+  tried.rows
+
+
 func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): string =
   ## Draw every undecided proposal in layers, with rules that draw links of selected ones.
   ##   Card is label of proposal's `pick-` box; its citation links to its page.
   ##   Empty where none is undecided.
   let layers = initLayers(proposals)
   if layers.proposals.len == 0: return ""
+
+  # Order each layer for fewest crossings in each layout, then lay out each (#1481D10).
+  var in_columns, in_bands = layers
+  in_columns.rows = rowsFewestCrossings(layers, Layout.Columns)
+  in_bands.rows = rowsFewestCrossings(layers, Layout.Bands)
   let
+    (columns, bands) = (laidColumns(in_columns), laidBands(in_bands))
     count = layers.proposals.len
-    places = toSeq(0..<count).mapIt(Place(column: layers.layers[it], row: layers.rows[it]))
     count_columns = max(layers.layers) + 1
     count_rows = max(layers.rows) + 1
-    (tops, heads, bottom) = topsBands(layers.layers, layers.rows)
     names = layers.proposals.mapIt(it.name)
 
   func listed(names: openArray[string], chosen: openArray[bool]): string =
@@ -1046,71 +1246,6 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
     ## Name proposals whose selection shows gap, as attribute.
     " data-hop=\"" & chosen.mapIt(names[it]).join(" ") & "\""
 
-  # Give each link proposals that draw it: its ends, and each other one whose chain holds it.
-  #   In bands, side holds each one that draws it there: ends and odd hops left, even right.
-  let hops = hopsLinks(count, layers.links)
-  var showing, showing_left, showing_right: seq[seq[int]]  # Link, to selections drawing it there.
-  for at, (base, built) in layers.links:
-    let
-      chained = toSeq(0..<count).filterIt(it != base and it != built and
-          (layers.is_under[built][it] or layers.is_under[it][base]))
-      odd = chained.filterIt(min(hops[built][it], hops[it][base]) mod 2 == 0)
-    showing.add @[base, built] & chained
-    showing_left.add @[base, built] & odd
-    showing_right.add chained.filterIt(it notin odd)
-
-  # Route each link for each selection, then lay out routes: orders and entries in columns.
-  #   Route takes trunk where selection draws other link of it, else bus (`routesShown`).
-  #   Link that skips layer keeps its own trunk into card, in columns (#1481D7).
-  let
-    is_trunk = trunksColumns(places, layers.links)
-    is_trunk_bands = trunks(layers.layers, layers.links)
-    ranks = ranksEntry(layers.layers, layers.links)
-    routes = routesShown(
-      layers.links,
-      layers.layers,
-      is_trunk,
-      toSeq(0..<layers.links.len).mapIt(is_trunk_bands[it] and
-          places[layers.links[it][1]].column == places[layers.links[it][0]].column + 1),
-      showing,
-    )
-    (routes_left, routes_right) = (
-      routesShown(layers.links, layers.layers, is_trunk_bands, is_trunk_bands, showing_left),
-      routesShown(layers.links, layers.layers, is_trunk_bands, is_trunk_bands, showing_right),
-    )
-
-  func laidBands(
-    routes: openArray[Route];
-    links: openArray[(int, int)];
-    layers: openArray[int];
-    tops: openArray[Stack];
-    count: int;
-    side: Side;
-  ): seq[Piece] =
-    ## Give lanes to routes of one side of bands, and route each down its lane.
-    ##   Entry of each route ranks among links that side draws into its card (`ranksEntry`).
-    let
-      drawn = routes.mapIt(links[it.link]).deduplicate
-      ranks = routes.mapIt(ranksEntry(layers, drawn)[drawn.find(links[it.link])])
-    var shown = newSeq[seq[int]](count)  # Selection, to routes it draws on this side.
-    for at, route in routes:
-      for selection in route.showing: shown[selection].add at
-    let lanes = lanesBands(
-      tops, routes.mapIt(links[it.link]), layers, shown, ranks, routes.mapIt(it.is_trunk), side
-    )
-    piecesBands(tops, routes.mapIt(links[it.link]), side, lanes, ranks)
-
-  let
-    links_routed = routes.mapIt(layers.links[it.link])
-    (trunks_routed, ranks_routed) = (routes.mapIt(it.is_trunk), routes.mapIt(ranks[it.link]))
-    showing_routed = routes.mapIt(it.showing)
-    (orders, stacks) = ordersColumns(places, links_routed, trunks_routed, ranks_routed,
-        showing_routed)
-    entries = entriesColumns(places, links_routed, ranks_routed, stacks)
-    pieces = piecesColumns(places, links_routed, trunks_routed, ranks_routed, entries, orders)
-    pieces_left = laidBands(routes_left, layers.links, layers.layers, tops, count, Side.Left)
-    pieces_right = laidBands(routes_right, layers.links, layers.layers, tops, count, Side.Right)
-
   func solids(routes: openArray[Route]; links: openArray[(int, int)]): seq[seq[int]] =
     ## Give, for each route, selections that draw it solid: ends of its link.
     routes.mapIt((let link = links[it.link]; it.showing.filterIt(it == link[0] or it == link[1])))
@@ -1121,32 +1256,33 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
   for layer in 0..<count_columns:
     let words = if layer == 0: "needs nothing" else: "after layer " & $(layer - 1)
     result.add htmlHead(layer, words, "--column: " & $layer)
-  for drawing in drawingsMerged(pieces, routes.mapIt(it.link), showing_routed,
-      solids(routes, layers.links)):
+  for drawing in drawingsMerged(columns.pieces, columns.routes.mapIt(it.link),
+      columns.routes.mapIt(it.showing), solids(columns.routes, layers.links)):
     result.add htmlPiece(Layout.Columns, drawing.piece,
         attributesDrawn(names, layers.links, drawing))
-  for (point, chosen) in hopsDrawn(pieces, showing_routed):
+  for (point, chosen) in hopsDrawn(columns.pieces, columns.routes.mapIt(it.showing)):
     result.add htmlHop(Layout.Columns, point, hopped(names, chosen))
   for index, card in cards:
-    result.add card.replace("@POSITION@", "--column: " & $places[index].column & "; --row: " &
-        $places[index].row)
+    result.add card.replace("@POSITION@", "--column: " & $columns.places[index].column &
+        "; --row: " & $columns.places[index].row)
 
   # Draw bands: own links and odd hops down lanes at left, even hops at right, each stretch once.
-  result.add "</div><div class=\"layers-bands\" style=\"height: calc(" & yBand(bottom) &
+  result.add "</div><div class=\"layers-bands\" style=\"height: calc(" & yBand(bands.bottom) &
       " - var(--gap-y))\">"
-  for (layer, top) in heads:
+  for (layer, top) in bands.heads:
     let words = if layer == 0: "needs nothing" else: "after layer " & $(layer - 1)
     result.add htmlHead(layer, words, "top: calc(" & yBand(top) & ")")
-  for (routes_side, pieces_side) in [(routes_left, pieces_left), (routes_right, pieces_right)]:
+  for (routes_side, pieces_side) in [(bands.routes_left, bands.pieces_left),
+      (bands.routes_right, bands.pieces_right)]:
     for drawing in drawingsMerged(pieces_side, routes_side.mapIt(it.link),
         routes_side.mapIt(it.showing), solids(routes_side, layers.links)):
       result.add htmlPiece(Layout.Bands, drawing.piece,
           attributesDrawn(names, layers.links, drawing))
-  for (point, chosen) in hopsDrawn(pieces_left, routes_left.mapIt(it.showing)) &
-      hopsDrawn(pieces_right, routes_right.mapIt(it.showing)):
+  for (point, chosen) in hopsDrawn(bands.pieces_left, bands.routes_left.mapIt(it.showing)) &
+      hopsDrawn(bands.pieces_right, bands.routes_right.mapIt(it.showing)):
     result.add htmlHop(Layout.Bands, point, hopped(names, chosen))
   for index, card in cards:
-    result.add card.replace("@POSITION@", "top: calc(" & yBand(tops[index]) & ")")
+    result.add card.replace("@POSITION@", "top: calc(" & yBand(bands.tops[index]) & ")")
   result.add "</div></div>"
 
   # Mark what each selected proposal reaches, then draw its chain: rest dashed, own links solid.
