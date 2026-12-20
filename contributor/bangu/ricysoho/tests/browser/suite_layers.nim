@@ -96,6 +96,8 @@ proc pressed(editor: JsObject, key: cstring) {.importjs:
   ## rinka pa nu danre pa batke
 proc focused(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
+proc unfocused(node: JsObject) {.importjs: "#.blur()".}
+  ## vimcu le cuxna le dacti gi'e mulno le valsi poi ca'o se ciska to `#1489D7` toi
 proc hovered(node: JsObject) {.importjs: "(function(n) { var r = n.getBoundingClientRect(), " &
     "x = r.left + r.width / 2, y = r.top + r.height / 2; n.dispatchEvent(new PointerEvent(" &
     "'pointerover', { pointerType: 'mouse', bubbles: true, clientX: x, clientY: y })); " &
@@ -373,6 +375,8 @@ proc runSuite() {.async.} =
     let chosen = selectionOffsets()
     expectThat chosen.isSome and chosen.get[0] == written.len and chosen.get[1] == written.len,
         "caret stands after what was typed: " & written
+  # le romoi valsi pe `TYPED` cu mulno ca lo nu le cuxna cu cliva le se ciska to `#1489D7` toi
+  editor.unfocused
   await settled()
   expectThat $current().text == TYPED, "page reads text typed"
   expectThat not current().is_moved, "page draws its own reading of text typed"
@@ -382,6 +386,8 @@ proc runSuite() {.async.} =
     expectThat not isWorking() and answersTaken() == 0, "page reads where it refuses worker"
   else:
     expectThat isWorking() and answersTaken() > 0, "worker reads what was typed"
+  editor.focused
+  selected(TYPED.len, TYPED.len)
   editor.inputted("deleteContentBackward", "")
   expectThat editor.shownText == TYPED[0 ..< ^1], "erase removes letter before caret"
   editor.pasted(PASTED)
@@ -394,7 +400,7 @@ proc runSuite() {.async.} =
   ended "Typing, erasing, paste, undo and redo keep text and caret, and page reads what was typed"
 
   # pa nu danre pa batke cu punji le lerfu ne'i le valsi ca le nu ri fasnu
-  #   .i ku'i le linji cu se pixra ba lo nu le nu ciska cu denpa
+  #   .i ku'i le linji cu se pixra ba lo nu le valsi cu mulno to `#1489D7` toi
   #   .i se ki'u bo pa nu danre pa batke cu denpa no nu pixra le linji
   drawn(cstring(TEXT_KEYED).toModel, none((int, int, bool)))
   await settled()
@@ -417,14 +423,18 @@ proc runSuite() {.async.} =
       DOCUMENT.querySelector("#editor .unit") == unit_keyed, "next key puts its letter at once too"
   expectThat $current().text == spoken_keyed & "xy" & TEXT_KEYED[at_keyed ..^ 1],
       "page holds text typed at once: " & $current().text
+  # pa nu cuxna pa drata dacti cu mulno le valsi to `#1489D7` toi
+  #   .i le cipra cu xruti le cuxna ki'u lo nu le papri cu punji le korbi ca lo nu ri se cuxna po'o
+  editor.unfocused
+  editor.focused
   await settled()
-  expectThat DOCUMENT.querySelector("#editor .unit") != unit_keyed, "bars draw once typing pauses"
+  expectThat DOCUMENT.querySelector("#editor .unit") != unit_keyed, "bars draw once word ends"
   expectThat editor.shownText == spoken_keyed & "xy" & TEXT_KEYED[at_keyed ..^ 1],
       "draw of bars shows text typed: " & editor.shownText
   let caret_drawn = selectionOffsets()
   expectThat caret_drawn.isSome and caret_drawn.get[0] == at_keyed + 2,
       "draw of bars keeps caret: " & $caret_drawn
-  ended "Key puts its letter in its word at once, and bars draw once typing pauses"
+  ended "Key puts its letter in its word at once, and bars draw once word ends"
 
   # lo se tcidu pe lo pu selci'a poi klama ba lo mupli cu basti no da
   let

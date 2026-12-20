@@ -6924,6 +6924,11 @@ proc answersTaken*(): int = ANSWERS
   ## lo klani be lo se tcidu poi le gunka cu dunda ke'a
 
 
+proc readsAsked*(): int = ASKED
+  ## lo klani be lo nu le papri cu cpedu lo nu tcidu fi le gunka
+  ##   .i le cipra pe `browser/suite_editor.nim` po'o cu pilno ri
+
+
 proc paragraphsRead*(): int = PARAGRAPHS_READ
   ## lo klani be lo ju'agri poi le romoi nu tcidu cu cnino tcidu ke'a
   ##   .i le cipra pe `browser/suite_editor.nim` po'o cu pilno ri

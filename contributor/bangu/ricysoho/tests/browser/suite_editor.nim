@@ -314,6 +314,15 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo traji ni jbini be pa se katna cmene .e le fanmo be le se ciska to `px` toi
     ##   .i pa cmene cu se katna bu'u pa lerfu .e pa kunti lerfu pu le fanmo
   FRAMES_STILL = 3  ## lo klani be lo pixra poi le korbi cu na muvdu ze'a ke'a
+  WORD_TYPED = "mi"  ## le valsi poi le cipra cu ciska ke'a ta'i pa lerfu to `#1489D7` toi
+  FRAMES_SPACE = 3
+    ## lo traji klani be lo pixra poi pa kunti lerfu cu denpa ke'a pu lo nu pixra le valsi
+    ##   .i le papri cu pixra pa pagbu ca pa pixra to `unitsLoaded` toi
+    ##   .i le pagbu be le korbi cu se pixra pa moi va'o lo nu ri pamoi le pagbu poi se viska
+  UNITS_SPACE = 2
+    ## lo traji klani be lo pagbu poi pa kunti lerfu cu pixra ke'a ca le pixra be vo'a
+    ##   .i pa pagbu po'u le cnino jufra .e pa pagbu pe `unitsLoaded` to `#1489D7` toi
+    ##   .i ro drata pagbu cu jgari le pu pixra be vo'a gi'e se pixra pa ca pa pixra
   TEXT_SPLIT_BEFORE = "mi djica lo nu"
     ## le pamoi pagbu be pa jufra poi pa nu ciska zo .i ba ri cu fendi ke'a
   TEXT_SPLIT_AFTER = " do klama lo zarci .i mi klama le zarci"
@@ -590,6 +599,17 @@ proc unitBelow(edge: float): int {.importjs: "(function(e) { " &
 proc unitElement(u: int): JsObject {.importjs:
   "document.querySelector('.flow .unit[data-u=\"' + # + '\"]')".}
   ## le dacti pe le pagbu `u`
+proc unitElements(): seq[JsObject] {.importjs:
+  "Array.from(document.getElementById('editor').querySelectorAll('.unit'))".}
+  ## ro dacti pe ro pagbu pe le se ciska ta'i le porsi pe le selci'a
+proc wordClasses(): cstring {.importjs:
+  "Array.from(document.getElementById('editor').querySelectorAll('.w'))" &
+  ".map(function(w) { return w.className; }).join(' / ')".}
+  ## le klesi be ro valsi pe le se ciska ta'i le porsi pe le selci'a
+proc isWordDrawn(text: cstring): bool {.importjs: "(function(t) { " &
+  "return Array.from(document.getElementById('editor').querySelectorAll('.w')).some(" &
+  "function(w) { return w.textContent === t && /\\bg-/.test(w.className); }); })(#)".}
+  ## jdice lo du'u pa valsi poi le selci'a be ke'a du `text` cu ponse le skari be pa klesi
 proc unitsOn(): int {.importjs:
   "(document.getElementById('editor').querySelectorAll('.unit:not(.off)').length)".}
   ## le klani be lo pagbu poi se pixra
@@ -847,6 +867,8 @@ proc keyedKept(node: JsObject, code, key: cstring, is_alt: bool): bool {.importj
   ## rinka pa nu danre pa batke gi'e jdice lo du'u no fancu cu rivbi le nu danre
 proc focused(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
+proc unfocused(node: JsObject) {.importjs: "#.blur()".}
+  ## vimcu le cuxna le dacti gi'e mulno le valsi poi ca'o se ciska to `#1489D7` toi
 proc formsCleared(selector: cstring) {.importjs:
   "document.querySelectorAll(#).forEach(function(i) { i.removeAttribute('data-x'); })".}
   ## vimcu `data-x` ro dacti poi mapti `selector` to `#1256` toi
@@ -1625,6 +1647,7 @@ proc caretDrawn(editor: JsObject, text_held: string,
     top_scrolled: proc(): float): Future[(float, float, bool)] {.async.} =
   ## ciska zo .i ba `TEXT_SPLIT_BEFORE` ne'i `text_held` gi'e jarco le gapru be le korbi
   ##   .i pa nu ciska zo .i cu fendi pa jufra gi'e cenba le ni gapru be ro linji be le pagbu
+  ##   .i pa kunti lerfu cu mulno zo .i gi'e rinka lo nu le papri cu pixra to `#1489D7` toi
   ##   .i `top_scrolled` cu jdice le stuzi be le se viska pu lo nu ciska
   ##   .i le pamoi se dunda cu du le gapru pu lo nu pixra
   ##   .i le remoi se dunda cu du le traji ni le gapru cu muvdu ca pa pixra ba lo nu ciska
@@ -1640,7 +1663,7 @@ proc caretDrawn(editor: JsObject, text_held: string,
   scrolledTo(top_scrolled())
   await loadsStilled()
   let unit_typed = unitCaret()
-  editor.inputted("insertText", " .i")
+  editor.inputted("insertText", " .i ")
   let top_typed = caretTop()
   var moved_most = 0.0
   for k in 0..<WAIT_MOST:
@@ -1875,6 +1898,7 @@ proc bookTested(editor: JsObject) {.async.} =
       editor.focused
       selected(at, at)
       editor.inputted("insertText", "a")
+      editor.unfocused
       for k in 0..<WAIT_BOOK:
         if not isAsking() and not current().is_moved: break
         await nextFrame()
@@ -1944,6 +1968,7 @@ proc bookTested(editor: JsObject) {.async.} =
         of EditIndex.Letter:
           selected(paragraphs[paragraph].a, paragraphs[paragraph].a)
           editor.inputted("insertText", "a")
+          editor.unfocused
         of EditIndex.Space:
           selected(paragraphs[paragraph].a, paragraphs[paragraph].a)
           editor.inputted("insertText", " ")
@@ -3848,28 +3873,102 @@ proc runSuite() {.async.} =
   await settled()
   ended "Draw of key draws again units whose text changed alone, and each unit reads as whole draw"
 
-  # pa batke cu pixra le pagbu be ri ca lo nu le gunka cu dunda le se tcidu be le selci'a
-  #     to `#1489` toi
-  #   .i no temci cu denpa pu lo nu pixra
+  # pa lerfu pe pa valsi poi ca'o se ciska cu cenba le selci'a be ri po'o to `#1489D7` toi
+  #   .i le papri cu cenba no pagbu gi'e cenba no klesi be pa valsi
+  #   .i se ki'u bo le valsi poi ca'o se ciska cu ponse no sinxa be pa nu sisti
+  #   .i pa kunti lerfu cu mulno le valsi gi'e pixra ri ta'i le se tcidu poi le gunka pu tcidu
+  #   .i ki'u bo le gunka pu tcidu le selci'a poi pa kunti lerfu cu zvati le korbi ke'a
+  #   .i le pamoi mupli cu ponse pa ju'agri poi vasru so'i jufra
+  #   .i ro pagbu pe ri poi se viska cu stali lo pixra be vo'a ca ro pixra
+  block:
+    let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
+    drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))
+    await settled()
+    await loadsStilled()
+    editor.focused
+    let at_end = unitsCounted(current().text)
+    selected(at_end, at_end)
+    editor.inputted("insertText", " .i ")
+    await settled()
+    await loadsStilled()
+    let (units_typed, classes_typed) = (unitElements(), wordClasses())
+    var (frames_changed, frames_off) = (0, 0)
+    for letter in WORD_TYPED:
+      editor.inputted("insertText", cstring($letter))
+      for k in 0..<WAIT_MOST:
+        if unitElements() != units_typed or wordClasses() != classes_typed: inc frames_changed
+        if unitsOffShown() > 0: inc frames_off
+        if k >= FRAMES_STILL and not isAsking(): break
+        await nextFrame()
+    expectThat frames_changed == 0, "letters of word change no unit and no class of word, so " &
+        "word takes no mark of stop while typed; got `" & $frames_changed & "` frames with change"
+    let reads = readsAsked()
+    editor.inputted("insertText", " ")
+    var frames_drawn = -1
+    for k in 0..<WAIT_MOST:
+      if unitsOffShown() > 0: inc frames_off
+      if frames_drawn < 0 and isWordDrawn(WORD_TYPED): frames_drawn = k
+      if frames_drawn >= 0 and k >= frames_drawn + FRAMES_STILL and not isAsking() and
+          not current().is_moved: break
+      await nextFrame()
+    expectThat frames_drawn >= 0 and frames_drawn <= FRAMES_SPACE, "space draws word `" &
+        WORD_TYPED & "` within `" & $FRAMES_SPACE & "` frames; got `" & $frames_drawn & "`"
+    expectThat readsAsked() == reads, "space draws from read made ahead, with no read of its " &
+        "own; got `" & $(readsAsked() - reads) & "` reads"
+    expectThat frames_off == 0, "no unit in view shows its text alone while word is typed and " &
+        "drawn; got `" & $frames_off & "` frames with such unit"
+  await settled()
+  ended "Letters of word change only its text, and space draws word from read made ahead"
+
+  # pa kunti lerfu cu pixra su'e re pagbu ca le pixra be vo'a to `UNITS_SPACE` .e `#1489D7` toi
+  #   .i ro drata pagbu cu jgari le pu pixra be vo'a gi'e se pixra pa ca pa pixra
+  #   .i le cipra cu ciska pa valsi ba le valsi pe le cipra poi lidne
+  if is_refused:
+    report "  [SKIPPED] Space draws at most two units in its own task, and each other unit " &
+        "keeps its old drawing until its turn: page without worker draws whole read at once"
+  else:
+    block:
+      await loadsStilled()
+      let units_ahead = unitElements()
+      for letter in WORD_TYPED: editor.inputted("insertText", cstring($letter))
+      for k in 0..<WAIT_MOST:
+        if k >= FRAMES_STILL and not isAsking(): break
+        await nextFrame()
+      editor.inputted("insertText", " ")
+      let drawn_space = unitElements().filterIt(it notin units_ahead and
+          not it.classList.contains(cstring("off")).to(bool)).len
+      expectThat drawn_space <= UNITS_SPACE, "space draws at most `" & $UNITS_SPACE & "` " &
+          "units in its own task; got `" & $drawn_space & "` units"
+    await settled()
+    ended "Space draws at most two units in its own task, and each other unit keeps its old " &
+        "drawing until its turn"
+
+  # pa nu muvdu le korbi fi lo bartu be le valsi poi ca'o se ciska cu mulno le valsi
+  #   .i ki'u bo le papri cu pixra le valsi to `#1489D7` toi
   block:
     drawn(cstring(text_long).toModel(true), none((int, int, bool)))
     await settled()
-    for k in 0..<FRAMES_STILL: await nextFrame()
+    await loadsStilled()
     editor.focused
     let
-      word_keyed = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
-      at_keyed = parseInt($word_keyed.getAttribute("data-s").to(cstring)) +
-          ($word_keyed.textContent.to(cstring)).len
-      unit_keyed = unitElement(0)
-    selected(at_keyed, at_keyed)
-    editor.inputted("insertText", "y")
-    expectThat unitElement(0) == unit_keyed, "key alone draws no bars before read of its text"
+      word_left = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
+      at_left = parseInt($word_left.getAttribute("data-s").to(cstring)) +
+          ($word_left.textContent.to(cstring)).len
+    selected(at_left, at_left)
+    editor.inputted("insertText", " ")
+    await settled()
+    for letter in WORD_TYPED: editor.inputted("insertText", cstring($letter))
     for k in 0..<WAIT_MOST:
-      if not isAsking(): break
+      if k >= FRAMES_STILL and not isAsking(): break
       await nextFrame()
-    expectThat unitElement(0) != unit_keyed, "read of text of key draws unit of key at once"
+    expectThat not isWordDrawn(WORD_TYPED), "word waits while caret stays at its end"
+    selected(0, 0)
+    for k in 0..<WAIT_MOST:
+      if isWordDrawn(WORD_TYPED) and not isAsking(): break
+      await nextFrame()
+    expectThat isWordDrawn(WORD_TYPED), "move of caret off word draws it"
   await settled()
-  ended "Key draws bars of its unit once read of its text returns, with no pause"
+  ended "Move of caret off typed word draws word"
 
   # le linji pe le korbi cu stali bu'u le se viska ca lo nu le linji cu se pixra to `#1489D5 c` toi
   #   .i ku'i le papri cu muvdu le se viska lo nu le linji pe le korbi cu stali
@@ -3926,6 +4025,7 @@ proc runSuite() {.async.} =
         ($word_waited.textContent.to(cstring)).len
   selected(at_waited, at_waited)
   editor.inputted("insertText", "y")
+  editor.inputted("insertText", " ")
   scrolledTo(heightShown() * SCREENS_WAITED)
   expectThat isAsking(), "scroll comes while draw waits for read of key"
   for k in 0..<WAIT_MOST:
