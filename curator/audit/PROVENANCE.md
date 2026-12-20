@@ -3763,13 +3763,22 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
   error, which showed the Architect each error twice.
 - **`stop` refuses a turn that leaves a checkout it wrote with work that `koch check` did not
   pass, as the Architect ruled on #1540.** A turn writes a checkout through a write tool, or
-  through `git commit`. An edit not committed is such work, since `koch check` marks a clean tree
-  alone. A commit is such work where its tree differs from the mark, and from the tree of `main`.
-  The mark is the one that `pre-push` reads (section Git hooks), so the hook runs no suite.
+  through a git command that makes a commit, as `commit`, `merge` or `pull`. Such a command counts
+  where its call failed, since `commit && check` fails where the check fails. An edit not committed
+  is such work, since `koch check` marks a clean tree alone. A commit is such work where its tree
+  differs from the mark, and `main` holds no HEAD of it. `koch check` marks no detached HEAD, so the
+  root curator passes at any commit of `main`.
+- The mark is the one that `pre-push` reads (section Git hooks), so the hook runs no suite.
 - Cost: a turn that edits code runs `koch check` before it stops, 5 to 10 min (expected, from
-  untimed runs in a cloud container). A turn that writes no checkout pays one read of git.
-  A write through the shell, as `>` or `sed -i`, goes unread, unless the turn commits there. A
-  commit with no `-C` or `cd` reads as a commit in the root, since a call keeps no directory.
+  untimed runs in a cloud container). A turn that writes nothing runs no git there. Each write
+  runs up to 3 commands of git, and each checkout read runs 4. Each command takes about 2 ms
+  (measured on 2026-12-20 in a cloud container, 150 runs).
+- Cost: a turn can stop in the middle of work, as for a subagent or a question. It is refused
+  where it leaves an edit not committed. It commits and checks, or replies without the act.
+- Cost: a write through the shell, as `>` or `sed -i`, goes unread, unless the turn commits there.
+  Git with no `-C` or `cd`, or in a subshell, reads as git in the root, since a call keeps no
+  directory. An untracked file that the turn did not write counts as its edit, as the mark
+  refuses it too.
 - Rejected: `nim r koch check` at each stop, which costs 5 to 10 min on each turn, though most
   turns change no code. Rejected: each worktree of the clone, which refuses a turn while a
   subagent of its delegate edits there.
