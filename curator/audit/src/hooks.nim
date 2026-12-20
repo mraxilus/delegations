@@ -1183,8 +1183,8 @@ func refusalCoordinator(rule, got: string; help = ""): Finding =
   finding("", 0, Check.ActCoordinator, "Coordinator " & rule & "; got `" & got & "`.", help = help)
 
 
-func nameToolMcp(tool: string): string =
-  ## Read name of tool of MCP server after its last `__`, as `send_message` of
+func nameToolBare(tool: string): string =
+  ## Read bare name of tool after its last `__`, as `send_message` of
   ##   `mcp__claude-code-remote__send_message`; whole name where none.
   let at = tool.rfind("__")
   if at < 0: tool else: tool[at + 2 .. ^1]
@@ -4255,7 +4255,7 @@ func checkRulingsRelayed*(calls: openArray[Call]): seq[Finding] =
   ##   Delegate records ruling with its time (COORDINATOR.md, section `After the brief`).
   ##   Cost: question that names decision and letter, as `#1525D2 a or b?`, reads as ruling too.
   for call in calls:
-    if call.name.nameToolMcp != TOOL_SEND_MESSAGE or call.is_failed: continue
+    if call.name.nameToolBare != TOOL_SEND_MESSAGE or call.is_failed: continue
     if not call.message.isRulingNamed or call.message.isTimeNamed: continue
     result.add finding(
       "",
@@ -4827,7 +4827,7 @@ func checkSendCoordinator*(tool: string; input: JsonNode): seq[Finding] =
   ##     Message naming decision is answer or ask for explanation, which needs no comment.
   ##       Text before #1525D2 asked comment of each, and ruling there drops it for answer.
   ##   Cost: instruction that names decision passes unread.
-  let name = tool.nameToolMcp
+  let name = tool.nameToolBare
   if name == TOOL_SESSION:
     let
       title = input{"title"}.getStr
@@ -4877,7 +4877,7 @@ proc checkWake*(tool: string; input: JsonNode; now: Time): seq[Finding] =
   ##     Cost: zone in brackets needs table of zones, which standard library lacks.
   if input{"initiation"}.getStr == INITIATION_HUMAN: return
   var at = ""  # Time of wake, as tool takes it.
-  case tool.nameToolMcp
+  case tool.nameToolBare
   of TOOL_WAKE: at = input{"at"}.getStr
   of TOOL_TRIGGER:
     if input{"create_new_session_on_fire"}.getBool or input{"persistent_session_id"} != nil:
