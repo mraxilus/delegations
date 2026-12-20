@@ -1216,7 +1216,17 @@ again.** The share of the page is the sum of its rows, and the share of the brow
 the frame. A message that the frame posts as its callback ends times the main-thread rendering of
 the browser, as `render`. Where the browser reports long tasks, `tasks` is the time of each task of
 50 ms or more that starts inside the frame. `script` is the time of the scripts of 5 ms or more that
-long animation frames name there.
+long animation frames name there. The largest of them shows by its name and own time, as
+`CANVAS#gl pointerdown 26.1`.
+
+The name is the target and event of a listener, the call that scheduled a callback, or else the kind
+of script, as `resolve-promise`. It never names the function that ran, since Chromium 153 gives an
+empty `sourceFunctionName` for each listener of the page. So two listeners of one event on one
+target would read alike. The built page holds one `pointerdown` listener on each of its two targets.
+
+A script of another window that the entry reports takes that window first, as `ancestor setTimeout`.
+Unknown: whether the host page of an artifact runs on the thread of the page, and whether its
+scripts reach the entry. No check here runs the page inside such a host.
 
 So a collection or a task of the browser reads as `tasks` without `script`. A long task spans one
 task, so a wait between two tasks never reads as `tasks`. The task that holds the start of a frame
@@ -1249,17 +1259,40 @@ Each of four mutations fails one check. Two attribute a task to each slot that i
 the whole slot as `tasks`. Two land nothing in the open slot, or drop the queued entries on hide.
 
 A live timer entry came after its slot closed in each of 8 runs, so a synthetic check hands entries
-to the open slot. A synthetic check also reads the line without `tasks`, with `tasks <50`, and with
-both figures.
+to the open slot. A synthetic check also reads the line without `tasks`, with `tasks <50`, with both
+figures, and with the name of the largest script.
 
-**On one Android phone, the frame after a drag ends holds 20 to 150 ms that no reading names.**
+A real press, whose listener holds the thread for 120 ms, reads `DOMWindow pointerdown` 120.0 as the
+largest script, in 2 runs. The timer reads `setTimeout`, and the frame callback reads
+`FrameRequestCallback`. A synthetic check feeds each branch of `nameScript`: two targets of one
+event, a promise, a callback, and a window other than its own. Its strings take the form that
+Chromium 153 gives, and the string of the promise is written by hand. With the name of the last
+script in place of the largest, that check fails.
+
+A check opens a slot again, and finds its tasks, scripts and name gone. Without the reset of the
+largest script, it reads `largest 9 and name "stale"` and fails.
+
+**On one Android phone, the frame after a drag ends holds 20 to 150 ms that the rows of the page do
+not time.**
 Measured on 2026-12-18 at `73c713be`, through the panel, in the Claude app and in Chrome. The four
 such frames read 33.9, 40.3, 49.7 and 155.6 ms. The code of the page took 1.1 to 9.9 ms of each, and
 `render` 0.7 to 1.2 ms. The frame kept its delay at a fixed refresh rate of 60 Hz, and in Chrome in
 place of the app.
 
-A build with 2 undo steps still read 40.3 ms in the app. Which of the main thread or a wait holds
-the rest is open. `tasks` can tell the two apart only for a frame over 50 ms, as that of 155.6 ms.
+A build with 2 undo steps still read 40.3 ms in the app.
+
+One slowest frame of 55.9 ms differs from these four. Measured on 2026-12-18 at `0b238206`, through
+the panel in Chrome on the same phone, as one frame. The reading does not name the action before it.
+It read 17.3 ms of the page and 38.6 ms of the browser, all of it as `render`. So the main thread
+did not idle in it. Of that, `tasks` read `<50` and `script` 29.0 ms, so scripts outside the
+callback of the frame held most of it.
+
+Open: which script held the 29.0 ms. Measured on 2026-12-19 at `ba6ddc67`, in Chromium 153 on
+SwiftShader at 4 times CPU slowdown, on the demo of 5,038 objects. A probe sent 8 touch drags from
+one point through the DevTools protocol, and timed each handler of the canvas. A touch `pointerdown`
+took 5.0 to 30.8 ms, median 11.8 ms, most of it in the pick. The one release that ended a
+construction took 29.1 ms, and the 7 other releases 3.7 ms at most. Expected: the pick or the end of
+a construction held the 29.0 ms, and the name of the largest script tells the two apart.
 
 ## PGA share
 
@@ -5108,8 +5141,10 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - A camera move is not undoable on its own.
 - A cut can hold a comet, and rail ends that recede faster than it flip its head (Marker pulse).
 - Neither catalogue is checked against its archive by any tool.
-- On one Android phone, the frame after a drag ends holds 20 to 150 ms that no reading names yet.
-  This container cannot see it (Diagnostics).
+- On one Android phone, the frame after a drag ends holds 20 to 150 ms that the rows of the page
+  do not time. This container does not show such a frame (Diagnostics).
+- On the same phone, 29.0 ms of script held one frame of 55.9 ms, and which script is open
+  (Diagnostics).
 - The conformal metric (`IS_CONFORMAL`) is unfinished in the library, and this build is rigid 4D.
 - The pinned library copies a set at each `+` on JS, and its products take only the full
   multivector (Dependencies and vendoring).
