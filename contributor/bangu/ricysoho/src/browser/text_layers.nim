@@ -4181,8 +4181,11 @@ func isDrawnSame(was: Model, unit_was: Unit, is_last_was: bool, model: Model, un
   ##       lo nu le gerna cu sisti
   ##   .i ji'a re pagbu cu ponse le mintu stuzi be lo sumti .e le mintu brivla pe `converted`
   ##   .i ro stuna'u cu se jdice va'o le pamoi valsi .e le pamoi linji be le pagbu
-  ##   .i se ki'u bo ti tcidu ro da poi `columns` .e `labeledRoot` cu tcidu ke'a
+  ##   .i se ki'u bo ti tcidu ro da pe le se tcidu poi `columns` .e `labeledRoot` cu tcidu ke'a
   ##   .i ki'u bo le selci'a be ro linji be re pagbu cu mintu
+  ##   .i ku'i `columns` cu tcidu ji'a `OPENED` .e le klesi pe le se ciska
+  ##   .i ti na tcidu ri ki'u lo nu ro dacti pe le pixra cu se cnino bu'u vo'a
+  ##       to `carded` .e `redrawn` toi
   if unit.s != unit_was.s or unit.e != unit_was.e or is_last != is_last_was or
       was.is_placed != model.is_placed or
       unit.last - unit.first != unit_was.last - unit_was.first: return false
@@ -4254,6 +4257,14 @@ proc paragraphsShown(
       key = if index < 0: none(Key) else: some(Key(is_word: key.get.is_word, index: index))
   template modelOld: Model = lists_old.to(Model)
     ## le se tcidu pe le pu pixra pu lo nu `paragraphsMerged` cu basti ro ju'agri pe `added`
+    ##   .i `cloned` cu fukpi le liste po'o gi'e na fukpi ro cmima be ri
+    ##   .i ki'u bo ro cmima poi `added` na basti ke'a cu ponse le cnino stuna'u to `kept` toi
+    ##   .i ro cmima poi se vimcu po'o cu ponse le pu stuna'u
+    ##   .i va'o lo nu re ju'agri cu cenba ku `indices` cu ka'e dunda pa stuna'u poi dukse lo ka
+    ##       barda
+    ##   .i ki'u bo `isDrawnSame` cu dunda `false`
+    ##   .i ki'u bo le pagbu cu se pixra
+    ##   .i le se jdima cu du pa jgari poi se cirko gi'e na du pa pixra poi srera
   let
     units = view.model.units
     spans = added.mapIt((it.s.to(int), it.e.to(int)))
@@ -4324,6 +4335,9 @@ proc paragraphsShown(
   # ro liste pe ro pagbu cu se cnino ta'i le stuna'u pe `units`
   #   .i ro pagbu poi muvdu cu ponse le cnino stuna'u be vo'a pu lo nu fendi lo girzu
   #   .i ki'u bo `unitsChunk` cu tcidu le cnino stuna'u ca lo nu `chunkSplit` cu fendi pa girzu
+  #   .i `nimCopy` cu fukpi ro lo 5 pu liste to se tcidu ne'i le samtci pe `JS` toi
+  #   .i le se jdima cu du lo nu le temci cu zenba ta'i le klani be ro pagbu .e ro linji be ri
+  #   .i ku'i le papri cu fukpi ri pa roi ca pa nu basti po'o gi'e na fukpi ri ca ro pixra
   let
     elements_old = view.elements
     (is_loaded_old, is_built_old) = (view.is_loaded, view.is_built)

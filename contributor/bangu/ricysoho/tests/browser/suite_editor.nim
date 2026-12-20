@@ -330,6 +330,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i le papri pe lo ju'agri pe `#1489` cu basti le nu jgari gi'e cikre ri
   UNITS_SPACE = 0
     ## lo traji klani be lo pagbu poi pa kunti lerfu cu pixra ke'a ca le gunka be vo'a
+    ##   .i le kunti lerfu cu cenba le stuzi be no pagbu
+    ##   .i pa kunti lerfu poi fendi pa jufra cu pixra le cnino pagbu ca le gunka be vo'a
     ##   .i le pagbu be le valsi cu se zbasu ca le bavla'i pixra gi'e se jarco ca pa ba pixra
     ##       to `FRAMES_SPACE` .e `#1489` toi
     ##   .i ro drata pagbu cu jgari le pu pixra be vo'a ze'a lo nu vo'a se pixra
