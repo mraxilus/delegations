@@ -595,6 +595,30 @@ suite "Hooks":
     check directoryCommand("bash <<'EOF'\ngit -C /other push\nEOF\n", "/work") == "/other"
 
 
+  test "git reads after `$'` quote and quoted substitution, and in here-string and backtick":
+    # Case as found: reviewer of #1539 saw `$'it\'s'` and quoted `$(` around heredoc with `"`
+    #     hide later forced push, which reader of plain text before it refused.
+    #   It also saw here-string of shell and backtick span run git unread.
+    #   Domain: escaped quote in `$'`, `"` in heredoc of quoted substitution, quoted substitution,
+    #       here-string of shell and of other command, backtick bare and in quotes.
+    for forced in [
+      "git commit -m $'it\\'s'; git push --force origin x",
+      "git commit -m \"$(cat <<'EOF'\nfix: 5\" screen\nEOF\n)\" && git push --force origin x",
+    ]:
+      check commandsGit(forced).filterIt(it[0] == "push") == @[@["push", "--force", "origin", "x"]]
+      check checkBash(BRANCH, forced, true).anyIt(it.rule == "koch.history-rewrite")
+    check commandsGit("git commit -m $'it\\'s'") == @[@["commit", "-m", "it's"]]
+    for forced in [
+      "echo \"$(git push --force origin x)\"",
+      "bash <<< 'git push --force origin x'",
+      "x=`git push --force origin x`",
+      "echo \"`git push --force origin x`\"",
+    ]:
+      check commandsGit(forced) == @[@["push", "--force", "origin", "x"]]
+      check checkBashCoordinator(forced).mapIt(it.rule) == @["koch.coordinator-act"]
+    check commandsGit("grep -c x <<< 'git push --force'").len == 0  # here-string no shell runs
+
+
   test "bash refusals":
     check checkBash("main", "git commit -m x", false).messages[0].contains("never commit to `main`")
     check checkBash("main", "git commit -m x", false)[0].rule == "koch.commit-to-main"
