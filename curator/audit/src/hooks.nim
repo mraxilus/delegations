@@ -805,6 +805,8 @@ func wordsShell(command: string): seq[seq[Word]] =
   ##     Single quotes keep each character.
   ##     Double quotes and bare text expand `$` and backtick, and backslash escapes.
   ##   Heredoc text is skipped, so apostrophe in it opens no quote.
+  ##     Where word of `SHELLS` stands on line opening it, body reads as `sh -c` command of its own.
+  ##       Cost: body that script, not shell, reads, as `bash x.sh <<EOF`, reads as script too.
   ##   `#` opening word comments out rest of line.
   ##   Kept whole past sixty lines: one pass over characters, where each branch is one state of
   ##       quoting.
@@ -817,6 +819,7 @@ func wordsShell(command: string): seq[seq[Word]] =
     is_open = false  # Word begun, though empty quotes leave it empty.
     quote = '\0'  # Quote character open; NUL outside quotes.
     heredocs: seq[tuple[delimiter: string, is_tabbed: bool]]  # Bodies skipped at next newline.
+    line_first = 0  # First command of line, whose heredocs shell may read.
     i = 0
 
   template close() =
@@ -870,17 +873,23 @@ func wordsShell(command: string): seq[seq[Word]] =
     elif c == '\n':
       # Skip each heredoc body opened on this line, through its delimiter line.
       finish()
+      let is_shell_reading = result[line_first .. ^1].anyIt(
+        it.anyIt(it.text.lastPathPart in SHELLS)
+      )
       for heredoc in heredocs:
+        var body = ""
         while i < command.len:
           let
             stop = command.find('\n', i + 1)
             last = if stop < 0: command.len else: stop
             line = command[i + 1 ..< last]
+            bare = if heredoc.is_tabbed: line.strip(trailing = false, chars = {'\t'}) else: line
           i = last
-          if heredoc.delimiter == (
-            if heredoc.is_tabbed: line.strip(trailing = false, chars = {'\t'}) else: line
-          ): break
+          if heredoc.delimiter == bare: break
+          body.add bare & "\n"
+        if is_shell_reading: result.add @[Word(text: "sh"), Word(text: "-c"), Word(text: body)]
       heredocs = @[]
+      line_first = result.len
     elif c in {';', '&', '|', '(', ')'}: finish()
     elif c in {' ', '\t', '\r'}: close()
     else:
@@ -901,17 +910,33 @@ func scriptShell(words: openArray[Word]): Option[string] =
   ##   Shell is word of `SHELLS`, by name or path; short flag holding `c`, as `-c` or `-lc`,
   ##       takes it.
   ##   None where words open with no shell, or shell reads no script from its words.
+  ##   `-o` and `-O` take value, as `bash -o pipefail -c`.
+  ##   `eval` and `watch` run their words joined; `su` runs word after its `-c`, anywhere.
+  ##     Joined words keep flags of `watch`, as `-n 5`, which name no git.
   ##   Cost: long flag taking value, as `--rcfile file`, ends flags, so script after it is unread.
-  if words.len < 3 or words[0].text.lastPathPart notin SHELLS: return
-  for i in 1 ..< words.len - 1:
+  if words.len < 2: return
+  let name = words[0].text.lastPathPart
+  if name in ["eval", "watch"]: return some(words[1 .. ^1].mapIt(it.text).join(" "))
+  if name == "su":
+    for i in 1 ..< words.len - 1:
+      if words[i].text == "-c": return some(words[i + 1].text)
+    return
+  if words.len < 3 or name notin SHELLS: return
+  var i = 1
+  while i < words.len - 1:
     let flag = words[i].text
-    if not flag.startsWith("-"): return
+    if not flag.startsWith("-") and not flag.startsWith("+"): return
+    if flag in ["-o", "-O", "+o", "+O"]:
+      i += 2
+      continue
     if not flag.startsWith("--") and 'c' in flag: return some(words[i + 1].text)
+    inc i
 
 
 func commandsGit*(command: string): seq[seq[string]] =
   ## Read arguments of every `git` command in shell text, subcommand first.
-  ##   Words split as shell splits them (`wordsShell`), so quoted text or heredoc runs no git.
+  ##   Words split as shell splits them (`wordsShell`), so quoted text runs no git.
+  ##     Heredoc runs git only where shell on its line reads it.
   ##   Git runs by name or path (`isNameGit`), after any word that runs it, as `env git`.
   ##   Script that shell runs reads as shell text of its own (`scriptShell`).
   ##   `-c key=value` and `-C dir` before subcommand are skipped, so `git -c x=y push` reads as
