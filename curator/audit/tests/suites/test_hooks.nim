@@ -639,13 +639,16 @@ suite "Hooks":
 
 
   test "coordinator writes no file, git, subagent, commit or push (#1525)":
-    # Coordinator writes no file and holds no branch (COORDINATOR.md, What you may do).
-    #   Domain: write, each git command that reads, each form that writes, subagent, git hooks.
+    # Coordinator writes no file, and its branch `coordinator` takes no commit (COORDINATOR.md,
+    #     What you may do).
+    #   Domain: write, each git command that reads, each form that writes, and subagent.
+    #     Fast-forward of branch to `origin/main` passes, and detach leaves branch, so it is
+    #         refused (row 27 of corrections of #1525).
     check checkPathCoordinator("README.md").mapIt(it.rule) == @["koch.coordinator-act"]
     for reading in [
       "git status", "git log --oneline -3", "git fetch -q origin main",
-      "git -C /x diff origin/main", "git switch --detach origin/main",
-      "git switch -q --detach origin/main", "git branch", "git branch -a",
+      "git -C /x diff origin/main", "git merge --ff-only origin/main",
+      "git merge -q --ff-only origin/main", "git branch", "git branch -a",
       "git branch -r --contains abc", "git branch --list 'curator/*'", "git branch --show-current",
       "git branch --format=%(refname) --merged main", "git tag", "git tag -l v1",
       "git config --get core.hooksPath", "git config core.hooksPath", "git config get user.name",
@@ -658,6 +661,8 @@ suite "Hooks":
     for writing in [
       "git commit -m x", "git push -u origin x", "git checkout -b curator/x",
       "git switch curator/x", "git switch --detach HEAD~1", "git switch -c x",
+      "git switch --detach origin/main", "git switch -C coordinator origin/main",
+      "git merge --ff-only", "git merge --ff-only origin/curator/x", "git merge --ff origin/main",
       "git fetch origin main:main", "git fetch --set-upstream origin main",
       "git branch curator/x", "git branch -d x", "git branch -m a b",
       "git branch -u origin/main", "git tag v1", "git tag -a v1 -m x", "git tag -d v1",
@@ -676,8 +681,26 @@ suite "Hooks":
     for kind in ["builder", "web-fetch", "general-purpose"]:
       check checkAgentCoordinator(%*{"subagent_type": kind}).messages[0]
         .endsWith("got `" & kind & "`")
-    check checkHookGitCoordinator("commit").messages[0].startsWith("coordinator makes no commit")
-    check checkHookGitCoordinator("push").messages[0].startsWith("coordinator makes no push")
+
+
+  test "branch `coordinator` takes no commit or push, and each refusal names `/refresh`":
+    # Row 27 of corrections of #1525: clone of coordinator rests on branch `coordinator`.
+    #   Coordinator that commits or pushes did not follow charter, so refusal names `/refresh`.
+    #   Domain: `bash` of coordinator, `bash` of other role in its checkout, `commit-msg`, and
+    #       each other branch that takes no commit, whose remedy names no `/refresh`.
+    #     Dispatch test drives `pre-push` through hook file.
+    const note = "chore(curator): note\n"
+    let refusals = checkBashCoordinator("git commit -m x") &
+      checkBashCoordinator("git push -u origin coordinator") &
+      checkBash(COORDINATOR, "git commit -m x", false) & checkBash(COORDINATOR, "git push", false) &
+      checkMessage(COORDINATOR, note, [], [])
+    check refusals.len == 5
+    for refused in refusals:
+      check refused.rule == "koch.coordinator-act" and "`/refresh`" in refused.help
+    for branch in ["main", "curator", "curator/audit", "claude/x", "HEAD"]:
+      let refused = checkMessage(branch, note, [], [])
+      check refused.len == 1 and "/refresh" notin refused[0].help
+    check "/refresh" notin checkBashCoordinator("git checkout -b x")[0].help  # write, no commit
 
 
   test "coordinator posts as itself, and opens, merges, closes and relabels nothing (#1525)":
@@ -687,8 +710,8 @@ suite "Hooks":
     const
       opening = "**Role:** coordinator\n\nThe brief of the gap list.\n"
       comment = "mcp__github__add_issue_comment"
-    check checkBody(comment, "HEAD", "", opening, [], false, is_coordinator = true).len == 0
-    check checkBody(comment, "HEAD", "", ROLE & "\n\nText.\n", [], false, is_coordinator = true)
+    check checkBody(comment, COORDINATOR, "", opening, [], false).len == 0
+    check checkBody(comment, COORDINATOR, "", ROLE & "\n\nText.\n", [], false)
       .mapIt(it.rule) == @["koch.post-role"]
     check checkBody(comment, "HEAD", "", "Text.\n", [], false).len == 0  # no role, nothing asked
 
@@ -1211,12 +1234,14 @@ suite "Hooks":
     check "#14" in readFile(path).contextReminders.splitLines[1]  # reply is last message
 
 
-  test "stop reads coordinator by key of role: own sign-off, queue `architect`, own file (#1525)":
+  test "stop reads coordinator by its branch: own sign-off, queue `architect`, own file (#1525)":
     # Case as found: text of #1536 gave coordinator sign-off of its own form, with no role line.
     #   Stop read it with shape of delegate, so each one logged parts it never holds.
     #   No role line named coordinator either, so its turn signed off with no read of queue.
-    #   And skill `refresh` named no file of role for coordinator, as no branch names one.
+    #   And skill `refresh` named no file of role for coordinator, as no branch named one.
+    #   Branch `coordinator` names it now (row 27 of corrections of #1525).
     #   Domain: coordinator with and without read of queue, delegate, and files of `refresh`.
+    #     Detached checkout reads as root curator.
     let directory = createTempDir("delegations_", "_coordinator")
     defer: removeDir(directory)
     let
@@ -1226,9 +1251,9 @@ suite "Hooks":
       unread = (asked & posted & lineSaid(SIGNOFF_COORDINATOR)).parseTurn(is_coordinator = true)
       read = (asked & linesCall("gh issue list -l architect") & posted &
         lineSaid(SIGNOFF_COORDINATOR)).parseTurn(is_coordinator = true)
-      refused = verdictStop(unread, "HEAD", path, "t1", [], [], [], false, is_coordinator = true)
+      refused = verdictStop(unread, COORDINATOR, path, "t1", [], [], [], false)
     check "labelled `architect`" in refused  # coordinator reads its queue before sign-off
-    check verdictStop(read, "HEAD", path, "t2", [], [], [], false, is_coordinator = true) == ""
+    check verdictStop(read, COORDINATOR, path, "t2", [], [], [], false) == ""
     check "koch.sign-off" notin readFile(path)  # no part of delegate asked of coordinator
 
     # Keep shape of delegate for each other role, whose branch names it.
@@ -1236,9 +1261,10 @@ suite "Hooks":
     check "koch.sign-off" in readFile(path).strip.splitLines[^1]
 
     # Read file of coordinator whole in turn of `refresh`, in place of file of curator.
-    let names = namesRefresh("HEAD", is_detached_main = true, is_coordinator = true)
+    let names = namesRefresh(COORDINATOR)
     check "COORDINATOR.md" in names and "CURATOR.md" notin names
     check "CURATOR.md" in namesRefresh("HEAD", is_detached_main = true)
+    check "COORDINATOR.md" notin namesRefresh("HEAD", is_detached_main = true)
 
 
   test "coordinator sign-off holds parts, head line, tables and cells in form (#1525)":
@@ -1388,11 +1414,11 @@ suite "Hooks":
       read = linesCall("gh issue list -l architect")
       wrong = SIGNOFF_COORDINATOR.replace("| 18:20 |", "| at 18:20 |")
       turn = (asked & read & lineSaid(wrong)).parseTurn(is_coordinator = true)
-    check verdictStop(turn, "HEAD", path, "t1", [], [], [], false, is_coordinator = true) == ""
+    check verdictStop(turn, COORDINATOR, path, "t1", [], [], [], false) == ""
     check "koch.coordinator-sign-off" in readFile(path)
     let pushed = (asked & read & linesCall("git push") & lineSaid("Pushed.\n"))
       .parseTurn(is_coordinator = true)
-    check verdictStop(pushed, "HEAD", path, "t2", [], [], [], false, is_coordinator = true)
+    check verdictStop(pushed, COORDINATOR, path, "t2", [], [], [], false)
       .startsWith("Close this turn")
 
 
@@ -1626,7 +1652,8 @@ suite "Hooks":
     check namesRefresh("curator") == shared & "CURATOR.md"  # rest branch
     check namesRefresh("", is_detached_main = true) == shared & "CURATOR.md"
     check namesRefresh("contributor/bangu/rictadni/tagger") == shared  # its file is in charter
-    check namesRefresh("claude/x") == shared  # outside grammar, as coordinator
+    check namesRefresh("claude/x") == shared  # outside grammar
+    check namesRefresh(COORDINATOR) == shared & "COORDINATOR.md"  # branch of coordinator
 
 
   test "copies of skill `refresh` hold text of root's copy, in each checkout of repository":
@@ -2940,7 +2967,8 @@ suite "Hooks":
       "HEAD", curator, "## List\n", "## List", "## Build\n", @[], is_detached_main = true
     )
     check text.startsWith("Role: curator, on checkout detached at commit of `main`")
-    check "opening prompt names other role follows that prompt" in text  # coordinator, clone
+    check "opening prompt names other role follows that prompt" in text  # fresh clone
+    check "Coordinator" notin text and "koch role" notin text  # coordinator rests on own branch
     check "\n\nRead first, from `CURATOR.md`:\n1. Charter.\n\n" in text
     check "Record `curator/audit/PROVENANCE.md`" in text and "\n1: ## Build\n" in text
     check "outside grammar" notin text
@@ -2955,57 +2983,32 @@ suite "Hooks":
     check readPrompt(root, "HEAD").len == 0
 
 
-  test "key of role names coordinator alone, in clone that holds no branch of role (#1525)":
-    # Coordinator holds no branch, so key of local config of git names its role to hooks.
-    #   Domain: unset key, other role, each branch of role, other branch, set key, and worktree.
-    let
-      root = repoTemp()
-      worktree = createTempDir("delegations_", "_worktree")
-    defer: removeDir(root)
-    defer: removeDir(worktree)
-    check root.readRoleGit.len == 0  # unset key reads as none
-    check writeRoleGit(root, "curator").mapIt(it.rule) == @["koch.role-key"]
-    check root.readRoleGit.len == 0  # refusal writes nothing
-    for branch in ["curator", "curator/x", "curator/assayer", "contributor/ronri/pga_benchmark",
-        "contributor/ronri/pga_benchmark/gap-list"]:
-      discard root.git("branch " & branch & " main")
-      let refused = writeRoleGit(root, COORDINATOR)
-      check refused.len == 1 and ("`" & branch & "`") in refused[0].message
-      check root.readRoleGit.len == 0
-      discard root.git("branch -D " & branch)
-    discard root.git("branch claude/x main")  # branch outside grammar names no role
-    check writeRoleGit(root, COORDINATOR).len == 0
-    check root.readRoleGit == COORDINATOR
-
-    # Read key of clone from each of its checkouts, as each hook of session reads it.
-    discard root.git("worktree add -q --detach " & worktree.quoteShell & " main")
-    check worktree.readRoleGit == COORDINATOR
-    check findingsRoleGit(COORDINATOR, ["main", "claude/x"]).len == 0
-    check findingsRoleGit("contributor/ronri/pga_benchmark", ["curator/x"]).len == 2
-
-
-  test "start prints role, read order and queue of coordinator that key of role names (#1525)":
+  test "start prints role, read order and queue of coordinator that its branch names (#1525)":
     # Section `Hooks` of final text of #1525: `start` prints role, read order of `COORDINATOR.md`,
-    #     and command that reads queue; detached checkout with no key names verb that sets key.
-    #   Domain: key set, detached checkout with no key, and branch of grammar.
+    #     and command that reads queue.
+    #   Branch `coordinator` names it (row 27 of corrections of #1525).
+    #   Domain: branch `coordinator`, detached checkout, and branch of grammar.
     let root = repoTemp()
     defer: removeDir(root)
     const
       heading = "## Read first, in this order"  # `HEADING_READ` of `prompts.nim`
       coordinator = "# Coordinator\n\n" & heading & "\n\n1. Constitution.\n\n## Brief\n\nGo.\n"
     writeFile(root / "COORDINATOR.md", coordinator)
-    check readPrompt(root, "HEAD", is_detached_main = true, is_coordinator = true) == coordinator
-    let text = contextStart("HEAD", coordinator, "## List\n\n1. one\n", "## List",
-      "## Build\n", @[], is_detached_main = true, is_coordinator = true)
-    check text.startsWith("Role: coordinator, from key `delegations.role` of this clone")
+    check readPrompt(root, COORDINATOR) == coordinator
+    check pathPrompt(COORDINATOR) == "COORDINATOR.md" and pathRecord(COORDINATOR).len == 0
+    let text = contextStart(COORDINATOR, coordinator, "## List\n\n1. one\n", "## List",
+      "## Build\n", @[])
+    check text.startsWith("Role: coordinator, on branch `coordinator`")
     check "\n\nRead first, from `COORDINATOR.md`:\n1. Constitution.\n\n" in text
     check "Read queue of label `architect` first: `" in text
     check "Record" notin text and "## List" notin text  # no record, and no carried rule
+    check "outside grammar" notin text
 
-    # Name verb that sets key where detached checkout lacks it, and nowhere else.
-    check "`nim r koch role coordinator`" in contextStart("HEAD", coordinator, "## List\n",
-      "## List", "", @[], is_detached_main = true)
-    check "koch role" notin contextStart(BRANCH, "", "## List\n", "## List", "", @[])
+    # Read detached checkout and branch of grammar as role of each, with no step of coordinator.
+    for (branch, is_detached_main) in [("HEAD", true), (BRANCH, false)]:
+      let other = contextStart(branch, coordinator, "## List\n", "## List", "", @[],
+        is_detached_main = is_detached_main)
+      check "Role: coordinator" notin other and "koch role" notin other
 
 
   test "start prints queue read that cloud session runs, and read that failed counts for none":
@@ -3019,8 +3022,7 @@ suite "Hooks":
       opening = "Read queue of label `architect` first: `"
       list = "mcp__github__list_issues"
     let
-      text = contextStart("HEAD", "", "## List\n", "## List", "", @[], is_detached_main = true,
-        is_coordinator = true)
+      text = contextStart(COORDINATOR, "", "## List\n", "## List", "", @[])
       at = text.find(opening) + opening.len
       command = text[at ..< text.find('`', at)]
     check command.startsWith("gh api ") and "/issues?" in command  # REST lists pull requests too
@@ -3416,12 +3418,15 @@ suite "Hooks":
     check readFile(toolchain / "builds.log").countLines == built + 7  # knower source moved key
 
 
-  test "hook file and koch built from this checkout refuse coordinator by its key alone (#1525)":
+  test "hook file and koch built from this checkout refuse coordinator by its branch (#1525)":
     # Critic of #1525 saw no suite drive dispatch of `is_coordinator` in `runHook` of `koch.nim`.
     #   Real `sh` runs hook file, which runs koch built here from this checkout, over real git.
     #     So one test rebuilds, then drives what it built (Article IX.5 and IX.6).
     #   Stub compiler of hook file copies that koch, so hook file runs it as one it built.
-    #   Domain: `path`, `bash`, `agent`, `send` and `body`, each with key set and with none.
+    #   Domain: `path`, `bash`, `agent`, `send`, `body`, `msg` and `push`.
+    #     Each runs on branch of root curator, and on branch `coordinator`, which names coordinator
+    #         (row 27 of corrections of #1525).
+    #     `bash`, `msg` and `push` name `/refresh` where coordinator commits or pushes.
     #     `bash` holds git whose first command acts outside every checkout.
     #       Case as found: reviewer of #1539 saw that git pass, as its first command chose checkout.
     #     Wake of poll binds each role, so it is refused either way.
@@ -3437,11 +3442,12 @@ suite "Hooks":
       removeDir(built)
       removeDir(other)
 
-    proc runHookFile(event: string, input: JsonNode): tuple[output: string, code: int] =
-      ## Run hook file of root for event, with input on stdin, as Claude Code runs it.
-      let command = "KNOLLER_NIM_DIR=" & toolchain.quoteShell & " CLAUDE_ENV_FILE= sh " &
+    proc runHookFile(event, input: string): tuple[output: string, code: int] =
+      ## Run hook file of root for event, with input on stdin, as Claude Code and git run it.
+      ##   Base is `main`, since scratch clone holds no `origin/main`.
+      let command = "BASE=main KNOLLER_NIM_DIR=" & toolchain.quoteShell & " CLAUDE_ENV_FILE= sh " &
         (root / ".claude" / "hooks.sh").quoteShell & " " & event
-      let (output, code) = execCmdEx(command, input = $input)
+      let (output, code) = execCmdEx(command, input = input)
       (output.strip, code)
 
     # Build koch from source of this checkout, with compiler that built this suite.
@@ -3460,36 +3466,45 @@ suite "Hooks":
     discard root.git("commit -q -m 'chore(curator): hooks'")
     discard root.git("checkout -q -b curator/x")
 
-    # Pass each call with no key, as on branch of root curator, then refuse it once key is set.
+    # Pass each call on branch of root curator, then refuse it on branch `coordinator`.
+    #   Git hook refuses with exit 1, and hook of Claude Code with exit 2.
     let
       calls = [
-        ("path", "koch.coordinator-act", %*{"tool_name": "Write", "cwd": root,
-          "tool_input": {"file_path": root / "notes.md", "content": "Notes.\n"}}),
-        ("bash", "koch.coordinator-act", %*{"tool_name": "Bash", "cwd": root,
-          "tool_input": {"command": "git commit -m x"}}),
-        ("bash", "koch.coordinator-act", %*{"tool_name": "Bash", "cwd": root,
-          "tool_input": {"command": "git -C " & other & " log; git checkout -b y"}}),
-        ("agent", "koch.coordinator-act", %*{"tool_name": "Agent", "cwd": root,
+        ("path", 2, "koch.coordinator-act", $(%*{"tool_name": "Write", "cwd": root,
+          "tool_input": {"file_path": root / "notes.md", "content": "Notes.\n"}})),
+        ("bash", 2, "`/refresh`", $(%*{"tool_name": "Bash", "cwd": root,
+          "tool_input": {"command": "git commit -m x"}})),
+        ("bash", 2, "koch.coordinator-act", $(%*{"tool_name": "Bash", "cwd": root,
+          "tool_input": {"command": "git -C " & other & " log; git checkout -b y"}})),
+        ("agent", 2, "koch.coordinator-act", $(%*{"tool_name": "Agent", "cwd": root,
           "tool_use_id": "toolu_a", "transcript_path": root / "absent.jsonl",
-          "tool_input": {"subagent_type": "builder", "prompt": "Build."}}),
-        ("send", "koch.coordinator-send", %*{"tool_name": "mcp__claude-code-remote__send_message",
-          "cwd": root, "tool_input": {"message": "Stop now."}}),
-        ("body", "koch.coordinator-act", %*{"tool_name": "mcp__github__merge_pull_request",
-          "cwd": root, "tool_input": {"pullNumber": 5}}),
+          "tool_input": {"subagent_type": "builder", "prompt": "Build."}})),
+        ("send", 2, "koch.coordinator-send", $(%*{
+          "tool_name": "mcp__claude-code-remote__send_message", "cwd": root,
+          "tool_input": {"message": "Stop now."}})),
+        ("body", 2, "koch.coordinator-act", $(%*{"tool_name": "mcp__github__merge_pull_request",
+          "cwd": root, "tool_input": {"pullNumber": 5}})),
+        ("msg", 1, "`/refresh`", "chore(curator): note\n"),
       ]
-      wake = %*{"tool_name": "mcp__claude-code-remote__send_later", "cwd": root,
-        "tool_input": {"delay_minutes": 0, "message": "/poll"}}
-    for (event, _, input) in calls:
+      wake = $(%*{"tool_name": "mcp__claude-code-remote__send_later", "cwd": root,
+        "tool_input": {"delay_minutes": 0, "message": "/poll"}})
+      head = root.git("rev-parse HEAD").strip
+      refs = "refs/heads/x " & head & " refs/heads/x " & '0'.repeat(40) & "\n"
+    for (event, _, _, input) in calls:
       let (output, code) = runHookFile(event, input)
       checkpoint event & ": " & output
       check code == 0 and output.len == 0
     check runHookFile("send", wake).code == 2  # wake binds each role
-    discard root.git("config --local delegations.role coordinator")
-    for (event, rule, input) in calls:
+    check "koch.coordinator-act" notin runHookFile("push", refs).output  # mark alone holds push
+    discard root.git("checkout -q -b coordinator")
+    for (event, refused, rule, input) in calls:
       let (output, code) = runHookFile(event, input)
       checkpoint event & ": " & output
-      check code == 2 and rule in output
+      check code == refused and rule in output
     check "koch.poll-gap" in runHookFile("send", wake).output
+    let pushed = runHookFile("push", refs)
+    check pushed.code == 1 and "koch.coordinator-act" in pushed.output
+    check "`/refresh`" in pushed.output
 
 
   test "each hook that sees moment of skill names that skill (D2 a of #870)":
