@@ -243,7 +243,7 @@ proc withIds(transcript: string): string =
 suite "Hooks":
   test "role string grammar":
     check "curator".isStringRole and "curator/audit".isStringRole
-    check "coordinator".isStringRole  # role with no branch
+    check "coordinator".isStringRole  # role whose branch stands outside grammar
     check not "coordinator/library".isStringRole  # its own thread holds coordinator
     check "contributor/ronri/pga_benchmark".isStringRole
     check not "contributor/nowhere/x".isStringRole and not "owner".isStringRole
@@ -961,7 +961,7 @@ suite "Hooks":
     check checkBody("mcp__github__add_issue_comment", BRANCH, "", good, [], false).len == 0
     let coordinator = "**Role:** coordinator\n\nOne short claim.\n" & foot
     check checkBody("mcp__github__add_issue_comment", "main", "", coordinator, [], false)
-      .len == 0  # no branch holds coordinator, so none is compared
+      .len == 0  # `main` names no role, so no role line is compared
     let no_role = "Hello.\n" & foot
     check checkBody("mcp__github__add_issue_comment", BRANCH, "", no_role, [], false)
       .messages[0] == "post must open with `" & ROLE & "`; got `Hello.`; expect `" & ROLE & "`"
@@ -2756,6 +2756,12 @@ suite "Hooks":
     #   It does so since checker reaches branch through merge `koch check` judges (#893).
     check "Base changed charter or code of stamp since this branch forked" in drifted
     check "checker" notin drifted
+
+    # Name to coordinator move that its hooks pass, as `/sync` holds no step of it.
+    #   Case as found: critic of row 27 of #1525 saw drift line name merge that `bash` refuses.
+    let moved = contextStart("coordinator", "", "", "## List", "", @[drift])
+    check "`git merge --ff-only origin/main`" in moved
+    check LINE_SYNC notin moved
     check isTurnWriting([Call(name: "Bash", command: "git push -u origin x")])
     check isTurnWriting([Call(name: "mcp__github__issue_write", has_body: true)])
     check not isTurnWriting([Call(name: "mcp__github__update_pull_request")])  # draft toggle
