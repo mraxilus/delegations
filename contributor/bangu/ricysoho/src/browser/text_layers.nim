@@ -3059,7 +3059,7 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
   ##   .i pa cmene poi jarco `MARK_MORE` po'o cu ka'e gapru le sferi pe pa cmalu pagbu
   ##   .i pa cmene poi lo bavla'i cmene cu fendi ke'a cu mulno gi'e muvdu le bavla'i fi lo pritu
   ##   .i ku'i le cmene be ro linji poi se cuxna gi'a vasru le valsi poi se cuxna cu mulno
-  ##   .i va'o lo nu `is_instant` jetnu kei no da cu muvdu
+  ##   .i va'o lo nu `is_instant` jetnu kei no da cu muvdu gi'e ro da cu mulno ca le nu jitro
   ##   .i se ki'u bo pa nu pixra pa pagbu cu cmene le pagbu po'o
   proc added(moving: var seq[Segment], list: seq[Fill], origin, source, goal: float) =
     ## jmina pa nu muvdu poi muvdu ro pagbu be `list` poi zvati le korbi pe ri
@@ -3363,7 +3363,12 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
     view.labels = kept
     view.is_unit_pending.setLen 0
   view.is_unit_pending = is_unit_wanted
-  view.raf = framed(Work.Drawing, frame)
+
+  # pa nu cmene poi no da muvdu ke'a cu mulno ca le nu jitro to `#1489D7` toi
+  #   .i ki'u bo le pixra be le nu cmene cu jarco ro lerfu be ro cmene noi gusni
+  #   .i va'o lo drata fasnu ku pa lerfu poi cnino cu na gusni ca pa pixra to `.cell i b span` toi
+  if is_still: frame()
+  else: view.raf = framed(Work.Drawing, frame)
 
 
 proc named(view: View, key: Option[Key], is_instant = false) =
