@@ -319,9 +319,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo traji klani be lo pixra poi pa kunti lerfu cu denpa ke'a pu lo nu pixra le valsi
     ##   .i le papri cu pixra pa pagbu ca pa pixra to `unitsLoaded` toi
     ##   .i le pagbu be le korbi cu se pixra pa moi va'o lo nu ri pamoi le pagbu poi se viska
-  UNITS_SPACE = 1
-    ## lo traji klani be lo pagbu poi pa kunti lerfu cu pixra ke'a ca le pixra be vo'a
-    ##   .i le pagbu po'u le jufra poi le valsi cu cnino ke'a po'o to `#1489D7` toi
+  UNITS_SPACE = 0
+    ## lo traji klani be lo pagbu poi pa kunti lerfu cu pixra ke'a ca le gunka be vo'a
+    ##   .i le pagbu be le valsi cu se pixra ca le bavla'i pixra to `FRAMES_SPACE` .e `#1489` toi
     ##   .i ro drata pagbu cu jgari le pu pixra be vo'a ze'a lo nu vo'a se pixra
     ##   .i le papri cu pixra pa ri po'o ca ro pixra
   TEXT_SPLIT_BEFORE = "mi djica lo nu"
@@ -3973,13 +3973,14 @@ proc runSuite() {.async.} =
   await settled()
   ended "Letters of word change only its text, and space draws word from read made ahead"
 
-  # pa kunti lerfu cu pixra su'e pa pagbu ca le pixra be vo'a to `UNITS_SPACE` .e `#1489D7` toi
+  # pa kunti lerfu cu pixra no pagbu ca le gunka be vo'a to `UNITS_SPACE` .e `#1489` toi
+  #   .i le pagbu be le valsi cu se pixra ca le bavla'i pixra
   #   .i ro drata pagbu cu jgari le pu pixra be vo'a ze'a lo nu vo'a se pixra
   #   .i le papri cu pixra pa ri po'o ca ro pixra
   #   .i le cipra cu ciska pa valsi ba le valsi pe le cipra poi lidne
   if is_refused:
-    report "  [SKIPPED] Space draws one unit in its own task, and each other unit " &
-        "keeps its old drawing until its turn: page without worker draws whole read at once"
+    report "  [SKIPPED] Space draws no unit in its own task, and each unit keeps its old " &
+        "drawing until its turn: page without worker draws whole read at once"
   else:
     block:
       await loadsStilled()
@@ -3994,8 +3995,8 @@ proc runSuite() {.async.} =
       expectThat drawn_space <= UNITS_SPACE, "space draws at most `" & $UNITS_SPACE & "` " &
           "units in its own task; got `" & $drawn_space & "` units"
     await settled()
-    ended "Space draws one unit in its own task, and each other unit keeps its old " &
-        "drawing until its turn"
+    ended "Space draws no unit in its own task, and each unit keeps its old drawing until " &
+        "its turn"
 
   # pa kunti lerfu cu stali le pixra be ro drata pagbu poi le valsi .e le linji be ke'a na cenba
   #     to `#1489` toi
@@ -4026,10 +4027,9 @@ proc runSuite() {.async.} =
       let units_ahead = unitElements()
       readsWatched(units_ahead[0 ..< units_ahead.len - 1])
       editor.inputted("insertText", " ")
-      let reads = readsCounted()
       await settled()
       await loadsStilled()
-      let units_after = unitElements()
+      let (reads, units_after) = (readsCounted(), unitElements())
       var kept = 0
       for k in 0 ..< units_ahead.len - 1:
         if k < units_after.len and units_after[k] == units_ahead[k]: inc kept
