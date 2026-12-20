@@ -498,6 +498,8 @@ The key goes with the container, so set it again in each new one.
 | `stop` | refuses a turn that pushed or posted and has no close |
 | `stop` | refuses each sign-off whose turn has no read of the queue that succeeded |
 | `stop` | refuses a turn of `/refresh` that reads a file of its read order in no copy whole |
+| `stop` | refuses a sign-off whose done row names a picture that the turn sent to no reader |
+| `stop` | refuses a turn with a subagent and no block of it, as for each role |
 | `stop` | logs each finding of form below, and refuses no message for it |
 | git `commit-msg` and `pre-push` | refuse each commit and each push from your clone |
 
