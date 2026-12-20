@@ -366,8 +366,10 @@ Its parts come in this order, and a section with nothing in it says `None.`:
    `Architect: choose a group to decide on.`
 
 **Give a group in full where the Architect asks for it.** A pick of one group asks for that
-group, and a request for the next group asks for the first group that waits. A request for all
-groups asks for each group that waits, in one message. Then you sign off, after the last group.
+group, and a request for the next group asks for the first group in the queue order. That holds
+also where an earlier message showed that group, since the Architect can miss it while away. A
+request for all groups asks for each group that waits, in one message. Then you sign off, after
+the last group.
 The skill `groups` points here.
 
 - Each group in full opens with its bold line and sentences, as a sign-off first gave them.

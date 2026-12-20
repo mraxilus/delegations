@@ -11,8 +11,9 @@ This skill is for the coordinator alone. Each other delegate gives its decisions
 sign-off, and has no groups.
 
 1. Follow `COORDINATOR.md`, section "Your sign-off", on a group in full.
-2. With no argument, give the first group that waits. With `all`, give each group that waits, in
-   one message. Where the Architect picked a group, give that group.
+2. With no argument, give the first group in the queue order, also where an earlier message
+   showed it. With `all`, give each group that waits, in one message. Where the Architect picked
+   a group, give that group.
 3. End the turn with your sign-off, as the same section says.
 
 If this file and the charter disagree, the charter wins.
