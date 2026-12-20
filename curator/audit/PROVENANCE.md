@@ -4151,8 +4151,9 @@ server of MCP, through `.claude/hooks.sh`, as each other hook runs.
 **`stop` reads the coordinator by its key, and logs each finding of form, as the Architect ruled on
 #1525D17 a.** The coordinator sign-off holds no role line, so no role line can name it. With the
 key, `stop` asks for a read of the queue of the label `architect` before the sign-off. A turn of
-`refresh` reads `COORDINATOR.md` whole. `stop` refuses only a turn that pushed or posted and closes
-with neither the sign-off nor a working line, as for each role. It never reads the coordinator
+`refresh` reads `COORDINATOR.md` whole. `stop` refuses a turn of the coordinator only for an act
+that the turn lacks, as for each role (`GUIDE.md`, The sign-off). That act is a close, a read of the
+queue, a whole read, a picture, or a block of a subagent. `stop` never reads the coordinator
 sign-off with the shape of a delegate. It logs each of these, and the next turn opens with them:
 
 - A part missing or out of order, and a heading of the third level that no part names.
@@ -4172,8 +4173,7 @@ sign-off with the shape of a delegate. It logs each of these, and the next turn 
   as no group opens. Each text of the turn is read, since an update can stand before a working line.
 - A picture that the turn sends before any of its texts holds a live update.
 - A group that opens with other words than its first sign-off gave it, but for the mark 🆕 and its
-  number (row 8). The order of the queue can move a group, so its number may
-  change.
+  number (row 8). The order of the queue can move a group, so its number may change.
 - A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
   16). The results count from the last message of the Architect, with whitespace collapsed. A result
   holds the text of a transcript as JSON, so each string of that JSON is read too, two levels deep
@@ -4371,10 +4371,9 @@ is a hint, and it refuses nothing.
 
 - `prompt` reads each message of the Architect. A name of a decision, as `#1138D2`, `38D2` or `D2`,
   or one option letter alone, names `rule`. A word of status, duty or merge order names `triage`,
-  and `merged` names `merged`. The words
-  `reread`, `re-read` and `refresh` name `refresh`, and so do `read` and `again` in one message. A
-  notice of the harness opens with a tag, as the end of a background task does. It takes no line,
-  since the Architect asked nothing in it.
+  and `merged` names `merged`. The words `reread`, `re-read` and `refresh` name `refresh`, and so
+  do `read` and `again` in one message. A notice of the harness opens with a tag, as the end of a
+  background task does. It takes no line, since the Architect asked nothing in it.
 - For the coordinator, `prompt` names `/triage all` in place of `triage`, and `groups` for a word
   of a group (Hooks of the coordinator).
 - `stop` names `sign-off` where it refuses a message that holds a sign-off.
