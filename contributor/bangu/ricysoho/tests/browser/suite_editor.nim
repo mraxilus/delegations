@@ -319,9 +319,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo traji klani be lo pixra poi pa kunti lerfu cu denpa ke'a pu lo nu pixra le valsi
     ##   .i le papri cu pixra pa pagbu ca pa pixra to `unitsLoaded` toi
     ##   .i le pagbu be le korbi cu se pixra pa moi va'o lo nu ri pamoi le pagbu poi se viska
-  UNITS_SPACE = 2
+  UNITS_SPACE = 1
     ## lo traji klani be lo pagbu poi pa kunti lerfu cu pixra ke'a ca le pixra be vo'a
-    ##   .i pa pagbu po'u le cnino jufra .e pa pagbu pe `unitsLoaded` to `#1489D7` toi
+    ##   .i le pagbu po'u le jufra poi le valsi cu cnino ke'a po'o to `#1489D7` toi
     ##   .i ro drata pagbu cu jgari le pu pixra be vo'a ze'a lo nu vo'a se pixra
     ##   .i le papri cu pixra pa ri po'o ca ro pixra
   TEXT_SPLIT_BEFORE = "mi djica lo nu"
@@ -3940,12 +3940,12 @@ proc runSuite() {.async.} =
   await settled()
   ended "Letters of word change only its text, and space draws word from read made ahead"
 
-  # pa kunti lerfu cu pixra su'e re pagbu ca le pixra be vo'a to `UNITS_SPACE` .e `#1489D7` toi
+  # pa kunti lerfu cu pixra su'e pa pagbu ca le pixra be vo'a to `UNITS_SPACE` .e `#1489D7` toi
   #   .i ro drata pagbu cu jgari le pu pixra be vo'a ze'a lo nu vo'a se pixra
   #   .i le papri cu pixra pa ri po'o ca ro pixra
   #   .i le cipra cu ciska pa valsi ba le valsi pe le cipra poi lidne
   if is_refused:
-    report "  [SKIPPED] Space draws at most two units in its own task, and each other unit " &
+    report "  [SKIPPED] Space draws one unit in its own task, and each other unit " &
         "keeps its old drawing until its turn: page without worker draws whole read at once"
   else:
     block:
@@ -3961,7 +3961,7 @@ proc runSuite() {.async.} =
       expectThat drawn_space <= UNITS_SPACE, "space draws at most `" & $UNITS_SPACE & "` " &
           "units in its own task; got `" & $drawn_space & "` units"
     await settled()
-    ended "Space draws at most two units in its own task, and each other unit keeps its old " &
+    ended "Space draws one unit in its own task, and each other unit keeps its old " &
         "drawing until its turn"
 
   # pa nu muvdu le korbi fi lo bartu be le valsi poi ca'o se ciska cu mulno le valsi
