@@ -214,11 +214,12 @@ Architect what works, and what waits on them, so keep it true.
   files stay until nobody needs them. This holds even where the last message of the thread is
   yours or a delegate's.
 - **Move each idle contributor delegate that you did not start to a thread that you start.** A
-  contributor delegate is idle once its pull requests are merged and its decisions ruled. It then
-  waits on its next item from the Architect. Move it as soon as it is idle, and wait for no other
-  delegate. Ask it to hand over, archive its thread once the handover stands, and start the next
-  delegate of its project. The new delegate keeps the name of the thread, the role string and
-  the duties, and the skill `handover` gives the steps.
+  contributor delegate is idle once it does no work, and each of its pull requests is merged. A
+  card that waits on the Architect does not hold it up, and its handover carries that card whole.
+  Move it as soon as it is idle, and wait for no other delegate. Ask it to hand over, archive its
+  thread once the handover stands, and start the next delegate of its project. The new delegate
+  keeps the name of the thread, the role string and the duties, and the skill `handover` gives
+  the steps.
 - **Keep the thread of each curator project, and of each contributor delegate not idle.** Hand
   a project that still has work to a new thread only in a rare case. Then its delegate writes its
   handover first, and you start the next delegate of that project from that handover.
