@@ -1373,6 +1373,11 @@ function tickCrossings(is_shown: boolean) {
   }
 }
 
+/** Name page row in slowest frame's line only where it holds this share of page's sum or more.
+ *    Smaller rows add to sum unnamed, so line stays short where one row holds most of it.
+ */
+const SHARE_ROW_NAMED = 0.1;
+
 function refreshDiagnostics() {
   // **Nothing here is worth millisecond while drawer is shut.** Every figure this.
   //   writes is inside it, and with drawer closed whole refresh was still running
@@ -1427,7 +1432,8 @@ function refreshDiagnostics() {
   // Slowest frame ring holds, split from its own slots between page and browser.
   //   Rows below are 200 ms means, which dilute one spike past telling whether page
   //   authored it; every phase was recorded frame by frame, so one frame can be read
-  //   back exactly. Largest page phase is named beside page's sum.
+  //   back exactly. Each page phase of tenth or more of page's sum is named beside it,
+  //   largest first, as `27.2 (build 14.6, ui 12.1)`.
   //   Slot about to be written is skipped: its phases are cleared and its frame is
   //   ring-old.
   let at_slowest = -1;
@@ -1436,14 +1442,17 @@ function refreshDiagnostics() {
     if (at_slowest < 0 || history_frame[i] > history_frame[at_slowest]) at_slowest = i;
   }
   let page = 0;
-  let largest = 0;
-  let name_largest = '';
+  const rows_page: Array<[string, number]> = [];
   for (const name of PHASES_TOP_DIAGNOSTIC) {
     if (writtenOf(name)[at_slowest] !== 1) continue;
     const spent = flatAt(ringOf(name), at_slowest);
     page += spent;
-    if (spent > largest) { largest = spent; name_largest = name; }
+    rows_page.push([name, spent]);
   }
+  const parts_page = rows_page
+    .filter(([, spent]) => spent > 0 && spent >= SHARE_ROW_NAMED * page)
+    .sort((a, b) => b[1] - a[1])
+    .map(([name, spent]) => name + ' ' + spent.toFixed(1));
   const browser = flatAt(writtenOf('idle'), at_slowest) === 1
     ? flatAt(ringOf('idle'), at_slowest) : 0;
   // Browser's share split where timer measured it, and by long tasks where browser
@@ -1465,7 +1474,7 @@ function refreshDiagnostics() {
   writeText(diagnostic_slowest, flatAt(history_frame, at_slowest).toFixed(1) + ' ms');
   writeText(diagnostic_slowest_split,
     page.toFixed(1) +
-    (name_largest === '' ? '' : ' (' + name_largest + ' ' + largest.toFixed(1) + ')') +
+    (parts_page.length === 0 ? '' : ' (' + parts_page.join(', ') + ')') +
     ' \u00b7 ' + browser.toFixed(1) +
     (parts_browser.length === 0 ? '' : ' (' + parts_browser.join(', ') + ')'));
 

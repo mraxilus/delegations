@@ -107,15 +107,19 @@ export async function driveRings(page: Page): Promise<void> {
   });
 
   // Rows are window means, which dilute one spike past telling whether page authored it;
-  //   readout reads that frame's own slots. One 30 ms frame carrying 6 ms of `ui` among
-  //   16.7 ms frames carrying 0.5, so page, its largest row and browser's remainder are all
-  //   known. Its slot then carries main-thread work as browser reports it, or none.
+  //   readout reads that frame's own slots. One 30 ms frame carries 10 ms of page among 16.7 ms
+  //   frames, so page, its rows and browser's remainder are all known.
+  //   `build` holds exactly tenth of page, so line names it; `overlay` holds less, so not.
+  //   Its slot then carries main-thread work as browser reports it, or none.
+  //   Page of zeros names no row, as simulated clock gives.
   const slowest = await page.evaluate(() => {
     let at_slow = -1;
     for (let i = 0; i < 240; i += 1) {
       if (i === 100) at_slow = index_history_frame;
       recordPhaseTime('build', 1);
-      recordPhaseTime('ui', i === 100 ? 6 : 0.5);
+      recordPhaseTime('upload', i === 100 ? 3 : 0.2);
+      recordPhaseTime('overlay', i === 100 ? 0.5 : 0.1);
+      recordPhaseTime('ui', i === 100 ? 5.5 : 0.5);
       recordPhaseTime('render', i === 100 ? 3 : 0.2);
       recordFrameTime(i === 100 ? 30 : 16.7);
     }
@@ -137,18 +141,25 @@ export async function driveRings(page: Page): Promise<void> {
     history_script_largest[at_slow] = 4;
     history_script_largest_name[at_slow] = 'CANVAS#gl pointerdown';
     refreshDiagnostics();
-    return { unheard, quiet, held, named: read() };
+    const named = read();
+    for (const name of PHASES_TOP_DIAGNOSTIC) {
+      const ring = history_phase[name];
+      if (ring !== undefined) ring[at_slow] = 0;
+    }
+    refreshDiagnostics();
+    return { unheard, quiet, held, named, zeroed: read() };
   });
+  const page_split = '30.0 ms / 10.0 (ui 5.5, upload 3.0, build 1.0) · 20.0 (render 3.0';
   report(
     'the slowest frame in the ring is named, split between the page and the browser',
-    slowest.unheard === '30.0 ms / 7.0 (ui 6.0) · 23.0 (render 3.0)' &&
-      slowest.quiet === '30.0 ms / 7.0 (ui 6.0) · 23.0 (render 3.0, tasks <50)' &&
-      slowest.held === '30.0 ms / 7.0 (ui 6.0) · 23.0 (render 3.0, tasks 20.0, script 5.0)' &&
-      slowest.named ===
-        '30.0 ms / 7.0 (ui 6.0) · 23.0 (render 3.0, tasks 20.0, script 5.0,'
-          + ' CANVAS#gl pointerdown 4.0)',
-    `the rows read "${slowest.unheard}", "${slowest.quiet}", "${slowest.held}"`
-      + ` and "${slowest.named}"`,
+    slowest.unheard === page_split + ')' &&
+      slowest.quiet === page_split + ', tasks <50)' &&
+      slowest.held === page_split + ', tasks 20.0, script 5.0)' &&
+      slowest.named === page_split + ', tasks 20.0, script 5.0, CANVAS#gl pointerdown 4.0)' &&
+      slowest.zeroed ===
+        '30.0 ms / 0.0 · 20.0 (render 3.0, tasks 20.0, script 5.0, CANVAS#gl pointerdown 4.0)',
+    `the rows read "${slowest.unheard}", "${slowest.quiet}", "${slowest.held}",`
+      + ` "${slowest.named}" and "${slowest.zeroed}"`,
   );
 
   // Entry can reach page before frame closes slot it belongs to, or after; live run cannot
