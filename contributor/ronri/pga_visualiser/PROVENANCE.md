@@ -1211,9 +1211,16 @@ scripts run. No row that ran this window reads 0.00 in brackets, and the note sh
 rule, the page fails that check, with 6 of 10 such rows at 0.00. On the real clock of Chromium, the
 brackets keep the median, and no note shows.
 
-**The slowest frame of the ring is split between the page and the browser, and the browser's share
-again.** The share of the page is the sum of its rows, and the share of the browser is the rest of
-the frame. A message that the frame posts as its callback ends times the main-thread rendering of
+**The slowest frame of the ring is split between the page and the browser, and each share again.**
+The share of the page is the sum of its rows, and the share of the browser is the rest of the frame.
+Each row of a tenth or more of the share of the page shows by its name, largest first, as `27.2
+(build 14.6, ui 12.1)`. A smaller row adds to the sum without a name, so the line stays short where
+one row holds most of the share.
+
+Rejected: the largest row of the page alone. On the phone, the line read `27.2 (build 14.6)`, and
+left 12.6 ms of the page without a name.
+
+A message that the frame posts as its callback ends times the main-thread rendering of
 the browser, as `render`. Where the browser reports long tasks, `tasks` is the time of each task of
 50 ms or more that starts inside the frame. `script` is the time of the scripts of 5 ms or more that
 long animation frames name there. The largest of them shows by its name and own time, as
@@ -1227,6 +1234,23 @@ target would read alike. The built page holds one `pointerdown` listener on each
 A script of another window that the entry reports takes that window first, as `ancestor setTimeout`.
 Unknown: whether the host page of an artifact runs on the thread of the page, and whether its
 scripts reach the entry. No check here runs the page inside such a host.
+
+**Chromium writes a long animation frame only for a frame of more than 50 ms, so the line also
+names the largest event.** Measured on 2026-12-20 in Chromium 153, on a page of one element. A
+listener that held the thread for 20, 30 or 40 ms gave no long animation frame, and one of 60 ms
+gave one.
+
+An `event` entry of Event Timing gives the time of the handlers of one discrete event, in a frame of
+any length. Handlers of 5 ms or more name their slot by the target and type of the event, as
+`#document pointerup 21.0`. The name of a script stays first where one stands, since it names the
+listener, and the event names only its target. An element reads by its tag and id, the document as
+`#document`, and a target that left the document by the type alone.
+
+The cost is what the entry leaves out. The browser writes one only for an event whose span from
+input to paint reaches 16 ms, the lowest that it allows. So a handler of 10 ms whose frame paints
+sooner goes without a name. Event Timing gives no entry for `pointermove`, `touchmove` or `wheel`,
+so the handlers of a drag and of a zoom go without a name. A browser without long tasks names no
+event, since the line names only a slot listened for them.
 
 So a collection or a task of the browser reads as `tasks` without `script`. A long task spans one
 task, so a wait between two tasks never reads as `tasks`. The task that holds the start of a frame
@@ -1272,6 +1296,21 @@ script in place of the largest, that check fails.
 A check opens a slot again, and finds its tasks, scripts and name gone. Without the reset of the
 largest script, it reads `largest 9 and name "stale"` and fails.
 
+A synthetic line of 30 ms reads its page as `10.0 (ui 5.5, upload 3.0, build 1.0)`. There `build`
+holds exactly a tenth, `overlay` 0.5 stays without a name, and a page of zeros names no row. The
+line reads the script before the event where both stand, and the event where no script stands.
+
+A synthetic check feeds each branch of `nameEvent`. It feeds an element without an id, an element
+with one, the document, and a target that left the document. An event of 3 ms names nothing, and an
+equal or smaller event leaves the name of a larger one. A real press, whose listener holds the
+thread for 20 ms, reads `B#diagnostic-slowest pointerdown` as the largest event. Its time read 20.3
+to 20.8 ms in 4 runs.
+
+Each of nine mutations fails one check. They drop the observer of events, put the event before the
+script, or keep the name of an event one ring ago. They name the largest row of the page alone, drop
+the floor of 5 ms, or name a target that left the document. They name a row only above a tenth,
+name rows of zero, or let an equal event take the name.
+
 **On one Android phone, the frame after a drag ends holds 20 to 150 ms that the rows of the page do
 not time.**
 Measured on 2026-12-18 at `73c713be`, through the panel, in the Claude app and in Chrome. The four
@@ -1293,6 +1332,18 @@ one point through the DevTools protocol, and timed each handler of the canvas. A
 took 5.0 to 30.8 ms, median 11.8 ms, most of it in the pick. The one release that ended a
 construction took 29.1 ms, and the 7 other releases 3.7 ms at most. Expected: the pick or the end of
 a construction held the 29.0 ms, and the name of the largest script tells the two apart.
+
+One slowest frame of 48.0 ms followed a drag and a stop. Measured on 2026-12-20 at `3b30933e`,
+through the panel in the Claude app on the same phone, as one frame. It read 27.2 ms of the page, of
+which `build` 14.6, and 20.8 ms of the browser, all of it as `render`, with `tasks <50`. The mean of
+`build` over the window read 12.95 ms, so the other rows of the page held about 12.6 ms. The frame
+was under 50 ms, so no entry named a script in it.
+
+Open: which row of the page held the 12.6 ms, and what held the 20.8 ms of `render`. Expected:
+`hover` held little of it, since touch leaves no hover. Measured on 2026-12-20 at `3b30933e`, in
+Chromium 153 on SwiftShader at 4 times CPU slowdown. There, `hover` read 0.0 to 0.8 ms after each
+release of a touch drag. The line names each large row of the page, so a reading of such a frame
+names the first. It names the second only where a release or another discrete event held it.
 
 ## PGA share
 
@@ -5143,8 +5194,8 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - Neither catalogue is checked against its archive by any tool.
 - On one Android phone, the frame after a drag ends holds 20 to 150 ms that the rows of the page
   do not time. This container does not show such a frame (Diagnostics).
-- On the same phone, 29.0 ms of script held one frame of 55.9 ms, and which script is open
-  (Diagnostics).
+- On the same phone, 29.0 ms of script held one frame of 55.9 ms. In one of 48.0 ms, the page held
+  12.6 ms outside `build`. What held each is open (Diagnostics).
 - The conformal metric (`IS_CONFORMAL`) is unfinished in the library, and this build is rigid 4D.
 - The pinned library copies a set at each `+` on JS, and its products take only the full
   multivector (Dependencies and vendoring).
