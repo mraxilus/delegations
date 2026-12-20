@@ -4208,6 +4208,7 @@ ruled on #870. So a skill keeps its moment, its pointers, and only the steps tha
 | `groups` | The Architect asks the coordinator for a group | None |
 | `poll` | A wait can end with no wake | None |
 | `correct` | The Architect corrects a process | One comment for each issue |
+| `handover` | A contributor delegate goes idle | Request on its issue, archive before next brief |
 
 **A hook that sees the moment of a skill names the skill, as the Architect ruled on D2 of
 #870.** A description leaves the model to notice the moment, and the hook sees it. The line
