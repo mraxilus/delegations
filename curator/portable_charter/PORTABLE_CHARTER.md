@@ -723,7 +723,8 @@ code keeps the telegraphic register instead (VI.5).
   Read each from its first line to its last. Read `GLOSSARY.md` the same way. A diff, a search, a
   summary or an earlier read is no such read. Nor is text that a harness imports, since it stands
   far back in your context. So read each file again, even where it already stands there.
-- Paraphrase a ruling, and keep each condition, limit and exception of it.
+- Paraphrase a ruling, and keep each condition, limit and exception of it. Never quote the
+  Architect outside a chat, unless the Architect asks for that one quote.
 
 Choose alone where one option is clearly better. It is clearly better where you would recommend
 it, and its choice binds no other role and no rule of the charter. Record the choice and its
