@@ -508,7 +508,6 @@ every record (duty 1).
 | `figures` | each log of claims of the tree | prints figures by marker, then by the fields named |
 | `roll` | the log of claims of the branch | rolls each row that can change no more into its prior |
 | `hook` | one hook event, named as argument, on stdin | answers in that event's protocol |
-| `role` | `coordinator` | sets the role key of the hooks |
 | `test` | changed projects, or one | fetch dependencies, then testament, on its pin |
 | `drive` | changed projects with a `drive` verb | fetch dependencies, the verb, judge font faces |
 | `head` | projects with a `head` verb, or one | fetch dependencies, then the verb, on its pin |

@@ -12,7 +12,10 @@
 ##       It refuses rewrite of pushed history, and push past pre-push hook, too.
 ##         It refuses that push since `koch check` holds what each project clears on its own
 ##             branch (duty 3).
-##       For coordinator, it refuses each git command that writes, but fetch and detach at `main`.
+##       For coordinator, it refuses each git command that writes, but fetch and fast-forward to
+##           `origin/main`.
+##         Its commit and push name `/refresh`, since coordinator that tries either did not follow
+##             charter (row 27 of #1525).
 ##       For coordinator, it holds post of `gh issue` and `gh pr` as `body` holds one of tool.
 ##         It reads POST of `gh api` on one item as PATCH, and refuses auto-merge too.
 ##     `body` holds post before it lands to:
@@ -42,7 +45,7 @@
 ##     `stop` logs each finding in text of message, which blocks nothing (#1300, `logFindings`):
 ##       Sign-off out of shape, whatever its turn did.
 ##         Coordinator sign-off takes no shape of delegate, and its turn reads queue of label
-##             `architect`, as key of role names it (#1525).
+##             `architect`, as branch `coordinator` names it (#1525).
 ##       `#N` outside link, or charter reference with no description.
 ##       Working line with any of these (#1214):
 ##         No time in SI symbols.
@@ -59,8 +62,7 @@
 ##       It prints carried list, and that log (`readReminders`), too.
 ##       It reads checkout detached at commit of `main` as curator root (#1246).
 ##       It reads rest branch as role of its project (#1248).
-##       It reads key of role of coordinator, then names its file and queue (#1525).
-##         Checkout detached at `main` with no key names verb that sets key.
+##       It reads branch `coordinator` as coordinator, then names its file and queue (#1525).
 ##     `prompt` reads each message of Architect, and that log.
 ##       For coordinator, it gives time of message, from which mark 🆕 counts (#1525).
 ##     `send` refuses wake of next read less than 1 min or more than 2 weeks away (`checkWake`).
@@ -68,7 +70,7 @@
 ##       For coordinator, it refuses session that names no project or issue, and message that
 ##           links no comment and names no decision (`checkSendCoordinator`, #1525).
 ##     `push` and `msg` serve git hooks, and `msg` refuses commit where `bash` does.
-##       Both refuse clone of coordinator, which makes no commit or push (#1525).
+##       Both refuse branch `coordinator`, which takes no commit or push (row 27 of #1525).
 ##   Each finding hook names prints in line form of renderer, help last (`toLine`).
 ##     So reader of hook, model or person, gets remedy too (ruling 7197275206 of #1002).
 ##   `path` and `edit` judge file inside repository alone.
@@ -84,6 +86,7 @@
 ##     `edit` names `/propose-term` and `/record`.
 ##     `prompt` names `/rule`, `/triage`, `/merged` and `/refresh`.
 ##       It names `/groups`, and `/triage all` in place of `/triage`, to coordinator alone.
+##     `bash`, `msg` and `push` name `/refresh` where coordinator commits or pushes.
 ##   Line is hint, never refusal.
 ##   `gh api` in Bash posts as GitHub tools do.
 ##     So `bash` reads each `gh api` write, and maps it to tool whose rules it shares.
@@ -101,11 +104,12 @@
 ##       root curator branch.
 ##     Rename and old lock live in git.
 ##     Text write leaves is pure (`textWritten`).
-##   `coordinator` is role string with no branch.
+##   `coordinator` is role string, and branch clone of coordinator rests on (row 27 of #1525).
 ##     It opens issues and comments.
 ##     No item carries it as label, since brief carries label of role it starts (COORDINATOR.md).
-##     Key `delegations.role` of local config of git names it to hooks (`readRoleGit`, #1525).
-##       Verb `role` of koch sets key, and refuses clone holding branch of role (`writeRoleGit`).
+##     Branch names it to hooks, as branch names each other role.
+##       Branch is outside grammar and takes no commit or push (`findingsCommitBranch`).
+##       Each checkout reads its own branch, so worktree of other role in clone reads as its role.
 ##   Sign-off follows order Architect set (GUIDE.md, Output contract):
 ##     Role, context, rule line, work and summary.
 ##     State with where branch stands, decisions, and next step.
@@ -171,9 +175,9 @@
 ##   Cost: sign-off check reads shape, never whether row or decision says anything.
 ##     Second cell of each row must be non-empty and nothing more.
 ##     Option need not be honest.
-##   Cost: clone of coordinator that lacks key of role reads as delegate outside grammar.
+##   Cost: clone of coordinator on other branch than `coordinator` reads as that branch.
 ##     Then `stop` reads its sign-off with shape of delegate, and asks no read of its queue.
-##     `start` names verb `role` where checkout detached at `main` lacks key.
+##     Reading holds step that puts clone on its branch (AGENTS.md, COORDINATOR.md).
 ##   Cost: Claude Code 2.1.352 writes no entry of call before `agent` runs (#1501, by hand).
 ##     So `checkAgent` adds call itself.
 ##     Assumed: text or thinking of that message is unwritten too, so it adds no hint there.
@@ -371,7 +375,8 @@ const  #  TODO: Document.
   ]
     ## List flags of `gh api` taking value, as next word or after `=`; short one also glued to it.
   COORDINATOR* = "coordinator"
-    ## Name role string no branch names: coordinator opens issues and comments, and no pull request.
+    ## Name role string of coordinator, and branch its clone rests on with no commit or push.
+    ##   Coordinator opens issues and comments, and no pull request.
   SHELLS = ["bash", "dash", "ksh", "sh", "zsh"]
     ## Name shells whose script of `-c` hook reads as shell text, for git it runs.
   VERBS_GH_COORDINATOR = [
@@ -440,8 +445,7 @@ const  #  TODO: Document.
   GAP_POLL_MAX = 14 * 24 * 60  ## Bound minutes between two reads from above, i.e. 2 weeks.
   INITIATION_HUMAN = "human_request"
     ## Name initiation of wake that person asked for, which is no read of `/poll`.
-  FILE_COORDINATOR = "COORDINATOR.md"  ## Name file of role of coordinator, which key names.
-  COMMAND_ROLE = "nim r koch role coordinator"  ## Spell command that sets key of coordinator.
+  FILE_COORDINATOR = "COORDINATOR.md"  ## Name file of role of coordinator, which branch names.
   COMMAND_QUEUE =
     "gh api --paginate 'repos/{owner}/{repo}/issues?labels=architect&state=open' " &
     "--jq '.[] | .html_url + \" \" + .title'"
@@ -474,9 +478,6 @@ const  #  TODO: Document.
   OPENING_ACT_WAIT = "Your"  ## Open cell `Waits on` of delegate that waits on act of Architect.
   MARKERS_DONE_NOW = ["✅", "❎"]
     ## List markers that take no mark 🆕, since green already means new (row 3 of #1525).
-  KEY_ROLE_GIT* = "delegations.role"
-    ## Name key of local config of git that names role of clone, where no branch names it.
-    ##   Coordinator alone sets it (`writeRoleGit`), as each other role reads role of its branch.
   KEYWORDS_CLOSING = [
     "resolves", "resolved", "resolve", "closes", "closed", "close", "fixes", "fixed", "fix",
   ]
@@ -662,7 +663,7 @@ const  #  TODO: Document.
 
 func isStringRole*(s: string): bool =
   ## Decide whether `s` is role string: `coordinator`, `curator`, `curator/<project>` or
-  ##   `contributor/<domain>/<project>`. Coordinator holds no branch, so grammar never names it.
+  ##   `contributor/<domain>/<project>`. Grammar never names branch of coordinator.
   let parts = s.split('/')
   case parts.len
   of 1: s in [COORDINATOR, CURATOR]
@@ -1112,6 +1113,11 @@ func directoryCommand*(command, directory: string): string =
       return
 
 
+func refusalCoordinator(rule, got: string; help = ""): Finding =
+  ## Construct refusal of act that coordinator does not do, with rule, its citation and what came.
+  finding("", 0, Check.ActCoordinator, "Coordinator " & rule & "; got `" & got & "`.", help = help)
+
+
 func stepLeave(rest: string): string =
   ## Spell step that leaves rest branch before first work.
   ##   Step is rename to work branch, or for `curator`, detach at `main` and delete it.
@@ -1124,12 +1130,21 @@ func stepLeave(rest: string): string =
   else: "git branch -m " & rest & " " & rest & "/<name>"
 
 
-func findingsCommitBranch(branch: string): seq[Finding] =
+func findingsCommitBranch*(branch: string): seq[Finding] =
   ## Report commit or push on branch that takes none, each with its remedy.
   ##   Such branch is `main`, rest branch (`parseBranchRest`), or other branch outside grammar.
   ##     Detached checkout counts among them.
+  ##   Branch `coordinator` takes its own refusal, whose remedy is `/refresh` (row 27 of #1525).
+  ##     Coordinator commits and pushes nothing, so one that tries did not follow charter.
   ##   `bash` and `msg` both call it, so harness without hooks of Claude Code holds it too (#1248).
+  ##     `push` calls it for branch `coordinator` alone, since mark of `koch check` holds others.
   if branch.parseBranch.isSome: return
+  if branch == COORDINATOR:
+    return @[refusalCoordinator(
+      "makes no commit or push, so its branch takes none (COORDINATOR.md, What you may do)",
+      branch,
+      help = "run `/refresh` now, since coordinator that commits or pushes did not follow charter",
+    )]
   let (message, help) =
     if branch == MAIN:
       ("Never commit to `main` (AGENTS.md); got `" & branch & "`.", "push to branch inside grammar")
@@ -1178,11 +1193,6 @@ func checkBash*(branch, command: string; is_head_pushed: bool): seq[Finding] =
       )
 
 
-func refusalCoordinator(rule, got: string; help = ""): Finding =
-  ## Construct refusal of act that coordinator does not do, with rule, its citation and what came.
-  finding("", 0, Check.ActCoordinator, "Coordinator " & rule & "; got `" & got & "`.", help = help)
-
-
 func nameToolBare(tool: string): string =
   ## Read bare name of tool after its last `__`, as `send_message` of
   ##   `mcp__claude-code-remote__send_message`; whole name where none.
@@ -1214,7 +1224,10 @@ func isGitReading(arguments: openArray[string]): bool =
   ## Decide whether git command writes no working tree, commit or ref, so coordinator may run it.
   ##   `fetch` writes remote refs, tags it follows and `FETCH_HEAD`, so it passes.
   ##     Not with refspec naming local ref, nor with `--set-upstream`, which writes config.
-  ##   `switch --detach origin/main` passes, since clone of coordinator stands so (COORDINATOR.md).
+  ##   `merge --ff-only origin/main` passes, since it moves branch `coordinator` forward to `main`
+  ##       (COORDINATOR.md, Say which role you are).
+  ##     It writes no commit: git refuses it where branch holds commit that `main` lacks.
+  ##     Switch of any form is refused, since branch names coordinator to each hook.
   ##   Subcommand of several forms passes in form that lists or reads alone.
   ##   Cost: list is closed, so reading subcommand it lacks is refused, and finding names it.
   let
@@ -1225,7 +1238,7 @@ func isGitReading(arguments: openArray[string]): bool =
     first = if positional.len > 0: positional[0] else: ""
   case sub
   of "fetch": positional.allIt(':' notin it) and "--set-upstream" notin flags
-  of "switch": rest.filterIt(it notin ["-q", "--quiet"]) == @["--detach", "origin/" & MAIN]
+  of "merge": rest.filterIt(it notin ["-q", "--quiet"]) == @["--ff-only", "origin/" & MAIN]
   of "branch":
     flags.allIt(it notin FLAGS_WRITE_BRANCH) and
       (positional.len == 0 or flags.anyIt(it in FLAGS_LIST_REF))
@@ -1245,25 +1258,20 @@ func isGitReading(arguments: openArray[string]): bool =
 func checkBashCoordinator*(command: string): seq[Finding] =
   ## Report each git command of shell text that writes working tree, commit or ref.
   ##   Coordinator writes none (COORDINATOR.md, Hooks).
+  ##   Commit and push take refusal of branch `coordinator`, which names `/refresh`
+  ##       (`findingsCommitBranch`).
   ##   Cost: word `git` after command that runs nothing reads as git, as `commandsGit` reads it.
   for arguments in command.commandsGit:
     if arguments.len == 0 or arguments.isGitReading: continue
+    if arguments[0] in ["commit", "push"]:
+      result.add findingsCommitBranch(COORDINATOR)
+      continue
     result.add refusalCoordinator(
-      "runs git that writes no working tree, commit or ref, but `git fetch` and `git switch " &
-        "--detach origin/" & MAIN & "` (COORDINATOR.md, Hooks)",
+      "runs git that writes no working tree, commit or ref, but `git fetch` and `git merge " &
+        "--ff-only origin/" & MAIN & "` (COORDINATOR.md, Hooks)",
       ("git " & arguments.join(" ")).shortened,
       help = "delegate whose scope holds change makes it",
     )
-
-
-func checkHookGitCoordinator*(act: string): seq[Finding] =
-  ## Report commit or push from clone of coordinator, which makes neither (COORDINATOR.md, Hooks).
-  ##   Git hook holds it under each harness, as `bash` holds git that writes under Claude Code.
-  @[refusalCoordinator(
-    "makes no " & act & " from its clone (COORDINATOR.md, What you may do)",
-    "git " & act,
-    help = "delegate whose scope holds change commits and pushes it",
-  )]
 
 
 func isPost*(tool: string, has_body: bool): bool =
@@ -1503,12 +1511,14 @@ func checkClosing(body: string): seq[Finding] =
 
 func checkBody*(
   tool, branch, title, body: string; labels: openArray[string]; is_create: bool;
-  terms: openArray[string] = []; is_coordinator = false
+  terms: openArray[string] = []
 ): seq[Finding] =
   ## Report post that breaks what every post keeps, before it lands.
   ##   Post may write terms of glossary of its project (`termsBranch`, #1149).
-  ##   Coordinator, which holds no branch, opens each post with its own role line (#1525).
-  let parsed = branch.parseBranch
+  ##   Coordinator, on branch outside grammar, opens each post with its own role line (#1525).
+  let
+    parsed = branch.parseBranch
+    is_coordinator = branch == COORDINATOR
   if parsed.isSome or is_coordinator:
     let expected = KEY_ROLE & " " & (if is_coordinator: COORDINATOR else: parsed.get.nameRole)
     if body.lineRole != expected:
@@ -1556,7 +1566,7 @@ proc termsBranch*(root, branch: string): seq[string] =
 
 
 proc checkPost(
-  request: Request; branch: string; terms: openArray[string]; is_coordinator: bool; form = "gh api"
+  request: Request; branch: string; terms: openArray[string]; form = "gh api"
 ): seq[Finding] =
   ## Report post of one request that `checkBody` refuses, or whose body hook cannot read.
   ##   Name what serves: literal path, or file written in earlier call.
@@ -1610,15 +1620,13 @@ proc checkPost(
       body = data{"body"}.getStr
       title = data{"title"}.getStr(title)
       if data{"labels"} != nil: labels = data{"labels"}.getElems.mapIt(it.getStr)
-  checkBody(request.tool, branch, title, body, labels, request.is_create, terms, is_coordinator)
+  checkBody(request.tool, branch, title, body, labels, request.is_create, terms)
 
 
-proc checkPosts*(
-  branch, command, directory: string; terms: openArray[string] = []; is_coordinator = false
-): seq[Finding] =
+proc checkPosts*(branch, command, directory: string; terms: openArray[string] = []): seq[Finding] =
   ## Report each `gh api` post of shell text that `checkPost` refuses.
   for request in requests(command, directory):
-    if request.isPost: result.add checkPost(request, branch, terms, is_coordinator)
+    if request.isPost: result.add checkPost(request, branch, terms)
 
 
 func checkLabelsCoordinator(added, removed: openArray[string]; got: string): seq[Finding] =
@@ -1783,7 +1791,7 @@ proc checkPostsCoordinator*(
       except IOError, JsonParsingError, ValueError: discard
     result.add checkRequestCoordinator(request, state, labels)
     if request.tool != sent.tool and request.isPost:
-      result.add checkPost(request, "", terms, is_coordinator = true)
+      result.add checkPost(request, COORDINATOR, terms)
 
   # Read each `gh pr` and `gh issue` command, its file against directory each `cd` moves.
   var working = directory
@@ -1797,7 +1805,7 @@ proc checkPostsCoordinator*(
       let request = words.toOpenArray(i, words.high).toRequestGh(working)
       if request.isPost:
         let form = "gh " & words[i + 1].text & " " & words[i + 2].text
-        result.add checkPost(request, "", terms, is_coordinator = true, form = form)
+        result.add checkPost(request, COORDINATOR, terms, form = form)
       break
 
 
@@ -3543,8 +3551,8 @@ func roleSignoff(message: string): string =
 func checkSignoffRead*(message: string; calls: openArray[Call]; role = ""): seq[Finding] =
   ## Report sign-off from turn that read no open issue of its role (GUIDE.md, Output contract).
   ##   Request can arrive while delegate works, and reads at start see none of it (#742).
-  ##   Role is one key of role gives, else role line of sign-off.
-  ##     Coordinator sign-off holds no role line, so key names it (#1525).
+  ##   Role is one branch of coordinator gives, else role line of sign-off.
+  ##     Coordinator sign-off holds no role line, so branch names it (#1525).
   ##   Line naming no role string asks nothing here, as `checkSignoff` reads its shape.
   ##   Coordinator reads label `architect` in its place.
   ##   Cost: hook sees that read happened, and never that delegate took what it showed.
@@ -3934,11 +3942,9 @@ func parseBranchStart(branch: string; is_detached_main: bool): Option[Branch] =
   ##   Checkout detached at commit of `main` reads as curator root.
   ##     Root curator keeps it so (CURATOR.md, Branch and commits).
   ##   Else it reads as branch of grammar, or as rest branch (`parseBranchRole`).
-  ##   Cost: coordinator, fresh clone, or rebase stopped at commit of `main` reads as curator
-  ##       root too.
+  ##   Cost: fresh clone, or rebase stopped at commit of `main`, reads as curator root too.
   ##     Role line of `start` sends delegate whose opening prompt names other role to that prompt.
-  ##   Question: may coordinator detached at `main` get read order of curator?
-  ##     Ruling on #891 withholds it until trial of coordinator (#1246).
+  ##   Coordinator rests on branch `coordinator`, and never on detached checkout (row 27 of #1525).
   if is_detached_main: some(Branch(role: Role.Curator)) else: branch.parseBranchRole
 
 
@@ -3955,15 +3961,14 @@ func pathRecord*(branch: string; is_detached_main = false): string =
   of Role.CuratorProject, Role.Contributor: parsed.get.prefix & FILE_RECORD
 
 
-func pathPrompt*(branch: string; is_detached_main = false; is_coordinator = false): string =
+func pathPrompt*(branch: string; is_detached_main = false): string =
   ## Read path of file of role branch names, whose reading order `start` prints; empty outside
   ##   grammar.
   ##   Curator root and one curator project read CURATOR.md, and contributor CONTRIBUTOR.md.
   ##   Checkout detached at `main` reads as curator root, and rest branch as its role
   ##     (`parseBranchStart`).
-  ##   Coordinator holds no branch, so key of role names it, and it reads COORDINATOR.md (#1525).
-  ##     Without key, it reads as branch outside grammar, or as curator detached at `main`.
-  if is_coordinator: return FILE_COORDINATOR
+  ##   Branch `coordinator`, outside grammar, reads COORDINATOR.md (#1525).
+  if branch == COORDINATOR: return FILE_COORDINATOR
   let parsed = parseBranchStart(branch, is_detached_main)
   if parsed.isNone: return ""
   case parsed.get.role
@@ -3971,22 +3976,23 @@ func pathPrompt*(branch: string; is_detached_main = false; is_coordinator = fals
   of Role.Contributor: "CONTRIBUTOR.md"
 
 
-func namesRefresh*(branch: string; is_detached_main = false; is_coordinator = false): seq[string] =
+func namesRefresh*(branch: string; is_detached_main = false): seq[string] =
   ## List files turn of skill `refresh` reads whole.
   ##   First comes each root file port distils, i.e. charter, entry file and root glossary.
-  ##   Then comes file of role branch or key of role names (`pathPrompt`).
+  ##   Then comes file of role branch names (`pathPrompt`).
   result = @SOURCES_PORT
-  let role = pathPrompt(branch, is_detached_main, is_coordinator)
+  let role = pathPrompt(branch, is_detached_main)
   if role.len > 0 and role notin result: result.add role
 
 
-proc readPrompt*(root, branch: string; is_detached_main = false; is_coordinator = false): string =
+proc readPrompt*(root, branch: string; is_detached_main = false): string =
   ## Read text of file of role branch names (`pathPrompt`), as `start` passes it to `contextStart`.
   ##   Text is empty outside grammar, or where root holds no such file.
-  ##   Rest branches, checkout detached at `main` and key of role read as in `pathPrompt`.
+  ##   Rest branches, branch of coordinator and checkout detached at `main` read as in
+  ##       `pathPrompt`.
   ##   Read lives here and not in koch, since no suite runs event `start` of koch.
   ##     So suite reads it here, over scratch root.
-  let path = pathPrompt(branch, is_detached_main, is_coordinator)
+  let path = pathPrompt(branch, is_detached_main)
   if path.len > 0 and fileExists(root / path): readFile(root / path) else: ""
 
 
@@ -4023,57 +4029,11 @@ proc isDetachedMain*(root: string): bool =
   except IOError: false
 
 
-proc readRoleGit*(root: string): string =
-  ## Read role that key `KEY_ROLE_GIT` of local config of git names; empty where key is unset.
-  ##   Worktree reads config of its clone, so each checkout of one clone reads one role.
-  ##   Git that fails reads as unset, so each hook holds what branch gives, as before key.
-  try: fieldsGit(root, ["config", "--local", "--get", KEY_ROLE_GIT]).join.strip
-  except IOError: ""
-
-
-func findingsRoleGit*(role: string; branches: openArray[string]): seq[Finding] =
-  ## Report key of role that names other role than coordinator, or clone that holds branch of role.
-  ##   Branch names each other role, so key serves coordinator alone (COORDINATOR.md, Hooks).
-  ##   Branch of role is `curator`, or one under `curator/` or `contributor/`.
-  ##     Coordinator holds none, so key never turns clone of curator into one of coordinator.
-  if role != COORDINATOR:
-    result.add finding(
-      "",
-      0,
-      Check.KeyRole,
-      "Key `" & KEY_ROLE_GIT & "` names `" & COORDINATOR & "` alone, since branch names each " &
-        "other role (COORDINATOR.md, Hooks); got `" & role & "`.",
-    )
-  let held = branches.filterIt(
-    it == CURATOR or it.startsWith(CURATOR & "/") or it.startsWith(CONTRIBUTOR & "/")
-  )
-  if held.len > 0:
-    result.add finding(
-      "",
-      0,
-      Check.KeyRole,
-      "Coordinator sets its role in clone that holds no branch under `" & CURATOR & "/` or `" &
-        CONTRIBUTOR & "/` (COORDINATOR.md, Say which role you are); got `" & held.join(", ") &
-        "`.",
-      help = "set role in clone of its own, detached at commit of `origin/main`",
-    )
-
-
-proc writeRoleGit*(root, role: string): seq[Finding] =
-  ## Set key `KEY_ROLE_GIT` of local config of git to role, where `findingsRoleGit` passes.
-  ##   Branches are each local branch of clone, as `for-each-ref` lists them.
-  ##   Refusal writes nothing, and git that fails raises, so verb never reports key it did not set.
-  let branches = fieldsGit(root, ["for-each-ref", "--format=%(refname:short)%00", "refs/heads"])
-    .mapIt(it.strip).filterIt(it.len > 0)
-  result = findingsRoleGit(role, branches)
-  if result.len == 0: discard fieldsGit(root, ["config", "--local", KEY_ROLE_GIT, role])
-
-
-proc findingsRefresh*(root, branch: string; turn: Turn; is_coordinator = false): seq[Finding] =
+proc findingsRefresh*(root, branch: string; turn: Turn): seq[Finding] =
   ## Report each file that turn of skill `refresh` reads in no copy whole, as `stop` calls it.
   ##   Git and files are read only where skill loaded since last message of Architect.
   if SKILL_REFRESH notin turn.skills: return
-  let names = namesRefresh(branch, root.isDetachedMain, is_coordinator)
+  let names = namesRefresh(branch, root.isDetachedMain)
   checkRefresh(turn.reads, copiesRefresh(root, names), names)
 
 
@@ -4106,7 +4066,6 @@ func contextStart*(
   lags: openArray[string] = [];
   rates: openArray[string] = [];
   is_detached_main = false;
-  is_coordinator = false;
 ): string =
   ## Compose text `start` adds to context.
   ##   Text gives role, read order, grammar warning and drift.
@@ -4131,17 +4090,17 @@ func contextStart*(
   ##     Delegate reads its headings, then each section work touches, and Open questions
   ##         (GUIDE.md).
   ##       Line each heading opens on lets it read that section alone.
-  ##   Key of role that names coordinator gives its role, its read order and read of its queue
+  ##   Branch `coordinator` gives role of coordinator, its read order and read of its queue
   ##       (#1525).
   ##     Coordinator holds no record and carries no rule, so neither prints.
-  ##     Checkout detached at `main` with no key names verb that sets it.
   let
     parsed = parseBranchStart(branch, is_detached_main)
     path_record = pathRecord(branch, is_detached_main)
+    is_coordinator = branch == COORDINATOR
   var lines: seq[string]
   if is_coordinator:
-    lines.add "Role: " & COORDINATOR & ", from key `" & KEY_ROLE_GIT & "` of this clone " &
-      "(COORDINATOR.md, Hooks)."
+    lines.add "Role: " & COORDINATOR & ", on branch `" & COORDINATOR & "`, which takes no commit " &
+      "or push (COORDINATOR.md, Say which role you are)."
     lines.add ""
     lines.add "Read first, from `" & FILE_COORDINATOR & "`:"
     lines.add prompt.section(HEADING_READ).strip
@@ -4155,14 +4114,12 @@ func contextStart*(
     lines.add "Role: " & parsed.get.nameRole & ", on checkout detached at commit of `main`, as " &
       "root curator keeps it (CURATOR.md, Branch and commits); delegate whose opening prompt " &
       "names other role follows that prompt."
-    lines.add "Coordinator sets its role for hooks first: `" & COMMAND_ROLE &
-      "` (COORDINATOR.md, Hooks)."
   elif branch.parseBranch.isNone:
     lines.add "Role: " & parsed.get.nameRole & ", on rest branch `" & branch & "`, which takes " &
       "no work; leave it before first work: `" & branch.stepLeave & "` (`/merged`)."
   else:
     lines.add "Role: " & parsed.get.nameRole & ", on branch `" & branch & "`."
-  if parsed.isSome and not is_coordinator:
+  if parsed.isSome:
     lines.add ""
     lines.add "Read first, from `" & pathPrompt(branch, is_detached_main) & "`:"
     lines.add prompt.section(HEADING_READ).strip
@@ -4178,7 +4135,7 @@ func contextStart*(
     for line in rates: lines.add "  " & line
   lines.add "Turn that pushed or posted ends with `" & HEADING_SIGNOFF & "` once done, " &
     "blocked or waiting, else with line `" & LABEL_WORKING & "` (GUIDE.md, Output contract)."
-  if record.len > 0 and path_record.len > 0 and not is_coordinator:
+  if record.len > 0 and path_record.len > 0:
     lines.add ""
     lines.add "Record `" & path_record & "`: read each section that your work touches, and " &
       "Open questions, from line where its heading opens (GUIDE.md, How to build on a project)."
@@ -4702,7 +4659,6 @@ func findingsStop(
   turn: Turn;
   branch: string;
   kinds, subjects, terms: openArray[string];
-  is_coordinator: bool;
   bodies: openArray[string],
 ): tuple[unclosed, logged: seq[Finding]] =
   ## Split findings of closing message of turn: missing close blocks, and text goes to log (#1300).
@@ -4712,7 +4668,9 @@ func findingsStop(
   ##   Coordinator sign-off takes form of its own, logged, and never shape of delegate (#1525).
   ##     Its updates, cards, groups, posts and relays of turn take log too, as `#1525D17 a` rules.
   ##   Picture sent that no read viewed takes log for each role (`#1525D15 a`).
-  let is_writing = turn.calls.isTurnWriting
+  let
+    is_writing = turn.calls.isTurnWriting
+    is_coordinator = branch == COORDINATOR
   result.unclosed = checkEndTurnUnclosed(turn.text, is_writing)
   result.logged = checkNumbersBare(turn.text) & checkReferencesBare(turn.text) &
     checkLinksReference(turn.text)
@@ -4741,19 +4699,19 @@ proc verdictStop*(
   branch, path, at: string;
   kinds, subjects, terms: openArray[string];
   is_reply: bool;
-  unread_whole: openArray[Finding] = [];
-  is_coordinator = false,
+  unread_whole: openArray[Finding] = [],
 ): string =
   ## Keep findings of text of closing message of turn in log at path.
   ##   Then render why `stop` blocks turn; empty where it blocks not.
   ##   Reply to refusal logs its own findings, so next turn names reply as last message.
   ##   Such reply blocks nothing, so blocked turn cannot loop (`stop_hook_active`).
   ##   Empty path logs nothing, and failed write blocks no turn.
-  ##   Key of role names coordinator, whose sign-off holds no role line (#1525).
-  let (unclosed, logged) = findingsStop(
-    turn, branch, kinds, subjects, terms, is_coordinator,
-    if is_coordinator: turn.calls.bodiesPosted else: @[],
-  )
+  ##   Branch `coordinator` names coordinator, whose sign-off holds no role line (#1525).
+  let
+    is_coordinator = branch == COORDINATOR
+    (unclosed, logged) = findingsStop(
+      turn, branch, kinds, subjects, terms, if is_coordinator: turn.calls.bodiesPosted else: @[]
+    )
   if path.len > 0:
     try: logFindings(path, logged, at)
     except CatchableError: discard

@@ -132,7 +132,6 @@ Verbs:
   figures        figures of each log of claims, by marker, then by fields named as `kind,effort`
   roll           roll rows of log of branch that can change no more into its prior; keys named stay
   hook           answer one hook event named as argument, from its JSON or refs on stdin
-  role           set role of clone that hooks read, `coordinator` alone, where no branch names one
   test           fetch deps, then testament over tests/t*.nim, on project's own pin
   drive          fetch deps, project's own `drive` verb on its own pin, then judge its font faces
   head           fetch deps, then project's own `head` verb, on project's own pin
@@ -322,12 +321,11 @@ proc runHook(root, event, input: string): int =
   ##       I.e. env `BASE`, else `origin/main`.
   ##   `agent` refuses call of subagent that no block serves, before it runs (#1501).
   ##     Unread transcript passes call, since `stop` still holds it after it ran.
-  ##   Key of role of clone names coordinator, which holds no branch (`readRoleGit`, #1525).
+  ##   Branch `coordinator` of root names coordinator (#1525, row 27 of its corrections).
   ##     Each hook then holds act that coordinator does not do, and refuses no other role for it.
-  ##     `edit` reads no key, since no rule of coordinator binds what it returns.
   let
     branch_root = root.branch
-    is_coordinator = event != "edit" and root.readRoleGit == COORDINATOR  # `edit` reads no role.
+    is_coordinator = branch_root == COORDINATOR
   case event
   of "path", "bash", "body", "edit", "stop", "agent", "send":
     let
@@ -359,7 +357,7 @@ proc runHook(root, event, input: string): int =
       # Post through `gh api` speaks for delegate, so role line reads root's branch, as `body` does.
       #   Coordinator posts as itself, and opens, merges, closes and relabels nothing it may not.
       #   Its posts of `gh issue` and `gh pr` take rules of post too.
-      found.add checkPosts(branch_root, command, directory, terms, is_coordinator)
+      found.add checkPosts(branch_root, command, directory, terms)
       if is_coordinator: found.add checkPostsCoordinator(command, directory, terms)
       refuse(found, 2)
     of "agent":
@@ -388,7 +386,6 @@ proc runHook(root, event, input: string): int =
           data{"tool_input", "labels"}.getElems.mapIt(it.getStr),
           data{"tool_input", "method"}.getStr == "create",
           termsBranch(root, branch_root),
-          is_coordinator,
         )
       refuse(found, 2)
     of "edit":
@@ -446,8 +443,7 @@ proc runHook(root, event, input: string): int =
           subjects,
           terms,
           is_reply,
-          if is_reply: @[] else: findingsRefresh(root, branch_root, turn, is_coordinator),
-          is_coordinator,
+          if is_reply: @[] else: findingsRefresh(root, branch_root, turn),
         )
       # Rows of reflection reach log of claims only at stop that passes (`logStop`, #1380).
       #   Reply to refusal passes, and reads refused turn too, so reflection written again stands.
@@ -510,7 +506,6 @@ proc runHook(root, event, input: string): int =
     #   Log of conversation gives findings and kinds after compaction too (#1300).
     #     It does so since summary can drop them.
     #   Harness without hooks sends no input, so reads none.
-    #   Key of role names coordinator, whose file of role is read in place of one of branch.
     let
       is_detached_main = root.isDetachedMain
       record = pathRecord(branch_root, is_detached_main)
@@ -519,7 +514,7 @@ proc runHook(root, event, input: string): int =
         except JsonParsingError, ValueError: ""
     echo contextStart(
       branch_root,
-      readPrompt(root, branch_root, is_detached_main, is_coordinator),
+      readPrompt(root, branch_root, is_detached_main),
       readFile(root / "CONTRIBUTOR.md"),
       "## Carry the unchecked list in the open",
       if record.len > 0 and fileExists(root / record): readFile(root / record) else: "",
@@ -527,12 +522,13 @@ proc runHook(root, event, input: string): int =
       notices,
       rates,
       is_detached_main,
-      is_coordinator,
     )
     if reminders.len > 0: echo reminders
     0
   of "push":
-    if is_coordinator: return refuse(checkHookGitCoordinator("push"), 1)
+    # Branch `coordinator` takes no push, and refusal names `/refresh` (row 27 of #1525).
+    #   Each other branch takes check of mark and of rows that wait, below.
+    if is_coordinator: return refuse(findingsCommitBranch(branch_root), 1)
     let
       mark = root.fileMark
       recorded = if fileExists(mark): readFile(mark) else: ""
@@ -547,11 +543,11 @@ proc runHook(root, event, input: string): int =
     found.add checkWaitingPush((if fileExists(waiting): readFile(waiting) else: ""), waiting, input)
     refuse(found, 1)
   of "msg":
-    if is_coordinator: return refuse(checkHookGitCoordinator("commit"), 1)
     let
       earlier = subjects(root, getEnv("BASE", "origin/" & MAIN))
       staged = fieldsGit(root, ["diff", "--cached", "-z", "--name-only"])
     # Branch of commit is one rebase rewrites where head is detached for reword (#1253).
+    #   Branch `coordinator` takes refusal that names `/refresh` there (`findingsCommitBranch`).
     refuse(checkMessage(root.branchCommitting, input, earlier, staged), 1)
   else:
     stderr.write "koch hook: unknown event `" & event & "`.\n"
@@ -793,15 +789,6 @@ proc run(options: Options): int =
     #     Exit 1 refuses git hook.
     if not options.isReadAll({Root}, has_project = true): return options.refused
     return runHook(options.root, options.project, stdin.readAll)
-  of "role":
-    # Key names role of clone that no branch names, as coordinator's (COORDINATOR.md, Hooks).
-    #   Refusal writes nothing, and prints each finding as any check does.
-    if not options.isReadAll({Root}, has_project = true) or options.project.len == 0:
-      return options.refused
-    found = writeRoleGit(options.root, options.project)
-    if found.len == 0:
-      echo "Role `" & options.project & "` set in key `" & KEY_ROLE_GIT & "`, which hooks read."
-      return 0
   of "test":
     if not options.isReadAll({Root, Base, All, Recent, FormFinding}, has_project = true):
       return options.refused
