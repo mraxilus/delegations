@@ -4069,14 +4069,93 @@ proc paragraphsMerged(target: JsObject, added: seq[JsObject], ats, removed: seq[
   target.sentences = sentences
 
 
+func isSameWord(a: Word, base_a: int, b: Word, base_b: int): bool
+
+
+func indices[T](items: openArray[T], unit: Unit): Slice[int] =
+  ## le stuna'u be ro cmima pe `items` poi cfari bu'u pa valsi pe le pagbu `unit` to `units` toi
+  ##   .i ro linji .e ro stuzi .e ro brivla pe `converted` cu se porsi ta'i le pamoi valsi be vo'a
+  ##   .i no linji cu pagbu re pagbu
+  ##   .i se ki'u bo ro cmima pe pa pagbu cu cfari bu'u pa valsi be ri
+  if unit.last < unit.first: return 0 ..< 0
+  let first = items.lowerBound(unit.first, (item, at) => cmp(item.first, at))
+  first ..< items.lowerBound(unit.last + 1, (item, at) => cmp(item.first, at))
+
+
+func isSameBar(a: BarView, word_a, bar_a: int, b: BarView, word_b, bar_b: int): bool =
+  ## jdice lo du'u re linji cu mintu va'o le pamoi valsi .e le pamoi linji be le pagbu be ri
+  a.category == b.category and a.height == b.height and a.depth == b.depth and
+      a.rule == b.rule and a.first - word_a == b.first - word_b and
+      a.last - word_a == b.last - word_b and (a.parent < 0) == (b.parent < 0) and
+      (a.parent < 0 or a.parent - bar_a == b.parent - bar_b)
+
+
+func isSamePlace(a: PlaceView, word_a: int, b: PlaceView, word_b: int): bool =
+  ## jdice lo du'u re stuzi cu mintu va'o le pamoi valsi be le pagbu be ri
+  a.first - word_a == b.first - word_b and a.last - word_a == b.last - word_b and
+      a.head - word_a == b.head - word_b and a.unit_first - word_a == b.unit_first - word_b and
+      a.unit_last - word_a == b.unit_last - word_b and a.place == b.place and
+      a.position == b.position and a.basis == b.basis and a.name == b.name
+
+
+func isSameConverted(a: ConvertedView, word_a: int, b: ConvertedView, word_b: int): bool =
+  ## jdice lo du'u re brivla pe `converted` cu mintu va'o le pamoi valsi be le pagbu be ri
+  a.first - word_a == b.first - word_b and a.head - word_a == b.head - word_b and
+      a.conversions == b.conversions
+
+
+func isDrawnSame(was: Model, unit_was: Unit, is_last_was: bool, model: Model, unit: Unit,
+    is_last: bool): bool =
+  ## jdice lo du'u le pixra be le pagbu `unit_was` pe `was` cu du le pixra be `unit` pe `model`
+  ##     to `paragraphsShown` .e `#1489` toi
+  ##   .i re pagbu cu ponse le mintu stuzi .e le mintu valsi .e le mintu linji .e le mintu stuzi be
+  ##       lo nu le gerna cu sisti
+  ##   .i ji'a re pagbu cu ponse le mintu stuzi be lo sumti .e le mintu brivla pe `converted`
+  ##   .i ro stuna'u cu se jdice va'o le pamoi valsi .e le pamoi linji be le pagbu
+  ##   .i se ki'u bo ti tcidu ro da poi `columns` .e `labeledRoot` cu tcidu ke'a
+  ##   .i ki'u bo le selci'a be ro linji be re pagbu cu mintu
+  if unit.s != unit_was.s or unit.e != unit_was.e or is_last != is_last_was or
+      was.is_placed != model.is_placed or
+      unit.last - unit.first != unit_was.last - unit_was.first: return false
+  let (near_was, near) = (was.stopNear(unit.s), model.stopNear(unit.s))
+  if (near_was < 0) != (near < 0): return false
+  if near >= 0 and (was.stops[near_was].at != model.stops[near].at or
+      was.stops[near_was].is_open != model.stops[near].is_open or
+      was.stops[near_was].opened != model.stops[near].opened): return false
+  if unit.last < unit.first: return true
+  for r in 0 .. unit.last - unit.first:
+    if not isSameWord(was.words[unit_was.first + r], unit.s, model.words[unit.first + r],
+        unit.s): return false
+  let (bars_was, bars) = (was.bars.indices(unit_was), model.bars.indices(unit))
+  if bars.len != bars_was.len: return false
+  for r in 0 ..< bars.len:
+    if not isSameBar(was.bars[bars_was.a + r], unit_was.first, bars_was.a, model.bars[bars.a + r],
+        unit.first, bars.a): return false
+  let (places_was, places) = (was.places.indices(unit_was), model.places.indices(unit))
+  if places.len != places_was.len: return false
+  for r in 0 ..< places.len:
+    if not isSamePlace(was.places[places_was.a + r], unit_was.first, model.places[places.a + r],
+        unit.first): return false
+  let (converted_was, converted) = (was.converted.indices(unit_was),
+      model.converted.indices(unit))
+  if converted.len != converted_was.len: return false
+  for r in 0 ..< converted.len:
+    if not isSameConverted(was.converted[converted_was.a + r], unit_was.first,
+        model.converted[converted.a + r], unit.first): return false
+  true
+
+
 proc paragraphsShown(
-    view: View, units_old: seq[Unit], added: seq[JsObject], ats, removed: seq[Counts]
+    view: View, units_old: seq[Unit], added: seq[JsObject], ats, removed: seq[Counts],
+    lists_old: JsObject
 ): bool =
   ## basti ro pagbu pe ro ju'agri pe `added` ne'i le pixra gi'e dunda `true` to `#1457D4 a` toi
   ##   .i `view.model` cu vasru ro ju'agri pe `added`
   ##   .i `units_old` cu pagbu le pu se tcidu
   ##   .i ro pagbu pe pa ju'agri pe `added` cu se basti ro cnino pagbu be ri
   ##   .i pa cnino pagbu poi mintu le stuzi be pa pu pagbu cu jgari le pu pixra to `staled` toi
+  ##   .i ku'i pa cnino pagbu poi le pixra be ke'a cu du le pu pixra cu stali le pu pixra gi'e se
+  ##       pixra no roi to `isDrawnSame` toi
   ##   .i pa cnino pagbu poi se viska gi'e basti pa pu pixra cu se pixra ca le ca pixra
   ##   .i ro drata cnino pagbu cu na se pixra
   ##   .i ro linji .e ro cmene pe ro pagbu poi se basti cu se vimcu
@@ -4104,6 +4183,8 @@ proc paragraphsShown(
           key.get.index.moved(ats_words, removed_words, sizes_words)
         else: key.get.index.moved(ats_bars, removed_bars, sizes_bars)
       key = if index < 0: none(Key) else: some(Key(is_word: key.get.is_word, index: index))
+  template model_old: Model = lists_old.to(Model)
+    ## le se tcidu pe le pu pixra pu lo nu `paragraphsMerged` cu basti ro ju'agri pe `added`
   let
     units = view.model.units
     spans = added.mapIt((it.s.to(int), it.e.to(int)))
@@ -4174,7 +4255,12 @@ proc paragraphsShown(
   # ro liste pe ro pagbu cu se cnino ta'i le stuna'u pe `units`
   #   .i ro pagbu poi muvdu cu ponse le cnino stuna'u be vo'a pu lo nu fendi lo girzu
   #   .i ki'u bo `unitsChunk` cu tcidu le cnino stuna'u ca lo nu `chunkSplit` cu fendi pa girzu
-  let elements_old = view.elements
+  let
+    elements_old = view.elements
+    (is_loaded_old, is_built_old) = (view.is_loaded, view.is_built)
+    (rows_open_old, is_pending_old) = (view.rows_open, view.is_unit_pending)
+    is_texts_old = view.texts.rest.len == bars_old and view.texts.chosen.len == bars_old and
+        view.texts.places.len == bars_old and view.texts.spellings.len == bars_old
   var
     elements = newSeq[JsObject](units.len)
     heights = newSeq[float](units.len)
@@ -4212,7 +4298,7 @@ proc paragraphsShown(
   #   .i ro drata cnino pagbu cu zvati ba le pagbu poi lidne ke'a
   #   .i ku'i le pamoi cu zvati pu le pamoi be lo pu pagbu
   #   .i ba bo `unitsLoaded` cu pixra ro pagbu poi jibni le se viska
-  var (is_kept, placed) = (newSeq[bool](units_old.len), newSeq[int]())
+  var (is_kept, placed, pairs) = (newSeq[bool](units_old.len), newSeq[int](), newSeq[(int, int)]())
   for k in 0..<spans.len:
     let olds = lut_units_old_by_paragraph[k]
     var (before, at) = (JsObject(nil), 0)
@@ -4220,9 +4306,14 @@ proc paragraphsShown(
       while at < olds.len and units_old[olds[at]].s < units[j].s: inc at
       if at < olds.len and is_drawn_old[olds[at]] and units_old[olds[at]].s == units[j].s and
           units_old[olds[at]].e == units[j].e:
-        is_kept[olds[at]] = true
-        view.heights[j] = lut_height_by_old[olds[at]]
-        view.staled(j, elements_old[olds[at]])
+        let i = olds[at]
+        is_kept[i] = true
+        view.heights[j] = lut_height_by_old[i]
+        if is_loaded_old[i] and is_texts_old and model_old.isDrawnSame(units_old[i],
+            i == units_old.high, view.model, units[j], j == units.high):
+          view.elements[j] = elements_old[i]
+          pairs.add (i, j)
+        else: view.staled(j, elements_old[i])
       else:
         view.elements[j] = view.placeheld(j)
         if olds.anyIt(is_drawn_old[it]): placed.add j
@@ -4260,6 +4351,39 @@ proc paragraphsShown(
       node.attribute("data-w", cstring($(node.attributeInt("data-w") + shift_words)))
     for node in view.elements[j].queryAll("[data-b]"):
       node.attribute("data-b", cstring($(node.attributeInt("data-b") + shift_bars)))
+
+  # ro pagbu poi stali le pixra cu ralte le selci'a .e le pagbu .e le cmene be ro linji be vo'a
+  #   .i ki'u bo ri ponse ro ri ba lo nu le liste pe ro linji pe ro ju'agri cu se basti
+  #   .i le linji pe le cmene be ro linji cu du li -1 va'o lo nu ri zvati no pagbu
+  var
+    lut_pair_by_old = newSeqWith(units_old.len, -1)
+    texts_kept = newSeq[seq[(cstring, cstring, cstring, Option[Spelling])]](pairs.len)
+    roots_kept = newSeq[seq[bool]](pairs.len)  # ro linji poi le tricu be ke'a cu se ciska
+    pieces_kept = newSeq[seq[seq[JsObject]]](pairs.len)
+    lines_kept = newSeq[seq[int]](pairs.len)
+    fills_kept = newSeq[seq[Fill]](pairs.len)
+    labels_kept = newSeq[seq[Label]](pairs.len)
+    is_placed_old = newSeq[bool](bars_old)
+    is_always_old = newSeq[bool](bars_old)
+  for bar in view.bars_placed:
+    if bar < bars_old: is_placed_old[bar] = true
+  for bar in view.always:
+    if bar < bars_old: is_always_old[bar] = true
+  for n, (i, j) in pairs:
+    lut_pair_by_old[i] = n
+    for bar in model_old.bars.indices(units_old[i]):
+      texts_kept[n].add (view.texts.rest[bar], view.texts.chosen[bar], view.texts.places[bar],
+          view.texts.spellings[bar])
+      roots_kept[n].add(view.is_rooted.len == bars_old and view.is_rooted[bar])
+      pieces_kept[n].add(if view.pieces.len == bars_old: view.pieces[bar] else: newSeq[JsObject]())
+      lines_kept[n].add(if view.lut_unit_by_bar.len == bars_old and view.lut_unit_by_bar[bar] == i:
+          view.lut_line_by_bar[bar] else: -1)
+  for fill in view.fills:
+    if lut_pair_by_old[fill.unit] >= 0: fills_kept[lut_pair_by_old[fill.unit]].add fill
+  for label in view.labels:
+    if lut_pair_by_old[label.unit] >= 0: labels_kept[lut_pair_by_old[label.unit]].add label
+  view.fills.keepItIf(lut_pair_by_old[it.unit] < 0)
+  view.labels.keepItIf(lut_pair_by_old[it.unit] < 0)
 
   # ro stuna'u be lo linji .e lo pagbu pe le pixra cu se muvdu
   #   .i ro liste pe ro linji cu se basti lo kunti cmima bu'u le linji pe ro ju'agri pe `added`
@@ -4307,6 +4431,51 @@ proc paragraphsShown(
     label.unit = lut_new_by_old[label.unit]
     label.key = $label.bar & ":" & $label.unit & ":" & $label.line
     view.lut_labels_by_bar.mgetOrPut(label.bar, @[]).add label
+
+  # pa pagbu poi le pixra be ke'a cu du le pu pixra cu stali le pu pixra to `isDrawnSame` toi
+  #   .i ri ponse lo cnino stuna'u be ro valsi .e ro linji be vo'a gi'e se pixra no roi
+  #   .i le selci'a be ro linji be ri cu se fukpi gi'e se zbasu no roi
+  for n, (i, j) in pairs:
+    let
+      element = view.elements[j]
+      bars = view.model.bars.indices(units[j])
+      (shift_word, shift_bar) = (units[j].first - units_old[i].first,
+          bars.a - model_old.bars.indices(units_old[i]).a)
+    if shift_word != 0:
+      for node in element.queryAll("[data-w]"):
+        node.attribute("data-w", cstring($(node.attributeInt("data-w") + shift_word)))
+    if shift_bar != 0:
+      for node in element.queryAll("[data-b]"):
+        node.attribute("data-b", cstring($(node.attributeInt("data-b") + shift_bar)))
+    if i != j: element.attribute("data-u", cstring($j))
+    (view.is_loaded[j], view.is_built[j], view.rows_open[j]) = (true, is_built_old[i],
+        rows_open_old[i])
+    if view.is_unit_pending.len == units.len and is_pending_old.len == units_old.len:
+      view.is_unit_pending[j] = is_pending_old[i]
+    for r in 0 ..< bars.len:
+      let bar = bars.a + r
+      var spelling = texts_kept[n][r][3]
+      if spelling.isSome and shift_bar != 0:
+        for k in 0..<spelling.get.names.len:
+          if spelling.get.names[k][1].isSome:
+            spelling.get.names[k][1] = some(spelling.get.names[k][1].get + shift_bar)
+      (view.texts.rest[bar], view.texts.chosen[bar], view.texts.places[bar]) =
+          (texts_kept[n][r][0], texts_kept[n][r][1], texts_kept[n][r][2])
+      view.texts.spellings[bar] = spelling
+      if view.is_rooted.len == view.model.bars.len: view.is_rooted[bar] = roots_kept[n][r]
+      if is_always_old[bar - shift_bar]: view.always.add bar
+      if view.pieces.len == view.model.bars.len: view.pieces[bar] = pieces_kept[n][r]
+      if is_placed_old[bar - shift_bar]: view.bars_placed.add bar
+      if lines_kept[n][r] >= 0 and view.lut_unit_by_bar.len == view.model.bars.len:
+        (view.lut_unit_by_bar[bar], view.lut_line_by_bar[bar]) = (j, lines_kept[n][r])
+    for fill in fills_kept[n]:
+      (fill.bar, fill.unit) = (fill.bar + shift_bar, j)
+      view.fills.add fill
+    for label in labels_kept[n]:
+      (label.bar, label.unit) = (label.bar + shift_bar, j)
+      label.key = $label.bar & ":" & $label.unit & ":" & $label.line
+      view.labels.add label
+      view.lut_labels_by_bar.mgetOrPut(label.bar, @[]).add label
   keyMoved(view.clicked)
   keyMoved(view.hovered)
   keyMoved(view.key_named)
@@ -5544,7 +5713,7 @@ proc jobShown(added: seq[JsObject], waiting: int) =
     shown.add paragraph
     ats.add blocks.get.ats[k]
     removed.add blocks.get.removed[k]
-  let (units_old, nif) = (view.units, nifJoined())
+  let (units_old, nif, lists_old) = (view.units, nifJoined(), view.model.toJs.cloned)
   for model in [CURRENT.toJs, view.model.toJs]:
     if shown.len > 0: model.paragraphsMerged(shown, ats, removed)
     model.waiting = waiting
@@ -5567,7 +5736,7 @@ proc jobShown(added: seq[JsObject], waiting: int) =
   if shown.len == 0:
     CURRENT.drawnAround(none((int, int, bool)))
     structured()
-  elif view.paragraphsShown(units_old, shown, ats, removed):
+  elif view.paragraphsShown(units_old, shown, ats, removed, lists_old):
     CURRENT.drawnAround(none((int, int, bool)))
   else: drawn(CURRENT, selectionOffsets())
   caretHeld(top)
