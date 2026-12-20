@@ -798,102 +798,208 @@ proc checkPathEditMoved*(
   except IOError, OSError: discard  # Base git lacks, or read failed: refusal stays.
 
 
+func readHeredoc(command: string; first: int): tuple[delimiter: string, is_tabbed: bool, next: int] =
+  ## Read delimiter of heredoc whose `<<` closes before `first`, quotes dropped.
+  ##   `<<-` strips leading tabs of its lines.
+  var i = first
+  result.is_tabbed = i < command.len and command[i] == '-'
+  if result.is_tabbed: inc i
+  while i < command.len and command[i] in {' ', '\t'}: inc i
+  while i < command.len and command[i] notin Whitespace + {';', '&', '|', '(', ')', '<', '>'}:
+    if command[i] notin {'\'', '"', '\\'}: result.delimiter.add command[i]
+    inc i
+  result.next = i
+
+
+func skipHeredocs(
+    command: string; newline: int; heredocs: openArray[tuple[delimiter: string, is_tabbed: bool]]
+): tuple[bodies: seq[string], last: int] =
+  ## Read body of each heredoc opened on line that `newline` closes, through its delimiter line.
+  ##   Last is index of newline closing last delimiter line.
+  var i = newline
+  for heredoc in heredocs:
+    var body = ""
+    while i < command.len:
+      let
+        stop = command.find('\n', i + 1)
+        last = if stop < 0: command.len else: stop
+        line = command[i + 1 ..< last]
+        bare = if heredoc.is_tabbed: line.strip(trailing = false, chars = {'\t'}) else: line
+      i = last
+      if heredoc.delimiter == bare: break
+      body.add bare & "\n"
+    result.bodies.add body
+  result.last = i
+
+
+func endSubstitution(command: string; first: int): int =
+  ## Find index of `)` closing substitution whose text opens at `first`, after its `$(`.
+  ##   Quotes, nested substitution and heredoc bodies are skipped, so `)` or quote in them closes
+  ##       nothing.
+  ##   Last index where nothing closes it.
+  var
+    depth = 1
+    heredocs: seq[tuple[delimiter: string, is_tabbed: bool]]
+    i = first
+  while i < command.len:
+    let c = command[i]
+    if c == '\\':
+      inc i
+    elif c == '\'':
+      let stop = command.find('\'', i + 1)
+      i = if stop < 0: command.high else: stop
+    elif c == '"':
+      inc i
+      while i < command.len and command[i] != '"':
+        if command[i] == '\\': inc i
+        elif command.continuesWith("$(", i): i = command.endSubstitution(i + 2)
+        inc i
+    elif command.continuesWith("<<<", i):
+      i += 2
+    elif command.continuesWith("<<", i):
+      let heredoc = command.readHeredoc(i + 2)
+      heredocs.add (delimiter: heredoc.delimiter, is_tabbed: heredoc.is_tabbed)
+      i = heredoc.next
+      continue
+    elif c == '\n':
+      i = command.skipHeredocs(i, heredocs).last
+      heredocs = @[]
+    elif c == '(':
+      inc depth
+    elif c == ')':
+      dec depth
+      if depth == 0: return i
+    inc i
+  command.high
+
+
 func wordsShell(command: string): seq[seq[Word]] =
   ## Read words of each command of shell text, quotes honoured, as shell splits them.
   ##   Operator or newline ends command only outside quotes, so quoted body spanning lines stays
   ##       one word.
-  ##     Single quotes keep each character.
+  ##     Single quotes keep each character; `$'` quotes take backslash escapes.
   ##     Double quotes and bare text expand `$` and backtick, and backslash escapes.
-  ##   Heredoc text is skipped, so apostrophe in it opens no quote.
-  ##     Where word of `SHELLS` stands on line opening it, body reads as `sh -c` command of its own.
+  ##   Text that shell runs reads as `sh -c` command of its own, after command holding it.
+  ##     Backtick span and `$(` span inside double quotes run always.
+  ##       Each `$(` span closes at its own `)`, past quotes and heredocs inside it.
+  ##     Here-string and heredoc body run where word of `SHELLS` stands in command or on line.
   ##       Cost: body that script, not shell, reads, as `bash x.sh <<EOF`, reads as script too.
+  ##   Heredoc text no shell reads is skipped, so apostrophe in it opens no quote.
   ##   `#` opening word comments out rest of line.
   ##   Kept whole past sixty lines: one pass over characters, where each branch is one state of
   ##       quoting.
   ##     Split would hide which state each character is read in.
   ##   Cost: subshell and substitution outside quotes read as commands of their own.
   ##     Shift `<<` reads as heredoc, and redirection as word.
+  ##   Cost: text piped into shell, as `echo 'git push' | sh`, or named by variable, as `$G push`,
+  ##       runs unread.
   var
     words: seq[Word]
     word: Word
     is_open = false  # Word begun, though empty quotes leave it empty.
-    quote = '\0'  # Quote character open; NUL outside quotes.
+    quote = '\0'  # Quote character open; NUL outside quotes, `$` inside `$'`.
     heredocs: seq[tuple[delimiter: string, is_tabbed: bool]]  # Bodies skipped at next newline.
-    line_first = 0  # First command of line, whose heredocs shell may read.
+    scripts: seq[string]  # Substitutions of command, run whatever runs them.
+    strings_here: seq[string]  # Here-strings of command, run where shell reads them.
+    is_here_next = false  # Next word closed is here-string.
+    is_shell_line = false  # Word of `SHELLS` stands on line, so its heredocs run.
     i = 0
 
+  template script(source: string) =
+    result.add @[Word(text: "sh"), Word(text: "-c"), Word(text: source)]
+
   template close() =
-    if is_open: words.add word
+    if is_open:
+      words.add word
+      if is_here_next: strings_here.add word.text
+      is_here_next = false
     (word, is_open) = (Word(), false)
 
   template finish() =
     close()
+    let is_shell = words.anyIt(it.text.lastPathPart in SHELLS)
+    is_shell_line = is_shell_line or is_shell
     if words.len > 0: result.add words
-    words = @[]
+    for text in scripts: script(text)
+    if is_shell:
+      for text in strings_here: script(text)
+    (words, scripts, strings_here) = (newSeq[Word](), newSeq[string](), newSeq[string]())
+
+  template backtick() =
+    # Read span of backticks as script, and keep it in word.
+    let stop = block:
+      var k = i + 1
+      while k < command.len and command[k] != '`':
+        if command[k] == '\\': inc k
+        inc k
+      min(k, command.high)
+    scripts.add command[i + 1 ..< stop]
+    word.text.add command[i .. stop]
+    (word.is_expanded, is_open, i) = (true, true, stop)
 
   while i < command.len:
     let c = command[i]
     if quote == '\'':
       if c == '\'': quote = '\0' else: word.text.add c
+    elif quote == '$':
+      if c == '\'': quote = '\0'
+      elif c == '\\' and i + 1 < command.len:
+        inc i
+        word.text.add command[i]
+      else: word.text.add c
     elif quote == '"':
       if c == '"': quote = '\0'
       elif c == '\\' and i + 1 < command.len and command[i + 1] in {'$', '`', '"', '\\', '\n'}:
         inc i
         if command[i] != '\n': word.text.add command[i]
+      elif command.continuesWith("$(", i):
+        let stop = command.endSubstitution(i + 2)
+        scripts.add command[i + 2 ..< stop]
+        word.text.add command[i .. stop]
+        (word.is_expanded, i) = (true, stop)
+      elif c == '`':
+        backtick()
       else:
-        if c in {'$', '`'}: word.is_expanded = true
+        if c == '$': word.is_expanded = true
         word.text.add c
     elif c == '\\' and i + 1 < command.len:
       inc i
       if command[i] != '\n':
         word.text.add command[i]
         is_open = true
+    elif c == '$' and command.continuesWith("$'", i):
+      (quote, is_open) = ('$', true)
+      inc i
     elif c in {'\'', '"'}:
       quote = c
       is_open = true
+    elif c == '`':
+      backtick()
     elif c == '#' and not is_open:
       while i + 1 < command.len and command[i + 1] != '\n': inc i
     elif command.continuesWith("<<<", i):
       close()  # Here-string: word follows, and no heredoc opens.
+      is_here_next = true
       i += 3
       continue
     elif command.continuesWith("<<", i):
-      # Read delimiter, quotes dropped; `<<-` strips leading tabs of its lines.
       close()
-      i += 2
-      let is_tabbed = i < command.len and command[i] == '-'
-      if is_tabbed: inc i
-      while i < command.len and command[i] in {' ', '\t'}: inc i
-      var delimiter = ""
-      while i < command.len and command[i] notin Whitespace + {';', '&', '|', '(', ')', '<', '>'}:
-        if command[i] notin {'\'', '"', '\\'}: delimiter.add command[i]
-        inc i
-      heredocs.add (delimiter: delimiter, is_tabbed: is_tabbed)
+      let heredoc = command.readHeredoc(i + 2)
+      heredocs.add (delimiter: heredoc.delimiter, is_tabbed: heredoc.is_tabbed)
+      i = heredoc.next
       continue
     elif c == '\n':
-      # Skip each heredoc body opened on this line, through its delimiter line.
+      # Read each heredoc body opened on this line, as script where shell on line reads it.
       finish()
-      let is_shell_reading = result[line_first .. ^1].anyIt(
-        it.anyIt(it.text.lastPathPart in SHELLS)
-      )
-      for heredoc in heredocs:
-        var body = ""
-        while i < command.len:
-          let
-            stop = command.find('\n', i + 1)
-            last = if stop < 0: command.len else: stop
-            line = command[i + 1 ..< last]
-            bare = if heredoc.is_tabbed: line.strip(trailing = false, chars = {'\t'}) else: line
-          i = last
-          if heredoc.delimiter == bare: break
-          body.add bare & "\n"
-        if is_shell_reading: result.add @[Word(text: "sh"), Word(text: "-c"), Word(text: body)]
-      heredocs = @[]
-      line_first = result.len
+      let skipped = command.skipHeredocs(i, heredocs)
+      if is_shell_line:
+        for body in skipped.bodies: script(body)
+      heredocs.setLen 0
+      (i, is_shell_line) = (skipped.last, false)
     elif c in {';', '&', '|', '(', ')'}: finish()
     elif c in {' ', '\t', '\r'}: close()
     else:
-      if c in {'$', '`'}: word.is_expanded = true
+      if c == '$': word.is_expanded = true
       word.text.add c
       is_open = true
     inc i
