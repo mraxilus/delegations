@@ -19,6 +19,8 @@
 ##       chain. Piece names selections that draw it in `data-solid` and `data-dashed`.
 ##     It writes each card that then runs links of two sources along one line.
 ##       Eye reads them as one link (Architect, on #1481). Piece names its link in `data-link`.
+##     It writes each card that leaves card clicked before it selected, or that second click
+##       leaves selected. Selection holds one card alone (Architect, on #1544).
 ##     Card stays where reader clicked it, and draws its chain, own links solid (Architect, on
 ##       #1481).
 ##   Verdict on font faces is not here. Harness writes what each page draws, and font faces it
@@ -46,6 +48,9 @@
 ##     So part of its square stands open. Card marked stacking shows corner whose two pieces each
 ##     run half line past it. So both cover its square. Jogging card draws its corners as layers
 ##     draw them, so it raises jogging alone. Each must raise its fault at each width read.
+##     Card marked adding ticks checkbox out of group of radios, so card selected before it
+##       stays so. Card marked sticking takes no twin, so second click on it keeps it selected.
+##       Every other card takes twin, as Proposals page does (`layers.nim`).
 ##     Card marked none of these takes box `display: none`, as shell sets, and must raise nothing.
 ##     Control's expected findings are never page's failure. Expected finding absent is finding
 ##     instead, since read that misses it is blind. Finding control does not expect is one too.
@@ -65,6 +70,7 @@
 import std/[algorithm, json, options, os, sequtils, sets, strutils]
 
 import ../[guard, markdown]
+from ./layers import ID_PICK_NONE, STYLE_UNPICK
 from ./shell import VIEWS
 
 
@@ -91,6 +97,8 @@ type  # Define cards, boxes and cards of layers of control page.
     is_drifting*: bool  ## Tell whether selection shows arrowhead whose point stands off every card.
     is_notching*: bool  ## Tell whether selection shows corner whose square stands open in part.
     is_stacking*: bool  ## Tell whether selection shows corner whose square both its pieces cover.
+    is_adding*: bool  ## Tell whether card ticks box of its own, so card before it stays selected.
+    is_sticking*: bool  ## Tell whether card takes no twin, so second click keeps it selected.
 
 
 const  # Name control page, options page harness reads, and narrowest width it reads.
@@ -122,6 +130,9 @@ const  # Name control page, options page harness reads, and narrowest width it r
   TOP_HEADING = 10
     ## Set px under top of cards where heads of control stand: inside first card, over its edge.
   LENGTH_CORNER = 20  ## Set length of each piece of control's notching and stacking cards, in px.
+  HEIGHT_PICK = 36
+    ## Set height of each card of layers of control, in px: one line and padding, as shell sets.
+    ##   Twin of card takes it as height, and less it as top margin, so it stands over card.
 
 
 
@@ -155,6 +166,8 @@ func picks*(control: JsonNode): seq[PickControl] =
       is_drifting: pick{"is_drifting"}.getBool,
       is_notching: pick{"is_notching"}.getBool,
       is_stacking: pick{"is_stacking"}.getBool,
+      is_adding: pick{"is_adding"}.getBool,
+      is_sticking: pick{"is_sticking"}.getBool,
     )
 
 
@@ -175,6 +188,11 @@ func bodyControl*(
   ##     Drifting card has headed piece over first card, as shell draws it, point off every edge.
   ##     Notching card has corner of two pieces of one link, vertical half line under horizontal.
   ##     Stacking card has corner of two pieces of one link, each half line past other.
+  ##   Then boxes of cards, as Proposals page holds them: radios of one group, with one that clears.
+  ##     Twin label stands over each card, shown once card is selected, and checks that one.
+  ##     Adding card ticks checkbox of its own, out of group, and takes no twin. It stands last,
+  ##       since harness selects card before each card first, and it would stay selected.
+  ##     Sticking card takes no twin, so second click on it keeps it selected.
   for card in cards:
     let style = if card.is_crowded: " style=\"margin-top: 0 !important\"" else: ""
     result.add "<details class=\"card\" id=\"" & escapeHtml(card.id) & "\" open>" &
@@ -197,8 +215,14 @@ func bodyControl*(
       (id, picked) = (escapeHtml(pick.id), "body:has(#pick-" & pick.id & ":checked) .layers ")
       own = "<i class=\"segment h\" data-solid=\"" & id & "\""
     result.add "<label class=\"node\" id=\"" & id & "\" for=\"pick-" & id & "\" style=\"" &
-        "position: relative; height: auto\"><span class=\"name\"><b>P00</b> Control</span>" &
-        "</label>" & own & "></i>"
+        "position: relative; height: " & $HEIGHT_PICK & "px\"><span class=\"name\"><b>P00</b> " &
+        "Control</span></label>"
+    if not (pick.is_adding or pick.is_sticking):
+      result.add "<label class=\"node unpick\" for=\"" & ID_PICK_NONE & "\" data-pick=\"" & id &
+          "\" style=\"position: relative; height: " & $HEIGHT_PICK & "px; margin-top: -" &
+          $HEIGHT_PICK & "px\"></label>"
+      rules.add picked & ".unpick[data-pick=\"" & pick.id & "\"]{display:block}"
+    result.add own & "></i>"
     if pick.is_overlapping:
       for at, source in ["first", "second"]:
         result.add own & " data-link=\"" & source & " " & source & "-" & id &
@@ -245,16 +269,20 @@ func bodyControl*(
             "\"]::after{right:0}"  # Outranks head of shell, so head covers end of line.
     if not pick.is_hiding: rules.add picked & "[data-solid~=\"" & pick.id & "\"]{display:block}"
     if pick.is_straying: rules.add picked & "[data-solid~=\"stray\"]{display:block}"
-  result.add "<i class=\"segment h\" data-solid=\"stray\"></i></div><style>" & rules.join("") &
-      "</style>"
+  result.add "<i class=\"segment h\" data-solid=\"stray\"></i></div><style>" & STYLE_UNPICK &
+      rules.join("") & "</style>"
 
   # Stand each box where focus scrolls nothing, but scrolling card's far below its card.
+  #   Every box but adding one is radio of one group, as is box that clears it.
+  result.add "<input type=\"radio\" name=\"pick\" id=\"" & ID_PICK_NONE & "\" hidden>"
   for pick in picks:
-    let style =
-      if pick.is_scrolling: "position: absolute; top: " & $TOP_SCROLLING & "px; opacity: 0"
-      else: "display: none"
-    result.add "<input type=\"checkbox\" id=\"pick-" & escapeHtml(pick.id) & "\" style=\"" &
-        style & "\">"
+    let
+      style =
+        if pick.is_scrolling: "position: absolute; top: " & $TOP_SCROLLING & "px; opacity: 0"
+        else: "display: none"
+      typed = if pick.is_adding: "type=\"checkbox\"" else: "type=\"radio\" name=\"pick\""
+    result.add "<input " & typed & " id=\"pick-" & escapeHtml(pick.id) & "\" style=\"" & style &
+        "\">"
 
 
 func crowdedExpected*(cards: openArray[CardControl]): seq[string] =
@@ -285,6 +313,8 @@ func pickedExpected*(picks: openArray[PickControl]): seq[(string, string)] =
     if pick.is_drifting: result.add (element, "adrift")
     if pick.is_notching: result.add (element, "notched")
     if pick.is_stacking: result.add (element, "stacked")
+    if pick.is_adding: result.add (element, "others")
+    if pick.is_sticking: result.add (element, "stuck")
 
 
 func widthsPicked*(widths: openArray[int]): seq[int] =
@@ -437,6 +467,8 @@ func checkPicked*(
         "` joints"),
     ("stacked", "Selected card of layers covers square of joint with both its lines; got `",
         "` joints"),
+    ("others", "Click on card of layers leaves card before it selected; got `", "` cards"),
+    ("stuck", "Second click on selected card of layers keeps it selected; got `", "` cards"),
   ]
   var seen: HashSet[(string, string, int)]
   for page, entries in picked.pairs:
