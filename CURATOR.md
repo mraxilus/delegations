@@ -427,8 +427,8 @@ commit.
 `CONTRIBUTOR.md`, Say which role you are, binds you, and `GLOSSARY.md`, Role, holds the set
 of role strings. Your role is `curator` for the rules, the checks, the merge process and the
 root files. It is `curator/<project>` on a branch of one curator project. A finding carries
-the label of the project that it is about. The coordinator speaks as `coordinator`, which no
-branch names.
+the label of the project that it is about. The coordinator speaks as `coordinator`, which is
+also the name of the branch where it rests.
 
 To comment on a contributor's pull request, to give context or to answer a question, is a
 welcome second channel. It is not where a process request lives. A pull request closes and
