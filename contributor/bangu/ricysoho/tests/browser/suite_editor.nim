@@ -3971,6 +3971,54 @@ proc runSuite() {.async.} =
     ended "Space draws one unit in its own task, and each other unit keeps its old " &
         "drawing until its turn"
 
+  # pa kunti lerfu cu stali le pixra be ro drata pagbu poi le valsi .e le linji be ke'a na cenba
+  #     to `#1489` toi
+  #   .i ki'u bo le papri cu pixra le pagbu be le valsi po'o ca le kunti lerfu
+  #   .i ji'a le papri cu pixra no drata pagbu ba ri
+  #   .i ro pagbu poi stali cu mintu pa mulno pixra be le mintu selci'a
+  #   .i le pamoi mupli cu ponse pa ju'agri poi vasru so'i jufra
+  if is_refused:
+    report "  [SKIPPED] Space keeps drawing of each unit whose words and bars stay, and each " &
+        "kept unit reads as whole draw: page without worker draws whole read at once"
+  else:
+    block:
+      let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
+      drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))
+      await settled()
+      await loadsStilled()
+      editor.focused
+      let at_end = unitsCounted(current().text)
+      selected(at_end, at_end)
+      editor.inputted("insertText", " .i ")
+      await settled()
+      await loadsStilled()
+      for letter in WORD_TYPED: editor.inputted("insertText", cstring($letter))
+      for k in 0..<WAIT_MOST:
+        if k >= FRAMES_STILL and not isAsking(): break
+        await nextFrame()
+      let units_ahead = unitElements()
+      editor.inputted("insertText", " ")
+      await settled()
+      await loadsStilled()
+      let units_after = unitElements()
+      var kept = 0
+      for k in 0 ..< units_ahead.len - 1:
+        if k < units_after.len and units_after[k] == units_ahead[k]: inc kept
+      expectThat units_ahead.len > 2 and kept == units_ahead.len - 1, "space keeps element of " &
+          "each of `" & $(units_ahead.len - 1) & "` units before word, whose words and bars " &
+          "stay; got `" & $kept & "`"
+      let drawn_kept = unitsDrawn()
+      drawn(current(), none((int, int, bool)))
+      await settled()
+      await loadsStilled()
+      let drawn_whole = unitsDrawn()
+      expectThat unitsShared(drawn_kept, drawn_whole) > 2, "both draws draw units near view"
+      expectThat $unitsDiffering(drawn_kept, drawn_whole) == "", "each kept unit reads as " &
+          "whole draw of same text: " & $unitsDiffering(drawn_kept, drawn_whole)
+    await settled()
+    ended "Space keeps drawing of each unit whose words and bars stay, and each kept unit " &
+        "reads as whole draw"
+
   # pa stuna'u be pa valsi .a pa linji cu cuxna no javni pe `CSS` to `staled` .e `#1489` toi
   #   .i ki'u bo pa nu vimcu ro stuna'u be pa pu pixra cu cenba le tarmi be no dacti
   #   .i pa javni poi tcidu pa stuna'u cu cenba le tarmi be ro dacti poi vimcu ri
