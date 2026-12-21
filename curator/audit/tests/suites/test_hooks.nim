@@ -687,6 +687,7 @@ suite "Hooks":
       "git config --list", "git remote", "git remote -v", "git remote get-url origin",
       "git worktree list", "git stash list", "git reflog", "git reflog show HEAD",
       "git merge-tree --write-tree a b", "git show HEAD:koch.nim | head", "git ls-remote origin",
+      "git --git-dir .git log -1", "git diff --output-indicator-new=+ HEAD",
       "ls -la", "cd /x && git rev-parse HEAD",
     ]:
       check checkBashCoordinator(reading).len == 0
@@ -704,6 +705,9 @@ suite "Hooks":
       "git rm x", "git merge origin/main", "git rebase origin/main", "git pull", "git clean -fd",
       "git cherry-pick a", "git revert a", "git update-ref refs/heads/x HEAD", "git gc",
       "git apply p.diff", "git mv a b", "git notes add -m x", "ls && git checkout -- x",
+      "git log --output=README.md -1", "git diff --output README.md HEAD~1", "git show --outpu=x",
+      "git branch --edit-desc", "git branch --mov a b", "git tag --del v1", "git config --uns x",
+      "git fetch --refmap='+refs/heads/*:refs/heads/*' origin main",
     ]:
       let refused = checkBashCoordinator(writing)
       check refused.len == 1 and refused[0].rule == "koch.coordinator-act"
@@ -755,13 +759,28 @@ suite "Hooks":
       ("mcp__github__issue_write", %*{"method": "update", "labels": ["curator"]}),
       ("mcp__github__update_issue", %*{"issue_number": 5, "state": "CLOSED"}),
       ("mcp__github__update_pull_request", %*{"pullNumber": 5, "state": "closed"}),
+      ("mcp__github__update_pull_request", %*{"pullNumber": 5, "draft": true}),
+      ("mcp__github__update_pull_request", %*{"pullNumber": 5, "base": "x"}),
+      ("mcp__github__pull_request_review_write", %*{"method": "create", "event": "APPROVE"}),
+      ("mcp__github__pull_request_review_write", %*{"event": "request_changes"}),
+      ("mcp__github__enable_pr_auto_merge", %*{"pullNumber": 5}),
+      ("mcp__github__label_write", %*{"method": "delete", "name": "curator"}),
+      ("mcp__github__create_branch", %*{"branch": "x"}),
+      ("mcp__github__update_pull_request_branch", %*{"pullNumber": 5}),
+      ("mcp__github__actions_run_trigger", %*{"method": "run_workflow"}),
+      ("mcp__github__push_files", %*{"branch": "x"}),
+      ("mcp__github__tool_of_later_server", %*{}),  # closed list, so unknown write is refused
     ]:
       check checkToolCoordinator(tool, input).mapIt(it.rule) == @["koch.coordinator-act"]
     for (tool, input) in [
       (comment, %*{"body": opening}),
       ("mcp__github__issue_write", %*{"method": "create", "labels": ["curator"], "body": opening}),
       ("mcp__github__issue_write", %*{"method": "update", "state": "open"}),
-      ("mcp__github__update_pull_request", %*{"pullNumber": 5, "draft": true}),
+      ("mcp__github__sub_issue_write", %*{"method": "add"}),
+      ("mcp__github__pull_request_review_write", %*{"method": "create", "event": "COMMENT"}),
+      ("mcp__github__list_issues", %*{}), ("mcp__github__get_job_logs", %*{}),
+      ("mcp__github__search_code", %*{}), ("mcp__github__pull_request_read", %*{}),
+      ("mcp__github__actions_list", %*{}), ("mcp__github__actions_get", %*{}),
     ]:
       check checkToolCoordinator(tool, input).len == 0
 
@@ -812,6 +831,8 @@ suite "Hooks":
       "gh pr review 5 --approve", "gh label delete curator --yes", "gh issue delete 12",
       "gh issue transfer 12 o/other", "gh pr -R o/r merge 12", "gh --repo o/r pr merge 12",
       "gh pr merge --repo=o/r 12", "gh release create v1", "gh repo delete o/r --yes",
+      "gh pr edit 5 --title x", "gh pr edit 5 --base x", "gh pr edit 5 --add-reviewer x",
+      "gh pr edit 5 --add-label architect --body=x", "gh pr edit 5 -t x",
     ]:
       checkpoint command
       check "koch.coordinator-act" in checkPostsCoordinator(command, "").mapIt(it.rule)
@@ -820,6 +841,8 @@ suite "Hooks":
       repo & "issues/comments/9 -X PATCH -F body=@x.md", repo & "pulls/5",
       repo & "labels", "gh label list", "gh pr -R o/r view 5", "gh pr checks 5",
       "gh pr diff 5", "gh run view 7 --log", "gh issue reopen 5", "gh search issues x",
+      "gh pr -R o/r edit 5 --add-label architect --remove-label=architect", "gh --version",
+      "gh help pr", "gh pr --help", "gh pr", "gh", "grep -rn gh docs",  # reads that write nothing
     ]:
       checkpoint command
       check checkPostsCoordinator(command, "").len == 0
