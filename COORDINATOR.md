@@ -217,9 +217,10 @@ Architect what works, and what waits on them, so keep it true.
   contributor delegate is idle once it does no work, each of its pull requests is merged, and it
   waits on nobody but the Architect. A card that waits does not hold it up. Its handover carries
   that card whole, and the new delegate holds the card from then on. Move it as soon as it is
-  idle, and wait for no other delegate. Ask it to hand over, archive its thread once the handover
-  stands, and start the next delegate of its project. The new delegate keeps the name of the
-  thread, the role string and the duties, and the skill `handover` gives the steps.
+  idle, and wait for no other delegate.
+- **Move it by the skill `handover`.** Ask the delegate to hand over, archive its thread once the
+  handover stands, and start the next delegate of its project. The new delegate keeps the name of
+  the thread, the role string and the duties.
 - **Keep the thread of each curator project.** Keep that of each contributor delegate that you
   started, or that is not idle. Hand a project that still has work to a new thread only in a rare
   case. Then its delegate writes its handover first, and you start the next delegate of that
@@ -472,9 +473,10 @@ its delegate. A ➖ row goes to an ℹ️ row of its delegate, with each carried
   give each card and each block whole.
 - **Check the form of each card and block before you relay it.** `GUIDE.md`, A decision and The
   sign-off, gives each form. Where the form fails, relay nothing of that item. Ask its delegate
-  to run `/refresh` and give the item again. An ℹ️ row of Coordinator acts and notes says which
-  item waits, and why. In a group in full, one line in the place of the item says so. The Architect
-  ruled this check, so the request needs no other leave.
+  to run `/refresh` and give the item again. The Architect ruled this check, so the request needs
+  no other leave.
+- **Say which item waits for its form, and why.** An ℹ️ row of Coordinator acts and notes says it.
+  In a group in full, one line in the place of the item says it.
 - **Combine only the same question.** Where two delegates ask the same question, send one card.
   Name both sources, and quote both wordings where they differ. Its class becomes `blocks`
   with both role strings, so it moves up the queue.
@@ -524,7 +526,7 @@ commit or a push from that branch shows that you did not follow this file. So th
 | `bash` | refuses each git command that writes, but `git fetch` and the fast-forward to `main` |
 | `bash` | refuses `git commit` and `git push`, and names `/refresh` |
 | `bash` and `body` | refuse each post that opens a pull request, merges or closes an item |
-| `bash` | passes a write of `gh api` or `gh` only to issues, their comments and labels |
+| `bash` and `body` | pass a write only to issues, their comments and labels |
 | `bash` and `body` | refuse a removal of a label but `architect`, and the label `coordinator` |
 | `bash` and `body` | refuse each post whose body does not open with `**Role:** coordinator` |
 | `agent` | refuses each subagent |

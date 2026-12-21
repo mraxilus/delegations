@@ -3704,12 +3704,13 @@ the one that its `-C` or a `cd` before it names, else the working directory of t
 - A shell also runs text that it reads from its input or from other words. So the body of a
   heredoc reads as a script where a shell stands on the line that opens it, as `cat <<EOF | sh`.
   The words of `eval` and `watch` read as a script, and so does the word after `-c` of `su`.
-  The text of a heredoc that no shell reads runs no git. A here-string reads as a heredoc does.
+  The text of a heredoc that no shell reads reads as no git. A here-string reads as a heredoc does.
 - A backtick span, and a `$(` span inside double quotes, run whatever runs them, so each reads as
-  a script. A `$(` span closes at its own `)`, past the quotes and heredocs inside it. A `$'` quote
-  takes backslash escapes, so `$'it\'s'` closes where the shell closes it.
+  a script. A `$(` span closes at its own `)`, past the quotes, comments and heredocs inside it. A
+  `$'` quote takes backslash escapes, so `$'it\'s'` closes where the shell closes it.
 - Cost: text piped into a shell, as `echo 'git push' | sh`, runs unread, and so does git that a
-  variable names, as `$G push`.
+  variable names, as `$G push`. The shell expands a `$(` span in a heredoc with a bare delimiter,
+  and git there runs unread too. So does git after the pattern of a `case` in a quoted `$(` span.
 - Cost: a word `git` after a command that runs nothing, as in `echo git push`, reads as git, so a
   refusal errs on the safe side. So does a heredoc that a script reads, as in `bash x.sh <<EOF`.
   A long flag of a shell, as `--rcfile`, ends the read of its flags, so a script after it is
@@ -3719,13 +3720,16 @@ the one that its `-C` or a `cd` before it names, else the working directory of t
   `cd` in a script, and a commit message that names `git push --force`, which reads as no push.
   It holds a forced push in a heredoc that a shell reads, under `eval`, `su` and `watch`, and
   after `bash -o pipefail`. It holds a push after a `$'` quote, and after a quoted `$(` whose
-  heredoc holds `"`. It holds a push in a here-string, a backtick span and a quoted `$(`.
+  heredoc or comment holds a quote. It holds a push in a here-string, a backtick span and a quoted
+  `$(`.
 - Verified by `suites/test_tree.nim`, for the commit in a scratch repository of #380 as found.
   The suite also holds the root, a subdirectory, a path not yet written, a worktree and a
   directory in no repository. Fake inputs to the built koch use a detached checkout as the
   primary. They refuse a commit and a write there, and pass both in a scratch repository.
-- Cost: only the first git command of a shell line is read. A second one with another `-C`
-  is held to the branch of the first.
+- The first git command that makes a commit or a push chooses the checkout whose branch judges the
+  line (`directoryCommand`). A read of another checkout before it, as `"$(git -C <other> log)"`,
+  judges nothing. Verified by `suites/test_hooks.nim`.
+- Cost: a second commit in another checkout is held to the branch of the first.
 
 **`path` and `edit` judge only a file inside the repository.** A directory in no repository reads as
 the primary checkout, so a write there reaches both hooks. `insideRoot` then hands the file on
@@ -3806,8 +3810,10 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
   through a git command that makes a commit, as `commit`, `merge` or `pull`. Such a command counts
   where its call failed, since `commit && check` fails where the check fails. An edit not committed
   is such work, since `koch check` marks a clean tree alone. A commit is such work where its tree
-  differs from the mark, and `main` holds no HEAD of it. `koch check` marks no detached HEAD, so the
-  root curator passes at any commit of `main`.
+  differs from the mark, and `main` holds no HEAD of it.
+- `koch check` marks no detached HEAD, so the root curator passes at any commit of `main`. The hook
+  reads each commit of a call in the checkout that it acts in. The coordinator makes no commit and
+  runs no check, so its turn is asked for none.
 - The mark is the one that `pre-push` reads (section Git hooks), so the hook runs no suite.
 - Cost: a turn that edits code runs `koch check` before it stops, 5 to 10 min (expected, from
   untimed runs in a cloud container). A turn that writes nothing runs no git there. Each write
@@ -3824,7 +3830,8 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
   subagent of its delegate edits there.
 - Verified by `suites/test_hooks.nim`: an edit not committed, a commit not marked, a commit
   marked and the tree of `main`. It also holds a failed call, a write outside each checkout, and a
-  commit through `git -C`. A reply passes, so a refused turn cannot loop.
+  commit through `git -C`, after git in another checkout too. The dispatch test drives `stop` for
+  the coordinator and for another role. A reply passes, so a refused turn cannot loop.
 - `findings_log.nim` gives the form of the log and its costs, and `verdictStop` the split. Verified
   by their suites, and by hand through the built hook, 2026-12-11. A bare number passed, a reply to
   a refusal was logged, and `prompt` named the reply as the last message.
@@ -4151,7 +4158,7 @@ there shows that the coordinator did not follow the charter, so each refusal nam
   help names `/refresh`. `bash` holds a commit and a push before they run. `commit-msg` and
   `pre-push` hold them under each harness, and `pre-push` refuses each push of a checkout on it.
 - Each checkout reads its own branch, so a worktree of another role in the clone reads as that role.
-  A checkout detached at `main` reads as the root curator (#1246).
+  A checkout detached at `main` reads as the root curator (#1246). A test holds the first.
 - The coordinator moves its branch with `git merge --ff-only origin/main` alone. Git refuses that
   merge where the branch holds a commit that `main` lacks, so it writes no commit. Each switch is
   refused, since it leaves the branch.
@@ -4170,18 +4177,19 @@ finding is `koch.coordinator-act`, and it names the rule and its section.
 - `bash` refuses each git command that writes the working tree, a commit or a ref. It passes
   `git fetch`, and `git merge --ff-only origin/main`, which moves the branch forward to `main`. The
   list of subcommands that read is closed (`SUBCOMMANDS_READ`). `branch`, `tag`, `config`, `remote`,
-  `worktree`, `stash`, `notes` and `reflog` pass in the forms that list or read. A fetch whose
-  refspec names a local ref is refused, and so is `--set-upstream`, which writes config.
-  `merge-tree` passes, since it writes objects alone, and `/triage` tests a merge order with it.
+  `worktree`, `stash`, `notes` and `reflog` pass in the forms that list or read.
+- A fetch whose refspec or `--refmap` names a local ref is refused, and so are `--set-upstream` and
+  `--output`. A short form of a long flag reads as the flag, as `--edit-desc`. `merge-tree` passes,
+  since it writes objects alone, and `/triage` tests a merge order with it.
 - `bash` reads git of the coordinator wherever it runs, in a checkout or outside every checkout.
-  Its rule needs no branch, so the checkout of the first git command never gates it.
+  Cost: so the fast-forward passes in the worktree of another role too.
 - `bash` and `body` refuse a post that opens a pull request, merges, or closes an issue or a pull
   request. That covers the GitHub tools, `gh api`, `gh pr` and `gh issue`. They refuse the removal
   of each label but `architect`, and the addition of the label `coordinator`.
-- Writes of `gh api` and `gh` are a closed list too, as git is. `gh api` writes only under
-  `issues` of one repository, and a DELETE of auto-merge stops a merge. `gh` runs only the verbs of
-  `VERBS_GH_COORDINATOR`, which read, comment, open an issue or edit labels. A review that approves
-  or asks for changes is refused. `-R` and `--repo` are dropped wherever they stand.
+- Writes of `gh api`, `gh` and the GitHub tools are closed lists too, as git is. `gh api` writes
+  only under `issues` of one repository, and a DELETE of auto-merge stops a merge. `gh` runs only
+  the verbs of `VERBS_GH_COORDINATOR`, and `gh pr edit` only its flags of labels. A tool writes only
+  where `TOOLS_GITHUB_COORDINATOR` names it. A review that approves or asks for changes is refused.
 - Cost: `gh api graphql` is refused, a query too, since the hook does not read its text. A REST read
   gives each item that the coordinator reads.
 - They also refuse a call that replaces the whole set of labels. That is `issue_write` that updates
@@ -4207,12 +4215,11 @@ finding is `koch.coordinator-act`, and it names the rule and its section.
   each harness, and name `/refresh`.
 - Rejected: a list of git commands that write. A command that such a list lacks passes, and a
   closed list of reads errs on the safe side.
-- Cost: a read that the list lacks is refused, and the finding names it. A word `git` after a
-  command that runs nothing reads as git, as `commandsGit` reads it. Git by path and in the script
-  of a shell reads as git too (section Paths of write hooks).
-- Cost: the close of a pull request is refused too, since GitHub reads a pull request as an issue.
-  A tool of labels that `checkToolCoordinator` does not name passes unread. A post of `gh` with no
-  body passes, since `gh` posts none outside a terminal.
+- Cost: a read that the list lacks is refused, and the finding names it. A word `git` or `gh` after
+  a command that runs nothing reads as that command. Git by path and in the script of a shell reads
+  as git too (section Paths of write hooks).
+- Cost: the close of a pull request is refused too, since GitHub reads a pull request as an issue. A
+  post of `gh` with no body passes, since `gh` posts none outside a terminal.
 - Verified by `suites/test_hooks.nim`: each form that reads, each form that writes, and each tool
   and form of `gh` for each act. It holds each verb of `gh` that posts, and each form and source of
   a body. It holds the title and the labels of an issue, each method on auto-merge, and a POST on
