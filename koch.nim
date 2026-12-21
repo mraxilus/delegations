@@ -425,6 +425,7 @@ proc runHook(root, event, input: string): int =
       #   Turn of skill `refresh` reads each file whole (`findingsRefresh`).
       #   Blocks of subagents hold at end of every model turn, for kinds root names now.
       #   Checkout turn wrote holds no work `koch check` did not pass (`findingsUnchecked`).
+      #     Coordinator makes no commit and runs no check, so its turn is asked for none.
       let
         turn = readFile(data{"transcript_path"}.getStr).parseTurn(is_coordinator)
         kinds = readKinds(root)
@@ -445,7 +446,7 @@ proc runHook(root, event, input: string): int =
           terms,
           is_reply,
           if is_reply: @[] else: findingsRefresh(root, branch_root, turn),
-          if is_reply: @[] else: findingsUnchecked(root, turn.calls),
+          if is_reply or is_coordinator: @[] else: findingsUnchecked(root, turn.calls),
         )
       # Rows of reflection reach log of claims only at stop that passes (`logStop`, #1380).
       #   Reply to refusal passes, and reads refused turn too, so reflection written again stands.
