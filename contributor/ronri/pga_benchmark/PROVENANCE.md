@@ -1775,13 +1775,13 @@ string, a stack or a block that `@media` changes at another width is unread ther
 compares no two blocks that stand side by side, as the columns of a grid do.
 
 Suite `Internal: Render` of `test_rga4d.nim` holds the verdict on blocks, on cards of layers and on
-clicks on them, and its control. It also holds the widths that the driver takes from the shell, and
-the command line of the harness. Suite `Internal: Pages` holds the skeleton, and suite
-`Internal: Driver` holds one build for both uses.
+clicks on them. It holds the verdict on taps on the map too, and the control of each. It also holds
+the widths that the driver takes from the shell, and the command line of the harness. Suite
+`Internal: Pages` holds the skeleton, and suite `Internal: Driver` holds one build for both uses.
 
-The one script is the search box of the docket. It is Nim, `pages/find.nim`, which the driver
-compiles to JavaScript under the flags of every build. The compiler is pinned, so the script
-and the digest of each page still follow those files.
+Two scripts run: the search box of the docket, `pages/find.nim`, and the walker of the map,
+`pages/walker.nim`. Each is Nim, which the driver compiles to JavaScript under the flags of every
+build. The compiler is pinned, so each script and the digest of each page still follow those files.
 
 ## Render of layers
 
@@ -2244,6 +2244,89 @@ The cocarrier as the carrier of the antidual, (𝐮☆)⊟, has no test yet, so 
 faded. The library does not hold the angle, the distance, the motor or the flector. So the route
 into each of them is the route that the library intends. A dashed route that holds in RGA alone has
 its formula in brown.
+
+## Selection on the map
+
+**A tap on a box of the map lights its chain,** as
+[selection on the Progress map (#1514)](https://github.com/mraxilus/delegations/issues/1514) asks.
+Here the chain of a box is each box that main routes link to it, up and down, and not a chain of the
+glossary. A main route is a route that the library takes or intends (#1514D2). A box up the chain is
+one that the selected box uses, and a box down the chain is one that uses it. The rest of the map
+dims. A tap on the selected box, a tap off every box, or `Escape` clears the selection.
+
+**Each member of the chain takes a tag of its hop** (#1514D1 and #1514D5). The hop counts the lines
+from the selected box along the chain, as ↑2 or ↓1. The tag stands at the top right corner of a box,
+and under a cell. The selected box takes no tag. A cell is a copy of a box in a dashed box, and it
+takes the hop of its box. A cell lights only where a lit line leaves it (#1514D3).
+
+A line lights where both its ends hold a hop, with the selected box at hop 0, and both ends stand on
+one side. On the upper side, it runs from an upper member into an upper member or into the selected
+box. On the lower side, it runs from the selected box or a lower member into a lower member. A line
+from an upper member into a lower member stays dim, since it passes the selected box by. `isLit` in
+`hops.nim` holds this rule. Verified by `test_rga4d.nim`, suite `Internal: Chains`, over each line
+of each chain of the map.
+
+**The build derives each chain, and the page carries it** (Article II.2). `links` in
+`completion.nim` reads each main line whose ends meet a box or a cell, by the test of `isOn`.
+`chain` in `chains.nim` walks those links breadth first, up and then down. `svgChained` writes the
+chain of each box into its `data-hops`, in the order of hop, then top, then left. It also writes the
+name and the block of each box, and the ends of each main line, with the cell that it leaves.
+
+Cost: these attributes add 38,771 bytes to the map of 83,732 bytes. The figure is `svgChained` at
+`f58a6c9d7` over the map, which is the same since `eb572e53d`, measured on 2026-12-19. Rejected: a
+walk in the script, which would hold the rule in JavaScript alone, where no suite runs it. Verified
+by `test_rga4d.nim`, suite `Internal: Chains`: each member holds the selected box at its hop
+negated, and a round trip gives the map back.
+
+**Each box holds an id, and each cell names its box** (#1514D4). A box takes the id
+`map-box-<name>`, and a cell names that id in `data-box`. `checkIds` finds a box with no id under
+that prefix, and two boxes with one id. It also finds a cell that names no box, and a cell whose
+title does not fit the box that it names. The origin and the horizon share a title, so reading holds
+which of them a cell names, as the bar over 𝐞ᵒ shows. Verified by `test_rga4d.nim`, suite
+`Internal: Library map`.
+
+**The walker grows in place at the foot of the view** (#1514D7 and #1514D8). It is a bar with ↑ at
+its left end and ↓ at its right end, and each arrow walks one hop. The label between them gives the
+hop, and counts its boxes and their blocks, as `↓1 21 in 10 blocks` (#1514D11). A tap on the label
+opens each name of the hop, by block, and a tap on a name rings its box. Rejected: a label that
+names each block, which took 6 lines on a phone.
+
+**An arrow goes to the box of the next hop nearest the box that it leaves** (#1514D12). `nearest` in
+`hops.nim` measures from centre to centre, in units of the map. It takes only boxes on the side of
+the walk, so ↓ takes a box below, and a box on the same row counts. Where no box stands on that
+side, it takes the nearest of all. A tie goes to the first box in the order of `data-hops`. Verified
+by `test_rga4d.nim`, suite `Internal: Chains`, over each walk of the map.
+
+**Each tap keeps its box in the room above the walker** (#1514D10). The room runs from 8 px under
+the top of the view to 8 px over the walker, inside the scroll box of the figure. `shift` in
+`hops.nim` scrolls nothing where the box stands inside the room. Otherwise it centres the box, or
+aligns its start where the box is larger than the room. The window scrolls on the vertical axis, and
+the figure on the horizontal axis. The scroll is smooth, and instant where the reader asks for less
+motion.
+
+Rejected: `scrollIntoView` to the centre of the whole view, since the walker covered the box when it
+grew. Verified by `test_rga4d.nim`, suite `Internal: Chains`, over each span of box and room.
+
+**The script is Nim, `pages/walker.nim`, compiled to JavaScript** (#1514D6). It holds the wiring of
+the page alone, and its rules are in `hops.nim`, which the suites run natively. Cost: the script is
+202,522 bytes, against 27,174 bytes for the search box of the docket. The first 70,997 bytes are
+tables of type information, most of them for types of the DOM. The figures are `build/walker.js` and
+`build/find.js` at `f58a6c9d7`, under `-d:release`, read on 2026-12-19. A frame holds its element,
+and a handle into one list of elements might cut those tables (unmeasured).
+
+**`drive` taps the map as the host serves the page.** At the widest and the narrowest width that it
+reads, and a height of 664 px, the harness taps each box. It scrolls the box to the foot of the view
+first. Then it walks up to the first hop, opens the names, taps each name of each hop, and walks
+down to the last hop. After each tap, the ringed box must stand inside the view above the walker, to
+0.5 px, but the margins of 8 px go unchecked. A tap on a box or a name must ring that box,
+and `Escape` must clear the selection.
+
+The control page holds a box at the foot of the page, which no scroll lifts over the walker. It also
+holds a box that names another box as a cell does, so a tap on it rings the other box. Each must
+raise its fault at each width. Cost: the harness asks for less motion, so a smooth scroll goes
+unread. Chromium alone runs the check, so WebKit, the engine of Safari, is untested. Verified by
+`test_rga4d.nim`, suite `Internal: Render`, and by `drive` at `f58a6c9d7` in Chromium 158.0.8127.88,
+on 2026-12-19.
 
 ## Proposal pages and code
 

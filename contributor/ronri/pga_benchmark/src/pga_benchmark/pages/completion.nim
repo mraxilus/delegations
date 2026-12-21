@@ -106,6 +106,19 @@ type  # Define boxes of map, and operations and library state they stand for.
     left*, top*, right*, bottom*: float  ## Bound rectangle, in units of map.
     is_faded*: bool  ## Tell whether map draws box faded.
     row*: int  ## Locate line of file where rectangle stands, counted from one.
+    id*: string  ## Name box by its id, as `map-box-wedge`; empty on cell.
+    box*: string  ## Name id of box cell stands for, as `map-box-wedge`; empty on box.
+    name*: string
+      ## Name box as walker shows it: first text it holds, or title after its group, `=` dropped.
+      ##   Empty on cell.
+    section*: string  ## Name block rectangle stands in, as `Interior products`.
+    place*: int  ## Locate offset in file where rectangle opens.
+  Link* = object  ## Define main line of map: box it leaves, through its cell, and box it reaches.
+    box_from*: string  ## Name id of box line leaves, as cell it leaves names it.
+    box_into*: string  ## Name id of box line reaches.
+    cell*: Option[int]
+      ## Locate cell line leaves, by order of cells in file; none where line leaves box.
+    place*: int  ## Locate offset in file where line opens.
   Route* = object  ## Define one route into box: what builds it, and end of each of its lines.
     kind*: KindRoute
     test*: string  ## Name test that builds route; empty unless tested.
@@ -152,6 +165,7 @@ const  # Name library files map reads, and marks of box in map.
   MARK_TEXT = "<text"  ## Find text of map, as formula on line or title of box.
   CLASS_LABEL = "lab"  ## Mark text that stands on line: formula, or builder under it.
   CLASS_CODE = "code"  ## Mark text of label that names builder, which is no formula.
+  CLASS_TITLE = "title"  ## Mark text that names box, inside its group or after it.
   CLASSES_FRAME = ["input", "base", "fixed", "anti"]
     ## Name first class of rectangle of each kind of box.
   CLASS_CELL = "cell"  ## Name first class of rectangle of cell of dashed box.
@@ -163,6 +177,8 @@ const  # Name library files map reads, and marks of box in map.
   ATTRIBUTES = ["data-ids", "data-table"]  ## List attributes naming what box stands for.
   ATTRIBUTE_WRONG = "data-wrong"  ## Name attribute naming test route library takes fails at pin.
   ATTRIBUTE_SHARES = "data-shares"  ## Name attribute listing ids of lines route shares.
+  ATTRIBUTE_BOX = "data-box"  ## Name attribute of cell naming id of box it stands for.
+  PREFIX_BOX = "map-box-"  ## Open id of each box, so it stands apart from ids of lines.
   ATTRIBUTE_HEAD = "marker-end"  ## Name attribute of line naming its head.
   SUFFIX_FAIL = "-fail"  ## Mark head of line of route wrong at pin, drawn red.
   DISTANCE_ELBOW_MIN = 40.0
@@ -177,6 +193,49 @@ const  # Name library files map reads, and marks of box in map.
     ##   Count stands one above Lengyel's abbreviations, as `att(𝐦)` and `cos φ`.
   NAMES_BOOK = ["cosh", "sinh", "tanh"]
     ## List functions of book that check passes, though name reaches `LETTERS_NAME_MIN`.
+  STYLE_WALKER = """
+.map rect[data-hops], .map rect[data-box] { cursor: pointer; }
+/* Selection dims rest of map; hop stays whole, since it masks line under in colour of page. */
+.map.chain-shown rect:not(.chain-lit), .map.chain-shown text:not(.chain-lit),
+.map.chain-shown :not(marker) > path:not(.chain-lit):not(.hop) { opacity: .14; }
+.map rect.chain-selected { stroke: var(--status); stroke-width: 4; }
+.map rect.chain-hop { stroke: var(--status) !important; stroke-width: 4 !important; }
+.map rect.chain-target { stroke-width: 6 !important; stroke-dasharray: none !important; }
+.map g.chain-tag { pointer-events: none; }
+.map g.chain-tag rect { fill: var(--surface); stroke-width: 1.5; }
+.map g.chain-tag.chain-up rect { stroke: var(--reference); }
+.map g.chain-tag.chain-down rect { stroke: var(--library); }
+.map g.chain-tag text { font: 700 12px var(--mono); fill: var(--ink); }
+#walker { position: fixed; z-index: 5; left: 50%; bottom: 8px; transform: translateX(-50%);
+  width: 860px; max-width: calc(100% - 16px); box-sizing: border-box; font: 14px var(--sans);
+  color: var(--ink); background: var(--surface); border: 1px solid var(--rule-strong);
+  border-radius: 12px; box-shadow: 0 2px 12px rgb(0 0 0 / .14); }
+#walker[hidden] { display: none; }
+#walker button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+#walker .walker-bar { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center; }
+#walker .walker-arrow { align-self: stretch; min-height: 56px; font: 700 22px var(--mono);
+  color: var(--name); }
+#walker .walker-arrow:disabled { color: var(--rule-strong); cursor: default; }
+#walker .walker-middle { padding: 8px 4px; min-width: 0; }
+#walker .walker-label { display: flex; align-items: center; gap: 6px; min-height: 24px;
+  cursor: pointer; }
+#walker .walker-hop { font: 700 13px var(--mono); white-space: nowrap; }
+#walker .walker-hop.up { color: var(--reference); }
+#walker .walker-hop.down { color: var(--library); }
+#walker .walker-hop.selected { color: var(--status); }
+#walker .walker-grip { margin-left: auto; padding: 0 6px; font-size: 16px; color: var(--name); }
+#walker .walker-names { display: flex; overflow-x: auto; }
+#walker .walker-names .walker-name { flex: none; }
+#walker .walker-name { display: inline-block; margin: 3px 6px 3px 0; padding: 2px 8px;
+  color: var(--name); border: 1px solid var(--rule-strong); border-radius: 12px;
+  background: var(--surface); }
+#walker .walker-block { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
+#walker .walker-grid { max-height: 50vh; overflow: auto; }
+"""
+    ## Set look of selection on map and walker, which Progress page alone draws.
+    ##   Rules ride with script (`htmlWalker`), so change to their look moves digest of that page
+    ##     alone, as `STYLE` of `docket.nim` does.
 
 
 
@@ -204,12 +263,9 @@ func stripTags(html: string): string =
   text.splitWhitespace.join(" ")
 
 
-func boxes*(svg: string): seq[Box] =
-  ## Read every box of map that names what it stands for, in order of file.
-  ##   Block of box is one whose frame spans top of its rectangle.
-  var
-    sections: seq[(float, float, string)]
-    at = svg.find("<rect class=\"block\"")
+func sections(svg: string): seq[(float, float, string)] =
+  ## Read top, bottom and name of each block of map, in order of file.
+  var at = svg.find("<rect class=\"block\"")
   while at >= 0:
     let
       close = svg.find('>', at)
@@ -218,9 +274,21 @@ func boxes*(svg: string): seq[Box] =
       bottom = top + parseFloat(attribute(tag, "height"))
       name_at = svg.find("class=\"blockname\"", close)
       name_first = svg.find('>', name_at) + 1
-    sections.add (top, bottom, svg[name_first..<svg.find('<', name_first)])
+    result.add (top, bottom, svg[name_first..<svg.find('<', name_first)])
     at = svg.find("<rect class=\"block\"", close)
-  at = svg.find("<g data-")
+
+
+func section(sections: openArray[(float, float, string)], top: float): string =
+  ## Name block whose frame spans top of rectangle; empty where none does.
+  for (first, last, name) in sections:
+    if top >= first and top <= last: result = name
+
+
+func boxes*(svg: string): seq[Box] =
+  ## Read every box of map that names what it stands for, in order of file.
+  ##   Block of box is one whose frame spans top of its rectangle.
+  let sections = sections(svg)
+  var at = svg.find("<g data-")
   while at >= 0:
     let
       close = svg.find('>', at)
@@ -237,8 +305,7 @@ func boxes*(svg: string): seq[Box] =
       is_faded: svg[0..<at].strip(leading = false).endsWith(MARK_FADED),
       is_input: attribute(rect, "class") == "input",
     )
-    for (first, last, name) in sections:
-      if top >= first and top <= last: box.section = name
+    box.section = sections.section(top)
     result.add box
     at = svg.find("<g data-", ending)
 
@@ -284,7 +351,8 @@ func row(svg: string, at: int): int =
 func frames*(svg: string, kind: KindFrame = KindFrame.Box): seq[Frame] =
   ## Read rectangle of every box of map outside its legend, or of every cell, in order of file.
   ##   Title of cell is text after its rectangle, since no group of its own holds it.
-  let spans = spans(svg)
+  ##   Box of table alone, as metric, holds no text; its title follows its group, as `𝖌 =`.
+  let (spans, sections) = (spans(svg), sections(svg))
   var at = svg.find("<rect ")
   while at >= 0:
     let
@@ -303,7 +371,11 @@ func frames*(svg: string, kind: KindFrame = KindFrame.Box): seq[Frame] =
       top: parseFloat(attribute(tag, "y")),
       is_faded: groups.anyIt("faded" in attribute(it, "class").splitWhitespace),
       row: svg.row(tag_at),
+      id: attribute(tag, "id"),
+      box: attribute(tag, ATTRIBUTE_BOX),
+      place: tag_at,
     )
+    frame.section = sections.section(frame.top)
     frame.right = frame.left + parseFloat(attribute(tag, "width"))
     frame.bottom = frame.top + parseFloat(attribute(tag, "height"))
     let holding = spans.filterIt(it[0] < close and close < it[1])
@@ -311,9 +383,17 @@ func frames*(svg: string, kind: KindFrame = KindFrame.Box): seq[Frame] =
       let first = svg.find("<text", close)
       frame.title = stripTags(svg[first..<svg.find("</text>", first)])
     elif holding.len > 0:
-      let group = holding[^1]
-      frame.title = svg[svg.find('>', group[0]) + 1 ..< group[1]].split("</text>").mapIt(
-        stripTags(it)).filterIt(it.len > 0).join(", ")
+      let
+        group = holding[^1]
+        texts = svg[svg.find('>', group[0]) + 1 ..< group[1]].split("</text>").mapIt(
+          stripTags(it)).filterIt(it.len > 0)
+      frame.title = texts.join(", ")
+      if texts.len > 0: frame.name = texts[0]
+      else:
+        let after = svg.find(MARK_TEXT, group[1])
+        if after >= 0 and CLASS_TITLE in attribute(svg[after..svg.find('>', after)], "class"):
+          frame.name = stripTags(svg[after..<svg.find("</text>", after)]).strip(
+            leading = false, chars = Whitespace + {'='})
     result.add frame
 
 
@@ -401,6 +481,37 @@ func paths(svg, mark: string): seq[Path] =
     if not spans.around(at).anyIt(it.startsWith(MARK_LEGEND)):
       result.add Path(place: at, points: points(attribute(svg[at..svg.find('>', at)], "d")))
     at = svg.find(mark, at + 1)
+
+
+func isOn(point: (float, float), frame: Frame): bool =
+  ## Tell whether point lies on rectangle, within tolerance.
+  point[0] >= frame.left - TOLERANCE_POINT and point[0] <= frame.right + TOLERANCE_POINT and
+      point[1] >= frame.top - TOLERANCE_POINT and point[1] <= frame.bottom + TOLERANCE_POINT
+
+
+func links*(svg: string): seq[Link] =
+  ## Read each main line of map in order of file, as box it leaves and box it reaches.
+  ##   Line is main where route library takes or intends draws it or shares it (#1514D2).
+  ##   Line whose end stands on no box or cell is skipped; `checkRoutes` names it.
+  let (boxes, cells) = (frames(svg), frames(svg, kind = KindFrame.Cell))
+  var ends_main: seq[((float, float), (float, float))]
+  for route in routes(svg):
+    if route.kind notin {KindRoute.Taken, KindRoute.Intended}: continue
+    for index, start in route.starts: ends_main.add (start, route.ends[index])
+  for path in paths(svg, MARK_LINE):
+    let (start, ending) = (path.points[0], path.points[^1])
+    if (start, ending) notin ends_main: continue
+    let
+      into = boxes.filterIt(ending.isOn(it))
+      cell = cells.mapIt(start.isOn(it)).find(true)
+      leaving = boxes.filterIt(start.isOn(it))
+    if into.len != 1 or (cell < 0 and leaving.len != 1): continue
+    result.add Link(
+      box_from: if cell >= 0: cells[cell].box else: leaving[0].id,
+      box_into: into[0].id,
+      cell: if cell >= 0: some(cell) else: none(int),
+      place: path.place,
+    )
 
 
 func segments(points: openArray[(float, float)]): seq[Segment] =
@@ -609,6 +720,57 @@ func checkMap*(boxes: openArray[Box], library: Library, path: string): seq[Findi
 
 
 
+func isNaming(cell, box: Frame): bool =
+  ## Tell whether title of cell names box: same title, left side of its formula, or part of it.
+  ##   Spaces drop, since cell sets title tighter. Decoration drops with tags, so two boxes of
+  ##     one title fit alike, as origin and horizon do; reading holds which one cell names.
+  let
+    title_cell = cell.title.replace(" ", "")
+    title_box = box.title.replace(" ", "")
+  title_cell == title_box or title_box.startsWith(title_cell & "=") or
+      title_cell.split(',').allIt(it in title_box.split(','))
+
+
+func checkIds*(svg, path: string): seq[Finding] =
+  ## Hold id of each box, and box each cell names, so selection walks map by id alone.
+  ##   Each box holds id of its own under `PREFIX_BOX`, and each cell names box whose title fits.
+  let
+    boxes = frames(svg)
+    cells = frames(svg, kind = KindFrame.Cell)
+  var seen: Table[string, Frame]
+  for box in boxes:
+    if not box.id.startsWith(PREFIX_BOX):
+      result.add Finding(
+        path: path,
+        line: box.row,
+        message: "Box holds no id under `" & PREFIX_BOX & "`, so cell cannot name it; add one; " &
+            "got `" & box.id & "` for `" & box.title & "`.",
+      )
+    elif box.id in seen:
+      result.add Finding(
+        path: path,
+        line: box.row,
+        message: "Two boxes hold one id, so cell that names it names either; rename one; got `" &
+            box.id & "` for `" & box.title & "` and `" & seen[box.id].title & "`.",
+      )
+    else: seen[box.id] = box
+  for cell in cells:
+    if cell.box notin seen:
+      result.add Finding(
+        path: path,
+        line: cell.row,
+        message: "Cell names no box of map, so its lines reach no chain; name box by id in `" &
+            ATTRIBUTE_BOX & "`; got `" & cell.box & "` for `" & cell.title & "`.",
+      )
+    elif not cell.isNaming(seen[cell.box]):
+      result.add Finding(
+        path: path,
+        line: cell.row,
+        message: "Cell names box whose title it does not hold; name its own box; got `" &
+            cell.box & "` for `" & cell.title & "`.",
+      )
+
+
 func checkWrong*(svg: string, library: Library, path: string): seq[Finding] =
   ## Hold mark of each route wrong at pin to test library skips, and each such mark to route.
   for route in routes(svg):
@@ -633,12 +795,6 @@ func checkWrong*(svg: string, library: Library, path: string): seq[Finding] =
             "library takes, or drop it; got `" & attribute(tag, ATTRIBUTE_WRONG) & "`.",
       )
     at = svg.find(mark, at + mark.len)
-
-
-func isOn(point: (float, float), frame: Frame): bool =
-  ## Tell whether point lies on rectangle, within tolerance.
-  point[0] >= frame.left - TOLERANCE_POINT and point[0] <= frame.right + TOLERANCE_POINT and
-      point[1] >= frame.top - TOLERANCE_POINT and point[1] <= frame.bottom + TOLERANCE_POINT
 
 
 func checkRoutes*(svg, suite, path: string): seq[Finding] =
@@ -1071,9 +1227,17 @@ func chipState(state: StateBox): string =
   of StateBox.Missing: chip("not in library", "")
 
 
-func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string): string =
+func htmlWalker*(script: string): string =
+  ## Render selection on map: its style, then its script, compiled from `walker.nim`.
+  "<style>" & STYLE_WALKER & "</style><script>" & script & "</script>"
+
+
+func bodyCompletion*(
+  svg: string, library: Library, pin, url_derivation: string, script = ""
+): string =
   ## Render Progress page body: header, counts by state, map, then every box with its state.
   ##   `url_derivation` is where P01 is published; P01 stands unlinked where empty.
+  ##   `script` selects on map, compiled from `walker.nim`; empty leaves page without.
   let
     derivation =
       if url_derivation.len > 0: "<a href=\"" & escapeHtml(url_derivation) & "\">P01</a>"
@@ -1127,7 +1291,9 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
       "route that the library takes wrongly at the pin, because the suite of the library " &
       "skips its test. Its box takes the route that the library intends too. " &
       "The goal is a map with nothing faded or red, and one solid route into each box. " &
-      "Brown text holds in RGA alone, and blue text in CGA alone.</figcaption></figure>" &
+      "Brown text holds in RGA alone, and blue text in CGA alone. Tap a box to light each " &
+      "box that it needs and each box that needs it, by the main routes, with the hops " &
+      "between them.</figcaption></figure>" &
       "</section>"
   result.add "<section class=\"block\"><h2>Every box</h2><div class=\"table\"><table " &
       "class=\"boxes\"><tr><th>Block</th><th>Box</th><th>Library</th><th>State</th></tr>"
@@ -1142,3 +1308,4 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
         else: "<span class=\"none\">none</span>") & "</td><td>" & chipState(states[index]) &
         "</td></tr>"
   result.add "</table></div></section></div>"
+  if script.len > 0: result.add htmlWalker(script)
