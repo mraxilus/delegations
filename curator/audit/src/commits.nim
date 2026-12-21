@@ -26,6 +26,14 @@
 ##   Record travels in `docs` commit of its own (CONTRIBUTOR.md, Branch).
 ##     Commit touching `FILE_RECORD` and any file but Markdown together is finding.
 ##
+##   Each commit changing file that portable charter distils (`SOURCES_PORT`) ports, or says none.
+##     Port is change of core or style in that commit or later one of branch.
+##     Else trailer `TRAILER_PORT` stands there, as change of rule of coordination takes.
+##     So each change is weighed for port before it merges, by one line that no merge conflicts on.
+##   Rejected: stamp of those files in row of record, moved by hand.
+##     Each branch moved one row, so each two branches conflicted there, and row proved no port.
+##   Cost: check holds that port was weighed, and never that it is whole; stamp held no more.
+##
 ##   Cost: imperative mood unverified; check sees lowercase first letter and no final period.
 ##   Cost: sentence boundary is `.`, `!` or `?` then space then capital outside code span.
 ##     So abbreviation such as `No. 3` reads as two sentences.
@@ -41,7 +49,7 @@
 import std/[options, sequtils, strutils]
 from std/unicode import runeLen
 import ../../knoller/src/knoller
-import ./[domains, findings]
+import ./[domains, english, findings, layout, provenance]
 
 
 type  #  TODO: Document.
@@ -66,6 +74,8 @@ const  #  TODO: Document.
   FILE_RECORD* = "PROVENANCE.md"  ## Name record that travels in commit of its own.
   TERMINALS = {'.', '!', '?', ':'}
     ## List characters body line may end on: sentence end, or colon opening list.
+  TRAILER_PORT* = "Port: none"
+    ## Spell trailer of commit that says portable charter carries nothing of its change.
 
 
 func parseSubject*(subject: string): Option[Subject] =
@@ -153,16 +163,26 @@ func isTrailer(line: string): bool =
     line[0 ..< colon].allCharsInSet({'A' .. 'Z', 'a' .. 'z', '0' .. '9', '-'})
 
 
-func linesSentence(body: string): seq[string] =
-  ## Read body lines held to XI.4: trailer block, blank, fenced and indented lines dropped.
-  var paragraphs: seq[seq[string]] = @[@[]]
+func paragraphs(body: string): seq[seq[string]] =
+  ## Read body as paragraphs, i.e. runs of lines that hold text.
+  result = @[@[]]
   for line in body.splitLines:
     if line.strip.len == 0:
-      if paragraphs[^1].len > 0: paragraphs.add @[]
-    else: paragraphs[^1].add line
-  if paragraphs[^1].len == 0: paragraphs.setLen(paragraphs.len - 1)
-  if paragraphs.len > 0 and paragraphs[^1].allIt(it.isTrailer):
-    paragraphs.setLen(paragraphs.len - 1)
+      if result[^1].len > 0: result.add @[]
+    else: result[^1].add line
+  if result[^1].len == 0: result.setLen(result.len - 1)
+
+
+func linesTrailer(body: string): seq[string] =
+  ## Read trailer block of body, i.e. last paragraph where each line is trailer; empty where none.
+  let read = body.paragraphs
+  if read.len > 0 and read[^1].allIt(it.isTrailer): read[^1] else: @[]
+
+
+func linesSentence(body: string): seq[string] =
+  ## Read body lines held to XI.4: trailer block, blank, fenced and indented lines dropped.
+  var paragraphs = body.paragraphs
+  if body.linesTrailer.len > 0: paragraphs.setLen(paragraphs.len - 1)
   var is_fence = false
   for paragraph in paragraphs:
     for line in paragraph:
@@ -228,9 +248,39 @@ func checkCommitRecord*(subject: string, paths: openArray[string]): seq[Finding]
     )
 
 
+func isPort(path: string): bool =
+  ## Decide whether path is core or style of portable charter, i.e. charter text that is no record.
+  path.endsWith(".md") and DIRECTORIES_CHARTER.anyIt(path.startsWith(it & "/")) and
+    path.rsplit('/', 1)[^1] notin FILES_PROJECT
+
+
+func checkPorts*(commits: openArray[Commit]): seq[Finding] =
+  ## Report source of portable charter that commit changes, where branch neither ports it nor says
+  ##   that nothing ports (CURATOR.md, duty 1).
+  ##   Commits come newest first, so port or trailer covers its own commit and each after it here.
+  ##   Finding names each such source once, and rests on whole branch, so it names no path.
+  var changed: seq[string]
+  for c in commits:
+    let is_said = c.body.linesTrailer.anyIt(it.strip == TRAILER_PORT)
+    if is_said or c.paths.anyIt(it.isPort): break
+    for path in c.paths:
+      if path in SOURCES_PORT and path notin changed: changed.add path
+  if changed.len == 0: return
+  @[finding(
+    "",
+    0,
+    Check.PortMissing,
+    "Branch changes charter file that portable charter distils, and ports nothing after it; got " &
+      changed.mapIt("`" & it & "`").join(", ") & ".",
+    help = "port it (`curator/portable_charter/README.md`, Follow the charter), or close body of " &
+      "commit with trailer `" & TRAILER_PORT & "`",
+  )]
+
+
 func checkHistory*(branch: string, commits: openArray[Commit]): seq[Finding] =
-  ## Run every commit check over branch's commits, newest first: subject, ladder, body, paths.
+  ## Run every commit check over branch's commits, newest first: subject, ladder, body, paths, port.
   result = checkCommits(branch, commits.mapIt(it.subject))
   for c in commits:
     result.add checkBody(c.subject, c.body)
     result.add checkCommitRecord(c.subject, c.paths)
+  result.add checkPorts(commits)
