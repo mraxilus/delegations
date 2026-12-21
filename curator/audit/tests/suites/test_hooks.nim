@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, options, os, osproc, sequtils, strutils, tempfiles, unittest]
+import std/[json, options, os, osproc, sequtils, strutils, tempfiles, times, unittest]
 import ../../../knower/src/knower/blocks
 from ../../../knower/src/knower/claims_log import OptionChoice, Pick
 import ../../../knower/tests/suites/fixtures_blocks
@@ -141,6 +141,47 @@ The gap list reads the baseline of each algebra.
 """
     ## Hold second decision of #310, which `SIGNOFF` gains before its fact.
   TIMESTAMP_RULING = "2026-12-14T02:11:48.752Z"  ## Hold `timestamp` of each message of ruling.
+  THREAD = "https://claude.ai/code/session_01A"  ## Hold address of thread of curator.
+  ISSUE_TRIAL = "https://github.com/mraxilus/delegations/issues/1525"
+    ## Hold address of issue of trial of coordinator.
+  SIGNOFF_COORDINATOR = """
+**🆕 [curator](https://claude.ai/code/session_01A) opened the hooks half.** It writes the hooks of
+the coordinator trial. It links [the hooks (#1540)](https://github.com/o/r/pull/1540).
+
+## Sign-off
+
+**⚠️ 1 decide · ⛔ 1 merge · 🆕 3 new**
+
+### Decision groups
+
+**🆕 Group 1. Hooks of the coordinator.** The hooks hold the rules of the trial. Decide #1525D21
+first.
+
+| State | Delegate | # | Decision |
+| --- | --- | --- | --- |
+""" & "| 🆕 ⚠️ | [curator](" & THREAD & ") | [#1525D21](" & ISSUE_TRIAL & "#issuecomment-1) | " &
+    "**⚠️ #1525D21. Refuse a block quote?** It has a workaround: the hook logs it, and its " &
+    "ruling goes on [the trial (#1525)](" & ISSUE_TRIAL & "). |" & """
+
+### Delegate states
+
+| State | Delegate | Waits on | Since (UTC) |
+| --- | --- | --- | --- |
+| 🆕 ⛔ | [curator](https://claude.ai/code/session_01A) | Your merge of #1540. | 18:20 |
+| ⏸️ | [curator/assayer](https://claude.ai/code/session_01B) | Nothing: run 412. | 12-18 11:06 |
+
+### Coordinator acts and notes
+
+| State | Item | Detail |
+| --- | --- | --- |
+| ✅ | Brief of the hooks half | [comment](https://github.com/o/r/issues/1525#issuecomment-2) |
+| ⏸️ | Next read of the threads | 18:50 |
+
+**Coordinator's view:** Merge #1540 first.
+
+**Next step:** Architect: choose a group to decide on.
+"""
+    ## Hold coordinator sign-off in form of `COORDINATOR.md`, section `Your sign-off`, after update.
   COMMAND_RULE = "<command-name>/rule</command-name>\n            " &
     "<command-message>rule</command-message>\n            <command-args>10D1 b</command-args>"
     ## Hold `/rule` typed with ruling, in tags of order harness writes for `/compact`.
@@ -202,7 +243,7 @@ proc withIds(transcript: string): string =
 suite "Hooks":
   test "role string grammar":
     check "curator".isStringRole and "curator/audit".isStringRole
-    check "coordinator".isStringRole  # role with no branch
+    check "coordinator".isStringRole  # role whose branch stands outside grammar
     check not "coordinator/library".isStringRole  # its own thread holds coordinator
     check "contributor/ronri/pga_benchmark".isStringRole
     check not "contributor/nowhere/x".isStringRole and not "owner".isStringRole
@@ -497,8 +538,85 @@ suite "Hooks":
 
   test "git commands read through shell operators and options":
     check commandsGit("git -c a=b push -u origin x && echo ok") == @[@["push", "-u", "origin", "x"]]
-    check commandsGit("cd x; git commit -m 'a' | cat") == @[@["commit", "-m", "'a'"]]
+    check commandsGit("cd x; git commit -m 'a' | cat") == @[@["commit", "-m", "a"]]  # as shell
     check commandsGit("ls -la").len == 0
+
+
+  test "git reads by path and in script of shell, and never in quoted text (#1525)":
+    # Case as found: critic of #1525 saw `commandsGit` miss `/usr/bin/git commit` and
+    #     `sh -c "git commit"`, so both passed `bash` of coordinator, which refuses git that writes.
+    #   Domain: git by name and by path, script of each shell and flag, nested script, quoted text
+    #       and heredoc that name git, `-C` and `cd` in script, each role that reads git.
+    check commandsGit("/usr/bin/git commit -m x") == @[@["commit", "-m", "x"]]
+    check commandsGit("sh -c \"git fetch && git push origin x\"") ==
+      @[@["fetch"], @["push", "origin", "x"]]
+    check commandsGit("bash -lc 'git -C /r commit -m \"a; b\"'") == @[@["commit", "-m", "a; b"]]
+    check commandsGit("/bin/zsh -c \"sh -c 'git push'\"") == @[@["push"]]
+    check commandsGit("env sh -c 'git push'") == @[@["push"]]
+    check commandsGit("sh -c 'ls -la'").len == 0
+    check commandsGit("grep -rn \"git push --force\" GUIDE.md").len == 0  # quoted text
+    const message = "git commit -m \"$(cat <<'EOF'\nNever run git push --force\nEOF\n)\""
+    check commandsGit(message).mapIt(it[0]) == @["commit"]  # heredoc in quotes names no git
+    check checkBash(BRANCH, message, false).len == 0  # so no force push reads there
+
+    # Refuse coordinator by path and in script, and pass script that reads.
+    for writing in ["/usr/bin/git commit -m x", "sh -c 'git push'", "bash -c \"git reset --hard\""]:
+      check checkBashCoordinator(writing).mapIt(it.rule) == @["koch.coordinator-act"]
+    check checkBashCoordinator("sh -c 'git status && git log -1'").len == 0
+    check checkBashCoordinator("grep -n \"git push\" GUIDE.md").len == 0
+
+    # Read push of script as push of turn, and directory of git in script.
+    check isTurnWriting([Call(name: "Bash", command: "bash -c 'git push -u origin x'")])
+    check directoryCommand("/usr/bin/git -C /other commit", "/work") == "/other"
+    check directoryCommand("bash -c \"git -C /other commit\"", "/work") == "/other"
+    check directoryCommand("sh -c 'cd /other && git push'", "/work") == "/other"
+    check directoryCommand("sh -c 'ls' && git push", "/work") == "/work"
+
+
+  test "git reads in heredoc that shell runs, and in text of `eval`, `su` and `watch`":
+    # Case as found: critic of hooks of coordinator saw reader of shell words miss git that shell
+    #     runs from heredoc or from argument, which reader of plain text before it read.
+    #   Domain: heredoc fed to shell, by pipe and by flag; heredoc no shell runs; `eval`, `su`,
+    #       `watch`; flag with value before `-c`.
+    for forced in [
+      "bash <<'EOF'\ngit push --force origin x\nEOF\n",
+      "cat <<EOF | sh\ngit push --force origin x\nEOF",
+      "bash -s <<-EOF\n\tgit push --force origin x\n\tEOF\n",
+      "eval 'git push --force origin x'",
+      "su -c 'git push --force origin x' user",
+      "su user -c 'git push --force origin x'",
+      "watch -n 5 'git push --force origin x'",
+      "bash -o pipefail -c 'git push --force origin x'",
+    ]:
+      check commandsGit(forced) == @[@["push", "--force", "origin", "x"]]
+      check checkBash(BRANCH, forced, true).anyIt(it.rule == "koch.history-rewrite")
+      check checkBashCoordinator(forced).mapIt(it.rule) == @["koch.coordinator-act"]
+    check commandsGit("cat > x.md <<'EOF'\ngit push --force\nEOF\n").len == 0  # file, no shell
+    check directoryCommand("bash <<'EOF'\ngit -C /other push\nEOF\n", "/work") == "/other"
+
+
+  test "git reads after `$'` quote and quoted substitution, and in here-string and backtick":
+    # Case as found: reviewer of #1539 saw `$'it\'s'` and quoted `$(` around heredoc with `"`
+    #     hide later forced push, which reader of plain text before it refused.
+    #   It also saw here-string of shell and backtick span run git unread.
+    #   Domain: escaped quote in `$'`, `"` in heredoc of quoted substitution, quoted substitution,
+    #       here-string of shell and of other command, backtick bare and in quotes.
+    for forced in [
+      "git commit -m $'it\\'s'; git push --force origin x",
+      "git commit -m \"$(cat <<'EOF'\nfix: 5\" screen\nEOF\n)\" && git push --force origin x",
+    ]:
+      check commandsGit(forced).filterIt(it[0] == "push") == @[@["push", "--force", "origin", "x"]]
+      check checkBash(BRANCH, forced, true).anyIt(it.rule == "koch.history-rewrite")
+    check commandsGit("git commit -m $'it\\'s'") == @[@["commit", "-m", "it's"]]
+    for forced in [
+      "echo \"$(git push --force origin x)\"",
+      "bash <<< 'git push --force origin x'",
+      "x=`git push --force origin x`",
+      "echo \"`git push --force origin x`\"",
+    ]:
+      check commandsGit(forced) == @[@["push", "--force", "origin", "x"]]
+      check checkBashCoordinator(forced).mapIt(it.rule) == @["koch.coordinator-act"]
+    check commandsGit("grep -c x <<< 'git push --force'").len == 0  # here-string no shell runs
 
 
   test "bash refusals":
@@ -518,6 +636,299 @@ suite "Hooks":
     check checkBash(BRANCH, "git commit --amend --no-edit", false).len == 0  # local head
     check checkBash(BRANCH, "git rebase origin/main", true).len == 1
     check checkBash(BRANCH, "git status", true).len == 0
+
+
+  test "coordinator writes no file, git, subagent, commit or push (#1525)":
+    # Coordinator writes no file, and its branch `coordinator` takes no commit (COORDINATOR.md,
+    #     What you may do).
+    #   Domain: write, each git command that reads, each form that writes, and subagent.
+    #     Fast-forward of branch to `origin/main` passes, and detach leaves branch, so it is
+    #         refused (row 27 of corrections of #1525).
+    check checkPathCoordinator("README.md").mapIt(it.rule) == @["koch.coordinator-act"]
+    for reading in [
+      "git status", "git log --oneline -3", "git fetch -q origin main",
+      "git -C /x diff origin/main", "git merge --ff-only origin/main",
+      "git merge -q --ff-only origin/main", "git branch", "git branch -a",
+      "git branch -r --contains abc", "git branch --list 'curator/*'", "git branch --show-current",
+      "git branch --format=%(refname) --merged main", "git tag", "git tag -l v1",
+      "git config --get core.hooksPath", "git config core.hooksPath", "git config get user.name",
+      "git config --list", "git remote", "git remote -v", "git remote get-url origin",
+      "git worktree list", "git stash list", "git reflog", "git reflog show HEAD",
+      "git merge-tree --write-tree a b", "git show HEAD:koch.nim | head", "git ls-remote origin",
+      "ls -la", "cd /x && git rev-parse HEAD",
+    ]:
+      check checkBashCoordinator(reading).len == 0
+    for writing in [
+      "git commit -m x", "git push -u origin x", "git checkout -b curator/x",
+      "git switch curator/x", "git switch --detach HEAD~1", "git switch -c x",
+      "git switch --detach origin/main", "git switch -C coordinator origin/main",
+      "git merge --ff-only", "git merge --ff-only origin/curator/x", "git merge --ff origin/main",
+      "git fetch origin main:main", "git fetch --set-upstream origin main",
+      "git branch curator/x", "git branch -d x", "git branch -m a b",
+      "git branch -u origin/main", "git tag v1", "git tag -a v1 -m x", "git tag -d v1",
+      "git config user.name x", "git config set user.name x", "git config --unset x",
+      "git config --add x y", "git remote add o u", "git worktree add ../x", "git stash",
+      "git stash pop", "git reflog expire --all", "git reset --hard", "git restore x", "git add -A",
+      "git rm x", "git merge origin/main", "git rebase origin/main", "git pull", "git clean -fd",
+      "git cherry-pick a", "git revert a", "git update-ref refs/heads/x HEAD", "git gc",
+      "git apply p.diff", "git mv a b", "git notes add -m x", "ls && git checkout -- x",
+    ]:
+      let refused = checkBashCoordinator(writing)
+      check refused.len == 1 and refused[0].rule == "koch.coordinator-act"
+    check checkBashCoordinator("git status && git commit -m x && git push").len == 2
+
+    # Refuse each subagent, one for tool coordinator lacks too (row 1 of corrections of #1525).
+    for kind in ["builder", "web-fetch", "general-purpose"]:
+      check checkAgentCoordinator(%*{"subagent_type": kind}).messages[0]
+        .endsWith("got `" & kind & "`")
+
+
+  test "branch `coordinator` takes no commit or push, and each refusal names `/refresh`":
+    # Row 27 of corrections of #1525: clone of coordinator rests on branch `coordinator`.
+    #   Coordinator that commits or pushes did not follow charter, so refusal names `/refresh`.
+    #   Domain: `bash` of coordinator, `bash` of other role in its checkout, `commit-msg`, and
+    #       each other branch that takes no commit, whose remedy names no `/refresh`.
+    #     Dispatch test drives `pre-push` through hook file.
+    const note = "chore(curator): note\n"
+    let refusals = checkBashCoordinator("git commit -m x") &
+      checkBashCoordinator("git push -u origin coordinator") &
+      checkBash(COORDINATOR, "git commit -m x", false) & checkBash(COORDINATOR, "git push", false) &
+      checkMessage(COORDINATOR, note, [], [])
+    check refusals.len == 5
+    for refused in refusals:
+      check refused.rule == "koch.coordinator-act" and "`/refresh`" in refused.help
+    for branch in ["main", "curator", "curator/audit", "claude/x", "HEAD"]:
+      let refused = checkMessage(branch, note, [], [])
+      check refused.len == 1 and "/refresh" notin refused[0].help
+    check "/refresh" notin checkBashCoordinator("git checkout -b x")[0].help  # write, no commit
+
+
+  test "coordinator posts as itself, and opens, merges, closes and relabels nothing (#1525)":
+    # Coordinator opens no pull request, closes nothing, and removes no label but `architect`.
+    #   Domain: role line, each tool and `gh` form of each act, labels added and removed, and
+    #       each form that passes.
+    const
+      opening = "**Role:** coordinator\n\nThe brief of the gap list.\n"
+      comment = "mcp__github__add_issue_comment"
+    check checkBody(comment, COORDINATOR, "", opening, [], false).len == 0
+    check checkBody(comment, COORDINATOR, "", ROLE & "\n\nText.\n", [], false)
+      .mapIt(it.rule) == @["koch.post-role"]
+    check checkBody(comment, "HEAD", "", "Text.\n", [], false).len == 0  # no role, nothing asked
+
+    # Refuse each act of tool, and pass post, label-free update and open state.
+    for (tool, input) in [
+      ("mcp__github__create_pull_request", %*{"title": "x", "body": opening}),
+      ("mcp__github__merge_pull_request", %*{"pullNumber": 5}),
+      ("mcp__github__issue_write", %*{"method": "update", "issue_number": 5, "state": "closed"}),
+      ("mcp__github__issue_write", %*{"method": "update", "labels": ["curator"]}),
+      ("mcp__github__update_issue", %*{"issue_number": 5, "state": "CLOSED"}),
+      ("mcp__github__update_pull_request", %*{"pullNumber": 5, "state": "closed"}),
+    ]:
+      check checkToolCoordinator(tool, input).mapIt(it.rule) == @["koch.coordinator-act"]
+    for (tool, input) in [
+      (comment, %*{"body": opening}),
+      ("mcp__github__issue_write", %*{"method": "create", "labels": ["curator"], "body": opening}),
+      ("mcp__github__issue_write", %*{"method": "update", "state": "open"}),
+      ("mcp__github__update_pull_request", %*{"pullNumber": 5, "draft": true}),
+    ]:
+      check checkToolCoordinator(tool, input).len == 0
+
+    # Refuse each act of `gh api`, `gh pr` and `gh issue`, and pass what coordinator may do.
+    const repo = "gh api repos/o/r/"
+    for command in [
+      repo & "pulls -f title=x -f head=a -f base=main", repo & "pulls/5/merge -X PUT",
+      repo & "issues/5 -X PATCH -f state=closed", repo & "pulls/5 -X PATCH -f state=closed",
+      repo & "issues/5 -X PATCH -f 'labels[]=curator'", repo & "issues/5/labels -X PUT",
+      repo & "issues/5/labels -X DELETE", repo & "issues/5/labels/curator -X DELETE",
+      repo & "issues/5/labels/contributor%2Fronri%2Fpga_benchmark -X DELETE",
+      repo & "issues/5/labels -f 'labels[]=coordinator'", "gh pr create --fill",
+      "gh pr merge 5 --squash", "gh issue close 5", "gh pr close 5",
+      "gh issue edit 5 --remove-label curator", "gh issue edit 5 --remove-label=architect,curator",
+      "gh issue edit 5 --add-label coordinator", "cd /x && gh pr edit 5 --remove-label curator",
+    ]:
+      check checkPostsCoordinator(command, "").mapIt(it.rule) == @["koch.coordinator-act"]
+    for command in [
+      repo & "issues/5/labels -f 'labels[]=architect'",
+      repo & "issues/5/labels/architect -X DELETE", repo & "issues/5/comments -F body=@x.md",
+      repo & "issues -f title=x -F body=@x.md",
+      repo & "issues/5 -X PATCH -f state=open", "gh issue edit 5 --remove-label architect",
+      "gh issue edit 5 --add-label architect", "gh issue list -l architect", "gh pr view 5",
+    ]:
+      check checkPostsCoordinator(command, "").len == 0
+
+    # Read state and labels of `--input` JSON, as `gh api` sends them.
+    let directory = createTempDir("delegations_", "_input")
+    defer: removeDir(directory)
+    writeFile(directory / "close.json", $(%*{"state": "closed"}))
+    writeFile(directory / "open.json", $(%*{"state": "open"}))
+    check checkPostsCoordinator(repo & "issues/5 -X PATCH --input close.json", directory).len == 1
+    check checkPostsCoordinator(repo & "issues/5 -X PATCH --input open.json", directory).len == 0
+
+
+  test "coordinator writes on GitHub only issues, their comments and labels, by closed list":
+    # Case as found: reviewer of #1539 saw writes outside `issues` and `pulls` pass `bash`.
+    #   They merge branch, write ref or file, run mutation, or delete label everywhere.
+    #   It also saw `gh pr checkout`, `gh label delete`, `gh issue delete` and `transfer` pass.
+    #   It saw `-R` before noun hide merge.
+    #   Domain: each such endpoint and verb, flag of repository at each place, and reads.
+    const repo = "gh api repos/o/r/"
+    for command in [
+      repo & "merges -f base=main -f head=x", repo & "git/refs/heads/main -X PATCH -f sha=a",
+      repo & "git/refs/heads/x -X DELETE", repo & "contents/README.md -X PUT -f message=x",
+      repo & "labels/curator -X DELETE", "gh api graphql -f query='mutation { x }'",
+      repo & "pulls/5/reviews -f event=APPROVE", "gh pr checkout 5", "gh pr ready 5",
+      "gh pr review 5 --approve", "gh label delete curator --yes", "gh issue delete 12",
+      "gh issue transfer 12 o/other", "gh pr -R o/r merge 12", "gh --repo o/r pr merge 12",
+      "gh pr merge --repo=o/r 12", "gh release create v1", "gh repo delete o/r --yes",
+    ]:
+      checkpoint command
+      check "koch.coordinator-act" in checkPostsCoordinator(command, "").mapIt(it.rule)
+    for command in [
+      repo & "issues -f title=x -F body=@x.md", repo & "issues/5/comments -F body=@x.md",
+      repo & "issues/comments/9 -X PATCH -F body=@x.md", repo & "pulls/5",
+      repo & "labels", "gh label list", "gh pr -R o/r view 5", "gh pr checks 5",
+      "gh pr diff 5", "gh run view 7 --log", "gh issue reopen 5", "gh search issues x",
+    ]:
+      checkpoint command
+      check checkPostsCoordinator(command, "").len == 0
+
+
+  test "coordinator posts through `gh issue` and `gh pr` as itself, and merges by no auto-merge":
+    # Case as found: critic of #1525 saw these pass `bash` of coordinator, though COORDINATOR.md,
+    #     Hooks, says `bash` holds each post:
+    #   `gh issue comment`, `gh issue create` and `gh pr comment` with no role line.
+    #   `gh issue create` with label `coordinator`.
+    #   `gh api -X PUT` on `pulls/N/ccr/auto_merge`, which merges.
+    #   `gh api` close with no `-X`, which `gh` sends as POST, and GitHub reads as PATCH.
+    #   Domain: each verb of `gh` that posts, each form and source of body, title and labels of
+    #       issue, each method on auto-merge, and POST on one item and on its comments.
+    let directory = createTempDir("delegations_", "_gh")
+    defer: removeDir(directory)
+    writeFile(directory / "ok.md", "**Role:** coordinator\n\nThe brief of the gap list.\n")
+    writeFile(directory / "bare.md", "The brief of the gap list.\n")
+    template rules(command: string): seq[string] =
+      ## Name rule of each finding of command of coordinator, its files read in `directory`.
+      checkPostsCoordinator(command, directory).mapIt(it.rule)
+
+    # Hold role line of each post of `gh issue` and `gh pr`, from each source of body.
+    for command in [
+      "gh issue comment 5 --body 'The brief of the gap list.'",
+      "gh issue comment 5 -b 'The brief of the gap list.'", "gh pr comment 5 --body='The brief.'",
+      "gh issue comment 5 --body-file bare.md", "gh pr comment 5 -F bare.md",
+      "gh issue edit 5 --body-file bare.md", "gh pr review 5 --comment -b 'The brief.'",
+      "gh issue create -t 'Read the gap list' -F bare.md -l curator",
+    ]:
+      check rules(command) == @["koch.post-role"]
+    check "koch.post-role" in rules("gh pr edit 5 --body-file bare.md")
+    for command in [
+      "gh issue comment 5 --body-file ok.md", "cd " & directory & " && gh pr comment 5 -F ok.md",
+      "gh issue create --title 'Read the gap list' --body-file ok.md --label curator",
+      "gh issue create -t 'Read the gap list' -F ok.md -l architect,curator",
+      "gh issue comment 5",  # no body, so `gh` posts none outside terminal
+    ]:
+      check rules(command).len == 0
+
+    # Hold title and label of issue, and body hook cannot read before command runs.
+    check rules("gh issue create -t 'Read the gap list' -F ok.md -l coordinator") ==
+      @["koch.issue-label"]
+    check rules("gh issue create -t 'Read the gap list' -F ok.md") == @["koch.issue-label"]
+    check rules("gh issue create -t 'fix(audit): read' -F ok.md -l curator") ==
+      @["koch.issue-title"]
+    for command in [
+      "gh issue comment 5 --body \"$TEXT\"", "gh issue comment 5 --body-file -",
+      "gh issue comment 5 -F missing.md",
+    ]:
+      check rules(command) == @["koch.post-body"]
+
+    # Refuse auto-merge, and close or relabel through POST on one item, which GitHub reads as PATCH.
+    const repo = "gh api repos/o/r/"
+    for command in [
+      repo & "pulls/5/ccr/auto_merge -X PUT", repo & "pulls/5/ccr/auto_merge --method=put",
+      repo & "issues/5 -f state=closed", repo & "pulls/5 -f state=closed",
+      repo & "issues/5 -f 'labels[]=curator'",
+    ]:
+      check rules(command) == @["koch.coordinator-act"]
+    for command in [
+      repo & "pulls/5/ccr/auto_merge -X DELETE", repo & "issues/5 -f state=open",
+      repo & "issues/5/comments -F body=@ok.md", repo & "issues/5 -F body=@ok.md",
+    ]:
+      check rules(command).len == 0
+    check rules(repo & "issues/5 -F body=@bare.md") == @["koch.post-role"]  # edit of body
+
+
+  test "coordinator starts session of project with its issue, and sends after comment (#1525)":
+    # Rows 1 and 2 of corrections of #1525, `send` of its final text, and ruling `#1525D2 a`.
+    #   Domain: title of each role, none and own; brief with and without issue; message with
+    #       comment, decision, or neither; tool of other name.
+    const
+      session = "mcp__claude-code-remote__create_session"
+      message = "mcp__claude-code-remote__send_message"
+      issue = "Brief on https://github.com/mraxilus/delegations/issues/1525 for this work."
+      comment = "https://github.com/mraxilus/delegations/issues/1525#issuecomment-7871585478"
+    for title in ["curator: fix(audit): read the role line", "curator/assayer: feat(assayer): x",
+        "contributor/ronri/pga_benchmark: feat(pga_benchmark): add gap list"]:
+      check checkSendCoordinator(session, %*{"title": title, "prompt": issue}).len == 0
+    for title in ["coordinator: read the threads", "reviewer: read #1536", "fix(audit): x", ""]:
+      check checkSendCoordinator(session, %*{"title": title, "prompt": issue})
+        .mapIt(it.rule) == @["koch.coordinator-send"]
+    for prompt in ["Do the work of #1525.", "See https://github.com/o/r/pull/5.", ""]:
+      check checkSendCoordinator(session, %*{"title": "curator: x", "prompt": prompt}).len == 1
+    for text in ["Stop now, as " & comment & " says.", "#1525D2 a, at 17:33 UTC.",
+        "Explain D4 of your sign-off.", "As https://github.com/o/r/pull/5#issuecomment-1 asks."]:
+      check checkSendCoordinator(message, %*{"message": text}).len == 0
+    for text in ["Stop now.", "See https://github.com/o/r/issues/5.", "",
+        "Stop, as https://github.com/o/r/issues/5#issuecomment- says."]:  # no id of comment
+      check checkSendCoordinator(message, %*{"message": text}).len == 1
+    check checkSendCoordinator("mcp__claude-code-remote__send_later", %*{"message": "x"}).len == 0
+
+
+  test "wake of next read lies between 1 min and 2 weeks away, unless person asked for it":
+    # Ruling on timing of `/poll` of #1525: gap between two reads is 1 min to 2 weeks.
+    #   Domain: each bound and one past it, time of RFC 3339 and of named zone, wake person
+    #       asked for, and tool of other name.
+    const wake = "mcp__claude-code-remote__send_later"
+    let now = "2026-12-19T18:00:00Z".parse("yyyy-MM-dd'T'HH:mm:ss'Z'", utc()).toTime
+    for minutes in [1, 9, 20160]:
+      check checkWake(wake, %*{"delay_minutes": minutes}, now).len == 0
+    for minutes in [0, -5, 20161]:
+      check checkWake(wake, %*{"delay_minutes": minutes}, now).mapIt(it.rule) == @["koch.poll-gap"]
+    check checkWake(wake, %*{"at": "2026-12-19T18:30:00Z"}, now).len == 0
+    check checkWake(wake, %*{"at": "2027-01-05T18:00:00Z"}, now).len == 1  # 17 days
+    check checkWake(wake, %*{"at": "2026-12-19T19:30:00+01:00"}, now).len == 0  # 30 min
+    check checkWake(wake, %*{"at": "2027-02-01T09:00:00[Europe/Berlin]"}, now).len == 0  # unread
+    check checkWake(wake, %*{"delay_minutes": 40000, "initiation": "human_request"}, now).len == 0
+    check checkWake("mcp__x__send_message", %*{"delay_minutes": 0}, now).len == 0
+
+
+  test "wake of one-shot trigger, and time with fraction of second, read as any other wake":
+    # Case as found: critic of #1525 saw `checkWake` read `send_later` alone.
+    #   So wake that `create_trigger` arms with `run_once_at` passed unread.
+    #   And time with fraction of second, which RFC 3339 allows, did not parse, so it passed too.
+    #   Domain: trigger inside bounds and past each, recurring, fresh session, other session, and
+    #       person asked for it; fraction of each length, after `Z` and before offset.
+    const
+      wake = "mcp__claude-code-remote__send_later"
+      trigger = "mcp__claude-code-remote__create_trigger"
+      far = "2027-01-05T18:00:00Z"  # 17 days past now
+    let now = "2026-12-19T18:00:00Z".parse("yyyy-MM-dd'T'HH:mm:ss'Z'", utc()).toTime
+    check checkWake(trigger, %*{"run_once_at": "2026-12-19T18:30:00Z"}, now).len == 0
+    check checkWake(trigger, %*{"run_once_at": far}, now).mapIt(it.rule) == @["koch.poll-gap"]
+    check checkWake(trigger, %*{"run_once_at": "2026-12-19T18:00:30Z"}, now).len == 1  # 0 min
+    check checkWake(trigger, %*{"cron_expression": "0 * * * *"}, now).len == 0  # no one read
+    for input in [
+      %*{"run_once_at": far, "create_new_session_on_fire": true},
+      %*{"run_once_at": far, "persistent_session_id": "session_x"},
+      %*{"run_once_at": far, "initiation": "human_request"},
+    ]:
+      check checkWake(trigger, input, now).len == 0  # wakes no read of this session
+
+    # Read fraction of second, which wake truncates.
+    for at in [
+      "2027-01-05T18:00:00.5Z", "2027-01-05T18:00:00.250Z", "2027-01-05T19:00:00.123456+01:00",
+    ]:
+      check checkWake(wake, %*{"at": at}, now).len == 1
+      check checkWake(trigger, %*{"run_once_at": at}, now).len == 1
+    check checkWake(wake, %*{"at": "2026-12-19T18:30:00.999Z"}, now).len == 0
 
 
   test "write without body is no post, so label-only update passes unread":
@@ -550,7 +961,7 @@ suite "Hooks":
     check checkBody("mcp__github__add_issue_comment", BRANCH, "", good, [], false).len == 0
     let coordinator = "**Role:** coordinator\n\nOne short claim.\n" & foot
     check checkBody("mcp__github__add_issue_comment", "main", "", coordinator, [], false)
-      .len == 0  # no branch holds coordinator, so none is compared
+      .len == 0  # `main` names no role, so no role line is compared
     let no_role = "Hello.\n" & foot
     check checkBody("mcp__github__add_issue_comment", BRANCH, "", no_role, [], false)
       .messages[0] == "post must open with `" & ROLE & "`; got `Hello.`; expect `" & ROLE & "`"
@@ -823,6 +1234,210 @@ suite "Hooks":
     check "#14" in readFile(path).contextReminders.splitLines[1]  # reply is last message
 
 
+  test "stop reads coordinator by its branch: own sign-off, queue `architect`, own file (#1525)":
+    # Case as found: text of #1536 gave coordinator sign-off of its own form, with no role line.
+    #   Stop read it with shape of delegate, so each one logged parts it never holds.
+    #   No role line named coordinator either, so its turn signed off with no read of queue.
+    #   And skill `refresh` named no file of role for coordinator, as no branch named one.
+    #   Branch `coordinator` names it now (row 27 of corrections of #1525).
+    #   Domain: coordinator with and without read of queue, delegate, and files of `refresh`.
+    #     Detached checkout reads as root curator.
+    let directory = createTempDir("delegations_", "_coordinator")
+    defer: removeDir(directory)
+    let
+      path = directory / "log.jsonl"
+      asked = lineUser("Status?", "human")
+      posted = linesCall("gh api repos/o/r/issues/5/comments -F body=@x.md")
+      unread = (asked & posted & lineSaid(SIGNOFF_COORDINATOR)).parseTurn(is_coordinator = true)
+      read = (asked & linesCall("gh issue list -l architect") & posted &
+        lineSaid(SIGNOFF_COORDINATOR)).parseTurn(is_coordinator = true)
+      refused = verdictStop(unread, COORDINATOR, path, "t1", [], [], [], false)
+    check "labelled `architect`" in refused  # coordinator reads its queue before sign-off
+    check verdictStop(read, COORDINATOR, path, "t2", [], [], [], false) == ""
+    check "koch.sign-off" notin readFile(path)  # no part of delegate asked of coordinator
+
+    # Keep shape of delegate for each other role, whose branch names it.
+    discard verdictStop(read, BRANCH, path, "t3", [], [], [], false)
+    check "koch.sign-off" in readFile(path).strip.splitLines[^1]
+
+    # Read file of coordinator whole in turn of `refresh`, in place of file of curator.
+    let names = namesRefresh(COORDINATOR)
+    check "COORDINATOR.md" in names and "CURATOR.md" notin names
+    check "CURATOR.md" in namesRefresh("HEAD", is_detached_main = true)
+    check "COORDINATOR.md" notin namesRefresh("HEAD", is_detached_main = true)
+
+
+  test "coordinator sign-off holds parts, head line, tables and cells in form (#1525)":
+    # Section `Hooks` of final text of #1525 lists each form that stop logs (`#1525D17 a`).
+    #   Domain: each part, each part of head line, each table, and each kind of cell.
+    check checkSignoffCoordinator(SIGNOFF_COORDINATOR).len == 0
+    check checkSignoffCoordinator("Read.\n").len == 0  # no sign-off, nothing asked
+    let found = checkSignoffCoordinator(SIGNOFF_COORDINATOR.replace("### Delegate states", ""))
+    check found.mapIt(it.rule).allIt(it == "koch.coordinator-sign-off")
+    check found.messages.anyIt("lacks part `### Delegate states`" in it)
+    for (before, after, said) in [
+      ("### Decision groups", "### Groups", "titles its parts"),
+      ("**Coordinator's view:** Merge #1540 first.\n\n**Next step:**",
+        "**Next step:**", "lacks part `**Coordinator's view:**`"),
+      ("⚠️ 1 decide · ⛔ 1 merge", "⛔ 1 merge · ⚠️ 1 decide", "stands out of order"),
+      ("⚠️ 1 decide", "⚠️ 2 decide", "counts `1`"),
+      ("· 🆕 3 new", "· ❌ 0 failed · 🆕 3 new", "no part of count 0"),
+      ("⚠️ 1 decide · ", "", "shows `⚠ 1 decide`"),
+      ("🆕 3 new**", "🆕 2 new**", "counts `3`"),
+      ("1 decide", "one decide", "reads as"),
+      ("| State | Item | Detail |", "| State | Act | Detail |", "has columns"),
+      ("| ⏸️ | Next read", "| set aside | Next read", "marker alone"),
+      ("| 🆕 ⛔ | [curator]", "| 🆕 ℹ️ | [curator]", "holds marker that markers places there"),
+      ("| ✅ | Brief", "| 🆕 ✅ | Brief", "takes no mark 🆕"),
+      ("[curator/assayer](https://claude.ai/code/session_01B)", "curator/assayer",
+        "links live thread"),
+      ("[#1525D21](" & ISSUE_TRIAL & "#issuecomment-1)", "#1525D21", "links card"),
+      ("| 18:20 |", "| 18:20 UTC |", "holds time"),
+      ("Refuse a block quote?** It", "Refuse a block quote?** (75%) It", "no chance"),
+      ("hook logs it, and", "hook logs it. I recommend a, and", "no chance"),
+    ]:
+      let messages = checkSignoffCoordinator(SIGNOFF_COORDINATOR.replace(before, after)).messages
+      check messages.anyIt(said.toLowerAscii in it.toLowerAscii)
+    check checkSignoffCoordinator(SIGNOFF_COORDINATOR.replace("**⚠️ 1 decide · ⛔ 1 merge · " &
+      "🆕 3 new**", "None.")).len == 3  # each part that rows count
+
+    # Case as found through built hook: citation stood after `got`, so line form read it as actual.
+    let line = checkSignoffCoordinator(SIGNOFF_COORDINATOR.replace("| 18:20 |", "| at 18:20 |"))[0]
+      .toLine
+    check "actual=\"at 18:20\"" in line and "Your sign-off)\"" in line
+
+
+  test "live update links its thread, gives two or three sentences, and leads its picture":
+    # Section `Live updates` of `COORDINATOR.md`, and section `Hooks` of final text of #1525.
+    #   Domain: update as fixture gives it, with no link, one and four sentences, and group line.
+    check checkUpdatesLive([SIGNOFF_COORDINATOR]).len == 0
+    const update = "**🆕 [curator](" & THREAD & ") opened the hooks half.** One. Two."
+    check checkUpdatesLive([update]).len == 0
+    check checkUpdatesLive(["**🆕 curator opened the hooks half.** One. Two."])
+      .mapIt(it.rule) == @["koch.live-update"]
+    check checkUpdatesLive([update.replace(" Two.", "")]).messages[0].endsWith("got `1`")
+    check checkUpdatesLive([update & " Three. Four."]).messages[0].endsWith("got `4`")
+    check checkUpdatesLive(["**🆕 Group 1. Hooks.** One sentence."]).len == 0  # group, no update
+
+    # Read order of texts and calls of turn, so picture follows its update.
+    let
+      asked = lineUser("Go on.", "human")
+      sent = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use",
+        "id": "toolu_s", "name": "SendUserFile", "input": {"files": ["/r/a.png"]}}]}}) & "\n"
+      before = (asked & lineAssistant(update) & sent & lineSaid("Sent."))
+        .parseTurn(is_coordinator = true)
+      after = (asked & sent & lineAssistant(update) & lineSaid("Sent."))
+        .parseTurn(is_coordinator = true)
+    check before.texts.mapIt(it.calls) == @[0, 1] and before.calls[0].files == @["/r/a.png"]
+    check checkPicturesUpdate(before).len == 0
+    check checkPicturesUpdate(after).mapIt(it.rule) == @["koch.live-update"]
+
+
+  test "group opens with words of its first sign-off, and card relays as tool result gave it":
+    # Rows 4, 8, 9, 10 and 16 of corrections of #1525: coordinator relays words of delegate whole.
+    #   Domain: group kept, moved and reworded; card and block as given, reworded, and escaped
+    #       as JSON of tool that reads transcript.
+    const reworded = SIGNOFF_COORDINATOR.replace("The hooks hold the rules", "Hooks hold rules")
+    check checkGroupsOpening(SIGNOFF_COORDINATOR, [SIGNOFF_COORDINATOR]).len == 0
+    check checkGroupsOpening(SIGNOFF_COORDINATOR.replace("🆕 Group 1.", "Group 2."),
+      [SIGNOFF_COORDINATOR]).len == 0  # mark and number may change
+    check checkGroupsOpening(reworded, [SIGNOFF_COORDINATOR]).mapIt(it.rule) ==
+      @["koch.relayed-card"]
+    check checkGroupsOpening(reworded, ["Read.\n"]).len == 0  # no sign-off gave group yet
+    let
+      card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
+      group = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
+      escaped = $(%*{"events": [{"text": SIGNOFF}]})
+      results = ("Events: " & escaped).leavesJson & escaped.leavesJson
+    check checkCardsRelayed("Context.\n\n" & card & "\n\n" & group, [SIGNOFF]).len == 0
+    check checkCardsRelayed(card & "\n\n" & group, results).len == 0  # escaped as JSON
+    check checkCardsRelayed(card.replace("Keep** (75%)", "Keep** (70%)"), [SIGNOFF])
+      .mapIt(it.rule) == @["koch.relayed-card"]
+    check checkCardsRelayed(group.replace("412 green", "413 green"), [SIGNOFF]).len == 1
+    check checkCardsRelayed(SIGNOFF_COORDINATOR, []).len == 0  # cell of table is no card
+
+
+  test "coordinator quotes Architect in no post, and relays ruling with its time (#1525)":
+    # Row 6 of corrections and `#1525D2 a`, both logged, as `#1525D17 a` rules.
+    check checkPostsQuoted(["**Role:** coordinator\n\n> Do it now.\n"]).mapIt(it.rule) ==
+      @["koch.post-quote"]
+    check checkPostsQuoted(["**Role:** coordinator\n\n```\n> shell\n```\n"]).len == 0
+    check checkPostsQuoted(["**Role:** coordinator\n\nThe Architect asked for it.\n"]).len == 0
+    const message = "mcp__claude-code-remote__send_message"
+    for text in ["#1525D2 a", "Ruling: 25D2 b, thanks.", "d2a"]:
+      check checkRulingsRelayed([Call(name: message, message: text)]).mapIt(it.rule) ==
+        @["koch.ruling-time"]
+    for text in ["#1525D2 a, at 17:33 UTC.", "Explain #1525D2 for the Architect.", "Stop now."]:
+      check checkRulingsRelayed([Call(name: message, message: text)]).len == 0
+    check checkRulingsRelayed([Call(name: message, message: "D2 a", is_failed: true)]).len == 0
+
+    # Read body of `gh api` post from file it names, against directory of its call.
+    let directory = createTempDir("delegations_", "_bodies")
+    defer: removeDir(directory)
+    writeFile(directory / "body.md", "**Role:** coordinator\n\n> Quoted.\n")
+    let bodies = bodiesPosted([
+      Call(name: "Bash", command: "gh api repos/o/r/issues/5/comments -F body=@body.md",
+        directory: directory),
+      Call(name: "mcp__github__add_issue_comment", has_body: true, body: "Text."),
+    ])
+    check bodies.len == 2 and checkPostsQuoted(bodies).len == 1
+
+
+  test "picture sent is one that Read viewed in session, for each role (#1525D15 a)":
+    # Ruling `#1525D15 a`: delegate views each picture with Read before it sends it.
+    #   Domain: read in turn, read earlier in session, relative path, no read, failed send.
+    let
+      viewed = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use",
+        "id": "toolu_r", "name": "Read", "input": {"file_path": "/r/./a.png"}}]}}) & "\n"
+      sent = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use",
+        "id": "toolu_s", "name": "SendUserFile", "input": {"files": ["/r/a.png", "b.png"]}}]}}) &
+        "\n"
+      turn = (viewed & lineUser("Send it.", "human") & sent & lineSaid("Sent.")).parseTurn
+    check turn.paths_read == @["/r/a.png"]  # read before message of Architect counts
+    check checkPicturesViewed(turn).mapIt(it.rule) == @["koch.picture-viewed"]
+    check checkPicturesViewed(turn).messages == @[
+      "delegate views each picture with Read before it sends it (GUIDE.md, Output contract); " &
+        "got `b.png`"]
+    check checkPicturesViewed(Turn(calls: @[Call(name: "SendUserFile", files: @["a.png"])],
+      paths_read: @["/r/a.png"])).len == 0  # relative path
+    check checkPicturesViewed(Turn(calls: @[Call(name: "SendUserFile", files: @["c.png"],
+      is_failed: true)])).len == 0
+
+
+  test "stop logs findings of coordinator turn, and never refuses its sign-off for form":
+    # `#1525D17 a`: stop logs each finding of form, and blocks only turn with neither close.
+    let directory = createTempDir("delegations_", "_stop_coordinator")
+    defer: removeDir(directory)
+    let
+      path = directory / "log.jsonl"
+      asked = lineUser("Status?", "human")
+      read = linesCall("gh issue list -l architect")
+      wrong = SIGNOFF_COORDINATOR.replace("| 18:20 |", "| at 18:20 |")
+      turn = (asked & read & lineSaid(wrong)).parseTurn(is_coordinator = true)
+    check verdictStop(turn, COORDINATOR, path, "t1", [], [], [], false) == ""
+    check "koch.coordinator-sign-off" in readFile(path)
+    let pushed = (asked & read & linesCall("git push") & lineSaid("Pushed.\n"))
+      .parseTurn(is_coordinator = true)
+    check verdictStop(pushed, COORDINATOR, path, "t2", [], [], [], false)
+      .startsWith("Close this turn")
+
+
+  test "stop of other role reads no tool result or text that coordinator alone relays":
+    # Case as found: critic of #1525 saw `parseTurn` read text of each tool result through
+    #     `leavesJson`, and each text of turn, at each stop of each role.
+    #   Only checks of coordinator read them, so that work had no reader (Article VII.3).
+    #   Domain: turn with result and texts, read for other role and for coordinator; rest of turn.
+    let
+      transcript = lineUser("Go on.", "human") & lineAssistant("Reading.") &
+        linesCall("gh api repos/o/r/issues/5") & lineSaid("Done.")
+      turn = transcript.parseTurn
+      relayed = transcript.parseTurn(is_coordinator = true)
+    check turn.results.len == 0 and turn.texts.len == 0
+    check turn.text == "Done." and turn.calls.len == 1
+    check relayed.results == @["ok"] and relayed.texts.mapIt(it.text) == @["Reading.", "Done."]
+    check relayed.text == turn.text and relayed.calls == turn.calls
+
+
   test "sign-off that names picture follows file sent in its turn (D2 a on #1196)":
     # Case as found: carried rule 4 held by reading alone.
     #   So done row could claim picture that no message carried (carried list of `CONTRIBUTOR.md`).
@@ -1037,7 +1652,8 @@ suite "Hooks":
     check namesRefresh("curator") == shared & "CURATOR.md"  # rest branch
     check namesRefresh("", is_detached_main = true) == shared & "CURATOR.md"
     check namesRefresh("contributor/bangu/rictadni/tagger") == shared  # its file is in charter
-    check namesRefresh("claude/x") == shared  # outside grammar, as coordinator
+    check namesRefresh("claude/x") == shared  # outside grammar
+    check namesRefresh(COORDINATOR) == shared & "COORDINATOR.md"  # branch of coordinator
 
 
   test "copies of skill `refresh` hold text of root's copy, in each checkout of repository":
@@ -1090,6 +1706,75 @@ suite "Hooks":
     check "or in parts that cover each line" in reason
     check "naming each file and its count of lines, and no diff" in reason
     check reason.splitLines.len == 2  # reason line, then finding
+
+
+  test "stop hook refuses turn that leaves work `koch check` did not pass, and asks for no diff":
+    # Ruling of #1540: push gate holds what reaches GitHub, so stop holds what stays in container.
+    #   Domain: edit not committed, commit not marked, commit marked, tree of `main`, failed call,
+    #       write outside checkout, commit through `git -C`, reply, and reason of refusal.
+    let
+      root = repoTemp()
+      other = createTempDir("delegations_", "_outside")
+    defer:
+      removeDir(root)
+      removeDir(other)
+    let
+      wrote = Call(name: "Write", path: root / "notes.md")
+      committed = Call(name: "Bash", command: "git -C " & root & " commit -q -am x")
+
+    # Pass turn that writes no checkout, or whose write failed or lies outside each checkout.
+    root.writeInto("notes.md", "Notes.\n")
+    check findingsUnchecked(root, []).len == 0
+    check findingsUnchecked(root, [Call(name: "Read", path: root / "notes.md")]).len == 0
+    check findingsUnchecked(root, [Call(name: "Write", path: root / "notes.md", is_failed: true)])
+      .len == 0
+    check findingsUnchecked(root, [Call(name: "Write", path: other / "x.md")]).len == 0
+
+    # Refuse edit not committed, then commit not marked, and pass commit that mark holds.
+    check findingsUnchecked(root, [wrote]).mapIt(it.rule) == @["koch.unchecked-work"]
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(curator): notes'")
+    check findingsUnchecked(root, [wrote]).mapIt(it.rule) == @["koch.unchecked-work"]
+    check findingsUnchecked(root, [committed]).mapIt(it.rule) == @["koch.unchecked-work"]
+    let tree = root.git("rev-parse HEAD^{tree}").strip
+    writeFile(pathMark(root, root.git("rev-parse --git-dir").strip), tree & "\n")
+    check findingsUnchecked(root, [wrote, committed]).len == 0
+
+    # Read merge, and commit of failed call, as commit of turn.
+    #   Case as found: reviewer of #1541 saw merge pass, and `commit && check` pass where check
+    #       failed, so call came back as error.
+    root.writeInto("notes.md", "More notes.\n")
+    discard root.git("commit -q -am 'chore(curator): more'")
+    for call in [
+      Call(name: "Bash", command: "git -C " & root & " merge --no-edit x"),
+      Call(name: "Bash", command: "git -C " & root & " pull origin main"),
+      Call(name: "Bash", command: "git -C " & root & " commit -qam x && nim r koch check",
+        is_failed: true),
+    ]:
+      checkpoint call.command
+      check findingsUnchecked(root, [call]).mapIt(it.rule) == @["koch.unchecked-work"]
+
+    # Pass HEAD that `main` holds, at any age, as detached checkout of root curator.
+    #   Case as found: reviewer of #1541 saw primary checkout behind `origin/main` refused, though
+    #       `koch check` marks no detached HEAD, so no act of turn could clear it.
+    check checkWorkUnchecked(root, false, is_merged = true, tree, "").len == 0
+    check checkWorkUnchecked(root, false, is_merged = false, tree, tree).len == 0
+    check checkWorkUnchecked(root, false, is_merged = false, tree, "other").len == 1
+    check checkWorkUnchecked(root, true, is_merged = true, tree, tree).len == 1  # edit, any mark
+    let main = root.git("rev-parse HEAD").strip
+    discard root.git("update-ref refs/remotes/origin/main " & main)
+    discard root.git("checkout -q --detach HEAD~1")
+    check findingsUnchecked(root, [committed]).len == 0  # behind `origin/main`, never marked
+
+    # Ask for check and one line, and no diff; reply passes, so refused turn cannot loop.
+    let
+      unchecked = checkWorkUnchecked(root, true, is_merged = false, tree, "")
+      reason = reasonStop([], [], unchecked = unchecked)
+    check reason.startsWith("Run `nim r koch check` in each checkout below (AGENTS.md)")
+    check "reply with one line naming its result, and no diff" in reason
+    check reason.splitLines.len == 2  # reason line, then finding
+    check verdictStop(Turn(text: PLAIN), "", "", "", [], [], [], is_reply = true,
+      unchecked = unchecked).len == 0
 
 
   test "stop hook asks for read of unread queue, and no diff for it (#742)":
@@ -2140,6 +2825,12 @@ suite "Hooks":
     #   It does so since checker reaches branch through merge `koch check` judges (#893).
     check "Base changed charter or code of stamp since this branch forked" in drifted
     check "checker" notin drifted
+
+    # Name to coordinator move that its hooks pass, as `/sync` holds no step of it.
+    #   Case as found: critic of row 27 of #1525 saw drift line name merge that `bash` refuses.
+    let moved = contextStart("coordinator", "", "", "## List", "", @[drift])
+    check "`git merge --ff-only origin/main`" in moved
+    check LINE_SYNC notin moved
     check isTurnWriting([Call(name: "Bash", command: "git push -u origin x")])
     check isTurnWriting([Call(name: "mcp__github__issue_write", has_body: true)])
     check not isTurnWriting([Call(name: "mcp__github__update_pull_request")])  # draft toggle
@@ -2231,7 +2922,7 @@ suite "Hooks":
 
 
   test "start reads file of role that branch names, from root of checkout":
-    # Koch passes this text to `contextStart`, and no suite runs `main` of koch.
+    # Koch passes this text to `contextStart`, and no suite runs event `start` of koch.
     #   So read is held here, over scratch root.
     #   Domain: curator branch, contributor branch, branch outside grammar, and root lacking file
     #       of role.
@@ -2351,7 +3042,8 @@ suite "Hooks":
       "HEAD", curator, "## List\n", "## List", "## Build\n", @[], is_detached_main = true
     )
     check text.startsWith("Role: curator, on checkout detached at commit of `main`")
-    check "opening prompt names other role follows that prompt" in text  # coordinator, clone
+    check "opening prompt names other role follows that prompt" in text  # fresh clone
+    check "Coordinator" notin text and "koch role" notin text  # coordinator rests on own branch
     check "\n\nRead first, from `CURATOR.md`:\n1. Charter.\n\n" in text
     check "Record `curator/audit/PROVENANCE.md`" in text and "\n1: ## Build\n" in text
     check "outside grammar" notin text
@@ -2364,6 +3056,100 @@ suite "Hooks":
     writeFile(root / "CURATOR.md", curator)
     check readPrompt(root, "HEAD", is_detached_main = true) == curator
     check readPrompt(root, "HEAD").len == 0
+
+
+  test "start prints role, read order and queue of coordinator that its branch names (#1525)":
+    # Section `Hooks` of final text of #1525: `start` prints role, read order of `COORDINATOR.md`,
+    #     and command that reads queue.
+    #   Branch `coordinator` names it (row 27 of corrections of #1525).
+    #   Domain: branch `coordinator`, detached checkout, and branch of grammar.
+    let root = repoTemp()
+    defer: removeDir(root)
+    const
+      heading = "## Read first, in this order"  # `HEADING_READ` of `prompts.nim`
+      coordinator = "# Coordinator\n\n" & heading & "\n\n1. Constitution.\n\n## Brief\n\nGo.\n"
+    writeFile(root / "COORDINATOR.md", coordinator)
+    check readPrompt(root, COORDINATOR) == coordinator
+    check pathPrompt(COORDINATOR) == "COORDINATOR.md" and pathRecord(COORDINATOR).len == 0
+    let text = contextStart(COORDINATOR, coordinator, "## List\n\n1. one\n", "## List",
+      "## Build\n", @[])
+    check text.startsWith("Role: coordinator, on branch `coordinator`")
+    check "\n\nRead first, from `COORDINATOR.md`:\n1. Constitution.\n\n" in text
+    check "Read queue of label `architect` first: `" in text
+    check "Record" notin text and "## List" notin text  # no record, and no carried rule
+    check "outside grammar" notin text
+
+    # Read detached checkout and branch of grammar as role of each, with no step of coordinator.
+    for (branch, is_detached_main) in [("HEAD", true), (BRANCH, false)]:
+      let other = contextStart(branch, coordinator, "## List\n", "## List", "", @[],
+        is_detached_main = is_detached_main)
+      check "Role: coordinator" notin other and "koch role" notin other
+
+
+  test "start prints queue read that cloud session runs, and read that failed counts for none":
+    # Case as found: critic of #1525 saw `start` print `gh issue list --label architect --state
+    #     open`, which cloud session refuses, as GraphQL gives 403 there.
+    #   That command lists no pull request either, though queue holds them (COORDINATOR.md).
+    #   And `stop` counted read that came back failed as read of queue.
+    #   Domain: command `start` prints, read by tool and by shell, failed, failed then read again,
+    #       read of transcript, coordinator and delegate.
+    const
+      opening = "Read queue of label `architect` first: `"
+      list = "mcp__github__list_issues"
+    let
+      text = contextStart(COORDINATOR, "", "## List\n", "## List", "", @[])
+      at = text.find(opening) + opening.len
+      command = text[at ..< text.find('`', at)]
+    check command.startsWith("gh api ") and "/issues?" in command  # REST lists pull requests too
+    check checkSignoffRead(SIGNOFF_COORDINATOR, [Call(name: "Bash", command: command)], COORDINATOR)
+      .len == 0  # command `start` prints reads queue
+
+    # Read that came back failed showed no queue, by tool or by shell, for each role.
+    for failed in [
+      Call(name: "Bash", command: command, is_failed: true),
+      Call(name: list, labels: @["architect"], is_failed: true),
+    ]:
+      var read = failed
+      read.is_failed = false
+      check checkSignoffRead(SIGNOFF_COORDINATOR, [failed], COORDINATOR)
+        .mapIt(it.rule) == @["koch.issue-read"]
+      check checkSignoffRead(SIGNOFF_COORDINATOR, [failed, read], COORDINATOR).len == 0  # again
+    const label = "contributor/ronri/pga_benchmark"
+    check checkSignoffRead(PLAIN, [Call(name: list, labels: @[label], is_failed: true)]).len == 1
+    check checkSignoffRead(PLAIN, [Call(name: "Bash", command: "gh issue list -l " & label,
+      is_failed: true)]).len == 1
+
+    # Read failure from result of transcript, as `stop` gets it.
+    let
+      asked = lineUser("Status?", "human")
+      call = $(%*{"type": "assistant", "message": {"content": [{
+        "type": "tool_use", "id": "toolu_q", "name": "Bash", "input": {"command": command},
+      }]}}) & "\n"
+      refused = $(%*{"type": "user", "message": {"content": [{
+        "type": "tool_result", "tool_use_id": "toolu_q", "is_error": true,
+        "content": "HTTP 403: GitHub GraphQL is not available.",
+      }]}}) & "\n"
+      turn = (asked & call & refused & lineSaid(SIGNOFF_COORDINATOR)).parseTurn
+    check turn.calls.len == 1 and turn.calls[0].is_failed
+    check checkSignoffRead(turn.text, turn.calls, COORDINATOR).len == 1
+
+
+  test "prompt gives coordinator time of message, `/groups` and `/triage all` (#1525)":
+    # Section `Hooks` of final text, ruling on `/groups`, and row 17 of corrections of #1525.
+    #   Domain: coordinator and delegate, ask for group, for status, to triage, and notice.
+    let timed = contextPrompt("Next group, please.", is_coordinator = true, at = "18:11")
+    check timed.splitLines[0] == "This message arrived at 18:11 UTC. Where the Architect wrote " &
+      "it, each mark 🆕 of your next sign-off counts from it (COORDINATOR.md, Markers)."
+    check LINE_GROUPS in timed
+    for asking in ["Give me all groups", "group 2", "next group"]:
+      check LINE_GROUPS in contextPrompt(asking, is_coordinator = true)
+      check LINE_GROUPS notin contextPrompt(asking)  # skill of coordinator alone
+    for asking in ["status", "triage", "Triage all, please", "what is the merge order"]:
+      let lines = contextPrompt(asking, is_coordinator = true)
+      check LINE_TRIAGE_ALL in lines and LINE_TRIAGE notin lines
+    check LINE_TRIAGE in contextPrompt("status") and LINE_TRIAGE_ALL notin contextPrompt("status")
+    check contextPrompt("triage").len == 0  # delegate keeps phrases it had
+    check contextPrompt("<task-notification>x</task-notification>", true, "18:11").len == 0
 
 
   test "transcript parse finds calls since last message of person":
@@ -2705,6 +3491,95 @@ suite "Hooks":
     discard root.git("commit -q -m 'chore(curator): source of knower'")
     check runHook(root, toolchain, "path") == "built from b"
     check readFile(toolchain / "builds.log").countLines == built + 7  # knower source moved key
+
+
+  test "hook file and koch built from this checkout refuse coordinator by its branch (#1525)":
+    # Critic of #1525 saw no suite drive dispatch of `is_coordinator` in `runHook` of `koch.nim`.
+    #   Real `sh` runs hook file, which runs koch built here from this checkout, over real git.
+    #     So one test rebuilds, then drives what it built (Article IX.5 and IX.6).
+    #   Stub compiler of hook file copies that koch, so hook file runs it as one it built.
+    #   Domain: `path`, `bash`, `agent`, `send`, `body`, `msg` and `push`.
+    #     Each runs on branch of root curator, and on branch `coordinator`, which names coordinator
+    #         (row 27 of corrections of #1525).
+    #     `bash`, `msg` and `push` name `/refresh` where coordinator commits or pushes.
+    #     `bash` holds git whose first command acts outside every checkout.
+    #       Case as found: reviewer of #1539 saw that git pass, as its first command chose checkout.
+    #     Wake of poll binds each role, so it is refused either way.
+    const hooks_script = staticRead("../../../../.claude/hooks.sh")
+    let
+      root = repoTemp()
+      toolchain = createTempDir("delegations_", "_nim")
+      built = createTempDir("delegations_", "_koch")
+      other = repoTemp()  # Repository of no checkout here.
+    defer:
+      removeDir(root)
+      removeDir(toolchain)
+      removeDir(built)
+      removeDir(other)
+
+    proc runHookFile(event, input: string): tuple[output: string, code: int] =
+      ## Run hook file of root for event, with input on stdin, as Claude Code and git run it.
+      ##   Base is `main`, since scratch clone holds no `origin/main`.
+      let command = "BASE=main KNOLLER_NIM_DIR=" & toolchain.quoteShell & " CLAUDE_ENV_FILE= sh " &
+        (root / ".claude" / "hooks.sh").quoteShell & " " & event
+      let (output, code) = execCmdEx(command, input = input)
+      (output.strip, code)
+
+    # Build koch from source of this checkout, with compiler that built this suite.
+    let (output, code) = execCmdEx(getCurrentCompilerExe().quoteShell & " c --hints:off " &
+      "--nimcache:" & (built / "cache").quoteShell & " -o:" & (built / "koch").quoteShell & " " &
+      (currentSourcePath().parentDir / "../../../../koch.nim").quoteShell)
+    checkpoint output
+    require code == 0
+    toolchain.writeInto("0.0.1/bin/nim", "#!/bin/sh\n" &
+      "for a in \"$@\"; do case \"$a\" in -o:*) out=\"${a#-o:}\" ;; esac; done\n" &
+      "cp " & (built / "koch").quoteShell & " \"$out\"\n")
+    inclFilePermissions(toolchain / "0.0.1" / "bin" / "nim", {fpUserExec})
+    root.writeInto(".claude/hooks.sh", hooks_script)
+    root.writeInto("curator/audit/audit.nimble", "requires \"nim == 0.0.1\"\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(curator): hooks'")
+    discard root.git("checkout -q -b curator/x")
+
+    # Pass each call on branch of root curator, then refuse it on branch `coordinator`.
+    #   Git hook refuses with exit 1, and hook of Claude Code with exit 2.
+    let
+      calls = [
+        ("path", 2, "koch.coordinator-act", $(%*{"tool_name": "Write", "cwd": root,
+          "tool_input": {"file_path": root / "notes.md", "content": "Notes.\n"}})),
+        ("bash", 2, "`/refresh`", $(%*{"tool_name": "Bash", "cwd": root,
+          "tool_input": {"command": "git commit -m x"}})),
+        ("bash", 2, "koch.coordinator-act", $(%*{"tool_name": "Bash", "cwd": root,
+          "tool_input": {"command": "git -C " & other & " log; git checkout -b y"}})),
+        ("agent", 2, "koch.coordinator-act", $(%*{"tool_name": "Agent", "cwd": root,
+          "tool_use_id": "toolu_a", "transcript_path": root / "absent.jsonl",
+          "tool_input": {"subagent_type": "builder", "prompt": "Build."}})),
+        ("send", 2, "koch.coordinator-send", $(%*{
+          "tool_name": "mcp__claude-code-remote__send_message", "cwd": root,
+          "tool_input": {"message": "Stop now."}})),
+        ("body", 2, "koch.coordinator-act", $(%*{"tool_name": "mcp__github__merge_pull_request",
+          "cwd": root, "tool_input": {"pullNumber": 5}})),
+        ("msg", 1, "`/refresh`", "chore(curator): note\n"),
+      ]
+      wake = $(%*{"tool_name": "mcp__claude-code-remote__send_later", "cwd": root,
+        "tool_input": {"delay_minutes": 0, "message": "/poll"}})
+      head = root.git("rev-parse HEAD").strip
+      refs = "refs/heads/x " & head & " refs/heads/x " & '0'.repeat(40) & "\n"
+    for (event, _, _, input) in calls:
+      let (output, code) = runHookFile(event, input)
+      checkpoint event & ": " & output
+      check code == 0 and output.len == 0
+    check runHookFile("send", wake).code == 2  # wake binds each role
+    check "koch.coordinator-act" notin runHookFile("push", refs).output  # mark alone holds push
+    discard root.git("checkout -q -b coordinator")
+    for (event, refused, rule, input) in calls:
+      let (output, code) = runHookFile(event, input)
+      checkpoint event & ": " & output
+      check code == refused and rule in output
+    check "koch.poll-gap" in runHookFile("send", wake).output
+    let pushed = runHookFile("push", refs)
+    check pushed.code == 1 and "koch.coordinator-act" in pushed.output
+    check "`/refresh`" in pushed.output
 
 
   test "each hook that sees moment of skill names that skill (D2 a of #870)":

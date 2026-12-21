@@ -714,6 +714,9 @@ example of each, and where there is nothing to show, one sentence that says why.
 image into the store of GitHub, and the repository hosts none. So this message is the only channel
 that a picture has.
 
+A minor change of text, even on a page, takes no picture. Its line before and after is its worked
+example.
+
 **View each picture with Read before you send it.** You then see what the reader will see. The
 coordinator also takes each picture from your transcript, and only a picture that Read viewed
 stands there (`COORDINATOR.md`, Live updates).
@@ -866,6 +869,13 @@ without them.
 **The `stop` hook refuses a turn only for an act that the turn lacks.** That act is a read of the
 queue, a picture, a whole read, or a block of a subagent. It can also be the sign-off or the
 working line that closes the turn. Do the act, and reply as the refusal says, with no diff.
+
+**Leave no checkout that you wrote with work that `koch check` did not pass.** The hook reads
+each checkout that the turn wrote, through a write tool or a git command that makes a commit. A
+command with no `-C` or `cd` reads as one in the root. It refuses an edit that is not committed,
+and a commit whose tree `koch check` did not pass. Commit or discard the edit, run
+the check there, and fix what it finds. The push gate holds what reaches GitHub, and this rule
+holds what stays in the container.
 
 **A wake that changes nothing needs no message.** The echo of your own act is such a wake, as
 the notice that the pull request you marked ready is ready. So is an event that leaves each

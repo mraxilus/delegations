@@ -6,17 +6,26 @@
 ##   Events, by verb argument:
 ##     `path` refuses write inside repository and outside branch scope.
 ##       But it passes name line of moved lock, as `check-scope` does (#950).
+##       It refuses each write of coordinator inside repository (#1525).
 ##     `edit` returns static findings after write.
 ##     `bash` refuses commit or push on `main` or outside grammar.
 ##       It refuses rewrite of pushed history, and push past pre-push hook, too.
 ##         It refuses that push since `koch check` holds what each project clears on its own
 ##             branch (duty 3).
+##       For coordinator, it refuses each git command that writes, but fetch and fast-forward to
+##           `origin/main`.
+##         Its commit and push name `/refresh`, since coordinator that tries either did not follow
+##             charter (row 27 of #1525).
+##       For coordinator, it holds post of `gh issue` and `gh pr` as `body` holds one of tool.
+##         It reads POST of `gh api` on one item as PATCH, and refuses auto-merge too.
 ##     `body` holds post before it lands to:
-##       Role line.
+##       Role line, coordinator's too (#1525).
 ##       Simplified Technical English counts.
 ##       Issue title and label.
 ##       Pull request form.
 ##       Closing keyword before issue on line of its own alone.
+##       For coordinator, act of tool or of `gh` that opens pull request, merges, closes or
+##           relabels as COORDINATOR.md refuses (#1525).
 ##     `stop` refuses:
 ##       End of turn that pushed or posted and closes with neither sign-off block nor working
 ##           line.
@@ -32,20 +41,36 @@
 ##     `agent` refuses call of subagent that no block serves, before it runs (#1501, `checkAgent`).
 ##       Rule is that of `stop`, so miss that transcript shows never runs.
 ##       Call with no id, unread transcript and calls of one message still reach `stop` alone.
+##       It refuses each call of coordinator, which starts no subagent (#1525).
 ##     `stop` logs each finding in text of message, which blocks nothing (#1300, `logFindings`):
 ##       Sign-off out of shape, whatever its turn did.
+##         Coordinator sign-off takes no shape of delegate, and its turn reads queue of label
+##             `architect`, as branch `coordinator` names it (#1525).
 ##       `#N` outside link, or charter reference with no description.
 ##       Working line with any of these (#1214):
 ##         No time in SI symbols.
 ##         Table of waits out of shape.
 ##         No median and range of prediction of time of background call of turn.
+##       For coordinator, each of these, as `#1525D17 a` rules:
+##         Coordinator sign-off out of form (`checkSignoffCoordinator`).
+##         Live update out of form, or picture before its update.
+##         Opening of group that differs from first sign-off, and card or block no result holds.
+##         Block quote in post, and relayed ruling with no time.
+##       Picture sent that no Read of session viewed, for each role (`#1525D15 a`).
 ##     `start` prints role, read order, each finding of drift, and headings of record branch
 ##         works on.
 ##       It prints carried list, and that log (`readReminders`), too.
 ##       It reads checkout detached at commit of `main` as curator root (#1246).
 ##       It reads rest branch as role of its project (#1248).
+##       It reads branch `coordinator` as coordinator, then names its file and queue (#1525).
 ##     `prompt` reads each message of Architect, and that log.
+##       For coordinator, it gives time of message, from which mark 🆕 counts (#1525).
+##     `send` refuses wake of next read less than 1 min or more than 2 weeks away (`checkWake`).
+##       Wake is `send_later`, or `create_trigger` that fires once into this session.
+##       For coordinator, it refuses session that names no project or issue, and message that
+##           links no comment and names no decision (`checkSendCoordinator`, #1525).
 ##     `push` and `msg` serve git hooks, and `msg` refuses commit where `bash` does.
+##       Both refuse branch `coordinator`, which takes no commit or push (row 27 of #1525).
 ##   Each finding hook names prints in line form of renderer, help last (`toLine`).
 ##     So reader of hook, model or person, gets remedy too (ruling 7197275206 of #1002).
 ##   `path` and `edit` judge file inside repository alone.
@@ -60,6 +85,8 @@
 ##     `start` names `/sync` and `/triage`.
 ##     `edit` names `/propose-term` and `/record`.
 ##     `prompt` names `/rule`, `/triage`, `/merged` and `/refresh`.
+##       It names `/groups`, and `/triage all` in place of `/triage`, to coordinator alone.
+##     `bash`, `msg` and `push` name `/refresh` where coordinator commits or pushes.
 ##   Line is hint, never refusal.
 ##   `gh api` in Bash posts as GitHub tools do.
 ##     So `bash` reads each `gh api` write, and maps it to tool whose rules it shares.
@@ -77,9 +104,12 @@
 ##       root curator branch.
 ##     Rename and old lock live in git.
 ##     Text write leaves is pure (`textWritten`).
-##   `coordinator` is role string with no branch.
+##   `coordinator` is role string, and branch clone of coordinator rests on (row 27 of #1525).
 ##     It opens issues and comments.
 ##     No item carries it as label, since brief carries label of role it starts (COORDINATOR.md).
+##     Branch names it to hooks, as branch names each other role.
+##       Branch is outside grammar and takes no commit or push (`findingsCommitBranch`).
+##       Each checkout reads its own branch, so worktree of other role in clone reads as its role.
 ##   Sign-off follows order Architect set (GUIDE.md, Output contract):
 ##     Role, context, rule line, work and summary.
 ##     State with where branch stands, decisions, and next step.
@@ -137,8 +167,7 @@
 ##     So only sign-offs of that turn are compared, and no group past it.
 ##   Cost: sign-off whose groups do not read takes findings of its shape alone.
 ##     So group it drops goes unnamed until next sign-off, which is compared with base before it.
-##   Cost: `commandsGit` splits on shell operators by text.
-##     So `git` inside quoted string is read as command.
+##   Cost: word `git` after command that runs nothing reads as git, as in `echo git push`.
 ##     Refusal then errs on safe side.
 ##   Cost: post whose body file same command writes, as by heredoc, is refused.
 ##     So it takes two calls: one writes file, next posts it.
@@ -146,10 +175,9 @@
 ##   Cost: sign-off check reads shape, never whether row or decision says anything.
 ##     Second cell of each row must be non-empty and nothing more.
 ##     Option need not be honest.
-##   Cost: `stop` cannot tell coordinator, which holds no branch, from delegate.
-##     Where it runs for coordinator, whose message is digest, turn that posted is asked once for
-##         sign-off.
-##     Second stop passes.
+##   Cost: clone of coordinator on other branch than `coordinator` reads as that branch.
+##     Then `stop` reads its sign-off with shape of delegate, and asks no read of its queue.
+##     Reading holds step that puts clone on its branch (AGENTS.md, COORDINATOR.md).
 ##   Cost: Claude Code 2.1.352 writes no entry of call before `agent` runs (#1501, by hand).
 ##     So `checkAgent` adds call itself.
 ##     Assumed: text or thinking of that message is unwritten too, so it adds no hint there.
@@ -159,7 +187,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, json, math, options, os, sequtils, strutils, tables, uri]
+import std/[algorithm, json, math, options, os, sequtils, strutils, tables, times, uri]
 from ../../knoller/src/knoller/chain import FILE_LOCK
 import ../../knower/src/knower/blocks
 from ../../knower/src/knower/claims_log import OptionChoice, Pick
@@ -229,6 +257,10 @@ type  #  TODO: Document.
     path*: string  ## Hold input `file_path`, in normal form; empty for tool that names none.
     offset*: int  ## Hold input `offset` of Read, line it starts at; 0 where none.
     limit*: int  ## Hold input `limit` of Read, count of lines it reads; 0 where none.
+    body*: string  ## Hold input `body` of GitHub write; empty where none.
+    message*: string  ## Hold input `message` of tool that sends to session; empty where none.
+    files*: seq[string]  ## List input `files` of tool that sends file, as given.
+    directory*: string  ## Locate directory call ran in, as `cwd` of its entry; empty where none.
 
   Copy* = object  ## Define one copy of file that turn of skill `refresh` reads, in one checkout.
     name*: string  ## Name file, relative to root of its checkout.
@@ -251,13 +283,23 @@ type  #  TODO: Document.
     subagents*: Subagents  ## Hold what whole transcript says about subagents, by model turn.
     picks*: seq[Pick]
       ## List each ruling of Architect on decision of last sign-off before it, in order (#1435).
+    results*: seq[string]
+      ## List text of each tool result since last message of Architect, as coordinator relays it.
+      ##   Each string its JSON holds follows it, so text that JSON escapes reads as written.
+      ##   Empty for other role, whose checks read none.
+    texts*: seq[tuple[text: string, calls: int]]
+      ## List text of each assistant message of turn, with count of calls of turn before it.
+      ##   Empty for other role, whose checks read none.
+    paths_read*: seq[string]
+      ## List path of each call of Read in whole transcript, in normal form, as picture sent asks.
 
   Word = object  ## Define one word of shell text, as shell passes it to command.
     text: string  ## Hold word with quotes and escapes taken out.
     is_expanded: bool
       ## Tell whether word holds `$` or backtick outside single quotes, which shell expands.
 
-  Request* = object  ## Define one `gh api` request of shell text, as `bash` hook reads it.
+  Request* = object
+    ## Define one `gh api` request, or post of `gh issue` or `gh pr`, as `bash` hook reads it.
     endpoint*: string  ## Hold path as written, such as `repos/o/r/issues/7/comments`.
     action*: string  ## Hold method, uppercase, such as `POST`; `method` is Nim keyword.
     tool*: string  ## Name GitHub tool whose rules request shares; empty where none.
@@ -274,6 +316,7 @@ type  #  TODO: Document.
       ##   empty where none.
     title*: string  ## Hold field `title`.
     labels*: seq[string]  ## List each field `labels[]`, in order.
+    state*: string  ## Hold field `state`, lowercase, as `closed` of close; empty where none.
 
 
 const  #  TODO: Document.
@@ -314,13 +357,127 @@ const  #  TODO: Document.
     ##   Key is method and endpoint from `issues` or `pulls` on.
     ##   `*` stands for one segment.
     ##   Review comment and reply share rules, so edit of one takes reply's.
+  LUT_TOOL_BY_COMMAND_GH = [
+    ("issue comment", "mcp__github__add_issue_comment"),
+    ("issue create", "mcp__github__issue_write"),
+    ("issue edit", "mcp__github__issue_write"),
+    ("pr comment", "mcp__github__add_issue_comment"),
+    ("pr edit", "mcp__github__update_pull_request"),
+    ("pr review", "mcp__github__pull_request_review_write"),
+  ]
+    ## Name tool whose rules post of `gh issue` or `gh pr` shares, by noun and verb.
+    ##   Comment of pull request is comment of issue, as GitHub stores it.
+  FLAGS_POST_GH = ["--body", "--body-file", "--label", "--title", "-b", "-F", "-l", "-t"]
+    ## List flags of post of `gh issue` or `gh pr` that hook reads, each taking value.
   FLAGS_VALUE = [
     "-X", "--method", "-f", "--raw-field", "-F", "--field", "--input", "-H", "--header", "-q",
     "--jq", "-t", "--template", "-p", "--preview", "--hostname", "--cache",
   ]
     ## List flags of `gh api` taking value, as next word or after `=`; short one also glued to it.
-  COORDINATOR = "coordinator"
-    ## Name role string no branch names: coordinator opens issues and comments, and no pull request.
+  COORDINATOR* = "coordinator"
+    ## Name role string of coordinator, and branch its clone rests on with no commit or push.
+    ##   Coordinator opens issues and comments, and no pull request.
+  SHELLS = ["bash", "dash", "ksh", "sh", "zsh"]
+    ## Name shells whose script of `-c` hook reads as shell text, for git it runs.
+  VERBS_GH_COORDINATOR = [
+    ("auth", @["status"]),
+    ("browse", @["*"]),
+    ("issue", @["comment", "create", "edit", "list", "ls", "reopen", "status", "view"]),
+    ("label", @["list"]),
+    ("pr", @["checks", "comment", "diff", "edit", "list", "ls", "review", "status", "view"]),
+    ("release", @["list", "view"]),
+    ("repo", @["list", "view"]),
+    ("run", @["list", "view", "watch"]),
+    ("search", @["*"]),
+    ("status", @["*"]),
+    ("workflow", @["list", "view"]),
+  ]
+    ## List verbs of each noun of `gh` that coordinator runs; `*` takes each verb.
+    ##   Closed list, so verb that writes and no list names is refused.
+    ##   `gh api` reads by `checkRequestCoordinator`, its own closed list.
+  SUBCOMMANDS_READ = [
+    "blame", "cat-file", "check-attr", "check-ignore", "cherry", "count-objects", "describe",
+    "diff", "diff-files", "diff-index", "diff-tree", "for-each-ref", "grep", "help", "log",
+    "ls-files", "ls-remote", "ls-tree", "merge-base", "merge-tree", "name-rev", "range-diff",
+    "rev-list", "rev-parse", "shortlog", "show", "show-branch", "show-ref", "status", "var",
+    "version", "whatchanged",
+  ]
+    ## List git subcommands that write no working tree, commit or ref, in each form.
+    ##   `merge-tree` writes objects alone, and `/triage` tests merge order with it.
+  FLAGS_WRITE_BRANCH = [
+    "--copy", "--create-reflog", "--delete", "--edit-description", "--force", "--move",
+    "--no-track", "--set-upstream-to", "--track", "--unset-upstream", "-C", "-c", "-D", "-d", "-f",
+    "-M", "-m", "-t", "-u",
+  ]
+    ## List flags of `git branch` that write ref or its config.
+  FLAGS_WRITE_TAG = [
+    "--annotate", "--create-reflog", "--delete", "--edit", "--file", "--force", "--local-user",
+    "--message", "--sign", "-a", "-d", "-e", "-F", "-f", "-m", "-s", "-u",
+  ]
+    ## List flags of `git tag` that write ref; `-a` annotates here, where `git branch` lists.
+  FLAGS_LIST_REF = [
+    "--all", "--contains", "--list", "--merged", "--no-contains", "--no-merged", "--points-at",
+    "--remotes", "--show-current", "-a", "-l", "-r",
+  ]
+    ## List flags of `git branch` and `git tag` that list refs, so name after them names no new one.
+  FLAGS_READ_CONFIG = [
+    "--get", "--get-all", "--get-color", "--get-colorbool", "--get-regexp", "--get-urlmatch",
+    "--list", "-l",
+  ]
+    ## List flags of `git config` that read alone.
+  FLAGS_WRITE_CONFIG = [
+    "--add", "--edit", "--remove-section", "--rename-section", "--replace-all", "--unset",
+    "--unset-all", "-e",
+  ]
+    ## List flags of `git config` that write, whatever else command names.
+  COMMANDS_WRITE_CONFIG = ["edit", "remove-section", "rename-section", "set", "unset"]
+    ## List subcommands of `git config` that write, in form of git 2.46 onward.
+  OPENING_SESSION = "https://claude.ai/code/session_"  ## Open address of thread of session.
+  OPENING_GITHUB = "https://github.com/"  ## Open address of item on GitHub, before its owner.
+  MARK_COMMENT = "#issuecomment-"  ## Join address of item to id of its comment.
+  TOOL_SEND_MESSAGE = "send_message"  ## Name tool that sends message to other session.
+  TOOL_SESSION = "create_session"  ## Name tool that starts session with its brief.
+  TOOL_WAKE = "send_later"  ## Name tool that arms wake of this session, as `/poll` does.
+  TOOL_TRIGGER = "create_trigger"
+    ## Name tool that arms scheduled task; one with `run_once_at` into this session is wake too.
+  GAP_POLL_MIN = 1
+    ## Bound minutes between two reads from below (GUIDE.md, section `The sign-off`).
+  GAP_POLL_MAX = 14 * 24 * 60  ## Bound minutes between two reads from above, i.e. 2 weeks.
+  INITIATION_HUMAN = "human_request"
+    ## Name initiation of wake that person asked for, which is no read of `/poll`.
+  FILE_COORDINATOR = "COORDINATOR.md"  ## Name file of role of coordinator, which branch names.
+  COMMAND_QUEUE =
+    "gh api --paginate 'repos/{owner}/{repo}/issues?labels=architect&state=open' " &
+    "--jq '.[] | .html_url + \" \" + .title'"
+    ## Spell command that reads queue of coordinator, which `isQueueRead` takes.
+    ##   REST, since cloud session refuses GraphQL that `gh issue list` sends.
+    ##   List of issues holds pull requests too, and address of each tells which it is.
+  MARK_NEW = "🆕"  ## Mark item new since last message of Architect, in coordinator sign-off.
+  WORD_GROUP = "Group "  ## Open bold line of group of decisions, before its number.
+  PARTS_COORDINATOR = [
+    "### Decision groups", "### Delegate states", "### Coordinator acts and notes",
+    "**Coordinator's view:**", "**Next step:**",
+  ]
+    ## Spell part of coordinator sign-off after its head line, in order each stands.
+  HEADERS_COORDINATOR = [
+    @["State", "Delegate", "#", "Decision"],
+    @["State", "Delegate", "Waits on", "Since (UTC)"],
+    @["State", "Item", "Detail"],
+  ]
+    ## Spell header of each table of first three parts, in order of `PARTS_COORDINATOR`.
+  MARKERS_COORDINATOR = [@["⚠", "⛔", "ℹ"], @["⏳", "⏸", "⚠", "⛔", "❌", "⬜"],
+    @["☑", "✅", "❎", "⏭", "↩", "ℹ", "⏸"]]
+    ## List markers cell `State` of each table holds, selector taken out (COORDINATOR.md, Markers).
+  PARTS_HEAD = [
+    ("❌", "main"), ("⚠", "decide"), ("⛔", "merge"), ("⛔", "act"), ("❌", "failed"),
+    (MARK_NEW, "new"),
+  ]
+    ## Spell marker and word of each part of head line, in order; first holds no count.
+  NONE_COORDINATOR = "None."  ## Spell head line or part with nothing in it.
+  OPENING_MERGE_WAIT = "Your merge of"  ## Open cell `Waits on` of delegate that waits on merge.
+  OPENING_ACT_WAIT = "Your"  ## Open cell `Waits on` of delegate that waits on act of Architect.
+  MARKERS_DONE_NOW = ["✅", "❎"]
+    ## List markers that take no mark 🆕, since green already means new (row 3 of #1525).
   KEYWORDS_CLOSING = [
     "resolves", "resolved", "resolve", "closes", "closed", "close", "fixes", "fixed", "fix",
   ]
@@ -425,6 +582,8 @@ const  #  TODO: Document.
   MARK_CHECK* = "koch-check"
     ## Name file in git dir where `koch check` writes tree hash it passed on.
     ##   `pre-push` reads it, and `pathMark` places it.
+  SUBCOMMANDS_COMMIT = ["am", "cherry-pick", "commit", "merge", "pull", "rebase", "revert"]
+    ## List git subcommands that make commit, so stop reads checkout they act in.
   WORD_ROLE = "Role:"  ## Spell word after bold marker in sign-off role line.
   LINE_RULE* = "The skill /rule records this ruling before you act on it."
     ## Spell line `prompt` adds where message of Architect rules on decision.
@@ -448,6 +607,17 @@ const  #  TODO: Document.
   ]
     ## List phrases of message of Architect that asks where work stands, or what delegate owes.
   WORD_MERGED = "merged"  ## Spell word of message of Architect that reports merge.
+  LINE_TIME* = "This message arrived at $1 UTC. Where the Architect wrote it, each mark 🆕 of " &
+    "your next sign-off counts from it (COORDINATOR.md, Markers)."
+    ## Spell line `prompt` adds for coordinator, with time of message for `$1`.
+  LINE_TRIAGE_ALL* = "The skill /triage all reads every delegate before you answer " &
+    "(COORDINATOR.md, Output contract)."
+    ## Spell line `prompt` adds for coordinator where message asks for status, or to triage.
+  WORD_TRIAGE = "triage"  ## Spell word of message that asks coordinator to triage.
+  LINE_GROUPS* = "The skill /groups gives the next group, or each group, in full " &
+    "(COORDINATOR.md, Your sign-off)."
+    ## Spell line `prompt` adds for coordinator where message asks for group.
+  WORDS_GROUP = ["group", "groups"]  ## Spell words of message that ask coordinator for group.
   LINE_REFRESH* = "The skill /refresh reads each file of the charter whole before you answer."
     ## Spell line `prompt` adds where message asks delegate to read charter again.
   PHRASES_REFRESH = ["reread", "re read", "rereading", "re reading", "refresh"]
@@ -495,7 +665,7 @@ const  #  TODO: Document.
 
 func isStringRole*(s: string): bool =
   ## Decide whether `s` is role string: `coordinator`, `curator`, `curator/<project>` or
-  ##   `contributor/<domain>/<project>`. Coordinator holds no branch, so grammar never names it.
+  ##   `contributor/<domain>/<project>`. Grammar never names branch of coordinator.
   let parts = s.split('/')
   case parts.len
   of 1: s in [COORDINATOR, CURATOR]
@@ -647,32 +817,276 @@ proc checkPathEditMoved*(
   except IOError, OSError: discard  # Base git lacks, or read failed: refusal stays.
 
 
-func segments(command: string): seq[seq[string]] =
-  ## Read words of each segment of shell text, split on shell operators.
-  var text = command
-  for op in ["&&", "||", ";", "|"]: text = text.replace(op, "\n")
-  for segment in text.splitLines: result.add segment.splitWhitespace
+func readHeredoc(command: string; at: int): tuple[delimiter: string, is_tabbed: bool, next: int] =
+  ## Read delimiter of heredoc whose `<<` closes before `at`, quotes dropped.
+  ##   `<<-` strips leading tabs of its lines.
+  var i = at
+  result.is_tabbed = i < command.len and command[i] == '-'
+  if result.is_tabbed: inc i
+  while i < command.len and command[i] in {' ', '\t'}: inc i
+  while i < command.len and command[i] notin Whitespace + {';', '&', '|', '(', ')', '<', '>'}:
+    if command[i] notin {'\'', '"', '\\'}: result.delimiter.add command[i]
+    inc i
+  result.next = i
+
+
+func skipHeredocs(
+    command: string; newline: int; heredocs: openArray[tuple[delimiter: string, is_tabbed: bool]]
+): tuple[bodies: seq[string], last: int] =
+  ## Read body of each heredoc opened on line that `newline` closes, through its delimiter line.
+  ##   Last is index of newline closing last delimiter line.
+  var i = newline
+  for heredoc in heredocs:
+    var body = ""
+    while i < command.len:
+      let
+        stop = command.find('\n', i + 1)
+        last = if stop < 0: command.len else: stop
+        line = command[i + 1 ..< last]
+        bare = if heredoc.is_tabbed: line.strip(trailing = false, chars = {'\t'}) else: line
+      i = last
+      if heredoc.delimiter == bare: break
+      body.add bare & "\n"
+    result.bodies.add body
+  result.last = i
+
+
+func endSubstitution(command: string; first: int): int =
+  ## Find index of `)` closing substitution whose text opens at `first`, after its `$(`.
+  ##   Quotes, nested substitution and heredoc bodies are skipped, so `)` or quote in them closes
+  ##       nothing.
+  ##   Last index where nothing closes it.
+  var
+    depth = 1
+    heredocs: seq[tuple[delimiter: string, is_tabbed: bool]]
+    i = first
+  while i < command.len:
+    let c = command[i]
+    if c == '\\':
+      inc i
+    elif c == '\'':
+      let stop = command.find('\'', i + 1)
+      i = if stop < 0: command.high else: stop
+    elif c == '"':
+      inc i
+      while i < command.len and command[i] != '"':
+        if command[i] == '\\': inc i
+        elif command.continuesWith("$(", i): i = command.endSubstitution(i + 2)
+        inc i
+    elif command.continuesWith("<<<", i):
+      i += 2
+    elif command.continuesWith("<<", i):
+      let heredoc = command.readHeredoc(i + 2)
+      heredocs.add (delimiter: heredoc.delimiter, is_tabbed: heredoc.is_tabbed)
+      i = heredoc.next
+      continue
+    elif c == '\n':
+      i = command.skipHeredocs(i, heredocs).last
+      heredocs = @[]
+    elif c == '(':
+      inc depth
+    elif c == ')':
+      dec depth
+      if depth == 0: return i
+    inc i
+  command.high
+
+
+func wordsShell(command: string): seq[seq[Word]] =
+  ## Read words of each command of shell text, quotes honoured, as shell splits them.
+  ##   Operator or newline ends command only outside quotes, so quoted body spanning lines stays
+  ##       one word.
+  ##     Single quotes keep each character; `$'` quotes take backslash escapes.
+  ##     Double quotes and bare text expand `$` and backtick, and backslash escapes.
+  ##   Text that shell runs reads as `sh -c` command of its own, after command holding it.
+  ##     Backtick span and `$(` span inside double quotes run always.
+  ##       Each `$(` span closes at its own `)`, past quotes and heredocs inside it.
+  ##     Here-string and heredoc body run where word of `SHELLS` stands in command or on line.
+  ##       Cost: body that script, not shell, reads, as `bash x.sh <<EOF`, reads as script too.
+  ##   Heredoc text no shell reads is skipped, so apostrophe in it opens no quote.
+  ##   `#` opening word comments out rest of line.
+  ##   Kept whole past sixty lines: one pass over characters, where each branch is one state of
+  ##       quoting.
+  ##     Split would hide which state each character is read in.
+  ##   Cost: subshell and substitution outside quotes read as commands of their own.
+  ##     Shift `<<` reads as heredoc, and redirection as word.
+  ##   Cost: text piped into shell, as `echo 'git push' | sh`, or named by variable, as `$G push`,
+  ##       runs unread.
+  var
+    words: seq[Word]
+    word: Word
+    is_open = false  # Word begun, though empty quotes leave it empty.
+    quote = '\0'  # Quote character open; NUL outside quotes, `$` inside `$'`.
+    heredocs: seq[tuple[delimiter: string, is_tabbed: bool]]  # Bodies skipped at next newline.
+    scripts: seq[string]  # Substitutions of command, run whatever runs them.
+    strings_here: seq[string]  # Here-strings of command, run where shell reads them.
+    is_here_next = false  # Next word closed is here-string.
+    is_shell_line = false  # Word of `SHELLS` stands on line, so its heredocs run.
+    i = 0
+
+  template script(source: string) =
+    result.add @[Word(text: "sh"), Word(text: "-c"), Word(text: source)]
+
+  template close() =
+    if is_open:
+      words.add word
+      if is_here_next: strings_here.add word.text
+      is_here_next = false
+    (word, is_open) = (Word(), false)
+
+  template finish() =
+    close()
+    let is_shell = words.anyIt(it.text.lastPathPart in SHELLS)
+    is_shell_line = is_shell_line or is_shell
+    if words.len > 0: result.add words
+    for text in scripts: script(text)
+    if is_shell:
+      for text in strings_here: script(text)
+    (words, scripts, strings_here) = (newSeq[Word](), newSeq[string](), newSeq[string]())
+
+  template backtick() =
+    # Read span of backticks as script, and keep it in word.
+    let stop = block:
+      var k = i + 1
+      while k < command.len and command[k] != '`':
+        if command[k] == '\\': inc k
+        inc k
+      min(k, command.high)
+    scripts.add command[i + 1 ..< stop]
+    word.text.add command[i .. stop]
+    (word.is_expanded, is_open, i) = (true, true, stop)
+
+  while i < command.len:
+    let c = command[i]
+    if quote == '\'':
+      if c == '\'': quote = '\0' else: word.text.add c
+    elif quote == '$':
+      if c == '\'': quote = '\0'
+      elif c == '\\' and i + 1 < command.len:
+        inc i
+        word.text.add command[i]
+      else: word.text.add c
+    elif quote == '"':
+      if c == '"': quote = '\0'
+      elif c == '\\' and i + 1 < command.len and command[i + 1] in {'$', '`', '"', '\\', '\n'}:
+        inc i
+        if command[i] != '\n': word.text.add command[i]
+      elif command.continuesWith("$(", i):
+        let stop = command.endSubstitution(i + 2)
+        scripts.add command[i + 2 ..< stop]
+        word.text.add command[i .. stop]
+        (word.is_expanded, i) = (true, stop)
+      elif c == '`':
+        backtick()
+      else:
+        if c == '$': word.is_expanded = true
+        word.text.add c
+    elif c == '\\' and i + 1 < command.len:
+      inc i
+      if command[i] != '\n':
+        word.text.add command[i]
+        is_open = true
+    elif c == '$' and command.continuesWith("$'", i):
+      (quote, is_open) = ('$', true)
+      inc i
+    elif c in {'\'', '"'}:
+      quote = c
+      is_open = true
+    elif c == '`':
+      backtick()
+    elif c == '#' and not is_open:
+      while i + 1 < command.len and command[i + 1] != '\n': inc i
+    elif command.continuesWith("<<<", i):
+      close()  # Here-string: word follows, and no heredoc opens.
+      is_here_next = true
+      i += 3
+      continue
+    elif command.continuesWith("<<", i):
+      close()
+      let heredoc = command.readHeredoc(i + 2)
+      heredocs.add (delimiter: heredoc.delimiter, is_tabbed: heredoc.is_tabbed)
+      i = heredoc.next
+      continue
+    elif c == '\n':
+      # Read each heredoc body opened on this line, as script where shell on line reads it.
+      finish()
+      let skipped = command.skipHeredocs(i, heredocs)
+      if is_shell_line:
+        for body in skipped.bodies: script(body)
+      heredocs.setLen 0
+      (i, is_shell_line) = (skipped.last, false)
+    elif c in {';', '&', '|', '(', ')'}: finish()
+    elif c in {' ', '\t', '\r'}: close()
+    else:
+      if c == '$': word.is_expanded = true
+      word.text.add c
+      is_open = true
+    inc i
+  finish()
+
+
+func isNameGit(text: string): bool =
+  ## Decide whether word runs git: `git`, or path closing with it, as `/usr/bin/git`.
+  text == "git" or text.endsWith("/git")
+
+
+func scriptShell(words: openArray[Word]): Option[string] =
+  ## Read script that shell runs where words open with it, as `sh -c 'git push'`.
+  ##   Shell is word of `SHELLS`, by name or path; short flag holding `c`, as `-c` or `-lc`,
+  ##       takes it.
+  ##   None where words open with no shell, or shell reads no script from its words.
+  ##   `-o` and `-O` take value, as `bash -o pipefail -c`.
+  ##   `eval` and `watch` run their words joined; `su` runs word after its `-c`, anywhere.
+  ##     Joined words keep flags of `watch`, as `-n 5`, which name no git.
+  ##   Cost: long flag taking value, as `--rcfile file`, ends flags, so script after it is unread.
+  if words.len < 2: return
+  let name = words[0].text.lastPathPart
+  if name in ["eval", "watch"]: return some(words[1 .. ^1].mapIt(it.text).join(" "))
+  if name == "su":
+    for i in 1 ..< words.len - 1:
+      if words[i].text == "-c": return some(words[i + 1].text)
+    return
+  if words.len < 3 or name notin SHELLS: return
+  var i = 1
+  while i < words.len - 1:
+    let flag = words[i].text
+    if not flag.startsWith("-") and not flag.startsWith("+"): return
+    if flag in ["-o", "-O", "+o", "+O"]:
+      i += 2
+      continue
+    if not flag.startsWith("--") and 'c' in flag: return some(words[i + 1].text)
+    inc i
 
 
 func commandsGit*(command: string): seq[seq[string]] =
   ## Read arguments of every `git` command in shell text, subcommand first.
-  ##   Shell operators split segments.
+  ##   Words split as shell splits them (`wordsShell`), so quoted text runs no git.
+  ##     Heredoc runs git only where shell on its line reads it.
+  ##   Git runs by name or path (`isNameGit`), after any word that runs it, as `env git`.
+  ##   Script that shell runs reads as shell text of its own (`scriptShell`).
   ##   `-c key=value` and `-C dir` before subcommand are skipped, so `git -c x=y push` reads as
   ##       `push`.
-  for tokens in command.segments:
-    let at = tokens.find("git")
-    if at < 0: continue
-    var i = at + 1
-    while i < tokens.len and tokens[i].startsWith("-"):
-      if tokens[i] in ["-c", "-C"]: inc i
-      inc i
-    result.add tokens[i .. ^1]
+  ##   Cost: word `git` after command that runs nothing, as in `echo git push`, reads as git too.
+  for words in command.wordsShell:
+    for k, word in words:
+      let script = words.toOpenArray(k, words.high).scriptShell
+      if script.isSome:
+        result.add script.get.commandsGit
+        break
+      if not word.text.isNameGit: continue
+      var i = k + 1
+      while i < words.len and words[i].text.startsWith("-"):
+        if words[i].text in ["-c", "-C"]: inc i
+        inc i
+      result.add (if i < words.len: words[i .. ^1].mapIt(it.text) else: @[])
+      break
 
 
 func directoryCommand*(command, directory: string): string =
   ## Read directory first `git` command of shell text acts in.
   ##   It is its `-C`, else last `cd` before it, else `directory` call was made in.
   ##   Relative path resolves against directory so far.
+  ##   Words, git and script of shell read as `commandsGit` reads them.
   ##   Worktree is its own checkout on its own branch.
   ##     So hook reading branch of directory command acts in judges subagent's commit by subagent's
   ##         branch.
@@ -680,20 +1094,30 @@ func directoryCommand*(command, directory: string): string =
   ##     directory.
 
   template resolved(base, path: string): string =
-    let bare = path.strip(chars = {'"', '\''})
-    if bare.isAbsolute: bare else: base / bare
+    if path.isAbsolute: path else: base / path
 
   result = directory
-  for tokens in command.segments:
-    if tokens.len > 1 and tokens[0] == "cd": result = resolved(result, tokens[1])
-    let at = tokens.find("git")
-    if at < 0: continue
-    var i = at + 1
-    while i < tokens.len and tokens[i].startsWith("-"):
-      if tokens[i] == "-C" and i + 1 < tokens.len: return resolved(result, tokens[i + 1])
-      if tokens[i] == "-c": inc i
-      inc i
-    return
+  for words in command.wordsShell:
+    if words[0].text == "cd":
+      if words.len > 1: result = resolved(result, words[1].text)
+      continue
+    for k, word in words:
+      let script = words.toOpenArray(k, words.high).scriptShell
+      if script.isSome:
+        if script.get.commandsGit.len > 0: return directoryCommand(script.get, result)
+        break
+      if not word.text.isNameGit: continue
+      var i = k + 1
+      while i < words.len and words[i].text.startsWith("-"):
+        if words[i].text == "-C" and i + 1 < words.len: return resolved(result, words[i + 1].text)
+        if words[i].text == "-c": inc i
+        inc i
+      return
+
+
+func refusalCoordinator(rule, got: string; help = ""): Finding =
+  ## Construct refusal of act that coordinator does not do, with rule, its citation and what came.
+  finding("", 0, Check.ActCoordinator, "Coordinator " & rule & "; got `" & got & "`.", help = help)
 
 
 func stepLeave(rest: string): string =
@@ -708,12 +1132,21 @@ func stepLeave(rest: string): string =
   else: "git branch -m " & rest & " " & rest & "/<name>"
 
 
-func findingsCommitBranch(branch: string): seq[Finding] =
+func findingsCommitBranch*(branch: string): seq[Finding] =
   ## Report commit or push on branch that takes none, each with its remedy.
   ##   Such branch is `main`, rest branch (`parseBranchRest`), or other branch outside grammar.
   ##     Detached checkout counts among them.
+  ##   Branch `coordinator` takes its own refusal, whose remedy is `/refresh` (row 27 of #1525).
+  ##     Coordinator commits and pushes nothing, so one that tries did not follow charter.
   ##   `bash` and `msg` both call it, so harness without hooks of Claude Code holds it too (#1248).
+  ##     `push` calls it for branch `coordinator` alone, since mark of `koch check` holds others.
   if branch.parseBranch.isSome: return
+  if branch == COORDINATOR:
+    return @[refusalCoordinator(
+      "makes no commit or push, so its branch takes none (COORDINATOR.md, What you may do)",
+      branch,
+      help = "run `/refresh` now, since coordinator that commits or pushes did not follow charter",
+    )]
   let (message, help) =
     if branch == MAIN:
       ("Never commit to `main` (AGENTS.md); got `" & branch & "`.", "push to branch inside grammar")
@@ -762,103 +1195,91 @@ func checkBash*(branch, command: string; is_head_pushed: bool): seq[Finding] =
       )
 
 
+func nameToolBare(tool: string): string =
+  ## Read bare name of tool after its last `__`, as `send_message` of
+  ##   `mcp__claude-code-remote__send_message`; whole name where none.
+  let at = tool.rfind("__")
+  if at < 0: tool else: tool[at + 2 .. ^1]
+
+
+func checkPathCoordinator*(path: string): seq[Finding] =
+  ## Report write of coordinator inside repository, since coordinator writes no file there.
+  ##   Write outside repository reaches no commit, so it passes before this, as for each role.
+  @[refusalCoordinator(
+    "writes no file in repository (COORDINATOR.md, What you may do)",
+    path,
+    help = "delegate whose scope holds file writes it",
+  )]
+
+
+func checkAgentCoordinator*(input: JsonNode): seq[Finding] =
+  ## Report call of subagent of coordinator, since it starts none (COORDINATOR.md, Threads).
+  ##   Row 1 of corrections of #1525 refuses each, one for tool coordinator lacks too.
+  @[refusalCoordinator(
+    "starts no subagent, and each read, check, review or draft goes to delegate whose scope " &
+      "holds it (COORDINATOR.md, Threads)",
+    input{"subagent_type"}.getStr(TOOL_AGENT),
+  )]
+
+
+func isGitReading(arguments: openArray[string]): bool =
+  ## Decide whether git command writes no working tree, commit or ref, so coordinator may run it.
+  ##   `fetch` writes remote refs, tags it follows and `FETCH_HEAD`, so it passes.
+  ##     Not with refspec naming local ref, nor with `--set-upstream`, which writes config.
+  ##   `merge --ff-only origin/main` passes, since it moves branch `coordinator` forward to `main`
+  ##       (COORDINATOR.md, Say which role you are).
+  ##     It writes no commit: git refuses it where branch holds commit that `main` lacks.
+  ##     Switch of any form is refused, since branch names coordinator to each hook.
+  ##   Subcommand of several forms passes in form that lists or reads alone.
+  ##   Cost: list is closed, so reading subcommand it lacks is refused, and finding names it.
+  let
+    sub = arguments[0]
+    rest = arguments[1 .. ^1]
+    flags = rest.filterIt(it.startsWith("-")).mapIt(it.split('=')[0])
+    positional = rest.filterIt(not it.startsWith("-"))
+    first = if positional.len > 0: positional[0] else: ""
+  case sub
+  of "fetch": positional.allIt(':' notin it) and "--set-upstream" notin flags
+  of "merge": rest.filterIt(it notin ["-q", "--quiet"]) == @["--ff-only", "origin/" & MAIN]
+  of "branch":
+    flags.allIt(it notin FLAGS_WRITE_BRANCH) and
+      (positional.len == 0 or flags.anyIt(it in FLAGS_LIST_REF))
+  of "tag":
+    flags.allIt(it notin FLAGS_WRITE_TAG) and
+      (positional.len == 0 or flags.anyIt(it in FLAGS_LIST_REF))
+  of "config":
+    flags.allIt(it notin FLAGS_WRITE_CONFIG) and first notin COMMANDS_WRITE_CONFIG and
+      (flags.anyIt(it in FLAGS_READ_CONFIG) or first in ["get", "list"] or positional.len == 1)
+  of "remote": first in ["", "show", "get-url"]
+  of "worktree": first == "list"
+  of "stash", "notes": first in ["list", "show"]
+  of "reflog": first notin ["expire", "delete"]
+  else: sub in SUBCOMMANDS_READ
+
+
+func checkBashCoordinator*(command: string): seq[Finding] =
+  ## Report each git command of shell text that writes working tree, commit or ref.
+  ##   Coordinator writes none (COORDINATOR.md, Hooks).
+  ##   Commit and push take refusal of branch `coordinator`, which names `/refresh`
+  ##       (`findingsCommitBranch`).
+  ##   Cost: word `git` after command that runs nothing reads as git, as `commandsGit` reads it.
+  for arguments in command.commandsGit:
+    if arguments.len == 0 or arguments.isGitReading: continue
+    if arguments[0] in ["commit", "push"]:
+      result.add findingsCommitBranch(COORDINATOR)
+      continue
+    result.add refusalCoordinator(
+      "runs git that writes no working tree, commit or ref, but `git fetch` and `git merge " &
+        "--ff-only origin/" & MAIN & "` (COORDINATOR.md, Hooks)",
+      ("git " & arguments.join(" ")).shortened,
+      help = "delegate whose scope holds change makes it",
+    )
+
+
 func isPost*(tool: string, has_body: bool): bool =
   ## Decide whether tool call posts text: GitHub write tool whose input carries body.
   ##   Update of labels or draft state alone carries none, and has nothing to read.
   tool in TOOLS_WRITE and has_body
-
-
-func wordsShell(command: string): seq[seq[Word]] =
-  ## Read words of each command of shell text, quotes honoured, as shell splits them.
-  ##   Operator or newline ends command only outside quotes, so quoted body spanning lines stays
-  ##       one word.
-  ##     Single quotes keep each character.
-  ##     Double quotes and bare text expand `$` and backtick, and backslash escapes.
-  ##   Heredoc text is skipped, so apostrophe in it opens no quote.
-  ##   `#` opening word comments out rest of line.
-  ##   Kept whole past sixty lines: one pass over characters, where each branch is one state of
-  ##       quoting.
-  ##     Split would hide which state each character is read in.
-  ##   Cost: subshell and substitution outside quotes read as commands of their own.
-  ##     Shift `<<` reads as heredoc, and redirection as word.
-  var
-    words: seq[Word]
-    word: Word
-    is_open = false  # Word begun, though empty quotes leave it empty.
-    quote = '\0'  # Quote character open; NUL outside quotes.
-    heredocs: seq[tuple[delimiter: string, is_tabbed: bool]]  # Bodies skipped at next newline.
-    i = 0
-
-  template close() =
-    if is_open: words.add word
-    (word, is_open) = (Word(), false)
-
-  template finish() =
-    close()
-    if words.len > 0: result.add words
-    words = @[]
-
-  while i < command.len:
-    let c = command[i]
-    if quote == '\'':
-      if c == '\'': quote = '\0' else: word.text.add c
-    elif quote == '"':
-      if c == '"': quote = '\0'
-      elif c == '\\' and i + 1 < command.len and command[i + 1] in {'$', '`', '"', '\\', '\n'}:
-        inc i
-        if command[i] != '\n': word.text.add command[i]
-      else:
-        if c in {'$', '`'}: word.is_expanded = true
-        word.text.add c
-    elif c == '\\' and i + 1 < command.len:
-      inc i
-      if command[i] != '\n':
-        word.text.add command[i]
-        is_open = true
-    elif c in {'\'', '"'}:
-      quote = c
-      is_open = true
-    elif c == '#' and not is_open:
-      while i + 1 < command.len and command[i + 1] != '\n': inc i
-    elif command.continuesWith("<<<", i):
-      close()  # Here-string: word follows, and no heredoc opens.
-      i += 3
-      continue
-    elif command.continuesWith("<<", i):
-      # Read delimiter, quotes dropped; `<<-` strips leading tabs of its lines.
-      close()
-      i += 2
-      let is_tabbed = i < command.len and command[i] == '-'
-      if is_tabbed: inc i
-      while i < command.len and command[i] in {' ', '\t'}: inc i
-      var delimiter = ""
-      while i < command.len and command[i] notin Whitespace + {';', '&', '|', '(', ')', '<', '>'}:
-        if command[i] notin {'\'', '"', '\\'}: delimiter.add command[i]
-        inc i
-      heredocs.add (delimiter: delimiter, is_tabbed: is_tabbed)
-      continue
-    elif c == '\n':
-      # Skip each heredoc body opened on this line, through its delimiter line.
-      finish()
-      for heredoc in heredocs:
-        while i < command.len:
-          let
-            stop = command.find('\n', i + 1)
-            last = if stop < 0: command.len else: stop
-            line = command[i + 1 ..< last]
-          i = last
-          if heredoc.delimiter == (
-            if heredoc.is_tabbed: line.strip(trailing = false, chars = {'\t'}) else: line
-          ): break
-      heredocs = @[]
-    elif c in {';', '&', '|', '(', ')'}: finish()
-    elif c in {' ', '\t', '\r'}: close()
-    else:
-      if c in {'$', '`'}: word.is_expanded = true
-      word.text.add c
-      is_open = true
-    inc i
-  finish()
 
 
 func tool(action, endpoint: string): string =
@@ -922,6 +1343,7 @@ func toRequest(arguments: openArray[Word], directory: string): Request =
       if equal < 0: continue
       is_field = true
       let (key, content) = (value[0 ..< equal], value[equal + 1 .. ^1])
+      if key == "state": result.state = content.toLowerAscii
       if key notin ["body", "title", "labels[]"]: continue
       if key == "body": result.has_body = true
       if key == "body" and flag in ["-F", "--field"] and content.startsWith('@'):
@@ -960,6 +1382,57 @@ func requests*(command, directory: string): seq[Request] =
 func isPost*(request: Request): bool =
   ## Decide whether `gh api` request posts text: write tool's rules hold, carrying body.
   isPost(request.tool, request.has_body)
+
+
+func toPatch(request: Request): Request =
+  ## Read POST of `gh api` on one issue, pull request or comment as PATCH, as GitHub reads it.
+  ##   `gh api` sends POST where field names no method, so close with no `-X` is POST.
+  ##   POST whose endpoint takes tool of its own, as comment of issue, keeps its meaning.
+  ##   Assumed: GitHub takes POST for PATCH there, as its REST guide on HTTP verbs gave.
+  result = request
+  if request.action != "POST" or request.tool.len > 0: return
+  let tool_patch = tool("PATCH", request.endpoint)
+  if tool_patch.len == 0: return
+  (result.action, result.is_create, result.tool) = ("PATCH", false, tool_patch)
+
+
+func toRequestGh(words: openArray[Word], directory: string): Request =
+  ## Read post of `gh issue` or `gh pr` as request whose rules tool of `LUT_TOOL_BY_COMMAND_GH`
+  ##     shares.
+  ##   Words open with `gh`, then noun and verb; tool stays empty where verb posts nothing.
+  ##   Body is `--body`, else file of `--body-file`, resolved against `directory`.
+  ##     Command with neither posts nothing outside terminal, since `gh` asks no prompt there.
+  ##   Flag takes value as next word, after `=`, or glued to short form, as `gh` reads it.
+  ##     Each `--label` splits on comma.
+  if words.len < 3: return
+  for (command, tool) in LUT_TOOL_BY_COMMAND_GH:
+    if command == words[1].text & " " & words[2].text: result.tool = tool
+  if result.tool.len == 0: return
+  result.is_create = words[2].text == "create"
+
+  # Read each flag of post with its value; other words name item or flags hook needs not.
+  var i = 3
+  while i < words.len:
+    var (flag, holder, value) = (words[i].text, words[i], "")
+    inc i
+    if flag.startsWith("--") and '=' in flag:
+      (flag, value) = (flag.split('=', 1)[0], flag.split('=', 1)[1])
+    elif flag in FLAGS_POST_GH:
+      if i >= words.len: break
+      (value, holder) = (words[i].text, words[i])
+      inc i
+    elif flag.len > 2 and not flag.startsWith("--") and flag[0 .. 1] in FLAGS_POST_GH:
+      (flag, value) = (flag[0 .. 1], flag[2 .. ^1].strip(trailing = false, chars = {'='}))
+    else: continue
+    case flag
+    of "--body-file", "-F":
+      (result.path, result.has_body) = (located(directory, value), true)
+      continue
+    of "--body", "-b": (result.body, result.has_body) = (value, true)
+    of "--title", "-t": result.title = value
+    of "--label", "-l": result.labels.add value.split(',')
+    else: continue
+    if holder.is_expanded and result.expansion.len == 0: result.expansion = flag & "=" & value
 
 
 func stopIssue(text: string, at: int): int =
@@ -1044,9 +1517,12 @@ func checkBody*(
 ): seq[Finding] =
   ## Report post that breaks what every post keeps, before it lands.
   ##   Post may write terms of glossary of its project (`termsBranch`, #1149).
-  let parsed = branch.parseBranch
-  if parsed.isSome:
-    let expected = KEY_ROLE & " " & parsed.get.nameRole
+  ##   Coordinator, on branch outside grammar, opens each post with its own role line (#1525).
+  let
+    parsed = branch.parseBranch
+    is_coordinator = branch == COORDINATOR
+  if parsed.isSome or is_coordinator:
+    let expected = KEY_ROLE & " " & (if is_coordinator: COORDINATOR else: parsed.get.nameRole)
     if body.lineRole != expected:
       result.add finding(
         "",
@@ -1091,66 +1567,273 @@ proc termsBranch*(root, branch: string): seq[string] =
     if fileExists(root / path): result.add readFile(root / path).termsIn
 
 
-proc checkPosts*(
-  branch, command, directory: string; terms: openArray[string] = []
+proc checkPost(
+  request: Request; branch: string; terms: openArray[string]; form = "gh api"
 ): seq[Finding] =
-  ## Report each `gh api` post of shell text that `checkBody` refuses.
-  ##   Report too post whose body hook cannot read before command runs.
+  ## Report post of one request that `checkBody` refuses, or whose body hook cannot read.
   ##   Name what serves: literal path, or file written in earlier call.
+  ##   `form` names command in finding, so post of `gh issue` reads apart from one of `gh api`.
   ##   `--input` JSON with no `body` is no post, as tool call with none is not.
-  for request in requests(command, directory):
-    if not request.isPost: continue
-    if request.expansion.len > 0:
-      result.add finding(
+  let naming = if form == "gh api": "`-F body=@<path>`" else: "`--body-file <path>`"
+  if request.expansion.len > 0:
+    return @[finding(
+      "",
+      0,
+      Check.BodyPost,
+      "Hook reads `" & form & "` post before shell expands it; got `" &
+        request.expansion.shortened & "`.",
+      help = "write body to file in earlier call, name it as " & naming & ", and write " &
+        "title and labels literally",
+    )]
+  var (title, body, labels) = (request.title, request.body, request.labels)
+  if request.path.len > 0:
+    if request.path == "-" or request.path.startsWith('~') or request.path.contains({'$', '`'}):
+      return @[finding(
         "",
         0,
         Check.BodyPost,
-        "Hook reads `gh api` post before shell expands it; got `" & request.expansion.shortened &
-          "`.",
-        help = "write body to file in earlier call, name it as `-F body=@<path>`, and write " &
-          "title and labels literally",
+        "Hook reads `" & form & "` post before command runs, so body from shell variable or " &
+          "stdin is unread; got `" & request.path & "`.",
+        help = "name file by literal path",
+      )]
+    if not request.path.fileExists:
+      return @[finding(
+        "",
+        0,
+        Check.BodyPost,
+        "Hook reads `" & form & "` post before command runs, so it cannot read file command " &
+          "itself writes; got missing `" & request.path & "`.",
+        help = "write file in earlier call",
+      )]
+    body = readFile(request.path)
+    if request.is_input:
+      let data =
+        try: body.parseJson
+        except JsonParsingError, ValueError: newJNull()
+      if data.kind != JObject:
+        return @[finding(
+          "",
+          0,
+          Check.BodyPost,
+          "`--input` file of `" & form & "` post must hold JSON object; got `" & request.path &
+            "`.",
+        )]
+      if data{"body"} == nil: return
+      body = data{"body"}.getStr
+      title = data{"title"}.getStr(title)
+      if data{"labels"} != nil: labels = data{"labels"}.getElems.mapIt(it.getStr)
+  checkBody(request.tool, branch, title, body, labels, request.is_create, terms)
+
+
+proc checkPosts*(branch, command, directory: string; terms: openArray[string] = []): seq[Finding] =
+  ## Report each `gh api` post of shell text that `checkPost` refuses.
+  for request in requests(command, directory):
+    if request.isPost: result.add checkPost(request, branch, terms)
+
+
+func checkLabelsCoordinator(added, removed: openArray[string]; got: string): seq[Finding] =
+  ## Report label coordinator adds as `coordinator`, or removes but `architect`.
+  ##   Coordinator removes `architect` alone, since role label names whose work item is.
+  ##     So it stays (COORDINATOR.md, section `The queue`).
+  for label in added:
+    if label != COORDINATOR: continue
+    result.add refusalCoordinator(
+      "adds no label `" & COORDINATOR & "`, since no item is its work (COORDINATOR.md, Say which " &
+        "role you are)",
+      got,
+    )
+  for label in removed:
+    if label == LABEL_QUEUE_COORDINATOR: continue
+    result.add refusalCoordinator(
+      "removes no label but `" & LABEL_QUEUE_COORDINATOR & "` (COORDINATOR.md, What you may do)",
+      got,
+      help = "its role or Architect removes it",
+    )
+
+
+func refusalLabelsReplaced(got: string): Finding =
+  ## Construct refusal of call that replaces each label of item, so hook sees no label it removes.
+  refusalCoordinator(
+    "replaces no set of labels, since hook reads no label that set drops (COORDINATOR.md, Hooks)",
+    got,
+    help = "add with `gh api -X POST repos/{owner}/{repo}/issues/<n>/labels " &
+      "-f 'labels[]=<label>'`, and remove with `gh api -X DELETE " &
+      "repos/{owner}/{repo}/issues/<n>/labels/<label>`",
+  )
+
+
+func refusalWritesGh(got: string): Finding =
+  ## Construct refusal of write on GitHub outside issues, their comments and labels.
+  refusalCoordinator(
+    "writes on GitHub only issues, their comments and labels (COORDINATOR.md, What you may do)",
+    got,
+    help = "delegate whose scope holds change makes it",
+  )
+
+
+func checkRequestCoordinator(
+  request: Request; state: string; labels: openArray[string]
+): seq[Finding] =
+  ## Report `gh api` request of coordinator that opens pull request, merges, closes or relabels.
+  ##   Read from segment `issues` or `pulls` on, as `tool` reads it.
+  ##   Request that writes outside `issues` of one repository is refused, by closed list.
+  ##     That holds `graphql` too, so query of it is refused; cost, as REST reads each item.
+  ##   PUT on `pulls/N/ccr/auto_merge` merges once checks pass, through route of Claude Code.
+  ##   `state` and `labels` come from fields, or from `--input` JSON that `checkPostsCoordinator`
+  ##       reads.
+  let
+    parts = request.endpoint.split('?')[0].strip(chars = {'/'}).split('/')
+    at = parts.find("repos")
+    got = request.action & " " & request.endpoint
+  var rest: seq[string]
+  for k in at + 1 ..< (if at < 0: 0 else: parts.len):
+    if parts[k] in ["issues", "pulls"]:
+      rest = parts[k .. ^1]
+      break
+  if rest.len == 0: discard
+  elif rest == @["pulls"] and request.action == "POST":
+    result.add refusalCoordinator("opens no pull request (COORDINATOR.md, What you may do)", got)
+  elif rest.len == 3 and rest[0] == "pulls" and rest[2] == "merge":
+    result.add refusalCoordinator("merges nothing (COORDINATOR.md, What you may do)", got)
+  elif rest.len == 4 and rest[0] == "pulls" and rest[2 .. 3] == @["ccr", "auto_merge"] and
+      request.action == "PUT":
+    result.add refusalCoordinator("merges nothing (COORDINATOR.md, What you may do)", got)
+  elif rest.len == 2 and request.action == "PATCH":
+    if state == "closed":
+      result.add refusalCoordinator(
+        "closes no issue or pull request, since its role or Architect closes it (COORDINATOR.md, " &
+          "What you may do)",
+        got,
       )
+    if rest[0] == "issues" and labels.len > 0: result.add refusalLabelsReplaced(got)
+  elif rest.len == 3 and rest[0] == "issues" and rest[2] == "labels":
+    case request.action
+    of "POST": result.add checkLabelsCoordinator(labels, [], got)
+    of "PUT", "DELETE": result.add refusalLabelsReplaced(got)
+    else: discard
+  elif rest.len == 4 and rest[0] == "issues" and rest[2] == "labels" and request.action == "DELETE":
+    result.add checkLabelsCoordinator([], [rest[3].decodeUrl], got)
+
+  # Refuse each other write outside issues, by closed list; DELETE of auto-merge stops merge.
+  let is_unmerging = rest.len == 4 and rest[2 .. 3] == @["ccr", "auto_merge"] and
+    request.action == "DELETE"
+  if result.len == 0 and request.action != "GET" and (rest.len == 0 or rest[0] != "issues") and
+      not is_unmerging:
+    result.add refusalWritesGh(got)
+
+
+func checkGhCoordinator(words: openArray[Word]): seq[Finding] =
+  ## Report `gh` command of coordinator that opens, merges, closes, relabels or writes otherwise.
+  ##   Words open with `gh`, then noun and verb; each flag of label takes value as next word or
+  ##       after `=`, split on comma, as `gh` reads it.
+  ##   Flag of repository, `-R` or `--repo`, is dropped wherever it stands, as before noun.
+  ##   Verb no list of `VERBS_GH_COORDINATOR` names is refused; so is review that approves.
+  var (bare, i) = (newSeq[Word](), 0)
+  while i < words.len:
+    let text = words[i].text
+    if text in ["-R", "--repo"]: i += 2
+    elif text.startsWith("--repo="): inc i
+    else:
+      bare.add words[i]
+      inc i
+  if bare.len < 2 or bare[1].text == "api": return
+  let
+    (noun, verb) = (bare[1].text, if bare.len > 2: bare[2].text else: "")
+    got = "gh " & noun & " " & verb
+    verbs = VERBS_GH_COORDINATOR.filterIt(it[0] == noun).mapIt(it[1]).concat
+    is_listed = "*" in verbs or verb in verbs
+    is_approving = noun == "pr" and verb == "review" and
+      bare.anyIt(it.text in ["--approve", "-a", "--request-changes", "-r"])
+  if noun == "pr" and verb == "create":
+    result.add refusalCoordinator("opens no pull request (COORDINATOR.md, What you may do)", got)
+  elif noun == "pr" and verb == "merge":
+    result.add refusalCoordinator("merges nothing (COORDINATOR.md, What you may do)", got)
+  elif verb == "close":
+    result.add refusalCoordinator(
+      "closes no issue or pull request, since its role or Architect closes it (COORDINATOR.md, " &
+        "What you may do)",
+      got,
+    )
+  elif not is_listed or is_approving:
+    result.add refusalWritesGh(got)
+  elif verb == "edit":
+    var
+      (added, removed) = (newSeq[string](), newSeq[string]())
+      k = 3  # Word read next, past `gh`, noun and verb.
+    while k < bare.len:
+      var (flag, value) = (bare[k].text, "")
+      if '=' in flag: (flag, value) = (flag.split('=', 1)[0], flag.split('=', 1)[1])
+      elif flag in ["--add-label", "--remove-label"] and k + 1 < bare.len:
+        inc k
+        value = bare[k].text
+      if flag == "--add-label": added.add value.split(',')
+      elif flag == "--remove-label": removed.add value.split(',')
+      inc k
+    result.add checkLabelsCoordinator(added, removed, got)
+
+
+proc checkPostsCoordinator*(
+  command, directory: string; terms: openArray[string] = []
+): seq[Finding] =
+  ## Report each `gh api`, `gh pr` or `gh issue` command of coordinator that opens pull request,
+  ##   merges, closes, or relabels as COORDINATOR.md refuses (#1525).
+  ##   Report too post of `gh issue` or `gh pr` that `checkPost` refuses, as `bash` holds each post.
+  ##   POST of `gh api` on one item reads as PATCH (`toPatch`), so its body is post too.
+  ##     Hook of other role reads neither, as #1525 asks nothing of it.
+  ##   `--input` JSON gives `state` and `labels` where it reads; file that does not read gives none.
+  for sent in requests(command, directory):
+    let request = sent.toPatch
+    var (state, labels) = (request.state, @(request.labels))
+    if request.is_input and request.path.fileExists:
+      try:
+        let data = readFile(request.path).parseJson
+        if data.kind == JObject:
+          state = data{"state"}.getStr(state).toLowerAscii
+          if data{"labels"} != nil: labels = data{"labels"}.getElems.mapIt(it.getStr)
+      except IOError, JsonParsingError, ValueError: discard
+    result.add checkRequestCoordinator(request, state, labels)
+    if request.tool != sent.tool and request.isPost:
+      result.add checkPost(request, COORDINATOR, terms)
+
+  # Read each `gh pr` and `gh issue` command, its file against directory each `cd` moves.
+  var working = directory
+  for words in command.wordsShell:
+    if words[0].text == "cd":
+      working = located(working, if words.len > 1: words[1].text else: "~")
       continue
-    var (title, body, labels) = (request.title, request.body, request.labels)
-    if request.path.len > 0:
-      if request.path == "-" or request.path.startsWith('~') or request.path.contains({'$', '`'}):
-        result.add finding(
-          "",
-          0,
-          Check.BodyPost,
-          "Hook reads `gh api` post before command runs, so body from shell variable or stdin " &
-            "is unread; got `" & request.path & "`.",
-          help = "name file by literal path",
-        )
-        continue
-      if not request.path.fileExists:
-        result.add finding(
-          "",
-          0,
-          Check.BodyPost,
-          "Hook reads `gh api` post before command runs, so it cannot read file command itself " &
-            "writes; got missing `" & request.path & "`.",
-          help = "write file in earlier call",
-        )
-        continue
-      body = readFile(request.path)
-      if request.is_input:
-        let data =
-          try: body.parseJson
-          except JsonParsingError, ValueError: newJNull()
-        if data.kind != JObject:
-          result.add finding(
-            "",
-            0,
-            Check.BodyPost,
-            "`--input` file of `gh api` post must hold JSON object; got `" & request.path & "`.",
-          )
-          continue
-        if data{"body"} == nil: continue
-        body = data{"body"}.getStr
-        title = data{"title"}.getStr(title)
-        if data{"labels"} != nil: labels = data{"labels"}.getElems.mapIt(it.getStr)
-    result.add checkBody(request.tool, branch, title, body, labels, request.is_create, terms)
+    for i in 0 ..< words.len:
+      if not (words[i].text == "gh" or words[i].text.endsWith("/gh")): continue
+      result.add checkGhCoordinator(words[i .. ^1])
+      let request = words.toOpenArray(i, words.high).toRequestGh(working)
+      if request.isPost:
+        let form = "gh " & words[i + 1].text & " " & words[i + 2].text
+        result.add checkPost(request, COORDINATOR, terms, form = form)
+      break
+
+
+func checkToolCoordinator*(tool: string; input: JsonNode): seq[Finding] =
+  ## Report call of GitHub tool of coordinator that opens pull request, merges, closes or relabels.
+  ##   `issue_write` that updates replaces each label it names, so hook reads no label it drops.
+  ##   Cost: tool of labels this list lacks passes unread.
+  let
+    state = input{"state"}.getStr.toLowerAscii
+    is_update = input{"method"}.getStr != "create"
+  case tool
+  of "mcp__github__create_pull_request":
+    result.add refusalCoordinator("opens no pull request (COORDINATOR.md, What you may do)", tool)
+  of "mcp__github__merge_pull_request":
+    result.add refusalCoordinator("merges nothing (COORDINATOR.md, What you may do)", tool)
+  of "mcp__github__issue_write", "mcp__github__update_issue", "mcp__github__update_pull_request":
+    if not is_update: return
+    if state == "closed":
+      result.add refusalCoordinator(
+        "closes no issue or pull request, since its role or Architect closes it (COORDINATOR.md, " &
+          "What you may do)",
+        tool,
+      )
+    if tool != "mcp__github__update_pull_request" and input{"labels"} != nil:
+      result.add refusalLabelsReplaced(tool)
+  else: discard
 
 
 func numberAt(text: string, at: int): tuple[number, stop: int] =
@@ -2225,6 +2908,366 @@ func checkSignoffWindow*(
   findingsGroups(message, base, merged, is_window_same = window_base == before.len)
 
 
+func tablesIn(lines: openArray[string]): seq[tuple[header: seq[string], rows: seq[seq[string]]]] =
+  ## Read each pipe table of lines: cells of its header, then cells of each row, separator dropped.
+  ##   Line that opens no `|` closes table, so two tables stand apart.
+  var is_open = false
+  for line in lines:
+    let cells = line.cellsRow
+    if cells.len == 0:
+      is_open = false
+    elif not is_open:
+      result.add (header: cells, rows: newSeq[seq[string]]())
+      is_open = true
+    elif not cells.isRowSeparator: result[^1].rows.add cells
+
+
+func stateCell(cell: string): tuple[is_new: bool, marker: string] =
+  ## Read mark 🆕 of cell `State`, and text after it with selector taken out.
+  var text = cell.strip.replace(SELECTOR, "")
+  if text.startsWith(MARK_NEW):
+    result.is_new = true
+    text = text[MARK_NEW.len .. ^1].strip
+  result.marker = text
+
+
+func isTimeCell(cell: string): bool =
+  ## Decide whether cell `Since (UTC)` holds time `11:06`, or date and time `12-18 11:06`, alone.
+  func isPair(text: string; mark: char): bool =
+    ## Decide whether text is two digits, mark, then two digits.
+    text.len == 5 and text[2] == mark and text[0..1].allCharsInSet(Digits) and
+      text[3..4].allCharsInSet(Digits)
+  let parts = cell.strip.split(' ')
+  (parts.len == 1 and parts[0].isPair(':')) or
+    (parts.len == 2 and parts[0].isPair('-') and parts[1].isPair(':'))
+
+
+func isChanceNamed(cell: string): bool =
+  ## Decide whether cell holds chance in percent, as `75%`, which card alone gives.
+  for i in 1 ..< cell.len:
+    if cell[i] == '%' and cell[i - 1] in Digits: return true
+
+
+func checkSignoffCoordinator*(message: string): seq[Finding] =
+  ## Report coordinator sign-off out of form (COORDINATOR.md, Your sign-off).
+  ##   Stop logs each finding, and never refuses sign-off for it, as Architect ruled (`#1525D17 a`).
+  ##   Parts stand in order, and no other heading of third level stands among them.
+  ##   Head line counts what its parts count, with no part of count 0.
+  ##     `❌ main` shows red `main`, which hook cannot read, so it passes as it stands.
+  ##   Table of each part has its columns, and each cell its form.
+  ##   Cost: hook reads form, and never whether row says anything true.
+  ##   Kept whole past sixty lines: one pass over parts, whose counts head line needs.
+  let at = message.atSignoff
+  if at < 0: return
+  let lines = message.fencedOut.splitLines[at + 1 .. ^1]
+
+  template report(text: string) =
+    ## Add finding of form, its citation before what came, so renderer reads that as actual.
+    let at = text.rfind("; got ")
+    result.add finding(
+      "",
+      0,
+      Check.SignoffCoordinator,
+      if at < 0: text & " (COORDINATOR.md, Your sign-off)."
+      else: text[0 ..< at] & " (COORDINATOR.md, Your sign-off)" & text[at .. ^1] & ".",
+    )
+
+  # Find each part, as first line that opens with it, and each heading of third level of no part.
+  var starts = newSeq[int](PARTS_COORDINATOR.len)
+  for k, label in PARTS_COORDINATOR:
+    starts[k] = -1
+    for j, line in lines:
+      if line.strip.startsWith(label):
+        starts[k] = j
+        break
+    if starts[k] < 0: report "Coordinator sign-off lacks part `" & label & "`"
+  for line in lines:
+    if line.startsWith("### ") and line.strip notin PARTS_COORDINATOR:
+      report "Coordinator sign-off titles its parts as `" & PARTS_COORDINATOR[0 .. 2].join("`, `") &
+        "`; got `" & line.strip & "`"
+  var last = -1  # Line of part found before.
+  for k, start in starts:
+    if start < 0: continue
+    if start < last: report "Part `" & PARTS_COORDINATOR[k] & "` stands out of order"
+    last = max(last, start)
+
+  # Read tables of first three parts, and check each cell where it stands.
+  var counts: array[PARTS_HEAD.len, int]  # Count of each part of head line, as rows give it.
+  let ends = starts.filterIt(it >= 0).sorted & @[lines.len]
+  for k in 0 .. 2:
+    if starts[k] < 0: continue
+    let stop = ends[ends.find(starts[k]) + 1]
+    for (header, rows) in lines[starts[k] + 1 ..< stop].tablesIn:
+      if header != HEADERS_COORDINATOR[k]:
+        report "Table of `" & PARTS_COORDINATOR[k] & "` has columns `" &
+          HEADERS_COORDINATOR[k].join(" | ") & "`; got `" & header.join(" | ") & "`"
+        continue
+      for cells in rows:
+        if cells.len != header.len: continue
+        let (is_new, marker) = cells[0].stateCell
+        if marker notin MARKERS_COORDINATOR[k]:
+          if MARKERS.anyIt(it == marker):
+            report "Cell `State` of `" & PARTS_COORDINATOR[k] & "` holds marker that Markers " &
+              "places there; got `" & marker & "`"
+          else: report "Cell `State` holds marker alone, after any mark 🆕; got `" & cells[0] & "`"
+        if is_new and marker in MARKERS_DONE_NOW:
+          report "Green marker takes no mark 🆕, since green already means new; got `" &
+            cells[0] & "`"
+        if k < 2 and ("](" & OPENING_SESSION) notin cells[1]:
+          report "Cell `Delegate` links live thread, as `" & OPENING_SESSION & "…`; got `" &
+            cells[1].shortened & "`"
+        if k == 0:
+          if ("](" & OPENING_GITHUB) notin cells[2]:
+            report "Cell `#` links card on GitHub; got `" & cells[2].shortened & "`"
+          if cells[3].isChanceNamed or PARAGRAPH_PREDICTION.strip in cells[3] or
+              PARAGRAPH_RECOMMENDATION.strip in cells[3]:
+            report "Cell `Decision` holds first paragraph of card, and no chance, prediction or " &
+              "recommendation; got `" & cells[3].shortened & "`"
+          if marker == MARKER_INPUT: inc counts[1]
+        if k == 1:
+          if not cells[3].isTimeCell:
+            report "Cell `Since (UTC)` holds time, as `11:06`, or date and time, as " &
+              "`12-18 11:06`; got `" & cells[3] & "`"
+          if marker == MARKER_HALT and cells[2].startsWith(OPENING_MERGE_WAIT): inc counts[2]
+          elif marker == MARKER_HALT and cells[2].startsWith(OPENING_ACT_WAIT): inc counts[3]
+          elif marker == "❌": inc counts[4]
+
+  # Hold head line, first line after heading, to counts rows and marks give.
+  var head = 0
+  while head < lines.len and lines[head].strip.len == 0: inc head
+  if head >= lines.len: return
+  counts[5] = lines[head + 1 .. ^1].join("\n").count(MARK_NEW)
+  let text = lines[head].strip.strip(chars = {'*'}).replace(SELECTOR, "")
+  var
+    shown = newSeq[bool](PARTS_HEAD.len)
+    kind_last = -1  # Kind of part read before.
+  if text != NONE_COORDINATOR:
+    for part in text.split(" · "):
+      let words = part.splitWhitespace
+      var kind = -1
+      for k, (marker, word) in PARTS_HEAD:
+        if k == 0 and words == @[marker, word]: kind = 0
+        elif k > 0 and words.len == 3 and words[0] == marker and words[2] == word and
+            words[1].len > 0 and words[1].allCharsInSet(Digits):
+          kind = k
+      if kind < 0:
+        report "Part of head line reads as `" &
+          PARTS_HEAD.mapIt(it[0] & " N " & it[1]).join(" · ") & "`; got `" & part & "`"
+        continue
+      if kind <= kind_last: report "Part `" & part & "` of head line stands out of order"
+      kind_last = kind
+      shown[kind] = true
+      if kind == 0: continue
+      let count = words[1].parseInt
+      if count == 0: report "Head line shows no part of count 0; got `" & part & "`"
+      elif count != counts[kind]:
+        report "Part `" & part & "` of head line counts `" & $counts[kind] & "`"
+  for kind in 1 ..< PARTS_HEAD.len:
+    if not shown[kind] and counts[kind] > 0:
+      report "Head line shows `" & PARTS_HEAD[kind][0] & " " & $counts[kind] & " " &
+        PARTS_HEAD[kind][1] & "`, which rows count"
+
+
+func isUpdateLive(unit: string): bool =
+  ## Decide whether unit of Markdown opens live update: bold `🆕`, and no group of decisions.
+  unit.startsWith(BOLD & MARK_NEW) and not unit.startsWith(BOLD & MARK_NEW & " " & WORD_GROUP)
+
+
+func unitsBefore(message: string): seq[string] =
+  ## Read units of Markdown of message before its sign-off, fences blanked; each unit where none.
+  let
+    at = message.atSignoff
+    lines = message.fencedOut.splitLines
+    before = if at < 0: lines else: lines[0 ..< at]
+  before.unitsIn
+
+
+func checkUpdatesLive*(texts: openArray[string]): seq[Finding] =
+  ## Report live update whose bold sentence links no session, or whose context holds fewer than two
+  ##   or more than three sentences (COORDINATOR.md, Live updates).
+  ##   Update is paragraph before sign-off that opens with bold `🆕`, as no group opens.
+  ##   Cost: sentence ends at each word that closes one, so `e.g.` ends one too (`sentences`).
+  for text in texts:
+    for unit in text.unitsBefore:
+      if not unit.isUpdateLive: continue
+      let
+        close = unit.find(BOLD, BOLD.len)
+        (bold, rest) =
+          if close < 0: (unit, "") else: (unit[0 ..< close], unit[close + BOLD.len .. ^1].strip)
+        count = rest.sentences.len
+      if ("](" & OPENING_SESSION) notin bold:
+        result.add finding(
+          "",
+          0,
+          Check.UpdateLive,
+          "Bold sentence of live update links live thread of its delegate (COORDINATOR.md, Live " &
+            "updates); got `" & bold.shortened & "`.",
+        )
+      if count notin 2 .. 3:
+        result.add finding(
+          "",
+          0,
+          Check.UpdateLive,
+          "Live update gives context in two or three sentences after its bold one " &
+            "(COORDINATOR.md, Live updates); got `" & $count & "`.",
+        )
+
+
+func checkPicturesUpdate*(turn: Turn): seq[Finding] =
+  ## Report picture coordinator sends where no text of turn before it holds live update.
+  ##   Picture follows its update (COORDINATOR.md, Live updates).
+  for k, call in turn.calls:
+    if call.name notin TOOLS_FILE or call.is_failed: continue
+    if turn.texts.anyIt(it.calls <= k and it.text.unitsBefore.anyIt(it.isUpdateLive)): continue
+    result.add finding(
+      "",
+      0,
+      Check.UpdateLive,
+      "Coordinator sends each picture after live update that it belongs to (COORDINATOR.md, Live " &
+        "updates); got `" & call.files.join(", ") & "`.",
+    )
+
+
+func openingsGroup(message: string; is_signoff_only: bool): seq[tuple[topic, text: string]] =
+  ## Read opening of each group of message: its topic, then bold line and sentences.
+  ##   Opening drops each mark 🆕 and number of group, since order of queue may move it.
+  ##   Opening in sign-off alone reads where `is_signoff_only`, as first sign-off gives it.
+  let
+    at = message.atSignoff
+    lines = message.fencedOut.splitLines
+  if is_signoff_only and at < 0: return
+  let read = if is_signoff_only: lines[at + 1 .. ^1] else: lines
+  for unit in read.unitsIn:
+    let text = unit.replace(MARK_NEW & " ", "").replace(MARK_NEW, "").collapsed
+    if not text.startsWith(BOLD & WORD_GROUP): continue
+    let (number, stop) = text.numberAt(BOLD.len + WORD_GROUP.len)
+    if number == 0 or not text.continuesWith(". ", stop): continue
+    let
+      rest = text[stop + 2 .. ^1]
+      close = rest.find("." & BOLD)
+    if close > 0: result.add (topic: rest[0 ..< close], text: rest)
+
+
+func checkGroupsOpening*(message: string; earlier: openArray[string]): seq[Finding] =
+  ## Report group whose opening differs from what first sign-off of coordinator gave it.
+  ##   Opening stands word for word, but for mark 🆕 (COORDINATOR.md, Your sign-off).
+  ##   Earlier sign-offs come oldest first, so first one to give topic holds its words.
+  ##   Cost: group whose topic changes reads as new group.
+  var first: Table[string, string]
+  for text in earlier:
+    for (topic, opening) in text.openingsGroup(is_signoff_only = true):
+      if topic notin first: first[topic] = opening
+  for (topic, opening) in message.openingsGroup(is_signoff_only = false):
+    if topic notin first or first[topic] == opening: continue
+    result.add finding(
+      "",
+      0,
+      Check.CardRelayed,
+      "Group `" & topic & "` opens with words its first sign-off gave, but for mark 🆕 " &
+        "(COORDINATOR.md, Your sign-off); got `" & opening.shortened & "`.",
+      expected = some(first[topic].shortened),
+    )
+
+
+func unitsRelayed(message: string): seq[string] =
+  ## Read each unit of card or block of pull request that message gives whole, in order.
+  ##   Card is heading of decision, then each option, prediction, recommendation and cost of
+  ##       delay, or what fact chose and its alternatives.
+  ##   Block is bold line of pull request with its sentence, then its table.
+  ##   Table row of sign-off opens no unit, so cell `Decision` reads as no card.
+  var (is_card, is_block) = (false, false)
+  let lines = message.fencedOut.splitLines
+  for unit in lines.unitsIn:
+    let bare = unit.replace(BOLD, "")
+    if unit.headingIn.stop > 0:
+      (is_card, is_block) = (true, false)
+    elif unit.startsWith(OPENING_PULL) and SEGMENT_PULL in unit:
+      (is_card, is_block) = (false, true)
+    elif is_card and (
+      (bare.len > 4 and bare.startsWith("- ") and bare[2] in LowercaseLetters and
+        bare[3 .. 4] == ". ") or
+      [PARAGRAPH_PREDICTION, PARAGRAPH_RECOMMENDATION, PARAGRAPH_DELAY, ITEM_CHOSE,
+        ITEM_ALTERNATIVES].anyIt(bare.startsWith(it))
+    ):
+      discard
+    elif is_block and unit.startsWith("|"): is_block = false
+    else:
+      (is_card, is_block) = (false, false)
+      continue
+    result.add unit
+
+
+func checkCardsRelayed*(message: string; sources: openArray[string]): seq[Finding] =
+  ## Report part of card or block that message gives and no tool result since last message of
+  ##   Architect holds, whitespace collapsed (rows 4, 9, 10 and 16 of #1525).
+  ##   Coordinator takes each card from transcript of its delegate (COORDINATOR.md, Your sign-off).
+  ##   Cost: own card of coordinator, and card read before that message, read as unrelayed.
+  let collapsed = sources.mapIt(it.collapsed)
+  for unit in message.unitsRelayed:
+    let text = unit.collapsed
+    if collapsed.anyIt(text in it): continue
+    result.add finding(
+      "",
+      0,
+      Check.CardRelayed,
+      "Coordinator gives each card and block whole, word for word as tool result of its " &
+        "delegate gave it (COORDINATOR.md, Combine without hiding); got `" & text.shortened & "`.",
+    )
+
+
+func checkPostsQuoted*(bodies: openArray[string]): seq[Finding] =
+  ## Report post of coordinator that holds block quote, as Architect is paraphrased on GitHub.
+  ##   GUIDE.md, Output contract, gives rule, and row 6 of #1525 holds it so.
+  ##   Stop logs it, as `#1525D17 a` rules.
+  ##   Cost: quote of other source than Architect reads as one too.
+  for body in bodies:
+    for line in body.fencedOut.splitLines:
+      if not line.strip.startsWith(">"): continue
+      result.add finding(
+        "",
+        0,
+        Check.QuotePost,
+        "Coordinator paraphrases Architect in post, and quotes no words in block quote " &
+          "(GUIDE.md, Output contract); got `" & line.strip.shortened & "`.",
+      )
+      break
+
+
+func checkPicturesViewed*(turn: Turn): seq[Finding] =
+  ## Report picture sent in turn that no call of Read of session viewed (`#1525D15 a`).
+  ##   Each delegate views picture so before it sends it (GUIDE.md, Output contract).
+  ##   Relative path matches read whose path closes with it.
+  for call in turn.calls:
+    if call.name notin TOOLS_FILE or call.is_failed: continue
+    for file in call.files:
+      let path = file.normalizedPath
+      if turn.paths_read.anyIt(it == path or it.endsWith("/" & path)): continue
+      result.add finding(
+        "",
+        0,
+        Check.PictureViewed,
+        "Delegate views each picture with Read before it sends it (GUIDE.md, Output contract); " &
+          "got `" & file & "`.",
+      )
+
+
+proc bodiesPosted*(calls: openArray[Call]): seq[string] =
+  ## Read body of each post of turn: input of GitHub tool, or text or file of `gh api`.
+  ##   File resolves against directory of call, and file gone since reads as none.
+  for call in calls:
+    if call.is_failed: continue
+    if isPost(call.name, call.has_body): result.add call.body
+    if call.name != "Bash": continue
+    for request in requests(call.command, call.directory):
+      if not request.isPost: continue
+      if request.body.len > 0 or request.path.len == 0: result.add request.body
+      elif request.path.fileExists:
+        try:
+          let text = readFile(request.path)
+          result.add(if request.is_input: text.parseJson{"body"}.getStr else: text)
+        except IOError, JsonParsingError, ValueError: discard
+
+
 func labelDefined(line: string): string =
   ## Read label that line defines as `[label]: url`, lowercased; empty where it defines none.
   let s = line.strip(trailing = false)
@@ -2462,8 +3505,11 @@ func isQueueRead(call: Call, label: string): bool =
   ## Decide whether call lists open issues labelled `label`, or open issues of every label.
   ##   `mcp__github__list_issues` returns both states where input names none.
   ##   `gh issue list` and `gh api` list of `issues` return open issues alone where none is named.
-  ##   Cost: read through any other tool, as search, or as `gh api` field `-f labels=`, counts
-  ##     for nothing.
+  ##   Read whose result came back as error showed no queue, so it counts for nothing.
+  ##   Cost: read through any other tool, as search, counts for nothing.
+  ##   Cost: field of `gh api -X GET`, as `-f labels=x` or `-f state=closed`, is unread.
+  ##     So such read counts as read of open issues of every label, though it lists other issues.
+  if call.is_failed: return false
   if call.name in TOOLS_QUEUE:
     return call.state != "closed" and (call.labels.len == 0 or label in call.labels)
   if call.name != "Bash": return false
@@ -2504,15 +3550,16 @@ func roleSignoff(message: string): string =
   ""
 
 
-func checkSignoffRead*(message: string, calls: openArray[Call]): seq[Finding] =
+func checkSignoffRead*(message: string; calls: openArray[Call]; role = ""): seq[Finding] =
   ## Report sign-off from turn that read no open issue of its role (GUIDE.md, Output contract).
   ##   Request can arrive while delegate works, and reads at start see none of it (#742).
-  ##   Role comes from role line of sign-off.
+  ##   Role is one branch of coordinator gives, else role line of sign-off.
+  ##     Coordinator sign-off holds no role line, so branch names it (#1525).
   ##   Line naming no role string asks nothing here, as `checkSignoff` reads its shape.
   ##   Coordinator reads label `architect` in its place.
   ##   Cost: hook sees that read happened, and never that delegate took what it showed.
-  let role = message.roleSignoff
-  if not role.isStringRole: return
+  let role = if role.len > 0: role elif message.isSignoff: message.roleSignoff else: ""
+  if not message.isSignoff or not role.isStringRole: return
   let label = if role == COORDINATOR: LABEL_QUEUE_COORDINATOR else: role
   if calls.anyIt(it.isQueueRead(label)): return
   @[finding(
@@ -2520,8 +3567,10 @@ func checkSignoffRead*(message: string, calls: openArray[Call]): seq[Finding] =
     0,
     Check.ReadIssues,
     "Sign-off follows read of open issues labelled `" & label & "` in its turn, " &
-      "through `mcp__github__list_issues` or `gh issue list`, since request can arrive while " &
-      "delegate works (GUIDE.md, Output contract)."
+      "through `mcp__github__list_issues`, `gh issue list` or `gh api`, since request can " &
+      "arrive while delegate works (GUIDE.md, Output contract).",
+    help = "read that came back failed counts for none; where GraphQL is refused, read `gh api " &
+      "'repos/{owner}/{repo}/issues?labels=" & label & "&state=open'`",
   )]
 
 
@@ -2782,7 +3831,8 @@ func reasonStop*(
   has_signoff = false;
   blocks: openArray[Finding] = [];
   unsent: openArray[Finding] = [];
-  unread_whole: openArray[Finding] = [],
+  unread_whole: openArray[Finding] = [];
+  unchecked: openArray[Finding] = [],
 ): string =
   ## Render why `stop` hook refuses message ending turn, one finding to line.
   ##   Hook refuses only for act turn lacks, as Architect ruled on #1300.
@@ -2799,6 +3849,8 @@ func reasonStop*(
   ##     File sent fixes it, and no text of message does (`D2 a` on #1196).
   ##   File that turn of skill `refresh` read in no copy whole takes part of its own after picture.
   ##     It takes no diff: read of file fixes it, and no text of message does.
+  ##   Work `koch check` did not pass takes part of its own after whole read, and no diff (#1540).
+  ##     Check fixes it, and no text of message does.
   ##   Blocks of subagents take part of their own after those, and no diff.
   ##     What each asks is new text.
   ##     Missing prediction is named in reply as miss, with no block (6979936148).
@@ -2823,6 +3875,10 @@ func reasonStop*(
     parts.add "Read each file below whole (GUIDE.md, Output contract): call Read on it, with no " &
       "offset or limit, or in parts that cover each line. Reply with one line naming each file " &
       "and its count of lines, and no diff:\n" & unread_whole.mapIt(it.toLine).join("\n")
+  if unchecked.len > 0:
+    parts.add "Run `nim r koch check` in each checkout below (AGENTS.md), once its edits are " &
+      "committed or discarded. Fix what it finds, and reply with one line naming its result, " &
+      "and no diff:\n" & unchecked.mapIt(it.toLine).join("\n")
   if blocks.len > 0: parts.add LINE_BLOCKS & "\n" & blocks.mapIt(it.toLine).join("\n")
   if has_signoff: parts.add LINE_SIGNOFF
   parts.join("\n")
@@ -2847,6 +3903,83 @@ func checkPush*(recorded, tree_pushed: string): seq[Finding] =
       "`nim r koch check` must pass on exact commit pushed (AGENTS.md); got `" & tree_pushed.strip &
         "`.",
       expected = some(recorded.strip),
+    )
+
+
+func checkWorkUnchecked*(
+  checkout: string; is_dirty, is_merged: bool; tree, mark: string
+): seq[Finding] =
+  ## Report checkout that turn wrote and leaves with work `koch check` did not pass (#1540).
+  ##   Edit not committed is such work, since `koch check` marks clean tree alone.
+  ##     File git does not ignore counts, though turn wrote none, as mark refuses it too.
+  ##   Commit is such work where its tree differs from mark, and `main` holds no HEAD of it.
+  ##     `koch check` marks no detached HEAD, so detached checkout of root curator passes at any
+  ##         commit of `main`, `is_merged`.
+  if is_dirty:
+    return @[finding(
+      "",
+      0,
+      Check.WorkUnchecked,
+      "Turn leaves edit not committed in checkout, so `koch check` passed none; got `" & checkout &
+        "`.",
+      help = "commit it and run `nim r koch check` there, or discard it",
+    )]
+  if is_merged or tree.strip.len == 0 or tree.strip == mark.strip: return
+  @[finding(
+    "",
+    0,
+    Check.WorkUnchecked,
+    "Turn leaves commit in checkout that `koch check` did not pass; got `" & checkout & "`.",
+    help = "run `nim r koch check` there",
+  )]
+
+
+proc findingsUnchecked*(root: string; calls: openArray[Call]): seq[Finding] =
+  ## Report each checkout turn wrote that it leaves with work `koch check` did not pass (#1540).
+  ##   Turn writes checkout through write tool, or through git command that makes commit.
+  ##     Write outside every checkout of this repository is no write of it (`fileWritten`).
+  ##     Bash call counts though it failed, since `commit && check` fails where check fails.
+  ##   Mark is tree `koch check` passed last there, as `pre-push` reads it (`pathMark`).
+  ##   Failure of git blocks nothing, since stop holds act and never guesses at it.
+  ##   Cost: write through shell, as `>` or `sed -i`, goes unread, unless turn commits there.
+  ##   Cost: git with no `-C` or `cd`, or in subshell, reads as git in root.
+  ##     Call keeps no directory it ran in.
+
+  proc field(checkout: string; arguments: openArray[string]): string =
+    ## Read output of git in checkout; empty where git fails.
+    try: fieldsGit(checkout, arguments).join.strip
+    except IOError: ""
+
+  var checkouts: seq[string]
+  for call in calls:
+    var checkout = none(string)
+    if call.name in TOOLS_EDIT and call.path.len > 0 and not call.is_failed:
+      let written = fileWritten(root, root, %*{"file_path": call.path})
+      if written.isSome: checkout = some(written.get.checkout)
+    elif call.name == "Bash" and
+        call.command.commandsGit.anyIt(it.len > 0 and it[0] in SUBCOMMANDS_COMMIT):
+      checkout = checkoutAt(root, directoryCommand(call.command, root))
+    if checkout.isSome and checkout.get notin checkouts: checkouts.add checkout.get
+
+  # Read state of each checkout against its mark, and against `main`.
+  for checkout in checkouts:
+    let directory_git = checkout.field(["rev-parse", "--git-dir"])
+    if directory_git.len == 0: continue
+    let
+      mark =
+        try: readFile(pathMark(checkout, directory_git))
+        except IOError: ""
+      is_merged =
+        try:
+          discard fieldsGit(checkout, ["merge-base", "--is-ancestor", "HEAD", "origin/" & MAIN])
+          true
+        except IOError: false
+    result.add checkWorkUnchecked(
+      checkout,
+      checkout.field(["status", "--porcelain"]).len > 0,
+      is_merged,
+      checkout.field(["rev-parse", "HEAD^{tree}"]),
+      mark,
     )
 
 
@@ -2895,11 +4028,9 @@ func parseBranchStart(branch: string; is_detached_main: bool): Option[Branch] =
   ##   Checkout detached at commit of `main` reads as curator root.
   ##     Root curator keeps it so (CURATOR.md, Branch and commits).
   ##   Else it reads as branch of grammar, or as rest branch (`parseBranchRole`).
-  ##   Cost: coordinator, fresh clone, or rebase stopped at commit of `main` reads as curator
-  ##       root too.
+  ##   Cost: fresh clone, or rebase stopped at commit of `main`, reads as curator root too.
   ##     Role line of `start` sends delegate whose opening prompt names other role to that prompt.
-  ##   Question: may coordinator detached at `main` get read order of curator?
-  ##     Ruling on #891 withholds it until trial of coordinator (#1246).
+  ##   Coordinator rests on branch `coordinator`, and never on detached checkout (row 27 of #1525).
   if is_detached_main: some(Branch(role: Role.Curator)) else: branch.parseBranchRole
 
 
@@ -2922,9 +4053,8 @@ func pathPrompt*(branch: string; is_detached_main = false): string =
   ##   Curator root and one curator project read CURATOR.md, and contributor CONTRIBUTOR.md.
   ##   Checkout detached at `main` reads as curator root, and rest branch as its role
   ##     (`parseBranchStart`).
-  ##   Coordinator holds no branch, so it reads as branch outside grammar.
-  ##     It gets no reading order until its trial, as Architect ruled on #891.
-  ##     Detached at `main`, role line sends it to its own prompt.
+  ##   Branch `coordinator`, outside grammar, reads COORDINATOR.md (#1525).
+  if branch == COORDINATOR: return FILE_COORDINATOR
   let parsed = parseBranchStart(branch, is_detached_main)
   if parsed.isNone: return ""
   case parsed.get.role
@@ -2936,7 +4066,6 @@ func namesRefresh*(branch: string; is_detached_main = false): seq[string] =
   ## List files turn of skill `refresh` reads whole.
   ##   First comes each root file port distils, i.e. charter, entry file and root glossary.
   ##   Then comes file of role branch names (`pathPrompt`).
-  ##   Coordinator holds no branch, so reading alone holds its own file.
   result = @SOURCES_PORT
   let role = pathPrompt(branch, is_detached_main)
   if role.len > 0 and role notin result: result.add role
@@ -2945,9 +4074,10 @@ func namesRefresh*(branch: string; is_detached_main = false): seq[string] =
 proc readPrompt*(root, branch: string; is_detached_main = false): string =
   ## Read text of file of role branch names (`pathPrompt`), as `start` passes it to `contextStart`.
   ##   Text is empty outside grammar, or where root holds no such file.
-  ##   Rest branches and checkout detached at `main` read as in `pathPrompt`.
-  ##   Read lives here and not in koch, since no suite runs `main` of koch, and suite reads it
-  ##     over scratch root.
+  ##   Rest branches, branch of coordinator and checkout detached at `main` read as in
+  ##       `pathPrompt`.
+  ##   Read lives here and not in koch, since no suite runs event `start` of koch.
+  ##     So suite reads it here, over scratch root.
   let path = pathPrompt(branch, is_detached_main)
   if path.len > 0 and fileExists(root / path): readFile(root / path) else: ""
 
@@ -3046,11 +4176,24 @@ func contextStart*(
   ##     Delegate reads its headings, then each section work touches, and Open questions
   ##         (GUIDE.md).
   ##       Line each heading opens on lets it read that section alone.
+  ##   Branch `coordinator` gives role of coordinator, its read order and read of its queue
+  ##       (#1525).
+  ##     Coordinator holds no record and carries no rule, so neither prints.
   let
     parsed = parseBranchStart(branch, is_detached_main)
     path_record = pathRecord(branch, is_detached_main)
+    is_coordinator = branch == COORDINATOR
   var lines: seq[string]
-  if parsed.isNone:
+  if is_coordinator:
+    lines.add "Role: " & COORDINATOR & ", on branch `" & COORDINATOR & "`, which takes no commit " &
+      "or push (COORDINATOR.md, Say which role you are)."
+    lines.add ""
+    lines.add "Read first, from `" & FILE_COORDINATOR & "`:"
+    lines.add prompt.section(HEADING_READ).strip
+    lines.add ""
+    lines.add "Read queue of label `" & LABEL_QUEUE_COORDINATOR & "` first: `" & COMMAND_QUEUE &
+      "` (COORDINATOR.md, The queue)."
+  elif parsed.isNone:
     lines.add "Branch `" & branch & "` is outside grammar; push to `curator/<name>`, " &
       "`curator/<project>/<name>` or `contributor/<domain>/<project>/<name>` (AGENTS.md)."
   elif is_detached_main:
@@ -3067,7 +4210,10 @@ func contextStart*(
     lines.add "Read first, from `" & pathPrompt(branch, is_detached_main) & "`:"
     lines.add prompt.section(HEADING_READ).strip
     lines.add ""
-  if drift.len > 0:
+  if drift.len > 0 and branch == COORDINATOR:  # `/sync` holds no step of coordinator.
+    lines.add "Base changed charter or code of stamp since this branch moved; read each change " &
+      "below, then run `git fetch origin main` and `git merge --ff-only origin/main`."
+  elif drift.len > 0:
     lines.add "Base changed charter or code of stamp since this branch forked; read each " &
       "change below, then merge `origin/main` (`check-drift`). " & LINE_SYNC
     for f in drift: lines.add "  " & f.toLine
@@ -3086,6 +4232,7 @@ func contextStart*(
     for part in record.sections:
       if part.heading.len > 0: lines.add $line & ": " & part.heading
       line += part.text.count('\n')
+  if is_coordinator: return lines.join("\n")
   lines.add ""
   lines.add heading_carried
   lines.add contributor.section(heading_carried).strip
@@ -3129,6 +4276,40 @@ func isRuling(words: openArray[string]): bool =
   ##   It names one, in any form Architect may type, or is one option letter alone.
   if words.len == 1 and words[0].len == 1 and words[0][0] in LETTERS_OPTION: return true
   words.anyIt(it.isNamingDecision)
+
+
+func isRulingNamed(text: string): bool =
+  ## Decide whether text names decision with letter of option after it, as `#1525D2 a` or `d2a`.
+  let words = text.wordsPrompt
+  for k, word in words:
+    let name = word.nameRuling
+    if name.stop == 0: continue
+    if word.len == name.stop + 1 and word[^1] in LETTERS_OPTION: return true
+    if k + 1 < words.len and words[k + 1].len == 1 and words[k + 1][0] in LETTERS_OPTION:
+      return true
+
+
+func isTimeNamed(text: string): bool =
+  ## Decide whether text names time of clock, as `17:33`.
+  for i in 1 ..< text.len - 2:
+    if text[i] == ':' and text[i - 1] in Digits and text[i + 1 .. i + 2].allCharsInSet(Digits):
+      return true
+
+
+func checkRulingsRelayed*(calls: openArray[Call]): seq[Finding] =
+  ## Report message of coordinator that relays ruling and gives no time of it (`#1525D2 a`).
+  ##   Delegate records ruling with its time (COORDINATOR.md, section `After the brief`).
+  ##   Cost: question that names decision and letter, as `#1525D2 a or b?`, reads as ruling too.
+  for call in calls:
+    if call.name.nameToolBare != TOOL_SEND_MESSAGE or call.is_failed: continue
+    if not call.message.isRulingNamed or call.message.isTimeNamed: continue
+    result.add finding(
+      "",
+      0,
+      Check.TimeRuling,
+      "Coordinator relays ruling with words of Architect and their time (COORDINATOR.md, After " &
+        "the brief); got `" & call.message.shortened & "`.",
+    )
 
 
 func isOpeningRuling(words: openArray[tuple[text, before: string]]; k: int): bool =
@@ -3302,20 +4483,28 @@ func textArchitect(e: JsonNode): string =
   content.getElems.filterIt(it{"type"}.getStr == "text").mapIt(it{"text"}.getStr).join("\n")
 
 
-func contextPrompt*(message: string): string =
+func contextPrompt*(message: string; is_coordinator = false; at = ""): string =
   ## Compose lines naming each skill whose moment message of Architect holds; empty where none.
   ##   Phrase matches whole words, so `status` matches `status?` and never `statuses`.
   ##   Line is hint and refuses nothing, so word that matches by chance costs one line read.
   ##   Notice of harness opens with tag, as `<task-notification>` does, and Architect asked
   ##     nothing in it, so it takes no line.
+  ##   Coordinator takes time `at` of message, from which mark 🆕 counts (#1525).
+  ##     It takes `/groups` where message asks for group, and `/triage all` where it asks for
+  ##         status, as row 17 of #1525 rules.
+  ##     Cost: wake whose text opens with no tag takes time too, as hook tells it from no message.
   if message.strip.startsWith('<'): return ""
   let
     words = message.wordsPrompt
     text = " " & words.join(" ") & " "
   var lines: seq[string]
+  if is_coordinator and at.len > 0: lines.add LINE_TIME.replace("$1", at)
   if words.isRuling: lines.add LINE_RULE
   if " " & WORD_MERGED & " " in text: lines.add LINE_MERGED
-  if PHRASES_STATUS.anyIt(" " & it & " " in text): lines.add LINE_TRIAGE
+  if is_coordinator and (PHRASES_STATUS.anyIt(" " & it & " " in text) or WORD_TRIAGE in words):
+    lines.add LINE_TRIAGE_ALL
+  elif PHRASES_STATUS.anyIt(" " & it & " " in text): lines.add LINE_TRIAGE
+  if is_coordinator and WORDS_GROUP.anyIt(it in words): lines.add LINE_GROUPS
   if PHRASES_REFRESH.anyIt(" " & it & " " in text) or ("read" in words and "again" in words):
     lines.add LINE_REFRESH
   lines.join("\n")
@@ -3359,8 +4548,31 @@ func isTurnWriting*(calls: openArray[Call]): bool =
   false
 
 
-proc parseTurn*(transcript: string): Turn =
+proc leavesJson*(text: string): seq[string] =
+  ## Read text, then each string its JSON holds, and each string JSON of such string holds.
+  ##   Result of tool that reads other transcript holds its text as JSON, escaped twice at most.
+  ##   Text that is no JSON gives itself alone.
+  result = @[text]
+  var nodes: seq[tuple[node: JsonNode, depth: int]]
+  try: nodes.add (node: text.parseJson, depth: 1)
+  except JsonParsingError, ValueError: return
+  while nodes.len > 0:
+    let (node, depth) = nodes.pop
+    case node.kind
+    of JString:
+      result.add node.getStr
+      if depth < 2:
+        try: nodes.add (node: node.getStr.parseJson, depth: depth + 1)
+        except JsonParsingError, ValueError: discard
+    of JArray: (for item in node.getElems: nodes.add (node: item, depth: depth))
+    of JObject: (for _, item in node.pairs: nodes.add (node: item, depth: depth))
+    else: discard
+
+
+proc parseTurn*(transcript: string; is_coordinator = false): Turn =
   ## Read tool calls since last message person wrote, and text of last assistant message.
+  ##   Read result of each call and each text of turn only for coordinator, which relays them.
+  ##     No check of other role reads either, and each result reads through `leavesJson`.
   ##   Read each earlier sign-off too: since last message of Architect, and before it by window.
   ##   Read each ruling of Architect on decision of sign-off too, as pick (`rulingsIn`, #1435).
   ##   Transcript is JSON lines.
@@ -3377,7 +4589,7 @@ proc parseTurn*(transcript: string): Turn =
   ##     Sign-off before first one sits in window of its own.
   ##     Window that holds no sign-off is left out.
   ##   Call whose result came back as error stays, marked failed.
-  ##     So queue read that `gh` refused still counts, and send that failed carries no picture.
+  ##     So queue read that `gh` refused counts for none, and send that failed carries no picture.
   let entries = transcript.toEntries
   result.subagents = entries.toSubagents
   var
@@ -3416,12 +4628,26 @@ proc parseTurn*(transcript: string): Turn =
         result.skills.add text[MARK_SKILL.len .. ^1].splitLines[0].strip.lastPathPart
 
   # Read id of each call whose result came back as error, so failed send carries no picture.
+  #   Read text of each result since message of Architect too, where coordinator relays it.
   var failed: seq[string]
-  for e in entries:
+  for i, e in entries:
     if e{"type"}.getStr != "user": continue
     for item in e{"message", "content"}.getElems:
-      if item{"type"}.getStr == "tool_result" and item{"is_error"}.getBool:
-        failed.add item{"tool_use_id"}.getStr
+      if item{"type"}.getStr != "tool_result": continue
+      if item{"is_error"}.getBool: failed.add item{"tool_use_id"}.getStr
+      if i < opened or not is_coordinator: continue
+      let content = item{"content"}
+      if content != nil and content.kind == JString: result.results.add content.getStr.leavesJson
+      elif content != nil and content.kind == JArray:
+        result.results.add content.getElems.mapIt(it{"text"}.getStr).join("\n").leavesJson
+
+  # Read path of each call of Read of whole transcript, as picture sent asks for one.
+  for e in entries:
+    if e{"type"}.getStr != "assistant": continue
+    for item in e{"message", "content"}.getElems:
+      let path = item{"input", "file_path"}.getStr
+      if item{"type"}.getStr == "tool_use" and item{"name"}.getStr == TOOL_READ and path.len > 0:
+        result.paths_read.add path.normalizedPath
 
   # Read calls of turn, its last text, and each assistant text that names heading of sign-off.
   var
@@ -3433,6 +4659,7 @@ proc parseTurn*(transcript: string): Turn =
     let content = e{"message", "content"}
     if content == nil or content.kind != JArray: continue
     var text: seq[string]
+    let calls_before = result.calls.len  # Text of message stands before its calls.
     for item in content.getElems:
       case item{"type"}.getStr
       of "tool_use":
@@ -3449,6 +4676,10 @@ proc parseTurn*(transcript: string): Turn =
             path: if path.len > 0: path.normalizedPath else: "",
             offset: item{"input", "offset"}.getInt,
             limit: item{"input", "limit"}.getInt,
+            body: item{"input", "body"}.getStr,
+            message: item{"input", "message"}.getStr,
+            files: item{"input", "files"}.getElems.mapIt(it.getStr),
+            directory: e{"cwd"}.getStr,
           )
         if i >= start: result.calls.add call
         if i >= opened and call.name == TOOL_READ: result.reads.add call
@@ -3456,7 +4687,9 @@ proc parseTurn*(transcript: string): Turn =
       else: discard
     if text.len == 0: continue
     let joined = text.join("\n")
-    if i >= start: (result.text, at_message) = (joined, i)
+    if i >= start:
+      (result.text, at_message) = (joined, i)
+      if is_coordinator: result.texts.add (text: joined, calls: calls_before)
     if HEADING_SIGNOFF in joined: texts.add (at: i, text: joined)
 
   # Sort each earlier sign-off into last window, or into window it sits in before that one.
@@ -3512,23 +4745,42 @@ func isSignoffEarlier*(turn: Turn): bool =
 
 
 func findingsStop(
-  turn: Turn; branch: string; kinds, subjects, terms: openArray[string]
+  turn: Turn;
+  branch: string;
+  kinds, subjects, terms: openArray[string];
+  bodies: openArray[string],
 ): tuple[unclosed, logged: seq[Finding]] =
   ## Split findings of closing message of turn: missing close blocks, and text goes to log (#1300).
   ##   Message lacking its close takes no shape check, since close is what it lacks.
   ##   Window of sign-offs reads subjects of `main` that koch hands in.
   ##     It reads them only where earlier sign-off exists (`isSignoffEarlier`).
-  let is_writing = turn.calls.isTurnWriting
+  ##   Coordinator sign-off takes form of its own, logged, and never shape of delegate (#1525).
+  ##     Its updates, cards, groups, posts and relays of turn take log too, as `#1525D17 a` rules.
+  ##   Picture sent that no read viewed takes log for each role (`#1525D15 a`).
+  let
+    is_writing = turn.calls.isTurnWriting
+    is_coordinator = branch == COORDINATOR
   result.unclosed = checkEndTurnUnclosed(turn.text, is_writing)
   result.logged = checkNumbersBare(turn.text) & checkReferencesBare(turn.text) &
     checkLinksReference(turn.text)
-  if result.unclosed.len == 0:
+  if result.unclosed.len == 0 and not is_coordinator:
     result.logged.add checkEndTurn(turn.text, branch, is_writing, terms)
   result.logged.add checkWorking(turn.text, turn.subagents, kinds)
-  if turn.isSignoffEarlier and turn.text.isSignoff:
+  if turn.isSignoffEarlier and turn.text.isSignoff and not is_coordinator:
     result.logged.add checkSignoffWindow(
       turn.text, branch, turn.signoffs_earlier, subjects, turn.signoffs_before, terms
     )
+  if is_coordinator:
+    result.logged.add checkSignoffCoordinator(turn.text)
+    result.logged.add checkUpdatesLive(turn.texts.mapIt(it.text))
+    result.logged.add checkPicturesUpdate(turn)
+    result.logged.add checkGroupsOpening(
+      turn.text, turn.signoffs_before.concat & turn.signoffs_earlier
+    )
+    result.logged.add checkCardsRelayed(turn.text, turn.results)
+    result.logged.add checkPostsQuoted(bodies)
+    result.logged.add checkRulingsRelayed(turn.calls)
+  result.logged.add checkPicturesViewed(turn)
 
 
 proc verdictStop*(
@@ -3536,26 +4788,32 @@ proc verdictStop*(
   branch, path, at: string;
   kinds, subjects, terms: openArray[string];
   is_reply: bool;
-  unread_whole: openArray[Finding] = [],
+  unread_whole: openArray[Finding] = [];
+  unchecked: openArray[Finding] = [],
 ): string =
   ## Keep findings of text of closing message of turn in log at path.
   ##   Then render why `stop` blocks turn; empty where it blocks not.
   ##   Reply to refusal logs its own findings, so next turn names reply as last message.
   ##   Such reply blocks nothing, so blocked turn cannot loop (`stop_hook_active`).
   ##   Empty path logs nothing, and failed write blocks no turn.
-  let (unclosed, logged) = findingsStop(turn, branch, kinds, subjects, terms)
+  ##   Branch `coordinator` names coordinator, whose sign-off holds no role line (#1525).
+  let
+    is_coordinator = branch == COORDINATOR
+    (unclosed, logged) = findingsStop(
+      turn, branch, kinds, subjects, terms, if is_coordinator: turn.calls.bodiesPosted else: @[]
+    )
   if path.len > 0:
     try: logFindings(path, logged, at)
     except CatchableError: discard
   if is_reply: return ""
   let
-    unread = checkSignoffRead(turn.text, turn.calls)
+    unread = checkSignoffRead(turn.text, turn.calls, if is_coordinator: COORDINATOR else: "")
     unsent = checkSignoffPicture(turn.text, turn.calls)
     blocks = turn.subagents.checkBlocks(kinds)
   if unclosed.len == 0 and unread.len == 0 and unsent.len == 0 and unread_whole.len == 0 and
-      blocks.len == 0:
+      unchecked.len == 0 and blocks.len == 0:
     return ""
-  reasonStop(unclosed, unread, turn.text.isSignoff, blocks, unsent, unread_whole)
+  reasonStop(unclosed, unread, turn.text.isSignoff, blocks, unsent, unread_whole, unchecked)
 
 
 proc checkAgent*(
@@ -3586,3 +4844,116 @@ proc checkAgent*(
   # Report that call alone, with help that names way out.
   result = entries.toSubagents.checkPredictions(kinds, id)
   for f in result.mitems: f.help = HELP_AGENT
+
+
+func isLinkingItem(text, kind: string; is_comment = false): bool =
+  ## Decide whether text links item of kind on GitHub, as `issues` or `pull`.
+  ##   Link is `https://github.com/<owner>/<repo>/<kind>/<n>`, with id of comment after it where
+  ##       `is_comment`; id opens with digit other than zero.
+  var at = text.find(OPENING_GITHUB)
+  while at >= 0:
+    let parts = text[at + OPENING_GITHUB.len .. ^1].split('/', 3)
+    if parts.len == 4 and parts[2] == kind:
+      let (number, stop) = parts[3].numberAt(0)
+      let
+        id = stop + MARK_COMMENT.len  # Id of comment, past `DIGITS_NUMBER`, so read by digit.
+        is_linked = not is_comment or (
+          parts[3].continuesWith(MARK_COMMENT, stop) and id < parts[3].len and
+            parts[3][id] in {'1' .. '9'}
+        )
+      if number > 0 and is_linked: return true
+    at = text.find(OPENING_GITHUB, at + 1)
+  false
+
+
+func checkSendCoordinator*(tool: string; input: JsonNode): seq[Finding] =
+  ## Report message or session of coordinator that its rules refuse (COORDINATOR.md, Hooks).
+  ##   Session takes title of role string of project, colon and title, and brief linking issue.
+  ##     Role string is no `coordinator`, since coordinator starts no thread of its own.
+  ##   Message links comment that states instruction, posted before it.
+  ##     COORDINATOR.md, section `After the brief`, gives rule.
+  ##     Message naming decision is answer or ask for explanation, which needs no comment.
+  ##       Text before #1525D2 asked comment of each, and ruling there drops it for answer.
+  ##   Cost: instruction that names decision passes unread.
+  let name = tool.nameToolBare
+  if name == TOOL_SESSION:
+    let
+      title = input{"title"}.getStr
+      role = title.split(": ", 1)[0]
+    if not (": " in title and role.isStringRole and role != COORDINATOR):
+      result.add finding(
+        "",
+        0,
+        Check.SendCoordinator,
+        "Coordinator names thread by role string of project it starts, colon and title of pull " &
+          "request, and starts no thread of its own (COORDINATOR.md, Start a delegate); got `" &
+          title.shortened & "`.",
+      )
+    if not input{"prompt"}.getStr.isLinkingItem("issues"):
+      result.add finding(
+        "",
+        0,
+        Check.SendCoordinator,
+        "Brief of coordinator links issue that carries work (COORDINATOR.md, Start a delegate); " &
+          "got `" & input{"prompt"}.getStr.shortened & "`.",
+        help = "link `https://github.com/<owner>/<repo>/issues/<n>` in brief",
+      )
+  elif name == TOOL_SEND_MESSAGE:
+    let text = input{"message"}.getStr
+    if text.isLinkingItem("issues", is_comment = true) or
+        text.isLinkingItem("pull", is_comment = true) or text.namesDecision.len > 0:
+      return
+    result.add finding(
+      "",
+      0,
+      Check.SendCoordinator,
+      "Coordinator sends instruction after comment that states it on issue of brief, and links " &
+        "that comment (COORDINATOR.md, After the brief); got `" & text.shortened & "`.",
+      help = "post comment first and link it, or name decision that message answers",
+    )
+
+
+proc checkWake*(tool: string; input: JsonNode; now: Time): seq[Finding] =
+  ## Report wake of next read that lies less than 1 min or more than 2 weeks away.
+  ##   Proc, since `parse` of `times` and zone it reads into are effects to compiler.
+  ##   Rule of `/poll` binds each role (GUIDE.md, section `The sign-off`).
+  ##   Wake is `send_later`, or `create_trigger` that fires once into this session.
+  ##     Trigger that repeats, starts session, or fires into other session wakes no read here.
+  ##   Wake person asked for is no read, so it passes (`INITIATION_HUMAN`).
+  ##   Time reads in form of RFC 3339 alone; time in named zone passes unread.
+  ##     Fraction of second drops before it reads, as wake truncates seconds.
+  ##     Cost: zone in brackets needs table of zones, which standard library lacks.
+  if input{"initiation"}.getStr == INITIATION_HUMAN: return
+  var at = ""  # Time of wake, as tool takes it.
+  case tool.nameToolBare
+  of TOOL_WAKE: at = input{"at"}.getStr
+  of TOOL_TRIGGER:
+    if input{"create_new_session_on_fire"}.getBool or input{"persistent_session_id"} != nil:
+      return
+    at = input{"run_once_at"}.getStr
+  else: return
+
+  # Read gap from now to wake, in minutes; none where it does not read.
+  var minutes = none(int)
+  if input{"delay_minutes"} != nil: minutes = some(input{"delay_minutes"}.getInt)
+  else:
+    let point = at.find('.')  # Fraction of second opens there, where any does.
+    if point >= 0:
+      var stop = point + 1
+      while stop < at.len and at[stop] in Digits: inc stop
+      at = at[0 ..< point] & at[stop .. ^1]
+    for form in ["yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd'T'HH:mm:sszzz"]:
+      try:
+        minutes = some(int((at.parse(form, utc()).toTime - now).inMinutes))
+        break
+      except TimeParseError: discard
+  if minutes.isNone or minutes.get in GAP_POLL_MIN .. GAP_POLL_MAX: return
+  @[finding(
+    "",
+    0,
+    Check.GapPoll,
+    "Wake of next read lies between " & $GAP_POLL_MIN & " min and 2 weeks away (GUIDE.md, The " &
+      "sign-off); got `" & $minutes.get & " min`.",
+    help = "arm wake inside both bounds, or set `initiation` to `" & INITIATION_HUMAN &
+      "` where person asked for it",
+  )]

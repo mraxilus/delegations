@@ -321,9 +321,13 @@ proc runHook(root, event, input: string): int =
   ##       I.e. env `BASE`, else `origin/main`.
   ##   `agent` refuses call of subagent that no block serves, before it runs (#1501).
   ##     Unread transcript passes call, since `stop` still holds it after it ran.
-  let branch_root = root.branch
+  ##   Branch `coordinator` of root names coordinator (#1525, row 27 of its corrections).
+  ##     Each hook then holds act that coordinator does not do, and refuses no other role for it.
+  let
+    branch_root = root.branch
+    is_coordinator = branch_root == COORDINATOR
   case event
-  of "path", "bash", "body", "edit", "stop", "agent":
+  of "path", "bash", "body", "edit", "stop", "agent", "send":
     let
       data = input.parseJson
       tool = data{"tool_name"}.getStr
@@ -333,6 +337,7 @@ proc runHook(root, event, input: string): int =
       if tool notin TOOLS_EDIT: return 0
       let written = fileWritten(root, directory, data{"tool_input"})
       if written.isNone: return 0
+      if is_coordinator: return refuse(checkPathCoordinator(written.get.path), 2)
       let
         (checkout, path) = written.get
         base = getEnv("BASE", "origin/" & MAIN)
@@ -341,35 +346,48 @@ proc runHook(root, event, input: string): int =
       let
         command = data{"tool_input", "command"}.getStr
         checkout = checkoutAt(root, directoryCommand(command, directory))
+        terms = termsBranch(root, branch_root)
       var found: seq[Finding]
-      if checkout.isSome:
+      # Coordinator runs no git that writes, so its refusal stands in place of those of branch.
+      #   It needs no checkout, so git outside every checkout is refused too.
+      if is_coordinator: found = checkBashCoordinator(command)
+      elif checkout.isSome:
         let is_pushed = fieldsGit(checkout.get, ["branch", "-r", "--contains", "HEAD"]).len > 0
         found = checkBash(checkout.get.branch, command, is_pushed)
       # Post through `gh api` speaks for delegate, so role line reads root's branch, as `body` does.
-      found.add checkPosts(branch_root, command, directory, termsBranch(root, branch_root))
+      #   Coordinator posts as itself, and opens, merges, closes and relabels nothing it may not.
+      #   Its posts of `gh issue` and `gh pr` take rules of post too.
+      found.add checkPosts(branch_root, command, directory, terms)
+      if is_coordinator: found.add checkPostsCoordinator(command, directory, terms)
       refuse(found, 2)
     of "agent":
+      if is_coordinator: return refuse(checkAgentCoordinator(data{"tool_input"}), 2)
       let transcript =
         try: readFile(data{"transcript_path"}.getStr)
         except IOError: return 0
       refuse(
         checkAgent(transcript, data{"tool_use_id"}.getStr, data{"tool_input"}, readKinds(root)), 2
       )
+    of "send":
+      # Wake of `/poll` binds each role; message and session bind coordinator alone (#1525).
+      var found = checkWake(tool, data{"tool_input"}, getTime())
+      if is_coordinator: found.add checkSendCoordinator(tool, data{"tool_input"})
+      refuse(found, 2)
     of "body":
-      if not isPost(tool, data{"tool_input", "body"} != nil): return 0
-      let labels = data{"tool_input", "labels"}.getElems.mapIt(it.getStr)
-      refuse(
-        checkBody(
+      # Act of coordinator reads before post, since merge, close and label carry no body.
+      var found =
+        if is_coordinator: checkToolCoordinator(tool, data{"tool_input"}) else: @[]
+      if isPost(tool, data{"tool_input", "body"} != nil):
+        found.add checkBody(
           tool,
           branch_root,
           data{"tool_input", "title"}.getStr,
           data{"tool_input", "body"}.getStr,
-          labels,
+          data{"tool_input", "labels"}.getElems.mapIt(it.getStr),
           data{"tool_input", "method"}.getStr == "create",
           termsBranch(root, branch_root),
-        ),
-        2,
-      )
+        )
+      refuse(found, 2)
     of "edit":
       let written = fileWritten(root, directory, data{"tool_input"})
       if written.isNone: return 0
@@ -406,8 +424,9 @@ proc runHook(root, event, input: string): int =
       #     Reply to refusal passes, so blocked turn cannot loop.
       #   Turn of skill `refresh` reads each file whole (`findingsRefresh`).
       #   Blocks of subagents hold at end of every model turn, for kinds root names now.
+      #   Checkout turn wrote holds no work `koch check` did not pass (`findingsUnchecked`).
       let
-        turn = readFile(data{"transcript_path"}.getStr).parseTurn
+        turn = readFile(data{"transcript_path"}.getStr).parseTurn(is_coordinator)
         kinds = readKinds(root)
         terms = termsBranch(root, branch_root)
         is_reply = data{"stop_hook_active"}.getBool
@@ -426,6 +445,7 @@ proc runHook(root, event, input: string): int =
           terms,
           is_reply,
           if is_reply: @[] else: findingsRefresh(root, branch_root, turn),
+          if is_reply: @[] else: findingsUnchecked(root, turn.calls),
         )
       # Rows of reflection reach log of claims only at stop that passes (`logStop`, #1380).
       #   Reply to refusal passes, and reads refused turn too, so reflection written again stands.
@@ -451,7 +471,12 @@ proc runHook(root, event, input: string): int =
     let
       data = input.parseJson
       session = data{"session_id"}.getStr
-      context = [contextPrompt(data{"prompt"}.getStr), session.readReminders, session.takeNotice]
+      at = now().utc.format("HH:mm")  # Time of message, from which coordinator counts mark 🆕.
+      context = [
+        contextPrompt(data{"prompt"}.getStr, is_coordinator, at),
+        session.readReminders,
+        session.takeNotice,
+      ]
         .filterIt(it.len > 0)
         .join("\n")
     if context.len == 0: return 0
@@ -503,6 +528,9 @@ proc runHook(root, event, input: string): int =
     if reminders.len > 0: echo reminders
     0
   of "push":
+    # Branch `coordinator` takes no push, and refusal names `/refresh` (row 27 of #1525).
+    #   Each other branch takes check of mark and of rows that wait, below.
+    if is_coordinator: return refuse(findingsCommitBranch(branch_root), 1)
     let
       mark = root.fileMark
       recorded = if fileExists(mark): readFile(mark) else: ""
@@ -521,6 +549,7 @@ proc runHook(root, event, input: string): int =
       earlier = subjects(root, getEnv("BASE", "origin/" & MAIN))
       staged = fieldsGit(root, ["diff", "--cached", "-z", "--name-only"])
     # Branch of commit is one rebase rewrites where head is detached for reword (#1253).
+    #   Branch `coordinator` takes refusal that names `/refresh` there (`findingsCommitBranch`).
     refuse(checkMessage(root.branchCommitting, input, earlier, staged), 1)
   else:
     stderr.write "koch hook: unknown event `" & event & "`.\n"
@@ -596,7 +625,7 @@ proc checkInPlace(options: Options; branch, base: string): int =
   ##   Cost: suite failure shows only after static pass is clean.
   ##   Cost: this order, and call of `recordMark` after green run, hold by hand
   ##       (`curator/audit/PROVENANCE.md`, Merge with base).
-  ##     They hold so since no suite runs `main` of koch.
+  ##     They hold so since no suite runs verb `check` of koch.
   ##     Both were read on 2026-11-15, and run that day as `nim r koch check` in place on branch
   ##         holding `origin/main`.
   ##       That run recorded tree of HEAD.
