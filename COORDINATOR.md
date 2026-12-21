@@ -475,8 +475,8 @@ its delegate. A ➖ row goes to an ℹ️ row of its delegate, with each carried
   sign-off, gives each form. Where the form fails, relay nothing of that item. Ask its delegate
   to run `/refresh` and give the item again. The Architect ruled this check, so the request needs
   no other leave.
-- **Say which item waits for its form, and why.** An ℹ️ row of Coordinator acts and notes says it. In
-  a group in full, one line in the place of the item says it.
+- **Say which item waits for its form, and why.** An ℹ️ row of Coordinator acts and notes says it.
+  In a group in full, one line in the place of the item says it.
 - **Combine only the same question.** Where two delegates ask the same question, send one card.
   Name both sources, and quote both wordings where they differ. Its class becomes `blocks`
   with both role strings, so it moves up the queue.
