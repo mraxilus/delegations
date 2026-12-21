@@ -383,6 +383,14 @@ const  #  TODO: Document.
     ##   Coordinator opens issues and comments, and no pull request.
   SHELLS = ["bash", "dash", "ksh", "sh", "zsh"]
     ## Name shells whose script of `-c` hook reads as shell text, for git it runs.
+  FLAGS_LABEL_GH = ["--add-label", "--remove-label"]
+    ## List flags of `gh pr edit` that coordinator runs, since each other one changes pull request.
+  TOOLS_GITHUB_COORDINATOR = [
+    "add_issue_comment", "issue_write", "pull_request_review_write", "sub_issue_write",
+    "update_issue",
+  ]
+    ## List GitHub tools that write and that coordinator calls, by name without its server.
+    ##   Closed list, as `VERBS_GH_COORDINATOR` is, so tool that later server adds is refused.
   VERBS_GH_COORDINATOR = [
     ("auth", @["status"]),
     ("browse", @["*"]),
@@ -1248,10 +1256,18 @@ func checkAgentCoordinator*(input: JsonNode): seq[Finding] =
   )]
 
 
+func names(flag: string; listed: openArray[string]): bool =
+  ## Decide whether flag is one of those listed, or short form of long one, as git reads it.
+  ##   Git takes each prefix that names one long flag alone, as `--edit-desc`.
+  flag in listed or (flag.len > 3 and flag.startsWith("--") and listed.anyIt(it.startsWith(flag)))
+
+
 func isGitReading(arguments: openArray[string]): bool =
   ## Decide whether git command writes no working tree, commit or ref, so coordinator may run it.
   ##   `fetch` writes remote refs, tags it follows and `FETCH_HEAD`, so it passes.
-  ##     Not with refspec naming local ref, nor with `--set-upstream`, which writes config.
+  ##     Not with refspec or `--refmap` naming local ref, nor with `--set-upstream`, which writes
+  ##         config.
+  ##   Flag `--output` writes file, whatever subcommand takes it, so it is refused.
   ##   `merge --ff-only origin/main` passes, since it moves branch `coordinator` forward to `main`
   ##       (COORDINATOR.md, Say which role you are).
   ##     It writes no commit: git refuses it where branch holds commit that `main` lacks.
@@ -1264,17 +1280,19 @@ func isGitReading(arguments: openArray[string]): bool =
     flags = rest.filterIt(it.startsWith("-")).mapIt(it.split('=')[0])
     positional = rest.filterIt(not it.startsWith("-"))
     first = if positional.len > 0: positional[0] else: ""
+  if flags.anyIt(it.names(["--output"])): return false
   case sub
-  of "fetch": positional.allIt(':' notin it) and "--set-upstream" notin flags
+  of "fetch":
+    positional.allIt(':' notin it) and not flags.anyIt(it.names(["--refmap", "--set-upstream"]))
   of "merge": rest.filterIt(it notin ["-q", "--quiet"]) == @["--ff-only", "origin/" & MAIN]
   of "branch":
-    flags.allIt(it notin FLAGS_WRITE_BRANCH) and
+    not flags.anyIt(it.names(FLAGS_WRITE_BRANCH)) and
       (positional.len == 0 or flags.anyIt(it in FLAGS_LIST_REF))
   of "tag":
-    flags.allIt(it notin FLAGS_WRITE_TAG) and
+    not flags.anyIt(it.names(FLAGS_WRITE_TAG)) and
       (positional.len == 0 or flags.anyIt(it in FLAGS_LIST_REF))
   of "config":
-    flags.allIt(it notin FLAGS_WRITE_CONFIG) and first notin COMMANDS_WRITE_CONFIG and
+    not flags.anyIt(it.names(FLAGS_WRITE_CONFIG)) and first notin COMMANDS_WRITE_CONFIG and
       (flags.anyIt(it in FLAGS_READ_CONFIG) or first in ["get", "list"] or positional.len == 1)
   of "remote": first in ["", "show", "get-url"]
   of "worktree": first == "list"
@@ -1753,7 +1771,10 @@ func checkGhCoordinator(words: openArray[Word]): seq[Finding] =
   ##   Words open with `gh`, then noun and verb; each flag of label takes value as next word or
   ##       after `=`, split on comma, as `gh` reads it.
   ##   Flag of repository, `-R` or `--repo`, is dropped wherever it stands, as before noun.
-  ##   Verb no list of `VERBS_GH_COORDINATOR` names is refused; so is review that approves.
+  ##   Verb no list of `VERBS_GH_COORDINATOR` names is refused; so is review that approves, and
+  ##       edit of pull request past its labels.
+  ##   Command with no verb, or with flag or `help` in place of one, prints help and writes nothing.
+  ##   Cost: word `gh` after command that runs nothing, as in `echo gh is fine`, reads as `gh`.
   var (bare, i) = (newSeq[Word](), 0)
   while i < words.len:
     let text = words[i].text
@@ -1768,8 +1789,11 @@ func checkGhCoordinator(words: openArray[Word]): seq[Finding] =
     got = "gh " & noun & " " & verb
     verbs = VERBS_GH_COORDINATOR.filterIt(it[0] == noun).mapIt(it[1]).concat
     is_listed = "*" in verbs or verb in verbs
+    is_help = noun == "help" or noun.startsWith("-") or
+      (verb.len == 0 or verb.startsWith("-")) and "*" notin verbs
     is_approving = noun == "pr" and verb == "review" and
       bare.anyIt(it.text in ["--approve", "-a", "--request-changes", "-r"])
+  if is_help: return
   if noun == "pr" and verb == "create":
     result.add refusalCoordinator("opens no pull request (COORDINATOR.md, What you may do)", got)
   elif noun == "pr" and verb == "merge":
@@ -1780,7 +1804,9 @@ func checkGhCoordinator(words: openArray[Word]): seq[Finding] =
         "What you may do)",
       got,
     )
-  elif not is_listed or is_approving:
+  elif not is_listed or is_approving or (noun == "pr" and verb == "edit" and bare.anyIt(
+    it.text.startsWith("-") and it.text.split('=')[0] notin FLAGS_LABEL_GH
+  )):
     result.add refusalWritesGh(got)
   elif verb == "edit":
     var
@@ -1789,7 +1815,7 @@ func checkGhCoordinator(words: openArray[Word]): seq[Finding] =
     while k < bare.len:
       var (flag, value) = (bare[k].text, "")
       if '=' in flag: (flag, value) = (flag.split('=', 1)[0], flag.split('=', 1)[1])
-      elif flag in ["--add-label", "--remove-label"] and k + 1 < bare.len:
+      elif flag in FLAGS_LABEL_GH and k + 1 < bare.len:
         inc k
         value = bare[k].text
       if flag == "--add-label": added.add value.split(',')
@@ -1840,8 +1866,11 @@ proc checkPostsCoordinator*(
 func checkToolCoordinator*(tool: string; input: JsonNode): seq[Finding] =
   ## Report call of GitHub tool of coordinator that opens pull request, merges, closes or relabels.
   ##   `issue_write` that updates replaces each label it names, so hook reads no label it drops.
-  ##   Cost: tool of labels this list lacks passes unread.
+  ##   Tool that writes and that `TOOLS_GITHUB_COORDINATOR` lacks is refused, and so is review that
+  ##       approves or asks for changes.
+  ##   Tool reads where its name says so, as `get_…`, `list_…`, `search_…` or `…_read`.
   let
+    name = tool.nameToolBare
     state = input{"state"}.getStr.toLowerAscii
     is_update = input{"method"}.getStr != "create"
   case tool
@@ -1849,7 +1878,7 @@ func checkToolCoordinator*(tool: string; input: JsonNode): seq[Finding] =
     result.add refusalCoordinator("opens no pull request (COORDINATOR.md, What you may do)", tool)
   of "mcp__github__merge_pull_request":
     result.add refusalCoordinator("merges nothing (COORDINATOR.md, What you may do)", tool)
-  of "mcp__github__issue_write", "mcp__github__update_issue", "mcp__github__update_pull_request":
+  of "mcp__github__issue_write", "mcp__github__update_issue":
     if not is_update: return
     if state == "closed":
       result.add refusalCoordinator(
@@ -1857,9 +1886,14 @@ func checkToolCoordinator*(tool: string; input: JsonNode): seq[Finding] =
           "What you may do)",
         tool,
       )
-    if tool != "mcp__github__update_pull_request" and input{"labels"} != nil:
-      result.add refusalLabelsReplaced(tool)
-  else: discard
+    if input{"labels"} != nil: result.add refusalLabelsReplaced(tool)
+  of "mcp__github__pull_request_review_write":
+    if input{"event"}.getStr.toUpperAscii in ["APPROVE", "REQUEST_CHANGES"]:
+      result.add refusalWritesGh(tool)
+  else:
+    let is_reading = ["get_", "list_", "search_"].anyIt(name.startsWith(it)) or
+      ["_get", "_list", "_read"].anyIt(name.endsWith(it))
+    if not is_reading and name notin TOOLS_GITHUB_COORDINATOR: result.add refusalWritesGh(tool)
 
 
 func numberAt(text: string, at: int): tuple[number, stop: int] =
