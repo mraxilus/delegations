@@ -15,9 +15,9 @@ const  #  TODO: Document.
     ## Name curator project of fixture that imports knoller, besides driver, by path or as package.
   DIRECTORY_PROBE = CURATOR & "/probe"  ## Name curator project importing no knoller.
   RECORD_PROSE_OWN = "| Field  | Value |\n|--------|-------|\n| Rules  | 0000000000000000 |\n" &
-    "| Ported | 0000000000000000 |\n\nmi cipra ti\n"
+    "\nmi cipra ti\n"
     ## Hold record of project keeping its own prose at merge base.
-    ##   Header table with both stamp rows, then line of prose.
+    ##   Header table with its stamp row, then line of prose.
   PATCH_HEAD = "diff --git R.md R.md\nindex 1..2 100644\n--- R.md\n+++ R.md\n@@ -3 +3 @@\n"
     ## Open patch of one record as `git diff -U0 --no-prefix` writes it, up to its first hunk.
 
@@ -75,8 +75,6 @@ suite "Plan":
   test "patch of stamp rows alone is told from patch of any other line":
     check isStampAlone(PATCH_HEAD & "-| Rules  | 0000000000000000 |\n" &
       "+| Rules  | ffffffffffffffff |\n")  # rules propagation
-    check isStampAlone(PATCH_HEAD & "-| Ported | 0000000000000000 |\n" &
-      "+| Ported | ffffffffffffffff |\n")  # port
     check not isStampAlone(PATCH_HEAD & "-mi cipra ti\n+mi cipra ta\n")  # prose
     check not isStampAlone(PATCH_HEAD & "-| Date   | 2026-11-10 |\n" &
       "+| Date   | 2026-12-18 |\n")  # other field
@@ -84,9 +82,9 @@ suite "Plan":
     check not isStampAlone(PATCH_HEAD & "+| Rules  | ffffffffffffffff | x |\n")  # third cell
     check not isStampAlone(PATCH_HEAD & "-| Rules  | 0000000000000000 |\n" &
       "+| Rules  | mi cipra ti |\n")  # value of prose, as reviewer of #1498 found
-    check not isStampAlone(PATCH_HEAD & "+| Ported | 1 |\n")  # value too short
+    check not isStampAlone(PATCH_HEAD & "+| Rules  | 1 |\n")  # value too short
     check not isStampAlone(PATCH_HEAD & "+| Rules  | 000000000000000g |\n")  # digit not hex
-    check isStampAlone(PATCH_HEAD & "+| Ported | 0123456789abcdef |\n")  # row of port added
+    check isStampAlone(PATCH_HEAD & "+| Rules  | 0123456789abcdef |\n")  # row added
     check not isStampAlone(PATCH_HEAD & "+---\n")  # body line opening as header does
     check not isStampAlone("")  # no line changed, as change of mode alone
 
