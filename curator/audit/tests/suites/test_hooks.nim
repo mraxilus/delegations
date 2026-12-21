@@ -3562,6 +3562,10 @@ suite "Hooks":
     #     `bash` holds git whose first command acts outside every checkout.
     #       Case as found: reviewer of #1539 saw that git pass, as its first command chose checkout.
     #     Wake of poll binds each role, so it is refused either way.
+    #     Worktree of coordinator clone on branch of other role reads as that role.
+    #     `stop` holds work that `koch check` did not pass, and asks coordinator for no such check.
+    #       Case as found: reviewer of #1539 saw file it did not write refuse its fast-forward, and
+    #           no suite drive that call of `stop`.
     const hooks_script = staticRead("../../../../.claude/hooks.sh")
     let
       root = repoTemp()
@@ -3637,6 +3641,30 @@ suite "Hooks":
     let pushed = runHookFile("push", refs)
     check pushed.code == 1 and "koch.coordinator-act" in pushed.output
     check "`/refresh`" in pushed.output
+
+    # Pass commit of other role in worktree of clone, whose branch names that role there.
+    let tree = built / "worktree"
+    discard root.git("worktree add -q " & tree.quoteShell & " curator/x")
+    let commit = $(%*{"tool_name": "Bash", "cwd": tree, "tool_input": {"command": "git commit"}})
+    for (at, code) in [(root, 2), (tree, 0)]:
+      let command = "BASE=main KNOLLER_NIM_DIR=" & toolchain.quoteShell & " CLAUDE_ENV_FILE= sh " &
+        (at / ".claude" / "hooks.sh").quoteShell & " bash"
+      check execCmdEx(command, input = commit).exitCode == code
+
+    # Hold work no check passed at stop of other role, and never at stop of coordinator.
+    let
+      transcript = built / "transcript.jsonl"
+      moved = "git merge --ff-only origin/main"
+      stop = $(%*{"cwd": root, "transcript_path": transcript, "session_id": "unread"})
+    writeFile(transcript, lineUser("Go on.", "human") & $(%*{"type": "assistant", "message": {
+      "content": [{"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": moved}}]
+    }}) & "\n" & lineSaid("Moved."))
+    root.writeInto("stray.md", "Stray.\n")
+    let passed = runHookFile("stop", stop)
+    checkpoint passed.output
+    check passed.code == 0 and "koch.unchecked-work" notin passed.output
+    discard root.git("checkout -q -b curator/y")
+    check "koch.unchecked-work" in runHookFile("stop", stop).output
 
 
   test "each hook that sees moment of skill names that skill (D2 a of #870)":
