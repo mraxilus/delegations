@@ -1256,7 +1256,7 @@ func checkAgentCoordinator*(input: JsonNode): seq[Finding] =
   )]
 
 
-func names(flag: string; listed: openArray[string]): bool =
+func isNamed(flag: string; listed: openArray[string]): bool =
   ## Decide whether flag is one of those listed, or short form of long one, as git reads it.
   ##   Git takes each prefix that names one long flag alone, as `--edit-desc`.
   flag in listed or (flag.len > 3 and flag.startsWith("--") and listed.anyIt(it.startsWith(flag)))
@@ -1280,19 +1280,19 @@ func isGitReading(arguments: openArray[string]): bool =
     flags = rest.filterIt(it.startsWith("-")).mapIt(it.split('=')[0])
     positional = rest.filterIt(not it.startsWith("-"))
     first = if positional.len > 0: positional[0] else: ""
-  if flags.anyIt(it.names(["--output"])): return false
+  if flags.anyIt(it.isNamed(["--output"])): return false
   case sub
   of "fetch":
-    positional.allIt(':' notin it) and not flags.anyIt(it.names(["--refmap", "--set-upstream"]))
+    positional.allIt(':' notin it) and not flags.anyIt(it.isNamed(["--refmap", "--set-upstream"]))
   of "merge": rest.filterIt(it notin ["-q", "--quiet"]) == @["--ff-only", "origin/" & MAIN]
   of "branch":
-    not flags.anyIt(it.names(FLAGS_WRITE_BRANCH)) and
+    not flags.anyIt(it.isNamed(FLAGS_WRITE_BRANCH)) and
       (positional.len == 0 or flags.anyIt(it in FLAGS_LIST_REF))
   of "tag":
-    not flags.anyIt(it.names(FLAGS_WRITE_TAG)) and
+    not flags.anyIt(it.isNamed(FLAGS_WRITE_TAG)) and
       (positional.len == 0 or flags.anyIt(it in FLAGS_LIST_REF))
   of "config":
-    not flags.anyIt(it.names(FLAGS_WRITE_CONFIG)) and first notin COMMANDS_WRITE_CONFIG and
+    not flags.anyIt(it.isNamed(FLAGS_WRITE_CONFIG)) and first notin COMMANDS_WRITE_CONFIG and
       (flags.anyIt(it in FLAGS_READ_CONFIG) or first in ["get", "list"] or positional.len == 1)
   of "remote": first in ["", "show", "get-url"]
   of "worktree": first == "list"
