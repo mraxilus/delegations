@@ -274,7 +274,7 @@ The entry says whether the audit demands the suite (`should_demand_suite`), and 
 `ricyso'o` demands its suite. A change to a record of a listed project runs its suites, so
 a record that breaks a suite of its project never merges unseen.
 
-**A change of the `Rules` or `Ported` row alone of a listed project runs none of its suites.** The
+**A change of the `Rules` row alone of a listed project runs none of its suites.** The
 curator chose so on #1492 (D1 a, a fact). That suite reads no table, so such a change reaches
 nothing that the suite reads. The plan takes a row as a stamp only where its value is 16
 lowercase hex digits on each side, as `stamp` writes them.
@@ -504,10 +504,6 @@ printed. So duty 1 takes one verb for the rows, and no hand edit (CURATOR.md, du
 - Verified by `suites/test_provenance.nim`. The new stamp lands, and the padding and every other
   byte stay. A second write is a no-op, and an absent row leaves the source untouched. Only the
   first `Rules` row moves.
-
-**A `Ported` row that differs from the stamp of `SOURCES_PORT` is a finding at its record (D9 a
-of #1169).** A branch that owns the project must clear it. Verified by `suites/test_audit.nim`.
-A port is a read, so `koch stamp --write` leaves the row. Verified by `suites/test_provenance.nim`.
 
 ## Provenance shape
 
@@ -1308,6 +1304,19 @@ them, most of them renames that the record cites. A rename and its record then t
 - The message hook reads the body and the staged paths, so a delegate hears both before the
   commit lands. `check` and `check-commits` read each commit of the branch through `diff-tree`.
 - Verified by `suites/test_commits.nim` and `suites/test_hooks.nim`.
+
+**Each change of a file that the portable charter distils ports, or says that nothing ports.** The
+check reads the commits of the branch, newest first, for a change of a file in `SOURCES_PORT`. That
+commit or a later one changes the core or a style, or closes with the trailer `Port: none`. The
+finding rests on the whole branch, so it names no path, and duty 3 holds none of it.
+
+- Rejected: a stamp of those files in a row of the record of the portable charter, moved by hand
+  (`curator/portable_charter/PROVENANCE.md`, Port of the charter).
+- Cost: the check holds that a delegate weighed the port, and never that the port is whole.
+- Cost: in a stack, a port of the later branch covers a change of the earlier one. The check of the
+  earlier branch reads its own commits alone, so it still holds that change.
+- Verified by `suites/test_commits.nim`, for each source. It holds a port and a trailer before, in
+  and after the change, a record that ports nothing, and forms that are no such trailer.
 
 **Each merge keeps each `##` section that one parent added to a `PROVENANCE.md`, as the Architect
 ruled D5 a on #1086.** A merge is each commit of two parents or more in `origin/main..HEAD`, and
