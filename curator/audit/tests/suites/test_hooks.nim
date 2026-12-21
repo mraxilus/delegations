@@ -1795,6 +1795,12 @@ suite "Hooks":
     writeFile(pathMark(root, root.git("rev-parse --git-dir").strip), tree & "\n")
     check findingsUnchecked(root, [wrote, committed]).len == 0
 
+    # Pass commit of log of claims alone after mark, as `stop` makes it.
+    root.writeInto("curator/audit/claims.txtpb", "")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(audit): log'")
+    check findingsUnchecked(root, [committed]).len == 0
+
     # Read merge, and commit of failed call, as commit of turn.
     #   Case as found: reviewer of #1541 saw merge pass, and `commit && check` pass where check
     #       failed, so call came back as error.
@@ -1814,10 +1820,10 @@ suite "Hooks":
     # Pass HEAD that `main` holds, at any age, as detached checkout of root curator.
     #   Case as found: reviewer of #1541 saw primary checkout behind `origin/main` refused, though
     #       `koch check` marks no detached HEAD, so no act of turn could clear it.
-    check checkWorkUnchecked(root, false, is_merged = true, tree, "").len == 0
-    check checkWorkUnchecked(root, false, is_merged = false, tree, tree).len == 0
-    check checkWorkUnchecked(root, false, is_merged = false, tree, "other").len == 1
-    check checkWorkUnchecked(root, true, is_merged = true, tree, tree).len == 1  # edit, any mark
+    check checkWorkUnchecked(root, false, is_merged = true, is_checked = false).len == 0
+    check checkWorkUnchecked(root, false, is_merged = false, is_checked = true).len == 0
+    check checkWorkUnchecked(root, false, is_merged = false, is_checked = false).len == 1
+    check checkWorkUnchecked(root, true, is_merged = true, is_checked = true).len == 1  # edit
     let main = root.git("rev-parse HEAD").strip
     discard root.git("update-ref refs/remotes/origin/main " & main)
     discard root.git("checkout -q --detach HEAD~1")
@@ -1825,7 +1831,7 @@ suite "Hooks":
 
     # Ask for check and one line, and no diff; reply passes, so refused turn cannot loop.
     let
-      unchecked = checkWorkUnchecked(root, true, is_merged = false, tree, "")
+      unchecked = checkWorkUnchecked(root, true, is_merged = false, is_checked = false)
       reason = reasonStop([], [], unchecked = unchecked)
     check reason.startsWith("Run `nim r koch check` in each checkout below (AGENTS.md)")
     check "reply with one line naming its result, and no diff" in reason
@@ -2701,6 +2707,30 @@ suite "Hooks":
     check checkPush("abc\n", "abc").len == 0
     check checkPush("abc", "def").messages[0].contains("exact commit")
     check checkPush("abc", "def").anyIt(it.rule == "koch.push-check")
+
+
+  test "push passes log of claims that moved after check, by rules of log, and nothing else":
+    # Case: `stop` commits log of claims in commit of its own, so each check before it ran again.
+    #   Domain: same tree, log alone, log that no reader reads, log beside other file, no mark, and
+    #       mark that names no tree of git.
+    let root = repoTemp()
+    defer: removeDir(root)
+    proc committed(path, text: string): string =
+      ## Commit text at path, and read tree of that commit.
+      root.writeInto(path, text)
+      discard root.git("add -A")
+      discard root.git("commit -q -m x")
+      root.git("rev-parse HEAD^{tree}").strip
+    let
+      marked = committed("notes.md", "Notes.\n")
+      logged = committed("curator/audit/claims.txtpb", "# No row yet.\n")
+      broken = committed("curator/audit/claims.txtpb", "claims { nonsense\n")
+      mixed = committed("notes.md", "More.\n")
+    check findingsPush(root, marked & "\n", marked).len == 0
+    check findingsPush(root, marked, logged).len == 0
+    check findingsPush(root, marked, broken).mapIt(it.rule) == @["koch.log-form"]
+    for (recorded, tree) in [(marked, mixed), ("", logged), ("0".repeat(40), logged)]:
+      check findingsPush(root, recorded, tree).mapIt(it.rule) == @["koch.push-check"]
     check pathMark("/repo", ".git") == "/repo/.git/koch-check"
     check pathMark("/repo/wt", "/repo/.git/worktrees/wt") ==
       "/repo/.git/worktrees/wt/koch-check"  # worktree's own dir, where `.git` is file
@@ -3632,6 +3662,19 @@ suite "Hooks":
       check code == 0 and output.len == 0
     check runHookFile("send", wake).code == 2  # wake binds each role
     check "koch.coordinator-act" notin runHookFile("push", refs).output  # mark alone holds push
+
+    # Hold rules of commits at push too, since commit made after check carries message check never
+    #     read.
+    for (subject, code) in [("Say it.", 1), ("chore(curator): say it", 0)]:
+      discard root.git("commit -q --allow-empty -m " & subject.quoteShell)
+      writeFile(root / ".git" / MARK_CHECK, root.git("rev-parse HEAD^{tree}"))
+      let
+        tip = "refs/heads/x " & root.git("rev-parse HEAD").strip & " refs/heads/x " & head & "\n"
+        pushed = runHookFile("push", tip)
+      checkpoint pushed.output
+      check pushed.code == code and ("koch.commit-subject" in pushed.output) == (code == 1)
+      discard root.git("reset -q --hard " & head)
+      removeFile(root / ".git" / MARK_CHECK)
     discard root.git("checkout -q -b coordinator")
     for (event, refused, rule, input) in calls:
       let (output, code) = runHookFile(event, input)

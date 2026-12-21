@@ -488,25 +488,47 @@ suite "Merge":
     check runs_in_place == 2
 
 
-  test "run in place records tree of HEAD where checkout is clean and on branch, and only there":
-    # Dirty tree records nothing, since no commit holds exactly what passed.
-    #   Detached HEAD records nothing, since no branch holds its tree.
+  test "run in place records content that it judged, so commit of that content keeps its pass":
+    # Case: each `koch check` that passed before last commit ran again after it, though no content
+    #     moved.
+    #   Domain: clean checkout, file not tracked, edit staged and not, each with base and without;
+    #       content that moved while run went on; detached HEAD.
     let root = repoForked()
     defer: removeDir(root)
+
+    # Record nothing for edit that lacks base, since nothing judged its merge with base.
     root.writeInto("notes.md", "Untracked.\n")
-    root.recordMark
-    check not fileExists(root.fileMark)  # untracked file
-    removeFile(root / "notes.md")
-    root.writeInto("README.md", "Edit in progress.\n")
-    root.recordMark
-    check not fileExists(root.fileMark)  # tracked file changed
-    discard root.git("checkout -q -- README.md")
-    discard root.git("checkout -q --detach")
-    root.recordMark
+    root.recordMark("main", root.treeWorking)
     check not fileExists(root.fileMark)
-    discard root.git("checkout -q curator/older")
-    root.recordMark
-    check readFile(root.fileMark).strip == root.git("rev-parse HEAD^{tree}").strip
+    removeFile(root / "notes.md")
+    root.recordMark("main", root.treeWorking)
+    check readFile(root.fileMark).strip == root.git("rev-parse HEAD^{tree}").strip  # clean
+
+    # Record edit once checkout holds base, and leave stage of delegate as it is.
+    discard root.git("merge -q --no-edit main")
+    root.writeInto("notes.md", "Untracked.\n")
+    root.writeInto("README.md", "Edit in progress.\n")
+    root.writeInto("staged.md", "Staged.\n")
+    discard root.git("add staged.md")
+    let status = root.git("status --porcelain")
+    root.recordMark("main", root.treeWorking)
+    check root.git("status --porcelain") == status  # file not tracked stays so
+    let marked = readFile(root.fileMark).strip
+    check marked != root.git("rev-parse HEAD^{tree}").strip
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'docs(curator): notes'")
+    check root.git("rev-parse HEAD^{tree}").strip == marked  # commit of same content
+
+    # Record nothing where content moved while run went on, or HEAD is detached.
+    let judged = root.treeWorking
+    root.writeInto("notes.md", "Moved while suites ran.\n")
+    root.recordMark("main", judged)
+    check readFile(root.fileMark).strip == marked
+    removeFile(root.fileMark)
+    discard root.git("checkout -q -- notes.md")
+    discard root.git("checkout -q --detach")
+    root.recordMark("main", root.treeWorking)
+    check not fileExists(root.fileMark)
 
 
   test "each checkout builds koch in cache of its own, so two builds at once stay apart":
