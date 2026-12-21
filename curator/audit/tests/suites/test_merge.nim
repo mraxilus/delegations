@@ -3,7 +3,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, sequtils, strutils, tables, tempfiles, unittest]
+import std/[json, options, os, osproc, sequtils, strutils, tables, tempfiles, unittest]
 from std/posix import close, dup, dup2, STDOUT_FILENO
 import ../../../knoller/src/knoller
 import ../../src/[findings, merge, tree]
@@ -507,3 +507,21 @@ suite "Merge":
     discard root.git("checkout -q curator/older")
     root.recordMark
     check readFile(root.fileMark).strip == root.git("rev-parse HEAD^{tree}").strip
+
+
+  test "each checkout builds koch in cache of its own, so two builds at once stay apart":
+    # Case as found: build of hook in one worktree and build in other wrote same objects under
+    #     home of user, and link of one failed on symbols of other.
+    #   Domain: each form in which call names koch, from its folder and from other one.
+    let root = (currentSourcePath().parentDir / "../../../..").absolutePath.normalizedPath
+    for (directory, named) in [
+      (root, "koch"), (root, "./koch"), (root, "koch.nim"), (getTempDir(), root / "koch.nim"),
+    ]:
+      let (output, code) = execCmdEx(
+        getCurrentCompilerExe().quoteShell & " dump --dump.format:json " & named.quoteShell &
+          " 2> " & "/dev/null",
+        workingDir = directory,
+      )
+      checkpoint named & ": " & output
+      require code == 0
+      check output.parseJson{"nimcache"}.getStr.normalizedPath == root / "binaries" / "nimcache"
