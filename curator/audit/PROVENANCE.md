@@ -32,6 +32,10 @@ and `koch list-packages` reach through.
 - Rejected: nimble tasks, which need nimble as a runner.
 - Cost: one bootstrap compile for each checkout, and `koch` is a code file outside any
   project. The warm cost of the static pass is in Figures.
+- `koch.nims` keeps the cache of the build inside the checkout, and its header gives the choice. The
+  default cache of Nim is one folder for every checkout. So two builds at once write the same
+  objects, and one link failed on 2026-12-21. Verified by `suites/test_merge.nim`. Cost: a hook that
+  builds while `nim r koch` builds in the same checkout can still meet it.
 
 **Each verb names its action and its object.** `check` runs every check that a pull request
 runs, and each `check-<object>` runs one of them. The other verbs act (`test`, `drive`, `head`,
@@ -3625,9 +3629,30 @@ of several repositories reads no project settings.
 ## Git hooks
 
 **The git hooks hold the push and the commit from any tool in the checkout.** `koch check`
-writes the tree hash it passed on into `koch-check` in the git directory when the working tree
-is clean. `pre-push` refuses a push whose tree differs. The git directory is the one that
-`git rev-parse --git-dir` names, so a worktree, whose `.git` is a file, keeps its own mark.
+writes the hash of the content that it passed into `koch-check` in the git directory. `pre-push`
+refuses a push whose tree differs. The git directory is the one that `git rev-parse --git-dir`
+names, so a worktree, whose `.git` is a file, keeps its own mark.
+
+**The mark names content, and not a commit, so one pass serves each commit of that content.** The
+run reads the tree of the working files as it begins, each edit not committed among them
+(`treeWorking`). A delegate can then check first and commit after, in as many commits as the change
+needs, with no second run.
+
+- Git stages the files into a copy of the index, so what the delegate staged stays. Cost: git keeps
+  an object of each file that moved, until it collects garbage.
+- The run records nothing where the files moved while it went on, because a suite reads them late.
+  Nor does it for edits on a checkout that lacks the base, because nothing judged their merge.
+- A log of claims that moved after the check needs no second run (`isChecked`), because `stop`
+  commits it on its own. `pre-push` holds its cap and its form instead (`findingsPush`).
+- A commit made after the check carries a message and paths that the check never read. So `pre-push`
+  reads the scope and the commits of the branch, as `check-scope` and `check-commits` do. The merge
+  check of `check-commits` stays with the runner.
+- Rejected: a mark of the clean tree of HEAD alone. A later commit voids such a mark. By a count of
+  one transcript on 2026-12-21, about 35 of 79 passes went so, 8 of them by a log of claims.
+- Verified by `suites/test_merge.nim`: a clean checkout, a file that git does not track, and an edit
+  staged and not staged. It holds the base and its lack, content that moves, and a detached HEAD.
+- Verified by `suites/test_hooks.nim`: a log alone, a log of a wrong form, a log beside another
+  file, and no mark. The dispatch test drives `push` with a wrong and a right subject.
 
 A merge with the base can pass in the second tree (Merge with base). Then the checkout records
 the tree of the branch, and never the tree of the merge. A push sends the commits of the
@@ -3809,8 +3834,8 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
   pass, as the Architect ruled on #1540.** A turn writes a checkout through a write tool, or
   through a git command that makes a commit, as `commit`, `merge` or `pull`. Such a command counts
   where its call failed, since `commit && check` fails where the check fails. An edit not committed
-  is such work, since `koch check` marks a clean tree alone. A commit is such work where its tree
-  differs from the mark, and `main` holds no HEAD of it.
+  is such work, checked or not, since a container that ends takes it. A commit is such work where
+  its content differs from the mark, and `main` holds no HEAD of it.
 - `koch check` marks no detached HEAD, so the root curator passes at any commit of `main`. The hook
   reads each commit of a call in the checkout that it acts in. The coordinator makes no commit and
   runs no check, so its turn is asked for none.
