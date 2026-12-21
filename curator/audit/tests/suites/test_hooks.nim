@@ -640,6 +640,17 @@ suite "Hooks":
     check commandsGit("grep -c x <<< 'git push --force'").len == 0  # here-string no shell runs
 
 
+  test "git reads after quoted substitution that holds comment with quote or parenthesis":
+    # Case as found: reviewer of #1539 saw apostrophe of comment in `"$( )"` hide forced push.
+    #   Domain: comment after each character that opens word, with quote or `)` in it, and `#`
+    #       inside word, which opens no comment.
+    for comment in ["ls # don't", "ls;# say \"no", "# never) mind", "(# it's\nls)", "echo a#b"]:
+      let forced = "echo \"$(" & comment & "\n)\"; git push --force origin x"
+      checkpoint forced
+      check commandsGit(forced) == @[@["push", "--force", "origin", "x"]]
+      check checkBash(BRANCH, forced, true).anyIt(it.rule == "koch.history-rewrite")
+
+
   test "bash refusals":
     check checkBash("main", "git commit -m x", false).messages[0].contains("never commit to `main`")
     check checkBash("main", "git commit -m x", false)[0].rule == "koch.commit-to-main"
