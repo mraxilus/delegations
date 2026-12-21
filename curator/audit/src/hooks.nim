@@ -298,6 +298,10 @@ type  #  TODO: Document.
     is_expanded: bool
       ## Tell whether word holds `$` or backtick outside single quotes, which shell expands.
 
+  CommandGit* = object  ## Define one `git` command that shell text runs.
+    arguments*: seq[string]  ## List its words, subcommand first; empty where it has none.
+    directory*: string  ## Name directory it acts in, as `-C` and each `cd` before it leave it.
+
   Request* = object
     ## Define one `gh api` request, or post of `gh issue` or `gh pr`, as `bash` hook reads it.
     endpoint*: string  ## Hold path as written, such as `repos/o/r/issues/7/comments`.
@@ -404,6 +408,11 @@ const  #  TODO: Document.
   ]
     ## List git subcommands that write no working tree, commit or ref, in each form.
     ##   `merge-tree` writes objects alone, and `/triage` tests merge order with it.
+  FLAGS_VALUE_GIT = [
+    "--config-env", "--exec-path", "--git-dir", "--namespace", "--super-prefix", "--work-tree",
+    "-C", "-c",
+  ]
+    ## List flags of git before its subcommand that take value as next word.
   FLAGS_WRITE_BRANCH = [
     "--copy", "--create-reflog", "--delete", "--edit-description", "--force", "--move",
     "--no-track", "--set-upstream-to", "--track", "--unset-upstream", "-C", "-c", "-D", "-d", "-f",
@@ -1058,61 +1067,72 @@ func scriptShell(words: openArray[Word]): Option[string] =
     inc i
 
 
-func commandsGit*(command: string): seq[seq[string]] =
-  ## Read arguments of every `git` command in shell text, subcommand first.
+func readGit(command: string; directory: var string): seq[CommandGit] =
+  ## Read every `git` command of shell text, each with directory it acts in.
   ##   Words split as shell splits them (`wordsShell`), so quoted text runs no git.
   ##     Heredoc runs git only where shell on its line reads it.
   ##   Git runs by name or path (`isNameGit`), after any word that runs it, as `env git`.
   ##   Script that shell runs reads as shell text of its own (`scriptShell`).
-  ##   `-c key=value` and `-C dir` before subcommand are skipped, so `git -c x=y push` reads as
-  ##       `push`.
+  ##   Flags before subcommand are skipped, with value of each one of `FLAGS_VALUE_GIT`, so
+  ##       `git -c x=y push` reads as `push`.
+  ##   Directory is its `-C`, else last `cd` before it, else `directory` call was made in.
+  ##     Relative path resolves against directory so far, which `cd` moves for each later command.
+  ##     `cd` inside script moves none outside it.
   ##   Cost: word `git` after command that runs nothing, as in `echo git push`, reads as git too.
-  for words in command.wordsShell:
-    for k, word in words:
-      let script = words.toOpenArray(k, words.high).scriptShell
-      if script.isSome:
-        result.add script.get.commandsGit
-        break
-      if not word.text.isNameGit: continue
-      var i = k + 1
-      while i < words.len and words[i].text.startsWith("-"):
-        if words[i].text in ["-c", "-C"]: inc i
-        inc i
-      result.add (if i < words.len: words[i .. ^1].mapIt(it.text) else: @[])
-      break
-
-
-func directoryCommand*(command, directory: string): string =
-  ## Read directory first `git` command of shell text acts in.
-  ##   It is its `-C`, else last `cd` before it, else `directory` call was made in.
-  ##   Relative path resolves against directory so far.
-  ##   Words, git and script of shell read as `commandsGit` reads them.
-  ##   Worktree is its own checkout on its own branch.
-  ##     So hook reading branch of directory command acts in judges subagent's commit by subagent's
-  ##         branch.
-  ##   Cost: only first `git` command is read; second one with other `-C` takes first's
-  ##     directory.
+  ##   Cost: `--git-dir` and `--work-tree` name other repository, and directory stays.
 
   template resolved(base, path: string): string =
     if path.isAbsolute: path else: base / path
 
-  result = directory
   for words in command.wordsShell:
     if words[0].text == "cd":
-      if words.len > 1: result = resolved(result, words[1].text)
+      if words.len > 1: directory = resolved(directory, words[1].text)
       continue
     for k, word in words:
       let script = words.toOpenArray(k, words.high).scriptShell
       if script.isSome:
-        if script.get.commandsGit.len > 0: return directoryCommand(script.get, result)
+        var inner = directory
+        result.add script.get.readGit(inner)
         break
       if not word.text.isNameGit: continue
-      var i = k + 1
+      var (at, i) = (directory, k + 1)
       while i < words.len and words[i].text.startsWith("-"):
-        if words[i].text == "-C" and i + 1 < words.len: return resolved(result, words[i + 1].text)
-        if words[i].text == "-c": inc i
+        if words[i].text in FLAGS_VALUE_GIT:
+          if words[i].text == "-C" and i + 1 < words.len: at = resolved(at, words[i + 1].text)
+          inc i
         inc i
-      return
+      result.add CommandGit(
+        arguments: (if i < words.len: words[i .. ^1].mapIt(it.text) else: @[]), directory: at
+      )
+      break
+
+
+func commandsGitIn*(command, directory: string): seq[CommandGit] =
+  ## Read every `git` command of shell text called in directory, each with one it acts in.
+  var at = directory
+  command.readGit(at)
+
+
+func commandsGit*(command: string): seq[seq[string]] =
+  ## Read arguments of every `git` command in shell text, subcommand first (`readGit`).
+  command.commandsGitIn("").mapIt(it.arguments)
+
+
+func directoryCommand*(command, directory: string): string =
+  ## Read directory whose checkout judges shell text.
+  ##   It is that of first `git` command making commit or push, since rules of branch hold those.
+  ##     Read of other checkout before it, as `"$(git -C <other> log)"`, never judges it.
+  ##   Else it is that of first `git` command, else last `cd`.
+  ##   Worktree is its own checkout on its own branch.
+  ##     So hook reading branch of directory command acts in judges subagent's commit by subagent's
+  ##         branch.
+  ##   Cost: second commit in other checkout is judged by branch of first.
+  var at = directory
+  let read = command.readGit(at)
+  for c in read:
+    if c.arguments.len > 0 and (c.arguments[0] in SUBCOMMANDS_COMMIT or c.arguments[0] == "push"):
+      return c.directory
+  if read.len > 0: read[0].directory else: at
 
 
 func refusalCoordinator(rule, got: string; help = ""): Finding =
@@ -3941,6 +3961,7 @@ proc findingsUnchecked*(root: string; calls: openArray[Call]): seq[Finding] =
   ##     Bash call counts though it failed, since `commit && check` fails where check fails.
   ##   Mark is tree `koch check` passed last there, as `pre-push` reads it (`pathMark`).
   ##   Failure of git blocks nothing, since stop holds act and never guesses at it.
+  ##   Each commit of call is read in directory it acts in, so one call may write two checkouts.
   ##   Cost: write through shell, as `>` or `sed -i`, goes unread, unless turn commits there.
   ##   Cost: git with no `-C` or `cd`, or in subshell, reads as git in root.
   ##     Call keeps no directory it ran in.
@@ -3952,14 +3973,16 @@ proc findingsUnchecked*(root: string; calls: openArray[Call]): seq[Finding] =
 
   var checkouts: seq[string]
   for call in calls:
-    var checkout = none(string)
+    var written: seq[Option[string]]
     if call.name in TOOLS_EDIT and call.path.len > 0 and not call.is_failed:
-      let written = fileWritten(root, root, %*{"file_path": call.path})
-      if written.isSome: checkout = some(written.get.checkout)
-    elif call.name == "Bash" and
-        call.command.commandsGit.anyIt(it.len > 0 and it[0] in SUBCOMMANDS_COMMIT):
-      checkout = checkoutAt(root, directoryCommand(call.command, root))
-    if checkout.isSome and checkout.get notin checkouts: checkouts.add checkout.get
+      let file = fileWritten(root, root, %*{"file_path": call.path})
+      if file.isSome: written.add some(file.get.checkout)
+    elif call.name == "Bash":
+      for c in call.command.commandsGitIn(root):
+        if c.arguments.len > 0 and c.arguments[0] in SUBCOMMANDS_COMMIT:
+          written.add checkoutAt(root, c.directory)
+    for checkout in written:
+      if checkout.isSome and checkout.get notin checkouts: checkouts.add checkout.get
 
   # Read state of each checkout against its mark, and against `main`.
   for checkout in checkouts:
