@@ -595,6 +595,27 @@ suite "Hooks":
     check directoryCommand("bash <<'EOF'\ngit -C /other push\nEOF\n", "/work") == "/other"
 
 
+  test "commit is judged by checkout it acts in, past read of git in other checkout before it":
+    # Case as found: reviewer of #1539 saw `N="$(git -C <other> rev-parse HEAD)"; git commit`
+    #     judged by branch of other checkout, so commit of work branch read as commit to `main`.
+    #   Domain: read before commit and push, in quoted substitution, backtick and command of its
+    #       own; `cd` around it; two commits; read alone; flags of git that take value.
+    for reading in [
+      "N=\"$(git -C /other rev-parse HEAD)\"; ", "N=\"`git -C /other rev-parse HEAD`\" && ",
+      "git -C /other fetch -q; ", "sh -c 'cd /other && git log'; ",
+    ]:
+      for writing in ["git commit -m \"$N\"", "git push -u origin x", "git merge --no-edit x"]:
+        check directoryCommand(reading & writing, "/work") == "/work"
+        check directoryCommand("cd /tree && " & reading & writing, "/work") == "/tree"
+    check directoryCommand("git -C /other log && git status", "/work") == "/other"  # first read
+    check commandsGitIn("git -C /a commit; cd /b && git -C c commit; git log", "/work")
+      .mapIt((it.arguments[0], it.directory)) ==
+      @[("commit", "/a"), ("commit", "/b/c"), ("log", "/b")]  # each in its own directory
+    for flag in ["--git-dir /x/.git", "--work-tree /x", "--namespace n", "-c a=b"]:
+      check commandsGit("git " & flag & " commit -m x") == @[@["commit", "-m", "x"]]
+      check checkBash("main", "git " & flag & " commit -m x", false).len == 1  # commit still read
+
+
   test "git reads after `$'` quote and quoted substitution, and in here-string and backtick":
     # Case as found: reviewer of #1539 saw `$'it\'s'` and quoted `$(` around heredoc with `"`
     #     hide later forced push, which reader of plain text before it refused.
@@ -1750,6 +1771,8 @@ suite "Hooks":
       Call(name: "Bash", command: "git -C " & root & " pull origin main"),
       Call(name: "Bash", command: "git -C " & root & " commit -qam x && nim r koch check",
         is_failed: true),
+      Call(name: "Bash", command: "git -C " & other & " fetch -q; git -C " & root & " commit -m x"),
+      Call(name: "Bash", command: "git -C " & other & " commit -m x; git -C " & root & " commit"),
     ]:
       checkpoint call.command
       check findingsUnchecked(root, [call]).mapIt(it.rule) == @["koch.unchecked-work"]
