@@ -51,8 +51,8 @@ these steps on that branch:
 2. Port each rule that one delegate alone needs into `PORTABLE_CHARTER.md` or a style file.
    Compare each rule that you condense with its source, word by word, and keep each condition.
    Commit it after the commit that changes its source.
-3. Where the core carries nothing of a change, such as a rule of coordination, close the body of the
-   commit that makes it with the trailer `Port: none`.
+3. The core can carry nothing of a change, as of a rule of coordination. Then close the body of the
+   commit that makes the change with the trailer `Port: none`.
 
 ## Status
 

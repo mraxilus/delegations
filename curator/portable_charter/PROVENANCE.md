@@ -81,10 +81,10 @@ ports.** `SOURCES_PORT` in `curator/audit/src/provenance.nim` lists those files:
 the charter (`CURATOR.md`, duty 1), `AGENTS.md` and `GLOSSARY.md`. `koch check` reads the commits
 of the branch. The commit that changes such a file, or a later one, changes `PORTABLE_CHARTER.md`
 or a style file. Else it closes with the trailer `Port: none` (`curator/audit/PROVENANCE.md`,
-Commits). Only a root curator branch writes a root file, so `CURATOR.md`, duty 1, binds that branch.
-`README.md`, Follow the charter, gives the steps.
+Commits).
 
-Each of those files is a source of the core. The documents of the charter say that `PROVENANCE.md`
+Only a root curator branch writes a root file, so `CURATOR.md`, duty 1, binds that branch.
+`README.md`, Follow the charter, gives the steps. Each of those files is a source of the core. The documents of the charter say that `PROVENANCE.md`
 never narrates, and `AGENTS.md` alone says it of the whole record. `GLOSSARY.md` alone lists the
 acronyms that a layman knows.
 
