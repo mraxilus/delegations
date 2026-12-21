@@ -226,7 +226,7 @@ git merge --ff-only origin/main
   with the project of your role. `nim r koch claims` on your next work branch moves those rows
   into its log and commits them. The `pre-push` hook refuses a push of a branch while rows of
   its project wait.
-- `nim r koch check` at the repository root passes on the exact commit you are about to push.
+- `nim r koch check` at the repository root passes on the content that you push.
   Only then push with `git push -u origin <branch>`, and open a draft pull request from the
   template. The `pre-push` hook refuses a push of a tree that no green run recorded. Never
   merge, and never ask for a merge.
@@ -504,10 +504,10 @@ Its `system` verb declares `libbrotli1` where its pages ship `woff2`, because `k
 
 ## Before you open a pull request
 
-- `nim r koch check` at the repository root passes on the exact commit you push. It runs what
-  CI runs, the static checks first, since they are cheap next to the jobs that compile and test.
-  A pull request opened before it passes breaks the process, whatever CI later says: the runner
-  confirms, and it never discovers. Run it again before every later push.
+- `nim r koch check` passes on the content that you push. It runs what CI runs, the static checks
+  first, since they are cheap. A pull request opened before it passes breaks the process, whatever
+  CI later says: the runner confirms, and never discovers. A commit of content that passed needs no
+  second run, and nor does your log of claims. Each later change does.
 - **`check-drift` fails where the charter or the code of the stamp moved on `main` after you
   branched.** Its finding names each section of the charter that changed, and the command that
   shows the change. Read each change, then merge `origin/main`. Where the finding asks for it,

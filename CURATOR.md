@@ -70,7 +70,7 @@ Every rule below serves it:
 | `GUIDE.md` | Shared how-to, and rules the constitution points here, content stamped | curator |
 | `AGENTS.md` | Entry file: a pointer to Claims and evidence, then the file of each role | curator |
 | `CLAUDE.md` | Imports of `AGENTS.md` and `CONSTITUTION.md` for Claude Code | curator |
-| `koch.nim`, `koch.nim.cfg` | Entry point of every check; `nim r koch <verb>` | curator |
+| `koch.nim` and its two configs | Entry point of every check; `nim r koch <verb>` | curator |
 | `.gitignore`, `.gitattributes` | Artifacts and checkouts out, LF endings | curator |
 | `.github/workflows/check.yml` | Every job of `check`, and the `summarize` gate | curator |
 | `.github/workflows/role.yml` | Role label from branch, then role line, title and body | curator |
@@ -436,8 +436,8 @@ takes its thread with it, while an issue outlives the branch that prompted it.
 
 ## Before you open a pull request
 
-`nim r koch check` at the repository root passes on the exact commit you push, and again before
-every later push. The section of `CONTRIBUTOR.md` with this name holds the rest, and it
+`nim r koch check` at the repository root passes on the content that you push, and again after each
+later change. The section of `CONTRIBUTOR.md` with this name holds the rest, and it
 binds you. It covers draft and ready, the backoff, the page linked, and the change shown.
 
 ## Repository settings the Architect applies
