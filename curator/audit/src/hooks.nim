@@ -862,9 +862,10 @@ func skipHeredocs(
 
 func endSubstitution(command: string; first: int): int =
   ## Find index of `)` closing substitution whose text opens at `first`, after its `$(`.
-  ##   Quotes, nested substitution and heredoc bodies are skipped, so `)` or quote in them closes
-  ##       nothing.
+  ##   Quotes, comments, nested substitution and heredoc bodies are skipped, so `)` or quote in them
+  ##       closes nothing.
   ##   Last index where nothing closes it.
+  ##   Cost: `)` of pattern of `case` closes it early, so git after that `)` reads as quoted text.
   var
     depth = 1
     heredocs: seq[tuple[delimiter: string, is_tabbed: bool]]
@@ -889,6 +890,11 @@ func endSubstitution(command: string; first: int): int =
       heredocs.add (delimiter: heredoc.delimiter, is_tabbed: heredoc.is_tabbed)
       i = heredoc.next
       continue
+    elif c == '#' and (i == first or command[i - 1] in Whitespace + {';', '&', '|', '(', ')'}):
+      let stop = command.find('\n', i)
+      if stop < 0: return command.high
+      i = stop
+      continue  # Newline closes heredocs of line, comment or none.
     elif c == '\n':
       i = command.skipHeredocs(i, heredocs).last
       heredocs = @[]
