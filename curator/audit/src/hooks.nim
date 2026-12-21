@@ -582,6 +582,8 @@ const  #  TODO: Document.
   MARK_CHECK* = "koch-check"
     ## Name file in git dir where `koch check` writes tree hash it passed on.
     ##   `pre-push` reads it, and `pathMark` places it.
+  SUBCOMMANDS_COMMIT = ["am", "cherry-pick", "commit", "merge", "pull", "rebase", "revert"]
+    ## List git subcommands that make commit, so stop reads checkout they act in.
   WORD_ROLE = "Role:"  ## Spell word after bold marker in sign-off role line.
   LINE_RULE* = "The skill /rule records this ruling before you act on it."
     ## Spell line `prompt` adds where message of Architect rules on decision.
@@ -3829,7 +3831,8 @@ func reasonStop*(
   has_signoff = false;
   blocks: openArray[Finding] = [];
   unsent: openArray[Finding] = [];
-  unread_whole: openArray[Finding] = [],
+  unread_whole: openArray[Finding] = [];
+  unchecked: openArray[Finding] = [],
 ): string =
   ## Render why `stop` hook refuses message ending turn, one finding to line.
   ##   Hook refuses only for act turn lacks, as Architect ruled on #1300.
@@ -3846,6 +3849,8 @@ func reasonStop*(
   ##     File sent fixes it, and no text of message does (`D2 a` on #1196).
   ##   File that turn of skill `refresh` read in no copy whole takes part of its own after picture.
   ##     It takes no diff: read of file fixes it, and no text of message does.
+  ##   Work `koch check` did not pass takes part of its own after whole read, and no diff (#1540).
+  ##     Check fixes it, and no text of message does.
   ##   Blocks of subagents take part of their own after those, and no diff.
   ##     What each asks is new text.
   ##     Missing prediction is named in reply as miss, with no block (6979936148).
@@ -3870,6 +3875,10 @@ func reasonStop*(
     parts.add "Read each file below whole (GUIDE.md, Output contract): call Read on it, with no " &
       "offset or limit, or in parts that cover each line. Reply with one line naming each file " &
       "and its count of lines, and no diff:\n" & unread_whole.mapIt(it.toLine).join("\n")
+  if unchecked.len > 0:
+    parts.add "Run `nim r koch check` in each checkout below (AGENTS.md), once its edits are " &
+      "committed or discarded. Fix what it finds, and reply with one line naming its result, " &
+      "and no diff:\n" & unchecked.mapIt(it.toLine).join("\n")
   if blocks.len > 0: parts.add LINE_BLOCKS & "\n" & blocks.mapIt(it.toLine).join("\n")
   if has_signoff: parts.add LINE_SIGNOFF
   parts.join("\n")
@@ -3894,6 +3903,83 @@ func checkPush*(recorded, tree_pushed: string): seq[Finding] =
       "`nim r koch check` must pass on exact commit pushed (AGENTS.md); got `" & tree_pushed.strip &
         "`.",
       expected = some(recorded.strip),
+    )
+
+
+func checkWorkUnchecked*(
+  checkout: string; is_dirty, is_merged: bool; tree, mark: string
+): seq[Finding] =
+  ## Report checkout that turn wrote and leaves with work `koch check` did not pass (#1540).
+  ##   Edit not committed is such work, since `koch check` marks clean tree alone.
+  ##     File git does not ignore counts, though turn wrote none, as mark refuses it too.
+  ##   Commit is such work where its tree differs from mark, and `main` holds no HEAD of it.
+  ##     `koch check` marks no detached HEAD, so detached checkout of root curator passes at any
+  ##         commit of `main`, `is_merged`.
+  if is_dirty:
+    return @[finding(
+      "",
+      0,
+      Check.WorkUnchecked,
+      "Turn leaves edit not committed in checkout, so `koch check` passed none; got `" & checkout &
+        "`.",
+      help = "commit it and run `nim r koch check` there, or discard it",
+    )]
+  if is_merged or tree.strip.len == 0 or tree.strip == mark.strip: return
+  @[finding(
+    "",
+    0,
+    Check.WorkUnchecked,
+    "Turn leaves commit in checkout that `koch check` did not pass; got `" & checkout & "`.",
+    help = "run `nim r koch check` there",
+  )]
+
+
+proc findingsUnchecked*(root: string; calls: openArray[Call]): seq[Finding] =
+  ## Report each checkout turn wrote that it leaves with work `koch check` did not pass (#1540).
+  ##   Turn writes checkout through write tool, or through git command that makes commit.
+  ##     Write outside every checkout of this repository is no write of it (`fileWritten`).
+  ##     Bash call counts though it failed, since `commit && check` fails where check fails.
+  ##   Mark is tree `koch check` passed last there, as `pre-push` reads it (`pathMark`).
+  ##   Failure of git blocks nothing, since stop holds act and never guesses at it.
+  ##   Cost: write through shell, as `>` or `sed -i`, goes unread, unless turn commits there.
+  ##   Cost: git with no `-C` or `cd`, or in subshell, reads as git in root.
+  ##     Call keeps no directory it ran in.
+
+  proc field(checkout: string; arguments: openArray[string]): string =
+    ## Read output of git in checkout; empty where git fails.
+    try: fieldsGit(checkout, arguments).join.strip
+    except IOError: ""
+
+  var checkouts: seq[string]
+  for call in calls:
+    var checkout = none(string)
+    if call.name in TOOLS_EDIT and call.path.len > 0 and not call.is_failed:
+      let written = fileWritten(root, root, %*{"file_path": call.path})
+      if written.isSome: checkout = some(written.get.checkout)
+    elif call.name == "Bash" and
+        call.command.commandsGit.anyIt(it.len > 0 and it[0] in SUBCOMMANDS_COMMIT):
+      checkout = checkoutAt(root, directoryCommand(call.command, root))
+    if checkout.isSome and checkout.get notin checkouts: checkouts.add checkout.get
+
+  # Read state of each checkout against its mark, and against `main`.
+  for checkout in checkouts:
+    let directory_git = checkout.field(["rev-parse", "--git-dir"])
+    if directory_git.len == 0: continue
+    let
+      mark =
+        try: readFile(pathMark(checkout, directory_git))
+        except IOError: ""
+      is_merged =
+        try:
+          discard fieldsGit(checkout, ["merge-base", "--is-ancestor", "HEAD", "origin/" & MAIN])
+          true
+        except IOError: false
+    result.add checkWorkUnchecked(
+      checkout,
+      checkout.field(["status", "--porcelain"]).len > 0,
+      is_merged,
+      checkout.field(["rev-parse", "HEAD^{tree}"]),
+      mark,
     )
 
 
@@ -4702,7 +4788,8 @@ proc verdictStop*(
   branch, path, at: string;
   kinds, subjects, terms: openArray[string];
   is_reply: bool;
-  unread_whole: openArray[Finding] = [],
+  unread_whole: openArray[Finding] = [];
+  unchecked: openArray[Finding] = [],
 ): string =
   ## Keep findings of text of closing message of turn in log at path.
   ##   Then render why `stop` blocks turn; empty where it blocks not.
@@ -4724,9 +4811,9 @@ proc verdictStop*(
     unsent = checkSignoffPicture(turn.text, turn.calls)
     blocks = turn.subagents.checkBlocks(kinds)
   if unclosed.len == 0 and unread.len == 0 and unsent.len == 0 and unread_whole.len == 0 and
-      blocks.len == 0:
+      unchecked.len == 0 and blocks.len == 0:
     return ""
-  reasonStop(unclosed, unread, turn.text.isSignoff, blocks, unsent, unread_whole)
+  reasonStop(unclosed, unread, turn.text.isSignoff, blocks, unsent, unread_whole, unchecked)
 
 
 proc checkAgent*(

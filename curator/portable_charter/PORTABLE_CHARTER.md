@@ -65,7 +65,8 @@ For each change:
 
 Before you stop, or say that work is ready:
 
-1. The gate passes on the exact commit that you report.
+1. The gate passes on the exact commit that you report. You leave no edit that is not
+   committed, and no commit that the gate did not pass.
 2. Read the whole diff once against both files, as if another delegate wrote it, and fix what
    you find. Read each changed line against Article X and `STYLE.md`, Form, too, since no tool
    checks form beyond the formatter that `STYLE.md` names. No other reader sees the diff before
@@ -703,6 +704,7 @@ code keeps the telegraphic register instead (VI.5).
   how, and what you left undone and why. Do not replay the order of your work.
 - Show each change before and after, as whoever meets it sees it. Never describe what would
   happen.
+  - A minor change of text takes no picture, even on a page. Give the line before and after.
   - Where it is visual, give two screenshots of the same view, at the same size and with the same
     data. Join them in one picture, and open each half with its label and its short commit, as
     `Before, a1b2c3d`. View the picture yourself before you send it, so that you see what the
