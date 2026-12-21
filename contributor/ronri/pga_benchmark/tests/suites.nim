@@ -19,7 +19,8 @@ import ../src/pga_benchmark/[
   measurements, model, notes, proposals, report, trace,
 ]
 import ../src/pga_benchmark/pages/[
-  completion, docket, evaluation, home, layers, listing, proposal, render, search, shell,
+  chains, completion, docket, evaluation, home, hops, layers, listing, proposal, render, search,
+  shell,
 ]
 from ../src/pga_benchmark/evaluations {.all.} import
   algebrasEvaluated, buildCosts, Candidate, checkClaims, compareNan, compileCost, CostBuild,
@@ -5036,6 +5037,243 @@ suiteInProc "Internal: Library map":
     check findings.len == 0  # composite takes symbols of its formula in order, as library does
 
 
+  test "check names box with no id or id of other box, and cell that names no box or other box":
+    const map = "<g data-ids=\"wedge\"><rect class=\"fixed\" id=\"map-box-wedge\" x=\"0\" " &
+      "y=\"100\" width=\"50\" height=\"20\"/><text>∧</text></g>\n" &
+      "<g data-ids=\"dot\"><rect class=\"fixed\" id=\"map-box-wedge\" x=\"100\" y=\"100\" " &
+      "width=\"50\" height=\"20\"/><text>∙</text></g>\n" &
+      "<g><rect class=\"base\" x=\"200\" y=\"100\" width=\"50\" height=\"20\"/>" &
+      "<text>𝐞ᵒ</text></g>\n" &
+      "<g data-ids=\"power\"><rect class=\"fixed\" id=\"map-box-power\" x=\"300\" " &
+      "y=\"100\" width=\"50\" height=\"40\"/><text>𝐮ⁿ, 𝐮⁻ⁿ</text><text>𝐮⁰ = 𝟏</text></g>\n" &
+      "<rect class=\"cell fixed\" data-box=\"map-box-wedge\" x=\"20\" y=\"-25\" " &
+      "width=\"30\" height=\"22\"/><text>∧</text>\n" &
+      "<rect class=\"cell fixed\" data-box=\"map-box-power\" x=\"60\" y=\"-25\" " &
+      "width=\"30\" height=\"22\"/><text>𝐮ⁿ</text>\n" &
+      "<rect class=\"cell anti\" data-box=\"map-box-gone\" x=\"100\" y=\"-25\" " &
+      "width=\"30\" height=\"22\"/><text>∨</text>\n" &
+      "<rect class=\"cell fixed\" data-box=\"map-box-power\" x=\"140\" y=\"-25\" " &
+      "width=\"30\" height=\"22\"/><text>∧</text>\n" &
+      "<rect class=\"cell fixed\" x=\"180\" y=\"-25\" width=\"30\" height=\"22\"/>" &
+      "<text>∧</text>\n"
+      ## Map breaking each rule of ids once, beside one cell of box and one cell of part of box.
+    let findings = checkIds(map, "m.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 5
+    check findings[0].message.endsWith("got `map-box-wedge` for `∙` and `∧`.")  # id of other box
+    check findings[0].line == 2
+    check findings[1].message.endsWith("got `` for `𝐞ᵒ`.")  # box with no id
+    check findings[2].message.endsWith("got `map-box-gone` for `∨`.")  # cell names no box
+    check findings[3].message.startsWith("Cell names box whose title it does not hold")
+    check findings[3].line == 8  # cell names other box
+    check findings[4].message.endsWith("got `` for `∧`.")  # cell names nothing
+
+
+  test "library map gives each box id of its own, and each cell names its box":
+    const svg = staticRead("../pages/derivation-map.svg")
+    let findings = checkIds(svg, "pages/derivation-map.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 0
+    check frames(svg).len == 63 and frames(svg, kind = KindFrame.Cell).len == 60
+    # Decoration alone tells apart two boxes of one title, so title check passes either one.
+    let named = frames(svg, kind = KindFrame.Cell).mapIt(it.box)
+    check named.countIt(it == "map-box-horizon") == 1  # bar over origin
+    check named.countIt(it == "map-box-origin") == 2
+    check named.countIt(it == "map-box-reverse-anti") == 1  # tilde under reverse
+    check named.countIt(it == "map-box-reverse") == 0
+
+
+
+suiteInProc "Internal: Chains":
+  const map = staticRead("../pages/derivation-map.svg")  ## Read library map chains walk.
+
+
+  test "chain walks main lines alone, up and down, and through cell to box it names":
+    const fixture = "<g data-ids=\"wedge\"><rect class=\"fixed\" id=\"map-box-a\" x=\"0\" " &
+      "y=\"0\" width=\"50\" height=\"20\"/><text>a</text></g>\n" &
+      "<g data-ids=\"dot\"><rect class=\"fixed\" id=\"map-box-b\" x=\"0\" y=\"100\" " &
+      "width=\"50\" height=\"20\"/><text>b</text></g>\n" &
+      "<g data-ids=\"norm\"><rect class=\"fixed\" id=\"map-box-c\" x=\"0\" y=\"200\" " &
+      "width=\"50\" height=\"20\"/><text>c</text></g>\n" &
+      "<g data-ids=\"meet\"><rect class=\"fixed\" id=\"map-box-d\" x=\"200\" y=\"0\" " &
+      "width=\"50\" height=\"20\"/><text>d</text></g>\n" &
+      "<g data-ids=\"join\"><rect class=\"fixed\" id=\"map-box-e\" x=\"0\" y=\"400\" " &
+      "width=\"50\" height=\"20\"/><text>e</text></g>\n" &
+      "<rect class=\"cell fixed\" data-box=\"map-box-a\" x=\"100\" y=\"300\" " &
+      "width=\"30\" height=\"22\"/><text>a</text>\n" &
+      "<g class=\"route\"><path class=\"edge\" d=\"M25 20L25 100\"/></g>\n" &
+      "<g class=\"route intended\"><path class=\"edge\" d=\"M25 120L25 200\"/></g>\n" &
+      "<g class=\"route tested\" data-test=\"t\"><path class=\"edge\" " &
+      "d=\"M225 20L225 150L40 150L40 200\"/></g>\n" &
+      "<g class=\"route faded\"><path class=\"edge\" d=\"M25 220L25 400\"/></g>\n" &
+      "<g class=\"route\"><path class=\"edge\" d=\"M115 322L115 360L40 360L40 400\"/></g>\n"
+      ## Hold line of each kind: taken `a` to `b`, intended `b` to `c`, tested `d` to `c`, faded
+      ##   `c` to `e`.
+      ##   Taken line runs from cell of `a` into `e` too.
+    let links = links(fixture)
+    check links.mapIt((it.box_from, it.box_into)) == @[("map-box-a", "map-box-b"),
+        ("map-box-b", "map-box-c"), ("map-box-a", "map-box-e")]  # tested and faded stay out
+    check links.mapIt(it.cell) == @[none(int), none(int), some(0)]  # last leaves cell
+    check chain(links, "map-box-c") == @[(id: "map-box-b", hop: -1), (id: "map-box-a", hop: -2)]
+    check chain(links, "map-box-a") == @[(id: "map-box-b", hop: 1), (id: "map-box-e", hop: 1),
+        (id: "map-box-c", hop: 2)]
+    check chain(links, "map-box-e") == @[(id: "map-box-a", hop: -1)]  # faded line from c out
+    check chain(links, "map-box-d").len == 0  # tested line alone
+
+
+  test "each member of chain holds selection in its own chain, at hop negated":
+    let
+      links = links(map)
+      ids = frames(map).mapIt(it.id)
+    var pairs = 0
+    for id in ids:
+      for member in chain(links, id):
+        check (id: id, hop: -member.hop) in chain(links, member.id)
+        pairs += 1
+    check pairs == 1132  # every pair of box and member, over 63 boxes
+    check ids.mapIt(chain(links, it).len).max + 1 == 61  # longest chain, selection with it
+    check ids.mapIt(chain(links, it).mapIt(abs(it.hop))).concat.max == 7  # deepest hop
+
+
+  test "each member stands one hop past member nearer selection, along line that lights":
+    let links = links(map)
+    for id in frames(map).mapIt(it.id):
+      var hops = chain(links, id).mapIt((it.id, it.hop)).toTable
+      hops[id] = 0
+      for member in chain(links, id):
+        let nearer = member.hop - sgn(member.hop)  # hop of box one line toward selection
+        var count = 0
+        for link in links:
+          let (near, far) =
+            if member.hop < 0: (link.box_into, link.box_from) else: (link.box_from, link.box_into)
+          if far != member.id or hops.getOrDefault(near, int.high) != nearer: continue
+          count += 1
+          check isLit(hops[link.box_from], hops[link.box_into])
+        check count > 0
+
+
+  test "line from upper member into lower member stays dim, since it passes selection by":
+    let links = links(map)
+    var passing = 0
+    for id in frames(map).mapIt(it.id):
+      var hops = chain(links, id).mapIt((it.id, it.hop)).toTable
+      hops[id] = 0
+      for link in links:
+        if link.box_from notin hops or link.box_into notin hops: continue
+        let (hop_from, hop_into) = (hops[link.box_from], hops[link.box_into])
+        check not (hop_from >= 0 and hop_into <= 0)  # no line runs back up; map holds no cycle
+        let is_passing = hop_from < 0 and hop_into > 0
+        check isLit(hop_from, hop_into) == not is_passing  # each other line along chain lights
+        if is_passing: passing += 1
+    check passing > 0  # map holds such lines, as from wedge into antisupport, so law reads one
+
+
+  test "geometric product needs ten boxes over four hops, and feeds fourteen over three":
+    let
+      members = chain(links(map), "map-box-wedge-dot")
+      hops = members.mapIt(it.hop)
+    check members.countIt(it.hop < 0) == 10 and members.countIt(it.hop > 0) == 14
+    check hops.min == -4 and hops.max == 3
+
+
+  test "page carries chain of each box, and dropping what build writes gives map back":
+
+    func unchained(svg: string): string =
+      ## Drop each attribute `svgChained` writes, so map reads as committed.
+      result = svg
+      for name in ["data-hops", "data-name", "data-block", "data-from", "data-into", "data-cell",
+          "id=\"map-cell"]:
+        let opening = " " & (if '"' in name: name else: name & "=\"")
+        var at = result.find(opening)
+        while at >= 0:
+          let ending = result.find('"', at + opening.len)
+          result.delete(at..ending)
+          at = result.find(opening, at)
+
+    let
+      chained = svgChained(map)
+      links = links(map)
+    check chained.unchained == map
+    for box in frames(chained):
+      let
+        tag = chained[box.place..chained.find('>', box.place)]
+        opening = tag.find("data-hops=\"") + "data-hops=\"".len
+        members = toMembers(tag[opening..<tag.find('"', opening)])
+      check members.sortedByIt(it.id) == chain(links, box.id).sortedByIt(it.id)
+      check members.mapIt(it.hop) == members.mapIt(it.hop).sorted  # by hop first
+    check chained.count(" data-from=\"") == 117  # each main line
+    check chained.count(" data-cell=\"map-cell-") == 75  # each main line that leaves cell
+    check frames(chained).filterIt(it.id == "map-box-metric").mapIt(it.name) == @["𝖌"]
+      # table alone takes title after its group
+
+
+  test "walker names hop by its block, or by count of blocks, and arrow by side":
+    check label(3, ["Interior products"]) == "3 in Interior products"
+    check label(21, ["Bases", "Metric", "Parts"]) == "21 in 3 blocks"
+    check [arrow(-2), arrow(0), arrow(1)] == ["↑2", "this", "↓1"]
+    check toMembers("").len == 0
+    let members = chain(links(map), "map-box-wedge-dot")
+    check toMembers(toAttribute(members)) == members  # round trip
+
+
+  test "arrow walks to box of next hop nearest box it leaves, on side walk runs":
+    check nearest([(x: 0.0, y: 10.0), (x: 0.0, y: -5.0)], (x: 0.0, y: 0.0), 1) == some(0)
+      # below for down, though box above stands nearer
+    check nearest([(x: 0.0, y: 10.0), (x: 0.0, y: -5.0)], (x: 0.0, y: 0.0), -1) == some(1)
+    check nearest([(x: 0.0, y: -10.0), (x: 0.0, y: -5.0)], (x: 0.0, y: 0.0), 1) == some(1)
+      # nearest of all where none stands on side
+    check nearest([(x: 3.0, y: 4.0), (x: 4.0, y: 3.0)], (x: 0.0, y: 0.0), 1) == some(0)  # tie
+    check nearest([], (x: 0.0, y: 0.0), 1).isNone
+    # Hold each walk of each chain of map: pick stands on side where any does, and none nearer.
+    let
+      links = links(map)
+      boxes = frames(map)
+      centres = boxes.mapIt((it.id, (x: (it.left + it.right) / 2, y: (it.top + it.bottom) / 2))
+        ).toTable
+    var walks = 0
+    for box in boxes:
+      let members = @[(id: box.id, hop: 0)] & chain(links, box.id)
+      for member in members:
+        for sign in [-1, 1]:
+          let
+            at = centres[member.id]
+            places = members.filterIt(it.hop == member.hop + sign).mapIt(centres[it.id])
+            picked = nearest(places, at, sign)
+            ahead = places.filterIt(float(sign) * (it.y - at.y) >= 0)
+            span = proc (place: Place): float = hypot(place.x - at.x, place.y - at.y)
+          if places.len == 0: continue
+          walks += 1
+          let pool = if ahead.len > 0: ahead else: places
+          check places[picked.get] in pool
+          check pool.allIt(span(it) >= span(places[picked.get]))
+    check walks == 2211  # every step from every member of every chain, both ways
+
+
+  test "scroll brings box into room on one axis, and leaves box inside room where it stands":
+    var count = 0
+    for start in 0..4:
+      for ending in start + 1 .. 8:
+        for low in -6..10:
+          for high in low + 1 .. 12:
+            let
+              (low, high, start, ending) = (float(low), float(high), float(start), float(ending))
+              moved = shift(low, high, start, ending)
+            count += 1
+            if low >= start and high <= ending: check moved == 0.0
+            elif high - low <= ending - start:
+              check low - moved >= start and high - moved <= ending  # inside once scrolled
+            else: check low - moved == start  # start of box first, where box outgrows room
+    check count > 1000
+
+
+  test "style of selection rides with its script, so page without map keeps its digest":
+    const shell = staticRead("../pages/shell.html")  ## Read shell every page ships.
+    check "chain-" notin shell and "#walker" notin shell  # shell holds no rule of selection
+    let walker = htmlWalker("main();")
+    check walker.startsWith("<style>") and walker.endsWith("<script>main();</script>")
+    check "#walker {" in walker and ".map.chain-shown" in walker  # bar and dimming ride along
+
+
 
 suiteInProc "Internal: Render":
   const fixture = staticRead("fixtures/control_render.json")  ## Read control page of layout.
@@ -5326,6 +5564,69 @@ suiteInProc "Internal: Render":
       # Found on Proposals page (#1481): corner into P10 stood open where its lines met.
 
 
+  test "control fixture expects box covered and box astray, and its map ends page with walker":
+    let
+      walks = walks(parseJson(fixture))
+      body = bodyControl(
+        cards(parseJson(fixture)), boxes(parseJson(fixture)), picks(parseJson(fixture)), walks,
+        walker = "<script>/* walker */</script>",
+      )
+      expected = walkedExpected(walks)
+    for fault in ["outside", "wrong"]:
+      check expected.anyIt(it[1] == fault)  # control proves each fault read
+    check walks.anyIt(not (it.is_covered or it.is_astray))
+      # one box raises nothing, so read that raises every box raises it too
+    check body.count("<svg class=\"map\"") == 1 and "top: 6000px\">" in body
+      # one map, below scrolling box at 4000 px, so its foot ends page
+    check body.count("<script>/* walker */</script>") == 1  # walker runs on control as on page
+    for walk in walks:
+      check ("<rect id=\"" & walk.id & "\"") in body  # each box on map, by id
+      check expected.contains(("rect#" & walk.id, "outside")) == walk.is_covered
+      check expected.contains(("rect#" & walk.id, "wrong")) == walk.is_astray
+    check "<rect id=\"covered\" x=\"10\" y=\"370\" width=\"100\" height=\"20\"" in body
+      # covered box ends 10 px above foot of 400 px map, under 56 px walker at any scroll
+    check "<rect id=\"shown\" x=\"10\" y=\"10\" width=\"100\" height=\"20\" " &
+        "data-hops=\"covered:1\" data-name=\"shown\" data-block=\"Control\"/>" in body
+      # plain box at top, chained to covered box, one hop down
+    check "data-hops=\"covered:1\" data-name=\"astray\" data-block=\"Control\" " &
+        "data-box=\"shown\"/>" in body
+      # astray box carries chain of shown, and names it as cell does, so tap rings shown
+    let plain = bodyControl(
+      cards(parseJson(fixture)), boxes(parseJson(fixture)), picks(parseJson(fixture)))
+    check "<svg" notin plain and "<script>" notin plain  # no boxes of map, no map nor script
+
+
+  test "walked control fault absent at one width is blind there, and one nobody expects is finding":
+    let
+      expected = @[("rect#covered", "outside"), ("rect#astray", "wrong")]
+      once = %*{"control": [
+        {"element": "rect#covered", "tap": "select", "width": 1201, "outside": 56, "wrong": 0},
+        {"element": "rect#covered", "tap": "down", "width": 320, "outside": 56, "wrong": 0},
+        {"element": "rect#astray", "tap": "select", "width": 1201, "outside": 0, "wrong": 1},
+        {"element": "rect#astray", "tap": "select", "width": 320, "outside": 0, "wrong": 1}]}
+      blind = checkWalked(once, expected, [1201, 320], "control", "h")
+    check blind.len == 0  # each fault at each width, whatever tap raised it
+    let skipped = checkWalked(once, expected, [1201, 320, 861], "control", "h")
+    check skipped.len == 2 and skipped.allIt("Check is blind at `861 px`" in it.message)
+      # width read missed raises each fault blind there
+    let page = %*{"progress": [
+      {"element": "rect#map-box-wedge", "tap": "down", "width": 320, "outside": 31, "wrong": 0},
+      {"element": "rect#map-box-dot", "tap": "name", "width": 1201, "outside": 0, "wrong": 1}]}
+    check checkWalked(page, [], [320], "control", "h").mapIt(it.render) == @[
+      "h/progress.html:0: rect#map-box-wedge `down`: Tap on walker leaves box of map outside " &
+          "room above walker; got `31 px` at `320 px` wide.",
+      "h/progress.html:0: rect#map-box-dot `name`: Tap on map or walker rings other box than " &
+          "one tapped, or `Escape` leaves it; got `1` taps at `1201 px` wide.",
+      "h/control.html:0: Control expects no fault of box of map, so walk check proves nothing; " &
+          "got `0` expected.",
+    ]  # page faults named by box and tap, and vacuous control refused
+    let shown = %*{"control": [
+      {"element": "rect#shown", "tap": "up", "width": 320, "outside": 12, "wrong": 0},
+      {"element": "rect#covered", "tap": "select", "width": 320, "outside": 56, "wrong": 0}]}
+    check checkWalked(shown, [("rect#covered", "outside")], [320], "control", "h").len == 1
+      # fault on box control does not expect is finding, beside one it does
+
+
   test "picked control fault absent at one width is blind there, and one nobody expects is finding":
     let
       expected = @[("label#scrolling.node", "scrolled"), ("label#hiding.node", "missing")]
@@ -5373,19 +5674,19 @@ suiteInProc "Internal: Render":
   test "harness reads control of layout for layout alone, and of font faces for text alone":
     let pages = ["h/docket.html", "h/home.html"]
     check argumentsHarness(
-      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json",
+      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
       "h/control_render.html", [861, 320], pages, some("f/control.html"),
     ) == @[
-      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "--widths", "861,320",
-      "--widths-picked", "861,320", "h/docket.html", "h/home.html",
+      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
+      "--widths", "861,320", "--widths-picked", "861,320", "h/docket.html", "h/home.html",
       "--layout-only", "h/control_render.html", "--text-only", "f/control.html",
     ]  # each page read for both, control of layout never for text, so out of `written.json`
     check argumentsHarness(
-      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json",
+      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
       "h/control_render.html", [320], pages, none(string),
     ) == @[
-      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "--widths", "320",
-      "--widths-picked", "320", "h/docket.html", "h/home.html", "--layout-only",
+      "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
+      "--widths", "320", "--widths-picked", "320", "h/docket.html", "h/home.html", "--layout-only",
       "h/control_render.html",
     ]  # no control page of font faces, so `written.json` holds pages alone
 
@@ -5495,7 +5796,8 @@ suiteInProc "Internal: Driver":
     let
       start = verbs.find("proc renderedChecked(")
       body = verbs[start..<verbs.find("\n\n\n", start)]
-    check "PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, path_control, widths," in body
+    check "PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, path_control," in
+        body
       # arguments of `argumentsHarness`, held by `Internal: Render`
     check "widths = widthsNarrowest(text_shell)" in body  # widths come from shell pages ship
     check "checkCrowded(readDocument(PATH_CROWDED)" in body  # judge reads file harness writes
@@ -5503,6 +5805,10 @@ suiteInProc "Internal: Driver":
       # judge reads clipped file, held to control at each width harness read
     check "readDocument(PATH_PICKED), pickedExpected(picks), widthsPicked(widths)," in body
       # judge reads picked file, held to control at each width harness clicked
+    check "readDocument(PATH_WALKED), walkedExpected(walks), widthsPicked(widths)," in body
+      # judge reads walked file, held to control at each width harness tapped
+    check "bodyControl(cards, boxes, picks, walks, htmlWalker(compileScript(ENTRY_WALKER)))," in
+        body  # control runs style and script Progress page runs
     check "checkWritten(readDocument(PATH_WRITTEN)" in body  # and holds file it writes for koch
 
 

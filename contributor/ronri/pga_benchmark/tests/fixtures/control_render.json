@@ -20,5 +20,10 @@
     {"id": "notching", "is_notching": true},
     {"id": "stacking", "is_stacking": true},
     {"id": "kept"}
+  ],
+  "walks": [
+    {"id": "shown"},
+    {"id": "covered", "is_covered": true},
+    {"id": "astray", "is_astray": true}
   ]
 }
