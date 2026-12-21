@@ -492,7 +492,7 @@ commit or a push from that branch shows that you did not follow this file. So th
 | `bash` | refuses each git command that writes, but `git fetch` and the fast-forward to `main` |
 | `bash` | refuses `git commit` and `git push`, and names `/refresh` |
 | `bash` and `body` | refuse each post that opens a pull request, merges or closes an item |
-| `bash` | passes a write of `gh api` or `gh` only to issues, their comments and labels |
+| `bash` and `body` | pass a write only to issues, their comments and labels |
 | `bash` and `body` | refuse a removal of a label but `architect`, and the label `coordinator` |
 | `bash` and `body` | refuse each post whose body does not open with `**Role:** coordinator` |
 | `agent` | refuses each subagent |
