@@ -32,7 +32,7 @@
 ##         builds it on runner.
 ##     Rejected: `nim r` of merge, which turns each exit of koch into 1, so failed build reads as
 ##         findings.
-##   Dirty checkout is judged in place, and no mark is written.
+##   Dirty checkout is judged in place, and its content is marked where HEAD holds base.
 ##     `readTree` reads uncommitted and untracked files, which merge of commits misses.
 ##   Checkout holding base is its own merge, so it is judged in place too.
 ##   Koch of merge is handed commit of base, which its HEAD holds.
@@ -97,13 +97,22 @@ proc isDetached(root: string): bool =
   fieldsGit(root, ["rev-parse", "--abbrev-ref", "HEAD"])[0].strip == "HEAD"
 
 
-proc isMerging*(root, base: string): bool =
-  ## Decide whether `koch check` judges checkout in second tree: working tree clean, and HEAD
-  ##   lacking base.
-  if fieldsGit(root, ["status", "--porcelain"]).len > 0: return false
+proc isDirty(root: string): bool =
+  ## Decide whether checkout holds edit not committed, or file git neither tracks nor ignores.
+  fieldsGit(root, ["status", "--porcelain"]).len > 0
+
+
+proc isBehind(root, base: string): bool =
+  ## Decide whether HEAD lacks base.
   let (_, failure, code) = runGit(root, ["merge-base", "--is-ancestor", base, "HEAD"])
   if code > 1: raise newException(IOError, "git failed; got `" & failure.strip & "`.")
   code == 1
+
+
+proc isMerging*(root, base: string): bool =
+  ## Decide whether `koch check` judges checkout in second tree: working tree clean, and HEAD
+  ##   lacking base.
+  not root.isDirty and root.isBehind(base)
 
 
 proc isTop(directory: string): bool =
@@ -278,16 +287,20 @@ proc judgeCheckout*(
   verdict.code
 
 
-proc recordMark*(root: string) =
-  ## Record tree of HEAD for `pre-push` hook after green run in place.
-  ##   Record only where checkout is clean and on branch.
-  ##   Then say what was recorded or why nothing was.
-  ##   Dirty tree records nothing, since no commit holds exactly what passed.
-  ##   Detached HEAD records nothing, since no branch holds its tree, and second tree is one.
-  if fieldsGit(root, ["status", "--porcelain"]).len > 0:
-    echo "Working tree not clean; nothing recorded for pre-push hook."
-  elif root.isDetached:
+proc recordMark*(root, base, tree: string) =
+  ## Record tree that green run in place judged, for `pre-push` hook, or say why none is.
+  ##   Tree is content that run found as it began (`treeWorking`), with each edit not committed.
+  ##     So commit that holds same content keeps pass, and check runs once for both.
+  ##   Record nothing where HEAD is detached, as second tree is, since no branch holds its tree.
+  ##   Nor where content moved while run went on, since suites read files late.
+  ##   Nor where checkout with edits lacks base, since nothing judged its merge with base.
+  if root.isDetached:
     echo "Detached HEAD holds no branch; nothing recorded for pre-push hook here."
+  elif root.treeWorking != tree:
+    echo "Working files moved while check ran; nothing recorded for pre-push hook."
+  elif root.isDirty and root.isBehind(base):
+    echo "Edits lack `" & base & "`, so nothing judged their merge; nothing recorded for " &
+      "pre-push hook. Merge it, or commit and run again."
   else:
-    writeFile(root.fileMark, fieldsGit(root, ["rev-parse", "HEAD^{tree}"])[0])
-    echo "Tree hash recorded for pre-push hook."
+    writeFile(root.fileMark, tree & "\n")
+    echo "Tree hash recorded for pre-push hook; commit of same content keeps it."

@@ -190,7 +190,8 @@
 import std/[algorithm, json, math, options, os, sequtils, strutils, tables, times, uri]
 from ../../knoller/src/knoller/chain import FILE_LOCK
 import ../../knower/src/knower/blocks
-from ../../knower/src/knower/claims_log import OptionChoice, Pick
+from ../../knower/src/knower/claims_log import FILE_LOG, OptionChoice, Pick
+from ../../knower/src/knower/claims_prior import checkCap, checkFormLog
 import ./[checker, commits, domains, english, findings, findings_log, markdown, role, scope,
   transcripts]
 from ./glossary import GLOSSARY_ROOT, termsIn
@@ -3966,13 +3967,41 @@ func checkPush*(recorded, tree_pushed: string): seq[Finding] =
     )
 
 
-func checkWorkUnchecked*(
-  checkout: string; is_dirty, is_merged: bool; tree, mark: string
-): seq[Finding] =
+proc logsMoved(root, recorded, tree: string): Option[seq[string]] =
+  ## Read each log of claims that moved between tree recorded and tree, where nothing else did.
+  ##   None where other file moved, where no tree is recorded, or where git lacks one of them.
+  ##   `stop` commits those logs in commit of its own, after check that reads code.
+  if recorded.strip.len == 0: return
+  let paths =
+    try: fieldsGit(root, ["diff-tree", "-r", "-z", "--name-only", recorded.strip, tree.strip])
+    except IOError: return
+  if paths.allIt(it.extractFilename == FILE_LOG): some(paths) else: none(seq[string])
+
+
+proc isChecked(root, recorded, tree: string): bool =
+  ## Decide whether `koch check` passed content of tree, by tree it recorded, logs of claims aside.
+  logsMoved(root, recorded, tree).isSome
+
+
+proc findingsPush*(root, recorded, tree: string): seq[Finding] =
+  ## Report push of tree whose content `koch check` did not pass.
+  ##   Log of claims that moved since takes its own rules here, so check need not run again for it.
+  let logs = logsMoved(root, recorded, tree)
+  if logs.isNone: return checkPush(recorded, tree)
+  for path in logs.get:
+    let source =
+      try: textAt(root, tree.strip, path)
+      except IOError: continue  # Log that commit removed.
+    result.add checkCap(path, source)
+    result.add checkFormLog(path, source)
+
+
+func checkWorkUnchecked*(checkout: string; is_dirty, is_merged, is_checked: bool): seq[Finding] =
   ## Report checkout that turn wrote and leaves with work `koch check` did not pass (#1540).
-  ##   Edit not committed is such work, since `koch check` marks clean tree alone.
-  ##     File git does not ignore counts, though turn wrote none, as mark refuses it too.
-  ##   Commit is such work where its tree differs from mark, and `main` holds no HEAD of it.
+  ##   Edit not committed is such work, checked or not, since container that ends takes it.
+  ##     File git does not ignore counts, though turn wrote none, as content that check reads.
+  ##   Commit is such work where its content differs from mark (`isChecked`), and `main` holds no
+  ##       HEAD of it.
   ##     `koch check` marks no detached HEAD, so detached checkout of root curator passes at any
   ##         commit of `main`, `is_merged`.
   if is_dirty:
@@ -3984,7 +4013,7 @@ func checkWorkUnchecked*(
         "`.",
       help = "commit it and run `nim r koch check` there, or discard it",
     )]
-  if is_merged or tree.strip.len == 0 or tree.strip == mark.strip: return
+  if is_merged or is_checked: return
   @[finding(
     "",
     0,
@@ -4037,12 +4066,12 @@ proc findingsUnchecked*(root: string; calls: openArray[Call]): seq[Finding] =
           discard fieldsGit(checkout, ["merge-base", "--is-ancestor", "HEAD", "origin/" & MAIN])
           true
         except IOError: false
+      tree = checkout.field(["rev-parse", "HEAD^{tree}"])
     result.add checkWorkUnchecked(
       checkout,
       checkout.field(["status", "--porcelain"]).len > 0,
       is_merged,
-      checkout.field(["rev-parse", "HEAD^{tree}"]),
-      mark,
+      tree.len == 0 or isChecked(checkout, mark, tree),
     )
 
 

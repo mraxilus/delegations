@@ -539,7 +539,14 @@ proc runHook(root, event, input: string): int =
     for line in input.splitLines:
       let fields = line.splitWhitespace
       if fields.len < 2 or fields[1].allCharsInSet({'0'}): continue
-      found.add checkPush(recorded, fieldsGit(root, ["rev-parse", fields[1] & "^{tree}"])[0])
+      found.add findingsPush(
+        root, recorded, fieldsGit(root, ["rev-parse", fields[1] & "^{tree}"])[0]
+      )
+    # Commit made after check of same content carries message and paths check never read.
+    if found.len == 0:
+      let base = getEnv("BASE", "origin/" & MAIN)
+      found.add checkScope(branch_root, pathsChanged(root, base), pathsMoved(root, base))
+      found.add checkHistory(branch_root, commitsBranch(root, base))
     # Rows that wait outside tree ride in push of work branch of their project (#1491).
     #   So that push waits for `koch claims`.
     let waiting = pathWaiting()
@@ -629,8 +636,9 @@ proc checkInPlace(options: Options; branch, base: string): int =
   ##     They hold so since no suite runs verb `check` of koch.
   ##     Both were read on 2026-11-15, and run that day as `nim r koch check` in place on branch
   ##         holding `origin/main`.
-  ##       That run recorded tree of HEAD.
-  let tree = options.root.readTree
+  let
+    judged = options.root.treeWorking  # Content as run found it, for mark.
+    tree = options.root.readTree
   var
     found = tree.auditTree
     rows_unread: seq[RowUnread]
@@ -664,8 +672,8 @@ proc checkInPlace(options: Options; branch, base: string): int =
   found.add converted
   unread.warn(options)
 
-  # Green run records tree for `pre-push` hook, where checkout is clean and on branch.
-  if found.len == 0: options.root.recordMark
+  # Green run records content it judged for `pre-push` hook, so commit of it needs no second run.
+  if found.len == 0: options.root.recordMark(base, judged)
   found.report(options)
   if found.len == 0: 0 else: 1
 

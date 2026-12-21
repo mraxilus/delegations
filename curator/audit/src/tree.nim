@@ -44,6 +44,28 @@ proc fieldsGit*(root: string, arguments: openArray[string]): seq[string] =
   output.split('\0').filterIt(it.len > 0)
 
 
+proc treeWorking*(root: string): string =
+  ## Write tree of working files, as commit of each of them would hold it, and read its hash.
+  ##   File git does not track counts, and file git ignores does not, as `readTree` reads them.
+  ##   Clean checkout gives tree of HEAD.
+  ##   Git stages into copy of index, so what delegate staged stays as it is.
+  ##   Cost: git keeps object of each file that moved, until it collects garbage.
+  const variable = "GIT_INDEX_FILE"
+  let
+    named = fieldsGit(root, ["rev-parse", "--git-path", "index"])[0].strip
+    index = if named.isAbsolute: named else: root / named
+    copied = index & ".koch"
+    before = getEnv(variable)
+  if index.fileExists: copyFile(index, copied)
+  putEnv(variable, copied.absolutePath)
+  try:
+    discard fieldsGit(root, ["add", "-A"])
+    result = fieldsGit(root, ["write-tree"])[0].strip
+  finally:
+    if before.len > 0: putEnv(variable, before) else: delEnv(variable)
+    removeFile(copied)
+
+
 proc checkoutAt*(root, directory: string): Option[string] =
   ## Read top of checkout of this repository holding directory.
   ##   None where git places directory in other repository, which keeps its own branch.
