@@ -3700,8 +3700,8 @@ the one that its `-C` or a `cd` before it names, else the working directory of t
   a script. A `$(` span closes at its own `)`, past the quotes, comments and heredocs inside it. A
   `$'` quote takes backslash escapes, so `$'it\'s'` closes where the shell closes it.
 - Cost: text piped into a shell, as `echo 'git push' | sh`, runs unread, and so does git that a
-  variable names, as `$G push`. So does a `$(` span in a heredoc with a bare delimiter, which the
-  shell expands, and git after the pattern of a `case` inside a quoted `$(` span.
+  variable names, as `$G push`. The shell expands a `$(` span in a heredoc with a bare delimiter,
+  and git there runs unread too. So does git after the pattern of a `case` in a quoted `$(` span.
 - Cost: a word `git` after a command that runs nothing, as in `echo git push`, reads as git, so a
   refusal errs on the safe side. So does a heredoc that a script reads, as in `bash x.sh <<EOF`.
   A long flag of a shell, as `--rcfile`, ends the read of its flags, so a script after it is
@@ -3801,9 +3801,10 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
   through a git command that makes a commit, as `commit`, `merge` or `pull`. Such a command counts
   where its call failed, since `commit && check` fails where the check fails. An edit not committed
   is such work, since `koch check` marks a clean tree alone. A commit is such work where its tree
-  differs from the mark, and `main` holds no HEAD of it. `koch check` marks no detached HEAD, so the
-  root curator passes at any commit of `main`. The hook reads each commit of a call in the checkout
-  that it acts in. The coordinator makes no commit and runs no check, so its turn is asked for none.
+  differs from the mark, and `main` holds no HEAD of it.
+- `koch check` marks no detached HEAD, so the root curator passes at any commit of `main`. The hook
+  reads each commit of a call in the checkout that it acts in. The coordinator makes no commit and
+  runs no check, so its turn is asked for none.
 - The mark is the one that `pre-push` reads (section Git hooks), so the hook runs no suite.
 - Cost: a turn that edits code runs `koch check` before it stops, 5 to 10 min (expected, from
   untimed runs in a cloud container). A turn that writes nothing runs no git there. Each write
@@ -4167,10 +4168,10 @@ finding is `koch.coordinator-act`, and it names the rule and its section.
 - `bash` refuses each git command that writes the working tree, a commit or a ref. It passes
   `git fetch`, and `git merge --ff-only origin/main`, which moves the branch forward to `main`. The
   list of subcommands that read is closed (`SUBCOMMANDS_READ`). `branch`, `tag`, `config`, `remote`,
-  `worktree`, `stash`, `notes` and `reflog` pass in the forms that list or read. A fetch whose
-  refspec or `--refmap` names a local ref is refused, and so are `--set-upstream` and `--output`. A
-  short form of a long flag reads as the flag, as `--edit-desc`. `merge-tree` passes, since it
-  writes objects alone, and `/triage` tests a merge order with it.
+  `worktree`, `stash`, `notes` and `reflog` pass in the forms that list or read.
+- A fetch whose refspec or `--refmap` names a local ref is refused, and so are `--set-upstream` and
+  `--output`. A short form of a long flag reads as the flag, as `--edit-desc`. `merge-tree` passes,
+  since it writes objects alone, and `/triage` tests a merge order with it.
 - `bash` reads git of the coordinator wherever it runs, in a checkout or outside every checkout.
   Cost: so the fast-forward passes in the worktree of another role too.
 - `bash` and `body` refuse a post that opens a pull request, merges, or closes an issue or a pull
