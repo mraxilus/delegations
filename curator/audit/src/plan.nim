@@ -17,7 +17,8 @@
 ##         That suite reads no table, which `test_prose_own.nim` of `ricysoho` holds.
 ##         Planner takes row as stamp only where its value is stamp on each side (`isStampAlone`).
 ##         So rules propagation compiles no project (`pathsPlanned`).
-##   Change to `koch.nim` or `koch.nim.cfg` selects driver's project, whose suites read them.
+##   Change to `koch.nim`, `koch.nim.cfg` or `koch.nims` selects driver's project, whose suites read
+##       them.
 ##     Check sources are that project's code, and select it as any code does.
 ##   Importer is project whose Nim source imports or includes folder of other project by relative
 ##       path.
@@ -62,7 +63,8 @@ const  #  TODO: Document.
   FIELD_STAMP = "Rules"  ## Name header row of record holding stamp, i.e. what `koch stamp` writes.
   COUNT_DIGITS_STAMP = stamp([""]).len  ## Count digits of stamp, as `stamp` renders one.
   CHARACTERS_STAMP = {'0'..'9', 'a'..'f'}  ## List digits of stamp, lowercase hex as `stamp` writes.
-  FILES_CHECKER* = ["koch.nim", "koch.nim.cfg"]  ## List root files driving every project's checks.
+  FILES_CHECKER* = ["koch.nim", "koch.nim.cfg", "koch.nims"]
+    ## List root files driving every project's checks.
   DAYS_RECENT* = 7
     ## Count days `--recent` looks back over, matching weekly cron in `check.yml`.
     ##   Both are named once; changing one means changing other, which CURATOR.md duty 9 says.
