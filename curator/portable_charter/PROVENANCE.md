@@ -84,9 +84,9 @@ or a style file. Else it closes with the trailer `Port: none` (`curator/audit/PR
 Commits).
 
 Only a root curator branch writes a root file, so `CURATOR.md`, duty 1, binds that branch.
-`README.md`, Follow the charter, gives the steps. Each of those files is a source of the core. The documents of the charter say that `PROVENANCE.md`
-never narrates, and `AGENTS.md` alone says it of the whole record. `GLOSSARY.md` alone lists the
-acronyms that a layman knows.
+`README.md`, Follow the charter, gives the steps. Each of those files is a source of the core. The
+documents of the charter say that `PROVENANCE.md` never narrates, and `AGENTS.md` alone says it of
+the whole record. `GLOSSARY.md` alone lists the acronyms that a layman knows.
 
 Sections of process count, because the core carries rules from several of them. Its rules of
 commits come from `CONTRIBUTOR.md`, Branch and commits. Its rules of report and decisions come from
