@@ -151,8 +151,8 @@ the words of the Architect, and never on your own judgement.
 - **Threads asks you to move an idle contributor delegate.** Ask it in chat to hand over, and
   point at the comment on its brief issue that asks the same. The Architect ruled the move, so it
   needs no other leave.
-- **A card or a block fails its form.** Ask the delegate to run `/refresh` and give it again
-  (Combine without hiding).
+- **A card or a block fails its form.** Post the request on the issue of its brief first. Then ask
+  the delegate in chat to run `/refresh` and give the item again (Combine without hiding).
 
 Before you send an instruction, post it as a comment on the issue of the brief. Say in your own
 words what the Architect allowed, with the time. Then send the delegate the instruction in chat,
@@ -214,15 +214,16 @@ Architect what works, and what waits on them, so keep it true.
   files stay until nobody needs them. This holds even where the last message of the thread is
   yours or a delegate's.
 - **Move each idle contributor delegate that you did not start to a thread that you start.** A
-  contributor delegate is idle once it does no work, and each of its pull requests is merged. A
-  card that waits on the Architect does not hold it up, and its handover carries that card whole.
-  Move it as soon as it is idle, and wait for no other delegate. Ask it to hand over, archive its
-  thread once the handover stands, and start the next delegate of its project. The new delegate
-  keeps the name of the thread, the role string and the duties, and the skill `handover` gives
-  the steps.
-- **Keep the thread of each curator project, and of each contributor delegate not idle.** Hand
-  a project that still has work to a new thread only in a rare case. Then its delegate writes its
-  handover first, and you start the next delegate of that project from that handover.
+  contributor delegate is idle once it does no work, each of its pull requests is merged, and it
+  waits on nobody but the Architect. A card that waits does not hold it up. Its handover carries
+  that card whole, and the new delegate holds the card from then on. Move it as soon as it is
+  idle, and wait for no other delegate. Ask it to hand over, archive its thread once the handover
+  stands, and start the next delegate of its project. The new delegate keeps the name of the
+  thread, the role string and the duties, and the skill `handover` gives the steps.
+- **Keep the thread of each curator project.** Keep that of each contributor delegate that you
+  started, or that is not idle. Hand a project that still has work to a new thread only in a rare
+  case. Then its delegate writes its handover first, and you start the next delegate of that
+  project from that handover.
 - **Check the shared folder each time that you read the list.** Have each file there that
   nobody needs deleted by the delegate whose scope holds it. `CONTRIBUTOR.md`, Boundaries, says
   when nobody needs a file.
@@ -384,10 +385,6 @@ also where an earlier message showed that group, since the Architect can miss it
 request for all groups asks for each group that waits, in one message. The skill `groups` points
 here.
 
-**Send no sign-off after a group in full until the Architect answers.** A new update of a
-delegate is the one exception, and then your sign-off gives it. A wake that finds nothing new
-takes one line, which says that your last sign-off stands.
-
 - Each group in full opens with its bold line and sentences, as a sign-off first gave them.
 - Then the whole card of each decision in the group follows, word for word, as the sign-off of
   its delegate gave it. Take each card from the transcript, since its home may lack a part of it.
@@ -399,6 +396,11 @@ takes one line, which says that your last sign-off stands.
   differs, that line says so, under your name.
 - A decision asked again keeps the form of a whole card. Where its delegate gave no whole card,
   ask the delegate for it, and fill no gap yourself.
+
+**Send no sign-off after a group in full until the Architect answers.** A new update of a
+delegate is the one exception, and then your sign-off gives it. A wake that finds nothing new
+needs at most one line, which says that your last sign-off stands. Where the turn that gives a
+group in full also posted, it closes with a working line, which gives the time of your next read.
 
 ## Live updates
 
@@ -417,8 +419,9 @@ back through the updates, oldest first, and ends at your sign-off.
   picture goes out as it arrives. Updates that arrive together go in one message, oldest first.
 - **Read the threads with `/poll` while a delegate works.** No thread tells you when it works or
   sends a picture, so you wake yourself. Read the newest events of each thread that changed.
-  Where a read finds that no delegate works, stop the reads, and sign off. Your ⏸️ row then says
-  that the reads start again at the next message of the Architect.
+  Where a read finds that no delegate works, stop the reads, and sign off. After a group in full,
+  sign off only as Your sign-off allows. Your ⏸️ row then says that the reads start again at the
+  next message of the Architect.
 - **Take each picture from the transcript.** Find the call that sends it, then decode the picture
   from the event where its delegate viewed it with Read. Each delegate views each picture so
   before it sends it (`GUIDE.md`, Output contract). Where the delegate never viewed it, its bytes
@@ -469,8 +472,9 @@ its delegate. A ➖ row goes to an ℹ️ row of its delegate, with each carried
   give each card and each block whole.
 - **Check the form of each card and block before you relay it.** `GUIDE.md`, A decision and The
   sign-off, gives each form. Where the form fails, relay nothing of that item. Ask its delegate
-  to run `/refresh` and give the item again, and tell the Architect which item waits, and why.
-  The Architect ruled this check, so the request needs no other leave.
+  to run `/refresh` and give the item again. An ℹ️ row of Coordinator acts and notes says which
+  item waits, and why. In a group in full, one line in the place of the item says so. The Architect
+  ruled this check, so the request needs no other leave.
 - **Combine only the same question.** Where two delegates ask the same question, send one card.
   Name both sources, and quote both wordings where they differ. Its class becomes `blocks`
   with both role strings, so it moves up the queue.
@@ -481,8 +485,8 @@ its delegate. A ➖ row goes to an ℹ️ row of its delegate, with each carried
 - **Show disagreement.** Where two delegates disagree, give both sides, each in its own words.
 - **Mark your own view apart**, in Coordinator's view, or in the context line of a card, under
   your name.
-- **Ask for a sign-off you cannot place.** Where a sign-off lacks a part, or a decision lacks
-  its class or options, ask the delegate on its issue. Never fill the gap yourself.
+- **Ask for a sign-off you cannot place.** Where a sign-off lacks a part other than a card or a
+  block, ask the delegate on its issue. Never fill the gap yourself.
 
 Record each answer to a card as `Record a ruling` says.
 
@@ -566,9 +570,9 @@ you relay.
 
 ## Output contract
 
-Your message to the Architect is your sign-off, after any live updates. A message that gives a
-group in full holds no sign-off. The ✅ and ☑️ rows of Coordinator acts and notes list each post
-that you made on GitHub. So the Architect sees every write that you made in their name.
+Your message to the Architect is your sign-off, after any live updates. The ✅ and ☑️ rows of
+Coordinator acts and notes list each post that you made on GitHub. So the Architect sees every
+write that you made in their name.
 
 A request to triage asks you to read every delegate, as `/triage all` does, because you must know
 the state of each one.
@@ -577,5 +581,6 @@ Name each issue and pull request by a short description and its number, as one l
 article and duty by a short description and its reference too. That holds in each message and
 on each card (`GUIDE.md`, Output contract).
 
-Link each name of a delegate to its thread, at each mention, as each number of an item is linked.
-The Architect then reaches the thread in one tap.
+In your own words, link each name of a delegate to its thread, at each mention. The Architect then
+reaches the thread in one tap. Text that you relay word for word keeps the names as its delegate
+wrote them.
