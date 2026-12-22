@@ -1561,9 +1561,9 @@ operator. A `-` before a digit opens a number after a space or an opening bracke
 asks at each byte whether a glyph starts there. Most bytes are ASCII, and no glyph opens with one.
 
 - Before, each byte met all 28 glyphs, which took 47% of the static pass of `koch` by `nimprof`.
-- The pass over 1,012 files took 69.4 s before and 44.0 s after, then 71.1 s and 49.5 s. Those are
-  wall times of `auditTree` in a debug build of Nim 2.4.4, as koch is built. The container had 4
-  processors on 2026-12-22, and a compile ran beside the last run.
+- The pass over the tree at `8fe14bd` took 69.4 s before and 44.0 s after, then 71.1 s and 49.5 s.
+  Those are wall times of `auditTree` in a debug build of Nim 2.4.4, as koch is built. The
+  container had 4 processors on 2026-12-22, and a compile ran beside the last run.
 - Verified by `suites/test_tokens.nim`, over each code point of two or three bytes in a name.
 
 **A name of code is each run of name characters, read once (`wordsCode`).** The names check, the
