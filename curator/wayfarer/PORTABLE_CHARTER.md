@@ -69,8 +69,8 @@ Before you stop, or say that work is ready:
    committed, and no commit that the gate did not pass.
 2. Read the whole diff once against both files, as if another delegate wrote it, and fix what
    you find. Read each changed line against Article X and `STYLE.md`, Form, too, since no tool
-   checks form beyond the formatter that `STYLE.md` names. No other reader sees the diff before
-   the Architect.
+   checks form beyond the formatter and the checker that `STYLE.md` names. No other reader sees the
+   diff before the Architect.
 3. `PROVENANCE.md` describes the design as it now is.
 4. The version in the manifest rose, where the code changed.
 5. The report shows the change before and after (How to report).
@@ -235,7 +235,8 @@ A language with no style file waits for the Architect.
 5. Decide the policy for each special case: zero, empty, a value that is not a number, overflow
    and a zero norm. Express it in the return type. Compare computed floats only through a
    relative tolerance with an absolute floor, and poison exact equality on them. A
-   build-configurable count of decimal places sets the tolerance.
+   build-configurable count of decimal places sets the tolerance. Compare against zero at the scale
+   of what you test, and exactly only where no scale is in hand.
 6. **Storage gate.** A small, closed domain that the build knows gets fixed storage, indexed by
    an enumeration, which carries a live bound. At runtime, use no growing heap structure: dynamic
    data takes an arena that owns its lifetime, and a temporary takes a scratch arena. Each walk
@@ -296,12 +297,13 @@ A language with no style file waits for the Architect.
 
 ## Article VI: Documentation is an outline
 
-1. Every declaration except a local, a parameter and a placeholder gets a doc, public or not. Each
-   doc opens with an imperative verb that completes the sentence "This declaration exists to …", and
-   the doc of a type opens with "Define". It holds one summary line that ends with a period, and
-   cites notation inline with `i.e.`. Where you cannot write honest text yet, write
-   `TODO: Document.` in place of the verb, and never leave a doc empty. A group of declarations
-   under one keyword takes one doc for all its names (`STYLE.md`, Docs and comments).
+1. Every declaration except a local, a parameter and a placeholder gets a doc, public or not. A
+   one-line delegation in a stack under one group comment needs none, and nor does a field or a
+   member of a type. Each doc opens with an imperative verb that completes the sentence "This
+   declaration exists to …", and the doc of a type opens with "Define". It holds one summary line
+   that ends with a period, and cites notation inline with `i.e.`. Where you cannot write honest
+   text yet, write `TODO: Document.` in place of the verb, and never leave a doc empty. A group of
+   declarations under one keyword takes one doc for all its names (`STYLE.md`, Docs and comments).
 2. Elaboration is a hanging outline. Each deeper nuance stands two spaces deeper than the text
    of its parent, with one claim to a line. A line that continues a sentence stands four spaces
    deeper than the first line of that sentence. A sentence takes at most two lines, each within
@@ -379,6 +381,8 @@ A language with no style file waits for the Architect.
    command rebuilds, then drives.
 7. A configuration with parameters runs as a matrix. The file of each configuration is a minimal
    stub that includes one shared suite (`STYLE.md`, Tests).
+8. A checker is tested against the fixtures that it writes itself, and its own cost is bounded. A
+   check slow enough to be skipped is a check that does not run.
 9. A gap in coverage is a placeholder test that skips with its reason. Never remove a test with
    a bare build-time gate.
 10. Name a suite for code that the authority does not cover `Internal: <subject>`. Never invent
@@ -460,6 +464,8 @@ Run the formatter before each commit, and the gate runs its mode that only check
    Sans sets body and interface text, and Commit Mono sets code, data and figures, with its
    ligatures. That split is a preference of the Architect rather than a finding, so taste
    decides, and the record says so. A Noto font face ships whole, and never as a subset.
+   Where one font face lacks characters of a page, merge several by codepoint range, then render
+   each codepoint to verify that none draws `.notdef`.
 9. A space in an expression stands only where this list puts it, and where `STYLE.md`, Form,
    adds an exception:
    - one on each side of a binary operator, and of `=`;
@@ -495,6 +501,8 @@ Run the formatter before each commit, and the gate runs its mode that only check
   from the verb `system`. That is a linked library, a tool that the build calls, a browser that
   a check drives, or a source clone. A source clone carries its commit, and a fetched file
   carries a checksum that the build verifies.
+- A tool keeps no process alive between its runs. A project whose work needs one names that need in
+  its record.
 - Never write a path of one machine in committed source. Read a location from the environment,
   and fail with a message that says what to install.
 
@@ -504,9 +512,11 @@ Run the formatter before each commit, and the gate runs its mode that only check
   the language of the project. Where the language can, mark each field whose absence is a
   mistake as required (`STYLE.md`, Idioms).
 - Data that one program writes and another reads is Protocol Buffers, from one committed
-  `.proto` schema. Add a field under a new number. Never renumber, retype or rename a field, and
-  reserve the number and the name of a field that you delete. A field whose default is not zero
-  is `optional`. Value zero of each enum is `<ENUM>_UNSPECIFIED`, and the code never writes it.
+  `.proto` schema. A field whose default is not zero is `optional`. Value zero of each enum is
+  `<ENUM>_UNSPECIFIED`, and the code never writes it.
+- Add a field under a new number. Never renumber, retype or rename a field, and never add or drop
+  its `optional`. Reserve the number and the name of a field that you delete. A change of meaning
+  with no change of layout is a new field, since a reader can see nothing else.
 - Commit a message as a text format file (`.txtpb`), and never as binary. A message that the
   repository does not hold is binary. A binary file that a person keeps opens with a format line
   that names its format and version. The length and the checksum of its message follow that
