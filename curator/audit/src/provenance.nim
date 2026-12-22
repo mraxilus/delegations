@@ -182,7 +182,10 @@ func citations*(source: string): seq[tuple[line: int, name: string]] =
   ##       of `WORDS_CITATION`.
   ##     List ends at blank line, or at first other word or mark, so test cited past it is unread.
   let lower = source.toLowerAscii
-  var at = lower.find(WORD_VERIFIED)
+  var
+    line = 1
+    counted = 0  # Offset up to which `line` counts, so each byte is counted once.
+    at = lower.find(WORD_VERIFIED)
   while at >= 0:
     at += WORD_VERIFIED.len
     at += lower.skipWhitespace(at)
@@ -193,7 +196,10 @@ func citations*(source: string): seq[tuple[line: int, name: string]] =
         let close = source.find('`', at + 1)
         if close < 0: break
         let name = source[at + 1 ..< close]
-        if name.endsWith(EXT_NIM): result.add (source[0 ..< at].count('\n') + 1, name)
+        if name.endsWith(EXT_NIM):
+          line += source.toOpenArray(counted, at).count('\n')
+          counted = at + 1
+          result.add (line, name)
         at = close + 1
       else:
         var stop = at
