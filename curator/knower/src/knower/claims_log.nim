@@ -9,9 +9,11 @@
 ##     `No prediction`, cell quoting no claim, and cell under `State` that no marker opens give none
 ##         (#964).
 ##     Reflection counts wherever it stands in turn, below sign-off too, since its marks hold there.
-##   Claim takes latest call of named kind before reflection whose block holds it, else of any kind.
+##   Claim takes call of named kind before reflection whose block holds it, else of any kind.
 ##     Line `**Subagent:**` of reflection names kind.
 ##     So claim of block of critic takes call of critic.
+##     Of several such calls, one whose block holds most rows of reflection wins, then latest.
+##       So reflections of parallel calls, whose estimates share words, each write own rows.
 ##   Kind is `subagent_type` of call.
 ##   Effort is input `effort`, else `effort:` of its template (`readEfforts`).
 ##   Model stays empty, as `D1 b` of #1025 rules.
@@ -114,7 +116,9 @@
 ##     Cost would need price of each model in code, and reflection states both.
 ##   Rejected: unit read from text of estimate, which design gives its cells (7194411522).
 ##     So `Number` holds unit, under new number.
-##   Cost: one claim in blocks of several calls of one kind takes latest such call alone.
+##   Cost: rows of reflection that blocks of several calls of one kind each hold take latest call.
+##     They replace own rows of that call in same turn, as where reply repeats one shared row alone.
+##   Cost: one reflection on several calls gives shared row to call whose block holds most rows.
 ##   Cost: rows waiting outside tree are lost where machine ends before `moveClaims` runs.
 ##   Cost: number of bullet quoted in table of estimates takes no confidence.
 ##     Neither its block nor row states one apart, so it takes no score.
@@ -380,25 +384,35 @@ func confidenceCell(cell: string): float =
   if numbers.len > 0: numbers[^1] / 100 else: 0
 
 
+func countQuoting(rows: openArray[RowReflection], forecasts: openArray[Forecast]): int =
+  ## Count rows of reflection that quote claim of block (`isQuoting`).
+  for row in rows:
+    if forecasts.anyIt(row.isQuoting(it)): inc result
+
+
 func callTaken(
   subagents: Subagents,
   taken: openArray[int],
   forecasts: openArray[seq[Forecast]],
+  counts: openArray[int],
   reflection: Block,
   row: RowReflection,
   named: string
 ): Option[int] =
-  ## Read index of latest call before reflection whose block holds claim row quotes.
-  ##   Latest of kind named wins, else latest of any kind.
+  ## Read index of call before reflection whose block holds claim row quotes.
+  ##   Call of kind named wins, then call whose block holds most rows of reflection, then latest.
+  ##     So reflections of parallel calls whose blocks share claim each write it at own call.
   ##   Quote is read by `isQuoting`.
   ##   Index is none where no call took block holding it.
   ##   Forecasts are claims of block each call took, by index of call.
+  ##   Counts are rows of reflection that each such block holds (`countQuoting`).
+  var best = (is_named: false, count: 0)
   for k in countdown(subagents.calls.high, 0):
     let call = subagents.calls[k]
     if call.place.at >= reflection.place.at or taken[k] < 0: continue
     if not forecasts[k].anyIt(row.isQuoting(it)): continue
-    if named.len == 0 or call.kind == named: return some(k)
-    if result.isNone: result = some(k)
+    let rank = (is_named: named.len == 0 or call.kind == named, count: counts[k])
+    if result.isNone or rank > best: (result, best) = (some(k), rank)
 
 
 func numberForecast(forecast: Forecast, row: RowReflection): Option[Number] =
@@ -464,10 +478,12 @@ func claimsTurn*(
       named = reflection.text.kindNamed(kinds)
       figures_subagent = reflection.text.figuresLine(LABELS_SUBAGENT)
       figures_critic = reflection.text.figuresLine(LABELS_CRITIC)
-    for n, row in reflection.text.rowsReflection:
+      rows = reflection.text.rowsReflection
+      counts = forecasts.mapIt(rows.countQuoting(it))
+    for n, row in rows:
       let state = row.state.stateCell
       if row.quoted.len == 0 or row.quoted == NO_PREDICTION or state == State.Unspecified: continue
-      let k = subagents.callTaken(taken, forecasts, reflection, row, named)
+      let k = subagents.callTaken(taken, forecasts, counts, reflection, row, named)
       if k.isNone: continue
       let
         call = subagents.calls[k.get]
