@@ -86,7 +86,6 @@ const  #  Spell headings, labels, tools and kinds that read of transcript matche
   KINDS_REFLECTED* = [KIND_CRITIC, "reviewer", "researcher", "surveyor", "driver"]
     ## List kinds whose report asks for reflection right after it (D1 b of #1117).
     ##   Builder, investigator and measurer reflect after their critic.
-    ##   Resolver takes answer.
   KIND_PEER = "peer"  ## Name kind `origin.kind` of entry gives hand-back of subagent.
   TYPE_QUEUED* = "queued_command"
     ## Name type of attachment that hand-back queued inside turn takes.

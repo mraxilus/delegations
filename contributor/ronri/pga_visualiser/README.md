@@ -236,8 +236,8 @@ so it is shown as a screenshot instead.
 ## Status
 
 Ported from a working prototype. See `PROVENANCE.md` for what is verified and what is assumed, and
-for the open questions this port raised. Both front-ends are here and build: the browser page
-through `web`, and the desktop application through `desktop`.
+its section Open questions for what is still open. Both front-ends are here and build: the browser
+page through `web`, and the desktop application through `desktop`.
 
 Every law is under test through testament, on the pinned commit, in three configurations.
 
