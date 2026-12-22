@@ -26,7 +26,7 @@ const  #  Fix numbers that library and model agree on.
   SEVERITY_ERROR = 3  ## Fix least severity that library logs, since model warns of its own form.
   KIND_FLOAT = 1  ## Name kind of tensor of `float32`.
   KIND_INTEGER = 7  ## Name kind of tensor of `int64`.
-  STRIDE* = 2  ## Fix steps of spectrum that one frame of model covers, i.e. 20 ms.
+  STEPS_HEARD = 9  ## Fix steps of spectrum that model needs for one frame.
   THREADS* = 2  ## Fix threads that model runs on, unless caller gives other count.
 
 type  #  Define what crosses to library, and what holds it open.
@@ -133,7 +133,9 @@ proc initRecogniser*(
 
 
 proc hear*(recogniser: Recogniser, spectrum: Spectrum): seq[Shares] =
-  ## Give chance of each reading in each frame of 20 ms.
+  ## Give chance of each reading in each frame of 20 ms; none for less than `STEPS_HEARD`.
+  ##   Raise `OSError` where model fails, or gives shares of other symbols than its list holds.
+  if spectrum.steps < STEPS_HEARD: return
   let table = recogniser.table
   var
     values = spectrum.values
@@ -142,7 +144,6 @@ proc hear*(recogniser: Recogniser, spectrum: Spectrum): seq[Shares] =
     shape_count = [1'i64]
     tensors: array[4, pointer]  # Two inputs, then two outputs.
     shape: pointer
-  if count == 0: return
 
   # Hand both inputs to model without copy.
   let create_tensor = cast[proc (memory, data: pointer; size: csize_t; shape: ptr int64;
