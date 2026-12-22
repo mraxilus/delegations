@@ -2460,10 +2460,10 @@ window. So every run compiles what changed and nothing else (CURATOR.md duty 11)
 a contributor is the contributor's to run. A path inside no project selects nothing by itself.
 So rules propagation compiles no project, while every stamp is still checked.
 
-- Rejected: a scope on the static pass. The static pass costs about 54 s, against about 66 s
-  warm for the suites of `curator/audit`, which a change to the checker selects (Figures). A
-  scope saves a part of the 54 s, and costs a second code path and the whole-tree layout and
-  stamp guarantees. The `edit` hook asks for one file, since it reports on one (Hooks on tool
+- Rejected: a scope on the static pass. The static pass cost about 54 s at `dcf3d470e` (Figures).
+  The suites of `curator/audit`, which a change to the checker selects, cost about 66 s warm. A
+  scope saves a part of the pass. It costs a second code path, and the whole-tree layout and stamp
+  guarantees. The `edit` hook asks for one file, since it reports on one (Hooks on tool
   calls).
 - Cost: a change to the checker can leave an unchanged project red until it next changes, and
   nothing compiles it sooner. To run that suite is the work of that project, as the rule intends.
@@ -3515,8 +3515,8 @@ that holds it. The events, each one a verb argument:
   file at a time then reads that file, and a check across files still reads the tree. The pass took
   2.6 to 3.3 s so for three files, and 33.5 s for the whole tree. Those are wall times of a debug
   build of Nim 2.4.4 over the tree at `8c433d3`, on the container of 2026-12-22 with 4 processors.
-  `suites/test_audit.nim` holds it to the findings of the whole pass, for each file of a tree that
-  breaks eleven rules.
+  `suites/test_audit.nim` holds it to the findings of the whole pass, for each file of one tree.
+  That tree breaks a rule of each check that reads other files.
 - `bash` refuses a commit or a push on `main` or outside the grammar, and a rewrite of pushed
   history. It holds a post made through `gh api` as `body` holds the post of a tool.
 - `body` refuses a post that lacks the role line, or breaks the three English counts. It also
@@ -4909,8 +4909,8 @@ a hand-written copy drifts from it. So `audit.nim` names no module order.
 Warm means that koch and the test binaries were already compiled. For a compile, warm means that its
 nimcache held an earlier build.
 
-**The static pass costs about 54 s, and rule `sentence lines` adds about 4 s of it.** Warm `nim r
-koch check-files` took a median of 53.6 s at `dcf3d470e`. It took a median of 49.1 s on a probe of
+**The static pass cost about 54 s at `dcf3d470e`, and rule `sentence lines` about 4 s of it.** Warm
+`nim r koch check-files` took a median of 53.6 s there. It took a median of 49.1 s on a probe of
 that commit, whose prose check calls no `checkSentences` (`## Prose`). The runs alternated in six
 pairs on 2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-core Intel Xeon
 2.30 GHz container, timed with `date +%s.%N`. Rules `comment-form` and `doc-summary` added about
@@ -4922,6 +4922,9 @@ pairs on 2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-
   build spread over up to 6.1 s. So 4 s is a rough figure, and a cost from 1 to 8 s fits these runs.
 - Both builds printed the same findings, except the 26 of the rule, which `koch check` holds for
   their projects.
+- Knoller reads docs faster since then. On another container, the pass took 40.5 and 46.1 s before,
+  and 34.1 and 36.2 s after (`curator/knoller/PROVENANCE.md`, Verbs of docs). The share of each rule
+  after that change is unmeasured.
 - In one debug process, `checkClaims` took 4.6 s and `checkOutlines` 3.8 s. Part of the latter
   derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
 - Warm `nim r koch test curator/audit` took a median of 65.8 s at `954d360ed`, on the same

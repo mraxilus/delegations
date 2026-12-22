@@ -3350,8 +3350,8 @@ a line with no two spaces together, and `isDiagram` leaves a line with neither `
   Those are processor times of debug builds of Nim 2.4.4, on the container of 2026-12-22 with 4
   processors, beside other work.
 - Not done: one reading of a source that its checks share. Each of them blanks and splits it again,
-  which the profile puts at about a tenth of the pass. It would change the signature of about
-  fifteen routines.
+  which the profile puts at about a tenth of the pass. It would change the signature of each check
+  that reads a source.
 
 ## Claims
 
