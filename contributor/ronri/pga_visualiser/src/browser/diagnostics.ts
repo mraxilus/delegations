@@ -543,7 +543,8 @@ function attributeLongTasks(entries: ReadonlyArray<PerformanceEntry>) {
 
 /** Name script by what invoked it: listener's target and event, scheduling call, or kind. */
 function nameScript(script: ScriptLongFrame): string {
-  // Listener reads `CANVAS#gl.onpointerdown`, callback `TimerHandler:setTimeout`.
+  // Listener reads `CANVAS#gl.onpointerdown`, or `DIV#layer-input` on Claude host, and callback
+  //   `TimerHandler:setTimeout`.
   //   Target stays, since canvas's pick and `#document`'s dismissal both hear `pointerdown`.
   //   Promise or script load names its source, which says less than its kind.
   const at_tail = Math.max(script.invoker.lastIndexOf('.'), script.invoker.lastIndexOf(':'));
