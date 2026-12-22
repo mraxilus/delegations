@@ -31,6 +31,8 @@ const  #  Fix window that recogniser hears, in steps of 10 ms.
 static:
   doAssert STEPS_EACH mod STEPS_FRAME == 0, "Window should hold whole frames."
   doAssert STEPS_BEFORE mod STEPS_FRAME == 0, "Window should open with whole frame."
+  doAssert STEPS_KEPT >= REACH_JUDGE + STEPS_EACH + STEPS_AFTER + STEPS_MARGIN,
+    "Listener should keep each level that judge looks back on."
 
 type  #  Define what hears, and what it listens with.
   Hear* = proc (spectrum: Spectrum): seq[Shares]

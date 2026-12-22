@@ -57,12 +57,17 @@ const  #  Fix bounds, chosen on 17 recordings of 2 speakers and 8 of rooms; none
   QUIET_PAUSE* = 15  ## Fix least steps of quiet that make pause, i.e. 150 ms.
   QUIET_SHARE = 0.25  ## Fix height of quiet between noise and voice, both in dB.
   SILENT_PAUSE = 100  ## Fix steps without sound that make pause however loud, i.e. 1 s.
+  SOUND_MOST = 100  ## Fix most steps of one sound, i.e. 1 s; what goes on past it says no more.
   VOICE_LEAST = 5.0  ## Fix least dB of voice over noise, both lifted.
   VOICE_SHARE = 0.25  ## Fix height of quietest voice between noise and loud voice, all lifted.
   REACH_VOICE* = 15  ## Fix steps on each side of sound where voice may stand, i.e. 150 ms.
   REACH_SURE = 50  ## Fix steps from sound with voice to surer one that shows somebody said it.
   DEPTH_LEAST = 12.0  ## Fix least dB from voice down to noise, as when nobody speaks.
   DEPTH_MOST = 60.0  ## Bound dB from voice down to noise, since digital silence has no level.
+  REACH_JUDGE* = 3 * (SOUND_MOST + SILENT_PAUSE + REACH_SURE)
+    ## Bound steps that judge looks back, which `listening.nim` keeps levels for.
+    ##   Three sounds may wait: last one, one that adds nothing to it, and glide.
+    ##     Each lasts so long at most, then waits for next one, and for surer one near it.
   SOUNDS_USUAL = 100  ## Fix sounds whose middle loudness is usual one, i.e. about 10 s of speech.
   STRESS_EVEN = 0.50  ## Fix log odds of stress on nucleus as loud as its louder neighbour.
   STRESS_SLOPE = 0.51  ## Fix log odds that each dB above louder neighbour adds.
@@ -108,6 +113,7 @@ type  #  Define what sounds are judged against, and what judge holds between its
     ## Define judge of one speech, open until `finish` closes it; for `listening.nim`.
     count: int  ## Count frames judged.
     label: Option[int]  ## Give likeliest reading of last frame, where it held any.
+    is_open: bool  ## Tell whether `stretch` still takes frames.
     stretch: Judged  ## Hold sound that last frames gave, while they agree.
     silent_start: int  ## Give step where last sound ended, as far as chances tell.
     quiet_start, quiet_read: int  ## Give step where quiet started, and first step not read yet.
@@ -300,6 +306,7 @@ func release(judge: var Judge, height_next: Option[float]): seq[Heard] =
   ## Give nucleus that waits, and sounds after it, with chance that nucleus is stressed.
   ##   Chance comes from nuclei before and after it between two pauses.
   ##   Nucleus alone between two pauses has none, since nothing tells.
+  ##   Nucleus `SOUNDS_MOST` sounds further on is no neighbour, so storage stays bounded.
   result = judge.waiting
   judge.waiting = @[]
   if judge.height.isSome and (judge.height_prev.isSome or height_next.isSome):
@@ -329,6 +336,7 @@ func give(judge: var Judge, judged: Judged, finish: int, loudness: Loudness): se
     judge.waiting.add heard
   else:
     if judged.is_clear and judged.sound in SOUNDS_WEAK: heard.stress = some(Percent(0))
+    if judge.waiting.len == SOUNDS_MOST: result = judge.release(none(float))
     if judge.waiting.len > 0: judge.waiting.add heard else: result.add heard
 
 
@@ -377,7 +385,9 @@ func settle(judge: var Judge, judged: Judged, loudness: Loudness): seq[Heard] =
 
   # Drop what adds no sound to one before it, and close diphthong that its glide ends.
   #   Foreign sound keeps its place, since likeliest sound of lojban says little of it.
-  if judge.last.isSome and not judge.last.get.is_foreign and not judged.is_foreign:
+  #   Sound that comes later than `SOUND_MOST` is no part of one before it.
+  if judge.last.isSome and not judge.last.get.is_foreign and not judged.is_foreign and
+      judged.start - judge.last.get.start <= SOUND_MOST:
     let
       prev = judge.last.get
       is_breath = judged.sound == Sound.Apostrophe and
@@ -461,23 +471,26 @@ func admit(judge: var Judge, step: int, loudness: Loudness): seq[Heard] =
 func gather*(judge: var Judge, shares: Shares, loudness: Loudness): seq[Heard] =
   ## Judge one frame, and give each sound that it settles.
   ##   Sound settles once next one ends, or pause comes; stress waits for next nucleus too.
+  ##   Sound that goes on ends after `SOUND_MOST`, so live speech never waits for its end.
   let
     start = STEPS_AHEAD + judge.count * STEPS_FRAME
     label = shares.label
   inc judge.count
-  if label.isSome and label == judge.label:
+  let is_same = label.isSome and label == judge.label
+  if is_same and judge.is_open and start - judge.stretch.start < SOUND_MOST:
     judge.stretch.shares.merge(shares)
     return
-  if judge.label.isSome: judge.close(start, loudness)
+  if judge.is_open: judge.close(start, loudness)
+  judge.is_open = label.isSome and not is_same
   judge.label = label
-  if label.isSome: judge.stretch = Judged(shares: shares, start: start)
+  if judge.is_open: judge.stretch = Judged(shares: shares, start: start)
   result = judge.admit(start, loudness)
 
 
 func finish*(judge: var Judge, loudness: Loudness): seq[Heard] =
   ## Give each sound that still waits, then pause where audio ends, unless one came already.
   ##   Sound that waits for surer one goes, since none comes.
-  if judge.label.isSome: judge.close(loudness.finish, loudness)
+  if judge.is_open: judge.close(loudness.finish, loudness)
   judge.doubted.keepItIf(it.is_said)
   result = judge.admit(loudness.finish - 1, loudness)
   if not judge.is_paused: result.add judge.pause(loudness.finish, loudness)

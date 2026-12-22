@@ -66,6 +66,7 @@ type  #  Define what is heard, and what is gathered from it.
 
 const  #  Fix how letters show what is unclear, and what is stressed.
   MARK_UNCLEAR* = '?'  ## Mark unclear sound in letters; CLL gives it no sound (3.1).
+  SOUNDS_MOST* = 20  ## Bound sounds that wait for next vowel; words hold far fewer (3.7).
   STRESS_CLEAR* = Percent(70)  ## Fix least chance of stress that makes capitals.
 
 
@@ -157,6 +158,7 @@ func gather*(collector: var Collector, heard: Heard): seq[Leaf] =
   ## Gather one sound, and give each leaf that it settles.
   ##   Pause settles syllable before it, and gives leaf of its own.
   ##   Pause right after pause gives none, since period has no length (3.3).
+  ##   Sounds with no vowel after them settle by `SOUNDS_MOST`, so storage stays bounded.
   if not heard.is_clear:
     doAssert heard.chances.sum == 100,
       "Chances of unclear sound should be 100 in all; got `" & $heard.chances.sum & "`."
@@ -185,6 +187,7 @@ func gather*(collector: var Collector, heard: Heard): seq[Leaf] =
       let coda = collector.heards[nuclei[0]+1..^1].countCoda
       result.add collector.settle(nuclei[0] + 1 + coda)
   collector.heards.add heard
+  if collector.heards.len == SOUNDS_MOST: result.add collector.settle(SOUNDS_MOST)
 
 
 func finish*(collector: var Collector): seq[Leaf] =
