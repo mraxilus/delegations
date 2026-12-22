@@ -5079,6 +5079,14 @@ proc placeAt(offset: int, is_last: bool): Place =
   Place(offset: offset, node: node, at: at)
 
 
+proc viewFoot(): float =
+  ## le dizlo be le se viska poi no da gapru ke'a
+  ##   .i le tricu cu gapru le dizlo be le papri ca lo nu ri se jarco to `#1561` toi
+  result = viewBottom()
+  if IS_STRUCTURE and not byId("structure").isNull:
+    result = min(result, byId("structure").rect.top.to(float))
+
+
 proc caretShown() =
   ## muvdu le papri lo nu le linji pe le korbi cu zvati le se viska to `#1561` toi
   ##   .i ki'u bo le samtci cu rivbi le nu le papri cu ciska ja muvdu le korbi ta'i vo'a
@@ -5087,7 +5095,8 @@ proc caretShown() =
   let rect = caretRect(EDITOR)
   if rect.isNil: return
   let
-    (top, bottom, third) = (viewTop(), viewBottom(), (viewBottom() - viewTop()) / 3.0)
+    (top, bottom) = (viewTop(), viewFoot())
+    third = (bottom - top) / 3.0
     above = rect.top.to(float) - top - min(MARGIN_CARET_ABOVE, third)
     below = rect.bottom.to(float) - bottom + min(MARGIN_CARET_BELOW, third)
   if below > 0: scrolledBy(below, true)
@@ -6638,6 +6647,13 @@ proc wordBarred(view: View, word: int): int =
   word
 
 
+proc shownWithin(host, node: JsObject) {.importjs: "(function(h, n) { " &
+  "var a = h.getBoundingClientRect(), b = n.getBoundingClientRect(); " &
+  "if (b.top < a.top || b.bottom > a.bottom) h.scrollTop += b.top - a.top - 8; })(#, #)".}
+  ## muvdu le se vasru be `host` lo nu `node` cu se viska
+  ##   .i le papri cu na muvdu
+
+
 proc structured() =
   ## pixra le tricu be le jufra poi vasru le valsi pe `focusWord`
   ##   .i le pluta cu jarco ro linji poi vasru le valsi ku'o ta'i lo porsi poi le barda cu pamoi
@@ -6647,7 +6663,7 @@ proc structured() =
   let panel = byId("structure")
   if panel.isNull: return
   panel.hidden = not IS_STRUCTURE
-  for node in DOCUMENT_PAGE.queryAll(".page"): node.toggled("structured", IS_STRUCTURE)
+  for node in DOCUMENT_PAGE.queryAll("html, .page"): node.toggled("structured", IS_STRUCTURE)
   if DRAWING.isNil or not IS_STRUCTURE: return
   let view = DRAWING
   template model: untyped = view.model
@@ -6663,7 +6679,10 @@ proc structured() =
     roles = model.leafRoles(view.lookups)
   var path = if word.isSome: view.lookups.chains[word.get] else: @[]
   path.sort(proc(a, b: int): int = cmp(model.bars[b].height, model.bars[a].height))
-  if path.len > 0: boxes.replaced view.boxed(path[0], names, roles, path)
+  if path.len > 0:
+    boxes.replaced view.boxed(path[0], names, roles, path)
+    let here = boxes.querySelector(".here")
+    if not here.isNull: boxes.shownWithin(here)
   else: boxes.emptied
   trail.emptied
   let count = if word.isSome: model.sentenceAt(word.get) else: 0
@@ -6738,7 +6757,8 @@ proc wiredStructure() =
   toggle.listened("change", Work.Controls, proc(event: JsObject) =
     IS_STRUCTURE = event.target.checked.to(bool)
     if IS_STRUCTURE and CURRENT.nif.lengthUnits == 0: asked(CURRENT.text)
-    structured())
+    structured()
+    if IS_STRUCTURE: caretShown())
   for tab in DOCUMENT_PAGE.queryAll("[role=tab]"):
     tab.listened("click", Work.Controls, proc(event: JsObject) =
       tabbed(cstring(($event.currentTarget.id.to(cstring))[4 .. ^1])))
