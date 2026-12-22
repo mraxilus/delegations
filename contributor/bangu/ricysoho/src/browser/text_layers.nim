@@ -1937,6 +1937,14 @@ proc labeledRoot(model: Model, lookups: Lookups, texts: var Texts, root: int): s
     else: discard
 
 
+func nameRest(texts: Texts, bar: int, category: Category): cstring =
+  ## le cmene be pa linji ca lo nu ri na se cuxna
+  ##   .i va'o lo nu ri ponse no selci'a kei dunda le lojbo valsi be le klesi
+  ##   .i pa fancu po'o cu jdice ri
+  ##   .i ki'u bo le dacti poi pa cmene cu cpana ke'a cu ka'e ponse no cmene to `built` toi
+  if texts.rest[bar].lengthUnits > 0: texts.rest[bar] else: cstring(LESSON_KIND[category].lojban)
+
+
 proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: int,
     is_last: bool): JsObject =
   ## pixra ro valsi pe le pagbu `unit` ta'i pa stuzi be lo selci'a be'o .e lo cmene be le selma'o
@@ -2123,8 +2131,7 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
         let piece = spanned("i", cstring(marks))
         piece.styled("--k", HUE_CATEGORY[category])
         piece.attribute("data-b", cstring($k))
-        piece.attribute("data-n", if texts.rest[k].lengthUnits > 0: texts.rest[k]
-            else: cstring(LESSON_KIND[category].lojban))
+        piece.attribute("data-n", texts.nameRest(k, category))
         if texts.chosen[k].lengthUnits > 0: piece.attribute("data-f", texts.chosen[k])
         cell_word.append piece
         if bar.last > i and row < next.len and next[row] == k:
@@ -3191,8 +3198,8 @@ proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: fl
   var texts: seq[cstring]
   for list in groups:
     for fill in list:
-      for name in [cstring("data-n"), cstring("data-f")]:
-        if fill.host.hasAttribute(name): texts.add fill.host.attributeOf(name)
+      texts.add view.texts.nameRest(fill.bar, Category(view.model.bars[fill.bar].category))
+      if view.texts.chosen[fill.bar].lengthUnits > 0: texts.add view.texts.chosen[fill.bar]
   widthsMeasured(texts)
 
   # ro ni gapru cu se cmene ta'i le porsi be le ni gapru
@@ -3237,8 +3244,9 @@ proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: fl
         label.el.styled("left", cstring($label.left & "px"))
       let
         is_whole = fill.bar in whole
-        text = if is_whole and fill.host.hasAttribute("data-f"): fill.host.attributeOf("data-f")
-          else: fill.host.attributeOf("data-n")
+        text =
+          if is_whole and view.texts.chosen[fill.bar].lengthUnits > 0: view.texts.chosen[fill.bar]
+          else: view.texts.nameRest(fill.bar, Category(view.model.bars[fill.bar].category))
         limit = if is_whole: Inf elif fill.tail > 0: fill.left + fill.width - fill.tail else: edge
       # pa bridi cu jarco le pamoi cmene be `formsRest` poi mapti le linji be vo'a to `#1256` toi
       #   .i pa cmene cu mapti va'o lo nu ri fanmo pu le fanmo be le linji .e le se ciska
