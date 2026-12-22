@@ -29,10 +29,15 @@
 ##   Each commit changing file that portable charter distils (`SOURCES_PORT`) ports, or says none.
 ##     Port is change of core or style in that commit or later one of branch.
 ##     Else trailer `TRAILER_PORT` stands there, as change of rule of coordination takes.
-##     So each change is weighed for port before it merges, by one line that no merge conflicts on.
+##     Port or trailer speaks for its commit and for each earlier one of branch, so delegate that
+##         writes it weighs each of them.
+##     So no change merges past last port, by one line that no merge conflicts on.
 ##   Rejected: stamp of those files in row of record, moved by hand.
 ##     Each branch moved one row, so each two branches conflicted there, and row proved no port.
 ##   Cost: check holds that port was weighed, and never that it is whole; stamp held no more.
+##   Cost: port on one side of merge can cover change on other side, since git lists sides apart.
+##   Cost: change that only merge commit makes passes unread, as each check here reads no merge.
+##   Cost: change that later commit of branch reverts still takes trailer.
 ##
 ##   Cost: imperative mood unverified; check sees lowercase first letter and no final period.
 ##   Cost: sentence boundary is `.`, `!` or `?` then space then capital outside code span.
@@ -75,7 +80,8 @@ const  #  TODO: Document.
   TERMINALS = {'.', '!', '?', ':'}
     ## List characters body line may end on: sentence end, or colon opening list.
   TRAILER_PORT* = "Port: none"
-    ## Spell trailer of commit that says portable charter carries nothing of its change.
+    ## Spell trailer of commit that says portable charter carries nothing of its change, nor of
+    ##     earlier one of branch that no port follows.
 
 
 func parseSubject*(subject: string): Option[Subject] =

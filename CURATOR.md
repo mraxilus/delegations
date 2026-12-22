@@ -188,7 +188,7 @@ and the shared allowance. This section adds only what differs for a curator.
    The portable charter distils the root files that `SOURCES_PORT` lists
    (`curator/audit/src/provenance.nim`), and their sections of process too. So port each rule of the
    diff that it carries, after the commit that changes the rule. Where nothing ports, as with a rule
-   of coordination, close the body of that commit with the trailer `Port: none`. `check-commits`
+   of coordination, close that commit or a later one with the trailer `Port: none`. `check-commits`
    asks for one of the two. `curator/portable_charter/README.md`, Follow the charter, gives the
    steps.
 
