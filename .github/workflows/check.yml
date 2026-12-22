@@ -323,8 +323,11 @@ jobs:
       #   project's driver says only which names it wants, and moves most weeks.
       #   Rejected: one entry for every project. `actions/cache` saves key once, so first job to
       #     finish would fix which files entry holds. Each other project would fetch rest on each
-      #     run, and restore files that it never asks for, as 145 MB of model of tsicrepu.
-      #   Cost: one entry for each driven project, so font faces stand in several.
+      #     run, and restore files that it never asks for, as 145 MB of model of tsicrepu and its
+      #     library.
+      #   Cost: one entry for each driven project, so headless shell of 119.8 MB stands in two.
+      #   Cost: key names no list of files, so project asking for one more declared file hits its
+      #     old entry, and fetches that file on each run until `assets.nim` changes.
       #   Made before caching, as npm's store and Playwright's are: job fetching nothing leaves
       #   path absent, and `actions/cache` warns on absent path.
       #   `restore-keys` is safe here by construction rather than by check: store names entries
