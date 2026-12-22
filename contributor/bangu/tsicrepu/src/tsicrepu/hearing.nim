@@ -27,7 +27,7 @@
 ##     Between two words, 21 of 160 places took one, where speaker may pause (4.9, rule 1).
 ##   Stress is relative loudness of nucleus (3.9), so it is told from neighbours alone, as chance.
 ##     Curve is logistic fit to 125 nuclei of brivla, 112 of them by one speaker.
-##     At 70%, it found 40 of 62 stressed syllables of brivla, and took 5 of 53 others for stressed.
+##     At 70%, it found 42 of 63 stressed syllables of brivla, and took 5 of 62 others for stressed.
 ##     Length told nothing: longest of neighbours was stressed vowel less often than other one.
 ##     Syllable alone between two pauses has no neighbour, so it has no chance.
 ##   Each count here is of 17 recordings, on 2026-12-22 (`PROVENANCE.md`, Hearing and Figures).
