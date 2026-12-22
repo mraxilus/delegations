@@ -34,8 +34,8 @@
 ##     Check demands presence, never content, because checker cannot know whether human read
 ##         anything.
 ##
-##   Claim citing test is checked to cite real one: `Verified by \`x.nim\`` must name file
-##     under project's `tests/`. That is only substance check in audit, and it is narrow one:
+##   Claim citing tests is checked to cite real ones: each name of list after `Verified by` must
+##     stand under project's `tests/`. That is only substance check in audit, and it is narrow one:
 ##     it proves citation resolves, never that named test makes claim beside it. Rest holds
 ##     by Architect's reading.
 ##   Citation not ending `.nim` is left alone, so backticked command such as
@@ -72,8 +72,10 @@ const  #  TODO: Document.
   SOURCES_PORT* = @RULES & @["AGENTS.md", "GLOSSARY.md"]
     ## List root files that portable charter distils, and that skill `refresh` reads whole.
     ##   Rules documents come first, then entry file and root glossary.
-  CITATION* = "verified by `"
-    ## Spell opening of claim naming test that repeats it; matched without case.
+  CITATION = "verified by"  ## Open claim naming tests that repeat it; matched without case.
+  WORDS_CITATION = ["and", "both", "by", "here", "suite", "suites", "the", "too"]
+    ## List words that join one test of claim to next one.
+  DIRECTORY_SUITES = "suites/"  ## Name folder of tests that bare name of claim can stand in.
   EXT_NIM* = ".nim"  ## Name extension citation must carry to be read as file rather than command.
   FNV_OFFSET = 0xcbf29ce484222325'u64
   FNV_PRIME = 0x100000001b3'u64
@@ -170,33 +172,46 @@ func isDateIso*(s: string): bool =
     (s[0 .. 3] & s[5 .. 6] & s[8 .. 9]).allCharsInSet(Digits)
 
 
-func citations*(source: string): seq[string] =
-  ## Collect test files claims cite, in order of appearance.
+func citations*(source: string): seq[tuple[line: int, name: string]] =
+  ## Collect each test file claims cite, with its line, in order of appearance.
+  ##   Claim cites list, i.e. each code span after opening, joined by spaces, commas and words of
+  ##       `WORDS_CITATION`.
+  ##     List ends at first other word or mark, so test cited past it is unread.
   let lower = source.toLowerAscii
-  var i = 0
-  while true:
-    let at = lower.find(CITATION, i)
-    if at < 0: break
-    let
-      open = at + CITATION.len
-      close = source.find('`', open)
-    if close < 0: break
-    let name = source[open ..< close]
-    if name.endsWith(EXT_NIM): result.add name
-    i = close + 1
+  var at = lower.find(CITATION)
+  while at >= 0:
+    at += CITATION.len
+    while at < source.len:
+      if source[at] in Whitespace + {','}: inc at
+      elif source[at] == '`':
+        let close = source.find('`', at + 1)
+        if close < 0: break
+        let name = source[at + 1 ..< close]
+        if name.endsWith(EXT_NIM): result.add (source[0 ..< at].count('\n') + 1, name)
+        at = close + 1
+      else:
+        var stop = at
+        while stop < source.len and source[stop] in Letters: inc stop
+        if lower[at ..< stop] notin WORDS_CITATION: break
+        at = stop
+    at = lower.find(CITATION, at)
 
 
 func checkCitations*(path, source, prefix_tests: string; paths: HashSet[string]): seq[Finding] =
-  ## Report cited test absent from project's tests directory.
-  for name in source.citations:
-    if prefix_tests & name notin paths:
-      result.add finding(
-        path,
-        0,
-        Check.TestCited,
-        "Claim cites test that is absent; got `" & name & "`.",
-        help = "write verification that can be repeated, or name tool and date instead",
-      )
+  ## Report each cited test that stands nowhere.
+  ##   Name reads in tests of project, then in their `suites/`, then as path from root.
+  ##     So test of other project takes its whole path, since two projects can share name.
+  for (line, name) in source.citations:
+    if [prefix_tests & name, prefix_tests & DIRECTORY_SUITES & name, name].anyIt(it in paths):
+      continue
+    result.add finding(
+      path,
+      line,
+      Check.TestCited,
+      "Claim cites test that is absent; got `" & name & "`.",
+      help = "write verification that can be repeated, or name tool and date instead; test of " &
+        "other project takes its path from root",
+    )
 
 
 func checkProvenance*(path, source, stamp_expected: string): seq[Finding] =
