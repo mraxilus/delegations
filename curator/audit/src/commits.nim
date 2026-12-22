@@ -278,7 +278,7 @@ func checkPorts*(commits: openArray[Commit]): seq[Finding] =
     Check.PortMissing,
     "Branch changes charter file that portable charter distils, and ports nothing after it; got " &
       changed.mapIt("`" & it & "`").join(", ") & ".",
-    help = "port it (`curator/portable_charter/README.md`, Follow the charter), or close body of " &
+    help = "port it (`curator/wayfarer/README.md`, Follow the charter), or close body of " &
       "commit with trailer `" & TRAILER_PORT & "`",
   )]
 
