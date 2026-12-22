@@ -4,12 +4,15 @@
 ##   Exit code is verdict: every law below holds, or program stops on assertion.
 ##   Laws, for each alias of `pga.nim` that algebra of this build holds:
 ##     - alias is function of its own types, so code binds it and calls it as value;
+##     - alias takes each argument by name of its parameter;
 ##     - alias gives each coefficient that its operator gives, with no tolerance;
 ##     - alias gives same coefficients at compile time, where no JS runs;
 ##     - result of alias shares no array with operand, so write to one leaves other;
 ##     - on JS backend, alias calls `nimCopy` as often as its operator does, and builds as many
 ##       arrays of coefficients.
-##   Macro also refuses each body that calls no operator, since such alias could give its operand.
+##   Macro also refuses each body that is more or other than call of one operator.
+##     Such alias could give its operand, or lose statement on JS.
+##   `normCenter` still fails with its TODO, as at pin.
 ##   `selectElement` gives one number, so first three laws hold it alone.
 ##   Each alias of multivectors alone reads `SAMPLES` seeded elements, every coefficient drawn.
 ##     `partner` reads k-vectors in their place, since it takes no mixed element.
@@ -145,7 +148,7 @@ template holdUnary(alias: untyped, T: typedesc, element, operation: untyped) =
       hold(astToStr(alias), function(m), operation)
   block:
     template m: untyped {.inject.} = element
-    holdStatic(astToStr(alias), alias(m), operation)
+    holdStatic(astToStr(alias), alias(m = element), operation)
   HELD.inc
 
 
@@ -165,12 +168,14 @@ template holdBinary(alias, operation: untyped) =
   block:
     template m: untyped {.inject.} = LEFT
     template n: untyped {.inject.} = RIGHT
-    holdStatic(astToStr(alias), alias(m, n), operation)
+    holdStatic(astToStr(alias), alias(n = RIGHT, m = LEFT), operation)
   HELD.inc
 
 
-template holdRight(alias: untyped, A, T: typedesc, values, operation: untyped) =
+template holdRight(alias, parameter: untyped, A, T: typedesc, values, operation: untyped) =
   ## Hold alias of multivector `m`, then other argument `s`, at each value that `s` takes.
+  ##   Alias names that argument `parameter`. Call names it alone, since call that names both fits
+  ##       form with scalar first too.
   block:
     let function: Binary[Multivector, A, T] = alias
     for value in values:
@@ -180,7 +185,7 @@ template holdRight(alias: untyped, A, T: typedesc, values, operation: untyped) =
   block:
     template m: untyped {.inject.} = LEFT
     template s: untyped {.inject.} = A(1)
-    holdStatic(astToStr(alias), alias(m, s), operation)
+    holdStatic(astToStr(alias), alias(LEFT, parameter = A(1)), operation)
   HELD.inc
 
 
@@ -195,16 +200,28 @@ template holdLeft(alias, operation: untyped) =
   block:
     template m: untyped {.inject.} = LEFT
     template s: untyped {.inject.} = SCALARS[2]
-    holdStatic(astToStr(alias), alias(s, m), operation)
+    holdStatic(astToStr(alias), alias(SCALARS[2], m = LEFT), operation)
   HELD.inc
 
 
 template holdGuard() =
-  ## Hold that macro takes body of one operator, and refuses operand and call by name.
-  static:
-    doAssert compiles((func (m: Multivector): Multivector {.forwardResult, inline.} = -m))
-    doAssert not compiles((func (m: Multivector): Multivector {.forwardResult, inline.} = m))
-    doAssert not compiles((func (m: Multivector): Multivector {.forwardResult, inline.} = negate(m)))
+  ## Hold that macro takes body of one operator, and refuses operand, call by name and statement.
+  ##   Library of pin holds no macro, so this holds nothing there, and last law still reads pin.
+  when declared(forwardResult):
+    static:
+      doAssert compiles((func (m: Multivector): Multivector {.forwardResult, inline.} = -m))
+      doAssert not compiles((func (m: Multivector): Multivector {.forwardResult, inline.} = m))
+      doAssert not compiles((func (m: Multivector): Multivector {.forwardResult, inline.} = (m)))
+      doAssert not compiles(
+        (func (m: Multivector): Multivector {.forwardResult, inline.} = negate(m))
+      )
+      doAssert not compiles(
+        (
+          func (m: Multivector): Multivector {.forwardResult, inline.} =
+            discard ~m
+            -m
+        )
+      )
 
 
 proc holdCounters() =
@@ -236,9 +253,9 @@ proc main() =
     vectors.add vector
 
   # Hold parts, whose second argument is no multivector.
-  holdRight(selectElement, Basis, Coefficient, Basis): m[s]
-  holdRight(selectGrade, Grade, Multivector, GRADES): m{s}
-  holdRight(selectGradeAnti, GradeAnti, Multivector, GRADES_ANTI): m{s}
+  holdRight(selectElement, b, Basis, Coefficient, Basis): m[s]
+  holdRight(selectGrade, g, Grade, Multivector, GRADES): m{s}
+  holdRight(selectGradeAnti, g, GradeAnti, Multivector, GRADES_ANTI): m{s}
   when IS_RIGID:
     holdUnary(bulk, Multivector): ∙m
     holdUnary(weight, Multivector): ∘m
@@ -291,11 +308,11 @@ proc main() =
   holdBinary(contractWeight): m ∨☆ n
   holdBinary(expandBulk): m ∧★ n
   holdBinary(expandWeight): m ∧☆ n
-  holdRight(add, Coefficient, Multivector, SCALARS): s + m
+  holdRight(add, s, Coefficient, Multivector, SCALARS): s + m
   holdLeft(add): s + m
-  holdRight(subtract, Coefficient, Multivector, SCALARS): m - s
+  holdRight(subtract, s, Coefficient, Multivector, SCALARS): m - s
   holdLeft(subtract): s - m
-  holdRight(wedge, Coefficient, Multivector, SCALARS): s ∧ m
+  holdRight(wedge, s, Coefficient, Multivector, SCALARS): s ∧ m
   holdLeft(wedge): s ∧ m
 
   # Hold projections, which name their second operand twice.
@@ -303,6 +320,7 @@ proc main() =
   holdBinary(projectCentralAnti): n ∧ (m ∨★ n)
   holdBinary(projectOrthogonal): n ∨ (m ∧☆ n)
   holdBinary(projectOrthogonalAnti): n ∧ (m ∨☆ n)
+  when IS_CONFORMAL: doAssert not compiles(normCenter(LEFT))
   echo DIMENSIONS, "D, conformal ", IS_CONFORMAL, ": ", HELD, " aliases return as operators do."
 
 

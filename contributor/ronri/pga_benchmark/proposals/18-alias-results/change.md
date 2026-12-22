@@ -37,23 +37,29 @@ macro forwardResult*(alias: untyped): untyped =
   ##   JS backend of Nim builds second result for alias, and copies result of operator into it.
   ##     `asmNoStackFrame` drops second result, and `emit` returns first one.
   ##     No Nim source reaches either, so one word of JS stands here.
-  ##   Alias then returns value that its body names, so body is call of one operator.
-  ##     Each operator builds its result, so no caller shares value with operand.
-  ##     Body of any other form could return operand itself, so it fails here on each backend.
+  ##   Alias then returns value that its body names, so its body is call of one operator alone.
+  ##     Each operator of library builds its result, so no caller shares value with operand.
+  ##       No build checks that, since guard reads form of body, and not what operator returns.
+  ##     Any other body could return operand, or lose statement on JS, so it fails on each backend.
   ##   Compile time runs no JS, so alias assigns its result there.
-  ##   Cost: alias leaves stack trace on JS backend; its operator stays there.
-  let operation = if alias.body.kind == nnkStmtList: alias.body.last else: alias.body
-  if operation.kind notin {nnkCurlyExpr, nnkInfix, nnkPrefix}:
-    error("Body of alias calls one operator; got `" & operation.repr & "`.", operation)
+  ##   Cost: alias leaves trace that Nim prints on JS backend; its operator stays there.
+  let statements = if alias.body.kind == nnkStmtList: alias.body else: newStmtList(alias.body)
+  var operation = newEmptyNode()
+  for statement in statements:
+    if statement.kind == nnkCommentStmt: continue
+    if operation.kind != nnkEmpty or statement.kind notin {nnkCurlyExpr, nnkInfix, nnkPrefix}:
+      error("Body of alias calls one operator, and holds no more; got `" & statement.repr & "`.",
+        statement)
+    operation = statement
 
-  # Return value on JS alone; binding it first keeps `return` whole on its line.
+  # Return value on JS alone; typing it first converts as assignment to result does.
   result = alias
   when defined(js):
     result.addPragma ident"asmNoStackFrame"
     result.body = quote do:
       when nimvm: result = `operation`
       else:
-        let value = `operation`
+        let value: typeof(result) = `operation`
         {.emit: ["return ", value, ";"].}
 ```
 
