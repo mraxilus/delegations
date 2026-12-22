@@ -430,7 +430,7 @@ proc runDrive*(): int =
   if compileJs(PATH_BRIDGE, PATH_SCRIPT) != 0: return 1
   let faces = fontFaces()
   for name in ["suite_script", "suite_live", "suite_layers", "suite_editor", "suite_shell",
-      "suite_writing", "suite_points"]:
+      "suite_writing", "suite_keys", "suite_points"]:
     if compileJs("tests" / "browser" / name & ".nim", DIRECTORY_DRIVE / name & ".js",
         ["testing"]) != 0:
       return 1
@@ -445,8 +445,7 @@ proc runDrive*(): int =
   let suite_editor = builtEditor(readFile(DIRECTORY_DRIVE / "suite_editor.js"), faces)
   for mode in ["", MODE_REFUSED, MODE_BOOK]:
     result = max(result, chromium.runSuitePage(suite_editor, mode))
-  let suite_shell = builtEditor(readFile(DIRECTORY_DRIVE / "suite_shell.js"), faces)
-  result = max(result, chromium.runSuitePage(suite_shell, ""))
-  let suite_writing = builtEditor(readFile(DIRECTORY_DRIVE / "suite_writing.js"), faces)
-  result = max(result, chromium.runSuitePage(suite_writing, ""))
+  for name in ["suite_shell", "suite_writing", "suite_keys"]:
+    let suite = builtEditor(readFile(DIRECTORY_DRIVE / name & ".js"), faces)
+    result = max(result, chromium.runSuitePage(suite, ""))
   result = max(result, chromium.collectPages(faces))

@@ -2278,13 +2278,14 @@ proc runSuite() {.async.} =
       "wider part offers narrower part"
   editor.keyed("ArrowDown", "ArrowDown", true, false)
   expectThat chosenKey() == "w" & $klama, "Alt+ArrowDown goes back to word"
-  for (action, kept) in [("Wider", "Wider"), ("Narrower", "#editor")]:
+  # le cuxna pe le batke cu xruti le selci'a to `#1561` toi
+  for action in ["Wider", "Narrower"]:
     let button = DOCUMENT.querySelector(cstring("#lesson [data-action=\"" & action & "\"]"))
     expectThat not button.isNull, "card offers button: " & action
     if button.isNull: continue
     button.focused
     discard button.click()
-    expectThat focusedAction() == kept, "button of card keeps focus where it acts: " & action
+    expectThat focusedAction() == "#editor", "button of card gives focus back to text: " & action
   for action in [Action.Wider, Action.Close]:
     let button = cstring("#lesson [data-action=\"" & $action & "\"]")
     expectThat attributed(button, "aria-keyshortcuts") == ariaKeys(action),
@@ -2294,7 +2295,8 @@ proc runSuite() {.async.} =
   expectThat attributed("#lesson [data-action=\"Close\"]", "title") ==
       SHORTCUTS[Action.Close].shown, "close button names its key on hover"
   editor.keyed("Escape", "Escape", false, false)
-  expectThat shown("#lesson") == CAPTIONS[Caption.Start][Language.English], "Escape closes card"
+  expectThat shown("#lesson .start > span:not(.hint)") ==
+      CAPTIONS[Caption.Start][Language.English], "Escape closes card"
   ended "Alt+ArrowUp and Alt+ArrowDown pick wider and narrower parts from caret, and Escape closes"
 
   let mi = wordAt("mi")

@@ -22,6 +22,9 @@ const  # lo stodi pe le cipra pe le papri
     ## lo jbocme be ro stuzi be zo klama to `CLL 9.4` toi
   RESERVED = ["KeyB", "KeyD", "KeyE", "KeyF", "KeyH", "KeyS", "KeyT", "KeyV"]
     ## lo batke poi lo samtci poi jarco lo papri cu pilno ke'a sepi'o `Alt`
+  RESERVED_CONTROL = ["KeyC", "KeyF", "KeyN", "KeyP", "KeyR", "KeyT", "KeyV", "KeyW", "KeyX",
+      "KeyY", "KeyZ"]
+    ## lo batke poi lo samtci .a lo nu ciska cu pilno ke'a sepi'o `Ctrl`
   FILLED_ENGLISH = "fills x1 of se klama, x2 of klama, the destination"
     ## le stuzi pe lu la bastn. li'u ne'i lu la bastn. cu se klama mi li'u to `CLL 9.18` toi
   FILLED_LOJBAN = "le pamoi stuzi be lu se klama li'u · le se klama"
@@ -145,17 +148,35 @@ suite "Internal: Editor":
       let shortcut = SHORTCUTS[action]
       checkpoint $action & ": " & shortcut.shown
       check Action.toSeq.countIt(SHORTCUTS[it].code == shortcut.code and
-          SHORTCUTS[it].is_alt == shortcut.is_alt) == 1
+          SHORTCUTS[it].is_alt == shortcut.is_alt and
+          SHORTCUTS[it].is_control == shortcut.is_control) == 1
+      check not (shortcut.is_alt and shortcut.is_control)
       check not (shortcut.is_alt and shortcut.code in RESERVED)
+      check not (shortcut.is_control and shortcut.code in RESERVED_CONTROL)
       check (if shortcut.is_alt: shortcut.shown.startsWith("Alt+")
+          elif shortcut.is_control: shortcut.shown.startsWith("Ctrl+")
           else: shortcut.shown in ["Esc", "/"])
       check "⌘" notin shortcut.shown and "⌥" notin shortcut.shown
       check (if shortcut.is_alt: ariaKeys(action).startsWith("Alt+")
+          elif shortcut.is_control: ariaKeys(action).startsWith("Control+")
           else: ariaKeys(action) in ["Escape", "/"])
       check ariaKeys(action).allCharsInSet(Letters + {'+', '/'})
-      check isShortcut(action, shortcut.code, shortcut.is_alt, false, false)
-      check not isShortcut(action, shortcut.code, shortcut.is_alt, true, false)
-      check not isShortcut(action, shortcut.code, shortcut.is_alt, false, true)
+      for is_alt in [false, true]:
+        for is_control in [false, true]:
+          for is_meta in [false, true]:
+            check isShortcut(action, shortcut.code, is_alt, is_control, is_meta) ==
+                (is_alt == shortcut.is_alt and is_control == shortcut.is_control and not is_meta)
+
+  test "Step up or down menu goes to nearest item of nearest line, and none past its edge":
+    let cells = [Cell (0.0, 0.0), (100.0, 4.0), (200.0, 0.0), (0.0, 40.0), (180.0, 42.0),
+        (20.0, 90.0)]
+    check cells.cellBeyond(0, is_down = true) == 3
+    check cells.cellBeyond(2, is_down = true) == 4
+    check cells.cellBeyond(1, is_down = true) == 4  # le dacti poi jibni fi le zunle cu se cuxna
+    check cells.cellBeyond(5, is_down = false) == 3
+    check cells.cellBeyond(4, is_down = false) == 2
+    check cells.cellBeyond(0, is_down = false) == -1
+    check cells.cellBeyond(5, is_down = true) == -1
 
   test "Place takes its number in converted selbri, then its English or Lojban name in brivla, " &
       "and each part stands alone":
@@ -493,6 +514,7 @@ suite "Internal: Editor":
     check ariaKeys(Action.Meaning) == "Alt+M"
     check ariaKeys(Action.Close) == "Escape"
     check ariaKeys(Action.Palette) == "/"
+    check ariaKeys(Action.Keep) == "Control+S"
     check toLanguage("jbo") == Language.Lojban
     check toLanguage("en") == Language.English
 

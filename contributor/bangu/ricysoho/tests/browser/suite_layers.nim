@@ -71,6 +71,8 @@ const  # lo stodi pe le cipra pe lo linji
     ##   .i pa pagbu cu vasru pa lerfu poi zmadu `U+FFFF`
   TEXT_START = CAPTIONS[Caption.Start][Language.English]
     ## le selci'a poi le karda cu jarco ke'a pu lo nu le prenu cu cuxna da
+  START_LESSON = ".start > span:not(.hint)"
+    ## le dacti poi vasru le selci'a pe `TEXT_START` gi'e na vasru le cmene be lo batke
   REACH_MOST = 24.0
     ## lo du'u le cuxna cu zvati su'e xo kau `px` lo stuzi poi le cipra cu cpedu ke'a
 
@@ -490,10 +492,9 @@ proc runSuite() {.async.} =
   ended "Caret moves up and down from place it took last, never from place before"
 
   # le ctuca cu skicu le valsi poi le korbi cu pencu ke'a
-  let lesson = DOCUMENT.getElementById("lesson")
   drawn(cstring(texts[0]).toModel, none((int, int, bool)))
   await nextFrame()
-  expectThat $lesson.textContent.to(cstring) == TEXT_START, "lesson opens with its call to point"
+  expectThat shownLesson(START_LESSON) == TEXT_START, "lesson opens with its call to point"
   var (glosses_read, glosses_parts) = (0, 0)
   for k, text in texts:
     let
@@ -741,7 +742,7 @@ proc runSuite() {.async.} =
   expectThat chosenKey() == "w1", "lesson stays on word clicked once pointer leaves"
   discard chosen.click()
   editor.firstElementChild.left
-  expectThat $lesson.textContent.to(cstring) == TEXT_START, "second click lets lesson go"
+  expectThat shownLesson(START_LESSON) == TEXT_START, "second click lets lesson go"
   let bar = DOCUMENT.querySelector("#editor .cell [data-b=\"0\"]")
   bar.hovered
   discard bar.click()
@@ -749,7 +750,7 @@ proc runSuite() {.async.} =
   expectThat chosenKey() == "b0", "lesson stays on bar clicked once pointer leaves"
   discard bar.click()
   editor.firstElementChild.left
-  expectThat $lesson.textContent.to(cstring) == TEXT_START, "second click on bar lets lesson go"
+  expectThat shownLesson(START_LESSON) == TEXT_START, "second click on bar lets lesson go"
   ended "Click keeps lesson on its word or bar once pointer leaves, and second click lets it go"
 
   let credit = $DOCUMENT.querySelector("#about .credit").textContent.to(cstring)
