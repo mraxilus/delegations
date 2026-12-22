@@ -144,9 +144,10 @@ branch.
   The push hook refuses a push of each work branch while rows of its project wait. So the rows
   ride in the current pull request, or in the next one (#1491). Verified by
   `suites/test_claims_log.nim`, but for the read of the file in `koch.nim`.
-- Cost: a push after a turn that wrote rows runs `koch claims`, then `koch check` again. A tool
-  branch names no role, so a row that a contributor writes there takes `curator`. A row that
-  another delegate writes while `koch claims` writes the file is lost.
+- Cost: a push after a turn that wrote rows runs `koch claims` first. The pass of `koch check` holds
+  for that commit, so it needs no second one. A tool branch names no role, so a row that a
+  contributor writes there takes `curator`. A row that another delegate writes while `koch claims`
+  writes the file is lost.
 - Rejected: `stop` commits the rows into the worktree whose branch holds the newest commit. A ready
   pull request may take no more pushes, so that commit can stay local.
 - Rejected: a rest branch writes its rows into the log in the tree, with no commit (#1491D4 c). The
