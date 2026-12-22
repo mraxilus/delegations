@@ -27,6 +27,9 @@ const  #  Fix how sounds become tones, and bound corpus.
   HEIGHT_NOISE = 0.0001  ## Fix height of noise under voice.
   MILLISECONDS_LATE = 1_700  ## Bound time from end of syllable to its leaf.
   SECONDS_LONG = 60  ## Fix length of speech that shows storage is bounded.
+  SECONDS_HELD = [0.8, 3.0, 12.0]
+    ## Fix time of sound that goes on: for one sound, past it, and past all that listener keeps.
+  SECONDS_GAP = 0.04  ## Fix quiet between two sounds that makes no pause.
   BYTES_GROWN = 4_096  ## Bound bytes that listener may hold more later than before.
   SINGLES = SOUNDS_VOWEL + SOUNDS_CONSONANT + {Sound.Apostrophe}
     ## Give sounds that have pitch of their own; diphthong takes two.
@@ -50,15 +53,16 @@ func parts(sound: Sound): seq[Sound] =
   for letter in $sound: result.add SINGLES.toSeq.filterIt($it == $letter)
 
 
+func add(samples: var seq[float32]; seconds, height, pitch: float; state: var Rand) =
+  ## Add one tone over noise.
+  for _ in 1..int(seconds * RATE):
+    samples.add float32(height * sin(2 * PI * pitch * float(samples.len) / RATE) +
+      HEIGHT_NOISE * state.gauss())
+
+
 func toSamples(heards: openArray[Heard]): seq[float32] =
   ## Record each sound as tone of its pitch, louder where stressed, between two silences.
   var state = initRand(0)
-
-  func add(samples: var seq[float32]; seconds, height, pitch: float; state: var Rand) =
-    ## Add one tone over noise.
-    for _ in 1..int(seconds * RATE):
-      samples.add float32(height * sin(2 * PI * pitch * float(samples.len) / RATE) +
-        HEIGHT_NOISE * state.gauss())
 
   result.add(SECONDS_PAUSE, 0, 0, state)
   for heard in heards:
@@ -118,6 +122,32 @@ suite "Internal: Listening":
         check samples.heardLive(proc (): int = state.rand(1..most)).toNif == leaves.toNif
 
 
+  test "Sound that goes on gives leaves of whole speech, held or said again and again":
+    # After 10 s of voice alone, nothing tells it from noise, so last pause may start early.
+    func starts(leaves: seq[Leaf]): seq[(string, Moment)] =
+      ## Give letters and start of each leaf but last.
+      for leaf in leaves[0..^2]: result.add (leaf.letters, leaf.time_start)
+
+    for is_held in [false, true]:
+      for sound in [Sound.A, Sound.M, Sound.S]:
+        for seconds in SECONDS_HELD:
+          checkpoint $(is_held, sound, seconds)
+          var
+            samples = "ma".toHeards.toSamples
+            state = initRand(0)
+          samples.setLen samples.len - int(SECONDS_PAUSE * RATE)
+          if is_held: samples.add(seconds, HEIGHT, sound.band.pitch, state)
+          else:
+            for _ in 1..int(seconds / (SECONDS_SOUND + SECONDS_GAP)):
+              samples.add(SECONDS_GAP, 0, 0, state)
+              samples.add(SECONDS_SOUND, HEIGHT, sound.band.pitch, state)
+          samples.add "ke".toHeards.toSamples
+          let leaves = samples.heardWhole
+          check samples.heardLive(proc (): int = STEP).starts == leaves.starts
+          check leaves.toText.replace(",", "").startsWith("ma")
+          check leaves[^2].letters == "ke"
+
+
   test "Speech shorter than one window waits for its end, and empty one gives nothing":
     var listener = Listener()
     check listener.finish(hear).len == 0
@@ -152,14 +182,17 @@ suite "Internal: Listening":
 
 
   test "Listener holds no more as speech goes on":
-    let samples = "la,lojban.mi,klama,le,zarci".toHeards.toSamples
-    var
-      listener = Listener()
-      held: array[2, int]
-    for bytes in held.mitems:  # Listener is full long before first half ends.
-      for _ in 0 .. SECONDS_LONG * RATE div samples.len div 2: discard listener.listen(
-        samples,
-        hear
-      )
-      bytes = getOccupiedMem()
-    check held[1] - held[0] < BYTES_GROWN
+    for speech in ["la,lojban.mi,klama,le,zarci", "ksksksksks", "ssssssssss", "aaaaaaaaaa"]:
+      checkpoint speech
+      let heards = speech.toHeards
+      var samples = heards.toSamples
+      if '.' notin speech:  # Sounds alone, so nothing parts one round from next.
+        samples = samples[int(SECONDS_PAUSE * RATE)..<samples.len-int(SECONDS_PAUSE*RATE)]
+      var
+        listener = Listener()
+        held: array[2, int]
+      for bytes in held.mitems:  # Listener is full long before first half ends.
+        for _ in 0 .. SECONDS_LONG * RATE div samples.len div 2:
+          discard listener.listen(samples, hear)
+        bytes = getOccupiedMem()
+      check held[1] - held[0] < BYTES_GROWN
