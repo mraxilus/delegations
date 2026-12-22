@@ -4,7 +4,7 @@
 ##     Type declares its prefix, as `{.typeid: "user".}`, so `TypeId[User]` is keyed by type.
 ##       So identifier of one type where other is asked fails build.
 ##     Text read at run time is checked against type it should hold (`flaw`, `toTypeId`).
-##   Every import stays inside `src/` (`tests/suites/test_imports.nim`).
+##   No import reaches sibling project (`LUT_REACHES_BY_PROJECT` of `imports.nim` of audit).
 ##     So package requires compiler alone, as crier does.
 ##   Cost: each project that imports this umbrella takes `std/times` and `std/sysrand` too.
 
