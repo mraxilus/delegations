@@ -338,10 +338,8 @@ suite "Blocks":
           lineSaid("## Reflection\n\n" & header & rows.join("\n") & "\n"))
         check found == toSeq(m + 1 .. n).mapIt(refusalCell("claim " & $it & " holds"))
 
-    # Kinds `critic` and `resolver` are exempt, named here and not read from code; each other
-    #   kind is held.
-    for kind in ["critic", "resolver"]:
-      check blocksHeld(asked & read & wake & linesAgent(kind) & started).len == 0
+    # Kind `critic` is exempt, named here and not read from code; each other kind is held.
+    check blocksHeld(asked & read & wake & linesAgent("critic") & started).len == 0
     for kind in ["builder", "reviewer"]:
       check blocksHeld(asked & read & wake & linesAgent(kind) & started).len == 1
 
@@ -350,7 +348,7 @@ suite "Blocks":
     let repository = readKinds(currentSourcePath().parentDir / "../../../..")
     var held = 0
     for kind in repository:
-      if kind notin ["critic", "resolver"]:
+      if kind != "critic":
         check blocksHeld(asked & read & wake & linesAgent(kind) & started, repository).len == 1
         inc held
     check held >= 1  # loop holds at least one kind
@@ -409,7 +407,7 @@ suite "Blocks":
     #   Call is of kind, exempt kind, type no template names, or no type, in background or
     #       foreground.
     #     Harness runs call of no type as general subagent (C1 of critic of pairing build).
-    for kind in ["builder", "critic", "resolver", "web-fetch", "general-purpose", ""]:
+    for kind in ["builder", "critic", "web-fetch", "general-purpose", ""]:
       for between in [linesAgent(kind), linesForeground(kind, "false", "completed")]:
         let found = blocksHeld(asked & lineSaid(predicted & "\n" & predicted) & wake & between &
           started & called)
@@ -626,7 +624,7 @@ suite "Blocks":
       error = %true
       unnamed = [%"Error: The tool use was rejected.", nil, %*{"status": "error"},
         %*{"agentId": ""}]
-    for kind in ["builder", "critic", "resolver", "web-fetch", ""]:
+    for kind in ["builder", "critic", "web-fetch", ""]:
       for answer in unnamed:
         check retried(answered(kind, error, answer)).len == 0
 
@@ -752,7 +750,7 @@ suite "Blocks":
       labels = ["**Subagent:**", "**subagent:**", "**SUBAGENT:**", "**Subagent**:",
         "**sUbAgEnT**:"]
         ## List forms of label: cases of letters, with colon inside or outside bold.
-      forms = 816
+      forms = 612
         #  Count cases of law: kinds of `KINDS` in four cases.
         #    Each stands in 46 forms of marks after first label, and plain after each of five
         #        labels.
@@ -797,12 +795,11 @@ suite "Blocks":
         "of call, which is no evidence: block stands in earlier turn")]
 
     # Exempt call takes only block of its own kind (C3 of critic of pairing build).
-    #   It never takes block of other exempt kind.
     #   Call of type no template names, or of no type, takes none, though block names no kind.
     #     So reflection quotes none of it.
-    for (prediction, count) in [(predicting("resolver"), 0), (PREDICTION, 2),
-        (predicting("critic"), 2)]:
-      check blocksHeld(review & lineSaid(prediction) & wake & linesAgent("resolver") & ran &
+    for (prediction, count) in [(predicting("critic"), 0), (PREDICTION, 2),
+        (predicting("reviewer"), 2)]:
+      check blocksHeld(review & lineSaid(prediction) & wake & linesAgent("critic") & ran &
         checked & lineSaid(REFLECTION)).len == count
 
     # Exempt call looks back over turns any call does.
@@ -997,7 +994,7 @@ suite "Blocks":
     #     Its rows reached no log.
     for kind in ["reviewer", "researcher", "surveyor", "driver"]:
       let
-        kinds = [kind, "critic", "resolver"]
+        kinds = [kind, "critic"]
         asked = lineUser("Do the work.", "human") & lineSaid(predicting(kind)) &
           lineUser("<task-notification>timer</task-notification>", "task-notification")
         started = asked & linesAgent(kind) & lineSaid("Started.")
@@ -1013,13 +1010,13 @@ suite "Blocks":
         check blocksHeld(shape & read, kinds) == @[refusal]
         check blocksHeld(shape & reflected, kinds).len == 0
 
-    # Builder, investigator and measurer reflect after their critic, and resolver takes answer.
+    # Builder, investigator and measurer reflect after their critic.
     #   So hand-back of each, or of type outside kinds, asks for none.
     let taken = lineUser("Build the check.", "human") & lineSaid(PREDICTION) &
       lineUser("<task-notification>timer</task-notification>", "task-notification") &
       linesAgent("builder") & lineSaid("Started.")
-    const others = ["builder", "investigator", "measurer", "critic", "resolver"]
-    for kind in ["builder", "investigator", "measurer", "resolver", "general-purpose", "web-fetch"]:
+    const others = ["builder", "investigator", "measurer", "critic"]
+    for kind in ["builder", "investigator", "measurer", "general-purpose", "web-fetch"]:
       check blocksHeld(taken & lineHandback(kind, "a" & kind) & lineSaid("Read.")).len == 0
       check blocksHeld(taken & lineQueued(kind, "a" & kind) & lineSaid("Read.")).len == 0
       # Result of call in foreground of such kind is no report either, as review of #1148 found
@@ -1037,7 +1034,7 @@ suite "Blocks":
     #   Ruling 6974524232 asks for it before any sign-off or working line.
     const
       signed = "## Sign-off\n\n**Role:** curator, at `main`\n"
-      working = "**Working:** the resolver runs next.\n"
+      working = "**Working:** the reviewer runs next.\n"
     let
       taken = lineUser("Build the check.", "human") & lineSaid(PREDICTION) &
         lineUser("<task-notification>timer</task-notification>", "task-notification") &

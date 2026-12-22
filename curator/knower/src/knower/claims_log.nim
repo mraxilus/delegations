@@ -145,7 +145,7 @@ type  #  TODO: Document.
   Marker* {.pure.} = enum  ## Define who marked state, in order of enum `Marker` of `claims.proto`.
     Unspecified  ## Mark that no marker is named; line writes delegate, as each row of `stop` is.
     Delegate  ## Mark delegate as marker, in table of its reflection.
-    Resolver  ## Mark resolver as marker, in table of its report.
+    Resolver  ## Mark resolver as marker of earlier row; none runs since `D1 a` of #1549.
 
   Number* = object  ## Define number claim: its percentiles, value its result gives, and its unit.
     low*: float  ## Hold lowest percentile: 5th at confidence 0.9, 10th at 0.8.
