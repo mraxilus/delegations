@@ -13,8 +13,7 @@
 ##   Files come from store of repository, which `koch fetch-assets` serves and checks.
 ##     Folder that `TSICREPU_ASSETS` names serves them instead, by same names.
 ##       So machine with no network can hear, and model can be tried before store has it.
-##   Recording is WAV, or any of `FORMATS`, which `ffmpeg` turns into WAV (#919D3).
-##     Cost: `ffmpeg` writes 16 bits, so finer sample of other format loses its last bits.
+##   Recording is WAV of plain samples, or any of `FORMATS`, which `ffmpeg` turns into it (#919D3).
 ##   Driver imports no package, since `koch list-packages` runs it before Atlas restores any.
 ##   Cost: driver runs from project directory, since every path here is relative to it.
 
@@ -46,6 +45,7 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     ## List formats that `ffmpeg` may read, by its names, each of which holds its audio in one file.
     ##   Playlist and manifest stay out, since `ffmpeg` opens each address that they name.
     ##     Its own list of protocols does not stop that: DASH manifest reached network past it.
+  CODINGS_PLAIN = ["\x01\0", "\x03\0"]  ## List codings that library reads: whole and floating.
   SYSTEM = [
     ("ffmpeg", "turns recording of any other format into WAV"),
     ("gzip", "`tar` reads archive of library through it"),
@@ -84,22 +84,28 @@ proc findFiles(): seq[string] =
 proc findWave*(file, path: string): Option[string] =
   ## Give path of WAV file with audio of `file`: itself, or `path`, which `ffmpeg` writes.
   ##   None on failure, which leaves nothing at `path`.
+  ##   WAV of coding that library does not read goes through `ffmpeg` too.
   if not file.fileExists:
     stderr.writeLine "Recording should stand at `" & file & "`."
     return
   var
-    head: array[12, char]
+    head: array[22, char]
     source: File
   if not source.open(file):
     stderr.writeLine "Recording should be readable; got `" & file & "`."
     return
   let count = source.readChars(head)
   source.close
-  if count == head.len and head[0..3] == "RIFF" and head[8..11] == "WAVE": return some(file)
+  if count == head.len and head[0..3] == "RIFF" and head[8..15] == "WAVEfmt " and
+      head[20..21].join in CODINGS_PLAIN:
+    return some(file)
+
+  # Write samples of 32 bits in floating point, which keep all that 24 bits hold.
   createDir(path.parentDir)
   let command = [
     "ffmpeg", "-nostdin", "-v", "error", "-y", "-format_whitelist", FORMATS,
-    "-protocol_whitelist", "file", "-i", "file:" & file, "-map", "0:a:0", "-f", "wav", path,
+    "-protocol_whitelist", "file", "-i", "file:" & file, "-map", "0:a:0", "-c:a", "pcm_f32le",
+    "-f", "wav", path,
   ]
   if execCmd(command.quoteShellCommand) == 0: return some(path)
   removeFile(path)
