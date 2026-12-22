@@ -74,6 +74,22 @@ func heardsLoud(
   recording.heards.filterIt(not it.is_clear or it.sound != Sound.Pause)
 
 
+func heardsHeld(groups: openArray[tuple[sound: Sound, is_glide: bool, count: int]]): seq[Heard] =
+  ## Record sounds, each of which chances show in each of its frames, and hear them.
+  var
+    recording = Recording()
+    state = initRand(0)
+  recording.record(FRAMES_PAUSE, 0, state)
+  for (sound, is_glide, count) in groups:
+    let first = recording.frames.len
+    recording.record(count, HEIGHT, state)
+    for shares in recording.frames.toOpenArray(first, recording.frames.high).mitems:
+      shares.silent = 0.05
+      if is_glide: shares.glide[sound] = 0.95 else: shares.plain[sound] = 0.95
+  recording.record(FRAMES_PAUSE, 0, state)
+  recording.frames.toHeards(recording.wave)
+
+
 func chancesStress(decibels: openArray[float]): seq[Option[Percent]] =
   ## Give chance of stress of each vowel of one group, from its loudness.
   [decibels.mapIt((Sound.A, 0.95, it))].heardsLoud.mapIt(it.stress)
@@ -365,6 +381,50 @@ suite "Internal: Hearing":
       for _ in 1..count: recording.record(Sound.S, 0.95, FRAMES_SOUND, HEIGHT, state)
       recording.record(FRAMES_PAUSE, 0, state)
       check recording.heards.len == sounds
+
+
+  test "Glide after vowel is part of it, however long vowel lasts":
+    for count in [FRAMES_SOUND, 50, 52, 60, 75, 95]:  # Two steps to frame, so 1.9 s at most.
+      checkpoint $count
+      let
+        drawn = [(Sound.C, false, FRAMES_SOUND), (Sound.O, false, count),
+          (Sound.I, true, FRAMES_SOUND)]
+        idle = [(Sound.G, false, FRAMES_SOUND), (Sound.O, false, count),
+          (Sound.U, true, FRAMES_SOUND)]
+      check drawn.heardsHeld.shortened == ["c", "oi", "."]
+      check idle.heardsHeld.shortened == ["g", "o", "."]
+
+
+  test "Sound that is held gives pause where its first second ends, once next one passes":
+    for (count, time) in {90: 1_800, 105: 1_000, 150: 1_000}:  # Two steps to frame.
+      let heards = [(Sound.A, false, count)].heardsHeld
+      checkpoint $heards
+      check heards.shortened == ["a", "."]
+      check abs(int(heards[1].time_start) - int(heards[0].time_start) - time) <= 20
+
+
+  test "Audio that ends inside sound that is held gives it once":
+    for count in [40, 60, 150]:
+      var
+        recording = Recording()
+        state = initRand(0)
+      recording.record(FRAMES_PAUSE, 0, state)
+      recording.record(count, HEIGHT, state)
+      for shares in recording.frames.toOpenArray(FRAMES_PAUSE, recording.frames.high).mitems:
+        shares.silent = 0.05
+        shares.plain[Sound.A] = 0.95
+      check recording.frames.toHeards(recording.wave).shortened == ["a", "."]
+
+
+  test "Vowel has stress beside next one, past each letter of alphabet by its name":
+    # Syllable of each letter holds `y`, which is no neighbour (3.9).
+    #   Speech pauses after them (4.9, rule 6), but recogniser misses some pauses.
+    var speech = @[(Sound.A, 0.95, 6.0)]
+    for sound in SOUNDS_CONSONANT: speech.add [(sound, 0.95, 0.0), (Sound.Y, 0.95, 0.0)]
+    speech.add (Sound.U, 0.95, 0.0)
+    let heards = [speech].heardsLoud
+    check heards.len == speech.len
+    check heards[0].isStressed and heards[^1].stress.isSome and not heards[^1].isStressed
 
 
   test "Quiet between words is heard though recording holds digital silence too":
