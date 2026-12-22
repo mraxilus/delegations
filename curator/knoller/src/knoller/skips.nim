@@ -15,6 +15,7 @@
 ##   TODO inside test that runs names gap run never shows, so it reports.
 ##     TODO giving reason of skip is none.
 ##     Test whose body skips at its own level shows in run as skipped, so it holds no gap.
+##     Placeholder that fixer writes waits for text of comment, so it names no gap (VI.1, VI.4).
 ##   Test under `when` with no other branch leaves run where its condition is false, so it reports.
 ##     `when isMainModule:` names no configuration.
 ##   Ruling `D3 a` of #980 holds these on bare `when`:
@@ -30,12 +31,16 @@
 
 import std/[sequtils, strutils]
 import ./[reports, views]
+from ./declarations {.all.} import TEXT_EMPTY
+from ./stages {.all.} import PLACEHOLDER
 
 
 const  #  TODO: Document.
   CALL_SKIP = "skip()"  ## Name call marking test skipped, which run prints as `[SKIPPED]`.
   WORD_GAP = "TODO"  ## Name gap of coverage, as word of comment.
   PREFIX_PLACEHOLDER = "TODO:"  ## Open name of placeholder test, which gives its reason.
+  PLACEHOLDERS = [TEXT_EMPTY, PLACEHOLDER.strip(chars = {'#', ' '})]
+    ## List text of each comment fixers write where honest text waits.
   HEAD_GENERATED = "quote do:"  ## Spell ending of line whose block is generated code.
   GUARD_MAIN = "isMainModule"  ## Guard entry block, as condition that names no configuration.
   CHARS_NAME = IdentChars + {'\x80' .. '\xFF'}  ## List bytes Nim reads as part of name.
@@ -157,7 +162,8 @@ func checkSkips*(path, source, nimble: string): seq[Report] =
         let
           text = lines[k].comment(views[k])
           marker = text.strip(chars = {'#', ' '}, trailing = false)
-        if k notin reasons and marker.startsWith(WORD_GAP):
+        if k in reasons or marker in PLACEHOLDERS: continue
+        if marker.startsWith(WORD_GAP):
           result.add initReport(
             path,
             k + 1,
