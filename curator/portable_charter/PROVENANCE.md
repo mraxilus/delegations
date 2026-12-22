@@ -6,8 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | e944bbb503ad5941 |
-| Ported  | 218fb0217151ee84 |
+| Rules   | 61bf04b4e69ecd8f |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from a request of the Architect in a review of the charter. The
@@ -55,13 +54,13 @@ marks, the banners, the indent, the idioms, the toolchain and the worked example
 - Cost: a project reads two files and keeps them in step. Where they disagree, the core wins
   until the Architect rules, and the delegate reports it. A style file for another language
   waits for the Architect.
-- The `Ported` row ties the core to the charter (Port of the charter).
+- `koch check` ties the core to the charter (Port of the charter).
 
 **A copy stands alone, so the core and its styles name no source, version, date or commit of this
 repository.** The Architect asked for it, and ruled D14 a to D18 a of
 [the standalone copy (#1228)](https://github.com/mraxilus/delegations/issues/1228). A project can
 lack the network and this repository, so such a name sends its reader where the reader cannot go.
-This record, `README.md` and the `Ported` row hold the provenance instead.
+This record and `README.md` hold the provenance instead.
 
 - Each example of the core and of the styles takes neutral names (D16 a). So no name from a
   project of this repository reaches a copy.
@@ -70,39 +69,39 @@ This record, `README.md` and the `Ported` row hold the provenance instead.
 - Each worked example names the commands of the gate that it passes. This record says where and
   with which tools each one passed (Worked example, Python style, TypeScript style).
 - Rejected: a version line in each file. A copy can do nothing with a version of this repository.
-  The `Ported` row holds the state of the root files that the core distils.
+  `git log` gives the state of the root files at each commit of the core.
 - Rejected: numbers without gaps. Each port would then map each number of the source by hand.
 - Cost: a copy cannot tell which state of this folder it came from. Compare it with each state
   that `README.md`, Status, says how to list.
 
 ## Port of the charter
 
-**The `Ported` row names the stamp of the root files that the core distils, and the audit fails
-it once they move.** The Architect ruled this, as D9 a of
-[#1169](https://github.com/mraxilus/delegations/issues/1169). Only a root curator branch writes a
-root file, and a finding inside a curator project blocks it (`curator/audit/src/scope.nim`). So a
-change of a root file cannot merge before that branch ports it. `CURATOR.md`, duty 1, binds that
-branch, and `README.md`, Follow the charter, gives the steps.
+**A branch that changes a root file that the core distils ports the change, or says that nothing
+ports.** `SOURCES_PORT` in `curator/audit/src/provenance.nim` lists those files: the documents of
+the charter (`CURATOR.md`, duty 1), `AGENTS.md` and `GLOSSARY.md`. `koch check` reads the commits
+of the branch. The commit that changes such a file, or a later one, changes `PORTABLE_CHARTER.md`
+or a style file. Else it closes with the trailer `Port: none` (`curator/audit/PROVENANCE.md`,
+Commits).
 
-The stamp reads each root file that `SOURCES_PORT` in `curator/audit/src/provenance.nim` lists,
-whole: the documents of the charter (`CURATOR.md`, duty 1), `AGENTS.md` and `GLOSSARY.md`. Each of
-them is a source of the core. The documents of the charter say that `PROVENANCE.md` never
-narrates, and `AGENTS.md` alone says it of the whole record. `GLOSSARY.md` alone lists the
-acronyms that a layman knows.
+Only a root curator branch writes a root file, so `CURATOR.md`, duty 1, binds that branch.
+`README.md`, Follow the charter, gives the steps. Each of those files is a source of the core. The
+documents of the charter say that `PROVENANCE.md` never narrates, and `AGENTS.md` alone says it of
+the whole record. `GLOSSARY.md` alone lists the acronyms that a layman knows.
 
 Sections of process count, because the core carries rules from several of them. Its rules of
 commits come from `CONTRIBUTOR.md`, Branch and commits. Its rules of report and decisions come from
 `GUIDE.md`, Output contract. The `Rules` row leaves both sections out (`SECTIONS_PROCESS`).
 
-- The suite `test_audit.nim` of `curator/audit` holds the stamp to each source whole, in order. It
-  also holds that an edit of a section of process, of `AGENTS.md` or of `GLOSSARY.md` gives the
-  finding at the record alone. That finding blocks a root curator branch and a branch of the
-  project, and every other branch holds it.
 - Cost: each change of those files, even of a rule of coordination that the core drops, asks for
-  a read and a new row.
+  a read and one line.
+- Cost: the check holds that a delegate weighed the port, and never that the port is whole.
 - Cost: a rule that the checker holds, and no root file states, reaches the core by reading alone.
-- Rejected: a test of this project that holds the stamp. The planner runs a suite only where code
-  of its project changes (`plan.nim`), so it runs on no branch that changes a root file alone.
+- Rejected: a row of this record that names the stamp of those files, moved by hand. Each two
+  branches that changed a root file conflicted on that row. 22 of 32 moves of the row changed
+  nothing else, counted with `git log -p` on 2026-12-21.
+- Rejected: a test of this project that holds a stamp of those files. The planner runs a suite only
+  where code of its project changes (`plan.nim`), so it runs on no branch that changes a root file
+  alone.
 - Rejected: a commit in the first line of the core, as the link. A port reaches `main` as a squash
   merge, which no branch can name before it lands.
 - Rejected: `CURATOR.md` and `COORDINATOR.md`, which hold rules of coordination alone.

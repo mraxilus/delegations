@@ -24,23 +24,11 @@
 ##   Cost: FNV-1a is change detector, not signature; collision needs adversary, none here.
 ##   CR stripped so Windows autocrlf checkouts stamp identically.
 ##
-##   `Ported` row is optional.
-##     Project distilling root files, as `curator/portable_charter` does, names there stamp of
-##         `SOURCES_PORT` it last ported.
-##     Row that differs from tree is finding (D9 of #1169).
-##     Only root curator writes those files, and finding inside curator project blocks it
-##         (`scope.nim`).
-##     So its change cannot merge before it ports.
-##   Sources are read whole, since distillation carries rules of commits and of sign-off.
-##     Sections of process are included.
-##   Entry file and root glossary join rules documents.
-##     One holds rule that whole record never narrates, other holds acronyms layman knows.
-##   Finding is project's, never propagation, so branch that can port nothing holds it.
-##   Rejected: `koch stamp --write` moving row too. Port is reading, and verb that moves row
-##     unread would pass check without it.
-##   Rejected: test of project holding stamp. Planner runs it only where code of project
-##     changes, never on branch that changes source alone (`plan.nim`).
-##   Cost: each change of source asks for read and new row, even of rule that port drops.
+##   Files that portable charter distils are listed here too (`SOURCES_PORT`).
+##     `commits.nim` asks each commit that changes one to port it, or to say that nothing ports.
+##     Sections of process count, since distillation carries rules of commits and of sign-off.
+##     Entry file and root glossary join rules documents.
+##       One holds rule that whole record never narrates, other holds acronyms layman knows.
 ##
 ##   Review row is only human-written line.
 ##     Check demands presence, never content, because checker cannot know whether human read
@@ -82,10 +70,8 @@ const  #  TODO: Document.
   FIELDS* = ["Harness", "Author", "Date", "Style", "Rules", "Review"]
     ## List header rows every PROVENANCE.md carries.
   SOURCES_PORT* = @RULES & @["AGENTS.md", "GLOSSARY.md"]
-    ## List root files project distilling them reads whole, in digest order.
+    ## List root files that portable charter distils, and that skill `refresh` reads whole.
     ##   Rules documents come first, then entry file and root glossary.
-  PORTED* = "Ported"
-    ## Name optional header row naming stamp of `SOURCES_PORT` project last ported.
   CITATION* = "verified by `"
     ## Spell opening of claim naming test that repeats it; matched without case.
   EXT_NIM* = ".nim"  ## Name extension citation must carry to be read as file rather than command.
@@ -242,19 +228,4 @@ func checkProvenance*(path, source, stamp_expected: string): seq[Finding] =
       expected = some(stamp_expected),
       help = "re-audit project, then set row to stamp expected",
       is_propagation = true,
-    )
-
-
-func checkPorted*(path, source, stamp_expected: string): seq[Finding] =
-  ## Report `Ported` row naming stamp other than that of sources as tree holds them.
-  ##   Record without row passes, since row is project's own choice.
-  let fields = source.fieldsHeader
-  if PORTED in fields and fields[PORTED] != stamp_expected:
-    result.add finding(
-      path,
-      0,
-      Check.PortStale,
-      "Ported stamp stale; got `" & fields[PORTED] & "`.",
-      expected = some(stamp_expected),
-      help = "port change of sources into project, then set row to stamp expected",
     )

@@ -59,8 +59,7 @@ import ./[
 
 
 const  #  TODO: Document.
-  FIELDS_STAMP = ["Rules", PORTED]
-    ## List header rows of record holding stamp, i.e. digest that `koch stamp` or port writes.
+  FIELD_STAMP = "Rules"  ## Name header row of record holding stamp, i.e. what `koch stamp` writes.
   COUNT_DIGITS_STAMP = stamp([""]).len  ## Count digits of stamp, as `stamp` renders one.
   CHARACTERS_STAMP = {'0'..'9', 'a'..'f'}  ## List digits of stamp, lowercase hex as `stamp` writes.
   FILES_CHECKER* = ["koch.nim", "koch.nim.cfg"]  ## List root files driving every project's checks.
@@ -113,7 +112,7 @@ func isStamp(value: string): bool =
 
 
 func isStampAlone*(patch: string): bool =
-  ## Decide whether patch of one record changes stamp rows alone, i.e. `Rules` and `Ported`.
+  ## Decide whether patch of one record changes stamp row alone, i.e. `Rules`.
   ##   Patch is `git diff -U0` output, so each line of hunk is line added or removed.
   ##   Stamp row holds two cells: its field, then its stamp (`isStamp`).
   ##     Row whose value is anything else is code, as prose is.
@@ -127,7 +126,7 @@ func isStampAlone*(patch: string): bool =
     let rows = line[1 .. ^1].rowsTable
     if rows.len != 1 or rows[0].len != 2: return false
     let (field, value) = (rows[0][0], rows[0][1])
-    if field notin FIELDS_STAMP or not value.isStamp: return false
+    if field != FIELD_STAMP or not value.isStamp: return false
     result = true
 
 
