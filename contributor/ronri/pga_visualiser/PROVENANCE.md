@@ -1448,20 +1448,25 @@ page less the engine over seven runs.
 | Page less engine | -2.5 to +4.3 | -0.9 to +0.4 | -2.7 to +1.6 | -1.3 to +0.5 | |
 
 **The loop that the suite samples reads the clock once for 256 products, and takes no sum.** A read
-of the CPU clock of the process is a system call, and it costs about as much as one product. The
-loop around each product is not PGA's either. With an exterior product alone, PGA held 78 to 95% of
-the samples in 20 runs on 2026-12-22, against a bound of 50%.
+of the CPU clock of the process is a system call. Measured on 2026-10-22, on the build of that day,
+it cost about as much as one product. With a read for each product, the share then read 44 to 59%
+in 12 runs.
 
-With a sum after each product, PGA held 50 to 66% in 20 runs. So the test failed 1 run in 11 on
-`main` (repository issue 1595). A sum alone held 33 to 53% in 5 runs. Expected, 70%: the sum is
-cheap beside the loop around it.
+The loop around each product is not PGA's either. With an exterior product alone, PGA held 78 to
+95% of the samples in 35 runs on 2026-12-22, against a bound of 50%. Those runs used the desktop
+debug build of `test_4d`, in one container.
+
+Rejected: a sum after each product, which held PGA at 50 to 77% in 35 runs, close to the bound. A
+sum alone held 33 to 53% in 5 runs. Expected, 70%: the sum is cheap beside the loop around it.
 
 *Checked.* Verified by `suites.nim`: the rule names the owner of names from the built page and of
 desktop paths. It names a stack by its innermost owned frame, and the ring pools 20 s. On Linux, the
-sampler counts a loop of products as PGA's, at 78 to 95% of about 100 samples. Verified by driven
-check: the page from a file says why once, and the served page agrees with the engine on each side.
-Verified on 2026-10-06, at `295bafc`, by `xvfb-run -a binaries/pga_visualiser --hidden --novsync
---timings --frames:300 --demo:5038`: the desktop figures above.
+sampler counts a loop of products as PGA's, at 78 to 95% of about 100 samples. The test passed 100
+runs of 100 on 2026-12-22.
+
+Verified by driven check: the page from a file says why once, and the served page agrees with the
+engine on each side. Verified on 2026-10-06, at `295bafc`, by `xvfb-run -a binaries/pga_visualiser
+--hidden --novsync --timings --frames:300 --demo:5038`: the desktop figures above.
 
 ## Values crossing the boundary
 
@@ -5332,5 +5337,7 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - Does a vendor driver of the desktop read the core prelude? It defines the keywords `attribute` and
   `varying`, and the names `gl_FragColor` and `gl_FragDepthEXT`, as macros. Only Mesa 25.2.8 read
   it (Shader sources).
+- What lowered the share of the loop with a sum, from 82 to 94% on 2026-10-22 to 50 to 77% now?
+  Unknown. A cheaper product, from Nim 2.4.4 or the cuts of copies, can explain it (PGA share).
 
 [replications]: https://gitlab.com/mraxilus/replications
