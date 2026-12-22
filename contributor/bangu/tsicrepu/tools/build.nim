@@ -1,0 +1,105 @@
+## Answer every verb of this project: `nim r tools/build.nim <command>`, from project directory.
+##
+##   |---------------|----------------------------------------------------------------------|
+##   | Command       | Effect                                                               |
+##   |---------------|----------------------------------------------------------------------|
+##   | listen <file> | fetch model and library, unpack library under `build/recogniser/`,   |
+##   |               | and print syllables of one WAV file in NIF, with their text on       |
+##   |               | error stream (`app/listen.nim`)                                      |
+##   | system        | print packages verbs need, one per line                              |
+##   |---------------|----------------------------------------------------------------------|
+##   Exit: 0 done, 1 command failed, 2 usage error.
+##
+##   Files come from store of repository, which `koch fetch-assets` serves and checks.
+##     Folder that `TSICREPU_ASSETS` names serves them instead, by same names.
+##       So machine with no network can hear, and model can be tried before store has it.
+##   Driver imports no package, since `koch list-packages` runs it before Atlas restores any.
+##   Cost: driver runs from project directory, since every path here is relative to it.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[os, osproc, strutils]
+
+
+const  #  Fix usage, files that recogniser needs, and packages of verbs.
+  USAGE = "Usage: nim r tools/build.nim <listen <file.wav>|system>\n"
+    ## Hold text printed on usage error.
+  PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
+  VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
+  DIRECTORY_RECOGNISER = "build" / "recogniser"  ## Name folder where library is unpacked.
+  VERSION_LIBRARY = "1.32.0"  ## Fix release of ONNX Runtime.
+  NAME_LIBRARY = "onnxruntime-linux-x64-" & VERSION_LIBRARY  ## Name folder inside archive.
+  FILES = [
+    NAME_LIBRARY & ".tgz",
+    "zipa-small-crctc-500k.fp16.onnx",
+    "zipa-small-crctc-500k.tokens.txt",
+  ]
+    ## List archive of library, model, and list of its symbols, as store names them.
+  SYSTEM = [
+    ("tar", "unpacks library that runs model"),
+    ("gzip", "`tar` reads archive of library through it"),
+  ]
+    ## Hold packages verbs need, each with reason (Article II.8); `system` prints names alone.
+
+
+proc findFiles(): seq[string] =
+  ## Give path of each of `FILES`, from folder caller names, else from store; empty where neither.
+  let folder = getEnv(VARIABLE_ASSETS)
+  if folder.len > 0:
+    for file in FILES:
+      if not fileExists(folder / file):
+        stderr.writeLine "Folder of `" & VARIABLE_ASSETS & "` should hold `" & file & "`; got `" &
+            folder & "`."
+        return @[]
+      result.add folder / file
+    return
+  let (output, code) = execCmdEx(
+    "nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) & " fetch-assets " &
+      FILES.quoteShellCommand
+  )
+  if code != 0:
+    stderr.writeLine "Store should serve each file; got exit `" & $code & "`: `" & output.strip &
+        "`."
+    return @[]
+  result = output.strip.splitLines[^FILES.len..^1]
+
+
+proc listen(file: string): int =
+  ## Run listener on one WAV file; exit code of it.
+  let paths = findFiles()
+  if paths.len == 0: return 1
+  let library = DIRECTORY_RECOGNISER / NAME_LIBRARY / "lib" / ("libonnxruntime.so." &
+    VERSION_LIBRARY)
+  if not library.fileExists:
+    createDir(DIRECTORY_RECOGNISER)
+    let code = execCmd(
+      "tar -xzf " & quoteShell(paths[0]) & " -C " & quoteShell(DIRECTORY_RECOGNISER)
+    )
+    if code != 0: return code
+  execCmd("nim r --hints:off -d:release app/listen.nim " &
+    [library.absolutePath, paths[1], paths[2], file].quoteShellCommand)
+
+
+proc main(): int =
+  ## Dispatch command named as first argument.
+  if paramCount() == 0:
+    stderr.write USAGE
+    return 2
+  case paramStr(1)
+  of "listen":
+    if paramCount() == 2: return listen(paramStr(2))
+    stderr.write USAGE
+    2
+  of "system":
+    for (name, _) in SYSTEM: echo name
+    0
+  else:
+    stderr.write USAGE
+    2
+
+
+when isMainModule:
+  quit main()
