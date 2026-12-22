@@ -11,8 +11,8 @@ cannot see. Its first case is the word `ri`, which repeats an earlier sumti, tha
 argument of a sentence. The project finds which one.
 
 The project also repairs what the parser marks as wrong
-([#918](https://github.com/mraxilus/delegations/issues/918)). Today it lists the repairs of each
-wrong sentence, and does not choose between them yet.
+([#918](https://github.com/mraxilus/delegations/issues/918)). Code lists the repairs of each wrong
+sentence, and a large language model (LLM) then picks one by the sentences around it.
 
 ## What `ri` repeats
 
@@ -80,8 +80,59 @@ mi nelci le do mlatu
 - An error of the whole text can stay hidden while another sentence has one. So call `faults` again
   on the text after each repair.
 
-A large language model will choose one repair by the text around it, as the Architect ruled on #918.
-That part is not started.
+## The pick of a model
+
+`question` writes what a model needs to pick one repair, and `pick` checks its answer. Any model
+that answers a question in JSON can stand between them:
+
+```text
+$ nim r --hints:off --path:src --eval:'import std/[options, strutils], ricysoho, rickuhi
+let text = "mi klama le zarci .i mi klma"
+let fault = text.faults(text.readTextMarked.toNif)[0]
+echo text.question(fault).split("\n\n")[^1]
+let pick = text.pick(fault, """{"repair": 2, "word": "cadzu"}""")
+echo text.mend(pick.get.repair, pick.get.word)' | fold --spaces --width=96
+Before: mi klama le zarci
+Broken: i mi klma
+Repairs:
+1. Take `klma` out of `i mi klma`.
+2. Put one word of BAI BU BY CAI CAhA COI CUhE DAhO DOI FA FAhA FUhE FUhO GOhA I KI KOhA LU PU
+TAhE TO UI VA VAU VEhA VIhA Y ZAhO ZEhA ZI ZOhU BRIVLA in place of `klma` in `i mi klma`.
+
+mi klama le zarci .i mi cadzu
+```
+
+- The question holds the broken sentence, the sentence on each side of it, and the repairs. No other
+  part of the text goes into it.
+- `pick` takes the number of a repair and the new word. It gives nothing where the word has another
+  class, or where that sentence still does not read.
+
+`rickuhi/service` asks a model of a service on the internet. The question leaves the machine then,
+so ask only about text that may leave it:
+
+```nim
+import std/[options, os, strutils]
+
+import ricysoho
+
+import rickuhi, rickuhi/service
+
+let
+  text = "mi klama le zarci .i mi klma"
+  models = getEnv("RICKUHI_MODELS").split(',')
+  key = Key(getEnv("RICKUHI_KEY"))
+for fault in text.faults(text.readTextMarked.toNif):
+  let
+    reply = text.question(fault).ask(SCHEMA, models[0], key, models[1..^1])
+    pick = text.pick(fault, reply.text)
+  if pick.isSome: echo text.mend(pick.get.repair, pick.get.word)
+```
+
+- The service bills each question to the owner of the key.
+- The caller names each model, since the names change with each release of the service. The first
+  one answers. Each other one takes over where the one before it refuses, as `PROVENANCE.md`
+  explains.
+- The build option `-d:rickuhi.effort=medium` lets the model think longer.
 
 ## Authority
 
@@ -108,5 +159,5 @@ This project publishes no page.
 ## Status
 
 The search for the sumti that each `ri` repeats works, on a text that breaks a rule too. The search
-for repairs of one word works, and nothing chooses between them yet. Nothing here has been read line
-by line by a human.
+for repairs of one word works, and so does the pick of a model. No program or page uses them yet.
+Nothing here has been read line by line by a human.
