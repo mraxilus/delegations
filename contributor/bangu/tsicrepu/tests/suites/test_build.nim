@@ -8,10 +8,10 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, options, os, osproc, sequtils, strutils, tempfiles, unittest]
+import std/[math, monotimes, options, os, osproc, sequtils, strutils, tempfiles, times, unittest]
 
 import ../../src/tsicrepu
-from ../../tools/build import findWave
+from ../../tools/build import commandAudio, findWave
 
 
 const  #  Fix recording that each test turns into other formats.
@@ -122,3 +122,27 @@ suite "Internal: Driver":
       check not heard.fileExists
     check findWave(directory / "missing.ogg", heard).isNone
     check directory.findWave(heard).isNone
+
+
+  test "Recording is played at its own pace, as live samples":
+    if findExe("ffmpeg") == "": skip()  # Nothing else here plays recording.
+    else:
+      check plain.convert(directory / "tone.ogg")
+      let
+        start = getMonoTime()
+        (output, code) = execCmdEx(some(directory / "tone.ogg").commandAudio)
+        wave = Wave(samples: output.toSamples)
+      check code == 0
+      check abs(wave.samples.len - RATE) < RATE div 20  # Recording lasts one second.
+      check abs(wave.loudness - tone.loudness) < 1
+      check inMilliseconds(getMonoTime() - start) > 300  # Speed is what this holds.
+
+
+  test "Recording that names other files, or none, gives no live samples":
+    if findExe("ffmpeg") == "": skip()  # Nothing else here plays recording.
+    else:
+      check plain.convert(directory / "talk.mpd", "-c:a", "aac", "-f", "dash")
+      copyFile(directory / "talk.mpd", directory / "talk.ogg")
+      for name in ["talk.mpd", "talk.ogg", "missing.ogg"]:
+        checkpoint name
+        check execCmdEx(some(directory / name).commandAudio & " 2>/dev/null").exitCode != 0
