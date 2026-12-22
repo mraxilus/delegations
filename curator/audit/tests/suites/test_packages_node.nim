@@ -239,6 +239,17 @@ suite "Static check":
         inc count
     check count == FORMS_IMPORT.len * (SPECIFIERS_PASSING.len + SPECIFIERS_REFUSED.len)
 
+  test "module of engine passes in folder of mods alone, and mod imports no other package":
+    # Domain: module and its test kit, in mod, in project and in folder whose name opens so.
+    for specifier in ["claude-code", "claude-code/testing"]:
+      let text = "import type { On } from '" & specifier & "'\n"
+      check checkScript(DIRECTORY_MODS & "m/hooks/register.ts", text).len == 0
+      for path in [PATH_SCRIPT, ".claude/mods.ts", "x/" & DIRECTORY_MODS & "register.ts"]:
+        check checkScript(path, text).mapIt(it.rule) == @["koch.listed-package"]
+    for specifier in ["claude-codes", "lodash"]:
+      let text = "import '" & specifier & "'\n"
+      check checkScript(DIRECTORY_MODS & "m/hooks/register.ts", text).len == 1
+
   test "import in code after comment, regular expression or into template reads at its line":
     # Case: review of #1069; each form passed.
     #   Causes:

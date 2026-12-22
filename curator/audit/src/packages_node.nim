@@ -107,6 +107,10 @@ const  #  TODO: Document.
   ]
     ## List packages script may take, each with what base JavaScript cannot do in its place.
     ##   List grows through process-change issue (CONTRIBUTOR.md, TypeScript and Node).
+  DIRECTORY_MODS* = ".claude/mods/"  ## Name folder of mods of Claude Code, from root.
+  MODULE_ENGINE = "claude-code"
+    ## Name module that Claude Code gives each mod, for its types and its test kit.
+    ##   Engine holds it, so no manifest names it, and script outside `DIRECTORY_MODS` finds none.
   FIELDS_RUNTIME = ["dependencies", "optionalDependencies", "peerDependencies"]
     ## List fields of manifest naming packages that ship with page or tool.
   FIELD_DEV = "devDependencies"  ## Name field of manifest naming tools of build.
@@ -335,10 +339,12 @@ func specifiersScript*(text: string): seq[tuple[line: int, specifier: string]] =
 
 func checkScript*(path, text: string): seq[Finding] =
   ## Report each import of package off `PACKAGES_ALLOWED` at its line; path and built-in pass.
+  ##   Mod of Claude Code imports module of engine too.
   for (line, specifier) in text.specifiersScript:
     if specifier.isPath or specifier.startsWith(PREFIX_BUILTIN): continue
     let name = specifier.namePackage
     if name.isAllowed: continue
+    if name == MODULE_ENGINE and path.startsWith(DIRECTORY_MODS): continue
     result.add finding(
       path,
       line,
