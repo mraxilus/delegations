@@ -278,6 +278,22 @@ suite "Internal: Hearing":
       check heards[2].stress == even and heards[4].stress == even
 
 
+  test "Unclear glottal stop parts no vowels, as only clear one is pause":
+    var
+      recording = Recording()
+      state = initRand(0)
+    recording.record(FRAMES_PAUSE, 0, state)
+    recording.record(Sound.A, 0.95, FRAMES_SOUND, HEIGHT, state)
+    let first = recording.frames.len
+    recording.record(Sound.Pause, 0.35, FRAMES_SOUND, HEIGHT, state)
+    for sound in [Sound.A, Sound.E]: recording.frames[first].plain[sound] = 0.3
+    recording.record(Sound.A, 0.95, FRAMES_SOUND, HEIGHT, state)
+    recording.record(FRAMES_PAUSE, 0, state)
+    let heards = recording.frames.toHeards(recording.wave)
+    check heards.mapIt(it.is_clear) == @[true, false, true]
+    check heards.allIt(it.stress.isSome)
+
+
   test "Quiet makes pause from 150 ms on, and frame that is mostly silence holds no sound":
     for (count, letters) in {6: "aa", 9: "a.a"}:  # Two steps to frame.
       var
