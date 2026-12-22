@@ -64,21 +64,29 @@ proc findFiles(): seq[string] =
     stderr.writeLine "Store should serve each file; got exit `" & $code & "`: `" & output.strip &
         "`."
     return @[]
-  result = output.strip.splitLines[^FILES.len..^1]
+  # Driver may say more beside paths, so only lines that name files count.
+  for line in output.splitLines:
+    if line.fileExists: result.add line
+  if result.len != FILES.len:
+    stderr.writeLine "Store should print path of each file; got `" & output.strip & "`."
+    return @[]
 
 
 proc listen(file: string): int =
-  ## Run listener on one WAV file; exit code of it.
+  ## Run listener on one WAV file, and give its exit code.
   let paths = findFiles()
   if paths.len == 0: return 1
-  let library = DIRECTORY_RECOGNISER / NAME_LIBRARY / "lib" / ("libonnxruntime.so." &
-    VERSION_LIBRARY)
-  if not library.fileExists:
-    createDir(DIRECTORY_RECOGNISER)
-    let code = execCmd(
-      "tar -xzf " & quoteShell(paths[0]) & " -C " & quoteShell(DIRECTORY_RECOGNISER)
-    )
-    if code != 0: return code
+
+  # Unpack library beside its place, then move it, so stopped run leaves no part of it there.
+  let directory = DIRECTORY_RECOGNISER / NAME_LIBRARY
+  if not directory.dirExists:
+    let part = DIRECTORY_RECOGNISER / "part"
+    removeDir(part)
+    createDir(part)
+    if execCmd("tar -xzf " & quoteShell(paths[0]) & " -C " & quoteShell(part)) != 0: return 1
+    moveDir(part / NAME_LIBRARY, directory)
+    removeDir(part)
+  let library = directory / "lib" / ("libonnxruntime.so." & VERSION_LIBRARY)
   execCmd("nim r --hints:off -d:release app/listen.nim " &
     [library.absolutePath, paths[1], paths[2], file].quoteShellCommand)
 
