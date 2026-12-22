@@ -398,6 +398,16 @@ suite "Internal: Laws of Count":
         check whole == head & tail  # 7.13, 19.3, 19.13
 
 
+  test "Each no'i after cancel gives ri what text with no cancel gives":
+    # Sentence between holds no sumti that `ri` counts, so `ri` after it reaches back past cancel.
+    for _ in 1 .. TEXTS_RANDOM:
+      let
+        (before, after) = (textRandom(), textRandom())
+        resumed = (before & " ni'o ni'o mi cu viska mi vau no'i no'i " & after).referencesText
+        uncancelled = (before & " .i   .i   mi cu viska mi vau .i   .i   " & after).referencesText
+      check resumed == uncancelled  # 19.3
+
+
   test "Parts of live text give what whole text gives":
     for _ in 1 .. TEXTS_RANDOM:
       let text = textRandom()
