@@ -5256,8 +5256,8 @@ that the runner carries that library. Assumed: nothing about the suite itself.
   each late frame on a read of the canvas by the host, and repository issue 1562 queues the next
   reading (Claude host).
 - Does a long animation frame name a script of the runtime of the host? Unknown (Diagnostics).
-- What held the 29.0 ms of script in the frame of 55.9 ms: the reads of the host, the pick, or the
-  end of a construction? Expected, 70%: the reads of the host (Diagnostics).
+- What held the 29.0 ms of script in the frame of 55.9 ms? The reads of the host, the pick and the
+  end of a construction can each hold it. Expected, 70%: the reads of the host (Diagnostics).
 - What held the rest of the frame of 155.6 ms, which two reads of the host do not explain? Unknown
   (Diagnostics).
 - Which row of the page held the 12.6 ms outside `build` in the frame of 48.0 ms? Unknown
