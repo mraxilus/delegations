@@ -11,6 +11,8 @@
 ##   | live <file>   | print syllables of recording so, played at its own pace              |
 ##   | pack          | build archive of recordings that test hearing, for release that      |
 ##   |               | serves them (`tools/recordings.nim`)                                 |
+##   | measure       | hear archive of recordings through model, and hold how many sounds   |
+##   |               | come out right (`tests/measured/hear_recordings.nim`)                  |
 ##   | system        | print packages verbs need, one per line                              |
 ##   |---------------|----------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
@@ -33,7 +35,7 @@ import ./recordings
 
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
-  USAGE = "Usage: nim r tools/build.nim <listen <file>|live [<file>]|pack|system>\n"
+  USAGE = "Usage: nim r tools/build.nim <listen <file>|live [<file>]|pack|measure|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
@@ -41,6 +43,8 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
   DIRECTORY_RECOGNISER = "build" / "recogniser"  ## Name folder where library is unpacked.
   VERSION_LIBRARY = "1.32.0"  ## Fix release of ONNX Runtime.
   NAME_LIBRARY = "onnxruntime-linux-x64-" & VERSION_LIBRARY  ## Name folder inside archive.
+  DIRECTORY_MEASURED = "build" / "measured"  ## Name folder where `measure` unpacks recordings.
+  ARCHIVE_RECORDINGS = NAME_RECORDINGS & ".tar"  ## Name archive of recordings, as store does.
   FILES = [
     NAME_LIBRARY & ".tgz",
     "zipa-small-crctc-500k.fp16.onnx",
@@ -65,17 +69,17 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     ("curl", "fetches each recording that archive takes"),
     ("ffmpeg", "turns recording of any other format into WAV, and hears microphone"),
     ("gzip", "`tar` reads archive of library through it"),
-    ("tar", "unpacks library that runs model, and writes archive of recordings"),
+    ("tar", "unpacks library that runs model and recordings, and writes archive of these"),
     ("util-linux", "`setsid` gives test of live listening session that it may interrupt"),
   ]
     ## Hold packages verbs need, each with reason (Article II.8); `system` prints names alone.
 
 
-proc findFiles(): seq[string] =
-  ## Give path of each of `FILES`, from folder caller names, else from store; empty where neither.
+proc findFiles(files: openArray[string]): seq[string] =
+  ## Give path of each file, from folder caller names, else from store; empty where neither.
   let folder = getEnv(VARIABLE_ASSETS)
   if folder.len > 0:
-    for file in FILES:
+    for file in files:
       if not fileExists(folder / file):
         stderr.writeLine "Folder of `" & VARIABLE_ASSETS & "` should hold `" & file & "`; got `" &
             folder & "`."
@@ -84,7 +88,7 @@ proc findFiles(): seq[string] =
     return
   let (output, code) = execCmdEx(
     "nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) & " fetch-assets " &
-    FILES.quoteShellCommand
+    files.quoteShellCommand
   )
   if code != 0:
     stderr.writeLine "Store should serve each file; got exit `" & $code & "`: `" & output.strip &
@@ -93,7 +97,7 @@ proc findFiles(): seq[string] =
   # Driver may say more beside paths, so only lines that name files count.
   for line in output.splitLines:
     if line.fileExists: result.add line
-  if result.len != FILES.len:
+  if result.len != files.len:
     stderr.writeLine "Store should print path of each file; got `" & output.strip & "`."
     return @[]
 
@@ -127,7 +131,7 @@ proc findWave*(file, path: string): Option[string] =
 
 proc findRecogniser(): seq[string] =
   ## Give path of library, of model and of list of its symbols; empty on failure.
-  let paths = findFiles()
+  let paths = findFiles(FILES)
   if paths.len == 0: return
 
   # Unpack library beside its place, then move it, so stopped run leaves no part of it there.
@@ -193,6 +197,25 @@ proc live(file: Option[string]): int =
   execCmd(commandLive(file.commandAudio, (@[PATH_LIVE] & recogniser).quoteShellCommand))
 
 
+proc measure(): int =
+  ## Measure how well model hears each recording of archive, and give exit code of what failed.
+  ##   Recordings are unpacked and turned into WAV on each run, so none is older than its archive.
+  let recogniser = findRecogniser()
+  if recogniser.len == 0: return 1
+  let archives = findFiles([ARCHIVE_RECORDINGS])
+  if archives.len == 0: return 1
+  removeDir(DIRECTORY_MEASURED)
+  createDir(DIRECTORY_MEASURED)
+  let command = ["tar", "-xf", archives[0], "-C", DIRECTORY_MEASURED]
+  if execCmd(command.quoteShellCommand) != 0: return 1
+  let directory = DIRECTORY_MEASURED / NAME_RECORDINGS
+  for recording in RECORDINGS:
+    let path = directory / recording.file
+    if path.findWave(path & ".wav").isNone: return 1
+  execCmd("nim r --hints:off -d:release tests/measured/hear_recordings.nim " &
+    (recogniser & directory).quoteShellCommand)
+
+
 proc main(): int =
   ## Dispatch command named as first argument.
   if paramCount() == 0:
@@ -210,6 +233,10 @@ proc main(): int =
     2
   of "pack":
     if paramCount() == 1: return pack()
+    stderr.write USAGE
+    2
+  of "measure":
+    if paramCount() == 1: return measure()
     stderr.write USAGE
     2
   of "system":

@@ -1,4 +1,5 @@
 ## Hold that recogniser which cannot open says why, on machine with neither library nor model.
+##   Real model hears recorded speech in `tests/measured/hear_recordings.nim`.
 
 {.experimental: "strictFuncs".}
 
@@ -49,8 +50,3 @@ suite "Internal: Recogniser":
     for count in [0, 80, STEP, WINDOW, 1_000]:
       let spectrum = Wave(samples: newSeq[float32](count)).toSpectrum
       check Recogniser().hear(spectrum).len == 0  # Asks nothing of model, which is not open.
-
-
-  test "Real model hears recorded speech":
-    # Skipped: store lacks speech until #1588, as #919D2 names it (`PROVENANCE.md`, Recogniser).
-    skip()
