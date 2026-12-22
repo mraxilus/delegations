@@ -8,13 +8,13 @@
 ##     Archive row is file, whole address and digest (`ARCHIVES`).
 ##       It maps no codepoints, and its project unpacks it under `build/`.
 ##       Its name carries version, since each release keeps one upstream file name.
-##       Model that project reads as it stands takes this row too.
+##       Model takes this row too: project reads it as it stands, and its name carries checkpoint.
 ##     First three columns are what any such file needs.
 ##     Asset wanting field neither row holds, as variant set, makes third shape.
 ##       Said here so next reader does not assume either shape answers it.
-##   Archive is tool.
+##   Archive is tool or library.
 ##     Headless shell of Chrome for Testing that `drive` of ricyso'o runs is one (repository
-##         issue 864).
+##         issue 864), and ONNX Runtime that runs model of tsicrepu is other (issue 1581).
 ##     Its trust is store's: digest pinned here, bytes checked on fetch.
 ##     Nim tarball differs, since its digest comes from upstream at fetch time (below).
 ##
@@ -260,6 +260,7 @@ const  #  TODO: Document.
     ##   Address is whole address archive is fetched from, and digest is of its bytes. Archive
     ##   maps no codepoints, so it takes no font face row, and no check of font faces reads it.
     ##   Name carries version, since each release keeps one upstream file name.
+    ##     Model takes name of its checkpoint, and its address alone carries commit.
     ##   Address is whole for that reason, where font face row appends its name to prefix.
     ##   Project unpacks archive, so store holds its bytes alone, keyed by digest as every
     ##   asset is. Suite fetches none, so its digest is held at first fetch, which refuses bytes
