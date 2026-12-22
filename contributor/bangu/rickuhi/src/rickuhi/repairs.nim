@@ -172,18 +172,23 @@ func writtenAt(text: string, at: int): Slice[int] =
   while result.b < text.high and text[result.b+1] notin Whitespace: inc result.b
 
 
-func places(text: string, sentence: Sentence): seq[Slice[int]] =
-  ## Bound each word that writer wrote, so sign that stands for several words is one place.
-  ##   Leaf can hold words on each side of unread word, as `zo klma do` does, so order is of bytes.
-  var spans: seq[Slice[int]]
-  for leaf in sentence:
-    for word in leaf.words:
-      spans.add(
-        if word.start < word.finish: word.start ..< word.finish else: text.writtenAt(word.start)
-      )
-  for span in spans.sortedByIt((it.a, it.b)):
+func merged(text: string, spans: openArray[Slice[int]]): seq[Slice[int]] =
+  ## Put words in order of bytes, so sign that stands for several words is one place.
+  let written = spans.mapIt(if it.len > 0: it else: text.writtenAt(it.a))
+  for span in written.sortedByIt((it.a, it.b)):
     if result.len > 0 and span.a <= result[^1].b: result[^1].b = max(result[^1].b, span.b)
     else: result.add span
+
+
+func places(text: string, sentence: Sentence): seq[Slice[int]] =
+  ## Bound each word of sentence that writer wrote.
+  ##   Leaf can hold words on each side of unread word, as `zo klma do` does, so order is of bytes.
+  text.merged(sentence.mapIt(it.words).concat.mapIt(it.start..<it.finish))
+
+
+func words*(text: string): seq[Slice[int]] =
+  ## Bound each word that writer wrote, erased ones among them; `picks` reaches it.
+  text.merged(text.readTextMarked.occurrences.mapIt(it.start..<it.finish))
 
 
 func span(places: openArray[Slice[int]]): Slice[int] = places[0].a .. places[^1].b
@@ -199,8 +204,13 @@ func countTried(sentence: Sentence, places: openArray[Slice[int]]): int =
   places.countIt(it.a < sentence[reading.at].words[^1].finish) + 1
 
 
-func isWhole(text: string, kept: Slice[int]): bool =
-  ## Test whether no sentence with fault reaches into bytes `kept` of text.
+func sentences*(text: string): seq[Slice[int]] =
+  ## Bound each sentence of text; `picks` reaches it.
+  text.readTextMarked.toNif.toSentence.toSentences.mapIt(text.places(it).span)
+
+
+func isWhole*(text: string, kept: Slice[int]): bool =
+  ## Test whether no sentence with fault reaches into bytes `kept` of text; `picks` reaches it.
   let sentences = text.readTextMarked.toNif.toSentence.toSentences
   for sentence in sentences:
     let span = text.places(sentence).span

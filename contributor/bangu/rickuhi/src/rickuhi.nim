@@ -19,4 +19,5 @@ when compileOption("profiler"):
 
 import ./rickuhi/[antecedents, repairs]
 
-export antecedents, repairs
+export antecedents
+export repairs except isWhole, sentences, words
