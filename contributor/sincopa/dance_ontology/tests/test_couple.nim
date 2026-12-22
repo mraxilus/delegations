@@ -29,8 +29,16 @@ from std/importutils import privateAccess
 privateAccess(Equations)
 privateAccess(Band)
 
-type  #  Define hold with name to report it by.
+type  #  Define hold with name to report it by, and what is seen in video.
   Named = tuple[name: string, hold: Hold]
+
+  Look {.pure.} = enum  ## Define where hand is seen about one dancer.
+    Before, Behind, Over, Low
+
+  Seen = tuple[time: float, arm: Arm, who: Dancer, look: Look]
+
+  Whirl = tuple[time_from, time_to: float, links: set[Side]]
+    ## Define turn of video, and which hands of lead are seen to hold all through it.
 
 const  #  List holds, and count samples with floor of each.
   HOLDS: array[6, Named] = [
@@ -53,6 +61,33 @@ const  #  List holds, and count samples with floor of each.
   WEIGHED_MOST = 13_000
     ## Bound poses weighed for each half turn over head: budget, and it pins no fault.
     ##   Most was 11,795 when set, for cross-name chain that lead turns, which takes three searches.
+  UNREAD_MOST = 0.35  ## Leave no hand unread for longer than this many seconds.
+  WHIRL_LEAST = 3.0 * PI  ## Take dancer who turns so fast, in radians in second, as one in whirl.
+  WHIRL_SLACK = 0.1  ## Let whirl start or end so many seconds from where it is listed.
+
+const  #  List what is seen in video, read frame by frame and apart from score.
+  WHIRLS: array[8, Whirl] = [
+    (5.65, 6.55, {Side.Left, Side.Right}), (6.67, 7.0, {Side.Left}), (8.25, 9.2, {Side.Left}),
+    (10.68, 10.9, {Side.Right}), (10.98, 11.32, {Side.Left, Side.Right}),
+    (11.4, 11.55, {Side.Left}), (13.5, 14.55, {}), (16.1, 17.0, {Side.Left}),
+  ]
+  SEENS: array[15, Seen] = [
+    (5.55, Arm.FollowRight, Dancer.Follow, Look.Before),
+    (6.35, Arm.FollowLeft, Dancer.Follow, Look.Over),
+    (6.45, Arm.LeadLeft, Dancer.Lead, Look.Before),
+    (7.95, Arm.LeadRight, Dancer.Follow, Look.Behind),
+    (8.6, Arm.LeadLeft, Dancer.Follow, Look.Over),
+    (9.2, Arm.LeadRight, Dancer.Follow, Look.Behind),
+    (10.7, Arm.LeadLeft, Dancer.Lead, Look.Behind),
+    (10.8, Arm.FollowRight, Dancer.Follow, Look.Low),
+    (11.1, Arm.LeadLeft, Dancer.Lead, Look.Behind),
+    (11.1, Arm.FollowRight, Dancer.Lead, Look.Behind),
+    (14.0, Arm.FollowLeft, Dancer.Follow, Look.Over),
+    (14.0, Arm.FollowRight, Dancer.Follow, Look.Over),
+    (14.6, Arm.FollowRight, Dancer.Follow, Look.Behind),
+    (14.8, Arm.LeadRight, Dancer.Follow, Look.Behind),
+    (17.4, Arm.LeadRight, Dancer.Follow, Look.Behind),
+  ]
 
 
 const SCORE = Score(  #  Write dance out: turn, swap of hands, half turn, hand on back, out.
@@ -73,10 +108,9 @@ const SCORE = Score(  #  Write dance out: turn, swap of hands, half turn, hand o
     Held(link: Side.Right, hand: Side.Right, time_from: 2.3, time_to: 6.1),
   ],
   resteds: @[
-    Rested(
-      arm: Arm.LeadLeft, site: initSite(degToRad(140.0), 1.15),
-      time_from: 3.7, time_to: 4.5,
-    ),
+    Rested(arm: Arm.LeadLeft, stops: @[
+      (3.7, initPlace(degToRad(140.0), 1.15)), (4.5, initPlace(degToRad(140.0), 1.15)),
+    ]),
   ],
   lifts: @[
     Lift(link: Side.Left, time: 0.0, height: 1.10),
@@ -460,6 +494,70 @@ suite "Internal: Dance":
         ahead = -wrist.x * sin(heading) + wrist.y * cos(heading)
       checkpoint &"left hand of lead at `{time}` s: `{ahead}` ahead of spine"
       check ahead < -BEHIND
+
+
+  test "every hand of social dance is read at every moment":
+    let score = initScoreSocial()
+    for arm in Arm:
+      var since = 0.0
+      for i in 0..<score.stations.len:
+        let time = float(i) / score.rate
+        var is_read = not score.contact(time).contact.isFree(arm)
+        for kept in score.kepts:
+          if kept.arm == arm and time >= kept.stops[0].time and time <= kept.stops[^1].time:
+            is_read = true
+        if is_read: since = time
+        checkpoint &"`{arm}` is unread from `{TIME_FROM + since:.2f}` to `{TIME_FROM + time:.2f}`"
+        check time - since <= UNREAD_MOST
+
+
+  test "every whirl of social dance holds hands that are seen to hold through it":
+    let score = initScoreSocial()
+    for i in 1..<score.stations.len:
+      let
+        time = TIME_FROM + float(i) / score.rate
+        (last, here) = (score.stations[i-1], score.stations[i])
+        links = score.contact(time - TIME_FROM).contact.hold
+      var is_listed = false
+      for whirl in WHIRLS:
+        if time > whirl.time_from - WHIRL_SLACK and time < whirl.time_to + WHIRL_SLACK:
+          is_listed = true
+        if time < whirl.time_from or time > whirl.time_to: continue
+        for link in Side:
+          checkpoint &"`{link}` hand of lead holds `{links[link]}` at `{time:.2f}`"
+          check links[link].isSome == (link in whirl.links)
+      for who in Dancer:
+        let speed = abs(here.turned[who] + here.axis - last.turned[who] - last.axis) * score.rate
+        checkpoint &"`{who}` whirls at `{time:.2f}`, and `WHIRLS` lists no whirl there"
+        check speed < WHIRL_LEAST or is_listed
+
+
+  test "hands of social dance are played where they are seen: before, behind, over or low":
+    let dance = initScoreSocial().play.bettered
+    for (time, arm, who, look) in SEENS:
+      let i = int(round((time - TIME_FROM) * dance.score.rate))
+      var figure = dance.figure(i)
+      figure.place(dance.guides[i].turned, dance.poses[i])
+      let
+        (share, size) = (float(ord(who)), dance.score.stature[who])
+        spine: Vector = (dance.poses[i][ASIDE] * share, dance.poses[i][APART] * share, 0.0)
+        off = (figure.tip(arm).at - spine) * (1.0 / size)
+        heading = figure.heading(who)
+        ahead = off.y * cos(heading) - off.x * sin(heading)
+      checkpoint &"`{arm}` at `{time}` is `{ahead:.2f}` ahead of `{who}`, and `{off.z:.2f}` up"
+      check(
+        case look
+        of Look.Before: ahead > 0.25
+        of Look.Behind: ahead < -0.08
+        of Look.Over: off.z > TOP_HEAD and hypot(off.x, off.y) < 0.25
+        of Look.Low: off.z < 0.8
+      )
+
+    # What was read stays within slack of its frame, however often stretch was played again.
+    let read = initScoreSocial()
+    for k, held in dance.score.helds:
+      check abs(held.time_from - read.helds[k].time_from) <= SLACK_READ.time + 1e-9
+      check abs(held.time_to - read.helds[k].time_to) <= SLACK_READ.time + 1e-9
 
 
   test "stretch played again leaves rest of dance as it was":
