@@ -523,13 +523,33 @@ proc scrolledBy(shift: float, is_still: bool) {.importjs:
 proc spareBelow(): float {.importjs:
   "(document.documentElement.scrollHeight - innerHeight - scrollY)".}
   ## le ni le papri cu ka'e muvdu fi le dizlo to `px` toi
-proc caretTop(editor: JsObject): float {.importjs: "(function(e) { var s = getSelection(); " &
-    "if (!s.rangeCount || !e.contains(s.anchorNode)) return NaN; var r = s.getRangeAt(0); " &
-    "var rs = r.getClientRects(); return rs.length ? rs[0].top : r.getBoundingClientRect().top; " &
-    "})(#)".}
-  ## le gapru be le korbi ne'i le se viska .a `NaN` va'o lo nu no korbi cu zvati `editor`
+proc rectAt(node: JsObject, at: int): JsObject {.importjs:
+  "(function(n, a) { var r = document.createRange(); r.setStart(n, a); r.collapse(true); " &
+  "var b = r.getClientRects()[0]; if (b && b.height) return b; " &
+  "var e = n.nodeType === 3 ? n.parentElement : (n.childNodes[a] || n.childNodes[a - 1] || n); " &
+  "return e.nodeType === 1 ? e.getBoundingClientRect() : r.getBoundingClientRect(); " &
+  "})(#, #)".}
+  ## le kurfa be pa stuzi pe le papri
+  ##   .i pa kunti linji cu vasru no lerfu
+  ##   .i se ki'u bo le kurfa be ri cu du le kurfa be le linji fanmo
+proc boxes(node: JsObject): seq[JsObject] {.importjs: "Array.from(#.getClientRects())".}
+  ## ro kurfa be pa dacti ta'i lo linji be lo selci'a
+proc viewTop(): float {.importjs: "(window.visualViewport ? visualViewport.offsetTop : 0)".}
+  ## le gapru be le se viska poi le jbobatke pe pa fonxa na gapru ke'a
+proc viewBottom(): float {.importjs: "(window.visualViewport ? " &
+  "visualViewport.offsetTop + visualViewport.height : innerHeight)".}
+  ## le dizlo be le se viska poi le jbobatke pe pa fonxa na gapru ke'a
 proc selection(): JsObject {.importjs: "getSelection()".}
   ## dunda le cuxna pe le papri
+proc caretRect(editor: JsObject): JsObject =
+  ## le kurfa be le korbi ne'i le se viska .a `nil` va'o lo nu no korbi cu zvati `editor`
+  let sel = selection()
+  if sel.rangeCount.to(int) == 0 or not editor.contains(sel.focusNode).to(bool): return nil
+  rectAt(sel.focusNode, sel.focusOffset.to(int))
+proc caretTop(editor: JsObject): float =
+  ## le gapru be le korbi ne'i le se viska .a `NaN` va'o lo nu no korbi cu zvati `editor`
+  let rect = caretRect(editor)
+  if rect.isNil: NaN else: rect.top.to(float)
 proc range(): JsObject {.importjs: "document.createRange()".}
   ## zbasu pa kunti stuzi pe le papri
 proc slice(text: cstring, a, b: int): cstring {.importjs: "#.slice(#, #)".}
@@ -1938,6 +1958,8 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
   #       ro valsi pe le pagbu
   #   .i va'o lo nu le ju'agri be le pagbu cu ponse no stuzi kei `cut` cu lidne le pagbu
   box.attribute("data-u", cstring($u))
+  # `data-s` pe ro stuzi cu kancu bu'u le krasi be le pagbu to `opening` toi
+  box.start = unit.s
   # ro sinxa poi zvati no valsi .e le pamoi valsi poi le sinxa cu sinxa ke'a
   #   .i le sinxa cu cuxna le valsi to `D3 a` pe `#1101` toi
   #   .i ro le sinxa cu se porsi ta'i le se ciska
@@ -1961,7 +1983,7 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
   proc piece(a, b: int): JsObject =
     ## pa stuzi be lo selci'a poi zvati no valsi
     result = spanned("span", if a >= cut: cstring("tx raw") else: cstring("tx"), text.slice(a, b))
-    result.attribute("data-s", cstring($a))
+    result.attribute("data-s", cstring($(a - unit.s)))
   proc pieces(a, b: int): seq[JsObject] =
     ## ro stuzi be pa linji poi zvati no valsi ku'o ta'i lo porsi
     ##   .i pa sinxa poi zvati no valsi cu ponse le klesi .e le stuna'u be le pamoi valsi pe vo'a
@@ -1988,7 +2010,7 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
     for k, line in text.slice(s, e).lines:
       if k > 0:
         let mark = created("br")
-        mark.attribute("data-s", cstring($(at - 1)))
+        mark.attribute("data-s", cstring($(at - 1 - unit.s)))
         box.append mark
       let hosts = pieces(at, at + line.lengthUnits)
       if k == 0 and not col.isNull:
@@ -2041,7 +2063,7 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
         word.s == model.stops[near].opened)
     host.toggled("bad", word.refusal >= 0 and Refusal(word.refusal).isProblem)
     host.attribute("data-w", cstring($i))
-    host.attribute("data-s", cstring($word.s))
+    host.attribute("data-s", cstring($(word.s - unit.s)))
     let tx = spanned("span", "tx")
     tx.append host
     let col_word = spanned("span", "col")
@@ -3536,23 +3558,24 @@ proc labeled(view: View, u: int) =
 proc placeheld(view: View, u: int): JsObject =
   ## le dacti poi basti le pagbu `u` ca lo nu ri na se pixra
   ##   .i ri vasru le selci'a be le pagbu po'o gi'e ponse le ni clani be ri
-  ##   .i ro stuzi pe ri cu ponse `data-s`
+  ##   .i ro stuzi pe ri cu ponse `data-s` to `opening` toi
   ##   .i se ki'u bo lo nu cuxna .e lo nu tcidu cu tcidu ri
   let
     unit = view.units[u]
     text = view.model.text
   result = spanned("div", "unit off")
   result.attribute("data-u", cstring($u))
+  result.start = unit.s
   result.styled("height", cstring($view.heights[u] & "px"))
   var at = unit.s
   for k, line in text.slice(unit.s, unit.e).lines:
     if k > 0:
       let mark = created("br")
-      mark.attribute("data-s", cstring($(at - 1)))
+      mark.attribute("data-s", cstring($(at - 1 - unit.s)))
       result.append mark
     if line.lengthUnits > 0:
       let host = spanned("span", "tx", line)
-      host.attribute("data-s", cstring($at))
+      host.attribute("data-s", cstring($(at - unit.s)))
       result.append host
     at += line.lengthUnits + 1
 
@@ -4817,17 +4840,51 @@ var  # lo selra'e pe le se ciska
     ##   .i se ki'u bo `jobShown` cu jmina ro ju'agri pe `JOB_PARAGRAPHS` le pixra
 
 
-proc hostsAll(): seq[JsObject] = EDITOR.queryAll("[data-s]")
-  ## ro stuzi pe lo selci'a
+proc hosts(unit: JsObject): seq[JsObject] = unit.queryAll("[data-s]")
+  ## ro stuzi pe lo selci'a pe pa pagbu ta'i le porsi
+
+
+proc openingUnit(unit: JsObject): int = unit.start.to(int)
+  ## le stuzi pe le pamoi lerfu be pa pagbu ne'i le selci'a
+
+
+proc isBreak(host: JsObject): bool = host.tagName.to(cstring) == "BR"
+  ## jdice lo du'u pa stuzi cu linji fanmo
 
 
 proc size(host: JsObject): int =
   ## lo klani be lo lerfu pe pa stuzi
-  if host.tagName.to(cstring) == "BR": 1 else: host.textContent.to(cstring).lengthUnits
+  if host.isBreak: 1 else: host.textContent.to(cstring).lengthUnits
 
 
-proc opening(host: JsObject): int = host.attributeInt("data-s")
-  ## le stuzi pe le pamoi lerfu pe pa stuzi
+proc opening*(host: JsObject): int =
+  ## le stuzi pe le pamoi lerfu pe pa stuzi ne'i le selci'a
+  ##   .i `data-s` cu kancu bu'u le krasi be le pagbu
+  ##   .i ki'u bo pa nu ciska cu cenba `data-s` pe le pagbu be le korbi po'o to `#1489` toi
+  ##   .i le krasi be pa pagbu cu ckaji le dacti be ri gi'e na se ciska le papri
+  host.closest(".unit").openingUnit + host.attributeInt("data-s")
+
+
+proc unitOpened(offset: int): int =
+  ## le stuna'u be le romoi pagbu poi cfari pu `offset` .a bu'u ri
+  ##   .i ti sisku ta'i lo nu fendi re roi ki'u lo nu ro pagbu cu se porsi ta'i le krasi be ri
+  var b = DRAWING.elements.high
+  while result < b:
+    let middle = (result + b + 1) div 2
+    if DRAWING.elements[middle].openingUnit <= offset: result = middle else: b = middle - 1
+
+
+proc unitTouched(offset: int): int =
+  ## le stuna'u be le pamoi pagbu poi pencu `offset`
+  ##   .i pa pagbu poi fanmo bu'u le krasi be le bavla'i pagbu cu pencu ri
+  result = unitOpened(offset)
+  while result > 0 and DRAWING.elements[result].openingUnit == offset: dec result
+
+
+proc hostsNear(offset: int): seq[JsObject] =
+  ## ro stuzi pe lo selci'a pe ro pagbu poi pencu `offset` ta'i le porsi
+  ##   .i se ki'u bo lo nu cuxna cu tcidu no drata pagbu to `#1489` toi
+  for u in unitTouched(offset)..unitOpened(offset): result.add DRAWING.elements[u].hosts
 
 
 proc compared(node: JsObject, offset: int, host: JsObject): int {.importjs:
@@ -4842,8 +4899,17 @@ proc toOffset*(node: JsObject, at: int): int =
   if not own.isNull and EDITOR.contains(own).to(bool):
     if node.nodeType.to(int) == 3: return own.opening + min(at, node.length.to(int))
     return if at == 0: own.opening else: own.opening + own.size
-  for host in hostsAll():
-    if compared(node, at, host) >= 0: return host.opening
+  if DRAWING.isNil: return CURRENT.text.lengthUnits
+
+  # le pamoi stuzi poi zvati ba le stuzi pe le papri cu dunda le se spuda
+  #   .i ri zvati le pagbu poi vasru le stuzi .a le bavla'i pagbu
+  var (a, b) = (0, DRAWING.elements.len)
+  while a < b:
+    let middle = (a + b) div 2
+    if compared(node, at, DRAWING.elements[middle]) >= 0: b = middle else: a = middle + 1
+  for u in max(0, a - 1)..<DRAWING.elements.len:
+    for host in DRAWING.elements[u].hosts:
+      if compared(node, at, host) >= 0: return host.opening
   CURRENT.text.lengthUnits
 
 
@@ -4863,13 +4929,14 @@ proc toPoint*(offset: int, is_early = false): Point =
   ## pa stuzi pe le papri poi le stuzi pe le selci'a cu sinxa ke'a
   ##   .i le cuxna cu stali le valsi poi ri ciska ke'a
   ##   .i va'o lo nu `is_early` cu jetnu kei le cuxna cu zvati le krasi be le bavla'i stuzi
-  let hosts = hostsAll()
+  if DRAWING.isNil: return (EDITOR, 0)
+  let hosts = hostsNear(offset)
   var first: JsObject = nil
   for n, host in hosts:
     let s = host.opening
-    if host.tagName.to(cstring) == "BR":
+    if host.isBreak:
       if offset != s + 1: continue
-      if n + 1 < hosts.len and hosts[n + 1].tagName.to(cstring) != "BR" and
+      if n + 1 < hosts.len and not hosts[n + 1].isBreak and
           hosts[n + 1].opening == offset and hosts[n + 1].size > 0:
         return hosts[n + 1].textAt(0)
       return (host.parentNode, host.childIndex + 1)
@@ -4877,7 +4944,7 @@ proc toPoint*(offset: int, is_early = false): Point =
     var is_next_start = false
     if is_early and offset == s + length:
       for later in hosts[n + 1 .. ^1]:
-        if later.tagName.to(cstring) != "BR" and later.opening == offset: is_next_start = true
+        if not later.isBreak and later.opening == offset: is_next_start = true
     if s < offset and offset <= s + length and not is_next_start: return host.textAt(offset - s)
     if s == offset and first.isNil: first = host
   if not first.isNil: return first.textAt(0)
@@ -4891,8 +4958,8 @@ proc selectionOffsets*(): Option[(int, int, bool)] =
   if sel.rangeCount.to(int) == 0 or not EDITOR.contains(sel.anchorNode).to(bool) or
       not EDITOR.contains(sel.focusNode).to(bool): return none((int, int, bool))
   let
-    a = toOffset(sel.anchorNode, sel.anchorOffset.to(int))
     f = toOffset(sel.focusNode, sel.focusOffset.to(int))
+    a = if sel.isCollapsed.to(bool): f else: toOffset(sel.anchorNode, sel.anchorOffset.to(int))
   some((a, f, sel.focusNode.nodeType.to(int) == 3 and sel.focusOffset.to(int) == 0))
 
 
@@ -4907,43 +4974,137 @@ proc selected*(a, f: int, is_early = false) =
 
 #[ ni'o ni'o ni'o lo nu muvdu le cuxna ]#
 
-type Place = object  ## pa stuzi pe le cuxna
-  offset: int
-  node: JsObject
-  at: int
-  is_break: bool
+const  # lo stodi pe lo nu muvdu le cuxna
+  TOLERANCE_ROW = 6.0  ## le traji ni re lerfu be pa linji cu na dunli le gapru to `px` toi
+  MARGIN_CARET_ABOVE = 72.0  ## le traji cmalu ni le linji pe le korbi cu darno le gapru
+  MARGIN_CARET_BELOW = 160.0
+    ## le traji cmalu ni le linji pe le korbi cu darno le dizlo be le se viska to `px` toi
+    ##   .i ro linji be le jufra cu jarco le cnita be le linji pe le korbi
 
 
-proc places(): seq[Place] =
-  ## ro stuzi poi le cuxna ka'e zvati ke'a ta'i le porsi
-  ##   .i le krasi be lo bavla'i linji be lo selci'a cu du le stuzi poi lidne lo linji fanmo
-  var all: seq[Place]
-  for host in hostsAll():
+type  # lo stuzi .e lo linji poi le cuxna ka'e zvati ke'a
+  Place = object  ## pa stuzi pe le cuxna
+    offset: int
+    node: JsObject
+    at: int
+  RowBox = object  ## pa pagbu be pa stuzi pe lo selci'a poi zvati pa linji
+    host: JsObject
+    left, right: float
+  RowText = object  ## pa linji be lo selci'a poi se viska
+    top: float
+    boxes: seq[RowBox]
+
+
+proc rows(u: int): seq[RowText] =
+  ## ro linji be lo selci'a pe le pagbu `u` ta'i le porsi
+  ##   .i ro pagbu cu cfari pa cnino linji
+  ##   .i ti sutra pluta ca ro batke poi muvdu fi pa linji
+  ##   .i le temci cu zenba ta'i le klani be lo stuzi pe le pagbu po'o to `#1489` toi
+  let hosts = DRAWING.elements[u].hosts
+  proc boxed(rows: var seq[RowText], host, rect: JsObject) =
+    let (top, box) = (rect.top.to(float),
+        RowBox(host: host, left: rect.left.to(float), right: rect.right.to(float)))
+    if rows.len > 0 and abs(top - rows[^1].top) < TOLERANCE_ROW: rows[^1].boxes.add box
+    else: rows.add RowText(top: top, boxes: @[box])
+  for n, host in hosts:
+    if not host.isBreak:
+      if host.size == 0: result.boxed(host, host.rect)
+      else:
+        for rect in host.boxes: result.boxed(host, rect)
+      continue
+    # le stuzi poi zvati ba pa linji fanmo cu du le krasi be le bavla'i selci'a
+    let next = if n + 1 < hosts.len: hosts[n + 1]
+      elif u < DRAWING.elements.high: DRAWING.elements[u + 1].query("[data-s]")
+      else: nil
+    if next.isNil or next.isNull or next.isBreak:
+      result.boxed(host, rectAt(host.parentNode, host.childIndex + 1))
+
+
+proc places(host: JsObject, top: float): seq[(Place, float)] =
+  ## ro stuzi poi zvati `host` .e le linji poi le gapru be ke'a cu du `top` ku'o .e le zunle be ri
+  ##   .i pa stuzi pe lo selci'a cu ka'e vasru so'i linji
+  ##   .i ti sisku le pamoi lerfu be le linji ta'i lo nu fendi re roi
+  ##   .i ki'u bo ro lerfu cu se porsi ta'i lo linji ne'i ro bangu
+  if host.isBreak:
+    let at = host.childIndex + 1
+    return @[(Place(offset: host.opening + 1, node: host.parentNode, at: at),
+        rectAt(host.parentNode, at).left.to(float))]
+  let (s, text) = (host.opening, host.firstChild)
+  if text.isNull or text.nodeType.to(int) != 3:
+    return @[(Place(offset: s, node: host, at: 0), host.rect.left.to(float))]
+  let length = text.length.to(int)
+  var (a, b) = (0, length)
+  while a < b:
+    let middle = (a + b) div 2
+    if rectAt(text, middle).top.to(float) <= top - TOLERANCE_ROW: a = middle + 1 else: b = middle
+  for k in a..length:
+    let rect = rectAt(text, k)
+    if rect.top.to(float) >= top + TOLERANCE_ROW: break
+    result.add (Place(offset: s + k, node: text, at: k), rect.left.to(float))
+
+
+proc nearest(row: RowText, x: float): Option[Place] =
+  ## le stuzi pe `row` poi traji lo ka jibni `x`
+  ##   .i ti tcidu ro lerfu pe le traji jibni stuzi po'o
+  template distance(box: RowBox): float = max(max(box.left - x, x - box.right), 0.0)
+  var (least, best) = (Inf, Inf)
+  for box in row.boxes: least = min(least, box.distance)
+  for box in row.boxes:
+    if box.distance > least: continue
+    for (place, left) in box.host.places(row.top):
+      if abs(left - x) < best: (result, best) = (some(place), abs(left - x))
+
+
+proc edge(row: RowText, is_end: bool): Option[Place] =
+  ## le pamoi stuzi pe `row` .a le romoi stuzi va'o lo nu `is_end` jetnu
+  for k in 0..<row.boxes.len:
+    let places = row.boxes[if is_end: row.boxes.high - k else: k].host.places(row.top)
+    if places.len > 0: return some(places[if is_end: places.high else: 0][0])
+
+
+proc rowBeyond(rows: seq[RowText], u, k: int, is_down: bool): Option[RowText] =
+  ## le linji poi bavla'i .a prula'i le linji `k` pe le pagbu `u`
+  let step = if is_down: 1 else: -1
+  if k + step in 0..rows.high: return some(rows[k + step])
+  var next = u + step
+  while next in 0..DRAWING.elements.high:
+    let rows_next = rows(next)
+    if rows_next.len > 0: return some(rows_next[if is_down: 0 else: rows_next.high])
+    next += step
+
+
+proc placeAt(offset: int, is_last: bool): Place =
+  ## le pamoi stuzi poi du `offset` .a le romoi stuzi va'o lo nu `is_last` jetnu
+  ##   .i le fanmo be pa valsi .e le krasi be le bavla'i valsi cu ka'e du pa `offset`
+  let hosts = hostsNear(offset)
+  var found = none(Place)
+  for n, host in hosts:
     let s = host.opening
-    if host.tagName.to(cstring) == "BR":
-      all.add Place(offset: s + 1, node: host.parentNode, at: host.childIndex + 1, is_break: true)
-      continue
-    let text = host.firstChild
-    if text.isNull or text.nodeType.to(int) != 3:
-      all.add Place(offset: s, node: host, at: 0)
-      continue
-    for k in 0 .. text.length.to(int): all.add Place(offset: s + k, node: text, at: k)
-  for n, place in all:
-    if place.is_break and n + 1 < all.len and all[n + 1].offset == place.offset and
-        not all[n + 1].is_break: continue
-    result.add place
-  if result.len == 0:
-    let flow = EDITOR.query(".flow")
-    result.add Place(offset: 0, node: if flow.isNull: EDITOR else: flow, at: 0)
+    var place = Place(offset: offset)
+    if host.isBreak:
+      if s + 1 != offset or (n + 1 < hosts.len and not hosts[n + 1].isBreak): continue
+      (place.node, place.at) = (host.parentNode, host.childIndex + 1)
+    elif offset < s or offset > s + host.size: continue
+    else: (place.node, place.at) = host.textAt(offset - s)
+    if found.isNone or is_last: found = some(place)
+  if found.isSome: return found.get
+  let (node, at) = toPoint(offset)
+  Place(offset: offset, node: node, at: at)
 
 
-proc rectAt(node: JsObject, at: int): JsObject {.importjs:
-  "(function(n, a) { var r = document.createRange(); r.setStart(n, a); r.collapse(true); " &
-  "var b = r.getClientRects()[0]; if (b && b.height) return b; " &
-  "var e = n.nodeType === 3 ? n.parentElement : (n.childNodes[a] || n.childNodes[a - 1] || n); " &
-  "return e.nodeType === 1 ? e.getBoundingClientRect() : r.getBoundingClientRect(); " &
-  "})(#, #)".}
-  ## le kurfa be pa stuzi pe le papri
+proc caretShown() =
+  ## muvdu le papri lo nu le linji pe le korbi cu zvati le se viska to `#1561` toi
+  ##   .i ki'u bo le samtci cu rivbi le nu le papri cu ciska .a muvdu le korbi ta'i vo'a
+  ##   .i se ki'u bo le papri na muvdu le se viska ta'i vo'a
+  ##   .i va'o lo nu le se viska cu cmalu kei le darno cu na zmadu le cimoi be ri
+  let rect = caretRect(EDITOR)
+  if rect.isNil: return
+  let
+    (top, bottom, third) = (viewTop(), viewBottom(), (viewBottom() - viewTop()) / 3.0)
+    above = rect.top.to(float) - top - min(MARGIN_CARET_ABOVE, third)
+    below = rect.bottom.to(float) - bottom + min(MARGIN_CARET_BELOW, third)
+  if below > 0: scrolledBy(below, true)
+  elif above < 0: scrolledBy(above, true)
 
 
 func before(text: cstring, at: int): int =
@@ -4985,37 +5146,21 @@ proc moved(event: JsObject): bool =
     text = CURRENT.text
     is_extending = event.shiftKey.to(bool)
     is_word = event.ctrlKey.to(bool) or event.altKey.to(bool)
-    all = places()
-  proc first(offset: int): Place =
-    for place in all:
-      if place.offset == offset: return place
-    all[^1]
-  proc last(offset: int): Place =
-    for k in countdown(all.high, 0):
-      if all[k].offset == offset: return all[k]
-    all[0]
-  proc rows(): (seq[(float, seq[(Place, float)])], int, float) =
-    var items: seq[(Place, float, float)]
-    for place in all:
-      let r = rectAt(place.node, place.at)
-      items.add (place, r.top.to(float), r.left.to(float))
-    for a in 0 ..< items.len:
-      for b in a + 1 ..< items.len:
-        if items[b][1] < items[a][1]: swap(items[a], items[b])
-    var lines: seq[(float, seq[(Place, float)])]
-    for (place, top, left) in items:
-      if lines.len > 0 and top - lines[^1][0] < 6: lines[^1][1].add (place, left)
-      else: lines.add (top, @[(place, left)])
-    let here = rectAt(sel.focusNode, sel.focusOffset.to(int))
-    var (k, best) = (0, Inf)
-    for n, line in lines:
-      let d = abs(line[0] - here.top.to(float))
-      if d < best: (k, best) = (n, d)
-    (lines, k, here.left.to(float))
-  var
-    goal: Place
-    is_vertical = false
-  let name = event.key.to(cstring)
+  proc first(offset: int): Place = placeAt(offset, is_last = false)
+  proc last(offset: int): Place = placeAt(offset, is_last = true)
+  # le linji pe le korbi cu se facki ne'i le pagbu pe le korbi po'o to `#1489` toi
+  let
+    name = event.key.to(cstring)
+    is_vertical = name == "ArrowUp" or name == "ArrowDown"
+    here = rectAt(sel.focusNode, sel.focusOffset.to(int))
+    unit_caret = unitCaret()
+    u = if unit_caret >= 0: unit_caret else: unitOpened(f)
+    rows = if is_vertical or (not is_word and name in [cstring("Home"), "End"]): rows(u)
+      else: @[]
+  var k = 0
+  for n in 1..<rows.len:
+    if abs(rows[n].top - here.top.to(float)) < abs(rows[k].top - here.top.to(float)): k = n
+  var goal: Place
   if name == "ArrowRight":
     goal = if not is_extending and low != high: first(high)
       elif f >= text.lengthUnits: first(f)
@@ -5027,27 +5172,22 @@ proc moved(event: JsObject): bool =
   elif name == "Home" or name == "End":
     if is_word: goal = if name == "Home": last(0) else: first(text.lengthUnits)
     else:
-      let (lines, k, _) = rows()
-      goal = lines[k][1][0][0]
-      for (place, _) in lines[k][1]:
-        if (name == "Home" and place.offset < goal.offset) or
-            (name == "End" and place.offset > goal.offset): goal = place
-  elif name == "ArrowUp" or name == "ArrowDown":
-    is_vertical = true
-    let (lines, k, x) = rows()
-    if GOAL_X < 0 or f != GOAL_AT: GOAL_X = x
-    let n = k + (if name == "ArrowUp": -1 else: 1)
-    if n < 0: goal = last(0)
-    elif n >= lines.len: goal = first(text.lengthUnits)
-    else:
-      var best = Inf
-      for (place, left) in lines[n][1]:
-        if abs(left - GOAL_X) < best: (goal, best) = (place, abs(left - GOAL_X))
+      let edge = if rows.len > 0: rows[k].edge(is_end = name == "End") else: none(Place)
+      if edge.isNone: return false
+      goal = edge.get
+  elif is_vertical:
+    if GOAL_X < 0 or f != GOAL_AT: GOAL_X = here.left.to(float)
+    let
+      row = rows.rowBeyond(u, k, is_down = name == "ArrowDown")
+      place = if row.isSome: row.get.nearest(GOAL_X) else: none(Place)
+    goal = if place.isSome: place.get elif name == "ArrowUp": last(0)
+      else: first(text.lengthUnits)
   else: return false
   if not is_vertical: GOAL_X = -1
   GOAL_AT = if is_vertical: goal.offset else: -1
   if is_extending: sel.setBaseAndExtent(sel.anchorNode, sel.anchorOffset, goal.node, goal.at)
   else: sel.setBaseAndExtent(goal.node, goal.at, goal.node, goal.at)
+  caretShown()
   true
 
 
@@ -5412,55 +5552,120 @@ proc textSet(host: JsObject, text: cstring) {.importjs: "(function(h, t) { " &
   ## basti le selci'a pe `host` `text`
 
 
+type HostPlaced = tuple[host: JsObject, unit, s: int]
+  ## pa stuzi pe lo selci'a .e le pagbu be ri .e le krasi be ri pu pa nu cenba
+
+
+proc lineHosted(hosts: seq[JsObject]): JsObject =
+  ## pa dacti pe `.tk` poi vasru `hosts` gi'e simsa pa linji poi le se tcidu be ke'a cu denpa
+  let col = spanned("span", "col")
+  result = spanned("span", "tk")
+  for host in hosts: col.append host
+  result.append col
+
+
+proc broken(unit, opener: JsObject, caret, at_break: int) =
+  ## punji pa linji fanmo ba le lerfu `caret` be `opener` ne'i le dacti `unit`
+  ##   .i `opener` cu stuzi pe lo selci'a gi'a pu linji fanmo
+  ##   .i ro stuzi poi zvati ba le korbi ne'i le mintu linji cu muvdu le cnino linji
+  ##   .i `data-s` pe le cnino linji fanmo cu du `at_break`
+  ##   .i le cnino linji poi kunti gi'e zvati le fanmo be le selci'a cu nitcu `.ph`
+  let mark = created("br")
+  mark.attribute("data-s", cstring($at_break))
+  if opener.isBreak: opener.followed(mark)
+  else:
+    var own = opener
+    while own.parentNode != unit: own = own.parentNode
+    var tail: seq[JsObject]
+    let text = opener.textContent.to(cstring)
+    if caret < text.lengthUnits:
+      opener.textSet(text.slice(0, caret))
+      let rest = spanned("span", "tx", text.slice(caret, text.lengthUnits))
+      rest.attribute("data-s", cstring($(at_break + 1)))
+      tail.add rest
+    var is_after = false
+    for host in own.hosts:
+      if is_after: tail.add host
+      if host == opener: is_after = true
+    own.followed(mark)
+    if tail.len > 0: mark.followed(tail.lineHosted)
+  if mark.nextSibling.isNull and unit == DRAWING.elements[^1]: unit.append spanned("br", "ph")
+
+
 proc textPatched(low, high: int, inserted: cstring): bool =
   ## basti le pagbu be le selci'a pe `low` bi'o `high` `inserted` ne'i le stuzi poi jarco ri
   ##   .i ro stuzi poi zvati ba le nu cenba cu muvdu le stuzi pe vo'a
   ##   .i le lerfu cu zvati le stuzi poi le korbi cu zvati ke'a
-  ##   .i dunda `false` va'o lo nu le nu cenba cu pencu pa linji fanmo
-  ##   .i ki'u bo pa nu ciska cu basti le selci'a be pa stuzi po'o gi'e pixra no linji
-  ##   .i ku'i pa nu ciska cu tcidu ro stuzi gi'e ciska `data-s` pe ro stuzi poi zvati ba le
-  ##       nu cenba to `VII.2` toi
-  ##   .i se ki'u bo le temci be pa batke cu zenba ta'i le klani be lo stuzi pe le se ciska
-  ##   .i ji'a `hostsAll` .e `opens` cu zbasu pa liste ca ro batke
-  for k in 0..<inserted.lengthUnits:
-    if inserted.slice(k, k + 1) == "\n": return false
+  ##   .i pa linji fanmo poi po'o se ciska .a po'o se vimcu cu se jarco ji'a to `#1561` toi
+  ##   .i dunda `false` va'o lo nu le nu cenba cu pencu lo drata linji fanmo
+  ##   .i ki'u bo le stuzi be so'i linji cu se zbasu ta'i le nu pixra ro da
+  ##   .i ti sutra pluta ca ro batke
+  ##   .i le temci cu zenba ta'i le klani be lo stuzi pe le pagbu be le korbi to `#1489` toi
+  ##   .i ku'i ro pagbu poi zvati ba le nu cenba cu cenba le krasi be vo'a ta'i pa namcu
+  ##   .i `hosts` cu zbasu pa liste ca ro batke
+  if DRAWING.isNil or DRAWING.elements.len == 0: return false
   let
-    hosts = hostsAll()
+    removed = CURRENT.text.slice(low, high)
+    is_break = inserted == "\n"
+    is_joined = removed == "\n" and inserted.lengthUnits == 0
+  if (inserted.lines.len > 1 and not (is_break and low == high)) or
+      (removed.lines.len > 1 and not is_joined): return false
+
+  # le stuzi poi le lerfu cu klama ke'a cu pencu `low`
+  #   .i le stuzi pe le korbi cu se cuxna va'o lo nu re stuzi cu pencu `low`
+  #   .i va'o lo nu no stuzi cu go'i kei le lerfu cu cfari pa kunti linji
+  let
     d = inserted.lengthUnits - (high - low)
     focus = selection().focusNode
+    (first, last) = (unitTouched(low), unitOpened(high))
   var
-    opens = newSeq[int](hosts.len)
-    (found, is_found_focus) = (-1, false)
-  for k in 0..<hosts.len:
-    opens[k] = hosts[k].opening
-    if hosts[k].tagName.to(cstring) == "BR":
-      if opens[k] >= low and opens[k] < high: return false
-      continue
-    if opens[k] > low or opens[k] + hosts[k].size < low or is_found_focus: continue
-    let is_focus = hosts[k].contains(focus).to(bool)
-    if found < 0 or is_focus or
-        (opens[found] + hosts[found].size == low and low < opens[k] + hosts[k].size):
-      (found, is_found_focus) = (k, is_focus)
-  if found < 0: return false
+    placed: seq[HostPlaced]
+    (found, opener, is_found_focus) = (-1, -1, false)
+  for u in first..last:
+    let start = DRAWING.elements[u].openingUnit
+    for host in DRAWING.elements[u].hosts:
+      let (s, k) = (start + host.attributeInt("data-s"), placed.len)
+      placed.add (host, u, s)
+      if host.isBreak:
+        if s + 1 == low: opener = k
+        continue
+      if s > low or s + host.size < low or is_found_focus: continue
+      let is_focus = host.contains(focus).to(bool)
+      if found < 0 or is_focus or
+          (placed[found].s + placed[found].host.size == low and low < s + host.size):
+        (found, is_found_focus) = (k, is_focus)
+  let anchor = if found >= 0: found else: opener
+  if anchor < 0: return false
+  let unit_anchor = placed[anchor].unit
+  template startMoved(start: int): int = (if start >= high: start + d else: high + d)
+    ## le cnino krasi be pa pagbu poi zvati ba le nu cenba
 
-  # le selci'a be ro stuzi poi pencu le nu cenba cu cenba
-  #   .i ba bo ro stuzi poi zvati ba le nu cenba cu muvdu
-  for k in 0..<hosts.len:
-    let s = opens[k]
-    if s >= high and k != found:
-      hosts[k].attribute("data-s", cstring($(s + d)))
-      continue
-    if hosts[k].tagName.to(cstring) == "BR": continue
+  # ro stuzi poi zvati ba le nu cenba cu cenba le krasi .e le selci'a be vo'a
+  for k in anchor..<placed.len:
     let
-      text = hosts[k].textContent.to(cstring)
-      e = s + text.lengthUnits
-    if k != found and (e <= low or s >= high): continue
-    var cut = text.slice(0, max(0, min(low, e) - s)).join(text.slice(max(0, min(high, e) - s),
-        text.lengthUnits))
-    if k == found: cut = cut.slice(0, low - s).join(inserted).join(cut.slice(low - s,
-        cut.lengthUnits))
-    elif s > low: hosts[k].attribute("data-s", cstring($(max(s, high) + d)))
-    hosts[k].textSet(cut)
+      (host, u, s) = placed[k]
+      start = DRAWING.elements[u].openingUnit
+    if k == anchor and k == found and not is_break:
+      let (text, e) = (host.textContent.to(cstring), s + host.size)
+      host.textSet(text.slice(0, low - s).join(inserted).join(text.slice(min(high, e) - s,
+          text.lengthUnits)))
+    if k == anchor: continue
+    if host.isBreak and s < high:
+      host.removed
+      continue
+    if s < high:
+      let text = host.textContent.to(cstring)
+      host.textSet(text.slice(min(high - s, text.lengthUnits), text.lengthUnits))
+    let at = startMoved(s) - (if u == unit_anchor: start else: startMoved(start))
+    if at != s - start: host.attribute("data-s", cstring($at))
+  let (unit, start) = (DRAWING.elements[unit_anchor], DRAWING.elements[unit_anchor].openingUnit)
+  if is_break: unit.broken(placed[anchor].host, low - placed[anchor].s, low - start)
+  elif found < 0 and inserted.lengthUnits > 0:
+    let host = spanned("span", "tx", inserted)
+    host.attribute("data-s", cstring($(low - start)))
+    placed[opener].host.followed(@[host].lineHosted)
+  for u in unit_anchor + 1 ..< DRAWING.elements.len:
+    DRAWING.elements[u].start = startMoved(DRAWING.elements[u].openingUnit)
   true
 
 
@@ -5639,6 +5844,7 @@ proc edited(low, high: int, inserted: cstring, kind: cstring, was: Option[(int, 
     at = low + inserted.lengthUnits
   CARET_TYPED = if kind in KINDS_TYPED and at > 0 and not text.isSpace(at - 1): at else: -1
   changed(text, at)
+  caretShown()
 
 
 proc history(source: var seq[Edit], goal: var seq[Edit]) =
@@ -5653,6 +5859,7 @@ proc history(source: var seq[Edit], goal: var seq[Edit]) =
   goal.add Edit(text: CURRENT.text, a: a, f: f)
   (LAST_TYPE, LAST_AT, LAST_TIME) = (cstring(""), -1, 0.0)
   changed(edit.text, edit.a, edit.f)
+  caretShown()
 
 
 proc toTarget(event: JsObject): Option[(int, int)] =

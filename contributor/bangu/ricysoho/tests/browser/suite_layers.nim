@@ -171,7 +171,7 @@ proc shownAt(offset: int) {.async.} =
   var held = "0"
   for unit in queryAll("#editor .unit"):
     let starts = unit.queryIn("[data-s]")
-    if starts.len > 0 and parseInt($starts[0].getAttribute("data-s").to(cstring)) <= offset:
+    if starts.len > 0 and starts[0].opening <= offset:
       held = $unit.getAttribute("data-u").to(cstring)
   await drawnUnit(cstring("#editor .unit[data-u=\"" & held & "\"]"))
 

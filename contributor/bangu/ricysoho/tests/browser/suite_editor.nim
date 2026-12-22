@@ -666,11 +666,13 @@ proc isWordDrawn(text: cstring): bool {.importjs: "(function(t) { " &
   "function(w) { return w.textContent === t && /\\bg-/.test(w.className); }); })(#)".}
   ## jdice lo du'u pa valsi poi le selci'a be ke'a cu du `text` cu ponse le skari be pa klesi
 proc isWordDrawnAt(text: cstring, s: int): bool {.importjs: "(function(t, s) { " &
-  "var w = document.getElementById('editor').querySelector('.w[data-s=\"' + s + '\"]'); " &
+  "var w = Array.from(document.getElementById('editor').querySelectorAll('.w')).find(" &
+  "function(n) { return n.closest('.unit').start + (+n.dataset.s) === s; }); " &
   "return !!w && w.textContent === t && /\\bg-/.test(w.className); })(#, #)".}
   ## jdice lo du'u le valsi poi cfari `s` gi'e du `text` cu ponse le skari be pa klesi
 proc wordClassAt(s: int): cstring {.importjs: "(function(s) { " &
-  "var w = document.getElementById('editor').querySelector('.w[data-s=\"' + s + '\"]'); " &
+  "var w = Array.from(document.getElementById('editor').querySelectorAll('.w')).find(" &
+  "function(n) { return n.closest('.unit').start + (+n.dataset.s) === s; }); " &
   "return w ? w.className : ''; })(#)".}
   ## le klesi be le valsi poi cfari `s` .a lo kunti selci'a va'o lo nu no valsi cu cfari `s`
 proc unitsOn(): int {.importjs:
@@ -757,7 +759,7 @@ proc pointerLeft(node: JsObject) {.importjs:
   ## rinka lo nu le pevycpu cu cliva le dacti
 proc placeheldAmiss(selector, text: cstring): cstring {.importjs: "(function(q, t) { " &
   "var out = []; document.querySelectorAll(q).forEach(function(n) { " &
-  "var s = +n.dataset.s, c = n.textContent; " &
+  "var s = n.closest('.unit').start + (+n.dataset.s), c = n.textContent; " &
   "if (t.slice(s, s + c.length) !== c) out.push(n.parentNode.dataset.u); }); " &
   "return out.join(', '); })(#, #)".}
   ## liste ro pagbu poi na se pixra gi'e vasru lo selci'a poi na mintu le selci'a be ri ne'i `text`
@@ -813,7 +815,7 @@ proc tokenReadsCounted(): seq[int] {.importjs: "(function() { var w = window.tok
   ##     pa ri
 proc unitsWatched() {.importjs: "(function() { var w = window.unitsHeld = { counts: {} }; " &
   "var key = function(n) { var h = n.querySelector('[data-s]'); " &
-  "return h ? h.dataset.s : null; }; " &
+  "return h ? String(n.start + (+h.dataset.s)) : null; }; " &
   "var add = function(u) { var k = key(u); " &
   "if (k !== null) w.counts[k] = (w.counts[k] || 0) + 1; }; " &
   "var seen = function(n) { if (!n.classList) return; if (n.classList.contains('unit')) { " &
@@ -823,7 +825,7 @@ proc unitsWatched() {.importjs: "(function() { var w = window.unitsHeld = { coun
   "records.forEach(function(r) { var a = r.addedNodes, is_off = a.length === 1 && " &
   "a[0].classList && a[0].classList.contains('off'); r.removedNodes.forEach(function(n) { " &
   "if (n.classList && n.classList.contains('unit') && !n.classList.contains('off')) { " &
-  "var k = n.querySelector('[data-s]'); if (k) (w.kinds[k.dataset.s] = w.kinds[k.dataset.s] || " &
+  "var k = key(n); if (k !== null) (w.kinds[k] = w.kinds[k] || " &
   "[]).push(is_off ? 'off' : a.length); } seen(n); }); }); }); " &
   "w.observer.observe(document.getElementById('editor'), { childList: true, subtree: true }); " &
   "})()".}
@@ -881,7 +883,8 @@ proc startInView(): int {.importjs: "(function() { " &
   "var all = document.getElementById('editor').querySelectorAll('.unit:not(.off)'); " &
   "for (var k = 0; k < all.length; k++) { var r = all[k].getBoundingClientRect(); " &
   "if (r.top < 0 || r.bottom > innerHeight) continue; " &
-  "var h = all[k].querySelector('[data-s]'); if (h) return +h.dataset.s; } return -1; })()".}
+  "var h = all[k].querySelector('[data-s]'); if (h) return all[k].start + (+h.dataset.s); } " &
+  "return -1; })()".}
   ## le stuzi pe le pamoi valsi pe le pamoi pagbu poi se pixra gi'e se viska mulno .a li -1
 proc hitsWatched() {.importjs: "(function() { var w = window.hitsHeld; if (!w) { " &
   "w = window.hitsHeld = { on: false, count: 0 }; " &
@@ -3977,7 +3980,7 @@ proc runSuite() {.async.} =
   editor.focused
   let
     word_typed = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
-    at_typed = parseInt($word_typed.getAttribute("data-s").to(cstring)) +
+    at_typed = word_typed.opening +
         ($word_typed.textContent.to(cstring)).len
     (unit_typed, unit_kept) = (unitElement(0), unitElement(1))
   expectThat not unit_kept.classList.contains(cstring("off")).to(bool), "unit after key is drawn"
@@ -4328,7 +4331,7 @@ proc runSuite() {.async.} =
     editor.focused
     let
       word_left = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
-      at_left = parseInt($word_left.getAttribute("data-s").to(cstring)) +
+      at_left = word_left.opening +
           ($word_left.textContent.to(cstring)).len
     selected(at_left, at_left)
     editor.inputted("insertText", " ")
@@ -4509,7 +4512,7 @@ proc runSuite() {.async.} =
   editor.focused
   let
     word_waited = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
-    at_waited = parseInt($word_waited.getAttribute("data-s").to(cstring)) +
+    at_waited = word_waited.opening +
         ($word_waited.textContent.to(cstring)).len
   selected(at_waited, at_waited)
   editor.inputted("insertText", "y")
