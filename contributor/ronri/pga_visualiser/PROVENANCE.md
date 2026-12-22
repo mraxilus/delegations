@@ -611,12 +611,7 @@ Architect's phone offered WebGL1 without `EXT_frag_depth`, and WebGL2 with `gl_F
 with it. The page asks for `webgl2` first, and falls back to `webgl`, so a browser without WebGL2
 still draws. The Architect ruled this order, D8 a, 2026-10-25.
 
-**One source serves both dialects.** Each shader is written once, in GLSL ES 1.00. Under WebGL2 a
-prelude opens it with `#version 300 es`, and maps `attribute`, `varying`, `gl_FragColor` and
-`gl_FragDepthEXT` onto their names in 3.00. A source asks for per-fragment depth through
-`DEPTH_FRAGMENT`, which each prelude defines where that depth exists. Rejected: a second copy of
-each of the nine sources in 3.00, which the sibling rule would hold in step by hand. Rejected:
-WebGL2 alone, which leaves a browser without it with no picture.
+The page compiles each shader in the dialect of the context that it got (Shader sources).
 
 Verified by driven check: `driveContextPaths` draws the opening scene through WebGL2, through
 WebGL1, and through WebGL1 without `EXT_frag_depth`. A stand-in browser refuses what each path
@@ -1523,7 +1518,7 @@ row. Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --hidden --n
 |  |  | `scene`, `selection`, `picking`, `marker`, `framing`, `interaction`, |
 |  |  | `storyboard`, `orrery`, `neighbourhood`, `starfield`, `history`, |
 |  |  | `format`, `help`, `message`, `wording`, `timings`, `ramp`, |
-|  |  | `motors`, `share`, `shown` |
+|  |  | `motors`, `shaders`, `share`, `shown` |
 | `src/desktop` | `main.nim` alone | `main`, `panel`, `renderer`, `gui`, `gui_shim.cpp`, |
 |  |  | `opengl`, `sdl3`, `image`, `gif`, `arena` |
 | `src/browser` | `bridge.nim` alone | `bridge.nim` and the page's own scripts |
@@ -1983,10 +1978,10 @@ A point crosses the wire as one record (`Vertex`), and both front-ends draw it a
 camera-facing quad** from `mesh.pointCorners`. The vertex shader takes `radius = max(own,
 ½·DIAMETER_POINT_LEAST·world_per_pixel)` at the depth of the point, and the fragment stage discards
 outside the unit circle. The rule is stated once in Nim, as `radiusDrawnAt` and `radiusPixelsAt`,
-and the two shaders are sibling copies of it. So the size is *fixed in the world* and shrinks with
-distance, and a floor of six pixels keeps a distant star a readable dot. That floor is the one
-departure from pure perspective, and it keeps 4,900 catalogue stars visible. Pick, marker, cull and
-framing all follow the drawn disc.
+and `shaders.SOURCE_VERTEX_POINT` is its copy in GLSL. So the size is *fixed in the world* and
+shrinks with distance, and a floor of six pixels keeps a distant star a readable dot. That floor is
+the one departure from pure perspective, and it keeps 4,900 catalogue stars visible. Pick, marker,
+cull and framing all follow the drawn disc.
 
   **What is under the pointer is what is picked.** Take the cursor inside the drawn disc of some
   point. The nearest such disc to the eye then wins over every point that the cursor is not inside,
@@ -2738,9 +2733,9 @@ floats. An instanced draw expands it: `ANGLE_instanced_arrays` on WebGL1, WebGL2
 and GL 3.3 core on the desktop. Each vertex derives the across as `cross(head − tail, eye − tail)`.
 
 **Chain of custody.** The GLSL ships, and `mesh.expandRibbon` is its reference in Nim,
-sibling-marked with both shader sources. The suite holds the reference to the algebra. The near clip
-and the four guard cuts equal `clipToEyeSide`, and the across equals the join `directionNormal(tail
-∧ head ∧ eye)`, sign included.
+sibling-marked with its one source in `shaders`. The suite holds the reference to the algebra. The
+near clip and the four guard cuts equal `clipToEyeSide`, and the across equals the join
+`directionNormal(tail ∧ head ∧ eye)`, sign included.
 
 **A fill of a plane, its rim and the sky are one record each.** A `DiscRecord` of 13 floats spans
 one quad over a box on the view (`viewBoxOfDisc`), on the static corners of `discCorners`. Every
@@ -2871,6 +2866,72 @@ Verified under Xvfb on 2026-10-04, with frames written by `xvfb-run -a binaries/
 Verified by driven check: the veil of the ground over every spot its pick finds it at, from four
 views. The whole rim stands ahead in the steep view alone, so that view holds the box of the rim, at
 4758 of 4758 spots veiled.
+
+## Shader sources
+
+**One source serves every dialect of both front-ends.** `shaders.nim` holds each shader once, in
+GLSL ES 1.00, and both front-ends compile that text. A prelude opens each source in the dialect of
+its context. WebGL1 compiles the source as written, and its prelude asks for `EXT_frag_depth`. On
+WebGL2 and on the desktop, the prelude opens with `#version 300 es` and `#version 330 core`. It then
+maps `attribute`, `varying`, `gl_FragColor` and `gl_FragDepthEXT` onto the words of version three.
+
+A source asks for per-fragment depth through `DEPTH_FRAGMENT`, which each prelude defines where that
+depth exists. The desktop imports the module and opens each source at compile time. The page reads
+each source through `nimShaderSource` of the bridge, and the build derives the enums `Shader`,
+`Dialect` and `Stage` for the page. Each attribute, uniform and varying takes one name in
+`snake_case`, and each host finds it by that name. A source in GLSL ES 1.00 names no location. So
+the desktop binds each attribute to its location before the link, and reads it back after the link.
+
+The ribbon and the ring sources join one text of steps, `SOURCE_STEPS_RIBBON`, which holds
+`cutGuard` and `steppedFrom`. The body of the ring source stays a copy of the body of the ribbon
+source, since it reads the inputs of a ring. Each of the two sources names the other.
+
+The cost is that each source keeps to the words that GLSL ES 1.00 reads and that the preludes map.
+The precision qualifiers stay for WebGL, and GLSL 3.30 reads them without effect (its
+specification, section 4.5.2). Rejected: a copy of each source for each dialect, which the sibling
+rule would hold in step by hand. Rejected: WebGL2 alone, which leaves a browser without it with no
+picture.
+
+**A shader that a prelude cannot map fails by its name.** Each front-end compiles every shader in
+its dialect before it links a program, and names each shader that failed, with the log of the
+driver. The desktop compiles them at start, so each run of `driven` holds GLSL 3.30 as Mesa 25.2.8
+reads it. The page compiles them at load, and `driveContextPaths` loads it through WebGL2, through
+WebGL1, and through WebGL1 without `EXT_frag_depth`. Each wait for a scene in `main.ts` and
+`context.ts` of the harness fails at once where the page raised as it loaded. It gives what the page
+raised.
+
+Rejected: a GLSL compiler in the suite, such as glslang. It would catch a break of grammar,
+but it costs a dependency outside the subject (Article II.8), and it compiles with no driver.
+
+*Checked.* Verified by `suites.nim`: the build reads each enum of `shaders` whole and in order.
+The stage that each name opens with is the stage that its source writes for. Each source holds one
+version line, first, in each dialect of version three.
+
+Verified by a break on purpose, 2026-12-22: a local named `layout` in `SOURCE_FRAGMENT_POINT`.
+GLSL 3.00 and 3.30 reserve that word, and GLSL ES 1.00 does not. `drive` stopped at its first page,
+and named `FragmentPoint` and WebGL2, with `'layout' : syntax error`. Each run of `driven` stopped
+at start, and named `FragmentPoint` and `Core`, with `unexpected LAYOUT_TOK`.
+
+Under the same `layout` break, both paths of WebGL1 drew, since GLSL ES 1.00 reads that word. A
+`uint` in `SOURCE_VERTEX_RING`, which GLSL ES 1.00 lacks, failed both paths of WebGL1 by the name
+`VertexRing`, and WebGL2 drew. A script that is not kept ran `driveContextPaths` alone for these
+two runs, and no log of them is kept.
+
+Verified on 2026-12-22: each front-end at `04f256d1` draws what `ef2968d3` draws, with 0 pixels
+apart. Each source that the head opens equals that of `04f256d1`, byte for byte. The
+desktop drew under Xvfb, on OpenGL 4.5 Core Profile, Mesa 25.2.8, as its log gives. The page drew
+on Chromium 153.0.8010.12 with SwiftShader.
+
+On the desktop, that holds for each frame of `xvfb-run -a binaries/pga_visualiser --hidden
+--storyboard:<directory>`. It also holds for `--hidden --drive-font-faces --demo --frames:200
+--screenshot:<path>`, which runs the scripted clock. On the page, it holds for the opening scene and
+the default demo, through each path of `driveContextPaths`. A Playwright script that is not kept
+took them on the simulated clock of the harness, with `loadDemo` and `page.screenshot` with CSS
+animations finished. ImageMagick `compare -metric AE` counted the pixels.
+
+Each of these pictures repeated to the pixel on one build, so a count above 0 would show that the
+two builds draw differently.
+A `--screenshot` on the real clock did not repeat: two runs of one binary differed in 95 pixels.
 
 ## Algebra boundary
 
@@ -5264,5 +5325,8 @@ that the runner carries that library. Assumed: nothing about the suite itself.
   (Diagnostics).
 - Why did the runner read blank through `readPixels` and white through the compositor? Neither
   Chromium here reproduces it (Driven checks).
+- Does a vendor driver of the desktop read the core prelude? It defines the keywords `attribute` and
+  `varying`, and the names `gl_FragColor` and `gl_FragDepthEXT`, as macros. Only Mesa 25.2.8 read
+  it (Shader sources).
 
 [replications]: https://gitlab.com/mraxilus/replications

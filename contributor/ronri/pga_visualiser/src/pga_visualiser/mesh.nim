@@ -141,7 +141,8 @@ const
   FRACTION_AMBIENT_SHADE* = 0.25'f32
     ## Set how bright point's underside is drawn, as fraction of its colour.
     ##   Rest is Lambert's cosine toward world's up, `camera.UP_WORLD`.
-    ##     Both vertex shaders turn it into camera's basis, and every point is shaded from it.
+    ##     Point's vertex shader, `shaders.SOURCE_VERTEX_POINT`, turns it into camera's basis.
+    ##     Every point is shaded from it.
     ##     One direction for every point rather than one carried per point.
     ##       Light is presentation that gives disc its sphere, not property of anything in scene.
     ##   Quarter: underside still reads as body in its own hue, not hole in field.
@@ -576,7 +577,9 @@ func spanRulerFor*(world_per_pixel: float): float =
 func radiusDrawnAt*(radius: float, place: Position, scale: DrawScale): float =
   ## Measure radius point is drawn at, in world units.
   ##   Its own, or least on-screen size where that is larger.
-  ##   Rule both vertex shaders apply, stated once here for marker and pick to follow.
+  ##   Rule point's vertex shader applies, stated once here for marker and pick to follow.
+  ##     Shader is `shaders.SOURCE_VERTEX_POINT`.
+  ##     Change to either is not finished until other is checked.
   ##   Perspective alone: radius stays fixed and disc shrinks as depth grows.
   ##     Floor `DIAMETER_POINT_LEAST` then holds it at readable dot.
   max(radius, 0.5 * float(DIAMETER_POINT_LEAST) * worldPerPixelAt(place, scale))
@@ -612,9 +615,10 @@ func alphaGridFade*(radius, radius_fade_start, radius_end: float): float =
   ##   `radius` is distance from eye, bounds from `fogFurnitureFor`.
   ##     One schedule for all furniture (grid, axes), so reference ends
   ##     at one horizon.
-  ##   Reference fog half of both ribbon fragment shaders is held to.
-  ##     Same fog runs in GLSL 3.30 in `renderer.nim` and in WebGL source in `gl.ts`.
-  ##       Change to any of three is not finished until other two are checked.
+  ##   Reference fog half of ribbon's fragment shader is held to.
+  ##     Same fog runs once in GLSL, in `shaders.SOURCE_FRAGMENT_RIBBON`.
+  ##       Both front-ends compile it.
+  ##       Change to either is not finished until other is checked.
   ##     Runs per fragment there against interpolated world position.
   ##       It is exact where per-piece sampling was piecewise-linear.
   1.0 - clamp((radius - radius_fade_start) / (radius_end - radius_fade_start), 0.0, 1.0)
@@ -942,7 +946,7 @@ func directionAcross*(tail, head, eye: Position): Option[Direction] =
   ##       It walked 16x16 coefficient pairs through `nimCopy` on JS backend.
   ##     Suite holds this cross equal to that join, sign included.
   ##   None where eye lies on segment's line, or segment has no length.
-  ##     Judged in world units, scale one, as ribbon shaders' sibling tests are.
+  ##     Judged in world units, scale one, as tests of `expandRibbon` are.
   ##       Segment's size is picture's, records about view origin, never geometry's own.
   normalize(cross(head - tail, eye - tail), scale = 1.0)
 
@@ -950,9 +954,10 @@ func directionAcross*(tail, head, eye: Position): Option[Direction] =
 func expandRibbon*(record: RibbonRecord, scale: DrawScale): array[6, Vertex] =
   ## Expand one ribbon record into six vertices shader will make of it.
   ##   Reference implementation of ribbon vertex shader; nothing else runs it.
-  ##     Both front-ends carry same arithmetic in GLSL, in sibling copies.
-  ##       Copies are `renderer.nim` and browser's own `gl.ts`.
-  ##       Change to any of three is not finished until other two are checked.
+  ##     Same arithmetic runs in GLSL in `shaders.SOURCE_VERTEX_RIBBON`.
+  ##       And in `shaders.SOURCE_VERTEX_RING` for rim, whose body copies ribbon's.
+  ##       Both front-ends compile it.
+  ##       Change to either is not finished until other is checked.
   ##     Suite holds this against algebra, so chain runs shader ≡ this ≡ algebra.
   ##       Near clip is held equal to `clipToEyeSide`.
   ##       Across is held equal to join through `directionAcross`.
@@ -1144,8 +1149,8 @@ proc ribbonOfRing*(record: RingRecord, segment: int): RibbonRecord =
 proc expandRingVertex*(record: RingRecord, segment: int, scale: DrawScale): array[6, Vertex] =
   ## Expand one segment of ring into six vertices shader will make of it.
   ##   Reference implementation of ring vertex shader; nothing else runs it.
-  ##     Both front-ends carry same arithmetic in GLSL, sibling copies as
-  ##     `expandRibbon` and `expandDiscVertex` have.
+  ##     Same arithmetic runs in GLSL in `shaders.SOURCE_VERTEX_RING`.
+  ##       Rule `expandRibbon` states holds it.
   ##   `expandRibbon` of `ribbonOfRing`, and nothing more: ring adds *where* segment is,
   ##   nothing to how line is widened.
   expandRibbon(ribbonOfRing(record, segment), scale)
@@ -1226,9 +1231,9 @@ func viewBoxOfDisc*(
   tangent_half_view, aspect: float;
 ): DiscBox =
   ## Bound disc's picture on view turned to its plane, and stop it at plane's vanishing line.
-  ##   Reference disc vertex shaders are held to, beside `expandRibbon`.
-  ##     Change to it, GLSL in `renderer.nim` or WebGL source in `gl.ts` is not
-  ##     finished until other two are checked.
+  ##   Reference disc's vertex shader is held to, as `expandRibbon` is.
+  ##     Shader is `shaders.SOURCE_VERTEX_DISC`, which both front-ends compile.
+  ##     Change to either is not finished until other is checked.
   ##   View is turned about sight axis until plane's normal, as view sees it, points up.
   ##     Vanishing line, where sight ray runs along plane, then runs across turned view.
   ##       Every ray meeting plane in front of eye stands above it.
@@ -1377,6 +1382,9 @@ func expandDiscCorner*(box: DiscBox; corner_across, corner_up: float): (float, f
   ##   Box's middle plus corner, -1 or 1 each way, scaled by box's half extents.
   ##     Then turned back by box's steps.
   ##     So quad of `discCorners` covers box exactly, and nothing past it.
+  ##   Reference disc's vertex shader is held to, as `viewBoxOfDisc` is.
+  ##     Shader is `shaders.SOURCE_VERTEX_DISC`, which both front-ends compile.
+  ##     Change to either is not finished until other is checked.
   let turned = (
     0.5 * (box.corner_min[0] + box.corner_max[0]) +
     0.5 * corner_across * (box.corner_max[0] - box.corner_min[0]),
@@ -1407,8 +1415,9 @@ func rayThroughView*(
 
 func hitDiscAlong*(record: DiscRecord, eye: Position, ray: Direction): Option[float] =
   ## Cast `ray` from `eye` at disc; report view depth where it lands inside disc.
-  ##   Reference disc fragment shaders are held to, same three-way rule as
-  ##   `viewBoxOfDisc`. `ray` is `rayThroughView`'s, so depth along it is view depth.
+  ##   Reference disc's fragment shader is held to, `shaders.SOURCE_FRAGMENT_DISC`.
+  ##     Same rule as `viewBoxOfDisc`.
+  ##   `ray` is `rayThroughView`'s, so depth along it is view depth.
   ##   None where ray runs along plane, meets it behind eye, or lands past rim.
   ##     Inside is where hit's coordinate on each arm, over arm's own square, sums under one.
   ##   Nearer than near plane is still hit: that band is what clipper cut.
@@ -1449,8 +1458,8 @@ func hitDiscAlong*(record: DiscRecord, eye: Position, ray: Direction): Option[fl
 
 func expandDomeVertex*(record: DomeRecord, unit: Direction): Vertex =
   ## Widen one dome record into sphere corner given unit direction stands for.
-  ##   Reference dome vertex shaders are held to; same three-way rule as
-  ##   `viewBoxOfDisc`.
+  ##   Reference dome's vertex shader is held to, `shaders.SOURCE_VERTEX_DOME`.
+  ##     Same rule as `viewBoxOfDisc`.
   ##   One statement: centre plus unit direction scaled by radius.
   ##     Sum `spherePoint` walked through algebra before sphere became static geometry.
   ##       Suite still holds this equal to that sum.

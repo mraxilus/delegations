@@ -46,6 +46,7 @@ import ./suites/[
   test_picking,
   test_scene,
   test_selection,
+  test_shaders,
   test_share,
   test_timings,
   test_wording,

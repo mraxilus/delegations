@@ -167,6 +167,11 @@ order of the code. Each of its boxes shows the state that the library holds at t
 its own, other operators, or missing.
 _Avoid_: completion map, progress map, table graph
 
+**Lineage**:
+The boxes that a box uses, and the boxes that use it, by main routes, each at its hop. The lineage
+of a proposal is its bases and its dependents, on each path of links, with the links between them.
+_Avoid_: chain, cone, reach, family, kin, each in this sense
+
 **Change**:
 A small proposed edit to the library: one Markdown file in `changes/` that says why, then quotes
 each edit with its replacement.
