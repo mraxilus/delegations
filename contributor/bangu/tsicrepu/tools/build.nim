@@ -170,7 +170,7 @@ func commandLive*(audio, listener: string): string =
   ##   Shell of `execCmd` gives its place to `bash`, since interrupt would stop that shell.
   "exec bash -c " & quoteShell(
     "stopped=; trap 'stopped=yes' INT; " & audio & " | " & listener &
-    "; codes=(${PIPESTATUS[@]}); [ $stopped ] || [ ${codes[0]} = 0 ] || exit 1; exit ${codes[1]}"
+    "; codes=(${PIPESTATUS[@]}); [ ${codes[1]} = 0 ] && { [ $stopped ] || [ ${codes[0]} = 0 ]; }"
   )
 
 
