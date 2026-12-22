@@ -59,6 +59,7 @@ suites carry the name of the chapter, and each assertion cites its section or it
 nim r koch check                                  # from repository root: every check
 nim r koch test contributor/bangu/tsicrepu        # this project alone
 nim r tools/build.nim listen <file>               # from this folder: hear one recording
+nim r tools/build.nim pack                        # from this folder: archive of test recordings
 ```
 
 The verb `listen` needs the model and ONNX Runtime for Linux on x86-64. The store of the repository

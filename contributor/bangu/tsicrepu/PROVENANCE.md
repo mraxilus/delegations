@@ -299,6 +299,31 @@ reach.
 gismu of the list of the parser, and each single cmavo but the few that change how the words
 around them read. It holds no lujvo, no borrowed word and no name yet.
 
+## Recordings
+
+**One archive holds the 17 recordings that the figures below use, for a release of this
+repository.** The Architect ruled so (#1588D1), and the store serves the archive from that release.
+So the runner hears the same bytes as each machine. The verb `pack` builds the archive, and
+`tools/recordings.nim` lists each recording with its day, its digest and its text.
+
+- **The bytes are the same on each run.** The names are sorted, and the entries share one time and
+  one owner. So anyone can build the archive again, and its digest proves it. Verified by
+  `suites/test_recordings.nim` on files of its own. The whole archive came out the same from two
+  folders too, on 2026-12-22.
+- **The recordings come from the Internet Archive, and not from Wikimedia Commons itself.** It keeps
+  the files of Commons by day, so an address names one version of a file. Commons gives the newest
+  version alone, and it refused many requests.
+- **The digests prove the bytes, and not the credits.** The page of each file on Commons names its
+  author and its licence. All 17 pages were read by hand on 2026-12-22, and `CREDITS.md` in the
+  archive repeats them.
+- **The text of the prayer ends at 42.3 s of 54.8 s.** Nat Krause then says a praise that no source
+  here spells. The file of texts gives that end, so a test can stop there. The end was found from
+  what the model heard, so no other ear confirms it.
+- The text of the prayer comes from the article Lojban of the English Wikipedia, without two lines
+  that the speaker leaves out. The text of the poem comes from the page of its recording.
+- Rejected: one row of the store for each recording. The words of a third speaker would then take
+  195 more rows, so they get an archive of their own.
+
 ## Toolchain
 
 **The compiler is pinned exactly, at the version this project was verified on**: `requires "nim ==
