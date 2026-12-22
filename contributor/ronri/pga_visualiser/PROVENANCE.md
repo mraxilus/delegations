@@ -823,8 +823,12 @@ to `drive`.
 Verified by a break on purpose, on 2026-12-22, each on a page of its own build. A layer on every
 copy fails the check of the plain page. No layer on the host fails the check of the host, and so
 does a layer over a canvas that keeps its pointer events. A layer that does not pass focus on fails
-each check of focus. **Unverified**: the Architect's phone. Expected, 85%: the two late frames of a
-drag go there.
+each check of focus.
+
+Measured on 2026-12-22, on the Architect's phone, through the panel. The slowest of 2,040 frames
+took 20.3 ms, and the end of a drag fell among them. The page took 3.4 ms of that frame. Two doubts
+remain: the panel shows no version, and a drag outside the view touches no canvas. Expected, 95%:
+the layer ends the late frames of a drag on that phone.
 
 ## Font faces
 
@@ -1364,8 +1368,9 @@ read of the canvas by the runtime of the host, of 10.4 and 13.0 ms. The first ra
 the first move, and the second in a timer 100 ms after the release.
 
 Each frame callback of the page took 0.8 to 2.2 ms, from 100 ms before the release to 125 ms after
-it. No other frame of the drag took more than 20 ms. Expected, 85%: the layer of the host removes
-both reads (Claude host).
+it. No other frame of the drag took more than 20 ms. Expected, 90%: the layer of the host removes
+both reads. With the layer, the slowest frame on that phone took 20.3 ms, less than either frame
+that held a read (Claude host).
 
 Earlier readings through the panel on the same phone, 2026-12-18 to 2026-12-20, read more. Four
 frames after a drag read 33.9, 40.3, 49.7 and 155.6 ms, and the page took 1.1 to 9.9 ms of each. One
@@ -5322,9 +5327,6 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 
 ## Open questions
 
-- Does the layer of the host end the late frames of a drag on the Architect's phone? A trace put
-  each late frame on a read of the canvas by the host, and repository issue 1562 queues the next
-  reading (Claude host).
 - Does a long animation frame name a script of the runtime of the host? Unknown (Diagnostics).
 - What held the 29.0 ms of script in the frame of 55.9 ms? The reads of the host, the pick and the
   end of a construction can each hold it. Expected, 70%: the reads of the host (Diagnostics).
