@@ -27,7 +27,7 @@ const  #  Fix numbers that library and model agree on.
   SEVERITY_ERROR = 3  ## Fix least severity that library logs, since model warns of its own form.
   KIND_FLOAT = 1  ## Name kind of tensor of `float32`.
   KIND_INTEGER = 7  ## Name kind of tensor of `int64`.
-  STEPS_HEARD = 9  ## Fix steps of spectrum that model needs for one frame.
+  STEPS_HEARD* = 9  ## Fix steps of spectrum that model needs for one frame; for `listening.nim`.
   THREADS* = 2  ## Fix threads that model runs on, unless caller gives other count.
 
 type  #  Define what crosses to library, and what holds it open.

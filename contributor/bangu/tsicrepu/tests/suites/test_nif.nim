@@ -6,7 +6,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, sequtils, strutils, unittest]
+import std/[options, random, sequtils, strutils, unittest]
 
 import ricysoho
 import ../../src/tsicrepu
@@ -64,3 +64,13 @@ suite "Internal: NIF":
         leaves = speech.toLeaves
         text = leaves.toText
       for leaf in leaves: check text[leaf.start..<leaf.finish] == leaf.letters
+
+
+  test "Text of leaves given in two parts is text of all":
+    var state = initRand(0)
+    for speech in speechesRandom():
+      let
+        leaves = speech.toLeaves
+        first = leaves[0..<state.rand(leaves.len)]
+        text = first.toText
+      check text & leaves[first.len..^1].toText(text.len) == leaves.toText

@@ -1,0 +1,103 @@
+## Hear speech while its audio arrives, and give each leaf as soon as nothing can change it.
+##   Recogniser is given with each call, so any model that gives `Shares` can hear (`hear`).
+##   Recogniser hears window again and again, and `STEPS_EACH` new steps of each window are judged:
+##
+##     |-- STEPS_BEFORE --|-- STEPS_EACH --|-- STEPS_AFTER --|
+##      heard, for sense   judged now       heard, judged next
+##
+##   Published model hears worse with less on either side (`PROVENANCE.md`, Live speech).
+##     Cost: leaf comes `STEPS_AFTER` later, and each second of audio is heard about ten times.
+##   Judge, collector and rules are those of recorded speech, so nothing here knows lojban.
+##     Bounds of quiet and voice come from last `STEPS_KEPT` steps, since rest is not known yet.
+##   Speech gives same leaves however its audio is cut into parts (`suites/test_listening.nim`).
+##   Storage is bounded, though it is `seq`: each hearing drops what no later one reads.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import ./[hearing, leaves, phones, spectra, waves]
+from ./recognisers import STEPS_HEARD
+
+
+const  #  Fix window that recogniser hears, in steps of 10 ms.
+  STEPS_BEFORE* = 416  ## Fix steps before new ones; shorter past made more sounds unclear.
+  STEPS_EACH* = 48  ## Fix new steps of each window; fewer cost more hearings.
+  STEPS_AFTER* = 48  ## Fix steps after new ones; fewer made more sounds unclear.
+  STEPS_KEPT = 1_000  ## Fix steps whose loudness bounds quiet and voice, i.e. 10 s.
+  STEPS_MARGIN = STEPS_HEARD - STEPS_FRAME  ## Fix steps that last frame hears past its own two.
+
+static:
+  doAssert STEPS_EACH mod STEPS_FRAME == 0, "Window should hold whole frames."
+  doAssert STEPS_BEFORE mod STEPS_FRAME == 0, "Window should open with whole frame."
+
+type  #  Define what hears, and what it listens with.
+  Hear* = proc (spectrum: Spectrum): seq[Shares]
+    ## Define what gives chances of each reading in each frame of spectrum.
+
+  Listener* = object  ## Define listener to one speech, open until `finish` closes it.
+    samples: seq[float32]  ## Keep samples from step before next one, or from start of speech.
+    spectrum: Spectrum  ## Keep steps that next window holds.
+    first, steps: int  ## Give first step of `spectrum`, and count steps taken from audio.
+    frames: int  ## Count frames judged.
+    loudness: Loudness
+    judge: Judge
+    collector: Collector
+
+
+func take(listener: var Listener, count: int) =
+  ## Take next `count` steps from samples, or each step left where fewer are.
+  ##   Step hears samples on both sides, so piece holds one more step at each end.
+  let
+    before = min(listener.steps, 1)
+    piece = Wave(
+      samples: listener.samples[0 ..< min(listener.samples.len, (before + count + 1) * STEP)])
+    (spectrum, levels, levels_lifted) = (piece.toSpectrum, piece.levels, piece.lift.levels)
+    taken = min(count, spectrum.steps - before)
+    known = min(before + taken, levels.len)
+  listener.spectrum.values.add spectrum.values[before*BANDS..<(before+taken)*BANDS]
+  listener.loudness.add(
+    levels[before..<known], levels_lifted[before..<known], most = STEPS_KEPT)
+  listener.steps += taken
+
+  # Drop samples that no later step hears.
+  listener.samples = listener.samples[
+    min(listener.samples.len, max(0, before + taken - 1) * STEP)..^1]
+
+
+proc judge(listener: var Listener, hear: Hear, count = int.high): seq[Leaf] =
+  ## Hear window, judge its next `count` frames, or each one left, and drop steps before next one.
+  let
+    shares = hear(listener.spectrum)
+    skipped = listener.frames - listener.first div STEPS_FRAME
+  for i in skipped..<min(shares.len, skipped + min(count, shares.len)):
+    for heard in listener.judge.gather(shares[i], listener.loudness):
+      result.add listener.collector.gather(heard)
+    inc listener.frames
+  let first = max(0, listener.frames * STEPS_FRAME - STEPS_BEFORE)
+  listener.spectrum.values = listener.spectrum.values[(first-listener.first)*BANDS..^1]
+  listener.first = first
+
+
+proc listen*(listener: var Listener, samples: openArray[float32], hear: Hear): seq[Leaf] =
+  ## Take next samples of speech, at `RATE`, and give each leaf that they settle.
+  ##   Few samples settle none, and wait for more; `hear` runs once for each `STEPS_EACH` steps.
+  listener.samples.add samples
+  while true:
+    let
+      finish = listener.frames * STEPS_FRAME + STEPS_EACH + STEPS_AFTER + STEPS_MARGIN
+      count = finish - listener.steps
+    if listener.samples.len < (min(listener.steps, 1) + count + 1) * STEP: return
+    listener.take(count)
+    result.add listener.judge(hear, STEPS_EACH div STEPS_FRAME)
+
+
+proc finish*(listener: var Listener, hear: Hear): seq[Leaf] =
+  ## Give each leaf that still waits, as speech ends here; listener is then as new.
+  listener.take(listener.samples.len)
+  if listener.spectrum.steps >= STEPS_HEARD: result = listener.judge(hear)
+  for heard in listener.judge.finish(listener.loudness):
+    result.add listener.collector.gather(heard)
+  result.add listener.collector.finish
+  listener = Listener()
