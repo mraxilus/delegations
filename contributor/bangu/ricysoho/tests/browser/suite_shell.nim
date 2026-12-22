@@ -363,8 +363,8 @@ proc runSuite() {.async.} =
   expectThat "#editor".height > heightShown(), "long sample passes view"
   expectThat "#editor".width == width, "text keeps its width once page scrolls; got `" &
       $"#editor".width & "` and `" & $width & "`"
-  # le prula'i cu clani selci'a pe le gunka gi'enai selfi'i pe le papri
-  #   .i ki'u bo le zbasu cu punji no selfi'i va'o lo nu no xe fanva cu zvati to `#819D3 a` toi
+  # le selci'a poi se basti cu clani gi'e se ciska le prenu
+  #   .i ki'u bo le papri cu ponse no selfi'i va'o lo nu no xe fanva cu zvati to `#819D3 a` toi
   let text_long = $current().text & " .i " & TEXT_FIRST
   commanded("new text")
   editor.inputted("insertText", cstring(text_long))
