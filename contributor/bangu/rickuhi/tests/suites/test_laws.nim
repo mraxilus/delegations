@@ -151,37 +151,47 @@ func collect(layout: var Layout; node: NodeNif, room: Slice[int], depth = 0, is_
     layout.collect(child, room_inner, depth + 1, is_extending or (is_possessor and k == 0))
 
 
+func opening(layout: Layout, ri: Sumti): int =
+  ## Find byte of last word that cancels sumti before `ri`; -1 where none does.
+  ##   Read leaves back from `ri`, so that each `no'i` pairs with nearest `ni'o` before it.
+  func isTopic(k: int, word: string): bool =
+    ## Test whether leaf opens topic with word.
+    k >= 0 and layout.leaves[k].node.text == "NIhO" and
+      layout.leaves[k].node.words.anyIt(it.text == word)
+
+  var count_resumed = 0
+  for k in countdown(layout.leaves.high, 0):
+    let
+      (leaf, room) = layout.leaves[k]
+      words = leaf.words.mapIt(it.text)
+      is_quoting = leaf.text in ["BU", "LOhU", "ZEI", "ZO", "ZOI"]
+      is_dropping = (if is_quoting: words.len > 2 and words[^1] == "da'o" else: "da'o" in words)
+    if room != ri.room or leaf.span.a >= ri.pronoun.a or leaf.text == TAG_UNREAD: continue
+    if is_dropping: return leaf.span.a
+    if k.isTopic("no'i"): inc count_resumed
+    elif k.isTopic("ni'o") and count_resumed > 0: dec count_resumed
+    elif k.isTopic("ni'o") and isTopic(k - 1, "ni'o"): return leaf.span.a
+  -1
+
+
 func referencesSlow(nif: string): seq[Reference] =
   ## Find antecedent of each `ri` as 7.6 states it, over each sumti of text.
   var layout: Layout
   for node in nif.readModule:
     if not node.text.startsWith("."): layout.collect(node, 0 .. int.high)
 
-  # Find where `da'o` or run of `ni'o` cancels what stands before it.
-  var cancels: seq[tuple[at: int, room: Slice[int]]]
-  for k, (leaf, room) in layout.leaves:
-    let
-      words = leaf.words.mapIt(it.text)
-      is_run = k > 0 and "ni'o" in words and layout.leaves[k - 1].node.text == "NIhO" and
-        "ni'o" in layout.leaves[k - 1].node.words.mapIt(it.text)
-      is_quoting = leaf.text in ["BU", "LOhU", "ZEI", "ZO", "ZOI", TAG_UNREAD]
-      is_dropping = (if is_quoting: words.len > 2 and words[^1] == "da'o" else: "da'o" in words)
-    if (leaf.text == "NIhO" and is_run) or (leaf.text != TAG_UNREAD and is_dropping):
-      cancels.add (leaf.span.a, room)
-
   # Take sumti that begins last of those complete, as often as subscript says.
   #   `ri` before this one has its answer already, so this one takes that answer.
   var answers: Table[int, Option[Slice[int]]]
   for ri in layout.sumti:
     if not ri.is_ri: continue
+    let opening = layout.opening(ri)
     var reached: seq[Sumti]
     for one in layout.sumti:
       let
         is_complete = one.span.b < ri.pronoun.a
         is_inside = one.span.a >= ri.room.a
-        is_cancelled =
-          cancels.anyIt(it.room == ri.room and one.span.a <= it.at and it.at < ri.pronoun.a)
-      if one.is_counted and is_complete and is_inside and not is_cancelled: reached.add one
+      if one.is_counted and is_complete and is_inside and one.span.a > opening: reached.add one
     reached.sort(
       func (a, b: Sumti): int = cmp((a.span.a, a.depth), (b.span.a, b.depth)), Descending
     )
@@ -230,10 +240,12 @@ proc sentence(depth: int): string = sumti(depth) & " cu viska " & sumti(depth) &
 
 
 proc textRandom(count_sentences = 4): string =
-  ## Draw random text, whose sentences `.i` or `ni'o` parts.
+  ## Draw random text, whose sentences `.i`, `ni'o` or `no'i` parts.
   result = sentence(2)
   for _ in 2 .. count_sentences:
-    result.add [" .i ", " .i ", " .i ", " ni'o ", " ni'o ni'o ", " .i da'o "].sample
+    result.add [
+      " .i ", " .i ", " .i ", " .i ", " ni'o ", " ni'o ni'o ", " no'i ", " no'i no'i ", " .i da'o "
+    ].sample
     result.add sentence(rand(3))
 
 
@@ -369,7 +381,9 @@ suite "Internal: Laws of Count":
     for (mark, is_erased) in [(" ni'o ni'o ", false), (" .i da'o ", false), (" su ", true)]:
       for _ in 1 .. TEXTS_RANDOM div 3:
         let
-          (before, after) = (textRandom(), textRandom())
+          before = textRandom()
+          # Keep `no'i` out of text after `ni'o ni'o`, since it takes that cancel back (19.3).
+          after = (if "ni'o" in mark: textRandom().replace("no'i", ".i") else: textRandom())
           whole = (before & mark & after).referencesText
           tail = after.referencesText.shifted(before.len + mark.len)
           head = (if is_erased: @[] else: before.referencesText)

@@ -176,10 +176,21 @@ suite "Chapter 19":
     check "la .alis. klama ni'o ri melbi".antecedents == ["la .alis"]  # 19.3
     check "la .alis. klama ni'o ni'o ri melbi".antecedents == [""]  # 19.3
     check "la .alis. klama ni'oni'oni'o ri melbi".antecedents == [""]  # 19.3
-    # 19.3 lets `no'i` take up older topic, and names no antecedent for `ri` after it.
-    check "la .alis. klama no'i ri melbi".antecedents == ["la .alis"]  # 19.3
-    check "la .alis. klama no'i no'i ri melbi".antecedents == ["la .alis"]  # 19.3
-    check "la .alis. klama ni'o no'i ri melbi".antecedents == ["la .alis"]  # 19.3
+
+
+  test "Each no'i resumes pro-sumti that ni'o dropped, one ni'o further back":
+    for (topics, repeated) in [
+      ("no'i", "la .alis"), ("no'i no'i", "la .alis"), ("ni'o no'i", "la .alis"),
+      ("ni'o ni'o mi klama no'i", "la .alis"), ("ni'o ni'o mi klama no'i no'i", "la .alis"),
+      ("ni'o ni'o ti klama no'i", "ti"), ("no'i ni'o ni'o", ""), ("ni'o ni'o no'i ni'o ni'o", ""),
+      ("ni'o ni'o mi klama ni'o mi klama no'i", ""),
+      ("ni'o ni'o mi klama ni'o mi klama no'i no'i", "la .alis"),
+      ("ni'o ni'o ni'o mi klama no'i", ""), ("ni'o ni'o ni'o mi klama no'i no'i", "la .alis"),
+      ("ni'o ni'o mi klama .i da'o mi klama no'i", ""),
+    ]:
+      checkpoint topics
+      check ("la .alis. klama " & topics & " ri melbi").antecedents == [repeated]  # 19.3
+    check "la .alis. klama ni'o ni'o mi cusku lu no'i ri melbi li'u".antecedents == [""]  # 7.6
 
 
   test "Example 19.11-12":
