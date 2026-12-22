@@ -176,9 +176,10 @@ names each new kind where it fits `SUBJECT_MAX`, and else the subagents.
 - Verified by `suites/test_claims_log.nim`, in scratch repositories, with the checks that the commit
   hook runs on the message. Verified by hand on 2026-11-27 with `koch hook stop` in a scratch
   worktree on a branch of `rictadni`. It wrote 8 rows of a `reviewer`, and committed the log alone.
-- Cost: a commit appears that the delegate did not type, and its subject names it. It moves the
-  tree, so a push after it needs `koch check` again, as each commit does.
-- Rejected: a tree hash that skips the log (proposal 2 of #1059), so no check judges pushed rows.
+- Cost: a commit appears that the delegate did not type, and its subject names it.
+- That commit needs no second `koch check` before a push. `pre-push` holds the form, the cap and the
+  reader of the log instead (`curator/audit/PROVENANCE.md`, Git hooks). So a check still judges each
+  row that a push sends, which was the reason against a hash that skips the log (#1059).
 
 **The log of the root curator holds the 372 claims of the effort study of #963.** D3 a of #964
 (comment 7065645801) filled them by a script, which read each reflection and report of a resolver.
