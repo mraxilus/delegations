@@ -4002,6 +4002,10 @@ no text gives the reason (`checkSkips`).
 - A comment that opens with `TODO` inside a test that runs names a gap that the run never shows,
   so it reports. A comment that gives the reason of a skip is no gap. A test whose body skips at
   its own level shows in the run as skipped, so it holds no gap.
+- A comment that holds a placeholder of a fixer alone, as `TODO: Document.`, waits for its text. So
+  it names no gap. The fixers of docs and of stages write one inside a test, for a helper, a section
+  of types or a stage of that test. Verified by `suites/test_skips.nim`, over the text that each of
+  these fixers writes.
 - A test under a `when` with no other branch leaves the run where its condition is false, so it
   reports, once for each test. `when isMainModule:` names no configuration.
 - A gate around a whole suite configures the suite, and skips no test in it, so a test under it
