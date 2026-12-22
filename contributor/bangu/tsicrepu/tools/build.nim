@@ -6,6 +6,8 @@
 ##   | listen <file> | fetch model and library, unpack library under `build/recogniser/`,   |
 ##   |               | and print syllables of one recording in NIF, with their text on      |
 ##   |               | error stream (`app/listen.nim`)                                      |
+##   | pack          | build archive of recordings that test hearing, for release that      |
+##   |               | serves them (`tools/recordings.nim`)                                 |
 ##   | system        | print packages verbs need, one per line                              |
 ##   |---------------|----------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
@@ -24,9 +26,11 @@ when compileOption("profiler"):
 
 import std/[options, os, osproc, strutils]
 
+import ./recordings
+
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
-  USAGE = "Usage: nim r tools/build.nim <listen <file>|system>\n"
+  USAGE = "Usage: nim r tools/build.nim <listen <file>|pack|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
@@ -47,9 +51,11 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     ##     Its own list of protocols does not stop that: DASH manifest reached network past it.
   CODINGS_PLAIN = ["\x01\0", "\x03\0"]  ## List codings that library reads: whole and floating.
   SYSTEM = [
+    ("coreutils", "`sha256sum` checks each recording that archive takes"),
+    ("curl", "fetches each recording that archive takes"),
     ("ffmpeg", "turns recording of any other format into WAV"),
     ("gzip", "`tar` reads archive of library through it"),
-    ("tar", "unpacks library that runs model"),
+    ("tar", "unpacks library that runs model, and writes archive of recordings"),
   ]
     ## Hold packages verbs need, each with reason (Article II.8); `system` prints names alone.
 
@@ -143,6 +149,10 @@ proc main(): int =
   case paramStr(1)
   of "listen":
     if paramCount() == 2: return listen(paramStr(2))
+    stderr.write USAGE
+    2
+  of "pack":
+    if paramCount() == 1: return pack()
     stderr.write USAGE
     2
   of "system":
