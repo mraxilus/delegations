@@ -504,15 +504,17 @@ and `driver`. `curator/audit/PROVENANCE.md`, Transcripts, gives what a report is
   7027197745). So of two blocks for two subagents of one kind, the first call takes the block of the
   nearer turn. Verified by `suites/test_blocks.nim` (probe F4, and C12 inside one turn).
 - The block check reads headers, columns that quote, `State` and `Result` of a number and the line
-  `**Subagent:**`. It holds two rules for forecasting of `D1 a`
-  (comment 6982373798). Estimate cells rise, each judgement holds its side, 51% to 98% (#1117), and
-  the state of an estimate fits its value (#1175). Each judgement names `some`, `none` or `other`
-  under `Form` (#1515), as `formCell` reads it exactly. It never checks whether a judgement meets
-  its criterion (comment 6982623146), or the effort of a critic (comment 6977822742). Nor does it
-  check that a quantity in a range stands as an estimate (#1413).
-- No resolver marks a prediction after the delegate, as `D1 a` of #1549 rules. On 372 claims, it
-  agreed on 365, and the other 7 went from hit to miss. Cost: the scores can run about 2% too kind.
-  The log keeps each row that a resolver marked, and the reader and the figures still read it.
+  `**Subagent:**`. It holds two rules for forecasting of `D1 a` (comment 6982373798). Estimate
+  cells rise, each judgement holds its side, 51% to 98% (#1117), and the state of an estimate fits
+  its value (#1175). Each judgement names `some`, `none` or `other` under `Form` (#1515), as
+  `formCell` reads it exactly. It never checks whether a judgement meets its criterion (comment
+  6982623146), or the effort of a critic (comment 6977822742). Nor does it check that a quantity
+  in a range stands as an estimate (#1413).
+- No resolver marks a prediction after the delegate, as `D1 a` of #1549 rules. The log keeps each
+  row that a resolver marked, and the reader and the figures still read it. Cost: the scores run
+  too kind. On the 372 claims of the effort study of #963, one delegate and its resolvers agreed
+  on 365. The other 7 are judgements, and each went from hit to miss. So over the 222 judgements,
+  the mean baseline score reads 41.0 by the delegate and 38.1 by the resolver, 7% lower.
 - A call of a tool other than `Agent` is no call, so a harness that names it otherwise gives none.
 
 ## Quotes of claims
