@@ -140,5 +140,5 @@ enum State {
 enum Marker {
   MARKER_UNSPECIFIED = 0;
   MARKER_DELEGATE = 1;  // Delegate, in table of its reflection.
-  MARKER_RESOLVER = 2;  // Resolver, in its report.
+  MARKER_RESOLVER = 2;  // Resolver, in its report; none runs since `D1 a` of #1549.
 }

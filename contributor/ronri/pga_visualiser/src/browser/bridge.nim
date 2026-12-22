@@ -1165,7 +1165,7 @@ proc nimRampTree(): seq[float32] {.exportc.} =
   ##   Row's label rgb then value rgb, `STEPS_RAMP_TREE` steps from sliver of frame to
   ##   half of it.
   ##   Exported as every derived value is.
-  ##     `ramp.nim` is table `tools/check_ramp` regenerates from CET-I1.
+  ##     `ramp.nim` is table prototype's `check_ramp` regenerated from CET-I1.
   ##     Second copy in presentation layer would drift.
   for i in 0..<STEPS_RAMP_TREE:
     let (label, value) = (RAMP_TREE_LABEL[i], RAMP_TREE_VALUE[i])

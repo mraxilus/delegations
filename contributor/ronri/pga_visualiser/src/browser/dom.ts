@@ -1,5 +1,5 @@
-// Document lookup and typed element handles; not Nim because these reach browser APIs Nim's JS
-//   backend does not express.
+// Document and host lookup, and typed element handles; not Nim because these reach browser APIs
+//   Nim's JS backend does not express.
 //   Presentation alone: every join, meet, pick, drag and camera move is computed by
 //   bridge, compiled from same modules desktop draws through (Article II.9).
 //   Concatenated into page in order `tools/build.nim` names; see its `SCRIPTS`.
@@ -26,6 +26,16 @@ function elementById<T extends Element = HTMLElement>(id: string): T {
 function elementIfPresent<T extends Element = HTMLElement>(id: string): T | null {
   return document.getElementById(id) as unknown as T | null;
 }
+
+
+/** Hold namespace Claude's artifact host gives page, i.e. `window.claude`, or `undefined` off host.
+ *    Host defines it before any script of page runs, and copy opened from file has none.
+ *      `claude.d.ts` of host's runtime contract 0.2.58 says both.
+ *    Chat's own namespace lacks `use`, so caller of `use` tests for it.
+ *    Saving and input both turn on host, so it is read once, here.
+ */
+const HOST_CLAUDE: { use?: (name: string) => Promise<unknown> } | undefined =
+  (window as Window & { claude?: { use?: (name: string) => Promise<unknown> } }).claude;
 
 
 // Point in canvas coordinates, i.e. pixels from canvas's own top left.

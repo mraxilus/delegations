@@ -20,6 +20,7 @@ import ../../src/knower/[blocks, claims_log, claims_map, sums_exact]
 const  #  TODO: Document.
   KINDS = ["builder", "critic", "resolver", "reviewer"]
     ## List kinds templates of scratch root name.
+    ##   `resolver` stays, since log still reads each row that resolver marked.
   UUID_DELEGATE = "06f787d6-e4d8-50f2-be13-7dd6e7b6391d"
     ## Name delegate by `sessionId` of each entry of reflection: UUIDv5, as harness writes it.
   UUID_ENTRY = "c9df8686-c1c7-4069-8bd0-556fe7a6f9da"  ## Name `uuid` of entry of reflection.
@@ -170,11 +171,20 @@ const  #  TODO: Document.
 | 5 | 🚫 | The report ranks ~6 findings. | 12, above the 95th |
 """
     ## Hold reflection on `PREDICTION_TABLE`, each result as `REFLECTION_BULLETS` gives it.
+  JUDGEMENT_TABLE = "The diff weakens no test."  ## Hold judgement both of these tables state.
+  PARALLEL_MAX = 7  ## Bound calls that one turn starts at once, as turn of case started.
 
 
 func uuidEntry(n: int): string =
   ## Name `uuid` of entry `n` of transcript: UUIDv4 whose last group holds `n`.
   "00000000-0000-4000-8000-" & align($n, 12, '0')
+
+
+func claimNamed(text: string, n: int): string =
+  ## Give block or reflection of tables judgement and tokens of its own, by number `n`.
+  ##   Each estimate keeps its words, so blocks of two numbers share it.
+  text.replace(JUDGEMENT_TABLE, JUDGEMENT_TABLE & " " & $n).replace("170,000 tokens and",
+    insertSep($(170_000 + n), ',') & " tokens and")
 
 
 func idDelegate(): TypeId[Delegate] =
@@ -543,6 +553,43 @@ suite "Log of claims":
       claims = text.claimsRead
     check claims.len == 1
     check (claims[0].call, claims[0].effort) == ("toolu_r2", "high")
+
+
+  test "reflections of parallel calls whose blocks share claims write each row at its own call":
+    # Case as found on 2026-12-21: turn reflected on seven reviewers, whose estimates shared words.
+    #   Each shared claim took latest call, so 42 rows wrote 29 claims.
+    # Domain: each count of parallel calls to `PARALLEL_MAX`, with reflections in each rotation.
+    for count in 2..PARALLEL_MAX:
+      for turned in 0..<count:
+        let
+          calls = toSeq(0..<count)
+          started = calls.mapIt(linesAgent("reviewer", id = "toolu_" & $it)).join
+          reflected = calls.mapIt((it + turned) mod count)
+          text = lineUser("Review the diff.", "human") &
+            lineSaid(calls.mapIt(PREDICTION_TABLE.claimNamed(it)).join("\n")) &
+            lineUser("timer", "task-notification") & started & lineSaid("Started.") &
+            lineHandback("reviewer") &
+            lineSaid(reflected.mapIt(REFLECTION_TABLE.claimNamed(it)).join("\n"), UUID_ENTRY)
+          claims = text.claimsRead
+        check claims.len == 5 * count  # judgement of its own, and four shared estimates
+        for k in calls:
+          let own = claims.filterIt(it.call == "toolu_" & $k)
+          check own.mapIt(it.position) == @[1, 2, 3, 4, 5]
+          check own.allIt(it.tokens == 170_000 + k)  # line of its own reflection
+          check own[0].text == JUDGEMENT_TABLE & " " & $k
+
+
+  test "call of kind that reflection names takes row, though block of other kind holds more rows":
+    # Critic holds both claims of reviewer, and reflection on reviewer quotes one of other critic.
+    let
+      block_critic = PREDICTION_TABLE.replace("**Subagent:** reviewer", "**Subagent:** critic")
+      block_reviewer = PREDICTION_TABLE.claimNamed(1)
+      text = lineUser("Review the diff.", "human") &
+        linesPredicted(block_reviewer, "reviewer", id = "toolu_r1") &
+        linesPredicted(block_critic, "critic", id = "toolu_c1") &
+        lineSaid(REFLECTION_TABLE, UUID_ENTRY)
+      claims = text.claimsRead
+    check claims.mapIt(it.call) == @["toolu_c1"] & newSeqWith(4, "toolu_r1")
 
 
   test "row names no model, whatever result or input of call names (`D1 b` of #1025)":
@@ -1835,8 +1882,8 @@ suite "Log of claims":
       check found.len == 1
       check found[0].rule == "koch.claims-waiting"
       check found[0].message == &"{rows} row(s) of log of claims wait in `" & waiting & "`; " &
-        "run `nim r koch claims` on this branch, which moves and commits them, then `nim r " &
-        "koch check`; got `" & branch & "`."
+        "run `nim r koch claims` on this branch, which moves and commits them, then push; got `" &
+        branch & "`."
 
 
   test "push hook reads each branch that git pushes, and skips delete and tag (#1491)":

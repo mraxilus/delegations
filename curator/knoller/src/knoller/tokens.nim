@@ -62,6 +62,13 @@ const  #  TODO: Document.
     "⊡", "■", "□", "★", "☆", "⟇", "⟑", "⩓", "⩔",
   ]
     ## List Unicode glyphs operator is built from (`unicodeOprLen`), set of 2.4.0, 2.4.2 and 2.4.4.
+
+  #  Gather byte that opens each glyph.
+  OPENINGS_GLYPH = block:
+    var openings: set[char]
+    for glyph in GLYPHS_OPERATOR: openings.incl glyph[0]
+    openings
+
   NEGATION_AFTER = {' ', '\t', '\n', '\r', ',', ';', '(', '[', '{'}
     ## List characters before `-` that make `-<digit>` number (`UnaryMinusWhitelist`).
   KEYWORDS = [
@@ -87,6 +94,8 @@ const  #  TODO: Document.
 
 func glyphLength(source: string, at: int): int =
   ## Count bytes of operator glyph opening at offset; zero where none opens there.
+  ##   Hot path: scan of name asks it at each byte, so byte that opens no glyph ends it at once.
+  if at >= source.len or source[at] notin OPENINGS_GLYPH: return
   for glyph in GLYPHS_OPERATOR:
     if source.continuesWith(glyph, at): return glyph.len
 
@@ -121,6 +130,7 @@ func commentAfter(source: string, at: int): int =
 
 func textAfter(source: string, at: int): int =
   ## Find offset after string literal opening at `at`: long, raw or escaped.
+  ##   Escape as last byte of source ends literal there, since nothing follows it.
   if source.continuesWith("\"\"\"", at):
     var k = at + 3
     while k < source.len:
@@ -137,7 +147,7 @@ func textAfter(source: string, at: int): int =
       if is_raw and k + 1 < source.len and source[k + 1] == '"': k += 2
       else: return k + 1
     else: inc k
-  k
+  min(k, source.len)
 
 
 func characterAfter(source: string, at: int): int =
