@@ -954,7 +954,8 @@ func directionAcross*(tail, head, eye: Position): Option[Direction] =
 func expandRibbon*(record: RibbonRecord, scale: DrawScale): array[6, Vertex] =
   ## Expand one ribbon record into six vertices shader will make of it.
   ##   Reference implementation of ribbon vertex shader; nothing else runs it.
-  ##     Same arithmetic runs once in GLSL, in `shaders.SOURCE_VERTEX_RIBBON`.
+  ##     Same arithmetic runs in GLSL in `shaders.SOURCE_VERTEX_RIBBON`.
+  ##       And in `shaders.SOURCE_VERTEX_RING` for rim, whose body copies ribbon's.
   ##       Both front-ends compile it.
   ##       Change to either is not finished until other is checked.
   ##     Suite holds this against algebra, so chain runs shader ≡ this ≡ algebra.
@@ -1148,7 +1149,7 @@ proc ribbonOfRing*(record: RingRecord, segment: int): RibbonRecord =
 proc expandRingVertex*(record: RingRecord, segment: int, scale: DrawScale): array[6, Vertex] =
   ## Expand one segment of ring into six vertices shader will make of it.
   ##   Reference implementation of ring vertex shader; nothing else runs it.
-  ##     Same arithmetic runs once in GLSL, `shaders.SOURCE_VERTEX_RING`.
+  ##     Same arithmetic runs in GLSL in `shaders.SOURCE_VERTEX_RING`.
   ##       Rule `expandRibbon` states holds it.
   ##   `expandRibbon` of `ribbonOfRing`, and nothing more: ring adds *where* segment is,
   ##   nothing to how line is widened.

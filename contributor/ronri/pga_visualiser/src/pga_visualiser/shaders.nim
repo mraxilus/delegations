@@ -114,6 +114,20 @@ out highp vec4 colour_fragment;
 #[ Sources ]#
 
 const  #  Hold each source once, in GLSL ES 1.00, as GLSL reads it after its prelude.
+  SOURCE_STEPS_RIBBON = """
+void cutGuard(float room_near, float room_far, inout vec2 kept) {
+  if (room_near < 0.0 && room_far < 0.0) kept = vec2(1.0, 0.0);
+  else if (room_near < 0.0) kept.x = max(kept.x, room_near/(room_near - room_far));
+  else if (room_far < 0.0) kept.y = min(kept.y, room_near/(room_near - room_far));
+}
+vec3 steppedFrom(vec3 near_end, vec3 far_end, float fraction) {
+  if (fraction < 0.5) return near_end + fraction*(far_end - near_end);
+  return far_end + (fraction - 1.0)*(far_end - near_end);
+}
+"""  ## Hold steps both ribbon and ring sources take, i.e. `cutGuard` and `steppedFrom`.
+    ##   One text that both join in, at same place, rather than copy in each.
+    ##     Reference in Nim is `mesh.expandRibbon`, under header's rule.
+
   SOURCE_VERTEX_POINT = """
 attribute vec2 in_corner;
 attribute vec3 in_centre;
@@ -230,15 +244,7 @@ varying vec4 vertex_colour;
 varying vec3 vertex_world;
 varying float vertex_fog;
 varying float vertex_depth;
-void cutGuard(float room_near, float room_far, inout vec2 kept) {
-  if (room_near < 0.0 && room_far < 0.0) kept = vec2(1.0, 0.0);
-  else if (room_near < 0.0) kept.x = max(kept.x, room_near/(room_near - room_far));
-  else if (room_far < 0.0) kept.y = min(kept.y, room_near/(room_near - room_far));
-}
-vec3 steppedFrom(vec3 near_end, vec3 far_end, float fraction) {
-  if (fraction < 0.5) return near_end + fraction*(far_end - near_end);
-  return far_end + (fraction - 1.0)*(far_end - near_end);
-}
+""" & SOURCE_STEPS_RIBBON & """
 void main() {
   vertex_fog = in_fog;
   float depth_tail = dot(in_tail - eye, forward);
@@ -312,6 +318,8 @@ void main() {
     ##     Step corner off by half width of its end's world-per-pixel.
     ##   `in_corner` is (end, side).
     ##   `in_fog` and world position pass through for fog of `SOURCE_FRAGMENT_RIBBON`.
+    ##   Ring's source, `SOURCE_VERTEX_RING`, widens its rim by this body, line for line.
+    ##     Change to either is not finished until other is checked.
 
   SOURCE_FRAGMENT_RIBBON = """
 precision mediump float;
@@ -523,15 +531,7 @@ uniform vec3 axis_up;
 uniform float factor_guard;
 varying vec4 vertex_colour;
 varying float vertex_depth;
-void cutGuard(float room_near, float room_far, inout vec2 kept) {
-  if (room_near < 0.0 && room_far < 0.0) kept = vec2(1.0, 0.0);
-  else if (room_near < 0.0) kept.x = max(kept.x, room_near/(room_near - room_far));
-  else if (room_far < 0.0) kept.y = min(kept.y, room_near/(room_near - room_far));
-}
-vec3 steppedFrom(vec3 near_end, vec3 far_end, float fraction) {
-  if (fraction < 0.5) return near_end + fraction*(far_end - near_end);
-  return far_end + (fraction - 1.0)*(far_end - near_end);
-}
+""" & SOURCE_STEPS_RIBBON & """
 void main() {
   vec3 tail = in_centre + in_arc.x*in_arm_first + in_arc.y*in_arm_second;
   vec3 head = in_centre + in_arc.z*in_arm_first + in_arc.w*in_arm_second;
@@ -592,6 +592,8 @@ void main() {
     ##   Two steps, only first ring's.
     ##     Place segment's ends on circle as `mesh.expandRingVertex` steps them.
     ##     Then widen pair by ribbon source's body, line for line, since rim is line.
+    ##       Its steps are `SOURCE_STEPS_RIBBON`, which both join in.
+    ##       Its body stays copy of `SOURCE_VERTEX_RIBBON`'s, since it reads ring's own inputs.
     ##   Tint is flat, so ribbon's blend collapses to `in_fill`.
     ##   Fog is zero, so ring shares plain fragment stage, `SOURCE_FRAGMENT`.
 
