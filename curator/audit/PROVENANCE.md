@@ -2349,9 +2349,10 @@ the lock. Git gives it as `git rev-list --count <commit>..origin/main -- <folder
 
 **One nimble file at the root, `delegations.nimble`, gives each project to another repository.**
 Atlas prefers the nimble file that carries the name of the repository, so `atlas use` with the
-plain address selects it. The install hook of that file writes one small module for each project,
-and one for each module below it, into `build/packages`. Atlas writes that folder into the
-`nim.cfg` of the importer. So `import knoller/pins` finds its module, and nobody writes a path.
+address of the repository selects it. The install hook of that file clears `build/packages`. Then
+it writes one small module there for each project, and one for each module below it. Atlas writes
+that folder into the `nim.cfg` of the importer. So `import knoller/pins` finds its module, and
+nobody writes a path.
 
 - The hook reads the folders, so the file lists no project, and the repository commits no copy of
   code (Articles II.1 and II.9). Git ignores `build/`.
@@ -2365,13 +2366,26 @@ and one for each module below it, into `build/packages`. Atlas writes that folde
 - Rejected: the small modules in the tree. They repeat what the folders say.
 - Rejected: a change of each relative import to an import by name. One clone holds one file for
   both forms, so the change gives nothing here.
-- Cost: `atlas rep` and `atlas --noexec` run no hook, so `atlas install` follows them.
+- The README asks for `#head` or a commit after the address. Atlas takes the first commit that holds
+  a version as its release, so the address alone stays at that commit while the version stays.
+  Verified by hand, 2026-12-22: with `main` four commits further, it gave the first one.
+- Rejected: a new version with each change. Each pull request would then change one line of one
+  file, so any two of them would conflict.
+- Cost: `atlas rep` and `atlas --noexec` run no hook, so `atlas install` follows them. That command
+  resolves again, and with `#head` it leaves the commit of the lock.
+- Cost: a project takes the module of its name from the importer, as `probe`. Atlas writes its path
+  last, and the compiler searches that path first.
+- Cost: only `src/<name>.nim` of a project and the modules below `src/<name>/` are importable. So
+  `ring.nim` of `portable_charter` is not, and neither is a module beside the umbrella of `audit`.
+- Cost: the hook copies the walk of `directoriesProject` (`layout.nim`), since a script of another
+  repository cannot import it. Each names the other (Article II.9).
 - Cost: a project that pins another one here, as assayer pins knoller, builds in its own suite with
   the pinned commit. An importer builds it with the commit of the clone. The suite below compiles
   that second build, and runs none of its tests.
 - Cost: `pga_benchmark` and `pga_visualiser` import `pga` from a repository with no nimble file for
   it. So an importer of either names that path by hand.
-- Verified by `suites/test_package.nim`. It runs the hook over the tree, and checks one program that
+- Verified by `suites/test_package.nim`. It runs the hook over the tree beside a stale module, and
+  compares what stands after it with the modules of each project. It checks one program that
   imports each project. It checks a program where knoller and its importer share a type of crier.
 - Verified by hand with Atlas 0.16.3 and Nim 2.4.4, 2026-12-22, in projects outside this
   repository. In a copy of the PGA library at `681633c`, `atlas use` and one `nim r` of assayer ran
