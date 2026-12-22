@@ -102,7 +102,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   COUNT_SENTENCES_LABELED = 12
     ## lo klani be lo jufra pe pa ju'agri poi ponse lo so'i cmene to `#1457D4 a` toi
     ##   .i le klani be lo cmene pe ri cu zmadu lo vomei be le klani pe pa jufra
-  WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
+  WAIT_MOST = 6000
+    ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
+    ##   .i ri cmene pa nu sisti po'o gi'e merli no da to `IX.12` toi
   FRAMES_CURVE = 12  ## lo klani be lo pixra poi le cipra pe le liste be lo temci cu denpa ke'a
   KEYS_PROFILE = 5  ## lo klani be lo nu danre poi le cipra pe le liste be lo nu gunka cu rinka ke'a
   FRAMES_LOADS = 120
@@ -110,10 +112,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i ri zmadu le klani be lo pixra poi le papri cu pilno ke'a lo nu pixra ro pagbu poi jibni
   FRAMES_HELD = 2
     ## lo klani be lo pixra poi le papri cu denpa ke'a pu lo nu jmina le klesi `held` to `held` toi
-  WAIT_BOOK = 12000
+  WAIT_BOOK = 36000
     ## lo klani be lo nu le cipra cu denpa le se tcidu be le selfi'i pe `Alice` ta'i pa pixra
-    ##   .i le gunka pu tcidu le selfi'i ze'a ji'i 110 snidu ne'i le papri pe `651009652`
-    ##   .i di'u se merli ca `2026-12-12` ne'i la .kromium. poi na jarco
+    ##   .i ri cmene pa nu sisti po'o gi'e merli no da to `IX.12` toi
+    ##   .i le gunka pu tcidu le selfi'i ze'a ji'i 110 snidu ca `651009652` de'i `2026-12-12`
+    ##   .i ku'i ri tcidu ze'a 255 snidu ca `b53049ed3` de'i `2026-12-22` ne'i pa drata skami
   COUNT_STOPS_ALICE = 68
     ## lo klani be lo ju'agri pe `Alice` poi le gerna cu sisti bu'u ke'a to `#1382D6 b` toi
   WORDS_SPLIT_END = 10
@@ -125,9 +128,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   SLICES_WHOLE_MOST = 0
     ## lo traji klani be lo nu pa nu tcidu cu fukpi le selci'a
     ##   .i ro nu fukpi cu se kancu va'o lo nu ke'a klani su'o lo mijyfi'u be le selci'a
+  COUNT_BESIDE = 12  ## le klani be lo fukpi be `TEXT_RELATIVE` poi le korbi na vasru ro ke'a
   WIDTH_PHONE = "390px"  ## le ni ganra be le korbi pe le fonxa to le mumoi pixra toi
   HEIGHT_PHONE = "734px"  ## le ni clani be le korbi pe le fonxa to le mumoi pixra toi
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
+  WIDTH_BESIDE = "1200px"  ## le ni ganra be le korbi poi le karda cu lamji le se ciska ne'i ke'a
   WIDTH_WIDEST = "2400px"
     ## le ni ganra be pa korbi poi banzu lo nu le se ciska cu ganra 100 lerfu po'u `0`
   WIDTHS_NARROWER = ["1800px", "1300px", "800px", "390px"]
@@ -313,6 +318,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   EDGE_NEAR = 20.0
     ## lo traji ni jbini be pa se katna cmene .e le fanmo be le se ciska to `px` toi
     ##   .i pa cmene cu se katna bu'u pa lerfu .e pa kunti lerfu pu le fanmo
+  FRAMES_INTO_SCROLL = 5  ## lo klani be lo pixra poi le papri cu muvdu ca ke'a pu lo cnino pixra
   FRAMES_STILL = 3  ## lo klani be lo pixra poi le korbi cu na muvdu ze'a ke'a
   WORD_TYPED = "mi"  ## le valsi poi le cipra cu ciska ke'a ta'i pa lerfu to `#1489D7` toi
   WORD_UNSEEN = "cipni"  ## pa brivla poi no drata cipra cu pilno ke'a
@@ -666,11 +672,13 @@ proc isWordDrawn(text: cstring): bool {.importjs: "(function(t) { " &
   "function(w) { return w.textContent === t && /\\bg-/.test(w.className); }); })(#)".}
   ## jdice lo du'u pa valsi poi le selci'a be ke'a cu du `text` cu ponse le skari be pa klesi
 proc isWordDrawnAt(text: cstring, s: int): bool {.importjs: "(function(t, s) { " &
-  "var w = document.getElementById('editor').querySelector('.w[data-s=\"' + s + '\"]'); " &
+  "var w = Array.from(document.getElementById('editor').querySelectorAll('.w')).find(" &
+  "function(n) { return n.closest('.unit').start + (+n.dataset.s) === s; }); " &
   "return !!w && w.textContent === t && /\\bg-/.test(w.className); })(#, #)".}
   ## jdice lo du'u le valsi poi cfari `s` gi'e du `text` cu ponse le skari be pa klesi
 proc wordClassAt(s: int): cstring {.importjs: "(function(s) { " &
-  "var w = document.getElementById('editor').querySelector('.w[data-s=\"' + s + '\"]'); " &
+  "var w = Array.from(document.getElementById('editor').querySelectorAll('.w')).find(" &
+  "function(n) { return n.closest('.unit').start + (+n.dataset.s) === s; }); " &
   "return w ? w.className : ''; })(#)".}
   ## le klesi be le valsi poi cfari `s` .a lo kunti selci'a va'o lo nu no valsi cu cfari `s`
 proc unitsOn(): int {.importjs:
@@ -757,7 +765,7 @@ proc pointerLeft(node: JsObject) {.importjs:
   ## rinka lo nu le pevycpu cu cliva le dacti
 proc placeheldAmiss(selector, text: cstring): cstring {.importjs: "(function(q, t) { " &
   "var out = []; document.querySelectorAll(q).forEach(function(n) { " &
-  "var s = +n.dataset.s, c = n.textContent; " &
+  "var s = n.closest('.unit').start + (+n.dataset.s), c = n.textContent; " &
   "if (t.slice(s, s + c.length) !== c) out.push(n.parentNode.dataset.u); }); " &
   "return out.join(', '); })(#, #)".}
   ## liste ro pagbu poi na se pixra gi'e vasru lo selci'a poi na mintu le selci'a be ri ne'i `text`
@@ -813,7 +821,7 @@ proc tokenReadsCounted(): seq[int] {.importjs: "(function() { var w = window.tok
   ##     pa ri
 proc unitsWatched() {.importjs: "(function() { var w = window.unitsHeld = { counts: {} }; " &
   "var key = function(n) { var h = n.querySelector('[data-s]'); " &
-  "return h ? h.dataset.s : null; }; " &
+  "return h ? String(n.start + (+h.dataset.s)) : null; }; " &
   "var add = function(u) { var k = key(u); " &
   "if (k !== null) w.counts[k] = (w.counts[k] || 0) + 1; }; " &
   "var seen = function(n) { if (!n.classList) return; if (n.classList.contains('unit')) { " &
@@ -823,7 +831,7 @@ proc unitsWatched() {.importjs: "(function() { var w = window.unitsHeld = { coun
   "records.forEach(function(r) { var a = r.addedNodes, is_off = a.length === 1 && " &
   "a[0].classList && a[0].classList.contains('off'); r.removedNodes.forEach(function(n) { " &
   "if (n.classList && n.classList.contains('unit') && !n.classList.contains('off')) { " &
-  "var k = n.querySelector('[data-s]'); if (k) (w.kinds[k.dataset.s] = w.kinds[k.dataset.s] || " &
+  "var k = key(n); if (k !== null) (w.kinds[k] = w.kinds[k] || " &
   "[]).push(is_off ? 'off' : a.length); } seen(n); }); }); }); " &
   "w.observer.observe(document.getElementById('editor'), { childList: true, subtree: true }); " &
   "})()".}
@@ -881,7 +889,8 @@ proc startInView(): int {.importjs: "(function() { " &
   "var all = document.getElementById('editor').querySelectorAll('.unit:not(.off)'); " &
   "for (var k = 0; k < all.length; k++) { var r = all[k].getBoundingClientRect(); " &
   "if (r.top < 0 || r.bottom > innerHeight) continue; " &
-  "var h = all[k].querySelector('[data-s]'); if (h) return +h.dataset.s; } return -1; })()".}
+  "var h = all[k].querySelector('[data-s]'); if (h) return all[k].start + (+h.dataset.s); } " &
+  "return -1; })()".}
   ## le stuzi pe le pamoi valsi pe le pamoi pagbu poi se pixra gi'e se viska mulno .a li -1
 proc hitsWatched() {.importjs: "(function() { var w = window.hitsHeld; if (!w) { " &
   "w = window.hitsHeld = { on: false, count: 0 }; " &
@@ -1027,7 +1036,7 @@ proc pausesHeld(pause: int): int {.importjs: "(function(p) { return " &
     "Object.keys(window.pausesHeld).filter(function(id) { " &
     "return window.pausesMs[id] === p; }).length; })(#)".}
   ## le klani be lo temci be `pause` poi denpa
-proc searched(input: JsObject, text: cstring) {.importjs: "(function(n, t) { n.value = t; " &
+proc lettered(input: JsObject, text: cstring) {.importjs: "(function(n, t) { n.value = t; " &
     "n.dispatchEvent(new Event('input', { bubbles: true })); })(#, #)".}
   ## ciska `text` ne'i le stuzi be lo nu sisku gi'e rinka pa nu ciska
 proc clipboardFaked() {.importjs: "(function() { window.clipboardHeld = ''; try { " &
@@ -1055,9 +1064,8 @@ proc visibility(selector: cstring): cstring {.importjs:
 proc stored(): cstring {.importjs: "(function() { try { return localStorage.getItem(" &
     "'ricysoho-language') || ''; } catch (e) { return ''; } })()".}
   ## le bangu poi le papri cu ralte ke'a
-proc forgotten() {.importjs: "(function() { try { localStorage.removeItem(" &
-    "'ricysoho-language'); } catch (e) {} })()".}
-  ## vimcu le bangu poi le papri pu ralte ke'a
+proc forgotten() {.importjs: "(function() { try { localStorage.clear(); } catch (e) {} })()".}
+  ## vimcu le bangu .e ro se ciska poi le papri pu ralte ke'a
 proc isFramed(): bool {.importjs: "(window.parent !== window)".}
   ## jdice lo du'u le papri cu zvati pa korbi pe le cipra
 proc isReadyFramed(frame: JsObject): bool {.importjs: "(function(f) { " &
@@ -1074,6 +1082,12 @@ proc scrolledFramed(frame: JsObject, top: int) {.importjs: "#.contentWindow.scro
   ## muvdu le papri pe le korbi fi `top`
 proc scrollFramed(frame: JsObject): float {.importjs: "#.contentWindow.scrollY".}
   ## le ni le papri pe le korbi cu muvdu
+proc caretBottomFramed(frame: JsObject): float {.importjs: "(function(f) { " &
+  "var s = f.contentWindow.getSelection(), n = s.focusNode, " &
+  "r = s.getRangeAt(0).getBoundingClientRect(); " &
+  "if (!r.height) r = (n.nodeType === 3 ? n.parentElement : n).getBoundingClientRect(); " &
+  "return r.bottom; })(#)".}
+  ## le dizlo be le linji pe le korbi be le selci'a ne'i le papri pe le korbi
 proc widthTextFramed(frame: JsObject): float {.importjs:
     "#.contentDocument.querySelector('.text').getBoundingClientRect().width".}
   ## le ni ganra be le se ciska pe le papri pe le korbi to `px` toi
@@ -1092,6 +1106,13 @@ proc positionFramed(frame: JsObject, selector: cstring): cstring {.importjs: "(f
     "var n = f.contentDocument.querySelector(s); " &
     "return n ? f.contentWindow.getComputedStyle(n).position : ''; })(#, #)".}
   ## le selci'a pe `position` pe le dacti poi mapti `selector` ne'i le korbi
+
+
+proc searched(input: JsObject, text: cstring) =
+  ## ciska le se sisku gi'e na denpa lo nu le lerfu cu se pixra
+  ##   .i `suite_writing.nim` cu cipra le nu denpa
+  input.lettered(text)
+  soughtNow()
 
 
 proc hovered(node: JsObject) = node.crossed("mouse")
@@ -2037,9 +2058,12 @@ proc bookTested(editor: JsObject) {.async.} =
       # pa nu cenba cu basti le liste pe `Lookups` pe le ju'agri pe vo'a po'o to `#1457D4 a` toi
       #   .i ro drata ju'agri cu stali le liste be vo'a
       #   .i se ki'u bo le temci be pa pagbu cu na zenba le klani be le se ciska
-      expectThat chains_after[0].isSameObject(chain_first) and
-          chains_after[current().words.high].isSameObject(chain_last), "edit keeps index of " &
-          "first and last word of book, and builds none of it again"
+      let (is_first_kept, is_last_kept) = (chains_after[0].isSameObject(chain_first),
+          chains_after[current().words.high].isSameObject(chain_last))
+      expectThat is_first_kept and is_last_kept, "edit keeps index of first and last word of " &
+          "book, and builds none of it again; got first kept `" & $is_first_kept &
+          "`, last kept `" & $is_last_kept & "`, for edit at `" & $at & "` of `" &
+          $current().text.unitsCounted & "` letters"
       expectThat isIndexFresh(), "index after edit equals index built anew from whole text"
   ended TestBook.Place
 
@@ -2269,13 +2293,14 @@ proc runSuite() {.async.} =
       "wider part offers narrower part"
   editor.keyed("ArrowDown", "ArrowDown", true, false)
   expectThat chosenKey() == "w" & $klama, "Alt+ArrowDown goes back to word"
-  for (action, kept) in [("Wider", "Wider"), ("Narrower", "#editor")]:
+  # le cuxna pe le batke cu xruti le selci'a to `#1561` toi
+  for action in ["Wider", "Narrower"]:
     let button = DOCUMENT.querySelector(cstring("#lesson [data-action=\"" & action & "\"]"))
     expectThat not button.isNull, "card offers button: " & action
     if button.isNull: continue
     button.focused
     discard button.click()
-    expectThat focusedAction() == kept, "button of card keeps focus where it acts: " & action
+    expectThat focusedAction() == "#editor", "button of card gives focus back to text: " & action
   for action in [Action.Wider, Action.Close]:
     let button = cstring("#lesson [data-action=\"" & $action & "\"]")
     expectThat attributed(button, "aria-keyshortcuts") == ariaKeys(action),
@@ -2285,7 +2310,8 @@ proc runSuite() {.async.} =
   expectThat attributed("#lesson [data-action=\"Close\"]", "title") ==
       SHORTCUTS[Action.Close].shown, "close button names its key on hover"
   editor.keyed("Escape", "Escape", false, false)
-  expectThat shown("#lesson") == CAPTIONS[Caption.Start][Language.English], "Escape closes card"
+  expectThat shown("#lesson .start > span:not(.hint)") ==
+      CAPTIONS[Caption.Start][Language.English], "Escape closes card"
   ended "Alt+ArrowUp and Alt+ArrowDown pick wider and narrower parts from caret, and Escape closes"
 
   let mi = wordAt("mi")
@@ -2361,7 +2387,7 @@ proc runSuite() {.async.} =
       "table says not said in Lojban"
   expectThat LABELS_LOJBAN.allIt(it in namesDrawn()), "bars take Lojban names of places"
   expectThat shown("#status") == "1 jufra · no srera", "status is Lojban"
-  expectThat attributed("#status", "title").startsWith("6 valsi"), "counts of status are Lojban"
+  expectThat attributed(".state", "title").startsWith("6 valsi"), "counts of status are Lojban"
   # pa sumti poi pa tcita pe `FA` cu lidne ke'a cu jarco le jbocme be le stuzi po'o to `#1186` toi
   drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
   await settled()
@@ -2379,7 +2405,7 @@ proc runSuite() {.async.} =
   expectThat attributed(".page", "lang") == "en" and $stored() == "en",
       "English button gives English back"
   expectThat shown("#status") == "1 sentence · no problems", "status is English"
-  expectThat attributed("#status", "title").startsWith("6 words"), "counts of status are English"
+  expectThat attributed(".state", "title").startsWith("6 words"), "counts of status are English"
   ended "Switch of labels writes each caption in Lojban, keeps card, and remembers choice"
 
   drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
@@ -2483,7 +2509,8 @@ proc runSuite() {.async.} =
       "sample replaces text"
   expectThat shownAll("#trail button").len > 0 and shownAll("#trail button")[0] == "sentence 1" and
       not shown("#view-boxes").contains("dunda"),
-      "structure reads first sentence of sample, and no word of text before it"
+      "structure reads first sentence of sample, and no word of text before it; got `" &
+      $shownAll("#trail button") & "` over `" & shown("#view-boxes").substr(0, 79) & "`"
   expectThat barsHidden() == 0, "each word of sample keeps its bars"
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   ended "Sample read while structure shows gives structure of its first sentence"
@@ -3317,7 +3344,7 @@ proc runSuite() {.async.} =
       DOCUMENT.getElementById("count-open").hidden.to(bool) and
       attributed(".state", "class").contains("hidden-text"),
       "bar counts problems in place of sentences"
-  expectThat pressed("#next-problem"), "next problem is there to press"
+  expectThat pressed("#count-problems"), "next problem is there to press"
   expectThat chosenKey() == "w" & $refused, "next problem opens first problem"
   expectThat shown("#lesson .card.problem .title") ==
       problemTitle(Language.English, "xyzzq", true) and shown("#lesson .meaning") ==
@@ -3353,7 +3380,7 @@ proc runSuite() {.async.} =
   await settled()
   expectThat chosenKey() == "" and shown("#count-problems-text") ==
       problemsLine(Language.English, 1), "remove closes card, and one problem stays"
-  expectThat pressed("#next-problem"), "next problem is there to press"
+  expectThat pressed("#count-problems"), "next problem is there to press"
   expectThat pressed("#lesson .card.problem .danger"),
       "control is there to press: " & "#lesson .card.problem .danger"
   await settled()
@@ -3691,20 +3718,25 @@ proc runSuite() {.async.} =
   editor.keyed("Escape", "Escape", false, false)
   expectThat pressed(cstring("#editor [data-w=\"" & $kept & "\"]")),
       "last word is there to press again"
-  for chip in queryAll("header.bar label.chip:not(:has(#show-structure))"):
+  expectThat pressed("#palette-open"), "button opens menu of switches"
+  for chip in queryAll("#menu label.chip:not(:has(#show-structure))"):
     chip.clickedMouse
     expectThat chosenKey() == "w" & $kept,
         "click on switch keeps open card: " & strip($chip.textContent.to(cstring))
     chip.clickedMouse
+  DOCUMENT.getElementById("palette-input").keyed("Escape", "Escape", false, false)
+  expectThat chosenKey() == "w" & $kept, "Escape that closes menu keeps open card"
   editor.keyed("Escape", "Escape", false, false)
   selected(current().words[kept].s, current().words[kept].s)
   await nextFrame()
+  expectThat pressed("#palette-open"), "button opens menu for structure"
   let chip = DOCUMENT.getElementById("show-structure").closest("label")
   chip.clickedMouse
   await settled()
   expectThat shownAll("#trail button")[0] == "sentence 2",
       "click on structure shows sentence of cursor, which click took from text"
   chip.clickedMouse
+  DOCUMENT.getElementById("palette-input").keyed("Escape", "Escape", false, false)
   ended "Key or click of each switch, and structure read anew, keep open card and cursor"
 
   clipboardFaked()
@@ -3715,15 +3747,22 @@ proc runSuite() {.async.} =
   let back = DOCUMENT.getElementById("palette-back")
   expectThat not back.hidden.to(bool) and focusedAction() == "#palette-input",
       "/ opens palette and puts cursor in its search"
-  expectThat shownAll("#palette-list .grp") == @[CAPTIONS[Caption.Show][Language.English],
-      CAPTIONS[Caption.Text][Language.English]], "empty search lists switches, then text actions"
-  expectThat shownAll("#palette-list [role=option] .k")[0] ==
-      CAPTIONS[Caption.Meaning][Language.English] and
-      shownAll("#palette-list [role=option] .k")[1] == "on" and
-      shownAll("#palette-list [role=option] .k")[2] == "off",
-      "labels say meaning or role, and each switch says whether it is on"
+  expectThat shownAll("#palette-list [role=option] > span:first-child") == [Caption.NewText,
+      Caption.Explain, Caption.GoNext, Caption.CopyGloss, Caption.CopyNif, Caption.OnlyNew,
+      Caption.ShowFrames].mapIt(CAPTIONS[it][Language.English]),
+      "empty search lists each command that has no button in menu"
   let input = DOCUMENT.getElementById("palette-input")
-  input.keyed("ArrowDown", "ArrowDown", false, false)
+  input.keyed("Enter", "Enter", false, false)
+  expectThat not back.hidden.to(bool) and $current().text == TEXT_TAG,
+      "Enter runs no command before writer chose one"
+  input.searched("zarci")
+  expectThat shownAll("#palette-list [role=option]:not(.word) .k").filterIt(it != "go to")[0..2] ==
+      @[CAPTIONS[Caption.Meaning][Language.English], "on", "off"],
+      "labels say meaning or role, and each switch says whether it is on"
+  while shown("#palette-list [aria-selected=\"true\"] span") !=
+      CAPTIONS[Caption.ShowBars][Language.English] and
+      attributed("#palette-list [role=option]:last-child", "aria-selected") != "true":
+    input.keyed("ArrowDown", "ArrowDown", false, false)
   input.keyed("ArrowDown", "ArrowDown", false, false)
   expectThat attributed("#palette-list [aria-selected=\"true\"]", "id") ==
       attributed("#palette-input", "aria-activedescendant") and
@@ -3802,6 +3841,7 @@ proc runSuite() {.async.} =
   over.hovered
   expectThat $editor.innerHTML.to(cstring) != held, "mouse over word marks it"
   expectThat pressed("#palette-open"), "button opens palette for touch"
+  input.searched("zarci")
   let
     row = queryAll("#palette-list [role=option]")[2]
     was = attributed("#palette-list [aria-selected=\"true\"]", "id")
@@ -3977,7 +4017,7 @@ proc runSuite() {.async.} =
   editor.focused
   let
     word_typed = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
-    at_typed = parseInt($word_typed.getAttribute("data-s").to(cstring)) +
+    at_typed = word_typed.opening +
         ($word_typed.textContent.to(cstring)).len
     (unit_typed, unit_kept) = (unitElement(0), unitElement(1))
   expectThat not unit_kept.classList.contains(cstring("off")).to(bool), "unit after key is drawn"
@@ -4328,7 +4368,7 @@ proc runSuite() {.async.} =
     editor.focused
     let
       word_left = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
-      at_left = parseInt($word_left.getAttribute("data-s").to(cstring)) +
+      at_left = word_left.opening +
           ($word_left.textContent.to(cstring)).len
     selected(at_left, at_left)
     editor.inputted("insertText", " ")
@@ -4509,7 +4549,7 @@ proc runSuite() {.async.} =
   editor.focused
   let
     word_waited = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
-    at_waited = parseInt($word_waited.getAttribute("data-s").to(cstring)) +
+    at_waited = word_waited.opening +
         ($word_waited.textContent.to(cstring)).len
   selected(at_waited, at_waited)
   editor.inputted("insertText", "y")
@@ -4629,7 +4669,7 @@ proc runSuite() {.async.} =
   scrolledTo(0)
   for k in 0..<FRAMES_STILL: await nextFrame()
   let
-    word_hovered = wordShownNear(height_shown / 4)
+    word_hovered = wordShownNear(0)
     word_under = if word_hovered.isNull: word_hovered
       else: wordShownNear(word_hovered.getBoundingClientRect().bottom.to(float) + 1)
   expectThat not word_hovered.isNull and not word_under.isNull and word_hovered != word_under,
@@ -4707,6 +4747,8 @@ proc runSuite() {.async.} =
       "fits each narrower window"
 
   # le papri cu zvati pa korbi poi mintu le fonxa pe le mumoi pixra
+  #   .i le papri pe le korbi cu cfari ta'i no se ciska poi le bartu papri cu ralte ke'a
+  forgotten()
   let frame = DOCUMENT.createElement("iframe")
   frame.style.width = cstring(WIDTH_PHONE)
   frame.style.height = cstring(HEIGHT_PHONE)
@@ -4720,7 +4762,40 @@ proc runSuite() {.async.} =
   discard frame.wordFramed("plise").click()
   await frame.stilled
   expectThat frame.positionFramed("#lesson .card") == "fixed", "card of phone is sheet"
-  expectThat frame.isAboveFramed("plise"), "tap on low word scrolls it above sheet"
+  expectThat frame.isAboveFramed("plise"), "tap on low word scrolls it above sheet; got scroll `" &
+      $frame.scrollFramed & "`"
+  # le papri cu muvdu le linji pe le korbi be le selci'a fi lo gapru be le karda to `#1561` toi
+  frame.contentDocument.getElementById("editor").keyed("End", "End", false, true)
+  await frame.stilled
+  let sheet = frame.contentDocument.querySelector("#lesson .card").getBoundingClientRect()
+  expectThat frame.caretBottomFramed <= sheet.top.to(float), "key to end of text shows line of " &
+      "caret above sheet; got `" & $frame.caretBottomFramed & "` under `" &
+      $sheet.top.to(float) & "`"
+  # pa nu pixra ro da ca lo nu le papri cu muvdu cu na sisti ri to `#1561` toi
+  #   .i ki'u bo le cnino pixra cu tordu pu lo nu ri jarco ro linji
+  frame.scrolledFramed(0)
+  discard frame.wordFramed("pa").click()
+  discard frame.wordFramed("plise").click()
+  for _ in 0..<FRAMES_INTO_SCROLL: await nextFrame()
+  for _ in 0..<2:
+    frame.contentDocument.getElementById("editor").keyed(
+        cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  await frame.stilled
+  expectThat frame.isAboveFramed("plise"), "new drawing during scroll leaves word above sheet; " &
+      "got scroll `" & $frame.scrollFramed & "`"
+  # pa cnino pixra cu muvdu no papri poi le fanmo be ke'a cu se viska to `#1561` toi
+  #   .i ki'u bo le karda cu ganlo gi'e kalri ca pa pixra
+  let top = frame.scrollFramed
+  var top_least = top
+  for _ in 0..<2:
+    frame.contentDocument.getElementById("editor").keyed(
+        cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+    top_least = min(top_least, frame.scrollFramed)
+    for _ in 0..<FRAMES_LOADS:
+      await nextFrame()
+      top_least = min(top_least, frame.scrollFramed)
+  expectThat top > 0 and top_least == top, "new drawing leaves page at its place; got scroll `" &
+      $top_least & "` from `" & $top & "`"
   frame.style.width = cstring(WIDTH_WIDE)
   await frame.stilled
   frame.scrolledFramed(0)
@@ -4730,8 +4805,30 @@ proc runSuite() {.async.} =
   frame.style.width = cstring(WIDTH_PHONE)
   await frame.stilled
   expectThat frame.isAboveFramed("plise"), "turn of phone back to narrow scrolls word above sheet"
-  frame.remove()
   ended "On phone, tap and turn of phone each bring chosen word above sheet"
+
+  # le karda cu stali le se viska ca lo nu le papri cu muvdu to `#1561` toi
+  #   .i ki'u bo le karda cu lamji le se ciska poi clani
+  frame.style.width = cstring(WIDTH_BESIDE)
+  frame.drawnFramed(cstring(TEXT_RELATIVE & (" .i " & TEXT_RELATIVE).repeat(COUNT_BESIDE)))
+  await frame.settledFramed
+  let page = frame.contentDocument
+  page.getElementById("editor").keyed("End", "End", false, true)
+  await frame.stilled
+  let words = page.querySelectorAll("#editor .w")
+  discard words[words.length.to(int) - 1].click()
+  await frame.stilled
+  let
+    card = page.querySelector("#lesson .card").getBoundingClientRect()
+    line = page.querySelector(".bar").getBoundingClientRect()
+    text = page.querySelector(".text").getBoundingClientRect()
+  expectThat card.left.to(float) >= text.right.to(float) and text.top.to(float) < 0,
+      "card stands beside text whose top is above view"
+  expectThat card.top.to(float) >= line.bottom.to(float) and
+      card.bottom.to(float) <= frame.clientHeight.to(float), "card of last word of long text " &
+      "stands in view; got `" & $card.top.to(float) & "` to `" & $card.bottom.to(float) & "`"
+  frame.remove()
+  ended "Card beside long text stays in view as page scrolls"
 
   # le papri cu jarco le temci be ro pixra ca lo nu le batke cu kalri ri po'o to `#1489` toi
   let curve = DOCUMENT.getElementById("frames")
@@ -4793,6 +4890,11 @@ proc runSuite() {.async.} =
   editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
   ended "Panel splits time of frames by work, and lists each work by its longest task, while " &
       "open alone"
+
+  # lo linji cu se pixra ba lo nu le gunka cu spuda
+  #   .i lo pu nu ciska cu klama le papri lo stuzi poi na pu se pixra
+  await settled()
+  await loadsSettled()
 
   # ro pagbu cu ponse pa liste be ro dacti poi stuzi ne'i vo'a to `#1489` toi
   #   .i ki'u bo pa nu facki le dacti poi le pevycpu cu zvati ke'a cu na tcidu ro dacti be le papri

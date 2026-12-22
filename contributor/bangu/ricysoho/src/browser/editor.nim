@@ -74,11 +74,12 @@ type  # lo klesi pe lo cmene .e lo batke
 
   Caption* {.pure.} = enum  ## pa cmene pe le papri
     Title  ## le cmene be le papri
-    Views  ## le cmene be le liste be ro papri
-    Lede  ## le selci'a poi cusku le se zukte pe le papri
+    Menu  ## le batke poi kalri le liste be lo se zukte
     Text  ## le cmene be le stuzi be lo nu ciska
     Typed  ## le cmene be le tanxe poi le prenu cu ciska ne'i ke'a
+    Blank  ## le selci'a poi le kunti tanxe cu jarco ke'a
     Samples  ## le cmene be lo mupli
+    Texts  ## le cmene be ro se ciska be le prenu
     Show  ## le cmene be lo batke poi jarco lo pagbu be le pixra
     Meaning  ## cmene le batke poi jarco lo smuni be ro linji
     Role  ## cmene le batke poi jarco le klesi be ro linji
@@ -88,6 +89,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Classes  ## le batke poi jarco lo selma'o
     Labels  ## le batke poi cuxna le bangu pe lo cmene
     Start  ## le selci'a pe le ctuca pu lo nu le prenu cu cuxna da
+    StartKey  ## cusku le batke poi rinka le mintu
     Here  ## le cmene be le liste be ro stuzi be pa brivla
     NotSaid  ## le selci'a pe pa stuzi poi no sumti cu zvati ke'a
     Parts  ## le cmene be le liste be ro pagbu be pa linji
@@ -99,14 +101,9 @@ type  # lo klesi pe lo cmene .e lo batke
     Later  ## cmene le batke poi cuxna le pagbu poi bavla'i le se cuxna
     Close  ## le batke poi ganlo le ctuca
     Lesson  ## le cmene be le stuzi be le ctuca
-    Colours  ## le cmene be le stuzi be lo skari
-    Words  ## le cmene be lo skari be lo valsi
     Entry  ## le cmene be le smuni pe le liste
-    HintWord  ## le selci'a pe le dizlo poi cusku lo nu samcu'a pa valsi
-    HintBar  ## le selci'a pe le dizlo poi cusku lo nu samcu'a pa linji
-    HintParts
-      ## cusku bu'u le dizlo le batke pe lo barda .a lo cmalu .a lo prula'i .a lo bavla'i pagbu
-    HintShow  ## le selci'a pe le dizlo poi cusku le batke pe lo pagbu be le pixra
+    HintParts  ## cusku le batke pe lo barda .a lo cmalu pagbu
+    HintSides  ## cusku le batke pe lo prula'i .a lo bavla'i pagbu
     Structure  ## le batke poi jarco le tricu
     Boxes  ## le cmene be le tanxe be le tricu
     Tree  ## le cmene be le pixra be le tricu to `draw.nim` toi
@@ -116,7 +113,6 @@ type  # lo klesi pe lo cmene .e lo batke
     NextProblem  ## le batke poi cuxna le bavla'i srera
     Waited  ## le cmene be le se denpa be le gerna ne'i le karda be pa srera
     ShowStructure  ## le batke poi jarco le srera ne'i le tricu
-    PaletteOpen  ## le batke poi kalri le liste be lo se zukte
     Palette  ## le cmene be le liste be lo se zukte
     Search  ## le cmene be le stuzi be lo nu sisku
     WordGroup  ## le cmene be le girzu be lo valsi poi se sisku
@@ -125,6 +121,7 @@ type  # lo klesi pe lo cmene .e lo batke
     ShowGlosses  ## le se zukte poi jarco ja mipri lo glico valsi
     ShowClasses  ## le se zukte poi jarco ja mipri lo selma'o
     ShowSentence  ## le se zukte poi jarco ja mipri le tricu
+    NewText  ## le se zukte poi kunti le tanxe
     OnlyNew  ## le se zukte poi jarco lo glico valsi be lo valsi poi le prenu na pu kalri po'o
     Explain  ## le se zukte poi ctuca le jufra
     GoNext  ## le se zukte poi cuxna le bavla'i srera
@@ -134,12 +131,17 @@ type  # lo klesi pe lo cmene .e lo batke
     Off  ## le cmene be pa batke poi mipri
     OpenCard  ## le se zukte pe le linji be pa valsi
     GoTo  ## le se zukte pe pa linji be pa stuzi ne'i le se ciska
-    Move  ## le dizlo pe lo batke pe lo nu muvdu
-    Run  ## le dizlo pe le batke pe lo nu zukte
-    Shut  ## le dizlo pe le batke pe lo nu ganlo
-    Opens  ## le dizlo pe le batke poi kalri le liste be lo se zukte
-    HintPalette  ## le selci'a pe le dizlo pe le liste be lo se zukte
+    Opens  ## cusku le batke poi kalri le liste be lo se zukte
+    Walks  ## cusku le batke poi cuxna ne'i le liste
+    Slash  ## cusku le batke poi ciska le lerfu po'u `/`
+    Paragraphs  ## cusku le batke poi muvdu le korbi pa ju'agri
+    Keeps  ## cusku le batke poi ralte le se ciska
+    About  ## le cmene be ro batke .e ro skari .e ro krasi
     Copied  ## le selci'a poi cusku lo nu fukpi
+    Kept  ## le selci'a poi cusku lo nu le samtci cu ralte le se ciska
+    Given  ## le selci'a poi cusku lo nu le mupli cu stali le liste
+    Unkept  ## le selci'a poi cusku lo nu le samtci na ralte le se ciska
+    Hollow  ## le selci'a poi cusku lo nu le se ciska cu kunti gi'e na se ralte
     Addressee
       ## le cmene be le linji be pa sumti poi lidne pa valsi be `COI` .a `DOI`
       ##   .i le sumti cu cmene le se tavla to `CLL 6.64` .e `CLL 6.69` toi
@@ -179,6 +181,8 @@ type  # lo klesi pe lo cmene .e lo batke
     Palette  ## kalri le liste be lo se zukte to le vomoi pixra toi
     Close  ## ganlo le ctuca
     Frames  ## jarco ja mipri le liste be lo temci be lo pixra to `#1489` toi
+    Find  ## kalri le liste be lo se zukte ta'i le batke be lo drata samtci
+    Keep  ## ralte le se ciska gi'e cusku ri
 
   Mood* {.pure.} = enum  ## le klesi be pa jufra poi le linji be ri cu jarco ke'a to `#1256` toi
     Claim = "claim"  ## pa jufra poi xusra
@@ -188,19 +192,23 @@ type  # lo klesi pe lo cmene .e lo batke
   Shortcut* = object  ## pa batke
     code*: string  ## le cmene be le batke ja'i `KeyboardEvent.code`
     is_alt*: bool  ## le batke cu nitcu `Alt`
+    is_control*: bool  ## le batke cu nitcu `Ctrl` .a `Cmd` ne'i lo skami pe `macOS`
     shown*: string  ## le cmene be le batke poi le papri cu jarco ke'a
+
+  Cell* = tuple[left, top: float]  ## le stuzi be pa dacti be le liste ne'i le se viska
 
 
 const  # ro cmene .e ro batke
+  TOLERANCE_CELL = 12.0  ## le traji barda nu frica fi lo gapru be re dacti pe pa linji to `px` toi
   CAPTIONS*: array[Caption, array[Language, string]] = [
     ["Lojban editor", "ciska bau la lojban."],
-    ["Pages", "lo papri"],
-    ["Write Lojban in the box. The parser reads it as you type, and each word and bar can " &
-      "tell you what it does here.", "ko ciska lo jboselci'a ne'i le tanxe .i le genturfa'i " &
-      "cu tcidu ri ca lo nu do ciska"],
+    ["Menu", "cuxna"],
     ["Text", "le se ciska"],
     ["Lojban text", "lo jboselci'a"],
+    ["Type Lojban, or open the menu for a sample.",
+      "ko ciska lo jboselci'a gi'a kalri le liste be lo mupli"],
     ["Samples", "mupli"],
+    ["Your texts", "lo se ciska be do"],
     ["Show", "viska"],
     ["Meaning", "smuni"],
     ["Role", "klesi"],
@@ -208,8 +216,9 @@ const  # ro cmene .e ro batke
     ["Bars", "linji"],
     ["Glosses", "glico valsi"],
     ["Classes", "selma'o"],
-    ["Labels", "cmene"],
+    ["Language", "bangu"],
     ["Click a word or a bar to see what it means here.", "ko cuxna pa valsi .a pa linji"],
+    ["does it for the word at the cursor", "cuxna le valsi pe le korbi"],
     ["Here, in this sentence", "ne'i le vi bridi"],
     ["not said", "na se cusku"],
     ["Made of", "pagbu"],
@@ -221,15 +230,10 @@ const  # ro cmene .e ro batke
     ["Later part", "bavla'i pagbu"],
     ["Close", "ganlo"],
     ["Lesson", "le ctuca"],
-    ["Colours", "lo skari"],
-    ["Words", "valsi"],
     ["Dictionary entry", "le smuni pe le liste"],
-    ["Click a word: the bars that hold it light up and name themselves",
-      "ko samcu'a pa valsi .i ro linji poi vasru ke'a cu carmi gi'e cusku le cmene"],
-    ["Click a bar: that part and its pieces", "ko samcu'a pa linji .i le pagbu .e ro pagbu be ri"],
-    ["wider, narrower, earlier or later part",
-      "lo barda .a lo cmalu .a lo prula'i .a lo bavla'i pagbu"],
-    ["show or hide", "jarco ja mipri"],
+    ["word at cursor, then wider or narrower part",
+      "le valsi pe le korbi .i ba bo lo barda .a lo cmalu pagbu"],
+    ["earlier or later part", "lo prula'i .a lo bavla'i pagbu"],
     ["Structure", "tricu"],
     ["Boxes", "tanxe"],
     ["Tree", "pixra be le tricu"],
@@ -242,7 +246,6 @@ const  # ro cmene .e ro batke
     ["Next problem", "le bavla'i srera"],
     ["The parser waited for", "le gerna cu denpa"],
     ["Show in structure", "jarco fi le tricu"],
-    ["Open the command palette, key /", "kalri le liste be lo se zukte"],
     ["Command palette", "le liste be lo se zukte"],
     ["Search words and commands", "sisku lo valsi .e lo se zukte"],
     ["Word", "valsi"],
@@ -251,6 +254,7 @@ const  # ro cmene .e ro batke
     ["Glosses under each word", "lo glico valsi ni'a ro valsi"],
     ["Word classes", "lo selma'o be ro valsi"],
     ["Structure of this sentence", "le tricu be le vi jufra"],
+    ["New text", "cnino selci'a"],
     ["Gloss only the words I have not opened",
       "lo glico valsi be lo valsi poi mi na pu kalri le karda be ke'a"],
     ["Explain this sentence", "skicu le vi jufra"],
@@ -261,12 +265,17 @@ const  # ro cmene .e ro batke
     ["off", "mipri"],
     ["open card", "kalri le karda"],
     ["go to", "klama"],
-    ["move", "muvdu"],
-    ["open", "zukte"],
-    ["close", "ganlo"],
-    ["opens this palette", "kalri le vi liste"],
-    ["commands and look-up", "se zukte .e lo nu sisku"],
+    ["this menu", "le vi liste"],
+    ["move in this menu, and choose", "muvdu ne'i le vi liste gi'e cuxna"],
+    ["type the sign itself", "ciska le lerfu"],
+    ["paragraph before or after", "le prula'i .a le bavla'i ju'agri"],
+    ["keep this text", "ralte le se ciska"],
+    ["Keys, colours and sources", "lo batke .e lo skari .e lo krasi"],
     ["Copied", "se fukpi"],
+    ["Kept in this browser", "le samtci cu ralte le se ciska"],
+    ["The menu keeps each sample", "le liste cu ralte ro mupli"],
+    ["This browser keeps no text", "le samtci na ralte le se ciska"],
+    ["Nothing to keep yet", "le se ciska cu kunti"],
     ["addressee", "le se tavla"],
     ["Frame times", "lo temci be lo pixra"],
     ["frames under", "lo pixra poi cmalu"],
@@ -305,12 +314,17 @@ const  # ro cmene .e ro batke
     Shortcut(code: "Slash", is_alt: false, shown: "/"),
     Shortcut(code: "Escape", is_alt: false, shown: "Esc"),
     Shortcut(code: "KeyP", is_alt: true, shown: "Alt+P"),
+    Shortcut(code: "KeyK", is_control: true, shown: "Ctrl+K"),
+    Shortcut(code: "KeyS", is_control: true, shown: "Ctrl+S"),
   ]
     ## le batke be ro se zukte
     ##   .i `Alt` cu zvati ro samtci pe lo skami
     ##   .i ki'u bo no batke cu pilno `⌘` .a `⌥`
     ##   .i lo samtci poi jarco lo papri cu pilno `Alt+B` .e `Alt+D` .e `Alt+F`
     ##   .i se ki'u bo le batke pe lo linji cu du `Alt+R`
+    ##   .i `Ctrl+S` cu kalri pa tanxe pe le samtci va'o lo nu le papri na jitro ri
+    ##   .i `Ctrl+N` .e `Ctrl+T` .e `Ctrl+W` cu batke le samtci po'o
+    ##   .i se ki'u bo pa cnino selci'a cu ponse no batke pe vo'a gi'e zvati le liste
   KINDS*: array[Group, array[Language, string]] = [
     ["predicate word", "selbri"],
     ["sumti word", "sumti"],
@@ -683,11 +697,17 @@ func summaryLine*(language: Language, sentences, problems: int): string =
     result = $sentences & " jufra · " & (if problems == 0: "no srera" else: $problems & " srera")
 
 
-func isShortcut*(action: Action, code: string, is_alt, is_control, is_meta: bool): bool =
+func isShortcut*(action: Action, code: string, is_alt, is_control, is_meta,
+    is_shift: bool): bool =
   ## jdice lo du'u pa nu danre cu batke le se zukte
-  ##   .i lo nu danre poi nitcu `Ctrl` .a `Meta` cu batke no se zukte
+  ##   .i `is_control` cu jetnu ca lo nu le batke poi minde le samtci cu se danre
+  ##   .i `is_meta` cu jetnu ca lo nu le drata cu se danre
+  ##   .i le drata cu batke no se zukte
+  ##   .i ji'a `Shift` cu batke no se zukte
+  ##   .i ki'u bo `Ctrl+Shift+S` .e `Ctrl+Shift+K` cu batke lo se zukte be lo samtci
   let shortcut = SHORTCUTS[action]
-  code == shortcut.code and is_alt == shortcut.is_alt and not is_control and not is_meta
+  code == shortcut.code and is_alt == shortcut.is_alt and is_control == shortcut.is_control and
+      not is_meta and not is_shift
 
 
 func ariaKeys*(action: Action): string =
@@ -699,7 +719,25 @@ func ariaKeys*(action: Action): string =
       if shortcut.code.startsWith("Key"): shortcut.code[3 .. ^1]
       elif shortcut.code == "Slash": "/"
       else: shortcut.code
-  if shortcut.is_alt: "Alt+" & key else: key
+  if shortcut.is_alt: "Alt+" & key elif shortcut.is_control: "Control+" & key else: key
+
+
+func cellBeyond*(cells: openArray[Cell], at: int, is_down: bool): int =
+  ## le dacti poi zvati le bavla'i .a le prula'i linji be le liste gi'e traji jibni le dacti `at`
+  ##   .i li -1 va'o lo nu no linji cu zvati
+  ##   .i pa linji cu girzu lo dacti poi lo gapru be ke'a cu jibni simxu to `TOLERANCE_CELL` toi
+  result = -1
+  for k in 0..<cells.len:
+    let ahead = if is_down: cells[k].top - cells[at].top else: cells[at].top - cells[k].top
+    if ahead <= TOLERANCE_CELL: continue
+    if result < 0:
+      result = k
+      continue
+    let
+      nearer = abs(cells[k].top - cells[at].top) - abs(cells[result].top - cells[at].top)
+      is_same = abs(nearer) <= TOLERANCE_CELL
+    if (not is_same and nearer < 0) or (is_same and
+        abs(cells[k].left - cells[at].left) < abs(cells[result].left - cells[at].left)): result = k
 
 
 func toLanguage*(text: string): Language =
