@@ -25,7 +25,7 @@ Overarching theme: methods of communication.
 ```text
 README.md  LICENSE.md  CONSTITUTION.md  STYLE.md  EXAMPLES.md  CURATOR.md  COORDINATOR.md
 CONTRIBUTOR.md  GUIDE.md  AGENTS.md  CLAUDE.md  GLOSSARY.md  koch.nim  koch.nim.cfg  koch.nims
-.gitignore  .gitattributes  .github/  .claude/  .githooks/
+delegations.nimble  .gitignore  .gitattributes  .github/  .claude/  .githooks/
 curator/README.md                        curator projects: audit, probe, any other
 curator/<project>/                       README.md  PROVENANCE.md  GLOSSARY.md  <project>.nimble
                                          src/  tests/  [tools/build.nim  pages/  mockups/
@@ -34,6 +34,34 @@ contributor/README.md                    contributor projects, grouped by domain
 contributor/<domain>/README.md           domain theme
 contributor/<domain>/<project>/          same shape as a curator project
 ```
+
+## Use a project in another repository
+
+Atlas gives you every project of this repository with one line, and nothing to build by hand. Run
+it in the folder of your own project:
+
+```sh
+atlas init                                             # once, where Atlas has no project yet
+atlas use "https://github.com/mraxilus/delegations"    # every project, at one commit
+```
+
+Then import a project by its name, as `import crier` or `import knoller/pins`. Atlas writes the
+search path into your `nim.cfg` itself. To run a tool, name its source, and Nim builds it on the
+first run alone:
+
+```sh
+nim r --hints:off deps/delegations/curator/assayer/src/assayer.nim tests/test_configurations.nim
+```
+
+- Commit your nimble file and your `nim.cfg`, and never `deps/`. In a fresh clone,
+  `atlas install` restores the rest.
+- Run `atlas install` after `atlas rep`, and leave `--noexec` out. An install hook writes the
+  modules that you import, and those two skip it.
+- `pga_benchmark` and `pga_visualiser` also need the library `pga` on your search path. That
+  library is in another repository, and it is no package yet.
+
+`delegations.nimble` is the whole package. It holds no list of projects and no copy of code: its
+hook reads the folders.
 
 ## Roles
 
