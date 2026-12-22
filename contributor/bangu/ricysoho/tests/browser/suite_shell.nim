@@ -25,6 +25,10 @@ const  # lo stodi pe le cipra
   TEXTS_WRITTEN = 24  ## le klani be lo selci'a poi le cipra cu ciska ke'a
   TEXTS_LEAST = 20  ## le traji cmalu klani be lo selci'a poi le papri cu ralte ke'a
   SENTENCES_LONG = 40  ## le klani be lo jufra poi le se viska na vasru ro ke'a
+  TEXT_GROWN = "coi la .alis. .i lo melbi zdani poi mi viska ke'a cu barda"
+    ## pa ju'agri poi lo linji pe ke'a cu zenba le ni clani be ke'a
+  PARAGRAPHS_LONG = 60  ## le klani be lo ju'agri poi le se viska na vasru ro ke'a
+  FRAMES_JUMP = 30  ## le traji cmalu klani be lo pixra poi le cipra cu tcidu ba lo nu klama lo darno
   FRAMES_FACES = 4  ## le klani be lo pixra poi le papri cu punji lo cmene ca ke'a
   HEIGHT_LINE = 48.0  ## le traji ni clani be le linji poi gapru le selci'a to `px` toi
   WIDTH_WIDE = 760.0  ## le ni ganra poi lo zmadu be ri cu na cmalu skami to `px` toi
@@ -36,6 +40,11 @@ let
 proc nextFrame(): Future[void] {.importjs:
   "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
   ## dunda pa nupre be le bavla'i nu pixra
+proc sized(node: JsObject, handler: proc()): JsObject {.importjs: "(function(n, h) { " &
+  "var o = new ResizeObserver(function() { h(); }); o.observe(n); return o; })(#, #)".}
+  ## gunka `handler` ca lo nu le ni clani be `node` cu cenba gi'e dunda le jitro
+  ##   .i ri gunka ba le jitro pe le papri
+  ##   .i ji'a ri gunka pu lo nu le skami cu jarco le pixra
 proc facesReady(): Future[void] {.importjs: "document.fonts.ready.then(function() {})".}
   ## dunda pa nupre be lo nu le papri cu cpacu ro tadji be lo lerfu
 proc fillsPlaced(): cstring {.importjs: "(Array.from(document.querySelectorAll(" &
@@ -90,6 +99,18 @@ proc pointed(kinds: openArray[cstring], node: JsObject, x, y: float) {.importjs:
 proc unitsOn(): int {.importjs:
   "(document.querySelectorAll('.editor .unit:not(.off)').length)".}
   ## le klani be lo pagbu poi se pixra
+proc unitsPlain(): int {.importjs: "(Array.from(document.querySelectorAll(" &
+  "'.editor .unit.off')).filter(function(n) { var r = n.getBoundingClientRect(); " &
+  "return r.bottom > 0 && r.top < innerHeight; }).length)".}
+  ## le klani be lo pagbu poi se viska gi'e na se pixra
+proc unitsApart(): int {.importjs: "(function() { " &
+  "var all = Array.from(document.querySelectorAll('.editor .unit')).filter(function(n) { " &
+  "var r = n.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }); " &
+  "var k = all.length - 1; while (k >= 0 && !all[k].classList.contains('off')) k--; " &
+  "return all.slice(0, k + 1).filter(function(n) { return !n.classList.contains('off'); " &
+  "}).length; })()".}
+  ## le klani be lo pagbu poi se viska gi'e se pixra zi'e poi pa pagbu poi na se pixra cu sepli ke'a
+  ##     le fanmo be le selci'a
 proc caretOffset(): int {.importjs: "(function() { var s = getSelection(); " &
   "if (!s.rangeCount || !document.getElementById('editor').contains(s.focusNode)) return -1; " &
   "var h = s.focusNode.nodeType === 3 ? s.focusNode.parentElement : s.focusNode; " &
@@ -449,6 +470,36 @@ proc runSuite() {.async.} =
       discard node("#show-structure").click()
       await settled()
   ended "Structure opens at foot of view, and hides no line of caret"
+
+  # le linji pe le korbi cu stali ba lo nu klama lo darno to `#1561` toi
+  #   .i ki'u bo ro pagbu poi gapru cu banro ca lo nu ri se pixra
+  #   .i ji'a ro pagbu poi jibni le linji pe le korbi cu se pixra pu ro drata
+  block:
+    let text_long = (TEXT_GROWN & "\n\n").repeat(PARAGRAPHS_LONG) & TEXT_GROWN
+    drawn(cstring(text_long).toModel(true), none((int, int, bool)))
+    editor.focused
+    selected(0, 0)
+    await settled()
+    editor.keyedControl("End")
+    let (line, plain) = (caretBottom(), unitsPlain())
+    expectThat line > 0 and line < heightShown(), "key shows end of long text"
+    expectThat plain > 1, "jump shows paragraphs that page did not draw yet; got `" & $plain & "`"
+    var (drift, count_sized, is_apart) = (0.0, 0, false)
+    let watch = editor.sized(proc() =
+      drift = max(drift, abs(caretBottom() - line))
+      inc count_sized)
+    for k in 0..<WAIT_MOST:
+      await nextFrame()
+      if unitsApart() > 0: is_apart = true
+      if k > FRAMES_JUMP and not isAsking(): break
+    await settled()
+    watch.disconnect()
+    expectThat unitsPlain() == 0, "each paragraph in view gets its bars"
+    expectThat count_sized > 1, "text grows after jump; got `" & $count_sized & "` readings"
+    expectThat drift < 2, "line of caret keeps its place while bars come; got drift of `" &
+        $drift & "`"
+    expectThat not is_apart, "bars come from line of caret outward"
+  ended "Jump through long text holds line of caret while bars come"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 
