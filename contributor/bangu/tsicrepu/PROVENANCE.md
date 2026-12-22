@@ -55,7 +55,8 @@ them.
 
 **The library grows `seq` and `string` while it runs, against IV.6.** No build knows the length of a
 recording. The cost is that memory grows with that length, and nobody measured by how much. A
-recording is heard once, so an arena would save nothing yet. Live speech needs another storage.
+recording is heard once, so an arena would save nothing yet. Live speech has no end, so its listener
+drops what no later step reads. `suites/test_listening.nim` holds that 60 s of it grow nothing.
 
 ## Recogniser
 
@@ -117,7 +118,12 @@ consonants, and asks the listener to ignore it. A listener cannot tell it from a
 
 **A pause is a quiet of 150 ms or more, or a glottal stop.** On the real output, 24 of 33 written
 periods gave one, so the text can lack a pause that its author wrote. Of 482 places inside words, 2
-gave one that is false.
+gave one that is false. A second in which the model hears nothing is a pause too, however loud it
+is, since noise can hide the quiet.
+
+**A pause is given as soon as it is certain, so it has no length.** Its two times are the moment
+where it starts. The start of the next syllable tells where it ended. Rejected: a pause that waits
+for its end, since the parser would then get no last word until the speaker goes on.
 
 **Each syllable holds the chance of its stress, and not a verdict alone.** The Architect ruled so
 (#919D6), so the arborist can move a stress to repair a word. CLL 3.9 calls stress relative
@@ -176,6 +182,68 @@ curves were read before the shift of 30 ms, and the test below ran after it.
 | voice 18 dB quieter for 1 s, over noise | 163 | 104 |
 | audio lost for 100 ms | 86 | 56 |
 | nothing | 108 | 107 say a blend, and 1 a foreign sound |
+
+## Live speech
+
+**Live speech and a recording take one path, so each rule holds for both.** The judge takes one frame
+at a time, and so does the collector. A recording gives them each frame at once, and the listener
+gives them each frame as it comes. `suites/test_listening.nim` cuts random speech into random parts,
+and each way of cutting gives the leaves of the whole speech.
+
+**The model hears a window of 5.2 s each 0.48 s.** Each window holds 4.16 s that were judged, 0.48 s
+that are judged now, and 0.55 s after them. The time after them decides how well it hears, and how
+late it writes. The table counts the same 717 sounds as Figures, on 2026-12-22:
+
+| Audio after the new part | Written right | Marked | Right, of those written |
+| --- | ---: | ---: | ---: |
+| 0.24 s | 71.7% | 24.3% | 96.4% |
+| 0.48 s, as chosen | 73.8% | 22.7% | 97.2% |
+| 0.96 s | 77.5% | 19.0% | 96.9% |
+| the whole recording | 85.2% | 11.6% | 98.2% |
+
+- **What live speech loses, it marks.** The letters that it writes are as right as before, within one
+  percent. So it holds to the rule of recording only what is clear.
+- **A syllable comes 1.4 s after it ends, as the middle one.** Nine in ten come within 1.7 s, and the
+  last one after 1.9 s. That counts 0.14 s for the model, on 2 threads of the machine of this
+  delegate. The rest is the window, and the wait for the next vowel, which settles the syllable.
+- The stress and the pauses suffer little. It found 37 of 60 stressed vowels of long words, and took
+  5 of 56 others. Of the written periods, 21 of 31 gave a pause, and so did 3 of 485 places inside
+  words.
+
+Rejected, each on the same recordings:
+
+- **More audio before.** With 8 s and 16 s of it, and 0.96 s after, 78.1% and 78.4% were right. That
+  is hardly better, and the model works longer for it.
+- **The mean of several windows for each frame.** It gave 77.0% at best, and waits 3.8 s for them.
+- **Each phrase whole, once its pause comes.** It gave 78.5% at best, and nothing appears before the
+  speaker pauses.
+
+**The levels of quiet and voice come from the last 10 s.** A recording takes them from all of it. The
+same share of sounds came out right either way. After a change of room or microphone, the levels are
+wrong until those 10 s pass.
+
+**An unclear sound stands only where a surer one stands near it.** Where nobody speaks, the model
+still gives weak chances, about 16 sounds each second. In 8 min of quiet rooms, not one of them was
+clear. So a sound below 0.5 needs one that reaches 0.5 within 0.5 s. Where no voice rises above the
+noise, it needs one within 0.15 s. The rooms then gave 57 marks, and the 17 recordings gave the same
+text as before.
+
+- **The cost falls on speech in loud noise.** With noise 5 dB below the voice, the 17 recordings gave
+  1,139 marks before the rule, and 528 after it. The other sounds leave no trace.
+- The bounds were chosen on the same rooms and recordings.
+- Rejected: loudness alone, which left 6,744 marks in those rooms. Their own sounds, such as steps,
+  rise above their noise too.
+- The phrases of Lukys were mixed into those rooms, 25 dB above their noise. Live, 79.2% of the
+  sounds came out right, and 95.9% of the letters. As one whole recording, 89.1% and 100% did.
+
+The rooms are eight field recordings of radio aporee, which the Internet Archive keeps. Their
+makers are david m (CC BY 3.0), Fritz Schlüter and udo noll (CC BY-SA 3.0), and David Pitt and
+susanfedynak, who gave theirs to the public domain. No file of them is in the repository.
+
+**`ffmpeg` gives the audio of the microphone, as it reads each recording.** It asks PulseAudio, whose
+place PipeWire can take. `app/live.nim` reads plain samples from its input, so any other source can
+feed it. Verified by hand on 2026-12-22, where a virtual microphone of PulseAudio played a
+recording. No real microphone was tried.
 
 ## Sounds
 
@@ -244,8 +312,8 @@ capital, so the text alone loses the stress. A syllable whose consonant alone is
 capital. A syllable with no vowel holds no chance.
 
 **A run of pauses is one leaf, and speech ends in one.** CLL 3.3 gives the period no length, and
-the silence after the last sound is a pause too. The cost is that the leaf holds the time of the
-first pause of the run alone.
+the silence after the last sound is a pause too. The cost is that the leaf holds the time where the
+first pause of the run starts, and no other.
 
 ## NIF
 
@@ -345,7 +413,10 @@ this delegate, on 2026-12-22. Memory is unmeasured.
 - What does a model of this project learn from? The Architect ruled that recordings of the Architect
   join once training starts. This repository is public, so ask the Architect first whether such a
   recording may be public.
-- How does it hear live speech? The model hears a whole recording at once. In steps of 1 s, with 4 s
-  before and 1 s after, 13.0% of sounds were wrong, against 9.9% for whole recordings.
+- What makes live speech as good as a recording, and faster? The model learned from whole sentences,
+  so it wants sound on both sides. A model of this project can learn from short windows instead.
+  Nobody measured how much that gives.
+- How well does the listener do with a real microphone and a real room? It heard one recording through
+  a virtual microphone, and recordings that were mixed into rooms.
 - How does it hear stress better? The parser reads whole words by it, and loudness alone finds two
   in three.
