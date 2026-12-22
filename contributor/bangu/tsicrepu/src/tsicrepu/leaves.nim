@@ -94,7 +94,7 @@ func isStressed*(heard: Heard): bool = heard.stress.get(Percent(0)) >= STRESS_CL
 
 func isNucleus*(heard: Heard): bool =
   ## Tell whether sound makes syllable: vowel or diphthong, made out or not.
-  ##   Exported for `tests/suites/speaker.nim`, which gives stress to nuclei alone.
+  ##   Exported for `hearing.nim` and `tests/suites/speaker.nim`: both give stress to nuclei alone.
   if heard.is_clear: heard.sound in SOUNDS_NUCLEUS else: heard.as_nucleus
 
 func isApostrophe(heard: Heard): bool = heard.is_clear and heard.sound == Sound.Apostrophe

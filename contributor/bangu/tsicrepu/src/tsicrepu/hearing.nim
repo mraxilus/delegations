@@ -2,7 +2,9 @@
 ##   Authority is `The Complete Lojban Language` (CLL), chapter 3; figures are measured.
 ##   Sound is clear where its chance reaches `CHANCE_CLEAR`, and unclear else.
 ##     Unclear one gives chance of each likely reason, and never likely sound (#919).
-##   Rules of lojban then settle what no single chance tells, in order of `settle`:
+##   Judge takes one frame at time, so recorded speech and live speech share each rule.
+##     `Loudness` tells it how loud audio is, up to some steps past that frame.
+##   Rules of lojban settle what no single chance tells, in order of `settle`:
 ##
 ##   |------------------------------------------------------|-----------|
 ##   | Heard                                                | CLL       |
@@ -23,6 +25,7 @@
 ##     Nothing tells them apart, so it is marked; 17 recordings hold 2 such places.
 ##   Triple of consonants raises no doubt, since name may hold any whose pairs are permitted (3.7).
 ##   Pause is quiet of `QUIET_PAUSE` steps, or glottal stop (3.2).
+##     It is given at once, so it holds time where it starts, and next sound tells its end.
 ##     Output gave pause at 24 of 33 written periods, and at 2 of 482 places inside words.
 ##     Between two words, 21 of 160 places took one, where speaker may pause (4.9, rule 1).
 ##   Stress is relative loudness of nucleus (3.9), so it is told from neighbours alone, as chance.
@@ -31,7 +34,6 @@
 ##     Length told nothing: longest of neighbours was stressed vowel less often than other one.
 ##     Syllable alone between two pauses has no neighbour, so it has no chance.
 ##   Each count here is of 17 recordings, on 2026-12-22 (`PROVENANCE.md`, Hearing and Figures).
-##   Whole recording is judged at once, since levels of quiet and of voice come from all of it.
 
 {.experimental: "strictFuncs".}
 
@@ -51,7 +53,10 @@ const  #  Fix bounds, each chosen on 17 recordings of 2 speakers; none was tried
   STEPS_AHEAD = 3  ## Fix steps before those of first frame, which hears them and 4 after it.
   QUIET_PAUSE* = 15  ## Fix least steps of quiet that make pause, i.e. 150 ms.
   QUIET_SHARE = 0.25  ## Fix height of quiet between noise and voice, both in dB.
+  SILENT_PAUSE = 100  ## Fix steps without sound that make pause however loud, i.e. 1 s.
+  DEPTH_LEAST = 12.0  ## Fix least dB from voice down to noise, as when nobody speaks.
   DEPTH_MOST = 60.0  ## Bound dB from voice down to noise, since digital silence has no level.
+  SOUNDS_USUAL = 100  ## Fix sounds whose middle loudness is usual one, i.e. about 10 s of speech.
   STRESS_EVEN = 0.50  ## Fix log odds of stress on nucleus as loud as its louder neighbour.
   STRESS_SLOPE = 0.51  ## Fix log odds that each dB above louder neighbour adds.
   STEPS_NUCLEUS = 10  ## Fix steps from start of nucleus where its loudness is read.
@@ -74,18 +79,34 @@ const  #  Fix bounds, each chosen on 17 recordings of 2 speakers; none was tried
   ]
     ## List diphthongs whose glide opens them (3.4).
 
-type  #  Define what judge holds between its stages.
+type  #  Define what sounds are judged against, and what judge holds between its stages.
+  Loudness* = object
+    ## Define levels of last stretch of audio, and bounds they give, in dB; for `listening.nim`.
+    start: int  ## Give step of first level kept.
+    levels: seq[float]
+    levels_lifted: seq[float]  ## Give levels of lifted wave, which tell how noise hides sounds.
+    quiet: float  ## Give level that parts quiet from voice.
+    noise_lifted: float  ## Give level of noise, lifted.
+
   Judged = object  ## Define sound as judged so far.
     sound: Sound  ## Name likeliest sound, whether clear or not.
     as_nucleus, is_clear, is_glide: bool
     shares: Shares  ## Hold highest chance of each reading while sound lasted.
-    start, finish: int  ## Give steps of 10 ms.
+    start: int  ## Give step of 10 ms where sound starts; it lasts until next one.
 
-  Loudness = object  ## Define levels that whole recording is judged against, in dB.
-    levels: seq[float]
-    quiet: float  ## Give level that parts quiet from voice.
-    levels_lifted: seq[float]  ## Give levels of lifted wave, which tell how noise hides sounds.
-    noise_lifted, usual_lifted: float  ## Give level of noise, and of middle sound, both lifted.
+  Judge* = object
+    ## Define judge of one speech, open until `finish` closes it; for `listening.nim`.
+    count: int  ## Count frames judged.
+    label: Option[int]  ## Give likeliest reading of last frame, where it held any.
+    stretch: Judged  ## Hold sound that last frames gave, while they agree.
+    silent_start: int  ## Give step where last sound ended, as far as chances tell.
+    quiet_start, quiet_read: int  ## Give step where quiet started, and first step not read yet.
+    is_paused: bool = true  ## Tell whether pause came since last sound.
+    reached: seq[float]  ## Hold lifted levels at starts of last `SOUNDS_USUAL` sounds.
+    glide: Option[Judged]  ## Hold glide that waits for sound after it.
+    last: Option[Judged]  ## Hold last sound, which next one may still change.
+    waiting: seq[Heard]  ## Hold last nucleus and sounds after it, until its stress is known.
+    height, height_prev: Option[float]  ## Give loudness of last nucleus, and of one before it.
 
 
 
@@ -96,36 +117,56 @@ func quantile(values: openArray[float], share: float): float =
   if values.len == 0: LEVEL_LEAST else: values.sorted[int(share*float(values.high))]
 
 
-func highest(levels: openArray[float]; start, finish: int): float =
-  ## Read highest level from `start` to `finish`, and `REACH` steps beyond.
+func highest(loudness: Loudness, levels: openArray[float]; start, finish: int): float =
+  ## Read highest of `levels` from `start` to `finish`, and `REACH` steps beyond.
   result = LEVEL_LEAST
-  for step in max(0, start - REACH)..min(levels.high, finish + REACH):
-    result = max(result, levels[step])
+  for step in start - REACH .. finish + REACH:
+    if step - loudness.start in 0..levels.high: result = max(result, levels[step-loudness.start])
+
+func finish(loudness: Loudness): int = loudness.start + loudness.levels.len
+  ## Give step after last one known.
 
 
-func initLoudness(wave: Wave): Loudness =
-  ## Read levels of recording, and bound of quiet between its noise and its voice.
-  result = Loudness(levels: wave.levels, levels_lifted: wave.lift.levels)
+func isQuiet(loudness: Loudness, step: int): bool =
+  ## Tell whether step holds no voice; step outside audio holds none.
+  step notin loudness.start..<loudness.finish or
+      loudness.levels[step-loudness.start] < loudness.quiet
+
+
+func add*(loudness: var Loudness; levels, levels_lifted: openArray[float]; most = int.high) =
+  ## Add levels of next steps, keep last `most` steps alone, and bound quiet and voice by them.
+  ##   Whole recording is added at once, and live speech keeps last stretch of it.
+  ##   Noise with no voice in it still gets bound above it, by `DEPTH_LEAST`.
+  loudness.levels.add levels
+  loudness.levels_lifted.add levels_lifted
+  let old = max(0, loudness.levels.len - most)
+  loudness.levels = loudness.levels[old..^1]
+  loudness.levels_lifted = loudness.levels_lifted[old..^1]
+  loudness.start += old
+
+  # Bound quiet between noise and voice.
   let
-    voice = result.levels.quantile(0.95)
-    noise = max(result.levels.quantile(0.05), voice - DEPTH_MOST)
-  result.quiet = noise + QUIET_SHARE * (voice - noise)
-  result.noise_lifted = result.levels_lifted.quantile(0.03)
+    voice = loudness.levels.quantile(0.95)
+    noise = max(loudness.levels.quantile(0.05), voice - DEPTH_MOST)
+  loudness.quiet = noise + QUIET_SHARE * max(voice - noise, DEPTH_LEAST)
+  loudness.noise_lifted = loudness.levels_lifted.quantile(0.03)
 
 
-func findQuiet(loudness: Loudness; start, finish: int): Slice[int] =
-  ## Find longest quiet from `start` to `finish`; empty where there is none.
-  result = 0 .. -1
-  var first = start
-  for step in start..min(finish, loudness.levels.high):
-    if loudness.levels[step] >= loudness.quiet: first = step + 1
-    elif step - first + 1 > result.len: result = first..step
+func toLoudness(wave: Wave): Loudness = result.add(wave.levels, wave.lift.levels)
+  ## Read levels of whole recording.
 
 
 
 #[ Judging ]#
 
-func toJudged(shares: Shares; start, finish: int): Judged =
+func label(shares: Shares): Option[int] =
+  ## Give likeliest reading of one frame, where it holds sound; each foreign sound is one reading.
+  if shares.silent >= SILENT_MOST: return none(int)
+  let foreign = shares.foreign[false] + shares.foreign[true]
+  some(if foreign > shares.share(shares.best): Sound.high.ord + 1 else: shares.best.ord)
+
+
+func toJudged(shares: Shares, start: int): Judged =
   ## Judge chances of one stretch by themselves.
   let sound = shares.best
   var (vowels, consonants) = (shares.foreign[true], shares.foreign[false])
@@ -137,8 +178,7 @@ func toJudged(shares: Shares; start, finish: int): Judged =
     is_glide: shares.glide[sound] > shares.plain[sound],
     as_nucleus: vowels > consonants,
     shares: shares,
-    start: start,
-    finish: finish
+    start: start
   )
 
 
@@ -151,110 +191,26 @@ func merge(shares: var Shares, other: Shares) =
     shares.foreign[is_vowel] = max(shares.foreign[is_vowel], other.foreign[is_vowel])
   shares.silent = max(shares.silent, other.silent)
 
+func isVowel(judged: Judged): bool = judged.sound in SOUNDS_VOWEL and not judged.is_glide
+  ## Tell whether likeliest sound is vowel by itself.
 
-func toJudgeds(frames: openArray[Shares], loudness: Loudness): seq[Judged] =
-  ## Judge each stretch of frames whose likeliest reading is one, with pauses between them.
-  const label_foreign = Sound.high.ord + 1  # Label past each sound.
-  var (label_prev, stretch) = (none(int), Shares())
-  for i in 0..frames.len:
-    let (start, finish) = (STEPS_AHEAD + i * STEPS_FRAME, STEPS_AHEAD + (i + 1) * STEPS_FRAME - 1)
-    var label = none(int)
-    if i < frames.len and frames[i].silent < SILENT_MOST:
-      let foreign = frames[i].foreign[false] + frames[i].foreign[true]
-      label = some(
-        if foreign > frames[i].share(frames[i].best): label_foreign else: frames[i].best.ord
-      )
-    if label.isSome and label == label_prev:
-      stretch.merge(frames[i])
-      result[^1].finish = finish
-      continue
+func isPause(judged: Judged): bool = judged.is_clear and judged.sound == Sound.Pause
+  ## Tell whether sound is clear pause.
 
-    # Judge stretch that ended, then open next one.
-    if label_prev.isSome: result[^1] = stretch.toJudged(result[^1].start, result[^1].finish)
-    if label.isSome:
-      result.add Judged(start: start, finish: finish)
-      stretch = frames[i]
-    label_prev = label
-
-  # Stretch each sound to next one, or to quiet that makes pause before it.
-  let peaks = result
-  result = @[]
-  for i, peak in peaks:
-    let
-      next = if i < peaks.high: peaks[i+1].start else: loudness.levels.len
-      quiet = loudness.findQuiet(peak.start, next)
-    result.add peak
-    result[^1].finish = if quiet.len >= QUIET_PAUSE: quiet.a else: next
-    if quiet.len >= QUIET_PAUSE and i < peaks.high:
-      result.add Judged(sound: Sound.Pause, is_clear: true, start: quiet.a, finish: quiet.b + 1)
-
-
-
-#[ Rules ]#
 
 func joined(pairs: openArray[(Sound, Sound, Sound)]; a, b: Sound): Option[Sound] =
   ## Find diphthong that two vowels make, where they make one.
   for (first, second, diphthong) in pairs:
     if first == a and second == b: return some(diphthong)
 
-func isVowel(judged: Judged): bool = judged.sound in SOUNDS_VOWEL and not judged.is_glide
-  ## Tell whether likeliest sound is vowel by itself.
 
-
-func settle(judgeds: openArray[Judged]): seq[Judged] =
-  ## Settle sounds by rules of lojban, in one walk from first to last.
-  ##   Joined sound is as clear as less clear part of it.
-  var i = 0
-  while i < judgeds.len:
-    var judged = judgeds[i]
-    let
-      prev = if result.len > 0: result[^1] else: Judged(sound: Sound.Pause, is_clear: true)
-      next = if i < judgeds.high: judgeds[i+1] else: Judged(sound: Sound.Pause, is_clear: true)
-    inc i
-
-    # Drop what adds no sound to one before it.
-    let
-      is_breath = judged.sound == Sound.Apostrophe and
-          prev.sound in {Sound.K, Sound.P, Sound.T} and prev.is_clear
-      is_double = result.len > 0 and judged.sound == prev.sound and
-          judged.sound in SOUNDS_CONSONANT + {Sound.Apostrophe, Sound.Pause}
-      closing = DIPHTHONGS_CLOSING.joined(prev.sound, judged.sound)
-      is_idle = judged.is_glide and prev.sound in SOUNDS_NUCLEUS and closing.isNone
-    if is_breath or is_double or is_idle:
-      result[^1].finish = judged.finish
-      if is_double: result[^1].is_clear = prev.is_clear or judged.is_clear
-      continue
-
-    # Join two parts of one diphthong.
-    if closing.isSome and not prev.is_glide:
-      result[^1].sound = closing.get
-      result[^1].is_clear = prev.is_clear and judged.is_clear
-      result[^1].finish = judged.finish
-      result[^1].shares.merge(judged.shares)
-      continue
-    if judged.is_glide:
-      let opening = DIPHTHONGS_OPENING.joined(judged.sound, next.sound)
-      if opening.isSome and next.isVowel and prev.sound == Sound.Pause:
-        judged.sound = opening.get
-        judged.is_clear = judged.is_clear and next.is_clear
-        judged.is_glide = false
-        judged.finish = next.finish
-        judged.shares.merge(next.shares)
-        inc i
-      elif judged.sound == Sound.I and next.sound == Sound.I and next.isVowel: continue
-      else: judged.is_clear = false
-
-    # Doubt what no word of lojban holds.
-    if judged.sound == Sound.Apostrophe and prev.sound notin SOUNDS_NUCLEUS: judged.is_clear = false
-    if prev.sound == Sound.Apostrophe and judged.sound notin SOUNDS_VOWEL:
-      result[^1].is_clear = false
-    if judged.is_clear and prev.is_clear and judged.sound in SOUNDS_CONSONANT and
-        prev.sound in SOUNDS_CONSONANT and
-        not isPairPermissible(($prev.sound)[0], ($judged.sound)[0]):
-      if judged.shares.share(judged.sound) < prev.shares.share(prev.sound): judged.is_clear = false
-      else: result[^1].is_clear = false
-    result.add judged
-  if result.len > 0 and result[^1].sound == Sound.Apostrophe: result[^1].is_clear = false
+func joined(a, b: Judged, diphthong: Sound): Judged =
+  ## Join two parts of one diphthong, which is as clear as less clear part.
+  result = a
+  result.sound = diphthong
+  result.is_clear = a.is_clear and b.is_clear
+  result.is_glide = false
+  result.shares.merge(b.shares)
 
 
 
@@ -263,22 +219,18 @@ func settle(judgeds: openArray[Judged]): seq[Judged] =
 func countLost(loudness: Loudness, step: int): int =
   ## Count steps near `step` whose audio is lost: outside recording, or cut out of voice.
   ##   Recording that opens or ends in quiet lost nothing there.
-
-  func isLoud(at: int): bool =
-    ## Tell whether step holds voice; step outside recording holds none.
-    at in 0..loudness.levels.high and loudness.levels[at] >= loudness.quiet
-
+  let steps = loudness.start..<loudness.finish
   for at in step - LOST_REACH .. step + LOST_REACH:
-    if at < 0: result += ord(isLoud(0))
-    elif at > loudness.levels.high: result += ord(isLoud(loudness.levels.high))
-    elif loudness.levels[at] <= LOST_LEVEL:
+    if at < steps.a: result += ord(not loudness.isQuiet(steps.a))
+    elif at > steps.b: result += ord(not loudness.isQuiet(steps.b))
+    elif loudness.levels[at-steps.a] <= LOST_LEVEL:
       var (first, last) = (at, at)
-      while first > 0 and loudness.levels[first-1] < loudness.quiet: dec first
-      while last < loudness.levels.high and loudness.levels[last+1] < loudness.quiet: inc last
-      result += ord(last - first + 1 < QUIET_PAUSE and isLoud(first - 1) and isLoud(last + 1))
+      while first > steps.a and loudness.isQuiet(first - 1): dec first
+      while last < steps.b and loudness.isQuiet(last + 1): inc last
+      result += ord(last - first + 1 < QUIET_PAUSE and first > steps.a and last < steps.b)
 
 
-func weigh(judged: Judged, loudness: Loudness): array[Reason, float] =
+func weigh(judged: Judged; finish: int; usual: float; loudness: Loudness): array[Reason, float] =
   ## Weigh each reason that sound is unclear, by what recording shows.
   ##   Both curves are measured on 717 sounds of 17 recordings, on 2026-12-22:
   ##     Noise: pink and white noise and hum, each at 4 levels, over lifted levels.
@@ -287,6 +239,7 @@ func weigh(judged: Judged, loudness: Loudness): array[Reason, float] =
   ##     Cut: 40, 80 and 120 ms of silence over sound lost 11%, 23% and 65% of them.
   ##   Noise takes share that it would lose at usual loudness of voice.
   ##     Quiet takes what sound lost beyond that, since it was quieter than usual.
+  ##     Usual loudness is middle one of last `SOUNDS_USUAL` sounds, each at its start.
   ##   Each share is of all sounds, and this one is known to be unclear.
   ##     So by rule of Bayes, each cause stands against `UNCLEAR_USUAL`, which needs no such cause.
   ##     That rest goes to foreign and blended sounds, by chances that model gave.
@@ -295,10 +248,11 @@ func weigh(judged: Judged, loudness: Loudness): array[Reason, float] =
     ## Give share of sounds that noise hides from model.
 
   let
-    lost = loudness.countLost((judged.start + min(judged.finish, judged.start + 4)) div 2)
+    lost = loudness.countLost((judged.start + min(finish, judged.start + 4)) div 2)
     cut = if lost == 0: 0.0 else: 1 / (1 + exp((105 - 10 * float(lost)) / 30))
-    level = loudness.levels_lifted.highest(judged.start, min(judged.finish, judged.start + 3))
-    hidden_usual = hide(loudness.usual_lifted - loudness.noise_lifted)
+    level =
+      loudness.highest(loudness.levels_lifted, judged.start, min(finish, judged.start + 3))
+    hidden_usual = hide(usual - loudness.noise_lifted)
     hidden = max(hidden_usual, hide(level - loudness.noise_lifted))
     foreign = float(judged.shares.foreign[false] + judged.shares.foreign[true])
   var heard = 0.0
@@ -313,64 +267,176 @@ func weigh(judged: Judged, loudness: Loudness): array[Reason, float] =
 
 
 
-#[ Sounds ]#
+#[ Giving ]#
 
 func toStress(margin: float): Percent =
   ## Convert dB of nucleus above louder neighbour to chance of its stress.
   Percent(int(round(100 / (1 + exp(-STRESS_EVEN - STRESS_SLOPE * margin)))))
 
 
-func stresses(judgeds: openArray[Judged], loudness: Loudness): seq[Option[Percent]] =
-  ## Give chance of stress of each nucleus, from nuclei before and after it between two pauses.
+func release(judge: var Judge, height_next: Option[float]): seq[Heard] =
+  ## Give nucleus that waits, and sounds after it, with chance that nucleus is stressed.
+  ##   Chance comes from nuclei before and after it between two pauses.
   ##   Nucleus alone between two pauses has none, since nothing tells.
-  ##   Syllable that holds `y` never has stress and never counts (3.9).
+  result = judge.waiting
+  judge.waiting = @[]
+  if judge.height.isSome and (judge.height_prev.isSome or height_next.isSome):
+    let neighbour = max(judge.height_prev.get(LEVEL_LEAST), height_next.get(LEVEL_LEAST))
+    result[0].stress = some(toStress(judge.height.get - neighbour))
+  judge.height_prev = judge.height
+  judge.height = height_next
+
+
+func give(judge: var Judge, judged: Judged, finish: int, loudness: Loudness): seq[Heard] =
+  ## Give sound that nothing can change now, or keep it until stress before it is known.
+  ##   Syllable that holds `y` never has stress and never counts as neighbour (3.9).
   ##     Unclear one that is likeliest `y` never counts either, and has no chance.
-  result = newSeq[Option[Percent]](judgeds.len)
-  var
-    nuclei: seq[int]  # Nuclei since last pause.
-    heights: seq[float]
-  for i in 0..judgeds.len:
-    if i < judgeds.len and not (judgeds[i].is_clear and judgeds[i].sound == Sound.Pause):
-      let
-        judged = judgeds[i]
-        is_nucleus = if judged.is_clear: judged.sound in SOUNDS_NUCLEUS else: judged.as_nucleus
-      if judged.sound in SOUNDS_WEAK:
-        if judged.is_clear: result[i] = some(Percent(0))
-      elif is_nucleus:
-        nuclei.add i
-        let last = min(judged.finish - STEPS_ONSET, judged.start + STEPS_NUCLEUS)
-        heights.add loudness.levels.highest(judged.start, max(judged.start, last))
-      continue
-    if nuclei.len > 1:
-      for j in 0..nuclei.high:
-        var neighbour = LEVEL_LEAST
-        if j > 0: neighbour = heights[j-1]
-        if j < nuclei.high: neighbour = max(neighbour, heights[j+1])
-        result[nuclei[j]] = some(toStress(heights[j] - neighbour))
-    nuclei = @[]
-    heights = @[]
+  var heard =
+    if judged.is_clear: Heard(is_clear: true, sound: judged.sound)
+    else:
+      Heard(is_clear: false, as_nucleus: judged.as_nucleus,
+        chances: judged.weigh(finish, judge.reached.quantile(0.5), loudness).toChances)
+  heard.time_start = Moment(10 * judged.start)
+  heard.time_finish = Moment(10 * finish)
+  if judged.isPause:
+    result = judge.release(none(float))
+    result.add heard
+  elif heard.isNucleus and judged.sound notin SOUNDS_WEAK:
+    let last = max(judged.start, min(finish - STEPS_ONSET, judged.start + STEPS_NUCLEUS))
+    result = judge.release(some(loudness.highest(loudness.levels, judged.start, last)))
+    judge.waiting.add heard
+  else:
+    if judged.is_clear and judged.sound in SOUNDS_WEAK: heard.stress = some(Percent(0))
+    if judge.waiting.len > 0: judge.waiting.add heard else: result.add heard
+
+
+func put(judge: var Judge, judged: Judged, loudness: Loudness): seq[Heard] =
+  ## Put sound after last one, which nothing can change then.
+  ##   Pause is given at once, so it holds time where it starts, and next sound tells its end.
+  if judge.last.isSome and not judge.last.get.isPause:
+    result = judge.give(judge.last.get, judged.start, loudness)
+  judge.last = some(judged)
+  if judged.isPause: result.add judge.give(judged, judged.start, loudness)
+
+
+
+#[ Rules ]#
+
+func doubt(judge: var Judge, judged: Judged, loudness: Loudness): seq[Heard] =
+  ## Put sound after last one, and make unclear what no word of lojban holds.
+  var judged = judged
+  let prev = judge.last.get(Judged(sound: Sound.Pause, is_clear: true))
+  if judged.sound == Sound.Apostrophe and prev.sound notin SOUNDS_NUCLEUS: judged.is_clear = false
+  if prev.sound == Sound.Apostrophe and judged.sound notin SOUNDS_VOWEL:
+    judge.last.get.is_clear = false
+  if judged.is_clear and prev.is_clear and judged.sound in SOUNDS_CONSONANT and
+      prev.sound in SOUNDS_CONSONANT and
+      not isPairPermissible(($prev.sound)[0], ($judged.sound)[0]):
+    if judged.shares.share(judged.sound) < prev.shares.share(prev.sound): judged.is_clear = false
+    else: judge.last.get.is_clear = false
+  judge.put(judged, loudness)
+
+
+func settle(judge: var Judge, judged: Judged, loudness: Loudness): seq[Heard] =
+  ## Settle sound by rules of lojban, against one before it.
+  ##   Glide that nothing before it takes waits for sound after it.
+  var judged = judged
+  if judge.glide.isSome:
+    let
+      glide = judge.glide.get
+      opening = DIPHTHONGS_OPENING.joined(glide.sound, judged.sound)
+      is_first = judge.last.isNone or judge.last.get.sound == Sound.Pause
+    judge.glide = none(Judged)
+    if opening.isSome and judged.isVowel and is_first: judged = joined(glide, judged, opening.get)
+    elif glide.sound != Sound.I or judged.sound != Sound.I or not judged.isVowel:
+      var unclear = glide
+      unclear.is_clear = false
+      result = judge.doubt(unclear, loudness)
+
+  # Drop what adds no sound to one before it, and close diphthong that its glide ends.
+  if judge.last.isSome:
+    let
+      prev = judge.last.get
+      is_breath = judged.sound == Sound.Apostrophe and
+          prev.sound in {Sound.K, Sound.P, Sound.T} and prev.is_clear
+      is_double = judged.sound == prev.sound and
+          judged.sound in SOUNDS_CONSONANT + {Sound.Apostrophe, Sound.Pause}
+      closing = DIPHTHONGS_CLOSING.joined(prev.sound, judged.sound)
+      is_idle = judged.is_glide and prev.sound in SOUNDS_NUCLEUS and closing.isNone
+    if is_double and judged.is_clear and not prev.is_clear:
+      judge.last.get.is_clear = true
+      if judged.isPause: result.add judge.give(judge.last.get, judged.start, loudness)
+    if is_breath or is_double or is_idle: return
+    if closing.isSome:
+      judge.last = some(joined(prev, judged, closing.get))
+      return
+  if judged.is_glide: judge.glide = some(judged)
+  else: result.add judge.doubt(judged, loudness)
+
+
+
+#[ Judge ]#
+
+func pause(judge: var Judge, start: int, loudness: Loudness): seq[Heard] =
+  ## Settle pause that starts at `start`; next sound ends it.
+  judge.is_paused = true
+  judge.settle(Judged(sound: Sound.Pause, is_clear: true, start: start), loudness)
+
+
+func read(judge: var Judge, step: int, loudness: Loudness): seq[Heard] =
+  ## Read quiet since last sound up to `step`, and give pause once it lasted long enough.
+  ##   Noise may hide quiet, so `SILENT_PAUSE` steps where nothing speaks are pause too.
+  while judge.quiet_read <= step and not judge.is_paused:
+    if not loudness.isQuiet(judge.quiet_read): judge.quiet_start = judge.quiet_read + 1
+    inc judge.quiet_read
+    let is_quiet = judge.quiet_read - judge.quiet_start >= QUIET_PAUSE
+    if is_quiet or judge.quiet_read - judge.silent_start >= SILENT_PAUSE:
+      let start = if is_quiet: judge.quiet_start else: judge.silent_start
+      result = judge.pause(start, loudness)
+
+
+func close(judge: var Judge, step: int, loudness: Loudness): seq[Heard] =
+  ## Settle sound of last frames, which ended before `step`, and open quiet after it.
+  let start = judge.stretch.start
+  judge.is_paused = false
+  judge.silent_start = step
+  judge.quiet_start = start
+  judge.quiet_read = start
+  if judge.reached.len == SOUNDS_USUAL: judge.reached.delete 0
+  judge.reached.add loudness.highest(loudness.levels_lifted, start, start)
+  judge.settle(judge.stretch.shares.toJudged(start), loudness)
+
+
+func gather*(judge: var Judge, shares: Shares, loudness: Loudness): seq[Heard] =
+  ## Judge one frame, and give each sound that it settles.
+  ##   Sound settles once next one ends, or pause comes; stress waits for next nucleus too.
+  let
+    start = STEPS_AHEAD + judge.count * STEPS_FRAME
+    label = shares.label
+  inc judge.count
+  if label.isSome and label == judge.label:
+    judge.stretch.shares.merge(shares)
+    return
+  if judge.label.isSome: result = judge.close(start, loudness)
+  judge.label = label
+  if label.isSome: judge.stretch = Judged(shares: shares, start: start)
+  result.add judge.read(start, loudness)
+
+
+func finish*(judge: var Judge, loudness: Loudness): seq[Heard] =
+  ## Give each sound that still waits, then pause where audio ends, unless one came already.
+  if judge.label.isSome: result = judge.close(loudness.finish, loudness)
+  result.add judge.read(loudness.finish - 1, loudness)
+  if not judge.is_paused: result.add judge.pause(loudness.finish, loudness)
+  judge = Judge()
 
 
 func toHeards*(frames: openArray[Shares], wave: Wave): seq[Heard] =
-  ## Give each sound of recording, clear or not, with its time.
-  var loudness = wave.initLoudness
-  doAssert frames.len == 0 or STEPS_AHEAD + frames.len * STEPS_FRAME <= loudness.levels.len,
+  ## Convert whole recording to its sounds, i.e. each `gather`, then `finish`.
+  let loudness = wave.toLoudness
+  doAssert frames.len == 0 or STEPS_AHEAD + frames.len * STEPS_FRAME <= loudness.finish,
     "Frames should fit their wave; got `" & $frames.len & "` frames for `" &
-    $loudness.levels.len & "` steps."
-  let judgeds = frames.toJudgeds(loudness).settle
-  var reached: seq[float]
-  for judged in judgeds:
-    if judged.sound != Sound.Pause:
-      reached.add loudness.levels_lifted.highest(judged.start, judged.start)
-  loudness.usual_lifted = reached.quantile(0.5)
-  let stresses = judgeds.stresses(loudness)
-  for i, judged in judgeds:
-    let (start, finish) = (Moment(10 * judged.start), Moment(10 * judged.finish))
-    result.add(
-      if judged.is_clear:
-        Heard(is_clear: true, sound: judged.sound, stress: stresses[i], time_start: start,
-          time_finish: finish)
-      else:
-        Heard(is_clear: false, as_nucleus: judged.as_nucleus, stress: stresses[i],
-          chances: judged.weigh(loudness).toChances, time_start: start, time_finish: finish)
-    )
+    $loudness.finish & "` steps."
+  var judge = Judge()
+  for shares in frames: result.add judge.gather(shares, loudness)
+  result.add judge.finish(loudness)

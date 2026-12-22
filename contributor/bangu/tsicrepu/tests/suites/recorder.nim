@@ -85,3 +85,10 @@ proc toRecording*(heards: openArray[Heard]): Recording =
   result.record(FRAMES_PAUSE, 0, state)
   for heard in heards: result.record(heard, state)
   result.record(FRAMES_PAUSE, 0, state)
+
+
+func heards*(recording: Recording): seq[Heard] =
+  ## Hear recording whole, without pause that ends each speech.
+  result = recording.frames.toHeards(recording.wave)
+  if result.len > 0 and result[^1].is_clear and result[^1].sound == Sound.Pause: result.setLen(
+      result.len - 1)
