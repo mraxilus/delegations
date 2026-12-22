@@ -5212,10 +5212,15 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 ## Open questions
 
 - Which stage holds the frame after a drag ends on one Android phone: the main thread, the GPU,
-  the compositor or the display. Diagnostics gives each reading, and
-  [the trace of the phone (#1562)](https://github.com/mraxilus/delegations/issues/1562) queues the
-  reading that should separate them.
-- The thread of the host page of an artifact. Whether it is the thread of the page, and whether its
-  scripts reach a long animation frame, is unknown (Diagnostics).
+  the compositor or the display? Diagnostics gives each reading, and repository issue 1562 queues
+  the reading that should separate them.
+- Does the host page of an artifact run on the thread of the page, and do its scripts reach a long
+  animation frame? Unknown (Diagnostics).
+- Which script held the 29.0 ms of script in the frame of 55.9 ms? Expected: the pick or the end
+  of a construction (Diagnostics).
+- Which row of the page held the 12.6 ms outside `build` in the frame of 48.0 ms, and what held
+  its 20.8 ms of `render`? Unknown (Diagnostics).
+- Why did the runner read blank through `readPixels` and white through the compositor? Neither
+  Chromium here reproduces it (Driven checks).
 
 [replications]: https://gitlab.com/mraxilus/replications
