@@ -1063,14 +1063,19 @@ gives each proposal its standing, its claims that hold, its dependencies and wha
 **Above the table, the tab draws the undecided proposals in layers.** Layers of proposals gives
 their layout.
 
-**The proposals tab shows each selected proposal in place,** as the Architect asked. Each card of
-the layers and each row of the table is a label of one checkbox for each proposal. A checked
-proposal shows whole under the table, as its own page renders it, one heading level down. A close
-label deselects one, and the reset of the form clears them all. One rule for each proposal ties its
-labels to its checkbox, so the page runs no script.
+**The proposals tab shows the selected proposal in place,** as the Architect asked. Each card of
+the layers and the tick of each row of the table is a label of one radio for each proposal. The
+checked proposal shows whole under the table, as its own page renders it, one heading level down.
+One rule for each proposal ties its labels to its radio, so the page runs no script.
 
 The cost is weight: the page carries each proposal whole. On 2026-10-04 that was 4.5 MiB against
 4.3 MiB without them, by `ls -l build`, and the share of the readings now is unmeasured.
+
+**One proposal is selected at a time,** as #1544D1 rules. The radios form one group, with a radio
+`pick-none` that selects none. A tap on another card or tick moves the selection. A twin label of
+`pick-none` over the selected card and its tick clears it on a second tap, which a radio alone
+keeps. The close label and the reset of the form clear it too. The twins add 11 KiB to the page:
+6697 KiB against 6686 KiB, by `build pages` on 2026-12-20.
 
 **An evaluation measures a copy of the library at pin.** It copies the checkout, applies the edits
 (what the proposal depends on first, in the order of `dependencies`), and measures the copy
@@ -1409,14 +1414,14 @@ between the selection and its near end. So the links of two neighbouring hops pa
 keep the left. Each gutter is 40 px, and the nearest lane stands 20 px from the cards, so each
 arrowhead has room to turn in.
 
-**A click on a card leaves the page still.** Each checkbox of the page has `display: none`. So a
+**A click on a card leaves the page still.** Each radio of the page has `display: none`. So a
 click on its label checks it, and moves no focus. The cost is that a reader on the keyboard can
 select no proposal, on the layers or in the table. A label takes no focus, and the one focusable
 part of a card is the link of its citation, which leaves the page.
 
-Rejected: a checkbox at opacity 0, which takes focus. Chromium 158 then scrolls to it under the
+Rejected: a box at opacity 0, which takes focus. Chromium 158 then scrolls to it under the
 table: 920 px at 1280 px wide, and 1181 to 2230 px at 390 px. Rejected: a fixed place for each
-checkbox, which Chromium 158 scrolls to 0 or 10 px from the top at 390 px (probes, 2026-12-18).
+box, which Chromium 158 scrolls to 0 or 10 px from the top at 390 px (probes, 2026-12-18).
 
 Rejected: own links alone (`2c2f07bfa`), which hide the chain of #1481D1. Rejected by #1481D4: an
 entry and an arrowhead for each link (`6b9af1614`), so links into one card ran apart. Rejected by
@@ -1865,6 +1870,13 @@ pieces cover. A joint is where a horizontal and a vertical piece meet, and eithe
 square is as wide as both lines, centred where their axes meet. A crossing inside both pieces is no
 joint.
 
+It also clicks each card a second time where it clicked, and writes each card that stays selected.
+Then it clicks the card before it, then the card, and writes each card that leaves another card
+selected, or that stays unselected itself. It reads the scroll of each click on the card, and the
+largest counts. One card is selected at a time, as #1544D1 rules. The read clicks no twin of a card
+as a card, and reads none as a card. The first card shown has no card before it, so the read moves
+no selection off another card there.
+
 The read takes the box of each piece, and not the dashes that it paints. So a dashed corner that
 starts on a gap would read as covered. Chromium 158 paints a dash at each end of a dashed piece, as
 a crop at 8 times scale showed on 2026-12-18. `render.nim` turns each fault into a finding at its
@@ -1895,10 +1907,15 @@ The card `notching` draws a corner whose vertical starts half a line under its h
 of its square stands open. The card `stacking` draws a corner whose pieces each run half a line
 past it, so both cover its square.
 
+Each card of the control is a radio of one group, with a twin that clears it, as on the Proposals
+page. The card `sticking` takes no twin, so a second click keeps it selected. The card `adding`
+checks a checkbox out of the group, with no twin, so the card before it stays selected. It stands
+last, since the card after it would stay selected beside it.
+
 Each card must raise its fault at each width that the harness clicks at, and the card `kept` must
 raise nothing. Each box but the far one has `display: none`, as the shell gives it.
 
-Verified by `drive` at `89397b4b7`, in Chromium 158.0.8127.88 on 2026-12-18. It clicked each card
+Verified by `drive` at `adb774c27`, in Chromium 158.0.8127.88 on 2026-12-20. It clicked each card
 at 1128 and 320 px, and no page raised one. Each card of the control but `kept` raised its fault at
 both widths, and the card `kept` raised none.
 
@@ -1909,15 +1926,15 @@ and P03, P08 and P12 at 320 px. Each ran through `drive` on 2026-12-18. On those
 pairs raised none, and its control card alone holds the read of pieces outside the chain.
 
 Costs: a card behind a closed reading draws no box, so the read of cards skips it, and the page of
-its proposal holds it. The read of clicks clicks no row of the table, so a scroll from a row goes
-unread.
+its proposal holds it. The read of clicks clicks no tick of the table, so a scroll from a tick goes
+unread. The suites alone hold the twin of a tick.
 
 Before the reads of jogs and crossings (`dea951653`), the read of clicks added about 24 s to a run
 of the harness. A run took 48.6 to 49.4 s with it, and 24.3 to 25.8 s without it. At all five
 widths it added about 55 s: a run took 79.1 to 81.7 s with it, and 24.4 to 24.9 s without it. Three
 alternating runs of each read the same pages, by the wall clock, on 2026-12-18. They ran in Chromium
-158.0.8127.88 on `linux amd64, 4 cores`, a Xeon of family 6 model 207. Those reads add loops to each
-click, so the cost at `e03120d0a` is unmeasured.
+158.0.8127.88 on `linux amd64, 4 cores`, a Xeon of family 6 model 207. Those reads and the clicks
+of #1544D1 add work, so the cost at `adb774c27` is unmeasured.
 
 A profile at 1128 px timed about 460 ms for each click, in the first read of style after it. The
 profile was `prof.js` in scratch, in Chromium 158 on 2026-12-18. The page holds 61 489 elements. The

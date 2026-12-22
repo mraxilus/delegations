@@ -9,9 +9,11 @@
 ##     as P03 on P04, so figure draws each order once.
 ##   Overview, on Proposals page, draws no link at rest. Selected proposal draws its chain: each
 ##     link on path through it, up and down. Its own links, which touch it, are solid, and rest
-##     dashed. Architect ruled so on #1481. Proposal is selected where its `pick-` box is checked
+##     dashed. Architect ruled so on #1481. Proposal is selected where its `pick-` radio is checked
 ##     (`listing.nim`). It marks what it needs and what it blocks, and fades every other card.
 ##     One rule set per proposal does it, so interaction stays CSS, as page's picks are.
+##     Selection holds one proposal alone, as Architect ruled (#1544D1). Twin label, clear, stands
+##       over selected card and checks `pick-none`, so second click clears selection.
 ##   Each stretch drawn names each link along it in `data-link`, base first, comma apart. So
 ##     `drive` tells links that run along one line apart (`render.nim`).
 ##     Cost: element names each link along any part of its stretch, so `drive` reads them so.
@@ -36,11 +38,9 @@
 ##       draws it on bus of its base. So lines out of one base leave as one, as Architect found
 ##       on #1481.
 ##     So line two links share means base, or card and layer of bases (intended).
-##     Cost: two selections checked at once may draw one link twice, on trunk and on bus.
 ##   Each selection draws each stretch of line once, as Architect found on #1481. Pieces along one
 ##     line that overlap or meet join. Solid stretch covers dashed one, so dashes keep one phase.
 ##     Selections that draw one stretch alike, along same links, share its element.
-##     Cost: selections checked at once may draw stretches that overlap.
 ##   Headed line stops `--arrow-w` short of its card, and head stands past its end (`shell.html`).
 ##     So line hides none of its point, and point meets card, as Architect found on #1481.
 ##   Each joint of two lines draws its square once, as Architect found on #1481. Each side of
@@ -48,7 +48,6 @@
 ##     Line that runs on through joint takes square. Line that ends there stops half line short.
 ##     Else joint is corner, and vertical takes square. Vertical runs half line past it, and
 ##       horizontal stops half line short. So corner stands square, and no stretch draws twice.
-##     Cost: selections checked at once may draw joint twice.
 ##   Link leaves card 9 px over its middle. Card takes one entry for each layer its links leave,
 ##     12 px apart, under its own arrowhead (#1481D7). Lowest stands 7 px under middle.
 ##     Link from base in same row enters 9 px over middle, so it runs straight (#1481D5).
@@ -189,6 +188,13 @@ const  # Size heads of bands, in px; cards and gaps between them take theirs fro
   EXIT_LOW = 16  ## Set px above bottom of card where link out leaves, in bands.
   COUNT_NAMED = 2  ## Set most proposals chip names in words; past it, chip lists codes alone.
 
+const  # Name radio that clears selection, and style twin of selected card that checks it.
+  ID_PICK_NONE* = "pick-none"  ## Name radio of `pick-` group whose check selects none.
+  STYLE_UNPICK* = ".layers .node.unpick{display:none;background:transparent;" &
+      "border-color:transparent;box-shadow:none}.layers .node a{position:relative;z-index:1}"
+    ## Hide twin until its card is selected, then stand it clear over card, its link above it.
+    ##   Twin takes hover border of shell's `label.node`, so selected card reads as before.
+
 
 # Validate lanes of bands stand inside their gutter.
 static:
@@ -205,7 +211,7 @@ func citeLinked*(proposal: Proposal, urls: Table[string, string]): string =
 
 
 func idPick*(proposal: Proposal): string =
-  ## Name checkbox that selects proposal for reading, as `pick-cayley-derivation`.
+  ## Name radio that selects proposal for reading, as `pick-cayley-derivation`.
   "pick-" & proposal.name
 
 
@@ -1198,7 +1204,8 @@ func rowsFewestCrossings(layers: Layers; layout: Layout): seq[int] =
 
 func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): string =
   ## Draw every undecided proposal in layers, with rules that draw links of selected ones.
-  ##   Card is label of proposal's `pick-` box; its citation links to its page.
+  ##   Card is label of proposal's `pick-` radio; its citation links to its page.
+  ##   Twin label stands over each card, shown once card is selected, and clears selection.
   ##   Empty where none is undecided.
   let layers = initLayers(proposals)
   if layers.proposals.len == 0: return ""
@@ -1219,6 +1226,7 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
     toSeq(0..<names.len).filterIt(chosen[it]).mapIt(names[it]).join(" ")
 
   # Mark each card with proposals whose selection keeps it, needs it, or it blocks under.
+  #   Twin after it clears selection, so it stands at its place.
   var cards: seq[string]
   for index, proposal in layers.proposals:
     let
@@ -1229,7 +1237,9 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
         title(proposal) & "\" data-near=\"" & near & "\" data-needed-by=\"" & needed_by &
         "\" data-blocked-by=\"" & blocked_by & "\" style=\"@POSITION@\">" &
         htmlName(proposal, citeLinked(proposal, urls)) &
-        "<span class=\"chips\">" & htmlChips(proposals, proposal) & "</span></label>"
+        "<span class=\"chips\">" & htmlChips(proposals, proposal) & "</span></label>" &
+        "<label class=\"node unpick\" for=\"" & ID_PICK_NONE & "\" data-pick=\"" & proposal.name &
+        "\" title=\"Clear selection\" style=\"@POSITION@\"></label>"
 
   func attributesDrawn(
     names: openArray[string]; links: openArray[(int, int)]; drawing: Drawing
@@ -1287,6 +1297,7 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
 
   # Mark what each selected proposal reaches, then draw its chain: rest dashed, own links solid.
   #   Gap shows where both links crossing show, and no link shown turns there.
+  #   Twin of selected card shows over it, above fade of every other card.
   var rules: seq[string]
   for proposal in layers.proposals:
     let (picked, name) = ("body:has(#" & idPick(proposal) & ":checked) .layers ", proposal.name)
@@ -1297,7 +1308,8 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
     rules.add picked & "[data-dashed~=\"" & name & "\"]{display:block;border-style:dashed}"
     rules.add picked & "[data-solid~=\"" & name & "\"]{display:block}"
     rules.add picked & "[data-hop~=\"" & name & "\"]{display:block}"
-  result.add "<style>" & rules.join("") & "</style>"
+    rules.add picked & ".unpick[data-pick=\"" & name & "\"]{display:block;opacity:1}"
+  result.add "<style>" & STYLE_UNPICK & rules.join("") & "</style>"
 
 
 func htmlLayersAround*(
