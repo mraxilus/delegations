@@ -1,0 +1,74 @@
+# rickuhi
+
+The name `rickuhi` is the lujvo `ricku'i` of the tanru `tricu kurji`, tree and one who takes care.
+It means an arborist, a person who takes care of trees. A path writes the apostrophe as `h`. Each
+project of `bangu` takes the name of a role that tends trees, as
+[the README of the domain](../README.md) says. The project `ricyso'o` builds the tree of each
+sentence, and this project takes care of that tree.
+
+The parser reads a text by the rules of the grammar alone. This project judges what the grammar
+cannot see. Its first case is the word `ri`, which repeats an earlier sumti, that is, an earlier
+argument of a sentence. The project finds which one.
+
+Later, this project will also repair each tree that the parser marks as wrong
+([#918](https://github.com/mraxilus/delegations/issues/918)).
+
+## What `ri` repeats
+
+`references` takes the tree of a text, in the format that the parser writes. It gives each `ri` of
+the text, beside the sumti that the `ri` repeats:
+
+```text
+$ nim r --hints:off --path:src --eval:'import std/options, ricysoho, rickuhi
+for text in ["la .alis. sipna ne\x27i le ri kumfa",
+    "la djan. viska le tricu .i ri se jadni le ri jimca", "la djan. cusku lu ri klama li\x27u"]:
+  for one in text.readTextMarked.toNif.references:
+    echo text[one.pronoun], " at byte ", one.pronoun.a, " repeats ",
+      (if one.antecedent.isSome: text[one.antecedent.get] else: "nothing")'
+ri at byte 24 repeats la .alis
+ri at byte 27 repeats le tricu
+ri at byte 42 repeats le tricu
+ri at byte 18 repeats nothing
+```
+
+The rules are those of section 7.6 of The Complete Lojban Language, and of four other sections:
+
+- `ri` repeats the last complete sumti before it. A sumti that holds the `ri` is not complete, and
+  neither is a sumti whose relative clause holds it (7.10).
+- Sumti take their order from where each one begins. So a sumti inside another one is more recent
+  than the sumti that holds it.
+- `ri` skips each word of `KOhA` but `ti`, `ta`, `tu` and `ri` itself. It also skips letter words.
+- A later `ri` repeats what the earlier `ri` repeats.
+- A subscript counts further back, so `rixire` repeats the last sumti but one.
+- A `ri` inside a quotation of `lu` finds only the sumti of that quotation.
+- `da'o`, or two `ni'o` in a row, cancel each sumti before them (7.13, 19.3). `su` erases them
+  (19.13).
+
+The answer is what `ri` repeats by those rules, and not what the writer meant. A writer can compare
+the two, and write the sumti in full where they differ.
+
+## Authority
+
+The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan. This project follows
+version 1.1 of 2016-08-26, as `ricyso'o` does. The suites carry the names of its chapters, and each
+assertion cites its section or example. They hold each example of the book that has a `ri`. One of
+them, Example 19.47, goes against section 7.6, and this project follows the section.
+
+## Build and test
+
+```sh
+nim r koch check                             # from repository root: every check
+nim r koch test contributor/bangu/rickuhi    # this project alone
+```
+
+The build needs the compiler that `rickuhi.nimble` pins. It also needs the Nim package `ricysoho`,
+at the commit that `atlas.lock` pins. `nim r koch fetch-deps contributor/bangu/rickuhi` restores it
+under `dependencies/`, and `nim r koch test` does so before it runs the suites. The worked example
+above runs from the folder of this project, after that restore.
+
+This project publishes no page.
+
+## Status
+
+The search for the sumti that each `ri` repeats works, on a text that breaks a rule too. The repair
+of trees is not started. Nothing here has been read line by line by a human.
