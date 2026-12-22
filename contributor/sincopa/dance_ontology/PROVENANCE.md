@@ -2804,6 +2804,84 @@ no swan carries it to 2.5. The Architect ruled that floor on #976 (Planned swan)
 Cost: the rig plans every sweep in every style (`planAhead`). With them, a full
 `tools/build.nim record` took 20 min 4 s on 2026-10-25 (Figures).
 
+## Couple as points
+
+`couple/` is a second simulation of the couple, built apart from `simulation/`. It takes the body
+measures and the edges of the shoulder from there, and nothing else. It answers the same question
+with other mathematics: where four joined arms go as two dancers stand, turn and dance.
+
+**A pose is where points are, and never the angle of a joint.** The points are the elbow and the
+wrist of each arm, and the grip of each hand of the lead. With the place of the follow and two
+waists, that is 34 numbers. Every length and every gap is then a distance between points, and its
+slope is a direction. Two joined hands are one point, so no pose of any kind takes them apart.
+
+Rejected: the joint angles of `simulation/plan.nim`. There the loop of joined hands closes only by
+search. Cost: the length of a link is asked of the solver, and holds to 3 mm (`settle.GIVE`).
+
+**A state of a chain is a braid, and the braid is a whole number.** Two connections between two
+dancers are a braid of two strands. Such a braid is a number of signed crossings, one for each half
+turn. So neutral, cross, diamond and swan are 0, 1, 2 and 3. A pose is the right state exactly where
+its crossings, read from above, give that number (`braid.isBraid`). No picture is judged by eye.
+
+The turns of the two dancers **add up** in that number. The pair of arms rises from one dancer and
+comes down to the other. So a turn that twists the rising end twists the falling end the same way.
+Rejected: the difference of the turns. Carried on from its still, each turn of the lead then arrived
+one crossing off. That held at each of the six half turns asked.
+
+**Contact with nothing is not enough for a chain.** Arms above the heads can also slip round the far
+side of a head. That route touches nothing, and passes no state that a card draws. So a route of a
+chain is refused where any half turn has another braid (`turn.walk`). Verified by the law
+"connection held above turns as far as asked, clear, and through every state of its chain" of
+`tests/test_couple.nim`.
+
+**A whole motion is settled at once, as an elastic band through its moments** (`band`). Each moment
+is pulled toward the moment beside it, so arms pass from one side to the other without a jump.
+Rejected: settle moment after moment. The arms then arrive where the next moment has no easy pose
+near, and snap to it. Moments touch only their neighbours, so the work grows with their number and
+not with its cube. Verified by the law "step of band is step its whole curve asks for".
+
+**Nothing meets between two moments, and that is proved and not sampled** (`clear`). Between two
+moments each point runs straight. A gap closes no faster than its two parts move against each other.
+So a stretch is clear where the gaps at both ends outlast that movement, and is halved where they do
+not. The proof can refuse a stretch that is clear by less than 0.1 mm. Verified by the law "stretch
+proved clear is clear wherever it is looked at, and stretch that meets is refused".
+
+**A wrap and a lock are turns below the head, and nothing in the code names them.** A connection
+held low or high winds round the body as its dancer turns. The turn ends where the arm runs out.
+
+One pair turns 326 to 529 degrees low, and 322 to 480 high. The cross-name chain turns 382 to 386
+low, and 322 high. The same-name chain turns 158 to 195 low, and 165 to 281 high. Each figure is the
+range over both dancers and both ways, on 2026-12-22.
+
+**A free arm makes way, by a route through space and time** (`free`). The joined arms go where the
+dance takes them (`trace`). A free arm must set off before they come near, as a dancer tucks an arm
+in ahead of a turn. Rejected: push the arm once it is touched. It is then caught behind what pushes
+it.
+
+**The limits of the joints are held to two dancers who dance salsa.** The evidence is motion capture
+of subjects 60 and 61 of the Carnegie Mellon database, eight trials, 65,228 arm-moments. The edge
+that `simulation/` reads refuses 30.3% of them. Most of those arms hang a little behind the body,
+where the trunks of the ten men were strapped. With the sixteen adults of Haering 2015 below
+horizontal too, 0.02% lie outside.
+
+The turn of the upper arm is read off the middle of the reach of the shoulder. Read off a hanging
+arm, that window seemed to change with each direction. A hanging arm is the pole of that reading.
+
+No file of the capture is in the repository. It was read in the copy that `una-dinosauria/cmu-mocap`
+keeps on GitHub. That copy quotes the terms of the database: "free for use in research and
+commercial projects worldwide". The site of the database did not answer on 2026-12-22, so neither the
+terms nor the files were compared with the original. The thanks that the database asks for: "The data
+used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from
+NSF EIA-0196217."
+
+**What it does not hold.**
+
+- A trunk stands upright. Dancers lean and duck, so a hand passes higher over a head here.
+- The lead who winds the same-name chain by three half turns ends back to back. The arm is then past
+  its reach, by 0.1 mm more than the solver gives. The route stops one moment of 144 short.
+- The strength of a grip, balance and footwork are absent.
+- The rulings on which pair of a swan runs straight are not asked of it.
+
 ## Pages and build
 
 **Every published title is the name of the work, then the name of the page.** The project stands

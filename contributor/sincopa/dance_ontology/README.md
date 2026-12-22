@@ -124,6 +124,8 @@ src/dance_ontology/draw/           the shared drawing chain: geometry, style, po
 app/app.nim                        the script of the Explorer
 design/                            the design workbench: rules first, pages after
 simulation/                               the body simulation, standalone on purpose
+couple/                            the couple as points: stands, turns and dances them, and
+                                   proves that nothing meets
 tools/audit.nim                    the same audit, printed
 pages/                             hand-written pages this project stands behind:
                                    the shell of the Explorer
@@ -132,7 +134,8 @@ tools/build.nim                    this project's verbs: pages, assets, types, d
                                    fixtures, confirmed, watched, modelled, rig, record,
                                    verdicts, answers, floors, engine, shot, system, clean
 tools/drive/                       harness `drive` renders every page with, in TypeScript
-tests/                             the simulation's laws (test_rigid, test_read), the engine's
+tests/                             the laws of the couple as points (test_couple);
+                                   the simulation's (test_rigid, test_read), the engine's
                                    (test_engine) and the planner's (test_plan); test_said, in
                                    JavaScript; test_suites, which runs
                                    every other suite as one binary from suites/: the laws
