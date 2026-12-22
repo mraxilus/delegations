@@ -56,7 +56,7 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
   ]
     ## Hold how `ffmpeg` reads recording, which each verb takes before name of file.
   SYSTEM = [
-    ("bash", "tells whether `ffmpeg` failed, where its audio goes to listener"),
+    ("bash", "tells whether `ffmpeg` failed or was stopped, where its audio goes to listener"),
     ("ffmpeg", "turns recording of any other format into WAV, and hears microphone"),
     ("gzip", "`tar` reads archive of library through it"),
     ("tar", "unpacks library that runs model"),
@@ -164,8 +164,14 @@ func commandAudio*(file = none(string)): string =
 
 
 func commandLive*(audio, listener: string): string =
-  ## Spell command that gives audio to listener.
-  "bash -c " & quoteShell("set -o pipefail; " & audio & " | " & listener)
+  ## Spell command that gives audio to listener, and exits as `Exit` of header says.
+  ##   Interrupt from keyboard is how microphone stops, so what it does to audio is no failure.
+  ##     `ffmpeg` exits with 255 then, as it can where it fails.
+  ##   Shell of `execCmd` gives its place to `bash`, since interrupt would stop that shell.
+  "exec bash -c " & quoteShell(
+    "stopped=; trap 'stopped=yes' INT; " & audio & " | " & listener &
+    "; codes=(${PIPESTATUS[@]}); [ $stopped ] || [ ${codes[0]} = 0 ] || exit 1; exit ${codes[1]}"
+  )
 
 
 proc live(file: Option[string]): int =
