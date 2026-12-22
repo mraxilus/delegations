@@ -43,7 +43,7 @@ Atlas gives you assayer, and you build nothing by hand. The root README, "Use a 
 repository", gives the two lines. Then run it from the root of your project:
 
 ```sh
-nim r --hints:off deps/delegations/curator/assayer/src/assayer.nim tests/test_configurations.nim
+nim r --hints:off deps/delegations/curator/assayer/src/assayer.nim tests/test_matrix.nim
 ```
 
 Nim builds assayer on the first run alone, and each later run starts at once.
