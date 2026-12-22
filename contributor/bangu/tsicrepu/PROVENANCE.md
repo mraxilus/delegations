@@ -26,10 +26,19 @@ refused by name. Whether another tool turns such a file into WAV waits on #919D3
 `suites/test_waves.nim`: each coding reads back, and a tone keeps its pitch and height from six
 rates.
 
+**A rate outside 8 to 192 kHz is refused, and so is a sample that is no number.** A header can name
+any rate, and a rate of 1 Hz would make 16,000 samples of each one. A sample above 100 times the
+full height is refused too, since no recorder writes one. Verified by the same suite.
+
 **The spectrum is the filter bank of Kaldi, written here.** The model learned from that bank, so
 each of its constants is a fact of the model. Rejected: the C++ library itself, which would be a
-second library to load for some lines of arithmetic. On 1,000 fixed samples, the values agree with
-`kaldi-native-fbank` 1.24.0 to 0.001. Verified by `suites/test_spectra.nim`.
+second library to load for some lines of arithmetic. On 1,000 fixed samples, all 480 values agreed
+with `kaldi-native-fbank` 1.24.0 to 0.001, on 2026-12-22. `suites/test_spectra.nim` holds 18 of
+them.
+
+**The library grows `seq` and `string` while it runs, against IV.6.** No build knows the length of a
+recording. The cost is that memory grows with that length, and nobody measured by how much. A
+recording is heard once, so an arena would save nothing yet. Live speech needs another storage.
 
 ## Recogniser
 
@@ -53,7 +62,8 @@ got 12.8% of 717 sounds wrong in 8 bits, against 9.9% for the small one.
 **ONNX Runtime 1.32.0 runs it, and loads when the recogniser opens.** So the library and its suites
 build and run with neither file. It comes from the release of Microsoft on GitHub, under the MIT
 licence. The code calls it through the places of its table of functions, read from its header. The
-cost is that no compiler checks those calls. Verified by hand on 17 recordings, 2026-12-22.
+cost is that no compiler checks those calls, and no suite runs them. Verified by hand on 17
+recordings, 2026-12-22.
 
 **The three files come from the store of the repository.** The store declares none of them yet,
 which #1581 asks for. Until then, `TSICREPU_ASSETS` names a folder that holds them. For that reason
@@ -68,28 +78,44 @@ same 17 recordings that the figures below use, so other speech can give a worse 
 **The rules of CLL settle what one chance does not tell.** The header of `hearing.nim` lists each
 rule with its section. The commonest error of the model was a glide after `o`, as in the English
 "go": 16 of about 71. CLL 3.10 says that no such glide belongs there, and 3.4 has no such diphthong.
-So dropping it loses nothing. Verified by `suites/test_hearing.nim`, one section after the other.
+So dropping it loses nothing.
+
+`suites/test_hearing.nim` holds the rules, one section of CLL after the other. Of 19 changes made to
+the rules and the bounds on purpose, on 2026-12-22, the suites caught 18. They do not hold how near
+lost audio must be, which is 60 ms. Nor do they hold the bound 0.7 itself, since they read it.
+
+**A glide between a consonant and a vowel is unclear.** It can be a soft consonant, which CLL 3.2
+calls not acceptable, or a diphthong, which CLL 3.4 allows there in names alone. The two sound
+alike. The cost is a mark in each name such as `mian`. Before `i`, the glide is dropped, since 3.2
+says that `i` can cause it. The recordings hold two such places, so they show nothing on this.
+
+**A frame of the model stands 30 ms after its count says.** The model hears 9 steps of 10 ms for
+each frame, and gives one frame for each 2 steps. The chance of a vowel follows the loudness best 3
+steps later. Their correlation is 0.39 there and 0.29 with no shift, over the 17 recordings. It is
+also 0.39 at 4 steps, so the true time can still differ by 10 ms.
 
 **`ɪ` by itself is unclear, and not dropped.** CLL 3.8 lets a speaker put a buffer vowel between two
 consonants, and asks the listener to ignore it. A listener cannot tell it from an `i` said loosely.
 
-**A pause is a quiet of 150 ms or more, or a glottal stop.** Of 502 places inside words, one held
-such a quiet. Of 36 written periods, 24 did, so the text can lack a pause that its author wrote.
+**A pause is a quiet of 150 ms or more, or a glottal stop.** On the real output, 24 of 33 written
+periods gave one, so the text can lack a pause that its author wrote. Of 482 places inside words, 2
+gave one that is false.
 
 **A stressed vowel is louder than the vowels on both sides of it, by 1 dB or more.** CLL 3.9 calls
-stress relative loudness, and the model gives none. On the real output, 39 of 62 stressed syllables
-of long words took their capital. Of the 53 other syllables of long words, 5 took one that they
-should not have. So more than a third of the long words lose their stress, and the parser then finds
-wrong words.
+stress relative loudness, and the model gives none. On the real output, 41 of 62 stressed syllables
+of long words took their capital. Of the 53 other syllables of long words, 4 took one that they
+should not have. So a third of the long words lose their stress, and the parser then finds wrong
+words.
 
 - Length told nothing: a stressed vowel was the longest of its neighbours less often than another
-  one. Pitch added two syllables of 63, which chance alone can do.
+  one. Pitch found two more, which chance alone can do.
 - Of 169 vowels of short words, 36 took a capital. CLL lets a speaker stress such a word, but not
   right before a long one. Nobody counted those apart.
 
 **The chance of each reason comes from what spoiled sounds showed.** The 17 recordings were spoiled
 with noise and with cuts, and each lost sound was counted. Those counts give the two curves of
-`weigh`, and the rule of Bayes sets them against the 15% of sounds that no cause explains.
+`weigh`, and the rule of Bayes sets them against the 15% of sounds that no cause explains. The
+curves were read before the shift of 30 ms, and the test below ran after it.
 
 - The loudness for this takes the low pitch out first. Hum of 5 to 10 dB below a sound hid hardly
   more than clean speech loses, and plain loudness could not tell hum from noise.
@@ -100,10 +126,10 @@ with noise and with cuts, and each lost sound was counted. Those counts give the
 
 | Spoiled with | Marks | Likeliest reason is the true one |
 | --- | ---: | ---: |
-| noise as loud as 5 dB below the voice | 1,109 | 1,106 |
-| voice 18 dB quieter for 1 s, over noise | 158 | 93 |
-| audio lost for 100 ms | 89 | 54 |
-| nothing | 106 | 102 say a blend, 1 foreign, 3 a quiet voice |
+| noise as loud as 5 dB below the voice | 1,139 | 1,119 |
+| voice 18 dB quieter for 1 s, over noise | 163 | 104 |
+| audio lost for 100 ms | 86 | 56 |
+| nothing | 108 | 107 say a blend, and 1 a foreign sound |
 
 ## Sounds
 
@@ -114,8 +140,8 @@ Verified by `suites/test_sounds.nim`, against the alphabet of 3.1 and the table 
 
 **A diphthong is one sound, and not two vowels.** It is one syllable (CLL 3.4), so the difference
 between `ai` and `a,i` is in what the speaker said. Rejected: two vowels with a flag for a glide,
-which lets a caller build a glide after a consonant. The cost falls on the part that will hear,
-because it must tell one syllable from two.
+which lets a caller build a glide after a consonant. The cost falls on the part that hears. It joins
+the two wherever nothing parts them, so the `a,i` of a name comes out as `ai`.
 
 **A syllabic consonant is the plain consonant.** CLL 3.4 calls it a variant, and the word stays
 the same however a person says it. So the text loses the difference, and the parser never reads
@@ -249,8 +275,12 @@ stress.
 Of the 622 sounds that it wrote, 98.2% are right, and 2 of them were never said. Before the rules of
 CLL, 96.9% of 644 were. No test on the runner holds these figures yet.
 
-**Cost**: 61.0 s of speech took 0.30 s for its spectrum and 1.81 s for the model. That was one run
-in release mode, on 4 threads of the machine of this delegate, on 2026-12-22. Memory is unmeasured.
+It wrote 108 marks. Of these, 83 stand for a sound that was said, and 25 stand for none, as where
+one unclear sound gives two marks. So one mark in four claims a sound too many.
+
+**Cost**: 61.0 s of speech took 0.28 s for its spectrum and 2.8 s for the model. That is the middle
+one of three runs in release mode, on the 2 threads that `listen` uses. They ran on the machine of
+this delegate, on 2026-12-22. Memory is unmeasured.
 
 ## Open questions
 
