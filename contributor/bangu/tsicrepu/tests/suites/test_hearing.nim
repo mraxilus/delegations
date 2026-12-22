@@ -264,3 +264,8 @@ suite "Internal: Hearing":
     let silence = newSeq[Heard]().toRecording
     check silence.frames.toHeards(silence.wave).len == 0
     check newSeq[Shares]().toHeards(Wave()).len == 0
+
+
+  test "Frames that run past their wave are refused":
+    let recording = [heard(Sound.A)].toRecording
+    expect AssertionDefect: discard recording.frames.toHeards(Wave())
