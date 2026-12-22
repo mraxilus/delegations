@@ -41,8 +41,8 @@ Atlas gives you every project of this repository with one line, and nothing to b
 it in the folder of your own project:
 
 ```sh
-atlas init                                             # once, where Atlas has no project yet
-atlas use "https://github.com/mraxilus/delegations"    # every project, at one commit
+atlas init                                                  # once, where Atlas has no project
+atlas use "https://github.com/mraxilus/delegations#head"    # every project, at one commit
 ```
 
 Then import a project by its name, as `import crier` or `import knoller/pins`. Atlas writes the
@@ -50,13 +50,20 @@ search path into your `nim.cfg` itself. To run a tool, name its source, and Nim 
 first run alone:
 
 ```sh
-nim r --hints:off deps/delegations/curator/assayer/src/assayer.nim tests/test_configurations.nim
+nim r --hints:off deps/delegations/curator/assayer/src/assayer.nim tests/test_matrix.nim
 ```
 
-- Commit your nimble file and your `nim.cfg`, and never `deps/`. In a fresh clone,
-  `atlas install` restores the rest.
-- Run `atlas install` after `atlas rep`, and leave `--noexec` out. An install hook writes the
+- **`#head` follows `main`, and `#<commit>` holds one commit.** Write one of them. With the address
+  alone, Atlas stays at the first commit of the current version.
+- **Commit your nimble file and your `nim.cfg`, and never `deps/`.** In a fresh clone,
+  `atlas install` restores the rest. With `#head`, it takes the newest commit, whatever
+  `atlas.lock` says.
+- **Leave `--noexec` out, and run `atlas install` after `atlas rep`.** An install hook writes the
   modules that you import, and those two skip it.
+- **Where your `atlas.config` names another folder, write it in place of `deps`.** Remove an older
+  override of one project, as `knoller`, first.
+- **Each project takes the module of its name, and the modules below it.** So `import crier` finds
+  the project, and not a `crier.nim` that another search path of yours holds.
 - `pga_benchmark` and `pga_visualiser` also need the library `pga` on your search path. That
   library is in another repository, and it is no package yet.
 
