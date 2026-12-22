@@ -354,7 +354,8 @@ suite "Blocks":
     check held >= 1  # loop holds at least one kind
 
     # Type no template names is tool use; with no folder, no type is kind.
-    for kind in ["general-purpose", "web-fetch", "Explore"]:
+    #   `resolver` is such type, since `D1 a` of #1549 took its template.
+    for kind in ["general-purpose", "web-fetch", "Explore", "resolver"]:
       check blocksHeld(asked & read & wake & linesAgent(kind) & started).len == 0
     check blocksHeld(asked & read & wake & linesAgent("builder") & started, []).len == 0
 
