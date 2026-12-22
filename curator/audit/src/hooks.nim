@@ -3321,7 +3321,13 @@ func checkGroupsWhole*(message: string): seq[Finding] =
   ##   Each card holds form of decision, and each block form of group of pull request.
   ##     So card of delegate that breaks its form goes back to that delegate, never to Architect.
   ##   Sign-off below takes check of its own (`checkSignoffCoordinator`).
-  ##   Cost: message that gives neither bold line of group nor context line reads as no group.
+  ##   Context line over no card or block tells card whose heading names no decision, or is not
+  ##       bold, since such heading reads as no card.
+  ##   Costs, each logged and refusing nothing:
+  ##     Message that gives neither bold line of group nor context line reads as no group.
+  ##     Second group with no bold line reads as part of first.
+  ##     Context line that names two delegates reads as none; two lines, one below other, pass.
+  ##     Card of coordinator itself has no delegate to name, so it reports.
   let
     lines = message.fencedOut.splitLines
     at = message.atSignoff
@@ -3332,12 +3338,26 @@ func checkGroupsWhole*(message: string): seq[Finding] =
     unit.replace(MARK_NEW & " ", "").startsWith(BOLD & WORD_GROUP)
   if not units.anyIt(it.isOpening or it.startsWith(OPENING_CONTEXT)): return
 
+  func isRelayed(unit: string): bool =
+    ## Decide whether unit opens card of decision, or block of pull request.
+    unit.headingIn.stop > 0 or (unit.startsWith(OPENING_PULL) and SEGMENT_PULL in unit)
+
   # Report card or block that stands before any bold line of group, or under no context line.
+  #   Report context line over neither too, since what follows it then lacks its name.
   var is_grouped = false
   for k, unit in units:
     if unit.isOpening: is_grouped = true
-    let is_block = unit.startsWith(OPENING_PULL) and SEGMENT_PULL in unit
-    if unit.headingIn.stop == 0 and not is_block: continue
+    if unit.isContext and
+        (k == units.high or not (units[k + 1].isRelayed or units[k + 1].isContext)):
+      result.add finding(
+        "",
+        0,
+        Check.GroupWhole,
+        "Context line stands over no card or block; card opens with its name in bold, as `**⚠️ " &
+          "#310D1. …?**`, and block with its link, as `**[Name (#5)](url), draft`; got `" &
+          (if k == units.high: "" else: units[k + 1].shortened) & "`.",
+      )
+    if not unit.isRelayed: continue
     if not is_grouped:
       is_grouped = true
       result.add finding(
@@ -3357,7 +3377,16 @@ func checkGroupsWhole*(message: string): seq[Finding] =
       )
   for decision in above.decisionsIn: result.add decision.findingsDecision
   for group in above.groupsIn:
-    if group.number > 0: result.add group.findingsPull
+    if group.number <= 0: continue
+    result.add group.findingsPull
+    if group.header != TABLE_SIGNOFF:
+      result.add finding(
+        "",
+        0,
+        Check.GroupWhole,
+        "Block of pull request holds its table under `" & TABLE_SIGNOFF & "`; got `" &
+          group.header.shortened & "` for `#" & $group.number & "`.",
+      )
 
 
 func checkPostsQuoted*(bodies: openArray[string]): seq[Finding] =
@@ -3495,17 +3524,26 @@ func checkDelegatesLinked*(message: string; roles: openArray[string]): seq[Findi
   ##   #1525). Architect then reaches thread in one tap (COORDINATOR.md, Output contract).
   ##   Name is role string of `roles`, project of contributor alone, or `root curator`.
   ##   Card and block relayed, table, code and text of each link are skipped.
+  ##     But link whose whole text is name leads to thread, and to no other page.
   ##   Each name reports once, at its first bare mention.
-  ##   Cost: name of project that means its folder, and no delegate, reports too.
+  ##   Costs, each logged and refusing nothing:
+  ##     Name of project that means its folder, and no delegate, reports too.
+  ##     Name in explanation, or in block quote, that coordinator relays unchanged reports too.
+  ##     Role string `curator`, curator project alone, and name spelt otherwise pass unseen, since
+  ##         each is common word or no name of tree.
   let
     projects = roles.filterIt(it.startsWith(CONTRIBUTOR & "/")).mapIt(it.lastPathPart)
-    names = @roles & projects & @[NAME_CURATOR_ROOT]  # Role string before project it holds.
+    names = @roles & projects & @[NAME_CURATOR_ROOT, NAME_CURATOR_ROOT.capitalizeAscii]
+      # Role string stands before project it holds.
     relayed = message.unitsRelayed
     lines = message.fencedOut.splitLines
   for unit in lines.unitsIn:
     if unit.startsWith("|") or unit in relayed: continue
     var text = unit.blankSpansCode.linksOut([])
     for name in names:
+      let linked = "[" & name & "]("  # Link of name alone, whose address `linksOut` drops.
+      if linked in unit and unit.count(linked) > unit.count(linked & OPENING_SESSION):
+        text.add " " & name
       var at = text.find(name)
       while at >= 0:
         let stop = at + name.len

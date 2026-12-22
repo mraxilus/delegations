@@ -4445,7 +4445,13 @@ delegate, and not to the Architect.
 
 - The text of the link in a context line is not judged. Whether it names the role string or the
   thread is a question of row 22 that waits on the Architect.
-- Cost: a group in full with neither a bold line nor a context line reads as no group.
+- A context line over neither a card nor a block is a finding. It tells of a card whose heading
+  names no decision, or stands in no bold, since such a heading reads as no card.
+- Costs: a group in full with neither a bold line nor a context line reads as no group. A second
+  group with no bold line reads as a part of the first. A context line that names two delegates
+  reads as none. A card of the coordinator itself has no delegate to name, so it reports.
+- A block reads by its link, its state, its sentence and the header of its table. The run on its
+  bold line, and each row, are left to reading.
 - Verified by `suites/test_hooks.nim`, over each part taken out alone, and through `verdictStop`.
 
 **A bold line of a pull request takes a sentence below it, in each sign-off.** `findingsPull` holds
@@ -4454,9 +4460,16 @@ of 2026-12-21 gave three such lines none, and only the coordinator saw it.
 
 **`checkDelegatesLinked` asks for a link at each name of a delegate, as row 26 of #1525 rules.** A
 name is a role string of the tree, a project of a contributor, or `root curator`. Relayed cards and
-blocks, tables, code and the text of links are skipped. Cost: a name of a project that means its
-folder reports too, and a name in a table does not. Koch reads the tree at each stop of the
-coordinator, about 50 ms. Verified by `suites/test_hooks.nim`.
+blocks, tables, code and the text of links are skipped. A link whose whole text is a name must
+lead to a thread.
+
+- Cost: a name of a project that means its folder reports too. So does a bare name in an
+  explanation that the coordinator relays unchanged.
+- Cost: the role string `curator` alone passes unseen. So do a curator project named alone, a name
+  in a table and another spelling of a name.
+- Koch reads the tree at each stop of the coordinator. That took 40 ms in a debug build at
+  `8c433d3`, on the container of 2026-12-22 with 4 processors.
+- Verified by `suites/test_hooks.nim`.
 
 ## Transcripts
 
