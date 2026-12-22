@@ -159,6 +159,15 @@ suite "Internal: Repairs of Examples":
     check "mi nelci le . zarci" in "mi nelci le .i zarci".textsRepaired
 
 
+  test "Word `tu'e` belongs to sentence after it, so it goes out or gives place to other word":
+    let
+      text = "la djan tu'e klama"
+      faults = text.faultsText
+      texts = text.textsRepaired(faults[0])
+    check faults.mapIt(text[it.span]) == [text]
+    for repaired in ["la djan klama", "la djan cu klama"]: check repaired in texts
+
+
   test "Repair stresses no `.i` after sentence, though whole text then reads":
     let text = "da minde vo .i su'o da zo'u da viska mi"
     check "da minde ba'e .i su'o da zo'u da viska mi".isReading
