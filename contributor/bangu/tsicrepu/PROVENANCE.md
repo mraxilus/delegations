@@ -99,9 +99,9 @@ rule with its section. The commonest error of the model was a glide after `o`, a
 "go": 16 of about 71. CLL 3.10 says that no such glide belongs there, and 3.4 has no such diphthong.
 So dropping it loses nothing.
 
-`suites/test_hearing.nim` holds the rules, one section of CLL after the other. Of 60 changes made
+`suites/test_hearing.nim` holds the rules, one section of CLL after the other. Of 65 changes made
 on purpose to the rules, the bounds, the curve of stress and the listener, on 2026-12-22, the
-suites caught 58. A static check of `listening.nim` caught the other 2. They do not hold the bounds
+suites caught 63. A static check of `listening.nim` caught the other 2. They do not hold the bounds
 0.7 and 0.5 of a chance, since they read them. Nor do they hold how little the live window may hear
 on each side, which only the real model shows.
 
@@ -226,16 +226,22 @@ The same share of sounds came out right either way. After a change of room or mi
 levels are wrong until those 10 s pass.
 
 - **They are wrong too after 10 s of voice with less than 0.5 s of quiet**, since nothing then tells
-  the voice from noise. The pause after a vowel held for 12 s came 0.14 s early. A false pause in a
-  long vowel is likely then, and nobody tried it.
+  the voice from noise. Steady tones of 160 ms each then had a pause after them, on 2026-12-22. A
+  voice swings more than a tone, so real speech should lose less, and nobody measured how much.
 - Real speech seldom does this. In each 10 s of the poem and the prayer, the loud steps stood
   11.5 dB or more above the quiet ones, on 2026-12-22.
 
-**One sound lasts 1 s at most, and 20 sounds at most wait for a vowel.** What goes on past that says
-no more, and a pause can follow. So a hum or a hiss cannot hold back each leaf, and the listener
-still holds each level that the judge looks back on. `suites/test_listening.nim` holds the first of
-these, and a static check in `listening.nim` the second. Neither the 17 recordings nor the 8 rooms
-change by it: they gave the same leaves without it, on 2026-12-22.
+**One sound lasts 1 s at most, so a hum or a hiss cannot hold back the leaves.** What goes on past
+that says no more. A cluster takes 20 sounds at most, and 60 sounds at most wait for stress, so the
+storage stays bounded too. `suites/test_listening.nim` holds both. A static check in `listening.nim`
+holds that the listener keeps each level that the judge looks back on. The 17 recordings and the 8
+rooms gave the same leaves without these bounds, on 2026-12-22.
+
+- A sound held for 2 s or more gives a pause where its first second ends, though the voice goes on.
+- A consonant that comes again and again for more than 1 s gives marks. CLL 3.6 allows no consonant
+  beside itself, so one of each two is unclear.
+- A glide belongs to the vowel before it, however long that vowel lasts before a pause comes. So a
+  `coi` whose `o` lasts 1.9 s is still `coi`, as `suites/test_hearing.nim` holds.
 
 **An unclear sound stands only where a surer one stands near it.** Where nobody speaks, the model
 still gives weak chances, about 16 sounds each second. In 8 min of quiet rooms, not one of them was
