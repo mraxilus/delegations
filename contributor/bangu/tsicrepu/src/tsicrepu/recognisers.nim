@@ -97,7 +97,18 @@ proc initRecogniser*(
   path_library, path_model, path_symbols: string; threads = THREADS
 ): Recogniser =
   ## Open library, model and list of its symbols; raise `OSError` where one is not as expected.
-  ##   List holds one symbol to line, then its place in output.
+  ##   List holds one symbol to line, then its place in output; `IOError` where it cannot be read.
+
+  # Read symbols, whose order is order of output.
+  for line in path_symbols.lines:
+    let parts = line.rsplit(' ', maxsplit = 1)
+    if parts.len != 2 or parts[1] != $result.phones.len:
+      raise newException(OSError, "Symbol should stand at line of its place; got `" & line & "`.")
+    result.phones.add parts[0].toPhone
+  if result.phones.len == 0:
+    raise newException(OSError, "List should hold symbols; got none from `" & path_symbols & "`.")
+
+  # Open library, and take its table of functions.
   result.library = path_library.loadLib
   if result.library == nil:
     raise newException(OSError, "ONNX Runtime should load from `" & path_library & "`.")
@@ -108,13 +119,6 @@ proc initRecogniser*(
   if result.table == nil:
     raise newException(OSError, "ONNX Runtime should be release 1.32 or later; got `" &
       $get_base().get_version() & "`.")
-
-  # Read symbols, whose order is order of output.
-  for line in path_symbols.lines:
-    let parts = line.rsplit(' ', maxsplit = 1)
-    if parts.len != 2 or parts[1] != $result.phones.len:
-      raise newException(OSError, "Symbol should stand at line of its place; got `" & line & "`.")
-    result.phones.add parts[0].toPhone
 
   # Open model on few threads.
   let table = result.table
