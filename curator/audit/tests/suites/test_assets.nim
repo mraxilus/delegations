@@ -186,6 +186,8 @@ suite "Assets":
       names.add file
       check whole.startsWith("https://")
       check not whole.endsWith("/")  # whole address of one file, never prefix
+      for moving in ["/main/", "/master/", "/latest/"]:
+        check moving notin whole  # bytes behind address of branch move, and digest then fails
       check digest.len == 64
       for c in digest: check c in {'0' .. '9', 'a' .. 'f'}
 
