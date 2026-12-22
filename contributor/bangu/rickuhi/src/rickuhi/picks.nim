@@ -42,8 +42,8 @@ One word of a Lojban sentence is wrong. The writer left a word out, put an extra
 another word in its place, or misspelled it. Find the sentence that the writer most likely meant.
 The sentences before it and after it show the subject.
 
-Each numbered repair makes the sentence grammatical. A repair that puts a word in names the classes
-of word (selma'o, BRIVLA or CMENE) that fit there. Choose one repair, and the word that it puts in.
+Each numbered repair makes the sentence grammatical. A repair that puts a word in names the word, or
+the classes of word (selma'o, BRIVLA or CMENE) that fit there. Choose one repair, and its word.
 
 Answer with the number of the repair as `repair`, and with the word that it puts in as `word`. Where
 the repair takes a word out, leave `word` empty.
@@ -68,11 +68,15 @@ func around(text: string, fault: Fault): tuple[before, after: string] =
     elif span.a > fault.span.b: return (result.before, text[span].shown)
 
 
+func isFixed(repair: Repair): bool = repair.terminal.isNone or repair.word.len > 0
+  ## Test whether repair leaves no word to pick.
+
+
 func choices(fault: Fault): seq[seq[Repair]] =
   ## Group repairs that model reads as one, i.e. those that put some word in at one place.
   for repair in fault.repairs:
     let is_same = result.len > 0 and result[^1][^1].span == repair.span and
-        result[^1][^1].terminal.isSome and repair.terminal.isSome
+        not result[^1][^1].isFixed and not repair.isFixed
     if is_same: result[^1].add repair
     else: result.add @[repair]
 
@@ -86,11 +90,12 @@ func described(text: string, words: openArray[Slice[int]], choice: openArray[Rep
     start = if left.len > 0: left[max(0, left.len - WORDS_AROUND)].a else: span.a
     finish = if right.len > 0: right[min(right.high, WORDS_AROUND - 1)].b else: span.b
     classes = "one word of " & choice.mapIt($it.terminal.get(TERMINAL_BRIVLA)).join(" ")
+    given = if choice[0].word.len > 0: "`" & choice[0].word & "`" else: classes
     place = "`" & text[start..finish].shown & "`"
   if choice[0].terminal.isNone: return "Take `" & text[span] & "` out of " & place & "."
-  if span.len > 0: return "Put " & classes & " in place of `" & text[span] & "` in " & place & "."
+  if span.len > 0: return "Put " & given & " in place of `" & text[span] & "` in " & place & "."
   let (before, after) = (text[start ..< span.a].shown, text[span.a..finish].shown)
-  result = "Put " & classes
+  result = "Put " & given
   if before.len == 0: result.add " before `" & after & "`."
   elif after.len == 0: result.add " after `" & before & "`."
   else: result.add " between `" & before & "` and `" & after & "`."
@@ -119,7 +124,8 @@ func isMended(text: string, fault: Fault, pick: Pick): bool =
   ## Test whether sentence of fault reads with pick, beside rest of text.
   ##   Words of one class read alike, but for word that closes quotation of `zoi`.
   let
-    (start, finish) = (fault.span.a, max(fault.span.b, pick.repair.span.b))
+    start = min(fault.span.a, pick.repair.span.a)
+    finish = max(fault.span.b, pick.repair.span.b)
     local = Repair(span: pick.repair.span.a - start .. pick.repair.span.b - start)
     sentence = text[start..finish].mend(local, pick.word)
     mended = text[0..<start] & sentence & text[finish+1..^1]
@@ -138,9 +144,9 @@ proc pick*(text: string, fault: Fault, answer: string): Option[Pick] =
   if number notin 1..choices.len: return
   let choice = choices[number-1]
 
-  # Find repair of class that word has.
-  var found = Pick(repair: choice[0])
-  if choice[0].terminal.isSome:
+  # Find repair of class that word has, where repair names no word itself.
+  var found = Pick(repair: choice[0], word: choice[0].word)
+  if not choice[0].isFixed:
     let
       terminal = word.strip(chars = {'.'}).readWord.toTerminal
       repairs = choice.filterIt(it.terminal == terminal)
