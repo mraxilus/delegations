@@ -102,7 +102,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   COUNT_SENTENCES_LABELED = 12
     ## lo klani be lo jufra pe pa ju'agri poi ponse lo so'i cmene to `#1457D4 a` toi
     ##   .i le klani be lo cmene pe ri cu zmadu lo vomei be le klani pe pa jufra
-  WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
+  WAIT_MOST = 6000
+    ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
+    ##   .i ri cmene pa nu sisti po'o gi'e merli no da to `IX.12` toi
   FRAMES_CURVE = 12  ## lo klani be lo pixra poi le cipra pe le liste be lo temci cu denpa ke'a
   KEYS_PROFILE = 5  ## lo klani be lo nu danre poi le cipra pe le liste be lo nu gunka cu rinka ke'a
   FRAMES_LOADS = 120
@@ -110,10 +112,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i ri zmadu le klani be lo pixra poi le papri cu pilno ke'a lo nu pixra ro pagbu poi jibni
   FRAMES_HELD = 2
     ## lo klani be lo pixra poi le papri cu denpa ke'a pu lo nu jmina le klesi `held` to `held` toi
-  WAIT_BOOK = 12000
+  WAIT_BOOK = 36000
     ## lo klani be lo nu le cipra cu denpa le se tcidu be le selfi'i pe `Alice` ta'i pa pixra
-    ##   .i le gunka pu tcidu le selfi'i ze'a ji'i 110 snidu ne'i le papri pe `651009652`
-    ##   .i di'u se merli ca `2026-12-12` ne'i la .kromium. poi na jarco
+    ##   .i ri cmene pa nu sisti po'o gi'e merli no da to `IX.12` toi
+    ##   .i le gunka pu tcidu le selfi'i ze'a ji'i 110 snidu ca `651009652` de'i `2026-12-12`
+    ##   .i ku'i ri tcidu ze'a 255 snidu ca `b53049ed3` de'i `2026-12-22` ne'i pa drata skami
   COUNT_STOPS_ALICE = 68
     ## lo klani be lo ju'agri pe `Alice` poi le gerna cu sisti bu'u ke'a to `#1382D6 b` toi
   WORDS_SPLIT_END = 10

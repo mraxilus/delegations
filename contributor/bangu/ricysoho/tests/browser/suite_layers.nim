@@ -46,7 +46,9 @@ const  # lo stodi pe le cipra pe lo linji
     ##   .i le papri cu zbasu le pagbu be le valsi ca le bavla'i pixra gi'e jarco ri ca le romoi
     ##       be re pixra to `unitsLoaded` toi
     ##   .i ki'u bo le cipra cu na curmi pa drata pixra
-  WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
+  WAIT_MOST = 6000
+    ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
+    ##   .i ri cmene pa nu sisti po'o gi'e merli no da to `IX.12` toi
   CLASS_GROUP = ["g-pred", "g-sumti", "g-num", "g-tag", "g-link", "g-free", "g-struct", "g-bad"]
     ## lo klesi pe `CSS` pe ro girzu be lo valsi to `text_layers.nim` toi
   SEED = 1055  ## lo tsiju be lo nu cenba poi selzba
