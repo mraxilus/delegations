@@ -122,7 +122,7 @@ suite "Names":
     let glossaries = @[
       ("GLOSSARY.md", "# R\n\n## Standards\n\n- **S**: `ms`.\n\n## Language\n"),
       ("curator/audit/GLOSSARY.md", "# A\n\n## Standards\n\n- **T**: `px`.\n\n## Language\n"),
-      ("curator/probe/GLOSSARY.md", "# P\n\n## Standards\n\n- **U**: `au`.\n\n## Language\n"),
+      ("curator/teacher/GLOSSARY.md", "# P\n\n## Standards\n\n- **U**: `au`.\n\n## Language\n"),
     ]
     let exempt = glossaries.exemptions("curator/audit/src/a.nim")
     check "ms" in exempt and "px" in exempt and "lut" in exempt

@@ -11,7 +11,7 @@ const  #  TODO: Document.
   TAGGER = CONTRIBUTOR & "/bangu/lojban_tagger"
     ## Name folder of tagger as found at `0d6eaaeb`, which imported parser by path until #934.
   PARSER = CONTRIBUTOR & "/bangu/lojban_parser"  ## Name folder of parser as found there.
-  PROBE = CURATOR & "/probe"  ## Name curator project outside checker.
+  TEACHER = CURATOR & "/teacher"  ## Name curator project outside checker.
   SOURCE_CHECKER = DIRECTORY_DRIVER & "/src"  ## Name folder of check sources, inside checker.
   HELP = "; help: require it as package that `atlas.lock` pins"
     ## Hold help that finding of import of other project gives beside its sentence.
@@ -118,14 +118,14 @@ suite "Imports by path":
       entry(DIRECTORY_KNOLLER & "/src/knoller/x.nim", "import ../../../audit/src/findings\n"),
       entry(SOURCE_CHECKER & "/findings.nim", "import ../../crier/src/crier\n"),
       entry(DIRECTORY_KNOLLER & "/src/knoller/y.nim", "import ../../../crier/src/crier\n"),
-      entry(SOURCE_CHECKER & "/probing.nim", "import ../../probe/src/probe\n"),
-      entry("koch.nim", "import ./curator/audit/src/audit\nimport ./curator/probe/src/probe\n"),
+      entry(SOURCE_CHECKER & "/probing.nim", "import ../../teacher/src/teacher\n"),
+      entry("koch.nim", "import ./curator/audit/src/audit\nimport ./curator/teacher/src/teacher\n"),
     ]
     check PROJECTS_CHECKER == @[
       DIRECTORY_DRIVER, DIRECTORY_KNOLLER, DIRECTORY_CRIER, DIRECTORY_BOUNCER, DIRECTORY_KNOWER
     ]
     check tree.found == @[(SOURCE_CHECKER & "/probing.nim", 1)]  # `koch.nim` is in no project
-    check tree.checkImportsProject[0].brief.endsWith("got `" & PROBE & "`" & HELP)
+    check tree.checkImportsProject[0].brief.endsWith("got `" & TEACHER & "`" & HELP)
     check tree.checkImportsProject.anyIt(it.rule == "koch.project-import")
 
 

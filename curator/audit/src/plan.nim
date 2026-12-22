@@ -19,6 +19,7 @@
 ##         So rules propagation compiles no project (`pathsPlanned`).
 ##   Change to `koch.nim`, `koch.nim.cfg`, `koch.nims` or `delegations.nimble` selects driver's
 ##       project, whose suites read them.
+##     So does change to mod of Claude Code, since `test_mods.nim` asks engine for its verdict.
 ##     Check sources are that project's code, and select it as any code does.
 ##   Importer is project whose Nim source imports or includes folder of other project by relative
 ##       path.
@@ -54,8 +55,8 @@
 import std/[algorithm, json, options, sequtils, strutils, tables]
 import ../../knoller/src/knoller
 import ./[
-  checker, compilers, dependencies, findings, imports, layout, markdown, projects, prose_own,
-  provenance, toolchain, tree,
+  checker, compilers, dependencies, findings, imports, layout, markdown, packages_node, projects,
+  prose_own, provenance, toolchain, tree,
 ]
 
 
@@ -170,6 +171,11 @@ func importersByFolder*(
         result[folder] = found
 
 
+func isReadByDriver(path: string): bool =
+  ## Decide whether changed path outside each project is code that suites of driver read.
+  path in FILES_CHECKER or path.startsWith(DIRECTORY_MODS)
+
+
 func projectsTest*(
   directories, paths: openArray[string];
   importers = {
@@ -183,7 +189,7 @@ func projectsTest*(
   ## Select projects one change asks to compile, sorted.
   ##   Selection holds these:
   ##     Each project whose code changed.
-  ##     Driver's project when driver's root files did.
+  ##     Driver's project when driver's root files or mod did.
   ##     Each project importing folder that changed, or folder of project whose nimble file did.
   ##     Importers of those, until none is added.
   ##   `importers` defaults to driver importing knoller, crier and knower, and knoller crier.
@@ -193,7 +199,7 @@ func projectsTest*(
   ##     Caller holding tree reads them from it (`importersByFolder`).
   for directory in directories:
     for path in paths:
-      if isCode(directory, path) or (directory == DIRECTORY_DRIVER and path in FILES_CHECKER):
+      if isCode(directory, path) or (directory == DIRECTORY_DRIVER and path.isReadByDriver):
         result.add directory
         break
 

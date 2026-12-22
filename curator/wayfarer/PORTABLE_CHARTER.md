@@ -519,6 +519,12 @@ Run the formatter before each commit, and the gate runs its mode that only check
 - A page that the project stands behind lives in `pages/`, and an exploration kept for reference
   lives in `mockups/`. Hand-written HyperText Markup Language (HTML) and Scalable Vector Graphics
   (SVG) follow every rule of form, with telegraphic comments.
+- Where claude.ai serves a page, a canvas that takes a drag takes no pointer event. The host reads
+  back each canvas under a press, which can hold a frame. So where `window.claude` exists, and there
+  alone, the canvas gets `pointer-events: none`, and a layer over it takes the input. Cost,
+  unverified: a print can lack the canvas.
+- `drive` holds that rule with a stand-in `window.claude` and without. With it,
+  `document.elementsFromPoint` names no such canvas at a press.
 
 ## The record
 
