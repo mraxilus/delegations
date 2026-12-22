@@ -109,7 +109,8 @@ out highp vec4 colour_fragment;
 
 #[ Sources ]#
 
-const SOURCE_VERTEX_POINT = """
+const  #  Hold each source once, in GLSL ES 1.00, as GLSL reads it after its prelude.
+  SOURCE_VERTEX_POINT = """
 attribute vec2 in_corner;
 attribute vec3 in_centre;
 attribute float in_radius;
@@ -150,18 +151,17 @@ void main() {
   vertex_radius_pixels = radius/world_per_pixel;
   vertex_light = vec3(axis_right.z, axis_up.z, -forward.z);
 }
-""" ## Expand one point record into camera-facing quad at its own radius.
-  ##   Reference in Nim is `mesh.radiusDrawnAt`, under header's rule.
-  ##   Quad spans camera's screen axes at centre's depth.
-  ##     So disc shrinks with distance exactly as perspective says.
-  ##     Disc floors at `diameter_least` pixels.
-  ##   Behind near plane it collapses to clip-space point outside frustum.
-  ##   Light is world's up, `camera.UP_WORLD`, turned into camera's basis here once per corner.
-  ##     Basis is right, up, toward eye, which is basis fragment stage builds sphere's normal in.
-  ##     Its components are those axes' own z, since up is `(0, 0, 1)`.
+"""  ## Expand one point record into camera-facing quad at its own radius.
+    ##   Reference in Nim is `mesh.radiusDrawnAt`, under header's rule.
+    ##   Quad spans camera's screen axes at centre's depth.
+    ##     So disc shrinks with distance exactly as perspective says.
+    ##     Disc floors at `diameter_least` pixels.
+    ##   Behind near plane it collapses to clip-space point outside frustum.
+    ##   Light is world's up, `camera.UP_WORLD`, turned into camera's basis here once per corner.
+    ##     Basis is right, up, toward eye, which is basis fragment stage builds sphere's normal in.
+    ##     Its components are those axes' own z, since up is `(0, 0, 1)`.
 
-
-const SOURCE_FRAGMENT_POINT = """
+  SOURCE_FRAGMENT_POINT = """
 precision mediump float;
 varying highp float vertex_depth;
 uniform highp float depth_near;
@@ -182,15 +182,14 @@ void main() {
   float shade = ambient + (1.0 - ambient)*max(0.0, dot(normal, vertex_light));
   gl_FragColor = vec4(vertex_colour.rgb*shade, vertex_colour.a*edge);
 }
-""" ## Round point's quad into disc, fading its last pixel of rim, shaded as sphere.
-  ##   Corner pair is unit-circle coordinate, so edge is where its length passes one.
-  ##   Sphere's normal is that pair with height lifted off it.
-  ##   Every disc is lit: Lambert toward world's up over `ambient` floor.
-  ##     Vertex stage turns that up into camera's basis.
-  ##   Fade over one pixel of radius keeps small disc from shimmering as it moves.
+"""  ## Round point's quad into disc, fading its last pixel of rim, shaded as sphere.
+    ##   Corner pair is unit-circle coordinate, so edge is where its length passes one.
+    ##   Sphere's normal is that pair with height lifted off it.
+    ##   Every disc is lit: Lambert toward world's up over `ambient` floor.
+    ##     Vertex stage turns that up into camera's basis.
+    ##   Fade over one pixel of radius keeps small disc from shimmering as it moves.
 
-
-const SOURCE_FRAGMENT = """
+  SOURCE_FRAGMENT = """
 precision mediump float;
 varying highp float vertex_depth;
 uniform highp float depth_near;
@@ -202,11 +201,10 @@ void main() {
 #endif
   gl_FragColor = vertex_colour;
 }
-""" ## Write interpolated vertex colour, fragment stage of dome's and ring's programs.
-  ##   Nothing is lit or textured, so colour passes straight through.
+"""  ## Write interpolated vertex colour, fragment stage of dome's and ring's programs.
+    ##   Nothing is lit or textured, so colour passes straight through.
 
-
-const SOURCE_VERTEX_RIBBON = """
+  SOURCE_VERTEX_RIBBON = """
 attribute vec2 in_corner;
 attribute vec3 in_tail;
 attribute vec3 in_head;
@@ -298,21 +296,20 @@ void main() {
   vertex_world = at;
   vertex_colour = mix(tint_near, tint_far, in_corner.x);
 }
-""" ## Widen one ribbon record into corner this invocation is, on GPU.
-  ##   Reference in Nim is `mesh.expandRibbon`, which suite pins to algebra, under header's rule.
-  ##   Line for line:
-  ##     Reject segment wholly behind near plane (six coincident clipped corners).
-  ##     Clip end crossing it by stepping from end crossing stands nearer.
-  ##       See `mesh.expandRibbon` for what steps from far end cost.
-  ##     Blend tint by same step.
-  ##     Cut to guard pyramid `mesh.FACTOR_GUARD` half-views wide same way.
-  ##     Derive across as cross join reduces to.
-  ##     Step corner off by half width of its end's world-per-pixel.
-  ##   `in_corner` is (end, side).
-  ##   `in_fog` and world position pass through for fog of `SOURCE_FRAGMENT_RIBBON`.
+"""  ## Widen one ribbon record into corner this invocation is, on GPU.
+    ##   Reference in Nim is `mesh.expandRibbon`, which suite pins to algebra, under header's rule.
+    ##   Line for line:
+    ##     Reject segment wholly behind near plane (six coincident clipped corners).
+    ##     Clip end crossing it by stepping from end crossing stands nearer.
+    ##       See `mesh.expandRibbon` for what steps from far end cost.
+    ##     Blend tint by same step.
+    ##     Cut to guard pyramid `mesh.FACTOR_GUARD` half-views wide same way.
+    ##     Derive across as cross join reduces to.
+    ##     Step corner off by half width of its end's world-per-pixel.
+    ##   `in_corner` is (end, side).
+    ##   `in_fog` and world position pass through for fog of `SOURCE_FRAGMENT_RIBBON`.
 
-
-const SOURCE_FRAGMENT_RIBBON = """
+  SOURCE_FRAGMENT_RIBBON = """
 precision mediump float;
 varying highp float vertex_depth;
 uniform highp float depth_near;
@@ -334,14 +331,13 @@ void main() {
     vertex_colour.rgb, vertex_colour.a*mix(1.0, fade, clamp(vertex_fog, 0.0, 1.0))
   );
 }
-""" ## Shade one ribbon fragment, fading fogged record by its distance from eye.
-  ##   Reference in Nim is `mesh.alphaGridFade`, under header's rule.
-  ##   Per fragment rather than per vertex, so fade is exact along record of any length.
-  ##     That lets lattice line be one record.
-  ##   Record with `fog` zero passes through untouched, which is every scene ribbon.
+"""  ## Shade one ribbon fragment, fading fogged record by its distance from eye.
+    ##   Reference in Nim is `mesh.alphaGridFade`, under header's rule.
+    ##   Per fragment rather than per vertex, so fade is exact along record of any length.
+    ##     That lets lattice line be one record.
+    ##   Record with `fog` zero passes through untouched, which is every scene ribbon.
 
-
-const SOURCE_VERTEX_DISC = """
+  SOURCE_VERTEX_DISC = """
 attribute vec2 in_corner;
 attribute vec3 in_centre;
 attribute vec3 in_arm_first;
@@ -421,27 +417,28 @@ void main() {
   vertex_arm_first = in_arm_first;
   vertex_arm_second = in_arm_second;
 }
-""" ## Span one disc record over its sphere's box, tightened to rim's, stopped at vanishing line.
-  ##   References in Nim are `mesh.viewBoxOfDisc` and `mesh.expandDiscCorner`, under header's rule.
-  ##   View turns until plane's normal, signed toward eye's side, points up.
-  ##     Unturned where normal lies along sight.
-  ##   Each turned axis is bounded by sphere's limb in that axis's plane with sight axis.
-  ##     Bound is centre's bearing plus and minus half-angle sphere subtends.
-  ##     Tangent is bounded past quarter turn.
-  ##     Whole turned view where sphere holds eye.
-  ##   Box tightens to rim's own picture where centre's depth passes 1.001 times rim's depth swing.
-  ##     Factor 1.001 is `mesh.FACTOR_RIM_AHEAD`.
-  ##     Extremes are roots of `a*t^2 - 2*b*t + c`, both axes at once.
-  ##     Box is padded by 0.002, `mesh.MARGIN_BOX_RIM`.
-  ##   Floor rises to vanishing line, below which no ray meets plane in front of eye.
-  ##   Corner is box's middle plus corner scaled by half extents, turned back, so quad is box.
-  ##   Clip depth is centre's logarithmic one, for fragment stage to overwrite.
-  ##     On WebGL1 without `EXT_frag_depth`, disc rests at that depth.
-  ##   Rejected: fan of corners on plane itself.
-  ##     Clipper's sliver of corner behind eye grazes to nothing.
+"""  ## Span one disc record over its sphere's box, tightened to rim's, stopped at vanishing line.
+    ##   References in Nim are `mesh.viewBoxOfDisc` and `mesh.expandDiscCorner`.
+    ##     Header's rule binds each.
+    ##   View turns until plane's normal, signed toward eye's side, points up.
+    ##     Unturned where normal lies along sight.
+    ##   Each turned axis is bounded by sphere's limb in that axis's plane with sight axis.
+    ##     Bound is centre's bearing plus and minus half-angle sphere subtends.
+    ##     Tangent is bounded past quarter turn.
+    ##     Whole turned view where sphere holds eye.
+    ##   Box tightens to rim's own picture.
+    ##     Where centre's depth passes 1.001 times rim's depth swing.
+    ##     Factor 1.001 is `mesh.FACTOR_RIM_AHEAD`.
+    ##     Extremes are roots of `a*t^2 - 2*b*t + c`, both axes at once.
+    ##     Box is padded by 0.002, `mesh.MARGIN_BOX_RIM`.
+    ##   Floor rises to vanishing line, below which no ray meets plane in front of eye.
+    ##   Corner is box's middle plus corner scaled by half extents, turned back, so quad is box.
+    ##   Clip depth is centre's logarithmic one, for fragment stage to overwrite.
+    ##     On WebGL1 without `EXT_frag_depth`, disc rests at that depth.
+    ##   Rejected: fan of corners on plane itself.
+    ##     Clipper's sliver of corner behind eye grazes to nothing.
 
-
-const SOURCE_FRAGMENT_DISC = """
+  SOURCE_FRAGMENT_DISC = """
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -476,15 +473,14 @@ void main() {
 #endif
   gl_FragColor = vertex_colour;
 }
-""" ## Fill disc's box by casting each fragment's own ray at plane.
-  ##   Reference in Nim is `mesh.hitDiscAlong`, under header's rule.
-  ##   Ray is sight axis plus lateral step for fragment's view fraction.
-  ##     So distance along it is view depth.
-  ##   Discarded where ray runs along plane, meets it behind eye, or lands past rim.
-  ##   Fragment nearer than near plane is still drawn, at buffer's floor.
+"""  ## Fill disc's box by casting each fragment's own ray at plane.
+    ##   Reference in Nim is `mesh.hitDiscAlong`, under header's rule.
+    ##   Ray is sight axis plus lateral step for fragment's view fraction.
+    ##     So distance along it is view depth.
+    ##   Discarded where ray runs along plane, meets it behind eye, or lands past rim.
+    ##   Fragment nearer than near plane is still drawn, at buffer's floor.
 
-
-const SOURCE_VERTEX_DOME = """
+  SOURCE_VERTEX_DOME = """
 attribute vec3 in_unit;
 attribute vec4 in_centre_radius;
 attribute vec4 in_tint;
@@ -499,12 +495,11 @@ void main() {
   vertex_depth = gl_Position.w;
   vertex_colour = in_tint;
 }
-""" ## Widen one dome record over static unit sphere, on GPU.
-  ##   Reference in Nim is `mesh.expandDomeVertex`, under header's rule.
-  ##   Corner is centre plus its own unit direction scaled by radius.
+"""  ## Widen one dome record over static unit sphere, on GPU.
+    ##   Reference in Nim is `mesh.expandDomeVertex`, under header's rule.
+    ##   Corner is centre plus its own unit direction scaled by radius.
 
-
-const SOURCE_VERTEX_RING = """
+  SOURCE_VERTEX_RING = """
 attribute vec4 in_arc;
 attribute vec2 in_corner;
 attribute vec3 in_centre;
@@ -585,40 +580,41 @@ void main() {
   vertex_depth = gl_Position.w;
   vertex_colour = in_fill;
 }
-""" ## Widen one ring record into whole plane rim, on GPU.
-  ##   Reference in Nim is `mesh.expandRingVertex`, under header's rule.
-  ##   One instance is entire circle.
-  ##     Static corner buffer carries every segment of closed walk.
-  ##     `in_arc` names this invocation's segment as two angles' `(cos, sin)` pairs.
-  ##   Two steps, only first ring's.
-  ##     Place segment's ends on circle as `mesh.expandRingVertex` steps them.
-  ##     Then widen pair by ribbon source's body, line for line, since rim is line.
-  ##   Tint is flat, so ribbon's blend collapses to `in_fill`.
-  ##   Fog is zero, so ring shares plain fragment stage, `SOURCE_FRAGMENT`.
+"""  ## Widen one ring record into whole plane rim, on GPU.
+    ##   Reference in Nim is `mesh.expandRingVertex`, under header's rule.
+    ##   One instance is entire circle.
+    ##     Static corner buffer carries every segment of closed walk.
+    ##     `in_arc` names this invocation's segment as two angles' `(cos, sin)` pairs.
+    ##   Two steps, only first ring's.
+    ##     Place segment's ends on circle as `mesh.expandRingVertex` steps them.
+    ##     Then widen pair by ribbon source's body, line for line, since rim is line.
+    ##   Tint is flat, so ribbon's blend collapses to `in_fill`.
+    ##   Fog is zero, so ring shares plain fragment stage, `SOURCE_FRAGMENT`.
 
 
 
 #[ Source Lookup ]#
 
-const LUT_SOURCE_BY_SHADER: array[Shader, string] = [
-  Shader.VertexPoint: SOURCE_VERTEX_POINT,
-  Shader.FragmentPoint: SOURCE_FRAGMENT_POINT,
-  Shader.Fragment: SOURCE_FRAGMENT,
-  Shader.VertexRibbon: SOURCE_VERTEX_RIBBON,
-  Shader.FragmentRibbon: SOURCE_FRAGMENT_RIBBON,
-  Shader.VertexDisc: SOURCE_VERTEX_DISC,
-  Shader.FragmentDisc: SOURCE_FRAGMENT_DISC,
-  Shader.VertexDome: SOURCE_VERTEX_DOME,
-  Shader.VertexRing: SOURCE_VERTEX_RING,
-]  ## Pair each shader with its source, as written.
+const  #  Look up source and stage of each shader.
+  LUT_SOURCE_BY_SHADER: array[Shader, string] = [
+    Shader.VertexPoint: SOURCE_VERTEX_POINT,
+    Shader.FragmentPoint: SOURCE_FRAGMENT_POINT,
+    Shader.Fragment: SOURCE_FRAGMENT,
+    Shader.VertexRibbon: SOURCE_VERTEX_RIBBON,
+    Shader.FragmentRibbon: SOURCE_FRAGMENT_RIBBON,
+    Shader.VertexDisc: SOURCE_VERTEX_DISC,
+    Shader.FragmentDisc: SOURCE_FRAGMENT_DISC,
+    Shader.VertexDome: SOURCE_VERTEX_DOME,
+    Shader.VertexRing: SOURCE_VERTEX_RING,
+  ]  ## Pair each shader with its source, as written.
 
-#  Read stage of each shader off its name, which opens with that stage.
-#    One spelling of each stage, rather than table beside name that could disagree with it.
-const LUT_STAGE_BY_SHADER = block:
-  var lut: array[Shader, Stage]
-  for shader in Shader:
-    lut[shader] = if ($shader).startsWith($Stage.Vertex): Stage.Vertex else: Stage.Fragment
-  lut
+  #  Read stage of each shader off its name, which opens with that stage.
+  #    One spelling of each stage, rather than table beside name that could disagree with it.
+  LUT_STAGE_BY_SHADER = block:
+    var lut: array[Shader, Stage]
+    for shader in Shader:
+      lut[shader] = if ($shader).startsWith($Stage.Vertex): Stage.Vertex else: Stage.Fragment
+    lut
 
 
 func stage*(shader: Shader): Stage = LUT_STAGE_BY_SHADER[shader]
