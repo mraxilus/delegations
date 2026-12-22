@@ -16,6 +16,7 @@ const  #  Bound corpus of random speech.
   SPEECHES = 300  ## Count random speeches of real words.
   FRAMES_RANDOM = 200  ## Count frames of chances that follow no rule.
   FRAMES_GAP = 2  ## Count frames where voice falls between two sounds, too few for pause.
+  HEIGHT_WEAK = 0.0001  ## Fix height of voice that noise covers.
 
 
 func shortened(heards: openArray[Heard]): seq[string] =
@@ -335,6 +336,56 @@ suite "Internal: Hearing":
       recording.record(Sound.A, 0.95, FRAMES_SOUND, HEIGHT, state)
       recording.record(FRAMES_PAUSE, 0, state)
       check recording.heards.shortened.join == letters
+
+
+  test "Weak sound stands where surer one near it shows that somebody spoke":
+    # Each row holds chance of weak sound, frames to surer one, height of voice, and what is heard.
+    for (chance, distance, height, letters) in [
+      (CHANCE_SAID + 0.01, 0, HEIGHT, "?"), (CHANCE_SAID - 0.01, 0, HEIGHT, ""),
+      (0.2, 24, HEIGHT, "?a"), (0.2, 26, HEIGHT, "a"),
+      (0.2, 7, HEIGHT_WEAK, "?.a"), (0.2, 8, HEIGHT_WEAK, "a"),
+    ]:
+      for is_after in [false, true]:
+        var
+          recording = Recording()
+          state = initRand(0)
+        recording.record(FRAMES_PAUSE, 0, state)
+        let first = recording.frames.len
+        recording.record(max(FRAMES_SOUND, distance) + FRAMES_SOUND, height, state)
+        recording.record(FRAMES_PAUSE, 0, state)
+        let (weak, sure) = if is_after: (first + distance, first) else: (first, first + distance)
+        if distance > 0: recording.frames[sure].plain[Sound.A] = 0.95
+        recording.frames[sure].silent = 0.05
+        recording.frames[weak].plain[Sound.E] = chance
+        recording.frames[weak].silent = 0.3
+        checkpoint $(chance, distance, height, is_after)
+        let heard = recording.heards.shortened.join
+        check heard == (if is_after: letters.reversed.join else: letters)
+
+
+  test "Weak sound needs voice quarter of way up from noise to loud voice":
+    for (height, letters) in {0.001: "a", 0.004: "?a"}:  # About 15% and 40% of way up, in dB.
+      var
+        recording = Recording()
+        state = initRand(0)
+      recording.record(FRAMES_PAUSE, 0, state)
+      recording.record(Sound.E, 0.3, 20, height, state)
+      recording.record(Sound.A, 0.95, FRAMES_SOUND, HEIGHT, state)
+      recording.record(FRAMES_PAUSE, 0, state)
+      check recording.heards.shortened.join.replace(".", "").toLowerAscii == letters
+
+
+  test "Pause after weak sound stays after it, though surer one shows only later that it stands":
+    var
+      recording = Recording()
+      state = initRand(0)
+    recording.record(FRAMES_PAUSE, 0, state)
+    recording.record(Sound.A, 0.95, 32, HEIGHT, state)
+    recording.record(Sound.E, 0.3, 1, HEIGHT, state)
+    recording.record(FRAMES_PAUSE, 0, state)
+    recording.record(Sound.A, 0.95, FRAMES_SOUND, HEIGHT, state)
+    recording.record(FRAMES_PAUSE, 0, state)
+    check recording.heards.shortened.join == "a?.a"
 
 
   test "Sound starts where its audio does":

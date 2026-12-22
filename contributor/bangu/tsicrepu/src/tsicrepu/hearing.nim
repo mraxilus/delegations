@@ -24,6 +24,8 @@
 ##   Glide after consonant may be soft consonant, or diphthong that only names hold (3.4).
 ##     Nothing tells them apart, so it is marked; 17 recordings hold 2 such places.
 ##   Triple of consonants raises no doubt, since name may hold any whose pairs are permitted (3.7).
+##   Unclear sound with no surer one near it was said by nobody, so it gives nothing.
+##     Recogniser gave 16 weak sounds each second in 8 quiet rooms, and no clear one in 8 min.
 ##   Pause is quiet of `QUIET_PAUSE` steps, or glottal stop (3.2).
 ##     It is given at once, so it holds time where it starts, and next sound tells its end.
 ##     Output gave pause at 24 of 33 written periods, and at 2 of 482 places inside words.
@@ -40,20 +42,25 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, math, options]
+import std/[algorithm, math, options, sequtils]
 
 from ricysoho import isPairPermissible  # Parser holds rules of 3.6, so nothing here copies them.
 import ./[leaves, phones, sounds, waves]
 
 
-const  #  Fix bounds, each chosen on 17 recordings of 2 speakers; none was tried on other speech.
+const  #  Fix bounds, chosen on 17 recordings of 2 speakers and 8 of rooms; none met other speech.
   CHANCE_CLEAR* = 0.7  ## Fix least chance of clear sound.
+  CHANCE_SAID* = 0.5  ## Fix least chance of sound that shows somebody spoke, foreign one too.
   SILENT_MOST = 0.5  ## Fix chance of silence that no sound reaches.
   STEPS_FRAME* = 2  ## Fix steps of 10 ms that one frame of shares covers.
   STEPS_AHEAD = 3  ## Fix steps before those of first frame, which hears them and 4 after it.
   QUIET_PAUSE* = 15  ## Fix least steps of quiet that make pause, i.e. 150 ms.
   QUIET_SHARE = 0.25  ## Fix height of quiet between noise and voice, both in dB.
   SILENT_PAUSE = 100  ## Fix steps without sound that make pause however loud, i.e. 1 s.
+  VOICE_LEAST = 5.0  ## Fix least dB of voice over noise, both lifted.
+  VOICE_SHARE = 0.25  ## Fix height of quietest voice between noise and loud voice, all lifted.
+  REACH_VOICE* = 15  ## Fix steps on each side of sound where voice may stand, i.e. 150 ms.
+  REACH_SURE = 50  ## Fix steps from sound with voice to surer one that shows somebody said it.
   DEPTH_LEAST = 12.0  ## Fix least dB from voice down to noise, as when nobody speaks.
   DEPTH_MOST = 60.0  ## Bound dB from voice down to noise, since digital silence has no level.
   SOUNDS_USUAL = 100  ## Fix sounds whose middle loudness is usual one, i.e. about 10 s of speech.
@@ -86,13 +93,16 @@ type  #  Define what sounds are judged against, and what judge holds between its
     levels: seq[float]
     levels_lifted: seq[float]  ## Give levels of lifted wave, which tell how noise hides sounds.
     quiet: float  ## Give level that parts quiet from voice.
-    noise_lifted: float  ## Give level of noise, lifted.
+    noise_lifted, voice_lifted: float  ## Give level of noise and of quietest voice, both lifted.
 
   Judged = object  ## Define sound as judged so far.
     sound: Sound  ## Name likeliest sound, whether clear or not.
     as_nucleus, is_clear, is_glide: bool
     shares: Shares  ## Hold highest chance of each reading while sound lasted.
     start: int  ## Give step of 10 ms where sound starts; it lasts until next one.
+    silent_start: int  ## Give step where chances stop telling of sound.
+    last_doubt: int  ## Give last step where surer sound would show that somebody said it.
+    is_said: bool  ## Tell whether somebody said it, as it or surer sound near it shows.
 
   Judge* = object
     ## Define judge of one speech, open until `finish` closes it; for `listening.nim`.
@@ -102,6 +112,8 @@ type  #  Define what sounds are judged against, and what judge holds between its
     silent_start: int  ## Give step where last sound ended, as far as chances tell.
     quiet_start, quiet_read: int  ## Give step where quiet started, and first step not read yet.
     is_paused: bool = true  ## Tell whether pause came since last sound.
+    sure_last: int = -REACH_SURE  ## Give step where last sound started that somebody surely said.
+    doubted: seq[Judged]  ## Hold sounds from first one that nobody may have said.
     reached: seq[float]  ## Hold lifted levels at starts of last `SOUNDS_USUAL` sounds.
     glide: Option[Judged]  ## Hold glide that waits for sound after it.
     last: Option[Judged]  ## Hold last sound, which next one may still change.
@@ -133,6 +145,12 @@ func isQuiet(loudness: Loudness, step: int): bool =
       loudness.levels[step-loudness.start] < loudness.quiet
 
 
+func hasVoice(loudness: Loudness; start, finish: int): bool =
+  ## Tell whether any step from `start` to `finish` holds voice, as lifted level tells.
+  ##   Noise of room swings by 5 dB as recorded, and by 2 dB once lifted.
+  loudness.highest(loudness.levels_lifted, start, finish) >= loudness.voice_lifted
+
+
 func add*(loudness: var Loudness; levels, levels_lifted: openArray[float]; most = int.high) =
   ## Add levels of next steps, keep last `most` steps alone, and bound quiet and voice by them.
   ##   Whole recording is added at once, and live speech keeps last stretch of it.
@@ -144,12 +162,14 @@ func add*(loudness: var Loudness; levels, levels_lifted: openArray[float]; most 
   loudness.levels_lifted = loudness.levels_lifted[old..^1]
   loudness.start += old
 
-  # Bound quiet between noise and voice.
+  # Bound quiet and quietest voice, each between noise and loud voice.
   let
     voice = loudness.levels.quantile(0.95)
     noise = max(loudness.levels.quantile(0.05), voice - DEPTH_MOST)
   loudness.quiet = noise + QUIET_SHARE * max(voice - noise, DEPTH_LEAST)
   loudness.noise_lifted = loudness.levels_lifted.quantile(0.03)
+  let height_lifted = loudness.levels_lifted.quantile(0.95) - loudness.noise_lifted
+  loudness.voice_lifted = loudness.noise_lifted + max(VOICE_LEAST, VOICE_SHARE * height_lifted)
 
 
 func toLoudness(wave: Wave): Loudness = result.add(wave.levels, wave.lift.levels)
@@ -395,16 +415,44 @@ func read(judge: var Judge, step: int, loudness: Loudness): seq[Heard] =
       result = judge.pause(start, loudness)
 
 
-func close(judge: var Judge, step: int, loudness: Loudness): seq[Heard] =
-  ## Settle sound of last frames, which ended before `step`, and open quiet after it.
-  let start = judge.stretch.start
-  judge.is_paused = false
-  judge.silent_start = step
-  judge.quiet_start = start
-  judge.quiet_read = start
-  if judge.reached.len == SOUNDS_USUAL: judge.reached.delete 0
-  judge.reached.add loudness.highest(loudness.levels_lifted, start, start)
-  judge.settle(judge.stretch.shares.toJudged(start), loudness)
+func close(judge: var Judge, step: int, loudness: Loudness) =
+  ## Judge sound of last frames, which ended before `step`, and tell whether somebody said it.
+  ##   Recogniser gives weak chances where nobody speaks, so weak sound needs surer one near it.
+  ##     Where no voice stands over noise, surer one must stand nearer.
+  ##     Cost: speech where nothing reaches `CHANCE_SAID` gives nothing, and not marks.
+  var judged = judge.stretch.shares.toJudged(judge.stretch.start)
+  let
+    is_loud = loudness.hasVoice(judged.start - REACH_VOICE, judged.start + REACH_VOICE)
+    reach = if is_loud: REACH_SURE else: REACH_VOICE
+  judged.silent_start = step
+  judged.last_doubt = judged.start + reach
+  let foreign = judged.shares.foreign[false] + judged.shares.foreign[true]
+  if max(judged.shares.share(judged.sound), foreign) >= CHANCE_SAID:
+    judge.sure_last = judged.start
+    for doubted in judge.doubted.mitems:
+      if judged.start <= doubted.last_doubt: doubted.is_said = true
+  judged.is_said = judged.start - judge.sure_last <= reach
+  judge.doubted.add judged
+
+
+func admit(judge: var Judge, step: int, loudness: Loudness): seq[Heard] =
+  ## Settle each sound that somebody said, in order, and drop each that nobody did by `step`.
+  ##   Quiet before each is read first, for pause that parts it from sound before.
+  while judge.doubted.len > 0 and
+      (judge.doubted[0].is_said or judge.doubted[0].last_doubt < step):
+    let judged = judge.doubted[0]
+    judge.doubted.delete 0
+    if not judged.is_said: continue
+    result.add judge.read(judged.start, loudness)
+    judge.is_paused = false
+    judge.silent_start = judged.silent_start
+    judge.quiet_start = judged.start
+    judge.quiet_read = judged.start
+    if judge.reached.len == SOUNDS_USUAL: judge.reached.delete 0
+    judge.reached.add loudness.highest(loudness.levels_lifted, judged.start, judged.start)
+    result.add judge.settle(judged, loudness)
+  let start = if judge.doubted.len > 0: judge.doubted[0].start else: step
+  result.add judge.read(start, loudness)
 
 
 func gather*(judge: var Judge, shares: Shares, loudness: Loudness): seq[Heard] =
@@ -417,16 +465,18 @@ func gather*(judge: var Judge, shares: Shares, loudness: Loudness): seq[Heard] =
   if label.isSome and label == judge.label:
     judge.stretch.shares.merge(shares)
     return
-  if judge.label.isSome: result = judge.close(start, loudness)
+  if judge.label.isSome: judge.close(start, loudness)
   judge.label = label
   if label.isSome: judge.stretch = Judged(shares: shares, start: start)
-  result.add judge.read(start, loudness)
+  result = judge.admit(start, loudness)
 
 
 func finish*(judge: var Judge, loudness: Loudness): seq[Heard] =
   ## Give each sound that still waits, then pause where audio ends, unless one came already.
-  if judge.label.isSome: result = judge.close(loudness.finish, loudness)
-  result.add judge.read(loudness.finish - 1, loudness)
+  ##   Sound that waits for surer one goes, since none comes.
+  if judge.label.isSome: judge.close(loudness.finish, loudness)
+  judge.doubted.keepItIf(it.is_said)
+  result = judge.admit(loudness.finish - 1, loudness)
   if not judge.is_paused: result.add judge.pause(loudness.finish, loudness)
   judge = Judge()
 
