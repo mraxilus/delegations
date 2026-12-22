@@ -10,7 +10,6 @@ import std/[os, strutils, tempfiles, unittest]
 import ../../src/tsicrepu
 
 
-
 proc symbolsWritten(content: string): string =
   ## Write list of symbols, and give its path; caller removes it.
   let (file, path) = createTempFile("tsicrepu_", ".txt")
@@ -53,5 +52,5 @@ suite "Internal: Recogniser":
 
 
   test "Real model hears recorded speech":
-    # Skipped: model has 131 MB, and only `drive` fetches files (`PROVENANCE.md`, Open questions).
+    # Skipped: store lacks model until #1581, and #919D2 names speech (`PROVENANCE.md`, Recogniser).
     skip()

@@ -1,6 +1,6 @@
 ## Make recording of speech, with chances that recogniser without fault would give for it.
 ##   Each sound lasts as long as any other, so stress stands in loudness alone.
-##   Real speech and real model run in `drive`; here each rule meets speech made for it.
+##   Each rule meets speech made for it; no suite hears real speech yet (#1581).
 
 {.experimental: "strictFuncs".}
 
@@ -47,7 +47,7 @@ func parts(sound: Sound): seq[tuple[sound: Sound, is_glide: bool]] =
         result.add (single, letters.len == 2 and (i == 0) == is_opening)
 
 
-proc record*(recording: var Recording, count: int, height: float, state: var Rand) =
+func record*(recording: var Recording, count: int, height: float, state: var Rand) =
   ## Add frames of voice at one height over noise, and leave their chances silent.
   if recording.wave.samples.len == 0:
     for _ in 1..SAMPLES_AHEAD: recording.add(0, state)
@@ -56,7 +56,7 @@ proc record*(recording: var Recording, count: int, height: float, state: var Ran
     for _ in 1..SAMPLES_FRAME: recording.add(height, state)
 
 
-proc record*(recording: var Recording, heard: Heard, state: var Rand) =
+func record*(recording: var Recording, heard: Heard, state: var Rand) =
   ## Add one clear sound, whose chances stand in its first frames, or silence for pause.
   if heard.sound == Sound.Pause:
     recording.record(FRAMES_PAUSE, 0, state)
