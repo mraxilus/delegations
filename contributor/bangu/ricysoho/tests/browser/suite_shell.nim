@@ -7,7 +7,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, jsffi]
+import std/[asyncjs, jsffi, options, strutils]
 
 import ../../src/browser/text_layers
 import ./report
@@ -23,6 +23,7 @@ const  # lo stodi pe le cipra
   CARET_FIRST = 8  ## le stuzi be le korbi pe le romoi se ciska
   TEXTS_WRITTEN = 24  ## le klani be lo selci'a poi le cipra cu ciska ke'a
   TEXTS_LEAST = 20  ## le traji cmalu klani be lo selci'a poi le papri cu ralte ke'a
+  SENTENCES_LONG = 40  ## le klani be lo jufra poi le se viska na vasru ro ke'a
   HEIGHT_LINE = 48.0  ## le traji ni clani be le linji poi gapru le selci'a to `px` toi
   WIDTH_WIDE = 760.0  ## le ni ganra poi lo zmadu be ri cu na cmalu skami to `px` toi
 
@@ -76,6 +77,15 @@ proc caretOffset(): int {.importjs: "(function() { var s = getSelection(); " &
   "h = h.closest('[data-s]'); if (!h) return -1; " &
   "return h.closest('.unit').start + (+h.dataset.s) + s.focusOffset; })()".}
   ## le stuzi be le korbi ne'i le selci'a .a li -1
+proc keyedControl(node: JsObject, key: cstring) {.importjs: "(function(n, k) { " &
+  "var e = new KeyboardEvent('keydown', { key: k, ctrlKey: true, bubbles: true, " &
+  "cancelable: true }); n.dispatchEvent(e); })(#, #)".}
+  ## rinka pa nu danre `Ctrl` .e pa batke
+proc caretBottom(): float {.importjs: "(function() { var s = getSelection(), n = s.focusNode; " &
+  "var r = s.getRangeAt(0).getBoundingClientRect(); " &
+  "if (!r.height) r = (n.nodeType === 3 ? n.parentElement : n).getBoundingClientRect(); " &
+  "return r.bottom; })()".}
+  ## le dizlo be le linji pe le korbi ne'i le se viska
 proc widthShown(): float {.importjs: "(window.innerWidth)".}
   ## le ni ganra be le se viska
 proc heightShown(): float {.importjs: "(window.innerHeight)".}
@@ -335,6 +345,37 @@ proc runSuite() {.async.} =
   expectThat ".bar".opacity == 1, "menu brings line back"
   node("#palette-input").keyed("Escape")
   ended "Line above text fades while writer types, and comes back with pointer or menu"
+
+  # le tricu cu se viska ca lo nu ri kalri to `#1561` toi
+  #   .i ki'u bo pa se ciska poi clani cu punji le stuzi be ri le bartu be le se viska
+  block:
+    let text_long = TEXT_FIRST & (" .i " & TEXT_FIRST).repeat(SENTENCES_LONG)
+    for (name, text) in [("short", TEXT_FIRST), ("long", text_long)]:
+      drawn(cstring(text).toModel(true), none((int, int, bool)))
+      await settled()
+      editor.focused
+      selected(0, 0)
+      let line_rest = caretBottom()
+      discard node("#show-structure").click()
+      await settled()
+      let (panel, caret) = (node("#structure").getBoundingClientRect(), caretBottom())
+      expectThat panel.top.to(float) < heightShown() * 2 / 3 and
+          abs(panel.bottom.to(float) - heightShown()) < 1, "structure of " & name &
+          " text opens at foot of view; got `" & $panel.top.to(float) & "` to `" &
+          $panel.bottom.to(float) & "` of `" & $heightShown() & "`"
+      expectThat abs(caret - line_rest) < 1, "text of " & name & " text keeps its place"
+      editor.keyedControl("End")
+      await settled()
+      expectThat caretBottom() < node("#structure").getBoundingClientRect().top.to(float),
+          "line of caret at end of " & name & " text stands above structure"
+      let (host, box) = (node("#view-boxes").getBoundingClientRect(),
+          node("#view-boxes .here").getBoundingClientRect())
+      expectThat box.top.to(float) >= host.top.to(float) - 1 and
+          box.top.to(float) < host.bottom.to(float), "box of word at caret stands in view of " &
+          "structure"
+      discard node("#show-structure").click()
+      await settled()
+  ended "Structure opens at foot of view, and hides no line of caret"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 
