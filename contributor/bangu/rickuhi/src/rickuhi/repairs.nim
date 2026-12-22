@@ -34,7 +34,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, strformat, strutils]
+import std/[algorithm, options, sequtils, strformat, strutils]
 
 import ricysoho
 
@@ -174,13 +174,16 @@ func writtenAt(text: string, at: int): Slice[int] =
 
 func places(text: string, sentence: Sentence): seq[Slice[int]] =
   ## Bound each word that writer wrote, so sign that stands for several words is one place.
+  ##   Leaf can hold words on each side of unread word, as `zo klma do` does, so order is of bytes.
+  var spans: seq[Slice[int]]
   for leaf in sentence:
     for word in leaf.words:
-      let span =
+      spans.add(
         if word.start < word.finish: word.start ..< word.finish else: text.writtenAt(word.start)
-      if result.len > 0 and span.a <= result[^1].b:
-        result[^1] = min(result[^1].a, span.a) .. max(result[^1].b, span.b)
-      else: result.add span
+      )
+  for span in spans.sortedByIt((it.a, it.b)):
+    if result.len > 0 and span.a <= result[^1].b: result[^1].b = max(result[^1].b, span.b)
+    else: result.add span
 
 
 func span(places: openArray[Slice[int]]): Slice[int] = places[0].a .. places[^1].b
@@ -260,7 +263,7 @@ func faults*(text, nif: string): seq[Fault] =
   ##   Bytes count in text, so `text[fault.span]` gives words of sentence.
   ##   Raise `ValueError` where NIF does not read, holds bytes past text, or breaks grammar.
   let sentences = nif.toSentence.toSentences
-  if sentences.len > 0 and sentences[^1][^1].words[^1].finish > text.len:
+  if sentences.anyIt(it.anyIt(it.words[^1].finish > text.len)):
     raise newException(ValueError, &"NIF should hold bytes of its text; got `{text}`.")
   let places = sentences.mapIt(text.places(it))
   for k, sentence in sentences:
