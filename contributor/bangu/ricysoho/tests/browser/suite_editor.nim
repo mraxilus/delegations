@@ -2485,7 +2485,8 @@ proc runSuite() {.async.} =
       "sample replaces text"
   expectThat shownAll("#trail button").len > 0 and shownAll("#trail button")[0] == "sentence 1" and
       not shown("#view-boxes").contains("dunda"),
-      "structure reads first sentence of sample, and no word of text before it"
+      "structure reads first sentence of sample, and no word of text before it; got `" &
+      $shownAll("#trail button") & "` over `" & shown("#view-boxes").substr(0, 79) & "`"
   expectThat barsHidden() == 0, "each word of sample keeps its bars"
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   ended "Sample read while structure shows gives structure of its first sentence"

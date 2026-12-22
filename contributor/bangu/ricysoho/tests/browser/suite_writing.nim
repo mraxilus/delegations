@@ -40,6 +40,7 @@ const  # lo stodi pe le cipra
   TEXT_PASTED = "mi klama le zarci"  ## le selci'a poi basti
   WIDTHS_COLUMN = ["420px", ""]  ## lo ni ganra be le se ciska
   FRAMES_WIDTH = 4  ## le klani be lo pixra poi pa nu cenba le ni ganra cu pilno ke'a
+  SAMPLE_BREAK = "la .gendlin."  ## le cmene be le mupli poi zo ni'o cu krasi ke'a
   TOLERANCE_LINE = 6.0  ## le traji ni re lerfu be pa linji cu na dunli le gapru to `px` toi
 
 
@@ -159,6 +160,18 @@ proc postsHeld() {.importjs: "(function() { var p = Worker.prototype, f = p.post
   ##   .i se ki'u bo le cipra cu jitro le temci be lo nu pa selci'a cu se tcidu to `IX.12` toi
 proc postsLet() {.importjs: "window.postsLet()".}
   ## curmi lo nu ro nu cpedu poi denpa cu klama le gunka
+proc boxesShown(): cstring {.importjs:
+  "(document.getElementById('view-boxes').textContent)".}
+  ## le selci'a pe ro tanxe pe le tricu
+proc isInert(selector: cstring): bool {.importjs:
+  "(function(s) { return document.querySelector(s).inert; })(#)".}
+  ## jdice lo du'u le dacti cu se pilno no nu samcu'a
+proc sampleNamed(name: cstring): JsObject {.importjs: "(function(n) { " &
+  "return Array.from(document.querySelectorAll('[data-sample]')).find(function(b) { " &
+  "return b.textContent === n; }); })(#)".}
+  ## le batke pe le mupli poi se cmene `name`
+proc editorBlurred() {.importjs: "document.getElementById('editor').blur()".}
+  ## vimcu le cuxna pe le batke le selci'a
 proc labelsShown(): cstring {.importjs: "(Array.from(document.getElementById('editor')" &
   ".querySelectorAll('.host > b')).map(function(n) { return n.parentNode.dataset.b + ' ' + " &
   "Array.from(n.children).map(function(c) { return c.dataset.c; }).join(''); }).sort().join('; '))".}
@@ -485,6 +498,34 @@ proc runSuite() {.async.} =
     expectThat labels.len > 0 and labels == labelsShown(), "labels of pasted text come after its " &
         "read, as whole draw gives them; got `" & $labels & "` for `" & $labelsShown() & "`"
   ended "Change of width between paste and its read throws no error, and labels come after it"
+
+  # le tricu cu jarco pa jufra ca ro temci
+  #   .i pa nu tcidu cu denpa ze'a lo nu le papri cu ponse no linji pe le cnino selci'a
+  #   .i ji'a zo ni'o cu pagbu no linji gi'e krasi le mupli
+  block:
+    let toggle = DOCUMENT.getElementById("show-structure")
+    discard toggle.click()
+    await textWritten(TEXT_REPLACED)
+    selected(0, 0)
+    await nextFrame()
+    let boxes_old = boxesShown()
+    expectThat boxes_old.len > 0, "structure shows first sentence of text"
+    postsHeld()
+    editorBlurred()
+    discard sampleNamed(SAMPLE_BREAK).click()
+    for _ in 0..<FRAMES_WIDTH:
+      expectThat boxesShown() == boxes_old, "structure keeps its sentence while sample waits " &
+          "for its read; got `" & $boxesShown() & "`"
+      expectThat isInert("#view-boxes") and isInert("#trail"), "sentence of old text takes no click"
+      await nextFrame()
+    postsLet()
+    await settled()
+    expectThat boxesShown().len > 0 and boxesShown() != boxes_old, "structure shows sentence of " &
+        "sample once its read comes, where first word is in no bar; got `" & $boxesShown() & "`"
+    expectThat not isInert("#view-boxes") and not isInert("#trail"), "sentence of sample takes click"
+    discard toggle.click()
+    await nextFrame()
+  ended "Structure view shows one sentence through pick of sample, and through word of no bar"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 
