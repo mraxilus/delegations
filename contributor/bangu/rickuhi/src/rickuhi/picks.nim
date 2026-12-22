@@ -1,0 +1,149 @@
+## Ask model which repair writer most likely meant, and check its answer.
+##
+##   |------------|----------------------------------------------|---------------------|
+##   | Code       | Meaning                                      | Example             |
+##   |------------|----------------------------------------------|---------------------|
+##   | `question` | text that asks model to pick from repairs    | `2. Put one word …` |
+##   | `SCHEMA`   | form of answer, which service holds model to |                     |
+##   | `pick`     | repair and word that answer names            | `{"repair": 2, …}`  |
+##   |------------|----------------------------------------------|---------------------|
+##
+##   Code finds repairs and checks answer, and model alone reads meaning.
+##     Model is any function from question to answer, so this module names none and calls none.
+##     Cost: caller joins both halves, i.e. `text.pick(fault, ask(text.question(fault)))`.
+##   Question shows sentence, sentence on each side, and repairs.
+##     Model reads no other part of text, so less of it leaves machine and each question is short.
+##     Cost: model misses subject that only earlier text names.
+##   Answer is number of repair and new word, so it is short and names one repair of list.
+##     Text that tells model to do other thing gets one such repair at most.
+##     Rejected: answer is whole repaired sentence, which code compares with broken one.
+##       Model left out part that needed no repair, and changed spaces inside quotation.
+##     Cost: model cannot give repair that list lacks.
+##   Answer is JSON of `SCHEMA`, since models add reasons to answer that question alone describes.
+
+{.experimental: "strictFuncs".}
+
+import std/[json, options, sequtils, strutils]
+
+import ricysoho
+
+import ./repairs
+
+
+type Pick* = object  ## Define repair that answer names, i.e. `text.mend(pick.repair, pick.word)`.
+  repair*: Repair  ## Hold repair of list.
+  word*: string  ## Hold new word, of class that repair names; empty where word goes out alone.
+
+
+const  #  Fix what model reads.
+  WORDS_AROUND = 2  ## Count words that show place of repair, on each side of it.
+  TASK = """
+One word of a Lojban sentence is wrong. The writer left a word out, put an extra word in, wrote
+another word in its place, or misspelled it. Find the sentence that the writer most likely meant.
+The sentences before it and after it show the subject.
+
+Each numbered repair makes the sentence grammatical. A repair that puts a word in names the classes
+of word (selma'o, BRIVLA or CMENE) that fit there. Choose one repair, and the word that it puts in.
+
+Answer with the number of the repair as `repair`, and with the word that it puts in as `word`. Where
+the repair takes a word out, leave `word` empty.
+"""  ## Say what model does with sentence.
+  SCHEMA* = """
+{"type": "object", "properties": {"repair": {"type": "integer"}, "word": {"type": "string"}},
+"required": ["repair", "word"], "additionalProperties": false}
+"""  ## Give form of answer as JSON Schema.
+
+
+
+#[ Question ]#
+
+func shown(text: string): string = text.splitWhitespace.join(" ")
+  ## Write part of text on one line.
+
+
+func around(text: string, fault: Fault): tuple[before, after: string] =
+  ## Show sentence on each side of fault; empty where text has none.
+  for span in text.sentences:
+    if span.b < fault.span.a: result.before = text[span].shown
+    elif span.a > fault.span.b: return (result.before, text[span].shown)
+
+
+func choices(fault: Fault): seq[seq[Repair]] =
+  ## Group repairs that model reads as one, i.e. those that put some word in at one place.
+  for repair in fault.repairs:
+    let is_same = result.len > 0 and result[^1][^1].span == repair.span and
+        result[^1][^1].terminal.isSome and repair.terminal.isSome
+    if is_same: result[^1].add repair
+    else: result.add @[repair]
+
+
+func described(text: string, words: openArray[Slice[int]], choice: openArray[Repair]): string =
+  ## Say what repairs of one choice do, and show words around their place.
+  let
+    span = choice[0].span
+    left = words.filterIt(it.b < span.a)
+    right = words.filterIt(it.a > span.b)
+    start = if left.len > 0: left[max(0, left.len - WORDS_AROUND)].a else: span.a
+    finish = if right.len > 0: right[min(right.high, WORDS_AROUND - 1)].b else: span.b
+    classes = "one word of " & choice.mapIt($it.terminal.get(TERMINAL_BRIVLA)).join(" ")
+    place = "`" & text[start..finish].shown & "`"
+  if choice[0].terminal.isNone: return "Take `" & text[span] & "` out of " & place & "."
+  if span.len > 0: return "Put " & classes & " in place of `" & text[span] & "` in " & place & "."
+  let (before, after) = (text[start ..< span.a].shown, text[span.a..finish].shown)
+  result = "Put " & classes
+  if before.len == 0: result.add " before `" & after & "`."
+  elif after.len == 0: result.add " after `" & before & "`."
+  else: result.add " between `" & before & "` and `" & after & "`."
+
+
+func question*(text: string, fault: Fault): string =
+  ## Write question that asks model for repair that writer most likely meant.
+  ##   Give empty question where fault has no repair, since model has nothing to pick from.
+  if fault.repairs.len == 0: return ""
+  let
+    (before, after) = text.around(fault)
+    words = text.words
+  result = TASK & "\n"
+  if before.len > 0: result.add "Before: " & before & "\n"
+  result.add "Broken: " & text[fault.span].shown & "\n"
+  if after.len > 0: result.add "After: " & after & "\n"
+  result.add "Repairs:\n"
+  for at, choice in fault.choices:
+    result.add $(at + 1) & ". " & text.described(words, choice) & "\n"
+
+
+
+#[ Answer ]#
+
+func isMended(text: string, fault: Fault, pick: Pick): bool =
+  ## Test whether sentence of fault reads with pick, beside rest of text.
+  ##   Words of one class read alike, but for word that closes quotation of `zoi`.
+  let
+    (start, finish) = (fault.span.a, max(fault.span.b, pick.repair.span.b))
+    local = Repair(span: pick.repair.span.a - start .. pick.repair.span.b - start)
+    sentence = text[start..finish].mend(local, pick.word)
+    mended = text[0..<start] & sentence & text[finish+1..^1]
+  mended.isWhole(start ..< start + sentence.len)
+
+
+proc pick*(text: string, fault: Fault, answer: string): Option[Pick] =
+  ## Read answer of model as repair of list and its word, and keep it where text then reads.
+  ##   Give nothing where answer names no such repair, so caller asks again or leaves text alone.
+  let
+    parsed =
+      try: answer.parseJson
+      except ValueError: return
+    (number, word) = (parsed{"repair"}.getInt, parsed{"word"}.getStr.strip)
+    choices = fault.choices
+  if number notin 1..choices.len: return
+  let choice = choices[number-1]
+
+  # Find repair of class that word has.
+  var found = Pick(repair: choice[0])
+  if choice[0].terminal.isSome:
+    let
+      terminal = word.strip(chars = {'.'}).readWord.toTerminal
+      repairs = choice.filterIt(it.terminal == terminal)
+    if repairs.len == 0: return
+    found = Pick(repair: repairs[0], word: word)
+  if text.isMended(fault, found): some(found) else: none(Pick)

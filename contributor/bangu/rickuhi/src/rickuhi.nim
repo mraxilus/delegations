@@ -7,6 +7,7 @@
 ##   |---------------|------------------------------------------------|------|
 ##   | `antecedents` | sumti that each `ri` repeats                   | 7.6  |
 ##   | `repairs`     | changes of one word that make sentence read    | 21.1 |
+##   | `picks`       | repair that model picks by text around it      | none |
 ##   |---------------|------------------------------------------------|------|
 ##
 ##   `ricysoho` is package, since both projects exist to understand lojban, each its own half.
@@ -17,7 +18,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import ./rickuhi/[antecedents, repairs]
+import ./rickuhi/[antecedents, picks, repairs]
 
-export antecedents
+export antecedents, picks
 export repairs except isWhole, sentences, words
