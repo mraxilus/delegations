@@ -12,11 +12,16 @@
 ##   | `a`, `e` or `o` then `i`, and `a` then `u`, are one  | 3.4       |
 ##   | glide after any other vowel says nothing             | 3.4, 3.10 |
 ##   | glide before vowel, right after pause, is one with it| 3.4       |
-##   | glide by itself is unclear, since it may be buffer   | 3.8       |
+##   | glide between consonant and `i` softens consonant    | 3.2       |
+##   | glide between consonant and other vowel is unclear   | 3.2, 3.4  |
+##   | glide before no vowel is unclear, as buffer may be it| 3.8       |
 ##   | `'` that stands between no two vowels is unclear     | 3.5       |
 ##   | less sure one of forbidden pair is unclear           | 3.6       |
 ##   |------------------------------------------------------|-----------|
 ##
+##   Glide after consonant may be soft consonant, or diphthong that only names hold (3.4).
+##     Nothing tells the two apart, so it is marked; 17 recordings hold 2 such places.
+##   Triple of consonants raises no doubt, since name may hold any whose pairs are permitted (3.7).
 ##   Pause is quiet of `QUIET_PAUSE` steps, or glottal stop (3.2).
 ##     Inside words, 1 of 502 places held such quiet, and 24 of 36 written periods did.
 ##     Between two words, 21 of 162 places did, where speaker may pause (17 recordings, 2026-12-22).
@@ -225,15 +230,14 @@ func settle(judgeds: openArray[Judged]): seq[Judged] =
       continue
     if judged.is_glide:
       let opening = DIPHTHONGS_OPENING.joined(judged.sound, next.sound)
-      if opening != Sound.Pause and next.isVowel:
-        if prev.sound == Sound.Pause:
-          judged.sound = opening
-          judged.is_clear = judged.is_clear and next.is_clear
-          judged.is_glide = false
-          judged.finish = next.finish
-          judged.shares.merge(next.shares)
-          inc i
-        elif not judged.is_clear: continue  # Consonant before `i` may turn soft (3.2).
+      if opening != Sound.Pause and next.isVowel and prev.sound == Sound.Pause:
+        judged.sound = opening
+        judged.is_clear = judged.is_clear and next.is_clear
+        judged.is_glide = false
+        judged.finish = next.finish
+        judged.shares.merge(next.shares)
+        inc i
+      elif judged.sound == Sound.I and next.sound == Sound.I and next.isVowel: continue
       else: judged.is_clear = false
 
     # Doubt what no word of lojban holds.
