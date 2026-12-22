@@ -21,9 +21,9 @@
 ##   Cost: core carries text no suite compiles; front-ends alone compile it, under driven checks.
 ## Each attribute, uniform and varying takes one `snake_case` name, which each host looks up.
 ##   Cost: names follow Article V.1 rather than GLSL's own habit, so they read unlike most GLSL.
-## Each source names its reference in Nim, which suite holds to algebra.
+## Each source that has reference in Nim names it, and suite holds that reference to algebra.
 ##   GLSL cannot run Nim, so that pair is copy real constraint forces (Article II.9).
-##   Change to either is not finished until other is checked; each source cites this rule.
+##   Change to either is not finished until other is checked; each such source cites this rule.
 ##
 ##   |---------------------|----------------------|-------------------------|
 ##   | GLSL ES 1.00        | GLSL ES 3.00, WebGL2 | GLSL 3.30 core, desktop |

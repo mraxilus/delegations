@@ -1416,7 +1416,8 @@ suite "Mesh":
 
 
   test "the ring's static corners are the circle's own angles, in the ribbon's winding":
-    # **One table both ring shaders read, and only part of rim they are not handed**.
+    # **One table ring's shader reads, and only part of rim it is not handed**.
+    #   Shader is `shaders.SOURCE_VERTEX_RING`, which both front-ends compile.
     #   Shader reads segment's two angles from here and record supplies everything else.
     #   So table that drifted would move drawn circle with nothing else changing.
     #     That is exactly failure `mesh.ringCorners` exists in Nim to prevent.
