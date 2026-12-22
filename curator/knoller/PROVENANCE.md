@@ -3338,6 +3338,21 @@ articles.
   and drop the other.
 - Cost: no fix writes a verb, since only a reader knows what a declaration exists to do.
 
+**A doc is read with no copy and no climb.** `commentAbove` calls no inner routine, since one that
+captures a parameter copies it at each call. In the generated C, each call copied every line of the
+file. `sections` finds in one pass the line that encloses each line, where it climbed from each line
+before. `linesDocType` leaves a source that never says `type`. In `outlines.nim`, `isAligned` leaves
+a line with no two spaces together, and `isDiagram` leaves a line with neither `>` nor `[`.
+
+- `checkProse` of `curator/audit` took 48.1 s before and 32.5 s after, over the tree at `8c433d3`
+  and a copy of it with more findings. Both gave the same 74,749 findings, compared by hash.
+- The whole static pass took 40.5 and 46.1 s before, and 34.1 and 36.2 s after, in alternating runs.
+  Those are processor times of debug builds of Nim 2.4.4, on the container of 2026-12-22 with 4
+  processors, beside other work.
+- Not done: one reading of a source that its checks share. Each of them blanks and splits it again,
+  which the profile puts at about a tenth of the pass. It would change the signature of about
+  fifteen routines.
+
 ## Claims
 
 **A comment opens with a capital and closes with a period, and each path, literal and name in it
