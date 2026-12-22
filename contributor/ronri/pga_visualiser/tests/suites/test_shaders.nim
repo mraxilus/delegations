@@ -9,8 +9,8 @@ import ../../tools/catalogue
 
 
 suite "Shaders":
-  test "the driver's reading of each shader, dialect and stage holds every member, in order":
-    # Page compiles each source by these three enums, which driver reads from source as text.
+  test "the build's reading of each shader, dialect and stage holds every member, in order":
+    # Page compiles each source by these three enums, which build reads from source as text.
     #   Member moved, or written in form reading cannot follow, fails here, as `BackOut` does.
     const source = staticRead("../../src/pga_visualiser/shaders.nim")
     var shaders, dialects, stages: seq[string]
