@@ -337,6 +337,9 @@ func markStresses(judgeds: openArray[Judged], loudness: Loudness): seq[bool] =
 func toHeards*(frames: openArray[Shares], wave: Wave): seq[Heard] =
   ## Give each sound of recording, clear or not, with its time.
   var loudness = wave.initLoudness
+  doAssert frames.len == 0 or STEPS_AHEAD + frames.len * STEPS_FRAME <= loudness.levels.len,
+    "Frames should fit their wave; got `" & $frames.len & "` frames for `" &
+    $loudness.levels.len & "` steps."
   let judgeds = frames.toJudgeds(loudness).settle
   var reached: seq[float]
   for judged in judgeds:
