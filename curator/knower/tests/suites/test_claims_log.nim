@@ -1881,8 +1881,8 @@ suite "Log of claims":
       check found.len == 1
       check found[0].rule == "koch.claims-waiting"
       check found[0].message == &"{rows} row(s) of log of claims wait in `" & waiting & "`; " &
-        "run `nim r koch claims` on this branch, which moves and commits them, then `nim r " &
-        "koch check`; got `" & branch & "`."
+        "run `nim r koch claims` on this branch, which moves and commits them, then push; got `" &
+        branch & "`."
 
 
   test "push hook reads each branch that git pushes, and skips delete and tag (#1491)":
