@@ -402,7 +402,7 @@ func weigh(
       past = abs(turned) - (WAIST_UPPER - MARGIN)
     equations.pressOne(who.waist, turned, 0.35)
     if past > 0.0:
-      equations.pressOne(who.waist, past * sgn(turned).float, FIRM_TURN)
+      equations.pressOne(who.waist, past * float(sgn(turned)), FIRM_TURN)
       equations.note(Limit.Waist, past / GIVE_TURN)
 
   # Stay near pose kept to.
