@@ -116,7 +116,8 @@ suite "Internal: Waves":
 
   test "Live samples of 16 bits read as numbers under full height":
     let bytes = ['\0', '\0', '\0', '\x40', '\xFF', '\x7F', '\0', '\x80', '\xFF', '\xFF', '\x01']
-    check bytes.toSamples == [0'f32, 0.5, 32_767 / 32_768, -1, -1 / 32_768]  # Odd byte is no sample.
+    # Odd byte is no sample.
+    check bytes.toSamples == [0'f32, 0.5, 32_767 / 32_768, -1, -1 / 32_768]
     check newSeq[char]().toSamples.len == 0
 
 

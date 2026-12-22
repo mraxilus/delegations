@@ -52,5 +52,5 @@ suite "Internal: Recogniser":
 
 
   test "Real model hears recorded speech":
-    # Skipped: store lacks model until #1581, and #919D2 names speech (`PROVENANCE.md`, Recogniser).
+    # Skipped: store lacks speech until #1588, as #919D2 names it (`PROVENANCE.md`, Recogniser).
     skip()

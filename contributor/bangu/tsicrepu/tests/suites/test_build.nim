@@ -1,7 +1,7 @@
 ## Hold that driver gives wave of each recording, and never follows file that names another.
 ##   `ffmpeg` makes each recording here, so suite skips where machine lacks it; runner has it, since
 ##       `koch test` installs what `system` prints.
-##   Model stays out: verb `listen` whole waits for store that serves it (#1581).
+##   Model stays out: verbs `listen` and `live` whole wait for store that serves speech (#1588).
 
 {.experimental: "strictFuncs".}
 

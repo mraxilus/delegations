@@ -129,7 +129,7 @@ func quantile(values: openArray[float], share: float): float =
   if values.len == 0: LEVEL_LEAST else: values.sorted[int(share*float(values.high))]
 
 
-func highest(loudness: Loudness, levels: openArray[float]; start, finish: int): float =
+func highest(loudness: Loudness; levels: openArray[float]; start, finish: int): float =
   ## Read highest of `levels` from `start` to `finish`, and `REACH` steps beyond.
   result = LEVEL_LEAST
   for step in start - REACH .. finish + REACH:
@@ -145,7 +145,7 @@ func isQuiet(loudness: Loudness, step: int): bool =
       loudness.levels[step-loudness.start] < loudness.quiet
 
 
-func hasVoice(loudness: Loudness; start, finish: int): bool =
+func isVoiced(loudness: Loudness; start, finish: int): bool =
   ## Tell whether any step from `start` to `finish` holds voice, as lifted level tells.
   ##   Noise of room swings by 5 dB as recorded, and by 2 dB once lifted.
   loudness.highest(loudness.levels_lifted, start, finish) >= loudness.voice_lifted
@@ -170,7 +170,6 @@ func add*(loudness: var Loudness; levels, levels_lifted: openArray[float]; most 
   loudness.noise_lifted = loudness.levels_lifted.quantile(0.03)
   let height_lifted = loudness.levels_lifted.quantile(0.95) - loudness.noise_lifted
   loudness.voice_lifted = loudness.noise_lifted + max(VOICE_LEAST, VOICE_SHARE * height_lifted)
-
 
 func toLoudness(wave: Wave): Loudness = result.add(wave.levels, wave.lift.levels)
   ## Read levels of whole recording.
@@ -227,7 +226,7 @@ func joined(pairs: openArray[(Sound, Sound, Sound)]; a, b: Sound): Option[Sound]
     if first == a and second == b: return some(diphthong)
 
 
-func joined(a, b: Judged, diphthong: Sound): Judged =
+func joined(a, b: Judged; diphthong: Sound): Judged =
   ## Join two parts of one diphthong, which is as clear as less clear part.
   result = a
   result.sound = diphthong
@@ -253,7 +252,7 @@ func countLost(loudness: Loudness, step: int): int =
       result += ord(last - first + 1 < QUIET_PAUSE and first > steps.a and last < steps.b)
 
 
-func weigh(judged: Judged; finish: int; usual: float; loudness: Loudness): array[Reason, float] =
+func weigh(judged: Judged, finish: int, usual: float, loudness: Loudness): array[Reason, float] =
   ## Weigh each reason that sound is unclear, by what recording shows.
   ##   Both curves are measured on 717 sounds of 17 recordings, on 2026-12-22:
   ##     Noise: pink and white noise and hum, each at 4 levels, over lifted levels.
@@ -426,7 +425,7 @@ func close(judge: var Judge, step: int, loudness: Loudness) =
   ##     Cost: speech where nothing reaches `CHANCE_SAID` gives nothing, and not marks.
   var judged = judge.stretch.shares.toJudged(judge.stretch.start)
   let
-    is_loud = loudness.hasVoice(judged.start - REACH_VOICE, judged.start + REACH_VOICE)
+    is_loud = loudness.isVoiced(judged.start - REACH_VOICE, judged.start + REACH_VOICE)
     reach = if is_loud: REACH_SURE else: REACH_VOICE
   judged.silent_start = step
   judged.last_doubt = judged.start + reach

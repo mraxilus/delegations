@@ -152,11 +152,15 @@ proc listen(file: string): int =
 func commandAudio*(file = none(string)): string =
   ## Spell command that gives samples `app/live.nim` reads, from microphone or from `file`.
   ##   Recording comes at its own pace, as microphone would give it.
-  ##   PulseAudio names microphone, and PipeWire takes its place; each packet goes out at once.
+  ##   PulseAudio names microphone, and PipeWire can take its place.
+  ##     It gives pieces of 40 ms, since by its own choice syllables came 1.4 s apart.
   let source =
     if file.isSome: @READING & @["-re", "-i", "file:" & file.get, "-map", "0:a:0"]
-    else: @["ffmpeg", "-nostdin", "-v", "error", "-f", "pulse", "-i", "default"]
-  quoteShellCommand(source & @["-ac", "1", "-ar", "16000", "-flush_packets", "1", "-f", "s16le", "-"])
+    else: @["ffmpeg", "-nostdin", "-v", "error", "-f", "pulse", "-sample_rate", "16000",
+      "-channels", "1", "-fragment_size", "1280", "-i", "default"]
+  quoteShellCommand(
+    source & @["-ac", "1", "-ar", "16000", "-flush_packets", "1", "-f", "s16le", "-"]
+  )
 
 
 proc live(file: Option[string]): int =

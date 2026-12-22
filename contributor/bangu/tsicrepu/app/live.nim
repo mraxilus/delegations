@@ -36,10 +36,10 @@ proc main(): int =
   try:
     let recogniser = initRecogniser(paramStr(1), paramStr(2), paramStr(3))
     proc hear(spectrum: Spectrum): seq[Shares] = recogniser.hear(spectrum)
-      ## Hear one window through model.
+      ## Give chances of one window through model.
     var
       listener = Listener()
-      bytes: array[2 * STEPS_FRAME * STEP, char]  # One frame of 20 ms, so little waits here.
+      bytes: array[2*STEPS_FRAME*STEP, char]  # One frame of 20 ms, so little waits here.
       at = 0
     stdout.write HEADER
     while true:

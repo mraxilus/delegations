@@ -1,9 +1,9 @@
-## Hear speech while its audio arrives, and give each leaf as soon as nothing can change it.
+## Listen to speech while its audio arrives, and give each leaf as soon as nothing can change it.
 ##   Recogniser is given with each call, so any model that gives `Shares` can hear (`hear`).
 ##   Recogniser hears window again and again, and `STEPS_EACH` new steps of each window are judged:
 ##
 ##     |-- STEPS_BEFORE --|-- STEPS_EACH --|-- STEPS_AFTER --|
-##      heard, for sense   judged now       heard, judged next
+##     heard, for sense   judged now       heard, judged next
 ##
 ##   Published model hears worse with less on either side (`PROVENANCE.md`, Live speech).
 ##     Cost: leaf comes `STEPS_AFTER` later, and each second of audio is heard about ten times.
@@ -51,23 +51,22 @@ func take(listener: var Listener, count: int) =
   ##   Step hears samples on both sides, so piece holds one more step at each end.
   let
     before = min(listener.steps, 1)
-    piece = Wave(
-      samples: listener.samples[0 ..< min(listener.samples.len, (before + count + 1) * STEP)])
+    piece = Wave(samples: listener.samples[0..<min(listener.samples.len, (before+count+1)*STEP)])
     (spectrum, levels, levels_lifted) = (piece.toSpectrum, piece.levels, piece.lift.levels)
     taken = min(count, spectrum.steps - before)
     known = min(before + taken, levels.len)
   listener.spectrum.values.add spectrum.values[before*BANDS..<(before+taken)*BANDS]
-  listener.loudness.add(
-    levels[before..<known], levels_lifted[before..<known], most = STEPS_KEPT)
+  listener.loudness.add(levels[before..<known], levels_lifted[before..<known], most = STEPS_KEPT)
   listener.steps += taken
 
   # Drop samples that no later step hears.
   listener.samples = listener.samples[
-    min(listener.samples.len, max(0, before + taken - 1) * STEP)..^1]
+    min(listener.samples.len, max(0, before+taken-1)*STEP)..^1]
 
 
 proc judge(listener: var Listener, hear: Hear, count = int.high): seq[Leaf] =
-  ## Hear window, judge its next `count` frames, or each one left, and drop steps before next one.
+  ## Judge next `count` frames of window, or each one left.
+  ##   Steps that next window does not hold are dropped then.
   let
     shares = hear(listener.spectrum)
     skipped = listener.frames - listener.first div STEPS_FRAME

@@ -9,7 +9,7 @@
 ##     Places are those of `onnxruntime_c_api.h`, release 1.32.0, read by script on 2026-12-22.
 ##     Table only grows at its end, so later release keeps them.
 ##     Rejected: header itself through `importc`, since each build would then need it.
-##     Cost: no compiler checks type of call, and no suite runs real model yet (#1581).
+##     Cost: no compiler checks type of call, and no suite runs real model yet (#1588).
 ##       They were run by hand alone, on 17 recordings, on 2026-12-22.
 
 {.experimental: "strictFuncs".}

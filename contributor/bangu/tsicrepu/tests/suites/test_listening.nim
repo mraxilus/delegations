@@ -1,7 +1,7 @@
 ## Hold that speech heard while its audio arrives gives same leaves as speech heard whole.
 ##   Recogniser here tells sounds by pitch, so it hears audio of each window and nothing else.
 ##     So window that stands in wrong place gives wrong sounds.
-##   No suite hears real speech yet (#1581).
+##   No suite hears real speech yet (#1588).
 
 {.experimental: "strictFuncs".}
 
@@ -20,7 +20,8 @@ const  #  Fix how sounds become tones, and bound corpus.
   PARTS_MOST = 40_000  ## Bound samples of one part, i.e. 2.5 s.
   SECONDS_SOUND = 0.12  ## Fix time that each sound lasts.
   SECONDS_PAUSE = 0.24  ## Fix time that each pause lasts, silence at both ends too.
-  BAND_FIRST = 24  ## Fix pitch band of first sound, since low ones stand nearer than transform tells.
+  BAND_FIRST = 24
+    ## Fix pitch band of first sound, since low ones stand nearer than transform tells.
   BANDS_SOUND = 2  ## Count pitch bands from one sound to next.
   HEIGHT = 0.1  ## Fix height of voice, where highest wave is 1.
   HEIGHT_NOISE = 0.0001  ## Fix height of noise under voice.
@@ -33,8 +34,10 @@ const  #  Fix how sounds become tones, and bound corpus.
 
 func pitch(band: int): float =
   ## Give pitch in Hz at middle of band, as `spectra.nim` places bands by even steps of mel.
+
   func toMel(pitch: float): float = 1127 * ln(1 + pitch / 700)
     ## Convert pitch in Hz to mel.
+
   let (low, high) = (toMel(20.0), toMel(RATE / 2 - 400))
   700 * (exp((low + float(band + 1) * (high - low) / (BANDS + 1)) / 1127) - 1)
 
@@ -48,7 +51,7 @@ func parts(sound: Sound): seq[Sound] =
 
 
 func toSamples(heards: openArray[Heard]): seq[float32] =
-  ## Speak each sound as tone of its pitch, louder where stressed, between two silences.
+  ## Record each sound as tone of its pitch, louder where stressed, between two silences.
   var state = initRand(0)
 
   func add(samples: var seq[float32]; seconds, height, pitch: float; state: var Rand) =
@@ -69,7 +72,7 @@ func toSamples(heards: openArray[Heard]): seq[float32] =
   result.add(SECONDS_PAUSE, 0, 0, state)
 
 
-proc hear(spectrum: Spectrum): seq[Shares] =
+func hear(spectrum: Spectrum): seq[Shares] =
   ## Give each frame sound whose pitch stands in its middle, or silence.
   for frame in 0 .. (spectrum.steps - STEPS_HEARD) div STEPS_FRAME:
     let
@@ -83,13 +86,13 @@ proc hear(spectrum: Spectrum): seq[Shares] =
 
 
 proc heardWhole(samples: seq[float32]): seq[Leaf] =
-  ## Hear speech as recording.
+  ## Give leaves of speech as recording.
   let wave = Wave(samples: samples)
   wave.toSpectrum.hear.toHeards(wave).toLeaves
 
 
-proc heardLive(samples: openArray[float32]; lengths: proc (): int): seq[Leaf] =
-  ## Hear speech in parts, each as long as `lengths` says.
+proc heardLive(samples: openArray[float32], lengths: proc (): int): seq[Leaf] =
+  ## Give leaves of speech that comes in parts, each as long as `lengths` says.
   var
     listener = Listener()
     at = 0
@@ -131,7 +134,7 @@ suite "Internal: Listening":
     var
       listener = Listener()
       texts: seq[string]
-    for _ in 1..2: texts.add((listener.listen(samples, hear) & listener.finish(hear)).toNif)
+    for _ in 1..2: texts.add(toNif(listener.listen(samples, hear) & listener.finish(hear)))
     check texts[0] == texts[1] and texts[0] == samples.heardWhole.toNif
 
 
@@ -154,6 +157,9 @@ suite "Internal: Listening":
       listener = Listener()
       held: array[2, int]
     for bytes in held.mitems:  # Listener is full long before first half ends.
-      for _ in 0..SECONDS_LONG * RATE div samples.len div 2: discard listener.listen(samples, hear)
+      for _ in 0 .. SECONDS_LONG * RATE div samples.len div 2: discard listener.listen(
+        samples,
+        hear
+      )
       bytes = getOccupiedMem()
     check held[1] - held[0] < BYTES_GROWN

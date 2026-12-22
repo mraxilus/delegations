@@ -1,6 +1,6 @@
 ## Make recording of speech, with chances that recogniser without fault would give for it.
 ##   Each sound lasts as long as any other, so stress stands in loudness alone.
-##   Each rule meets speech made for it; no suite hears real speech yet (#1581).
+##   Each rule meets speech made for it; no suite hears real speech yet (#1588).
 
 {.experimental: "strictFuncs".}
 
@@ -88,7 +88,7 @@ proc toRecording*(heards: openArray[Heard]): Recording =
 
 
 func heards*(recording: Recording): seq[Heard] =
-  ## Hear recording whole, without pause that ends each speech.
+  ## Give sounds of whole recording, without pause that ends each speech.
   result = recording.frames.toHeards(recording.wave)
   if result.len > 0 and result[^1].is_clear and result[^1].sound == Sound.Pause: result.setLen(
       result.len - 1)
