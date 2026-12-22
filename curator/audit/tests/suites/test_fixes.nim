@@ -393,19 +393,19 @@ suite "Fixes":
       suites = "## Do.\n\n" & STRICT_FUNCS & "\n\nimport std/unittest\n\nsuite \"A\":\n" &
         "  test \"a\":\n    check true\n"
       cases = [
-        ("curator/probe/tests/test_a.nim", stub, stub.replace(" -r ", " ")),  # `-r` cut
+        ("curator/teacher/tests/test_a.nim", stub, stub.replace(" -r ", " ")),  # `-r` cut
         (
-          "curator/probe/src/probe.nim",
+          "curator/teacher/src/teacher.nim",
           umbrella,
           umbrella.replace("\n\nimport", "\n\n" & IMPORT_PROFILER & "\n\nimport"),
         ),  # profiler import added
         (
-          "curator/probe/tests/suites/test_b.nim",
+          "curator/teacher/tests/suites/test_b.nim",
           suites,
           suites.replace("\n\nsuite", "\n\n\n\nsuite"),
         ),  # three blank lines before suite
         ("tests/test_a.nim", stub, stub),  # root holds no project, so no stub
-        ("src/probe.nim", umbrella, umbrella),
+        ("src/teacher.nim", umbrella, umbrella),
         ("tests/suites/test_b.nim", suites, suites),
       ]
     for (path, source, fixed) in cases:
@@ -1150,7 +1150,7 @@ suite "Fixes":
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
       words = entry(DIRECTORY_AUDIT & "/src/a.nim", head & "func scalar*(): int = 1\n  ## One.\n")
       glued = entry(DIRECTORY_AUDIT & "/src/b.nim", head & "const ANTISCALAR* = 2  ## Two.\n")
-      other = entry("curator/probe/src/c.nim", head & "func basis*(): int = 2\n  ## Two.\n")
+      other = entry("curator/teacher/src/c.nim", head & "func basis*(): int = 2\n  ## Two.\n")
       tree = @[words, glued, other]
       names = tree.namesEntries([glued])
       renamed = tree.renames([glued], [], names)

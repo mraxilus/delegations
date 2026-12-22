@@ -11,7 +11,8 @@
 ##   | recognisers | published model that gives chance of each symbol    |               |
 ##   | hearing     | chances over time judged as sounds, clear or not    | 3.2-10        |
 ##   | sounds      | each sound of lojban, and its letters               | 3.1-5         |
-##   | leaves      | sounds heard, gathered into syllables with stress   | 3.3, 3.9      |
+##   | leaves      | sounds heard, gathered into syllables               | 3.3           |
+##   |             | syllable with chance of its stress                  | 3.9           |
 ##   |             | syllable missing, with chance of each likely reason |               |
 ##   | nif         | leaves in NIF of parser, and as text it reads       |               |
 ##   |-------------|-----------------------------------------------------|---------------|
@@ -21,9 +22,9 @@
 ##   `Shares` and `Heard` part recogniser from judge, and judge from collector.
 ##     So model trained here can replace published one, and nothing after it changes.
 ##   Order of compile-time type bootstrapping:
-##     Reason -> Chances
-##     [Chances, Moment, Sound] -> Heard
-##     [Chances, KindLeaf, Moment] -> Leaf
+##     [Percent, Reason] -> Chances
+##     [Chances, Moment, Percent, Sound] -> Heard
+##     [Chances, KindLeaf, Moment, Percent] -> Leaf
 ##     [Heard, KindLeaf] -> Collector
 ##     [Role, Sound] -> Phone
 ##     Sound -> Shares

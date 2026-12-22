@@ -342,7 +342,7 @@ proc lockWith*(nimble: string): string =
   pretty(
     %*{
       "items": newJObject(),
-      "nimbleFile": {"filename": "probe" & EXTENSIONS[Dialect.Package], "content": lines},
+      "nimbleFile": {"filename": "teacher" & EXTENSIONS[Dialect.Package], "content": lines},
     },
   ) & "\n"
 

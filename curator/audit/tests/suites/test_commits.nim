@@ -75,7 +75,7 @@ suite "Article XI":
       "curator/work", ["test(audit): cover it", "fix(audit): stop it"]
     ).len == 1  # test after fix does not count
     check checkCommits(
-      "curator/work", ["fix(audit): stop it", "test(probe): cover other"]
+      "curator/work", ["fix(audit): stop it", "test(teacher): cover other"]
     ).len == 1  # other project's test does not count
     check checkCommits(
       "curator/work", ["fix(audit): stop other", "fix(audit): stop it", "test(audit): cover it"]
@@ -116,9 +116,9 @@ suite "Article XI":
   test "change of each source of portable charter takes port, or trailer that says none":
     # Domain: each source, with port before, in and after its commit, and trailer in each place.
     let
-      core = "curator/portable_charter/PORTABLE_CHARTER.md"
-      style = "curator/portable_charter/styles/STYLE_NIM.md"
-      port = Commit(subject: "docs(portable_charter): port it", paths: @[core])
+      core = "curator/wayfarer/PORTABLE_CHARTER.md"
+      style = "curator/wayfarer/styles/STYLE_NIM.md"
+      port = Commit(subject: "docs(wayfarer): port it", paths: @[core])
       none_ported = Commit(subject: "docs(curator): say it", body: "Port: none")
     for source in SOURCES_PORT:
       let
@@ -137,7 +137,7 @@ suite "Article XI":
     for body in ["Port: none.", "Port: some", "It says Port: none here.", "Port: none\n\nReason."]:
       check checkPorts([Commit(body: body, paths: @[SOURCES_PORT[0]])]).len == 1  # no such trailer
     for record in ["PROVENANCE.md", "README.md", "GLOSSARY.md"]:
-      let path = "curator/portable_charter/" & record
+      let path = "curator/wayfarer/" & record
       check checkPorts([Commit(paths: @[path, SOURCES_PORT[0]])]).len == 1  # record ports nothing
     check checkPorts([Commit(paths: @["CURATOR.md", "COORDINATOR.md"])]).len == 0  # no source
     check SOURCES_PORT[0 ..< RULES.len] == @RULES  # each rules document is source

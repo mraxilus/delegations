@@ -115,7 +115,7 @@ suite "Checker":
     check checkSuites(alone).anyIt(it.rule == "koch.check-suite")
     check checkSuites(["koch.nim", "README.md"]).len == 0  # rule covers check modules only
     check moduleCheck("curator/audit/src/form.nim") == "form"
-    check moduleCheck("curator/probe/src/probe.nim").len == 0  # other projects group differently
+    check moduleCheck("curator/teacher/src/teacher.nim").len == 0  # others group otherwise
 
 
   test "verbs are read from dispatch, never from option parser above it":
@@ -184,7 +184,7 @@ when isMainModule:
     check isExporting("curator/knower/src/knower/claims_log.nim")  # module of knower
     check not isExporting("curator/knoller/tests/suites/test_tokens.nim")  # suite exports none
     check not isExporting("curator/crier/tests/suites/test_report.nim")  # nor crier's
-    check not isExporting("curator/probe/src/probe.nim")  # other project
+    check not isExporting("curator/teacher/src/teacher.nim")  # other project
     check not isExporting("curator/crierx/src/x.nim")  # folder sharing prefix is no project
     check isCalling("curator/audit/tests/suites/test_layout.nim")  # audit's suite calls
     check isCalling("curator/knoller/tests/suites/test_tokens.nim")  # knoller's suite calls

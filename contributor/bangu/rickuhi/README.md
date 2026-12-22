@@ -10,8 +10,9 @@ The parser reads a text by the rules of the grammar alone. This project judges w
 cannot see. Its first case is the word `ri`, which repeats an earlier sumti, that is, an earlier
 argument of a sentence. The project finds which one.
 
-Later, this project will also repair each tree that the parser marks as wrong
-([#918](https://github.com/mraxilus/delegations/issues/918)).
+The project also repairs what the parser marks as wrong
+([#918](https://github.com/mraxilus/delegations/issues/918)). Today it lists the repairs of each
+wrong sentence, and does not choose between them yet.
 
 ## What `ri` repeats
 
@@ -48,6 +49,40 @@ The rules are those of section 7.6 of The Complete Lojban Language, and of four 
 The answer is what `ri` repeats by those rules, and not what the writer meant. A writer can compare
 the two, and write the sumti in full where they differ.
 
+## Repairs of a sentence
+
+`faults` takes a text and its tree, and gives each sentence that the parser marks as wrong. Beside
+each one, it gives the changes of one word that make the sentence read. `mend` makes one of them:
+
+```text
+$ nim r --hints:off --path:src --eval:'import std/options, ricysoho, rickuhi
+let text = "mi nelci le do"
+for fault in text.faults(text.readTextMarked.toNif):
+  echo text[fault.span], ": ", fault.repairs.len, " repairs"
+  for repair in fault.repairs:
+    if repair.terminal.isNone: echo text.mend(repair)
+    elif repair.terminal.get == TERMINAL_BRIVLA: echo text.mend(repair, "mlatu")'
+mi nelci le do: 56 repairs
+mi nelci do
+mi nelci mlatu do
+mi nelci le mlatu
+mi nelci le mlatu do
+mi nelci le do mlatu
+```
+
+- A repair takes a word out, puts another word in its place, or adds a word before it. It names the
+  class of the new word, since words of one class read alike.
+- The parser reads the text again with each repair, beside the sentences around it. The list holds a
+  repair only where the sentence then reads. A sentence that needs changes of two words has none.
+- The list holds each such change inside the sentence, and of the `.i` or `ni'o` after it. It
+  prefers none of them. It lacks a change by `si`, `sa`, `su` or `fa'o`, which hides an error. It
+  also lacks the end of a quotation of `zoi`, since only the text names that word.
+- An error of the whole text can stay hidden while another sentence has one. So call `faults` again
+  on the text after each repair.
+
+A large language model will choose one repair by the text around it, as the Architect ruled on #918.
+That part is not started.
+
 ## Authority
 
 The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan. This project follows
@@ -72,5 +107,6 @@ This project publishes no page.
 
 ## Status
 
-The search for the sumti that each `ri` repeats works, on a text that breaks a rule too. The repair
-of trees is not started. Nothing here has been read line by line by a human.
+The search for the sumti that each `ri` repeats works, on a text that breaks a rule too. The search
+for repairs of one word works, and nothing chooses between them yet. Nothing here has been read line
+by line by a human.

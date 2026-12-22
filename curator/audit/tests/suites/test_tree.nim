@@ -369,8 +369,10 @@ suite "Tree":
       gamma = CONTRIBUTOR & "/ronri/gamma"
       nimble_gamma = TEXT_NIMBLE & "\nrequires \"jsony\"\nbin = @[\"gamma\"]\n"
     defer: removeDir(root)
-    root.writeInto(DIRECTORY_ALPHA & "/atlas.lock", lockWith(TEXT_NIMBLE).replace("probe", "alpha"))
-    root.writeInto(gamma & "/atlas.lock", lockWith(nimble_gamma).replace("probe", "gamma"))
+    root.writeInto(
+      DIRECTORY_ALPHA & "/atlas.lock", lockWith(TEXT_NIMBLE).replace("teacher", "alpha")
+    )
+    root.writeInto(gamma & "/atlas.lock", lockWith(nimble_gamma).replace("teacher", "gamma"))
     discard root.git("add -A")
     discard root.git("commit -q -m 'build(alpha): pin'")
     discard root.git("checkout -q -b curator/move")

@@ -12,29 +12,31 @@ parser and the arborist `ricku'i` fill the gaps.
 
 ## What works now
 
-It hears one recorded WAV file. A speaker says `mi na jimpe`, "I do not understand":
+It hears one recorded file, in WAV or in another common format, such as MP3, Ogg, FLAC or M4A. A
+speaker says `mi na jimpe`, "I do not understand":
 
 ```text
-$ nim r tools/build.nim listen jimpe.wav
-mi,na,??im,pei.
+$ nim r tools/build.nim listen jimpe.ogg
+MI,na,??im,pei.
 (.nif27)
 (.lang "cll-21.1")
-(slaka 0 2 "mi" 710 1070)
-(slaka 3 5 "na" 1070 1530)
-(claxu 6 10 "??im" 1530 1970 (Blend 91) (Foreign 9))
-(slaka 11 14 "pei" 1970 2240)
+(slaka 0 2 "MI" 710 1070 (basna 73))
+(slaka 3 5 "na" 1070 1530 (basna 50))
+(claxu 6 10 "??im" 1530 1970 (basna 53) (Blend 91) (Foreign 9))
+(slaka 11 14 "pei" 1970 2240 (basna 45))
 (denpa 14 15 "." 2240 2240)
 ```
 
-The `j` was not clear, and two marks stand for it. Two errors have no mark: the `i` at the end, and
-the stress, which belongs on `jim` and is missing.
+The `j` was not clear, and two marks stand for it. The `i` at the end is wrong, and has no mark. The
+stress belongs on `jim`, and not on `mi`. The chances show how unsure that is: `jim` comes second.
 
 - `slaka` is a syllable. Its first two numbers are the bytes of its letters in the text, and the
   last two are milliseconds of the audio.
 - `claxu` is a missing syllable. It keeps the letters that were clear, `?` for the sound that was
   not, and the chance of each reason in percent.
 - `denpa` is a pause.
-- A syllable in capitals is stressed. In a name of NIF, `h` stands for `'`.
+- `basna` is the chance in percent that the speaker stressed the syllable. The letters are capitals
+  where it is 70 or more. In a name of NIF, `h` stands for `'`.
 
 The first line is the text of the same syllables, which goes to the error stream. The parser reads
 that text. A comma parts two syllables, and a period is a pause.
@@ -42,7 +44,7 @@ that text. A comma parts two syllables, and a period is a pause.
 A published model, ZIPA, gives the chance of each phonetic symbol. The code here turns those chances
 into sounds of lojban by the rules of CLL, and finds the pauses and the stress. On 17 recordings of
 two speakers, 98.2% of the sounds that it wrote were right. It marked 11.6% of the sounds that were
-said. Stress is its weak part: it found 41 of 62 stressed syllables of long words. `PROVENANCE.md`
+said. Stress is its weak part: it found 42 of 63 stressed syllables of long words. `PROVENANCE.md`
 gives each figure.
 
 ## Authority
@@ -56,12 +58,14 @@ suites carry the name of the chapter, and each assertion cites its section or it
 ```sh
 nim r koch check                                  # from repository root: every check
 nim r koch test contributor/bangu/tsicrepu        # this project alone
-nim r tools/build.nim listen <file.wav>           # from this folder: hear one recording
+nim r tools/build.nim listen <file>               # from this folder: hear one recording
 ```
 
 The verb `listen` needs the model and ONNX Runtime for Linux on x86-64. The store of the repository
 does not serve them yet (#1581). Until it does, `TSICREPU_ASSETS` names a folder that holds the
-three files that `tools/build.nim` lists. No suite needs them.
+three files that `tools/build.nim` lists. A recording in another format also needs `ffmpeg`.
+Where the machine lacks it, `suites/test_build.nim` skips the tests that turn one format into
+another.
 
 The build needs the compiler that `tsicrepu.nimble` pins, and the Nim package `ricysoho` at the
 commit that `atlas.lock` pins. `nim r koch fetch-deps contributor/bangu/tsicrepu` restores it, and
@@ -73,7 +77,7 @@ None.
 
 ## Status
 
-It hears one recorded WAV file, whole, and writes its syllables in the NIF of the parser. The parser
+It hears one recorded file, whole, and writes its syllables in the NIF of the parser. The parser
 reads the text back as words where nothing is missing. It does not read the syllables themselves
-yet, which #1577 asks for. Live speech, other audio formats and a model of this project come later.
-Unreviewed by a human.
+yet, which #1577 asks for. Live speech and a model of this project come later. Unreviewed by a
+human.

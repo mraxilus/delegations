@@ -124,7 +124,7 @@ suite "Notice":
     root.writeInto(
       "contributor/bangu/ricysoho/ricysoho.nimble", "requires \"nim == " & COMMIT & "\"\n"
     )
-    root.writeInto("curator/probe/probe.nimble", "requires \"nim >= 2.4.0\"\n")
+    root.writeInto("curator/teacher/teacher.nimble", "requires \"nim >= 2.4.0\"\n")
     root.writeInto("curator/assayer/assayer.nimble", "requires \"knoller\"\n")
     root.writeInto("curator/audit/tests/fixtures/old/old.nimble", "requires \"nim == 2.2.0\"\n")
     root.writeInto("contributor/bangu/rictadni/other.nimble", "requires \"nim == 1.0.0\"\n")
@@ -333,7 +333,7 @@ suite "Verb":
       hostServing(versionsServed() & "2.4.4"),
     )
     check found.len == 1 and failure == ""
-    check found[0].path == PATH_DRIVER
+    check found[0].path == PATH_DRIVER and found[0].rule == "koch.driver-release"
     check "CURATOR.md, duty 8" in found[0].message
     check found[0].message.endsWith("got `2.4.2` against `2.4.4`.")
     check lines[0].endsWith("`2.4.4`.")
@@ -369,7 +369,7 @@ suite "Verb":
     check newer.found.len == 2  # one for each series, named by latest release
     check newer.found[0].message.endsWith("got `2.4.2` against `2.6.2`.")
     check newer.found[1].message.endsWith("got `2.4.2` against `3.0.0`.")
-    check newer.found.allIt(it.path == PATH_DRIVER)
+    check newer.found.allIt(it.path == PATH_DRIVER and it.rule == "koch.newer-series")
     check newer.found.allIt("CURATOR.md, duty 8" in it.message)
     check newer.found.allIt("waits on Architect" in it.message)
 
@@ -413,6 +413,7 @@ suite "Verb":
       (lines, found, failure) = checkReleases(pins, ask)
     check lines.len == 0 and count == 0 and failure == ""
     check found.len == 1 and found[0].message.startsWith("Driver pins no release")
+    check found[0].rule == "koch.driver-pin"
     let newer = checkReleases(pins, ask, as_newer = true)
     check newer.lines.len == 0 and newer.found.len == 0 and count == 0
     check newer.failure == "Driver pins no release, so no newer series can be read; got none."
