@@ -65,10 +65,12 @@ const  #  TODO: Document.
   FILE_ENTRY = "AGENTS.md"  ## Name entry file: one file at root each harness reads first.
   FILE_CLAUDE = "CLAUDE.md"  ## Name file Claude Code reads on its own, which imports entry file.
   IMPORT_ENTRY = "@" & FILE_ENTRY  ## Spell line of `FILE_CLAUDE` that imports entry file, alone.
+  FILE_PACKAGE* = "delegations.nimble"
+    ## Name package description of whole repository, which other repository takes through Atlas.
   FILES_ROOT* = [
     FILE_README, "LICENSE.md", "CONSTITUTION.md", "STYLE.md", "EXAMPLES.md", "CURATOR.md",
     "COORDINATOR.md", "CONTRIBUTOR.md", "GUIDE.md", FILE_ENTRY, FILE_CLAUDE, "GLOSSARY.md",
-    "koch.nim", "koch.nim.cfg", "koch.nims", ".gitignore", ".gitattributes",
+    "koch.nim", "koch.nim.cfg", "koch.nims", FILE_PACKAGE, ".gitignore", ".gitattributes",
   ]
     ## List files allowed directly at root.
   DIRECTORY_HOOKS* = ".githooks"
@@ -128,6 +130,7 @@ func nimbleProject*(path: string): string =
 
 func directoriesProject*(tree: Tree): seq[string] =
   ## Collect project directories present, sorted.
+  ##   Copied by install hook of `delegations.nimble`, which walks folders of clone.
   for e in tree:
     let directory = e.path.split('/').directoryProject
     if directory.len > 0 and directory notin result: result.add directory

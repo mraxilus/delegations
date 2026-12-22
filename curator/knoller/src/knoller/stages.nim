@@ -60,6 +60,7 @@ const  #  TODO: Document.
     ## List keywords declaring routine, whose body holds stages.
   PLACEHOLDER = "# TODO: Describe stage's purpose."
     ## Stage comment waiting for its text (VI.4), as `## TODO: Document.` waits for doc's.
+    ##   `skips.nim` reaches it.
   LINES_CODE_MIN = 3
     ## Count code lines paragraph holds at least to take stage comment (ruling on rule 4 of #443).
     ##   Author of PGA library comments 43 of 50 such paragraphs where routine comments stage.
