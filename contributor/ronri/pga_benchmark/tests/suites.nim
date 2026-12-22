@@ -4061,6 +4061,13 @@ suiteInProc "Internal: Proposal list":
   test "overview draws each card in both layouts, and chain of selection, its own links solid":
     let overview = htmlLayers(chain, urls)
     check overview.count("class=\"node\"") == 8  # four undecided, once in each layout
+    check overview.count("</label><label class=\"node unpick\" for=\"pick-none\" data-pick=\"") ==
+        8  # twin follows each card, so it stands over it
+    check overview.count("data-pick=\"p1\" title=\"Clear selection\" style=\"--column: 0; " &
+        "--row: 0\"></label>") == 1  # twin takes place of its card, in columns
+    check "body:has(#pick-p1:checked) .layers .unpick[data-pick=\"p1\"]{display:block;" &
+        "opacity:1}" in overview  # twin shows over selected card alone, clear of fade
+    check "<style>" & STYLE_UNPICK in overview  # twin hidden at rest, clear, link of card over it
     check overview.count("<label class=\"node\" for=\"pick-p1\" title=\"P01: Title 1\"") == 2
       # card selects proposal for reading, in each layout
     check "data-near=\"p1 p2 p3\"" in overview and "data-near=\"p5\"" in overview
@@ -4408,7 +4415,7 @@ suiteInProc "Internal: Proposal list":
     check "<div class=\"layers overview\">" in body  # layers drawn above table
 
 
-  test "list page holds every proposal whole behind its checkbox, none checked at rest":
+  test "list page holds every proposal whole behind its radio, none checked at rest":
     let body = htmlListing(
       chain,
       initTable[string, JsonNode](),
@@ -4421,15 +4428,44 @@ suiteInProc "Internal: Proposal list":
     )
     for number in 1..5:
       let id = "pick-p" & $number
-      check "<input class=\"pick\" type=\"checkbox\" id=\"" & id & "\"><article" in body
-        # checkbox stands right before reading it shows
-      check body.count(" for=\"" & id & "\"") == 2 + (if number == 4: 0 else: 2)
-        # table row, close, and card in each layout of layers where undecided
+      check "<input class=\"pick\" type=\"radio\" name=\"pick\" id=\"" & id & "\"><article" in
+          body  # radio stands right before reading it shows
+      check body.count(" for=\"" & id & "\"") == 1 + (if number == 4: 0 else: 2)
+        # table row, and card in each layout of layers where undecided
       check "body:has(#" & id & ":checked) [for=\"" & id & "\"]" in body  # labels mark choice
     check "\" checked" notin body and "checked=" notin body  # page opens with none selected
     check "<h2>P02: Title 2</h2>" in body and "<h4>Claims</h4>" in body  # nested one level down
     check "<a href=\"https://example.org/p1\">its own page</a>" in body  # published page linked
     check "<button class=\"clear\" type=\"reset\">" in body  # one control clears all
+
+
+  test "list page selects one proposal at a time, and second click on card or tick clears it":
+    let body = htmlListing(
+      chain,
+      initTable[string, JsonNode](),
+      initTable[string, string](),
+      initTable[string, string](),
+      initTable[string, JsonNode](),
+      Spread(),
+      urls,
+      "bd6b23c590d7",
+    )
+    check body.count("type=\"checkbox\"") == 0  # no proposal selects beside another (#1544D1)
+    check body.count("type=\"radio\" name=\"pick\"") == 5 + 1  # one group: each, and none
+    check body.count("id=\"pick-none\"") == 1 and "<form class=\"picks\"><input " &
+        "class=\"pick-none\" type=\"radio\" name=\"pick\" id=\"pick-none\" hidden>" in body
+      # radio that selects none stands once, out of view, inside form its reset clears
+    check body.count("<label class=\"close\" for=\"pick-none\">") == 5  # Close selects none
+    check body.count("<label class=\"node unpick\" for=\"pick-none\"") == 2 * 4
+      # twin of each undecided card, in each layout
+    for number in 1..5:
+      let (id, name) = ("pick-p" & $number, "p" & $number)
+      check ("<label class=\"tick unpick\" for=\"pick-none\" data-pick=\"" & name & "\"") in body
+        # twin of tick clears selection
+      check ("body:has(#" & id & ":checked) label.tick[for=\"" & id & "\"]{display:none}") in body
+      check ("body:has(#" & id & ":checked) label.tick.unpick[data-pick=\"" & name &
+          "\"]{display:inline-block}") in body  # selected tick swaps for its twin
+    check "label.tick.unpick{display:none;--pick-on:1;" in body  # twin hidden at rest, ticked
 
 
   test "list page names deferred proposal so, with no failing chip for its claims":
@@ -5311,12 +5347,22 @@ suiteInProc "Internal: Render":
       body = bodyControl(cards(parseJson(fixture)), boxes(parseJson(fixture)), picks)
       expected = pickedExpected(picks)
     for fault in ["scrolled", "foreign", "missing", "overlapping", "doubled", "jogging", "crossing",
-        "hidden", "adrift", "notched", "stacked"]:
+        "hidden", "adrift", "notched", "stacked", "others", "stuck"]:
       check expected.anyIt(it[1] == fault)  # control proves each fault read
     check picks.anyIt(not (it.is_scrolling or it.is_straying or it.is_hiding or
         it.is_overlapping or it.is_doubling or it.is_jogging or it.is_crossing or
-        it.is_covering or it.is_drifting or it.is_notching or it.is_stacking))
+        it.is_covering or it.is_drifting or it.is_notching or it.is_stacking or it.is_adding or
+        it.is_sticking))
       # one card raises nothing, so read that raises every card raises it too
+    check picks.countIt(it.is_adding) == 1 and picks[^1].is_adding
+      # adding card stands last, since card after it would stay selected beside it
+    check body.count("<input type=\"checkbox\"") == 1  # adding card alone ticks box out of group
+    check body.count("<input type=\"radio\" name=\"pick\"") == picks.len
+      # every card but adding one in one group, with radio that selects none
+    check body.count("<label class=\"node unpick\" for=\"pick-none\"") ==
+        picks.countIt(not (it.is_adding or it.is_sticking))  # twin over each but those two
+    check body.count("height: 36px; margin-top: -36px") ==
+        picks.countIt(not (it.is_adding or it.is_sticking))  # twin stands over card it follows
     for pick in picks:
       check ("<label class=\"node\" id=\"" & pick.id & "\" for=\"pick-" & pick.id & "\"") in body
         # each card on page, by id, selecting its own box
@@ -5562,6 +5608,25 @@ suiteInProc "Internal: Render":
           "square of joint with both its lines; got `7` joints at `1280 px` wide.",
     ]  # page's faults are findings, control's expected ones are not
       # Found on Proposals page (#1481): corner into P10 stood open where its lines met.
+
+
+  test "card that leaves card before it selected, or that second click keeps, is finding":
+    let
+      expected = @[("label#adding.node", "others"), ("label#sticking.node", "stuck")]
+      picked = %*{
+        "proposals": [{"element": "label.node", "holds": "P05 Multivector align", "width": 1128,
+            "others": 1, "stuck": 1}],
+        "control": [
+          {"element": "label#adding.node", "holds": "P00 Control", "width": 1128, "others": 1},
+          {"element": "label#sticking.node", "holds": "P00 Control", "width": 1128, "stuck": 1}],
+      }
+    check checkPicked(picked, expected, [1128], "control", "h").mapIt(it.render) == @[
+      "h/proposals.html:0: label.node `P05 Multivector align`: Click on card of layers leaves " &
+          "card before it selected, or itself not; got `1` cards at `1128 px` wide.",
+      "h/proposals.html:0: label.node `P05 Multivector align`: Second click on selected card of " &
+          "layers keeps it selected; got `1` cards at `1128 px` wide.",
+    ]  # page's faults are findings, control's expected ones are not
+      # Asked on Proposals page (#1544): one selection alone, and second tap that clears it.
 
 
   test "control fixture expects box covered and box astray, and its map ends page with walker":

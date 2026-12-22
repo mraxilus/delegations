@@ -47,6 +47,13 @@
 //     lines, centred where their axes meet. Crossing inside both pieces is no joint.
 //     Cost: read takes box of each piece, not dashes it paints, so dashed corner that starts on
 //       gap reads covered.
+//   Read clicks each card again where it clicked, and counts card that stays selected. Then it
+//     clicks card before it, then card, and counts other cards left selected, and card itself
+//     where it is not. Selection holds one card alone, as Architect ruled (#1544D1). Twin label
+//     of class `unpick` stands over selected card and clears selection, so read clicks no twin
+//     as card, and reads none as card. Each click on card reads scroll, and largest one counts.
+//     Cost: first card shown has no card before it, so its selection is not moved there.
+//     Cost: read clicks no tick of table, so its twin is held by suites alone.
 //   Walker of library map is `#walker` of Progress page (`walker.nim`), at foot of view. Read sets
 //     each width driver names for it, at height of phone, `HEIGHT_WALK`. It taps each box with
 //     chain, `rect[data-hops]`, scrolled to foot of view first. It then walks up to first hop,
@@ -61,7 +68,7 @@
 //       waits. Cost: smooth scroll goes unread; it ends where scroll at once lands.
 //     Read keeps one entry for each box, kind of tap and width, with most it stood outside.
 
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 /** Least gap, in CSS pixels, between two blocks of card that stack. */
 export const GAP_MIN = 4;
@@ -115,7 +122,8 @@ export interface Clipped {
 
 /** One card of layers whose click scrolls page, draws what is not its own, runs links that share no
  *  end along one line, draws one stretch twice, jogs, crosses with no gap, hides or strands
- *  arrowhead, or leaves square of joint open or covers it twice, at one width. */
+ *  arrowhead, leaves square of joint open or covers it twice, leaves card before it selected, or
+ *  stays selected on second click, at one width. */
 export interface Picked {
   element: string;
   holds: string;
@@ -131,6 +139,8 @@ export interface Picked {
   adrift: number;
   notched: number;
   stacked: number;
+  others: number;
+  stuck: number;
 }
 
 /** One box walker of library map rings outside room above walker, or in place of box tapped, or
@@ -142,6 +152,11 @@ export interface Walked {
   outside: number;
   wrong: number;
 }
+
+/** Name each count of `Picked` that reads fault where it is past zero; twin of `faults` of
+ *  `checkPicked` (`render.nim`), which words each. */
+const FAULTS_PICKED = ['foreign', 'missing', 'overlapping', 'doubled', 'jogging', 'crossing',
+  'hidden', 'adrift', 'notched', 'stacked', 'others', 'stuck'] as const;
 
 /** Read every pair of blocks of card that stand closer than `GAP_MIN`, on each tab of page. */
 export async function readCrowded(page: Page): Promise<Crowded[]> {
@@ -256,8 +271,39 @@ export async function readClipped(page: Page, widths: number[]): Promise<Clipped
 
 /** Read every card of layers whose click scrolls page, shows piece of link outside its chain,
  *  hides piece of its chain, runs links that share no end along one line, draws one stretch twice,
- *  jogs, crosses with no gap, or hides or strands arrowhead, at each width, on each tab. */
+ *  jogs, crosses with no gap, hides or strands arrowhead, leaves card before it selected, or stays
+ *  selected on second click, at each width, on each tab. */
 export async function readPicked(page: Page, widths: number[]): Promise<Picked[]> {
+
+  // Aim at inner corner of card brought into view, where no link stands.
+  const aim = async (card: Locator): Promise<[number, number] | null> => {
+    await card.scrollIntoViewIfNeeded();
+    const box = await card.boundingBox();
+    if (box === null) return null;
+    return [box.x + box.width - INSET_CLICK, box.y + box.height - INSET_CLICK];
+  };
+
+  // Click as reader does, and give how far page scrolls under it.
+  const clickScroll = async (point: [number, number]): Promise<number> => {
+    const y_before = await page.evaluate(() => window.scrollY);
+    await page.mouse.click(...point);
+    return Math.round(await page.evaluate(() => window.scrollY) - y_before);
+  };
+
+  // Keep scroll of larger size, so any click that scrolls reads.
+  const larger = (a: number, b: number): number => (Math.abs(b) > Math.abs(a) ? b : a);
+
+  // Clear every box that labels of layers check, then scroll back.
+  const clear = async (card: Locator, y: number): Promise<void> => {
+    await card.evaluate((element, y_before) => {
+      for (const label of element.closest('.layers')?.querySelectorAll('label[for]') ?? []) {
+        const input = document.getElementById(label.getAttribute('for') ?? '');
+        if (input instanceof HTMLInputElement) input.checked = false;
+      }
+      window.scrollTo(0, y_before);
+    }, y);
+  };
+
   const viewport = page.viewportSize();
   const picked: Picked[] = [];
   const tabs = page.locator('nav.tabs input[type="radio"]');
@@ -270,18 +316,16 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
       if (count_tabs > 0) await tabs.nth(tab).evaluate((input) => {
         (input as HTMLInputElement).checked = true;
       });
-      const cards = page.locator('.layers label.node[for]');
+      const cards = page.locator('.layers label.node[for]:not(.unpick)');
       const count = await cards.count();
+      let previous: Locator | null = null;
       for (let k = 0; k < count; k += 1) {
         const card = cards.nth(k);
         if (!(await card.isVisible())) continue;
 
         // Bring card into view, then aim at its inner corner, where no link stands.
-        await card.scrollIntoViewIfNeeded();
-        const box = await card.boundingBox();
-        if (box === null) continue;
-        const point: [number, number] =
-          [box.x + box.width - INSET_CLICK, box.y + box.height - INSET_CLICK];
+        const point = await aim(card);
+        if (point === null) continue;
         const before = await card.evaluate((element, [x, y]) => {
           const hit = document.elementFromPoint(x, y);
           if (hit === null || !element.contains(hit) || hit.closest('a') !== null) {
@@ -294,8 +338,8 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
         // Click as reader does, then read scroll and each piece of link drawn now.
         await page.mouse.click(...point);
         const read = await card.evaluate((
-          element, [y_before, width_read, slack, slack_line, gap_line, min_jog, slack_joint],
-        ) => {
+          element, [y_before, width_read, slack_line, gap_line, min_jog, slack_joint],
+        ): Picked => {
           const name = (element.getAttribute('for') ?? '').replace(/^pick-/, '');
           type Line = { links: [string, string][]; is_horizontal: boolean; axis: number;
             from: number; to: number; rect: DOMRect };
@@ -307,7 +351,7 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
           let hidden = 0;
           let adrift = 0;
           const root = element.closest('.layers');
-          for (const card of root?.querySelectorAll('.node') ?? []) {
+          for (const card of root?.querySelectorAll('.node:not(.unpick)') ?? []) {
             const layout = card.closest('.layers-columns, .layers-bands');
             if (layout !== null && getComputedStyle(layout).display === 'none') continue;
             cards.push(card.getBoundingClientRect());
@@ -451,9 +495,6 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
             }
           }
           const scrolled = Math.round(window.scrollY - y_before);
-          if (Math.abs(scrolled) <= slack && foreign === 0 && missing === 0 &&
-            overlapping === 0 && doubled === 0 && jogging === 0 && crossing === 0 &&
-            hidden === 0 && adrift === 0 && notched === 0 && stacked === 0) return null;
           const classes = (element.getAttribute('class') ?? '').split(/\s+/)
             .filter((word) => word.length > 0).map((word) => `.${word}`).join('');
           const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -477,17 +518,49 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
             adrift,
             notched,
             stacked,
+            others: 0,
+            stuck: 0,
           };
-        }, [before, width, SLACK_SCROLL, SLACK_LINE, GAP_LINE, MIN_JOG, SLACK_JOINT] as
-          [number, number, number, number, number, number, number]);
-        if (read !== null) picked.push(read);
+        }, [before, width, SLACK_LINE, GAP_LINE, MIN_JOG, SLACK_JOINT] as
+          [number, number, number, number, number, number]);
 
-        // Clear box and scroll back, so next card reads page as it was.
-        await card.evaluate((element, y_before) => {
+        // Click again where card stands, as reader does, then tell whether it stays selected.
+        await page.evaluate((y_before) => window.scrollTo(0, y_before), before);
+        read.scrolled = larger(read.scrolled, await clickScroll(point));
+        read.stuck = await card.evaluate((element) => {
           const input = document.getElementById(element.getAttribute('for') ?? '');
-          if (input instanceof HTMLInputElement) input.checked = false;
-          window.scrollTo(0, y_before);
-        }, before);
+          return input instanceof HTMLInputElement && input.checked ? 1 : 0;
+        });
+
+        // Select card before it, then card, and count boxes of other cards left checked.
+        //   Card left unchecked counts too, since selection did not move to it.
+        await clear(card, before);
+        const at_previous = previous === null ? null : await aim(previous);
+        if (at_previous !== null) {
+          await page.mouse.click(...at_previous);
+          const at_card = await aim(card);
+          if (at_card !== null) read.scrolled = larger(read.scrolled, await clickScroll(at_card));
+          read.others = await card.evaluate((element) => {
+            const own = element.getAttribute('for') ?? '';
+            const isChecked = (id: string) => {
+              const input = document.getElementById(id);
+              return input instanceof HTMLInputElement && input.checked;
+            };
+            const ids = new Set<string>();
+            for (const label of element.closest('.layers')
+              ?.querySelectorAll('label.node[for]:not(.unpick)') ?? []) {
+              ids.add(label.getAttribute('for') ?? '');
+            }
+            ids.delete(own);
+            return [...ids].filter(isChecked).length + (isChecked(own) ? 0 : 1);
+          });
+        }
+        if (Math.abs(read.scrolled) > SLACK_SCROLL ||
+          FAULTS_PICKED.some((fault) => read[fault] !== 0)) picked.push(read);
+
+        // Clear boxes and scroll back, so next card reads page as it was.
+        await clear(card, before);
+        previous = card;
       }
     }
   }

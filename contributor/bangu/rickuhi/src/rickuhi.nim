@@ -1,0 +1,21 @@
+## Judge meaning of lojban text that its grammar cannot see.
+##   Parser `ricysoho` reads text by rules of CLL 21.1 alone, and writes its tree as NIF.
+##   This library reads that NIF, and gives what tree means past its grammar.
+##
+##   |---------------|------------------------------------------------|------|
+##   | Module        | Subject                                        | CLL  |
+##   |---------------|------------------------------------------------|------|
+##   | `antecedents` | sumti that each `ri` repeats                   | 7.6  |
+##   |---------------|------------------------------------------------|------|
+##
+##   `ricysoho` is package, since both projects exist to understand lojban, each its own half.
+##     Cost: build needs clone that `atlas.lock` pins.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import ./rickuhi/antecedents
+
+export antecedents
