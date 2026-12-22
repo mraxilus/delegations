@@ -73,6 +73,9 @@ declare const BUCKETS_EXCEEDANCE: number;
 /** How many milliseconds one bucket spans. */
 declare const MILLISECONDS_BUCKET: number;
 
+/** Lowest span from input to paint, in ms, of event entry that page observes. */
+declare const MILLISECONDS_EVENT_SPAN: number;
+
 /** Narrowest axis may draw, whatever window holds. */
 declare const MILLISECONDS_AXIS_LEAST: number;
 
@@ -164,6 +167,12 @@ declare const history_script_largest: Float64Array;
 
 /** Name of largest script of each slot, by its listener's target and event, call or kind. */
 declare const history_script_largest_name: string[];
+
+/** Time of largest event handler of each slot, from event-timing entries. */
+declare const history_event_largest: Float64Array;
+
+/** Name of largest event handler of each slot, by event's target and type. */
+declare const history_event_largest_name: string[];
 
 /** Start of slot frame ring has open, where its next entries land. */
 declare let ms_slot_open: number;
