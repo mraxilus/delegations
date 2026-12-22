@@ -394,7 +394,7 @@ proc runHook(root, event, input: string): int =
       let
         (checkout, path) = written.get
         tree = checkout.readTree
-      var found = tree.auditTree
+      var found = tree.auditTree(only = path)
       found.add findingsPruned(checkout, tree)
       # Held finding blocks no push, so it is named apart, for its project (duty 3).
       #   Base unread leaves no line owned, and `koch check` still reads it before push.
