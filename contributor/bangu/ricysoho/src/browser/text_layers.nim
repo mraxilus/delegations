@@ -46,7 +46,7 @@ const  # lo stodi pe le papri
     ## le krasi be le cmene be ro vreji poi ralte pa se ciska be le prenu to `#1561` toi
     ##   .i ro selci'a cu ponse pa vreji
     ##   .i se ki'u bo pa nu ralte cu ciska pa selci'a po'o
-    ##   .i ji'a se ki'u bo re papri cu galfi no se ciska pe vo'a simxu
+    ##   .i ji'a se ki'u bo pa papri cu galfi no se ciska pe pa drata papri
     ##   .i le se jdima cu du lo nu le krasi be le papri cu tcidu ro vreji
   PAUSE_KEPT = 500  ## lo temci be le romoi nu ciska bei le nu ralte le selci'a to `ms` toi
   TEXTS_OFFERED = 8  ## le traji klani be lo se ciska poi ponse pa batke ne'i le liste
@@ -421,6 +421,8 @@ let  # lo dacti pe le samtci
   IS_DRIVEN {.nodecl, importc: "(self.navigator.webdriver === true)".}: bool
     ## jetnu va'o lo nu pa samtci mu'u `Playwright` cu jitro le papri to `VII.4` toi
     ##   .i le papri cu tcidu ri ca ro nu pilno
+  IS_APPLE {.nodecl, importc: "(/Mac|iPhone|iPad/.test(self.navigator.platform))".}: bool
+    ## jetnu va'o lo nu le skami cu pilno `Cmd` ca lo nu lo drata cu pilno `Ctrl`
 
 proc emptyObject(): JsObject {.importjs: "({})".}
   ## zbasu pa kunti dacti pe `JS`
@@ -433,6 +435,16 @@ proc queryAll(root: JsObject, selector: cstring): seq[JsObject]
   ## dunda ro dacti poi mapti `selector`
 proc focused(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna pe le skami ne'i `node`
+proc isLost(node: JsObject): bool {.importjs:
+  "(function(n) { return !n || n === document.body || !!n.closest('[hidden]'); })(#)".}
+  ## jdice lo du'u no dacti poi se viska cu ponse le cuxna pe le batke
+proc outer(node: JsObject): JsObject {.importjs:
+  "(function(n) { return n.closest('label') || n; })(#)".}
+  ## le dacti poi vasru `node` gi'e se viska
+proc matchesOn(node: JsObject, selector: cstring): bool {.importjs: "#.matches(#)".}
+  ## jdice lo du'u le dacti cu mapti `selector`
+proc focusedStill(node: JsObject) {.importjs: "#.focus({ preventScroll: true })".}
+  ## punji le cuxna pe le skami ne'i `node` gi'e na muvdu le papri
 proc created(tag: cstring): JsObject {.importjs: "document.createElement(#)".}
   ## zbasu pa dacti pe `HTML`
 proc texted(text: cstring): JsObject {.importjs: "document.createTextNode(#)".}
@@ -674,7 +686,10 @@ var  # lo selra'e pe le papri pe lo nu ciska
   ROWS: seq[proc()]  ## le se zukte pe ro linji be le liste be lo se zukte
   IS_SOUGHT = false  ## jdice lo du'u pa nu sisku cu denpa lo nu le lerfu cu se pixra
   AT = -1  ## le linji poi se cuxna ne'i le liste be lo se zukte
-  IS_TOUCHED = false  ## pa nu pencu cu kalri le liste be lo se zukte
+  IS_TOUCHED = false
+    ## le romoi se zukte be le prenu cu nu pencu
+    ##   .i ca ri le papri cu cuxna no stuzi be lo nu ciska
+    ##   .i ki'u bo pa fonxa cu mipri xadba le se viska ca lo nu pa stuzi be lo nu ciska cu se cuxna
   IS_ONLY_NEW = false  ## le glico valsi be ro valsi poi le prenu pu kalri le karda be ke'a cu mipri
   OPENED = initHashSet[string]()  ## ro valsi poi le prenu pu kalri le karda be ke'a
   IS_NIF_WANTED = false  ## le papri cu fukpi le selci'a be fi `NIF` ca lo nu ri se tcidu
@@ -2377,14 +2392,19 @@ proc taughtKind(view: View, bar: int): (cstring, cstring) =
   of Basis.Own: (cstring(lesson.english), cstring(lesson.text))
 
 
+proc returned(should_show = true)
+proc selectionOffsets*(): Option[(int, int, bool)]
+
+
 proc picking(view: View, node: JsObject, key: Key) =
-  ## rinka lo nu pa nu samcu'a `node` cu cuxna `key`
+  ## rinka lo nu pa nu samcu'a `node` cu cuxna `key` gi'e xruti le cuxna pe le batke le selci'a
   ##   .i le nu samcu'a cu na klama le papri
   ##   .i ki'u bo le papri cu vimcu ro cuxna va'o lo nu samcu'a lo drata be le pixra
   node.listened("click", Work.Controls, proc(event: JsObject) =
     discard event.stopPropagation()
     STACK.setLen 0
-    view.picked(key))
+    view.picked(key)
+    returned())
 
 
 proc rowed(view: View, row: JsObject, key: Key) =
@@ -2398,7 +2418,8 @@ proc rowed(view: View, row: JsObject, key: Key) =
     if pressed == "Enter" or pressed == " ":
       discard event.preventDefault()
       STACK.setLen 0
-      view.picked(key))
+      view.picked(key)
+      returned())
 
 
 proc lojbanic(node: JsObject): JsObject =
@@ -2514,6 +2535,19 @@ proc sibling(view: View, key: Key, step: int): Option[Key] =
 proc acted(action: Action)
 
 
+proc shownKey(action: Action): cstring =
+  ## le cmene be le batke pe `action` ta'i le batke pe le skami be le prenu
+  let shown = SHORTCUTS[action].shown
+  cstring(if IS_APPLE: shown.replace("Ctrl+", "Cmd+") else: shown)
+
+
+proc keyed(shown: cstring): JsObject =
+  ## pa cmene be pa batke be'o poi le papri cu jarco ke'a ne'i le dacti pe le se zukte
+  ##   .i lo samtci poi cusku lo selci'a cu cusku ri ta'i `aria-keyshortcuts` gi'e na cusku ti
+  result = spanned("kbd", "", shown)
+  result.attribute("aria-hidden", "true")
+
+
 proc tabled(view: View, sheet: JsObject, index: int) =
   ## jmina le liste be ro stuzi be le brivla po'u le valsi `index` le ctuca
   ##   .i ro linji pe le liste cu cusku pa stuzi .e lo sumti poi zvati ke'a
@@ -2595,7 +2629,7 @@ proc acting(view: View, sheet: JsObject, key: Key) =
   let row = spanned("div", "actions")
   for (action, caption) in [(Action.Wider, Caption.Wider), (Action.Narrower, Caption.Narrower),
       (Action.Earlier, Caption.Earlier), (Action.Later, Caption.Later)]:
-    if action == Action.Narrower and STACK.len == 0: continue
+    if action == Action.Narrower and key.is_word: continue
     if action == Action.Earlier and view.sibling(key, -1).isNone: continue
     if action == Action.Later and view.sibling(key, 1).isNone: continue
     let button = spanned("button", "")
@@ -2603,18 +2637,11 @@ proc acting(view: View, sheet: JsObject, key: Key) =
     button.attribute("data-action", cstring($action))
     button.attribute("aria-keyshortcuts", cstring(ariaKeys(action)))
     button.append spanned("span", "", said(caption)).voiced
-    let shown = spanned("kbd", "", cstring(SHORTCUTS[action].shown))
-    shown.attribute("aria-hidden", "true")
-    button.append shown
+    button.append keyed(action.shownKey)
     capture action:
       button.listened("click", Work.Controls, proc(event: JsObject) =
         discard event.stopPropagation()
-        acted(action)
-        # le ctuca cu cnino gi'e vimcu le batke poi ponse le cuxna pe le skami
-        #   .i ki'u bo le batke pe le se zukte .a le stuzi be lo nu ciska cu cuxna
-        let same = DOCUMENT_PAGE.querySelector(cstring("#lesson [data-action=\"" & $action &
-            "\"]"))
-        if same.isNull: byId("editor").focused else: same.focused)
+        acted(action))
     row.append button
   sheet.append row
 
@@ -2626,11 +2653,10 @@ proc closing(): JsObject =
   result.attribute("data-action", cstring($Action.Close))
   result.attribute("aria-label", said(Caption.Close))
   result.attribute("aria-keyshortcuts", cstring(ariaKeys(Action.Close)))
-  result.attribute("title", cstring(SHORTCUTS[Action.Close].shown))
+  result.attribute("title", Action.Close.shownKey)
   result.listened("click", Work.Controls, proc(event: JsObject) =
     discard event.stopPropagation()
-    acted(Action.Close)
-    byId("editor").focused)
+    acted(Action.Close))
   discard result.voiced
 
 
@@ -2697,9 +2723,8 @@ proc faulted(view: View, index: int): JsObject =
     handle = spanned("span", "handle")
     top = spanned("div", "top")
     row = spanned("div", "actions")
-    remove = spanned("button", "danger",
-        cstring(removeLabel(LANGUAGE_SHOWN, spoken, is_refused))).voiced
-    structure = spanned("button", "", said(Caption.ShowStructure)).voiced
+    remove = spanned("button", "danger")
+    structure = spanned("button", "")
   result = spanned("section", "card problem")
   title.attribute("data-chosen", cstring("w" & $index))
   handle.attribute("aria-hidden", "true")
@@ -2725,6 +2750,17 @@ proc faulted(view: View, index: int): JsObject =
     waited.append spanned("p", "", cstring(waitedLine(LANGUAGE_SHOWN, stop.wanted.mapIt($it),
         stop.expected.mapIt($it)))).voiced
     result.append waited
+  # pa valsi poi se cuxna ne'i le selci'a cu se vimcu ta'i le batke po'u `Delete` ji'a
+  #   .i le batke cu se jarco va'o lo nu ri jetnu po'o to `#1561` toi
+  let chosen = selectionOffsets()
+  remove.append spanned("span", "",
+      cstring(removeLabel(LANGUAGE_SHOWN, spoken, is_refused))).voiced
+  if chosen.isSome and chosen.get[0] == word.s and chosen.get[1] == word.e:
+    remove.append keyed("Del")
+  structure.append spanned("span", "", said(Caption.ShowStructure)).voiced
+  structure.append keyed(Action.Structure.shownKey)
+  structure.attribute("data-action", cstring($Action.Structure))
+  structure.attribute("aria-keyshortcuts", cstring(ariaKeys(Action.Structure)))
   for button in [remove, structure]:
     button.attribute("type", "button")
     row.append button
@@ -2755,7 +2791,17 @@ proc carded(view: View, key: Option[Key]) =
     node.toggled("carded", key.isSome)
     if key.isSome: node.toggled("met", true)
   if key.isNone:
-    host.replaced spanned("p", "start", said(Caption.Start)).voiced
+    let
+      start = spanned("p", "start")
+      hint = spanned("span", "hint")
+    start.append spanned("span", "", said(Caption.Start)).voiced
+    hint.append texted(" ")
+    hint.append keyed(Action.Wider.shownKey)
+    hint.append texted(" ")
+    hint.append spanned("span", "", said(Caption.StartKey)).voiced
+    hint.append texted(".")
+    start.append hint
+    host.replaced start
     return
   if key.get.is_word and key.get.index in view.model.problems:
     host.replaced view.faulted(key.get.index)
@@ -3431,7 +3477,6 @@ proc heightView(): float {.importjs: "(window.innerHeight)".}
   ## le ni clani be le se viska
 
 
-proc selectionOffsets*(): Option[(int, int, bool)]
 proc selected*(a, f: int, is_early = false)
 
 
@@ -4655,8 +4700,8 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
       view.chunks_flipped.add view.chunks[c]
     view.loadAsked, cstring($(100 * SCREENS_KEPT) & "% 0px"))
   for chunk in view.chunks: view.watcher.watched(chunk)
-  # pa nu fasnu poi le pevycpu cu stali bu'u ke'a cu cenba no da ba pa nu muvdu le papri .a ca lo nu
-  #     le prenu cu ciska
+  # pa nu fasnu poi le pevycpu cu stali bu'u ke'a cu cenba no da ca lo nu le papri cu muvdu kei .a
+  #     lo nu le prenu cu ciska
   #   .i ku'i pa nu muvdu le pevycpu cu cuxna le valsi
   proc pointed(event: JsObject) =
     let node = event.chosenNode
@@ -4750,6 +4795,7 @@ var  # lo selra'e pe le se ciska
   GOAL_X = -1.0  ## le stuzi pe le korbi ca lo nu le cuxna cu muvdu gapru ja cnita
   GOAL_AT = -1  ## le stuzi poi le romoi nu muvdu gapru ja cnita cu punji le cuxna bu'u ke'a
   RAF_REVEAL = 0  ## le nu pixra poi le nu muvdu le valsi fi lo gapru be le karda cu denpa ke'a
+  RAF_FOLLOWED = 0  ## le nu pixra poi le karda cu denpa ke'a pu lo nu selkansa le korbi
   CARET_KEPT = -1
     ## le stuzi pe le korbi ca le romoi nu le korbi cu zvati le selci'a
     ##   .i pa nu samcu'a pa batke cu muvdu le korbi fi lo bartu be le selci'a
@@ -4916,6 +4962,7 @@ proc selected*(a, f: int, is_early = false) =
 
 const  # lo stodi pe lo nu muvdu le cuxna
   TOLERANCE_ROW = 6.0  ## le traji ni re lerfu be pa linji cu na dunli le gapru to `px` toi
+  UNIT_LINE = 10  ## le lerfu poi fanmo pa linji be le selci'a ta'i `UTF-16`
   MARGIN_CARET_ABOVE = 72.0  ## le traji cmalu ni le linji pe le korbi cu darno le gapru
   MARGIN_CARET_BELOW = 160.0
     ## le traji cmalu ni le linji pe le korbi cu darno le dizlo be le se viska to `px` toi
@@ -5073,9 +5120,30 @@ func wordOn(text: cstring, at: int): int =
   while result < text.lengthUnits and not text.isSpace(result): inc result
 
 
+func paragraphBack(text: cstring, at: int): int =
+  ## le krasi be le linji be le selci'a be'o poi vasru `at` ku'o .a le krasi be le prula'i be ri
+  ##   .i pa kunti linji cu na se klama
+  result = at
+  while result > 0:
+    dec result
+    if text.unitAt(result) != UNIT_LINE and (result == 0 or
+        text.unitAt(result - 1) == UNIT_LINE): return
+
+
+func paragraphOn(text: cstring, at: int): int =
+  ## le krasi be le bavla'i linji be le selci'a be'o .a le fanmo be le selci'a
+  ##   .i pa kunti linji cu na se klama
+  result = at
+  while result < text.lengthUnits:
+    inc result
+    if text.unitAt(result - 1) == UNIT_LINE and (result == text.lengthUnits or
+        text.unitAt(result) != UNIT_LINE): return
+
+
 proc moved(event: JsObject): bool =
   ## muvdu le cuxna ja'i pa batke po'u `Arrow` .a `Home` .a `End`
   ##   .i le cuxna cu muvdu pa lerfu .a pa valsi .a pa linji .a le fanmo be pa linji
+  ##   .i ji'a `Ctrl+↑` .e `Ctrl+↓` cu muvdu ri le krasi be pa ju'agri to `#1561` toi
   let sel = selection()
   if sel.rangeCount.to(int) == 0 or not EDITOR.contains(sel.focusNode).to(bool): return false
   let chosen = selectionOffsets()
@@ -5091,7 +5159,7 @@ proc moved(event: JsObject): bool =
   # le linji pe le korbi cu se facki ne'i le pagbu pe le korbi po'o to `#1489` toi
   let
     name = event.key.to(cstring)
-    is_vertical = name == "ArrowUp" or name == "ArrowDown"
+    is_vertical = (name == "ArrowUp" or name == "ArrowDown") and not is_word
     here = rectAt(sel.focusNode, sel.focusOffset.to(int))
     unit_caret = unitCaret()
     u = if unit_caret >= 0: unit_caret else: unitOpened(f)
@@ -5122,6 +5190,8 @@ proc moved(event: JsObject): bool =
       place = if row.isSome: row.get.nearest(GOAL_X) else: none(Place)
     goal = if place.isSome: place.get elif name == "ArrowUp": last(0)
       else: first(text.lengthUnits)
+  elif name == "ArrowUp": goal = first(text.paragraphBack(f))
+  elif name == "ArrowDown": goal = first(text.paragraphOn(f))
   else: return false
   if not is_vertical: GOAL_X = -1
   GOAL_AT = if is_vertical: goal.offset else: -1
@@ -5719,7 +5789,8 @@ proc keysStored(prefix: cstring): seq[cstring] {.importjs: "(function(p) { try {
   ## le cmene be ro vreji poi `prefix` cu krasi ke'a
 proc wall(): cstring {.importjs: "String(Date.now())".}
   ## le temci pe le junla to `ms` toi ta'i lo selci'a
-  ##   .i ki'u bo ri zmadu le traji `int` bu'u `JavaScript`
+  ##   .i ri zmadu le traji `int` bu'u `JavaScript`
+  ##   .i se ki'u bo ri cu selci'a
   ##   .i `now` cu cfari ca lo nu le papri cu cfari
   ##   .i se ki'u bo `now` na ka'e porsi lo se ciska be re papri
 proc trimmed(text: cstring): cstring {.importjs: "#.trim()".}
@@ -5738,9 +5809,10 @@ proc toKept(key: cstring): Kept =
 
 
 proc keptAll(): seq[Kept] =
-  ## ro se ciska be le prenu .i le romoi se cenba cu pamoi
+  ## ro se ciska be le prenu
+  ##   .i le romoi se cenba cu pamoi
   ##   .i ri tcidu ro vreji
-  ##   .i se ki'u bo le papri cu pilno ti ca le krasi .e ca lo nu le prenu cu kalri le liste po'o
+  ##   .i se ki'u bo le papri cu pilno ti ca le krasi .e lo nu le prenu cu kalri le liste kei po'o
   for key in keysStored(PREFIX_KEPT):
     let held = key.toKept
     if held.text.lengthUnits > 0: result.add held
@@ -5751,6 +5823,7 @@ proc noticed(text: cstring) =
   ## cusku pa selci'a ne'i le linji poi gapru le se ciska ze'a lo cmalu temci
   let notice = byId("notice")
   if notice.isNull: return
+  quieted(false)
   notice.textContent = text
   notice.toggled("shown", false)
   discard notice.offsetWidth
@@ -6318,18 +6391,82 @@ proc caretWord(): Option[int] =
   some(found)
 
 
+proc wordsIn(view: View, key: Key): Slice[int] =
+  ## ro valsi pe pa pagbu
+  if key.is_word: key.index .. key.index
+  else: view.model.bars[key.index].first .. view.model.bars[key.index].last
+
+
+proc returned(should_show = true) =
+  ## xruti le cuxna pe le batke le selci'a ba pa nu cuxna pa pagbu to `#1561` toi
+  ##   .i ba ri le korbi cu zvati le se cuxna
+  ##   .i se ki'u bo le batke pe lo nu ciska cu zukte bu'u le stuzi poi le prenu cu catlu ke'a
+  ##   .i ku'i le korbi poi zvati ne'i le se cuxna cu na muvdu
+  ##   .i va'o lo nu `should_show` na jetnu kei le papri cu na muvdu ki'u lo nu le prenu cu catlu
+  ##       le tricu
+  ##   .i pa nu pencu cu rinka no da to `IS_TOUCHED` toi
+  ##   .i `revealed` cu muvdu le papri ne'i lo cmalu skami va'o lo nu pa karda cu kalri
+  ##   .i se ki'u bo le vi nu xruti cu na sisti le nu muvdu
+  if IS_TOUCHED or EDITOR.isNull: return
+  EDITOR.focusedStill
+  var at = if selectionOffsets().isNone: max(0, CARET_KEPT) else: -1
+  if not DRAWING.isNil and DRAWING.clicked.isSome:
+    let
+      words = DRAWING.wordsIn(DRAWING.clicked.get)
+      word = caretWord()
+    if word.isNone or word.get notin words: at = CURRENT.words[words.a].s
+  if at >= 0: selected(at, at)
+  let is_revealed = isNarrow() and not DRAWING.isNil and DRAWING.clicked.isSome
+  if should_show and not is_revealed: caretShown()
+
+
+proc followed() =
+  ## cuxna le valsi pe le korbi va'o lo nu pa karda cu kalri to `#1561` toi
+  ##   .i se ki'u bo le karda cu ctuca ro valsi poi le korbi cu klama ke'a
+  RAF_FOLLOWED = 0
+  if DRAWING.isNil or DRAWING.clicked.isNone: return
+  let word = caretWord()
+  if word.isNone: return
+  let key = Key(is_word: true, index: word.get)
+  if DRAWING.clicked.get == key: return
+  STACK.setLen 0
+  DRAWING.picked(key)
+
+
+proc followedLater() =
+  ## cpedu lo nu zukte `followed` ca le bavla'i nu pixra
+  ##   .i se ki'u bo le korbi cu muvdu pu lo nu le karda cu cenba
+  ##   .i pa nu pixra cu rinka pa nu cenba po'o ca lo nu pa batke cu rapli
+  ##   .i pa nu ciska cu cpedu no da ki'u lo nu le karda cu na raktu le prenu
+  if DRAWING.isNil or DRAWING.clicked.isNone or RAF_FOLLOWED != 0: return
+  RAF_FOLLOWED = framed(Work.Controls, followed)
+
+
+proc followedNow() =
+  ## `followed` pu lo nu pa batke cu cuxna pa drata pagbu
+  if RAF_FOLLOWED == 0: return
+  unframed(RAF_FOLLOWED)
+  followed()
+
+
+proc openedAtCaret(): bool =
+  ## kalri le karda be le valsi pe le korbi va'o lo nu no karda cu kalri
+  ##   .i dunda `true` va'o lo nu ri kalri
+  if DRAWING.isNil or DRAWING.clicked.isSome: return false
+  let word = caretWord()
+  if word.isNone: return false
+  STACK.setLen 0
+  DRAWING.picked(Key(is_word: true, index: word.get))
+  true
+
+
 proc widened() =
   ## cuxna le valsi pe le korbi .a le linji poi traji lo ka cmalu gi'e vasru le se cuxna
   ##   .i le pu se cuxna cu se punji `STACK` mu'i `narrowed`
-  if DRAWING.isNil: return
-  let view = DRAWING
-  if view.clicked.isNone:
-    let word = caretWord()
-    if word.isNone: return
-    STACK.setLen 0
-    view.picked(Key(is_word: true, index: word.get))
-    return
-  let chosen = view.clicked.get
+  if DRAWING.isNil or openedAtCaret() or DRAWING.clicked.isNone: return
+  let
+    view = DRAWING
+    chosen = view.clicked.get
   var wider = -1
   if chosen.is_word:
     for bar in view.lookups.chains[chosen.index]:
@@ -6341,9 +6478,22 @@ proc widened() =
 
 
 proc narrowed() =
-  ## cuxna le pu se cuxna poi `widened` punji ke'a
-  if DRAWING.isNil or STACK.len == 0: return
-  DRAWING.picked(STACK.pop)
+  ## cuxna le pu se cuxna poi `widened` punji ke'a .a le pagbu poi vasru le korbi
+  ##   .i cuxna le pamoi pagbu va'o lo nu no pagbu cu vasru le korbi
+  if DRAWING.isNil or openedAtCaret() or DRAWING.clicked.isNone: return
+  if STACK.len > 0:
+    DRAWING.picked(STACK.pop)
+    return
+  let chosen = DRAWING.clicked.get
+  if chosen.is_word: return
+  let
+    parts = DRAWING.parted(chosen.index)
+    word = caretWord()
+  if parts.len == 0: return
+  var found = parts[0]
+  for part in parts:
+    if word.isSome and word.get in DRAWING.wordsIn(part): found = part
+  DRAWING.picked(found)
 
 
 proc sidled(step: int) =
@@ -6563,6 +6713,9 @@ proc chosenIn(node: JsObject) =
   if target.hasAttribute("data-w"):
     DRAWING.picked(Key(is_word: true, index: target.attributeInt("data-w")))
   else: DRAWING.picked(Key(is_word: false, index: target.attributeInt("data-b")))
+  # le nu cuxna cu basti ro tanxe
+  #   .i se ki'u bo le selci'a cu cpacu le cuxna pe le batke
+  returned(should_show = false)
 
 
 proc tabbed(name: cstring) =
@@ -6630,24 +6783,33 @@ proc flipped(toggle: JsObject) =
 
 
 proc problemNext() =
-  ## cuxna le srera poi lidne le se cuxna .a le pamoi srera
+  ## cuxna le srera poi selkra le se cuxna .a le korbi ku'o .a le pamoi srera
   ##   .i le cuxna cu jarco le karda be le srera gi'e muvdu le valsi fi le se viska
+  ##   .i ji'a le valsi cu se cuxna ne'i le selci'a
+  ##   .i se ki'u bo pa nu ciska cu basti ri to `#1561` toi
   drawnPending()
   if DRAWING.isNil: return
   let found = CURRENT.problems
   if found.len == 0: return
   let
     clicked = DRAWING.clicked
-    at = if clicked.isSome and clicked.get.is_word: clicked.get.index else: -1
+    at = if clicked.isSome and clicked.get.is_word: clicked.get.index
+      else: caretWord().get(0) - 1
   var next = found[0]
   for index in found:
     if index > at:
       next = index
       break
   STACK.setLen 0
+  if IS_TOUCHED:
+    DRAWING.picked(Key(is_word: true, index: next))
+    let host = DRAWING.box.querySelector(cstring("[data-w=\"" & $next & "\"]"))
+    if not host.isNull: host.scrolledIntoView
+    return
+  EDITOR.focusedStill
+  selected(CURRENT.words[next].s, CURRENT.words[next].e)
   DRAWING.picked(Key(is_word: true, index: next))
-  let host = DRAWING.box.querySelector(cstring("[data-w=\"" & $next & "\"]"))
-  if not host.isNull: host.scrolledIntoView
+  caretShown()
 
 
 proc removed(view: View, index: int) =
@@ -6669,6 +6831,19 @@ proc shownInStructure() =
   structured()
   let panel = byId("structure")
   if not panel.isNull: panel.scrolledIntoView
+  returned(should_show = false)
+
+
+proc keptSaid() =
+  ## ralte le ca selci'a gi'e cusku le jalge be ri to `Ctrl+S` toi
+  ##   .i le se cusku cu jalge lo nu tcidu le vreji
+  ##   .i se ki'u bo le papri cu xusra no nu ralte poi na fasnu
+  kept()
+  let text = CURRENT.text
+  if text.trimmed.lengthUnits == 0: return
+  noticed(said(if text in TEXTS_GIVEN: Caption.Given
+    elif KEPT_KEY.toKept.text == text: Caption.Kept
+    else: Caption.Unkept))
 
 
 
@@ -6946,15 +7121,20 @@ proc acted(action: Action) =
   of Action.Structure: byId("show-structure").flipped
   of Action.Labels:
     spoke(if LANGUAGE_SHOWN == Language.English: Language.Lojban else: Language.English)
-  of Action.Wider: widened()
-  of Action.Narrower: narrowed()
-  of Action.Earlier: sidled(-1)
-  of Action.Later: sidled(1)
+  of Action.Wider, Action.Narrower, Action.Earlier, Action.Later:
+    followedNow()
+    if action == Action.Wider: widened()
+    elif action == Action.Narrower: narrowed()
+    else: sidled(if action == Action.Earlier: -1 else: 1)
+    returned()
   of Action.Next: problemNext()
   of Action.Palette: paletted(true)
+  of Action.Find: paletted(byId("palette-back").hidden.to(bool))
+  of Action.Keep: keptSaid()
   of Action.Close:
     STACK.setLen 0
     if not DRAWING.isNil: DRAWING.closed
+    returned()
   of Action.Frames: framesFlipped()
 
 
@@ -6978,12 +7158,14 @@ proc wiredEditorPage() =
   # `aria-keyshortcuts` cu zvati le batke poi ka'e ponse le cuxna pe le skami
   #   .i le dizlo cu jarco le batke pe le skami ro prenu
   for node in DOCUMENT_PAGE.queryAll("[data-shortcut]"):
-    node.textContent = cstring(SHORTCUTS[parseEnum[Action]($node.attributeOf(
-        "data-shortcut"))].shown)
+    node.textContent = parseEnum[Action]($node.attributeOf("data-shortcut")).shownKey
   for node in DOCUMENT_PAGE.queryAll("[data-keys]"):
     let action = parseEnum[Action]($node.attributeOf("data-keys"))
     node.attribute("aria-keyshortcuts", cstring(ariaKeys(action)))
-    node.closest("label,button").attribute("title", cstring(SHORTCUTS[action].shown))
+    node.closest("label,button").attribute("title", action.shownKey)
+  # `macOS` cu pilno `Ctrl+↑` .e `Ctrl+↓`
+  #   .i se ki'u bo le liste be lo batke cu mipri ri ca ti
+  for node in DOCUMENT_PAGE.queryAll(".other"): node.hidden = IS_APPLE
   spoke(toLanguage($storedAt(KEY_LANGUAGE)), false)
 
 
@@ -7018,6 +7200,7 @@ proc wentTo(index: int) =
   DRAWING.picked(Key(is_word: true, index: index))
   let host = DRAWING.box.querySelector(cstring("[data-w=\"" & $index & "\"]"))
   if not host.isNull: host.scrolledIntoView
+  returned()
 
 
 func placement(model: Model, lookups: Lookups, index: int, language: Language):
@@ -7119,6 +7302,7 @@ proc explained() =
   if top >= 0:
     STACK.setLen 0
     DRAWING.picked(Key(is_word: false, index: top))
+    returned()
 
 
 type Command = object  # pa linji poi zukte
@@ -7131,7 +7315,6 @@ type Command = object  # pa linji poi zukte
   act: proc()
 
 
-func shownKey(action: Action): cstring = cstring(SHORTCUTS[action].shown)
   ## le cmene be le batke pe pa se zukte
 
 
@@ -7148,6 +7331,7 @@ proc rowed(list: JsObject, label, state, key: cstring, act: proc()): JsObject =
   ##   .i `key` cu ctuca le batke pe le se zukte .a lo kunti selci'a
   result = spanned("div", "row")
   result.attribute("role", "option")
+  result.attribute("tabindex", "-1")
   result.attribute("id", cstring("palette-row-" & $ROWS.len))
   result.append spanned("span", "", label).voiced
   result.append spanned("span", "k", state).voiced
@@ -7412,15 +7596,13 @@ proc offered() =
 
 proc paletted(is_shown: bool) =
   ## jarco ja mipri le liste be lo se zukte
-  ##   .i lo nu mipri cu punji le cuxna ne'i le stuzi be lo nu ciska
-  ##   .i ku'i pa nu pencu cu cuxna no stuzi be lo nu ciska
-  ##   .i ki'u bo pa fonxa cu mipri xadba le se viska ca lo nu pa stuzi be lo nu ciska cu se cuxna
+  ##   .i lo nu mipri cu xruti le cuxna pe le batke le selci'a to `returned` toi
   let back = byId("palette-back")
   if back.isNull or back.hidden.to(bool) != is_shown: return
   back.hidden = not is_shown
   IS_SOUGHT = false
   if not is_shown:
-    if not IS_TOUCHED: byId("editor").focused
+    returned()
     return
   let input = byId("palette-input")
   quieted(false)
@@ -7429,6 +7611,71 @@ proc paletted(is_shown: bool) =
   offered()
   listed("")
   if IS_TOUCHED: byId("palette").focused else: input.focused
+
+
+const ITEMS_MENU = cstring("button, .menu input, summary, a, [role=option]")
+  ## ro dacti poi pa batke cu ka'e klama ke'a ne'i le liste be lo se zukte
+
+proc shownIn(node: JsObject, selector: cstring): seq[JsObject] {.importjs:
+  "Array.from(#.querySelectorAll(#)).filter(function(n) { var h = n.closest('label') || n; " &
+  "var r = h.getBoundingClientRect(); return r.width > 1 && r.height > 1 && " &
+  "(!h.checkVisibility || h.checkVisibility()); })".}
+  ## ro dacti ne'i `node` poi mapti `selector` gi'e se viska ta'i le porsi be le papri
+
+
+proc walked(event: JsObject) =
+  ## cadzu le liste be lo se zukte ta'i lo batke to `#1561` toi
+  ##   .i va'o lo kunti se sisku `←` .e `→` cu klama le lamji dacti
+  ##   .i ji'a `↑` .e `↓` cu klama le jibni dacti be le lamji linji to `cellBeyond` toi
+  ##   .i ro mu'e klama fi le korbi be le liste cu klama le stuzi be lo nu sisku
+  ##   .i `Enter` .e le kunti batke cu zukte
+  ##   .i lo lerfu cu klama le stuzi be lo nu sisku gi'e se ciska ri
+  ##   .i `Tab` cu stali le liste to `aria-modal` toi
+  if event.altKey.to(bool) or event.ctrlKey.to(bool) or event.metaKey.to(bool): return
+  let
+    name = event.key.to(cstring)
+    input = byId("palette-input")
+    items = byId("palette").shownIn(ITEMS_MENU)
+    at = items.find(event.target)
+    is_searched = byId("palette").hasClass("searched")
+  if items.len == 0: return
+
+  # `Tab` cu cliva pa korbi be le liste gi'e klama le drata korbi
+  if name == "Tab":
+    let stops = @[input] & items.filterIt(it.tabIndex.to(int) >= 0)
+    if event.shiftKey.to(bool) and event.target == input: stops[^1].focused
+    elif not event.shiftKey.to(bool) and event.target == stops[^1]: input.focused
+    else: return
+    event.prevented
+    return
+  if is_searched and at < 0: return
+
+  # pa dacti poi ponse le cuxna cu se zukte ta'i lo nu samcu'a
+  #   .i ki'u bo lo samtci cu cupra pa nu samcu'a ca re drata temci
+  if at >= 0 and (name == "Enter" or name == " "):
+    event.prevented
+    if items[at].matchesOn("input"): items[at].flipped else: discard items[at].click()
+    return
+  if at >= 0 and (name.lengthUnits == 1 or name == "Backspace"):
+    input.focused
+    return
+  var goal = -1
+  case $name
+  of "ArrowRight":
+    if at < 0: return
+    goal = if at + 1 < items.len: at + 1 else: -1
+  of "ArrowLeft":
+    if at < 0: return
+    goal = at - 1
+  of "ArrowDown", "ArrowUp":
+    let is_down = name == "ArrowDown"
+    if at < 0: goal = if is_down: 0 else: items.high
+    else:
+      let cells = items.mapIt((let r = it.outer.rect; (r.left.to(float), r.top.to(float))))
+      goal = cells.cellBeyond(at, is_down)
+  else: return
+  event.prevented
+  (if goal < 0: input else: items[goal]).focused
 
 
 proc wiredPalette() =
@@ -7444,17 +7691,32 @@ proc wiredPalette() =
     discard event.stopPropagation()
     if event.target == back: paletted(false))
   back.listened("keydown", Work.Controls, proc(event: JsObject) =
-    if event.key.to(cstring) != "Escape": return
+    if event.key.to(cstring) != "Escape":
+      event.walked
+      return
     event.prevented
     discard event.stopPropagation()
     paletted(false))
+  # `Firefox` cu cupra pa nu samcu'a ca lo nu le kunti batke cu se toldanre
+  back.listened("keyup", Work.Controls, proc(event: JsObject) =
+    if event.key.to(cstring) == " " and event.target != byId("palette-input"): event.prevented)
   let input = byId("palette-input")
   input.listened("input", Work.Controls, proc(event: JsObject) = sought())
   input.listened("keydown", Work.Controls, proc(event: JsObject) =
-    let name = event.key.to(cstring)
+    # le remoi `/` cu ciska ri ne'i le selci'a ki'u lo nu le pamoi cu kalri le liste
+    let
+      name = event.key.to(cstring)
+      is_blank = input.value.to(cstring).lengthUnits == 0
     # `Enter` .e `↓` cu zukte pa linji pe le se sisku poi ca se ciska
     if name in [cstring("ArrowDown"), "ArrowUp", "Enter", "Tab"]: soughtNow()
-    if name == "ArrowDown" and ROWS.len > 0: moved((AT + 1) mod ROWS.len)
+    if name == "/" and is_blank:
+      paletted(false)
+      let chosen = selectionOffsets()
+      if chosen.isSome:
+        edited(min(chosen.get[0], chosen.get[1]), max(chosen.get[0], chosen.get[1]), "/",
+            "insertText", chosen)
+    elif is_blank: return
+    elif name == "ArrowDown" and ROWS.len > 0: moved((AT + 1) mod ROWS.len)
     elif name == "ArrowUp" and ROWS.len > 0: moved((max(AT, 0) + ROWS.len - 1) mod ROWS.len)
     elif name == "Enter": ran(AT)
     else: return
@@ -7536,7 +7798,9 @@ proc wiredEditor() =
     if not is_part and not event.metaKey.to(bool) and name in [cstring("ArrowLeft"),
         "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]:
       if moved(event): event.prevented
+      if not event.shiftKey.to(bool): followedLater()
       return
+    if name == "PageUp" or name == "PageDown": followedLater()
     if not (event.ctrlKey.to(bool) or event.metaKey.to(bool)) or event.altKey.to(bool): return
     if name == "z" or name == "Z":
       event.prevented
@@ -7601,6 +7865,8 @@ proc wiredEditor() =
     DOCUMENT_PAGE.listened(name, Work.Typing, proc(event: JsObject) =
       quieted(false)
       wordClosed())
+  DOCUMENT_PAGE.listened("pointerdown", Work.Controls, proc(event: JsObject) =
+    IS_TOUCHED = event.isTouch)
   DOCUMENT_PAGE.listened("pointermove", Work.Pointing, proc(event: JsObject) =
     if not event.isTouch: discard event.tracked)
   for bar in DOCUMENT_PAGE.queryAll(".bar"):
@@ -7627,11 +7893,11 @@ proc wiredEditor() =
         event.target.closest(".lesson, .bar, .structure, .palette-back").isNull:
       DRAWING.closed)
   DOCUMENT_PAGE.listened("keydown", Work.Controls, proc(event: JsObject) =
-    if event.key.to(cstring) == "Escape" and not DRAWING.isNil:
-      STACK.setLen 0
-      DRAWING.closed
-      return
     if event.isComposing.to(bool): return
+    IS_TOUCHED = false
+    if event.key.to(cstring) == "Escape":
+      acted(Action.Close)
+      return
     # le batke po'u `/` cu kalri le liste be lo se zukte
     #   .i le lerfu poi le batke cu cupra ke'a cu se cipra
     #   .i le stuzi be le batke na se cipra
@@ -7639,7 +7905,6 @@ proc wiredEditor() =
     if event.key.to(cstring) == "/" and not (event.altKey.to(bool) or event.ctrlKey.to(bool) or
         event.metaKey.to(bool)) and byId("palette-back").hidden.to(bool):
       event.prevented
-      IS_TOUCHED = false
       acted(Action.Palette)
       return
     # le papri cu rivbi lo nu danre `Alt+←` .a `Alt+→` va'o lo nu pa pagbu cu se cuxna
@@ -7650,14 +7915,29 @@ proc wiredEditor() =
     let
       code = $event.code.to(cstring)
       is_chosen = not DRAWING.isNil and DRAWING.clicked.isSome
+      is_open = not byId("palette-back").hidden.to(bool)
+      is_control = (if IS_APPLE: event.metaKey else: event.ctrlKey).to(bool)
+      is_meta = (if IS_APPLE: event.ctrlKey else: event.metaKey).to(bool)
     for action in Action:
       if action in {Action.Close, Action.Palette}: continue
       if action in {Action.Earlier, Action.Later} and not is_chosen: continue
-      if action.isShortcut(code, event.altKey.to(bool), event.ctrlKey.to(bool),
-          event.metaKey.to(bool)):
-        event.prevented
-        acted(action)
-        return)
+      if not action.isShortcut(code, event.altKey.to(bool), is_control, is_meta): continue
+      event.prevented
+      # le liste cu mipri le karda
+      #   .i se ki'u bo lo batke poi cuxna pa pagbu cu zukte no da ca ti
+      if is_open and action in {Action.Wider .. Action.Next}: return
+      acted(action)
+      # pa dacti poi se mipri cu cirko le cuxna pe le batke
+      if not is_open and DOCUMENT_PAGE.activeElement.isLost: returned(should_show = false)
+      return
+    # pa lerfu cu se ciska ne'i le selci'a va'o lo nu no stuzi be lo nu ciska cu ponse le cuxna
+    #   .i le papri na rivbi le nu danre
+    #   .i se ki'u bo le samtci cu ciska le lerfu
+    if is_open or is_control or is_meta or event.altKey.to(bool) or
+        event.key.to(cstring).lengthUnits != 1: return
+    let node = DOCUMENT_PAGE.activeElement
+    if node == EDITOR or (event.key.to(cstring) == " " and not node.isLost): return
+    returned(should_show = false))
 
 
 proc wiredControls() =
@@ -7822,6 +8102,8 @@ proc wiredPage*() =
   let held = keptAll()
   if held.len == 0:
     drawn(cstring(SAMPLES[0][1]).toModel(true, IS_STRUCTURE), none((int, int, bool)))
+    EDITOR.focusedStill
+    selected(0, 0)
     return
   # le gunka cu tcidu le se ciska be le prenu ki'u lo nu ri ka'e barda
   #   .i pa prenu poi pu ciska cu nitcu no nu ctuca le pamoi nu samcu'a

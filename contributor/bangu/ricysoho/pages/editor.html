@@ -329,6 +329,7 @@ button.count:hover { text-decoration: underline; }
 .side .card.problem .actions button { padding: 8px 14px; font-size: 14px; }
 .side .card .actions .danger { border-color: var(--fail); background: var(--fail);
   color: var(--on-fail); }
+.side .card .actions .danger kbd { border-color: currentColor; background: none; color: inherit; }
 .side .card .actions .danger:hover { border-color: var(--fail); filter: brightness(1.08); }
 .side .card .raw { margin: 0; font: 11.5px/1.6 var(--mono); color: var(--muted);
   overflow-wrap: anywhere; }
@@ -414,7 +415,10 @@ button.count:hover { text-decoration: underline; }
   background: transparent; color: var(--ink); font: 18px var(--sans); }
 .palette kbd, .palette .k { padding: 0; border: 0; background: none; font: 12px/1.32 var(--mono);
   color: var(--muted); white-space: nowrap; }
+.menu .chip kbd { margin-left: 8px; }
+.menu .chips > kbd { align-self: center; margin-left: 4px; }
 .palette-list { display: flex; flex-direction: column; padding: 6px 6px 8px; }
+.palette-list .row:focus-visible { outline-offset: -2px; }
 .palette .grp { padding: 10px 10px 4px; font-size: 11.5px; font-weight: 600; line-height: normal;
   letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .palette .row { display: flex; flex-shrink: 0; justify-content: space-between; align-items: center;
@@ -523,8 +527,9 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
   white-space: nowrap; }
 /* lo skami poi lo degji cu jitro ke'a cu ponse no batke
      .i se ki'u bo le liste cu cusku no cmene be lo batke va'o ti */
-@media (hover: none) {
-  .find kbd, .find-row kbd, .palette-list kbd, .palette-list .k { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .find kbd, .find-row kbd, .menu kbd, .palette-list kbd, .palette-list .k, .start .hint,
+  .side .card kbd { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -635,27 +640,29 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
           <span class="label" id="show" data-caption="Show">Show</span>
           <div class="chips" role="group" aria-labelledby="show">
             <label class="chip"><input type="checkbox" id="show-bars" data-keys="Bars" checked>
-              <span data-caption="Bars">Bars</span></label>
+              <span data-caption="Bars">Bars</span><kbd data-shortcut="Bars"></kbd></label>
             <label class="chip"><input type="checkbox" id="show-english" data-keys="Glosses">
-              <span data-caption="Glosses">Glosses</span></label>
+              <span data-caption="Glosses">Glosses</span><kbd data-shortcut="Glosses"></kbd></label>
             <label class="chip"><input type="checkbox" id="show-gloss" data-keys="Classes">
-              <span data-caption="Classes">Classes</span></label>
+              <span data-caption="Classes">Classes</span><kbd data-shortcut="Classes"></kbd></label>
             <label class="chip"><input type="checkbox" id="show-structure" data-keys="Structure">
-              <span data-caption="Structure">Structure</span></label>
+              <span data-caption="Structure">Structure</span><kbd data-shortcut="Structure"></kbd></label>
           </div>
           <span class="label" id="labels-bar" data-caption="LabelsBar">Bar labels</span>
-          <div class="chips" role="group" aria-labelledby="labels-bar">
+          <div class="chips" role="group" aria-labelledby="labels-bar" data-keyed="Meaning">
             <button type="button" class="chip" data-reading="meaning" data-keys="Meaning"
               aria-pressed="true"><span data-caption="Meaning">Meaning</span></button>
             <button type="button" class="chip" data-reading="role" data-keys="Meaning"
               aria-pressed="false"><span data-caption="Role">Role</span></button>
+            <kbd data-shortcut="Meaning"></kbd>
           </div>
           <span class="label" id="labels" data-caption="Labels">Language</span>
-          <div class="chips" role="group" aria-labelledby="labels">
+          <div class="chips" role="group" aria-labelledby="labels" data-keyed="Labels">
             <button type="button" class="chip" data-language="en" data-keys="Labels"
               aria-pressed="true" lang="en">English</button>
             <button type="button" class="chip" data-language="jbo" data-keys="Labels"
               aria-pressed="false" lang="jbo">la lojban.</button>
+            <kbd data-shortcut="Labels"></kbd>
           </div>
           <span class="label" id="labels-samples" data-caption="Samples">Samples</span>
           <div class="chips" id="samples" role="group" aria-labelledby="labels-samples"></div>
@@ -666,12 +673,18 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
         <details class="about" id="about">
           <summary data-caption="About">Keys, colours and sources</summary>
           <dl>
-            <dt><kbd data-shortcut="Palette"></kbd></dt>
+            <dt><kbd data-shortcut="Palette"></kbd> <kbd data-shortcut="Find"></kbd></dt>
             <dd data-caption="Opens">this menu</dd>
+            <dt><kbd>↑ ↓ ← →</kbd> <kbd>⏎</kbd></dt>
+            <dd data-caption="Walks">move in this menu, and choose</dd>
+            <dt><kbd>//</kbd></dt><dd data-caption="Slash">type the sign itself</dd>
             <dt><kbd data-shortcut="Wider"></kbd> <kbd data-shortcut="Narrower"></kbd></dt>
-            <dd data-caption="HintParts">wider or narrower part</dd>
+            <dd data-caption="HintParts">word at cursor, then wider or narrower part</dd>
             <dt><kbd data-shortcut="Earlier"></kbd> <kbd data-shortcut="Later"></kbd></dt>
             <dd data-caption="HintSides">earlier or later part</dd>
+            <dt class="other"><kbd>Ctrl+↑</kbd> <kbd>Ctrl+↓</kbd></dt>
+            <dd class="other" data-caption="Paragraphs">paragraph before or after</dd>
+            <dt><kbd data-shortcut="Keep"></kbd></dt><dd data-caption="Keeps">keep this text</dd>
             <dt><kbd data-shortcut="Bars"></kbd></dt><dd data-caption="ShowBars">Show bars</dd>
             <dt><kbd data-shortcut="Glosses"></kbd></dt>
             <dd data-caption="ShowGlosses">Show glosses</dd>
