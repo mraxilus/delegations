@@ -17,8 +17,9 @@
 #     Koch of merge in second tree is keyed on same paths (`merge.nim`), so path added to one
 #     key is added to other (Article II.9).
 #   Trap: `rev-parse` prints first path HEAD lacks back as given, then stops. Knoller comes
-#     after audit, then crier, then bouncer, then knower, newest last, each source before its
-#     nimble file, so older branch keeps stable key and no path that exists is dropped from it.
+#     after audit, then crier, then bouncer, then knower, then `koch.nims`, newest last, each
+#     source before its nimble file, so older branch keeps stable key and no path that exists is
+#     dropped from it.
 #   Build writes beside binary, then renames, so no hook runs half-written file. Directory lock
 #   lets one build run while concurrent hook runs binary it finds; lock older than ten minutes
 #   is one that killed build left.
@@ -38,7 +39,8 @@ KEY="$(git -C "$ROOT" rev-parse HEAD:koch.nim HEAD:koch.nim.cfg \
   HEAD:curator/knoller/src HEAD:curator/knoller/knoller.nimble \
   HEAD:curator/crier/src HEAD:curator/crier/crier.nimble \
   HEAD:curator/bouncer/src HEAD:curator/bouncer/bouncer.nimble \
-  HEAD:curator/knower/src HEAD:curator/knower/knower.nimble 2>/dev/null | tr '\n' ' ')"
+  HEAD:curator/knower/src HEAD:curator/knower/knower.nimble HEAD:koch.nims 2>/dev/null |
+  tr '\n' ' ')"
 
 if [ "$1" = start ]; then
   if ! command -v nim >/dev/null 2>&1; then

@@ -116,7 +116,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   TestCited = "cited test"  ## Ask that test claim cites stands.
   HeaderProvenance = "provenance header"  ## Ask that header of record holds its table and fields.
   StampStale = "stale stamp"  ## Ask that rules row of record holds current stamp.
-  PortStale = "stale port"  ## Ask that ported row of record holds stamp of sources it distils.
+  PortMissing = "missing port"
+    ## Ask that change of charter file ports into portable charter, or says nothing ports.
   HeadingsRecord = "record headings"
     ## Ask that record heads sections by subject, each once, as ATX.
   LengthRecord = "record length"  ## Ask that record holds at most `LINES_RECORD` lines.
@@ -190,6 +191,22 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that line `**Subagent:**` of reflection gives tokens and cost.
   Reflection = "reflection"  ## Ask that report of critic takes reflection of its own.
   CheckPush = "push check"  ## Ask that commit pushed is one `koch check` passed.
+  WorkUnchecked = "unchecked work"
+    ## Ask that turn leaves no checkout it wrote with work `koch check` did not pass.
+  ActCoordinator = "coordinator act"
+    ## Ask that coordinator does no act that COORDINATOR.md, What you may do, refuses it.
+  SendCoordinator = "coordinator send"
+    ## Ask that message coordinator sends links its comment, and session names project and issue.
+  GapPoll = "poll gap"  ## Ask that wake of next read lies between 1 min and 2 weeks away.
+  SignoffCoordinator = "coordinator sign-off"
+    ## Ask that coordinator sign-off holds its parts, tables and cells in form (COORDINATOR.md).
+  UpdateLive = "live update"
+    ## Ask that live update of coordinator links session and gives two or three sentences.
+  CardRelayed = "relayed card"
+    ## Ask that card, block or opening of group coordinator relays stands as its source gave it.
+  QuotePost = "post quote"  ## Ask that no post of coordinator quotes Architect in block quote.
+  TimeRuling = "ruling time"  ## Ask that ruling coordinator relays gives its time.
+  PictureViewed = "picture viewed"  ## Ask that picture sent was viewed with Read in session.
   ClaimsWaiting = "claims waiting"
     ## Ask that no row of log of claims waits outside tree while branch that can take it pushes.
 

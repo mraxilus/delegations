@@ -19,8 +19,15 @@
 ##       chain. Piece names selections that draw it in `data-solid` and `data-dashed`.
 ##     It writes each card that then runs links of two sources along one line.
 ##       Eye reads them as one link (Architect, on #1481). Piece names its link in `data-link`.
+##     It writes each card that leaves card clicked before it selected, or that second click
+##       leaves selected. Selection holds one card alone (Architect, on #1544).
 ##     Card stays where reader clicked it, and draws its chain, own links solid (Architect, on
 ##       #1481).
+##   Harness also taps each box of library map with chain, and each control of walker it opens,
+##     at same widths, at height of phone (`tools/drive/layout.ts`).
+##     It writes each box tap leaves outside room above walker, with px it stands outside.
+##     It writes each tap that rings other box than one tapped or named, or that `Escape` leaves.
+##     Each tap keeps its box in view (#1514D10), since mock-up's taps left box under walker.
 ##   Verdict on font faces is not here. Harness writes what each page draws, and font faces it
 ##     ships, into `build/font-faces/written.json`. `koch drive` judges that file
 ##     (`font_stacks.nim` of curator; CONTRIBUTOR.md, Pages and assets). Harness reads control
@@ -46,7 +53,14 @@
 ##     So part of its square stands open. Card marked stacking shows corner whose two pieces each
 ##     run half line past it. So both cover its square. Jogging card draws its corners as layers
 ##     draw them, so it raises jogging alone. Each must raise its fault at each width read.
+##     Card marked adding ticks checkbox out of group of radios, so card selected before it
+##       stays so. Card marked sticking takes no twin, so second click on it keeps it selected.
+##       Every other card takes twin, as Proposals page does (`layers.nim`).
 ##     Card marked none of these takes box `display: none`, as shell sets, and must raise nothing.
+##     Map of control stands below all else, so its foot ends page, and runs walker of
+##       Progress page. Box marked covered stands at foot, so no scroll lifts it over walker.
+##     Box marked astray names other box as cell does, so tap on it rings that box.
+##     Each must raise its fault at each width read. Box marked neither must raise nothing.
 ##     Control's expected findings are never page's failure. Expected finding absent is finding
 ##     instead, since read that misses it is blind. Finding control does not expect is one too.
 ##     Harness reads it for layout alone, so it stays out of `written.json`. It is no page project
@@ -59,12 +73,14 @@
 ##     So control's card `crowded` is `details#crowded.card`. Its box `clipped` is
 ##     `div#clipped.node`, and its card of layers `scrolling` is `label#scrolling.node`. Misnamed
 ##     one reads as blind, so drive holds naming too.
+##     Box of map takes no classes, since selection changes them on each tap: `rect#covered`.
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, json, options, os, sequtils, sets, strutils]
+import std/[algorithm, json, options, os, sequtils, sets, strutils, sugar]
 
 import ../[guard, markdown]
+from ./layers import ID_PICK_NONE, STYLE_UNPICK
 from ./shell import VIEWS
 
 
@@ -91,6 +107,12 @@ type  # Define cards, boxes and cards of layers of control page.
     is_drifting*: bool  ## Tell whether selection shows arrowhead whose point stands off every card.
     is_notching*: bool  ## Tell whether selection shows corner whose square stands open in part.
     is_stacking*: bool  ## Tell whether selection shows corner whose square both its pieces cover.
+    is_adding*: bool  ## Tell whether card ticks box of its own, so card before it stays selected.
+    is_sticking*: bool  ## Tell whether card takes no twin, so second click keeps it selected.
+  WalkControl* = object  ## Define one box of map on control page, which walker walks to on tap.
+    id*: string  ## Name box by id, as harness selects it: `rect#<id>`.
+    is_covered*: bool  ## Tell whether box stands at foot of page, under walker at any scroll.
+    is_astray*: bool  ## Tell whether box names first plain box as cell does, so tap rings that.
 
 
 const  # Name control page, options page harness reads, and narrowest width it reads.
@@ -122,6 +144,17 @@ const  # Name control page, options page harness reads, and narrowest width it r
   TOP_HEADING = 10
     ## Set px under top of cards where heads of control stand: inside first card, over its edge.
   LENGTH_CORNER = 20  ## Set length of each piece of control's notching and stacking cards, in px.
+  HEIGHT_PICK = 36
+    ## Set height of each card of layers of control, in px: past one line and padding of shell.
+    ##   Twin of card takes it as height, and less it as top margin, so it stands over card.
+  TOP_MAP = 6000
+    ## Set how far down control's map stands, in px: past box of scrolling card, so map ends page.
+  HEIGHT_MAP = 400  ## Set height of control's map, in px: under height of view harness walks at.
+  WIDTH_BOX_MAP = 100  ## Set width of each box of control's map, in px: inside narrowest view.
+  HEIGHT_BOX_MAP = 20  ## Set height of each box of control's map, in px.
+  STEP_BOX_MAP = 40  ## Set px from top of one plain box of control's map to next.
+  FOOT_COVERED = 10
+    ## Set px under covered box, to foot of page: under 56 px walker stands over foot.
 
 
 
@@ -155,11 +188,55 @@ func picks*(control: JsonNode): seq[PickControl] =
       is_drifting: pick{"is_drifting"}.getBool,
       is_notching: pick{"is_notching"}.getBool,
       is_stacking: pick{"is_stacking"}.getBool,
+      is_adding: pick{"is_adding"}.getBool,
+      is_sticking: pick{"is_sticking"}.getBool,
     )
 
 
+func walks*(control: JsonNode): seq[WalkControl] =
+  ## Read boxes of map of control fixture, in order written.
+  for walk in control{"walks"}.getElems:
+    result.add WalkControl(
+      id: walk{"id"}.getStr,
+      is_covered: walk{"is_covered"}.getBool,
+      is_astray: walk{"is_astray"}.getBool,
+    )
+
+
+func svgControl(walks: openArray[WalkControl]): string =
+  ## Render control's map: plain boxes down from top, covered ones at foot, all of one chain.
+  ##   Each box of chain lists others by hop, in order written; astray box lists chain of first
+  ##     plain box, and names it as cell does, so walker takes tap on it for that box.
+  let
+    chained = walks.filterIt(not it.is_astray)
+    plain = walks.filterIt(not it.is_astray and not it.is_covered)
+  doAssert plain.len > 0 or not walks.anyIt(it.is_astray),
+    "Astray box of control names first plain box; got `0` plain boxes."
+  var (top, rectangles) = (STEP_BOX_MAP div 4, "")
+  for walk in walks:
+    let
+      at = if walk.is_astray: chained.mapIt(it.id).find(plain[0].id)
+        else: chained.mapIt(it.id).find(walk.id)
+      hops = collect:
+        for other, member in chained:
+          if other != at: member.id & ":" & $(other - at)
+      y = if walk.is_covered: HEIGHT_MAP - FOOT_COVERED - HEIGHT_BOX_MAP else: top
+      named = if walk.is_astray: " data-box=\"" & escapeHtml(plain[0].id) & "\"" else: ""
+    if not walk.is_covered: top += STEP_BOX_MAP
+    rectangles.add "<rect id=\"" & escapeHtml(walk.id) & "\" x=\"10\" y=\"" & $y &
+        "\" width=\"" & $WIDTH_BOX_MAP & "\" height=\"" & $HEIGHT_BOX_MAP & "\" data-hops=\"" &
+        escapeHtml(hops.join(" ")) & "\" data-name=\"" & escapeHtml(walk.id) &
+        "\" data-block=\"Control\"" & named & "/>"
+  "<svg class=\"map\" width=\"" & $(WIDTH_BOX_MAP + 20) & "\" height=\"" & $HEIGHT_MAP &
+      "\" style=\"position: absolute; left: 0; top: " & $TOP_MAP & "px\">" & rectangles & "</svg>"
+
+
 func bodyControl*(
-  cards: openArray[CardControl]; boxes: openArray[BoxControl]; picks: openArray[PickControl]
+  cards: openArray[CardControl];
+  boxes: openArray[BoxControl];
+  picks: openArray[PickControl];
+  walks: openArray[WalkControl] = [];
+  walker = "";
 ): string =
   ## Render control's body: one open card each, of two blocks, second set on first where card is
   ##   crowded. Then boxes of layers, in flow, one stood lower than it holds where box is clipped.
@@ -175,6 +252,13 @@ func bodyControl*(
   ##     Drifting card has headed piece over first card, as shell draws it, point off every edge.
   ##     Notching card has corner of two pieces of one link, vertical half line under horizontal.
   ##     Stacking card has corner of two pieces of one link, each half line past other.
+  ##   Then boxes of cards, as Proposals page holds them: radios of one group, with one that clears.
+  ##     Twin label stands over each card, shown once card is selected, and checks that one.
+  ##     Adding card ticks checkbox of its own, out of group, and takes no twin. It stands last,
+  ##       since harness selects card before each card first, and it would stay selected.
+  ##     Sticking card takes no twin, so second click on it keeps it selected.
+  ##   Then map of boxes walker walks, with `walker`, style and script of Progress page
+  ##     (`htmlWalker`), where control has boxes of map.
   for card in cards:
     let style = if card.is_crowded: " style=\"margin-top: 0 !important\"" else: ""
     result.add "<details class=\"card\" id=\"" & escapeHtml(card.id) & "\" open>" &
@@ -187,6 +271,7 @@ func bodyControl*(
         "relative; " & height & "\"><span class=\"name\"><b>P00</b> Control</span>" &
         "<span class=\"chips\"><span class=\"chip\">needs P00</span></span></div>"
   result.add "</div>"
+  if walks.len > 0: result.add svgControl(walks) & walker
   if picks.len == 0: return
 
   # Draw each card of layers, with piece of its own link, then piece named for no card.
@@ -197,8 +282,14 @@ func bodyControl*(
       (id, picked) = (escapeHtml(pick.id), "body:has(#pick-" & pick.id & ":checked) .layers ")
       own = "<i class=\"segment h\" data-solid=\"" & id & "\""
     result.add "<label class=\"node\" id=\"" & id & "\" for=\"pick-" & id & "\" style=\"" &
-        "position: relative; height: auto\"><span class=\"name\"><b>P00</b> Control</span>" &
-        "</label>" & own & "></i>"
+        "position: relative; height: " & $HEIGHT_PICK & "px\"><span class=\"name\"><b>P00</b> " &
+        "Control</span></label>"
+    if not (pick.is_adding or pick.is_sticking):
+      result.add "<label class=\"node unpick\" for=\"" & ID_PICK_NONE & "\" data-pick=\"" & id &
+          "\" style=\"position: relative; height: " & $HEIGHT_PICK & "px; margin-top: -" &
+          $HEIGHT_PICK & "px\"></label>"
+      rules.add picked & ".unpick[data-pick=\"" & pick.id & "\"]{display:block}"
+    result.add own & "></i>"
     if pick.is_overlapping:
       for at, source in ["first", "second"]:
         result.add own & " data-link=\"" & source & " " & source & "-" & id &
@@ -245,16 +336,20 @@ func bodyControl*(
             "\"]::after{right:0}"  # Outranks head of shell, so head covers end of line.
     if not pick.is_hiding: rules.add picked & "[data-solid~=\"" & pick.id & "\"]{display:block}"
     if pick.is_straying: rules.add picked & "[data-solid~=\"stray\"]{display:block}"
-  result.add "<i class=\"segment h\" data-solid=\"stray\"></i></div><style>" & rules.join("") &
-      "</style>"
+  result.add "<i class=\"segment h\" data-solid=\"stray\"></i></div><style>" & STYLE_UNPICK &
+      rules.join("") & "</style>"
 
   # Stand each box where focus scrolls nothing, but scrolling card's far below its card.
+  #   Every box but adding one is radio of one group, as is box that clears it.
+  result.add "<input type=\"radio\" name=\"pick\" id=\"" & ID_PICK_NONE & "\" hidden>"
   for pick in picks:
-    let style =
-      if pick.is_scrolling: "position: absolute; top: " & $TOP_SCROLLING & "px; opacity: 0"
-      else: "display: none"
-    result.add "<input type=\"checkbox\" id=\"pick-" & escapeHtml(pick.id) & "\" style=\"" &
-        style & "\">"
+    let
+      style =
+        if pick.is_scrolling: "position: absolute; top: " & $TOP_SCROLLING & "px; opacity: 0"
+        else: "display: none"
+      typed = if pick.is_adding: "type=\"checkbox\"" else: "type=\"radio\" name=\"pick\""
+    result.add "<input " & typed & " id=\"pick-" & escapeHtml(pick.id) & "\" style=\"" & style &
+        "\">"
 
 
 func crowdedExpected*(cards: openArray[CardControl]): seq[string] =
@@ -285,6 +380,17 @@ func pickedExpected*(picks: openArray[PickControl]): seq[(string, string)] =
     if pick.is_drifting: result.add (element, "adrift")
     if pick.is_notching: result.add (element, "notched")
     if pick.is_stacking: result.add (element, "stacked")
+    if pick.is_adding: result.add (element, "others")
+    if pick.is_sticking: result.add (element, "stuck")
+
+
+func walkedExpected*(walks: openArray[WalkControl]): seq[(string, string)] =
+  ## List boxes of map control must raise, each as harness names it, with fault it must raise.
+  ##   Fault names count harness writes, as field of `Walked` of `tools/drive/layout.ts`.
+  for walk in walks:
+    let element = "rect#" & walk.id
+    if walk.is_covered: result.add (element, "outside")
+    if walk.is_astray: result.add (element, "wrong")
 
 
 func widthsPicked*(widths: openArray[int]): seq[int] =
@@ -316,20 +422,21 @@ func widthsNarrowest*(shell: string): seq[int] =
 #[ Harness ]#
 
 func argumentsHarness*(
-  written, crowded, clipped, picked, control: string;
+  written, crowded, clipped, picked, walked, control: string;
   widths: openArray[int];
   pages: openArray[string];
   control_font_faces: Option[string];
 ): seq[string] =
   ## List command line of harness: files it writes, then widths it reads at, then pages.
-  ##   Files are `written`, `crowded`, `clipped` and `picked`, in that order.
-  ##   Widths are those it reads boxes at, then those it clicks cards at (`widthsPicked`).
+  ##   Files are `written`, `crowded`, `clipped`, `picked` and `walked`, in that order.
+  ##   Widths are those it reads boxes at, then those it clicks cards and taps map at
+  ##     (`widthsPicked`).
   ##   Each page is for both reads; `control` follows, for layout alone.
   ##   Control page of font faces comes last, for text alone.
   ##   Control page of font faces is one `koch drive` writes and leaves in place. Where none
   ##     exists, `written` holds pages alone, and nothing judges it.
   result = @[
-    written, crowded, clipped, picked, FLAG_WIDTHS, widths.mapIt($it).join(","),
+    written, crowded, clipped, picked, walked, FLAG_WIDTHS, widths.mapIt($it).join(","),
     FLAG_WIDTHS_PICKED, widthsPicked(widths).mapIt($it).join(","),
   ]
   result.add pages
@@ -419,7 +526,7 @@ func checkPicked*(
   ##   Hold control to exactly faults it expects of each card, at each width read.
   ##   Document maps page name to its cards: element, holds, width, then count of each fault.
   ##     Control absent from it raised nothing, so each expected is blind at each width.
-  const faults = [
+  const faults = [  # Word each fault of `FAULTS_PICKED` of `tools/drive/layout.ts`, its twin.
     ("scrolled", "Click on card of layers scrolls page; got `", " px`"),
     ("foreign", "Selected card of layers shows pieces of links outside its chain; got `",
         "` pieces"),
@@ -437,6 +544,9 @@ func checkPicked*(
         "` joints"),
     ("stacked", "Selected card of layers covers square of joint with both its lines; got `",
         "` joints"),
+    ("others", "Click on card of layers leaves card before it selected, or itself not; got `",
+        "` cards"),
+    ("stuck", "Second click on selected card of layers keeps it selected; got `", "` cards"),
   ]
   var seen: HashSet[(string, string, int)]
   for page, entries in picked.pairs:
@@ -460,6 +570,52 @@ func checkPicked*(
       path: path_control,
       message: "Control expects no fault of card of layers, so pick check proves nothing; got " &
           "`0` expected.",
+    )
+  for (element, fault) in expected:
+    for width in widths:
+      if (element, fault, width) in seen: continue
+      result.add Finding(
+        path: path_control,
+        message: element & ": Check is blind at `" & $width & " px`, since control raised no `" &
+            fault & "` there; got none.",
+      )
+
+
+func checkWalked*(
+  walked: JsonNode; expected: openArray[(string, string)]; widths: openArray[int];
+  control, directory: string;
+): seq[Finding] =
+  ## Turn each tap harness found leaving box of map out of view, or on wrong box, into finding.
+  ##   Hold control to exactly faults it expects of each box, at each width read.
+  ##   Document maps page name to its taps: element, tap, width, `outside` in px, and `wrong`.
+  ##     Control absent from it raised nothing, so each expected is blind at each width.
+  const faults = [
+    ("outside", "Tap on walker leaves box of map outside room above walker; got `", " px`"),
+    ("wrong", "Tap on map or walker rings other box than one tapped, or `Escape` leaves it; got `",
+        "` taps"),
+  ]
+  var seen: HashSet[(string, string, int)]
+  for page, entries in walked.pairs:
+    let path = directory / page & ".html"
+    for entry in entries.getElems:
+      let (element, width) = (entry{"element"}.getStr, entry{"width"}.getInt)
+      for (fault, words, unit) in faults:
+        let count = entry{fault}.getInt
+        if count == 0: continue
+        if page == control and (element, fault) in expected:
+          seen.incl (element, fault, width)
+          continue
+        result.add Finding(
+          path: path,
+          message: element & " `" & entry{"tap"}.getStr & "`: " & words & $count & unit &
+              " at `" & $width & " px` wide.",
+        )
+  let path_control = directory / control & ".html"
+  if expected.len == 0:
+    result.add Finding(
+      path: path_control,
+      message: "Control expects no fault of box of map, so walk check proves nothing; got `0` " &
+          "expected.",
     )
   for (element, fault) in expected:
     for width in widths:
