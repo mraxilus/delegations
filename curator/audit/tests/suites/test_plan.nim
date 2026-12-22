@@ -13,7 +13,7 @@ const  #  TODO: Document.
     ##   Order holds since `contributor` sorts before `curator`.
   DIRECTORY_IMPORTING = CURATOR & "/assayer"
     ## Name curator project of fixture that imports knoller, besides driver, by path or as package.
-  DIRECTORY_PROBE = CURATOR & "/probe"  ## Name curator project importing no knoller.
+  DIRECTORY_TEACHER = CURATOR & "/teacher"  ## Name curator project importing no knoller.
   RECORD_PROSE_OWN = "| Field  | Value |\n|--------|-------|\n| Rules  | 0000000000000000 |\n" &
     "\nmi cipra ti\n"
     ## Hold record of project keeping its own prose at merge base.
@@ -272,21 +272,21 @@ suite "Plan":
 
   test "knoller source selects each project importing it by path, as its source reads":
     let
-      directories = [DIRECTORY_IMPORTING, DIRECTORY_AUDIT, DIRECTORY_KNOLLER, DIRECTORY_PROBE]
+      directories = [DIRECTORY_IMPORTING, DIRECTORY_AUDIT, DIRECTORY_KNOLLER, DIRECTORY_TEACHER]
       tree = @[
         entry(DIRECTORY_AUDIT & "/src/plan.nim", "import ../../knoller/src/knoller\n"),
         entry(DIRECTORY_IMPORTING & "/src/assayer/command.nim",
             "import ../../../knoller/src/knoller/[compilers, pins]\n"),
         entry(DIRECTORY_KNOLLER & "/src/knoller.nim", "import ./knoller/[pins]\n"),
-        entry(DIRECTORY_PROBE & "/src/probe.nim", "## import ../../knoller/src/knoller\n"),
+        entry(DIRECTORY_TEACHER & "/src/teacher.nim", "## import ../../knoller/src/knoller\n"),
       ]
       importers = tree.importersByFolder(directories)
-      from_import = @[entry(DIRECTORY_PROBE & "/src/probe.nim",
+      from_import = @[entry(DIRECTORY_TEACHER & "/src/teacher.nim",
           "from ../../knoller/src/knoller import NIM\n")]
     check importers ==
       {FILES_KNOLLER[0]: @[DIRECTORY_IMPORTING, DIRECTORY_AUDIT]}.toTable  # comment, own path none
-    check from_import.importersByFolder([DIRECTORY_PROBE]) ==
-      {FILES_KNOLLER[0]: @[DIRECTORY_PROBE]}.toTable  # `from` too
+    check from_import.importersByFolder([DIRECTORY_TEACHER]) ==
+      {FILES_KNOLLER[0]: @[DIRECTORY_TEACHER]}.toTable  # `from` too
     check projectsTest(directories, [FILES_KNOLLER[0] & "/knoller/pins.nim"], importers) ==
         @[DIRECTORY_IMPORTING, DIRECTORY_AUDIT, DIRECTORY_KNOLLER]  # each importer, and knoller
     check projectsTest(directories, [FILES_KNOLLER[1]], importers) ==

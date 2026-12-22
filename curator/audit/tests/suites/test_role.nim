@@ -49,11 +49,11 @@ suite "Role":
     check checkRole("curator/fix-it", thread, ["curator"]).len == 0
     let wrong = checkRole(
       "curator/fix-it",
-      MARKER & "\n" & CREDIT & "\n**Role:** curator/probe\n",
+      MARKER & "\n" & CREDIT & "\n**Role:** curator/teacher\n",
       ["curator"],
     )
     check wrong.len == 1
-    check wrong[0].brief.endsWith("got `**Role:** curator/probe`" & EXPECT_ROLE)  # line echoed
+    check wrong[0].brief.endsWith("got `**Role:** curator/teacher`" & EXPECT_ROLE)  # line echoed
     check wrong.anyIt(it.rule == "koch.role-line")
 
 
@@ -141,7 +141,7 @@ suite "Role":
     ]:
       check checkRole(branch, "**Role:** " & expected & "\n", [expected]).len == 0
       # Role of some other branch fails opening line and label alike.
-      check checkRole(branch, "**Role:** curator/probe\n", ["curator/probe"]).len == 2
+      check checkRole(branch, "**Role:** curator/teacher\n", ["curator/teacher"]).len == 2
 
 
   test "missing, unfilled and mismatched opening each report once":

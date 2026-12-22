@@ -124,7 +124,7 @@ suite "Notice":
     root.writeInto(
       "contributor/bangu/ricysoho/ricysoho.nimble", "requires \"nim == " & COMMIT & "\"\n"
     )
-    root.writeInto("curator/probe/probe.nimble", "requires \"nim >= 2.4.0\"\n")
+    root.writeInto("curator/teacher/teacher.nimble", "requires \"nim >= 2.4.0\"\n")
     root.writeInto("curator/assayer/assayer.nimble", "requires \"knoller\"\n")
     root.writeInto("curator/audit/tests/fixtures/old/old.nimble", "requires \"nim == 2.2.0\"\n")
     root.writeInto("contributor/bangu/rictadni/other.nimble", "requires \"nim == 1.0.0\"\n")

@@ -75,7 +75,7 @@ suite "Article XI":
       "curator/work", ["test(audit): cover it", "fix(audit): stop it"]
     ).len == 1  # test after fix does not count
     check checkCommits(
-      "curator/work", ["fix(audit): stop it", "test(probe): cover other"]
+      "curator/work", ["fix(audit): stop it", "test(teacher): cover other"]
     ).len == 1  # other project's test does not count
     check checkCommits(
       "curator/work", ["fix(audit): stop other", "fix(audit): stop it", "test(audit): cover it"]

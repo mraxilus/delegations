@@ -424,11 +424,11 @@ suite "Hooks":
     defer: removeDir(scratch)
     root.writeInto(directory_from & "/lojban_tagger.nimble", TEXT_NIMBLE)
     root.writeInto(
-      directory_from & "/atlas.lock", lockWith(TEXT_NIMBLE).replace("\"probe.nimble\"", name_from)
+      directory_from & "/atlas.lock", lockWith(TEXT_NIMBLE).replace("\"teacher.nimble\"", name_from)
     )
     root.writeInto(DIRECTORY_PARSER & "/ricysoho.nimble", TEXT_NIMBLE)
     root.writeInto(
-      stayed, lockWith(TEXT_NIMBLE).replace("\"probe.nimble\"", "\"ricysoho.nimble\"")
+      stayed, lockWith(TEXT_NIMBLE).replace("\"teacher.nimble\"", "\"ricysoho.nimble\"")
     )
     discard root.git("add -A")
     discard root.git("commit -q -m 'build(rictadni): pin'")
@@ -3074,7 +3074,7 @@ suite "Hooks":
     # Case as found: `GUIDE.md`, `How to build on a project`, asked delegate to read whole record.
     #   Record of pga_visualiser holds about 93,000 tokens over 47 sections; task reads few.
     check pathRecord(BRANCH) == "contributor/ronri/pga_benchmark/PROVENANCE.md"
-    check pathRecord("curator/probe/rings") == "curator/probe/PROVENANCE.md"
+    check pathRecord("curator/teacher/rings") == "curator/teacher/PROVENANCE.md"
     check pathRecord("curator/rules") == "curator/audit/PROVENANCE.md"  # checker is root work
     check pathRecord("claude/x").len == 0  # outside grammar
     let
@@ -3100,7 +3100,7 @@ suite "Hooks":
         "4. This file to the end.\n\n## Duties\n\nDo.\n"
       contributor = "# Contributor\n\n" & heading & "\n\n1. Charter.\n\n## List\n\n1. one\n"
     check pathPrompt("curator/rules") == "CURATOR.md"  # curator root
-    check pathPrompt("curator/probe/rings") == "CURATOR.md"  # one curator project
+    check pathPrompt("curator/teacher/rings") == "CURATOR.md"  # one curator project
     check pathPrompt(BRANCH) == "CONTRIBUTOR.md"
     check pathPrompt("claude/x").len == 0  # outside grammar
     let text = contextStart("curator/rules", curator, contributor, "## List", "", @[])
@@ -3198,7 +3198,9 @@ suite "Hooks":
       # Sign off with role string and last part of rest branch, as on work branch.
       let
         signed = SIGNOFF.replace(ROLE & ", branch `gap-list`", line)
-        wrong = SIGNOFF.replace(ROLE & ", branch `gap-list`", "**Role:** curator/probe, branch `x`")
+        wrong = SIGNOFF.replace(
+          ROLE & ", branch `gap-list`", "**Role:** curator/teacher, branch `x`"
+        )
       check not checkSignoff(signed, rest).messages.anyIt(
         "role must be" in it or "last part of branch" in it
       )
