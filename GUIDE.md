@@ -1258,8 +1258,9 @@ document.
 - **Verify by a run.** A claim about behaviour, cost or appearance goes in the file only
   after you ran the code, rendered the output, or read the bytes back.
 - **A claim that somebody else can repeat cites the test that repeats it**, written as
-  ``Verified by `test_foo.nim` ``. The audit resolves that name against your `tests/` directory,
-  and fails where it does not exist. It checks only that the file exists. Whether that test
+  ``Verified by `test_foo.nim` ``. The audit resolves each name of the list in your `tests/` or in
+  their `suites/`, and fails where it does not exist. A test of another project takes its path from
+  the root. The audit checks only that the file exists. Whether that test
   makes the claim beside it is read, and never checked.
 - **A claim verified in any other way names the tool and the date.** Write "Verified by hand
   in Firefox 141, 2026-09-06" rather than "verified". Nobody can run that again from a
