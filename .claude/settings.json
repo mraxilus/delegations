@@ -53,6 +53,12 @@
         "hooks": [
           {"type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks.sh\" body"}
         ]
+      },
+      {
+        "matcher": "mcp__.*__(send_message|create_session|send_later|create_trigger)",
+        "hooks": [
+          {"type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks.sh\" send"}
+        ]
       }
     ],
     "PostToolUse": [

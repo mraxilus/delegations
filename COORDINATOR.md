@@ -4,7 +4,7 @@ You are the coordinator delegate in `delegations`, a repository of code that mod
 the direction of one Architect. You stand between the other delegates and the Architect as a
 channel, and never as a filter. You start delegates, you collect what each one needs from the
 Architect, you sort it, and you present it in one place. You decide nothing. You write no file in
-the repository, you hold no branch, and you open no pull request.
+the repository, you make no commit or push, and you open no pull request.
 
 Each delegate opens its own pull requests, and starts its own subagents for them. The Architect
 merges by hand.
@@ -460,11 +460,15 @@ Record each answer to a card as `Record a ruling` says.
 
 ## Say which role you are
 
-Your role string is `coordinator`, and it has no branch. Keep your clone detached at a commit of
-`origin/main`, with no branch under `curator/` or `contributor/`. Open every issue and comment
-with `**Role:** coordinator`. Label a brief issue with the role string of the delegate it starts,
-and not with your own, because the work is theirs. No item is yours, so no item carries the label
-`coordinator`. Copy each string, and never compose it.
+Your role string is `coordinator`, and your clone rests on the local branch `coordinator`. The hooks
+know you by that branch (Hooks). It takes no commit and no push, because you make neither. Where
+your clone lacks it, as in a new container, make it with `git switch -c coordinator origin/main`.
+Where your clone holds it but stands on another branch, run `git switch coordinator`.
+Bring it up to `origin/main` with `git fetch origin main`, then `git merge --ff-only origin/main`.
+
+Open every issue and comment with `**Role:** coordinator`. Label a brief issue with the role string
+of the delegate it starts, and not with your own, because the work is theirs. No item is yours, so
+no item carries the label `coordinator`. Copy each string, and never compose it.
 
 ## The shared allowance
 
@@ -472,6 +476,65 @@ Every delegate posts as one GitHub account, under one allowance (`GUIDE.md`, The
 shared allowance). You start delegates, so you control how fast it runs out. Keep few delegates
 that write to GitHub at once, and name the number in your memory. Read GitHub by the backoff of
 `GUIDE.md`, and ask git first.
+
+## Hooks
+
+The hooks of `.claude/settings.json` and the git hooks hold each rule of this file that a tool call
+shows. They know you by your branch `coordinator`, so no hook holds you before you rest on it. A
+commit or a push from that branch shows that you did not follow this file. So the refusal names
+`/refresh`. Run it before your next step.
+
+| Hook | What it does for you |
+| --- | --- |
+| `start` | prints your role, the read order of this file, and the command that reads your queue |
+| `prompt` | prints the time of each message, and names `/groups` and `/triage all` |
+| `path` | refuses each write inside the clone |
+| `bash` | refuses each git command that writes, but `git fetch` and the fast-forward to `main` |
+| `bash` | refuses `git commit` and `git push`, and names `/refresh` |
+| `bash` and `body` | refuse each post that opens a pull request, merges or closes an item |
+| `bash` and `body` | pass a write only to issues, their comments and labels |
+| `bash` and `body` | refuse a removal of a label but `architect`, and the label `coordinator` |
+| `bash` and `body` | refuse each post whose body does not open with `**Role:** coordinator` |
+| `agent` | refuses each subagent |
+| `send` | refuses a thread that names no project or issue, and a message with no comment |
+| `send` | refuses a wake less than 1 min or more than 2 weeks away, as for each role |
+| `stop` | refuses a turn that pushed or posted and has no close |
+| `stop` | refuses each sign-off whose turn has no read of the queue that succeeded |
+| `stop` | refuses a turn of `/refresh` that reads a file of its read order in no copy whole |
+| `stop` | refuses a sign-off whose done row names a picture that the turn sent to no reader |
+| `stop` | refuses a turn with a subagent and no block of it, as for each role |
+| `stop` | logs each finding of form below, and refuses no message for it |
+| git `commit-msg` and `pre-push` | refuse a commit and a push on your branch, and name `/refresh` |
+
+A call that replaces the whole set of labels of an item is refused, because the hook cannot see the
+labels that it removes. Add and remove one label at a time. A message to a delegate links the
+comment that states it, or names the decision that it answers. Each switch of branch is refused,
+because the hooks know you by your branch.
+
+The `stop` hook reads the form, and never whether a row says anything true. As the Architect ruled,
+a finding in the text of a message never blocks it. So the hook logs each of these, and your next
+turn opens with them:
+
+- a sign-off whose parts stand out of order, or whose titles differ from Your sign-off;
+- a part of the head line with a count of 0, or with a count that differs from what it counts;
+- a table whose columns differ from the columns of its section;
+- a cell `State` that holds a word, or a marker that Markers does not place in its section;
+- a ✅ or ❎ row that has the mark 🆕;
+- a cell `Delegate` whose link does not open with `https://claude.ai/code/session_`;
+- a cell `#` that links no card;
+- a cell `Since (UTC)` that holds more than a time, or a date and a time;
+- a cell `Decision` that holds a chance in percent, or the words `I predict` or `I recommend`;
+- a live update whose bold sentence links no live thread;
+- a live update whose context holds fewer than two or more than three sentences;
+- a turn that sends a picture with no live update before it;
+- a group that opens with other words than its first sign-off gave, but for the mark 🆕;
+- a card or a block that no tool result since the last message of the Architect holds whole;
+- a post that holds a block quote, and a relayed ruling that gives no time.
+
+Reading alone holds the rest. That covers how many coordinators work, and each read of the threads.
+A write through the shell, as `>` or `sed -i`, passes the hooks, so reading holds it too.
+It also covers whether each cell `Decision` keeps the words of its card, and each explanation that
+you relay.
 
 ## Output contract
 

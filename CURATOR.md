@@ -427,8 +427,8 @@ commit.
 `CONTRIBUTOR.md`, Say which role you are, binds you, and `GLOSSARY.md`, Role, holds the set
 of role strings. Your role is `curator` for the rules, the checks, the merge process and the
 root files. It is `curator/<project>` on a branch of one curator project. A finding carries
-the label of the project that it is about. The coordinator speaks as `coordinator`, which no
-branch names.
+the label of the project that it is about. The coordinator speaks as `coordinator`, which is
+also the name of the branch where it rests.
 
 To comment on a contributor's pull request, to give context or to answer a question, is a
 welcome second channel. It is not where a process request lives. A pull request closes and
@@ -461,9 +461,9 @@ place, under Settings:
   so otherwise the gate binds everyone except the one person who merges.
 - Require no approvals. GitHub refuses an approval from whoever opened the pull request, and
   the Architect opens every one, so a single required approval stops every merge.
-- Under Settings, General, allow the merge commit alone. A squash collapses the `test` before
-  `fix` ladder into one subject, which is the evidence `check-commits` exists to create.
-- Under Settings, General, delete the head branch after a merge.
+- Under Settings, General, allow the merge commit alone, and delete the head branch after a
+  merge. A squash collapses the `test` before `fix` ladder into one subject, which is the evidence
+  `check-commits` exists to create.
 
 The ledger reads the rulesets of `main` and of every branch daily and reports drift from this
 list. The token of a run reads the rules. The secret `TOKEN_DELEGATE` reads the bypass actors and
@@ -488,7 +488,7 @@ merged with `main`, as the runner does.
 ## Checks reference
 
 `koch.nim` at the root is the entry point of every check. Run it as `nim r koch <verb>`, or
-build it once with `nim c koch` and then run `./koch <verb>`. `./koch` alone lists every
+build it once with `nim c koch`, then run `./koch <verb>`. `./koch` alone lists every
 verb and option with its effect. Every check is a module
 under `curator/audit/src/`, tested under `curator/audit/tests/`. Koch holds the dispatch
 alone. No check exempts an article of the constitution, so each edit of an article re-stamps
@@ -498,7 +498,7 @@ every record (duty 1).
 |------|-------|------|
 | `check` | merged `origin/main` | every `check-` verb but `check-role`, then `test` and `drive` |
 | `check-files` | git's view | every static check `auditTree` runs; `Pruned` rows against the log |
-| `check-types` | projects with `package.json` and lock | `npm ci`, then that project's `types` |
+| `check-types` | projects with `package.json` and lock | `npm ci`, then its `types` |
 | `check-scope` | changed paths | branch grammar; project paths inside scope |
 | `check-commits` | commits since base | subject, scope; test then fix; body; record apart; merges |
 | `check-drift` | charter, stamp code base changed | each changed section of charter, and its diff |
@@ -508,7 +508,7 @@ every record (duty 1).
 | `figures` | each log of claims of the tree | prints figures by marker, then by the fields named |
 | `roll` | the log of claims of the branch | rolls each row that can change no more into its prior |
 | `hook` | one hook event, named as argument, on stdin | answers in that event's protocol |
-| `test` | changed projects, or one | fetch dependencies, then testament, on that project's pin |
+| `test` | changed projects, or one | fetch dependencies, then testament, on its pin |
 | `drive` | changed projects with a `drive` verb | fetch dependencies, the verb, judge font faces |
 | `head` | projects with a `head` verb, or one | fetch dependencies, then the verb, on its pin |
 | `releases` | Nim pins, and nim-lang.org | later releases; exit 1 on finding, 2 on failure |
