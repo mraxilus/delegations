@@ -584,6 +584,8 @@ const  #  TODO: Document.
     "pictures", "png", "screenshot", "screenshots", "shot", "shots", "snapshot", "snapshots",
   ]
     ## List words naming picture in row, lowercase; `render` stays out, as it names act of page too.
+  ENDINGS_PICTURE = [".gif", ".jpeg", ".jpg", ".png", ".svg", ".webp"]
+    ## List endings of file that is picture, lowercase.
   NEGATIONS = ["never", "neither", "no", "none", "nor", "not", "without"]
     ## List words that deny word for picture: each one after them in clause, and one just
     ##   before them.
@@ -3300,9 +3302,11 @@ func checkPicturesViewed*(turn: Turn): seq[Finding] =
   ## Report picture sent in turn that no call of Read of session viewed (`#1525D15 a`).
   ##   Each delegate views picture so before it sends it (GUIDE.md, Output contract).
   ##   Relative path matches read whose path closes with it.
+  ##   File of other ending is no picture (`ENDINGS_PICTURE`), as file of code sent on request.
   for call in turn.calls:
     if call.name notin TOOLS_FILE or call.is_failed: continue
     for file in call.files:
+      if file.splitFile.ext.toLowerAscii notin ENDINGS_PICTURE: continue
       let path = file.normalizedPath
       if turn.paths_read.anyIt(it == path or it.endsWith("/" & path)): continue
       result.add finding(
