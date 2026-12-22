@@ -74,11 +74,12 @@ type  # lo klesi pe lo cmene .e lo batke
 
   Caption* {.pure.} = enum  ## pa cmene pe le papri
     Title  ## le cmene be le papri
-    Views  ## le cmene be le liste be ro papri
-    Lede  ## le selci'a poi cusku le se zukte pe le papri
+    Menu  ## le batke poi kalri le liste be lo se zukte
     Text  ## le cmene be le stuzi be lo nu ciska
     Typed  ## le cmene be le tanxe poi le prenu cu ciska ne'i ke'a
+    Blank  ## le selci'a poi le kunti tanxe cu jarco ke'a
     Samples  ## le cmene be lo mupli
+    Texts  ## le cmene be ro se ciska be le prenu
     Show  ## le cmene be lo batke poi jarco lo pagbu be le pixra
     Meaning  ## cmene le batke poi jarco lo smuni be ro linji
     Role  ## cmene le batke poi jarco le klesi be ro linji
@@ -99,14 +100,9 @@ type  # lo klesi pe lo cmene .e lo batke
     Later  ## cmene le batke poi cuxna le pagbu poi bavla'i le se cuxna
     Close  ## le batke poi ganlo le ctuca
     Lesson  ## le cmene be le stuzi be le ctuca
-    Colours  ## le cmene be le stuzi be lo skari
-    Words  ## le cmene be lo skari be lo valsi
     Entry  ## le cmene be le smuni pe le liste
-    HintWord  ## le selci'a pe le dizlo poi cusku lo nu samcu'a pa valsi
-    HintBar  ## le selci'a pe le dizlo poi cusku lo nu samcu'a pa linji
-    HintParts
-      ## cusku bu'u le dizlo le batke pe lo barda .a lo cmalu .a lo prula'i .a lo bavla'i pagbu
-    HintShow  ## le selci'a pe le dizlo poi cusku le batke pe lo pagbu be le pixra
+    HintParts  ## cusku le batke pe lo barda .a lo cmalu pagbu
+    HintSides  ## cusku le batke pe lo prula'i .a lo bavla'i pagbu
     Structure  ## le batke poi jarco le tricu
     Boxes  ## le cmene be le tanxe be le tricu
     Tree  ## le cmene be le pixra be le tricu to `draw.nim` toi
@@ -116,7 +112,6 @@ type  # lo klesi pe lo cmene .e lo batke
     NextProblem  ## le batke poi cuxna le bavla'i srera
     Waited  ## le cmene be le se denpa be le gerna ne'i le karda be pa srera
     ShowStructure  ## le batke poi jarco le srera ne'i le tricu
-    PaletteOpen  ## le batke poi kalri le liste be lo se zukte
     Palette  ## le cmene be le liste be lo se zukte
     Search  ## le cmene be le stuzi be lo nu sisku
     WordGroup  ## le cmene be le girzu be lo valsi poi se sisku
@@ -125,6 +120,7 @@ type  # lo klesi pe lo cmene .e lo batke
     ShowGlosses  ## le se zukte poi jarco ja mipri lo glico valsi
     ShowClasses  ## le se zukte poi jarco ja mipri lo selma'o
     ShowSentence  ## le se zukte poi jarco ja mipri le tricu
+    NewText  ## le se zukte poi kunti le tanxe
     OnlyNew  ## le se zukte poi jarco lo glico valsi be lo valsi poi le prenu na pu kalri po'o
     Explain  ## le se zukte poi ctuca le jufra
     GoNext  ## le se zukte poi cuxna le bavla'i srera
@@ -134,12 +130,10 @@ type  # lo klesi pe lo cmene .e lo batke
     Off  ## le cmene be pa batke poi mipri
     OpenCard  ## le se zukte pe le linji be pa valsi
     GoTo  ## le se zukte pe pa linji be pa stuzi ne'i le se ciska
-    Move  ## le dizlo pe lo batke pe lo nu muvdu
-    Run  ## le dizlo pe le batke pe lo nu zukte
-    Shut  ## le dizlo pe le batke pe lo nu ganlo
-    Opens  ## le dizlo pe le batke poi kalri le liste be lo se zukte
-    HintPalette  ## le selci'a pe le dizlo pe le liste be lo se zukte
+    Opens  ## cusku le batke poi kalri le liste be lo se zukte
+    About  ## le cmene be ro batke .e ro skari .e ro krasi
     Copied  ## le selci'a poi cusku lo nu fukpi
+    Unkept  ## le selci'a poi cusku lo nu le samtci na ralte le se ciska
     Addressee
       ## le cmene be le linji be pa sumti poi lidne pa valsi be `COI` .a `DOI`
       ##   .i le sumti cu cmene le se tavla to `CLL 6.64` .e `CLL 6.69` toi
@@ -194,13 +188,13 @@ type  # lo klesi pe lo cmene .e lo batke
 const  # ro cmene .e ro batke
   CAPTIONS*: array[Caption, array[Language, string]] = [
     ["Lojban editor", "ciska bau la lojban."],
-    ["Pages", "lo papri"],
-    ["Write Lojban in the box. The parser reads it as you type, and each word and bar can " &
-      "tell you what it does here.", "ko ciska lo jboselci'a ne'i le tanxe .i le genturfa'i " &
-      "cu tcidu ri ca lo nu do ciska"],
+    ["Menu", "cuxna"],
     ["Text", "le se ciska"],
     ["Lojban text", "lo jboselci'a"],
+    ["Type Lojban, or open the menu for a sample.",
+      "ko ciska lo jboselci'a gi'a kalri le liste be lo mupli"],
     ["Samples", "mupli"],
+    ["Your texts", "lo se ciska be do"],
     ["Show", "viska"],
     ["Meaning", "smuni"],
     ["Role", "klesi"],
@@ -208,7 +202,7 @@ const  # ro cmene .e ro batke
     ["Bars", "linji"],
     ["Glosses", "glico valsi"],
     ["Classes", "selma'o"],
-    ["Labels", "cmene"],
+    ["Language", "bangu"],
     ["Click a word or a bar to see what it means here.", "ko cuxna pa valsi .a pa linji"],
     ["Here, in this sentence", "ne'i le vi bridi"],
     ["not said", "na se cusku"],
@@ -221,15 +215,9 @@ const  # ro cmene .e ro batke
     ["Later part", "bavla'i pagbu"],
     ["Close", "ganlo"],
     ["Lesson", "le ctuca"],
-    ["Colours", "lo skari"],
-    ["Words", "valsi"],
     ["Dictionary entry", "le smuni pe le liste"],
-    ["Click a word: the bars that hold it light up and name themselves",
-      "ko samcu'a pa valsi .i ro linji poi vasru ke'a cu carmi gi'e cusku le cmene"],
-    ["Click a bar: that part and its pieces", "ko samcu'a pa linji .i le pagbu .e ro pagbu be ri"],
-    ["wider, narrower, earlier or later part",
-      "lo barda .a lo cmalu .a lo prula'i .a lo bavla'i pagbu"],
-    ["show or hide", "jarco ja mipri"],
+    ["wider or narrower part", "lo barda .a lo cmalu pagbu"],
+    ["earlier or later part", "lo prula'i .a lo bavla'i pagbu"],
     ["Structure", "tricu"],
     ["Boxes", "tanxe"],
     ["Tree", "pixra be le tricu"],
@@ -242,7 +230,6 @@ const  # ro cmene .e ro batke
     ["Next problem", "le bavla'i srera"],
     ["The parser waited for", "le gerna cu denpa"],
     ["Show in structure", "jarco fi le tricu"],
-    ["Open the command palette, key /", "kalri le liste be lo se zukte"],
     ["Command palette", "le liste be lo se zukte"],
     ["Search words and commands", "sisku lo valsi .e lo se zukte"],
     ["Word", "valsi"],
@@ -251,6 +238,7 @@ const  # ro cmene .e ro batke
     ["Glosses under each word", "lo glico valsi ni'a ro valsi"],
     ["Word classes", "lo selma'o be ro valsi"],
     ["Structure of this sentence", "le tricu be le vi jufra"],
+    ["New text", "cnino selci'a"],
     ["Gloss only the words I have not opened",
       "lo glico valsi be lo valsi poi mi na pu kalri le karda be ke'a"],
     ["Explain this sentence", "skicu le vi jufra"],
@@ -261,12 +249,10 @@ const  # ro cmene .e ro batke
     ["off", "mipri"],
     ["open card", "kalri le karda"],
     ["go to", "klama"],
-    ["move", "muvdu"],
-    ["open", "zukte"],
-    ["close", "ganlo"],
-    ["opens this palette", "kalri le vi liste"],
-    ["commands and look-up", "se zukte .e lo nu sisku"],
+    ["this menu", "le vi liste"],
+    ["Keys, colours and sources", "lo batke .e lo skari .e lo krasi"],
     ["Copied", "se fukpi"],
+    ["This browser keeps no text", "le samtci na ralte le se ciska"],
     ["addressee", "le se tavla"],
     ["Frame times", "lo temci be lo pixra"],
     ["frames under", "lo pixra poi cmalu"],
