@@ -10,6 +10,6 @@ glossary](../../../GLOSSARY.md) names under Standards. It selected no standard o
 
 ## Language
 
-The glossary of the project `ricyso'o` defines the words of lojban that this project uses, such
-as gismu, cmavo and brivla. No term of this project is agreed yet, and each one waits for the
+The glossary of the project `ricyso'o` defines the words of lojban that this project uses, such as
+gismu, cmavo and brivla. No term of this project is agreed yet, and each one waits for the
 Architect to select it.
