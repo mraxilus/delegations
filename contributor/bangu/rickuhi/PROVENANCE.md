@@ -130,43 +130,62 @@ can follow from the same list.
 
 Rejected: a fixed rule that picks. A probe damaged sentences at random, and asked two rules for the
 original. The first rule keeps each word. It was right on 60% of the lost words, and on none of the
-extra or wrong ones. The second takes the likeliest change, and was right on 3% of the lost words
-and on 76% of the extra ones. #918 gives the method and the figures.
+extra or wrong ones. The second takes the likeliest change. It was right on 3% of the lost words, on
+76% of the extra ones and on 29% of the wrong ones. #918 gives the method and the figures.
 
-**A repair is a change of one word, and the parser decides whether the sentence then reads.** The
-search tries each class of word at each place, and asks `readGrammar` each time. So it holds no rule
-of grammar that could disagree with the parser.
+**A repair is a change of one word, and the parser reads the text again with each one.** The search
+puts one word of each class at each place, and keeps the change where the sentence then reads. It
+reads the sentence alone, and then beside the sentence before it and the one after it. So the search
+holds no rule of grammar that could disagree with the parser.
 
+- Rejected: a search on the classes of words alone. `zo`, `ba'e`, `bu`, `zei` and an indicator
+  change how the word beside them reads, and a class does not show that. So it listed repairs that
+  leave the text unread, and it had none for `mi cusku zo klma`. It took a median of 22 ms, where
+  this one takes 67 ms.
 - Evidence for one word: each sentence of the corpora where the grammar alone fails has such a
   repair. Verified by `suites/test_repairs.nim`, over the examples of CLL and the samples of Tatoeba
   and Wikipedia.
-- Cost: a sentence with two faults has an empty list. In the corpora, those hold two or more words
-  that no stage reads. Most are examples of CLL with a note, a label or a bracket inside.
+- Cost: a sentence with two faults has an empty list. In the corpora, 17 of 109 faults have none.
+  Example 19.50 of CLL has a quotation of `zoi` that ends elsewhere, and each other one holds two or
+  more words that no stage reads.
 - Cost: a loss that leaves a sentence that reads is no fault, so no repair shows it. Of 905
   sentences that lost one word, 585 still read, by the evidence on #918.
+- Cost: a misspelled word can read as other words. `vasi` reads as `va si`, which erases itself. So
+  the list holds no repair at that word.
 
-**The search stops at the word where the grammar stops.** The parser reads from left to right, and
-stops at the first word that no reading takes. A change past that word leaves it in its place, so
-the sentence still fails there. Verified by `suites/test_repairs.nim`, against a search that tries
-each place.
+**No repair adds `si`, `sa`, `su` or `fa'o`.** Each one takes words out of the text, and so hides an
+error instead of repairing it.
+
+**A quotation of `zoi` that nothing closes has no repair.** `zoi` names the word that closes it, so
+a class says too little there. A quotation of `lo'u` has one, since `le'u` alone closes it.
+
+**The search stops one word past the word where the grammar stops.** The parser reads from left to
+right, and stops at the first word that no reading takes. A change past that word leaves it in its
+place, so the sentence still fails there. `bu` and `zei` join the word before them, and so reach
+back one word. Where some word has no reading, the search tries each place. Verified by
+`suites/test_repairs.nim`, against a search that tries each place.
 
 **The unit of repair is the sentence, as the parser cuts it.** The parser cuts a text at `.i` and at
-`ni'o`, and marks each broken part alone. So the time of a search follows the length of the
-sentence, and not that of the text.
+`ni'o`, and marks each broken part alone. So the time of a search follows the sentence, and not the
+text.
 
-- Cost: an extra `.i` inside a sentence breaks the part before it, and the repair that takes the
-  `.i` out stands in the next part. The list then lacks it.
+- An extra `.i` inside a sentence breaks the part before it. So the search also tries the first word
+  of the next sentence, and `le .i gerku cu klama` can lose its `.i`.
+- Cost: the list lacks a change in an earlier sentence, as a quotation that opens there and takes
+  the fault in. It also lacks a change that quotes or stresses the `.i` after the sentence.
 - Some texts read part by part and not as a whole, as `mi klama ni'o`. The search then joins the
-  parts before the stop until they fail together. It gives the first such fault alone.
-- A text can also read as a whole where a part does not. The search then takes the whole.
+  parts before the stop until they fail together. It gives the first such fault alone, and gives it
+  only where no other sentence has a fault. So a caller asks again after each repair.
+- A text can also read as a whole where a part does not, as `tu'e le zarci .i je do sipna`. The
+  search then takes the whole.
 
 **A repair names a class of word, and `mend` takes the word from its caller.** The grammar sees the
 class alone, and the choice of the word needs the meaning. Rejected: a default word for each class,
 since nothing in the text supports it. Cost: `mend` does not check the class of the word, so the
 caller reads the result again.
 
-**A word that a sign writes has no repair.** The parser reads `$5` as several words, and most of
-them hold no byte of the text. So no change of the text reaches one of them alone.
+**A sign is one place.** The parser reads `$5` as several words, and most of them hold no byte of
+the text. So a repair takes the sign out whole, or adds a word before it.
 
 ## Tests
 
@@ -187,11 +206,13 @@ pro-sumti of each text into `ri`. Floors make sure that enough `ri` pass.
 **A suite names each example of CLL that holds a `ri`, and fails when the book holds another.**
 Verified by `suites/test_antecedents.nim`.
 
-**`suites/test_repairs.nim` takes the parser as the reference.** Each repair of each fault of the
-corpora makes its sentence read again, as text. On damaged sentences, the list equals that of a
-search that tries each place, and holds the original. Random damage adds no `.i` or `ni'o`, for the
-cost that Repairs of one word gives. It adds no indicator either, since that joins the word before
-it, and so changes no class.
+**`suites/test_repairs.nim` takes the parser as the reference, and reads the text of each repair.**
+Over the corpora, each repair makes the whole text read, where the text has one fault. On damaged
+sentences, the list equals that of a search that tries each class at each place. Its words come from
+the list of cmavo of the parser, and those of the search from the names of the selma'o.
+
+- Cost: no damaged sentence holds `.i` or `ni'o`, since a change in one sentence can repair another
+  one. Examples hold those cases.
 
 ## Toolchain
 
@@ -203,10 +224,15 @@ for its own suites. Its library builds here on 2.4.4, verified by each suite of 
 The search for a `ri` is unmeasured. It walks the tree once, and the parser that writes the tree
 does more work for each word. That is expected, and no figure stands behind it.
 
-The search for repairs takes a median of 28 ms, over the 84 texts of the corpora with one fault. The
-longest takes 790 ms, for a sentence of 24 words. That is the time of the processor for `faults`
+The search for repairs takes a median of 67 ms, over the 105 texts of the corpora with one fault.
+The longest takes 2.5 s, for a sentence of 24 words. That is the time of the processor for `faults`
 alone, in a release build, and the second of two rounds. The machine was a cloud container with a
 Xeon at 2.1 GHz, on 2026-12-22.
+
+The time grows faster than the sentence. `mi klama`, then `le zarci` repeated, then `le do`, takes
+0.4 s at 14 words, 1.1 s at 24 and 4.0 s at 44. The parser reads the start of the sentence again
+for each change, so a reader that keeps that start is expected to save most of it. That matters once
+live text is repaired, and nothing measured it.
 
 ## Open questions
 
