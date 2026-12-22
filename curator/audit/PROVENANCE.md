@@ -1549,12 +1549,20 @@ the class: *"binaries are never committed, and neither are fonts, images or any 
 cannot read"*. Each one is recorded with origin, version, licence and checksum. The store is
 that class kept once, rather than once for each project.
 
-Font faces are the only rows, and the rows say so by grouping and by one column. The shape is file,
-address, digest and the codepoints that the file maps. The first three are what any such file
-needs, and the fourth is the font face's own. **An asset that wants a field this row lacks is a
-change, and not something this shape answers.** Such a field is unpacking or a variant set, and
-an asset that is no font face changes the fourth column too. The header says so, rather than implies
-that the shape is settled for all time.
+Two tables hold the rows: `ASSETS` each font face, and `ARCHIVES` each other file. The row of a
+font face is file, address, digest and the codepoints that the file maps. The first three are what
+any such file needs, and the fourth is the font face's own. **An asset that wants a field neither
+row holds is a change, and not something these shapes answer.** A variant set is such a field. The
+header says so too.
+
+**Each address names a version or a commit, so the bytes behind it stay.** A test of
+`suites/test_assets.nim` reads each folder of each address of both tables. One of them must be a
+whole commit, or end with a version of two numbers or more. The test also refuses eleven addresses
+that move, as one that names a branch, `HEAD`, or `@latest`.
+
+- Cost: an address that pins its bytes by other means, as by a time, needs a change of the test.
+- Unchecked: a version that its host reads as a range, as `@5.2` of jsDelivr. The digest then
+  refuses the new bytes, as it does where a release replaces its file.
 
 - **Each font face row carries the codepoints that its file maps, as ranges.** The coverage check
   reads rows and never bytes, because the static pass fetches nothing. `suites/test_assets.nim`
@@ -1619,11 +1627,9 @@ a copy from two different font faces.
 - Verified by faults put in on purpose, on 2026-09-10. A font face that nobody declares is a
   finding, which names the table to add a row to. Alter one declared digest in its last character,
   and the fetch refuses the bytes and **leaves the store empty** rather than keeps them.
-- Cost: the store grows and nothing prunes it. A font face is less than 1 MB, where a fetched
-  compiler is about 140 MB and a built one about 2.4 GB. So what is unbounded is the number of pins
-  the repository has ever held, and not the bytes.
-- Cost: an upstream that moves bytes under one address fails every project at once, rather than one.
-  That is the same failure that a digest exists to make loud, and it is louder shared.
+- Cost: the store grows and nothing prunes it. A font face is less than 1 MB, and an archive or a
+  model is 13 MB to 132 MB. A fetched compiler is about 140 MB, and a built one about 2.4 GB. So
+  one pin of a browser or a model outweighs all the font faces, which hold 5.7 MB.
 - **The Nim tarball is deliberately not here.** It is fetched and checksummed too, but its
   digest comes from the sidecar of upstream at fetch time, rather than from this table. It is
   stored *unpacked by pin*, because the rest of koch resolves toolchains by pin. The trust
@@ -1661,19 +1667,18 @@ fetch that fails.
   suite is the only one that reads the store, and it fetches each font face row that the store
   lacks. `actions/cache` saves only where the key missed and the job passed. So each entry that
   this job saves holds every font face row, and it is the one writer of its key.
-- The key `assets-audit-<os>-<hash>` and the key `assets-<os>-<hash>` of `drive` differ at their
-  eighth character. So neither `restore-keys` reaches the entries of the other job. The rules of
-  each save are read in the `README.md` and the `action.yml` of `actions/cache` v6, 2026-11-17.
+- The key `assets-audit-<os>-<hash>` and the key `assets-<os>-<project>-<hash>` of `drive`
+  differ at their eighth character. So neither `restore-keys` reaches the entries of the other job.
+  The rules of each save are read in the `README.md` and the `action.yml` of `actions/cache` v6,
+  2026-11-17.
 - No step makes the path. A restore makes it. The log of `drive` shows that the restore runs
   `tar -xf -P -C`, and in a probe on 2026-11-17 that made a missing path. Where the restore
   misses, the suite writes the store itself.
-- Rejected: the key of `drive` in each `test` job. The first job to finish takes each new key. So a
-  job that fetched nothing would save it without the new rows. On the runner, 2026-11-16, `test` of
-  `curator/assayer` took 30 s, where `drive` of ricyso'o took 105 s. Each `test` job would also
-  restore 122,461,885 B, in about 2.6 s, as `drive` of ricyso'o did on the runner that day.
-- Rejected: `actions/cache/restore` of the entry of `drive`. That entry holds what the first
-  `drive` job to save had fetched, which need not be every row that the suite reads. So the suite
-  would fetch the rest on each run.
+- Rejected: the key of `drive` in each `test` job. The first job to finish takes each new key, so a
+  job that fetched nothing would save it without the new rows. `check.yml` gives the figures.
+- Rejected: `actions/cache/restore` of the entry of `drive`. That entry holds what one
+  project fetches, which need not be every row that the suite reads. So the suite would fetch the
+  rest on each run.
 - Cost: one more entry, of the font faces alone, 5,670,612 bytes raw. On the runner, 2026-11-17,
   its first save sent 2,467,703 B in about 0.9 s, and a restore of it took about 1.2 s. After that
   exact hit, the post step saved nothing, as the log of the job shows.
@@ -1686,12 +1691,9 @@ fetch that fails.
   the line to its log. The flush after the line is not held: the test closes the log, and that
   flushes it. Where the fake cannot run, as from a mount `noexec`, both tests skip with that
   reason, and reach no network.
-- Verified by hand at `32b589292` with curl 8.5.0, in the cloud container of Claude Code,
-  2026-11-17. The network was cut by `unshare -n`, `https_proxy` and `HTTPS_PROXY` were unset,
-  and the store was empty. Then `koch fetch-assets NotoSans-Regular.ttf` failed with the line,
+- Verified by hand with curl 8.5.0, in a cloud container, 2026-11-17, with the network cut by
+  `unshare -n` and no proxy set. `koch fetch-assets NotoSans-Regular.ttf` failed with the line,
   which names `curl: (6) Could not resolve host: cdn.jsdelivr.net`, and the store stayed empty.
-  With either one set, the line names `curl: (7) Failed to connect to 127.0.0.1 port <p>`
-  instead, where `<p>` is the port of the proxy.
 - Cost: a cold store still waits on the network. On the same machine and date, a cold run of the
   suite failed through the proxy. Its line named `curl: (18) Transferred a partial file` for
   `NotoSansSymbols2-Regular.ttf`, and the store kept no bytes of it.
@@ -1714,8 +1716,20 @@ it under `build/`, so the store holds its bytes alone, and trusts them as it tru
   which refuses the bytes. The digest of this row was read from the bytes by hand on 2026-11-11.
 - Cost: a cold store of a job that asks for the archive takes 119.8 MB more. `check.yml` caches
   the store on the hash of `assets.nim` in `drive`, and in the `test` job of `curator/audit`. So
-  the new row starts a new entry of each cache.
-- Cost: each new release of the browser is a new row, with a new name and digest, by a curator.
+  each new row starts a new entry of each cache.
+
+**The same table holds the speech model of `tsicrepu`, which its project reads as it stands**
+(#1581). The Architect ruled that a published model hears first (#919D1 a). Three rows give ONNX
+Runtime 1.32.0 (MIT), then the small ZIPA model and the list of its symbols (CC BY 4.0). Both files
+of the model come from `anyspeech/zipa-small-crctc-500k` on Hugging Face, at the commit `dfe87c97`.
+Its card gives the checkpoints of `lingjzhu/zipa` on GitHub as their source. The name of each file
+carries that checkpoint, `500k`, and the address alone carries the commit.
+
+- Verified on 2026-12-22: the three addresses gave 13,425,244, 131,607,660 and 769 bytes, whose
+  digests are those of the rows. `nim r koch fetch-assets` filled an empty store with them in 4.4 s,
+  and served them warm in 0.6 s, in a cloud container. The archive holds the text of the MIT
+  licence, and the card of the model names CC BY 4.0.
+- Cost: a model is no archive, yet the table keeps the name `ARCHIVES`, which `ricyso'o` cites.
 
 **A `/common/` tree is deferred.** The bar for admitting anything to one: the curator and at
 least two contributor projects use it, and each of them is named. A later refactor can then
@@ -2796,11 +2810,23 @@ already selected. It inherits the scoping, `--all` and `--recent` from there.
 - Rejected: one plain job on the compiler of koch, as `check-types` runs.
 
 **The shared store is cached, and `build/fonts` is not.** `koch fetch-assets` fetches into
-`~/.cache/koch/assets`, and that store is the repository's. So the cache keys on its
-declaration, `curator/audit/src/assets.nim`, and the entry of `drive` serves each `drive` job.
-The `test` job of `curator/audit` keeps an entry of its own. On the runner the
-fetch is 6.6 s cold, and the copy into `build/fonts` is milliseconds, recorded 2026-09-11.
+`~/.cache/koch/assets`, and that store is the repository's. Each project fetches its own part of
+it. So the cache of `drive` keys on the project, then on the declaration,
+`curator/audit/src/assets.nim`. The `test` job of `curator/audit` keeps an entry of its own. On the
+runner the fetch was 6.6 s cold, and the copy into `build/fonts` milliseconds, recorded 2026-09-11,
+before the table held an archive.
 
+- Rejected: one entry for every project. `actions/cache` saves a key once, so the first job to
+  finish would fix which files the entry holds. Each other project would fetch the rest on each run.
+  It would also restore files that it never asks for, as the 145 MB of the model of `tsicrepu` and
+  its library.
+- Cost: one entry for each driven project, so a file that two of them ask for stands in both. The
+  shell of 119.8 MB does, for `rictadni` and `ricyso'o`. The entries of six projects add up to about
+  0.4 GB of the 10 GB that GitHub gives a repository (estimated, 2026-12-22). A branch that misses
+  saves entries of its own.
+- Cost: the key names no list of files. A project that asks for one more declared file under an
+  unchanged `assets.nim` hits its old entry, and fetches that file on each run. The three files of
+  the model took 4.4 s in a cloud container.
 - Verified on the runner, 2026-11-16: the `drive` job of ricyso'o restored the entry of its key
   whole, 122,461,885 B, in about 2.6 s.
 - Rejected: a cache of `build/fonts` keyed on the driver of a project, which keeps the cheap
