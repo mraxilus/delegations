@@ -342,6 +342,7 @@ func checkScript*(path, text: string): seq[Finding] =
     result.add finding(
       path,
       line,
+      Check.PackageListed,
       "Script imports package off list of `packages_node.nim`; take base JavaScript, or ask " &
         "curator to list tool it cannot replace" & CITE_RULE & "; got `" & specifier & "`.",
       help = "Node built-in takes form `" & PREFIX_BUILTIN & name & "`.",
@@ -361,7 +362,12 @@ proc checkManifest*(path, text: string): seq[Finding] =
   let node =
     try: parseJson(text)
     except JsonParsingError, ValueError:
-      return @[finding(path, 0, "Node manifest unreadable as JSON; got `" & path & "`.")]
+      return @[finding(
+        path,
+        0,
+        Check.ManifestUnreadable,
+        "Node manifest unreadable as JSON; got `" & path & "`.",
+      )]
   if node.kind != JObject: return
   for field in FIELDS_RUNTIME:
     if field notin node or node[field].kind != JObject: continue
@@ -370,6 +376,7 @@ proc checkManifest*(path, text: string): seq[Finding] =
       result.add finding(
         path,
         text.lineKey(name, at),
+        Check.PackageShipped,
         "Manifest ships package with page or tool; take base JavaScript, since only tools of " &
           "build stay, as dev dependencies" & CITE_RULE & "; got `" & name & "` in `" & field &
           "`.",
@@ -381,6 +388,7 @@ proc checkManifest*(path, text: string): seq[Finding] =
       result.add finding(
         path,
         text.lineKey(name, at),
+        Check.PackageListed,
         "Dev dependency is off list of `packages_node.nim`; take base JavaScript, or ask " &
           "curator to list tool it cannot replace" & CITE_RULE & "; got `" & name & "`.",
       )
@@ -487,6 +495,7 @@ func checkPage*(path, text: string): seq[Finding] =
         result.add finding(
           path,
           tag.line,
+          Check.HostScript,
           "Page loads script from other host, or may; take base JavaScript, or script of " &
             "project at plain path" & CITE_RULE & "; got `" & value.escape("", "") & "`.",
         )
@@ -494,6 +503,7 @@ func checkPage*(path, text: string): seq[Finding] =
         result.add finding(
           path,
           tag.line,
+          Check.HostScript,
           "Frame holds document in `srcdoc`, which can load script from other host in origin of " &
             "page; frame page of project at plain path by `src`" & CITE_RULE & "; got `srcdoc`.",
         )
@@ -508,7 +518,9 @@ func checkPage*(path, text: string): seq[Finding] =
     var at = lowered.find(marker)
     while at >= 0:
       let line = text[0 ..< at].count('\n') + 1
-      result.add finding(path, line, "Page " & said & CITE_RULE & "; got `" & written & "`.")
+      result.add finding(
+        path, line, Check.HostScript, "Page " & said & CITE_RULE & "; got `" & written & "`."
+      )
       at = lowered.find(marker, at + 1)
 
 
@@ -548,6 +560,7 @@ func checkScriptInline(path, text: string): seq[Finding] =
     result.add finding(
       path,
       tag.line,
+      Check.ScriptEmitted,
       "Page holds script that `tsc` does not emit; write it in TypeScript, which build fills in " &
         "at `" & PLACEHOLDER_SCRIPT & "`" & CITE_RULE & "; got `" & body.excerpt & "`.",
       help = "Body of script is `" & PLACEHOLDER_SCRIPT & "` alone, or blank where script names " &
@@ -565,6 +578,7 @@ func checkJavaScript(path: string): seq[Finding] =
   result.add finding(
     path,
     0,
+    Check.ScriptEmitted,
     "File is JavaScript that `tsc` does not emit; write it in TypeScript, whose JavaScript `tsc` " &
       "emits under `build/`" & CITE_RULE & "; got `" & extension & "`.",
   )
@@ -672,6 +686,7 @@ proc checkAdvisories*(
       result.found.add finding(
         path_lock,
         0,
+        Check.PackageAdvised,
         "Lock holds package that npm names in advisory; move it to its fix" & CITE_RULE &
           "; got `" & advisory.name & "`.",
       )
