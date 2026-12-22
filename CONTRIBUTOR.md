@@ -41,7 +41,7 @@ Two reads before any other work, one list to carry, and work to hand off.
     say on the issue why what you learnt since then changed the answer.
 
   Take the requests first, because somebody is waiting. Close what you no longer intend to
-  do. That is what keeps a queue worth reading as it grows.
+  do.
 - **Answered issues still open.** Where the pull request that answers one has merged, **close
   the issue by hand**. Add a comment that names that pull request and what shipped. Do not
   rely on `Closes #N`, which fires only for a merge into the default branch. Where a ruling
@@ -102,7 +102,6 @@ second cell, as `carried 5`.
 
 The `stop` hook checks that each sign-off names all six. Past the picture of rules 4 and 5,
 nothing checks that a row is true.
-You show it to a reader who is present, and that reader is the enforcement.
 
 ## Boundaries
 
@@ -220,7 +219,7 @@ git merge --ff-only origin/main
   `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, `test`. One
   intention to a commit. An update to `PROVENANCE.md` and `GLOSSARY.md` travels in its own
   `docs(<project>)` commit, in the same delivery as the change it describes.
-- Never rewrite pushed history. The log is part of the document (Article XI.2).
+- Never rewrite pushed history (Article XI.2).
 - On a work branch, the `stop` hook writes each row of your log of claims into `claims.txtpb` of
   your project, and commits that log alone. On the rest branch, a row waits outside the tree,
   with the project of your role. `nim r koch claims` on your next work branch moves those rows
@@ -343,8 +342,7 @@ API of a test driver.
 - **`types` derives whatever your scripts read**, type-checks every configuration, and stops
   there: no browser, no fetched asset, and nothing that needs a display. `web` and `drive`
   call `types` rather than repeat it, and `drive` fetches and builds everything it needs
-  itself. A driven check that first wants some other verb run by hand is a check that the
-  runner will not run.
+  itself.
 - **Scripts take base JavaScript, Node built-ins and the tools of the build alone.** `koch check`
   refuses each package that a page or a tool ships, as `dependencies` names it. It also refuses a
   dev dependency, an import and a page script from another host that its list lacks. The list
@@ -420,8 +418,7 @@ reference lives in `mockups/`. Both hold hand-written HTML and SVG, committed, a
 every rule that any other file obeys: 100 columns, no tabs, and telegraphic comments inside
 `<!-- -->`. A line passes the width rule only where a break cannot fix it, which covers a
 long URL or another single token, and nothing else. Everything that a build emits is an
-artifact under `build/`, and is never committed. Generated markup is one long line, and fails
-the width rule on its own.
+artifact under `build/`, and is never committed.
 
 Binaries are never committed, and neither are font faces, images, or any file that the audit
 cannot read. Every such file fetched at build time is declared once, for the store of the repository
@@ -449,6 +446,12 @@ font faces alone, since the browser then synthesises a bold. Each finding names 
 the element or the font face. The project keeps no reader of `cmap` and no judge of font faces.
 Its `system` verb declares `libbrotli1` where its pages ship `woff2`, because `koch drive` reads
 `woff2` through it.
+
+**On the Claude host, a canvas that takes a drag takes no pointer event.** The host reads back each
+canvas under a press, and each read can hold a frame back. So where `window.claude` exists, that
+canvas gets `pointer-events: none`, and a layer over it takes the input. Elsewhere the page makes no
+layer. `drive` holds both, with a stand-in `window.claude` and without: at each press on the host,
+`document.elementsFromPoint` names no such canvas.
 
 ## Tests are paramount
 
@@ -532,12 +535,10 @@ Its `system` verb declares `libbrotli1` where its pages ship `woff2`, because `k
   and update.
 - **A published page is linked, and not described.** Where your change alters what a page
   shows, publish it again and put the URL in the Evidence section. The Architect then
-  opens it rather than rebuilds it. To name a page is not evidence about a page. Where you
-  cannot publish a page again before review, say which pages would change, and why they are
-  not up now.
+  opens it rather than rebuilds it. Where you cannot publish a page again before review, say
+  which pages would change, and why they are not up now.
 - **Show the change before and after, as whoever meets it sees it, and not by a count alone.**
   That is a person who opens a page, a person at a terminal, or a delegate that reads a hook.
-  One screenshot proves that a thing exists, and two prove that it changed.
   - A minor change of text, even on a page, takes no picture. Its line before and after is its
     worked example.
   - Where it is visual, give two screenshots of the same view, at the same size and with the
