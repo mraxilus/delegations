@@ -298,12 +298,14 @@ A language with no style file waits for the Architect.
 ## Article VI: Documentation is an outline
 
 1. Every declaration except a local, a parameter and a placeholder gets a doc, public or not. A
-   one-line delegation in a stack under one group comment needs none, and nor does a field or a
-   member of a type. Each doc opens with an imperative verb that completes the sentence "This
-   declaration exists to …", and the doc of a type opens with "Define". It holds one summary line
-   that ends with a period, and cites notation inline with `i.e.`. Where you cannot write honest
-   text yet, write `TODO: Document.` in place of the verb, and never leave a doc empty. A group of
-   declarations under one keyword takes one doc for all its names (`STYLE.md`, Docs and comments).
+   one-line mechanical delegation, as a forward, needs none in a stack under one group comment. Nor
+   does a field or a member of a type.
+
+   Each doc opens with an imperative verb that completes the sentence "This declaration exists to
+   …", and the doc of a type opens with "Define". It holds one summary line that ends with a period,
+   and cites notation inline with `i.e.`. Where you cannot write honest text yet, write
+   `TODO: Document.` in place of the verb, and never leave a doc empty. A group of declarations
+   under one keyword takes one doc for all its names (`STYLE.md`, Docs and comments).
 2. Elaboration is a hanging outline. Each deeper nuance stands two spaces deeper than the text
    of its parent, with one claim to a line. A line that continues a sentence stands four spaces
    deeper than the first line of that sentence. A sentence takes at most two lines, each within
@@ -340,10 +342,14 @@ A language with no style file waits for the Architect.
 6. A measured figure names what was measured, on what, and when. When its inputs change, measure
    it again, or demote it to "unmeasured".
 7. Compile time is a cost, and it can reject a design.
+8. A function on a hot path writes each element of its result once. Skip the fill that the language
+   gives by default only where every path writes every element.
 9. Time a function on a hot path alone, across a boundary that the optimiser cannot see through.
    Take each pair twice. Keep a change only where both pairs beat the spread of unchanged code.
 10. A check of cost gates on counts, such as calls, copies and allocations, and keeps time as a
-    budget. It names its build: each compiler, its version and the flags.
+    budget. It names its build: each compiler, its version and the flags. Where that build is not
+    the build that ships, the record says so. A bound moves only with new readings, and never to
+    quiet a red run.
 
 ## Article VIII: The notebook is honest
 
@@ -404,6 +410,8 @@ The rules that hold these:
 - A check gives the same verdict on the same code. Where it does not, the check is wrong. Never
   answer variance with a retry, a longer timeout, a quarantine or a skip. Wait on what moved, and
   never on what stopped changing.
+- Where the cause of such a check lies outside the project, as in a browser or a driver, report what
+  varies and how often, measured. The Architect then decides whether the check stays.
 - A check against an outside reference that moves, such as the head of a library, is the verb
   `head`. No commit waits on it.
 
@@ -501,8 +509,8 @@ Run the formatter before each commit, and the gate runs its mode that only check
   from the verb `system`. That is a linked library, a tool that the build calls, a browser that
   a check drives, or a source clone. A source clone carries its commit, and a fetched file
   carries a checksum that the build verifies.
-- A tool keeps no process alive between its runs. A project whose work needs one names that need in
-  its record.
+- A tool keeps no process alive between its runs. A project whose work needs one by its nature names
+  that need and its reason in its record.
 - Never write a path of one machine in committed source. Read a location from the environment,
   and fail with a message that says what to install.
 
@@ -512,11 +520,12 @@ Run the formatter before each commit, and the gate runs its mode that only check
   the language of the project. Where the language can, mark each field whose absence is a
   mistake as required (`STYLE.md`, Idioms).
 - Data that one program writes and another reads is Protocol Buffers, from one committed
-  `.proto` schema. A field whose default is not zero is `optional`. Value zero of each enum is
-  `<ENUM>_UNSPECIFIED`, and the code never writes it.
-- Add a field under a new number. Never renumber, retype or rename a field, and never add or drop
-  its `optional`. Reserve the number and the name of a field that you delete. A change of meaning
-  with no change of layout is a new field, since a reader can see nothing else.
+  `.proto` schema. A field whose default is not zero is `optional`.
+- Value zero of each enum is `<ENUM>_UNSPECIFIED`. The code never writes it, and refuses it on a
+  read. A page also refuses a number that its enum lacks.
+- Add a field or an enum value under a new number. Never renumber, retype or rename one, and never
+  add or drop the `optional` of a field. Reserve the number and the name of one that you delete. A
+  change of meaning with no change of layout is a new field, since a reader can see nothing else.
 - Commit a message as a text format file (`.txtpb`), and never as binary. A message that the
   repository does not hold is binary. A binary file that a person keeps opens with a format line
   that names its format and version. The length and the checksum of its message follow that
@@ -809,4 +818,5 @@ End the message with this block when you stop:
 ```
 
 The state is `done` where nothing is left, and `blocked` where nothing moves until the Architect
-decides. It is `waiting` where nothing moves until an outside party acts.
+decides. It is `waiting` where a ready pull request waits for its merge, or where nothing moves
+until an outside party acts.

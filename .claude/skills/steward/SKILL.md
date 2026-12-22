@@ -9,7 +9,7 @@ invokeAs: claude
 The harness reads this file when it drives a pull request of this repository.
 
 1. Follow the section "Before you open a pull request" of your role's prompt, `CONTRIBUTOR.md`
-   or `CURATOR.md`. It covers `koch check` before each push, draft and ready, and the backoff.
+   or `CURATOR.md`. It covers `koch check` before each push, draft and ready, and how to wait.
 2. End each turn with `/sign-off`.
 
 The coordinator does none of this work. The delegate whose scope holds it does it.

@@ -29,11 +29,11 @@ each rule, and drops its pointer to the rules of prediction, since the core drop
 A rule that the core folds into another leaves a gap in the numbers. The core names no source,
 and says only that a citation names a rule by its number (D15 a of #1228).
 
-One choice of the source stays out: data between programs can also be NIF. That is the format of
-Nim 3, and the core names no language.
+The choice of NIF for data between programs stays out. NIF is the native format of Nim 3, and no
+style file here is for Nim 3.
 
-It keeps the tests, the record, the commits, the toolchain, the data and the prose. It drops the
-roles, the labels, the carried list and the sign-off tables. It also drops the subagents, the
+The core keeps the tests, the record, the commits, the toolchain, the data and the prose. It drops
+the roles, the labels, the carried list and the sign-off tables. It also drops the subagents, the
 stamps, the drift check, the asset store and the log of claims. None of these exists in one isolated
 repository, with one delegate.
 
@@ -71,6 +71,8 @@ This record and `README.md` hold the provenance instead.
   project of this repository reaches a copy.
 - The `Rules` row of a project names the last commit of its own repository that changed
   `AGENTS.md` or `STYLE.md` (D18 a). Git gives that commit in any repository.
+- `styles/STYLE_NIM.md` gives the size over which a parameter is a pointer. Probes of `nim c` and
+  `nim cpp` confirmed it on 2026-12-12, on Nim 2.4.2.
 - Each worked example names the commands of the gate that it passes. This record says where and
   with which tools each one passed (Worked example, Python style, TypeScript style).
 - Rejected: a version line in each file. A copy can do nothing with a version of this repository.

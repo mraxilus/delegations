@@ -130,8 +130,10 @@ The other workflows watch the rest. `watch.yml` opens an issue labelled `curator
 on `main` concludes failure. `head.yml` runs the `head` verb of each project daily, and keeps
 one issue open for each project while that verb fails. `nim.yml` asks nim-lang.org weekly for
 each later release of Nim. It keeps one issue open while the pin of `curator/audit` lags the
-latest release of its series. `npm.yml` asks npm weekly for advisories, and keeps one issue open for
-each lock that one names.
+latest release of its series.
+
+`npm.yml` asks npm weekly for advisories. It keeps one issue open for each project whose lock holds
+a package that an advisory names.
 
 `draft.yml` returns a ready pull request to draft when a push lands on it. `architect.yml`
 removes the label `architect` from an issue or pull request that closes. `posts.yml` comments
