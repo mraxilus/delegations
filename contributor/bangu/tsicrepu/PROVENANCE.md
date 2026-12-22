@@ -18,6 +18,11 @@ from the Logical Language Group. The text used is the edition at `lojban.github.
 3, read on 2026-12-22. The project writes the name of the language in lowercase, as `rictadni`
 does, since a capital marks stress in lojban (CLL 3.9).
 
+**Each recording and each model that the project takes in has an open licence.** The Architect ruled
+so (#919). A licence that forbids commercial use does not qualify, which the Open Definition 2.1
+also says. The rule holds for the data of a later training too. The cost is that some published
+readings of lojban stay out.
+
 ## Waves and spectra
 
 **A recording is read as WAV, at any rate and in each plain coding.** `waves.nim` averages the
@@ -334,9 +339,9 @@ this delegate, on 2026-12-22. Memory is unmeasured.
 ## Open questions
 
 - How well does it hear a voice that no bound was chosen on? The Architect ruled that published
-  recordings test it for now (#919D2). They are the 17 below, and 195 single words of a third
-  speaker. Nobody heard those words through it yet, so each figure here comes from the recordings
-  that chose the bounds.
+  recordings test it for now (#919D2). They are the 17 above, and 195 single words of a third
+  speaker (CC BY-SA 4.0). Wikimedia refuses to serve those words to the machine of this delegate. So
+  each figure here comes from the recordings that chose the bounds.
 - What does a model of this project learn from? The Architect ruled that recordings of the Architect
   join once training starts. This repository is public, so ask the Architect first whether such a
   recording may be public.
