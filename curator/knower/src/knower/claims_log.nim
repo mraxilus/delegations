@@ -313,7 +313,7 @@ const  #  TODO: Document.
   NAMES_UNIT: array[UnitNumber, string] =
     ["UNIT_UNSPECIFIED", "UNIT_TOKENS", "UNIT_COST", "UNIT_TIME", "UNIT_COUNT"]
     ## Name each value of enum `Unit` of `claims.proto`.
-  MARK_PERCENT = '%'  ## Close confidence, as cell under `Confidence` writes it.
+  MARK_PERCENT = '%'  ## Close confidence, as cell under `%` writes it.
   POINT = '.'  ## Separate digits from decimal part of number.
   COMMA = ','  ## Separate groups of three digits of number, as in `170,000`.
   DIGITS_GROUP = 3  ## Count digits of group after comma.
@@ -407,7 +407,7 @@ func callTaken(
 func numberForecast(forecast: Forecast, row: RowReflection): Option[Number] =
   ## Read number of claim that row of reflection quotes.
   ##   It is percentiles and unit of cells, with outcome of value of its result (`outcomeResult`).
-  ##   It is none for judgement, or estimate whose cells rise in no unit.
+  ##   It is none for judgement; `claimsTurn` reads no estimate whose cells rise in no unit.
   if forecast.estimate.isNone: return
   let estimate = forecast.estimate.get
   some(Number(low: estimate.low, median: estimate.median, high: estimate.high,
@@ -438,6 +438,8 @@ func claimsTurn*(
   ##   Turns run from `turnFirst`, refused turn included on reply, to current one.
   ##   Row is read only where it quotes claim of block call took, and its cell under `State`
   ##       opens with marker.
+  ##     Row of estimate whose cells rise in no unit is left out.
+  ##       It holds no number, so it would score as judgement at 90%.
   ##   Claim takes latest row of its call and position, so reflection written again stands.
   ##     It keeps place of its first row, so claims come in order of first rows.
   let
@@ -464,6 +466,8 @@ func claimsTurn*(
       let
         call = subagents.calls[k.get]
         forecast = forecasts[k.get].filterIt(row.isQuoting(it))[0]
+      if forecast.is_estimate and forecast.estimate.isNone: continue
+      let
         figures = (if call.kind == KIND_CRITIC and call.kind != named: figures_critic
           else: figures_subagent)
         identity = [reflection.delegate, call.id, $forecast.position].join("/")

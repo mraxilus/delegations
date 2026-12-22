@@ -92,6 +92,7 @@ type  #  Define claim as block and reflection write it: its form, unit, value, e
     form*: FormClaim  ## Name form its cell under `Form` gives; unspecified for estimate.
     confidence*: Option[float]  ## Hold confidence row states: `%` of judgement, 90% of estimate.
     estimate*: Option[Estimate]  ## Hold percentiles of estimate whose cells rise in one unit.
+    is_estimate*: bool  ## Tell whether row stands in table of estimates, whatever its cells hold.
 
   TableMarkdown = object  ## Define one pipe table of text: run of lines opening with `|`.
     line: string  ## Hold header row, stripped, as finding names it.
@@ -157,12 +158,9 @@ const  #  Spell columns, marks, rules and bounds of blocks, as GUIDE.md and reco
   POINT_DECIMAL = '.'  ## Separate digits from decimal part of percentage, as in `(62.5%)`.
   PIPE = '|'  ## Separate cells of row of table.
   SEPARATOR_LABEL = ": "  ## Separate label of claim from its text, as in `Judgement: `.
-  FORMS_LABEL = [("***", ":*** "), (BOLD, ":" & BOLD & " "), (BOLD, BOLD & ": "),
-    ("__", ":__ "), ("", SEPARATOR_LABEL)]
-    ## List opening and closing of label of claim, longest opening first.
-    ##   Label may be bold with colon inside, as in `**Judgement:** ` (7022872980).
-    ##   It may be bold with colon outside, bold of underscores, or bold and italic (7027197745).
-    ##   It may be plain, as in `Judgement: `.
+  FORMS_LABEL = [("__", ":__ "), ("", SEPARATOR_LABEL)]
+    ## List opening and closing of label that opens line: bold of underscores, and plain.
+    ##   Label in bold of asterisks ends line by `isLabelBold`, so it stands in no form here.
   FULL_STOP = '.'  ## End sentence, and line of reflection that gives figures of subagent.
   COLUMN_NUMBER* = "#"  ## Name column of table of claims that numbers each claim (7200557915).
   COLUMN_CONFIDENCE* = "%"  ## Name column of confidence of judgement (7196051993).
@@ -531,21 +529,18 @@ func isItem(line: string): bool =
     (line[start] in MARKERS_BULLET or line[start ..< i - 1].parseInt == NUMBER_INSIDE))
 
 
-func labelClaim(claim: string): string =
-  ## Read label that opens claim, with its closing.
-  ##   Label is run with no space whose first character is capital letter.
-  ##     E.g. `Judgement: `, `Q1: ` or `Follow-up: `.
-  ##   It stands plain or in form of bold of `FORMS_LABEL`.
-  ##     E.g. `**Judgement:** ` (7022872980) or `__Judgement:__ ` (7027197745).
-  ##   Empty where claim opens with none.
-  ##   Run ends at first closing of its form after its capital; capital is `A` to `Z` alone.
+func isLabelled(line: string): bool =
+  ## Decide whether line opens with label, as `Judgement: `, `Q1: ` or `Follow-up: `.
+  ##   Label is run with no space whose first character is capital letter, `A` to `Z` alone.
+  ##   It stands in form of `FORMS_LABEL`, as `Critic: ` or `__Critic:__ ` (7027197745).
+  ##   Run ends at first closing of its form after its capital.
   for (opening, closing) in FORMS_LABEL:
     let start = opening.len  # First character of run.
-    if not claim.startsWith(opening) or start >= claim.len or claim[start] notin UppercaseLetters:
+    if not line.startsWith(opening) or start >= line.len or line[start] notin UppercaseLetters:
       continue
-    let stop = claim.find(closing, start + 1)  # End of run.
-    if stop >= 0 and ' ' notin claim[start ..< stop]: return claim[0 ..< stop + closing.len]
-  ""
+    let stop = line.find(closing, start + 1)  # End of run.
+    if stop >= 0 and ' ' notin line[start ..< stop]: return true
+  false
 
 
 func unitText*(text: string): UnitNumber =
@@ -884,7 +879,7 @@ func figuresLine*(text: string, labels: openArray[string]): FiguresLine =
   ##   It runs up to:
   ##     Blank line.
   ##     Line that opens with label in bold, as `**Critic:**`.
-  ##     Line that opens with label of claim (`labelClaim`).
+  ##     Line that opens with label (`isLabelled`).
   ##     Line that opens other block (`isBlockStart`).
   ##   So line that wraps gives its figures.
   ##   Line of critic, sentence, bullet or table after it gives none (choice).
@@ -937,7 +932,7 @@ func figuresLine*(text: string, labels: openArray[string]): FiguresLine =
     var line = opening.strip
     for next in lines[k + 1 .. ^1]:
       if line.endsWith(FULL_STOP) or next.strip.len == 0 or next.isLabelBold or
-          next.strip.labelClaim.len > 0 or next.isBlockStart: break
+          next.strip.isLabelled or next.isBlockStart: break
       line.add " " & next.strip
     result.line = line
     var
@@ -1012,7 +1007,7 @@ func forecasts*(text: string): seq[Forecast] =
   for row in text.rowsClaim:
     let number = row.cell_number.numberCell
     if number.isNone or row.text.len == 0: continue
-    var forecast = Forecast(position: number.get, text: row.text)
+    var forecast = Forecast(position: number.get, text: row.text, is_estimate: row.is_estimate)
     if row.is_estimate:
       forecast.confidence = some(CONFIDENCE_ESTIMATE)
       forecast.estimate = row.text.estimateCells(row.percentiles)
