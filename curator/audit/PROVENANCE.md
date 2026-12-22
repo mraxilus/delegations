@@ -2449,24 +2449,42 @@ a long string name nothing.
   macro builds names nothing.
 - Verified by `suites/test_imports.nim`, for each form of statement, and each text that names none.
 
-**An import by path from one project into another is a finding at its line.** The finding names the
+**An import by path that leaves its project is a finding at its line.** The finding names the
 project that the import reaches, and asks for a package that `atlas.lock` pins (`CONTRIBUTOR.md`,
 Dependencies). An importer by path compiles whatever the checkout holds, and a move of either
 folder breaks it. A path into the clone under `dependencies/` stays inside its own project, so it
-passes. The compiler tries a bare name in the folder of its source first, so only a path that opens
-`./` or `../` leaves a project.
+passes. The compiler tries each path from the folder of its source first, a bare name too. So
+`x/../../../knoller` leaves its project as `../../knoller` does, and the check resolves each one.
 
 - The checker is the one exception, as the Architect ruled on D1 of #927. Root `koch.nim` and the
   projects `audit`, `knoller`, `crier`, `bouncer` and `knower` of `curator/` build as one program
-  from each checkout. Audit imports `checkCap`, `checkFormLog` and `FILE_LOG` from knower, and
-  knower imports modules of audit and the umbrella of bouncer. An import by path among them stands
-  (`PROJECTS_CHECKER`). An import from any of them into another project is a finding, as any other.
+  from each checkout. The table `LUT_REACHES_BY_PROJECT` gives each of them the paths that it
+  reaches, and any other path into a sibling is a finding.
+  - Crier and bouncer reach no sibling, so each builds from its own folder. Knoller reaches crier.
+  - A sibling reaches crier and bouncer through the umbrella alone (Article I.6). Audit and knower
+    reach the modules of each other, and audit reaches those of knoller.
+- A search path of `nim.cfg`, or of `<module>.nim.cfg`, that leaves its project is the same finding.
+  The compiler then takes a bare name from that folder, as an import by path does. The check reads
+  each spelling of the option that `nim check` of Nim 2.4.4 took on 2026-12-22, as `-p:` or `path=`.
+- A path to a file of no project, as `koch.nim`, is a finding that names the path.
 - A line takes one finding for each project that it reaches, so a bracket of modules is one.
-- Cost: a `--path` of `nim.cfg` into another project is unread, and none stands in the tree, read
-  on 2026-11-15. NimScript and nimble files are unread, as the plan reads modules alone.
-- Verified by `suites/test_imports.nim`, for the imports of lojban_tagger as found, each form of
-  statement, and the exception of the checker. Verified by `suites/test_audit.nim`: the finding
-  reaches `auditTree`.
+- Rejected: a suite in each package that reads its imports. Four copies held 559 lines, and each
+  copy asked for each fix again (Article II.9).
+- Cost: a new reach among the projects of the checker needs a line of the table first. A build of
+  koch fails where a project of `PROJECTS_IMPORTED` lacks its row.
+- Cost: an import that leaves `src/` for another folder of its own project is no finding. A clone of
+  Atlas carries each folder.
+- Cost: an import of a package that no nimble file requires is no finding, and nor is one of a file
+  that does not exist. The compile fails on each, where a build reaches its line. A module that no
+  build reaches, or a guard as `when defined(js)`, hides it.
+- Cost: a module of the standard library written without `std/` is no finding here.
+- Cost: a search path that opens with `$` or with `/`, and a second option on one line, are unread.
+  None stands in the tree, read on 2026-12-22. A line inside `#[ … ]#` is read, though the compiler
+  skips it. NimScript and nimble files are unread, as the plan reads modules alone.
+- Verified by `suites/test_imports.nim`, for the imports of lojban_tagger as found and each form of
+  statement. It walks each pair of projects of the checker, from sources and from tests. It holds
+  eleven spellings of a search path. Verified by `suites/test_audit.nim`: the finding reaches
+  `auditTree`.
 
 **A driver imports no package, itself or through a module of its project.** `koch list-packages`
 runs the verb `system` of each driver before the runner restores `dependencies/`. So a driver that
@@ -2560,8 +2578,8 @@ other project does not select it, and a move of its lock does, as any change of 
 - Verified by `suites/test_plan.nim`, on a fixture of the case. A change to a source or to the
   nimble file of knoller plans `curator/audit` and not a project that requires knoller as a
   package. A change to the lock of that project plans it, and an import by path plans it again.
-- Verified by the import suite of assayer, `test_imports.nim` in `curator/assayer/tests/suites/`.
-  A path import that a change to assayer brings back fails that suite in the same change.
+- The check of imports by path holds assayer to that (`## Imports`). So a path import that a change
+  to assayer brings back is a finding of the same change.
 
 **The weekly run fires, and it promises a day rather than an hour.** Verified on the runner,
 2026-09-07: every project planned, each on its own pin, and its jobs started within one second.
