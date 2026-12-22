@@ -14,13 +14,13 @@ of each project says its role. A path writes the apostrophe of a lojban word as 
 module name must be a Nim identifier.
 
 - `tsicrepu`, from `tsiju crepu`: the seed collector. It writes recorded speech as syllables, with
-  a capital for stress, and marks each sound that it cannot make out. It will also hear speech as
+  a capital for stress, and marks each sound that it finds unclear. It will also hear speech as
   it arrives (#919).
 - `ricysoho`, written `ricyso'o`, from `tricu sombo`: the silviculturist, who plants trees. It
   parses lojban, and builds the tree of each sentence.
 - `rickuhi`, written `ricku'i`, from `tricu kurji`: the arborist, who takes care of trees. It
   judges what the grammar cannot see, and finds the sumti that each `ri` repeats. It also lists the
-  repairs of each sentence that the parser marks (#918).
+  repairs of one word for each sentence that the parser marks (#918).
 - `rictadni`, from `tricu tadni`: the dendrologist, who studies trees. It tags things with lojban
   words, and reduces each tag to the words of its tanru.
 
