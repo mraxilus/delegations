@@ -34,9 +34,12 @@ suite "Internal: Recordings":
 
 
   test "Recordings stand in order of name, and no two share name or bytes":
-    let files = RECORDINGS.mapIt(it.file)
+    var files, digests: seq[string]
+    for recording in RECORDINGS:
+      files.add recording.file
+      digests.add recording.digest
     for i in 1..files.high: check files[i-1] < files[i]
-    check RECORDINGS.mapIt(it.digest).deduplicate.len == RECORDINGS.len
+    check digests.deduplicate.len == RECORDINGS.len
 
 
   test "Each recording says what lojban can spell":
@@ -48,7 +51,7 @@ suite "Internal: Recordings":
 
 
   test "Address names day of copy, and escapes marks in name":
-    let recording = Recording(file: "Jbo-coi,co'o.ogg", day: "2011-12-26")
+    let recording = Recording(file: "Jbo-coi,co'o.ogg", day: "2011-12-26", origin: Phrases)
     check recording.address == "https://archive.org/download/wikimediacommons-201112/" &
         "2011-12-26.zip/2011%2F12%2F26%2FJbo-coi%2Cco%27o.ogg"
     check recording.addressSource ==
@@ -76,7 +79,7 @@ suite "Internal: Recordings":
         if recording.file in FILES_KRAUSE: ("Nat Krause", "2.5") else: ("Lukys", "3.0")
       check "- Speaker: " & speaker & "\n" in part
       check "- Licence: CC BY-SA " & version & ", https://creativecommons.org/licenses/by-sa/" &
-        version & "/\n" in part
+          version & "/\n" in part
       check ("Dániel Arató" in part) == (recording.file == FILES_KRAUSE[0])
       check ("licenses/by-sa/4.0/" in part) == (recording.file in FILES_KRAUSE)  # Of its text.
 
