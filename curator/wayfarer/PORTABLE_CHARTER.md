@@ -519,6 +519,10 @@ Run the formatter before each commit, and the gate runs its mode that only check
 - A page that the project stands behind lives in `pages/`, and an exploration kept for reference
   lives in `mockups/`. Hand-written HyperText Markup Language (HTML) and Scalable Vector Graphics
   (SVG) follow every rule of form, with telegraphic comments.
+- On the Claude host, a canvas that takes a drag takes no pointer event. The host reads back each
+  canvas under a press, and each read can hold a frame. So where `window.claude` exists, that canvas
+  gets `pointer-events: none`, and a layer over it takes the input. Elsewhere the page makes no
+  layer. `drive` holds both.
 
 ## The record
 
