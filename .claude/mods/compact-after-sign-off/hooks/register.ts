@@ -7,6 +7,9 @@
 //   Each fault leaves session as it was, since engine skips hook that fails.
 import type { EngineInterface, Register } from 'claude-code'
 
+/** Name mod as its manifest does, since engine names it so in each command it runs. */
+const NAME = 'compact-after-sign-off'
+
 /** Open closing block of turn whose work stops (`transcripts.nim` of audit). */
 const HEADING_SIGNOFF = '## Sign-off'
 
@@ -73,9 +76,10 @@ export const register: Register = (on, options) => {
   })
 
   // Drop request that waited behind turn, since that turn can have left work open.
-  //   Command that person types runs always.
+  //   Command of person or of other mod runs always.
   on('command.run', { command: 'compact' }, ($, e, next) => {
-    if (e.origin.kind !== 'plugin' || (is_closed && !is_working)) return next(e)
+    const is_own = e.origin.kind === 'plugin' && e.origin.name === NAME
+    if (!is_own || (is_closed && !is_working)) return next(e)
     return { text: 'Compaction waits for next sign-off.', isTextDisplayOnly: true }
   })
 }
