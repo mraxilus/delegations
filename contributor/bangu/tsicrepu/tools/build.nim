@@ -40,8 +40,8 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
   ]
     ## List archive of library, model, and list of its symbols, as store names them.
   FORMATS =
-    "aac,ac3,aiff,amr,ape,asf,au,avi,caf,flac,flv,matroska,mov,mp3,mpeg,mpegts,ogg,tta,voc,w64," &
-    "wav,wv"
+      "aac,ac3,aiff,amr,ape,asf,au,avi,caf,flac,flv,matroska,mov,mp3,mpeg,mpegts,ogg,tta,voc,w64," &
+      "wav,wv"
     ## List formats that `ffmpeg` may read, by its names, each of which holds its audio in one file.
     ##   Playlist and manifest stay out, since `ffmpeg` opens each address that they name.
     ##     Its own list of protocols does not stop that: DASH manifest reached network past it.

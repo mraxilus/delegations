@@ -57,7 +57,7 @@ func record*(recording: var Recording, count: int, height: float, state: var Ran
 
 
 func record*(
-  recording: var Recording; sound: Sound; chance: float; count: int; height: float; state: var Rand
+  recording: var Recording, sound: Sound, chance: float, count: int, height: float, state: var Rand
 ) =
   ## Add frames of voice, first of which gives chance to one sound.
   let first = recording.frames.len

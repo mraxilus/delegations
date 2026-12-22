@@ -35,15 +35,14 @@ func spellTone(): string =
     let sample = int(round(16_000 * sin(2 * PI * PITCH * float(i) / RATE_FILE)))
     samples.add spell(sample, 2)
   "RIFF" & spell(36 + samples.len, 4) & "WAVEfmt " & spell(16, 4) & spell(1, 2) & spell(1, 2) &
-    spell(RATE_FILE, 4) & spell(2 * RATE_FILE, 4) & spell(2, 2) & spell(16, 2) & "data" &
-    spell(samples.len, 4) & samples
+      spell(RATE_FILE, 4) & spell(2 * RATE_FILE, 4) & spell(2, 2) & spell(16, 2) & "data" &
+      spell(samples.len, 4) & samples
 
 
 proc convert(source, target: string; options: varargs[string]): bool =
   ## Make file of other format from recording, by ending of its name.
   let command = @["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", source] & @options & @[target]
   execCmdEx(command.quoteShellCommand).exitCode == 0
-
 
 func loudness(wave: Wave): float = wave.levels[20..<80].sum / 60
   ## Give middle loudness of recording, past edges that lossy format smears.
@@ -56,7 +55,7 @@ suite "Internal: Driver":
       directory = createTempDir("tsicrepu", "")
       plain = directory / "plain.wav"
       heard = directory / "heard" / "heard.wav"
-    plain.writeFile(spellTone())
+    plain.writeFile spellTone()
     let tone = plain.readFile.toWave
 
   teardown:
