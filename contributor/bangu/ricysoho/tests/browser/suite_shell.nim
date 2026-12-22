@@ -130,6 +130,9 @@ proc widthShown(): float {.importjs: "(window.innerWidth)".}
   ## le ni ganra be le se viska
 proc heightShown(): float {.importjs: "(window.innerHeight)".}
   ## le ni clani be le se viska
+proc countWorks(): int
+    {.importjs: "(JSON.parse(document.getElementById('works').textContent).length)".}
+  ## le klani be ro selfi'i poi le zbasu cu punji ke'a le papri to `#1382D7` toi
 proc scrolledAt(): float {.importjs: "(window.scrollY)".}
   ## le stuzi pe le gapru be le se viska
 proc scrolledTo(top: float) {.importjs: "window.scrollTo(0, #)".}
@@ -360,9 +363,16 @@ proc runSuite() {.async.} =
   expectThat "#editor".height > heightShown(), "long sample passes view"
   expectThat "#editor".width == width, "text keeps its width once page scrolls; got `" &
       $"#editor".width & "` and `" & $width & "`"
+  # le prula'i cu clani selci'a pe le gunka gi'enai selfi'i pe le papri
+  #   .i ki'u bo le zbasu cu punji no selfi'i va'o lo nu no xe fanva cu zvati to `#819D3 a` toi
+  let text_long = $current().text & " .i " & TEXT_FIRST
+  commanded("new text")
+  editor.inputted("insertText", cstring(text_long))
+  await settled()
   scrolledTo("#editor".height / 2)
   await settled()
-  discard node("[data-work]").click()
+  expectThat scrolledAt() > 0, "long text of writer stands scrolled before pick"
+  discard node("[data-sample]:nth-child(8)").click()
   expectThat scrolledAt() == 0, "text that is picked shows its start; got `" & $scrolledAt() & "`"
   ended "Text that is picked starts at its top, and scroll bar moves no word"
 
@@ -384,6 +394,8 @@ proc runSuite() {.async.} =
   for selector in ["#show-bars", "#show-english", "#show-gloss", "#show-structure",
       "[data-reading=meaning]", "[data-reading=role]", "[data-language=en]", "[data-language=jbo]",
       "[data-sample]", "[data-work]", "[data-text]"]:
+    # le batke pe lo selfi'i cu zvati va'o po'o lo nu le zbasu cu punji pa selfi'i
+    if selector == "[data-work]" and countWorks() == 0: continue
     expectThat isShown(cstring(selector)), "menu shows each choice at once: " & selector
   if widthShown() > WIDTH_WIDE:
     expectThat not isOver("#palette", "#editor .w"), "menu leaves first word in sight"
