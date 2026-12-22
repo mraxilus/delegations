@@ -1,0 +1,3 @@
+# Log of claims of this project: one row of reflection to line, as `stop` writes it (#964).
+#   Text format of message `Log` of `curator/knower/src/knower/claims.proto`.
+claims { date: "2026-12-22" delegate: "delegate_5ahg9mynqcb1jszmtn8ygv826e" project: "contributor/bangu/tsicrepu" kind: "pick" call: "#919D1" text: "Hear with a published model first?" confidence: 0.6 state: STATE_HIT marker: MARKER_DELEGATE result: "a. Published model" choice { options: [{chance: 0.6 label: "Published model"}, {chance: 0.22 label: "LLM that hears"}, {chance: 0.18 label: "Own recogniser"}] chosen: "a" } entry: "entry_5xhsshwgw4h1stz3083sjwv9ya" row: 1 position: 1 }
