@@ -156,12 +156,13 @@ suite "Internal: Driver":
     let
       path = directory / "ready"
       ready = quoteShell(path)
-      interrupted = quoteShellCommand([
-        "bash", "-c",
-        "trap 'exit 255' INT; echo heard; until [ -e " & ready & " ]; do :; done; kill -INT 0",
-      ])
-      listener = quoteShellCommand(
-        ["bash", "-c", "trap '' INT; touch " & ready & "; cat; exit $0"])
+      interrupted = quoteShellCommand(
+        [
+          "bash", "-c",
+          "trap 'exit 255' INT; echo heard; until [ -e " & ready & " ]; do :; done; kill -INT 0",
+        ]
+      )
+      listener = quoteShellCommand(["bash", "-c", "trap '' INT; touch " & ready & "; cat; exit $0"])
     for (audio, code, code_live, text) in [
       (interrupted, 0, 0, "heard"), ("echo heard", 0, 0, "heard"), ("exit 254", 0, 1, ""),
       (interrupted, 1, 1, "heard"), ("echo heard", 1, 1, "heard"), ("exit 254", 1, 1, ""),

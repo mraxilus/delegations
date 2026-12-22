@@ -184,7 +184,7 @@ suite "Internal: Listening":
   test "Listener holds no more as speech goes on":
     func unpaused(samples: seq[float32]): seq[float32] =
       ## Drop silence at both ends, so nothing parts one round from next.
-      samples[int(SECONDS_PAUSE * RATE)..<samples.len-int(SECONDS_PAUSE*RATE)]
+      samples[int(SECONDS_PAUSE*RATE)..<samples.len-int(SECONDS_PAUSE*RATE)]
 
     for speech in ["la,lojban.mi,klama,le,zarci", "ksksksksks", "ssssssssss", "aaaaaaaaaa"]:
       checkpoint speech

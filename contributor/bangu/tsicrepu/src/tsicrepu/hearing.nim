@@ -35,7 +35,7 @@
 ##     At 70%, it found 42 of 63 stressed syllables of brivla, and took 5 of 62 others for stressed.
 ##     Length told nothing: longest of neighbours was stressed vowel less often than other one.
 ##     Syllable alone between two pauses has no neighbour, so it has no chance.
-##   Each other count here is of 17 recordings, on 2026-12-22 (`PROVENANCE.md`, Hearing and Figures).
+##   Other counts here are of 17 recordings, on 2026-12-22 (`PROVENANCE.md`, Hearing and Figures).
 
 {.experimental: "strictFuncs".}
 
