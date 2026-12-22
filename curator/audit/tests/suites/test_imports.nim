@@ -15,6 +15,8 @@ const  #  TODO: Document.
   SOURCE_CHECKER = DIRECTORY_DRIVER & "/src"  ## Name folder of check sources, inside checker.
   HELP = "; help: require it as package that `atlas.lock` pins"
     ## Hold help that finding of import of other project gives beside its sentence.
+  HELP_CHECKER = "; help: reach only what `LUT_REACHES_BY_PROJECT` of `imports.nim` gives this " &
+    "project"  ## Hold help that such finding gives in project of checker.
 
 
 func found(tree: Tree): seq[(string, int)] =
@@ -108,25 +110,58 @@ suite "Imports by path":
     check "atlas.lock" in first.brief and "(CONTRIBUTOR.md, Dependencies)" in first.brief
 
 
-  test "import among projects of checker stands, and checker reaching any other is finding":
-    # Root `koch.nim`, audit, knoller and crier build as one program from each checkout.
-    #   Audit imports knoller, and both import crier, by path.
-    #   Each other path stays finding, from checker too.
+  test "project of checker reaches only what its table gives it, and each other reach is finding":
+    # Root `koch.nim`, audit, knoller, crier, bouncer and knower build as one program.
+    #   Domain: each project of checker into each other, by its umbrella and past it.
+    #   Text below names each reach that stands, written by hand and not read from table.
+    let
+      projects = [
+        DIRECTORY_AUDIT, DIRECTORY_BOUNCER, DIRECTORY_CRIER, DIRECTORY_KNOLLER, DIRECTORY_KNOWER
+      ]
+      standing = [
+        "audit crier", "audit knoller", "audit knoller/x", "audit knower", "audit knower/x",
+        "knoller crier", "knower audit", "knower audit/x", "knower bouncer"
+      ]
+    var stood: seq[string]
+    for importer in projects:
+      for imported in projects:
+        if imported == importer: continue
+        let name = imported.split('/')[1]
+        for tail in ["", "/x"]:
+          let tree = @[
+            entry(importer & "/src/y.nim", "import ../../" & name & "/src/" & name & tail & "\n")
+          ]
+          if tree.found.len == 0: stood.add importer.split('/')[1] & " " & name & tail
+          else: check tree.found == @[(importer & "/src/y.nim", 1)]
+    check stood == standing
+
+
+  test "project of checker reaching project outside checker is finding":
     let tree = @[
-      entry(SOURCE_CHECKER & "/plan.nim", "import ../../knoller/src/knoller\n"),
-      entry(DIRECTORY_AUDIT & "/tests/suites/test_x.nim", "import ../../../knoller/src/knoller\n"),
-      entry(DIRECTORY_KNOLLER & "/src/knoller/x.nim", "import ../../../audit/src/findings\n"),
-      entry(SOURCE_CHECKER & "/findings.nim", "import ../../crier/src/crier\n"),
-      entry(DIRECTORY_KNOLLER & "/src/knoller/y.nim", "import ../../../crier/src/crier\n"),
       entry(SOURCE_CHECKER & "/probing.nim", "import ../../teacher/src/teacher\n"),
       entry("koch.nim", "import ./curator/audit/src/audit\nimport ./curator/teacher/src/teacher\n"),
     ]
-    check PROJECTS_CHECKER == @[
-      DIRECTORY_DRIVER, DIRECTORY_KNOLLER, DIRECTORY_CRIER, DIRECTORY_BOUNCER, DIRECTORY_KNOWER
-    ]
     check tree.found == @[(SOURCE_CHECKER & "/probing.nim", 1)]  # `koch.nim` is in no project
-    check tree.checkImportsProject[0].brief.endsWith("got `" & TEACHER & "`" & HELP)
+    check tree.checkImportsProject[0].brief.endsWith("got `" & TEACHER & "`" & HELP_CHECKER)
     check tree.checkImportsProject.anyIt(it.rule == "koch.project-import")
+
+
+  test "search path of `nim.cfg` into other project is finding, of checker too":
+    # Domain: path into sibling with and without quotes, folder of sibling itself, clone of Atlas,
+    #   folder of project itself, and comment.
+    #   Audit reaches knoller by import, yet no search path stands.
+    let tree = @[
+      entry("curator/assayer/nim.cfg",
+        "# --path:\"../knoller/src\"\n--path:\"../knoller/src\"\n--path:../crier\n" &
+        "--path:\"dependencies/knoller/curator/knoller/src\"\n--path:\"./src\"\n"),
+      entry(DIRECTORY_AUDIT & "/nim.cfg", "--path:\"../knoller/src\"\n"),
+    ]
+    check tree.found == @[
+      ("curator/assayer/nim.cfg", 2),
+      ("curator/assayer/nim.cfg", 3),
+      (DIRECTORY_AUDIT & "/nim.cfg", 1),
+    ]
+    check tree.checkImportsProject[0].brief.endsWith("got `" & DIRECTORY_KNOLLER & "`" & HELP)
 
 
 
