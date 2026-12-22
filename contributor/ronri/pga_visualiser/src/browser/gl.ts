@@ -45,89 +45,89 @@ const gl = context_webgl as WebGLRenderingContext;
 //   Sibling copy of `mesh.radiusDrawnAt` and of GLSL 3.30 source in `renderer.nim`;
 //   change to any one is not finished until other two are checked.
 //   Quad spans camera's screen axes at centre's depth, so disc shrinks with distance
-//   exactly as perspective says and floors at `uDiameterLeast` pixels. Behind near plane
+//   exactly as perspective says and floors at `diameter_least` pixels. Behind near plane
 //   it collapses to clip-space point outside frustum.
 const SOURCE_VERTEX_POINT = `
-  attribute vec2 aCorner;
-  attribute vec3 aCentre;
-  attribute float aRadius;
-  attribute vec4 aColor;
-  uniform mat4 uModelViewProjection;
-  uniform vec3 uEye;
-  uniform vec3 uForward;
-  uniform vec3 uRight;
-  uniform vec3 uUp;
-  uniform float uDepthNear;
-  uniform float uTangentHalfView;
-  uniform float uHeightPixels;
-  uniform float uDiameterLeast;
-  uniform float uDepthLog;
-  varying vec4 vColor;
-  varying vec2 vCorner;
-  varying float vRadiusPixels;
-  varying vec3 vLight;
-  varying float vDepth;
+  attribute vec2 in_corner;
+  attribute vec3 in_centre;
+  attribute float in_radius;
+  attribute vec4 in_colour;
+  uniform mat4 view_projection;
+  uniform vec3 eye;
+  uniform vec3 forward;
+  uniform vec3 axis_right;
+  uniform vec3 axis_up;
+  uniform float depth_near;
+  uniform float tangent_half_view;
+  uniform float height_pixels;
+  uniform float diameter_least;
+  uniform float depth_log;
+  varying vec4 vertex_colour;
+  varying vec2 vertex_corner;
+  varying float vertex_radius_pixels;
+  varying vec3 vertex_light;
+  varying float vertex_depth;
   void main() {
-    float depth = dot(aCentre - uEye, uForward);
-    if (depth < uDepthNear) {
+    float depth = dot(in_centre - eye, forward);
+    if (depth < depth_near) {
       gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
-      vColor = vec4(0.0);
-      vCorner = vec2(0.0);
-      vRadiusPixels = 0.0;
-      vLight = vec3(0.0);
-      vDepth = 1.0;
+      vertex_colour = vec4(0.0);
+      vertex_corner = vec2(0.0);
+      vertex_radius_pixels = 0.0;
+      vertex_light = vec3(0.0);
+      vertex_depth = 1.0;
       return;
     }
-    float world_per_pixel = 2.0*depth*uTangentHalfView/uHeightPixels;
-    float radius = max(aRadius, 0.5*uDiameterLeast*world_per_pixel);
-    vec3 at = aCentre + aCorner.x*radius*uRight + aCorner.y*radius*uUp;
-    gl_Position = uModelViewProjection*vec4(at, 1.0);
-    vDepth = gl_Position.w;
-    vColor = aColor;
-    vCorner = aCorner;
-    vRadiusPixels = radius/world_per_pixel;
-    vLight = vec3(uRight.z, uUp.z, -uForward.z);
+    float world_per_pixel = 2.0*depth*tangent_half_view/height_pixels;
+    float radius = max(in_radius, 0.5*diameter_least*world_per_pixel);
+    vec3 at = in_centre + in_corner.x*radius*axis_right + in_corner.y*radius*axis_up;
+    gl_Position = view_projection*vec4(at, 1.0);
+    vertex_depth = gl_Position.w;
+    vertex_colour = in_colour;
+    vertex_corner = in_corner;
+    vertex_radius_pixels = radius/world_per_pixel;
+    vertex_light = vec3(axis_right.z, axis_up.z, -forward.z);
   }
 `;
 // Round point's quad into disc, fading its last pixel of rim, shaded as sphere.
 //   Corner pair is unit-circle coordinate, so edge is where its length passes one, and
 //   sphere's normal is that pair with height lifted off it. Every disc is lit: Lambert
-//   toward world's up, turned into camera's basis by vertex stage, over `uAmbient` floor.
+//   toward world's up, turned into camera's basis by vertex stage, over `ambient` floor.
 //   Sibling of GLSL 3.30 source in `renderer.nim`.
 const SOURCE_FRAGMENT_POINT = `
   precision mediump float;
-  varying highp float vDepth;
-  uniform highp float uDepthNear;
-  uniform highp float uDepthLog;
-  varying vec4 vColor;
-  varying vec2 vCorner;
-  varying float vRadiusPixels;
-  varying vec3 vLight;
-  uniform float uAmbient;
+  varying highp float vertex_depth;
+  uniform highp float depth_near;
+  uniform highp float depth_log;
+  varying vec4 vertex_colour;
+  varying vec2 vertex_corner;
+  varying float vertex_radius_pixels;
+  varying vec3 vertex_light;
+  uniform float ambient;
   void main() {
-    float reach = length(vCorner);
+    float reach = length(vertex_corner);
     if (reach > 1.0) discard;
   #ifdef DEPTH_FRAGMENT
-    gl_FragDepthEXT = 0.5*log2(vDepth/uDepthNear)*uDepthLog;
+    gl_FragDepthEXT = 0.5*log2(vertex_depth/depth_near)*depth_log;
   #endif
-    float edge = clamp((1.0 - reach)*vRadiusPixels, 0.0, 1.0);
-    vec3 normal = vec3(vCorner, sqrt(max(0.0, 1.0 - reach*reach)));
-    float shade = uAmbient + (1.0 - uAmbient)*max(0.0, dot(normal, vLight));
-    gl_FragColor = vec4(vColor.rgb*shade, vColor.a*edge);
+    float edge = clamp((1.0 - reach)*vertex_radius_pixels, 0.0, 1.0);
+    vec3 normal = vec3(vertex_corner, sqrt(max(0.0, 1.0 - reach*reach)));
+    float shade = ambient + (1.0 - ambient)*max(0.0, dot(normal, vertex_light));
+    gl_FragColor = vec4(vertex_colour.rgb*shade, vertex_colour.a*edge);
   }
 `;
 // Plain colour pass-through, every veil program's fragment stage.
 const SOURCE_FRAGMENT = `
   precision mediump float;
-  varying highp float vDepth;
-  uniform highp float uDepthNear;
-  uniform highp float uDepthLog;
-  varying vec4 vColor;
+  varying highp float vertex_depth;
+  uniform highp float depth_near;
+  uniform highp float depth_log;
+  varying vec4 vertex_colour;
   void main() {
   #ifdef DEPTH_FRAGMENT
-    gl_FragDepthEXT = 0.5*log2(vDepth/uDepthNear)*uDepthLog;
+    gl_FragDepthEXT = 0.5*log2(vertex_depth/depth_near)*depth_log;
   #endif
-    gl_FragColor = vColor;
+    gl_FragColor = vertex_colour;
   }
 `;
 
@@ -189,23 +189,23 @@ if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
 gl.useProgram(program);
 
 const point_attributes = {
-  corner: gl.getAttribLocation(program, 'aCorner'),
-  centre: gl.getAttribLocation(program, 'aCentre'),
-  radius: gl.getAttribLocation(program, 'aRadius'),
-  colour: gl.getAttribLocation(program, 'aColor'),
+  corner: gl.getAttribLocation(program, 'in_corner'),
+  centre: gl.getAttribLocation(program, 'in_centre'),
+  radius: gl.getAttribLocation(program, 'in_radius'),
+  colour: gl.getAttribLocation(program, 'in_colour'),
 };
 const point_uniforms = {
-  model_view_projection: gl.getUniformLocation(program, 'uModelViewProjection'),
-  eye: gl.getUniformLocation(program, 'uEye'),
-  forward: gl.getUniformLocation(program, 'uForward'),
-  right: gl.getUniformLocation(program, 'uRight'),
-  up: gl.getUniformLocation(program, 'uUp'),
-  depth_near: gl.getUniformLocation(program, 'uDepthNear'),
-  tangent: gl.getUniformLocation(program, 'uTangentHalfView'),
-  height: gl.getUniformLocation(program, 'uHeightPixels'),
-  diameter_least: gl.getUniformLocation(program, 'uDiameterLeast'),
-  ambient: gl.getUniformLocation(program, 'uAmbient'),
-  depth_log: gl.getUniformLocation(program, 'uDepthLog'),
+  model_view_projection: gl.getUniformLocation(program, 'view_projection'),
+  eye: gl.getUniformLocation(program, 'eye'),
+  forward: gl.getUniformLocation(program, 'forward'),
+  right: gl.getUniformLocation(program, 'axis_right'),
+  up: gl.getUniformLocation(program, 'axis_up'),
+  depth_near: gl.getUniformLocation(program, 'depth_near'),
+  tangent: gl.getUniformLocation(program, 'tangent_half_view'),
+  height: gl.getUniformLocation(program, 'height_pixels'),
+  diameter_least: gl.getUniformLocation(program, 'diameter_least'),
+  ambient: gl.getUniformLocation(program, 'ambient'),
+  depth_log: gl.getUniformLocation(program, 'depth_log'),
 };
 
 // Read from renderer.nim's own constants via nimRenderLineWidths.
@@ -230,27 +230,27 @@ const FACTOR_GUARD = nimFactorGuard();
 //   across as cross join reduces to, and step off by half width of this end's own
 //   world-per-pixel.
 const SOURCE_VERTEX_RIBBON = `
-  attribute vec2 aCorner;
-  attribute vec3 aTail;
-  attribute vec3 aHead;
-  attribute float aWidth;
-  attribute float aFog;
-  attribute vec4 aTintTail;
-  attribute vec4 aTintHead;
-  uniform mat4 uModelViewProjection;
-  uniform vec3 uEye;
-  uniform vec3 uForward;
-  uniform float uDepthNear;
-  uniform float uTangentHalfView;
-  uniform float uHeightPixels;
-  uniform float uDepthLog;
-  uniform vec3 uRight;
-  uniform vec3 uUp;
-  uniform float uFactorGuard;
-  varying vec4 vColor;
-  varying vec3 vWorld;
-  varying float vFog;
-  varying float vDepth;
+  attribute vec2 in_corner;
+  attribute vec3 in_tail;
+  attribute vec3 in_head;
+  attribute float in_width;
+  attribute float in_fog;
+  attribute vec4 in_tint_tail;
+  attribute vec4 in_tint_head;
+  uniform mat4 view_projection;
+  uniform vec3 eye;
+  uniform vec3 forward;
+  uniform float depth_near;
+  uniform float tangent_half_view;
+  uniform float height_pixels;
+  uniform float depth_log;
+  uniform vec3 axis_right;
+  uniform vec3 axis_up;
+  uniform float factor_guard;
+  varying vec4 vertex_colour;
+  varying vec3 vertex_world;
+  varying float vertex_fog;
+  varying float vertex_depth;
   void cutGuard(float room_near, float room_far, inout vec2 kept) {
     if (room_near < 0.0 && room_far < 0.0) kept = vec2(1.0, 0.0);
     else if (room_near < 0.0) kept.x = max(kept.x, room_near/(room_near - room_far));
@@ -261,46 +261,46 @@ const SOURCE_VERTEX_RIBBON = `
     return far_end + (fraction - 1.0)*(far_end - near_end);
   }
   void main() {
-    vFog = aFog;
-    float depth_tail = dot(aTail - uEye, uForward);
-    float depth_head = dot(aHead - uEye, uForward);
-    vec3 across_raw = cross(aHead - aTail, uEye - aTail);
+    vertex_fog = in_fog;
+    float depth_tail = dot(in_tail - eye, forward);
+    float depth_head = dot(in_head - eye, forward);
+    vec3 across_raw = cross(in_head - in_tail, eye - in_tail);
     float across_length = length(across_raw);
-    if (max(depth_tail, depth_head) < uDepthNear || across_length < 1e-12) {
+    if (max(depth_tail, depth_head) < depth_near || across_length < 1e-12) {
       gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
-      vColor = vec4(0.0);
-      vWorld = aTail;
-      vDepth = 1.0;
+      vertex_colour = vec4(0.0);
+      vertex_world = in_tail;
+      vertex_depth = 1.0;
       return;
     }
-    vec3 near_end = aTail;
-    vec3 far_end = aHead;
-    vec4 tint_near = aTintTail;
-    vec4 tint_far = aTintHead;
-    if (min(depth_tail, depth_head) < uDepthNear) {
-      float toward_head = (uDepthNear - depth_tail)/(depth_head - depth_tail);
+    vec3 near_end = in_tail;
+    vec3 far_end = in_head;
+    vec4 tint_near = in_tint_tail;
+    vec4 tint_far = in_tint_head;
+    if (min(depth_tail, depth_head) < depth_near) {
+      float toward_head = (depth_near - depth_tail)/(depth_head - depth_tail);
       vec3 crossing;
-      if (toward_head < 0.5) crossing = aTail + toward_head*(aHead - aTail);
-      else crossing = aHead + (toward_head - 1.0)*(aHead - aTail);
-      vec4 tint_crossing = mix(aTintTail, aTintHead, toward_head);
-      if (depth_tail < uDepthNear) { near_end = crossing; tint_near = tint_crossing; }
+      if (toward_head < 0.5) crossing = in_tail + toward_head*(in_head - in_tail);
+      else crossing = in_head + (toward_head - 1.0)*(in_head - in_tail);
+      vec4 tint_crossing = mix(in_tint_tail, in_tint_head, toward_head);
+      if (depth_tail < depth_near) { near_end = crossing; tint_near = tint_crossing; }
       else { far_end = crossing; tint_far = tint_crossing; }
     }
-    float slope = uFactorGuard*uTangentHalfView;
-    vec3 off_near = near_end - uEye;
-    vec3 off_far = far_end - uEye;
-    float reach_near = slope*dot(off_near, uForward);
-    float reach_far = slope*dot(off_far, uForward);
+    float slope = factor_guard*tangent_half_view;
+    vec3 off_near = near_end - eye;
+    vec3 off_far = far_end - eye;
+    float reach_near = slope*dot(off_near, forward);
+    float reach_far = slope*dot(off_far, forward);
     vec2 kept = vec2(0.0, 1.0);
-    cutGuard(reach_near - dot(off_near, uRight), reach_far - dot(off_far, uRight), kept);
-    cutGuard(reach_near + dot(off_near, uRight), reach_far + dot(off_far, uRight), kept);
-    cutGuard(reach_near - dot(off_near, uUp), reach_far - dot(off_far, uUp), kept);
-    cutGuard(reach_near + dot(off_near, uUp), reach_far + dot(off_far, uUp), kept);
+    cutGuard(reach_near - dot(off_near, axis_right), reach_far - dot(off_far, axis_right), kept);
+    cutGuard(reach_near + dot(off_near, axis_right), reach_far + dot(off_far, axis_right), kept);
+    cutGuard(reach_near - dot(off_near, axis_up), reach_far - dot(off_far, axis_up), kept);
+    cutGuard(reach_near + dot(off_near, axis_up), reach_far + dot(off_far, axis_up), kept);
     if (kept.x >= kept.y) {
       gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
-      vColor = vec4(0.0);
-      vWorld = aTail;
-      vDepth = 1.0;
+      vertex_colour = vec4(0.0);
+      vertex_world = in_tail;
+      vertex_depth = 1.0;
       return;
     }
     vec3 cut_in = steppedFrom(near_end, far_end, kept.x);
@@ -312,14 +312,14 @@ const SOURCE_VERTEX_RIBBON = `
     tint_near = tint_in;
     tint_far = tint_out;
     vec3 across = across_raw/across_length;
-    vec3 at = mix(near_end, far_end, aCorner.x);
-    float depth_at = max(dot(at - uEye, uForward), uDepthNear);
-    float world_per_pixel = 2.0*depth_at*uTangentHalfView/uHeightPixels;
-    at += aCorner.y*0.5*aWidth*world_per_pixel*across;
-    gl_Position = uModelViewProjection*vec4(at, 1.0);
-    vDepth = gl_Position.w;
-    vWorld = at;
-    vColor = mix(tint_near, tint_far, aCorner.x);
+    vec3 at = mix(near_end, far_end, in_corner.x);
+    float depth_at = max(dot(at - eye, forward), depth_near);
+    float world_per_pixel = 2.0*depth_at*tangent_half_view/height_pixels;
+    at += in_corner.y*0.5*in_width*world_per_pixel*across;
+    gl_Position = view_projection*vec4(at, 1.0);
+    vertex_depth = gl_Position.w;
+    vertex_world = at;
+    vertex_colour = mix(tint_near, tint_far, in_corner.x);
   }
 `;
 // Fade fogged record by its distance from eye, per fragment.
@@ -331,23 +331,25 @@ const SOURCE_VERTEX_RIBBON = `
 //   Record with fog zero passes through untouched, which is every scene ribbon.
 const SOURCE_FRAGMENT_RIBBON = `
   precision mediump float;
-  varying highp float vDepth;
-  uniform highp float uDepthNear;
-  uniform highp float uDepthLog;
-  varying vec4 vColor;
-  varying highp vec3 vWorld;
-  varying highp float vFog;
-  uniform highp vec3 uEye;
-  uniform highp float uFogFull;
-  uniform highp float uFogGone;
+  varying highp float vertex_depth;
+  uniform highp float depth_near;
+  uniform highp float depth_log;
+  varying vec4 vertex_colour;
+  varying highp vec3 vertex_world;
+  varying highp float vertex_fog;
+  uniform highp vec3 eye;
+  uniform highp float fog_radius_full;
+  uniform highp float fog_radius_gone;
   void main() {
   #ifdef DEPTH_FRAGMENT
-    gl_FragDepthEXT = 0.5*log2(vDepth/uDepthNear)*uDepthLog;
+    gl_FragDepthEXT = 0.5*log2(vertex_depth/depth_near)*depth_log;
   #endif
     highp float fade = 1.0 - clamp(
-      (distance(vWorld, uEye) - uFogFull)/(uFogGone - uFogFull), 0.0, 1.0
+      (distance(vertex_world, eye) - fog_radius_full)/(fog_radius_gone - fog_radius_full), 0.0, 1.0
     );
-    gl_FragColor = vec4(vColor.rgb, vColor.a*mix(1.0, fade, clamp(vFog, 0.0, 1.0)));
+    gl_FragColor = vec4(
+      vertex_colour.rgb, vertex_colour.a*mix(1.0, fade, clamp(vertex_fog, 0.0, 1.0))
+    );
   }
 `;
 const program_ribbon = createdProgram();
@@ -383,27 +385,27 @@ function instancingFound(): Instancing {
 }
 const instanced = instancingFound();
 const ribbon_attributes = {
-  corner: gl.getAttribLocation(program_ribbon, 'aCorner'),
-  tail: gl.getAttribLocation(program_ribbon, 'aTail'),
-  head: gl.getAttribLocation(program_ribbon, 'aHead'),
-  width: gl.getAttribLocation(program_ribbon, 'aWidth'),
-  fog: gl.getAttribLocation(program_ribbon, 'aFog'),
-  tint_tail: gl.getAttribLocation(program_ribbon, 'aTintTail'),
-  tint_head: gl.getAttribLocation(program_ribbon, 'aTintHead'),
+  corner: gl.getAttribLocation(program_ribbon, 'in_corner'),
+  tail: gl.getAttribLocation(program_ribbon, 'in_tail'),
+  head: gl.getAttribLocation(program_ribbon, 'in_head'),
+  width: gl.getAttribLocation(program_ribbon, 'in_width'),
+  fog: gl.getAttribLocation(program_ribbon, 'in_fog'),
+  tint_tail: gl.getAttribLocation(program_ribbon, 'in_tint_tail'),
+  tint_head: gl.getAttribLocation(program_ribbon, 'in_tint_head'),
 };
 const ribbon_uniforms = {
-  model_view_projection: gl.getUniformLocation(program_ribbon, 'uModelViewProjection'),
-  eye: gl.getUniformLocation(program_ribbon, 'uEye'),
-  forward: gl.getUniformLocation(program_ribbon, 'uForward'),
-  depth_near: gl.getUniformLocation(program_ribbon, 'uDepthNear'),
-  tangent: gl.getUniformLocation(program_ribbon, 'uTangentHalfView'),
-  height: gl.getUniformLocation(program_ribbon, 'uHeightPixels'),
-  fog_full: gl.getUniformLocation(program_ribbon, 'uFogFull'),
-  fog_gone: gl.getUniformLocation(program_ribbon, 'uFogGone'),
-  depth_log: gl.getUniformLocation(program_ribbon, 'uDepthLog'),
-  right: gl.getUniformLocation(program_ribbon, 'uRight'),
-  up: gl.getUniformLocation(program_ribbon, 'uUp'),
-  factor_guard: gl.getUniformLocation(program_ribbon, 'uFactorGuard'),
+  model_view_projection: gl.getUniformLocation(program_ribbon, 'view_projection'),
+  eye: gl.getUniformLocation(program_ribbon, 'eye'),
+  forward: gl.getUniformLocation(program_ribbon, 'forward'),
+  depth_near: gl.getUniformLocation(program_ribbon, 'depth_near'),
+  tangent: gl.getUniformLocation(program_ribbon, 'tangent_half_view'),
+  height: gl.getUniformLocation(program_ribbon, 'height_pixels'),
+  fog_full: gl.getUniformLocation(program_ribbon, 'fog_radius_full'),
+  fog_gone: gl.getUniformLocation(program_ribbon, 'fog_radius_gone'),
+  depth_log: gl.getUniformLocation(program_ribbon, 'depth_log'),
+  right: gl.getUniformLocation(program_ribbon, 'axis_right'),
+  up: gl.getUniformLocation(program_ribbon, 'axis_up'),
+  factor_guard: gl.getUniformLocation(program_ribbon, 'factor_guard'),
 };
 // Six (end, side) corners of one ribbon instance, in `expandRibbon`'s own winding.
 const buffer_ribbon_corners = createdBuffer();
@@ -431,45 +433,45 @@ gl.bufferData(gl.ARRAY_BUFFER,
 //   logarithmic depth.
 //   Not fan of corners on plane itself: clipper's sliver of corner behind eye grazes to nothing.
 const SOURCE_VERTEX_DISC = `
-  attribute vec2 aCorner;
-  attribute vec3 aCentre;
-  attribute vec3 aArmFirst;
-  attribute vec3 aArmSecond;
-  attribute vec4 aFill;
-  uniform vec3 uEye;
-  uniform vec3 uForward;
-  uniform vec3 uRight;
-  uniform vec3 uUp;
-  uniform float uTangentHalfView;
-  uniform float uAspect;
-  uniform float uDepthNear;
-  uniform float uDepthLog;
-  varying vec4 vColor;
-  varying vec2 vView;
-  varying vec3 vToCentre;
-  varying vec3 vArmFirst;
-  varying vec3 vArmSecond;
+  attribute vec2 in_corner;
+  attribute vec3 in_centre;
+  attribute vec3 in_arm_first;
+  attribute vec3 in_arm_second;
+  attribute vec4 in_fill;
+  uniform vec3 eye;
+  uniform vec3 forward;
+  uniform vec3 axis_right;
+  uniform vec3 axis_up;
+  uniform float tangent_half_view;
+  uniform float aspect;
+  uniform float depth_near;
+  uniform float depth_log;
+  varying vec4 vertex_colour;
+  varying vec2 vertex_view;
+  varying vec3 vertex_to_centre;
+  varying vec3 vertex_arm_first;
+  varying vec3 vertex_arm_second;
   float tanBounded(float angle) {
     if (angle >= 0.5*3.14159265) return 1.0e6;
     if (angle <= -0.5*3.14159265) return -1.0e6;
     return tan(angle);
   }
   void main() {
-    vec3 to_centre = aCentre - uEye;
-    vec3 normal = cross(aArmFirst, aArmSecond);
-    float radius = length(aArmFirst);
+    vec3 to_centre = in_centre - eye;
+    vec3 normal = cross(in_arm_first, in_arm_second);
+    float radius = length(in_arm_first);
     float side = sign(dot(to_centre, normal));
-    vec2 lateral = side*vec2(dot(normal, uRight), dot(normal, uUp));
+    vec2 lateral = side*vec2(dot(normal, axis_right), dot(normal, axis_up));
     float reach_lateral = length(lateral);
     vec2 turn_up = reach_lateral > 0.0 ? lateral/reach_lateral : vec2(0.0, 1.0);
     vec2 turn_across = vec2(turn_up.y, -turn_up.x);
-    vec2 view = vec2(uTangentHalfView*uAspect, uTangentHalfView);
+    vec2 view = vec2(tangent_half_view*aspect, tangent_half_view);
     vec2 extent = vec2(dot(abs(turn_across), view), dot(abs(turn_up), view));
-    vec3 right = turn_across.x*uRight + turn_across.y*uUp;
-    vec3 up = turn_up.x*uRight + turn_up.y*uUp;
-    float across = dot(to_centre, right);
-    float rise = dot(to_centre, up);
-    float depth = dot(to_centre, uForward);
+    vec3 right_turned = turn_across.x*axis_right + turn_across.y*axis_up;
+    vec3 up_turned = turn_up.x*axis_right + turn_up.y*axis_up;
+    float across = dot(to_centre, right_turned);
+    float rise = dot(to_centre, up_turned);
+    float depth = dot(to_centre, forward);
     float reach_across = length(vec2(across, depth));
     float reach_up = length(vec2(rise, depth));
     vec2 corner_min = vec2(-1.0);
@@ -484,10 +486,10 @@ const SOURCE_VERTEX_DISC = `
       corner_max = clamp(vec2(tanBounded(bearing_across + spread_across),
         tanBounded(bearing_up + spread_up))/extent, -1.0, 1.0);
     }
-    vec2 swings = vec2(dot(aArmFirst, uForward), dot(aArmSecond, uForward));
+    vec2 swings = vec2(dot(in_arm_first, forward), dot(in_arm_second, forward));
     if (depth > 1.001*length(swings)) {
-      vec2 arms_across = vec2(dot(aArmFirst, right), dot(aArmSecond, right));
-      vec2 arms_up = vec2(dot(aArmFirst, up), dot(aArmSecond, up));
+      vec2 arms_across = vec2(dot(in_arm_first, right_turned), dot(in_arm_second, right_turned));
+      vec2 arms_up = vec2(dot(in_arm_first, up_turned), dot(in_arm_second, up_turned));
       float a = depth*depth - dot(swings, swings);
       vec2 b = vec2(across*depth - dot(arms_across, swings), rise*depth - dot(arms_up, swings));
       vec2 c = vec2(across*across - dot(arms_across, arms_across),
@@ -496,19 +498,19 @@ const SOURCE_VERTEX_DISC = `
       corner_min = max(corner_min, clamp((b - root)/a/extent - 0.002, -1.0, 1.0));
       corner_max = min(corner_max, clamp((b + root)/a/extent + 0.002, -1.0, 1.0));
     }
-    float facing = side*dot(normal, uForward);
+    float facing = side*dot(normal, forward);
     float line_vanishing = reach_lateral > 0.0
       ? clamp(-facing/(reach_lateral*extent.y), -2.0, 2.0) : (facing > 0.0 ? -2.0 : 2.0);
     corner_min.y = min(max(corner_min.y, line_vanishing), corner_max.y);
-    vec2 turned = 0.5*(corner_min + corner_max) + aCorner*0.5*(corner_max - corner_min);
-    vView = (turned.x*extent.x*turn_across + turned.y*extent.y*turn_up)/view;
-    float centre_depth = clamp(log2(max(depth, uDepthNear)/uDepthNear)*uDepthLog - 1.0,
+    vec2 turned = 0.5*(corner_min + corner_max) + in_corner*0.5*(corner_max - corner_min);
+    vertex_view = (turned.x*extent.x*turn_across + turned.y*extent.y*turn_up)/view;
+    float centre_depth = clamp(log2(max(depth, depth_near)/depth_near)*depth_log - 1.0,
       -1.0, 1.0);
-    gl_Position = vec4(vView, centre_depth, 1.0);
-    vColor = aFill;
-    vToCentre = to_centre;
-    vArmFirst = aArmFirst;
-    vArmSecond = aArmSecond;
+    gl_Position = vec4(vertex_view, centre_depth, 1.0);
+    vertex_colour = in_fill;
+    vertex_to_centre = to_centre;
+    vertex_arm_first = in_arm_first;
+    vertex_arm_second = in_arm_second;
   }
 `;
 // Fill disc's box by casting each fragment's own ray at plane; see `SOURCE_VERTEX_DISC`.
@@ -521,52 +523,52 @@ const SOURCE_FRAGMENT_DISC = `
   #else
   precision mediump float;
   #endif
-  uniform vec3 uForward;
-  uniform vec3 uRight;
-  uniform vec3 uUp;
-  uniform float uTangentHalfView;
-  uniform float uAspect;
-  uniform float uDepthNear;
-  uniform float uDepthLog;
-  varying vec4 vColor;
-  varying vec2 vView;
-  varying vec3 vToCentre;
-  varying vec3 vArmFirst;
-  varying vec3 vArmSecond;
+  uniform vec3 forward;
+  uniform vec3 axis_right;
+  uniform vec3 axis_up;
+  uniform float tangent_half_view;
+  uniform float aspect;
+  uniform float depth_near;
+  uniform float depth_log;
+  varying vec4 vertex_colour;
+  varying vec2 vertex_view;
+  varying vec3 vertex_to_centre;
+  varying vec3 vertex_arm_first;
+  varying vec3 vertex_arm_second;
   void main() {
-    vec3 ray = uForward + (vView.x*uAspect*uTangentHalfView)*uRight
-      + (vView.y*uTangentHalfView)*uUp;
-    vec3 normal = cross(vArmFirst, vArmSecond);
+    vec3 ray = forward + (vertex_view.x*aspect*tangent_half_view)*axis_right
+      + (vertex_view.y*tangent_half_view)*axis_up;
+    vec3 normal = cross(vertex_arm_first, vertex_arm_second);
     float rate = dot(ray, normal);
     if (rate == 0.0) discard;
-    float depth = dot(vToCentre, normal)/rate;
+    float depth = dot(vertex_to_centre, normal)/rate;
     if (depth <= 0.0) discard;
-    vec3 hit = depth*ray - vToCentre;
-    float first = dot(hit, vArmFirst)/dot(vArmFirst, vArmFirst);
-    float second = dot(hit, vArmSecond)/dot(vArmSecond, vArmSecond);
+    vec3 hit = depth*ray - vertex_to_centre;
+    float first = dot(hit, vertex_arm_first)/dot(vertex_arm_first, vertex_arm_first);
+    float second = dot(hit, vertex_arm_second)/dot(vertex_arm_second, vertex_arm_second);
     if (first*first + second*second > 1.0) discard;
   #ifdef DEPTH_FRAGMENT
-    gl_FragDepthEXT = clamp(0.5*log2(max(depth, uDepthNear)/uDepthNear)*uDepthLog, 0.0, 1.0);
+    gl_FragDepthEXT = clamp(0.5*log2(max(depth, depth_near)/depth_near)*depth_log, 0.0, 1.0);
   #endif
-    gl_FragColor = vColor;
+    gl_FragColor = vertex_colour;
   }
 `;
 // Sibling copy of `mesh.expandDomeVertex`, under same three-way rule:
 //   each corner is centre plus its own unit direction scaled by radius.
 const SOURCE_VERTEX_DOME = `
-  attribute vec3 aUnit;
-  attribute vec4 aCentreRadius;
-  attribute vec4 aTint;
-  uniform mat4 uModelViewProjection;
-  uniform float uDepthNear;
-  uniform float uDepthLog;
-  varying vec4 vColor;
-  varying float vDepth;
+  attribute vec3 in_unit;
+  attribute vec4 in_centre_radius;
+  attribute vec4 in_tint;
+  uniform mat4 view_projection;
+  uniform float depth_near;
+  uniform float depth_log;
+  varying vec4 vertex_colour;
+  varying float vertex_depth;
   void main() {
-    vec3 at = aCentreRadius.xyz + aCentreRadius.w*aUnit;
-    gl_Position = uModelViewProjection*vec4(at, 1.0);
-    vDepth = gl_Position.w;
-    vColor = aTint;
+    vec3 at = in_centre_radius.xyz + in_centre_radius.w*in_unit;
+    gl_Position = view_projection*vec4(at, 1.0);
+    vertex_depth = gl_Position.w;
+    vertex_colour = in_tint;
   }
 `;
 // Widen one 14-float ring record into plane's whole rim.
@@ -584,25 +586,25 @@ const SOURCE_VERTEX_DOME = `
 //   Tint is flat, so ribbon's blend between two ends collapses to `aFill`, and fog is
 //   always zero, so this shares plain fragment stage rather than ribbon's fading one.
 const SOURCE_VERTEX_RING = `
-  attribute vec4 aArc;
-  attribute vec2 aCorner;
-  attribute vec3 aCentre;
-  attribute vec3 aArmFirst;
-  attribute vec3 aArmSecond;
-  attribute vec4 aFill;
-  attribute float aWidth;
-  uniform mat4 uModelViewProjection;
-  uniform vec3 uEye;
-  uniform vec3 uForward;
-  uniform float uDepthNear;
-  uniform float uTangentHalfView;
-  uniform float uHeightPixels;
-  uniform float uDepthLog;
-  uniform vec3 uRight;
-  uniform vec3 uUp;
-  uniform float uFactorGuard;
-  varying vec4 vColor;
-  varying float vDepth;
+  attribute vec4 in_arc;
+  attribute vec2 in_corner;
+  attribute vec3 in_centre;
+  attribute vec3 in_arm_first;
+  attribute vec3 in_arm_second;
+  attribute vec4 in_fill;
+  attribute float in_width;
+  uniform mat4 view_projection;
+  uniform vec3 eye;
+  uniform vec3 forward;
+  uniform float depth_near;
+  uniform float tangent_half_view;
+  uniform float height_pixels;
+  uniform float depth_log;
+  uniform vec3 axis_right;
+  uniform vec3 axis_up;
+  uniform float factor_guard;
+  varying vec4 vertex_colour;
+  varying float vertex_depth;
   void cutGuard(float room_near, float room_far, inout vec2 kept) {
     if (room_near < 0.0 && room_far < 0.0) kept = vec2(1.0, 0.0);
     else if (room_near < 0.0) kept.x = max(kept.x, room_near/(room_near - room_far));
@@ -613,42 +615,42 @@ const SOURCE_VERTEX_RING = `
     return far_end + (fraction - 1.0)*(far_end - near_end);
   }
   void main() {
-    vec3 tail = aCentre + aArc.x*aArmFirst + aArc.y*aArmSecond;
-    vec3 head = aCentre + aArc.z*aArmFirst + aArc.w*aArmSecond;
-    float depth_tail = dot(tail - uEye, uForward);
-    float depth_head = dot(head - uEye, uForward);
-    vec3 across_raw = cross(head - tail, uEye - tail);
+    vec3 tail = in_centre + in_arc.x*in_arm_first + in_arc.y*in_arm_second;
+    vec3 head = in_centre + in_arc.z*in_arm_first + in_arc.w*in_arm_second;
+    float depth_tail = dot(tail - eye, forward);
+    float depth_head = dot(head - eye, forward);
+    vec3 across_raw = cross(head - tail, eye - tail);
     float across_length = length(across_raw);
-    if (max(depth_tail, depth_head) < uDepthNear || across_length < 1e-12) {
+    if (max(depth_tail, depth_head) < depth_near || across_length < 1e-12) {
       gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
-      vColor = vec4(0.0);
-      vDepth = 1.0;
+      vertex_colour = vec4(0.0);
+      vertex_depth = 1.0;
       return;
     }
     vec3 near_end = tail;
     vec3 far_end = head;
-    if (min(depth_tail, depth_head) < uDepthNear) {
-      float toward_head = (uDepthNear - depth_tail)/(depth_head - depth_tail);
+    if (min(depth_tail, depth_head) < depth_near) {
+      float toward_head = (depth_near - depth_tail)/(depth_head - depth_tail);
       vec3 crossing;
       if (toward_head < 0.5) crossing = tail + toward_head*(head - tail);
       else crossing = head + (toward_head - 1.0)*(head - tail);
-      if (depth_tail < uDepthNear) near_end = crossing;
+      if (depth_tail < depth_near) near_end = crossing;
       else far_end = crossing;
     }
-    float slope = uFactorGuard*uTangentHalfView;
-    vec3 off_near = near_end - uEye;
-    vec3 off_far = far_end - uEye;
-    float reach_near = slope*dot(off_near, uForward);
-    float reach_far = slope*dot(off_far, uForward);
+    float slope = factor_guard*tangent_half_view;
+    vec3 off_near = near_end - eye;
+    vec3 off_far = far_end - eye;
+    float reach_near = slope*dot(off_near, forward);
+    float reach_far = slope*dot(off_far, forward);
     vec2 kept = vec2(0.0, 1.0);
-    cutGuard(reach_near - dot(off_near, uRight), reach_far - dot(off_far, uRight), kept);
-    cutGuard(reach_near + dot(off_near, uRight), reach_far + dot(off_far, uRight), kept);
-    cutGuard(reach_near - dot(off_near, uUp), reach_far - dot(off_far, uUp), kept);
-    cutGuard(reach_near + dot(off_near, uUp), reach_far + dot(off_far, uUp), kept);
+    cutGuard(reach_near - dot(off_near, axis_right), reach_far - dot(off_far, axis_right), kept);
+    cutGuard(reach_near + dot(off_near, axis_right), reach_far + dot(off_far, axis_right), kept);
+    cutGuard(reach_near - dot(off_near, axis_up), reach_far - dot(off_far, axis_up), kept);
+    cutGuard(reach_near + dot(off_near, axis_up), reach_far + dot(off_far, axis_up), kept);
     if (kept.x >= kept.y) {
       gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
-      vColor = vec4(0.0);
-      vDepth = 1.0;
+      vertex_colour = vec4(0.0);
+      vertex_depth = 1.0;
       return;
     }
     vec3 cut_in = steppedFrom(near_end, far_end, kept.x);
@@ -656,13 +658,13 @@ const SOURCE_VERTEX_RING = `
     near_end = cut_in;
     far_end = cut_out;
     vec3 across = across_raw/across_length;
-    vec3 at = mix(near_end, far_end, aCorner.x);
-    float depth_at = max(dot(at - uEye, uForward), uDepthNear);
-    float world_per_pixel = 2.0*depth_at*uTangentHalfView/uHeightPixels;
-    at += aCorner.y*0.5*aWidth*world_per_pixel*across;
-    gl_Position = uModelViewProjection*vec4(at, 1.0);
-    vDepth = gl_Position.w;
-    vColor = aFill;
+    vec3 at = mix(near_end, far_end, in_corner.x);
+    float depth_at = max(dot(at - eye, forward), depth_near);
+    float world_per_pixel = 2.0*depth_at*tangent_half_view/height_pixels;
+    at += in_corner.y*0.5*in_width*world_per_pixel*across;
+    gl_Position = view_projection*vec4(at, 1.0);
+    vertex_depth = gl_Position.w;
+    vertex_colour = in_fill;
   }
 `;
 function linkVeilProgram(
@@ -680,53 +682,53 @@ function linkVeilProgram(
 const program_disc = linkVeilProgram(SOURCE_VERTEX_DISC, SOURCE_FRAGMENT_DISC);
 const program_dome = linkVeilProgram(SOURCE_VERTEX_DOME);
 const disc_attributes = {
-  corner: gl.getAttribLocation(program_disc, 'aCorner'),
-  centre: gl.getAttribLocation(program_disc, 'aCentre'),
-  arm_first: gl.getAttribLocation(program_disc, 'aArmFirst'),
-  arm_second: gl.getAttribLocation(program_disc, 'aArmSecond'),
-  fill: gl.getAttribLocation(program_disc, 'aFill'),
+  corner: gl.getAttribLocation(program_disc, 'in_corner'),
+  centre: gl.getAttribLocation(program_disc, 'in_centre'),
+  arm_first: gl.getAttribLocation(program_disc, 'in_arm_first'),
+  arm_second: gl.getAttribLocation(program_disc, 'in_arm_second'),
+  fill: gl.getAttribLocation(program_disc, 'in_fill'),
 };
 const dome_attributes = {
-  unit: gl.getAttribLocation(program_dome, 'aUnit'),
-  centre_radius: gl.getAttribLocation(program_dome, 'aCentreRadius'),
-  tint: gl.getAttribLocation(program_dome, 'aTint'),
+  unit: gl.getAttribLocation(program_dome, 'in_unit'),
+  centre_radius: gl.getAttribLocation(program_dome, 'in_centre_radius'),
+  tint: gl.getAttribLocation(program_dome, 'in_tint'),
 };
 const program_ring = linkVeilProgram(SOURCE_VERTEX_RING);
 const ring_attributes = {
-  arc: gl.getAttribLocation(program_ring, 'aArc'),
-  corner: gl.getAttribLocation(program_ring, 'aCorner'),
-  centre: gl.getAttribLocation(program_ring, 'aCentre'),
-  arm_first: gl.getAttribLocation(program_ring, 'aArmFirst'),
-  arm_second: gl.getAttribLocation(program_ring, 'aArmSecond'),
-  fill: gl.getAttribLocation(program_ring, 'aFill'),
-  width: gl.getAttribLocation(program_ring, 'aWidth'),
+  arc: gl.getAttribLocation(program_ring, 'in_arc'),
+  corner: gl.getAttribLocation(program_ring, 'in_corner'),
+  centre: gl.getAttribLocation(program_ring, 'in_centre'),
+  arm_first: gl.getAttribLocation(program_ring, 'in_arm_first'),
+  arm_second: gl.getAttribLocation(program_ring, 'in_arm_second'),
+  fill: gl.getAttribLocation(program_ring, 'in_fill'),
+  width: gl.getAttribLocation(program_ring, 'in_width'),
 };
 // Very six ribbon program takes, since widening is ribbon's own.
 const ring_uniforms = {
-  model_view_projection: gl.getUniformLocation(program_ring, 'uModelViewProjection'),
-  eye: gl.getUniformLocation(program_ring, 'uEye'),
-  forward: gl.getUniformLocation(program_ring, 'uForward'),
-  depth_near: gl.getUniformLocation(program_ring, 'uDepthNear'),
-  tangent: gl.getUniformLocation(program_ring, 'uTangentHalfView'),
-  height: gl.getUniformLocation(program_ring, 'uHeightPixels'),
-  depth_log: gl.getUniformLocation(program_ring, 'uDepthLog'),
-  right: gl.getUniformLocation(program_ring, 'uRight'),
-  up: gl.getUniformLocation(program_ring, 'uUp'),
-  factor_guard: gl.getUniformLocation(program_ring, 'uFactorGuard'),
+  model_view_projection: gl.getUniformLocation(program_ring, 'view_projection'),
+  eye: gl.getUniformLocation(program_ring, 'eye'),
+  forward: gl.getUniformLocation(program_ring, 'forward'),
+  depth_near: gl.getUniformLocation(program_ring, 'depth_near'),
+  tangent: gl.getUniformLocation(program_ring, 'tangent_half_view'),
+  height: gl.getUniformLocation(program_ring, 'height_pixels'),
+  depth_log: gl.getUniformLocation(program_ring, 'depth_log'),
+  right: gl.getUniformLocation(program_ring, 'axis_right'),
+  up: gl.getUniformLocation(program_ring, 'axis_up'),
+  factor_guard: gl.getUniformLocation(program_ring, 'factor_guard'),
 };
 const uniform_dome_model_view_projection =
-  gl.getUniformLocation(program_dome, 'uModelViewProjection');
+  gl.getUniformLocation(program_dome, 'view_projection');
 // Veil programs take depth mapping too, having no camera of their own otherwise.
-const uniform_disc_depth_near = gl.getUniformLocation(program_disc, 'uDepthNear');
-const uniform_disc_depth_log = gl.getUniformLocation(program_disc, 'uDepthLog');
-const uniform_disc_eye = gl.getUniformLocation(program_disc, 'uEye');
-const uniform_disc_forward = gl.getUniformLocation(program_disc, 'uForward');
-const uniform_disc_right = gl.getUniformLocation(program_disc, 'uRight');
-const uniform_disc_up = gl.getUniformLocation(program_disc, 'uUp');
-const uniform_disc_tangent = gl.getUniformLocation(program_disc, 'uTangentHalfView');
-const uniform_disc_aspect = gl.getUniformLocation(program_disc, 'uAspect');
-const uniform_dome_depth_near = gl.getUniformLocation(program_dome, 'uDepthNear');
-const uniform_dome_depth_log = gl.getUniformLocation(program_dome, 'uDepthLog');
+const uniform_disc_depth_near = gl.getUniformLocation(program_disc, 'depth_near');
+const uniform_disc_depth_log = gl.getUniformLocation(program_disc, 'depth_log');
+const uniform_disc_eye = gl.getUniformLocation(program_disc, 'eye');
+const uniform_disc_forward = gl.getUniformLocation(program_disc, 'forward');
+const uniform_disc_right = gl.getUniformLocation(program_disc, 'axis_right');
+const uniform_disc_up = gl.getUniformLocation(program_disc, 'axis_up');
+const uniform_disc_tangent = gl.getUniformLocation(program_disc, 'tangent_half_view');
+const uniform_disc_aspect = gl.getUniformLocation(program_disc, 'aspect');
+const uniform_dome_depth_near = gl.getUniformLocation(program_dome, 'depth_near');
+const uniform_dome_depth_log = gl.getUniformLocation(program_dome, 'depth_log');
 // Hold static corner geometry both veil shaders span records over.
 //   Read from mesh.nim's own generators rather than hand-copied table that could drift
 //   from references.
