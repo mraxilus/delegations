@@ -1,7 +1,7 @@
 ## Hold laws of repairs, over corpora of parser and over sentences with one word damaged.
 ##   No authority numbers these laws, so suites take names of behaviour.
-##   Parser decides what reads, so it is reference of each law here.
-##   Words of each class are few and fixed, since grammar sees class alone.
+##   Parser decides what reads, so it is reference of each law here, and it reads text of each repair.
+##   Words of each class are few and fixed, since words of one class read alike.
 ##     Not covered: word whose letters join those of word beside it, as in text with no space.
 
 {.experimental: "strictFuncs".}
@@ -21,31 +21,28 @@ import ../../src/rickuhi
 const  #  Bound texts and samples.
   SEED = 0
   TEXTS_DAMAGED = 12  ## Count damaged sentences for each kind of damage.
-  LENGTH_DAMAGED = 8  ## Bound terminals of sentence to damage, since search grows with them.
-  NAMES_APART = ["CAI", "DAhO", "FUhO", "I", "NIhO", "UI", "Y"]
-    ## List classes that damaged sentence leaves out.
-    ##   `.i` and `ni'o` cut it in two, and indicator joins word that damage puts before it.
-  COUNT_FAULTS_LEAST = 80  ## Require as many faults of corpora with repair.
-  COUNT_REPAIRS_LEAST = 3000  ## Require as many repairs of those.
+  LENGTH_DAMAGED = 7  ## Bound words of sentence to damage, since search grows with them.
+  CLASSES_ERASING = ["FAhO", "SA", "SI", "SU"]  ## List classes that hide fault, so none repairs it.
+  WORDS_CUTTING = ["i", "ni'o"]
+    ## List words that cut sentence in two.
+    ##   Damaged sentence holds none, since change in one sentence can then repair other one.
+  COUNT_FAULTS_LEAST = 85  ## Require as many faults of corpora with repair.
+  COUNT_REPAIRS_LEAST = 4000  ## Require as many repairs of those.
 
 
-type  #  Define what happens to one word of sentence, and what suite reads of that word.
-  Damage = enum
-    Drop
-    Insert
-    Swap
-
-  UnitText = tuple[terminal: Terminal, start: int, text: string]
+type Damage = enum  ## Define what happens to one word of sentence.
+  Drop
+  Insert
+  Misspell
+  Swap
 
 
-const LUT_WORDS_BY_CLASS = block:  ## Give words of each class, whose first cmavo of list serves.
-  var lut: Table[string, string]
+#  Give one word of each class, i.e. first cmavo of list for each selma'o.
+const LUT_WORDS_BY_CLASS = block:
+  var lut = {"BRIVLA": "broda", "CMENE": ".alis."}.toTable
   for entry in LIST_CMAVO:
-    if $entry.selmaho notin lut: lut[$entry.selmaho] = entry.word
-  for (class, words) in [
-    ("BRIVLA", "broda"), ("BU", "broda bu"), ("CMENE", ".alis."), ("LOhU", "lo'u mi le'u"),
-    ("Y", ".y."), ("ZEI", "broda zei broda"), ("ZO", "zo mi"), ("ZOI", "zoi gy. mi .gy."),
-  ]: lut[class] = words
+    if $entry.selmaho notin lut and $entry.selmaho notin CLASSES_ERASING:
+      lut[$entry.selmaho] = entry.word
   lut
 
 
@@ -53,69 +50,66 @@ func faultsText(text: string): seq[Fault] = text.readTextMarked.toNif.faults
   ## Find faults of lojban text, read through parser.
 
 
-func mended(text: string, repair: Repair): string =
+func isReading(text: string): bool = text.readText.is_read
+  ## Test whether parser reads whole text.
+
+
+func repaired(text: string, repair: Repair): string =
   ## Make repair with word of its class.
   text.mend(repair, if repair.terminal.isSome: LUT_WORDS_BY_CLASS[$repair.terminal.get] else: "")
 
 
-func toUnits(text: string): seq[UnitText] =
-  ## Split text into its terminals, each with words that it holds.
-  let marked = text.readTextMarked
-  for unit in marked.units:
-    let (first, last) = (marked.occurrences[unit.words[0]], marked.occurrences[unit.words[^1]])
-    result.add (unit.terminal, first.start, text[first.start ..< last.finish])
+func textsRepaired(text: string, fault: Fault): seq[string] =
+  ## List text with each repair of fault.
+  fault.repairs.mapIt(text.repaired(it))
 
 
-func repaired(units: seq[UnitText], repair: Repair): string =
-  ## Make repair on classes of words alone, as grammar sees it.
-  var names: seq[string]
-  for unit in units:
-    let is_place = unit.start == repair.span.a
-    if is_place and repair.terminal.isSome: names.add $repair.terminal.get
-    if not is_place or repair.span.len == 0: names.add $unit.terminal
-  if units[^1].start < repair.span.a: names.add $repair.terminal.get
-  names.join(" ")
+func textsRepaired(text: string): seq[string] =
+  ## List text with each repair of its first fault.
+  let faults = text.faultsText
+  if faults.len > 0: result = text.textsRepaired(faults[0])
 
 
-func repairedSlow(units: seq[UnitText]): seq[string] =
-  ## Try each change of one word at each place, with no regard to where grammar stops.
-  let terminals = units.mapIt(it.terminal)
-  func add(repaired: var seq[string], tried: seq[Terminal]) =
+func textsRepairedSlow(text: string): seq[string] =
+  ## List text with each change of one word that reads, with no regard to where grammar stops.
+  let words = text.splitWhitespace
+  func add(texts: var seq[string], words: seq[string]) =
     ## Keep change that reads.
-    if tried.readGrammar.is_read: repaired.add tried.join(" ")
+    if words.join(" ").isReading: texts.add words.join(" ")
 
-  for at in 0 .. terminals.len:
-    let (left, right) = (terminals[0 ..< at], terminals[at..^1])
+  for at in 0 .. words.len:
+    let (left, right) = (words[0..<at], words[at..^1])
     if right.len > 0: result.add left & right[1..^1]
-    for name in LUT_WORDS_BY_CLASS.keys:
-      let terminal = name.toTerminal
-      result.add left & terminal & right
-      if right.len > 0 and right[0] != terminal: result.add left & terminal & right[1..^1]
-
-
-func shifted(repairs: seq[Repair], by: int): seq[Repair] =
-  ## Move each repair by count of bytes that stand before its text.
-  repairs.mapIt(Repair(span: it.span.a + by .. it.span.b + by, terminal: it.terminal))
+    for word in LUT_WORDS_BY_CLASS.values:
+      result.add left & word & right
+      if right.len > 0: result.add left & word & right[1..^1]
 
 
 func sentencesShort(): seq[string] =
-  ## List sentences of corpora that read, are short enough to damage, and hold no class apart.
-  ##   Text with erased words stays out, since those have no class.
+  ## List sentences of corpora that read and are short enough to damage, with one space between words.
   for (_, text) in textsCorpora():
-    if not text.readText.is_read or text.readTextMarked.units.anyIt(not it.is_read): continue
-    let terminals = text.toUnits.mapIt(it.terminal)
-    if terminals.len in 2 .. LENGTH_DAMAGED and terminals.allIt($it notin NAMES_APART):
-      result.add text
+    let
+      words = text.readTextMarked.occurrences.mapIt(text[it.start..<it.finish])
+      sentence = words.join(" ")
+    if words.len in 2..LENGTH_DAMAGED and words.allIt(it.allCharsInSet(strutils.Letters + {'\''})) and
+        words.allIt(it notin WORDS_CUTTING) and sentence.isReading:
+      result.add sentence
 
 
-proc damaged(units, others: seq[UnitText], damage: Damage): seq[UnitText] =
-  ## Drop, insert or swap one random word of sentence, with word of other sentence where needed.
-  let at = rand(units.high)
-  result = units
+proc damaged(sentence, other: string, damage: Damage): string =
+  ## Drop, insert, misspell or swap one random word, with word of other sentence where needed.
+  var words = sentence.splitWhitespace
+  let
+    at = rand(words.high)
+    word = other.splitWhitespace.sample
   case damage
-  of Drop: result.delete at
-  of Insert: result.insert(others.sample, at)
-  of Swap: result[at] = others.sample
+  of Drop: words.delete at
+  of Insert: words.insert(word, at)
+  of Misspell:
+    let k = rand(words[at].high)
+    words[at].delete k..k
+  of Swap: words[at] = word
+  words.filterIt(it.len > 0).join(" ")
 
 
 
@@ -128,31 +122,75 @@ suite "Internal: Repairs of Examples":
     let
       text = "mi nelci le do"
       faults = text.faultsText
-      texts = faults[0].repairs.mapIt(text.mended(it))
+      texts = text.textsRepaired(faults[0])
     check faults.len == 1
     check text[faults[0].span] == text
     for repaired in ["mi nelci do", "mi nelci le do broda", "mi nelci le broda"]:
       check repaired in texts
-    check "mi nelci le do" notin texts
+    check text notin texts
 
 
-  test "Sentence beside others has repairs that it has alone":
+  test "Sentence beside others has repairs that it has alone, and no fault of its own beside them":
     let
       before = "mi klama .i "
-      alone = "mi nelci le do".faultsText[0]
-      beside = (before & "mi nelci le do .i do sipna").faultsText
-    check beside.len == 1
-    check beside[0].span == before.len - 2 .. alone.span.b + before.len
-    check alone.repairs.shifted(before.len).allIt(it in beside[0].repairs)
+      alone = "mi nelci le do".textsRepaired
+      beside = before & "mi nelci le do .i do sipna"
+      faults = beside.faultsText
+      texts = beside.textsRepaired(faults[0])
+    check faults.mapIt(it.span) == [before.len - 2 .. before.len + 13]
+    for text in alone: check before & text & " .i do sipna" in texts
+
+
+  test "Repair leaves whole text read, where sentence opens with `.i` or stands in group":
+    for text in ["mi klama .i cu cadzu", "coi .suzan. .i ba'e pei", "tu'e la", "la .i mi klama"]:
+      let texts = text.textsRepaired
+      checkpoint text
+      check texts.len > 0
+      for repaired in texts:
+        checkpoint repaired
+        check repaired.isReading
+    check "mi klama .i cadzu" in "mi klama .i cu cadzu".textsRepaired
+
+
+  test "Mark `.i` that stands by mistake goes out, though next sentence holds it":
+    check "le . gerku cu klama" in "le .i gerku cu klama".textsRepaired
+    check "mi nelci le . zarci" in "mi nelci le .i zarci".textsRepaired
 
 
   test "Word that no stage reads goes out, or word of class takes its place":
     let
       text = "mi klma le zarci"
-      repairs = text.faultsText[0].repairs
-    check repairs.allIt(text[it.span] == "klma")
-    check "mi broda le zarci" in repairs.mapIt(text.mended(it))
-    check "mi le zarci" in repairs.mapIt(text.mended(it))
+      faults = text.faultsText
+      texts = text.textsRepaired(faults[0])
+    for repair in faults[0].repairs: check text[repair.span] == "klma"
+    check "mi broda le zarci" in texts
+    check "mi le zarci" in texts
+
+
+  test "Word that no stage reads has repair beside word that joins or quotes it":
+    for (text, repaired) in [
+      ("mi cusku zo klma", "mi cusku zo broda"), ("ba'e klma", "ba'e broda"),
+      ("klma bu", "broda bu"), ("klma zei broda", "broda zei broda"), ("klma .ui", "broda .ui"),
+      ("mi klma si klama", "mi broda si klama"),
+    ]:
+      checkpoint text
+      check repaired in text.textsRepaired
+
+
+  test "Each repair reads beside word that joins, quotes or erases":
+    for text in ["mi cusku zo klma le", "mi klma bu", "mi ba'e klma do", "mi klma si klama",
+        "mi le broda sa le do", "mi nelci le broda sa le do"]:
+      let texts = text.textsRepaired
+      checkpoint text
+      check texts.len > 0
+      for repaired in texts:
+        checkpoint repaired
+        check repaired.isReading
+
+
+  test "Word that quotes goes out alone, and quotation of `lo'u` takes its end":
+    check "le gerku cu klama" in "le zo gerku cu klama".textsRepaired
+    check "mi cusku lo'u mi klama le'u" in "mi cusku lo'u mi klama".textsRepaired
 
 
   test "Sentence with two words that no stage reads has no repair of one word":
@@ -160,13 +198,44 @@ suite "Internal: Repairs of Examples":
     check faults.mapIt(it.repairs.len > 0) == [false, true]
 
 
+  test "Quotation of `zoi` that nothing closes, and word that reads as erased, are not repaired":
+    # Header names both as cost.
+    check "mi cusku zoi gy. hello".textsRepaired.len == 0
+    let text = "mi nelci vasi le do"
+    for repair in text.faultsText[0].repairs:
+      check repair.span.len == 0 or text[repair.span] != "vasi"
+
+
   test "Fault that whole text alone shows is found where grammar stops":
     # Each sentence reads alone, and no text ends with `ni'o` (21.1, rule 4).
-    let text = "do sipna .i mi klama ni'o"
-    check "do sipna".faultsText.len == 0
-    let faults = text.faultsText
-    check faults.mapIt(text[it.span]) == ["i mi klama ni'o"]
-    check "do sipna .i mi klama" in faults[0].repairs.mapIt(text.mended(it))
+    for (text, sentence) in [
+      ("do sipna .i mi klama ni'o", "i mi klama ni'o"),
+      ("do sipna .i mi klama ni'o .i do cadzu .i mi sipna", "ni'o .i do cadzu"),
+      ("do sipna .i mi klama ni'o ni'o", "i mi klama ni'o ni'o"),
+    ]:
+      let faults = text.faultsText
+      checkpoint text
+      check faults.mapIt(text[it.span]) == [sentence]
+      for repaired in text.textsRepaired(faults[0]): check repaired.isReading
+    check "do sipna .i mi klama" in "do sipna .i mi klama ni'o".textsRepaired
+
+
+  test "Such fault stays hidden while other sentence has fault, and shows after its repair":
+    let
+      text = "mi nelci le do .i mi klama ni'o"
+      repaired = "mi nelci do .i mi klama ni'o"
+      faults = text.faultsText
+    check faults.mapIt(text[it.span]) == ["mi nelci le do"]
+    check repaired in text.textsRepaired(faults[0])
+    check repaired.faultsText.mapIt(repaired[it.span]) == ["i mi klama ni'o"]
+
+
+  test "Text that reads whole and not in parts is one sentence":
+    let
+      text = "tu'e le zarci .i je do sipna klma"
+      faults = text.faultsText
+    check faults.mapIt(text[it.span]) == [text]
+    check "tu'e le zarci .i je do sipna" in text.textsRepaired(faults[0])
 
 
   test "Text that reads has no fault, and nor do words that CLL takes out":
@@ -177,61 +246,63 @@ suite "Internal: Repairs of Examples":
     check "mi nelci le do su mi nelci le do".faultsText.mapIt(it.span.a) == [18]  # 19.13
 
 
-  test "Repair leaves words of sign together, and changes digits of number":
-    for text in ["mi pleji $5 le do", "le $5 le", "le 10 le"]:
+  test "Word that no stage reads is fault before `su` too, which erases only words":
+    check "mi broda su mi klama" in "mi klma su mi klama".textsRepaired
+    check "mi klma su mi nelci le do".textsRepaired.len == 0
+
+
+  test "Repair takes sign as one word, and changes digits of number":
+    for text in ["mi pleji $5 le do", "le $5 le", "$5 $6 le do", "le 10 le", "mi nelci le 10%"]:
       let faults = text.faultsText
+      checkpoint text
       check faults.len == 1 and faults[0].repairs.len > 0
-      for repair in faults[0].repairs:
-        checkpoint text.mended(repair)
-        check text.mended(repair).readText.is_read
-        check "$5" notin text or "$5" in text.mended(repair)
+      check text[faults[0].span] == text
+      for repaired in text.textsRepaired(faults[0]):
+        checkpoint repaired
+        check repaired.isReading
+        check repaired.count('$') == repaired.count("$5") + repaired.count("$6")
 
 
   test "Mend leaves one space on each side of word, and keeps rest of text":
     let text = "mi  nelci\n le do "
-    check text.mend(Repair(span: 11 .. 12)) == "mi  nelci do "
-    check text.mend(Repair(span: 11 .. 12), "lo") == "mi  nelci lo do "
+    check text.mend(Repair(span: 11..12)) == "mi  nelci do "
+    check text.mend(Repair(span: 11..12), "lo") == "mi  nelci lo do "
     check text.mend(Repair(span: 0 .. -1), "coi") == "coi mi  nelci\n le do "
-    check "mi".mend(Repair(span: 2 .. 1), "klama") == "mi klama"
+    check "mi".mend(Repair(span: 2..1), "klama") == "mi klama"
 
 
 
 suite "Internal: Laws of Repairs":
-  test "Each repair makes its sentence read, and fault of grammar alone has one, over corpora":
+  test "Each repair makes text read, and fault of grammar alone has one, over corpora":
     var (count_faults, count_repairs) = (0, 0)
     for (key, text) in textsCorpora():
       checkpoint key
       let faults = text.faultsText
-      check (faults.len == 0) == text.readText.is_read
+      check (faults.len == 0) == text.isReading
       for fault in faults:
-        let sentence = text[fault.span]
         if fault.repairs.len > 0: inc count_faults
-        elif sentence.readTextMarked.units.allIt(it.is_read): fail()
-        count_repairs += fault.repairs.len
-        for repair in fault.repairs.shifted(-fault.span.a):
-          let repaired = sentence.mended(repair)
-          checkpoint repaired
-          check repaired.readText.is_read
+        elif text[fault.span].readTextMarked.units.allIt(it.is_read): fail()
+      if faults.len != 1: continue
+      count_repairs += faults[0].repairs.len
+      for repaired in text.textsRepaired(faults[0]):
+        checkpoint repaired
+        check repaired.isReading
     check count_faults >= COUNT_FAULTS_LEAST
     check count_repairs >= COUNT_REPAIRS_LEAST
 
 
-  test "Repairs hold each change of one word that reads, and original of damaged sentence":
+  test "Repairs are each change of one word that reads, over damaged sentences":
     let sentences = sentencesShort()
     for damage in Damage:
       var count = 0
       while count < TEXTS_DAMAGED:
         let
-          original = sentences.sample.toUnits
-          damaged = original.damaged(sentences.sample.toUnits, damage)
-          text = damaged.mapIt(it.text).join(" ")
-          found = text.readTextMarked
-        if found.units.anyIt(not it.is_read) or found.tree.stop.isNone: continue
+          original = sentences.sample
+          text = original.damaged(sentences.sample, damage)
+          words = text.readTextMarked.occurrences
+        if text.isReading or words.len != text.splitWhitespace.len: continue
         inc count
         checkpoint text
-        let
-          faults = text.faultsText
-          repaired = faults[0].repairs.mapIt(text.toUnits.repaired(it))
+        let faults = text.faultsText
         check faults.len == 1
-        check repaired.sorted == text.toUnits.repairedSlow.sorted
-        check original.mapIt(it.terminal).join(" ") in repaired
+        check text.textsRepaired(faults[0]).sorted == text.textsRepairedSlow.sorted
