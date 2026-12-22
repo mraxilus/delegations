@@ -51,11 +51,19 @@ proc texts(text, word: string): seq[string] =
 suite "Internal: Question":
   test "Question shows broken sentence between ones beside it, and no other part of text":
     let
-      text = "do sipna .i mi klama\n le zarci .i mi nelci le do .i ri mlatu .i mi cadzu"
+      text = "do sipna .i mi klama\n le zarci .i mi nelci\n le do .i ri mlatu .i mi cadzu"
       lines = text.question(text.faultsText[0]).splitLines
     for line in ["Before: i mi klama le zarci", "Broken: i mi nelci le do", "After: i ri mlatu"]:
       check line in lines
     for word in ["sipna", "cadzu"]: check lines.allIt(word notin it)
+    check lines[lines.find("Repairs:")+1..^1].allIt(it.len == 0 or it[0] in Digits)
+
+
+  test "Question names each part of answer that schema asks for":
+    let
+      text = "mi nelci le do"
+      question = text.question(text.faultsText[0])
+    for (name, _) in SCHEMA.parseJson["properties"].pairs: check "`" & name & "`" in question
 
 
   test "Question leaves out sentence that text lacks on either side":
@@ -93,6 +101,7 @@ suite "Internal: Pick":
   test "Answer picks repair by its number, and puts its word in":
     check "mi nelci do" in "mi nelci le do".texts("")
     check "mi nelci le mlatu" in "mi nelci le do".texts("mlatu")
+    check "mi nelci le mlatu" in "mi nelci le do".texts(" mlatu\n")
     check "mi nelci mlatu do" in "mi nelci le do".texts("mlatu")
     check "mi klama le zarci" in "mi klma le zarci".texts("klama")
     check "mi nelci la .alis." in "mi nelci la".texts(".alis.")

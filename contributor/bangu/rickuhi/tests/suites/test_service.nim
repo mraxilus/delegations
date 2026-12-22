@@ -2,13 +2,14 @@
 ##   Server of test on loopback stands for service, so `curl` runs, and nothing leaves machine.
 ##   Replies follow Messages API of service, as its reference gives them on 2026-12-22.
 ##     Not covered: whether service takes request, which `PROVENANCE.md` gives as verified by hand.
+##     Not covered: limit of time, since test of it would wait that limit out.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[json, net, sequtils, strutils, unittest]
+import std/[json, net, os, strutils, tempfiles, unittest]
 
 import ../../src/rickuhi/service
 
@@ -16,8 +17,10 @@ import ../../src/rickuhi/service
 const  #  Fix one question whose letters break quoting, and answer to it.
   QUESTION = "Broken: \"mi\" \\ 'nelci'\n\tle — do $HOME `ls` %s \\n \\\""
   SCHEMA = """{"type": "object", "additionalProperties": false}"""
-  KEY = Key("key-of-test \"\\")
+  KEY_TEST = Key("key-of-test \"\\")
   ANSWER = """{"repair": 2, "word": "mlatu"}"""
+  ADDRESS_CLOSED = "http://127.0.0.1:1/"  # Nothing listens there, so nothing answers.
+  TOKENS_LEAST = 8000  # Longest answer of large model took 5,510 on 2026-12-22.
 
 
 type Exchange = object  ## Define what server of test sends, and what it gets.
@@ -27,11 +30,12 @@ type Exchange = object  ## Define what server of test sends, and what it gets.
 
 
 func message(stop_reason: string): JsonNode =
-  ## Build reply of service that ends for reason.
+  ## Build reply of service that ends for reason, with answer in two parts.
   %*{
     "type": "message", "model": "model-second", "stop_reason": stop_reason, "stop_details": nil,
     "content": [
-      {"type": "fallback"}, {"type": "thinking", "thinking": ""}, {"type": "text", "text": ANSWER},
+      {"type": "fallback"}, {"type": "thinking", "thinking": ""},
+      {"type": "text", "text": ANSWER[0..9]}, {"type": "text", "text": ANSWER[10..^1]},
     ],
     "usage": {"input_tokens": 700, "output_tokens": 40},
   }
@@ -66,7 +70,7 @@ proc asked(
   exchange.listener.listen
   let address = "http://127.0.0.1:" & $int(exchange.listener.getLocalAddr[1]) & "/v1/messages"
   createThread(thread, serve, addr exchange)
-  result.reply = ask(QUESTION, SCHEMA, "model-first", KEY, models_next, address)
+  result.reply = ask(QUESTION, SCHEMA, "model-first", KEY_TEST, models_next, address)
   joinThread(thread)
   (result.head, result.body) = (exchange.head, exchange.body)
 
@@ -82,18 +86,45 @@ suite "Internal: Request":
     check request["output_config"]["format"] ==
       %*{"type": "json_schema", "schema": SCHEMA.parseJson}
     check request["output_config"]["effort"].getStr == EFFORT
-    check request["max_tokens"].getInt > 0
+    check request["max_tokens"].getInt >= TOKENS_LEAST
     check "fallbacks" notin request
-    check "authorization: Bearer " & string(KEY) in head.splitLines
+    for line in [
+      "authorization: Bearer " & string(KEY_TEST), "anthropic-version: 2026-10-21",
+      "content-type: application/json",
+    ]:
+      check line in head.splitLines
     check "anthropic-beta" notin head
-    check string(KEY) notin body
-    check not compiles($KEY)
+    check string(KEY_TEST) notin body
+    check not compiles($KEY_TEST)
 
 
   test "Each model past first one may take over, and beta header asks for that":
     let (_, head, body) = asked($message("end_turn"), ["model-second", "model-third"])
     check body.parseJson["fallbacks"] == %*[{"model": "model-second"}, {"model": "model-third"}]
-    check head.splitLines.countIt(it.startsWith("anthropic-beta: ")) == 1
+    check "anthropic-beta: server-side-fallback-2026-07-01" in head.splitLines
+
+
+  test "Options that user keeps for `curl` change nothing, so none of them shows key":
+    let directory = createTempDir("rickuhi", "")
+    defer:
+      delEnv("CURL_HOME")
+      removeDir(directory)
+    writeFile(directory / ".curlrc", "verbose\n")
+    putEnv("CURL_HOME", directory)
+    check asked($message("end_turn")).reply.text == ANSWER
+
+
+  test "Key or address with control character raises error, and no request goes out":
+    for key in ["key\n", "key\r\nother: 1", "key\0"]:
+      checkpoint key.escape
+      expect ValueError:
+        discard ask(QUESTION, SCHEMA, "model-first", Key(key), address = ADDRESS_CLOSED)
+    expect ValueError:
+      discard ask(QUESTION, SCHEMA, "model-first", KEY_TEST, address = ADDRESS_CLOSED & "\nverbose")
+
+
+  test "Schema that is no JSON raises error, and no request goes out":
+    expect ValueError: discard ask(QUESTION, "{", "model-first", KEY_TEST, address = ADDRESS_CLOSED)
 
 
 
@@ -111,7 +142,8 @@ suite "Internal: Reply":
     for (body, cause) in {
       $refused: "cryptanalysis", $message("max_tokens"): "max_tokens",
       """{"type": "error", "error": {"type": "rate_limit_error"}}""": "rate_limit_error",
-      "<html>": "<html>", "[]": "[]", "": "``",
+      """{"type": "message", "stop_reason": "end_turn"}""": "end_turn", "<html>": "<html>",
+      "[]": "[]", "": "``",
     }:
       checkpoint body
       try:
@@ -121,5 +153,4 @@ suite "Internal: Reply":
 
 
   test "Service that nothing reaches raises error with cause that `curl` gives":
-    expect IOError:
-      discard ask(QUESTION, SCHEMA, "model-first", KEY, address = "http://127.0.0.1:1/")
+    expect IOError: discard ask(QUESTION, SCHEMA, "model-first", KEY_TEST, address = ADDRESS_CLOSED)
