@@ -7,6 +7,8 @@
 #     Atlas 0.16.3 drops folder from path it writes, and installs one project of repository alone.
 #     Two clones give two types of one name, and program that joins them fails to build.
 #   Cost: `atlas --noexec` and `atlas rep` run no hook, so `atlas install` follows them.
+#   Cost: version stays, and Atlas takes first commit that holds version as its release.
+#     So importer names `#head`, or commit, after address.
 
 import std/strutils
 
@@ -33,13 +35,17 @@ after install:
       if file.endsWith(".nim"): forward(folder, file[folder.len + 1 .. ^5])
     for inner in listDirs(folder & "/" & name): forwardWithin(folder, inner[folder.len + 1 .. ^1])
 
-  # Find each project by its nimble file, at depth its role gives.
+  # Clear modules of earlier install, since project may have left its folder since.
+  if dirExists(srcDir): rmDir srcDir
+
+  # Find each project by its folder, at depth its role gives.
+  #   Copy of `directoriesProject` of `curator/audit/src/layout.nim`, which script cannot import.
   var projects = listDirs("curator")
   for domain in listDirs("contributor"): projects.add listDirs(domain)
   for project in projects:
     let
       name = project[project.rfind('/') + 1 .. ^1]
       folder = project & "/src"
-    if not fileExists(folder & "/" & name & ".nim"): continue  # Charter holds no module.
+    if not fileExists(folder & "/" & name & ".nim"): continue  # No module has name of project.
     forward(folder, name)
     if dirExists(folder & "/" & name): forwardWithin(folder, name)

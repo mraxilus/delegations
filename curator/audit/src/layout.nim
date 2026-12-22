@@ -130,6 +130,7 @@ func nimbleProject*(path: string): string =
 
 func directoriesProject*(tree: Tree): seq[string] =
   ## Collect project directories present, sorted.
+  ##   Copied by install hook of `delegations.nimble`, which walks folders of clone.
   for e in tree:
     let directory = e.path.split('/').directoryProject
     if directory.len > 0 and directory notin result: result.add directory
