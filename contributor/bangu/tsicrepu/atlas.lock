@@ -1,0 +1,50 @@
+{
+  "items": {
+    "ricysoho": {
+      "dir": "$deps/ricysoho",
+      "url": "https://github.com/mraxilus/delegations?subdir=contributor%2Fbangu%2Fricysoho",
+      "commit": "0133523efda7cca2d2849a35797dde1eb0ca1d26",
+      "version": ""
+    }
+  },
+  "nimcfg": [
+    "# Configure every build of this project: where package Atlas restores sits, under",
+    "#   `dependencies/`, which `atlas.lock` pins and git never keeps (Article XI.3).",
+    "#   `ricysoho` is folder `contributor/bangu/ricysoho` of repository Atlas clones",
+    "#     whole, and requirement names no folder, so path below names it by hand.",
+    "#   `--noNimblePath` keeps packages nimble installed on machine out of every build.",
+    "",
+    "--path:\"dependencies/ricysoho/contributor/bangu/ricysoho/src\"",
+    "",
+    "############# begin Atlas config section ##########",
+    "--noNimblePath",
+    "--path:\"dependencies/ricysoho/src\"",
+    "############# end Atlas config section   ##########",
+    ""
+  ],
+  "nimbleFile": {
+    "filename": "tsicrepu.nimble",
+    "content": [
+      "# Package description read by Atlas and nimble; requirements live here (Article II.8).",
+      "#   Suites read written text through `ricysoho`, sibling project that parses lojban.",
+      "#   Library itself imports standard library alone, since it exists to hear lojban, not to parse it.",
+      "#   Parser is package, at commit of `main` that `atlas.lock` holds.",
+      "#   `atlas.config` names repository and folder it lives in, since requirement reads no folder.",
+      "",
+      "version = \"0.1.0\"",
+      "author = \"Emmanuel M. Smith\"",
+      "description = \"Write lojban speech as text by its sounds, for parser to read.\"",
+      "license = \"Prosperity-3.0.0\"",
+      "srcDir = \"src\"",
+      "",
+      "requires \"nim == 2.4.4\"",
+      "requires \"ricysoho#0133523efda7cca2d2849a35797dde1eb0ca1d26\"",
+      ""
+    ]
+  },
+  "hostOS": "linux",
+  "hostCPU": "amd64",
+  "nimVersion": "2.4.4 fb70e19b9ad56e973408e95ddbf90eced9c41ce9",
+  "gccVersion": "13.3.0",
+  "clangVersion": ""
+}
