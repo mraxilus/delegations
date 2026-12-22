@@ -82,15 +82,11 @@ and the name of a tool does not say which one a call takes. The measurement is i
 - **On a refusal, wait and try again. Never hammer.** Where it will not clear before you
   hand over, the item stays unticked on the carried list, with its reason.
 - **Wait by backoff, never by drumbeat.** This holds for each read of GitHub that a refusal or a
-  failure stops. A wait that can end with no wake follows the skill `poll` (The sign-off). Look
-  once after thirty seconds, then double the wait each time: a minute, two, four, on through the
-  hours and the days. Stop the doubling at a week, which is the cap. Fifteen waits reach it, and
-  they span eleven days.
+  failure stops. Look once after 30 s, then double the wait each time, up to 2 weeks. A wait on a
+  run, a merge or an answer is no such read, and The sign-off gives its gaps.
 - **Anything that moves starts the doubling again**, because what you waited on has changed.
-  A fixed short interval is the failure that the backoff replaces. A run takes minutes, so a
-  look every thirty seconds spends the shared allowance many times and learns nothing. A run
-  ends inside the first few waits. The long waits are for a merge and a reply, which wait on
-  a person, and the cap is for them.
+  A fixed short interval is the failure that the backoff replaces, since each look spends the shared
+  allowance.
 - **Never hold a conversation open only to poll.** Where the answer will not arrive before
   you hand over, say what you waited on and leave it. A conversation held open spends its own
   run as well.
@@ -794,10 +790,12 @@ pull request starts again after each message of the Architect.
 
 **Read the open issues on your role in the turn that signs off.** A request can arrive while you
 work, and the reads at the start see none of it. The coordinator reads the `architect` label
-instead, since no item carries its role. A read is a call of `mcp__github__list_issues` or of
-`gh issue list` that names that label, or no label. The `stop` hook refuses a sign-off from a
-turn with no such read. Where it refuses, read them, take first what waits, and reply with one
-line that names it, and no diff.
+instead, since no item carries its role. A read is a call that succeeds and lists the open issues:
+`mcp__github__list_issues`, `gh issue list`, or `gh api` on `repos/<owner>/<repo>/issues`. Its
+query names that label, or no label.
+
+The `stop` hook refuses a sign-off from a turn with no such read. Where it refuses, read them, take
+first what waits, and reply with one line that names it, and no diff.
 
 **Send each picture that a done row names in the turn that signs off.** The `stop` hook refuses a
 sign-off whose done row of carried rule 4 or 5 names a picture, where its turn sent no file. Where
@@ -840,7 +838,7 @@ A wait on the Architect, on another delegate or on a subagent can end with no me
 arm one wake for your next read, with a tool that wakes you at a time. Name in it the step that
 you chose, its time, and the wait that gives that time.
 
-- **Each gap between two reads lies between 1 min and 2 weeks.**
+- **Each gap between two reads of such a wait lies between 1 min and 2 weeks.**
 - **Where the waits give estimates, turn each one into times of the clock.** An estimate gives a
   lowest time, a median and a highest time: its median and the two ends of its 90% range. Add each
   to the start of its wait, since the waits overlap and start at different times.
@@ -897,7 +895,8 @@ turn did. Its parts come in this order:
 5. **State.** One word, then the short head of the branch, then `pushed` or `not pushed`. The
    bold line of each pull request gives its state and its run. The word is one of these:
    - `blocked`: nothing moves until the Architect decides.
-   - `waiting`: nothing moves until another delegate or an outside party acts.
+   - `waiting`: no decision blocks. A ready pull request waits for its merge, or nothing moves until
+     another delegate or an outside party acts.
    - `done`: nothing is left.
 
    Each word is a stop, or a pull request gone ready. Other work that goes on takes the

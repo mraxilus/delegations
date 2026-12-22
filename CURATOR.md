@@ -155,7 +155,7 @@ and the shared allowance. This section adds only what differs for a curator.
 - **An answered issue that you close by hand** also says where the result differs from what
   was asked.
 - **`main` is green.** Read the latest `push` run. `watch.yml` opens an issue labelled
-  `curator` when `check`, `ledger`, `head` or `nim` concludes failure on `main`, so a red `main`
+  `curator` when a workflow that it watches (duty 9) concludes failure on `main`, so a red `main`
   reaches the queue. Read the run anyway, since a run cancelled, still queued or never triggered
   concludes nothing. A red `main` is the first work of the delegate.
 
@@ -440,7 +440,7 @@ takes its thread with it, while an issue outlives the branch that prompted it.
 
 `nim r koch check` at the repository root passes on the content that you push, and again after each
 later change. The section of `CONTRIBUTOR.md` with this name holds the rest, and it
-binds you. It covers draft and ready, the backoff, the page linked, and the change shown.
+binds you. It covers draft and ready, how to wait, the page linked, and the change shown.
 
 ## Repository settings the Architect applies
 

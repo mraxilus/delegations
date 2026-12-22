@@ -492,7 +492,7 @@ proc runHook(root, event, input: string): int =
       drift: seq[Finding]
       notices: seq[string]
     try:
-      discard fieldsGit(root, ["fetch", "-q", "origin", MAIN])
+      root.fetchMain
       drift = checkBase(readDrift(root, "origin/" & MAIN))
     except CatchableError: discard
     # Commits of lock that lag `main` read what fetch brought, or what checkout held before.
@@ -706,7 +706,7 @@ proc run(options: Options): int =
     if not options.isReadAll({Root, Branch, Base, FormFinding}): return options.refused
     let (branch, base) = (options.branchOrDefault, options.baseOrDefault)
     # Base runner compares with is fetched fresh; koch of merge is handed commit, fetching none.
-    if base == "origin/" & MAIN: discard fieldsGit(options.root, ["fetch", "-q", "origin", MAIN])
+    if base == "origin/" & MAIN: options.root.fetchMain
     var toolchains = initToolchains()
     let (form, is_colored) = options.output
     return judgeCheckout(

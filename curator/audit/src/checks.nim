@@ -48,6 +48,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   LockUnreadable = "unreadable lock"  ## Ask that lock reads as JSON.
   NimbleLock = "lock nimble"  ## Ask that copy of nimble file lock stores matches that file.
   NameLock = "lock name"  ## Ask that lock names copy of nimble file after nimble file of project.
+  CommitLock = "lock commit"  ## Ask that lock holds each commit nimble file requires.
   CommitCheckout = "checkout commit"
     ## Ask that checkout stands at commit lock holds, after restore.
   CheckoutMissing = "missing checkout"  ## Ask that checkout lock names stands after restore.
@@ -162,6 +163,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   VersionDriver = "driver version"  ## Ask that workflow states driver version pin holds.
   PinImported = "imported pin"  ## Ask that project driver imports by path pins driver version.
   ScopesWorkflow = "workflow scopes"  ## Ask that permissions of workflow grant scope its steps use.
+  GateWorkflow = "workflow gate"  ## Ask that gate of merge reads verdict of each job beside it.
   WindowRecent = "recent window"  ## Ask that schedule and `DAYS_RECENT` name one window.
   MainCommit = "commit to main"  ## Ask that no commit lands on `main`.
   RewriteHistory = "history rewrite"  ## Ask that no push rewrites history remote holds.
