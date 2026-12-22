@@ -28,7 +28,8 @@ func toSound(letters: string): Option[Sound] =
 
 func heard*(sound: Sound, is_stressed = false): Heard =
   ## Shorten constructor of clear sound, since suites name many.
-  Heard(is_clear: true, sound: sound, is_stressed: is_stressed)
+  result = Heard(is_clear: true, sound: sound)
+  if sound in SOUNDS_NUCLEUS: result.stress = some(Percent(if is_stressed: 100 else: 0))
 
 
 func unclear*(as_nucleus = true): Heard =
@@ -79,12 +80,15 @@ iterator heardsEach*(): Heard =
 
 iterator speechesRandom*(): seq[Heard] =
   ## Yield seeded random speeches of any sounds, empty one among them, with one in ten unclear.
+  ##   Nucleus has any chance of stress, clear or not, and one in ten has none.
   var state = initRand(0)
   for _ in 1..SAMPLES:
     var speech: seq[Heard]
     for _ in 1..state.rand(LENGTH_MAX):
       speech.add(
-        if state.rand(1.0) < 0.1: unclear(state.rand(1) == 0)
-        else: heard(state.rand(Sound), state.rand(1.0) < 0.3)
+        if state.rand(1.0) < 0.1: unclear(state.rand(1) == 0) else: heard(state.rand(Sound))
       )
+      if speech[^1].isNucleus:
+        speech[^1].stress =
+          if state.rand(1.0) < 0.1: none(Percent) else: some(state.rand(Percent.low..Percent.high))
     yield speech.timed
