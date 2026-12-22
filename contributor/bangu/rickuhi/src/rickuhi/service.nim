@@ -45,7 +45,7 @@ const  #  Fix shape of request.
   ADDRESS* = "https://api.anthropic.com/v1/messages"  ## Name where service takes questions.
   VERSION_SERVICE = "2026-10-21"  ## Name version of API that request and reply follow.
   BETA_FALLBACK = "server-side-fallback-2026-07-01"  ## Name beta that lets other model take over.
-  EFFORT* {.define: "rickuhi.effort".} = "low"
+  EFFORT* {.define: "rickuhi.effort".} = "medium"
     ## Bound how long model thinks; stated, since default differs by model.
   TOKENS_MOST = 16_000  ## Bound thoughts and answer together, which take far fewer.
   SECONDS_MOST = 120  ## Bound wait for reply.
