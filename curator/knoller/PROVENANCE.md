@@ -1557,6 +1557,15 @@ operator. A `-` before a digit opens a number after a space or an opening bracke
 - Verified by `suites/test_tokens.nim`. Verified by hand over the tree, 2026-10-02: each byte of
   each Nim file outside whitespace lies in one token, and each bracket finds its partner.
 
+**A byte that opens no glyph ends the search for one at once (`glyphLength`).** The scan of a name
+asks at each byte whether a glyph starts there. Most bytes are ASCII, and no glyph opens with one.
+
+- Before, each byte met all 28 glyphs, which took 47% of the static pass of `koch` by `nimprof`.
+- The pass over 1,012 files took 69.4 s before and 44.0 s after, then 71.1 s and 49.5 s. Those are
+  wall times of `auditTree` in a debug build of Nim 2.4.4, as koch is built. The container had 4
+  processors on 2026-12-22, and a compile ran beside the last run.
+- Verified by `suites/test_tokens.nim`, over each code point of two or three bytes in a name.
+
 **A name of code is each run of name characters, read once (`wordsCode`).** The names check, the
 fixed waits and the words among pragmas read names so. So the tail of an indented name never reads
 as a name of its own.
