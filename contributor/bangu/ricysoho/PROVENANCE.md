@@ -5464,6 +5464,27 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
   .i `readText` cu tcidu ro selci'a ta'i lo mulno gi'e pilno `5,385,489,986 instructions` ca
       `89576aa5` gi'e pilno `5,262,697,274 instructions` ca `8afcc329`
   .i se ki'u bo `readText` cu pilno lo samtci minde poi mleca fo `2.28%`
+- ny.mai **lo nu fukpi no jgena ne'i `JavaScript`**
+  .i ro boi remei cu kancu `45917000` .e `866d6555` noi fukpi no jgena
+  .i ro namcu pe le vi pagbu cu selmre de'i `2026-12-22` sepi'o `node 22.23.5` .e `Intel Xeon` noi
+      slilu `2.80 GHz` gi'e vasru vo pagbu poi skami
+  .i ro namcu remei cu du le traji cmalu .e le traji barda be lo temci
+  .i pa nu tcidu 444 valsi cu fukpi 50051 dacti pe ro valsi ca `45917000` gi'e fukpi 4463 dacti pe
+      ro valsi ca `866d6555`
+  .i ri zbasu 2364067 namcu pe `BigInt` ca `45917000` gi'e zbasu no namcu pe `BigInt` ca `866d6555`
+  .i le genturfa'i cu tcidu 1797 valsi xa roi ze'a `3,290-4,446 ms` ca `45917000` gi'e tcidu ze'a
+      `1,027-1,326 ms` ca `866d6555`
+  .i `layers.nim` cu pagre le tricu be ri ze'a `1,367-1,871 ms` ca `45917000` gi'e pagre ze'a
+      `46-90 ms` ca `866d6555`
+  .i `places.nim` cu pagre le tricu be ri ze'a `4,640-5,800 ms` ca `45917000` gi'e pagre ze'a
+      `50-69 ms` ca `866d6555`
+  .i ne'i `Chromium 158.0.8127.36` le papri cu pixra ro linji pe le 1797 valsi ba `7.7-12.7 s` ca
+      `45917000` gi'e pixra ba `1.5-2.2 s` ca `866d6555`
+  .i le papri cu tcidu le cukta poi vasru 29435 valsi ze'a `220.7 s` ca `45917000` gi'e tcidu ze'a
+      `23.4 s` .e `25.1 s` ca `866d6555`
+  .i le jbezba poi se zbasu sepi'o `-d:release` cu tcidu pa pagbu be 4002 genvla ze'a `271-428 ms`
+      ca `45917000` gi'e tcidu ze'a `255-386 ms` ca `866d6555`
+  .i se ki'u bo le jbezba cu na se jarco lo ka sutra zmadu
 
 ## Open questions
 
