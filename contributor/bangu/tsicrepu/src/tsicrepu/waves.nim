@@ -154,6 +154,13 @@ func toWave*(bytes: string): Wave =
   raise newException(ValueError, "WAV should hold `data` chunk.")
 
 
+func toSamples*(bytes: openArray[char]): seq[float32] =
+  ## Convert bytes of plain samples, each of 16 bits with lowest byte first, whose full height is 1.
+  ##   Live audio comes so, with no header; byte after last whole sample is left out.
+  for i in countup(0, bytes.len - 2, 2):
+    result.add float32(cast[int16](uint16(bytes[i]) or uint16(bytes[i+1]) shl 8)) / 32_768
+
+
 func lift*(wave: Wave): Wave =
   ## Lift high pitch, i.e. take from each sample most of one before it.
   ##   Hum then counts little, as it does to recogniser.

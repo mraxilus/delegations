@@ -209,3 +209,33 @@ suite "Dependencies":
     check found[0].rule == "koch.lock-name"
     check checkNameNimble("p/p.nimble", "p/atlas.lock", TEXT_LOCK).len == 0  # no copy, no name
     check checkNameNimble("p/p.nimble", "p/atlas.lock", "not json at all").len == 0  # once
+
+
+  test "commit that nimble file requires and no item of lock holds is finding":
+    # Case found (#1549): nimble file named `3d9696e`, and lock held `7ef9f4d`.
+    #   Domain: whole commit, short one, upper case, other one, tags, branch, range, lock with no
+    #       item, and lock that will not parse.
+    #   Lock holds second item, and nimble file names wrong commit after right one and before it.
+    let lock = pretty(%*{"items": {
+      "alpha": {"dir": "$deps/alpha", "commit": COMMIT},
+      "knoller": {"dir": "$deps/knoller", "commit": COMMIT_FOUND},
+    }})
+    func required(versions: varargs[string]): string =
+      TEXT_NIMBLE & versions.mapIt("requires \"knoller" & it & "\"\n").join
+    template found(versions: varargs[string]): seq[(int, string)] =
+      ## Read line and rule of each finding, where nimble file requires each version.
+      checkCommitsLock("p/p.nimble", lock, required(versions)).mapIt((it.line, it.rule))
+    let first = TEXT_NIMBLE.countLines  # Line of first requirement added.
+    for held in [COMMIT_FOUND, COMMIT_FOUND[0..4], COMMIT_FOUND.toUpperAscii]:
+      check found("#" & held).len == 0
+    for other in [COMMIT_LACKED, COMMIT_LACKED[0..4], COMMIT_FOUND[1..8]]:  # Last is inside commit.
+      check found("#" & other) == @[(first, "koch.lock-commit")]
+      check found("#" & COMMIT_FOUND, "#" & other, "#" & COMMIT, "#" & other).mapIt(it[0]) ==
+        @[first + 1, first + 3]
+    for version in ["#v1.10.0-rc1", "#release-2", "#dead", " >= 1.0", ""]:  # None is commit.
+      check found(version).len == 0
+    let named = checkCommitsLock("p/p.nimble", lock, required("#" & COMMIT_LACKED))
+    check named[0].path == "p/p.nimble"
+    check "got `knoller#" & COMMIT_LACKED & "`" in named[0].brief
+    check checkCommitsLock("p/p.nimble", "{}", required("#" & COMMIT_FOUND)).len == 1  # No item.
+    check checkCommitsLock("p/p.nimble", "not json at all", required("#" & COMMIT_FOUND)).len == 0

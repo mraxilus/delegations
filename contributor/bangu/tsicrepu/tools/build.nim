@@ -6,6 +6,11 @@
 ##   | listen <file> | fetch model and library, unpack library under `build/recogniser/`,   |
 ##   |               | and print syllables of one recording in NIF, with their text on      |
 ##   |               | error stream (`app/listen.nim`)                                      |
+##   | live          | print syllables of microphone so, each as it settles, until          |
+##   |               | interrupt from keyboard (`app/live.nim`)                             |
+##   | live <file>   | print syllables of recording so, played at its own pace              |
+##   | pack          | build archive of recordings that test hearing, for release that      |
+##   |               | serves them (`tools/recordings.nim`)                                 |
 ##   | system        | print packages verbs need, one per line                              |
 ##   |---------------|----------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
@@ -24,12 +29,15 @@ when compileOption("profiler"):
 
 import std/[options, os, osproc, strutils]
 
+import ./recordings
+
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
-  USAGE = "Usage: nim r tools/build.nim <listen <file>|system>\n"
+  USAGE = "Usage: nim r tools/build.nim <listen <file>|live [<file>]|pack|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
+  PATH_LIVE = "build" / "live"  ## Name program that listens live, built before audio starts.
   DIRECTORY_RECOGNISER = "build" / "recogniser"  ## Name folder where library is unpacked.
   VERSION_LIBRARY = "1.32.0"  ## Fix release of ONNX Runtime.
   NAME_LIBRARY = "onnxruntime-linux-x64-" & VERSION_LIBRARY  ## Name folder inside archive.
@@ -46,10 +54,19 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     ##   Playlist and manifest stay out, since `ffmpeg` opens each address that they name.
     ##     Its own list of protocols does not stop that: DASH manifest reached network past it.
   CODINGS_PLAIN = ["\x01\0", "\x03\0"]  ## List codings that library reads: whole and floating.
+  READING = [
+    "ffmpeg", "-nostdin", "-v", "error", "-y", "-format_whitelist", FORMATS, "-protocol_whitelist",
+    "file",
+  ]
+    ## Hold how `ffmpeg` reads recording, which each verb takes before name of file.
   SYSTEM = [
-    ("ffmpeg", "turns recording of any other format into WAV"),
+    ("bash", "tells whether `ffmpeg` failed or was stopped, where its audio goes to listener"),
+    ("coreutils", "`sha256sum` checks each recording that archive takes"),
+    ("curl", "fetches each recording that archive takes"),
+    ("ffmpeg", "turns recording of any other format into WAV, and hears microphone"),
     ("gzip", "`tar` reads archive of library through it"),
-    ("tar", "unpacks library that runs model"),
+    ("tar", "unpacks library that runs model, and writes archive of recordings"),
+    ("util-linux", "`setsid` gives test of live listening session that it may interrupt"),
   ]
     ## Hold packages verbs need, each with reason (Article II.8); `system` prints names alone.
 
@@ -102,24 +119,16 @@ proc findWave*(file, path: string): Option[string] =
 
   # Write samples of 32 bits in floating point, which keep all that 24 bits hold.
   createDir(path.parentDir)
-  let command = [
-    "ffmpeg", "-nostdin", "-v", "error", "-y", "-format_whitelist", FORMATS,
-    "-protocol_whitelist", "file", "-i", "file:" & file, "-map", "0:a:0", "-c:a", "pcm_f32le",
-    "-f", "wav", path,
-  ]
+  let command = @READING & @["-i", "file:" & file, "-map", "0:a:0", "-c:a", "pcm_f32le", "-f",
+      "wav", path]
   if execCmd(command.quoteShellCommand) == 0: return some(path)
   removeFile(path)
 
 
-proc listen(file: string): int =
-  ## Run listener on one recording, and give its exit code.
+proc findRecogniser(): seq[string] =
+  ## Give path of library, of model and of list of its symbols; empty on failure.
   let paths = findFiles()
-  if paths.len == 0: return 1
-  let
-    path_wave = "build" / ("heard-" & $getCurrentProcessId() & ".wav")  # Two runs share no file.
-    wave = file.findWave(path_wave)
-  if wave.isNone: return 1
-  defer: removeFile(path_wave)
+  if paths.len == 0: return
 
   # Unpack library beside its place, then move it, so stopped run leaves no part of it there.
   let directory = DIRECTORY_RECOGNISER / NAME_LIBRARY
@@ -127,12 +136,61 @@ proc listen(file: string): int =
     let part = DIRECTORY_RECOGNISER / "part"
     removeDir(part)
     createDir(part)
-    if execCmd("tar -xzf " & quoteShell(paths[0]) & " -C " & quoteShell(part)) != 0: return 1
+    if execCmd("tar -xzf " & quoteShell(paths[0]) & " -C " & quoteShell(part)) != 0: return
     moveDir(part / NAME_LIBRARY, directory)
     removeDir(part)
   let library = directory / "lib" / ("libonnxruntime.so." & VERSION_LIBRARY)
+  @[library.absolutePath, paths[1], paths[2]]
+
+
+proc listen(file: string): int =
+  ## Run listener on one recording, and give its exit code.
+  let recogniser = findRecogniser()
+  if recogniser.len == 0: return 1
+  let
+    path_wave = "build" / ("heard-" & $getCurrentProcessId() & ".wav")  # Two runs share no file.
+    wave = file.findWave(path_wave)
+  if wave.isNone: return 1
+  defer: removeFile(path_wave)
   execCmd("nim r --hints:off -d:release app/listen.nim " &
-    [library.absolutePath, paths[1], paths[2], wave.get].quoteShellCommand)
+    (recogniser & wave.get).quoteShellCommand)
+
+
+func commandAudio*(file = none(string)): string =
+  ## Spell command that gives samples `app/live.nim` reads, from microphone or from `file`.
+  ##   Recording comes at its own pace, as microphone would give it.
+  ##   PulseAudio names microphone, and PipeWire can take its place.
+  ##     It gives pieces of 40 ms, since by its own choice syllables came 1.4 s apart.
+  let source =
+    if file.isSome: @READING & @["-re", "-i", "file:" & file.get, "-map", "0:a:0"]
+    else: @["ffmpeg", "-nostdin", "-v", "error", "-f", "pulse", "-sample_rate", "16000",
+      "-channels", "1", "-fragment_size", "1280", "-i", "default"]
+  quoteShellCommand(
+    source & @["-ac", "1", "-ar", "16000", "-flush_packets", "1", "-f", "s16le", "-"]
+  )
+
+
+func commandLive*(audio, listener: string): string =
+  ## Spell command that gives audio to listener, and exits as `Exit` of header says.
+  ##   Interrupt from keyboard is how microphone stops, so what it does to audio is no failure.
+  ##     `ffmpeg` exits with 255 then, as it can where it fails.
+  ##   Shell of `execCmd` gives its place to `bash`, since interrupt would stop that shell.
+  "exec bash -c " & quoteShell(
+    "stopped=; trap 'stopped=yes' INT; " & audio & " | " & listener &
+    "; codes=(${PIPESTATUS[@]}); [ ${codes[1]} = 0 ] && { [ $stopped ] || [ ${codes[0]} = 0 ]; }"
+  )
+
+
+proc live(file: Option[string]): int =
+  ## Run live listener on microphone or on recording, and give exit code of what failed.
+  if file.isSome and not file.get.fileExists:
+    stderr.writeLine "Recording should stand at `" & file.get & "`."
+    return 1
+  let recogniser = findRecogniser()
+  if recogniser.len == 0: return 1
+  if execCmd("nim c --hints:off -d:release -o:" & quoteShell(PATH_LIVE) & " app/live.nim") != 0:
+    return 1
+  execCmd(commandLive(file.commandAudio, (@[PATH_LIVE] & recogniser).quoteShellCommand))
 
 
 proc main(): int =
@@ -143,6 +201,15 @@ proc main(): int =
   case paramStr(1)
   of "listen":
     if paramCount() == 2: return listen(paramStr(2))
+    stderr.write USAGE
+    2
+  of "live":
+    if paramCount() == 1: return live(none(string))
+    if paramCount() == 2: return live(some(paramStr(2)))
+    stderr.write USAGE
+    2
+  of "pack":
+    if paramCount() == 1: return pack()
     stderr.write USAGE
     2
   of "system":

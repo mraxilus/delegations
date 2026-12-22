@@ -8,7 +8,7 @@
 ##   |---------------------------------------------------|--------------------------------------|
 ##   | `(slaka 3 6 "KLA" 200 460 (basna 88))`            | syllable, chance of its stress       |
 ##   | `(claxu 7 8 "?" 460 620 (Noise 60) (Quiet 40))`   | missing syllable, chances of reasons |
-##   | `(denpa 8 9 "." 620 900)`                         | pause                                |
+##   | `(denpa 8 9 "." 620 620)`                         | pause, at time where it starts       |
 ##   |---------------------------------------------------|--------------------------------------|
 ##
 ##   First three children are bytes and letters, as each word of parser has them.
@@ -62,9 +62,10 @@ func toNif*(leaves: openArray[Leaf]): string =
   for leaf in leaves: result.add leaf.toNif
 
 
-func toText*(leaves: openArray[Leaf]): string =
+func toText*(leaves: openArray[Leaf], start = 0): string =
   ## Spell leaves as text that parser reads, with comma between two syllables (3.3).
   ##   Each leaf stands at its own bytes, so byte that parser gives leads back to its leaf.
+  ##   Live speech gives its leaves in parts, and `start` counts bytes of parts before.
   for leaf in leaves:
-    if result.len < leaf.start: result.add ','
+    if start + result.len < leaf.start: result.add ','
     result.add leaf.letters

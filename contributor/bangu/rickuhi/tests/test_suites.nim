@@ -13,8 +13,8 @@ matrix: "-d:release"
 ##   Abort define is left out, so every failing test reports in one run, not first alone.
 ##   Cost: compile error in one suite stops every suite.
 ##   Stub builds with `-d:release`, which keeps checks of bounds and drops trace of stack.
-##     Parser reads thousands of texts here, on 2026-12-22 on four cores that other work shared:
-##       81 s in debug, compile and run, and 35 s in release.
+##     Parser reads thousands of texts here, so debug build runs far longer.
+##       `suites/test_laws.nim` runs 83 s in debug and 19 s in release, on 2026-12-22 on four cores.
 
 {.warning[UnusedImport]: off.}  # Suite runs for effect and exports nothing.
 

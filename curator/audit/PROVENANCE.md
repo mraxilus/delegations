@@ -1221,6 +1221,14 @@ merge passes, as `judgeMerged` decides.
   judges touch that project. Measured with `du` on 2026-11-15, the ignored state of the primary
   checkout of the same container held 573 MB.
 - Cost: two runs of `koch check` at once in one checkout share one second tree and one build.
+- Two runs at once in two worktrees both write `origin/main`. Where `main` moves as both fetch it,
+  git refuses to lock that ref for one of them. So `fetchMain` tries at most three times, and raises
+  any other failure at once. A test of `suites/test_tree.nim` moves the ref behind a fetch of git.
+  - Measured on 2026-12-22 with git 2.43.0: a plain fetch failed in 118 of 180 runs, and `fetchMain`
+    in none. Those were 60 rounds of three worktrees that fetched at once as `main` moved.
+  - Cost: it reads the words of git. Assumed from the source of git: 2.51 to 2.53 word the refusal
+    otherwise. The test prints those words itself, and no run drove such a git.
+- Rejected: a ref of its own for each run, since each reader of `origin/main` would then change.
 - Cost: `merge-tree --write-tree` needs git 2.38 or newer. Assumed from the release notes of git
   2.38.0, which add that mode.
 - Cost: a move of the main checkout breaks the link of its second tree. Run in the moved
@@ -2300,6 +2308,21 @@ at the line that names the copy.
 - A lock that will not parse is `checkNimbleLock`'s to report, so it is reported once.
 - Verified by `suites/test_dependencies.nim`: a matching name, another name, a lock that stores no
   name, and a lock that will not parse.
+
+**The lock holds each commit that the nimble file requires.** A restore follows the lock alone. So a
+nimble file that names another commit tells its reader of code that no build reads.
+`checkCommitsLock` reports such a requirement at its line. It reads five hexadecimal digits or more
+after `#` as a commit, as `versions.nim` of Atlas 0.16.3 does. Any other tag, a branch and a range
+name no commit, so they pass.
+
+- Cost: the check finds an item by its commit, and not by its name, since Atlas keys an item by a
+  name of its own. So two requirements whose commits stand swapped pass.
+- Cost: a tag or a branch of hexadecimal digits alone reads as a commit, so a date as a tag is a
+  finding.
+- Cost: `requireLiterals` reads each line that opens with `requires`, alone. So a requirement on the
+  line after it passes. One of a block that the build leaves out is held too.
+- Verified by `suites/test_dependencies.nim`: a whole commit, a short one, another one, two wrong
+  ones among right ones, and tags, a branch and a range.
 
 **A package in a folder of its repository restores as any other package.** `curator/assayer`
 requires knoller so, by a name override in its `atlas.config`. Atlas clones the whole repository,
@@ -4853,8 +4876,19 @@ The gate exists because matrix job names vary with the change, and can never be 
 required checks are `summarize`, `check-scope`, `check-commits` and `check-role` (CURATOR.md,
 "Repository settings the Architect applies"). Every job added to `check.yml` is named in the `needs`
 of the gate, or it is a required check by name. `check-scope` and `check-commits` take the second
-way. A job that is neither is a red check that cannot block a merge. That mistake is easy to make
-and impossible to see afterwards.
+way.
+
+A job that is neither in `needs` nor required by its name is a red check that cannot block a merge.
+Nobody sees that mistake afterwards, so `checkGate` reports each way that a failed job could pass:
+
+- a job that the gate does not wait for, or whose verdict it never reads;
+- a gate that lacks one of the lines by which it fails, as `if: always()`. Without that line, GitHub
+  skips the gate once a needed job fails, and a skipped check counts as passed;
+- a job that continues on error;
+- a `check.yml` in which the check reads no gate, so that a layout it misreads is no silence.
+
+It holds the lines of the gate as they are written, so a gate worded otherwise asks for a change of
+the check. `suites/test_workflows.nim` holds each case.
 
 - Cost: a rename of a required check makes the Architect reconfigure branch protection in the
   same step. The names follow the verbs anyway, because a job named after its verb tells a
