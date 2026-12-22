@@ -5,6 +5,7 @@
 ##       So identifier of one type where other is asked fails build.
 ##     Text read at run time is checked against type it should hold (`flaw`, `toTypeId`).
 ##   No import reaches sibling project (`LUT_REACHES_BY_PROJECT` of `imports.nim` of audit).
+##     Koch compiles it with no search path to any package.
 ##     So package requires compiler alone, as crier does.
 ##   Cost: each project that imports this umbrella takes `std/times` and `std/sysrand` too.
 
