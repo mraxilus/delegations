@@ -76,8 +76,16 @@ needs no requirement and no lock.
   cell, as `❌` (#1420). Rejected: a log that reads `❌` as a miss, which no rule gives. Cost: a turn.
 - A ⬜ row with a cause or an arrow takes a finding, as its claim has no result yet, and a miss
   takes 🚫 (#1425). The log stores states by name, as `STATE_MISS`, so it needs no rewrite.
-- The claim takes the latest call before the reflection whose block holds it, of the kind that its
-  line `**Subagent:**` names, else of any kind. A claim of a block of a critic takes the critic.
+- The claim takes a call before the reflection whose block holds it, of the kind that its line
+  `**Subagent:**` names, else of any kind. A claim of a block of a critic takes the critic.
+- Of several such calls, the one whose block holds the most rows of the reflection wins, then the
+  latest. So the reflections of parallel calls, whose estimates share words, each keep their rows.
+  Verified by `suites/test_claims_log.nim`. By hand on 2026-12-22, `claimsTurn` over a turn of seven
+  `reviewer` calls gave 42 rows, and 29 with the latest call alone.
+- Cost: where the blocks of several calls of one kind each hold every row of a reflection, the
+  latest call takes them. They replace its own rows of that turn. A reply to a refusal that repeats
+  one shared row alone does so, and a reply that repeats its whole reflection does not. One
+  reflection on several calls gives a shared row to the call whose block holds the most rows.
 - The kind is the `subagent_type` of the call, and the effort is its input `effort`, else the
   `effort:` of its template. The model stays empty, as D1 b of #1025 rules. The state is the marker
   under `State`. The confidence is that of the row of the block, `%` or 90% (comment 7200557915).
@@ -136,9 +144,10 @@ branch.
   The push hook refuses a push of each work branch while rows of its project wait. So the rows
   ride in the current pull request, or in the next one (#1491). Verified by
   `suites/test_claims_log.nim`, but for the read of the file in `koch.nim`.
-- Cost: a push after a turn that wrote rows runs `koch claims`, then `koch check` again. A tool
-  branch names no role, so a row that a contributor writes there takes `curator`. A row that
-  another delegate writes while `koch claims` writes the file is lost.
+- Cost: a push after a turn that wrote rows runs `koch claims` first. The pass of `koch check` holds
+  for that commit, so it needs no second one. A tool branch names no role, so a row that a
+  contributor writes there takes `curator`. A row that another delegate writes while `koch claims`
+  writes the file is lost.
 - Rejected: `stop` commits the rows into the worktree whose branch holds the newest commit. A ready
   pull request may take no more pushes, so that commit can stay local.
 - Rejected: a rest branch writes its rows into the log in the tree, with no commit (#1491D4 c). The
@@ -159,6 +168,8 @@ branch.
   that add rows to one log then merge clean, by `git merge-tree` too. Git reads the attribute
   from the working tree, or from `HEAD` in a bare repository, and never from the merged commits.
   Verified by hand with git 2.43.0 in scratch repositories, on 2026-11-20.
+- GitHub reads no such attribute. On 2026-12-22 it gave #1557 a conflict with `main`, where git
+  merged both clean. The log was the one file that conflicts with no driver.
 - Verified by `suites/test_claims_log.nim`, in scratch roots.
 - Cost: the log of the audit project holds the rows of the root curator too, each with its project.
 
@@ -200,14 +211,17 @@ hook needs no library and no `protoc` at each stop, and one row stays one line, 
 - Rejected: bytes, then `protoc --decode`, as Data asks. By hand on 2026-11-21, `protoc` 3.21.12
   prints a row over 14 lines, and `union` joins two such rows into one block that it refuses.
   Rejected: tokens summed from the transcript of a subagent, whose cost needs a price in code.
-- Cost: a cell that `stop` refuses gives no row until a reflection quotes its claim whole. A claim
-  in blocks of calls of one kind takes the latest, so a replay at another level needs its own
-  reflection. Rows outside the tree are lost if the machine ends before `koch claims`. Whether
-  GitHub merges by `union` is unmeasured, so a branch it refuses merges `main` itself.
+- Cost: a cell that `stop` refuses gives no row until a reflection quotes its claim whole. Calls of
+  one kind whose blocks hold the same rows give the latest alone, so a replay at another level needs
+  its own reflection. Rows outside the tree are lost if the machine ends before `koch claims`.
+  GitHub applies no `union`, so where the logs of a branch and of `main` both grew, that branch
+  merges `main` itself.
 
 **`claimLine` reads each row back by hand, as D1 a of #964 rules (comment 7189788889).** A row that
 names no marker reads as marked by the delegate, and `priorLine` reads a prior the same way.
 Verified by `suites/test_claims_log.nim`: `protoc` and the reader read the same value of each field.
+
+## Roll of the log
 
 **`nim r koch roll` rolls each row that can change no more into the prior at the head of the log.**
 The role that writes a log rolls it, as D2 a of #1049 rules (comment 7200192998). The prior names
@@ -230,6 +244,10 @@ rules.
   keys, tallies and partials are canonical. So two rolls of one set of rows write one line.
 - Each key counts once, in the prior that names it, else in its first row. So a row that `union`
   brings back, or that a replay writes again, counts none, and the next roll drops it.
+- Cost: a claim that its delegate marks again in another state counts twice, once for each mark. At
+  `4cdd7d6`, 3 of 3,212 claims do. Rejected: the latest row in the order of the log. `union` can
+  bring rows in any order, so two rolls of one set of rows would then write two lines. An order that
+  holds needs a time in each row, which costs more than 0.1% of the claims gives.
 - Two priors read as the one whose keys hold those of the other. Where none does, `koch check` names
   the log, so a merge of `main` fails its branch. Since branches need not be up to date, two green
   pull requests can still put such a log on `main`. Then revert one roll, merge, and roll.
@@ -445,9 +463,8 @@ the nearest turn, and inside that turn the earliest (comments 7017187857 and 702
 - Each prediction is the last message of a turn of its own (comment 6980006567). So a block in the
   turn of its call is no evidence (comment 7014974932). A reply to a refusal, or a wake by another
   event, can come between a block and its call, and the block still serves it.
-- Calls of one turn take blocks in their order. An exempt call, of `critic` or `resolver`, takes
-  only a block of its kind (comment 7017187857). The prediction of a critic is optional (comment
-  6975216328). No comment exempts the resolver: that is a choice, since it marks a prediction.
+- Calls of one turn take blocks in their order. An exempt call, of `critic`, takes only a block of
+  its kind (comment 7017187857), since the prediction of a critic is optional (comment 6975216328).
 - A missing prediction asks for no block, because a block after the call is no evidence (comment
   6979936148). The finding names the kind and the `description` of the call. Where free blocks of
   the turns that the call looks back over name another kind or none, a hint gives what the nearest
@@ -488,14 +505,17 @@ and `driver`. `curator/audit/PROVENANCE.md`, Transcripts, gives what a report is
   7027197745). So of two blocks for two subagents of one kind, the first call takes the block of the
   nearer turn. Verified by `suites/test_blocks.nim` (probe F4, and C12 inside one turn).
 - The block check reads headers, columns that quote, `State` and `Result` of a number and the line
-  `**Subagent:**`, not whether the resolver ran. It holds two rules for forecasting of `D1 a`
-  (comment 6982373798). Estimate cells rise, each judgement holds its side, 51% to 98% (#1117), and
-  the state of an estimate fits its value (#1175). Each judgement names `some`, `none` or `other`
-  under `Form` (#1515), as `formCell` reads it exactly. It never checks whether a judgement meets
-  its criterion (comment 6982623146), or the effort of a critic (comment 6977822742). Nor does it
-  check that a quantity in a range stands as an estimate (#1413).
-- The hook never reads one choice of the guide that no comment holds. The delegate answers the
-  resolver in the turn of its report, after the reflection.
+  `**Subagent:**`. It holds two rules for forecasting of `D1 a` (comment 6982373798). Estimate
+  cells rise, each judgement holds its side, 51% to 98% (#1117), and the state of an estimate fits
+  its value (#1175). Each judgement names `some`, `none` or `other` under `Form` (#1515), as
+  `formCell` reads it exactly. It never checks whether a judgement meets its criterion (comment
+  6982623146), or the effort of a critic (comment 6977822742). Nor does it check that a quantity
+  in a range stands as an estimate (#1413).
+- No resolver marks a prediction after the delegate, as `D1 a` of #1549 rules. The log keeps each
+  row that a resolver marked, and the reader and the figures still read it. Cost: the scores run
+  too kind. On the 372 claims of the effort study of #963, one delegate and its resolvers agreed
+  on 365. The other 7 are judgements, and each went from hit to miss. So over the 222 judgements,
+  the mean baseline score reads 41.0 by the delegate and 38.1 by the resolver, 7% lower.
 - A call of a tool other than `Agent` is no call, so a harness that names it otherwise gives none.
 
 ## Quotes of claims

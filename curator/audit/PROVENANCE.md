@@ -2345,6 +2345,52 @@ the lock. Git gives it as `git rev-list --count <commit>..origin/main -- <folder
   item named lojban_parser. Against `72a00713c`, which moves the parser to
   `contributor/bangu/ricysoho`, the line of lojban_tagger names that move.
 
+## Package of repository
+
+**One nimble file at the root, `delegations.nimble`, gives each project to another repository.**
+Atlas prefers the nimble file that carries the name of the repository, so `atlas use` with the
+address of the repository selects it. The install hook of that file clears `build/packages`. Then
+it writes one small module there for each project, and one for each module below it. Atlas writes
+that folder into the `nim.cfg` of the importer. So `import knoller/pins` finds its module, and
+nobody writes a path.
+
+- The hook reads the folders, so the file lists no project, and the repository commits no copy of
+  code (Articles II.1 and II.9). Git ignores `build/`.
+- Every project of one program comes from one clone at one commit. So a relative import of the
+  checker and an import by name reach the same file, and its types are one.
+- Rejected: a package for each project, through an override of `atlas.config` with `?subdir=`.
+  Atlas 0.16.3 leaves the folder out of the path that it writes (`src/atlas.nim:524`). Of two such
+  requirements it installs the first alone, and reports success.
+- Rejected: two such clones, each with its path by hand. Knoller of one clone reaches crier of the
+  same clone, so its `Notice` is not the `Notice` of the other clone, and the build fails.
+- Rejected: the small modules in the tree. They repeat what the folders say.
+- Rejected: a change of each relative import to an import by name. One clone holds one file for
+  both forms, so the change gives nothing here.
+- The README asks for `#head` or a commit after the address. Atlas takes the first commit that holds
+  a version as its release, so the address alone stays at that commit while the version stays.
+  Verified by hand, 2026-12-22: with `main` four commits further, it gave the first one.
+- Rejected: a new version with each change. Each pull request would then change one line of one
+  file, so any two of them would conflict.
+- Cost: `atlas rep` and `atlas --noexec` run no hook, so `atlas install` follows them. That command
+  resolves again, and with `#head` it leaves the commit of the lock.
+- Cost: a project takes the module of its name from the importer, as `probe`. Atlas writes its path
+  last, and the compiler searches that path first.
+- Cost: only `src/<name>.nim` of a project and the modules below `src/<name>/` are importable. So
+  `ring.nim` of `portable_charter` is not, and neither is a module beside the umbrella of `audit`.
+- Cost: the hook copies the walk of `directoriesProject` (`layout.nim`), since a script of another
+  repository cannot import it. Each names the other (Article II.9).
+- Cost: a project that pins another one here, as assayer pins knoller, builds in its own suite with
+  the pinned commit. An importer builds it with the commit of the clone. The suite below compiles
+  that second build, and runs none of its tests.
+- Cost: `pga_benchmark` and `pga_visualiser` import `pga` from a repository with no nimble file for
+  it. So an importer of either names that path by hand.
+- Verified by `suites/test_package.nim`. It runs the hook over the tree beside a stale module, and
+  compares what stands after it with the modules of each project. It checks one program that
+  imports each project. It checks a program where knoller and its importer share a type of crier.
+- Verified by hand with Atlas 0.16.3 and Nim 2.4.4, 2026-12-22, in projects outside this
+  repository. In a copy of the PGA library at `681633c`, `atlas use` and one `nim r` of assayer ran
+  its nine configurations, and all passed.
+
 ## Imports
 
 **One reader reads each module that Nim source names, and the plan and two checks read it.**
@@ -2414,10 +2460,11 @@ window. So every run compiles what changed and nothing else (CURATOR.md duty 11)
 a contributor is the contributor's to run. A path inside no project selects nothing by itself.
 So rules propagation compiles no project, while every stamp is still checked.
 
-- Rejected: a scope on the static pass. The static pass costs about 54 s, against about 66 s
-  warm for the suites of `curator/audit`, which a change to the checker selects (Figures). A
-  scope saves a part of the 54 s, and costs a second code path and the whole-tree layout and
-  stamp guarantees.
+- Rejected: a scope on the static pass. The static pass cost about 54 s at `dcf3d470e` (Figures).
+  The suites of `curator/audit`, which a change to the checker selects, cost about 66 s warm. A
+  scope saves a part of the pass. It costs a second code path, and the whole-tree layout and stamp
+  guarantees. The `edit` hook asks for one file, since it reports on one (Hooks on tool
+  calls).
 - Cost: a change to the checker can leave an unchanged project red until it next changes, and
   nothing compiles it sooner. To run that suite is the work of that project, as the rule intends.
 - Cost: `projectsTest` reads the path, and never the content. So a comment edit in `koch.nim`
@@ -3464,6 +3511,12 @@ that holds it. The events, each one a verb argument:
 - `edit` runs the static checks after a write inside the repository, and returns the findings
   of that file as context. It splits them by the branch of the checkout and the lines that the
   branch changed, as `koch check` does. So a held finding never stands under "fix before push".
+- `edit` asks the static pass for that file alone (`only` of `auditTree`). A check that reads one
+  file at a time then reads that file, and a check across files still reads the tree. The pass took
+  2.6 to 3.3 s so for three files, and 33.5 s for the whole tree. Those are wall times of a debug
+  build of Nim 2.4.4 over the tree at `8c433d3`, on the container of 2026-12-22 with 4 processors.
+  `suites/test_audit.nim` holds it to the findings of the whole pass, for each file of one tree.
+  That tree breaks a rule of each check that reads other files.
 - `bash` refuses a commit or a push on `main` or outside the grammar, and a rewrite of pushed
   history. It holds a post made through `gh api` as `body` holds the post of a tool.
 - `body` refuses a post that lacks the role line, or breaks the three English counts. It also
@@ -3990,7 +4043,8 @@ rule line `---` that opens the work on #844. The work ends where `Summary` start
   them. The check reads each item with bold taken out, since bold changes no word that it reads.
 - Rejected: a fenced block of YAML, which renders as no table and skips the `english` check.
 - Cost: the check reads shape, and never whether a decision says anything or an option is honest.
-- The coordinator sign-off takes a form of its own, and never this shape (Hooks of the coordinator).
+- The coordinator sign-off takes a form of its own, and never this shape (Messages of the
+  coordinator).
 - Verified by `suites/test_hooks.nim`: each rule above that a check holds, the order of the
   parts, and the example sign-off of `GUIDE.md`, read as committed.
 
@@ -4294,6 +4348,46 @@ finding is `koch.coordinator-act`, and it names the rule and its section.
   each kind of message. It also holds each bound of the gap, each form of time, and a wake that a
   person asked for. It holds each kind of trigger, and a fraction of each length.
 
+**`start` and `prompt` give the coordinator what its role reads.** `start` prints the role from
+the branch, the section Read first of `COORDINATOR.md`, and the command that reads its queue. It
+prints no record and no carried list, since the coordinator holds neither. `prompt` prints the time
+of each message, from which 🆕 counts. It names `/groups` for a word of a group, and `/triage all`
+in place of `/triage`, as row 17 rules. Each line goes to the coordinator alone.
+
+- Cost: a wake whose text opens with no tag takes the time too, since the hook cannot tell it from a
+  message of the Architect.
+- Verified by `suites/test_hooks.nim`, for the branch `coordinator`, a detached checkout, and a
+  branch of the grammar.
+
+**A suite drives the dispatch of the coordinator through the hook file and koch built from its
+checkout.** `suites/test_hooks.nim` builds koch from the source of its own checkout, with the
+compiler that built the suite. Then real `sh` runs `.claude/hooks.sh` in a scratch clone, with the
+input of each event on stdin, as Claude Code runs it. A stub compiler copies that koch, so the hook
+file runs it as a koch that it built. So one test builds, then drives what it built (Article IX.6).
+
+- The calls are a write, `git commit`, a subagent, a message with no comment, a merge and a subject
+  in form. Each passes on a branch of the root curator. On `coordinator`, each is refused with its
+  finding, and so is a push. `bash`, `msg` and `pre-push` name `/refresh`. A wake 0 min away is
+  refused on both branches.
+- Rejected: a suite that includes `koch.nim` and calls `runHook`. It skips `main`, the hook file
+  and stdin, which each hook goes through.
+- Rejected: a build of koch kept between runs of the suite. Two runs of the suite at once would
+  share that build. By hand on 2026-12-19, in a cloud container, a warm build took 5.8 s at
+  `89a2f26`. A cold one took 11.7 s at `e31d4bb`.
+- Cost: the build of koch is most of the time of the hook suite. Measured on 2026-12-20 at
+  `106a949`, on a container of 4 cores, with the binary of the suite built before. The test alone
+  ran 13.0 s to 14.6 s in 3 runs. The whole suite of hooks ran 14.7 s and 15.5 s in 2 runs.
+- Cost: no suite reads the matcher of `.claude/settings.json`, so a tool that the matcher does not
+  name reaches no hook, and nothing reports it.
+- Verified by hand through koch built from this branch, 2026-12-20, in a scratch clone at
+  `106a949`. On `coordinator`, `start` printed the role of the coordinator. Git refused a real
+  commit and push with `/refresh`, and `bash` refused a close and a curator post by `gh api`.
+  `bash` passed `git fetch` with `git merge --ff-only origin/main`, which then moved the branch to
+  a new commit of `main`. `stop` refused a sign-off with no read of the queue, and logged its cell
+  `Since (UTC)`. Detached at `main`, `start` printed the role of the root curator.
+
+## Messages of the coordinator
+
 **`stop` reads the coordinator by its branch, and logs each finding of form, as the Architect ruled
 on #1525D17 a.** The coordinator sign-off holds no role line, so its branch names it. There `stop`
 asks for a read of the queue of the label `architect` before the sign-off. A turn of `refresh`
@@ -4345,46 +4439,44 @@ logs each of these, and the next turn opens with them:
 **`stop` logs a picture that no Read of the transcript viewed, for each role, as the Architect ruled
 on #1525D15 a.** The coordinator takes each picture from the transcript, where only a read leaves it
 (`GUIDE.md`, Output contract). The calls of Read come from the whole transcript, and a relative path
-matches a read whose path closes with it. Assumed: `SendUserFile` names its files in `files`, as
+matches a read whose path closes with it. A file whose ending is not in `ENDINGS_PICTURE` is no
+picture, as a file of code. Assumed: `SendUserFile` names its files in `files`, as
 the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.nim`.
 
-**`start` and `prompt` give the coordinator what its role reads.** `start` prints the role from
-the branch, the section Read first of `COORDINATOR.md`, and the command that reads its queue. It
-prints no record and no carried list, since the coordinator holds neither. `prompt` prints the time
-of each message, from which 🆕 counts. It names `/groups` for a word of a group, and `/triage all`
-in place of `/triage`, as row 17 rules. Each line goes to the coordinator alone.
+**`stop` reads each group in full of the coordinator, as rows 23 and 25 of #1525 ask.**
+`checkGroupsWhole` reads the message above its sign-off. A bold line of a group, or a context line,
+marks such a message, and the group opens with that bold line. A context line stands over each card
+and each block, with the link of the thread and the time in UTC. Each card takes the check of a
+decision, and each block the check of a pull request. So a card out of form goes back to its
+delegate, and not to the Architect.
 
-- Cost: a wake whose text opens with no tag takes the time too, since the hook cannot tell it from a
-  message of the Architect.
-- Verified by `suites/test_hooks.nim`, for the branch `coordinator`, a detached checkout, and a
-  branch of the grammar.
+- The text of the link in a context line is not judged. Whether it names the role string or the
+  thread is a question of row 22 that waits on the Architect.
+- A context line over neither a card nor a block is a finding. It tells of a card whose heading
+  names no decision, or stands in no bold, since such a heading reads as no card.
+- Costs: a group in full with neither a bold line nor a context line reads as no group. A second
+  group with no bold line reads as a part of the first. A context line that names two delegates
+  reads as none. A card of the coordinator itself has no delegate to name, so it reports.
+- A block reads by its link, its state, its sentence and the header of its table. The run on its
+  bold line, and each row, are left to reading.
+- Verified by `suites/test_hooks.nim`, over each part taken out alone, and through `verdictStop`.
 
-**A suite drives the dispatch of the coordinator through the hook file and koch built from its
-checkout.** `suites/test_hooks.nim` builds koch from the source of its own checkout, with the
-compiler that built the suite. Then real `sh` runs `.claude/hooks.sh` in a scratch clone, with the
-input of each event on stdin, as Claude Code runs it. A stub compiler copies that koch, so the hook
-file runs it as a koch that it built. So one test builds, then drives what it built (Article IX.6).
+**A bold line of a pull request takes a sentence below it, in each sign-off.** `findingsPull` holds
+it for each role, since the coordinator relays that block whole (row 25). Case as found: a sign-off
+of 2026-12-21 gave three such lines none, and only the coordinator saw it.
 
-- The calls are a write, `git commit`, a subagent, a message with no comment, a merge and a subject
-  in form. Each passes on a branch of the root curator. On `coordinator`, each is refused with its
-  finding, and so is a push. `bash`, `msg` and `pre-push` name `/refresh`. A wake 0 min away is
-  refused on both branches.
-- Rejected: a suite that includes `koch.nim` and calls `runHook`. It skips `main`, the hook file
-  and stdin, which each hook goes through.
-- Rejected: a build of koch kept between runs of the suite. Two runs of the suite at once would
-  share that build. By hand on 2026-12-19, in a cloud container, a warm build took 5.8 s at
-  `89a2f26`. A cold one took 11.7 s at `e31d4bb`.
-- Cost: the build of koch is most of the time of the hook suite. Measured on 2026-12-20 at
-  `106a949`, on a container of 4 cores, with the binary of the suite built before. The test alone
-  ran 13.0 s to 14.6 s in 3 runs. The whole suite of hooks ran 14.7 s and 15.5 s in 2 runs.
-- Cost: no suite reads the matcher of `.claude/settings.json`, so a tool that the matcher does not
-  name reaches no hook, and nothing reports it.
-- Verified by hand through koch built from this branch, 2026-12-20, in a scratch clone at
-  `106a949`. On `coordinator`, `start` printed the role of the coordinator. Git refused a real
-  commit and push with `/refresh`, and `bash` refused a close and a curator post by `gh api`.
-  `bash` passed `git fetch` with `git merge --ff-only origin/main`, which then moved the branch to
-  a new commit of `main`. `stop` refused a sign-off with no read of the queue, and logged its cell
-  `Since (UTC)`. Detached at `main`, `start` printed the role of the root curator.
+**`checkDelegatesLinked` asks for a link at each name of a delegate, as row 26 of #1525 rules.** A
+name is a role string of the tree, a project of a contributor, or `root curator`. Relayed cards and
+blocks, tables, code and the text of links are skipped. A link whose whole text is a name must
+lead to a thread.
+
+- Cost: a name of a project that means its folder reports too. So does a bare name in an
+  explanation that the coordinator relays unchanged.
+- Cost: the role string `curator` alone passes unseen. So do a curator project named alone, a name
+  in a table and another spelling of a name.
+- Koch reads the tree at each stop of the coordinator. That took 40 ms in a debug build at
+  `8c433d3`, on the container of 2026-12-22 with 4 processors.
+- Verified by `suites/test_hooks.nim`.
 
 ## Transcripts
 
@@ -4817,8 +4909,8 @@ a hand-written copy drifts from it. So `audit.nim` names no module order.
 Warm means that koch and the test binaries were already compiled. For a compile, warm means that its
 nimcache held an earlier build.
 
-**The static pass costs about 54 s, and rule `sentence lines` adds about 4 s of it.** Warm `nim r
-koch check-files` took a median of 53.6 s at `dcf3d470e`. It took a median of 49.1 s on a probe of
+**The static pass cost about 54 s at `dcf3d470e`, and rule `sentence lines` about 4 s of it.** Warm
+`nim r koch check-files` took a median of 53.6 s there. It took a median of 49.1 s on a probe of
 that commit, whose prose check calls no `checkSentences` (`## Prose`). The runs alternated in six
 pairs on 2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-core Intel Xeon
 2.30 GHz container, timed with `date +%s.%N`. Rules `comment-form` and `doc-summary` added about
@@ -4830,6 +4922,9 @@ pairs on 2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-
   build spread over up to 6.1 s. So 4 s is a rough figure, and a cost from 1 to 8 s fits these runs.
 - Both builds printed the same findings, except the 26 of the rule, which `koch check` holds for
   their projects.
+- Knoller reads docs faster since then. On another container, the pass took 40.5 and 46.1 s before,
+  and 34.1 and 36.2 s after (`curator/knoller/PROVENANCE.md`, Verbs of docs). The share of each rule
+  after that change is unmeasured.
 - In one debug process, `checkClaims` took 4.6 s and `checkOutlines` 3.8 s. Part of the latter
   derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
 - Warm `nim r koch test curator/audit` took a median of 65.8 s at `954d360ed`, on the same

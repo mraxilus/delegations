@@ -161,6 +161,14 @@
     display: block;
   }
 
+  /* Layer over view that takes its input, on Claude's artifact host alone, where canvas takes
+     none; `pointer.ts`, at `SURFACE_INPUT`, says why. Same box and touch policy as canvas. */
+  #layer-input {
+    position: fixed;
+    inset: 0;
+    touch-action: none;
+  }
+
   /* View is one ordinary tab stop, reached and left with Tab like every other
      control -- see `interaction.actionFor` on why Tab is deliberately not rebound.
      ring is inset rather than outset because canvas fills viewport, so

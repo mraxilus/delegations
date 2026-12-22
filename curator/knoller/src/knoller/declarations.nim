@@ -400,7 +400,8 @@ const  #  TODO: Document.
   ]
     ## List keyword operators line may end on, continuing expression on next line.
   STEP_INDENT = 2  ## Count spaces one level indents (Article X.1).
-  TEXT_EMPTY = "TODO: Document."  ## Spell text of doc waiting for honest text (Article VI.1).
+  TEXT_EMPTY = "TODO: Document."
+    ## Spell text of doc waiting for honest text (Article VI.1); `skips.nim` reaches it.
   DOC_EMPTY = "## " & TEXT_EMPTY  ## Hold doc waiting for text, where `nim doc` reads it.
   COMMENT_EMPTY = MARK_UNREAD & TEXT_EMPTY
     ## Hold doc waiting for text where `nim doc` reads none.
@@ -423,6 +424,12 @@ func isDoc(code, kept: string): bool =
   ## Decide whether line holds `##` doc alone, never block doc.
   let text = kept.strip
   code.strip.len == 0 and text.startsWith("##") and not text.startsWith("##[")
+
+
+func isDocTrailing(code, kept: string): bool =
+  ## Decide whether `##` doc trails code of line.
+  let at = kept.find('#', code.strip(leading = false).len)
+  code.strip.len > 0 and at >= 0 and kept.continuesWith("##", at)
 
 
 func isOpeningBlock(code: string): bool =
@@ -836,6 +843,18 @@ func sections(source: string): seq[string] =
     if t.kind == KindToken.Open: inc depth
     elif t.kind == KindToken.Close: depth = max(depth - 1, 0)
 
+  # Find line that encloses each line of code: nearest above at shallower indent, `-1` where none.
+  #   One pass finds it, so long block costs its length, and not its square.
+  var
+    enclosing = newSeqWith(lines.len, -1)
+    opened: seq[int]  # Lines whose block still runs, each at deeper indent than one before.
+  for d in 0 ..< lines.len:
+    if code[d].strip.len == 0: continue
+    let indent = code[d].indentWidth
+    while opened.len > 0 and code[opened[^1]].indentWidth >= indent: opened.setLen(opened.len - 1)
+    if opened.len > 0: enclosing[d] = opened[^1]
+    opened.add d
+
   for d in 0 ..< lines.len:
     let first = firsts[d]
     if first < 0 or code[d].strip.len == 0 or spanned[d] or depths[d] > 0 or lasts[d] < 0:
@@ -869,11 +888,7 @@ func sections(source: string): seq[string] =
       section = if word in KEYWORDS_SECTION: word else: ""
       parent = d
     while section.len == 0 and code[parent].indentWidth > 0:
-      let indent_parent = code[parent].indentWidth
-      dec parent
-      while parent >= 0 and
-          (code[parent].strip.len == 0 or code[parent].indentWidth >= indent_parent):
-        dec parent
+      parent = enclosing[parent]
       if parent < 0 or code[parent].wordFirst in KEYWORDS_ROUTINE: break
       let above = code[parent].strip
       if above notin KEYWORDS_SECTION and (above.endsWith("=") or above.isOpeningBlock): break
@@ -919,16 +934,13 @@ func commentAbove(
   ##     `##` doc opening body of routine, foreign one among them, is that one's.
   ##   Doc after either mark opening body of block that call opens, as `suite`, is that call's
   ##       (`called`).
+  ##   Helper is template, since routine that captures parameter copies it at each call.
+  ##     Function in its place copied each line of file for each section (read in C).
   let indent = lines[line].indentWidth
 
-  func isLineDoc(k: int): bool =
+  template isLineDoc(k: int): bool =
     ## Decide whether line `k` holds `##` doc alone.
     k >= 0 and k < lines.len and isDoc(code[k], kept[k])
-
-  func isTrailingDoc(k: int): bool =
-    ## Decide whether `##` doc trails code of line `k`.
-    let at = kept[k].find('#', code[k].strip(leading = false).len)
-    code[k].strip.len > 0 and at >= 0 and kept[k][at .. ^1].startsWith("##")
 
   result.top = line
   while result.top > 0:
@@ -943,7 +955,8 @@ func commentAbove(
       result.top = k
       continue
     var start = k  # First line of doc lexer joins line `k` into.
-    while start > 0 and start.isLineDoc and (isLineDoc(start - 1) or isTrailingDoc(start - 1)):
+    while start > 0 and start.isLineDoc and (isLineDoc(start - 1) or
+        isDocTrailing(code[start-1], kept[start-1])):
       dec start
     if start == heading or owned[start] or
         toSeq(start..k).anyIt(not it.isLineDoc or lines[it].indentWidth != indent):
@@ -1128,6 +1141,7 @@ func linesDocType*(source: string): seq[int] =
   ## Read zero-based line opening doc of each type holding doc in its place.
   ##   Read it also for each section of types, whose doc stands in place of docs of its types.
   ##   Reader of verbs holds that doc to `Define` (VI.1; `verbs.nim`).
+  if "type" notin source: return  # Declares none, as many suites do.
   let found = source.placements
   for p in found:
     if p.kind == KindName.Type and p.doc >= 0: result.add p.doc

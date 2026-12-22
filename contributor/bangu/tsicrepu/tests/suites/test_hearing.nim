@@ -1,0 +1,294 @@
+## Hold that chances over time become sounds that speaker said, by rules of CLL chapter 3.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[math, random, sequtils, strutils, unittest]
+
+import ricysoho
+import ../../src/tsicrepu
+import ./[recorder, speaker, words]
+
+
+const  #  Bound corpus of random speech.
+  SPEECHES = 300  ## Count random speeches of real words.
+  FRAMES_RANDOM = 200  ## Count frames of chances that follow no rule.
+
+
+func shortened(heards: openArray[Heard]): seq[string] =
+  ## Reduce speech to letters, with capital for stress, `?` for unclear sound, one pause in row.
+  for heard in heards:
+    let letters =
+      if not heard.is_clear: $MARK_UNCLEAR
+      elif heard.is_stressed: toUpperAscii($heard.sound)
+      else: $heard.sound
+    if letters == "." and (result.len == 0 or result[^1] == "."): continue
+    result.add letters
+
+
+proc heardsFrom(letters: string): string =
+  ## Record symbols of phonetic alphabet, space for pause, and spell what is heard.
+  ##   Chance of each is 0.95, or what mark after it says: 0.8 `!`, 0.6 `?` and 0.4 `-`.
+  var
+    recording = Recording()
+    state = initRand(0)
+  recording.record(FRAMES_PAUSE, 0, state)
+  for symbol in letters.split(' '):
+    if symbol == "":
+      recording.record(FRAMES_PAUSE, 0, state)
+      continue
+    let
+      share =
+        case symbol[^1]
+        of '!': 0.8
+        of '?': 0.6
+        of '-': 0.4
+        else: 0.95
+      first = recording.frames.len
+    recording.record(FRAMES_SOUND, 0.1, state)
+    recording.frames[first] = Shares(silent: float32(1 - share))
+    recording.frames[first].add(symbol.strip(chars = {'!', '?', '-'}).toPhone, share)
+  recording.record(FRAMES_PAUSE, 0, state)
+  recording.frames.toHeards(recording.wave).shortened.join.toLowerAscii
+
+
+proc chancesSpoiled(height, height_noise: float; spoil: proc (recording: var Recording, at: int)):
+    Chances =
+  ## Record twenty syllables, one sound of which is unclear, spoil it, and give its chances.
+  var
+    recording = Recording()
+    state = initRand(1)
+    at = 0
+  recording.record(FRAMES_PAUSE, 0, state)
+  for i in 0..<20:
+    let first = recording.frames.len
+    recording.record(FRAMES_SOUND, if i == 10: height else: 0.1, state)
+    recording.frames[first+2] = Shares(silent: 0.05)
+    if i == 10:
+      at = first + 2
+      recording.frames[at].plain[Sound.E] = 0.55
+      recording.frames[at].plain[Sound.I] = 0.4
+    else:
+      let sound = if i mod 2 == 0: Sound.A else: Sound.M
+      recording.frames[first+2].plain[sound] = 0.95
+  recording.record(FRAMES_PAUSE, 0, state)
+  for sample in recording.wave.samples.mitems: sample += float32(height_noise * state.gauss())
+  recording.spoil(at)
+  let unclears = recording.frames.toHeards(recording.wave).filterIt(not it.is_clear)
+  doAssert unclears.len == 1, "One sound should be unclear; got `" & $unclears.len & "`."
+  unclears[0].chances
+
+
+
+suite "Chapter 3":
+  test "Section 3.2":
+    check "p ʰ e t h a k h o".heardsFrom == "petako"  # 3.2: breath is part of stop.
+    check "k? h a".heardsFrom == "??a"  # 3.2: breath follows stop alone.
+    check "s h a".heardsFrom == "s?a"  # 3.2
+    check "a ʔ e".heardsFrom == "a.e"  # 3.2: glottal stop is pause.
+    for (symbols, letters) in {"ʔ a": "a", "ʔ? a": "?a", "ʔ j a": "ia", "ʔ": ""}:
+      check symbols.heardsFrom == letters  # 3.3: speech may open with glottal stop.
+
+
+  test "Section 3.4":
+    for sound in SOUNDS_DIPHTHONG:
+      let
+        speech = [heard(sound), heard(Sound.Pause), heard(Sound.M), heard(sound)]
+        recording = speech.toRecording
+        heards = recording.frames.toHeards(recording.wave)
+      check heards[0].is_clear and heards[0].sound == sound  # 3.4
+      let letters = $sound
+      if letters[0] in {'a', 'e', 'o'}:
+        check heards.shortened == [letters, ".", "m", letters]  # 3.4
+      elif sound == Sound.Ii: check heards.shortened == ["ii", ".", "m", "i"]  # 3.2: `m` is soft.
+      else:  # After consonant, only name holds these (3.4), and soft consonant sounds alike (3.2).
+        check heards.shortened == [letters, ".", "m", "?", letters[1..1]]
+    check "m j? i".heardsFrom == "mi"  # 3.2
+    check "m w? a".heardsFrom == "m?a"  # 3.4
+
+
+  test "Section 3.5":
+    check "a h i".heardsFrom == "a'i"  # 3.5
+    check "h i".heardsFrom == "?i"  # 3.5: apostrophe joins two vowels, and opens no word.
+    check "a h m i".heardsFrom == "a?mi"  # 3.5
+    for symbols in ["a h? h i", "a h h? i"]:
+      check symbols.heardsFrom == "a'i"  # 3.5: one breath, heard clearly in part.
+    check "a h".heardsFrom == "a?"  # 3.5
+
+
+  test "Section 3.6":
+    for symbols in ["m i s s i", "m i s? s i", "m i s s? i"]:
+      check symbols.heardsFrom == "misi"  # 3.6, rule 1
+    for a in SOUNDS_CONSONANT:
+      for b in SOUNDS_CONSONANT:
+        let
+          speech = [heard(Sound.A), heard(a), heard(b), heard(Sound.A)]
+          recording = speech.toRecording
+          heards = recording.frames.toHeards(recording.wave)
+        if a == b: check heards.shortened == ["a", $a, "a"]  # 3.6, rule 1
+        else:
+          check heards.allIt(it.is_clear) == isPairPermissible(($a)[0], ($b)[0])  # 3.6, rules 2-4
+    check "a b! f a".heardsFrom == "a?fa"  # 3.6: less sure one is doubted.
+    check "a b f! a".heardsFrom == "ab?a"  # 3.6
+
+
+  test "Section 3.8":
+    check "m ɪ p".heardsFrom == "m?p"  # 3.8: buffer vowel, or `i` said loosely.
+    check "a ɪ".heardsFrom == "ai"  # 3.4
+    check "a ɪ?".heardsFrom == "?"  # `a` and `ai` stay apart only where glide is sure.
+
+
+  test "Section 3.9":
+    # Stress is loudness beside neighbours, so words give back stress that speaker put in them.
+    for words in speechesRandom(SPEECHES):
+      let
+        speech = words.heardsSpoken
+        recording = speech.toRecording
+      check recording.frames.toHeards(recording.wave).shortened == speech.shortened  # 3.9
+    let alone = [heard(Sound.K, false), heard(Sound.O, true)].toRecording
+    check alone.frames.toHeards(alone.wave).allIt(not it.is_stressed)  # 3.9: nothing to be above.
+    var
+      long = Recording()
+      state = initRand(0)
+    long.record(FRAMES_PAUSE, 0, state)
+    for sound in [Sound.M, Sound.A, Sound.M, Sound.A, Sound.M, Sound.A]:
+      long.record(heard(sound), state)
+      if long.frames.len in 20..40 and sound == Sound.A: long.record(2 * FRAMES_SOUND, 0.1, state)
+    long.record(FRAMES_PAUSE, 0, state)
+    check long.frames.toHeards(long.wave).allIt(not it.is_stressed)  # 3.9: louder, and not longer.
+    let buffered = [heard(Sound.A), heard(Sound.M), heard(Sound.Y, true), heard(Sound.M),
+        heard(Sound.A)].toRecording
+    check buffered.frames.toHeards(buffered.wave).allIt(not it.is_stressed)  # 3.9: `y` never is.
+    let closed = [heard(Sound.A), heard(Sound.M), heard(Sound.A), heard(Sound.M, true)].toRecording
+    check closed.frames.toHeards(closed.wave).allIt(not it.is_stressed)  # 3.9: of vowel alone.
+    for (decibels, stresses) in {0.6: 0, 1.6: 1}:
+      var close = Recording()
+      close.record(FRAMES_PAUSE, 0, state)
+      for i in 0..4:
+        let first = close.frames.len
+        close.record(FRAMES_SOUND, 0.1 * (if i == 2: pow(10, decibels / 20) else: 1.0), state)
+        close.frames[first] = Shares(silent: 0.05)
+        close.frames[first].plain[if i in {1, 3}: Sound.M else: Sound.A] = 0.95
+      close.record(FRAMES_PAUSE, 0, state)
+      check close.frames.toHeards(close.wave).countIt(it.is_stressed) == stresses  # 3.9
+
+
+  test "Section 3.10":
+    check "ʃ o w ʃ o ʊ h o ʊ".heardsFrom == "coco'o"  # 3.10: off-glide of `o` is no sound.
+    check "k æ t".heardsFrom == "k?t"  # 3.10: `æ` is no lojban sound.
+
+
+
+suite "Internal: Hearing":
+  test "Sound under least chance is unclear, vowel or consonant as its chances say":
+    for sound in SOUNDS_VOWEL + SOUNDS_CONSONANT:
+      var recording = [heard(Sound.A), heard(Sound.Pause), heard(sound)].toRecording
+      for shares in recording.frames.mitems:
+        if (shares.plain[sound] > 0 and shares.plain[Sound.A] == 0) or sound == Sound.A:
+          shares.plain[sound] = shares.plain[sound] * (CHANCE_CLEAR - 0.05) / 0.95
+      let last = recording.frames.toHeards(recording.wave)[^1]
+      check not last.is_clear
+      check last.as_nucleus == (sound in SOUNDS_VOWEL)
+
+
+  test "Quiet makes pause from 150 ms on, and frame that is mostly silence holds no sound":
+    for (count, letters) in {6: "aa", 9: "a.a"}:  # Two steps to frame.
+      var
+        recording = Recording()
+        state = initRand(0)
+      recording.record(FRAMES_PAUSE, 0, state)
+      recording.record(heard(Sound.A), state)
+      recording.record(count, 0, state)
+      recording.record(heard(Sound.A), state)
+      recording.record(FRAMES_PAUSE, 0, state)
+      check recording.frames.toHeards(recording.wave).shortened.join == letters
+    check "a m- a".heardsFrom == "aa"
+
+
+  test "Sound starts where its audio does":
+    let recording = [heard(Sound.A), heard(Sound.Pause), heard(Sound.M), heard(Sound.A)].toRecording
+    var starts: seq[int]
+    for heard in recording.frames.toHeards(recording.wave):
+      if heard.sound != Sound.Pause: starts.add int(heard.time_start) div 10
+    let levels = recording.wave.levels
+    for start in starts[0..1]:  # Each comes after quiet, so loudness rises with it.
+      check levels[start+1] > -30 and levels[start-2] < -60
+
+
+  test "Times follow each other, and chances are 100 in all, whatever chances come in":
+    var state = initRand(0)
+    for _ in 1..20:
+      var recording = Recording()
+      recording.record(FRAMES_RANDOM, 0.1, state)
+      for shares in recording.frames.mitems:
+        shares.silent = float32(state.rand(1.0))
+        for _ in 1..3: shares.plain[state.sample({Sound.Apostrophe..Sound.Y})] +=
+            float32(state.rand(0.5))
+        shares.glide[state.sample([Sound.I, Sound.U])] += float32(state.rand(0.5))
+        shares.foreign[state.rand(1)==0] += float32(state.rand(0.3))
+      let heards = recording.frames.toHeards(recording.wave)
+      check heards.len > FRAMES_RANDOM div 10
+      for i, heard in heards:
+        check int(heard.time_start) <= int(heard.time_finish)
+        if i > 0: check int(heards[i-1].time_finish) <= int(heard.time_start)
+        if not heard.is_clear: check heard.chances.sum == 100
+
+
+  test "Likeliest reason is what spoiled sound":
+    func keep(recording: var Recording, at: int) = discard
+      ## Leave recording as spoken.
+
+    func estrange(recording: var Recording, at: int) =
+      ## Give sound at `at` chances of consonant that lojban lacks.
+      recording.frames[at] = Shares(silent: 0.1, foreign: [false: 0.0, true: 0.9])
+
+    func hum(recording: var Recording, at: int) =
+      ## Add low pitch under whole recording, as loud as its voice.
+      for i, sample in recording.wave.samples.mpairs:
+        sample += float32(0.1 * sin(2 * PI * 50 * float(i) / RATE))
+
+    func cut(recording: var Recording, at: int) =
+      ## Cut audio around `at` to digital silence, 125 ms long.
+      let middle = SAMPLES_AHEAD + at * SAMPLES_FRAME
+      for i in middle - 1_000 .. middle + 1_000: recording.wave.samples[i] = 0
+
+    for (reason, chances) in {
+      Reason.Blend: chancesSpoiled(0.1, 0, keep),
+      Reason.Cut: chancesSpoiled(0.1, 0.0001, cut),
+      Reason.Foreign: chancesSpoiled(0.1, 0, estrange),
+      Reason.Noise: chancesSpoiled(0.1, 0.1, keep),
+      Reason.Quiet: chancesSpoiled(0.0005, 0.002, keep),
+    }.toSeq & @[(Reason.Blend, chancesSpoiled(0.1, 0, hum))]:
+      checkpoint($reason & ": " & $chances)
+      check Reason(chances.maxIndex) == reason
+
+
+  test "Recording that opens inside sound may have lost part of it":
+    var lost: array[bool, int]
+    for is_cut in [false, true]:
+      var
+        recording = Recording()
+        state = initRand(0)
+      if not is_cut: recording.record(FRAMES_PAUSE, 0, state)
+      recording.record(FRAMES_SOUND, 0.1, state)
+      recording.frames[^FRAMES_SOUND].plain[Sound.A] = 0.6
+      recording.frames[^FRAMES_SOUND].silent = 0
+      if is_cut:  # Voice fills audio before first frame too.
+        for i in 0..<SAMPLES_AHEAD:
+          recording.wave.samples[i] = recording.wave.samples[i+SAMPLES_AHEAD]
+      recording.record(FRAMES_PAUSE, 0, state)
+      lost[is_cut] = int(recording.frames.toHeards(recording.wave)[0].chances[Reason.Cut])
+    check lost[false] == 0 and lost[true] > 0
+
+
+  test "Recording with no sound gives none":
+    let silence = newSeq[Heard]().toRecording
+    check silence.frames.toHeards(silence.wave).len == 0
+    check newSeq[Shares]().toHeards(Wave()).len == 0
+
+
+  test "Frames that run past their wave are refused":
+    let recording = [heard(Sound.A)].toRecording
+    expect AssertionDefect: discard recording.frames.toHeards(Wave())

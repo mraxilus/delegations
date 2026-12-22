@@ -245,9 +245,11 @@ export async function driveWheel(page: Page): Promise<void> {
 
   // One notch in lines, as browser counting lines reports it, zooms as one notch in pixels.
   //   Page read `deltaY` alone, so three lines zoomed by `exp(0.0036)`.
+  //   Sent to element that takes view's input: canvas, or layer over it on Claude host.
   const before_lines = await readCamera(page);
   await page.evaluate(() => {
-    (document.getElementById('gl') as HTMLCanvasElement).dispatchEvent(new WheelEvent('wheel', {
+    const surface = document.getElementById('layer-input') ?? document.getElementById('gl');
+    surface?.dispatchEvent(new WheelEvent('wheel', {
       deltaY: -3, deltaMode: WheelEvent.DOM_DELTA_LINE, bubbles: true, cancelable: true,
     }));
   });

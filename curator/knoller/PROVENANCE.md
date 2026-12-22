@@ -21,34 +21,12 @@ is the umbrella, and the modules sit under `src/knoller/`. No rule of knoller re
 this repository. Its source also reaches the umbrella of crier beside it, so another repository
 installs knoller from a clone of this one, as Atlas makes it.
 
-**Atlas installs knoller by its name, through an override that gives its address and folder.**
-Knoller sits in the folder `curator/knoller` of this repository. So a project that requires it maps
-the name `knoller` to `https://github.com/mraxilus/delegations?subdir=curator/knoller` in its
-`atlas.config`. Its requirement names a commit, as `knoller#<commit>`. `curator/assayer` requires
-knoller so, and its record gives each rejected form and each cost (`curator/assayer/PROVENANCE.md`,
-Package).
+**Another repository takes knoller through the package of this whole repository.** One line of Atlas
+gives it, and Atlas writes the search path itself (`curator/audit/PROVENANCE.md`, Package of
+repository). That record gives each rejected form and each cost.
 
-- Verified by hand with Atlas 0.14.7 and Nim 2.4.0, 2026-11-15, in a scratch project outside this
-  repository. The lock restored into a fresh clone, and a program that imports `compilers` and
-  `pins` built and ran.
-
-**Each caller names `curator/knoller/src` inside the clone by hand, in its `nim.cfg`.** Atlas
-joins `srcDir` to the root of the clone, so the path in its own section reaches nothing. No file
-of this repository can change the path that Atlas writes. So the README gives each caller the
-line, above the section of Atlas, which Atlas leaves as it is.
-
-- Rejected: `srcDir = "curator/knoller/src"` in `knoller.nimble`. Atlas would write the right
-  path, but each other reader of the file would take a wrong one. Expected, and not run: it
-  breaks once Atlas adds the folder.
-- Verified by hand with Atlas 0.16.3, 2026-12-17, in scratch projects outside this repository. One
-  took Nim 2.4.2 and knoller at `b0fdc772a`, and one took Nim 2.4.4 and knoller at `be8bead8b`.
-  Atlas wrote `--path:"dependencies/knoller/src"` in each. With Nim 2.4.2, `import knoller` failed
-  until the hand line stood.
-- With the hand line, a program that imports knoller built and ran in each, and so did the command
-  line, built from the clone. A second `atlas install` kept the hand line.
-- The path comes from `src/atlas.nim:524` of Atlas 0.16.3, `CfgPath(pkg.ondisk / pkg.srcDir)`.
-  Atlas 0.17.2 keeps that line at 529, which this delegate read at `de6445af6`, 2026-12-17, and
-  did not run.
+- `curator/assayer` still requires knoller by an override of `atlas.config`, at a commit older than
+  that package (`curator/assayer/PROVENANCE.md`, Package).
 
 **`audit` reaches knoller by a relative import, as `koch.nim` reaches `audit`.** A sibling
 project imported by its path is not a package, so it needs no requirement and no lock.
@@ -1556,6 +1534,15 @@ operator. A `-` before a digit opens a number after a space or an opening bracke
   it otherwise than that compiler. No code on 2.2.12 did, verified by hand, 2026-10-29.
 - Verified by `suites/test_tokens.nim`. Verified by hand over the tree, 2026-10-02: each byte of
   each Nim file outside whitespace lies in one token, and each bracket finds its partner.
+
+**A byte that opens no glyph ends the search for one at once (`glyphLength`).** The scan of a name
+asks at each byte whether a glyph starts there. Most bytes are ASCII, and no glyph opens with one.
+
+- Before, each byte met all 28 glyphs, which took 47% of the static pass of `koch` by `nimprof`.
+- The pass over the tree at `8fe14bd` took 69.4 s before and 44.0 s after, then 71.1 s and 49.5 s.
+  Those are wall times of `auditTree` in a debug build of Nim 2.4.4, as koch is built. The
+  container had 4 processors on 2026-12-22, and a compile ran beside the last run.
+- Verified by `suites/test_tokens.nim`, over each code point of two or three bytes in a name.
 
 **A name of code is each run of name characters, read once (`wordsCode`).** The names check, the
 fixed waits and the words among pragmas read names so. So the tail of an indented name never reads
@@ -3351,6 +3338,21 @@ articles.
   and drop the other.
 - Cost: no fix writes a verb, since only a reader knows what a declaration exists to do.
 
+**A doc is read with no copy and no climb.** `commentAbove` calls no inner routine, since one that
+captures a parameter copies it at each call. In the generated C, each call copied every line of the
+file. `sections` finds in one pass the line that encloses each line, where it climbed from each line
+before. `linesDocType` leaves a source that never says `type`. In `outlines.nim`, `isAligned` leaves
+a line with no two spaces together, and `isDiagram` leaves a line with neither `>` nor `[`.
+
+- `checkProse` of `curator/audit` took 48.1 s before and 32.5 s after, over the tree at `8c433d3`
+  and a copy of it with more findings. Both gave the same 74,749 findings, compared by hash.
+- The whole static pass took 40.5 and 46.1 s before, and 34.1 and 36.2 s after, in alternating runs.
+  Those are processor times of debug builds of Nim 2.4.4, on the container of 2026-12-22 with 4
+  processors, beside other work.
+- Not done: one reading of a source that its checks share. Each of them blanks and splits it again,
+  which the profile puts at about a tenth of the pass. It would change the signature of each check
+  that reads a source.
+
 ## Claims
 
 **A comment opens with a capital and closes with a period, and each path, literal and name in it
@@ -4002,6 +4004,10 @@ no text gives the reason (`checkSkips`).
 - A comment that opens with `TODO` inside a test that runs names a gap that the run never shows,
   so it reports. A comment that gives the reason of a skip is no gap. A test whose body skips at
   its own level shows in the run as skipped, so it holds no gap.
+- A comment that holds a placeholder of a fixer alone, as `TODO: Document.`, waits for its text. So
+  it names no gap. The fixers of docs and of stages write one inside a test, for a helper, a section
+  of types or a stage of that test. Verified by `suites/test_skips.nim`, over the text that each of
+  these fixers writes.
 - A test under a `when` with no other branch leaves the run where its condition is false, so it
   reports, once for each test. `when isMainModule:` names no configuration.
 - A gate around a whole suite configures the suite, and skips no test in it, so a test under it

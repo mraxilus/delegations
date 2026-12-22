@@ -382,48 +382,18 @@ commit. `koch list-packages` names the packages that hold the first three.
 
 ## Install
 
-To build the command line alone, clone this repository, and run the first line of Build and test
-at its root.
+Atlas gives you knoller, with every other project of this repository, and nothing to build by hand.
+The root README, "Use a project in another repository", gives the two lines. Then `import knoller`
+in your program, or run the command line from the clone:
 
-Atlas installs knoller into a project of another repository. It clones this whole repository, so
-crier comes with knoller, and the relative import of crier resolves. Nimble does not install
-knoller. It builds a copy of the folder of knoller alone, and that copy lacks crier
-(`PROVENANCE.md`, Package).
+```sh
+nim r --hints:off deps/delegations/curator/knoller/src/knoller.nim --check src
+```
 
-First get the compiler that `knoller.nimble` pins. Atlas comes in the `bin` folder of that release
-of Nim, and Atlas 0.16.3 of Nim 2.4.4 ran these steps. Your project needs a nimble file.
-
-1. Add this override to the `atlas.config` at the root of your project. Where your project has no
-   such file, write the whole file below.
-
-   ```json
-   {
-     "deps": "dependencies",
-     "nameOverrides": {
-       "knoller": "https://github.com/mraxilus/delegations?subdir=curator/knoller"
-     },
-     "urlOverrides": {},
-     "pkgOverrides": {},
-     "plugins": "",
-     "resolver": "SemVer",
-     "graph": null
-   }
-   ```
-
-2. Write `requires "knoller#<commit>"` into your nimble file. Take the full commit of the newest
-   `main` that changed `curator/knoller` or `curator/crier`. The history of each folder on GitHub
-   shows it, at `commits/main/curator/knoller` and `commits/main/curator/crier`. Knoller keeps one
-   version across many commits, so only a commit names the code that you get.
-3. Run `atlas install`. It clones this repository into `dependencies/knoller`, and checks out that
-   commit.
-4. Write `--path:"dependencies/knoller/curator/knoller/src"` into your `nim.cfg`, above the section
-   of Atlas. Atlas joins `srcDir` to the root of the clone, so the path in its own section reaches
-   nothing. Atlas rewrites only its section, so your line stays. A program that also imports
-   crier adds `--path:"dependencies/knoller/curator/crier/src"` the same way.
-5. Import `knoller`. To build the command line from the clone, run
-   `nim c -d:release -o:knoller dependencies/knoller/curator/knoller/src/knoller.nim`.
-
-To take a later commit, write it into the requirement, and run `atlas install` again.
+It checks the files that git lists, so a new file needs `git add` first. Use the compiler that
+`knoller.nimble` pins. Atlas comes in the `bin` folder of that release of Nim.
+Nimble does not install knoller. It builds a copy of the folder of knoller alone, and that copy
+lacks crier (`PROVENANCE.md`, Package).
 
 ## Published pages
 
