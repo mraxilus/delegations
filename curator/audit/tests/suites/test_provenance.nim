@@ -119,12 +119,33 @@ suite "Article VIII":
     ]:
       check citations("Verified by `a.nim`" & join & "`b.nim`.").mapIt(it.name) ==
         @["a.nim", "b.nim"]
-    for stop in [". ", " of audit, ", " (`x`), ", ": ", " over ", "; "]:
+    for stop in [". ", " of audit, ", " (`x`), ", ": ", " over ", "; ", "\n\n"]:
       check citations("Verified by `a.nim`" & stop & "`b.nim`.").mapIt(it.name) == @["a.nim"]
     for gap in [". ", "\n\n- ", " of audit, "]:  # each claim of record, and never first alone
       check citations("Verified by `a.nim`" & gap & "Verified by `b.nim`.").mapIt(it.name) ==
         @["a.nim", "b.nim"]
-    for opening in ["Verified by\n", "verified by the suite ", "Verified by both "]:
+    for opening in [
+      "Verified by\n", "verified by the suite ", "Verified by both ", "Verified\n  by "
+    ]:
       check citations(opening & "`a.nim`").mapIt(it.name) == @["a.nim"]
-    for text in ["Verified by", "Verified by `a.nim", "Verified by hand", "Verified by `"]:
-      check citations(text).len == 0  # open span and end of text
+    for text in [
+      "Verified by", "Verified by `a.nim", "Verified by hand", "Verified by `", "Verified",
+      "The verified `a.nim` stands.", "Verified byte `a.nim`.",
+    ]:
+      check citations(text).len == 0  # open span, end of text, and word that opens no claim
+
+
+  test "VIII.6 path from root passes for test alone, so citation moved to source file reports one":
+    # Domain: source file, script of tests, and file named as test outside `tests/`, all present.
+    let
+      absent = ["q/src/x.nim", "koch.nim", "q/tests/suites/stubs.nim", "q/src/test_x.nim"]
+      present = ["q/tests/test_x.nim", "q/tests/suites/test_x.nim"]
+      paths = (absent.toSeq & present.toSeq).toHashSet
+    for name in absent:
+      check checkCitations(
+        "p/PROVENANCE.md", "Verified by `" & name & "`.", "p/tests/", paths
+      ).len == 1
+    for name in present:
+      check checkCitations(
+        "p/PROVENANCE.md", "Verified by `" & name & "`.", "p/tests/", paths
+      ).len == 0
