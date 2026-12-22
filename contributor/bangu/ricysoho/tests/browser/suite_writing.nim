@@ -33,6 +33,7 @@ const  # lo stodi pe le cipra
   MADE_MOST = 8
     ## le traji klani be lo dacti poi pa linji fanmo .a le pamoi lerfu be pa linji cu zbasu ke'a
   KEYS_WALKED = 40  ## le klani be lo batke poi muvdu le korbi pa linji
+  FRAMES_AFTER = 40  ## le klani be lo pixra poi pa nu cuxna cu cenba no da ca ke'a
   LINES_LEAST = 12  ## le traji cmalu klani be lo linji poi le cipra cu cpacu ke'a to `IX.3` toi
   TOLERANCE_LINE = 6.0  ## le traji ni re lerfu be pa linji cu na dunli le gapru to `px` toi
 
@@ -110,15 +111,38 @@ proc workWatched() {.importjs: "(function() { var w = window.workHeld; if (!w) {
   "Document.prototype.createElement = function() { if (w.on) w.made += 1; " &
   "return c.apply(this, arguments); }; } " &
   "w.on = true; w.hosts = w.rects = w.made = 0; })()".}
-  ## cfari lo nu kancu ro nu tcidu .a nu ciska `data-s` .e ro nu tcidu lo stuzi .e ro nu zbasu lo
-  ##     dacti
+  ## cfari lo nu kancu ro nu tcidu ja ciska `data-s` kei .e ro nu tcidu lo stuzi kei .e ro nu zbasu
+  ##     lo dacti
 proc workCounted(): seq[int] {.importjs: "(function() { var w = window.workHeld; w.on = false; " &
   "return [w.hosts, w.rects, w.made]; })()".}
   ## sisti lo nu kancu gi'e dunda le ci klani ta'i le porsi pe `workWatched`
+proc changesWatched() {.importjs: "(function() { var w = window.changesHeld; " &
+  "if (w) w.disconnect(); w = window.changesHeld = new MutationObserver(function(l) { " &
+  "w.later = w.later.concat(l); }); " &
+  "w.later = []; w.observe(document.getElementById('editor'), { attributes: true, " &
+  "childList: true, subtree: true }); })()".}
+  ## cfari lo nu kancu ro nu cenba pa dacti be le se ciska
+proc changesCounted(): seq[int] {.importjs: "(function() { var w = window.changesHeld, " &
+  "l = w.later.concat(w.takeRecords()), units = new Set(); w.later = []; " &
+  "l.forEach(function(r) { units.add(r.target.closest('.unit')); }); " &
+  "return [l.length, units.size]; })()".}
+  ## le klani be lo nu cenba .e le klani be lo pagbu poi ri cenba ke'a
+proc faintShown(): int {.importjs: "(function() { return Array.from(document.getElementById(" &
+  "'editor').querySelectorAll('.w, .cell i b span')).filter(function(n) { " &
+  "return parseFloat(getComputedStyle(n).opacity) < 1 && !n.matches('.tail'); }).length; })()".}
+  ## le klani be lo valsi .e lo lerfu be lo cmene poi na mulno lo ka se viska
+proc clicked(node: JsObject) {.importjs: "(function(n) { var r = n.getBoundingClientRect(); " &
+  "['pointerover', 'pointermove', 'click'].forEach(function(t) { n.dispatchEvent(" &
+  "new PointerEvent(t, { pointerType: 'mouse', bubbles: true, cancelable: true, " &
+  "clientX: r.left + 1, clientY: r.top + 1 })); }); })(#)".}
+  ## rinka lo nu le pevycpu cu klama pa dacti gi'e samcu'a ri
+proc wordsIn(unit: int): seq[JsObject] {.importjs: "Array.from(document.getElementById(" &
+  "'editor').querySelectorAll('.unit[data-u=\"' + # + '\"] .w'))".}
+  ## ro valsi pe pa pagbu
 
 
 proc settled() {.async.} =
-  ## denpa lo nu le gunka cu tcidu le ca selci'a ku'o .e lo nu le papri cu sisti lo nu pixra lo pagbu
+  ## denpa lo nu le gunka cu tcidu le ca selci'a .e lo nu le papri cu sisti lo nu pixra lo pagbu
   ##   .i pa valsi poi ca'o se ciska cu denpa lo nu ri mulno to `#1489D7` toi
   ##   .i se ki'u bo ti na tcidu lo du'u le papri pu pixra le se tcidu
   var (last, same) = (-1, 0)
@@ -140,8 +164,8 @@ proc textWritten(text: string) {.async.} =
 
 
 func paragraphsPlain(count: int): string =
-  ## le selci'a be `count` ju'agri
-  ##   .i ro remoi ju'agri cu vasru so'i linji
+  ## le selci'a poi le klani be lo ju'agri be ke'a cu du `count`
+  ##   .i pa fi'u 2 lo ju'agri cu vasru so'i linji
   ##   .i ro drata ju'agri cu du pa valsi po'o
   ##   .i se ki'u bo pa barda selci'a cu cfari pa cmalu selci'a poi mintu
   let long = PARAGRAPHS_WIKIPEDIA.filterIt(it.text.len in LENGTHS_LONG)
@@ -262,9 +286,9 @@ proc runSuite() {.async.} =
       counted("Enter"): editor.inputted("insertParagraph", nil)
       counted("letter of new line"): editor.inputted("insertText", "a")
       counted("letter after"): editor.inputted("insertText", "b")
-    # le papri cu facki le pagbu poi se viska ta'i lo nu fendi re roi ca ro nu cpedu lo nu tcidu
-    #   .i se ki'u bo pa selci'a poi vasru `n` roi le klani be lo pagbu cu tcidu re pa'i lo re
-    #       logji be `n` stuzi
+    # le papri cu sisku le pagbu poi se viska ta'i lo nu fendi le liste re roi
+    #   .i se ki'u bo le klani be le stuzi poi se tcidu cu zenba ta'i le dugri be le klani be lo
+    #       pagbu
     let rects_more = 2 * int(log2(PARAGRAPHS_FAR / PARAGRAPHS_NEAR))
     for k, (name, near) in counts[0]:
       let far = counts[1][k][1]
@@ -272,7 +296,7 @@ proc runSuite() {.async.} =
           name & " does equal work in text of `" & $PARAGRAPHS_FAR & "` and of `" &
           $PARAGRAPHS_NEAR & "` paragraphs; got hosts, rects and elements `" & $far &
           "` for `" & $near & "`"
-  ended "Key reads offsets and places near caret alone, so its work is equal in text 4 times as long"
+  ended "Key reads offsets and places near caret alone, so work is equal in text 4 times as long"
 
   # pa linji fanmo cu jarco ca lo nu ciska ri
   #   .i le papri na pixra ro selci'a ki'u ri
@@ -314,6 +338,37 @@ proc runSuite() {.async.} =
           "got other places at `" & $amiss & "`"
   ended "Enter and first letter of new line show in their own task, make few elements, and text " &
       "then lies as whole draw puts it"
+
+  # pa nu cuxna cu galfi le pagbu poi vasru le se cuxna po'o
+  #   .i ro valsi cu stali lo ka skari
+  #   .i no da cu cenba ba le nu cuxna to `#1561` toi
+  block:
+    var counts: array[2, seq[(string, seq[int])]]
+    for size, count in [PARAGRAPHS_NEAR, PARAGRAPHS_FAR]:
+      await textWritten(paragraphsPlain(count))
+      let words = wordsIn(1)
+      expectThat words.len >= LINES_LEAST, "paragraph holds words to choose; got `" & $words.len &
+          "`"
+      # pa valsi poi pu se kalri cu ponse le klesi `seen` ne'i ro pagbu gi'e na cenba ro roi
+      for k in [words.len div 2, words.len div 3]: words[k].clicked
+      DOCUMENT.getElementById("editor").keyed("Escape")
+      await nextFrame()
+      for (name, k) in [("first click", words.len div 2), ("next click", words.len div 3),
+          ("Escape", -1)]:
+        changesWatched()
+        if k < 0: DOCUMENT.getElementById("editor").keyed("Escape") else: words[k].clicked
+        expectThat faintShown() == 0, name & " leaves each word and label at full colour in its " &
+            "own task; got `" & $faintShown() & "` faint"
+        let changes = changesCounted()
+        counts[size].add (name, changes)
+        expectThat changes[0] > 0 and changes[1] == 1, name & " changes its own paragraph alone; " &
+            "got changes and paragraphs `" & $changes & "`"
+        for _ in 0..<FRAMES_AFTER: await nextFrame()
+        expectThat changesCounted()[0] == 0, name & " ends in its own task: nothing moves later"
+    expectThat counts[0] == counts[1], "choice does equal work in text of `" & $PARAGRAPHS_FAR &
+        "` and of `" & $PARAGRAPHS_NEAR & "` paragraphs; got `" & $counts[1] & "` for `" &
+        $counts[0] & "`"
+  ended "Click changes look of its own paragraph alone, in its own task, and dims no word"
 
   # le linji pe le korbi cu zvati le se viska ba ro batke
   #   .i ki'u bo le samtci cu rivbi le nu le papri cu ciska ta'i vo'a
