@@ -44,6 +44,15 @@ suite "Tokens":
     for k in 1 ..< found.len: check found[k - 1].after <= found[k].first  # no overlap
 
 
+  test "source cut at any byte reads whole, and no token ends past it":
+    # Domain: each prefix of sample, so each form that scanner tells apart stops at each byte.
+    #   Editor saves such file while hand still types it. Escape as last byte crashed scanner.
+    for cut in 0..SAMPLE.len:
+      let source = SAMPLE[0..<cut]
+      for t in source.tokens: check t.after in t.first..source.len
+      check source.spellings.len == source.kinds.len
+
+
   test "string, character and comment forms read whole, as lexer reads them":
     check "r\"a\"\"b\"".kinds == @[KindToken.Word, KindToken.Text]  # `""` escapes raw quote
     check "fmt\"{x}\\n\"".spellings == @["fmt", "\"{x}\\n\""]  # generalized raw, `\` kept

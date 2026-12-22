@@ -20,6 +20,7 @@ import ../../src/knower/[blocks, claims_log, claims_map, sums_exact]
 const  #  TODO: Document.
   KINDS = ["builder", "critic", "resolver", "reviewer"]
     ## List kinds templates of scratch root name.
+    ##   `resolver` stays, since log still reads each row that resolver marked.
   UUID_DELEGATE = "06f787d6-e4d8-50f2-be13-7dd6e7b6391d"
     ## Name delegate by `sessionId` of each entry of reflection: UUIDv5, as harness writes it.
   UUID_ENTRY = "c9df8686-c1c7-4069-8bd0-556fe7a6f9da"  ## Name `uuid` of entry of reflection.

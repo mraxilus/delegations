@@ -130,6 +130,7 @@ func commentAfter(source: string, at: int): int =
 
 func textAfter(source: string, at: int): int =
   ## Find offset after string literal opening at `at`: long, raw or escaped.
+  ##   Escape as last byte of source ends literal there, since nothing follows it.
   if source.continuesWith("\"\"\"", at):
     var k = at + 3
     while k < source.len:
@@ -146,7 +147,7 @@ func textAfter(source: string, at: int): int =
       if is_raw and k + 1 < source.len and source[k + 1] == '"': k += 2
       else: return k + 1
     else: inc k
-  k
+  min(k, source.len)
 
 
 func characterAfter(source: string, at: int): int =
