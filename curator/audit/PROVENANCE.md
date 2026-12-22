@@ -2458,15 +2458,27 @@ passes. The compiler tries a bare name in the folder of its source first, so onl
 
 - The checker is the one exception, as the Architect ruled on D1 of #927. Root `koch.nim` and the
   projects `audit`, `knoller`, `crier`, `bouncer` and `knower` of `curator/` build as one program
-  from each checkout. Audit imports `checkCap`, `checkFormLog` and `FILE_LOG` from knower, and
-  knower imports modules of audit and the umbrella of bouncer. An import by path among them stands
-  (`PROJECTS_CHECKER`). An import from any of them into another project is a finding, as any other.
+  from each checkout. The table `LUT_REACHES_BY_PROJECT` gives each of them the paths that it
+  reaches, and any other path into a sibling is a finding.
+  - Crier and bouncer reach no sibling, so each builds from its own folder. Knoller reaches crier.
+  - A sibling reaches crier and bouncer through the umbrella alone (Article I.6). Audit and knower
+    reach the modules of each other, and audit reaches those of knoller.
+- A search path of `nim.cfg` that leads into another project is the same finding, in each project.
+  The compiler then takes a bare name from that folder, as an import by path does.
 - A line takes one finding for each project that it reaches, so a bracket of modules is one.
-- Cost: a `--path` of `nim.cfg` into another project is unread, and none stands in the tree, read
-  on 2026-11-15. NimScript and nimble files are unread, as the plan reads modules alone.
+- Rejected: a suite in each package that reads its imports. Four copies held 559 lines, and each
+  copy asked for each fix again (Article II.9).
+- Cost: a new reach among the projects of the checker needs a line of the table first.
+- Cost: an import that leaves `src/` for the `tests/` of its own project is no finding. A clone of
+  Atlas carries both folders.
+- Cost: an import of a package that no nimble file requires is no finding. The compile fails on it,
+  since the runner installs only what `atlas.lock` pins.
+- Cost: a search path that opens with `$` or with `/`, or that `path=` gives, is unread. None stands
+  in the tree, read on 2026-12-22. NimScript and nimble files are unread, as the plan reads modules
+  alone.
 - Verified by `suites/test_imports.nim`, for the imports of lojban_tagger as found, each form of
-  statement, and the exception of the checker. Verified by `suites/test_audit.nim`: the finding
-  reaches `auditTree`.
+  statement, and each pair of projects of the checker. It also holds the forms of a search path.
+  Verified by `suites/test_audit.nim`: the finding reaches `auditTree`.
 
 **A driver imports no package, itself or through a module of its project.** `koch list-packages`
 runs the verb `system` of each driver before the runner restores `dependencies/`. So a driver that
@@ -2560,8 +2572,8 @@ other project does not select it, and a move of its lock does, as any change of 
 - Verified by `suites/test_plan.nim`, on a fixture of the case. A change to a source or to the
   nimble file of knoller plans `curator/audit` and not a project that requires knoller as a
   package. A change to the lock of that project plans it, and an import by path plans it again.
-- Verified by the import suite of assayer, `test_imports.nim` in `curator/assayer/tests/suites/`.
-  A path import that a change to assayer brings back fails that suite in the same change.
+- The check of imports by path holds assayer to that (`## Imports`). So a path import that a change
+  to assayer brings back is a finding of the same change.
 
 **The weekly run fires, and it promises a day rather than an hour.** Verified on the runner,
 2026-09-07: every project planned, each on its own pin, and its jobs started within one second.

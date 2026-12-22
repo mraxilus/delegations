@@ -34,11 +34,9 @@ its path is not a package, so it needs no requirement and no lock.
   knoller alone lacks crier. Atlas clones the whole repository, so a project that requires knoller
   through Atlas gets crier at the same commit (`curator/knoller/PROVENANCE.md`, Package).
 
-**Each import of crier is the standard library, or a module inside `src/`.** An import that leaves
-`src/` reaches a sibling project, which an install of the package does not carry. So the renderer
-never depends on knoller, which depends on it. Verified by `suites/test_imports.nim`, which reads
-each import of each module under `src/`. Each path must name the standard library or a file inside
-`src/`.
+**No import of crier reaches a sibling project.** An install of the package does not carry one, and
+the renderer never depends on knoller, which depends on it. The check `koch.project-import` holds
+it, from a table of reaches (`curator/audit/PROVENANCE.md`, Imports).
 
 **Each build of crier fails on an unused import, as each build of knoller does.** `nim.cfg` at the
 root of the package makes the warning `UnusedImport` an error. The compiler reads `nim.cfg` in each
