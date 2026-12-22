@@ -1447,14 +1447,18 @@ page less the engine over seven runs.
 | Page, 7 runs | 22.3 to 31.4% | 0.8 to 2.0% | 4.8 to 8.9% | 1.5 to 3.4% | 355 to 404 |
 | Page less engine | -2.5 to +4.3 | -0.9 to +0.4 | -2.7 to +1.6 | -1.3 to +0.5 | |
 
-**The loop that the suite samples reads the clock once for 256 products.** A read of the CPU clock
-of the process is a system call. With the pinned library, it costs about as much as one product.
-With a read for each product, the share read 44 to 59% in 12 runs on 2026-10-22, against a bound of
-50%. With one read for 256 products, it read 82 to 94% in 12 runs.
+**The loop that the suite samples reads the clock once for 256 products, and takes no sum.** A read
+of the CPU clock of the process is a system call, and it costs about as much as one product. The
+loop around each product is not PGA's either. With an exterior product alone, PGA held 78 to 95% of
+the samples in 20 runs on 2026-12-22, against a bound of 50%.
+
+With a sum after each product, PGA held 50 to 66% in 20 runs. So the test failed 1 run in 11 on
+`main` (repository issue 1595). A sum alone held 33 to 53% in 5 runs. Expected, 70%: the sum is
+cheap beside the loop around it.
 
 *Checked.* Verified by `suites.nim`: the rule names the owner of names from the built page and of
 desktop paths. It names a stack by its innermost owned frame, and the ring pools 20 s. On Linux, the
-sampler counts a loop of products as PGA's, at 82 to 94% of about 100 samples. Verified by driven
+sampler counts a loop of products as PGA's, at 78 to 95% of about 100 samples. Verified by driven
 check: the page from a file says why once, and the served page agrees with the engine on each side.
 Verified on 2026-10-06, at `295bafc`, by `xvfb-run -a binaries/pga_visualiser --hidden --novsync
 --timings --frames:300 --demo:5038`: the desktop figures above.
