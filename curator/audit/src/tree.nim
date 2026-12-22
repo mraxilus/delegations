@@ -25,7 +25,7 @@
 import std/[algorithm, options, os, sequtils, sets, strutils, tables]
 from ../../knoller/src/knoller/chain import FILE_LOCK
 from ../../knoller/src/knoller/command import runGit
-import ./[commits, english, kinds, layout, scope]
+import ./[commits, domains, english, kinds, layout, scope]
 
 export layout.Entry, layout.Tree
 
@@ -42,6 +42,11 @@ proc fieldsGit*(root: string, arguments: openArray[string]): seq[string] =
   let (output, failure, code) = runGit(root, arguments)
   if code != 0: raise newException(IOError, "git failed; got `" & failure.strip & "`.")
   output.split('\0').filterIt(it.len > 0)
+
+
+proc fetchMain*(root: string) =
+  ## Fetch `main` of origin.
+  discard fieldsGit(root, ["fetch", "-q", "origin", MAIN])
 
 
 proc treeWorking*(root: string): string =
