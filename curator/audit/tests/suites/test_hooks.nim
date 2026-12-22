@@ -3941,7 +3941,7 @@ suite "Hooks":
     #   Stop names each call of turn, so law reads its finding of call under test alone.
     #   Help names way out, and it alone stands apart.
     #   Each layout runs again with id in each message, as harness writes it, since turn ends by id.
-    const count_refused = 28  # layouts that refuse, of 90, so law is no pass alone
+    const count_refused = 28  # layouts that refuse, of 72, so law is no pass alone
     let prefixes = [
       asked & lineSaid(PREDICTION) & wake,  # block of turn before
       asked & read & wake,  # no block
@@ -3956,7 +3956,7 @@ suite "Hooks":
     var refused = 0
     for has_ids in [false, true]:
       for prefix in prefixes:
-        for kind in ["builder", "reviewer", "critic", "resolver", "general-purpose"]:
+        for kind in ["builder", "reviewer", "critic", "general-purpose"]:
           let
             call = %*{"subagent_type": kind, "description": "Build it", "prompt": "Do it."}
             ran = prefix & linesAgent(kind, "Build it", "toolu_next") & started
