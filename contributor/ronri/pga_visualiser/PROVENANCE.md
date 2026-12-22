@@ -1053,7 +1053,7 @@ and `label`. A law in the shared suite holds that every wheel word appears there
 through `nim cpp`, and their assertions run against real headers. Dear ImGui starts over a hidden
 SDL3 window, with a real OpenGL 3.3 core context under Xvfb, and draws through both its backends.
 
-Verified by looking, 2026-10-02, at the PNG that `binaries/rga_visualiser --hidden --frames:300
+Verified by looking, 2026-10-02, at the PNG that `binaries/pga_visualiser --hidden --frames:300
 --screenshot:desktop.png` writes under `xvfb-run -a -s "-screen 0 1440x900x24"`. The PNG carries the
 axes, the scale bar, the disc of the ground plane, the points and the panel. Both front-ends draw
 one scene from one core. With `--frames:60` the disc is not drawn yet, because the entrance
@@ -1157,7 +1157,7 @@ reports `FAIL every codepoint the Mono font face sets has a glyph` with `missing
 With it, all four roles pass. Verified by a read of each font face's `cmap`, 2026-10-02, with a
 scratch reader. Noto Sans holds both codepoints, and the other three font faces hold neither.
 
-Verified by looking, 2026-10-02, at the operations tab that `binaries/rga_visualiser --hidden
+Verified by looking, 2026-10-02, at the operations tab that `binaries/pga_visualiser --hidden
 --drive-help:operations --frames:300 --screenshot:operations.png` draws under Xvfb at 1440 by 900.
 Both accents draw as `�` without the merge, and as accents with it.
 
@@ -1418,7 +1418,7 @@ With a read for each product, the share read 44 to 59% in 12 runs on 2026-10-22,
 desktop paths. It names a stack by its innermost owned frame, and the ring pools 20 s. On Linux, the
 sampler counts a loop of products as PGA's, at 82 to 94% of about 100 samples. Verified by driven
 check: the page from a file says why once, and the served page agrees with the engine on each side.
-Verified on 2026-10-06, at `295bafc`, by `xvfb-run -a binaries/rga_visualiser --hidden --novsync
+Verified on 2026-10-06, at `295bafc`, by `xvfb-run -a binaries/pga_visualiser --hidden --novsync
 --timings --frames:300 --demo:5038`: the desktop figures above.
 
 ## Values crossing the boundary
@@ -1467,7 +1467,7 @@ the same on every run, since a count does not move with load.
 open, and a read that refuses counts nothing. The ring pools a mean for each frame. Verified by
 driven check: the page counts values that enter the algebra, and at least one value leaving it for
 each object. It stops once diagnostics close, and each crossing row stands as tall as the frame time
-row. Verified on 2026-10-06 by `xvfb-run -a binaries/rga_visualiser --hidden --novsync --timings
+row. Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --hidden --novsync --timings
 --frames:300 --demo:5038`: the desktop figures above.
 
 ## Render paths
@@ -1796,7 +1796,7 @@ frame rather than appends by bump alone. **LZW early change**: the format widens
 symbol earlier on a decode than on an encode. A decoder written from scratch in the suite
 round-trips a real frame past the point of growth.
 
-*Checked.* Verified on 2026-10-06 by `xvfb-run -a binaries/rga_visualiser --storyboard:<dir>`: 12
+*Checked.* Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --storyboard:<dir>`: 12
 PNG frames and a GIF go through the export scratch in one process. With its overwrite taken out, the
 ninth PNG asks for 70,010,991 bytes of 67,108,864, and the arena stops it. Verified by `suites.nim`:
 the frame arenas keep the bytes of the last frame, and the GIF round-trip holds. Verified by
@@ -2822,7 +2822,7 @@ ribbon records of the demo under 64, against a ring count over 120. Both lines c
 and 80 px out, in opposite pairs, 0.01 and 0.001 units off, along two headings. Assumed: that the
 0.1 ms of the flat buffer holds at current caps, as it was measured at 1,024 objects.
 
-Verified under Xvfb on 2026-10-04, with frames written by `xvfb-run -a binaries/rga_visualiser
+Verified under Xvfb on 2026-10-04, with frames written by `xvfb-run -a binaries/pga_visualiser
 --storyboard:<directory>`. The quad and its floor changed 3 of 15,552,000 storyboard pixels against
 `main`, and the box of the rim 10 against `eecc2b5c`. Each changed by 12 or less in any channel.
 Verified by driven check: the veil of the ground over every spot its pick finds it at, from four
@@ -4358,7 +4358,7 @@ crosses a bracket makes the fix leave the whole file as written, so each fence h
 Each table stays as its tool wrote it, whatever rule the fix gains. The type headers stay outside
 the fences, so the fix repairs their layout as it repairs any other line.
 
-Verified by `nim r koch fix --dry-run contributor/ronri/rga_visualiser`, 2026-10-05, under the rules
+Verified by `nim r koch fix --dry-run contributor/ronri/pga_visualiser`, 2026-10-05, under the rules
 of `8548c96d`: it prints `0 to fix.` for the project. Each fence warns of what breaks inside it:
 nothing in `starfield.nim`, and one trailing comment in each table of `neighbourhood.nim`. With the
 fences taken out, a dry run of the two files reports those two trailing comments and nothing else.
@@ -5206,5 +5206,14 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - Far from the world origin, storage steps: by 17 to 35 m two million units out, as at HD 222237 b
   of the demo. A stance that history restores, and the aim of several objects, step with it
   (Origins, Classification at any scale).
+
+## Open questions
+
+- Which stage holds the frame after a drag ends on one Android phone: the main thread, the GPU,
+  the compositor or the display. Diagnostics gives each reading, and
+  [the trace of the phone (#1562)](https://github.com/mraxilus/delegations/issues/1562) queues the
+  reading that should separate them.
+- The thread of the host page of an artifact. Whether it is the thread of the page, and whether its
+  scripts reach a long animation frame, is unknown (Diagnostics).
 
 [replications]: https://gitlab.com/mraxilus/replications
