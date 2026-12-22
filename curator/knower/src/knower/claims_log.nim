@@ -82,7 +82,8 @@
 ##     Each row leaves file once `HEAD` holds it, so removed worktree loses none.
 ##       Rows of other project stay, and file goes once it holds none.
 ##     Push hook refuses push of such branch while its rows wait (`checkWaitingPush`).
-##     Cost: push after turn that wrote rows runs `koch claims`, then `koch check` again.
+##     Cost: push after turn that wrote rows runs `koch claims` first.
+##       Pass of `koch check` holds for commit of log, so push needs no second one (#1551).
 ##     Other checkout takes none; `claimsMoved` counts its rows, and gives code 1 where some wait.
 ##     Rejected: `stop` committing into worktree of newest branch.
 ##       Ready pull request can keep that commit, which never goes out.
@@ -1522,7 +1523,7 @@ func checkWaiting*(text, waiting, branch: string): seq[Finding] =
     0,
     Check.ClaimsWaiting,
     $rows & " row(s) of log of claims wait in `" & waiting & "`; run `nim r koch claims` on " &
-      "this branch, which moves and commits them, then `nim r koch check`; got `" & branch & "`.",
+      "this branch, which moves and commits them, then push; got `" & branch & "`.",
   )
 
 
