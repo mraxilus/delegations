@@ -2858,6 +2858,64 @@ dance takes them (`trace`). A free arm must set off before they come near, as a 
 in ahead of a turn. Rejected: push the arm once it is touched. It is then caught behind what pushes
 it.
 
+A route has a knot each 0.05 s, and a hand goes at most 0.36 m from knot to knot. Each moment
+between two knots is proved clear. Rejected: a knot at each moment. A hand then crosses the other
+arm within one moment, and the band cannot slow it there. The links of that arm stayed up to 56 mm
+too long.
+
+**A score says where an arm goes, where the holds leave it open** (`score.Kept`). A hand can pass
+before a back or behind it, with the same holds and the same turns. So a score can take any arm
+along stops, free or joined. Each stop is a place from the shoulder of the arm. Between two stops
+the hand goes round the outside of its own body, so no way leads through the trunk. Verified by the
+law "arm that score takes behind back goes there round outside, held or free".
+
+**A dance is played once, and then bettered where something meets** (`dance.bettered`). Only the
+stretch round it is played again, and both ends of the stretch stay as they stand. So each try can
+only better the dance. The score moves within the slack that it was read with: 10 degrees, 0.08 s,
+and 0.04 m for a stop. Rejected: play the whole dance again. A stretch far off then falls out in
+another way, and can meet something there.
+
+**The measure of this simulation is a real social dance** (`social`). The Architect named the video
+`jiSODAi7g5M` on YouTube. `couple/social.nim` holds the score of 4.25 to 17.5 s of it, as a delegate
+read it by eye off the frames. The law "social dance read off video is played with nothing touching
+and every limit kept" plays it.
+
+Three things are counted at each moment: contact, a limit that gives too much, and an arm faster
+than 13 m/s. The fastest arm of the captured couple goes 12.3 m/s.
+
+| Played on 2026-12-22 | Moments | Contact | Limit | Speed | Time |
+| --- | --- | --- | --- | --- | --- |
+| Video, 12 random errors, once | 9,552 | 10 | 26 | not counted | 44 s |
+| The same, bettered | 9,552 | 0 | 0 | 0 | 24 s more |
+| Seven captured dances, once | 6,342 | 20 | 91 | 22 | 22 s |
+| The same, bettered | 6,342 | 1 | 2 | 0 | 390 s more |
+
+Each random error has a spread of 3 degrees and 1 cm. The dances are trials 1, 2, 3, 5, 8, 12 and 15
+of the capture below. The one contact left is 1.8 mm deep, in trial 2. Each time is of one core of
+the container, with `-d:danger` and `-O3`.
+
+An arm that a picture hides is the hard part of the reading. The pose reader RTMW3D put an arm
+folded behind the back of the lead 0.21 m before it. So hidden arms are read from where they go in
+and come out. The direction of a spin is read at each second frame, since a missed spin winds a held
+arm round a body.
+
+**A still is some thousands of times faster than in `simulation/`, and a turn some hundreds.** Both
+engines answered the same question on one core of the container, on 2026-12-22, with nothing else
+running. `simulation/` ran at `4cdd7d6`, and it asks more. It stands each still of a chain on an
+engine of rigid bodies, and seeks the easiest plan of 32.
+
+| Question | `simulation/` | `couple/` | Ratio |
+| --- | --- | --- | --- |
+| Still of C01, cross-name chain at one turn and a half | 300.1 s | 1.05 ms | 290,000 |
+| Still of C02, the same at one turn | 113.3 s | 4.45 ms | 25,000 |
+| Still of A17, the same at half a turn | 2.70 s | 0.57 ms | 4,700 |
+| One hand, two turns, both ways | 37.3 s | 0.19 s | 200 |
+| Cross-name chain, both ways | 34.3 s, 1.24 turns | 0.93 s, 1.5 turns | 37 |
+
+A still is the median of 15 runs, and a turn of five. The last two rows ran with link-time
+optimisation. A turn proves each of its moments clear and in the right braid, and that is most of
+its cost.
+
 **The limits of the joints are held to two dancers who dance salsa.** The evidence is motion capture
 of subjects 60 and 61 of the Carnegie Mellon database, eight trials, 65,228 arm-moments. The edge
 that `simulation/` reads refuses 30.3% of them. Most of those arms hang a little behind the body,
@@ -2867,16 +2925,21 @@ horizontal too, 0.02% lie outside.
 The turn of the upper arm is read off the middle of the reach of the shoulder. Read off a hanging
 arm, that window seemed to change with each direction. A hanging arm is the pole of that reading.
 
-No file of the capture is in the repository. It was read in the copy that `una-dinosauria/cmu-mocap`
-keeps on GitHub. That copy quotes the terms of the database: "free for use in research and
-commercial projects worldwide". The site of the database did not answer on 2026-12-22, so neither the
-terms nor the files were compared with the original. The thanks that the database asks for: "The data
-used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from
-NSF EIA-0196217."
+No file of the capture is in the repository. It was read in the copy that
+`una-dinosauria/cmu-mocap` keeps on GitHub. That copy quotes the terms of the database: "free for
+use in research and commercial projects worldwide". The site of the database did not answer on
+2026-12-22. So neither the terms nor the files were compared with the original.
+
+The database asks for these thanks: "The data used in this project was obtained from
+mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 
 **What it does not hold.**
 
 - A trunk stands upright. Dancers lean and duck, so a hand passes higher over a head here.
+- Nobody measured how near a played dance comes to its video. The two were compared by eye, side by
+  side, each quarter of a second.
+- The joined hands of the captured dances stand 17 to 24 cm from where they were captured, in the
+  median. The capture itself reads two joined hands 5 to 30 cm apart.
 - The lead who winds the same-name chain by three half turns ends back to back. The arm is then past
   its reach, by 0.1 mm more than the solver gives. The route stops one moment of 144 short.
 - The strength of a grip, balance and footwork are absent.
