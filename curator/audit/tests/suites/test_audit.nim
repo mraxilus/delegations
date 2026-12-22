@@ -8,6 +8,11 @@ import ../../src/[audit, domains, findings, prose_own, provenance, scope]
 import ./fixtures
 
 
+const  #  Hold least that broken tree reports, so that law over it is no empty one.
+  FLOOR_RULES = 10  ## Count rules that broken tree breaks at least.
+  FLOOR_FINDINGS = 60  ## Count findings of broken tree at least, over all its files.
+
+
 func pruned(named: string): string =
   ## Render record whose `Pruned` row names commit by its first eight digits.
   textProvenance("y").replace("| Review |", "| Pruned | " & named[0..7] & " |\n| Review |")
@@ -17,6 +22,29 @@ func pruned(named: string): string =
 suite "Audit":
   test "good tree is clean under every static check":
     check treeGood().auditTree.len == 0  # layout, form, prose, provenance, glossary
+
+
+  test "pass for one file gives findings that whole pass gives at that file, for each file":
+    # Domain: each file of good tree, once every file breaks its form and glossary terms are gone.
+    #   So checks of one file and checks across files both report.
+    var broken: Tree
+    for e in treeGood():
+      let
+        added =
+          if e.path.endsWith(".nim"): "let xyzzy_qwe = 1\n"
+          else: "\n" & "Two files hold this same sentence. ".repeat(12) & "\n"
+        spoilt = e.content.replace("## Section", "## Other") & "\n# The comment. The end \t \n" &
+          "# See IX.99 and `GUIDE.md`, section \"Nosuch\".\n" & added
+      broken.add entry(e.path, if e.path.endsWith("GLOSSARY.md"): "" else: spoilt)
+    let whole = broken.auditTree
+    checkpoint whole.mapIt(it.rule).deduplicate.join(", ")
+    check whole.mapIt(it.rule).deduplicate.len >= FLOOR_RULES
+    var count = 0
+    for e in broken:
+      let found = broken.auditTree(only = e.path)
+      check found.mapIt(it.brief) == whole.filterIt(it.path == e.path).mapIt(it.brief)
+      count += found.len
+    check count >= FLOOR_FINDINGS
 
 
   test "rules stamp derives from tree contents in RULES order":
