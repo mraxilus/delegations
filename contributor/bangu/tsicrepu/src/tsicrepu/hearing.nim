@@ -36,7 +36,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, math]
+import std/[algorithm, math, options]
 
 from ricysoho import isPairPermissible  # Parser holds rules of 3.6, so nothing here copies them.
 import ./[leaves, phones, sounds, waves]
@@ -124,15 +124,13 @@ func findQuiet(loudness: Loudness; start, finish: int): Slice[int] =
 
 func toJudged(shares: Shares; start, finish: int): Judged =
   ## Judge chances of one stretch by themselves.
-  let
-    sound = shares.best
-    foreign = shares.foreign[false] + shares.foreign[true]
+  let sound = shares.best
   var (vowels, consonants) = (shares.foreign[true], shares.foreign[false])
   for sound in SOUNDS_VOWEL: vowels += shares.share(sound)
   for sound in SOUNDS_CONSONANT + {Sound.Apostrophe}: consonants += shares.share(sound)
   Judged(
     sound: sound,
-    is_clear: shares.share(sound) >= CHANCE_CLEAR and shares.share(sound) > foreign,
+    is_clear: shares.share(sound) >= CHANCE_CLEAR,
     is_glide: shares.glide[sound] > shares.plain[sound],
     as_nucleus: vowels > consonants,
     shares: shares,
@@ -154,21 +152,23 @@ func merge(shares: var Shares, other: Shares) =
 func toJudgeds(frames: openArray[Shares], loudness: Loudness): seq[Judged] =
   ## Judge each stretch of frames whose likeliest reading is one, with pauses between them.
   const label_foreign = Sound.high.ord + 1  # Label past each sound.
-  var (label_prev, stretch) = (-1, Shares())
+  var (label_prev, stretch) = (none(int), Shares())
   for i in 0..frames.len:
     let (start, finish) = (STEPS_AHEAD + i * STEPS_FRAME, STEPS_AHEAD + (i + 1) * STEPS_FRAME - 1)
-    var label = -1
+    var label = none(int)
     if i < frames.len and frames[i].silent < SILENT_MOST:
       let foreign = frames[i].foreign[false] + frames[i].foreign[true]
-      label = if foreign > frames[i].share(frames[i].best): label_foreign else: frames[i].best.ord
-    if label == label_prev and label >= 0:
+      label = some(
+        if foreign > frames[i].share(frames[i].best): label_foreign else: frames[i].best.ord
+      )
+    if label.isSome and label == label_prev:
       stretch.merge(frames[i])
       result[^1].finish = finish
       continue
 
     # Judge stretch that ended, then open next one.
-    if label_prev >= 0: result[^1] = stretch.toJudged(result[^1].start, result[^1].finish)
-    if label >= 0:
+    if label_prev.isSome: result[^1] = stretch.toJudged(result[^1].start, result[^1].finish)
+    if label.isSome:
       result.add Judged(start: start, finish: finish)
       stretch = frames[i]
     label_prev = label
@@ -189,11 +189,10 @@ func toJudgeds(frames: openArray[Shares], loudness: Loudness): seq[Judged] =
 
 #[ Rules ]#
 
-func joined(pairs: openArray[(Sound, Sound, Sound)]; a, b: Sound): Sound =
-  ## Find diphthong that two vowels make; `Pause` where they make none.
+func joined(pairs: openArray[(Sound, Sound, Sound)]; a, b: Sound): Option[Sound] =
+  ## Find diphthong that two vowels make, where they make one.
   for (first, second, diphthong) in pairs:
-    if first == a and second == b: return diphthong
-  Sound.Pause
+    if first == a and second == b: return some(diphthong)
 
 func isVowel(judged: Judged): bool = judged.sound in SOUNDS_VOWEL and not judged.is_glide
   ## Tell whether likeliest sound is vowel by itself.
@@ -217,23 +216,23 @@ func settle(judgeds: openArray[Judged]): seq[Judged] =
       is_double = result.len > 0 and judged.sound == prev.sound and
           judged.sound in SOUNDS_CONSONANT + {Sound.Apostrophe, Sound.Pause}
       closing = DIPHTHONGS_CLOSING.joined(prev.sound, judged.sound)
-      is_idle = judged.is_glide and prev.sound in SOUNDS_NUCLEUS and closing == Sound.Pause
+      is_idle = judged.is_glide and prev.sound in SOUNDS_NUCLEUS and closing.isNone
     if is_breath or is_double or is_idle:
       result[^1].finish = judged.finish
       if is_double: result[^1].is_clear = prev.is_clear or judged.is_clear
       continue
 
     # Join two parts of one diphthong.
-    if closing != Sound.Pause and not prev.is_glide:
-      result[^1].sound = closing
+    if closing.isSome and not prev.is_glide:
+      result[^1].sound = closing.get
       result[^1].is_clear = prev.is_clear and judged.is_clear
       result[^1].finish = judged.finish
       result[^1].shares.merge(judged.shares)
       continue
     if judged.is_glide:
       let opening = DIPHTHONGS_OPENING.joined(judged.sound, next.sound)
-      if opening != Sound.Pause and next.isVowel and prev.sound == Sound.Pause:
-        judged.sound = opening
+      if opening.isSome and next.isVowel and prev.sound == Sound.Pause:
+        judged.sound = opening.get
         judged.is_clear = judged.is_clear and next.is_clear
         judged.is_glide = false
         judged.finish = next.finish

@@ -142,14 +142,13 @@ proc hear*(recogniser: Recogniser, spectrum: Spectrum): seq[Shares] =
   if spectrum.steps < STEPS_HEARD: return
   let table = recogniser.table
   var
-    values = spectrum.values
     count = int64(spectrum.steps)
     shape_values = [1'i64, count, BANDS]
     shape_count = [1'i64]
     tensors: array[4, pointer]  # Two inputs, then two outputs.
     shape: pointer
 
-  # Hand both inputs to model without copy.
+  # Hand both inputs to model without copy, since it only reads them.
   let create_tensor = cast[proc (memory, data: pointer; size: csize_t; shape: ptr int64;
       dimensions: csize_t; kind: cint; made: ptr pointer): pointer {.cdecl.}](
     table[CreateTensorWithDataAsOrtValue.ord])
@@ -157,8 +156,8 @@ proc hear*(recogniser: Recogniser, spectrum: Spectrum): seq[Shares] =
     for value in tensors:
       if value != nil: cast[Release](table[ReleaseValue.ord])(value)
     if shape != nil: cast[Release](table[ReleaseTensorTypeAndShapeInfo.ord])(shape)
-  table.confirm create_tensor(recogniser.memory, addr values[0], csize_t(values.len * 4),
-    addr shape_values[0], 3, KIND_FLOAT, addr tensors[0])
+  table.confirm create_tensor(recogniser.memory, addr spectrum.values[0],
+    csize_t(4 * spectrum.values.len), addr shape_values[0], 3, KIND_FLOAT, addr tensors[0])
   table.confirm create_tensor(recogniser.memory, addr count, 8, addr shape_count[0], 1,
     KIND_INTEGER, addr tensors[1])
 
