@@ -4,7 +4,7 @@
 ##   | Command       | Effect                                                               |
 ##   |---------------|----------------------------------------------------------------------|
 ##   | listen <file> | fetch model and library, unpack library under `build/recogniser/`,   |
-##   |               | and print syllables of one WAV file in NIF, with their text on       |
+##   |               | and print syllables of one recording in NIF, with their text on      |
 ##   |               | error stream (`app/listen.nim`)                                      |
 ##   | system        | print packages verbs need, one per line                              |
 ##   |---------------|----------------------------------------------------------------------|
@@ -13,6 +13,8 @@
 ##   Files come from store of repository, which `koch fetch-assets` serves and checks.
 ##     Folder that `TSICREPU_ASSETS` names serves them instead, by same names.
 ##       So machine with no network can hear, and model can be tried before store has it.
+##   Recording is WAV, or any format that `ffmpeg` turns into WAV, as Architect ruled (#919D3).
+##     Cost: `ffmpeg` writes 16 bits, so finer sample of other format loses its last bits.
 ##   Driver imports no package, since `koch list-packages` runs it before Atlas restores any.
 ##   Cost: driver runs from project directory, since every path here is relative to it.
 
@@ -21,15 +23,16 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, osproc, strutils]
+import std/[options, os, osproc, strutils]
 
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
-  USAGE = "Usage: nim r tools/build.nim <listen <file.wav>|system>\n"
+  USAGE = "Usage: nim r tools/build.nim <listen <file>|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
   DIRECTORY_RECOGNISER = "build" / "recogniser"  ## Name folder where library is unpacked.
+  PATH_WAVE = "build" / "heard.wav"  ## Name file where recording of other format stands as WAV.
   VERSION_LIBRARY = "1.32.0"  ## Fix release of ONNX Runtime.
   NAME_LIBRARY = "onnxruntime-linux-x64-" & VERSION_LIBRARY  ## Name folder inside archive.
   FILES = [
@@ -39,8 +42,9 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
   ]
     ## List archive of library, model, and list of its symbols, as store names them.
   SYSTEM = [
-    ("tar", "unpacks library that runs model"),
+    ("ffmpeg", "turns recording of any other format into WAV"),
     ("gzip", "`tar` reads archive of library through it"),
+    ("tar", "unpacks library that runs model"),
   ]
     ## Hold packages verbs need, each with reason (Article II.8); `system` prints names alone.
 
@@ -72,10 +76,32 @@ proc findFiles(): seq[string] =
     return @[]
 
 
+proc findWave(file: string): Option[string] =
+  ## Give path of WAV file with audio of `file`: itself, or what `ffmpeg` makes; none on failure.
+  ##   Protocol is `file` alone, so playlist cannot make `ffmpeg` read from network.
+  if not file.fileExists:
+    stderr.writeLine "Recording should stand at `" & file & "`."
+    return
+  var
+    head: array[12, char]
+    source = open(file)
+  let count = source.readChars(head)
+  source.close
+  if count == head.len and head[0..3] == "RIFF" and head[8..11] == "WAVE": return some(file)
+  createDir(PATH_WAVE.parentDir)
+  let command = [
+    "ffmpeg", "-nostdin", "-v", "error", "-y", "-protocol_whitelist", "file", "-i", "file:" & file,
+    "-map", "0:a:0", PATH_WAVE,
+  ]
+  if execCmd(command.quoteShellCommand) == 0: return some(PATH_WAVE)
+
+
 proc listen(file: string): int =
-  ## Run listener on one WAV file, and give its exit code.
+  ## Run listener on one recording, and give its exit code.
   let paths = findFiles()
   if paths.len == 0: return 1
+  let wave = file.findWave
+  if wave.isNone: return 1
 
   # Unpack library beside its place, then move it, so stopped run leaves no part of it there.
   let directory = DIRECTORY_RECOGNISER / NAME_LIBRARY
@@ -88,7 +114,7 @@ proc listen(file: string): int =
     removeDir(part)
   let library = directory / "lib" / ("libonnxruntime.so." & VERSION_LIBRARY)
   execCmd("nim r --hints:off -d:release app/listen.nim " &
-    [library.absolutePath, paths[1], paths[2], file].quoteShellCommand)
+    [library.absolutePath, paths[1], paths[2], wave.get].quoteShellCommand)
 
 
 proc main(): int =
