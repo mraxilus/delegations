@@ -21,34 +21,12 @@ is the umbrella, and the modules sit under `src/knoller/`. No rule of knoller re
 this repository. Its source also reaches the umbrella of crier beside it, so another repository
 installs knoller from a clone of this one, as Atlas makes it.
 
-**Atlas installs knoller by its name, through an override that gives its address and folder.**
-Knoller sits in the folder `curator/knoller` of this repository. So a project that requires it maps
-the name `knoller` to `https://github.com/mraxilus/delegations?subdir=curator/knoller` in its
-`atlas.config`. Its requirement names a commit, as `knoller#<commit>`. `curator/assayer` requires
-knoller so, and its record gives each rejected form and each cost (`curator/assayer/PROVENANCE.md`,
-Package).
+**Another repository takes knoller through the package of this whole repository.** One line of Atlas
+gives it, and Atlas writes the search path itself (`curator/audit/PROVENANCE.md`, Package of
+repository). That record gives each rejected form and each cost.
 
-- Verified by hand with Atlas 0.14.7 and Nim 2.4.0, 2026-11-15, in a scratch project outside this
-  repository. The lock restored into a fresh clone, and a program that imports `compilers` and
-  `pins` built and ran.
-
-**Each caller names `curator/knoller/src` inside the clone by hand, in its `nim.cfg`.** Atlas
-joins `srcDir` to the root of the clone, so the path in its own section reaches nothing. No file
-of this repository can change the path that Atlas writes. So the README gives each caller the
-line, above the section of Atlas, which Atlas leaves as it is.
-
-- Rejected: `srcDir = "curator/knoller/src"` in `knoller.nimble`. Atlas would write the right
-  path, but each other reader of the file would take a wrong one. Expected, and not run: it
-  breaks once Atlas adds the folder.
-- Verified by hand with Atlas 0.16.3, 2026-12-17, in scratch projects outside this repository. One
-  took Nim 2.4.2 and knoller at `b0fdc772a`, and one took Nim 2.4.4 and knoller at `be8bead8b`.
-  Atlas wrote `--path:"dependencies/knoller/src"` in each. With Nim 2.4.2, `import knoller` failed
-  until the hand line stood.
-- With the hand line, a program that imports knoller built and ran in each, and so did the command
-  line, built from the clone. A second `atlas install` kept the hand line.
-- The path comes from `src/atlas.nim:524` of Atlas 0.16.3, `CfgPath(pkg.ondisk / pkg.srcDir)`.
-  Atlas 0.17.2 keeps that line at 529, which this delegate read at `de6445af6`, 2026-12-17, and
-  did not run.
+- `curator/assayer` still requires knoller by an override of `atlas.config`, at a commit older than
+  that package (`curator/assayer/PROVENANCE.md`, Package).
 
 **`audit` reaches knoller by a relative import, as `koch.nim` reaches `audit`.** A sibling
 project imported by its path is not a package, so it needs no requirement and no lock.
