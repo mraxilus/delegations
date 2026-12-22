@@ -129,9 +129,12 @@ first half alone, and keeps the whole list. So a tree that holds several repairs
 can follow from the same list.
 
 Rejected: a fixed rule that picks. A probe damaged sentences at random, and asked two rules for the
-original. The first rule keeps each word. It was right on 60% of the lost words, and on none of the
-extra or wrong ones. The second takes the likeliest change. It was right on 3% of the lost words, on
-76% of the extra ones and on 29% of the wrong ones. #918 gives the method and the figures.
+original. #918 gives the method and the figures.
+
+- The first rule keeps each word. It was right on 60% of the lost words, and on none of the extra or
+  wrong ones.
+- The second rule takes the likeliest change. It was right on 3% of the lost words, on 76% of the
+  extra ones and on 29% of the wrong ones.
 
 **A repair is a change of one word, and the parser reads the text again with each one.** The search
 puts one word of each class at each place, and keeps the change where the sentence then reads. It
@@ -140,14 +143,13 @@ holds no rule of grammar that could disagree with the parser.
 
 - Rejected: a search on the classes of words alone. `zo`, `ba'e`, `bu`, `zei` and an indicator
   change how the word beside them reads, and a class does not show that. So it listed repairs that
-  leave the text unread, and it had none for `mi cusku zo klma`. It took a median of 22 ms, where
-  this one takes 67 ms.
+  leave the text unread, and it had none for `mi cusku zo klma`. It took a median of 23 ms, where
+  this one takes 69 ms.
 - Evidence for one word: each sentence of the corpora where the grammar alone fails has such a
   repair. Verified by `suites/test_repairs.nim`, over the examples of CLL and the samples of Tatoeba
   and Wikipedia.
-- Cost: a sentence with two faults has an empty list. In the corpora, 17 of 109 faults have none.
-  Example 19.50 of CLL has a quotation of `zoi` that ends elsewhere, and each other one holds two or
-  more words that no stage reads.
+- Cost: a sentence with two faults has an empty list. In the corpora, 16 of 109 faults have none.
+  Each of those holds two or more words that no stage reads.
 - Cost: a loss that leaves a sentence that reads is no fault, so no repair shows it. Of 905
   sentences that lost one word, 585 still read, by the evidence on #918.
 - Cost: no repair touches a word that `si`, `sa` or `su` erases, or one of those three. A misspelled
@@ -225,15 +227,15 @@ for its own suites. Its library builds here on 2.4.4, verified by each suite of 
 The search for a `ri` is unmeasured. It walks the tree once, and the parser that writes the tree
 does more work for each word. That is expected, and no figure stands behind it.
 
-The search for repairs takes a median of 67 ms, over the 105 texts of the corpora with one fault.
-The longest takes 2.5 s, for a sentence of 24 words. That is the time of the processor for `faults`
-alone, in a release build, and the second of two rounds. The machine was a cloud container with a
-Xeon at 2.1 GHz, on 2026-12-22.
+The search for repairs takes a median of 69 ms, over the 105 texts of the corpora with one fault.
+The longest takes 2.8 s, and nine of ten take at most 0.5 s. That is the time of the processor for
+`faults` alone, in a release build, and the second of two rounds. The machine was a cloud container
+with a Xeon at 2.1 GHz, on 2026-12-22.
 
 The time grows faster than the sentence. `mi klama`, then `le zarci` repeated, then `le do`, takes
-0.4 s at 14 words, 1.1 s at 24 and 4.0 s at 44. The parser reads the start of the sentence again
-for each change, so a reader that keeps that start is expected to save most of it. That matters once
-live text is repaired, and nothing measured it.
+0.4 s at 14 words, 1.2 s at 24 and 4.0 s at 44. For each change, the parser reads the start of the
+sentence again. So a reader that keeps that start is expected to save most of the time, and nothing
+measured it. The saving matters once live text is repaired.
 
 ## Open questions
 
