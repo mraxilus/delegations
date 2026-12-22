@@ -206,6 +206,8 @@ suite "Chapter 3":
   test "Section 3.10":
     check "ʃ o w ʃ o ʊ h o ʊ".heardsFrom == "coco'o"  # 3.10: off-glide of `o` is no sound.
     check "k æ t".heardsFrom == "k?t"  # 3.10: `æ` is no lojban sound.
+    for symbols in ["æ", "a æ", "æ  a", "a æ  æ a"]:  # 3.10: foreign sound beside pause stays.
+      check symbols.heardsFrom == symbols.multiReplace(("  ", "."), (" ", ""), ("æ", "?"))
 
 
 
