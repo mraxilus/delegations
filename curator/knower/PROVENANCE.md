@@ -27,6 +27,8 @@ of audit. `hooks.nim` of audit calls the parse at each stop. Audit, its form che
 read the log through the umbrella. A sibling project imported by its path is not a package, so it
 needs no requirement and no lock.
 
+- The log makes and reads each TypeID through the umbrella of bouncer, by a relative path too
+  (`claims_log.nim`).
 - Choice: no module of `src/` imports `hooks.nim`, so the parse of blocks keeps one direction
   (#1522). `hooks.nim` imports knower, and knower reads the types of a transcript in
   `transcripts.nim`. `parseTurn` stays in `hooks.nim`, since it reads the sign-offs and the rulings

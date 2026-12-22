@@ -10,8 +10,10 @@
 ##   Pin of nimble file (`pins.nim`), and compiler serving it, live here too.
 ##     Compiler comes from PATH, cache or fetch (`compilers.nim`).
 ##     Koch and command line each take compiler of pin, and audit imports knoller, never reverse.
-##   Every import stays inside `src/` but umbrella of crier (`tests/suites/test_imports.nim`).
+##   Umbrella of crier is one path to sibling project (`LUT_REACHES_BY_PROJECT` of `imports.nim` of
+##       audit).
 ##     Crier is renderer each finding prints through, which koch compiles beside knoller.
+##     Koch compiles both with no search path to any package.
 ##     So nimble file requires compiler alone, and package builds from clone of whole repository.
 ##     Umbrella exports none of crier: each caller imports it.
 ##   Command line, `knoller [--check] [--nim:path] path...`, lives in `command.nim`.
