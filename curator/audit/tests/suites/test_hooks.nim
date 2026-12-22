@@ -2705,7 +2705,7 @@ suite "Hooks":
 
   test "push and commit message":
     check checkPush("abc\n", "abc").len == 0
-    check checkPush("abc", "def").messages[0].contains("exact commit")
+    check checkPush("abc", "def").messages[0].contains("must pass on content pushed")
     check checkPush("abc", "def").anyIt(it.rule == "koch.push-check")
 
 
@@ -2726,6 +2726,12 @@ suite "Hooks":
       logged = committed("curator/audit/claims.txtpb", "# No row yet.\n")
       broken = committed("curator/audit/claims.txtpb", "claims { nonsense\n")
       mixed = committed("notes.md", "More.\n")
+    discard root.git("reset -q --hard HEAD~3")
+    let
+      ragged = committed("curator/audit/claims.txtpb", "# No row yet. \n")
+      stray = committed("curator/claims.txtpb", "# No row yet.\n")
+    check findingsPush(root, marked, ragged).mapIt(it.rule) == @["trailing-whitespace"]  # form
+    check findingsPush(root, marked, stray).mapIt(it.rule) == @["koch.push-check"]  # no project
     check findingsPush(root, marked & "\n", marked).len == 0
     check findingsPush(root, marked, logged).len == 0
     check findingsPush(root, marked, broken).mapIt(it.rule) == @["koch.log-form"]
@@ -3663,16 +3669,32 @@ suite "Hooks":
     check runHookFile("send", wake).code == 2  # wake binds each role
     check "koch.coordinator-act" notin runHookFile("push", refs).output  # mark alone holds push
 
+    # Pass removal of branch, which sends no commit, from checkout detached as root curator rests.
+    #   Case as found: reviewer of #1551 saw it refused for branch `HEAD`.
+    discard root.git("checkout -q --detach")
+    check runHookFile("push", "(delete) " & '0'.repeat(40) & " refs/heads/curator/old " & head &
+      "\n").code == 0
+    discard root.git("checkout -q curator/x")
+
     # Hold rules of commits at push too, since commit made after check carries message check never
     #     read.
     for (subject, code) in [("Say it.", 1), ("chore(curator): say it", 0)]:
       discard root.git("commit -q --allow-empty -m " & subject.quoteShell)
       writeFile(root / ".git" / MARK_CHECK, root.git("rev-parse HEAD^{tree}"))
       let
-        tip = "refs/heads/x " & root.git("rev-parse HEAD").strip & " refs/heads/x " & head & "\n"
-        pushed = runHookFile("push", tip)
+        sent = root.git("rev-parse HEAD").strip
+        pushed = runHookFile("push", "HEAD " & sent & " refs/heads/curator/x " & head & "\n")
       checkpoint pushed.output
       check pushed.code == code and ("koch.commit-subject" in pushed.output) == (code == 1)
+
+      # Judge commit that push sends, and never HEAD, which other branch can hold.
+      #   Case as found: reviewer of #1551 saw push of other branch take verdict of HEAD.
+      discard root.git("checkout -q -b curator/z " & head)
+      let other = runHookFile("push", "x " & sent & " refs/heads/curator/x " & head & "\n")
+      checkpoint other.output
+      check other.code == code
+      discard root.git("checkout -q curator/x")
+      discard root.git("branch -q -D curator/z")
       discard root.git("reset -q --hard " & head)
       removeFile(root / ".git" / MARK_CHECK)
     discard root.git("checkout -q -b coordinator")
