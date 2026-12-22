@@ -21,10 +21,18 @@ does, since a capital marks stress in lojban (CLL 3.9).
 ## Waves and spectra
 
 **A recording is read as WAV, at any rate and in each plain coding.** `waves.nim` averages the
-channels and changes the rate to 16 kHz, which the model hears. A file of another format is
-refused by name. Whether another tool turns such a file into WAV waits on #919D3. Verified by
-`suites/test_waves.nim`: each coding reads back, and a tone keeps its pitch and height from six
-rates.
+channels and changes the rate to 16 kHz, which the model hears. Verified by `suites/test_waves.nim`:
+each coding reads back, and a tone keeps its pitch and height from six rates.
+
+**`ffmpeg` turns each other format into WAV first.** The Architect ruled so (#919D3). Only the
+driver calls it, so the library has no decoder and depends on none. Rejected: a decoder for each
+format in Nim, which is much code that says nothing about lojban. The cost is a package that the
+machine must have, and samples of 16 bits, so a finer sample loses its last bits.
+
+- The driver lets `ffmpeg` open files alone. A playlist can name an address, and `ffmpeg` would else
+  read it from the network.
+- Verified by hand on 2026-12-22: one recording as WAV, Ogg, MP3 and FLAC gave the same syllables. A
+  playlist, a text file and a missing file each end with exit code 1. No suite runs the driver.
 
 **A rate outside 8 to 192 kHz is refused, and so is a sample that is no number.** A header can name
 any rate, and a rate of 1 Hz would make 16,000 samples of each one. A sample above 100 times the
@@ -101,16 +109,42 @@ consonants, and asks the listener to ignore it. A listener cannot tell it from a
 periods gave one, so the text can lack a pause that its author wrote. Of 482 places inside words, 2
 gave one that is false.
 
-**A stressed vowel is louder than the vowels on both sides of it, by 1 dB or more.** CLL 3.9 calls
-stress relative loudness, and the model gives none. On the real output, 41 of 62 stressed syllables
-of long words took their capital. Of the 53 other syllables of long words, 4 took one that they
-should not have. So a third of the long words lose their stress, and the parser then finds wrong
-words.
+**Each syllable holds the chance of its stress, and not a verdict alone.** The Architect ruled so
+(#919D6), so the arborist can move a stress to repair a word. CLL 3.9 calls stress relative
+loudness, and the model gives none. So the chance comes from how far a vowel stands above the louder
+one of its two neighbours, in dB.
 
-- Length told nothing: a stressed vowel was the longest of its neighbours less often than another
-  one. Pitch found two more, which chance alone can do.
-- Of 169 vowels of short words, 36 took a capital. CLL lets a speaker stress such a word, but not
+The curve is a logistic fit to 125 vowels of long words, of which 63 are stressed. The fit gave log
+odds of 0.52, plus 0.51 for each dB, with 90% ranges of 0.07 to 1.10 and 0.40 to 0.73. The code
+takes 0.50 and 0.51. The table shows those vowels:
+
+| Vowel stands above louder neighbour by | Stressed | Curve says |
+| --- | ---: | ---: |
+| less than -4 dB | 2 of 39 | 8% |
+| -4 to -1 dB | 8 of 21 | 34% |
+| -1 to 1 dB | 14 of 22 | 61% |
+| 1 to 4 dB | 17 of 19 | 85% |
+| more than 4 dB | 22 of 24 | 96% |
+
+- **The curve knows one speaker.** Of the 125 vowels, 112 are from the poem and the prayer, which
+  one person speaks. The 13 vowels of the other speaker do not follow it, and they are too few to
+  tell.
+- A vowel is a capital where the chance reaches 70. On the real output, 40 of 62 stressed vowels of
+  long words took their capital, and 5 of 53 others took one. So a third of the long words lose
+  their stress, and the parser then finds wrong words.
+- Of 169 vowels of short words, 44 took a capital. CLL lets a speaker stress such a word, but not
   right before a long one. Nobody counted those apart.
+- A vowel alone between two pauses has no chance, since nothing stands beside it. A clear `y` has
+  the chance 0, because CLL 3.9 never stresses it.
+
+Rejected, each on the same vowels:
+
+- **Length.** A stressed vowel was the longest of its neighbours less often than another one.
+- **Pitch.** It found two more, which chance alone can do.
+- **A correction for open vowels, which can be louder by nature.** It moved the log loss from 0.41
+  to 0.39 where each tenth was held out, which is noise.
+- **The place before a pause.** None of the 26 last vowels before a pause had stress. That is a rule
+  of words, and this project knows no words. The arborist can add it.
 
 **The chance of each reason comes from what spoiled sounds showed.** The 17 recordings were spoiled
 with noise and with cuts, and each lost sound was counted. Those counts give the two curves of
@@ -185,14 +219,17 @@ For a longer cluster, which only names hold, CLL gives no rule. The next syllabl
 takes the longest tail whose every pair can open a word, which gives `ARM,strong` as Example 9.7
 does. CLL calls these edges convention, and the parser reads each choice alike.
 
-**A stressed syllable is a capital whole**, as CLL 3.1 finds easiest to read. Each stress takes
-its capital, though 3.1 keeps the capital for irregular stress, because only a word makes stress
-regular. The parser needs each one. It reads `mi,KLA,ma,le,ZAR,ci.` as `mi klama le zarci`, and
-the same text without capitals as one borrowed word. So an error of stress costs whole words.
-Verified by `suites/test_parser.nim`.
+**A stressed syllable is a capital whole**, as CLL 3.1 finds easiest to read. It is stressed where
+the chance of its stress reaches 70. Each stress takes its capital, though 3.1 keeps the capital for
+irregular stress, because only a word makes stress regular.
 
-**The stress of an unclear vowel is lost.** No field holds it, though its loudness is known. A
-syllable whose consonant alone is unclear keeps its capital.
+The parser needs each one. It reads `mi,KLA,ma,le,ZAR,ci.` as `mi klama le zarci`, and the same text
+without capitals as one borrowed word. So an error of stress costs whole words. Verified by
+`suites/test_parser.nim`.
+
+**An unclear vowel has a chance of stress too, since its loudness is known.** Its `?` can be no
+capital, so the text alone loses the stress. A syllable whose consonant alone is unclear keeps its
+capital. A syllable with no vowel holds no chance.
 
 **A run of pauses is one leaf, and speech ends in one.** CLL 3.3 gives the period no length, and
 the silence after the last sound is a pause too. The cost is that the leaf holds the time of the
@@ -205,8 +242,11 @@ form should probably be the one of the parser. The parser owns it, so #1577 prop
 extension, and the shape here can still change. Rejected: a form of this project that converts,
 which would make two trees of one speech.
 
-**The tags are gismu: `slaka`, `claxu` and `denpa`.** The parser names so each node that CLL gives
-no name. In the gismu list, `slaka` is a syllable, `claxu` lacks something, and `denpa` pauses.
+**The tags are gismu: `slaka`, `claxu`, `denpa` and `basna`.** The parser names so each node that
+CLL gives no name. In the gismu list, `slaka` is a syllable, `claxu` lacks something, `denpa`
+pauses, and `basna` stresses. The child `(basna 88)` gives the chance of stress in percent. It
+stands before the reasons, and is left out where nothing tells.
+
 The first three children are the bytes and the letters, as each word of the parser has them. `h`
 stands for `'`, as in those words.
 
@@ -284,10 +324,14 @@ this delegate, on 2026-12-22. Memory is unmeasured.
 
 ## Open questions
 
-- Which recordings test it? The Architect rules on #919D2. Until then, each bound here was chosen
-  and counted on the same recordings.
-- Which audio formats does it read beyond WAV? The Architect rules on #919D3.
+- How well does it hear a voice that no bound was chosen on? The Architect ruled that published
+  recordings test it for now (#919D2). They are the 17 below, and 195 single words of a third
+  speaker. Nobody heard those words through it yet, so each figure here comes from the recordings
+  that chose the bounds.
+- What does a model of this project learn from? The Architect ruled that recordings of the Architect
+  join once training starts. This repository is public, so ask the Architect first whether such a
+  recording may be public.
 - How does it hear live speech? The model hears a whole recording at once. In steps of 1 s, with 4 s
   before and 1 s after, 13.0% of sounds were wrong, against 9.9% for whole recordings.
-- How does it hear stress better, and does a leaf say how sure its stress is? A capital claims more
-  than the loudness shows, and the parser reads whole words by it. The Architect rules on #919D6.
+- How does it hear stress better? The parser reads whole words by it, and loudness alone finds two
+  in three.
