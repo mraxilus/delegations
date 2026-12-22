@@ -9,6 +9,8 @@
 ##   | live          | print syllables of microphone so, each as it settles, until          |
 ##   |               | interrupt from keyboard (`app/live.nim`)                             |
 ##   | live <file>   | print syllables of recording so, played at its own pace              |
+##   | pack          | build archive of recordings that test hearing, for release that      |
+##   |               | serves them (`tools/recordings.nim`)                                 |
 ##   | system        | print packages verbs need, one per line                              |
 ##   |---------------|----------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
@@ -27,9 +29,11 @@ when compileOption("profiler"):
 
 import std/[options, os, osproc, strutils]
 
+import ./recordings
+
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
-  USAGE = "Usage: nim r tools/build.nim <listen <file>|live [<file>]|system>\n"
+  USAGE = "Usage: nim r tools/build.nim <listen <file>|live [<file>]|pack|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
@@ -57,9 +61,11 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     ## Hold how `ffmpeg` reads recording, which each verb takes before name of file.
   SYSTEM = [
     ("bash", "tells whether `ffmpeg` failed or was stopped, where its audio goes to listener"),
+    ("coreutils", "`sha256sum` checks each recording that archive takes"),
+    ("curl", "fetches each recording that archive takes"),
     ("ffmpeg", "turns recording of any other format into WAV, and hears microphone"),
     ("gzip", "`tar` reads archive of library through it"),
-    ("tar", "unpacks library that runs model"),
+    ("tar", "unpacks library that runs model, and writes archive of recordings"),
   ]
     ## Hold packages verbs need, each with reason (Article II.8); `system` prints names alone.
 
@@ -199,6 +205,10 @@ proc main(): int =
   of "live":
     if paramCount() == 1: return live(none(string))
     if paramCount() == 2: return live(some(paramStr(2)))
+    stderr.write USAGE
+    2
+  of "pack":
+    if paramCount() == 1: return pack()
     stderr.write USAGE
     2
   of "system":
