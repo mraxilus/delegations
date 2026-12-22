@@ -390,7 +390,8 @@ in your program, or run the command line from the clone:
 nim r --hints:off deps/delegations/curator/knoller/src/knoller.nim --check src
 ```
 
-Use the compiler that `knoller.nimble` pins. Atlas comes in the `bin` folder of that release of Nim.
+It checks the files that git lists, so a new file needs `git add` first. Use the compiler that
+`knoller.nimble` pins. Atlas comes in the `bin` folder of that release of Nim.
 Nimble does not install knoller. It builds a copy of the folder of knoller alone, and that copy
 lacks crier (`PROVENANCE.md`, Package).
 
