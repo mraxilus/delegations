@@ -447,11 +447,11 @@ the element or the font face. The project keeps no reader of `cmap` and no judge
 Its `system` verb declares `libbrotli1` where its pages ship `woff2`, because `koch drive` reads
 `woff2` through it.
 
-**On the Claude host, a canvas that takes a drag takes no pointer event.** The host reads back each
-canvas under a press, and each read can hold a frame back. So where `window.claude` exists, that
-canvas gets `pointer-events: none`, and a layer over it takes the input. Elsewhere the page makes no
-layer. `drive` holds both, with a stand-in `window.claude` and without: at each press on the host,
-`document.elementsFromPoint` names no such canvas.
+**Where claude.ai serves a page, a canvas that takes a drag takes no pointer event.** The host reads
+back each canvas under a press, which can hold a frame. So where `window.claude` exists, and there
+alone, the canvas gets `pointer-events: none`, and a layer over it takes the input. Cost,
+unverified: a print can lack the canvas. `drive` holds the rule with a stand-in `window.claude` and
+without. With it, `document.elementsFromPoint` names no such canvas.
 
 ## Tests are paramount
 
