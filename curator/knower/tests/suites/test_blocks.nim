@@ -68,6 +68,7 @@ const  #  Hold reflection, refusals, rows and headers that suite writes blocks w
     "| --- | --- | --- | --- | --- |\n"
     ## Open table of judgements with its header and rule, as `GUIDE.md` gives it.
 
+
 func lineHandback(name: string, agent = "a1", is_handback = true): string =
   ## Write transcript line of hand-back of subagent of kind name.
   ##   Line stands as harness writes report of subagent that ran in background.
@@ -1056,10 +1057,40 @@ suite "Blocks":
     check reflected(header & "| 1 | ✅ | 70% | It prints `a \\\\| b`. | it does |", piped) ==
       @[refusalRow("1", "It prints `a \\| b`.")]
 
-    # Part of claim, claim with its confidence, and claim in other case quote none.
-    for cell in ["The race", race & " (70%)", race.toLowerAscii]:
+    # Part of claim, claim with its confidence, claim in other case, and claim with no final full
+    #     stop quote none.
+    for cell in ["The race", race & " (70%)", race.toLowerAscii, race[0 .. ^2]]:
       check reflected(header & "| 1 | ✅ | 70% | " & cell & " | it leads |") ==
         @[refusalRow("1", cell)]
+
+    # Word and colon that open claim are part of it, so cell keeps them.
+    let labelled = asked & lineSaid(PREDICTION.replace(race, "Koch: it passes.")) & calls
+    check reflected(header & "| 1 | ✅ | 70% | Koch: it passes. | it does |", labelled).len == 0
+    check reflected(header & "| 1 | ✅ | 70% | it passes. | it does |", labelled) ==
+      @[refusalRow("1", "it passes.")]
+
+    # Table that holds column `Predicted` beside its form quotes claim under `Judgement`.
+    check reflected("| # | State | % | Predicted | Judgement | Result | Cause |\n" &
+      "| --- | --- | --- | --- | --- | --- | --- |\n" &
+      "| 1 | ✅ | 70% | other text | " & race & " | it leads | |").len == 0
+
+    # `No prediction` passes where no call took block, where critic alone ran, and where call took
+    #     block (7015791554).
+    #   Its whitespace collapses, as each cell's does.
+    #   Each other case of letters, and each mark or word added, is refused.
+    let
+      missed = asked & lineSaid("Read.") & calls
+      alone = asked & wake & linesAgent("critic") & lineSaid("The critic runs.") &
+        lineHandback("critic")
+    func unpredicted(cell: string): string =
+      ## Write row of reflection whose claim is cell, marked miss with its cause.
+      "| – | 🚫 | – | " & cell & " | It ran. | I started it before its block. |"
+    for before in [missed, alone, taken]:
+      for cell in ["No prediction", "No  prediction", "No\tprediction"]:
+        check reflected(header & unpredicted(cell), before).len == 0
+    for cell in ["no prediction", "NO PREDICTION", "No Prediction", "No prediction.",
+        "No predictions", "Noprediction", "No prediction (70%)", "No prediction of builder"]:
+      check reflected(header & unpredicted(cell)) == @[refusalRow("–", cell)]
 
     # Block in turn of call, and block no call took, are no quote.
     let late = asked & lineSaid("Read.") & wake & lineSaid(PREDICTION, "tool_use") &
@@ -1525,7 +1556,6 @@ suite "Blocks":
     check held == 6 * 3 - 3  # 0 to 5 judgements by 0 to 2 counts, less 3 of fewer than 2 beside
 
 
-
   test "only numbers of subagent take tokens and cost, and claim of performance takes time (#1413)":
     # Domain: second estimate of each unit of numbers, and claim of performance in seconds.
     #   Each stands before three numbers, beside two judgements.
@@ -1652,7 +1682,6 @@ suite "Blocks":
     check heldReflection(PREDICTION_TABLES, "## Reflection\n\n| # | State | Estimate @ 90% | " &
       "Result |\n| --- | --- | --- | --- |\n") == @["table of reflection holds row under its " &
       "header; got none under `| # | State | Estimate @ 90% | Result |`"]
-
 
 
   test "miss, and hit at 60% or less, says under `Cause` why claim missed or was doubted (#1216)":
@@ -2442,6 +2471,36 @@ suite "Blocks":
       check (opening & "57 calls,\n" & text & " 170,000 tokens and $1.10.").figures ==
         (some(170_000), some(1.1))
 
+    # Law: each form of item at each indent, under line that gives no figure.
+    #   It ends line, or runs on, where pandoc 3.1.3 of GFM breaks paragraph of bullet or not.
+    #   Below two columns each marker of item ends line.
+    #   From two, only marker or number of value 1 with text after it does (CommonMark, List items).
+    #     So `01.` does as `1.` does.
+    #   Figure stands on line below form, so it reads where line runs on over both.
+    #     Form that ends with full stop, as `1.`, ends line too.
+    const
+      indents = ["", " ", "  ", "   ", "    ", "\t", "     "]
+        #  List indents of zero to five columns, tab as four.
+      forms = [("1. c", true), ("1) c", true), ("1.\tc", true), ("-\tc", true), ("*\tc", true),
+        ("+\tc", true), ("- c", true), ("* c", true), ("01. c", true), ("001) c", true),
+        ("2. c", false), ("10) c", false), ("123456789. c", false), ("2.\tc", false),
+        ("0. c", false), ("02. c", false), ("1.", false), ("2)", false), ("*", false),
+        ("+", false), ("1. ", false)]
+        #  List lines that open item below two columns, and whether they open one from two columns.
+      texts = ["1234567890. c", "1.c", "1: c", "c", "c (70%)"]
+        #  List lines that open no item: ten digits, no space after mark, colon, and text.
+      lines = 182  #  Count cases of law: each form and each text at each indent.
+    var laid = 0
+    for indent in indents:
+      let is_inside = indent.len >= 2 or indent == "\t"
+      for (form, is_inside_item) in @forms & texts.mapIt((it, false)):
+        let is_ended = form.strip.endsWith(".") or
+          (form notin texts and (not is_inside or is_inside_item))
+        check (opening & "57 calls,\n" & indent & form & "\n170,000 tokens and $1.10.").figures ==
+          (if is_ended: (none(int), none(float)) else: (some(170_000), some(1.1)))
+        inc laid
+    check laid == lines
+
 
   test "line `**Subagent:**` ends at full stop, label of each form, break or HTML (#1028)":
     # Case as found (fourth critic, R2, R3, S2 to S5 and K2): line that gives no tokens ran on.
@@ -2488,6 +2547,26 @@ suite "Blocks":
       (some(170_000), some(1.1))  # right read stays
     check "**Subagent:** builder of the fix,\n170,000 tokens and $1.10.".figures ==
       (some(170_000), some(1.1))  # wrap runs on
+
+    # Law: capital, then each class of character, is label, plain and in each form of bold
+    #     (7022872980 and 7027197745 of #969).
+    #   Run that opens with other character, or holds space, is none, so line runs on.
+    #     Bold run that colon closes ends line whatever it holds, as label in bold.
+    const
+      tails = ["", "1", "bc", "-up", "'s", ".", "_b", "/b", "(b)", "#2", "`b`", "*b", ":"]
+        #  List rest of run after its capital: none, digit, letters, and each mark.
+      openings = ["a1", "1a", "-a", "'a", ".a", "_a", "`a`", "(a)", "#a", "R b", "R1 b"]
+        #  List runs that open with no capital, or hold space.
+      laws = 72  #  Count lines of law: each tail and each opening, in three forms.
+    var laid = 0
+    for (runs, is_label) in [(tails.mapIt("R" & it), true), (openings.toSeq, false)]:
+      for run in runs:
+        for label in [run & ": ", "__" & run & ":__ ", "***" & run & ":*** "]:
+          let is_ended = is_label or label.startsWith("***")
+          check ("**Subagent:** builder of the fix,\n" & label & "170,000 tokens and $1.10.")
+            .figures == (if is_ended: (none(int), none(float)) else: (some(170_000), some(1.1)))
+          inc laid
+    check laid == laws
 
 
   test "samples of GUIDE.md hold shape that block checks read (#962)":

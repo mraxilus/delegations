@@ -622,6 +622,30 @@ suite "Log of claims":
       unit: UnitNumber.Count)
 
 
+  test "estimate whose cells rise in no unit logs no row, and other claims of its block log theirs":
+    # Case as found (review of #1604): estimate with `10m`, which hook refuses at stop of block.
+    #   Block never mended still serves its call.
+    #   Its row logged as judgement at 90%, and took score and place in rates at that level.
+    # Domain: glued mark, cell that does not rise, cells of two units, and empty cell.
+    let whole = transcriptOne(PREDICTION_TABLE, "reviewer", REFLECTION_TABLE).claimsRead
+    for cells in ["| 10m | 15 min | 40 min |", "| 15 min | 15 min | 40 min |",
+        "| 5 min | $15 | 40 min |", "| 5 min | | 40 min |"]:
+      let
+        block_unmended = PREDICTION_TABLE.replace("| 5 min | 12 min | 30 min |", cells)
+        claims = transcriptOne(block_unmended, "reviewer", REFLECTION_TABLE).claimsRead
+      check claims.mapIt(it.text) == whole.mapIt(it.text).filterIt(it != ESTIMATES_TABLE[2])
+      check claims.allIt(it.number.isSome or it.form != FormClaim.Unspecified)
+
+
+  test "row of block with no text is no claim, and judgement with no `%` takes that of its row":
+    # Hook refuses each at stop of its block, and block never mended still serves its call.
+    let
+      empty = PREDICTION_TABLE.replace(JUDGEMENT_TABLE, "")
+      bare = PREDICTION_TABLE.replace("| 1 | 85% |", "| 1 | |")
+    check empty.forecasts.mapIt(it.position) == @[2, 3, 4, 5]
+    check transcriptOne(bare, "reviewer", REFLECTION_TABLE).claimsRead[0].confidence == 0.85
+
+
   test "result of estimate reads its scale and its mark, in unit of its cells (#1028)":
     # Domain: each unit against each form of value, bare, scaled and marked.
     #   Mark of other unit, bare cost or time, or no value, gives no outcome.
