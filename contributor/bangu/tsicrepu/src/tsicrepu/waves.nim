@@ -17,7 +17,7 @@ import std/math
 
 
 type  #  Define wave, and form of file that holds it.
-  Wave* = object  ## Define one channel of sound at `RATE`, each sample in -1..1.
+  Wave* = object  ## Define one channel of sound at `RATE`, whose full height is 1.
     samples*: seq[float32]
 
   Coding = enum  ## Define form of one sample in file, by number `fmt ` chunk gives it.
@@ -31,6 +31,7 @@ type  #  Define wave, and form of file that holds it.
 const  #  Fix measures of wave that every later stage shares.
   RATE* = 16_000  ## Fix samples each second, as recogniser hears them.
   RATES = 8_000..192_000  ## Bound rates of files, from telephone to studio.
+  HEIGHT_MOST = 100.0  ## Fix highest sample taken; floating file may pass full height a little.
   STEP* = RATE div 100  ## Fix samples of one step of levels and spectra, i.e. 10 ms.
   WINDOW* = STEP * 5 div 2  ## Fix samples one step hears, i.e. 25 ms.
   LIFT* = 0.97'f32  ## Fix share of sample before that each sample loses, which lifts high pitch.
@@ -72,15 +73,19 @@ func readFormat(bytes: string, at: int): Format =
 
 
 func readSample(bytes: string, at: int, format: Format): float =
-  ## Read one sample as number in -1..1.
+  ## Read one sample as number whose full height is 1.
   let raw = bytes.readLittle(at, format.bytes)
   case format.coding
   of Floating:
-    if format.bytes == 4: float(cast[float32](uint32(raw))) else: cast[float64](raw)
+    result = if format.bytes == 4: float(cast[float32](uint32(raw))) else: cast[float64](raw)
+    if not (abs(result) <= HEIGHT_MOST):  # No number compares with none, so it fails here too.
+      raise newException(ValueError, "Sample should be number up to `" & $HEIGHT_MOST &
+        "`, where 1 is full height; got `" & $result & "`.")
   of Integer:
     let half = 1'i64 shl (8 * format.bytes - 1)
-    if format.bytes == 1: (int64(raw) - half) / half  # Single byte has no sign (8 bits alone).
-    else: (if int64(raw) >= half: int64(raw) - 2 * half else: int64(raw)) / half
+    result =
+      if format.bytes == 1: (int64(raw) - half) / half  # Single byte has no sign (8 bits alone).
+      else: (if int64(raw) >= half: int64(raw) - 2 * half else: int64(raw)) / half
 
 
 
