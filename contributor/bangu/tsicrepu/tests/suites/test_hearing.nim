@@ -113,7 +113,9 @@ suite "Chapter 3":
     check "a h i".heardsFrom == "a'i"  # 3.5
     check "h i".heardsFrom == "?i"  # 3.5: apostrophe joins two vowels, and opens no word.
     check "a h m i".heardsFrom == "a?mi"  # 3.5
-    check "a h? h i".heardsFrom == "a'i"  # 3.5: one breath, heard clearly in part.
+    for symbols in ["a h? h i", "a h h? i"]:
+      check symbols.heardsFrom == "a'i"  # 3.5: one breath, heard clearly in part.
+    check "a h".heardsFrom == "a?"  # 3.5
 
 
   test "Section 3.6":
