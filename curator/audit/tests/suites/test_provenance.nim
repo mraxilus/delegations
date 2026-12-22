@@ -114,11 +114,16 @@ suite "Article VIII":
       ).len == 0  # bare name of suite, path in tests, and path from root
 
     # Domain: each join of two tests, each end of list, and each break of line after opening.
-    for join in [", ", " and ", ", and by ", " and by the suites ", " here, and by\n  ", "\n"]:
+    for join in [
+      ", ", " and ", ", and by ", " and by the suites ", " here, and by\n  ", " too, and by ", "\n"
+    ]:
       check citations("Verified by `a.nim`" & join & "`b.nim`.").mapIt(it.name) ==
         @["a.nim", "b.nim"]
     for stop in [". ", " of audit, ", " (`x`), ", ": ", " over ", "; "]:
       check citations("Verified by `a.nim`" & stop & "`b.nim`.").mapIt(it.name) == @["a.nim"]
+    for gap in [". ", "\n\n- ", " of audit, "]:  # each claim of record, and never first alone
+      check citations("Verified by `a.nim`" & gap & "Verified by `b.nim`.").mapIt(it.name) ==
+        @["a.nim", "b.nim"]
     for opening in ["Verified by\n", "verified by the suite ", "Verified by both "]:
       check citations(opening & "`a.nim`").mapIt(it.name) == @["a.nim"]
     for text in ["Verified by", "Verified by `a.nim", "Verified by hand", "Verified by `"]:
