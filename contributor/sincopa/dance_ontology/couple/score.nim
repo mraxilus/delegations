@@ -21,6 +21,7 @@ type  #  Define score.
     axis*: float  ## Hold direction from lead to follow, anticlockwise from x of room.
     apart*: float
     turned*: array[Dancer, float]  ## Hold turn of each from Face-to-face, whole turns kept.
+    stoops*: Stoops  ## Hold how far each bends.
 
   Key* = tuple[time: float, station: Station]  ## Define station that is written down.
 
@@ -134,13 +135,18 @@ func at(rested: Rested, time: float): Site =
   place.site
 
 
+func chest(station: Station, who: Dancer, size: float): Frame =
+  ## Find axes of chest of one dancer, with waist at rest.
+  let foot: Vector = (0.0, station.apart * float(ord(who)), 0.0)
+  initFrame(station.turned.heading(who), 0.0, size, station.stoops[who], foot)
+
+
 func at(seated: Seated; score: Score; station: Station; time: float): Vector =
   ## Read where joined hands are kept at one time, in frame of couple.
   func toCouple(seat: Seat): Vector =
     ## Place seat as its dancer stands now.
-    let origin: Vector = (0.0, station.apart * float(ord(seat.who)), 0.0)
-    origin + seat.place.site.toFrame(
-      seat.off, station.turned.heading(seat.who), score.stature[seat.who])
+    let size = score.stature[seat.who]
+    station.chest(seat.who, size).toRoom(seat.place.site.skin(seat.off), size)
   result = seated.stops[0].toCouple
   for k in 1..<seated.stops.len:
     let (last, next) = (seated.stops[k-1], seated.stops[k])
@@ -157,6 +163,15 @@ func at(kept: Kept, time: float): Carry =
     if time <= last.time: return
     result = between(
       last.carry, next.carry, min(1.0, (time - last.time) / max(1e-9, next.time - last.time)))
+
+
+func between(a, z: Stoop, share: float): Stoop =
+  ## Go part way from one stoop to other.
+  Stoop(
+    ahead: a.ahead * (1.0 - share) + z.ahead * share,
+    aside: a.aside * (1.0 - share) + z.aside * share,
+    down: a.down * (1.0 - share) + z.down * share,
+  )
 
 
 func stations*(keys: openArray[Key], rate: float): seq[Station] =
@@ -180,6 +195,10 @@ func stations*(keys: openArray[Key], rate: float): seq[Station] =
       turned: [
         between(a.turned[Dancer.Lead], z.turned[Dancer.Lead]),
         between(a.turned[Dancer.Follow], z.turned[Dancer.Follow]),
+      ],
+      stoops: [
+        between(a.stoops[Dancer.Lead], z.stoops[Dancer.Lead], share),
+        between(a.stoops[Dancer.Follow], z.stoops[Dancer.Follow], share),
       ],
     )
 
@@ -271,6 +290,7 @@ func guide*(score: Score, i: int): tuple[guide: Guide, contact: Contact] =
   result.contact = contact
   result.guide = Guide(
     turned: station.turned,
+    stoops: station.stoops,
     apart: station.apart,
     is_placed: true,
   )
@@ -318,16 +338,18 @@ func guide*(score: Score, i: int): tuple[guide: Guide, contact: Contact] =
       is_follow = abs(wrapped(station.turned[Dancer.Follow])) >
         abs(wrapped(station.turned[Dancer.Lead]))
       turner = if is_follow: Dancer.Follow else: Dancer.Lead
-      crown = if is_follow: 0.9 * station.apart else: 0.1 * station.apart
-      crest = CREST * score.stature[turner]
+      size = score.stature[turner]
+      crown = station.chest(turner, size).toRoom((0.0, 0.0, CREST), size)
+      near = (if is_follow: -0.1 else: 0.1) * station.apart
+      crest = crown.z
       lift = score.lift(link, time).get(1.15)
       is_high = score.isHigh(link, time)
       middle = 0.53 * station.apart
     result.guide.pull_up[link] = PULL_LIFT
     if is_high:
       result.guide.seat[link] = (
-        aside * (1.0 - over),
-        middle * (1.0 - over) + crown * over,
+        aside * (1.0 - over) + crown.x * over,
+        middle * (1.0 - over) + (crown.y + near) * over,
         max(lift, lift * (1.0 - over) + crest * over),
       )
       result.guide.floor[link] = 0.3 * (1.0 - over) + (crest - 0.06) * over

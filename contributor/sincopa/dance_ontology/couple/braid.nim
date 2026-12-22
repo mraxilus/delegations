@@ -124,17 +124,15 @@ func elbowLaid*(shoulder, wrist, hint: Vector, size = 1.0): Vector =
       aside.unit.get((0.0, 0.0, -1.0)) * sqrt(max(0.0, upper * upper - share * share))
 
 
-func reachTo*(pose: var Pose; arm: Arm; grip: Vector; turned: array[Dancer, float]) =
+func reachTo*(pose: var Pose; arm: Arm; grip: Vector; turned: array[Dancer, float]; stoops: Stoops) =
   ## Lay arm out so that its hand is at grip: wrist short of it, elbow out and under.
   let
     who = arm.dancer
-    heading = turned.heading(who)
-    share = float(ord(who))
-    right: Vector = (cos(heading), sin(heading), 0.0)
-    shoulder = (pose[ASIDE] * share, pose[APART] * share, 1.40) + right * (0.18 * arm.hand)
+    chest = initFrame(turned.heading(who), 0.0, 1.0, stoops[who], pose.foot(who))
+    shoulder = chest.toRoom((0.18 * arm.hand, 0.0, 1.40))
     wrist = grip - (grip - shoulder).unit.get((0.0, 0.0, 1.0)) * DEPTH
   pose.setPoint(arm.wrist, wrist)
-  pose.setPoint(arm.elbow, elbowLaid(shoulder, wrist, right * (0.6 * arm.hand) - (0.0, 0.0, 0.6)))
+  pose.setPoint(arm.elbow, elbowLaid(shoulder, wrist, chest.right * (0.6 * arm.hand) - (0.0, 0.0, 0.6)))
 
 
 func layArm*(

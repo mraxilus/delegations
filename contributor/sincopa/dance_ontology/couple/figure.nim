@@ -11,6 +11,9 @@
 ##     It rises 7 cm for arm straight up, and reaches 3 cm for arm straight ahead.
 ##     So one joint of tape and two of `simulation/` are one number here.
 ##     Cost: dancer cannot shrug or roll shoulder apart from arm.
+##   Trunk bends in one place, between hip joints (`HEIGHT_BEND`), and knees let hips down.
+##     How far is asked, as turn is, and never found: bow is danced, and not way out of tight pose.
+##     Cost: back stays straight in bow, and head goes with it.
 ##   Lead stands at origin and faces along y, before any turn; z is up, and x is lead's right.
 ##   Arm thins from shoulder to fingertip, since crossed wrists are where couple are closest.
 ##     Radius runs straight between ends, and gap is read at closest points of two axes.
@@ -42,6 +45,15 @@ type  #  Define dancers, arms, hold and contacts, and couple as spots, capsules 
   Hold* = array[Side, Option[Side]]
     ## Define which hand of follow each hand of lead holds.
 
+  Stoop* = object  ## Define how far dancer bends.
+    ahead*, aside*: float  ## Hold lean of trunk ahead and to own right, in radians.
+    down*: float  ## Hold how far bent knees let hips down, in metres.
+
+  Stoops* = array[Dancer, Stoop]  ## Define how far each dancer bends.
+
+  Frame* = object  ## Define axes of chest, and place in room that it bends and twists about.
+    root*, right*, fore*, up*: Vector
+
   Site* = object  ## Define place on skin of dancer's trunk, where partner's hand rests.
     at: Vector  ## Hold it in own body's terms: right, fore and up.
     away: Vector  ## Hold which way skin faces there.
@@ -67,7 +79,10 @@ type  #  Define dancers, arms, hold and contacts, and couple as spots, capsules 
     share_place*: float  ## Hold how far it moves with place of follow; nought for lead.
     dancer*: Dancer
     own: Vector  ## Hold place on own trunk: right, fore and up.
-    is_chest: bool  ## Say whether that place turns with waist.
+    anchor: Anchor
+
+  Anchor {.pure.} = enum  ## Define what part of trunk rides on.
+    Chest, Hips, Knee
 
   Capsule* = object  ## Define one part between two spots, with radius at each.
     a*, z*: int
@@ -88,8 +103,7 @@ type  #  Define dancers, arms, hold and contacts, and couple as spots, capsules 
   Figure* = object  ## Define couple in one contact: spots, capsules and pairs that keep clear.
     contact*: Contact
     stature*: array[Dancer, float]  ## Hold size of each dancer, as share of `HUMAN`.
-    turned: array[Dancer, float]
-      ## Hold how far each dancer has turned from Face-to-face, as `place` was last told.
+    chests*: array[Dancer, Frame]  ## Hold axes of each chest, as `place` leaves them.
     spots*: array[SPOTS, Spot]
     capsules*: array[32, Capsule]
     pairs*: array[PAIRS_MOST, Pair]  ## Hold same pairs in same order, whatever contact is.
@@ -99,7 +113,7 @@ type  #  Define dancers, arms, hold and contacts, and couple as spots, capsules 
     part: Part
     a, z: Vector
     radius: float
-    is_chest: bool  ## Say whether part turns with waist.
+    on_a, on_z: Anchor
 
 const  #  Lay out freedoms of pose, and measure links and parts.
   APART* = 0  ## Locate how far ahead of lead follow stands.
@@ -119,6 +133,9 @@ const  #  Lay out freedoms of pose, and measure links and parts.
   OUT_SHOULDER* = float(HUMAN.shoulder_out)
   UP_SHOULDER* = float(HUMAN.shoulder_up)
 
+  HEIGHT_BEND* = 0.95  ## Measure height trunk bends at, just over hip joints.
+  LEG = 0.92  ## Measure floor to hip joint: two links, which knee parts about evenly.
+
   RADIUS_SHOULDER = float(HUMAN.limb)
   RADIUS_ELBOW = 0.042
   RADIUS_WRIST = 0.030
@@ -134,17 +151,18 @@ const  #  Lay out freedoms of pose, and measure links and parts.
   MIDDLE_HEAD = TOP_HEAD - RADIUS_HEAD
   TRUNK: array[10, Bulk] = [
     (Part.Torso, (-WIDE_CHEST, 0.0, 0.95), (-WIDE_CHEST, 0.0, TOP_CHEST - RADIUS_CHEST),
-     RADIUS_CHEST, true),
+     RADIUS_CHEST, Anchor.Chest, Anchor.Chest),
     (Part.Torso, (WIDE_CHEST, 0.0, 0.95), (WIDE_CHEST, 0.0, TOP_CHEST - RADIUS_CHEST),
-     RADIUS_CHEST, true),
-    (Part.Neck, (0.0, 0.0, 1.30), (0.0, 0.0, 1.55), RADIUS_NECK, true),
-    (Part.Head, (0.0, 0.0, 1.55), (0.0, 0.0, MIDDLE_HEAD), RADIUS_HEAD, true),
-    (Part.Face, (0.0, 0.06, 1.555), (0.0, 0.06, 1.556), RADIUS_FACE, true),
-    (Part.Girdle, (-0.05, 0.0, 1.39), (-0.15, 0.0, 1.385), 0.05, true),
-    (Part.Girdle, (0.05, 0.0, 1.39), (0.15, 0.0, 1.385), 0.05, true),
-    (Part.Hips, (-0.055, 0.0, 0.90), (0.055, 0.0, 0.90), 0.12, false),
-    (Part.Thigh, (-0.09, 0.0, 0.50), (-0.09, 0.0, 0.85), 0.075, false),
-    (Part.Thigh, (0.09, 0.0, 0.50), (0.09, 0.0, 0.85), 0.075, false),
+     RADIUS_CHEST, Anchor.Chest, Anchor.Chest),
+    (Part.Neck, (0.0, 0.0, 1.30), (0.0, 0.0, 1.55), RADIUS_NECK, Anchor.Chest, Anchor.Chest),
+    (Part.Head, (0.0, 0.0, 1.55), (0.0, 0.0, MIDDLE_HEAD), RADIUS_HEAD,
+     Anchor.Chest, Anchor.Chest),
+    (Part.Face, (0.0, 0.06, 1.555), (0.0, 0.06, 1.556), RADIUS_FACE, Anchor.Chest, Anchor.Chest),
+    (Part.Girdle, (-0.05, 0.0, 1.39), (-0.15, 0.0, 1.385), 0.05, Anchor.Chest, Anchor.Chest),
+    (Part.Girdle, (0.05, 0.0, 1.39), (0.15, 0.0, 1.385), 0.05, Anchor.Chest, Anchor.Chest),
+    (Part.Hips, (-0.055, 0.0, 0.90), (0.055, 0.0, 0.90), 0.12, Anchor.Hips, Anchor.Hips),
+    (Part.Thigh, (-0.09, 0.0, 0.50), (-0.09, 0.0, 0.85), 0.075, Anchor.Knee, Anchor.Hips),
+    (Part.Thigh, (0.09, 0.0, 0.50), (0.09, 0.0, 0.85), 0.075, Anchor.Knee, Anchor.Hips),
   ]
     ## List parts of trunk that arms and other trunk keep clear of.
     ##   Neck runs up into head, so no pinch is left where they meet (issue 613).
@@ -186,12 +204,47 @@ func initSite*(side: Side): Site =
   Site(at: (OUT_LAID * hand, 0.0, TOP_GIRDLE), away: (0.0, 0.0, 1.0))
 
 
-func toFrame*(site: Site; out_by, heading, size: float): Vector =
-  ## Read place this far off skin, from floor under dancer who faces so.
+func skin*(site: Site, out_by: float): Vector = site.at + site.away * out_by
+  ## Read place this far off skin, in own body's terms.
+
+
+func initFrame*(hips, waist, size: float; stoop: Stoop; foot: Vector): Frame =
+  ## Find axes of chest, for dancer whose hips face so and whose waist turns chest on them.
+  ##   Chest turns about its own spine first, and spine then leans, as hips see it.
+  ##     So slope by waist is same quarter turn in chest's own terms, however trunk leans.
+  ##   `foot` is floor under hips.
+  let (c, s) = (cos(hips + waist), sin(hips + waist))
+  result = Frame(
+    root: foot + (0.0, 0.0, HEIGHT_BEND * size - stoop.down),
+    right: (c, s, 0.0),
+    fore: (-s, c, 0.0),
+    up: (0.0, 0.0, 1.0),
+  )
+  let lean = hypot(stoop.ahead, stoop.aside)
+  if lean == 0.0: return
   let
-    own = (site.at + site.away * out_by) * size
-    (c, s) = (cos(heading), sin(heading))
-  (own.x * c - own.y * s, own.x * s + own.y * c, own.z)
+    (c_hips, s_hips) = (cos(hips), sin(hips))
+    (ahead, aside) = (stoop.ahead / lean, stoop.aside / lean)
+    way: Vector = (aside * c_hips - ahead * s_hips, aside * s_hips + ahead * c_hips, 0.0)
+    (c_lean, s_lean) = (cos(lean), sin(lean))
+  func leaned(axis: Vector): Vector =
+    ## Lean level axis over with spine.
+    let share = dot(axis, way)
+    axis + way * (share * (c_lean - 1.0)) - (0.0, 0.0, share * s_lean)
+  result.right = result.right.leaned
+  result.fore = result.fore.leaned
+  result.up = way * s_lean + (0.0, 0.0, c_lean)
+
+
+func toRoom*(frame: Frame, own: Vector, size = 1.0): Vector =
+  ## Read place on chest in room, from own body's terms for `HUMAN` size.
+  frame.root + (frame.right * own.x + frame.fore * own.y + frame.up * (own.z - HEIGHT_BEND)) * size
+
+
+func toOwn*(frame: Frame, at: Vector, size = 1.0): Vector =
+  ## Read place in room in own body's terms for `HUMAN` size: inverse of `toRoom`.
+  let v = (at - frame.root) * (1.0 / size)
+  (dot(v, frame.right), dot(v, frame.fore), dot(v, frame.up) + HEIGHT_BEND)
 
 func dancer*(arm: Arm): Dancer = Dancer(ord(arm) div 2)
   ## Name dancer whose arm it is.
@@ -241,8 +294,17 @@ func heading*(turned: array[Dancer, float], who: Dancer): float =
   ## Read which way hips of dancer face, anticlockwise from y.
   if who == Dancer.Lead: turned[who] else: PI + turned[who]
 
-func heading*(figure: Figure, who: Dancer): float = figure.turned.heading(who)
-  ## Read which way hips of dancer face, as couple were last placed.
+func foot*(pose: Pose, who: Dancer): Vector =
+  ## Read floor under hips of dancer: lead stands at origin.
+  let share = float(ord(who))
+  (pose[ASIDE] * share, pose[APART] * share, 0.0)
+
+
+func chest*(
+  pose: Pose; who: Dancer; turned: array[Dancer, float]; stoops: Stoops; size: float
+): Frame =
+  ## Find axes of chest of dancer in pose.
+  initFrame(turned.heading(who), pose[who.waist], size, stoops[who], pose.foot(who))
 
 
 func hold*(figure: Figure): Hold = figure.contact.hold
@@ -267,8 +329,9 @@ func isKept(a, z: Capsule): Option[float] =
   ## Say how far apart two capsules stay, or none where they may meet or cannot.
   ##   Parts next to each other on one body overlap at their joint, so they are left out.
   if a.arm.isNone and z.arm.isNone:
-    let is_wide = a.part == z.part and a.part in {Part.Torso, Part.Hips}
-    return if a.dancer != z.dancer and is_wide: some(GAP_TRUNK) else: none(float)
+    const bulky = {Part.Torso, Part.Hips, Part.Head, Part.Face}
+    if a.dancer == z.dancer or a.part notin bulky or z.part notin bulky: return none(float)
+    return some(if a.part == z.part and a.part in {Part.Torso, Part.Hips}: GAP_TRUNK else: GAP_SKIN)
   if a.arm.isSome and z.arm.isSome:
     if a.arm == z.arm:
       let is_far = {a.part, z.part} == {Part.Upper, Part.Hand}
@@ -314,7 +377,7 @@ func initSpot(site: Site; arm: Arm; stature: array[Dancer, float]): Spot =
     dancer: partner,
     own: site.at * stature[partner] +
       site.away * (RADIUS_HAND * stature[arm.dancer] + 1.5 * GAP_SKIN),
-    is_chest: true,
+    anchor: Anchor.Chest,
   )
 
 
@@ -372,14 +435,14 @@ func initFigure*(contact: Contact, stature: array[Dancer, float] = [1.0, 1.0]): 
   for who in Dancer:
     for i, trunk in TRUNK:
       let base = SPOTS_TRUNK + 2 * (TRUNK.len * ord(who) + i)
-      for k, own in [trunk.a, trunk.z]:
+      for k, (own, anchor) in [(trunk.a, trunk.on_a), (trunk.z, trunk.on_z)]:
         result.spots[base+k] = Spot(
           first: NONE,
           second: NONE,
           share_place: float(ord(who)),
           dancer: who,
           own: own * stature[who],
-          is_chest: trunk.is_chest,
+          anchor: anchor,
         )
       result.capsules[LINKS+TRUNK.len*ord(who)+i] = Capsule(
         a: base,
@@ -415,34 +478,48 @@ func initFigure*(hold: Hold): Figure = initFigure(Contact(hold: hold))
   ## Build couple of `HUMAN` size in one hold, with every other hand free.
 
 
-func place*(figure: var Figure, turned: array[Dancer, float], pose: Pose) =
+func place*(figure: var Figure; turned: array[Dancer, float]; stoops: Stoops; pose: Pose) =
   ## Put every spot where pose has it, with its slope by waist, and ball round each capsule.
-  ##   Turn of each dancer is asked each time, so no spot can stand by turn of another moment.
+  ##   Turn and stoop of each dancer are asked each time, so no spot stands by those of other moment.
   ##   Hot path: runs once for each weighing of pose.
-  ##     Its work is constant, 56 spots and 32 capsules, and it allocates nothing.
-  figure.turned = turned
-  var axes: array[Dancer, tuple[hips, chest: tuple[c, s: float]]]
+  ##     Its work is constant, 60 spots and 32 capsules, and it allocates nothing.
+  var hips: array[Dancer, tuple[root, right, fore: Vector]]
   for who in Dancer:
     let
-      hips = figure.heading(who)
-      chest = hips + pose[who.waist]
-    axes[who] = ((cos(hips), sin(hips)), (cos(chest), sin(chest)))
+      (size, stoop) = (figure.stature[who], stoops[who])
+      heading = turned.heading(who)
+      (c, s) = (cos(heading), sin(heading))
+    figure.chests[who] = pose.chest(who, turned, stoops, size)
+    hips[who] = (pose.foot(who) - (0.0, 0.0, stoop.down), (c, s, 0.0), (-s, c, 0.0))
 
-  template put(spot: var Spot; aside, ahead: float) =
-    ## Put spot that is part of trunk, whose middle stands there.
-    let
-      (c, s) = if spot.is_chest: axes[spot.dancer].chest else: axes[spot.dancer].hips
-      (right, fore) = (spot.own.x, spot.own.y)
-    spot.at = (aside + right * c - fore * s, ahead + right * s + fore * c, spot.own.z)
-    if spot.is_chest: spot.turning = (-right * s - fore * c, right * c - fore * s, 0.0)
+  template put(spot: var Spot) =
+    ## Put spot that is part of trunk.
+    let own = spot.own
+    if spot.anchor == Anchor.Chest:
+      let chest = figure.chests[spot.dancer]
+      spot.at = chest.root + chest.right * own.x + chest.fore * own.y +
+        chest.up * (own.z - HEIGHT_BEND * figure.stature[spot.dancer])
+      spot.turning = chest.fore * own.x - chest.right * own.y
+    else:
+      let on = hips[spot.dancer]
+      spot.at = on.root + on.right * own.x + on.fore * own.y + (0.0, 0.0, own.z)
 
   for who in Dancer:
     let
-      share = float(ord(who))
       size = figure.stature[who]
-      (x, y) = (pose[ASIDE] * share, pose[APART] * share)
-      (cos_chest, sin_chest) = axes[who].chest
-    for i in 0..<2 * TRUNK.len: figure.spots[SPOTS_TRUNK+2*TRUNK.len*ord(who)+i].put(x, y)
+      chest = figure.chests[who]
+      down = stoops[who].down
+    for i in 0..<2 * TRUNK.len:
+      template spot: untyped = figure.spots[SPOTS_TRUNK+2*TRUNK.len*ord(who)+i]
+        ## Alias spot of trunk.
+      spot.put
+      if spot.anchor != Anchor.Knee or down <= 0.0: continue
+
+      # Send knee ahead as hips come down: both links of leg lean alike.
+      let
+        upright = clamp(1.0 - down / (LEG * size), 0.0, 1.0)
+        ahead = sqrt(1.0 - upright * upright) * 0.5 * LEG * size
+      spot.at = spot.at + hips[who].fore * ahead + (0.0, 0.0, down - spot.own.z * (1.0 - upright))
 
     # Put arms: shoulder rides with its elbow by fixed share.
     for side in Side:
@@ -452,24 +529,17 @@ func place*(figure: var Figure, turned: array[Dancer, float], pose: Pose) =
         out_side = OUT_SHOULDER * size * arm.hand
         rest = 1.0 - SHARE_GIRDLE
         (elbow, wrist) = (pose.point(arm.elbow), pose.point(arm.wrist))
-      figure.spots[base].at = (
-        (x + out_side * cos_chest) * rest + elbow.x * SHARE_GIRDLE,
-        (y + out_side * sin_chest) * rest + elbow.y * SHARE_GIRDLE,
-        UP_SHOULDER * size * rest + (elbow.z + UPPER * size) * SHARE_GIRDLE,
-      )
-      figure.spots[base].turning = (-out_side * sin_chest * rest, out_side * cos_chest * rest, 0.0)
+      figure.spots[base].at =
+        chest.toRoom((OUT_SHOULDER * arm.hand, 0.0, UP_SHOULDER), size) * rest +
+          (elbow + chest.up * (UPPER * size)) * SHARE_GIRDLE
+      figure.spots[base].turning = chest.fore * (out_side * rest)
       figure.spots[base+1].at = elbow
       figure.spots[base+2].at = wrist
       template tip: untyped = figure.spots[ENDS+ord(arm)]
         ## Alias end of hand, since `let` of object copies it.
-      template landing: untyped = figure.spots[LANDINGS+ord(arm)]
-        ## Alias place hand is to land on.
-      if figure.contact.lands[arm].isSome:
-        let share = float(ord(landing.dancer))
-        landing.put(pose[ASIDE] * share, pose[APART] * share)
+      if figure.contact.lands[arm].isSome: figure.spots[LANDINGS+ord(arm)].put
       if tip.first == NONE:
-        let share = float(ord(tip.dancer))
-        tip.put(pose[ASIDE] * share, pose[APART] * share)
+        tip.put
         continue
       tip.at = pose.point(tip.first) * tip.share_first
       if tip.second != NONE: tip.at = tip.at + pose.point(tip.second) * tip.share_second
@@ -479,6 +549,11 @@ func place*(figure: var Figure, turned: array[Dancer, float], pose: Pose) =
     let (a, z) = (figure.spots[capsule.a].at, figure.spots[capsule.z].at)
     capsule.middle = (a + z) * 0.5
     capsule.reach = 0.5 * distance(a, z) + max(capsule.radius_a, capsule.radius_z)
+
+
+func place*(figure: var Figure, turned: array[Dancer, float], pose: Pose) =
+  ## Put couple who stand upright.
+  figure.place(turned, default(Stoops), pose)
 
 
 func between*(

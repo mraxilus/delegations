@@ -34,6 +34,7 @@ type  #  Define height of connection, what is asked, and guide solver follows.
 
   Guide* = object  ## Define heights each grip keeps to, and where lead carries it.
     turned*: array[Dancer, float]
+    stoops*: Stoops
     floor*, ceiling*: array[Side, float]
     seat*: array[Side, Vector]  ## Hold place grip is drawn to.
     pull*: array[Side, float]  ## Hold how firmly it is drawn there; nought where it is not.

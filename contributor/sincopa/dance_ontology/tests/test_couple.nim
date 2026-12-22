@@ -19,7 +19,7 @@ when compileOption("profiler"):
 
 import std/[math, options, random, strformat, unittest]
 
-import ../couple/[ask, braid, clear, dance, figure, limits, settle, social, turn]
+import ../couple/[ask, braid, clear, dance, figure, limits, settle, social, trace, turn]
 import ../couple/band {.all.}
 import ../couple/settle {.all.}
 import ../simulation/vector
@@ -58,6 +58,10 @@ const  #  List holds, and count samples with floor of each.
   ARMS_FLOOR = 3000  ## Set floor of arms slopes are read at: rest point where reading has none.
   STEP_DIFFERENCE = 1e-6
   SLOPE_GIVE = 1e-3  ## Bound how far slope may be from difference taken for it.
+  STOOPS_SAMPLED = 500
+  SLOPES_SAMPLED = 100
+  STEP_WAIST = 1e-4
+  STOOP_STEPS = 8  ## Bend by so many steps.
   STRETCHES_SAMPLED = 3000
   STRETCHES_FLOOR = 300  ## Set floor of stretches proved clear, and of stretches that meet.
   SAMPLES_STRETCH = 64  ## Look at so many places along each stretch.
@@ -215,11 +219,16 @@ func mirrored(hold: Hold): Hold =
     if hand.isSome: result[side] = some(Side(1 - ord(hand.get)))
 
 
-proc measured(figure: var Figure, turned: array[Dancer, float], pose: Pose): tuple[
-  length, gap: float
-] =
+func stoop(generator: var Rand): Stoop =
+  ## Pick stoop as far as dancers go.
+  Stoop(
+    ahead: generator.rand(-0.5..1.2), aside: generator.rand(-0.5..0.5),
+    down: generator.rand(0.0..0.3))
+
+
+proc measured(figure: var Figure, guide: Guide, pose: Pose): tuple[length, gap: float] =
   ## Measure worst miss of any link's length, and least gap, off points alone.
-  figure.place(turned, pose)
+  figure.place(guide.turned, guide.stoops, pose)
   result.gap = Inf
   for arm in Arm:
     let base = 3 * ord(arm)
@@ -287,7 +296,7 @@ suite "Internal: Couple standing still":
             stills = desk.stills(figure, ask, 1)
           checkpoint &"{name}, {who} by `{half}` half turns"
           require stills.len > 0
-          let (length, gap) = figure.measured(ask.turned, stills[0].pose)
+          let (length, gap) = figure.measured(ask.guide, stills[0].pose)
           check length < LENGTH_MISS
           check gap > 0.0
           check figure.crossings.signed == (if hold.isTwo: half else: 0)
@@ -321,6 +330,108 @@ suite "Internal: Couple standing still":
           desk.settle(figure_mirrored, ask_mirrored.guide, pose_mirrored, pose_mirrored)
         checkpoint &"{name}, `{half}` half turns: `{settled.cost}`, `{settled_mirrored.cost}`"
         check abs(settled.cost - settled_mirrored.cost) < 1e-6 * (1.0 + settled.cost)
+
+
+
+suite "Internal: Dancer who bends":
+  test "chest goes whole wherever it leans, and head goes where it is asked to":
+    var generator = initRand(3)
+    for _ in 0..<STOOPS_SAMPLED:
+      let
+        stoop = generator.stoop
+        size = generator.rand(0.9..1.1)
+        foot: Vector = (generator.rand(-1.0..1.0), generator.rand(-1.0..1.0), 0.0)
+        frame = initFrame(generator.rand(-PI..PI), generator.rand(-0.5..0.5), size, stoop, foot)
+        (a, z) = (generator.direction * 0.6, generator.direction * 0.6)
+      # Hold lengths, and way back into own terms.
+      check abs(distance(frame.toRoom(a, size), frame.toRoom(z, size)) -
+        size * distance(a, z)) < 1e-9
+      check distance(frame.toOwn(frame.toRoom(a, size), size), a) < 1e-9
+
+    # Hold each way by its sign: lead faces along y, and x is own right.
+    for (stoop, way) in [
+      (Stoop(ahead: 0.5), (0.0, 1.0, -1.0)), (Stoop(ahead: -0.5), (0.0, -1.0, -1.0)),
+      (Stoop(aside: 0.5), (1.0, 0.0, -1.0)), (Stoop(down: 0.1), (0.0, 0.0, -1.0)),
+    ]:
+      let
+        moved = initFrame(0.0, 0.0, 1.0, stoop, (0.0, 0.0, 0.0)).toRoom((0.0, 0.0, TOP_HEAD)) -
+          (0.0, 0.0, TOP_HEAD)
+      checkpoint &"`{stoop}` moves head by `{moved}`"
+      check abs(moved.x) < 1e-9 or moved.x * way[0] > 0.0
+      check abs(moved.y) < 1e-9 or moved.y * way[1] > 0.0
+      check moved.z * way[2] > 0.0
+      check (way[0] != 0.0) == (abs(moved.x) > 0.1)
+      check (way[1] != 0.0) == (abs(moved.y) > 0.1)
+
+
+  test "slope of each spot by waist is what it moves by, upright and bent":
+    var
+      generator = initRand(4)
+      desk: Desk
+      figure = initFigure([some(Side.Right), some(Side.Left)])
+    let
+      ask = initAsk([some(Side.Right), some(Side.Left)], Level.High)
+      pose = desk.stills(figure, ask, 1)[0].pose
+    for n in 0..<SLOPES_SAMPLED:
+      var stoops: Stoops
+      if n mod 2 == 1:
+        for who in Dancer: stoops[who] = generator.stoop
+      for who in Dancer:
+        var places: array[2, Places]
+        for k, step in [-STEP_WAIST, STEP_WAIST]:
+          var moved = pose
+          moved[who.waist] += step
+          figure.place(ask.turned, stoops, moved)
+          places[k] = figure.places
+        figure.place(ask.turned, stoops, pose)
+        for i, spot in figure.spots:
+          if spot.dancer != who: continue
+          let change = (places[1][i] - places[0][i]) * (0.5 / STEP_WAIST)
+          checkpoint &"sample `{n}`, spot `{i}`: slope `{spot.turning}`, change `{change}`"
+          check distance(change, spot.turning) < 1e-6
+
+
+  test "couple who bend keep hold, lengths and room":
+    var desk: Desk
+    for (name, hold) in HOLDS:
+      for who in Dancer:
+        for stoop in [
+          Stoop(ahead: degToRad(45.0), down: 0.10), Stoop(ahead: degToRad(-20.0), down: 0.05),
+          Stoop(aside: degToRad(25.0)), Stoop(down: 0.20),
+        ]:
+          var
+            figure = initFigure(hold)
+            guide = hold.initAsk(Level.High).guide
+            pose = desk.stills(figure, hold.initAsk(Level.High), 1)[0].pose
+            settled: Settled
+          # Leave height of hands open, as dance does, and bend by little at time.
+          for link in Side: (guide.floor[link], guide.ceiling[link]) = (0.3, 2.2)
+          guide.apart = 0.75
+          for k in 1..STOOP_STEPS:
+            var next = guide
+            let share = float(k) / STOOP_STEPS
+            next.stoops[who] = Stoop(
+              ahead: stoop.ahead * share, aside: stoop.aside * share, down: stoop.down * share)
+            pose = pose.carried(guide, next)
+            settled = desk.settle(figure, next, pose, pose)
+            (guide, pose) = (next, settled.pose)
+          checkpoint &"{name}, `{who}` bends `{stoop}`: `{desk.miss}`"
+          check settled.is_standing
+          let (length, gap) = figure.measured(guide, pose)
+          check length < LENGTH_MISS
+          check gap > 0.0
+
+          # Read shoulders in terms of chest that leans, where their ends are measured.
+          for arm in Arm:
+            let
+              frame = pose.chest(arm.dancer, guide.turned, guide.stoops, 1.0)
+              shoulder = frame.toOwn(figure.spots[3*ord(arm)].at)
+              (elbow, wrist) = (frame.toOwn(figure.elbow(arm)), frame.toOwn(figure.wrist(arm)))
+            var (upper, fore) = (elbow - shoulder, wrist - elbow)
+            upper.x *= arm.hand
+            fore.x *= arm.hand
+            check reach(upper.unit.get).past < 0.0
+            check rollPast(upper.unit.get, fore.unit.get, 0.0).past <= 0.0
 
 
 
@@ -424,7 +535,7 @@ suite "Internal: Couple in motion":
         check route.weighed < WEIGHED_MOST * halves
         var figure = initFigure(hold)
         for i in countup(0, route.poses.high, 10):
-          let (length, gap) = figure.measured(route.guides[i].turned, route.poses[i])
+          let (length, gap) = figure.measured(route.guides[i], route.poses[i])
           check length < LENGTH_MISS
           check gap > 0.0
         if not hold.isTwo: continue
@@ -461,7 +572,7 @@ suite "Internal: Dance":
     check dance.strained.len == 0
     for i in 0..<dance.poses.len:
       var figure = dance.figure(i)
-      let (length, gap) = figure.measured(dance.guides[i].turned, dance.poses[i])
+      let (length, gap) = figure.measured(dance.guides[i], dance.poses[i])
       checkpoint &"moment `{i}`: length `{length}`, gap `{gap}`"
       check length < LENGTH_MISS
       check gap > 0.0
@@ -474,7 +585,7 @@ suite "Internal: Dance":
       var figure = dance.figure(i)
       if figure.contact.rests[Arm.LeadLeft].isNone: continue
       inc count
-      figure.place(dance.guides[i].turned, dance.poses[i])
+      figure.place(dance.guides[i].turned, dance.guides[i].stoops, dance.poses[i])
       let
         hand = figure.tip(Arm.LeadLeft).at
         reach = distance(figure.wrist(Arm.LeadLeft), hand)
@@ -510,7 +621,7 @@ suite "Internal: Dance":
     check dance.gap > 0.0
     for i in 0..<dance.poses.len:
       var figure = dance.figure(i)
-      let (length, gap) = figure.measured(dance.guides[i].turned, dance.poses[i])
+      let (length, gap) = figure.measured(dance.guides[i], dance.poses[i])
       checkpoint &"moment `{i}`: length `{length}`, gap `{gap}`"
       check length < LENGTH_MISS
       check gap > 0.0
@@ -585,21 +696,16 @@ suite "Internal: Dance":
     let dance = initScoreSocial().play.bettered
     for (time, arm, who, look) in SEENS:
       let i = int(round((time - TIME_FROM) * dance.score.rate))
-      var figure = dance.figure(i)
-      figure.place(dance.guides[i].turned, dance.poses[i])
       let
-        (share, size) = (float(ord(who)), dance.score.stature[who])
-        spine: Vector = (dance.poses[i][ASIDE] * share, dance.poses[i][APART] * share, 0.0)
-        off = (figure.tip(arm).at - spine) * (1.0 / size)
-        heading = figure.heading(who)
-        ahead = off.y * cos(heading) - off.x * sin(heading)
-      checkpoint &"`{arm}` at `{time}` is `{ahead:.2f}` ahead of `{who}`, and `{off.z:.2f}` up"
+        figure = dance.placed(i)
+        own = figure.chests[who].toOwn(figure.tip(arm).at, dance.score.stature[who])
+      checkpoint &"`{arm}` at `{time}` is `{own.y:.2f}` ahead of `{who}`, and `{own.z:.2f}` up"
       check(
         case look
-        of Look.Before: ahead > 0.25
-        of Look.Behind: ahead < -0.08
-        of Look.Over: off.z > TOP_HEAD and hypot(off.x, off.y) < 0.25
-        of Look.Low: off.z < 0.8
+        of Look.Before: own.y > 0.25
+        of Look.Behind: own.y < -0.08
+        of Look.Over: own.z > TOP_HEAD and hypot(own.x, own.y) < 0.25
+        of Look.Low: own.z < 0.8
       )
 
     # What was read stays within slack of its frame, however often stretch was played again.

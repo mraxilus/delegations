@@ -62,10 +62,10 @@ func figure*(dance: Dance, i: int): Figure = dance.figures[dance.worn[i]]
   ## Read couple in contact they are in at one moment.
 
 
-func placed(dance: Dance, i: int): Figure =
+func placed*(dance: Dance, i: int): Figure =
   ## Place couple as they stand at one moment.
   result = dance.figure(i)
-  result.place(dance.guides[i].turned, dance.poses[i])
+  result.place(dance.guides[i].turned, dance.guides[i].stoops, dance.poses[i])
 
 
 func gap*(dance: Dance): float = min(dance.gaps)

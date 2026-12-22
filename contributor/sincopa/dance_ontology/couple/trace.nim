@@ -57,19 +57,15 @@ func carried*(pose: Pose; guide_from, guide_to: Guide): Pose =
   result = pose
   let (ahead, aside) =
     if guide_to.is_placed: (guide_to.apart, guide_to.aside) else: (pose[APART], pose[ASIDE])
-  for who in Dancer:
-    let
-      turn = guide_to.turned[who] - guide_from.turned[who]
-      (c, s) = (cos(turn), sin(turn))
-      share = float(ord(who))
-      origin: Vector = (pose[ASIDE] * share, pose[APART] * share, 0.0)
-      place: Vector = (aside * share, ahead * share, 0.0)
-    for side in Side:
-      for at in [arm(who, side).elbow, arm(who, side).wrist]:
-        let v = pose.point(at) - origin
-        result.setPoint(at, (v.x * c - v.y * s, v.x * s + v.y * c, v.z) + place)
   result[APART] = ahead
   result[ASIDE] = aside
+  for who in Dancer:
+    let
+      before = pose.chest(who, guide_from.turned, guide_from.stoops, 1.0)
+      after = result.chest(who, guide_to.turned, guide_to.stoops, 1.0)
+    for side in Side:
+      for at in [arm(who, side).elbow, arm(who, side).wrist]:
+        result.setPoint(at, after.toRoom(before.toOwn(pose.point(at))))
 
 
 func stride*(a, z: Pose): float =
@@ -100,19 +96,19 @@ iterator sides(pose: Pose, figure: Figure, guide: Guide): Pose =
   for link in Side:
     if figure.hold[link].isNone: continue
     for who in Dancer:
-      let share = float(ord(who))
+      let head = pose.chest(who, guide.turned, guide.stoops, 1.0).toRoom((0.0, 0.0, TOP_HEAD))
       for quarter in 0..3:
         let
           angle = PI * 0.25 + PI * 0.5 * float(quarter)
           grip: Vector = (
-            pose[ASIDE] * share + AROUND * cos(angle),
-            pose[APART] * share + AROUND * sin(angle),
+            head.x + AROUND * cos(angle),
+            head.y + AROUND * sin(angle),
             max(pose[link.grip+2], guide.seat[link].z),
           )
         var tried = pose
         tried.setPoint(link.grip, grip)
         for arm in [arm(Dancer.Lead, link), arm(Dancer.Follow, figure.hold[link].get)]:
-          tried.reachTo(arm, grip, guide.turned)
+          tried.reachTo(arm, grip, guide.turned, guide.stoops)
         yield tried
 
 
@@ -182,7 +178,7 @@ proc trace*(
         if is_held: Settled(pose: tried.pose, is_standing: true)
         else:
           desk.settle(figure, moments[i].guide, tried.pose, tried.pose, KEEPING, tried.steps)
-      figure.place(moments[i].guide.turned, settled.pose)
+      figure.place(moments[i].guide.turned, moments[i].guide.stoops, settled.pose)
       var way = Way(
         pose: settled.pose, places: figure.places, cost: settled.uneasy, total: Inf)
       if i == 0: way.total = way.cost

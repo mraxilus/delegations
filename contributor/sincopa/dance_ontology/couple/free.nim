@@ -69,33 +69,33 @@ const PLACES = layMap()  ## Hold map, once for every arm.
 
 func body(
   pose: Pose, arm: Arm, guide: Guide, size: float
-): tuple[shoulder, right, fore: Vector] =
+): tuple[shoulder, right, fore, up: Vector] =
   ## Read where chest holds shoulder of arm, before elbow lifts it, and which way chest faces.
   ##   `right` is out to side of this arm, so both arms read alike.
-  let
-    who = arm.dancer
-    share = float(ord(who))
-    heading = guide.turned.heading(who) + pose[who.waist]
-    right: Vector = (cos(heading), sin(heading), 0.0)
-    middle: Vector = (pose[ASIDE] * share, pose[APART] * share, UP_SHOULDER * size)
-  (middle + right * (OUT_SHOULDER * size * arm.hand), right * arm.hand, (-right.y, right.x, 0.0))
+  let chest = pose.chest(arm.dancer, guide.turned, guide.stoops, size)
+  (
+    chest.toRoom((OUT_SHOULDER * arm.hand, 0.0, UP_SHOULDER), size),
+    chest.right * arm.hand,
+    chest.fore,
+    chest.up,
+  )
 
 
 func carry(pose: Pose, arm: Arm, guide: Guide, size: float): Carry =
   ## Read where arm is, from its shoulder.
-  let (shoulder, right, fore) = pose.body(arm, guide, size)
+  let (shoulder, right, fore, up) = pose.body(arm, guide, size)
   func read(at: Vector): Vector =
     ## Read one point out, ahead and up, for `HUMAN` size.
     let v = (at - shoulder) * (1.0 / size)
-    (dot(v, right), dot(v, fore), v.z)
+    (dot(v, right), dot(v, fore), dot(v, up))
   (read(pose.point(arm.elbow)), read(pose.point(arm.wrist)))
 
 
 func put(pose: var Pose; arm: Arm; carry: Carry; guide: Guide; size: float) =
   ## Put arm somewhere from its shoulder.
-  let (shoulder, right, fore) = pose.body(arm, guide, size)
+  let (shoulder, right, fore, up) = pose.body(arm, guide, size)
   for (at, v) in [(arm.elbow, carry.elbow), (arm.wrist, carry.wrist)]:
-    pose.setPoint(at, shoulder + (right * v.x + fore * v.y + (0.0, 0.0, v.z)) * size)
+    pose.setPoint(at, shoulder + (right * v.x + fore * v.y + up * v.z) * size)
 
 
 func only(figure: Figure, arm: Arm, later: set[Arm]): Figure =
@@ -184,7 +184,7 @@ proc route*(
     result = watched[moments[i].worn]
     var pose = easy[i]
     pose.put(arm, carry, moments[i].guide, size)
-    result.place(moments[i].guide.turned, pose)
+    result.place(moments[i].guide.turned, moments[i].guide.stoops, pose)
 
   proc isFree(i: int): bool = figures[moments[i].worn].contact.isFree(arm)
     ## Say whether arm is free at one moment.

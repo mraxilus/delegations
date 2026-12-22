@@ -13,7 +13,7 @@
 ##   Pose that breaks nothing is `is_standing`, and no other pose leaves this folder.
 ##
 ##   Hot path: `weigh` runs once for each step.
-##     Constant: 56 spots, 300 pairs passed over by ball, four arms.
+##     Constant: 60 spots, 320 pairs passed over by ball, four arms.
 ##     Linear: 90 products for each pair that is near.
 ##     Then one factoring of 34 by 34, which skips what does not touch.
 ##     Allocates nothing.
@@ -158,10 +158,8 @@ func weighArm(
   figure: Figure;
   guide: Guide;
   arm: Arm;
-  right, fore: Vector;
 ) =
   ## Weigh one arm: its lengths, its joints against their ends, and how it hangs or holds.
-  ##   `right` and `fore` are those of chest it hangs on.
   template shoulder: untyped = figure.spots[figure.capsules[3*ord(arm)].a]
     ## Alias shoulder, since `let` of object copies it.
   template elbow: untyped = figure.spots[figure.capsules[3*ord(arm)].z]
@@ -199,6 +197,8 @@ func weighArm(
     equations.press(row, miss, firm)
 
   let
+    (right, fore, up) = (
+      figure.chests[arm.dancer].right, figure.chests[arm.dancer].fore, figure.chests[arm.dancer].up)
     hand = arm.hand
     size = figure.stature[arm.dancer]
     links = (first: UPPER * size, second: FORE * size)
@@ -206,12 +206,12 @@ func weighArm(
     forearm = (wrist.at - elbow.at) * (1.0 / links.second)
     bend = dot(upper, forearm)
 
-  func toChest(v: Vector): Vector = (dot(v, right) * hand, dot(v, fore), v.z)
+  func toChest(v: Vector): Vector = (dot(v, right) * hand, dot(v, fore), dot(v, up))
     ## Read direction in chest's terms, left arm in mirror.
 
   func toRoom(v: Vector): Vector =
     ## Read direction in chest's terms back into room.
-    right * (v.x * hand) + fore * v.y + (0.0, 0.0, v.z)
+    right * (v.x * hand) + fore * v.y + up * v.z
 
   # Hold links to their lengths, and elbow short of its end.
   equations.pressLength(shoulder, elbow, links.first, FIRM)
@@ -256,7 +256,7 @@ func weighArm(
     for k in 0..1:
       let
         place = (if k == 0: guide.carry[arm].elbow else: guide.carry[arm].wrist) * size
-        want = right * (place.x * hand) + fore * place.y + (0.0, 0.0, place.z)
+        want = right * (place.x * hand) + fore * place.y + up * place.z
         turning = fore * (place.x * hand) - right * place.y
         miss = (if k == 0: elbow.at else: wrist.at) - shoulder.at - want
       for axis in 0..2:
@@ -301,19 +301,17 @@ func weigh(
   for value in equations.slope.mitems: value = 0.0
   equations.cost = 0.0
   equations.broken = 0.0
-  figure.place(guide.turned, pose)
+  figure.place(guide.turned, guide.stoops, pose)
 
   # Weigh each dancer's arms, and keep their elbows in order across their own chest.
   for who in Dancer:
     let
-      chest = figure.heading(who) + pose[who.waist]
-      right: Vector = (cos(chest), sin(chest), 0.0)
-      fore: Vector = (-right.y, right.x, 0.0)
+      (right, fore) = (figure.chests[who].right, figure.chests[who].fore)
       (left_arm, right_arm) = (arm(who, Side.Left), arm(who, Side.Right))
       apart = pose.point(right_arm.elbow) - pose.point(left_arm.elbow)
       order = dot(apart, right) - ORDER_ELBOWS
-    equations.weighArm(figure, guide, left_arm, right, fore)
-    equations.weighArm(figure, guide, right_arm, right, fore)
+    equations.weighArm(figure, guide, left_arm)
+    equations.weighArm(figure, guide, right_arm)
     if order < 0.0:
       var row: Row
       row.add(figure.spots[figure.capsules[3*ord(right_arm)].z], right)
