@@ -62,6 +62,13 @@ const  #  TODO: Document.
     "⊡", "■", "□", "★", "☆", "⟇", "⟑", "⩓", "⩔",
   ]
     ## List Unicode glyphs operator is built from (`unicodeOprLen`), set of 2.4.0, 2.4.2 and 2.4.4.
+
+  #  Gather byte that opens each glyph.
+  OPENINGS_GLYPH = block:
+    var openings: set[char]
+    for glyph in GLYPHS_OPERATOR: openings.incl glyph[0]
+    openings
+
   NEGATION_AFTER = {' ', '\t', '\n', '\r', ',', ';', '(', '[', '{'}
     ## List characters before `-` that make `-<digit>` number (`UnaryMinusWhitelist`).
   KEYWORDS = [
@@ -87,6 +94,8 @@ const  #  TODO: Document.
 
 func glyphLength(source: string, at: int): int =
   ## Count bytes of operator glyph opening at offset; zero where none opens there.
+  ##   Hot path: scan of name asks it at each byte, so byte that opens no glyph ends it at once.
+  if at >= source.len or source[at] notin OPENINGS_GLYPH: return
   for glyph in GLYPHS_OPERATOR:
     if source.continuesWith(glyph, at): return glyph.len
 
