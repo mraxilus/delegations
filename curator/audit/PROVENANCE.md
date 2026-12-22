@@ -2463,7 +2463,8 @@ So rules propagation compiles no project, while every stamp is still checked.
 - Rejected: a scope on the static pass. The static pass costs about 54 s, against about 66 s
   warm for the suites of `curator/audit`, which a change to the checker selects (Figures). A
   scope saves a part of the 54 s, and costs a second code path and the whole-tree layout and
-  stamp guarantees.
+  stamp guarantees. The `edit` hook asks for one file, since it reports on one (Hooks on tool
+  calls).
 - Cost: a change to the checker can leave an unchanged project red until it next changes, and
   nothing compiles it sooner. To run that suite is the work of that project, as the rule intends.
 - Cost: `projectsTest` reads the path, and never the content. So a comment edit in `koch.nim`
@@ -3510,6 +3511,12 @@ that holds it. The events, each one a verb argument:
 - `edit` runs the static checks after a write inside the repository, and returns the findings
   of that file as context. It splits them by the branch of the checkout and the lines that the
   branch changed, as `koch check` does. So a held finding never stands under "fix before push".
+- `edit` asks the static pass for that file alone (`only` of `auditTree`). A check that reads one
+  file at a time then reads that file, and a check across files still reads the tree. The pass took
+  2.6 to 3.3 s so for three files, and 33.5 s for the whole tree. Those are wall times of a debug
+  build of Nim 2.4.4 over the tree at `8c433d3`, on the container of 2026-12-22 with 4 processors.
+  `suites/test_audit.nim` holds it to the findings of the whole pass, for each file of a tree that
+  breaks eleven rules.
 - `bash` refuses a commit or a push on `main` or outside the grammar, and a rewrite of pushed
   history. It holds a post made through `gh api` as `body` holds the post of a tool.
 - `body` refuses a post that lacks the role line, or breaks the three English counts. It also
