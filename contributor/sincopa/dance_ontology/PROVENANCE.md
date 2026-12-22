@@ -2969,6 +2969,69 @@ Write five things for each hand, and leave no moment out:
 - the place, and how it slides;
 - where it goes between two contacts.
 
+### Order of work, with a gate after each step
+
+The aim is a dance that needs no correction from the Architect. So nothing is shown to the Architect
+until each gate reads nought. Do not start a step before the gate above it reads nought.
+
+1. Find who is who, and pin both heads by hand, four times a second. **Gate:** on a sheet of every
+   frame, no box is on a bystander.
+2. Read the joints with a pose reader. **Gate:** each joint that the reader copied from the dancer
+   in front is marked as copied.
+3. Let blind readers mark the film, two for each slice. **Gate:** the two agree, or a close look at
+   the frames settles each difference.
+4. Settle the holds and the rests. **Gate:** no hand is unread for 0.35 s, no rest wanders, and no
+   hold ends out of sight.
+5. Fit both bodies, the camera, the holds and the marks at once. **Gate:** no seen joint is 60 px
+   off, no body leaps, and nothing meets, on a frame or between two.
+6. Play the dance in the engine. **Gate:** nothing is blocked, strained or hasty, and no seen joint
+   of the played dance is 60 px off.
+7. Look at the model over the film, at every fourth frame. **Gate:** you find no difference.
+8. Let fresh blind readers compare the film with the model. **Gate:** they find no difference.
+
+A blind reader gets the frames and the instructions, and never a score, a fit or your view. At step
+3, the readers give five things, 12 times a second or more:
+
+- the elbow and the wrist of each arm, and whether each is seen, blurred or hidden;
+- the facing of the hips, and each whole turn with its direction;
+- which hands are joined, from which frame and to which frame;
+- where each hidden arm is, who holds it, and what each free hand touches;
+- who stands in front, wherever the two dancers overlap.
+
+Where the engine cannot do what the film shows, change the engine. Never leave the passage out.
+
+A gate shows only what it measures. The marks go into the fit, so the gate of step 5 shows that the
+fit took them, and not that they are true. The second reader of step 3 is the check of the marks.
+
+### Faults, and the gate that catches each
+
+Each row is a fault that a first reading makes, with its cause. The last column names the step whose
+gate catches it.
+
+| Fault | Cause | Step |
+| --- | --- | --- |
+| A hidden arm is drawn in front. | The pose reader puts it in front. | 3 |
+| A hold ends as the hands go out of sight. | What is hidden is taken as absent. | 4 |
+| Two hands hold a turn, and one is read. | One pair hides behind the other. | 3 |
+| A turn is missing, or goes the wrong way. | The head is read for the hips. | 3 |
+| A fast turn is missing. | A true reading is rejected as too fast. | 3 |
+| A passage with a duck is missing. | The engine could not bend. | 6 |
+| The two change places, front to back. | No reader said who stands in front. | 3 |
+| A body leaps half a metre in one frame. | The fit left out a reading in silence. | 5 |
+| A limb passes through a body. | The check looked at frames, and not between them. | 5 |
+| A hand rests on a place that wanders. | The contact itself is wrong. | 4 |
+| Fifteen stretches are wrong. | The median error was read, and not the worst. | 5, 7 |
+| The played dance is 25 px off. | The fit alone was measured, at 3 px. | 6 |
+| The Architect finds the fault first. | The reader of the film also judged it. | 8 |
+
+Four rules follow from these rows:
+
+- **A hold goes on while it is hidden.** It ends only at a frame that shows the two hands apart.
+- **Never reject a reading because it is fast or odd.** The film decides, and not habit.
+- **Report the count over a limit and the worst case.** Never report the median alone.
+- **Start from marks and a fit, and never from a score written by hand.** To patch such a score
+  corrects one place at a time, and the next fault of the same kind stays.
+
 ### Rules that a law holds
 
 - **Read each hand at each frame, 24 in a second.** A hold can start and end between two quarter
@@ -3020,13 +3083,18 @@ The Architect corrects a reading by eye, from the page. Then:
    the fix.
 4. Correct the score.
 5. Look for the same mistake in the rest of the stretch.
-6. Where no law can hold the correction, add its rule to the list above.
+6. Name the gate of the order of work that missed it, and add the check there.
+7. Where no law can hold the correction, add its rule to the list above.
 
 ### Tools
 
 No repository holds the video, or the tools that cut its frames. They stand on the page "Salsa side
 by side", an artifact of the Architect. Its file `tools/README.txt` says what each tool does. Its
 file `tools/track.json` holds both dancers in each second frame of the 190 s.
+
+Its file `learn/PROCESS.txt` gives the commands of each step of the order of work. The folder
+`learn` also holds the raw readings, the marks, the fit and each tool. A later learner can train on
+them.
 
 ## Pages and build
 
