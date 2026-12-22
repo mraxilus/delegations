@@ -12,8 +12,10 @@
 ##   Module holds everything that knows service, so model of other kind replaces this file alone.
 ##   Caller gives name of each model and key, and nothing here holds or defaults either.
 ##     Name changes with each release of service, so it belongs to setting and not to code.
-##     Key reaches `curl` on its input, so no list of processes and no file shows it.
+##     Key reaches `curl` on its input, so no list of processes shows it.
+##       `curl` skips options that user keeps in file, since `verbose` there would show key.
 ##     Cost: caller finds key, as in variable of environment.
+##     Cost: option that machine needs, as proxy, comes from its environment and not from that file.
 ##   Request goes through `curl`, since Nim reaches HTTPS only through library of machine.
 ##     Cost: `curl` stands on machine, as `curator/audit` needs it too.
 ##   Reply that is no whole answer raises `IOError` with cause that service gives.
@@ -54,8 +56,8 @@ static:
 
 
 func quoted(value: string): string =
-  ## Quote value for file of options that `curl` reads.
-  "\"" & value.multiReplace(("\\", "\\\\"), ("\"", "\\\""), ("\n", "\\n"), ("\r", "\\r")) & "\""
+  ## Quote value of one line for file of options that `curl` reads.
+  "\"" & value.multiReplace(("\\", "\\\\"), ("\"", "\\\"")) & "\""
 
 
 proc toOptions(
@@ -87,10 +89,11 @@ proc toReply*(body: string): Reply =
   let reply =
     try: body.parseJson
     except ValueError: newJNull()
-  if reply{"type"}.getStr != "message" or reply{"stop_reason"}.getStr != "end_turn":
-    raise newException(IOError, "Service should give whole answer; got `" & body & "`.")
   for part in reply{"content"}.getElems:
     if part{"type"}.getStr == "text": result.text.add part{"text"}.getStr
+  let is_ended = reply{"type"}.getStr == "message" and reply{"stop_reason"}.getStr == "end_turn"
+  if not is_ended or result.text.len == 0:
+    raise newException(IOError, "Service should give whole answer; got `" & body & "`.")
   result.model = reply{"model"}.getStr
   result.count_tokens_read = reply{"usage", "input_tokens"}.getInt
   result.count_tokens_written = reply{"usage", "output_tokens"}.getInt
@@ -104,8 +107,16 @@ proc ask*(
   ##   Each of `models_next` takes over in turn where one before it refuses.
   ##   Question leaves machine, so ask only about text that may leave it.
   ##   Raise `IOError` where service cannot be reached or gives no whole answer.
+  ##   Raise `ValueError` where schema is no JSON, or where key or address holds control character.
+
+  # Keep each value on its line, as line break in key adds header; message leaves value out.
+  for value in [string(key), address]:
+    if value.anyIt(it in {'\0'..'\x1F', '\x7F'}):
+      raise newException(ValueError, "Key and address should hold no control character.")
+
+  # Send request; `--disable` works as first option alone.
   let (output, code) = execCmdEx(
-    "curl --silent --show-error --max-time " & $SECONDS_MOST & " --config -",
+    "curl --disable --silent --show-error --max-time " & $SECONDS_MOST & " --config -",
     input = toOptions(question, schema, model, key, models_next, address)
   )
   if code != 0:
