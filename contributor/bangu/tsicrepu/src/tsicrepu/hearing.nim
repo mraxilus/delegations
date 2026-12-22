@@ -207,7 +207,7 @@ func settle(judgeds: openArray[Judged]): seq[Judged] =
     let
       is_breath = judged.sound == Sound.Apostrophe and
           prev.sound in {Sound.K, Sound.P, Sound.T} and prev.is_clear
-      is_double = judged.sound == prev.sound and
+      is_double = result.len > 0 and judged.sound == prev.sound and
           judged.sound in SOUNDS_CONSONANT + {Sound.Apostrophe, Sound.Pause}
       closing = DIPHTHONGS_CLOSING.joined(prev.sound, judged.sound)
       is_idle = judged.is_glide and prev.sound in SOUNDS_NUCLEUS and closing == Sound.Pause
