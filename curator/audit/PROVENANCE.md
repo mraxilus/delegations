@@ -2309,6 +2309,16 @@ at the line that names the copy.
 - Verified by `suites/test_dependencies.nim`: a matching name, another name, a lock that stores no
   name, and a lock that will not parse.
 
+**The lock holds each commit that the nimble file requires.** A restore follows the lock alone. So a
+nimble file that names another commit tells its reader of code that no build reads.
+`checkCommitsLock` reports such a requirement at its line. A tag, a branch and a range name no
+commit, so they pass.
+
+- Cost: the check finds an item by its commit, and not by its name, since Atlas keys an item by a
+  name of its own. So two requirements whose commits stand swapped pass.
+- Verified by `suites/test_dependencies.nim`: a whole commit, a short one, another one, and a tag, a
+  branch and a range.
+
 **A package in a folder of its repository restores as any other package.** `curator/assayer`
 requires knoller so, by a name override in its `atlas.config`. Atlas clones the whole repository,
 and `checkCheckouts` finds the folder that the lock names. `atlas changed` then warns that the
@@ -4861,8 +4871,11 @@ The gate exists because matrix job names vary with the change, and can never be 
 required checks are `summarize`, `check-scope`, `check-commits` and `check-role` (CURATOR.md,
 "Repository settings the Architect applies"). Every job added to `check.yml` is named in the `needs`
 of the gate, or it is a required check by name. `check-scope` and `check-commits` take the second
-way. A job that is neither is a red check that cannot block a merge. That mistake is easy to make
-and impossible to see afterwards.
+way.
+
+A job that is neither is a red check that cannot block a merge, and nobody sees that mistake
+afterwards. So `checkGate` reports such a job. It also reports one that the gate waits for and whose
+verdict it never reads. `suites/test_workflows.nim` holds both.
 
 - Cost: a rename of a required check makes the Architect reconfigure branch protection in the
   same step. The names follow the verbs anyway, because a job named after its verb tells a
