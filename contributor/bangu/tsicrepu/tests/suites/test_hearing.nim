@@ -22,7 +22,7 @@ func shortened(heards: openArray[Heard]): seq[string] =
   for heard in heards:
     let letters =
       if not heard.is_clear: $MARK_UNCLEAR
-      elif heard.is_stressed: ($heard.sound).toUpperAscii
+      elif heard.is_stressed: toUpperAscii($heard.sound)
       else: $heard.sound
     if letters == "." and (result.len == 0 or result[^1] == "."): continue
     result.add letters
@@ -49,7 +49,7 @@ proc heardsFrom(letters: string): string =
   recording.frames.toHeards(recording.wave).shortened.join.toLowerAscii
 
 
-proc chancesSpoiled(height, height_noise: float, spoil: proc (recording: var Recording, at: int)):
+proc chancesSpoiled(height, height_noise: float; spoil: proc (recording: var Recording, at: int)):
     Chances =
   ## Record twenty syllables, one sound of which is unclear, spoil it, and give its chances.
   var
@@ -65,13 +65,16 @@ proc chancesSpoiled(height, height_noise: float, spoil: proc (recording: var Rec
       at = first + 2
       recording.frames[at].plain[Sound.E] = 0.55
       recording.frames[at].plain[Sound.I] = 0.4
-    else: recording.frames[first+2].plain[if i mod 2 == 0: Sound.A else: Sound.M] = 0.95
+    else:
+      let sound = if i mod 2 == 0: Sound.A else: Sound.M
+      recording.frames[first+2].plain[sound] = 0.95
   recording.record(FRAMES_PAUSE, 0, state)
   for sample in recording.wave.samples.mitems: sample += float32(height_noise * state.gauss())
   recording.spoil(at)
   let unclears = recording.frames.toHeards(recording.wave).filterIt(not it.is_clear)
   doAssert unclears.len == 1, "One sound should be unclear; got `" & $unclears.len & "`."
   unclears[0].chances
+
 
 
 suite "Chapter 3":
@@ -143,12 +146,13 @@ suite "Chapter 3":
     check "k æ t".heardsFrom == "k?t"  # 3.10: `æ` is no lojban sound.
 
 
+
 suite "Internal: Hearing":
   test "Sound under least chance is unclear, vowel or consonant as its chances say":
     for sound in SOUNDS_VOWEL + SOUNDS_CONSONANT:
       var recording = [heard(Sound.A), heard(Sound.Pause), heard(sound)].toRecording
       for shares in recording.frames.mitems:
-        if shares.plain[sound] > 0 and shares.plain[Sound.A] == 0 or sound == Sound.A:
+        if (shares.plain[sound] > 0 and shares.plain[Sound.A] == 0) or sound == Sound.A:
           shares.plain[sound] = shares.plain[sound] * (CHANCE_CLEAR - 0.05) / 0.95
       let last = recording.frames.toHeards(recording.wave)[^1]
       check not last.is_clear
@@ -161,26 +165,32 @@ suite "Internal: Hearing":
       var recording = Recording()
       recording.record(FRAMES_RANDOM, 0.1, state)
       for shares in recording.frames.mitems:
-        shares.silent = state.rand(1.0).float32
-        for _ in 1..3: shares.plain[state.sample({Sound.Apostrophe .. Sound.Y})] +=
-            state.rand(0.5).float32
-        shares.glide[state.sample([Sound.I, Sound.U])] += state.rand(0.5).float32
-        shares.foreign[state.rand(1) == 0] += state.rand(0.3).float32
+        shares.silent = float32(state.rand(1.0))
+        for _ in 1..3: shares.plain[state.sample({Sound.Apostrophe..Sound.Y})] +=
+            float32(state.rand(0.5))
+        shares.glide[state.sample([Sound.I, Sound.U])] += float32(state.rand(0.5))
+        shares.foreign[state.rand(1)==0] += float32(state.rand(0.3))
       let heards = recording.frames.toHeards(recording.wave)
       check heards.len > FRAMES_RANDOM div 10
       for i, heard in heards:
-        check heard.time_start.int <= heard.time_finish.int
-        if i > 0: check heards[i-1].time_finish.int <= heard.time_start.int
+        check int(heard.time_start) <= int(heard.time_finish)
+        if i > 0: check int(heards[i-1].time_finish) <= int(heard.time_start)
         if not heard.is_clear: check heard.chances.sum == 100
 
 
   test "Likeliest reason is what spoiled sound":
-    proc keep(recording: var Recording, at: int) = discard
-    proc estrange(recording: var Recording, at: int) =
+    func keep(recording: var Recording, at: int) = discard
+      ## Leave recording as spoken.
+
+    func estrange(recording: var Recording, at: int) =
+      ## Give sound at `at` chances of consonant that lojban lacks.
       recording.frames[at] = Shares(silent: 0.1, foreign: [false: 0.0, true: 0.9])
-    proc cut(recording: var Recording, at: int) =
+
+    func cut(recording: var Recording, at: int) =
+      ## Cut audio around `at` to digital silence, 125 ms long.
       let middle = at * SAMPLES_FRAME
       for i in middle - 1_000 .. middle + 1_000: recording.wave.samples[i] = 0
+
     for (reason, chances) in {
       Reason.Blend: chancesSpoiled(0.1, 0, keep),
       Reason.Cut: chancesSpoiled(0.1, 0.0001, cut),

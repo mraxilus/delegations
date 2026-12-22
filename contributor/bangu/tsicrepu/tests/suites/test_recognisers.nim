@@ -10,6 +10,7 @@ import std/[strutils, unittest]
 import ../../src/tsicrepu
 
 
+
 suite "Internal: Recogniser":
   test "File that is no ONNX Runtime is refused by its name":
     for (path, expected) in {

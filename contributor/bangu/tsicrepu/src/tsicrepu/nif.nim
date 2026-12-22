@@ -30,6 +30,7 @@ import ./leaves
 
 export HEADER
 
+
 const LUT_TAG_BY_KIND*: array[KindLeaf, string] = [
   KindLeaf.Syllable: "slaka",
   KindLeaf.Missing: "claxu",
@@ -44,7 +45,7 @@ func toNif*(leaf: Leaf): string =
   result = &"({LUT_TAG_BY_KIND[leaf.kind]} {leaf.start} {leaf.finish} \"{letters}\" " &
       &"{leaf.time_start} {leaf.time_finish}"
   if leaf.kind == KindLeaf.Missing:
-    let reasons = toSeq(Reason).filterIt(leaf.chances[it] > 0)
+    let reasons = Reason.toSeq.filterIt(leaf.chances[it] > 0)
     for reason in reasons.sortedByIt(-leaf.chances[it]):
       result.add &" ({reason} {leaf.chances[reason]})"
   result.add ")\n"

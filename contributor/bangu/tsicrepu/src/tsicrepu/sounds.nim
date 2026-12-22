@@ -75,10 +75,9 @@ type  #  Define sounds that text of lojban spells.
 
   Sounds* = set[Sound]  ## Define group of sounds that one rule treats alike.
 
-
 const  #  Group sounds by part each plays in syllable; names stay apart from letter sets of parser.
-  SOUNDS_VOWEL* = {Sound.A .. Sound.Y}  ## List six vowels, each of one letter (3.4).
-  SOUNDS_DIPHTHONG* = {Sound.Ai .. Sound.Uy}  ## List sixteen diphthongs, as 3.4 orders them.
+  SOUNDS_VOWEL* = {Sound.A..Sound.Y}  ## List six vowels, each of one letter (3.4).
+  SOUNDS_DIPHTHONG* = {Sound.Ai..Sound.Uy}  ## List sixteen diphthongs, as 3.4 orders them.
   SOUNDS_NUCLEUS* = SOUNDS_VOWEL + SOUNDS_DIPHTHONG
     ## List sounds that make syllable alone and carry stress (3.9).
-  SOUNDS_CONSONANT* = {Sound.B .. Sound.Z}  ## List seventeen consonants (3.6).
+  SOUNDS_CONSONANT* = {Sound.B..Sound.Z}  ## List seventeen consonants (3.6).

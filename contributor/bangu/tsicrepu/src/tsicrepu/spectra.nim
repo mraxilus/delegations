@@ -17,7 +17,7 @@ import std/math
 import ./waves
 
 
-const
+const  #  Fix form of filter bank, as recogniser learned from it.
   BANDS* = 80  ## Fix count of pitch bands.
   POINTS = 512  ## Fix points of transform, i.e. least power of two that holds `WINDOW`.
   PITCH_LOW = 20.0  ## Fix lowest pitch that any band hears, in Hz.
@@ -28,24 +28,22 @@ const
 static:
   doAssert POINTS >= WINDOW, "Transform should hold window; got `" & $POINTS & "` points."
 
-type
+type  #  Define values before and after filter bank.
   Spectrum* = object  ## Define logarithm of power in each band, step after step.
     values*: seq[float32]  ## Hold `BANDS` values of each step, one step after other.
 
   Frame = array[POINTS, float]  ## Define values of one step, before or after transform.
 
-
 func steps*(spectrum: Spectrum): int = spectrum.values.len div BANDS
   ## Count steps of 10 ms.
 
-
-func toMel(pitch: float): float = 1127 * ln(1 + pitch / 700)
+func toMel(pitch: float): float {.compileTime.} = 1127 * ln(1 + pitch / 700)
   ## Convert pitch in Hz to mel, by which ear parts it.
 
 
 func constructNarrowing(): array[WINDOW, float] {.compileTime.} =
   ## Construct weight of each sample of window, which falls to nothing at both ends.
-  for i in 0..<WINDOW: result[i] = pow(0.5 - 0.5 * cos(2 * PI * i.float / (WINDOW - 1)), NARROWING)
+  for i in 0..<WINDOW: result[i] = pow(0.5 - 0.5 * cos(2 * PI * float(i) / (WINDOW - 1)), NARROWING)
 
 
 func constructBands(): array[BANDS, array[POINTS div 2, float]] {.compileTime.} =
@@ -54,9 +52,9 @@ func constructBands(): array[BANDS, array[POINTS div 2, float]] {.compileTime.} 
     (low, high) = (PITCH_LOW.toMel, PITCH_HIGH.toMel)
     width = (high - low) / (BANDS + 1)
   for band in 0..<BANDS:
-    let left = low + band.float * width
+    let left = low + float(band) * width
     for point in 0 ..< POINTS div 2:
-      let distance = (toMel(point.float * RATE / POINTS) - left) / width
+      let distance = (toMel(float(point) * RATE / POINTS) - left) / width
       if distance > 0 and distance < 2:
         result[band][point] = if distance <= 1: distance else: 2 - distance
 
@@ -85,7 +83,7 @@ func transform*(real, imaginary: var Frame) =
     for start in countup(0, POINTS - 1, length):
       for k in 0 ..< length div 2:
         let
-          angle = -2 * PI * k.float / length.float
+          angle = -2 * PI * float(k) / float(length)
           (a, b) = (start + k, start + k + length div 2)
           turned_real = real[b] * cos(angle) - imaginary[b] * sin(angle)
           turned_imaginary = real[b] * sin(angle) + imaginary[b] * cos(angle)
@@ -107,13 +105,13 @@ func toSpectrum*(wave: Wave): Spectrum =
     for i in 0..<WINDOW:
       var at = step * STEP + STEP div 2 - WINDOW div 2 + i
       while at < 0 or at > last: at = if at < 0: -at - 1 else: 2 * last + 1 - at
-      real[i] = wave.samples[at].float
+      real[i] = float(wave.samples[at])
 
     # Remove mean, lift high pitch and narrow ends, from last sample to first.
     var mean = 0.0
     for i in 0..<WINDOW: mean += real[i] / WINDOW
     for i in countdown(WINDOW - 1, 0):
-      real[i] = (real[i] - mean - LIFT.float * (real[max(0, i-1)] - mean)) * WEIGHTS_WINDOW[i]
+      real[i] = (real[i] - mean - float(LIFT) * (real[max(0, i-1)] - mean)) * WEIGHTS_WINDOW[i]
 
     # Sum power of each band.
     transform(real, imaginary)
@@ -121,5 +119,5 @@ func toSpectrum*(wave: Wave): Spectrum =
       var power = 0.0
       for point in 0 ..< POINTS div 2:
         if WEIGHTS_BAND[band][point] > 0:
-          power += WEIGHTS_BAND[band][point] * (real[point] ^ 2 + imaginary[point] ^ 2)
-      result.values[step*BANDS+band] = ln(max(power, POWER_LEAST)).float32
+          power += WEIGHTS_BAND[band][point] * (real[point]^2 + imaginary[point]^2)
+      result.values[step*BANDS+band] = float32(ln(max(power, POWER_LEAST)))

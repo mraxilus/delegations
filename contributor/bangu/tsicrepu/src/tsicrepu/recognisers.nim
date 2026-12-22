@@ -21,7 +21,7 @@ import std/[dynlib, math, strutils]
 import ./[phones, spectra]
 
 
-const
+const  #  Fix numbers that library and model agree on.
   VERSION_TABLE = 32  ## Fix version of table asked for, i.e. that of release 1.32.
   SEVERITY_ERROR = 3  ## Fix least severity that library logs, since model warns of its own form.
   KIND_FLOAT = 1  ## Name kind of tensor of `float32`.
@@ -29,7 +29,7 @@ const
   STRIDE* = 2  ## Fix steps of spectrum that one frame of model covers, i.e. 20 ms.
   THREADS* = 2  ## Fix threads that model runs on, unless caller gives other count.
 
-type
+type  #  Define what crosses to library, and what holds it open.
   Slot = enum  ## Define place of each function in table of library.
     GetErrorMessage = 2
     CreateEnv = 3
@@ -94,7 +94,7 @@ proc confirm(table: Table, status: pointer) =
 
 
 proc initRecogniser*(
-  path_library, path_model, path_symbols: string, threads = THREADS
+  path_library, path_model, path_symbols: string; threads = THREADS
 ): Recogniser =
   ## Open library, model and list of its symbols; raise `OSError` where one is not as expected.
   ##   List holds one symbol to line, then its place in output.
@@ -123,12 +123,12 @@ proc initRecogniser*(
   table.confirm cast[proc (made: ptr pointer): pointer {.cdecl.}](
     table[CreateSessionOptions.ord])(addr result.options)
   table.confirm cast[proc (options: pointer, count: cint): pointer {.cdecl.}](
-    table[SetIntraOpNumThreads.ord])(result.options, threads.cint)
+    table[SetIntraOpNumThreads.ord])(result.options, cint(threads))
   table.confirm cast[proc (environment: pointer, path: cstring, options: pointer,
       made: ptr pointer): pointer {.cdecl.}](
     table[CreateSession.ord])(
-      result.environment, path_model.cstring, result.options, addr result.session)
-  table.confirm cast[proc (allocator, kind: cint, made: ptr pointer): pointer {.cdecl.}](
+      result.environment, cstring(path_model), result.options, addr result.session)
+  table.confirm cast[proc (allocator, kind: cint; made: ptr pointer): pointer {.cdecl.}](
     table[CreateCpuMemoryInfo.ord])(0, 0, addr result.memory)
 
 
@@ -137,7 +137,7 @@ proc hear*(recogniser: Recogniser, spectrum: Spectrum): seq[Shares] =
   let table = recogniser.table
   var
     values = spectrum.values
-    count = spectrum.steps.int64
+    count = int64(spectrum.steps)
     shape_values = [1'i64, count, BANDS]
     shape_count = [1'i64]
     tensors: array[4, pointer]  # Two inputs, then two outputs.
@@ -145,8 +145,8 @@ proc hear*(recogniser: Recogniser, spectrum: Spectrum): seq[Shares] =
   if count == 0: return
 
   # Hand both inputs to model without copy.
-  let create_tensor = cast[proc (memory, data: pointer, size: csize_t, shape: ptr int64,
-      dimensions: csize_t, kind: cint, made: ptr pointer): pointer {.cdecl.}](
+  let create_tensor = cast[proc (memory, data: pointer; size: csize_t; shape: ptr int64;
+      dimensions: csize_t; kind: cint; made: ptr pointer): pointer {.cdecl.}](
     table[CreateTensorWithDataAsOrtValue.ord])
   defer:
     for value in tensors:
@@ -159,11 +159,11 @@ proc hear*(recogniser: Recogniser, spectrum: Spectrum): seq[Shares] =
 
   # Run model, then read size of what it gave.
   let
-    names_input = ["x".cstring, "x_lens"]
-    names_output = ["log_probs".cstring, "log_probs_len"]
-  table.confirm cast[proc (session, options: pointer, names_input: ptr cstring,
-      inputs: ptr pointer, count_input: csize_t, names_output: ptr cstring,
-      count_output: csize_t, outputs: ptr pointer): pointer {.cdecl.}](
+    names_input = [cstring("x"), "x_lens"]
+    names_output = [cstring("log_probs"), "log_probs_len"]
+  table.confirm cast[proc (session, options: pointer; names_input: ptr cstring;
+      inputs: ptr pointer; count_input: csize_t; names_output: ptr cstring;
+      count_output: csize_t; outputs: ptr pointer): pointer {.cdecl.}](
     table[Run.ord])(recogniser.session, nil, addr names_input[0], addr tensors[0], 2,
       addr names_output[0], 2, addr tensors[2])
   var

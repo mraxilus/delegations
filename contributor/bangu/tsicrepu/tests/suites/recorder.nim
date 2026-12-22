@@ -21,7 +21,7 @@ const  #  Fix times and levels of recording.
   HEIGHT_NOISE = 0.0001  ## Fix height of noise under voice.
   PITCH = 1_000.0  ## Fix pitch of voice in Hz.
 
-type
+type  #  Define what recorder makes.
   Recording* = object  ## Define wave, and chances that recogniser gives for it.
     wave*: Wave
     frames*: seq[Shares]
@@ -44,7 +44,7 @@ proc record*(recording: var Recording, count: int, height: float, state: var Ran
     for _ in 1..SAMPLES_FRAME:
       let i = recording.wave.samples.len
       recording.wave.samples.add float32(
-        height * sin(2 * PI * PITCH * i.float / RATE) + HEIGHT_NOISE * state.gauss()
+        height * sin(2 * PI * PITCH * float(i) / RATE) + HEIGHT_NOISE * state.gauss()
       )
 
 

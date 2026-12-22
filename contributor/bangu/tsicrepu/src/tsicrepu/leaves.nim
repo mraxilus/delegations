@@ -90,7 +90,6 @@ func isNucleus(heard: Heard): bool =
   ## Tell whether sound makes syllable: vowel or diphthong, made out or not.
   if heard.is_clear: heard.sound in SOUNDS_NUCLEUS else: heard.as_nucleus
 
-
 func isApostrophe(heard: Heard): bool = heard.is_clear and heard.sound == Sound.Apostrophe
   ## Tell whether sound is clear apostrophe.
 
@@ -102,7 +101,9 @@ func countCoda(cluster: openArray[Heard]): int =
   ##   Triple is divided between first and second.
   ##   Longer cluster has no rule in 3.9, and stands in names alone.
   ##     Next syllable then takes longest tail whose every pair may open word.
+
   func isInitial(a, b: Heard): bool =
+    ## Tell whether pair may open word; unclear sound of pair rules nothing out.
     not a.is_clear or not b.is_clear or isPairInitial(($a.sound)[0], ($b.sound)[0])
 
   for i, heard in cluster:
@@ -131,7 +132,7 @@ func settle(collector: var Collector, count: int): Leaf =
     if heard.is_clear: result.letters.add $heard.sound
     else:
       result.letters.add MARK_UNCLEAR
-      for reason in Reason: weights[reason] += heard.chances[reason].float
+      for reason in Reason: weights[reason] += float(heard.chances[reason])
   if result.kind == KindLeaf.Missing: result.chances = weights.toChances
   if heards.anyIt(it.is_clear and it.is_stressed and it.sound in SOUNDS_NUCLEUS):
     result.letters = result.letters.toUpperAscii

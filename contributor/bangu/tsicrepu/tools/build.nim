@@ -58,7 +58,7 @@ proc findFiles(): seq[string] =
     return
   let (output, code) = execCmdEx(
     "nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) & " fetch-assets " &
-      FILES.quoteShellCommand
+    FILES.quoteShellCommand
   )
   if code != 0:
     stderr.writeLine "Store should serve each file; got exit `" & $code & "`: `" & output.strip &

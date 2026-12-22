@@ -23,44 +23,45 @@ func spell(number: uint64, count: int): string =
   for i in 0..<count: result.add char((number shr (8 * i)) and 0xFF)
 
 
-func spellSample(value: float, coding, bits: int): string =
+func spellSample(value: float; coding, bits: int): string =
   ## Spell one sample in coding of file.
   if coding == 3:
-    return if bits == 32: cast[uint32](value.float32).uint64.spell(4) else:
+    return if bits == 32: uint64(cast[uint32](float32(value))).spell(4) else:
       cast[uint64](value).spell(8)
   let whole = int64(round(value * float(1'i64 shl (bits - 1))))
   if bits == 8: uint64(whole + 128).spell(1) else: cast[uint64](whole).spell(bits div 8)
 
 
 func spellFile(
-  channels: openArray[seq[float]], coding, bits, rate: int, is_extensible = false
+  channels: openArray[seq[float]]; coding, bits, rate: int; is_extensible = false
 ): string =
   ## Spell WAV file that holds each channel, with chunk that no reader knows before its samples.
   let width = channels.len * bits div 8
   var
-    format = uint64(if is_extensible: 0xFFFE else: coding).spell(2) & channels.len.uint64.spell(2) &
-        rate.uint64.spell(4) & uint64(rate * width).spell(4) & width.uint64.spell(2) &
-        bits.uint64.spell(2)
+    format = uint64(if is_extensible: 0xFFFE else: coding).spell(2) &
+        uint64(channels.len).spell(2) & uint64(rate).spell(4) & uint64(rate * width).spell(4) &
+        uint64(width).spell(2) & uint64(bits).spell(2)
     samples = ""
-  if is_extensible: format.add 22'u64.spell(2) & 0'u64.spell(6) & coding.uint64.spell(2) &
+  if is_extensible: format.add 22'u64.spell(2) & 0'u64.spell(6) & uint64(coding).spell(2) &
       0'u64.spell(14)
   for i in 0..channels[0].high:
     for channel in channels: samples.add channel[i].spellSample(coding, bits)
-  let body = "WAVE" & "fmt " & format.len.uint64.spell(4) & format & "LIST" & 3'u64.spell(4) &
-      "abc\0" & "data" & samples.len.uint64.spell(4) & samples
-  "RIFF" & body.len.uint64.spell(4) & body
+  let body = "WAVE" & "fmt " & uint64(format.len).spell(4) & format & "LIST" & 3'u64.spell(4) &
+      "abc\0" & "data" & uint64(samples.len).spell(4) & samples
+  "RIFF" & uint64(body.len).spell(4) & body
 
 
-func tone(pitch: float, rate, count: int, amplitude = AMPLITUDE): seq[float] =
+func tone(pitch: float; rate, count: int; amplitude = AMPLITUDE): seq[float] =
   ## Make wave of one pitch at one rate.
-  for i in 0..<count: result.add amplitude * sin(2 * PI * pitch * i.float / rate.float)
+  for i in 0..<count: result.add amplitude * sin(2 * PI * pitch * float(i) / float(rate))
+
 
 
 suite "Internal: Waves":
   test "Each form of sample reads back, alone, twice and as extensible file":
     let samples = tone(440, RATE, 500) & @[-1.0, 0.0]
     for (coding, bits) in FORMS:
-      let grain = if coding == 1: pow(2.0, 1 - bits.float) else: 1e-7
+      let grain = if coding == 1: pow(2.0, 1 - float(bits)) else: 1e-7
       for channels in [@[samples], @[samples, samples]]:
         for is_extensible in [false, true]:
           let wave = channels.spellFile(coding, bits, RATE, is_extensible).toWave
@@ -95,7 +96,7 @@ suite "Internal: Waves":
 
   test "Level follows height of wave, and digital silence has least one":
     for height in [1.0, 0.1, 0.01]:
-      let levels = Wave(samples: tone(1_000, RATE, RATE, height).mapIt(it.float32)).levels
+      let levels = Wave(samples: tone(1_000, RATE, RATE, height).mapIt(float32(it))).levels
       check levels.len == 100
       for level in levels: check abs(level - (20 * log10(height) - 3.01)) < 0.1
     for level in Wave(samples: newSeq[float32](RATE)).levels: check level == LEVEL_LEAST
@@ -103,5 +104,6 @@ suite "Internal: Waves":
 
   test "Lifted wave loses hum and keeps high pitch":
     func level(pitch: float): float =
-      Wave(samples: tone(pitch, RATE, RATE).mapIt(it.float32)).lift.levels[50]
+      ## Read level of lifted tone, half second after it starts.
+      Wave(samples: tone(pitch, RATE, RATE).mapIt(float32(it))).lift.levels[50]
     check level(50) < level(3_000) - 25

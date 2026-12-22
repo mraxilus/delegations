@@ -30,7 +30,7 @@ import std/strutils
 import ./sounds
 
 
-type
+type  #  Define what symbols say, and chances over them.
   Role* {.pure.} = enum  ## Define what symbol is to lojban.
     Silent  ## Name symbol that is no sound of its own.
     Foreign  ## Name sound that lojban lacks.
@@ -48,7 +48,7 @@ type
     foreign*: array[bool, float32]  ## Hold chance of foreign vowel at `true`, of consonant else.
     silent*: float32
 
-const
+const  #  Give symbols of recogniser by what each is to lojban.
   SYMBOLS_PLAIN* = {
     Sound.Pause: "ʔ",
     Sound.Apostrophe: "h θ",
@@ -101,7 +101,6 @@ func add*(shares: var Shares, phone: Phone, share: float32) =
   of Role.Foreign: shares.foreign[phone.is_vowel] += share
   of Role.Glide: shares.glide[phone.sound] += share
   of Role.Plain: shares.plain[phone.sound] += share
-
 
 func share*(shares: Shares, sound: Sound): float32 = shares.plain[sound] + shares.glide[sound]
   ## Give chance of one sound, glide or not.

@@ -17,11 +17,12 @@ func spelled(heards: openArray[Heard]): seq[string] =
   for heard in heards:
     let letters =
       if not heard.is_clear: $MARK_UNCLEAR
-      elif heard.is_stressed and heard.sound in SOUNDS_NUCLEUS: ($heard.sound).toUpperAscii
+      elif heard.is_stressed and heard.sound in SOUNDS_NUCLEUS: toUpperAscii($heard.sound)
       else: $heard.sound
     if letters == "." and result.len > 0 and result[^1] == ".": continue
     result.add letters
   if result.len > 0 and result[^1] != ".": result.add "."
+
 
 
 suite "Chapter 3":
@@ -34,8 +35,8 @@ suite "Chapter 3":
     by_apostrophe[0] = heard(Sound.Pause)
     let by_comma = heard(Sound.Pause) & old_macdonald.mapIt(heard(it))
     check by_pause.toLeaves.toText == ".i.ai.i.ai.o."  # Example 3.1
-    check (by_comma & heard(Sound.N)).toLeaves.toText == ".i,ai,i,ai,on."  # Example 3.2
-    check (by_apostrophe & heard(Sound.N)).toLeaves.toText == ".i'ai'i'ai'on."  # Example 3.4
+    check toLeaves(by_comma & heard(Sound.N)).toText == ".i,ai,i,ai,on."  # Example 3.2
+    check toLeaves(by_apostrophe & heard(Sound.N)).toText == ".i'ai'i'ai'on."  # Example 3.4
 
 
   test "Section 3.5":
@@ -65,6 +66,7 @@ suite "Chapter 3":
       ("le re no bliprEnu", "le,re,no,bli,PRE,nu."),  # Example 9.15
     ]:
       check spoken.toHeards.toLeaves.toText == written  # 3.9
+
 
 
 suite "Internal: Leaves":
@@ -132,7 +134,7 @@ suite "Internal: Leaves":
       let chances = weights.toChances
       check chances.sum == 100
       for a in Reason:
-        check abs(chances[a].float - 100 * weights[a] / weights.sum) < 1
+        check abs(float(chances[a]) - 100 * weights[a] / weights.sum) < 1
         for b in Reason:
           if weights[a] < weights[b]: check chances[a] <= chances[b]
 

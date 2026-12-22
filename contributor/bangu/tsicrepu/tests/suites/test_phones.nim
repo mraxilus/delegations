@@ -24,6 +24,7 @@ func listed(symbols: openArray[(Sound, string)]): seq[string] =
   for (_, line) in symbols: result.add line.splitWhitespace
 
 
+
 suite "Chapter 3":
   test "Section 3.2":
     for (letter, symbols) in TABLE_LETTERS:
@@ -50,12 +51,13 @@ suite "Chapter 3":
     check "θ".toPhone.sound == Sound.Apostrophe  # 3.10
 
 
+
 suite "Internal: Phones":
   test "Each symbol stands in one list alone, and symbol of none is foreign consonant":
     let symbols = SYMBOLS_PLAIN.listed & SYMBOLS_GLIDE.listed & SYMBOLS_SILENT.splitWhitespace &
         SYMBOLS_VOWEL_FOREIGN.splitWhitespace
     check symbols.deduplicate.len == symbols.len
-    check SYMBOLS_PLAIN.mapIt(it[0]) == toSeq(Sound).filterIt(it notin SOUNDS_DIPHTHONG)
+    check SYMBOLS_PLAIN.mapIt(it[0]) == Sound.toSeq.filterIt(it notin SOUNDS_DIPHTHONG)
     for symbol in ["ð", "ǃ", "q", ""]:
       check symbol.toPhone.role == Role.Foreign and not symbol.toPhone.is_vowel
 

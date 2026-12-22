@@ -26,6 +26,7 @@ func waveFixed(): Wave =
   for i in 0..<1000: result.samples.add float32(((i * i * 7 + i * 13) mod 2001 - 1000) / 1000)
 
 
+
 suite "Internal: Spectra":
   test "Transform is sum that defines it":
     var
@@ -55,7 +56,7 @@ suite "Internal: Spectra":
     var bands: seq[int]
     for pitch in [200.0, 400.0, 800.0, 1_600.0, 3_200.0, 6_400.0]:
       let
-        samples = toSeq(0..<RATE).mapIt(float32(sin(2 * PI * pitch * it.float / RATE)))
+        samples = toSeq(0..<RATE).mapIt(float32(sin(2 * PI * pitch * float(it) / RATE)))
         spectrum = Wave(samples: samples).toSpectrum
       bands.add spectrum.values[50*BANDS..<51*BANDS].maxIndex
     for i in 1..bands.high: check bands[i] > bands[i-1]

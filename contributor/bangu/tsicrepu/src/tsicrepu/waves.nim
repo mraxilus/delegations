@@ -15,7 +15,7 @@ when compileOption("profiler"):
 import std/math
 
 
-type
+type  #  Define wave, and form of file that holds it.
   Wave* = object  ## Define one channel of sound at `RATE`, each sample in -1..1.
     samples*: seq[float32]
 
@@ -27,7 +27,7 @@ type
     coding: Coding
     channels, rate, bytes: int  ## Count channels, samples each second, and bytes of one sample.
 
-const
+const  #  Fix measures of wave that every later stage shares.
   RATE* = 16_000  ## Fix samples each second, as recogniser hears them.
   STEP* = RATE div 100  ## Fix samples of one step of levels and spectra, i.e. 10 ms.
   WINDOW* = STEP * 5 div 2  ## Fix samples one step hears, i.e. 25 ms.
@@ -40,7 +40,7 @@ const
 
 #[ Samples ]#
 
-func readLittle(bytes: string, at, count: int): uint64 =
+func readLittle(bytes: string; at, count: int): uint64 =
   ## Read whole number of `count` bytes, lowest byte first.
   if at + count > bytes.len:
     raise newException(ValueError,
@@ -51,17 +51,17 @@ func readLittle(bytes: string, at, count: int): uint64 =
 func readFormat(bytes: string, at: int): Format =
   ## Read form of samples from body of `fmt ` chunk.
   let
-    code_plain = bytes.readLittle(at, 2).int
-    code = if code_plain == CODE_EXTENSIBLE: bytes.readLittle(at + 24, 2).int else: code_plain
-    bits = bytes.readLittle(at + 14, 2).int
+    code_plain = int(bytes.readLittle(at, 2))
+    code = if code_plain == CODE_EXTENSIBLE: int(bytes.readLittle(at + 24, 2)) else: code_plain
+    bits = int(bytes.readLittle(at + 14, 2))
   if code notin [Integer.ord, Floating.ord] or bits notin [8, 16, 24, 32, 64] or
       (code == Floating.ord and bits < 32) or (code == Integer.ord and bits > 32):
     raise newException(ValueError,
       "WAV should hold plain samples; got coding `" & $code & "` of `" & $bits & "` bits.")
   result = Format(
     coding: if code == Integer.ord: Integer else: Floating,
-    channels: bytes.readLittle(at + 2, 2).int,
-    rate: bytes.readLittle(at + 4, 4).int,
+    channels: int(bytes.readLittle(at + 2, 2)),
+    rate: int(bytes.readLittle(at + 4, 4)),
     bytes: bits div 8,
   )
   if result.channels == 0 or result.rate == 0:
@@ -74,11 +74,11 @@ func readSample(bytes: string, at: int, format: Format): float =
   let raw = bytes.readLittle(at, format.bytes)
   case format.coding
   of Floating:
-    if format.bytes == 4: cast[float32](raw.uint32).float else: cast[float64](raw)
+    if format.bytes == 4: float(cast[float32](uint32(raw))) else: cast[float64](raw)
   of Integer:
     let half = 1'i64 shl (8 * format.bytes - 1)
-    if format.bytes == 1: (raw.int64 - half) / half  # Single byte has no sign (8 bits alone).
-    else: (if raw.int64 >= half: raw.int64 - 2 * half else: raw.int64) / half
+    if format.bytes == 1: (int64(raw) - half) / half  # Single byte has no sign (8 bits alone).
+    else: (if int64(raw) >= half: int64(raw) - 2 * half else: int64(raw)) / half
 
 
 
@@ -91,17 +91,17 @@ func resample*(samples: openArray[float32], rate: int): seq[float32] =
     common = gcd(rate, RATE)
     (up, down) = (RATE div common, rate div common)
     band = min(1.0, up / down)  # Lower rate of two holds band that both can carry.
-    reach = int(ceil(CROSSINGS.float / band))
+    reach = int(ceil(float(CROSSINGS) / band))
 
   # Weigh samples around each place that new sample can take between two old ones.
   var weights = newSeq[float](up * (2 * reach))
   for phase in 0..<up:
-    for i in 0..<2*reach:
+    for i in 0 ..< 2 * reach:
       let
-        distance = (i - reach + 1).float - phase / up
-        window = 0.5 + 0.5 * cos(PI * distance / reach.float)
+        distance = float(i - reach + 1) - phase / up
+        window = 0.5 + 0.5 * cos(PI * distance / float(reach))
         x = PI * band * distance
-      if abs(distance) < reach.float:
+      if abs(distance) < float(reach):
         weights[phase*2*reach+i] = band * window * (if x == 0: 1.0 else: sin(x) / x)
 
   # Sum samples in reach of each new one; samples past either end are silent.
@@ -111,9 +111,9 @@ func resample*(samples: openArray[float32], rate: int): seq[float32] =
       place = i * down
       (at, phase) = (place div up, place mod up)
     var sum = 0.0
-    for j in max(0, reach - 1 - at) ..< min(2 * reach, samples.len - at + reach - 1):
-      sum += samples[at+j-reach+1].float * weights[phase*2*reach+j]
-    result[i] = sum.float32
+    for j in max(0, reach - 1 - at)..<min(2 * reach, samples.len - at + reach - 1):
+      sum += float(samples[at+j-reach+1]) * weights[phase*2*reach+j]
+    result[i] = float32(sum)
 
 
 
@@ -130,7 +130,7 @@ func toWave*(bytes: string): Wave =
     let
       name = bytes[at..<at+4]
       body = at + 8
-      size = min(bytes.readLittle(at + 4, 4).int, bytes.len - body)  # Stream gives no true size.
+      size = min(int(bytes.readLittle(at + 4, 4)), bytes.len - body)  # Stream gives no true size.
     if name == "fmt ": format = bytes.readFormat(body)
     elif name == "data":
       if format.channels == 0: raise newException(ValueError, "WAV should give `fmt ` first.")
@@ -140,7 +140,7 @@ func toWave*(bytes: string): Wave =
         var sum = 0.0
         for channel in 0..<format.channels:
           sum += bytes.readSample(body + i * width + channel * format.bytes, format)
-        samples[i] = float32(sum / format.channels.float)
+        samples[i] = float32(sum / float(format.channels))
       return Wave(samples: samples.resample(format.rate))
     at = body + size + (size and 1)  # Chunk of odd size carries one byte more.
   raise newException(ValueError, "WAV should hold `data` chunk.")
@@ -161,7 +161,7 @@ func levels*(wave: Wave): seq[float] =
   for i in 0..<result.len:
     let
       centre = i * STEP + STEP div 2
-      span = max(0, centre - WINDOW div 2) ..< min(wave.samples.len, centre + WINDOW div 2)
+      span = max(0, centre - WINDOW div 2)..<min(wave.samples.len, centre + WINDOW div 2)
     var sum = 0.0
-    for j in span: sum += wave.samples[j].float ^ 2
-    result[i] = max(LEVEL_LEAST, 10 * log10(sum / span.len.float + 1e-12))
+    for j in span: sum += float(wave.samples[j])^2
+    result[i] = max(LEVEL_LEAST, 10 * log10(sum / float(span.len) + 1e-12))

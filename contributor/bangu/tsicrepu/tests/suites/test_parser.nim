@@ -49,6 +49,7 @@ proc nifLive(speech: openArray[Heard]): string =
   result = result[0..<change_end.at] & change_end.text & change_end.tail
 
 
+
 suite "Internal: Parser":
   test "Each gismu reads back out of running speech":
     check GISMU.len >= FLOOR_GISMU

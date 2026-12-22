@@ -15,9 +15,10 @@ const  #  Hold lists of CLL as it prints them, apart from sounds declared in lib
   DIPHTHONGS_CLL = "ai ei oi au ia ie ii io iu ua ue ui uo uu iy uy"  ## Hold table of 3.4.
 
 
+
 suite "Chapter 3":
   test "Section 3.1":
-    let letters = toSeq(Sound).filterIt(it notin SOUNDS_DIPHTHONG).mapIt($it)
+    let letters = Sound.toSeq.filterIt(it notin SOUNDS_DIPHTHONG).mapIt($it)
     check letters.allIt(it.len == 1)  # 3.1
     check letters.deduplicate.len == letters.len  # 3.1
     for letter in ALPHABET:

@@ -60,7 +60,7 @@ func toHeards*(text: string): seq[Heard] =
       continue
 
     # Take pair where it spells diphthong, else one letter.
-    let pair = text[at ..< min(at + 2, text.len)]
+    let pair = text[at..<min(at+2, text.len)]
     var letters = $text[at]
     if pair.len == 2 and pair.toLowerAscii.toSound.isSome: letters = pair
     let sound = letters.toLowerAscii.toSound

@@ -65,7 +65,7 @@ const  #  Fix bounds, each chosen on 17 recordings of 2 speakers; none was tried
   ]
     ## List diphthongs whose glide opens them (3.4).
 
-type
+type  #  Define what judge holds between its stages.
   Judged = object  ## Define sound as judged so far.
     sound: Sound  ## Name likeliest sound, whether clear or not.
     as_nucleus, is_clear, is_glide: bool
@@ -84,10 +84,10 @@ type
 
 func quantile(values: openArray[float], share: float): float =
   ## Read value that `share` of values stand below.
-  if values.len == 0: LEVEL_LEAST else: values.sorted[int(share * values.high.float)]
+  if values.len == 0: LEVEL_LEAST else: values.sorted[int(share*float(values.high))]
 
 
-func highest(levels: openArray[float], start, finish: int): float =
+func highest(levels: openArray[float]; start, finish: int): float =
   ## Read highest level from `start` to `finish`, and `REACH` steps beyond.
   result = LEVEL_LEAST
   for step in max(0, start - REACH)..min(levels.high, finish + REACH):
@@ -104,7 +104,7 @@ func initLoudness(wave: Wave): Loudness =
   result.noise_lifted = result.levels_lifted.quantile(0.03)
 
 
-func findQuiet(loudness: Loudness, start, finish: int): Slice[int] =
+func findQuiet(loudness: Loudness; start, finish: int): Slice[int] =
   ## Find longest quiet from `start` to `finish`; empty where there is none.
   result = 0 .. -1
   var first = start
@@ -116,7 +116,7 @@ func findQuiet(loudness: Loudness, start, finish: int): Slice[int] =
 
 #[ Judging ]#
 
-func toJudged(shares: Shares, start, finish: int): Judged =
+func toJudged(shares: Shares; start, finish: int): Judged =
   ## Judge chances of one stretch by themselves.
   let
     sound = shares.best
@@ -182,12 +182,11 @@ func toJudgeds(frames: openArray[Shares], loudness: Loudness): seq[Judged] =
 
 #[ Rules ]#
 
-func joined(pairs: openArray[(Sound, Sound, Sound)], a, b: Sound): Sound =
+func joined(pairs: openArray[(Sound, Sound, Sound)]; a, b: Sound): Sound =
   ## Find diphthong that two vowels make; `Pause` where they make none.
   for (first, second, diphthong) in pairs:
     if first == a and second == b: return diphthong
   Sound.Pause
-
 
 func isVowel(judged: Judged): bool = judged.sound in SOUNDS_VOWEL and not judged.is_glide
   ## Tell whether likeliest sound is vowel by itself.
@@ -255,8 +254,10 @@ func settle(judgeds: openArray[Judged]): seq[Judged] =
 func countLost(loudness: Loudness, step: int): int =
   ## Count steps near `step` whose audio is lost: outside recording, or cut out of voice.
   ##   Recording that opens or ends in quiet lost nothing there.
-  func isLoud(at: int): bool = at in 0..loudness.levels.high and
-    loudness.levels[at] >= loudness.quiet
+
+  func isLoud(at: int): bool =
+    ## Tell whether step holds voice; step outside recording holds none.
+    at in 0..loudness.levels.high and loudness.levels[at] >= loudness.quiet
 
   for at in step - LOST_REACH .. step + LOST_REACH:
     if at < 0: result += ord(isLoud(0))
@@ -280,18 +281,20 @@ func weigh(judged: Judged, loudness: Loudness): array[Reason, float] =
   ##   Each share is of all sounds, and this one is known to be unclear.
   ##     So by rule of Bayes, each cause stands against `UNCLEAR_USUAL`, which needs no such cause.
   ##     That rest goes to foreign and blended sounds, by chances that model gave.
+
   func hide(decibels: float): float = 1 / (1 + exp(decibels - 2))
     ## Give share of sounds that noise hides from model.
+
   let
     lost = loudness.countLost((judged.start + min(judged.finish, judged.start + 4)) div 2)
-    cut = if lost == 0: 0.0 else: 1 / (1 + exp((105 - 10 * lost.float) / 30))
+    cut = if lost == 0: 0.0 else: 1 / (1 + exp((105 - 10 * float(lost)) / 30))
     level = loudness.levels_lifted.highest(judged.start, min(judged.finish, judged.start + 3))
     hidden_usual = hide(loudness.usual_lifted - loudness.noise_lifted)
     hidden = max(hidden_usual, hide(level - loudness.noise_lifted))
     foreign = float(judged.shares.foreign[false] + judged.shares.foreign[true])
   var heard = 0.0
-  for sound in Sound: heard += judged.shares.share(sound).float
-  let blend = max(0.01, heard - judged.shares.share(judged.shares.best).float)
+  for sound in Sound: heard += float(judged.shares.share(sound))
+  let blend = max(0.01, heard - float(judged.shares.share(judged.shares.best)))
   result[Reason.Cut] = cut
   result[Reason.Noise] = (1 - cut) * hidden_usual
   result[Reason.Quiet] = (1 - cut) * (hidden - hidden_usual)

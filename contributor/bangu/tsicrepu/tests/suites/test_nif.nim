@@ -30,6 +30,7 @@ func toLeaf(node: NodeNif): Leaf =
   )
 
 
+
 suite "Internal: NIF":
   test "Each kind of leaf takes its line":
     let nif = "mi,kl?ma".toHeards.toLeaves.toNif
