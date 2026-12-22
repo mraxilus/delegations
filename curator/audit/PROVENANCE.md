@@ -1709,8 +1709,19 @@ it under `build/`, so the store holds its bytes alone, and trusts them as it tru
   which refuses the bytes. The digest of this row was read from the bytes by hand on 2026-11-11.
 - Cost: a cold store of a job that asks for the archive takes 119.8 MB more. `check.yml` caches
   the store on the hash of `assets.nim` in `drive`, and in the `test` job of `curator/audit`. So
-  the new row starts a new entry of each cache.
+  each new row starts a new entry of each cache.
 - Cost: each new release of the browser is a new row, with a new name and digest, by a curator.
+
+**The same table holds the speech model of `tsicrepu`, which its project reads as it stands**
+(#1581). The Architect ruled that a published model hears first (#919D1 a). Three rows give ONNX
+Runtime 1.32.0 (MIT), then the small ZIPA model and the list of its symbols (CC BY 4.0). Both files
+of the model come from Hugging Face at one commit, `dfe87c97`, so the bytes cannot move.
+
+- Verified on 2026-12-22: the three addresses gave 13,425,244, 131,607,660 and 769 bytes, whose
+  digests are those of the rows. `koch fetch-assets` filled an empty store with them in 4.4 s, and
+  served them warm in 0.6 s, in a cloud container. The archive holds the text of the MIT licence,
+  and the card of the model names CC BY 4.0.
+- Cost: a model is no archive, yet the table keeps the name `ARCHIVES`, which `ricyso'o` cites.
 
 **A `/common/` tree is deferred.** The bar for admitting anything to one: the curator and at
 least two contributor projects use it, and each of them is named. A later refactor can then
@@ -2741,11 +2752,16 @@ already selected. It inherits the scoping, `--all` and `--recent` from there.
 - Rejected: one plain job on the compiler of koch, as `check-types` runs.
 
 **The shared store is cached, and `build/fonts` is not.** `koch fetch-assets` fetches into
-`~/.cache/koch/assets`, and that store is the repository's. So the cache keys on its
-declaration, `curator/audit/src/assets.nim`, and the entry of `drive` serves each `drive` job.
-The `test` job of `curator/audit` keeps an entry of its own. On the runner the
-fetch is 6.6 s cold, and the copy into `build/fonts` is milliseconds, recorded 2026-09-11.
+`~/.cache/koch/assets`, and that store is the repository's. Each project fetches its own part of
+it. So the cache of `drive` keys on the project, then on the declaration,
+`curator/audit/src/assets.nim`. The `test` job of `curator/audit` keeps an entry of its own. On the
+runner the fetch of the font faces of one project is 6.6 s cold, and the copy into `build/fonts` is
+milliseconds, recorded 2026-09-11.
 
+- Rejected: one entry for every project. `actions/cache` saves a key once, so the first job to
+  finish would fix which files the entry holds. Each other project would fetch the rest on each run.
+  It would also restore files that it never asks for, as the 145 MB of the model of `tsicrepu`.
+- Cost: one entry for each driven project, so the font faces stand in several.
 - Verified on the runner, 2026-11-16: the `drive` job of ricyso'o restored the entry of its key
   whole, 122,461,885 B, in about 2.6 s.
 - Rejected: a cache of `build/fonts` keyed on the driver of a project, which keeps the cheap
