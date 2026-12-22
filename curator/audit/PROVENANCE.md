@@ -4686,6 +4686,43 @@ one with no limit reads 2,000 lines, as the description of Read says (assumed).
 - Verified by `suites/test_hooks.nim`: parts, a gap, the default limit, copies, roles, loads and
   the window. An enumeration holds each list of up to 3 reads of a file of 4 lines.
 
+## Mods
+
+**A delegate compacts right after a sign-off, once its last response read 400,000 tokens or more**
+(row 33 of #1525). Automatic compaction starts wherever the window fills, so it can drop the state
+of work that is half done. After a sign-off, the issues and the pull requests hold that state. The
+mod `.claude/mods/compact-after-sign-off/` does this, since no documented result of a hook in
+`.claude/settings.json` starts a compaction.
+
+- It compacts only where the turn ended by itself, its last mark is a sign-off, and no work runs in
+  the background. A working line after the sign-off wins, and a mark inside a fence counts for
+  nothing.
+- It runs the command `/compact` once the delegate is idle. The engine has a direct call too,
+  `$.session.compact`, but refuses it in a headless run, as each delegate in the cloud is (Claude
+  Code 2.1.354).
+- A message that arrives as the turn ends can start its turn before that command. The mod then
+  drops the command, and the next sign-off asks again. A message that arrives during a compaction
+  gets its answer after it.
+- A mod that fails or does not load changes nothing, so automatic compaction stays as the backstop.
+- A delegate loads the mod only where the variable `CLAUDE_CODE_PLUGIN_DIRS` names its folder.
+  Rejected: a folder under `.claude/skills/`, which needs no variable. Claude Code loads one only in
+  a workspace that a person trusted, and a delegate in the cloud starts with no such trust.
+- Cost: the variable belongs to the cloud environment and not to this repository. So a delegate
+  elsewhere compacts automatically alone.
+- Cost: a reply to a sign-off reaches a delegate that holds only its summary. So each decision must
+  stand whole on its issue.
+- `koch check` asks the engine for its verdict only on a branch that changes a mod. A release of the
+  engine arrives with no commit here, and must not turn `main` red.
+- Verified by `suites/test_mods.nim`, which runs the tests of the mod. On 2026-12-22, each of 24
+  faults planted in the mod failed one of them.
+- Verified by hand on 2026-12-22, in 13 headless runs of Claude Code 2.1.354 with the size at 1,000
+  tokens. A context of 39,000 tokens compacted to about 7,500 in 3.0 to 4.7 s, and the start hook
+  ran after each. None compacted below the size, after a working line, after a stop by hand, or
+  behind a message that came first. Nor did one beside a background command or a subagent. A broken
+  mod, and a variable that names no folder, changed nothing, and automatic compaction still ran with
+  the broken one.
+- Unverified: a delegate past 400,000 tokens, and how long its compaction takes.
+
 ## Watching main
 
 **A red `main` opens its own issue, because a duty to remember to look fails in silence.**
