@@ -40,6 +40,8 @@ const  # lo stodi pe le cipra
   TEXT_PASTED = "mi klama le zarci"  ## le selci'a poi basti
   WIDTHS_COLUMN = ["420px", ""]  ## lo ni ganra be le se ciska
   FRAMES_WIDTH = 4  ## le klani be lo pixra poi pa nu cenba le ni ganra cu pilno ke'a
+  FRAMES_SOUGHT = 4  ## le klani be lo pixra poi pa nu sisku cu mulno pu ke'a
+  QUERY_GLOSSES = "glosses"  ## le se sisku poi pa se zukte po'o cu mapti ke'a
   SAMPLE_BREAK = "la .gendlin."  ## le cmene be le mupli poi zo ni'o cu krasi ke'a
   TOLERANCE_LINE = 6.0  ## le traji ni re lerfu be pa linji cu na dunli le gapru to `px` toi
 
@@ -160,6 +162,12 @@ proc postsHeld() {.importjs: "(function() { var p = Worker.prototype, f = p.post
   ##   .i se ki'u bo le cipra cu jitro le temci be lo nu pa selci'a cu se tcidu to `IX.12` toi
 proc postsLet() {.importjs: "window.postsLet()".}
   ## curmi lo nu ro nu cpedu poi denpa cu klama le gunka
+proc lettered(input: JsObject, text: cstring) {.importjs: "(function(n, t) { n.value = t; " &
+  "n.dispatchEvent(new Event('input', { bubbles: true })); })(#, #)".}
+  ## ciska le se sisku gi'e na denpa le se facki
+proc rowsListed(): seq[cstring] {.importjs: "(Array.from(document.getElementById(" &
+  "'palette-list').querySelectorAll('[role=option]'), function(r) { return r.textContent; }))".}
+  ## le selci'a pe ro linji pe le liste be lo se zukte
 proc boxesShown(): cstring {.importjs:
   "(document.getElementById('view-boxes').textContent)".}
   ## le selci'a pe ro tanxe pe le tricu
@@ -526,6 +534,39 @@ proc runSuite() {.async.} =
     discard toggle.click()
     await nextFrame()
   ended "Structure view shows one sentence through pick of sample, and through word of no bar"
+
+  # le lerfu cu se pixra pu lo nu le papri cu sisku
+  #   .i ku'i `Enter` cu zukte pa da poi mapti ro lerfu poi pu se ciska
+  block:
+    let
+      opener = DOCUMENT.getElementById("palette-open")
+      input = DOCUMENT.getElementById("palette-input")
+      back = DOCUMENT.getElementById("palette-back")
+      glosses = DOCUMENT.getElementById("show-english")
+    discard opener.click()
+    await nextFrame()
+    let rows_rest = rowsListed()
+    for query in ["k", "kl", "kla"]:
+      input.lettered(cstring(query))
+      expectThat rowsListed() == rows_rest, "task of letter finds no word, so letter paints first"
+    for _ in 0..<FRAMES_SOUGHT: await nextFrame()
+    expectThat rowsListed().len > 0 and rowsListed() != rows_rest, "words of last letter come after " &
+        "it paints; got `" & $rowsListed().len & "` rows"
+    let was_checked = glosses.checked.to(bool)
+    input.lettered(cstring(QUERY_GLOSSES))
+    input.keyed("Enter")
+    expectThat back.hidden.to(bool) and glosses.checked.to(bool) != was_checked, "Enter right " &
+        "after letters acts on first row of those letters"
+    discard opener.click()
+    input.lettered(cstring(QUERY_GLOSSES))
+    input.keyed("Enter")
+    expectThat glosses.checked.to(bool) == was_checked, "second Enter turns glosses back"
+    discard opener.click()
+    input.lettered("kla")
+    input.keyed("Escape")
+    for _ in 0..<FRAMES_SOUGHT: await nextFrame()
+    expectThat back.hidden.to(bool) and rowsListed() == rows_rest, "closed menu finds no word"
+  ended "Letter of search paints before its words come, and Enter acts on letters typed so far"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 

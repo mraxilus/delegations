@@ -1030,7 +1030,7 @@ proc pausesHeld(pause: int): int {.importjs: "(function(p) { return " &
     "Object.keys(window.pausesHeld).filter(function(id) { " &
     "return window.pausesMs[id] === p; }).length; })(#)".}
   ## le klani be lo temci be `pause` poi denpa
-proc searched(input: JsObject, text: cstring) {.importjs: "(function(n, t) { n.value = t; " &
+proc lettered(input: JsObject, text: cstring) {.importjs: "(function(n, t) { n.value = t; " &
     "n.dispatchEvent(new Event('input', { bubbles: true })); })(#, #)".}
   ## ciska `text` ne'i le stuzi be lo nu sisku gi'e rinka pa nu ciska
 proc clipboardFaked() {.importjs: "(function() { window.clipboardHeld = ''; try { " &
@@ -1094,6 +1094,13 @@ proc positionFramed(frame: JsObject, selector: cstring): cstring {.importjs: "(f
     "var n = f.contentDocument.querySelector(s); " &
     "return n ? f.contentWindow.getComputedStyle(n).position : ''; })(#, #)".}
   ## le selci'a pe `position` pe le dacti poi mapti `selector` ne'i le korbi
+
+
+proc searched(input: JsObject, text: cstring) =
+  ## ciska le se sisku gi'e na denpa lo nu le lerfu cu se pixra
+  ##   .i `suite_writing.nim` cu cipra le nu denpa
+  input.lettered(text)
+  soughtNow()
 
 
 proc hovered(node: JsObject) = node.crossed("mouse")

@@ -44,7 +44,8 @@ proc textsKept(prefix: cstring): seq[cstring] {.importjs: "(function(p) { " &
   "return Object.keys(localStorage).filter(function(k) { return k.indexOf(p) === 0; })" &
   ".map(function(k) { return /^(\\d+) \\d+ ([^]*)/.exec(localStorage.getItem(k)); })" &
   ".sort(function(a, b) { return b[1] - a[1]; }).map(function(m) { return m[2]; }); })(#)".}
-  ## ro selci'a poi le samtci cu ralte ke'a .i le romoi se cenba cu pamoi
+  ## ro selci'a poi le samtci cu ralte ke'a
+  ##   .i le romoi se cenba cu pamoi
 proc keyNewest(prefix: cstring): cstring {.importjs: "(function(p) { " &
   "return Object.keys(localStorage).filter(function(k) { return k.indexOf(p) === 0; })" &
   ".sort(function(a, b) { return parseInt(localStorage.getItem(b)) - " &
@@ -58,7 +59,7 @@ proc keyed(node: JsObject, key: cstring) {.importjs: "(function(n, k) { " &
   "var e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }); " &
   "n.dispatchEvent(e); })(#, #)".}
   ## rinka pa nu danre pa batke
-proc searched(input: JsObject, text: cstring) {.importjs: "(function(n, t) { n.value = t; " &
+proc lettered(input: JsObject, text: cstring) {.importjs: "(function(n, t) { n.value = t; " &
   "n.dispatchEvent(new Event('input', { bubbles: true })); })(#, #)".}
   ## ciska le se sisku
 proc pointed(kinds: openArray[cstring], node: JsObject, x, y: float) {.importjs:
@@ -119,6 +120,13 @@ proc hasDefault(key: cstring, node: JsObject): bool {.importjs: "(function(k, n)
   "return !n.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, " &
   "cancelable: true })); })(#, #)".}
   ## danre pa batke gi'e jdice lo du'u le papri cu jitro le nu danre
+
+
+proc searched(input: JsObject, text: cstring) =
+  ## ciska le se sisku gi'e na denpa lo nu le lerfu cu se pixra
+  ##   .i `suite_writing.nim` cu cipra le nu denpa
+  input.lettered(text)
+  soughtNow()
 
 
 proc settled() {.async.} =
