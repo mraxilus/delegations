@@ -34,10 +34,10 @@ const LOG_MAX = 1024  ## Bound how much of driver's compile log is reported.
 
 const SOURCE_VERTEX_POINT = """
 #version 330 core
-layout (location = 0) in vec2 in_corner;
-layout (location = 1) in vec3 in_centre;
-layout (location = 2) in float in_radius;
-layout (location = 3) in vec4 in_colour;
+in vec2 in_corner;
+in vec3 in_centre;
+in float in_radius;
+in vec4 in_colour;
 uniform mat4 view_projection;
 uniform vec3 eye;
 uniform vec3 forward;
@@ -131,13 +131,13 @@ void main() {
 
 const SOURCE_VERTEX_RIBBON = """
 #version 330 core
-layout (location = 0) in vec2 in_corner;
-layout (location = 1) in vec3 in_tail;
-layout (location = 2) in vec3 in_head;
-layout (location = 3) in float in_width;
-layout (location = 4) in float in_fog;
-layout (location = 5) in vec4 in_tint_tail;
-layout (location = 6) in vec4 in_tint_head;
+in vec2 in_corner;
+in vec3 in_tail;
+in vec3 in_head;
+in float in_width;
+in float in_fog;
+in vec4 in_tint_tail;
+in vec4 in_tint_head;
 uniform mat4 view_projection;
 uniform vec3 eye;
 uniform vec3 forward;
@@ -276,11 +276,11 @@ const CORNERS_RIBBON: array[12, float32] = [
 
 const SOURCE_VERTEX_DISC = """
 #version 330 core
-layout (location = 0) in vec2 in_corner;
-layout (location = 1) in vec3 in_centre;
-layout (location = 2) in vec3 in_arm_first;
-layout (location = 3) in vec3 in_arm_second;
-layout (location = 4) in vec4 in_fill;
+in vec2 in_corner;
+in vec3 in_centre;
+in vec3 in_arm_first;
+in vec3 in_arm_second;
+in vec4 in_fill;
 uniform vec3 eye;
 uniform vec3 forward;
 uniform vec3 axis_right;
@@ -407,9 +407,9 @@ void main() {
 
 const SOURCE_VERTEX_DOME = """
 #version 330 core
-layout (location = 0) in vec3 in_unit;
-layout (location = 1) in vec4 in_centre_radius;
-layout (location = 2) in vec4 in_tint;
+in vec3 in_unit;
+in vec4 in_centre_radius;
+in vec4 in_tint;
 uniform mat4 view_projection;
 uniform float depth_near;
 uniform float depth_log;
@@ -428,13 +428,13 @@ void main() {
 
 const SOURCE_VERTEX_RING = """
 #version 330 core
-layout (location = 0) in vec4 in_arc;
-layout (location = 1) in vec2 in_corner;
-layout (location = 2) in vec3 in_centre;
-layout (location = 3) in vec3 in_arm_first;
-layout (location = 4) in vec3 in_arm_second;
-layout (location = 5) in vec4 in_fill;
-layout (location = 6) in float in_width;
+in vec4 in_arc;
+in vec2 in_corner;
+in vec3 in_centre;
+in vec3 in_arm_first;
+in vec3 in_arm_second;
+in vec4 in_fill;
+in float in_width;
 uniform mat4 view_projection;
 uniform vec3 eye;
 uniform vec3 forward;
@@ -600,8 +600,9 @@ type  #  Define every OpenGL name renderer allocates, and one view over buffer.
     buffer_ring_corners: gl.Uint
     buffer_ring_records: gl.Uint
 
-  AttributeView = tuple[index: gl.Uint, floats: gl.Int, offset: int]
-    ## Define one attribute's window onto record, i.e. attribute, float count and first float.
+  AttributeView = tuple[name: cstring, index: gl.Uint, floats: gl.Int, offset: int]
+    ## Define one attribute's window onto record, i.e. name, location, float count and first float.
+    ##   Name is source's own, bound to location before link; see `linkProgram`.
 
 
 
@@ -623,55 +624,87 @@ proc compileShader(kind: gl.Enum, source: string): gl.Uint =
   doAssert false, &"Shader stage {kind:#x} must compile; got `{cast[cstring](addr log[0])}`."
 
 
-proc linkProgram(source_vertex, source_fragment: string): gl.Uint =
-  ## Link vertex and fragment stages into program, reporting failure same way.
+proc linkProgram(
+  source_vertex, source_fragment: string; views_corner, views_record: openArray[AttributeView]
+): gl.Uint =
+  ## Link vertex and fragment stages into program, binding each attribute to its view's location.
+  ##   Bound by name before link, since source names no location.
+  ##   Each location is read back by name after link.
+  ##     Name source lacks, or attribute linker dropped, fails there rather than drawing garbage.
   let
     shader_vertex = compileShader(gl.VERTEX_SHADER, source_vertex)
     shader_fragment = compileShader(gl.FRAGMENT_SHADER, source_fragment)
   result = gl.createProgram()
   gl.attachShader(result, shader_vertex)
   gl.attachShader(result, shader_fragment)
+  for view in views_corner: gl.bindAttribLocation(result, view.index, view.name)
+  for view in views_record: gl.bindAttribLocation(result, view.index, view.name)
   gl.linkProgram(result)
   gl.deleteShader(shader_vertex)
   gl.deleteShader(shader_fragment)
 
+  # Report driver's diagnosis where program fails to link.
   var status: gl.Int
   gl.getProgramiv(result, gl.LINK_STATUS, addr status)
-  if status != 0: return
+  if status == 0:
+    var log: array[LOG_MAX, char]
+    gl.getProgramInfoLog(result, LOG_MAX, nil, addr log[0])
+    doAssert false, &"Program must link; got `{cast[cstring](addr log[0])}`."
 
-  var log: array[LOG_MAX, char]
-  gl.getProgramInfoLog(result, LOG_MAX, nil, addr log[0])
-  doAssert false, &"Program must link; got `{cast[cstring](addr log[0])}`."
+  # Read each location back by name, so binding that took nothing fails here.
+  for view in views_corner:
+    let found = gl.getAttribLocation(result, view.name)
+    doAssert found == gl.Int(view.index),
+      &"Attribute `{view.name}` must sit at location {view.index}; got `{found}`."
+  for view in views_record:
+    let found = gl.getAttribLocation(result, view.name)
+    doAssert found == gl.Int(view.index),
+      &"Attribute `{view.name}` must sit at location {view.index}; got `{found}`."
 
 
 
 #[ Renderer Lifetime ]#
 
-const  #  Hold views of each record and corner buffer, by attribute location.
-  VIEWS_POINT = [
-    (gl.Uint(1), gl.Int(3), 0), (gl.Uint(2), gl.Int(1), 3), (gl.Uint(3), gl.Int(4), 4),
+const  #  Hold views of each record and corner buffer, by attribute name and location.
+  VIEWS_POINT: array[3, AttributeView] = [
+    (cstring"in_centre", gl.Uint(1), gl.Int(3), 0),
+    (cstring"in_radius", gl.Uint(2), gl.Int(1), 3),
+    (cstring"in_colour", gl.Uint(3), gl.Int(4), 4),
   ]  ## Hold point record's three views over `mesh.Vertex`.
     ##   Centre, radius then colour, after corner's one at location zero.
-  VIEWS_CORNER_FLAT = [(gl.Uint(0), gl.Int(2), 0)]
+  VIEWS_CORNER_FLAT: array[1, AttributeView] = [(cstring"in_corner", gl.Uint(0), gl.Int(2), 0)]
     ## Hold one view over corner buffer of `(end, side)` pairs, ribbon's and disc's alike.
-  VIEWS_CORNER_DOME = [(gl.Uint(0), gl.Int(3), 0)]
+  VIEWS_CORNER_DOME: array[1, AttributeView] = [(cstring"in_unit", gl.Uint(0), gl.Int(3), 0)]
     ## Hold one view over dome's corner buffer of unit-sphere points.
-  VIEWS_CORNER_RING = [(gl.Uint(0), gl.Int(4), 0), (gl.Uint(1), gl.Int(2), 4)]
-    ## Hold two views on one ring corner entry: segment's two angles, then `(end, side)`.
-  VIEWS_RIBBON = [
-    (gl.Uint(1), gl.Int(3), 0), (gl.Uint(2), gl.Int(3), 3), (gl.Uint(3), gl.Int(1), 6),
-    (gl.Uint(4), gl.Int(1), 7), (gl.Uint(5), gl.Int(4), 8), (gl.Uint(6), gl.Int(4), 12),
+  VIEWS_CORNER_RING: array[2, AttributeView] = [
+    (cstring"in_arc", gl.Uint(0), gl.Int(4), 0),
+    (cstring"in_corner", gl.Uint(1), gl.Int(2), 4),
+  ]  ## Hold two views on one ring corner entry: segment's two angles, then `(end, side)`.
+  VIEWS_RIBBON: array[6, AttributeView] = [
+    (cstring"in_tail", gl.Uint(1), gl.Int(3), 0),
+    (cstring"in_head", gl.Uint(2), gl.Int(3), 3),
+    (cstring"in_width", gl.Uint(3), gl.Int(1), 6),
+    (cstring"in_fog", gl.Uint(4), gl.Int(1), 7),
+    (cstring"in_tint_tail", gl.Uint(5), gl.Int(4), 8),
+    (cstring"in_tint_head", gl.Uint(6), gl.Int(4), 12),
   ]  ## Hold record's six views, `mesh.RibbonRecord`'s field order.
-  VIEWS_DISC = [
-    (gl.Uint(1), gl.Int(3), 0), (gl.Uint(2), gl.Int(3), 3), (gl.Uint(3), gl.Int(3), 6),
-    (gl.Uint(4), gl.Int(4), 9),
+  VIEWS_DISC: array[4, AttributeView] = [
+    (cstring"in_centre", gl.Uint(1), gl.Int(3), 0),
+    (cstring"in_arm_first", gl.Uint(2), gl.Int(3), 3),
+    (cstring"in_arm_second", gl.Uint(3), gl.Int(3), 6),
+    (cstring"in_fill", gl.Uint(4), gl.Int(4), 9),
   ]  ## Hold record's four views, `mesh.DiscRecord`'s field order.
-  VIEWS_RING = [
-    (gl.Uint(2), gl.Int(3), 0), (gl.Uint(3), gl.Int(3), 3), (gl.Uint(4), gl.Int(3), 6),
-    (gl.Uint(5), gl.Int(4), 9), (gl.Uint(6), gl.Int(1), 13),
+  VIEWS_RING: array[5, AttributeView] = [
+    (cstring"in_centre", gl.Uint(2), gl.Int(3), 0),
+    (cstring"in_arm_first", gl.Uint(3), gl.Int(3), 3),
+    (cstring"in_arm_second", gl.Uint(4), gl.Int(3), 6),
+    (cstring"in_fill", gl.Uint(5), gl.Int(4), 9),
+    (cstring"in_width", gl.Uint(6), gl.Int(1), 13),
   ]  ## Hold record's five views, `mesh.RingRecord`'s field order, after corner's two.
-  VIEWS_DOME = [(gl.Uint(1), gl.Int(4), 0), (gl.Uint(2), gl.Int(4), 4)]
-    ## Hold record's two views, `mesh.DomeRecord`'s field order.
+  VIEWS_DOME: array[2, AttributeView] = [
+    (cstring"in_centre_radius", gl.Uint(1), gl.Int(4), 0),
+    (cstring"in_tint", gl.Uint(2), gl.Int(4), 4),
+  ]  ## Hold record's two views, `mesh.DomeRecord`'s field order.
 
 
 proc pointViews(stride: gl.Sizei, views: openArray[AttributeView], is_instanced: bool, base = 0) =
@@ -679,11 +712,11 @@ proc pointViews(stride: gl.Sizei, views: openArray[AttributeView], is_instanced:
   ##   `is_instanced` advances view once per instance rather than once per vertex.
   ##   Called at build with `base` zero, and per run at draw time with run's first byte.
   ##     So one table serves both.
-  for (index, floats, offset) in views:
-    gl.enableVertexAttribArray(index)
-    gl.vertexAttribPointer(index, floats, gl.FLOAT_TYPE, gl.FALSE, stride,
-      cast[pointer](base + offset * sizeof(float32)))
-    if is_instanced: gl.vertexAttribDivisor(index, 1)
+  for view in views:
+    gl.enableVertexAttribArray(view.index)
+    gl.vertexAttribPointer(view.index, view.floats, gl.FLOAT_TYPE, gl.FALSE, stride,
+      cast[pointer](base + view.offset * sizeof(float32)))
+    if is_instanced: gl.vertexAttribDivisor(view.index, 1)
 
 
 proc uploadCorners(buffer: gl.Uint, corners: openArray[float32]) =
@@ -701,7 +734,8 @@ proc initPointProgram(renderer: var Renderer) =
   ## Build point program over `mesh.pointCorners`, same source `gl.ts` uploads.
   ##   One record per point, fanned into quad by vertex shader.
   ##   Program takes ribbon program's camera uniforms and camera's two screen axes besides.
-  renderer.program = linkProgram(SOURCE_VERTEX_POINT, SOURCE_FRAGMENT_POINT)
+  renderer.program =
+    linkProgram(SOURCE_VERTEX_POINT, SOURCE_FRAGMENT_POINT, VIEWS_CORNER_FLAT, VIEWS_POINT)
   renderer.location_view_projection =
     gl.getUniformLocation(renderer.program, "view_projection")
   renderer.location_point_eye = gl.getUniformLocation(renderer.program, "eye")
@@ -732,7 +766,9 @@ proc initPointProgram(renderer: var Renderer) =
 
 proc initRibbonProgram(renderer: var Renderer) =
   ## Build ribbon program, its six shared corners, and one record buffer beside them.
-  renderer.program_ribbon = linkProgram(SOURCE_VERTEX_RIBBON, SOURCE_FRAGMENT_RIBBON)
+  renderer.program_ribbon = linkProgram(
+    SOURCE_VERTEX_RIBBON, SOURCE_FRAGMENT_RIBBON, VIEWS_CORNER_FLAT, VIEWS_RIBBON
+  )
   renderer.location_ribbon_view_projection =
     gl.getUniformLocation(renderer.program_ribbon, "view_projection")
   renderer.location_ribbon_eye = gl.getUniformLocation(renderer.program_ribbon, "eye")
@@ -769,7 +805,8 @@ proc initRibbonProgram(renderer: var Renderer) =
 
 proc initDiscProgram(renderer: var Renderer) =
   ## Build disc program over `mesh.discCorners`, same source `gl.ts` uploads.
-  renderer.program_disc = linkProgram(SOURCE_VERTEX_DISC, SOURCE_FRAGMENT_DISC)
+  renderer.program_disc =
+    linkProgram(SOURCE_VERTEX_DISC, SOURCE_FRAGMENT_DISC, VIEWS_CORNER_FLAT, VIEWS_DISC)
   renderer.location_disc_depth_near = gl.getUniformLocation(renderer.program_disc, "depth_near")
   renderer.location_disc_depth_log = gl.getUniformLocation(renderer.program_disc, "depth_log")
   renderer.location_disc_eye = gl.getUniformLocation(renderer.program_disc, "eye")
@@ -796,7 +833,8 @@ proc initDiscProgram(renderer: var Renderer) =
 proc initRingProgram(renderer: var Renderer) =
   ## Build ring program over `mesh.ringCorners`, same source `gl.ts` uploads.
   ##   Takes ribbon program's camera uniforms too, because widening it runs is ribbon's.
-  renderer.program_ring = linkProgram(SOURCE_VERTEX_RING, SOURCE_FRAGMENT)
+  renderer.program_ring =
+    linkProgram(SOURCE_VERTEX_RING, SOURCE_FRAGMENT, VIEWS_CORNER_RING, VIEWS_RING)
   renderer.location_ring_view_projection =
     gl.getUniformLocation(renderer.program_ring, "view_projection")
   renderer.location_ring_eye = gl.getUniformLocation(renderer.program_ring, "eye")
@@ -828,7 +866,8 @@ proc initRingProgram(renderer: var Renderer) =
 
 proc initDomeProgram(renderer: var Renderer) =
   ## Build dome program over `mesh.domeCorners`, same source `gl.ts` uploads.
-  renderer.program_dome = linkProgram(SOURCE_VERTEX_DOME, SOURCE_FRAGMENT)
+  renderer.program_dome =
+    linkProgram(SOURCE_VERTEX_DOME, SOURCE_FRAGMENT, VIEWS_CORNER_DOME, VIEWS_DOME)
   renderer.location_dome_view_projection =
     gl.getUniformLocation(renderer.program_dome, "view_projection")
   renderer.location_dome_depth_near = gl.getUniformLocation(renderer.program_dome, "depth_near")
