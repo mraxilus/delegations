@@ -2648,7 +2648,9 @@ proc acting(view: View, sheet: JsObject, key: Key) =
 
 proc closing(): JsObject =
   ## le batke poi ganlo le ctuca gi'e punji le cuxna ne'i le stuzi be lo nu ciska
-  result = spanned("button", "close", "×")
+  result = spanned("button", "close")
+  result.append keyed(Action.Close.shownKey)
+  result.append texted("×")
   result.attribute("type", "button")
   result.attribute("data-action", cstring($Action.Close))
   result.attribute("aria-label", said(Caption.Close))

@@ -273,7 +273,9 @@ button.count:hover { text-decoration: underline; }
   background: none; }
 .side .card .title.long { font-size: 21px; }
 .side .card .kind { font-size: 13px; color: var(--muted); }
-.side .card .close { flex: none; width: 36px; height: 36px; border: 0; border-radius: 8px;
+.side .card .close { flex: none; display: inline-flex; align-items: center;
+  justify-content: center; gap: 8px; min-width: 36px; height: 36px; padding: 0 8px;
+  margin-right: -8px; border: 0; border-radius: 8px;
   background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
 .side .card .close:hover { background: var(--wash); }
 .side .card .key { margin: 0; font: 19px/1.4 var(--serif); }
@@ -456,7 +458,7 @@ button.count:hover { text-decoration: underline; }
     box-shadow: 0 -8px 30px rgba(26, 33, 48, .16); }
   .side .card .handle { display: block; align-self: center; flex: none; width: 40px; height: 5px;
     border-radius: 3px; background: var(--edge); }
-  .side .card .close { width: 44px; height: 44px; }
+  .side .card .close { min-width: 44px; height: 44px; }
   .page.carded .work { padding-bottom: 58vh; }
   .find kbd { display: none; }
 }
@@ -537,7 +539,7 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
      .i se ki'u bo le liste cu cusku no cmene be lo batke va'o ti */
 @media (hover: none) and (pointer: coarse) {
   .find kbd, .find-row kbd, .menu kbd, .palette-list kbd, .palette-list .k, .start .hint,
-  .side .card kbd { display: none; }
+  .side .card kbd, .count kbd { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -557,7 +559,7 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
           r="6.5" fill="none"
           stroke="currentColor" stroke-width="1.6"/><path d="M8 4.5v4.2M8 11.2v.3"
           stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span
-          id="count-problems-text"></span></button>
+          id="count-problems-text"></span> <kbd data-shortcut="Next"></kbd></button>
         <span class="count open" id="count-open"><svg width="14" height="14" viewBox="0 0 16 16"
           aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"
           stroke-width="1.6" stroke-dasharray="3 2"/></svg><span
