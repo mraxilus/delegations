@@ -119,6 +119,18 @@ suite "Chapter 7":
     check "la .alis. catlu la mlatu. noi ri zbasu lei slasi".antecedents == ["la .alis"]  # 7.10
 
 
+  test "Possessor counts once its relative clause ends, and with that clause":
+    for (sumti, relative) in [("la .alis.", "noi prami ri ku'o"), ("la .alis.", "pe ri ge'u"),
+        ("ti", "poi ri melbi ku'o"), ("ri", "noi prami ri ku'o"), ("mi", "noi prami ri ku'o")]:
+      let
+        text = "la .djan. cu viska le " & sumti & " " & relative & " gerku"
+        inside = (if sumti == "ri": @["la .djan", "la .djan"] else: @["la .djan"])
+      check text.antecedents == inside  # 7.10
+      check (text & " ku .i ri xi re klama").antecedents ==
+        inside & (sumti & " " & relative)  # 7.6, 7.10
+    check "mi viska le la .alis. noi prami ri ku'o gerku".antecedents == [""]  # 7.10
+
+
   test "Cancel leaves no pro-sumti with known referent":
     check "la .alis. klama .i da'o ri melbi".antecedents == [""]  # 7.13
     check "la .alis. da'o klama .i ri melbi".antecedents == [""]  # 7.13

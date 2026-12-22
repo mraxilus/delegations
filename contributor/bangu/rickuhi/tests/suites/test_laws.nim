@@ -131,11 +131,24 @@ func collect(layout: var Layout; node: NodeNif, room: Slice[int], depth = 0, is_
     )
   let is_extending = rules.len > 0 and rules[^1] != "sumti-6" and node.isSumti and
     node.children.countIt(it.isSumti) == 1
+
+  # List possessor with its relative clause, which rule 111 puts under no node of their own.
+  let is_possessor = "sumti-tail" in rules and node.children.len > 1 and
+    node.children[0].isSumti and "relative-clauses" in node.children[1].rules
+  if is_possessor:
+    layout.sumti.add Sumti(
+      span: node.children[0].span.a .. node.children[1].span.b,
+      room: room,
+      depth: depth,
+      is_counted: true
+    )
+
+  # List what node holds, core of sumti marked as such.
   var room_inner = room
   for k, child in node.children:
     if child.text == "LIhU": room_inner = room
     if child.text == "LU": room_inner = child.span.b + 1 .. node.span.b
-    layout.collect(child, room_inner, depth + 1, is_extending)
+    layout.collect(child, room_inner, depth + 1, is_extending or (is_possessor and k == 0))
 
 
 func referencesSlow(nif: string): seq[Reference] =
@@ -194,7 +207,7 @@ proc sumti(depth: int): string =
   ]  #  List sumti that hold no other.
   if depth == 0 or rand(1.0) < 0.4: return plain.sample
   let (inner, other) = (sumti(depth - 1), sumti(depth - 1))
-  case rand(10)
+  case rand(11)
   of 0: "le gerku be " & inner & " be'o ku"
   of 1: "le gerku poi ke'a viska " & inner & " vau ku'o ku"
   of 2: "la .alis. noi viska " & inner & " vau ku'o"
@@ -207,6 +220,8 @@ proc sumti(depth: int): string =
   of 7: "lu'a " & inner & " .e " & other & " vu'o noi viska " & sumti(0) & " vau ku'o lu'u"
   of 8: "le nu " & sentence(depth - 1) & " kei ku"
   of 9: "le " & ["ri", "mi", "la .alis."].sample & " gerku ku"
+  of 10:
+    "le " & ["ri", "mi", "la .alis."].sample & " noi viska " & inner & " vau ku'o gerku ku"
   else: "ri goi " & inner & " ge'u"
 
 
