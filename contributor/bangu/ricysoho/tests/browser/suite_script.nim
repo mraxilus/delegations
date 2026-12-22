@@ -52,8 +52,9 @@ when compileOption("profiler"):
 
 import std/[jsffi, options, strutils, unittest]
 
+import ../../src/browser/wikipedia/citri_lo_glibau
 import ../../src/javascript/bridge
-import ../../src/ricysoho/[nif, prose]
+import ../../src/ricysoho/[layers, nif, places, prose]
 import ../sample_tatoeba/sentences
 import ../suites/reader_nif
 import ./report
@@ -67,6 +68,26 @@ const  # lo stodi pe le cipra pe le samtci
   COUNT_PAIRS_WIDE = 2000
     ## lo te kancu be lu mi klama li'u ne'i le selci'a pe le cipra pe lo barda pagbu
     ##   .i le pagbu cu vasru 4002 genvla gi'e zmadu li 2542
+  COUNT_SECTIONS = 4
+    ## le klani be lo pagbu be le clani mupli be'o poi le cipra be lo nu fukpi cu tcidu ke'a
+  COPIES_WORD_MOST = 5_000
+    ## le klani be lo nu fukpi pe `nimCopy` poi pa nu tcidu cu ka'e rinka ke'a ki'u pa valsi
+    ##   .i le klani pu du li ji'i 50000 ca lo nu ro nu pagre pa jgena kei cu fukpi ro panzi be ri
+    ##   .i ca lo nu no nu pagre kei cu fukpi kei le klani cu du li ji'i 4500
+
+
+proc workWatched() {.importjs: "(function() { var copy = nimCopy, big = BigInt; " &
+  "self.workHeld = [copy, big]; self.workDone = [0, 0]; " &
+  "nimCopy = function(d, s, t) { self.workDone[0] += 1; return copy(d, s, t); }; " &
+  "BigInt = function(x) { self.workDone[1] += 1; return big(x); }; " &
+  "BigInt.asIntN = big.asIntN; BigInt.asUintN = big.asUintN; })()".}
+  ## cfari lo nu kancu ro nu fukpi pe `nimCopy`
+  ##   .i ji'a kancu ro nu zbasu pa namcu pe `BigInt`
+  ##   .i kancu ji'a ro nu fukpi pe `nimCopy` poi lo drata nu fukpi cu vasru ke'a
+proc workCounted(): tuple[copies, bigs: int] {.importjs: "(function() { " &
+  "nimCopy = self.workHeld[0]; BigInt = self.workHeld[1]; " &
+  "return {Field0: self.workDone[0], Field1: self.workDone[1]}; })()".}
+  ## sisti lo nu kancu gi'e dunda le re klani
 
 
 proc verdict(reading: JsObject): string =
@@ -165,13 +186,40 @@ suite "Internal: JavaScript build":
 
   test "Part wider than 2,542 words that islands mark reads in JavaScript, as natively":
     # le gerna cu sisti ba zo cu gi'e tcidu le drata ta'i `islands`
-    #   .i ne'i `Chart.open` pa namcu pe le pagbu cu pu zmadu li 2 te'a 31 gi'e dukse
+    #   .i pa namcu poi sinxa pa jvasni .e pa krasi .e pa fanmo cu zmadu li 2 te'a 31 gi'e dukse
     #   .i le papri cu pu dukse ca lo nu tcidu le mulno cukta pe la .alis. to `#1382` toi
     let reading = ("mi cu" & " mi klama".repeat(COUNT_PAIRS_WIDE)).readTextMarked
     check reading.occurrences.len == 2 + 2 * COUNT_PAIRS_WIDE  # ro valsi cu se tcidu pa roi
     check reading.tree.stop.isSome  # `CLL 21.1` to zo mi na ka'e selbri toi
     if reading.tree.stop.isSome:
       check reading.tree.stop.get.at == 2  # le jbezba cu sisti bu'u le valsi poi zo cu lidne ke'a
+
+
+  test "Read of text copies at most 5,000 values for each word, and makes no big number":
+    # le klani be lo nu fukpi cu na zenba ta'i lo ni le tricu cu condi to `VII.10` toi
+    #   .i pa nu fukpi pa jgena cu fukpi ro jgena poi zvati ne'i ri
+    #   .i se ki'u bo pa nu fukpi ca ro nu pagre pa jgena cu fukpi pa jgena ta'i le ni ri cu condi
+    #   .i `BigInt` cu masno
+    #   .i se ki'u bo no ckiku be lo mulcmi cu pilno ri
+    let text = TEXT_ARTICLE.split("\nni'o")[0..<COUNT_SECTIONS].join("\nni'o")
+    workWatched()
+    let
+      reading = text.readTextMarked
+      bars = reading.toLayers.bars.len
+      places = reading.toPlaces.len
+      converted = reading.toConverted.len
+      work = workCounted()
+      words = reading.occurrences.len
+    checkpoint "Words, bars, places, conversions: `" & $(words, bars, places, converted) & "`."
+    check words >= 440  # `IX.3` to lo bandu toi
+    check bars >= 300  # `IX.3`
+    check places >= 100  # `IX.3`
+    check converted >= 1  # `IX.3`
+    check work.copies > 0  # le kancu cu viska lo nu fukpi
+    checkpoint "Copies for each word: `" & $(work.copies div words) & "`, big numbers `" &
+        $work.bigs & "`."
+    check work.copies <= COPIES_WORD_MOST * words
+    check work.bigs == 0
 
 
 # lo famna'u pe le nu cipra ba lo nu ro cipra cu selsku

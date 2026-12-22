@@ -568,7 +568,7 @@ suite "Internal: Grammar":
 
 
   test "Completion key of each head of grammar and each start stays below 2^31 and names one pair":
-    # `Chart.open` cu pilno le namcu pe `keyCompleted` .e le fanmo to `#1382` toi
+    # pa namcu po'o cu sinxa pa jvasni .e pa krasi to `#1382` toi
     #   .i le papri cu pu dukse ca lo nu tcidu le mulno cukta pe la .alis.
     #   .i `fillSets` cu cipra lo du'u ro krasi .e ro fanmo cu mleca `WIDTH_KEY`
     #   .i le cipra cu tcidu ro jvasni pe le gerna .e le traji krasi
@@ -580,7 +580,7 @@ suite "Internal: Grammar":
       count_over = 0
     for head in 0..<heads:
       for start in [0, 1, WIDTH_KEY - 2, WIDTH_KEY - 1]:
-        let key = keyCompleted(head, start)
+        let key = int(keyCompleted(head, start))
         if key > int(high(int32)): inc count_over
         keys.incl key
     check count_over == 0  # le namcu cu mleca li 2 te'a 31
