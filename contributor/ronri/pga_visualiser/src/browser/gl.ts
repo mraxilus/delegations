@@ -1,4 +1,4 @@
-// WebGL context, shader sources, programs and buffer upload; not Nim because these reach browser
+// WebGL context, programs and buffer upload; not Nim because these reach browser
 //   APIs Nim's JS backend does not express.
 //   Presentation alone: every join, meet, pick, drag and camera move is computed by
 //   bridge, compiled from same modules desktop draws through (Article II.9).
@@ -41,110 +41,45 @@ if (context_webgl === null) throw new Error('WebGL unavailable; page cannot draw
 // Every call both versions share goes through WebGL1's surface, which WebGL2 carries whole.
 const gl = context_webgl as WebGLRenderingContext;
 
-// Fan one point record into camera-facing quad at its own radius.
-//   Sibling copy of `mesh.radiusDrawnAt` and of GLSL 3.30 source in `renderer.nim`;
-//   change to any one is not finished until other two are checked.
-//   Quad spans camera's screen axes at centre's depth, so disc shrinks with distance
-//   exactly as perspective says and floors at `diameter_least` pixels. Behind near plane
-//   it collapses to clip-space point outside frustum.
-const SOURCE_VERTEX_POINT = `
-  attribute vec2 in_corner;
-  attribute vec3 in_centre;
-  attribute float in_radius;
-  attribute vec4 in_colour;
-  uniform mat4 view_projection;
-  uniform vec3 eye;
-  uniform vec3 forward;
-  uniform vec3 axis_right;
-  uniform vec3 axis_up;
-  uniform float depth_near;
-  uniform float tangent_half_view;
-  uniform float height_pixels;
-  uniform float diameter_least;
-  uniform float depth_log;
-  varying vec4 vertex_colour;
-  varying vec2 vertex_corner;
-  varying float vertex_radius_pixels;
-  varying vec3 vertex_light;
-  varying float vertex_depth;
-  void main() {
-    float depth = dot(in_centre - eye, forward);
-    if (depth < depth_near) {
-      gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
-      vertex_colour = vec4(0.0);
-      vertex_corner = vec2(0.0);
-      vertex_radius_pixels = 0.0;
-      vertex_light = vec3(0.0);
-      vertex_depth = 1.0;
-      return;
+// **One source, three dialects.** Each shader stands once, in GLSL ES 1.00, in `shaders.nim`,
+//   which desktop compiles too; `nimShaderSource` hands it here opened in this context's dialect.
+//   WebGL1 compiles it as written, and WebGL2 through prelude mapping its words onto 3.00.
+//   Without per-fragment depth, depth stays what clip position gives, linear in projective
+//   depth, and far field's fault returns; see `camera.depthClip`.
+//   Clip position itself is never rewritten with logarithm: clipper interpolates clip
+//   coordinates linearly, so fan corner behind eye, mapped far past far plane, had its
+//   triangle cut beside its centre and plane's disc ended at hard chord under camera.
+const DIALECT = context_two !== null ? Dialect.Two : Dialect.One;
+// Asked before any shader compiles, so WebGL1's `#extension` finds it.
+if (context_two === null) gl.getExtension('EXT_frag_depth');
+
+// Compile every shader of `shaders.nim` in this context's dialect, naming each that fails.
+//   Every one compiles before any failure is reported, so one load names every shader whose
+//   construct prelude cannot map. `driveContextPaths` loads page through each dialect.
+function compiledShaders(): WebGLShader[] {
+  const compiled: WebGLShader[] = [];
+  const failures: string[] = [];
+  for (let shader = 0; shader < nimShaderCount(); shader += 1) {
+    const kind = nimShaderStage(shader) === Stage.Vertex ? gl.VERTEX_SHADER : gl.FRAGMENT_SHADER;
+    const handle = gl.createShader(kind);
+    if (handle === null) throw new Error('Shader not created.');
+    gl.shaderSource(handle, nimShaderSource(shader, DIALECT));
+    gl.compileShader(handle);
+    if (!gl.getShaderParameter(handle, gl.COMPILE_STATUS)) {
+      failures.push(`\`${gl.getShaderInfoLog(handle) ?? ''}\` for \`${nimShaderName(shader)}\``);
     }
-    float world_per_pixel = 2.0*depth*tangent_half_view/height_pixels;
-    float radius = max(in_radius, 0.5*diameter_least*world_per_pixel);
-    vec3 at = in_centre + in_corner.x*radius*axis_right + in_corner.y*radius*axis_up;
-    gl_Position = view_projection*vec4(at, 1.0);
-    vertex_depth = gl_Position.w;
-    vertex_colour = in_colour;
-    vertex_corner = in_corner;
-    vertex_radius_pixels = radius/world_per_pixel;
-    vertex_light = vec3(axis_right.z, axis_up.z, -forward.z);
+    compiled.push(handle);
   }
-`;
-// Round point's quad into disc, fading its last pixel of rim, shaded as sphere.
-//   Corner pair is unit-circle coordinate, so edge is where its length passes one, and
-//   sphere's normal is that pair with height lifted off it. Every disc is lit: Lambert
-//   toward world's up, turned into camera's basis by vertex stage, over `ambient` floor.
-//   Sibling of GLSL 3.30 source in `renderer.nim`.
-const SOURCE_FRAGMENT_POINT = `
-  precision mediump float;
-  varying highp float vertex_depth;
-  uniform highp float depth_near;
-  uniform highp float depth_log;
-  varying vec4 vertex_colour;
-  varying vec2 vertex_corner;
-  varying float vertex_radius_pixels;
-  varying vec3 vertex_light;
-  uniform float ambient;
-  void main() {
-    float reach = length(vertex_corner);
-    if (reach > 1.0) discard;
-  #ifdef DEPTH_FRAGMENT
-    gl_FragDepthEXT = 0.5*log2(vertex_depth/depth_near)*depth_log;
-  #endif
-    float edge = clamp((1.0 - reach)*vertex_radius_pixels, 0.0, 1.0);
-    vec3 normal = vec3(vertex_corner, sqrt(max(0.0, 1.0 - reach*reach)));
-    float shade = ambient + (1.0 - ambient)*max(0.0, dot(normal, vertex_light));
-    gl_FragColor = vec4(vertex_colour.rgb*shade, vertex_colour.a*edge);
+  if (failures.length > 0) {
+    const path = context_two !== null ? 'WebGL2' : 'WebGL1';
+    throw new Error(`Every shader must compile through ${path}; got ${failures.join(', ')}.`);
   }
-`;
-// Plain colour pass-through, every veil program's fragment stage.
-const SOURCE_FRAGMENT = `
-  precision mediump float;
-  varying highp float vertex_depth;
-  uniform highp float depth_near;
-  uniform highp float depth_log;
-  varying vec4 vertex_colour;
-  void main() {
-  #ifdef DEPTH_FRAGMENT
-    gl_FragDepthEXT = 0.5*log2(vertex_depth/depth_near)*depth_log;
-  #endif
-    gl_FragColor = vertex_colour;
-  }
-`;
+  return compiled;
+}
 
 // Driver reports absent object as `null` for every `create*` call, and page cannot draw
 //   through any of them, so each is named where it fails rather than carried onward as
 //   nothing (Article IV.4).
-function compileShader(type: GLenum, src: string): WebGLShader {
-  const shader = gl.createShader(type);
-  if (shader === null) throw new Error('Shader not created.');
-  gl.shaderSource(shader, preludeOf(type) + src);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    throw new Error(gl.getShaderInfoLog(shader) ?? 'Shader failed to compile.');
-  }
-  return shader;
-}
-
 function createdProgram(): WebGLProgram {
   const made = gl.createProgram();
   if (made === null) throw new Error('Program not created.');
@@ -156,32 +91,19 @@ function createdBuffer(): WebGLBuffer {
   if (made === null) throw new Error('Buffer not created.');
   return made;
 }
-// **One source, two dialects.** Each source is written in GLSL ES 1.00, and prelude maps its
-//   words onto 3.00 under WebGL2. `DEPTH_FRAGMENT` stands for per-fragment depth, core in
-//   3.00 and `EXT_frag_depth` in 1.00; sources never name extension's own macro, since names
-//   that open `GL_` are driver's, and define none in 3.00.
-//   Without per-fragment depth, depth stays what clip position gives, linear in projective
-//   depth, and far field's fault returns; see `camera.depthClip`.
-//   Clip position itself is never rewritten with logarithm: clipper interpolates clip
-//   coordinates linearly, so fan corner behind eye, mapped far past far plane, had its
-//   triangle cut beside its centre and plane's disc ended at hard chord under camera.
-const PRELUDE_VERTEX_TWO = '#version 300 es\n#define attribute in\n#define varying out\n';
-const PRELUDE_FRAGMENT_TWO = '#version 300 es\n#define varying in\n#define DEPTH_FRAGMENT 1\n'
-  + '#define gl_FragDepthEXT gl_FragDepth\nout highp vec4 colour_fragment;\n'
-  + '#define gl_FragColor colour_fragment\n';
-const PRELUDE_FRAGMENT_ONE = '#extension GL_EXT_frag_depth : enable\n'
-  + '#ifdef GL_EXT_frag_depth\n#define DEPTH_FRAGMENT 1\n#endif\n';
-function preludeOf(type: GLenum): string {
-  if (context_two !== null) {
-    return type === gl.VERTEX_SHADER ? PRELUDE_VERTEX_TWO : PRELUDE_FRAGMENT_TWO;
+const SHADERS = compiledShaders();
+// Read one compiled shader; `compiledShaders` holds one for every member of `Shader`.
+function shaderCompiled(shader: Shader): WebGLShader {
+  const handle = SHADERS[shader];
+  if (handle === undefined) {
+    throw new Error(`Shader must be compiled; got none for \`${nimShaderName(shader)}\`.`);
   }
-  return type === gl.VERTEX_SHADER ? '' : PRELUDE_FRAGMENT_ONE;
+  return handle;
 }
-// Asked before any shader compiles, so WebGL1's `#extension` finds it.
-if (context_two === null) gl.getExtension('EXT_frag_depth');
+// Fan each point record into camera-facing disc; see `SOURCE_VERTEX_POINT` in `shaders.nim`.
 const program = createdProgram();
-gl.attachShader(program, compileShader(gl.VERTEX_SHADER, SOURCE_VERTEX_POINT));
-gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, SOURCE_FRAGMENT_POINT));
+gl.attachShader(program, shaderCompiled(Shader.VertexPoint));
+gl.attachShader(program, shaderCompiled(Shader.FragmentPoint));
 gl.linkProgram(program);
 if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
   throw new Error(gl.getProgramInfoLog(program) ?? 'Program failed to link.');
@@ -220,141 +142,11 @@ const AMBIENT_SHADE = nimShadeAmbient();
 // Half-views wide guard pyramid ribbon is cut to; `mesh.FACTOR_GUARD`.
 const FACTOR_GUARD = nimFactorGuard();
 
-// Widen one 16-float ribbon record into corner this invocation is.
-//   Sibling copy of `mesh.expandRibbon`, reference suite pins to algebra, and of GLSL
-//   3.30 source in `renderer.nim`; change to any one of three is not finished until
-//   other two are checked.
-//   Clip to near plane, stepping crossing from end it stands nearer (see
-//   `mesh.expandRibbon` for what steps from far end cost), blend cut end's tint by same
-//   step, cut to guard pyramid `mesh.FACTOR_GUARD` half-views wide same way, derive
-//   across as cross join reduces to, and step off by half width of this end's own
-//   world-per-pixel.
-const SOURCE_VERTEX_RIBBON = `
-  attribute vec2 in_corner;
-  attribute vec3 in_tail;
-  attribute vec3 in_head;
-  attribute float in_width;
-  attribute float in_fog;
-  attribute vec4 in_tint_tail;
-  attribute vec4 in_tint_head;
-  uniform mat4 view_projection;
-  uniform vec3 eye;
-  uniform vec3 forward;
-  uniform float depth_near;
-  uniform float tangent_half_view;
-  uniform float height_pixels;
-  uniform float depth_log;
-  uniform vec3 axis_right;
-  uniform vec3 axis_up;
-  uniform float factor_guard;
-  varying vec4 vertex_colour;
-  varying vec3 vertex_world;
-  varying float vertex_fog;
-  varying float vertex_depth;
-  void cutGuard(float room_near, float room_far, inout vec2 kept) {
-    if (room_near < 0.0 && room_far < 0.0) kept = vec2(1.0, 0.0);
-    else if (room_near < 0.0) kept.x = max(kept.x, room_near/(room_near - room_far));
-    else if (room_far < 0.0) kept.y = min(kept.y, room_near/(room_near - room_far));
-  }
-  vec3 steppedFrom(vec3 near_end, vec3 far_end, float fraction) {
-    if (fraction < 0.5) return near_end + fraction*(far_end - near_end);
-    return far_end + (fraction - 1.0)*(far_end - near_end);
-  }
-  void main() {
-    vertex_fog = in_fog;
-    float depth_tail = dot(in_tail - eye, forward);
-    float depth_head = dot(in_head - eye, forward);
-    vec3 across_raw = cross(in_head - in_tail, eye - in_tail);
-    float across_length = length(across_raw);
-    if (max(depth_tail, depth_head) < depth_near || across_length < 1e-12) {
-      gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
-      vertex_colour = vec4(0.0);
-      vertex_world = in_tail;
-      vertex_depth = 1.0;
-      return;
-    }
-    vec3 near_end = in_tail;
-    vec3 far_end = in_head;
-    vec4 tint_near = in_tint_tail;
-    vec4 tint_far = in_tint_head;
-    if (min(depth_tail, depth_head) < depth_near) {
-      float toward_head = (depth_near - depth_tail)/(depth_head - depth_tail);
-      vec3 crossing;
-      if (toward_head < 0.5) crossing = in_tail + toward_head*(in_head - in_tail);
-      else crossing = in_head + (toward_head - 1.0)*(in_head - in_tail);
-      vec4 tint_crossing = mix(in_tint_tail, in_tint_head, toward_head);
-      if (depth_tail < depth_near) { near_end = crossing; tint_near = tint_crossing; }
-      else { far_end = crossing; tint_far = tint_crossing; }
-    }
-    float slope = factor_guard*tangent_half_view;
-    vec3 off_near = near_end - eye;
-    vec3 off_far = far_end - eye;
-    float reach_near = slope*dot(off_near, forward);
-    float reach_far = slope*dot(off_far, forward);
-    vec2 kept = vec2(0.0, 1.0);
-    cutGuard(reach_near - dot(off_near, axis_right), reach_far - dot(off_far, axis_right), kept);
-    cutGuard(reach_near + dot(off_near, axis_right), reach_far + dot(off_far, axis_right), kept);
-    cutGuard(reach_near - dot(off_near, axis_up), reach_far - dot(off_far, axis_up), kept);
-    cutGuard(reach_near + dot(off_near, axis_up), reach_far + dot(off_far, axis_up), kept);
-    if (kept.x >= kept.y) {
-      gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
-      vertex_colour = vec4(0.0);
-      vertex_world = in_tail;
-      vertex_depth = 1.0;
-      return;
-    }
-    vec3 cut_in = steppedFrom(near_end, far_end, kept.x);
-    vec3 cut_out = steppedFrom(near_end, far_end, kept.y);
-    vec4 tint_in = mix(tint_near, tint_far, kept.x);
-    vec4 tint_out = mix(tint_near, tint_far, kept.y);
-    near_end = cut_in;
-    far_end = cut_out;
-    tint_near = tint_in;
-    tint_far = tint_out;
-    vec3 across = across_raw/across_length;
-    vec3 at = mix(near_end, far_end, in_corner.x);
-    float depth_at = max(dot(at - eye, forward), depth_near);
-    float world_per_pixel = 2.0*depth_at*tangent_half_view/height_pixels;
-    at += in_corner.y*0.5*in_width*world_per_pixel*across;
-    gl_Position = view_projection*vec4(at, 1.0);
-    vertex_depth = gl_Position.w;
-    vertex_world = at;
-    vertex_colour = mix(tint_near, tint_far, in_corner.x);
-  }
-`;
-// Fade fogged record by its distance from eye, per fragment.
-//   Sibling copy of `mesh.alphaGridFade`, reference fog is held to, and of GLSL 3.30
-//   fragment source in `renderer.nim`; change to any one of three is not finished
-//   until other two are checked.
-//   Per fragment rather than per vertex, so fade is exact along record of any length,
-//   which is what lets lattice line be one record instead of chain of fade pieces.
-//   Record with fog zero passes through untouched, which is every scene ribbon.
-const SOURCE_FRAGMENT_RIBBON = `
-  precision mediump float;
-  varying highp float vertex_depth;
-  uniform highp float depth_near;
-  uniform highp float depth_log;
-  varying vec4 vertex_colour;
-  varying highp vec3 vertex_world;
-  varying highp float vertex_fog;
-  uniform highp vec3 eye;
-  uniform highp float fog_radius_full;
-  uniform highp float fog_radius_gone;
-  void main() {
-  #ifdef DEPTH_FRAGMENT
-    gl_FragDepthEXT = 0.5*log2(vertex_depth/depth_near)*depth_log;
-  #endif
-    highp float fade = 1.0 - clamp(
-      (distance(vertex_world, eye) - fog_radius_full)/(fog_radius_gone - fog_radius_full), 0.0, 1.0
-    );
-    gl_FragColor = vec4(
-      vertex_colour.rgb, vertex_colour.a*mix(1.0, fade, clamp(vertex_fog, 0.0, 1.0))
-    );
-  }
-`;
+// Widen each 16-float ribbon record into its quad, and fade fogged one per fragment.
+//   See `SOURCE_VERTEX_RIBBON` and `SOURCE_FRAGMENT_RIBBON` in `shaders.nim`.
 const program_ribbon = createdProgram();
-gl.attachShader(program_ribbon, compileShader(gl.VERTEX_SHADER, SOURCE_VERTEX_RIBBON));
-gl.attachShader(program_ribbon, compileShader(gl.FRAGMENT_SHADER, SOURCE_FRAGMENT_RIBBON));
+gl.attachShader(program_ribbon, shaderCompiled(Shader.VertexRibbon));
+gl.attachShader(program_ribbon, shaderCompiled(Shader.FragmentRibbon));
 gl.linkProgram(program_ribbon);
 if (!gl.getProgramParameter(program_ribbon, gl.LINK_STATUS)) {
   throw new Error(gl.getProgramInfoLog(program_ribbon) ?? 'Program failed to link.');
@@ -413,274 +205,21 @@ gl.bindBuffer(gl.ARRAY_BUFFER, buffer_ribbon_corners);
 gl.bufferData(gl.ARRAY_BUFFER,
   new Float32Array([0, -1, 1, -1, 1, 1, 0, -1, 1, 1, 0, 1]), gl.STATIC_DRAW);
 
-// Span one 13-float disc record over box of its sphere, tightened to its rim's picture where
-//   whole rim stands ahead, turned to its plane and stopped at plane's vanishing line, and
-//   cast ray per fragment.
-//   Sibling copy of `mesh.viewBoxOfDisc`, `mesh.expandDiscCorner` and
-//   `mesh.hitDiscAlong`, references suite pins, and of GLSL 3.30 source in
-//   `renderer.nim`; change to any one of three is not finished until other two are
-//   checked.
-//   View is turned about sight axis until plane's normal, signed toward eye's side, points
-//   up; unturned where normal lies along sight. Each turned axis is bounded by sphere's limb
-//   in that axis's plane with sight axis, centre's bearing plus and minus half-angle sphere
-//   subtends, tangent bounded past quarter turn; whole turned view where sphere holds eye.
-//   Box then tightens to rim's own picture where centre's depth passes 1.001 times rim's
-//   depth swing, `mesh.FACTOR_RIM_AHEAD`: extremes are roots of `a*t^2 - 2*b*t + c`, both
-//   axes at once, padded by 0.002, `mesh.MARGIN_BOX_RIM`.
-//   Floor then rises to vanishing line, below which no ray meets plane in front of eye.
-//   Corner is box's middle plus corner scaled by half extents, turned back, so quad is box.
-//   Depth is fragment's own; on WebGL1 without `EXT_frag_depth` disc rests at its centre's
-//   logarithmic depth.
-//   Not fan of corners on plane itself: clipper's sliver of corner behind eye grazes to nothing.
-const SOURCE_VERTEX_DISC = `
-  attribute vec2 in_corner;
-  attribute vec3 in_centre;
-  attribute vec3 in_arm_first;
-  attribute vec3 in_arm_second;
-  attribute vec4 in_fill;
-  uniform vec3 eye;
-  uniform vec3 forward;
-  uniform vec3 axis_right;
-  uniform vec3 axis_up;
-  uniform float tangent_half_view;
-  uniform float aspect;
-  uniform float depth_near;
-  uniform float depth_log;
-  varying vec4 vertex_colour;
-  varying vec2 vertex_view;
-  varying vec3 vertex_to_centre;
-  varying vec3 vertex_arm_first;
-  varying vec3 vertex_arm_second;
-  float tanBounded(float angle) {
-    if (angle >= 0.5*3.14159265) return 1.0e6;
-    if (angle <= -0.5*3.14159265) return -1.0e6;
-    return tan(angle);
-  }
-  void main() {
-    vec3 to_centre = in_centre - eye;
-    vec3 normal = cross(in_arm_first, in_arm_second);
-    float radius = length(in_arm_first);
-    float side = sign(dot(to_centre, normal));
-    vec2 lateral = side*vec2(dot(normal, axis_right), dot(normal, axis_up));
-    float reach_lateral = length(lateral);
-    vec2 turn_up = reach_lateral > 0.0 ? lateral/reach_lateral : vec2(0.0, 1.0);
-    vec2 turn_across = vec2(turn_up.y, -turn_up.x);
-    vec2 view = vec2(tangent_half_view*aspect, tangent_half_view);
-    vec2 extent = vec2(dot(abs(turn_across), view), dot(abs(turn_up), view));
-    vec3 right_turned = turn_across.x*axis_right + turn_across.y*axis_up;
-    vec3 up_turned = turn_up.x*axis_right + turn_up.y*axis_up;
-    float across = dot(to_centre, right_turned);
-    float rise = dot(to_centre, up_turned);
-    float depth = dot(to_centre, forward);
-    float reach_across = length(vec2(across, depth));
-    float reach_up = length(vec2(rise, depth));
-    vec2 corner_min = vec2(-1.0);
-    vec2 corner_max = vec2(1.0);
-    if (min(reach_across, reach_up) > radius) {
-      float bearing_across = atan(across, depth);
-      float spread_across = asin(radius/reach_across);
-      float bearing_up = atan(rise, depth);
-      float spread_up = asin(radius/reach_up);
-      corner_min = clamp(vec2(tanBounded(bearing_across - spread_across),
-        tanBounded(bearing_up - spread_up))/extent, -1.0, 1.0);
-      corner_max = clamp(vec2(tanBounded(bearing_across + spread_across),
-        tanBounded(bearing_up + spread_up))/extent, -1.0, 1.0);
-    }
-    vec2 swings = vec2(dot(in_arm_first, forward), dot(in_arm_second, forward));
-    if (depth > 1.001*length(swings)) {
-      vec2 arms_across = vec2(dot(in_arm_first, right_turned), dot(in_arm_second, right_turned));
-      vec2 arms_up = vec2(dot(in_arm_first, up_turned), dot(in_arm_second, up_turned));
-      float a = depth*depth - dot(swings, swings);
-      vec2 b = vec2(across*depth - dot(arms_across, swings), rise*depth - dot(arms_up, swings));
-      vec2 c = vec2(across*across - dot(arms_across, arms_across),
-        rise*rise - dot(arms_up, arms_up));
-      vec2 root = sqrt(max(b*b - a*c, 0.0));
-      corner_min = max(corner_min, clamp((b - root)/a/extent - 0.002, -1.0, 1.0));
-      corner_max = min(corner_max, clamp((b + root)/a/extent + 0.002, -1.0, 1.0));
-    }
-    float facing = side*dot(normal, forward);
-    float line_vanishing = reach_lateral > 0.0
-      ? clamp(-facing/(reach_lateral*extent.y), -2.0, 2.0) : (facing > 0.0 ? -2.0 : 2.0);
-    corner_min.y = min(max(corner_min.y, line_vanishing), corner_max.y);
-    vec2 turned = 0.5*(corner_min + corner_max) + in_corner*0.5*(corner_max - corner_min);
-    vertex_view = (turned.x*extent.x*turn_across + turned.y*extent.y*turn_up)/view;
-    float centre_depth = clamp(log2(max(depth, depth_near)/depth_near)*depth_log - 1.0,
-      -1.0, 1.0);
-    gl_Position = vec4(vertex_view, centre_depth, 1.0);
-    vertex_colour = in_fill;
-    vertex_to_centre = to_centre;
-    vertex_arm_first = in_arm_first;
-    vertex_arm_second = in_arm_second;
-  }
-`;
-// Fill disc's box by casting each fragment's own ray at plane; see `SOURCE_VERTEX_DISC`.
-//   Ray is sight axis plus lateral step for fragment's view fraction, so distance along
-//   it is view depth. Discarded where ray runs along plane, meets it behind eye, or lands
-//   past rim. Nearer than near plane is still drawn, at buffer's floor.
-const SOURCE_FRAGMENT_DISC = `
-  #ifdef GL_FRAGMENT_PRECISION_HIGH
-  precision highp float;
-  #else
-  precision mediump float;
-  #endif
-  uniform vec3 forward;
-  uniform vec3 axis_right;
-  uniform vec3 axis_up;
-  uniform float tangent_half_view;
-  uniform float aspect;
-  uniform float depth_near;
-  uniform float depth_log;
-  varying vec4 vertex_colour;
-  varying vec2 vertex_view;
-  varying vec3 vertex_to_centre;
-  varying vec3 vertex_arm_first;
-  varying vec3 vertex_arm_second;
-  void main() {
-    vec3 ray = forward + (vertex_view.x*aspect*tangent_half_view)*axis_right
-      + (vertex_view.y*tangent_half_view)*axis_up;
-    vec3 normal = cross(vertex_arm_first, vertex_arm_second);
-    float rate = dot(ray, normal);
-    if (rate == 0.0) discard;
-    float depth = dot(vertex_to_centre, normal)/rate;
-    if (depth <= 0.0) discard;
-    vec3 hit = depth*ray - vertex_to_centre;
-    float first = dot(hit, vertex_arm_first)/dot(vertex_arm_first, vertex_arm_first);
-    float second = dot(hit, vertex_arm_second)/dot(vertex_arm_second, vertex_arm_second);
-    if (first*first + second*second > 1.0) discard;
-  #ifdef DEPTH_FRAGMENT
-    gl_FragDepthEXT = clamp(0.5*log2(max(depth, depth_near)/depth_near)*depth_log, 0.0, 1.0);
-  #endif
-    gl_FragColor = vertex_colour;
-  }
-`;
-// Sibling copy of `mesh.expandDomeVertex`, under same three-way rule:
-//   each corner is centre plus its own unit direction scaled by radius.
-const SOURCE_VERTEX_DOME = `
-  attribute vec3 in_unit;
-  attribute vec4 in_centre_radius;
-  attribute vec4 in_tint;
-  uniform mat4 view_projection;
-  uniform float depth_near;
-  uniform float depth_log;
-  varying vec4 vertex_colour;
-  varying float vertex_depth;
-  void main() {
-    vec3 at = in_centre_radius.xyz + in_centre_radius.w*in_unit;
-    gl_Position = view_projection*vec4(at, 1.0);
-    vertex_depth = gl_Position.w;
-    vertex_colour = in_tint;
-  }
-`;
-// Widen one 14-float ring record into plane's whole rim.
-//   Sibling copy of `mesh.expandRingVertex`, reference suite pins, and of GLSL 3.30
-//   source in `renderer.nim`; change to any one of three is not finished until other
-//   two are checked.
-//   Static corner buffer carries every segment of closed walk, so this one instance
-//   draws all `SEGMENTS_CIRCLE_HORIZON` of them.
-//   Two steps, and second is not new.
-//     Place segment's ends on circle, as `mesh.expandRingVertex` steps them,
-//     `centre + cos*arm_first + sin*arm_second`, then widen that pair by ribbon
-//     source's own body, verbatim: near clip, guard cut, across join reduces to, and
-//     half width of this end's world-per-pixel.
-//     Rim is line, and there is one rule for how wide line is drawn.
-//   Tint is flat, so ribbon's blend between two ends collapses to `aFill`, and fog is
-//   always zero, so this shares plain fragment stage rather than ribbon's fading one.
-const SOURCE_VERTEX_RING = `
-  attribute vec4 in_arc;
-  attribute vec2 in_corner;
-  attribute vec3 in_centre;
-  attribute vec3 in_arm_first;
-  attribute vec3 in_arm_second;
-  attribute vec4 in_fill;
-  attribute float in_width;
-  uniform mat4 view_projection;
-  uniform vec3 eye;
-  uniform vec3 forward;
-  uniform float depth_near;
-  uniform float tangent_half_view;
-  uniform float height_pixels;
-  uniform float depth_log;
-  uniform vec3 axis_right;
-  uniform vec3 axis_up;
-  uniform float factor_guard;
-  varying vec4 vertex_colour;
-  varying float vertex_depth;
-  void cutGuard(float room_near, float room_far, inout vec2 kept) {
-    if (room_near < 0.0 && room_far < 0.0) kept = vec2(1.0, 0.0);
-    else if (room_near < 0.0) kept.x = max(kept.x, room_near/(room_near - room_far));
-    else if (room_far < 0.0) kept.y = min(kept.y, room_near/(room_near - room_far));
-  }
-  vec3 steppedFrom(vec3 near_end, vec3 far_end, float fraction) {
-    if (fraction < 0.5) return near_end + fraction*(far_end - near_end);
-    return far_end + (fraction - 1.0)*(far_end - near_end);
-  }
-  void main() {
-    vec3 tail = in_centre + in_arc.x*in_arm_first + in_arc.y*in_arm_second;
-    vec3 head = in_centre + in_arc.z*in_arm_first + in_arc.w*in_arm_second;
-    float depth_tail = dot(tail - eye, forward);
-    float depth_head = dot(head - eye, forward);
-    vec3 across_raw = cross(head - tail, eye - tail);
-    float across_length = length(across_raw);
-    if (max(depth_tail, depth_head) < depth_near || across_length < 1e-12) {
-      gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
-      vertex_colour = vec4(0.0);
-      vertex_depth = 1.0;
-      return;
-    }
-    vec3 near_end = tail;
-    vec3 far_end = head;
-    if (min(depth_tail, depth_head) < depth_near) {
-      float toward_head = (depth_near - depth_tail)/(depth_head - depth_tail);
-      vec3 crossing;
-      if (toward_head < 0.5) crossing = tail + toward_head*(head - tail);
-      else crossing = head + (toward_head - 1.0)*(head - tail);
-      if (depth_tail < depth_near) near_end = crossing;
-      else far_end = crossing;
-    }
-    float slope = factor_guard*tangent_half_view;
-    vec3 off_near = near_end - eye;
-    vec3 off_far = far_end - eye;
-    float reach_near = slope*dot(off_near, forward);
-    float reach_far = slope*dot(off_far, forward);
-    vec2 kept = vec2(0.0, 1.0);
-    cutGuard(reach_near - dot(off_near, axis_right), reach_far - dot(off_far, axis_right), kept);
-    cutGuard(reach_near + dot(off_near, axis_right), reach_far + dot(off_far, axis_right), kept);
-    cutGuard(reach_near - dot(off_near, axis_up), reach_far - dot(off_far, axis_up), kept);
-    cutGuard(reach_near + dot(off_near, axis_up), reach_far + dot(off_far, axis_up), kept);
-    if (kept.x >= kept.y) {
-      gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
-      vertex_colour = vec4(0.0);
-      vertex_depth = 1.0;
-      return;
-    }
-    vec3 cut_in = steppedFrom(near_end, far_end, kept.x);
-    vec3 cut_out = steppedFrom(near_end, far_end, kept.y);
-    near_end = cut_in;
-    far_end = cut_out;
-    vec3 across = across_raw/across_length;
-    vec3 at = mix(near_end, far_end, in_corner.x);
-    float depth_at = max(dot(at - eye, forward), depth_near);
-    float world_per_pixel = 2.0*depth_at*tangent_half_view/height_pixels;
-    at += in_corner.y*0.5*in_width*world_per_pixel*across;
-    gl_Position = view_projection*vec4(at, 1.0);
-    vertex_depth = gl_Position.w;
-    vertex_colour = in_fill;
-  }
-`;
-function linkVeilProgram(
-  source_vertex: string, source_fragment: string = SOURCE_FRAGMENT,
-): WebGLProgram {
+// Link one veil or rim program, plain fragment stage unless named.
+//   Disc spans box of its sphere and casts ray per fragment, dome widens over unit sphere, and
+//   ring widens whole rim as ribbon is widened; see each source in `shaders.nim`.
+function linkVeilProgram(vertex: Shader, fragment: Shader = Shader.Fragment): WebGLProgram {
   const handle = createdProgram();
-  gl.attachShader(handle, compileShader(gl.VERTEX_SHADER, source_vertex));
-  gl.attachShader(handle, compileShader(gl.FRAGMENT_SHADER, source_fragment));
+  gl.attachShader(handle, shaderCompiled(vertex));
+  gl.attachShader(handle, shaderCompiled(fragment));
   gl.linkProgram(handle);
   if (!gl.getProgramParameter(handle, gl.LINK_STATUS)) {
     throw new Error(gl.getProgramInfoLog(handle) ?? 'Program failed to link.');
   }
   return handle;
 }
-const program_disc = linkVeilProgram(SOURCE_VERTEX_DISC, SOURCE_FRAGMENT_DISC);
-const program_dome = linkVeilProgram(SOURCE_VERTEX_DOME);
+const program_disc = linkVeilProgram(Shader.VertexDisc, Shader.FragmentDisc);
+const program_dome = linkVeilProgram(Shader.VertexDome);
 const disc_attributes = {
   corner: gl.getAttribLocation(program_disc, 'in_corner'),
   centre: gl.getAttribLocation(program_disc, 'in_centre'),
@@ -693,7 +232,7 @@ const dome_attributes = {
   centre_radius: gl.getAttribLocation(program_dome, 'in_centre_radius'),
   tint: gl.getAttribLocation(program_dome, 'in_tint'),
 };
-const program_ring = linkVeilProgram(SOURCE_VERTEX_RING);
+const program_ring = linkVeilProgram(Shader.VertexRing);
 const ring_attributes = {
   arc: gl.getAttribLocation(program_ring, 'in_arc'),
   corner: gl.getAttribLocation(program_ring, 'in_corner'),
