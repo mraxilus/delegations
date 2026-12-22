@@ -3,7 +3,9 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, json, os, sequtils, strutils, tables, tempfiles, unittest]
-import ../../src/[domains, findings, layout, plan, projects, prose_own, toolchain]
+import ../../src/[
+  domains, findings, layout, packages_node, plan, projects, prose_own, toolchain,
+]
 import ./fixtures
 
 
@@ -222,6 +224,15 @@ suite "Plan":
       @[DIRECTORY_AUDIT]  # code of that project
     check projectsTest(DIRECTORIES, ["koch.nim", DIRECTORY_CHECKER & "/plan.nim"]) ==
       @[DIRECTORY_AUDIT]  # once
+
+
+  test "change of mod alone selects driver's project, whose suite asks engine for its verdict":
+    # Case: plan selected nothing for branch that changes mod alone, so `test_mods.nim` never ran.
+    #   Domain: each file of mod, then path that opens alike and is no mod.
+    for file in ["hooks/register.ts", "tests/register.test.ts", ".claude-plugin/plugin.json"]:
+      check projectsTest(DIRECTORIES, [DIRECTORY_MODS & "m/" & file]) == @[DIRECTORY_AUDIT]
+    for path in [".claude/mods.md", ".claude/skills/m/SKILL.md", "x/" & DIRECTORY_MODS & "a.ts"]:
+      check projectsTest(DIRECTORIES, [path]).len == 0
 
 
   test "knoller source selects driver's project, which imports it, and knoller itself":
