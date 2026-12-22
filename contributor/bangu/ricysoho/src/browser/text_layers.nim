@@ -4227,7 +4227,7 @@ proc paragraphsShown(
       lut_height_by_old[i] = if is_drawn_old[i]: view.elements[i].rect.height.to(float)
         else: view.heights[i]
       lut_height_by_paragraph[k] += lut_height_by_old[i]
-      if keep.isNone and is_drawn_old[i]: keep = view.elements[i].caretIn
+      if keep.isNone: keep = view.elements[i].caretIn
     for j in lut_units_by_paragraph[k]: lut_weight_by_paragraph[k] += units[j].weight
 
   # ro liste pe ro pagbu cu se cnino ta'i le stuna'u pe `units`
