@@ -63,7 +63,7 @@ const  #  TODO: Document.
   MANIFEST_NODE* = "package.json"  ## Name Node manifest, naming tools project type-checks with.
   LOCK_NODE* = "package-lock.json"  ## Name Node lock, pinning every one of those to exact version.
   KEY_FILENAME* = "\"filename\":"  ## Spell key of lock line naming nimble copy, as Atlas writes it.
-  COMMIT_SHORT = 7  ## Count fewest digits of requirement read as commit, and not as tag or branch.
+  COMMIT_SHORT = 5  ## Count fewest digits read as commit, as Atlas 0.16.3 does (`MinCommitLen`).
   UNREADABLE = "Lock unreadable as JSON; got `"
     ## Spell opening of finding both lock readers report when JSON will not parse.
 
@@ -195,6 +195,9 @@ proc checkCommitsLock*(path_nimble, lock, nimble: string): seq[Finding] =
   ##   Requirement may shorten commit, and lock holds it whole, so start of commit matches.
   ##   Cost: item is found by commit and not by name, since lock keys item by name of its own.
   ##     So two requirements whose commits stand swapped pass.
+  ##   Cost: tag or branch of hexadecimal digits alone reads as commit, as Atlas reads it too.
+  ##   Cost: `requireLiterals` reads each line that opens with `requires`, alone.
+  ##     So requirement on line after it passes, and one of block that build leaves out is held too.
   ##   Lock that will not parse is `checkNimbleLock`'s to report, so it is reported once.
   let
     lines = nimble.splitLines
