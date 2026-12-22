@@ -127,7 +127,7 @@ func isMended(text: string, fault: Fault, pick: Pick): bool =
 
 
 proc pick*(text: string, fault: Fault, answer: string): Option[Pick] =
-  ## Read answer of model as repair of list and its word, and keep it where text then reads.
+  ## Read answer of model as repair of list and its word, and keep it where sentence then reads.
   ##   Give nothing where answer names no such repair, so caller asks again or leaves text alone.
   let
     parsed =
