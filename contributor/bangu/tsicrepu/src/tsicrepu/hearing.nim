@@ -242,15 +242,16 @@ func settle(judgeds: openArray[Judged]): seq[Judged] =
       else: judged.is_clear = false
 
     # Doubt what no word of lojban holds.
-    if judged.sound == Sound.Apostrophe:
-      if prev.sound notin SOUNDS_NUCLEUS or next.sound notin SOUNDS_VOWEL:
-        judged.is_clear = false
+    if judged.sound == Sound.Apostrophe and prev.sound notin SOUNDS_NUCLEUS: judged.is_clear = false
+    if prev.sound == Sound.Apostrophe and judged.sound notin SOUNDS_VOWEL:
+      result[^1].is_clear = false
     if judged.is_clear and prev.is_clear and judged.sound in SOUNDS_CONSONANT and
         prev.sound in SOUNDS_CONSONANT and
         not isPairPermissible(($prev.sound)[0], ($judged.sound)[0]):
       if judged.shares.share(judged.sound) < prev.shares.share(prev.sound): judged.is_clear = false
       else: result[^1].is_clear = false
     result.add judged
+  if result.len > 0 and result[^1].sound == Sound.Apostrophe: result[^1].is_clear = false
 
 
 
