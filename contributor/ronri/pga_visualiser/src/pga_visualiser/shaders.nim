@@ -14,11 +14,13 @@
 ##   Depth is core in 3.00 and 3.30, and `EXT_frag_depth` in 1.00.
 ##   Source never names extension's own macro.
 ##     Names opening `GL_` are driver's, and no driver of version three defines that one.
+##   Cost: WebGL1 without extension writes no depth for each fragment, and keeps linear depth.
 ## Module sits in shared core, since both render paths read it (PROVENANCE.md, Render paths).
 ##   Named for concept it holds, shaders, and not for role (Article I.2).
 ##   Desktop imports it, and page reads each source through `bridge.nimShaderSource`.
 ##   Cost: core carries text no suite compiles; front-ends alone compile it, under driven checks.
 ## Each attribute, uniform and varying takes one `snake_case` name, which each host looks up.
+##   Cost: names follow Article V.1 rather than GLSL's own habit, so they read unlike most GLSL.
 ## Each source names its reference in Nim, which suite holds to algebra.
 ##   GLSL cannot run Nim, so that pair is copy real constraint forces (Article II.9).
 ##   Change to either is not finished until other is checked; each source cites this rule.
@@ -46,6 +48,8 @@ import std/strutils
 
 type  #  Define dialects, stages and shaders both front-ends compile.
   Dialect* {.pure.} = enum  ## Define each dialect of GLSL context compiles sources in.
+    ##   Each member names context that compiles it: WebGL's version, or desktop's core profile.
+    ##     Not GLSL's version, so `Two` reads GLSL ES 3.00, which preludes of version three open.
     ##   Page reads ordinals through declarations build derives from here.
     One,  ## Mark GLSL ES 1.00, of WebGL1, and sources' own.
     Two,  ## Mark GLSL ES 3.00, of WebGL2.
