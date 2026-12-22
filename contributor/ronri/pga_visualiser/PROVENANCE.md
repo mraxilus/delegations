@@ -2882,6 +2882,10 @@ each source through `nimShaderSource` of the bridge, and the build derives the e
 `snake_case`, and each host finds it by that name. A source in GLSL ES 1.00 names no location. So
 the desktop binds each attribute to its location before the link, and reads it back after the link.
 
+The ribbon and the ring sources join one text of steps, `SOURCE_STEPS_RIBBON`, which holds
+`cutGuard` and `steppedFrom`. The body of the ring source stays a copy of the body of the ribbon
+source, since it reads the inputs of a ring. Each of the two sources names the other.
+
 The cost is that each source keeps to the words that GLSL ES 1.00 reads and that the preludes map.
 The precision qualifiers stay for WebGL, and GLSL 3.30 reads them without effect (its
 specification, section 4.5.2). Rejected: a copy of each source for each dialect, which the sibling
@@ -2890,11 +2894,14 @@ picture.
 
 **A shader that a prelude cannot map fails by its name.** Each front-end compiles every shader in
 its dialect before it links a program, and names each shader that failed, with the log of the
-driver. The desktop compiles them at start, so each run of `driven` holds GLSL 3.30. The page
-compiles them at load, and `driveContextPaths` loads it through WebGL2, through WebGL1, and through
-WebGL1 without `EXT_frag_depth`. Each wait of the harness for a scene fails at once where the page
-raised as it loaded, and gives what the page raised. Rejected: a GLSL compiler in the suite, which
-reads its own grammar and not the grammar of either driver.
+driver. The desktop compiles them at start, so each run of `driven` holds GLSL 3.30 as Mesa 25.2.8
+reads it. The page compiles them at load, and `driveContextPaths` loads it through WebGL2, through
+WebGL1, and through WebGL1 without `EXT_frag_depth`. Each wait for a scene in `main.ts` and
+`context.ts` of the harness fails at once where the page raised as it loaded. It gives what the page
+raised.
+
+Rejected: a GLSL compiler in the suite, such as glslang. It would catch a break of grammar,
+but it costs a dependency outside the subject (Article II.8), and it compiles with no driver.
 
 *Checked.* Verified by `suites.nim`: the build reads each enum of `shaders` whole and in order.
 The stage that each name opens with is the stage that its source writes for. Each source holds one
@@ -2905,11 +2912,13 @@ GLSL 3.00 and 3.30 reserve that word, and GLSL ES 1.00 does not. `drive` stopped
 and named `FragmentPoint` and WebGL2, with `'layout' : syntax error`. Each run of `driven` stopped
 at start, and named `FragmentPoint` and `Core`, with `unexpected LAYOUT_TOK`.
 
-Through `driveContextPaths` run alone, both paths of WebGL1 drew. A `uint` in
-`SOURCE_VERTEX_RING`, which GLSL ES 1.00 lacks, failed both paths of WebGL1 by the name `VertexRing`
-through the same run, and WebGL2 drew. No log of those two runs is kept.
+Under the same `layout` break, both paths of WebGL1 drew, since GLSL ES 1.00 reads that word. A
+`uint` in `SOURCE_VERTEX_RING`, which GLSL ES 1.00 lacks, failed both paths of WebGL1 by the name
+`VertexRing`, and WebGL2 drew. A script that is not kept ran `driveContextPaths` alone for these
+two runs, and no log of them is kept.
 
-Verified on 2026-12-22: each front-end draws what `ef2968d3` draws, with 0 pixels apart. The
+Verified on 2026-12-22: each front-end at `04f256d1` draws what `ef2968d3` draws, with 0 pixels
+apart. Each source that the head opens equals that of `04f256d1`, byte for byte. The
 desktop drew under Xvfb, on OpenGL 4.5 Core Profile, Mesa 25.2.8, as its log gives. The page drew
 on Chromium 153.0.8010.12 with SwiftShader.
 
@@ -5316,5 +5325,8 @@ that the runner carries that library. Assumed: nothing about the suite itself.
   (Diagnostics).
 - Why did the runner read blank through `readPixels` and white through the compositor? Neither
   Chromium here reproduces it (Driven checks).
+- Does a vendor driver of the desktop read the core prelude? It defines the keywords `attribute` and
+  `varying`, and the names `gl_FragColor` and `gl_FragDepthEXT`, as macros. Only Mesa 25.2.8 read
+  it (Shader sources).
 
 [replications]: https://gitlab.com/mraxilus/replications
