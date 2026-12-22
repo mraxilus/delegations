@@ -70,7 +70,7 @@ Every rule below serves it:
 | `GUIDE.md` | Shared how-to, and rules the constitution points here, content stamped | curator |
 | `AGENTS.md` | Entry file: a pointer to Claims and evidence, then the file of each role | curator |
 | `CLAUDE.md` | Imports of `AGENTS.md` and `CONSTITUTION.md` for Claude Code | curator |
-| `koch.nim`, `koch.nim.cfg` | Entry point of every check; `nim r koch <verb>` | curator |
+| `koch.nim` and its two configs | Entry point of every check; `nim r koch <verb>` | curator |
 | `.gitignore`, `.gitattributes` | Artifacts and checkouts out, LF endings | curator |
 | `.github/workflows/check.yml` | Every job of `check`, and the `summarize` gate | curator |
 | `.github/workflows/role.yml` | Role label from branch, then role line, title and body | curator |
@@ -108,7 +108,7 @@ Every rule below serves it:
   project. Inside a contributor project you may write only its three records (duty 11).
 
   The commit scope is `curator` for a root file, and the project's own scope for a commit
-  inside a project. `koch.nim` and `koch.nim.cfg` take `audit` when they change with the
+  inside a project. `koch.nim` and its two configs take `audit` when they change with the
   checker, because `list-projects` selects `curator/audit` for them. The `test` before `fix`
   ladder also needs one scope on both of its commits. A commit that crosses several projects,
   such as a re-stamp, takes `curator`. `check-commits` accepts any valid scope on this branch
@@ -185,11 +185,11 @@ and the shared allowance. This section adds only what differs for a curator.
    `nim r koch stamp --write` for every `Rules` row, in a commit of its own. Finish with
    `nim r koch check` green, because nothing merges half-propagated.
 
-   A curator project whose record has a `Ported` row distils the root files that `SOURCES_PORT`
-   lists, whole (`GUIDE.md`, Provenance guide). So each change of one of them fails the audit at
-   that record until you port it. This holds for a section of process, `AGENTS.md` and `GLOSSARY.md`
-   too. Port each rule of the diff that the project carries, and set the row by hand to the stamp
-   that the finding expects. `curator/portable_charter/README.md`, Follow the charter, gives the
+   The portable charter distils the root files that `SOURCES_PORT` lists
+   (`curator/audit/src/provenance.nim`), and their sections of process too. So port each rule of the
+   diff that it carries, after the commit that changes the rule. Where nothing ports, as with a rule
+   of coordination, close that commit or a later one with the trailer `Port: none`. `check-commits`
+   asks for one of the two. `curator/portable_charter/README.md`, Follow the charter, gives the
    steps.
 
    An audit that binds nothing writes nothing but the row (`GUIDE.md`, Prune, never
@@ -427,8 +427,8 @@ commit.
 `CONTRIBUTOR.md`, Say which role you are, binds you, and `GLOSSARY.md`, Role, holds the set
 of role strings. Your role is `curator` for the rules, the checks, the merge process and the
 root files. It is `curator/<project>` on a branch of one curator project. A finding carries
-the label of the project that it is about. The coordinator speaks as `coordinator`, which no
-branch names.
+the label of the project that it is about. The coordinator speaks as `coordinator`, which is
+also the name of the branch where it rests.
 
 To comment on a contributor's pull request, to give context or to answer a question, is a
 welcome second channel. It is not where a process request lives. A pull request closes and
@@ -436,8 +436,8 @@ takes its thread with it, while an issue outlives the branch that prompted it.
 
 ## Before you open a pull request
 
-`nim r koch check` at the repository root passes on the exact commit you push, and again before
-every later push. The section of `CONTRIBUTOR.md` with this name holds the rest, and it
+`nim r koch check` at the repository root passes on the content that you push, and again after each
+later change. The section of `CONTRIBUTOR.md` with this name holds the rest, and it
 binds you. It covers draft and ready, the backoff, the page linked, and the change shown.
 
 ## Repository settings the Architect applies
@@ -461,9 +461,9 @@ place, under Settings:
   so otherwise the gate binds everyone except the one person who merges.
 - Require no approvals. GitHub refuses an approval from whoever opened the pull request, and
   the Architect opens every one, so a single required approval stops every merge.
-- Under Settings, General, allow the merge commit alone. A squash collapses the `test` before
-  `fix` ladder into one subject, which is the evidence `check-commits` exists to create.
-- Under Settings, General, delete the head branch after a merge.
+- Under Settings, General, allow the merge commit alone, and delete the head branch after a
+  merge. A squash collapses the `test` before `fix` ladder into one subject, which is the evidence
+  `check-commits` exists to create.
 
 The ledger reads the rulesets of `main` and of every branch daily and reports drift from this
 list. The token of a run reads the rules. The secret `TOKEN_DELEGATE` reads the bypass actors and
@@ -488,7 +488,7 @@ merged with `main`, as the runner does.
 ## Checks reference
 
 `koch.nim` at the root is the entry point of every check. Run it as `nim r koch <verb>`, or
-build it once with `nim c koch` and then run `./koch <verb>`. `./koch` alone lists every
+build it once with `nim c koch`, then run `./koch <verb>`. `./koch` alone lists every
 verb and option with its effect. Every check is a module
 under `curator/audit/src/`, tested under `curator/audit/tests/`. Koch holds the dispatch
 alone. No check exempts an article of the constitution, so each edit of an article re-stamps
@@ -498,7 +498,7 @@ every record (duty 1).
 |------|-------|------|
 | `check` | merged `origin/main` | every `check-` verb but `check-role`, then `test` and `drive` |
 | `check-files` | git's view | every static check `auditTree` runs; `Pruned` rows against the log |
-| `check-types` | projects with `package.json` and lock | `npm ci`, then that project's `types` |
+| `check-types` | projects with `package.json` and lock | `npm ci`, then its `types` |
 | `check-scope` | changed paths | branch grammar; project paths inside scope |
 | `check-commits` | commits since base | subject, scope; test then fix; body; record apart; merges |
 | `check-drift` | charter, stamp code base changed | each changed section of charter, and its diff |
@@ -508,7 +508,7 @@ every record (duty 1).
 | `figures` | each log of claims of the tree | prints figures by marker, then by the fields named |
 | `roll` | the log of claims of the branch | rolls each row that can change no more into its prior |
 | `hook` | one hook event, named as argument, on stdin | answers in that event's protocol |
-| `test` | changed projects, or one | fetch dependencies, then testament, on that project's pin |
+| `test` | changed projects, or one | fetch dependencies, then testament, on its pin |
 | `drive` | changed projects with a `drive` verb | fetch dependencies, the verb, judge font faces |
 | `head` | projects with a `head` verb, or one | fetch dependencies, then the verb, on its pin |
 | `releases` | Nim pins, and nim-lang.org | later releases; exit 1 on finding, 2 on failure |
@@ -541,8 +541,8 @@ Merge with base, gives the design.
 `check` costs minutes whenever a changed project carries a `drive` verb. It then builds the
 page of that project and drives a real browser, exactly as the runner does.
 
-A change to `koch.nim` or to `koch.nim.cfg` selects `curator/audit` alone, because its suites are
-what read them.
+A change to `koch.nim` or to one of its two configs selects `curator/audit` alone, because its
+suites are what read them.
 A change to the source or the nimble file of a project that the checker imports by path selects
 `curator/audit` too. A change to crier also selects knoller, which imports it. A change to the
 source or the suites of audit selects knower, which imports both.

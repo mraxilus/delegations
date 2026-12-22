@@ -3,7 +3,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, sequtils, strutils, tables, tempfiles, unittest]
+import std/[json, options, os, osproc, sequtils, strutils, tables, tempfiles, unittest]
 from std/posix import close, dup, dup2, STDOUT_FILENO
 import ../../../knoller/src/knoller
 import ../../src/[findings, merge, tree]
@@ -308,6 +308,7 @@ suite "Merge":
     const keyed = [
       ("koch.nim", "checker of base, keyed\n"),
       ("koch.nim.cfg", "hints:off\n"),
+      ("koch.nims", "discard\n"),
       ("curator/audit/audit.nimble", "requires \"nim == 0.0.1\"\n# keyed\n"),
       ("curator/audit/src/checks.nim", "discard\n"),
       ("curator/knoller/src/knoller.nim", "discard\n"),
@@ -488,22 +489,72 @@ suite "Merge":
     check runs_in_place == 2
 
 
-  test "run in place records tree of HEAD where checkout is clean and on branch, and only there":
-    # Dirty tree records nothing, since no commit holds exactly what passed.
-    #   Detached HEAD records nothing, since no branch holds its tree.
+  test "run in place records content that it judged, so commit of that content keeps its pass":
+    # Case: each `koch check` that passed before last commit ran again after it, though no content
+    #     moved.
+    #   Domain: clean checkout, file not tracked, edit staged and not, each with base and without;
+    #       content that moved while run went on; detached HEAD.
     let root = repoForked()
     defer: removeDir(root)
+
+    # Record nothing where HEAD lacks base, since nothing judged its merge with base.
+    #   Case as found: reviewer of #1551 saw edit that lacks base committed while run went on, so
+    #       checkout read clean at its end.
     root.writeInto("notes.md", "Untracked.\n")
-    root.recordMark
-    check not fileExists(root.fileMark)  # untracked file
-    removeFile(root / "notes.md")
-    root.writeInto("README.md", "Edit in progress.\n")
-    root.recordMark
-    check not fileExists(root.fileMark)  # tracked file changed
-    discard root.git("checkout -q -- README.md")
-    discard root.git("checkout -q --detach")
-    root.recordMark
+    root.recordMark("main", root.contentJudged)
     check not fileExists(root.fileMark)
-    discard root.git("checkout -q curator/older")
-    root.recordMark
-    check readFile(root.fileMark).strip == root.git("rev-parse HEAD^{tree}").strip
+    removeFile(root / "notes.md")
+    root.recordMark("main", root.contentJudged)
+    check not fileExists(root.fileMark)  # clean, yet behind
+
+    # Record edit once checkout holds base, and leave stage of delegate as it is.
+    discard root.git("merge -q --no-edit main")
+    root.recordMark("main", root.contentJudged)
+    check readFile(root.fileMark).strip == root.git("rev-parse HEAD^{tree}").strip  # clean
+    root.writeInto("notes.md", "Untracked.\n")
+    root.writeInto("README.md", "Edit in progress.\n")
+    root.writeInto("staged.md", "Staged.\n")
+    discard root.git("add staged.md")
+    let status = root.git("status --porcelain")
+    root.recordMark("main", root.contentJudged)
+    check root.git("status --porcelain") == status  # file not tracked stays so
+    let marked = readFile(root.fileMark).strip
+    check marked != root.git("rev-parse HEAD^{tree}").strip
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'docs(curator): notes'")
+    check root.git("rev-parse HEAD^{tree}").strip == marked  # commit of same content
+
+    # Record nothing where content moved while run went on, git cannot read it, or HEAD is detached.
+    let judged = root.contentJudged
+    root.writeInto("notes.md", "Moved while suites ran.\n")
+    root.recordMark("main", judged)
+    check readFile(root.fileMark).strip == marked
+    removeFile(root.fileMark)
+    discard root.git("checkout -q -- notes.md")
+    createDir(root / "nested")
+    discard (root / "nested").git("init -q")
+    check root.contentJudged.isNone
+    root.recordMark("main", root.contentJudged)
+    check not fileExists(root.fileMark)
+    removeDir(root / "nested")
+    discard root.git("checkout -q --detach")
+    root.recordMark("main", root.contentJudged)
+    check not fileExists(root.fileMark)
+
+
+  test "each checkout builds koch in cache of its own, so two builds at once stay apart":
+    # Case as found: build of hook in one worktree and build in other wrote same objects under
+    #     home of user, and link of one failed on symbols of other.
+    #   Domain: each form in which call names koch, from its folder and from other one.
+    let root = (currentSourcePath().parentDir / "../../../..").absolutePath.normalizedPath
+    for (directory, named) in [
+      (root, "koch"), (root, "./koch"), (root, "koch.nim"), (getTempDir(), root / "koch.nim"),
+    ]:
+      let (output, code) = execCmdEx(
+        getCurrentCompilerExe().quoteShell & " dump --dump.format:json " & named.quoteShell &
+          " 2> " & "/dev/null",
+        workingDir = directory,
+      )
+      checkpoint named & ": " & output
+      require code == 0
+      check output.parseJson{"nimcache"}.getStr.normalizedPath == root / "binaries" / "nimcache"

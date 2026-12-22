@@ -681,11 +681,15 @@ names the same item. A row of the sign-off names its item in its own cells, so t
 may stand in its second cell. Write each link inline, because Claude Code shows a reference link
 as raw text where its address stands below it.
 
-**Paraphrase the Architect in a comment, an issue or a pull request, and never quote.** Say in
-your own words what the Architect ruled or asked. Keep the whole meaning: each condition, each
-limit and each exception. A paraphrase that drops a condition changes the ruling, so read it
-against the words before you post. Only a message of the coordinator to a delegate gives the
-exact words, so that the delegate acts on them (`COORDINATOR.md`, After the brief).
+**Paraphrase the Architect outside a chat, and never quote.** That holds in a comment, an issue,
+a pull request, a record and each other file. Say in your own words what the Architect ruled or
+asked. Keep the whole meaning: each condition, each limit and each exception. A paraphrase that
+drops a condition changes the ruling, so read it against the words before you post.
+
+- **A chat may give the exact words.** The coordinator gives them to a delegate, so that the
+  delegate acts on them (`COORDINATOR.md`, After the brief).
+- **The Architect may ask for a quote.** Quote only where the Architect asks for it explicitly,
+  and only in that one place. The next post paraphrases again.
 
 **Cite each article and duty by a short description and its reference**, such as
 `names read head first (V.2)` or `a check that reddens a project (duty 3)`. The Architect does
@@ -709,6 +713,9 @@ again in it. Under Claude Code, the tool `SendUserFile` sends it, in the form th
 example of each, and where there is nothing to show, one sentence that says why. No API puts an
 image into the store of GitHub, and the repository hosts none. So this message is the only channel
 that a picture has.
+
+A minor change of text, even on a page, takes no picture. Its line before and after is its worked
+example.
 
 **View each picture with Read before you send it.** You then see what the reader will see. The
 coordinator also takes each picture from your transcript, and only a picture that Read viewed
@@ -781,6 +788,8 @@ or when nothing moves until someone else acts. A pull request that you mark read
 Architect, so that turn signs off as `waiting`, even while other work goes on. Then a row marked
 ⏳ stands for each run and subagent that has not reported. The message that ends that turn, and
 the message of a handover, closes with one block, `## Sign-off`. Nothing follows it.
+
+The coordinator sends no sign-off after a group in full (`COORDINATOR.md`, Give a group in full).
 
 **A sign-off covers all the work since the last message of the Architect.** So the latest
 sign-off replaces each earlier one, and it is enough on its own. A wake, such as the
@@ -860,6 +869,15 @@ without them.
 **The `stop` hook refuses a turn only for an act that the turn lacks.** That act is a read of the
 queue, a picture, a whole read, or a block of a subagent. It can also be the sign-off or the
 working line that closes the turn. Do the act, and reply as the refusal says, with no diff.
+
+**Leave no checkout that you wrote with work that `koch check` did not pass.** The hook reads
+each checkout that the turn wrote, through a write tool or a git command that makes a commit. A
+command with no `-C` or `cd` reads as one in the root. It refuses an edit that is not committed,
+and a commit whose content `koch check` did not pass.
+
+Run the check there, fix what it finds, and commit or discard the edit. A commit of content that
+passed needs no second run. The push gate holds what reaches GitHub, and this rule holds what stays
+in the container.
 
 **A wake that changes nothing needs no message.** The echo of your own act is such a wake, as
 the notice that the pull request you marked ready is ready. So is an event that leaves each
@@ -1217,14 +1235,9 @@ Header table for `PROVENANCE.md`:
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 ```
 
-Two rows are optional. `| Pruned | <commit> |` names the commit before the last prune of this
-file. The `Pruned` row of that version points further back, so the history is a chain that
+One row is optional. `| Pruned | <commit> |` names the commit before the last prune of this file.
+The `Pruned` row of that version points further back, so the history is a chain that
 `git show <commit>:<path>` follows. The audit checks that the commit touched the file.
-
-`| Ported | <stamp> |` is for a project that distils root files of this repository, as
-`curator/portable_charter` does. It names the stamp of those files that the project last ported,
-and `SOURCES_PORT` in `curator/audit/src/provenance.nim` lists them. The audit computes that stamp
-from the tree, and a row that differs is a finding (`CURATOR.md`, duty 1).
 
 ### Open it at the start, not at the end
 

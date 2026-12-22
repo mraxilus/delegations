@@ -55,12 +55,6 @@ func stampRules*(tree: Tree): string =
   tree.documentsRules.stampRules
 
 
-func stampPorted*(tree: Tree): string =
-  ## Compute stamp of `SOURCES_PORT` as tree holds them, each whole; missing source digests
-  ##   empty.
-  tree.documents(SOURCES_PORT).stamp
-
-
 proc writeRowsRules*(root: string, tree: Tree): seq[string] =
   ## Rewrite every project record's `Rules` row to tree's stamp; return paths that changed.
   ##   Record is read from tree, as checks read it, and written back only when row moves.
@@ -262,7 +256,6 @@ proc auditTree*(tree: Tree): seq[Finding] =
   result.add tree.checkPackagesNode
   let
     stamp_now = tree.stampRules
-    stamp_port = tree.stampPorted
     directories = tree.directoriesProject
   result.add tree.findingsLock(directories)
   var paths = initHashSet[string]()
@@ -313,7 +306,6 @@ proc auditTree*(tree: Tree): seq[Finding] =
     for directory in directories:
       if e.path == directory & "/PROVENANCE.md":
         result.add checkProvenance(e.path, e.content, stamp_now)
-        result.add checkPorted(e.path, e.content, stamp_port)
         result.add checkCitations(e.path, e.content, directory & "/" & DIRECTORY_TESTS & "/", paths)
         result.add checkRecord(e.path, e.content)
       if e.path == directory & "/" & GLOSSARY_ROOT:
