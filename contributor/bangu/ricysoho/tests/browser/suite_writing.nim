@@ -43,6 +43,9 @@ const  # lo stodi pe le cipra
   FRAMES_SOUGHT = 4  ## le klani be lo pixra poi pa nu sisku cu mulno pu ke'a
   QUERY_GLOSSES = "glosses"  ## le se sisku poi pa se zukte po'o cu mapti ke'a
   SAMPLE_BREAK = "la .gendlin."  ## le cmene be le mupli poi zo ni'o cu krasi ke'a
+  TEXTS_STORED = 20  ## le klani be lo se ciska poi le samtci cu ralte ca lo nu le prenu cu sisku
+  INDEXES_GROWTH_MOST = 1.1
+    ## le traji klani be lo nu zenba poi le nu cipra lo stuna'u cu pilno ke'a
   TOLERANCE_LINE = 6.0  ## le traji ni re lerfu be pa linji cu na dunli le gapru to `px` toi
 
 
@@ -168,6 +171,24 @@ proc lettered(input: JsObject, text: cstring) {.importjs: "(function(n, t) { n.v
 proc rowsListed(): seq[cstring] {.importjs: "(Array.from(document.getElementById(" &
   "'palette-list').querySelectorAll('[role=option]'), function(r) { return r.textContent; }))".}
   ## le selci'a pe ro linji pe le liste be lo se zukte
+proc recordsPut(count: int) {.importjs: "(function(n) { for (var k = 1; k <= n; k++) " &
+  "localStorage.setItem('ricysoho-text-' + k, k + ' 0 mi klama ' + k); })(#)".}
+  ## punji lo selci'a ne'i lo vreji pe le samtci
+proc recordsWatched() {.importjs: "(function() { var p = Storage.prototype; " &
+  "window.recordsHeld = p.getItem; window.recordsCount = 0; " &
+  "p.getItem = function() { window.recordsCount += 1; " &
+  "return window.recordsHeld.apply(this, arguments); }; })()".}
+  ## cfari lo nu kancu ro nu tcidu pa vreji
+proc recordsCounted(): int {.importjs: "(function() { " &
+  "Storage.prototype.getItem = window.recordsHeld; return window.recordsCount; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani
+proc indexesWatched() {.importjs: "(function() { window.indexesHeld = chckIndx; " &
+  "window.indexesCount = 0; chckIndx = function(i, a, b) { window.indexesCount += 1; " &
+  "return window.indexesHeld(i, a, b); }; })()".}
+  ## cfari lo nu kancu ro nu cipra pa stuna'u pe `chckIndx`
+proc indexesCounted(): int {.importjs:
+  "(function() { chckIndx = window.indexesHeld; return window.indexesCount; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani
 proc boxesShown(): cstring {.importjs:
   "(document.getElementById('view-boxes').textContent)".}
   ## le selci'a pe ro tanxe pe le tricu
@@ -537,6 +558,25 @@ proc runSuite() {.async.} =
     await nextFrame()
   ended "Structure view shows one sentence through pick of sample, and through word of no bar"
 
+  # le tricu cu tcidu le linji be pa jufra po'o
+  block:
+    let toggle = DOCUMENT.getElementById("show-structure")
+    discard toggle.click()
+    var counts: array[2, int]
+    for size, count in [PARAGRAPHS_NEAR, PARAGRAPHS_FAR]:
+      await textWritten(paragraphsPlain(count))
+      indexesWatched()
+      selected(LENGTHS_LONG.a div 2, LENGTHS_LONG.a div 2)
+      for _ in 0..<FRAMES_WIDTH: await nextFrame()
+      counts[size] = indexesCounted()
+      expectThat boxesShown().len > 0, "structure shows sentence of caret"
+    expectThat float(counts[1]) <= INDEXES_GROWTH_MOST * float(counts[0]), "structure of one " &
+        "sentence checks as many indexes in text of `" & $PARAGRAPHS_FAR & "` paragraphs as in " &
+        "text of `" & $PARAGRAPHS_NEAR & "`; got `" & $counts[1] & "` for `" & $counts[0] & "`"
+    discard toggle.click()
+    await nextFrame()
+  ended "Structure view reads parts of its one sentence alone"
+
   # le lerfu cu se pixra pu lo nu le papri cu sisku
   #   .i ku'i `Enter` cu zukte pa da poi mapti ro lerfu poi pu se ciska
   block:
@@ -568,6 +608,18 @@ proc runSuite() {.async.} =
     input.keyed("Escape")
     for _ in 0..<FRAMES_SOUGHT: await nextFrame()
     expectThat back.hidden.to(bool) and rowsListed() == rows_rest, "closed menu finds no word"
+    # le papri cu tcidu le vreji ca lo nu le liste cu kalri po'o
+    #   .i ki'u bo pa vreji cu ka'e barda
+    recordsPut(TEXTS_STORED)
+    discard opener.click()
+    recordsWatched()
+    input.lettered("klam")
+    soughtNow()
+    let (reads, rows) = (recordsCounted(), rowsListed().len)
+    expectThat rows > 0 and reads == 0, "letter of search reads no kept text; got `" & $reads &
+        "`"
+    input.keyed("Escape")
+    forgotten()
   ended "Letter of search paints before its words come, and Enter acts on letters typed so far"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
