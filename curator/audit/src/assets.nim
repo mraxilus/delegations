@@ -12,9 +12,10 @@
 ##     First three columns are what any such file needs.
 ##     Asset wanting field neither row holds, as variant set, makes third shape.
 ##       Said here so next reader does not assume either shape answers it.
-##   Archive is tool or library.
+##   Archive is tool, library or recordings.
 ##     Headless shell of Chrome for Testing that `drive` of ricyso'o runs is one (repository
 ##         issue 864), and ONNX Runtime that runs model of tsicrepu is other (issue 1581).
+##     Recordings that tsicrepu hears are third, and release of this repository serves them (#1588).
 ##     Its trust is store's: digest pinned here, bytes checked on fetch.
 ##     Nim tarball differs, since its digest comes from upstream at fetch time (below).
 ##
@@ -106,6 +107,8 @@ const  #  TODO: Document.
     ## Locate Google's bucket of Chrome for Testing, each release under folder its version names.
   ONNX_RUNTIME = "https://github.com/microsoft/onnxruntime/releases/download/"
     ## Locate releases of ONNX Runtime, each under its tag.
+  RELEASES = "https://github.com/mraxilus/delegations/releases/download/"
+    ## Locate releases of this repository, each under its tag.
   ZIPA_SMALL =
     "https://huggingface.co/anyspeech/zipa-small-crctc-500k/resolve/" &
     "dfe87c97662606fa6db90ad06f627d4363314744/"
@@ -254,6 +257,11 @@ const  #  TODO: Document.
     ("zipa-small-crctc-500k.tokens.txt",
       ZIPA_SMALL & "tokens.txt",
       "f8e042a0c9130532b22d03ec7cae2f75a23fbec70c450c31a8efb51787b2b8fe"),
+    # Recordings that test how well tsicrepu hears (#1588D1), which its verb `pack` builds.
+    #   Release of this repository serves them, so its tag names version of archive.
+    ("tsicrepu-recordings-1.0.0.tar",
+      RELEASES & "recordings-1.0.0/tsicrepu-recordings-1.0.0.tar",
+      "2b45946a00c3d5a3cf2eb74c88f240cdb10080844628fc117998e75ede30fb4c"),
   ]
     ## List every archive fetched at build time: name store gives it, address and digest.
     ##   Cost: model and its list are no archive, yet table keeps name that ricyso'o cites.
