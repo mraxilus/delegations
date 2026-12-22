@@ -1,0 +1,81 @@
+// Compact session after turn that ends with sign-off, where its context is past size.
+//   not Nim because engine loads module of TypeScript or JavaScript alone.
+//   Automatic compaction can stop work in its middle and drop what work needs, so it is backstop.
+//   Cost: reply to sign-off reaches session that holds summary alone, so each decision stands whole
+//     on its issue.
+//   Settings hook cannot do this, since no documented result of one starts compaction.
+//   Each fault leaves session as it was, since engine skips hook that fails.
+import type { EngineInterface, Register } from 'claude-code'
+
+/** Open closing block of turn whose work stops (`transcripts.nim` of audit). */
+const HEADING_SIGNOFF = '## Sign-off'
+
+/** Open line that closes turn while work goes on (`transcripts.nim` of audit). */
+const LABEL_WORKING = '**Working:**'
+
+/** Decide whether message closes work; undefined where it holds neither sign-off nor working line.
+ *   Last of them wins, and fence holds quoted example, as stop hook of koch reads both. */
+function closesWork(message: string): boolean | undefined {
+  let is_fenced = false
+  let is_closed: boolean | undefined
+  for (const line of message.split('\n').map(it => it.trim())) {
+    if (line.startsWith('```')) is_fenced = !is_fenced
+    else if (is_fenced) continue
+    else if (line === HEADING_SIGNOFF) is_closed = true
+    else if (line.startsWith(LABEL_WORKING)) is_closed = false
+  }
+  return is_closed
+}
+
+/** Compact session where its last response read `tokens_min` tokens or more, and log refusal. */
+async function compactFrom($: EngineInterface, tokens_min: number): Promise<void> {
+  const { context } = await $.session.usage()
+  if (context.tokens === undefined || context.tokens < tokens_min) return
+  try {
+    // Run command, since engine refuses `$.session.compact` in headless session, as cloud runs.
+    await $.command.run({ command: 'compact' })
+  } catch (error) {
+    $.ui.log(`Compaction after sign-off is refused; got \`${String(error)}\`.`)
+  }
+}
+
+export const register: Register = (on, options) => {
+  // Hold state of last turn of main loop; reload starts it over, so reload compacts nothing.
+  let is_closed = false
+  let is_working = false
+
+  on('turn.start', ($, e, next) => {
+    if (e.agentId === undefined) is_closed = false
+    return next(e)
+  })
+
+  // Read each end of turn, since stop hook of koch can refuse sign-off and ask for one line more.
+  //   That line holds neither mark, so sign-off before it stands.
+  //   Event alone lists work that outlives turn, background commands included.
+  on('classic.Stop', ($, e, next) => {
+    is_closed = closesWork(e.last_assistant_message ?? '') ?? is_closed
+    is_working = (e.background_tasks ?? []).length > 0
+    return next(e)
+  })
+
+  on('turn.complete', ($, e, next) => {
+    if (e.agentId === undefined && e.reason !== 'answer') is_closed = false
+    return next(e)
+  })
+
+  // Wait for idle session, since engine runs command between turns alone.
+  on('session.state', { status: 'idle' }, async ($, e, next) => {
+    const result = await next(e)
+    if (!is_closed || is_working) return result
+    await compactFrom($, Number(options.tokens))
+    is_closed = false // One sign-off asks once, whatever comes back.
+    return result
+  })
+
+  // Drop request that waited behind turn, since that turn can have left work open.
+  //   Command that person types runs always.
+  on('command.run', { command: 'compact' }, ($, e, next) => {
+    if (e.origin.kind !== 'plugin' || (is_closed && !is_working)) return next(e)
+    return { text: 'Compaction waits for next sign-off.', isTextDisplayOnly: true }
+  })
+}

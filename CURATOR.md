@@ -84,12 +84,13 @@ Every rule below serves it:
 | `.github/workflows/architect.yml` | Label `architect` off an item that closes | curator |
 | `.claude/settings.json`, `.claude/hooks.sh` | Hooks and permission rules | curator |
 | `.claude/skills/`, `.claude/agents/` | Skills, and the templates of subagents | curator |
+| `.claude/mods/` | Mods of Claude Code | curator |
 | `.githooks/` | `pre-push` and `commit-msg`, through `core.hooksPath` that koch sets | curator |
-| `.github/pull_request_template.md` | Body that every pull request follows | curator |
-| `.github/ISSUE_TEMPLATE/brief.md` | Body that every brief follows | curator |
-| `.github/ISSUE_TEMPLATE/process-change.md` | Body that every process request follows | curator |
-| `.github/ISSUE_TEMPLATE/review-finding.md` | Body that every curator finding follows | curator |
-| `.github/ISSUE_TEMPLATE/queued-work.md` | Body that every queued-work issue follows | curator |
+| `.github/pull_request_template.md` | Body of every pull request | curator |
+| `.github/ISSUE_TEMPLATE/brief.md` | Body of every brief | curator |
+| `.github/ISSUE_TEMPLATE/process-change.md` | Body of every process request | curator |
+| `.github/ISSUE_TEMPLATE/review-finding.md` | Body of every curator finding | curator |
+| `.github/ISSUE_TEMPLATE/queued-work.md` | Body of every queued-work issue | curator |
 | `curator/README.md` | Curator root index | curator |
 | `curator/audit/` | The checker: every check, tested against its own fixtures | curator |
 | `curator/teacher/` | Domain-neutral worked example of the project shape | curator |
