@@ -6,6 +6,7 @@
 ##   | Module        | Subject                                        | CLL  |
 ##   |---------------|------------------------------------------------|------|
 ##   | `antecedents` | sumti that each `ri` repeats                   | 7.6  |
+##   | `repairs`     | changes of one word that make sentence read    | 21.1 |
 ##   |---------------|------------------------------------------------|------|
 ##
 ##   `ricysoho` is package, since both projects exist to understand lojban, each its own half.
@@ -16,6 +17,6 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import ./rickuhi/antecedents
+import ./rickuhi/[antecedents, repairs]
 
-export antecedents
+export antecedents, repairs
