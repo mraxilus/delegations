@@ -6,7 +6,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[sequtils, strutils, unittest]
+import std/[options, sequtils, strutils, unittest]
 
 import ricysoho
 import ../../src/tsicrepu
@@ -22,10 +22,16 @@ func toLeaf(node: NodeNif): Leaf =
     finish: node.children[1].number,
     time_start: Moment(node.children[3].number),
     time_finish: Moment(node.children[4].number),
+    stress: block:
+      var stress: Option[Percent]
+      for child in node.children[5..^1]:
+        if child.text == TAG_STRESS: stress = some(Percent(child.children[0].number))
+      stress,
     chances: block:
       var chances: Chances
       for child in node.children[5..^1]:
-        chances[parseEnum[Reason](child.text)] = Percent(child.children[0].number)
+        if child.text != TAG_STRESS:
+          chances[parseEnum[Reason](child.text)] = Percent(child.children[0].number)
       chances
   )
 
@@ -33,14 +39,15 @@ func toLeaf(node: NodeNif): Leaf =
 
 suite "Internal: NIF":
   test "Each kind of leaf takes its line":
-    let nif = "mi,kl?ma".toHeards.toLeaves.toNif
-    check nif == HEADER & """
-(slaka 0 2 "mi" 0 200)
-(claxu 3 6 "kl?" 200 500 (Noise 60) (Quiet 35) (Cut 5))
-(slaka 7 9 "ma" 500 700)
+    var speech = "mi,kl?ma".toHeards
+    speech[4].stress = some(Percent(40))  # Unclear vowel shows its stress too.
+    check speech.toLeaves.toNif == HEADER & """
+(slaka 0 2 "mi" 0 200 (basna 0))
+(claxu 3 6 "kl?" 200 500 (basna 40) (Noise 60) (Quiet 35) (Cut 5))
+(slaka 7 9 "ma" 500 700 (basna 0))
 (denpa 9 10 "." 700 700)
 """
-    check "ko'A".toHeards.toLeaves.toNif.contains("(slaka 2 4 \"hA\" 200 400)")
+    check "ko'A".toHeards.toLeaves.toNif.contains("(slaka 2 4 \"hA\" 200 400 (basna 100))")
 
 
   test "Leaves of random speech read back whole":
