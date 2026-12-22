@@ -69,8 +69,7 @@ suite "Article VIII":
 
   test "VIII.6 claim citing test is checked to cite real one":
     let present = ["p/tests/tfoo.nim", "p/tests/tbar.nim"].toHashSet
-    check citations("Verified by `tfoo.nim`: two rows pass.\n") == @["tfoo.nim"]
-    check citations("verified by `tfoo.nim` and by `tbar.nim`") == @["tfoo.nim"]  # first only
+    check citations("Verified by `tfoo.nim`: two rows pass.\n") == @[(1, "tfoo.nim")]
     check citations("Verified by `atlas changed` exiting zero.").len == 0  # command, not file
     check citations("Nothing cited here.").len == 0
 
@@ -80,7 +79,7 @@ suite "Article VIII":
     check found[0].path == "p/PROVENANCE.md"
     check found[0].brief.endsWith(
       "got `tgone.nim`; help: write verification that can be repeated, or name tool and date " &
-        "instead",
+        "instead; test of other project takes its path from root",
     )  # Article IV.4 echoes value
     check found.anyIt(it.rule == "koch.cited-test")
 
@@ -91,3 +90,36 @@ suite "Article VIII":
       "p/tests/",
       ["q/tests/tlaws.nim"].toHashSet,
     ).len == 1
+
+
+  test "VIII.6 claim cites each test of its list, and each stands in tests, suites or at path":
+    # Case as found in `curator/knower/PROVENANCE.md` at `3eb7fcc`: only first test of list read.
+    #   So two tests of audit stood under names that resolve nowhere (#1549, fault 8).
+    let
+      listed = "- Verified by `suites/test_claims_map.nim`, `suites/test_claims_scores.nim`,\n" &
+        "  `suites/test_claims_log.nim`, and `test_findings_log.nim` and `test_hooks.nim` of audit."
+      own = ["test_claims_map.nim", "test_claims_scores.nim", "test_claims_log.nim"]
+      paths = (own.mapIt("p/tests/suites/" & it) & "q/tests/suites/test_hooks.nim").toHashSet
+      found = checkCitations("p/PROVENANCE.md", listed, "p/tests/", paths)
+    check citations(listed).mapIt(it.line) == @[1, 1, 2, 2, 2]
+    check found.mapIt((it.line, it.message)) == @[
+      (2, "Claim cites test that is absent; got `test_findings_log.nim`."),
+      (2, "Claim cites test that is absent; got `test_hooks.nim`."),
+    ]
+    for name in [
+      "test_claims_map.nim", "suites/test_claims_map.nim", "q/tests/suites/test_hooks.nim"
+    ]:
+      check checkCitations(
+        "p/PROVENANCE.md", "Verified by `" & name & "`.", "p/tests/", paths
+      ).len == 0  # bare name of suite, path in tests, and path from root
+
+    # Domain: each join of two tests, each end of list, and each break of line after opening.
+    for join in [", ", " and ", ", and by ", " and by the suites ", " here, and by\n  ", "\n"]:
+      check citations("Verified by `a.nim`" & join & "`b.nim`.").mapIt(it.name) ==
+        @["a.nim", "b.nim"]
+    for stop in [". ", " of audit, ", " (`x`), ", ": ", " over ", "; "]:
+      check citations("Verified by `a.nim`" & stop & "`b.nim`.").mapIt(it.name) == @["a.nim"]
+    for opening in ["Verified by\n", "verified by the suite ", "Verified by both "]:
+      check citations(opening & "`a.nim`").mapIt(it.name) == @["a.nim"]
+    for text in ["Verified by", "Verified by `a.nim", "Verified by hand", "Verified by `"]:
+      check citations(text).len == 0  # open span and end of text
