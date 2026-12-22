@@ -87,16 +87,11 @@ interface HostDownloads {
 //   resolves only after ten seconds, and waiting that long would spend transient
 //   activation share sheet below needs.
 let host_downloads: HostDownloads | null = null;
-{
-  const claude = (window as Window & {
-    claude?: { use?: (name: string) => Promise<unknown> };
-  }).claude;
-  if (claude !== undefined && typeof claude.use === 'function') {
-    claude.use('downloads').then(
-      (namespace) => { host_downloads = (namespace ?? null) as HostDownloads | null; },
-      () => { host_downloads = null; },
-    );
-  }
+if (HOST_CLAUDE !== undefined && typeof HOST_CLAUDE.use === 'function') {
+  HOST_CLAUDE.use('downloads').then(
+    (namespace) => { host_downloads = (namespace ?? null) as HostDownloads | null; },
+    () => { host_downloads = null; },
+  );
 }
 
 // Extensions host's save takes. Anything else goes inside zip of one entry, so file itself

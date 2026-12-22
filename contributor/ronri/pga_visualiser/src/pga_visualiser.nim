@@ -34,7 +34,7 @@
 ##   | `format`         | Magnitudes and coefficients as text, same on both backends   |
 ##   | `message`        | What each outcome says, and how long it stands               |
 ##   | `wording`        | Every word either front-end shows, once and keyed            |
-##   | `ramp`           | Colour ramps and their validated steps                       |
+##   | `ramp`           | Colour ramps and their shipped steps                         |
 ##   | `neighbourhood`  | Nearby-star catalogue as data                                |
 ##   | `starfield`      | Wider sky, generated from SIMBAD                             |
 ##   | `timings`        | Frame clocks and their tallies                               |

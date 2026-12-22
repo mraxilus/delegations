@@ -75,7 +75,7 @@ void main() {
   vertex_light = vec3(axis_right.z, axis_up.z, -forward.z);
 }
 """ ## Expand one point record into camera-facing quad at its own radius.
-  ##   Sibling copy of `mesh.radiusDrawnAt` and of `glue.js`'s `SOURCE_VERTEX_POINT`.
+  ##   Sibling copy of `mesh.radiusDrawnAt` and of `gl.ts`'s `SOURCE_VERTEX_POINT`.
   ##     Change to any one is not finished until other two are checked.
   ##   Quad spans camera's screen axes at centre's depth.
   ##     So disc shrinks with distance exactly as perspective says.
@@ -110,7 +110,7 @@ void main() {
   ##   Corner pair is unit-circle coordinate, so edge is where its length passes one.
   ##   Sphere's normal is that pair with height lifted off it.
   ##   Every disc is lit: Lambert toward world's up over `ambient` floor. Sibling of
-  ##   `glue.js`'s `SOURCE_FRAGMENT_POINT`.
+  ##   `gl.ts`'s `SOURCE_FRAGMENT_POINT`.
   ##   Fade over one pixel of radius keeps small disc from shimmering as it moves.
 
 
@@ -223,7 +223,7 @@ void main() {
   vertex_colour = mix(tint_near, tint_far, in_corner.x);
 }
 """ ## Widen one ribbon record into corner this invocation is, on GPU.
-  ##   Sibling copy of `mesh.expandRibbon` and of WebGL source in `glue.js`.
+  ##   Sibling copy of `mesh.expandRibbon` and of WebGL source in `gl.ts`.
   ##     `mesh.expandRibbon` is reference suite pins to algebra.
   ##     Change to any one is not finished until other two are checked.
   ##   Line for line:
@@ -262,7 +262,7 @@ void main() {
   );
 }
 """ ## Shade one ribbon fragment, fading fogged record by its distance from eye.
-  ##   Sibling copy of `mesh.alphaGridFade` and of WebGL source in `glue.js`.
+  ##   Sibling copy of `mesh.alphaGridFade` and of WebGL source in `gl.ts`.
   ##     Change to any one is not finished until other two are checked.
   ##   Per fragment rather than per vertex, so fade is exact along record of any length.
   ##     That lets lattice line be one record.
@@ -509,7 +509,7 @@ void main() {
   vertex_colour = in_fill;
 }
 """ ## Widen one ring record into whole plane rim, on GPU.
-  ##   Sibling copy of `mesh.expandRingVertex` and of WebGL source in `glue.js`.
+  ##   Sibling copy of `mesh.expandRingVertex` and of WebGL source in `gl.ts`.
   ##     Change to any one is not finished until other two are checked.
   ##   One instance is entire circle.
   ##     Static corner buffer carries every segment of closed walk.
@@ -698,7 +698,7 @@ proc uploadCorners(buffer: gl.Uint, corners: openArray[float32]) =
 
 
 proc initPointProgram(renderer: var Renderer) =
-  ## Build point program over `mesh.pointCorners`, same source `glue.js` uploads.
+  ## Build point program over `mesh.pointCorners`, same source `gl.ts` uploads.
   ##   One record per point, fanned into quad by vertex shader.
   ##   Program takes ribbon program's camera uniforms and camera's two screen axes besides.
   renderer.program = linkProgram(SOURCE_VERTEX_POINT, SOURCE_FRAGMENT_POINT)
@@ -768,7 +768,7 @@ proc initRibbonProgram(renderer: var Renderer) =
 
 
 proc initDiscProgram(renderer: var Renderer) =
-  ## Build disc program over `mesh.discCorners`, same source `glue.js` uploads.
+  ## Build disc program over `mesh.discCorners`, same source `gl.ts` uploads.
   renderer.program_disc = linkProgram(SOURCE_VERTEX_DISC, SOURCE_FRAGMENT_DISC)
   renderer.location_disc_depth_near = gl.getUniformLocation(renderer.program_disc, "depth_near")
   renderer.location_disc_depth_log = gl.getUniformLocation(renderer.program_disc, "depth_log")
@@ -794,7 +794,7 @@ proc initDiscProgram(renderer: var Renderer) =
 
 
 proc initRingProgram(renderer: var Renderer) =
-  ## Build ring program over `mesh.ringCorners`, same source `glue.js` uploads.
+  ## Build ring program over `mesh.ringCorners`, same source `gl.ts` uploads.
   ##   Takes ribbon program's camera uniforms too, because widening it runs is ribbon's.
   renderer.program_ring = linkProgram(SOURCE_VERTEX_RING, SOURCE_FRAGMENT)
   renderer.location_ring_view_projection =
@@ -827,7 +827,7 @@ proc initRingProgram(renderer: var Renderer) =
 
 
 proc initDomeProgram(renderer: var Renderer) =
-  ## Build dome program over `mesh.domeCorners`, same source `glue.js` uploads.
+  ## Build dome program over `mesh.domeCorners`, same source `gl.ts` uploads.
   renderer.program_dome = linkProgram(SOURCE_VERTEX_DOME, SOURCE_FRAGMENT)
   renderer.location_dome_view_projection =
     gl.getUniformLocation(renderer.program_dome, "view_projection")
@@ -855,7 +855,7 @@ proc initRenderer*(): Renderer =
   result.initRibbonProgram()
   # Build veil and rim programs on one shape.
   #   Each has static corner geometry from `mesh`'s generators.
-  #     It is same source `glue.js` uploads through `nim*Corners`.
+  #     It is same source `gl.ts` uploads through `nim*Corners`.
   #   Each has one record buffer of divisor-one instance attributes beside it.
   result.initDiscProgram()
   result.initRingProgram()
@@ -985,7 +985,7 @@ func runOfRings(rings: RingMesh, is_overlay: bool): tuple[first, count: int] =
 proc drawRingRun(renderer: Renderer, meshes: Meshes, is_overlay: bool) =
   ## Draw one run of already-uploaded ring records, each instance whole plane rim.
   ##   Re-points instance attributes at run's first byte, `drawRibbonRun`'s rule.
-  ##   Mirrors `glue.js`'s `drawRings`.
+  ##   Mirrors `gl.ts`'s `drawRings`.
   let run = runOfRings(meshes.rings, is_overlay)
   if run.count == 0: return
   gl.bindVertexArray(renderer.array_ring)
@@ -1013,7 +1013,7 @@ func runMesh(mesh: Mesh, is_overlay: bool): tuple[first, count: int] =
 proc drawPointRun(renderer: Renderer, meshes: Meshes, is_overlay: bool) =
   ## Draw one run of already-uploaded point records, each instance one disc.
   ##   Re-points instance attributes at run's first byte, `drawRibbonRun`'s rule.
-  ##   Mirrors `glue.js`'s `drawPoints`.
+  ##   Mirrors `gl.ts`'s `drawPoints`.
   let run = runMesh(meshes.points, is_overlay)
   if run.count == 0: return
   gl.bindVertexArray(renderer.array_points)
@@ -1068,7 +1068,7 @@ proc drawVeilRun(renderer: Renderer, run: VeilRun) =
 proc drawVeilRuns(renderer: Renderer, meshes: Meshes, is_overlay: bool) =
   ## Walk one pass's stretch of veil draw order, drawing each run through its program.
   ##   Two veils then blend in order scene emitted them.
-  ##   Mirrors `glue.js`'s `drawVeilRuns`.
+  ##   Mirrors `gl.ts`'s `drawVeilRuns`.
   let (begin, until) = runsOfVeils(meshes.veils, is_overlay)
   for i in begin..<until: renderer.drawVeilRun(meshes.veils.runs[i])
 

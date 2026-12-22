@@ -57,18 +57,16 @@ first commit that carries the version of knoller.
 
 - Rejected: `?subdir=curator/knoller` in the requirement itself. Atlas ends the name of a
   requirement at its first `=`, and then refuses `curator/knoller` as a version.
-- Rejected: the address of the repository alone, as `pga_benchmark` requires its library. Atlas
-  finds the nimble file of each project at that commit, so each release is ambiguous, and Atlas
-  selects none.
+- Rejected at the commit of this lock: the address of the repository alone. That commit holds no
+  nimble file for the whole repository, so each release is ambiguous, and Atlas selects none. A
+  later commit holds one (`curator/audit/PROVENANCE.md`, Package of repository).
 - Cost: Atlas joins the source folder of knoller to the root of the clone, and leaves out
   `curator/knoller`. So `nim.cfg` names the correct path by hand. The path that Atlas writes into
   its own section reaches nothing, and Atlas writes it again at each install and restore.
 - Cost: `atlas changed` warns that the remote of the clone differs from the address in the lock,
   since the clone has no query. It still exits 0, so the restore of koch passes.
-- Cost: Atlas reads the `atlas.config` of the root project alone, as its source at 0.14.7 reads,
-  2026-11-15. So a project that requires assayer as a package maps `knoller` in its own
-  `atlas.config`, and names both paths in its own `nim.cfg`. Not verified, since no such project
-  exists.
+- Another repository takes assayer through that package, with no override and no path by hand. It
+  then builds assayer with knoller of the same commit, and not with the commit of this lock.
 - Verified by hand with Atlas 0.14.7 and Nim 2.4.0, 2026-11-15, in a scratch project outside this
   repository. `atlas rep` restored the lock into a fresh clone, `atlas changed` exited 0, and a
   program that imports `compilers` and `pins` built and ran. Each rejected form failed as this

@@ -161,6 +161,14 @@
     display: block;
   }
 
+  /* Layer over view that takes its input, on Claude's artifact host alone, where canvas takes
+     none; `pointer.ts`, at `SURFACE_INPUT`, says why. Same box and touch policy as canvas. */
+  #layer-input {
+    position: fixed;
+    inset: 0;
+    touch-action: none;
+  }
+
   /* View is one ordinary tab stop, reached and left with Tab like every other
      control -- see `interaction.actionFor` on why Tab is deliberately not rebound.
      ring is inset rather than outset because canvas fills viewport, so
@@ -1571,7 +1579,7 @@
              Emitting is pure by construction: it is reached through mesh, which imports
              euclid alone and so cannot name multivector. Placing is dominated by
              algebra but carries little Euclidean arithmetic inside its loops; see
-             core/timings.nim for exactly what. -->
+             src/pga_visualiser/timings.nim for exactly what. -->
         <div class="diagnostic-cut">of which</div>
         <div class="diagnostic-line diagnostic-cut-row"><span>placing<span
           class="diagnostic-where">pga, objects, boundary</span></span

@@ -32,7 +32,6 @@
 ##   Cost: hook never reads these, so reading holds them:
 ##     Figures of line `**Critic:**`.
 ##     Presence of line `**Subagent:**`.
-##     Run of resolver.
 ##     Rules of forecasting but rise of percentiles of estimate and side of judgement.
 ##   Cost: block in turn after call it names still serves later call of its own kind.
 ##     Block in turn of that call serves none.
@@ -132,10 +131,8 @@ const  #  Spell columns, marks, rules and bounds of blocks, as GUIDE.md and reco
     ##   Sign-off of `hooks.nim` reads it too, for row and pull request.
   DIRECTORY_AGENTS* = ".claude/agents"
     ## Name folder whose `*.md` templates name each kind of subagent by `name:` of front matter.
-  KINDS_EXEMPT* = ["critic", "resolver"]
-    ## List kinds whose call passes with no block.
-    ##   Prediction of critic is optional (6975216328).
-    ##   Resolver marks prediction, so it takes none.
+  KINDS_EXEMPT* = ["critic"]
+    ## List kinds whose call passes with no block, as prediction of critic is optional (6975216328).
   LABEL_SUBAGENT = "**Subagent:**"
     ## Open line of block whose first word after it names kind of call that block serves
     ##   (7017187857).

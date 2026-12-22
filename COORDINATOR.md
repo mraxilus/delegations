@@ -563,6 +563,9 @@ turn opens with them:
 - a turn that sends a picture with no live update before it;
 - a group that opens with other words than its first sign-off gave, but for the mark 🆕;
 - a card or a block that no tool result since the last message of the Architect holds whole;
+- a group in full with no bold line, or with a card or a block under no context line;
+- a card or a block of a group in full that breaks the form of `GUIDE.md`;
+- a name of a delegate in your own words, outside a table, that links no thread;
 - a post that holds a block quote, and a relayed ruling that gives no time.
 
 Reading alone holds the rest. That covers how many coordinators work, and each read of the threads.

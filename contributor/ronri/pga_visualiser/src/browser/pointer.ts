@@ -19,7 +19,48 @@
 /*   Two fingers hold what each touched, and cancel any drag.             */
 /* ---------------------------------------------------------------------- */
 
-canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+/** Hold element that takes view's pointer, wheel and menu input: canvas, or layer over it on host.
+ *    Claude's artifact host samples each canvas that drag starts on, through listeners of its own.
+ *      At first move, and 100 ms after release, it reads canvas back from GPU, i.e.
+ *          `getImageData`, which waits for GPU's whole queue.
+ *      On phone, each read held its frame to 25 ms, twice in each drag (repository issue 1562).
+ *      Measured in system trace of 2026-12-21, and read in host's `_runtime/_transforms.js`.
+ *    It finds canvas through `elementsFromPoint`, which skips element whose pointer events are off.
+ *      Measured in Chromium 153.
+ *      So on host alone, canvas takes none, and layer over it takes them all.
+ *      Elsewhere no sampler runs, so canvas stays its own input, and page holds no layer.
+ *    Cost: host keeps no sample of canvas, and what it does with samples is unknown.
+ *      Its sampler also hears `afterprint`, so printed page may lose canvas; unverified.
+ *    Cost: one test of host at load selects element (Article IV.8); every listener is shared.
+ */
+const SURFACE_INPUT: HTMLElement = HOST_CLAUDE === undefined ? canvas : layerOver(canvas);
+
+
+/** Lay transparent layer over canvas that takes its input, and turn canvas's own input off.
+ *    Press keeps keys' focus on canvas, which `keyboard` reads.
+ *      Layer takes no focus, so press would move focus off canvas, whose `blur` lets go of
+ *          every held key; press focuses canvas instead, as press on canvas did.
+ *      No ring, since press on canvas showed none; Tab still shows it.
+ *    Cost: press on layer starts no text selection, and clears none elsewhere on page.
+ *    Cost: screen reader that explores by touch may land on layer, which has no name; inferred.
+ */
+function layerOver(beneath: HTMLCanvasElement): HTMLElement {
+  // Stand layer over canvas, under everything after it, and take its pointer from it.
+  const layer = document.createElement('div');
+  layer.id = 'layer-input';
+  beneath.after(layer);
+  beneath.style.pointerEvents = 'none';
+
+  // Keep focus on canvas through each press, mouse or tap.
+  layer.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    beneath.focus({ focusVisible: false, preventScroll: true });
+  });
+  return layer;
+}
+
+
+SURFACE_INPUT.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // Live pointers by their own id, so two fingers are read at once.
 const pointers = new Map<number, PointLocal>();
@@ -79,8 +120,8 @@ const ARMING_DRAG_TOUCH = nimDragArmingOnDwell();
 //   numbering.
 let button_mouse_down: number | null = null;
 
-canvas.addEventListener('pointerdown', (e) => {
-  canvas.setPointerCapture(e.pointerId);
+SURFACE_INPUT.addEventListener('pointerdown', (e) => {
+  SURFACE_INPUT.setPointerCapture(e.pointerId);
   // Every gesture starts by saying it is not camera move; branches below say so where.
   //   they are one. Cleared here rather than only at release because release can go
   //   missing -- pointer cancelled, touch sequence browser tears down -- and flag
@@ -168,7 +209,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 });
 
-canvas.addEventListener('pointermove', (e) => {
+SURFACE_INPUT.addEventListener('pointermove', (e) => {
   const rect = canvas.getBoundingClientRect();
   cursor_last = { x: e.clientX - rect.left, y: e.clientY - rect.top };
 
@@ -367,9 +408,9 @@ function releasePointer(e: PointerEvent) {
     // no cursor position left to be "hovering" anything, so don't let last touch-down's
     // own hover reading linger and draw its ring forever.
 }
-canvas.addEventListener('pointerup', releasePointer);
-canvas.addEventListener('pointercancel', releasePointer);
-canvas.addEventListener('pointerleave', (e) => { if (e.buttons === 0) releasePointer(e); });
+SURFACE_INPUT.addEventListener('pointerup', releasePointer);
+SURFACE_INPUT.addEventListener('pointercancel', releasePointer);
+SURFACE_INPUT.addEventListener('pointerleave', (e) => { if (e.buttons === 0) releasePointer(e); });
 
 /** Sum one wheel event for frame loop to apply, from canvas or from menu lying over it. */
 function sumWheel(e: WheelEvent): void {
@@ -386,7 +427,7 @@ function sumWheel(e: WheelEvent): void {
   //   `deltaY` read before `deltaMode`: Firefox reports lines to page that reads mode first.
   notches_wheel += nimNotchesWheel(e.deltaY, e.deltaMode);
 }
-canvas.addEventListener('wheel', sumWheel, { passive: false });
+SURFACE_INPUT.addEventListener('wheel', sumWheel, { passive: false });
 
 /* ---- Touch tap-to-toggle / mouse click-to-select ---- */
 /*   Long-pressing (touch) or plain-clicking (mouse) object selects it; further         */
@@ -657,7 +698,7 @@ document.addEventListener('pointerdown', (e) => {
   //   handleTap/endMouseDrag's own resolution of that same gesture.
   const target = e.target as Node | null;
   if (menu_selection.classList.contains('show') && !menu_selection.contains(target) &&
-      e.target !== canvas && !drawer.contains(target) && !row_chip.contains(target)) {
+      e.target !== SURFACE_INPUT && !drawer.contains(target) && !row_chip.contains(target)) {
     clearSelection();
   }
   // **Help is not dismissed by tap outside it**, unlike two popovers either side.
