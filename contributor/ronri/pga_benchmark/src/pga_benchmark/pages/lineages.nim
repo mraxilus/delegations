@@ -1,11 +1,11 @@
-## Derive chain of each box of library map, and write it on page for selection to read.
-##   Chain of box holds each box it needs and each box that needs it, by main lines alone (`links`).
-##     So chain shows what library builds box from, and where box flows; tests stay out.
+## Derive lineage of each box of library map, and write it on page for selection to read.
+##   Lineage of box holds each box it needs and each that needs it, by main lines alone (`links`).
+##     So lineage shows what library builds box from, and where box flows; tests stay out.
 ##   Hop counts lines on shortest walk: negative up, to what box needs; positive down, to what
 ##     needs box. Each side walks apart; derivation holds no cycle, so no box stands on both.
-##   Chain resolves at build, once for each box, since map is static (Article II.2).
+##   Lineage resolves at build, once for each box, since map is static (Article II.2).
 ##     Rectangle of each box carries it as `data-hops`, by hop, then top, then left.
-##     Blocks stack, so that order runs by block too. Script reads chain and walks nothing.
+##     Blocks stack, so that order runs by block too. Script reads lineage and walks nothing.
 ##     Cost: every pair of box and member rides in page; walk at load would send ends of lines
 ##       alone, at cost of second walk in script that suites could not run.
 ##   Each main line carries box it leaves and box it reaches, and cell it leaves, so script lights
@@ -23,9 +23,9 @@ import ./[completion, hops]
 const PREFIX_CELL* = "map-cell-"  ## Open id build gives each cell, by order of cells in file.
 
 
-func chain*(links: openArray[Link], id: string): seq[Member] =
+func lineage*(links: openArray[Link], id: string): seq[Member] =
   ## Walk main lines up from box, then down, and give each box reached with its hop.
-  ##   Box itself stands out of chain; members come in order walk reaches them.
+  ##   Box itself stands out of lineage; members come in order walk reaches them.
   var hops = {id: 0}.toOrderedTable
   for sign in [-1, 1]:
     var
@@ -45,8 +45,8 @@ func chain*(links: openArray[Link], id: string): seq[Member] =
     if member != id: result.add (id: member, hop: hop)
 
 
-func svgChained*(svg: string): string =
-  ## Copy map with chain of each box on its rectangle, and ends of each main line on its path.
+func svgLineages*(svg: string): string =
+  ## Copy map with lineage of each box on its rectangle, and ends of each main line on its path.
   ##   Box takes `data-hops`, `data-name` and `data-block`.
   ##   Main line takes `data-from` and `data-into`, and `data-cell` where it leaves cell.
   ##   Each cell takes id under `PREFIX_CELL`.
@@ -60,7 +60,7 @@ func svgChained*(svg: string): string =
 
   # Gather attributes of each tag, keyed by where tag opens.
   for box in boxes:
-    let members = chain(links, box.id).sortedByIt(
+    let members = lineage(links, box.id).sortedByIt(
       (it.hop, by_id.getOrDefault(it.id).top, by_id.getOrDefault(it.id).left))
     inserts.add (box.place, " data-hops=\"" & members.toAttribute & "\" data-name=\"" &
         escapeHtml(box.name) & "\" data-block=\"" & escapeHtml(box.section) & "\"")

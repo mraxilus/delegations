@@ -31,7 +31,7 @@ import ../src/pga_benchmark/[
 from ../src/pga_benchmark/report import
   combineRuns, document, machineNow, nodeAlgebra, takenNow, IMPLEMENTATIONS
 import ../src/pga_benchmark/pages/[
-  chains, completion, docket, home, listing, marginalia, render, shell
+  completion, docket, home, lineages, listing, marginalia, render, shell
 ]
 import ../src/pga_benchmark/pages/proposal as page_proposal
 import ../src/pga_benchmark/pages/evaluation as page_evaluation
@@ -731,7 +731,7 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
     "PGA Progress",
     htmlViews(urls, "progress") &
         bodyCompletion(
-          svgChained(svg),
+          svgLineages(svg),
           library,
           pin,
           urls.getOrDefault("cayley-derivation"),

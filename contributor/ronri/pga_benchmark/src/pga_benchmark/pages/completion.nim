@@ -196,16 +196,16 @@ const  # Name library files map reads, and marks of box in map.
   STYLE_WALKER = """
 .map rect[data-hops], .map rect[data-box] { cursor: pointer; }
 /* Selection dims rest of map; hop stays whole, since it masks line under in colour of page. */
-.map.chain-shown rect:not(.chain-lit), .map.chain-shown text:not(.chain-lit),
-.map.chain-shown :not(marker) > path:not(.chain-lit):not(.hop) { opacity: .14; }
-.map rect.chain-selected { stroke: var(--status); stroke-width: 4; }
-.map rect.chain-hop { stroke: var(--status) !important; stroke-width: 4 !important; }
-.map rect.chain-target { stroke-width: 6 !important; stroke-dasharray: none !important; }
-.map g.chain-tag { pointer-events: none; }
-.map g.chain-tag rect { fill: var(--surface); stroke-width: 1.5; }
-.map g.chain-tag.chain-up rect { stroke: var(--reference); }
-.map g.chain-tag.chain-down rect { stroke: var(--library); }
-.map g.chain-tag text { font: 700 12px var(--mono); fill: var(--ink); }
+.map.lineage-shown rect:not(.lineage-lit), .map.lineage-shown text:not(.lineage-lit),
+.map.lineage-shown :not(marker) > path:not(.lineage-lit):not(.hop) { opacity: .14; }
+.map rect.lineage-selected { stroke: var(--status); stroke-width: 4; }
+.map rect.lineage-hop { stroke: var(--status) !important; stroke-width: 4 !important; }
+.map rect.lineage-target { stroke-width: 6 !important; stroke-dasharray: none !important; }
+.map g.lineage-tag { pointer-events: none; }
+.map g.lineage-tag rect { fill: var(--surface); stroke-width: 1.5; }
+.map g.lineage-tag.lineage-up rect { stroke: var(--reference); }
+.map g.lineage-tag.lineage-down rect { stroke: var(--library); }
+.map g.lineage-tag text { font: 700 12px var(--mono); fill: var(--ink); }
 #walker { position: fixed; z-index: 5; left: 50%; bottom: 8px; transform: translateX(-50%);
   width: 860px; max-width: calc(100% - 16px); box-sizing: border-box; font: 14px var(--sans);
   color: var(--ink); background: var(--surface); border: 1px solid var(--rule-strong);
@@ -759,7 +759,7 @@ func checkIds*(svg, path: string): seq[Finding] =
       result.add Finding(
         path: path,
         line: cell.row,
-        message: "Cell names no box of map, so its lines reach no chain; name box by id in `" &
+        message: "Cell names no box of map, so its lines reach no lineage; name box by id in `" &
             ATTRIBUTE_BOX & "`; got `" & cell.box & "` for `" & cell.title & "`.",
       )
     elif not cell.isNaming(seen[cell.box]):
