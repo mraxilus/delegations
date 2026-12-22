@@ -56,7 +56,7 @@ if (context_two === null) gl.getExtension('EXT_frag_depth');
 // Compile every shader of `shaders.nim` in this context's dialect, naming each that fails.
 //   Every one compiles before any failure is reported, so one load names every shader whose
 //   construct prelude cannot map. `driveContextPaths` loads page through each dialect.
-function compiledShaders(): WebGLShader[] {
+function compileShaders(): WebGLShader[] {
   const compiled: WebGLShader[] = [];
   const failures: string[] = [];
   for (let shader = 0; shader < nimShaderCount(); shader += 1) {
@@ -91,8 +91,8 @@ function createdBuffer(): WebGLBuffer {
   if (made === null) throw new Error('Buffer not created.');
   return made;
 }
-const SHADERS = compiledShaders();
-// Read one compiled shader; `compiledShaders` holds one for every member of `Shader`.
+const SHADERS = compileShaders();
+// Read one compiled shader; `compileShaders` holds one for every member of `Shader`.
 function shaderCompiled(shader: Shader): WebGLShader {
   const handle = SHADERS[shader];
   if (handle === undefined) {
