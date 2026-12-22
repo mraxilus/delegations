@@ -1205,8 +1205,9 @@ both directions. The check of the source as given asks the compiler about each s
 - Cost: the shape leaves out a `func` that takes a routine, and one with a foreign pragma or no
   body. It also leaves out one inside a template or in code that a macro emits. A `ref` parameter
   of such a `func` adds no report.
-- Verified by `suites/test_purity.nim`, by `suites/test_command.nim` for a file with no candidate,
-  and by `suites/test_fixes.nim` of `curator/audit` for `koch fix`.
+- Verified by `suites/test_purity.nim`, `suites/test_command.nim` and
+  `curator/audit/tests/suites/test_fixes.nim`. The second holds a file with no candidate, and the
+  third holds `koch fix`.
 
 **The fix writes `func` for `proc`, which has the same width.** So no line moves and no line
 widens. A fenced line keeps its `proc`, and so does a span that another fixer writes. The check
@@ -1927,8 +1928,9 @@ configuration that a build gets by default comes first (X.11).** The Architect r
 - Outside a pair, a head with a trailing comment stays for hand, so the fix writes no comment
   away. So does a body whose indent differs from the block that it joins.
 - Verified by `suites/test_configurations.nim`, which quotes `Formal` of `pga/cayleys.nim` and the
-  constants of `pga/algebra.nim` of the PGA library at `3d9696e`, and by `suites/test_fixes.nim`
-  of `curator/audit`. They hold each bullet above, and the two costs below.
+  constants of `pga/algebra.nim` of the PGA library at `3d9696e`. Verified by
+  `curator/audit/tests/suites/test_fixes.nim` too. They hold each bullet above, and the two costs
+  below.
 - Verified by hand with knoller at `0b795b5f` on the PGA library at `3d9696e`, 2026-11-20. A
   driver imports `knoller`, reads the defaults of the package, and runs the check and the fix on
   each file that `git ls-files '*.nim' '*.nims' '*.nimble'` lists. It gives 1 report, at line 37
@@ -3970,8 +3972,8 @@ beside those of fences.
   or one that quits at its top level, is a program, which no import runs.
 - A commented-out print is no code, and passes.
 - Verified by `suites/test_debugs.nim`, which quotes the build-time printer of
-  `pga/multivectors.nim` at `3d9696e`, and by `suites/test_fixes.nim` of `curator/audit`. Each
-  printer gives a note in a module, a test, a script and a nimble file. A module that breaks no
+  `pga/multivectors.nim` at `3d9696e`. Verified by `curator/audit/tests/suites/test_fixes.nim` too.
+  Each printer gives a note in a module, a test, a script and a nimble file. A module that breaks no
   other rule exits clean with its note. A fix writes none of it, and the fix of the audit leaves no
   finding.
 - Verified by hand with knoller at `44b16354` on the PGA library at `3d9696e`, 2026-11-20. A driver
@@ -4161,8 +4163,8 @@ as a placed step takes the nimble file (`## Layout of a package`).
 - The audit reads them from each `.nim` file of the tree, by the nimble file of its project
   (`initContext` of `fixes.nim`). The fix and the note of a fence of each entry take those of
   its project.
-- Verified by `suites/test_staging.nim`, over two modules of one package and one module alone, and
-  by `suites/test_fixes.nim` of `curator/audit`, over two modules of one project.
+- Verified by `suites/test_staging.nim`, over two modules of one package and one module alone.
+  Verified by `curator/audit/tests/suites/test_fixes.nim`, over two modules of one project.
 
 **Verified by run, 2026-11-20, on the PGA library at `3d9696e`, with a nimble file at its root.**
 A driver ran `checkFamilies` and `fixFamilies`, then `checkBranches` and `fixBranches`, each
