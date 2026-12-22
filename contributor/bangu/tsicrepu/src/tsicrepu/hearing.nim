@@ -323,7 +323,8 @@ func toStress(margin: float): Percent =
 func stresses(judgeds: openArray[Judged], loudness: Loudness): seq[Option[Percent]] =
   ## Give chance of stress of each nucleus, from nuclei before and after it between two pauses.
   ##   Nucleus alone between two pauses has none, since nothing tells.
-  ##   Syllable of `y` never has stress and never counts (3.9).
+  ##   Syllable that holds `y` never has stress and never counts (3.9).
+  ##     Unclear one that is likeliest `y` never counts either, and has no chance.
   result = newSeq[Option[Percent]](judgeds.len)
   var
     nuclei: seq[int]  # Nuclei since last pause.
@@ -333,7 +334,8 @@ func stresses(judgeds: openArray[Judged], loudness: Loudness): seq[Option[Percen
       let
         judged = judgeds[i]
         is_nucleus = if judged.is_clear: judged.sound in SOUNDS_NUCLEUS else: judged.as_nucleus
-      if judged.is_clear and judged.sound == Sound.Y: result[i] = some(Percent(0))
+      if judged.sound in SOUNDS_WEAK:
+        if judged.is_clear: result[i] = some(Percent(0))
       elif is_nucleus:
         nuclei.add i
         let last = min(judged.finish - STEPS_ONSET, judged.start + STEPS_NUCLEUS)
