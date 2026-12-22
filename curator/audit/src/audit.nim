@@ -273,7 +273,8 @@ proc auditTree*(tree: Tree, only = ""): seq[Finding] =
   #   Glossary below root of project keys no project, and so serves none.
   var terms: Table[string, seq[string]]
   for e in tree:
-    if e.path.extractFilename == GLOSSARY_ROOT: terms[e.path.parentDir] = e.content.termsIn
+    let (folder, name) = e.path.splitPath
+    if name == GLOSSARY_ROOT: terms[folder] = e.content.termsIn  # Empty folder at root.
   for e in tree:
     if e.kind.isNone: continue
 
