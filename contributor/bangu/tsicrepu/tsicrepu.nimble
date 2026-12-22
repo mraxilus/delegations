@@ -1,0 +1,15 @@
+# Package description read by Atlas and nimble; requirements live here (Article II.8).
+#   `ricysoho` is sibling project that parses lojban, and owns NIF that this project writes.
+#   Library takes from it header of NIF and table of pairs that open word, so it copies neither.
+#   Suites read written leaves and text through it.
+#   Parser is package, at commit of `main` that `atlas.lock` holds.
+#   `atlas.config` names repository and folder it lives in, since requirement reads no folder.
+
+version = "0.1.0"
+author = "Emmanuel M. Smith"
+description = "Write lojban speech as syllables, for parser to read."
+license = "Prosperity-3.0.0"
+srcDir = "src"
+
+requires "nim == 2.4.4"
+requires "ricysoho#0133523efda7cca2d2849a35797dde1eb0ca1d26"
