@@ -462,9 +462,8 @@ the nearest turn, and inside that turn the earliest (comments 7017187857 and 702
 - Each prediction is the last message of a turn of its own (comment 6980006567). So a block in the
   turn of its call is no evidence (comment 7014974932). A reply to a refusal, or a wake by another
   event, can come between a block and its call, and the block still serves it.
-- Calls of one turn take blocks in their order. An exempt call, of `critic` or `resolver`, takes
-  only a block of its kind (comment 7017187857). The prediction of a critic is optional (comment
-  6975216328). No comment exempts the resolver: that is a choice, since it marks a prediction.
+- Calls of one turn take blocks in their order. An exempt call, of `critic`, takes only a block of
+  its kind (comment 7017187857), since the prediction of a critic is optional (comment 6975216328).
 - A missing prediction asks for no block, because a block after the call is no evidence (comment
   6979936148). The finding names the kind and the `description` of the call. Where free blocks of
   the turns that the call looks back over name another kind or none, a hint gives what the nearest
@@ -505,14 +504,15 @@ and `driver`. `curator/audit/PROVENANCE.md`, Transcripts, gives what a report is
   7027197745). So of two blocks for two subagents of one kind, the first call takes the block of the
   nearer turn. Verified by `suites/test_blocks.nim` (probe F4, and C12 inside one turn).
 - The block check reads headers, columns that quote, `State` and `Result` of a number and the line
-  `**Subagent:**`, not whether the resolver ran. It holds two rules for forecasting of `D1 a`
+  `**Subagent:**`. It holds two rules for forecasting of `D1 a`
   (comment 6982373798). Estimate cells rise, each judgement holds its side, 51% to 98% (#1117), and
   the state of an estimate fits its value (#1175). Each judgement names `some`, `none` or `other`
   under `Form` (#1515), as `formCell` reads it exactly. It never checks whether a judgement meets
   its criterion (comment 6982623146), or the effort of a critic (comment 6977822742). Nor does it
   check that a quantity in a range stands as an estimate (#1413).
-- The hook never reads one choice of the guide that no comment holds. The delegate answers the
-  resolver in the turn of its report, after the reflection.
+- No resolver marks a prediction after the delegate, as `D1 a` of #1549 rules. On 372 claims, it
+  agreed on 365, and the other 7 went from hit to miss. Cost: the scores can run about 2% too kind.
+  The log keeps each row that a resolver marked, and the reader and the figures still read it.
 - A call of a tool other than `Agent` is no call, so a harness that names it otherwise gives none.
 
 ## Quotes of claims
