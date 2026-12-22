@@ -328,6 +328,21 @@ suite "Internal: Hearing":
       check heards[0].time_finish == heards[1].time_start
 
 
+  test "Pause that opens with unclear glottal stop holds time where it starts too":
+    var
+      recording = Recording()
+      state = initRand(0)
+    recording.record(FRAMES_PAUSE, 0, state)
+    for (sound, chance) in {Sound.A: 0.95, Sound.Pause: 0.6}:
+      recording.record(sound, chance, FRAMES_SOUND, HEIGHT, state)
+    recording.record(FRAMES_PAUSE, 0, state)
+    recording.record(Sound.A, 0.95, FRAMES_SOUND, HEIGHT, state)
+    recording.record(FRAMES_PAUSE, 0, state)
+    let heards = recording.heards
+    check heards.shortened == ["a", ".", "a"]
+    check heards[1].time_finish == heards[1].time_start
+
+
   test "Voice that says nothing for 1 s makes pause too, since noise may hide quiet":
     for (count, letters) in {48: "aa", 52: "a.a"}:  # Two steps to frame.
       var
@@ -416,6 +431,8 @@ suite "Internal: Hearing":
       for i, heard in heards:
         check int(heard.time_start) <= int(heard.time_finish)
         if i > 0: check int(heards[i-1].time_finish) <= int(heard.time_start)
+        if heard.is_clear and heard.sound == Sound.Pause:
+          check heard.time_finish == heard.time_start
         if not heard.is_clear: check heard.chances.sum == 100
 
 
