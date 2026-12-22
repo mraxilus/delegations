@@ -388,7 +388,7 @@ func settle(judge: var Judge, judged: Judged, loudness: Loudness): seq[Heard] =
       is_idle = judged.is_glide and prev.sound in SOUNDS_NUCLEUS and closing.isNone
     if is_double and judged.is_clear and not prev.is_clear:
       judge.last.get.is_clear = true
-      if judged.isPause: result.add judge.give(judge.last.get, judged.start, loudness)
+      if judged.isPause: result.add judge.give(judge.last.get, judge.last.get.start, loudness)
     if is_breath or is_double or is_idle: return
     if closing.isSome:
       judge.last = some(joined(prev, judged, closing.get))
