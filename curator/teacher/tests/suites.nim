@@ -1,4 +1,4 @@
-## Replicate ring laws of `probe.nim` header table under one ring size; stubs beside this pick it.
+## Replicate ring laws of `teacher.nim` header table under one ring size; stubs here pick it.
 
 {.experimental: "strictFuncs".}
 
@@ -6,7 +6,7 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/unittest
-import ../src/probe
+import ../src/teacher
 
 
 iterator enumerateSteps(): Step =
