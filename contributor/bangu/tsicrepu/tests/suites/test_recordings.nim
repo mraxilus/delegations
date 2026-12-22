@@ -7,7 +7,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, os, osproc, sequtils, strutils, tempfiles, times, unittest]
+import std/[os, osproc, sequtils, strutils, tempfiles, times, unittest]
 
 import ../../tools/recordings
 
@@ -15,6 +15,8 @@ import ../../tools/recordings
 const  #  Fix files that suites pack, and digest of one of them.
   FILES = {"b.ogg": "\0\1\2\255", "A.ogg": "coi", "a'b,c.ogg": "", "texts.tsv": "b.ogg\tcoi\n"}
     ## Give name and content of each file: bytes beyond text, no bytes, and marks of shell.
+  DIGEST_FILES = "e01b8c17792cf3cd9c2e046f2b3577729d0b14345b3e55ea826d4c8c9047f42d"
+    ## Give SHA-256 of archive of `FILES`, so each `tar` that builds it gives one format.
   DIGEST_ABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
     ## Give SHA-256 of `abc`, as FIPS 180-2 does in its appendix B.1.
   FILES_KRAUSE = ["Xekri_je_blanu_nicte.ogg", "Lojban_Lords_Prayer.ogg"]
@@ -69,11 +71,14 @@ suite "Internal: Recordings":
       checkpoint recording.file
       check part.startsWith("`" & recording.file & "`")
       check "- Source: " & recording.addressSource & "\n" in part
-      check ("Speaker: Lukys\n" in part) == (recording.file notin FILES_KRAUSE)
-      check ("Speaker: Nat Krause\n" in part) == (recording.file in FILES_KRAUSE)
+      check "- Copy: " & recording.address & "\n" in part
+      let (speaker, version) =
+        if recording.file in FILES_KRAUSE: ("Nat Krause", "2.5") else: ("Lukys", "3.0")
+      check "- Speaker: " & speaker & "\n" in part
+      check "- Licence: CC BY-SA " & version & ", https://creativecommons.org/licenses/by-sa/" &
+        version & "/\n" in part
       check ("Dániel Arató" in part) == (recording.file == FILES_KRAUSE[0])
-      check ("licenses/by-sa/3.0/" in part) == (recording.file notin FILES_KRAUSE)
-      check ("licenses/by-sa/2.5/" in part) == (recording.file in FILES_KRAUSE)
+      check ("licenses/by-sa/4.0/" in part) == (recording.file in FILES_KRAUSE)  # Of its text.
 
 
   test "Digest is SHA-256 of file, and empty where no file stands":
@@ -118,6 +123,17 @@ suite "Internal: Recordings":
       archives.add readFile(directory / $run & ".tar")
     let is_same = archives[0] == archives[1]  # Bound first, so failure prints no bytes.
     check is_same
+    check digest(directory / "0.tar") == DIGEST_FILES
+
+
+  test "Archive is same bytes, whatever options of `tar` machine sets":
+    let folder = directory / "recordings"
+    createDir(folder)
+    for (name, content) in FILES: writeFile(folder / name, content)
+    putEnv("TAR_OPTIONS", "--blocking-factor=40 --format=gnu")
+    defer: delEnv("TAR_OPTIONS")
+    check folder.packFiles(directory / "a.tar")
+    check digest(directory / "a.tar") == DIGEST_FILES
 
 
   test "Archive lists its files in order of name, and says no owner":
