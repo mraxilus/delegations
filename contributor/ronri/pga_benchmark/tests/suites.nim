@@ -2251,6 +2251,35 @@ suiteInProc "Internal: Head":
     check checkHead(pin, "tree1", "", "", "atlas.lock").len == 1  # head unread is finding
 
 
+  test "package file requires each commit that lock holds":
+    func requiredAlike(package: string, lock: JsonNode): int =
+      ## Count items of lock whose URL and commit package file requires, commit by its first digits.
+      const digits_min = 7  #  Bound digits of commit, as `git log --oneline` prints them.
+      for _, item in lock["items"].pairs:
+        let
+          opening = "\nrequires \"" & item["url"].getStr & "#"
+          at = package.find(opening)
+        if at < 0: continue
+        let digits = package[at+opening.len .. ^1].split('"')[0]
+        if digits.len >= digits_min and item["commit"].getStr.startsWith(digits): inc result
+
+    const
+      package = staticRead("../pga_benchmark.nimble")
+      lock = staticRead("../atlas.lock")
+    let held = parseJson(lock)
+    check held["items"].len > 0  # lock names library, so law below reads something
+    check requiredAlike(package, held) == held["items"].len  # both files, as committed
+
+    # Hold mistake as review of whole project found it, at `4cdd7d6` (#1552).
+    let found = %*{
+      "items": {"pga": {"url": "https://a/b", "commit": "7ef9f4dbfaaad9c229feee3787e16f25b612ab63"}}
+    }
+    check requiredAlike("\nrequires \"https://a/b#3d9696e\"\n", found) == 0  # other commit
+    check requiredAlike("\nrequires \"https://a/b#7ef9f4d\"\n", found) == 1  # first digits
+    check requiredAlike("\nrequires \"https://a/b#7ef9\"\n", found) == 0  # too few digits
+    check requiredAlike("\nrequires \"https://a/b\"\n", found) == 0  # no commit
+
+
   test "measurement and evaluation must be taken at pin":
     let
       fresh = %*{"taken": {"pga": pin}, "edits_digest": "d1"}
