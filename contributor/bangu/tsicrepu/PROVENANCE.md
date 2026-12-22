@@ -18,6 +18,93 @@ from the Logical Language Group. The text used is the edition at `lojban.github.
 3, read on 2026-12-22. The project writes the name of the language in lowercase, as `rictadni`
 does, since a capital marks stress in lojban (CLL 3.9).
 
+## Waves and spectra
+
+**A recording is read as WAV, at any rate and in each plain coding.** `waves.nim` averages the
+channels and changes the rate to 16 kHz, which the model hears. A file of another format is
+refused by name. Whether another tool turns such a file into WAV waits on #919D3. Verified by
+`suites/test_waves.nim`: each coding reads back, and a tone keeps its pitch and height from six
+rates.
+
+**The spectrum is the filter bank of Kaldi, written here.** The model learned from that bank, so
+each of its constants is a fact of the model. Rejected: the C++ library itself, which would be a
+second library to load for some lines of arithmetic. On 1,000 fixed samples, the values agree with
+`kaldi-native-fbank` 1.24.0 to 0.001. Verified by `suites/test_spectra.nim`.
+
+## Recogniser
+
+**A published model hears first: ZIPA small, the checkpoint of 500,000 steps.** The Architect ruled
+so (#919D1). It is a network of 64 million parameters that gives, 50 times each second, the chance
+of each of 127 symbols of the phonetic alphabet. It knows no word of any language.
+
+- Origin: `anyspeech/zipa-small-crctc-500k` on Hugging Face, at the commit
+  `dfe87c97662606fa6db90ad06f627d4363314744`, under CC BY 4.0. The paper is "ZIPA: A family of
+  efficient models for multilingual phone recognition", by Jian Zhu and others, ACL 2025.
+- The paper says that it learned from 17,132 h of speech in 88 languages, whose phonetic text a
+  program made from spelling. Lojban is not one of them.
+- The paper also says that the model leans toward the form in the dictionary, over what a speaker
+  said. So it can hide a slip of the tongue.
+- The cost is that nothing here explains its weights, against II.8.
+
+**The file of half precision serves, at 131,607,660 bytes.** It made the same count of errors as the
+full file of twice that size, and the file of 8 bits made more. Rejected too: the large model. It
+got 12.8% of 717 sounds wrong in 8 bits, against 9.9% for the small one.
+
+**ONNX Runtime 1.32.0 runs it, and loads when the recogniser opens.** So the library and its suites
+build and run with neither file. It comes from the release of Microsoft on GitHub, under the MIT
+licence. The code calls it through the places of its table of functions, read from its header. The
+cost is that no compiler checks those calls. Verified by hand on 17 recordings, 2026-12-22.
+
+**The three files come from the store of the repository.** The store declares none of them yet,
+which #1581 asks for. Until then, `TSICREPU_ASSETS` names a folder that holds them. For that reason
+the driver has no verb `drive`, and `suites/test_recognisers.nim` skips the test that wants the
+model.
+
+## Hearing
+
+**A sound is clear where its chance reaches 0.7, and unclear below it.** The bound was chosen on the
+same 17 recordings that the figures below use, so other speech can give a worse figure.
+
+**The rules of CLL settle what one chance does not tell.** The header of `hearing.nim` lists each
+rule with its section. The commonest error of the model was a glide after `o`, as in the English
+"go": 16 of about 71. CLL 3.10 says that no such glide belongs there, and 3.4 has no such diphthong.
+So dropping it loses nothing. Verified by `suites/test_hearing.nim`, one section after the other.
+
+**`ɪ` by itself is unclear, and not dropped.** CLL 3.8 lets a speaker put a buffer vowel between two
+consonants, and asks the listener to ignore it. A listener cannot tell it from an `i` said loosely.
+
+**A pause is a quiet of 150 ms or more, or a glottal stop.** Of 502 places inside words, one held
+such a quiet. Of 36 written periods, 24 did, so the text can lack a pause that its author wrote.
+
+**A stressed vowel is louder than the vowels on both sides of it, by 1 dB or more.** CLL 3.9 calls
+stress relative loudness, and the model gives none. On the real output, 39 of 62 stressed syllables
+of long words took their capital. Of the 53 other syllables of long words, 5 took one that they
+should not have. So more than a third of the long words lose their stress, and the parser then finds
+wrong words.
+
+- Length told nothing: a stressed vowel was the longest of its neighbours less often than another
+  one. Pitch added two syllables of 63, which chance alone can do.
+- Of 169 vowels of short words, 36 took a capital. CLL lets a speaker stress such a word, but not
+  right before a long one. Nobody counted those apart.
+
+**The chance of each reason comes from what spoiled sounds showed.** The 17 recordings were spoiled
+with noise and with cuts, and each lost sound was counted. Those counts give the two curves of
+`weigh`, and the rule of Bayes sets them against the 15% of sounds that no cause explains.
+
+- The loudness for this takes the low pitch out first. Hum of 5 to 10 dB below a sound hid hardly
+  more than clean speech loses, and plain loudness could not tell hum from noise.
+- The test spoiled the same recordings again, with other seeds. The table gives how often the
+  likeliest reason named the true cause.
+- **The chance of a foreign sound is untested.** It is the share that the model gives to sounds that
+  lojban lacks, and no recording here holds a known one.
+
+| Spoiled with | Marks | Likeliest reason is the true one |
+| --- | ---: | ---: |
+| noise as loud as 5 dB below the voice | 1,109 | 1,106 |
+| voice 18 dB quieter for 1 s, over noise | 158 | 93 |
+| audio lost for 100 ms | 89 | 54 |
+| nothing | 106 | 102 say a blend, 1 foreign, 3 a quiet voice |
+
 ## Sounds
 
 **Each sound is one member of `Sound`, and its string is its spelling.** CLL 3.1 gives each letter
@@ -47,16 +134,18 @@ letters, its bytes in the text and its time in the audio. Bytes and time have di
 no code takes one for the other.
 
 **A missing syllable holds the chance of each likely reason, 100 percent in all.** The Architect
-asked for the chances, and not for one reason. `Reason` names five
-causes. They are a sound between two sounds of lojban, audio that lost a part, a sound that lojban
-lacks, noise, and a quiet voice. No
-part gives these chances yet, so the list is a proposal of this project. A chance is a whole
-percent, because the reader of NIF in the parser reads integers alone.
+asked for the chances, and not for one reason. `Reason` names five causes. They are a sound between
+two sounds of lojban, audio that lost a part, a sound that lojban lacks, noise, and a quiet voice.
+The list is a proposal of this project (#919D5).
 
-**An unclear sound counts as a vowel, so it makes a syllable.** Nobody knows which part of a
-syllable the sound was. One rule then serves each case, and the clear consonants around it stay in
-its letters. The cost is one syllable too many where the unclear sound was a consonant. Rejected:
-a mark inside a clear syllable, which would claim to know the syllable that it broke.
+A chance is a whole percent, because the reader of NIF in the parser reads integers alone. A
+syllable with two unclear sounds holds the mean of both.
+
+**An unclear sound stands as a vowel or as a consonant.** A listener often knows which of the two it
+was. An unclear vowel makes a syllable of its own, and an unclear consonant stays beside a clear
+vowel, as in `??im`. A pair that holds one opens the next syllable, since nothing says that it may
+not. Rejected: each unclear sound as a vowel, which adds a syllable for each lost consonant. The
+letters still tell which it was, because each syllable has one vowel.
 
 **A leaf settles when the next vowel or pause comes, and never changes after it.** The consonants
 after a vowel can close its syllable, so the edge waits for them. The cost is that each syllable
@@ -76,8 +165,8 @@ regular. The parser needs each one. It reads `mi,KLA,ma,le,ZAR,ci.` as `mi klama
 the same text without capitals as one borrowed word. So an error of stress costs whole words.
 Verified by `suites/test_parser.nim`.
 
-**The stress of an unclear sound is lost.** No field holds it. A speaker can stress a sound that a
-listener does not make out, so this loses what a hearing part could give.
+**The stress of an unclear vowel is lost.** No field holds it, though its loudness is known. A
+syllable whose consonant alone is unclear keeps its capital.
 
 **A run of pauses is one leaf, and speech ends in one.** CLL 3.3 gives the period no length, and
 the silence after the last sound is a pause too. The cost is that the leaf holds the time of the
@@ -125,13 +214,17 @@ pairs vowels by CLL 3.5, and never asks the collector. So a text that reads back
 shows that two readings of CLL agree. Both come from one author, so a wrong reading that both
 share stays unseen. The examples of CLL in `suites/test_leaves.nim` hold against that.
 
+**`suites/recorder.nim` makes a recording of any speech, with the chances of a recogniser that makes
+no error.** So the rules of hearing meet speech made for each of them, with no model. Real words
+then come back with each sound, pause and stress. That says nothing of how well the model hears.
+
 **The laws cover each run of three sounds, stressed, unstressed or unclear, and seeded random
 speech.** The random speech holds longer clusters and runs of pauses, which three sounds do not
 reach.
 
-**The speech of `suites/test_parser.nim` pauses only where CLL 4.9 asks for it.** It speaks each
+**The speech of `suites/words.nim` pauses only where CLL 4.9 asks for it.** It holds each
 gismu of the list of the parser, and each single cmavo but the few that change how the words
-around them read. It speaks no lujvo, no borrowed word and no name yet.
+around them read. It holds no lujvo, no borrowed word and no name yet.
 
 ## Toolchain
 
@@ -140,17 +233,31 @@ around them read. It speaks no lujvo, no borrowed word and no name yet.
 
 ## Figures
 
-Unmeasured. Nothing here is on a hot path yet: speech gives about ten sounds each second. A leaf
-is a string and a few numbers, and nobody counted its allocations.
+**How well it hears** is counted on 717 sounds of 17 recordings, by two speakers, on 2026-12-22.
+They are a poem and a prayer by Nat Krause (CC BY-SA 2.5), and 15 phrases by Lukys (CC BY-SA 3.0),
+all from Wikimedia Commons. Each file was turned into WAV by `ffmpeg`. The prayer ends at 42.3 s,
+where its text ends. Each count aligns the text with what was written, and leaves out pause and
+stress.
+
+| Of the sounds said | Poem, 328 | Prayer, 286 | Phrases, 103 | All, 717 |
+| --- | ---: | ---: | ---: | ---: |
+| written right | 84.1% | 85.0% | 89.3% | 85.2% |
+| marked unclear | 13.4% | 10.1% | 9.7% | 11.6% |
+| written wrong | 3 | 5 | 1 | 9 |
+| missing | 5 | 9 | 0 | 14 |
+
+Of the 622 sounds that it wrote, 98.2% are right, and 2 of them were never said. Before the rules of
+CLL, 96.9% of 644 were. No test on the runner holds these figures yet.
+
+**Cost**: 61.0 s of speech took 0.30 s for its spectrum and 1.81 s for the model. That was one run
+in release mode, on 4 threads of the machine of this delegate, on 2026-12-22. Memory is unmeasured.
 
 ## Open questions
 
-The Architect rules on the first three on #919, where each one stands with its evidence.
-
-- How does the program recognise a sound? A published model, a recogniser that this project
-  trains, and an LLM that hears audio are the candidates. No model that was read gives stress, so
-  stress needs a part of its own.
-- Which recordings test it?
-- Which audio formats does it read?
-- How does it find the chance of each reason? One way is to spoil clean speech in known ways, with
-  noise or a lower volume, then count how often each cause gives each pattern. Nobody tried it.
+- Which recordings test it? The Architect rules on #919D2. Until then, each bound here was chosen
+  and counted on the same recordings.
+- Which audio formats does it read beyond WAV? The Architect rules on #919D3.
+- How does it hear live speech? The model hears a whole recording at once. In steps of 1 s, with 4 s
+  before and 1 s after, 13.0% of sounds were wrong, against 9.9% for whole recordings.
+- How does it hear stress better, and does a leaf say how sure its stress is? A capital claims more
+  than the loudness shows, and the parser reads whole words by it. The Architect rules on #919D6.

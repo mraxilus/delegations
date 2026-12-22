@@ -12,40 +12,22 @@ parser and the arborist `ricku'i` fill the gaps.
 
 ## What works now
 
-**The project does not hear audio yet.** The Architect rules first on how it recognises a sound,
-and `PROVENANCE.md` gives each question under Open questions. The part that writes the syllables
-works. It takes each sound as heard, and gives each syllable once it settles:
+It hears one recorded WAV file. A speaker says `mi na jimpe`, "I do not understand":
 
 ```text
-$ nim r --hints:off --path:src --eval:'import tsicrepu
-var
-  collector = Collector()
-  time = 0
-  chances: Chances
-chances[Reason.Noise] = 65
-chances[Reason.Quiet] = 35
-proc span(heard: Heard): Heard =
-  result = heard
-  result.time_start = Moment(time)
-  time += 90
-  result.time_finish = Moment(time)
-stdout.write HEADER
-for (sound, is_stressed) in [(Sound.M, false), (Sound.I, false), (Sound.K, false),
-    (Sound.L, false), (Sound.A, true), (Sound.M, false), (Sound.A, false), (Sound.L, false)]:
-  for leaf in collector.gather(
-      span(Heard(is_clear: true, sound: sound, is_stressed: is_stressed))):
-    stdout.write leaf.toNif
-for leaf in collector.gather(span(Heard(is_clear: false, chances: chances))):
-  stdout.write leaf.toNif
-for leaf in collector.finish: stdout.write leaf.toNif'
+$ nim r tools/build.nim listen jimpe.wav
+MI,na,??im,pei.
 (.nif27)
 (.lang "cll-21.1")
-(slaka 0 2 "mi" 0 180)
-(slaka 3 6 "KLA" 180 450)
-(slaka 7 9 "ma" 450 630)
-(claxu 10 12 "l?" 630 810 (Noise 65) (Quiet 35))
-(denpa 12 13 "." 810 810)
+(slaka 0 2 "MI" 680 1040)
+(slaka 3 5 "na" 1040 1500)
+(claxu 6 10 "??im" 1500 1940 (Blend 91) (Foreign 9))
+(slaka 11 14 "pei" 1940 2240)
+(denpa 14 15 "." 2240 2240)
 ```
+
+The `j` was not clear, so it is marked. Two errors have no mark: the `i` at the end, and the stress,
+which belongs on `jim`.
 
 - `slaka` is a syllable. Its first two numbers are the bytes of its letters in the text, and the
   last two are milliseconds of the audio.
@@ -54,13 +36,19 @@ for leaf in collector.finish: stdout.write leaf.toNif'
 - `denpa` is a pause.
 - A capital syllable is stressed. In a name of NIF, `h` stands for `'`.
 
-The same syllables also give the text `mi,KLA,ma,l?.`, which the parser reads. A comma parts two
-syllables, and a period is a pause.
+The first line is the text of the same syllables, which goes to the error stream. The parser reads
+that text. A comma parts two syllables, and a period is a pause.
+
+A published model, ZIPA, gives the chance of each phonetic symbol. The code here turns those chances
+into sounds of lojban by the rules of CLL, and finds the pauses and the stress. On 17 recordings of
+two speakers, 98.2% of the sounds that it wrote were right. It marked 11.6% of the sounds that were
+said. Stress is its weak part: it found 39 of 62 stressed syllables of long words. `PROVENANCE.md`
+gives each figure.
 
 ## Authority
 
 The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan, first edition, 1997.
-This project replicates the letters, the syllables, the marks and the stress of chapter 3. The
+This project replicates the sounds, the letters, the syllables and the stress of chapter 3. The
 suites carry the name of the chapter, and each assertion cites its section or its example.
 
 ## Build and test
@@ -68,7 +56,12 @@ suites carry the name of the chapter, and each assertion cites its section or it
 ```sh
 nim r koch check                                  # from repository root: every check
 nim r koch test contributor/bangu/tsicrepu        # this project alone
+nim r tools/build.nim listen <file.wav>           # from this folder: hear one recording
 ```
+
+The verb `listen` needs the model and ONNX Runtime for Linux on x86-64. The store of the repository
+does not serve them yet (#1581). Until it does, `TSICREPU_ASSETS` names a folder that holds the
+three files that `tools/build.nim` lists. No suite needs them.
 
 The build needs the compiler that `tsicrepu.nimble` pins, and the Nim package `ricysoho` at the
 commit that `atlas.lock` pins. `nim r koch fetch-deps contributor/bangu/tsicrepu` restores it, and
@@ -80,7 +73,7 @@ None.
 
 ## Status
 
-The library gathers any sounds that it gets into syllables, missing syllables and pauses. It
-writes them in the NIF of the parser, whole or one at a time, and as text. The suites hold that
-the parser reads that text back as the words that were said. The parser does not read the
-syllables themselves yet, which #1577 asks for. Nothing here reads audio. Unreviewed by a human.
+It hears one recorded WAV file, whole, and writes its syllables in the NIF of the parser. The parser
+reads the text back as words where nothing is missing. It does not read the syllables themselves
+yet, which #1577 asks for. Live speech, other audio formats and a model of this project come later.
+Unreviewed by a human.
