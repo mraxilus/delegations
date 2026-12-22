@@ -111,18 +111,20 @@ a basis or a grade reads one element at each such value. The laws are these:
 - code binds each alias as a value of a procedure type, which fixes its parameters and its result;
 - each coefficient is equal with no tolerance, at runtime and at compile time;
 - no result shares its array with the first operand;
-- on Node, each alias calls `nimCopy` as often as its operator does, and builds as many arrays.
+- on Node, each alias calls `nimCopy` as often as its operator does, and builds as many arrays;
+- the macro refuses a body that is an operand, and one that calls a function by its name.
 
 The program holds 43 forms of aliases at rga4d and 51 at cga5d, on both backends. At pin it passes
 on C, and fails on Node.
 
-Seven mutants of the change fail the laws or the build on Node:
+Eight mutants of the change fail the laws or the build on Node:
 
 - `dualWeight` forwards to `★`;
 - `subtract` swaps its operands;
 - `reverse` loses the pragma;
 - `reverse` is a template;
 - `negate` returns its operand;
+- the macro leaves out its guard;
 - the macro leaves out the branch of compile time;
 - the macro leaves out `asmNoStackFrame`.
 

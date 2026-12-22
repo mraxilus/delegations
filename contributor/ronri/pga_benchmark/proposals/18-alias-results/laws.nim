@@ -9,6 +9,7 @@
 ##     - result of alias shares no array with operand, so write to one leaves other;
 ##     - on JS backend, alias calls `nimCopy` as often as its operator does, and builds as many
 ##       arrays of coefficients.
+##   Macro also refuses each body that calls no operator, since such alias could give its operand.
 ##   `selectElement` gives one number, so first three laws hold it alone.
 ##   Each alias of multivectors alone reads `SAMPLES` seeded elements, every coefficient drawn.
 ##     `partner` reads k-vectors in their place, since it takes no mixed element.
@@ -24,6 +25,7 @@ when compileOption("profiler"):
 import std/[random, strformat]
 
 import pga
+import pga/emitters
 
 
 type  # Name costs of one call, and type of each kind of alias.
@@ -197,6 +199,14 @@ template holdLeft(alias, operation: untyped) =
   HELD.inc
 
 
+template holdGuard() =
+  ## Hold that macro takes body of one operator, and refuses operand and call by name.
+  static:
+    doAssert compiles((func (m: Multivector): Multivector {.forwardResult, inline.} = -m))
+    doAssert not compiles((func (m: Multivector): Multivector {.forwardResult, inline.} = m))
+    doAssert not compiles((func (m: Multivector): Multivector {.forwardResult, inline.} = negate(m)))
+
+
 proc holdCounters() =
   ## Hold that both counters count on JS backend, or laws would compare zero with zero.
   when defined(js):
@@ -212,6 +222,7 @@ proc holdCounters() =
 
 proc main() =
   ## Draw samples, then hold each alias of `pga.nim`, in order of that file.
+  holdGuard()
   holdCounters()
   randomize(SEED)
   var elements, vectors: seq[Multivector]
