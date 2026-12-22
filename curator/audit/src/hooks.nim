@@ -218,6 +218,7 @@ type  #  TODO: Document.
     number: int
       ## Hold number of pull request that bold line links; 0 outside pull request; -1 where none.
     state: string  ## Hold word after link, such as `draft`; empty where none reads.
+    sentence: string  ## Hold text between bold line and table, which says what pull request does.
     header: string  ## Hold first line of table under bold line; empty where none.
     rows: seq[Row]  ## List rows under header, separator dropped.
 
@@ -474,6 +475,10 @@ const  #  TODO: Document.
     ##   List of issues holds pull requests too, and address of each tells which it is.
   MARK_NEW = "🆕"  ## Mark item new since last message of Architect, in coordinator sign-off.
   WORD_GROUP = "Group "  ## Open bold line of group of decisions, before its number.
+  OPENING_CONTEXT = "From ["  ## Open context line over card or block of group in full.
+  MIDDLE_CONTEXT = "), in its sign-off at "  ## Divide delegate of context line from its time.
+  CLOSING_CONTEXT = " UTC."  ## Close first sentence of context line, after its time.
+  NAME_CURATOR_ROOT = "root curator"  ## Name delegate of role `curator` in prose.
   PARTS_COORDINATOR = [
     "### Decision groups", "### Delegate states", "### Coordinator acts and notes",
     "**Coordinator's view:**", "**Next step:**",
@@ -2388,12 +2393,13 @@ func toGroup(line: string): Group =
   var i = 2
   while i < rest.len and rest[i] in Letters: inc i
   result.state = rest[2 ..< i]
+  result.sentence = rest[rest.find(CLOSING_PULL) + CLOSING_PULL.len .. ^1].strip
 
 
 func groupsIn(lines: openArray[string]): seq[Group] =
   ## Read groups of work of sign-off in order: each bold line, then rows of its table.
   ##   Table line before any bold line opens group with none, which shape check reports.
-  ##   Other line, as text of bold line wrapped onto next, is passed over.
+  ##   Other line before table of group joins its sentence, and one after table is passed over.
   for line in lines:
     let s = line.strip
     if s.startsWith(BOLD): result.add s.toGroup
@@ -2402,6 +2408,29 @@ func groupsIn(lines: openArray[string]): seq[Group] =
       if result[^1].header.len == 0: result[^1].header = s
       else:
         for cells in s.rowsTable: result[^1].rows.add cells.toRow
+    elif s.len > 0 and result.len > 0 and result[^1].header.len == 0:
+      result[^1].sentence = (result[^1].sentence & " " & s).strip
+
+
+func findingsPull(g: Group): seq[Finding] =
+  ## Report bold line of pull request that gives no state of `STATES_PULL`, or no sentence.
+  ##   Sentence says what pull request does (GUIDE.md, Output contract).
+  if g.state notin STATES_PULL:
+    result.add finding(
+      "",
+      0,
+      Check.GroupsSignoff,
+      "Pull request state on bold line is one of " & STATES_PULL.join(", ") & "; got `" &
+        g.state & "`.",
+    )
+  if g.sentence.len == 0:
+    result.add finding(
+      "",
+      0,
+      Check.GroupsSignoff,
+      "Bold line of pull request takes one sentence below it that says what pull request does " &
+        "(GUIDE.md, The table); got none for `#" & $g.number & "`.",
+    )
 
 
 func partsAt(lines: openArray[string]): array[Part, int] =
@@ -2635,14 +2664,7 @@ func findingsWork(groups: seq[Group], names: openArray[string]): seq[Finding] =
           "as `**[Lujvo search (#912)](url), draft.**`, or with `" & LABEL_OUTSIDE & "`; got `" &
           g.line.shortened & "`.",
       )
-    elif g.number > 0 and g.state notin STATES_PULL:
-      result.add finding(
-        "",
-        0,
-        Check.GroupsSignoff,
-        "Pull request state on bold line is one of " & STATES_PULL.join(", ") & "; got `" &
-          g.state & "`.",
-      )
+    elif g.number > 0: result.add g.findingsPull
     if g.number == 0: inc outside
     elif outside > 0:
       result.add finding(
@@ -3280,6 +3302,64 @@ func checkCardsRelayed*(message: string; sources: openArray[string]): seq[Findin
     )
 
 
+func isContext(unit: string): bool =
+  ## Decide whether unit is context line of coordinator over card or block it relays.
+  ##   It opens as `From [curator](<thread>), in its sign-off at 22:23 UTC.` (row 22 of #1525).
+  ##   Its view may follow, so text after that sentence passes.
+  if not unit.startsWith(OPENING_CONTEXT): return
+  let at = unit.find(MIDDLE_CONTEXT)
+  if at < 0 or ("](" & OPENING_SESSION) notin unit[0 ..< at]: return
+  let
+    start = at + MIDDLE_CONTEXT.len
+    stop = unit.find(CLOSING_CONTEXT, start)
+  stop > start and unit[start ..< stop].isTimeCell
+
+
+func checkGroupsWhole*(message: string): seq[Finding] =
+  ## Report part that group in full lacks, as coordinator gives it (rows 23 and 25 of #1525).
+  ##   Group opens with its bold line, and context line stands over each card and each block.
+  ##   Each card holds form of decision, and each block form of group of pull request.
+  ##     So card of delegate that breaks its form goes back to that delegate, never to Architect.
+  ##   Sign-off below takes check of its own (`checkSignoffCoordinator`).
+  ##   Cost: message that gives neither bold line of group nor context line reads as no group.
+  let
+    lines = message.fencedOut.splitLines
+    at = message.atSignoff
+    above = if at < 0: lines else: lines[0 ..< at]
+    units = above.unitsIn
+  func isOpening(unit: string): bool =
+    ## Decide whether unit opens group of decisions, as `**Group 1. <topic>.**`, mark 🆕 aside.
+    unit.replace(MARK_NEW & " ", "").startsWith(BOLD & WORD_GROUP)
+  if not units.anyIt(it.isOpening or it.startsWith(OPENING_CONTEXT)): return
+
+  # Report card or block that stands before any bold line of group, or under no context line.
+  var is_grouped = false
+  for k, unit in units:
+    if unit.isOpening: is_grouped = true
+    let is_block = unit.startsWith(OPENING_PULL) and SEGMENT_PULL in unit
+    if unit.headingIn.stop == 0 and not is_block: continue
+    if not is_grouped:
+      is_grouped = true
+      result.add finding(
+        "",
+        0,
+        Check.GroupWhole,
+        "Group in full opens with its bold line, as `**Group 1. <topic>.**`, before its first " &
+          "card or block (COORDINATOR.md, Your sign-off); got `" & unit.shortened & "`.",
+      )
+    if k == 0 or not units[k - 1].isContext:
+      result.add finding(
+        "",
+        0,
+        Check.GroupWhole,
+        "Each card and block of group in full stands under context line, as `From [curator](" &
+          OPENING_SESSION & "…), in its sign-off at 22:23 UTC.`; got `" & unit.shortened & "`.",
+      )
+  for decision in above.decisionsIn: result.add decision.findingsDecision
+  for group in above.groupsIn:
+    if group.number > 0: result.add group.findingsPull
+
+
 func checkPostsQuoted*(bodies: openArray[string]): seq[Finding] =
   ## Report post of coordinator that holds block quote, as Architect is paraphrased on GitHub.
   ##   GUIDE.md, Output contract, gives rule, and row 6 of #1525 holds it so.
@@ -3408,6 +3488,42 @@ func checkNumbersBare*(message: string): seq[Finding] =
             "`[the ledger fix (#456)](address)`, then number alone",
         )
     for (_, number) in linked: named.add number
+
+
+func checkDelegatesLinked*(message: string; roles: openArray[string]): seq[Finding] =
+  ## Report each name of delegate that own words of coordinator give outside link (row 26 of
+  ##   #1525). Architect then reaches thread in one tap (COORDINATOR.md, Output contract).
+  ##   Name is role string of `roles`, project of contributor alone, or `root curator`.
+  ##   Card and block relayed, table, code and text of each link are skipped.
+  ##   Each name reports once, at its first bare mention.
+  ##   Cost: name of project that means its folder, and no delegate, reports too.
+  let
+    projects = roles.filterIt(it.startsWith(CONTRIBUTOR & "/")).mapIt(it.lastPathPart)
+    names = @roles & projects & @[NAME_CURATOR_ROOT]  # Role string before project it holds.
+    relayed = message.unitsRelayed
+    lines = message.fencedOut.splitLines
+  for unit in lines.unitsIn:
+    if unit.startsWith("|") or unit in relayed: continue
+    var text = unit.blankSpansCode.linksOut([])
+    for name in names:
+      var at = text.find(name)
+      while at >= 0:
+        let stop = at + name.len
+        const joining = IdentChars + {'/', '-'}
+        if (at == 0 or text[at-1] notin joining) and
+            (stop == text.len or text[stop] notin joining):
+          let named = "`" & name & "`"
+          if not result.anyIt(named in it.message):
+            result.add finding(
+              "",
+              0,
+              Check.DelegateBare,
+              "Coordinator names " & named & " with no link to its thread (COORDINATOR.md, " &
+                "Output contract).",
+              help = "link each mention, as `[" & name & "](" & OPENING_SESSION & "…)`",
+            )
+          for k in at ..< stop: text[k] = ' '  # Shorter name inside it takes no second report.
+        at = text.find(name, stop)
 
 
 func checkLinksReference*(message: string): seq[Finding] =
@@ -4853,7 +4969,7 @@ func findingsStop(
   turn: Turn;
   branch: string;
   kinds, subjects, terms: openArray[string];
-  bodies: openArray[string],
+  bodies, roles: openArray[string],
 ): tuple[unclosed, logged: seq[Finding]] =
   ## Split findings of closing message of turn: missing close blocks, and text goes to log (#1300).
   ##   Message lacking its close takes no shape check, since close is what it lacks.
@@ -4861,6 +4977,7 @@ func findingsStop(
   ##     It reads them only where earlier sign-off exists (`isSignoffEarlier`).
   ##   Coordinator sign-off takes form of its own, logged, and never shape of delegate (#1525).
   ##     Its updates, cards, groups, posts and relays of turn take log too, as `#1525D17 a` rules.
+  ##     So do each group in full and each name of delegate (rows 23, 25 and 26 of #1525).
   ##   Picture sent that no read viewed takes log for each role (`#1525D15 a`).
   let
     is_writing = turn.calls.isTurnWriting
@@ -4883,6 +5000,8 @@ func findingsStop(
       turn.text, turn.signoffs_before.concat & turn.signoffs_earlier
     )
     result.logged.add checkCardsRelayed(turn.text, turn.results)
+    result.logged.add checkGroupsWhole(turn.text)
+    result.logged.add checkDelegatesLinked(turn.text, roles)
     result.logged.add checkPostsQuoted(bodies)
     result.logged.add checkRulingsRelayed(turn.calls)
   result.logged.add checkPicturesViewed(turn)
@@ -4894,7 +5013,8 @@ proc verdictStop*(
   kinds, subjects, terms: openArray[string];
   is_reply: bool;
   unread_whole: openArray[Finding] = [];
-  unchecked: openArray[Finding] = [],
+  unchecked: openArray[Finding] = [];
+  roles: openArray[string] = [],
 ): string =
   ## Keep findings of text of closing message of turn in log at path.
   ##   Then render why `stop` blocks turn; empty where it blocks not.
@@ -4902,10 +5022,17 @@ proc verdictStop*(
   ##   Such reply blocks nothing, so blocked turn cannot loop (`stop_hook_active`).
   ##   Empty path logs nothing, and failed write blocks no turn.
   ##   Branch `coordinator` names coordinator, whose sign-off holds no role line (#1525).
+  ##     Roles are role strings of projects of tree, whose names its own words link.
   let
     is_coordinator = branch == COORDINATOR
     (unclosed, logged) = findingsStop(
-      turn, branch, kinds, subjects, terms, if is_coordinator: turn.calls.bodiesPosted else: @[]
+      turn,
+      branch,
+      kinds,
+      subjects,
+      terms,
+      if is_coordinator: turn.calls.bodiesPosted else: @[],
+      roles
     )
   if path.len > 0:
     try: logFindings(path, logged, at)

@@ -204,6 +204,10 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that live update of coordinator links session and gives two or three sentences.
   CardRelayed = "relayed card"
     ## Ask that card, block or opening of group coordinator relays stands as its source gave it.
+  GroupWhole = "whole group"
+    ## Ask that group in full holds its bold line, and context line over each card and block.
+  DelegateBare = "bare delegate"
+    ## Ask that coordinator links each name of delegate to its thread.
   QuotePost = "post quote"  ## Ask that no post of coordinator quotes Architect in block quote.
   TimeRuling = "ruling time"  ## Ask that ruling coordinator relays gives its time.
   PictureViewed = "picture viewed"  ## Ask that picture sent was viewed with Read in session.
