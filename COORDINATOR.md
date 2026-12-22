@@ -82,6 +82,7 @@ how many coordinators work. The Architect holds it by starting each one.
 | Send the Architect a live update, with the pictures of a delegate | yes | `Live updates` |
 | Archive a delegate after its handover, then start the next one | yes | `Threads` |
 | Instruct a delegate after its brief, with leave | yes | `After the brief` |
+| Order the shared work of projects that the Architect names | yes | `Work that projects share` |
 | Instruct a delegate after its brief, on your own | no | that is a decision |
 | Rule, or answer a request for the role it names | no | the role answers, the Architect rules |
 | Reword a ruling that you pass to a delegate | no | a reworded ruling is a new ruling |
@@ -132,7 +133,7 @@ transcript of its thread, and never ask a delegate to send it to you.
 
 ## After the brief
 
-After the brief, you send a delegate nothing in chat, with six exceptions. Each one rests on
+After the brief, you send a delegate nothing in chat, with seven exceptions. Each one rests on
 the words of the Architect, and never on your own judgement.
 
 - **The Architect let you stop or redirect that delegate.** Act inside what the Architect said,
@@ -153,11 +154,26 @@ the words of the Architect, and never on your own judgement.
   needs no other leave.
 - **A card or a block fails its form.** Post the request on the issue of its brief first. Then ask
   the delegate in chat to run `/refresh` and give the item again (Combine without hiding).
+- **The turn of a delegate comes in work that projects share.** Say so in a comment on the shared
+  issue first. Then send the delegate the link to that comment in chat (Work that projects share).
 
 Before you send an instruction, post it as a comment on the issue of the brief. Say in your own
 words what the Architect allowed, with the time. Then send the delegate the instruction in chat,
 with the exact words of the Architect, and point at that comment. An instruction with no comment
 behind it is a defect. An answer needs no such comment, because the delegate that asked posts it.
+
+## Work that projects share
+
+Some projects need interfaces from each other, and no delegate messages another. So the Architect
+can name a group of projects that you coordinate. The Lojban projects are the first such group.
+
+- **One issue holds what the group shares**: each interface, who needs what, and the order. It
+  carries the role label of each project of the group, and you keep it true.
+- **Each project keeps its own work on its own issues.** The shared issue links them, and copies
+  none of them.
+- **You propose the order, and each delegate can answer it there.** Where two delegates disagree
+  on it, the Architect decides, with a card on that issue.
+- **You tell each delegate when its turn comes**, as `After the brief` says.
 
 ## Effort
 
@@ -184,6 +200,7 @@ Set your own level the same way. Never set a level from your own view of the tas
 | --- | --- | --- |
 | The brief, once, at the start | chat, and its issue | coordinator |
 | An instruction that the Architect allowed | chat, and the brief issue | coordinator |
+| The turn of a delegate in shared work | the shared issue, then chat | coordinator |
 | An answer to a delegate | chat, then its issue or pull request | coordinator, then the delegate |
 | The report, once, at the end | chat, and the brief issue | delegate |
 | A question, an answer, a decision or a hand-over | an issue, a pull request, a comment | anybody |
