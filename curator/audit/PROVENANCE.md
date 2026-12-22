@@ -1307,14 +1307,18 @@ them, most of them renames that the record cites. A rename and its record then t
 
 **Each change of a file that the portable charter distils ports, or says that nothing ports.** The
 check reads the commits of the branch, newest first, for a change of a file in `SOURCES_PORT`. That
-commit or a later one changes the core or a style, or closes with the trailer `Port: none`. The
-finding rests on the whole branch, so it names no path, and duty 3 holds none of it.
+commit or a later one changes the core or a style, or closes with the trailer `Port: none`. A port
+or a trailer speaks for its commit and for each earlier one of the branch. The finding rests on the
+whole branch, so it names no path, and duty 3 holds none of it.
 
 - Rejected: a stamp of those files in a row of the record of the portable charter, moved by hand
   (`curator/portable_charter/PROVENANCE.md`, Port of the charter).
 - Cost: the check holds that a delegate weighed the port, and never that the port is whole.
 - Cost: in a stack, a port of the later branch covers a change of the earlier one. The check of the
-  earlier branch reads its own commits alone, so it still holds that change.
+  earlier branch reads its own commits alone, so it still holds that change. A port on one side of a
+  merge can cover a change on the other side too, since git lists each side apart.
+- Cost: a change that only a merge commit makes passes unread. A change that a later commit reverts
+  still takes a trailer.
 - Verified by `suites/test_commits.nim`, for each source. It holds a port and a trailer before, in
   and after the change, a record that ports nothing, and forms that are no such trailer.
 
