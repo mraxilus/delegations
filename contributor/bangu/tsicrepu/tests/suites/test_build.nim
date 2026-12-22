@@ -155,23 +155,28 @@ suite "Internal: Driver":
     #   Shell between is that of `execCmd`, which interrupt would stop.
     let
       path = directory / "ready"
-      ready = quoteShell(path)
+      path_stopped = directory / "stopped"
+      (ready, stopped) = (quoteShell(path), quoteShell(path_stopped))
       interrupted = quoteShellCommand(
         [
           "bash", "-c",
-          "trap 'exit 255' INT; echo heard; until [ -e " & ready & " ]; do :; done; kill -INT 0",
+          "trap 'touch " & stopped & "; exit 255' INT; echo heard; until [ -e " & ready &
+            " ]; do :; done; kill -INT 0",
         ]
       )
       listener = quoteShellCommand(["bash", "-c", "trap '' INT; touch " & ready & "; cat; exit $0"])
     for (audio, code, code_live, text) in [
       (interrupted, 0, 0, "heard"), ("echo heard", 0, 0, "heard"), ("exit 254", 0, 1, ""),
       (interrupted, 1, 1, "heard"), ("echo heard", 1, 1, "heard"), ("exit 254", 1, 1, ""),
+      ("echo heard", 139, 1, "heard"),
     ]:
       checkpoint $(audio, code)
       removeFile(path)
+      removeFile(path_stopped)
       let
         command = commandLive(audio, listener & " " & $code)
         (output, code_got) = execCmdEx(
           quoteShellCommand(["setsid", "--wait", "sh", "-c", "--", command]))
       check output.strip == text
       check code_got == code_live
+      check path_stopped.fileExists == (audio == interrupted)
