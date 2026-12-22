@@ -15,8 +15,10 @@ repository. With it, that delegate writes code as the delegates of this reposito
 project holds that file, `PORTABLE_CHARTER.md`, and the worked example that the file shows. No
 authority is replicated, and there is no vendored source.
 
-The name says what the project is. It is a charter that a project carries into a repository of
-its own, where it needs nothing from this one.
+The name of the project is that of a person who travels with what they carry, as each project under
+`curator/` takes one (`curator/README.md`). A project carries this charter into a repository of its
+own, where it needs nothing from this one. The document keeps the name `PORTABLE_CHARTER.md`, since
+it is a charter, and only its project takes the name of a person (#1565).
 
 ## The core and the style
 
@@ -165,7 +167,7 @@ dependency until the Architect acts.
 `src/ring.nim`, `tests/suites.nim` and `tests/test_modulus_4.nim` equal the code blocks of that
 file, and `tests/test_modulus_5.nim` is the twin that it names. So the tests of this repository run
 the example, and `nim r koch check` reads its form as it reads each project. The module is `ring`
-and not `portable_charter`, to match the example, so the project has no umbrella named after it.
+and not `wayfarer`, to match the example, so the project has no umbrella named after it.
 Verified by `test_modulus_4.nim` and `test_modulus_5.nim`, over every pair and triple of each ring
 size: commutativity, associativity, identity, inverse and involution. Cost: only reading holds the
 equality of the code blocks and the files (Open questions).
@@ -176,7 +178,7 @@ copy of this project. Verified by hand on 2026-12-17, with Nim 2.4.4 on `PATH`.
 ## Toolchain
 
 **The compiler is pinned exactly, at the version that this project was verified on**:
-`requires "nim == 2.4.4"` in `portable_charter.nimble`. The pin moves with `curator/audit`, which
+`requires "nim == 2.4.4"` in `wayfarer.nimble`. The pin moves with `curator/audit`, which
 holds the version that builds koch. Verified by `test_modulus_4.nim` and `test_modulus_5.nim` on Nim
 2.4.4.
 

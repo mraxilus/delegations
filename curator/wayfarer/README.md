@@ -1,9 +1,10 @@
-# portable_charter
+# wayfarer
 
-The portable charter is the charter of one delegate who works alone in one repository. It is
-portable because a project carries it into a repository of its own, and it needs nothing from this
-one. `PORTABLE_CHARTER.md` holds each decision, in words that hold for any language. A style file
-spells those decisions in one language, and holds a worked example.
+The portable charter, the charter of one delegate who works alone in one repository. A wayfarer
+travels with what they carry, and so does that delegate. A project carries this charter into a
+repository of its own, and it needs nothing from this one. `PORTABLE_CHARTER.md` holds each
+decision, in words that hold for any language. A style file spells those decisions in one language,
+and holds a worked example.
 
 `styles/` holds one style file for each language: `STYLE_NIM.md`, `STYLE_PYTHON.md` and
 `STYLE_TYPESCRIPT.md`. A project takes the core and one style file. Together they distil the
@@ -31,12 +32,12 @@ The two files need nothing from this repository, and no network.
 ## Build and test
 
 ```sh
-nim r koch check                          # from repository root: every check a pull request runs
-nim r koch test curator/portable_charter  # this project alone: both ring sizes
+nim r koch check                  # from repository root: every check a pull request runs
+nim r koch test curator/wayfarer  # this project alone: both ring sizes
 ```
 
-This needs the compiler that the project pins in `portable_charter.nimble`, and git. The tests of
-the ring run as a matrix over `-d:ring.modulus=4` and `-d:ring.modulus=5`.
+This needs the compiler that the project pins in `wayfarer.nimble`, and git. The tests of the ring
+run as a matrix over `-d:ring.modulus=4` and `-d:ring.modulus=5`.
 
 ## Follow the charter
 
@@ -58,8 +59,10 @@ these steps on that branch:
 ## Status
 
 The core and its styles name no source, no version and no date, so each copy stands alone
-(`PROVENANCE.md`, The core and the style). Each state of them is a commit of this repository, and
-`git log -- curator/portable_charter/PORTABLE_CHARTER.md curator/portable_charter/styles` lists each
-one. Every ring law of the Nim example is verified by exhaustive enumeration, in both ring sizes.
-The Python and TypeScript examples passed their gates outside this repository (`PROVENANCE.md`,
-Python style and TypeScript style). Unreviewed by a human.
+(`PROVENANCE.md`, The core and the style). Each state of them is a commit of this repository.
+`git log --follow -- curator/wayfarer/PORTABLE_CHARTER.md` lists each state of the core, those under
+an earlier name of the folder too. The same command lists those of one style file.
+
+Every ring law of the Nim example is verified by exhaustive enumeration, in both ring sizes. The
+Python and TypeScript examples passed their gates outside this repository (`PROVENANCE.md`, Python
+style and TypeScript style). Unreviewed by a human.
