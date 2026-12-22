@@ -2480,11 +2480,22 @@ That commit is the head of the library on 2026-11-24, as the standing instructio
 Architect asks. Both projects are under the Prosperity Public License 3.0.0. Rejected: a copy
 of the library in this tree, which Article XI.3 forbids.
 
+**A pin moves by hand, in the nimble file and in the lock alike.** Both must name one commit, since
+a person reads the pin in the first, and each build restores it from the second. Verified by
+`test_rga4d.nim` and the other stubs, suite `Internal: Head`.
+
+Atlas does not take this pin from the requirement. The library carries no nimble file, so
+`atlas install` finds no release that fits, and leaves a new clone at the head of the repository.
+`atlas pin` then locks the commit that stands in the clone at `dependencies/replications`, or no
+commit where that clone is absent. It also writes that directory into the lock. A build that
+restores from such a lock finds no `pga`, since `nim.cfg` names the directory that the committed
+lock holds, `dependencies/replications.mraxilus.gitlab.com`. Verified by hand in scratch copies on
+Atlas 0.14.7 and 0.16.3, and the failed build on 0.14.7 alone, on 2026-12-22.
+
 **The compiler is pinned by release**, Nim 2.4.0. It is the first release whose lexer holds the
 seven operators that the library spells, which nim-lang/Nim#26074 added. Nim 2.2.14 holds none of
-them. Atlas writes `"objects": {}` for a repository without a nimble file, so the resolved commit is
-patched into `atlas.lock` by hand. The stored copies in the lock of the nimble file and of `nim.cfg`
-are kept byte-identical to the committed files, which the static pass checks.
+them. The stored copies in the lock of the nimble file and of `nim.cfg` are kept byte-identical to
+the committed files, which the static pass checks.
 
 **`package-lock.json` pins the Node tools, and git ignores their checkout.** The project commits
 `package.json` and `package-lock.json` with the versions that `pga_visualiser` pins.

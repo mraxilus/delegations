@@ -2251,6 +2251,41 @@ suiteInProc "Internal: Head":
     check checkHead(pin, "tree1", "", "", "atlas.lock").len == 1  # head unread is finding
 
 
+  test "package file requires each commit that lock holds":
+    func countRequired(package: string, lock: JsonNode): int =
+      ## Count items of lock whose URL and commit package file requires, commit by its first digits.
+      ##   Item that package file requires twice counts as none, since two lines can disagree.
+      const digits_min = 7  #  Bound digits of commit, as this project writes them.
+      for _, item in lock["items"].pairs:
+        let
+          parts = package.split("\nrequires \"" & item["url"].getStr)
+          commit = "#" & item["commit"].getStr
+        if parts.len != 2: continue
+        let named = parts[1].split('"')[0]
+        if named.len > digits_min and commit.startsWith(named): inc result
+
+    const
+      package = staticRead("../pga_benchmark.nimble")
+      lock = staticRead("../atlas.lock")
+    let held = parseJson(lock)
+    check held["items"].len > 0  # lock names library, so law below reads something
+    check countRequired(package, held) == held["items"].len  # both files, as committed
+
+    # Hold mistake as review of whole project found it, at `4cdd7d6` (#1552).
+    const
+      url = "https://gitlab.com/mraxilus/replications"
+      line_found = "\nrequires \"" & url & "#3d9696e\"\n"
+      line_fixed = "\nrequires \"" & url & "#7ef9f4d\"\n"
+    let found = %*{
+      "items": {"pga": {"url": url, "commit": "7ef9f4dbfaaad9c229feee3787e16f25b612ab63"}}
+    }
+    check countRequired(line_found, found) == 0  # other commit
+    check countRequired(line_fixed, found) == 1  # first digits
+    check countRequired(line_fixed & line_found, found) == 0  # second line disagrees
+    check countRequired("\nrequires \"" & url & "#7ef9\"\n", found) == 0  # too few digits
+    check countRequired("\nrequires \"" & url & "\"\n", found) == 0  # no commit
+
+
   test "measurement and evaluation must be taken at pin":
     let
       fresh = %*{"taken": {"pga": pin}, "edits_digest": "d1"}
