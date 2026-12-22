@@ -3755,6 +3755,8 @@ ni'o **le tricu cu zvati le dizlo be le se viska to le remoi pixra .e `#1561` to
   .i le linji pe le korbi cu stali le gapru be le tricu Verified by `browser/suite_shell.nim`.
   .i pa barda tricu cu se muvdu ne'i vo'a gi'e jarco le tanxe be le valsi pe le korbi
       Verified by `browser/suite_shell.nim`.
+  .i le tricu cu tcidu le linji be pa jufra po'o to `boxName` toi
+      Verified by `browser/suite_writing.nim`.
   .i le tricu cu jarco lo tanxe .e le pixra pe `draw.nim` .e le selci'a be fi `NIF`
       Verified by `browser/suite_editor.nim`.
   .i ro jufra cu jarco lo linji pe vo'a ca lo nu le tricu cu se jarco to `#1186` toi
@@ -3918,7 +3920,13 @@ ni'o **le samtci cu ralte ro se ciska be le prenu ne'i `localStorage` to `#1561`
     Verified by `browser/suite_shell.nim`.
   .i le papri cu cfari ta'i le romoi se ciska .e le stuzi be le korbi be ri
       Verified by `browser/suite_shell.nim`.
+  .i pa nu cliva le papri cu ralte le se jarco .e le korbi ji'a to `left` toi
+      Verified by `browser/suite_shell.nim`.
   .i pa mupli .a pa cnino selci'a cu basti le se jarco gi'e na cirko pa se ciska
+      Verified by `browser/suite_shell.nim`.
+  .i va'o lo nu le samtci na curmi lo nu ralte kei le papri cu cusku ro nu cirko
+      Verified by `browser/suite_shell.nim`.
+  .i ba ri le papri cu ciska le mintu vreji gi'e cupra no drata vreji
       Verified by `browser/suite_shell.nim`.
   .i ro se ciska cu se liste le liste be lo se zukte
   .i ro se ciska cu stali pa samtci po'o gi'e klama no drata skami
@@ -3944,12 +3952,17 @@ ni'o **le se sisku cu mapti pa valsi sepi'o ro lerfu be ri ta'i le porsi .a le g
   .i le se jdima cu du lo nu le linji cu cenba ba pa pixra
   .i pa kunti se sisku cu cupra no porsi be lo valsi
   .i ro linji pe lo valsi cu se zbasu ca lo nu le papri cu denpa le prenu to `entriesPrepared` toi
+  .i ro se ciska poi le samtci cu ralte ke'a cu se tcidu ca lo nu le liste cu kalri po'o
+      Verified by `browser/suite_writing.nim`.
 
 ni'o **ro se zukte pe le pevycpu cu ponse pa batke poi rinka le mintu to `#1561` toi**
     Verified by `browser/suite_keys.nim`.
   .i le cipra cu liste ro dacti poi le pevycpu ka'e pilno ke'a gi'e fliba va'o lo nu pa dacti cu
       ponse no batke
-  .i ro batke cu se jarco le stuzi be le dacti poi zukte le mintu
+  .i ro dacti poi ponse pa batke be vo'a po'o cu jarco ri bu'u vo'a
+      Verified by `browser/suite_keys.nim`.
+  .i ro drata dacti cu se klama ta'i lo muvdu batke .a `Tab` gi'e jarco no batke
+  .i no batke cu pilno `Shift` ki'u lo nu `Ctrl+Shift+S` .e `Ctrl+Shift+K` cu batke pe lo samtci
       Verified by `browser/suite_keys.nim`.
   .i ro batke pe lo korbi cu simsa le batke pe lo drata samtci poi ciska lo selci'a
   .i `Ctrl+↑` .e `Ctrl+↓` cu muvdu le korbi pa ju'agri Verified by `browser/suite_keys.nim`.
@@ -3967,6 +3980,8 @@ ni'o **ro se zukte pe le pevycpu cu ponse pa batke poi rinka le mintu to `#1561`
   .i ro muvdu batke cu cadzu le mulno liste Verified by `browser/suite_keys.nim`.
   .i `Tab` cu stali ne'i ri Verified by `browser/suite_keys.nim`.
   .i `Esc` .a pa nu ciska cu xruti le prenu le se ciska Verified by `browser/suite_keys.nim`.
+  .i le korbi .e le se cuxna cu stali le stuzi be vo'a ca ri to `returned` toi
+      Verified by `browser/suite_keys.nim`.
   .i no batke cu ciska pa kunti stuzi pe `Tab` ki'u lo nu `Tab` cu muvdu fi le bavla'i batke
   .i `Ctrl+↑` .e `Ctrl+↓` na se jarco ne'i lo skami pe `macOS` ki'u lo nu ri pilno le re batke
 
