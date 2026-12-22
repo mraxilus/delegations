@@ -4087,6 +4087,10 @@ ni'o **pa lerfu pe pa valsi poi ca'o se ciska cu cenba le selci'a be ri po'o to 
   .i ki'u bo pa pagbu poi se pixra ba le nu pixra cu muvdu no linji bu'u le se viska
   .i ro nu cenba le ni clani be le se ciska cu rapli cfari le nu jgari
   .i pa nu danre pa batke .a pa nu muvdu le papri fi le prenu cu sisti lo nu jgari
+  .i pa nu muvdu le papri secau lo nu danre cu sisti ri ji'a Verified by `browser/suite_shell.nim`.
+  .i mu'a lo nu sisku sepi'o le samtci cu muvdu le papri gi'e rinka no nu danre
+  .i pa nu muvdu le se viska po'o cu muvdu le linji pe le korbi ta'i le mintu klani
+  .i ku'i pa nu cenba le ni clani be pa pagbu cu muvdu le linji ta'i pa drata klani
   .i ku'i pa batke poi muvdu le korbi cu cfari pa cnino nu jgari to `caretShown` .e `#1561` toi
       Verified by `browser/suite_shell.nim`.
   .i ki'u bo pa nu klama lo darno cu jarco lo pagbu poi na pu se pixra
