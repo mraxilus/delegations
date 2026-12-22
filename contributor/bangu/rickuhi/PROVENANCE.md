@@ -150,8 +150,8 @@ holds no rule of grammar that could disagree with the parser.
   more words that no stage reads.
 - Cost: a loss that leaves a sentence that reads is no fault, so no repair shows it. Of 905
   sentences that lost one word, 585 still read, by the evidence on #918.
-- Cost: a misspelled word can read as other words. `vasi` reads as `va si`, which erases itself. So
-  the list holds no repair at that word.
+- Cost: no repair touches a word that `si`, `sa` or `su` erases, or one of those three. A misspelled
+  word can read so, as `vasi` reads as `va si`, and then the list holds no repair at that word.
 
 **No repair adds `si`, `sa`, `su` or `fa'o`.** Each one takes words out of the text, and so hides an
 error instead of repairing it.
@@ -167,7 +167,8 @@ back one word. Where some word has no reading, the search tries each place. Veri
 
 **The unit of repair is the sentence, as the parser cuts it.** The parser cuts a text at `.i` and at
 `ni'o`, and marks each broken part alone. So the time of a search follows the sentence, and not the
-text.
+text. The parser cuts after `tu'e` too. The search undoes that cut, since the `tu'e` can be the
+fault, as in `la djan tu'e klama`.
 
 - An extra `.i` inside a sentence breaks the part before it. So the search also tries the first word
   of the next sentence, and `le .i gerku cu klama` can lose its `.i`.
@@ -176,8 +177,8 @@ text.
 - Some texts read part by part and not as a whole, as `mi klama ni'o`. The search then joins the
   parts before the stop until they fail together. It gives the first such fault alone, and gives it
   only where no other sentence has a fault. So a caller asks again after each repair.
-- A text can also read as a whole where a part does not, as `tu'e le zarci .i je do sipna`. The
-  search then takes the whole.
+- A text can also read as a whole where a part does not, as
+  `tu'e broda .i le nu broda .i bo broda`. The search then takes the whole.
 
 **A repair names a class of word, and `mend` takes the word from its caller.** The grammar sees the
 class alone, and the choice of the word needs the meaning. Rejected: a default word for each class,
