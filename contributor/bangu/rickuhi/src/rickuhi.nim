@@ -12,6 +12,9 @@
 ##
 ##   `ricysoho` is package, since both projects exist to understand lojban, each its own half.
 ##     Cost: build needs clone that `atlas.lock` pins.
+##   `service` asks model of service, and stands outside this surface.
+##     So caller that asks model of its own compiles none of it.
+##     Cost: caller that wants it imports `rickuhi/service` by name.
 
 {.experimental: "strictFuncs".}
 

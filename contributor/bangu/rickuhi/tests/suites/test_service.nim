@@ -1,0 +1,125 @@
+## Hold request that service gets, and reading of its reply.
+##   Server of test on loopback stands for service, so `curl` runs, and nothing leaves machine.
+##   Replies follow Messages API of service, as its reference gives them on 2026-12-22.
+##     Not covered: whether service takes request, which `PROVENANCE.md` gives as verified by hand.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[json, net, sequtils, strutils, unittest]
+
+import ../../src/rickuhi/service
+
+
+const  #  Fix one question whose letters break quoting, and answer to it.
+  QUESTION = "Broken: \"mi\" \\ 'nelci'\n\tle — do $HOME `ls` %s \\n \\\""
+  SCHEMA = """{"type": "object", "additionalProperties": false}"""
+  KEY = Key("key-of-test \"\\")
+  ANSWER = """{"repair": 2, "word": "mlatu"}"""
+
+
+type Exchange = object  ## Define what server of test sends, and what it gets.
+  listener: Socket  ## Hold socket that waits on loopback.
+  reply: string  ## Hold body that server sends back.
+  head, body: string  ## Hold request that server got.
+
+
+func message(stop_reason: string): JsonNode =
+  ## Build reply of service that ends for reason.
+  %*{
+    "type": "message", "model": "model-second", "stop_reason": stop_reason, "stop_details": nil,
+    "content": [
+      {"type": "fallback"}, {"type": "thinking", "thinking": ""}, {"type": "text", "text": ANSWER},
+    ],
+    "usage": {"input_tokens": 700, "output_tokens": 40},
+  }
+
+
+proc serve(exchange: ptr Exchange) {.thread.} =
+  ## Take one request, keep it, and send reply.
+  var client: Socket
+  exchange.listener.accept(client)
+  var length = 0
+  while true:
+    let line = client.recvLine
+    if line in ["", "\r\n"]: break
+    exchange.head.add line & "\n"
+    if line.toLowerAscii.startsWith("content-length:"): length = line.split(':')[1].strip.parseInt
+    if line.toLowerAscii.startsWith("expect:"): client.send("HTTP/1.1 100 Continue\r\n\r\n")
+  exchange.body = client.recv(length)
+  let head = "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: " & $exchange.reply.len
+  client.send(head & "\r\n\r\n" & exchange.reply)
+  client.close
+
+
+proc asked(
+  reply: string, models_next: openArray[string] = []
+): tuple[reply: Reply, head, body: string] =
+  ## Ask server of test, and give its reply beside request that it got.
+  var
+    exchange = Exchange(listener: newSocket(), reply: reply)
+    thread: Thread[ptr Exchange]
+  defer: exchange.listener.close
+  exchange.listener.bindAddr(Port(0), "127.0.0.1")
+  exchange.listener.listen
+  let address = "http://127.0.0.1:" & $int(exchange.listener.getLocalAddr[1]) & "/v1/messages"
+  createThread(thread, serve, addr exchange)
+  result.reply = ask(QUESTION, SCHEMA, "model-first", KEY, models_next, address)
+  joinThread(thread)
+  (result.head, result.body) = (exchange.head, exchange.body)
+
+
+
+suite "Internal: Request":
+  test "Service gets question letter for letter, beside model, schema and key":
+    let
+      (_, head, body) = asked($message("end_turn"))
+      request = body.parseJson
+    check request["messages"] == %*[{"role": "user", "content": QUESTION}]
+    check request["model"].getStr == "model-first"
+    check request["output_config"]["format"] ==
+      %*{"type": "json_schema", "schema": SCHEMA.parseJson}
+    check request["output_config"]["effort"].getStr == EFFORT
+    check request["max_tokens"].getInt > 0
+    check "fallbacks" notin request
+    check "authorization: Bearer " & string(KEY) in head.splitLines
+    check "anthropic-beta" notin head
+    check string(KEY) notin body
+    check not compiles($KEY)
+
+
+  test "Each model past first one may take over, and beta header asks for that":
+    let (_, head, body) = asked($message("end_turn"), ["model-second", "model-third"])
+    check body.parseJson["fallbacks"] == %*[{"model": "model-second"}, {"model": "model-third"}]
+    check head.splitLines.countIt(it.startsWith("anthropic-beta: ")) == 1
+
+
+
+suite "Internal: Reply":
+  test "Reply gives answer without thoughts, beside model that gave it and its tokens":
+    let reply = asked($message("end_turn")).reply
+    check reply == Reply(
+      text: ANSWER, model: "model-second", count_tokens_read: 700, count_tokens_written: 40
+    )
+
+
+  test "Reply that is no whole answer raises error with its cause":
+    let refused = message("refusal")
+    refused["stop_details"] = %*{"category": "cryptanalysis"}
+    for (body, cause) in {
+      $refused: "cryptanalysis", $message("max_tokens"): "max_tokens",
+      """{"type": "error", "error": {"type": "rate_limit_error"}}""": "rate_limit_error",
+      "<html>": "<html>", "[]": "[]", "": "``",
+    }:
+      checkpoint body
+      try:
+        discard body.toReply
+        fail()
+      except IOError as error: check cause in error.msg
+
+
+  test "Service that nothing reaches raises error with cause that `curl` gives":
+    expect IOError:
+      discard ask(QUESTION, SCHEMA, "model-first", KEY, address = "http://127.0.0.1:1/")
