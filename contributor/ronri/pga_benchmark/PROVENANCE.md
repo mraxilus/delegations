@@ -1182,8 +1182,8 @@ under Nim 2.4.0 on 2026-11-19, on a Xeon of family 6 model 207.
 Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Markdown`, `Internal: Changes`,
 `Internal: Proposals`, `Internal: Evaluations`, `Internal: Cells` and `Internal: Figures`. They
 cover parse, quote and digest rules, and claim kinds. They cover the defines, the backend and the
-side that a claim may name, and the page names. They cover the programs of a chain of proposals,
-base first.
+side that a claim may name, and the page names. They cover the programs of a proposal and its
+bases, base first.
 
 The same suites also cover an instance whose number alone moved. They cover the success line of the
 compiler, and the table serialiser at pin. The serialiser reads a cell that holds its terms in place
@@ -1309,15 +1309,15 @@ The Architect chose the word and the count from 0 on #1481, as #1481D3. Layered 
 the same word for the same sets, and the charter uses it for nothing else. A count from 0 makes the
 number of a layer its depth. Rejected: the word wave, and a count from 1.
 
-A link joins a base to a proposal that builds on it. A link that a longer chain implies is left
+A link joins a base to a proposal that builds on it. A link that a longer path implies is left
 out, as P03 on P04, which P08 carries. At rest the figure draws no link, since the shell hides each
 piece of a link until a rule of selection shows it. A screenshot in Chromium 158 showed so on
 2026-12-18, and no test holds it.
 
-**A selected proposal draws its chain,** as the Architect ruled on
-[layer columns (#1481)](https://github.com/mraxilus/delegations/pull/1481), as #1481D1. Its chain is
+**A selected proposal draws its lineage,** as the Architect ruled on
+[layer columns (#1481)](https://github.com/mraxilus/delegations/pull/1481), as #1481D1. It draws
 each link on a path through it, up to its bases and down to its dependents. Its own links, which
-touch it, are solid, and the rest of its chain is dashed. It marks with a dashed border each
+touch it, are solid, and the rest of its lineage is dashed. It marks with a dashed border each
 proposal that it needs, washes each one that it blocks, and fades every other card. One set of
 rules for each proposal does this through `:has()`, so the page runs no script. Each stretch of line
 lists in `data-solid` the proposals that draw it solid, and in `data-dashed` those that draw it
@@ -1344,11 +1344,11 @@ cost is that two selections checked at once can draw a joint twice.
 Rejected: a path of SVG with round joins, as on the Progress page. A path takes no `calc()` over
 the shell, so the shell could no longer size the figure.
 
-**Links into one card from one layer meet under one arrowhead,** as the Architect ruled on #1481,
-as #1481D4 and #1481D7. A link that skips a layer joins no line of the layer before its card, and
+**Links into one card from one layer meet under one arrowhead,** as the Architect ruled on #1481, as
+#1481D4 and #1481D7. A link that skips a layer joins no line of the layer before its card, and
 enters under an arrowhead of its own. So a piece of line that two links share means one base, or one
-card and one layer (intended). The suite holds it for its chain of six. `drive` holds it for a base
-and a card alone, since its read knows no layer. Costs name where two links can still meet.
+card and one layer (intended). The suite holds it for its fixture of six. `drive` holds it for a
+base and a card alone, since its read knows no layer. Costs name where two links can still meet.
 
 In columns, two or more links into one card from one layer take a trunk in the gap before it. The
 trunk joins them at the first exit that they share, as #1481D6 asks. A link that skips a layer
@@ -1408,8 +1408,8 @@ the horizontal line and under the vertical one. `drive` holds one line, no short
 crossing and each joint drawn once, on the page (Render of layers).
 
 **In bands, the side of a link follows its hops from the selection,** as #1481D1 rules. Own links
-run down the left. Each other link of the chain runs at the left where its hops are odd, and at the
-right where they are even. The hops of a link are one more than the links on the shortest path
+run down the left. Each other link of the lineage runs at the left where its hops are odd, and at
+the right where they are even. The hops of a link are one more than the links on the shortest path
 between the selection and its near end. So the links of two neighbouring hops part, and own links
 keep the left. Each gutter is 40 px, and the nearest lane stands 20 px from the cards, so each
 arrowhead has room to turn in.
@@ -1423,7 +1423,7 @@ Rejected: a box at opacity 0, which takes focus. Chromium 158 then scrolls to it
 table: 920 px at 1280 px wide, and 1181 to 2230 px at 390 px. Rejected: a fixed place for each
 box, which Chromium 158 scrolls to 0 or 10 px from the top at 390 px (probes, 2026-12-18).
 
-Rejected: own links alone (`2c2f07bfa`), which hide the chain of #1481D1. Rejected by #1481D4: an
+Rejected: own links alone (`2c2f07bfa`), which hide the lineage of #1481D1. Rejected by #1481D4: an
 entry and an arrowhead for each link (`6b9af1614`), so links into one card ran apart. Rejected by
 #1481D7: one arrowhead for every link into a card (`c65555002`). A link that skips a layer then read
 as part of the layer before it. Rejected: a trunk for each of its links under every selection
@@ -1484,7 +1484,7 @@ codes it clips, as the width of a code against the narrowest card gives (expecte
 `drive` says so where a page holds such a chip.
 
 Verified by `test_rga4d.nim` and the other stubs, suite `Internal: Proposal list`. It holds the
-layers and the links that it keeps, and the cards of both layouts. It holds the chain that a
+layers and the links that it keeps, and the cards of both layouts. It holds the lineage that a
 selection draws, its own links solid and the rest dashed. It holds one arrowhead for the links into
 one card from one layer, joined at their first exit. It holds a line and an arrowhead of its own for
 a link that skips.
@@ -1814,7 +1814,7 @@ below in `build/hosted/proposals.html`, the read raises P01, P04, P07 and P08 at
 4 px past its edge, in Chromium 158.0.8127.88 on 2026-12-18. The sample finding above comes from
 that mutation.
 
-**A click on a card of the layers leaves the page still, and draws its chain, no two links on one
+**A click on a card of the layers leaves the page still, and draws its lineage, no two links on one
 line.** The Architect found each fault on #1481. After the read of cards, the harness clicks each
 card of `.layers` that selects, on each tab. It clicks at the widest and narrowest width it reads.
 
@@ -1832,8 +1832,8 @@ two widths. A layout that a new `@media` rule adds between them goes unclicked.
 
 The harness writes each card whose click scrolls the page by more than 0.5 px into
 `build/picked.json`. It also writes each card whose selection shows a piece of a link outside its
-chain. A piece is outside the chain where neither its `data-solid` nor its `data-dashed` names the
-card. It also writes each card whose selection hides a piece whose `data-solid` or `data-dashed`
+lineage. A piece is outside the lineage where neither its `data-solid` nor its `data-dashed` names
+the card. It also writes each card whose selection hides a piece whose `data-solid` or `data-dashed`
 names it. It reads no piece of a layout that `@media` hides.
 
 It also writes each card whose selection runs links that share no end along one line. Each piece
@@ -1923,7 +1923,7 @@ At `55037a6b9`, with each checkbox at opacity 0, the read of scrolls raises all 
 widths, by 897 to 2482 px. At `6b9af1614`, where each link had its own entry, the read of jogs
 raised P03, P04, P08 and P14 at 1128 px. The read of crossings raised P04, P10 and P14 at 1128 px,
 and P03, P08 and P12 at 320 px. Each ran through `drive` on 2026-12-18. On those pages the read of
-pairs raised none, and its control card alone holds the read of pieces outside the chain.
+pairs raised none, and its control card alone holds the read of pieces outside the lineage.
 
 Costs: a card behind a closed reading draws no box, so the read of cards skips it, and the page of
 its proposal holds it. The read of clicks clicks no tick of the table, so a scroll from a tick goes
@@ -2247,35 +2247,36 @@ its formula in brown.
 
 ## Selection on the map
 
-**A tap on a box of the map lights its chain,** as
+**A tap on a box of the map lights its lineage,** as
 [selection on the Progress map (#1514)](https://github.com/mraxilus/delegations/issues/1514) asks.
-Here the chain of a box is each box that main routes link to it, up and down, and not a chain of the
-glossary. A main route is a route that the library takes or intends (#1514D2). A box up the chain is
-one that the selected box uses, and a box down the chain is one that uses it. The rest of the map
-dims. A tap on the selected box, a tap off every box, or `Escape` clears the selection.
+A main route is a route that the library takes or intends (#1514D2). A box up the lineage is one
+that the selected box uses, itself or through other boxes. A box down the lineage is one that uses
+it so. The rest of the map dims. A tap on the selected box, a tap off every box, or `Escape` clears
+the selection.
 
-**Each member of the chain takes a tag of its hop** (#1514D1 and #1514D5). The hop counts the lines
-from the selected box along the chain, as ↑2 or ↓1. The tag stands at the top right corner of a box,
-and under a cell. The selected box takes no tag. A cell is a copy of a box in a dashed box, and it
-takes the hop of its box. A cell lights only where a lit line leaves it (#1514D3).
+**Each member of the lineage takes a tag of its hop** (#1514D1 and #1514D5). The hop counts the
+lines from the selected box along the lineage, as ↑2 or ↓1. The tag stands at the top right corner
+of a box, and under a cell. The selected box takes no tag. A cell is a copy of a box in a dashed
+box, and it takes the hop of its box. A cell lights only where a lit line leaves it (#1514D3).
 
 A line lights where both its ends hold a hop, with the selected box at hop 0, and both ends stand on
 one side. On the upper side, it runs from an upper member into an upper member or into the selected
 box. On the lower side, it runs from the selected box or a lower member into a lower member. A line
 from an upper member into a lower member stays dim, since it passes the selected box by. `isLit` in
-`hops.nim` holds this rule. Verified by `test_rga4d.nim`, suite `Internal: Chains`, over each line
-of each chain of the map.
+`hops.nim` holds this rule. Verified by `test_rga4d.nim`, suite `Internal: Lineages`, over each
+line of each lineage of the map.
 
-**The build derives each chain, and the page carries it** (Article II.2). `links` in
+**The build derives each lineage, and the page carries it** (Article II.2). `links` in
 `completion.nim` reads each main line whose ends meet a box or a cell, by the test of `isOn`.
-`chain` in `chains.nim` walks those links breadth first, up and then down. `svgChained` writes the
-chain of each box into its `data-hops`, in the order of hop, then top, then left. It also writes the
-name and the block of each box, and the ends of each main line, with the cell that it leaves.
+`lineage` in `lineages.nim` walks those links breadth first, up and then down. `svgLineages` writes
+the lineage of each box into its `data-hops`, in the order of hop, then top, then left. It also
+writes the name and the block of each box, and the ends of each main line, with the cell that it
+leaves.
 
-Cost: these attributes add 38,771 bytes to the map of 83,732 bytes. The figure is `svgChained` at
-`f58a6c9d7` over the map, which is the same since `eb572e53d`, measured on 2026-12-19. Rejected: a
+Cost: these attributes add 38,771 bytes to the map of 83,732 bytes. The figure is `svgLineages` at
+`9d0462a3f` over the map, which is the same since `eb572e53d`, measured on 2026-12-22. Rejected: a
 walk in the script, which would hold the rule in JavaScript alone, where no suite runs it. Verified
-by `test_rga4d.nim`, suite `Internal: Chains`: each member holds the selected box at its hop
+by `test_rga4d.nim`, suite `Internal: Lineages`: each member holds the selected box at its hop
 negated, and a round trip gives the map back.
 
 **Each box holds an id, and each cell names its box** (#1514D4). A box takes the id
@@ -2295,7 +2296,7 @@ names each block, which took 6 lines on a phone.
 `hops.nim` measures from centre to centre, in units of the map. It takes only boxes on the side of
 the walk, so ↓ takes a box below, and a box on the same row counts. Where no box stands on that
 side, it takes the nearest of all. A tie goes to the first box in the order of `data-hops`. Verified
-by `test_rga4d.nim`, suite `Internal: Chains`, over each walk of the map.
+by `test_rga4d.nim`, suite `Internal: Lineages`, over each walk of the map.
 
 **Each tap keeps its box in the room above the walker** (#1514D10). The room runs from 8 px under
 the top of the view to 8 px over the walker, inside the scroll box of the figure. `shift` in
@@ -2305,13 +2306,13 @@ the figure on the horizontal axis. The scroll is smooth, and instant where the r
 motion.
 
 Rejected: `scrollIntoView` to the centre of the whole view, since the walker covered the box when it
-grew. Verified by `test_rga4d.nim`, suite `Internal: Chains`, over each span of box and room.
+grew. Verified by `test_rga4d.nim`, suite `Internal: Lineages`, over each span of box and room.
 
 **The script is Nim, `pages/walker.nim`, compiled to JavaScript** (#1514D6). It holds the wiring of
 the page alone, and its rules are in `hops.nim`, which the suites run natively. Cost: the script is
-202,522 bytes, against 27,174 bytes for the search box of the docket. The first 70,997 bytes are
+202,648 bytes, against 27,174 bytes for the search box of the docket. The first 70,997 bytes are
 tables of type information, most of them for types of the DOM. The figures are `build/walker.js` and
-`build/find.js` at `f58a6c9d7`, under `-d:release`, read on 2026-12-19. A frame holds its element,
+`build/find.js` at `9d0462a3f`, under `-d:release`, read on 2026-12-22. A frame holds its element,
 and a handle into one list of elements might cut those tables (unmeasured).
 
 **`drive` taps the map as the host serves the page.** At the widest and the narrowest width that it

@@ -19,7 +19,7 @@ import ../src/pga_benchmark/[
   measurements, model, notes, proposals, report, trace,
 ]
 import ../src/pga_benchmark/pages/[
-  chains, completion, docket, evaluation, home, hops, layers, listing, proposal, render, search,
+  completion, docket, evaluation, home, hops, layers, lineages, listing, proposal, render, search,
   shell,
 ]
 from ../src/pga_benchmark/evaluations {.all.} import
@@ -2798,7 +2798,7 @@ suiteInProc "Internal: Evaluations":
 
   test "base copy holds edits of candidate's bases and none of its own, and pin serves else":
     let
-      chain = writeLibrary("base")
+      toolchain = writeLibrary("base")
       stacked = Candidate(
         name: "stacked",
         path: "proposals/02-stacked",
@@ -2817,35 +2817,35 @@ suiteInProc "Internal: Evaluations":
         changes: @[change_base, change_own],
         claims: %*[claims_stacked[1], claims_stacked[3]],
       )
-      text_pin = readFile(chain.library / "pga" / "cayleys.nim")
-      based = prepareBase(chain, stacked, chain.work / stacked.name)
-    check based == chain.work / "stacked" / "base" / "pga_checkout"
+      text_pin = readFile(toolchain.library / "pga" / "cayleys.nim")
+      based = prepareBase(toolchain, stacked, toolchain.work / stacked.name)
+    check based == toolchain.work / "stacked" / "base" / "pga_checkout"
       # apart from changed copy, under checkout's name
     check readFile(based / "pga" / "cayleys.nim") == text_pin & tables_base  # base, not own
     check readFile(based / "pga.nim") == umbrella_base  # base adds umbrella, own leaves it
-    check not fileExists(chain.library / "pga.nim")  # pin stays as it was
-    check prepareBase(chain, alone, chain.work / alone.name) == chain.library and
-        not dirExists(chain.work / alone.name)  # empty base is pin, so nothing copied
-    check prepareBase(chain, pinned, chain.work / pinned.name) == chain.library and
-        not dirExists(chain.work / pinned.name)  # no claim against base, so nothing copied
-    removeDir chain.work.parentDir
+    check not fileExists(toolchain.library / "pga.nim")  # pin stays as it was
+    check prepareBase(toolchain, alone, toolchain.work / alone.name) == toolchain.library and
+        not dirExists(toolchain.work / alone.name)  # empty base is pin, so nothing copied
+    check prepareBase(toolchain, pinned, toolchain.work / pinned.name) == toolchain.library and
+        not dirExists(toolchain.work / pinned.name)  # no claim against base, so nothing copied
+    removeDir toolchain.work.parentDir
 
 
   test "claim against base compares own change alone, where claim against pin reads whole stack":
     let
-      chain = writeLibrary("claims")
+      toolchain = writeLibrary("claims")
       stacked = Candidate(
         name: "stacked",
         path: "proposals/02-stacked",
         changes: @[change_base, change_own],
         claims: claims_stacked,
       )
-      directory = chain.work / stacked.name
+      directory = toolchain.work / stacked.name
     createDir directory
     let
-      (copy, findings) = prepareCopy(chain, stacked, stacked.changes, directory)
+      (copy, findings) = prepareCopy(toolchain, stacked, stacked.changes, directory)
       verdicts = checkClaims(
-        chain,
+        toolchain,
         copy,
         directory,
         stacked,
@@ -2863,7 +2863,7 @@ suiteInProc "Internal: Evaluations":
       # own change lightens heavy umbrella base adds
     check verdicts[3]{"detail"}[0].getStr.startsWith("rga4d did not build")
       # pin lacks umbrella base adds
-    removeDir chain.work.parentDir
+    removeDir toolchain.work.parentDir
 
 
   test "times pair runs by measurand, median of ratios, rounded":
@@ -2914,7 +2914,7 @@ suiteInProc "Internal: Evaluations":
     var order: seq[string]
 
     proc compile(
-      chain: Toolchain; library, directory, side: string; algebra: evaluations.Algebra
+      toolchain: Toolchain; library, directory, side: string; algebra: evaluations.Algebra
     ): CostBuild =
       ## Read cost of next round of side, and log side, in order compiler would run it.
       order.add side
@@ -2937,22 +2937,23 @@ suiteInProc "Internal: Evaluations":
     var calls: int
 
     proc compile(
-      chain: Toolchain; library, directory, side: string; algebra: evaluations.Algebra
+      toolchain: Toolchain; library, directory, side: string; algebra: evaluations.Algebra
     ): CostBuild =
       ## Build every compile but third, changed side of round 2, which reads no success line.
       inc calls
       if calls == 3: (0.0, 0.0, "") else: (4.0, 262.0, "")
 
     proc fail(
-      chain: Toolchain; library, directory, side: string; algebra: evaluations.Algebra
+      toolchain: Toolchain; library, directory, side: string; algebra: evaluations.Algebra
     ): CostBuild =
       ## Fail every compile, as pristine side that lacks module of change does.
       (0.0, 0.0, "Error: cannot open file: cayleys")
 
     let
-      chain = Toolchain(builds: 5)
-      silent = buildCosts(chain, "pristine", "changed", "", "base", evaluations.Algebra(), compile)
-      failed = buildCosts(chain, "pristine", "changed", "", "pin", evaluations.Algebra(), fail)
+      toolchain = Toolchain(builds: 5)
+      algebra = evaluations.Algebra()
+      silent = buildCosts(toolchain, "pristine", "changed", "", "base", algebra, compile)
+      failed = buildCosts(toolchain, "pristine", "changed", "", "pin", algebra, fail)
     check silent.why == "round 2, changed: no success line"  # zero read fails, never holds
     check calls == 4  # stops after round that failed
     check failed.why == "round 1, pin: Error: cannot open file: cayleys"  # side named
@@ -4001,10 +4002,10 @@ suiteInProc "Internal: Proposal list":
     )[0]
 
   let
-    chain = @[listed(1), listed(2, bases = @[1]), listed(3, bases = @[2]), listed(4, "implemented"),
-      listed(5)]
+    proposals = @[listed(1), listed(2, bases = @[1]), listed(3, bases = @[2]),
+      listed(4, "implemented"), listed(5)]
     urls = {"p1": "https://example.org/p1", "p3": ""}.toTable
-    chain_skipping = @[listed(1), listed(2), listed(3, bases = @[1]), listed(4, bases = @[2]),
+    proposals_skipping = @[listed(1), listed(2), listed(3, bases = @[1]), listed(4, bases = @[2]),
       listed(5), listed(6, bases = @[3, 4, 5])]
       ## Hold P06 on two bases of layer 1, P03 in its row, and on P05 of layer 0, which skips.
 
@@ -4059,8 +4060,8 @@ suiteInProc "Internal: Proposal list":
   test "proposal page states what it depends on and what rejection blocks, through which one":
     let
       body = bodyProposal(
-        chain[1],
-        chain,
+        proposals[1],
+        proposals,
         nil,
         initTable[string, string](),
         initTable[string, string](),
@@ -4070,8 +4071,8 @@ suiteInProc "Internal: Proposal list":
         "bd6b23c590d7",
         "",
       )
-      root = htmlDependencies(chain, chain[0], urls)
-      leaf = htmlDependencies(chain, chain[2], urls)
+      root = htmlDependencies(proposals, proposals[0], urls)
+      leaf = htmlDependencies(proposals, proposals[2], urls)
     check "<dt>Depends on</dt><dd><span><a href=\"https://example.org/p1\">P01</a> Title 1" &
         "</span></dd>" in body  # base cited, linked and titled
     check "<dt>Blocks if rejected</dt><dd><span>P03 Title 3</span></dd>" in body
@@ -4084,17 +4085,17 @@ suiteInProc "Internal: Proposal list":
       # neighbourhood drawn under what proposal depends on
 
 
-  test "layers place each proposal one past its deepest base, and keep links no chain implies":
-    let layers = initLayers(chain & listed(6, bases = @[1, 3]))
+  test "layers place each proposal one past its deepest base, and keep links no path implies":
+    let layers = initLayers(proposals & listed(6, bases = @[1, 3]))
     check layers.proposals.mapIt(it.number) == @[1, 2, 3, 5, 6]  # implemented P04 left out
     check layers.layers == @[0, 1, 2, 0, 3]  # each one layer past its deepest base
     check layers.rows == @[0, 0, 0, 1, 0]  # number order within layer
     check layers.links == @[(0, 1), (1, 2), (2, 4)]  # P01 to P06 implied through P02 and P03
-    check layers.is_under[0][4] and not layers.is_under[3][4]  # reach closes over chains alone
+    check layers.is_under[0][4] and not layers.is_under[3][4]  # `is_under` closes over paths alone
 
 
-  test "overview draws each card in both layouts, and chain of selection, its own links solid":
-    let overview = htmlLayers(chain, urls)
+  test "overview draws each card in both layouts, and lineage of selection, its own links solid":
+    let overview = htmlLayers(proposals, urls)
     check overview.count("class=\"node\"") == 8  # four undecided, once in each layout
     check overview.count("</label><label class=\"node unpick\" for=\"pick-none\" data-pick=\"") ==
         8  # twin follows each card, so it stands over it
@@ -4106,7 +4107,7 @@ suiteInProc "Internal: Proposal list":
     check overview.count("<label class=\"node\" for=\"pick-p1\" title=\"P01: Title 1\"") == 2
       # card selects proposal for reading, in each layout
     check "data-near=\"p1 p2 p3\"" in overview and "data-near=\"p5\"" in overview
-      # chain keeps P01 lit, P05 alone keeps itself
+      # lineage keeps P01 lit, P05 alone keeps itself
     check "--column: 2; --row: 0\">" in overview  # P03 in third column
     check "<b>Layer 0</b> · needs nothing</div>" in overview  # layers count from zero, as #1481D3
     check "<b>Layer 2</b> · after layer 1</div>" in overview  # head names layer before it
@@ -4119,8 +4120,8 @@ suiteInProc "Internal: Proposal list":
       # each piece names its link, so `drive` tells two links of one line apart
     check "data-link=\"p1 p2\" data-solid=\"p1 p2\" data-dashed=\"p3\" style=" in overview and
         "data-link=\"p2 p3\" data-solid=\"p2 p3\" data-dashed=\"p1\" style=" in overview
-      # chain of P03 holds link of P01, and chain of P01 link of P03, dashed as #1481D1 rules
-    check "data-dashed=\"p5" notin overview  # P05 alone holds no chain
+      # lineage of P03 holds link of P01, and lineage of P01 link of P03, dashed as #1481D1 rules
+    check "data-dashed=\"p5" notin overview  # P05 alone holds no lineage
     check "body:has(#pick-p1:checked) .layers [data-solid~=\"p1\"]{display:block}" in overview
     check "body:has(#pick-p1:checked) .layers [data-dashed~=\"p1\"]{display:block;" &
         "border-style:dashed}" in overview
@@ -4130,7 +4131,7 @@ suiteInProc "Internal: Proposal list":
 
   test "links into one card from one layer join at first exit they share, under one head":
     let
-      overview = htmlLayers(chain_skipping, urls)
+      overview = htmlLayers(proposals_skipping, urls)
       at_bands = overview.find("<div class=\"layers-bands\"")
       (columns, bands) = (overview[0..<at_bands], overview[at_bands..^1])
     for figure in [columns, bands]:
@@ -4153,7 +4154,7 @@ suiteInProc "Internal: Proposal list":
 
   test "link that skips layer keeps own line, and enters under own arrowhead, as #1481D7 rules":
     let
-      overview = htmlLayers(chain_skipping, urls)
+      overview = htmlLayers(proposals_skipping, urls)
       at_bands = overview.find("<div class=\"layers-bands\"")
       (columns, bands) = (overview[0..<at_bands], overview[at_bands..^1])
     for figure in [columns, bands]:
@@ -4204,7 +4205,7 @@ suiteInProc "Internal: Proposal list":
           linksPiece(it).anyIt(it.startsWith("p4 ")))
       check leaving.len == 1  # P04 draws one line down, its links to P05, P06 and P07 on it
       check "p4 p5" in linksPiece(leaving[0])
-        # P03 is not in chain of P04, so P04 to P05 rides bus of P04, not trunk of P05
+        # P03 is not in lineage of P04, so P04 to P05 rides bus of P04, not trunk of P05
     check shownBy(bands, "p5").filterIt(it.startsWith(" v\"") and
         "p4 p5" in linksPiece(it)).mapIt(linksPiece(it)) == @[@["p3 p5", "p4 p5"]]
       # P05 draws both links of layer 1, so they join on its trunk, as #1481D6 rules.
@@ -4235,7 +4236,7 @@ suiteInProc "Internal: Proposal list":
   test "arrowhead ends its line at its base, so line hides none of its point":
     # Case: on Proposals page (#1481), line ran under its head to card, and hid its point.
     const shell = staticRead("../pages/shell.html")
-    let overview = htmlLayers(chain_skipping, urls)
+    let overview = htmlLayers(proposals_skipping, urls)
     for (head, start) in [
       ("segment h arrow-right", ""), ("segment h arrow-left", " + var(--arrow-w)")
     ]:
@@ -4311,7 +4312,7 @@ suiteInProc "Internal: Proposal list":
     check overview.count("<i class=\"hop\"") == 2  # one crossing in each layout, in any order
     check "<i class=\"hop\" data-hop=\"p6\" style=\"left: calc(100% - 20px); top: calc(144px + " &
         "3 * var(--step-y) + 16px)\"></i>" in bands
-      # Buses of P01 and P03 at right both serve P04 and P05, which chain of P06 alone draws there.
+      # Buses of P01 and P03 at right both serve P04 and P05, which lineage of P06 alone draws.
       # So line into P04 from outer bus crosses inner one, by #1481D5.
     check "body:has(#pick-p6:checked) .layers [data-hop~=\"p6\"]{display:block}" in overview
       # gap shows with selection that draws both links
@@ -4333,7 +4334,7 @@ suiteInProc "Internal: Proposal list":
           listed(5, bases = @[3, 4])],
         urls,
       )
-      plain = htmlLayers(chain, urls)
+      plain = htmlLayers(proposals, urls)
       swapping = htmlLayers(
         @[listed(1), listed(2), listed(3, bases = @[1]), listed(4, bases = @[1, 2]), listed(5),
           listed(6, bases = @[1, 4, 5])],
@@ -4384,9 +4385,9 @@ suiteInProc "Internal: Proposal list":
           "top: calc(132px + 10 * var(--step-y))"]  # same in bands, apart from columns
 
 
-  test "bands draw chain of selection on sides by hops: own and odd at left, even at right":
+  test "bands draw lineage of selection on sides by hops: own and odd at left, even at right":
     let
-      overview = htmlLayers(chain & listed(6, bases = @[3]), urls)
+      overview = htmlLayers(proposals & listed(6, bases = @[3]), urls)
       bands = overview[overview.find("<div class=\"layers-bands\"")..^1]
     check "data-link=\"p1 p2\" data-solid=\"p1 p2\" data-dashed=\"p6\" style=" in bands
       # three hops from P06, so at left beside own link of P01 and P02, as #1481D1 rules
@@ -4404,7 +4405,7 @@ suiteInProc "Internal: Proposal list":
 
 
   test "neighbourhood draws proposals one link away, and folds farther ones into chip":
-    let around = htmlLayersAround(chain, chain[0], urls)
+    let around = htmlLayersAround(proposals, proposals[0], urls)
     check around.count("<div class=\"node this\" title=\"P01: Title 1\"") == 2
       # proposal itself, once in each layout
     check around.count("<div class=\"node\" title=\"P02: Title 2\"") == 2
@@ -4415,10 +4416,10 @@ suiteInProc "Internal: Proposal list":
     check around.count(" data-farther") == 1 + 3
       # one dashed link: one stretch in columns, since P02 and chip share row; three in bands
 
-    check htmlLayersAround(chain, chain[3], urls) == ""  # implemented P04 is decided
-    check htmlLayersAround(chain, chain[4], urls) == ""  # P05 links to no proposal
+    check htmlLayersAround(proposals, proposals[3], urls) == ""  # implemented P04 is decided
+    check htmlLayersAround(proposals, proposals[4], urls) == ""  # P05 links to no proposal
     let fan = htmlLayersAround(
-      chain & listed(6, bases = @[2]) & listed(7, bases = @[2]), chain[0], urls
+      proposals & listed(6, bases = @[2]) & listed(7, bases = @[2]), proposals[0], urls
     )
     check fan.count("<span class=\"names codes\">") == 2 and "<b>P07</b></span>" in fan
       # chip of three, past two named, lists codes alone, so it fits card
@@ -4429,7 +4430,7 @@ suiteInProc "Internal: Proposal list":
       evaluations =
         {"p1": %*{"algebras": {}, "claims": [{"passed": true}, {"passed": false}]}}.toTable
       body = htmlListing(
-        chain,
+        proposals,
         evaluations,
         initTable[string, string](),
         initTable[string, string](),
@@ -4438,7 +4439,7 @@ suiteInProc "Internal: Proposal list":
         urls,
         "bd6b23c590d7",
       )
-      page = bodyListing(chain, 2, 3, body, "", "bd6b23c590d7")
+      page = bodyListing(proposals, 2, 3, body, "", "bd6b23c590d7")
     check "5 proposals · 4 undecided · 2 changes · 3 notes · pga <code>bd6b23c</code>" in page
       # counts in header
     for number in 1..5:
@@ -4452,7 +4453,7 @@ suiteInProc "Internal: Proposal list":
 
   test "list page holds every proposal whole behind its radio, none checked at rest":
     let body = htmlListing(
-      chain,
+      proposals,
       initTable[string, JsonNode](),
       initTable[string, string](),
       initTable[string, string](),
@@ -4476,7 +4477,7 @@ suiteInProc "Internal: Proposal list":
 
   test "list page selects one proposal at a time, and second click on card or tick clears it":
     let body = htmlListing(
-      chain,
+      proposals,
       initTable[string, JsonNode](),
       initTable[string, string](),
       initTable[string, string](),
@@ -4527,7 +4528,7 @@ suiteInProc "Internal: Proposal list":
 
 
   test "Proposals page opens on proposals tab, with marginalia in tab beside it":
-    let page = bodyListing(chain, 0, 0, "<p>L</p>", "<p>M</p>", "bd6b23c590d7")
+    let page = bodyListing(proposals, 0, 0, "<p>L</p>", "<p>M</p>", "bd6b23c590d7")
     check page.count(" checked") == 1 and "id=\"view-proposals\" checked>" in page
       # proposals shown at rest, and nothing else checked
     check "<section class=\"view view-proposals\"><p>L</p></section>" in page  # proposals tab
@@ -5155,11 +5156,11 @@ suiteInProc "Internal: Library map":
 
 
 
-suiteInProc "Internal: Chains":
-  const map = staticRead("../pages/derivation-map.svg")  ## Read library map chains walk.
+suiteInProc "Internal: Lineages":
+  const map = staticRead("../pages/derivation-map.svg")  ## Read library map lineages walk.
 
 
-  test "chain walks main lines alone, up and down, and through cell to box it names":
+  test "lineage walks main lines alone, up and down, and through cell to box it names":
     const fixture = "<g data-ids=\"wedge\"><rect class=\"fixed\" id=\"map-box-a\" x=\"0\" " &
       "y=\"0\" width=\"50\" height=\"20\"/><text>a</text></g>\n" &
       "<g data-ids=\"dot\"><rect class=\"fixed\" id=\"map-box-b\" x=\"0\" y=\"100\" " &
@@ -5185,33 +5186,33 @@ suiteInProc "Internal: Chains":
     check links.mapIt((it.box_from, it.box_into)) == @[("map-box-a", "map-box-b"),
         ("map-box-b", "map-box-c"), ("map-box-a", "map-box-e")]  # tested and faded stay out
     check links.mapIt(it.cell) == @[none(int), none(int), some(0)]  # last leaves cell
-    check chain(links, "map-box-c") == @[(id: "map-box-b", hop: -1), (id: "map-box-a", hop: -2)]
-    check chain(links, "map-box-a") == @[(id: "map-box-b", hop: 1), (id: "map-box-e", hop: 1),
+    check lineage(links, "map-box-c") == @[(id: "map-box-b", hop: -1), (id: "map-box-a", hop: -2)]
+    check lineage(links, "map-box-a") == @[(id: "map-box-b", hop: 1), (id: "map-box-e", hop: 1),
         (id: "map-box-c", hop: 2)]
-    check chain(links, "map-box-e") == @[(id: "map-box-a", hop: -1)]  # faded line from c out
-    check chain(links, "map-box-d").len == 0  # tested line alone
+    check lineage(links, "map-box-e") == @[(id: "map-box-a", hop: -1)]  # faded line from c out
+    check lineage(links, "map-box-d").len == 0  # tested line alone
 
 
-  test "each member of chain holds selection in its own chain, at hop negated":
+  test "each member of lineage holds selection in its own lineage, at hop negated":
     let
       links = links(map)
       ids = frames(map).mapIt(it.id)
     var pairs = 0
     for id in ids:
-      for member in chain(links, id):
-        check (id: id, hop: -member.hop) in chain(links, member.id)
+      for member in lineage(links, id):
+        check (id: id, hop: -member.hop) in lineage(links, member.id)
         pairs += 1
     check pairs == 1132  # every pair of box and member, over 63 boxes
-    check ids.mapIt(chain(links, it).len).max + 1 == 61  # longest chain, selection with it
-    check ids.mapIt(chain(links, it).mapIt(abs(it.hop))).concat.max == 7  # deepest hop
+    check ids.mapIt(lineage(links, it).len).max + 1 == 61  # longest lineage, selection with it
+    check ids.mapIt(lineage(links, it).mapIt(abs(it.hop))).concat.max == 7  # deepest hop
 
 
   test "each member stands one hop past member nearer selection, along line that lights":
     let links = links(map)
     for id in frames(map).mapIt(it.id):
-      var hops = chain(links, id).mapIt((it.id, it.hop)).toTable
+      var hops = lineage(links, id).mapIt((it.id, it.hop)).toTable
       hops[id] = 0
-      for member in chain(links, id):
+      for member in lineage(links, id):
         let nearer = member.hop - sgn(member.hop)  # hop of box one line toward selection
         var count = 0
         for link in links:
@@ -5227,30 +5228,30 @@ suiteInProc "Internal: Chains":
     let links = links(map)
     var passing = 0
     for id in frames(map).mapIt(it.id):
-      var hops = chain(links, id).mapIt((it.id, it.hop)).toTable
+      var hops = lineage(links, id).mapIt((it.id, it.hop)).toTable
       hops[id] = 0
       for link in links:
         if link.box_from notin hops or link.box_into notin hops: continue
         let (hop_from, hop_into) = (hops[link.box_from], hops[link.box_into])
         check not (hop_from >= 0 and hop_into <= 0)  # no line runs back up; map holds no cycle
         let is_passing = hop_from < 0 and hop_into > 0
-        check isLit(hop_from, hop_into) == not is_passing  # each other line along chain lights
+        check isLit(hop_from, hop_into) == not is_passing  # each other line along lineage lights
         if is_passing: passing += 1
     check passing > 0  # map holds such lines, as from wedge into antisupport, so law reads one
 
 
   test "geometric product needs ten boxes over four hops, and feeds fourteen over three":
     let
-      members = chain(links(map), "map-box-wedge-dot")
+      members = lineage(links(map), "map-box-wedge-dot")
       hops = members.mapIt(it.hop)
     check members.countIt(it.hop < 0) == 10 and members.countIt(it.hop > 0) == 14
     check hops.min == -4 and hops.max == 3
 
 
-  test "page carries chain of each box, and dropping what build writes gives map back":
+  test "page carries lineage of each box, and dropping what build writes gives map back":
 
-    func unchained(svg: string): string =
-      ## Drop each attribute `svgChained` writes, so map reads as committed.
+    func stripped(svg: string): string =
+      ## Drop each attribute `svgLineages` writes, so map reads as committed.
       result = svg
       for name in ["data-hops", "data-name", "data-block", "data-from", "data-into", "data-cell",
           "id=\"map-cell"]:
@@ -5262,19 +5263,19 @@ suiteInProc "Internal: Chains":
           at = result.find(opening, at)
 
     let
-      chained = svgChained(map)
+      written = svgLineages(map)
       links = links(map)
-    check chained.unchained == map
-    for box in frames(chained):
+    check written.stripped == map
+    for box in frames(written):
       let
-        tag = chained[box.place..chained.find('>', box.place)]
+        tag = written[box.place..written.find('>', box.place)]
         opening = tag.find("data-hops=\"") + "data-hops=\"".len
         members = toMembers(tag[opening..<tag.find('"', opening)])
-      check members.sortedByIt(it.id) == chain(links, box.id).sortedByIt(it.id)
+      check members.sortedByIt(it.id) == lineage(links, box.id).sortedByIt(it.id)
       check members.mapIt(it.hop) == members.mapIt(it.hop).sorted  # by hop first
-    check chained.count(" data-from=\"") == 117  # each main line
-    check chained.count(" data-cell=\"map-cell-") == 75  # each main line that leaves cell
-    check frames(chained).filterIt(it.id == "map-box-metric").mapIt(it.name) == @["𝖌"]
+    check written.count(" data-from=\"") == 117  # each main line
+    check written.count(" data-cell=\"map-cell-") == 75  # each main line that leaves cell
+    check frames(written).filterIt(it.id == "map-box-metric").mapIt(it.name) == @["𝖌"]
       # table alone takes title after its group
 
 
@@ -5283,7 +5284,7 @@ suiteInProc "Internal: Chains":
     check label(21, ["Bases", "Metric", "Parts"]) == "21 in 3 blocks"
     check [arrow(-2), arrow(0), arrow(1)] == ["↑2", "this", "↓1"]
     check toMembers("").len == 0
-    let members = chain(links(map), "map-box-wedge-dot")
+    let members = lineage(links(map), "map-box-wedge-dot")
     check toMembers(toAttribute(members)) == members  # round trip
 
 
@@ -5295,7 +5296,7 @@ suiteInProc "Internal: Chains":
       # nearest of all where none stands on side
     check nearest([(x: 3.0, y: 4.0), (x: 4.0, y: 3.0)], (x: 0.0, y: 0.0), 1) == some(0)  # tie
     check nearest([], (x: 0.0, y: 0.0), 1).isNone
-    # Hold each walk of each chain of map: pick stands on side where any does, and none nearer.
+    # Hold each walk of each lineage of map: pick stands on side where any does, and none nearer.
     let
       links = links(map)
       boxes = frames(map)
@@ -5303,7 +5304,7 @@ suiteInProc "Internal: Chains":
         ).toTable
     var walks = 0
     for box in boxes:
-      let members = @[(id: box.id, hop: 0)] & chain(links, box.id)
+      let members = @[(id: box.id, hop: 0)] & lineage(links, box.id)
       for member in members:
         for sign in [-1, 1]:
           let
@@ -5317,7 +5318,7 @@ suiteInProc "Internal: Chains":
           let pool = if ahead.len > 0: ahead else: places
           check places[picked.get] in pool
           check pool.allIt(span(it) >= span(places[picked.get]))
-    check walks == 2211  # every step from every member of every chain, both ways
+    check walks == 2211  # every step from every member of every lineage, both ways
 
 
   test "scroll brings box into room on one axis, and leaves box inside room where it stands":
@@ -5339,10 +5340,10 @@ suiteInProc "Internal: Chains":
 
   test "style of selection rides with its script, so page without map keeps its digest":
     const shell = staticRead("../pages/shell.html")  ## Read shell every page ships.
-    check "chain-" notin shell and "#walker" notin shell  # shell holds no rule of selection
+    check "lineage-" notin shell and "#walker" notin shell  # shell holds no rule of selection
     let walker = htmlWalker("main();")
     check walker.startsWith("<style>") and walker.endsWith("<script>main();</script>")
-    check "#walker {" in walker and ".map.chain-shown" in walker  # bar and dimming ride along
+    check "#walker {" in walker and ".map.lineage-shown" in walker  # bar and dimming ride along
 
 
 
@@ -5556,9 +5557,9 @@ suiteInProc "Internal: Render":
       }
     check checkPicked(picked, expected, [1128], "control", "h").mapIt(it.render) == @[
       "h/proposals.html:0: label.node `P04 Basis set forms`: Selected card of layers shows " &
-          "pieces of links outside its chain; got `9` pieces at `1128 px` wide.",
+          "pieces of links outside its lineage; got `9` pieces at `1128 px` wide.",
       "h/proposals.html:0: label.node `P04 Basis set forms`: Selected card of layers hides " &
-          "pieces of links of its chain; got `2` pieces at `1128 px` wide.",
+          "pieces of links of its lineage; got `2` pieces at `1128 px` wide.",
     ]  # each fault of page's card is finding, control's expected faults are not
       # Found on Proposals page (#1481): selection drew links of other cards, which overlapped.
 
@@ -5687,10 +5688,10 @@ suiteInProc "Internal: Render":
       # covered box ends 10 px above foot of 400 px map, under 56 px walker at any scroll
     check "<rect id=\"shown\" x=\"10\" y=\"10\" width=\"100\" height=\"20\" " &
         "data-hops=\"covered:1\" data-name=\"shown\" data-block=\"Control\"/>" in body
-      # plain box at top, chained to covered box, one hop down
+      # plain box at top, linked to covered box, one hop down
     check "data-hops=\"covered:1\" data-name=\"astray\" data-block=\"Control\" " &
         "data-box=\"shown\"/>" in body
-      # astray box carries chain of shown, and names it as cell does, so tap rings shown
+      # astray box carries lineage of shown, and names it as cell does, so tap rings shown
     let plain = bodyControl(
       cards(parseJson(fixture)), boxes(parseJson(fixture)), picks(parseJson(fixture)))
     check "<svg" notin plain and "<script>" notin plain  # no boxes of map, no map nor script
