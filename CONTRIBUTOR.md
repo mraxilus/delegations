@@ -573,6 +573,6 @@ without. With it, `document.elementsFromPoint` names no such canvas.
 - **The Architect merges what is green and ready**, promptly and correctly. Intent that
   lives only in your working copy is not a signal. A commit you have not pushed is one that
   nobody else can see. Either push before you mark it ready, or draft it while you finish.
-- **Wait by backoff: on the runner, on the merge, on any answer.** `GUIDE.md`, The queue and
-  the shared allowance, gives the doubling and its cap. Never use a fixed short interval,
-  because one allowance covers every delegate at once.
+- **Wait by backoff: on the runner, on the merge, on any answer.** `GUIDE.md`, The sign-off,
+  gives the gaps and their cap. Never use a fixed short interval, because one allowance covers
+  every delegate at once.

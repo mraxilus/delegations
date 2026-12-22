@@ -155,7 +155,7 @@ and the shared allowance. This section adds only what differs for a curator.
 - **An answered issue that you close by hand** also says where the result differs from what
   was asked.
 - **`main` is green.** Read the latest `push` run. `watch.yml` opens an issue labelled
-  `curator` when `check`, `ledger`, `head` or `nim` concludes failure on `main`, so a red `main`
+  `curator` when a workflow of duty 9 concludes failure on `main`, so a red `main`
   reaches the queue. Read the run anyway, since a run cancelled, still queued or never triggered
   concludes nothing. A red `main` is the first work of the delegate.
 
