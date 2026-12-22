@@ -1428,6 +1428,8 @@ suite "Hooks":
     check checkGroupsWhole(group).messages == newSeq[string]()
     for kept in [
       group.replace("at 22:23 UTC.", "at 12-20 22:23 UTC. My view differs: rename it."),
+      group.replace(context & "\n\n" & card, context & "\n\n" & context & "\n\n" & card),
+        # one card with two sources takes two lines
       group & SIGNOFF_COORDINATOR,  # sign-off takes check of its own
       SIGNOFF_COORDINATOR,
       "Card #310D1 waits.\n",  # message that gives no group
@@ -1444,6 +1446,13 @@ suite "Hooks":
       (group.replace("**Delay costs:**", "**Later:**"), "cost"),
       (group.replace("draft, run", "open, run"), "state on bold line"),
       (group.replace(LINE_WORK & "\n", ""), "one sentence"),
+      # Card with no name of its own, or in no bold, reads as no card, so context line tells.
+      (group.replace("**⚠️ #310D1. ", "**⚠️ "), "stands over no card"),
+      (group.replace("**⚠️ #310D1. ", "**"), "stands over no card"),
+      (group.replace("**⚠️ #310D1. ", "### ⚠️ #310D1. "), "stands over no card"),
+      (group.replace(card & "\n\n", "The card waits.\n\n"), "stands over no card"),
+      (group & "\n" & context & "\n", "stands over no card"),  # last of message
+      (group.replace("| Item | Evidence, or who acts |\n| --- | --- |\n", ""), "table"),
     ]:
       checkpoint part
       check broken != group
@@ -1469,6 +1478,8 @@ suite "Hooks":
       ("I asked pga_benchmark to run it.\n", "pga_benchmark"),
       ("I asked contributor/ronri/pga_benchmark.\n", "contributor/ronri/pga_benchmark"),
       ("The root curator writes it.\n", "root curator"),
+      ("Root curator writes it.\n", "Root curator"),
+      ("I asked [pga_benchmark](https://github.com/o/r/pull/3).\n", "pga_benchmark"),  # no thread
       ("It is work of curator/audit.\n", "curator/audit"),
       (linked & "Then pga_benchmark answers.\n", "pga_benchmark"),  # each mention
     ]:
