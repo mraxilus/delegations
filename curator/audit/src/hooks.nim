@@ -194,7 +194,9 @@ from ../../knower/src/knower/claims_log import FILE_LOG, OptionChoice, Pick
 from ../../knower/src/knower/claims_prior import checkCap, checkFormLog
 import ./[checker, commits, domains, english, findings, findings_log, markdown, role, scope,
   transcripts]
+from ./form import checkForm
 from ./glossary import GLOSSARY_ROOT, termsIn
+from ./kinds import classify, rule
 from ./prompts import HEADING_READ
 from ./provenance import SOURCES_PORT
 from ./toolchain import DIRECTORY_DRIVER
@@ -3961,21 +3963,25 @@ func checkPush*(recorded, tree_pushed: string): seq[Finding] =
       "",
       0,
       Check.CheckPush,
-      "`nim r koch check` must pass on exact commit pushed (AGENTS.md); got `" & tree_pushed.strip &
+      "`nim r koch check` must pass on content pushed (AGENTS.md); got `" & tree_pushed.strip &
         "`.",
       expected = some(recorded.strip),
     )
 
 
 proc logsMoved(root, recorded, tree: string): Option[seq[string]] =
-  ## Read each log of claims that moved between tree recorded and tree, where nothing else did.
+  ## Read each log of claims of project that moved between tree recorded and tree, where nothing
+  ##     else did.
   ##   None where other file moved, where no tree is recorded, or where git lacks one of them.
   ##   `stop` commits those logs in commit of its own, after check that reads code.
   if recorded.strip.len == 0: return
   let paths =
     try: fieldsGit(root, ["diff-tree", "-r", "-z", "--name-only", recorded.strip, tree.strip])
     except IOError: return
-  if paths.allIt(it.extractFilename == FILE_LOG): some(paths) else: none(seq[string])
+  if paths.allIt(it.extractFilename == FILE_LOG and '/' in it.parentDir and
+      it.parentDir.isStringRole):
+    some(paths)
+  else: none(seq[string])
 
 
 proc isChecked(root, recorded, tree: string): bool =
@@ -3985,13 +3991,16 @@ proc isChecked(root, recorded, tree: string): bool =
 
 proc findingsPush*(root, recorded, tree: string): seq[Finding] =
   ## Report push of tree whose content `koch check` did not pass.
-  ##   Log of claims that moved since takes its own rules here, so check need not run again for it.
+  ##   Log of claims that moved since takes its form, its cap and its reader here, so check need not
+  ##       run again for it.
   let logs = logsMoved(root, recorded, tree)
   if logs.isNone: return checkPush(recorded, tree)
   for path in logs.get:
     let source =
       try: textAt(root, tree.strip, path)
       except IOError: continue  # Log that commit removed.
+    let kind = path.classify
+    if kind.isSome: result.add checkForm(path, source, kind.get.rule)
     result.add checkCap(path, source)
     result.add checkFormLog(path, source)
 
@@ -4009,8 +4018,8 @@ func checkWorkUnchecked*(checkout: string; is_dirty, is_merged, is_checked: bool
       "",
       0,
       Check.WorkUnchecked,
-      "Turn leaves edit not committed in checkout, so `koch check` passed none; got `" & checkout &
-        "`.",
+      "Turn leaves edit not committed in checkout, and container that ends takes it; got `" &
+        checkout & "`.",
       help = "commit it and run `nim r koch check` there, or discard it",
     )]
   if is_merged or is_checked: return

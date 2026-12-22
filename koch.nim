@@ -542,11 +542,17 @@ proc runHook(root, event, input: string): int =
       found.add findingsPush(
         root, recorded, fieldsGit(root, ["rev-parse", fields[1] & "^{tree}"])[0]
       )
-    # Commit made after check of same content carries message and paths check never read.
-    if found.len == 0:
-      let base = getEnv("BASE", "origin/" & MAIN)
-      found.add checkScope(branch_root, pathsChanged(root, base), pathsMoved(root, base))
-      found.add checkHistory(branch_root, commitsBranch(root, base))
+      # Commit made after check of same content carries message and paths check never read.
+      #   Commit that push sends and branch it lands on are judged, since HEAD can hold other one.
+      const branches = "refs/heads/"
+      if found.len > 0 or fields.len < 3 or not fields[2].startsWith(branches): continue
+      let
+        (sent, landing) = (fields[1], fields[2][branches.len .. ^1])
+        base = getEnv("BASE", "origin/" & MAIN)
+      found.add checkScope(
+        landing, pathsChanged(root, base, sent), pathsMoved(root, base, sent)
+      )
+      found.add checkHistory(landing, commitsBranch(root, base, sent))
     # Rows that wait outside tree ride in push of work branch of their project (#1491).
     #   So that push waits for `koch claims`.
     let waiting = pathWaiting()
