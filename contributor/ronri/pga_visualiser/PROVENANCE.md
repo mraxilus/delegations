@@ -37,7 +37,9 @@ that established the claim. *Assumed* means that the claim rests on reasoning al
 no *Verified* line beside it is unmeasured, and reads only as an estimate.
 
 These tools of the prototype are not in this repository: `check_palette`, `check_atlas`,
-`check_prose`, `check_columns`, `verify.sh` and `verify_touch_pan.js`. A claim one held says so.
+`check_ramp`, `check_prose`, `check_columns`, `verify.sh` and `verify_touch_pan.js`. A claim one
+held says so. A command dated before 2026-11-26 ran the binary of the prototype,
+`binaries/rga_visualiser`, and names it by its current name.
 
 **Verification practice.** Every change is rebuilt, and `koch test` runs the suite again. Both
 front-ends are driven by `tools/build.nim drive`. **No human has driven either front-end, clicked a
@@ -4012,8 +4014,8 @@ on past the fill.
 
 **Both fingers are read once for each frame.** The move of each finger arrives as its own
 `pointermove`. A solve read there chases the new place of one finger and the old place of the other.
-`glue.settleTwoFingers` reads both from the frame loop instead. The grip is dropped as either finger
-lifts, so a third finger lifting back to two takes no old grip.
+`pointer.settleTwoFingers` reads both from the frame loop instead. The grip is dropped as either
+finger lifts, so a third finger lifting back to two takes no old grip.
 
 *Checked.* Verified by `suites.nim`:
 
