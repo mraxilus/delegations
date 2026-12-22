@@ -182,15 +182,18 @@ suite "Internal: Listening":
 
 
   test "Listener holds no more as speech goes on":
+    func unpaused(samples: seq[float32]): seq[float32] =
+      ## Drop silence at both ends, so nothing parts one round from next.
+      samples[int(SECONDS_PAUSE * RATE)..<samples.len-int(SECONDS_PAUSE*RATE)]
+
     for speech in ["la,lojban.mi,klama,le,zarci", "ksksksksks", "ssssssssss", "aaaaaaaaaa"]:
       checkpoint speech
-      let heards = speech.toHeards
-      var samples = heards.toSamples
-      if '.' notin speech:  # Sounds alone, so nothing parts one round from next.
-        samples = samples[int(SECONDS_PAUSE * RATE)..<samples.len-int(SECONDS_PAUSE*RATE)]
+      var samples = speech.toHeards.toSamples
+      if '.' notin speech: samples = samples.unpaused
       var
         listener = Listener()
         held: array[2, int]
+      discard listener.listen("a".toHeards.toSamples.unpaused, hear)  # Vowel waits for stress.
       for bytes in held.mitems:  # Listener is full long before first half ends.
         for _ in 0 .. SECONDS_LONG * RATE div samples.len div 2:
           discard listener.listen(samples, hear)
