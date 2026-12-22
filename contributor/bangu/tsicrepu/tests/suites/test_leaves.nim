@@ -97,10 +97,13 @@ suite "Internal: Leaves":
   test "Leaves follow each other in text and in time":
     for speech in speechesRandom():
       let leaves = speech.toLeaves
+      if speech.len > 0: check int(leaves[0].time_start) == int(speech[0].time_start)
       for i in 1..leaves.high:
         let (a, b) = (leaves[i-1], leaves[i])
         check b.start - a.finish in 0..1
         check int(b.time_start) >= int(a.time_finish)
+        # Sounds follow each other at once, and only run of pauses holds less than its time.
+        if a.kind != KindLeaf.Pause: check int(b.time_start) == int(a.time_finish)
         check int(b.time_finish) >= int(b.time_start)
         check not (a.kind == KindLeaf.Pause and b.kind == KindLeaf.Pause)
 

@@ -85,6 +85,12 @@ suite "Internal: Waves":
           check abs(wave.samples[i] - expected[i]) < 0.002
 
 
+  test "Pitch above what new rate carries leaves, and never folds back":
+    for rate in [44_100, 48_000]:
+      let levels = [tone(10_000, rate, rate)].spellFile(3, 32, rate).toWave.levels
+      for level in levels[2 .. ^3]: check level < -60  # Tone itself has level of -9.
+
+
   test "File that is cut short or no WAV is refused, or gives samples it holds":
     let file = [tone(440, RATE, 20)].spellFile(1, 16, RATE)
     for count in 0..file.len:

@@ -58,8 +58,9 @@ suite "Internal: Phones":
         SYMBOLS_VOWEL_FOREIGN.splitWhitespace
     check symbols.deduplicate.len == symbols.len
     check SYMBOLS_PLAIN.mapIt(it[0]) == Sound.toSeq.filterIt(it notin SOUNDS_DIPHTHONG)
-    for symbol in ["ð", "ǃ", "q", ""]:
+    for symbol in ["ð", "ǃ", "q", "ɲ", "ç", "χ", ""]:
       check symbol.toPhone.role == Role.Foreign and not symbol.toPhone.is_vowel
+    check "ʌ".toPhone.role == Role.Foreign and "ʌ".toPhone.is_vowel
 
 
   test "Chance of sound is that of its symbols together, glide or not":

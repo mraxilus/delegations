@@ -30,7 +30,7 @@ func shortened(heards: openArray[Heard]): seq[string] =
 
 proc heardsFrom(letters: string): string =
   ## Record symbols of phonetic alphabet, space for pause, and spell what is heard.
-  ##   Chance of each is 0.95, or 0.6 where `?` follows it, or 0.8 where `!` does.
+  ##   Chance of each is 0.95, or 0.8 where `!` follows it, 0.6 where `?` does, or 0.4 where `-` does.
   var
     recording = Recording()
     state = initRand(0)
@@ -40,11 +40,16 @@ proc heardsFrom(letters: string): string =
       recording.record(FRAMES_PAUSE, 0, state)
       continue
     let
-      share = if symbol[^1] == '?': 0.6 elif symbol[^1] == '!': 0.8 else: 0.95
+      share =
+        case symbol[^1]
+        of '!': 0.8
+        of '?': 0.6
+        of '-': 0.4
+        else: 0.95
       first = recording.frames.len
     recording.record(FRAMES_SOUND, 0.1, state)
     recording.frames[first] = Shares(silent: float32(1 - share))
-    recording.frames[first].add(symbol.strip(chars = {'?', '!'}).toPhone, share)
+    recording.frames[first].add(symbol.strip(chars = {'!', '?', '-'}).toPhone, share)
   recording.record(FRAMES_PAUSE, 0, state)
   recording.frames.toHeards(recording.wave).shortened.join.toLowerAscii
 
@@ -80,6 +85,8 @@ proc chancesSpoiled(height, height_noise: float; spoil: proc (recording: var Rec
 suite "Chapter 3":
   test "Section 3.2":
     check "p ʰ e t h a k h o".heardsFrom == "petako"  # 3.2: breath is part of stop.
+    check "k? h a".heardsFrom == "??a"  # 3.2: breath follows stop alone.
+    check "s h a".heardsFrom == "s?a"  # 3.2
     check "a ʔ e".heardsFrom == "a.e"  # 3.2: glottal stop is pause.
     for (symbols, letters) in {"ʔ a": "a", "ʔ? a": "?a", "ʔ j a": "ia", "ʔ": ""}:
       check symbols.heardsFrom == letters  # 3.3: speech may open with glottal stop.
@@ -106,6 +113,7 @@ suite "Chapter 3":
     check "a h i".heardsFrom == "a'i"  # 3.5
     check "h i".heardsFrom == "?i"  # 3.5: apostrophe joins two vowels, and opens no word.
     check "a h m i".heardsFrom == "a?mi"  # 3.5
+    check "a h? h i".heardsFrom == "a'i"  # 3.5: one breath, heard clearly in part.
 
 
   test "Section 3.6":
@@ -147,6 +155,19 @@ suite "Chapter 3":
       if long.frames.len in 20..40 and sound == Sound.A: long.record(2 * FRAMES_SOUND, 0.1, state)
     long.record(FRAMES_PAUSE, 0, state)
     check long.frames.toHeards(long.wave).allIt(not it.is_stressed)  # 3.9: louder, and not longer.
+    let buffered = [heard(Sound.A), heard(Sound.M), heard(Sound.Y, true), heard(Sound.M),
+        heard(Sound.A)].toRecording
+    check buffered.frames.toHeards(buffered.wave).allIt(not it.is_stressed)  # 3.9: `y` never is.
+    for (decibels, stresses) in {0.6: 0, 1.6: 1}:
+      var close = Recording()
+      close.record(FRAMES_PAUSE, 0, state)
+      for i in 0..4:
+        let first = close.frames.len
+        close.record(FRAMES_SOUND, 0.1 * (if i == 2: pow(10, decibels / 20) else: 1.0), state)
+        close.frames[first] = Shares(silent: 0.05)
+        close.frames[first].plain[if i in {1, 3}: Sound.M else: Sound.A] = 0.95
+      close.record(FRAMES_PAUSE, 0, state)
+      check close.frames.toHeards(close.wave).countIt(it.is_stressed) == stresses  # 3.9
 
 
   test "Section 3.10":
@@ -165,6 +186,20 @@ suite "Internal: Hearing":
       let last = recording.frames.toHeards(recording.wave)[^1]
       check not last.is_clear
       check last.as_nucleus == (sound in SOUNDS_VOWEL)
+
+
+  test "Quiet makes pause from 150 ms on, and frame that is mostly silence holds no sound":
+    for (count, letters) in {6: "aa", 9: "a.a"}:  # Two steps to frame.
+      var
+        recording = Recording()
+        state = initRand(0)
+      recording.record(FRAMES_PAUSE, 0, state)
+      recording.record(heard(Sound.A), state)
+      recording.record(count, 0, state)
+      recording.record(heard(Sound.A), state)
+      recording.record(FRAMES_PAUSE, 0, state)
+      check recording.frames.toHeards(recording.wave).shortened.join == letters
+    check "a m- a".heardsFrom == "aa"
 
 
   test "Sound starts where its audio does":
@@ -204,6 +239,11 @@ suite "Internal: Hearing":
       ## Give sound at `at` chances of consonant that lojban lacks.
       recording.frames[at] = Shares(silent: 0.1, foreign: [false: 0.0, true: 0.9])
 
+    func hum(recording: var Recording, at: int) =
+      ## Add low pitch under whole recording, 6 dB under its voice.
+      for i, sample in recording.wave.samples.mpairs:
+        sample += float32(0.05 * sin(2 * PI * 50 * float(i) / RATE))
+
     func cut(recording: var Recording, at: int) =
       ## Cut audio around `at` to digital silence, 125 ms long.
       let middle = SAMPLES_AHEAD + at * SAMPLES_FRAME
@@ -215,7 +255,7 @@ suite "Internal: Hearing":
       Reason.Foreign: chancesSpoiled(0.1, 0, estrange),
       Reason.Noise: chancesSpoiled(0.1, 0.1, keep),
       Reason.Quiet: chancesSpoiled(0.0005, 0.002, keep),
-    }:
+    }.toSeq & @[(Reason.Blend, chancesSpoiled(0.1, 0, hum))]:
       checkpoint($reason & ": " & $chances)
       check Reason(chances.maxIndex) == reason
 
