@@ -4345,7 +4345,8 @@ logs each of these, and the next turn opens with them:
 **`stop` logs a picture that no Read of the transcript viewed, for each role, as the Architect ruled
 on #1525D15 a.** The coordinator takes each picture from the transcript, where only a read leaves it
 (`GUIDE.md`, Output contract). The calls of Read come from the whole transcript, and a relative path
-matches a read whose path closes with it. Assumed: `SendUserFile` names its files in `files`, as
+matches a read whose path closes with it. A file whose ending is not in `ENDINGS_PICTURE` is no
+picture, as a file of code. Assumed: `SendUserFile` names its files in `files`, as
 the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.nim`.
 
 **`start` and `prompt` give the coordinator what its role reads.** `start` prints the role from
