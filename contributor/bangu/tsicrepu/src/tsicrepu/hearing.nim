@@ -64,10 +64,13 @@ const  #  Fix bounds, chosen on 17 recordings of 2 speakers and 8 of rooms; none
   REACH_SURE = 50  ## Fix steps from sound with voice to surer one that shows somebody said it.
   DEPTH_LEAST = 12.0  ## Fix least dB from voice down to noise, as when nobody speaks.
   DEPTH_MOST = 60.0  ## Bound dB from voice down to noise, since digital silence has no level.
-  REACH_JUDGE* = 3 * (SOUND_MOST + SILENT_PAUSE + REACH_SURE)
+  REACH_JUDGE* = 3 * (SOUND_MOST + SILENT_PAUSE) + REACH_SURE + SOUND_MOST
     ## Bound steps that judge looks back, which `listening.nim` keeps levels for.
-    ##   Three sounds may wait: last one, one that adds nothing to it, and glide.
-    ##     Each lasts so long at most, then waits for next one, and for surer one near it.
+    ##   Longest wait is glide, vowel it opens, and glide that adds nothing, with quiet after each.
+    ##     Weak sound then waits for surer one, and that one for its own end.
+    ##   Probe of random and built speech found 746 steps, on 2026-12-22.
+  SOUNDS_STRESS = 60
+    ## Bound sounds that wait for stress of vowel before them; 17 letters by name make 34.
   SOUNDS_USUAL = 100  ## Fix sounds whose middle loudness is usual one, i.e. about 10 s of speech.
   STRESS_EVEN = 0.50  ## Fix log odds of stress on nucleus as loud as its louder neighbour.
   STRESS_SLOPE = 0.51  ## Fix log odds that each dB above louder neighbour adds.
@@ -236,6 +239,7 @@ func joined(a, b: Judged; diphthong: Sound): Judged =
   ## Join two parts of one diphthong, which is as clear as less clear part.
   result = a
   result.sound = diphthong
+  result.silent_start = b.silent_start
   result.is_clear = a.is_clear and b.is_clear
   result.is_glide = false
   result.shares.merge(b.shares)
@@ -306,7 +310,7 @@ func release(judge: var Judge, height_next: Option[float]): seq[Heard] =
   ## Give nucleus that waits, and sounds after it, with chance that nucleus is stressed.
   ##   Chance comes from nuclei before and after it between two pauses.
   ##   Nucleus alone between two pauses has none, since nothing tells.
-  ##   Nucleus `SOUNDS_MOST` sounds further on is no neighbour, so storage stays bounded.
+  ##   Nucleus `SOUNDS_STRESS` sounds further on is no neighbour, so storage stays bounded.
   result = judge.waiting
   judge.waiting = @[]
   if judge.height.isSome and (judge.height_prev.isSome or height_next.isSome):
@@ -336,7 +340,7 @@ func give(judge: var Judge, judged: Judged, finish: int, loudness: Loudness): se
     judge.waiting.add heard
   else:
     if judged.is_clear and judged.sound in SOUNDS_WEAK: heard.stress = some(Percent(0))
-    if judge.waiting.len == SOUNDS_MOST: result = judge.release(none(float))
+    if judge.waiting.len == SOUNDS_STRESS: result = judge.release(none(float))
     if judge.waiting.len > 0: judge.waiting.add heard else: result.add heard
 
 
@@ -385,9 +389,10 @@ func settle(judge: var Judge, judged: Judged, loudness: Loudness): seq[Heard] =
 
   # Drop what adds no sound to one before it, and close diphthong that its glide ends.
   #   Foreign sound keeps its place, since likeliest sound of lojban says little of it.
-  #   Sound that comes later than `SOUND_MOST` is no part of one before it.
+  #   Sound that starts `SOUND_MOST` after end of one before it is no part of it.
+  #     So one that comes again and again never holds back that first one, nor levels of its start.
   if judge.last.isSome and not judge.last.get.is_foreign and not judged.is_foreign and
-      judged.start - judge.last.get.start <= SOUND_MOST:
+      (judge.last.get.isPause or judged.start - judge.last.get.silent_start <= SOUND_MOST):
     let
       prev = judge.last.get
       is_breath = judged.sound == Sound.Apostrophe and
