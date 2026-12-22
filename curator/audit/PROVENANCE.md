@@ -438,20 +438,23 @@ A suite alone cannot hold it, because a change to `CLAUDE.md` alone selects no s
 - Verified by `suites/test_layout.nim`: an import that is missing, of another file, in a code span,
   in a fence and indented. Also an entry file that is missing, with `CLAUDE.md` and without it.
 
-**Only one check reads substance, and it reads a narrow slice.** `checkCitations` resolves
-every claim that opens `Verified by` and names a backticked `.nim` file in the `PROVENANCE.md`
-of a project, against the `tests/` of that project. The split of verified from assumed claims
-is the most valuable property of a provenance file. Without the check, a renamed suite leaves a
-citation that points at nothing.
+**Only one check reads substance, and it reads a narrow slice.** `checkCitations` reads each claim
+of a `PROVENANCE.md` that opens `Verified by`, and resolves each backticked `.nim` file of its list.
+A name stands in the `tests/` of the project, or in their `suites/`. A test of another project takes
+its path from the root, since two projects can share the name of a suite. The split of verified from
+assumed claims is the most valuable property of a provenance file. Without the check, a renamed
+suite leaves a citation that points at nothing.
 
 - Rejected: a match of the claim against what the test asserts, which no checker can do.
   Rejected: a flag on every backticked span, which would catch a command such as
   ``atlas changed``; the `.nim` ending is the guard.
+- Cost: a list ends at the first word that `WORDS_CITATION` lacks, so a test cited past such a word
+  is unread.
 - Cost, the honest limit: a delegate can cite a real test beside a claim that it does not
   make. That gap closes by reading.
 - Verified by `suites/test_provenance.nim`. A citation renamed to an absent file, to a source file,
-  or to the test of another project reports one finding. `koch check-files` resolves every
-  citation on each run.
+  or to the bare name of a test of another project reports one finding. `koch check-files` resolves
+  every citation on each run.
 
 ## Provenance stamp
 
@@ -2179,8 +2182,9 @@ So `nim r koch check` stays green as one command over a changed set that spans p
   between Nim versions.
 - On CI, the installed compiler of every job already satisfies its pin, so resolution stops at
   `PATH` and never fetches.
-- Verified by `suites/test_toolchain.nim` and `test_projects.nim` here, and by the suites
-  `test_pins.nim` and `test_compilers.nim` of knoller. Verified by hand, 2026-09-06:
+- Verified by `suites/test_toolchain.nim` and `test_projects.nim` here, and by
+  `curator/knoller/tests/suites/test_pins.nim` and
+  `curator/knoller/tests/suites/test_compilers.nim`. Verified by hand, 2026-09-06:
   `curator/probe`, pinned to a release that nothing local served, fetched the tarball and ran. One
   command over projects on two pins gave **0 findings**, and its log held no Atlas mismatch warning.
 - A pin that nothing can serve is one finding, which names the pin and the cache it tried, and
@@ -3006,6 +3010,8 @@ crier.** `checks.nim` names each check, and its id is `koch.` and the slug of it
 A report of knoller keeps the id of its own rule (`toFinding`). `toNotice` reads a finding as a
 notice, and `initNotice` cuts it into summary and actual (Renderer, in the record of knoller).
 
+- A finding with no id compiles, so `suites/test_checks.nim` reads the source of each module for
+  one. `warnUnsettled` alone gives none, since its fault is that of the tool, and of no rule.
 - Each verb of koch that reports takes the terminal form at a terminal, and else the line form.
   `--form` forces either one, and `koch check` passes it on to the koch of the merge.
 - Each hook prints each finding in the line form, help last (`toLine`), as ruling 7197275206 on
@@ -3218,9 +3224,8 @@ project, so only a name reaches it.
 - Cost: a fix reaches only what a check names, and reading holds every other rule of layout.
 - Cost: an aligned column of trailing comments loses its alignment, by the ruling above.
 - Cost: a sorted bracket item changes the width of its line by the difference in length.
-- Verified by `suites/test_form.nim`, `suites/test_idioms.nim`, `suites/test_blanks.nim`,
-  `suites/test_declarations.nim`, `suites/test_wrapping.nim` and `suites/test_fixes.nim`, and by
-  the suites of knoller for each fixer that moved there. For each fixer, its output has no
+- Verified by `suites/test_form.nim`, `suites/test_idioms.nim` and `suites/test_fixes.nim`. The
+  suites of knoller hold each fixer that moved there. For each fixer, its output has no
   finding of its check, a second fix changes nothing, and nothing else changes. A clean source
   passes through unchanged. A curator branch that would write contributor code writes nothing.
 - Verified by `suites/test_idioms.nim`: `return result` goes at the end of a routine, and becomes
