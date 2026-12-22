@@ -70,6 +70,8 @@ you can still overturn.
 
 **Next step:** Architect: rule on #310D1.
 """
+  LINE_WORK = "The gap list reads the baseline of each algebra."
+    ## Hold sentence that `SIGNOFF` gives below bold line of its pull request.
   PLAIN = """
 ## Sign-off
 
@@ -1412,6 +1414,76 @@ suite "Hooks":
     check checkCardsRelayed(SIGNOFF_COORDINATOR, []).len == 0  # cell of table is no card
 
 
+  test "group in full holds bold line, context line and whole form of each card and block (#1525)":
+    # Rows 23 and 25 of corrections of #1525. Cases as found on 2026-12-20: context line that named
+    #     no delegate first, and card with no name, chance, pick or cost of delay.
+    # Domain: group whole, then each part of it missing, wrong or out of order, part by part.
+    let
+      card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
+      block_pull = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
+      opening = "**Group 1. The gap list.** The gap list waits on one name. Decide #310D1 first."
+      context = "From [contributor/ronri/pga_benchmark](" & THREAD & "), in its sign-off at " &
+        "22:23 UTC."
+      group = [opening, context, card, context, block_pull].join("\n\n") & "\n"
+    check checkGroupsWhole(group).messages == newSeq[string]()
+    for kept in [
+      group.replace("at 22:23 UTC.", "at 12-20 22:23 UTC. My view differs: rename it."),
+      group & SIGNOFF_COORDINATOR,  # sign-off takes check of its own
+      SIGNOFF_COORDINATOR,
+      "Card #310D1 waits.\n",  # message that gives no group
+    ]:
+      check checkGroupsWhole(kept).messages == newSeq[string]()
+    for (broken, part) in [
+      (group.replace(opening & "\n\n", ""), "opens with its bold line"),
+      (group.replace(context & "\n\n" & card, card), "context line"),
+      (group.replace(context & "\n\n" & block_pull, block_pull), "context line"),
+      (group.replace("From [", "This is a card of ["), "context line"),
+      (group.replace(THREAD, ISSUE_TRIAL), "context line"),
+      (group.replace("22:23 UTC", "22:23"), "context line"),
+      (group.replace("**⚠️ #310D1. ", "**⚠️ D1. "), "names its home first"),
+      (group.replace("**Delay costs:**", "**Later:**"), "cost"),
+      (group.replace("draft, run", "open, run"), "state on bold line"),
+      (group.replace(LINE_WORK & "\n", ""), "one sentence"),
+    ]:
+      checkpoint part
+      check broken != group
+      check checkGroupsWhole(broken).messages.anyIt(part in it)
+
+
+  test "bold line of pull request in sign-off takes sentence that says what it does (#1525)":
+    # Row 25 of corrections of #1525.
+    # Case as found: sign-off of root curator at 23:54 UTC on 2026-12-21 gave three such lines none.
+    let bare = SIGNOFF.replace(LINE_WORK & "\n", "")
+    check bare != SIGNOFF
+    check checkSignoff(SIGNOFF, BRANCH).len == 0
+    check checkSignoff(bare, BRANCH).messages.countIt("one sentence" in it) == 1
+
+
+  test "name of delegate in own words of coordinator links its thread at each mention (row 26)":
+    # Case as found on 2026-12-20: reply named pga_benchmark and root curator with no link.
+    # Domain: each form of name, bare, in link to thread, in other link, in code, table and card.
+    const names = ["contributor/ronri/pga_benchmark", "curator/audit"]
+    let linked = "I asked [pga_benchmark](" & THREAD & ") and the [root curator](" & THREAD & ").\n"
+    check checkDelegatesLinked(linked, names).len == 0
+    for (message, name) in [
+      ("I asked pga_benchmark to run it.\n", "pga_benchmark"),
+      ("I asked contributor/ronri/pga_benchmark.\n", "contributor/ronri/pga_benchmark"),
+      ("The root curator writes it.\n", "root curator"),
+      ("It is work of curator/audit.\n", "curator/audit"),
+      (linked & "Then pga_benchmark answers.\n", "pga_benchmark"),  # each mention
+    ]:
+      check checkDelegatesLinked(message, names).messages.mapIt(it.split('`')[1]) == @[name]
+    let card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
+    for message in [
+      "Run `koch test pga_benchmark`.\n",
+      "Read [the pin of pga_benchmark (#5)](https://github.com/o/r/issues/5).\n",
+      "| pga_benchmark | waits |\n",
+      card.replace("The authority", "The project pga_benchmark"),  # words of delegate stay
+      "The file contributor/ronri/pga_benchmark/README.md and my_pga_benchmark_x.\n",
+    ]:
+      check checkDelegatesLinked(message, names).messages == newSeq[string]()
+
+
   test "coordinator quotes Architect in no post, and relays ruling with its time (#1525)":
     # Row 6 of corrections and `#1525D2 a`, both logged, as `#1525D17 a` rules.
     check checkPostsQuoted(["**Role:** coordinator\n\n> Do it now.\n"]).mapIt(it.rule) ==
@@ -1479,6 +1551,16 @@ suite "Hooks":
       turn = (asked & read & lineSaid(wrong)).parseTurn(is_coordinator = true)
     check verdictStop(turn, COORDINATOR, path, "t1", [], [], [], false) == ""
     check "koch.coordinator-sign-off" in readFile(path)
+    let group = (asked & lineSaid("From [curator](" & THREAD & "), at noon.\n\n" &
+      SIGNOFF.split("**Decisions:**\n\n")[1] & "\nI ask pga_benchmark.\n"))
+      .parseTurn(is_coordinator = true)
+    for (branch, count) in [(COORDINATOR, 1), (BRANCH, 0)]:  # no other role gives group in full
+      removeFile(path)
+      check verdictStop(group, branch, path, "t3", [], [], [], false,
+        roles = ["contributor/ronri/pga_benchmark"]) == ""
+      let logged = if fileExists(path): readFile(path) else: ""
+      for rule in ["koch.whole-group", "koch.bare-delegate"]:
+        check (rule in logged) == (count > 0)
     let pushed = (asked & read & linesCall("git push") & lineSaid("Pushed.\n"))
       .parseTurn(is_coordinator = true)
     check verdictStop(pushed, COORDINATOR, path, "t2", [], [], [], false)
