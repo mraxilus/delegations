@@ -26,6 +26,8 @@
 ##     Quotation with no `li'u` ends where parser ends it.
 ##   `da'o`, and two `ni'o` or more in one run, cancel each pro-sumti (7.13, 19.3).
 ##     So `ri` past them repeats no sumti before them.
+##     `no'i` takes back what `ni'o` before it cancelled, and each `no'i` more goes one `ni'o`
+##         further back (19.3). Sumti after that `ni'o` count too, since no rule cancels them.
 ##   `su` erases text before it, and parser keeps erased nodes, so search drops them (19.13).
 ##
 ##   CLL leaves four points open, and search takes one reading of each:
@@ -56,13 +58,16 @@ type  #  Define what search gives, and what it holds as it walks tree.
     referent: Option[Slice[int]]  ## Hold bytes that `ri` repeats here; antecedent for bare `ri`.
     is_complete: bool  ## Tell whether walk left sumti, since `ri` inside it cannot repeat it.
 
+  Room = object  ## Define what `ri` reaches in text, or in quotation open in it.
+    floor: int  ## Mark first candidate that `ri` reaches.
+    floors_prev: seq[int]  ## Hold floor before each `ni'o`, which `no'i` takes back.
+
   Search = object  ## Define state of one walk over tree of text.
     terminals: seq[TerminalNif]  ## Hold leaves of tree, in order of text.
     index: int  ## Mark next leaf.
     candidates: seq[Candidate]  ## Hold each sumti so far, in order they begin.
-    floors: seq[int]
-      ## Mark first candidate that `ri` reaches, for text and for each quotation open around it.
-    count_paragraphs: int  ## Count `ni'o` that stand in one run right before next leaf.
+    rooms: seq[Room]  ## Hold room of text, then of each quotation open around next leaf.
+    count_topics: int  ## Count `ni'o` that stand in one run right before next leaf.
     references: seq[Reference]
 
 
@@ -76,8 +81,9 @@ const  #  Name rules and words that search reads.
   RULE_FREE = "free"
   WORD_RI = "ri"
   WORDS_KEPT = [WORD_RI, "ta", "ti", "tu"]
-  WORD_PARAGRAPH = "ni'o"
-  PARAGRAPHS_CANCEL = 2  ## Count `ni'o` in one run that cancel pro-sumti in writing (19.3).
+  WORD_TOPIC_NEW = "ni'o"
+  WORD_TOPIC_OLD = "no'i"
+  TOPICS_CANCEL = 2  ## Count `ni'o` in one run that cancel pro-sumti in writing (19.3).
   DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
     ## List word of each digit, at its value (18.2).
   BACK_MAX = 1_000_000_000  ## Bound subscript, past count of sumti that any text here holds.
@@ -123,11 +129,9 @@ func isCancelling(terminal: TerminalNif): bool =
     if terminal.words[k].letters.selmaho == some(Selmaho.Daho): return true
 
 
-func isParagraph(terminal: TerminalNif): bool =
-  ## Test whether terminal is `ni'o`, which `no'i` is not though both are of NIhO.
-  if not terminal.isSelmaho(Selmaho.Niho): return false
-  for word in terminal.words:
-    if word.letters == WORD_PARAGRAPH: return true
+func isTopic(terminal: TerminalNif, word: string): bool =
+  ## Test whether terminal opens topic with word, `ni'o` or `no'i`, which NIhO holds both.
+  terminal.isSelmaho(Selmaho.Niho) and terminal.words.anyIt(it.letters == word)
 
 
 func wordKoha(node: Node, terminals: openArray[TerminalNif]): Option[WordNif] =
@@ -186,7 +190,7 @@ func antecedent(search: Search, count: int): Option[Slice[int]] =
   ## Find sumti that stands `count` complete sumti back.
   ##   Empty where text, or quotation around `ri`, holds fewer.
   var left = count
-  for k in countdown(search.candidates.high, search.floors[^1]):
+  for k in countdown(search.candidates.high, search.rooms[^1].floor):
     if not search.candidates[k].is_complete: continue
     dec left
     if left == 0: return search.candidates[k].referent
@@ -197,15 +201,23 @@ func pass(search: var Search) =
   ##   Raise `ValueError` where grammar has no class of its name, which `toTree` lets pass.
   template terminal: untyped = search.terminals[search.index]
     ## Alias next leaf, which `let` would copy.
+  template room: untyped = search.rooms[^1]
+    ## Alias innermost room, so that each change lands in search.
   if terminal.isRead: discard terminal.terminal.toTerminal
   if terminal.terminal == TERMINAL_ERASED:
     search.candidates.setLen 0
     search.references.setLen 0
-    search.floors = @[0]
-  if terminal.isParagraph: inc search.count_paragraphs
-  else: search.count_paragraphs = 0
-  if terminal.isCancelling or search.count_paragraphs >= PARAGRAPHS_CANCEL:
-    search.floors[^1] = search.candidates.len
+    search.rooms = @[Room()]
+
+  # Keep floor before each `ni'o`, so that `no'i` can take it back.
+  if terminal.isTopic(WORD_TOPIC_NEW):
+    inc search.count_topics
+    room.floors_prev.add room.floor
+    if search.count_topics >= TOPICS_CANCEL: room.floor = search.candidates.len
+  else: search.count_topics = 0
+  if terminal.isTopic(WORD_TOPIC_OLD) and room.floors_prev.len > 0:
+    room.floor = room.floors_prev.pop
+  if terminal.isCancelling: room = Room(floor: search.candidates.len)
   inc search.index
 
 
@@ -251,22 +263,22 @@ func walk(search: var Search, node: Node, is_core = false) =
     (first, at) = (search.index, search.candidates.len)
   if is_counted: search.candidates.add Candidate()
 
-  # Walk what node holds, with floor of its own from `lu` to right before `li'u`.
+  # Walk what node holds, with room of its own from `lu` to right before `li'u`.
   #   So `da'o` after `lu` cancels inside quotation, and `da'o` after `li'u` outside.
-  #   Leaf of `su` drops each floor but one, and then none is left to drop here.
+  #   Leaf of `su` drops each room but one, and then none is left to drop here.
   #   Sumti completes with its last word, so that `ri` after it can repeat it.
-  let depth = search.floors.len
+  let depth = search.rooms.len
   for k, child in node.children:
     let name = (if child.is_terminal: search.terminals[child.at].terminal else: "")
-    if name == $Selmaho.Lihu: search.floors.setLen min(depth, search.floors.len)
-    if name == $Selmaho.Lu: search.floors.add search.candidates.len
+    if name == $Selmaho.Lihu: search.rooms.setLen min(depth, search.rooms.len)
+    if name == $Selmaho.Lu: search.rooms.add Room(floor: search.candidates.len)
     search.walk(child, is_core = is_extending or (is_possessor and k == 0))
     if not is_counted or k != closing: continue
     if not is_ri:
       let (opener, closer) = (search.terminals[first], search.terminals[search.index - 1])
       referent = some(opener.words[0].start ..< closer.words[^1].finish)
     search.candidates[at] = Candidate(referent: referent, is_complete: true)
-  search.floors.setLen min(depth, search.floors.len)
+  search.rooms.setLen min(depth, search.rooms.len)
 
 
 
@@ -278,7 +290,7 @@ func references*(nif: string): seq[Reference] =
   ##   Bytes count in text that parser read, so `text[antecedent.get]` gives words of sumti.
   ##   Quotation of word, as `zo ri`, holds no pronoun, so it has no entry.
   ##   Raise `ValueError` where parser did not write NIF.
-  var search = Search(floors: @[0])
+  var search = Search(rooms: @[Room()])
   for node in nif.readModule:
     if node.text.startsWith('.'): continue
     let tree = node.toTree(search.terminals)
