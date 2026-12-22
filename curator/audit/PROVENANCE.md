@@ -2405,7 +2405,7 @@ package and the module that imports it.
 **The static pass stays whole-tree, and only compilation is scoped.** A project enters the test
 set when a changed path under it is anything but its records (`FILES_PROJECT`). The records of a
 project that keeps its own prose are its code, save their stamp rows (`## Prose in its own
-language`). A change to `koch.nim`, `koch.nim.cfg` or `curator/audit/src/` selects
+language`). A change to `koch.nim`, to one of its two configs or to `curator/audit/src/` selects
 `curator/audit` alone. Its suites read koch, and the check sources are its code. Nothing selects
 every project.
 
@@ -3600,12 +3600,13 @@ The tarball is linux_x64, which is what the cloud runner of Claude Code uses. Ve
 on 2026-10-01, by a fake input to each event, before any delegate ran under the settings file.
 
 **The built koch is keyed on its source at HEAD, so no hook runs a checker older than the
-checkout.** The key is the object ids of `koch.nim`, `koch.nim.cfg`, the nimble file of this
-project and `src/` at HEAD, kept in `binaries/koch.key`. A hook whose key differs builds again
-first, so a commit, a merge or a switch of branch reaches the next hook. The key reads HEAD and
-never the working tree, so an edit in progress builds nothing. The build writes beside the
-binary and then renames it. A directory lock lets one build run, while a concurrent hook runs
-the binary that it finds.
+checkout.** The key is the object ids of `koch.nim`, its two configs, and the source and nimble file
+of each project that koch compiles, at HEAD. `binaries/koch.key` keeps it. A hook whose key differs
+builds again first, so a commit, a merge or a switch of branch reaches the next hook. The key reads
+HEAD and never the working tree, so an edit in progress builds nothing.
+
+The build writes beside the binary and then renames it. A directory lock lets one build run, while a
+concurrent hook runs the binary that it finds.
 
 - Rejected: a key of file times, which builds again after each edit of the checker in the main
   checkout. Half-made code then fails that build on every hook.
@@ -3642,21 +3643,32 @@ run reads the tree of the working files as it begins, each edit not committed am
 (`treeWorking`). A delegate can then check first and commit after, in as many commits as the change
 needs, with no second run.
 
-- Git stages the files into a copy of the index, so what the delegate staged stays. Cost: git keeps
-  an object of each file that moved, until it collects garbage.
+- Git stages the files into a copy of the index, so what the delegate staged stays. The copy keeps
+  the time of the index, since git reads a file again only where the index is no newer. Cost: git
+  keeps an object of each file that moved, until it collects garbage.
+- The run plans its suites, its scope and its schemas from the same content, through a commit that
+  no branch names (`commitWorking`). Without that, a run on edits that are not committed plans no
+  suite for them, and still marks them.
 - The run records nothing where the files moved while it went on, because a suite reads them late.
-  Nor does it for edits on a checkout that lacks the base, because nothing judged their merge.
+  Nor does it where HEAD lacks the base, because nothing judged their merge. Nor where git cannot
+  stage a file, as a folder that holds a repository with no commit.
 - A log of claims that moved after the check needs no second run (`isChecked`), because `stop`
-  commits it on its own. `pre-push` holds its cap and its form instead (`findingsPush`).
+  commits it on its own. `pre-push` holds its form, its cap and its reader instead (`findingsPush`).
+  The Architect approved this on 2026-12-21, and it replaces the part of D1 a of #1059 that kept the
+  tree hash as it was.
 - A commit made after the check carries a message and paths that the check never read. So `pre-push`
-  reads the scope and the commits of the branch, as `check-scope` and `check-commits` do. The merge
-  check of `check-commits` stays with the runner.
+  reads the scope and the commits of each commit that the push sends, for the branch that it lands
+  on. The removal of a branch sends none, so it passes. The merge check of `check-commits` stays
+  with the runner.
 - Rejected: a mark of the clean tree of HEAD alone. A later commit voids such a mark. By a count of
   one transcript on 2026-12-21, about 35 of 79 passes went so, 8 of them by a log of claims.
 - Verified by `suites/test_merge.nim`: a clean checkout, a file that git does not track, and an edit
   staged and not staged. It holds the base and its lack, content that moves, and a detached HEAD.
+- Verified by `suites/test_tree.nim`: the plan of an edit not committed, an edit in the second of
+  the index, and a failure of git. `suites/test_schemas.nim` holds a schema that is not committed.
 - Verified by `suites/test_hooks.nim`: a log alone, a log of a wrong form, a log beside another
-  file, and no mark. The dispatch test drives `push` with a wrong and a right subject.
+  file, and no mark. The dispatch test drives `push` with a wrong and a right subject, from another
+  branch too, and with the removal of a branch.
 
 A merge with the base can pass in the second tree (Merge with base). Then the checkout records
 the tree of the branch, and never the tree of the merge. A push sends the commits of the
