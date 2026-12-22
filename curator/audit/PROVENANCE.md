@@ -609,7 +609,7 @@ code spans, fences and tables. A glossary is exempt, because it lists the words 
 line of Claude Code, `@` and a path alone on a line, is skipped too, because it holds no prose.
 
 - Rejected: the full avoid list, which holds build, rules and version, plain words everywhere.
-- `identity` is left out, as the word of algebra in `curator/probe`.
+- `identity` is left out, as the word of algebra in `curator/teacher`.
 - Contributor prose is not read. Verified by `suites/test_glossary.nim`.
 - `CLAUDE.md` imports `@AGENTS.md` outside code, as Layout says, and without the skip the check
   reads `AGENTS` there as a word for people. Verified by `suites/test_glossary.nim`, for that
@@ -1316,7 +1316,7 @@ or a trailer speaks for its commit and for each earlier one of the branch. The f
 whole branch, so it names no path, and duty 3 holds none of it.
 
 - Rejected: a stamp of those files in a row of the record of the portable charter, moved by hand
-  (`curator/portable_charter/PROVENANCE.md`, Port of the charter).
+  (`curator/wayfarer/PROVENANCE.md`, Port of the charter).
 - Cost: the check holds that a delegate weighed the port, and never that the port is whole.
 - Cost: in a stack, a port of the later branch covers a change of the earlier one. The check of the
   earlier branch reads its own commits alone, so it still holds that change. A port on one side of a
@@ -2373,10 +2373,10 @@ nobody writes a path.
   file, so any two of them would conflict.
 - Cost: `atlas rep` and `atlas --noexec` run no hook, so `atlas install` follows them. That command
   resolves again, and with `#head` it leaves the commit of the lock.
-- Cost: a project takes the module of its name from the importer, as `probe`. Atlas writes its path
-  last, and the compiler searches that path first.
+- Cost: a project takes the module of its name from the importer, as `teacher`. Atlas writes its
+  path last, and the compiler searches that path first.
 - Cost: only `src/<name>.nim` of a project and the modules below `src/<name>/` are importable. So
-  `ring.nim` of `portable_charter` is not, and neither is a module beside the umbrella of `audit`.
+  `ring.nim` of `wayfarer` is not, and neither is a module beside the umbrella of `audit`.
 - Cost: the hook copies the walk of `directoriesProject` (`layout.nim`), since a script of another
   repository cannot import it. Each names the other (Article II.9).
 - Cost: a project that pins another one here, as assayer pins knoller, builds in its own suite with
