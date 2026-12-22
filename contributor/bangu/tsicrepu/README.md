@@ -47,8 +47,8 @@ two speakers, 98.2% of the sounds that it wrote were right. It marked 11.6% of t
 said. Stress is its weak part: it found 42 of 63 stressed syllables of long words. `PROVENANCE.md`
 gives each figure.
 
-It hears live speech too. `live` alone listens to the microphone, and prints each syllable as soon as
-nothing can change it. With a file, it plays that recording at its own pace, and hears it live:
+It hears live speech too. `live` alone listens to the microphone, and prints each syllable as soon
+as nothing can change it. With a file, it plays that recording at its own pace, and hears it live:
 
 ```sh
 nim r tools/build.nim live              # until Ctrl-C
@@ -74,11 +74,11 @@ nim r tools/build.nim listen <file>               # from this folder: hear one r
 nim r tools/build.nim live                        # from this folder: hear the microphone
 ```
 
-Both verbs need the model and ONNX Runtime for Linux on x86-64. The store of the repository
-does not serve them yet (#1581). Until it does, `TSICREPU_ASSETS` names a folder that holds the
-three files that `tools/build.nim` lists. A recording in another format also needs `ffmpeg`.
-Where the machine lacks it, `suites/test_build.nim` skips the tests that turn one format into
-another.
+Both verbs need the model and ONNX Runtime for Linux on x86-64, and fetch them from the store of the
+repository. The variable `TSICREPU_ASSETS` can name a folder that holds the three files instead.
+Live speech, and a recording in another format, also need `ffmpeg`. Where the machine lacks it,
+`suites/test_build.nim` skips the tests that use it. The microphone comes through PulseAudio, or
+through PipeWire in its place.
 
 The build needs the compiler that `tsicrepu.nimble` pins, and the Nim package `ricysoho` at the
 commit that `atlas.lock` pins. `nim r koch fetch-deps contributor/bangu/tsicrepu` restores it, and

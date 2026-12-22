@@ -83,10 +83,10 @@ licence. The code calls it through the places of its table of functions, read fr
 cost is that no compiler checks those calls, and no suite runs them. Verified by hand on 17
 recordings, 2026-12-22.
 
-**The three files come from the store of the repository.** The store declares none of them yet,
-which #1581 asks for. Until then, `TSICREPU_ASSETS` names a folder that holds them. For that reason
-the driver has no verb `drive`, and `suites/test_recognisers.nim` skips the test that wants the
-model.
+**The three files come from the store of the repository**, which holds each one to its SHA-256. The
+variable `TSICREPU_ASSETS` can name a folder that serves them instead, on a machine with no network.
+The store holds no recording yet, which #1588 asks for. For that reason the driver has no verb
+`drive`, and `suites/test_recognisers.nim` skips the test that wants real speech.
 
 ## Hearing
 
@@ -98,10 +98,9 @@ rule with its section. The commonest error of the model was a glide after `o`, a
 "go": 16 of about 71. CLL 3.10 says that no such glide belongs there, and 3.4 has no such diphthong.
 So dropping it loses nothing.
 
-`suites/test_hearing.nim` holds the rules, one section of CLL after the other. Of 29 changes made on
-purpose to the rules, the bounds and the curve of stress, on 2026-12-22, the suites caught 28. They
-do not hold how near lost audio must be, which is 60 ms. Nor do they hold the bound 0.7 itself,
-since they read it.
+`suites/test_hearing.nim` holds the rules, one section of CLL after the other. The suites caught
+each of 51 changes made on purpose to the rules, the bounds, the curve of stress and the listener,
+on 2026-12-22. They do not hold the bounds 0.7 and 0.5 of a chance, since they read them.
 
 **A glide between a consonant and a vowel is unclear.** It can be a soft consonant, which CLL 3.2
 calls not acceptable, or a diphthong, which CLL 3.4 allows there in names alone. The two sound
@@ -178,17 +177,17 @@ curves were read before the shift of 30 ms, and the test below ran after it.
 
 | Spoiled with | Marks | Likeliest reason is the true one |
 | --- | ---: | ---: |
-| noise as loud as 5 dB below the voice | 1,139 | 1,119 |
-| voice 18 dB quieter for 1 s, over noise | 163 | 104 |
-| audio lost for 100 ms | 86 | 56 |
+| noise as loud as 5 dB below the voice | 530 | 501 |
+| voice 18 dB quieter for 1 s, over noise | 121 | 74 |
+| audio lost for 100 ms | 86 | 54 |
 | nothing | 108 | 107 say a blend, and 1 a foreign sound |
 
 ## Live speech
 
-**Live speech and a recording take one path, so each rule holds for both.** The judge takes one frame
-at a time, and so does the collector. A recording gives them each frame at once, and the listener
-gives them each frame as it comes. `suites/test_listening.nim` cuts random speech into random parts,
-and each way of cutting gives the leaves of the whole speech.
+**Live speech and a recording take one path, so each rule holds for both.** The judge takes one
+frame at a time, and so does the collector. A recording gives them each frame at once, and the
+listener gives them each frame as it comes. `suites/test_listening.nim` cuts random speech into
+random parts, and each way of cutting gives the leaves of the whole speech.
 
 **The model hears a window of 5.2 s each 0.48 s.** Each window holds 4.16 s that were judged, 0.48 s
 that are judged now, and 0.55 s after them. The time after them decides how well it hears, and how
@@ -201,11 +200,12 @@ late it writes. The table counts the same 717 sounds as Figures, on 2026-12-22:
 | 0.96 s | 77.5% | 19.0% | 96.9% |
 | the whole recording | 85.2% | 11.6% | 98.2% |
 
-- **What live speech loses, it marks.** The letters that it writes are as right as before, within one
-  percent. So it holds to the rule of recording only what is clear.
-- **A syllable comes 1.4 s after it ends, as the middle one.** Nine in ten come within 1.7 s, and the
-  last one after 1.9 s. That counts 0.14 s for the model, on 2 threads of the machine of this
-  delegate. The rest is the window, and the wait for the next vowel, which settles the syllable.
+- **What live speech loses, it marks.** The letters that it writes are as right as before, within
+  one percent. So it holds to the rule of recording only what is clear.
+- **A syllable comes 1.4 s after it ends, as the middle one.** Nine in ten come within 1.7 s, and
+  the latest one after 1.9 s. The program itself took 40 s of the poem at its real pace, and gave
+  108 syllables. That counts 0.14 s for the model, on 2 threads of the machine of this delegate.
+  The rest is the window, and the wait for the next vowel, which settles the syllable.
 - The stress and the pauses suffer little. It found 37 of 60 stressed vowels of long words, and took
   5 of 56 others. Of the written periods, 21 of 31 gave a pause, and so did 3 of 485 places inside
   words.
@@ -218,9 +218,9 @@ Rejected, each on the same recordings:
 - **Each phrase whole, once its pause comes.** It gave 78.5% at best, and nothing appears before the
   speaker pauses.
 
-**The levels of quiet and voice come from the last 10 s.** A recording takes them from all of it. The
-same share of sounds came out right either way. After a change of room or microphone, the levels are
-wrong until those 10 s pass.
+**The levels of quiet and voice come from the last 10 s.** A recording takes them from all of it.
+The same share of sounds came out right either way. After a change of room or microphone, the
+levels are wrong until those 10 s pass.
 
 **An unclear sound stands only where a surer one stands near it.** Where nobody speaks, the model
 still gives weak chances, about 16 sounds each second. In 8 min of quiet rooms, not one of them was
@@ -228,8 +228,8 @@ clear. So a sound below 0.5 needs one that reaches 0.5 within 0.5 s. Where no vo
 noise, it needs one within 0.15 s. The rooms then gave 57 marks, and the 17 recordings gave the same
 text as before.
 
-- **The cost falls on speech in loud noise.** With noise 5 dB below the voice, the 17 recordings gave
-  1,139 marks before the rule, and 528 after it. The other sounds leave no trace.
+- **The cost falls on speech in loud noise.** With noise 5 dB below the voice, the 17 recordings
+  gave 1,139 marks before the rule, and 530 after it. The other sounds leave no trace.
 - The bounds were chosen on the same rooms and recordings.
 - Rejected: loudness alone, which left 6,744 marks in those rooms. Their own sounds, such as steps,
   rise above their noise too.
@@ -237,12 +237,13 @@ text as before.
   sounds came out right, and 95.9% of the letters. As one whole recording, 89.1% and 100% did.
 
 The rooms are eight field recordings of radio aporee, which the Internet Archive keeps. Their
-makers are david m (CC BY 3.0), Fritz Schlüter and udo noll (CC BY-SA 3.0), and David Pitt and
-susanfedynak, who gave theirs to the public domain. No file of them is in the repository.
+makers are david m (CC BY 3.0), and Fritz Schlüter and udo noll (CC BY-SA 3.0). David Pitt and
+susanfedynak marked theirs as public domain. No file of them is in the repository.
 
-**`ffmpeg` gives the audio of the microphone, as it reads each recording.** It asks PulseAudio, whose
-place PipeWire can take. `app/live.nim` reads plain samples from its input, so any other source can
-feed it. Verified by hand on 2026-12-22, where a virtual microphone of PulseAudio played a
+**`ffmpeg` gives the audio of the microphone, as it reads each recording.** It asks PulseAudio,
+whose place PipeWire can take. It takes pieces of 40 ms, because by its own choice the syllables
+came in bursts, 1.4 s apart. `app/live.nim` reads plain samples from its input, so any other source
+can feed it. Verified by hand on 2026-12-22, where a virtual microphone of PulseAudio played a
 recording. No real microphone was tried.
 
 ## Sounds
@@ -416,7 +417,7 @@ this delegate, on 2026-12-22. Memory is unmeasured.
 - What makes live speech as good as a recording, and faster? The model learned from whole sentences,
   so it wants sound on both sides. A model of this project can learn from short windows instead.
   Nobody measured how much that gives.
-- How well does the listener do with a real microphone and a real room? It heard one recording through
-  a virtual microphone, and recordings that were mixed into rooms.
+- How well does the listener do with a real microphone and a real room? It heard one recording
+  through a virtual microphone, and recordings that were mixed into rooms.
 - How does it hear stress better? The parser reads whole words by it, and loudness alone finds two
   in three.
