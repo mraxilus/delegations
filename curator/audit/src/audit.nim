@@ -197,8 +197,15 @@ proc findingsLock(tree: Tree, directories: openArray[string]): seq[Finding] =
       result.add checkNameNimble(path_nimble, path_lock, lock)
 
 
-proc auditTree*(tree: Tree): seq[Finding] =
+proc auditTree*(tree: Tree, only = ""): seq[Finding] =
   ## Run every static check over tree.
+  ##   Path `only` asks for findings of that file alone, as `edit` hook reads after each write.
+  ##     Check that reads one file at time then reads that file alone.
+  ##     Check that joins files still reads tree, and its finding elsewhere drops.
+  ##     Verified by `suites/test_audit.nim`, for each file of its tree.
+  template isAsked(path: string): bool =
+    ## Decide whether finding of file at path is asked for.
+    only.len == 0 or path == only
   result = tree.checkLayout
 
   # Driver version is derived from driver project's pin, so it is never stated twice. Every
@@ -233,10 +240,12 @@ proc auditTree*(tree: Tree): seq[Finding] =
   result.add checkSuites(tree.mapIt(it.path))
   result.add checkVerbs(source_koch, source_curator)
   result.add checkOptions(source_koch)
-  let verbs = source_koch.verbsDispatch
+  let
+    verbs = source_koch.verbsDispatch
+    directories = tree.directoriesProject
   if verbs.len > 0:
     for e in tree:
-      if e.kind.isSome and not e.path.isCodeContributor(tree.directoriesProject):
+      if e.kind.isSome and e.path.isAsked and not e.path.isCodeContributor(directories):
         result.add checkMentions(e.path, e.content, verbs)
 
   # Each section of process stamp leaves out stands in its document, absent document included.
@@ -254,9 +263,7 @@ proc auditTree*(tree: Tree): seq[Finding] =
   result.add tree.checkImportsDriver
   # Script takes base JavaScript, Node built-ins and tools of list alone (#1045).
   result.add tree.checkPackagesNode
-  let
-    stamp_now = tree.stampRules
-    directories = tree.directoriesProject
+  let stamp_now = tree.stampRules
   result.add tree.findingsLock(directories)
   var paths = initHashSet[string]()
   for e in tree: paths.incl e.path
@@ -266,18 +273,24 @@ proc auditTree*(tree: Tree): seq[Finding] =
   #   Glossary below root of project keys no project, and so serves none.
   var terms: Table[string, seq[string]]
   for e in tree:
-    if e.path.extractFilename == GLOSSARY_ROOT: terms[e.path.parentDir] = e.content.termsIn
+    let (folder, name) = e.path.splitPath
+    if name == GLOSSARY_ROOT: terms[folder] = e.content.termsIn  # Empty folder at root.
   for e in tree:
     if e.kind.isNone: continue
-    if e.path == GLOSSARY_ROOT:
-      result.add checkGlossary(e.path, e.content)
-      glossaries.add (e.path, e.content)
+
+    # Gather what checks across files read, whichever file is asked for.
+    if e.kind.get == Kind.Markdown: documents.add (e.path, e.content)
+    let is_glossary = e.path == GLOSSARY_ROOT or
+      directories.anyIt(e.path == it & "/" & GLOSSARY_ROOT)
+    if is_glossary: glossaries.add (e.path, e.content)
+    if not e.path.isAsked: continue
+
+    if is_glossary: result.add checkGlossary(e.path, e.content)
     let rule = e.kind.get.rule
     result.add checkForm(e.path, e.content, rule)
     if rule.is_prose: result.add checkProse(e.path, e.content, rule.syntax)
     result.add checkJustification(e.path, e.content, rule)
     if e.kind.get == Kind.Markdown:
-      documents.add (e.path, e.content)
       result.add checkEnglish(e.path, e.content, e.path.termsPath(terms))
       # Charter teaches by fences of Nim, so checks of Nim source read each (`D2 a` of #1192).
       if e.path in RULES: result.add checkFencesCharter(e.path, e.content)
@@ -308,9 +321,6 @@ proc auditTree*(tree: Tree): seq[Finding] =
         result.add checkProvenance(e.path, e.content, stamp_now)
         result.add checkCitations(e.path, e.content, directory & "/" & DIRECTORY_TESTS & "/", paths)
         result.add checkRecord(e.path, e.content)
-      if e.path == directory & "/" & GLOSSARY_ROOT:
-        result.add checkGlossary(e.path, e.content)
-        glossaries.add (e.path, e.content)
   result.add checkStandardsAcross(glossaries)
   result.add checkDuplicates(documents)
 
@@ -345,6 +355,7 @@ proc auditTree*(tree: Tree): seq[Finding] =
   #   So is prefix call of verb of generation (V.3, STYLE.md §5).
   for e in tree:
     if e.kind.isNone or e.kind.get notin [Kind.Nim, Kind.NimScript, Kind.Nimble]: continue
+    if not e.path.isAsked: continue
     let exempt = glossaries.exemptions(e.path)
     result.add toFindings(checkNames(e.path, e.content, exempt))
     result.add toFindings(checkBlockEntry(e.path, e.content))
@@ -354,5 +365,8 @@ proc auditTree*(tree: Tree): seq[Finding] =
   # Fixed waits: drive code of every project, checker's own included.
   #   Its suite holds names as strings, which Nim source is read without.
   for e in tree:
-    if e.kind.isSome and e.path.isCodeDrive(directories):
+    if e.kind.isSome and e.path.isAsked and e.path.isCodeDrive(directories):
       result.add checkWaits(e.path, e.content, e.kind.get)
+
+  # Drop what checks across files found elsewhere, where one file is asked for.
+  if only.len > 0: result.keepItIf(it.path == only)
