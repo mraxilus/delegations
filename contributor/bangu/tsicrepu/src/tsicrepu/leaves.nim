@@ -66,7 +66,7 @@ type  #  Define what is heard, and what is gathered from it.
 
 const  #  Fix how letters show what is unclear, and what is stressed.
   MARK_UNCLEAR* = '?'  ## Mark unclear sound in letters; CLL gives it no sound (3.1).
-  SOUNDS_MOST* = 20  ## Bound sounds that wait for next vowel; words hold far fewer (3.7).
+  SOUNDS_MOST = 20  ## Bound sounds that wait for next vowel; words hold far fewer (3.7).
   STRESS_CLEAR* = Percent(70)  ## Fix least chance of stress that makes capitals.
 
 
