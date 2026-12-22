@@ -1458,6 +1458,14 @@ suite "Hooks":
     check checkPicturesViewed(Turn(calls: @[Call(name: "SendUserFile", files: @["c.png"],
       is_failed: true)])).len == 0
 
+    # Case as found on 2026-12-22: file of Nim that Architect asked for took this finding.
+    #   Domain: each ending of picture in each case, and files that are none.
+    let mixed = ["a.gif", "b.JPEG", "c.jpg", "d.Png", "e.svg", "f.webp", "tests/test_a.nim",
+      "png", "notes.png.md", "page.html", "Makefile"]
+    let found = checkPicturesViewed(Turn(calls: @[Call(name: "SendUserFile", files: @mixed)]))
+    check found.len == 6  # pictures alone
+    for k, each in found: check each.message.endsWith("got `" & mixed[k] & "`.")
+
 
   test "stop logs findings of coordinator turn, and never refuses its sign-off for form":
     # `#1525D17 a`: stop logs each finding of form, and blocks only turn with neither close.
