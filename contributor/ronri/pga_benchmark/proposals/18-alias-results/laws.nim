@@ -127,9 +127,9 @@ template holdStatic(label: string, call, operation: untyped) =
   ## Hold one call of alias to its operator at compile time.
   block:
     const
-      GIVEN = call
-      EXPECTED = operation
-    doAssert isSame(GIVEN, EXPECTED), "Value of operator at compile time; got other for `" &
+      given = call
+      expected = operation
+    doAssert isSame(given, expected), "Value of operator at compile time; got other for `" &
       label & "`."
 
 
