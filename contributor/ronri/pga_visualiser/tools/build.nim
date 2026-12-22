@@ -93,6 +93,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ## Name help tables, swept for shown text written where they are composed.
   PATH_INTERACTION_NIM = "src" / "pga_visualiser" / "interaction.nim"
     ## Name gesture rules, read for enums page names beside wording's keys; see `declare`.
+  PATH_SHADERS_NIM = "src" / "pga_visualiser" / "shaders.nim"
+    ## Name shaders both front-ends compile, read for enums page compiles them by; see `declare`.
   PATH_BRIDGE_JS = BUILD_BROWSER / "bridge.js"  ## Name compiled bridge, first script on page.
   PATH_BRIDGE_JS_MOCKUP = BUILD_BROWSER / "bridge_mockup.js"
     ## Bridge compiled under `-d:mockup`, which includes comparison of `PATH_MOCKUP_NIM`.
@@ -311,6 +313,7 @@ proc declare() =
     declarations_mockup = readFile(PATH_EXPORTS_MOCKUP).splitLines.renderDeclarations
 
   # Page names shown text by key, and key is Nim enum, as is what Escape sheds.
+  #   So are shader, dialect and stage page compiles each source by.
   #   Emitted here rather than written twice.
   #     Renaming member and not re-deriving then fails type check.
   #     Renamed export fails exactly so (repository issue 47).
@@ -322,6 +325,9 @@ proc declare() =
   for (name, members) in [
     ("Wording", keys),
     ("BackOut", keysEnum(readFile(PATH_INTERACTION_NIM), "BackOut")),
+    ("Shader", keysEnum(readFile(PATH_SHADERS_NIM), "Shader")),
+    ("Dialect", keysEnum(readFile(PATH_SHADERS_NIM), "Dialect")),
+    ("Stage", keysEnum(readFile(PATH_SHADERS_NIM), "Stage")),
   ]:
     enums.add "declare const enum " & name & " {\n"
     for ordinal, member in members: enums.add "  " & member & " = " & $ordinal & ",\n"

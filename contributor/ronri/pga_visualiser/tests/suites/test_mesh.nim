@@ -1416,7 +1416,8 @@ suite "Mesh":
 
 
   test "the ring's static corners are the circle's own angles, in the ribbon's winding":
-    # **One table both ring shaders read, and only part of rim they are not handed**.
+    # **One table ring's shader reads, and only part of rim it is not handed**.
+    #   Shader is `shaders.SOURCE_VERTEX_RING`, which both front-ends compile.
     #   Shader reads segment's two angles from here and record supplies everything else.
     #   So table that drifted would move drawn circle with nothing else changing.
     #     That is exactly failure `mesh.ringCorners` exists in Nim to prevent.
@@ -1809,7 +1810,7 @@ suite "Mesh":
     # Fade runs per fragment in shaders now.
     #   So what records carry is grid's own full tint with fog *flag* set.
     #   Drawn alpha is that tint times `alphaGridFade`.
-    #     That is reference both fragment shaders are held to.
+    #     That is reference ribbon's fragment shader, `shaders.SOURCE_FRAGMENT_RIBBON`, is held to.
     #   It is evaluated here at each corner's own distance from eye, exactly as they do.
     MESHES_SCENE.clearMeshes
     MESHES_SCENE.addLattice(SCRATCH, scale_fog.extentFurniture, scale_fog, groundPlane())
@@ -1905,7 +1906,7 @@ suite "Mesh":
 
   test "a segment steps off as the join does at every scale, and refuses at tolerance of one unit":
     # Untested below unit scale (repository issue 970).
-    #   Cross is judged at scale one, as ribbon shaders' sibling tests are.
+    #   Cross is judged at scale one, as tests of `expandRibbon` are.
     #   Segment whose cross is no more than tolerance refuses.
     #     Scale-free join still names direction there.
     func scaled(at: Position, factor: float): Position =
@@ -1999,7 +2000,7 @@ suite "Mesh":
     #     That was against 2,084/126.5 ms at 300 before budget.
     #     And ~920 per-boundary sums per moving frame under it.
     #   Line is one record now and `alphaGridFade` runs per fragment.
-    #   So what is held is reference's own shape -- very curve both fragment shaders copy:
+    #   So what is held is reference's own shape -- very curve ribbon's fragment shader copies:
     #     Full inside fade start, gone at reach, monotone between.
     let fog = fogFurnitureFor(scale_fog.extentFurniture)
     check isNear(alphaGridFade(0.0, fog.radius_full, fog.radius_gone), 1.0)
