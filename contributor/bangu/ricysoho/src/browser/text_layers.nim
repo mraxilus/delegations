@@ -4844,6 +4844,7 @@ var  # lo selra'e pe le se ciska
     ## le stuzi pe le korbi ca le romoi nu le korbi cu zvati le selci'a
     ##   .i pa nu samcu'a pa batke cu muvdu le korbi fi lo bartu be le selci'a
     ##   .i ki'u bo le tricu cu pilno le stuzi
+  ANCHOR_KEPT = -1  ## le drata fanmo be le cuxna ca le mintu temci
   ANSWERS = 0  ## lo klani be lo se tcidu poi mulno gi'e se dunda le gunka
   PARTS = 0  ## lo klani be lo pagbu be lo se tcidu poi le gunka cu dunda ke'a to `#1430` toi
   PART_FIRST = (-1, Model())
@@ -5973,7 +5974,7 @@ proc replaced(text: cstring, key: cstring = "", caret = 0) =
   (KEPT_KEY, KEPT_TEXT) = (key, if key.lengthUnits == 0: cstring("") else: text)
   # le papri cu jarco le krasi be le cnino selci'a .a le linji pe le korbi
   #   .i ri jgari no pu linji
-  (CARET_KEPT, TIME_HELD_END) = (caret, 0.0)
+  (ANCHOR_KEPT, CARET_KEPT, TIME_HELD_END) = (caret, caret, 0.0)
   if ROOM > 0: roomSet(0)
   changed(text, caret, is_shown = true)
   SELF.scrollTo(0, 0)
@@ -6471,14 +6472,17 @@ proc returned(should_show = true) =
   ##   .i `revealed` cu muvdu le papri ne'i lo cmalu skami va'o lo nu pa karda cu kalri
   ##   .i se ki'u bo le vi nu xruti cu na sisti le nu muvdu
   if IS_TOUCHED or EDITOR.isNull: return
+  # le samtci cu punji le korbi le krasi ca lo nu le selci'a cu cpacu le cuxna pe le batke
+  #   .i se ki'u bo le stuzi be le cuxna cu se tcidu pu ri
+  let is_outside = selectionOffsets().isNone
   EDITOR.focusedStill
-  var at = if selectionOffsets().isNone: max(0, CARET_KEPT) else: -1
+  if is_outside: selected(max(0, ANCHOR_KEPT), max(0, CARET_KEPT))
   if not DRAWING.isNil and DRAWING.clicked.isSome:
     let
       words = DRAWING.wordsIn(DRAWING.clicked.get)
       word = caretWord()
-    if word.isNone or word.get notin words: at = CURRENT.words[words.a].s
-  if at >= 0: selected(at, at)
+      at = CURRENT.words[words.a].s
+    if word.isNone or word.get notin words: selected(at, at)
   let is_revealed = isNarrow() and not DRAWING.isNil and DRAWING.clicked.isSome
   if should_show and not is_revealed: caretShown()
 
@@ -7963,7 +7967,7 @@ proc wiredEditor() =
     if not IS_COMPOSING:
       settled()
       let chosen = selectionOffsets()
-      if chosen.isSome: CARET_KEPT = chosen.get[1]
+      if chosen.isSome: (ANCHOR_KEPT, CARET_KEPT) = (chosen.get[0], chosen.get[1])
       # pa nu muvdu le korbi fi lo bartu be le valsi poi ca'o se ciska cu mulno ri to `#1489D7` toi
       if CARET_TYPED >= 0 and (chosen.isNone or chosen.get[0] != CARET_TYPED or
           chosen.get[1] != CARET_TYPED): wordClosed()
@@ -8202,7 +8206,7 @@ proc wiredPage*() =
   #   .i pa prenu poi pu ciska cu nitcu no nu ctuca le pamoi nu samcu'a
   for node in DOCUMENT_PAGE.queryAll(".page"): node.toggled("met", true)
   (KEPT_KEY, KEPT_TEXT) = (held[0].key, held[0].text)
-  (CURRENT.text, CARET_KEPT) = (cstring(""), held[0].caret)
+  (CURRENT.text, ANCHOR_KEPT, CARET_KEPT) = (cstring(""), held[0].caret, held[0].caret)
   changed(held[0].text, held[0].caret, is_shown = true)
   EDITOR.focused
   selected(held[0].caret, held[0].caret)
