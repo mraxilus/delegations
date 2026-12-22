@@ -1,0 +1,492 @@
+## Settle couple into nearest pose that keeps every limit, and is easiest there.
+##
+##   Pose is found by least squares: each limit and each comfort is one miss, squared and weighed.
+##     Each miss knows its slope, so one step moves every point at once toward where all agree.
+##       That is Gauss-Newton step, damped as Levenberg and Marquardt damp it.
+##     Rejected: rigid body engine that rings down to rest, and search that tries each freedom.
+##       `simulation/` does both.
+##   What must hold is weighed `FIRM` against comfort of about one.
+##     Firmer walls bend each step they are crossed by, and solver then creeps along them.
+##       At 100, one moment of two joined hands took half again as many steps, on prototype.
+##     Cost: limit gives way by hair, so `GIVE` says how much, and margins are set over it.
+##   Two marks stand for each joint: margin inside its end, which must hold, and ease before that.
+##   Pose that breaks nothing is `is_standing`, and no other pose leaves this folder.
+##
+##   Hot path: `weigh` runs once for each step.
+##     Constant: 56 spots, 300 pairs passed over by ball, four arms.
+##     Linear: 90 products for each pair that is near.
+##     Then one factoring of 34 by 34, which skips what does not touch.
+##     Allocates nothing.
+
+{.experimental: "strictFuncs".}
+
+import std/[math, options]
+
+import ../simulation/vector
+import ./[ask, figure, limits]
+
+
+type  #  Define limits, equations of one step, what they are gathered in, and what settling gives.
+  Limit* {.pure.} = enum  ## Define what must hold in every pose.
+    Length, Bend, Reach, Roll, Wrist, Elbows, Waist, Gap
+
+  Row = object  ## Define slope of one miss, by points and by first four freedoms.
+    bound: int
+    points: array[6, int]
+    slopes: array[6, Vector]
+    others: array[POINTS, float]
+
+  Equations* = object  ## Define sum of squares about one pose: its slope and its curve.
+    curve: array[SIZE * SIZE, float]  ## Hold lower half alone, row by row.
+    slope: Pose
+    cost: float
+    broken*: float  ## Hold worst miss of what must hold, in units of its give.
+    worst*: Limit  ## Name limit that misses so.
+
+  Desk* = object  ## Define scratch of one solver, so that settling allocates nothing.
+    now*, next: Equations
+    factor: array[SIZE * SIZE, float]
+    weighed*: int  ## Count poses weighed, for whoever measures cost.
+
+  Settled* = object  ## Define what settling gives.
+    pose*: Pose
+    cost*: float  ## Say how uneasy pose is: comfort alone, where it stands.
+    is_standing*: bool  ## Say whether every limit holds.
+
+const  #  Weigh limits and comforts, and bound steps.
+  FIRM = 25.0  ## Weigh length or gap, for each metre missed.
+  FIRM_TURN = 15.0  ## Weigh joint past its margin, for each radian.
+  FIRM_GUIDE = 5.0  ## Weigh grip past its height or its lead, for each metre: wish and no limit.
+  FIRM_PLACE = 3.0  ## Weigh follow off place that score gives, for each metre.
+  GIVE* = 0.003  ## Let length miss by this many metres.
+  GIVE_GAP = 0.008  ## Let gap miss by this many metres; `GAP_SKIN` asks for more than that.
+  GIVE_TURN = degToRad(2.0)  ## Let joint miss its margin by this much.
+  GIVE_ELBOWS = 0.01  ## Let elbows lose this much of their order.
+  DAMPING_FIRST = 1e-4
+  DAMPING_MOST = 1e8  ## Give up once steps are damped to nothing.
+  STEP_MOST = 0.06  ## Move no point further than this in one step, so none jumps through arm.
+  STEPS_MOST* = 60
+  STILL = 1e-4  ## Stop once step moves nothing by more than this.
+  GAIN_LEAST = 2e-3  ## Stop once step gains less than this share of cost.
+  EASE_REACH = degToRad(50.0)  ## Draw upper arm to middle of its reach from this far inside edge.
+  EASE_ROLL = degToRad(35.0)  ## Draw roll inward from this far inside its end.
+  COS_BEND = cos(BEND_UPPER - MARGIN)
+  COS_BEND_EASE = cos(BEND_UPPER - degToRad(35.0))
+  COS_WRIST = cos(WRIST_UPPER - MARGIN)
+  ORDER_ELBOWS = 0.03  ## Keep right elbow this far to right of left one (issue 375).
+  APART_MOST = 1.2
+  CONE_AHEAD = 0.6  ## Keep partner within this slope of straight ahead, so couple never circle.
+  FREE: array[2, array[2, Vector]] = [
+    [(0.05, -0.03, -0.303), (0.07, 0.045, -0.540)],
+    [(0.02, -0.02, -0.285), (-0.02, 0.155, -0.290)],
+  ]
+    ## Carry free arm so: elbow then wrist, out from shoulder, ahead and up.
+    ##   Arm of couple who stand hangs by side, bent some 20 degrees.
+    ##   Arm of couple who dance is bent square, hand ahead: median of captured salsa couple.
+
+
+func add(row: var Row, spot: Spot, slope: Vector) =
+  ## Add slope at one spot to row, through every freedom spot moves with.
+  template addPoint(at: int, share: float) =
+    ## Add share of slope to point that starts there, joining what row holds of it.
+    block joined:
+      for i in 0..<row.bound:
+        if row.points[i] != at: continue
+        row.slopes[i] = row.slopes[i] + slope * share
+        break joined
+      row.points[row.bound] = at
+      row.slopes[row.bound] = slope * share
+      inc row.bound
+
+  if spot.first != NONE: addPoint(spot.first, spot.share_first)
+  if spot.second != NONE: addPoint(spot.second, spot.share_second)
+  row.others[APART] += slope.y * spot.share_place
+  row.others[ASIDE] += slope.x * spot.share_place
+  row.others[spot.dancer.waist] += dot(slope, spot.turning)
+
+
+func note(equations: var Equations, limit: Limit, amount: float) =
+  ## Keep worst miss of what must hold, and which limit it is.
+  if amount <= equations.broken: return
+  equations.broken = amount
+  equations.worst = limit
+
+
+func press(equations: var Equations, row: Row; miss, firm: float) =
+  ## Add one weighed miss to sum of squares.
+  let weight = firm * firm
+  equations.cost += weight * miss * miss
+  for i in 0..<row.bound:
+    let
+      at = row.points[i]
+      slope = row.slopes[i] * weight
+    equations.slope[at] += slope.x * miss
+    equations.slope[at+1] += slope.y * miss
+    equations.slope[at+2] += slope.z * miss
+    for q in 0..<POINTS:
+      let other = row.others[q]
+      if other == 0.0: continue
+      equations.curve[at*SIZE+q] += slope.x * other
+      equations.curve[(at+1)*SIZE+q] += slope.y * other
+      equations.curve[(at+2)*SIZE+q] += slope.z * other
+    for j in 0..i:
+      # Keep to lower half: later point gives row.
+      let
+        is_later = at >= row.points[j]
+        (low, high) = if is_later: (row.points[j], at) else: (at, row.points[j])
+        a = if is_later: slope else: row.slopes[j] * weight
+        b = if is_later: row.slopes[j] else: row.slopes[i]
+      equations.curve[high*SIZE+low] += a.x * b.x
+      equations.curve[high*SIZE+low+1] += a.x * b.y
+      equations.curve[high*SIZE+low+2] += a.x * b.z
+      equations.curve[(high+1)*SIZE+low] += a.y * b.x
+      equations.curve[(high+1)*SIZE+low+1] += a.y * b.y
+      equations.curve[(high+1)*SIZE+low+2] += a.y * b.z
+      equations.curve[(high+2)*SIZE+low] += a.z * b.x
+      equations.curve[(high+2)*SIZE+low+1] += a.z * b.y
+      equations.curve[(high+2)*SIZE+low+2] += a.z * b.z
+  for p in 0..<POINTS:
+    let other = row.others[p]
+    if other == 0.0: continue
+    equations.slope[p] += weight * other * miss
+    for q in 0..p: equations.curve[p*SIZE+q] += weight * other * row.others[q]
+
+
+func pressOne(equations: var Equations, at: int; miss, firm: float) =
+  ## Add one weighed miss that one freedom alone moves.
+  let weight = firm * firm
+  equations.cost += weight * miss * miss
+  equations.slope[at] += weight * miss
+  equations.curve[at*SIZE+at] += weight
+
+
+func weighArm(
+  equations: var Equations;
+  figure: Figure;
+  guide: Guide;
+  arm: Arm;
+  right, fore: Vector;
+) =
+  ## Weigh one arm: its lengths, its joints against their ends, and how it hangs or holds.
+  ##   `right` and `fore` are those of chest it hangs on.
+  template shoulder: untyped = figure.spots[figure.capsules[3*ord(arm)].a]
+    ## Alias shoulder, since `let` of object copies it.
+  template elbow: untyped = figure.spots[figure.capsules[3*ord(arm)].z]
+    ## Alias elbow.
+  template wrist: untyped = figure.spots[figure.capsules[3*ord(arm)+1].z]
+    ## Alias wrist.
+  template tip: untyped = figure.spots[figure.capsules[3*ord(arm)+2].z]
+    ## Alias end of hand.
+
+  func pressLength(equations: var Equations; a, z: Spot; length, firm: float) =
+    ## Press two spots to stand one length apart.
+    let
+      along = z.at - a.at
+      apart = max(norm(along), 1e-9)
+      way = along * (1.0 / apart)
+    var row: Row
+    row.add(z, way)
+    row.add(a, -way)
+    equations.press(row, apart - length, firm)
+    if firm == FIRM: equations.note(Limit.Length, abs(apart - length) / GIVE)
+
+  func pressDirections(
+    equations: var Equations;
+    a, b, c: Spot;
+    by_first, by_second: Vector;
+    lengths: tuple[first, second: float];
+    turn, miss, firm: float
+  ) =
+    ## Press miss whose slope is by unit directions of two links that meet at `b`.
+    var row: Row
+    row.add(b, by_first * (1.0 / lengths.first) - by_second * (1.0 / lengths.second))
+    row.add(a, by_first * (-1.0 / lengths.first))
+    row.add(c, by_second * (1.0 / lengths.second))
+    row.others[arm.dancer.waist] += turn
+    equations.press(row, miss, firm)
+
+  let
+    hand = arm.hand
+    size = figure.stature[arm.dancer]
+    links = (first: UPPER * size, second: FORE * size)
+    upper = (elbow.at - shoulder.at) * (1.0 / links.first)
+    forearm = (wrist.at - elbow.at) * (1.0 / links.second)
+    bend = dot(upper, forearm)
+
+  func toChest(v: Vector): Vector = (dot(v, right) * hand, dot(v, fore), v.z)
+    ## Read direction in chest's terms, left arm in mirror.
+
+  func toRoom(v: Vector): Vector =
+    ## Read direction in chest's terms back into room.
+    right * (v.x * hand) + fore * v.y + (0.0, 0.0, v.z)
+
+  # Hold links to their lengths, and elbow short of its end.
+  equations.pressLength(shoulder, elbow, links.first, FIRM)
+  equations.pressLength(elbow, wrist, links.second, FIRM)
+  for (mark, firm) in [(COS_BEND, FIRM_TURN), (COS_BEND_EASE, 0.6)]:
+    if bend >= mark: continue
+    equations.pressDirections(
+      shoulder, elbow, wrist, forearm - upper * bend, upper - forearm * bend, links, 0.0,
+      bend - mark, firm)
+    if firm == FIRM_TURN: equations.note(Limit.Bend, (mark - bend) / GIVE_TURN)
+
+  # Hold shoulder short of its edge and of its roll, and draw it to middle of both.
+  let
+    upper_unit = upper.unit.get((0.0, 0.0, -1.0)).toChest
+    fore_unit = forearm.unit.get((0.0, 0.0, -1.0)).toChest
+    reading = reach(upper_unit)
+  func byWaist(reading: Reading): float =
+    ## Read how reading changes as chest turns under arm that stays: both directions turn back.
+    hand * (reading.by_upper.x * upper_unit.y - reading.by_upper.y * upper_unit.x +
+            reading.by_fore.x * fore_unit.y - reading.by_fore.y * fore_unit.x)
+  for (mark, firm) in [(MARGIN, FIRM_TURN), (EASE_REACH, 0.5)]:
+    if reading.past + mark <= 0.0: continue
+    equations.pressDirections(
+      shoulder, elbow, wrist, reading.by_upper.toRoom, (0.0, 0.0, 0.0), links, reading.byWaist,
+      reading.past + mark, firm)
+    if firm == FIRM_TURN:
+      equations.note(Limit.Reach, (reading.past + mark) / GIVE_TURN)
+  for (mark, firm) in [(EASE_ROLL, 0.6), (MARGIN, FIRM_TURN)]:
+    let turned = rollPast(upper_unit, fore_unit, mark)
+    if turned.past <= 0.0: break
+    equations.pressDirections(
+      shoulder, elbow, wrist, turned.by_upper.toRoom, turned.by_fore.toRoom, links,
+      turned.byWaist, turned.past, firm)
+    if firm == FIRM_TURN: equations.note(Limit.Roll, turned.past / GIVE_TURN)
+
+  # Let elbow drop, as its own weight has it.
+  equations.pressDirections(
+    shoulder, elbow, wrist, (0.0, 0.0, 1.0), (0.0, 0.0, 0.0), links, 0.0, upper.z + 1.0, 0.12)
+  if figure.hold.link(arm).isNone and figure.contact.rests[arm].isNone:
+    # Carry free arm where dancers keep it.
+    for k in 0..1:
+      let
+        place = FREE[ord(guide.is_dancing)][k] * size
+        want = right * (place.x * hand) + fore * place.y + (0.0, 0.0, place.z)
+        turning = fore * (place.x * hand) - right * place.y
+        miss = (if k == 0: elbow.at else: wrist.at) - shoulder.at - want
+      for axis in 0..2:
+        let way: Vector = (float(axis == 0), float(axis == 1), float(axis == 2))
+        var row: Row
+        row.add((if k == 0: elbow else: wrist), way)
+        row.add(shoulder, -way)
+        row.others[arm.dancer.waist] -= dot(turning, way)
+        equations.press(row, dot(miss, way), 0.8)
+    return
+
+  # Hold hand to where partner's meets it, and wrist near straight.
+  let
+    along = tip.at - wrist.at
+    depth = max(norm(along), 1e-9)
+    palm = along * (1.0 / depth)
+    bend_wrist = dot(forearm, palm)
+  equations.pressLength(wrist, tip, DEPTH * size, 2.0)
+  if depth > DEPTH_MOST * size: equations.pressLength(wrist, tip, DEPTH_MOST * size, FIRM)
+  elif depth < DEPTH_LEAST * size: equations.pressLength(wrist, tip, DEPTH_LEAST * size, FIRM)
+  for axis in 0..2:
+    let way: Vector = (float(axis == 0), float(axis == 1), float(axis == 2))
+    equations.pressDirections(
+      elbow, wrist, tip, -way, way, (first: links.second, second: depth), 0.0,
+      dot(palm - forearm, way), 0.25)
+  if bend_wrist < COS_WRIST:
+    equations.pressDirections(
+      elbow, wrist, tip, palm - forearm * bend_wrist, forearm - palm * bend_wrist,
+      (first: links.second, second: depth), 0.0, bend_wrist - COS_WRIST, 10.0)
+    equations.note(Limit.Wrist, (COS_WRIST - bend_wrist) / GIVE_TURN)
+
+
+func weigh(
+  equations: var Equations,
+  figure: var Figure,
+  guide: Guide,
+  pose, kept: Pose,
+  keeping: float
+) =
+  ## Weigh pose: every limit, every comfort, and how far it is from pose kept to.
+  for value in equations.curve.mitems: value = 0.0
+  for value in equations.slope.mitems: value = 0.0
+  equations.cost = 0.0
+  equations.broken = 0.0
+  figure.place(guide.turned, pose)
+
+  # Weigh each dancer's arms, and keep their elbows in order across their own chest.
+  for who in Dancer:
+    let
+      chest = figure.heading(who) + pose[who.waist]
+      right: Vector = (cos(chest), sin(chest), 0.0)
+      fore: Vector = (-right.y, right.x, 0.0)
+      (left_arm, right_arm) = (arm(who, Side.Left), arm(who, Side.Right))
+      apart = pose.point(right_arm.elbow) - pose.point(left_arm.elbow)
+      order = dot(apart, right) - ORDER_ELBOWS
+    equations.weighArm(figure, guide, left_arm, right, fore)
+    equations.weighArm(figure, guide, right_arm, right, fore)
+    if order < 0.0:
+      var row: Row
+      row.add(figure.spots[figure.capsules[3*ord(right_arm)].z], right)
+      row.add(figure.spots[figure.capsules[3*ord(left_arm)].z], -right)
+      row.others[who.waist] += dot(apart, fore)
+      equations.press(row, order, FIRM_TURN)
+      equations.note(Limit.Elbows, -order / GIVE_ELBOWS)
+
+  # Keep every two parts apart.
+  for i in 0..<figure.bound:
+    template pair: untyped = figure.pairs[i]
+      ## Alias pair, since `let` of object copies it.
+    if pair.is_let or not figure.isNear(pair, pair.gap): continue
+    let
+      (gap, share_a, share_z, away) = figure.between(pair)
+      miss = gap - pair.gap
+    if miss >= 0.0: continue
+    var row: Row
+    row.add(figure.spots[figure.capsules[pair.a].a], away * (1.0 - share_a))
+    row.add(figure.spots[figure.capsules[pair.a].z], away * share_a)
+    row.add(figure.spots[figure.capsules[pair.z].a], away * (share_z - 1.0))
+    row.add(figure.spots[figure.capsules[pair.z].z], away * -share_z)
+    equations.press(row, miss, FIRM)
+    equations.note(Limit.Gap, -miss / GIVE_GAP)
+
+  # Hold grips to their heights, and lead them where guide says.
+  for link in Side:
+    let at = link.grip
+    if figure.hold[link].isNone: continue
+    let
+      height = pose[at+2]
+      under = min(0.0, height - guide.floor[link]) + max(0.0, height - guide.ceiling[link])
+    if under != 0.0:
+      equations.pressOne(at + 2, under, FIRM_GUIDE)
+    if guide.is_led:
+      let
+        is_follow = guide.center == Dancer.Follow
+        ahead = (if is_follow: pose[APART] - pose[at+1] else: pose[at+1]) - guide.front
+      if ahead < 0.0:
+        var row: Row
+        row.points[0] = at
+        row.slopes[0] = (0.0, (if is_follow: -1.0 else: 1.0), 0.0)
+        row.bound = 1
+        if is_follow: row.others[APART] = 1.0
+        equations.press(row, ahead, FIRM_GUIDE)
+    if guide.pull[link] > 0.0:
+      equations.pressOne(at, pose[at] - guide.seat[link].x, guide.pull[link])
+      equations.pressOne(at + 1, pose[at+1] - guide.seat[link].y, guide.pull[link])
+    if guide.pull_up[link] > 0.0:
+      equations.pressOne(at + 2, pose[at+2] - guide.seat[link].z, guide.pull_up[link])
+
+  # Draw together two hands that are about to meet, and hand to where it is about to rest.
+  func pressTogether(equations: var Equations; a, z: Spot; firm: float) =
+    ## Press two spots onto each other, one axis at time.
+    for axis in 0..2:
+      let way: Vector = (float(axis == 0), float(axis == 1), float(axis == 2))
+      var row: Row
+      row.add(a, way)
+      row.add(z, -way)
+      equations.press(row, dot(a.at - z.at, way), firm)
+
+  for link in Side:
+    if guide.meeting[link] == 0.0 or figure.contact.meets[link].isNone: continue
+    let (lead, follow) =
+      (arm(Dancer.Lead, link), arm(Dancer.Follow, figure.contact.meets[link].get))
+    equations.pressTogether(figure.tip(lead), figure.tip(follow), guide.meeting[link])
+  for arm in Arm:
+    if guide.landing[arm] == 0.0 or figure.contact.lands[arm].isNone: continue
+    equations.pressTogether(figure.tip(arm), figure.landing(arm), guide.landing[arm])
+
+  # Stand couple easily: some way apart, partner ahead, and neither waist turned.
+  let (ahead_firm, aside_firm) = if guide.is_placed: (FIRM_PLACE, FIRM_PLACE) else: (0.5, 0.7)
+  equations.pressOne(APART, pose[APART] - guide.apart, ahead_firm)
+  equations.pressOne(ASIDE, pose[ASIDE] - guide.aside, aside_firm)
+  if pose[APART] > APART_MOST: equations.pressOne(APART, pose[APART] - APART_MOST, FIRM_TURN)
+  for sign in [-1.0, 1.0]:
+    let ahead = pose[APART] * CONE_AHEAD + sign * pose[ASIDE]
+    if ahead >= 0.0: continue
+    var row: Row
+    row.others[APART] = CONE_AHEAD
+    row.others[ASIDE] = sign
+    equations.press(row, ahead, FIRM_TURN)
+  for who in Dancer:
+    let
+      turned = pose[who.waist]
+      past = abs(turned) - (WAIST_UPPER - MARGIN)
+    equations.pressOne(who.waist, turned, 0.35)
+    if past > 0.0:
+      equations.pressOne(who.waist, past * sgn(turned).float, FIRM_TURN)
+      equations.note(Limit.Waist, past / GIVE_TURN)
+
+  # Stay near pose kept to.
+  if keeping > 0.0:
+    for i in 0..<SIZE: equations.pressOne(i, pose[i] - kept[i], keeping)
+
+
+func solve(desk: var Desk, step: var Pose, damping: float): bool =
+  ## Find damped step that `desk.now` asks for, or say that its curve gives none.
+  ##   Curve is factored in place, column by column, and row that column does not touch is skipped.
+  ##     Arms touch each other only where they meet, so most are.
+  template factor(i, j: int): untyped = desk.factor[i*SIZE+j]
+    ## Alias entry of factor.
+  for i in 0..<SIZE:
+    for j in 0..i: factor(i, j) = desk.now.curve[i*SIZE+j]
+    factor(i, i) = factor(i, i) * (1.0 + damping) + damping * 1e-3 + 1e-12
+  step = desk.now.slope
+  var column: Pose
+  for j in 0..<SIZE:
+    let square = factor(j, j)
+    if square <= 0.0: return false
+    let scale = 1.0 / sqrt(square)
+    for i in j..<SIZE:
+      factor(i, j) = factor(i, j) * scale
+      column[i] = factor(i, j)
+    for i in j + 1 ..< SIZE:
+      let share = column[i]
+      if share == 0.0: continue
+      for k in j + 1 .. i: factor(i, k) = factor(i, k) - share * column[k]
+    # Carry right side along.
+    step[j] = step[j] * scale
+    for i in j + 1 ..< SIZE: step[i] -= column[i] * step[j]
+  for i in countdown(SIZE - 1, 0):
+    step[i] = step[i] / factor(i, i)
+    for j in 0..<i: step[j] -= factor(i, j) * step[i]
+  true
+
+
+func uneasy*(desk: Desk): float = desk.now.cost + max(0.0, desk.now.broken - 1.0)
+  ## Read how uneasy pose settled last is, and more where it breaks limit.
+
+
+func settle*(
+  desk: var Desk,
+  figure: var Figure,
+  guide: Guide,
+  pose_from, kept: Pose,
+  keeping = 0.0,
+  steps_most: int = STEPS_MOST
+): Settled =
+  ## Move pose to nearest one where every limit holds and nothing eases it further.
+  ##   `keeping` weighs how firmly it stays near `kept`, as one moment of turn stays near last.
+  result.pose = pose_from
+  var damping = DAMPING_FIRST
+  desk.now.weigh(figure, guide, result.pose, kept, keeping)
+  inc desk.weighed
+  for _ in 1..steps_most:
+    var step: Pose
+    if not desk.solve(step, damping):
+      damping = damping * 10.0 + 1e-6
+      continue
+    var furthest = 0.0
+    for value in step: furthest = max(furthest, abs(value))
+    let scale = min(1.0, STEP_MOST / max(furthest, 1e-12))
+    var pose = result.pose
+    for i in 0..<SIZE: pose[i] -= step[i] * scale
+    desk.next.weigh(figure, guide, pose, kept, keeping)
+    inc desk.weighed
+    if desk.next.cost < desk.now.cost:
+      let gain = desk.now.cost - desk.next.cost
+      result.pose = pose
+      swap(desk.now, desk.next)
+      damping = max(1e-9, damping * 0.2)
+      let is_done = furthest < STILL or
+          (gain < GAIN_LEAST * (0.02 + desk.now.cost) and desk.now.broken < 0.6)
+      if scale == 1.0 and is_done: break
+    else:
+      damping = max(damping * 6.0, 1e-6)
+      if damping > DAMPING_MOST: break
+  result.cost = desk.now.cost
+  result.is_standing = desk.now.broken <= 1.0
