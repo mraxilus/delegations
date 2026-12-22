@@ -35,6 +35,11 @@ const  # lo stodi pe le cipra
   KEYS_WALKED = 40  ## le klani be lo batke poi muvdu le korbi pa linji
   FRAMES_AFTER = 40  ## le klani be lo pixra poi pa nu cuxna cu cenba no da ca ke'a
   LINES_LEAST = 12  ## le traji cmalu klani be lo linji poi le cipra cu cpacu ke'a to `IX.3` toi
+  TEXT_REPLACED = "coi la .alis. .i lo melbi zdani cu barda"
+    ## le selci'a poi pa nu punji cu basti ke'a
+  TEXT_PASTED = "mi klama le zarci"  ## le selci'a poi basti
+  WIDTHS_COLUMN = ["420px", ""]  ## lo ni ganra be le se ciska
+  FRAMES_WIDTH = 4  ## le klani be lo pixra poi pa nu cenba le ni ganra cu pilno ke'a
   TOLERANCE_LINE = 6.0  ## le traji ni re lerfu be pa linji cu na dunli le gapru to `px` toi
 
 
@@ -92,7 +97,7 @@ proc placesShown(): seq[PlaceShown] {.importjs: "(function() { var out = [], all
 proc rangesPlain(): seq[Slice[int]] {.importjs: "(function() { return Array.from(" &
   "document.getElementById('editor').querySelectorAll('.unit.off')).map(function(u) { " &
   "var a = u.start || 0; return { a: a, b: a + u.textContent.length }; }); })()".}
-  ## le krasi .e le fanmo be ro pagbu poi no pixra
+  ## le krasi .e le fanmo be ro pagbu poi na se pixra
   ##   .i le ni ganra be ro linji pe ri cu se cuxna ta'i lo drata
 proc caretOffset(): int {.importjs: "(function() { var s = getSelection(); " &
   "if (!s.rangeCount) return -1; var n = s.focusNode, k = s.focusOffset; " &
@@ -146,6 +151,18 @@ proc clicked(node: JsObject) {.importjs: "(function(n) { var r = n.getBoundingCl
   "new PointerEvent(t, { pointerType: 'mouse', bubbles: true, cancelable: true, " &
   "clientX: r.left + 1, clientY: r.top + 1 })); }); })(#)".}
   ## rinka lo nu le pevycpu cu klama pa dacti gi'e samcu'a ri
+proc postsHeld() {.importjs: "(function() { var p = Worker.prototype, f = p.postMessage; " &
+  "var w = []; p.postMessage = function() { w.push([this, arguments]); }; " &
+  "window.postsLet = function() { p.postMessage = f; " &
+  "w.forEach(function(a) { f.apply(a[0], a[1]); }); }; })()".}
+  ## denpa lo nu ro nu cpedu cu klama le gunka
+  ##   .i se ki'u bo le cipra cu jitro le temci be lo nu pa selci'a cu se tcidu to `IX.12` toi
+proc postsLet() {.importjs: "window.postsLet()".}
+  ## curmi lo nu ro nu cpedu poi denpa cu klama le gunka
+proc labelsShown(): cstring {.importjs: "(Array.from(document.getElementById('editor')" &
+  ".querySelectorAll('.host > b')).map(function(n) { return n.parentNode.dataset.b + ' ' + " &
+  "Array.from(n.children).map(function(c) { return c.dataset.c; }).join(''); }).sort().join('; '))".}
+  ## ro cmene be lo linji poi se viska
 proc wordsIn(unit: int): seq[JsObject] {.importjs: "Array.from(document.getElementById(" &
   "'editor').querySelectorAll('.unit[data-u=\"' + # + '\"] .w'))".}
   ## ro valsi pe pa pagbu
@@ -447,6 +464,27 @@ proc runSuite() {.async.} =
           "caret nowhere; got top `" & $caretTop() & "` after `" & $top & "`"
       expectThat isUnitDrawn("#editor .unit"), "paragraph of caret is drawn once its read comes"
   ended "Key in plain paragraph far from view keeps caret on its letter and its line in view"
+
+  # pa nu punji cu basti ro valsi pu lo nu le cnino selci'a cu se tcidu
+  #   .i ro pu valsi cu ponse no lerfu ze'a ti
+  #   .i le papri cu cmene ro linji ji'a va'o lo nu le ni ganra cu cenba ca ti
+  block:
+    let column = DOCUMENT.querySelector(".text")
+    await textWritten(TEXT_REPLACED)
+    selected(0, cstring(TEXT_REPLACED).lengthUnits)
+    postsHeld()
+    editor.inputted("insertFromPaste", TEXT_PASTED)
+    for width in WIDTHS_COLUMN:
+      column.style.maxWidth = cstring(width)
+      for _ in 0..<FRAMES_WIDTH: await nextFrame()
+    expectThat isAsking(), "read of pasted text waits as width changes"
+    postsLet()
+    await settled()
+    let labels = labelsShown()
+    await textWritten(TEXT_PASTED)
+    expectThat labels.len > 0 and labels == labelsShown(), "labels of pasted text come after its " &
+        "read, as whole draw gives them; got `" & $labels & "` for `" & $labelsShown() & "`"
+  ended "Change of width between paste and its read throws no error, and labels come after it"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 
