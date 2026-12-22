@@ -262,9 +262,17 @@ button.count:hover { text-decoration: underline; }
 /* le ctuca */
 .page.met .lesson .start { display: none; }
 .lesson .start { margin: 8px 0 0; font-size: 14px; color: var(--muted); line-height: 1.6; }
-.side .card { position: sticky; top: 56px; display: flex; flex-direction: column; gap: 14px;
+/* le karda cu stali le se viska ca lo nu le papri cu muvdu to `#1561` toi
+   .i ki'u bo `.side` cu clani le se ciska ku'o `#lesson` cu muvdu ne'i ri
+   .i `.side` cu clani ji'a le canlu poi cnita le se ciska
+   .i pa karda poi zmadu le se viska lo ka clani cu se muvdu ne'i vo'a */
+@media (min-width: 761px) { #lesson { position: sticky; top: 56px; } }
+@media (min-width: 1000px) { .side { margin-bottom: -30vh; } }
+.side .card { display: flex; flex-direction: column; gap: 14px;
+  max-height: calc(100vh - 72px); overflow-y: auto; overscroll-behavior: contain;
   background: var(--surface); border: 1px solid var(--edge); border-radius: 12px;
   padding: 20px 22px; box-shadow: 0 6px 24px var(--shadow); }
+.page.structured .side .card { max-height: calc(54vh - 72px); }
 .side .card .handle { display: none; }
 .side .card .top { display: flex; justify-content: space-between; align-items: flex-start;
   gap: 12px; }
@@ -451,8 +459,9 @@ button.count:hover { text-decoration: underline; }
 
 /* le cmalu skami: le ctuca cu cpana le dizlo */
 @media (max-width: 760px) {
-  .side .card { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 20;
-    max-height: 55vh; overflow-y: auto; overscroll-behavior: contain;
+  .side .card, .page.structured .side .card { position: fixed; left: 0; right: 0; bottom: 0;
+    top: auto; z-index: 20;
+    max-height: 55vh;
     border-radius: 16px 16px 0 0; border-bottom: 0; gap: 12px;
     padding: 8px 18px calc(20px + env(safe-area-inset-bottom, 0px));
     box-shadow: 0 -8px 30px rgba(26, 33, 48, .16); }
