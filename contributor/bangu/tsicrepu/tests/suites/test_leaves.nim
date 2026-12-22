@@ -138,6 +138,10 @@ suite "Internal: Leaves":
         check (leaf.letters == leaf.letters.toUpperAscii) == (chance >= STRESS_CLEAR)
       check leaves[^1].stress.isNone
     check [heard(Sound.M)].toLeaves[0].stress.isNone  # No nucleus, so nothing to stress.
+    var loud = heard(Sound.M)
+    loud.stress = some(Percent(100))
+    let closed = [heard(Sound.A), loud].toLeaves[0]
+    check closed.letters == "am" and closed.stress == some(Percent(0))  # Consonant has no stress.
 
 
   test "Weights become whole percents that keep their order":

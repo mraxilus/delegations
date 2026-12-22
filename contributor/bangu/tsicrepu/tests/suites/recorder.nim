@@ -18,7 +18,7 @@ const  #  Fix times and levels of recording.
   SAMPLES_FRAME* = STEPS_FRAME * STEP  ## Count samples of one frame.
   SAMPLES_AHEAD* = 3 * STEP
     ## Count samples before audio of first frame, as model gives it (`PROVENANCE.md`, Hearing).
-  HEIGHT = 0.1  ## Fix height of voice, where highest wave is 1.
+  HEIGHT* = 0.1  ## Fix height of voice, where highest wave is 1.
   HEIGHT_STRESSED = 0.2  ## Fix height of stressed voice, i.e. 6 dB more.
   HEIGHT_NOISE = 0.0001  ## Fix height of noise under voice.
   PITCH = 1_000.0  ## Fix pitch of voice in Hz.
@@ -54,6 +54,16 @@ func record*(recording: var Recording, count: int, height: float, state: var Ran
   for _ in 1..count:
     recording.frames.add Shares(silent: 1)
     for _ in 1..SAMPLES_FRAME: recording.add(height, state)
+
+
+func record*(
+  recording: var Recording; sound: Sound; chance: float; count: int; height: float; state: var Rand
+) =
+  ## Add frames of voice, first of which gives chance to one sound.
+  let first = recording.frames.len
+  recording.record(count, height, state)
+  recording.frames[first] = Shares(silent: 0.05)
+  recording.frames[first].plain[sound] = chance
 
 
 func record*(recording: var Recording, heard: Heard, state: var Rand) =
