@@ -52,7 +52,8 @@ these steps on that branch:
    Compare each rule that you condense with its source, word by word, and keep each condition.
    Commit it after the commit that changes its source.
 3. The core can carry nothing of a change, as of a rule of coordination. Then close the body of the
-   commit that makes the change with the trailer `Port: none`.
+   commit that makes the change, or of a later one, with the trailer `Port: none`. It speaks for
+   each earlier commit of the branch too, so weigh each of them.
 
 ## Status
 
