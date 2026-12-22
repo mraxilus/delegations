@@ -445,11 +445,13 @@ its path from the root, since two projects can share the name of a suite. The sp
 assumed claims is the most valuable property of a provenance file. Without the check, a renamed
 suite leaves a citation that points at nothing.
 
+- A path from the root names a file `test_*.nim` under a folder `tests/`, so a source file never
+  passes for a test.
 - Rejected: a match of the claim against what the test asserts, which no checker can do.
   Rejected: a flag on every backticked span, which would catch a command such as
   ``atlas changed``; the `.nim` ending is the guard.
-- Cost: a list ends at the first word that `WORDS_CITATION` lacks, so a test cited past such a word
-  is unread.
+- Cost: a list ends at a blank line, or at the first word that `WORDS_CITATION` lacks. So a test
+  cited past one is unread, unless a second `Verified by` opens its own list.
 - Cost, the honest limit: a delegate can cite a real test beside a claim that it does not
   make. That gap closes by reading.
 - Verified by `suites/test_provenance.nim`. A citation renamed to an absent file, to a source file,
@@ -4509,7 +4511,7 @@ holds kind `peer`, a name and `handback` true. It is also an attachment `queued_
 - A result with the status `async_launched` is a launch notice, and no report. A result whose
   `agentId` is the `from` of a later hand-back points at it, so the pair is one report. A hand-back
   of another subagent points at no result, and a result with no `agentId` at no hand-back.
-- Verified by the suite of blocks of knower, `test_blocks.nim`, which reads `checkBlocks`. It holds
+- Verified by `curator/knower/tests/suites/test_blocks.nim`, which reads `checkBlocks`. It holds
   each shape and entry that is no report, a pair, and a hand-back of another subagent.
 
 **An `Agent` call whose result has `is_error` and no `agentId` is skipped** (comment 7022770415). So
@@ -4524,7 +4526,7 @@ too.
   result with `is_error`.
 - Choice: `agentId` is read from `toolUseResult`, as for a report, and `is_error` from the item of
   the result, as `true` alone. A text, an empty id or no field names none.
-- Verified by the suite of blocks of knower, `test_blocks.nim`, which reads `checkBlocks`. It holds
+- Verified by `curator/knower/tests/suites/test_blocks.nim`, which reads `checkBlocks`. It holds
   probe Q5 of the critic of D1 c, and each call type against each result. It holds a critic in the
   foreground, and a launch before a rejected call keeps its block.
 
