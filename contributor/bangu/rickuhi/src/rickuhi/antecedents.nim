@@ -14,6 +14,8 @@
 ##   Each sumti is one node of tree, with its quantifier, relative clauses and `vu'o`.
 ##     So `ri` inside relative clause never repeats sumti that clause describes, as 7.10 says.
 ##     Cost: `ri` finds `re le gerku` alone, and never `le gerku` inside it.
+##     Possessor and its clause, as `la .alis. noi melbi` in `le la .alis. noi melbi ku'o gerku`,
+##         have no node of their own in rule 111, so search counts both as one sumti.
 ##   Sumti joined by connective count each, and so does whole (Example 6.59).
 ##   Sumti that begins last wins, and inner one where two begin together (7.6).
 ##     Sumti stand in list in order they begin, outer first, so count runs back over that list.
@@ -68,6 +70,8 @@ const  #  Name rules and words that search reads.
   RULES_SUMTI = ["sumti", "sumti-1", "sumti-2", "sumti-3", "sumti-4", "sumti-5", "sumti-6"]
   RULE_SIMPLE = "sumti-6"  ## Name rule of sumti that no quantifier or relative clause extends.
   RULE_LETTERS = "lerfu-string"  ## Name rule of letter words, which `ri` skips (7.6).
+  RULE_TAIL = "sumti-tail"  ## Name rule that opens with possessor and its relative clause (111).
+  RULE_CLAUSES = "relative-clauses"
   RULE_NUMBER = "number"
   RULE_FREE = "free"
   WORD_RI = "ri"
@@ -152,6 +156,13 @@ func isSubscript(node: Node, terminals: openArray[TerminalNif]): bool =
     terminals[node.children[0].at].isSelmaho(Selmaho.Xi)
 
 
+func isPossessor(node: Node): bool =
+  ## Test whether node opens with possessor that relative clause describes.
+  node.rule == RULE_TAIL and node.children.len > 1 and not node.children[0].is_terminal and
+    node.children[0].rule == RULE_SIMPLE and not node.children[1].is_terminal and
+    node.children[1].rule == RULE_CLAUSES
+
+
 func countBack(node: Node, terminals: openArray[TerminalNif]): Option[int] =
   ## Read how many sumti `ri` counts back, i.e. 1 with no subscript.
   ##   Empty where subscript is no plain number, as letter or `ro`.
@@ -234,27 +245,28 @@ func walk(search: var Search, node: Node, is_core = false) =
     is_letters = is_simple and not node.children[0].is_terminal and
       node.children[0].rule == RULE_LETTERS
     is_skipped = is_letters or (word.isSome and word.get.letters notin WORDS_KEPT)
-    is_counted = is_sumti and not is_core and not is_skipped
+    is_possessor = node.isPossessor
+    is_counted = is_possessor or (is_sumti and not is_core and not is_skipped)
+    closing = (if is_possessor: 1 else: node.children.high)  # Child that completes sumti.
     (first, at) = (search.index, search.candidates.len)
   if is_counted: search.candidates.add Candidate()
 
   # Walk what node holds, with floor of its own from `lu` to right before `li'u`.
   #   So `da'o` after `lu` cancels inside quotation, and `da'o` after `li'u` outside.
   #   Leaf of `su` drops each floor but one, and then none is left to drop here.
+  #   Sumti completes with its last word, so that `ri` after it can repeat it.
   let depth = search.floors.len
-  for child in node.children:
+  for k, child in node.children:
     let name = (if child.is_terminal: search.terminals[child.at].terminal else: "")
     if name == $Selmaho.Lihu: search.floors.setLen min(depth, search.floors.len)
     if name == $Selmaho.Lu: search.floors.add search.candidates.len
-    search.walk(child, is_core = is_extending)
-  search.floors.setLen min(depth, search.floors.len)
-
-  # Complete sumti, so that `ri` after it can repeat it.
-  if is_counted:
+    search.walk(child, is_core = is_extending or (is_possessor and k == 0))
+    if not is_counted or k != closing: continue
     if not is_ri:
-      let (opening, closing) = (search.terminals[first], search.terminals[search.index - 1])
-      referent = some(opening.words[0].start ..< closing.words[^1].finish)
+      let (opener, closer) = (search.terminals[first], search.terminals[search.index - 1])
+      referent = some(opener.words[0].start ..< closer.words[^1].finish)
     search.candidates[at] = Candidate(referent: referent, is_complete: true)
+  search.floors.setLen min(depth, search.floors.len)
 
 
 
