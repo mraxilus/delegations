@@ -5346,6 +5346,8 @@ proc drawn*(model: Model, keep: Option[(int, int, bool)]) =
     DRAWING.watcher.unobserved
   DRAWING = EDITOR.viewed(model, DRAWING)
   model.drawnAround(keep)
+  # le tricu cu jarco le cnino se tcidu ji'a va'o lo nu le korbi na muvdu to `#1561` toi
+  structured()
   # ro pagbu poi denpa cu se pixra ba lo nu le papri cu pixra le se tcidu pe le mintu selci'a
   if IS_JOB_PENDING and JOB_TAKEN == ASKED and model.text == TEXT_ASKED:
     jobShown(JOB_PARAGRAPHS, JOB_WAITING)
@@ -5676,7 +5678,7 @@ proc drawnPending*() =
   let
     (keep, model, top) = (selectionOffsets(), modelPending(), caretTop(EDITOR))
     is_held = IS_JOB_PENDING and TEXT_ASKED == CURRENT.text
-  if not model.redrawnUnits(keep, is_held): drawn(model, keep)
+  if not model.redrawnUnits(keep, is_held): drawn(model, keep) else: structured()
   if IS_JOB_PENDING: jobShown(JOB_PARAGRAPHS, JOB_WAITING)
   caretHeld(top)
 
@@ -5843,7 +5845,6 @@ proc replaced(text: cstring, key: cstring = "", caret = 0) =
   changed(text, caret, is_shown = true)
   SELF.scrollTo(0, 0)
   caretShown()
-  structured()
 
 
 proc wordClosed() =
@@ -5998,7 +5999,7 @@ proc took(model: Model) =
     let
       key = if DRAWING.isNil or CURRENT.is_moved: none(Key) else: DRAWING.clicked
       (keep, top) = (selectionOffsets(), caretTop(EDITOR))
-    if not model.redrawnUnits(keep, true, unitCaret()): drawn(model, keep)
+    if not model.redrawnUnits(keep, true, unitCaret()): drawn(model, keep) else: structured()
     caretHeld(top)
     if key.isSome and not DRAWING.isNil: DRAWING.picked(key.get)
     if IS_NIF_WANTED and model.waiting == 0 and model.nif.lengthUnits > 0:
@@ -6085,6 +6086,7 @@ proc jobShown(added: seq[JsObject], waiting: int) =
     structured()
   elif view.paragraphsShown(units_old, shown, ats, removed, lists_old):
     CURRENT.drawnAround(none((int, int, bool)))
+    structured()
   else: drawn(CURRENT, selectionOffsets())
   caretHeld(top)
   if IS_NIF_WANTED and waiting == 0 and nif.lengthUnits > 0:
@@ -6476,10 +6478,21 @@ proc focusWord(view: View): Option[int] =
   if result.isNone and view.model.words.len > 0: result = some(0)
 
 
+proc wordBarred(view: View, word: int): int =
+  ## le pamoi valsi poi pa linji cu vasru ke'a zi'e poi na lidne `word`
+  ##   .i va'o lo nu no valsi cu go'i kei ri du `word`
+  ##   .i ki'u bo zo ni'o .e zo .i cu pagbu no linji gi'e lidne pa jufra
+  for i in word ..< view.model.words.len:
+    if view.lookups.chains[i].len > 0: return i
+  word
+
+
 proc structured() =
   ## pixra le tricu be le jufra poi vasru le valsi pe `focusWord`
   ##   .i le pluta cu jarco ro linji poi vasru le valsi ku'o ta'i lo porsi poi le barda cu pamoi
   ##   .i le pixra .e le selci'a be fi `NIF` cu se pixra ca lo nu se cuxna po'o
+  ##   .i pa selci'a poi denpa lo nu se tcidu cu ponse no linji
+  ##   .i le tricu cu jarco le pu jufra ze'a ri gi'e na se cuxna to `#1561` toi
   let panel = byId("structure")
   if panel.isNull: return
   panel.hidden = not IS_STRUCTURE
@@ -6488,11 +6501,15 @@ proc structured() =
   let view = DRAWING
   template model: untyped = view.model
   let
-    word = view.focusWord
+    (boxes, trail) = (byId("view-boxes"), byId("trail"))
+    is_waiting = model.is_moved and model.bars.len == 0
+  for host in [boxes, trail]: host.inert = is_waiting
+  if is_waiting: return
+  let
+    found = view.focusWord
+    word = if found.isSome: some(view.wordBarred(found.get)) else: found
     names = model.boxNames(view.lookups)
     roles = model.leafRoles(view.lookups)
-    boxes = byId("view-boxes")
-    trail = byId("trail")
   var path = if word.isSome: view.lookups.chains[word.get] else: @[]
   path.sort(proc(a, b: int): int = cmp(model.bars[b].height, model.bars[a].height))
   if path.len > 0: boxes.replaced view.boxed(path[0], names, roles, path)
