@@ -94,6 +94,13 @@ suite "Internal: Waves":
     expect ValueError: discard [@[0.0]].spellFile(2, 16, RATE).toWave  # Coding with no plain form.
 
 
+  test "Rate that no recorder uses is refused before it costs memory":
+    for rate in [1, 3, 7_999, 192_001, 0xFFFFFFFF]:
+      expect ValueError: discard [tone(1, RATE, 100)].spellFile(1, 16, rate).toWave
+    for rate in [8_000, 192_000]:
+      check [tone(1, RATE, 100)].spellFile(1, 16, rate).toWave.samples.len > 0
+
+
   test "Level follows height of wave, and digital silence has least one":
     for height in [1.0, 0.1, 0.01]:
       let levels = Wave(samples: tone(1_000, RATE, RATE, height).mapIt(float32(it))).levels
