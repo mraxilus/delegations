@@ -38,11 +38,12 @@ The rules are those of section 7.6 of The Complete Lojban Language, and of four 
 - Sumti take their order from where each one begins. So a sumti inside another one is more recent
   than the sumti that holds it.
 - `ri` skips each word of `KOhA` but `ti`, `ta`, `tu` and `ri` itself. It also skips letter words.
+  A sumti that adds to such a word, as `re do`, counts.
 - A later `ri` repeats what the earlier `ri` repeats.
 - A subscript counts further back, so `rixire` repeats the last sumti but one.
 - A `ri` inside a quotation of `lu` finds only the sumti of that quotation.
-- `da'o`, or two `ni'o` in a row, cancel each sumti before them (7.13, 19.3). `su` erases them
-  (19.13).
+- `da'o`, or two `ni'o` in a row, cancel each sumti before them (7.13, 19.3). A `no'i` takes back
+  what `ni'o` cancelled (19.3). `su` erases each sumti before it (19.13).
 
 The answer is what `ri` repeats by those rules, and not what the writer meant. A writer can compare
 the two, and write the sumti in full where they differ.
@@ -51,8 +52,9 @@ the two, and write the sumti in full where they differ.
 
 The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan. This project follows
 version 1.1 of 2016-08-26, as `ricyso'o` does. The suites carry the names of its chapters, and each
-assertion cites its section or example. They hold each example of the book that has a `ri`. One of
-them, Example 19.47, goes against section 7.6, and this project follows the section.
+assertion on CLL cites its section or example. They hold each example of the book that has a `ri`.
+One of them, Example 19.47, goes against section 7.6, and this project follows the section. The
+header of `src/rickuhi/antecedents.nim` lists each point that the book leaves open.
 
 ## Build and test
 
