@@ -823,8 +823,12 @@ to `drive`.
 Verified by a break on purpose, on 2026-12-22, each on a page of its own build. A layer on every
 copy fails the check of the plain page. No layer on the host fails the check of the host, and so
 does a layer over a canvas that keeps its pointer events. A layer that does not pass focus on fails
-each check of focus. **Unverified**: the Architect's phone. Expected, 85%: the two late frames of a
-drag go there.
+each check of focus.
+
+Measured on 2026-12-22, on the Architect's phone, through the panel. The slowest of 2,040 frames
+took 20.3 ms, and the end of a drag fell among them. The page took 3.4 ms of that frame. Two doubts
+remain: the panel shows no version, and a drag outside the view touches no canvas. Expected, 95%:
+the layer ends the late frames of a drag on that phone.
 
 ## Font faces
 
@@ -1364,8 +1368,9 @@ read of the canvas by the runtime of the host, of 10.4 and 13.0 ms. The first ra
 the first move, and the second in a timer 100 ms after the release.
 
 Each frame callback of the page took 0.8 to 2.2 ms, from 100 ms before the release to 125 ms after
-it. No other frame of the drag took more than 20 ms. Expected, 85%: the layer of the host removes
-both reads (Claude host).
+it. No other frame of the drag took more than 20 ms. Expected, 90%: the layer of the host removes
+both reads. With the layer, the slowest frame on that phone took 20.3 ms, less than either frame
+that held a read (Claude host).
 
 Earlier readings through the panel on the same phone, 2026-12-18 to 2026-12-20, read more. Four
 frames after a drag read 33.9, 40.3, 49.7 and 155.6 ms, and the page took 1.1 to 9.9 ms of each. One
@@ -1447,17 +1452,26 @@ page less the engine over seven runs.
 | Page, 7 runs | 22.3 to 31.4% | 0.8 to 2.0% | 4.8 to 8.9% | 1.5 to 3.4% | 355 to 404 |
 | Page less engine | -2.5 to +4.3 | -0.9 to +0.4 | -2.7 to +1.6 | -1.3 to +0.5 | |
 
-**The loop that the suite samples reads the clock once for 256 products.** A read of the CPU clock
-of the process is a system call. With the pinned library, it costs about as much as one product.
-With a read for each product, the share read 44 to 59% in 12 runs on 2026-10-22, against a bound of
-50%. With one read for 256 products, it read 82 to 94% in 12 runs.
+**The loop that the suite samples reads the clock once for 256 products, and takes no sum.** A read
+of the CPU clock of the process is a system call. Measured on 2026-10-22, on the build of that day,
+it cost about as much as one product. With a read for each product, the share then read 44 to 59%
+in 12 runs.
+
+The loop around each product is not PGA's either. With an exterior product alone, PGA held 78 to
+95% of the samples in 35 runs on 2026-12-22, against a bound of 50%. Those runs used the desktop
+debug build of `test_4d`, in one container.
+
+Rejected: a sum after each product, which held PGA at 50 to 77% in 35 runs, close to the bound. A
+sum alone held 33 to 53% in 5 runs. Expected, 70%: the sum is cheap beside the loop around it.
 
 *Checked.* Verified by `suites.nim`: the rule names the owner of names from the built page and of
 desktop paths. It names a stack by its innermost owned frame, and the ring pools 20 s. On Linux, the
-sampler counts a loop of products as PGA's, at 82 to 94% of about 100 samples. Verified by driven
-check: the page from a file says why once, and the served page agrees with the engine on each side.
-Verified on 2026-10-06, at `295bafc`, by `xvfb-run -a binaries/pga_visualiser --hidden --novsync
---timings --frames:300 --demo:5038`: the desktop figures above.
+sampler counts a loop of products as PGA's, at 78 to 95% of about 100 samples. The test passed 100
+runs of 100 on 2026-12-22.
+
+Verified by driven check: the page from a file says why once, and the served page agrees with the
+engine on each side. Verified on 2026-10-06, at `295bafc`, by `xvfb-run -a binaries/pga_visualiser
+--hidden --novsync --timings --frames:300 --demo:5038`: the desktop figures above.
 
 ## Values crossing the boundary
 
@@ -5313,9 +5327,6 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 
 ## Open questions
 
-- Does the layer of the host end the late frames of a drag on the Architect's phone? A trace put
-  each late frame on a read of the canvas by the host, and repository issue 1562 queues the next
-  reading (Claude host).
 - Does a long animation frame name a script of the runtime of the host? Unknown (Diagnostics).
 - What held the 29.0 ms of script in the frame of 55.9 ms? The reads of the host, the pick and the
   end of a construction can each hold it. Expected, 70%: the reads of the host (Diagnostics).
@@ -5328,5 +5339,7 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - Does a vendor driver of the desktop read the core prelude? It defines the keywords `attribute` and
   `varying`, and the names `gl_FragColor` and `gl_FragDepthEXT`, as macros. Only Mesa 25.2.8 read
   it (Shader sources).
+- What lowered the share of the loop with a sum, from 82 to 94% on 2026-10-22 to 50 to 77% now?
+  Unknown. A cheaper product, from Nim 2.4.4 or the cuts of copies, can explain it (PGA share).
 
 [replications]: https://gitlab.com/mraxilus/replications
