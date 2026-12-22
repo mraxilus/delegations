@@ -9,35 +9,39 @@ import ../../../knoller/src/knoller
 import ../../src/[checks, toolchain]
 
 
-const  #  Read calls that build finding from text of module.
-  CALL_FINDING = "finding("  ## Open call that builds finding.
-  MARKS_RULE = ["Check.", "rule", "check.id"]  ## List texts by which call names its rule.
+const  #  Read calls that build finding from tokens of module.
+  WORD_FINDING = "finding"  ## Name routine that builds finding.
   FLOOR_CALLS = 200  ## Count calls at least, so that law over them is no empty one.
 
 
-func callsFinding(source: string): seq[string] =
-  ## Read arguments of each call that builds finding, its whitespace folded to one space.
-  ##   Word before call tells it from declaration, from comment and from `1 finding(s)` of text.
-  var at = source.find(CALL_FINDING)
-  while at >= 0:
-    let
-      head = source[0 ..< at].rsplit('\n', 1)[^1]  # Line of call, up to it.
-      is_call = not head.endsWith("func ") and '#' notin head and
-        not source.continuesWith("s)", at + CALL_FINDING.len) and
-        (head.len == 0 or head[^1] notin Letters)
-    if is_call:
-      var
-        depth = 0
-        is_quoted = false
-      for i in at + CALL_FINDING.high ..< source.len:
-        if source[i] == '"' and source[i-1] != '\\': is_quoted = not is_quoted
-        if is_quoted: continue
-        if source[i] == '(': inc depth
-        elif source[i] == ')': dec depth
-        if depth == 0:
-          result.add source[at + CALL_FINDING.len ..< i].splitWhitespace.join(" ")
-          break
-    at = source.find(CALL_FINDING, at + 1)
+func callsFinding(source: string): seq[seq[string]] =
+  ## Read arguments of each call that builds finding, each as its tokens joined.
+  ##   Tokens tell call from comment, and bracket or comma of code from one inside text.
+  ##   Form `finding path, 0, text` and form `(path, 0, text).finding` are unread; audit holds none.
+  let tokens = source.tokens
+  for i in 1 ..< tokens.high:
+    let is_call = tokens[i].spelling(source) == WORD_FINDING and
+      tokens[i+1].spelling(source) == "(" and tokens[i+1].first == tokens[i].after and
+      tokens[i-1].spelling(source) != "func"
+    if not is_call: continue
+
+    var
+      arguments = @[""]
+      depth = 0
+    for token in tokens[i+2 .. ^1]:
+      if token.kind == KindToken.Close and depth == 0: break
+      if token.kind == KindToken.Open: inc depth
+      elif token.kind == KindToken.Close: dec depth
+      if token.kind == KindToken.Comma and depth == 0: arguments.add ""
+      elif token.kind != KindToken.Comment: arguments[^1].add token.spelling(source)
+    result.add arguments
+
+
+func isRule(argument: string): bool =
+  ## Decide whether argument of call names rule: check, its id, or parameter `rule` by name.
+  let member = argument.split('.', 1)
+  argument == "check.id" or (argument.startsWith("rule=") and argument != "rule=\"\"") or
+    (member.len == 2 and member[0] == "Check" and member[1].allCharsInSet(Letters))
 
 
 
@@ -75,8 +79,32 @@ suite "Checks":
       count = 0
       bare: seq[string]
     for path in walkFiles(folder / "*.nim"):
-      for text in path.readFile.callsFinding:
+      for arguments in path.readFile.callsFinding:
         inc count
-        if not MARKS_RULE.anyIt(it in text): bare.add path.extractFilename & ": " & text
+        if not arguments.anyIt(it.isRule):
+          bare.add path.extractFilename & ": " & arguments.join(", ")
     check bare == @["fixes.nim: path, 0, fix.unsettled"]
     check count >= FLOOR_CALLS
+
+
+  test "word `rule` or `Check` in text, comment or path of call names no rule":
+    # Domain: each place of call where word of rule can stand and name none.
+    for call in [
+      "finding(rule, 0, \"Cited rule is absent (\" & rule & \"); got `Check.Drift`.\")",
+      "finding(path, 0, Check.Drift.id & \" (duty 9)\")", "finding(path, 0, text)  # Check.Drift,",
+      "finding(path, 0, text, help = \"rule=x, Check.Drift,\")",
+      "finding(path, 0, text, rule = \"\")",
+    ]:
+      let read = ("result.add " & call).callsFinding
+      check read.len == 1 and not read[0].anyIt(it.isRule)
+    for call in [
+      "finding(path, 0, Check.Drift, \"a, (b\")", "finding(path, 0, text, rule = Rule.Case.id)",
+      "finding(path, 0, text, is_scope, check.id)",
+    ]:
+      let read = ("result.add " & call).callsFinding
+      check read.len == 1 and read[0].anyIt(it.isRule)
+    for text in [
+      "func finding(path: string)", "echo \"1 finding(s)\"", "result.add finding (a, b)",
+      "discard  # finding(a)", "discard finding", "discard findings(a)",
+    ]:
+      check text.callsFinding.len == 0
