@@ -3078,6 +3078,15 @@ proc widthsMeasured(texts: openArray[cstring]) =
   cell.removed
 
 
+proc lettersWide(): float =
+  ## le sumji be le ni ganra be ro cmalu lerfu .a li 0 va'o lo nu ri na se mapti
+  ##   .i pa sumji poi cenba cu cusku lo nu le tadji be lo lerfu cu cenba
+  for letter in 'a'..'z':
+    let width = LUT_WIDTH_BY_LETTER.widthKept(cstring($letter))
+    if width.isUndefined: return 0.0
+    result += width.to(float)
+
+
 proc lettersFitted(text: cstring, left, limit: float): (seq[cstring], seq[float], bool) =
   ## ro lerfu poi pa cmene pe `text` cu jarco ke'a .e le pritu stuzi be ro ri to `#1457D4 a` toi
   ##   .i le cmene cu cfari bu'u `left` gi'e katna bu'u `limit` to `#1186` toi
@@ -4625,6 +4634,13 @@ proc unobserved(observer: JsObject) {.importjs: "(function(o) { if (o) o.disconn
   ## sisti lo nu jitro
 
 
+proc renamed(view: View) =
+  ## vimcu ro cmene gi'e punji ro cmene poi jibni le se viska
+  view.reset
+  if (view.clicked.isSome or view.always.len > 0) and not view.box.parentNode.hasClass("no-bars"):
+    view.named(view.clicked)
+
+
 proc viewed(host: JsObject, model: Model, kept: View = nil): View =
   ## pixra le se tcidu ne'i `host` gi'e jitro lo nu le prenu cu cuxna
   ##   .i le papri cu pixra ro pagbu poi jibni le se viska po'o to `#1277` toi
@@ -4777,9 +4793,7 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
       let width = int(view.box.rect.width.to(float))
       if width != view.width:
         view.width = width
-        view.reset
-        if (view.clicked.isSome or view.always.len > 0) and not host.hasClass("no-bars"):
-          view.named(view.clicked)))
+        view.renamed))
   view.carded(none(Key))
   if view.always.len > 0 and not host.hasClass("no-bars"): view.named(none(Key))
   view
@@ -8153,6 +8167,17 @@ proc isAsking*(): bool = IS_BUSY or IS_WANTED
   ## jdice lo du'u le papri cu denpa pa se tcidu
 
 
+proc facesTaken() =
+  ## mapti le ni ganra be ro lerfu ba lo nu le papri cu cpacu pa cnino tadji be lo lerfu
+  ##   .i rapypunji ro cmene va'o lo nu le ni ganra be pa lerfu cu cenba to `#1561` toi
+  ##   .i ki'u bo le pamoi pixra cu lidne lo nu le tadji cu klama
+  let old = lettersWide()
+  LUT_WIDTH_BY_LETTER.widthsCleared
+  if old == 0.0 or DRAWING.isNil: return
+  widthsMeasured([])
+  if lettersWide() != old: DRAWING.renamed
+
+
 proc wiredPage*() =
   ## jitro le stuzi be lo nu ciska .e lo batke gi'e pixra le romoi se ciska be le prenu
   ##   .i va'o lo nu le samtci cu ralte no se ciska kei pixra le pamoi mupli to `#1561` toi
@@ -8165,8 +8190,7 @@ proc wiredPage*() =
   wiredFrames()
   measured()
   DOCUMENT_PAGE.fonts.ready.then(proc() = measured())
-  DOCUMENT_PAGE.fonts.listened("loadingdone", Work.Drawing, proc(event: JsObject) =
-    LUT_WIDTH_BY_LETTER.widthsCleared)
+  DOCUMENT_PAGE.fonts.listened("loadingdone", Work.Drawing, proc(event: JsObject) = facesTaken())
   let held = keptAll()
   if held.len == 0:
     drawn(cstring(SAMPLES[0][1]).toModel(true, IS_STRUCTURE), none((int, int, bool)))
