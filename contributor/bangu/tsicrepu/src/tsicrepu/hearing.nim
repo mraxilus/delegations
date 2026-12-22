@@ -35,7 +35,7 @@
 ##     At 70%, it found 42 of 63 stressed syllables of brivla, and took 5 of 62 others for stressed.
 ##     Length told nothing: longest of neighbours was stressed vowel less often than other one.
 ##     Syllable alone between two pauses has no neighbour, so it has no chance.
-##   Each count here is of 17 recordings, on 2026-12-22 (`PROVENANCE.md`, Hearing and Figures).
+##   Each other count here is of 17 recordings, on 2026-12-22 (`PROVENANCE.md`, Hearing and Figures).
 
 {.experimental: "strictFuncs".}
 
@@ -54,13 +54,13 @@ const  #  Fix bounds, chosen on 17 recordings of 2 speakers and 8 of rooms; none
   SILENT_MOST = 0.5  ## Fix chance of silence that no sound reaches.
   STEPS_FRAME* = 2  ## Fix steps of 10 ms that one frame of shares covers.
   STEPS_AHEAD = 3  ## Fix steps before those of first frame, which hears them and 4 after it.
-  QUIET_PAUSE* = 15  ## Fix least steps of quiet that make pause, i.e. 150 ms.
+  QUIET_PAUSE = 15  ## Fix least steps of quiet that make pause, i.e. 150 ms.
   QUIET_SHARE = 0.25  ## Fix height of quiet between noise and voice, both in dB.
   SILENT_PAUSE = 100  ## Fix steps without sound that make pause however loud, i.e. 1 s.
   SOUND_MOST = 100  ## Fix most steps of one sound, i.e. 1 s; what goes on past it says no more.
   VOICE_LEAST = 5.0  ## Fix least dB of voice over noise, both lifted.
   VOICE_SHARE = 0.25  ## Fix height of quietest voice between noise and loud voice, all lifted.
-  REACH_VOICE* = 15  ## Fix steps on each side of sound where voice may stand, i.e. 150 ms.
+  REACH_VOICE = 15  ## Fix steps on each side of sound where voice may stand, i.e. 150 ms.
   REACH_SURE = 50  ## Fix steps from sound with voice to surer one that shows somebody said it.
   DEPTH_LEAST = 12.0  ## Fix least dB from voice down to noise, as when nobody speaks.
   DEPTH_MOST = 60.0  ## Bound dB from voice down to noise, since digital silence has no level.

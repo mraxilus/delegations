@@ -22,9 +22,9 @@ from ./recognisers import STEPS_HEARD
 
 
 const  #  Fix window that recogniser hears, in steps of 10 ms.
-  STEPS_BEFORE* = 416  ## Fix steps before new ones; shorter past made more sounds unclear.
-  STEPS_EACH* = 48  ## Fix new steps of each window; fewer cost more hearings.
-  STEPS_AFTER* = 48  ## Fix steps after new ones; fewer made more sounds unclear.
+  STEPS_BEFORE = 416  ## Fix steps before new ones; shorter past made more sounds unclear.
+  STEPS_EACH = 48  ## Fix new steps of each window; fewer cost more hearings.
+  STEPS_AFTER = 48  ## Fix steps after new ones; fewer made more sounds unclear.
   STEPS_KEPT = 1_000  ## Fix steps whose loudness bounds quiet and voice, i.e. 10 s.
   STEPS_MARGIN = STEPS_HEARD - STEPS_FRAME  ## Fix steps that last frame hears past its own two.
 
