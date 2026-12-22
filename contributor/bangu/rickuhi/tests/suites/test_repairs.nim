@@ -206,6 +206,13 @@ suite "Internal: Repairs of Examples":
         check repaired.isReading
 
 
+  test "Repairs are each change of one word that reads, where word quotes, joins or groups":
+    for text in ["zo klma do", "lo'u mi klma le'u cu broda", "mi cusku zo klma le", "mi klma bu",
+        "klma zei broda", "le zo gerku cu klama", "la djan tu'e klama"]:
+      checkpoint text
+      check text.textsRepaired.sorted == text.textsRepairedSlow.sorted
+
+
   test "Word that quotes goes out alone, and quotation of `lo'u` takes its end":
     check "le gerku cu klama" in "le zo gerku cu klama".textsRepaired
     check "mi cusku lo'u mi klama le'u" in "mi cusku lo'u mi klama".textsRepaired
