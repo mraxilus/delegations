@@ -2484,11 +2484,13 @@ of the library in this tree, which Article XI.3 forbids.
 a person reads the pin in the first, and each build restores it from the second. Verified by
 `test_rga4d.nim` and the other stubs, suite `Internal: Head`.
 
-No command of Atlas moves this pin. The library carries no nimble file, so `atlas install` finds no
-release that fits. It leaves the clone at the head of the repository, and `atlas pin` then locks
-that head, whatever commit the requirement names. Without that install, `atlas pin` locks no commit
-at all. Probes of copies in scratch showed the first on Atlas 0.14.7 and 0.16.3, and the second on
-0.14.7, on 2026-12-22.
+Atlas does not take this pin from the requirement. The library carries no nimble file, so
+`atlas install` finds no release that fits, and leaves a new clone at the head of the repository.
+`atlas pin` then locks the commit that stands in the clone at `dependencies/replications`, or no
+commit where that clone is absent. It also writes that directory into the lock. A build that
+restores from such a lock finds no `pga`, since `nim.cfg` names the directory that the committed
+lock holds, `dependencies/replications.mraxilus.gitlab.com`. Verified by hand in scratch copies on
+Atlas 0.14.7 and 0.16.3, and the failed build on 0.14.7 alone, on 2026-12-22.
 
 **The compiler is pinned by release**, Nim 2.4.0. It is the first release whose lexer holds the
 seven operators that the library spells, which nim-lang/Nim#26074 added. Nim 2.2.14 holds none of
