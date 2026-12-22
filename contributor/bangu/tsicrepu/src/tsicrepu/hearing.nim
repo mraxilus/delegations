@@ -46,6 +46,7 @@ const  #  Fix bounds, each chosen on 17 recordings of 2 speakers; none was tried
   CHANCE_CLEAR* = 0.7  ## Fix least chance of clear sound.
   SILENT_MOST = 0.5  ## Fix chance of silence that no sound reaches.
   STEPS_FRAME* = 2  ## Fix steps of 10 ms that one frame of shares covers.
+  STEPS_AHEAD = 3  ## Fix steps before those of first frame, which hears them and 4 after it.
   QUIET_PAUSE* = 15  ## Fix least steps of quiet that make pause, i.e. 150 ms.
   QUIET_SHARE = 0.25  ## Fix height of quiet between noise and voice, both in dB.
   DEPTH_MOST = 60.0  ## Bound dB from voice down to noise, since digital silence has no level.
@@ -155,19 +156,20 @@ func toJudgeds(frames: openArray[Shares], loudness: Loudness): seq[Judged] =
   const label_foreign = Sound.high.ord + 1  # Label past each sound.
   var (label_prev, stretch) = (-1, Shares())
   for i in 0..frames.len:
+    let (start, finish) = (STEPS_AHEAD + i * STEPS_FRAME, STEPS_AHEAD + (i + 1) * STEPS_FRAME - 1)
     var label = -1
     if i < frames.len and frames[i].silent < SILENT_MOST:
       let foreign = frames[i].foreign[false] + frames[i].foreign[true]
       label = if foreign > frames[i].share(frames[i].best): label_foreign else: frames[i].best.ord
     if label == label_prev and label >= 0:
       stretch.merge(frames[i])
-      result[^1].finish = (i + 1) * STEPS_FRAME - 1
+      result[^1].finish = finish
       continue
 
     # Judge stretch that ended, then open next one.
     if label_prev >= 0: result[^1] = stretch.toJudged(result[^1].start, result[^1].finish)
     if label >= 0:
-      result.add Judged(start: i * STEPS_FRAME, finish: (i + 1) * STEPS_FRAME - 1)
+      result.add Judged(start: start, finish: finish)
       stretch = frames[i]
     label_prev = label
 
