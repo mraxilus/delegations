@@ -6,7 +6,7 @@
 ##   |---------------------------------------------------|--------------------------------------|
 ##   | NIF                                               | Leaf                                 |
 ##   |---------------------------------------------------|--------------------------------------|
-##   | `(slaka 3 6 "KLA" 200 460)`                       | syllable                             |
+##   | `(slaka 3 6 "KLA" 200 460 (basna 88))`            | syllable, chance of its stress       |
 ##   | `(claxu 7 8 "?" 460 620 (Noise 60) (Quiet 40))`   | missing syllable, chances of reasons |
 ##   | `(denpa 8 9 "." 620 900)`                         | pause                                |
 ##   |---------------------------------------------------|--------------------------------------|
@@ -14,7 +14,8 @@
 ##   First three children are bytes and letters, as each word of parser has them.
 ##   Next two are milliseconds of audio, which no word of parser has.
 ##   Tag is one gismu, as parser names node that CLL gives no name.
-##     `slaka` is syllable, `denpa` pauses, and `claxu` lacks something.
+##     `slaka` is syllable, `denpa` pauses, `claxu` lacks something, and `basna` stresses.
+##   Stress stands in either kind of syllable, and is left out where audio does not tell.
 ##   Letters take `h` for `'`, as words of parser do.
 ##   Reasons stand most likely first, and reason with no chance is left out.
 
@@ -23,7 +24,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, sequtils, strformat, strutils]
+import std/[algorithm, options, sequtils, strformat, strutils]
 
 from ricysoho import HEADER
 import ./leaves
@@ -31,12 +32,14 @@ import ./leaves
 export HEADER
 
 
-const LUT_TAG_BY_KIND*: array[KindLeaf, string] = [
-  KindLeaf.Syllable: "slaka",
-  KindLeaf.Missing: "claxu",
-  KindLeaf.Pause: "denpa",
-]
-  ## Name tag of each kind of leaf.
+const  #  Name tags that parser lacks yet.
+  LUT_TAG_BY_KIND*: array[KindLeaf, string] = [
+    KindLeaf.Syllable: "slaka",
+    KindLeaf.Missing: "claxu",
+    KindLeaf.Pause: "denpa",
+  ]
+    ## Name tag of each kind of leaf.
+  TAG_STRESS* = "basna"  ## Name tag of chance of stress.
 
 
 func toNif*(leaf: Leaf): string =
@@ -44,6 +47,7 @@ func toNif*(leaf: Leaf): string =
   let letters = leaf.letters.replace('\'', 'h')
   result = &"({LUT_TAG_BY_KIND[leaf.kind]} {leaf.start} {leaf.finish} \"{letters}\" " &
       &"{leaf.time_start} {leaf.time_finish}"
+  if leaf.stress.isSome: result.add &" ({TAG_STRESS} {leaf.stress.get})"
   if leaf.kind == KindLeaf.Missing:
     let reasons = Reason.toSeq.filterIt(leaf.chances[it] > 0)
     for reason in reasons.sortedByIt(-leaf.chances[it]):

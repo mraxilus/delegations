@@ -26,7 +26,7 @@ Overarching theme: methods of communication.
 README.md  LICENSE.md  CONSTITUTION.md  STYLE.md  EXAMPLES.md  CURATOR.md  COORDINATOR.md
 CONTRIBUTOR.md  GUIDE.md  AGENTS.md  CLAUDE.md  GLOSSARY.md  koch.nim  koch.nim.cfg  koch.nims
 delegations.nimble  .gitignore  .gitattributes  .github/  .claude/  .githooks/
-curator/README.md                        curator projects: audit, probe, any other
+curator/README.md                        curator projects: audit, teacher, any other
 curator/<project>/                       README.md  PROVENANCE.md  GLOSSARY.md  <project>.nimble
                                          src/  tests/  [tools/build.nim  pages/  mockups/
                                          atlas.config  atlas.lock  nim.cfg  package.json]

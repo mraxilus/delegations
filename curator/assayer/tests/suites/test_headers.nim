@@ -110,16 +110,16 @@ suite "Headers":
 
   test "stub shapes of this repository read whole":
     let
-      probe = headed(
+      teacher = headed(
         "action: run",
         "cmd: \"nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file\"",
-        "matrix: \"-d:probe.modulus=4\"",
-      ).header  # `curator/probe/tests/test_modulus_4.nim`
+        "matrix: \"-d:teacher.modulus=4\"",
+      ).header  # `curator/teacher/tests/test_modulus_4.nim`
       browser = headed(
         "action: run",
         "matrix: \"-d:nimUnittestAbortOnError:on -d:visualiser.history_capacity=4\"",
         "targets: \"js\"",
       ).header  # `contributor/ronri/pga_visualiser/tests/test_4d_browser.nim`
-    check probe.refusal == "" and probe.matrix == @["-d:probe.modulus=4"]  # one configuration
-    check probe.command.startsWith("nim c --hints:off")  # command as written
+    check teacher.refusal == "" and teacher.matrix == @["-d:teacher.modulus=4"]  # one configuration
+    check teacher.command.startsWith("nim c --hints:off")  # command as written
     check browser.command == COMMAND_DEFAULT and browser.targets == {Target.JavaScript}

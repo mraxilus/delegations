@@ -6,13 +6,13 @@
 | Author  | Claude |
 | Date    | 2026-12-22 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 61bf04b4e69ecd8f |
+| Rules   | abcb029b4af958c1 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the brief of the Architect on #918. The parser `ricyso'o`
 checks grammar alone, and marks each error of a text in its tree. This project judges the meaning
-that the grammar cannot see. It will also repair the trees that the parser marks. The first part is
-the sumti that each `ri` repeats, and the repair is not started.
+that the grammar cannot see. It also lists the repairs of each sentence that the parser marks. The
+choice between those repairs is not started.
 
 The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan, version 1.1 of
 2016-08-26, from the Logical Language Group. The text read is the page
@@ -121,6 +121,75 @@ script on 2026-12-22, which is not kept.
   #918 says about 28, by another reading. Neither figure is verified, since each one guesses at
   what a writer meant.
 
+## Repairs of one word
+
+**Code finds each smallest repair, and a large language model (LLM) then picks one.** The Architect
+ruled so on #918D1, for the time being, so a later ruling can change it. `repairs.nim` holds the
+first half alone, and keeps the whole list. So a tree that holds several repairs with their chances
+can follow from the same list.
+
+Rejected: a fixed rule that picks. A probe damaged sentences at random, and asked two rules for the
+original. #918 gives the method and the figures.
+
+- The first rule keeps each word. It was right on 60% of the lost words, and on none of the extra or
+  wrong ones.
+- The second rule takes the likeliest change. It was right on 3% of the lost words, on 76% of the
+  extra ones and on 29% of the wrong ones.
+
+**A repair is a change of one word, and the parser reads the text again with each one.** The search
+puts one word of each class at each place, and keeps the change where the sentence then reads. It
+reads the sentence alone, and then beside the sentence before it and the one after it. So the search
+holds no rule of grammar that could disagree with the parser.
+
+- Rejected: a search on the classes of words alone. `zo`, `ba'e`, `bu`, `zei` and an indicator
+  change how the word beside them reads, and a class does not show that. So it listed repairs that
+  leave the text unread, and it had none for `mi cusku zo klma`. It took a median of 23 ms, where
+  this one takes 69 ms.
+- Evidence for one word: each sentence of the corpora where the grammar alone fails has such a
+  repair. Verified by `suites/test_repairs.nim`, over the examples of CLL and the samples of Tatoeba
+  and Wikipedia.
+- Cost: a sentence with two faults has an empty list. In the corpora, 16 of 109 faults have none.
+  Each of those holds two or more words that no stage reads.
+- Cost: a loss that leaves a sentence that reads is no fault, so no repair shows it. Of 905
+  sentences that lost one word, 585 still read, by the evidence on #918.
+- Cost: no repair touches a word that `si`, `sa` or `su` erases, or one of those three. A misspelled
+  word can read so, as `vasi` reads as `va si`, and then the list holds no repair at that word.
+
+**No repair adds `si`, `sa`, `su` or `fa'o`.** Each one takes words out of the text, and so hides an
+error instead of repairing it.
+
+**A quotation of `zoi` that nothing closes has no repair.** `zoi` names the word that closes it, so
+a class says too little there. A quotation of `lo'u` has one, since `le'u` alone closes it.
+
+**The search stops one word past the word where the grammar stops.** The parser reads from left to
+right, and stops at the first word that no reading takes. A change past that word leaves it in its
+place, so the sentence still fails there. `bu` and `zei` join the word before them, and so reach
+back one word. Where some word has no reading, the search tries each place. Verified by
+`suites/test_repairs.nim`, against a search that tries each place.
+
+**The unit of repair is the sentence, as the parser cuts it.** The parser cuts a text at `.i` and at
+`ni'o`, and marks each broken part alone. So the time of a search follows the sentence, and not the
+text. The parser cuts after `tu'e` too. The search undoes that cut, since the `tu'e` can be the
+fault, as in `la djan tu'e klama`.
+
+- An extra `.i` inside a sentence breaks the part before it. So the search also tries the first word
+  of the next sentence, and `le .i gerku cu klama` can lose its `.i`.
+- Cost: the list lacks a change in an earlier sentence, as a quotation that opens there and takes
+  the fault in. It also lacks a change that quotes or stresses the `.i` after the sentence.
+- Some texts read part by part and not as a whole, as `mi klama ni'o`. The search then joins the
+  parts before the stop until they fail together. It gives the first such fault alone, and gives it
+  only where no other sentence has a fault. So a caller asks again after each repair.
+- A text can also read as a whole where a part does not, as
+  `tu'e broda .i le nu broda .i bo broda`. The search then takes the whole.
+
+**A repair names a class of word, and `mend` takes the word from its caller.** The grammar sees the
+class alone, and the choice of the word needs the meaning. Rejected: a default word for each class,
+since nothing in the text supports it. Cost: `mend` does not check the class of the word, so the
+caller reads the result again.
+
+**A sign is one place.** The parser reads `$5` as several words, and most of them hold no byte of
+the text. So a repair takes the sign out whole, or adds a word before it.
+
 ## Tests
 
 **`suites/test_laws.nim` holds the search to a reference that keeps no list.** The reference takes
@@ -140,6 +209,14 @@ pro-sumti of each text into `ri`. Floors make sure that enough `ri` pass.
 **A suite names each example of CLL that holds a `ri`, and fails when the book holds another.**
 Verified by `suites/test_antecedents.nim`.
 
+**`suites/test_repairs.nim` takes the parser as the reference, and reads the text of each repair.**
+Over the corpora, each repair makes the whole text read, where the text has one fault. On damaged
+sentences, the list equals that of a search that tries each class at each place. Its words come from
+the list of cmavo of the parser, and those of the search from the names of the selma'o.
+
+- Cost: no damaged sentence holds `.i` or `ni'o`, since a change in one sentence can repair another
+  one. Examples hold those cases.
+
 ## Toolchain
 
 **The compiler is pinned at `nim == 2.4.4`**, the pin of `curator/audit`. The parser pins 2.4.0
@@ -147,11 +224,22 @@ for its own suites. Its library builds here on 2.4.4, verified by each suite of 
 
 ## Figures
 
-Unmeasured. The search walks the tree once, and the parser that writes the tree does more work for
-each word. That is expected, and no figure stands behind it.
+The search for a `ri` is unmeasured. It walks the tree once, and the parser that writes the tree
+does more work for each word. That is expected, and no figure stands behind it.
+
+The search for repairs takes a median of 69 ms, over the 105 texts of the corpora with one fault.
+The longest takes 2.8 s, and nine of ten take at most 0.5 s. That is the time of the processor for
+`faults` alone, in a release build, and the second of two rounds. The machine was a cloud container
+with a Xeon at 2.1 GHz, on 2026-12-22.
+
+The time grows faster than the sentence. `mi klama`, then `le zarci` repeated, then `le do`, takes
+0.4 s at 14 words, 1.2 s at 24 and 4.0 s at 44. For each change, the parser reads the start of the
+sentence again. So a reader that keeps that start is expected to save most of the time, and nothing
+measured it. The saving matters once live text is repaired.
 
 ## Open questions
 
+- Which LLM picks a repair, and where does it run? A decision of the Architect on #918 will say.
 - Does `ri` keep `ce'u`, `ma`, `zo'e` and `zu'i`? What a ri counts gives the evidence on each side.
 - Does a `ri` after a quotation of `lo'u` repeat the quotation, as 7.6 has it, or the sumti before
   it, as 19.9 has it? The Architect can overturn the choice of 7.6.

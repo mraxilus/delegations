@@ -8,7 +8,7 @@ import ./fixtures
 
 
 const OUTSIDE = @[
-  "README.md", "curator/audit/src/audit.nim", "curator/probe/README.md",
+  "README.md", "curator/audit/src/audit.nim", "curator/teacher/README.md",
   "contributor/ronri/beta/x.nim", "contributor/bangu/other/x.nim",
 ]
   ## List paths outside `contributor/<domain>/alpha/` for every domain.
@@ -36,7 +36,7 @@ suite "Scope":
 
   test "curator project branch confined to its folder":
     let paths = [
-      "curator/audit/src/x.nim", "README.md", "curator/probe/README.md",
+      "curator/audit/src/x.nim", "README.md", "curator/teacher/README.md",
       "contributor/ronri/alpha/x.nim", "curator/audit_2/x.nim",
     ]
     let found = checkScope("curator/audit/work", paths)
@@ -183,7 +183,7 @@ suite "Scope":
     let
       alpha = CONTRIBUTOR & "/ronri/alpha/atlas.lock"
       beta = CONTRIBUTOR & "/ronri/beta/atlas.lock"
-      lock_alpha = lockWith(TEXT_NIMBLE).replace("\"probe.nimble\"", "\"alpha.nimble\"")
+      lock_alpha = lockWith(TEXT_NIMBLE).replace("\"teacher.nimble\"", "\"alpha.nimble\"")
       lock_beta = lock_alpha.replace("\"alpha.nimble\"", "\"beta.nimble\"")
       lock_gamma = lock_alpha.replace("\"alpha.nimble\"", "\"gamma.nimble\"")
     check isLockMoved(alpha, beta, lock_alpha, lock_beta)  # name follows folder

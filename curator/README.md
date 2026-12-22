@@ -1,11 +1,21 @@
 # curator
 
-Curator projects: one folder for each project directly under this one, with any name that matches
-`[a-z][a-z0-9_]*`. Each name also stands in `PROJECTS_CURATOR` of `audit/src/domains.nim`, so that
-`curator/<project>` reads as the rest branch of the project. `audit` is the tooling that checks the
-whole repository. `probe` is the domain-neutral test project that exercises every mechanism the
-audit enforces. Each project carries README.md, PROVENANCE.md, GLOSSARY.md, `<project>.nimble` and
-`tests/`.
+Curator projects: one folder for each project directly under this one. Each name keeps the theme
+below, and matches `[a-z][a-z0-9_]*`. Each name also stands in `PROJECTS_CURATOR` of
+`audit/src/domains.nim`, so that `curator/<project>` reads as the rest branch of the project. Each
+project carries README.md, PROVENANCE.md, GLOSSARY.md, `<project>.nimble` and `tests/`.
+
+The name of a project is a person, named by what the person does: one short noun that ends in `-er`,
+as `crier`. The Architect rules on each name (#1565). `audit` is the one name outside the theme, and
+it becomes `overseer`.
+
+`audit` is the tooling that checks the whole repository.
+
+`teacher` is the domain-neutral worked example of the project shape. It shows every mechanism that
+the audit enforces, and a new project copies it.
+
+`wayfarer` holds the portable charter, for one delegate who works alone in another repository. No
+project imports it.
 
 `knoller` holds the fixers of `koch fix` and the checks of the static pass that read one file
 alone. It holds the compiler that serves each pin too. `audit` imports it by a relative path.
