@@ -4,7 +4,7 @@
 
 import std/[options, sequtils, strutils, unittest]
 from std/unicode import runeLen
-import ../../src/[commits, findings]
+import ../../src/[commits, findings, provenance]
 
 
 
@@ -113,11 +113,42 @@ suite "Article XI":
     check mixed.anyIt(it.rule == "koch.record-commit")
 
 
+  test "change of each source of portable charter takes port, or trailer that says none":
+    # Domain: each source, with port before, in and after its commit, and trailer in each place.
+    let
+      core = "curator/portable_charter/PORTABLE_CHARTER.md"
+      style = "curator/portable_charter/styles/STYLE_NIM.md"
+      port = Commit(subject: "docs(portable_charter): port it", paths: @[core])
+      none_ported = Commit(subject: "docs(curator): say it", body: "Port: none")
+    for source in SOURCES_PORT:
+      let
+        change = Commit(subject: "docs(curator): change it", paths: @["README.md", source])
+        found = checkPorts([change])
+      check found.len == 1 and found[0].rule == "koch.missing-port"  # no port
+      check "`" & source & "`" in found[0].brief and "Port: none" in found[0].brief  # both named
+      check checkPorts([port, change]).len == 0  # port after change, newest first
+      check checkPorts([none_ported, change]).len == 0  # trailer after change
+      check checkPorts([change, port]).len == 1  # change after port needs its own
+      check checkPorts([change, none_ported]).len == 1  # and after trailer
+      check checkPorts([Commit(paths: @[source, style])]).len == 0  # style ports too, in one commit
+      check checkPorts([Commit(
+        body: "Reason.\n\nCo-Authored-By: Name <a@b.c>\nPort: none", paths: @[source]
+      )]).len == 0  # trailer of its own commit, beside others
+    for body in ["Port: none.", "Port: some", "It says Port: none here.", "Port: none\n\nReason."]:
+      check checkPorts([Commit(body: body, paths: @[SOURCES_PORT[0]])]).len == 1  # no such trailer
+    for record in ["PROVENANCE.md", "README.md", "GLOSSARY.md"]:
+      let path = "curator/portable_charter/" & record
+      check checkPorts([Commit(paths: @[path, SOURCES_PORT[0]])]).len == 1  # record ports nothing
+    check checkPorts([Commit(paths: @["CURATOR.md", "COORDINATOR.md"])]).len == 0  # no source
+    check SOURCES_PORT[0 ..< RULES.len] == @RULES  # each rules document is source
+
+
   test "history runs subject, ladder, body and paths over every commit":
     let commits = @[
-      Commit(subject: "feat(curator): add", body: "reason.", paths: @["CURATOR.md"]),
+      Commit(subject: "feat(curator): add", body: "reason.", paths: @["GUIDE.md"]),
       Commit(subject: "docs(curator): record", paths: @["c/PROVENANCE.md", "koch.nim"]),
     ]
     let found = checkHistory("curator/x", commits).mapIt(it.brief)
-    check found.len == 2
+    check found.len == 3
     check found.anyIt("sentence case" in it) and found.anyIt("of its own" in it)
+    check found.anyIt("Port: none" in it)

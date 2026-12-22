@@ -68,7 +68,7 @@ const  #  TODO: Document.
   FILES_ROOT* = [
     FILE_README, "LICENSE.md", "CONSTITUTION.md", "STYLE.md", "EXAMPLES.md", "CURATOR.md",
     "COORDINATOR.md", "CONTRIBUTOR.md", "GUIDE.md", FILE_ENTRY, FILE_CLAUDE, "GLOSSARY.md",
-    "koch.nim", "koch.nim.cfg", ".gitignore", ".gitattributes",
+    "koch.nim", "koch.nim.cfg", "koch.nims", ".gitignore", ".gitattributes",
   ]
     ## List files allowed directly at root.
   DIRECTORY_HOOKS* = ".githooks"

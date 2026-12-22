@@ -42,17 +42,18 @@ the ring run as a matrix over `-d:ring.modulus=4` and `-d:ring.modulus=5`.
 
 The core and its styles distil the root files that `SOURCES_PORT` in
 `curator/audit/src/provenance.nim` lists. They are the documents of the charter (duty 1 of
-`CURATOR.md`), `AGENTS.md` and `GLOSSARY.md`. The `Ported` row of `PROVENANCE.md` names the stamp
-of those files that the core last ported. Where any of them changed since, `nim r koch check` gives
-a finding at that row. Then do these steps, on the branch that changed the file:
+`CURATOR.md`), `AGENTS.md` and `GLOSSARY.md`. A branch that changes one of them ports the change
+here, or says that nothing ports. `koch check` holds it (`curator/audit/PROVENANCE.md`, Commits). Do
+these steps on that branch:
 
 1. Read the diff of each of those files that your branch changes: `git diff origin/main...`,
    followed by `--` and the names of the files.
 2. Port each rule that one delegate alone needs into `PORTABLE_CHARTER.md` or a style file.
    Compare each rule that you condense with its source, word by word, and keep each condition.
-3. Write the stamp that the finding expects into the `Ported` row.
-
-A change that the core does not carry, such as a rule of coordination, needs step 3 alone.
+   Commit it after the commit that changes its source.
+3. The core can carry nothing of a change, as of a rule of coordination. Then close the body of the
+   commit that makes the change, or of a later one, with the trailer `Port: none`. It speaks for
+   each earlier commit of the branch too, so weigh each of them.
 
 ## Status
 
@@ -61,5 +62,4 @@ The core and its styles name no source, no version and no date, so each copy sta
 `git log -- curator/portable_charter/PORTABLE_CHARTER.md curator/portable_charter/styles` lists each
 one. Every ring law of the Nim example is verified by exhaustive enumeration, in both ring sizes.
 The Python and TypeScript examples passed their gates outside this repository (`PROVENANCE.md`,
-Python style and TypeScript style). The `Ported` row names the stamp of the root files that the core
-distils, as they stand. Unreviewed by a human.
+Python style and TypeScript style). Unreviewed by a human.
