@@ -10,9 +10,8 @@ result of its operator into it. With this change, it builds and copies what its 
 no more. On Node, an alias then takes ×0.53 to ×0.90 of the time of pin, by the median of each
 measured alias.
 
-**What it costs.** The macro writes one word of JavaScript, `return`, through `emit`. The library's
-own suites run on C alone, so no test of the library reaches that word. `laws.nim` of this proposal
-does.
+**What it costs.** The macro writes one word of JavaScript, `return`, through `emit`. The suites of
+the library call no alias, so none of them reaches that word. `laws.nim` of this proposal does.
 
 ## Problem
 
@@ -22,7 +21,7 @@ body to `result = nimCopy(result, operator(m))`. The function first builds a mul
 as its result. Then it copies the multivector that the operator built into it. So each call builds
 one more array of coefficients than its operator does, and calls `nimCopy` twice.
 
-pga_visualiser counted the copies on
+pga_visualiser counted the outermost copies on
 [its issue (#1496)](https://github.com/mraxilus/delegations/issues/1496), at pin `681633c`, with
 Nim 2.4.4 and Chromium 153.0.8010.12, on 2026-12-18:
 
@@ -38,7 +37,7 @@ With its grid shown, each frame of the scene of 5 objects calls `add` and `wedge
 The library then copies 5 355 values in each frame, and those two aliases make two thirds of them.
 
 The copy is the smaller part of the cost. A form that drops the copy alone, and keeps the second
-array, stays at ×0.80 to ×1.23 of pin on Node.
+array, stays near the time of pin on Node (Evidence).
 
 ## Idea
 
@@ -51,9 +50,12 @@ array, stays at ×0.80 to ×1.23 of pin on Node.
   pin.
 - **Compile time.** A `const` runs no JavaScript. So the macro keeps the plain assignment there,
   under `when nimvm`.
-- **Guard.** The body must be a call of one operator, or the build fails on both backends. Each
-  operator builds its result. A body such as `m` would return the operand itself, so a write to the
-  result would change the operand.
+- **Conversion.** The macro binds the value under the result type of the alias, then returns it. So
+  a converter that the assignment of pin would call still runs.
+- **Guard.** The body must be a call of one operator and no more, or the build fails on both
+  backends. A body such as `m` would return the operand itself, so a write to the result would
+  change the operand. A statement before the operator would run on C alone. The guard reads the form
+  of the body. That each operator builds its result is a law of `laws.nim`, and no build checks it.
 
 ## Alternatives
 
@@ -76,11 +78,15 @@ instead, for the reasons above.
 - **JavaScript in the library.** The macro holds the one `emit` of the library. The manual of Nim
   keeps `asmNoStackFrame` for functions of assembler statements alone, and this use follows the
   runtime of Nim instead. It works on Nim 2.4.0 and on 2.4.4. A later Nim that changes either mark
-  breaks the aliases on JS, and no suite of the library would show it.
+  breaks the aliases on JS, and no suite of the library would show it. A suite that calls each alias
+  and runs on Node would. The suite of rga4d builds and passes there, at pin and with this change.
+  This proposal adds none, since the library runs its suites on C alone.
 - **A new alias.** Without the pragma, it gives the right value and keeps the cost of pin. Nothing
   in the library reports that. The header of `pga.nim` says when an alias takes it.
-- **Stack traces.** On JS, an alias no longer stands in the trace of a debug build. Its operator
-  does.
+- **Stack traces.** On JS, an alias no longer stands in the trace that Nim prints in a debug build.
+  Its operator does.
+- **Generated docs.** `nim doc --backend:js` shows `asmNoStackFrame` in the signature of each alias.
+  The docs of the C backend, which `nim doc` builds by default, show the pragmas of pin.
 - **Compile time.** A program of four lines took a median of 2.74 s against 2.64 s on JS, and 3.43 s
   against 3.24 s on C. The seven runs of each spread by more than 0.6 s, so they show no clear cost.
 
@@ -108,23 +114,30 @@ None.
 `laws.nim` holds each alias to its operator, on 32 seeded elements. An alias that takes a scalar,
 a basis or a grade reads one element at each such value. The laws are these:
 
-- code binds each alias as a value of a procedure type, which fixes its parameters and its result;
+- code binds each alias as a value of a procedure type, which fixes the types of its parameters and
+  of its result;
+- code passes arguments by the names of the parameters of pin;
 - each coefficient is equal with no tolerance, at runtime and at compile time;
 - no result shares its array with the first operand;
 - on Node, each alias calls `nimCopy` as often as its operator does, and builds as many arrays;
-- the macro refuses a body that is an operand, and one that calls a function by its name.
+- the macro refuses a body that is an operand, that calls a function by its name, or that holds a
+  statement before its operator;
+- `normCenter` still fails with its TODO.
 
 The program holds 43 forms of aliases at rga4d and 51 at cga5d, on both backends. At pin it passes
 on C, and fails on Node.
 
-Eight mutants of the change fail the laws or the build on Node:
+Eleven mutants of the change fail the laws or the build on Node:
 
 - `dualWeight` forwards to `★`;
 - `subtract` swaps its operands;
+- `subtract` swaps the names of its parameters;
 - `reverse` loses the pragma;
 - `reverse` is a template;
 - `negate` returns its operand;
-- the macro leaves out its guard;
+- `normCenter` returns a value;
+- the guard refuses an operand and a call by name alone;
+- the guard lets a statement through;
 - the macro leaves out the branch of compile time;
 - the macro leaves out `asmNoStackFrame`.
 
@@ -148,6 +161,10 @@ each ratio of this change stands below each ratio of the twin in that cell. In t
 and `projectOrthogonal` at rga4d, the two ranges overlap, so there the counts carry the gain. On C,
 single ratios read ×0.85 to ×1.29, and those of the twin ×0.83 to ×1.14. So C shows no gain and no
 loss.
+
+The form that drops the copy alone ran by hand on the same day and host. It returned through `emit`,
+with no `asmNoStackFrame`. Over the first four aliases of the table, it read ×0.80 to ×1.23 of pin
+on Node.
 
 A fourth form calls the operator itself. The medians of the alias read ×0.92 to ×1.03 of that form
 on Node. So an alias costs about what its operator does.
