@@ -3990,7 +3990,8 @@ rule line `---` that opens the work on #844. The work ends where `Summary` start
   them. The check reads each item with bold taken out, since bold changes no word that it reads.
 - Rejected: a fenced block of YAML, which renders as no table and skips the `english` check.
 - Cost: the check reads shape, and never whether a decision says anything or an option is honest.
-- The coordinator sign-off takes a form of its own, and never this shape (Hooks of the coordinator).
+- The coordinator sign-off takes a form of its own, and never this shape (Messages of the
+  coordinator).
 - Verified by `suites/test_hooks.nim`: each rule above that a check holds, the order of the
   parts, and the example sign-off of `GUIDE.md`, read as committed.
 
@@ -4294,6 +4295,46 @@ finding is `koch.coordinator-act`, and it names the rule and its section.
   each kind of message. It also holds each bound of the gap, each form of time, and a wake that a
   person asked for. It holds each kind of trigger, and a fraction of each length.
 
+**`start` and `prompt` give the coordinator what its role reads.** `start` prints the role from
+the branch, the section Read first of `COORDINATOR.md`, and the command that reads its queue. It
+prints no record and no carried list, since the coordinator holds neither. `prompt` prints the time
+of each message, from which 🆕 counts. It names `/groups` for a word of a group, and `/triage all`
+in place of `/triage`, as row 17 rules. Each line goes to the coordinator alone.
+
+- Cost: a wake whose text opens with no tag takes the time too, since the hook cannot tell it from a
+  message of the Architect.
+- Verified by `suites/test_hooks.nim`, for the branch `coordinator`, a detached checkout, and a
+  branch of the grammar.
+
+**A suite drives the dispatch of the coordinator through the hook file and koch built from its
+checkout.** `suites/test_hooks.nim` builds koch from the source of its own checkout, with the
+compiler that built the suite. Then real `sh` runs `.claude/hooks.sh` in a scratch clone, with the
+input of each event on stdin, as Claude Code runs it. A stub compiler copies that koch, so the hook
+file runs it as a koch that it built. So one test builds, then drives what it built (Article IX.6).
+
+- The calls are a write, `git commit`, a subagent, a message with no comment, a merge and a subject
+  in form. Each passes on a branch of the root curator. On `coordinator`, each is refused with its
+  finding, and so is a push. `bash`, `msg` and `pre-push` name `/refresh`. A wake 0 min away is
+  refused on both branches.
+- Rejected: a suite that includes `koch.nim` and calls `runHook`. It skips `main`, the hook file
+  and stdin, which each hook goes through.
+- Rejected: a build of koch kept between runs of the suite. Two runs of the suite at once would
+  share that build. By hand on 2026-12-19, in a cloud container, a warm build took 5.8 s at
+  `89a2f26`. A cold one took 11.7 s at `e31d4bb`.
+- Cost: the build of koch is most of the time of the hook suite. Measured on 2026-12-20 at
+  `106a949`, on a container of 4 cores, with the binary of the suite built before. The test alone
+  ran 13.0 s to 14.6 s in 3 runs. The whole suite of hooks ran 14.7 s and 15.5 s in 2 runs.
+- Cost: no suite reads the matcher of `.claude/settings.json`, so a tool that the matcher does not
+  name reaches no hook, and nothing reports it.
+- Verified by hand through koch built from this branch, 2026-12-20, in a scratch clone at
+  `106a949`. On `coordinator`, `start` printed the role of the coordinator. Git refused a real
+  commit and push with `/refresh`, and `bash` refused a close and a curator post by `gh api`.
+  `bash` passed `git fetch` with `git merge --ff-only origin/main`, which then moved the branch to
+  a new commit of `main`. `stop` refused a sign-off with no read of the queue, and logged its cell
+  `Since (UTC)`. Detached at `main`, `start` printed the role of the root curator.
+
+## Messages of the coordinator
+
 **`stop` reads the coordinator by its branch, and logs each finding of form, as the Architect ruled
 on #1525D17 a.** The coordinator sign-off holds no role line, so its branch names it. There `stop`
 asks for a read of the queue of the label `architect` before the sign-off. A turn of `refresh`
@@ -4348,44 +4389,6 @@ on #1525D15 a.** The coordinator takes each picture from the transcript, where o
 matches a read whose path closes with it. A file whose ending is not in `ENDINGS_PICTURE` is no
 picture, as a file of code. Assumed: `SendUserFile` names its files in `files`, as
 the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.nim`.
-
-**`start` and `prompt` give the coordinator what its role reads.** `start` prints the role from
-the branch, the section Read first of `COORDINATOR.md`, and the command that reads its queue. It
-prints no record and no carried list, since the coordinator holds neither. `prompt` prints the time
-of each message, from which 🆕 counts. It names `/groups` for a word of a group, and `/triage all`
-in place of `/triage`, as row 17 rules. Each line goes to the coordinator alone.
-
-- Cost: a wake whose text opens with no tag takes the time too, since the hook cannot tell it from a
-  message of the Architect.
-- Verified by `suites/test_hooks.nim`, for the branch `coordinator`, a detached checkout, and a
-  branch of the grammar.
-
-**A suite drives the dispatch of the coordinator through the hook file and koch built from its
-checkout.** `suites/test_hooks.nim` builds koch from the source of its own checkout, with the
-compiler that built the suite. Then real `sh` runs `.claude/hooks.sh` in a scratch clone, with the
-input of each event on stdin, as Claude Code runs it. A stub compiler copies that koch, so the hook
-file runs it as a koch that it built. So one test builds, then drives what it built (Article IX.6).
-
-- The calls are a write, `git commit`, a subagent, a message with no comment, a merge and a subject
-  in form. Each passes on a branch of the root curator. On `coordinator`, each is refused with its
-  finding, and so is a push. `bash`, `msg` and `pre-push` name `/refresh`. A wake 0 min away is
-  refused on both branches.
-- Rejected: a suite that includes `koch.nim` and calls `runHook`. It skips `main`, the hook file
-  and stdin, which each hook goes through.
-- Rejected: a build of koch kept between runs of the suite. Two runs of the suite at once would
-  share that build. By hand on 2026-12-19, in a cloud container, a warm build took 5.8 s at
-  `89a2f26`. A cold one took 11.7 s at `e31d4bb`.
-- Cost: the build of koch is most of the time of the hook suite. Measured on 2026-12-20 at
-  `106a949`, on a container of 4 cores, with the binary of the suite built before. The test alone
-  ran 13.0 s to 14.6 s in 3 runs. The whole suite of hooks ran 14.7 s and 15.5 s in 2 runs.
-- Cost: no suite reads the matcher of `.claude/settings.json`, so a tool that the matcher does not
-  name reaches no hook, and nothing reports it.
-- Verified by hand through koch built from this branch, 2026-12-20, in a scratch clone at
-  `106a949`. On `coordinator`, `start` printed the role of the coordinator. Git refused a real
-  commit and push with `/refresh`, and `bash` refused a close and a curator post by `gh api`.
-  `bash` passed `git fetch` with `git merge --ff-only origin/main`, which then moved the branch to
-  a new commit of `main`. `stop` refused a sign-off with no read of the queue, and logged its cell
-  `Since (UTC)`. Detached at `main`, `start` printed the role of the root curator.
 
 ## Transcripts
 
