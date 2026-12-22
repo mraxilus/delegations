@@ -37,6 +37,11 @@ type  #  Define hold with name to report it by, and what is seen in video.
 
   Seen = tuple[time: float, arm: Arm, who: Dancer, look: Look]
 
+  View {.pure.} = enum  ## Define what camera sees of dancer: each is quarter turn left of last.
+    Front, Right, Back, Left
+
+  Faced = tuple[time: float, view: View]  ## Define which way hips are seen to face in picture.
+
   Whirl = tuple[time_from, time_to: float, links: set[Side]]
     ## Define turn of video, and which hands of lead are seen to hold all through it.
 
@@ -61,15 +66,40 @@ const  #  List holds, and count samples with floor of each.
   WEIGHED_MOST = 13_000
     ## Bound poses weighed for each half turn over head: budget, and it pins no fault.
     ##   Most was 11,795 when set, for cross-name chain that lead turns, which takes three searches.
+  FACING_MOST = degToRad(48.0)  ## Let hips stand so far from middle of view they are seen in.
   UNREAD_MOST = 0.35  ## Leave no hand unread for longer than this many seconds.
   WHIRL_LEAST = 3.0 * PI  ## Take dancer who turns so fast, in radians in second, as one in whirl.
   WHIRL_SLACK = 0.1  ## Let whirl start or end so many seconds from where it is listed.
 
 const  #  List what is seen in video, read frame by frame and apart from score.
-  WHIRLS: array[8, Whirl] = [
+  FACEDS: array[Dancer, seq[Faced]] = [
+    @[
+      (4.92, View.Right), (6.2, View.Front), (9.2, View.Right), (10.8, View.Front),
+      (11.9, View.Right), (13.08, View.Back), (13.79, View.Left), (14.3, View.Front),
+      (15.12, View.Left), (15.5, View.Back), (16.25, View.Back), (16.71, View.Left),
+      (17.3, View.Front), (18.2, View.Front), (19.1, View.Front),
+    ],
+    @[
+      (4.9, View.Left), (5.3, View.Front), (5.54, View.Right), (5.79, View.Front),
+      (5.92, View.Left), (6.04, View.Back), (6.17, View.Right), (6.33, View.Front),
+      (6.5, View.Left), (6.67, View.Back), (6.92, View.Right), (8.1, View.Right),
+      (8.42, View.Back), (8.54, View.Left), (8.67, View.Front), (8.79, View.Right),
+      (8.92, View.Back), (9.08, View.Left), (9.25, View.Front), (9.71, View.Left),
+      (10.71, View.Left), (10.83, View.Back), (11.17, View.Right), (11.38, View.Front),
+      (11.6, View.Front), (12.1, View.Left), (12.33, View.Front), (12.83, View.Left),
+      (13.62, View.Front), (13.75, View.Right), (13.88, View.Back), (14.08, View.Left),
+      (14.2, View.Front), (14.75, View.Right), (15.21, View.Front), (15.5, View.Front),
+      (15.9, View.Left), (16.21, View.Front), (16.33, View.Right), (16.46, View.Back),
+      (16.67, View.Left), (16.79, View.Front), (17.1, View.Right), (17.71, View.Front),
+      (17.92, View.Right), (18.04, View.Back), (18.4, View.Left), (18.83, View.Back),
+      (19.17, View.Left), (19.42, View.Front),
+    ],
+  ]
+  WHIRLS: array[9, Whirl] = [
     (5.65, 6.55, {Side.Left, Side.Right}), (6.67, 7.0, {Side.Left}), (8.25, 9.2, {Side.Left}),
     (10.68, 10.9, {Side.Right}), (10.98, 11.32, {Side.Left, Side.Right}),
     (11.4, 11.55, {Side.Left}), (13.5, 14.55, {}), (16.1, 17.0, {Side.Left}),
+    (17.8, 18.1, {}),
   ]
   SEENS: array[15, Seen] = [
     (5.55, Arm.FollowRight, Dancer.Follow, Look.Before),
@@ -77,7 +107,7 @@ const  #  List what is seen in video, read frame by frame and apart from score.
     (6.45, Arm.LeadLeft, Dancer.Lead, Look.Before),
     (7.95, Arm.LeadRight, Dancer.Follow, Look.Behind),
     (8.6, Arm.LeadLeft, Dancer.Follow, Look.Over),
-    (9.2, Arm.LeadRight, Dancer.Follow, Look.Behind),
+    (9.42, Arm.LeadRight, Dancer.Follow, Look.Over),
     (10.7, Arm.LeadLeft, Dancer.Lead, Look.Behind),
     (10.8, Arm.FollowRight, Dancer.Follow, Look.Low),
     (11.1, Arm.LeadLeft, Dancer.Lead, Look.Behind),
@@ -530,6 +560,25 @@ suite "Internal: Dance":
         let speed = abs(here.turned[who] + here.axis - last.turned[who] - last.axis) * score.rate
         checkpoint &"`{who}` whirls at `{time:.2f}`, and `WHIRLS` lists no whirl there"
         check speed < WHIRL_LEAST or is_listed
+
+
+  test "dancers of social dance face as they are seen to, and turn short way to next view":
+    let score = initScoreSocial()
+    for who in Dancer:
+      var turned_last, view_last: float
+      for k, (time, view) in FACEDS[who]:
+        let
+          station = score.stations[int(round((time - TIME_FROM) * score.rate))]
+          facing = station.turned[who] + station.axis + 0.5 * PI + float(ord(who)) * PI
+          seen = 0.5 * PI * float(ord(view))
+        checkpoint &"`{who}` at `{time}` faces `{radToDeg(wrapped(facing)):.0f}`, seen `{view}`"
+        check abs(wrapped(facing - seen)) < FACING_MOST
+
+        # Hold whole turns too: score that turns once too often faces same way in the end.
+        if k > 0:
+          checkpoint &"`{who}` turns `{radToDeg(facing - turned_last):.0f}` until `{time}`"
+          check abs(facing - turned_last - wrapped(seen - view_last)) < 2.0 * FACING_MOST
+        (turned_last, view_last) = (facing, seen)
 
 
   test "hands of social dance are played where they are seen: before, behind, over or low":
