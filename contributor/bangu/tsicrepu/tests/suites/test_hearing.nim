@@ -92,8 +92,14 @@ suite "Chapter 3":
         recording = speech.toRecording
         heards = recording.frames.toHeards(recording.wave)
       check heards[0].is_clear and heards[0].sound == sound  # 3.4
-      if ($sound)[0] in {'a', 'e', 'o'}:
-        check heards.shortened == [$sound, ".", "m", $sound]  # 3.4
+      let letters = $sound
+      if letters[0] in {'a', 'e', 'o'}:
+        check heards.shortened == [letters, ".", "m", letters]  # 3.4
+      elif sound == Sound.Ii: check heards.shortened == ["ii", ".", "m", "i"]  # 3.2: `m` is soft.
+      else:  # After consonant, only name holds these (3.4), and soft consonant sounds alike (3.2).
+        check heards.shortened == [letters, ".", "m", "?", letters[1..1]]
+    check "m j? i".heardsFrom == "mi"  # 3.2
+    check "m w? a".heardsFrom == "m?a"  # 3.4
 
 
   test "Section 3.5":
