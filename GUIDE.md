@@ -681,11 +681,15 @@ names the same item. A row of the sign-off names its item in its own cells, so t
 may stand in its second cell. Write each link inline, because Claude Code shows a reference link
 as raw text where its address stands below it.
 
-**Paraphrase the Architect in a comment, an issue or a pull request, and never quote.** Say in
-your own words what the Architect ruled or asked. Keep the whole meaning: each condition, each
-limit and each exception. A paraphrase that drops a condition changes the ruling, so read it
-against the words before you post. Only a message of the coordinator to a delegate gives the
-exact words, so that the delegate acts on them (`COORDINATOR.md`, After the brief).
+**Paraphrase the Architect outside a chat, and never quote.** That holds in a comment, an issue,
+a pull request, a record and each other file. Say in your own words what the Architect ruled or
+asked. Keep the whole meaning: each condition, each limit and each exception. A paraphrase that
+drops a condition changes the ruling, so read it against the words before you post.
+
+- **A chat may give the exact words.** The coordinator gives them to a delegate, so that the
+  delegate acts on them (`COORDINATOR.md`, After the brief).
+- **The Architect may ask for a quote.** Quote only where the Architect asks for it explicitly,
+  and only in that one place. The next post paraphrases again.
 
 **Cite each article and duty by a short description and its reference**, such as
 `names read head first (V.2)` or `a check that reddens a project (duty 3)`. The Architect does
@@ -784,6 +788,8 @@ or when nothing moves until someone else acts. A pull request that you mark read
 Architect, so that turn signs off as `waiting`, even while other work goes on. Then a row marked
 ⏳ stands for each run and subagent that has not reported. The message that ends that turn, and
 the message of a handover, closes with one block, `## Sign-off`. Nothing follows it.
+
+The coordinator sends no sign-off after a group in full (`COORDINATOR.md`, Give a group in full).
 
 **A sign-off covers all the work since the last message of the Architect.** So the latest
 sign-off replaces each earlier one, and it is enough on its own. A wake, such as the

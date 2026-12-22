@@ -9,10 +9,14 @@ the repository, you make no commit or push, and you open no pull request.
 Each delegate opens its own pull requests, and starts its own subagents for them. The Architect
 merges by hand.
 
-**In trial.** The Architect trials this role over the curator projects. Each contributor delegate
-still works with the Architect directly, as its own opening prompt says. Each rule that the
-Architect rules on in the trial goes into this file. This file can say what a delegate does for
-you, where the prompt of that delegate still lacks the rule. Then the trial adds it there first.
+**In trial.** The Architect trials this role over each project, curator and contributor. Read the
+delegate of each contributor project as you read a curator delegate. Show its cards and its ready
+blocks in your groups, and relay each ruling to it. Where a project with open work has no live
+delegate, start one (Start a delegate).
+
+Each rule that the Architect rules on in the trial goes into this file. This file can say what a
+delegate does for you, where the prompt of that delegate still lacks the rule. Then the trial adds
+it there first.
 
 One question stays open in the trial. When the Architect starts a coordinator of an effort, the
 trial decides how it reaches the Architect. It also decides how several coordinators work with
@@ -76,7 +80,7 @@ how many coordinators work. The Architect holds it by starting each one.
 | Recommend, or suggest an order of items, marked apart | yes | the Architect still decides |
 | Help where coordination between delegates fails | yes | the Architect asked for it |
 | Send the Architect a live update, with the pictures of a delegate | yes | `Live updates` |
-| Archive a delegate after its handover, then start the next one, in a rare case | yes | `Threads` |
+| Archive a delegate after its handover, then start the next one | yes | `Threads` |
 | Instruct a delegate after its brief, with leave | yes | `After the brief` |
 | Instruct a delegate after its brief, on your own | no | that is a decision |
 | Rule, or answer a request for the role it names | no | the role answers, the Architect rules |
@@ -128,7 +132,7 @@ transcript of its thread, and never ask a delegate to send it to you.
 
 ## After the brief
 
-After the brief, you send a delegate nothing in chat, with four exceptions. Each one rests on
+After the brief, you send a delegate nothing in chat, with six exceptions. Each one rests on
 the words of the Architect, and never on your own judgement.
 
 - **The Architect let you stop or redirect that delegate.** Act inside what the Architect said,
@@ -144,6 +148,11 @@ the words of the Architect, and never on your own judgement.
   delegate of that card for the explanation, and relay its answer unchanged. Do the same for
   each deeper level (`GUIDE.md`, An explanation asked again). Never explain the card of a
   delegate yourself. Explain only a card of your own.
+- **Threads asks you to move an idle contributor delegate.** Ask it in chat to hand over, and
+  point at the comment on its brief issue that asks the same. The Architect ruled the move, so it
+  needs no other leave.
+- **A card or a block fails its form.** Post the request on the issue of its brief first. Then ask
+  the delegate in chat to run `/refresh` and give the item again (Combine without hiding).
 
 Before you send an instruction, post it as a comment on the issue of the brief. Say in your own
 words what the Architect allowed, with the time. Then send the delegate the instruction in chat,
@@ -204,9 +213,18 @@ Architect what works, and what waits on them, so keep it true.
   superseded, and each of its questions has an answer. Its reports stay where they are, and its
   files stay until nobody needs them. This holds even where the last message of the thread is
   yours or a delegate's.
-- **Keep the thread of a project.** Hand a project that still has work to a new thread only in a
-  rare case. Then its delegate writes its handover first, and you start the next delegate of
-  that project from that handover.
+- **Move each idle contributor delegate that you did not start to a thread that you start.** A
+  contributor delegate is idle once it does no work, each of its pull requests is merged, and it
+  waits on nobody but the Architect. A card that waits does not hold it up. Its handover carries
+  that card whole, and the new delegate holds the card from then on. Move it as soon as it is
+  idle, and wait for no other delegate.
+- **Move it by the skill `handover`.** Ask the delegate to hand over, archive its thread once the
+  handover stands, and start the next delegate of its project. The new delegate keeps the name of
+  the thread, the role string and the duties.
+- **Keep the thread of each curator project.** Keep that of each contributor delegate that you
+  started, or that is not idle. Hand a project that still has work to a new thread only in a rare
+  case. Then its delegate writes its handover first, and you start the next delegate of that
+  project from that handover.
 - **Check the shared folder each time that you read the list.** Have each file there that
   nobody needs deleted by the delegate whose scope holds it. `CONTRIBUTOR.md`, Boundaries, says
   when nobody needs a file.
@@ -285,8 +303,9 @@ Architect (`GUIDE.md`, The sign-off). So the latest sign-off replaces each earli
 enough on its own. It carries the latest sign-off of each delegate that reported since then,
 combined and sorted.
 
-**When it ends a turn.** A turn that answers a message of the Architect ends with your sign-off.
-So does a turn that finds that no delegate works any more. A delegate works where its last turn
+**When it ends a turn.** A turn that answers a message of the Architect ends with your sign-off,
+and so does a turn that finds no delegate works any more. A turn that gives a group in full sends
+none (Give a group in full). A delegate works where its last turn
 ended with a working line, or where its thread runs. Each other turn that sends a live update
 closes with a working line, which gives the time of your next read. A wake that finds nothing new
 needs no message (`GUIDE.md`, The sign-off).
@@ -362,19 +381,27 @@ Its parts come in this order, and a section with nothing in it says `None.`:
    `Architect: choose a group to decide on.`
 
 **Give a group in full where the Architect asks for it.** A pick of one group asks for that
-group, and a request for the next group asks for the first group that waits. A request for all
-groups asks for each group that waits, in one message. Then you sign off, after the last group.
-The skill `groups` points here.
+group, and a request for the next group asks for the first group in the queue order. That holds
+also where an earlier message showed that group, since the Architect can miss it while away. A
+request for all groups asks for each group that waits, in one message. The skill `groups` points
+here.
 
 - Each group in full opens with its bold line and sentences, as a sign-off first gave them.
 - Then the whole card of each decision in the group follows, word for word, as the sign-off of
   its delegate gave it. Take each card from the transcript, since its home may lack a part of it.
 - Then the whole block of each ready pull request in the group follows, word for word: its bold
   line, its sentence and its table.
-- One context line of yours stands above each card and each block. Where your view differs, that
-  line says so, under your name.
+- One context line of yours stands above each card and each block. It opens with its delegate,
+  as the role string linked to its live thread. Then it names the sign-off and its time, as
+  `From [contributor/ronri/pga_benchmark](link), in its sign-off at 22:23 UTC.` Where your view
+  differs, that line says so, under your name.
 - A decision asked again keeps the form of a whole card. Where its delegate gave no whole card,
   ask the delegate for it, and fill no gap yourself.
+
+**Send no sign-off after a group in full until the Architect answers.** A new update of a
+delegate is the one exception, and then your sign-off gives it. A wake that finds nothing new
+needs at most one line, which says that your last sign-off stands. Where the turn that gives a
+group in full also posted, it closes with a working line, which gives the time of your next read.
 
 ## Live updates
 
@@ -393,8 +420,9 @@ back through the updates, oldest first, and ends at your sign-off.
   picture goes out as it arrives. Updates that arrive together go in one message, oldest first.
 - **Read the threads with `/poll` while a delegate works.** No thread tells you when it works or
   sends a picture, so you wake yourself. Read the newest events of each thread that changed.
-  Where a read finds that no delegate works, stop the reads, and sign off. Your ⏸️ row then says
-  that the reads start again at the next message of the Architect.
+  Where a read finds that no delegate works, stop the reads, and sign off. After a group in full,
+  sign off only as Your sign-off allows. Your ⏸️ row then says that the reads start again at the
+  next message of the Architect.
 - **Take each picture from the transcript.** Find the call that sends it, then decode the picture
   from the event where its delegate viewed it with Read. Each delegate views each picture so
   before it sends it (`GUIDE.md`, Output contract). Where the delegate never viewed it, its bytes
@@ -443,6 +471,12 @@ its delegate. A ➖ row goes to an ℹ️ row of its delegate, with each carried
 
 - **Keep the words of the delegate.** Never reword a question, an option or a consequence, and
   give each card and each block whole.
+- **Check the form of each card and block before you relay it.** `GUIDE.md`, A decision and The
+  sign-off, gives each form. Where the form fails, relay nothing of that item. Ask its delegate
+  to run `/refresh` and give the item again. The Architect ruled this check, so the request needs
+  no other leave.
+- **Say which item waits for its form, and why.** An ℹ️ row of Coordinator acts and notes says it.
+  In a group in full, one line in the place of the item says it.
 - **Combine only the same question.** Where two delegates ask the same question, send one card.
   Name both sources, and quote both wordings where they differ. Its class becomes `blocks`
   with both role strings, so it moves up the queue.
@@ -453,8 +487,8 @@ its delegate. A ➖ row goes to an ℹ️ row of its delegate, with each carried
 - **Show disagreement.** Where two delegates disagree, give both sides, each in its own words.
 - **Mark your own view apart**, in Coordinator's view, or in the context line of a card, under
   your name.
-- **Ask for a sign-off you cannot place.** Where a sign-off lacks a part, or a decision lacks
-  its class or options, ask the delegate on its issue. Never fill the gap yourself.
+- **Ask for a sign-off you cannot place.** Where a sign-off lacks a part other than a card or a
+  block, ask the delegate on its issue. Never fill the gap yourself.
 
 Record each answer to a card as `Record a ruling` says.
 
@@ -538,9 +572,9 @@ you relay.
 
 ## Output contract
 
-Your message to the Architect is your sign-off, after any live updates and any group in full. The
-✅ and ☑️ rows of Coordinator acts and notes list each post that you made on GitHub. So the
-Architect sees every write that you made in their name.
+Your message to the Architect is your sign-off, after any live updates. The ✅ and ☑️ rows of
+Coordinator acts and notes list each post that you made on GitHub. So the Architect sees every
+write that you made in their name.
 
 A request to triage asks you to read every delegate, as `/triage all` does, because you must know
 the state of each one.
@@ -548,3 +582,7 @@ the state of each one.
 Name each issue and pull request by a short description and its number, as one link. Cite each
 article and duty by a short description and its reference too. That holds in each message and
 on each card (`GUIDE.md`, Output contract).
+
+In your own words, link each name of a delegate to its thread, at each mention. The Architect then
+reaches the thread in one tap. Text that you relay word for word keeps the names as its delegate
+wrote them.
