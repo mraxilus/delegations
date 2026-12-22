@@ -1,0 +1,167 @@
+## Read recorded audio as wave, i.e. one channel of samples at one rate.
+##   File is WAV: RIFF file whose `fmt ` chunk gives form of samples, and whose `data` holds them.
+##     Every other format is turned into WAV before it comes here (`PROVENANCE.md`, Waves).
+##   Channels are averaged, and rate becomes `RATE`, since recogniser hears one channel at it.
+##     Cost: channel that holds noise alone spoils voice of other.
+##   Rate changes through sinc under Hann window, one row of weights for each phase.
+##     Rate shares few factors with `RATE` seldom, so table stays small.
+##     Cost: rate such as 22051 takes 16000 rows.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/math
+
+
+type
+  Wave* = object  ## Define one channel of sound at `RATE`, each sample in -1..1.
+    samples*: seq[float32]
+
+  Coding = enum  ## Define form of one sample in file, by number `fmt ` chunk gives it.
+    Integer = 1
+    Floating = 3
+
+  Format = object  ## Define form of samples in file.
+    coding: Coding
+    channels, rate, bytes: int  ## Count channels, samples each second, and bytes of one sample.
+
+const
+  RATE* = 16_000  ## Fix samples each second, as recogniser hears them.
+  STEP* = RATE div 100  ## Fix samples of one step of levels and spectra, i.e. 10 ms.
+  WINDOW* = STEP * 5 div 2  ## Fix samples one step hears, i.e. 25 ms.
+  LIFT* = 0.97'f32  ## Fix share of sample before that each sample loses, which lifts high pitch.
+  CROSSINGS = 16  ## Fix zero crossings of sinc on each side; more give sharper edge of band.
+  LEVEL_LEAST* = -120.0  ## Fix level of digital silence, which has none, in dB.
+  CODE_EXTENSIBLE = 0xFFFE  ## Name coding whose own number stands later in chunk.
+
+
+
+#[ Samples ]#
+
+func readLittle(bytes: string, at, count: int): uint64 =
+  ## Read whole number of `count` bytes, lowest byte first.
+  if at + count > bytes.len:
+    raise newException(ValueError,
+      "WAV should hold `" & $(at + count) & "` bytes; got `" & $bytes.len & "`.")
+  for i in countdown(count - 1, 0): result = result shl 8 or uint64(bytes[at+i].ord)
+
+
+func readFormat(bytes: string, at: int): Format =
+  ## Read form of samples from body of `fmt ` chunk.
+  let
+    code_plain = bytes.readLittle(at, 2).int
+    code = if code_plain == CODE_EXTENSIBLE: bytes.readLittle(at + 24, 2).int else: code_plain
+    bits = bytes.readLittle(at + 14, 2).int
+  if code notin [Integer.ord, Floating.ord] or bits notin [8, 16, 24, 32, 64] or
+      (code == Floating.ord and bits < 32) or (code == Integer.ord and bits > 32):
+    raise newException(ValueError,
+      "WAV should hold plain samples; got coding `" & $code & "` of `" & $bits & "` bits.")
+  result = Format(
+    coding: if code == Integer.ord: Integer else: Floating,
+    channels: bytes.readLittle(at + 2, 2).int,
+    rate: bytes.readLittle(at + 4, 4).int,
+    bytes: bits div 8,
+  )
+  if result.channels == 0 or result.rate == 0:
+    raise newException(ValueError, "WAV should have channel and rate; got `" & $result.channels &
+      "` channels at `" & $result.rate & "`.")
+
+
+func readSample(bytes: string, at: int, format: Format): float =
+  ## Read one sample as number in -1..1.
+  let raw = bytes.readLittle(at, format.bytes)
+  case format.coding
+  of Floating:
+    if format.bytes == 4: cast[float32](raw.uint32).float else: cast[float64](raw)
+  of Integer:
+    let half = 1'i64 shl (8 * format.bytes - 1)
+    if format.bytes == 1: (raw.int64 - half) / half  # Single byte has no sign (8 bits alone).
+    else: (if raw.int64 >= half: raw.int64 - 2 * half else: raw.int64) / half
+
+
+
+#[ Rate ]#
+
+func resample*(samples: openArray[float32], rate: int): seq[float32] =
+  ## Change rate of samples to `RATE`.
+  if rate == RATE: return @samples
+  let
+    common = gcd(rate, RATE)
+    (up, down) = (RATE div common, rate div common)
+    band = min(1.0, up / down)  # Lower rate of two holds band that both can carry.
+    reach = int(ceil(CROSSINGS.float / band))
+
+  # Weigh samples around each place that new sample can take between two old ones.
+  var weights = newSeq[float](up * (2 * reach))
+  for phase in 0..<up:
+    for i in 0..<2*reach:
+      let
+        distance = (i - reach + 1).float - phase / up
+        window = 0.5 + 0.5 * cos(PI * distance / reach.float)
+        x = PI * band * distance
+      if abs(distance) < reach.float:
+        weights[phase*2*reach+i] = band * window * (if x == 0: 1.0 else: sin(x) / x)
+
+  # Sum samples in reach of each new one; samples past either end are silent.
+  result = newSeq[float32]((samples.len * up + down - 1) div down)
+  for i in 0..<result.len:
+    let
+      place = i * down
+      (at, phase) = (place div up, place mod up)
+    var sum = 0.0
+    for j in max(0, reach - 1 - at) ..< min(2 * reach, samples.len - at + reach - 1):
+      sum += samples[at+j-reach+1].float * weights[phase*2*reach+j]
+    result[i] = sum.float32
+
+
+
+#[ File ]#
+
+func toWave*(bytes: string): Wave =
+  ## Convert content of WAV file to wave; raise `ValueError` where it is none.
+  if bytes.len < 12 or bytes[0..3] != "RIFF" or bytes[8..11] != "WAVE":
+    raise newException(ValueError, "File should be WAV, i.e. open with `RIFF` and `WAVE`.")
+  var
+    at = 12
+    format = Format()
+  while at + 8 <= bytes.len:
+    let
+      name = bytes[at..<at+4]
+      body = at + 8
+      size = min(bytes.readLittle(at + 4, 4).int, bytes.len - body)  # Stream gives no true size.
+    if name == "fmt ": format = bytes.readFormat(body)
+    elif name == "data":
+      if format.channels == 0: raise newException(ValueError, "WAV should give `fmt ` first.")
+      let width = format.bytes * format.channels
+      var samples = newSeq[float32](size div width)
+      for i in 0..<samples.len:
+        var sum = 0.0
+        for channel in 0..<format.channels:
+          sum += bytes.readSample(body + i * width + channel * format.bytes, format)
+        samples[i] = float32(sum / format.channels.float)
+      return Wave(samples: samples.resample(format.rate))
+    at = body + size + (size and 1)  # Chunk of odd size carries one byte more.
+  raise newException(ValueError, "WAV should hold `data` chunk.")
+
+
+func lift*(wave: Wave): Wave =
+  ## Lift high pitch, i.e. take from each sample most of one before it.
+  ##   Hum then counts little, as it does to recogniser.
+  result.samples = newSeq[float32](wave.samples.len)
+  for i, sample in wave.samples:
+    result.samples[i] = sample - LIFT * (if i == 0: sample else: wave.samples[i-1])
+
+
+func levels*(wave: Wave): seq[float] =
+  ## Measure loudness of each step in dB, over `WINDOW` around its centre.
+  ##   Loudest wave there is has level of about 0, and digital silence has `LEVEL_LEAST`.
+  result = newSeq[float](wave.samples.len div STEP)
+  for i in 0..<result.len:
+    let
+      centre = i * STEP + STEP div 2
+      span = max(0, centre - WINDOW div 2) ..< min(wave.samples.len, centre + WINDOW div 2)
+    var sum = 0.0
+    for j in span: sum += wave.samples[j].float ^ 2
+    result[i] = max(LEVEL_LEAST, 10 * log10(sum / span.len.float + 1e-12))
