@@ -114,6 +114,13 @@ suite "Internal: Waves":
     check [@[1.5, -2.0]].spellFile(3, 32, RATE).toWave.samples == @[1.5'f32, -2.0'f32]
 
 
+  test "Live samples of 16 bits read as numbers under full height":
+    let bytes = ['\0', '\0', '\0', '\x40', '\xFF', '\x7F', '\0', '\x80', '\xFF', '\xFF', '\x01']
+    # Odd byte is no sample.
+    check bytes.toSamples == [0'f32, 0.5, 32_767 / 32_768, -1, -1 / 32_768]
+    check newSeq[char]().toSamples.len == 0
+
+
   test "Level follows height of wave, and digital silence has least one":
     for height in [1.0, 0.1, 0.01]:
       let levels = Wave(samples: tone(1_000, RATE, RATE, height).mapIt(float32(it))).levels
