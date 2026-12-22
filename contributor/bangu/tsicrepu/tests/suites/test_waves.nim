@@ -101,6 +101,13 @@ suite "Internal: Waves":
       check [tone(1, RATE, 100)].spellFile(1, 16, rate).toWave.samples.len > 0
 
 
+  test "Sample that is no number, or far above full height, is refused":
+    for sample in [NaN, Inf, -Inf, 32_767.0, 1e300]:
+      for bits in [32, 64]:
+        expect ValueError: discard [@[0.0, sample]].spellFile(3, bits, RATE).toWave
+    check [@[1.5, -2.0]].spellFile(3, 32, RATE).toWave.samples == @[1.5'f32, -2.0'f32]
+
+
   test "Level follows height of wave, and digital silence has least one":
     for height in [1.0, 0.1, 0.01]:
       let levels = Wave(samples: tone(1_000, RATE, RATE, height).mapIt(float32(it))).levels
