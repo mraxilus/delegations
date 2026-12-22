@@ -28,7 +28,7 @@ const  # lo stodi pe le cipra
   TEXT_GROWN = "coi la .alis. .i lo melbi zdani poi mi viska ke'a cu barda"
     ## pa ju'agri poi lo linji pe ke'a cu zenba le ni clani be ke'a
   PARAGRAPHS_LONG = 60  ## le klani be lo ju'agri poi le se viska na vasru ro ke'a
-  FRAMES_JUMP = 30  ## le traji cmalu klani be lo pixra poi le cipra cu tcidu ba lo nu klama lo darno
+  FRAMES_JUMP = 30  ## le traji cmalu klani be lo pixra poi le cipra cu tcidu ba lo nu klama
   FRAMES_FACES = 4  ## le klani be lo pixra poi le papri cu punji lo cmene ca ke'a
   HEIGHT_LINE = 48.0  ## le traji ni clani be le linji poi gapru le selci'a to `px` toi
   WIDTH_WIDE = 760.0  ## le ni ganra poi lo zmadu be ri cu na cmalu skami to `px` toi

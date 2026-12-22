@@ -384,9 +384,9 @@ proc runSuite() {.async.} =
   press("/")
   press("Escape")
   await settled()
-  expectThat at_rest > 0 and DOCUMENT.documentElement.scrollTop.to(float) == at_rest,
-      "menu that opens and shuts moves no page; got `" & $DOCUMENT.documentElement.scrollTop.to(float) &
-      "` for `" & $at_rest & "`"
+  let shut = DOCUMENT.documentElement.scrollTop.to(float)
+  expectThat at_rest > 0 and shut == at_rest, "menu that opens and shuts moves no page; got `" &
+      $shut & "` for `" & $at_rest & "`"
   ended "Browser that moves view leaves caret below line above text, and menu moves no page"
 
   # le liste cu xruti le se cuxna ba lo nu ri se ganlo

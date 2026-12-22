@@ -7909,7 +7909,8 @@ proc wiredEditor() =
     let
       name = event.key.to(cstring)
       is_chosen = not DRAWING.isNil and DRAWING.clicked.isSome
-      is_part = event.altKey.to(bool) and not event.shiftKey.to(bool) and (name in [cstring("ArrowUp"), "ArrowDown"] or
+      is_part = event.altKey.to(bool) and not event.shiftKey.to(bool) and
+          (name in [cstring("ArrowUp"), "ArrowDown"] or
           (is_chosen and name in [cstring("ArrowLeft"), "ArrowRight"]))
     if not is_part and not event.metaKey.to(bool) and name in [cstring("ArrowLeft"),
         "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]:
