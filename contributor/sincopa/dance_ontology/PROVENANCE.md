@@ -2869,35 +2869,44 @@ along stops, free or joined. Each stop is a place from the shoulder of the arm. 
 the hand goes round the outside of its own body, so no way leads through the trunk. Verified by the
 law "arm that score takes behind back goes there round outside, held or free".
 
+**A contact has a time, a manner and a place** (`score`). Two joined hands lie palm to palm, or
+hook their fingers. They can be kept against either body (`Seated`), as a hand that a lead holds
+behind his back. A hand laid on the partner slides from place to place (`Rested`), or lies on top of
+a shoulder.
+
+A hand that a stop leads is drawn to its next hold only 0.12 s before that hold (`score.drawn`).
+Any other hand is drawn 0.5 s before. Rejected: 0.5 s for each hand. The hand then never goes where
+the score says, and it stays on the far side of what it must pass.
+
 **A dance is played once, and then bettered where something meets** (`dance.bettered`). Only the
 stretch round it is played again, and both ends of the stretch stay as they stand. So each try can
-only better the dance. The score moves within the slack that it was read with: 10 degrees, 0.08 s,
-and 0.04 m for a stop. Rejected: play the whole dance again. A stretch far off then falls out in
+only better the dance. Rejected: play the whole dance again. A stretch far off then falls out in
 another way, and can meet something there.
 
+The score moves within the slack that it was read with: 10 degrees, 0.03 s, and 0.04 m for a stop.
+No stretch leaves that slack, however often it is played again.
+
 **The measure of this simulation is a real social dance** (`social`). The Architect named the video
-`jiSODAi7g5M` on YouTube. `couple/social.nim` holds the score of 4.25 to 17.5 s of it, as a delegate
-read it by eye off the frames. The law "social dance read off video is played with nothing touching
-and every limit kept" plays it.
+`jiSODAi7g5M` on YouTube. `couple/social.nim` holds the score of 4.25 to 19.65 s of it, as a
+delegate read it by eye off the frames. The law "social dance read off video is played with nothing
+touching and every limit kept" plays it.
 
 Three things are counted at each moment: contact, a limit that gives too much, and an arm faster
 than 13 m/s. The fastest arm of the captured couple goes 12.3 m/s.
 
 | Played on 2026-12-22 | Moments | Contact | Limit | Speed | Time |
 | --- | --- | --- | --- | --- | --- |
-| Video, 12 random errors, once | 9,552 | 10 | 26 | not counted | 44 s |
-| The same, bettered | 9,552 | 0 | 0 | 0 | 24 s more |
-| Seven captured dances, once | 6,342 | 20 | 91 | 22 | 22 s |
-| The same, bettered | 6,342 | 1 | 2 | 0 | 390 s more |
+| Video as read, once | 925 | 3 | 2 | 1 | 4 s |
+| The same, bettered | 925 | 0 | 0 | 0 | 8 s more |
+| Video, 12 random errors, once | 11,100 | 95 | 86 | not counted | 47 s |
+| The same, bettered | 11,100 | 0 | 2 | 0 | 460 s more |
+| Seven captured dances, once | 6,342 | 19 | 77 | 24 | 22 s |
+| The same, bettered | 6,342 | 1 | 12 | 1 | 539 s more |
 
 Each random error has a spread of 3 degrees and 1 cm. The dances are trials 1, 2, 3, 5, 8, 12 and 15
-of the capture below. The one contact left is 1.8 mm deep, in trial 2. Each time is of one core of
-the container, with `-d:danger` and `-O3`.
-
-An arm that a picture hides is the hard part of the reading. The pose reader RTMW3D put an arm
-folded behind the back of the lead 0.21 m before it. So hidden arms are read from where they go in
-and come out. The direction of a spin is read at each second frame, since a missed spin winds a held
-arm round a body.
+of the capture below. Their contacts are read off the distance between two hands, so their times
+have a slack of 0.08 s. The one contact left is 41 mm deep, in trial 2, and it stays open. Each time
+is of one core of the container, with `-d:danger` and `-O3`.
 
 **A still is some thousands of times faster than in `simulation/`, and a turn some hundreds.** Both
 engines answered the same question on one core of the container, on 2026-12-22, with nothing else
@@ -2935,15 +2944,89 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 
 **What it does not hold.**
 
-- A trunk stands upright. Dancers lean and duck, so a hand passes higher over a head here.
-- Nobody measured how near a played dance comes to its video. The two were compared by eye, side by
-  side, each quarter of a second.
+- A trunk stands upright. Dancers lean, duck and dip, so a hand passes higher over a head here.
+  Bends of the trunk are the next part to add.
+- A played hand stands 0.22 m from the hand in the picture, in the median of 446 readings. The pose
+  reader took them, and it swaps arms and people. So a part of that distance is its own.
 - The joined hands of the captured dances stand 17 to 24 cm from where they were captured, in the
   median. The capture itself reads two joined hands 5 to 30 cm apart.
 - The lead who winds the same-name chain by three half turns ends back to back. The arm is then past
   its reach, by 0.1 mm more than the solver gives. The route stops one moment of 144 short.
 - The strength of a grip, balance and footwork are absent.
 - The rulings on which pair of a swan runs straight are not asked of it.
+
+## Reading a dance off video
+
+**A wrong reading can break no law of motion.** A turn held by two hands, and read as held by one,
+plays with nothing touching and every limit kept. So the simulation cannot find that fault. These
+rules find it, and a law of `tests/test_couple.nim` holds each one that a law can hold.
+
+Write five things for each hand, and leave no moment out:
+
+- the frame where it meets something, and the frame where it parts;
+- what it holds or touches;
+- the manner: palm to palm, or fingers hooked;
+- the place, and how it slides;
+- where it goes between two contacts.
+
+### Rules that a law holds
+
+- **Read each hand at each frame, 24 in a second.** A hold can start and end between two quarter
+  seconds. The law "every hand of social dance is read at every moment" fails where a hand goes
+  unread for more than 0.35 s.
+- **List the hands of each whirl apart from the score.** One pair hides behind the other, or behind
+  a head. The law "every whirl of social dance holds hands that are seen to hold through it"
+  compares the score with that list. It also fails where a whirl is on no list.
+- **Read a hidden arm from where it goes in and where it comes out.** Never take it as in front. The
+  pose reader RTMW3D put an arm folded behind the back of the lead 0.21 m before it. The law "hands
+  of social dance are played where they are seen" holds each such place.
+- **Read the facing of the hips, and never of the head.** In a spin the head whips round first, and
+  it led the hips by some 40 degrees. Draw the facing that you read on each frame as a compass, and
+  look at each one. Look also for a small turn between two spins, where a dancer opens and closes.
+- **Count the whole turns, and give each its direction.** A turn read the other way winds a held arm
+  round the wrong side of a body. The law "dancers of social dance turn as they
+  are seen to turn" compares the score with a second list of views. It fails where a turn
+  is missing, is one too many, or goes the other way.
+
+### Rules that reading alone holds
+
+- **Where a played dance blocks at a contact, read those frames again before you change the
+  engine.** In the stretch of `social`, three of four such places were misread. One was a fault of
+  the engine, which `score.drawn` avoids.
+- **Tell whose forearm it is by three marks.** Compare its skin with that of a known arm in the same
+  light. Then find the sleeve, and the bracelet or the watch.
+- **Say what a frame shows, and what you infer.** A hand that no frame shows is named as inferred in
+  the header of `social`.
+- **Read one pair of joined hands against the other.** A follow bends her knees under raised hands,
+  and a trunk here stands upright. So keep the distance between the pairs, and not their height.
+- **Where a dancer ducks or dips, break the contact and keep the turn.** A trunk here cannot bend.
+  So the hand that rests there lets go, and the arm goes over the head. The turn stays whole.
+- **End a stretch where nothing goes on.** A stretch that ends inside a turn loses that turn.
+- **Measure how far apart the couple stand.** By eye, that distance came out 0.1 to 0.3 m short.
+  Take the shoulders and the hips of the pose reader, over the length of the trunk.
+- **Print each contact of the played dance in words, and read that print against the video.** It
+  shows a place that was read and never written down.
+- **Draw a page of a played dance in the colours of the drawings.** Left arms are blue and right
+  arms are orange, deep for the lead and plain for the follow. The bodies stay neutral. The page
+  shows when, how and where each hand holds.
+
+### A correction becomes a check
+
+The Architect corrects a reading by eye, from the page. Then:
+
+1. Find the frames, and read each hand in them again.
+2. Put the mistake into a copy of the score, and run the laws. One of them must fail by name.
+3. Where none fails, add a row to `WHIRLS`, `FACEDS` or `SEENS`, or write a law. Commit it before
+   the fix.
+4. Correct the score.
+5. Look for the same mistake in the rest of the stretch.
+6. Where no law can hold the correction, add its rule to the list above.
+
+### Tools
+
+No repository holds the video, or the tools that cut its frames. They stand on the page "Salsa side
+by side", an artifact of the Architect. Its file `tools/README.txt` says what each tool does. Its
+file `tools/track.json` holds both dancers in each second frame of the 190 s.
 
 ## Pages and build
 
