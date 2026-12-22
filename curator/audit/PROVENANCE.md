@@ -2345,6 +2345,38 @@ the lock. Git gives it as `git rev-list --count <commit>..origin/main -- <folder
   item named lojban_parser. Against `72a00713c`, which moves the parser to
   `contributor/bangu/ricysoho`, the line of lojban_tagger names that move.
 
+## Package of repository
+
+**One nimble file at the root, `delegations.nimble`, gives each project to another repository.**
+Atlas prefers the nimble file that carries the name of the repository, so `atlas use` with the
+plain address selects it. The install hook of that file writes one small module for each project,
+and one for each module below it, into `build/packages`. Atlas writes that folder into the
+`nim.cfg` of the importer. So `import knoller/pins` finds its module, and nobody writes a path.
+
+- The hook reads the folders, so the file lists no project, and the repository commits no copy of
+  code (Articles II.1 and II.9). Git ignores `build/`.
+- Every project of one program comes from one clone at one commit. So a relative import of the
+  checker and an import by name reach the same file, and its types are one.
+- Rejected: a package for each project, through an override of `atlas.config` with `?subdir=`.
+  Atlas 0.16.3 leaves the folder out of the path that it writes (`src/atlas.nim:524`). Of two such
+  requirements it installs the first alone, and reports success.
+- Rejected: two such clones, each with its path by hand. Knoller of one clone reaches crier of the
+  same clone, so its `Notice` is not the `Notice` of the other clone, and the build fails.
+- Rejected: the small modules in the tree. They repeat what the folders say.
+- Rejected: a change of each relative import to an import by name. One clone holds one file for
+  both forms, so the change gives nothing here.
+- Cost: `atlas rep` and `atlas --noexec` run no hook, so `atlas install` follows them.
+- Cost: a project that pins another one here, as assayer pins knoller, builds in its own suite with
+  the pinned commit. An importer builds it with the commit of the clone. The suite below compiles
+  that second build, and runs none of its tests.
+- Cost: `pga_benchmark` and `pga_visualiser` import `pga` from a repository with no nimble file for
+  it. So an importer of either names that path by hand.
+- Verified by `suites/test_package.nim`. It runs the hook over the tree, and checks one program that
+  imports each project. It checks a program where knoller and its importer share a type of crier.
+- Verified by hand with Atlas 0.16.3 and Nim 2.4.4, 2026-12-22, in projects outside this
+  repository. In a copy of the PGA library at `681633c`, `atlas use` and one `nim r` of assayer ran
+  its nine configurations, and all passed.
+
 ## Imports
 
 **One reader reads each module that Nim source names, and the plan and two checks read it.**
