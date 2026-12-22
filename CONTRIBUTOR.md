@@ -20,7 +20,7 @@ merge, never touch `main`, and never write outside your project.
    each section that your work touches, and Open questions (`GUIDE.md`, How to build on a
    project). The record describes the design as it is now, so read it before the code, and
    correct it where the code disagrees.
-6. `curator/probe/` is a complete worked example of the project shape: nimble file, source,
+6. `curator/teacher/` is a complete worked example of the project shape: nimble file, source,
    matrix tests, provenance, glossary. `curator/audit/tests/` is a larger suite.
 
 ## Every delegate begins here
@@ -245,11 +245,11 @@ Before any code:
    test commands, where its pages are published, and the status.
 5. Write `<project>.nimble`: `version`, `author`, `description`, `license`,
    `srcDir = "src"`, and `requires "nim == <pin>"`, which names the compiler you verified on.
-   Copy `curator/probe/probe.nimble`. The audit demands exactly one nimble file, named after
+   Copy `curator/teacher/teacher.nimble`. The audit demands exactly one nimble file, named after
    the folder, with an exact pin (see Toolchain).
 6. Create `src/` and `tests/`, with at least one test, in the testament stub shape of
-   `STYLE.md` §6. `curator/probe/tests/` is a worked example: one stub for each ring size, and
-   each includes one shared suite.
+   `STYLE.md` §6. `curator/teacher/tests/` is a worked example: one stub for each ring size,
+   and each includes one shared suite.
    `nim r koch test contributor/<domain>/<project>` runs your tests alone.
 
 The directories inside your project are yours. Nest `src/`, `app/`, `design/` or anything
