@@ -50,14 +50,16 @@ proc fetchMain*(root: string) =
   ##     Git refuses fetch whose ref moved since it read it, and next try reads it as it stands.
   ##   Any other failure raises at once, as network that is gone.
   ##   Cost: lock that git left behind, as one killed did, takes each try before it raises.
-  ##   Cost: words of git are read, so git that speaks other language gets one try.
-  const tries = 3
+  ##   Cost: words of git are read, so git that words refusal otherwise gets one try.
+  const
+    tries = 3
+    refusals = ["cannot lock ref", "fetching ref"]  # Second is of git 2.51 to 2.53.
   for i in 1..tries:
     try:
       discard fieldsGit(root, ["fetch", "-q", "origin", MAIN])
       return
     except IOError as error:
-      if i == tries or "cannot lock ref" notin error.msg: raise
+      if i == tries or not refusals.anyIt(it in error.msg): raise
 
 
 proc treeWorking*(root: string): string =
