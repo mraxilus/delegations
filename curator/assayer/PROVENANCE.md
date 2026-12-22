@@ -45,7 +45,7 @@ this repository that Atlas makes. From knoller 0.7.0, that clone holds crier bes
   in `curator/audit` holds both, on a fixture of the case.
 - The check `koch.project-import` of `curator/audit` holds it. An import by path of `src/` or of
   `tests/` that reaches a sibling project is a finding. So is a search path of `nim.cfg` that
-  leads into one.
+  leads into one. Cost: no check holds that the nimble file requires knoller alone.
 
 **The requirement names knoller alone, and `atlas.config` names where knoller lives.** Knoller
 sits in the folder `curator/knoller` of this repository. The name override of `atlas.config` maps
