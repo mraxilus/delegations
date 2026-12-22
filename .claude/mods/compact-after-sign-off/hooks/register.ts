@@ -17,7 +17,8 @@ const HEADING_SIGNOFF = '## Sign-off'
 const LABEL_WORKING = '**Working:**'
 
 /** Decide whether message closes work; undefined where it holds neither sign-off nor working line.
- *   Last of them wins, and fence holds quoted example, as stop hook of koch reads both. */
+ *   Last of them wins, where stop hook of koch lets sign-off win, so doubt compacts nothing.
+ *   Fence holds quoted example, as that hook reads it. */
 function closesWork(message: string): boolean | undefined {
   let is_fenced = false
   let is_closed: boolean | undefined
@@ -42,6 +43,7 @@ async function compactFrom($: EngineInterface, tokens_min: number): Promise<void
   }
 }
 
+/** Register hooks that compact session after sign-off, each passing its event on. */
 export const register: Register = (on, options) => {
   // Hold state of last turn of main loop; reload starts it over, so reload compacts nothing.
   let is_closed = false
