@@ -128,9 +128,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   SLICES_WHOLE_MOST = 0
     ## lo traji klani be lo nu pa nu tcidu cu fukpi le selci'a
     ##   .i ro nu fukpi cu se kancu va'o lo nu ke'a klani su'o lo mijyfi'u be le selci'a
+  COUNT_BESIDE = 12  ## le klani be lo fukpi be `TEXT_RELATIVE` poi le korbi na vasru ro ke'a
   WIDTH_PHONE = "390px"  ## le ni ganra be le korbi pe le fonxa to le mumoi pixra toi
   HEIGHT_PHONE = "734px"  ## le ni clani be le korbi pe le fonxa to le mumoi pixra toi
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
+  WIDTH_BESIDE = "1200px"  ## le ni ganra be le korbi poi le karda cu lamji le se ciska ne'i ke'a
   WIDTH_WIDEST = "2400px"
     ## le ni ganra be pa korbi poi banzu lo nu le se ciska cu ganra 100 lerfu po'u `0`
   WIDTHS_NARROWER = ["1800px", "1300px", "800px", "390px"]
@@ -4800,8 +4802,30 @@ proc runSuite() {.async.} =
   frame.style.width = cstring(WIDTH_PHONE)
   await frame.stilled
   expectThat frame.isAboveFramed("plise"), "turn of phone back to narrow scrolls word above sheet"
-  frame.remove()
   ended "On phone, tap and turn of phone each bring chosen word above sheet"
+
+  # le karda cu stali le se viska ca lo nu le papri cu muvdu to `#1561` toi
+  #   .i ki'u bo le karda cu lamji le se ciska poi clani
+  frame.style.width = cstring(WIDTH_BESIDE)
+  frame.drawnFramed(cstring(TEXT_RELATIVE & (" .i " & TEXT_RELATIVE).repeat(COUNT_BESIDE)))
+  await frame.settledFramed
+  let page = frame.contentDocument
+  page.getElementById("editor").keyed("End", "End", false, true)
+  await frame.stilled
+  let words = page.querySelectorAll("#editor .w")
+  discard words[words.length.to(int) - 1].click()
+  await frame.stilled
+  let
+    card = page.querySelector("#lesson .card").getBoundingClientRect()
+    line = page.querySelector(".bar").getBoundingClientRect()
+    text = page.querySelector(".text").getBoundingClientRect()
+  expectThat card.left.to(float) >= text.right.to(float) and text.top.to(float) < 0,
+      "card stands beside text whose top is above view"
+  expectThat card.top.to(float) >= line.bottom.to(float) and
+      card.bottom.to(float) <= frame.clientHeight.to(float), "card of last word of long text " &
+      "stands in view; got `" & $card.top.to(float) & "` to `" & $card.bottom.to(float) & "`"
+  frame.remove()
+  ended "Card beside long text stays in view as page scrolls"
 
   # le papri cu jarco le temci be ro pixra ca lo nu le batke cu kalri ri po'o to `#1489` toi
   let curve = DOCUMENT.getElementById("frames")
