@@ -24,6 +24,7 @@ const  # lo stodi pe le cipra
   TEXTS_WRITTEN = 24  ## le klani be lo selci'a poi le cipra cu ciska ke'a
   TEXTS_LEAST = 20  ## le traji cmalu klani be lo selci'a poi le papri cu ralte ke'a
   SENTENCES_LONG = 40  ## le klani be lo jufra poi le se viska na vasru ro ke'a
+  FRAMES_FACES = 4  ## le klani be lo pixra poi le papri cu punji lo cmene ca ke'a
   HEIGHT_LINE = 48.0  ## le traji ni clani be le linji poi gapru le selci'a to `px` toi
   WIDTH_WIDE = 760.0  ## le ni ganra poi lo zmadu be ri cu na cmalu skami to `px` toi
 
@@ -34,6 +35,12 @@ let
 proc nextFrame(): Future[void] {.importjs:
   "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
   ## dunda pa nupre be le bavla'i nu pixra
+proc facesReady(): Future[void] {.importjs: "document.fonts.ready.then(function() {})".}
+  ## dunda pa nupre be lo nu le papri cu cpacu ro tadji be lo lerfu
+proc fillsPlaced(): cstring {.importjs: "(Array.from(document.querySelectorAll(" &
+  "'.editor .host > .fill'), function(f) { var r = f.getBoundingClientRect(); " &
+  "return Math.round(r.left) + '+' + Math.round(r.width); }).join(' '))".}
+  ## le zunle .e le ni ganra be ro linji poi cmene cu lidne ke'a ta'i `px`
 proc forgotten() {.importjs: "(function() { try { localStorage.clear(); } catch (e) {} })()".}
   ## vimcu ro da poi le papri pu ralte ke'a
 proc focused(node: JsObject) {.importjs: "#.focus()".}
@@ -199,6 +206,16 @@ proc runSuite() {.async.} =
   expectThat current().words.len == 4 and unitsOn() > 0, "worker reads text of writer"
   expectThat DOCUMENT.activeElement == editor and caretOffset() == CARET_FIRST,
       "caret stands where writer left it, and box takes keys; got `" & $caretOffset() & "`"
+
+  # le pamoi pixra cu lidne lo nu le papri cu cpacu le tadji be lo lerfu pe lo cmene
+  #   .i ki'u bo le cmene cu ganra ta'i pa drata tadji pu lo nu ri klama
+  await facesReady()
+  for _ in 0..<FRAMES_FACES: await nextFrame()
+  let fills_first = fillsPlaced()
+  drawn(current(), some((CARET_FIRST, CARET_FIRST, false)))
+  await settled()
+  expectThat fills_first != "" and fills_first == fillsPlaced(), "first drawing puts bars where " &
+      "each later one does; got `" & $fills_first & "` for `" & $fillsPlaced() & "`"
   editor.inputted("insertText", "a")
   let typed = current().text
   let is_kept = await keptAt(0, typed)
