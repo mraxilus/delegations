@@ -42,9 +42,9 @@ type  #  Define dancers, arms, hold and contacts, and couple as spots, capsules 
   Hold* = array[Side, Option[Side]]
     ## Define which hand of follow each hand of lead holds.
 
-  Site* = object  ## Define place on dancer's trunk where partner's hand rests.
-    at*: Vector  ## Hold it in own body's terms: right, fore and up, on skin.
-    is_chest*: bool  ## Say whether it turns with waist.
+  Site* = object  ## Define place on skin of dancer's trunk, where partner's hand rests.
+    at: Vector  ## Hold it in own body's terms: right, fore and up.
+    away: Vector  ## Hold which way skin faces there.
 
   Contact* = object  ## Define what every hand of couple does at one time.
     hold*: Hold
@@ -116,8 +116,8 @@ const  #  Lay out freedoms of pose, and measure links and parts.
   DEPTH* = 0.14  ## Measure how far past wrist hands meet at ease: fingers laid in fingers.
   RELAXED = float(HUMAN.relaxed)  ## Measure how far past wrist free hand reaches.
   SHARE_GIRDLE* = 0.11  ## Set share of elbow's travel that shoulder rides with.
-  OUT_SHOULDER = float(HUMAN.shoulder_out)
-  UP_SHOULDER = float(HUMAN.shoulder_up)
+  OUT_SHOULDER* = float(HUMAN.shoulder_out)
+  UP_SHOULDER* = float(HUMAN.shoulder_up)
 
   RADIUS_SHOULDER = float(HUMAN.limb)
   RADIUS_ELBOW = 0.042
@@ -160,9 +160,22 @@ const  #  Lay out freedoms of pose, and measure links and parts.
   LINKS* = 12  ## Count capsules of four arms, which come before those of trunks.
 
 
-func outward(site: Site): Vector =
-  ## Read which way skin faces there, level: straight out from middle of trunk.
-  (site.at.x, site.at.y, 0.0).unit.get((0.0, -1.0, 0.0))
+func initSite*(bearing, height: float): Site =
+  ## Find place on trunk at some height, by its bearing: anticlockwise from straight ahead.
+  ##   Trunk there is two rounds side by side, so skin is flat between them and round past them.
+  let (ahead, left) = (cos(bearing), sin(bearing))
+  if abs(left) * RADIUS_CHEST <= abs(ahead) * WIDE_CHEST:
+    let way = if ahead > 0.0: 1.0 else: -1.0
+    return Site(
+      at: (-left / abs(ahead) * RADIUS_CHEST, way * RADIUS_CHEST, height), away: (0.0, way, 0.0))
+
+  # Step out from middle until round on that side is left behind.
+  let
+    middle = -WIDE_CHEST * (if left > 0.0: 1.0 else: -1.0)
+    along = -left * middle
+    reach = along + sqrt(along * along - middle * middle + RADIUS_CHEST * RADIUS_CHEST)
+    at: Vector = (-left * reach, ahead * reach, height)
+  Site(at: at, away: (at.x - middle, at.y, 0.0).unit.get)
 
 func dancer*(arm: Arm): Dancer = Dancer(ord(arm) div 2)
   ## Name dancer whose arm it is.
@@ -284,8 +297,8 @@ func initSpot(site: Site; arm: Arm; stature: array[Dancer, float]): Spot =
     share_place: float(ord(partner)),
     dancer: partner,
     own: site.at * stature[partner] +
-      site.outward * (RADIUS_HAND * stature[arm.dancer] + 1.5 * GAP_SKIN),
-    is_chest: site.is_chest,
+      site.away * (RADIUS_HAND * stature[arm.dancer] + 1.5 * GAP_SKIN),
+    is_chest: true,
   )
 
 

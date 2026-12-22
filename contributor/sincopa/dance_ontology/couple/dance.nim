@@ -1,252 +1,300 @@
-## Play whole dance from its score: where couple stand, which hands hold, and how high.
+## Play whole dance from its score: joined arms, then free arms round them, then all as one band.
 ##
-##   Score says what teacher would count out, and never how arm bends.
-##     Bodies come as stations through time, and hands as holds from one time to another.
 ##   Whole dance is one band (`band`), so hand sets off for its next hold before that hold begins.
 ##     Rejected: play each figure by itself and join them.  Arms then stop at every join.
-##   Couple are solved in own frame: lead at origin, follow ahead along y.
-##     Where that frame stands in room is `Station`, and nothing solved depends on it.
+##   Where something still meets, that stretch alone is played again, both its ends held.
+##     So what is clear stays as it is, and each try can only better dance.
+##     Score moves little on each try, within `Slack`: how far off it may have been read.
+##       Dance read by eye has no truth finer than that, and one try in few finds way through.
+##     Rejected: play whole dance again.  Stretch far off then falls out otherwise, and may meet.
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options]
+import std/[math, options, random]
 
-import ./[ask, band, braid, figure, free, settle, trace]
+import ../simulation/vector
+import ./[ask, band, braid, clear, figure, free, score, settle, trace]
+export score
 
 
-type  #  Define score and dance played from it.
-  Station* = object  ## Define where couple stand at one moment.
-    lead*: tuple[x, y: float]  ## Hold place of lead in room.
-    axis*: float  ## Hold direction from lead to follow, anticlockwise from x of room.
-    apart*: float
-    turned*: array[Dancer, float]  ## Hold turn of each from Face-to-face, whole turns kept.
+type  #  Define dance as played, and how far score may move.
+  Miss = tuple[amount: float, worst: Limit]
+    ## Define worst miss of any limit at one moment, in units of its give, and which limit it is.
 
-  Key* = tuple[time: float, station: Station]  ## Define station that is written down.
-
-  Held* = object  ## Define one hold, from one time to another, and height it is kept at.
-    link*: Side  ## Name hand of lead.
-    hand*: Side  ## Name hand of follow.
-    time_from*, time_to*: float
-
-  Rested* = object  ## Define one hand on partner's body, from one time to another.
-    arm*: Arm
-    site*: Site
-    time_from*, time_to*: float
-
-  Lift* = object  ## Define height asked of one connection from some time on.
-    link*: Side
-    time*: float
-    height*: float
-
-  Score* = object  ## Define dance as it is written down.
-    rate*: float  ## Hold stations for each second.
-    stature*: array[Dancer, float]
-    stations*: seq[Station]
-    helds*: seq[Held]
-    resteds*: seq[Rested]
-    lifts*: seq[Lift]
-
-  Dance* = object  ## Define dance as played: pose of each moment, and what it wears and is asked.
+  Dance* = object  ## Define dance as played: pose of each moment, what it wears and is asked.
     score*: Score
     figures*: seq[Figure]  ## Hold couple in each contact dance passes through.
     worn*: seq[int]  ## Name figure of each moment.
     guides*: seq[Guide]
     poses*: seq[Pose]
-    gap*: float  ## Hold least gap anywhere, between moments too.
-    blocked*: seq[int]  ## List moments reached only through something.
-    strained*: seq[int]  ## List moments where some limit gives more than it may.
+    misses*: seq[Miss]
+    gaps*: seq[float]  ## Hold least gap on stretch from last moment to each.
+    is_clear*: seq[bool]  ## Say of each moment whether stretch from last one is proved clear.
+    speeds*: seq[float]  ## Hold how fast fastest elbow or wrist comes to each moment, over floor.
 
-const  #  Set how hands come together and part, and how band runs.
-  REACH_BY = 0.60  ## Set off for next hold this many seconds before it begins.
-  PART_BY = 0.25  ## Let hands that part touch for this long.
-  MEETING_FIRM = 6.0  ## Weigh two hands apart as they meet, for each metre.
-  LIFT_BY = 0.30  ## Change height over this many seconds.
-  PULL_LIFT = 1.2  ## Weigh grip off its height, for each metre.
-  PULL_SEAT = 0.4  ## Weigh grip aside of where hands are kept, for each metre.
-  ASIDE_SEAT = 0.25  ## Keep joined hands of opposite names this far to their side.
-  AWAY_FROM = degToRad(35.0)  ## Start hands over dancer who turns from this far away.
-  AWAY_TO = degToRad(90.0)  ## Bring them there from this far away.
-  CREST = 1.84  ## Carry hands over head at this height, for dancer of `HUMAN` size.
-  HIGH_FROM = 1.44  ## Take connection held from here up as one that goes over heads.
-  HIGH_BY = 0.30  ## Take it so for this many seconds about.
+  Slack* = object  ## Define how far each reading of score may be off.
+    time*: float  ## Bound seconds hold starts or ends early or late.
+    turn*: float  ## Bound facing of each dancer, and direction between them, in radians.
+    apart*: float
+    place*: float  ## Bound how far arm is from its stop, along each axis, in metres.
+
+  Span = tuple[first, last: int]  ## Define moments played together, both ends in.
+
+const  #  Set how band runs, and how dance is mended.
   SOWN = 4  ## Start from so many ways to lay first hold out.
-  SPEED_EASE* = 0.06  ## Weigh speed of each point, for each metre in second.
-
-
-func stations*(keys: openArray[Key], rate: float): seq[Station] =
-  ## Fill in every station between those written down, bodies easing out of one and into next.
-  ##   Keys come in order of time, and first is at nought.
-  let count = int(round(keys[^1].time * rate))
-  var k = 0
-  for i in 0..count:
-    let time = float(i) / rate
-    while k < keys.high - 1 and keys[k+1].time <= time: inc k
-    let
-      (a, z) = (keys[k].station, keys[min(k + 1, keys.high)].station)
-      span = max(1e-9, keys[min(k + 1, keys.high)].time - keys[k].time)
-      share = smooth((time - keys[k].time) / span)
-    template between(first, last: float): float = first * (1.0 - share) + last * share
-      ## Go part way from one value to other.
-    result.add Station(
-      lead: (between(a.lead.x, z.lead.x), between(a.lead.y, z.lead.y)),
-      axis: between(a.axis, z.axis),
-      apart: between(a.apart, z.apart),
-      turned: [
-        between(a.turned[Dancer.Lead], z.turned[Dancer.Lead]),
-        between(a.turned[Dancer.Follow], z.turned[Dancer.Follow]),
-      ],
-    )
-
-
-func held(score: Score, link: Side, time: float): Option[Side] =
-  ## Read which hand of follow this hand of lead holds at one time.
-  for held in score.helds:
-    if held.link == link and time >= held.time_from and time < held.time_to: return some(held.hand)
-
-
-func contact*(
-  score: Score, time: float
-): tuple[contact: Contact, meeting: array[Side, float], landing: array[Arm, float]] =
-  ## Read what every hand does at one time, and how firmly those about to meet are drawn together.
-  for link in Side: result.contact.hold[link] = score.held(link, time)
-  for held in score.helds:
-    let
-      before = held.time_from - time
-      after = time - held.time_to
-    if before > 0.0 and before <= REACH_BY:
-      # Draw hand that is free alone; hand that still holds comes when it parts.
-      let near = 1.0 - before / REACH_BY
-      result.contact.meets[held.link] = some(held.hand)
-      result.meeting[held.link] = MEETING_FIRM * near * near
-    elif after >= 0.0 and after <= PART_BY: result.contact.parted[held.link] = some(held.hand)
-  for rested in score.resteds:
-    let before = rested.time_from - time
-    if before <= 0.0 and time < rested.time_to:
-      result.contact.rests[rested.arm] = some(rested.site)
-    elif before > 0.0 and before <= REACH_BY:
-      let near = 1.0 - before / REACH_BY
-      result.contact.lands[rested.arm] = some(rested.site)
-      result.landing[rested.arm] = MEETING_FIRM * near * near
-
-
-func lift(score: Score, link: Side, time: float): Option[float] =
-  ## Read height asked of one connection, going from one to next smoothly.
-  var before, after: Option[Lift]
-  for lift in score.lifts:
-    if lift.link != link: continue
-    if lift.time <= time and (before.isNone or lift.time > before.get.time): before = some(lift)
-    if lift.time > time and (after.isNone or lift.time < after.get.time): after = some(lift)
-  if before.isNone and after.isNone: return none(float)
-  if before.isNone: return some(after.get.height)
-  if after.isNone: return some(before.get.height)
-  let share = clamp(1.0 - (after.get.time - time) / LIFT_BY, 0.0, 1.0)
-  some(before.get.height * (1.0 - share) + after.get.height * share)
-
-
-func isHigh(score: Score, link: Side, time: float): bool =
-  ## Say whether connection is held high about now, so that it clears heads.
-  for lift in score.lifts:
-    if lift.link == link and lift.height >= HIGH_FROM and
-        abs(lift.time - time) <= HIGH_BY: return true
-  score.lift(link, time).get(0.0) >= HIGH_FROM
-
-
-func guide(score: Score, i: int): tuple[guide: Guide, contact: Contact] =
-  ## Lay out what is asked at one moment of score.
-  let
-    time = float(i) / score.rate
-    station = score.stations[i]
-    (contact, meeting, landing) = score.contact(time)
-  result.contact = contact
-  result.guide = Guide(
-    turned: station.turned,
-    apart: station.apart,
-    is_placed: true,
-    is_dancing: true,
-    meeting: meeting,
-    landing: landing,
-  )
-  for link in Side:
-    result.guide.floor[link] = 0.3
-    result.guide.ceiling[link] = 2.2
-    if contact.hold[link].isNone: continue
-
-    # Draw hands between couple; hand held high goes over whoever has turned away.
-    let
-      hand = if link == Side.Left: -1.0 else: 1.0
-      aside = if contact.hold[link] == some(link): 0.0 else: ASIDE_SEAT * hand
-      over = smooth((station.turned.away - AWAY_FROM) / (AWAY_TO - AWAY_FROM))
-      is_follow = abs(wrapped(station.turned[Dancer.Follow])) >
-        abs(wrapped(station.turned[Dancer.Lead]))
-      turner = if is_follow: Dancer.Follow else: Dancer.Lead
-      crown = if is_follow: 0.9 * station.apart else: 0.1 * station.apart
-      crest = CREST * score.stature[turner]
-      lift = score.lift(link, time).get(1.15)
-      is_high = score.isHigh(link, time)
-      middle = 0.53 * station.apart
-    result.guide.pull_up[link] = PULL_LIFT
-    if is_high:
-      result.guide.seat[link] = (
-        aside * (1.0 - over),
-        middle * (1.0 - over) + crown * over,
-        max(lift, lift * (1.0 - over) + crest * over),
-      )
-      result.guide.floor[link] = 0.3 * (1.0 - over) + (crest - 0.06) * over
-      result.guide.pull[link] = PULL_SEAT
-    else:
-      result.guide.seat[link] = (aside, middle, lift)
-      result.guide.pull[link] = PULL_SEAT * (1.0 - over)
+  SPEED_EASE* = 0.10  ## Weigh speed of each point, for each metre in second.
+  STEPS_DANCE = 40
+  MENDS = 2  ## Go over moments that break limit so many times.
+  KEEPING_MEND = 2.0  ## Keep moment near where band left it by this weight.
+  SLACK_READ* = Slack(time: 0.08, turn: degToRad(10.0), apart: 0.08, place: 0.04)
+    ## Set slack of score that is read by eye off video.
+  TRIES = 40  ## Play one stretch again so often at most.
+  WIDE_SECONDS = 0.7  ## Play again this long either side of what meets.
+  CLUSTER_SECONDS = 0.4  ## Take what meets this near together as one.
+  ROUNDS = 3  ## Look over whole dance so many times.
+  WEIGHT_BLOCKED = 10  ## Count moment that meets something as so many that break limit.
+  SPEED_MOST* = 13.0
+    ## Bound how fast elbow or wrist goes, in metres in second.
+    ##   Fastest of couple captured in salsa went 12.3, and hand that snaps round arm goes past 20.
 
 
 func figure*(dance: Dance, i: int): Figure = dance.figures[dance.worn[i]]
   ## Read couple in contact they are in at one moment.
 
 
-proc play*(score: Score, steps_most = 40): Dance =
-  ## Settle whole dance: joined arms first, then free arms round them, then all as one band.
-  result.score = score
+func placed(dance: Dance, i: int): Figure =
+  ## Place couple as they stand at one moment.
+  result = dance.figure(i)
+  result.place(dance.guides[i].turned, dance.poses[i])
+
+
+func gap*(dance: Dance): float = min(dance.gaps)
+  ## Read least gap anywhere, between moments too.
+
+
+func blocked*(dance: Dance): seq[int] =
+  ## List moments reached only through something.
+  for i, is_clear in dance.is_clear:
+    if not is_clear: result.add i
+
+
+func strained*(dance: Dance): seq[int] =
+  ## List moments where some limit gives more than it may.
+  for i, miss in dance.misses:
+    if miss.amount > 1.0: result.add i
+
+
+func hasty*(dance: Dance): seq[int] =
+  ## List moments some arm comes to faster than dancers go.
+  for i, speed in dance.speeds:
+    if speed > SPEED_MOST: result.add i
+
+
+func uneasy(dance: Dance, span: Span): int =
+  ## Count what is wrong on one stretch.
+  for i in span.first..span.last:
+    if not dance.is_clear[i]: result += WEIGHT_BLOCKED
+    if dance.speeds[i] > SPEED_MOST: inc result
+    if dance.misses[i].amount > 1.0: inc result
+
+
+func toRoom(station: Station, v: Vector): Vector =
+  ## Read point of couple in room.
+  let
+    turn = station.axis - 0.5 * PI
+    (c, s) = (cos(turn), sin(turn))
+  (station.lead.x + v.x * c - v.y * s, station.lead.y + v.x * s + v.y * c, v.z)
+
+
+proc prove(dance: var Dance, i: int) =
+  ## Prove stretch from last moment to this one clear, or note that it is not, and time it.
+  if i == 0 or i > dance.poses.high: return
+  let clearance = clearance(dance.placed(i - 1), dance.placed(i))
+  dance.gaps[i] = clearance.gap
+  dance.is_clear[i] = clearance.is_clear
+  dance.speeds[i] = 0.0
+  for arm in Arm:
+    for at in [arm.elbow, arm.wrist]:
+      let
+        before = dance.score.stations[i-1].toRoom(dance.poses[i-1].point(at))
+        after = dance.score.stations[i].toRoom(dance.poses[i].point(at))
+      dance.speeds[i] = max(dance.speeds[i], distance(before, after) * dance.score.rate)
+
+
+proc mend(desk: var Desk; dance: var Dance; span: Span) =
+  ## Settle by itself each moment that breaks limit, near where band left it.
+  ##   Hand that crosses other arm fast is pulled by both neighbours, and its links run long.
+  ##   Moment is kept only where stretch either side of it stays as clear as it was.
+  for _ in 1..MENDS:
+    for i in span.first..span.last:
+      if dance.misses[i].amount <= 1.0: continue
+      let
+        next = min(i + 1, dance.poses.high)
+        kept = dance.poses[i]
+        was_clear = [dance.is_clear[i], dance.is_clear[next]]
+      var figure = dance.figure(i)
+      dance.poses[i] = desk.settle(figure, dance.guides[i], kept, kept, KEEPING_MEND).pose
+      dance.prove(i)
+      dance.prove(next)
+      if desk.miss.amount < dance.misses[i].amount and
+          (dance.is_clear[i] or not was_clear[0]) and (dance.is_clear[next] or not was_clear[1]):
+        dance.misses[i] = desk.miss
+        continue
+      dance.poses[i] = kept
+      dance.prove(i)
+      dance.prove(next)
+
+
+proc perform(
+  desk: var Desk;
+  dance: var Dance;
+  span: Span;
+  is_held_first, is_held_last: bool;
+) =
+  ## Play one stretch of dance by its score; end that is held stays as it stands.
+  let rate = dance.score.rate
   var
-    contacts: seq[Contact]
-    moments: seq[Moment]
     band = Band(
-      pull: SPEED_EASE * score.rate, is_free_first: true, is_free_last: true, is_guarded: true)
-    desk: Desk
+      pull: SPEED_EASE * rate,
+      is_free_first: not is_held_first,
+      is_free_last: not is_held_last,
+      is_guarded: true,
+    )
+    moments: seq[Moment]
+    sowns: seq[Sown]
 
   # Lay out what each moment asks, and one figure for each contact.
-  for i in 0..<score.stations.len:
-    let (guide, contact) = score.guide(i)
-    var worn = contacts.find(contact)
+  for i in span.first..span.last:
+    let (guide, contact) = dance.score.guide(i)
+    var worn = -1
+    for k, figure in dance.figures:
+      if figure.contact == contact: worn = k
     if worn < 0:
-      contacts.add contact
-      band.figures.add initFigure(contact, score.stature)
-      worn = contacts.high
+      dance.figures.add initFigure(contact, dance.score.stature)
+      worn = dance.figures.high
     moments.add Moment(guide: guide, worn: worn)
+  band.figures = dance.figures
 
   # Take trunks and joined arms through, by easiest of several ways.
-  let ask = Ask(hold: contacts[0].hold, turned: moments[0].guide.turned)
-  var sowns: seq[Sown]
-  for n in 0..<SOWN: sowns.add Sown(at: 0, pose: laid(ask, layout(ask, n)))
-  var poses = desk.trace(band.figures, moments, sowns, int(round(TRY_SECONDS * score.rate)))
+  if is_held_first: sowns.add Sown(at: 0, pose: dance.poses[span.first], is_held: true)
+  else:
+    let ask = Ask(
+      hold: band.figures[moments[0].worn].hold, turned: moments[0].guide.turned)
+    for n in 0..<SOWN: sowns.add Sown(at: 0, pose: laid(ask, layout(ask, n)))
+  if is_held_last:
+    sowns.add Sown(at: moments.high, pose: dance.poses[span.last], is_held: true)
+  var poses = desk.trace(band.figures, moments, sowns, int(round(TRY_SECONDS * rate)))
 
   # Lead free arms round: each in turn past those already led, then each again past all.
-  let room = int(round(ROOM_SECONDS * score.rate))
+  poses.ease(band.figures, moments, is_held_first, is_held_last, rate)
   var later = {Arm.low .. Arm.high}
   for arm in Arm:
     later.excl arm
-    poses.route(band.figures, moments, arm, later, room)
-  for arm in Arm: poses.route(band.figures, moments, arm, {}, room)
+    poses.route(band.figures, moments, arm, later, is_held_first, is_held_last, rate)
+  for arm in Arm:
+    poses.route(band.figures, moments, arm, {}, is_held_first, is_held_last, rate)
 
-  # Relax all of it at once, and say what is left that touches or strains.
+  # Relax all of it at once, then settle by itself each moment that still breaks limit.
   for i, moment in moments: band.lay(moment.guide, poses[i], moment.worn)
-  discard band.relax(steps_most)
-  result.figures = band.figures
-  result.worn = band.worn
-  result.guides = band.guides
-  result.poses = band.poses
-  result.gap = Inf
-  for i in 0..<moments.len:
-    if band.broken(i).amount > 1.0: result.strained.add i
-    if i == 0: continue
-    let clearance = band.clearance(i)
-    result.gap = min(result.gap, clearance.gap)
-    if not clearance.is_clear: result.blocked.add i
+  discard band.relax(STEPS_DANCE)
+  for k in 0..<moments.len:
+    let i = span.first + k
+    dance.worn[i] = band.worn[k]
+    dance.guides[i] = band.guides[k]
+    dance.poses[i] = band.poses[k]
+    dance.misses[i] = band.broken(k)
+  for i in span.first .. span.last + 1: dance.prove(i)
+  desk.mend(dance, span)
+
+
+proc play*(score: Score): Dance =
+  ## Play whole dance once, as score has it.
+  let count = score.stations.len
+  result = Dance(
+    score: score,
+    worn: newSeq[int](count),
+    guides: newSeq[Guide](count),
+    poses: newSeq[Pose](count),
+    misses: newSeq[Miss](count),
+    gaps: newSeq[float](count),
+    is_clear: newSeq[bool](count),
+    speeds: newSeq[float](count),
+  )
+  result.gaps[0] = Inf
+  result.is_clear[0] = true
+  var desk: Desk
+  desk.perform(result, (0, count - 1), is_held_first = false, is_held_last = false)
+
+
+func nudged(score: Score; slack: Slack; span: Span; generator: var Rand): Score =
+  ## Move what score has on one stretch, within slack, and leave both ends as they are.
+  result = score
+  let
+    (first, last) = (float(span.first) / score.rate, float(span.last) / score.rate)
+    middle = first + (last - first) * generator.rand(0.3..0.7)
+    lead = generator.rand(-1.0..1.0) * slack.turn
+    follow = generator.rand(-1.0..1.0) * slack.turn
+    axis = generator.rand(-1.0..1.0) * slack.turn
+    apart = generator.rand(-0.5..1.0) * slack.apart
+
+  func share(time: float): float =
+    ## Read how much of nudge is felt at one time: all of it at middle, and none at ends.
+    if time <= first or time >= last: 0.0
+    elif time < middle: smooth((time - first) / (middle - first))
+    else: smooth((last - time) / (last - middle))
+
+  for i in span.first..span.last:
+    let share = share(float(i) / score.rate)
+    result.stations[i].axis += axis * share
+    result.stations[i].turned[Dancer.Lead] += (lead - axis) * share
+    result.stations[i].turned[Dancer.Follow] += (follow - axis) * share
+    result.stations[i].apart += apart * share
+
+  template nudge(mark: var float) =
+    ## Move start or end of contact.
+    mark += slack.time * share(mark) * generator.rand(-1.0..1.0)
+  for held in result.helds.mitems:
+    nudge(held.time_from)
+    nudge(held.time_to)
+  for rested in result.resteds.mitems:
+    nudge(rested.time_from)
+    nudge(rested.time_to)
+  for kept in result.kepts.mitems:
+    for stop in kept.stops.mitems:
+      let
+        by = slack.place * share(stop.time)
+        off: Vector = (
+          by * generator.rand(-1.0..1.0), by * generator.rand(-1.0..1.0),
+          by * generator.rand(-1.0..1.0),
+        )
+      stop.carry = (stop.carry.elbow + off, stop.carry.wrist + off)
+
+
+proc bettered*(dance: Dance, slack = SLACK_READ): Dance =
+  ## Play again each stretch where something meets or strains, within slack, until none is left.
+  result = dance
+  var
+    generator = initRand(1)
+    desk: Desk
+  let
+    rate = dance.score.rate
+    wide = int(WIDE_SECONDS * rate)
+    cluster = int(CLUSTER_SECONDS * rate)
+  for _ in 1..ROUNDS:
+    # List what is wrong, near things together.
+    var spots: seq[Span]
+    for i in 0..<result.poses.len:
+      if result.uneasy((i, i)) == 0: continue
+      if spots.len > 0 and i - spots[^1].last <= cluster: spots[^1].last = i
+      else: spots.add (i, i)
+    if spots.len == 0: return
+
+    for spot in spots:
+      let span = (first: max(0, spot.first - wide), last: min(result.poses.high, spot.last + wide))
+      for n in 1..TRIES:
+        # Try score as it stands first, since held ends alone may already show way.
+        var tried = result
+        if n > 1: tried.score = tried.score.nudged(slack, span, generator)
+        desk.perform(tried, span, span.first > 0, span.last < result.poses.high)
+        if tried.uneasy(span) < result.uneasy(span): result = tried
+        if result.uneasy(span) == 0: break

@@ -26,6 +26,7 @@ type  #  Define what is asked, and ways that lead through it.
   Sown* = object  ## Define pose offered to one moment, beside those carried there.
     at*: int
     pose*: Pose
+    is_held*: bool  ## Say whether moment stands so, and no other way is asked there.
 
   Way = object  ## Define one pose of one moment, and best way to it.
     pose: Pose
@@ -167,14 +168,20 @@ proc trace*(
           if fans[i-1].ways[k].total < fans[i-1].ways[best].total: best = k
         let from_pose = tries[best].pose
         for pose in from_pose.sides(figure, moments[i].guide): tries.add (pose, STEPS_TRY)
+    var is_held = false
     while sown < sowns.len and sowns[sown].at == i:
+      if sowns[sown].is_held:
+        is_held = true
+        tries.setLen 0
       tries.add (sowns[sown].pose, STEPS_TRY)
       inc sown
 
     # Settle each, and find easiest way kept that leads to it.
     for tried in tries:
-      let settled = desk.settle(
-        figure, moments[i].guide, tried.pose, tried.pose, KEEPING, tried.steps)
+      let settled =
+        if is_held: Settled(pose: tried.pose, is_standing: true)
+        else:
+          desk.settle(figure, moments[i].guide, tried.pose, tried.pose, KEEPING, tried.steps)
       figure.place(moments[i].guide.turned, settled.pose)
       var way = Way(
         pose: settled.pose, places: figure.places, cost: settled.uneasy, total: Inf)

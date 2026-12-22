@@ -106,7 +106,11 @@ func isBraid*(crossings: Crossings, ask: Ask): bool =
   crossings.signed == wanted and crossings.all == abs(wanted)
 
 
-func elbowLaid(shoulder, wrist, hint: Vector, size = 1.0): Vector =
+const ELBOW_HANGS*: Vector = (0.5, -0.5, -0.7)
+  ## Hang elbow of free arm out and behind, so forearm comes round it as arm does.
+
+
+func elbowLaid*(shoulder, wrist, hint: Vector, size = 1.0): Vector =
   ## Put elbow where two links of arm meet, on side `hint` points to.
   ##   Wrist out of reach leaves elbow on line to it; solver then draws both in.
   let
@@ -137,11 +141,11 @@ func layArm*(
   pose: var Pose; arm: Arm; middle, right, fore, place: Vector; size: float
 ) =
   ## Lay free arm out with its wrist at one place from its shoulder: out, ahead and up.
-  ##   Elbow hangs out and behind, so forearm comes round it as arm does.
   let
     shoulder = middle + right * (0.18 * size * arm.hand) + (0.0, 0.0, 1.40 * size)
     wrist = shoulder + (right * (place.x * arm.hand) + fore * place.y + (0.0, 0.0, place.z)) * size
-    hint = right * (0.5 * arm.hand) - fore * 0.5 - (0.0, 0.0, 0.7)
+    hint =
+      right * (ELBOW_HANGS.x * arm.hand) + fore * ELBOW_HANGS.y + (0.0, 0.0, ELBOW_HANGS.z)
   pose.setPoint(arm.wrist, wrist)
   pose.setPoint(arm.elbow, elbowLaid(shoulder, wrist, hint, size))
 

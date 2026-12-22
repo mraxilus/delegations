@@ -76,13 +76,6 @@ const  #  Weigh limits and comforts, and bound steps.
   ORDER_ELBOWS = 0.03  ## Keep right elbow this far to right of left one (issue 375).
   APART_MOST = 1.2
   CONE_AHEAD = 0.6  ## Keep partner within this slope of straight ahead, so couple never circle.
-  FREE: array[2, array[2, Vector]] = [
-    [(0.05, -0.03, -0.303), (0.07, 0.045, -0.540)],
-    [(0.02, -0.02, -0.285), (-0.02, 0.155, -0.290)],
-  ]
-    ## Carry free arm so: elbow then wrist, out from shoulder, ahead and up.
-    ##   Arm of couple who stand hangs by side, bent some 20 degrees.
-    ##   Arm of couple who dance is bent square, hand ahead: median of captured salsa couple.
 
 
 func add(row: var Row, spot: Spot, slope: Vector) =
@@ -257,11 +250,12 @@ func weighArm(
   # Let elbow drop, as its own weight has it.
   equations.pressDirections(
     shoulder, elbow, wrist, (0.0, 0.0, 1.0), (0.0, 0.0, 0.0), links, 0.0, upper.z + 1.0, 0.12)
-  if figure.hold.link(arm).isNone and figure.contact.rests[arm].isNone:
-    # Carry free arm where dancers keep it.
+
+  # Carry arm where dancers keep it, or where score has it.
+  if guide.firm_carry[arm] > 0.0:
     for k in 0..1:
       let
-        place = FREE[ord(guide.is_dancing)][k] * size
+        place = (if k == 0: guide.carry[arm].elbow else: guide.carry[arm].wrist) * size
         want = right * (place.x * hand) + fore * place.y + (0.0, 0.0, place.z)
         turning = fore * (place.x * hand) - right * place.y
         miss = (if k == 0: elbow.at else: wrist.at) - shoulder.at - want
@@ -271,8 +265,8 @@ func weighArm(
         row.add((if k == 0: elbow else: wrist), way)
         row.add(shoulder, -way)
         row.others[arm.dancer.waist] -= dot(turning, way)
-        equations.press(row, dot(miss, way), 0.8)
-    return
+        equations.press(row, dot(miss, way), guide.firm_carry[arm])
+  if figure.contact.isFree(arm): return
 
   # Hold hand to where partner's meets it, and wrist near straight.
   let
@@ -445,6 +439,10 @@ func solve(desk: var Desk, step: var Pose, damping: float): bool =
     step[i] = step[i] / factor(i, i)
     for j in 0..<i: step[j] -= factor(i, j) * step[i]
   true
+
+
+func miss*(desk: Desk): tuple[amount: float, worst: Limit] = (desk.now.broken, desk.now.worst)
+  ## Read worst miss of any limit in pose settled last, and which limit it is.
 
 
 func uneasy*(desk: Desk): float = desk.now.cost + max(0.0, desk.now.broken - 1.0)
