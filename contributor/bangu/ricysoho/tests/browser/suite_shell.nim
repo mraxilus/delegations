@@ -7,7 +7,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, jsffi, options, strutils]
+import std/[asyncjs, jsffi, math, options, sequtils, strutils]
 
 import ../../src/browser/text_layers
 import ./report
@@ -28,6 +28,8 @@ const  # lo stodi pe le cipra
   TEXT_GROWN = "coi la .alis. .i lo melbi zdani poi mi viska ke'a cu barda"
     ## pa ju'agri poi lo linji pe ke'a cu zenba le ni clani be ke'a
   PARAGRAPHS_LONG = 60  ## le klani be lo ju'agri poi le se viska na vasru ro ke'a
+  PARAGRAPHS_VARIED = 16  ## le klani be lo ju'agri poi le klani be lo jufra pe ke'a cu cenba
+  SENTENCES_VARIED = 3  ## le traji cmalu klani be lo jufra poi krefu ne'i pa ju'agri pe ri
   FRAMES_JUMP = 30  ## le traji cmalu klani be lo pixra poi le cipra cu tcidu ba lo nu klama
   FRAMES_FACES = 4  ## le klani be lo pixra poi le papri cu punji lo cmene ca ke'a
   HEIGHT_LINE = 48.0  ## le traji ni clani be le linji poi gapru le selci'a to `px` toi
@@ -512,6 +514,39 @@ proc runSuite() {.async.} =
         $drift & "`"
     expectThat not is_apart, "bars come from line of caret outward"
   ended "Jump through long text holds line of caret while bars come"
+
+  # pa nu muvdu le papri secau lo nu danre cu sisti lo nu jgari le linji pe le korbi to `#1561` toi
+  #   .i mu'a lo nu sisku sepi'o le samtci cu muvdu le papri gi'e rinka no nu danre
+  block:
+    let text_long = toSeq(0..<PARAGRAPHS_VARIED).mapIt(
+        (TEXT_FIRST & " .i ").repeat(SENTENCES_VARIED + it mod SENTENCES_VARIED) & TEXT_FIRST).join(
+        "\n\n")
+    scrolledTo(0)
+    drawn(cstring(text_long).toModel(true), none((int, int, bool)))
+    editor.focused
+    selected(0, 0)
+    await settled()
+    editor.inputted("insertText", " ")
+    for k in 0..<WAIT_MOST:
+      if not isAsking(): break
+      await nextFrame()
+    let goal = floor(node("#editor").getBoundingClientRect().height.to(float) / 2)
+    scrolledTo(goal)
+    let plain = unitsPlain()
+    expectThat goal > 2 * heightShown(), "middle of text stands far below caret; got `" & $goal &
+        "`"
+    expectThat plain > 0, "scroll shows paragraphs that page did not draw yet; got `" & $plain & "`"
+    var (count_sized, is_back) = (0, false)
+    let watch = editor.sized(proc() =
+      if caretBottom() > 0: is_back = true
+      inc count_sized)
+    for k in 0..<FRAMES_JUMP: await nextFrame()
+    await settled()
+    watch.disconnect()
+    expectThat count_sized > 1, "text grows after scroll; got `" & $count_sized & "` readings"
+    expectThat not is_back and scrolledAt() > heightShown(), "page stays where scroll put it, " &
+        "and brings no line of caret back; got `" & $scrolledAt() & "` of `" & $goal & "`"
+  ended "Scroll with no key or pointer ends hold of line of caret"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 
