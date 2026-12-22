@@ -384,7 +384,7 @@ proc runSuite() {.async.} =
   for selector in ["#show-bars", "#show-english", "#show-gloss", "#show-structure",
       "[data-reading=meaning]", "[data-reading=role]", "[data-language=en]", "[data-language=jbo]",
       "[data-sample]", "[data-work]", "[data-text]"]:
-    expectThat selector.cstring.isShown, "menu shows each choice at once: " & selector
+    expectThat isShown(cstring(selector)), "menu shows each choice at once: " & selector
   if widthShown() > WIDTH_WIDE:
     expectThat not isOver("#palette", "#editor .w"), "menu leaves first word in sight"
   let input = node("#palette-input")
