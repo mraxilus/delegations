@@ -413,6 +413,17 @@ proc runSuite() {.async.} =
       "second / types it at caret; got `" & $current().text & "`"
   ended "Menu that shuts leaves caret and selection where writer had them"
 
+  # pa batke be le samtci cu stali le samtci va'o lo nu `Shift` cu se danre ji'a
+  for (key, code, is_alt) in [("s", "KeyS", false), ("k", "KeyK", false), ("n", "KeyN", true)]:
+    expectThat not press((key, code, is_alt, not is_alt, true)) and
+        node("#palette-back").hidden.to(bool) and chosenShown() == "",
+        "page takes no key of its own with Shift; got `" & key & "`"
+  press(("ArrowUp", "ArrowUp", true, false, true))
+  expectThat selectionShown() == @[CARET_INNER + 1, 0] and chosenShown() == "",
+      "Alt+Shift+↑ selects to start of paragraph, and opens no card; got `" &
+      $selectionShown() & "`"
+  ended "Key of page with Shift stays with browser"
+
   # le liste cu se cadzu ta'i lo batke po'o
   await written(TEXT_SHORT)
   press("/")
