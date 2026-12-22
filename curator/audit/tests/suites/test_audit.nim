@@ -202,6 +202,18 @@ suite "Audit":
     check found.anyIt(it.rule == "koch.cited-section")
 
 
+  test "lock that lacks required commit, and gate that lacks job, reach umbrella (#1549)":
+    let
+      nimble = DIRECTORY_ALPHA & "/alpha.nimble"
+      required = TEXT_NIMBLE & "requires \"replications#" & COMMIT & "\"\n"
+      locked = treeGood().replaced(nimble, required)
+        .with(entry(DIRECTORY_ALPHA & "/atlas.lock", TEXT_LOCK))
+      check_yml = ".github/workflows/check.yml"
+      gated = treeGood().replaced(check_yml, TEXT_WORKFLOW & "\njobs:\n  test:\n    needs: x\n")
+    check locked.auditTree.filterIt(it.rule == "koch.lock-commit").mapIt(it.path) == @[nimble]
+    check gated.auditTree.filterIt(it.rule == "koch.workflow-gate").mapIt(it.path) == @[check_yml]
+
+
   test "import by path into other project, and package of driver, reach umbrella (D1 of #927)":
     let
       head = "## Read parser.\n\n" & STRICT_FUNCS & "\n\n"

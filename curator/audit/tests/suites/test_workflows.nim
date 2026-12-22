@@ -473,9 +473,11 @@ suite "Posts":
       check drivePost(script, "<!-- mark -->\n" & LINE_ROLE).reports.len == 0  # comment first
 
 
-  test "job whose verdict merge gate never reads is finding":
-    # Domain: job in both lists, in `needs` alone, in verdicts alone, in neither, and required one.
-    const text = """
+
+suite "Merge gate":
+  const
+    path_check = ".github/workflows/check.yml"  ## Name workflow that holds merge gate.
+    text_gate = """
 name: check
 
 jobs:
@@ -485,25 +487,75 @@ jobs:
       drive: x
   test:
     needs: list-projects
+  test-windows:
+    runs-on: windows-latest
   check-scope:
     steps:
       - run: nim r koch check-scope
+  check-commits:
+    steps:
+      - run: nim r koch check-commits
 
   summarize:
     needs:
       - list-projects
       - test
+      - test-windows
+    if: always()
     steps:
       - env:
           VERDICTS: >-
             list-projects=${{ needs.list-projects.result }}
             test=${{ needs.test.result }}
+            test-windows=${{ needs.test-windows.result }}
+        run: |
+          case "$VERDICTS" in
+            *failure*|*cancelled*) exit 1 ;;
+          esac
+
+env:
+  other-key: x
 """
-    check checkGate("check.yml", text).len == 0
-    for lost in ["      - test\n", "            test=${{ needs.test.result }}\n"]:
-      let found = checkGate("check.yml", text.replace(lost, ""))
-      check found.mapIt(it.rule) == @["koch.workflow-gate"]
-      check "got `test`" in found[0].brief
-    let added = text.replace("  test:\n", "  check-new:\n    runs-on: x\n  test:\n")
-    check checkGate("check.yml", added).mapIt("got `check-new`" in it.brief) == @[true]
-    check checkGate("check.yml", text.replace("summarize", "other")).len == 0  # no gate
+      ## Hold smallest workflow whose gate stands for each job, with one key after its jobs.
+
+
+  func gated(workflow: string): seq[string] =
+    ## Read what each finding of gate echoes, each under rule of gate.
+    for f in checkGate(path_check, workflow):
+      doAssert f.rule == "koch.workflow-gate"
+      result.add f.message.split("got `")[^1].split("`")[0]
+
+
+  test "gate that waits for each job and reads each verdict is clean, in each layout":
+    check gated(text_gate).len == 0
+    check gated(text_gate.replace("jobs:\n", "jobs:  # All.\n")).len == 0
+    check gated(text_gate.replace("  test:\n", "  \"test\":  # Suites.\n")).len == 0
+    check gated(text_gate.replace("      - test\n", "      - test  # Suites.\n")).len == 0
+    check gated(text_gate.replace("  ", "    ")).len == 0  # Four spaces to level.
+
+
+  test "job that gate does not wait for, or whose verdict it never reads, is finding":
+    const
+      need = "      - test\n"
+      verdict = "            test=${{ needs.test.result }}\n"
+      added = "  check-new:\n    runs-on: x\n  check-old:\n    runs-on: x\n  test:\n"
+    for text in [text_gate, text_gate.replace("  ", "    ")]:  # Each indent.
+      let deep = text != text_gate
+      for lost in [need, verdict]:
+        let line = if deep: lost.replace("  ", "    ") else: lost
+        check line in text
+        check gated(text.replace(line, "")) == @["test"]
+    check gated(text_gate.replace("  test:\n", added)) == @["check-new", "check-old"]
+
+
+  test "gate that would pass failed job is finding, and so is job that continues on error":
+    # Domain: each line by which gate fails, dropped; key on job; and gate that no reader finds.
+    for line in [
+      "if: always()", "VERDICTS: >-", "case \"$VERDICTS\" in", "*failure*|*cancelled*) exit 1 ;;"
+    ]:
+      check line in text_gate
+      check gated(text_gate.replace(line, "x")) == @[line]
+    check gated(text_gate.replace("  test:\n", "  test:\n    continue-on-error: true\n")) ==
+      @["test"]
+    check gated(text_gate.replace("  summarize:", "  summary:")).len == 1
+    check checkGate("other.yml", text_gate.replace("  summarize:", "  summary:")).len == 0
