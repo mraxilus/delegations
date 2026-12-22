@@ -141,7 +141,8 @@ const
   FRACTION_AMBIENT_SHADE* = 0.25'f32
     ## Set how bright point's underside is drawn, as fraction of its colour.
     ##   Rest is Lambert's cosine toward world's up, `camera.UP_WORLD`.
-    ##     Both vertex shaders turn it into camera's basis, and every point is shaded from it.
+    ##     Point's vertex shader, `shaders.SOURCE_VERTEX_POINT`, turns it into camera's basis.
+    ##     Every point is shaded from it.
     ##     One direction for every point rather than one carried per point.
     ##       Light is presentation that gives disc its sphere, not property of anything in scene.
     ##   Quarter: underside still reads as body in its own hue, not hole in field.
@@ -1380,6 +1381,9 @@ func expandDiscCorner*(box: DiscBox; corner_across, corner_up: float): (float, f
   ##   Box's middle plus corner, -1 or 1 each way, scaled by box's half extents.
   ##     Then turned back by box's steps.
   ##     So quad of `discCorners` covers box exactly, and nothing past it.
+  ##   Reference disc's vertex shader is held to, as `viewBoxOfDisc` is.
+  ##     Shader is `shaders.SOURCE_VERTEX_DISC`, which both front-ends compile.
+  ##     Change to either is not finished until other is checked.
   let turned = (
     0.5 * (box.corner_min[0] + box.corner_max[0]) +
     0.5 * corner_across * (box.corner_max[0] - box.corner_min[0]),
