@@ -1221,6 +1221,10 @@ merge passes, as `judgeMerged` decides.
   judges touch that project. Measured with `du` on 2026-11-15, the ignored state of the primary
   checkout of the same container held 573 MB.
 - Cost: two runs of `koch check` at once in one checkout share one second tree and one build.
+- Two runs at once in two worktrees share `origin/main` alone. Where `main` moves as both fetch it,
+  git refuses to lock that ref for one of them. So `fetchMain` tries at most three times, and raises
+  any other failure at once. A test of `suites/test_tree.nim` moves the ref behind a fetch of git.
+- Rejected: a ref of its own for each run, since each reader of `origin/main` would then change.
 - Cost: `merge-tree --write-tree` needs git 2.38 or newer. Assumed from the release notes of git
   2.38.0, which add that mode.
 - Cost: a move of the main checkout breaks the link of its second tree. Run in the moved
