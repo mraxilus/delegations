@@ -4828,6 +4828,10 @@ var  # lo selra'e pe le se ciska
     ##   .i ri kunti va'o lo nu le prenu na pu ciska le ca selci'a mu'u lo nu pa mupli cu zvati
   KEPT_TEXT: cstring = ""  ## le selci'a poi le papri pu romoi tcidu ja ciska ke'a bu'u `KEPT_KEY`
   IS_KEEP_PENDING = false  ## le ca selci'a cu denpa lo nu le samtci cu ralte ri
+  TEXTS_LISTED: seq[Kept]
+    ## ro se ciska poi le samtci cu ralte ke'a
+    ##   .i ri cenba ca lo nu le liste cu kalri po'o
+    ##   .i se ki'u bo pa nu sisku cu tcidu no vreji
   IS_UNKEPT_SAID = false  ## le papri pu cusku lo nu le samtci na ralte lo se ciska
   TIMER_KEPT = 0  ## le nu ralte le ca selci'a poi denpa
   TEXTS_GIVEN: seq[cstring]
@@ -6639,35 +6643,35 @@ proc spoke(language: Language, is_drawn = true) =
 
 #[ ni'o ni'o ni'o le tricu pe le papri pe lo nu ciska ]#
 
-proc boxNames(model: Model, lookups: Lookups): seq[string] =
-  ## le cmene be ro linji ne'i le tanxe be le tricu
+proc boxName(model: Model, lookups: Lookups, bar: int): string =
+  ## le cmene be pa linji ne'i le tanxe be le tricu
   ##   .i pa sumti poi zvati pa stuzi pe le bridi cu ponse le cmene be le stuzi mu'u `b1 of barda`
   ##   .i le namcu cu namcu le stuzi be le selbri poi lo cmavo be `SE` cu galfi ke'a
   ##       to `D4 b` pe `#1186` toi
   ##   .i pa drata linji cu ponse le sampu cmene be le klesi be ri to `PLAINS` toi
-  result = newSeq[string](model.bars.len)
+  ##   .i ti tcidu ro stuzi poi cfari le pamoi valsi pe le linji po'o to `#1489` toi
+  ##   .i se ki'u bo le tricu be pa jufra cu tcidu no drata jufra
   var cached = (-1, Lettering())
-  for found in model.places:
-    let bar = lookups.sumtiBar(found)
-    if bar.isNone or not found.basis.isBridiPlace: continue
-    let text = ofSelbri(LANGUAGE_SHOWN, model.lettersHead(lookups, cached, found.head),
+  for k in lookups.lut_places_by_first[model.bars[bar].first]:
+    template found: untyped = model.places[k]
+    if not found.basis.isBridiPlace or lookups.sumtiBar(found) != some(bar): continue
+    if result.len > 0: result.add " · "
+    result.add ofSelbri(LANGUAGE_SHOWN, model.lettersHead(lookups, cached, found.head),
         found.position, model.selbri(lookups, found))
-    result[bar.get] = if result[bar.get].len == 0: text else: result[bar.get] & " · " & text
-  for k, bar in model.bars:
-    if result[k].len == 0: result[k] = PLAINS[Category(bar.category)][LANGUAGE_SHOWN]
+  if result.len == 0: result = PLAINS[Category(model.bars[bar].category)][LANGUAGE_SHOWN]
 
 
-proc leafRoles(model: Model, lookups: Lookups): seq[string] =
-  ## le stuzi be ro valsi poi pa sumti cu vasru ke'a po'o
-  result = newSeq[string](model.words.len)
+proc leafRole(model: Model, lookups: Lookups, word: int): string =
+  ## le stuzi be pa valsi poi pa sumti cu vasru ke'a po'o
   var cached = (-1, Lettering())
-  for found in model.places:
+  for k in lookups.lut_places_by_first[word]:
+    template found: untyped = model.places[k]
     if found.first != found.last or not found.basis.isBridiPlace: continue
-    result[found.first] = ofSelbri(LANGUAGE_SHOWN, model.lettersHead(lookups, cached, found.head),
+    result = ofSelbri(LANGUAGE_SHOWN, model.lettersHead(lookups, cached, found.head),
         found.position, model.selbri(lookups, found))
 
 
-proc boxed(view: View, bar: int, names, roles: seq[string], path: seq[int]): JsObject =
+proc boxed(view: View, bar: int, path: seq[int]): JsObject =
   ## pa tanxe be pa linji .e ro pagbu be ri
   ##   .i ro tanxe cu jarco le sampu cmene .e le javni pe `CLL 21.1`
   template model: untyped = view.model
@@ -6679,7 +6683,7 @@ proc boxed(view: View, bar: int, names, roles: seq[string], path: seq[int]): JsO
   result.attribute("data-b", cstring($bar))
   result.attribute("tabindex", "0")
   result.attribute("role", "button")
-  head.append spanned("span", "lab", cstring(names[bar])).voiced
+  head.append spanned("span", "lab", cstring(model.boxName(view.lookups, bar))).voiced
   head.append texted(" ")
   head.append spanned("span", "rule", seen.rule)
   result.append head
@@ -6689,17 +6693,18 @@ proc boxed(view: View, bar: int, names, roles: seq[string], path: seq[int]): JsO
   result.toggled("here", path.len > 0 and bar == path[^1])
   for part in view.parted(bar):
     if not part.is_word:
-      row.append view.boxed(part.index, names, roles, path)
+      row.append view.boxed(part.index, path)
       continue
     let
       word = model.words[part.index]
+      role = model.leafRole(view.lookups, part.index)
       leaf = spanned("div", "lf")
     leaf.attribute("data-w", cstring($part.index))
     leaf.attribute("tabindex", "0")
     leaf.attribute("role", "button")
     leaf.append spanned("span", cstring("w " & $CLASS_GROUP[Group(word.group)]), word.text).lojbanic
-    leaf.append spanned("span", "sm", cstring($word.gloss & (if roles[part.index].len > 0:
-        " · " & roles[part.index] else: ""))).voiced
+    leaf.append spanned("span", "sm", cstring($word.gloss & (if role.len > 0:
+        " · " & role else: ""))).voiced
     row.append leaf
   result.append row
 
@@ -6753,12 +6758,10 @@ proc structured() =
   let
     found = view.focusWord
     word = if found.isSome: some(view.wordBarred(found.get)) else: found
-    names = model.boxNames(view.lookups)
-    roles = model.leafRoles(view.lookups)
   var path = if word.isSome: view.lookups.chains[word.get] else: @[]
   path.sort(proc(a, b: int): int = cmp(model.bars[b].height, model.bars[a].height))
   if path.len > 0:
-    boxes.replaced view.boxed(path[0], names, roles, path)
+    boxes.replaced view.boxed(path[0], path)
     let here = boxes.querySelector(".here")
     if not here.isNull: boxes.shownWithin(here)
   else: boxes.emptied
@@ -6768,7 +6771,7 @@ proc structured() =
     if n > 0: trail.append spanned("span", "sep", "›")
     let button = spanned("button", "", if n == 0 and Category(model.bars[bar].category) ==
         Category.Bridi: said(Caption.Sentence) & cstring(" " & $count)
-        else: cstring(names[bar]))
+        else: cstring(model.boxName(view.lookups, bar)))
     button.attribute("type", "button")
     button.attribute("data-b", cstring($bar))
     trail.append button.voiced
@@ -7590,8 +7593,9 @@ proc commandsAll(is_given: bool): seq[Command] =
   for button in byId("samples").queryAll("button"):
     result.add Command(group: Caption.Samples, label: button.textContent.to(cstring),
         act: button.clicking)
-  for held in keptAll():
-    result.add Command(group: Caption.Texts, label: held.text.lineFirst, act: held.replacing)
+  for k in 0..<TEXTS_LISTED.len:
+    result.add Command(group: Caption.Texts, label: TEXTS_LISTED[k].text.lineFirst,
+        act: TEXTS_LISTED[k].replacing)
 
 
 proc listed(query: cstring) =
@@ -7672,9 +7676,9 @@ proc sought() =
 proc offered() =
   ## jmina pa batke ro se ciska be le prenu gi'e sinxa le ca selci'a to `#1561` toi
   ##   .i pa se ciska poi na zvati ro batke cu se facki ta'i lo nu sisku
-  let
-    chips = byId("texts")
-    held = keptAll()
+  let chips = byId("texts")
+  TEXTS_LISTED = keptAll()
+  template held: untyped = TEXTS_LISTED
   chips.emptied
   byId("labels-texts").hidden = held.len == 0
   for k in 0 ..< min(held.len, TEXTS_OFFERED):
