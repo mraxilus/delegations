@@ -1978,10 +1978,10 @@ A point crosses the wire as one record (`Vertex`), and both front-ends draw it a
 camera-facing quad** from `mesh.pointCorners`. The vertex shader takes `radius = max(own,
 ½·DIAMETER_POINT_LEAST·world_per_pixel)` at the depth of the point, and the fragment stage discards
 outside the unit circle. The rule is stated once in Nim, as `radiusDrawnAt` and `radiusPixelsAt`,
-and the two shaders are sibling copies of it. So the size is *fixed in the world* and shrinks with
-distance, and a floor of six pixels keeps a distant star a readable dot. That floor is the one
-departure from pure perspective, and it keeps 4,900 catalogue stars visible. Pick, marker, cull and
-framing all follow the drawn disc.
+and `shaders.SOURCE_VERTEX_POINT` is its copy in GLSL. So the size is *fixed in the world* and
+shrinks with distance, and a floor of six pixels keeps a distant star a readable dot. That floor is
+the one departure from pure perspective, and it keeps 4,900 catalogue stars visible. Pick, marker,
+cull and framing all follow the drawn disc.
 
   **What is under the pointer is what is picked.** Take the cursor inside the drawn disc of some
   point. The nearest such disc to the eye then wins over every point that the cursor is not inside,
@@ -2879,9 +2879,8 @@ A source asks for per-fragment depth through `DEPTH_FRAGMENT`, which each prelud
 depth exists. The desktop imports the module and opens each source at compile time. The page reads
 each source through `nimShaderSource` of the bridge, and the build derives the enums `Shader`,
 `Dialect` and `Stage` for the page. Each attribute, uniform and varying takes one name in
-`snake_case`, and each host finds it by that name. A source in GLSL ES 1.00 names no location, so
-the desktop binds each attribute to its location before the link, and reads the location back after
-it.
+`snake_case`, and each host finds it by that name. A source in GLSL ES 1.00 names no location. So
+the desktop binds each attribute to its location before the link, and reads it back after the link.
 
 The cost is that each source keeps to the words that GLSL ES 1.00 reads and that the preludes map.
 The precision qualifiers stay for WebGL, and GLSL 3.30 reads them without effect (its
@@ -2897,27 +2896,32 @@ WebGL1 without `EXT_frag_depth`. Each wait of the harness for a scene fails at o
 raised as it loaded, and gives what the page raised. Rejected: a GLSL compiler in the suite, which
 reads its own grammar and not the grammar of either driver.
 
-*Checked.* Verified by `suites.nim`: the driver reads each enum of `shaders` whole and in order.
+*Checked.* Verified by `suites.nim`: the build reads each enum of `shaders` whole and in order.
 The stage that each name opens with is the stage that its source writes for. Each source holds one
 version line, first, in each dialect of version three.
 
 Verified by a break on purpose, 2026-12-22: a local named `layout` in `SOURCE_FRAGMENT_POINT`.
 GLSL 3.00 and 3.30 reserve that word, and GLSL ES 1.00 does not. `drive` stopped at its first page,
 and named `FragmentPoint` and WebGL2, with `'layout' : syntax error`. Each run of `driven` stopped
-at start, and named `FragmentPoint` and `Core`, with `unexpected LAYOUT_TOK`. Both paths of WebGL1
-drew. A `uint` in `SOURCE_VERTEX_RING`, which GLSL ES 1.00 lacks, failed both paths of WebGL1 by
-the name `VertexRing`, and WebGL2 drew.
+at start, and named `FragmentPoint` and `Core`, with `unexpected LAYOUT_TOK`.
 
-Verified on 2026-12-22 under Xvfb and Chromium 153.0.8010.12 on SwiftShader: each front-end draws
-what `ef2968d3` draws, with 0 pixels apart. On the desktop, that holds for each frame of `xvfb-run
--a binaries/pga_visualiser --hidden --storyboard:<directory>`. It also holds for `--hidden
---drive-font-faces --demo --frames:200 --screenshot:<path>`, which runs the scripted clock. On the
-page, it holds for the opening scene and the default demo, through each path of `driveContextPaths`.
-A Playwright script that is not kept took them on the simulated clock of the harness, with
-`loadDemo` and `page.screenshot` with CSS animations finished. ImageMagick `compare -metric AE`
-counted the pixels.
+Through `driveContextPaths` run alone, both paths of WebGL1 drew. A `uint` in
+`SOURCE_VERTEX_RING`, which GLSL ES 1.00 lacks, failed both paths of WebGL1 by the name `VertexRing`
+through the same run, and WebGL2 drew. No log of those two runs is kept.
 
-Each of these pictures repeated to the pixel on one build, so a count of 0 separates the two builds.
+Verified on 2026-12-22: each front-end draws what `ef2968d3` draws, with 0 pixels apart. The
+desktop drew under Xvfb, on OpenGL 4.5 Core Profile, Mesa 25.2.8, as its log gives. The page drew
+on Chromium 153.0.8010.12 with SwiftShader.
+
+On the desktop, that holds for each frame of `xvfb-run -a binaries/pga_visualiser --hidden
+--storyboard:<directory>`. It also holds for `--hidden --drive-font-faces --demo --frames:200
+--screenshot:<path>`, which runs the scripted clock. On the page, it holds for the opening scene and
+the default demo, through each path of `driveContextPaths`. A Playwright script that is not kept
+took them on the simulated clock of the harness, with `loadDemo` and `page.screenshot` with CSS
+animations finished. ImageMagick `compare -metric AE` counted the pixels.
+
+Each of these pictures repeated to the pixel on one build, so a count above 0 would show that the
+two builds draw differently.
 A `--screenshot` on the real clock did not repeat: two runs of one binary differed in 95 pixels.
 
 ## Algebra boundary
