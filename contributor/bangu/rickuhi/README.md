@@ -105,7 +105,7 @@ mi klama le zarci .i mi cadzu
 - The question holds the broken sentence, the sentence on each side of it, and the repairs. No other
   part of the text goes into it.
 - `pick` takes the number of a repair and the new word. It gives nothing where the word has another
-  class, or where the text still does not read.
+  class, or where that sentence still does not read.
 
 `rickuhi/service` asks a model of a service on the internet. The question leaves the machine then,
 so ask only about text that may leave it:

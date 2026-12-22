@@ -202,22 +202,22 @@ short question goes out, and no other part of the text leaves the machine. Cost:
 see a subject that only an earlier sentence names. No run compared more sentences than these.
 
 **The answer is the number of a repair and the new word, as JSON of a fixed schema.** `pick` takes
-it only where the word has a class of that repair, and the parser then reads the text. So a text
-that gives orders to the model gets at most one repair of the list. Verified by
+it only where the word has a class of that repair, and the parser then reads that sentence in its
+place. So a text that gives orders to the model gets at most one repair of the list. Verified by
 `suites/test_picks.nim`. Two forms were rejected, on trials by hand on 2026-12-22:
 
 - The whole repaired sentence. The model gave back one half of a sentence that the parser reads as
   one, and it changed the spaces inside a quotation. So the check refused answers that were right.
-- The number and the word as plain text. The model added its reasons, so the check took 45 of
-  112 answers. With the schema, it took 151 of 160.
+- The number and the word as plain text. The model added its reasons, so the check took 45 of 112
+  answers, in a run stopped before its end. With the schema, it took 151 of 160.
 
 **The caller names each model, and the code holds no name.** The names change with each release of
 the service. Cost: a caller must know a name before the first question.
 
 **The caller can name other models, which take over where the first one refuses.** A classifier of
 the service reads harmless questions on lojban as work on ciphers, and refuses them as
-`cryptanalysis`. The large model refused 48 of 160 questions at medium effort. With two other models
-of its size named, each question got an answer.
+`cryptanalysis`. At medium effort, the large model refused 48 of 160 questions, and the middle one
+22. With other models of the same size named, each of those questions got an answer.
 
 - The guide of the service asks for this. Its page Refusals and fallback, read at
   `platform.claude.com` on 2026-12-22, says to try a benign question on another model. It also says
@@ -227,10 +227,11 @@ of its size named, each question got an answer.
 - Cost: the list of other models is a beta of the service. The small model has no such list, and it
   refused none of the 160 questions.
 
-**The key comes from the caller, and reaches `curl` on its input.** So no list of processes, file or
-message shows it. Its type has no `$`, so code that prints it does not compile. The Architect
-allowed the key of the environment for this work on #918. Verified by `suites/test_service.nim`, but
-for the list of processes, which follows from the form of the call.
+**The key comes from the caller, and reaches `curl` on its input.** So no list of processes shows
+it, which follows from the form of the call. `curl` skips the options that a user keeps in a file,
+since `verbose` there puts the key in an error. The type of the key has no `$`, so code that prints
+it does not compile. The Architect allowed the key of the environment for this work on #918.
+Verified by `suites/test_service.nim`, but for the list of processes.
 
 **`service.nim` holds its own request, and takes nothing from `rictadni`.** That project asks the
 same service for tags, and its request and its reading of a reply hold tags alone. Cost: two clients
@@ -238,7 +239,7 @@ of one service stand in `bangu`, so a change of the service touches both.
 
 **The effort is `low`, by a rule set before the runs.** The rule takes the lowest effort whose rate
 of right words is within 3 points of medium effort. A higher one needs a gain of 5 points, and
-Figures gives the rates. Cost: at `low`, the right class comes 4 points less often than at medium
+Figures gives the rates. Cost: at `low`, the right class comes 3 points less often than at medium
 effort, which is within the noise of 160 sentences. `-d:rickuhi.effort` sets another level.
 
 ## Tests
@@ -270,9 +271,12 @@ the list of cmavo of the parser, and those of the search from the names of the s
 
 **No suite asks a model, so none needs a key or the internet.** `suites/test_picks.nim` gives each
 answer itself. Over the short texts of the corpora, each repair of the list reads back from its
-number and a word of its class. `suites/test_service.nim` runs `curl` against a server on the same
-machine, and compares each part of the request that arrives. Cost: no suite sees a change of the
-service. The example of `README.md` got an answer from the service, verified by hand on 2026-12-22.
+number and a word of its class.
+
+`suites/test_service.nim` runs `curl` against a server on the same
+machine, and compares the headers and the body that arrive. No test holds the limit of time. Cost:
+no suite sees a change of the service. The example of `README.md` got an answer from the service,
+verified by hand on 2026-12-22.
 
 ## Toolchain
 
@@ -307,14 +311,18 @@ word lost, a word added, a word replaced, and a word misspelled.
 | Small  | medium | 48%   | 32%  | 8.5 s   | 15.7 s      | $1.10          |
 
 - Method: a script changed one word of a sentence of the records of the parser at random, and kept
-  the sentence on each side. Each sentence had 4 to 12 words. The script kept only a change that the
-  parser marks as wrong and that has a repair.
+  the sentence on each side. Each sentence had 4 to 12 words, with a quotation counted as one. The
+  script kept only a change that the parser marks as wrong and that has a repair.
 - It then asked with `question` and scored with `pick`, on 2026-12-22, ten questions at a time. A
   row counts an answer that `pick` refused as wrong. Two questions at high effort got no answer in
   120 s, so that row holds the other 158. The script is not kept.
 - The noise of one rate is about 4 points, as one standard error of 160 sentences. On the same
-  sentences, the three efforts of the large model do not differ beyond chance. The large model beats
-  the middle one at medium effort, 16 sentences against 5 (sign test, p = 0.03).
+  sentences, the three efforts of the large model do not differ beyond chance.
+- At medium effort, the large model alone is right on 16 sentences, and the middle one alone on 5
+  (sign test, p = 0.03). At `low`, the effort that ships, the counts are 15 and 6 (p = 0.08). Chance
+  can explain those.
+- Each row counts the answer of whichever model gave it. Another model of the same size answered 48
+  to 50 questions of each large row, and 22 of the middle one.
 - The list holds the word of the writer for 135 of the 160 sentences. On those, the large model at
   low effort finds the class in 86% and the word in 67%. Of the other 25, 19 changed a word that
   opens or closes a quotation of `la'o` or `zoi`. Five more hold a misspelling that reads as several
