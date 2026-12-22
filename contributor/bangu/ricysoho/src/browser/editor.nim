@@ -141,6 +141,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Kept  ## le selci'a poi cusku lo nu le samtci cu ralte le se ciska
     Given  ## le selci'a poi cusku lo nu le mupli cu stali le liste
     Unkept  ## le selci'a poi cusku lo nu le samtci na ralte le se ciska
+    Hollow  ## le selci'a poi cusku lo nu le se ciska cu kunti gi'e na se ralte
     Addressee
       ## le cmene be le linji be pa sumti poi lidne pa valsi be `COI` .a `DOI`
       ##   .i le sumti cu cmene le se tavla to `CLL 6.64` .e `CLL 6.69` toi
@@ -274,6 +275,7 @@ const  # ro cmene .e ro batke
     ["Kept in this browser", "le samtci cu ralte le se ciska"],
     ["The menu keeps each sample", "le liste cu ralte ro mupli"],
     ["This browser keeps no text", "le samtci na ralte le se ciska"],
+    ["Nothing to keep yet", "le se ciska cu kunti"],
     ["addressee", "le se tavla"],
     ["Frame times", "lo temci be lo pixra"],
     ["frames under", "lo pixra poi cmalu"],

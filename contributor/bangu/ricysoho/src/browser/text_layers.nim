@@ -5890,12 +5890,19 @@ proc noticed(text: cstring) =
   notice.toggled("shown", true)
 
 
+proc recorded(text: cstring): cstring =
+  ## le vreji be `text` .e le ca temci .e le stuzi be le korbi
+  wall().join(cstring(" " & $max(0, CARET_KEPT) & " ")).join(text)
+
+
 proc kept() =
   ## ralte le ca selci'a .e le stuzi be le korbi va'o lo nu ri denpa
   ##   .i pa kunti selci'a .a pa mupli poi na cenba cu se vimcu
   ##   .i pa vreji poi pa drata papri pu cenba ke'a cu stali
   ##   .i se ki'u bo ti cu cupra pa cnino vreji gi'e cirko no se ciska
   ##   .i le se jdima cu du lo nu re vreji cu simsa simxu ba lo nu re papri cu cenba pa selci'a
+  ##   .i `KEPT_TEXT` cu cenba va'o lo nu le samtci cu curmi po'o
+  ##   .i se ki'u bo pa nu na curmi cu cupra no drata vreji
   if not IS_KEEP_PENDING: return
   IS_KEEP_PENDING = false
   unlater(TIMER_KEPT)
@@ -5904,15 +5911,26 @@ proc kept() =
     held = KEPT_KEY.toKept.text
   if held.lengthUnits > 0 and held != KEPT_TEXT:
     KEPT_KEY = cstring(PREFIX_KEPT).join(wall())
-  KEPT_TEXT = text
   if text.trimmed.lengthUnits == 0 or text in TEXTS_GIVEN:
     unstored(KEPT_KEY)
     KEPT_TEXT = ""
     return
-  if storedTo(KEPT_KEY, wall().join(cstring(" " & $max(0, CARET_KEPT) & " ")).join(text)) or
-      IS_UNKEPT_SAID: return
+  if storedTo(KEPT_KEY, text.recorded):
+    (KEPT_TEXT, IS_UNKEPT_SAID) = (text, false)
+    return
+  if IS_UNKEPT_SAID: return
   IS_UNKEPT_SAID = true
   noticed(said(Caption.Unkept))
+
+
+proc left() =
+  ## ralte le ca selci'a .e le stuzi be le korbi ca lo nu le prenu cu cliva le papri
+  ##   .i ji'a pa selci'a poi na cenba cu romoi se ralte
+  ##   .i se ki'u bo le papri cu kalri ta'i le selci'a .e le stuzi poi le prenu pu catlu ke'a
+  ##   .i pa vreji poi pa drata papri pu cenba ke'a cu stali
+  kept()
+  if KEPT_TEXT.lengthUnits > 0 and KEPT_TEXT == CURRENT.text and
+      KEPT_KEY.toKept.text == KEPT_TEXT: storedTo(KEPT_KEY, KEPT_TEXT.recorded)
 
 
 proc keptLater() =
@@ -6918,8 +6936,8 @@ proc keptSaid() =
   ##   .i se ki'u bo le papri cu xusra no nu ralte poi na fasnu
   kept()
   let text = CURRENT.text
-  if text.trimmed.lengthUnits == 0: return
-  noticed(said(if text in TEXTS_GIVEN: Caption.Given
+  noticed(said(if text.trimmed.lengthUnits == 0: Caption.Hollow
+    elif text in TEXTS_GIVEN: Caption.Given
     elif KEPT_KEY.toKept.text == text: Caption.Kept
     else: Caption.Unkept))
 
@@ -7960,8 +7978,8 @@ proc wiredEditor() =
     bar.listened("focusin", Work.Controls, proc(event: JsObject) = quieted(false))
   # le samtci cu ralte le se ciska pu lo nu le papri cu cliva
   #   .i pa fonxa cu ka'e sisti le papri gi'e cupra no `pagehide` ba lo nu ri mipri le papri
-  SELF.listened("pagehide", Work.Typing, proc(event: JsObject) = kept())
-  DOCUMENT_PAGE.listened("visibilitychange", Work.Typing, proc(event: JsObject) = kept())
+  SELF.listened("pagehide", Work.Typing, proc(event: JsObject) = left())
+  DOCUMENT_PAGE.listened("visibilitychange", Work.Typing, proc(event: JsObject) = left())
   EDITOR.listened("focusout", Work.Typing, proc(event: JsObject) = wordClosed())
   DOCUMENT_PAGE.listened("selectionchange", Work.Typing, proc(event: JsObject) =
     if not IS_COMPOSING:
