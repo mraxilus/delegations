@@ -167,6 +167,8 @@ branch.
   that add rows to one log then merge clean, by `git merge-tree` too. Git reads the attribute
   from the working tree, or from `HEAD` in a bare repository, and never from the merged commits.
   Verified by hand with git 2.43.0 in scratch repositories, on 2026-11-20.
+- GitHub reads no such attribute. On 2026-12-22 it gave #1557 a conflict with `main`, where git
+  merged both clean. The log was the one file that conflicts with no driver.
 - Verified by `suites/test_claims_log.nim`, in scratch roots.
 - Cost: the log of the audit project holds the rows of the root curator too, each with its project.
 
@@ -211,7 +213,8 @@ hook needs no library and no `protoc` at each stop, and one row stays one line, 
 - Cost: a cell that `stop` refuses gives no row until a reflection quotes its claim whole. Calls of
   one kind whose blocks hold the same rows give the latest alone, so a replay at another level needs
   its own reflection. Rows outside the tree are lost if the machine ends before `koch claims`.
-  Whether GitHub merges by `union` is unmeasured, so a branch it refuses merges `main` itself.
+  GitHub applies no `union`, so where the logs of a branch and of `main` both grew, that branch
+  merges `main` itself.
 
 **`claimLine` reads each row back by hand, as D1 a of #964 rules (comment 7189788889).** A row that
 names no marker reads as marked by the delegate, and `priorLine` reads a prior the same way.
