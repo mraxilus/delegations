@@ -217,6 +217,7 @@ suite "Plan":
     check projectsTest(DIRECTORIES, ["koch.nim"]) == @[DIRECTORY_AUDIT]  # driver's suites read it
     check projectsTest(DIRECTORIES, ["koch.nim.cfg"]) == @[DIRECTORY_AUDIT]  # driver flags
     check projectsTest(DIRECTORIES, ["koch.nims"]) == @[DIRECTORY_AUDIT]  # and its cache
+    check projectsTest(DIRECTORIES, ["delegations.nimble"]) == @[DIRECTORY_AUDIT]  # its suite
     check projectsTest(DIRECTORIES, [DIRECTORY_CHECKER & "/layout.nim"]) ==
       @[DIRECTORY_AUDIT]  # code of that project
     check projectsTest(DIRECTORIES, ["koch.nim", DIRECTORY_CHECKER & "/plan.nim"]) ==

@@ -9,8 +9,8 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, unittest]
-import ../../src/knoller/[reports, skips]
+import std/[sequtils, strutils, unittest]
+import ../../src/knoller/[declarations, reports, skips, stages]
 
 
 const  #  TODO: Document.
@@ -100,6 +100,25 @@ suite "Skips":
       # comment that names word, and opens with none, marks no gap
     check "  test \"a\":\n    skip()  # Waits on parser.\n    # TODO: Write law.\n".found.len == 0
       # test skipping at its own level shows in run as skipped
+
+
+  test "placeholder that fixer writes inside test waits for text, and is no gap in coverage":
+    # Case as found by review of #1549: fixer gave helper of test its doc, and check reported it.
+    # Domain: each fixer that writes placeholder inside test, over each place it writes one there.
+    #   Places are helper, section of types, stage of helper, and stage of test itself.
+    let
+      written = [
+        fixDocsMissing(PATH, "test \"a\":\n  func half(n: int): int = n div 2\n  check b\n"),
+        fixDocsMissing(PATH, "test \"a\":\n  type\n    Side = enum\n      Left\n  check b\n"),
+        fixStages(PATH, "test \"a\":\n  proc walk() =\n    ## Walk each side.\n    # Open.\n" &
+          "    open()\n\n    step()\n    step()\n    close()\n  walk()\n"),
+        fixStages(PATH, "test \"a\":\n  # Open.\n  open()\n\n  step()\n  step()\n  check b\n"),
+      ]
+    for each in written:
+      check each.fixed.len == 1  # fixer wrote placeholder
+      check "TODO: D" in each.source
+      check each.source.found.len == 0
+    check "test \"a\":\n  check b  # TODO: Document each side.\n".found.len == 1  # text of its own
 
 
   test "test under bare `when` reports, and test under `when` with other branch passes":

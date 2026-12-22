@@ -13,7 +13,7 @@ import ../../src/knower/blocks
 
 
 const  #  Name kinds of templates, and block that predicts builder.
-  KINDS* = ["builder", "critic", "resolver", "reviewer"]
+  KINDS* = ["builder", "critic", "reviewer"]
     ## List kinds of subagent templates name, as `readKinds` reads them.
   PREDICTION* = """
 ## Prediction
