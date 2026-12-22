@@ -112,7 +112,7 @@ reflection below says what it cost.
 
 - **Do a single task yourself.** Where two independent tasks wait, start one subagent, and do the
   other task yourself while it runs. A subagent costs its prompt, its prediction and its
-  reflection, and after some kinds a critic and a resolver. You wait while it runs alone.
+  reflection, and after some kinds a critic. You wait while it runs alone.
 - **Where three or more independent tasks wait, do what suits them best.** Give any of them to
   subagents, and do the others yourself.
 - **Weigh each subagent against its likely gain before you start it.** A subagent costs its run
@@ -147,7 +147,6 @@ subagent.
 | Driver | runs a page or program through real events | what it shows, as pictures and output |
 | Builder | makes one change in its own worktree | its commits, its `koch check`, its choices |
 | Critic | checks the report of a subagent | each claim, marked ✅ held, 🚫 failed or ⬜ unresolved |
-| Resolver | marks how each claim of a prediction resolves | each state, with its evidence |
 
 Each template pins `model: opus` and the effort of its kind. A critic runs at the effort of the
 subagent that it checks, or higher. So where that subagent runs above the level of the critic,
@@ -231,8 +230,8 @@ return it confirmed.
   its 50th (#1175). It writes `to` between them, and each value with the marks of its cell, as
   `100k to 300k tokens`. The first value may drop the mark of unit, as `5 to 30 min`.
 - **Each claim holds its resolution criterion in its own row (#1466).** So a reader sees which
-  criterion goes with which claim. Each criterion stands alone, so that a resolver reads it with
-  its claim alone.
+  criterion goes with which claim. Each criterion stands alone, so that a reader can check a mark
+  from the criterion and its claim alone.
 - **A table of a block is a table of claims where its header holds `#`, `Judgement`,
   `Estimate @ 90%` or `Resolution criterion`.** A table of a reflection is one where its header
   holds `#`, `Judgement` or `Estimate @ 90%`. The hook also reads the first table of a reflection
@@ -307,7 +306,7 @@ Each claim follows these rules for forecasting:
 
 Then the subagent runs, and these steps follow:
 
-- **The prediction of a critic is optional, and a resolver takes none.**
+- **The prediction of a critic is optional.**
 - **A missing prediction is a miss.** Name it in your reply, and count it as a miss in the
   reflection, with its cause. Write no block after its call. Its row in the table of judgements
   holds exactly `No prediction` under `Judgement`. That row gives what the subagent did under
@@ -323,10 +322,9 @@ Then the subagent runs, and these steps follow:
 - **After its first critic, a change gets one more round of work by a subagent, and no more**
   (#1083). The critic of that round runs as before. Make each minor follow-up after it yourself,
   and start no subagent for it, since each further round costs more than it finds.
-- **A resolver marks each prediction whose subagent a critic checked, after the critic.** Its
-  prompt holds each claim by its number with its resolution criterion, the report, and the report
-  of the critic. It holds the percentiles of each estimate, and no confidence. Where no critic
-  ran, you mark each claim, and the log names you as its marker.
+- **Mark each claim of your prediction yourself, against its resolution criterion** (#1549). Read
+  the report, the critic and the tree, and give the evidence of each mark under `Result`. The log
+  names you as its marker.
 - **Write the reflection when the critic reports, or when the report comes where no critic
   follows**, before any sign-off or working line. Give the subagent a line, and the critic one
   where it ran. Each line holds the tokens summed over its requests,
@@ -351,13 +349,10 @@ Then the subagent runs, and these steps follow:
   lowers the score of a forecast (#1216). The `stop` hook refuses an empty cell or a placeholder,
   as `-`, and a cause that you add later stays out of the log. Where the report and the critic
   disagree, the evidence decides, and the reflection says which way and why.
-- **Answer the resolver in the turn that receives its report**, before any sign-off or working
-  line. Where its mark of a claim differs from yours, give one line that says which way the
-  evidence decides.
-- **The `stop` hook holds these steps at the end of each turn.** It refuses a call of a kind
-  other than `critic` and `resolver` that no block serves. It refuses a report of a `critic`,
-  `reviewer`, `researcher`, `surveyor` or `driver` with no reflection after it. A reply to a
-  refusal passes unread, so the hook holds no step there.
+- **The `stop` hook holds these steps at the end of each turn.** It refuses a call of a kind other
+  than `critic` that no block serves. It refuses a report of a `critic`, `reviewer`, `researcher`,
+  `surveyor` or `driver` with no reflection after it. A reply to a refusal passes unread, so the
+  hook holds no step there.
 - **The hook refuses a block of its turn where a claim lacks its number, its text, its confidence or
   its criterion.** It also refuses a judgement below 51% or above 98%, and an estimate whose cells
   do not rise in one unit. It refuses an estimate whose text lacks its range, a table of claims
