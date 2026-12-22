@@ -24,6 +24,9 @@ const  # lo stodi pe le cipra
     ## pa jufra poi ponse so'i linji poi vasru simxu
   TEXT_PARAGRAPHS = "mi klama\n\ndo citka lo plise\n\nko'a sipna"  ## ci ju'agri
   TEXT_PROBLEM = "mi klama xyzzq le zarci"  ## pa jufra poi vasru pa srera
+  CARET_INNER = 5  ## pa stuzi ne'i pa valsi pe `TEXT_SHORT`
+  LINE_LONG = "mi klama le zarci\n"  ## pa linji be le clani selci'a
+  LINES_LONG = 60  ## le klani be lo linji be le clani selci'a
   WORD_FILLED = 4  ## le valsi pe `TEXT_NESTED` poi le karda be ke'a cu liste lo sumti be ri
   HEIGHT_LINE = 44.0  ## le ni clani be le linji poi gapru le selci'a to `px` toi
 
@@ -361,7 +364,7 @@ proc runSuite() {.async.} =
   ended "Paragraph keys, Ctrl+S and / do in text what writer expects of text editor"
 
   # pa linji poi klama le se viska cu na se mipri le linji poi gapru le selci'a
-  await written("mi klama le zarci\n".repeat(60))
+  await written(LINE_LONG.repeat(LINES_LONG))
   selected(0, 0)
   DOCUMENT.documentElement.scrollTop = 900
   await settled()
@@ -369,7 +372,46 @@ proc runSuite() {.async.} =
   let top = rect("#editor [data-s]").top.to(float)
   expectThat top >= HEIGHT_LINE, "line that browser brings to view stands below bar; got `" &
       $top & "`"
-  ended "Browser that moves view leaves caret below line above text"
+  let line_far = LINE_LONG.len * (LINES_LONG - 2) + CARET_INNER
+  selected(line_far, line_far)
+  await settled()
+  DOCUMENT.documentElement.scrollTop = DOCUMENT.documentElement.scrollHeight
+  await settled()
+  let at_rest = DOCUMENT.documentElement.scrollTop.to(float)
+  press("/")
+  press("Escape")
+  await settled()
+  expectThat at_rest > 0 and DOCUMENT.documentElement.scrollTop.to(float) == at_rest,
+      "menu that opens and shuts moves no page; got `" & $DOCUMENT.documentElement.scrollTop.to(float) &
+      "` for `" & $at_rest & "`"
+  ended "Browser that moves view leaves caret below line above text, and menu moves no page"
+
+  # le liste cu xruti le se cuxna ba lo nu ri se ganlo
+  #   .i pa samtci cu punji le korbi le krasi va'o lo nu le papri cu xruti le cuxna pe le batke po'o
+  await written(TEXT_SHORT)
+  for (first, last) in [(CARET_INNER, CARET_INNER), (TEXT_SHORT.len, TEXT_SHORT.len),
+      (3, TEXT_SHORT.len), (TEXT_SHORT.len, 3)]:
+    selected(first, last)
+    await nextFrame()
+    press("/")
+    press("Escape")
+    expectThat selectionShown() == @[first, last] and focusOn() == editor,
+        "menu that shuts gives back what was selected; got `" & $selectionShown() & "` for `" &
+        $first & "` and `" & $last & "`"
+  selected(CARET_INNER, CARET_INNER)
+  await nextFrame()
+  press("/")
+  discard node("#show-english").click()
+  discard node("#show-english").click()
+  press("Escape")
+  expectThat selectionShown() == @[CARET_INNER, CARET_INNER], "switch of menu keeps caret; got `" &
+      $selectionShown() & "`"
+  press("/")
+  press("/")
+  expectThat current().text == cstring(TEXT_SHORT[0..<CARET_INNER] & "/" &
+      TEXT_SHORT[CARET_INNER..^1]) and selectionShown()[1] == CARET_INNER + 1,
+      "second / types it at caret; got `" & $current().text & "`"
+  ended "Menu that shuts leaves caret and selection where writer had them"
 
   # le liste cu se cadzu ta'i lo batke po'o
   await written(TEXT_SHORT)
