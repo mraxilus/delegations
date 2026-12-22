@@ -2763,7 +2763,7 @@ suiteInProc "Internal: Evaluations":
 
   test "base copy holds edits of candidate's bases and none of its own, and pin serves else":
     let
-      chain = writeLibrary("base")
+      toolchain = writeLibrary("base")
       stacked = Candidate(
         name: "stacked",
         path: "proposals/02-stacked",
@@ -2782,35 +2782,35 @@ suiteInProc "Internal: Evaluations":
         changes: @[change_base, change_own],
         claims: %*[claims_stacked[1], claims_stacked[3]],
       )
-      text_pin = readFile(chain.library / "pga" / "cayleys.nim")
-      based = prepareBase(chain, stacked, chain.work / stacked.name)
-    check based == chain.work / "stacked" / "base" / "pga_checkout"
+      text_pin = readFile(toolchain.library / "pga" / "cayleys.nim")
+      based = prepareBase(toolchain, stacked, toolchain.work / stacked.name)
+    check based == toolchain.work / "stacked" / "base" / "pga_checkout"
       # apart from changed copy, under checkout's name
     check readFile(based / "pga" / "cayleys.nim") == text_pin & tables_base  # base, not own
     check readFile(based / "pga.nim") == umbrella_base  # base adds umbrella, own leaves it
-    check not fileExists(chain.library / "pga.nim")  # pin stays as it was
-    check prepareBase(chain, alone, chain.work / alone.name) == chain.library and
-        not dirExists(chain.work / alone.name)  # empty base is pin, so nothing copied
-    check prepareBase(chain, pinned, chain.work / pinned.name) == chain.library and
-        not dirExists(chain.work / pinned.name)  # no claim against base, so nothing copied
-    removeDir chain.work.parentDir
+    check not fileExists(toolchain.library / "pga.nim")  # pin stays as it was
+    check prepareBase(toolchain, alone, toolchain.work / alone.name) == toolchain.library and
+        not dirExists(toolchain.work / alone.name)  # empty base is pin, so nothing copied
+    check prepareBase(toolchain, pinned, toolchain.work / pinned.name) == toolchain.library and
+        not dirExists(toolchain.work / pinned.name)  # no claim against base, so nothing copied
+    removeDir toolchain.work.parentDir
 
 
   test "claim against base compares own change alone, where claim against pin reads whole stack":
     let
-      chain = writeLibrary("claims")
+      toolchain = writeLibrary("claims")
       stacked = Candidate(
         name: "stacked",
         path: "proposals/02-stacked",
         changes: @[change_base, change_own],
         claims: claims_stacked,
       )
-      directory = chain.work / stacked.name
+      directory = toolchain.work / stacked.name
     createDir directory
     let
-      (copy, findings) = prepareCopy(chain, stacked, stacked.changes, directory)
+      (copy, findings) = prepareCopy(toolchain, stacked, stacked.changes, directory)
       verdicts = checkClaims(
-        chain,
+        toolchain,
         copy,
         directory,
         stacked,
@@ -2828,7 +2828,7 @@ suiteInProc "Internal: Evaluations":
       # own change lightens heavy umbrella base adds
     check verdicts[3]{"detail"}[0].getStr.startsWith("rga4d did not build")
       # pin lacks umbrella base adds
-    removeDir chain.work.parentDir
+    removeDir toolchain.work.parentDir
 
 
   test "times pair runs by measurand, median of ratios, rounded":
@@ -2879,7 +2879,7 @@ suiteInProc "Internal: Evaluations":
     var order: seq[string]
 
     proc compile(
-      chain: Toolchain; library, directory, side: string; algebra: evaluations.Algebra
+      toolchain: Toolchain; library, directory, side: string; algebra: evaluations.Algebra
     ): CostBuild =
       ## Read cost of next round of side, and log side, in order compiler would run it.
       order.add side
@@ -2902,22 +2902,23 @@ suiteInProc "Internal: Evaluations":
     var calls: int
 
     proc compile(
-      chain: Toolchain; library, directory, side: string; algebra: evaluations.Algebra
+      toolchain: Toolchain; library, directory, side: string; algebra: evaluations.Algebra
     ): CostBuild =
       ## Build every compile but third, changed side of round 2, which reads no success line.
       inc calls
       if calls == 3: (0.0, 0.0, "") else: (4.0, 262.0, "")
 
     proc fail(
-      chain: Toolchain; library, directory, side: string; algebra: evaluations.Algebra
+      toolchain: Toolchain; library, directory, side: string; algebra: evaluations.Algebra
     ): CostBuild =
       ## Fail every compile, as pristine side that lacks module of change does.
       (0.0, 0.0, "Error: cannot open file: cayleys")
 
     let
-      chain = Toolchain(builds: 5)
-      silent = buildCosts(chain, "pristine", "changed", "", "base", evaluations.Algebra(), compile)
-      failed = buildCosts(chain, "pristine", "changed", "", "pin", evaluations.Algebra(), fail)
+      toolchain = Toolchain(builds: 5)
+      algebra = evaluations.Algebra()
+      silent = buildCosts(toolchain, "pristine", "changed", "", "base", algebra, compile)
+      failed = buildCosts(toolchain, "pristine", "changed", "", "pin", algebra, fail)
     check silent.why == "round 2, changed: no success line"  # zero read fails, never holds
     check calls == 4  # stops after round that failed
     check failed.why == "round 1, pin: Error: cannot open file: cayleys"  # side named

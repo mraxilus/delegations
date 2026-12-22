@@ -888,7 +888,7 @@ proc tried(
   ## Try each candidate at pin on algebras named, and write each evaluation document.
   ##   Candidate `before` names keeps times of that evaluation, on its own algebras, with its
   ##     stamp moved to pin. Every other candidate is timed, stamped `taken`.
-  let chain = Toolchain(
+  let toolchain = Toolchain(
     library: LIBRARY,
     work: BUILD / "evaluations",
     nim: commitNim(),
@@ -907,24 +907,24 @@ proc tried(
       evaluations.Algebra(name: name, dimensions: dimensions, is_conformal: is_conformal)
     algebras.add algebra
     baselines[name] = readDocument(BASELINE / "static_" & name & ".json")
-    pristine[name] = binaryPristine(chain, algebra)
-  let suites_pin = suitesPristine(chain, algebras)
+    pristine[name] = binaryPristine(toolchain, algebra)
+  let suites_pin = suitesPristine(toolchain, algebras)
   createDir DIRECTORY_EVALUATIONS
   for candidate in selected:
     echo "Trying ", candidate.name
     let
       earlier = before.getOrDefault(candidate.name)
       (document, why) = runEvaluation(
-        chain,
+        toolchain,
         candidate,
         algebras.filterIt(earlier.isNil or earlier{"algebras"}.hasKey(it.name)),
         baselines,
         pristine,
         suites_pin,
-        if earlier.isNil: taken else: stampMoved(earlier{"taken"}, chain.pga),
+        if earlier.isNil: taken else: stampMoved(earlier{"taken"}, toolchain.pga),
         earlier,
       )
-    removeDir chain.work / candidate.name
+    removeDir toolchain.work / candidate.name
     if document.isNil:
       findings.add why
       continue
