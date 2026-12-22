@@ -37,6 +37,17 @@ assayer [--jobs:n] [--nim:path] file...
 - Exit 0 means that every run passed. Exit 1 means that a run failed, or that assayer refused a
   file. Exit 2 is a usage error, and `--help` prints the usage.
 
+## Install
+
+Atlas gives you assayer, and you build nothing by hand. The root README, "Use a project in another
+repository", gives the two lines. Then run it from the root of your project:
+
+```sh
+nim r --hints:off deps/delegations/curator/assayer/src/assayer.nim tests/test_configurations.nim
+```
+
+Nim builds assayer on the first run alone, and each later run starts at once.
+
 ## Output
 
 The report goes to stdout, in this order:
