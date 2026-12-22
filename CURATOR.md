@@ -248,7 +248,7 @@ and the shared allowance. This section adds only what differs for a curator.
    theme as a line. The layout check verifies that `DOMAINS`, the table and the domain README
    agree. `test_domains.nim` holds the header table to `DOMAINS`.
 
-7. **New curator project.** Any name matching `[a-z][a-z0-9_]*`, on branch
+7. **New curator project.** A name on the theme that `curator/README.md` gives, on branch
    `curator/<project>/<name>`, with the full project shape from `CONTRIBUTOR.md`.
    `curator/teacher` is the worked example. A project that opens by moving code out of another
    project opens on a root branch, `curator/<name>`, because the move writes outside the new
