@@ -49,13 +49,15 @@ const gl = context_webgl as WebGLRenderingContext;
 //   Clip position itself is never rewritten with logarithm: clipper interpolates clip
 //   coordinates linearly, so fan corner behind eye, mapped far past far plane, had its
 //   triangle cut beside its centre and plane's disc ended at hard chord under camera.
+/** Name dialect of GLSL this context compiles, i.e. member of `shaders.Dialect`. */
 const DIALECT = context_two !== null ? Dialect.Two : Dialect.One;
 // Asked before any shader compiles, so WebGL1's `#extension` finds it.
 if (context_two === null) gl.getExtension('EXT_frag_depth');
 
-// Compile every shader of `shaders.nim` in this context's dialect, naming each that fails.
-//   Every one compiles before any failure is reported, so one load names every shader whose
-//   construct prelude cannot map. `driveContextPaths` loads page through each dialect.
+/** Compile every shader of `shaders.nim` in this context's dialect, naming each that fails.
+ *    Every one compiles before any failure is reported, so one load names every shader whose
+ *    construct prelude cannot map. `driveContextPaths` loads page through each dialect.
+ */
 function compileShaders(): WebGLShader[] {
   const compiled: WebGLShader[] = [];
   const failures: string[] = [];
@@ -91,8 +93,11 @@ function createdBuffer(): WebGLBuffer {
   if (made === null) throw new Error('Buffer not created.');
   return made;
 }
+
+/** Hold each compiled shader, by ordinal of `Shader`. */
 const SHADERS = compileShaders();
-// Read one compiled shader; `compileShaders` holds one for every member of `Shader`.
+
+/** Read one compiled shader; `compileShaders` holds one for every member of `Shader`. */
 function shaderCompiled(shader: Shader): WebGLShader {
   const handle = SHADERS[shader];
   if (handle === undefined) {
