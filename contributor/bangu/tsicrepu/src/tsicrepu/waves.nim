@@ -31,7 +31,7 @@ type  #  Define wave, and form of file that holds it.
 const  #  Fix measures of wave that every later stage shares.
   RATE* = 16_000  ## Fix samples each second, as recogniser hears them.
   RATES = 8_000..192_000  ## Bound rates of files, from telephone to studio.
-  HEIGHT_MOST = 100.0  ## Fix highest sample taken; floating file may pass full height a little.
+  HEIGHT_MOST = 100.0  ## Fix highest sample taken; floating file may pass full height.
   STEP* = RATE div 100  ## Fix samples of one step of levels and spectra, i.e. 10 ms.
   WINDOW* = STEP * 5 div 2  ## Fix samples one step hears, i.e. 25 ms.
   LIFT* = 0.97'f32  ## Fix share of sample before that each sample loses, which lifts high pitch.
@@ -93,6 +93,7 @@ func readSample(bytes: string, at: int, format: Format): float =
 
 func resample*(samples: openArray[float32], rate: int): seq[float32] =
   ## Change rate of samples to `RATE`.
+  ##   Work is `2 * reach` products for each new sample, i.e. 32, or more from higher rate.
   if rate == RATE: return @samples
   let
     common = gcd(rate, RATE)

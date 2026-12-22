@@ -18,7 +18,8 @@
 ##   IPA column gives preferred sound of 3.2 alone, since variants there serve whatever hears.
 ##   Diphthong is one sound here, though 3.2 gives IPA of single letters.
 ##     It is one syllable (3.4), and writer needs to know where syllable ends.
-##     Cost: `a` then `i` in two syllables is two sounds, and whatever hears must tell them apart.
+##     Cost: `a` then `i` in two syllables is two sounds, which `hearing.nim` cannot tell apart.
+##       It hears one diphthong wherever nothing parts them, so `a,i` of name comes out as `ai`.
 ##   Comma is no sound: 3.2 gives it no IPA, so `leaves.nim` puts it between two syllables.
 ##   Syllabic `l`, `m`, `n` and `r` are variants of plain ones (3.4), so they get no sound here.
 ##     Word stays same however speaker says them, so text loses nothing parser reads.

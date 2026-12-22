@@ -1,7 +1,7 @@
 ## Listen to one recorded WAV file, and print its syllables in NIF of parser.
 ##   Text of same syllables goes to error stream, so NIF alone fills output.
 ##   `nim r tools/build.nim listen <file>` fetches model and runs this, in release mode.
-##     Reason: spectrum of 61 s took 0.30 s so, beside 1.81 s of model (4 threads, 2026-12-22).
+##     Reason: spectrum of 61 s took 0.28 s so, beside 2.8 s of model (2 threads, 2026-12-22).
 ##   Exit: 0 done, 1 file or model would not open, 2 usage error.
 
 {.experimental: "strictFuncs".}

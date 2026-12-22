@@ -20,15 +20,16 @@
 ##   |------------------------------------------------------|-----------|
 ##
 ##   Glide after consonant may be soft consonant, or diphthong that only names hold (3.4).
-##     Nothing tells the two apart, so it is marked; 17 recordings hold 2 such places.
+##     Nothing tells them apart, so it is marked; 17 recordings hold 2 such places.
 ##   Triple of consonants raises no doubt, since name may hold any whose pairs are permitted (3.7).
 ##   Pause is quiet of `QUIET_PAUSE` steps, or glottal stop (3.2).
-##     Inside words, 1 of 502 places held such quiet, and 24 of 36 written periods did.
-##     Between two words, 21 of 162 places did, where speaker may pause (17 recordings, 2026-12-22).
+##     Output gave pause at 24 of 33 written periods, and at 2 of 482 places inside words.
+##     Between two words, 21 of 160 places took one, where speaker may pause (4.9, rule 1).
 ##   Stress is relative loudness of nucleus (3.9), so it is told from neighbours alone.
-##     It found 38 of 63 stressed syllables of brivla, and 5 of their 68 others, by known times.
+##     It found 41 of 62 stressed syllables of brivla, and took 4 of 53 others for stressed.
 ##     Length told nothing: longest of neighbours was stressed vowel less often than other one.
 ##     Syllable alone between two pauses has no neighbour, so it shows no stress.
+##   Each count here is of 17 recordings, on 2026-12-22 (`PROVENANCE.md`, Hearing and Figures).
 ##   Whole recording is judged at once, since levels of quiet and of voice come from all of it.
 
 {.experimental: "strictFuncs".}

@@ -94,6 +94,7 @@ func transform*(real, imaginary: var Frame) =
 
 func toSpectrum*(wave: Wave): Spectrum =
   ## Convert wave to logarithm of power in each band, for each step of 10 ms.
+  ##   Work is one transform for each step, and result alone is allocated.
   let
     count = (wave.samples.len + STEP div 2) div STEP
     last = wave.samples.high

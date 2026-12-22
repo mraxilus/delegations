@@ -43,7 +43,7 @@ func heardsSpoken*(word: string): seq[Heard] =
 
 func heardsSpoken*(words: openArray[string]): seq[Heard] =
   ## Read words as sounds of one breath.
-  ##   Pause stands before word that opens with vowel (4.9, rule 4), and after cmavo of `Cy` form
+  ##   Pause stands before word that opens with vowel (4.9, rule 3), and after cmavo of `Cy` form
   ##       (4.9, rule 6).
   for i, word in words:
     let

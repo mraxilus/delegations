@@ -1,10 +1,10 @@
 ## Read symbols of phonetic alphabet (IPA) as sounds of lojban.
-##   Authority is `The Complete Lojban Language` (CLL), 3.2, 3.8 and 3.10.
+##   Authority is `The Complete Lojban Language` (CLL), 3.2, 3.3, 3.8 and 3.10.
 ##
 ##   |---------|---------------------------------------------------------|----------------|
 ##   | Role    | Symbols                                                 | CLL            |
 ##   |---------|---------------------------------------------------------|----------------|
-##   | Plain   | each preferred and permitted sound of letter            | 3.2, 3.10      |
+##   | Plain   | each sound of letter that table of 3.2 lists, and more  | 3.2, 3.10      |
 ##   | Glide   | j ɪ as `i`, w ʊ as `u`                                  | 3.4, 3.8, 3.10 |
 ##   | Silent  | marks of length, of breath and of place, and no sound   | 3.2, 3.10      |
 ##   | Foreign | every other sound, as æ, which 3.10 names no lojban one |                |
@@ -17,6 +17,10 @@
 ##     Cost: ʌ is twin of ɔ, but speaker of English says it nearer `y` or `a`, so it is foreign.
 ##   ɪ and ʊ are buffer vowels that listener ignores (3.8), but glide of diphthong after vowel.
 ##     So `hearing.nim` tells which one it is by its neighbours.
+##     ɨ and ʏ are buffer vowels too, but no glide, so they are foreign and get mark.
+##   Apostrophe may be any unvoiced fricative that lojban does not use (3.3).
+##     Here θ alone is one, since ç, χ, ħ and ɬ may be `x`, `c` or `s` said loosely.
+##     Cost: speaker who says one of those for apostrophe gets mark.
 ##   3.2 permits ʂ for `c`, and 3.10 gives it to `s`; 3.2 is table of letters, so it holds here.
 ##     ʐ stands alike, for `j`.
 

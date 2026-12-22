@@ -30,7 +30,7 @@ func shortened(heards: openArray[Heard]): seq[string] =
 
 proc heardsFrom(letters: string): string =
   ## Record symbols of phonetic alphabet, space for pause, and spell what is heard.
-  ##   Chance of each is 0.95, or 0.8 where `!` follows it, 0.6 where `?` does, or 0.4 where `-` does.
+  ##   Chance of each is 0.95, or what mark after it says: 0.8 `!`, 0.6 `?` and 0.4 `-`.
   var
     recording = Recording()
     state = initRand(0)
