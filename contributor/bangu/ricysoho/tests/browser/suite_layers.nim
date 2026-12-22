@@ -752,14 +752,14 @@ proc runSuite() {.async.} =
   expectThat $lesson.textContent.to(cstring) == TEXT_START, "second click on bar lets lesson go"
   ended "Click keeps lesson on its word or bar once pointer leaves, and second click lets it go"
 
-  let credit = $DOCUMENT.querySelector("footer.foot .credit").textContent.to(cstring)
+  let credit = $DOCUMENT.querySelector("#about .credit").textContent.to(cstring)
   for part in CREDIT:
     expectThat part in credit.splitWhitespace.join(" "), "credit holds: " & part
   ended "Credit names group and its address, says lists are preliminary, and names group as source"
 
   # le prosa pe `Wikipedia` poi mupli cu se cmene gi'e se judri gi'e se crujva to `#1382D5 b` toi
   let credit_article = DOCUMENT.getElementById("credit-article")
-  expectThat not credit_article.isNull, "footer credits article sample"
+  expectThat not credit_article.isNull, "menu credits article sample"
   if not credit_article.isNull:
     let
       text_article = ($credit_article.textContent.to(cstring)).splitWhitespace.join(" ")

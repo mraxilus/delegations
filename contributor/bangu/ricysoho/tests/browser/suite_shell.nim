@@ -1,0 +1,337 @@
+## cipra le calku be le papri pe lo nu ciska ne'i `Chromium` to `#1561` toi
+##   .i le calku cu vasru pa linji poi gapru le selci'a zi'e poi mipri vo'a ca lo nu ciska
+##   .i ji'a le calku cu vasru pa liste poi pa batke cu kalri ke'a
+##   .i ji'a le papri cu ralte ro se ciska be le prenu
+##   .i le cipra cu punji re selci'a ne'i le samtci pu lo nu le papri cu cfari
+##   .i ro cipra cu rinka lo nu fasnu poi lo jbobatke .a le pevycpu cu rinka ke'a
+
+{.experimental: "strictFuncs".}
+
+import std/[asyncjs, jsffi]
+
+import ../../src/browser/text_layers
+import ./report
+
+
+const  # lo stodi pe le cipra
+  WAIT_MOST = 1_200  ## le traji klani be lo pixra poi pa cipra cu denpa ke'a
+  FRAMES_STILL = 6  ## le klani be lo pixra poi cenba no da pu lo nu le cipra cu tcidu
+  PREFIX_TEXTS = "ricysoho-text-"  ## le krasi be le cmene be ro vreji poi ralte pa se ciska
+  TEXT_FIRST = "mi klama le zarci"  ## le romoi se ciska be le prenu
+  TEXT_SECOND = "coi rodo"  ## le pu se ciska be le prenu
+  TEXT_OTHER = "mi citka"  ## le se ciska pe pa drata papri
+  CARET_FIRST = 8  ## le stuzi be le korbi pe le romoi se ciska
+  TEXTS_WRITTEN = 24  ## le klani be lo selci'a poi le cipra cu ciska ke'a
+  TEXTS_LEAST = 20  ## le traji cmalu klani be lo selci'a poi le papri cu ralte ke'a
+  HEIGHT_LINE = 48.0  ## le traji ni clani be le linji poi gapru le selci'a to `px` toi
+  WIDTH_WIDE = 760.0  ## le ni ganra poi lo zmadu be ri cu na cmalu skami to `px` toi
+
+
+let
+  DOCUMENT {.nodecl, importc: "document".}: JsObject
+
+proc nextFrame(): Future[void] {.importjs:
+  "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
+  ## dunda pa nupre be le bavla'i nu pixra
+proc forgotten() {.importjs: "(function() { try { localStorage.clear(); } catch (e) {} })()".}
+  ## vimcu ro da poi le papri pu ralte ke'a
+proc focused(node: JsObject) {.importjs: "#.focus()".}
+  ## punji le cuxna ne'i le dacti
+proc stored(key: cstring, time, caret: int, text: cstring) {.importjs:
+  "(function(k, m, c, t) { localStorage.setItem(k, m + ' ' + c + ' ' + t); })(#, #, #, #)".}
+  ## punji pa se ciska ne'i pa vreji pe le samtci
+proc textsKept(prefix: cstring): seq[cstring] {.importjs: "(function(p) { " &
+  "return Object.keys(localStorage).filter(function(k) { return k.indexOf(p) === 0; })" &
+  ".map(function(k) { return /^(\\d+) \\d+ ([^]*)/.exec(localStorage.getItem(k)); })" &
+  ".sort(function(a, b) { return b[1] - a[1]; }).map(function(m) { return m[2]; }); })(#)".}
+  ## ro selci'a poi le samtci cu ralte ke'a .i le romoi se cenba cu pamoi
+proc keyNewest(prefix: cstring): cstring {.importjs: "(function(p) { " &
+  "return Object.keys(localStorage).filter(function(k) { return k.indexOf(p) === 0; })" &
+  ".sort(function(a, b) { return parseInt(localStorage.getItem(b)) - " &
+  "parseInt(localStorage.getItem(a)); })[0]; })(#)".}
+  ## le cmene be le vreji poi romoi se cenba
+proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
+  "#.dispatchEvent(new InputEvent('beforeinput', " &
+  "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
+  ## rinka pa nu ciska ta'i lo nu fasnu poi lo jbobatke cu rinka ke'a
+proc keyed(node: JsObject, key: cstring) {.importjs: "(function(n, k) { " &
+  "var e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }); " &
+  "n.dispatchEvent(e); })(#, #)".}
+  ## rinka pa nu danre pa batke
+proc searched(input: JsObject, text: cstring) {.importjs: "(function(n, t) { n.value = t; " &
+  "n.dispatchEvent(new Event('input', { bubbles: true })); })(#, #)".}
+  ## ciska le se sisku
+proc pointed(kinds: openArray[cstring], node: JsObject, x, y: float) {.importjs:
+  "(function(l, n, x, y) { l.forEach(function(t) { n.dispatchEvent(new PointerEvent(t, " &
+  "{ pointerType: 'mouse', bubbles: true, cancelable: true, clientX: x, clientY: y, " &
+  "screenX: x, screenY: y })); }); })(#, #, #, #)".}
+  ## rinka ro nu fasnu poi le pevycpu cu rinka ke'a bu'u pa stuzi
+proc unitsOn(): int {.importjs:
+  "(document.querySelectorAll('.editor .unit:not(.off)').length)".}
+  ## le klani be lo pagbu poi se pixra
+proc caretOffset(): int {.importjs: "(function() { var s = getSelection(); " &
+  "if (!s.rangeCount || !document.getElementById('editor').contains(s.focusNode)) return -1; " &
+  "var h = s.focusNode.nodeType === 3 ? s.focusNode.parentElement : s.focusNode; " &
+  "h = h.closest('[data-s]'); if (!h) return -1; " &
+  "return h.closest('.unit').start + (+h.dataset.s) + s.focusOffset; })()".}
+  ## le stuzi be le korbi ne'i le selci'a .a li -1
+proc widthShown(): float {.importjs: "(window.innerWidth)".}
+  ## le ni ganra be le se viska
+proc heightShown(): float {.importjs: "(window.innerHeight)".}
+  ## le ni clani be le se viska
+proc scrolledAt(): float {.importjs: "(window.scrollY)".}
+  ## le stuzi pe le gapru be le se viska
+proc scrolledTo(top: float) {.importjs: "window.scrollTo(0, #)".}
+  ## muvdu le papri lo nu le gapru be le se viska cu zvati `top`
+proc opacity(selector: cstring): float {.importjs:
+  "parseFloat(getComputedStyle(document.querySelector(#)).opacity)".}
+  ## le ni pa dacti cu se viska
+proc controlsShown(): seq[cstring] {.importjs: "(function() { return Array.from(" &
+  "document.querySelectorAll('button, input, a, summary, select, textarea')).filter(" &
+  "function(n) { var r = n.getBoundingClientRect(); " &
+  "return r.width > 1 && r.height > 1 && getComputedStyle(n).visibility !== 'hidden'; " &
+  "}).map(function(n) { return n.id || n.textContent.trim(); }); })()".}
+  ## ro batke .e ro judri poi se viska
+proc wordsShown(): seq[cstring] {.importjs: "(function() { var out = []; " &
+  "var w = document.createTreeWalker(document.querySelector('.page'), NodeFilter.SHOW_TEXT); " &
+  "while (w.nextNode()) { var n = w.currentNode, p = n.parentElement; " &
+  "if (!n.data.trim() || p.closest('.editor, .bar')) continue; " &
+  "var r = document.createRange(); r.selectNodeContents(n); var b = r.getBoundingClientRect(); " &
+  "if (b.width > 1 && b.height > 1 && getComputedStyle(p).visibility !== 'hidden' && " &
+  "!p.closest('.hidden-text')) out.push(n.data.trim().replace(/\\s+/g, ' ')); } return out; })()".}
+  ## ro selci'a poi se viska zi'e poi zvati lo bartu be le se ciska .e le gapru linji
+proc isShown(selector: cstring): bool {.importjs: "(function(s) { " &
+  "var n = document.querySelector(s); if (!n) return false; n = n.closest('label') || n; " &
+  "var r = n.getBoundingClientRect(); return r.width > 1 && r.height > 1; })(#)".}
+  ## jdice lo du'u pa dacti cu se viska
+proc isOver(a, b: cstring): bool {.importjs: "(function(s, t) { " &
+  "var a = document.querySelector(s).getBoundingClientRect(), " &
+  "b = document.querySelector(t).getBoundingClientRect(); return a.left < b.right && " &
+  "b.left < a.right && a.top < b.bottom && b.top < a.bottom; })(#, #)".}
+  ## jdice lo du'u re dacti cu cpana simxu
+proc height(selector: cstring): float {.importjs:
+  "document.querySelector(#).getBoundingClientRect().height".}
+  ## le ni clani be pa dacti
+proc width(selector: cstring): float {.importjs:
+  "document.querySelector(#).getBoundingClientRect().width".}
+  ## le ni ganra be pa dacti
+proc hasDefault(key: cstring, node: JsObject): bool {.importjs: "(function(k, n) { " &
+  "return !n.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, " &
+  "cancelable: true })); })(#, #)".}
+  ## danre pa batke gi'e jdice lo du'u le papri cu jitro le nu danre
+
+
+proc settled() {.async.} =
+  ## denpa lo nu le gunka cu tcidu le ca selci'a .e lo nu le papri cu sisti lo nu pixra lo pagbu
+  var (last, same) = (-1, 0)
+  for k in 0..<WAIT_MOST:
+    let on = if isAsking(): -1 else: unitsOn()
+    if on >= 0 and on == last: inc same else: (last, same) = (on, 0)
+    if same >= FRAMES_STILL: return
+    await nextFrame()
+  expectThat false, "page settles in bounded count of frames"
+
+
+proc awaited(selector: cstring, value: float) {.async.} =
+  ## denpa lo nu le ni pa dacti cu se viska cu du `value`
+  for k in 0..<WAIT_MOST:
+    if selector.opacity == value: return
+    await nextFrame()
+
+
+proc keptAt(at: int, text: cstring): Future[bool] {.async.} =
+  ## denpa lo nu le vreji cu ralte `text` bu'u `at`
+  for k in 0..<WAIT_MOST:
+    let texts = textsKept(PREFIX_TEXTS)
+    if texts.len > at and texts[at] == text: return true
+    await nextFrame()
+  return false
+
+
+proc node(selector: cstring): JsObject = DOCUMENT.querySelector(selector)
+  ## le pamoi dacti poi mapti `selector`
+
+
+proc commanded(text: cstring) =
+  ## kalri le liste gi'e sisku pa se zukte gi'e zukte ri
+  discard node("#palette-open").click()
+  let input = node("#palette-input")
+  input.searched(text)
+  input.keyed("Enter")
+
+
+proc runSuite() {.async.} =
+  ## cipra le calku be le papri
+  report "[Suite] Internal: Shell of editor page"
+  var failures = countFailures()
+
+  template ended(name: string) =
+    report "  [" & (if countFailures() > failures: "FAILED" else: "OK") & "] " & name
+    failures = countFailures()
+
+  forgotten()
+  stored(PREFIX_TEXTS & "1", 1, 0, TEXT_SECOND)
+  stored(PREFIX_TEXTS & "2", 2, CARET_FIRST, TEXT_FIRST)
+  wiredPage()
+  started(scriptText())
+  let editor = DOCUMENT.getElementById("editor")
+  expectThat current().text == TEXT_FIRST, "page starts with newest text of writer; got `" &
+      $current().text & "`"
+  await settled()
+  expectThat current().words.len == 4 and unitsOn() > 0, "worker reads text of writer"
+  expectThat DOCUMENT.activeElement == editor and caretOffset() == CARET_FIRST,
+      "caret stands where writer left it, and box takes keys; got `" & $caretOffset() & "`"
+  editor.inputted("insertText", "a")
+  let typed = current().text
+  let is_kept = await keptAt(0, typed)
+  expectThat typed != cstring(TEXT_FIRST) and is_kept, "page keeps each edit; got `" &
+      $textsKept(PREFIX_TEXTS) & "`"
+  expectThat textsKept(PREFIX_TEXTS).len == 2 and textsKept(PREFIX_TEXTS)[1] == TEXT_SECOND,
+      "edit leaves other text of writer alone; got `" & $textsKept(PREFIX_TEXTS) & "`"
+
+  # pa drata papri cu galfi le mintu vreji
+  stored(keyNewest(PREFIX_TEXTS), 3, 0, TEXT_OTHER)
+  editor.inputted("insertText", "u")
+  let is_kept_both = await keptAt(0, current().text)
+  expectThat is_kept_both and TEXT_OTHER in textsKept(PREFIX_TEXTS),
+      "edit loses no text that other page wrote in same place; got `" &
+      $textsKept(PREFIX_TEXTS) & "`"
+  forgotten()
+  stored(PREFIX_TEXTS & "1", 1, 0, TEXT_SECOND)
+  editor.inputted("deleteContentBackward", "")
+  let is_kept_back = await keptAt(0, typed)
+  expectThat is_kept_back, "page keeps text again once its place is empty; got `" &
+      $textsKept(PREFIX_TEXTS) & "`"
+  ended "Page starts with last text of writer and its caret, and keeps each edit"
+
+  await settled()
+  let sample = node("[data-sample]:nth-child(2)")
+  discard node("#palette-open").click()
+  discard sample.click()
+  await settled()
+  expectThat current().text == sample.getAttribute("data-sample").to(cstring) and
+      not node("#palette-back").isNull and node("#palette-back").hidden.to(bool),
+      "sample replaces text and shuts menu"
+  expectThat textsKept(PREFIX_TEXTS) == @[typed, cstring(TEXT_SECOND)],
+      "sample is no text of writer; got `" & $textsKept(PREFIX_TEXTS) & "`"
+  editor.focused
+  editor.inputted("insertText", "a ")
+  let
+    own = current().text
+    is_kept_own = await keptAt(0, own)
+  expectThat is_kept_own and textsKept(PREFIX_TEXTS) == @[own, typed, cstring(TEXT_SECOND)],
+      "edited sample is new text of writer, beside others; got `" & $textsKept(PREFIX_TEXTS) & "`"
+  commanded("new text")
+  await settled()
+  expectThat current().text == "" and textsKept(PREFIX_TEXTS).len == 3,
+      "new text empties box and keeps each text; got `" & $current().text & "`"
+  discard node("#palette-open").click()
+  let texts = DOCUMENT.querySelectorAll("[data-text]")
+  expectThat texts.length.to(int) == 3, "menu offers each text of writer; got `" &
+      $texts.length.to(int) & "`"
+  if texts.length.to(int) == 3: discard texts[1].click()
+  await settled()
+  expectThat current().text == typed, "press on text of writer brings it back; got `" &
+      $current().text & "`"
+  for n in 1..TEXTS_WRITTEN:
+    commanded("new text")
+    editor.inputted("insertText", cstring("mi klama " & $n))
+    if not await keptAt(0, cstring("mi klama " & $n)): break
+  expectThat textsKept(PREFIX_TEXTS).len >= TEXTS_LEAST and
+      textsKept(PREFIX_TEXTS)[0] == cstring("mi klama " & $TEXTS_WRITTEN),
+      "page keeps newest texts first; got `" & $textsKept(PREFIX_TEXTS).len & "`"
+  ended "Sample, new text and text of writer replace box, and none of them loses text of writer"
+
+  let width = "#editor".width
+  discard node("[data-sample]:nth-child(8)").click()
+  await settled()
+  expectThat "#editor".height > heightShown(), "long sample passes view"
+  expectThat "#editor".width == width, "text keeps its width once page scrolls; got `" &
+      $"#editor".width & "` and `" & $width & "`"
+  scrolledTo("#editor".height / 2)
+  await settled()
+  discard node("[data-work]").click()
+  expectThat scrolledAt() == 0, "text that is picked shows its start; got `" & $scrolledAt() & "`"
+  ended "Text that is picked starts at its top, and scroll bar moves no word"
+
+  commanded("new text")
+  for word in ["mi klama", " ", "le zarci", " "]: editor.inputted("insertText", cstring(word))
+  await settled()
+  expectThat controlsShown() == @[cstring("palette-open")],
+      "one control shows beside text; got `" & $controlsShown() & "`"
+  expectThat ".bar".height <= HEIGHT_LINE, "line above text is one line; got `" &
+      $".bar".height & "`"
+  expectThat wordsShown().len <= 1, "no word stands below text, and one hint beside it; got `" &
+      $wordsShown() & "`"
+  discard node("#editor .w").click()
+  node("#editor").keyed("Escape")
+  expectThat wordsShown().len == 0, "hint goes once writer chose word; got `" & $wordsShown() & "`"
+  ended "Page shows text, one line with one control above it, and nothing below"
+
+  expectThat hasDefault("/", editor), "/ opens menu from text"
+  for selector in ["#show-bars", "#show-english", "#show-gloss", "#show-structure",
+      "[data-reading=meaning]", "[data-reading=role]", "[data-language=en]", "[data-language=jbo]",
+      "[data-sample]", "[data-work]", "[data-text]"]:
+    expectThat selector.cstring.isShown, "menu shows each choice at once: " & selector
+  if widthShown() > WIDTH_WIDE:
+    expectThat not isOver("#palette", "#editor .w"), "menu leaves first word in sight"
+  let input = node("#palette-input")
+  expectThat input.placeholder.to(cstring) == "Search words and commands",
+      "empty search says what it finds; got `" & $input.placeholder.to(cstring) & "`"
+  discard node("[data-language=jbo]").click()
+  expectThat input.placeholder.to(cstring) == "sisku lo valsi .e lo se zukte",
+      "search speaks language of page; got `" & $input.placeholder.to(cstring) & "`"
+  discard node("[data-language=en]").click()
+  let was = node("#show-english").checked.to(bool)
+  discard node("#show-english").closest("label").click()
+  expectThat node("#show-english").checked.to(bool) != was and
+      not node("#palette-back").hidden.to(bool), "switch flips and leaves menu open"
+  discard node("#show-english").closest("label").click()
+  node("#show-english").keyed("Escape")
+  expectThat node("#palette-back").hidden.to(bool), "Escape shuts menu from switch"
+  discard node("#palette-open").click()
+  let about = node("#about")
+  expectThat not about.isNull, "menu has fold of keys, colours and sources"
+  if not about.isNull:
+    discard about.querySelector("summary").click()
+    expectThat about.querySelectorAll("kbd[data-shortcut]").length.to(int) > 0 and
+        about.querySelectorAll(".legend").length.to(int) == 2 and
+        about.querySelectorAll(".credit").length.to(int) == 2 and "#credit-article".isShown,
+        "fold shows keys, colours and notices of sources"
+  node("#palette-input").searched("glosses")
+  expectThat "#palette-list [role=option] kbd".node.textContent.to(cstring) == "Alt+G",
+      "row of command teaches its key"
+  expectThat not "#show-bars".isShown, "search lists what matches alone"
+  node("#palette-input").keyed("Escape")
+  ended "One menu shows each choice at once, beside text, and teaches keys"
+
+  editor.focused
+  pointed([cstring("pointermove")], editor, 5, 300)
+  await awaited(".bar", 1)
+  expectThat ".bar".opacity == 1, "line shows at rest"
+  editor.inputted("insertText", "d")
+  await awaited(".bar", 0)
+  expectThat ".bar".opacity == 0, "line fades while writer types"
+  let word = node("#editor .w")
+  pointed([cstring("pointerover"), "pointermove"], word, 5, 300)
+  expectThat node("#editor .hl").isNull, "pointer that rests marks no word while writer types"
+  await nextFrame()
+  expectThat ".bar".opacity == 0, "pointer that rests brings no line back"
+  pointed([cstring("pointerover"), "pointermove"], word, 9, 300)
+  expectThat not node("#editor .hl").isNull, "pointer that moves marks word"
+  await awaited(".bar", 1)
+  expectThat ".bar".opacity == 1, "pointer that moves brings line back"
+  editor.inputted("insertText", "o")
+  discard hasDefault("/", editor)
+  await awaited(".bar", 1)
+  expectThat ".bar".opacity == 1, "menu brings line back"
+  node("#palette-input").keyed("Escape")
+  ended "Line above text fades while writer types, and comes back with pointer or menu"
+
+  reportEnd(if countFailures() > 0: 1 else: 0)
+
+
+# le cipra cu fasnu ne'i le papri
+if DOCUMENT.jsTypeOf != "undefined":
+  initReporter()
+  discard runSuite()

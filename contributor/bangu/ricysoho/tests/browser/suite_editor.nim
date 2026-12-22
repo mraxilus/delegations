@@ -1058,9 +1058,8 @@ proc visibility(selector: cstring): cstring {.importjs:
 proc stored(): cstring {.importjs: "(function() { try { return localStorage.getItem(" &
     "'ricysoho-language') || ''; } catch (e) { return ''; } })()".}
   ## le bangu poi le papri cu ralte ke'a
-proc forgotten() {.importjs: "(function() { try { localStorage.removeItem(" &
-    "'ricysoho-language'); } catch (e) {} })()".}
-  ## vimcu le bangu poi le papri pu ralte ke'a
+proc forgotten() {.importjs: "(function() { try { localStorage.clear(); } catch (e) {} })()".}
+  ## vimcu le bangu .e ro se ciska poi le papri pu ralte ke'a
 proc isFramed(): bool {.importjs: "(window.parent !== window)".}
   ## jdice lo du'u le papri cu zvati pa korbi pe le cipra
 proc isReadyFramed(frame: JsObject): bool {.importjs: "(function(f) { " &
@@ -2364,7 +2363,7 @@ proc runSuite() {.async.} =
       "table says not said in Lojban"
   expectThat LABELS_LOJBAN.allIt(it in namesDrawn()), "bars take Lojban names of places"
   expectThat shown("#status") == "1 jufra · no srera", "status is Lojban"
-  expectThat attributed("#status", "title").startsWith("6 valsi"), "counts of status are Lojban"
+  expectThat attributed(".state", "title").startsWith("6 valsi"), "counts of status are Lojban"
   # pa sumti poi pa tcita pe `FA` cu lidne ke'a cu jarco le jbocme be le stuzi po'o to `#1186` toi
   drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
   await settled()
@@ -2382,7 +2381,7 @@ proc runSuite() {.async.} =
   expectThat attributed(".page", "lang") == "en" and $stored() == "en",
       "English button gives English back"
   expectThat shown("#status") == "1 sentence · no problems", "status is English"
-  expectThat attributed("#status", "title").startsWith("6 words"), "counts of status are English"
+  expectThat attributed(".state", "title").startsWith("6 words"), "counts of status are English"
   ended "Switch of labels writes each caption in Lojban, keeps card, and remembers choice"
 
   drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
@@ -3320,7 +3319,7 @@ proc runSuite() {.async.} =
       DOCUMENT.getElementById("count-open").hidden.to(bool) and
       attributed(".state", "class").contains("hidden-text"),
       "bar counts problems in place of sentences"
-  expectThat pressed("#next-problem"), "next problem is there to press"
+  expectThat pressed("#count-problems"), "next problem is there to press"
   expectThat chosenKey() == "w" & $refused, "next problem opens first problem"
   expectThat shown("#lesson .card.problem .title") ==
       problemTitle(Language.English, "xyzzq", true) and shown("#lesson .meaning") ==
@@ -3356,7 +3355,7 @@ proc runSuite() {.async.} =
   await settled()
   expectThat chosenKey() == "" and shown("#count-problems-text") ==
       problemsLine(Language.English, 1), "remove closes card, and one problem stays"
-  expectThat pressed("#next-problem"), "next problem is there to press"
+  expectThat pressed("#count-problems"), "next problem is there to press"
   expectThat pressed("#lesson .card.problem .danger"),
       "control is there to press: " & "#lesson .card.problem .danger"
   await settled()
@@ -3694,20 +3693,25 @@ proc runSuite() {.async.} =
   editor.keyed("Escape", "Escape", false, false)
   expectThat pressed(cstring("#editor [data-w=\"" & $kept & "\"]")),
       "last word is there to press again"
-  for chip in queryAll("header.bar label.chip:not(:has(#show-structure))"):
+  expectThat pressed("#palette-open"), "button opens menu of switches"
+  for chip in queryAll("#menu label.chip:not(:has(#show-structure))"):
     chip.clickedMouse
     expectThat chosenKey() == "w" & $kept,
         "click on switch keeps open card: " & strip($chip.textContent.to(cstring))
     chip.clickedMouse
+  DOCUMENT.getElementById("palette-input").keyed("Escape", "Escape", false, false)
+  expectThat chosenKey() == "w" & $kept, "Escape that closes menu keeps open card"
   editor.keyed("Escape", "Escape", false, false)
   selected(current().words[kept].s, current().words[kept].s)
   await nextFrame()
+  expectThat pressed("#palette-open"), "button opens menu for structure"
   let chip = DOCUMENT.getElementById("show-structure").closest("label")
   chip.clickedMouse
   await settled()
   expectThat shownAll("#trail button")[0] == "sentence 2",
       "click on structure shows sentence of cursor, which click took from text"
   chip.clickedMouse
+  DOCUMENT.getElementById("palette-input").keyed("Escape", "Escape", false, false)
   ended "Key or click of each switch, and structure read anew, keep open card and cursor"
 
   clipboardFaked()
@@ -3718,15 +3722,22 @@ proc runSuite() {.async.} =
   let back = DOCUMENT.getElementById("palette-back")
   expectThat not back.hidden.to(bool) and focusedAction() == "#palette-input",
       "/ opens palette and puts cursor in its search"
-  expectThat shownAll("#palette-list .grp") == @[CAPTIONS[Caption.Show][Language.English],
-      CAPTIONS[Caption.Text][Language.English]], "empty search lists switches, then text actions"
-  expectThat shownAll("#palette-list [role=option] .k")[0] ==
-      CAPTIONS[Caption.Meaning][Language.English] and
-      shownAll("#palette-list [role=option] .k")[1] == "on" and
-      shownAll("#palette-list [role=option] .k")[2] == "off",
-      "labels say meaning or role, and each switch says whether it is on"
+  expectThat shownAll("#palette-list [role=option] > span:first-child") == [Caption.NewText,
+      Caption.Explain, Caption.GoNext, Caption.CopyGloss, Caption.CopyNif, Caption.OnlyNew,
+      Caption.ShowFrames].mapIt(CAPTIONS[it][Language.English]),
+      "empty search lists each command that has no button in menu"
   let input = DOCUMENT.getElementById("palette-input")
-  input.keyed("ArrowDown", "ArrowDown", false, false)
+  input.keyed("Enter", "Enter", false, false)
+  expectThat not back.hidden.to(bool) and $current().text == TEXT_TAG,
+      "Enter runs no command before writer chose one"
+  input.searched("zarci")
+  expectThat shownAll("#palette-list [role=option]:not(.word) .k").filterIt(it != "go to")[0..2] ==
+      @[CAPTIONS[Caption.Meaning][Language.English], "on", "off"],
+      "labels say meaning or role, and each switch says whether it is on"
+  while shown("#palette-list [aria-selected=\"true\"] span") !=
+      CAPTIONS[Caption.ShowBars][Language.English] and
+      attributed("#palette-list [role=option]:last-child", "aria-selected") != "true":
+    input.keyed("ArrowDown", "ArrowDown", false, false)
   input.keyed("ArrowDown", "ArrowDown", false, false)
   expectThat attributed("#palette-list [aria-selected=\"true\"]", "id") ==
       attributed("#palette-input", "aria-activedescendant") and
@@ -3805,6 +3816,7 @@ proc runSuite() {.async.} =
   over.hovered
   expectThat $editor.innerHTML.to(cstring) != held, "mouse over word marks it"
   expectThat pressed("#palette-open"), "button opens palette for touch"
+  input.searched("zarci")
   let
     row = queryAll("#palette-list [role=option]")[2]
     was = attributed("#palette-list [aria-selected=\"true\"]", "id")
@@ -4632,7 +4644,7 @@ proc runSuite() {.async.} =
   scrolledTo(0)
   for k in 0..<FRAMES_STILL: await nextFrame()
   let
-    word_hovered = wordShownNear(height_shown / 4)
+    word_hovered = wordShownNear(0)
     word_under = if word_hovered.isNull: word_hovered
       else: wordShownNear(word_hovered.getBoundingClientRect().bottom.to(float) + 1)
   expectThat not word_hovered.isNull and not word_under.isNull and word_hovered != word_under,
@@ -4710,6 +4722,8 @@ proc runSuite() {.async.} =
       "fits each narrower window"
 
   # le papri cu zvati pa korbi poi mintu le fonxa pe le mumoi pixra
+  #   .i le papri pe le korbi cu cfari ta'i no se ciska poi le bartu papri cu ralte ke'a
+  forgotten()
   let frame = DOCUMENT.createElement("iframe")
   frame.style.width = cstring(WIDTH_PHONE)
   frame.style.height = cstring(HEIGHT_PHONE)
@@ -4796,6 +4810,11 @@ proc runSuite() {.async.} =
   editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
   ended "Panel splits time of frames by work, and lists each work by its longest task, while " &
       "open alone"
+
+  # lo linji cu se pixra ba lo nu le gunka cu spuda
+  #   .i lo pu nu ciska cu klama le papri lo stuzi poi na pu se pixra
+  await settled()
+  await loadsSettled()
 
   # ro pagbu cu ponse pa liste be ro dacti poi stuzi ne'i vo'a to `#1489` toi
   #   .i ki'u bo pa nu facki le dacti poi le pevycpu cu zvati ke'a cu na tcidu ro dacti be le papri
