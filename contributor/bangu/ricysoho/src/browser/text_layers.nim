@@ -3424,7 +3424,33 @@ proc closed(view: View) =
     view.highlighted(view.hovered)
 
 
-proc revealed(view: View, key: Key) =
+var  # lo nu muvdu fi le se cuxna .e lo cnino pixra to `#1561` toi
+  IS_REVEALING = false
+    ## le papri cu ca'o muvdu fi le se cuxna to `revealed` toi
+    ##   .i pa nu danre pa batke .a pa nu muvdu le papri fi le prenu cu sisti ri
+  IS_HEIGHT_HELD = false  ## le papri cu jgari le ni gapru be le pu pixra be vo'a
+
+
+proc heightKept() =
+  ## jgari le ni gapru be le papri pu lo nu pa cnino pixra cu basti ro pagbu
+  ##   .i ki'u bo le karda cu ganlo gi'e kalri ca le cnino pixra
+  ##   .i ji'a pa pagbu poi na se pixra ka'e tordu
+  ##   .i se ki'u bo da'i le samtci cu muvdu pa papri poi le fanmo be ke'a cu se viska
+  ##   .i `heightFreed` cu fanmo ti ba lo nu ro pagbu poi jibni cu se pixra
+  if IS_HEIGHT_HELD: return
+  IS_HEIGHT_HELD = true
+  let root = DOCUMENT_PAGE.documentElement
+  root.styled("min-height", cstring($root.rect.height.to(float) & "px"))
+
+
+proc heightFreed() =
+  ## sisti lo nu jgari le ni gapru be le papri
+  if not IS_HEIGHT_HELD: return
+  IS_HEIGHT_HELD = false
+  DOCUMENT_PAGE.documentElement.styled("min-height", "")
+
+
+proc revealed(view: View, key: Key, is_still = false) =
   ## muvdu le papri lo nu le valsi pe `key` cu zvati lo gapru be le karda ne'i lo cmalu skami
   ##   .i le karda cu cpana le dizlo be le papri ne'i lo cmalu skami po'o to le mumoi pixra toi
   if not isNarrow(): return
@@ -3435,7 +3461,9 @@ proc revealed(view: View, key: Key) =
   if node.isNull or card.isNull: return
   let shift = scrollAbove(node.rect.top.to(float), node.rect.bottom.to(float),
       card.rect.top.to(float))
-  if shift.isSome: scrolledBy(shift.get, isStill())
+  if shift.isNone: return
+  IS_REVEALING = true
+  scrolledBy(shift.get, is_still or isStill())
 
 
 proc reset(view: View) =
@@ -3773,7 +3801,9 @@ proc unitsLoaded(view: View) =
   if gone.len > far: view.unloaded(gone[far..^1])
   if gone.len > 0: view.shownUnits(@[])
   view.ahead = none(tuple[unit: int, element: JsObject, revision: int])
-  if found < 0: return
+  if found < 0:
+    heightFreed()
+    return
 
   # le papri cu zbasu le dacti be pa pagbu ca pa pixra gi'e jarco ri ca le bavla'i pixra
   #     to `#1489` toi
@@ -5082,9 +5112,13 @@ proc placeAt(offset: int, is_last: bool): Place =
 proc viewFoot(): float =
   ## le dizlo be le se viska poi no da gapru ke'a
   ##   .i le tricu cu gapru le dizlo be le papri ca lo nu ri se jarco to `#1561` toi
+  ##   .i ji'a le karda cu gapru le dizlo be le papri ne'i lo cmalu skami
   result = viewBottom()
   if IS_STRUCTURE and not byId("structure").isNull:
     result = min(result, byId("structure").rect.top.to(float))
+  if isNarrow():
+    let card = DOCUMENT_PAGE.querySelector("#lesson .card")
+    if not card.isNull: result = min(result, card.rect.top.to(float))
 
 
 proc caretShown() =
@@ -5420,6 +5454,7 @@ proc drawn*(model: Model, keep: Option[(int, int, bool)]) =
     paused()
   CURRENT = model
   if not DRAWING.isNil:
+    if DRAWING.model.text == model.text: heightKept()
     unframed(DRAWING.raf_width)
     unframed(DRAWING.raf_load)
     DRAWING.observer.unobserved
@@ -6084,7 +6119,11 @@ proc took(model: Model) =
       (keep, top) = (selectionOffsets(), caretTop(EDITOR))
     if not model.redrawnUnits(keep, true, unitCaret()): drawn(model, keep) else: structured()
     caretHeld(top)
-    if key.isSome and not DRAWING.isNil: DRAWING.picked(key.get)
+    # le se cuxna cu zvati lo gapru be le karda ne'i lo cmalu skami to `revealed` toi
+    #   .i se ki'u bo le papri cu na jgari le linji pe le korbi va'o lo nu pa karda cu kalri
+    if key.isSome and not DRAWING.isNil:
+      DRAWING.picked(key.get)
+      if isNarrow(): TIME_HELD_END = 0.0
     if IS_NIF_WANTED and model.waiting == 0 and model.nif.lengthUnits > 0:
       IS_NIF_WANTED = false
       copied(model.nif, Caption.CopyNif)
@@ -7866,6 +7905,13 @@ proc wiredEditor() =
     if DRAWING.isNil or DRAWING.hovered.isNone: return
     DRAWING.hovered = none(Key)
     DRAWING.highlighted(DRAWING.clicked))
+  # le papri cu muvdu fi le se cuxna ji'a va'o lo nu pa cnino pixra cu sisti le pu nu muvdu
+  #     to `#1561` toi
+  #   .i le remoi nu muvdu cu fasnu pa roi po'o
+  SELF.listened("scrollend", Work.Scrolling, proc(event: JsObject) =
+    if not IS_REVEALING: return
+    if not DRAWING.isNil and DRAWING.clicked.isSome: DRAWING.revealed(DRAWING.clicked.get, true)
+    IS_REVEALING = false)
   # pa nu cenba le ni ganra be le papri cu muvdu le valsi poi se cuxna fi lo gapru be le karda
   #   .i `reveal` pe le mumoi pixra cu go'i ji'a
   #   .i lo nu cenba poi fasnu ca pa pixra cu rinka pa nu muvdu po'o
@@ -7878,7 +7924,9 @@ proc wiredEditor() =
   discard EDITOR.observed(proc() =
     if now() < TIME_HELD_END: caretReturned(TOP_HELD))
   for name in [cstring("keydown"), "pointerdown", "wheel", "touchstart"]:
-    DOCUMENT_PAGE.listened(name, Work.Controls, proc(event: JsObject) = TIME_HELD_END = 0.0)
+    DOCUMENT_PAGE.listened(name, Work.Controls, proc(event: JsObject) =
+      TIME_HELD_END = 0.0
+      IS_REVEALING = false)
   # pa nu pencu .a pa nu muvdu le papri fi le prenu .a pa nu cuxna pa drata dacti cu mulno le valsi
   #     poi ca'o se ciska to `#1489D7` toi
   for name in [cstring("pointerdown"), "wheel", "touchstart"]:
