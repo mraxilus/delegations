@@ -710,6 +710,9 @@ example of each, and where there is nothing to show, one sentence that says why.
 image into the store of GitHub, and the repository hosts none. So this message is the only channel
 that a picture has.
 
+A minor change of text, even on a page, takes no picture. Its line before and after is its worked
+example.
+
 **View each picture with Read before you send it.** You then see what the reader will see. The
 coordinator also takes each picture from your transcript, and only a picture that Read viewed
 stands there (`COORDINATOR.md`, Live updates).

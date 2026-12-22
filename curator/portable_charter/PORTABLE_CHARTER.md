@@ -703,6 +703,7 @@ code keeps the telegraphic register instead (VI.5).
   how, and what you left undone and why. Do not replay the order of your work.
 - Show each change before and after, as whoever meets it sees it. Never describe what would
   happen.
+  - A minor change of text takes no picture, even on a page. Give the line before and after.
   - Where it is visual, give two screenshots of the same view, at the same size and with the same
     data. Join them in one picture, and open each half with its label and its short commit, as
     `Before, a1b2c3d`. View the picture yourself before you send it, so that you see what the
