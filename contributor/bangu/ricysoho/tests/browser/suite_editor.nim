@@ -2058,9 +2058,12 @@ proc bookTested(editor: JsObject) {.async.} =
       # pa nu cenba cu basti le liste pe `Lookups` pe le ju'agri pe vo'a po'o to `#1457D4 a` toi
       #   .i ro drata ju'agri cu stali le liste be vo'a
       #   .i se ki'u bo le temci be pa pagbu cu na zenba le klani be le se ciska
-      expectThat chains_after[0].isSameObject(chain_first) and
-          chains_after[current().words.high].isSameObject(chain_last), "edit keeps index of " &
-          "first and last word of book, and builds none of it again"
+      let (is_first_kept, is_last_kept) = (chains_after[0].isSameObject(chain_first),
+          chains_after[current().words.high].isSameObject(chain_last))
+      expectThat is_first_kept and is_last_kept, "edit keeps index of first and last word of " &
+          "book, and builds none of it again; got first kept `" & $is_first_kept &
+          "`, last kept `" & $is_last_kept & "`, for edit at `" & $at & "` of `" &
+          $current().text.unitsCounted & "` letters"
       expectThat isIndexFresh(), "index after edit equals index built anew from whole text"
   ended TestBook.Place
 
