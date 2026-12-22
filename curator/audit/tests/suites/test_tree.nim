@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, osproc, sequtils, sets, strutils, tables, tempfiles, unittest]
+import std/[options, os, osproc, sequtils, sets, strutils, tables, tempfiles, times, unittest]
 from std/posix import close, dup, dup2, STDERR_FILENO, STDOUT_FILENO
 import ../../src/[domains, layout, tree]
 import ./fixtures
@@ -43,6 +43,48 @@ suite "Tree":
       @[DIRECTORY_ALPHA & "/README.md", DIRECTORY_ALPHA & "/y.nim"]  # net change since base
     check subjects(root, "main") ==
       @["refactor(alpha): rename x", "feat(alpha): add x"]  # newest first, base excluded
+
+
+  test "content of working files reads as commit of them would, and leaves checkout as it was":
+    # Case as found: reviewer of #1551 saw check of edit not committed plan no suite, since planner
+    #     read HEAD, and still mark content that no suite ran on.
+    #   Domain: clean checkout, edit, file git does not track, edit in second of its index, folder
+    #       that git cannot stage.
+    let root = repoTemp()
+    defer: removeDir(root)
+    root.writeInto(DIRECTORY_ALPHA & "/README.md", "# a\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'feat(alpha): add readme'")
+    discard root.git("checkout -q -b contributor/ronri/alpha/work")
+    check root.treeWorking == root.git("rev-parse HEAD^{tree}").strip
+    check commitWorking(root, root.treeWorking) == "HEAD"  # clean, so HEAD holds it
+    root.writeInto(DIRECTORY_ALPHA & "/README.md", "# b\n")
+    root.writeInto(DIRECTORY_ALPHA & "/x.nim", "discard\n")
+    let status = root.git("status --porcelain")
+    check pathsChanged(root, "main").len == 0  # HEAD alone holds neither edit
+    check pathsChanged(root, "main", commitWorking(root, root.treeWorking)) ==
+      @[DIRECTORY_ALPHA & "/README.md", DIRECTORY_ALPHA & "/x.nim"]
+    check root.git("status --porcelain") == status and root.git("branch").count('\n') == 2
+
+    # Read edit of same size and time as entry of index, which git reads again as index is no newer.
+    #   Case as found: copy of index took time of its own, so git trusted entry and missed edit.
+    #   Times are set, so test waits for no second to pass.
+    let past = fromUnix(1_000_000_000)
+    discard root.git("config core.trustctime false")
+    root.writeInto("race.txt", "1\n")
+    setLastModificationTime(root / "race.txt", past)
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(alpha): race'")
+    root.writeInto("race.txt", "2\n")
+    for path in [root / "race.txt", root / ".git" / "index"]: setLastModificationTime(path, past)
+    check root.treeWorking != root.git("rev-parse HEAD^{tree}").strip
+
+    # Fail where git cannot stage, and leave neither copy of index nor variable of it.
+    createDir(root / "nested")
+    discard (root / "nested").git("init -q")
+    expect IOError: discard root.treeWorking
+    check getEnv("GIT_INDEX_FILE").len == 0
+    check toSeq(walkFiles(root / ".git" / "index.*")).len == 0
 
 
   test "subjects keep each line of history together, so test stands right below its fix":

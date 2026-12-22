@@ -308,6 +308,7 @@ suite "Merge":
     const keyed = [
       ("koch.nim", "checker of base, keyed\n"),
       ("koch.nim.cfg", "hints:off\n"),
+      ("koch.nims", "discard\n"),
       ("curator/audit/audit.nimble", "requires \"nim == 0.0.1\"\n# keyed\n"),
       ("curator/audit/src/checks.nim", "discard\n"),
       ("curator/knoller/src/knoller.nim", "discard\n"),
@@ -496,22 +497,26 @@ suite "Merge":
     let root = repoForked()
     defer: removeDir(root)
 
-    # Record nothing for edit that lacks base, since nothing judged its merge with base.
+    # Record nothing where HEAD lacks base, since nothing judged its merge with base.
+    #   Case as found: reviewer of #1551 saw edit that lacks base committed while run went on, so
+    #       checkout read clean at its end.
     root.writeInto("notes.md", "Untracked.\n")
-    root.recordMark("main", root.treeWorking)
+    root.recordMark("main", root.contentJudged)
     check not fileExists(root.fileMark)
     removeFile(root / "notes.md")
-    root.recordMark("main", root.treeWorking)
-    check readFile(root.fileMark).strip == root.git("rev-parse HEAD^{tree}").strip  # clean
+    root.recordMark("main", root.contentJudged)
+    check not fileExists(root.fileMark)  # clean, yet behind
 
     # Record edit once checkout holds base, and leave stage of delegate as it is.
     discard root.git("merge -q --no-edit main")
+    root.recordMark("main", root.contentJudged)
+    check readFile(root.fileMark).strip == root.git("rev-parse HEAD^{tree}").strip  # clean
     root.writeInto("notes.md", "Untracked.\n")
     root.writeInto("README.md", "Edit in progress.\n")
     root.writeInto("staged.md", "Staged.\n")
     discard root.git("add staged.md")
     let status = root.git("status --porcelain")
-    root.recordMark("main", root.treeWorking)
+    root.recordMark("main", root.contentJudged)
     check root.git("status --porcelain") == status  # file not tracked stays so
     let marked = readFile(root.fileMark).strip
     check marked != root.git("rev-parse HEAD^{tree}").strip
@@ -519,15 +524,21 @@ suite "Merge":
     discard root.git("commit -q -m 'docs(curator): notes'")
     check root.git("rev-parse HEAD^{tree}").strip == marked  # commit of same content
 
-    # Record nothing where content moved while run went on, or HEAD is detached.
-    let judged = root.treeWorking
+    # Record nothing where content moved while run went on, git cannot read it, or HEAD is detached.
+    let judged = root.contentJudged
     root.writeInto("notes.md", "Moved while suites ran.\n")
     root.recordMark("main", judged)
     check readFile(root.fileMark).strip == marked
     removeFile(root.fileMark)
     discard root.git("checkout -q -- notes.md")
+    createDir(root / "nested")
+    discard (root / "nested").git("init -q")
+    check root.contentJudged.isNone
+    root.recordMark("main", root.contentJudged)
+    check not fileExists(root.fileMark)
+    removeDir(root / "nested")
     discard root.git("checkout -q --detach")
-    root.recordMark("main", root.treeWorking)
+    root.recordMark("main", root.contentJudged)
     check not fileExists(root.fileMark)
 
 
