@@ -260,6 +260,24 @@ suite "Internal: Hearing":
     check recording.frames.toHeards(recording.wave).mapIt(it.stress) == some(Percent(62)).repeat(2)
 
 
+  test "Sound that takes no stress has none, however loud, and hides no stress of its neighbours":
+    const even = some(Percent(62))
+    for (sound, chance, stress) in [
+      (Sound.Y, 0.95, some(Percent(0))),  # 3.9: `y` never has stress.
+      (Sound.Y, 0.6, none(Percent)),  # Likely `y`, so nothing tells.
+      (Sound.M, 0.6, none(Percent)),  # Unclear consonant makes no syllable.
+    ]:
+      let heards = [@[(Sound.A, 0.95, 0.0), (sound, chance, 6.0), (Sound.A, 0.95, 0.0)]].heardsLoud
+      check heards.mapIt(it.stress) == @[even, stress, even]
+    for sound in [Sound.Iy, Sound.Uy]:  # 3.9: syllable that contains `y`.
+      let
+        speech = [heard(sound, true), heard(Sound.M), heard(Sound.A), heard(Sound.M),
+          heard(Sound.A)].toRecording
+        heards = speech.frames.toHeards(speech.wave)
+      check heards[0].sound == sound and heards[0].stress == some(Percent(0))
+      check heards[2].stress == even and heards[4].stress == even
+
+
   test "Quiet makes pause from 150 ms on, and frame that is mostly silence holds no sound":
     for (count, letters) in {6: "aa", 9: "a.a"}:  # Two steps to frame.
       var
