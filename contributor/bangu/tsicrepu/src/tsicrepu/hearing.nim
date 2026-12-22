@@ -330,7 +330,7 @@ func stresses(judgeds: openArray[Judged], loudness: Loudness): seq[Option[Percen
     nuclei: seq[int]  # Nuclei since last pause.
     heights: seq[float]
   for i in 0..judgeds.len:
-    if i < judgeds.len and judgeds[i].sound != Sound.Pause:
+    if i < judgeds.len and not (judgeds[i].is_clear and judgeds[i].sound == Sound.Pause):
       let
         judged = judgeds[i]
         is_nucleus = if judged.is_clear: judged.sound in SOUNDS_NUCLEUS else: judged.as_nucleus
