@@ -56,7 +56,8 @@ them.
 **The library grows `seq` and `string` while it runs, against IV.6.** No build knows the length of a
 recording. The cost is that memory grows with that length, and nobody measured by how much. A
 recording is heard once, so an arena would save nothing yet. Live speech has no end, so its listener
-drops what no later step reads. `suites/test_listening.nim` holds that 60 s of it grow nothing.
+drops what no later step reads. `suites/test_listening.nim` holds that a minute of words grows
+nothing, and so does a minute of consonants alone, or of one sound.
 
 ## Recogniser
 
@@ -98,9 +99,11 @@ rule with its section. The commonest error of the model was a glide after `o`, a
 "go": 16 of about 71. CLL 3.10 says that no such glide belongs there, and 3.4 has no such diphthong.
 So dropping it loses nothing.
 
-`suites/test_hearing.nim` holds the rules, one section of CLL after the other. The suites caught
-each of 51 changes made on purpose to the rules, the bounds, the curve of stress and the listener,
-on 2026-12-22. They do not hold the bounds 0.7 and 0.5 of a chance, since they read them.
+`suites/test_hearing.nim` holds the rules, one section of CLL after the other. Of 60 changes made
+on purpose to the rules, the bounds, the curve of stress and the listener, on 2026-12-22, the
+suites caught 58. A static check of `listening.nim` caught the other 2. They do not hold the bounds
+0.7 and 0.5 of a chance, since they read them. Nor do they hold how little the live window may hear
+on each side, which only the real model shows.
 
 **A glide between a consonant and a vowel is unclear.** It can be a soft consonant, which CLL 3.2
 calls not acceptable, or a diphthong, which CLL 3.4 allows there in names alone. The two sound
@@ -222,6 +225,18 @@ Rejected, each on the same recordings:
 The same share of sounds came out right either way. After a change of room or microphone, the
 levels are wrong until those 10 s pass.
 
+- **They are wrong too after 10 s of voice with less than 0.5 s of quiet**, since nothing then tells
+  the voice from noise. The pause after a vowel held for 12 s came 0.14 s early. A false pause in a
+  long vowel is likely then, and nobody tried it.
+- Real speech seldom does this. In each 10 s of the poem and the prayer, the loud steps stood
+  11.5 dB or more above the quiet ones, on 2026-12-22.
+
+**One sound lasts 1 s at most, and 20 sounds at most wait for a vowel.** What goes on past that says
+no more, and a pause can follow. So a hum or a hiss cannot hold back each leaf, and the listener
+still holds each level that the judge looks back on. `suites/test_listening.nim` holds the first of
+these, and a static check in `listening.nim` the second. Neither the 17 recordings nor the 8 rooms
+change by it: they gave the same leaves without it, on 2026-12-22.
+
 **An unclear sound stands only where a surer one stands near it.** Where nobody speaks, the model
 still gives weak chances, about 16 sounds each second. In 8 min of quiet rooms, not one of them was
 clear. So a sound below 0.5 needs one that reaches 0.5 within 0.5 s. Where no voice rises above the
@@ -245,6 +260,10 @@ whose place PipeWire can take. It takes pieces of 40 ms, because by its own choi
 came in bursts, 1.4 s apart. `app/live.nim` reads plain samples from its input, so any other source
 can feed it. Verified by hand on 2026-12-22, where a virtual microphone of PulseAudio played a
 recording. No real microphone was tried.
+
+**An interrupt from the keyboard is how the microphone stops, so it counts as success.** The driver
+then prints what waits, and exits with 0. The cost falls on `nim r`: the interrupt also stops the
+shell between, so `nim r` itself still reports a failure. Only a compiled driver exits with 0.
 
 ## Sounds
 

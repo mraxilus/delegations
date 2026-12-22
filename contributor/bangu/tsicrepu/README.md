@@ -55,6 +55,9 @@ nim r tools/build.nim live              # until Ctrl-C
 nim r tools/build.nim live jimpe.ogg
 ```
 
+After Ctrl-C, it prints each syllable that still waits. `nim r` may then report a failure, but no
+syllable is lost.
+
 A syllable comes about 1.4 s after it ends. Live speech gives more marks than a recording, because
 the model hears less around each sound: 22.7% of the sounds, against 11.6%. Of the letters that it
 writes, 97.2% are right.
