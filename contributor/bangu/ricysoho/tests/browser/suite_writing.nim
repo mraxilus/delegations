@@ -50,6 +50,11 @@ proc focused(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
 proc lengthUnits(text: cstring): int {.importjs: "#.length".}
   ## kancu lo pagbu pe `UTF-16` ne'i le selci'a
+proc heightPage(): float {.importjs: "(document.documentElement.scrollHeight)".}
+  ## le ni clani be le papri
+proc isUnitDrawn(selector: cstring): bool {.importjs: "(function(s) { var u = " &
+  "document.querySelector(s); return !!u && !u.classList.contains('off'); })(#)".}
+  ## jdice lo du'u le pagbu poi mapti `selector` cu se pixra
 proc heightShown(): float {.importjs: "(window.innerHeight)".}
   ## le ni clani be le se viska
 proc scrolledAt(): float {.importjs: "(window.scrollY)".}
@@ -84,6 +89,11 @@ proc placesShown(): seq[PlaceShown] {.importjs: "(function() { var out = [], all
   "return out; })()".}
   ## ro stuzi poi le korbi ka'e zvati ke'a ta'i le porsi pe le selci'a
   ##   .i le cipra cu tcidu ro lerfu gi'e pilno no fancu pe le papri to `IX.2` toi
+proc rangesPlain(): seq[Slice[int]] {.importjs: "(function() { return Array.from(" &
+  "document.getElementById('editor').querySelectorAll('.unit.off')).map(function(u) { " &
+  "var a = u.start || 0; return { a: a, b: a + u.textContent.length }; }); })()".}
+  ## le krasi .e le fanmo be ro pagbu poi no pixra
+  ##   .i le ni ganra be ro linji pe ri cu se cuxna ta'i lo drata
 proc caretOffset(): int {.importjs: "(function() { var s = getSelection(); " &
   "if (!s.rangeCount) return -1; var n = s.focusNode, k = s.focusOffset; " &
   "var start = function(h) { return (h.closest('.unit').start || 0) + (+h.dataset.s); }; " &
@@ -330,10 +340,18 @@ proc runSuite() {.async.} =
       selected(0, 0)
       await nextFrame()
       await settled()
-      let places = placesShown()
+      # le papri cu pixra ro pagbu poi jibni le se viska po'o
+      #   .i se ki'u bo le cipra cu tcidu ro stuzi poi se pixra ca le re nu tcidu
+      let (places, plain) = (placesShown(), rangesPlain())
       drawn(cstring($current().text).toModel(true), none((int, int, bool)))
       await settled()
-      let amiss = places.placesAmiss(placesShown())
+      let
+        ranges = plain & rangesPlain()
+        kept = [places, placesShown()].mapIt(it.filterIt((let place = it;
+            not ranges.anyIt(place.offset in it))))
+        amiss = kept[0].placesAmiss(kept[1])
+      expectThat kept[1].len > at_end div 3, "third of places at least stand in drawn text; got `" &
+          $kept[1].len & "` of text of `" & $at_end & "` letters"
       expectThat amiss.len == 0, "text after Enter " & name & " lies as whole draw puts it; " &
           "got other places at `" & $amiss & "`"
   ended "Enter and first letter of new line show in their own task, make few elements, and text " &
@@ -406,6 +424,29 @@ proc runSuite() {.async.} =
       await settled()
       shownKept("draw after Ctrl+" & key)
   ended "Line of caret stays in view through each key that writes or moves it"
+
+  # pa pagbu poi darno le se viska cu ponse no linji
+  #   .i ku'i le prenu cu ka'e ciska ne'i ri
+  #   .i le papri cu basti le dacti be ri ca lo nu le se tcidu be ri cu klama
+  #   .i le korbi cu nitcu lo nu stali le lerfu be vo'a to `#1561` toi
+  block:
+    await textWritten(paragraphsPlain(PARAGRAPHS_FAR))
+    for at in [0, 3]:
+      selected(at, at)
+      scrolledTo(heightPage())
+      await settled()
+      expectThat not isUnitDrawn("#editor .unit"), "paragraph of caret is plain while view is far"
+      editor.inputted("insertText", " ")
+      let top = caretTop()
+      expectThat top >= 0 and top < heightShown(), "key brings line of caret to view; got top `" &
+          $top & "`"
+      await settled()
+      expectThat caretOffset() == at + 1, "read of plain paragraph leaves caret on its letter; " &
+          "got `" & $caretOffset() & "` for `" & $(at + 1) & "`"
+      expectThat abs(caretTop() - top) < TOLERANCE_LINE, "read of plain paragraph moves line of " &
+          "caret nowhere; got top `" & $caretTop() & "` after `" & $top & "`"
+      expectThat isUnitDrawn("#editor .unit"), "paragraph of caret is drawn once its read comes"
+  ended "Key in plain paragraph far from view keeps caret on its letter and its line in view"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 
