@@ -83,6 +83,26 @@ suite "Internal: Driver":
         check abs(heard.readFile.toWave.loudness - tone.loudness) < 1
 
 
+  test "WAV of coding that library does not read goes through `ffmpeg` too":
+    if findExe("ffmpeg") == "": skip()  # Nothing else here turns one format into other.
+    else:
+      for coding in ["pcm_mulaw", "pcm_alaw", "adpcm_ms"]:
+        checkpoint coding
+        check plain.convert(directory / "coded.wav", "-c:a", coding)
+        check findWave(directory / "coded.wav", heard) == some(heard)
+        check abs(heard.readFile.toWave.loudness - tone.loudness) < 1
+
+
+  test "Sample of 24 bits keeps each of its bits":
+    if findExe("ffmpeg") == "": skip()  # Nothing else here turns one format into other.
+    else:
+      let (fine, packed) = (directory / "fine.wav", directory / "fine.flac")
+      check plain.convert(fine, "-c:a", "pcm_s24le", "-af", "volume=0.3")
+      check fine.convert(packed)
+      check packed.findWave(heard) == some(heard)
+      check heard.readFile.toWave.samples == fine.readFile.toWave.samples
+
+
   test "File that names other files is refused, whatever its name says":
     if findExe("ffmpeg") == "": skip()  # Nothing else here makes such files.
     else:
