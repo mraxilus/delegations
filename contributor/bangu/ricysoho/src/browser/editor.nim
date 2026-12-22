@@ -143,6 +143,26 @@ type  # lo klesi pe lo cmene .e lo batke
     Addressee
       ## le cmene be le linji be pa sumti poi lidne pa valsi be `COI` .a `DOI`
       ##   .i le sumti cu cmene le se tavla to `CLL 6.64` .e `CLL 6.69` toi
+    ShowFrames  ## le se zukte poi jarco ja mipri le liste be lo temci be lo pixra to `#1489` toi
+    FramesUnder  ## le cmene be le dizlo pe le liste be lo temci be lo pixra
+    OneInHundred  ## le cmene be le temci poi pa lo 100 pixra cu dunli ja zmadu ke'a
+    FramesCounted  ## le cmene be le klani be lo pixra poi le liste cu ralte ke'a
+    FramesEvery  ## le cmene be le gunka be ro pixra
+    FramesOver  ## le cmene be le gunka be ro pixra poi zmadu le temci pe `RATE_LEAST`
+    FramesSlowest  ## le cmene be le gunka be le traji masno pixra
+    TasksWork  ## le cmene be le klesi be lo nu gunka pe pa linji be le liste
+    TasksCalls  ## le cmene be le klani be lo nu gunka
+    TasksMost  ## le cmene be le traji clani nu gunka
+    WorkTyping  ## le cmene be lo nu ciska to `Work` toi
+    WorkPointing  ## le cmene be lo nu pilno le pevycpu ne'i le selci'a
+    WorkScrolling  ## le cmene be lo nu muvdu le papri
+    WorkControls  ## le cmene be lo nu pilno lo batke
+    WorkReading  ## le cmene be lo nu jmina lo se spuda be le gunka
+    WorkDrawing  ## le cmene be lo nu pixra lo pagbu
+    WorkLoading  ## le cmene be lo nu pixra ja vimcu lo pagbu poi jibni le se viska
+    WorkProfiling  ## le cmene be lo nu pixra le liste be lo temci
+    WorkBrowser  ## le cmene be lo nu le skami cu ganra gi'e pixra
+    WorkUntimed  ## le cmene be le temci poi na se ralte
 
   Action* {.pure.} = enum  ## pa se zukte poi ponse pa batke ja'i `D5`
     Meaning  ## cuxna lo smuni .a lo klesi be ro linji
@@ -158,6 +178,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Next  ## cuxna le bavla'i srera
     Palette  ## kalri le liste be lo se zukte to le vomoi pixra toi
     Close  ## ganlo le ctuca
+    Frames  ## jarco ja mipri le liste be lo temci be lo pixra to `#1489` toi
 
   Mood* {.pure.} = enum  ## le klesi be pa jufra poi le linji be ri cu jarco ke'a to `#1256` toi
     Claim = "claim"  ## pa jufra poi xusra
@@ -247,6 +268,26 @@ const  # ro cmene .e ro batke
     ["commands and look-up", "se zukte .e lo nu sisku"],
     ["Copied", "se fukpi"],
     ["addressee", "le se tavla"],
+    ["Frame times", "lo temci be lo pixra"],
+    ["frames under", "lo pixra poi cmalu"],
+    ["1 in 100", "pa lo panono"],
+    ["frames", "pixra"],
+    ["every frame", "ro pixra"],
+    ["over", "zmadu"],
+    ["slowest", "le traji masno"],
+    ["work", "gunka"],
+    ["calls", "klani"],
+    ["longest", "traji clani"],
+    ["typing", "nu ciska"],
+    ["pointing", "nu pevycpu"],
+    ["scrolling", "nu muvdu"],
+    ["controls", "nu batke"],
+    ["reading", "nu tcidu"],
+    ["drawing", "nu pixra"],
+    ["loading", "nu jbini pixra"],
+    ["profiling", "nu ralte"],
+    ["style, layout, paint", "nu skami pixra"],
+    ["untimed", "na se ralte"],
   ]
     ## ro cmene pe le papri ta'i lo glico .e la lojban.
   SHORTCUTS*: array[Action, Shortcut] = [
@@ -263,6 +304,7 @@ const  # ro cmene .e ro batke
     Shortcut(code: "KeyN", is_alt: true, shown: "Alt+N"),
     Shortcut(code: "Slash", is_alt: false, shown: "/"),
     Shortcut(code: "Escape", is_alt: false, shown: "Esc"),
+    Shortcut(code: "KeyP", is_alt: true, shown: "Alt+P"),
   ]
     ## le batke be ro se zukte
     ##   .i `Alt` cu zvati ro samtci pe lo skami
