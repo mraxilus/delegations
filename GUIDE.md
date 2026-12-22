@@ -230,8 +230,8 @@ return it confirmed.
   its 50th (#1175). It writes `to` between them, and each value with the marks of its cell, as
   `100k to 300k tokens`. The first value may drop the mark of unit, as `5 to 30 min`.
 - **Each claim holds its resolution criterion in its own row (#1466).** So a reader sees which
-  criterion goes with which claim. Each criterion stands alone, so that a reader can check a mark
-  from the criterion and its claim alone.
+  criterion goes with which claim. Each criterion stands alone, so that a reader needs no other
+  row to resolve its claim.
 - **A table of a block is a table of claims where its header holds `#`, `Judgement`,
   `Estimate @ 90%` or `Resolution criterion`.** A table of a reflection is one where its header
   holds `#`, `Judgement` or `Estimate @ 90%`. The hook also reads the first table of a reflection
