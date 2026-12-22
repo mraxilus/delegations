@@ -161,7 +161,7 @@ suite "Internal: Driver":
         [
           "bash", "-c",
           "trap 'touch " & stopped & "; exit 255' INT; echo heard; until [ -e " & ready &
-            " ]; do :; done; kill -INT 0",
+          " ]; do :; done; kill -INT 0",
         ]
       )
       listener = quoteShellCommand(["bash", "-c", "trap '' INT; touch " & ready & "; cat; exit $0"])
