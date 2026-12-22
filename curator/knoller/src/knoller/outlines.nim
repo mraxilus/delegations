@@ -428,6 +428,7 @@ func isDiagram(text: string): bool =
   ## Decide whether text is line of diagram, outside backticks.
   ##   One item, i.e. name or bracket group, stands each side of each arrow `->`.
   ##   Bracket group standing alone is line of diagram too.
+  if '>' notin text and '[' notin text: return false  # Holds neither, as most lines do.
   var
     plain = ""
     is_code = false
@@ -465,6 +466,7 @@ func isAligned(text: string, run: int): bool =
   ##   They count only outside backticks and quotes, and after no closing mark, comma or semicolon.
   ##     Two spaces after those marks space prose.
   ##   Text opens inside span of `run` backticks.
+  if "  " notin text: return false  # Holds no column, so most lines need no mask.
   let masked = text.masked(run)
   var k = 0
   while k < text.len:
@@ -473,10 +475,9 @@ func isAligned(text: string, run: int): bool =
       continue
     var after = k
     while after < text.len and text[after] == ' ' and not masked[after]: inc after
-    let before = text[0 ..< k].strip(leading = false, chars = CHARS_CLOSER + {'`'})
-    if after - k > 1 and before.len > 0 and after < text.len and
-        before[^1] notin MARKS_CLOSING + MARKS_LISTED:
-      return true
+    if after - k > 1 and after < text.len:
+      let before = text[0 ..< k].strip(leading = false, chars = CHARS_CLOSER + {'`'})
+      if before.len > 0 and before[^1] notin MARKS_CLOSING + MARKS_LISTED: return true
     k = after
 
 
