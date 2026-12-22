@@ -2250,8 +2250,9 @@ its formula in brown.
 **A tap on a box of the map lights its lineage,** as
 [selection on the Progress map (#1514)](https://github.com/mraxilus/delegations/issues/1514) asks.
 A main route is a route that the library takes or intends (#1514D2). A box up the lineage is one
-that the selected box uses, and a box down the lineage is one that uses it. The rest of the map
-dims. A tap on the selected box, a tap off every box, or `Escape` clears the selection.
+that the selected box uses, itself or through other boxes. A box down the lineage is one that uses
+it so. The rest of the map dims. A tap on the selected box, a tap off every box, or `Escape` clears
+the selection.
 
 **Each member of the lineage takes a tag of its hop** (#1514D1 and #1514D5). The hop counts the
 lines from the selected box along the lineage, as ↑2 or ↓1. The tag stands at the top right corner

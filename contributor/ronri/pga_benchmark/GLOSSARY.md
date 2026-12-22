@@ -169,8 +169,8 @@ _Avoid_: completion map, progress map, table graph
 
 **Lineage**:
 The boxes that a box uses, and the boxes that use it, by main routes, each at its hop. The lineage
-of a proposal is its bases and its dependents, on each path of links.
-_Avoid_: chain, in this sense; cone, reach, family, kin
+of a proposal is its bases and its dependents, on each path of links, with the links between them.
+_Avoid_: chain, cone, reach, family, kin, each in this sense
 
 **Change**:
 A small proposed edit to the library: one Markdown file in `changes/` that says why, then quotes
