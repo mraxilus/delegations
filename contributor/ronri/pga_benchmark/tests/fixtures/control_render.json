@@ -19,6 +19,13 @@
     {"id": "drifting", "is_drifting": true},
     {"id": "notching", "is_notching": true},
     {"id": "stacking", "is_stacking": true},
-    {"id": "kept"}
+    {"id": "kept"},
+    {"id": "sticking", "is_sticking": true},
+    {"id": "adding", "is_adding": true}
+  ],
+  "walks": [
+    {"id": "shown"},
+    {"id": "covered", "is_covered": true},
+    {"id": "astray", "is_astray": true}
   ]
 }

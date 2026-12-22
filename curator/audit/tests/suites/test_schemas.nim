@@ -8,7 +8,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, os, sequtils, strutils, unittest]
-import ../../src/[bufbuild, findings, schemas]
+import ../../src/[bufbuild, findings, schemas, tree]
 import ./fixtures
 
 
@@ -146,6 +146,11 @@ suite "Schemas":
     discard root.git("commit -q -a -m 'feat(alpha): add shines'")
     discard root.git("checkout -q work")
     check checkSchemas(root, "main").anyIt("name \"shines\"" in it.brief)
+    # Judge edit not committed in place of HEAD, where run judges working files: edit that gives
+    #     back each field clears each finding.
+    root.writeInto(FOLDER / NAME, root.git("show main:" & FOLDER / NAME))
+    check checkSchemas(root, "main").len > 0
+    check checkSchemas(root, "main", commitWorking(root, root.treeWorking)).len == 0
 
 
   test "new package of folder passes where each field holds, and break under it still fails":

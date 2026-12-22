@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-29 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | e944bbb503ad5941 |
+| Rules   | 61bf04b4e69ecd8f |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | de53b987e9686537ecae415d637952640dafb9ce |
 
@@ -1063,14 +1063,19 @@ gives each proposal its standing, its claims that hold, its dependencies and wha
 **Above the table, the tab draws the undecided proposals in layers.** Layers of proposals gives
 their layout.
 
-**The proposals tab shows each selected proposal in place,** as the Architect asked. Each card of
-the layers and each row of the table is a label of one checkbox for each proposal. A checked
-proposal shows whole under the table, as its own page renders it, one heading level down. A close
-label deselects one, and the reset of the form clears them all. One rule for each proposal ties its
-labels to its checkbox, so the page runs no script.
+**The proposals tab shows the selected proposal in place,** as the Architect asked. Each card of
+the layers and the tick of each row of the table is a label of one radio for each proposal. The
+checked proposal shows whole under the table, as its own page renders it, one heading level down.
+One rule for each proposal ties its labels to its radio, so the page runs no script.
 
 The cost is weight: the page carries each proposal whole. On 2026-10-04 that was 4.5 MiB against
 4.3 MiB without them, by `ls -l build`, and the share of the readings now is unmeasured.
+
+**One proposal is selected at a time,** as #1544D1 rules. The radios form one group, with a radio
+`pick-none` that selects none. A tap on another card or tick moves the selection. A twin label of
+`pick-none` over the selected card and its tick clears it on a second tap, which a radio alone
+keeps. The close label and the reset of the form clear it too. The twins add 11 KiB to the page:
+6697 KiB against 6686 KiB, by `build pages` on 2026-12-20.
 
 **An evaluation measures a copy of the library at pin.** It copies the checkout, applies the edits
 (what the proposal depends on first, in the order of `dependencies`), and measures the copy
@@ -1297,9 +1302,8 @@ status that freezes a proposal. They cover the page and the list row of a deferr
 **The proposals tab draws the undecided proposals in layers, above its table,** as the Architect
 ruled on [the graph redesign (#1452)](https://github.com/mraxilus/delegations/issues/1452). The
 layer of a proposal is the length of its longest path of undecided bases, so the first layer is
-layer 0. So a proposal can merge once each layer before it has merged. Each layer is a column, and
-its proposals stand in it in number order. A decided proposal needs no choice, so the figure leaves
-it out, and the table keeps it.
+layer 0. So a proposal can merge once each layer before it has merged. Each layer is a column. A
+decided proposal needs no choice, so the figure leaves it out, and the table keeps it.
 
 The Architect chose the word and the count from 0 on #1481, as #1481D3. Layered graph drawing uses
 the same word for the same sets, and the charter uses it for nothing else. A count from 0 makes the
@@ -1386,6 +1390,14 @@ group past eight lines, keep the lanes taken in turn.
 A link leaves 16 px above the bottom of its card. Links from the nearest layer enter 16 px below the
 top, and each layer farther 12 px lower, since lanes come down from above.
 
+**Each layout orders the cards of each layer so that selections show the fewest crossings,** as the
+Architect ruled in #1481D10. Turns try each order of one layer with the others fixed, then of two
+neighbouring layers at once. A tie goes to the fewest cards out of number order, so number order
+stays where nothing crosses. Cards with the same bases and dependents draw alike, and keep number
+order among themselves. Columns and bands search apart, so one layer can stand in two orders.
+Rejected: one order for both layouts, which left 5 crossings, and a search of all layers at once,
+over 4320 orders (harness, 2026-12-18).
+
 **A crossing takes a gap in its horizontal line,** as on the Progress page, by #1481D5. A crossing
 counts between any two links, inside both pieces. Links that share a base or a card cross as any two
 do, by the rejection of #1481D9.
@@ -1402,25 +1414,21 @@ between the selection and its near end. So the links of two neighbouring hops pa
 keep the left. Each gutter is 40 px, and the nearest lane stands 20 px from the cards, so each
 arrowhead has room to turn in.
 
-**A click on a card leaves the page still.** Each checkbox of the page has `display: none`. So a
-click on its label checks it, and moves no focus.
+**A click on a card leaves the page still.** Each radio of the page has `display: none`. So a
+click on its label checks it, and moves no focus. The cost is that a reader on the keyboard can
+select no proposal, on the layers or in the table. A label takes no focus, and the one focusable
+part of a card is the link of its citation, which leaves the page.
 
-The cost is that a reader on the keyboard can select no proposal, on the layers or in the table. A
-label takes no focus, and the one focusable part of a card is the link of its citation, which leaves
-the page.
+Rejected: a box at opacity 0, which takes focus. Chromium 158 then scrolls to it under the
+table: 920 px at 1280 px wide, and 1181 to 2230 px at 390 px. Rejected: a fixed place for each
+box, which Chromium 158 scrolls to 0 or 10 px from the top at 390 px (probes, 2026-12-18).
 
-Rejected: a checkbox at opacity 0. It takes focus, and Chromium 158 scrolls the page to it, under
-the table. It scrolls 920 px at 1280 px wide, and 1181 to 2230 px at 390 px. Rejected: a fixed
-position for each checkbox. Chromium 158 then scrolls the page at 390 px to 0 or 10 px from its top,
-as if the box stood there. Probes by hand gave each figure on 2026-12-18.
-
-Rejected: own links alone (`2c2f07bfa`), which hide the chain that #1481D1 asks for. Rejected, by
-#1481D4: an entry and an arrowhead for each link (`6b9af1614`). Links into one card then ran apart,
-and short jogs stood before the heads. Rejected, by #1481D7: one arrowhead for every link into one
-card (`c65555002`). A link that skips a layer then ran into the line of the layer before, and read
-as part of it. Rejected: a trunk for each link of it under every selection (`866f0e308`), which
-split the lines out of one base. Rejected, by #1481D1: every link drawn at rest, and sides by layer
-in bands.
+Rejected: own links alone (`2c2f07bfa`), which hide the chain of #1481D1. Rejected by #1481D4: an
+entry and an arrowhead for each link (`6b9af1614`), so links into one card ran apart. Rejected by
+#1481D7: one arrowhead for every link into a card (`c65555002`). A link that skips a layer then read
+as part of the layer before it. Rejected: a trunk for each of its links under every selection
+(`866f0e308`), which split the lines out of one base. Rejected by #1481D1: every link drawn at rest,
+and sides by layer in bands.
 
 Rejected: a graph in columns by depth with each arrow drawn at rest. Its edges crossed each other
 more as proposals grew. Rejected: a dot of colour for the family of each proposal. Each proposal
@@ -1440,8 +1448,8 @@ Costs:
 
 - The page carries each card twice, with one layout hidden. `build/proposals.html` grew from
   6 655 536 bytes at `7f60146` to 6 813 381 bytes at `e03120d0a`, before its escapes past ASCII.
-  The escapes add 37 069 bytes more, to 6 850 450. `ls -l` gave each size on 2026-12-18. A count of
-  each escape in the built page, less the bytes of its character in UTF-8, gave their share.
+  The escapes add 37 069 bytes, to 6 850 450 (`ls -l`, 2026-12-18). A count of each escape, less
+  the bytes of its character in UTF-8, gave their share.
 - A link that skips a layer runs in the gap under the row that it ends at, so it crosses no card.
   Two that skip into cards of one row share that height, and `drive` fails where they meet.
 - Lines in one gap stand 6 px apart, 4 px left of its middle. Past four, at 1127 px and below, the
@@ -1455,17 +1463,14 @@ Costs:
   320 px, as `drive` read at `020de7362`.
 - Bands draw a link a second time, at the right, where a selection needs it there. The size that
   this adds to the page is unmeasured.
-- A card names its proposal by its directory, as `Basis set forms`. The whole title shows on
-  hover.
-- Some crossings remain, each with its gap. At `02038bfe1`, one selection shows one crossing at
-  most. Three selections show one at each of 1280, 1128, 390 and 320 px. Each pair of runs
-  interleaves, by the order of cards in their layers. A script of Playwright in scratch clicked
-  each card alone and counted each crossing of the pieces shown, on 2026-12-18.
-- Each crossing left stands 5 px from an elbow in columns, and 7 px in bands, by the same read. The
-  Progress page keeps 40 units from each elbow. A gap of 56 px between columns cannot keep that
-  (expected).
-- An element names each link along any part of its stretch. So a read of links knows the whole
-  stretch, and not each part of it.
+- A card names its proposal by its directory, as `Basis set forms`, and its title on hover.
+- The search of order takes 6.2 to 6.7 s of each build of the page, over 14 undecided proposals.
+  That is the debug build of `pages`, in three runs on 2026-12-18. Number order took 0.06 s.
+- No selection shows a crossing at `89397b4b7`, at 1280, 1128, 390 or 320 px, in Chromium 158. A
+  script of Playwright in scratch clicked each card alone and counted them, on 2026-12-18.
+- A crossing that only a change of three layers at once can clear stays, with its gap (unmeasured).
+  The Progress page keeps 40 units from each elbow, which a gap of 56 px cannot (expected).
+- An element names each link along any part of its stretch, so a read cannot tell its parts apart.
 
 **The card that opens each proposal page draws its neighbourhood in layers,** as the Architect
 ruled on #1452. It shows the proposal, and each base and dependent one link away, in the column of
@@ -1484,13 +1489,12 @@ selection draws, its own links solid and the rest dashed. It holds one arrowhead
 one card from one layer, joined at their first exit. It holds a line and an arrowhead of its own for
 a link that skips.
 
-The suite also holds entries in the order that crosses no line. It holds one line out of a base
+The suite also holds the order of fewest crossings in both layouts: its tie, its twins, and a turn
+of two layers. It holds entries in the order that crosses no line. It holds one line out of a base
 where the other link of its trunk is not drawn. It holds each stretch and each joint drawn once, and
 a headed line short of its card. It holds the place of a trunk in its gap, a gap at a crossing, the
-sides by hops, and the neighbourhood with its chips.
-
-`drive` holds each card whole at each width, and holds what a click on each card draws (Render of
-layers).
+sides by hops, and the neighbourhood with its chips. `drive` holds each card whole at each width,
+and what a click on each card draws (Render of layers).
 
 ## Notes
 
@@ -1771,13 +1775,13 @@ string, a stack or a block that `@media` changes at another width is unread ther
 compares no two blocks that stand side by side, as the columns of a grid do.
 
 Suite `Internal: Render` of `test_rga4d.nim` holds the verdict on blocks, on cards of layers and on
-clicks on them, and its control. It also holds the widths that the driver takes from the shell, and
-the command line of the harness. Suite `Internal: Pages` holds the skeleton, and suite
-`Internal: Driver` holds one build for both uses.
+clicks on them. It holds the verdict on taps on the map too, and the control of each. It also holds
+the widths that the driver takes from the shell, and the command line of the harness. Suite
+`Internal: Pages` holds the skeleton, and suite `Internal: Driver` holds one build for both uses.
 
-The one script is the search box of the docket. It is Nim, `pages/find.nim`, which the driver
-compiles to JavaScript under the flags of every build. The compiler is pinned, so the script
-and the digest of each page still follow those files.
+Two scripts run: the search box of the docket, `pages/find.nim`, and the walker of the map,
+`pages/walker.nim`. Each is Nim, which the driver compiles to JavaScript under the flags of every
+build. The compiler is pinned, so each script and the digest of each page still follow those files.
 
 ## Render of layers
 
@@ -1866,6 +1870,13 @@ pieces cover. A joint is where a horizontal and a vertical piece meet, and eithe
 square is as wide as both lines, centred where their axes meet. A crossing inside both pieces is no
 joint.
 
+It also clicks each card a second time where it clicked, and writes each card that stays selected.
+Then it clicks the card before it, then the card, and writes each card that leaves another card
+selected, or that stays unselected itself. It reads the scroll of each click on the card, and the
+largest counts. One card is selected at a time, as #1544D1 rules. The read clicks no twin of a card
+as a card, and reads none as a card. The first card shown has no card before it, so the read moves
+no selection off another card there.
+
 The read takes the box of each piece, and not the dashes that it paints. So a dashed corner that
 starts on a gap would read as covered. Chromium 158 paints a dash at each end of a dashed piece, as
 a crop at 8 times scale showed on 2026-12-18. `render.nim` turns each fault into a finding at its
@@ -1896,10 +1907,15 @@ The card `notching` draws a corner whose vertical starts half a line under its h
 of its square stands open. The card `stacking` draws a corner whose pieces each run half a line
 past it, so both cover its square.
 
+Each card of the control is a radio of one group, with a twin that clears it, as on the Proposals
+page. The card `sticking` takes no twin, so a second click keeps it selected. The card `adding`
+checks a checkbox out of the group, with no twin, so the card before it stays selected. It stands
+last, since the card after it would stay selected beside it.
+
 Each card must raise its fault at each width that the harness clicks at, and the card `kept` must
 raise nothing. Each box but the far one has `display: none`, as the shell gives it.
 
-Verified by `drive` at `02038bfe1`, in Chromium 158.0.8127.88 on 2026-12-18. It clicked each card
+Verified by `drive` at `adb774c27`, in Chromium 158.0.8127.88 on 2026-12-20. It clicked each card
 at 1128 and 320 px, and no page raised one. Each card of the control but `kept` raised its fault at
 both widths, and the card `kept` raised none.
 
@@ -1910,15 +1926,15 @@ and P03, P08 and P12 at 320 px. Each ran through `drive` on 2026-12-18. On those
 pairs raised none, and its control card alone holds the read of pieces outside the chain.
 
 Costs: a card behind a closed reading draws no box, so the read of cards skips it, and the page of
-its proposal holds it. The read of clicks clicks no row of the table, so a scroll from a row goes
-unread.
+its proposal holds it. The read of clicks clicks no tick of the table, so a scroll from a tick goes
+unread. The suites alone hold the twin of a tick.
 
 Before the reads of jogs and crossings (`dea951653`), the read of clicks added about 24 s to a run
 of the harness. A run took 48.6 to 49.4 s with it, and 24.3 to 25.8 s without it. At all five
 widths it added about 55 s: a run took 79.1 to 81.7 s with it, and 24.4 to 24.9 s without it. Three
 alternating runs of each read the same pages, by the wall clock, on 2026-12-18. They ran in Chromium
-158.0.8127.88 on `linux amd64, 4 cores`, a Xeon of family 6 model 207. Those reads add loops to each
-click, so the cost at `e03120d0a` is unmeasured.
+158.0.8127.88 on `linux amd64, 4 cores`, a Xeon of family 6 model 207. Those reads and the clicks
+of #1544D1 add work, so the cost at `adb774c27` is unmeasured.
 
 A profile at 1128 px timed about 460 ms for each click, in the first read of style after it. The
 profile was `prof.js` in scratch, in Chromium 158 on 2026-12-18. The page holds 61 489 elements. The
@@ -2228,6 +2244,89 @@ The cocarrier as the carrier of the antidual, (𝐮☆)⊟, has no test yet, so 
 faded. The library does not hold the angle, the distance, the motor or the flector. So the route
 into each of them is the route that the library intends. A dashed route that holds in RGA alone has
 its formula in brown.
+
+## Selection on the map
+
+**A tap on a box of the map lights its chain,** as
+[selection on the Progress map (#1514)](https://github.com/mraxilus/delegations/issues/1514) asks.
+Here the chain of a box is each box that main routes link to it, up and down, and not a chain of the
+glossary. A main route is a route that the library takes or intends (#1514D2). A box up the chain is
+one that the selected box uses, and a box down the chain is one that uses it. The rest of the map
+dims. A tap on the selected box, a tap off every box, or `Escape` clears the selection.
+
+**Each member of the chain takes a tag of its hop** (#1514D1 and #1514D5). The hop counts the lines
+from the selected box along the chain, as ↑2 or ↓1. The tag stands at the top right corner of a box,
+and under a cell. The selected box takes no tag. A cell is a copy of a box in a dashed box, and it
+takes the hop of its box. A cell lights only where a lit line leaves it (#1514D3).
+
+A line lights where both its ends hold a hop, with the selected box at hop 0, and both ends stand on
+one side. On the upper side, it runs from an upper member into an upper member or into the selected
+box. On the lower side, it runs from the selected box or a lower member into a lower member. A line
+from an upper member into a lower member stays dim, since it passes the selected box by. `isLit` in
+`hops.nim` holds this rule. Verified by `test_rga4d.nim`, suite `Internal: Chains`, over each line
+of each chain of the map.
+
+**The build derives each chain, and the page carries it** (Article II.2). `links` in
+`completion.nim` reads each main line whose ends meet a box or a cell, by the test of `isOn`.
+`chain` in `chains.nim` walks those links breadth first, up and then down. `svgChained` writes the
+chain of each box into its `data-hops`, in the order of hop, then top, then left. It also writes the
+name and the block of each box, and the ends of each main line, with the cell that it leaves.
+
+Cost: these attributes add 38,771 bytes to the map of 83,732 bytes. The figure is `svgChained` at
+`f58a6c9d7` over the map, which is the same since `eb572e53d`, measured on 2026-12-19. Rejected: a
+walk in the script, which would hold the rule in JavaScript alone, where no suite runs it. Verified
+by `test_rga4d.nim`, suite `Internal: Chains`: each member holds the selected box at its hop
+negated, and a round trip gives the map back.
+
+**Each box holds an id, and each cell names its box** (#1514D4). A box takes the id
+`map-box-<name>`, and a cell names that id in `data-box`. `checkIds` finds a box with no id under
+that prefix, and two boxes with one id. It also finds a cell that names no box, and a cell whose
+title does not fit the box that it names. The origin and the horizon share a title, so reading holds
+which of them a cell names, as the bar over 𝐞ᵒ shows. Verified by `test_rga4d.nim`, suite
+`Internal: Library map`.
+
+**The walker grows in place at the foot of the view** (#1514D7 and #1514D8). It is a bar with ↑ at
+its left end and ↓ at its right end, and each arrow walks one hop. The label between them gives the
+hop, and counts its boxes and their blocks, as `↓1 21 in 10 blocks` (#1514D11). A tap on the label
+opens each name of the hop, by block, and a tap on a name rings its box. Rejected: a label that
+names each block, which took 6 lines on a phone.
+
+**An arrow goes to the box of the next hop nearest the box that it leaves** (#1514D12). `nearest` in
+`hops.nim` measures from centre to centre, in units of the map. It takes only boxes on the side of
+the walk, so ↓ takes a box below, and a box on the same row counts. Where no box stands on that
+side, it takes the nearest of all. A tie goes to the first box in the order of `data-hops`. Verified
+by `test_rga4d.nim`, suite `Internal: Chains`, over each walk of the map.
+
+**Each tap keeps its box in the room above the walker** (#1514D10). The room runs from 8 px under
+the top of the view to 8 px over the walker, inside the scroll box of the figure. `shift` in
+`hops.nim` scrolls nothing where the box stands inside the room. Otherwise it centres the box, or
+aligns its start where the box is larger than the room. The window scrolls on the vertical axis, and
+the figure on the horizontal axis. The scroll is smooth, and instant where the reader asks for less
+motion.
+
+Rejected: `scrollIntoView` to the centre of the whole view, since the walker covered the box when it
+grew. Verified by `test_rga4d.nim`, suite `Internal: Chains`, over each span of box and room.
+
+**The script is Nim, `pages/walker.nim`, compiled to JavaScript** (#1514D6). It holds the wiring of
+the page alone, and its rules are in `hops.nim`, which the suites run natively. Cost: the script is
+202,522 bytes, against 27,174 bytes for the search box of the docket. The first 70,997 bytes are
+tables of type information, most of them for types of the DOM. The figures are `build/walker.js` and
+`build/find.js` at `f58a6c9d7`, under `-d:release`, read on 2026-12-19. A frame holds its element,
+and a handle into one list of elements might cut those tables (unmeasured).
+
+**`drive` taps the map as the host serves the page.** At the widest and the narrowest width that it
+reads, and a height of 664 px, the harness taps each box. It scrolls the box to the foot of the view
+first. Then it walks up to the first hop, opens the names, taps each name of each hop, and walks
+down to the last hop. After each tap, the ringed box must stand inside the view above the walker, to
+0.5 px, but the margins of 8 px go unchecked. A tap on a box or a name must ring that box,
+and `Escape` must clear the selection.
+
+The control page holds a box at the foot of the page, which no scroll lifts over the walker. It also
+holds a box that names another box as a cell does, so a tap on it rings the other box. Each must
+raise its fault at each width. Cost: the harness asks for less motion, so a smooth scroll goes
+unread. Chromium alone runs the check, so WebKit, the engine of Safari, is untested. Verified by
+`test_rga4d.nim`, suite `Internal: Render`, and by `drive` at `f58a6c9d7` in Chromium 158.0.8127.88,
+on 2026-12-19.
 
 ## Proposal pages and code
 
