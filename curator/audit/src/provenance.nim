@@ -35,7 +35,8 @@
 ##         anything.
 ##
 ##   Claim citing tests is checked to cite real ones: each name of list after `Verified by` must
-##     stand under project's `tests/`. That is only substance check in audit, and it is narrow one:
+##     stand in project's `tests/`, in their `suites/`, or as path of test from root.
+##     That is only substance check in audit, and it is narrow one:
 ##     it proves citation resolves, never that named test makes claim beside it. Rest holds
 ##     by Architect's reading.
 ##   Citation not ending `.nim` is left alone, so backticked command such as
@@ -46,7 +47,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, sets, strutils, tables]
+import std/[options, parseutils, sequtils, sets, strutils, tables]
 import ./[findings, markdown]
 
 
@@ -72,10 +73,13 @@ const  #  TODO: Document.
   SOURCES_PORT* = @RULES & @["AGENTS.md", "GLOSSARY.md"]
     ## List root files that portable charter distils, and that skill `refresh` reads whole.
     ##   Rules documents come first, then entry file and root glossary.
-  CITATION = "verified by"  ## Open claim naming tests that repeat it; matched without case.
+  WORD_VERIFIED = "verified"
+    ## Open claim naming tests that repeat it, where `by` follows; matched without case.
   WORDS_CITATION = ["and", "both", "by", "here", "suite", "suites", "the", "too"]
     ## List words that join one test of claim to next one.
+  DIRECTORY_TESTS = "/tests/"  ## Name folder that path of test holds, wherever its project stands.
   DIRECTORY_SUITES = "suites/"  ## Name folder of tests that bare name of claim can stand in.
+  PREFIX_TEST = "test_"  ## Open file name of each test.
   EXT_NIM* = ".nim"  ## Name extension citation must carry to be read as file rather than command.
   FNV_OFFSET = 0xcbf29ce484222325'u64
   FNV_PRIME = 0x100000001b3'u64
@@ -174,14 +178,16 @@ func isDateIso*(s: string): bool =
 
 func citations*(source: string): seq[tuple[line: int, name: string]] =
   ## Collect each test file claims cite, with its line, in order of appearance.
-  ##   Claim cites list, i.e. each code span after opening, joined by spaces, commas and words of
-  ##       `WORDS_CITATION`.
-  ##     List ends at first other word or mark, so test cited past it is unread.
+  ##   Claim cites list, i.e. each code span after `verified by`, joined by spaces, commas and words
+  ##       of `WORDS_CITATION`.
+  ##     List ends at blank line, or at first other word or mark, so test cited past it is unread.
   let lower = source.toLowerAscii
-  var at = lower.find(CITATION)
+  var at = lower.find(WORD_VERIFIED)
   while at >= 0:
-    at += CITATION.len
-    while at < source.len:
+    at += WORD_VERIFIED.len
+    at += lower.skipWhitespace(at)
+    let is_claim = lower.continuesWith("by", at)
+    while is_claim and at < source.len and not source.continuesWith("\n\n", at):
       if source[at] in Whitespace + {','}: inc at
       elif source[at] == '`':
         let close = source.find('`', at + 1)
@@ -194,7 +200,12 @@ func citations*(source: string): seq[tuple[line: int, name: string]] =
         while stop < source.len and source[stop] in Letters: inc stop
         if lower[at ..< stop] notin WORDS_CITATION: break
         at = stop
-    at = lower.find(CITATION, at)
+    at = lower.find(WORD_VERIFIED, at)
+
+
+func isPathTest(name: string): bool =
+  ## Decide whether name is path of test from root, so that no source file passes for one.
+  DIRECTORY_TESTS in name and name.rsplit('/', 1)[^1].startsWith(PREFIX_TEST)
 
 
 func checkCitations*(path, source, prefix_tests: string; paths: HashSet[string]): seq[Finding] =
@@ -202,8 +213,9 @@ func checkCitations*(path, source, prefix_tests: string; paths: HashSet[string])
   ##   Name reads in tests of project, then in their `suites/`, then as path from root.
   ##     So test of other project takes its whole path, since two projects can share name.
   for (line, name) in source.citations:
-    if [prefix_tests & name, prefix_tests & DIRECTORY_SUITES & name, name].anyIt(it in paths):
-      continue
+    let is_found = prefix_tests & name in paths or
+      prefix_tests & DIRECTORY_SUITES & name in paths or (name.isPathTest and name in paths)
+    if is_found: continue
     result.add finding(
       path,
       line,
