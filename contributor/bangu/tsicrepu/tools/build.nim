@@ -13,7 +13,7 @@
 ##   Files come from store of repository, which `koch fetch-assets` serves and checks.
 ##     Folder that `TSICREPU_ASSETS` names serves them instead, by same names.
 ##       So machine with no network can hear, and model can be tried before store has it.
-##   Recording is WAV, or any format that `ffmpeg` turns into WAV (#919D3).
+##   Recording is WAV, or any of `FORMATS`, which `ffmpeg` turns into WAV (#919D3).
 ##     Cost: `ffmpeg` writes 16 bits, so finer sample of other format loses its last bits.
 ##   Driver imports no package, since `koch list-packages` runs it before Atlas restores any.
 ##   Cost: driver runs from project directory, since every path here is relative to it.
@@ -40,6 +40,12 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     "zipa-small-crctc-500k.tokens.txt",
   ]
     ## List archive of library, model, and list of its symbols, as store names them.
+  FORMATS =
+    "aac,ac3,aiff,amr,ape,asf,au,avi,caf,flac,flv,matroska,mov,mp3,mpeg,mpegts,ogg,tta,voc,w64," &
+    "wav,wv"
+    ## List formats that `ffmpeg` may read, by its names, each of which holds its audio in one file.
+    ##   Playlist and manifest stay out, since `ffmpeg` opens each address that they name.
+    ##     Its own list of protocols does not stop that: DASH manifest reached network past it.
   SYSTEM = [
     ("ffmpeg", "turns recording of any other format into WAV"),
     ("gzip", "`tar` reads archive of library through it"),
@@ -92,8 +98,8 @@ proc findWave*(file, path: string): Option[string] =
   if count == head.len and head[0..3] == "RIFF" and head[8..11] == "WAVE": return some(file)
   createDir(path.parentDir)
   let command = [
-    "ffmpeg", "-nostdin", "-v", "error", "-y", "-protocol_whitelist", "file", "-i", "file:" & file,
-    "-map", "0:a:0", "-f", "wav", path,
+    "ffmpeg", "-nostdin", "-v", "error", "-y", "-format_whitelist", FORMATS,
+    "-protocol_whitelist", "file", "-i", "file:" & file, "-map", "0:a:0", "-f", "wav", path,
   ]
   if execCmd(command.quoteShellCommand) == 0: return some(path)
   removeFile(path)
