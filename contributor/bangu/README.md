@@ -13,13 +13,14 @@ on 2026-11-15 (#920). The tree is the tree of each sentence, which the parser bu
 of each project says its role. A path writes the apostrophe of a lojban word as `h`, since a Nim
 module name must be a Nim identifier.
 
-- `tsicrepu`, from `tsiju crepu`: the seed collector. It will write speech as text by its sounds,
-  for the parser to read. It is not started (#919).
+- `tsicrepu`, from `tsiju crepu`: the seed collector. It writes recorded speech as syllables, with
+  a capital for stress, and marks each sound that it cannot make out. It will also hear speech as
+  it arrives (#919).
 - `ricysoho`, written `ricyso'o`, from `tricu sombo`: the silviculturist, who plants trees. It
   parses lojban, and builds the tree of each sentence.
-- `rickuhi`, written `ricku'i`, from `tricu kurji`: the arborist, who takes care of trees. It will
-  repair each tree that the parser marks, and judge what the grammar cannot see. It is not started
-  (#918).
+- `rickuhi`, written `ricku'i`, from `tricu kurji`: the arborist, who takes care of trees. It
+  judges what the grammar cannot see, and finds the sumti that each `ri` repeats. It also lists the
+  repairs of each sentence that the parser marks (#918).
 - `rictadni`, from `tricu tadni`: the dendrologist, who studies trees. It tags things with lojban
   words, and reduces each tag to the words of its tanru.
 
@@ -40,4 +41,5 @@ If `ri` would repeat a sumti that you do not mean, write the one that you mean i
 `goi ko'a` after it where it first stands, and write `ko'a` from then on (CLL 7.5). `ra` repeats
 a recent sumti and `ru` an older one, and the reader must guess which (CLL 7.6). A check of
 grammar passes a `ri` that repeats a sumti that you do not mean. So find what each `ri` repeats
-in each record or comment that you write.
+in each record or comment that you write. `references` of `rickuhi` finds it by these rules, and
+[its README](rickuhi/README.md) gives the command.
