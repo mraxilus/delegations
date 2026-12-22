@@ -473,6 +473,9 @@ proc runSuite() {.async.} =
   await settled()
   expectThat current().text == "" and focusOn() == editor, "Enter runs what search found, and " &
       "goes back to text"
+  node("#notice").textContent = cstring("")
+  expectThat press(KEEP) and node("#notice").textContent.to(cstring).len > 0,
+      "Ctrl+S on empty text says that it holds nothing to keep"
   press("/")
   let sample = node("[data-sample]")
   sample.focused

@@ -20,6 +20,7 @@ const  # lo stodi pe le cipra
   TEXT_FIRST = "mi klama le zarci"  ## le romoi se ciska be le prenu
   TEXT_SECOND = "coi rodo"  ## le pu se ciska be le prenu
   TEXT_OTHER = "mi citka"  ## le se ciska pe pa drata papri
+  CARET_LEFT = 3  ## le stuzi be le korbi ca lo nu le prenu cu cliva
   CARET_FIRST = 8  ## le stuzi be le korbi pe le romoi se ciska
   TEXTS_WRITTEN = 24  ## le klani be lo selci'a poi le cipra cu ciska ke'a
   TEXTS_LEAST = 20  ## le traji cmalu klani be lo selci'a poi le papri cu ralte ke'a
@@ -59,6 +60,17 @@ proc keyNewest(prefix: cstring): cstring {.importjs: "(function(p) { " &
   ".sort(function(a, b) { return parseInt(localStorage.getItem(b)) - " &
   "parseInt(localStorage.getItem(a)); })[0]; })(#)".}
   ## le cmene be le vreji poi romoi se cenba
+proc caretKept(prefix: cstring): int {.importjs: "(function(p) { " &
+  "return Object.keys(localStorage).filter(function(k) { return k.indexOf(p) === 0; })" &
+  ".map(function(k) { return localStorage.getItem(k).split(' ').map(Number); })" &
+  ".sort(function(a, b) { return b[0] - a[0]; })[0][1]; })(#)".}
+  ## le stuzi be le korbi ne'i le vreji poi romoi se cenba
+proc storageShut(is_shut: bool) {.importjs: "(function(s) { " &
+  "var w = window.storageHeld = window.storageHeld || Storage.prototype.setItem; " &
+  "Storage.prototype.setItem = s ? function() { throw new Error('full'); } : w; })(#)".}
+  ## rinka lo nu le samtci na curmi lo nu ralte pa da
+proc departed() {.importjs: "window.dispatchEvent(new Event('pagehide'))".}
+  ## rinka pa nu cliva le papri
 proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
   "#.dispatchEvent(new InputEvent('beforeinput', " &
   "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
@@ -217,9 +229,8 @@ proc runSuite() {.async.} =
   expectThat fills_first != "" and fills_first == fillsPlaced(), "first drawing puts bars where " &
       "each later one does; got `" & $fills_first & "` for `" & $fillsPlaced() & "`"
   editor.inputted("insertText", "a")
-  let
-    typed = current().text
-    is_kept = await keptAt(0, typed)
+  var typed = current().text
+  let is_kept = await keptAt(0, typed)
   expectThat typed != cstring(TEXT_FIRST) and is_kept, "page keeps each edit; got `" &
       $textsKept(PREFIX_TEXTS) & "`"
   expectThat textsKept(PREFIX_TEXTS).len == 2 and textsKept(PREFIX_TEXTS)[1] == TEXT_SECOND,
@@ -239,6 +250,50 @@ proc runSuite() {.async.} =
   expectThat is_kept_back, "page keeps text again once its place is empty; got `" &
       $textsKept(PREFIX_TEXTS) & "`"
   ended "Page starts with last text of writer and its caret, and keeps each edit"
+
+  # le samtci na curmi lo nu ralte ze'a pa temci
+  #   .i ba ri le papri cu ciska le mintu vreji gi'e cupra no drata vreji
+  let count_kept = textsKept(PREFIX_TEXTS).len
+  for round in 1..2:
+    node("#notice").textContent = cstring("")
+    storageShut(true)
+    editor.inputted("insertText", "x")
+    for _ in 0..<WAIT_MOST:
+      if node("#notice").textContent.to(cstring).len > 0: break
+      await nextFrame()
+    expectThat node("#notice").textContent.to(cstring).len > 0,
+        "page says that browser keeps nothing, at loss `" & $round & "`"
+    storageShut(false)
+    editor.inputted("insertText", "y")
+    let is_kept_after = await keptAt(0, current().text)
+    expectThat is_kept_after and textsKept(PREFIX_TEXTS).len == count_kept,
+        "page keeps text in same place once browser lets it; got `" & $textsKept(PREFIX_TEXTS) &
+        "`"
+  ended "Page says each loss of keeping, and keeps text again in its own place"
+
+  # le vreji cu ralte le stuzi be le korbi ji'a poi cenba secau lo nu ciska
+  selected(CARET_LEFT, CARET_LEFT)
+  await nextFrame()
+  departed()
+  expectThat caretKept(PREFIX_TEXTS) == CARET_LEFT, "page that writer leaves keeps caret; got `" &
+      $caretKept(PREFIX_TEXTS) & "`"
+  let text_newest = current().text
+  discard node("#palette-open").click()
+  discard node("[data-text]:nth-child(2)").click()
+  await settled()
+  departed()
+  expectThat current().text != text_newest and textsKept(PREFIX_TEXTS)[0] == current().text and
+      textsKept(PREFIX_TEXTS).len == count_kept, "page opens again on text that writer left; " &
+      "got `" & $textsKept(PREFIX_TEXTS) & "`"
+  discard node("#palette-open").click()
+  discard node("[data-text]:nth-child(2)").click()
+  await settled()
+  expectThat current().text == text_newest, "test goes back to its text"
+  editor.inputted("deleteContentBackward", "")
+  typed = current().text
+  let is_kept_last = await keptAt(0, typed)
+  expectThat is_kept_last, "page keeps edit after change of text"
+  ended "Page that writer leaves keeps caret and open text"
 
   await settled()
   let sample = node("[data-sample]:nth-child(2)")
