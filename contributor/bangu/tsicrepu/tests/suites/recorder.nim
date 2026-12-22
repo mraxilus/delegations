@@ -62,7 +62,7 @@ func record*(recording: var Recording, heard: Heard, state: var Rand) =
     recording.record(FRAMES_PAUSE, 0, state)
     return
   let first = recording.frames.len
-  recording.record(FRAMES_SOUND, if heard.is_stressed: HEIGHT_STRESSED else: HEIGHT, state)
+  recording.record(FRAMES_SOUND, if heard.isStressed: HEIGHT_STRESSED else: HEIGHT, state)
   for i, (sound, is_glide) in heard.sound.parts:
     var shares = Shares(silent: 0.05)
     if is_glide: shares.glide[sound] = 0.95 else: shares.plain[sound] = 0.95

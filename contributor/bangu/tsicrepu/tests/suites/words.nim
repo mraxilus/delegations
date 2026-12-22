@@ -7,7 +7,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[random, sequtils]
+import std/[options, random, sequtils]
 
 import ricysoho
 import ricysoho/lists/[cmavo, gismu]
@@ -38,7 +38,7 @@ func heardsSpoken*(word: string): seq[Heard] =
   result = word.toHeards
   if word.readWord.kind != Kind.Gismu: return
   let nuclei = toSeq(result.low..result.high).filterIt(result[it].sound in SOUNDS_NUCLEUS)
-  result[nuclei[^2]].is_stressed = true
+  result[nuclei[^2]].stress = some(Percent(100))
 
 
 func heardsSpoken*(words: openArray[string]): seq[Heard] =

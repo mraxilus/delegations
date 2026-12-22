@@ -25,7 +25,7 @@
 ##   Pause is quiet of `QUIET_PAUSE` steps, or glottal stop (3.2).
 ##     Output gave pause at 24 of 33 written periods, and at 2 of 482 places inside words.
 ##     Between two words, 21 of 160 places took one, where speaker may pause (4.9, rule 1).
-##   Stress is relative loudness of nucleus (3.9), so it is told from neighbours alone.
+##   Stress is relative loudness of nucleus (3.9), so it is told from neighbours alone, as chance.
 ##     It found 41 of 62 stressed syllables of brivla, and took 4 of 53 others for stressed.
 ##     Length told nothing: longest of neighbours was stressed vowel less often than other one.
 ##     Syllable alone between two pauses has no neighbour, so it shows no stress.
@@ -51,7 +51,8 @@ const  #  Fix bounds, each chosen on 17 recordings of 2 speakers; none was tried
   QUIET_PAUSE* = 15  ## Fix least steps of quiet that make pause, i.e. 150 ms.
   QUIET_SHARE = 0.25  ## Fix height of quiet between noise and voice, both in dB.
   DEPTH_MOST = 60.0  ## Bound dB from voice down to noise, since digital silence has no level.
-  STRESS_LEAST* = 1.0  ## Fix dB that stressed nucleus stands above both neighbours.
+  STRESS_EVEN = 0.50  ## Fix log odds of stress on nucleus as loud as its louder neighbour.
+  STRESS_SLOPE = 0.51  ## Fix log odds that each dB above louder neighbour adds.
   STEPS_NUCLEUS = 10  ## Fix steps from start of nucleus where its loudness is read.
   STEPS_ONSET = 5  ## Fix steps before next sound that already belong to it.
   REACH = 2  ## Fix steps around sound that its loudness is read from.
@@ -313,25 +314,36 @@ func weigh(judged: Judged, loudness: Loudness): array[Reason, float] =
 
 #[ Sounds ]#
 
-func markStresses(judgeds: openArray[Judged], loudness: Loudness): seq[bool] =
-  ## Mark each nucleus that stands out from nucleus before and after it, between two pauses.
+func toStress(margin: float): Percent =
+  ## Convert dB of nucleus above louder neighbour to chance of its stress.
+  Percent(int(round(100 / (1 + exp(-STRESS_EVEN - STRESS_SLOPE * margin)))))
+
+
+func stresses(judgeds: openArray[Judged], loudness: Loudness): seq[Option[Percent]] =
+  ## Give chance of stress of each nucleus, from nuclei before and after it between two pauses.
+  ##   Nucleus alone between two pauses has none, since nothing tells.
   ##   Syllable of `y` never has stress and never counts (3.9).
-  result = newSeq[bool](judgeds.len)
+  result = newSeq[Option[Percent]](judgeds.len)
   var
     nuclei: seq[int]  # Nuclei since last pause.
     heights: seq[float]
   for i in 0..judgeds.len:
     if i < judgeds.len and judgeds[i].sound != Sound.Pause:
-      let judged = judgeds[i]
-      if judged.sound in SOUNDS_NUCLEUS - {Sound.Y}:
+      let
+        judged = judgeds[i]
+        is_nucleus = if judged.is_clear: judged.sound in SOUNDS_NUCLEUS else: judged.as_nucleus
+      if judged.is_clear and judged.sound == Sound.Y: result[i] = some(Percent(0))
+      elif is_nucleus:
         nuclei.add i
         let last = min(judged.finish - STEPS_ONSET, judged.start + STEPS_NUCLEUS)
         heights.add loudness.levels.highest(judged.start, max(judged.start, last))
       continue
     if nuclei.len > 1:
       for j in 0..nuclei.high:
-        result[nuclei[j]] = (j == 0 or heights[j] > heights[j-1] + STRESS_LEAST) and
-            (j == nuclei.high or heights[j] > heights[j+1] + STRESS_LEAST)
+        var neighbour = LEVEL_LEAST
+        if j > 0: neighbour = heights[j-1]
+        if j < nuclei.high: neighbour = max(neighbour, heights[j+1])
+        result[nuclei[j]] = some(toStress(heights[j] - neighbour))
     nuclei = @[]
     heights = @[]
 
@@ -348,14 +360,14 @@ func toHeards*(frames: openArray[Shares], wave: Wave): seq[Heard] =
     if judged.sound != Sound.Pause:
       reached.add loudness.levels_lifted.highest(judged.start, judged.start)
   loudness.usual_lifted = reached.quantile(0.5)
-  let stresses = judgeds.markStresses(loudness)
+  let stresses = judgeds.stresses(loudness)
   for i, judged in judgeds:
     let (start, finish) = (Moment(10 * judged.start), Moment(10 * judged.finish))
     result.add(
       if judged.is_clear:
-        Heard(is_clear: true, sound: judged.sound, is_stressed: stresses[i], time_start: start,
+        Heard(is_clear: true, sound: judged.sound, stress: stresses[i], time_start: start,
           time_finish: finish)
       else:
-        Heard(is_clear: false, as_nucleus: judged.as_nucleus, chances: judged.weigh(loudness)
-          .toChances, time_start: start, time_finish: finish)
+        Heard(is_clear: false, as_nucleus: judged.as_nucleus, stress: stresses[i],
+          chances: judged.weigh(loudness).toChances, time_start: start, time_finish: finish)
     )

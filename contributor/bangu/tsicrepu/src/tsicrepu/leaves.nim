@@ -10,15 +10,16 @@
 ##     Listener often tells vowel from consonant where it cannot tell which one.
 ##       So unclear vowel is nucleus, and unclear consonant stands beside one.
 ##     Pair with unclear consonant opens next syllable, since nothing says that it may not.
-##   Stressed syllable is capital whole, as 3.1 finds easiest to read.
-##     Stress of unclear nucleus is lost, since nothing here holds it.
+##   Syllable holds chance of its stress, as Architect ruled (#919D6), so that arborist may move it.
+##     It is capital whole where chance reaches `STRESS_CLEAR`, as 3.1 finds easiest to read.
+##     Nucleus alone shows stress, clear or not, so syllable that lacks one holds no chance.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, sequtils, strutils]
+import std/[math, options, sequtils, strutils]
 
 from ricysoho import isPairInitial  # Parser holds table of 3.7, so nothing here copies it.
 import ./sounds
@@ -39,10 +40,9 @@ type  #  Define what is heard, and what is gathered from it.
 
   Heard* = object  ## Define one sound as heard, clear or not.
     time_start*, time_finish*: Moment
+    stress*: Option[Percent]  ## Give chance that speaker stressed nucleus, where audio tells.
     case is_clear*: bool
-    of true:
-      sound*: Sound
-      is_stressed*: bool  ## Tell whether speaker stressed it; only nucleus shows stress.
+    of true: sound*: Sound
     of false:
       chances*: Chances  ## Give chance of each reason that sound is unclear.
       as_nucleus*: bool  ## Take sound as vowel, which makes syllable, and as consonant else.
@@ -55,6 +55,7 @@ type  #  Define what is heard, and what is gathered from it.
     letters*: string  ## Spell sounds of leaf, with `MARK_UNCLEAR` for unclear one.
     start*, finish*: int  ## Give bytes of text that leaf spans, as parser counts them.
     time_start*, time_finish*: Moment
+    stress*: Option[Percent]  ## Give chance of stress, where syllable has nucleus that tells.
     chances*: Chances  ## Give chance of each reason, for missing syllable alone.
 
   Collector* = object  ## Define gatherer of one speech, open until `finish` closes it.
@@ -63,7 +64,9 @@ type  #  Define what is heard, and what is gathered from it.
     at: int = 0  ## Count bytes of text given before.
     time_finish: Moment = Moment(0)  ## Keep time where last sound finished.
 
-const MARK_UNCLEAR* = '?'  ## Mark unclear sound in letters; CLL gives it no sound (3.1).
+const  #  Fix how letters show what is unclear, and what is stressed.
+  MARK_UNCLEAR* = '?'  ## Mark unclear sound in letters; CLL gives it no sound (3.1).
+  STRESS_CLEAR* = Percent(70)  ## Fix least chance of stress that makes capitals.
 
 
 func `==`*(a, b: Moment): bool {.borrow.}
@@ -85,8 +88,11 @@ func toChances*(weights: array[Reason, float]): Chances =
     inc result[most]
     lost[most] = 0
 
+func isStressed*(heard: Heard): bool = heard.stress.get(Percent(0)) >= STRESS_CLEAR
+  ## Tell whether stress of sound is clear.
 
-func isNucleus(heard: Heard): bool =
+
+func isNucleus*(heard: Heard): bool =
   ## Tell whether sound makes syllable: vowel or diphthong, made out or not.
   if heard.is_clear: heard.sound in SOUNDS_NUCLEUS else: heard.as_nucleus
 
@@ -133,9 +139,9 @@ func settle(collector: var Collector, count: int): Leaf =
     else:
       result.letters.add MARK_UNCLEAR
       for reason in Reason: weights[reason] += float(heard.chances[reason])
+    if heard.isNucleus: result.stress = heard.stress  # Syllable has one nucleus at most.
   if result.kind == KindLeaf.Missing: result.chances = weights.toChances
-  if heards.anyIt(it.is_clear and it.is_stressed and it.sound in SOUNDS_NUCLEUS):
-    result.letters = result.letters.toUpperAscii
+  if heards.anyIt(it.isNucleus and it.isStressed): result.letters = result.letters.toUpperAscii
 
   # Give leaf its place after comma, where one stands.
   let is_parted = collector.kind_prev != KindLeaf.Pause and

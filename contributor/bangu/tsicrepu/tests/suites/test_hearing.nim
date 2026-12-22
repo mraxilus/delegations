@@ -5,7 +5,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, random, sequtils, strutils, unittest]
+import std/[algorithm, math, options, random, sequtils, strutils, unittest]
 
 import ricysoho
 import ../../src/tsicrepu
@@ -22,7 +22,7 @@ func shortened(heards: openArray[Heard]): seq[string] =
   for heard in heards:
     let letters =
       if not heard.is_clear: $MARK_UNCLEAR
-      elif heard.is_stressed: toUpperAscii($heard.sound)
+      elif heard.isStressed: toUpperAscii($heard.sound)
       else: $heard.sound
     if letters == "." and (result.len == 0 or result[^1] == "."): continue
     result.add letters
@@ -148,7 +148,7 @@ suite "Chapter 3":
         recording = speech.toRecording
       check recording.frames.toHeards(recording.wave).shortened == speech.shortened  # 3.9
     let alone = [heard(Sound.K, false), heard(Sound.O, true)].toRecording
-    check alone.frames.toHeards(alone.wave).allIt(not it.is_stressed)  # 3.9: nothing to be above.
+    check alone.frames.toHeards(alone.wave).allIt(it.stress.isNone)  # 3.9: nothing to be above.
     var
       long = Recording()
       state = initRand(0)
@@ -157,12 +157,12 @@ suite "Chapter 3":
       long.record(heard(sound), state)
       if long.frames.len in 20..40 and sound == Sound.A: long.record(2 * FRAMES_SOUND, 0.1, state)
     long.record(FRAMES_PAUSE, 0, state)
-    check long.frames.toHeards(long.wave).allIt(not it.is_stressed)  # 3.9: louder, and not longer.
+    check long.frames.toHeards(long.wave).allIt(not it.isStressed)  # 3.9: louder, and not longer.
     let buffered = [heard(Sound.A), heard(Sound.M), heard(Sound.Y, true), heard(Sound.M),
         heard(Sound.A)].toRecording
-    check buffered.frames.toHeards(buffered.wave).allIt(not it.is_stressed)  # 3.9: `y` never is.
+    check buffered.frames.toHeards(buffered.wave)[2].stress == some(Percent(0))  # 3.9: `y`.
     let closed = [heard(Sound.A), heard(Sound.M), heard(Sound.A), heard(Sound.M, true)].toRecording
-    check closed.frames.toHeards(closed.wave).allIt(not it.is_stressed)  # 3.9: of vowel alone.
+    check closed.frames.toHeards(closed.wave).allIt(not it.isStressed)  # 3.9: of vowel alone.
     for (decibels, stresses) in {0.6: 0, 1.6: 1}:
       var close = Recording()
       close.record(FRAMES_PAUSE, 0, state)
@@ -172,7 +172,7 @@ suite "Chapter 3":
         close.frames[first] = Shares(silent: 0.05)
         close.frames[first].plain[if i in {1, 3}: Sound.M else: Sound.A] = 0.95
       close.record(FRAMES_PAUSE, 0, state)
-      check close.frames.toHeards(close.wave).countIt(it.is_stressed) == stresses  # 3.9
+      check close.frames.toHeards(close.wave).countIt(it.isStressed) == stresses  # 3.9
 
 
   test "Section 3.10":
@@ -191,6 +191,29 @@ suite "Internal: Hearing":
       let last = recording.frames.toHeards(recording.wave)[^1]
       check not last.is_clear
       check last.as_nucleus == (sound in SOUNDS_VOWEL)
+
+
+  test "Chance of stress grows with loudness over louder neighbour, clear vowel or not":
+    var chances: array[bool, seq[int]]
+    for is_clear in [false, true]:
+      for decibels in countup(-12, 12, 2):
+        var
+          recording = Recording()
+          state = initRand(0)
+        recording.record(FRAMES_PAUSE, 0, state)
+        for i in 0..2:
+          let first = recording.frames.len
+          recording.record(FRAMES_SOUND, 0.1 * (if i == 1: pow(10, decibels / 20) else: 1.0), state)
+          recording.frames[first] = Shares(silent: 0.05)
+          recording.frames[first].plain[Sound.A] = if i == 1 and not is_clear: 0.6 else: 0.95
+          recording.record(2, 0.01, state)  # Voice falls between two vowels.
+        recording.record(FRAMES_PAUSE, 0, state)
+        let heards = recording.frames.toHeards(recording.wave)
+        check heards[1].is_clear == is_clear
+        chances[is_clear].add int(heards[1].stress.get)
+      check chances[is_clear].isSorted
+      check chances[is_clear][0] < 5 and chances[is_clear][^1] > 95
+    check chances[false] == chances[true]
 
 
   test "Quiet makes pause from 150 ms on, and frame that is mostly silence holds no sound":
