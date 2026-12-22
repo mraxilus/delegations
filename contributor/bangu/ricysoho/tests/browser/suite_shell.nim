@@ -217,8 +217,9 @@ proc runSuite() {.async.} =
   expectThat fills_first != "" and fills_first == fillsPlaced(), "first drawing puts bars where " &
       "each later one does; got `" & $fills_first & "` for `" & $fillsPlaced() & "`"
   editor.inputted("insertText", "a")
-  let typed = current().text
-  let is_kept = await keptAt(0, typed)
+  let
+    typed = current().text
+    is_kept = await keptAt(0, typed)
   expectThat typed != cstring(TEXT_FIRST) and is_kept, "page keeps each edit; got `" &
       $textsKept(PREFIX_TEXTS) & "`"
   expectThat textsKept(PREFIX_TEXTS).len == 2 and textsKept(PREFIX_TEXTS)[1] == TEXT_SECOND,

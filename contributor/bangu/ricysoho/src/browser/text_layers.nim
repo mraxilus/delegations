@@ -5830,6 +5830,7 @@ proc answeredAhead() =
       (ANSWER_PENDING.isSome and ANSWER_PENDING.get.text == CURRENT.text): drawnPending()
 
 
+
 #[ ni'o ni'o ni'o lo nu ralte lo se ciska be le prenu to `#1561` toi ]#
 
 proc storedAt(key: cstring): cstring {.importjs: "(function(k) { try { " &

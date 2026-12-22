@@ -182,7 +182,8 @@ proc editorBlurred() {.importjs: "document.getElementById('editor').blur()".}
   ## vimcu le cuxna pe le batke le selci'a
 proc labelsShown(): cstring {.importjs: "(Array.from(document.getElementById('editor')" &
   ".querySelectorAll('.host > b')).map(function(n) { return n.parentNode.dataset.b + ' ' + " &
-  "Array.from(n.children).map(function(c) { return c.dataset.c; }).join(''); }).sort().join('; '))".}
+  "Array.from(n.children).map(function(c) { return c.dataset.c; }).join(''); " &
+  "}).sort().join('; '))".}
   ## ro cmene be lo linji poi se viska
 proc wordsIn(unit: int): seq[JsObject] {.importjs: "Array.from(document.getElementById(" &
   "'editor').querySelectorAll('.unit[data-u=\"' + # + '\"] .w'))".}
@@ -238,7 +239,7 @@ func placeNearest(line: seq[PlaceShown], left: float): PlaceShown =
     if abs(place.left - left) < abs(result.left - left): result = place
 
 
-func lineOf(lines: seq[seq[PlaceShown]], top: float): int =
+func line(lines: seq[seq[PlaceShown]], top: float): int =
   ## le stuna'u be le linji poi le gapru be ke'a cu traji lo ka jibni `top`
   for n, line in lines:
     if abs(line[0].top - top) < abs(lines[result][0].top - top): result = n
@@ -280,7 +281,7 @@ proc runSuite() {.async.} =
       for n in 0..<KEYS_WALKED:
         let
           lines = placesShown().linesShown
-          at = lines.lineOf(caretTop() + scrolledAt())
+          at = lines.line(caretTop() + scrolledAt())
           next = at + (if key == KeyPlain.Down: 1 else: -1)
         if left < 0: left = lines[at].filterIt(it.offset == caretOffset())[0].left
         if next notin 0..lines.high: break
@@ -530,7 +531,8 @@ proc runSuite() {.async.} =
     await settled()
     expectThat boxesShown().len > 0 and boxesShown() != boxes_old, "structure shows sentence of " &
         "sample once its read comes, where first word is in no bar; got `" & $boxesShown() & "`"
-    expectThat not isInert("#view-boxes") and not isInert("#trail"), "sentence of sample takes click"
+    expectThat not isInert("#view-boxes") and not isInert("#trail"),
+        "sentence of sample takes click"
     discard toggle.click()
     await nextFrame()
   ended "Structure view shows one sentence through pick of sample, and through word of no bar"
@@ -550,8 +552,8 @@ proc runSuite() {.async.} =
       input.lettered(cstring(query))
       expectThat rowsListed() == rows_rest, "task of letter finds no word, so letter paints first"
     for _ in 0..<FRAMES_SOUGHT: await nextFrame()
-    expectThat rowsListed().len > 0 and rowsListed() != rows_rest, "words of last letter come after " &
-        "it paints; got `" & $rowsListed().len & "` rows"
+    expectThat rowsListed().len > 0 and rowsListed() != rows_rest, "words of last letter come " &
+        "after it paints; got `" & $rowsListed().len & "` rows"
     let was_checked = glosses.checked.to(bool)
     input.lettered(cstring(QUERY_GLOSSES))
     input.keyed("Enter")
