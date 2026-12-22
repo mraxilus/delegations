@@ -29,6 +29,9 @@ each rule, and drops its pointer to the rules of prediction, since the core drop
 A rule that the core folds into another leaves a gap in the numbers. The core names no source,
 and says only that a citation names a rule by its number (D15 a of #1228).
 
+One choice of the source stays out: data between programs can also be NIF. That is the format of
+Nim 3, and the core names no language.
+
 It keeps the tests, the record, the commits, the toolchain, the data and the prose. It drops the
 roles, the labels, the carried list and the sign-off tables. It also drops the subagents, the
 stamps, the drift check, the asset store and the log of claims. None of these exists in one isolated
