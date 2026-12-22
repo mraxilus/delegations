@@ -13,7 +13,7 @@
 ##   Files come from store of repository, which `koch fetch-assets` serves and checks.
 ##     Folder that `TSICREPU_ASSETS` names serves them instead, by same names.
 ##       So machine with no network can hear, and model can be tried before store has it.
-##   Recording is WAV, or any format that `ffmpeg` turns into WAV, as Architect ruled (#919D3).
+##   Recording is WAV, or any format that `ffmpeg` turns into WAV (#919D3).
 ##     Cost: `ffmpeg` writes 16 bits, so finer sample of other format loses its last bits.
 ##   Driver imports no package, since `koch list-packages` runs it before Atlas restores any.
 ##   Cost: driver runs from project directory, since every path here is relative to it.
@@ -32,7 +32,6 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
   DIRECTORY_RECOGNISER = "build" / "recogniser"  ## Name folder where library is unpacked.
-  PATH_WAVE = "build" / "heard.wav"  ## Name file where recording of other format stands as WAV.
   VERSION_LIBRARY = "1.32.0"  ## Fix release of ONNX Runtime.
   NAME_LIBRARY = "onnxruntime-linux-x64-" & VERSION_LIBRARY  ## Name folder inside archive.
   FILES = [
@@ -76,32 +75,39 @@ proc findFiles(): seq[string] =
     return @[]
 
 
-proc findWave(file: string): Option[string] =
-  ## Give path of WAV file with audio of `file`: itself, or what `ffmpeg` makes; none on failure.
-  ##   Protocol is `file` alone, so playlist cannot make `ffmpeg` read from network.
+proc findWave*(file, path: string): Option[string] =
+  ## Give path of WAV file with audio of `file`: itself, or `path`, which `ffmpeg` writes.
+  ##   None on failure, which leaves nothing at `path`.
   if not file.fileExists:
     stderr.writeLine "Recording should stand at `" & file & "`."
     return
   var
     head: array[12, char]
-    source = open(file)
+    source: File
+  if not source.open(file):
+    stderr.writeLine "Recording should be readable; got `" & file & "`."
+    return
   let count = source.readChars(head)
   source.close
   if count == head.len and head[0..3] == "RIFF" and head[8..11] == "WAVE": return some(file)
-  createDir(PATH_WAVE.parentDir)
+  createDir(path.parentDir)
   let command = [
     "ffmpeg", "-nostdin", "-v", "error", "-y", "-protocol_whitelist", "file", "-i", "file:" & file,
-    "-map", "0:a:0", PATH_WAVE,
+    "-map", "0:a:0", "-f", "wav", path,
   ]
-  if execCmd(command.quoteShellCommand) == 0: return some(PATH_WAVE)
+  if execCmd(command.quoteShellCommand) == 0: return some(path)
+  removeFile(path)
 
 
 proc listen(file: string): int =
   ## Run listener on one recording, and give its exit code.
   let paths = findFiles()
   if paths.len == 0: return 1
-  let wave = file.findWave
+  let
+    path_wave = "build" / ("heard-" & $getCurrentProcessId() & ".wav")  # Two runs share no file.
+    wave = file.findWave(path_wave)
   if wave.isNone: return 1
+  defer: removeFile(path_wave)
 
   # Unpack library beside its place, then move it, so stopped run leaves no part of it there.
   let directory = DIRECTORY_RECOGNISER / NAME_LIBRARY
