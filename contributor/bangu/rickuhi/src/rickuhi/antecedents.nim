@@ -30,14 +30,18 @@
 ##         further back (19.3). Sumti after that `ni'o` count too, since no rule cancels them.
 ##   `su` erases text before it, and parser keeps erased nodes, so search drops them (19.13).
 ##
-##   CLL leaves four points open, and search takes one reading of each:
+##   CLL leaves six points open, and search takes one reading of each:
 ##     - 7.6 says `ri` skips most of other KOhA, and names `ti`-series alone as kept.
 ##       So search keeps `ti`, `ta`, `tu` and `ri`, and skips each other one.
 ##       Later proposal of BPFK keeps `ce'u`, `ma`, `zo'e` and `zu'i` too (`PROVENANCE.md`).
+##     - 7.6 names skipped words alone, and not sumti that extend them, as `re do`.
+##       So search counts each such sumti, since it says more than its word does.
+##     - 7.6 skips no quotation, and 19.9 says that `ri` after `lo'u ... le'u` goes past it.
+##       So Example 19.47 goes against search, which counts each quotation.
 ##     - 7.6 lets `ri` in quotation repeat sumti of earlier quotation, where both are close.
-##       No rule says how close, so `ri` that finds none in its own quotation finds none at all.
-##     - 19.3 lets `no'i` take up older topic again, and names no antecedent for `ri` after it.
-##       So `no'i` neither cancels nor restores.
+##       Example 7.48 shows one such pair, and no rule says how close others may stand.
+##       So `ri` that finds none in its own quotation finds none at all, in that example too.
+##     - 19.3 labels `ni'o` and `no'i` with subscripts, which search reads past.
 ##     - 19.3 lets one `ni'o` cancel in speech. Search reads text as written.
 
 {.experimental: "strictFuncs".}
@@ -103,7 +107,7 @@ func isSelmaho(terminal: TerminalNif, selmaho: Selmaho): bool = terminal.termina
 
 func indexTail(terminal: TerminalNif): int =
   ## Count words that terminal quotes, or joins into one letter or one brivla.
-  ##   Words past them are its indicators, `da'o` among them (19.8).
+  ##   Words past them are its indicators, `da'o` among them (19.3).
   ##   Words of `ba'e` before cmavo count here too.
   func indexPast(selmaho: Selmaho): int =
     ## Count words up to last one of selma'o, that one included.
@@ -130,7 +134,7 @@ func isCancelling(terminal: TerminalNif): bool =
 
 
 func isTopic(terminal: TerminalNif, word: string): bool =
-  ## Test whether terminal opens topic with word, `ni'o` or `no'i`, which NIhO holds both.
+  ## Test whether terminal opens topic with word, i.e. `ni'o` or `no'i`, both of NIhO.
   terminal.isSelmaho(Selmaho.Niho) and terminal.words.anyIt(it.letters == word)
 
 
@@ -289,7 +293,8 @@ func references*(nif: string): seq[Reference] =
   ##   Read NIF that `toNif` or `toNifParts` of parser writes, with or without marks of error.
   ##   Bytes count in text that parser read, so `text[antecedent.get]` gives words of sumti.
   ##   Quotation of word, as `zo ri`, holds no pronoun, so it has no entry.
-  ##   Raise `ValueError` where parser did not write NIF.
+  ##   Raise `ValueError` where NIF does not read, or its tree does not follow grammar.
+  ##     Leaf whose words parser cannot write, as `ZO` of one word, is out of scope.
   var search = Search(rooms: @[Room()])
   for node in nif.readModule:
     if node.text.startsWith('.'): continue
