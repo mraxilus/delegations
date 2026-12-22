@@ -93,6 +93,12 @@ needs no requirement and no lock.
 - The tokens are the value right before ` tokens` on the line `**Subagent:**`, and the cost the
   value at `$`. Each reads as a cell reads it, after a space and in no mark of emphasis or code. The
   tokens take no group after a space. A `critic` that the line does not name reads `**Critic:**`.
+- An item of a list ends that line, as Markdown opens one under a bullet (`isItem`). Below two
+  columns, each marker or number opens one. From two, only a marker or a number of value 1 with text
+  after it does, so `01.` does as `1.`. Rejected: each number at each indent, which cuts a wrap that
+  opens with `2. `. Cost: from six columns, Markdown reads text there.
+  - Verified by `suites/test_blocks.nim`, for each form at each indent up to five columns. Its
+    verdicts are the breaks that pandoc 3.1.3 of GFM gave on 2026-11-20.
 - The hook refuses a line `**Subagent:**` of no tokens or no cost, or two of either, as the log
   writes neither. A full stop, a blank line, a label, a break, HTML or another block ends the line.
   Cost: a line with no full stop runs on into a sentence under it. Rejected: groups after a space,
@@ -542,8 +548,14 @@ criterion in its own row (#1466). The hook reads each claim and its criterion fr
   Rejected too: a table of criteria apart (comment 7196051993), read by number, as #1466 rules.
 - Choice: a claim stands in a table alone, so a bullet is none, beside a table or in a block of its
   own. A block of bullets takes the refusal of the floor. Rejected: a second reader for bullets, the
-  form that `GUIDE.md` gave before #1028. It took about 2,100 lines with its tests, and no open work
-  writes that form. Cost: a delegate with a charter from before #1028 writes its block again.
+  form that `GUIDE.md` gave before #1028. It took about 2,000 lines with its tests, and no open work
+  writes that form.
+- Cost: a delegate with a charter from before #1028 writes its block again. Where its call took a
+  block of bullets first, no claim of it logs a row. A claim that a bullet holds beside tables is
+  lost with no finding.
+- Choice: the log leaves out an estimate whose cells rise in no unit, as `10m`. The hook refuses
+  such a block at its stop, but an unmended block serves its call. The row would hold no number, so
+  it would score as a judgement at 90%. Verified by `suites/test_claims_log.nim`.
 - Cost: an unmended block serves its call. A header with none of those columns, as
   `| No. | % | Judgements |`, reads as no table. A block with criteria apart, the form before
   #1466, takes one refusal, and later reads as one with no claim.
