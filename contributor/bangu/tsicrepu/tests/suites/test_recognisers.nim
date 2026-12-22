@@ -23,6 +23,12 @@ suite "Internal: Recogniser":
       except OSError as error: check expected in error.msg
 
 
+  test "Recording too short for one frame of model gives none":
+    for count in [0, 80, STEP, WINDOW, 1_000]:
+      let spectrum = Wave(samples: newSeq[float32](count)).toSpectrum
+      check Recogniser().hear(spectrum).len == 0  # Asks nothing of model, which is not open.
+
+
   test "Real model hears recorded speech":
     # Skipped: model has 131 MB, and only `drive` fetches files (`PROVENANCE.md`, Open questions).
     skip()
