@@ -324,6 +324,9 @@ proc runSuite() {.async.} =
       focusOn() == editor, "key selects problem word in text; got `" & $selectionShown() & "`"
   expectThat keysShown("#lesson .danger") == "Del", "card shows key that removes word; got `" &
       $keysShown("#lesson .danger") & "`"
+  expectThat keysShown("#count-problems") == "Alt+N" and keysShown("#lesson .close") == "Esc",
+      "count of problems and button that shuts card show their keys; got `" &
+      $keysShown("#count-problems") & "` and `" & $keysShown("#lesson .close") & "`"
   expectThat keysShown("#lesson [data-action=Structure]") == "Alt+U",
       "card shows key of structure; got `" & $keysShown("#lesson [data-action=Structure]") & "`"
   editor.inputted("insertText", "f")
