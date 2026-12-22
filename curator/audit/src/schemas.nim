@@ -283,14 +283,14 @@ proc schemasAt*(root, revision, folder: string): seq[(string, string)] =
     if read == 0: result.add (parts[1], text)
 
 
-proc checkSchemas*(root, base: string): seq[Finding] =
+proc checkSchemas*(root, base: string; tip = "HEAD"): seq[Finding] =
   ## Hold each folder of schemas branch changed to version base shipped.
   ##   Fetch `buf` only where such folder holds schema on both sides.
   var held: seq[(string, seq[(string, string)], seq[(string, string)])]
-  for folder in foldersChanged(pathsChanged(root, base)):
+  for folder in foldersChanged(pathsChanged(root, base, tip)):
     let
       before = schemasAt(root, base, folder)
-      after = schemasAt(root, "HEAD", folder)
+      after = schemasAt(root, tip, folder)
     if before.len > 0 and after.len > 0: held.add (folder, before, after)
   if held.len == 0: return
   let binary = bufbuildIn(rootBufbuild(getEnv(KEY_BUFBUILD)))

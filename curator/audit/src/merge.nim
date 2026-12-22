@@ -287,20 +287,29 @@ proc judgeCheckout*(
   verdict.code
 
 
-proc recordMark*(root, base, tree: string) =
+proc contentJudged*(root: string): Option[string] =
+  ## Read tree of working files as run begins, for mark; none, with its reason, where git cannot.
+  try: some(root.treeWorking)
+  except IOError as error:
+    echo "Working files unread, so nothing will be recorded for pre-push hook: " & error.msg
+    none(string)
+
+
+proc recordMark*(root, base: string; judged: Option[string]) =
   ## Record tree that green run in place judged, for `pre-push` hook, or say why none is.
-  ##   Tree is content that run found as it began (`treeWorking`), with each edit not committed.
+  ##   Tree is content that run found as it began (`contentJudged`), with each edit not committed.
   ##     So commit that holds same content keeps pass, and check runs once for both.
   ##   Record nothing where HEAD is detached, as second tree is, since no branch holds its tree.
   ##   Nor where content moved while run went on, since suites read files late.
-  ##   Nor where checkout with edits lacks base, since nothing judged its merge with base.
+  ##   Nor where HEAD lacks base, since nothing judged its merge with base.
   if root.isDetached:
     echo "Detached HEAD holds no branch; nothing recorded for pre-push hook here."
-  elif root.treeWorking != tree:
-    echo "Working files moved while check ran; nothing recorded for pre-push hook."
-  elif root.isDirty and root.isBehind(base):
-    echo "Edits lack `" & base & "`, so nothing judged their merge; nothing recorded for " &
+  elif judged.isNone or root.contentJudged != judged:
+    echo "Working files moved while check ran, or git cannot read them; nothing recorded for " &
+      "pre-push hook."
+  elif root.isBehind(base):
+    echo "HEAD lacks `" & base & "`, so nothing judged their merge; nothing recorded for " &
       "pre-push hook. Merge it, or commit and run again."
   else:
-    writeFile(root.fileMark, tree & "\n")
+    writeFile(root.fileMark, judged.get & "\n")
     echo "Tree hash recorded for pre-push hook; commit of same content keeps it."

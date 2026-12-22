@@ -342,11 +342,11 @@ func jobsAll*(tree: Tree): seq[Job] =
   tree.jobsFor(tree.directoriesProject)
 
 
-proc pathsPlanned*(root, base: string): seq[string] =
+proc pathsPlanned*(root, base: string; tip = "HEAD"): seq[string] =
   ## List changed paths planner reads, i.e. all but own-prose record whose stamp rows alone changed.
   ##   Rules change re-stamps such record, and its suite reads no table (fact `D1 a` of #1492).
-  for path in pathsChanged(root, base):
-    if path.isRecordProseOwn and patchPath(root, base, path).isStampAlone: continue
+  for path in pathsChanged(root, base, tip):
+    if path.isRecordProseOwn and patchPath(root, base, path, tip).isStampAlone: continue
     result.add path
 
 

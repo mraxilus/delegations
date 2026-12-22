@@ -275,7 +275,7 @@ proc jobsPlanned(options: Options, tree: Tree): seq[Job] =
   else: tree.jobs(pathsPlanned(options.root, options.baseOrDefault))
 
 
-proc directoriesScoped(options: Options, tree: Tree): seq[string] =
+proc directoriesScoped(options: Options, tree: Tree, tip = "HEAD"): seq[string] =
   ## Read project directories one-job check drives: named one, else those one change asks for.
   ##   Directories rather than jobs, since type check runs on driver's compiler and so needs no pin.
   ##   Project pinning none is still type-checked.
@@ -289,7 +289,7 @@ proc directoriesScoped(options: Options, tree: Tree): seq[string] =
     let directories = tree.directoriesProject
     projectsTest(
       directories,
-      pathsPlanned(options.root, options.baseOrDefault),
+      pathsPlanned(options.root, options.baseOrDefault, tip),
       tree.importersByFolder(directories),
     )
 
@@ -628,6 +628,8 @@ proc checkInPlace(options: Options; branch, base: string): int =
   ##   code. `judgeCheckout` of `merge.nim` calls it for checkout it judges in place.
   ##   Static checks run first, since they are cheap next to types, suites and drive.
   ##     Types, suites and drive compile and test.
+  ##   Each check of paths reads edit not committed too, through commit that holds it (`tip`), so
+  ##       run plans suite of each project that content it marks changes.
   ##   Any finding among static checks stops run before types, suites and drive.
   ##     Those run again once finding is fixed.
   ##   Cost: suite failure shows only after static pass is clean.
@@ -637,18 +639,21 @@ proc checkInPlace(options: Options; branch, base: string): int =
   ##     Both were read on 2026-11-15, and run that day as `nim r koch check` in place on branch
   ##         holding `origin/main`.
   let
-    judged = options.root.treeWorking  # Content as run found it, for mark.
+    judged = options.root.contentJudged  # Content as run found it, for mark.
+    tip = if judged.isSome: commitWorking(options.root, judged.get) else: "HEAD"
     tree = options.root.readTree
   var
     found = tree.auditTree
     rows_unread: seq[RowUnread]
   found.add findingsPruned(options.root, tree, base, rows_unread)
   rows_unread.reportUnread
-  found.add checkScope(branch, pathsChanged(options.root, base), pathsMoved(options.root, base))
+  found.add checkScope(
+    branch, pathsChanged(options.root, base, tip), pathsMoved(options.root, base, tip)
+  )
   found.add checkHistory(branch, commitsBranch(options.root, base))
   found.add checkMerges(readMerges(options.root, base))
   found.add checkBase(readDrift(options.root, base))
-  found.add checkSchemas(options.root, base)
+  found.add checkSchemas(options.root, base, tip)
 
   # Finding inside project blocks only branch of role owning it (duty 3).
   #   Finding on line branch changed blocks that branch wherever finding lies; rest blocks here.
@@ -665,8 +670,8 @@ proc checkInPlace(options: Options; branch, base: string): int =
 
   # Compile and test, then ask semantic pass, which runs once restore stands (D1 of #558).
   found = own
-  found.add runJobsType(options.root, tree, options.directoriesScoped(tree))
-  let jobs = tree.jobs(pathsPlanned(options.root, base))
+  found.add runJobsType(options.root, tree, options.directoriesScoped(tree, tip))
+  let jobs = tree.jobs(pathsPlanned(options.root, base, tip))
   found.add runJobsCi(options.root, tree, jobs)
   let (converted, unread) = checkConversions(options.root, tree, jobs.mapIt(it.directory))
   found.add converted

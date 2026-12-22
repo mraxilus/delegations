@@ -49,14 +49,20 @@ proc treeWorking*(root: string): string =
   ##   File git does not track counts, and file git ignores does not, as `readTree` reads them.
   ##   Clean checkout gives tree of HEAD.
   ##   Git stages into copy of index, so what delegate staged stays as it is.
+  ##     Copy is named by process, so two runs at once in one checkout never share it.
+  ##     It keeps time of index, since git reads file again only where its time is no older than
+  ##         that, as after edit in second in which index was written.
+  ##   Raise `IOError` where git cannot stage file, as folder that holds repository with no commit.
   ##   Cost: git keeps object of each file that moved, until it collects garbage.
   const variable = "GIT_INDEX_FILE"
   let
     named = fieldsGit(root, ["rev-parse", "--git-path", "index"])[0].strip
     index = if named.isAbsolute: named else: root / named
-    copied = index & ".koch"
+    copied = index & "." & $getCurrentProcessId()
     before = getEnv(variable)
-  if index.fileExists: copyFile(index, copied)
+  if index.fileExists:
+    copyFile(index, copied)
+    setLastModificationTime(copied, getLastModificationTime(index))
   putEnv(variable, copied.absolutePath)
   try:
     discard fieldsGit(root, ["add", "-A"])
@@ -64,6 +70,17 @@ proc treeWorking*(root: string): string =
   finally:
     if before.len > 0: putEnv(variable, before) else: delEnv(variable)
     removeFile(copied)
+
+
+proc commitWorking*(root, tree: string): string =
+  ## Name commit that holds tree of working files: HEAD where it does, else one made on top of it.
+  ##   So diff against base reads edit not committed, as diff of its commit would.
+  ##   No branch names commit made here, so git drops it in time.
+  if fieldsGit(root, ["rev-parse", "HEAD^{tree}"])[0].strip == tree: return "HEAD"
+  fieldsGit(root, [
+    "-c", "user.name=koch", "-c", "user.email=koch@localhost", "commit-tree", tree, "-p", "HEAD",
+    "-m", "working files",
+  ])[0].strip
 
 
 proc checkoutAt*(root, directory: string): Option[string] =
@@ -125,16 +142,17 @@ proc readTree*(root: string): Tree =
     result.add Entry(path: path, kind: kind, content: content)
 
 
-proc pathsChanged*(root, base: string): seq[string] =
-  ## List paths differing between merge base of `base` and HEAD; renames show as two paths.
-  fieldsGit(root, ["diff", "-z", "--name-only", "--no-renames", base & "...HEAD"])
+proc pathsChanged*(root, base: string; tip = "HEAD"): seq[string] =
+  ## List paths differing between merge base of `base` and tip; renames show as two paths.
+  ##   Tip is commit: HEAD, commit that push sends, or one that holds working files.
+  fieldsGit(root, ["diff", "-z", "--name-only", "--no-renames", base & "..." & tip])
 
 
-proc patchPath*(root, base, path: string): string =
-  ## Read `-U0` patch of one path between merge base of `base` and HEAD, as `pathsChanged` spans.
+proc patchPath*(root, base, path: string; tip = "HEAD"): string =
+  ## Read `-U0` patch of one path between merge base of `base` and tip, as `pathsChanged` spans.
   ##   Output is patch text rather than NUL-separated fields, so it joins back whole.
   fieldsGit(root, [
-    "diff", "-U0", "--no-color", "--no-prefix", "--no-renames", base & "...HEAD", "--", path,
+    "diff", "-U0", "--no-color", "--no-prefix", "--no-renames", base & "..." & tip, "--", path,
   ]).join
 
 
@@ -191,15 +209,17 @@ proc revBefore*(root: string, days: int): string =
   if fields.len == 0: "" else: fields[0].strip
 
 
-proc pathsMoved*(root, base: string): seq[string] =
+proc pathsMoved*(root, base: string; tip = "HEAD"): seq[string] =
   ## List paths on both sides of rename that scope exempts, old path then new one.
   ##   `--name-status` reports score, old path, new path.
   ##   Exact rename (`R100`) is file moved and not edited.
   ##     Git pairs exact renames before any other, so edited file is never mistaken for moved one.
-  ##   Lock renamed at lower score is read at merge base and at HEAD.
+  ##   Lock renamed at lower score is read at merge base and at tip.
   ##     It passes only where its one edit is name of its nimble copy (`isLockMoved`, #631).
   ##   Cost: merge base and two reads of git for each such lock; branch moving none pays nothing.
-  let fields = fieldsGit(root, ["diff", "-z", "--name-status", "--find-renames", base & "...HEAD"])
+  let fields = fieldsGit(
+    root, ["diff", "-z", "--name-status", "--find-renames", base & "..." & tip]
+  )
   var
     fork = ""  # Merge base, read on first lock that needs it.
     i = 0
@@ -211,10 +231,10 @@ proc pathsMoved*(root, base: string): seq[string] =
     i += 3
     if score != "R100":
       if not path_from.endsWith("/" & FILE_LOCK): continue
-      if fork.len == 0: fork = fieldsGit(root, ["merge-base", base, "HEAD"])[0].strip
+      if fork.len == 0: fork = fieldsGit(root, ["merge-base", base, tip])[0].strip
       let
         lock_from = fieldsGit(root, ["show", fork & ":" & path_from]).join
-        lock_to = fieldsGit(root, ["show", "HEAD:" & path_to]).join
+        lock_to = fieldsGit(root, ["show", tip & ":" & path_to]).join
       if not isLockMoved(path_from, path_to, lock_from, lock_to): continue
     result.add path_from
     result.add path_to
@@ -262,12 +282,12 @@ proc subjects*(root, base: string): seq[string] =
   fieldsGit(root, ["log", "-z", "--format=%s", "--no-merges", "--topo-order", base & "..HEAD"])
 
 
-proc commitsBranch*(root, base: string): seq[Commit] =
-  ## Read commits reachable from HEAD but not `base`, newest first, merges excluded.
+proc commitsBranch*(root, base: string; tip = "HEAD"): seq[Commit] =
+  ## Read commits reachable from tip but not `base`, newest first, merges excluded.
   ##   Each line of history stays together, as `subjects` reads them.
   ##   Paths come from `diff-tree` of each commit, so rename reads as both of its paths.
   for hash in fieldsGit(
-    root, ["log", "-z", "--format=%H", "--no-merges", "--topo-order", base & "..HEAD"]
+    root, ["log", "-z", "--format=%H", "--no-merges", "--topo-order", base & ".." & tip]
   ):
     let
       name = hash.strip
