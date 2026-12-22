@@ -72,11 +72,18 @@ mi nelci le do mlatu
 
 - A repair takes a word out, puts another word in its place, or adds a word before it. It names the
   class of the new word, since words of one class read alike.
+- Where the class is not enough, the repair names the word itself, as `gy` that closes `zoi gy`. The
+  field `word` holds it, and `mend` then needs no word from you.
+- Words that touch are one word that somebody wrote. So `line` for `lidne` has a repair, though the
+  parser reads it as `li ne`.
 - The parser reads the text again with each repair, beside the sentences around it. The list holds a
   repair only where the sentence then reads. A sentence that needs changes of two words has none.
 - The list holds each such change inside the sentence, and of the `.i` or `ni'o` after it. It
-  prefers none of them. It lacks a change by `si`, `sa`, `su` or `fa'o`, which hides an error. It
-  also lacks the end of a quotation of `zoi`, since only the text names that word.
+  prefers none of them. It lacks a change by `si`, `sa`, `su` or `fa'o`, which hides an error.
+- Only what the parser marks has repairs. An error that leaves a sentence that reads stays unseen,
+  and `PROVENANCE.md` says how often that happens.
+- Give a text whole. A quotation or a verse that runs over several paragraphs breaks where you cut
+  it, and each half is then an error.
 - An error of the whole text can stay hidden while another sentence has one. So call `faults` again
   on the text after each repair.
 
@@ -96,8 +103,8 @@ Before: mi klama le zarci
 Broken: i mi klma
 Repairs:
 1. Take `klma` out of `i mi klma`.
-2. Put one word of BAI BU BY CAI CAhA COI CUhE DAhO DOI FA FAhA FUhE FUhO GOhA I KI KOhA LU PU
-TAhE TO UI VA VAU VEhA VIhA Y ZAhO ZEhA ZI ZOhU BRIVLA in place of `klma` in `i mi klma`.
+2. Put one word of BRIVLA BAI BU BY CAI CAhA COI CUhE DAhO DOI FA FAhA FUhE FUhO GOhA I KI KOhA
+LU PU TAhE TO UI VA VAU VEhA VIhA Y ZAhO ZEhA ZI ZOhU in place of `klma` in `i mi klma`.
 
 mi klama le zarci .i mi cadzu
 ```
@@ -132,7 +139,7 @@ for fault in text.faults(text.readTextMarked.toNif):
 - The caller names each model, since the names change with each release of the service. The first
   one answers. Each other one takes over where the one before it refuses, as `PROVENANCE.md`
   explains.
-- The build option `-d:rickuhi.effort=medium` lets the model think longer.
+- The build option `-d:rickuhi.effort=low` gives faster answers, and fewer of them are right.
 
 ## Authority
 

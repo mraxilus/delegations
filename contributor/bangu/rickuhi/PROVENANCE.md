@@ -143,23 +143,39 @@ holds no rule of grammar that could disagree with the parser.
 
 - Rejected: a search on the classes of words alone. `zo`, `ba'e`, `bu`, `zei` and an indicator
   change how the word beside them reads, and a class does not show that. So it listed repairs that
-  leave the text unread, and it had none for `mi cusku zo klma`. It took a median of 23 ms, where
-  this one takes 69 ms.
+  leave the text unread, and it had none for `mi cusku zo klma`. It took a median of 23 ms, a third
+  of the time of this one on the same machine.
 - Evidence for one word: each sentence of the corpora where the grammar alone fails has such a
   repair. Verified by `suites/test_repairs.nim`, over the examples of CLL and the samples of Tatoeba
   and Wikipedia.
-- Cost: a sentence with two faults has an empty list. In the corpora, 16 of 109 faults have none.
+- Cost: a sentence with two faults has an empty list. In the corpora, 15 of 109 faults have none.
   Each of those holds two or more words that no stage reads.
 - Cost: a loss that leaves a sentence that reads is no fault, so no repair shows it. Of 905
   sentences that lost one word, 585 still read, by the evidence on #918.
-- Cost: no repair touches a word that `si`, `sa` or `su` erases, or one of those three. A misspelled
-  word can read so, as `vasi` reads as `va si`, and then the list holds no repair at that word.
+- Cost: no repair touches a word that `si`, `sa` or `su` erases, where a space parts it from the
+  others. It touches none of those three there either. So a wrong `si` stays, with the word that it
+  erased.
+
+**Words that touch are one place, because a writer wrote them as one word.** A misspelled word can
+read as several short ones, as `line` for `lidne` reads as `li ne`. It can also read as erased, as
+`vasi` reads as `va si`. So the search also puts one word in the place of all of them. Verified by
+`suites/test_repairs.nim`.
 
 **No repair adds `si`, `sa`, `su` or `fa'o`.** Each one takes words out of the text, and so hides an
 error instead of repairing it.
 
-**A quotation of `zoi` that nothing closes has no repair.** `zoi` names the word that closes it, so
-a class says too little there. A quotation of `lo'u` has one, since `le'u` alone closes it.
+**A repair of a quotation of `zoi` names the word itself.** `zoi` and `la'o` take the word after
+them as the mark that ends the quotation (19.10). So a class says too little there, and the field
+`word` of `Repair` holds the word. The search puts the opening word at each place where the
+quotation can close, and each later word at the place where it can open. Verified by
+`suites/test_repairs.nim`.
+
+- A class is tried with a word that ends no quotation there. Otherwise a cmavo of that class could
+  close the quotation by chance, and the list would promise that for each word of the class.
+- Some classes hold one word alone, as `CU` holds `cu`. Where that word ends a quotation, the repair
+  names it.
+- Cost: the list for a sentence with a quotation is longer, and the search takes longer there.
+  Figures gives the time over the corpora.
 
 **The search stops one word past the word where the grammar stops.** The parser reads from left to
 right, and stops at the first word that no reading takes. A change past that word leaves it in its
@@ -182,10 +198,10 @@ fault, as in `la djan tu'e klama`.
 - A text can also read as a whole where a part does not, as
   `tu'e broda .i le nu broda .i bo broda`. The search then takes the whole.
 
-**A repair names a class of word, and `mend` takes the word from its caller.** The grammar sees the
-class alone, and the choice of the word needs the meaning. Rejected: a default word for each class,
-since nothing in the text supports it. Cost: `mend` does not check the class of the word, so the
-caller reads the result again.
+**Elsewhere a repair names a class of word, and `mend` takes the word from its caller.** The grammar
+sees the class alone, and the choice of the word needs the meaning. Rejected: a default word for
+each class, since nothing in the text supports it. Cost: `mend` does not check the class of the
+word, so the caller reads the result again.
 
 **A sign is one place.** The parser reads `$5` as several words, and most of them hold no byte of
 the text. So a repair takes the sign out whole, or adds a word before it.
@@ -216,8 +232,10 @@ the service. Cost: a caller must know a name before the first question.
 
 **The caller can name other models, which take over where the first one refuses.** A classifier of
 the service reads harmless questions on lojban as work on ciphers, and refuses them as
-`cryptanalysis`. At medium effort, the large model refused 48 of 160 questions, and the middle one
-22. With other models of the same size named, each of those questions got an answer.
+`cryptanalysis`. At medium effort, the large model refused 51 of 160 questions, and the middle one
+31. With other models of the same size named, each of those questions got an answer. At low effort,
+one question of 160 got none. The classifier stopped the second model after it had begun, as
+`reasoning_extraction`, and `ask` then raises an error.
 
 - The guide of the service asks for this. Its page Refusals and fallback, read at
   `platform.claude.com` on 2026-12-22, says to try a benign question on another model. It also says
@@ -237,10 +255,53 @@ Verified by `suites/test_service.nim`, but for the list of processes.
 same service for tags, and its request and its reading of a reply hold tags alone. Cost: two clients
 of one service stand in `bangu`, so a change of the service touches both.
 
-**The effort is `low`, by a rule set before the runs.** The rule takes the lowest effort whose rate
-of right words is within 3 points of medium effort. A higher one needs a gain of 5 points, and
-Figures gives the rates. Cost: at `low`, the right class comes 3 points less often than at medium
-effort, which is within the noise of 160 sentences. `-d:rickuhi.effort` sets another level.
+**The effort is `medium`, by a rule set before the runs.** The rule takes the lowest effort whose
+rate of right words is within 3 points of medium effort. A higher one needs a gain of 5 points.
+`low` is 6 points behind, and `high` gains nothing, as Figures shows. Cost: against `low`, an answer
+takes 1 s longer, and 1,000 answers cost $1.84 more. `-d:rickuhi.effort` sets another level.
+
+## A whole book
+
+**In the lojban translation of Alice, the search marks each paragraph that the parser refuses.** The
+book is Alice's Adventures in Wonderland, translated by xorxes. `ricyso'o` pins its page by a
+digest, and this project holds no copy, since the page states no release. The parser refuses 76 of
+its 856 paragraphs, read one by one, and they hold 79 marked sentences.
+
+For each of the 79, a named change makes the paragraph read, or the paragraphs beside it do. So the
+cause of each mark is known:
+
+| Cause of the mark                                                     | Sentences |
+|-----------------------------------------------------------------------|-----------|
+| A quotation or a verse goes on in the next paragraph                  | 16        |
+| No `boi` stands between a number or a letter word and what follows    | 15        |
+| Capitals, or a word drawn out or split on purpose                     | 13        |
+| `bo` or `je` follows a quotation that is no sentence, or follows `gi` | 11        |
+| Two tenses stand side by side without `je`                            | 9         |
+| `ge` and `gi` join groups of sumti without `nu'i`                     | 4         |
+| `ba'e` stresses an attitudinal                                        | 2         |
+| Something else, as a lost `lu`                                        | 9         |
+
+- The first row is no error of the book. It shows what a caller gets who cuts a text into
+  paragraphs.
+- The `ba'e` row is likely an error of the parser, and #1606 holds the evidence.
+- Most other rows are habits of the writer, which the grammar of CLL 21.1 refuses. So a repair there
+  makes the text follow CLL, and corrects no slip.
+
+**Of the 63 marks that no cut explains, 55 have a repair.** The large model picked one for each of
+those, at medium effort. The pick keeps the meaning in 40 and changes it in 15. One model judged
+that, which knew the cause of each mark. So the rate is 63% of the 63 marks, and it rests on one
+reader.
+
+- Of the 8 with none, 7 hold several words in capitals or drawn out, and one lacks two words.
+- One lost `lu` opens a quotation in the sentence before the mark. The search looks in the marked
+  sentence alone, so the list lacks the right repair, and the pick was wrong.
+
+**The grammar misses many slips, so no repair shows them.** A script made 1,000 random slips of each
+kind in the sentences of the book that read. A lost word still read in 63%, and two words that
+changed places in 47%. A word of the book in place of another read in 47%, and one wrong letter in
+28%. The book itself holds `pairkanmi` once and `pairkamni` 13 times, and the parser takes both.
+
+Each figure of this section was verified by hand with scripts on 2026-12-22, which are not kept.
 
 ## Tests
 
@@ -263,8 +324,9 @@ Verified by `suites/test_antecedents.nim`.
 
 **`suites/test_repairs.nim` takes the parser as the reference, and reads the text of each repair.**
 Over the corpora, each repair makes the whole text read, where the text has one fault. On damaged
-sentences, the list equals that of a search that tries each class at each place. Its words come from
-the list of cmavo of the parser, and those of the search from the names of the selma'o.
+sentences, the list equals that of a search that tries each class at each place. The search in the
+suite also tries each word of the sentence itself, so it checks the words that a repair names. Some
+of the damaged sentences hold a quotation of `la'o`.
 
 - Cost: no damaged sentence holds `.i` or `ni'o`, since a change in one sentence can repair another
   one. Examples hold those cases.
@@ -288,47 +350,49 @@ for its own suites. Its library builds here on 2.4.4, verified by each suite of 
 The search for a `ri` is unmeasured. It walks the tree once, and the parser that writes the tree
 does more work for each word. That is expected, and no figure stands behind it.
 
-The search for repairs takes a median of 69 ms, over the 105 texts of the corpora with one fault.
-The longest takes 2.8 s, and nine of ten take at most 0.5 s. That is the time of the processor for
-`faults` alone, in a release build, and the second of two rounds. The machine was a cloud container
-with a Xeon at 2.1 GHz, on 2026-12-22.
+The search for repairs takes a median of 0.1 s, over the 105 texts of the corpora with one fault.
+Nine of ten take at most 0.7 s, and the longest takes 4.2 s. That is the time of the processor for
+`faults` alone, in a release build, and the slower of two runs. The machine was a cloud container
+with a Xeon at 2.1 GHz, on 2026-12-22. A search without the repairs of quotations and of words that
+touch took as long, in runs between those two.
 
 The time grows faster than the sentence. `mi klama`, then `le zarci` repeated, then `le do`, takes
-0.4 s at 14 words, 1.2 s at 24 and 4.0 s at 44. For each change, the parser reads the start of the
+0.5 s at 14 words, 1.5 s at 24 and 4.8 s at 44. For each change, the parser reads the start of the
 sentence again. So a reader that keeps that start is expected to save most of the time, and nothing
 measured it. The saving matters once live text is repaired.
 
-**The large model gives back the word of the writer in 57% of damaged sentences, at low effort.**
-The same class of word comes back in 72%. The rows are 160 damaged sentences, 40 of each kind: a
+**The large model gives back the word of the writer in 76% of damaged sentences, at medium effort.**
+The same class of word comes back in 91%. The rows are 160 damaged sentences, 40 of each kind: a
 word lost, a word added, a word replaced, and a word misspelled.
 
 | Model  | Effort | Class | Word | Median  | Nine of ten | Price of 1,000 |
 |--------|--------|-------|------|---------|-------------|----------------|
-| Large  | low    | 72%   | 57%  | 4.2 s   | 9.1 s       | $12.10         |
-| Large  | medium | 76%   | 58%  | 5.0 s   | 11.1 s      | $14.50         |
-| Large  | high   | 74%   | 61%  | 5.5 s   | 15.8 s      | $17.90         |
-| Middle | medium | 70%   | 51%  | 4.4 s   | 11.1 s      | $8.40          |
-| Small  | medium | 48%   | 32%  | 8.5 s   | 15.7 s      | $1.10          |
+| Large  | low    | 82%   | 69%  | 2.8 s   | 6.1 s       | $9.40          |
+| Large  | medium | 91%   | 76%  | 3.8 s   | 7.8 s       | $11.20         |
+| Large  | high   | 87%   | 72%  | 4.1 s   | 10.0 s      | $14.90         |
+| Middle | medium | 81%   | 62%  | 3.8 s   | 8.3 s       | $7.20          |
+| Small  | medium | 59%   | 41%  | 8.1 s   | 16.4 s      | $1.10          |
 
 - Method: a script changed one word of a sentence of the records of the parser at random, and kept
   the sentence on each side. Each sentence had 4 to 12 words, with a quotation counted as one. The
   script kept only a change that the parser marks as wrong and that has a repair.
 - It then asked with `question` and scored with `pick`, on 2026-12-22, ten questions at a time. A
-  row counts an answer that `pick` refused as wrong. Two questions at high effort got no answer in
-  120 s, so that row holds the other 158. The script is not kept.
-- The noise of one rate is about 4 points, as one standard error of 160 sentences. On the same
-  sentences, the three efforts of the large model do not differ beyond chance.
-- At medium effort, the large model alone is right on 16 sentences, and the middle one alone on 5
-  (sign test, p = 0.03). At `low`, the effort that ships, the counts are 15 and 6 (p = 0.08). Chance
-  can explain those.
-- Each row counts the answer of whichever model gave it. Another model of the same size answered 48
-  to 50 questions of each large row, and 22 of the middle one.
-- The list holds the word of the writer for 135 of the 160 sentences. On those, the large model at
-  low effort finds the class in 86% and the word in 67%. Of the other 25, 19 changed a word that
-  opens or closes a quotation of `la'o` or `zoi`. Five more hold a misspelling that reads as several
-  short words, as `line` for `lidne`.
-- At low effort, the right word comes for 38 of 40 added words and 25 of 40 misspelled ones. It
-  comes for 15 of 40 lost words and 13 of 40 replaced ones.
+  row counts an answer that `pick` refused as wrong, and so it counts a question with no answer. The
+  script is not kept.
+- The noise of one rate is about 4 points, as one standard error of 160 sentences. On 14 of the same
+  sentences, the large model is right at medium effort alone. It is right on 4 at `low` alone (sign
+  test, p = 0.03). Against `high`, the counts are 8 and 3 (p = 0.23), so chance can explain those.
+- At medium effort, the large model alone is right on 22 sentences, and the middle one alone on 1.
+  Chance hardly explains that (p < 0.001).
+- Each row counts the answer of whichever model gave it. Another model of the same size answered 47
+  to 54 questions of each large row, and 31 of the middle one.
+- The list holds the word of the writer for 159 of the 160 sentences. The other one lost a whole
+  number, as `li .e li 13` for `li 12 .e li 13`.
+- A list without the repairs of quotations and of words that touch held that word for 135. On the
+  same sentences and at medium effort, the right word then came back in 58%, and the class in 76%.
+  So most of the gain likely comes from the longer list.
+- At medium effort, the right word comes for 39 of 40 misspelled words and 36 of 40 added ones. It
+  comes for 25 of 40 lost words and 21 of 40 replaced ones.
 - Limits: a model wrote each sentence, and chance made each fault. So the rates say little about the
   faults of people. A fault with no repair is not in the rows, so the rate over each fault is lower.
   The records also quote many names with `la'o`, more than most text is expected to. A lost word can
@@ -337,11 +401,13 @@ word lost, a word added, a word replaced, and a word misspelled.
 
 ## Open questions
 
-- How often does the pick match what a person meant? No text with faults of people stands in the
-  repository, and such a text would answer it.
+- How often does the pick match what a person meant? A whole book gives 40 of 63 marks, by one
+  reader who is a model. A second reader, or the writer, would answer it better.
+- Should this project also look for slips in sentences that read? The grammar cannot show them, so a
+  model would read each sentence. No run measured what that costs, or how often it finds a slip that
+  is none.
 - Can a local model replace the one of the service (#918D2)? The table above is the bar for it.
-- Should the search also repair a quotation of `zoi` or `la'o`, and put one word in place of several
-  short ones? Either one would shorten the list of sentences that no pick can repair.
+
 - Does `ri` keep `ce'u`, `ma`, `zo'e` and `zu'i`? What a ri counts gives the evidence on each side.
 - Does a `ri` after a quotation of `lo'u` repeat the quotation, as 7.6 has it, or the sumti before
   it, as 19.9 has it? The Architect can overturn the choice of 7.6.
