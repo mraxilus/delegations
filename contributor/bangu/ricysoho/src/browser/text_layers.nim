@@ -672,6 +672,7 @@ var  # lo selra'e pe le papri pe lo nu ciska
     ##   .i le papri cu jarco pa jufra poi na mulno va'o la'e di'u po'o
   TIMER_PAUSE = 0  ## le temci poi jarco lo jufra poi na mulno ba lo nu le prenu cu sisti
   ROWS: seq[proc()]  ## le se zukte pe ro linji be le liste be lo se zukte
+  IS_SOUGHT = false  ## jdice lo du'u pa nu sisku cu denpa lo nu le lerfu cu se pixra
   AT = -1  ## le linji poi se cuxna ne'i le liste be lo se zukte
   IS_TOUCHED = false  ## pa nu pencu cu kalri le liste be lo se zukte
   IS_ONLY_NEW = false  ## le glico valsi be ro valsi poi le prenu pu kalri le karda be ke'a cu mipri
@@ -7370,6 +7371,22 @@ proc listed(query: cstring) =
   moved(if ROWS.len > 0: 0 else: -1)
 
 
+proc soughtNow*() =
+  ## sisku le selci'a poi denpa lo nu se sisku
+  if not IS_SOUGHT: return
+  IS_SOUGHT = false
+  listed(byId("palette-input").value.to(cstring))
+
+
+proc sought() =
+  ## cpedu pa nu sisku ba lo nu le lerfu cu se pixra to `#1561` toi
+  ##   .i se ki'u bo le lerfu cu na denpa pa nu sisku
+  ##   .i ro lerfu poi ba pa cpedu cu klama ku'o cu cpedu no drata nu sisku
+  if IS_SOUGHT: return
+  IS_SOUGHT = true
+  discard framed(Work.Controls, proc() = discard later(Work.Controls, soughtNow, 0))
+
+
 proc offered() =
   ## jmina pa batke ro se ciska be le prenu gi'e sinxa le ca selci'a to `#1561` toi
   ##   .i pa se ciska poi na zvati ro batke cu se facki ta'i lo nu sisku
@@ -7401,6 +7418,7 @@ proc paletted(is_shown: bool) =
   let back = byId("palette-back")
   if back.isNull or back.hidden.to(bool) != is_shown: return
   back.hidden = not is_shown
+  IS_SOUGHT = false
   if not is_shown:
     if not IS_TOUCHED: byId("editor").focused
     return
@@ -7431,9 +7449,11 @@ proc wiredPalette() =
     discard event.stopPropagation()
     paletted(false))
   let input = byId("palette-input")
-  input.listened("input", Work.Controls, proc(event: JsObject) = listed(input.value.to(cstring)))
+  input.listened("input", Work.Controls, proc(event: JsObject) = sought())
   input.listened("keydown", Work.Controls, proc(event: JsObject) =
     let name = event.key.to(cstring)
+    # `Enter` .e `↓` cu zukte pa linji pe le se sisku poi ca se ciska
+    if name in [cstring("ArrowDown"), "ArrowUp", "Enter", "Tab"]: soughtNow()
     if name == "ArrowDown" and ROWS.len > 0: moved((AT + 1) mod ROWS.len)
     elif name == "ArrowUp" and ROWS.len > 0: moved((max(AT, 0) + ROWS.len - 1) mod ROWS.len)
     elif name == "Enter": ran(AT)
