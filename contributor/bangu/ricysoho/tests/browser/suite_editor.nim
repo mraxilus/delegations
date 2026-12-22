@@ -313,6 +313,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   EDGE_NEAR = 20.0
     ## lo traji ni jbini be pa se katna cmene .e le fanmo be le se ciska to `px` toi
     ##   .i pa cmene cu se katna bu'u pa lerfu .e pa kunti lerfu pu le fanmo
+  FRAMES_INTO_SCROLL = 5  ## lo klani be lo pixra poi le papri cu muvdu ca ke'a pu lo cnino pixra
   FRAMES_STILL = 3  ## lo klani be lo pixra poi le korbi cu na muvdu ze'a ke'a
   WORD_TYPED = "mi"  ## le valsi poi le cipra cu ciska ke'a ta'i pa lerfu to `#1489D7` toi
   WORD_UNSEEN = "cipni"  ## pa brivla poi no drata cipra cu pilno ke'a
@@ -1076,6 +1077,12 @@ proc scrolledFramed(frame: JsObject, top: int) {.importjs: "#.contentWindow.scro
   ## muvdu le papri pe le korbi fi `top`
 proc scrollFramed(frame: JsObject): float {.importjs: "#.contentWindow.scrollY".}
   ## le ni le papri pe le korbi cu muvdu
+proc caretBottomFramed(frame: JsObject): float {.importjs: "(function(f) { " &
+  "var s = f.contentWindow.getSelection(), n = s.focusNode, " &
+  "r = s.getRangeAt(0).getBoundingClientRect(); " &
+  "if (!r.height) r = (n.nodeType === 3 ? n.parentElement : n).getBoundingClientRect(); " &
+  "return r.bottom; })(#)".}
+  ## le dizlo be le linji pe le korbi be le selci'a ne'i le papri pe le korbi
 proc widthTextFramed(frame: JsObject): float {.importjs:
     "#.contentDocument.querySelector('.text').getBoundingClientRect().width".}
   ## le ni ganra be le se ciska pe le papri pe le korbi to `px` toi
@@ -4747,7 +4754,40 @@ proc runSuite() {.async.} =
   discard frame.wordFramed("plise").click()
   await frame.stilled
   expectThat frame.positionFramed("#lesson .card") == "fixed", "card of phone is sheet"
-  expectThat frame.isAboveFramed("plise"), "tap on low word scrolls it above sheet"
+  expectThat frame.isAboveFramed("plise"), "tap on low word scrolls it above sheet; got scroll `" &
+      $frame.scrollFramed & "`"
+  # le papri cu muvdu le linji pe le korbi be le selci'a fi lo gapru be le karda to `#1561` toi
+  frame.contentDocument.getElementById("editor").keyed("End", "End", false, true)
+  await frame.stilled
+  let sheet = frame.contentDocument.querySelector("#lesson .card").getBoundingClientRect()
+  expectThat frame.caretBottomFramed <= sheet.top.to(float), "key to end of text shows line of " &
+      "caret above sheet; got `" & $frame.caretBottomFramed & "` under `" &
+      $sheet.top.to(float) & "`"
+  # pa nu pixra ro da ca lo nu le papri cu muvdu cu na sisti ri to `#1561` toi
+  #   .i ki'u bo le cnino pixra cu tordu pu lo nu ri jarco ro linji
+  frame.scrolledFramed(0)
+  discard frame.wordFramed("pa").click()
+  discard frame.wordFramed("plise").click()
+  for _ in 0..<FRAMES_INTO_SCROLL: await nextFrame()
+  for _ in 0..<2:
+    frame.contentDocument.getElementById("editor").keyed(
+        cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  await frame.stilled
+  expectThat frame.isAboveFramed("plise"), "new drawing during scroll leaves word above sheet; " &
+      "got scroll `" & $frame.scrollFramed & "`"
+  # pa cnino pixra cu muvdu no papri poi le fanmo be ke'a cu se viska to `#1561` toi
+  #   .i ki'u bo le karda cu ganlo gi'e kalri ca pa pixra
+  let top = frame.scrollFramed
+  var top_least = top
+  for _ in 0..<2:
+    frame.contentDocument.getElementById("editor").keyed(
+        cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+    top_least = min(top_least, frame.scrollFramed)
+    for _ in 0..<FRAMES_LOADS:
+      await nextFrame()
+      top_least = min(top_least, frame.scrollFramed)
+  expectThat top > 0 and top_least == top, "new drawing leaves page at its place; got scroll `" &
+      $top_least & "` from `" & $top & "`"
   frame.style.width = cstring(WIDTH_WIDE)
   await frame.stilled
   frame.scrolledFramed(0)
