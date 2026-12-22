@@ -275,7 +275,7 @@ proc jobsPlanned(options: Options, tree: Tree): seq[Job] =
   else: tree.jobs(pathsPlanned(options.root, options.baseOrDefault))
 
 
-proc directoriesScoped(options: Options, tree: Tree): seq[string] =
+proc directoriesScoped(options: Options, tree: Tree, tip = "HEAD"): seq[string] =
   ## Read project directories one-job check drives: named one, else those one change asks for.
   ##   Directories rather than jobs, since type check runs on driver's compiler and so needs no pin.
   ##   Project pinning none is still type-checked.
@@ -289,7 +289,7 @@ proc directoriesScoped(options: Options, tree: Tree): seq[string] =
     let directories = tree.directoriesProject
     projectsTest(
       directories,
-      pathsPlanned(options.root, options.baseOrDefault),
+      pathsPlanned(options.root, options.baseOrDefault, tip),
       tree.importersByFolder(directories),
     )
 
@@ -539,7 +539,20 @@ proc runHook(root, event, input: string): int =
     for line in input.splitLines:
       let fields = line.splitWhitespace
       if fields.len < 2 or fields[1].allCharsInSet({'0'}): continue
-      found.add checkPush(recorded, fieldsGit(root, ["rev-parse", fields[1] & "^{tree}"])[0])
+      found.add findingsPush(
+        root, recorded, fieldsGit(root, ["rev-parse", fields[1] & "^{tree}"])[0]
+      )
+      # Commit made after check of same content carries message and paths check never read.
+      #   Commit that push sends and branch it lands on are judged, since HEAD can hold other one.
+      const branches = "refs/heads/"
+      if found.len > 0 or fields.len < 3 or not fields[2].startsWith(branches): continue
+      let
+        (sent, landing) = (fields[1], fields[2][branches.len .. ^1])
+        base = getEnv("BASE", "origin/" & MAIN)
+      found.add checkScope(
+        landing, pathsChanged(root, base, sent), pathsMoved(root, base, sent)
+      )
+      found.add checkHistory(landing, commitsBranch(root, base, sent))
     # Rows that wait outside tree ride in push of work branch of their project (#1491).
     #   So that push waits for `koch claims`.
     let waiting = pathWaiting()
@@ -621,6 +634,8 @@ proc checkInPlace(options: Options; branch, base: string): int =
   ##   code. `judgeCheckout` of `merge.nim` calls it for checkout it judges in place.
   ##   Static checks run first, since they are cheap next to types, suites and drive.
   ##     Types, suites and drive compile and test.
+  ##   Each check of paths reads edit not committed too, through commit that holds it (`tip`), so
+  ##       run plans suite of each project that content it marks changes.
   ##   Any finding among static checks stops run before types, suites and drive.
   ##     Those run again once finding is fixed.
   ##   Cost: suite failure shows only after static pass is clean.
@@ -629,18 +644,22 @@ proc checkInPlace(options: Options; branch, base: string): int =
   ##     They hold so since no suite runs verb `check` of koch.
   ##     Both were read on 2026-11-15, and run that day as `nim r koch check` in place on branch
   ##         holding `origin/main`.
-  ##       That run recorded tree of HEAD.
-  let tree = options.root.readTree
+  let
+    judged = options.root.contentJudged  # Content as run found it, for mark.
+    tip = if judged.isSome: commitWorking(options.root, judged.get) else: "HEAD"
+    tree = options.root.readTree
   var
     found = tree.auditTree
     rows_unread: seq[RowUnread]
   found.add findingsPruned(options.root, tree, base, rows_unread)
   rows_unread.reportUnread
-  found.add checkScope(branch, pathsChanged(options.root, base), pathsMoved(options.root, base))
+  found.add checkScope(
+    branch, pathsChanged(options.root, base, tip), pathsMoved(options.root, base, tip)
+  )
   found.add checkHistory(branch, commitsBranch(options.root, base))
   found.add checkMerges(readMerges(options.root, base))
   found.add checkBase(readDrift(options.root, base))
-  found.add checkSchemas(options.root, base)
+  found.add checkSchemas(options.root, base, tip)
 
   # Finding inside project blocks only branch of role owning it (duty 3).
   #   Finding on line branch changed blocks that branch wherever finding lies; rest blocks here.
@@ -657,15 +676,15 @@ proc checkInPlace(options: Options; branch, base: string): int =
 
   # Compile and test, then ask semantic pass, which runs once restore stands (D1 of #558).
   found = own
-  found.add runJobsType(options.root, tree, options.directoriesScoped(tree))
-  let jobs = tree.jobs(pathsPlanned(options.root, base))
+  found.add runJobsType(options.root, tree, options.directoriesScoped(tree, tip))
+  let jobs = tree.jobs(pathsPlanned(options.root, base, tip))
   found.add runJobsCi(options.root, tree, jobs)
   let (converted, unread) = checkConversions(options.root, tree, jobs.mapIt(it.directory))
   found.add converted
   unread.warn(options)
 
-  # Green run records tree for `pre-push` hook, where checkout is clean and on branch.
-  if found.len == 0: options.root.recordMark
+  # Green run records content it judged for `pre-push` hook, so commit of it needs no second run.
+  if found.len == 0: options.root.recordMark(base, judged)
   found.report(options)
   if found.len == 0: 0 else: 1
 
