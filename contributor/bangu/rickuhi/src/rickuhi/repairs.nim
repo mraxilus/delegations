@@ -30,7 +30,7 @@
 ##     Search tries one word past it, and each word where no stage reads some word.
 ##   Words that `si`, `sa` and `su` erase, and those after `fa'o`, are no fault (19.13, 19.15).
 ##     So no repair adds one of those four, which would hide fault and not repair it.
-##     Cost: misspelled word can read as erased one, as `vasi` does, and then no repair replaces it.
+##     Cost: no repair touches erased word, though misspelled word can read as one, as `vasi` does.
 
 {.experimental: "strictFuncs".}
 
@@ -62,6 +62,8 @@ const  #  Name words that repair tries, and marks that are no fault.
   WORDS = Selmaho.toSeq.filterIt(it notin SELMAHO_ERASING).mapIt((it.toTerminal, it.wordNamed)) &
       @[(TERMINAL_BRIVLA, "broda"), (TERMINAL_CMENE, ".alis.")]
     ## Give each class one word that search puts in text.
+  TERMINALS_CUTTING = [Selmaho.I.toTerminal, Selmaho.Niho.toTerminal]
+    ## List words that open sentence.
   TERMINAL_ERASED = TAG_UNREAD & " " & $Selmaho.Su  ## Name leaf that ends text before it.
   TERMINALS_SILENT = [
     TERMINAL_ERASED, TAG_UNREAD & " Erasure", TAG_UNREAD & " " & $Selmaho.Faho,
@@ -92,10 +94,6 @@ func countLeaves(node: Node): int =
   ## Count terminals under node.
   if node.is_terminal: return 1
   for child in node.children: result += child.countLeaves
-
-
-func isBroken(node: Node): bool = not node.is_terminal and node.stop.isSome
-  ## Test whether grammar refused sentence that node stands for.
 
 
 func isUnread(leaf: TerminalNif): bool = leaf.terminal.startsWith(TAG_UNREAD)
@@ -131,18 +129,19 @@ func toSentence(nif: string): Sentence =
 
 
 func toSentences(text: Sentence): seq[Sentence] =
-  ## Cut text into sentences as parser does.
+  ## Cut text into sentences at `.i` and `ni'o`, as parser does.
+  ##   Parser cuts after `tu'e` too, and that cut goes, since `tu'e` can be fault of its sentence.
   ##   Unread word before `.i` belongs to sentence before it.
   let
     terminals = text.terminals
-    parts = terminals.readGrammarParts.parts
     reading = terminals.readGrammar
   var
     bounds = @[0]
-    is_broken = false
-  for part in parts:
-    bounds.add bounds[^1] + part.countLeaves
-    is_broken = is_broken or part.isBroken
+    count = 0
+  for part in terminals.readGrammarParts.parts:
+    count += part.countLeaves
+    if count == terminals.len or terminals[count] in TERMINALS_CUTTING: bounds.add count
+  let is_broken = (1..bounds.high).anyIt(not terminals[bounds[it-1]..<bounds[it]].isRead)
 
   # Join sentences where cut hides what whole text shows.
   #   Whole can read where its parts do not, and parts can read where whole does not.
@@ -156,7 +155,7 @@ func toSentences(text: Sentence): seq[Sentence] =
     bounds.delete first + 1 ..< last
 
   # Give each leaf to its sentence.
-  var count = 0
+  count = 0
   for leaf in text:
     if result.len == 0 or (not leaf.isUnread and count in bounds[1..^2]): result.add @[]
     if not leaf.isUnread: inc count

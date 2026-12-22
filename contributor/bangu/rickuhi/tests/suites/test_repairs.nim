@@ -259,10 +259,12 @@ suite "Internal: Repairs of Examples":
 
   test "Text that reads whole and not in parts is one sentence":
     let
-      text = "tu'e le zarci .i je do sipna klma"
+      reading = "tu'e broda .i le nu broda .i bo broda"
+      text = reading & " klma"
       faults = text.faultsText
+    check reading.isReading and not ".i le nu broda .i bo broda".isReading
     check faults.mapIt(text[it.span]) == [text]
-    check "tu'e le zarci .i je do sipna" in text.textsRepaired(faults[0])
+    check reading in text.textsRepaired(faults[0])
 
 
   test "Text that reads has no fault, and nor do words that CLL takes out":
