@@ -4390,6 +4390,28 @@ matches a read whose path closes with it. A file whose ending is not in `ENDINGS
 picture, as a file of code. Assumed: `SendUserFile` names its files in `files`, as
 the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.nim`.
 
+**`stop` reads each group in full of the coordinator, as rows 23 and 25 of #1525 ask.**
+`checkGroupsWhole` reads the message above its sign-off. A bold line of a group, or a context line,
+marks such a message, and the group opens with that bold line. A context line stands over each card
+and each block, with the link of the thread and the time in UTC. Each card takes the check of a
+decision, and each block the check of a pull request. So a card out of form goes back to its
+delegate, and not to the Architect.
+
+- The text of the link in a context line is not judged. Whether it names the role string or the
+  thread is a question of row 22 that waits on the Architect.
+- Cost: a group in full with neither a bold line nor a context line reads as no group.
+- Verified by `suites/test_hooks.nim`, over each part taken out alone, and through `verdictStop`.
+
+**A bold line of a pull request takes a sentence below it, in each sign-off.** `findingsPull` holds
+it for each role, since the coordinator relays that block whole (row 25). Case as found: a sign-off
+of 2026-12-21 gave three such lines none, and only the coordinator saw it.
+
+**`checkDelegatesLinked` asks for a link at each name of a delegate, as row 26 of #1525 rules.** A
+name is a role string of the tree, a project of a contributor, or `root curator`. Relayed cards and
+blocks, tables, code and the text of links are skipped. Cost: a name of a project that means its
+folder reports too, and a name in a table does not. Koch reads the tree at each stop of the
+coordinator, about 50 ms. Verified by `suites/test_hooks.nim`.
+
 ## Transcripts
 
 **`transcripts.nim` reads what a transcript says about subagents, by model turn.** It gives each
