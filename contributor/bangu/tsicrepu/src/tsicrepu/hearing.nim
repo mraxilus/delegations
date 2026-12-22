@@ -97,7 +97,7 @@ type  #  Define what sounds are judged against, and what judge holds between its
 
   Judged = object  ## Define sound as judged so far.
     sound: Sound  ## Name likeliest sound, whether clear or not.
-    as_nucleus, is_clear, is_glide: bool
+    as_nucleus, is_clear, is_foreign, is_glide: bool
     shares: Shares  ## Hold highest chance of each reading while sound lasted.
     start: int  ## Give step of 10 ms where sound starts; it lasts until next one.
     silent_start: int  ## Give step where chances stop telling of sound.
@@ -188,14 +188,17 @@ func label(shares: Shares): Option[int] =
 
 func toJudged(shares: Shares, start: int): Judged =
   ## Judge chances of one stretch by themselves.
-  let sound = shares.best
+  let
+    sound = shares.best
+    is_foreign = shares.foreign[false] + shares.foreign[true] > shares.share(sound)
   var (vowels, consonants) = (shares.foreign[true], shares.foreign[false])
   for sound in SOUNDS_VOWEL: vowels += shares.share(sound)
   for sound in SOUNDS_CONSONANT + {Sound.Apostrophe}: consonants += shares.share(sound)
   Judged(
     sound: sound,
     is_clear: shares.share(sound) >= CHANCE_CLEAR,
-    is_glide: shares.glide[sound] > shares.plain[sound],
+    is_foreign: is_foreign,
+    is_glide: not is_foreign and shares.glide[sound] > shares.plain[sound],
     as_nucleus: vowels > consonants,
     shares: shares,
     start: start
@@ -374,7 +377,8 @@ func settle(judge: var Judge, judged: Judged, loudness: Loudness): seq[Heard] =
       result = judge.doubt(unclear, loudness)
 
   # Drop what adds no sound to one before it, and close diphthong that its glide ends.
-  if judge.last.isSome:
+  #   Foreign sound keeps its place, since likeliest sound of lojban says little of it.
+  if judge.last.isSome and not judge.last.get.is_foreign and not judged.is_foreign:
     let
       prev = judge.last.get
       is_breath = judged.sound == Sound.Apostrophe and
