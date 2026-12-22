@@ -209,3 +209,22 @@ suite "Dependencies":
     check found[0].rule == "koch.lock-name"
     check checkNameNimble("p/p.nimble", "p/atlas.lock", TEXT_LOCK).len == 0  # no copy, no name
     check checkNameNimble("p/p.nimble", "p/atlas.lock", "not json at all").len == 0  # once
+
+
+  test "commit that nimble file requires and no item of lock holds is finding":
+    # Case found (#1549): nimble file named `3d9696e`, and lock held `7ef9f4d`.
+    #   Domain: whole commit, short one, other one, tag, branch, range, lock with no item, and
+    #       lock that will not parse.
+    let lock = textLock("knoller", COMMIT_FOUND)
+    func required(version: string): string = TEXT_NIMBLE & "requires \"knoller" & version & "\"\n"
+    for held in [COMMIT_FOUND, COMMIT_FOUND[0..6], COMMIT_FOUND.toUpperAscii]:
+      check checkCommitsLock("p/p.nimble", lock, required("#" & held)).len == 0
+    for other in [COMMIT_LACKED, COMMIT_LACKED[0..6]]:
+      let found = checkCommitsLock("p/p.nimble", lock, required("#" & other))
+      check found.mapIt((it.path, it.line, it.rule)) ==
+        @[("p/p.nimble", TEXT_NIMBLE.countLines, "koch.lock-commit")]
+      check "got `knoller#" & other & "`" in found[0].brief
+    for version in ["#v1.2.3", "#devel", " >= 1.0", ""]:  # No commit, so nothing to hold.
+      check checkCommitsLock("p/p.nimble", lock, required(version)).len == 0
+    check checkCommitsLock("p/p.nimble", "{}", required("#" & COMMIT_FOUND)).len == 1  # no item
+    check checkCommitsLock("p/p.nimble", "not json at all", required("#" & COMMIT_FOUND)).len == 0

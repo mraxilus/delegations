@@ -48,6 +48,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   LockUnreadable = "unreadable lock"  ## Ask that lock reads as JSON.
   NimbleLock = "lock nimble"  ## Ask that copy of nimble file lock stores matches that file.
   NameLock = "lock name"  ## Ask that lock names copy of nimble file after nimble file of project.
+  CommitLock = "lock commit"  ## Ask that lock holds each commit nimble file requires.
   CommitCheckout = "checkout commit"
     ## Ask that checkout stands at commit lock holds, after restore.
   CheckoutMissing = "missing checkout"  ## Ask that checkout lock names stands after restore.

@@ -50,7 +50,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, options, os, strutils]
+import std/[json, options, os, sequtils, strutils]
 from ../../knoller/src/knoller/command import runGit
 import ../../knoller/src/knoller
 import ./[findings, projects]
@@ -63,6 +63,7 @@ const  #  TODO: Document.
   MANIFEST_NODE* = "package.json"  ## Name Node manifest, naming tools project type-checks with.
   LOCK_NODE* = "package-lock.json"  ## Name Node lock, pinning every one of those to exact version.
   KEY_FILENAME* = "\"filename\":"  ## Spell key of lock line naming nimble copy, as Atlas writes it.
+  COMMIT_SHORT = 7  ## Count fewest digits of requirement read as commit, and not as tag or branch.
   UNREADABLE = "Lock unreadable as JSON; got `"
     ## Spell opening of finding both lock readers report when JSON will not parse.
 
@@ -186,6 +187,35 @@ proc checkNameNimble*(path_nimble, path_lock, lock: string): seq[Finding] =
     expected = some(expected),
     help = "regenerate lock",
   )
+
+
+proc checkCommitsLock*(path_nimble, lock, nimble: string): seq[Finding] =
+  ## Report each requirement that names commit no item of lock holds, at its line.
+  ##   Restore follows lock, so nimble file would name code that no build reads.
+  ##   Requirement may shorten commit, and lock holds it whole, so start of commit matches.
+  ##   Cost: item is found by commit and not by name, since lock keys item by name of its own.
+  ##     So two requirements whose commits stand swapped pass.
+  ##   Lock that will not parse is `checkNimbleLock`'s to report, so it is reported once.
+  let
+    lines = nimble.splitLines
+    commits =
+      try: lock.checkoutsLock.mapIt(it.commit)
+      except CatchableError: return
+  for i, line in lines:
+    for requirement in line.requirements:
+      let at = requirement.rfind('#')
+      if at < 0: continue
+      let commit = requirement[at+1..^1].strip
+      if commit.len < COMMIT_SHORT or not commit.allCharsInSet(HexDigits): continue
+      if commits.anyIt(it.startsWith(commit.toLowerAscii)): continue
+      result.add finding(
+        path_nimble,
+        i + 1,
+        Check.CommitLock,
+        "Lock holds no item at commit that nimble file requires, and restore follows lock; got `" &
+          requirement & "`.",
+        help = "require commit that lock holds, or pin again",
+      )
 
 
 func checkCommitCheckout*(

@@ -177,7 +177,7 @@ func isCodeContributor(path: string, directories: openArray[string]): bool =
 
 
 proc findingsLock(tree: Tree, directories: openArray[string]): seq[Finding] =
-  ## Compare each project's stored nimble copy against committed one.
+  ## Compare each project's lock against its nimble file: copy, name of copy, and commits.
   ##   Tree is read here rather than in `layout.nim` so layout rules stay pure text over paths.
   ##     Reading lock needs JSON, which Nim marks effectful.
   for directory in directories:
@@ -195,6 +195,7 @@ proc findingsLock(tree: Tree, directories: openArray[string]): seq[Finding] =
     if found_lock:
       result.add checkNimbleLock(path_nimble, path_lock, lock, nimble)
       result.add checkNameNimble(path_nimble, path_lock, lock)
+      result.add checkCommitsLock(path_nimble, lock, nimble)
 
 
 proc auditTree*(tree: Tree, only = ""): seq[Finding] =
