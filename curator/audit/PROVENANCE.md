@@ -2730,6 +2730,8 @@ and Node). `checkPackagesNode` runs in the static pass. A manifest refuses each 
 each dev dependency off `PACKAGES_ALLOWED`. A TypeScript import names a path, a `node:` built-in or
 a listed package. A page or SVG refuses each `<script>` from another host, or with a body (#1078).
 
+- A script under `.claude/mods/` also imports `claude-code`, which the engine of a mod holds, so no
+  manifest can name it (`## Mods`).
 - A scanner reads each import, since koch holds no parser of TypeScript. It holds a stack of
   strings, templates, comments and regular expressions, so `'stands to start from'` names no
   module, and an import inside `${}` names one. Cost: a regular expression after a word or `)`
@@ -4701,27 +4703,38 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
   `$.session.compact`, but refuses it in a headless run, as each delegate in the cloud is (Claude
   Code 2.1.354).
 - A message that arrives as the turn ends can start its turn before that command. The mod then
-  drops the command, and the next sign-off asks again. A message that arrives during a compaction
-  gets its answer after it.
+  drops the command, and the next sign-off asks again. It drops no command of a person or of
+  another mod. A message that arrives during a compaction gets its answer after it.
 - A mod that fails or does not load changes nothing, so automatic compaction stays as the backstop.
+  Claude Code runs the code of a mod only where a flag of its own reads on, as each debug log says.
+- Each hook of the mod passes its event on, since the hooks of `.claude/settings.json` run beneath
+  it. A mod that keeps the event of the end of a turn switches the stop hook of koch off.
 - A delegate loads the mod only where the variable `CLAUDE_CODE_PLUGIN_DIRS` names its folder.
   Rejected: a folder under `.claude/skills/`, which needs no variable. Claude Code loads one only in
   a workspace that a person trusted, and a delegate in the cloud starts with no such trust.
 - Cost: the variable belongs to the cloud environment and not to this repository. So a delegate
   elsewhere compacts automatically alone.
+- Cost: a background command that never ends stops each compaction after a sign-off, so automatic
+  compaction alone holds there.
 - Cost: a reply to a sign-off reaches a delegate that holds only its summary. So each decision must
   stand whole on its issue.
 - `koch check` asks the engine for its verdict only on a branch that changes a mod. A release of the
   engine arrives with no commit here, and must not turn `main` red.
+- Cost: no check holds the types of a mod. The engine writes them outside the tree, so a delegate
+  runs `tsc` by hand, with the flags of CONTRIBUTOR.md. It found none wrong on 2026-12-22.
 - Verified by `suites/test_mods.nim`, which runs the tests of the mod. On 2026-12-22, each of 24
-  faults planted in the mod failed one of them.
-- Verified by hand on 2026-12-22, in 13 headless runs of Claude Code 2.1.354 with the size at 1,000
-  tokens. A context of 39,000 tokens compacted to about 7,500 in 3.0 to 4.7 s, and the start hook
-  ran after each. None compacted below the size, after a working line, after a stop by hand, or
-  behind a message that came first. Nor did one beside a background command or a subagent. A broken
-  mod, and a variable that names no folder, changed nothing, and automatic compaction still ran with
-  the broken one.
-- Unverified: a delegate past 400,000 tokens, and how long its compaction takes.
+  faults planted in the mod failed one of them. So did 18 of the 22 wrong versions that its review
+  wrote. Three of the other four change nothing that a delegate sees, and one is an error of type.
+- Verified by hand on 2026-12-22, in 23 headless runs of Claude Code 2.1.354 with the size at 1,000
+  tokens. A context of 39,000 tokens compacted to about 7,600 in 3.4 to 5.3 s, and the start hook
+  ran after each. None compacted below the size, after a working line, or after a stop by hand. Nor
+  did one beside a background command or a subagent. In four of nine runs whose message came as the
+  turn ended, the mod dropped its command. A broken mod, and a variable that names no folder,
+  changed nothing, and automatic compaction still ran with the broken one.
+- Verified in a new cloud run on Haiku, 2026-12-22, at `26264058`: from 113,593 to 13,954 tokens in
+  11.6 s. A message during it got its answer, and a scheduled message still woke the delegate.
+- Unverified: a delegate past 400,000 tokens, a turn that an error ends, and an event of a pull
+  request after a compaction. The tests of the mod hold the second.
 
 ## Watching main
 
