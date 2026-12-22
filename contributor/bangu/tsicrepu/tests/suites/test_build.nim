@@ -83,6 +83,18 @@ suite "Internal: Driver":
         check abs(heard.readFile.toWave.loudness - tone.loudness) < 1
 
 
+  test "File that names other files is refused, whatever its name says":
+    if findExe("ffmpeg") == "": skip()  # Nothing else here makes such files.
+    else:
+      for (kind, name) in {"dash": "talk.mpd", "hls": "talk.m3u8"}:
+        checkpoint kind
+        check plain.convert(directory / name, "-c:a", "aac", "-f", kind)
+        for disguise in [name, "talk.ogg", "talk.wav"]:
+          if disguise != name: copyFile(directory / name, directory / disguise)
+          check findWave(directory / disguise, heard).isNone
+          check not heard.fileExists
+
+
   test "File that holds no recording gives none, and leaves nothing behind":
     for (name, content) in {"empty.ogg": "", "short.wav": "RIFF", "text.ogg": "coi rodo"}:
       checkpoint name
