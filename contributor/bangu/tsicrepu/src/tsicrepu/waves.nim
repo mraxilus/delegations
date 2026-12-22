@@ -6,6 +6,7 @@
 ##   Rate changes through sinc under Hann window, one row of weights for each phase.
 ##     Rate shares few factors with `RATE` seldom, so table stays small.
 ##     Cost: rate such as 22051 takes 16000 rows.
+##     File outside `RATES` is refused, since its header alone could ask for all memory there is.
 
 {.experimental: "strictFuncs".}
 
@@ -29,6 +30,7 @@ type  #  Define wave, and form of file that holds it.
 
 const  #  Fix measures of wave that every later stage shares.
   RATE* = 16_000  ## Fix samples each second, as recogniser hears them.
+  RATES = 8_000..192_000  ## Bound rates of files, from telephone to studio.
   STEP* = RATE div 100  ## Fix samples of one step of levels and spectra, i.e. 10 ms.
   WINDOW* = STEP * 5 div 2  ## Fix samples one step hears, i.e. 25 ms.
   LIFT* = 0.97'f32  ## Fix share of sample before that each sample loses, which lifts high pitch.
@@ -64,9 +66,9 @@ func readFormat(bytes: string, at: int): Format =
     rate: int(bytes.readLittle(at + 4, 4)),
     bytes: bits div 8,
   )
-  if result.channels == 0 or result.rate == 0:
-    raise newException(ValueError, "WAV should have channel and rate; got `" & $result.channels &
-      "` channels at `" & $result.rate & "`.")
+  if result.channels == 0 or result.rate notin RATES:
+    raise newException(ValueError, "WAV should have channel, and rate in `" & $RATES & "`; got `" &
+      $result.channels & "` channels at `" & $result.rate & "`.")
 
 
 func readSample(bytes: string, at: int, format: Format): float =
