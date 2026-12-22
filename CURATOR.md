@@ -108,7 +108,7 @@ Every rule below serves it:
   project. Inside a contributor project you may write only its three records (duty 11).
 
   The commit scope is `curator` for a root file, and the project's own scope for a commit
-  inside a project. `koch.nim` and `koch.nim.cfg` take `audit` when they change with the
+  inside a project. `koch.nim` and its two configs take `audit` when they change with the
   checker, because `list-projects` selects `curator/audit` for them. The `test` before `fix`
   ladder also needs one scope on both of its commits. A commit that crosses several projects,
   such as a re-stamp, takes `curator`. `check-commits` accepts any valid scope on this branch
@@ -541,8 +541,8 @@ Merge with base, gives the design.
 `check` costs minutes whenever a changed project carries a `drive` verb. It then builds the
 page of that project and drives a real browser, exactly as the runner does.
 
-A change to `koch.nim` or to `koch.nim.cfg` selects `curator/audit` alone, because its suites are
-what read them.
+A change to `koch.nim` or to one of its two configs selects `curator/audit` alone, because its
+suites are what read them.
 A change to the source or the nimble file of a project that the checker imports by path selects
 `curator/audit` too. A change to crier also selects knoller, which imports it. A change to the
 source or the suites of audit selects knower, which imports both.
