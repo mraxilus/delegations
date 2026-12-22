@@ -44,6 +44,7 @@ type  #  Define height of connection, what is asked, and guide solver follows.
     apart*, aside*: float  ## Hold where follow is asked to stand.
     is_placed*: bool  ## Say whether follow is held there, or only eased there.
     carry*: array[Arm, Carry]  ## Hold where each arm is kept.
+    depth*: array[Arm, float]  ## Hold how far past its wrist hand touches what it holds.
     firm_carry*: array[Arm, float]  ## Hold how firmly it is kept there; nought where hold decides.
     meeting*: array[Side, float]  ## Hold how firmly two hands about to meet are drawn together.
     landing*: array[Arm, float]  ## Hold how firmly hand is drawn to where it is about to rest.
@@ -130,6 +131,7 @@ func guide*(ask: Ask): Guide =
   result.apart = APART_EASE
   for arm in Arm:
     result.carry[arm] = CARRY_HANG
+    result.depth[arm] = DEPTH
     if ask.hold.link(arm).isNone: result.firm_carry[arm] = FIRM_CARRY
   result.is_led = true
   result.front = ramp(away, AHEAD_BY, OVER_BY, AHEAD, BEHIND)

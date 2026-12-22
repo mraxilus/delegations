@@ -24,15 +24,32 @@ type  #  Define score.
 
   Key* = tuple[time: float, station: Station]  ## Define station that is written down.
 
-  Held* = object  ## Define one hold, from one time to another, and height it is kept at.
+  Grasp* {.pure.} = enum  ## Define how two hands hold: fingers in fingers, or palm to palm.
+    Hooked, Palm
+
+  Held* = object  ## Define one hold, from one time to another.
     link*: Side  ## Name hand of lead.
     hand*: Side  ## Name hand of follow.
     time_from*, time_to*: float
+    palms*: seq[Slice[float]]  ## List stretches where palm lies on palm; elsewhere fingers hook.
 
-  Rested* = object  ## Define one hand on partner's body, from one time to another.
+  Place* = object  ## Define place on dancer: on trunk, or on top of one shoulder.
+    bearing*: float  ## Hold way round trunk, anticlockwise from straight ahead.
+    height*: float
+    shoulder*: Option[Side]
+
+  Touch* = tuple[time: float, place: Place]  ## Define place hand is laid on at one time.
+
+  Rested* = object  ## Define one hand laid on partner's body, sliding from place to place.
     arm*: Arm
-    site*: Site
-    time_from*, time_to*: float
+    stops*: seq[Touch]  ## List places in order of time: hand lands at first, and leaves from last.
+
+  Seat* = tuple[time: float, who: Dancer, place: Place, off: float]
+    ## Define place joined hands are kept at one time, this far off skin of one dancer.
+
+  Seated* = object  ## Define joined hands kept against body, from first seat to last.
+    link*: Side  ## Name hand of lead.
+    stops*: seq[Seat]  ## List seats in order of time.
 
   Stop* = tuple[time: float, carry: Carry]  ## Define place arm is at one time.
 
@@ -52,17 +69,25 @@ type  #  Define score.
     stations*: seq[Station]
     helds*: seq[Held]
     resteds*: seq[Rested]
+    seateds*: seq[Seated]
     kepts*: seq[Kept]
     lifts*: seq[Lift]
 
 const  #  Set how hands come together and part.
+  DEPTHS: array[Grasp, float] = [DEPTH, 0.095]  ## Set how far past its wrist each hand is held.
+  DEPTH_LAID = 0.10  ## Lay hand on body so far past its wrist.
+  FIRM_SEAT = 3.0  ## Weigh joined hands off their seat, for each metre.
+  SEAT_BY = 0.12  ## Bring joined hands to first seat, and away from last, over this many seconds.
+  STEP_BEARING = degToRad(2.0)  ## Slide hand round trunk by this much at time, so sites are few.
+  STEP_HEIGHT = 0.005
   REACH_BY = 0.50  ## Set off for next hold this many seconds before it begins.
+  REACH_LED = 0.12  ## Set off so late where score itself says where hand goes until then.
   PART_BY = 0.25  ## Let hands that part touch for this long.
   MEETING_FIRM = 6.0
     ## Weigh two hands apart as they meet, for each metre.
     ##   It grows by cube of how near time is, so arm keeps to its own way until late.
   KEPT_BY = 0.25  ## Bring arm to its first stop, and let it go from last, over this many seconds.
-  LIFT_BY = 0.30  ## Change height over this many seconds.
+  LIFT_BY = 0.30  ## Change height over this many seconds at most, right before next one is due.
   PULL_LIFT = 1.2  ## Weigh grip off its height, for each metre.
   PULL_SEAT = 0.4  ## Weigh grip aside of where hands are kept, for each metre.
   ASIDE_SEAT = 0.25  ## Keep joined hands of opposite names this far to their side.
@@ -76,6 +101,52 @@ const  #  Set how hands come together and part.
 func carryTo*(wrist: Vector, hint = ELBOW_HANGS): Carry =
   ## Keep wrist at one place from its shoulder: out, ahead and up, with elbow on side of `hint`.
   (elbowLaid((0.0, 0.0, 0.0), wrist, hint), wrist)
+
+
+func initPlace*(bearing, height: float): Place = Place(bearing: bearing, height: height)
+  ## Name place on trunk.
+
+
+func initPlace*(shoulder: Side): Place = Place(shoulder: some(shoulder))
+  ## Name place on top of shoulder.
+
+
+func site(place: Place): Site =
+  ## Find place on skin.
+  if place.shoulder.isSome: initSite(place.shoulder.get) else: initSite(place.bearing, place.height)
+
+
+func at(rested: Rested, time: float): Site =
+  ## Read where hand is laid at one time: at first stop before it, and at last one after.
+  ##   Hand slides only along trunk, and never from trunk to shoulder.
+  var place = rested.stops[0].place
+  for k in 1..<rested.stops.len:
+    let (last, next) = (rested.stops[k-1], rested.stops[k])
+    if time <= last.time: break
+    let share = min(1.0, (time - last.time) / max(1e-9, next.time - last.time))
+    place = if share < 1.0: last.place else: next.place
+    if place.shoulder.isSome or next.place.shoulder.isSome: continue
+    place.bearing = last.place.bearing * (1.0 - share) + next.place.bearing * share
+    place.height = last.place.height * (1.0 - share) + next.place.height * share
+  if place.shoulder.isNone:
+    place.bearing = round(place.bearing / STEP_BEARING) * STEP_BEARING
+    place.height = round(place.height / STEP_HEIGHT) * STEP_HEIGHT
+  place.site
+
+
+func at(seated: Seated; score: Score; station: Station; time: float): Vector =
+  ## Read where joined hands are kept at one time, in frame of couple.
+  func toCouple(seat: Seat): Vector =
+    ## Place seat as its dancer stands now.
+    let origin: Vector = (0.0, station.apart * float(ord(seat.who)), 0.0)
+    origin + seat.place.site.toFrame(
+      seat.off, station.turned.heading(seat.who), score.stature[seat.who])
+  result = seated.stops[0].toCouple
+  for k in 1..<seated.stops.len:
+    let (last, next) = (seated.stops[k-1], seated.stops[k])
+    if time <= last.time: return
+    let share = min(1.0, (time - last.time) / max(1e-9, next.time - last.time))
+    result = last.toCouple * (1.0 - share) + next.toCouple * share
 
 
 func at(kept: Kept, time: float): Carry =
@@ -113,6 +184,12 @@ func stations*(keys: openArray[Key], rate: float): seq[Station] =
     )
 
 
+func grasp*(held: Held, time: float): Grasp =
+  ## Read how two hands hold at one time.
+  for palm in held.palms:
+    if time in palm: return Grasp.Palm
+
+
 func held(score: Score, link: Side, time: float): Option[Side] =
   ## Read which hand of follow this hand of lead holds at one time.
   for held in score.helds:
@@ -122,8 +199,8 @@ func held(score: Score, link: Side, time: float): Option[Side] =
 func contact*(
   score: Score, time: float
 ): tuple[contact: Contact, meeting: array[Side, float], landing: array[Arm, float]] =
-  ## Read what every hand does at one time, and how firmly those about to meet are drawn together.
-  ##   Where one hand has two holds near, nearer one counts.
+  ## Read what every hand does at one time, and how near those about to meet or land are to it.
+  ##   Nearness goes from nought, `REACH_BY` before, to one. Of two holds, nearer one counts.
   var
     nears: array[Side, float]
     fars: array[Side, float] = [PART_BY, PART_BY]
@@ -138,18 +215,18 @@ func contact*(
       if near < nears[held.link]: continue
       nears[held.link] = near
       result.contact.meets[held.link] = some(held.hand)
-      result.meeting[held.link] = MEETING_FIRM * near * near * near
+      result.meeting[held.link] = near
     elif after >= 0.0 and after <= fars[held.link]:
       fars[held.link] = after
       result.contact.parted[held.link] = some(held.hand)
   for rested in score.resteds:
-    let before = rested.time_from - time
-    if before <= 0.0 and time < rested.time_to:
-      result.contact.rests[rested.arm] = some(rested.site)
+    let before = rested.stops[0].time - time
+    if before <= 0.0 and time < rested.stops[^1].time:
+      result.contact.rests[rested.arm] = some(rested.at(time))
     elif before > 0.0 and before <= REACH_BY:
       let near = 1.0 - before / REACH_BY
-      result.contact.lands[rested.arm] = some(rested.site)
-      result.landing[rested.arm] = MEETING_FIRM * near * near * near
+      result.contact.lands[rested.arm] = some(rested.at(time))
+      result.landing[rested.arm] = near
 
 
 func lift(score: Score, link: Side, time: float): Option[float] =
@@ -162,7 +239,9 @@ func lift(score: Score, link: Side, time: float): Option[float] =
   if before.isNone and after.isNone: return none(float)
   if before.isNone: return some(after.get.height)
   if after.isNone: return some(before.get.height)
-  let share = clamp(1.0 - (after.get.time - time) / LIFT_BY, 0.0, 1.0)
+  let
+    span = min(LIFT_BY, after.get.time - before.get.time)
+    share = clamp(1.0 - (after.get.time - time) / span, 0.0, 1.0)
   some(before.get.height * (1.0 - share) + after.get.height * share)
 
 
@@ -172,6 +251,15 @@ func isHigh(score: Score, link: Side, time: float): bool =
     if lift.link == link and lift.height >= HIGH_FROM and
         abs(lift.time - time) <= HIGH_BY: return true
   score.lift(link, time).get(0.0) >= HIGH_FROM
+
+
+func drawn(near, led: float): float =
+  ## Weigh how firmly hand is drawn to where it meets or lands, as nearness and score have it.
+  ##   Rejected: draw hand that score leads as early as any.  It then never goes where score says.
+  let
+    reach = REACH_BY * (1.0 - led) + REACH_LED * led
+    late = max(0.0, 1.0 - (1.0 - near) * REACH_BY / reach)
+  MEETING_FIRM * late * late * late
 
 
 func guide*(score: Score, i: int): tuple[guide: Guide, contact: Contact] =
@@ -185,8 +273,6 @@ func guide*(score: Score, i: int): tuple[guide: Guide, contact: Contact] =
     turned: station.turned,
     apart: station.apart,
     is_placed: true,
-    meeting: meeting,
-    landing: landing,
   )
 
   # Take each arm where score has it, easing there and back.
@@ -202,6 +288,22 @@ func guide*(score: Score, i: int): tuple[guide: Guide, contact: Contact] =
       result.guide.firm_carry[arm] =
         result.guide.firm_carry[arm] * (1.0 - share) + kept.firm * share
       led[arm] = max(led[arm], share)
+
+  # Draw hands to where they next meet or land, as late as score leads them there.
+  for arm in Arm: result.guide.landing[arm] = drawn(landing[arm], led[arm])
+  for link in Side:
+    if contact.meets[link].isNone: continue
+    let led_most =
+      max(led[arm(Dancer.Lead, link)], led[arm(Dancer.Follow, contact.meets[link].get)])
+    result.guide.meeting[link] = drawn(meeting[link], led_most)
+
+  # Say how deep each hand holds.
+  for arm in Arm:
+    result.guide.depth[arm] = if contact.rests[arm].isSome: DEPTH_LAID else: DEPTH
+  for held in score.helds:
+    if time < held.time_from or time >= held.time_to: continue
+    for arm in [arm(Dancer.Lead, held.link), arm(Dancer.Follow, held.hand)]:
+      result.guide.depth[arm] = DEPTHS[held.grasp(time)]
 
   for link in Side:
     result.guide.floor[link] = 0.3
@@ -240,3 +342,15 @@ func guide*(score: Score, i: int): tuple[guide: Guide, contact: Contact] =
     result.guide.floor[link] = 0.3 * (1.0 - own) + result.guide.floor[link] * own
     result.guide.pull[link] *= own
     result.guide.pull_up[link] *= own
+
+    # Keep joined hands against body where score has them there.
+    for seated in score.seateds:
+      if seated.link != link: continue
+      let share = smooth((time - seated.stops[0].time) / SEAT_BY + 1.0) *
+        smooth((seated.stops[^1].time - time) / SEAT_BY + 1.0)
+      if share == 0.0: continue
+      result.guide.seat[link] =
+        result.guide.seat[link] * (1.0 - share) + seated.at(score, station, time) * share
+      result.guide.floor[link] = 0.3 * share + result.guide.floor[link] * (1.0 - share)
+      result.guide.pull[link] = result.guide.pull[link] * (1.0 - share) + FIRM_SEAT * share
+      result.guide.pull_up[link] = result.guide.pull_up[link] * (1.0 - share) + FIRM_SEAT * share

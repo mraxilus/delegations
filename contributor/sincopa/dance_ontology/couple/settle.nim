@@ -274,7 +274,7 @@ func weighArm(
     depth = max(norm(along), 1e-9)
     palm = along * (1.0 / depth)
     bend_wrist = dot(forearm, palm)
-  equations.pressLength(wrist, tip, DEPTH * size, 2.0)
+  equations.pressLength(wrist, tip, guide.depth[arm] * size, 2.0)
   if depth > DEPTH_MOST * size: equations.pressLength(wrist, tip, DEPTH_MOST * size, FIRM)
   elif depth < DEPTH_LEAST * size: equations.pressLength(wrist, tip, DEPTH_LEAST * size, FIRM)
   for axis in 0..2:

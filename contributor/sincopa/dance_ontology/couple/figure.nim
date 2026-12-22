@@ -148,6 +148,8 @@ const  #  Lay out freedoms of pose, and measure links and parts.
   ]
     ## List parts of trunk that arms and other trunk keep clear of.
     ##   Neck runs up into head, so no pinch is left where they meet (issue 613).
+  OUT_LAID = 0.10  ## Lay hand on shoulder this far out from spine.
+  TOP_GIRDLE = 1.437  ## Measure height of skin there, over girdle listed above.
   GAP_SKIN* = 0.010  ## Ask this much between every two parts; `settle` may give most of it.
   GAP_ELBOW = 0.02
     ## Keep upper arm this far from own other arm.
@@ -176,6 +178,20 @@ func initSite*(bearing, height: float): Site =
     reach = along + sqrt(along * along - middle * middle + RADIUS_CHEST * RADIUS_CHEST)
     at: Vector = (-left * reach, ahead * reach, height)
   Site(at: at, away: (at.x - middle, at.y, 0.0).unit.get)
+
+
+func initSite*(side: Side): Site =
+  ## Find place on top of shoulder, between neck and arm, where hand is laid over it.
+  let hand = if side == Side.Left: -1.0 else: 1.0
+  Site(at: (OUT_LAID * hand, 0.0, TOP_GIRDLE), away: (0.0, 0.0, 1.0))
+
+
+func toFrame*(site: Site; out_by, heading, size: float): Vector =
+  ## Read place this far off skin, from floor under dancer who faces so.
+  let
+    own = (site.at + site.away * out_by) * size
+    (c, s) = (cos(heading), sin(heading))
+  (own.x * c - own.y * s, own.x * s + own.y * c, own.z)
 
 func dancer*(arm: Arm): Dancer = Dancer(ord(arm) div 2)
   ## Name dancer whose arm it is.

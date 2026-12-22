@@ -46,8 +46,8 @@ const  #  Set how band runs, and how dance is mended.
   STEPS_DANCE = 40
   MENDS = 2  ## Go over moments that break limit so many times.
   KEEPING_MEND = 2.0  ## Keep moment near where band left it by this weight.
-  SLACK_READ* = Slack(time: 0.08, turn: degToRad(10.0), apart: 0.08, place: 0.04)
-    ## Set slack of score that is read by eye off video.
+  SLACK_READ* = Slack(time: 0.03, turn: degToRad(10.0), apart: 0.08, place: 0.04)
+    ## Set slack of score that is read by eye off video: contacts at each frame, bodies at some.
   TRIES = 40  ## Play one stretch again so often at most.
   WIDE_SECONDS = 0.7  ## Play again this long either side of what meets.
   CLUSTER_SECONDS = 0.4  ## Take what meets this near together as one.
@@ -226,8 +226,9 @@ proc play*(score: Score): Dance =
   desk.perform(result, (0, count - 1), is_held_first = false, is_held_last = false)
 
 
-func nudged(score: Score; slack: Slack; span: Span; generator: var Rand): Score =
-  ## Move what score has on one stretch, within slack, and leave both ends as they are.
+func nudged(score, read: Score; slack: Slack; span: Span; generator: var Rand): Score =
+  ## Move what score has on one stretch, and leave both ends as they are.
+  ##   However often it is moved, nothing leaves what was read by more than slack.
   result = score
   let
     (first, last) = (float(span.first) / score.rate, float(span.last) / score.rate)
@@ -243,31 +244,39 @@ func nudged(score: Score; slack: Slack; span: Span; generator: var Rand): Score 
     elif time < middle: smooth((time - first) / (middle - first))
     else: smooth((last - time) / (last - middle))
 
+  func bounded(value, at, slack: float): float = clamp(value, at - slack, at + slack)
+    ## Keep value within slack of what was read.
   for i in span.first..span.last:
     let share = share(float(i) / score.rate)
-    result.stations[i].axis += axis * share
-    result.stations[i].turned[Dancer.Lead] += (lead - axis) * share
-    result.stations[i].turned[Dancer.Follow] += (follow - axis) * share
-    result.stations[i].apart += apart * share
+    template station: untyped = result.stations[i]
+      ## Alias station that moves.
+    template was: untyped = read.stations[i]
+      ## Alias station as it was read.
+    station.axis = bounded(station.axis + axis * share, was.axis, slack.turn)
+    for (who, by) in [(Dancer.Lead, lead), (Dancer.Follow, follow)]:
+      station.turned[who] =
+        bounded(station.turned[who] + (by - axis) * share, was.turned[who], 2.0 * slack.turn)
+    station.apart = bounded(station.apart + apart * share, was.apart, slack.apart)
 
-  template nudge(mark: var float) =
+  template nudge(mark: var float, at: float) =
     ## Move start or end of contact.
-    mark += slack.time * share(mark) * generator.rand(-1.0..1.0)
-  for held in result.helds.mitems:
-    nudge(held.time_from)
-    nudge(held.time_to)
-  for rested in result.resteds.mitems:
-    nudge(rested.time_from)
-    nudge(rested.time_to)
-  for kept in result.kepts.mitems:
-    for stop in kept.stops.mitems:
+    mark = bounded(mark + slack.time * share(mark) * generator.rand(-1.0..1.0), at, slack.time)
+  for k, held in result.helds.mpairs:
+    nudge(held.time_from, read.helds[k].time_from)
+    nudge(held.time_to, read.helds[k].time_to)
+  for k, rested in result.resteds.mpairs:
+    for n, stop in rested.stops.mpairs: nudge(stop.time, read.resteds[k].stops[n].time)
+  for k, kept in result.kepts.mpairs:
+    for n, stop in kept.stops.mpairs:
       let
         by = slack.place * share(stop.time)
-        off: Vector = (
-          by * generator.rand(-1.0..1.0), by * generator.rand(-1.0..1.0),
-          by * generator.rand(-1.0..1.0),
+        was = read.kepts[k].stops[n].carry.wrist
+        moved: Vector = (
+          bounded(stop.carry.wrist.x + by * generator.rand(-1.0..1.0), was.x, slack.place),
+          bounded(stop.carry.wrist.y + by * generator.rand(-1.0..1.0), was.y, slack.place),
+          bounded(stop.carry.wrist.z + by * generator.rand(-1.0..1.0), was.z, slack.place),
         )
-      stop.carry = (stop.carry.elbow + off, stop.carry.wrist + off)
+      stop.carry = (stop.carry.elbow + (moved - stop.carry.wrist), moved)
 
 
 proc bettered*(dance: Dance, slack = SLACK_READ): Dance =
@@ -294,7 +303,7 @@ proc bettered*(dance: Dance, slack = SLACK_READ): Dance =
       for n in 1..TRIES:
         # Try score as it stands first, since held ends alone may already show way.
         var tried = result
-        if n > 1: tried.score = tried.score.nudged(slack, span, generator)
+        if n > 1: tried.score = tried.score.nudged(dance.score, slack, span, generator)
         desk.perform(tried, span, span.first > 0, span.last < result.poses.high)
         if tried.uneasy(span) < result.uneasy(span): result = tried
         if result.uneasy(span) == 0: break
