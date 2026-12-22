@@ -2833,7 +2833,7 @@ takes one report. The fix joins it into one interpolated literal.
   file of the tree. The command line reads each file of the run in a Nim dialect. Each groups
   them by nimble file. The check still reports there, and the report stays for hand.
 - Verified by `suites/test_interpolations.nim`, `suites/test_command.nim`, and
-  `suites/test_fixes.nim` of `curator/audit`. Verified by hand, 2026-11-20: a copy of the code
+  `curator/audit/tests/suites/test_fixes.nim`. Verified by hand, 2026-11-20: a copy of the code
   that drops the guard in the command line or in the audit fails its suite. So does one that drops
   a guard of a value or a literal for hand. Each copy was built alone, in its own cache.
 - Verified by hand with knoller at `008ecfa1` on the PGA library at `3d9696e`, 2026-11-20. A driver
