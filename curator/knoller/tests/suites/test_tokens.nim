@@ -4,19 +4,22 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, unittest]
+import std/[sequtils, strutils, unicode, unittest]
 import ../../src/knoller/tokens
 
 
-const SAMPLE =
-  "proc `+`*[T](a: T; b = -1): T {.inline.} =\n" &
-  "  ## Doc.\n" &
-  "  let s = r\"a\"\"b\" & fmt\"{x}\\n\" & \"c\\\"d\" & '\\'' & '\\x41'\n" &
-  "  #[ block #[ nested ]# still ]#\n" &
-  "  ##[ doc block ]##\n" &
-  "  result = a.b[^1] + 0x1F'u8 + 1.5e-3 + `x`\n" &
-  "  let t = \"\"\"\nlong \"\" text\"\"\"\"\n"
-  ## Gather every literal, comment and bracket form scanner tells apart, in one source.
+const  #  Hold each form scanner tells apart, and each glyph lexer reads.
+  SAMPLE =
+    "proc `+`*[T](a: T; b = -1): T {.inline.} =\n" &
+    "  ## Doc.\n" &
+    "  let s = r\"a\"\"b\" & fmt\"{x}\\n\" & \"c\\\"d\" & '\\'' & '\\x41'\n" &
+    "  #[ block #[ nested ]# still ]#\n" &
+    "  ##[ doc block ]##\n" &
+    "  result = a.b[^1] + 0x1F'u8 + 1.5e-3 + `x`\n" &
+    "  let t = \"\"\"\nlong \"\" text\"\"\"\"\n"
+    ## Gather every literal, comment and bracket form scanner tells apart, in one source.
+  GLYPHS = "± × ∘ ∙ ∧ ∨ ∩ ∪ ⊓ ⊔ ⊕ ⊖ ⊗ ⊘ ⊙ ⊛ ⊞ ⊟ ⊠ ⊡ ■ □ ★ ☆ ⟇ ⟑ ⩓ ⩔".split(' ')
+    ## List glyphs lexer of 2.4.4 builds operator from (`unicodeOprLen`).
 
 
 func spellings(source: string): seq[string] =
@@ -57,6 +60,16 @@ suite "Tokens":
     check "0..<n".spellings == @["0", "..<", "n"]  # number stops before range
     check "x*: int".spellings == @["x", "*", ":", "int"]  # `*` before lone `:` stands alone
     check "☆m".spellings == @["☆", "m"]  # glyph of 2.4.0 opens operator
+
+
+  test "glyph of lexer ends name before it, and each other character past ASCII stays in name":
+    # Domain: each code point of two or three bytes, between two letters.
+    for point in 0x80..0xFFFF:
+      let
+        character = $Rune(point)
+        name = "a" & character & "b"
+      if character in GLYPHS: check name.spellings == @["a", character, "b"]
+      else: check name.spellings == @[name]
 
 
   test "minus before digit opens number after whitespace or opening, never after operand":
