@@ -111,7 +111,8 @@ gl.attachShader(program, shaderCompiled(Shader.VertexPoint));
 gl.attachShader(program, shaderCompiled(Shader.FragmentPoint));
 gl.linkProgram(program);
 if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-  throw new Error(gl.getProgramInfoLog(program) ?? 'Program failed to link.');
+  throw new Error(`Program of \`VertexPoint\` and \`FragmentPoint\` must link; got \`${
+    gl.getProgramInfoLog(program) ?? ''}\`.`);
 }
 gl.useProgram(program);
 
@@ -154,7 +155,8 @@ gl.attachShader(program_ribbon, shaderCompiled(Shader.VertexRibbon));
 gl.attachShader(program_ribbon, shaderCompiled(Shader.FragmentRibbon));
 gl.linkProgram(program_ribbon);
 if (!gl.getProgramParameter(program_ribbon, gl.LINK_STATUS)) {
-  throw new Error(gl.getProgramInfoLog(program_ribbon) ?? 'Program failed to link.');
+  throw new Error(`Program of \`VertexRibbon\` and \`FragmentRibbon\` must link; got \`${
+    gl.getProgramInfoLog(program_ribbon) ?? ''}\`.`);
 }
 // Require instancing, core in WebGL2, and extension on WebGL1 that every WebGL1 ships.
 //   Context without it gets same loud failure context without WebGL gets, not silent
@@ -219,7 +221,9 @@ function linkVeilProgram(vertex: Shader, fragment: Shader = Shader.Fragment): We
   gl.attachShader(handle, shaderCompiled(fragment));
   gl.linkProgram(handle);
   if (!gl.getProgramParameter(handle, gl.LINK_STATUS)) {
-    throw new Error(gl.getProgramInfoLog(handle) ?? 'Program failed to link.');
+    const named = `\`${nimShaderName(vertex)}\` and \`${nimShaderName(fragment)}\``;
+    const log = gl.getProgramInfoLog(handle) ?? '';
+    throw new Error(`Program of ${named} must link; got \`${log}\`.`);
   }
   return handle;
 }

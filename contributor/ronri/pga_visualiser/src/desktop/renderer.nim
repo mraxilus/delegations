@@ -181,7 +181,8 @@ proc linkProgram(
   if status == 0:
     var log: array[LOG_MAX, char]
     gl.getProgramInfoLog(result, LOG_MAX, nil, addr log[0])
-    doAssert false, &"Program must link; got `{cast[cstring](addr log[0])}`."
+    let named = &"`{vertex}` and `{fragment}`"
+    doAssert false, &"Program of {named} must link; got `{cast[cstring](addr log[0])}`."
 
   # Read each location back by name, so binding that took nothing fails here.
   for view in views_corner:
