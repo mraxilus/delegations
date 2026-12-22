@@ -19,7 +19,7 @@ when compileOption("profiler"):
 
 import std/[math, options, random, strformat, unittest]
 
-import ../couple/[ask, braid, clear, dance, figure, limits, settle, turn]
+import ../couple/[ask, braid, clear, dance, figure, limits, settle, social, turn]
 import ../couple/band {.all.}
 import ../couple/settle {.all.}
 import ../simulation/vector
@@ -74,7 +74,7 @@ const SCORE = Score(  #  Write dance out: turn, swap of hands, half turn, hand o
   ],
   resteds: @[
     Rested(
-      arm: Arm.LeadLeft, site: Site(at: (-0.10, -0.11, 1.15), is_chest: true),
+      arm: Arm.LeadLeft, site: initSite(degToRad(140.0), 1.15),
       time_from: 3.7, time_to: 4.5,
     ),
   ],
@@ -85,6 +85,32 @@ const SCORE = Score(  #  Write dance out: turn, swap of hands, half turn, hand o
     Lift(link: Side.Right, time: 2.3, height: 1.15),
     Lift(link: Side.Right, time: 2.7, height: 1.80),
     Lift(link: Side.Right, time: 5.4, height: 1.15),
+  ],
+)
+
+
+const BEHIND = 0.10  ## Ask hand taken behind back to stand this far behind spine, in metres.
+
+#  Turn lead away by right, left hand held low, and take both of lead's hands behind own back.
+let SCORE_BEHIND = Score(
+  rate: 60.0,
+  stature: [1.0, 1.0],
+  stations: stations([
+    (0.0, Station(apart: 0.75)),
+    (0.6, Station(apart: 0.75)),
+    (1.8, Station(apart: 0.65, turned: [-PI, 0.0])),
+    (4.0, Station(apart: 0.65, turned: [-PI, 0.0])),
+  ], 60.0),
+  helds: @[Held(link: Side.Left, hand: Side.Right, time_from: 0.0, time_to: 4.1)],
+  lifts: @[Lift(link: Side.Left, time: 0.0, height: 1.05)],
+  kepts: @[
+    Kept(arm: Arm.LeadLeft, firm: FIRM_CARRY, stops: @[
+      (1.3, carryTo((0.10, 0.0, -0.42))), (1.8, carryTo((-0.06, -0.26, -0.36))),
+      (4.0, carryTo((-0.06, -0.26, -0.36))),
+    ]),
+    Kept(arm: Arm.LeadRight, firm: FIRM_CARRY, stops: @[
+      (2.6, carryTo((0.0, -0.22, -0.44))), (3.4, carryTo((0.0, -0.22, -0.44))),
+    ]),
   ],
 )
 
@@ -391,3 +417,59 @@ suite "Internal: Dance":
       check reach > DEPTH_LEAST * figure.stature[Dancer.Lead] - LENGTH_MISS
       check reach < DEPTH_MOST * figure.stature[Dancer.Lead] + LENGTH_MISS
     check count == 48
+
+
+  test "arm that score takes behind back goes there round outside, held or free":
+    let dance = SCORE_BEHIND.play
+    checkpoint &"blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+    check dance.blocked.len == 0
+    check dance.strained.len == 0
+    for (time, arm, is_behind) in [
+      (0.5, Arm.LeadLeft, false), (0.5, Arm.LeadRight, false), (3.0, Arm.LeadLeft, true),
+      (3.0, Arm.LeadRight, true), (4.0, Arm.LeadRight, false),
+    ]:
+      let
+        i = int(time * dance.score.rate)
+        heading = dance.guides[i].turned[Dancer.Lead] + dance.poses[i][Dancer.Lead.waist]
+        wrist = dance.poses[i].point(arm.wrist)
+        ahead = -wrist.x * sin(heading) + wrist.y * cos(heading)
+      checkpoint &"{arm} at `{time}` s: `{ahead}` ahead of spine"
+      check (if is_behind: ahead < -BEHIND else: ahead > 0.0)
+
+
+  test "social dance read off video is played with nothing touching and every limit kept":
+    let dance = initScoreSocial().play.bettered
+    checkpoint &"blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+    check dance.blocked.len == 0
+    check dance.strained.len == 0
+    check dance.hasty.len == 0
+    check dance.gap > 0.0
+    for i in 0..<dance.poses.len:
+      var figure = dance.figure(i)
+      let (length, gap) = figure.measured(dance.guides[i].turned, dance.poses[i])
+      checkpoint &"moment `{i}`: length `{length}`, gap `{gap}`"
+      check length < LENGTH_MISS
+      check gap > 0.0
+
+    # Pass behind back is what picture shows and first reading missed: hold it by itself.
+    for time in [10.7, 10.9, 11.1]:
+      let
+        i = int((time - TIME_FROM) * dance.score.rate)
+        heading = dance.guides[i].turned[Dancer.Lead] + dance.poses[i][Dancer.Lead.waist]
+        wrist = dance.poses[i].point(Arm.LeadLeft.wrist)
+        ahead = -wrist.x * sin(heading) + wrist.y * cos(heading)
+      checkpoint &"left hand of lead at `{time}` s: `{ahead}` ahead of spine"
+      check ahead < -BEHIND
+
+
+  test "stretch played again leaves rest of dance as it was":
+    let once = SCORE_BEHIND.play
+    var spoiled = once
+    for i in 150..152: spoiled.poses[i][Arm.LeadLeft.wrist] += 0.5
+    for i in 150..152: spoiled.misses[i].amount = 100.0
+    let dance = spoiled.bettered
+    check dance.strained.len == 0
+    for i in 0..<once.poses.len:
+      if abs(i - 151) < 60: continue
+      checkpoint &"moment `{i}`"
+      check dance.poses[i] == once.poses[i]
