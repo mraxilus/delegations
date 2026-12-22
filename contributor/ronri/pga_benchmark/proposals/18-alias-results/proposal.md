@@ -149,3 +149,9 @@ loss.
 
 A fourth form calls the operator itself. The medians of the alias read ×0.92 to ×1.03 of that form
 on Node. So an alias costs about what its operator does.
+
+Its evaluation of 2026-12-22 moves no function of the bench, at rga4d and at cga5d. So the C of each
+measured operator is that of pin, and the 322 time ratios, ×0.94 to ×1.19, are the spread of the
+host. The bench calls operators and no alias. So a run by hand compared the C that Nim emits for
+`laws.nim`, which calls each alias, against that of pin. With the numbers of symbols removed, no
+line differs at rga4d or at cga5d.
