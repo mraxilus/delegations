@@ -124,9 +124,9 @@ option a. `rulingsIn` reads a ruling where `GUIDE.md` says. Rejected: a claim of
   chances fail the sign-off check. A later `a` reads as an article, so `D1 b, unless a is cheaper`
   rules `b`. Assumed: a harness may write a typed `/rule` in tags, as `test_hooks.nim` of audit
   models, though each transcript read on 2026-12-14 holds plain text.
-- Verified by `suites/test_claims_log.nim`, and by `test_hooks.nim` of audit. By hand on 2026-12-17,
-  `koch hook stop` at `eafaaacb0` wrote one row for `/rule 35D1 b` and committed the log alone. A
-  second stop and a reply wrote none.
+- Verified by `suites/test_claims_log.nim`, and by `curator/audit/tests/suites/test_hooks.nim`. By
+  hand on 2026-12-17, `koch hook stop` at `eafaaacb0` wrote one row for `/rule 35D1 b` and
+  committed the log alone. A second stop and a reply wrote none.
 
 **The branch of the checkout names the log, in the scope that its role may write.**
 `contributor/<domain>/<project>/<name>` and `curator/<project>/<name>` write `claims.txtpb` at the
@@ -317,7 +317,7 @@ names, and `start` reads those of the delegate alone. Its Markdown table gives e
 each band's share held, and `↑` or `↓` where the credible band leaves its mean (#1119). Rejected: a
 map that corrects each level stated, as it hides the bias. Cost: a delegate can raise each claim to
 its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
-`test_hooks.nim` of audit for the lines of `start`.
+`curator/audit/tests/suites/test_hooks.nim` for the lines of `start`.
 
 - The column `doubted` holds the claim of the one lowest figure of each call, by whole percent on
   its side. That call holds two judgements or more that held or missed, as D1 d of #1191 rules
@@ -416,8 +416,9 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
 - Cost: `stop` reads each log of the tree twice after such a reflection, once to fit and once for
   the gaps. Each read took 31 to 35 ms in a release build at `93b3ce496`, and the gaps 44 ms.
 - Verified by `suites/test_claims_map.nim`, `suites/test_claims_scores.nim`,
-  `suites/test_claims_log.nim`, and `test_findings_log.nim` and `test_hooks.nim` of audit. The
-  map suite fits 3,000 draws of each form of a known map, at seed 1515, and finds it within 0.15.
+  `suites/test_claims_log.nim`, `curator/audit/tests/suites/test_findings_log.nim` and
+  `curator/audit/tests/suites/test_hooks.nim`. The map suite fits 3,000 draws of each form of a
+  known map, at seed 1515, and finds it within 0.15.
 - By hand on 2026-12-18, a suite failed on each of five faults put on purpose into the code, one
   at a time. Two dropped a window, of the map and of the gaps. The others dropped the refused turn
   of a reply, the guard of the notice and the map of bullets. No suite runs `main` of koch, so its
