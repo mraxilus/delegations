@@ -65,7 +65,8 @@ For each change:
 
 Before you stop, or say that work is ready:
 
-1. The gate passes on the exact commit that you report.
+1. The gate passes on the exact commit that you report. You leave no edit that is not
+   committed, and no commit that the gate did not pass.
 2. Read the whole diff once against both files, as if another delegate wrote it, and fix what
    you find. Read each changed line against Article X and `STYLE.md`, Form, too, since no tool
    checks form beyond the formatter that `STYLE.md` names. No other reader sees the diff before

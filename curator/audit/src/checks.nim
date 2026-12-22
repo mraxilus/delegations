@@ -190,6 +190,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that line `**Subagent:**` of reflection gives tokens and cost.
   Reflection = "reflection"  ## Ask that report of critic takes reflection of its own.
   CheckPush = "push check"  ## Ask that commit pushed is one `koch check` passed.
+  WorkUnchecked = "unchecked work"
+    ## Ask that turn leaves no checkout it wrote with work `koch check` did not pass.
   ClaimsWaiting = "claims waiting"
     ## Ask that no row of log of claims waits outside tree while branch that can take it pushes.
 

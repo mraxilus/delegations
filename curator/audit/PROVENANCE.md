@@ -3759,7 +3759,32 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
   message stands on screen, so `stop` logs the finding, the reply to a refusal too. The next turn
   reads it through `prompt`, or `start` after a compaction, with each kind of the last 10 messages.
   `stop` refuses only for an act that the turn lacks: its closing block or line, a read, a picture
-  or a block. Rejected: a diff of each error, which showed the Architect each error twice.
+  or a block. A check of the work that it leaves is such an act too. Rejected: a diff of each
+  error, which showed the Architect each error twice.
+- **`stop` refuses a turn that leaves a checkout it wrote with work that `koch check` did not
+  pass, as the Architect ruled on #1540.** A turn writes a checkout through a write tool, or
+  through a git command that makes a commit, as `commit`, `merge` or `pull`. Such a command counts
+  where its call failed, since `commit && check` fails where the check fails. An edit not committed
+  is such work, since `koch check` marks a clean tree alone. A commit is such work where its tree
+  differs from the mark, and `main` holds no HEAD of it. `koch check` marks no detached HEAD, so the
+  root curator passes at any commit of `main`.
+- The mark is the one that `pre-push` reads (section Git hooks), so the hook runs no suite.
+- Cost: a turn that edits code runs `koch check` before it stops, 5 to 10 min (expected, from
+  untimed runs in a cloud container). A turn that writes nothing runs no git there. Each write
+  runs up to 3 commands of git, and each checkout read runs 4. Each command takes about 2 ms
+  (measured on 2026-12-20 in a cloud container, 150 runs).
+- Cost: a turn can stop in the middle of work, as for a subagent or a question. It is refused
+  where it leaves an edit not committed. It commits and checks, or replies without the act.
+- Cost: a write through the shell, as `>` or `sed -i`, goes unread, unless the turn commits there.
+  Git with no `-C` or `cd`, or in a subshell, reads as git in the root, since a call keeps no
+  directory. An untracked file that the turn did not write counts as its edit, as the mark
+  refuses it too.
+- Rejected: `nim r koch check` at each stop, which costs 5 to 10 min on each turn, though most
+  turns change no code. Rejected: each worktree of the clone, which refuses a turn while a
+  subagent of its delegate edits there.
+- Verified by `suites/test_hooks.nim`: an edit not committed, a commit not marked, a commit
+  marked and the tree of `main`. It also holds a failed call, a write outside each checkout, and a
+  commit through `git -C`. A reply passes, so a refused turn cannot loop.
 - `findings_log.nim` gives the form of the log and its costs, and `verdictStop` the split. Verified
   by their suites, and by hand through the built hook, 2026-12-11. A bare number passed, a reply to
   a refusal was logged, and `prompt` named the reply as the last message.
