@@ -5,7 +5,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[sequtils, strutils, unittest]
+import std/[math, random, sequtils, strutils, unittest]
 
 import ../../src/tsicrepu
 import ./speaker
@@ -103,17 +103,38 @@ suite "Internal: Leaves":
         check not (a.kind == KindLeaf.Pause and b.kind == KindLeaf.Pause)
 
 
-  test "Each unclear sound makes one missing syllable, with its chances":
+  test "Each unclear sound stands in syllable that is missing, with its chances":
     for speech in speechesRandom():
-      let missing = speech.toLeaves.filterIt(it.kind == KindLeaf.Missing)
-      check missing.len == speech.countIt(not it.is_clear)
-      for leaf in missing:
-        check leaf.chances == CHANCES
-        check leaf.letters.count(MARK_UNCLEAR) == 1
+      let leaves = speech.toLeaves
+      check leaves.mapIt(it.letters.count(MARK_UNCLEAR)).sum == speech.countIt(not it.is_clear)
+      for leaf in leaves:
+        check (leaf.kind == KindLeaf.Missing) == (MARK_UNCLEAR in leaf.letters)
+        if leaf.kind == KindLeaf.Missing: check leaf.chances == CHANCES
     let leaves = "mi,kl?ma".toHeards.toLeaves
     check leaves.mapIt(it.letters) == ["mi", "kl?", "ma", "."]
     check leaves.mapIt(it.kind) ==
         [KindLeaf.Syllable, KindLeaf.Missing, KindLeaf.Syllable, KindLeaf.Pause]
+
+
+  test "Unclear consonant opens syllable of next vowel, and unclear vowel makes its own":
+    let (consonant, vowel) = (unclear(as_nucleus = false), unclear(as_nucleus = true))
+    check [heard(Sound.A), consonant, heard(Sound.I)].toLeaves.toText == "a,?i."
+    check [heard(Sound.A), vowel, heard(Sound.I)].toLeaves.toText == "a,?,i."
+    check [heard(Sound.A), consonant, consonant, heard(Sound.I)].toLeaves.toText == "a,??i."
+
+
+  test "Weights become whole percents that keep their order":
+    var state = initRand(0)
+    for _ in 1..SAMPLES:
+      var weights: array[Reason, float]
+      for reason in Reason: weights[reason] = if state.rand(2) == 0: 0.0 else: state.rand(1.0)
+      if weights.sum == 0: continue
+      let chances = weights.toChances
+      check chances.sum == 100
+      for a in Reason:
+        check abs(chances[a].float - 100 * weights[a] / weights.sum) < 1
+        for b in Reason:
+          if weights[a] < weights[b]: check chances[a] <= chances[b]
 
 
   test "Chances that are not 100 in all are refused":

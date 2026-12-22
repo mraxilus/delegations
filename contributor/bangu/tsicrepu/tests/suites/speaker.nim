@@ -31,8 +31,9 @@ func heard*(sound: Sound, is_stressed = false): Heard =
   Heard(is_clear: true, sound: sound, is_stressed: is_stressed)
 
 
-func unclear*(): Heard = Heard(is_clear: false, chances: CHANCES)
+func unclear*(as_nucleus = true): Heard =
   ## Shorten constructor of sound nobody made out.
+  Heard(is_clear: false, as_nucleus: as_nucleus, chances: CHANCES)
 
 
 func timed*(heards: openArray[Heard]): seq[Heard] =
@@ -47,6 +48,7 @@ func toHeards*(text: string): seq[Heard] =
   ## Read text as its sounds, where vowels pair from left into diphthongs (3.5).
   ##   Comma and space end syllable, and make no sound.
   ##   Capital on nucleus stresses it, and capital on consonant says no more.
+  ##   Text does not tell whether unclear sound is vowel, so reader takes it as one.
   var at = 0
   while at < text.len:
     if text[at] in {',', ' '}:
@@ -72,7 +74,7 @@ iterator heardsEach*(): Heard =
   ## Yield each value that collector tells apart: each sound, stressed and not, and unclear one.
   for sound in Sound:
     for is_stressed in [false, true]: yield heard(sound, is_stressed)
-  yield unclear()
+  for as_nucleus in [false, true]: yield unclear(as_nucleus)
 
 
 iterator speechesRandom*(): seq[Heard] =
@@ -82,6 +84,7 @@ iterator speechesRandom*(): seq[Heard] =
     var speech: seq[Heard]
     for _ in 1..state.rand(LENGTH_MAX):
       speech.add(
-        if state.rand(1.0) < 0.1: unclear() else: heard(state.rand(Sound), state.rand(1.0) < 0.3)
+        if state.rand(1.0) < 0.1: unclear(state.rand(1) == 0)
+        else: heard(state.rand(Sound), state.rand(1.0) < 0.3)
       )
     yield speech.timed

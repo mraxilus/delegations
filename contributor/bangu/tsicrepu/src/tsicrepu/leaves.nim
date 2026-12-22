@@ -6,9 +6,10 @@
 ##   Leaf settles once next nucleus or pause comes, since consonants before it may close syllable.
 ##     Leaf that settled never changes, so live reader takes each as it comes.
 ##     Cost: each syllable waits for next one, or for pause.
-##   Unclear sound counts as nucleus, so it makes syllable that is missing.
-##     Clear consonants around it stay in its letters, by rules of any syllable.
-##     Cost: consonant nobody made out counts as one syllable too many.
+##   Unclear sound makes its syllable missing, and clear sounds around it stay in its letters.
+##     Listener often tells vowel from consonant where it cannot tell which one.
+##       So unclear vowel is nucleus, and unclear consonant stands beside one.
+##     Pair with unclear consonant opens next syllable, since nothing says that it may not.
 ##   Stressed syllable is capital whole, as 3.1 finds easiest to read.
 ##     Stress of unclear nucleus is lost, since nothing here holds it.
 
@@ -44,6 +45,7 @@ type  #  Define what is heard, and what is gathered from it.
       is_stressed*: bool  ## Tell whether speaker stressed it; only nucleus shows stress.
     of false:
       chances*: Chances  ## Give chance of each reason that sound is unclear.
+      as_nucleus*: bool  ## Take sound as vowel, which makes syllable, and as consonant else.
 
   KindLeaf* {.pure.} = enum  ## Define kinds of leaf.
     Syllable, Missing, Pause
@@ -68,21 +70,43 @@ func `==`*(a, b: Moment): bool {.borrow.}
 func `$`*(moment: Moment): string {.borrow.}
 
 
-func isNucleus(heard: Heard): bool = not heard.is_clear or heard.sound in SOUNDS_NUCLEUS
-  ## Tell whether sound makes syllable: vowel, diphthong, or sound nobody made out.
+func toChances*(weights: array[Reason, float]): Chances =
+  ## Convert weights to whole percents, 100 in all; weights should hold some above 0.
+  ##   Percents lost to rounding go to reasons that lost most of one.
+  let total = weights.sum
+  doAssert total > 0, "Some reason should have weight; got `" & $weights & "`."
+  var lost: array[Reason, float]
+  for reason in Reason:
+    let share = 100 * weights[reason] / total
+    result[reason] = int(share)
+    lost[reason] = share - float(int(share))
+  while result.sum < 100:
+    let most = Reason(lost.maxIndex)
+    inc result[most]
+    lost[most] = 0
 
 
-func countCoda(cluster: openArray[Sound]): int =
+func isNucleus(heard: Heard): bool =
+  ## Tell whether sound makes syllable: vowel or diphthong, made out or not.
+  if heard.is_clear: heard.sound in SOUNDS_NUCLEUS else: heard.as_nucleus
+
+
+func isApostrophe(heard: Heard): bool = heard.is_clear and heard.sound == Sound.Apostrophe
+  ## Tell whether sound is clear apostrophe.
+
+
+func countCoda(cluster: openArray[Heard]): int =
   ## Count sounds between two nuclei that close syllable before them (3.9).
   ##   Apostrophe is syllable break itself, so it opens next syllable.
   ##   Pair opens next syllable whole where it may open word, and is divided otherwise.
   ##   Triple is divided between first and second.
   ##   Longer cluster has no rule in 3.9, and stands in names alone.
   ##     Next syllable then takes longest tail whose every pair may open word.
-  func isInitial(a, b: Sound): bool = isPairInitial(($a)[0], ($b)[0])
+  func isInitial(a, b: Heard): bool =
+    not a.is_clear or not b.is_clear or isPairInitial(($a.sound)[0], ($b.sound)[0])
 
-  let at_apostrophe = cluster.find(Sound.Apostrophe)
-  if at_apostrophe >= 0: return at_apostrophe
+  for i, heard in cluster:
+    if heard.isApostrophe: return i
   case cluster.len
   of 0, 1: result = 0
   of 2: result = if isInitial(cluster[0], cluster[1]): 0 else: 1
@@ -102,11 +126,13 @@ func settle(collector: var Collector, count: int): Leaf =
     time_start: heards[0].time_start,
     time_finish: heards[^1].time_finish
   )
+  var weights: array[Reason, float]
   for heard in heards:
     if heard.is_clear: result.letters.add $heard.sound
     else:
       result.letters.add MARK_UNCLEAR
-      result.chances = heard.chances
+      for reason in Reason: weights[reason] += heard.chances[reason].float
+  if result.kind == KindLeaf.Missing: result.chances = weights.toChances
   if heards.anyIt(it.is_clear and it.is_stressed and it.sound in SOUNDS_NUCLEUS):
     result.letters = result.letters.toUpperAscii
 
@@ -148,8 +174,8 @@ func gather*(collector: var Collector, heard: Heard): seq[Leaf] =
       collector.heards[it].isNucleus
     )
     if nuclei.len > 0:
-      let cluster = collector.heards[nuclei[0]+1..^1].mapIt(it.sound)
-      result.add collector.settle(nuclei[0] + 1 + cluster.countCoda)
+      let coda = collector.heards[nuclei[0]+1..^1].countCoda
+      result.add collector.settle(nuclei[0] + 1 + coda)
   collector.heards.add heard
 
 
