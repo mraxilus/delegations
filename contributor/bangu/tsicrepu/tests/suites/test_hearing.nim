@@ -117,7 +117,8 @@ suite "Chapter 3":
 
 
   test "Section 3.6":
-    check "m i s! s i".heardsFrom == "misi"  # 3.6, rule 1
+    for symbols in ["m i s s i", "m i s? s i", "m i s s? i"]:
+      check symbols.heardsFrom == "misi"  # 3.6, rule 1
     for a in SOUNDS_CONSONANT:
       for b in SOUNDS_CONSONANT:
         let
@@ -158,6 +159,8 @@ suite "Chapter 3":
     let buffered = [heard(Sound.A), heard(Sound.M), heard(Sound.Y, true), heard(Sound.M),
         heard(Sound.A)].toRecording
     check buffered.frames.toHeards(buffered.wave).allIt(not it.is_stressed)  # 3.9: `y` never is.
+    let closed = [heard(Sound.A), heard(Sound.M), heard(Sound.A), heard(Sound.M, true)].toRecording
+    check closed.frames.toHeards(closed.wave).allIt(not it.is_stressed)  # 3.9: of vowel alone.
     for (decibels, stresses) in {0.6: 0, 1.6: 1}:
       var close = Recording()
       close.record(FRAMES_PAUSE, 0, state)
@@ -240,9 +243,9 @@ suite "Internal: Hearing":
       recording.frames[at] = Shares(silent: 0.1, foreign: [false: 0.0, true: 0.9])
 
     func hum(recording: var Recording, at: int) =
-      ## Add low pitch under whole recording, 6 dB under its voice.
+      ## Add low pitch under whole recording, as loud as its voice.
       for i, sample in recording.wave.samples.mpairs:
-        sample += float32(0.05 * sin(2 * PI * 50 * float(i) / RATE))
+        sample += float32(0.1 * sin(2 * PI * 50 * float(i) / RATE))
 
     func cut(recording: var Recording, at: int) =
       ## Cut audio around `at` to digital silence, 125 ms long.
@@ -258,6 +261,24 @@ suite "Internal: Hearing":
     }.toSeq & @[(Reason.Blend, chancesSpoiled(0.1, 0, hum))]:
       checkpoint($reason & ": " & $chances)
       check Reason(chances.maxIndex) == reason
+
+
+  test "Recording that opens inside sound may have lost part of it":
+    var lost: array[bool, int]
+    for is_cut in [false, true]:
+      var
+        recording = Recording()
+        state = initRand(0)
+      if not is_cut: recording.record(FRAMES_PAUSE, 0, state)
+      recording.record(FRAMES_SOUND, 0.1, state)
+      recording.frames[^FRAMES_SOUND].plain[Sound.A] = 0.6
+      recording.frames[^FRAMES_SOUND].silent = 0
+      if is_cut:  # Voice fills audio before first frame too.
+        for i in 0..<SAMPLES_AHEAD:
+          recording.wave.samples[i] = recording.wave.samples[i+SAMPLES_AHEAD]
+      recording.record(FRAMES_PAUSE, 0, state)
+      lost[is_cut] = int(recording.frames.toHeards(recording.wave)[0].chances[Reason.Cut])
+    check lost[false] == 0 and lost[true] > 0
 
 
   test "Recording with no sound gives none":
