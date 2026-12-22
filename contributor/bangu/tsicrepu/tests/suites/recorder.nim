@@ -1,0 +1,69 @@
+## Make recording of speech, with chances that recogniser without fault would give for it.
+##   Each sound lasts as long as any other, so stress stands in loudness alone.
+##   Real speech and real model run in `drive`; here each rule meets speech made for it.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[math, random]
+
+import ../../src/tsicrepu
+
+
+const  #  Fix times and levels of recording.
+  FRAMES_SOUND* = 6  ## Count frames of 20 ms that each sound lasts.
+  FRAMES_PAUSE* = 12  ## Count frames of 20 ms that each pause lasts, silence at both ends too.
+  SAMPLES_FRAME* = STEPS_FRAME * STEP  ## Count samples of one frame.
+  HEIGHT = 0.1  ## Fix height of voice, where highest wave is 1.
+  HEIGHT_STRESSED = 0.2  ## Fix height of stressed voice, i.e. 6 dB more.
+  HEIGHT_NOISE = 0.0001  ## Fix height of noise under voice.
+  PITCH = 1_000.0  ## Fix pitch of voice in Hz.
+
+type
+  Recording* = object  ## Define wave, and chances that recogniser gives for it.
+    wave*: Wave
+    frames*: seq[Shares]
+
+
+func parts(sound: Sound): seq[tuple[sound: Sound, is_glide: bool]] =
+  ## Split sound into its letters, one of which glides in diphthong (3.4).
+  let letters = $sound
+  for i, letter in letters:
+    for single in SOUNDS_VOWEL + SOUNDS_CONSONANT + {Sound.Apostrophe, Sound.Pause}:
+      if $single == $letter:
+        let is_opening = letters[0] in {'i', 'u'}
+        result.add (single, letters.len == 2 and (i == 0) == is_opening)
+
+
+proc record*(recording: var Recording, count: int, height: float, state: var Rand) =
+  ## Add frames of voice at one height over noise, and leave their chances silent.
+  for _ in 1..count:
+    recording.frames.add Shares(silent: 1)
+    for _ in 1..SAMPLES_FRAME:
+      let i = recording.wave.samples.len
+      recording.wave.samples.add float32(
+        height * sin(2 * PI * PITCH * i.float / RATE) + HEIGHT_NOISE * state.gauss()
+      )
+
+
+proc record*(recording: var Recording, heard: Heard, state: var Rand) =
+  ## Add one clear sound, whose chances stand in its first frames, or silence for pause.
+  if heard.sound == Sound.Pause:
+    recording.record(FRAMES_PAUSE, 0, state)
+    return
+  let first = recording.frames.len
+  recording.record(FRAMES_SOUND, if heard.is_stressed: HEIGHT_STRESSED else: HEIGHT, state)
+  for i, (sound, is_glide) in heard.sound.parts:
+    var shares = Shares(silent: 0.05)
+    if is_glide: shares.glide[sound] = 0.95 else: shares.plain[sound] = 0.95
+    recording.frames[first+2*i] = shares
+
+
+proc toRecording*(heards: openArray[Heard]): Recording =
+  ## Record speech of clear sounds between two silences.
+  var state = initRand(0)
+  result.record(FRAMES_PAUSE, 0, state)
+  for heard in heards: result.record(heard, state)
+  result.record(FRAMES_PAUSE, 0, state)
