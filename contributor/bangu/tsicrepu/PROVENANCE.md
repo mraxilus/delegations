@@ -27,12 +27,16 @@ each coding reads back, and a tone keeps its pitch and height from six rates.
 **`ffmpeg` turns each other format into WAV first.** The Architect ruled so (#919D3). Only the
 driver calls it, so the library has no decoder and depends on none. Rejected: a decoder for each
 format in Nim, which is much code that says nothing about lojban. The cost is a package that the
-machine must have, and samples of 16 bits, so a finer sample loses its last bits.
+machine must have, and 63 MB that each run of the suites on GitHub fetches.
 
-- The driver lets `ffmpeg` open files alone. A playlist can name an address, and `ffmpeg` would else
-  read it from the network.
-- Verified by hand on 2026-12-22: one recording as WAV, Ogg, MP3 and FLAC gave the same syllables. A
-  playlist, a text file and a missing file each end with exit code 1. No suite runs the driver.
+- **A list of formats says what `ffmpeg` may read, and each one holds its audio in one file.** A
+  playlist or a manifest names other files, and `ffmpeg` follows each address in it. Its own list of
+  protocols did not stop that, for a DASH manifest named `talk.ogg`. The cost is that a rare format
+  outside the list is refused.
+- A WAV file of another coding, such as mu-law, goes through `ffmpeg` too. It writes samples of 32
+  bits in floating point, which keep each bit of a sample of 24.
+- Verified by `suites/test_build.nim`, on 9 formats, 3 codings, and manifests under 3 names. One
+  recording as WAV, Ogg, MP3 and FLAC also gave the same syllables by hand, on 2026-12-22.
 
 **A rate outside 8 to 192 kHz is refused, and so is a sample that is no number.** A header can name
 any rate, and a rate of 1 Hz would make 16,000 samples of each one. A sample above 100 times the
@@ -88,9 +92,10 @@ rule with its section. The commonest error of the model was a glide after `o`, a
 "go": 16 of about 71. CLL 3.10 says that no such glide belongs there, and 3.4 has no such diphthong.
 So dropping it loses nothing.
 
-`suites/test_hearing.nim` holds the rules, one section of CLL after the other. Of 19 changes made to
-the rules and the bounds on purpose, on 2026-12-22, the suites caught 18. They do not hold how near
-lost audio must be, which is 60 ms. Nor do they hold the bound 0.7 itself, since they read it.
+`suites/test_hearing.nim` holds the rules, one section of CLL after the other. Of 29 changes made on
+purpose to the rules, the bounds and the curve of stress, on 2026-12-22, the suites caught 28. They
+do not hold how near lost audio must be, which is 60 ms. Nor do they hold the bound 0.7 itself,
+since they read it.
 
 **A glide between a consonant and a vowel is unclear.** It can be a soft consonant, which CLL 3.2
 calls not acceptable, or a diphthong, which CLL 3.4 allows there in names alone. The two sound
@@ -114,28 +119,30 @@ gave one that is false.
 loudness, and the model gives none. So the chance comes from how far a vowel stands above the louder
 one of its two neighbours, in dB.
 
-The curve is a logistic fit to 125 vowels of long words, of which 63 are stressed. The fit gave log
-odds of 0.52, plus 0.51 for each dB, with 90% ranges of 0.07 to 1.10 and 0.40 to 0.73. The code
-takes 0.50 and 0.51. The table shows those vowels:
+The curve is a logistic fit to 125 vowels of long words, of which 63 are stressed. Unclear vowels
+count among them. The fit gives log odds of 0.50, plus 0.51 for each dB. Their 90% ranges are 0.07
+to 1.11, and 0.39 to 0.74. The table shows those vowels:
 
 | Vowel stands above louder neighbour by | Stressed | Curve says |
 | --- | ---: | ---: |
 | less than -4 dB | 2 of 39 | 8% |
 | -4 to -1 dB | 8 of 21 | 34% |
-| -1 to 1 dB | 14 of 22 | 61% |
-| 1 to 4 dB | 17 of 19 | 85% |
-| more than 4 dB | 22 of 24 | 96% |
+| -1 to 1 dB | 12 of 20 | 60% |
+| 1 to 4 dB | 18 of 20 | 85% |
+| more than 4 dB | 23 of 25 | 96% |
 
 - **The curve knows one speaker.** Of the 125 vowels, 112 are from the poem and the prayer, which
   one person speaks. The 13 vowels of the other speaker do not follow it, and they are too few to
   tell.
-- A vowel is a capital where the chance reaches 70. On the real output, 40 of 62 stressed vowels of
-  long words took their capital, and 5 of 53 others took one. So a third of the long words lose
-  their stress, and the parser then finds wrong words.
+- A vowel is a capital where the chance reaches 70. Of the 63 stressed vowels, 42 reach it, and so
+  do 5 of the 62 others. So a third of the long words lose their stress, and the parser then finds
+  wrong words.
 - Of 169 vowels of short words, 44 took a capital. CLL lets a speaker stress such a word, but not
   right before a long one. Nobody counted those apart.
-- A vowel alone between two pauses has no chance, since nothing stands beside it. A clear `y` has
-  the chance 0, because CLL 3.9 never stresses it.
+- A vowel alone between two pauses has no chance, since nothing stands beside it.
+- A syllable with `y` has the chance 0, `iy` and `uy` among them, since CLL 3.9 asks for weak stress
+  there. It is no neighbour of another vowel either. An unclear vowel that is most likely `y` has no
+  chance, since it can also be another one.
 
 Rejected, each on the same vowels:
 
@@ -227,7 +234,7 @@ The parser needs each one. It reads `mi,KLA,ma,le,ZAR,ci.` as `mi klama le zarci
 without capitals as one borrowed word. So an error of stress costs whole words. Verified by
 `suites/test_parser.nim`.
 
-**An unclear vowel has a chance of stress too, since its loudness is known.** Its `?` can be no
+**An unclear vowel has a chance of stress too, since its loudness is known.** Its `?` cannot be a
 capital, so the text alone loses the stress. A syllable whose consonant alone is unclear keeps its
 capital. A syllable with no vowel holds no chance.
 

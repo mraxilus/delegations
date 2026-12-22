@@ -12,8 +12,8 @@ parser and the arborist `ricku'i` fill the gaps.
 
 ## What works now
 
-It hears one recorded file, in WAV or in any format that `ffmpeg` reads. A speaker says `mi na
-jimpe`, "I do not understand":
+It hears one recorded file, in WAV or in another common format, such as MP3, Ogg, FLAC or M4A. A
+speaker says `mi na jimpe`, "I do not understand":
 
 ```text
 $ nim r tools/build.nim listen jimpe.ogg
@@ -44,7 +44,7 @@ that text. A comma parts two syllables, and a period is a pause.
 A published model, ZIPA, gives the chance of each phonetic symbol. The code here turns those chances
 into sounds of lojban by the rules of CLL, and finds the pauses and the stress. On 17 recordings of
 two speakers, 98.2% of the sounds that it wrote were right. It marked 11.6% of the sounds that were
-said. Stress is its weak part: it found 40 of 62 stressed syllables of long words. `PROVENANCE.md`
+said. Stress is its weak part: it found 42 of 63 stressed syllables of long words. `PROVENANCE.md`
 gives each figure.
 
 ## Authority
@@ -63,8 +63,9 @@ nim r tools/build.nim listen <file>               # from this folder: hear one r
 
 The verb `listen` needs the model and ONNX Runtime for Linux on x86-64. The store of the repository
 does not serve them yet (#1581). Until it does, `TSICREPU_ASSETS` names a folder that holds the
-three files that `tools/build.nim` lists. A recording that is no WAV file also needs `ffmpeg`. No
-suite needs any of these.
+three files that `tools/build.nim` lists. A recording in another format also needs `ffmpeg`.
+Where the machine lacks it, `suites/test_build.nim` skips the tests that turn one format into
+another.
 
 The build needs the compiler that `tsicrepu.nimble` pins, and the Nim package `ricysoho` at the
 commit that `atlas.lock` pins. `nim r koch fetch-deps contributor/bangu/tsicrepu` restores it, and
