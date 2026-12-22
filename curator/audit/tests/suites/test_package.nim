@@ -6,7 +6,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[os, osproc, sequtils, strutils, tempfiles, unittest]
+import std/[algorithm, os, osproc, sequtils, strutils, tempfiles, unittest]
 import ../../src/[layout, tree]
 
 
@@ -14,6 +14,7 @@ const  #  Hold paths of package, and projects that need package of other reposit
   ROOT = currentSourcePath().parentDir.parentDir.parentDir.parentDir.parentDir
     ## Name checkout suite reads, which holds package file.
   PACKAGES = ROOT / "build/packages"  ## Name folder that hook writes and importers search.
+  FLOOR_MODULES = 150  ## Count modules that hook writes at least, over all projects.
   NAMES_NEEDING = ["pga_benchmark", "pga_visualiser"]
     ## List projects whose umbrella imports `pga`, which `replications` on GitLab holds.
   HOOK = """
@@ -46,19 +47,31 @@ proc checked(source, folder: string): tuple[output: string, exitCode: int] =
 suite "Package of repository":
   let folder = createTempDir("package_", "")
   writeFile(folder / "hook.nims", HOOK % [ROOT / "delegations.nimble"])
-  removeDir(PACKAGES)
+
+  # Leave module of project that is gone, which earlier install wrote.
+  createDir(PACKAGES)
+  writeFile(PACKAGES / "gone.nim", "import ../../curator/gone/src/gone as source\n")
   let
     (output, code) = run(["e", "--hints:off", folder / "hook.nims"])
     names = ROOT.readTree.directoriesProject.mapIt(it.lastPathPart)
     held = names.filterIt(fileExists(PACKAGES / it & ".nim"))
 
 
-  test "hook writes module for each project that holds one, and for each module below it":
+  test "hook writes module for each project, for each module below it, and leaves no other":
+    # Each project gives module of its name, then each module below folder of that name.
     checkpoint output
     check code == 0
-    check names.filterIt(it notin held) == @["portable_charter"]  # charter holds no module
-    for path in ["knoller/pins.nim", "ricysoho.nim", "assayer/command.nim"]:
-      check fileExists(PACKAGES / path)
+    check names.filterIt(it notin held) == @["portable_charter"]  # none of its modules has its name
+    var expected: seq[string]
+    for directory in ROOT.readTree.directoriesProject:
+      let (source, name) = (ROOT / directory / "src", directory.lastPathPart)
+      if name notin held: continue
+      expected.add name & ".nim"
+      for path in walkDirRec(source / name, relative = true):
+        if path.endsWith(".nim"): expected.add name / path
+    let written = toSeq(walkDirRec(PACKAGES, relative = true))
+    check written.sorted == expected.sorted
+    check written.len >= FLOOR_MODULES and written.anyIt(it.count(DirSep) >= 2)  # nested among them
 
 
   test "one program imports each project, and only `pga` is missing from two":
