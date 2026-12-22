@@ -562,7 +562,7 @@ suite "Internal: Dance":
         check speed < WHIRL_LEAST or is_listed
 
 
-  test "dancers of social dance face as they are seen to, and turn short way to next view":
+  test "dancers of social dance turn as they are seen to turn":
     let score = initScoreSocial()
     for who in Dancer:
       var turned_last, view_last: float
@@ -574,7 +574,7 @@ suite "Internal: Dance":
         checkpoint &"`{who}` at `{time}` faces `{radToDeg(wrapped(facing)):.0f}`, seen `{view}`"
         check abs(wrapped(facing - seen)) < FACING_MOST
 
-        # Hold whole turns too: score that turns once too often faces same way in the end.
+        # Hold whole turns too: score that turns once too often faces same way at its end.
         if k > 0:
           checkpoint &"`{who}` turns `{radToDeg(facing - turned_last):.0f}` until `{time}`"
           check abs(facing - turned_last - wrapped(seen - view_last)) < 2.0 * FACING_MOST
