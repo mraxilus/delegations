@@ -62,74 +62,58 @@ const  #  TODO: Document.
 
 **Subagent:** reviewer of the diff, fresh context.
 
-- Judgement: the race leads the findings (70%). Resolution criterion: it is the first finding.
-- Work: tokens summed over its requests: 100,000, 160,000 and 300,000, as the 10th, 50th and
-  90th percentiles. Resolution criterion: the sum of the usage of its requests.
+| # | % | Form | Judgement | Resolution criterion |
+| --- | --- | --- | --- | --- |
+| 1 | 70% | some | the race leads the findings | It is the first finding. |
+
+| # | Estimate @ 90% | 5th | 50th | 95th | Resolution criterion |
+| --- | --- | ---: | ---: | ---: | --- |
+| 2 | it uses 100k to 300k tokens | 100k | 160k | 300k | The sum of its requests. |
 """
-    ## Hold block of reviewer: one claim with label, and one number.
+    ## Hold block of reviewer: one judgement, and one number.
   PREDICTION_CRITIC = """## Prediction
 
 **Subagent:** critic of the report, fresh context.
 
-- it fails one claim of the report (65%). Resolution criterion: the report of the critic.
+| # | % | Form | Judgement | Resolution criterion |
+| --- | --- | --- | --- | --- |
+| 1 | 65% | some | it fails one claim of the report | The report of the critic. |
 """
-    ## Hold optional block of critic, with no label.
+    ## Hold optional block of critic.
   REFLECTION = """## Reflection
 
 **Subagent:** reviewer of the diff, 170,000 tokens and $1.10 at list price, 57 calls, 15 min.
 **Critic:** 50,000 tokens and $0.35 at list price, 20 calls, 6 min.
 
-| State | Confidence | Predicted | Result |
+| # | State | % | Judgement | Result |
+| --- | --- | --- | --- | --- |
+| 1 | ✅ | 70% | the race leads the findings | it leads, as "high" \| first |
+
+| # | State | Estimate @ 90% | Result |
 | --- | --- | --- | --- |
-| ✅ | 70% | the race leads the findings | it leads, as "high" \| first |
-| 🚫 | 80% | tokens summed over its requests: 100,000, 160,000 and 300,000 | 320,000, above |
-| 🚫 | 60% | No prediction | the resolver took none |
-| 🚫 | 60% | a claim of no block | none |
-| ⬜ | 65% | it fails one claim of the report | waits on the resolver |
+| 2 | 🚫 | it uses 100k to 300k tokens | 320,000 ↑ |
+
+| # | State | % | Judgement | Result |
+| --- | --- | --- | --- | --- |
+| – | 🚫 | 60% | No prediction | the resolver took none |
+| 3 | 🚫 | 60% | a claim of no block | none |
+| 1 | ⬜ | 65% | it fails one claim of the report | waits on the resolver |
 """
     ## Hold reflection whose rows are claim of reviewer, number, and missed prediction.
     ##   Its other rows are cell quoting no claim, and claim of critic.
-  ROW_RACE = "| ✅ | 70% | the race leads the findings | it leads, as \"high\" \\| first |"
+  ROW_RACE = "| 1 | ✅ | 70% | the race leads the findings | it leads, as \"high\" \\| first |"
     ## Hold row of `REFLECTION` that marks claim of race as hit.
-  ROW_RACE_MISSED = "| 🚫 | 70% | the race leads the findings | it leads second |"
+  ROW_RACE_MISSED = "| 1 | 🚫 | 70% | the race leads the findings | it leads second |"
     ## Hold that row written again in reply to refusal, as miss.
   REFLECTION_RACE = """## Reflection
 
 **Subagent:** reviewer of the diff, 90,000 tokens and $0.60 at list price, 30 calls, 8 min.
 
-| State | Confidence | Predicted | Result |
-| --- | --- | --- | --- |
-| ✅ | 70% | the race leads the findings | it leads |
+| # | State | % | Judgement | Result |
+| --- | --- | --- | --- | --- |
+| 1 | ✅ | 70% | the race leads the findings | it leads |
 """
     ## Hold reflection on reviewer whose one row quotes claim that several blocks hold.
-  PREDICTION_BULLETS = """## Prediction
-
-**Subagent:** reviewer of the diff, fresh context.
-
-- Judgement: The diff weakens no test. (85%). Resolution criterion: no assertion goes.
-- Work: tokens summed over its requests: 100,000, 160,000 and 300,000, as the 5th, 50th and
-  95th percentiles. Resolution criterion: the sum of the usage of its requests.
-- Cost: cost at list price: $0.40, $0.90 and $2.00, as the 5th, 50th and 95th percentiles.
-  Resolution criterion: the cost on the line `**Subagent:**` of the reflection.
-- Time: time to its report, in minutes: 5, 12 and 30, as the 5th, 50th and 95th percentiles.
-  Resolution criterion: the minutes on the line `**Subagent:**` of the reflection.
-- Count: findings that the report ranks: 3, 6 and 11, as the 5th, 50th and 95th percentiles.
-  Resolution criterion: the count of the findings that the report ranks.
-"""
-    ## Hold block of reviewer in bullets, as GUIDE.md wrote it before tables: claim of each unit.
-  REFLECTION_BULLETS = """## Reflection
-
-**Subagent:** reviewer of the diff, 170,000 tokens and $1.10 at list price, 57 calls, 15 min.
-
-| State | Confidence | Predicted | Result |
-| --- | --- | --- | --- |
-| ✅ | 85% | The diff weakens no test. | Each assertion stands. |
-| ✅ | 90% | tokens summed over its requests: 100,000, 160,000 and 300,000 | 170,000, inside |
-| ✅ | 90% | cost at list price: $0.40, $0.90 and $2.00 | $1.10, inside |
-| ✅ | 90% | time to its report, in minutes: 5, 12 and 30 | 15 min, inside |
-| 🚫 | 90% | Count: findings that the report ranks: 3, 6 and 11 | 12, above the 95th |
-"""
-    ## Hold reflection on `PREDICTION_BULLETS`.
   PREDICTION_TABLE = """## Prediction
 
 **Subagent:** reviewer of the diff, fresh context.
@@ -149,7 +133,7 @@ const  #  TODO: Document.
 | 4 | The reviewer takes ~12 min. | 5 min | 12 min | 30 min | The line `**Subagent:**`. |
 | 5 | The report ranks ~6 findings. | 3 | 6 | 11 | The count of findings. |
 """
-    ## Hold block of `PREDICTION_BULLETS` in tables of comment 7200557915 on #1028.
+    ## Hold block in tables of comment 7200557915 on #1028: judgement, and number of each unit.
     ##   Each criterion stands in row of its claim, as #1466 rules.
   REFLECTION_TABLE = """## Reflection
 
@@ -170,8 +154,11 @@ const  #  TODO: Document.
 | 4 | ✅ | The reviewer takes ~12 min. | 15 min, inside |
 | 5 | 🚫 | The report ranks ~6 findings. | 12, above the 95th |
 """
-    ## Hold reflection on `PREDICTION_TABLE`, each result as `REFLECTION_BULLETS` gives it.
+    ## Hold reflection on `PREDICTION_TABLE`.
   JUDGEMENT_TABLE = "The diff weakens no test."  ## Hold judgement both of these tables state.
+  ESTIMATES_TABLE = ["The reviewer uses ~160k tokens.", "The reviewer costs ~$0.90.",
+    "The reviewer takes ~12 min.", "The report ranks ~6 findings."]
+    ## List estimates of `PREDICTION_TABLE`, in order, from number 2: tokens, cost, time, count.
   PARALLEL_MAX = 7  ## Bound calls that one turn starts at once, as turn of case started.
 
 
@@ -386,17 +373,14 @@ func fieldsMessage(schema, message: string; label = ""): seq[string] =
       if words.len > at: result.add words[at]
 
 
-func positionClaim(text, claim: string): int =
-  ## Read number of first claim of block text whose forms hold claim, as key of its row names it.
-  ##   Read 0 where none does.
-  for forecast in text.forecasts:
-    if claim in forecast.forms: return forecast.position
-
-
-func isNumber(text, claim: string): bool =
-  ## Decide whether first claim of block text whose forms hold claim is number, as log reads it.
-  for forecast in text.forecasts:
-    if claim in forecast.forms: return forecast.is_number
+proc outcomeLogged(k: int, cell: string): Option[float] =
+  ## Read outcome that log gives estimate `k` of `ESTIMATES_TABLE`, whose result is cell.
+  let claims = transcriptOne(PREDICTION_TABLE, "reviewer", "## Reflection\n\n**Subagent:** " &
+    "reviewer of the diff, 170,000 tokens and $1.10 at list price.\n\n| # | State | Estimate @ " &
+    "90% | Result |\n| --- | --- | --- | --- |\n| " & $(k + 2) & " | ✅ | " & ESTIMATES_TABLE[k] &
+    " | " & cell & " |\n").claimsRead
+  doAssert claims.len == 1 and claims[0].position == k + 2, cell
+  claims[0].number.get.outcome
 
 
 
@@ -409,27 +393,11 @@ suite "Log of claims":
     check "none here".numbersIn.len == 0
 
 
-  test "claim has position of its bullet, with or without label, and number ends at percentiles":
-    let number = "tokens summed over its requests: 100,000, 160,000 and 300,000"
-    check PREDICTION_REVIEWER.positionClaim("Judgement: the race leads the findings") == 1
-    check PREDICTION_REVIEWER.positionClaim("the race leads the findings") == 1
-    check PREDICTION_REVIEWER.positionClaim(number) == 2
-    check PREDICTION_REVIEWER.positionClaim("the race leads") == 0
-    check PREDICTION_REVIEWER.isNumber("Work: " & number)
-    check PREDICTION_REVIEWER.isNumber(number)
-    check not PREDICTION_REVIEWER.isNumber("the race leads the findings")
-    check not PREDICTION_REVIEWER.isNumber("tokens summed over its requests")
-    let ninety = PREDICTION_REVIEWER.replace("as the 10th, 50th and\n  90th",
-      "as the 5th, 50th and\n  95th")
-    check ninety != PREDICTION_REVIEWER
-    check ninety.isNumber(number)  # 90% coverage, as GUIDE.md writes it (7191274618)
-
-
   test "each row quoting claim of block call took is claim, with its call, marks and figures":
     let claims = transcript().claimsRead
     check claims.mapIt(it.text) == @[
       "the race leads the findings",
-      "tokens summed over its requests: 100,000, 160,000 and 300,000",
+      "it uses 100k to 300k tokens",
       "it fails one claim of the report",
     ]
     let first = claims[0]
@@ -449,16 +417,16 @@ suite "Log of claims":
     check first.number.isNone
 
 
-  test "number takes its percentiles from its text, and its outcome from its result":
+  test "number takes its percentiles from its cells, and its outcome from its result":
     let number = transcript().claimsRead[1]
     check number.state == State.Miss
-    check number.confidence == 0.8
+    check number.confidence == 0.9  # each estimate states it
     check number.key == UUID_DELEGATE & "/toolu_reviewer/2/STATE_MISS"
     check number.number.isSome
     let percentiles = number.number.get
     check (percentiles.low, percentiles.median, percentiles.high) == (1e5, 1.6e5, 3e5)
     check percentiles.outcome == some(320_000.0)
-    let silent = transcript(REFLECTION.replace("320,000, above", "above")).claimsRead[1]
+    let silent = transcript(REFLECTION.replace("320,000 ↑", "above")).claimsRead[1]
     check silent.number.get.outcome.isNone
 
 
@@ -528,8 +496,9 @@ suite "Log of claims":
   test "critic that line `**Subagent:**` names reads that line, as replay of critic does":
     let
       reflection = "## Reflection\n\n**Subagent:** critic of replay C2, 12,709,459 tokens and " &
-        "$5.57 at list price, 40 calls, 31 min.\n\n| State | Confidence | Predicted | Result " &
-        "|\n| --- | --- | --- | --- |\n| ✅ | 65% | it fails one claim of the report | it does |\n"
+        "$5.57 at list price, 40 calls, 31 min.\n\n| # | State | % | Judgement | Result |\n" &
+        "| --- | --- | --- | --- | --- |\n| 1 | ✅ | 65% | it fails one claim of the report | it " &
+        "does |\n"
       text = lineUser("Check the report.", "human") &
         linesPredicted(PREDICTION_CRITIC, "critic", "max") & lineSaid(reflection, UUID_ENTRY)
       claims = text.claimsRead
@@ -622,7 +591,7 @@ suite "Log of claims":
       claims = transcriptOne(PREDICTION_TABLES, "builder", whole).claimsRead
     check posted.mapIt(it.key.split('/')[2]) == @["1", "3", "6", "7", "8"]
     check claims.len == 8
-    check claims.mapIt(it.text) == PREDICTION_TABLES.forecasts.mapIt(it.forms[0])
+    check claims.mapIt(it.text) == PREDICTION_TABLES.forecasts.mapIt(it.text)
     check claims.mapIt(it.confidence) == @[0.8, 0.8, 0.75, 0.75, 0.55, 0.9, 0.9, 0.9]
     check claims.allIt(it.state == State.Hit and it.kind == "builder")
     check claims.allIt((it.tokens, it.cost) == (39_100_000, 14.4))
@@ -640,79 +609,42 @@ suite "Log of claims":
     check claims[7].result == "47 min, inside"
 
 
-  test "claim of bullets and its claim of tables give equal rows, but text of number (#1028)":
+  test "judgement takes its form, and each number percentiles and unit of its cells (#1028)":
     # Domain: judgement, and number of each unit, each scale of cells, and hit and miss.
-    let
-      bullets = transcriptOne(PREDICTION_BULLETS, "reviewer", REFLECTION_BULLETS).claimsRead
-      table = transcriptOne(PREDICTION_TABLE, "reviewer", REFLECTION_TABLE).claimsRead
-    check bullets.len == 5 and table.len == 5
-    check bullets.mapIt(it.number.map(proc (n: Number): UnitNumber = n.unit)) == @[
+    let table = transcriptOne(PREDICTION_TABLE, "reviewer", REFLECTION_TABLE).claimsRead
+    check table.mapIt(it.form) == @[FormClaim.None] & FormClaim.Unspecified.repeat(4)
+    check table.mapIt(it.number.map(proc (n: Number): UnitNumber = n.unit)) == @[
       none(UnitNumber), some(UnitNumber.Tokens), some(UnitNumber.Cost), some(UnitNumber.Time),
       some(UnitNumber.Count)]
-    check bullets[0].text == table[0].text  # judgement quotes one text in either form
-    check table.mapIt(it.form) == @[FormClaim.None] & FormClaim.Unspecified.repeat(4)
-    check bullets.allIt(it.form == FormClaim.Unspecified)  # bullet names no form (#1515)
-    for k in 0 ..< bullets.len:
-      var (a, b) = (bullets[k], table[k])
-      check a.number.isSome == (k > 0)
-      (a.text, b.text, b.form) = ("", "", FormClaim.Unspecified)
-      check a == b
-    check bullets[4].number.get == Number(low: 3, median: 6, high: 11, outcome: some(12.0),
+    check table[1].number.get == Number(low: 1e5, median: 1.6e5, high: 3e5,
+      outcome: some(170_000.0), unit: UnitNumber.Tokens)
+    check table[4].number.get == Number(low: 3, median: 6, high: 11, outcome: some(12.0),
       unit: UnitNumber.Count)
 
 
-  test "result of number of bullets reads its scale and its mark, in unit its text names (#1028)":
-    # Case as found: bullet of tokens took `170k, inside` as 170, and bullet of time took
-    #     `1.5h, inside` as 1.5 minutes.
-    #   Each took first number of cell.
-    #   Domain: each unit of bullet against each form of value, bare, scaled and marked.
-    #     Each stands in table with column `Predicted` and with `#`.
-    #   Mark of other unit, or no value, gives no outcome.
+  test "result of estimate reads its scale and its mark, in unit of its cells (#1028)":
+    # Domain: each unit against each form of value, bare, scaled and marked.
+    #   Mark of other unit, bare cost or time, or no value, gives no outcome.
     const results = [
-      ("tokens summed over its requests: 100,000, 160,000 and 300,000", @[
-        ("170,000, inside", some(170_000.0)), ("170000", some(170_000.0)),
+      @[("170,000, inside", some(170_000.0)), ("170000", some(170_000.0)),
         ("170k, inside", some(170_000.0)), ("0.17M, inside", some(170_000.0)),
-        ("$170k", none(float)), ("170m, inside", none(float)), ("inside", none(float))]),
-      ("cost at list price: $0.40, $0.90 and $2.00", @[("$1.10, inside", some(1.1)),
-        ("1.10, inside", some(1.1)), ("$1.1k", some(1100.0)), ("1.10m", none(float)),
-        ("about $1", none(float))]),
-      ("time to its report, in minutes: 5, 12 and 30", @[("15 min, inside", some(15.0)),
-        ("15, inside", some(15.0)), ("1.5 h, inside", some(90.0)), ("0.25 h", some(15.0)),
-        ("$15", none(float)), ("15m, inside", none(float)), ("1.5h", none(float))]),
-      ("Count: findings that the report ranks: 3, 6 and 11", @[
-        ("12, above the 95th", some(12.0)), ("1.2k", some(1200.0)), ("$12", none(float)),
-        ("12m", none(float))]),
+        ("$170k", none(float)), ("170m, inside", none(float)), ("inside", none(float))],
+      @[("$1.10, inside", some(1.1)), ("1.10, inside", none(float)), ("$1.1k", some(1100.0)),
+        ("1.10m", none(float)), ("about $1", none(float))],
+      @[("15 min, inside", some(15.0)), ("15, inside", none(float)), ("1.5 h, inside", some(90.0)),
+        ("0.25 h", some(15.0)), ("$15", none(float)), ("15m, inside", none(float)),
+        ("1.5h", none(float))],
+      @[("12, above the 95th", some(12.0)), ("1.2k", some(1200.0)), ("$12", none(float)),
+        ("12m", none(float))],
     ]
-    for k, (claim, cells) in results:
-      for (cell, outcome) in cells:
-        for table in ["| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n" &
-            "| ✅ | 90% | ", "| # | State | Estimate @ 90% | Result |\n| --- | --- | --- | --- |\n" &
-            "| " & $(k + 2) & " | ✅ | "]:
-          let
-            reflection = "## Reflection\n\n**Subagent:** reviewer of the diff, 170,000 tokens " &
-              "and $1.10 at list price.\n\n" & table & claim & " | " & cell & " |\n"
-            claims = transcriptOne(PREDICTION_BULLETS, "reviewer", reflection).claimsRead
-          check claims.len == 1
-          check claims[0].number.get.outcome == outcome
-          check claims[0].key.split('/')[2] == $(k + 2)
-
-    # Number whose text names no unit takes value of any mark, and no unit, so it takes no score.
-    const unnamed = "## Prediction\n\n**Subagent:** reviewer of the diff, fresh context.\n\n" &
-      "- Cost: $0.40, $0.90 and $2.00, as the 5th, 50th and 95th percentiles.\n"
-    for (cell, outcome) in [("$1.10, inside", 1.1), ("1.10", 1.1), ("15 min", 15.0),
-        ("1.1k", 1100.0)]:
-      let claims = transcriptOne(unnamed, "reviewer", "## Reflection\n\n| State | Confidence | " &
-        "Predicted | Result |\n| --- | --- | --- | --- |\n| ✅ | 90% | $0.40, $0.90 and $2.00 | " &
-        cell & " |\n").claimsRead
-      check claims.len == 1
-      check claims[0].number.get == Number(low: 0.4, median: 0.9, high: 2, outcome: some(outcome),
-        unit: UnitNumber.Unspecified)
+    for k, cells in results:
+      for (cell, outcome) in cells: check outcomeLogged(k, cell) == outcome
 
 
   test "result with space before scale or between groups logs whole value (#1028)":
     # Case as found: `39.1 M, inside`, `39.1 million, inside` and `39 100 000, inside` logged 39.1
     #     or 39 for estimate of tokens.
-    #   Domain: each form against estimate of table, and against number of bullets.
+    #   Domain: each form against estimate of tokens, and against one of time.
     #   Space before mark of time, or before letter, logs no outcome.
     var whole = REFLECTION_TABLES_POSTED
     for (part, claim) in QUOTES_PART: whole = whole.replace(part, claim)
@@ -720,48 +652,24 @@ suite "Log of claims":
       let claims = transcriptOne(PREDICTION_TABLES, "builder",
         whole.replace("39.1M, inside", cell)).claimsRead
       check claims[5].number.get.outcome == some(39_100_000.0)  # case as found
-    for (claim, cell, outcome) in [
-        ("tokens summed over its requests: 100,000, 160,000 and 300,000", "170 k, inside",
-          some(170_000.0)),
-        ("tokens summed over its requests: 100,000, 160,000 and 300,000", "0.17 Million",
-          some(170_000.0)),
-        ("tokens summed over its requests: 100,000, 160,000 and 300,000", "170 000",
-          some(170_000.0)),
-        ("tokens summed over its requests: 100,000, 160,000 and 300,000", "170 K", none(float)),
-        ("time to its report, in minutes: 5, 12 and 30", "1.5 h, inside", some(90.0)),
-        ("time to its report, in minutes: 5, 12 and 30", "15 min", some(15.0)),
-        ("time to its report, in minutes: 5, 12 and 30", "15 m", none(float))]:
-      let
-        reflection = "## Reflection\n\n**Subagent:** reviewer of the diff, 170,000 tokens and " &
-          "$1.10 at list price.\n\n| State | Confidence | Predicted | Result |\n" &
-          "| --- | --- | --- | --- |\n| ✅ | 90% | " & claim & " | " & cell & " |\n"
-        claims = transcriptOne(PREDICTION_BULLETS, "reviewer", reflection).claimsRead
-      check claims.len == 1
-      check claims[0].number.get.outcome == outcome
+    for (k, cell, outcome) in [(0, "170 k, inside", some(170_000.0)),
+        (0, "0.17 Million", some(170_000.0)), (0, "170 000", some(170_000.0)),
+        (0, "170 K", none(float)), (2, "1.5 h, inside", some(90.0)), (2, "15 min", some(15.0)),
+        (2, "15 m", none(float))]:
+      check outcomeLogged(k, cell) == outcome
 
 
   test "scale of bare cost or time, two marks of group, and other space log no outcome (#1028)":
     # Case as found (finding 2 of critic of follow-up round).
-    #   `15 M, inside` logged 15,000,000 minutes for bullet of time.
     #   `39 100,000, inside` logged 39,100.
     #   `39.1 M` with no-break space logged 39.1.
-    #   Domain: each against number of bullets of its unit, and against estimate of tokens.
-    const
-      tokens = "tokens summed over its requests: 100,000, 160,000 and 300,000"
-      time = "time to its report, in minutes: 5, 12 and 30"
-      cost = "cost at list price: $0.40, $0.90 and $2.00"
-    for (claim, cell, outcome) in [(time, "15 M, inside", none(float)),
-        (time, "15k", none(float)), (cost, "1.1 k", none(float)), (cost, "$1.1 k", some(1100.0)),
-        (tokens, "39 100,000, inside", none(float)), (tokens, "39.1\u00A0M", none(float)),
-        (tokens, "170\u202F000", none(float)), (tokens, "170 k", some(170_000.0)),
-        (time, "1,5 h", none(float)), (time, "15, inside", some(15.0))]:
-      let
-        reflection = "## Reflection\n\n**Subagent:** reviewer of the diff, 170,000 tokens and " &
-          "$1.10 at list price.\n\n| State | Confidence | Predicted | Result |\n" &
-          "| --- | --- | --- | --- |\n| ✅ | 90% | " & claim & " | " & cell & " |\n"
-        claims = transcriptOne(PREDICTION_BULLETS, "reviewer", reflection).claimsRead
-      check claims.len == 1
-      check claims[0].number.get.outcome == outcome
+    #   Domain: each against estimate of its unit.
+    for (k, cell, outcome) in [(2, "15 M, inside", none(float)), (2, "15k", none(float)),
+        (1, "1.1 k", none(float)), (1, "$1.1 k", some(1100.0)),
+        (0, "39 100,000, inside", none(float)), (0, "39.1\u00A0M", none(float)),
+        (0, "170\u202F000", none(float)), (0, "170 k", some(170_000.0)),
+        (2, "1,5 h", none(float))]:
+      check outcomeLogged(k, cell) == outcome
     var whole = REFLECTION_TABLES_POSTED
     for (part, claim) in QUOTES_PART: whole = whole.replace(part, claim)
     for cell in ["39 100,000, inside", "39,1M", "39.1\u00A0M, inside", "39\u2009100\u2009000"]:
@@ -790,7 +698,7 @@ suite "Log of claims":
 
 
   test "sample reflection of GUIDE.md writes one row for each claim of sample prediction":
-    # Delegate copies form from samples, so their rows reach log whole, in either form.
+    # Delegate copies form from samples, so their rows reach log whole.
     const guide = staticRead("../../../../GUIDE.md")
     func sample(heading: string): string =
       ## Read text of sample in fence that opens with heading.
@@ -836,7 +744,7 @@ suite "Log of claims":
       "call: \"toolu_reviewer\" effort: \"medium\" text: \"the race leads the findings\" " &
       "confidence: 0.7 state: STATE_HIT marker: MARKER_DELEGATE tokens: 170000 cost: 1.1 " &
       "result: \"it leads, as \\\"high\\\" | first\" entry: \"" & $idEntry(UUID_ENTRY) &
-      "\" row: 1 position: 1 }"  # no key or address, since reader derives each (#1442)
+      "\" row: 1 position: 1 form: FORM_SOME }"  # reader derives key and address (#1442)
     check Claim(text: "a\\b\n\t\x01").lineClaim ==
         "claims { text: \"a\\\\b\\n\\t\\x01\" marker: MARKER_DELEGATE }"
     check Claim(text: "a", marker: Marker.Resolver).lineClaim ==
@@ -1397,11 +1305,11 @@ suite "Log of claims":
       root = rootTemplates()
       waiting = root / "outside" / FILE_WAITING
       first = transcript()
-      again = first & lineSaid(REFLECTION.replace("| 🚫 | 60% | a claim of no block | none |\n",
+      again = first & lineSaid(REFLECTION.replace("| 3 | 🚫 | 60% | a claim of no block | none |\n",
         ""), uuidEntry(10))
       later = again & lineSaid("## Reflection\n\n**Subagent:** critic of the report.\n\n" &
-        "| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n" &
-        "| ✅ | 65% | it fails one claim of the report | the resolver marks it |\n",
+        "| # | State | % | Judgement | Result |\n| --- | --- | --- | --- | --- |\n" &
+        "| 1 | ✅ | 65% | it fails one claim of the report | the resolver marks it |\n",
         uuidEntry(11))
     check logStop(root, BRANCH, waiting, first.parseTurn.subagents) == 3
     check logStop(root, BRANCH, waiting, first.parseTurn.subagents) == 0  # reply reads it again
@@ -1461,7 +1369,7 @@ suite "Log of claims":
       refused = transcript()
       caused = "## Reflection\n\n**Subagent:** reviewer of the diff, 170,000 tokens and $1.10 " &
         "at list price, 57 calls, 15 min.\n\n" &
-        "| State | Confidence | Predicted | Result | Cause |\n| --- | --- | --- | --- | --- |\n" &
+        "| # | State | % | Judgement | Result | Cause |\n| --- | --- | --- | --- | --- | --- |\n" &
         ROW_RACE & " the lock raced |\n"
       again = refused & lineFeedback("Write the cause.") & lineSaid(caused, uuidEntry(10))
     check logStop(root, BRANCH, waiting, refused.parseTurn.subagents, "Write the cause.") == 0
@@ -1940,7 +1848,7 @@ suite "Log of claims":
       earlier.judgementsScored.windowForms.fitMap.mapped(FormClaim.None, 0.8)
     check claims[0].confidence_mapped.get < 0.8
     check claims[1..3].allIt(it.confidence_mapped.isNone)  # no map, number, and pick
-    check claims[4].confidence_mapped == claims[0].confidence_mapped  # bullet maps by its words
+    check claims[4].confidence_mapped == claims[0].confidence_mapped  # row maps by its words
     check claims[4].form == FormClaim.Unspecified  # field keeps form of column alone
 
     # Earlier row written before column of form takes form from its words, so map is same.
