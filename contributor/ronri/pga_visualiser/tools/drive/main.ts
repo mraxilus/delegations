@@ -150,8 +150,14 @@ function chromiumOnPath(): string | undefined {
  *
  *  Build carries whole compiled module inline, and how long that takes to run is machine's
  *  business rather than check's.
+ *  Page that raised as it loaded fails at once, with what it raised.
+ *    Its script stopped there, so no scene stands, and wait would end on frame bound instead.
+ *    Shader that fails to compile throws so, and its message names shader.
  */
-async function waitScene(page: Page): Promise<void> {
+async function waitScene(page: Page, errors: readonly string[]): Promise<void> {
+  if (errors.length > 0) {
+    throw new Error(`Page must load without error; got \`${errors.join(' | ')}\`.`);
+  }
   await waitUntil(page, () => typeof nimSceneCount === 'function' && nimSceneCount() > 0, null);
 }
 
@@ -171,7 +177,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   //   Reader's page and real-clock page below keep it, and `driveAntialias` reads both.
   await page.addInitScript(() => { window.should_antialias = false; });
   await page.goto(`file://${PATH_PAGE}`);
-  await waitScene(page);
+  await waitScene(page, errors_page);
   // Two fingers go through Chrome's own protocol, and so does style engine's timeline, so
   //   channel opens once here.
   const devtools = await openTouch(page);
@@ -332,7 +338,7 @@ async function driveMeasured(browser: Browser): Promise<void> {
   page.on('pageerror', (error) => errors_page.push(error.message));
 
   await page.goto(`file://${PATH_PAGE}`);
-  await waitScene(page);
+  await waitScene(page, errors_page);
   await focusCanvas(page);
   // Multisampled as reader's page is, so every bound below times what reader runs.
   await driveAntialias(page, true);
@@ -386,7 +392,7 @@ async function driveServed(browser: Browser): Promise<void> {
     headers: { 'Document-Policy': 'js-profiling' }, body: html,
   }));
   await page.goto(URL_SERVED);
-  await waitScene(page);
+  await waitScene(page, errors_page);
   await driveShareAgrees(page);
   report('the served page raised no error', errors_page.length === 0, errors_page.join(' | '));
   await page.close();
@@ -398,9 +404,11 @@ async function driveServed(browser: Browser): Promise<void> {
  */
 async function driveCoarse(browser: Browser): Promise<void> {
   const page = await browser.newPage({ viewport: SIZE_VIEW, hasTouch: true });
+  const errors_page: string[] = [];
+  page.on('pageerror', (error) => errors_page.push(error.message));
   await coarsenClock(page);
   await page.goto(`file://${PATH_PAGE}`);
-  await waitScene(page);
+  await waitScene(page, errors_page);
   await driveBracketsCoarse(page);
   await drivePhaseSumsCoarse(page);
   await page.close();
