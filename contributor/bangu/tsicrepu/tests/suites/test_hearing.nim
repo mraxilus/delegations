@@ -81,6 +81,8 @@ suite "Chapter 3":
   test "Section 3.2":
     check "p ʰ e t h a k h o".heardsFrom == "petako"  # 3.2: breath is part of stop.
     check "a ʔ e".heardsFrom == "a.e"  # 3.2: glottal stop is pause.
+    for (symbols, letters) in {"ʔ a": "a", "ʔ? a": "?a", "ʔ j a": "ia", "ʔ": ""}:
+      check symbols.heardsFrom == letters  # 3.3: speech may open with glottal stop.
 
 
   test "Section 3.4":
