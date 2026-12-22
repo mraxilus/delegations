@@ -15,6 +15,7 @@ import ./[recorder, speaker, words]
 const  #  Bound corpus of random speech.
   SPEECHES = 300  ## Count random speeches of real words.
   FRAMES_RANDOM = 200  ## Count frames of chances that follow no rule.
+  FRAMES_SILENT = 50  ## Count frames of digital silence that opens recording.
   FRAMES_GAP = 2  ## Count frames where voice falls between two sounds, too few for pause.
   HEIGHT_WEAK = 0.0001  ## Fix height of voice that noise covers.
 
@@ -355,6 +356,30 @@ suite "Internal: Hearing":
       check recording.heards.shortened.join == letters
 
 
+  test "Sound that comes again is one with first for 1 s, and next one after it":
+    for (count, sounds) in {4: 1, 8: 1, 10: 2, 18: 2, 20: 3}:  # Each lasts 120 ms.
+      var
+        recording = Recording()
+        state = initRand(0)
+      recording.record(FRAMES_PAUSE, 0, state)
+      for _ in 1..count: recording.record(Sound.S, 0.95, FRAMES_SOUND, HEIGHT, state)
+      recording.record(FRAMES_PAUSE, 0, state)
+      check recording.heards.len == sounds
+
+
+  test "Quiet between words is heard though recording holds digital silence too":
+    var
+      recording = Recording()
+      state = initRand(0)
+    recording.record(FRAMES_SILENT, 0, state)
+    recording.record(Sound.A, 0.95, FRAMES_SOUND, HEIGHT, state)
+    recording.record(FRAMES_PAUSE, 0, state)
+    recording.record(Sound.A, 0.95, FRAMES_SOUND, HEIGHT, state)
+    recording.record(FRAMES_PAUSE, 0, state)
+    for i in 0 ..< SAMPLES_AHEAD + FRAMES_SILENT * SAMPLES_FRAME: recording.wave.samples[i] = 0
+    check recording.heards.shortened == ["a", ".", "a"]
+
+
   test "Weak sound stands where surer one near it shows that somebody spoke":
     # Each row holds chance of weak sound, frames to surer one, height of voice, and what is heard.
     for (chance, distance, height, letters) in [
@@ -469,6 +494,23 @@ suite "Internal: Hearing":
       checkpoint($reason & ": " & $chances)
       check Reason(chances.maxIndex) == reason
     check chancesSpoiled(0.1, 0.0001, cutLater)[Reason.Cut] == 0  # Sound itself lost nothing.
+
+
+  test "Quiet word is told from its speech, and not from its own loudness":
+    var
+      recording = Recording()
+      state = initRand(1)
+    recording.record(FRAMES_PAUSE, 0, state)
+    for i in 0..<30:
+      let
+        sound = if i mod 2 == 0: Sound.M else: Sound.A
+        chance = if i == 28: 0.55 else: 0.95
+      recording.record(sound, chance, FRAMES_SOUND, if i < 20: 0.1 else: 0.0005, state)
+    recording.record(FRAMES_PAUSE, 0, state)
+    for sample in recording.wave.samples.mitems: sample += float32(0.002 * state.gauss())
+    let unclears = recording.heards.filterIt(not it.is_clear)
+    check unclears.len == 1
+    check Reason(unclears[0].chances.maxIndex) == Reason.Quiet
 
 
   test "Recording that opens inside sound may have lost part of it":
