@@ -526,6 +526,8 @@ proc isNarrow(): bool {.importjs:
 proc scrolledBy(shift: float, is_still: bool) {.importjs:
   "window.scrollBy({ top: #, behavior: # ? 'auto' : 'smooth' })".}
   ## muvdu le papri gi'e pilno `shift`
+proc scrolledAt(): float {.importjs: "(window.scrollY)".}
+  ## le stuzi pe le gapru be le se viska ne'i le papri
 proc spareBelow(): float {.importjs:
   "(document.documentElement.scrollHeight - innerHeight - scrollY)".}
   ## le ni le papri cu ka'e muvdu fi le dizlo to `px` toi
@@ -3678,6 +3680,7 @@ var  # lo nu pixra le linji poi denpa lo nu le nu ciska cu sisti
     ##   .i le selci'a pe `CURRENT` cu cnino
     ##   .i ku'i le valsi .e le linji pe ri cu tolcnino
   TOP_HELD = NaN  ## le gapru be le korbi ne'i le se viska poi le papri cu jgari ke'a
+  SCROLL_HELD = 0.0  ## le stuzi pe le se viska ba le romoi nu jgari to `scrolledAt` toi
   TIME_HELD_END = 0.0
     ## le temci poi le papri cu sisti lo nu jgari le linji pe le korbi to `now` toi
     ##   .i pa nu danre pa batke .a pa nu muvdu le papri fi le prenu cu sisti ri
@@ -5808,6 +5811,18 @@ proc caretHeld(top: float) =
   if top.isNaN or top < 0 or top >= heightView(): return
   (TOP_HELD, TIME_HELD_END) = (top, now() + TIME_HELD)
   caretReturned(top)
+  SCROLL_HELD = scrolledAt()
+
+
+proc caretReleased() =
+  ## sisti lo nu jgari le linji pe le korbi va'o lo nu da poi na du le papri cu muvdu le se viska
+  ##   .i mu'a lo nu sisku sepi'o le samtci cu muvdu ri gi'e rinka no nu danre to `#1561` toi
+  ##   .i pa nu muvdu le se viska po'o cu muvdu le linji pe le korbi ta'i le mintu klani
+  ##   .i ku'i pa nu cenba le ni clani be pa pagbu cu muvdu le linji ta'i pa drata klani
+  ##   .i se ki'u bo le papri cu xruti le linji ba pa nu cenba po'o
+  if now() >= TIME_HELD_END or IS_REVEALING: return
+  let moved = scrolledAt() - SCROLL_HELD
+  if abs(moved) >= 1 and abs(caretTop(EDITOR) - TOP_HELD + moved) < 1: TIME_HELD_END = 0.0
 
 
 proc drawnPending*() =
@@ -7957,6 +7972,7 @@ proc wiredEditor() =
   #   .i se ki'u bo pa valsi poi le papri cu muvdu ke'a fi le pevycpu cu jarco no karda
   SELF.listened("scroll", Work.Scrolling, proc(event: JsObject) =
     IS_SCROLLED = true
+    caretReleased()
     if ROOM > 0: roomShrunk()
     if IS_BUSY: viewSent()
     if not DRAWING.isNil: DRAWING.loadAsked
@@ -7979,6 +7995,7 @@ proc wiredEditor() =
       if not DRAWING.isNil and DRAWING.clicked.isSome: DRAWING.revealed(DRAWING.clicked.get)))
   # le linji pe le korbi cu stali ca lo nu pa pagbu cu cenba le ni ganra ba pa nu pixra
   #   .i pa nu danre pa batke .a pa nu muvdu le papri fi le prenu cu sisti lo nu jgari
+  #   .i pa nu muvdu le papri secau lo nu danre cu sisti ri ji'a to `caretReleased` toi
   #   .i ro nu cenba cu rapli rinka lo nu jgari to `caretHeld` toi
   #   .i ki'u bo le papri cu pixra pa pagbu po'o ca pa pixra
   #   .i le nu sisti cu lidne le nu le samtci cu jgari pa cnino stuzi to `is_early` toi
