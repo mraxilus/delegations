@@ -204,8 +204,8 @@ func walks*(control: JsonNode): seq[WalkControl] =
 
 
 func svgControl(walks: openArray[WalkControl]): string =
-  ## Render control's map: plain boxes down from top, covered ones at foot, all of one lineage.
-  ##   Each box of lineage lists others by hop, in order written; astray box lists lineage of first
+  ## Render control's map: plain boxes down from top, covered ones at foot, all on one path.
+  ##   Each box of path lists others by hop, in order written; astray box lists lineage of first
   ##     plain box, and names it as cell does, so walker takes tap on it for that box.
   let
     members = walks.filterIt(not it.is_astray)

@@ -4056,7 +4056,7 @@ suiteInProc "Internal: Proposal list":
     check layers.layers == @[0, 1, 2, 0, 3]  # each one layer past its deepest base
     check layers.rows == @[0, 0, 0, 1, 0]  # number order within layer
     check layers.links == @[(0, 1), (1, 2), (2, 4)]  # P01 to P06 implied through P02 and P03
-    check layers.is_under[0][4] and not layers.is_under[3][4]  # reach closes over paths alone
+    check layers.is_under[0][4] and not layers.is_under[3][4]  # `is_under` closes over paths alone
 
 
   test "overview draws each card in both layouts, and lineage of selection, its own links solid":
@@ -4277,8 +4277,8 @@ suiteInProc "Internal: Proposal list":
     check overview.count("<i class=\"hop\"") == 2  # one crossing in each layout, in any order
     check "<i class=\"hop\" data-hop=\"p6\" style=\"left: calc(100% - 20px); top: calc(144px + " &
         "3 * var(--step-y) + 16px)\"></i>" in bands
-      # Buses of P01 and P03 at right both serve P04 and P05, which lineage of P06 alone draws
-      #   there. So line into P04 from outer bus crosses inner one, by #1481D5.
+      # Buses of P01 and P03 at right both serve P04 and P05, which lineage of P06 alone draws.
+      # So line into P04 from outer bus crosses inner one, by #1481D5.
     check "body:has(#pick-p6:checked) .layers [data-hop~=\"p6\"]{display:block}" in overview
       # gap shows with selection that draws both links
 

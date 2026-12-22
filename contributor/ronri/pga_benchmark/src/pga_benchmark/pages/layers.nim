@@ -233,7 +233,7 @@ func initLayers*(proposals: openArray[Proposal]): Layers =
     for at, other in result.proposals:
       if other.name in proposal.builds_on: bases[index].add at
 
-  # Close links over paths, so `is_under` answers reach in one read.
+  # Close links over paths, so `is_under` answers in one read.
   result.is_under = newSeqWith(count, newSeq[bool](count))
   for index in 0..<count:
     for base in bases[index]: result.is_under[base][index] = true
@@ -1295,7 +1295,7 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
     result.add card.replace("@POSITION@", "top: calc(" & yBand(bands.tops[index]) & ")")
   result.add "</div></div>"
 
-  # Mark what each selected proposal reaches, then draw its lineage: rest dashed, own links solid.
+  # Mark what each selected proposal needs and blocks, then draw its lineage, own links solid.
   #   Gap shows where both links crossing show, and no link shown turns there.
   #   Twin of selected card shows over it, above fade of every other card.
   var rules: seq[string]

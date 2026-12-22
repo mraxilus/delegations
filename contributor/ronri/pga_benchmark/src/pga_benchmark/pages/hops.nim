@@ -43,7 +43,7 @@ func isLit*(hop_from, hop_into: int): bool =
   ## Tell whether main line between two boxes of lineage lights, by side it runs on.
   ##   Up side: line into selection or box above it, from box above it.
   ##   Down side: line from selection or box below it, into box below it.
-  ##   So line from box above into box below stays dark, since lineage passes through selection.
+  ##   So line from box above into box below stays dark, since each path passes through selection.
   (hop_into <= 0 and hop_from < 0) or (hop_into > 0 and hop_from >= 0)
 
 
