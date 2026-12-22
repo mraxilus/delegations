@@ -21,6 +21,9 @@
 ##     Both name one window.
 ##     Interval is read for two shapes alone, one weekday (7) and every day (1).
 ##       Other shape reads as 0 and fails, so new shape is taught here first.
+##   Merge gate: branch protection requires job `summarize`, since names of matrix jobs vary.
+##     So job that gate reads no verdict of is red check that blocks no merge.
+##     Cost: gate reads other jobs by `VERDICTS` alone, one `name=${{ needs.name.result }}` each.
 ##   Marks of `gh` read lines that run alone (`textRun`).
 ##     `uses:` line names action, never endpoint, and comment runs nothing.
 ##     So path of local action, as `./.github/actions/setup-nim`, never reads as Actions API call.
@@ -55,6 +58,10 @@ const  #  TODO: Document.
     ## List each text that hands run token to step.
   KEY_TOKEN* = "GH_TOKEN: ${{"
     ## Spell text that hands `gh` some token; which one, `MARKS_TOKEN_RUN` tells.
+  KEY_JOBS = "jobs:"  ## Spell line opening jobs of workflow, at column zero.
+  JOB_GATE* = "summarize"  ## Name job that branch protection requires for jobs whose names vary.
+  JOBS_REQUIRED* = ["check-commits", "check-scope"]
+    ## List jobs that branch protection requires by name (CURATOR.md, repository settings).
 
 
 func isTokenRunUsed(workflow: string): bool =
@@ -143,4 +150,41 @@ func checkWindow*(path, workflow: string; days: int): seq[Finding] =
       "Schedule and `DAYS_RECENT` name one window (CURATOR.md, duty 9); got `" & $read &
         "` days against `" & $days & "`.",
       help = "change both together",
+    )
+
+
+func jobs(workflow: string): seq[tuple[name, text: string]] =
+  ## Read each job of workflow with its text, comments dropped.
+  var is_inside = false
+  for line in workflow.splitLines:
+    if line.strip.len == 0 or line.strip.startsWith('#'): continue
+    if line[0] != ' ':
+      is_inside = line.strip == KEY_JOBS
+      continue
+    if not is_inside: continue
+    if line.startsWith("  ") and line[2] != ' ':
+      result.add (line.strip.strip(leading = false, chars = {':'}), "")
+    elif result.len > 0:
+      result[^1].text.add line & "\n"
+
+
+func checkGate*(path, workflow: string): seq[Finding] =
+  ## Report each job that gate of its workflow does not wait for, or whose verdict it never reads.
+  ##   Job of `JOBS_REQUIRED` blocks merge by its own name, so gate leaves it out.
+  let
+    jobs = workflow.jobs
+    gates = jobs.filterIt(it.name == JOB_GATE)
+  if gates.len == 0: return
+  let lines = gates[0].text.splitLines.mapIt(it.strip)
+  for (name, _) in jobs:
+    if name == JOB_GATE or name in JOBS_REQUIRED: continue
+    let verdict = name & "=${{ needs." & name & ".result }}"
+    if "- " & name in lines and verdict in lines: continue
+    result.add finding(
+      path,
+      0,
+      Check.GateWorkflow,
+      "Gate `" & JOB_GATE & "` lists each other job in `needs` and in `VERDICTS`, or its failure " &
+        "blocks no merge; got `" & name & "`.",
+      help = "name job in both, or have Architect require it by name",
     )

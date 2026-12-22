@@ -471,3 +471,39 @@ suite "Posts":
       for body in ["Text alone.", "\n  \n" & 'x'.repeat(LENGTHS_POST[^1])]:
         check drivePost(script, body) == (0, @["comment 41"])  # one comment answers it
       check drivePost(script, "<!-- mark -->\n" & LINE_ROLE).reports.len == 0  # comment first
+
+
+  test "job whose verdict merge gate never reads is finding":
+    # Domain: job in both lists, in `needs` alone, in verdicts alone, in neither, and required one.
+    const text = """
+name: check
+
+jobs:
+  # Comment of job.
+  list-projects:
+    outputs:
+      drive: x
+  test:
+    needs: list-projects
+  check-scope:
+    steps:
+      - run: nim r koch check-scope
+
+  summarize:
+    needs:
+      - list-projects
+      - test
+    steps:
+      - env:
+          VERDICTS: >-
+            list-projects=${{ needs.list-projects.result }}
+            test=${{ needs.test.result }}
+"""
+    check checkGate("check.yml", text).len == 0
+    for lost in ["      - test\n", "            test=${{ needs.test.result }}\n"]:
+      let found = checkGate("check.yml", text.replace(lost, ""))
+      check found.mapIt(it.rule) == @["koch.workflow-gate"]
+      check "got `test`" in found[0].brief
+    let added = text.replace("  test:\n", "  check-new:\n    runs-on: x\n  test:\n")
+    check checkGate("check.yml", added).mapIt("got `check-new`" in it.brief) == @[true]
+    check checkGate("check.yml", text.replace("summarize", "other")).len == 0  # no gate

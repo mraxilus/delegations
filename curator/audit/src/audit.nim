@@ -225,6 +225,7 @@ proc auditTree*(tree: Tree, only = ""): seq[Finding] =
     if e.path.startsWith(DIRECTORY_WORKFLOW):
       result.add checkScopes(e.path, e.content)
       result.add checkWindow(e.path, e.content, DAYS_RECENT)
+      result.add checkGate(e.path, e.content)
 
   # Checker holds itself to rules it holds everything else to, from tree as git shows it.
   var
