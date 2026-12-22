@@ -151,7 +151,7 @@ button.count:hover { text-decoration: underline; }
 .editor .ann { user-select: none; -webkit-user-select: none; cursor: default; }
 
 /* lo valsi */
-.w { border-radius: 3px; transition: background-color .12s, opacity .12s; }
+.w { border-radius: 3px; }
 .w.g-pred { color: var(--c-pred); } .w.g-sumti { color: var(--c-sumti); }
 .w.g-num { color: var(--c-num); } .w.g-tag { color: var(--c-tag); }
 .w.g-link { color: var(--c-link); } .w.g-struct { color: var(--muted); }
@@ -174,7 +174,6 @@ button.count:hover { text-decoration: underline; }
 .tx.raw { color: var(--muted); }
 .editor .tx[data-s] { color: var(--muted); }
 .w.hl { background: var(--accent-wash); }
-.dimmed .w:not(.hl) { opacity: .38; }
 
 /* ro valsi cu du pa tanxe be lo selci'a
    .i ro selma'o .e ro glico valsi .e ro linji cu zvati lo bartu be lo se ciska */
@@ -221,15 +220,18 @@ button.count:hover { text-decoration: underline; }
 .cell i.thin, .cell i.dot { height: 2px; margin-top: calc((var(--h, 7px) - 2px) / 2); }
 .cell i.s { margin-left: 1px; border-top-left-radius: 3px; border-bottom-left-radius: 3px; }
 .cell i.e { margin-right: 1px; border-top-right-radius: 3px; border-bottom-right-radius: 3px; }
-.dimmed .cell i:not(.hl) { opacity: .25; }
+/* pa nu samcu'a cu ruble gasnu ro drata linji pe le mintu pagbu po'o to `#1561` toi
+   .i ro valsi cu stali lo ka skari ki'u lo nu le se ciska cu ralju */
+.unit.chosen .cell i:not(.hl) { opacity: .3; }
 .no-gloss { --gl-c: 0px; } .no-gloss .ann .gl.c { display: none; }
 .no-english { --gl-g: 0px; } .no-english .ann .gl.g { display: none; }
 .no-gloss.no-english .col { min-width: 0; }
 .no-bars { --bars: 0; } .no-bars .cell { display: none; }
 .cell i b { position: absolute; top: -5px; left: 0; font: 600 10px/13px var(--label);
-  letter-spacing: .02em; color: var(--k); white-space: pre; z-index: 1; pointer-events: none; }
+  letter-spacing: .02em; font-kerning: none; color: var(--k); white-space: pre; z-index: 1;
+  pointer-events: none; }
 .cell i.thin b, .cell i.dot b { top: -5.5px; }
-.cell i b span { opacity: 0; background: var(--bg); }
+.cell i b span { background: var(--bg); }
 .cell i b span::before { content: attr(data-c); }
 .cell i .fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px;
   background: var(--k); pointer-events: none; }
