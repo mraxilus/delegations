@@ -218,8 +218,7 @@ suite "Share":
       test "the sampler counts a loop of PGA calls as PGA's":
         # Spins on exterior products alone, so most busy samples land inside PGA.
         #   Loop around each product is not PGA's, so bound sits well below that share.
-        #     Wedge alone read 78 to 95% in 20 runs; see `PROVENANCE.md`, PGA share.
-        #     Sum after each wedge read 50 to 66%, since sum is cheap beside its loop.
+        #     Shares of this loop and of rejected sum: `PROVENANCE.md`, PGA share.
         #   Clock read once for 256 products: `cpuTime` is system call, about as dear as one.
         discard drainSamples()
         check startSampling()
