@@ -1,0 +1,93 @@
+## Hold that driver gives wave of each recording, and never follows file that names another.
+##   `ffmpeg` makes each recording here, so suite skips where machine lacks it; runner has it, since
+##       `koch test` installs what `system` prints.
+##   Model stays out: verb `listen` whole waits for store that serves it (#1581).
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[math, options, os, osproc, sequtils, strutils, tempfiles, unittest]
+
+import ../../src/tsicrepu
+from ../../tools/build import findWave
+
+
+const  #  Fix recording that each test turns into other formats.
+  RATE_FILE = 44_100  ## Fix rate of recording, which each format here can carry.
+  SAMPLES_FILE = RATE_FILE  ## Count its samples, i.e. one second.
+  PITCH = 440.0  ## Fix its pitch in Hz.
+  LOSSLESS = ["a.aiff", "a.au", "a.caf", "a.flac", "a.w64"]
+    ## Name file of each format that keeps samples; its ending says format to `ffmpeg`.
+  LOSSY = ["a.m4a", "a.mka", "a.mp3", "a.ogg"]  ## Name file of each format that keeps sound alone.
+
+
+func spell(number, count: int): string =
+  ## Spell whole number in `count` bytes, lowest first.
+  for i in 0..<count: result.add char((number shr (8 * i)) and 0xFF)
+
+
+func spellTone(): string =
+  ## Spell WAV file of one pitch, in samples of 16 bits.
+  var samples = ""
+  for i in 0..<SAMPLES_FILE:
+    let sample = int(round(16_000 * sin(2 * PI * PITCH * float(i) / RATE_FILE)))
+    samples.add spell(sample, 2)
+  "RIFF" & spell(36 + samples.len, 4) & "WAVEfmt " & spell(16, 4) & spell(1, 2) & spell(1, 2) &
+    spell(RATE_FILE, 4) & spell(2 * RATE_FILE, 4) & spell(2, 2) & spell(16, 2) & "data" &
+    spell(samples.len, 4) & samples
+
+
+proc convert(source, target: string; options: varargs[string]): bool =
+  ## Make file of other format from recording, by ending of its name.
+  let command = @["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", source] & @options & @[target]
+  execCmdEx(command.quoteShellCommand).exitCode == 0
+
+
+func loudness(wave: Wave): float = wave.levels[20..<80].sum / 60
+  ## Give middle loudness of recording, past edges that lossy format smears.
+
+
+
+suite "Internal: Driver":
+  setup:
+    let
+      directory = createTempDir("tsicrepu", "")
+      plain = directory / "plain.wav"
+      heard = directory / "heard" / "heard.wav"
+    plain.writeFile(spellTone())
+    let tone = plain.readFile.toWave
+
+  teardown:
+    removeDir(directory)
+
+
+  test "WAV of plain samples is heard as it stands":
+    check plain.findWave(heard) == some(plain)
+    check not heard.fileExists
+
+
+  test "Recording of each other format becomes WAV with same sound":
+    if findExe("ffmpeg") == "": skip()  # Nothing else here turns one format into other.
+    else:
+      for name in LOSSLESS:
+        checkpoint name
+        check plain.convert(directory / name)
+        check findWave(directory / name, heard) == some(heard)
+        check heard.readFile.toWave.samples == tone.samples
+      for name in LOSSY:
+        checkpoint name
+        check plain.convert(directory / name)
+        check findWave(directory / name, heard) == some(heard)
+        check abs(heard.readFile.toWave.loudness - tone.loudness) < 1
+
+
+  test "File that holds no recording gives none, and leaves nothing behind":
+    for (name, content) in {"empty.ogg": "", "short.wav": "RIFF", "text.ogg": "coi rodo"}:
+      checkpoint name
+      writeFile(directory / name, content)
+      check findWave(directory / name, heard).isNone
+      check not heard.fileExists
+    check findWave(directory / "missing.ogg", heard).isNone
+    check directory.findWave(heard).isNone
