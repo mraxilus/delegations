@@ -164,8 +164,10 @@ suite "Internal: Editor":
       for is_alt in [false, true]:
         for is_control in [false, true]:
           for is_meta in [false, true]:
-            check isShortcut(action, shortcut.code, is_alt, is_control, is_meta) ==
-                (is_alt == shortcut.is_alt and is_control == shortcut.is_control and not is_meta)
+            for is_shift in [false, true]:
+              check isShortcut(action, shortcut.code, is_alt, is_control, is_meta, is_shift) ==
+                  (is_alt == shortcut.is_alt and is_control == shortcut.is_control and
+                  not is_meta and not is_shift)
 
   test "Step up or down menu goes to nearest item of nearest line, and none past its edge":
     let cells = [Cell (0.0, 0.0), (100.0, 4.0), (200.0, 0.0), (0.0, 40.0), (180.0, 42.0),

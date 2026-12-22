@@ -697,14 +697,17 @@ func summaryLine*(language: Language, sentences, problems: int): string =
     result = $sentences & " jufra · " & (if problems == 0: "no srera" else: $problems & " srera")
 
 
-func isShortcut*(action: Action, code: string, is_alt, is_control, is_meta: bool): bool =
+func isShortcut*(action: Action, code: string, is_alt, is_control, is_meta,
+    is_shift: bool): bool =
   ## jdice lo du'u pa nu danre cu batke le se zukte
   ##   .i `is_control` cu jetnu ca lo nu le batke poi minde le samtci cu se danre
   ##   .i `is_meta` cu jetnu ca lo nu le drata cu se danre
   ##   .i le drata cu batke no se zukte
+  ##   .i ji'a `Shift` cu batke no se zukte
+  ##   .i ki'u bo `Ctrl+Shift+S` .e `Ctrl+Shift+K` cu batke lo se zukte be lo samtci
   let shortcut = SHORTCUTS[action]
   code == shortcut.code and is_alt == shortcut.is_alt and is_control == shortcut.is_control and
-      not is_meta
+      not is_meta and not is_shift
 
 
 func ariaKeys*(action: Action): string =

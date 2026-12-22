@@ -7889,7 +7889,7 @@ proc wiredEditor() =
     let
       name = event.key.to(cstring)
       is_chosen = not DRAWING.isNil and DRAWING.clicked.isSome
-      is_part = event.altKey.to(bool) and (name in [cstring("ArrowUp"), "ArrowDown"] or
+      is_part = event.altKey.to(bool) and not event.shiftKey.to(bool) and (name in [cstring("ArrowUp"), "ArrowDown"] or
           (is_chosen and name in [cstring("ArrowLeft"), "ArrowRight"]))
     if not is_part and not event.metaKey.to(bool) and name in [cstring("ArrowLeft"),
         "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]:
@@ -8026,7 +8026,8 @@ proc wiredEditor() =
     for action in Action:
       if action in {Action.Close, Action.Palette}: continue
       if action in {Action.Earlier, Action.Later} and not is_chosen: continue
-      if not action.isShortcut(code, event.altKey.to(bool), is_control, is_meta): continue
+      if not action.isShortcut(code, event.altKey.to(bool), is_control, is_meta,
+          event.shiftKey.to(bool)): continue
       event.prevented
       # le liste cu mipri le karda
       #   .i se ki'u bo lo batke poi cuxna pa pagbu cu zukte no da ca ti
