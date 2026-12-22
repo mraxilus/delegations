@@ -37,7 +37,9 @@ that established the claim. *Assumed* means that the claim rests on reasoning al
 no *Verified* line beside it is unmeasured, and reads only as an estimate.
 
 These tools of the prototype are not in this repository: `check_palette`, `check_atlas`,
-`check_prose`, `check_columns`, `verify.sh` and `verify_touch_pan.js`. A claim one held says so.
+`check_ramp`, `check_prose`, `check_columns`, `verify.sh` and `verify_touch_pan.js`. A claim one
+held says so. A command dated before 2026-11-26 ran the binary of the prototype,
+`binaries/rga_visualiser`, and names it by its current name.
 
 **Verification practice.** Every change is rebuilt, and `koch test` runs the suite again. Both
 front-ends are driven by `tools/build.nim drive`. **No human has driven either front-end, clicked a
@@ -4053,8 +4055,8 @@ on past the fill.
 
 **Both fingers are read once for each frame.** The move of each finger arrives as its own
 `pointermove`. A solve read there chases the new place of one finger and the old place of the other.
-`glue.settleTwoFingers` reads both from the frame loop instead. The grip is dropped as either finger
-lifts, so a third finger lifting back to two takes no old grip.
+`pointer.settleTwoFingers` reads both from the frame loop instead. The grip is dropped as either
+finger lifts, so a third finger lifting back to two takes no old grip.
 
 *Checked.* Verified by `suites.nim`:
 
@@ -5250,10 +5252,17 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 
 ## Open questions
 
-- Whether the layer of the host ends the late frames of a drag on the Architect's phone. A trace
-  put each late frame on a read of the canvas by the host.
-  [The issue of the late frame (#1562)](https://github.com/mraxilus/delegations/issues/1562) queues
-  the next reading (Claude host).
-- Whether a long animation frame names a script of the runtime of the host (Diagnostics).
+- Does the layer of the host end the late frames of a drag on the Architect's phone? A trace put
+  each late frame on a read of the canvas by the host, and repository issue 1562 queues the next
+  reading (Claude host).
+- Does a long animation frame name a script of the runtime of the host? Unknown (Diagnostics).
+- What held the 29.0 ms of script in the frame of 55.9 ms: the reads of the host, the pick, or the
+  end of a construction? Expected, 70%: the reads of the host (Diagnostics).
+- What held the rest of the frame of 155.6 ms, which two reads of the host do not explain? Unknown
+  (Diagnostics).
+- Which row of the page held the 12.6 ms outside `build` in the frame of 48.0 ms? Unknown
+  (Diagnostics).
+- Why did the runner read blank through `readPixels` and white through the compositor? Neither
+  Chromium here reproduces it (Driven checks).
 
 [replications]: https://gitlab.com/mraxilus/replications

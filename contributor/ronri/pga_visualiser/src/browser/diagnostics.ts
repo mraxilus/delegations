@@ -737,8 +737,8 @@ function positionRampTree(share: number) {
 }
 // Tree's ramp, from `ramp.nim` through `nimRampTree`:
 //   six floats step, row's label rgb then its value rgb.
-//   What ramp is -- CET-I1 re-lit to this drawer's own text tones -- and what holds it to that is
-//   `tools/check_ramp.nim`; nothing here knows anything about it beyond how to walk it.
+//   `ramp.nim` says what ramp is: CET-I1 re-lit to drawer's own text tones.
+//   Nothing here knows anything about it beyond how to walk it.
 const RAMP_TREE: Array<{ label: number[]; value: number[] }> = (() => {
   const flat = nimRampTree();
   const steps: Array<{ label: number[]; value: number[] }> = [];
@@ -779,7 +779,7 @@ function stopRampTree(index: number): { label: number[]; value: number[] } {
 function rampTreeAt(share: number) {
   // Sample ramp at one row's share of frame, interpolating between shipped.
   //   steps so row's colour moves as its cost does rather than stepping between bands.
-  //   `check_ramp` measures what interpolating costs against map's full 256 entries.
+  //   Prototype's `check_ramp` measured what interpolating costs against map's full 256 entries.
   const position = positionRampTree(share) * (RAMP_TREE.length - 1);
   const below = Math.min(Math.floor(position), RAMP_TREE.length - 2);
   const fraction = position - below;
