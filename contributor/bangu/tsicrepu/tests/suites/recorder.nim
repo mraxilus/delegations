@@ -16,6 +16,8 @@ const  #  Fix times and levels of recording.
   FRAMES_SOUND* = 6  ## Count frames of 20 ms that each sound lasts.
   FRAMES_PAUSE* = 12  ## Count frames of 20 ms that each pause lasts, silence at both ends too.
   SAMPLES_FRAME* = STEPS_FRAME * STEP  ## Count samples of one frame.
+  SAMPLES_AHEAD* = 3 * STEP
+    ## Count samples before audio of first frame, as model gives it (`PROVENANCE.md`, Hearing).
   HEIGHT = 0.1  ## Fix height of voice, where highest wave is 1.
   HEIGHT_STRESSED = 0.2  ## Fix height of stressed voice, i.e. 6 dB more.
   HEIGHT_NOISE = 0.0001  ## Fix height of noise under voice.
@@ -25,6 +27,14 @@ type  #  Define what recorder makes.
   Recording* = object  ## Define wave, and chances that recogniser gives for it.
     wave*: Wave
     frames*: seq[Shares]
+
+
+func add(recording: var Recording, height: float, state: var Rand) =
+  ## Add one sample of voice over noise.
+  let i = recording.wave.samples.len
+  recording.wave.samples.add float32(
+    height * sin(2 * PI * PITCH * float(i) / RATE) + HEIGHT_NOISE * state.gauss()
+  )
 
 
 func parts(sound: Sound): seq[tuple[sound: Sound, is_glide: bool]] =
@@ -39,13 +49,11 @@ func parts(sound: Sound): seq[tuple[sound: Sound, is_glide: bool]] =
 
 proc record*(recording: var Recording, count: int, height: float, state: var Rand) =
   ## Add frames of voice at one height over noise, and leave their chances silent.
+  if recording.wave.samples.len == 0:
+    for _ in 1..SAMPLES_AHEAD: recording.add(0, state)
   for _ in 1..count:
     recording.frames.add Shares(silent: 1)
-    for _ in 1..SAMPLES_FRAME:
-      let i = recording.wave.samples.len
-      recording.wave.samples.add float32(
-        height * sin(2 * PI * PITCH * float(i) / RATE) + HEIGHT_NOISE * state.gauss()
-      )
+    for _ in 1..SAMPLES_FRAME: recording.add(height, state)
 
 
 proc record*(recording: var Recording, heard: Heard, state: var Rand) =

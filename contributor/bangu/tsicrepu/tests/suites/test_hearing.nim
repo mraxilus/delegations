@@ -167,6 +167,16 @@ suite "Internal: Hearing":
       check last.as_nucleus == (sound in SOUNDS_VOWEL)
 
 
+  test "Sound starts where its audio does":
+    let recording = [heard(Sound.A), heard(Sound.Pause), heard(Sound.M), heard(Sound.A)].toRecording
+    var starts: seq[int]
+    for heard in recording.frames.toHeards(recording.wave):
+      if heard.sound != Sound.Pause: starts.add int(heard.time_start) div 10
+    let levels = recording.wave.levels
+    for start in starts[0..1]:  # Each comes after quiet, so loudness rises with it.
+      check levels[start+1] > -30 and levels[start-2] < -60
+
+
   test "Times follow each other, and chances are 100 in all, whatever chances come in":
     var state = initRand(0)
     for _ in 1..20:
@@ -196,7 +206,7 @@ suite "Internal: Hearing":
 
     func cut(recording: var Recording, at: int) =
       ## Cut audio around `at` to digital silence, 125 ms long.
-      let middle = at * SAMPLES_FRAME
+      let middle = SAMPLES_AHEAD + at * SAMPLES_FRAME
       for i in middle - 1_000 .. middle + 1_000: recording.wave.samples[i] = 0
 
     for (reason, chances) in {
