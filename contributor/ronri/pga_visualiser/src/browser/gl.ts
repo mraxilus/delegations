@@ -5,13 +5,12 @@
 //   Concatenated into page in order `tools/build.nim` names; see its `SCRIPTS`.
 
 /* ---------------------------------------------------------------------- */
-/* Everything above this script is `pga`, `objects`, `mesh`, `camera`,    */
-/* `scene`, `picking`, `interaction` and `storyboard`, compiled to JS by  */
-/* `nim js` from `visualiser/bridge.nim`: every join, meet, pick, */
-/* drag and camera move below runs that compiled code, never JS rewrite.  */
-/* This script is presentation only: WebGL, DOM and pointer input, role   */
-/* OpenGL/SDL/Dear ImGui play over desktop app's identical geometry. See  */
-/* `bridge.nim` doc for what deliberately does NOT carry over.    */
+/* Above this script stand `bridge.nim`, compiled to JS by `nim js` with  */
+/* core modules it imports, and `dom`: every join, meet, pick, drag and   */
+/* camera move below runs that compiled code, never JS rewrite.           */
+/* This script is presentation only: WebGL, role OpenGL plays over        */
+/* desktop app's identical geometry. See `bridge.nim` doc for what        */
+/* deliberately does NOT carry over.                                      */
 /* ---------------------------------------------------------------------- */
 
 // Switch driven checks' harness sets before page loads; see `OPTIONS_CONTEXT`.

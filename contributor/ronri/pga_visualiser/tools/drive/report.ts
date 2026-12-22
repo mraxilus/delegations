@@ -6,13 +6,27 @@
 
 let count_failed = 0;
 let count_run = 0;
+/** Hold words before each name while pass drives checks again.
+ *    Mutable, since `reportUnder` sets it for its pass and clears it after.
+ */
+let PREFIX_REPORT = '';
 
 /** Say one check's outcome, and remember whether it failed. */
 export function report(name: string, is_passing: boolean, detail?: string): void {
   count_run += 1;
   if (!is_passing) count_failed += 1;
   const mark = is_passing ? '  ok  ' : ' FAIL ';
-  console.log(`${mark} ${name}${detail === undefined ? '' : ` -- ${detail}`}`);
+  console.log(`${mark} ${PREFIX_REPORT}${name}${detail === undefined ? '' : ` -- ${detail}`}`);
+}
+
+/** Say every check `run` reports under `prefix`, so pass that drives checks again names its own. */
+export async function reportUnder(prefix: string, run: () => Promise<void>): Promise<void> {
+  PREFIX_REPORT = prefix;
+  try {
+    await run();
+  } finally {
+    PREFIX_REPORT = '';
+  }
 }
 
 /** Say whether reading falls inside band, and what it was either way.

@@ -2,15 +2,16 @@
 ##
 ## Tree tints each row by its share of frame: cyan at nothing, orange at half frame or more.
 ##   Ramp is CET-I1, re-lit to drawer's own text tones.
-##   `tools/check_ramp.nim` regenerates every entry from published map and stylesheet tokens.
-##     It fails where two disagree, so table cannot drift from what it claims.
+##   Prototype's `check_ramp` regenerated every entry from published map and stylesheet tokens.
+##     Not in this tree, so no check holds table to map (expected to match, unverified).
 ##   Two ramps, one per text weight.
 ##     Label and value take hue and chroma from map, and lightness from tone untinted text wears.
 ##     So tinting never disturbs type hierarchy.
 ##     Cost: second table of `STEPS_RAMP_TREE` triples.
 ##
-## Lives in `core` rather than `browser/`: verifying tool is native and must not import
-## browser bridge. Nothing here draws.
+## Lives in `src/pga_visualiser/` rather than `src/browser/`, so native check can read it.
+##   Such check must not import browser bridge; this tree holds none yet.
+##   Nothing here draws.
 
 {.experimental: "strictFuncs".}
 
@@ -18,7 +19,7 @@ const  #  Fix samples and lift of map ramp, and ramps of label and value.
   STEPS_RAMP_TREE* = 17
     ## Fix how many samples of map ramp ships.
     ##   Presentation layer interpolates between them.
-    ##   `check_ramp` measures that interpolation against map's full 256 entries.
+    ##   Prototype's `check_ramp` measured that interpolation against map's full 256 entries.
 
   LIFT_VALUE_RAMP* = 0.15
     ## Fix how far row's value is lifted from label's lightness toward `--ink`'s.
