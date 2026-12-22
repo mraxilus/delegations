@@ -163,6 +163,11 @@ func commandAudio*(file = none(string)): string =
   )
 
 
+func commandLive*(audio, listener: string): string =
+  ## Spell command that gives audio to listener.
+  "bash -c " & quoteShell("set -o pipefail; " & audio & " | " & listener)
+
+
 proc live(file: Option[string]): int =
   ## Run live listener on microphone or on recording, and give exit code of what failed.
   if file.isSome and not file.get.fileExists:
@@ -172,8 +177,7 @@ proc live(file: Option[string]): int =
   if recogniser.len == 0: return 1
   if execCmd("nim c --hints:off -d:release -o:" & quoteShell(PATH_LIVE) & " app/live.nim") != 0:
     return 1
-  let command = file.commandAudio & " | " & (@[PATH_LIVE] & recogniser).quoteShellCommand
-  execCmd("bash -c " & quoteShell("set -o pipefail; " & command))
+  execCmd(commandLive(file.commandAudio, (@[PATH_LIVE] & recogniser).quoteShellCommand))
 
 
 proc main(): int =
