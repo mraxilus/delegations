@@ -8,10 +8,10 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, monotimes, options, os, osproc, sequtils, strutils, tempfiles, times, unittest]
+import std/[math, monotimes, options, os, osproc, strutils, tempfiles, times, unittest]
 
 import ../../src/tsicrepu
-from ../../tools/build import commandAudio, findWave
+from ../../tools/build import commandAudio, commandLive, findWave
 
 
 const  #  Fix recording that each test turns into other formats.
@@ -146,3 +146,31 @@ suite "Internal: Driver":
       for name in ["talk.mpd", "talk.ogg", "missing.ogg"]:
         checkpoint name
         check execCmdEx(some(directory / name).commandAudio & " 2>/dev/null").exitCode != 0
+
+
+  test "Live listening ends well once interrupted, and says what failed else":
+    # Audio interrupts its own session, as keyboard does, and then fails, as `ffmpeg` does.
+    #   Listener ignores interrupt, as `app/live.nim` does, and hears all that came before it.
+    #   Audio waits for file that listener makes, so interrupt never comes before listener is ready.
+    #   Shell between is that of `execCmd`, which interrupt would stop.
+    let
+      path = directory / "ready"
+      ready = quoteShell(path)
+      interrupted = quoteShellCommand([
+        "bash", "-c",
+        "trap 'exit 255' INT; echo heard; until [ -e " & ready & " ]; do :; done; kill -INT 0",
+      ])
+      listener = quoteShellCommand(
+        ["bash", "-c", "trap '' INT; touch " & ready & "; cat; exit $0"])
+    for (audio, code, code_live, text) in [
+      (interrupted, 0, 0, "heard"), ("echo heard", 0, 0, "heard"), ("exit 254", 0, 1, ""),
+      (interrupted, 1, 1, "heard"), ("echo heard", 1, 1, "heard"), ("exit 254", 1, 1, ""),
+    ]:
+      checkpoint $(audio, code)
+      removeFile(path)
+      let
+        command = commandLive(audio, listener & " " & $code)
+        (output, code_got) = execCmdEx(
+          quoteShellCommand(["setsid", "--wait", "sh", "-c", "--", command]))
+      check output.strip == text
+      check code_got == code_live
