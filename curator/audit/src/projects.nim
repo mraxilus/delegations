@@ -29,7 +29,7 @@ from ../../knoller/src/knoller import NIM
 import ./[findings, font_stacks]
 
 
-const  #  TODO: Document.
+const  #  Name verbs that build driver of project answers, and packages of koch itself.
   FILE_DRIVER* = "tools/build.nim"
     ## Name build driver project carries, holding verbs koch has none of.
   VERB_TYPES* = "types"

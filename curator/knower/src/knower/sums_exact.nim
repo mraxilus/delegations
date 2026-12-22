@@ -35,7 +35,7 @@
 import std/[algorithm, bitops, math, sequtils]
 
 
-const  #  TODO: Document.
+const  #  Count bits of sum and of float that it reads.
   LIMBS_SUM = 68
     ## Count limbs of integer of sum.
     ##   Lead bit of largest float stands at `BIT_TOP`, in limb 65.
@@ -55,7 +55,7 @@ const  #  TODO: Document.
   MAX = 1.7976931348623157e308  ## Hold largest float, `(2^53 − 1) × 2^971`.
   TINY = 5e-324  ## Hold least float above zero, `2^-1074`.
 
-type  #  TODO: Document.
+type  #  Define exact sum of floats, and value that it holds past finite ones.
   Special {.pure.} = enum  ## Define what non-finite values added sum to, by policy of header.
     None  ## Mark sum that added no NaN and no infinity.
     Infinity  ## Mark sum that added infinity, and no NaN or negative infinity.

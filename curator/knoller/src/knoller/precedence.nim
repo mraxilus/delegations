@@ -43,7 +43,7 @@ import std/[algorithm, sequtils, strutils, unicode]
 import ./[form, reports, tokens]
 
 
-type  #  TODO: Document.
+type  #  Define elements of expression, and mixtures that X.4 parenthesises.
   KindElement* {.pure.} = enum  ## Define what one element of expression is to its neighbours.
     Operand  ## Name, literal or bracket group, with call, index and field glued after it.
     Binary  ## Mark operator between two operands.
@@ -65,7 +65,7 @@ type  #  TODO: Document.
     got: string  ## Quote `not`, operand and operator, as written.
 
 
-const  #  TODO: Document.
+const  #  Rank operators by how tightly they bind.
   PRECEDENCE_OR = 3  ## Rank `or` and `xor` (Nim manual, Operators).
   PRECEDENCE_AND = 4  ## Rank `and`.
   PRECEDENCE_COMPARISON = 5  ## Rank `==`, `in`, `is` and `of`, tightest `not` misleads.

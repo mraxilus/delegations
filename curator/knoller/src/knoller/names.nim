@@ -134,7 +134,7 @@ from std/unicode import isLower, isUpper, Rune, runes
 import ./[declared, entry, reports, rules, tokens, views]
 
 
-type  #  TODO: Document.
+type  #  Define case that each kind of name takes.
   Casing* {.pure.} = enum  ## Define case one kind of name takes (V.1, V.11, V.12).
     Pascal, Camel, Snake, Screaming, Letter
 
@@ -157,7 +157,7 @@ type CaseRename* = object
     ## Tell whether no other module can name binding: local, or binding of entry block.
 
 
-const  #  TODO: Document.
+const  #  List words that V.3 to V.6 allow, ban or replace.
   ABBREVIATIONS* = [
     ("ctx", "context"), ("tmp", "temporary"), ("buf", "buffer"), ("cfg", "configuration"),
     ("dir", "directory"), ("args", "arguments"), ("err", "error"), ("dest", "destination"),

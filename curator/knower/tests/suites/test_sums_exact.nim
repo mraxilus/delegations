@@ -17,7 +17,7 @@ import ../../../audit/tests/suites/fixtures
 import ../../src/knower/sums_exact
 
 
-const  #  TODO: Document.
+const  #  Hold floats at edges of format, and count cases of each law.
   SAMPLES_SUM = 200  ## Count random lists each law of exact sum reads.
   MAX = 1.7976931348623157e308  ## Hold largest float, `(2^53 − 1) × 2^971`.
   HALF = 9.9792015476736e291  ## Hold half of last bit of largest float, `2^970`.

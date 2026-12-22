@@ -60,7 +60,7 @@ import ./[
 ]
 
 
-const  #  TODO: Document.
+const  #  List files whose change selects projects, and form of stamp that plan reads.
   FIELD_STAMP = "Rules"  ## Name header row of record holding stamp, i.e. what `koch stamp` writes.
   COUNT_DIGITS_STAMP = stamp([""]).len  ## Count digits of stamp, as `stamp` renders one.
   CHARACTERS_STAMP = {'0'..'9', 'a'..'f'}  ## List digits of stamp, lowercase hex as `stamp` writes.

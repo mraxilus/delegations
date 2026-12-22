@@ -26,7 +26,7 @@ type Parts = tuple[column, span: int, expected: Option[string], help: string]
   ## Define parts of finding beside its message: place, value rule asks for, and help.
 
 
-const  #  TODO: Document.
+const  #  Hold lines and values whose parts of finding suite reads.
   NONE = none(string)  ## Give value of finding whose rule asks for none.
   CODE_ABOVE = "      check camera.placed(framed).pivot =~ camera.pivot"
     ## Quote code of line whose trailing comment widens it, as `test_form.nim` holds it.

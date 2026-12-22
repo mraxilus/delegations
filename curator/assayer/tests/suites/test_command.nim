@@ -8,7 +8,7 @@ import knoller/compilers
 import ../../src/assayer/[command, headers, plans]
 
 
-const  #  TODO: Document.
+const  #  Hold test files and environment values that suite drives command with.
   QUOTES = "\"\"\""  ## Spell triple quote closing header, and opening it after `discard `.
   PIN_FAKE = "9.9.9"  ## Name pin compiler cached by suite serves, which no release names.
   SOURCE_MATRIX =

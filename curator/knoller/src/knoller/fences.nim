@@ -23,14 +23,14 @@ import std/[sequtils, strutils]
 import ./[reports, tokens, views]
 
 
-const  #  TODO: Document.
+const  #  Spell lines of fence, and line that stands in for its content.
   FENCE_OFF* = "#!fix off"  ## Mark line opening fence (Article X.1).
   FENCE_ON* = "#!fix on"  ## Mark line closing fence.
   FENCED = "#!fix fenced"
     ## Stand in for each fenced line while fixers run: whole-line comment, which no fixer writes.
 
 
-type  #  TODO: Document.
+type  #  Define fence, by lines that it holds.
   Fence* = object  ## Define lines fence leaves alone, and line where fence cannot be read, if any.
     lines*: seq[int]  ## List zero-based fenced lines, markers included, in order.
     fault*: int

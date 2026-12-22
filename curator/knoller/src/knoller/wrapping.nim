@@ -95,7 +95,7 @@ import std/[algorithm, options, sequtils, strutils, unicode]
 import ./[form, precedence, reports, tokens, views]
 
 
-type  #  TODO: Document.
+type  #  Define list that wraps, its layout, and lines that change.
   Scan = object
     ## Define source as wrapping rules read it: lines, tokens, brackets, line each token ends.
     source: string
@@ -137,7 +137,7 @@ type  #  TODO: Document.
     base: int  ## Count indent of first line of head.
 
 
-const  #  TODO: Document.
+const  #  List keywords that fix where line may break, and steps of indent.
   KEYWORDS_BLOCK = [
     "block", "case", "converter", "do", "for", "func", "if", "iterator", "macro", "method",
     "proc", "template", "try", "when", "while",

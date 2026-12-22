@@ -29,7 +29,7 @@ import std/[options, strutils, tables]
 import ./[findings, markdown, provenance]
 
 
-const  #  TODO: Document.
+const  #  Bound size of record, and spell headings and words that rules on it read.
   LINES_SECTION* = 200
     ## Bound lines one `##` section may hold before prune to log is asked.
     ##   Record's own ceiling is crude: it punishes wide project and lets narrow one narrate

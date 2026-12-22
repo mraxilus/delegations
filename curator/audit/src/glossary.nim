@@ -29,7 +29,7 @@ import std/[strutils, tables]
 import ./[findings, markdown]
 
 
-const  #  TODO: Document.
+const  #  Spell headings and place of root glossary.
   HEADING_STANDARDS* = "## Standards"
     ## Spell heading under which glossary names standards its symbols come from.
   HEADING_LANGUAGE* = "## Language"  ## Spell heading under which glossary defines its terms.

@@ -36,7 +36,7 @@ import std/[algorithm, sequtils, strutils]
 import ./[outlines, reports, tokens]
 
 
-const  #  TODO: Document.
+const  #  List words and characters that search for article reads, and its help.
   ARTICLES* = ["a", "an", "the"]  ## List words telegraphic prose omits.
   HELP_ARTICLE = "drop each article from the comment"  ## Tell what reader does about article.
   PUNCTUATION = {

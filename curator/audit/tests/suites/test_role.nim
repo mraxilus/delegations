@@ -11,7 +11,7 @@ import ../../src/[findings, markdown, role {.all.}]
 import ./fixtures
 
 
-const  #  TODO: Document.
+const  #  Quote lines that Claude Code writes, and template that role line stands in.
   MARKER = "<!-- ccr-projects-attribution: {\"github_login\":\"octocat\"} -->"
     ## Hold marker line of block Claude Code writes above role line, as it writes it.
   CREDIT =

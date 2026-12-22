@@ -23,7 +23,7 @@
 import std/[options, os, osproc, strutils]
 
 
-const  #  TODO: Document.
+const  #  Pin `buf` that npm serves, and locate its store.
   KEY_BUFBUILD* = "KOCH_BUF_DIR"  ## Name environment variable overriding where binaries are stored.
   DIRECTORY_BUFBUILD* = ".cache/koch/buf"
     ## Name default store, under home and outside checkout, in koch's own directory.

@@ -8,7 +8,7 @@ import ../../src/[findings, packages_node]
 import ./fixtures
 
 
-const  #  TODO: Document.
+const  #  Name files of fixture, and list each form of import that rules read.
   PATH_SCRIPT = "contributor/ronri/pga_visualiser/tools/drive/main.ts"  ## Name script of project.
   PATH_MANIFEST = "contributor/ronri/pga_visualiser/package.json"  ## Name manifest of same project.
   PATH_PAGE = "contributor/ronri/pga_visualiser/pages/shell.html"  ## Name page of same project.

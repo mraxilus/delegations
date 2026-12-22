@@ -6,7 +6,7 @@ import std/unittest
 import ../../src/[comments, justification, kinds]
 
 
-const  #  TODO: Document.
+const  #  Hold gated file that argues for itself, and same file that argues nothing.
   REASON = "// Wire WebGL; " & MARKER & " browser host runs JavaScript only.\nexport {};\n"
     ## Hold gated file arguing for itself on its first line.
   SILENT = "// Wire WebGL and pointer events.\nexport {};\n"

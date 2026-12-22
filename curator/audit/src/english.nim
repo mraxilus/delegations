@@ -50,7 +50,7 @@ import std/[options, sequtils, sets, strutils, tables]
 import ./[domains, findings, layout, markdown, prose_own]
 
 
-const  #  TODO: Document.
+const  #  List texts that check reads, and bounds and words that it holds them to.
   PATHS_ENGLISH* = [
     ".github/ISSUE_TEMPLATE/brief.md",
     ".github/ISSUE_TEMPLATE/process-change.md",

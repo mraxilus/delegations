@@ -23,7 +23,7 @@ import std/strutils
 import ./kinds
 
 
-type  #  TODO: Document.
+type  #  Define comment that scanner finds, and what scanner carries from line to line.
   Comment* = object  ## Define comment text found on one line, markers stripped.
     line*: int  ## Locate text by one-based line.
     text*: string  ## Hold comment text, markers removed, whitespace collapsed to single spaces.

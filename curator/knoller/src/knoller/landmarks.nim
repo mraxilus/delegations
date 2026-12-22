@@ -45,7 +45,7 @@ import std/[options, sequtils, strutils]
 import ./[edits, form, reports, rules, tokens, views]
 
 
-type  #  TODO: Document.
+type  #  Define landmark, alias that names it, and conversion that writes it bare.
   Alias = object  ## Define template or routine naming landmark of type by its one `typedesc`.
     name: string  ## Name alias, as `vector`.
     types: seq[string]  ## List each type it applies to: placeholder's constraint, or type itself.
@@ -67,7 +67,7 @@ type  #  TODO: Document.
     landmark: Landmark
 
 
-const  #  TODO: Document.
+const  #  List words and characters that show alias, and aliases that fix prefers.
   KEYWORDS_ALIAS = ["func", "proc", "template"]  ## List keywords declaring alias.
   ALIASES_PREFERRED = ["low", "high"]
     ## Alias fix writes where several name one index, as library writes grade (#443).

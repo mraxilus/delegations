@@ -57,7 +57,7 @@ import std/[options, sequtils, strutils, unicode]
 import ./[commits, domains, english, findings, markdown]
 
 
-type  #  TODO: Document.
+type  #  Define block that harness writes above role line.
   Shape = tuple[opening, closing: string]
     ## Define shape of one line harness writes above role line, known by its two ends alone.
 
@@ -66,7 +66,7 @@ type  #  TODO: Document.
     shapes {.requiresInit.}: seq[Shape]  ## List shape of each line of block, in order.
 
 
-const  #  TODO: Document.
+const  #  Spell role line, and list what may stand above it and below it.
   KEY_ROLE* = "**Role:**"  ## Open role line, bold as every prompt and template writes it.
   COMMENT_OPEN = "<!--"  ## Open HTML comment, which unfilled template carries after key.
   COMMENT_CLOSE = "-->"  ## Close HTML comment.

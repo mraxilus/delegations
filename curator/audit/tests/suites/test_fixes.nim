@@ -17,7 +17,7 @@ import ../../src/[findings, fixes, form, glossary, kinds, symbols, tree]
 import ./fixtures
 
 
-const  #  TODO: Document.
+const  #  Name branches, and hold sources that fixers change or keep.
   BRANCH_CURATOR = "curator/rules"  ## Name curator root branch: every path but contributor code.
   BRANCH_CONTRIBUTOR = "contributor/ronri/alpha/work"
     ## Name contributor branch confined to `DIRECTORY_ALPHA`.

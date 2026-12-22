@@ -9,7 +9,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[generations, reports, rules]
 
 
-const  #  TODO: Document.
+const  #  List calls that fixer writes again, keeps, or leaves for hand.
   CALLS_FIXED = [
     ("discard MESHES.emitObject(placed, tint, scale)\n",
       "discard emitObject(MESHES, placed, tint, scale)\n"),

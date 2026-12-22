@@ -40,7 +40,7 @@ import std/[cmdline, hashes, options, os, sequtils, strutils]
 import ./headers
 
 
-const  #  TODO: Document.
+const  #  Name files and options that plan of runs adds.
   DIRECTORY_RUNS* = "nimcache/assayer"
     ## Name directory, below working directory, holding cache of each run; ignored at any depth.
   FILE_LOG* = "output.log"

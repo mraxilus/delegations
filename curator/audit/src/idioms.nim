@@ -19,7 +19,7 @@ import ./findings
 
 
 
-const  #  TODO: Document.
+const  #  List marks that show path of one machine, and options that script project sets.
   PATHS_MACHINE* = ["/home/", "/Users/", "C:\\"]
     ## List prefixes naming paths of one machine (CONTRIBUTOR.md, System).
   CHARS_RUNNING = {'a'..'z', 'A'..'Z', '0'..'9', '_', '.', '~'}

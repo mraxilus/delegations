@@ -117,7 +117,7 @@ import std/[algorithm, options, sequtils, strutils]
 import ./[declared, entry, form, reports, tokens, views]
 
 
-type  #  TODO: Document.
+type  #  Define what each rule on idioms finds.
   SpanImport = object
     ## Define one import statement as code view holds it: lines it spans, what it imports.
     first: int  ## Locate zero-based line `import` opens.
@@ -167,7 +167,7 @@ type  #  TODO: Document.
     got: string  ## Quote items as written.
 
 
-const  #  TODO: Document.
+const  #  Spell lines that each idiom fixes, and keywords that show it.
   STRICT_FUNCS* = "{.experimental: \"strictFuncs\".}"
     ## Spell pragma line every module carries, in this exact form (STYLE.md §2).
   KEYWORDS_BINDING = ["const", "let", "var"]  ## List keywords opening binding.

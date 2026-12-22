@@ -80,7 +80,7 @@ import ./[claims_log, claims_scores]
 from ../../../audit/src/provenance import isDateIso
 
 
-const  #  TODO: Document.
+const  #  Bound rows and days that log keeps, and form of its dates.
   ROWS_LOG* = 5000
     ## Bound rows log of claims may hold before its role rolls it, as `D3 a` of #1049 rules.
     ##   About 3 MB at 606 bytes of row, mean of log of audit project on #1049.

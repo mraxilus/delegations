@@ -9,7 +9,7 @@ import std/[sequtils, strutils, tables, unittest]
 import ../../src/knoller/[chain, command, reports, staging]
 
 
-const  #  TODO: Document.
+const  #  Hold compile-time family, and message and help of each finding.
   LINES_HEAD = 4  ## Count lines `module` puts before body: doc, blank, pragma, blank.
   STAGED = "func anchor(): int {.compileTime.} = 0\n"
     ## Declare member carrying its own `compileTime`, which stages family of its module.

@@ -20,7 +20,7 @@ when compileOption("profiler"):
 import std/os
 
 
-const  #  TODO: Document.
+const  #  Hold usage text, and packages that suites need.
   USAGE = "Usage: nim r tools/build.nim system\n"  ## Hold text printed on usage error.
   SYSTEM = [
     ("protobuf-compiler", "`protoc`, which `test_claims_log` reads each line of log of claims " &

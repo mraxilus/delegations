@@ -11,7 +11,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[reports, stages]
 
 
-const  #  TODO: Document.
+const  #  Quote routines of PGA library, and placeholder and help of each finding.
   PLACEHOLDER = "# TODO: Describe stage's purpose."  ## Spell text VI.4 gives stage comment waiting.
   HELP = "; help: open the paragraph with a comment that names the purpose of its stage"
     ## Hold help each finding of stage gives.

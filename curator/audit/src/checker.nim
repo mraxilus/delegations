@@ -47,7 +47,7 @@ import ../../knoller/src/knoller
 import ./[findings, markdown, toolchain]
 
 
-const  #  TODO: Document.
+const  #  Name driver, folders and marks that rules on checker read.
   PATH_KOCH* = "koch.nim"  ## Name driver whose dispatch names every verb.
   PATH_CURATOR* = "CURATOR.md"  ## Name document tabling verbs for curator sessions.
   DIRECTORY_CHECK* = "curator/audit/src/"  ## Locate modules these rules cover.

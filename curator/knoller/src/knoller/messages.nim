@@ -69,7 +69,7 @@ import std/[algorithm, options, sequtils, strutils]
 import ./[declared, form, precedence, reports, tokens]
 
 
-type  #  TODO: Document.
+type  #  Define value that message echoes, and concatenation that holds it.
   Value = object  ## Define one value message echoes: where it stands, text it lacks.
     line: int  ## Locate value by zero-based line it stands on.
     first: int  ## Locate value by byte offset where it starts in source.
@@ -96,7 +96,7 @@ type  #  TODO: Document.
     text: string  ## Hold one literal concatenation joins into; empty where it stays for hand.
 
 
-const  #  TODO: Document.
+const  #  Spell parts of message, and list calls that take one.
   HELP_BACKTICKS = "put the value in backticks"  ## Tell what reader does about bare value.
   MARKER = "; got "  ## Spell text message's tail follows.
   QUOTE_LONG = "\"\"\""  ## Spell delimiter of long literal.

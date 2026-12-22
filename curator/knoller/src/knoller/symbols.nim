@@ -82,7 +82,7 @@ import std/[options, os, osproc, sequtils, strutils, tables, tempfiles]
 import ./views
 
 
-type  #  TODO: Document.
+type  #  Define question to semantic pass, its run and its answer.
   Symbol* = object  ## Define symbol name resolves to: kind, qualified name, definition.
     kind*: string  ## Name symbol kind, as compiler names it, e.g. `skType`.
                    ##   Kind is `routine` for routine whose own name pass answers with its result.
@@ -153,7 +153,7 @@ type  #  TODO: Document.
       ## Explain why no run started, since toolchain holds no `nimsuggest`; empty if one did.
 
 
-const  #  TODO: Document.
+const  #  Name `nimsuggest`, its commands, and parts of its answers.
   NIMSUGGEST = "nimsuggest"  ## Name tool every toolchain ships beside compiler.
   PARALLEL = 4  ## Bound entries running at once.
   MARK_END = "!EOF!"  ## Name line tester mode prints once ready and after each answer.

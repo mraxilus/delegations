@@ -9,7 +9,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[blanks, reports]
 
 
-const  #  TODO: Document.
+const  #  Name file under `tests`, and nimble file above it.
   PATH_TEST = "curator/audit/tests/suites/test_a.nim"
     ## Name path under `tests/` of its package, where suite and test rules hold.
   NIMBLE_TEST = "curator/audit/audit.nimble"  ## Name nimble file nearest `PATH_TEST`.

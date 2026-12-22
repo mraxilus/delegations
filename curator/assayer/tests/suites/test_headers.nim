@@ -6,7 +6,7 @@ import std/[options, strutils, unittest]
 import ../../src/assayer/headers
 
 
-const  #  TODO: Document.
+const  #  Spell parts of header that suite builds.
   QUOTES = "\"\"\""  ## Spell triple quote closing header, and opening it after `discard `.
   OPENING = "discard " & QUOTES  ## Spell line opening header.
   KEYS_GIVEN = [

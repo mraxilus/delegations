@@ -27,7 +27,7 @@ import std/[algorithm, sequtils, sets, strutils]
 import ./[conversions {.all.}, declared, reports, rules, targets {.all.}, tokens]
 
 
-type  #  TODO: Document.
+type  #  Define call of constructor, and calls of one constructor together.
   FormCall {.pure.} = enum  ## Define form of call of constructor on plain first argument.
     Dotted  ## Mark dot on plain receiver: `b.initElement(1)`.
     Prefixed  ## Mark prefix call on plain first argument: `initElement(Basis.origin)`.

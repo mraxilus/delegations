@@ -92,7 +92,7 @@ import ../../knoller/src/knoller
 import ./findings
 
 
-const  #  TODO: Document.
+const  #  Locate store of assets, and host that serves each asset.
   KEY_ASSETS* = "KOCH_ASSETS_DIR"  ## Name environment variable overriding where assets are stored.
   DIRECTORY_ASSETS* = ".cache/koch/assets"
     ## Name default store, under home and outside checkout, in koch's own directory.

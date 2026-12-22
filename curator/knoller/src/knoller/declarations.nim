@@ -233,7 +233,7 @@ import std/[algorithm, options, sequtils, strutils]
 import ./[declared, form, reports, tokens, views]
 
 
-type  #  TODO: Document.
+type  #  Define doc to write and doc to move, and declaration that takes it.
   ShapeWrite {.pure.} = enum  ## Define how fixer writes doc of declaration.
     Join  ## Join doc to declaration's first line.
     Below  ## Place doc on own line below line `at`, one level in.
@@ -388,7 +388,7 @@ type  #  TODO: Document.
     got: string  ## Quote parameter as written.
 
 
-const  #  TODO: Document.
+const  #  List keywords that declare, and spell docs that wait for text.
   KEYWORDS_SECTION = ["const", "let", "type", "var"]
     ## List keywords opening section whose lines declare.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]

@@ -13,7 +13,7 @@ import ../../src/knoller/[chain, claims, reports, tokens]
 import ./sources
 
 
-const  #  TODO: Document.
+const  #  Quote lines of PGA library, whose claims suite reads.
   BORROWS =
     "# Borrow necessary functions for using distinct types (i.e. for added type safety).\n" &
     "#   Ideally Nim would have feature to auto borrow everything, but prevent interop.\n" &

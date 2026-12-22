@@ -48,7 +48,7 @@ import std/[algorithm, sequtils, strutils, tables]
 import ./[reports, views]
 
 
-const  #  TODO: Document.
+const  #  List words and pragmas that tell configuration apart, and give each message.
   GUARDS_UNREAD = ["isMainModule", "compileOption"]
     ## List words of condition naming no configuration.
   PRAGMAS_DEFINE = ["booldefine", "define"]  ## List pragmas giving value of constant from define.
@@ -57,7 +57,7 @@ const  #  TODO: Document.
     "Definitions of one configuration standing next to each other share one block; got `"
 
 
-type  #  TODO: Document.
+type  #  Define place where order or join of blocks breaks rule.
   KindSite {.pure.} = enum  ## Define how site breaks rule.
     Join  ## Mark block of configuration standing next to block of same one.
     Order  ## Mark two-way branch putting default last.

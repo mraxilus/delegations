@@ -94,7 +94,7 @@ import std/[algorithm, sequtils, sets, strutils, unicode]
 import ./[form, precedence, reports, tokens, views]
 
 
-type  #  TODO: Document.
+type  #  Define gap that X.9 rules, and edit that puts it right.
   Placement {.pure.} = enum  ## Define which rule of X.9 gap falls under, which decides its spaces.
     Binary  ## Pad binary operator with one space each side.
     Ending  ## Pad binary operator ending its line, range among them, with one space before it.
@@ -125,7 +125,7 @@ type  #  TODO: Document.
     got: string  ## Quote breach with its neighbours, as written.
 
 
-const  #  TODO: Document.
+const  #  List operators and keywords by gap that each one takes.
   LUT_HELP_BY_PLACEMENT: array[Placement, string] = [
     "put one space on each side of the operator",
     "put one space before the operator",

@@ -44,7 +44,7 @@ import ../../knoller/src/knoller
 import ./[layout, tree]
 
 
-const  #  TODO: Document.
+const  #  Spell what query of lag takes, and how its line shows commit.
   ADDRESS_REPOSITORY* = "https://github.com/mraxilus/delegations"
     ## Locate this repository, as lock names package that one of its folders holds.
   KEY_FOLDER = "subdir="  ## Spell key of query naming folder of repository that package stands in.
@@ -52,7 +52,7 @@ const  #  TODO: Document.
   WIDTH_COMMIT = 9  ## Count characters of commit that line shows, as records of this repository do.
 
 
-type  #  TODO: Document.
+type  #  Define item of lock, and how far base moved past it.
   Locked* = object  ## Define one item of lock that names folder of this repository.
     lock*: string  ## Locate lock holding item, repository-relative.
     name*: string  ## Name item, as lock keys it.

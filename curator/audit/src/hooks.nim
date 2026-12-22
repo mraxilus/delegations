@@ -203,7 +203,7 @@ from ./toolchain import DIRECTORY_DRIVER
 from ./tree import checkoutAt, fieldsGit, textAt
 
 
-type  #  TODO: Document.
+type  #  Define parts of sign-off and of turn, as hooks read them.
   Part {.pure.} = enum  ## Define one part of sign-off block, in order block holds them.
     Role, Context, Work, Summary, State, Decisions, Next
 
@@ -327,7 +327,7 @@ type  #  TODO: Document.
     state*: string  ## Hold field `state`, lowercase, as `closed` of close; empty where none.
 
 
-const  #  TODO: Document.
+const  #  List tools, words, bounds and messages that hooks match and print.
   TOOLS_EDIT* = ["Edit", "Write", "MultiEdit", "NotebookEdit"]
     ## List tools that write file; `path` runs before them and `edit` after.
   TOOLS_PULL* = ["mcp__github__create_pull_request", "mcp__github__update_pull_request"]

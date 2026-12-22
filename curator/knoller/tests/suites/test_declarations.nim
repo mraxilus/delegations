@@ -13,7 +13,7 @@ import std/[json, os, osproc, sequtils, strutils, tempfiles, unittest]
 import ../../src/knoller/[declarations, reports, tokens]
 
 
-const  #  TODO: Document.
+const  #  Give help of each finding on docs.
   HELP_POSITION = "; help: move the doc to the place that the message names"
     ## Give help of doc off its place.
   HELP_DOC = "; help: write a doc that says what the declaration is or does"

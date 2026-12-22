@@ -161,12 +161,12 @@ Options:
   ## Hold text `./koch` prints alone and on usage error; `checker.nim` reads verbs and options here.
 
 
-const  #  TODO: Document.
+const  #  Spell values that option `--form` takes.
   FORM_TERMINAL = "terminal"  ## Spell value of `--form` that prints each finding in terminal form.
   FORM_LINE = "line"  ## Spell value of `--form` that prints each finding on one line.
 
 
-type  #  TODO: Document.
+type  #  Define options that verbs of koch read.
   Flag = enum  ## Define option verb may read.
     Root, Branch, Base, All, Recent, Drive, Head, Node, Newer, Write, DryRun, FormFinding
 

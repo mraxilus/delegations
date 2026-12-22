@@ -7,7 +7,7 @@ import ../../src/[assets, coverage, findings, layout]
 import ./fixtures
 
 
-const  #  TODO: Document.
+const  #  Hold lines of page fixture, and floor of samples.
   FONT_FACE = "@font-face { src: url(NotoSans-Regular.ttf); }"
     ## Hold page line naming one store font face, Noto Sans, which maps no arrow.
   MATH = "@font-face { src: url(NotoSansMath-Regular.ttf); }"
