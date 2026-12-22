@@ -1,6 +1,7 @@
 ## Hold laws of repairs, over corpora of parser and over sentences with one word damaged.
 ##   No authority numbers these laws, so suites take names of behaviour.
-##   Parser decides what reads, so it is reference of each law here, and it reads text of each repair.
+##   Parser decides what reads, so it is reference of each law here.
+##     It reads text of each repair, as caller does.
 ##   Words of each class are few and fixed, since words of one class read alike.
 ##     Not covered: word whose letters join those of word beside it, as in text with no space.
 
@@ -46,7 +47,7 @@ const LUT_WORDS_BY_CLASS = block:
   lut
 
 
-func faultsText(text: string): seq[Fault] = text.readTextMarked.toNif.faults
+func faultsText(text: string): seq[Fault] = text.faults(text.readTextMarked.toNif)
   ## Find faults of lojban text, read through parser.
 
 
@@ -86,13 +87,14 @@ func textsRepairedSlow(text: string): seq[string] =
 
 
 func sentencesShort(): seq[string] =
-  ## List sentences of corpora that read and are short enough to damage, with one space between words.
+  ## List sentences of corpora that read and are short enough to damage.
+  ##   One space parts each two words there.
   for (_, text) in textsCorpora():
     let
       words = text.readTextMarked.occurrences.mapIt(text[it.start..<it.finish])
       sentence = words.join(" ")
-    if words.len in 2..LENGTH_DAMAGED and words.allIt(it.allCharsInSet(strutils.Letters + {'\''})) and
-        words.allIt(it notin WORDS_CUTTING) and sentence.isReading:
+    if words.len notin 2..LENGTH_DAMAGED or not sentence.isReading: continue
+    if words.allIt(it notin WORDS_CUTTING and it.allCharsInSet(strutils.Letters + {'\''})):
       result.add sentence
 
 
@@ -157,6 +159,13 @@ suite "Internal: Repairs of Examples":
     check "mi nelci le . zarci" in "mi nelci le .i zarci".textsRepaired
 
 
+  test "Repair stresses no `.i` after sentence, though whole text then reads":
+    let text = "da minde vo .i su'o da zo'u da viska mi"
+    check "da minde ba'e .i su'o da zo'u da viska mi".isReading
+    check "da minde ba'e .i su'o da zo'u da viska mi" notin text.textsRepaired
+    check "da minde vo broda .i su'o da zo'u da viska mi" in text.textsRepaired
+
+
   test "Word that no stage reads goes out, or word of class takes its place":
     let
       text = "mi klma le zarci"
@@ -196,6 +205,15 @@ suite "Internal: Repairs of Examples":
   test "Sentence with two words that no stage reads has no repair of one word":
     let faults = "mi klma le zrci .i mi klma".faultsText
     check faults.mapIt(it.repairs.len > 0) == [false, true]
+
+
+  test "Sentence with fault has its repairs beside other sentence with fault":
+    let
+      text = "mi nelci le do .i mi klama le"
+      faults = text.faultsText
+    check faults.len == 2
+    check "mi nelci do .i mi klama le" in text.textsRepaired(faults[0])
+    check "mi nelci le do .i mi klama le broda" in text.textsRepaired(faults[1])
 
 
   test "Quotation of `zoi` that nothing closes, and word that reads as erased, are not repaired":
@@ -252,7 +270,8 @@ suite "Internal: Repairs of Examples":
 
 
   test "Repair takes sign as one word, and changes digits of number":
-    for text in ["mi pleji $5 le do", "le $5 le", "$5 $6 le do", "le 10 le", "mi nelci le 10%"]:
+    for text in ["mi pleji $5 le do", "le $5 le", "$5 $6 le do", "le 10 le", "mi nelci le 10%",
+        "mi nelci ku 5$"]:
       let faults = text.faultsText
       checkpoint text
       check faults.len == 1 and faults[0].repairs.len > 0
@@ -260,7 +279,11 @@ suite "Internal: Repairs of Examples":
       for repaired in text.textsRepaired(faults[0]):
         checkpoint repaired
         check repaired.isReading
-        check repaired.count('$') == repaired.count("$5") + repaired.count("$6")
+        check repaired.count('$') == repaired.count({'5', '6'})
+
+
+  test "Tree of other text raises error where its words pass end of text":
+    expect ValueError: discard "mi klma".faults("mi nelci le do".readTextMarked.toNif)
 
 
   test "Mend leaves one space on each side of word, and keeps rest of text":
