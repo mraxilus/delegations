@@ -10,9 +10,9 @@ import ../../src/[compilers, findings]
 
 suite "Compilers":
   test "unresolved pin is finding naming where koch looked":
-    let found = missing("curator/probe", "2.2.6", "/c/2.2.6/bin")
+    let found = missing("curator/teacher", "2.2.6", "/c/2.2.6/bin")
     check found.len == 1
-    check found[0].path == "curator/probe"
+    check found[0].path == "curator/teacher"
     check found[0].brief.endsWith(
       "got `2.2.6`; help: install it under `/c/2.2.6/bin`, or make network reachable, then run " &
         "again",

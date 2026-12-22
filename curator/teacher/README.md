@@ -1,7 +1,8 @@
-# probe
+# teacher
 
-The domain-neutral worked example under the curator root. It carries the full project
-shape, and it exercises the compile-time mechanisms that the constitution asks for:
+The domain-neutral worked example under the curator root. A teacher shows others how. So a new
+project copies this one, which carries the full project shape. It exercises the compile-time
+mechanisms that the constitution asks for:
 
 - a build-time configuration validated statically;
 - a distinct type over a range;
@@ -16,12 +17,12 @@ and `koch list-projects` names it when its own code changes.
 ## Build and test
 
 ```sh
-nim r koch check               # from repository root: every check a pull request runs
-nim r koch test curator/probe  # this project alone, both ring sizes
+nim r koch check                 # from repository root: every check a pull request runs
+nim r koch test curator/teacher  # this project alone, both ring sizes
 ```
 
-This needs the compiler that the project pins in `probe.nimble`, and git. The tests run as a
-matrix over `-d:probe.modulus=4` and `-d:probe.modulus=5`.
+This needs the compiler that the project pins in `teacher.nimble`, and git. The tests run as
+a matrix over `-d:teacher.modulus=4` and `-d:teacher.modulus=5`.
 
 ## Status
 

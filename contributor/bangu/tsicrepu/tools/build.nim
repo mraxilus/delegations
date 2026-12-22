@@ -4,7 +4,7 @@
 ##   | Command       | Effect                                                               |
 ##   |---------------|----------------------------------------------------------------------|
 ##   | listen <file> | fetch model and library, unpack library under `build/recogniser/`,   |
-##   |               | and print syllables of one WAV file in NIF, with their text on       |
+##   |               | and print syllables of one recording in NIF, with their text on      |
 ##   |               | error stream (`app/listen.nim`)                                      |
 ##   | system        | print packages verbs need, one per line                              |
 ##   |---------------|----------------------------------------------------------------------|
@@ -13,6 +13,7 @@
 ##   Files come from store of repository, which `koch fetch-assets` serves and checks.
 ##     Folder that `TSICREPU_ASSETS` names serves them instead, by same names.
 ##       So machine with no network can hear, and model can be tried before store has it.
+##   Recording is WAV of plain samples, or any of `FORMATS`, which `ffmpeg` turns into it (#919D3).
 ##   Driver imports no package, since `koch list-packages` runs it before Atlas restores any.
 ##   Cost: driver runs from project directory, since every path here is relative to it.
 
@@ -21,11 +22,11 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, osproc, strutils]
+import std/[options, os, osproc, strutils]
 
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
-  USAGE = "Usage: nim r tools/build.nim <listen <file.wav>|system>\n"
+  USAGE = "Usage: nim r tools/build.nim <listen <file>|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
@@ -38,9 +39,17 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     "zipa-small-crctc-500k.tokens.txt",
   ]
     ## List archive of library, model, and list of its symbols, as store names them.
+  FORMATS =
+      "aac,ac3,aiff,amr,ape,asf,au,avi,caf,flac,flv,matroska,mov,mp3,mpeg,mpegts,ogg,tta,voc,w64," &
+      "wav,wv"
+    ## List formats that `ffmpeg` may read, by its names, each of which holds its audio in one file.
+    ##   Playlist and manifest stay out, since `ffmpeg` opens each address that they name.
+    ##     Its own list of protocols does not stop that: DASH manifest reached network past it.
+  CODINGS_PLAIN = ["\x01\0", "\x03\0"]  ## List codings that library reads: whole and floating.
   SYSTEM = [
-    ("tar", "unpacks library that runs model"),
+    ("ffmpeg", "turns recording of any other format into WAV"),
     ("gzip", "`tar` reads archive of library through it"),
+    ("tar", "unpacks library that runs model"),
   ]
     ## Hold packages verbs need, each with reason (Article II.8); `system` prints names alone.
 
@@ -72,10 +81,45 @@ proc findFiles(): seq[string] =
     return @[]
 
 
+proc findWave*(file, path: string): Option[string] =
+  ## Give path of WAV file with audio of `file`: itself, or `path`, which `ffmpeg` writes.
+  ##   None on failure, which leaves nothing at `path`.
+  ##   WAV of coding that library does not read goes through `ffmpeg` too.
+  if not file.fileExists:
+    stderr.writeLine "Recording should stand at `" & file & "`."
+    return
+  var
+    head: array[22, char]
+    source: File
+  if not source.open(file):
+    stderr.writeLine "Recording should be readable; got `" & file & "`."
+    return
+  let count = source.readChars(head)
+  source.close
+  if count == head.len and head[0..3] == "RIFF" and head[8..15] == "WAVEfmt " and
+      head[20..21].join in CODINGS_PLAIN:
+    return some(file)
+
+  # Write samples of 32 bits in floating point, which keep all that 24 bits hold.
+  createDir(path.parentDir)
+  let command = [
+    "ffmpeg", "-nostdin", "-v", "error", "-y", "-format_whitelist", FORMATS,
+    "-protocol_whitelist", "file", "-i", "file:" & file, "-map", "0:a:0", "-c:a", "pcm_f32le",
+    "-f", "wav", path,
+  ]
+  if execCmd(command.quoteShellCommand) == 0: return some(path)
+  removeFile(path)
+
+
 proc listen(file: string): int =
-  ## Run listener on one WAV file, and give its exit code.
+  ## Run listener on one recording, and give its exit code.
   let paths = findFiles()
   if paths.len == 0: return 1
+  let
+    path_wave = "build" / ("heard-" & $getCurrentProcessId() & ".wav")  # Two runs share no file.
+    wave = file.findWave(path_wave)
+  if wave.isNone: return 1
+  defer: removeFile(path_wave)
 
   # Unpack library beside its place, then move it, so stopped run leaves no part of it there.
   let directory = DIRECTORY_RECOGNISER / NAME_LIBRARY
@@ -88,7 +132,7 @@ proc listen(file: string): int =
     removeDir(part)
   let library = directory / "lib" / ("libonnxruntime.so." & VERSION_LIBRARY)
   execCmd("nim r --hints:off -d:release app/listen.nim " &
-    [library.absolutePath, paths[1], paths[2], file].quoteShellCommand)
+    [library.absolutePath, paths[1], paths[2], wave.get].quoteShellCommand)
 
 
 proc main(): int =

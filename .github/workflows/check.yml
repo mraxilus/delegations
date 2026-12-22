@@ -204,9 +204,9 @@ jobs:
       #     new key without its new rows: `test` of `curator/assayer` ended in 30 s, where `drive`
       #     of ricyso'o took 105 s (runner, 2026-11-16). Each `test` job would also restore
       #     122,461,885 B, in about 2.6 s (`drive` of ricyso'o, runner, 2026-11-16).
-      #   Rejected: `actions/cache/restore` of entry of `drive`. That entry holds what first
-      #     `drive` job to save had fetched, which need not be every row suite reads, so suite
-      #     would fetch rest on each run.
+      #   Rejected: `actions/cache/restore` of entry of `drive`. That entry holds what one project
+      #     fetches, which need not be every row suite reads, so suite would fetch rest on each
+      #     run.
       #   Cost: one more entry, of font faces alone, 5,670,612 B raw; first save sent 2,467,703 B
       #     in about 0.9 s, and restore of it took about 1.2 s (runner, 2026-11-17).
       - if: matrix.dir == 'curator/audit'
@@ -318,9 +318,16 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
 
-      # Store `koch fetch-assets` fills is repository's rather than one project's, so key is its
-      #   declaration and one entry serves every project's job. `assets.nim` says which bytes
-      #   each name is; project's driver says only which names it wants, and moves most weeks.
+      # Store `koch fetch-assets` fills is repository's, and each project fetches its own part of
+      #   it, so key names project and declaration. `assets.nim` says which bytes each name is;
+      #   project's driver says only which names it wants, and moves most weeks.
+      #   Rejected: one entry for every project. `actions/cache` saves key once, so first job to
+      #     finish would fix which files entry holds. Each other project would fetch rest on each
+      #     run, and restore files that it never asks for, as 145 MB of model of tsicrepu and its
+      #     library.
+      #   Cost: one entry for each driven project, so headless shell of 119.8 MB stands in two.
+      #   Cost: key names no list of files, so project asking for one more declared file hits its
+      #     old entry, and fetches that file on each run until `assets.nim` changes.
       #   Made before caching, as npm's store and Playwright's are: job fetching nothing leaves
       #   path absent, and `actions/cache` warns on absent path.
       #   `restore-keys` is safe here by construction rather than by check: store names entries
@@ -332,8 +339,10 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/koch/assets
-          key: assets-${{ runner.os }}-${{ hashFiles('curator/audit/src/assets.nim') }}
-          restore-keys: assets-${{ runner.os }}-
+          key: >-
+            assets-${{ runner.os }}-${{ matrix.dir }}-${{
+            hashFiles('curator/audit/src/assets.nim') }}
+          restore-keys: assets-${{ runner.os }}-${{ matrix.dir }}-
 
       # SDL3 is cloned, configured and built from source, and no package carries it, so cold
       #   build is largest step nothing else caches (curator/audit/PROVENANCE.md, Runner

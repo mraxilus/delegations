@@ -1,5 +1,5 @@
-## Probe compile-time mechanisms constitution asks for, on ring of steps modulo `MODULUS`.
-##   Project exists to be checked, not used:
+## Show compile-time mechanisms constitution asks for, on ring of steps modulo `MODULUS`.
+##   Project exists to be checked and copied, not used:
 ##     Build-time configuration validated statically.
 ##     Distinct type over range.
 ##     Symbolic operator with named alias.
@@ -31,7 +31,7 @@ when compileOption("profiler"):
   import std/nimprof
 
 
-const MODULUS* {.define: "probe.modulus".} = 4  ## Count steps of ring; validated statically below.
+const MODULUS* {.define: "teacher.modulus".} = 4  ## Count steps of ring; validated below.
 
 static:
   doAssert MODULUS in 2 .. 16, "Modulus should be in range 2..16; got `" & $MODULUS & "`."

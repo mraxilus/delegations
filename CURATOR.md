@@ -22,7 +22,7 @@ Every rule below serves it:
   process). The audit checks the shape of a glossary, and never its agreement.
 - Two mirrored project roots. `contributor/<domain>/<project>/` holds the domains of the
   Architect under one theme, the methods of communication. The Domains table of `README.md`
-  names each domain and its theme. `curator/<project>/` holds `audit`, `probe`, and any other
+  names each domain and its theme. `curator/<project>/` holds `audit`, `teacher`, and any other
   project the curator needs.
 - Branches mirror paths, and one delegate works in one folder. `main` is protected, and the
   Architect merges pull requests. The Architect may merge red deliberately, and the checks
@@ -84,15 +84,16 @@ Every rule below serves it:
 | `.github/workflows/architect.yml` | Label `architect` off an item that closes | curator |
 | `.claude/settings.json`, `.claude/hooks.sh` | Hooks and permission rules | curator |
 | `.claude/skills/`, `.claude/agents/` | Skills, and the templates of subagents | curator |
+| `.claude/mods/` | Mods of Claude Code | curator |
 | `.githooks/` | `pre-push` and `commit-msg`, through `core.hooksPath` that koch sets | curator |
-| `.github/pull_request_template.md` | Body that every pull request follows | curator |
-| `.github/ISSUE_TEMPLATE/brief.md` | Body that every brief follows | curator |
-| `.github/ISSUE_TEMPLATE/process-change.md` | Body that every process request follows | curator |
-| `.github/ISSUE_TEMPLATE/review-finding.md` | Body that every curator finding follows | curator |
-| `.github/ISSUE_TEMPLATE/queued-work.md` | Body that every queued-work issue follows | curator |
+| `.github/pull_request_template.md` | Body of every pull request | curator |
+| `.github/ISSUE_TEMPLATE/brief.md` | Body of every brief | curator |
+| `.github/ISSUE_TEMPLATE/process-change.md` | Body of every process request | curator |
+| `.github/ISSUE_TEMPLATE/review-finding.md` | Body of every curator finding | curator |
+| `.github/ISSUE_TEMPLATE/queued-work.md` | Body of every queued-work issue | curator |
 | `curator/README.md` | Curator root index | curator |
 | `curator/audit/` | The checker: every check, tested against its own fixtures | curator |
-| `curator/probe/` | Domain-neutral worked example of the project shape | curator |
+| `curator/teacher/` | Domain-neutral worked example of the project shape | curator |
 | `curator/knoller/` | Fixers and checks of style, for any repository | curator |
 | `curator/assayer/` | Runner of each test file under each configuration, in parallel | curator |
 | `curator/crier/` | Renderer of each finding, in two forms, for any tool | curator |
@@ -189,7 +190,7 @@ and the shared allowance. This section adds only what differs for a curator.
    (`curator/audit/src/provenance.nim`), and their sections of process too. So port each rule of the
    diff that it carries, after the commit that changes the rule. Where nothing ports, as with a rule
    of coordination, close that commit or a later one with the trailer `Port: none`. `check-commits`
-   asks for one of the two. `curator/portable_charter/README.md`, Follow the charter, gives the
+   asks for one of the two. `curator/wayfarer/README.md`, Follow the charter, gives the
    steps.
 
    An audit that binds nothing writes nothing but the row (`GUIDE.md`, Prune, never
@@ -248,11 +249,11 @@ and the shared allowance. This section adds only what differs for a curator.
    theme as a line. The layout check verifies that `DOMAINS`, the table and the domain README
    agree. `test_domains.nim` holds the header table to `DOMAINS`.
 
-7. **New curator project.** Any name matching `[a-z][a-z0-9_]*`, on branch
+7. **New curator project.** A name on the theme that `curator/README.md` gives, on branch
    `curator/<project>/<name>`, with the full project shape from `CONTRIBUTOR.md`.
-   `curator/probe` is the worked example. A project that opens by moving code out of another
+   `curator/teacher` is the worked example. A project that opens by moving code out of another
    project opens on a root branch, `curator/<name>`, because the move writes outside the new
-   folder. Knoller, crier and knower opened that way.
+   folder.
 
    A root branch `curator/<name>` first adds the name to `PROJECTS_CURATOR` in
    `curator/audit/src/domains.nim`. The branch of the project writes only inside its folder, and
@@ -366,8 +367,9 @@ and the shared allowance. This section adds only what differs for a curator.
     nothing inside it but one line of its lock. It is a registry change, so a root branch
     `curator/<name>` makes it, and the Architect rules on each new name. `check-scope` passes
     each exact rename, and the line of a moved `atlas.lock` that names its nimble copy
-    (`scope.nim` and `tree.nim` of `curator/audit/src`). Each project then renames its inside, on
-    a branch of its new name.
+    (`scope.nim` and `tree.nim` of `curator/audit/src`). A contributor project then renames its
+    inside, on a branch of its new name. The root branch renames that of a curator project itself,
+    in commits of its own.
 
     Before the branch, trial the move in a throwaway clone of `main`, and keep the result in
     your answer on the request. Each failure inside a project is that project's to fix first,
@@ -399,7 +401,7 @@ and the shared allowance. This section adds only what differs for a curator.
     project proposes only a change to a contract that cannot follow this rule.
 
     A project that locks the moved one keeps building at its pin, and moves its lock once the
-    moved project renames its inside. The skill `move` points here.
+    moved project renames its inside.
 
 ## How to review a project
 

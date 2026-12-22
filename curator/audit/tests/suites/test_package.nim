@@ -61,7 +61,7 @@ suite "Package of repository":
     # Each project gives module of its name, then each module below folder of that name.
     checkpoint output
     check code == 0
-    check names.filterIt(it notin held) == @["portable_charter"]  # none of its modules has its name
+    check names.filterIt(it notin held) == @["wayfarer"]  # none of its modules has its name
     var expected: seq[string]
     for directory in ROOT.readTree.directoriesProject:
       let (source, name) = (ROOT / directory / "src", directory.lastPathPart)

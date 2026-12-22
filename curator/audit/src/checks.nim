@@ -104,6 +104,13 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   Acronym = "acronym"  ## Ask that acronym stands only where glossary lists it.
   VerbProject = "project verb"  ## Ask that verb of project runs green.
   PackagesSystem = "system packages"  ## Ask that driver names system packages of project.
+  PackageListed = "listed package"
+    ## Ask that script and dev dependency name package of `PACKAGES_ALLOWED` alone.
+  PackageShipped = "shipped package"  ## Ask that node manifest ships no package.
+  ManifestUnreadable = "unreadable manifest"  ## Ask that node manifest reads as JSON.
+  HostScript = "script host"  ## Ask that page loads no script from other host.
+  ScriptEmitted = "emitted script"  ## Ask that `tsc` emits each JavaScript of project.
+  PackageAdvised = "advised package"  ## Ask that npm names no package of lock in advisory.
   Testament = "testament"  ## Ask that testament runs each test of project green.
   IncidentPrompt = "prompt incident"
     ## Ask that prompt states rule and cost, and names no incident.
@@ -124,6 +131,9 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   LengthSection = "section length"
     ## Ask that section of record holds at most `LINES_SECTION` lines.
   CountProse = "count in prose"  ## Ask that record names command that counts, never number.
+  SeriesNewer = "newer series"
+    ## Ask that curator runs open faults of Nim again on each series newer than driver's.
+  ReleaseDriver = "driver release"  ## Ask that driver pins latest release of its series.
   LineRole = "role line"  ## Ask that pull request opens with role its branch names.
   LabelRole = "role label"  ## Ask that pull request carries label of its role.
   TitlePull = "pull request title"

@@ -5,7 +5,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, random, sequtils, strutils, unittest]
+import std/[math, options, random, sequtils, strutils, unittest]
 
 import ../../src/tsicrepu
 import ./speaker
@@ -17,7 +17,7 @@ func spelled(heards: openArray[Heard]): seq[string] =
   for heard in heards:
     let letters =
       if not heard.is_clear: $MARK_UNCLEAR
-      elif heard.is_stressed and heard.sound in SOUNDS_NUCLEUS: toUpperAscii($heard.sound)
+      elif heard.isStressed: toUpperAscii($heard.sound)
       else: $heard.sound
     if letters == "." and result.len > 0 and result[^1] == ".": continue
     result.add letters
@@ -126,6 +126,22 @@ suite "Internal: Leaves":
     check [heard(Sound.A), consonant, heard(Sound.I)].toLeaves.toText == "a,?i."
     check [heard(Sound.A), vowel, heard(Sound.I)].toLeaves.toText == "a,?,i."
     check [heard(Sound.A), consonant, consonant, heard(Sound.I)].toLeaves.toText == "a,??i."
+
+
+  test "Syllable holds stress of its nucleus, and is capital where that chance is clear":
+    for chance in Percent.low..Percent.high:
+      var speech = "kla,m?.".toHeards
+      for i in [2, 4]: speech[i].stress = some(chance)  # Clear nucleus, then unclear one.
+      let leaves = speech.toLeaves
+      for leaf in leaves[0..1]:
+        check leaf.stress == some(chance)
+        check (leaf.letters == leaf.letters.toUpperAscii) == (chance >= STRESS_CLEAR)
+      check leaves[^1].stress.isNone
+    check [heard(Sound.M)].toLeaves[0].stress.isNone  # No nucleus, so nothing to stress.
+    var loud = heard(Sound.M)
+    loud.stress = some(Percent(100))
+    let closed = [heard(Sound.A), loud].toLeaves[0]
+    check closed.letters == "am" and closed.stress == some(Percent(0))  # Consonant has no stress.
 
 
   test "Weights become whole percents that keep their order":
