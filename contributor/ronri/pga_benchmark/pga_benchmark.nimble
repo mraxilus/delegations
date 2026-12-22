@@ -15,4 +15,4 @@ srcDir = "src"
 # Compiler is pinned by release. Release 2.4.0 is first whose lexer holds seven operators
 #   library's head spells. See PROVENANCE.md, Dependencies.
 requires "nim == 2.4.0"
-requires "https://gitlab.com/mraxilus/replications#3d9696e"
+requires "https://gitlab.com/mraxilus/replications#7ef9f4d"
