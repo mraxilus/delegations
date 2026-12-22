@@ -501,8 +501,8 @@ proc styleOwn(node: JsObject, name: cstring): cstring {.importjs: "#.style.getPr
   ## dunda pa ckaji pe `CSS` poi le dacti po'o cu ponse ke'a gi'e na tcidu le dizlo
 proc rect(node: JsObject): JsObject {.importjs: "#.getBoundingClientRect()".}
   ## dunda le kurfa be le dacti
-proc listenedUntimed(node: JsObject, name: cstring, handler: proc(event: JsObject))
-    {.importjs: "#.addEventListener(#, #)".}
+proc listenedUntimed(node: JsObject, name: cstring, handler: proc(event: JsObject),
+    is_early: bool) {.importjs: "#.addEventListener(#, #, #)".}
   ## jmina pa fancu pe pa nu fasnu gi'e na ralte le temci be ri to `listened` toi
 proc prevented(event: JsObject) {.importjs: "#.preventDefault()".}
   ## rivbi lo nu le papri cu gunka le nu fasnu
@@ -652,11 +652,13 @@ template timed(work: Work, body: untyped) =
   else: body
 
 
-proc listened(node: JsObject, name: cstring, work: Work, handler: proc(event: JsObject)) =
+proc listened(node: JsObject, name: cstring, work: Work, handler: proc(event: JsObject),
+    is_early = false) =
   ## jmina pa fancu pe pa nu fasnu gi'e ralte le temci be ri ta'i le klesi `work`
   ##   .i ro fancu pe pa nu fasnu cu ponse pa klesi
   ##   .i ki'u bo pa nu gunka poi no klesi cu ponse ke'a na ka'e se zbasu
-  node.listenedUntimed(name, proc(event: JsObject) = timed(work): handler(event))
+  ##   .i va'o lo nu `is_early` jetnu kei le fancu cu gunka pu ro fancu pe lo se vasru be `node`
+  node.listenedUntimed(name, proc(event: JsObject) = timed(work): handler(event), is_early)
 
 
 proc framed(work: Work, handler: proc()): int =
@@ -3782,7 +3784,11 @@ proc unitsLoaded(view: View) =
   #   .i le pagbu be le korbi poi se viska cu pamoi se pixra to `#1489D7` toi
   #   .i ki'u bo le valsi poi pa kunti lerfu cu mulno ke'a cu se pixra ca le pamoi pixra
   #   .i ji'a le papri cu facki le pagbu poi jibni le se viska ba le pamoi to `next` toi
-  let (caret, ahead) = (unitCaret(), view.ahead)
+  #   .i ca lo nu le papri cu jgari le linji pe le korbi kei le pagbu poi jibni ri cu lidne
+  #   .i ki'u bo pa pagbu poi banro cu catke ro pagbu poi gapru to `#1561` toi
+  let
+    (caret, ahead) = (unitCaret(), view.ahead)
+    is_held = now() < TIME_HELD_END
   var
     (found, distance_least, next, distance_next, far) = (-1, Inf, -1, Inf, gone.len)
     is_ahead_wanted = false
@@ -3802,6 +3808,8 @@ proc unitsLoaded(view: View) =
       if ahead.isSome and ahead.get.unit == u: is_ahead_wanted = true
       var distance = if bottom <= 0: 1 - bottom elif top >= height: 1 + top - height else: 0.0
       if distance == 0 and u == caret: distance = -1
+      elif distance == 0 and is_held:
+        distance = -1 / (2 + max(0.0, max(top - TOP_HELD, TOP_HELD - bottom)))
       if distance < distance_least:
         (next, distance_next, found, distance_least) = (found, distance_least, u, distance)
       elif distance < distance_next: (next, distance_next) = (u, distance)
@@ -5142,11 +5150,16 @@ proc viewFoot(): float =
     if not card.isNull: result = min(result, card.rect.top.to(float))
 
 
+proc caretHeld(top: float)
+
+
 proc caretShown() =
   ## muvdu le papri lo nu le linji pe le korbi cu zvati le se viska to `#1561` toi
   ##   .i ki'u bo le samtci cu rivbi le nu le papri cu ciska ja muvdu le korbi ta'i vo'a
   ##   .i se ki'u bo le papri na muvdu le se viska ta'i vo'a
   ##   .i va'o lo nu le se viska cu cmalu kei le darno cu na zmadu le cimoi be ri
+  ##   .i ba bo le papri cu jgari le linji to `caretHeld` toi
+  ##   .i ki'u bo ro pagbu poi gapru cu banro ca lo nu ri se pixra
   let rect = caretRect(EDITOR)
   if rect.isNil: return
   let
@@ -5156,6 +5169,7 @@ proc caretShown() =
     below = rect.bottom.to(float) - bottom + min(MARGIN_CARET_BELOW, third)
   if below > 0: scrolledBy(below, true)
   elif above < 0: scrolledBy(above, true)
+  caretHeld(if below > 0 or above < 0: caretTop(EDITOR) else: rect.top.to(float))
 
 
 func before(text: cstring, at: int): int =
@@ -7964,10 +7978,13 @@ proc wiredEditor() =
       if not DRAWING.isNil and DRAWING.clicked.isSome: DRAWING.revealed(DRAWING.clicked.get)))
   # le linji pe le korbi cu stali ca lo nu pa pagbu cu cenba le ni ganra ba pa nu pixra
   #   .i pa nu danre pa batke .a pa nu muvdu le papri fi le prenu cu sisti lo nu jgari
+  #   .i ro nu cenba cu rapli rinka lo nu jgari to `caretHeld` toi
+  #   .i ki'u bo le papri cu pixra pa pagbu po'o ca pa pixra
+  #   .i le nu sisti cu lidne le nu le samtci cu jgari pa cnino stuzi to `is_early` toi
   discard EDITOR.observed(proc() =
-    if now() < TIME_HELD_END: caretReturned(TOP_HELD))
+    if now() < TIME_HELD_END and not IS_REVEALING: caretHeld(TOP_HELD))
   for name in [cstring("keydown"), "pointerdown", "wheel", "touchstart"]:
-    DOCUMENT_PAGE.listened(name, Work.Controls, proc(event: JsObject) =
+    DOCUMENT_PAGE.listened(name, Work.Controls, is_early = true, handler = proc(event: JsObject) =
       TIME_HELD_END = 0.0
       IS_REVEALING = false)
   # pa nu pencu .a pa nu muvdu le papri fi le prenu .a pa nu cuxna pa drata dacti cu mulno le valsi
