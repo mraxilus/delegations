@@ -1,0 +1,65 @@
+## Spell leaves in NIF of parser, and as text that parser reads.
+##   Tree of text and tree of syllables are one tree, as Architect ruled on #919.
+##     Parser owns its form, so this module takes header from `ricysoho`.
+##     Leaves here extend that form, as #919 asks and as parser may still change.
+##
+##   |---------------------------------------------------|--------------------------------------|
+##   | NIF                                               | Leaf                                 |
+##   |---------------------------------------------------|--------------------------------------|
+##   | `(slaka 3 6 "KLA" 200 460)`                       | syllable                             |
+##   | `(claxu 7 8 "?" 460 620 (Noise 60) (Quiet 40))`   | missing syllable, chances of reasons |
+##   | `(denpa 8 9 "." 620 900)`                         | pause                                |
+##   |---------------------------------------------------|--------------------------------------|
+##
+##   First three children are bytes and letters, as each word of parser has them.
+##   Next two are milliseconds of audio, which no word of parser has.
+##   Tag is one gismu, as parser names node that CLL gives no name.
+##     `slaka` is syllable, `denpa` pauses, and `claxu` lacks something.
+##   Letters take `h` for `'`, as words of parser do.
+##   Reasons stand most likely first, and reason with no chance is left out.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[algorithm, sequtils, strformat, strutils]
+
+from ricysoho import HEADER
+import ./leaves
+
+export HEADER
+
+const LUT_TAG_BY_KIND*: array[KindLeaf, string] = [
+  KindLeaf.Syllable: "slaka",
+  KindLeaf.Missing: "claxu",
+  KindLeaf.Pause: "denpa",
+]
+  ## Name tag of each kind of leaf.
+
+
+func toNif*(leaf: Leaf): string =
+  ## Spell one leaf as one line of NIF, which follows `HEADER` or line before.
+  let letters = leaf.letters.replace('\'', 'h')
+  result = &"({LUT_TAG_BY_KIND[leaf.kind]} {leaf.start} {leaf.finish} \"{letters}\" " &
+      &"{leaf.time_start} {leaf.time_finish}"
+  if leaf.kind == KindLeaf.Missing:
+    let reasons = toSeq(Reason).filterIt(leaf.chances[it] > 0)
+    for reason in reasons.sortedByIt(-leaf.chances[it]):
+      result.add &" ({reason} {leaf.chances[reason]})"
+  result.add ")\n"
+
+
+func toNif*(leaves: openArray[Leaf]): string =
+  ## Spell whole speech as one module of NIF.
+  ##   Live speech takes `HEADER` once, then each leaf by itself, or header comes again each time.
+  result = HEADER
+  for leaf in leaves: result.add leaf.toNif
+
+
+func toText*(leaves: openArray[Leaf]): string =
+  ## Spell leaves as text that parser reads, with comma between two syllables (3.3).
+  ##   Each leaf stands at its own bytes, so byte that parser gives leads back to its leaf.
+  for leaf in leaves:
+    if result.len < leaf.start: result.add ','
+    result.add leaf.letters

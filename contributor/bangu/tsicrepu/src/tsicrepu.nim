@@ -1,26 +1,30 @@
-## Write lojban speech as text by its sounds, for parser to read as audio arrives.
+## Write lojban speech as its syllables, as leaves of tree that parser builds.
 ##   Umbrella module: re-exports surface of each module, in order reader learns subject.
 ##   Authority is `The Complete Lojban Language` (CLL), chapter 3.
 ##
-##   |---------|-------------------------------------------------|----------|
-##   | Module  | Concept                                         | CLL      |
-##   |---------|-------------------------------------------------|----------|
-##   | sounds  | each sound of lojban, and its letters           | 3.1-5    |
-##   | text    | text of sounds, with pause, syllable and stress | 3.3, 3.9 |
-##   |---------|-------------------------------------------------|----------|
+##   |---------|-----------------------------------------------------|----------|
+##   | Module  | Concept                                             | CLL      |
+##   |---------|-----------------------------------------------------|----------|
+##   | sounds  | each sound of lojban, and its letters               | 3.1-5    |
+##   | leaves  | sounds heard, gathered into syllables with stress   | 3.3, 3.9 |
+##   |         | syllable missing, with chance of each likely reason |          |
+##   | nif     | leaves in NIF of parser, and as text it reads       |          |
+##   |---------|-----------------------------------------------------|----------|
 ##
 ##   Nothing here hears audio yet: Architect rules first on how it does (`PROVENANCE.md`, Open
 ##       questions).
-##   Whatever hears gives `Heard`, so text it writes stays same under each ruling.
+##   Whatever hears gives `Heard`, so its leaves stay same under each ruling.
 ##   Order of compile-time type bootstrapping:
-##     Sound -> Heard
-##     Heard -> Writer
+##     Reason -> Chances
+##     [Chances, Moment, Sound] -> Heard
+##     [Chances, Moment] -> Leaf
+##     [Heard, Leaf] -> Collector
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import ./tsicrepu/[sounds, text]
+import ./tsicrepu/[leaves, nif, sounds]
 
-export sounds, text
+export leaves, nif, sounds
