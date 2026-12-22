@@ -1,9 +1,9 @@
 # curator
 
-Curator projects: one folder for each project directly under this one, with any name that matches
-`[a-z][a-z0-9_]*`. Each name also stands in `PROJECTS_CURATOR` of `audit/src/domains.nim`, so that
-`curator/<project>` reads as the rest branch of the project. Each project carries README.md,
-PROVENANCE.md, GLOSSARY.md, `<project>.nimble` and `tests/`.
+Curator projects: one folder for each project directly under this one. Each name keeps the theme
+below, and matches `[a-z][a-z0-9_]*`. Each name also stands in `PROJECTS_CURATOR` of
+`audit/src/domains.nim`, so that `curator/<project>` reads as the rest branch of the project. Each
+project carries README.md, PROVENANCE.md, GLOSSARY.md, `<project>.nimble` and `tests/`.
 
 The name of a project is a person, named by what the person does: one short noun that ends in `-er`,
 as `crier`. The Architect rules on each name (#1565). `audit` is the one name outside the theme, and
