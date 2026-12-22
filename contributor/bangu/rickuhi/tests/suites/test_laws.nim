@@ -28,6 +28,7 @@ const  #  Bound corpora and random texts.
   COUNT_REFERENCES_LEAST = 2000  ## Require as many `ri` in corpora, turned ones among them.
   COUNT_REPEATS_LEAST = 1000  ## Require as many `ri` that repeat sumti, of those.
   COUNT_USES_LEAST = 100  ## Require as many `ri` that writers wrote.
+  COUNT_ANSWERS_LEAST = 50  ## Require as many random texts whose law compares sumti, not nothing.
   RECORDS = ["GLOSSARY.md", "PROVENANCE.md", "README.md"]
   DIRECTORY_PARSER = currentSourcePath().parentDir.parentDir.parentDir /
       "dependencies/ricysoho/contributor/bangu/ricysoho"
@@ -214,6 +215,7 @@ proc sumti(depth: int): string =
     "ri", "ri", "ri", "ri xi re", "ri xi ci", "ri xi ro", "mi", "ti", "ko'a", "zo'e", "la .alis.",
     "le gerku ku", "re le gerku ku", "ci mlatu ku", "re ri", "zo ri", "lo'u ri le'u", "li pa lo'o",
     ".abu boi", "la'o gy. ri .gy.", "la .alis. da'o", "zo da'o", "zo ri da'o", "da'o bu boi",
+    "lo'u da'o le'u", "zoi gy. da'o .gy.", "la'o gy. da'o .gy.", "le da'o zei gerku ku",
   ]  #  List sumti that hold no other.
   if depth == 0 or rand(1.0) < 0.4: return plain.sample
   let (inner, other) = (sumti(depth - 1), sumti(depth - 1))
@@ -354,19 +356,25 @@ suite "Internal: Laws of Count":
 
 
   test "String of ri with no sumti between always repeats one sumti":
+    var count = 0
     for _ in 1 .. TEXTS_RANDOM:
       let found = (textRandom() & " .i ri cu viska ri vau .i ri melbi").referencesText
       check found[^3 .. ^1].mapIt(it.antecedent).deduplicate.len == 1  # 7.6
+      if found[^1].antecedent.isSome: inc count
+    check count >= COUNT_ANSWERS_LEAST
 
 
   test "Subscript counts one further past each sumti more":
+    var count = 0
     for _ in 1 .. TEXTS_RANDOM:
       let
         text = textRandom()
-        count = 1 + rand(9)
-        near = (text & " .i ri xi " & $count & " melbi").referencesText[^1].antecedent
-        far = (text & " .i lo forca cu melbi .i ri xi " & $(count + 1) & " melbi").referencesText
+        back = 1 + rand(4)
+        near = (text & " .i ri xi " & $back & " melbi").referencesText[^1].antecedent
+        far = (text & " .i lo forca cu melbi .i ri xi " & $(back + 1) & " melbi").referencesText
       check far[^1].antecedent == near  # 7.6, on 7.34
+      if near.isSome: inc count
+    check count >= COUNT_ANSWERS_LEAST
 
 
   test "Quotation gives ri inside it what quoted text alone gives":

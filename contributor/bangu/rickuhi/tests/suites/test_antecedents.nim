@@ -3,6 +3,7 @@
 ##   Text of each example stands in suites of `ricysoho`, read here from clone of its pin.
 ##     So no example is copied here, and notice of book stays with that copy.
 ##   Translation that book prints beside each example decides its answer, and never this library.
+##     Example 19.47 alone keeps answer of 7.6 against its translation (`PROVENANCE.md`).
 
 {.experimental: "strictFuncs".}
 
@@ -13,6 +14,7 @@ import std/[options, strutils, unittest]
 
 import ricysoho
 
+import ../../dependencies/ricysoho/contributor/bangu/ricysoho/src/ricysoho/lists/cmavo
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/cll/examples
 import ../../src/rickuhi
 import ./uses_records
@@ -23,6 +25,8 @@ const EXAMPLES_RI = [
   "13.87", "13.88", "14.20", "19.11", "19.12", "19.46", "19.47",
 ]
   ## List each example of CLL 1.1 that holds `ri` as pronoun; tests below cover each one.
+
+const COUNT_KOHA = 44  ## Count cmavo of KOhA but `ri`, in list of parser.
 
 
 func example(number: string): string =
@@ -78,12 +82,18 @@ suite "Chapter 7":
 
   test "Each other word of KOhA is ignored, save three of ti-series":
     var count = 0
-    for word in ["da", "de", "di", "di'e", "di'u", "do", "do'o", "ke'a", "ko", "ko'a", "fo'u",
-        "ma", "mi", "mi'o", "ra", "ru", "ta", "ti", "tu", "vo'a", "zi'o", "zo'e", "zu'i"]:
-      let kept = (if word in ["ta", "ti", "tu"]: word else: "la .alis")
-      check ("la .alis. viska " & word & " .i ri melbi").antecedents == [kept]  # 7.6
+    for entry in LIST_CMAVO:
+      if entry.selmaho != Selmaho.Koha or entry.word == "ri": continue
+      let kept = (if entry.word in ["ta", "ti", "tu"]: entry.word else: "la .alis")
+      check ("la .alis. viska " & entry.word & " .i ri melbi").antecedents == [kept]  # 7.6
       inc count
-    check count == 23
+    check count == COUNT_KOHA
+
+
+  test "Word that ri ignores counts once quantifier or relative clause extends it":
+    # 7.6 names words alone, and says nothing of sumti that holds more than such word.
+    for sumti in ["re do", "mi noi melbi", "xy. noi melbi"]:
+      check ("la .alis. viska " & sumti & " .i ri klama").antecedents == [sumti]  # 7.6
 
 
   test "Example 7.33":
@@ -108,7 +118,8 @@ suite "Chapter 7":
     check ("7.36".example & " .i ri melbi").antecedents == ["le zarci", "ri goi ko'a"]  # 7.6
 
 
-  test "Example 7.48":
+  test "Example 7.48, where search declines earlier quotation that book allows":
+    # Book lets `ri` here repeat `le zarci`, since both quotations are close (`PROVENANCE.md`).
     let text = "7.48".example.replace("mi go'i", "ri klama")
     check text.antecedents == [""]  # 7.6, on 7.48
 
@@ -137,6 +148,11 @@ suite "Chapter 7":
     check "la .alis. klama da'o le zarci .i ri melbi".antecedents == ["le zarci"]  # 7.13
     check "la .alis. klama .i zo da'o valsi .i ri melbi".antecedents == ["zo da'o"]  # 7.13
     check "la .alis. klama .i zo mi da'o valsi .i ri melbi".antecedents == [""]  # 7.13
+    for quoting in ["lo'u da'o le'u", "zoi gy. da'o .gy", "la'o gy. da'o .gy"]:
+      check ("la .alis. klama .i mi cusku " & quoting & " .i ri melbi").antecedents ==
+        [quoting]  # 7.13
+    check "la .alis. da'o zei klama .i ri melbi".antecedents == ["la .alis"]  # 7.13
+    check "la .alis. da'o zei klama da'o .i ri melbi".antecedents == [""]  # 7.13
     check "la .alis. cusku lu mi klama li'u da'o .i ri melbi".antecedents == [""]  # 7.13
     check "la .alis. cusku lu da'o ri klama li'u .i mi melbi ri".antecedents == ["", ""]  # 7.13
     check "la .alis. cusku lu da'o mi klama li'u .i ri melbi".antecedents ==
@@ -203,8 +219,8 @@ suite "Chapter 19":
 
 
   test "Example 19.47":
-    # Book translates `ri` as Charlie, against its own count, so count of 7.6 holds here.
-    #   Unapproved entry on errata page of CLL says that `ri` means quotation too.
+    # Book translates `ri` as Charlie, and 19.9 states it in prose, against count of 7.6.
+    #   Search follows 7.6, as unapproved entry on errata page of CLL does (`PROVENANCE.md`).
     check "19.47".example.antecedents == ["lo'u le ninmu cu morsi le'u"]  # 7.6, on 19.47
 
 
