@@ -306,11 +306,13 @@ around them read. It holds no lujvo, no borrowed word and no name yet.
 
 ## Figures
 
-**How well it hears** is counted on 717 sounds of 17 recordings, by two speakers, on 2026-12-22.
-They are a poem and a prayer by Nat Krause (CC BY-SA 2.5), and 15 phrases by Lukys (CC BY-SA 3.0),
-all from Wikimedia Commons. Each file was turned into WAV by `ffmpeg`. The prayer ends at 42.3 s,
-where its text ends. Each count aligns the text with what was written, and leaves out pause and
-stress.
+**How well it hears** is counted on 717 sounds of 17 recordings, by two speakers, on 2026-12-22. Nat
+Krause reads a prayer, and a poem that Dániel Arató wrote (CC BY-SA 2.5). Lukys says 15 phrases (CC
+BY-SA 3.0). All come from Wikimedia Commons, in the versions of 2006 and 2011 that the Internet
+Archive keeps by day.
+
+Each file was turned into WAV by `ffmpeg`. The prayer ends at 42.3 s, where its text ends. Each
+count aligns the text with what was written, and leaves out pause and stress.
 
 | Of the sounds said | Poem, 328 | Prayer, 286 | Phrases, 103 | All, 717 |
 | --- | ---: | ---: | ---: | ---: |
