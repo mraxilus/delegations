@@ -1,4 +1,5 @@
 ## Hold that count of sounds heard adds up, and finds each way that two texts can differ.
+##   Slow reference tries every way on every short text, and spells each cost again.
 
 {.experimental: "strictFuncs".}
 
@@ -13,7 +14,44 @@ import ./scorer
 const  #  Fix random texts.
   SAMPLES = 2_000  ## Count random pairs of texts.
   LENGTH_MAX = 12  ## Bound letters of each.
+  LENGTH_SHORT = 4  ## Bound letters of each text that reference reads; one more takes 30 times as long.
   LETTERS_SOME = "aeiklmn'?"  ## List letters that random texts take, few so that many agree.
+
+
+func textsShort(letters: string): seq[string] =
+  ## List every text of these letters, from empty one to longest that reference reads.
+  result = @[""]
+  var first = 0  # Texts of one length start here, and each letter makes them longer by one.
+  for _ in 1..LENGTH_SHORT:
+    let last = result.high
+    for i in first..last:
+      for letter in letters: result.add result[i] & letter
+    first = last + 1
+
+
+func cheapest(heard, said: string): tuple[cost: int, score: Score] =
+  ## Lay letters beside each other at least cost, by trying every way from last ones back.
+  ##   Reference for `score`: it spells costs again, so change of one there shows here.
+  if heard.len == 0 and said.len == 0: return
+  result.cost = int.high
+
+  template consider(outcome: Outcome; cost_step: int; heard_rest, said_rest: string) =
+    ## Take this last step where whole way costs less than each one before it.
+    let rest = cheapest(heard_rest, said_rest)
+    if rest.cost + cost_step < result.cost:
+      result = (rest.cost + cost_step, rest.score)
+      inc result.score[outcome]
+
+  # Try pair first, then letter too many, then missing one, so first of equal ways stays.
+  let is_mark = heard.len > 0 and heard[^1] == '?'
+  if heard.len > 0 and said.len > 0:
+    if is_mark: consider(Marked, 3, heard[0..^2], said[0..^2])
+    elif heard[^1] == said[^1]: consider(Right, 0, heard[0..^2], said[0..^2])
+    else: consider(Wrong, 10, heard[0..^2], said[0..^2])
+  if heard.len > 0:
+    if is_mark: consider(MarkedExtra, 6, heard[0..^2], said)
+    else: consider(Extra, 10, heard[0..^2], said)
+  if said.len > 0: consider(Missing, 10, heard, said[0..^2])
 
 
 
@@ -41,6 +79,15 @@ suite "Internal: Scorer":
     ]:
       checkpoint "`" & heard & "` for `" & said & "`"
       check score(heard, said) == expected
+
+
+  test "Cheapest way is counted, and pair goes first among equal ones":
+    check score("ab", "bc") == [Right: 0, 0, 2, 0, 0, 0]  # Right one would cost 20 too.
+    check score("a?", "ba") == [Right: 0, 1, 1, 0, 0, 0]  # Right one would cost 16, and not 13.
+    for heard in textsShort("ab?"):
+      for said in textsShort("ab"):
+        checkpoint "`" & heard & "` for `" & said & "`"
+        check score(heard, said) == cheapest(heard, said).score
 
 
   test "Case, pauses and edges of syllables count for nothing":
