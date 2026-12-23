@@ -97,6 +97,23 @@ and the name of a tool does not say which one a call takes. The measurement is i
   wait. Read what you asked before you double again, because a backoff hides a wrong question
   where a drumbeat would show it.
 
+### A hold until the usage resets
+
+**A hold saves the work, stops it, and starts it again after the reset with no request.** The
+Architect asks for a hold where little of the usage of the week is left. The skill `hold` points
+here. No hook holds this rule, so reading does.
+
+1. **Start no new work, and stop at the first safe point.** Finish only the step in hand.
+2. **Save everything that stands nowhere else.** Push each branch. Post each patch, script,
+   figure and ruling that has no other home.
+3. **Read the time of the reset, and never assume it.** The tool `get_session` gives it as
+   `rate_limit_info.resetsAt`, in seconds since 1970. The field `rateLimitType` must read
+   `seven_day`, since another limit resets at another time.
+4. **Arm one wake for 15 min after that time.** Its prompt says where the work stands and what comes
+   next.
+5. **Move or delete each earlier wake**, since a wake before the reset spends what is left.
+6. **Sign off.** The wait on the reset is a row marked ⏳, with the time of the wake.
+
 ## Work for subagents
 
 A subagent is a second run of the model that you start for one task. It starts with none of
@@ -796,7 +813,7 @@ Architect, so that turn signs off as `waiting`, even while other work goes on. T
 ⏳ stands for each run and subagent that has not reported. The message that ends that turn, and
 the message of a handover, closes with one block, `## Sign-off`. Nothing follows it.
 
-The coordinator sends no sign-off after a group in full (`COORDINATOR.md`, Give a group in full).
+The coordinator sends no sign-off after it gives what waits (`COORDINATOR.md`, Give what waits).
 
 **A sign-off covers all the work since the last message of the Architect.** So the latest
 sign-off replaces each earlier one, and it is enough on its own. A wake, such as the
