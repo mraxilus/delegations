@@ -102,9 +102,24 @@ proc placesShown(): seq[PlaceShown] {.importjs: "(function() { var out = [], all
   ##   .i le cipra cu tcidu ro lerfu gi'e pilno no fancu pe le papri to `IX.2` toi
 proc rangesPlain(): seq[Slice[int]] {.importjs: "(function() { return Array.from(" &
   "document.getElementById('editor').querySelectorAll('.unit.off')).map(function(u) { " &
-  "var a = u.start || 0; return { a: a, b: a + u.textContent.length }; }); })()".}
+  "var a = u.start || 0, breaks = u.querySelectorAll('br[data-s]').length; " &
+  "return { a: a, b: a + u.textContent.length + breaks }; }); })()".}
   ## le krasi .e le fanmo be ro pagbu poi na se pixra
   ##   .i le ni ganra be ro linji pe ri cu se cuxna ta'i lo drata
+  ##   .i `textContent` na vasru lo linji fanmo
+  ##   .i se ki'u bo ti ji'a kancu ro linji fanmo
+  ##   .i le fanmo cu du le krasi be le bavla'i pagbu
+  ##   .i le se jdima cu du lo nu le cipra na tcidu le pamoi stuzi be le bavla'i pagbu
+proc startsUnits(): seq[int] {.importjs: "(Array.from(document.getElementById('editor')" &
+  ".querySelectorAll('.unit'), function(u) { return u.start || 0; }))".}
+  ## le krasi be ro pagbu ta'i le porsi pe le selci'a
+proc breaksPlain(): int {.importjs: "(document.getElementById('editor')" &
+  ".querySelectorAll('.unit.off br[data-s]').length)".}
+  ## le klani be lo linji fanmo pe ro pagbu poi na se pixra
+proc isPlainShown(): bool {.importjs: "(Array.from(document.getElementById('editor')" &
+  ".querySelectorAll('.unit.off')).some(function(u) { var r = u.getBoundingClientRect(); " &
+  "return r.bottom > 0 && r.top < innerHeight; }))".}
+  ## jdice lo du'u pa pagbu poi na se pixra cu zvati le se viska
 proc caretOffset(): int {.importjs: "(function() { var s = getSelection(); " &
   "if (!s.rangeCount) return -1; var n = s.focusNode, k = s.focusOffset; " &
   "var start = function(h) { return (h.closest('.unit').start || 0) + (+h.dataset.s); }; " &
@@ -215,9 +230,11 @@ proc settled() {.async.} =
   ## denpa lo nu le gunka cu tcidu le ca selci'a .e lo nu le papri cu sisti lo nu pixra lo pagbu
   ##   .i pa valsi poi ca'o se ciska cu denpa lo nu ri mulno to `#1489D7` toi
   ##   .i se ki'u bo ti na tcidu lo du'u le papri pu pixra le se tcidu
+  ##   .i ji'a ti denpa lo nu ro pagbu poi se viska cu se pixra
+  ##   .i ki'u bo pa stodi klani cu na jarco lo du'u le papri pu mulno
   var (last, same) = (-1, 0)
   for k in 0..<WAIT_MOST:
-    let on = if isAsking(): -1 else: unitsOn()
+    let on = if isAsking() or isPlainShown(): -1 else: unitsOn()
     if on >= 0 and on == last: inc same else: (last, same) = (on, 0)
     if same >= FRAMES_STILL: return
     await nextFrame()
@@ -374,6 +391,7 @@ proc runSuite() {.async.} =
     let text = paragraphsPlain(PARAGRAPHS_NEAR)
     await textWritten(text)
     let at_end = cstring(text).lengthUnits
+    var breaks_plain = 0  # le klani be lo linji fanmo poi le cipra cu cipra le fanmo be ke'a
     for (name, at) in [("inside word", 2), ("after word", 3), ("at end of text", at_end)]:
       selected(at, at)
       await nextFrame()
@@ -395,6 +413,7 @@ proc runSuite() {.async.} =
         expectThat (act != "Enter") or top_now > top_before + TOLERANCE_LINE,
             "Enter " & name & " moves caret one line down in its own task; got `" & $top_now &
             "` after `" & $top_before & "`"
+      let caret_end = caretOffset()
       expectThat caretTop() + scrolledAt() > top, "caret stands under its first line"
       # le korbi poi cliva le valsi cu mulno ri gi'e pixra ri to `#1489D7` toi
       selected(0, 0)
@@ -402,7 +421,12 @@ proc runSuite() {.async.} =
       await settled()
       # le papri cu pixra ro pagbu poi jibni le se viska po'o
       #   .i se ki'u bo le cipra cu tcidu ro stuzi poi se pixra ca le re nu tcidu
-      let (places, plain) = (placesShown(), rangesPlain())
+      let
+        (places, plain) = (placesShown(), rangesPlain())
+        starts = startsUnits() & @[current().text.lengthUnits]
+      expectThat plain.allIt(it.b in starts), "range of each plain part after Enter " & name &
+          " ends at start of next part; got `" & $plain & "`"
+      breaks_plain += breaksPlain()
       drawn(cstring($current().text).toModel(true), none((int, int, bool)))
       await settled()
       let
@@ -410,10 +434,13 @@ proc runSuite() {.async.} =
         kept = [places, placesShown()].mapIt(it.filterIt((let place = it;
             not ranges.anyIt(place.offset in it))))
         amiss = kept[0].placesAmiss(kept[1])
+      expectThat not ranges.anyIt(it.a < caret_end and it.b > at), "parts that Enter " & name &
+          " changed are drawn in both readings; got plain ones at `" & $ranges & "`"
       expectThat kept[1].len > at_end div 3, "third of places at least stand in drawn text; got `" &
           $kept[1].len & "` of text of `" & $at_end & "` letters"
       expectThat amiss.len == 0, "text after Enter " & name & " lies as whole draw puts it; " &
           "got other places at `" & $amiss & "`"
+    expectThat breaks_plain > 0, "some plain part holds break, so end of its range is tested"
   ended "Enter and first letter of new line show in their own task, make few elements, and text " &
       "then lies as whole draw puts it"
 
