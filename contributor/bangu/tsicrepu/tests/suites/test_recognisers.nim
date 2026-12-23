@@ -50,3 +50,8 @@ suite "Internal: Recogniser":
     for count in [0, 80, STEP, WINDOW, 1_000]:
       let spectrum = Wave(samples: newSeq[float32](count)).toSpectrum
       check Recogniser().hear(spectrum).len == 0  # Asks nothing of model, which is not open.
+
+
+  test "Real model hears recorded speech":
+    # Skipped: runner does not run verb `measure` until #1588 (`PROVENANCE.md`, Tests).
+    skip()
