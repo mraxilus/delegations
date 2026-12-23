@@ -81,8 +81,9 @@ nim r tools/build.nim measure                     # from this folder: hear that 
 
 The verbs `listen`, `live` and `measure` need the model and ONNX Runtime for Linux on x86-64. They
 fetch both from the store of the repository. The variable `TSICREPU_ASSETS` can name a folder that
-holds the files instead. `measure` also needs the archive that `pack` builds. The store does not
-serve it yet, which #1588 asks for, so that folder must hold it.
+holds the files instead. `measure` also needs the archive that `pack` builds, which the release
+`recordings-1.0.0` holds too. The store does not serve it yet, which #1588 asks for, so that folder
+must hold it.
 
 Live speech, and a recording in another format, also need `ffmpeg`. Where the machine lacks it,
 `suites/test_build.nim` skips the tests that use it. The microphone comes through PulseAudio, or

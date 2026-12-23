@@ -391,16 +391,16 @@ share stays unseen. The examples of CLL in `suites/test_leaves.nim` hold against
 recording whole and live, and counts what became of each sound that was said. `suites/scorer.nim`
 counts, and `suites/test_scorer.nim` holds the count.
 
-- **Each count stays within 4 of its place, on both sides.** So better hearing fails too, until the
+- **Each count stays within 2 of its place, on both sides.** So better hearing fails too, until the
   code and the table of Figures both give the new count.
-- **The 4 is expected, and not measured.** ONNX Runtime picks its code by the processor, so a chance
-  near a bound can fall on the other side of it on the runner. Two runs on one machine gave the same
-  text. The same recordings, brought to 16 kHz by `ffmpeg` first, moved no count by more than 2.
-- It caught 6 of 8 changes made on purpose, on 2026-12-22. Three moved the bound 0.7, to 0.6, 0.67
-  and 0.8. Two took audio from the window, before and after, and one gave silence more room.
+- **No other processor has tried the 2 yet.** ONNX Runtime picks its code by the processor, so a
+  chance near a bound can fall on the other side of it on the runner. The same model in full
+  precision moved the chances by up to 0.0075, and no letter of the text, on 2026-12-23. The same
+  recordings, brought to 16 kHz by `ffmpeg` first, moved no count by more than 2.
+- It caught 7 of 8 changes made on purpose, on 2026-12-22. Three moved the bound 0.7, to 0.6, 0.67
+  and 0.8. Three took audio from the window, before or after, and one gave silence more room.
 - **It does not hold the bound 0.5 of a surer sound.** At 0.65, no count moved, since these
-  recordings hold no quiet room and little noise. Nor did it see 80 ms less audio after the new
-  part, which moved no count by more than 3.
+  recordings hold no quiet room and little noise.
 - Pauses, stress and the edges of syllables are printed, and no count holds them. The texts give no
   stress, and their authors wrote pauses that a speaker can leave out.
 - **The runner does not run it yet**, and the store lacks the archive (Recordings). It would as the
@@ -425,8 +425,8 @@ around them read. It holds no lujvo, no borrowed word and no name yet.
 
 **One archive holds the 17 recordings that the figures below use, for a release of this
 repository.** The Architect ruled so (#1588D1). The store is to serve the archive from that release,
-so that the runner hears the same bytes as each machine. It does not serve it yet, which #1588 asks
-for. The verb `pack` builds the archive, and
+so that the runner hears the same bytes as each machine. The release is out since 2026-12-23. The
+store does not serve it yet, which #1588 asks for. The verb `pack` builds the archive, and
 `tools/recordings.nim` lists each recording with its day, its digest and its text.
 
 - **The bytes are the same on each run.** The names are sorted, and the entries share one time and
