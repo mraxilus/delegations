@@ -27,6 +27,8 @@ of audit. `hooks.nim` of audit calls the parse at each stop. Audit, its form che
 read the log through the umbrella. A sibling project imported by its path is not a package, so it
 needs no requirement and no lock.
 
+- The log makes and reads each TypeID through the umbrella of bouncer, by a relative path too
+  (`claims_log.nim`).
 - Choice: no module of `src/` imports `hooks.nim`, so the parse of blocks keeps one direction
   (#1522). `hooks.nim` imports knower, and knower reads the types of a transcript in
   `transcripts.nim`. `parseTurn` stays in `hooks.nim`, since it reads the sign-offs and the rulings
@@ -89,10 +91,16 @@ needs no requirement and no lock.
 - The kind is the `subagent_type` of the call, and the effort is its input `effort`, else the
   `effort:` of its template. The model stays empty, as D1 b of #1025 rules. The state is the marker
   under `State`. The confidence is that of the row of the block, `%` or 90% (comment 7200557915).
-  Else it is that under `Confidence` or `%` of the reflection, since a bullet states none apart.
+  Else it is that under `%` of the reflection.
 - The tokens are the value right before ` tokens` on the line `**Subagent:**`, and the cost the
   value at `$`. Each reads as a cell reads it, after a space and in no mark of emphasis or code. The
   tokens take no group after a space. A `critic` that the line does not name reads `**Critic:**`.
+- An item of a list ends that line, as Markdown opens one under a bullet (`isItem`). Below two
+  columns, each marker or number opens one. From two, only a marker or a number of value 1 with text
+  after it does, so `01.` does as `1.`. Rejected: each number at each indent, which cuts a wrap that
+  opens with `2. `. Cost: from six columns, Markdown reads text there.
+  - Verified by `suites/test_blocks.nim`, for each form at each indent up to five columns. Its
+    verdicts are the breaks that pandoc 3.1.3 of GFM gave on 2026-11-20.
 - The hook refuses a line `**Subagent:**` of no tokens or no cost, or two of either, as the log
   writes neither. A full stop, a blank line, a label, a break, HTML or another block ends the line.
   Cost: a line with no full stop runs on into a sentence under it. Rejected: groups after a space,
@@ -100,9 +108,8 @@ needs no requirement and no lock.
   with none. Verified by `suites/test_claims_log.nim`, and by `suites/test_blocks.nim`.
 - An estimate takes the percentiles and the unit of its cells, and the value that opens its result.
   `Number` holds the unit under field 5, as the design gives it to the cells (comment 7194411522),
-  and the text need not name it. A number of bullets takes the last three numbers and unit of its
-  text, and its result alike. So one claim in either form gives one row but its text, with a result
-  of the form of the tables. The scorer reads the unit of an older row from its text.
+  and the text need not name it. The scorer reads the unit of a row from before the tables from its
+  text (`unitText`).
 - A row takes the cause of a miss, or of a hit at 60% or less, under `Cause`, apart from `Result`
   (XII.14, #1216). The hook refuses an empty cell or a placeholder, as `-` (IV.4), also in a row of
   `No prediction` (comment 7466945693). `Cause` stays out of each form, as a table with no such row
@@ -300,9 +307,9 @@ and the 10th and 90th at 80% (comment 7191274618). A number takes no baseline sc
   refuses it. A percentile just above the lower bound makes one. The other checks of the server
   have no copy, since the floor gives each open bound 0.001 and caps each bucket at 0.2.
 - Time and a count take their ranges by D5 a and D1 a of #964 (comment 7193361977). A count has
-  bare cells, or the label `Count:` in bullets, and scores on the logarithm of the count plus one.
-  It runs from a closed bound at 0 to an open bound at 100,000. D1 a names 0 alone as closed, so
-  100,000 stays open, as each other bound is. An outcome beyond a closed bound takes no score.
+  bare cells, or the label `Count:` in an older row. It scores on the logarithm of the count plus
+  one. It runs from a closed bound at 0 to an open bound at 100,000. D1 a names 0 alone as closed,
+  so 100,000 stays open, as each other bound is. An outcome beyond a closed bound takes no score.
 - Verified by `suites/test_claims_scores.nim`, against two copies by hand in Python, made and run
   apart, for each unit at 80% and 90%. By hand on 2026-11-26, a suite fails on 32 of 35 faults put
   on purpose into the steps, the reader and the verb. The other three pass. The first and last
@@ -388,8 +395,8 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
   (`formWords`), and no rewrite gives it one, as `union` keeps both forms of a rewritten row.
 - `formWords` ports the rule of the measurer of #1515. On 2026-12-18 it gave the form of that rule
   to each of the 1,252 texts of the logs at `427589778`. That rule was wrong on 2 of 30 claims that
-  the critic read. So a new row of a table takes its form from its column. A judgement of bullets
-  has no column, so it maps by the form of its words, and its field 23 stays unspecified.
+  the critic read. So a new row of a table takes its form from its column. A judgement whose
+  row names no form maps by the form of its words, and its field 23 stays unspecified.
 - `stop` fits `σ(a_form + b · logit p)` over the last 150 judgements of each form that held or
   missed (`D3 a`, `D4 a`). One slope serves each form, and an L2 pull of weight 1 holds the fit
   near `a = 0, b = 1`. A form of fewer than 30 judgements takes no map. Field 24 stores the figure
@@ -421,8 +428,8 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
   known map, at seed 1515, and finds it within 0.15.
 - By hand on 2026-12-18, a suite failed on each of five faults put on purpose into the code, one
   at a time. Two dropped a window, of the map and of the gaps. The others dropped the refused turn
-  of a reply, the guard of the notice and the map of bullets. No suite runs `main` of koch, so its
-  calls of `noticeStop` and `takeNotice` rest on reading.
+  of a reply, the guard of the notice and the map of a row with no form. No suite runs `main` of
+  koch, so its calls of `noticeStop` and `takeNotice` rest on reading.
 
 ## Blocks of subagents
 
@@ -539,14 +546,21 @@ criterion in its own row (#1466). The hook reads each claim and its criterion fr
   close the estimates by number, as the log reads them (`D6 a`). Choice: `findingsCount` runs once
   the tables read whole, as the unit of each estimate names its number.
 - Choice: a block after its call is no evidence, so the stop of the call is too late. The cells rise
-  strictly, as a number that does not rise takes no score. A bullet and a row share keys of the log.
-  Each bullet with no indent reads as a claim, one with no mark too (comment 7017902016), so one of
-  the basis is refused too. Rejected: a check of the sentences, and a key of its own for each form.
+  strictly, as a number that does not rise takes no score. Rejected: a check of the sentences.
   Rejected too: a table of criteria apart (comment 7196051993), read by number, as #1466 rules.
-- Cost: an unmended block serves its call, and the log keeps one of a bullet and a row of one
-  number. A header with none of those columns, as `| No. | % | Judgements |`, reads as no table.
-  A block of bullets takes no count, so an older charter escapes it. A block with criteria apart,
-  the form before #1466, takes one refusal, and later reads as one with no claim.
+- Choice: a claim stands in a table alone, so a bullet is none, beside a table or in a block of its
+  own. A block of bullets takes the refusal of the floor. Rejected: a second reader for bullets, the
+  form that `GUIDE.md` gave before #1028. It took about 2,000 lines with its tests, and no open work
+  writes that form.
+- Cost: a delegate with a charter from before #1028 writes its block again. Where its call took a
+  block of bullets first, no claim of it logs a row. A claim that a bullet holds beside tables is
+  lost with no finding.
+- Choice: the log leaves out an estimate whose cells rise in no unit, as `10m`. The hook refuses
+  such a block at its stop, but an unmended block serves its call. The row would hold no number, so
+  it would score as a judgement at 90%. Verified by `suites/test_claims_log.nim`.
+- Cost: an unmended block serves its call. A header with none of those columns, as
+  `| No. | % | Judgements |`, reads as no table. A block with criteria apart, the form before
+  #1466, takes one refusal, and later reads as one with no claim.
 - Verified by `suites/test_blocks.nim`: the case found, with no sentence, each refusal and each
   block written again, samples of `GUIDE.md`, and each order. It holds each column of a form
   dropped or a character off, and each that makes a table of claims or none. It holds each cell
@@ -595,90 +609,22 @@ inside. A miss takes `↑` right after its value above its 95th, or `↓` below 
 - Verified by `suites/test_blocks.nim`: each unit, each bound off or swapped, and other words
   between. It holds each side, bound, state and mark after the value.
 
-**The hook still reads a block of bullets alone, and the first table of a reflection with column
-`Predicted`, which `GUIDE.md` names.** Choice of the delegate: a delegate at the merge may hold one,
-and no block written after its call replaces it. A row with `#` quotes a bullet by its position, and
-a cell under `Predicted` a claim of either form. Its refusals cite this section. Cost: two readers.
+**A reflection quotes a claim of a block that a call took, or holds `No prediction`.** Comment
+6975486646 rules the quote, and 6980006567 that it quotes only a block that a call used. Comment
+7016134603 holds a cell to one whole claim, and 7015791554 rules `No prediction`. The check reads
+each reflection of the turn, below the sign-off too.
 
-- A hit or missed number of bullets opens its result with its value in the unit of its text
-  (`unitText`). The value is bare, as its percentiles are, or marked (`outcomeBullets`). A bare
-  value with a scale is no cost and no time, as `15 M`. The hook refuses each other result, as a
-  label, marker or word before a value has no closed form. The log reads it as none.
-- The log holds 351 scored numbers at `eb79c7ef` (`fixtures_claims.nim`). Of their
-  results, 148 read the logged value, and 17 four places of a row of cents. The hook refuses 186,
-  each opened by a label or marker. Verified by `suites/test_blocks.nim`, and by
-  `suites/test_claims_log.nim`.
-
-**A cell under `Predicted` is one whole claim of a block that a call took, or `No prediction`.**
-Comment 6975486646 rules the quote, and 6980006567 that it quotes only a block that a call used.
-Comment 7016134603 holds a cell to one whole claim, with or without its label, and 7015791554 rules
-`No prediction`. Comments 7018501890, 7022872980, 7023048202 and 7027197745 rule where a claim of
-bullets ends and its label. The check reads each reflection of the turn, below the sign-off too.
-
-- A cell equals a claim, or the claim without its label, and no other run of words. So a part, a
-  claim with its confidence, another label before it, and a change in the case of one letter are
-  each a finding. A part passes only where it is itself a claim of a block that a call took.
+- A cell equals the claim, and no other run of words. So a part, a claim with its confidence, and a
+  change in the case of one letter are each a finding.
 - `No prediction` passes in that case of letters alone, with a block or none. No table of claims, a
   table with no row, and an empty cell are each a finding: a choice, since each quotes no claim. The
   finding of an empty cell names `No prediction`, as a row of a miss.
 - A cell and a claim read whitespace runs as one space, and `\|` as `|` (comments 7016134603 and
   7022872980). Two backslashes before a pipe read as one. `No prediction` collapses, a choice.
-
-**A claim of bullets is a bullet with no indent that opens with `- `, `* ` or `+ `.** It runs to
-the next blank line, bullet at any indent, other item, or the end of its block. No comment names
-this read, which takes a bullet at the top level, as Markdown reads it.
-
-- Choice: each marker opens a claim, as Markdown opens a bullet with each. A line with no indent
-  goes on with the bullet above. A nested bullet, below the top level, ends a claim and opens none.
-- Choice of the delegate: a line right under a claim that Markdown opens as an item ends it, as
-  Markdown reads a new item there. `isItem` reads a marker, or one to nine digits then `.` or `)`,
-  then a space, a tab or the end. From an indent of two columns, only a marker or a number of value
-  1 with text after it breaks the claim, as Markdown does. Rejected: each number at each indent,
-  which cuts a wrap of `2. `, and the text `1` alone, which keeps `01. c` in its claim.
-- Verified by hand with pandoc 3.1.3 of GFM, on 2026-11-19, for each form at each indent up to six
-  columns. On 2026-11-20, pandoc gives the verdict of the law for each of its cases, which the test
-  counts as `lines`. Verified by `suites/test_blocks.nim`, for each form at each indent up to five
-  columns, a tab as four. The law runs under a claim on one line, and under one that wraps once.
-- Cost: from six columns, Markdown reads such a line as text of the claim, yet it ends the claim.
-  An indent of one to three spaces, `1.`, or a tab after the marker opens no claim. A bullet that
-  is no claim, as a question, reads as one. Verified by `suites/test_blocks.nim`.
-
-**A claim with percentiles ends at them, and no percentage in brackets ends it** (comment
-7023048202), since its percentiles state its confidence. Choice: they end it only as the first mark
-of its bullet, since after the criterion they belong to it. Rejected: percentiles wherever they
-stand, which run a claim on into its criterion. Verified by `suites/test_blocks.nim` (probe F11).
-
-**Each other claim of bullets ends at its confidence, the last percentage in brackets before its
-criterion or its end** (comment 7018501890). Else it ends at its criterion (comment 7016134603),
-else before one final full stop (comment 7017902016). So `- a (4%) b (70%).` gives `a (4%) b`.
-
-- A percentage in brackets is a space, `(`, digits, a point and digits where it has a decimal part,
-  then `%)`, as `(62.5%)`. Choice: `(70 %)`, `(about 70%)` and `(.5%)` are none, since a looser read
-  ends a claim at a figure of its text. Probes M1, M2 and M6 hold the confidence.
-- Choice: `, as the 5th` and `, as the 10th` open percentiles (comment 7191274618), in lower case.
-- `. Resolution criterion` opens a criterion, plain or with up to three marks of emphasis (comment
-  7027197745). Choice of the delegate: it reads in any case, so no percentage after it ends a claim.
-  Rejected: the words of the samples alone, which end a claim at a percentage of such a criterion.
-- Cost: a criterion in another form is no mark. Such a form follows a semicolon or a comma, opens
-  the next line with no full stop, or is plural. So is one with no space after its full stop, four
-  marks or more, or a strike. Verified by `suites/test_blocks.nim` (probes F02, F03 and F07).
-- Cost: `` `. **Resolution criterion:**` `` in a claim ends it. Verified by
-  `suites/test_blocks.nim`.
-- Rejected: the first percentage as the end, which refuses a claim with a percentage in its text.
-- Cost: a percentage in brackets after the confidence, before a mark or the end, is the last one.
-  So the claim of `- a (70%), as 2 of 54 (4%).` is `a (70%), as 2 of 54`. Verified by
-  `suites/test_blocks.nim` (probe F20 of the critic of the claim build).
-
-**A label is any run with no space that opens with a capital from `A` to `Z`, then `: `**. It stands
-plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). So `__Judgement__:`,
-`***Judgement***:` or italics make none. A cell may drop it from its quote (comment 7016134603).
-
-- Choice: a label opens a claim, as no comment says where it stands, and each bullet of the form
-  opens with one. Rejected: a label anywhere, which drops words before a capital word and colon in a
-  sentence. Rejected: the text before the first `: `, which passes the part after an inner colon.
-- Cost: a capital word and a colon that open a claim make a label, as `Koch: the check passes`. So a
-  cell may drop that word. Verified by `suites/test_blocks.nim`, with probes M3 to M5, F21 and F22
-  as found, and each refusal, whitespace, `\|`, each mark, wrap and marker.
+- A table with the column `Predicted`, the form of a reflection before #1028, is no table of claims.
+- Verified by `suites/test_blocks.nim`: a block of the turn of its call, and a block that no call
+  took. It holds each part above, and each form of an empty cell. It holds each count of blocks and
+  of calls up to three.
 
 ## Open questions
 

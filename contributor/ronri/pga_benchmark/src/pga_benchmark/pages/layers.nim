@@ -5,9 +5,9 @@
 ##   Each layout orders cards of each layer so selections show fewest crossings, as Architect
 ##     ruled (#1481D10). Tie keeps number order (`rowsFewestCrossings`).
 ##     Cost: column and band may stand cards of one layer in two orders.
-##   Link joins base to proposal that builds on it. Link that longer chain implies is left out,
+##   Link joins base to proposal that builds on it. Link that longer path implies is left out,
 ##     as P03 on P04, so figure draws each order once.
-##   Overview, on Proposals page, draws no link at rest. Selected proposal draws its chain: each
+##   Overview, on Proposals page, draws no link at rest. Selected proposal draws its lineage: each
 ##     link on path through it, up and down. Its own links, which touch it, are solid, and rest
 ##     dashed. Architect ruled so on #1481. Proposal is selected where its `pick-` radio is checked
 ##     (`listing.nim`). It marks what it needs and what it blocks, and fades every other card.
@@ -69,7 +69,7 @@
 ##   Cost: link that skips layer runs in gap under row it ends at, so it crosses no card. It runs
 ##     6 px from cards on either side. Two that skip into cards of one row share that height, and
 ##     `drive` fails where they meet.
-##   Bands draw own links of selection at left. Each other link of its chain stands on side by
+##   Bands draw own links of selection at left. Each other link of its lineage stands on side by
 ##     its hops from selection: odd at left, even at right. So links of neighbouring hops part,
 ##     as Architect ruled on #1481. Hops count links kept, shortest path first.
 ##     Cost: bands draw each link twice, once on each side its selections need.
@@ -102,7 +102,7 @@ type  # Define layers of undecided proposals, and parts of figure drawn from the
     layers*: seq[int]  ## Hold layer of each proposal, from zero.
     rows*: seq[int]  ## Hold row of each proposal within its layer, from zero.
     links*: seq[(int, int)]  ## Hold each link as index of base, then of proposal building on it.
-    is_under*: seq[seq[bool]]  ## Tell, at `[a][b]`, whether `b` builds on `a` through any chain.
+    is_under*: seq[seq[bool]]  ## Tell, at `[a][b]`, whether `b` builds on `a` through any path.
   Place = object  ## Define where one box of figure stands.
     column: int  ## Hold column of box, i.e. its layer less first layer figure shows.
     row: int  ## Hold row of box within its column.
@@ -222,7 +222,7 @@ func nameShort*(proposal: Proposal): string =
 
 
 func initLayers*(proposals: openArray[Proposal]): Layers =
-  ## Lay out undecided proposals in layers, and keep each link no longer chain implies.
+  ## Lay out undecided proposals in layers, and keep each link no longer path implies.
 
   # Read undecided proposals and links between them, in number order.
   result.proposals = proposals.filterIt(not it.isFrozen)
@@ -233,7 +233,7 @@ func initLayers*(proposals: openArray[Proposal]): Layers =
     for at, other in result.proposals:
       if other.name in proposal.builds_on: bases[index].add at
 
-  # Close links over chains, so `is_under` answers reach in one read.
+  # Close links over paths, so `is_under` answers in one read.
   result.is_under = newSeqWith(count, newSeq[bool](count))
   for index in 0..<count:
     for base in bases[index]: result.is_under[base][index] = true
@@ -263,7 +263,7 @@ func initLayers*(proposals: openArray[Proposal]): Layers =
 
 
 func isRelated(layers: Layers; a, b: int): bool =
-  ## Tell whether one of `a` and `b` builds on other, through any chain, or they are one.
+  ## Tell whether one of `a` and `b` builds on other, through any path, or they are one.
   a == b or layers.is_under[a][b] or layers.is_under[b][a]
 
 
@@ -1021,18 +1021,18 @@ func topsBands(
 
 func showingLinks(layers: Layers): (seq[seq[int]], seq[seq[int]], seq[seq[int]]) =
   ## Give each link selections that draw it: in columns, then at left and at right of bands.
-  ##   Selection draws link where link is its own, or stands in its chain.
+  ##   Selection draws link where link is its own, or stands in its lineage.
   ##   In bands, own links and odd hops stand at left, even hops at right (#1481D1).
   let (count, hops) = (layers.proposals.len, hopsLinks(layers.proposals.len, layers.links))
   var showing, showing_left, showing_right: seq[seq[int]]  # Link, to selections drawing it there.
   for (base, built) in layers.links:
     let
-      chained = toSeq(0..<count).filterIt(it != base and it != built and
+      others = toSeq(0..<count).filterIt(it != base and it != built and
           (layers.is_under[built][it] or layers.is_under[it][base]))
-      odd = chained.filterIt(min(hops[built][it], hops[it][base]) mod 2 == 0)
-    showing.add @[base, built] & chained
+      odd = others.filterIt(min(hops[built][it], hops[it][base]) mod 2 == 0)
+    showing.add @[base, built] & others
     showing_left.add @[base, built] & odd
-    showing_right.add chained.filterIt(it notin odd)
+    showing_right.add others.filterIt(it notin odd)
   (showing, showing_left, showing_right)
 
 
@@ -1295,7 +1295,7 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
     result.add card.replace("@POSITION@", "top: calc(" & yBand(bands.tops[index]) & ")")
   result.add "</div></div>"
 
-  # Mark what each selected proposal reaches, then draw its chain: rest dashed, own links solid.
+  # Mark what each selected proposal needs and blocks, then draw its lineage, own links solid.
   #   Gap shows where both links crossing show, and no link shown turns there.
   #   Twin of selected card shows over it, above fade of every other card.
   var rules: seq[string]

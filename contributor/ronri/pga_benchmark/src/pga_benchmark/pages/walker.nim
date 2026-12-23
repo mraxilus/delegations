@@ -1,7 +1,7 @@
-## Show chain of box tapped on library map, tag each member by hop, and walk chain hop by hop.
+## Show lineage of box tapped on library map, tag each member by hop, and walk lineage hop by hop.
 ##   Compiled to JavaScript and embedded in Progress page, as `find.nim` is in docket page.
 ##     Only DOM wiring lives here; rules are `hops.nim`, which suites run natively.
-##   Page carries chain of each box and ends of each main line from build (`chains.nim`).
+##   Page carries lineage of each box and ends of each main line from build (`lineages.nim`).
 ##     So script reads attributes, and reads geometry only to place tags and to scroll.
 ##   Walker grows in place (#1514D8 c): bar at foot of view, `↑` and `↓` at its ends walk one hop.
 ##     Label opens every name of hop, by block, and tap on name goes to its box.
@@ -25,9 +25,9 @@ type
     id: string  ## Name id of box rectangle stands for; cell names box it stands for.
     left, top, right, bottom: float  ## Bound rectangle, in units of map.
     is_cell: bool
-  Walk = object  ## Define what walker shows: selected box, its chain, and where walker stands.
+  Walk = object  ## Define what walker shows: selected box, its lineage, and where walker stands.
     selected: string  ## Name id of selected box; empty where none.
-    members: seq[Member]  ## List chain with selected box at hop 0, by hop, then place.
+    members: seq[Member]  ## List lineage with selected box at hop 0, by hop, then place.
     hop: int  ## Count hop walker stands on.
     target: string  ## Name id of box walker took reader to.
     is_open: bool  ## Tell whether walker shows every name of hop, by block.
@@ -35,8 +35,8 @@ type
 
 const
   NAMESPACE_SVG = "http://www.w3.org/2000/svg"  ## Name namespace of each element tag draws.
-  CLASSES_LIT = ["chain-lit", "chain-up", "chain-down", "chain-selected", "chain-hop",
-    "chain-target"]
+  CLASSES_LIT = ["lineage-lit", "lineage-up", "lineage-down", "lineage-selected", "lineage-hop",
+    "lineage-target"]
     ## List classes selection gives, so clearing takes each back.
   ROOM_MARGIN = 8.0  ## Keep box this far, in CSS pixels, from each edge of room.
   TAG_HEIGHT = 18.0  ## Set height of tag, in units of map; width follows its text.
@@ -122,8 +122,8 @@ proc main() =
   proc light(element: Element; side = "") =
     ## Mark element lit, on its side where it has one.
     if element == nil: return
-    element.classList.add("chain-lit")
-    if side.len > 0: element.classList.add(cstring("chain-" & side))
+    element.classList.add("lineage-lit")
+    if side.len > 0: element.classList.add(cstring("lineage-" & side))
 
   proc lightFrame(frame: Frame; side: string) =
     ## Mark frame lit, with each text its rectangle holds, and dashed group that holds cell.
@@ -146,9 +146,9 @@ proc main() =
       group = document.createElementNS(NAMESPACE_SVG, "g")
       rectangle = document.createElementNS(NAMESPACE_SVG, "rect")
       text = document.createElementNS(NAMESPACE_SVG, "text")
-    group.setAttribute("class", cstring("chain-tag chain-lit chain-" & side(hop)))
-    rectangle.setAttribute("class", "chain-lit")
-    text.setAttribute("class", "chain-lit")
+    group.setAttribute("class", cstring("lineage-tag lineage-lit lineage-" & side(hop)))
+    rectangle.setAttribute("class", "lineage-lit")
+    text.setAttribute("class", "lineage-lit")
     text.textContent = cstring(arrow(hop))
     group.appendChild(rectangle)
     group.appendChild(text)
@@ -168,19 +168,19 @@ proc main() =
 
   proc clear() =
     ## Take back each light and tag of last selection.
-    svg.classList.remove("chain-shown")
-    for element in svg.querySelectorAll(".chain-lit, .chain-hop, .chain-target"):
+    svg.classList.remove("lineage-shown")
+    for element in svg.querySelectorAll(".lineage-lit, .lineage-hop, .lineage-target"):
       for name in CLASSES_LIT: element.classList.remove(cstring(name))
-    for element in svg.querySelectorAll("g.chain-tag"): element.parentNode.removeChild(element)
+    for element in svg.querySelectorAll("g.lineage-tag"): element.parentNode.removeChild(element)
 
   proc hop(id: string): Option[int] =
-    ## Find hop of box in chain; none where box stands outside it.
+    ## Find hop of box in lineage; none where box stands outside it.
     for member in walk.members:
       if member.id == id: return some(member.hop)
 
-  proc lightChain() =
-    ## Mark each box of chain lit, each line that runs along it, and what line leaves and carries.
-    svg.classList.add("chain-shown")
+  proc lightLineage() =
+    ## Mark each box of lineage lit, each line that runs along it, and what line leaves and carries.
+    svg.classList.add("lineage-shown")
     for element in svg.querySelectorAll("rect.block, text.blockname"): element.light
     for frame in frames:
       if frame.is_cell: continue
@@ -229,12 +229,12 @@ proc main() =
 
   proc ring() =
     ## Mark each box of hop walker stands on, and box it took reader to.
-    for element in svg.querySelectorAll(".chain-hop, .chain-target"):
-      element.classList.remove("chain-hop")
-      element.classList.remove("chain-target")
+    for element in svg.querySelectorAll(".lineage-hop, .lineage-target"):
+      element.classList.remove("lineage-hop")
+      element.classList.remove("lineage-target")
     for member in walk.members:
-      if member.hop == walk.hop: boxes[member.id].element.classList.add("chain-hop")
-    if walk.target.len > 0: boxes[walk.target].element.classList.add("chain-target")
+      if member.hop == walk.hop: boxes[member.id].element.classList.add("lineage-hop")
+    if walk.target.len > 0: boxes[walk.target].element.classList.add("lineage-target")
 
   proc render() =
     ## Draw walker for hop it stands on, ring its boxes, then keep target in view.
@@ -285,7 +285,7 @@ proc main() =
     walk = Walk(selected: id, target: id)
     if id.len > 0:
       walk.members = @[(id: id, hop: 0)] & toMembers(boxes[id].element.attribute("data-hops"))
-      lightChain()
+      lightLineage()
     render()
 
   proc walkTo(hop: int) =

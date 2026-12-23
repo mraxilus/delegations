@@ -1,6 +1,6 @@
 ## Make recording of speech, with chances that recogniser without fault would give for it.
 ##   Each sound lasts as long as any other, so stress stands in loudness alone.
-##   Each rule meets speech made for it; no suite hears real speech yet (#1588).
+##   Each rule meets speech made for it; `tests/measured/hear_recordings.nim` hears real speech.
 
 {.experimental: "strictFuncs".}
 

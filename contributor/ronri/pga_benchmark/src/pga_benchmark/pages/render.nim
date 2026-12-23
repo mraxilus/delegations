@@ -15,15 +15,15 @@
 ##     Cost: layout `@media` would add between them goes unclicked.
 ##     Click at five widths took harness 79 to 82 s per run, and at two 49 s (measured, Dec 2026).
 ##     It writes each card whose click scrolls page.
-##     It writes each card that then shows piece of link outside its chain, or hides one of its
-##       chain. Piece names selections that draw it in `data-solid` and `data-dashed`.
+##     It writes each card that then shows piece of link outside its lineage, or hides one of its
+##       lineage. Piece names selections that draw it in `data-solid` and `data-dashed`.
 ##     It writes each card that then runs links of two sources along one line.
 ##       Eye reads them as one link (Architect, on #1481). Piece names its link in `data-link`.
 ##     It writes each card that leaves card clicked before it selected, or that second click
 ##       leaves selected. Selection holds one card alone (Architect, on #1544).
-##     Card stays where reader clicked it, and draws its chain, own links solid (Architect, on
+##     Card stays where reader clicked it, and draws its lineage, own links solid (Architect, on
 ##       #1481).
-##   Harness also taps each box of library map with chain, and each control of walker it opens,
+##   Harness also taps each box of library map with lineage, and each control of walker it opens,
 ##     at same widths, at height of phone (`tools/drive/layout.ts`).
 ##     It writes each box tap leaves outside room above walker, with px it stands outside.
 ##     It writes each tap that rings other box than one tapped or named, or that `Escape` leaves.
@@ -204,21 +204,21 @@ func walks*(control: JsonNode): seq[WalkControl] =
 
 
 func svgControl(walks: openArray[WalkControl]): string =
-  ## Render control's map: plain boxes down from top, covered ones at foot, all of one chain.
-  ##   Each box of chain lists others by hop, in order written; astray box lists chain of first
+  ## Render control's map: plain boxes down from top, covered ones at foot, all on one path.
+  ##   Each box of path lists others by hop, in order written; astray box lists lineage of first
   ##     plain box, and names it as cell does, so walker takes tap on it for that box.
   let
-    chained = walks.filterIt(not it.is_astray)
+    members = walks.filterIt(not it.is_astray)
     plain = walks.filterIt(not it.is_astray and not it.is_covered)
   doAssert plain.len > 0 or not walks.anyIt(it.is_astray),
     "Astray box of control names first plain box; got `0` plain boxes."
   var (top, rectangles) = (STEP_BOX_MAP div 4, "")
   for walk in walks:
     let
-      at = if walk.is_astray: chained.mapIt(it.id).find(plain[0].id)
-        else: chained.mapIt(it.id).find(walk.id)
+      at = if walk.is_astray: members.mapIt(it.id).find(plain[0].id)
+        else: members.mapIt(it.id).find(walk.id)
       hops = collect:
-        for other, member in chained:
+        for other, member in members:
           if other != at: member.id & ":" & $(other - at)
       y = if walk.is_covered: HEIGHT_MAP - FOOT_COVERED - HEIGHT_BOX_MAP else: top
       named = if walk.is_astray: " data-box=\"" & escapeHtml(plain[0].id) & "\"" else: ""
@@ -528,9 +528,9 @@ func checkPicked*(
   ##     Control absent from it raised nothing, so each expected is blind at each width.
   const faults = [  # Word each fault of `FAULTS_PICKED` of `tools/drive/layout.ts`, its twin.
     ("scrolled", "Click on card of layers scrolls page; got `", " px`"),
-    ("foreign", "Selected card of layers shows pieces of links outside its chain; got `",
+    ("foreign", "Selected card of layers shows pieces of links outside its lineage; got `",
         "` pieces"),
-    ("missing", "Selected card of layers hides pieces of links of its chain; got `", "` pieces"),
+    ("missing", "Selected card of layers hides pieces of links of its lineage; got `", "` pieces"),
     ("overlapping", "Selected card of layers runs links that share no end along one line; got `",
         "` pairs"),
     ("doubled", "Selected card of layers draws one stretch of line twice; got `", "` pairs"),

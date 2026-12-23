@@ -3,7 +3,11 @@
        .i le selci'a cu zvati le midju gi'e ponse no tanxe
        .i le ctuca cu zvati le pritu be le selci'a gi'e binxo pa papri poi cpana le dizlo ne'i lo
            cmalu skami
+       .i pa linji po'o cu gapru le selci'a gi'e mipri vo'a ca lo nu ciska to `#1561` toi
+       .i ro batke .e ro mupli .e ro skari .e ro krasi cu zvati pa liste poi pa batke cu kalri ke'a
+       .i se ki'u bo no da cu dizlo le selci'a
        .i ro stuzi poi vasru `data-caption` .a `data-label` cu ponse pa cmene pe `editor.nim`
+       .i ro tanxe poi vasru `data-hint` cu jarco pa cmene pe `editor.nim` ca lo nu ri kunti
        .i ro batke poi vasru `data-keys` cu ponse le batke pe le skami poi `editor.nim` cu
            dunda ke'a
        .i lo minde po'u `page` pe `tools/build.nim` basti le sinxa
@@ -33,6 +37,10 @@
   --open: #8a5300; --open-wash: #fdf3dc;
   --c-pred: #277c99; --c-sumti: #991451; --c-num: #524806; --c-tag: #418032; --c-link: #513f91;
   --c-bridi: #5a6475; --shadow: rgba(26, 33, 48, .08);
+  --speed-fast: #2a6fc0; --speed-good: #0f7d55; --speed-fair: #9a6200; --speed-poor: #c0392b;
+  --work-typing: #257de0; --work-pointing: #f47230; --work-scrolling: #00b894;
+  --work-controls: #f2a600; --work-reading: #ee7fac; --work-drawing: #008a17;
+  --work-loading: #6a4ce2; --work-browser: #ec4647;
   --serif: "Noto Serif", serif;
   --sans: "Noto Sans", sans-serif;
   --mono: "Commit Mono", monospace;
@@ -50,6 +58,10 @@
     --open: #f0c060; --open-wash: #3a3018;
     --c-pred: #77d2f5; --c-sumti: #faa9c1; --c-num: #ebd229; --c-tag: #5cbb45; --c-link: #9d95d3;
     --c-bridi: #98a2b3; --shadow: rgba(0, 0, 0, .35);
+    --speed-fast: #3d8ee0; --speed-good: #14a06e; --speed-fair: #bb8215; --speed-poor: #d03b3b;
+    --work-typing: #338ced; --work-pointing: #e76624; --work-scrolling: #00a888;
+    --work-controls: #d28e05; --work-reading: #e24d8b; --work-drawing: #0aac23;
+    --work-loading: #9887ef; --work-browser: #eb6263;
   }
 }
 :root[data-theme="dark"] {
@@ -61,28 +73,45 @@
   --open: #f0c060; --open-wash: #3a3018;
   --c-pred: #77d2f5; --c-sumti: #faa9c1; --c-num: #ebd229; --c-tag: #5cbb45; --c-link: #9d95d3;
   --c-bridi: #98a2b3; --shadow: rgba(0, 0, 0, .35);
+  --speed-fast: #3d8ee0; --speed-good: #14a06e; --speed-fair: #bb8215; --speed-poor: #d03b3b;
+  --work-typing: #338ced; --work-pointing: #e76624; --work-scrolling: #00a888;
+  --work-controls: #d28e05; --work-reading: #e24d8b; --work-drawing: #0aac23;
+  --work-loading: #9887ef; --work-browser: #eb6263;
 }
 
+/* le stuzi be le jitro be lo nu muvdu cu stali va'o lo nu le papri cu cmalu
+   .i se ki'u bo pa selci'a poi barda binxo cu galfi no ni ganra gi'e muvdu no valsi
+       to `#1561` toi */
+html { scrollbar-gutter: stable; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
 button, input { font: inherit; color: inherit; }
+/* le samtci poi muvdu le papri cu punji le linji cnita le linji poi gapru le selci'a
+   .i mu'u bo pa nu danre `PageDown` .a pa nu sisku ta'i le samtci cu go'i */
+html { scroll-padding: 72px 0 96px; }
+html.structured { scroll-padding-bottom: calc(46vh + 24px); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .page { min-height: 100vh; display: flex; flex-direction: column; }
+/* le papri cu jmina lo kunti stuzi le fanmo be vo'a to `--room` .e `#1489D5 c` toi
+   .i ri curmi lo nu le papri cu muvdu lo nu le linji pe le korbi cu stali
+   .i ri zvati le bartu be `.page` ki'u lo nu `.work` cu pilno lo kunti stuzi pe `.page` */
+body::after { content: ""; display: block; height: var(--room, 0px); }
 .hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap; }
 
-/* le sarji: le cmene .e le batke pe ro pagbu be le pixra .e le se tcidu */
-.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 12px; border-bottom: 1px solid var(--line);
-  padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px
+/* le linji poi gapru le selci'a: le cmene .e le se tcidu .e le batke poi kalri le liste
+   .i ri cu cpana le selci'a gi'e mipri vo'a ca lo nu le prenu cu ciska to `#1561` toi
+   .i lo nu mipri cu cenba le ka se viska po'o .i se ki'u bo no da cu muvdu */
+.bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
+  justify-content: space-between; gap: 12px; min-height: 44px; background: var(--bg);
+  transition: opacity .2s;
+  padding: 4px max(16px, env(safe-area-inset-right, 0px)) 4px
     max(16px, env(safe-area-inset-left, 0px)); }
+.page.quiet .bar { opacity: 0; }
 @media (min-width: 761px) { .bar { padding-inline: 32px; } }
-.brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0;
-  font: 600 17px/1.3 var(--serif); }
-.brand .sub { font: 14px/1.3 var(--sans); color: var(--muted); }
-.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.tools .label { font-size: 13px; color: var(--muted); margin-right: 4px; }
+.brand { margin: 0; font: 600 15px/1.3 var(--serif); color: var(--muted); }
+.tools { display: flex; align-items: center; gap: 14px; }
 .chip { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px;
   border: 1px solid var(--rule); border-radius: 999px; background: var(--surface);
   color: var(--ink-soft); font-size: 13px; line-height: 1.2; cursor: pointer; }
@@ -92,27 +121,22 @@ button, input { font: inherit; color: inherit; }
 .chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .chip:has(input:checked), .chip[aria-pressed="true"] { border-color: var(--accent);
   background: var(--accent-wash); color: var(--accent-ink); }
-.split { width: 1px; height: 20px; background: var(--line); margin: 0 6px; }
-.status { font-size: 13px; color: inherit; margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.chips:empty { display: none; }
 .status.bad { color: var(--fail); }
-.state { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); }
+.state { display: inline-flex; align-items: center; color: var(--muted); }
 .state:has(.status.bad) { color: var(--fail); }
 .state:has(.status.bad) .tick { display: none; }
-.languages, .pair { display: inline-flex; gap: 4px; margin-left: 6px; }
-.problems { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px;
-  font-size: 13px; }
+.problems { display: inline-flex; align-items: center; gap: 14px; font-size: 13px; }
 .count { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
 button.count { border: 0; background: none; padding: 0; color: var(--fail); font-size: 13px;
   cursor: pointer; }
 button.count:hover { text-decoration: underline; }
 .count.open { color: var(--open); }
-.next { min-height: 28px; padding: 3px 9px; border: 1px solid var(--rule); border-radius: 6px;
-  background: var(--surface); color: var(--ink-soft); font-size: 12px; cursor: pointer; }
-.next:hover { border-color: var(--accent); }
 
 /* le stuzi be lo nu ciska .e le ctuca poi zvati le pritu be ri */
-.work { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 40px;
-  padding: 48px max(16px, env(safe-area-inset-right, 0px)) 32px
+.work { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start;
+  gap: 40px; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 30vh
     max(16px, env(safe-area-inset-left, 0px)); }
 @media (min-width: 761px) { .work { padding-inline: 32px; } }
 /* le se ciska cu ganra 100 lerfu po'u `0` va'o lo nu le korbi cu banzu to `#1395` toi
@@ -129,13 +153,13 @@ button.count:hover { text-decoration: underline; }
 .editor { position: relative; min-height: 64px; padding-top: 4px; cursor: text;
   overflow-x: auto; border-radius: 6px; }
 .editor:focus, .editor:focus-visible { outline: none; }
-.editor.empty::before { content: attr(aria-label); position: absolute; left: 0; top: 4px;
+.editor.empty::before { content: attr(data-blank); position: absolute; left: 0; top: 4px;
   font: 1em/1.3 var(--sans); color: var(--muted); pointer-events: none; }
 .editor .w { cursor: text; }
 .editor .ann { user-select: none; -webkit-user-select: none; cursor: default; }
 
 /* lo valsi */
-.w { border-radius: 3px; transition: background-color .12s, opacity .12s; }
+.w { border-radius: 3px; }
 .w.g-pred { color: var(--c-pred); } .w.g-sumti { color: var(--c-sumti); }
 .w.g-num { color: var(--c-num); } .w.g-tag { color: var(--c-tag); }
 .w.g-link { color: var(--c-link); } .w.g-struct { color: var(--muted); }
@@ -158,62 +182,74 @@ button.count:hover { text-decoration: underline; }
 .tx.raw { color: var(--muted); }
 .editor .tx[data-s] { color: var(--muted); }
 .w.hl { background: var(--accent-wash); }
-.dimmed .w:not(.hl) { opacity: .38; }
 
 /* ro valsi cu du pa tanxe be lo selci'a
    .i ro selma'o .e ro glico valsi .e ro linji cu zvati lo bartu be lo se ciska */
 .flow { font: 1em/1.3 var(--sans); --surface-flow: var(--bg); }
 .editor { --gl-c: 17px; --gl-g: 17px; --gl: calc(var(--gl-c) + var(--gl-g)); }
 .brk { display: block; height: 6px; }
-/* le papri cu na stuzi le selci'a pe pa pagbu poi darno le se viska to `#1457D1` toi
+/* le papri cu na stuzi le selci'a pe pa girzu poi darno le se viska to `#1489` toi
    .i se ki'u bo le temci be lo nu stuzi cu jdika to `PROVENANCE.md` toi
-   .i ro pagbu cu morji le ni clani poi le skami pu ganra ke'a to `auto` toi
-   .i ro pagbu poi darno cu ponse pa ni clani pe vo'a
-   .i le skami cu pilno `300px` po'o va'o lo nu ri na pu ganra pa pagbu pe le klesi `held`
-   .i ku'i `held` cu fanta lo nu go'i */
-.unit { contain-intrinsic-size: auto 300px; }
-.unit.off, .unit.held { content-visibility: auto; }
+   .i ro darno girzu cu morji le ni clani poi le skami pu ganra ke'a to `auto` toi
+   .i va'o lo nu le skami na pu ganra pa girzu kei le papri cu jdice le ni clani be ri
+   .i no pagbu cu fendi le nu ganra
+   .i ki'u bo le skami cu jitro so'u dacti po'o ca ro pixra to `WORDS_CHUNK` toi */
+.chunk.far { content-visibility: auto; }
 .unit.off { overflow: hidden; }
+/* ro pagbu cu ponse pa liste be ro dacti poi stuzi ne'i vo'a to `isolation` .e `#1489` toi
+   .i ki'u bo pa nu facki le dacti poi le pevycpu cu zvati ke'a cu na tcidu ro dacti be le papri
+   .i ji'a pa nu pixra cu na tcidu ro dacti be le papri
+   .i ku'i pa cmene be pa linji na ka'e zvati le dacti pe pa drata pagbu */
+.unit { isolation: isolate; }
 .unit.off .tx { white-space: pre-wrap; }
 .tk { display: inline-block; vertical-align: top; white-space: nowrap; margin-bottom: 10px; }
 .col { display: inline-block; vertical-align: top; position: relative; white-space: pre;
   min-width: calc(var(--n, 0) * var(--gl-ch, 6.5px)); padding-bottom: var(--pb, 0px); }
 .col .tx { white-space: pre; min-height: 1.3em; }
 .ann { position: absolute; left: 0; right: 0; top: 1.3em; }
-.ann > span { position: absolute; left: 0; right: 0; }
-.ann .gl { top: 0; height: 17px; padding-top: 1px; font: 10.5px/13px var(--mono);
+/* ro linji be lo valsi .e lo pixra cu zvati le porsi be le pixra to `#1489` toi
+   .i ki'u bo ri jmina no dacti poi stuzi gi'e se tcidu so'u roi ca pa nu facki le dacti
+   .i pa pagbu poi vasru le se tcidu .a lo sferi .a pa cmene po'o cu stuzi to `host` toi */
+.ann > span { display: block; }
+.ann .gl { height: 17px; padding-top: 1px; font: 10.5px/13px var(--mono);
   color: var(--muted); white-space: pre; letter-spacing: .02em;
   font-variant-ligatures: common-ligatures contextual; }
-.ann .gl.g { top: var(--gl-c); color: var(--ink-soft); }
+.ann .gl.g { color: var(--ink-soft); }
 .ann .gl::before { content: attr(data-gl); }
 .cell { height: var(--h, 7px); }
-.cell i { position: absolute; left: 0; right: 0; height: 3px; top: calc((var(--h, 7px) - 3px) / 2);
-  background: transparent; }
-.cell i.thin, .cell i.dot { height: 2px; top: calc((var(--h, 7px) - 2px) / 2); }
-.cell i.s { left: 1px; border-top-left-radius: 3px; border-bottom-left-radius: 3px; }
-.cell i.e { right: 1px; border-top-right-radius: 3px; border-bottom-right-radius: 3px; }
-.cell i[data-b] { cursor: pointer; }
-.dimmed .cell i:not(.hl) { opacity: .25; }
+.ann > .cell { display: flow-root; }
+/* ro pagbu cu pixra le linji ta'i le skari be vo'a to `#1489` toi
+   .i ki'u bo pa pagbu cu jmina no dacti poi stuzi gi'e se pixra so'u roi
+   .i no javni cu tcidu le stuna'u be pa linji to `staled` toi
+   .i ki'u bo pa nu vimcu ri cu cenba le tarmi be no dacti */
+.cell i { display: block; height: 3px; margin-top: calc((var(--h, 7px) - 3px) / 2);
+  background: var(--k); cursor: pointer; }
+.cell i.host { position: relative; }
+.cell i.thin, .cell i.dot { height: 2px; margin-top: calc((var(--h, 7px) - 2px) / 2); }
+.cell i.s { margin-left: 1px; border-top-left-radius: 3px; border-bottom-left-radius: 3px; }
+.cell i.e { margin-right: 1px; border-top-right-radius: 3px; border-bottom-right-radius: 3px; }
+/* pa nu samcu'a cu ruble gasnu ro drata linji pe le mintu pagbu po'o to `#1561` toi
+   .i ro valsi cu stali lo ka skari ki'u lo nu le se ciska cu ralju */
+.unit.chosen .cell i:not(.hl) { opacity: .3; }
 .no-gloss { --gl-c: 0px; } .no-gloss .ann .gl.c { display: none; }
 .no-english { --gl-g: 0px; } .no-english .ann .gl.g { display: none; }
 .no-gloss.no-english .col { min-width: 0; }
 .no-bars { --bars: 0; } .no-bars .cell { display: none; }
 .cell i b { position: absolute; top: -5px; left: 0; font: 600 10px/13px var(--label);
-  letter-spacing: .02em; color: var(--k); white-space: pre; z-index: 1; pointer-events: none; }
+  letter-spacing: .02em; font-kerning: none; color: var(--k); white-space: pre; z-index: 1;
+  pointer-events: none; }
 .cell i.thin b, .cell i.dot b { top: -5.5px; }
-.cell i b span { opacity: 0; background: var(--bg); }
+.cell i b span { background: var(--bg); }
 .cell i b span::before { content: attr(data-c); }
-.cell i::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; right: 0;
-  background: var(--k); border-radius: inherit; }
-.cell i.solo::before { visibility: hidden; }
 .cell i .fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px;
   background: var(--k); pointer-events: none; }
-.cell i.half::before, .cell i.half .fill {
+.cell i.half, .cell i.half .fill {
   background: color-mix(in oklab, var(--k) 55%, var(--bg)); }
-.cell i.dash::before, .cell i.dash .fill {
+.cell i.dash, .cell i.dash .fill {
   background: repeating-linear-gradient(90deg, var(--k) 0 5px, transparent 5px 8px); }
-.cell i.dot::before, .cell i.dot .fill {
+.cell i.dot, .cell i.dot .fill {
   background: repeating-linear-gradient(90deg, var(--k) 0 2px, transparent 2px 5px); }
+.cell i.solo { background: none; }
 /* ro fanmo poi le linji be le se ciska cu katna ke'a cu ponse lo sferi to `#1395` toi
    .i ro sferi cu mintu le linji lo ka clani .e lo ka skari
    .i `built` cu ciska le ni ganra .e le ni jbini be le sferi */
@@ -224,10 +260,19 @@ button.count:hover { text-decoration: underline; }
 .cell i.half .more { color: color-mix(in oklab, var(--k) 55%, var(--bg)); }
 
 /* le ctuca */
+.page.met .lesson .start { display: none; }
 .lesson .start { margin: 8px 0 0; font-size: 14px; color: var(--muted); line-height: 1.6; }
-.side .card { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 14px;
+/* le karda cu stali le se viska ca lo nu le papri cu muvdu to `#1561` toi
+   .i ki'u bo `.side` cu clani le se ciska ku'o `#lesson` cu muvdu ne'i ri
+   .i `.side` cu clani ji'a le canlu poi cnita le se ciska
+   .i pa karda poi zmadu le se viska lo ka clani cu se muvdu ne'i vo'a */
+@media (min-width: 761px) { #lesson { position: sticky; top: 56px; } }
+@media (min-width: 1000px) { .side { margin-bottom: -30vh; } }
+.side .card { display: flex; flex-direction: column; gap: 14px;
+  max-height: calc(100vh - 72px); overflow-y: auto; overscroll-behavior: contain;
   background: var(--surface); border: 1px solid var(--edge); border-radius: 12px;
   padding: 20px 22px; box-shadow: 0 6px 24px var(--shadow); }
+.page.structured .side .card { max-height: calc(54vh - 72px); }
 .side .card .handle { display: none; }
 .side .card .top { display: flex; justify-content: space-between; align-items: flex-start;
   gap: 12px; }
@@ -236,7 +281,9 @@ button.count:hover { text-decoration: underline; }
   background: none; }
 .side .card .title.long { font-size: 21px; }
 .side .card .kind { font-size: 13px; color: var(--muted); }
-.side .card .close { flex: none; width: 36px; height: 36px; border: 0; border-radius: 8px;
+.side .card .close { flex: none; display: inline-flex; align-items: center;
+  justify-content: center; gap: 8px; min-width: 36px; height: 36px; padding: 0 8px;
+  margin-right: -8px; border: 0; border-radius: 8px;
   background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
 .side .card .close:hover { background: var(--wash); }
 .side .card .key { margin: 0; font: 19px/1.4 var(--serif); }
@@ -297,6 +344,7 @@ button.count:hover { text-decoration: underline; }
 .side .card.problem .actions button { padding: 8px 14px; font-size: 14px; }
 .side .card .actions .danger { border-color: var(--fail); background: var(--fail);
   color: var(--on-fail); }
+.side .card .actions .danger kbd { border-color: currentColor; background: none; color: inherit; }
 .side .card .actions .danger:hover { border-color: var(--fail); filter: brightness(1.08); }
 .side .card .raw { margin: 0; font: 11.5px/1.6 var(--mono); color: var(--muted);
   overflow-wrap: anywhere; }
@@ -309,62 +357,126 @@ button.count:hover { text-decoration: underline; }
 .sw.half { background: color-mix(in oklab, var(--k) 55%, var(--surface)); }
 .sw.thin { height: 3px; }
 
-.find { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 10px;
-  border: 1px solid var(--rule); border-radius: 8px; background: var(--surface);
-  color: var(--muted); cursor: pointer; }
-.find:hover { border-color: var(--accent); }
-.find kbd { font: 12px/1 var(--mono); color: var(--ink-soft); }
+.find { display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
+  padding: 4px 0 4px 8px; border: 0; background: none; color: var(--muted); font-size: 13px;
+  cursor: pointer; }
+.find:hover { color: var(--ink); }
 .notice { margin: 0; font-size: 13px; color: var(--ok); opacity: 0; }
 .notice.shown { animation: notice 2.4s ease forwards; }
 @keyframes notice { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .notice.shown { animation: none; opacity: 1; } }
 
 
-/* le liste be lo se zukte */
-.palette-back { position: fixed; inset: 0; z-index: 40;
-  background: color-mix(in srgb, var(--bg) 70%, transparent); }
-.palette { position: absolute; top: 72px; left: 50%; transform: translateX(-50%);
-  box-sizing: content-box; width: min(640px, calc(100% - 32px)); max-height: calc(100vh - 104px);
+/* le liste be lo se zukte: ro batke .e ro mupli .e ro skari .e ro krasi
+   .i ri cu zvati le pritu ki'u lo nu le prenu cu viska lo nu pa batke cu galfi le selci'a */
+.palette-back { position: fixed; inset: 0; z-index: 40; }
+.frames { position: fixed; right: 16px; bottom: 16px; z-index: 30; width: 320px;
+  max-width: calc(100vw - 32px); padding: 8px 10px; background: var(--surface);
+  border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 4px 16px var(--shadow);
+  font: 11px var(--mono); color: var(--ink-soft); }
+.frames[hidden] { display: none; }
+.frames-top { display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 4px; }
+.frames-top b { font: 600 12px var(--sans); color: var(--ink); }
+.frames canvas { display: block; width: 100%; height: 74px; }
+.frames-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px;
+  margin-top: 4px; }
+.frames-legend > * { white-space: nowrap; }
+.frames-legend b { font-weight: 600; color: var(--ink); }
+/* le gunka be ro klesi be lo pixra cu pa linji poi se fendi ta'i ro klesi be lo nu gunka
+   .i le skari be ro klesi cu ckaji le klesi po'o gi'e na ckaji le porsi to `Work` toi
+   .i lo re pagbu cu se sepli lo kunti be lo `2px` gi'e ponse no korbi
+   .i le temci poi na se ralte cu se skari le skari be le linji po'o */
+.frames-split { display: grid; grid-template-columns: max-content 1fr max-content; gap: 4px 8px;
+  align-items: center; margin-top: 8px; }
+.frames-row { display: contents; }
+.frames-row b { font-weight: 600; color: var(--ink); text-align: right; }
+.frames-bar { display: flex; gap: 2px; height: 8px; min-width: 0; }
+.frames-bar i { display: block; min-width: 1px; border-radius: 4px; background: var(--work); }
+.frames-bar i[hidden] { display: none; }
+.frames-tasks { width: 100%; margin-top: 8px; border-collapse: collapse;
+  font-variant-numeric: tabular-nums; }
+.frames-tasks th { font-weight: 400; color: var(--muted); text-align: right; padding: 0 0 2px; }
+.frames-tasks td { text-align: right; padding: 1px 0; color: var(--ink-soft); }
+.frames-tasks th:first-child, .frames-tasks td:first-child { text-align: left; }
+.frames-tasks td.over { font-weight: 700; color: var(--ink); }
+.frames-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px;
+  border-radius: 50%; background: var(--work); vertical-align: -1px; }
+[data-task="Typing"] { --work: var(--work-typing); }
+[data-task="Pointing"] { --work: var(--work-pointing); }
+[data-task="Scrolling"] { --work: var(--work-scrolling); }
+[data-task="Controls"] { --work: var(--work-controls); }
+[data-task="Reading"] { --work: var(--work-reading); }
+[data-task="Drawing"] { --work: var(--work-drawing); }
+[data-task="Loading"] { --work: var(--work-loading); }
+[data-task="Browser"] { --work: var(--work-browser); }
+[data-task="Profiling"] { --work: var(--muted); }
+[data-task="Untimed"] { --work: var(--line); }
+.palette { position: absolute; top: 48px;
+  right: max(16px, env(safe-area-inset-right, 0px)); box-sizing: content-box;
+  width: min(420px, calc(100% - 32px)); max-height: calc(100vh - 64px);
   display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--edge);
   border-radius: 14px; box-shadow: 0 18px 50px rgba(26, 33, 48, .18); overflow: hidden; }
+@media (min-width: 761px) { .palette { right: 32px; } }
+.palette-body { overflow-y: auto; overscroll-behavior: contain; }
+.menu { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 14px;
+  padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.menu .label { font-size: 13px; line-height: 32px; color: var(--muted); }
+.palette.searched .menu, .palette.searched .about { display: none; }
+.menu .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette .find-row { display: flex; align-items: center; gap: 10px; padding: 14px 16px;
   border-bottom: 1px solid var(--line); color: var(--muted); }
 .palette input { flex: 1; min-width: 0; min-height: 34px; border: 0; outline: none;
   background: transparent; color: var(--ink); font: 18px var(--sans); }
 .palette kbd, .palette .k { padding: 0; border: 0; background: none; font: 12px/1.32 var(--mono);
   color: var(--muted); white-space: nowrap; }
-.palette-list { display: flex; flex-direction: column; padding: 6px 6px 8px; overflow-y: auto; }
-.palette .grp { padding: 10px 14px 4px; font-size: 11.5px; font-weight: 600; line-height: normal;
+.menu .chip kbd { margin-left: 8px; }
+.menu .chips > kbd { align-self: center; margin-left: 4px; }
+.palette-list { display: flex; flex-direction: column; padding: 6px 6px 8px; }
+.palette-list .row:focus-visible { outline-offset: -2px; }
+.palette .grp { padding: 10px 10px 4px; font-size: 11.5px; font-weight: 600; line-height: normal;
   letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .palette .row { display: flex; flex-shrink: 0; justify-content: space-between; align-items: center;
-  gap: 12px; min-height: 40px; padding: 9px 14px; border-radius: 8px; font-size: 14px;
+  gap: 12px; min-height: 36px; padding: 7px 10px; border-radius: 8px; font-size: 14px;
   cursor: pointer; }
+.palette .row > span:first-child { flex: 1; min-width: 0; }
 .palette .row[aria-selected="true"] { background: var(--accent-wash); }
 .palette .row.word { flex-direction: column; align-items: flex-start; gap: 4px; }
 .palette .word-top { display: flex; justify-content: space-between; align-items: baseline;
   gap: 10px; width: 100%; color: var(--ink-soft); }
 .palette .word .title { font: 600 19px var(--serif); }
 .palette .definition { font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
-.palette-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 16px;
-  border-top: 1px solid var(--line); background: var(--bg); }
-.palette-foot .end { margin-left: auto; }
+.about { padding: 0 16px 14px; border-top: 1px solid var(--line); font-size: 13px;
+  color: var(--muted); }
+.about summary { padding: 12px 0 0; cursor: pointer; }
+.about dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px;
+  margin: 12px 0 0; }
+.about dt, .about dd { margin: 0; }
+.about .legend { margin-top: 12px; }
+.about .credit { margin: 12px 0 0; font-size: 12px; line-height: 1.5; }
+.about a { color: inherit; }
 .editor.only-new .col:has(.w.seen) .gl.g::before { visibility: hidden; }
 
 /* le cmalu skami: le ctuca cu cpana le dizlo */
 @media (max-width: 760px) {
-  .side .card { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 20;
-    max-height: 55vh; overflow-y: auto; overscroll-behavior: contain;
+  .side .card, .page.structured .side .card { position: fixed; left: 0; right: 0; bottom: 0;
+    top: auto; z-index: 20;
+    max-height: 55vh;
     border-radius: 16px 16px 0 0; border-bottom: 0; gap: 12px;
     padding: 8px 18px calc(20px + env(safe-area-inset-bottom, 0px));
     box-shadow: 0 -8px 30px rgba(26, 33, 48, .16); }
   .side .card .handle { display: block; align-self: center; flex: none; width: 40px; height: 5px;
     border-radius: 3px; background: var(--edge); }
-  .side .card .close { width: 44px; height: 44px; }
+  .side .card .close { min-width: 44px; height: 44px; }
   .page.carded .work { padding-bottom: 58vh; }
+  .find kbd { display: none; }
 }
 
 /* le tricu: lo tanxe .e le pixra to `draw.nim` toi .e le selci'a be fi `NIF` */
-.structure { align-self: center; width: calc(100% - 32px); max-width: 1100px; margin-top: 8px;
+/* le tricu cu zvati le dizlo be le se viska ji'a va'o lo nu le se ciska cu clani to `#1561` toi
+   .i pa barda tricu cu se muvdu ne'i vo'a gi'e na muvdu le se ciska */
+.structure { position: sticky; bottom: 0; z-index: 5; max-height: 46vh;
+  align-self: center; width: calc(100% - 32px); max-width: 1100px; margin-top: 8px;
   display: flex; flex-direction: column; gap: 14px; background: var(--surface);
   border: 1px solid var(--edge); border-bottom: 0; border-radius: 14px 14px 0 0;
   padding: 16px 22px 24px; box-shadow: 0 -4px 20px rgba(26, 33, 48, .05); }
@@ -381,7 +493,7 @@ button.count:hover { text-decoration: underline; }
   font-size: 13px; min-height: 30px; color: var(--muted); cursor: pointer; }
 .tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink);
   box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
-.view { margin: 0; overflow-x: auto; }
+.view { margin: 0; min-height: 0; overflow: auto; }
 .boxes .n { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--edge);
   border-radius: 8px; padding: 6px 8px 8px; background: var(--surface); cursor: pointer; }
 .boxes > .n { background: var(--wash); }
@@ -426,60 +538,37 @@ button.count:hover { text-decoration: underline; }
 .structure .hint { margin: 0; font-size: 13px; color: var(--muted); }
 .w.pt { background: var(--accent-wash); }
 
-/* le dizlo: lo batke .e lo mupli .e lo skari .e le ckini */
-.foot { display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--muted);
-  padding: 10px max(16px, env(safe-area-inset-right, 0px))
-    calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
-@media (min-width: 761px) { .foot { padding-inline: 32px; } }
-.foot .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
-.foot .hint { display: inline-flex; align-items: center; gap: 6px; }
-.foot .samples { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.foot .samples .chip { min-height: 28px; padding: 2px 10px; font-size: 12px; }
-.foot details summary { cursor: pointer; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; margin-top: 6px; }
 .legend b { font-weight: 600; }
 .legend .key { display: inline-flex; align-items: center; gap: 6px; }
-.foot .credit { margin: 0; }
 kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash);
   border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px;
   white-space: nowrap; }
+/* lo skami poi lo degji cu jitro ke'a cu ponse no batke
+     .i se ki'u bo le liste cu cusku no cmene be lo batke va'o ti */
+@media (hover: none) and (pointer: coarse) {
+  .find kbd, .find-row kbd, .menu kbd, .palette-list kbd, .palette-list .k, .start .hint,
+  .side .card kbd, .count kbd { display: none; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 <div class="page" lang="en">
   <header class="bar">
-    <h1 class="brand"><span lang="jbo">ricyso'o</span> <span class="sub"
+    <h1 class="brand"><span lang="jbo">ricyso'o</span> <span class="sub hidden-text"
       data-caption="Title">Lojban editor</span></h1>
     <div class="tools">
-      <span class="label" data-caption="Show" id="show">Show</span>
-      <span class="tools" role="group" aria-labelledby="show">
-        <label class="chip"><input type="checkbox" id="show-bars" data-keys="Bars" checked>
-          <span data-caption="Bars">Bars</span></label>
-        <label class="chip"><input type="checkbox" id="show-english" data-keys="Glosses">
-          <span data-caption="Glosses">Glosses</span></label>
-        <label class="chip"><input type="checkbox" id="show-gloss" data-keys="Classes">
-          <span data-caption="Classes">Classes</span></label>
-        <label class="chip"><input type="checkbox" id="show-structure" data-keys="Structure">
-          <span data-caption="Structure">Structure</span></label>
-      </span>
-      <span class="pair" role="group" aria-labelledby="labels-bar">
-        <span class="hidden-text" id="labels-bar" data-caption="LabelsBar">Bar labels</span>
-        <button type="button" class="chip" data-reading="meaning" data-keys="Meaning"
-          aria-pressed="true"><span data-caption="Meaning">Meaning</span></button>
-        <button type="button" class="chip" data-reading="role" data-keys="Meaning"
-          aria-pressed="false"><span data-caption="Role">Role</span></button>
-      </span>
-      <span class="split" aria-hidden="true"></span>
       <span class="state"><svg class="tick" width="14" height="14" viewBox="0 0 16 16"
         aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor"
-        stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><p class="status"
-        id="status" role="status" aria-live="polite"></p></span>
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><p
+        class="status hidden-text" id="status" role="status" aria-live="polite"></p></span>
       <p class="notice" id="notice" role="status" aria-live="polite"></p>
       <span class="problems" id="problems" hidden>
-        <button type="button" class="count" id="count-problems"><svg width="14" height="14"
-          viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none"
+        <button type="button" class="count" id="count-problems" data-keys="Next"><svg
+          width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8"
+          r="6.5" fill="none"
           stroke="currentColor" stroke-width="1.6"/><path d="M8 4.5v4.2M8 11.2v.3"
           stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span
-          id="count-problems-text"></span></button>
+          id="count-problems-text"></span> <kbd data-shortcut="Next"></kbd></button>
         <span class="count open" id="count-open"><svg width="14" height="14" viewBox="0 0 16 16"
           aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"
           stroke-width="1.6" stroke-dasharray="3 2"/></svg><span
@@ -488,22 +577,10 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
           viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none"
           stroke="currentColor" stroke-width="1.6" stroke-dasharray="1 2.5"/></svg><span
           id="count-waiting-text"></span></span>
-        <button type="button" class="next" id="next-problem" data-keys="Next"><span
-          data-caption="NextProblem">Next problem</span></button>
       </span>
       <button type="button" class="find" id="palette-open" data-keys="Palette"
-        data-label="Palette" aria-label="Open the command palette, key /"><svg width="14"
-        height="14" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"
-        fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l4 4"
-        stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><kbd
+        aria-haspopup="dialog"><span data-caption="Menu">Menu</span> <kbd
         data-shortcut="Palette"></kbd></button>
-      <span class="languages" role="group" aria-labelledby="labels">
-        <span class="hidden-text" id="labels" data-caption="Labels">Labels</span>
-        <button type="button" class="chip" data-language="en" data-keys="Labels"
-          aria-pressed="true" lang="en">English</button>
-        <button type="button" class="chip" data-language="jbo" data-keys="Labels"
-          aria-pressed="false" lang="jbo">la lojban.</button>
-      </span>
     </div>
   </header>
 
@@ -512,7 +589,7 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
       <div class="editor no-gloss no-english" id="editor" lang="jbo" contenteditable="true"
         spellcheck="false" autocapitalize="off" autocorrect="off" role="textbox"
         aria-multiline="true" data-label="Typed" aria-label="Lojban text"
-        aria-describedby="status"></div>
+        aria-describedby="status" data-blank=""></div>
       <p class="open-note" aria-live="polite"><span class="tag" lang="jbo">na mulno</span><span
         id="unfinished-text"></span></p>
     </article>
@@ -542,87 +619,142 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
       rule of CLL 21.1 after it.</p>
   </section>
 
+  <section class="frames" id="frames" data-label="ShowFrames" aria-label="Frame times" lang="en"
+    hidden>
+    <div class="frames-top"><b data-caption="ShowFrames">Frame times</b><button type="button"
+      class="chip" id="frames-log" aria-pressed="false">log</button></div>
+    <canvas aria-hidden="true"></canvas>
+    <div class="frames-legend"><span><span data-caption="FramesUnder">frames under</span>
+      <span id="frames-span"></span></span><b id="frames-reading">&mdash;</b></div>
+    <div class="frames-split">
+      <div class="frames-row" id="frames-every"><span data-caption="FramesEvery">every frame</span
+        ><span class="frames-bar"></span><b>&mdash;</b></div>
+      <div class="frames-row" id="frames-over"><span id="frames-over-name">over</span
+        ><span class="frames-bar"></span><b>&mdash;</b></div>
+      <div class="frames-row" id="frames-slowest"><span data-caption="FramesSlowest">slowest</span
+        ><span class="frames-bar"></span><b>&mdash;</b></div>
+    </div>
+    <table class="frames-tasks" id="frames-tasks">
+      <thead><tr><th data-caption="TasksWork">work</th><th data-caption="TasksCalls">calls</th
+        ><th data-caption="TasksMost">longest</th><th id="frames-tasks-over">&gt; 4 ms</th></tr
+        ></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
   <div class="palette-back" id="palette-back" hidden>
-    <div class="palette" id="palette" role="dialog" aria-modal="true" data-label="Palette"
+    <div class="palette" id="palette" tabindex="-1" role="dialog" aria-modal="true"
+        data-label="Palette"
       aria-label="Command palette" lang="en">
       <label class="find-row"><svg width="18" height="18" viewBox="0 0 20 20"
         aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor"
         stroke-width="1.8"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="1.8"
         stroke-linecap="round"/></svg><span class="hidden-text" data-caption="Search">Search
-        words and commands</span><input type="text" id="palette-input" role="combobox"
+        words and commands</span><input type="text" id="palette-input" data-hint="Search"
+        placeholder="Search words and commands" role="combobox"
         aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list"
         autocomplete="off" spellcheck="false" autocapitalize="off"><kbd
         data-shortcut="Close"></kbd></label>
-      <div class="palette-list" id="palette-list" role="listbox"></div>
-      <div class="palette-foot" aria-hidden="true">
-        <span class="k">↑ ↓ <span data-caption="Move">move</span></span>
-        <span class="k">⏎ <span data-caption="Run">open</span></span>
-        <span class="k"><span data-shortcut="Close"></span> <span
-          data-caption="Shut">close</span></span>
-        <span class="k end"><span data-shortcut="Palette"></span> <span
-          data-caption="Opens">opens this palette</span></span>
+      <div class="palette-body">
+        <div class="menu" id="menu">
+          <span class="label" id="show" data-caption="Show">Show</span>
+          <div class="chips" role="group" aria-labelledby="show">
+            <label class="chip"><input type="checkbox" id="show-bars" data-keys="Bars" checked>
+              <span data-caption="Bars">Bars</span><kbd data-shortcut="Bars"></kbd></label>
+            <label class="chip"><input type="checkbox" id="show-english" data-keys="Glosses">
+              <span data-caption="Glosses">Glosses</span><kbd data-shortcut="Glosses"></kbd></label>
+            <label class="chip"><input type="checkbox" id="show-gloss" data-keys="Classes">
+              <span data-caption="Classes">Classes</span><kbd data-shortcut="Classes"></kbd></label>
+            <label class="chip"><input type="checkbox" id="show-structure" data-keys="Structure">
+              <span data-caption="Structure">Structure</span><kbd
+              data-shortcut="Structure"></kbd></label>
+          </div>
+          <span class="label" id="labels-bar" data-caption="LabelsBar">Bar labels</span>
+          <div class="chips" role="group" aria-labelledby="labels-bar" data-keyed="Meaning">
+            <button type="button" class="chip" data-reading="meaning" data-keys="Meaning"
+              aria-pressed="true"><span data-caption="Meaning">Meaning</span></button>
+            <button type="button" class="chip" data-reading="role" data-keys="Meaning"
+              aria-pressed="false"><span data-caption="Role">Role</span></button>
+            <kbd data-shortcut="Meaning"></kbd>
+          </div>
+          <span class="label" id="labels" data-caption="Labels">Language</span>
+          <div class="chips" role="group" aria-labelledby="labels" data-keyed="Labels">
+            <button type="button" class="chip" data-language="en" data-keys="Labels"
+              aria-pressed="true" lang="en">English</button>
+            <button type="button" class="chip" data-language="jbo" data-keys="Labels"
+              aria-pressed="false" lang="jbo">la lojban.</button>
+            <kbd data-shortcut="Labels"></kbd>
+          </div>
+          <span class="label" id="labels-samples" data-caption="Samples">Samples</span>
+          <div class="chips" id="samples" role="group" aria-labelledby="labels-samples"></div>
+          <span class="label" id="labels-texts" data-caption="Texts" hidden>Your texts</span>
+          <div class="chips" id="texts" role="group" aria-labelledby="labels-texts"></div>
+        </div>
+        <div class="palette-list" id="palette-list" role="listbox"></div>
+        <details class="about" id="about">
+          <summary data-caption="About">Keys, colours and sources</summary>
+          <dl>
+            <dt><kbd data-shortcut="Palette"></kbd> <kbd data-shortcut="Find"></kbd></dt>
+            <dd data-caption="Opens">this menu</dd>
+            <dt><kbd>↑ ↓ ← →</kbd> <kbd>⏎</kbd></dt>
+            <dd data-caption="Walks">move in this menu, and choose</dd>
+            <dt><kbd>//</kbd></dt><dd data-caption="Slash">type the sign itself</dd>
+            <dt><kbd data-shortcut="Wider"></kbd> <kbd data-shortcut="Narrower"></kbd></dt>
+            <dd data-caption="HintParts">word at cursor, then wider or narrower part</dd>
+            <dt><kbd data-shortcut="Earlier"></kbd> <kbd data-shortcut="Later"></kbd></dt>
+            <dd data-caption="HintSides">earlier or later part</dd>
+            <dt class="other"><kbd>Ctrl+↑</kbd> <kbd>Ctrl+↓</kbd></dt>
+            <dd class="other" data-caption="Paragraphs">paragraph before or after</dd>
+            <dt><kbd data-shortcut="Keep"></kbd></dt><dd data-caption="Keeps">keep this text</dd>
+            <dt><kbd data-shortcut="Bars"></kbd></dt><dd data-caption="ShowBars">Show bars</dd>
+            <dt><kbd data-shortcut="Glosses"></kbd></dt>
+            <dd data-caption="ShowGlosses">Show glosses</dd>
+            <dt><kbd data-shortcut="Classes"></kbd></dt>
+            <dd data-caption="ShowClasses">Show word classes</dd>
+            <dt><kbd data-shortcut="Structure"></kbd></dt>
+            <dd data-caption="ShowSentence">Show structure</dd>
+            <dt><kbd data-shortcut="Meaning"></kbd></dt>
+            <dd data-caption="ShowMeaning">Meaning or role on each bar</dd>
+            <dt><kbd data-shortcut="Labels"></kbd></dt><dd data-caption="Labels">Language</dd>
+            <dt><kbd data-shortcut="Next"></kbd></dt>
+            <dd data-caption="NextProblem">Next problem</dd>
+            <dt><kbd data-shortcut="Frames"></kbd></dt>
+            <dd data-caption="ShowFrames">Frame times</dd>
+            <dt><kbd data-shortcut="Close"></kbd></dt><dd data-caption="Close">Close</dd>
+          </dl>
+          <div class="legend" lang="jbo">
+            <b class="w g-pred">selbri</b> <b class="w g-sumti">sumti</b>
+            <b class="w g-num">namcu</b> <b class="w g-tag">tcita</b>
+            <b class="w g-link">jorne</b> <b class="w g-free">zifre</b>
+            <b class="w g-struct">morna</b></div>
+          <div class="legend" lang="jbo">
+            <span class="key"><i class="sw thin" style="--k: var(--c-bridi)"></i>bridi</span>
+            <span class="key"><i class="sw" style="--k: var(--c-sumti)"></i>sumti</span>
+            <span class="key"><i class="sw" style="--k: var(--c-pred)"></i>selbri .e tanru</span>
+            <span class="key"><i class="sw half" style="--k: var(--c-pred)"></i>tanru pagbu</span>
+            <span class="key"><i class="sw" style="--k: var(--c-link)"></i>poi .e nu</span>
+            <span class="key"><i class="sw half" style="--k: var(--c-link)"></i>be</span>
+            <span class="key"><i class="sw" style="--k: var(--c-tag)"></i>tcita sumti</span>
+            <span class="key"><i class="sw half" style="--k: var(--c-tag)"></i>tcita</span>
+            <span class="key"><i class="sw" style="--k: var(--c-num)"></i>namcu</span>
+            <span class="key"><i class="sw dash" style="--k: var(--muted)"></i>zifre</span>
+          </div>
+          <p class="credit" lang="en">Meanings come from the word lists of Logical Language Group,
+            Inc., 2904 Beau Lane, Fairfax VA 22031 USA. The lists are preliminary. The group is a
+            source of more information on the lists and on Lojban. &middot; <a
+            href="https://www.lojban.org/">lojban.org</a></p>
+          <p class="credit" id="credit-article" lang="en">The sample citri lo glibau is the article
+            of that name in the Lojban Wikipedia, by the authors in its history, under CC BY-SA 4.0.
+            The page leaves out its headings and markup. &middot; <a
+            href="https://jbo.wikipedia.org/w/index.php?oldid=113344">revision 113344</a>
+            &middot; <a
+            href="https://jbo.wikipedia.org/w/index.php?curid=1697&amp;action=history">history</a>
+            &middot; <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
+        </details>
       </div>
     </div>
   </div>
 
-  <footer class="foot">
-    <div class="row">
-      <span class="hint"><span data-caption="HintWord">Click a word: the bars that hold it light
-        up and name themselves</span></span>
-      <span class="hint"><span data-caption="HintBar">Click a bar: that part and its
-        pieces</span></span>
-      <span class="hint"><kbd data-shortcut="Wider"></kbd> <kbd data-shortcut="Narrower"></kbd>
-        <kbd data-shortcut="Earlier"></kbd> <kbd data-shortcut="Later"></kbd>
-        <span data-caption="HintParts">wider, narrower, earlier or later part</span></span>
-      <span class="hint"><kbd data-shortcut="Meaning"></kbd>
-        <span data-caption="ShowMeaning">Meaning or role on each bar</span></span>
-      <span class="hint"><kbd data-shortcut="Bars"></kbd>
-        <kbd data-shortcut="Glosses"></kbd> <kbd data-shortcut="Classes"></kbd>
-        <kbd data-shortcut="Structure"></kbd>
-        <span data-caption="HintShow">show or hide</span></span>
-      <span class="hint"><kbd data-shortcut="Labels"></kbd> <span
-        data-caption="Labels">Labels</span></span>
-      <span class="hint"><kbd data-shortcut="Palette"></kbd> <span
-        data-caption="HintPalette">commands and look-up</span></span>
-      <span class="hint"><kbd data-shortcut="Next"></kbd> <span
-        data-caption="NextProblem">Next problem</span></span>
-      <span class="hint"><kbd data-shortcut="Close"></kbd> <span
-        data-caption="Close">Close</span></span>
-    </div>
-    <div class="row">
-      <span data-caption="Samples">Samples</span>
-      <div class="samples" id="samples"></div>
-    </div>
-    <details>
-      <summary data-caption="Colours">Colours</summary>
-      <div class="legend" lang="jbo">
-        <b class="w g-pred">selbri</b> <b class="w g-sumti">sumti</b> <b class="w g-num">namcu</b>
-        <b class="w g-tag">tcita</b> <b class="w g-link">jorne</b> <b class="w g-free">zifre</b>
-        <b class="w g-struct">morna</b></div>
-      <div class="legend" lang="jbo">
-        <span class="key"><i class="sw thin" style="--k: var(--c-bridi)"></i>bridi</span>
-        <span class="key"><i class="sw" style="--k: var(--c-sumti)"></i>sumti</span>
-        <span class="key"><i class="sw" style="--k: var(--c-pred)"></i>selbri .e tanru</span>
-        <span class="key"><i class="sw half" style="--k: var(--c-pred)"></i>tanru pagbu</span>
-        <span class="key"><i class="sw" style="--k: var(--c-link)"></i>poi .e nu</span>
-        <span class="key"><i class="sw half" style="--k: var(--c-link)"></i>be</span>
-        <span class="key"><i class="sw" style="--k: var(--c-tag)"></i>tcita sumti</span>
-        <span class="key"><i class="sw half" style="--k: var(--c-tag)"></i>tcita</span>
-        <span class="key"><i class="sw" style="--k: var(--c-num)"></i>namcu</span>
-        <span class="key"><i class="sw dash" style="--k: var(--muted)"></i>zifre</span>
-      </div>
-    </details>
-    <p class="credit" lang="en">Meanings come from the word lists of Logical Language Group, Inc.,
-      2904 Beau Lane, Fairfax VA 22031 USA. The lists are preliminary. The group is a source of
-      more information on the lists and on Lojban. &middot; <a
-      href="https://www.lojban.org/">lojban.org</a></p>
-    <p class="credit" id="credit-article" lang="en">The sample citri lo glibau is the article of
-      that name in the Lojban Wikipedia, by the authors in its history, under CC BY-SA 4.0. The
-      page leaves out its headings and markup. &middot; <a
-      href="https://jbo.wikipedia.org/w/index.php?oldid=113344">revision 113344</a> &middot; <a
-      href="https://jbo.wikipedia.org/w/index.php?curid=1697&amp;action=history">history</a>
-      &middot; <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
-  </footer>
 </div>
 <div id="meanings" hidden>@MEANINGS@</div>
 <div id="works" hidden>@WORKS@</div>

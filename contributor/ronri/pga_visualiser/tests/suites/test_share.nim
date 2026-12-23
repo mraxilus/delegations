@@ -216,8 +216,9 @@ suite "Share":
   when not defined(js):
     when IS_SAMPLER_BUILT:
       test "the sampler counts a loop of PGA calls as PGA's":
-        # Spins on geometric products, so nearly every busy sample is inside PGA.
-        #   Bound sits below that, since sample landing in push or pop of tiny proc misses.
+        # Spins on exterior products alone, so most busy samples land inside PGA.
+        #   Loop around each product is not PGA's, so bound sits well below that share.
+        #     Shares of this loop and of rejected sum: `PROVENANCE.md`, PGA share.
         #   Clock read once for 256 products: `cpuTime` is system call, about as dear as one.
         discard drainSamples()
         check startSampling()
@@ -227,7 +228,7 @@ suite "Share":
         let seconds_started = cpuTime()
         while cpuTime() - seconds_started < 0.4:
           for _ in 0..<256:
-            product = POINTS[spins mod SAMPLES] ∧ LINES[spins mod SAMPLES] + product
+            product = POINTS[spins mod SAMPLES] ∧ LINES[spins mod SAMPLES]
             inc spins
         stopSampling()
         let counts = drainSamples()
