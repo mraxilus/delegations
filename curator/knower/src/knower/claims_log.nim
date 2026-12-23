@@ -1,10 +1,8 @@
 ## Store each scored claim of each reflection, as text format of `claims.proto`, where role writes.
 ##   Claim is row of table of claims of `## Reflection` block of current model turn
 ##       (`rowsReflection`).
-##     Tables of claims are these:
-##       First table with column `Predicted`.
-##       Each table of judgements or estimates whose header holds its form whole
-##           (`isFormedReflection`).
+##     Table of claims is each table of judgements or estimates whose header holds its form whole
+##         (`isFormedReflection`).
 ##     Cell of row quotes claim of block call took (`isQuoting`).
 ##     `No prediction`, cell quoting no claim, and cell under `State` that no marker opens give none
 ##         (#964).
@@ -21,8 +19,7 @@
 ##   State is marker opening cell under `State`.
 ##   Confidence is what row of table of block states, `%` of judgement or 90% of estimate
 ##       (7200557915).
-##     Else it is percentage of cell under `Confidence` or `%` of reflection.
-##       Bullet states none apart.
+##     Else it is percentage of cell under `%` of reflection.
 ##   Tokens and cost are value right before ` tokens` and value at `$` of line `**Subagent:**`.
 ##     Lines that continue it count too, as cell reads each (`figuresLine`).
 ##     Line that gives no value, or two of either, gives zero.
@@ -33,13 +30,6 @@
 ##     So their zero stays (choice).
 ##   Estimate takes percentiles and unit of its cells (`estimateCells`).
 ##     It takes outcome of value that opens its cell under `Result` (`outcomeResult`).
-##   Number of bullet, whose percentiles end it, takes these:
-##     Last three numbers of its text.
-##     Unit its text names (`unitText`).
-##     Value that opens its cell under `Result`, bare in that unit or marked in it
-##         (`outcomeBullets`).
-##       Hook reads that value too.
-##   So one claim in either form gives same row but its text.
 ##   Form is cell under `Form` of row of block, as `D2 a` of #1515 rules; number and pick take none.
 ##   Cause is cell under `Cause` of row, which hook asks of miss and of hit at 60% or less (#1216).
 ##     Placeholder (`isPlaceholderCause`) and table with no such column give none.
@@ -121,8 +111,6 @@
 ##     They replace own rows of that call in same turn, as where reply repeats one shared row alone.
 ##   Cost: one reflection on several calls gives shared row to call whose block holds most rows.
 ##   Cost: rows waiting outside tree are lost where machine ends before `moveClaims` runs.
-##   Cost: number of bullet quoted in table of estimates takes no confidence.
-##     Neither its block nor row states one apart, so it takes no score.
 
 {.experimental: "strictFuncs".}
 
@@ -154,7 +142,7 @@ type  #  Define row of log of claims, and parts that it is read from.
     high*: float  ## Hold highest percentile: 95th at confidence 0.9, 90th at 0.8.
     outcome*: Option[float]  ## Hold value cell under `Result` opens with; none where it holds none.
     unit*: UnitNumber
-      ## Name unit cells of estimate or text of bullet name; unspecified where none.
+      ## Name unit cells of estimate name; unspecified in row from before tables, or where none.
 
   Pick* = object
     ## Define ruling of Architect on decision of sign-off, with chance of pick of each option.
@@ -325,7 +313,7 @@ const  #  Name files and fields of log of claims, and words that reader matches.
   NAMES_UNIT: array[UnitNumber, string] =
     ["UNIT_UNSPECIFIED", "UNIT_TOKENS", "UNIT_COST", "UNIT_TIME", "UNIT_COUNT"]
     ## Name each value of enum `Unit` of `claims.proto`.
-  MARK_PERCENT = '%'  ## Close confidence, as cell under `Confidence` writes it.
+  MARK_PERCENT = '%'  ## Close confidence, as cell under `%` writes it.
   POINT = '.'  ## Separate digits from decimal part of number.
   COMMA = ','  ## Separate groups of three digits of number, as in `170,000`.
   DIGITS_GROUP = 3  ## Count digits of group after comma.
@@ -418,25 +406,12 @@ func callTaken(
 
 func numberForecast(forecast: Forecast, row: RowReflection): Option[Number] =
   ## Read number of claim that row of reflection quotes.
-  ##   For estimate, it is percentiles and unit of cells, with outcome of value of its result
-  ##       (`outcomeResult`).
-  ##   For bullet that percentiles end, it is last three numbers of its text and unit its text
-  ##       names (`unitText`).
-  ##     Outcome is value its result opens with, bare in that unit or marked in it.
-  ##   It is none for judgement, or bullet whose text holds fewer numbers.
-  if forecast.estimate.isSome:
-    let estimate = forecast.estimate.get
-    return some(Number(low: estimate.low, median: estimate.median, high: estimate.high,
-      outcome: row.result.outcomeResult(estimate.unit), unit: estimate.unit))
-  let numbers = row.quoted.numbersIn
-  if not forecast.is_number or numbers.len < 3: return
-  some(Number(
-    low: numbers[^3],
-    median: numbers[^2],
-    high: numbers[^1],
-    outcome: row.quoted.outcomeBullets(row.result),
-    unit: row.quoted.unitText,
-  ))
+  ##   It is percentiles and unit of cells, with outcome of value of its result (`outcomeResult`).
+  ##   It is none for judgement; `claimsTurn` reads no estimate whose cells rise in no unit.
+  if forecast.estimate.isNone: return
+  let estimate = forecast.estimate.get
+  some(Number(low: estimate.low, median: estimate.median, high: estimate.high,
+    outcome: row.result.outcomeResult(estimate.unit), unit: estimate.unit))
 
 
 func turnFirst(subagents: Subagents; is_reply = false): int =
@@ -463,6 +438,8 @@ func claimsTurn*(
   ##   Turns run from `turnFirst`, refused turn included on reply, to current one.
   ##   Row is read only where it quotes claim of block call took, and its cell under `State`
   ##       opens with marker.
+  ##     Row of estimate whose cells rise in no unit is left out.
+  ##       It holds no number, so it would score as judgement at 90%.
   ##   Claim takes latest row of its call and position, so reflection written again stands.
   ##     It keeps place of its first row, so claims come in order of first rows.
   let
@@ -489,6 +466,8 @@ func claimsTurn*(
       let
         call = subagents.calls[k.get]
         forecast = forecasts[k.get].filterIt(row.isQuoting(it))[0]
+      if forecast.is_estimate and forecast.estimate.isNone: continue
+      let
         figures = (if call.kind == KIND_CRITIC and call.kind != named: figures_critic
           else: figures_subagent)
         identity = [reflection.delegate, call.id, $forecast.position].join("/")
@@ -1334,7 +1313,7 @@ func mapClaims*(claims: var seq[Claim]; earlier: openArray[Claim]) =
   ## Give each judgement of claims figure that map of earlier claims gives its form (#1515).
   ##   Map reads last judgements of each form (`windowForms`), and none of claims it maps.
   ##     So log scores map as it stood before outcome of each claim, out of sample.
-  ##   Judgement of bullets has no cell of form, so it maps by form of its words, as older row does.
+  ##   Judgement whose row names no form maps by form of its words, as older row does.
   ##     Its field of form stays unspecified, so log keeps form of column apart from form of words.
   let map = earlier.judgementsScored.windowForms.fitMap
   for claim in claims.mitems:

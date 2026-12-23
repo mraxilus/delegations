@@ -81,13 +81,11 @@ got 12.8% of 717 sounds wrong in 8 bits, against 9.9% for the small one.
 **ONNX Runtime 1.32.0 runs it, and loads when the recogniser opens.** So the library and its suites
 build and run with neither file. It comes from the release of Microsoft on GitHub, under the MIT
 licence. The code calls it through the places of its table of functions, read from its header. The
-cost is that no compiler checks those calls, and no suite runs them. Verified by hand on 17
-recordings, 2026-12-22.
+cost is that no compiler checks those calls. The verb `measure` makes them on 17 recordings, by hand
+until #1588, and a suite shows that gap as a skipped test.
 
 **The three files come from the store of the repository**, which holds each one to its SHA-256. The
 variable `TSICREPU_ASSETS` can name a folder that serves them instead, on a machine with no network.
-The store holds no recording yet, which #1588 asks for. For that reason the driver has no verb
-`drive`, and `suites/test_recognisers.nim` skips the test that wants real speech.
 
 ## Hearing
 
@@ -103,7 +101,8 @@ So dropping it loses nothing.
 on purpose to the rules, the bounds, the curve of stress and the listener, on 2026-12-22, the
 suites caught 63. A static check of `listening.nim` caught the other 2. They do not hold the bounds
 0.7 and 0.5 of a chance, since they read them. Nor do they hold how little the live window may hear
-on each side, which only the real model shows.
+on each side. The verb `measure` holds 0.7 and the window through the real model, and nothing holds
+0.5 (Tests).
 
 **A glide between a consonant and a vowel is unclear.** It can be a soft consonant, which CLL 3.2
 calls not acceptable, or a diphthong, which CLL 3.4 allows there in names alone. The two sound
@@ -194,7 +193,9 @@ random parts, and each way of cutting gives the leaves of the whole speech.
 
 **The model hears a window of 5.2 s each 0.48 s.** Each window holds 4.16 s that were judged, 0.48 s
 that are judged now, and 0.55 s after them. The time after them decides how well it hears, and how
-late it writes. The table counts the same 717 sounds as Figures, on 2026-12-22:
+late it writes. The table counts the same 717 sounds as Figures, on 2026-12-22. A probe took it, on
+audio that `ffmpeg` brought to 16 kHz. So its row of 0.48 s differs from Figures by up to 0.5
+percentage points:
 
 | Audio after the new part | Written right | Marked | Right, of those written |
 | --- | ---: | ---: | ---: |
@@ -386,6 +387,39 @@ pairs vowels by CLL 3.5, and never asks the collector. So a text that reads back
 shows that two readings of CLL agree. Both come from one author, so a wrong reading that both
 share stays unseen. The examples of CLL in `suites/test_leaves.nim` hold against that.
 
+**`tests/measured/hear_recordings.nim` hears real speech through the real model.** The verb
+`measure` fetches the archive of recordings, turns each one into WAV, and runs it. It hears each
+recording whole and live, and counts what became of each sound that was said. It refuses an archive
+of other bytes, since the counts speak of these alone.
+
+**`suites/scorer.nim` counts the sounds, and a slow reference holds it.** The reference tries every
+way to lay two texts beside each other. `suites/test_scorer.nim` compares the two over every text of
+at most 4 letters, from two letters and the mark. It caught each of 10 changes made on purpose to
+the costs and to the order of equal ways, on 2026-12-23.
+
+The rules of the measure, and what it does not reach:
+
+- **Each count stays within 2 of its place, on both sides.** So better hearing fails too, until the
+  code and the table of Figures both give the new count.
+- **No other processor has tried the 2 yet.** ONNX Runtime picks its code by the processor, so a
+  chance near a bound can fall on the other side of it on the runner. The same model in full
+  precision moved the chances by up to 0.0075, and no letter of the text, on 2026-12-23.
+- **A harmless change can pass beyond 2.** Where `ffmpeg` brought the recordings to 16 kHz first,
+  one count moved by 3 in samples of 32 bits. In 16 bits, none moved by more than 2. The verb never
+  takes that path. A band of 3 would miss a fault that the next rule names, so 2 stays.
+- 7 of 8 changes made on purpose fail, by their counts of 2026-12-22. Three moved the bound 0.7, to
+  0.6, 0.67 and 0.8. Three took audio from the window, before or after, and one gave silence more
+  room. A window with 0.4 s after its new part fails by one count alone, which is 3 off.
+- **It does not hold the bound 0.5 of a surer sound.** At 0.65, no count moved, since these
+  recordings hold no quiet room and little noise.
+- Pauses, stress and the edges of syllables are printed, and no count holds them. The texts give no
+  stress, and their authors wrote pauses that a speaker can leave out.
+- **The runner does not run it yet**, and the store lacks the archive (Recordings). It would as the
+  verb `drive`, and `koch drive` asks the font faces of a page from each such project. This project
+  has no page, so #1588 asks for that change.
+- Rejected: a suite of `koch test` that hears the recordings. Each run of the suites would then
+  fetch 147 MB, and take 1 min more.
+
 **`suites/recorder.nim` makes a recording of any speech, with the chances of a recogniser that makes
 no error.** So the rules of hearing meet speech made for each of them, with no model. Real words
 then come back with each sound, pause and stress. That says nothing of how well the model hears.
@@ -402,9 +436,9 @@ around them read. It holds no lujvo, no borrowed word and no name yet.
 
 **One archive holds the 17 recordings that the figures below use, for a release of this
 repository.** The Architect ruled so (#1588D1). The store is to serve the archive from that release,
-so that the runner hears the same bytes as each machine. It does not serve it yet, which #1588 asks
-for. The verb `pack` builds the archive, and `tools/recordings.nim` lists each recording with its
-day, its digest and its text.
+so that the runner hears the same bytes as each machine. The release is out since 2026-12-23. The
+store does not serve it yet, which #1588 asks for. The verb `pack` builds the archive, and
+`tools/recordings.nim` lists each recording with its day, its digest and its text.
 
 - **The bytes are the same on each run.** The names are sorted, and the entries share one time and
   one owner. The format and the size of its blocks are fixed, and `tar` reads no option of the
@@ -440,21 +474,30 @@ Krause reads a prayer, and a poem that Dániel Arató wrote (CC BY-SA 2.5). Luky
 BY-SA 3.0). All come from Wikimedia Commons, in the versions of 2006 and 2011 that the Internet
 Archive keeps by day.
 
-Each file was turned into WAV by `ffmpeg`. The prayer ends at 42.3 s, where its text ends. Each
-count aligns the text with what was written, and leaves out pause and stress.
+The verb `measure` gives each count, and holds those of all recordings. `ffmpeg` turns each file
+into WAV, and the prayer ends at 42.3 s, where its text ends. Each count aligns the text with what
+was written, and leaves out pause and stress.
 
-| Of the sounds said | Poem, 328 | Prayer, 286 | Phrases, 103 | All, 717 |
+| Of the sounds said, whole | Poem, 328 | Prayer, 286 | Phrases, 103 | All, 717 |
 | --- | ---: | ---: | ---: | ---: |
-| written right | 84.1% | 85.0% | 89.3% | 85.2% |
-| marked unclear | 13.4% | 10.1% | 9.7% | 11.6% |
+| written right | 276 | 242 | 93 | 611, 85.2% |
+| marked unclear | 44 | 30 | 9 | 83, 11.6% |
 | written wrong | 3 | 5 | 1 | 9 |
 | missing | 5 | 9 | 0 | 14 |
 
-Of the 622 sounds that it wrote, 98.2% are right, and 2 of them were never said. Before the rules of
-CLL, 96.9% of 644 were. No test on the runner holds these figures yet.
+| Of the sounds said, live | Poem, 328 | Prayer, 286 | Phrases, 103 | All, 717 |
+| --- | ---: | ---: | ---: | ---: |
+| written right | 233 | 208 | 87 | 528, 73.6% |
+| marked unclear | 83 | 68 | 15 | 166, 23.2% |
+| written wrong | 5 | 7 | 1 | 13 |
+| missing | 7 | 3 | 0 | 10 |
 
-It wrote 108 marks. Of these, 83 stand for a sound that was said, and 25 stand for none, as where
-one unclear sound gives two marks. So one mark in four claims a sound too many.
+Of the 622 sounds that it wrote from whole recordings, 98.2% are right, and 2 of them were never
+said. Before the rules of CLL, 96.9% of 644 were. Of the 544 that it wrote live, 97.1% are right.
+
+It wrote 109 marks for the whole recordings. Of these, 83 stand for a sound that was said, and 26
+stand for none, as where one unclear sound gives two marks. So one mark in four claims a sound too
+many.
 
 **Cost**: 61.0 s of speech took 0.28 s for its spectrum and 2.8 s for the model. That is the middle
 one of three runs in release mode, on the 2 threads that `listen` uses. They ran on the machine of

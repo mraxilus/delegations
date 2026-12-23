@@ -84,7 +84,7 @@ func htmlListing*(
   else:
     result.add "<figure class=\"figure\">" & graph & "<figcaption>Each layer is a column, or a " &
         "band on a narrow screen. A proposal can merge once each layer before it has merged. " &
-        "Select a card to draw each link of its chain, with its own links solid. Selection " &
+        "Select a card to draw each link of its lineage, with its own links solid. Selection " &
         "also marks what the card needs and what it blocks, and shows the card below to read. " &
         "Select the card again to clear the selection." &
         "</figcaption></figure>"

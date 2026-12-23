@@ -360,7 +360,8 @@ suite "Plan":
         entry(parser & "/parser.nimble", TEXT_NIMBLE),
         entry(parser & "/src/parser.nim", "import ./parser/[nif]\n"),
         entry(tagger & "/tagger.nimble", TEXT_NIMBLE),
-        entry(tagger & "/src/tagger/runs.nim", "import std/strutils, ../../../parser/src/parser\n"),
+        entry(tagger & "/src/tagger/runs.nim",
+          "import std/strutils, tagger/../../../../parser/src/parser\n"),  # `..` inside path too
         entry(reader & "/reader.nimble", TEXT_NIMBLE),
         entry(reader & "/src/reader.nim", "from ../../tagger/src/tagger/runs import nil\n"),
       ]

@@ -99,6 +99,7 @@ None. The Architect ruled the exact union of two types (D53 b) and the export of
   `pga/multivectors.nim`. This proposal places each routine after each routine that it reads, so
   either order holds.
 - **This project.** `copies.nim` builds for Node through the field `backend` of a program claim.
+  `copies.nim` of P17 and `laws.nim` of P18 mirror its counter, so a fix to one reaches each.
 
 ## Evidence
 

@@ -1,7 +1,7 @@
 ## Hold that speech heard while its audio arrives gives same leaves as speech heard whole.
 ##   Recogniser here tells sounds by pitch, so it hears audio of each window and nothing else.
 ##     So window that stands in wrong place gives wrong sounds.
-##   No suite hears real speech yet (#1588).
+##   `tests/measured/hear_recordings.nim` hears real speech, live too.
 
 {.experimental: "strictFuncs".}
 

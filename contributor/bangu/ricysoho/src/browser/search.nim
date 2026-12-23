@@ -101,6 +101,7 @@ func lettered(letters, text: string): Option[(int, int)] =
     if k < letters.len: break
     let gaps = at - first + 1 - letters.len
     if result.isNone or gaps < result.get[1]: result = some((first, gaps))
+    if gaps == 0: break
 
 
 func matchedNormal(query, letters, text: string, field: Field): Option[Match] =
@@ -110,14 +111,16 @@ func matchedNormal(query, letters, text: string, field: Field): Option[Match] =
   ##   .i `continuesWith` cu se pilno ki'u lo nu `find` cu cupra pa jbini liste ro roi bu'u
   ##       `JavaScript`
   if query.len == 0: return some(Match(kind: Start, field: field, length: text.len))
+  var at_start = none(int)
   for at in 0 .. text.len - query.len:
     if text[at] != query[0] or not text.isWordStart(at) or not text.continuesWith(query, at):
       continue
-    let kind = if text.isWordEnd(at + query.len - 1): Exact else: Start
-    if result.isNone or kind < result.get.kind:
-      result = some(Match(kind: kind, field: field, at: at, length: text.len))
-    if kind == Exact: break
-  if result.isSome or field notin FIELDS_LETTERS: return
+    if text.isWordEnd(at + query.len - 1):
+      return some(Match(kind: Exact, field: field, at: at, length: text.len))
+    if at_start.isNone: at_start = some(at)
+  if at_start.isSome:
+    return some(Match(kind: Start, field: field, at: at_start.get, length: text.len))
+  if field notin FIELDS_LETTERS: return
   let found = letters.lettered(text)
   if found.isSome:
     result = some(Match(kind: Letters, field: field, gaps: found.get[1], at: found.get[0],
@@ -149,29 +152,33 @@ func toEntry*(word, gloss, definition: string): Entry =
   Entry(word: word.normal, gloss: gloss.normal, definition: definition.normal)
 
 
-func better(a, b: Option[Match]): Option[Match] =
-  ## le traji vajni be re nu mapti
-  ##   .i `a` cu se cuxna va'o lo nu re le nu mapti cu mintu le ni vajni
-  if b.isSome and (a.isNone or b.get < a.get): b else: a
-
-
 func best(query, letters: string, entry: Entry): Option[Match] =
   ## le traji vajni nu le se sisku poi pu se cenba fi `normal` cu mapti pa selci'a be le valsi
   ##   .i ro selci'a cu se benji `matchedNormal` ki'u lo nu pa liste be lo selci'a cu fukpi ro
   ##       selci'a bu'u `JavaScript` to le se zbasu be `nim js` noi mi tcidu ke'a toi
+  ##   .i pa selci'a cu basti le pu se facki va'o lo nu le klesi be le nu mapti cu zmadu po'o
+  ##   .i ki'u bo ro selci'a cu porsi ta'i le ni vajni to `Field` toi
+  ##   .i se ki'u bo pa `Exact` cu mulno le nu sisku
   result = matchedNormal(query, letters, entry.word, Lojban)
-  result = better(result, matchedNormal(query, letters, entry.gloss, Gloss))
-  result = better(result, matchedNormal(query, letters, entry.definition, Definition))
+  if result.isSome and result.get.kind == Exact: return
+  template improved(text: string, field: Field) =
+    ## basti le se facki va'o lo nu le selci'a `text` cu zmadu lo ka mapti
+    let found = matchedNormal(query, letters, text, field)
+    if found.isSome and (result.isNone or found.get.kind < result.get.kind): result = found
+  improved(entry.gloss, Gloss)
+  if result.isSome and result.get.kind == Exact: return
+  improved(entry.definition, Definition)
 
 
-func isBefore(entries: openArray[Entry], a, b: (int, Match)): bool =
-  ## jdice lo du'u le se facki `a` cu lidne `b` ta'i lo ni vajni .e le valsi .e le stuzi
+func isBefore(entries: openArray[Entry], at: int, found: Match, other: (int, Match)): bool =
+  ## jdice lo du'u le valsi `at` cu lidne `other` ta'i lo ni vajni .e le valsi .e le stuzi
   ##   .i lo valsi cu se karbi ne'i `entries` ki'u lo nu pa liste be re valsi cu fukpi ri bu'u
   ##       `JavaScript`
-  if a[1] < b[1]: return true
-  if b[1] < a[1]: return false
-  if entries[a[0]].word != entries[b[0]].word: return entries[a[0]].word < entries[b[0]].word
-  a[0] < b[0]
+  if found < other[1]: return true
+  if other[1] < found: return false
+  if entries[at].word != entries[other[0]].word:
+    return entries[at].word < entries[other[0]].word
+  at < other[0]
 
 
 func ranked*(query: string, entries: openArray[Entry], most: int): seq[(int, Match)] =
@@ -181,17 +188,18 @@ func ranked*(query: string, entries: openArray[Entry], most: int): seq[(int, Mat
   ##   .i pa valsi poi mintu le ni vajni cu porsi ja'i le lerfu
   ##   .i ro se facki cu se jmina le liste ta'i le porsi
   ##   .i pa nu jmina cu karbi lo se facki poi zvati le liste
+  ##   .i pa valsi poi na lidne le romoi be le mulno liste cu se vimcu pu ro nu fukpi
   ##   .i mi kanpe lo du'u le temci be ro valsi cu sumji le temci be `best` ku le klani be `most`
   ##   .i no valsi cu se fukpi to le se zbasu be `nim js` noi mi tcidu ke'a toi
   let query = query.normal
   if query.len == 0 or most <= 0: return
   let letters = query.replace(" ", "")
-  for k, entry in entries:
-    let found = best(query, letters, entry)
+  for k in 0..<entries.len:
+    let found = best(query, letters, entries[k])
     if found.isNone: continue
-    let item = (k, found.get)
+    if result.len == most:
+      if not entries.isBefore(k, found.get, result[^1]): continue
+      result.setLen most - 1
     var at = result.len
-    while at > 0 and entries.isBefore(item, result[at-1]): at -= 1
-    if at >= most: continue
-    result.insert(item, at)
-    if result.len > most: result.setLen most
+    while at > 0 and entries.isBefore(k, found.get, result[at-1]): at -= 1
+    result.insert((k, found.get), at)
