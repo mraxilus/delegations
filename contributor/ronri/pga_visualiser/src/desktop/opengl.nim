@@ -188,8 +188,16 @@ proc createProgram*(): Uint {.sideEffect, header: HEADER, importc: "glCreateProg
 proc attachShader*(program, shader: Uint) {.sideEffect, header: HEADER, importc: "glAttachShader".}
   ## Attach compiled stage to program.
 
+proc bindAttribLocation*(program, index: Uint; name: cstring)
+  {.sideEffect, header: HEADER, importc: "glBindAttribLocation".}
+  ## Bind attribute `name` to location `index`, as program's next link takes it.
+
 proc linkProgram*(program: Uint) {.sideEffect, header: HEADER, importc: "glLinkProgram".}
   ## Link program's attached stages.
+
+proc getAttribLocation*(program: Uint, name: cstring): Int
+  {.sideEffect, header: HEADER, importc: "glGetAttribLocation".}
+  ## Find attribute `name` in linked program; GL answers -1 where absent.
 
 proc getProgramiv*(program: Uint, name: Enum, parameters: ptr Int)
   {.importc: "glGetProgramiv", header: HEADER, sideEffect.}

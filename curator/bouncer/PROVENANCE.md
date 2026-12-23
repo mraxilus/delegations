@@ -25,9 +25,9 @@ yet.
 - Cost: Atlas writes a `--path` that drops the subfolder of the package (#1463). So a project that
   pins bouncer writes that path into its own `nim.cfg`, as `curator/assayer` does.
 
-**Each import of bouncer is the standard library, or a module inside `src/`.** An import that
-leaves `src/` reaches a sibling project, which an install of the package does not carry. Verified
-by `suites/test_imports.nim`, which reads each import of each module under `src/`.
+**No import of bouncer reaches a sibling project.** An install of the package does not carry one.
+The check `koch.project-import` holds it, from a table of reaches
+(`curator/audit/PROVENANCE.md`, Imports).
 
 - Cost: a project that imports the umbrella also takes `std/times` and `std/sysrand`. The maker of
   each UUIDv7 needs both.

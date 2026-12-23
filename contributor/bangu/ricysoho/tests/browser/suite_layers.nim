@@ -41,7 +41,14 @@ const  # lo stodi pe le cipra pe lo linji
   TYPED = "mi klama le zarci .i do"  ## le selci'a poi le cipra cu ciska ke'a ta'i pa lerfu
   PASTED = " cadzu"  ## le selci'a poi le cipra cu punji ke'a
   TEXT_KEYED = "mi klama le zarci"  ## le selci'a poi le cipra cu ciska ne'i le pamoi valsi
-  WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
+  FRAMES_ENDED = 2
+    ## lo traji klani be lo pixra poi le linji cu denpa ke'a ba lo nu le valsi cu mulno
+    ##   .i le papri cu zbasu le pagbu be le valsi ca le bavla'i pixra gi'e jarco ri ca le romoi
+    ##       be re pixra to `unitsLoaded` toi
+    ##   .i ki'u bo le cipra cu na curmi pa drata pixra
+  WAIT_MOST = 6000
+    ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
+    ##   .i ri cmene pa nu sisti po'o gi'e merli no da to `IX.12` toi
   CLASS_GROUP = ["g-pred", "g-sumti", "g-num", "g-tag", "g-link", "g-free", "g-struct", "g-bad"]
     ## lo klesi pe `CSS` pe ro girzu be lo valsi to `text_layers.nim` toi
   SEED = 1055  ## lo tsiju be lo nu cenba poi selzba
@@ -66,6 +73,8 @@ const  # lo stodi pe le cipra pe lo linji
     ##   .i pa pagbu cu vasru pa lerfu poi zmadu `U+FFFF`
   TEXT_START = CAPTIONS[Caption.Start][Language.English]
     ## le selci'a poi le karda cu jarco ke'a pu lo nu le prenu cu cuxna da
+  START_LESSON = ".start > span:not(.hint)"
+    ## le dacti poi vasru le selci'a pe `TEXT_START` gi'e na vasru le cmene be lo batke
   REACH_MOST = 24.0
     ## lo du'u le cuxna cu zvati su'e xo kau `px` lo stuzi poi le cipra cu cpedu ke'a
 
@@ -96,6 +105,8 @@ proc pressed(editor: JsObject, key: cstring) {.importjs:
   ## rinka pa nu danre pa batke
 proc focused(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
+proc unfocused(node: JsObject) {.importjs: "#.blur()".}
+  ## vimcu le cuxna le dacti gi'e mulno le valsi poi ca'o se ciska to `#1489D7` toi
 proc hovered(node: JsObject) {.importjs: "(function(n) { var r = n.getBoundingClientRect(), " &
     "x = r.left + r.width / 2, y = r.top + r.height / 2; n.dispatchEvent(new PointerEvent(" &
     "'pointerover', { pointerType: 'mouse', bubbles: true, clientX: x, clientY: y })); " &
@@ -164,7 +175,7 @@ proc shownAt(offset: int) {.async.} =
   var held = "0"
   for unit in queryAll("#editor .unit"):
     let starts = unit.queryIn("[data-s]")
-    if starts.len > 0 and parseInt($starts[0].getAttribute("data-s").to(cstring)) <= offset:
+    if starts.len > 0 and starts[0].opening <= offset:
       held = $unit.getAttribute("data-u").to(cstring)
   await drawnUnit(cstring("#editor .unit[data-u=\"" & held & "\"]"))
 
@@ -373,6 +384,8 @@ proc runSuite() {.async.} =
     let chosen = selectionOffsets()
     expectThat chosen.isSome and chosen.get[0] == written.len and chosen.get[1] == written.len,
         "caret stands after what was typed: " & written
+  # le romoi valsi pe `TYPED` cu mulno ca lo nu le cuxna cu cliva le se ciska to `#1489D7` toi
+  editor.unfocused
   await settled()
   expectThat $current().text == TYPED, "page reads text typed"
   expectThat not current().is_moved, "page draws its own reading of text typed"
@@ -382,6 +395,8 @@ proc runSuite() {.async.} =
     expectThat not isWorking() and answersTaken() == 0, "page reads where it refuses worker"
   else:
     expectThat isWorking() and answersTaken() > 0, "worker reads what was typed"
+  editor.focused
+  selected(TYPED.len, TYPED.len)
   editor.inputted("deleteContentBackward", "")
   expectThat editor.shownText == TYPED[0 ..< ^1], "erase removes letter before caret"
   editor.pasted(PASTED)
@@ -394,7 +409,7 @@ proc runSuite() {.async.} =
   ended "Typing, erasing, paste, undo and redo keep text and caret, and page reads what was typed"
 
   # pa nu danre pa batke cu punji le lerfu ne'i le valsi ca le nu ri fasnu
-  #   .i ku'i le linji cu se pixra ba lo nu le nu ciska cu denpa
+  #   .i ku'i le linji cu se pixra ba lo nu le valsi cu mulno to `#1489D7` toi
   #   .i se ki'u bo pa nu danre pa batke cu denpa no nu pixra le linji
   drawn(cstring(TEXT_KEYED).toModel, none((int, int, bool)))
   await settled()
@@ -417,14 +432,22 @@ proc runSuite() {.async.} =
       DOCUMENT.querySelector("#editor .unit") == unit_keyed, "next key puts its letter at once too"
   expectThat $current().text == spoken_keyed & "xy" & TEXT_KEYED[at_keyed ..^ 1],
       "page holds text typed at once: " & $current().text
+  # pa nu cuxna pa drata dacti cu mulno le valsi to `#1489D7` toi
+  #   .i le cipra cu xruti le cuxna ki'u lo nu le papri cu punji le korbi ca lo nu ri se cuxna po'o
+  editor.unfocused
+  editor.focused
   await settled()
-  expectThat DOCUMENT.querySelector("#editor .unit") != unit_keyed, "bars draw once typing pauses"
+  for k in 0..<FRAMES_ENDED:
+    if DOCUMENT.querySelector("#editor .unit") != unit_keyed: break
+    await nextFrame()
+  expectThat DOCUMENT.querySelector("#editor .unit") != unit_keyed, "bars draw within `" &
+      $FRAMES_ENDED & "` frames once word ends"
   expectThat editor.shownText == spoken_keyed & "xy" & TEXT_KEYED[at_keyed ..^ 1],
       "draw of bars shows text typed: " & editor.shownText
   let caret_drawn = selectionOffsets()
   expectThat caret_drawn.isSome and caret_drawn.get[0] == at_keyed + 2,
       "draw of bars keeps caret: " & $caret_drawn
-  ended "Key puts its letter in its word at once, and bars draw once typing pauses"
+  ended "Key puts its letter in its word at once, and bars draw once word ends"
 
   # lo se tcidu pe lo pu selci'a poi klama ba lo mupli cu basti no da
   let
@@ -471,10 +494,9 @@ proc runSuite() {.async.} =
   ended "Caret moves up and down from place it took last, never from place before"
 
   # le ctuca cu skicu le valsi poi le korbi cu pencu ke'a
-  let lesson = DOCUMENT.getElementById("lesson")
   drawn(cstring(texts[0]).toModel, none((int, int, bool)))
   await nextFrame()
-  expectThat $lesson.textContent.to(cstring) == TEXT_START, "lesson opens with its call to point"
+  expectThat shownLesson(START_LESSON) == TEXT_START, "lesson opens with its call to point"
   var (glosses_read, glosses_parts) = (0, 0)
   for k, text in texts:
     let
@@ -722,7 +744,7 @@ proc runSuite() {.async.} =
   expectThat chosenKey() == "w1", "lesson stays on word clicked once pointer leaves"
   discard chosen.click()
   editor.firstElementChild.left
-  expectThat $lesson.textContent.to(cstring) == TEXT_START, "second click lets lesson go"
+  expectThat shownLesson(START_LESSON) == TEXT_START, "second click lets lesson go"
   let bar = DOCUMENT.querySelector("#editor .cell [data-b=\"0\"]")
   bar.hovered
   discard bar.click()
@@ -730,17 +752,17 @@ proc runSuite() {.async.} =
   expectThat chosenKey() == "b0", "lesson stays on bar clicked once pointer leaves"
   discard bar.click()
   editor.firstElementChild.left
-  expectThat $lesson.textContent.to(cstring) == TEXT_START, "second click on bar lets lesson go"
+  expectThat shownLesson(START_LESSON) == TEXT_START, "second click on bar lets lesson go"
   ended "Click keeps lesson on its word or bar once pointer leaves, and second click lets it go"
 
-  let credit = $DOCUMENT.querySelector("footer.foot .credit").textContent.to(cstring)
+  let credit = $DOCUMENT.querySelector("#about .credit").textContent.to(cstring)
   for part in CREDIT:
     expectThat part in credit.splitWhitespace.join(" "), "credit holds: " & part
   ended "Credit names group and its address, says lists are preliminary, and names group as source"
 
   # le prosa pe `Wikipedia` poi mupli cu se cmene gi'e se judri gi'e se crujva to `#1382D5 b` toi
   let credit_article = DOCUMENT.getElementById("credit-article")
-  expectThat not credit_article.isNull, "footer credits article sample"
+  expectThat not credit_article.isNull, "menu credits article sample"
   if not credit_article.isNull:
     let
       text_article = ($credit_article.textContent.to(cstring)).splitWhitespace.join(" ")

@@ -611,12 +611,7 @@ Architect's phone offered WebGL1 without `EXT_frag_depth`, and WebGL2 with `gl_F
 with it. The page asks for `webgl2` first, and falls back to `webgl`, so a browser without WebGL2
 still draws. The Architect ruled this order, D8 a, 2026-10-25.
 
-**One source serves both dialects.** Each shader is written once, in GLSL ES 1.00. Under WebGL2 a
-prelude opens it with `#version 300 es`, and maps `attribute`, `varying`, `gl_FragColor` and
-`gl_FragDepthEXT` onto their names in 3.00. A source asks for per-fragment depth through
-`DEPTH_FRAGMENT`, which each prelude defines where that depth exists. Rejected: a second copy of
-each of the nine sources in 3.00, which the sibling rule would hold in step by hand. Rejected:
-WebGL2 alone, which leaves a browser without it with no picture.
+The page compiles each shader in the dialect of the context that it got (Shader sources).
 
 Verified by driven check: `driveContextPaths` draws the opening scene through WebGL2, through
 WebGL1, and through WebGL1 without `EXT_frag_depth`. A stand-in browser refuses what each path
@@ -828,8 +823,12 @@ to `drive`.
 Verified by a break on purpose, on 2026-12-22, each on a page of its own build. A layer on every
 copy fails the check of the plain page. No layer on the host fails the check of the host, and so
 does a layer over a canvas that keeps its pointer events. A layer that does not pass focus on fails
-each check of focus. **Unverified**: the Architect's phone. Expected, 85%: the two late frames of a
-drag go there.
+each check of focus.
+
+Measured on 2026-12-22, on the Architect's phone, through the panel. The slowest of 2,040 frames
+took 20.3 ms, and the end of a drag fell among them. The page took 3.4 ms of that frame. Two doubts
+remain: the panel shows no version, and a drag outside the view touches no canvas. Expected, 95%:
+the layer ends the late frames of a drag on that phone.
 
 ## Font faces
 
@@ -1369,8 +1368,9 @@ read of the canvas by the runtime of the host, of 10.4 and 13.0 ms. The first ra
 the first move, and the second in a timer 100 ms after the release.
 
 Each frame callback of the page took 0.8 to 2.2 ms, from 100 ms before the release to 125 ms after
-it. No other frame of the drag took more than 20 ms. Expected, 85%: the layer of the host removes
-both reads (Claude host).
+it. No other frame of the drag took more than 20 ms. Expected, 90%: the layer of the host removes
+both reads. With the layer, the slowest frame on that phone took 20.3 ms, less than either frame
+that held a read (Claude host).
 
 Earlier readings through the panel on the same phone, 2026-12-18 to 2026-12-20, read more. Four
 frames after a drag read 33.9, 40.3, 49.7 and 155.6 ms, and the page took 1.1 to 9.9 ms of each. One
@@ -1452,17 +1452,26 @@ page less the engine over seven runs.
 | Page, 7 runs | 22.3 to 31.4% | 0.8 to 2.0% | 4.8 to 8.9% | 1.5 to 3.4% | 355 to 404 |
 | Page less engine | -2.5 to +4.3 | -0.9 to +0.4 | -2.7 to +1.6 | -1.3 to +0.5 | |
 
-**The loop that the suite samples reads the clock once for 256 products.** A read of the CPU clock
-of the process is a system call. With the pinned library, it costs about as much as one product.
-With a read for each product, the share read 44 to 59% in 12 runs on 2026-10-22, against a bound of
-50%. With one read for 256 products, it read 82 to 94% in 12 runs.
+**The loop that the suite samples reads the clock once for 256 products, and takes no sum.** A read
+of the CPU clock of the process is a system call. Measured on 2026-10-22, on the build of that day,
+it cost about as much as one product. With a read for each product, the share then read 44 to 59%
+in 12 runs.
+
+The loop around each product is not PGA's either. With an exterior product alone, PGA held 78 to
+95% of the samples in 35 runs on 2026-12-22, against a bound of 50%. Those runs used the desktop
+debug build of `test_4d`, in one container.
+
+Rejected: a sum after each product, which held PGA at 50 to 77% in 35 runs, close to the bound. A
+sum alone held 33 to 53% in 5 runs. Expected, 70%: the sum is cheap beside the loop around it.
 
 *Checked.* Verified by `suites.nim`: the rule names the owner of names from the built page and of
 desktop paths. It names a stack by its innermost owned frame, and the ring pools 20 s. On Linux, the
-sampler counts a loop of products as PGA's, at 82 to 94% of about 100 samples. Verified by driven
-check: the page from a file says why once, and the served page agrees with the engine on each side.
-Verified on 2026-10-06, at `295bafc`, by `xvfb-run -a binaries/pga_visualiser --hidden --novsync
---timings --frames:300 --demo:5038`: the desktop figures above.
+sampler counts a loop of products as PGA's, at 78 to 95% of about 100 samples. The test passed 100
+runs of 100 on 2026-12-22.
+
+Verified by driven check: the page from a file says why once, and the served page agrees with the
+engine on each side. Verified on 2026-10-06, at `295bafc`, by `xvfb-run -a binaries/pga_visualiser
+--hidden --novsync --timings --frames:300 --demo:5038`: the desktop figures above.
 
 ## Values crossing the boundary
 
@@ -1523,7 +1532,7 @@ row. Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --hidden --n
 |  |  | `scene`, `selection`, `picking`, `marker`, `framing`, `interaction`, |
 |  |  | `storyboard`, `orrery`, `neighbourhood`, `starfield`, `history`, |
 |  |  | `format`, `help`, `message`, `wording`, `timings`, `ramp`, |
-|  |  | `motors`, `share`, `shown` |
+|  |  | `motors`, `shaders`, `share`, `shown` |
 | `src/desktop` | `main.nim` alone | `main`, `panel`, `renderer`, `gui`, `gui_shim.cpp`, |
 |  |  | `opengl`, `sdl3`, `image`, `gif`, `arena` |
 | `src/browser` | `bridge.nim` alone | `bridge.nim` and the page's own scripts |
@@ -1983,10 +1992,10 @@ A point crosses the wire as one record (`Vertex`), and both front-ends draw it a
 camera-facing quad** from `mesh.pointCorners`. The vertex shader takes `radius = max(own,
 ½·DIAMETER_POINT_LEAST·world_per_pixel)` at the depth of the point, and the fragment stage discards
 outside the unit circle. The rule is stated once in Nim, as `radiusDrawnAt` and `radiusPixelsAt`,
-and the two shaders are sibling copies of it. So the size is *fixed in the world* and shrinks with
-distance, and a floor of six pixels keeps a distant star a readable dot. That floor is the one
-departure from pure perspective, and it keeps 4,900 catalogue stars visible. Pick, marker, cull and
-framing all follow the drawn disc.
+and `shaders.SOURCE_VERTEX_POINT` is its copy in GLSL. So the size is *fixed in the world* and
+shrinks with distance, and a floor of six pixels keeps a distant star a readable dot. That floor is
+the one departure from pure perspective, and it keeps 4,900 catalogue stars visible. Pick, marker,
+cull and framing all follow the drawn disc.
 
   **What is under the pointer is what is picked.** Take the cursor inside the drawn disc of some
   point. The nearest such disc to the eye then wins over every point that the cursor is not inside,
@@ -2738,9 +2747,9 @@ floats. An instanced draw expands it: `ANGLE_instanced_arrays` on WebGL1, WebGL2
 and GL 3.3 core on the desktop. Each vertex derives the across as `cross(head − tail, eye − tail)`.
 
 **Chain of custody.** The GLSL ships, and `mesh.expandRibbon` is its reference in Nim,
-sibling-marked with both shader sources. The suite holds the reference to the algebra. The near clip
-and the four guard cuts equal `clipToEyeSide`, and the across equals the join `directionNormal(tail
-∧ head ∧ eye)`, sign included.
+sibling-marked with its one source in `shaders`. The suite holds the reference to the algebra. The
+near clip and the four guard cuts equal `clipToEyeSide`, and the across equals the join
+`directionNormal(tail ∧ head ∧ eye)`, sign included.
 
 **A fill of a plane, its rim and the sky are one record each.** A `DiscRecord` of 13 floats spans
 one quad over a box on the view (`viewBoxOfDisc`), on the static corners of `discCorners`. Every
@@ -2871,6 +2880,72 @@ Verified under Xvfb on 2026-10-04, with frames written by `xvfb-run -a binaries/
 Verified by driven check: the veil of the ground over every spot its pick finds it at, from four
 views. The whole rim stands ahead in the steep view alone, so that view holds the box of the rim, at
 4758 of 4758 spots veiled.
+
+## Shader sources
+
+**One source serves every dialect of both front-ends.** `shaders.nim` holds each shader once, in
+GLSL ES 1.00, and both front-ends compile that text. A prelude opens each source in the dialect of
+its context. WebGL1 compiles the source as written, and its prelude asks for `EXT_frag_depth`. On
+WebGL2 and on the desktop, the prelude opens with `#version 300 es` and `#version 330 core`. It then
+maps `attribute`, `varying`, `gl_FragColor` and `gl_FragDepthEXT` onto the words of version three.
+
+A source asks for per-fragment depth through `DEPTH_FRAGMENT`, which each prelude defines where that
+depth exists. The desktop imports the module and opens each source at compile time. The page reads
+each source through `nimShaderSource` of the bridge, and the build derives the enums `Shader`,
+`Dialect` and `Stage` for the page. Each attribute, uniform and varying takes one name in
+`snake_case`, and each host finds it by that name. A source in GLSL ES 1.00 names no location. So
+the desktop binds each attribute to its location before the link, and reads it back after the link.
+
+The ribbon and the ring sources join one text of steps, `SOURCE_STEPS_RIBBON`, which holds
+`cutGuard` and `steppedFrom`. The body of the ring source stays a copy of the body of the ribbon
+source, since it reads the inputs of a ring. Each of the two sources names the other.
+
+The cost is that each source keeps to the words that GLSL ES 1.00 reads and that the preludes map.
+The precision qualifiers stay for WebGL, and GLSL 3.30 reads them without effect (its
+specification, section 4.5.2). Rejected: a copy of each source for each dialect, which the sibling
+rule would hold in step by hand. Rejected: WebGL2 alone, which leaves a browser without it with no
+picture.
+
+**A shader that a prelude cannot map fails by its name.** Each front-end compiles every shader in
+its dialect before it links a program, and names each shader that failed, with the log of the
+driver. The desktop compiles them at start, so each run of `driven` holds GLSL 3.30 as Mesa 25.2.8
+reads it. The page compiles them at load, and `driveContextPaths` loads it through WebGL2, through
+WebGL1, and through WebGL1 without `EXT_frag_depth`. Each wait for a scene in `main.ts` and
+`context.ts` of the harness fails at once where the page raised as it loaded. It gives what the page
+raised.
+
+Rejected: a GLSL compiler in the suite, such as glslang. It would catch a break of grammar,
+but it costs a dependency outside the subject (Article II.8), and it compiles with no driver.
+
+*Checked.* Verified by `suites.nim`: the build reads each enum of `shaders` whole and in order.
+The stage that each name opens with is the stage that its source writes for. Each source holds one
+version line, first, in each dialect of version three.
+
+Verified by a break on purpose, 2026-12-22: a local named `layout` in `SOURCE_FRAGMENT_POINT`.
+GLSL 3.00 and 3.30 reserve that word, and GLSL ES 1.00 does not. `drive` stopped at its first page,
+and named `FragmentPoint` and WebGL2, with `'layout' : syntax error`. Each run of `driven` stopped
+at start, and named `FragmentPoint` and `Core`, with `unexpected LAYOUT_TOK`.
+
+Under the same `layout` break, both paths of WebGL1 drew, since GLSL ES 1.00 reads that word. A
+`uint` in `SOURCE_VERTEX_RING`, which GLSL ES 1.00 lacks, failed both paths of WebGL1 by the name
+`VertexRing`, and WebGL2 drew. A script that is not kept ran `driveContextPaths` alone for these
+two runs, and no log of them is kept.
+
+Verified on 2026-12-22: each front-end at `04f256d1` draws what `ef2968d3` draws, with 0 pixels
+apart. Each source that the head opens equals that of `04f256d1`, byte for byte. The
+desktop drew under Xvfb, on OpenGL 4.5 Core Profile, Mesa 25.2.8, as its log gives. The page drew
+on Chromium 153.0.8010.12 with SwiftShader.
+
+On the desktop, that holds for each frame of `xvfb-run -a binaries/pga_visualiser --hidden
+--storyboard:<directory>`. It also holds for `--hidden --drive-font-faces --demo --frames:200
+--screenshot:<path>`, which runs the scripted clock. On the page, it holds for the opening scene and
+the default demo, through each path of `driveContextPaths`. A Playwright script that is not kept
+took them on the simulated clock of the harness, with `loadDemo` and `page.screenshot` with CSS
+animations finished. ImageMagick `compare -metric AE` counted the pixels.
+
+Each of these pictures repeated to the pixel on one build, so a count above 0 would show that the
+two builds draw differently.
+A `--screenshot` on the real clock did not repeat: two runs of one binary differed in 95 pixels.
 
 ## Algebra boundary
 
@@ -5252,9 +5327,6 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 
 ## Open questions
 
-- Does the layer of the host end the late frames of a drag on the Architect's phone? A trace put
-  each late frame on a read of the canvas by the host, and repository issue 1562 queues the next
-  reading (Claude host).
 - Does a long animation frame name a script of the runtime of the host? Unknown (Diagnostics).
 - What held the 29.0 ms of script in the frame of 55.9 ms? The reads of the host, the pick and the
   end of a construction can each hold it. Expected, 70%: the reads of the host (Diagnostics).
@@ -5264,5 +5336,10 @@ that the runner carries that library. Assumed: nothing about the suite itself.
   (Diagnostics).
 - Why did the runner read blank through `readPixels` and white through the compositor? Neither
   Chromium here reproduces it (Driven checks).
+- Does a vendor driver of the desktop read the core prelude? It defines the keywords `attribute` and
+  `varying`, and the names `gl_FragColor` and `gl_FragDepthEXT`, as macros. Only Mesa 25.2.8 read
+  it (Shader sources).
+- What lowered the share of the loop with a sum, from 82 to 94% on 2026-10-22 to 50 to 77% now?
+  Unknown. A cheaper product, from Nim 2.4.4 or the cuts of copies, can explain it (PGA share).
 
 [replications]: https://gitlab.com/mraxilus/replications
