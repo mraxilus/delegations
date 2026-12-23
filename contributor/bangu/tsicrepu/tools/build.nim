@@ -12,7 +12,7 @@
 ##   | pack          | build archive of recordings that test hearing, for release that      |
 ##   |               | serves them (`tools/recordings.nim`)                                 |
 ##   | measure       | hear archive of recordings through model, and hold how many sounds   |
-##   |               | come out right (`tests/measured/hear_recordings.nim`)                  |
+##   |               | come out right (`tests/measured/hear_recordings.nim`)                |
 ##   | system        | print packages verbs need, one per line                              |
 ##   |---------------|----------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.

@@ -2,7 +2,7 @@
 ##   `nim r tools/build.nim measure` fetches model and archive, and runs this in release mode.
 ##   Each recording is heard twice from one wave: whole, and through listener to live speech.
 ##     Listener takes its samples as fast as it can, so no clock decides any count (IX.12).
-##     Cost: verb `live` lets `ffmpeg` change rate, which stays out here and moves counts by 1 or 2.
+##     Cost: verb `live` lets `ffmpeg` change rate, which stays out here and moves counts by up to 3.
 ##   Counts of all recordings are held on both sides, within `BAND` of `EXPECTED`.
 ##     So better hearing fails too, until this file and `PROVENANCE.md`, Figures, both say so.
 ##   Cost: bounds of hearing were chosen on same recordings, so this holds no other voice.
@@ -14,7 +14,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, os, strutils]
+import std/[options, os]
 
 import ../../src/tsicrepu
 import ../../tools/recordings
@@ -32,7 +32,8 @@ const  #  Fix counts that hearing gives, and how far another machine may stand f
     ## Bound how far each count may stand from its place.
     ##   ONNX Runtime picks its code by processor, so chance near bound can fall on other side.
     ##   Same model in full precision moved chances by up to 0.0075, and no count, on 2026-12-23.
-    ##   Rate that `ffmpeg` changed moved counts by up to 2, which is most of any change so far.
+    ##   Change of rate by `ffmpeg` moved one count by 3, and stays out of this measure.
+    ##     Band stays below that, since at 3 late end of live window would pass (`PROVENANCE.md`).
 
 
 proc main(): int =
