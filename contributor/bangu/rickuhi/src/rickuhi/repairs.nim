@@ -23,6 +23,7 @@
 ##   Repair names word itself where class is not enough, i.e. where `zoi` names its own end.
 ##     Search puts word that opens quotation where it can close, and later word where it can open.
 ##     So lost, misspelled or changed word at either end of quotation has repair (19.10).
+##     Word that erases is exception, since no repair adds one.
 ##     Class is tried with word that ends no quotation there, so none closes one by chance.
 ##       Where each word of class ends one, as `cu` alone of `CU` can, repair names that word.
 ##   Words that touch are one word that writer wrote, and one word can take place of all.
@@ -194,11 +195,18 @@ func toSentences(text: Sentence): seq[Sentence] =
 
 #[ Repairs of Sentence ]#
 
+func isParting(text: string, at: int): bool =
+  ## Test whether byte parts two words, as space does, and period that stands inside no number.
+  text[at] in Whitespace or (text[at] == '.' and
+      not (at in 1 ..< text.high and text[at-1] in Digits and text[at+1] in Digits))
+
+
 func writtenAt(text: string, at: int): Slice[int] =
   ## Bound sign that stands for words with no bytes of their own, as `$5` does.
+  ##   Period ends it, so sign in `$5.i` stays apart from sentence after it.
   result = at .. at - 1
-  while result.a > 0 and text[result.a-1] notin Whitespace: dec result.a
-  while result.b < text.high and text[result.b+1] notin Whitespace: inc result.b
+  while result.a > 0 and not text.isParting(result.a - 1): dec result.a
+  while result.b < text.high and not text.isParting(result.b + 1): inc result.b
 
 
 func merged(text: string, spans: openArray[Slice[int]]): seq[Slice[int]] =
@@ -261,6 +269,18 @@ func isQuoting(piece: string): bool = piece.readWord.toTerminal == some(Selmaho.
   ## Test whether piece is `zoi` or `la'o`.
 
 
+func terminal(piece: string): Option[Terminal] =
+  ## Give class of word, digit among them, which stands for word of `PA`.
+  if piece.len == 1 and piece[0] in Digits: some(Selmaho.Pa.toTerminal)
+  else: piece.readWord.toTerminal
+
+
+func isSamePlace(text: string, a, b: Slice[int]): bool =
+  ## Test whether two changes stand at one place, i.e. where nothing but space parts added words.
+  a == b or (a.len == 0 and b.len == 0 and
+      text[min(a.a, b.a) ..< max(a.a, b.a)].allCharsInSet(ENDS_PIECE))
+
+
 func changesQuoting(text: string, pieces: openArray[Slice[int]]): seq[Repair] =
   ## List each change that puts word of sentence where it opens or closes quotation of `zoi`.
   let words = pieces.mapIt(text[it].toLowerAscii)
@@ -268,9 +288,10 @@ func changesQuoting(text: string, pieces: openArray[Slice[int]]): seq[Repair] =
     if not words[at].isQuoting: continue
     let opening = pieces[at+1]
     func add(changes: var seq[Repair], span: Slice[int], word: string) =
-      ## Keep change where word is one of lojban, as end of quotation is.
-      let terminal = word.readWord.toTerminal
-      if terminal.isSome: changes.add Repair(span: span, terminal: terminal, word: word)
+      ## Keep change where word is one of lojban, as end of quotation is, and erases nothing.
+      let terminal = word.terminal
+      if terminal.isNone or terminal.get in SELMAHO_ERASING.mapIt(it.toTerminal): return
+      changes.add Repair(span: span, terminal: terminal, word: word)
 
     # Close with word that opens quotation, or open with word that can close it.
     for later in at + 2 .. words.high:
@@ -287,6 +308,7 @@ func repairs(
   text: string, sentence: Sentence, places: openArray[seq[Slice[int]]], k: int
 ): seq[Repair] =
   ## Find each repair of sentence whose words stand at `places[k]`, by reading text for each change.
+  ##   Routine stays whole past 60 lines, since each stage reads bounds and tests of first one.
   ##   Read sentence alone first, since most changes fail there, then with sentences beside it.
   ##   Sentence takes erased words on each side with it, since they can be one misspelled word.
   let
@@ -316,7 +338,8 @@ func repairs(
     ## Keep each class whose word repairs sentence at place.
     ##   Word that opens quotation also closes it, and any later word closes one that place opens.
     let
-      is_opening = openings.anyIt(pieces[it].a == place.a)
+      is_opening = openings.anyIt(pieces[it].a == place.a or
+          text.isSamePlace(pieces[it].a ..< pieces[it].a, place))
       ends = if is_opening: words_held else: openings.mapIt(words_held[it])
     for (terminal, words) in WORDS_BY_CLASS:
       let
@@ -350,7 +373,8 @@ func repairs(
   # Open or close quotation, where class of word is not enough.
   for change in text.changesQuoting(pieces):
     if change.span.a > finish_tried: continue
-    let places_same = result.filterIt(it.span == change.span and it.terminal == change.terminal)
+    let places_same = result.filterIt(it.terminal == change.terminal and
+        text.isSamePlace(it.span, change.span))
     if places_same.anyIt(it.word in ["", change.word]): continue
     if change.isMended(change.word, finish): result.add change
 

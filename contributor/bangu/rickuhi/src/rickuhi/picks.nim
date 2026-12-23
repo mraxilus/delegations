@@ -126,10 +126,9 @@ func isMended(text: string, fault: Fault, pick: Pick): bool =
   let
     start = min(fault.span.a, pick.repair.span.a)
     finish = max(fault.span.b, pick.repair.span.b)
-    local = Repair(span: pick.repair.span.a - start .. pick.repair.span.b - start)
-    sentence = text[start..finish].mend(local, pick.word)
-    mended = text[0..<start] & sentence & text[finish+1..^1]
-  mended.isWhole(start ..< start + sentence.len)
+    mended = text.mend(pick.repair, pick.word)
+    after = text.strip(leading = false).high - finish
+  mended.isWhole(start .. mended.high - after)
 
 
 proc pick*(text: string, fault: Fault, answer: string): Option[Pick] =
