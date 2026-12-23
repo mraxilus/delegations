@@ -28,10 +28,11 @@ const  #  Fix counts that hearing gives, and how far another machine may stand f
     Live: [Right: 528, 166, 13, 10, 3, 36],
   ]
     ## Give count of each outcome over all recordings, as verb gave them on 2026-12-22.
-  BAND = 4
+  BAND = 2
     ## Bound how far each count may stand from its place.
     ##   ONNX Runtime picks its code by processor, so chance near bound can fall on other side.
-    ##   Expected, and not measured: same audio at rate that `ffmpeg` changed moved none by over 2.
+    ##   Same model in full precision moved chances by up to 0.0075, and no count, on 2026-12-23.
+    ##   Rate that `ffmpeg` changed moved counts by up to 2, which is most of any change so far.
 
 
 proc main(): int =
