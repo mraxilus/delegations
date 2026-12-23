@@ -1,7 +1,7 @@
 ## Hold that driver gives wave of each recording, and never follows file that names another.
 ##   `ffmpeg` makes each recording here, so suite skips where machine lacks it; runner has it, since
 ##       `koch test` installs what `system` prints.
-##   Model stays out: verbs `listen` and `live` whole wait for store that serves speech (#1588).
+##   Model stays out, since verb `measure` fetches it and hears real speech through it.
 
 {.experimental: "strictFuncs".}
 
@@ -11,7 +11,8 @@ when compileOption("profiler"):
 import std/[math, monotimes, options, os, osproc, strutils, tempfiles, times, unittest]
 
 import ../../src/tsicrepu
-from ../../tools/build import commandAudio, commandLive, findWave
+from ../../tools/build import commandAudio, commandLive, findArchive, findWave
+from ../../tools/recordings import NAME_RECORDINGS
 
 
 const  #  Fix recording that each test turns into other formats.
@@ -122,6 +123,16 @@ suite "Internal: Driver":
       check not heard.fileExists
     check findWave(directory / "missing.ogg", heard).isNone
     check directory.findWave(heard).isNone
+
+
+  test "Archive of recordings whose bytes are others is refused":
+    # Folder that caller names is where no store has checked it.
+    let folder = getEnv("TSICREPU_ASSETS")
+    putEnv("TSICREPU_ASSETS", directory)
+    defer: putEnv("TSICREPU_ASSETS", folder)
+    check findArchive().isNone
+    writeFile(directory / NAME_RECORDINGS & ".tar", "coi rodo")
+    check findArchive().isNone
 
 
   test "Recording is played at its own pace, as live samples":
