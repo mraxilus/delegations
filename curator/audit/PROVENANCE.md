@@ -842,8 +842,19 @@ and gives the verdict. The Architect ruled this shape on repository issue 671.
 - Rejected: the digit after the numeral, since the CSS escape `\4E09` would read that digit as
   one more hex digit. Rejected: a digit anywhere on the control page. A digit elsewhere proves
   nothing about a place, and the source of the style and the script holds digits too.
-- **A project that writes no `written.json` is a finding.** The rule asks each project with
-  pages for that file, and a verdict over no file would pass pages that nobody read.
+- **A project with pages that writes no `written.json` is a finding.** A verdict over no file would
+  pass pages that nobody read.
+- **A project builds pages where one of its page sources is an HTML file, or opens an HTML
+  document.** The marks are `<!doctype html` and `<html`, in either case. A page source is each file
+  outside `tests/` that is no record, as in Coverage. Each other project gets its verb alone, with
+  no control page and no verdict. The verb of `tsicrepu` hears recordings, and draws nothing.
+- Rejected: an empty `written.json` from a project with no page, which would say that a page was
+  read. Rejected: a declaration in the driver, which a project with pages could forget in silence.
+- Cost: a page source that spells neither mark goes unjudged. `koch drive` prints one line for each
+  project with no page source, so a reader of the run sees it.
+- Verified by a reading of each project of the tree on 2026-12-23. The five projects with a `drive`
+  verb each count as building pages, and `tsicrepu` does not. `curator/audit` counts too, as it
+  writes the control page, but it has no `drive` verb.
 - **A finding names the page, and what failed there.** For a character that a font face of the
   system draws, it names the element and the character. For a font face that does not load, it
   names that font face. For a bold that the browser synthesises, it names the element and the
