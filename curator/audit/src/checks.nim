@@ -169,6 +169,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   MainCommit = "commit to main"  ## Ask that no commit lands on `main`.
   RewriteHistory = "history rewrite"  ## Ask that no push rewrites history remote holds.
   VerifyPush = "push verify"  ## Ask that no push skips pre-push hook.
+  InstallerSkill = "skill installer"  ## Ask that no command installs skill from outside.
   KeywordClosing = "closing keyword"
     ## Ask that closing keyword stands before issue on line of its own.
   RolePost = "post role"  ## Ask that post opens with its role line.

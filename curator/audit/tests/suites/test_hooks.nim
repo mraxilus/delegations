@@ -653,6 +653,24 @@ suite "Hooks":
       check checkBash(BRANCH, forced, true).anyIt(it.rule == "koch.history-rewrite")
 
 
+  test "installer of skills is refused in each spelling, and other packages pass":
+    for command in [
+      "npx skills add a/b", "npx -y skills@latest add a/b", "bunx skills add a/b",
+      "pnpm dlx skills add a/b", "npm exec skills -- add a/b", "npm install -g skills",
+      "yarn dlx add-skill a/b", "npx -p skills skills add a/b", "npx --package=skills skills add",
+      "cd x && npx skills find y", "bash -c 'npx skills add a/b'", "sudo /usr/bin/npx skills add a",
+    ]:
+      let found = checkInstallers(command)
+      check found.len == 1
+      check found[0].rule == "koch.skill-installer"
+    for command in [
+      "npx playwright install chromium", "npx tsc --project skills", "npm ci", "npm view skills",
+      "ls .claude/skills", "git commit -m 'npx skills add a/b'", "grep -rn 'npx skills' .", "npx",
+      "npm install", "npx @a/skills-of-b",
+    ]:
+      check checkInstallers(command).len == 0
+
+
   test "bash refusals":
     check checkBash("main", "git commit -m x", false).messages[0].contains("never commit to `main`")
     check checkBash("main", "git commit -m x", false)[0].rule == "koch.commit-to-main"

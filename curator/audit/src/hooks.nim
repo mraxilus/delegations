@@ -609,6 +609,15 @@ const  #  TODO: Document.
   MARK_CHECK* = "koch-check"
     ## Name file in git dir where `koch check` writes tree hash it passed on.
     ##   `pre-push` reads it, and `pathMark` places it.
+  RUNNERS_PACKAGE = ["bunx", "npx", "pnpx"]
+    ## List commands that fetch package and run it, package their first plain word.
+  MANAGERS_PACKAGE = ["bun", "npm", "pnpm", "yarn"]
+    ## List package managers, which fetch package after subcommand of `SUBCOMMANDS_PACKAGE`.
+  SUBCOMMANDS_PACKAGE = ["add", "dlx", "exec", "i", "install", "x"]
+    ## List subcommands that install package or run it.
+  FLAG_PACKAGE = "--package="  ## Spell flag that names package npx fetches.
+  INSTALLERS_SKILL = ["add-skill", "openskills", "skills"]
+    ## List packages that install skills from outside into repository or home.
   SUBCOMMANDS_COMMIT = ["am", "cherry-pick", "commit", "merge", "pull", "rebase", "revert"]
     ## List git subcommands that make commit, so stop reads checkout they act in.
   WORD_ROLE = "Role:"  ## Spell word after bold marker in sign-off role line.
@@ -1236,6 +1245,44 @@ func checkBash*(branch, command: string; is_head_pushed: bool): seq[Finding] =
         Check.RewriteHistory,
         "Never rewrite pushed history (XI.2); HEAD is on remote; got `git " & sub & "`.",
       )
+
+
+func checkInstallers*(command: string): seq[Finding] =
+  ## Report command that installs skill from outside, since each skill here is written here.
+  ##   Skill is text delegate obeys, with scripts it can run (row 38 of #1525).
+  ##   Read package is first plain word after runner, or after subcommand of manager.
+  ##     Version and scope part from its name: `skills@latest` is `skills`, and `@a/skills` is not.
+  ##   Cost: installer of other name passes, and so does skill copied by `git clone` or `curl`.
+  ##     Reading holds those.
+  for words in command.wordsShell:
+    for k, word in words:
+      let script = words.toOpenArray(k, words.high).scriptShell
+      if script.isSome:
+        result.add script.get.checkInstallers
+        break
+      let
+        name = word.text.lastPathPart
+        is_manager = name in MANAGERS_PACKAGE and k + 1 < words.len and
+          words[k + 1].text in SUBCOMMANDS_PACKAGE
+      if name notin RUNNERS_PACKAGE and not is_manager: continue
+
+      # Set flags aside, but one that names package itself.
+      var package = ""
+      for i in k + (if is_manager: 2 else: 1) ..< words.len:
+        let text = words[i].text
+        if text.startsWith(FLAG_PACKAGE): package = text[FLAG_PACKAGE.len .. ^1]
+        elif not text.startsWith("-"): package = text
+        if package.len > 0: break
+      if package.split('@')[0] in INSTALLERS_SKILL:
+        result.add finding(
+          "",
+          0,
+          Check.InstallerSkill,
+          "Each skill is written in this repository, and none is installed from outside " &
+            "(CURATOR.md, Repository map); got `" & package & "`.",
+          help = "ask for what skill does on issue labelled `curator`",
+        )
+      break
 
 
 func nameToolBare(tool: string): string =
