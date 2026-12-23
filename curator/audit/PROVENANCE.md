@@ -1636,7 +1636,7 @@ a copy from two different font faces.
   finding, which names the table to add a row to. Alter one declared digest in its last character,
   and the fetch refuses the bytes and **leaves the store empty** rather than keeps them.
 - Cost: the store grows and nothing prunes it. A font face is less than 1 MB, and an archive or a
-  model is 13 MB to 132 MB. A fetched compiler is about 140 MB, and a built one about 2.4 GB. So
+  model is 2 MB to 132 MB. A fetched compiler is about 140 MB, and a built one about 2.4 GB. So
   one pin of a browser or a model outweighs all the font faces, which hold 5.7 MB.
 - **The Nim tarball is deliberately not here.** It is fetched and checksummed too, but its
   digest comes from the sidecar of upstream at fetch time, rather than from this table. It is
@@ -1754,9 +1754,10 @@ carries that checkpoint, `500k`, and the address alone carries the commit.
 
 **A release of this repository serves the recordings that test how `tsicrepu` hears, as the
 Architect ruled (#1588D1 a).** The archive `tsicrepu-recordings-1.0.0.tar` holds 17 recordings, what
-each one says, and `CREDITS.md`. Lukys speaks 15 of them (CC BY-SA 3.0), and Nat Krause speaks the
-poem and the prayer (CC BY-SA 2.5). The verb `pack` of `tsicrepu` builds the archive, and refuses
-any other bytes.
+each one says, and `CREDITS.md`. Each one is a file of Wikimedia Commons, taken from a dated copy at
+the Internet Archive. Lukys speaks 15 of them (CC BY-SA 3.0), and Nat Krause speaks the poem and the
+prayer (CC BY-SA 2.5). Dániel Arató wrote the poem, and the texts of both are CC BY-SA 4.0. The verb
+`pack` of `tsicrepu` builds the archive, and refuses any other bytes.
 
 - Rejected: a row for each recording at the Internet Archive, whose copies are dated too. Those
   copies end in about 2016, so a later recording needs another source.
