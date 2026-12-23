@@ -151,15 +151,15 @@ proc digestCache*(cache, pin: string): string =
 
 
 proc prepareCopy(
-  chain: Toolchain, candidate: Candidate, changes: openArray[Change], directory: string
+  toolchain: Toolchain, candidate: Candidate, changes: openArray[Change], directory: string
 ): (string, seq[Finding]) =
   ## Copy library under `directory`, apply `changes` in order, write copy; copy and findings.
   ##   Findings name candidate's path.
-  let copy = directory / chain.library.lastPathPart
+  let copy = directory / toolchain.library.lastPathPart
   removeDir copy
-  copyDir(chain.library, copy)
+  copyDir(toolchain.library, copy)
   var
-    files = readLibrary(chain.library)
+    files = readLibrary(toolchain.library)
     findings: seq[Finding]
   for change in changes:
     findings.add applyChange(files, change, candidate.path)
@@ -168,16 +168,16 @@ proc prepareCopy(
   (copy, findings)
 
 
-proc prepareBase(chain: Toolchain, candidate: Candidate, directory: string): string =
+proc prepareBase(toolchain: Toolchain, candidate: Candidate, directory: string): string =
   ## Copy library claim against base reads under `directory`; path of library it reads.
   ##   Base is pin with every change of candidate but its own last.
   ##   Pin serves where no claim names base, or where base is empty; nothing is copied then.
   ##     Base is empty for change, and for proposal on no other.
   ##   Base is prefix of changes copy took without finding, so it fits too.
   if candidate.changes.len < 2 or not candidate.claims.getElems.anyIt(it.isAgainstBase):
-    return chain.library
+    return toolchain.library
   let (copy, findings) =
-    prepareCopy(chain, candidate, candidate.changes[0..^2], directory / "base")
+    prepareCopy(toolchain, candidate, candidate.changes[0..^2], directory / "base")
   doAssert findings.len == 0, "Base misfits where its candidate fits; got `" &
       findings[0].render & "`."
   copy
@@ -197,24 +197,27 @@ func definesAlgebra(algebra: Algebra): seq[string] =
   @["-d:pga.dimensions=" & $algebra.dimensions, "-d:pga.is_conformal=" & $algebra.is_conformal]
 
 
-func definesBuild(chain: Toolchain, pga: string): seq[string] =
+func definesBuild(toolchain: Toolchain, pga: string): seq[string] =
   ## Spell defines naming build in documents it writes, and leaving dense forms out.
   ##   Dense forms read tables by name at pin, and change may rename them.
   @[
-    "-d:pga_benchmark.commit_nim=" & chain.nim,
+    "-d:pga_benchmark.commit_nim=" & toolchain.nim,
     "-d:pga_benchmark.commit_pga=" & pga,
-    "-d:pga_benchmark.flags=" & chain.flags,
+    "-d:pga_benchmark.flags=" & toolchain.flags,
     "-d:pga_benchmark.has_forms_dense=false",
   ]
 
 
 proc compileAgainst(
-  chain: Toolchain; library, entry, binary, cache: string; algebra: Algebra; should_stop_at_c: bool
+  toolchain: Toolchain;
+  library, entry, binary, cache: string;
+  algebra: Algebra;
+  should_stop_at_c: bool
 ): (string, int) =
   ## Compile project entry against library copy, skipping project `nim.cfg` that names pin's.
-  var arguments = @["c", "--hints:off", "--warnings:off", chain.flags, "--skipParentCfg:on",
+  var arguments = @["c", "--hints:off", "--warnings:off", toolchain.flags, "--skipParentCfg:on",
     "--noNimblePath", "--path:" & library, "--nimcache:" & cache, "-o:" & binary]
-  arguments.add definesAlgebra(algebra) & definesBuild(chain, chain.pga)
+  arguments.add definesAlgebra(algebra) & definesBuild(toolchain, toolchain.pga)
   if should_stop_at_c: arguments.add "--compileOnly"
   arguments.add entry
   runCompiler(arguments)
@@ -242,7 +245,7 @@ proc suites(
 
 
 proc inspectStatic(
-  chain: Toolchain; library, directory: string; algebra: Algebra
+  toolchain: Toolchain; library, directory: string; algebra: Algebra
 ): (JsonNode, string) =
   ## Inspect emitted C of bench entry built against library; document and failure text.
   let
@@ -251,7 +254,7 @@ proc inspectStatic(
     output = directory / "static_" & algebra.name & ".json"
   removeDir cache
   var (log, code) = compileAgainst(
-    chain,
+    toolchain,
     library,
     ENTRY_BENCH,
     directory / "bench_c_" & algebra.name,
@@ -261,7 +264,7 @@ proc inspectStatic(
   )
   if code != 0: return (nil, log)
   (log, code) = compileAgainst(
-    chain,
+    toolchain,
     library,
     ENTRY_INSPECT,
     inspector,
@@ -272,8 +275,8 @@ proc inspectStatic(
   if code != 0: return (nil, log)
   (log, code) = execCmdEx(
     quoteShell(inspector) & " " & quoteShell(cache) & " " &
-    quoteShell(output) & " " & quoteShell(chain.nim) & " " & quoteShell(chain.pga) & " " &
-    quoteShell(chain.flags),
+    quoteShell(output) & " " & quoteShell(toolchain.nim) & " " & quoteShell(toolchain.pga) & " " &
+    quoteShell(toolchain.flags),
   )
   if code != 0: return (nil, log)
   (parseJson(readFile(output)), "")
@@ -404,7 +407,7 @@ func compileCost*(output: string): (float, float) =
     return (seconds, peak)
 
 
-proc timed(chain: Toolchain; pristine, candidate, directory: string): (JsonNode, JsonNode) =
+proc timed(toolchain: Toolchain; pristine, candidate, directory: string): (JsonNode, JsonNode) =
   ## Run both binaries alternately `runs` times each; times and NaN shares per measurand.
 
   proc runTimed(binary, output: string): JsonNode =
@@ -413,7 +416,7 @@ proc timed(chain: Toolchain; pristine, candidate, directory: string): (JsonNode,
     if code == 0: parseJson(readFile(output)) else: nil
 
   var before, after: seq[JsonNode]
-  for run in 1..chain.runs:
+  for run in 1..toolchain.runs:
     let
       run_pristine = runTimed(pristine, directory / "pristine_" & $run & ".json")
       run_changed = runTimed(candidate, directory / "changed_" & $run & ".json")
@@ -461,7 +464,7 @@ proc runTables(
 
 
 proc buildCost(
-  chain: Toolchain; library, directory, side: string; algebra: Algebra
+  toolchain: Toolchain; library, directory, side: string; algebra: Algebra
 ): CostBuild =
   ## Compile library alone to C from empty cache; seconds and peak MiB compiler reports.
   ##   Bench entry put harness in measured build. One change to its inspector moved peak of
@@ -471,10 +474,10 @@ proc buildCost(
     entry = directory / "build_" & side & ".nim"
   removeDir cache
   writeFile(entry, ENTRY_LIBRARY)
-  var arguments = @["c", "--hints:on", "--warnings:off", chain.flags, "--skipParentCfg:on",
+  var arguments = @["c", "--hints:on", "--warnings:off", toolchain.flags, "--skipParentCfg:on",
     "--noNimblePath", "--path:" & library, "--nimcache:" & cache, "--compileOnly",
     "-o:" & directory / "build_" & side & "_" & algebra.name]
-  arguments.add definesAlgebra(algebra) & definesBuild(chain, chain.pga)
+  arguments.add definesAlgebra(algebra) & definesBuild(toolchain, toolchain.pga)
   arguments.add entry
   let (output, code) = runCompiler(arguments)
   if code != 0: return (0.0, 0.0, output.strip.splitLines[^1])
@@ -488,27 +491,28 @@ func median(costs: openArray[tuple[seconds, peak: float]]): tuple[seconds, peak:
 
 
 proc buildCosts(
-  chain: Toolchain;
+  toolchain: Toolchain;
   library_pristine, library_changed, directory, side: string;
   algebra: Algebra;
   compile: proc (
-    chain: Toolchain; library, directory, side: string; algebra: Algebra
+    toolchain: Toolchain; library, directory, side: string; algebra: Algebra
   ): CostBuild = buildCost,
 ): tuple[before, after, ratio: tuple[seconds, peak: float], why: string] =
-  ## Run `chain.builds` rounds of both sides; median of each side and of per-round ratios.
+  ## Run `toolchain.builds` rounds of both sides; median of each side and of per-round ratios.
   ##   Each round pairs its two compiles, so slow period spanning round moves its ratio less.
   ##   Odd rounds compile pristine side first, even rounds changed side, so no side always leads.
   ##   Stops at first round where compile fails or reads no success line; names round and side.
-  doAssert chain.builds >= 1, "Build claim needs one round at least; got `" & $chain.builds & "`."
+  doAssert toolchain.builds >= 1,
+    "Build claim needs one round at least; got `" & $toolchain.builds & "`."
   var costs_before, costs_after, ratios: seq[tuple[seconds, peak: float]]
-  for round in 1..chain.builds:
+  for round in 1..toolchain.builds:
     let (before, after) =
       if round mod 2 == 1:
-        let before = compile(chain, library_pristine, directory, side, algebra)
-        (before, compile(chain, library_changed, directory, "changed", algebra))
+        let before = compile(toolchain, library_pristine, directory, side, algebra)
+        (before, compile(toolchain, library_changed, directory, "changed", algebra))
       else:
-        let after = compile(chain, library_changed, directory, "changed", algebra)
-        (compile(chain, library_pristine, directory, side, algebra), after)
+        let after = compile(toolchain, library_changed, directory, "changed", algebra)
+        (compile(toolchain, library_pristine, directory, side, algebra), after)
 
     # Name first side that failed, or that read no success line, so claim never holds on zero.
     for (name, cost) in [(side, before), ("changed", after)]:
@@ -525,7 +529,7 @@ proc buildCosts(
 
 
 proc checkClaims(
-  chain: Toolchain;
+  toolchain: Toolchain;
   copy, directory: string;
   candidate: Candidate;
   counted, suited: JsonNode;
@@ -546,7 +550,7 @@ proc checkClaims(
     if claim.isAgainstBase: (base, "base") else: (library, "pristine")
 
   # Copy base once, before first claim, where claim compares against it.
-  let base = prepareBase(chain, candidate, directory)
+  let base = prepareBase(toolchain, candidate, directory)
   result = newJArray()
   for claim in candidate.claims:
     let kind = claim{"kind"}.getStr
@@ -572,7 +576,7 @@ proc checkClaims(
     of "tables":
       let
         pairs = claim{"pairs"}
-        (library_pristine, side) = sidePristine(claim, chain.library, base)
+        (library_pristine, side) = sidePristine(claim, toolchain.library, base)
       var expressions_pristine, expressions_changed: seq[string]
       for pair in pairs:
         expressions_pristine.add pair[0].getStr
@@ -616,9 +620,9 @@ proc checkClaims(
     of "build":
       let
         algebra = algebraNamed(claim{"algebra"}.getStr, algebras)
-        (library_pristine, side) = sidePristine(claim, chain.library, base)
+        (library_pristine, side) = sidePristine(claim, toolchain.library, base)
         (before, after, ratio_median, why) =
-          buildCosts(chain, library_pristine, copy, directory, side, algebra)
+          buildCosts(toolchain, library_pristine, copy, directory, side, algebra)
       if why.len > 0:
         is_holding = false
         detail.add algebra.name & " did not build: " & why
@@ -634,7 +638,7 @@ proc checkClaims(
             ffDecimal,
             2,
           ) & " → " & formatFloat(after.seconds, ffDecimal, 2) & " s, ×" &
-          formatFloat(ratio, ffDecimal, 2) & ", median of " & $chain.builds & " rounds"
+          formatFloat(ratio, ffDecimal, 2) & ", median of " & $toolchain.builds & " rounds"
     of "count":
       let
         name_algebra = claim{"algebra"}.getStr
@@ -658,7 +662,7 @@ proc checkClaims(
 #[ Evaluation ]#
 
 proc runEvaluation*(
-  chain: Toolchain;
+  toolchain: Toolchain;
   candidate: Candidate;
   algebras: openArray[Algebra];
   baselines: Table[string, JsonNode];
@@ -671,10 +675,10 @@ proc runEvaluation*(
   ##     Keep its times where both timed builds emit C they were timed on.
   ##     Find where they do not.
   ##   Work directory starts empty, so digest reads C of this build alone.
-  let directory = chain.work / candidate.name
+  let directory = toolchain.work / candidate.name
   removeDir directory
   createDir directory
-  let (copy, findings) = prepareCopy(chain, candidate, candidate.changes, directory)
+  let (copy, findings) = prepareCopy(toolchain, candidate, candidate.changes, directory)
   if findings.len > 0: return (nil, findings)
   var
     evaluation = %*{
@@ -692,7 +696,7 @@ proc runEvaluation*(
   for algebra in algebras:
     let suite = suites(copy, directory / "cache_suites_" & algebra.name, algebra)
     suited[algebra.name] = suite
-    let (after, why) = inspectStatic(chain, copy, directory, algebra)
+    let (after, why) = inspectStatic(toolchain, copy, directory, algebra)
     if after.isNil:
       return (nil, @[Finding(path: candidate.path, message: "Changed library does not " &
         "build at " & algebra.name & "; got `" & why.strip.splitLines[^1] & "`.")])
@@ -700,7 +704,7 @@ proc runEvaluation*(
     let
       binary = directory / "bench_" & algebra.name
       (log, code) = compileAgainst(
-        chain,
+        toolchain,
         copy,
         ENTRY_BENCH,
         binary,
@@ -714,13 +718,13 @@ proc runEvaluation*(
     let digests = %*{
       "pristine": digestCache(
         pristine[algebra.name].parentDir / "cache_timed_" & algebra.name,
-        chain.pga,
+        toolchain.pga,
       ),
-      "changed": digestCache(directory / "cache_timed_" & algebra.name, chain.pga),
+      "changed": digestCache(directory / "cache_timed_" & algebra.name, toolchain.pga),
     }
     var times, nan: JsonNode
     if earlier.isNil:
-      (times, nan) = timed(chain, pristine[algebra.name], binary, directory)
+      (times, nan) = timed(toolchain, pristine[algebra.name], binary, directory)
     else:
       let
         before = earlier{"algebras", algebra.name}
@@ -729,7 +733,7 @@ proc runEvaluation*(
           if before.isNil: nil else: before{"digest_c"},
           digests,
           if is_current: earlier{"taken", "pga"}.getStr else: "",
-          chain.pga,
+          toolchain.pga,
           candidate.path,
           "run `evaluate " & candidate.name & "`",
         )
@@ -743,28 +747,29 @@ proc runEvaluation*(
       "nan": nan,
       "digest_c": digests,
     }
-  evaluation["claims"] = checkClaims(chain, copy, directory, candidate, counted, suited, algebras)
+  evaluation["claims"] =
+    checkClaims(toolchain, copy, directory, candidate, counted, suited, algebras)
   (evaluation, @[])
 
 
-proc suitesPristine*(chain: Toolchain, algebras: openArray[Algebra]): JsonNode =
+proc suitesPristine*(toolchain: Toolchain, algebras: openArray[Algebra]): JsonNode =
   ## Count library's own suites at pin, so evaluation's counts read against them.
   result = newJObject()
   for algebra in algebras:
-    result[algebra.name] =
-      suites(chain.library, chain.work / "pristine" / "cache_suites_" & algebra.name, algebra)
+    let cache = toolchain.work / "pristine" / "cache_suites_" & algebra.name
+    result[algebra.name] = suites(toolchain.library, cache, algebra)
 
 
-proc binaryPristine*(chain: Toolchain, algebra: Algebra): string =
+proc binaryPristine*(toolchain: Toolchain, algebra: Algebra): string =
   ## Build timed bench against library at pin from empty cache, which digest then reads alone.
   ##   Return path of binary.
-  let directory = chain.work / "pristine"
+  let directory = toolchain.work / "pristine"
   createDir directory
   removeDir directory / "cache_timed_" & algebra.name
   result = directory / "bench_" & algebra.name
   let (log, code) = compileAgainst(
-    chain,
-    chain.library,
+    toolchain,
+    toolchain.library,
     ENTRY_BENCH,
     result,
     directory / "cache_timed_" & algebra.name,

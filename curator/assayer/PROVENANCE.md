@@ -43,10 +43,9 @@ this repository that Atlas makes. From knoller 0.7.0, that clone holds crier bes
 - Cost: a change to knoller reaches assayer only when the lock moves to a newer commit. So a change
   to knoller selects no test of assayer, and a move of the lock selects one. The suite of the plan
   in `curator/audit` holds both, on a fixture of the case.
-- Verified by `suites/test_imports.nim`, a copy of the suite of knoller. Each import of `src/`
-  names the standard library, a module of `src/`, or knoller. Each import of `tests/` stays inside
-  the project too, and each search path of `nim.cfg` reads a folder under `dependencies/`.
-  Against the imports by path that assayer held, the suite fails at each of them.
+- The check `koch.project-import` of `curator/audit` holds it. An import by path of `src/` or of
+  `tests/` that reaches a sibling project is a finding. So is a search path of `nim.cfg` that
+  leads into one. Cost: no check holds that the nimble file requires knoller alone.
 
 **The requirement names knoller alone, and `atlas.config` names where knoller lives.** Knoller
 sits in the folder `curator/knoller` of this repository. The name override of `atlas.config` maps

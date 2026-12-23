@@ -225,7 +225,7 @@ suite "Audit":
         entry(DIRECTORY_ALPHA & "/tools/build.nim", head & "import knoller\n"),
       )
       found = tree.auditTree
-    check found.filterIt("reaches into other project" in it.brief).mapIt((it.path, it.line)) ==
+    check found.filterIt("stays inside its project" in it.brief).mapIt((it.path, it.line)) ==
       @[(DIRECTORY_ALPHA & "/src/alpha.nim", 5)]
     check found.filterIt("driver imports no package" in it.brief).mapIt((it.path, it.line)) ==
       @[(DIRECTORY_ALPHA & "/tools/build.nim", 5)]

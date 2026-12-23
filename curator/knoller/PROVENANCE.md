@@ -39,14 +39,13 @@ project imported by its path is not a package, so it needs no requirement and no
 - Cost: koch compiles knoller, so the pin of knoller is the pin of `audit`. The `toolchain.nim`
   of `audit` reports a pin that differs.
 
-**Each import of knoller is the standard library, a module inside `src/`, or the umbrella of
-crier.** An import that leaves `src/` reaches a sibling project, which an install of the package
-does not carry. Crier is the one sibling that knoller reaches, by a relative import, as `audit`
-reaches knoller. Koch compiles both as one program, and Atlas clones the whole repository. So
-crier stands beside knoller in this repository and in each clone that Atlas makes. Verified by
-`suites/test_imports.nim`, which reads each import of each module under `src/`.
+**Crier is the one sibling project that knoller reaches by path, through its umbrella.** Audit
+reaches knoller the same way. Koch compiles both as one program, and Atlas clones the whole
+repository. So crier stands beside knoller in this repository and in each clone that Atlas makes.
+The check `koch.project-import` holds it, from a table of reaches
+(`curator/audit/PROVENANCE.md`, Imports).
 
-- The suite takes the umbrella of crier alone, so no module of crier is reached by a wider path
+- The table gives the umbrella of crier alone, so no module of crier is reached by a wider path
   (Article I.6). The umbrella of knoller exports none of crier, so each caller imports crier too.
 - Rejected: crier as a package that `knoller.nimble` requires. Koch compiles knoller, so koch and
   the suites of `audit` would each need a `--path` to its clone (`curator/crier/PROVENANCE.md`,

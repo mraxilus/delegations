@@ -4108,11 +4108,10 @@ suite "Hooks":
     check every.splitLines[^1] == LINE_SIGNOFF
 
     # Refusal asks for missing reflection now.
-    #   It asks to write again each cell that is no whole claim of block, as D5 b of #969 asks.
+    #   It asks to write again each row that quotes no whole claim of block, as D5 b of #969 asks.
     let reason = reasonStop([], [], blocks = @[finding("", 0, "Report of critic.")])
     check "Write each missing reflection now" in reason
-    check "fix each cell under `Predicted` that is no whole claim of block that call took" in
-      reason
+    check "fix each row that quotes no whole claim of block that call took" in reason
 
 
   test "post and sign-off pass word that glossary of project of branch defines (#1149)":

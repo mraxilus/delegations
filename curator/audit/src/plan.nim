@@ -157,7 +157,6 @@ func importersByFolder*(
     let importer = e.path.split('/').directoryProject
     if importer notin directories: continue
     for one in e.content.imports:
-      if not one.target.isRelative: continue
       let path = resolve(e.path.rsplit('/', maxsplit = 1)[0], one.target)
       if path.len == 0: continue
       let imported = path.split('/').directoryProject

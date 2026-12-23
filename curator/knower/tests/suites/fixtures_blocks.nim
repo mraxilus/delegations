@@ -21,8 +21,16 @@ const  #  Name kinds of templates, and block that predicts builder.
 **Subagent:** builder of the block check, fresh context.
 **Basis:** what this delegate knows, with no new read.
 
-- Judgement: the race to save one shared key leads the findings (70%).
-- Work: four to eight findings, each with `file:line` (60%).
+| # | % | Form | Judgement | Resolution criterion |
+| --- | --- | --- | --- | --- |
+| 1 | 70% | some | The race to save one shared key leads the findings. | The first finding. |
+| 2 | 60% | none | Each finding names its `file:line`. | The findings. |
+
+| # | Estimate @ 90% | 5th | 50th | 95th | Resolution criterion |
+| --- | --- | ---: | ---: | ---: | --- |
+| 3 | The builder uses 1M to 4M tokens. | 1M | 2M | 4M | The line. |
+| 4 | The builder costs $1.00 to $4.00. | $1.00 | $2.00 | $4.00 | The line. |
+| 5 | The builder takes 10 to 40 min. | 10 min | 20 min | 40 min | The line. |
 
 **Working:** a timer of 5 s wakes this delegate, and the next turn starts the builder.
 """
