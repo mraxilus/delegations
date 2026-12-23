@@ -1015,7 +1015,7 @@ both wait. Where the words leave a choice open, ask again, and choose nothing to
 binds every later delegate goes into the charter, through a curator. The skill `rule` points here.
 
 A ruling that the coordinator relays carries the words of the Architect and their time. Record
-it with `/rule`, then act on it. You may first ask the Architect to confirm it in your conversation.
+it with `/rule`, then act on it at once. Ask the Architect for no confirmation first.
 
 **A correction of a process is such a ruling, for any role.** The skill `correct` points here. The
 Architect may correct how a coordinator, a curator or a contributor works, in any conversation.

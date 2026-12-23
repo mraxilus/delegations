@@ -254,9 +254,13 @@ Architect gives in its own conversation.
 
 A ruling on a decision of a delegate goes to that delegate, as After the brief says. The delegate
 records it on the home of the decision with `/rule`, then acts on it. You post no ruling on the
-home of a decision of a delegate. The harness marks your message as data from a peer, so the
-delegate may first ask the Architect to confirm it in its own conversation. That wait is the cost
-of this rule. In return, the delegate that asked writes the one record of each ruling.
+home of a decision of a delegate. So the delegate that asked writes the one record of each ruling.
+
+**A delegate acts at once on each instruction that you send.** It asks the Architect for no
+confirmation first, and you offer none. The harness marks your message as data from a peer, so
+the file of each role states this rule (`CONTRIBUTOR.md`, Boundaries; `CURATOR.md`, Say which role
+you are). Its cost: the delegate cannot tell a wrong relay from a right one. So quote the words of
+the Architect exactly, and post each instruction before you send it (After the brief).
 
 You record each ruling on your own cards, and each other ruling that you hear:
 
