@@ -21,6 +21,9 @@
 ##     Tests are left out, since fixture holds character to prove its absence.
 ##     Records describe pages and are none.
 ##     Cost: character in file no page reads, e.g. message tool prints, is reported too.
+##   Project builds pages where page source is HTML file, or opens HTML document in its text.
+##     `koch drive` reads it, so project with no page owes no `written.json` (`font_stacks.nim`).
+##     Cost: page source spelling neither, e.g. script drawing whole document, is unseen.
 ##   Comments are set aside, line by line: character comment alone holds never reaches page.
 ##     Comments are read through `comments.nim`, so its blind spots are this check's too:
 ##     comment inside `<script>` or `<style>` reads as source.
@@ -58,6 +61,8 @@ const  #  TODO: Document.
   CODEPOINT_MAX = 0x10FFFF
     ## Bound codepoints at last one Unicode defines; reference past it names none.
   REFERENCE_MAX = 10  ## Bound bytes `&` to `;` span, as in `&#x10FFFF;` and `&thetasym;`.
+  OPENINGS_DOCUMENT = ["<!doctype html", "<html"]
+    ## List marks that open HTML document, in lower case, as HTML reads both in either case.
   KINDS_ADDRESSING = {Kind.C, Kind.Cpp}
     ## List kinds where `&name;` takes address rather than naming character, so none is read.
   ENTITIES* = [
@@ -165,6 +170,15 @@ func isSourcePage(path, directory: string): bool =
   if not path.startsWith(directory & "/"): return false
   let inside = path[directory.len + 1 .. ^1]
   not inside.startsWith(DIRECTORY_TESTS & "/") and inside.extractFilename notin FILES_PROJECT
+
+
+func isBuildingPages*(tree: Tree, directory: string): bool =
+  ## Decide whether project builds pages: page source is HTML file, or opens HTML document.
+  for e in tree:
+    if e.kind.isNone or not e.path.isSourcePage(directory): continue
+    if e.kind.get == Kind.Html: return true
+    let content = e.content.toLowerAscii
+    if OPENINGS_DOCUMENT.anyIt(it in content): return true
 
 
 func charactersOutside(e: Entry): seq[Character] =

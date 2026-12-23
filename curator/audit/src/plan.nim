@@ -55,8 +55,8 @@
 import std/[algorithm, json, options, sequtils, strutils, tables]
 import ../../knoller/src/knoller
 import ./[
-  checker, compilers, dependencies, findings, imports, layout, markdown, packages_node, projects,
-  prose_own, provenance, toolchain, tree,
+  checker, compilers, coverage, dependencies, findings, imports, layout, markdown, packages_node,
+  projects, prose_own, provenance, toolchain, tree,
 ]
 
 
@@ -261,6 +261,13 @@ func directoriesVerb*(tree: Tree, directories: openArray[string], verb: string):
     if verb in tree.driver(directory).verbsDispatch(CASE_DRIVER): result.add directory
 
 
+func directoriesPages*(tree: Tree, targets: openArray[Target]): seq[string] =
+  ## Select projects that build pages, whose font faces `koch drive` judges.
+  ##   Derived from page sources rather than listed anywhere, same reasoning as `directoriesNode`.
+  for target in targets:
+    if tree.isBuildingPages(target.directory): result.add target.directory
+
+
 proc packagesSystem*(
   root: string, tree: Tree, directories: openArray[string]
 ): tuple[packages: seq[string], failed: seq[Finding]] =
@@ -441,7 +448,7 @@ proc runJobsDriven*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding
   for target in targets:
     if tree.directoriesNode([target.directory]).len > 0: result.add restoreNode(root, target)
   if result.len > 0: return
-  result.add runDriven(root, targets)
+  result.add runDriven(root, targets, tree.directoriesPages(targets))
 
 
 proc jobsHead*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
@@ -483,4 +490,4 @@ proc runJobsCi*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
   for target in driven:
     if tree.directoriesNode([target.directory]).len > 0: findings_node.add restoreNode(root, target)
   result.add findings_node
-  if findings_node.len == 0: result.add runDriven(root, driven)
+  if findings_node.len == 0: result.add runDriven(root, driven, tree.directoriesPages(driven))

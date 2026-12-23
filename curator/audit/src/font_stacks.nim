@@ -9,7 +9,7 @@
 ##     Three copies of resolver had drifted and disagreed (repository issue 671).
 ##     So one serves every project.
 ##
-##   For each project `koch drive` drives (`runDriven` of `projects.nim`):
+##   For each project with pages that `koch drive` drives (`runDriven` of `projects.nim`):
 ##     Control page is written to `build/font-faces/control.html`, before project's `drive`.
 ##     Project's `drive` reads each page it builds, and control page as page `control`, with one
 ##         collector.

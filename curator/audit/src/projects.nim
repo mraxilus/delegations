@@ -182,8 +182,10 @@ proc runTypes*(root: string, targets: openArray[Target]): seq[Finding] =
   runVerb(root, targets, VERB_TYPES, "Type check failed")
 
 
-proc runDriven*(root: string, targets: openArray[Target]): seq[Finding] =
-  ## Drive each project's built page through real events, through driver that project carries.
+proc runDriven*(
+  root: string, targets: openArray[Target], directories_pages: openArray[string]
+): seq[Finding] =
+  ## Drive each project through real events, through driver that project carries.
   ##   Then judge font faces its pages draw (`font_stacks.nim`).
   ##   Same shape as `runTypes` one step further along: verb is project's, koch names it and
   ##       nothing else.
@@ -192,11 +194,18 @@ proc runDriven*(root: string, targets: openArray[Target]): seq[Finding] =
   ##     So is what browser it reaches for.
   ##   Control page is written before verb, which reads it. Verdict follows verb that passed:
   ##     verb that failed may leave its file half written, and its run is red already.
+  ##   Project outside `directories_pages` builds no page, so it gets verb alone, and line that
+  ##       says so.
+  ##     Line is what shows page source that `directoriesPages` of `plan.nim` missed.
   for target in targets:
-    writeControl(root, target.directory)
+    let is_building = target.directory in directories_pages
+    if is_building: writeControl(root, target.directory)
     let failed = runVerb(root, [target], VERB_DRIVEN, "Driven checks failed")
     result.add failed
-    if failed.len == 0: result.add checkFontFaces(root, target.directory)
+    if not is_building:
+      echo "No page source in `" & target.directory & "`, so no font face is judged."
+    elif failed.len == 0:
+      result.add checkFontFaces(root, target.directory)
 
 
 proc runHead*(root: string, targets: openArray[Target]): seq[Finding] =
