@@ -1762,6 +1762,8 @@ any other bytes.
   copies end in about 2016, so a later recording needs another source.
 - Verified on 2026-12-22: two cloud containers built the same digest, both with GNU tar 1.35. Each
   credit names the speaker and the licence that the archived page of its recording gives.
+- Verified by hand on 2026-12-23: `nim r koch fetch-assets tsicrepu-recordings-1.0.0.tar` over an
+  empty store fetched the archive from the release, and its bytes gave the digest of the row.
 - Cost: the GitHub access of a cloud delegate refuses to make a release. So the Architect publishes
   each one by hand.
 
