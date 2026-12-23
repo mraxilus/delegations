@@ -133,7 +133,7 @@ Verbs:
   roll           roll rows of log of branch that can change no more into its prior; keys named stay
   hook           answer one hook event named as argument, from its JSON or refs on stdin
   test           fetch deps, then testament over tests/t*.nim, on project's own pin
-  drive          fetch deps, project's own `drive` verb on its own pin, then judge its font faces
+  drive          fetch deps, project's own `drive` verb on own pin, then judge font faces of pages
   head           fetch deps, then project's own `head` verb, on project's own pin
   releases       ask nim-lang.org for later Nim releases; exit 1 on finding, 2 on failure
   advisories     ask npm for advisories of each node lock; exit 1 on one, 2 on failure

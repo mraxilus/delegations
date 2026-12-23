@@ -55,8 +55,8 @@
 import std/[algorithm, json, options, sequtils, strutils, tables]
 import ../../knoller/src/knoller
 import ./[
-  checker, compilers, coverage, dependencies, findings, imports, layout, markdown, packages_node,
-  projects, prose_own, provenance, toolchain, tree,
+  checker, compilers, coverage, dependencies, findings, font_stacks, imports, layout, markdown,
+  packages_node, projects, prose_own, provenance, toolchain, tree,
 ]
 
 
@@ -261,13 +261,6 @@ func directoriesVerb*(tree: Tree, directories: openArray[string], verb: string):
     if verb in tree.driver(directory).verbsDispatch(CASE_DRIVER): result.add directory
 
 
-func directoriesPages*(tree: Tree, targets: openArray[Target]): seq[string] =
-  ## Select projects that build pages, whose font faces `koch drive` judges.
-  ##   Derived from page sources rather than listed anywhere, same reasoning as `directoriesNode`.
-  for target in targets:
-    if tree.isBuildingPages(target.directory): result.add target.directory
-
-
 proc packagesSystem*(
   root: string, tree: Tree, directories: openArray[string]
 ): tuple[packages: seq[string], failed: seq[Finding]] =
@@ -430,6 +423,29 @@ func drivenOnly*(tree: Tree, jobs: openArray[Job]): seq[Job] =
   tree.carryingOnly(jobs, VERB_DRIVEN)
 
 
+proc runDriven*(root: string, tree: Tree, targets: openArray[Target]): seq[Finding] =
+  ## Drive each project through real events, through driver that project carries.
+  ##   Then judge font faces its pages draw (`font_stacks.nim`).
+  ##   Same shape as `runTypes` of `projects.nim`: verb is project's, koch names it and nothing
+  ##       else.
+  ##   What that verb builds first is project's own business (CONTRIBUTOR.md,
+  ##       "System dependencies").
+  ##     So is what browser it reaches for.
+  ##   Control page is written before verb, which reads it. Verdict follows verb that passed:
+  ##     verb that failed may leave its file half written, and its run is red already.
+  ##   Project building no page (`isBuildingPages`) gets verb alone, and line that says so.
+  ##     Line is only sign of page that reading missed, and no suite reads it.
+  for target in targets:
+    let is_building = tree.isBuildingPages(target.directory)
+    if is_building: writeControl(root, target.directory)
+    let failed = runVerb(root, [target], VERB_DRIVEN, "Driven checks failed")
+    result.add failed
+    if not is_building:
+      echo "`" & target.directory & "` builds no page, so no font face is judged."
+    elif failed.len == 0:
+      result.add checkFontFaces(root, target.directory)
+
+
 proc runJobsDriven*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
   ## Restore and drive each planned project carrying driven checks, on its own pin.
   ##   Pin is resolved as `runJobs` resolves it, not skipped as `runJobsType` skips it.
@@ -448,7 +464,7 @@ proc runJobsDriven*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding
   for target in targets:
     if tree.directoriesNode([target.directory]).len > 0: result.add restoreNode(root, target)
   if result.len > 0: return
-  result.add runDriven(root, targets, tree.directoriesPages(targets))
+  result.add runDriven(root, tree, targets)
 
 
 proc jobsHead*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
@@ -490,4 +506,4 @@ proc runJobsCi*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
   for target in driven:
     if tree.directoriesNode([target.directory]).len > 0: findings_node.add restoreNode(root, target)
   result.add findings_node
-  if findings_node.len == 0: result.add runDriven(root, driven, tree.directoriesPages(driven))
+  if findings_node.len == 0: result.add runDriven(root, tree, driven)

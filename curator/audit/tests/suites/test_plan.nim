@@ -4,7 +4,7 @@
 
 import std/[algorithm, json, os, sequtils, strutils, tables, tempfiles, unittest]
 import ../../src/[
-  domains, findings, layout, packages_node, plan, projects, prose_own, toolchain,
+  domains, findings, font_stacks, layout, packages_node, plan, projects, prose_own, toolchain,
 ]
 import ./fixtures
 
@@ -215,12 +215,85 @@ suite "Plan":
     check driven.carryingOnly(driven.jobsAll, VERB_DRIVEN) == driven.drivenOnly(driven.jobsAll)
 
 
-  test "driven project counts as building pages by its own page sources alone":
+  test "drive writes control page before verb, then judges what verb leaves (font_stacks.nim)":
+    # Driver reads control page, so it fails where page stands nowhere yet. Plan file picks what
+    #   verb leaves, so one driver, compiled once, serves every case.
+    let root = createTempDir("delegations_", "_drive")
+    defer: removeDir(root)
+    let directory = "contributor/ronri/pages"
+    root.writeInto(directory & "/" & FILE_DRIVER, """
+import std/[os, strutils]
+if paramStr(1) != "drive": quit(2)
+let plan = readFile("plan.txt").strip
+discard readFile("build" / "font-faces" / "control.html")
+if plan == "fail": quit(1)
+if plan != "none":
+  writeFile("build" / "font-faces" / "written.json", readFile("written_" & plan & ".json"))
+""")
+    proc writeWritten(name: string; skipped, dropped: openArray[int] = []) =
+      ## Write control page as collector leaves it, each place in run of its own, but `skipped`:
+      ##   ASCII digit of numeral's value, then numeral, but digit of each numeral in `dropped`.
+      var runs = newJArray()
+      for index, (codepoint, place) in NUMERALS_CONTROL:
+        if codepoint in skipped: continue
+        let codepoints = if codepoint in dropped: @[codepoint] else: @[ord('1') + index, codepoint]
+        runs.add %*{"element": place, "stack": "serif", "weight": 400, "codepoints": codepoints}
+      root.writeInto(directory & "/written_" & name & ".json",
+        $(%*{"control": {"runs": runs, "declared": [], "refused": []}}))
+    writeWritten("all", [])
+    writeWritten("skip", [0x4E09])
+    writeWritten("drop", dropped = [0x4E09])
     let
-      tree = treeGood().with(entry(DIRECTORY_ALPHA & "/pages/index.html", "<p>text</p>\n"))
-      targets = [Target(directory: DIRECTORY_ALPHA), Target(directory: DIRECTORY_AUDIT)]
-    check tree.directoriesPages(targets) == @[DIRECTORY_ALPHA]
-    check treeGood().directoriesPages(targets).len == 0
+      pages = Target(directory: directory)
+      tree = @[entry(directory & "/pages/index.html", "<p>text</p>\n")]
+
+    root.writeInto(directory & "/plan.txt", "none")
+    let missing = runDriven(root, tree, [pages])
+    check missing.len == 1  # verb wrote no file
+    check missing[0].path == directory / DIRECTORY_FONT_FACES / FILE_WRITTEN
+    check fileExists(root / directory / DIRECTORY_FONT_FACES / FILE_CONTROL)
+    root.writeInto(directory & "/plan.txt", "all")
+    check runDriven(root, tree, [pages]).len == 0  # each string collected whole
+    check fileExists(root / directory / DIRECTORY_FONT_FACES / FILE_FOUND)
+    root.writeInto(directory & "/plan.txt", "skip")
+    let skipped = runDriven(root, tree, [pages])
+    check skipped.len == 1
+    check "`U+4E09` in `::before` uncollected" in skipped[0].brief
+    root.writeInto(directory & "/plan.txt", "drop")
+    let dropped = runDriven(root, tree, [pages])
+    check dropped.len == 1  # digit beside numeral, which `found.json` never holds (#822)
+    check "`U+0033` in `::before` unwritten" in dropped[0].brief
+    root.writeInto(directory & "/plan.txt", "fail")
+    let failed = runDriven(root, tree, [pages])
+    check failed.len == 1  # verb's own exit, and no verdict over file it left before
+    check failed[0].path == directory & "/" & FILE_DRIVER
+
+
+  test "drive of project with no page runs verb alone, and judges no font face":
+    # Verb of `tsicrepu` hears recordings, so no `written.json` can stand (#1588).
+    let root = createTempDir("delegations_", "_drive_bare")
+    defer: removeDir(root)
+    let
+      directory = "contributor/ronri/bare"
+      bare = Target(directory: directory)
+      other = entry("contributor/ronri/pages/pages/index.html", "<p>text</p>\n")
+      tree = @[entry(directory & "/src/bare.nim", "discard\n"), other]  # pages of other project
+      paged = tree.with(entry(directory & "/pages/index.html", "<p>text</p>\n"))
+    root.writeInto(directory & "/" & FILE_DRIVER, """
+import std/[os, strutils]
+if paramStr(1) != "drive": quit(2)
+writeFile("ran.txt", "")
+quit(readFile("exit.txt").strip.parseInt)
+""")
+    root.writeInto(directory & "/exit.txt", "0")
+    check runDriven(root, tree, [bare]).len == 0  # no page, so no file is asked for
+    check fileExists(root / directory / "ran.txt")  # verb itself ran
+    check not dirExists(root / directory / DIRECTORY_FONT_FACES)  # nothing reads control page
+    check runDriven(root, paged, [bare]).mapIt(it.rule) == @["koch.written-font-faces"]
+    root.writeInto(directory & "/exit.txt", "3")
+    let failed = runDriven(root, tree, [bare])
+    check failed.len == 1  # verb's own exit still counts
+    check failed[0].path == directory & "/" & FILE_DRIVER
 
 
   test "checker change selects the driver's project alone, never every project":

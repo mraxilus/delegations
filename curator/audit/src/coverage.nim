@@ -23,7 +23,9 @@
 ##     Cost: character in file no page reads, e.g. message tool prints, is reported too.
 ##   Project builds pages where page source is HTML file, or opens HTML document in its text.
 ##     `koch drive` reads it, so project with no page owes no `written.json` (`font_stacks.nim`).
-##     Cost: page source spelling neither, e.g. script drawing whole document, is unseen.
+##     Cost: page source spelling neither, as page `std/htmlgen` builds, is unseen.
+##     Cost: text that holds mark and builds no page counts too, as `elementById<HTMLElement>`.
+##       That errs loudly, since `koch drive` then asks for `written.json`.
 ##   Comments are set aside, line by line: character comment alone holds never reaches page.
 ##     Comments are read through `comments.nim`, so its blind spots are this check's too:
 ##     comment inside `<script>` or `<style>` reads as source.
