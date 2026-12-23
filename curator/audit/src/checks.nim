@@ -215,9 +215,9 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   UpdateLive = "live update"
     ## Ask that live update of coordinator links session and gives two or three sentences.
   CardRelayed = "relayed card"
-    ## Ask that card, block or opening of group coordinator relays stands as its source gave it.
+    ## Ask that card or block coordinator relays stands as its source gave it.
   GroupWhole = "whole group"
-    ## Ask that group in full holds its bold line, and context line over each card and block.
+    ## Ask that message of what waits holds its place, its acts, and number over each card.
   DelegateBare = "bare delegate"
     ## Ask that coordinator links each name of delegate to its thread.
   QuotePost = "post quote"  ## Ask that no post of coordinator quotes Architect in block quote.

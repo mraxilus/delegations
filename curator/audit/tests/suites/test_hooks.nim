@@ -152,36 +152,26 @@ the coordinator trial. It links [the hooks (#1540)](https://github.com/o/r/pull/
 
 ## Sign-off
 
-**⚠️ 1 decide · ⛔ 1 merge · 🆕 3 new**
+**🆕 [curator](https://claude.ai/code/session_01A) finished the hooks.** They hold the rules of the
+trial. It chose a log over a refusal, and you can still overturn that.
 
-### Decision groups
+**Waits on you**
 
-**🆕 Group 1. Hooks of the coordinator.** The hooks hold the rules of the trial. Decide #1525D21
-first.
-
-| State | Delegate | # | Decision |
+| # | Delegate | You do | Since (UTC) |
 | --- | --- | --- | --- |
-""" & "| 🆕 ⚠️ | [curator](" & THREAD & ") | [#1525D21](" & ISSUE_TRIAL & "#issuecomment-1) | " &
-    "**⚠️ #1525D21. Refuse a block quote?** It has a workaround: the hook logs it, and its " &
-    "ruling goes on [the trial (#1525)](" & ISSUE_TRIAL & "). |" & """
+""" & "| 1 | [curator](" & THREAD & ") | Merge [the hooks (#1540)]" &
+    "(https://github.com/o/r/pull/1540) | 18:20 |\n| 2 | [curator](" & THREAD &
+    ") | Decide [#1525D21](" & ISSUE_TRIAL & "#issuecomment-1) | 12-18 11:06 |\n" &
+    "| Put off | [curator/assayer](" & THREAD & ") | Name the package | 12-17 09:00 |\n" & """
 
-### Delegate states
+**Needs nothing from you:** [curator/assayer](https://claude.ai/code/session_01B) waits for run 41.
 
-| State | Delegate | Waits on | Since (UTC) |
-| --- | --- | --- | --- |
-| 🆕 ⛔ | [curator](https://claude.ai/code/session_01A) | Your merge of #1540. | 18:20 |
-| ⏸️ | [curator/assayer](https://claude.ai/code/session_01B) | Nothing: run 412. | 12-18 11:06 |
+**Recorded:** [the ruling on the hooks](https://github.com/o/r/issues/9#issuecomment-2).
 
-### Coordinator acts and notes
+**Reply like:** `merged, 2a`
 
-| State | Item | Detail |
-| --- | --- | --- |
-| ✅ | Brief of the hooks half | [comment](https://github.com/o/r/issues/1525#issuecomment-2) |
-| ⏸️ | Next read of the threads | 18:50 |
-
-**Coordinator's view:** Merge #1540 first.
-
-**Next step:** Architect: choose a group to decide on.
+**Working:** [curator/assayer](https://claude.ai/code/session_01B) needs about 5 min more, and I
+read it at 18:50 UTC.
 """
     ## Hold coordinator sign-off in form of `COORDINATOR.md`, section `Your sign-off`, after update.
   COMMAND_RULE = "<command-name>/rule</command-name>\n            " &
@@ -1324,39 +1314,58 @@ suite "Hooks":
     check "COORDINATOR.md" notin namesRefresh("HEAD", is_detached_main = true)
 
 
-  test "coordinator sign-off holds parts, head line, tables and cells in form (#1525)":
-    # Section `Hooks` of final text of #1525 lists each form that stop logs (`#1525D17 a`).
-    #   Domain: each part, each part of head line, each table, and each kind of cell.
-    check checkSignoffCoordinator(SIGNOFF_COORDINATOR).len == 0
+  test "coordinator sign-off holds its log, then each part in order, and table in form (#1525)":
+    # Row 37 of corrections of #1525 gives layout, and `#1525D17 a` has stop log each finding.
+    #   Domain: each part dropped, moved or empty, each kind of cell, and each part of old form.
+    check checkSignoffCoordinator(SIGNOFF_COORDINATOR).messages == newSeq[string]()
     check checkSignoffCoordinator("Read.\n").len == 0  # no sign-off, nothing asked
-    let found = checkSignoffCoordinator(SIGNOFF_COORDINATOR.replace("### Delegate states", ""))
-    check found.mapIt(it.rule).allIt(it == "koch.coordinator-sign-off")
-    check found.messages.anyIt("lacks part `### Delegate states`" in it)
-    for (before, after, said) in [
-      ("### Decision groups", "### Groups", "titles its parts"),
-      ("**Coordinator's view:** Merge #1540 first.\n\n**Next step:**",
-        "**Next step:**", "lacks part `**Coordinator's view:**`"),
-      ("⚠️ 1 decide · ⛔ 1 merge", "⛔ 1 merge · ⚠️ 1 decide", "stands out of order"),
-      ("⚠️ 1 decide", "⚠️ 2 decide", "counts `1`"),
-      ("· 🆕 3 new", "· ❌ 0 failed · 🆕 3 new", "no part of count 0"),
-      ("⚠️ 1 decide · ", "", "shows `⚠ 1 decide`"),
-      ("🆕 3 new**", "🆕 2 new**", "counts `3`"),
-      ("1 decide", "one decide", "reads as"),
-      ("| State | Item | Detail |", "| State | Act | Detail |", "has columns"),
-      ("| ⏸️ | Next read", "| set aside | Next read", "marker alone"),
-      ("| 🆕 ⛔ | [curator]", "| 🆕 ℹ️ | [curator]", "holds marker that markers places there"),
-      ("| ✅ | Brief", "| 🆕 ✅ | Brief", "takes no mark 🆕"),
-      ("[curator/assayer](https://claude.ai/code/session_01B)", "curator/assayer",
-        "links live thread"),
-      ("[#1525D21](" & ISSUE_TRIAL & "#issuecomment-1)", "#1525D21", "links card"),
+    const
+      at = SIGNOFF_COORDINATOR.find("## Sign-off")
+      (before, block_kept) = (SIGNOFF_COORDINATOR[0 ..< at], SIGNOFF_COORDINATOR[at .. ^1])
+    func parts(text: string): seq[string] =
+      ## Split block at each blank line: heading, log, label, table, then each other part.
+      text.strip.split("\n\n")
+    let whole = block_kept.parts
+    check whole.len == 8
+
+    # Leave out each part that may be absent, table together with its label.
+    for dropped in [@[1], @[2, 3, 6], @[4], @[5], @[7]]:
+      var kept: seq[string]
+      for k, part in whole:
+        if k notin dropped: kept.add part
+      check checkSignoffCoordinator(before & kept.join("\n\n")).messages == newSeq[string]()
+    check checkSignoffCoordinator(block_kept.replace("## Sign-off\n",
+      "## Sign-off\n\n❌ `main` is red since run 12.\n")).messages == newSeq[string]()
+    check checkSignoffCoordinator(block_kept.replace("**Needs nothing",
+      "**Coordinator's view:** Decide 2 first.\n\n**Needs nothing")).messages == newSeq[string]()
+
+    for (old, new, said) in [
+      ("**Recorded:**", "**Reply like:** `1`\n\n**Recorded:**", "stands out of order"),
+      ("**Recorded:** [the ruling on the hooks](https://github.com/o/r/issues/9#issuecomment-2).",
+        "**Recorded:** None.", "does not show"),
+      ("**Reply like:** `merged, 2a`\n\n", "", "gives line `**Reply like:**`"),
+      ("## Sign-off\n", "## Sign-off\n\n**⚠️ 1 decide · ⛔ 1 merge**\n", "nothing else"),
+      ("**Waits on you**", "### Decision groups\n\n**Waits on you**", "nothing else"),
+      ("**Recorded:**", "**Next step:** Architect.\n\n**Recorded:**", "nothing else"),
+      ("**Recorded:**", "| a | b |\n| --- | --- |\n\n**Recorded:**", "nothing else"),
+      ("**Reply like:**", "**🆕 [curator](" & THREAD & ") wrote.** One. Two.\n\n**Reply like:**",
+        "nothing else"),  # log stands first
+      ("| You do |", "| Act |", "has columns"),
+      ("| 1 |", "| one |", "cell `#` holds"),
+      ("| 1 |", "| 0 |", "cell `#` holds"),
+      ("| 1 |", "| 3 |", "stand by number"),
+      ("| 1 |", "| 2 |", "stand by number"),
+      ("| 1 |", "| Put off |", "stand by number"),
+      ("| 1 | [curator](" & THREAD & ")", "| 1 | curator", "links live thread"),
       ("| 18:20 |", "| 18:20 UTC |", "holds time"),
-      ("Refuse a block quote?** It", "Refuse a block quote?** (75%) It", "no chance"),
-      ("hook logs it, and", "hook logs it. I recommend a, and", "no chance"),
+      ("finished the hooks.** They hold the rules of the\ntrial.", "finished the hooks.**",
+        "two or three sentences"),
+      ("**🆕 [curator](" & THREAD & ") finished", "**🆕 curator finished", "links live thread"),
     ]:
-      let messages = checkSignoffCoordinator(SIGNOFF_COORDINATOR.replace(before, after)).messages
-      check messages.anyIt(said.toLowerAscii in it.toLowerAscii)
-    check checkSignoffCoordinator(SIGNOFF_COORDINATOR.replace("**⚠️ 1 decide · ⛔ 1 merge · " &
-      "🆕 3 new**", "None.")).len == 3  # each part that rows count
+      checkpoint said
+      let text = block_kept.replace(old, new)
+      check text != block_kept
+      check checkSignoffCoordinator(text).messages.anyIt(said.toLowerAscii in it.toLowerAscii)
 
     # Case as found through built hook: citation stood after `got`, so line form read it as actual.
     let line = checkSignoffCoordinator(SIGNOFF_COORDINATOR.replace("| 18:20 |", "| at 18:20 |"))[0]
@@ -1374,7 +1383,6 @@ suite "Hooks":
       .mapIt(it.rule) == @["koch.live-update"]
     check checkUpdatesLive([update.replace(" Two.", "")]).messages[0].endsWith("got `1`")
     check checkUpdatesLive([update & " Three. Four."]).messages[0].endsWith("got `4`")
-    check checkUpdatesLive(["**🆕 Group 1. Hooks.** One sentence."]).len == 0  # group, no update
 
     # Read order of texts and calls of turn, so picture follows its update.
     let
@@ -1390,17 +1398,9 @@ suite "Hooks":
     check checkPicturesUpdate(after).mapIt(it.rule) == @["koch.live-update"]
 
 
-  test "group opens with words of its first sign-off, and card relays as tool result gave it":
-    # Rows 4, 8, 9, 10 and 16 of corrections of #1525: coordinator relays words of delegate whole.
-    #   Domain: group kept, moved and reworded; card and block as given, reworded, and escaped
-    #       as JSON of tool that reads transcript.
-    const reworded = SIGNOFF_COORDINATOR.replace("The hooks hold the rules", "Hooks hold rules")
-    check checkGroupsOpening(SIGNOFF_COORDINATOR, [SIGNOFF_COORDINATOR]).len == 0
-    check checkGroupsOpening(SIGNOFF_COORDINATOR.replace("🆕 Group 1.", "Group 2."),
-      [SIGNOFF_COORDINATOR]).len == 0  # mark and number may change
-    check checkGroupsOpening(reworded, [SIGNOFF_COORDINATOR]).mapIt(it.rule) ==
-      @["koch.relayed-card"]
-    check checkGroupsOpening(reworded, ["Read.\n"]).len == 0  # no sign-off gave group yet
+  test "card and block relay as tool result gave them, escaped as JSON or not":
+    # Rows 4, 9, 10 and 16 of corrections of #1525: coordinator relays words of delegate whole.
+    #   Domain: card and block as given, reworded, and escaped as JSON of tool that reads it.
     let
       card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
       group = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
@@ -1414,58 +1414,68 @@ suite "Hooks":
     check checkCardsRelayed(SIGNOFF_COORDINATOR, []).len == 0  # cell of table is no card
 
 
-  test "group in full holds bold line, context line and whole form of each card and block (#1525)":
-    # Rows 23 and 25 of corrections of #1525. Cases as found on 2026-12-20: context line that named
-    #     no delegate first, and card with no name, chance, pick or cost of delay.
-    # Domain: group whole, then each part of it missing, wrong or out of order, part by part.
+  test "message of what waits holds its place, its acts, and number over each card (#1525)":
+    # Row 34 of corrections of #1525. Cases as found on 2026-12-20: card with no name, chance, pick
+    #     or cost of delay.
+    # Domain: message whole, then each part of it missing, wrong or out of place, part by part.
     let
       card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
       block_pull = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
-      opening = "**Group 1. The gap list.** The gap list waits on one name. Decide #310D1 first."
-      context = "From [contributor/ronri/pga_benchmark](" & THREAD & "), in its sign-off at " &
-        "22:23 UTC."
-      group = [opening, context, card, context, block_pull].join("\n\n") & "\n"
-    check checkGroupsWhole(group).messages == newSeq[string]()
+      table = "| # | Act | Delegate | What follows |\n| --- | --- | --- | --- |\n" &
+        "| 4 | Merge the gap list | [ronri](" & THREAD & ") | The page ships. |\n" &
+        "| 5 | Decide #310D1 | [ronri](" & THREAD & ") | The name stands. |\n" &
+        "| 6 | Publish the release | [ronri](" & THREAD & ") | The fetch works. |"
+      whole = ["## 2 of 4 · Lojban", "**Why together:** Both wait on one name.", table, "### 4",
+        block_pull, "### 5", card, "**Reply like:** `merged, 5a`", "**Next:** curator, 2 acts."]
+        .join("\n\n") & "\n"
+    check checkGroupsWhole(whole).messages == newSeq[string]()
     for kept in [
-      group.replace("at 22:23 UTC.", "at 12-20 22:23 UTC. My view differs: rename it."),
-      group.replace(context & "\n\n" & card, context & "\n\n" & context & "\n\n" & card),
-        # one card with two sources takes two lines
-      group & SIGNOFF_COORDINATOR,  # sign-off takes check of its own
+      whole.replace("**Why together:** Both wait on one name.\n\n", ""),  # one delegate alone
+      whole.replace("\n\n**Next:** curator, 2 acts.", ""),  # last message
+      whole.replace("### 5\n\n", "### 5\n\nMy view differs: rename it.\n\n"),
+      whole & SIGNOFF_COORDINATOR,  # sign-off takes check of its own
       SIGNOFF_COORDINATOR,
-      "Card #310D1 waits.\n",  # message that gives no group
+      "Card #310D1 waits.\n",  # message that gives nothing whole
     ]:
       check checkGroupsWhole(kept).messages == newSeq[string]()
     for (broken, part) in [
-      (group.replace(opening & "\n\n", ""), "opens with its bold line"),
-      (group.replace(context & "\n\n" & card, card), "context line"),
-      (group.replace(context & "\n\n" & block_pull, block_pull), "context line"),
-      (group.replace("From [", "This is a card of ["), "context line"),
-      (group.replace(THREAD, ISSUE_TRIAL), "context line"),
-      (group.replace("22:23 UTC", "22:23"), "context line"),
-      (group.replace("**⚠️ #310D1. ", "**⚠️ D1. "), "names its home first"),
-      (group.replace("**Delay costs:**", "**Later:**"), "cost"),
-      (group.replace("draft, run", "open, run"), "state on bold line"),
-      (group.replace(LINE_WORK & "\n", ""), "one sentence"),
-      # Card with no name of its own, or in no bold, reads as no card, so context line tells.
-      (group.replace("**⚠️ #310D1. ", "**⚠️ "), "stands over no card"),
-      (group.replace("**⚠️ #310D1. ", "**"), "stands over no card"),
-      (group.replace("**⚠️ #310D1. ", "### ⚠️ #310D1. "), "stands over no card"),
-      (group.replace(card & "\n\n", "The card waits.\n\n"), "stands over no card"),
-      (group & "\n" & context & "\n", "stands over no card"),  # last of message
-      (group.replace("| Item | Evidence, or who acts |\n| --- | --- |\n", ""), "table"),
+      (whole.replace("## 2 of 4 · Lojban\n\n", ""), "place in queue"),
+      (whole.replace("## 2 of 4 · Lojban", "**Group 1. Lojban.**"), "place in queue"),
+      (whole.replace("**Reply like:** `merged, 5a`\n\n", ""), "gives line `**Reply like:**`"),
+      (whole.replace(table & "\n\n", ""), "numbers its acts in table"),
+      (whole.replace("| Act |", "| Item |"), "numbers its acts in table"),
+      (whole.replace("### 4\n\n", ""), "stands under heading"),
+      (whole.replace("### 5\n\n", ""), "stands under heading"),
+      (whole.replace("### 5\n\n", "### 5\n\nOne.\n\nTwo.\n\n"), "stands under heading"),
+      (whole.replace("### 5\n\n" & card & "\n\n", ""), "got none for `5`"),
+      (whole.replace("### 5", "### 7"), "got none for `7`"),
+      (whole.replace("### 5", "### 7"), "got none for `5`"),
+      (whole.replace("**⚠️ #310D1. ", "**⚠️ D1. "), "names its home first"),
+      (whole.replace("**Delay costs:**", "**Later:**"), "cost"),
+      (whole.replace("draft, run", "open, run"), "state on bold line"),
+      (whole.replace(LINE_WORK & "\n", ""), "one sentence"),
+      # Card with no name of its own, or in no bold, reads as no card, so its act tells.
+      (whole.replace("**⚠️ #310D1. ", "**⚠️ "), "got none for `5`"),
+      (whole.replace("**⚠️ #310D1. ", "### ⚠️ #310D1. "), "got none for `5`"),
+      (whole.replace("| Item | Evidence, or who acts |\n| --- | --- |\n", ""), "table"),
     ]:
       checkpoint part
-      check broken != group
+      check broken != whole
       check checkGroupsWhole(broken).messages.anyIt(part in it)
 
 
-  test "bold line of pull request in sign-off takes sentence that says what it does (#1525)":
-    # Row 25 of corrections of #1525.
-    # Case as found: sign-off of root curator at 23:54 UTC on 2026-12-21 gave three such lines none.
-    let bare = SIGNOFF.replace(LINE_WORK & "\n", "")
-    check bare != SIGNOFF
-    check checkSignoff(SIGNOFF, BRANCH).len == 0
-    check checkSignoff(bare, BRANCH).messages.countIt("one sentence" in it) == 1
+  test "options of coordinator stand under name of decision (row 40 of #1525)":
+    # Case as found on 2026-12-23: coordinator asked about security fixes in form of its own, with
+    #     lettered options and no name, class, home or chance.
+    let card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
+    check checkOptionsNamed(card).len == 0
+    check checkOptionsNamed("- One item.\n- a.b is a field.\n- A. Capital.\n").len == 0
+    check checkOptionsNamed("```\n- a. Keep.\n```\n").len == 0  # quoted in fence
+    for asked in ["Skip the wait?\n\n- a. Yes.\n- b. No.\n", "- **a. Yes** (80%): now.\n",
+      card & "\n\n### 6\n\nSkip it?\n\n- a. Yes.\n"]:
+      let found = checkOptionsNamed(asked)
+      check found.len == 1
+      check found[0].rule == "koch.decision"
 
 
   test "name of delegate in own words of coordinator links its thread at each mention (row 26)":
@@ -1562,7 +1572,7 @@ suite "Hooks":
       turn = (asked & read & lineSaid(wrong)).parseTurn(is_coordinator = true)
     check verdictStop(turn, COORDINATOR, path, "t1", [], [], [], false) == ""
     check "koch.coordinator-sign-off" in readFile(path)
-    let group = (asked & lineSaid("From [curator](" & THREAD & "), at noon.\n\n" &
+    let group = (asked & lineSaid("## 1 of 2 · curator\n\n" &
       SIGNOFF.split("**Decisions:**\n\n")[1] & "\nI ask pga_benchmark.\n"))
       .parseTurn(is_coordinator = true)
     for (branch, count) in [(COORDINATOR, 1), (BRANCH, 0)]:  # no other role gives group in full
