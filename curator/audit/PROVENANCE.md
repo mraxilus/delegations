@@ -3595,9 +3595,10 @@ that holds it. The events, each one a verb argument:
   That tree breaks a rule of each check that reads other files.
 - `bash` refuses a commit or a push on `main` or outside the grammar, and a rewrite of pushed
   history. It holds a post made through `gh api` as `body` holds the post of a tool.
-- `bash` also refuses each command that installs a skill, as `npx skills add` (row 38 of #1525). It
-  knows three installers by name, through each runner of packages. Cost: an installer of another name
-  passes, and so does a skill that `git clone` or `curl` brings (section Outside code).
+- `bash` also refuses each command that installs a skill, as `npx skills add` (row 38 of #1525).
+  It knows three installers by name, through each runner of packages. Cost: an installer of
+  another name passes, and so does a skill that `git clone` or `curl` brings (section Outside
+  code).
 - `body` refuses a post that lacks the role line, or breaks the three English counts. It also
   refuses an issue titled as a commit, or one with no role label or with the label `coordinator`. It
   refuses a pull request body out of the form of the template, on each create and each update (Body
@@ -5098,11 +5099,12 @@ That floor is the price of a matrix computed in tested Nim rather than in shell.
 
 ## Outside code
 
-**An action of a third party names an exact commit, as the Architect ruled (row 39 of #1525).** A tag
-can move to other code, and the runner then runs that code with no change here. `checkActions` reads
-each `uses:` of the workflows and of the actions of this tree. It passes a whole commit, an action of
-this tree, and an action of `actions`, which is GitHub itself. `jiro4989/setup-nim-action` is the
-only third party, and it stands at the commit of its release 2.5.2.
+**An action of a third party names an exact commit, as the Architect ruled (row 39 of #1525).** A
+tag can move to other code, and the runner then runs that code with no change here. `checkActions`
+reads each `uses:` of the workflows and of the actions of this tree. It passes a whole commit, an
+action of this tree, and an action of `actions`, which is GitHub itself.
+`jiro4989/setup-nim-action` is the only third party, and it stands at the commit of its release
+2.5.2.
 
 - Verified by a reading of that action at that commit on 2026-12-23. With the inputs that we
   give, it fetches the compiler from `nim-lang.org` and sends nothing.
@@ -5113,11 +5115,11 @@ only third party, and it stands at the commit of its release 2.5.2.
   commit there would then hold.
 - Verified by `suites/test_workflows.nim`, for each form of a target.
 
-**Each skill is written here, and none is installed from outside (row 38 of #1525).** A skill is text
-that a delegate obeys, with scripts that it can run. In December 2026, attackers filled a public
-directory with false skills that install a password stealer. Their names copy those of popular
-skills, so a name proves nothing. The `bash` hook refuses three installers by name, through each
-runner of packages. The layout refuses the files that one leaves at the root, as
+**Each skill is written here, and none is installed from outside (row 38 of #1525).** A skill is
+text that a delegate obeys, with scripts that it can run. In December 2026, attackers filled a
+public directory with false skills that install a password stealer. Their names copy those of
+popular skills, so a name proves nothing. The `bash` hook refuses three installers by name,
+through each runner of packages. The layout refuses the files that one leaves at the root, as
 `skills-lock.json` and `.agents/`.
 
 - Cost: an installer of another name passes, and so does a skill that `git clone` or `curl` brings.
