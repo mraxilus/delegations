@@ -135,24 +135,49 @@ if plan != "none":
     let pages = Target(directory: directory)
 
     root.writeInto(directory & "/plan.txt", "none")
-    let missing = runDriven(root, [pages])
+    let missing = runDriven(root, [pages], [directory])
     check missing.len == 1  # verb wrote no file
     check missing[0].path == directory / DIRECTORY_FONT_FACES / FILE_WRITTEN
     check fileExists(root / directory / DIRECTORY_FONT_FACES / FILE_CONTROL)
     root.writeInto(directory & "/plan.txt", "all")
-    check runDriven(root, [pages]).len == 0  # each string collected whole
+    check runDriven(root, [pages], [directory]).len == 0  # each string collected whole
     check fileExists(root / directory / DIRECTORY_FONT_FACES / FILE_FOUND)
     root.writeInto(directory & "/plan.txt", "skip")
-    let skipped = runDriven(root, [pages])
+    let skipped = runDriven(root, [pages], [directory])
     check skipped.len == 1
     check "`U+4E09` in `::before` uncollected" in skipped[0].brief
     root.writeInto(directory & "/plan.txt", "drop")
-    let dropped = runDriven(root, [pages])
+    let dropped = runDriven(root, [pages], [directory])
     check dropped.len == 1  # digit beside numeral, which `found.json` never holds (#822)
     check "`U+0033` in `::before` unwritten" in dropped[0].brief
     root.writeInto(directory & "/plan.txt", "fail")
-    let failed = runDriven(root, [pages])
+    let failed = runDriven(root, [pages], [directory])
     check failed.len == 1  # verb's own exit, and no verdict over file it left before
+    check failed[0].path == directory & "/" & FILE_DRIVER
+
+
+  test "drive of project with no page runs verb alone, and judges no font face":
+    # Verb of `tsicrepu` hears recordings, so no `written.json` can stand (#1588).
+    let root = createTempDir("delegations_", "_drive_bare")
+    defer: removeDir(root)
+    let
+      directory = "contributor/ronri/bare"
+      bare = Target(directory: directory)
+      other = "contributor/ronri/pages"  # project with pages beside it
+    root.writeInto(directory & "/" & FILE_DRIVER, """
+import std/[os, strutils]
+if paramStr(1) != "drive": quit(2)
+writeFile("ran.txt", "")
+quit(readFile("exit.txt").strip.parseInt)
+""")
+    root.writeInto(directory & "/exit.txt", "0")
+    check runDriven(root, [bare], [other]).len == 0  # no page, so no file is asked for
+    check fileExists(root / directory / "ran.txt")  # verb itself ran
+    check not dirExists(root / directory / DIRECTORY_FONT_FACES)  # nothing reads control page
+    check runDriven(root, [bare], [directory]).mapIt(it.rule) == @["koch.written-font-faces"]
+    root.writeInto(directory & "/exit.txt", "3")
+    let failed = runDriven(root, [bare], [other])
+    check failed.len == 1  # verb's own exit still counts
     check failed[0].path == directory & "/" & FILE_DRIVER
 
 

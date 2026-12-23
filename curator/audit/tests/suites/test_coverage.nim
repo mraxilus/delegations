@@ -116,6 +116,23 @@ suite "Coverage":
     check found.mapIt(it.path) == @[DIRECTORY_ALPHA & "/proposals/marks.md"]
 
 
+  test "project builds pages where page source is HTML or opens HTML document":
+    check not treeGood().isBuildingPages(DIRECTORY_ALPHA)  # no source of page
+    check treeGood().with(entry(PAGE, "<p>text</p>\n")).isBuildingPages(DIRECTORY_ALPHA)
+    const generator = DIRECTORY_ALPHA & "/tools/page.nim"
+    for opening in ["<!doctype html>", "<!DOCTYPE HTML>", "<html lang=en>", "<HTML>"]:
+      let tree = treeGood().with(entry(generator, "const HEAD = \"" & opening & "\"\n"))
+      check tree.isBuildingPages(DIRECTORY_ALPHA)  # page generated, in either case
+      check not tree.isBuildingPages(DIRECTORY_AUDIT)  # page of other project
+    for path in ["/tests/page.html", "/PROVENANCE.md"]:
+      let tree = treeGood().without(DIRECTORY_ALPHA & path).with(
+        entry(DIRECTORY_ALPHA & path, "Page opens with <!doctype html>.\n"),
+      )
+      check not tree.isBuildingPages(DIRECTORY_ALPHA)  # fixture and record are no page source
+    let drawing = treeGood().with(entry(generator, "const HEAD = \"<!DOCTYPE svg>\"\n"))
+    check not drawing.isBuildingPages(DIRECTORY_ALPHA)  # other document than HTML
+
+
   test "font faces are store files page sources name, outside tests and records":
     let tree = treeGood().with(
       entry(PAGE, "<style>" & FONT_FACE & "</style>\n"),

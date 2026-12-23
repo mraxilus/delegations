@@ -215,6 +215,14 @@ suite "Plan":
     check driven.carryingOnly(driven.jobsAll, VERB_DRIVEN) == driven.drivenOnly(driven.jobsAll)
 
 
+  test "driven project counts as building pages by its own page sources alone":
+    let
+      tree = treeGood().with(entry(DIRECTORY_ALPHA & "/pages/index.html", "<p>text</p>\n"))
+      targets = [Target(directory: DIRECTORY_ALPHA), Target(directory: DIRECTORY_AUDIT)]
+    check tree.directoriesPages(targets) == @[DIRECTORY_ALPHA]
+    check treeGood().directoriesPages(targets).len == 0
+
+
   test "checker change selects the driver's project alone, never every project":
     check projectsTest(DIRECTORIES, ["koch.nim"]) == @[DIRECTORY_AUDIT]  # driver's suites read it
     check projectsTest(DIRECTORIES, ["koch.nim.cfg"]) == @[DIRECTORY_AUDIT]  # driver flags
