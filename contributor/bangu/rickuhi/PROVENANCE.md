@@ -143,8 +143,8 @@ holds no rule of grammar that could disagree with the parser.
 
 - Rejected: a search on the classes of words alone. `zo`, `ba'e`, `bu`, `zei` and an indicator
   change how the word beside them reads, and a class does not show that. So it listed repairs that
-  leave the text unread, and it had none for `mi cusku zo klma`. It took a median of 23 ms, a third
-  of the time of this one on the same machine.
+  leave the text unread, and it had none for `mi cusku zo klma`. It took a third of the time of this
+  one, in one run on the same machine.
 - Evidence for one word: each sentence of the corpora where the grammar alone fails has such a
   repair. Verified by `suites/test_repairs.nim`, over the examples of CLL and the samples of Tatoeba
   and Wikipedia.
@@ -162,7 +162,8 @@ read as several short ones, as `line` for `lidne` reads as `li ne`. It can also 
 `suites/test_repairs.nim`.
 
 **No repair adds `si`, `sa`, `su` or `fa'o`.** Each one takes words out of the text, and so hides an
-error instead of repairing it.
+error instead of repairing it. Cost: a quotation of `zoi` that opens with one of them has no repair
+that closes it with the same word.
 
 **A repair of a quotation of `zoi` names the word itself.** `zoi` and `la'o` take the word after
 them as the mark that ends the quotation (19.10). So a class says too little there, and the field
@@ -174,6 +175,8 @@ quotation can close, and each later word at the place where it can open. Verifie
   close the quotation by chance, and the list would promise that for each word of the class.
 - Some classes hold one word alone, as `CU` holds `cu`. Where that word ends a quotation, the repair
   names it.
+- A digit can end a quotation too, as `5` does. It stands for a word of `PA`, so the repair gives
+  that class and the digit.
 - Cost: the list for a sentence with a quotation is longer, and the search takes longer there.
   Figures gives the time over the corpora.
 
@@ -204,7 +207,8 @@ each class, since nothing in the text supports it. Cost: `mend` does not check t
 word, so the caller reads the result again.
 
 **A sign is one place.** The parser reads `$5` as several words, and most of them hold no byte of
-the text. So a repair takes the sign out whole, or adds a word before it.
+the text. So a repair takes the sign out whole, or adds a word before it. A space ends the sign, and
+so does a period outside a number. So the sign in `$5.i` stays apart from the sentence after it.
 
 ## The pick of a model
 
@@ -220,7 +224,10 @@ see a subject that only an earlier sentence names. No run compared more sentence
 **The answer is the number of a repair and the new word, as JSON of a fixed schema.** `pick` takes
 it only where the word has a class of that repair, and the parser then reads that sentence in its
 place. So a text that gives orders to the model gets at most one repair of the list. Verified by
-`suites/test_picks.nim`. Two forms were rejected, on trials by hand on 2026-12-22:
+`suites/test_picks.nim`. Cost: where a word that no stage reads stands before `su`, `pick` refuses
+each answer. The parser reads such a text whole, but still marks that word.
+
+Two forms of the answer were rejected, on trials by hand on 2026-12-22:
 
 - The whole repaired sentence. The model gave back one half of a sentence that the parser reads as
   one, and it changed the spaces inside a quotation. So the check refused answers that were right.
@@ -407,7 +414,6 @@ word lost, a word added, a word replaced, and a word misspelled.
   model would read each sentence. No run measured what that costs, or how often it finds a slip that
   is none.
 - Can a local model replace the one of the service (#918D2)? The table above is the bar for it.
-
 - Does `ri` keep `ce'u`, `ma`, `zo'e` and `zu'i`? What a ri counts gives the evidence on each side.
 - Does a `ri` after a quotation of `lo'u` repeat the quotation, as 7.6 has it, or the sumti before
   it, as 19.9 has it? The Architect can overturn the choice of 7.6.
