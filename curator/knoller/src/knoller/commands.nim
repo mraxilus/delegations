@@ -39,7 +39,7 @@ type Command = object  ## Define one dotted call statement to write in command f
   got: string  ## Quote statement through head of its argument, as written.
 
 
-const  #  List words that open command, or carry it to next line.
+const  #  List keywords whose head opens body, and those that carry expression to next line.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
     ## List keywords whose head line, ending on `=`, opens body of statements.
   KEYWORDS_CONTINUING = [

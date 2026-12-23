@@ -20,7 +20,7 @@ import ../../src/knower/[claims_log, claims_prior, claims_scores]
 import ./fixtures_claims
 
 
-const  #  Count samples and cases of each law of prior.
+const  #  Count samples and cases of each law, and list values that random rows draw from.
   SAMPLES_LOG = 40  ## Count random logs that law of rows prior holds reads.
   SAMPLES_FIGURES = 10
     ## Count random logs that each law of figures reads.

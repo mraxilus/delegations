@@ -35,7 +35,7 @@
 import std/[algorithm, bitops, math, sequtils]
 
 
-const  #  Count bits of sum and of float that it reads.
+const  #  Lay out bits of sum and of float that it reads.
   LIMBS_SUM = 68
     ## Count limbs of integer of sum.
     ##   Lead bit of largest float stands at `BIT_TOP`, in limb 65.

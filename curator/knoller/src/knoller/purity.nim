@@ -116,7 +116,7 @@ type  #  Define routine that can be pure, and what compiler says of it.
       ## Tell whether shape admits it: body, no foreign pragma, no routine taken, own code.
 
 
-const  #  List names that make routine impure, and hold template that asks compiler.
+const  #  List names that make routine impure or keep it pure, and hold template that asks compiler.
   EFFECTS = [
     "echo", "debugEcho", "stdout", "stderr", "stdin", "write", "writeLine", "writeFile",
     "readLine", "readLines", "readAll", "readFile", "readChar", "open", "close", "flushFile",

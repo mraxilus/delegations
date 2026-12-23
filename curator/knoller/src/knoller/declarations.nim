@@ -388,7 +388,7 @@ type  #  Define doc to write and doc to move, and declaration that takes it.
     got: string  ## Quote parameter as written.
 
 
-const  #  List keywords that declare, and spell docs that wait for text.
+const  #  List keywords that declare or continue, spell docs that wait, and bound forward.
   KEYWORDS_SECTION = ["const", "let", "type", "var"]
     ## List keywords opening section whose lines declare.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]

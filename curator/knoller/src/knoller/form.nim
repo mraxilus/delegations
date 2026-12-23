@@ -75,7 +75,7 @@ import std/[algorithm, options, sequtils, strutils, unicode]
 import ./[reports, tokens, views]
 
 
-const  #  Bound width and gaps of line, and give help of each finding.
+const  #  Bound width and gaps of line, list marks that width counts apart, and give each help.
   LINE_MAX* = 100  ## Bound widest line allowed, in visible characters (`width`, Article X.1).
   TOKEN_MAX* = 400
     ## Bound longest unbreakable token exemption covers, in visible characters.

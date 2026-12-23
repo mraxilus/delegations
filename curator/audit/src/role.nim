@@ -66,7 +66,7 @@ type  #  Define block that harness writes above role line.
     shapes {.requiresInit.}: seq[Shape]  ## List shape of each line of block, in order.
 
 
-const  #  Spell role line, and list what may stand above it and below it.
+const  #  Spell role line and what may stand above it, and bound body below it.
   KEY_ROLE* = "**Role:**"  ## Open role line, bold as every prompt and template writes it.
   COMMENT_OPEN = "<!--"  ## Open HTML comment, which unfilled template carries after key.
   COMMENT_CLOSE = "-->"  ## Close HTML comment.

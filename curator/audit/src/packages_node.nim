@@ -99,7 +99,7 @@ from ./kinds import Kind
 from ./releases import isBelow
 
 
-const  #  List packages that script may take, and marks that scanner of imports reads.
+const  #  List packages script may take, marks scanner reads, and what ask of npm takes.
   PACKAGES_ALLOWED* = [
     ("@playwright/test", "drives browser through real events for `drive`"),
     ("typescript", "type-checks scripts for `types`"),

@@ -7,7 +7,7 @@ import ../../src/[domains, findings, imports, layout, projects, toolchain]
 import ./fixtures
 
 
-const  #  TODO: Document.
+const  #  Name projects of fixtures, and hold help that each finding gives.
   TAGGER = CONTRIBUTOR & "/bangu/lojban_tagger"
     ## Name folder of tagger as found at `0d6eaaeb`, which imported parser by path until #934.
   PARSER = CONTRIBUTOR & "/bangu/lojban_parser"  ## Name folder of parser as found there.
