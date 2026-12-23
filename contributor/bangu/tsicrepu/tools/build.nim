@@ -197,16 +197,23 @@ proc live(file: Option[string]): int =
   execCmd(commandLive(file.commandAudio, (@[PATH_LIVE] & recogniser).quoteShellCommand))
 
 
+proc findArchive*(): Option[string] =
+  ## Give path of archive of recordings; none where nobody serves it.
+  let archives = findFiles([ARCHIVE_RECORDINGS])
+  if archives.len == 0: return
+  some(archives[0])
+
+
 proc measure(): int =
   ## Measure how well model hears each recording of archive, and give exit code of what failed.
   ##   Recordings are unpacked and turned into WAV on each run, so none is older than its archive.
   let recogniser = findRecogniser()
   if recogniser.len == 0: return 1
-  let archives = findFiles([ARCHIVE_RECORDINGS])
-  if archives.len == 0: return 1
+  let archive = findArchive()
+  if archive.isNone: return 1
   removeDir(DIRECTORY_MEASURED)
   createDir(DIRECTORY_MEASURED)
-  let command = ["tar", "-xf", archives[0], "-C", DIRECTORY_MEASURED]
+  let command = ["tar", "-xf", archive.get, "-C", DIRECTORY_MEASURED]
   if execCmd(command.quoteShellCommand) != 0: return 1
   let directory = DIRECTORY_MEASURED / NAME_RECORDINGS
   for recording in RECORDINGS:
