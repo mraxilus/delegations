@@ -81,7 +81,8 @@ got 12.8% of 717 sounds wrong in 8 bits, against 9.9% for the small one.
 **ONNX Runtime 1.32.0 runs it, and loads when the recogniser opens.** So the library and its suites
 build and run with neither file. It comes from the release of Microsoft on GitHub, under the MIT
 licence. The code calls it through the places of its table of functions, read from its header. The
-cost is that no compiler checks those calls. The verb `measure` makes them, on 17 recordings.
+cost is that no compiler checks those calls. The verb `measure` makes them on 17 recordings, by hand
+until #1588, and a suite shows that gap as a skipped test.
 
 **The three files come from the store of the repository**, which holds each one to its SHA-256. The
 variable `TSICREPU_ASSETS` can name a folder that serves them instead, on a machine with no network.
@@ -388,17 +389,27 @@ share stays unseen. The examples of CLL in `suites/test_leaves.nim` hold against
 
 **`tests/measured/hear_recordings.nim` hears real speech through the real model.** The verb
 `measure` fetches the archive of recordings, turns each one into WAV, and runs it. It hears each
-recording whole and live, and counts what became of each sound that was said. `suites/scorer.nim`
-counts, and `suites/test_scorer.nim` holds the count.
+recording whole and live, and counts what became of each sound that was said. It refuses an archive
+of other bytes, since the counts speak of these alone.
+
+**`suites/scorer.nim` counts the sounds, and a slow reference holds it.** The reference tries every
+way to lay two texts beside each other. `suites/test_scorer.nim` compares the two over every text of
+at most 4 letters, from two letters and the mark. It caught each of 10 changes made on purpose to
+the costs and to the order of equal ways, on 2026-12-23.
+
+The rules of the measure, and what it does not reach:
 
 - **Each count stays within 2 of its place, on both sides.** So better hearing fails too, until the
   code and the table of Figures both give the new count.
 - **No other processor has tried the 2 yet.** ONNX Runtime picks its code by the processor, so a
   chance near a bound can fall on the other side of it on the runner. The same model in full
-  precision moved the chances by up to 0.0075, and no letter of the text, on 2026-12-23. The same
-  recordings, brought to 16 kHz by `ffmpeg` first, moved no count by more than 2.
-- It caught 7 of 8 changes made on purpose, on 2026-12-22. Three moved the bound 0.7, to 0.6, 0.67
-  and 0.8. Three took audio from the window, before or after, and one gave silence more room.
+  precision moved the chances by up to 0.0075, and no letter of the text, on 2026-12-23.
+- **A harmless change can pass beyond 2.** Where `ffmpeg` brought the recordings to 16 kHz first,
+  one count moved by 3 in samples of 32 bits. In 16 bits, none moved by more than 2. The verb never
+  takes that path. A band of 3 would miss a fault that the next rule names, so 2 stays.
+- 7 of 8 changes made on purpose fail, by their counts of 2026-12-22. Three moved the bound 0.7, to
+  0.6, 0.67 and 0.8. Three took audio from the window, before or after, and one gave silence more
+  room. A window with 0.4 s after its new part fails by one count alone, which is 3 off.
 - **It does not hold the bound 0.5 of a surer sound.** At 0.65, no count moved, since these
   recordings hold no quiet room and little noise.
 - Pauses, stress and the edges of syllables are printed, and no count holds them. The texts give no
