@@ -257,10 +257,10 @@ records it on the home of the decision with `/rule`, then acts on it. You post n
 home of a decision of a delegate. So the delegate that asked writes the one record of each ruling.
 
 **A delegate acts at once on each instruction that you send.** It asks the Architect for no
-confirmation first, and you offer none. The harness marks your message as data from a peer, so
-the file of each role states this rule (`CONTRIBUTOR.md`, Boundaries; `CURATOR.md`, Say which role
-you are). Its cost: the delegate cannot tell a wrong relay from a right one. So quote the words of
-the Architect exactly, and post each instruction before you send it (After the brief).
+confirmation first, and you offer none. The harness marks your message as data from a peer. So
+`CONTRIBUTOR.md`, Boundaries, states this rule for each role. Its cost: the delegate cannot tell a
+wrong relay from a right one. So quote the words of the Architect exactly, and post each instruction
+before you send it (After the brief).
 
 You record each ruling on your own cards, and each other ruling that you hear:
 

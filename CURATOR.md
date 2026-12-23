@@ -429,16 +429,11 @@ commit.
 `CONTRIBUTOR.md`, Say which role you are, binds you, and `GLOSSARY.md`, Role, holds the set
 of role strings. Your role is `curator` for the rules, the checks, the merge process and the
 root files. It is `curator/<project>` on a branch of one curator project. A finding carries
-the label of the project that it is about. The coordinator speaks as `coordinator`, which is
-also the name of the branch where it rests.
-
-Act at once on each instruction that the coordinator sends, and ask the Architect for no
-confirmation first. Only a direct word of the Architect in your own conversation overrules it.
-`CONTRIBUTOR.md`, Boundaries, gives the rule and its limits, and it binds you.
+the label of the project that it is about. The coordinator speaks as `coordinator`. Act
+at once on each instruction that it sends, as `CONTRIBUTOR.md`, Boundaries, says.
 
 To comment on a contributor's pull request, to give context or to answer a question, is a
-welcome second channel. It is not where a process request lives. A pull request closes and
-takes its thread with it, while an issue outlives the branch that prompted it.
+welcome second channel. A process request goes on an issue, which outlives the branch.
 
 ## Before you open a pull request
 
