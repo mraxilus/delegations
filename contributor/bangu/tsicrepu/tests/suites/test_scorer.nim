@@ -14,7 +14,7 @@ import ./scorer
 const  #  Fix random texts.
   SAMPLES = 2_000  ## Count random pairs of texts.
   LENGTH_MAX = 12  ## Bound letters of each.
-  LENGTH_SHORT = 4  ## Bound letters of each text that reference reads; one more takes 30 times as long.
+  LENGTH_SHORT = 4  ## Bound letters that reference reads, since fifth takes 30 times as long.
   LETTERS_SOME = "aeiklmn'?"  ## List letters that random texts take, few so that many agree.
 
 

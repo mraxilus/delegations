@@ -2,7 +2,7 @@
 ##   `nim r tools/build.nim measure` fetches model and archive, and runs this in release mode.
 ##   Each recording is heard twice from one wave: whole, and through listener to live speech.
 ##     Listener takes its samples as fast as it can, so no clock decides any count (IX.12).
-##     Cost: verb `live` lets `ffmpeg` change rate, which stays out here and moves counts by up to 3.
+##     Cost: verb `live` has `ffmpeg` change rate, which stays out here and moves counts by up to 3.
 ##   Counts of all recordings are held on both sides, within `BAND` of `EXPECTED`.
 ##     So better hearing fails too, until this file and `PROVENANCE.md`, Figures, both say so.
 ##   Cost: bounds of hearing were chosen on same recordings, so this holds no other voice.
