@@ -65,7 +65,7 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     ## Hold how `ffmpeg` reads recording, which each verb takes before name of file.
   SYSTEM = [
     ("bash", "tells whether `ffmpeg` failed or was stopped, where its audio goes to listener"),
-    ("coreutils", "`sha256sum` checks each recording that archive takes"),
+    ("coreutils", "`sha256sum` checks each recording that archive takes, and archive itself"),
     ("curl", "fetches each recording that archive takes"),
     ("ffmpeg", "turns recording of any other format into WAV, and hears microphone"),
     ("gzip", "`tar` reads archive of library through it"),
@@ -198,9 +198,16 @@ proc live(file: Option[string]): int =
 
 
 proc findArchive*(): Option[string] =
-  ## Give path of archive of recordings; none where nobody serves it.
+  ## Give path of archive of recordings; none where nobody serves it, or its bytes are others.
+  ##   Store checks digest too, but folder that `TSICREPU_ASSETS` names has no such check.
+  ##     Counts speak of these bytes alone, while library and model may be other ones on trial.
   let archives = findFiles([ARCHIVE_RECORDINGS])
   if archives.len == 0: return
+  let digest_got = archives[0].digest
+  if digest_got != DIGEST_RECORDINGS:
+    stderr.writeLine "Archive should have digest `" & DIGEST_RECORDINGS & "`; got `" & digest_got &
+        "`."
+    return
   some(archives[0])
 
 
