@@ -34,7 +34,7 @@ stress belongs on `jim`, and not on `mi`. The chances show how unsure that is: `
   last two are milliseconds of the audio.
 - `claxu` is a missing syllable. It keeps the letters that were clear, `?` for the sound that was
   not, and the chance of each reason in percent.
-- `denpa` is a pause.
+- `denpa` is a pause. Both of its times are the moment where it starts.
 - `basna` is the chance in percent that the speaker stressed the syllable. The letters are capitals
   where it is 70 or more. In a name of NIF, `h` stands for `'`.
 
@@ -46,6 +46,21 @@ into sounds of lojban by the rules of CLL, and finds the pauses and the stress. 
 two speakers, 98.2% of the sounds that it wrote were right. It marked 11.6% of the sounds that were
 said. Stress is its weak part: it found 42 of 63 stressed syllables of long words. `PROVENANCE.md`
 gives each figure.
+
+It hears live speech too. `live` alone listens to the microphone, and prints each syllable as soon
+as nothing can change it. With a file, it plays that recording at its own pace, and hears it live:
+
+```sh
+nim r tools/build.nim live              # until Ctrl-C
+nim r tools/build.nim live jimpe.ogg
+```
+
+After Ctrl-C, it prints each syllable that still waits. `nim r` may then report a failure, but no
+syllable is lost.
+
+A syllable comes about 1.4 s after it ends. Live speech gives more marks than a recording, because
+the model hears less around each sound: 23.2% of the sounds, against 11.6%. Of the letters that it
+writes, 97.1% are right.
 
 ## Authority
 
@@ -59,13 +74,20 @@ suites carry the name of the chapter, and each assertion cites its section or it
 nim r koch check                                  # from repository root: every check
 nim r koch test contributor/bangu/tsicrepu        # this project alone
 nim r tools/build.nim listen <file>               # from this folder: hear one recording
+nim r tools/build.nim live                        # from this folder: hear the microphone
+nim r tools/build.nim pack                        # from this folder: archive of test recordings
+nim r tools/build.nim measure                     # from this folder: hear that archive, and count
 ```
 
-The verb `listen` needs the model and ONNX Runtime for Linux on x86-64. The store of the repository
-does not serve them yet (#1581). Until it does, `TSICREPU_ASSETS` names a folder that holds the
-three files that `tools/build.nim` lists. A recording in another format also needs `ffmpeg`.
-Where the machine lacks it, `suites/test_build.nim` skips the tests that turn one format into
-another.
+The verbs `listen`, `live` and `measure` need the model and ONNX Runtime for Linux on x86-64. They
+fetch both from the store of the repository. The variable `TSICREPU_ASSETS` can name a folder that
+holds the files instead. `measure` also needs the archive that `pack` builds, which the release
+`recordings-1.0.0` holds too. The store does not serve it yet, which #1588 asks for, so that folder
+must hold it.
+
+Live speech, and a recording in another format, also need `ffmpeg`. Where the machine lacks it,
+`suites/test_build.nim` skips the tests that use it. The microphone comes through PulseAudio, or
+through PipeWire in its place.
 
 The build needs the compiler that `tsicrepu.nimble` pins, and the Nim package `ricysoho` at the
 commit that `atlas.lock` pins. `nim r koch fetch-deps contributor/bangu/tsicrepu` restores it, and
@@ -77,7 +99,6 @@ None.
 
 ## Status
 
-It hears one recorded file, whole, and writes its syllables in the NIF of the parser. The parser
-reads the text back as words where nothing is missing. It does not read the syllables themselves
-yet, which #1577 asks for. Live speech and a model of this project come later. Unreviewed by a
-human.
+It hears one recorded file, or live speech, and writes its syllables in the NIF of the parser. The
+parser reads the text back as words where nothing is missing. It does not read the syllables
+themselves yet, which #1577 asks for. A model of this project comes later. Unreviewed by a human.

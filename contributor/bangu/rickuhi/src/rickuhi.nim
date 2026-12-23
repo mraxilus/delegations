@@ -7,16 +7,21 @@
 ##   |---------------|------------------------------------------------|------|
 ##   | `antecedents` | sumti that each `ri` repeats                   | 7.6  |
 ##   | `repairs`     | changes of one word that make sentence read    | 21.1 |
+##   | `picks`       | repair that model picks by text around it      | none |
 ##   |---------------|------------------------------------------------|------|
 ##
 ##   `ricysoho` is package, since both projects exist to understand lojban, each its own half.
 ##     Cost: build needs clone that `atlas.lock` pins.
+##   `service` asks model of service, and stands outside this surface.
+##     So caller that asks model of its own compiles none of it.
+##     Cost: caller that wants it imports `rickuhi/service` by name.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import ./rickuhi/[antecedents, repairs]
+import ./rickuhi/[antecedents, picks, repairs]
 
-export antecedents, repairs
+export antecedents, picks
+export repairs except isWhole, sentences, words

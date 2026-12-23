@@ -1,4 +1,5 @@
 ## Hold that recogniser which cannot open says why, on machine with neither library nor model.
+##   Real model hears recorded speech in `tests/measured/hear_recordings.nim`.
 
 {.experimental: "strictFuncs".}
 
@@ -52,5 +53,5 @@ suite "Internal: Recogniser":
 
 
   test "Real model hears recorded speech":
-    # Skipped: store lacks model until #1581, and #919D2 names speech (`PROVENANCE.md`, Recogniser).
+    # Skipped: runner does not run verb `measure` until #1588 (`PROVENANCE.md`, Tests).
     skip()

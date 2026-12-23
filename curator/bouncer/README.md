@@ -31,7 +31,6 @@ None. Bouncer publishes no page.
 ## Status
 
 The project holds the reader, the writer and the maker of TypeID and UUIDv7. Each misuse fails
-the build with one error that says what to fix. It has a suite for each authority, and the suite
-of its imports. Knower imports it by a relative path, for the TypeIDs of each row of a log of
-claims.
+the build with one error that says what to fix. It has a suite for each authority. Knower imports
+it by a relative path, for the TypeIDs of each row of a log of claims.
 Unreviewed by a human.

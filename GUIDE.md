@@ -230,9 +230,8 @@ return it confirmed.
   row to resolve its claim.
 - **A table of a block is a table of claims where its header holds `#`, `Judgement`,
   `Estimate @ 90%` or `Resolution criterion`.** A table of a reflection is one where its header
-  holds `#`, `Judgement` or `Estimate @ 90%`. The hook also reads the first table of a reflection
-  whose header holds `Predicted` as one, for a block of bullets. So a table of other content
-  holds none of these columns, as `| Step | Cause |`.
+  holds `#`, `Judgement` or `Estimate @ 90%`. So a table of other content holds none of these
+  columns, as `| Step | Cause |`.
 - **Each claim takes a number of its own, from 1, across the judgements and the estimates.** The
   number is digits alone, as `6`, and never `6.` or `#6`. The hook reads each claim and its
   criterion from its row.
@@ -351,10 +350,10 @@ Then the subagent runs, and these steps follow:
   hook holds no step there.
 - **The hook refuses a block of its turn where a claim lacks its number, its text, its confidence or
   its criterion.** It also refuses a judgement below 51% or above 98%, and an estimate whose cells
-  do not rise in one unit. It refuses an estimate whose text lacks its range, a table of claims
-  that lacks a column of its form, and a bullet beside them. A bullet with an indent, or a numbered
-  item, holds no claim, so the hook passes it, as under `**Basis:**`. Write the block again,
-  whole and fixed, in your reply, a later turn whose block serves the call.
+  do not rise in one unit. It refuses an estimate whose text lacks its range, and a table of claims
+  that lacks a column of its form. A bullet holds no claim, so the hook passes it, as under
+  `**Basis:**`. Write the block again, whole and fixed, in your reply, a later turn whose block
+  serves the call.
 - **The hook refuses a block of tables that holds more than five judgements or five estimates.**
   It also refuses a block whose estimates, read by number, do not close with the three numbers in
   their order. A block with fewer than two claims beside the numbers takes that refusal too, and so

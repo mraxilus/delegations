@@ -1,17 +1,18 @@
 ## Hold that driver gives wave of each recording, and never follows file that names another.
 ##   `ffmpeg` makes each recording here, so suite skips where machine lacks it; runner has it, since
 ##       `koch test` installs what `system` prints.
-##   Model stays out: verb `listen` whole waits for store that serves it (#1581).
+##   Model stays out, since verb `measure` fetches it and hears real speech through it.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, options, os, osproc, sequtils, strutils, tempfiles, unittest]
+import std/[math, monotimes, options, os, osproc, strutils, tempfiles, times, unittest]
 
 import ../../src/tsicrepu
-from ../../tools/build import findWave
+from ../../tools/build import commandAudio, commandLive, findArchive, findWave
+from ../../tools/recordings import NAME_RECORDINGS
 
 
 const  #  Fix recording that each test turns into other formats.
@@ -122,3 +123,71 @@ suite "Internal: Driver":
       check not heard.fileExists
     check findWave(directory / "missing.ogg", heard).isNone
     check directory.findWave(heard).isNone
+
+
+  test "Archive of recordings whose bytes are others is refused":
+    # Folder that caller names is where no store has checked it.
+    let folder = getEnv("TSICREPU_ASSETS")
+    putEnv("TSICREPU_ASSETS", directory)
+    defer: putEnv("TSICREPU_ASSETS", folder)
+    check findArchive().isNone
+    writeFile(directory / NAME_RECORDINGS & ".tar", "coi rodo")
+    check findArchive().isNone
+
+
+  test "Recording is played at its own pace, as live samples":
+    if findExe("ffmpeg") == "": skip()  # Nothing else here plays recording.
+    else:
+      check plain.convert(directory / "tone.ogg")
+      let
+        start = getMonoTime()
+        (output, code) = execCmdEx(some(directory / "tone.ogg").commandAudio)
+        wave = Wave(samples: output.toSamples)
+      check code == 0
+      check abs(wave.samples.len - RATE) < RATE div 20  # Recording lasts one second.
+      check abs(wave.loudness - tone.loudness) < 1
+      check inMilliseconds(getMonoTime() - start) > 300  # Speed is what this holds.
+
+
+  test "Recording that names other files, or none, gives no live samples":
+    if findExe("ffmpeg") == "": skip()  # Nothing else here plays recording.
+    else:
+      check plain.convert(directory / "talk.mpd", "-c:a", "aac", "-f", "dash")
+      copyFile(directory / "talk.mpd", directory / "talk.ogg")
+      for name in ["talk.mpd", "talk.ogg", "missing.ogg"]:
+        checkpoint name
+        check execCmdEx(some(directory / name).commandAudio & " 2>/dev/null").exitCode != 0
+
+
+  test "Live listening ends well once interrupted, and says what failed else":
+    # Audio interrupts its own session, as keyboard does, and then fails, as `ffmpeg` does.
+    #   Listener ignores interrupt, as `app/live.nim` does, and hears all that came before it.
+    #   Audio waits for file that listener makes, so interrupt never comes before listener is ready.
+    #   Shell between is that of `execCmd`, which interrupt would stop.
+    let
+      path = directory / "ready"
+      path_stopped = directory / "stopped"
+      (ready, stopped) = (quoteShell(path), quoteShell(path_stopped))
+      interrupted = quoteShellCommand(
+        [
+          "bash", "-c",
+          "trap 'touch " & stopped & "; exit 255' INT; echo heard; until [ -e " & ready &
+          " ]; do :; done; kill -INT 0",
+        ]
+      )
+      listener = quoteShellCommand(["bash", "-c", "trap '' INT; touch " & ready & "; cat; exit $0"])
+    for (audio, code, code_live, text) in [
+      (interrupted, 0, 0, "heard"), ("echo heard", 0, 0, "heard"), ("exit 254", 0, 1, ""),
+      (interrupted, 1, 1, "heard"), ("echo heard", 1, 1, "heard"), ("exit 254", 1, 1, ""),
+      ("echo heard", 139, 1, "heard"),
+    ]:
+      checkpoint $(audio, code)
+      removeFile(path)
+      removeFile(path_stopped)
+      let
+        command = commandLive(audio, listener & " " & $code)
+        (output, code_got) = execCmdEx(
+          quoteShellCommand(["setsid", "--wait", "sh", "-c", "--", command]))
+      check output.strip == text
+      check code_got == code_live
+      check path_stopped.fileExists == (audio == interrupted)

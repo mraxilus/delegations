@@ -31,7 +31,7 @@ import ../src/pga_benchmark/[
 from ../src/pga_benchmark/report import
   combineRuns, document, machineNow, nodeAlgebra, takenNow, IMPLEMENTATIONS
 import ../src/pga_benchmark/pages/[
-  chains, completion, docket, home, listing, marginalia, render, shell
+  completion, docket, home, lineages, listing, marginalia, render, shell
 ]
 import ../src/pga_benchmark/pages/proposal as page_proposal
 import ../src/pga_benchmark/pages/evaluation as page_evaluation
@@ -731,7 +731,7 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
     "PGA Progress",
     htmlViews(urls, "progress") &
         bodyCompletion(
-          svgChained(svg),
+          svgLineages(svg),
           library,
           pin,
           urls.getOrDefault("cayley-derivation"),
@@ -888,7 +888,7 @@ proc tried(
   ## Try each candidate at pin on algebras named, and write each evaluation document.
   ##   Candidate `before` names keeps times of that evaluation, on its own algebras, with its
   ##     stamp moved to pin. Every other candidate is timed, stamped `taken`.
-  let chain = Toolchain(
+  let toolchain = Toolchain(
     library: LIBRARY,
     work: BUILD / "evaluations",
     nim: commitNim(),
@@ -907,24 +907,24 @@ proc tried(
       evaluations.Algebra(name: name, dimensions: dimensions, is_conformal: is_conformal)
     algebras.add algebra
     baselines[name] = readDocument(BASELINE / "static_" & name & ".json")
-    pristine[name] = binaryPristine(chain, algebra)
-  let suites_pin = suitesPristine(chain, algebras)
+    pristine[name] = binaryPristine(toolchain, algebra)
+  let suites_pin = suitesPristine(toolchain, algebras)
   createDir DIRECTORY_EVALUATIONS
   for candidate in selected:
     echo "Trying ", candidate.name
     let
       earlier = before.getOrDefault(candidate.name)
       (document, why) = runEvaluation(
-        chain,
+        toolchain,
         candidate,
         algebras.filterIt(earlier.isNil or earlier{"algebras"}.hasKey(it.name)),
         baselines,
         pristine,
         suites_pin,
-        if earlier.isNil: taken else: stampMoved(earlier{"taken"}, chain.pga),
+        if earlier.isNil: taken else: stampMoved(earlier{"taken"}, toolchain.pga),
         earlier,
       )
-    removeDir chain.work / candidate.name
+    removeDir toolchain.work / candidate.name
     if document.isNil:
       findings.add why
       continue

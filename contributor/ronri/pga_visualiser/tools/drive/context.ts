@@ -6,6 +6,8 @@
 //   Each page of its own runs on simulated clock without multisampling, as every correctness
 //   check does, and is read once its picture stands still, so two paths that draw alike give
 //   one reading.
+//   Page that raised as it loaded is read for what it raised alone, since its script stopped there.
+//     Shader that fails to compile in dialect of one path throws so, naming itself.
 
 import type { Browser } from '@playwright/test';
 import { settleCanvas, type Reading } from './canvas';
@@ -21,7 +23,8 @@ interface Refusal {
 /** Context page drew through, what it showed, and what it raised. */
 interface Drawn {
   kind: string;
-  reading: Reading;
+  /** Hold reading of picture once it stands still; absent where page raised as it loaded. */
+  reading: Reading | undefined;
   errors: string[];
 }
 
@@ -59,14 +62,18 @@ async function drawnUnder(
     }
   }, refusal);
   await page.goto(url);
-  await waitUntil(page, () => typeof nimSceneCount === 'function' && nimSceneCount() > 0, null);
-  await advance(page, MILLISECONDS_OPENING);
   const kind = await page.evaluate(() => {
     const canvas = document.getElementById('gl') as HTMLCanvasElement | null;
     if (canvas === null) return 'no canvas';
     if (canvas.getContext('webgl2') !== null) return 'WebGL2';
     return canvas.getContext('webgl') === null ? 'no context' : 'WebGL1';
   });
+  if (errors.length > 0) {
+    await page.close();
+    return { kind, reading: undefined, errors };
+  }
+  await waitUntil(page, () => typeof nimSceneCount === 'function' && nimSceneCount() > 0, null);
+  await advance(page, MILLISECONDS_OPENING);
   const reading = await settleCanvas(page);
   await page.close();
   return { kind, reading, errors };
@@ -82,20 +89,29 @@ export async function driveContextPaths(
     browser, url, size, { is_two_refused: true, is_depth_refused: false });
   const bare = await drawnUnder(
     browser, url, size, { is_two_refused: true, is_depth_refused: true });
-  const said = (drawn: Drawn): string => `${drawn.kind}, mark ${drawn.reading.mark}`;
+  const said = (drawn: Drawn): string =>
+    `${drawn.kind}, ${drawn.reading === undefined ? 'no picture' : `mark ${drawn.reading.mark}`}`;
+  const mark = (drawn: Drawn): number | undefined => drawn.reading?.mark;
 
-  report('where the browser offers WebGL2, the page draws through it', two.kind === 'WebGL2',
-    `drew through ${said(two)}`);
+  report(
+    'where the browser offers WebGL2, the page draws through it',
+    two.kind === 'WebGL2' && two.reading !== undefined,
+    `drew through ${said(two)}`,
+  );
   report(
     'where it offers WebGL1 alone, the page draws through that, the picture WebGL2 draws',
-    one.kind === 'WebGL1' && one.reading.mark === two.reading.mark,
+    one.kind === 'WebGL1' && mark(one) !== undefined && mark(one) === mark(two),
     `WebGL1 path ${said(one)}, WebGL2 path ${said(two)}`,
   );
   report(
     'where WebGL1 lacks per-fragment depth, the page still draws, a picture of its own',
-    bare.kind === 'WebGL1' && bare.reading.mark !== one.reading.mark,
+    bare.kind === 'WebGL1' && mark(bare) !== undefined && mark(bare) !== mark(one),
     `that path ${said(bare)}, with per-fragment depth ${said(one)}`,
   );
-  const errors = [...two.errors, ...one.errors, ...bare.errors];
+  const errors = [
+    ...two.errors.map((error) => `WebGL2 path: ${error}`),
+    ...one.errors.map((error) => `WebGL1 path: ${error}`),
+    ...bare.errors.map((error) => `WebGL1 path without per-fragment depth: ${error}`),
+  ];
   report('no path raised an error', errors.length === 0, errors.join(' | '));
 }

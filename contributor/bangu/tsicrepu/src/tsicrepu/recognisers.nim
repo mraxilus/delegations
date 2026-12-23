@@ -9,8 +9,7 @@
 ##     Places are those of `onnxruntime_c_api.h`, release 1.32.0, read by script on 2026-12-22.
 ##     Table only grows at its end, so later release keeps them.
 ##     Rejected: header itself through `importc`, since each build would then need it.
-##     Cost: no compiler checks type of call, and no suite runs real model yet (#1581).
-##       They were run by hand alone, on 17 recordings, on 2026-12-22.
+##     Cost: no compiler checks type of call, so verb `measure` runs real model by hand (#1588).
 
 {.experimental: "strictFuncs".}
 
@@ -27,7 +26,7 @@ const  #  Fix numbers that library and model agree on.
   SEVERITY_ERROR = 3  ## Fix least severity that library logs, since model warns of its own form.
   KIND_FLOAT = 1  ## Name kind of tensor of `float32`.
   KIND_INTEGER = 7  ## Name kind of tensor of `int64`.
-  STEPS_HEARD = 9  ## Fix steps of spectrum that model needs for one frame.
+  STEPS_HEARD* = 9  ## Fix steps of spectrum that model needs for one frame; for `listening.nim`.
   THREADS* = 2  ## Fix threads that model runs on, unless caller gives other count.
 
 type  #  Define what crosses to library, and what holds it open.

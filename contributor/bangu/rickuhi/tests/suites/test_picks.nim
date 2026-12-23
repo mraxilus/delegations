@@ -1,0 +1,158 @@
+## Hold question that model gets, and check of its answer.
+##   No authority numbers these laws, so suites take names of behaviour.
+##   Test plays model, and gives each answer by hand, so no request leaves machine.
+##     Not covered: how often model picks right repair, which `PROVENANCE.md` gives as figure.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[json, options, sequtils, strutils, tables, unittest]
+
+import ricysoho
+
+import ../../dependencies/ricysoho/contributor/bangu/ricysoho/src/ricysoho/lists/cmavo
+import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
+import ../../src/rickuhi
+
+
+const  #  Bound texts, and give one word of each class.
+  LENGTH_MOST = 40  ## Bound bytes of text, since search grows with them.
+  COUNT_PICKS_LEAST = 2500  ## Require as many repairs of corpora that model can name.
+  LUT_WORDS_BY_CLASS = block:
+    var lut = {"BRIVLA": "klama", "CMENE": ".djan."}.toTable
+    for entry in LIST_CMAVO: lut[$entry.selmaho] = entry.word
+    lut
+
+
+func faultsText(text: string): seq[Fault] = text.faults(text.readTextMarked.toNif)
+  ## Find faults of lojban text, read through parser.
+
+
+func answered(number: int, word = ""): string = $(%*{"repair": number, "word": word})
+  ## Write answer as model does.
+
+
+func lines(question: string): seq[string] =
+  ## List repairs as question numbers them.
+  question.splitLines.filterIt(it.len > 0 and it[0] in Digits)
+
+
+proc texts(text, word: string): seq[string] =
+  ## List text with each repair that some number picks beside word.
+  let fault = text.faultsText[0]
+  for number in 1..text.question(fault).lines.len:
+    let pick = text.pick(fault, answered(number, word))
+    if pick.isSome: result.add text.mend(pick.get.repair, pick.get.word)
+
+
+
+suite "Internal: Question":
+  test "Question shows broken sentence between ones beside it, and no other part of text":
+    let
+      text = "do sipna .i mi klama\n le zarci .i mi nelci\n le do .i ri mlatu .i mi cadzu"
+      lines = text.question(text.faultsText[0]).splitLines
+    for line in ["Before: i mi klama le zarci", "Broken: i mi nelci le do", "After: i ri mlatu"]:
+      check line in lines
+    for word in ["sipna", "cadzu"]: check lines.allIt(word notin it)
+    check lines[lines.find("Repairs:")+1..^1].allIt(it.len == 0 or it[0] in Digits)
+
+
+  test "Question names each part of answer that schema asks for":
+    let
+      text = "mi nelci le do"
+      question = text.question(text.faultsText[0])
+    for (name, _) in SCHEMA.parseJson["properties"].pairs: check "`" & name & "`" in question
+
+
+  test "Question leaves out sentence that text lacks on either side":
+    let question = "mi nelci le do".question("mi nelci le do".faultsText[0])
+    check "Before:" notin question and "After:" notin question
+
+
+  test "Each line of question says what one repair does, and names its place by words around":
+    let lines = "mi nelci le do".question("mi nelci le do".faultsText[0]).lines
+    check "2. Take `le` out of `mi nelci le do`." in lines
+    check "Take `do` out" notin lines.join
+    check lines[0].startsWith("1. Put one word of ")
+    check lines[0].endsWith(" in place of `nelci` in `mi nelci le do`.")
+    check lines[^1].endsWith(" after `le do`.")
+    check lines.anyIt(it.endsWith(" between `nelci le` and `do`."))
+    check "mi do nelci le".question("mi do nelci le".faultsText[0]).lines.len > 0
+
+
+  test "Question names place at start of text, and mark `.i` after sentence":
+    let
+      opening = "cu klama".question("cu klama".faultsText[0]).lines
+      joined = "mi nelci le .i zarci".question("mi nelci le .i zarci".faultsText[0]).lines
+    check opening.anyIt(it.endsWith(" before `cu klama`."))
+    check joined.anyIt(it.endsWith("Take `i` out of `nelci le .i zarci`."))
+
+
+  test "Question is empty where no change of one word repairs sentence":
+    let text = "mi klma le zrci"
+    check text.question(text.faultsText[0]) == ""
+    check text.pick(text.faultsText[0], answered(1)).isNone
+
+
+
+suite "Internal: Pick":
+  test "Answer picks repair by its number, and puts its word in":
+    check "mi nelci do" in "mi nelci le do".texts("")
+    check "mi nelci le mlatu" in "mi nelci le do".texts("mlatu")
+    check "mi nelci le mlatu" in "mi nelci le do".texts(" mlatu\n")
+    check "mi nelci mlatu do" in "mi nelci le do".texts("mlatu")
+    check "mi klama le zarci" in "mi klma le zarci".texts("klama")
+    check "mi nelci la .alis." in "mi nelci la".texts(".alis.")
+    check "mi nelci le . zarci" in "mi nelci le .i zarci".texts("")
+
+
+  test "Answer that names no repair of list picks nothing":
+    let
+      text = "mi nelci le do"
+      fault = text.faultsText[0]
+      count = text.question(fault).lines.len
+    for answer in [
+      "", "2", "mi nelci do", "{", "[]", "{}", "{\"repair\": \"2\"}", answered(-1), answered(0),
+      answered(count + 1), answered(high(int)),
+    ]:
+      checkpoint answer
+      check text.pick(fault, answer).isNone
+
+
+  test "Answer picks nothing where its word has no class of repair, or is no word alone":
+    # Each word that hides fault has class that no repair names.
+    for word in ["", " ", ".", "klma", "le", "klama le", "si", "su", "fa'o", "ke klama"]:
+      checkpoint word
+      for text in "mi nelci le do".texts(word): check text == "mi nelci do"
+
+
+  test "Word that leaves text unread is no pick, though its class fits":
+    # `zoi` names word that closes it, and only that word does (19.10).
+    check "mi cusku zoi by. hello by" in "mi cusku zoi by. hello".texts("by")
+    check "mi cusku zoi by. hello".texts("cy").len == 0
+
+
+  test "Each repair that code finds reads back from its number, over corpora":
+    var count = 0
+    for (key, text) in textsCorpora():
+      if text.len > LENGTH_MOST: continue
+      for fault in text.faultsText:
+        let
+          lines = text.question(fault).lines
+          places = fault.repairs.mapIt((it.span, it.terminal.isSome)).deduplicate
+        checkpoint key
+        check lines.len == places.len
+        for repair in fault.repairs:
+          # Line takes word out, or names its class.
+          let
+            at = places.find((repair.span, repair.terminal.isSome))
+            is_adding = repair.terminal.isSome
+            word = if is_adding: LUT_WORDS_BY_CLASS[$repair.terminal.get] else: ""
+            picked = text.pick(fault, answered(at + 1, word))
+          checkpoint lines[at]
+          check picked == some(Pick(repair: repair, word: word))
+          check (if is_adding: $repair.terminal.get in lines[at].split else: "Take" in lines[at])
+          inc count
+    check count >= COUNT_PICKS_LEAST
