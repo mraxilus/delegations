@@ -102,6 +102,9 @@ Every rule below serves it:
 | `contributor/<domain>/README.md` | Domain name and theme | curator |
 | `contributor/<domain>/<project>/` | One contributor project | its contributor |
 
+**Each skill is written here, and none is installed from outside**, since a skill is text that a
+delegate obeys. A delegate that wants one asks on an issue labelled `curator`.
+
 ## Branch and commits
 
 - **Rules and root work.** Branch `curator/<name>` from `main`, with `<name>` matching
@@ -272,6 +275,9 @@ and the shared allowance. This section adds only what differs for a curator.
    and moves its own pin as `GUIDE.md`, Toolchain, asks. A second issue stays open while Nim serves
    a newer series.
 
+   An action of a third party names an exact commit, never a tag. Take a later one 7 days after its
+   release, and read it whole first (`curator/audit/PROVENANCE.md`, Outside code).
+
    Each project that the checker imports by path pins the same version, and `toolchain.nim` fails
    the audit where one disagrees. A sibling imported by path is not a package, so it needs no
    lock. Each pin moves with the pin of `curator/audit`.
@@ -286,11 +292,7 @@ and the shared allowance. This section adds only what differs for a curator.
 
    Knoller, crier and assayer serve other repositories too. So no rule of any of them reads a
    detail of this repository. Koch passes in what a rule needs, as it passes the words of the
-   glossaries.
-
-   Crier needs no checkout of this repository to build. Knoller reaches the umbrella of crier by
-   a relative path. So knoller and assayer build from a clone of the whole repository, as Atlas
-   makes it. A copy of the folder of knoller alone does not build.
+   glossaries. `curator/knoller/PROVENANCE.md` says what a build of each one needs.
 
    `curator/audit/PROVENANCE.md`, Toolchain, says how koch serves every other pin. What koch
    does not serve, `nim r koch list-packages` prints: the packages of koch itself, and those
