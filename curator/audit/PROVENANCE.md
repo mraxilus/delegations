@@ -847,11 +847,15 @@ and gives the verdict. The Architect ruled this shape on repository issue 671.
 - **A project builds pages where one of its page sources is an HTML file, or opens an HTML
   document.** The marks are `<!doctype html` and `<html`, in either case. A page source is each file
   outside `tests/` that is no record, as in Coverage. Each other project gets its verb alone, with
-  no control page and no verdict. The verb of `tsicrepu` hears recordings, and draws nothing.
+  no control page and no verdict. `tsicrepu` needs that, as its verb is to hear recordings.
 - Rejected: an empty `written.json` from a project with no page, which would say that a page was
   read. Rejected: a declaration in the driver, which a project with pages could forget in silence.
-- Cost: a page source that spells neither mark goes unjudged. `koch drive` prints one line for each
-  project with no page source, so a reader of the run sees it.
+- `runDriven` stands in `plan.nim` and reads the tree itself, so its suite holds which project is
+  judged. Rejected: a list of such projects as an argument, since an empty list there passed each
+  suite and judged nobody.
+- Cost: a page source that spells neither mark goes unjudged, as a page that `std/htmlgen` builds.
+  `koch drive` prints one line for each project that it takes to build no page. No suite reads that
+  line.
 - Verified by a reading of each project of the tree on 2026-12-23. The five projects with a `drive`
   verb each count as building pages, and `tsicrepu` does not. `curator/audit` counts too, as it
   writes the control page, but it has no `drive` verb.
