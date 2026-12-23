@@ -346,14 +346,11 @@ and the shared allowance. This section adds only what differs for a curator.
     duty. On
     `curator/<name>` the only writable paths inside a contributor project are its
     `README.md`, `PROVENANCE.md` and `GLOSSARY.md`. Those carry the stamp row, the agreed
-    terms, and the prose that a rule change invalidated, which is what propagation is. The
-    README is writable, so restraint about a rewrite of a project's prose is still restraint,
-    and not enforcement.
+    terms, and the prose that a rule change invalidated, which is what propagation is.
 
 12. **Merged branches.** GitHub deletes the head branch of each merged pull request
     (Repository settings the Architect applies). A branch whose pull request closed, or that
-    never had one, stays, even where `main` holds its work. Such a branch serves no one, and it
-    hides the branches that still hold work.
+    never had one, stays, even where `main` holds its work.
 
     So after each merge, and at each request for status, run `git fetch --prune origin`, and
     read each branch that remains. A branch is merged where `git cherry origin/main <branch>`
