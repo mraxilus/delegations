@@ -141,6 +141,49 @@ suite "Internal: Pick":
       check text.texts(word) == ["mi cusku zoi by. by", "mi cusku zoi by. hello by"]
 
 
+  test "Repair that names word itself takes line of its own beside classes at one place":
+    let
+      text = "le mlatu uc viska la'o cu A cu"
+      lines = text.question(text.faultsText[0]).lines.filterIt(" in place of `uc` in " in it)
+    check lines.anyIt("Put `cu` in place of" in it)
+    check lines.anyIt("Put one word of" in it and "CU" notin it.split)
+
+
+  test "Word that leaves text unread is no pick, though its class fits":
+    # `gy` ends first quotation there, and `by` does not (19.10).
+    let
+      text = "la'o gy. A mlatu la'o gy. B .gy"
+      fault = text.faultsText[0]
+      lines = text.question(fault).lines
+      place = lines.filterIt("BY" in it.split and " in place of `gy` in " in it)
+    check place.len == 1
+    let number = lines.find(place[0]) + 1
+    check text.pick(fault, answered(number, "by")).isSome
+    check text.pick(fault, answered(number, "gy")).isNone
+
+
+  test "Answer picks repair of one sentence, though other one still has fault":
+    let
+      text = "mi nelci le .i do nelci le"
+      texts = ["mi nelci le mlatu .i do nelci le", "mi nelci le .i do nelci le mlatu"]
+    for k, repaired in texts:
+      let
+        fault = text.faultsText[k]
+        number = text.question(fault).lines.len
+        pick = text.pick(fault, answered(number, "mlatu"))
+      check pick.isSome and text.mend(pick.get.repair, pick.get.word) == repaired
+
+
+  test "Answer picks repair that adds word right before erased ones":
+    for (text, repaired) in [
+      ("mi cusku zoi gy. hello vasi", "mi cusku zoi gy. hello gy vasi"),
+      ("mi cusku zoi gy. hello va si", "mi cusku zoi gy. hello gy va si"),
+      ("mi cusku zoi gy. hello fa'o do", "mi cusku zoi gy. hello gy fa'o do"),
+    ]:
+      checkpoint text
+      check repaired in text.texts("")
+
+
   test "Answer picks repair of word that reads as erased, on either side of sentence":
     check "ko'a cu klama" in "vasi cu klama".texts("ko'a")
     check "mi nelci le mlatu" in "mi nelci le vasi".texts("mlatu")

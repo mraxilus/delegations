@@ -58,6 +58,11 @@ func isReading(text: string): bool = text.readText.is_read
   ## Test whether parser reads whole text.
 
 
+func terminal(word: string): Option[Terminal] =
+  ## Give class of word, digit among them, which stands for word of `PA` (18.2).
+  if word.len == 1 and word[0] in Digits: some("PA".toTerminal) else: word.readWord.toTerminal
+
+
 func pieces(text: string): seq[string] =
   ## List words of text as writer parts them.
   text.toLowerAscii.split(Whitespace + {'.'}).filterIt(it.len > 0)
@@ -111,7 +116,7 @@ func textsRepairedSlow(text: string): seq[string] =
       result.add left & word.get & right
       if right.len > 0: result.add left & word.get & right[1..^1]
     for word in text.pieces.deduplicate:
-      let terminal = word.readWord.toTerminal
+      let terminal = word.terminal
       if terminal.isNone or $terminal.get in CLASSES_ERASING: continue
       let other = text.wordFree($terminal.get, left.join(" "))
       for rest in [right, right[min(1, right.len)..^1]]:
@@ -275,6 +280,7 @@ suite "Internal: Repairs of Examples":
       ("mi cusku zoi cy. hello .gy. do", "mi cusku zoi gy. hello .gy. do"),
       ("mi cusku zoi zoi. hello do", "mi cusku zoi zoi. hello zoi do"),
       ("la'o gy. A mlatu la'o gy. B .gy", "la'o gy. A gy mlatu la'o gy. B .gy"),
+      ("mi cusku zoi 5 hello do", "mi cusku zoi 5 hello 5 do"),
     ]:
       checkpoint text
       check repaired in text.textsRepaired
@@ -300,11 +306,14 @@ suite "Internal: Repairs of Examples":
 
 
   test "List holds each repair once, in order of text":
-    for text in ["mi cusku zoi cu sun", "mi pobo klama", "la'o gy. A mlatu la'o gy. B .gy"]:
-      let repairs = text.faultsText[0].repairs
+    for text in ["mi cusku zoi cu sun", "mi pobo klama", "la'o gy. A mlatu la'o gy. B .gy",
+        "mi cusku zoi fa'o bu va", "mi cusku zoi fa'o ku"]:
+      let
+        repairs = text.faultsText[0].repairs
+        changes = repairs.mapIt((it.terminal, text.repaired(it).splitWhitespace))
       checkpoint text
       check repairs.len > 0
-      check repairs.deduplicate == repairs
+      check changes.deduplicate == changes
       check repairs.mapIt(it.span.a).isSorted
 
 
@@ -312,9 +321,21 @@ suite "Internal: Repairs of Examples":
     for text in ["mi viska la'o gy A b jdice do", "la'o A b gy jdice", "zoi g A gy jdice",
         "mi viska la'o gy A jdice la'o gy B a gy do", "zoi gyr A gy melbi",
         "mi cusku zoi by hello", "mi cusku zoi zoi hello", "mi viska la'o gy", "la'o gy A gy le",
-        "le mlatu uc viska le mi cu", "le mlatu uc viska la'o cu A cu", "zo zoi le cu do"]:
+        "le mlatu uc viska le mi cu", "le mlatu uc viska la'o cu A cu", "zo zoi le cu do",
+        "mi cusku zoi alis hello do", "mi cusku zoi 5 hello do", "mi cusku zoi si do",
+        "mi cusku zoi fa'o do", "mi cusku zoi gy hello si do"]:
       checkpoint text
       check text.textsRepaired.deduplicate.sorted == text.textsRepairedSlow.sorted
+
+
+  test "Class right after `zoi` that ends sentence is one whose every word reads there":
+    for text in ["mi cusku zoi fa'o bu va", "mi cusku zoi gy. le su"]:
+      for repair in text.faultsText[0].repairs:
+        if repair.terminal.isNone or repair.word.len > 0: continue
+        let class = $repair.terminal.get
+        for word in LUT_WORDS_BY_CLASS[class]:
+          checkpoint text & " with " & word & " of " & class
+          check text.mend(repair, word).isReading
 
 
   test "Word that reads as several, or as erased, gives place to one word":
@@ -392,6 +413,21 @@ suite "Internal: Repairs of Examples":
         checkpoint repaired
         check repaired.isReading
         check repaired.count('$') == repaired.count({'5', '6'})
+
+
+  test "Sign that touches `.i` after it stays in its own sentence":
+    for text in ["mi ponse $5.i mi nelci le", "mi nelci le $5.i mi klama", "le $5.i mi klama",
+        "mi viska nu\n$5.i.", "mi ponse $5.50.i mi nelci le"]:
+      checkpoint text
+      let texts = text.textsRepaired
+      check texts.len > 0
+      for repaired in texts: check repaired.isReading
+    check "mi ponse $5.i mi nelci le broda" in "mi ponse $5.i mi nelci le".textsRepaired
+
+    # Period inside number parts nothing.
+    let text = "le $5.50.i mi klama"
+    for repair in text.faultsText[0].repairs:
+      if repair.span.len > 0: check text[repair.span] in ["le", "$5.50", "i"]
 
 
   test "Tree of other text raises error where its words pass end of text":
