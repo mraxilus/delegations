@@ -2953,8 +2953,15 @@ takes one report. The fix joins it into one interpolated literal.
   string break so. The fit counts visible characters alone (`width`), since the width check lets
   a line of one long token stand. A wrap whose joined line fits is joined.
 - A value stays for hand, with its report, where it holds a quote, a brace, a backslash or a
-  backtick. So does one that holds a line break or a colon outside brackets. So do a raw or long
-  literal and a comment between two operands, and a concatenation whose joined line would not fit.
+  backtick. So does one that holds a line break, or a colon that `strformat` reads as the start of
+  its format (`isColonBare`). `strformat` counts `(` and `)` alone, and none between two `'`. So
+  the colon of `[0: 1]` starts a format, and one after `1'u8` can. So do a raw or long literal and
+  a comment between two operands, and a concatenation whose joined line would not fit.
+- A value joins only under `$`, or where a literal stands to its left. Elsewhere `&` can join a
+  sequence, as `flags & &"--port:{port}"` does, and no text tells the two apart.
+- Cost: a literal to the left is weak proof. A sequence can take a string at its front, and a
+  module can declare its own `&`, and the join then reads otherwise. So does a `$` that a routine
+  declares inside itself, since `formatValue` reads `$` at module level alone.
 - A literal stays for hand too where the kept literal would read its escapes otherwise, since
   `fmt"…"` is raw and `&"…"` is not. So does an escape by number, which can spell a brace.
 - The chain runs the fixer only where the project declares no `formatValue`, which
@@ -3848,10 +3855,20 @@ true local in every language.
   routine inside it.
 - Rejected: a finding of the names check beside it. The rule would stand twice, under two names.
   Verified by `suites/test_entry.nim` and `suites/test_names.nim`.
-- The fixer leaves the block where code below it reads a name that it declares, also inside the
-  braces of a string. It leaves a block too where a routine takes a calling convention other than a
-  closure (`CONVENTIONS`). Nim lets no such routine read a local. The help of the finding gives the
-  reason.
+- The fixer leaves the block where code below it reads a name that it declares. A name inside the
+  braces of any string counts, since `fmt("…")` reads those too. It leaves the block where an
+  `include` stands below it, because the text of that file is unread.
+- It leaves a block where a routine takes a calling convention other than a closure, or runs as a
+  thread (`CONVENTIONS`). Nim lets no such routine read a local.
+- It leaves a block that declares a routine with a parameter. Nim instantiates a generic at module
+  level, so the `$`, `==`, `hash` or `<` of a local routine is unread there. `echo @[foo]` then
+  printed the fields of `foo`, with no error. Rejected: a list of such names, since a `mixin` can
+  take any name. Verified by hand on 7 programs with Nim 2.4.4, 2026-12-24.
+- The help of the finding gives the reason of each.
+- Cost: a name that a template binds in the block, and a name qualified by its own module, are
+  unread. The build then fails.
+- Cost: a value of the block is destroyed where `main` ends, and not where the program does. So a
+  `=destroy` prints earlier. A pointer to the value that code below the block reads is stale.
 - Cost: a routine of the block that reads a binding becomes a closure in `main`. A parameter that
   takes no closure then refuses it, and the build shows that.
 - Cost: such a convention keeps the block for the hand even where its routine reads no binding.
@@ -4065,8 +4082,11 @@ idiom that the static pass of `curator/audit` reads.
   longer builds. A run under `--full` turns that `func` into a `proc` (`purity.nim`), and a run
   without it leaves the error for the hand.
 - A bracket import is alphabetised in dictionary order (X.10), and the standard library comes
-  before packages, then local modules. A bracket that spans lines is read whole. A statement with
-  two brackets stays unread, since an item never moves from one bracket into the other.
+  before packages, then local modules. A statement that an open bracket or a last comma continues
+  is read whole. A statement with two brackets, or with a `;`, stays unread for the merge, since an
+  item never moves from one bracket into the other.
+- Cost: modules run their code at import in the order of the imports. So a sort changes that order
+  where two of them write at their top level.
 - Two consecutive single bindings of one keyword share it, reported once for each run. A `let`
   beside a `var` passes, because they cannot share one keyword. A run with a `;` outside a bracket
   stays for hand, since a section takes none.
@@ -4454,7 +4474,11 @@ the body for each type that `T` stands for. So `Grade(1)` becomes `Grade.vector`
 - Cost: where no alias names an index, as for `Basis.scalar.succ`, the rule is silent. A new
   alias is a choice of design.
 - Cost: the fix reads no import. A module that sees the type and not its alias would fail to
-  build, and the build of the fixed tree reads it.
+  build, and the build of the fixed tree reads it. `low` and `high` would build there, because
+  both are builtin, and give another index with no error. So the fix writes either in two cases
+  alone (`is_apart`). A module that declares the type declares the alias too, or the file declares
+  it above the index. A `from` import that takes the type alone from such a module is unread.
+- A type or an index whose name a parameter or a local of the file takes stays for hand.
 - Verified by `suites/test_landmarks.nim` and `suites/test_regressions.nim`.
 - Verified by the run of `## Names of a package`: the aliases of the library name 9 indexes. The
   check reports 7 bare indexes over 5 lines of `tests/suites.nim`. The fix writes each alias over
