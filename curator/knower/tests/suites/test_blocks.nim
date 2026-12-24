@@ -2254,6 +2254,21 @@ suite "Blocks":
     check lined("39,100,000 tokens and $14.405").len == 0
 
 
+  test "line `**Subagent:**` gives no tokens past largest integer, where count would wrap":
+    # Case as found by review of 2026-12-24: `99999999999999999999 tokens` gave
+    #     `-9223372036854775808`, so hook passed line, and log wrote negative count.
+    # Domain: each count from largest exact float to 2^63 and past it.
+    proc tokens(count: string): Option[int] =
+      ## Read tokens of line `**Subagent:**` that gives count.
+      ("**Subagent:** builder, " & count & " tokens, $1.00.").figuresLine(LABELS_SUBAGENT).tokens
+
+    for count in ["9223372036854775807", "9223372036854775808", "99999999999999999999",
+        "1e30"]:
+      check count.tokens.isNone  # case as found, and its domain past 2^63
+    check "9007199254740992".tokens == some(int(9_007_199_254_740_992))  # 2^53, largest exact float
+    check "1,000,000,000,000".tokens == some(int(1_000_000_000_000))
+
+
   test "line `**Subagent:**` gives tokens and cost as cell reads value, or is refused (#1028)":
     # Case as found is findings 2 and 3 of critic of follow-up round.
     #   Line gave 0 tokens for `**170,000** tokens`, `` `170,000` tokens `` and `39.1 K tokens`.
