@@ -4,8 +4,8 @@
        Colours copy `:root` of `ricysoho/pages/editor.html`, so both pages read alike (II.9).
        Script comes from `app/page.nim` and `app/tagging.nim`, compiled to JavaScript, and is only
        script of page: same verbs, prompt and reader as `tagger` and `suggester`.
-       Server of `suggester --serve` fills empty box of text and puts its run before `</main>`,
-       so box keeps its markup and page holds one `</main>`.
+       Server of `suggester --serve` fills empty box of text and puts its run at end of main.
+       It replaces each match of both marks, so shell holds each once, and no comment spells one.
        Placeholders `@EMBED:<file>@` take font faces of store, `@SCRIPT@` takes script, and
        `@EXAMPLE_TEXT@` and `@EXAMPLE_ANSWER@` take worked example `alice` of `tools/examples.nim`;
        build replaces each before page ships.
