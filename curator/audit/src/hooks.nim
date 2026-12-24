@@ -2461,6 +2461,8 @@ func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
   ##     So coordinator sees which delegate blocks which.
   ##     Row that waits on `Architect` under other open state reads as work of delegate (#1549).
   ##       Cost: row that Architect put off, and names `Architect` first, is named too.
+  ##       Cost: row naming `Architect` later in cell, as `until Architect merges`, passes unnamed.
+  ##         Next step of delegate that waits on merge reads so too, and is right.
   ##   ⚠️ row names decision it waits on, so its card carries it.
   ##   ⏸️ row names none, as row that waits on ruling takes ⚠️.
   ##   Table whose header is out of shape is named alone, since its rows cannot be read.
