@@ -343,6 +343,9 @@ async function driveCallers(page: Page): Promise<void> {
     `${nearest(elements)}, of ${total}`);
   report('read of size names its routine, and time names nobody',
     nearest(sizes) === '1 buildInner of page' && untold === null, nearest(sizes));
+  report('callers of elements and of sizes tell no bytes',
+    [...elements, ...sizes].every((caller) => caller.bytes === undefined),
+    JSON.stringify([...elements, ...sizes]));
   await passFrames(page, 3);
 }
 

@@ -7,6 +7,7 @@
 import std/[options, strutils, unittest]
 
 import ../../src/tallier/[counters, measures, readings, routines, tallies]
+when not defined(js): import ../../src/tallier/stacks_program
 
 
 type
@@ -67,6 +68,24 @@ proc copyFar() {.noinline.} =
   inc STEPS
 
 
+when not defined(js):
+  var
+    BLOCK: array[4096, byte]  ## Hold bytes that fill writes.
+    SIZE_FILLED {.volatile.} = 1_600  ## Hold size that compiler cannot see.
+
+
+  proc fillNear() {.noinline.} =
+    ## Fill bytes in one call.
+    zeroMem(addr BLOCK, SIZE_FILLED)
+    inc STEPS
+
+
+  proc fillFar() {.noinline.} =
+    ## Fill through routine above.
+    fillNear()
+    inc STEPS
+
+
 proc branchLeft(depth, path: int) {.noinline.}
   ## Copy at end of path of its own through this routine and next one.
 proc branchRight(depth, path: int) {.noinline.}
@@ -91,6 +110,30 @@ template branch(depth, path: int) =
 
 proc branchLeft(depth, path: int) = branch(depth, path)
 proc branchRight(depth, path: int) = branch(depth, path)
+
+
+when not defined(js):
+  func toBytes(number, count: int): string =
+    ## Write number in so many bytes, lowest first.
+    for index in 0..<count: result.add chr((number shr (8 * index)) and 255)
+
+
+  func fileWith(symbols: openArray[(string, int, int, int)]): string =
+    ## Write file of 64 bits as ELF has it, whose symbols have name, kind, start and size.
+    var names, table = ""
+    for (name, kind, start, size) in symbols:
+      table.add names.len.toBytes(4) & kind.toBytes(1) & 0.toBytes(3)
+      table.add start.toBytes(8) & size.toBytes(8)
+      names.add name & '\0'
+    let
+      at_names = 64 + table.len
+      sections = at_names + names.len
+    result = "\x7FELF\2\1" & 0.toBytes(34) & sections.toBytes(8) & 0.toBytes(10)
+    result.add 64.toBytes(2) & 2.toBytes(2) & 0.toBytes(2) & table & names
+    # Describe table of symbols, which names section 1, and then names themselves.
+    for (kind, at, size, link) in [(2, 64, table.len, 1), (3, at_names, names.len, 0)]:
+      result.add 0.toBytes(4) & kind.toBytes(4) & 0.toBytes(16)
+      result.add at.toBytes(8) & size.toBytes(8) & link.toBytes(4) & 0.toBytes(20)
 
 
 proc total(callers: seq[Caller]): tuple[count, bytes: int] =
@@ -207,6 +250,18 @@ suite "Internal: Callers":
     for caller in TALLY_SUITE.callers(Measure.Copies).get:
       if caller.routines.len == 0: count_nameless += caller.count
     check count_nameless > 0
+    TALLY_SUITE.start(should_trace = true)
+    check TALLY_SUITE.callers(Measure.Copies) == some(newSeq[Caller]())
+
+
+  test "fill names its routine where wrapper sees it":
+    when defined(js): check TALLY_SUITE.callers(Measure.Fills).isNone
+    else:
+      for _ in 0..<3: fillFar()
+      TALLY_SUITE.stop
+      let found = TALLY_SUITE.callers(Measure.Fills).get.find("fillNear")
+      check found.len == 1 and found[0].routines[1].name == "fillFar"
+      check found[0].count == 3 and found[0].bytes == some(3 * SIZE_FILLED)
 
 
   test "allocation names its routine where wrapper sees it":
@@ -219,6 +274,38 @@ suite "Internal: Callers":
 
 
 suite "Internal: Routines":
+  test "caller that asked most stands first, and equal ones stand by name":
+    var callers: seq[Caller]
+    for (name, count) in [("later", 2), ("first", 1), ("often", 1), ("first", 1), ("often", 2)]:
+      callers.addWork(@[Routine(name: name)], count, some(8 * count))
+    callers.sortByCount
+    var names: seq[string]
+    for caller in callers: names.add caller.routines[0].name & " " & $caller.count
+    check names == @["often 3", "first 2", "later 2"]
+    check callers[0].bytes == some(24)
+
+
+  when not defined(js):
+    test "table of file names routine that holds call, up to its last byte":
+      # Routines stand at 16 to 32 and 32 to 48, one after other; data stands over both.
+      let symbols = fileWith([("later", 2, 32, 16), ("DATA", 1, 0, 64), ("first", 2, 16, 16)])
+        .readSymbols
+      var names: seq[string]
+      for address in [0, 16, 17, 32, 33, 48, 49, 64]:
+        names.add symbols.findCaller(uint(address)).get(Symbol(name: "-")).name
+      check names == @["-", "-", "first", "first", "later", "later", "-", "-"]
+
+
+    test "file of other form, or file cut short, names nobody and raises nothing":
+      let file = fileWith([("first", 2, 16, 16)])
+      check file.readSymbols.len == 1
+      for (at, sign) in [(0, 'x'), (4, '\1'), (5, '\2')]:
+        var other = file
+        other[at] = sign
+        check other.readSymbols.len == 0
+      for bound in 0..<file.len: check file[0..<bound].readSymbols.len <= 1
+
+
   test "symbol of compiler gives name and module as source spells them":
     # Symbols of Nim 2.4.4, read on 2026-12-24 by `nm` and in emitted script.
     const cases =
