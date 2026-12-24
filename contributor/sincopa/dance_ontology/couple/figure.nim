@@ -689,15 +689,20 @@ func between*(
     both = dot(along_a, along_z)
     flat = square_a * square_z - both * both
 
-  func at(share_a, share_z: float): tuple[gap, share_a, share_z: float, away: Vector] =
+  template at(on_a, on_z: float): untyped =
     ## Read gap at two shares.
-    let
-      apart = offset + along_a * share_a - along_z * share_z
-      length = norm(apart)
-    result.share_a = share_a
-    result.share_z = share_z
-    result.away = apart * (1.0 / max(length, 1e-9))
-    result.gap = length - radii_a.first - taper_a * share_a - radii_z.first - taper_z * share_z
+    ##   Not func, since nested routine that captures takes heap at each call.
+    block:
+      let
+        (here_a, here_z) = (on_a, on_z)
+        apart = offset + along_a * here_a - along_z * here_z
+        length = norm(apart)
+      (
+        gap: length - radii_a.first - taper_a * here_a - radii_z.first - taper_z * here_z,
+        share_a: here_a,
+        share_z: here_z,
+        away: apart * (1.0 / max(length, 1e-9)),
+      )
 
   # Find way that both slopes ask for: it leans to each part by its taper, and crosses both.
   if flat > 1e-3 * square_a * square_z:
