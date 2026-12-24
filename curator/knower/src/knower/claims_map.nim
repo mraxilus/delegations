@@ -9,7 +9,7 @@
 ##   Fit reads last `JUDGEMENTS_WINDOW` judgements of each form, as `D4 a` of #1515 rules.
 ##     Fit from 11-30 scored 0.014 bits above fit from 11-20, over same 491 judgements.
 ##     Decay of 4 days gained nothing over that window, where fit ran again each day.
-##     Order is day, then delegate, call and position, so window reads same claims on any machine.
+##     Order is day, delegate, call, and position as integer, so window reads same claims anywhere.
 ##     Cost: count of 150 is choice that no test measured.
 ##   Fit is Newton's method on log likelihood, with penalty that pulls map toward identity.
 ##     Penalty `PENALTY_MAP` is unit Gaussian prior on each parameter, and keeps fit finite where
@@ -38,7 +38,8 @@ type  #  Define judgement that map reads, and map that fit gives.
   JudgementScored* = object
     ## Define judgement that log scored, as map and rates of each form read it.
     date*: string  ## Name day of reflection, as `2026-11-20`.
-    order*: string  ## Order judgements of one day: delegate, call and position, joined.
+    order*: string  ## Order judgements of one day: delegate, then call, joined.
+    position*: int  ## Order judgements of one call by place of claim in its block, from 1.
     kind*: string  ## Name kind of call that judgement takes.
     form*: FormClaim  ## Name form of judgement, from its cell or else from its words.
     confidence*: float  ## Hold figure delegate stated, as fraction.
@@ -197,12 +198,13 @@ func formWords*(text: string): FormClaim =
 func windowForms*(
   judgements: openArray[JudgementScored]; limit = JUDGEMENTS_WINDOW
 ): seq[JudgementScored] =
-  ## Keep last `limit` judgements of each form, by day, then by delegate, call and position.
+  ## Keep last `limit` judgements of each form, by day, delegate, call, and position as integer.
   ##   Unspecified form takes none, so number and pick never enter it.
   var sorted = judgements.filterIt(it.form != FormClaim.Unspecified)
   sorted.sort do (a, b: JudgementScored) -> int:
     result = cmp(a.date, b.date)
     if result == 0: result = cmp(a.order, b.order)
+    if result == 0: result = cmp(a.position, b.position)  # As integer, so 10 follows 9.
   for form in FORMS_FIT:
     let of_form = sorted.filterIt(it.form == form)
     result.add of_form[max(0, of_form.len - limit) .. ^1]

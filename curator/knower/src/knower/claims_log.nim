@@ -1327,7 +1327,8 @@ func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
     seen.incl identity
     result.add JudgementScored(
       date: claim.date,
-      order: identity,
+      order: [$claim.delegate.uuid, claim.call].join($MARK_KEY),
+      position: claim.position,
       kind: claim.kind,
       form: (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.formWords),
       confidence: claim.confidence,
