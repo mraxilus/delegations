@@ -12,7 +12,9 @@
 ##   `tokens.nim` says where each form ends, so view and token never disagree on what is code.
 ##     Its routines stay internal there, since rule takes view or tokens and never offsets.
 ##
-##   Cost: each view scans source again, beside tokens that rule reads.
+##   Cost: each view walks source again, beside tokens that rule reads.
+##     So which character opens which form stands twice, and law of `test_views.nim` holds both.
+##     View written from tokens takes half as long again, and rules ask for many views.
 
 {.experimental: "strictFuncs".}
 
