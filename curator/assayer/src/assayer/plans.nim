@@ -47,6 +47,8 @@ const  #  Name files and options that plan of runs adds.
     ## Name log of failed run, beside its program: each command, whole output.
   NAMES_FILLED = ["target", "options", "file", "filedir", "nim"]
     ## List names testament fills in template of command (`prepareTestCmd`).
+  CHARS_NAME = IdentChars + {'\128'..'\255'}
+    ## Hold characters `strutils.%` reads as part of `$` name, as its `PatternChars` holds them.
   LUT_OPTIONS_BY_TARGET: array[Target, string] = ["", "", "", "-d:nodejs"]
     ## Map each backend to options it adds before all others, as testament adds them.
   PREFIXES_BACKEND = ["-b:", "-b=", "--backend:", "--backend="]
@@ -109,8 +111,14 @@ func pathLog*(run: Run): string =
 
 func nameUnfilled*(command: string): string =
   ## Read first `$` name of template testament fills nothing for, `$` included; empty where none.
-  ##   `$$` is dollar itself, and `${name}` reads as `$name`, as `strutils.%` reads both. Digit
-  ##     after `$` reads as name too, since testament fills no place by number.
+  ##   `$$` is dollar itself, and `${name}` reads as `$name`, as `strutils.%` reads both.
+  ##   Name runs on through each character `strutils.%` reads as name, bytes above 127 included.
+  ##   Name compares with case and underscores ignored, as `strutils.%` compares it.
+  ##     So `$FILE` and `$file_dir` name what testament fills.
+  ##   Place by number (`$1`, `$#`), unclosed brace and lone `$` refuse too.
+  ##     Testament fills place by number with name of key (`$1` is `target`).
+  ##     It reads unclosed brace to end of template, and keeps lone `$` as written.
+  ##     So none runs as writer means it.
   var i = 0
   while i < command.len:
     if command[i] != '$':
@@ -127,10 +135,10 @@ func nameUnfilled*(command: string): string =
       i = closing + 1
     else:
       var j = i + 1
-      while j < command.len and command[j] in IdentChars: inc j
+      while j < command.len and command[j] in CHARS_NAME: inc j
       name = command[i+1..<j]
       i = j
-    if name notin NAMES_FILLED: return "$" & name
+    if name.normalize notin NAMES_FILLED: return "$" & name
   ""
 
 
@@ -207,6 +215,9 @@ func planRuns*(path: string; header: Header; compiler, node, root: string): seq[
           fillCommand(head, target, options_rerun, path, absolute.parentDir, compiler).spacesJoined
       except ValueError:
         run.refusal = header.command.refusalTemplate
+        doAssert run.refusal.len > 0,
+          "Template that `%` refuses names no unfilled `$` name; got `" & header.command &
+              "` for `cmd`."
       if target == Target.JavaScript:
         if node.len == 0: run.refusal = "no Node.js on PATH for a JavaScript run"
         run.execution = @[node, REJECTIONS_STRICT, executable]

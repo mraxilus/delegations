@@ -15,6 +15,17 @@ const  #  Name programs and files that each plan of suite takes.
   ROOT = "/work"  ## Name working directory every run of suite resolves against.
   FILE = "tests/test_k.nim"  ## Name test file every run of suite plans, relative to `ROOT`.
   COUNT_MATRIX_MAX = 3  ## Bound configurations matrix holds, in law over every combination.
+  FILLS_TESTAMENT = [
+    "target", "c", "options", "", "file", "f.nim", "filedir", "tests", "nim", "nim",
+  ]
+    ## Pair each name `prepareTestCmd` of testament fills with value, as `strutils.%` takes them.
+  TEMPLATES_NAMED = [
+    "nim c $file", "nim c $fIlE", "nim c $_file", "nim c $file_", "nim c $f__ile",
+    "nim c ${FileDir}", "nim c $file.nim", "nim c $file-x", "nim c $flags", "nim c $fi le",
+    "nim c ${ file}", "nim c ${fi le}", "nim c $ x", "nim c $FILE\xC3\xA9", "nim c $\xC3\xA9",
+    "nim c ${file\xC3\xA9}", "nim c $$file", "nim c $$",
+  ]
+    ## List templates whose `$` names law reads, each filled or refused alike by both readers.
 
 
 func headerWith(targets: set[Target], count: int): Header =
@@ -27,6 +38,14 @@ func toTargets(subset: int): set[Target] =
   ## Read backends whose bit subset sets, in order of `Target`.
   for target in Target:
     if (subset and (1 shl ord(target))) != 0: result.incl target
+
+
+func isFilledByTestament(command: string): bool =
+  ## Decide whether `strutils.%` fills each `$` name of command, as testament fills its template.
+  try:
+    discard command % FILLS_TESTAMENT
+    true
+  except ValueError: false
 
 
 
@@ -109,6 +128,41 @@ suite "Plans":
     check refusalTemplate(COMMAND_DEFAULT) == ""  # default of testament fills
     let runs = planRuns(FILE, Header(command: "nim c $flags $file"), COMPILER, NODE, ROOT)
     check runs.len == 1 and runs[0].refusal == refusalTemplate("nim c $flags $file")
+
+
+  test "template name reads as testament reads it, with case and underscores ignored":
+    # Hold case as found in review of whole project, 2026-12-24 (#1525, row 41).
+    #   Each refused, though `prepareTestCmd` of testament fills each.
+    for command in ["nim $Target $FILE", "nim c $file_dir", "nim c ${Options} $file"]:
+      check command.isFilledByTestament  # testament fills it
+      check nameUnfilled(command) == ""  # so template fills, and file runs
+
+    # Hold each spelling of each name testament fills, bare and in braces.
+    for place in countup(0, FILLS_TESTAMENT.high, 2):
+      let
+        name = FILLS_TESTAMENT[place]
+        spellings = [name, name.toUpperAscii, name.capitalizeAscii, name[0] & "_" & name[1 .. ^1]]
+      for spelling in spellings:
+        for command in ["$" & spelling, "${" & spelling & "}"]:
+          check command.isFilledByTestament  # testament fills it
+          check nameUnfilled(command) == ""  # so template fills it too
+
+
+  test "template refuses exactly where testament refuses, and no run plans empty command":
+    # Hold case as found in review of pull request 1633, 2026-12-24.
+    #   Name ran on to byte above 127, which `strutils.%` reads as name and assayer did not.
+    #   So `%` raised, refusal was empty, and run planned empty command.
+    let command_found = "nim c $FILE\xC3\xA9"
+    check not command_found.isFilledByTestament  # testament refuses it
+    check nameUnfilled(command_found) == "$FILE\xC3\xA9"  # so template refuses it, named whole
+
+    # Hold law in both directions over names, their edges, and names `%` reads no further.
+    #   Places by number, unclosed brace and lone `$` stay out, as convention of assayer refuses
+    #     them though testament fills or keeps them (`PROVENANCE.md`, Plans).
+    for command in TEMPLATES_NAMED:
+      check (nameUnfilled(command) == "") == command.isFilledByTestament  # one verdict
+      let runs = planRuns(FILE, Header(command: command), COMPILER, NODE, ROOT)
+      check runs[0].command.len > 0 or runs[0].refusal.len > 0  # never empty and unrefused
 
 
   test "rerun joins runs of spaces outside quotes, and keeps those inside":
