@@ -244,8 +244,9 @@ async function driveStop(page: Page, routines: string): Promise<void> {
   const stopped = await readRoutines(page);
   report('each routine of browser stands again once tally stops',
     stopped === routines && running !== routines, `${routines.length} characters compared`);
-  // Start at once after stop, while frame that old loop asked for still waits.
-  await page.evaluate(() => { startTally(); stopTally(); startTally(); });
+  // Start at once after stop, while frame that old loop asked for still waits. Then start once
+  //   more while tally measures, as panel that opens twice does: second loop halved each frame.
+  await page.evaluate(() => { startTally(); stopTally(); startTally(); startTally(); });
   await passFrames(page, 3);
   await driveFrames(page);
 }

@@ -168,6 +168,18 @@ suite "Internal: Pages":
     TALLY_SUITE.stop
 
 
+  test "what follow heard lasts until next start, which nobody follows yet":
+    # Found by reviewer on 2026-12-24: tally that nobody followed again claimed 0 ms of scripts.
+    TALLY_SUITE.start
+    TALLY_SUITE.hear(has_tasks = true, has_scripts = true)
+    TALLY_SUITE.stop
+    TALLY_SUITE.start
+    for _ in 0..1: TALLY_SUITE.frame
+    check TALLY_SUITE.reading(Unit.Frame).get.ms_tasks.isNone
+    check TALLY_SUITE.reading(Unit.Frame).get.ms_scripts.isNone
+    TALLY_SUITE.stop
+
+
   test "browser's share stops where its frame ends":
     MS_SIMULATED = 0.0
     TALLY_SUITE.start
