@@ -1598,15 +1598,12 @@ proc planRenames*(
 
 
 proc locked(paths: openArray[string]): seq[string] =
-  ## Read each nimble file of paths whose copy `atlas.lock` beside it holds.
-  var locks: seq[(string, string)]
+  ## Read each nimble file of paths whose copy `atlas.lock` beside it holds, as paths name it.
   for path in paths:
     if path.dialect != some(Dialect.Package): continue
-    let
-      directory = path.parentDir
-      lock = if directory.len == 0: FILE_LOCK else: directory & "/" & FILE_LOCK
-    if fileExists(lock): locks.add (lock, readFile(lock))
-  nimblesLocked(locks)
+    let lock = path.parentDir / FILE_LOCK
+    if not fileExists(lock): continue
+    if path.extractFilename in nimblesLocked([(FILE_LOCK, readFile(lock))]): result.add path
 
 
 func pathConfigured(line: string): string =
