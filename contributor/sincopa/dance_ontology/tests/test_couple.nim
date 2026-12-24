@@ -108,6 +108,10 @@ const  #  List holds, and count samples with floor of each.
   ASKS_CHANGED = 1000  ## Change still of each hold at random so many times.
   STOOD_LEAST = 1000  ## Take law as read only where at least so many of changed poses stand.
   PARTS_SAMPLED = 4000
+  DOWN_HANGING = 0.7  ## Read arm as hanging where its way points down by more than this.
+  UP_LEVEL = 0.3  ## Read arm as level where its way points up or down by less than this.
+  OUT_HANGING = 100.0  ## Bound turn of hanging arm outward, in degrees, as clinic reads it.
+  OUT_LEVEL = 126.0  ## Bound turn of level arm outward, in degrees, as clinic reads it.
   SAMPLES_PART = 8  ## Look at so many places along each part, and one more.
   STRETCHES_SAMPLED = 3000
   STRETCHES_FLOOR = 300  ## Set floor of stretches proved clear, and of stretches that meet.
@@ -418,6 +422,15 @@ func trouble(dance: Dance): int =
   WEIGHT_BLOCKED * dance.blocked.len + dance.strained.len + dance.hasty.len
 
 
+func turnedOut(upper, fore, neutral, outward: Vector): float =
+  ## Read how far forearm is turned about upper arm, in degrees, from one way toward other.
+  let
+    from_neutral = (neutral - upper * dot(neutral, upper)).unit.get
+    to_outward = (outward - upper * dot(outward, upper) -
+      from_neutral * dot(outward, from_neutral)).unit.get
+  radToDeg(arctan2(dot(fore, to_outward), dot(fore, from_neutral)))
+
+
 func pain(figure: Figure, arm: Arm): tuple[past: float, name: string] =
   ## Read how far arm goes past what its shoulder, elbow and wrist bear, in degrees, and where.
   ##   Terms are those of clinic, read off points alone: nothing here asks `limits` or solver.
@@ -442,13 +455,6 @@ func pain(figure: Figure, arm: Arm): tuple[past: float, name: string] =
     behind = radToDeg(arcsin(clamp(-dot(upper, ahead), -1.0, 1.0)))
     height = dot(upper, up)
     bend = radToDeg(arccos(clamp(dot(upper, fore), -1.0, 1.0)))
-  func turned(neutral, outward: Vector): float =
-    ## Read how far forearm is turned about upper arm, from one way toward other.
-    let
-      from_neutral = (neutral - upper * dot(neutral, upper)).unit.get
-      to_outward = (outward - upper * dot(outward, upper) -
-        from_neutral * dot(outward, from_neutral)).unit.get
-    radToDeg(arctan2(dot(fore, to_outward), dot(fore, from_neutral)))
   result = (-Inf, "")
   template ask(amount: float, name: string) =
     ## Keep what is furthest past its end.
@@ -457,11 +463,12 @@ func pain(figure: Figure, arm: Arm): tuple[past: float, name: string] =
   if behind > 20.0: ask(radToDeg(arcsin(clamp(-dot(upper, out_side), -1.0, 1.0))) - 30.0,
     "arm goes across own back")
   if bend > 20.0:
-    if height < -0.7: ask(turned(ahead, out_side) - 100.0, "arm that hangs turns out")
-    elif abs(height) < 0.3 and dot(upper, out_side) > 0.0:
+    if height < -DOWN_HANGING:
+      ask(upper.turnedOut(fore, ahead, out_side) - OUT_HANGING, "arm that hangs turns out")
+    elif abs(height) < UP_LEVEL and dot(upper, out_side) > 0.0:
       # Clinic reads level arm off forearm level with floor, wherever arm points.
       let level = cross(up, upper) * arm.hand
-      ask(turned(level, up) - 126.0, "level arm turns out")
+      ask(upper.turnedOut(fore, level, up) - OUT_LEVEL, "level arm turns out")
   ask(bend - 150.0, "elbow bends")
   if not figure.contact.isFree(arm):
     ask(radToDeg(arccos(clamp(dot(fore, palm), -1.0, 1.0))) - 60.0, "wrist bends")
@@ -576,6 +583,31 @@ suite "Internal: Joints of couple":
       check past_reach <= 0.0
       check past_roll <= 0.0
       check bend <= BEND_UPPER - MARGIN
+
+
+  test "arm turns out no further than clinic lets it, whichever way it points":
+    # Ends lean, so they are read in every direction, and not only where random poses fell.
+    var count = 0
+    for elevation in -89..17:
+      for azimuth in -180..179:
+        let
+          (rise, round) = (degToRad(float(elevation)), degToRad(float(azimuth)))
+          upper: Vector = (cos(rise) * cos(round), cos(rise) * sin(round), sin(rise))
+          is_hanging = upper.z < -DOWN_HANGING
+          is_level = abs(upper.z) < UP_LEVEL and upper.x > 0.0
+        if not (is_hanging or is_level) or upper.reach.past > 0.0: continue
+        let
+          across = upper.perpendicular
+          short = upper.rollUpper.at - upper.roll(across).at
+          fore = across.spunBy(upper, cos(short), sin(short))
+          turned =
+            if is_hanging: upper.turnedOut(fore, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0)) - OUT_HANGING
+            else: upper.turnedOut(fore, cross((0.0, 0.0, 1.0), upper), (0.0, 0.0, 1.0)) - OUT_LEVEL
+        inc count
+        checkpoint &"arm `{elevation}` over level, `{azimuth}` round from side: `{turned:.1f}` past"
+        check abs(wrapped(upper.roll(fore).at - upper.rollUpper.at)) < 1e-6
+        check turned < 0.0
+    check count > 5_000
 
 
   test "arm goes no further behind own chest than arms of couple who were captured":
