@@ -12,7 +12,7 @@
 ##   Page shows that run.
 ##   Elsewhere page shows worked example that build put in `example-text` and `example-answer`.
 ##   Same reader as live answer reads it.
-##   Index stays in storage of browser, as text index file holds (`toText`, `readIndex`).
+##   Index stays in storage of browser, as text index file holds (`toNif`, `readIndex`).
 ##     Cost: it lasts only where browser keeps storage, and one viewer alone sees it.
 ##     Text there that `readIndex` refuses stays as it is, as `tagger` leaves such file.
 ##     Pages of one browser share index, and each takes change that other made.
@@ -34,7 +34,7 @@ when compileOption("profiler"):
 
 import std/[asyncjs, jsffi, options, strutils]
 
-import ../src/rictadni/[index, suggestions]
+import ../src/rictadni/[index, nif, suggestions]
 import ./[browser, shown, tagging]
 
 
@@ -86,7 +86,7 @@ proc warn(text: string) =
 proc show(shown: Shown) =
   ## Show gismu of what page shows as toggles of tagging part, then report and status.
   ##   Report opens where page kept no gismu, since it says why.
-  suggest(shown.pairs)
+  suggest(shown.suggestions)
   byId("report").textContent = cstring(shown.report)
   byId("report-box").open = shown.is_fail
   setStatus(shown.status, shown.is_fail)
@@ -122,7 +122,7 @@ proc keep(index: Index) =
   let problem = readKept().problem
   warn(
     if problem.len > 0: problem
-    elif store(KEY_INDEX, index.toText): ""
+    elif store(KEY_INDEX, index.toNif): ""
     else: PROBLEM_STORE
   )
 

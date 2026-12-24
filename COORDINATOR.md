@@ -180,6 +180,9 @@ can name a group of projects that you coordinate. The Lojban projects are the fi
   none of them.
 - **You propose the order, and each delegate can answer it there.** Where two delegates disagree
   on it, the Architect decides, with a card on that issue.
+- **A group can hold projects of several domains, and a project can stand in two groups.** An act
+  of such a project goes with the group whose shared issue holds it, or links its issue or pull
+  request. Where no group or both groups do, it goes in the message of its delegate alone.
 - **You tell each delegate when its turn comes**, as `After the brief` says.
 
 ## Effort
@@ -325,8 +328,9 @@ order on an issue labelled `curator`, so that a curator changes this file.
 
 **Keep the delegates of one domain together**, so that the Architect changes context less often.
 The domain that holds the most urgent item comes first, and the classes order the delegates inside
-it. The curator projects and you make one domain. A red `main` still comes before each domain. The
-cost: an urgent item of a second domain can wait behind a less urgent one of the first.
+it. The curator projects and you make one domain. A group of several domains stands with the domain
+of its most urgent act. A red `main` still comes before each domain. The cost: an urgent item of a
+second domain can wait behind a less urgent one of the first.
 
 **An item that the Architect puts off goes last**, until the Architect takes it up.
 
@@ -399,6 +403,10 @@ Each message holds these parts, in this order:
 2. **`**Why together:**`** is one line, for a group of two delegates or more alone.
 3. **The table of acts** has the columns `#`, `Delegate`, `Act` and `What follows`. Merges come
    first, and open with `Merge`. Then come decisions, which open with `Decide`, then each other act.
+   - An act that asks for an answer is a decision, for a yes or a no too (`GUIDE.md`, A decision).
+     So it opens with `Decide`, names its card, and never opens with `Say` or `Allow`.
+   - A step of the hand, or a fact that only the Architect sees, opens with its own verb, as
+     `Publish`, `Turn on` or `Look at`.
    - A new act takes the lowest free number above each number given that day, in UTC. So the
      numbers of a day only rise, and show how much came. The first new act of a day takes `C1`.
    - An open act keeps its number, also over midnight and while it is put off. A new act passes that
@@ -548,7 +556,7 @@ commit or a push from that branch shows that you did not follow this file. So th
 | `stop` | refuses a turn of `/refresh` that reads a file of its read order in no copy whole |
 | `stop` | refuses a sign-off whose done row names a picture that the turn sent to no reader |
 | `stop` | refuses a turn with a subagent and no block of it, as for each role |
-| `stop` | logs each finding of form below, and refuses no message for it |
+| `stop` | logs each finding of form, and refuses no message for it |
 | git `commit-msg` and `pre-push` | refuse a commit and a push on your branch, and name `/refresh` |
 
 A call that replaces the whole set of labels of an item is refused, because the hook cannot see the
@@ -557,32 +565,10 @@ comment that states it, or names the decision that it answers. Each switch of br
 because the hooks know you by your branch.
 
 The `stop` hook reads the form, and never whether a row says anything true. As the Architect ruled,
-a finding in the text of a message never blocks it. So the hook logs each of these, and your next
-turn opens with them:
-
-- a sign-off whose parts stand out of order, or that holds a part or a heading that Your sign-off
-  does not name;
-- a part of your sign-off that says `None.`, and a table with no line `**Reply like:**`;
-- a table whose columns differ from the columns of its section;
-- a cell `#` that holds neither a number as `C58` nor `Put off`, and a number out of order;
-- a cell `#` of the table of acts that holds anything but a number as `C58`;
-- a new act whose number is not the lowest free one above each number given that day;
-- an open act with another number than before, and one number over two acts;
-- a line `**Reply like:**` that names no act by its number, or that holds a bare number;
-- a cell `Delegate` whose link does not open with `https://claude.ai/code/session_`;
-- a cell `Since (UTC)` that holds more than a time, or a date and a time;
-- a live update whose bold sentence links no live thread;
-- a live update whose context holds fewer than two or more than three sentences;
-- a picture that stands right below neither a live update nor the block or the card of an act;
-- options with letters that stand under no name of a decision;
-- a card or a block that no tool result since the last message of the Architect holds whole;
-- a message of what waits with no heading, no table of acts or no line `**Reply like:**`;
-- an act of the table, a merge or a decision, whose block or card does not stand under its number;
-- a heading over a block or a card that does not give the link of the delegate of its act;
-- a card under an act that opens with `Merge`, and a block under one that opens with `Decide`;
-- a card or a block of such a message that breaks the form of `GUIDE.md`;
-- a name of a delegate in your own words, outside a table, that links no thread;
-- a post that holds a block quote, and a relayed ruling that gives no time.
+a finding in the text of a message never blocks it. So the hook logs each break of a form that this
+file gives, and your next turn opens with it. It compares each card and block that you relay with
+the tool results since the last message of the Architect. `curator/audit/PROVENANCE.md`, Messages of
+the coordinator, lists each check.
 
 Reading alone holds the rest. That covers how many coordinators work, and each read of the threads.
 A write through the shell, as `>` or `sed -i`, passes the hooks, so reading holds it too.

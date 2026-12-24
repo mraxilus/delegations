@@ -5,7 +5,7 @@
 //   Nim reaches only through glue that would leave every expression run inside page unchecked
 //   string.
 //   Run by `nim r tools/build.nim drive`, which builds every page and control page of layout,
-//     wraps each as publish host does into `build/hosted/<name>.html`, and names output files,
+//     wraps each in skeleton it goes up in as `build/hosted/<name>.html`, and names output files,
 //     then widths to read boxes at, then widths to click cards at, then each page, here as
 //     arguments (`argumentsHarness` of `render.nim`).
 //   Verdict is never here. `koch drive` resolves `written.json` and judges font faces

@@ -1,0 +1,83 @@
+## Run one verb of tallier's own, from directory of project: `nim r tools/build.nim <verb>`.
+##   |--------|------------------------------------------------------------------------------|
+##   | Verb   | Does                                                                         |
+##   |--------|------------------------------------------------------------------------------|
+##   | types  | type-check drive in `tools/drive/`, and emit it into `build/drive/`          |
+##   | drive  | `types`, then compile page of `tests/programs/page.nim`, and drive it in     |
+##   |        | Chromium: frames, elements, scripts, and what stands again once tally stops |
+##   | system | print packages that suites and drive need, one per line                      |
+##   |--------|------------------------------------------------------------------------------|
+##   Exit: 0 done, 1 finding or failed command, 2 usage error.
+##
+##   Driver imports nothing past standard library, since `koch list-packages` compiles and runs it
+##       before any package is restored.
+##   Project builds no page for reader, so `koch drive` judges no font faces here.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[os, osproc]
+
+
+const  #  Name files, browser and packages.
+  USAGE = "Usage: nim r tools/build.nim <types|drive|system>\n"  ## Hold text of usage error.
+  PATH_PAGE = "tests" / "programs" / "page.nim"  ## Locate program that browser runs.
+  PATH_SCRIPT = "build" / "page.js"  ## Locate script that it compiles to.
+  PATH_DRIVE = "build" / "drive" / "main.js"  ## Locate drive that `types` emits.
+  VARIABLE_CHROMIUM = "TALLIER_CHROMIUM"
+    ## Name environment variable that names Chromium to drive; empty fetches Playwright's own.
+  SYSTEM = [
+    ("binutils", "`nm`, by which `test_valgrind` sees what program calls"),
+    ("gcc", "C compiler of each suite; its linker takes `--wrap`, which counts rest on"),
+    ("nodejs", "runs suites of page, type-checker and drive"),
+    ("valgrind", "DHAT and callgrind, which `test_valgrind` holds counts of compiled program to"),
+  ]
+    ## List packages, each with reason (Article II.8); `system` prints names alone.
+
+
+proc run(command: string, arguments: openArray[string]) =
+  ## Run command with arguments from directory of project; raise where it fails.
+  let
+    process = startProcess(command, args = arguments, options = {poUsePath, poParentStreams})
+    code = process.waitForExit
+  process.close
+  if code != 0: raise newException(OSError, command & " failed; got exit `" & $code & "`.")
+
+
+proc types() = run("npx", ["tsc", "--project", "tsconfig.json"])
+  ## Type-check drive and emit it; no browser and no Nim.
+
+
+proc drive() =
+  ## Compile page on compiler on PATH, which koch sets to pin, then drive it in browser.
+  types()
+  if getEnv(VARIABLE_CHROMIUM).len == 0: run("npx", ["playwright", "install", "chromium"])
+  createDir(PATH_SCRIPT.parentDir)
+  run("nim", ["js", "--hints:off", "-d:release", "-o:" & PATH_SCRIPT, PATH_PAGE])
+  run("node", [PATH_DRIVE, PATH_SCRIPT])
+
+
+proc main(): int =
+  ## Run verb that first argument names.
+  if paramCount() != 1:
+    stderr.write USAGE
+    return 2
+  try:
+    case paramStr(1)
+    of "types": types()
+    of "drive": drive()
+    of "system":
+      for (package, _) in SYSTEM: echo package
+    else:
+      stderr.write USAGE
+      return 2
+  except CatchableError as error:
+    stderr.write error.msg & "\n"
+    return 1
+  0
+
+
+when isMainModule:
+  quit main()

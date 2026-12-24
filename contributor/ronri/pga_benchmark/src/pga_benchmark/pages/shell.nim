@@ -7,8 +7,8 @@
 ##     draws with. Font faces are named here and fetched by `koch fetch-assets`. Fetch checks
 ##     each digest against repository's store (`curator/audit/src/assets.nim`). Bytes are
 ##     inlined, so page names no font face viewer may lack (Article X.8).
-##   Page holds no document skeleton, since publish host wraps it in its own. `hosted` spells
-##     that skeleton, so `drive` renders page as viewer receives it.
+##   Built page holds no document skeleton. `hosted` wraps it in one, and that copy goes up, since
+##     host asks for whole document. So `drive` renders document viewer receives.
 ##   Page holds no byte past ASCII: `toAscii` spells each other one as escape of its context.
 ##     Host declares UTF-8, yet Architect saw page read as Latin-1 on 2026-12-18 (#1481D8).
 ##     Cause lies past page, so escapes hold for any decoding that keeps ASCII.
@@ -62,12 +62,18 @@ const  # Name tokens, marks, letters and font faces shell fills page with, and i
     ##   Performance keeps page name `docket`, and Proposals keeps `proposals`, so URLs stay.
   SKELETON_HOST* = (
     "<!doctype html><html><head><meta charset=\"utf-8\">" &
-    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"></head><body>",
+    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" &
+    "<meta name=\"claude:search\" content=\"Page of a benchmark of a Nim library for projective " &
+    "and conformal geometric algebra. It shows measured times and operation counts, or one " &
+    "proposed change with its reasons, its diff and its measurements. A reader filters, sorts " &
+    "and opens rows, and the page saves nothing.\"></head><body>",
     "</body></html>",
   )
-    ## Document skeleton publish host wraps page in: opening, then closing.
-    ##   Page carries none of its own (`pages/shell.html`). So render of page alone would read
-    ##     document viewer never gets: no charset, no viewport.
+    ## Document skeleton each page goes up in: opening, then closing.
+    ##   Host asks each page for `claude:search`, text its search reads. One text serves every
+    ##     page, since title tells them apart. Cost: search finds page by its title alone.
+    ##   Built page carries none of its own (`pages/shell.html`). So page put up alone would reach
+    ##     viewer with no doctype, no charset and no viewport.
 
 
 
@@ -229,14 +235,15 @@ func assemble*(shell, title, body: string; font_faces: Table[string, string]): s
     )
 
 
-func digestPage*(page: string): string =
-  ## Digest built page, as publications hold it once page is published.
-  digest(page)
-
-
 func hosted*(page: string): string =
-  ## Wrap built page in skeleton publish host serves it in, as `drive` renders it.
+  ## Wrap built page in skeleton it goes up in, as `drive` renders it.
   SKELETON_HOST[0] & page & SKELETON_HOST[1]
+
+
+func digestPage*(page: string): string =
+  ## Digest built page as it goes up, as publications hold it once page is published.
+  ##   Skeleton counts, so change to it asks for every page again.
+  digest(hosted(page))
 
 
 

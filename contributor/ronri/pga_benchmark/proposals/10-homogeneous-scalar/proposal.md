@@ -210,11 +210,11 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
 - **Callers of `|⊘`.** No function of the library calls it, except its alias `normRadius`. Two
   tests do: the test of (4.45), and P04's test of typed norms. The catalogue of this project
   measures `|⊘`, and the bench folds the value of an `Option` where it has one.
-- **Time of the radius norm.** In the evaluation, `|⊘` takes 13.11 ns at cga4d against 3.91 ns at
-  pin, and 19.51 ns at cga5d against 8.47 ns. The median of the paired ratios is ×3.4 at cga4d and
+- **Time of the radius norm.** In the evaluation, `|⊘` takes 18.47 ns at cga4d against 5.35 ns at
+  pin, and 20.80 ns at cga5d against 8.62 ns. The median of the paired ratios is ×3.5 at cga4d and
   ×2.3 at cga5d. In the change, the root of the pair takes a `hypot`, a float root, a divide and 2
   tests on each path, where pin takes one float root. In return its share of NaN falls from 0.53
-  to 0 at cga4d, and from 0.50 to 0 at cga5d. The evaluation ran on 2026-12-12, on a Xeon of family
+  to 0 at cga4d, and from 0.50 to 0 at cga5d. The evaluation ran on 2026-12-24, on a Xeon of family
   6 model 207 at 2.10 GHz.
 - **An unwrap where a root always exists.** At cga4d and cga5d the root is never none, yet the
   caller unwraps it, since each function has one type in every algebra.
@@ -227,7 +227,8 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
 - **Square outside −1 to 1.** No metric of the library gives one. Such a metric needs a scaling by
   the root of its square, in the exponential and in the root of a negative s.
 - **Division of a multivector.** It is the `⟇` of P04 of 𝐦 by a pair, so it reads the columns of
-  𝟏 and 𝟙 of the table alone.
+  𝟏 and 𝟙 of the table alone. It takes any basis-set type, and returns the type that `⟇` reaches.
+  That type can hold more bases than 𝐦, since the 𝟏 of the pair gives the dual parts of 𝐦.
 - **The `⟑` of P04.** At each RGA it stops the compile for two antiscalars, because 𝟙 ⟑ 𝟙 is zero
   there. No caller compiles that call at pin either, so nothing breaks. A pair holds 𝟏 as well, so
   each product of pairs compiles.
@@ -383,6 +384,9 @@ The laws:
   where a is half of n, rounded down. At that exponent and at 97, 𝐦⟑ⁿ equals the authority of its
   algebra. Table 3.4 takes 1 in place of 0, since (3.25) holds for positive n alone.
 - (𝐧 / 𝐦) ⟇ 𝐦 = 𝐧, for a pair, and for a whole multivector over a pair with both parts.
+- The division of a typed 𝐦 equals the division of 𝐦 widened, exactly, or neither has a value. Its
+  type is that of `⟇`. The law takes seven types: vector, even, odd, pair, vector with a scalar, no
+  bases and whole. One pair in eight is zero, and two in eight lack one part.
 - Each law holds under the antiproduct as well, but the authorities at cga3d to cga6d.
 - Under the rigid metric, the root of 𝐦 ∙ 𝐦 under ⟑ equals the bulk norm of the library, and the
   root of 𝐦 ∘ 𝐦 under ⟇ equals its weight norm. A multivector divided by its weight norm equals
