@@ -1406,8 +1406,53 @@ proc isOperationGit(root: string): bool =
     if fileExists(at) or dirExists(at): return true
 
 
+proc rowsCommitted*(root, commit, folder: string): seq[string] =
+  ## Read each row of log of project at folder in commit or tree, over each of its files.
+  ##   One call of git reads every file, whatever their count (`linesCommitted`).
+  ##   Prior and comment give none.
+  ##   Empty where commit holds none; `IOError` where git fails.
+  linesCommitted(root, commit, OPENING_ROW,
+    [folder / FILE_LOG, ":(glob)" & folder / DIRECTORY_LOG / "*" & EXTENSION_LOG])
+
+
+proc keysHead(root, folder: string): HashSet[string] =
+  ## Read key of each row that log of project at folder holds at `HEAD` (`rowsCommitted`).
+  rowsCommitted(root, "HEAD", folder).join("\n").keysIn
+
+
+proc changesLog(root, folder: string): seq[tuple[path: string, is_new: bool]] =
+  ## List each file of log of project at folder that differs from `HEAD`, and whether that lacks it.
+  for field in fieldsGit(root, ["status", "--no-renames", "--porcelain", "--untracked-files=all",
+      "-z", "--", folder / FILE_LOG, folder / DIRECTORY_LOG]):
+    let path = field[3..^1]
+    if path.isLog: result.add (path, field[0] in {'?', 'A'})
+
+
+proc gatherRows(root, own: string; changes: openArray[tuple[path: string, is_new: bool]]) =
+  ## Move each row that no commit of `HEAD` holds from other files of its log into file `own`.
+  ##   Switch of branch carries file that waits for its commit along, as after `test` commit.
+  ##     Next branch commits its own file alone, so row left there reached no commit.
+  ##   Row of `claims.txtpb` that hook of earlier form wrote, and no commit holds, moves so too.
+  ##   Row that `HEAD` holds in other file stays, as roll that waits for its commit writes it.
+  ##   Row goes into `own` first, so stop between two steps leaves copy and loses none.
+  let held = keysHead(root, own.folderLog)
+  for (path, is_new) in changes:
+    if path == own or not fileExists(root / path): continue
+    let
+      lines = readFile(root / path).splitLines
+      added = lines.filterIt((it.keysIn - held).len > 0)
+      gone = added.toHashSet
+      kept = lines.filterIt(it notin gone)
+    if added.len == 0: continue
+    writeLines(root / own, added.join("\n") & "\n")
+    discard fieldsGit(root, ["reset", "--quiet", "--", path])
+    if is_new and not kept.anyIt(it.startsWith(OPENING_ROW)): removeFile(root / path)
+    else: writeFile(root / path, kept.join("\n"))
+
+
 proc commitClaims*(root, branch: string): bool =
-  ## Commit log of claims of branch alone, by its path, where it holds rows that `HEAD` lacks.
+  ## Commit file of claims of branch alone, by its path, where it holds rows that `HEAD` lacks.
+  ##   Rows that wait in other file of its log move into it first (`gatherRows`).
   ##   It commits only where log lost none of its rows.
   ##   Result is true where commit lands, as `D1 a` of #1059 rules.
   ##   Branch outside grammar or detached checkout commits nothing, since `pathLog` gives none.
@@ -1419,15 +1464,18 @@ proc commitClaims*(root, branch: string): bool =
   ##   Failure of git commits nothing and raises nothing, so log that cannot commit refuses no turn.
   ##     Error goes to stderr, and log that hook staged is unstaged again, so index stays.
   let relative = branch.pathLog
-  if relative.len == 0 or not fileExists(root / relative): return false
+  if relative.len == 0 or pathsLog(root, relative.folderLog).len == 0: return false
   var is_added = false  # Hook staged log itself, so refused commit unstages it again.
   try:
-    if root.isOperationGit: return false
+    let changes = changesLog(root, relative.folderLog)
+    if changes.len == 0 or root.isOperationGit: return false
     # Commit right after `test` waits, since its `fix` must follow it (CONTRIBUTOR.md, Tests
     #     are paramount).
     #   First stop after fix commits rows.
     let last = fieldsGit(root, ["log", "-1", "--format=%s"]).join.strip.parseSubject
     if last.isSome and last.get.kind == "test": return false
+    root.gatherRows(relative, changes)
+    if not fileExists(root / relative): return false
     let
       tracked = fieldsGit(root, ["ls-tree", "-z", "--name-only", "HEAD", "--", relative]).len > 0
       before = (if tracked: fieldsGit(root, ["show", "HEAD:" & relative]).join else: "")
@@ -1450,20 +1498,6 @@ proc commitClaims*(root, branch: string): bool =
       try: discard fieldsGit(root, ["reset", "--quiet", "--", relative])
       except IOError: discard
     false
-
-
-proc textCommitted*(root, commit, folder: string): string =
-  ## Read text of log of project at folder in commit or tree, each file after other.
-  ##   One call of git reads every file, whatever their count.
-  ##   Empty where commit holds none; `IOError` where git fails.
-  let paths = fieldsGit(root, ["ls-tree", "-r", "-z", "--name-only", commit, "--",
-    folder / FILE_LOG, folder / DIRECTORY_LOG]).filterIt(it.isLog)
-  if paths.len > 0: result = fieldsGit(root, @["show"] & paths.mapIt(commit & ":" & it)).join
-
-
-proc keysHead(root, folder: string): HashSet[string] =
-  ## Read key of each row that log of project at folder holds at `HEAD` (`textCommitted`).
-  textCommitted(root, "HEAD", folder).keysIn
 
 
 proc removeRows(waiting: string; rows: openArray[string]) =

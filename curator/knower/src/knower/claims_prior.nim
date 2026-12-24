@@ -271,12 +271,16 @@ proc rollLog*(
       &"takes; commit it first; got `{differing[0]}`.")
 
   # Write joined log first, so stop between two steps leaves copy of row and loses none.
+  #   Where roll makes `claims.txtpb`, file of branch stays with its head alone.
+  #     Git reads folder that goes as one starts as rename of folder.
+  #     So new file that other branch adds there would conflict.
   let
     text = textProject(root, folder)
     (written, rolled) = textRolled(text, text.claimsLog.dateCutoff, prefixes)
   if paths != @[result.path] or written != text: writeFile(root / result.path, written)
   for path in paths:
     if path != result.path: removeFile(root / path)
+  if result.path notin paths: writeFile(root / own, HEADER_LOG)
   result.rolled = rolled
 
 

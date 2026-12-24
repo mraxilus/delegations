@@ -191,7 +191,7 @@ import std/[algorithm, json, math, options, os, sequtils, strutils, tables, time
 from ../../knoller/src/knoller/chain import FILE_LOCK
 import ../../knower/src/knower/blocks
 from ../../knower/src/knower/claims_log import
-  folderLog, isLog, OptionChoice, Pick, rowsLog, textCommitted
+  folderLog, isLog, OptionChoice, Pick, rowsCommitted
 from ../../knower/src/knower/claims_prior import checkCap, checkFormLog
 import ./[checker, commits, domains, english, findings, findings_log, markdown, role, scope,
   transcripts]
@@ -4178,7 +4178,7 @@ proc findingsPush*(root, recorded, tree: string): seq[Finding] =
     if kind.isSome: result.add checkForm(path, source, kind.get.rule)
     result.add checkFormLog(path, source)
   for folder in logs.get.mapIt(it.folderLog).deduplicate:
-    result.add checkCap(folder, textCommitted(root, tree.strip, folder).rowsLog)
+    result.add checkCap(folder, rowsCommitted(root, tree.strip, folder).len)
 
 
 func checkWorkUnchecked*(checkout: string; is_dirty, is_merged, is_checked: bool): seq[Finding] =
