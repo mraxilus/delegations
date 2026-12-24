@@ -52,6 +52,7 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   KEY_INDEX = "rictadni index"
     ## Hold key page keeps index under; sibling of `KEY_INDEX` of `app/page.nim`, written apart
     ##   so suite reads no code it tests (II.9).
+  KEY_NAME = "rictadni name"  ## Hold key page keeps name of thing under while form posts; sibling too.
   TEXT_UNREAD = "rictadni index 9\nnotes/text.md\tcukta\n"
     ## Hold text of storage page cannot read as index, i.e. of later version, in mode `served`.
   NAME_STORED = "notes/text.md"  ## Hold thing storage holds before page loads, and its name.
@@ -108,6 +109,12 @@ proc addFrame(): JsObject {.importjs:
 
 proc refusal(): JsObject {.importjs: "(() => { throw new Error('storage is full'); })".}
   ## Give function that throws, as storage does where browser refuses write.
+
+proc readSession(key: cstring): JsObject {.importjs: "window.sessionStorage.getItem(#)".}
+  ## Read value storage of this visit keeps under key.
+
+proc writeSession(key, value: cstring) {.importjs: "window.sessionStorage.setItem(#, #)".}
+  ## Keep value under key for this visit.
 
 proc putClipboard(write: JsObject) {.importjs:
     "Object.defineProperty(navigator, 'clipboard', {value: {writeText: #}, configurable: true})".}
@@ -336,7 +343,9 @@ proc checkServed() =
   expectThat byId("report").text == REPORT_SERVED, "report of child shown whole"
   expectThat byId("report-box").open.to(bool), "report opens, since it says why"
   expectThat not isShown("example"), "note of example hides"
-  ended "Run of server that exits 2 shows its exit and report, and no gismu"
+  expectThat nameInFront() == NAME_TAGGED, "thing in front when form posted stays; got `" &
+      nameInFront() & "`"
+  ended "Run of server that exits 2 shows its exit and report, no gismu, and thing asked about"
 
   # Tag thing where storage holds text page cannot read, which `tagger` refuses to write over.
   expectThat isShown("warning") and "cannot read" in byId("warning").text,
@@ -777,6 +786,20 @@ proc checkCopy() {.async.} =
   ended "Status of copy goes once command changes"
 
 
+proc checkPost() =
+  ## Submit form where page has no runtime: it posts, once page keeps name of thing in front.
+  var is_posted = false
+  byId("form").addEventListener(cstring("submit"), proc(event: JsObject) =
+    is_posted = not event.defaultPrevented.to(bool)
+    discard event.preventDefault())  # Post would leave page, so suite stops it here.
+  byId("text").value = cstring(TEXT_ASKED)
+  discard byId("form").requestSubmit()
+  expectThat is_posted, "form posts to server"
+  let kept = readSession(cstring(KEY_NAME))
+  expectThat not kept.isNull and $kept.to(cstring) == nameInFront(), "page keeps name for next load"
+  ended "Form posts to server, and page keeps name of thing till server answers"
+
+
 proc runSuite(mode: string) {.async.} =
   ## Check page in mode, then post end of run.
   report "[Suite] Internal: Tag page, mode " & mode
@@ -797,6 +820,7 @@ proc runSuite(mode: string) {.async.} =
     checkRefusedWrite()
     await checkOtherPage()
     await checkCopy()
+    checkPost()
   reportEnd(if countFailures() > 0: 1 else: 0)
 
 let MODE = $DOCUMENT.body.dataset.mode.to(cstring)  ## Hold mode of run, from `data-mode` of `body`.
@@ -805,6 +829,7 @@ if MODE == MODE_RUNTIME: stub()
 if MODE == MODE_SERVED:
   addServed()
   writeStorage(cstring(KEY_INDEX), cstring(TEXT_UNREAD))
+  writeSession(cstring(KEY_NAME), cstring(NAME_TAGGED))
 if MODE notin [MODE_RUNTIME, MODE_SERVED]:
   writeStorage(cstring(KEY_INDEX), cstring(indexStored().toText))
 WINDOW.addEventListener(cstring("load"), proc(event: JsObject) = discard runSuite(MODE))
