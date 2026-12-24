@@ -5574,7 +5574,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     texts: seq[tuple[at: int, text: string]]  # Texts naming heading, in order.
     carried: seq[string]  # Texts of message that next turn may go on with.
     is_timed = false  # Whether timer runs that wakes coordinator to go on.
-    is_summary = false  # Whether app gave last text as summary.
+    is_summary = false  # Whether app gave last text as summary, right before its calls.
   for i in (if has_origin: 0 else: min(start, window)) .. entries.high:
     let e = entries[i]
     # Carry message of coordinator over wake of its own timer (row 55 of #1525).
@@ -5618,9 +5618,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
           )
         if i >= start: result.calls.add call
         if i >= opened and call.name == TOOL_READ: result.reads.add call
-      of "text":
-        text.add item{"text"}.getStr
-        is_summary = false
+      of "text": text.add item{"text"}.getStr
       of "thinking": is_summary = item{"thinking"}.getStr.strip.len > 0
       else: discard
     if text.len == 0: continue
