@@ -1131,6 +1131,26 @@ suite "Internal: Dancer who bends":
     check count_limb > 100
 
 
+  test "hand closed round wrist may touch that hand, and hand laid further up arm may touch none":
+    for side in Side:
+      for (along, count_seen) in [(0.8, 0), (1.2, 0), (1.6, 0), (1.8, 1), (1.95, 1)]:
+        var
+          contact: Contact
+          count = 0
+        contact.rests[Arm.LeadRight] = some(initPlace((side, along), (0.0, 1.0, 0.0)).site)
+        let figure = initFigure(contact)
+        for i in 0..<figure.bound:
+          let pair = figure.pairs[i]
+          if not pair.is_let: continue
+          inc count
+          checkpoint &"at `{along}` of `{side}` arm, `{pair.a}` may touch `{pair.z}`"
+          for part in [pair.a, pair.z]:
+            check figure.capsules[part].part == Part.Hand
+            check figure.capsules[part].arm.get in {Arm.LeadRight, arm(Dancer.Follow, side)}
+        checkpoint &"`{count}` pairs may touch at `{along}`, not `{count_seen}`"
+        check count == count_seen
+
+
   test "arm bent little, and turned past its end, is refused wherever it is laid":
     # Lay arms at random with roll near either end, where elbow bent little hides most of it.
     var
