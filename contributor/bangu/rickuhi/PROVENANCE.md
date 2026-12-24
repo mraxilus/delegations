@@ -454,6 +454,38 @@ Wikipedia, as the tests of the parser hold them. The same 112 passages, with oth
 Oz is a story as Alice is, and it helps Alice alone. So texts like the speech count for more than
 the number of their words.
 
+**The listener may write its guess for an unclear sound, as `e'¿e?`, and most guesses help.** The
+Architect ruled so (#918D9), and `tsicrepu` is asked to write the form (#1706). `README.md` gives
+each case of it. A scratch copy of `tsicrepu` wrote the likeliest sound of each mark between the two
+signs, on 2026-12-24:
+
+| Speech, and the mark in it    | Words back        | Right among sure  |
+|-------------------------------|-------------------|-------------------|
+| Recordings heard whole, `?`   | 165 of 223, 74%   | 131 of 141, 93%   |
+| Recordings heard whole, `¿e?` | 182 of 223, 82%   | 149 of 160, 93%   |
+| Recordings heard live, `?`    | 147 of 223, 66%   | 101 of 114, 89%   |
+| Recordings heard live, `¿e?`  | 172 of 223, 77%   | 134 of 148, 91%   |
+| Sentences of the suite, `?`   | 1277 of 1707, 75% | 1037 of 1108, 94% |
+| Sentences of the suite, `¿e?` | 1406 of 1707, 82% | 1170 of 1251, 94% |
+
+- **The rule and the forecast stood before the first run**, on
+  [#918](https://github.com/mraxilus/delegations/issues/918#issuecomment-8042330548). That run gave
+  the search the chance of every sound, and 181 words came back, so it passed. The form came later.
+- **So the text needs no chance beside the guess.** The letters alone bring as many words back.
+- **The guess is a hint, and never a sound.** Of 80 marks that stand for a sound said, 54 have the
+  right guess. Heard live, 102 of 161 do. A script aligned them. So the search takes 65% as the
+  chance of a guess. Another 29 marks heard whole stand for no sound, and their guesses mislead.
+- **The letters do it, and not the added code.** With the chances shuffled among the marks, 154 to
+  158 words came back in four runs. That is fewer than with a bare `?`.
+- **Guesses of little chance help too.** Without each guess under 40%, the words heard live fell
+  from 171 to 166. So the listener is asked for a guess wherever it has one.
+- Two phrases get worse. `mi na jimpe` comes out as `mi na djim pei`. The listener heard a `d` that
+  nobody said, and the text then holds `¿dj?im`.
+- Limits: two speakers made the recordings, and two recordings hold 193 of the 223 words. A taught
+  listener leaves fewer sounds unclear, so guesses can bring less there. Nobody measured that.
+- Text without a guess gives the same words and chances as before the form. Verified on 309 passages
+  with a script, which is not kept.
+
 **A model does this worse, so no model has a part here.** On 77 passages, it got the heard text with
 an account of how the listener writes. Of the simulated words, 66% came back, against 83% from this
 search. Thirteen questions got no answer in 120 s, and the run cost $4 to $7. The rule asked for
@@ -516,7 +548,8 @@ word once.
 
 **`suites/test_speech.nim` speaks the sentences of Tatoeba, and blurs them itself.** The counts come
 from the other corpora, so the search has met no sentence that it hears. Floors hold the words that
-come back, and the sure words that are right. Cost: the speaker of the suite is simpler than that of
+come back, and the sure words that are right. The suite speaks the sentences again with guesses, and
+a floor of its own holds those. Cost: the speaker of the suite is simpler than that of
 `tsicrepu`, so its floors stand below the figures of Words of speech.
 
 `suites/test_service.nim` runs `curl` against a server on the same
@@ -598,8 +631,11 @@ word lost, a word added, a word replaced, and a word misspelled.
 - Can a local model replace the one of the service (#918D2)? The table above is the bar for it.
 - How many words of a new speaker come back? Two speakers made the 17 recordings, and the settings
   were chosen with those in view. New recordings would answer it.
-- Do the likely letters of an unclear sound bring more words back? `tsicrepu` could write them, and
-  it waits for a figure from this project (#1605).
+- How much do guesses bring once a taught listener hears, or a new speaker talks? Words of speech
+  gives the figures of the published listener on two speakers. A gain under 5 words in 100 would
+  show the form not worth its place in the text.
+- What tells a mark that stands for no sound? Its guess misleads the search, and `tsicrepu` holds a
+  chance of silence for each mark that nobody has tried.
 - Does `ri` keep `ce'u`, `ma`, `zo'e` and `zu'i`? What a ri counts gives the evidence on each side.
 - Does a `ri` after a quotation of `lo'u` repeat the quotation, as 7.6 has it, or the sumti before
   it, as 19.9 has it? The Architect can overturn the choice of 7.6.
