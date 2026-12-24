@@ -30,11 +30,12 @@ type  #  Define works, and forms of their frames.
     Bursting  ## Answer each act at once, where last one alone shows: runs beside acts.
     Hoarded  ## Keep past states that nobody reads: live memory, and time of collections.
     LaidOut  ## Read size of element after each write, so browser lays page out: layouts.
+    Rebuilt  ## Build element of page again, where one that stands can stay: elements made.
     Blurred  ## Blur picture behind panel: time that browser takes to paint.
     ReadBack  ## Read canvas back in each frame: time that code waits for browser.
 
 const  #  Group works and forms by where they run.
   WORKS_DRAWN* = {Work.Attractor, Work.Julia, Work.Lace}
     ## Hold works that draw picture, so that page shows them.
-  FORMS_BROWSER* = {Form.LaidOut, Form.Blurred, Form.ReadBack}
+  FORMS_BROWSER* = {Form.LaidOut, Form.Rebuilt, Form.Blurred, Form.ReadBack}
     ## Hold forms whose fault stands in page, and not in work.

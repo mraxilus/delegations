@@ -197,7 +197,7 @@ func shadeForm(work: var Lace, share: float, form: Form) =
       let (level, turn) = (int(work.sheet.levels[cell]), work.sheet.turn)
       work.sheet.pixels[cell] = pixelAgain(level div MODULUS, level mod MODULUS, share, turn)
   of Form.Lean, Form.Searched, Form.Unread, Form.Bursting, Form.Hoarded, Form.LaidOut,
-      Form.Blurred, Form.ReadBack:
+      Form.Rebuilt, Form.Blurred, Form.ReadBack:
     work.sheet.shade(span, form)
 
 

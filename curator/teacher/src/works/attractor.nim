@@ -154,7 +154,7 @@ func moveAll(work: var Attractor, form: Form) =
   of Form.Repeated:
     for i in 0..<work.bound: work.points[i].move(work.angle.toDrift)
   of Form.Lean, Form.Searched, Form.Unread, Form.Bursting, Form.Hoarded, Form.LaidOut,
-      Form.Blurred, Form.ReadBack:
+      Form.Rebuilt, Form.Blurred, Form.ReadBack:
     for i in 0..<work.bound: work.points[i].move(drift)
 
 

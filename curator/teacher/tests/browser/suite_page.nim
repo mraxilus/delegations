@@ -56,6 +56,21 @@ proc takeTimeToPut(milliseconds: float) {.importjs:
         "return put.apply(this, given); }; })(#)".}
   ## Move held clock whenever page puts pixels, as code that takes time does.
 
+proc countReadings() {.importjs:
+    "(() => { HELD.sizes = 0; HELD.elements = 0; " &
+        "const size = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth'); " &
+        "Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {...size, " &
+        "get() { HELD.sizes += 1; return size.get.call(this); }}); " &
+        "const make = document.createElement; document.createElement = function (...given) { " &
+        "HELD.elements += 1; return make.apply(this, given); }; })()".}
+  ## Count each size that page reads from now on, and each element that it makes.
+
+proc sizesRead(): int {.importjs: "(HELD.sizes)".}
+  ## Read count of sizes so far.
+
+proc elementsMade(): int {.importjs: "(HELD.elements)".}
+  ## Read count of elements so far.
+
 proc framesAsked(): int {.importjs: "(HELD.asked.length)".}
   ## Count frames that page asked for and that have not run.
 
@@ -190,6 +205,20 @@ proc checkFaults() =
     expectThat is_blurred == (form == Form.Blurred), "veil stands under `Blurred` alone"
     ended "Fault `" & $form & "` changes no picture"
   pick("fault", $Form.Lean)
+
+
+proc checkReadings() =
+  ## Hold that page reads sizes under one fault alone, and makes elements under one alone.
+  countReadings()
+  for form in Form:
+    pick("fault", $form)
+    let (sizes, elements) = (sizesRead(), elementsMade())
+    stepBoth(Work.Lace)
+    expectThat (sizesRead() > sizes) == (form == Form.LaidOut), "sizes read under `" & $form & "`"
+    expectThat (elementsMade() > elements) == (form == Form.Rebuilt), "elements made under `" &
+        $form & "`"
+  pick("fault", $Form.Lean)
+  ended "Page reads sizes and makes elements under fault of each alone"
 
 
 proc checkTurns() =
@@ -402,6 +431,7 @@ proc runSuite(mode: string) =
   of "laws":
     checkPictures()
     checkFaults()
+    checkReadings()
     checkTurns()
     checkPause()
     checkCensus()

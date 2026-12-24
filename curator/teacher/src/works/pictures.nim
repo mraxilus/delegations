@@ -165,7 +165,8 @@ func shade*(sheet: var Sheet, span: Span, form: Form) =
       for cell in row * SIDE + span.first .. row * SIDE + span.last:
         sheet.pixels[cell] = colourSearched(sheet.palette, sheet.levels[cell])
   of Form.Lean, Form.Copied, Form.Built, Form.Filled, Form.Called, Form.Overrun, Form.Repeated,
-      Form.Unread, Form.Bursting, Form.Hoarded, Form.LaidOut, Form.Blurred, Form.ReadBack:
+      Form.Unread, Form.Bursting, Form.Hoarded, Form.LaidOut, Form.Rebuilt, Form.Blurred,
+      Form.ReadBack:
     for row in span.first..span.last:
       for cell in row * SIDE + span.first .. row * SIDE + span.last:
         sheet.pixels[cell] = sheet.palette[sheet.levels[cell]]

@@ -150,8 +150,8 @@ func search(work: var Texts, form: Form) =
       if query.isIn(work.slots[place]):
         work.take(place)
         if is_chosen: inc work.found_chosen
-  of Form.Lean, Form.Unread, Form.Bursting, Form.Hoarded, Form.LaidOut, Form.Blurred,
-      Form.ReadBack:
+  of Form.Lean, Form.Unread, Form.Bursting, Form.Hoarded, Form.LaidOut, Form.Rebuilt,
+      Form.Blurred, Form.ReadBack:
     walk(work.bound, place, query.isIn(work.slots[place]))
 
 

@@ -35,9 +35,11 @@ type  #  Define words of page by message and language.
     # Faults: name on button, and line that says what fault does.
     HeadFaults, HeadFaultsWork, HeadFaultsBrowser
     NameLean, NameCopied, NameBuilt, NameFilled, NameCalled, NameOverrun, NameRepeated
-    NameSearched, NameUnread, NameBursting, NameHoarded, NameLaidOut, NameBlurred, NameReadBack
+    NameSearched, NameUnread, NameBursting, NameHoarded, NameLaidOut, NameRebuilt
+    NameBlurred, NameReadBack
     LineLean, LineCopied, LineBuilt, LineFilled, LineCalled, LineOverrun, LineRepeated
-    LineSearched, LineUnread, LineBursting, LineHoarded, LineLaidOut, LineBlurred, LineReadBack
+    LineSearched, LineUnread, LineBursting, LineHoarded, LineLaidOut, LineRebuilt
+    LineBlurred, LineReadBack
     # Acts of person.
     NameTurn, NamePause, NamePlay
     # Census: heading that opens it, and name of its chart.
@@ -92,6 +94,7 @@ const  #  Hold words of each message, and message of each picture and fault.
     Message.NameBursting: [Language.English: "Answer to every event"],
     Message.NameHoarded: [Language.English: "Past states kept"],
     Message.NameLaidOut: [Language.English: "Layout after each write"],
+    Message.NameRebuilt: [Language.English: "Same rows built again"],
     Message.NameBlurred: [Language.English: "Blur that nobody sees"],
     Message.NameReadBack: [Language.English: "Picture read back"],
     Message.LineLean: [Language.English: "The frame does each piece of its work once."],
@@ -132,6 +135,10 @@ const  #  Hold words of each message, and message of each picture and fault.
       Language.English: "The page writes a size and reads it back at once, so the browser lays " &
           "out the page each time."
     ],
+    Message.LineRebuilt: [
+      Language.English: "The page builds each line of this list again in every frame, where the " &
+          "old line could stay."
+    ],
     Message.LineBlurred: [
       Language.English: "The browser blurs the whole picture in each frame, and then hides the " &
           "blur."
@@ -160,6 +167,7 @@ const  #  Hold words of each message, and message of each picture and fault.
     Form.Bursting: Message.NameBursting,
     Form.Hoarded: Message.NameHoarded,
     Form.LaidOut: Message.NameLaidOut,
+    Form.Rebuilt: Message.NameRebuilt,
     Form.Blurred: Message.NameBlurred,
     Form.ReadBack: Message.NameReadBack,
   ]
@@ -178,6 +186,7 @@ const  #  Hold words of each message, and message of each picture and fault.
     Form.Bursting: Message.LineBursting,
     Form.Hoarded: Message.LineHoarded,
     Form.LaidOut: Message.LineLaidOut,
+    Form.Rebuilt: Message.LineRebuilt,
     Form.Blurred: Message.LineBlurred,
     Form.ReadBack: Message.LineReadBack,
   ]

@@ -184,7 +184,7 @@ func countTurns(work: var Julia, form: Form) =
   of Form.Overrun: drawHalf(turnsOverrun(x, y, c))
   of Form.Repeated: drawHalf(turnsLean(x, y, work.angle.toConstant))
   of Form.Lean, Form.Searched, Form.Unread, Form.Bursting, Form.Hoarded, Form.LaidOut,
-      Form.Blurred, Form.ReadBack:
+      Form.Rebuilt, Form.Blurred, Form.ReadBack:
     drawHalf(turnsLean(x, y, c))
 
 

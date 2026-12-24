@@ -3,7 +3,7 @@
 ##     Each act changes state alone, and next frame shows it, so many acts cost one drawing.
 ##     Fault `Form.Bursting` is exception on purpose: its handler draws at once.
 ##   Frame that shows nothing new is never asked for: paused page draws once for each act.
-##   Three faults stand in this file, since they are faults of page and not of picture.
+##   Faults of `FORMS_BROWSER` stand in this file, since they are faults of page and not of picture.
 ##
 ##   Two figures stand beside picture until `curator/tallier` gives its own (#1701, step 3).
 ##     Script is time of `drawFrame`, and interval is time from one frame to next.
@@ -133,6 +133,13 @@ proc layOutRows(is_even: bool) =
     width += ROWS[form].offsetWidth.to(int)
 
 
+proc rebuildLines() =
+  ## Build line under each fault again, with same words (`Form.Rebuilt`).
+  for form in Form:
+    ROWS[form].lastElementChild.replaceWith(
+      make("small", text = LUT_LINE_BY_FORM[form].words(LANGUAGE)))
+
+
 proc drawFrame(time: float)
 
 
@@ -162,6 +169,7 @@ proc drawFrame(time: float) =
 
   # Plant faults of page itself.
   if PAGE.form == Form.LaidOut: layOutRows(PAGE.frames mod 2 == 0)
+  if PAGE.form == Form.Rebuilt: rebuildLines()
   if PAGE.form == Form.ReadBack: FIRST_READ = PICTURE.readFirst(SIDE, SIDE)
 
   # Keep both times, and write figures seldom, so that reader can read them.
