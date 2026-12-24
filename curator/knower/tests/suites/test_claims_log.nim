@@ -160,6 +160,9 @@ const  #  Name branch whose log suite writes, and hold parts of entry its rows c
     "The reviewer takes ~12 min.", "The report ranks ~6 findings."]
     ## List estimates of `PREDICTION_TABLE`, in order, from number 2: tokens, cost, time, count.
   PARALLEL_MAX = 7  ## Bound calls that one turn starts at once, as turn of case started.
+  KINDS_LAW = ["reviewer", "critic"]  ## List kinds of calls whose blocks share words in law.
+  CALLS_LAW = 3  ## Bound calls whose blocks share words in law.
+  LAYOUTS_FLOOR = 100  ## Bound layouts of each side of 60% from below, so law reads both.
 
 
 func uuidEntry(n: int): string =
@@ -265,6 +268,42 @@ func linesPredicted(prediction, kind: string; effort = ""; id = ""; model = ""):
   ## Write transcript lines of block in turn of its own, timer, and call of kind it serves.
   lineSaid(prediction) & lineUser("timer", "task-notification") &
     linesAgent(kind, effort, id, model) & lineSaid("Started.") & lineHandback(kind)
+
+
+iterator transcriptsShared(): (string, string) =
+  ## Yield transcript of each layout of calls whose blocks share words, and each kind to name.
+  ##   Block of call holds claim 1 at 85% and tokens from 100k, or claim 1 at 55% and from 200k.
+  ##   Calls start in one turn after all blocks, or each after its own block.
+  let blocks = [PREDICTION_TABLE, PREDICTION_TABLE.replace("| 1 | 85% |", "| 1 | 55% |")
+    .replace("| 100k | 160k | 300k |", "| 200k | 250k | 300k |")]
+  var layouts = @[newSeq[(string, string)]()]  # Kind of each call, and its block.
+  for count in 1..CALLS_LAW:
+    # Give each layout one more call, of each kind and with each block.
+    var grown: typeof(layouts)
+    for calls in layouts:
+      for kind in KINDS_LAW:
+        for written in blocks:
+          grown.add calls & (kind, written.replace("**Subagent:** reviewer",
+            "**Subagent:** " & kind))
+    layouts = grown
+
+    # Write calls one after other, then all at once, since hook read those two apart.
+    for calls in layouts:
+      let
+        opening = lineUser("Review the diff.", "human")
+        in_turn = toSeq(0..<count)
+          .mapIt(linesPredicted(calls[it][1], calls[it][0], id = "toolu_" & $it)).join
+        at_once = lineSaid(calls.mapIt(it[1]).join("\n")) &
+          lineUser("timer", "task-notification") &
+          toSeq(0..<count).mapIt(linesAgent(calls[it][0], id = "toolu_" & $it)).join &
+          lineSaid("Started.") & calls.mapIt(lineHandback(it[0])).join
+      for text in [in_turn, at_once]:
+        for kind in KINDS_LAW: yield (opening & text, kind)
+
+
+proc messagesHook(text: string): seq[string] =
+  ## Read message of each finding that hook gives last turn of transcript.
+  text.parseTurn.subagents.checkBlocks(KINDS).mapIt(it.message)
 
 
 func transcriptOne(prediction, kind, reflection: string): string =
@@ -540,6 +579,21 @@ suite "Log of claims":
     check (claims[0].call, claims[0].effort) == ("toolu_r2", "high")
 
 
+  test "row that quotes block of later call alone is refused, as log keeps none of it":
+    # Hook read blocks of every call of session, so it passed such row, and log dropped it.
+    let
+      opening = lineUser("Review the diff.", "human") &
+        linesPredicted(PREDICTION_TABLE, "reviewer", id = "toolu_a") &
+        lineSaid(PREDICTION_TABLE.claimNamed(1)) & lineUser("timer", "task-notification")
+      text_own = opening & linesCalling(REFLECTION_TABLE, "reviewer", "max", "toolu_b")
+      text_later = opening &
+        linesCalling(REFLECTION_TABLE.claimNamed(1), "reviewer", "max", "toolu_b")
+    check text_later.claimsRead.allIt(it.position != 1)
+    check text_later.messagesHook.countIt("names claim of" in it) == 1
+    check text_own.claimsRead.anyIt(it.position == 1)
+    check text_own.messagesHook.allIt("names claim of" notin it)
+
+
   test "reflections of parallel calls whose blocks share claims write each row at its own call":
     # Case as found on 2026-12-21: turn reflected on seven reviewers, whose estimates shared words.
     #   Each shared claim took latest call, so 42 rows wrote 29 claims.
@@ -562,6 +616,45 @@ suite "Log of claims":
           check own.mapIt(it.position) == @[1, 2, 3, 4, 5]
           check own.allIt(it.tokens == 170_000 + k)  # line of its own reflection
           check own[0].text == JUDGEMENT_TABLE & " " & $k
+
+
+  test "hook asks of each row what claim that log keeps asks, whichever calls share its words":
+    # Cases as found by two reviews of 2026-12-24:
+    #   Two parallel blocks hold claim 1, at 85% and at 55%.
+    #     Hook checked first block taken, so log kept hit at 55% with no cause.
+    #   Reviewer holds claim 1 at 85%, and later critic holds it at 55%.
+    #     Hook checked each block, so it asked cause that hit at 85% does not need.
+    # Domain: each list of one to `CALLS_LAW` calls, each of either kind and with either block.
+    #   Calls start at once and one after other, and reflection names either kind.
+    var (rows_doubted, rows_sure) = (0, 0)
+    for transcript, kind_named in transcriptsShared():
+      let text = transcript & lineSaid(REFLECTION_TABLE.replace("**Subagent:** reviewer",
+        "**Subagent:** " & kind_named), UUID_ENTRY)
+      let
+        kept = text.claimsRead.filterIt(it.position == 1)
+        asked = text.messagesHook.anyIt("says under `Cause`" in it and "for claim `1`" in it)
+      check kept.len == 1  # one call takes row, and it holds no cause
+      check asked == (kept[0].confidence <= 0.6)
+      if asked: inc rows_doubted
+      else: inc rows_sure
+    check min(rows_doubted, rows_sure) >= LAYOUTS_FLOOR
+
+
+  test "hook takes one mark of estimate alone, side that cells log keeps give its value":
+    # Case as found by review of 2026-12-24: two blocks share words of estimate, from 100k and 200k.
+    #   Hook checked cells of each block, so no mark of `170,000` passed.
+    # Domain: that of law above, where block at 55% holds higher 5th percentile.
+    const marks = [("✅", "170,000, inside"), ("🚫", "170,000 ↑"), ("🚫", "170,000 ↓")]
+    for transcript, kind_named in transcriptsShared():
+      for k, (state, value) in marks:
+        let
+          text = transcript & lineSaid(REFLECTION_TABLE.replace("**Subagent:** reviewer",
+            "**Subagent:** " & kind_named).replace("| 2 | ✅ |", "| 2 | " & state & " |")
+            .replace("170,000, inside", value), UUID_ENTRY)
+          kept = text.claimsRead.filterIt(it.position == 2)
+          refused = text.messagesHook.anyIt("no other arrow" in it and "for claim `2`" in it)
+        check kept.len == 1
+        check refused == (k != (if kept[0].number.get.low == 100_000: 0 else: 2))
 
 
   test "call of kind that reflection names takes row, though block of other kind holds more rows":

@@ -943,8 +943,8 @@ func figuresLine*(text: string, labels: openArray[string]): FiguresLine =
           break
       at = line.find(" " & WORD_TOKENS, at + 1)
     if values.len == 1 and values[0].isCount and values[0].amount >= 1 and
-        values[0].amount == values[0].amount.floor:
-      result.tokens = some(int(values[0].amount))
+        values[0].amount == values[0].amount.floor and values[0].amount < float(int.high):
+      result.tokens = some(int(values[0].amount))  # Bound keeps `int` from wrapping past 2^63.
     var dollars: seq[int]  # Each `$` that opens after space.
     for k, c in line:
       if c == MARK_COST and line.isFigureAt(k): dollars.add k
@@ -1191,7 +1191,54 @@ func isQuoting*(row: RowReflection, forecast: Forecast): bool =
   row.quoted == forecast.text and row.number == some(forecast.position)
 
 
-func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Finding] =
+func forecastsTaken*(subagents: Subagents, kinds: openArray[string]): seq[seq[Forecast]] =
+  ## Read claims of block each call took, by index of call; empty where call took none.
+  ##   `claims_log.nim` reads it too, so hook and log rank same claims (`forecastTaken`).
+  subagents.blocksTaken(kinds).mapIt(
+    if it.isSome: subagents.predictions[it.get].text.forecasts else: @[]
+  )
+
+
+func countQuoting*(rows: openArray[RowReflection], forecasts: openArray[Forecast]): int =
+  ## Count rows of reflection that quote claim of block (`isQuoting`).
+  ##   `claims_log.nim` reads it too.
+  for row in rows:
+    if forecasts.anyIt(row.isQuoting(it)): inc result
+
+
+func forecastTaken*(
+  subagents: Subagents,
+  forecasts: openArray[seq[Forecast]],
+  counts: openArray[int],
+  reflection: Block,
+  row: RowReflection,
+  named: string
+): Option[tuple[call: int, forecast: Forecast]] =
+  ## Read claim that row of reflection quotes, and index of call before it whose block holds claim.
+  ##   Hook checks row against this claim, and `claims_log.nim` writes row of it.
+  ##     So hook asks of each row what log keeps of it, and nothing of block of other call.
+  ##   Call of kind named wins, then call whose block holds most rows of reflection, then latest.
+  ##     So reflections of parallel calls whose blocks share claim each write it at own call.
+  ##   Quote is read by `isQuoting`.
+  ##   Result is none where no call before reflection took block holding claim.
+  ##   Forecasts are claims of block each call took, by index of call (`forecastsTaken`).
+  ##   Counts are rows of reflection that each such block holds (`countQuoting`).
+  var best = (is_named: false, count: 0)
+  for k in countdown(subagents.calls.high, 0):
+    let call = subagents.calls[k]
+    if call.place.at >= reflection.place.at: continue
+    let quoting = forecasts[k].filterIt(row.isQuoting(it))
+    if quoting.len == 0: continue
+    let rank = (is_named: named.len == 0 or call.kind == named, count: counts[k])
+    if result.isNone or rank > best: (result, best) = (some((k, quoting[0])), rank)
+
+
+func findingsReflection(
+  subagents: Subagents,
+  forecasts: openArray[seq[Forecast]],
+  reflection: Block,
+  kinds: openArray[string]
+): seq[Finding] =
   ## Report reflection with no table of claims, and each such table with no row.
   ##   Report each row of it that is empty or quotes no claim of block call took.
   ##   Report each result of estimate marked hit or miss that opens with no value in its unit
@@ -1210,6 +1257,9 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
   ##   Empty cell states rule of row too.
   ##     So it names `No prediction`, which row of missed prediction holds.
   ##   Row quotes one claim of block call took, whole and under its number (`isQuoting`).
+  ##     Blocks of several calls can hold claim, so row is checked against one that log keeps
+  ##         (`forecastTaken`).
+  ##       Claim of call after reflection is none, as log keeps no row of it.
   ##     Each run of whitespace reads as one space (7016134603).
   ##     Fragment of claim is none, and so is claim with its confidence.
   ##     Text of claim of other number quotes none.
@@ -1228,6 +1278,10 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
   ##   Row marked `MARKER_WAITING` that holds cause or arrow is finding too (`isOpenMiss`, #1425).
   ##     Such row reads as miss, which log would keep as claim that waits.
   let
+    text = reflection.text
+    named = text.kindNamed(kinds)
+    rows_all = text.rowsReflection
+    counts = forecasts.mapIt(rows_all.countQuoting(it))
     tables = text.tablesReflection
     misnamed = text.tablesMarkdown.filterIt(
       it.header.isClaims(COLUMNS_NAMING_REFLECTION) and not it.header.isFormedReflection
@@ -1277,14 +1331,12 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
             "` under `" & COLUMN_CAUSE & "` for `" & NO_PREDICTION & "` in row `" & $(n + 1) &
             "`.")
         continue
-      let quoting = forecasts.filterIt(row.isQuoting(it))
-      if quoting.len == 0:
+      let found = subagents.forecastTaken(forecasts, counts, reflection, row, named)
+      if found.isNone:
         result.add finding("", 0, Check.TableReflection, RULE_ROW & "; got `" & row.cell_number &
           "` and `" & row.quoted & "`.")
         continue
-      let
-        forecast = quoting[0]
-        got = "; got `" & row.result & "` for claim `" & $forecast.position & "`."
+      let forecast = found.get.forecast
       if not is_stated:
         result.add finding("", 0, Check.TableReflection, RULE_STATE & "; got `" & row.state &
           "` under `" & COLUMN_STATE & "` for claim `" & $forecast.position & "`.")
@@ -1298,11 +1350,16 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
       if should_cause and row.cause.isPlaceholderCause:
         result.add finding("", 0, Check.TableReflection, RULE_CAUSE & "; got `" & row.cause &
           "` under `" & COLUMN_CAUSE & "` for claim `" & $forecast.position & "`.")
-      if forecast.estimate.isSome:
-        let outcome = row.result.outcomeResult(forecast.estimate.get.unit)
-        if outcome.isNone: result.add finding("", 0, Check.TableReflection, RULE_OUTCOME & got)
-        elif not row.isSided(outcome.get, forecast.estimate.get):
-          result.add finding("", 0, Check.TableReflection, RULE_ARROW & got)
+
+      # Hold result of estimate to its unit and to side of its interval.
+      if forecast.estimate.isNone: continue
+      let
+        got = "; got `" & row.result & "` for claim `" & $forecast.position & "`."
+        outcome = row.result.outcomeResult(forecast.estimate.get.unit)
+      if outcome.isNone:
+        result.add finding("", 0, Check.TableReflection, RULE_OUTCOME & got)
+      elif not row.isSided(outcome.get, forecast.estimate.get):
+        result.add finding("", 0, Check.TableReflection, RULE_ARROW & got)
 
 
 func findingsLine(text: string): seq[Finding] =
@@ -1363,12 +1420,11 @@ func checkReflections(subagents: Subagents; kinds: openArray[string]): seq[Findi
         "it, above any sign-off or working line (GUIDE.md, Prediction, critic and reflection); " &
         "got none for report `" & $(n + 1) & "` of `" & $reports.len & "` in this turn.",
     )
-  let taken = subagents.blocksTaken(kinds).filterIt(it.isSome)
-    .mapIt(subagents.predictions[it.get].text.forecasts).concat
+  let forecasts = subagents.forecastsTaken(kinds)
   for reflection in subagents.reflections:
     if reflection.place.turn != current: continue
     result.add reflection.text.findingsLine
-    result.add findingsReflection(reflection.text, taken)
+    result.add subagents.findingsReflection(forecasts, reflection, kinds)
 
 
 func checkBlocks*(subagents: Subagents; kinds: openArray[string]): seq[Finding] =
