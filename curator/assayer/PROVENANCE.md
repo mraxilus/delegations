@@ -119,7 +119,8 @@ configuration stays, as testament keeps it, and it runs with no options. Verifie
 
 **A file without a header asks for the defaults of testament.** The action is `run`, and the
 command is the default command of testament, word for word. There is one configuration with no
-options, and the backend is C. Verified by `suites/test_headers.nim`.
+options, and the backend is C. An empty `cmd` asks for the default command too, as `getCmd` of
+testament reads it. Verified by `suites/test_headers.nim`.
 
 - Rejected: a default command without `--nimblePath:build/deps/pkgs2`, which names the layout of
   the Nim repository. A changed default would let a file pass here and fail under testament.
@@ -159,15 +160,17 @@ land beside the test file, where no run looks. Parallel runs of `compile` would 
 together. A compile that rejects writes neither, so its verdict holds. Verified by
 `suites/test_plans.nim`, over each action, and by `suites/test_command.nim`, over real runs.
 
+- A `reject` file that compiles writes both, and it fails here and under testament. Verified by hand
+  on 2026-12-24.
 - Measured on 2026-12-24, with Nim 2.4.4, gcc 13.3.0 and 4 processors: 8 configurations of one
   `compile` file, 8 at once, twice. With no `$options`, 4 of 16 runs failed to link. With
   `$options`, none failed.
-- Rejected: a run of the program beside the test file, as testament does. Testament makes one run at
-  a time, and here two configurations would write that program together.
+- Rejected: a run of the program beside the test file, as testament does. Testament makes the runs
+  of one file one after another. Here two configurations would write that program together.
 - Cost: testament passes a file such as `nim c $file`, and assayer refuses it. It also refuses
   `nim check $file` under `compile`, which writes no cache. For both, the remedy is `$options` in
-  the command. The 26 test files here that give a `cmd` all name it, verified by `git grep` on
-  2026-12-24.
+  the command. Each test file here that gives a `cmd` names it. Verified by hand on 2026-12-24:
+  `git grep -hE '^cmd: ' -- '*.nim' | grep -v options` prints nothing.
 
 **The rerun of a compile is its command without the cache and the program of the run.** A
 person reruns one configuration by hand with it, and a run of spaces outside quotes becomes one
@@ -178,8 +181,10 @@ options are the default of the backend, then `--nimCache` and `--out` of the run
 JavaScript is `-d:nodejs`, as in testament. A `--backend` or `-b` in a configuration moves the
 run to that backend, as testament moves it. Verified by `suites/test_plans.nim`.
 
-- Cost: a configuration that names its own `--out` or `--nimCache` moves the program or the
-  cache. The run then cannot find the program, and fails with its path in the message.
+- Cost: a configuration or a command that names its own `--out` or `--nimCache` moves the program
+  or the cache. A run that cannot find its program fails with the path in the message. Parallel runs
+  of `compile` then share that cache, and one can break another. On 2026-12-24, 5 of 16 such runs
+  failed with 8 at once, and none of 8 with `--jobs:1`.
 
 **Each run compiles into a folder of its own, so no two runs share a cache.** The folder is
 under `nimcache/assayer` in the working directory, and git ignores it. Its path is the path of
