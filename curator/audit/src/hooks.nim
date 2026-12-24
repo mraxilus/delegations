@@ -2102,7 +2102,8 @@ func optionIn(item: string): tuple[letter: char, label: string, chance: Option[i
     opening = if closing < 0: -1 else: item.rfind('(', last = closing)
   if opening < 0 or item[closing + 3 .. ^1].strip.len == 0: return
   let (chance, stop) = item.numberAt(opening + 1)
-  if stop == closing: (result.label, result.chance) = (item[4 ..< opening].strip, some(chance))
+  if stop == opening + 1 or stop != closing: return  # `(%):` holds no digit, so no chance.
+  (result.label, result.chance) = (item[4 ..< opening].strip, some(chance))
 
 
 func decisionsIn(lines: openArray[string]): seq[Decision] =
