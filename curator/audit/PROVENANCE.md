@@ -4621,10 +4621,13 @@ heading and in the example of an answer (`actIn`, `isNamingActs`).
 Architect ruled on #1525D30.** A new act takes the lowest free number above each number given that
 day, in UTC. An open act keeps its number, also over midnight.
 
-`prompt` prints the next five numbers, the highest one of the day and each open act (`contextActs`).
+`prompt` prints the next ten numbers, the highest one of the day and each open act (`contextActs`).
 So the coordinator copies a number and counts none. `stop` logs a new act with another number, an
 open act that moved, and one number over two acts (`checkActsNumbered`).
 
+- The number tells the act, since the coordinator copies it. A row with the number of an open act is
+  that act, whatever its words, unless their links and names tell two acts apart. An act that moved
+  is told by its verb and its links. So two acts on one issue stay apart.
 - The table of a sign-off lists each act that waits, so it closes each act that it leaves out. An
   item put off keeps its number, which its cell `You do` gives.
 - Choice: both hooks read the whole transcript again, and no file holds a state. So a hook that
@@ -4633,9 +4636,12 @@ open act that moved, and one number over two acts (`checkActsNumbered`).
   already, in 4.2 to 5.0 s, and 4.3 to 4.7 s without the numbers. Both in a debug build on the
   container of 2026-12-24, three runs each, with 42 tables.
 - Cost: an act that finished with no later sign-off counts as open, so a new act passes its number.
-  An act whose cell names no pull request, issue or decision is told by its number alone.
-- Cost: the first number of a conversation passes unread, since the hooks read no earlier thread.
-  The handover gives the numbers then (`COORDINATOR.md`, How many coordinators).
+- Cost: no new number is judged on the first day of a conversation, since the hooks read no earlier
+  thread. `prompt` says so on that day, and the handover gives the numbers (`COORDINATOR.md`, How
+  many coordinators).
+- Cost: a turn that opens before midnight and gives a new act after it draws a finding. So does a
+  wrong number at its first stop alone, where `stop` refuses the turn and the message comes again.
+- Cost: two acts on one issue that take one number pass, since their cells share its name.
 - Verified by `suites/test_acts.nim`: the example of the ruling, each finding, and 200 random days
   in which each number copied from the rule passes it. Replayed over the four tables that the
   coordinator gave from 15:13 to 15:21 UTC on 2026-12-24: no finding, and `C70` as the next number.
