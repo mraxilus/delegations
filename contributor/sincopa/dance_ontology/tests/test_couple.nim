@@ -23,6 +23,7 @@ import std/[math, options, random, strformat, unittest]
 import ../couple/[ask, braid, clear, dance, figure, limits, settle, social, trace, turn]
 import ../couple/band {.all.}
 import ../couple/dance {.all.}
+import ../couple/trace {.all.}
 import ../couple/settle {.all.}
 import ../simulation/vector
 from std/importutils import privateAccess
@@ -31,6 +32,7 @@ from std/importutils import privateAccess
 privateAccess(Equations)
 privateAccess(Site)
 privateAccess(Band)
+privateAccess(Sway)
 
 type  #  Define hold with name to report it by, and what is seen in video.
   Named = tuple[name: string, hold: Hold]
@@ -87,6 +89,14 @@ const  #  List holds, and count samples with floor of each.
     ##   Most was 0.052 when set, with hips 0.3 down.
   STEP_WAIST = 1e-4
   FIRM_LED = 4.0  ## Take each arm of led dance this firmly, as `FIRM_CARRY` is.
+  SEEDS_MOVED = [5, 6]  ## Move social dance off itself by each of these seeds.
+  MOVED_ARM = 0.008  ## Move each stop of arm by this, in metres, as standard deviation.
+  MOVED_FACING = degToRad(5.0)  ## Move each facing by this, as standard deviation.
+  MOVED_SECONDS = 0.5  ## Set new move of facings this often, and go evenly between.
+  MEETINGS_FLOOR = 7  ## Set floor of meetings that moved dances hold, and that laws read.
+  PARTED_FLOOR = 6  ## Set floor of meetings that pushing alone parts.
+  SWAYS_FLOOR = 10  ## Set floor of sides to which moved bodies open gap.
+  SWAY_SHARE = 1e-3  ## Move bodies by this share of slack, to read which way gap goes.
   NUDGES = 60  ## Move score so many times over, as stretch played again and again is.
   STOOP_STEPS = 8  ## Bend by so many steps.
   BENDS_LITTLE = 5.0..30.0  ## Bend elbow of arm laid by hand by so many degrees.
@@ -1486,6 +1496,121 @@ suite "Internal: Dance":
         up = figure.chests[arm.dancer].toOwn(figure.elbow(arm), size).z
       checkpoint &"elbow of `{arm}` at `{time}` is `{up:.2f}` up"
       check up > TOP_HEAD
+
+
+  func movedOff(score: Score, seed: int): Score =
+    ## Move every stop of arm, and both facings, off what they are, as bad reading would.
+    result = score
+    var generator = initRand(seed)
+    let count = int(float(score.stations.len) / (score.rate * MOVED_SECONDS)) + 2
+    for who in Dancer:
+      var offs = newSeq[float](count)
+      for off in offs.mitems: off = generator.gauss(0.0, MOVED_FACING)
+      for i, station in result.stations.mpairs:
+        let
+          at = float(i) / (score.rate * MOVED_SECONDS)
+          share = at - floor(at)
+        station.turned[who] += offs[int(at)] * (1.0 - share) + offs[int(at)+1] * share
+    for kept in result.kepts.mitems:
+      for stop in kept.stops.mitems:
+        let off: Vector = (
+          generator.gauss(0.0, MOVED_ARM), generator.gauss(0.0, MOVED_ARM),
+          generator.gauss(0.0, MOVED_ARM))
+        stop.carry = (stop.carry.elbow + off, stop.carry.wrist + off)
+
+
+  # Play each moved dance once for both laws below, since play takes seconds.
+  var moveds: seq[Dance]
+  for seed in SEEDS_MOVED: moveds.add initScoreSocial().movedOff(seed).play
+
+
+  test "social dance moved off itself is repaired clean, within slack, and same each time":
+    for k, seed in SEEDS_MOVED:
+      let
+        read = moveds[k].score
+        dance = moveds[k].bettered
+      checkpoint &"seed `{seed}` blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+      check moveds[k].blocked.len > 0
+      check dance.blocked.len == 0
+      check dance.strained.len == 0
+      check dance.hasty.len == 0
+
+      # Prove it again from its poses alone, since repair puts stretches back as it goes.
+      for i in 1..<dance.poses.len:
+        checkpoint &"moment `{i}` of seed `{seed}`"
+        check clearance(dance.placed(i - 1), dance.placed(i)).is_clear
+        var figure = dance.figure(i)
+        check figure.measured(dance.guides[i], dance.poses[i]).length < LENGTH_MISS
+
+      # Hold every reading within slack of what was read.
+      for i, here in dance.score.stations:
+        let was = read.stations[i]
+        check abs(here.axis - was.axis) <= SLACK_READ.turn + 1e-9
+        check abs(here.apart - was.apart) <= SLACK_READ.apart + 1e-9
+        for who in Dancer:
+          let off = here.turned[who] + here.axis - was.turned[who] - was.axis
+          check abs(off) <= SLACK_READ.turn + 1e-9
+      for m, held in dance.score.helds:
+        check abs(held.time_from - read.helds[m].time_from) <= SLACK_READ.time + 1e-9
+        check abs(held.time_to - read.helds[m].time_to) <= SLACK_READ.time + 1e-9
+      for m, kept in dance.score.kepts:
+        for n, stop in kept.stops:
+          let off = stop.carry.wrist - read.kepts[m].stops[n].carry.wrist
+          check max([abs(off.x), abs(off.y), abs(off.z)]) <= SLACK_READ.place + 1e-9
+      if k == 0: check moveds[k].bettered.poses == dance.poses
+
+
+  test "arms pushed out of each other meet nowhere on stretch, and its held ends stay":
+    var meetings, parts, sways: int
+    for dance in moveds:
+      for i in dance.blocked:
+        let span = dance.around((i, i), NARROW_SECONDS)
+        inc meetings
+        var is_parted = false
+        for (meeting, movers) in dance.ways(i):
+          # Move bodies little way too, and read whether gap opens to side that was asked.
+          var by = dance.sway(SLACK_READ, i, meeting)
+          let guide = dance.guides[i]
+          var guide_to = guide
+          for who in Dancer: guide_to.turned[who] += SWAY_SHARE * (by.turned[who] - by.axis)
+          guide_to.apart = dance.poses[i][APART] + SWAY_SHARE * by.apart
+          guide_to.aside = dance.poses[i][ASIDE]
+          var
+            before = dance.placed(i).bare
+            after = before
+          after.place(guide_to.turned, guide_to.stoops, dance.poses[i].carried(guide, guide_to))
+          let (_, share_a, share_z, _) = before.between(meeting.pair)
+          proc apart(figure: Figure): float =
+            ## Read how far first part stands off second, to side asked, at places nearest before.
+
+            template at(k: int, share: float): Vector =
+              ## Read place along part.
+              figure.spots[figure.capsules[k].a].at * (1.0 - share) +
+                  figure.spots[figure.capsules[k].z].at * share
+
+            dot(at(meeting.pair.a, share_a) - at(meeting.pair.z, share_z), meeting.side)
+          checkpoint &"gap at moment `{i}` goes from `{before.apart}` to `{after.apart}`"
+          check after.apart >= before.apart - 1e-12  # Side straight up is moved by no body.
+          if after.apart > before.apart + 1e-9: inc sways
+
+          let shoves = dance.parted(span, meeting, movers)
+          if shoves.len == 0: continue
+          is_parted = true
+          check shoves[0] == default(Shove) or span.first == 0
+          check shoves[^1] == default(Shove) or span.last == dance.poses.high
+          var last: Figure
+          for k, shove in shoves:
+            var here = dance.placed(span.first + k)
+            here.place(
+              dance.guides[span.first+k].turned, dance.guides[span.first+k].stoops,
+              dance.poses[span.first+k].shifted(here, shove))
+            if k > 0: check clearance(last, here).is_clear
+            last = here
+        if is_parted: inc parts
+    checkpoint &"`{parts}` of `{meetings}` parted, and `{sways}` sides opened by bodies"
+    check sways >= SWAYS_FLOOR
+    check meetings >= MEETINGS_FLOOR
+    check parts >= PARTED_FLOOR
 
 
   test "score moved often stays within slack of what was read, and hands never take two holds":
