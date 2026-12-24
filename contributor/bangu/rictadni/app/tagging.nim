@@ -192,9 +192,11 @@ proc renderFront() =
   renderAct()
 
 
-proc marked(tag, class_name, text: string): JsObject =
+proc marked(tag, class_name, text, words: string): JsObject =
   ## Make element of text, each span between backticks as code, and backticks dropped.
   ##   Report of verb names each word between backticks, so code shows where name stands.
+  ##   Where words person gave hold backtick, spans mean nothing, so text shows as it is.
+  if '`' in words: return make(tag, class_name, text)
   result = make(tag, class_name)
   let spans = text.split('`')
   for k in 0..<spans.len:
@@ -203,12 +205,12 @@ proc marked(tag, class_name, text: string): JsObject =
     else: discard result.append(DOCUMENT.createTextNode(cstring(spans[k])))
 
 
-proc showProblem(text: string) =
+proc showProblem(text: string, words = "") =
   ## Show why words were refused under field of tags, line by line; empty text hides line.
   let hosts = TAGGING_PAGE.hosts
   discard hosts.problem.replaceChildren()
   for line in text.splitLines:
-    if line.len > 0: discard hosts.problem.append(marked("span", "", line & "\n"))
+    if line.len > 0: discard hosts.problem.append(marked("span", "", line & "\n", words))
   hosts.problem.hidden = text.len == 0
   discard hosts.entry.setAttribute(cstring("aria-invalid"), cstring($(text.len > 0)))
 
@@ -237,7 +239,7 @@ proc tagWith*(words: openArray[string]) =
   of 0:
     showProblem("")
     showNotice(NOTICE_TAGGED % [TAGGING_PAGE.name, words.join(", ")])
-  of 1: showProblem(outcome.report.strip)
+  of 1: showProblem(outcome.report.strip, words.join(" "))
   else: showProblem(TEXT_NAME_FIRST)
   outcome.changed
 
@@ -305,7 +307,7 @@ proc read*(word: string) =
       discard table.append(row)
     discard card.append(table)
   else:
-    discard card.append(marked("p", "meaning", explanation.refusal))
+    discard card.append(marked("p", "meaning", explanation.refusal, word))
 
   # Offer each meaning English leads to, each read in turn.
   if explanation.meanings.len > 0:
@@ -367,7 +369,7 @@ proc findShown*(query: string) =
     entities = if terms.len == 0: TAGGING_PAGE.index.entities else: outcome.found
   discard hosts.terms.replaceChildren()
   for line in outcome.report.splitLines:
-    if line.len > 0: discard hosts.terms.append(marked("li", "", line))
+    if line.len > 0: discard hosts.terms.append(marked("li", "", line, query))
   discard hosts.found.replaceChildren()
   for entity in entities: discard hosts.found.append(itemFound(entity))
   if entities.len == 0:
