@@ -370,8 +370,8 @@ line and a rule id, and the same sentence comes last.
 - Each rename that a named file asks is planned before the fix, across the project of the nearest
   nimble file (`## Semantic pass`). The reason of a rename refused is the help of the finding at
   its declaration. So it prints once and counts once (`## Renderer`).
-- A nimble file whose copy `atlas.lock` holds is passed over, because a rewrite would leave the
-  copy stale.
+- A nimble file whose copy `atlas.lock` holds is passed over, however a path names it, because a
+  rewrite would leave the copy stale.
 - A file that the fixers do not settle prints one line, `path: unsettled: <message>`, after the
   rewrites and before the findings left. The line has no line number and no rule id, because the
   fault is in the tool (`## Chain`). The run exits 1, because the file stays as written.
@@ -385,6 +385,29 @@ line and a rule id, and the same sentence comes last.
 - A directory that gives no Nim file is a usage error, and its message says why. The directory
   is outside a git work tree, or git lists no Nim file under it. A silent `0 findings.` reads as a
   clean run over files that knoller never read.
+- A run whose paths name no Nim file is a usage error for the same reason (`filesNamed`). So is a
+  run whose every file is a nimble file that `atlas.lock` holds. Cost: a script that passes the
+  files of a change exits 2 where knoller reads none of them. Rejected: a note and exit code 0,
+  since the directory case exits 2.
+- A file that two paths name is read once (`filesDistinct`). Read twice, it takes two plans of each
+  rename, and the two write one edit twice. The path on disk tells the files apart, with each
+  symbolic link resolved. Cost: one more call of the file system for each file. Verified by
+  `suites/test_command.nim`.
+- Of the paths that name one file, the path that ends most like the path on disk stays. The rules
+  read the package, the folder and the extension from the path, and a link can stand in others. So a
+  link that hides its target can end a run in `0 findings.`. Cost: a finding that only the path of
+  the link gives is lost, as of a file that `tests` links in from another folder.
+- Rejected: the first path stays, since a directory lists its links in the order of their names.
+  Rejected: the path through the fewest links stays. A link above a checkout changes no rule, and
+  yet it counts as much as a link to the file.
+- The listing of a directory leaves out a link whose target it lists too, so a rename edits the
+  target alone. A link whose target it does not list stays, since a rename must see each use in it.
+  Where the run reads that target by its own path, the rename writes it there (`toDisk`).
+- A file of no Nim dialect is passed over first. So a Nim link to a text file is read, whichever
+  of the two a run names first.
+- On Windows, a link reads as a file of its own, since `expandFilename` of Nim 2.4.4 resolves none
+  there. So a run that names a link and its target there still takes each edit twice. The test of
+  links reports that gap as skipped.
 - Each fixer reads the path whole: absolute, with `.` and `..` resolved (`toAbsolute`). So the
   test file, the stub and the umbrella read alike from any directory, and the output prints the
   path as named.
@@ -430,6 +453,8 @@ one (ruling 7258512260 on #1130).
 - An id that names no rule is a usage error, and its line names the id (`idsUnknown`). A rule that
   the run names and skips is a usage error too, and its line names the rule
   (`idsNamedAndSkipped`).
+- One routine says why a run takes no option of a name and a value (`refusal`). The parse and the
+  lines of a usage error both read it (`refusals`), so no refused option goes without its line.
 - The flag takes the name of the ruling, which calls a run of every rule a full run. In koch,
   `--all` names every project, so a flag `--all` of knoller would read as that.
 - The pass of a rule that the run skips never runs (`main`). So a run asks no compiler for
