@@ -75,6 +75,9 @@ const  #  List holds, and count samples with floor of each.
   SLOPE_GIVE = 1e-3  ## Bound how far slope may be from difference taken for it.
   STOOPS_SAMPLED = 500
   SLOPES_SAMPLED = 100
+  THIGH_GIVE = 0.06
+    ## Let thigh grow by so many metres: knee goes ahead by half of leg, and thigh is shorter.
+    ##   Most was 0.052 when set, with hips 0.3 down.
   STEP_WAIST = 1e-4
   FIRM_LED = 4.0  ## Take each arm of led dance this firmly, as `FIRM_CARRY` is.
   NUDGES = 60  ## Move score so many times over, as stretch played again and again is.
@@ -573,6 +576,39 @@ suite "Internal: Dancer who bends":
       check moved.z * way[2] > 0.0
       check (way[0] != 0.0) == (abs(moved.x) > 0.1)
       check (way[1] != 0.0) == (abs(moved.y) > 0.1)
+
+
+  test "knee goes ahead of its hip as hips come down, and thigh keeps its length":
+    # Leave way thigh points unsaid: knee then goes straight ahead of hip, whatever trunk does.
+    var generator = initRand(9)
+    for n in 0..<STOOPS_SAMPLED:
+      var
+        turned, stature: array[Dancer, float]
+        stoops: Stoops
+      for who in Dancer:
+        turned[who] = generator.rand(-PI..PI)
+        stature[who] = generator.rand(0.9..1.1)
+        stoops[who] = generator.stoop
+      var figure = initFigure(default(Contact), stature)
+      figure.place(turned, default(Pose))
+      let upright = figure.places
+      figure.place(turned, stoops, default(Pose))
+      for thigh in figure.capsules:
+        if thigh.part != Part.Thigh: continue
+        let
+          (who, down) = (thigh.dancer, stoops[thigh.dancer].down)
+          heading = turned.heading(who)
+          (knee, hip) = (figure.spots[thigh.a].at, figure.spots[thigh.z].at)
+          ahead = dot(knee - hip, (-sin(heading), cos(heading), 0.0))
+          aside = dot(knee - hip, (cos(heading), sin(heading), 0.0))
+          grown = distance(knee, hip) - distance(upright[thigh.a], upright[thigh.z])
+        checkpoint &"sample `{n}`, `{who}` comes down `{down:.3f}`: knee is `{ahead:.3f}` ahead"
+        check distance(upright[thigh.z] - (0.0, 0.0, down), hip) < 1e-9
+        check ahead > 0.0
+        check abs(aside) < 1e-9
+        check knee.z < hip.z
+        checkpoint &"thigh is `{grown}` longer than upright"
+        check abs(grown) < THIGH_GIVE
 
 
   test "neck carries head where it is asked to, whichever way chest faces and leans":
