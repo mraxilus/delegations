@@ -13,9 +13,14 @@ Origin: a curator project, from the brief of the Architect. It is domain-neutral
 the worked example of the project shape depends on no real domain. No authority is
 replicated, and the laws tested are the ring's own. There is no vendored source.
 
-This project exists to be checked rather than to be used. It shows the compile-time
-mechanisms that the constitution asks for, each one once, in the smallest project shape that
-the audit accepts.
+This project exists to be read and copied. It holds two parts, and neither one needs the other
+to be copied:
+
+- **The ring** shows the compile-time mechanisms that the constitution asks for, each one once,
+  in the smallest project shape that the audit accepts. It is `src/teacher.nim`, with its suite.
+- **The works** show how a program with a page keeps a frame cheap, and what a profiler has to
+  name where it does not. They stand in files of their own, so a project with no page leaves out
+  `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/` and `tests/browser/`.
 
 The name is that of a person who shows others how, as each project under `curator/` takes one
 (`curator/README.md`). A new project copies this one (#1565).
@@ -65,6 +70,139 @@ external authority exists. Each stub is its own compile, so a ring size fails by
 alone. Verified by `test_modulus_4.nim` and `test_modulus_5.nim`, and
 `nim r koch test curator/teacher` lists each stub.
 
+The works have one shared suite too, `suites_works.nim`. One stub runs it as a compiled program,
+and one as JavaScript. Both take a sheet of 128 cells to the side, so that each form of a frame
+runs through every round of the lace. The laws also held at 512, the size of the page. Verified by
+hand with the C stub on Nim 2.4.4, 2026-12-24, for each suite but Texts and Forms.
+
+The suite of the page is `browser/suite_page.nim`, which `tools/build.nim drive` runs. It holds
+that the canvas shows what the library draws, for each picture and each fault. It moves the clock
+of the page by hand, so no verdict depends on the speed of a machine.
+
+## Works
+
+**Each work is one kind of program, so each fault has a place where it costs something.** The
+attractor is a list whose every item moves in each frame. The Julia set is a picture whose every
+cell takes a long sum. The lace is a grid that seldom changes. The texts are a list that a
+program in a terminal searches. Rejected: a larger scene, since the works teach a profiler and
+test no limit of a machine.
+
+**The page shows the first three, and a terminal program runs all four.** A list of texts has no
+picture. The issue that asks for them is
+[the four works with planted faults (#1701)](https://github.com/mraxilus/delegations/issues/1701).
+
+**The lace takes the ring of this project as its rule, and opens at round 187.** Each cell adds
+its four neighbours to itself. Over a prime ring size 𝑚, 𝑚^𝑘 rounds do what one wide round at
+distance 𝑚^𝑘 does. So seven wide rounds lead to round 187, where a walk takes 187. The cost is
+that the works need a prime ring size, and build with `-d:teacher.modulus=5`. Verified by
+`test_works.nim`, which walks the same rounds one by one, by chains of `⊕`.
+
+**The lace never flickers.** Each round changes every colour, and the criterion 2.3.1 of WCAG 2.2
+allows at most three flashes in one second. So a round comes once in 1.6 s, and the colours fade
+between two rounds. Verified by `test_works.nim`, for frames from 1/240 s to 5 s: no second holds
+two rounds.
+
+**A level stands between a work and its colours.** A work writes one byte for each cell, and the
+shading reads a palette. So a turn of the colours costs one palette and one shading, and moves
+nothing. The cost is that a picture has 256 levels at most.
+
+## Planted faults
+
+**Each frame can take one planted fault, and `src/works/forms.nim` names each fault.** Each one is
+a kind of fault that pga_visualiser or pga_benchmark had, and that its profiler missed. Both lists
+stand on
+[what the frame profilers missed (#1698)](https://github.com/mraxilus/delegations/issues/1698).
+Below, V is a row of [the list of pga_visualiser][list-v], and B is a row of
+[the list of pga_benchmark][list-b].
+
+**What each fault stands for.** Each row gives the reading that names it.
+
+| Form | Fault | Rows | Reading |
+| --- | --- | --- | --- |
+| `Copied` | A value copied whole | V1, 5, 6, 17, 22, 23, 25 to 27, B9 | Copies, and their bytes |
+| `Built` | Storage built for each item | V8, 13, 21, 24, B10 | Allocations |
+| `Filled` | Storage filled, then written | B2, 3, 5, 6 | Bytes written |
+| `Called` | A light step that is not put inline | B7 | Calls, or instructions |
+| `Overrun` | A walk past the live items | V3 | Steps beside live items |
+| `Repeated` | One answer derived again | V2, 4, 15, 18 to 20, 28, B12 | Derivations in a frame |
+| `Searched` | A whole list searched for each item | V14 | Comparisons |
+| `Unread` | A result that nobody reads | V9 | Runs of a stage with no reader |
+| `Bursting` | Each event answered at once | V7 | Runs beside events |
+| `Hoarded` | Past states kept in memory | V31 | Live bytes |
+| `LaidOut` | A size read after each write | V10 | Reads of size |
+| `Blurred` | A blur that nobody sees | V12, 16 | Time of the graphics process |
+| `ReadBack` | The canvas read back | V29 | Time of its stage |
+
+**What has no form here.** V11 spreads a fill over many frames, so its picture differs, and a
+fault here never changes a picture. V30 has no known cause. The other rows of B are faults of a
+compiler, of a bench or of a build, and none of them stands in a frame.
+
+**A fault changes what a frame costs, and never what it draws.** So a reader compares two costs of
+one picture. Verified by `test_works.nim` and `test_works_javascript.nim`, for each fault of a
+work, and by the suite of the page for the faults of a browser.
+
+**No test holds that a fault still costs something.** The test "profiler names each planted fault"
+is skipped until `curator/tallier` stands on `main`. The gap is real, since a compiler can remove
+a fault in silence:
+
+- gcc derives a repeated answer once, where it sees the same question. So `Repeated` goes through
+  calls that stay out of line.
+- The page copies an object that a constructor returns. It copies none where a routine writes the
+  fields of its result. So `next` in `julia.nim` returns a constructor.
+
+Counted by hand with a probe that wraps `memcpy`, `malloc` and `nimCopy`, 2026-12-24, with Nim
+2.4.4 and gcc 13.3.0. These faults change no count:
+
+- In C, `Copied` in the Julia set, since gcc removes the copy, and `Filled` in each work, since
+  gcc writes the fill inline.
+- On the page, `Built` in the Julia set and the lace, since Nim writes those arrays as literals.
+
+## Page
+
+**The page is one file, and loads nothing else.** `tools/page.nim` fills `pages/works.html` with
+the script, the words and the font faces. It ships each font face whole, so the file holds about
+3.8 MB, and nearly all of that is font faces.
+
+**Each act changes state alone, and the next frame shows it.** A page that is paused draws once
+for each act, and then asks for no frame. The page opens paused where the person asked the system
+for less motion. Verified by the suite of the page.
+
+**The script has no checks of bounds, ranges and overflow.** Those checks take more than half of a
+frame. The suites run the same code with them on. The cost is that a wrong index on the page reads
+`undefined`, and nothing stops there. Rejected: `-d:danger`, which drops the assertions too.
+
+**Two figures stand beside the picture, until `curator/tallier` gives its own.** The first is the
+time of the script. The second is the time from one frame to the next.
+
+**One table holds each shown word** (Article XIII): `app/shown.nim`, in English alone. The drive
+also builds the page in a false language, which puts each message in brackets and makes it longer.
+A word with no brackets, or one that leaves its box, fails the drive. The page has no control for
+the language, since it has one language.
+
+**Build and drive.** `tools/build.nim` names each verb and each system package. `drive` takes
+Chromium 153.0.8010.12 from the store of the repository, or the one that `TEACHER_CHROMIUM` names.
+
+`tools/page.nim`, `tools/drive.nim`, `tools/drive/collector.nim` and `tests/browser/report.nim`
+are copies of files of `contributor/bangu/rictadni`, and each header names its original. A curator
+project imports no contributor project, and each project drives its own pages. The originals do not
+name these copies.
+
+**The page shows its picture by this command:** `nim r tools/build.nim page` in this folder, and
+then a browser that opens `build/page/works.html`.
+
+## Font faces
+
+The store of the repository holds each font face, with its address and its digest
+(`curator/audit/src/assets.nim`). Nothing here holds a copy, and the built page carries each one.
+
+- **Noto Sans** 2.013, in the weights 400 and 600, from `notofonts/notofonts.github.io`.
+- **Noto Serif** 2.013, in the weight 600, from the same source.
+- **Noto Sans Math** 2.539, from the same source. It draws `⊕` and the mathematical letters.
+- **Commit Mono** 5.3.0 of Fontsource, in the weight 400.
+
+Each one is under the SIL Open Font License 1.1. Each Noto file names that licence in its name
+table, and the package of Commit Mono names it in the npm registry. Verified by hand, 2026-12-24.
+
 ## Toolchain
 
 **The compiler is pinned exactly, at the version this project was verified on**:
@@ -77,21 +215,69 @@ it for this project alone, in its own job.
 
 ## Figures
 
-Unmeasured. No hot path exists, and each operation is one addition and one modulo.
+The ring is unmeasured. Each of its operations is one addition and one modulo.
+
+**A frame without a fault stays under 8.3 ms**, which is a frame at 120 Hz. The figures come from
+one machine: 4 processors of a cloud container, with Node 22.23 and Nim 2.4.4, 2026-12-24. Each
+cell gives the lowest and the highest median of three runs.
+
+**Script of one frame in Chromium 153, in milliseconds.** `tools/build.nim measure` takes it, over
+60 frames of a window of 1280 by 900.
+
+| Form | Attractor | Julia set | Lace |
+| --- | ---: | ---: | ---: |
+| `Lean` | 5.6 to 6.4 | 4.8 to 5.2 | 0.6 |
+| `Copied` | 21.0 to 29.3 | 93.6 to 148.4 | 0.7 to 0.8 |
+| `Built` | 7.1 to 8.2 | 4.2 to 4.4 | 1.3 |
+| `Filled` | 19.7 to 23.6 | 127.3 to 136.9 | 0.7 |
+| `Overrun` | 8.9 to 10.5 | 33.9 to 44.8 | 0.7 |
+| `Repeated` | 12.9 to 16.8 | 26.2 to 41.0 | 69.2 to 106.3 |
+| `Searched` | 7.9 to 9.9 | 6.4 to 6.8 | 1.3 to 1.4 |
+| `LaidOut` | 7.5 to 8.7 | 6.5 to 7.0 | 3.2 to 3.4 |
+
+The other forms move the script of the two larger pictures by less than the spread. In the lace,
+they move it by at most 0.7 ms. The cost of three of them stands elsewhere:
+
+- `Blurred` takes the graphics process from 2.8 to 16.3 ms in a frame, on a software GPU. Verified
+  by hand with a trace of Chromium, once, 2026-12-24.
+- `Hoarded` takes the live memory of the attractor from 31.3 to 118.8 MB in 242 frames, where the
+  lean page stays at 11.2 MB. Verified by hand with `performance.memory`, once, 2026-12-24.
+- `Bursting` takes 0.5 ms for each event in the attractor, 3.2 to 3.5 ms in the Julia set, and
+  0.4 ms in the lace.
+
+**Round of the terminal program, in milliseconds.** `binaries/works --fault:all --rounds:100`
+takes it, and each round takes six acts.
+
+| Form | Attractor | Julia set | Lace | Texts |
+| --- | ---: | ---: | ---: | ---: |
+| `Lean` | 1.44 to 2.17 | 3.42 to 5.45 | 0.05 to 0.10 | 0.77 to 1.02 |
+| `Copied` | 1.56 to 2.27 | 3.43 to 4.95 | 0.07 to 0.12 | 1.45 to 2.01 |
+| `Overrun` | 3.19 to 4.50 | 36.99 to 37.53 | 0.17 to 0.21 | 1.98 to 3.06 |
+| `Repeated` | 1.88 to 2.61 | 7.38 to 8.12 | 4.57 to 5.21 | 1.32 to 1.60 |
+| `Searched` | 1.78 to 2.98 | 5.19 to 5.86 | 0.21 to 0.32 | 4.20 to 4.69 |
+| `Bursting` | 1.92 to 3.41 | 26.06 to 28.82 | 0.71 to 0.83 | 5.17 to 5.50 |
+
+One row moves by up to about twice between runs of the same code. So a pair of single runs shows
+only a fault that costs more than that.
 
 ## Rules audits
 
 Every rules change is audited against this project, in the pull request that makes it, which
 is why the `Rules` row above moves. Article VI.8 binds the prose: this record and the README
-are written in Simplified Technical English. The project carries Nim, Markdown and a nimble
-file, and no target-language source, node manifest or system dependency beyond the compiler.
-So the rules that govern those bind nothing in this tree today.
+are written in Simplified Technical English. The project carries Nim, HTML, Markdown and a nimble
+file. It holds no TypeScript and no node manifest, so the rules that govern those bind nothing
+here.
 
-Its suites enumerate both rings exhaustively rather than sample them, and nothing in them
-reads a clock. So the rule that a check gives the same verdict on the same code is satisfied
-by construction rather than by a seed. Each rule binds the moment that changes. What each
-audit found is in the log rather than restated here (Article XI.2).
+The suites of the ring enumerate both rings exhaustively. The suites of the works sample from one
+fixed seed. No check reads the real clock, and `measure` gives no verdict. So each check gives the
+same verdict on the same code. What each audit found is in the log rather than restated here
+(Article XI.2).
 
 ## Open questions
 
-None.
+- **Which faults does the profiler name?** The test waits for the data forms of `curator/tallier`
+  on `main` (#1701, steps 3 and 4). The page and the terminal program then take their times from
+  it, and drop their own.
+
+[list-v]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8041516054
+[list-b]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8042086477
