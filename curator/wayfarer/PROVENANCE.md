@@ -285,6 +285,9 @@ suite samples from a generator of its own, and reading holds form.
   are. Each is a package outside that list. Cost: form holds by reading alone.
 - Cost: Node 22 is the version that this container holds. A newer release waits for a check of
   the example on it.
+- The style names `npm audit` and `npm audit signatures` as the tools that read the conditions
+  of the core on a security fix. Assumed from the source rule, and no run here checked them. The
+  Nim and Python styles name no such tool, since no run checked one for Atlas or uv.
 
 Verified by hand on 2026-12-07, in a copy outside this repository. A script wrote each code block of
 `styles/STYLE_TYPESCRIPT.md` into an empty folder, so the files are the blocks, byte for byte. The

@@ -115,6 +115,12 @@ func bare(text: string): string =
       inc i
 
 
+func ends(line: string): seq[int] =
+  ## List column after each word of line, as column of table ends there.
+  for i, c in line:
+    if c != ' ' and (i == line.high or line[i+1] == ' '): result.add i + 1
+
+
 func pga(): seq[Notice] =
   ## Read findings of mock of PGA library, `auto` in order of file and line, then `manual`.
   for (path, rule, lines) in PGA_AUTO:
@@ -254,6 +260,36 @@ suite "Report":
       check '\n' notin line and '\r' notin line  # one line, whatever value holds
 
 
+  test "line form escapes control character of path, source name and rule, so finding is one line":
+    # Case as found by review of 2026-12-24: newline of path and escape of rule printed raw.
+    let found = Notice(path: "a\nb.nim", line: 2, rule: "r\x1b[31m", summary: "s")
+    check found.render(Form.Line) == "a\\nb.nim:2: r\\x1B[31m: message=\"s\""
+    check Notice(source_name: "x\ny", rule: "r", summary: "s").render(Form.Line) ==
+      "<x\\ny>: r: message=\"s\""
+    for c in '\0'..'\x7F':  # Domain: each byte of ASCII in each part of location and in rule.
+      for notice in [
+        Notice(path: "a" & $c, line: 1, rule: "r", summary: "s"),
+        Notice(source_name: "a" & $c, line: 1, rule: "r", summary: "s"),
+        Notice(path: "a.nim", rule: "r" & $c, summary: "s"),
+      ]:
+        let line = notice.render(Form.Line)
+        check line.allIt(not (it < ' ' or it == '\x7F'))  # no control character stands raw
+
+
+  test "terminal form prints no block of part finding lacks, so no line ends in blank":
+    # Case as found by review of 2026-12-24: empty summary printed block of two blanks alone.
+    check Notice(path: "a.nim", rule: "r").render(Form.Terminal) == "a.nim  r"
+    check Notice().render(Form.Terminal) == ""  # no part, no block
+    check Notice(summary: "s").render(Form.Terminal) == "  s"  # no head, summary alone
+    for notice in [  # Domain: each part alone, and head beside each other part.
+      Notice(path: "a.nim"), Notice(rule: "r"), Notice(summary: "s"), Notice(help: "h"),
+      Notice(rule: "r", actual: some("x")), Notice(rule: "r", help: "h"),
+      Notice(path: "a.nim", line: 1, rule: "r", source: some("x")),
+    ]:
+      for line in notice.render(Form.Terminal).splitLines:
+        check not line.endsWith(" ")  # no line ends in blank (VIII.5)
+
+
   test "terminal form colors each part where asked, and color adds escapes alone":
     let colored = NAME_CUT.render(Form.Terminal, is_colored = true)
     check "\e[1mpga/algebra.nim:186:11\e[0m  \e[2mname-cut\e[0m" in colored  # bold, then dim
@@ -313,6 +349,35 @@ suite "Report":
     check Notice(rule: "r", summary: "s", actual: some("")).brief == "s; got ``"  # empty shows
     check Notice(rule: "r", summary: "s", actual: some("it below `x`")).brief ==
       "s; got it below `x`"  # value holding code span of its own prints bare
+
+
+  test "location takes no negative line, column or span, so bad value fails where caller builds it":
+    # Case as found by review of 2026-12-24: column `-1` stopped renderer deep in slice.
+    check not compiles(Notice(column: -1))  # literal fails when code compiles (IV.4)
+    check not compiles(Notice(line: -1))
+    check not compiles(Notice(span: -1))
+    check not compiles(Span(column: -1))
+    check not compiles(Span(span: -1))
+    let negative = -1
+    expect RangeDefect: discard Notice(column: negative)  # value fails at its boundary
+    expect RangeDefect: discard Span(column: negative)
+
+
+  test "span of each width a `Natural` holds renders, and stops at end of line":
+    # Case as found by review of #1636: span of `Natural.high` overflowed sum of column and span.
+    for width in [0, 1, 3, 4, 1_000, Natural.high - 1, Natural.high]:  # Domain: edges of type.
+      let
+        primary = Notice(
+          path: "a.nim", line: 1, column: 2, span: width, rule: "r", source: some("abc")
+        )
+        second = Notice(
+          path: "a.nim", line: 1, column: 1, rule: "r", source: some("abc"),
+          spans_secondary: @[Span(column: 2, span: width)],
+        )
+      check primary.render(Form.Terminal).splitLines[^1] ==
+        "       │  " & "─".repeat(max(min(width, 2), 1))  # marker stops at end of line
+      check second.render(Form.Terminal).splitLines[^1] ==
+        "       │ ─" & "┄".repeat(max(min(width, 2), 1))
 
 
 
@@ -698,6 +763,21 @@ suite "Run":
       "            auto  manual  note", "fence-held     ·       ·     1", "─".repeat(30),
       "total          0       0     1",
     ]
+
+
+  test "head of table stands over its column, where total is wider than name of its group":
+    # Case as found by review of 2026-12-24: total of 10000 under `auto` moved each name left.
+    var found = newSeq[Notice]()
+    for _ in 1..10_000:
+      found.add Notice(path: "a.nim", line: 1, rule: "r", group: GroupNotice.Auto)
+    found.add Notice(path: "a.nim", line: 1, rule: "m", group: GroupNotice.Manual)
+    check found.renderTally[0] == "        auto  manual  note"
+    for count in [1, 10, 100, 1_000, 10_000, 100_000]:  # Domain: total of 1 to 6 digits.
+      for group in [GroupNotice.Auto, GroupNotice.Manual, GroupNotice.Note]:  # Under each group.
+        let
+          notices = newSeqWith(count, Notice(path: "a.nim", line: 1, rule: "r", group: group))
+          tally = notices.renderTally
+        check tally[0].ends == tally[3].ends[1 .. ^1]  # each name ends where its total ends
 
 
   test "sentence counts each file fixers do not settle, so no clean count stands beside exit 1":
