@@ -14,7 +14,9 @@
 ##   | isAnswered         | reply holds completion model produced, which record replays    |
 ##   | Answer             | each tag read in order, elements past cap counted, model named |
 ##   | Verdict            | gismu of one tag checked against lists, or why none            |
-##   | gismu              | gismu kept, in order, each once: what `suggester` prints       |
+##   | Suggestion         | gismu kept, with gloss and confidence model gave it            |
+##   | suggestions        | each gismu kept, in order, each once: what tool and page show  |
+##   | gismu              | gismu of each suggestion: what `suggester` prints              |
 ##   |--------------------|----------------------------------------------------------------|
 ##
 ##   |--------------------|----------------------------------------------------------------|
@@ -65,6 +67,13 @@
 ##     Cost: model reaching for lujvo or cmavo must give five letters.
 ##     So it may give unlisted word or listed gismu of other sense.
 ##     Reader drops first, never second (unmeasured).
+##   Each tag holds confidence: chance in percent that person looking for passage searches by gismu.
+##   Architect asked for it (#1673).
+##   Schema gives list of percents (`CONFIDENCES`), since schema of Claude refuses `minimum`.
+##   Reader takes any whole percent from 1 to 99, since server of `chat` may ignore schema.
+##   Gismu whose confidence reader takes not is kept without one, never with number made up.
+##     Cost: confidence is what model states, and no run compared it with searches (unmeasured).
+##     Reader never sorts by it, so order of answer stands where two disagree.
 ##   Answer is read to `COUNT_TAGS_MAX` tags, which prompt states as cap, never target.
 ##   Elements past it are counted and named, never read.
 ##   Schema holds no `maxItems`, which structured outputs of Claude refuse with 400.
@@ -74,7 +83,7 @@
 ##   So model sees words reader accepts.
 ##   It is same bytes on every request, so service caches it.
 ##     Rejected: definitions too, at five times size.
-##     Cost: prompt of 23,699 bytes on every request, which cache helps only within its
+##     Cost: prompt of 24,028 bytes on every request, which cache helps only within its
 ##       lifetime.
 ##   Passage is untrusted.
 ##   It goes inside one `<passage>` element with `&`, `<`, `>` and `"` escaped.
@@ -225,6 +234,8 @@ type  #  Define service, settings, reference, passage, reply, and verdict and an
         ##   Every word listed, last one gismu.
       gloss*: string
         ## Hold English gloss model gave, made printable; empty where no service was asked.
+      confidence*: Option[int] = none(int)
+        ## Hold confidence model gave, as `Suggestion` holds it; `none` where no service was asked.
     of false:
       failure*: Failure  ## Tell why no gismu.
       detail*: string  ## Hold offending value, made printable.
@@ -238,6 +249,13 @@ type  #  Define service, settings, reference, passage, reply, and verdict and an
       is_past_cap*: bool = false
         ## Tell whether word held over `BYTES_ELEMENT_MAX` bytes, so reader never read it.
         ##   Set when failure is made, since escapes lengthen detail.
+
+  Suggestion* = object  ## Define one gismu suggested, as tool, its NIF and page show it.
+    gismu*: Word  ## Hold gismu of list.
+    gloss*: string  ## Hold English gloss model gave, made printable; empty where none.
+    confidence*: Option[int]
+      ## Hold chance in percent, from 1 to 99, that person looking for passage searches by gismu.
+      ##   Model states it, and no run measured it; `none` where answer gave none reader takes.
 
   Answer* = object
     ## Define outcome of asking for tags: one verdict per tag read, in order.
@@ -254,6 +272,12 @@ const  #  Fix caps, defaults of each service, and tables that read pages and rep
     ##   Model decides how many, most likely search first, and Architect chose 32.
     ##   Elements past it are counted and named, never read.
     ##   Schema of Claude takes no `maxItems`, so reader holds cap.
+  CONFIDENCES* = toSeq(countup(5, 95, 5))
+    ## List percents schema lets model give as confidence, and prompt states their ends and step.
+    ##   Steps of 5, since finer number claims more than model knows.
+    ##   No 0 and no 100, since neither chance leaves room for error.
+  CONFIDENCES_READ* = 1..99
+    ## Bound percents reader takes as confidence, whatever service holds of schema.
   COUNT_WORDS_MAX* = 6
     ## Bound words text given as tag may hold, else shortcut refuses it as `Long`, named by count.
     ##   Project choice: count follows `readTag`.
@@ -398,8 +422,14 @@ func constructPrompt(): string {.compileTime.} =
       "&gt; for >, &quot; for \"\nand &amp; for &. Where the element says cut=\"true\", it " &
       "holds only the start of a longer text.\n\n" &
       "Answer with the JSON object of the schema. \"tags\" lists your tags, the most likely " &
-      "search\nfirst. Each tag holds \"gismu\", spelled as the list below spells it, and " &
-      "\"gloss\", a short\nEnglish gloss of the sense in which it tags the passage.\n\n" &
+      "search\nfirst. Each tag holds \"gismu\", spelled as the list below spells it, " &
+      "\"gloss\", a short English\ngloss of the sense in which it tags the passage, and " &
+      "\"confidence\", a whole number of percent\nfrom " & $CONFIDENCES[0] & " to " &
+      $CONFIDENCES[^1] & " in steps of " & $(CONFIDENCES[1] - CONFIDENCES[0]) & ".\n\n" &
+      "The confidence of a tag is the chance that a person who looks for this passage " &
+      "searches by\nthat gismu. Judge each tag alone: 95 means that nearly every such person " &
+      "does, 50 that half\nof them do, and 5 that almost none does. The numbers need not add " &
+      "up to 100.\n\n" &
       "Choose the gismu that a person might search by to find this passage again, even one " &
       "who\nforgets its title or the names in it. Give every gismu that a person might " &
       "plausibly search\nby, and stop where the next one would be a guess: what the passage " &
@@ -437,7 +467,8 @@ const  #  Derive system text, pattern of gismu and shape of answer once.
     ## Hold system text: same bytes on every request, so it caches.
   PATTERN_GISMU = constructPattern()  ## Hold pattern of gismu of each tag, from `LETTERS` (II.1).
   SHAPE_ANSWER_WORDS = "Reply with only the JSON object, and no other text: " &
-      "{\"tags\": [{\"gismu\": \"five letters\", \"gloss\": \"short English gloss\"}]}."
+      "{\"tags\": [{\"gismu\": \"five letters\", \"gloss\": \"short English gloss\", " &
+      "\"confidence\": whole number}]}."
     ## Hold shape of answer in words, for service that takes no schema; reader drops what breaks it.
 
 
@@ -1065,7 +1096,13 @@ func toPromptAlone*(passage: Passage): string =
 
 
 func toSchema(): JsonNode =
-  ## Build schema of answer: one tag or more, each gismu matching `PATTERN_GISMU`, with gloss.
+  ## Build schema of answer: one tag or more, each gismu matching `PATTERN_GISMU`, with gloss and
+  ##   confidence.
+  ##   Confidence is one of `CONFIDENCES`, since schema of Claude refuses `minimum` and `maximum`.
+  ##   It takes `enum` of numbers, and keeps order of required properties.
+  ##   So model gives gismu and gloss before it judges them.
+  ##   Verified 2026-12-24:
+  ##       https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules.
   ##   No `maxItems`, and `minItems` of 1.
   ##   Structured outputs of Claude refuse array constraint past `minItems` of 0 or 1 with 400.
   ##   Verified 2026-10-31, JSON Schema limitations of
@@ -1087,8 +1124,9 @@ func toSchema(): JsonNode =
           "properties": {
             "gismu": {"type": "string", "pattern": PATTERN_GISMU},
             "gloss": {"type": "string"},
+            "confidence": {"type": "integer", "enum": CONFIDENCES},
           },
-          "required": ["gismu", "gloss"],
+          "required": ["gismu", "gloss", "confidence"],
           "additionalProperties": false,
         },
       },
@@ -1228,6 +1266,15 @@ func failWhole(failure: Failure, detail: string): Answer =
   Answer(verdicts: @[fail(failure, detail)])
 
 
+func readConfidence(item: JsonNode): Option[int] =
+  ## Read confidence of tag: whole percent of `CONFIDENCES_READ`; `none` where tag holds other.
+  ##   Fraction, as `0.8`, is `none` too, since it can mean 80% or less than 1%.
+  ##   Missing value and one that is no number read as 0, which lies outside.
+  let percent = item{"confidence"}.getFloat
+  if percent notin float(CONFIDENCES_READ.a)..float(CONFIDENCES_READ.b): return
+  if percent == float(int(percent)): some(int(percent)) else: none(int)
+
+
 proc readTagAnswer(item: JsonNode, position: int, kept: openArray[Word]): Verdict =
   ## Read tag at `position` of answer as one gismu of list: object holding string `gismu`.
   ##   Word within its cap, read through `readTag` as one listed gismu no earlier tag kept.
@@ -1250,6 +1297,7 @@ proc readTagAnswer(item: JsonNode, position: int, kept: openArray[Word]): Verdic
     is_kept: true,
     tag: reading.tag,
     gloss: item{"gloss"}.getStr.splitWhitespace.join(" ").toPrintable(RUNES_SHOWN),
+    confidence: item.readConfidence,
   )
 
 
@@ -1371,15 +1419,20 @@ func readReply*(service: Service, reply: Reply): Answer {.raises: [].} =
   of Service.OpenRouter, Service.Chat: readChat(reply.status, parsed)
 
 
-func gismu*(verdicts: openArray[Verdict]): seq[Word] =
-  ## Read gismu of each tag kept, in order, each once, cmavo left out.
-  ##   It is what `suggester` prints, one to line.
+func suggestions*(verdicts: openArray[Verdict]): seq[Suggestion] =
+  ## Read each gismu of each tag kept, in order, each once, cmavo left out.
+  ##   Each takes gloss and confidence of its tag.
   ##   Empty where none is kept, so run exits 1.
   ##   Tag of answer holds one gismu, and text given whole tag, so one rule serves both.
   for verdict in verdicts:
     if not verdict.is_kept: continue
     for w in verdict.tag.gismu:
-      if w notin result: result.add w
+      if result.anyIt(it.gismu == w): continue
+      result.add Suggestion(gismu: w, gloss: verdict.gloss, confidence: verdict.confidence)
+
+
+func gismu*(verdicts: openArray[Verdict]): seq[Word] = verdicts.suggestions.mapIt(it.gismu)
+  ## Read gismu of each suggestion, which `suggester` prints, one to line.
 
 
 func isAnswered*(service: Service, reply: Reply): bool {.raises: [].} =
@@ -1464,7 +1517,8 @@ func explain*(verdict: Verdict): string {.raises: [].} =
 
 func toReport*(answer: Answer, passage: Passage, model_asked: string): string =
   ## Render report: page, page cut, repair and passage cut first.
-  ##   Then each element dropped, elements past cap, each gismu kept with its gloss, and model.
+  ##   Then each element dropped, elements past cap, each gismu kept with its gloss and confidence,
+  ##     and model.
   ##   Model is named once where any gismu is kept.
   ##   Served model differing from `model_asked` is named.
   if passage.url.len > 0:
@@ -1486,7 +1540,10 @@ func toReport*(answer: Answer, passage: Passage, model_asked: string): string =
   for verdict in answer.verdicts:
     if not verdict.is_kept: continue
     result.add "Service suggests `" & verdict.tag.toTanru & "`, glossed `" & verdict.gloss &
-        "`.\n"
+        "`, " & (
+          if verdict.confidence.isSome: "at " & $verdict.confidence.get & "%"
+          else: "with no confidence"
+        ) & ".\n"
     found_kept = true
   if not found_kept: return
   result.add "Answer came from `" & answer.model & "`"

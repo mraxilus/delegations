@@ -108,6 +108,27 @@ for example with `binaries/suggester "$page" | head -n 10`.
 The argument `-` reads the text from standard input. Use it for a long or private text, because
 every user of the machine can read the command line of a process.
 
+The tool asks for a confidence of each gismu, from 5% to 95%. It is the chance that a person who
+looks for the text searches by that gismu, as the model judges it. No run has measured how right it
+is. The report gives it, and so does `--nif`, which prints the suggestions in a form for programs:
+
+```sh
+binaries/suggester --nif - < notes/plan.md
+```
+
+The output is a text of the NIF data format, which the other Lojban projects also read and write:
+
+```
+(.nif27)
+(.lang "rictadni-1")
+(stidi "cukta" "book" 85)
+(stidi "ractu" "rabbit")
+```
+
+The first two lines name the format and its version. Each line after them holds one gismu, its gloss
+and its confidence. The number is absent where the model gave no whole percent from 1 to 99. If the
+tool keeps no gismu, it prints nothing.
+
 The model answers with a list. The tool checks each element of that list against the gismu list.
 It drops an element that is not one of those gismu, such as a lujvo, a cmavo or an unknown word.
 It also drops a gismu that an earlier element gave. The report names each dropped element by its
@@ -116,7 +137,7 @@ position, and the tool keeps the rest. If the tool keeps no gismu, it exits 1.
 A text of at most 64 bytes that reads as a tag of at most six words asks no service, and needs no
 key. The tool then prints the gismu of that tag, and leaves out its cmavo.
 
-Usage: `suggester [--record:<directory>|--replay:<directory>] [--] <text>...|<url>|-`, or
+Usage: `suggester [--record:<directory>|--replay:<directory>] [--nif] [--] <text>...|<url>|-`, or
 `suggester [--record:<directory>|--replay:<directory>] --serve[:<port>]` for the tag page.
 
 Before `--`, a word that starts with `-` and is no flag is a usage error, wherever it stands. So
@@ -196,11 +217,11 @@ It has two front ends, which share one source, `pages/tagger.html`:
   binaries/suggester --serve
   ```
 
-  Open `http://127.0.0.1:8461/`. The form sends each text to `suggester` itself, with your key
-  and the default model, and the page shows the gismu and the report. `--serve:<port>` takes
-  another port, and `RICTADNI_PAGE` names another built page. The server answers only requests
-  of its own host and origin, and no other site may frame it. It has no token, so each user of
-  your machine can spend your key through it.
+  Open `http://127.0.0.1:8461/`. The form sends each text to `suggester` itself, with your key and
+  the default model. The page then shows the report, and each gismu with its confidence.
+  `--serve:<port>` takes another port, and `RICTADNI_PAGE` names another built page. The server
+  answers only requests of its own host and origin, and no other site may frame it. It has no
+  token, so each user of your machine can spend your key through it.
 - **As an Artifact on claude.ai.** The published page is at
   `https://claude.ai/artifact/VCrXVVid41EzZSx67N9SCr`, and only its owner can open it. It asks
   Opus 5.5 at effort `high` through the Claude usage of the viewer, and needs no key.

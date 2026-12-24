@@ -2,17 +2,18 @@
 ##     shows.
 ##   `tools/page.nim drive` runs this script before script of page.
 ##
-##   |-----------|------------------------------------------------------------------------------|
-##   | Mode      | Page as run                                                                  |
-##   |-----------|------------------------------------------------------------------------------|
-##   | `runtime` | stub of `window.claude` refuses `sample`, then gives fixed answer; suite     |
-##   |           | submits form for each, then keeps gismu suggested as tags, one and all       |
-##   | `served`  | no runtime; suite adds run of child as `suggester --serve` adds it, and      |
-##   |           | storage holds text that is no index, which page must leave as it is          |
-##   | `server`  | no runtime, no run: page shows worked example, then suite tags thing, reads  |
-##   |           | each tag, acts from its card, finds things, removes tag and copies command,  |
-##   |           | each through events of page                                                  |
-##   |-----------|------------------------------------------------------------------------------|
+##   |------------|-----------------------------------------------------------------------------|
+##   | Mode       | Page as run                                                                 |
+##   |------------|-----------------------------------------------------------------------------|
+##   | `runtime`  | stub of `window.claude` refuses `sample`, then gives fixed answer; suite    |
+##   |            | submits form for each, then keeps gismu suggested as tags, one and all      |
+##   | `answered` | no runtime; suite adds run of child that kept gismu, as NIF it prints       |
+##   | `served`   | no runtime; suite adds run of child as `suggester --serve` adds it, and     |
+##   |            | storage holds text that is no index, which page must leave as it is         |
+##   | `server`   | no runtime, no run: page shows worked example, then suite tags thing, reads |
+##   |            | each tag, acts from its card, finds things, removes tag and copies command, |
+##   |            | each through events of page                                                 |
+##   |------------|-----------------------------------------------------------------------------|
 ##
 ##   Answer of stub holds what reader must drop and keep.
 ##   I.e. words around object, cmavo, repeat, word of four letters and gloss holding backtick.
@@ -30,6 +31,8 @@
 
 import std/[asyncjs, jsffi, options, sequtils, strutils]
 
+from ricysoho import `$`
+
 import ../../src/rictadni/[commands, index, suggestions, tags]
 import ../../app/shown
 import ./report
@@ -37,15 +40,21 @@ import ./report
 
 const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, and acts of `server`.
   MODE_RUNTIME = "runtime"  ## Hold mode with stub of runtime.
-  MODE_SERVED = "served"  ## Hold mode with run of child of server.
+  MODE_ANSWERED = "answered"  ## Hold mode with run of child of server that kept gismu.
+  MODE_SERVED = "served"  ## Hold mode with run of child of server that refused to run.
   TEXT_ASKED = "The garden by the fence is big."  ## Hold text suite submits in mode `runtime`.
   ANSWER_STUB = "Here are the tags: {\"tags\": [" &
-      "{\"gismu\": \"purdi\", \"gloss\": \"garden\"}, {\"gismu\": \"mi\", \"gloss\": \"me\"}, " &
+      "{\"gismu\": \"purdi\", \"gloss\": \"garden\", \"confidence\": 85}, " &
+      "{\"gismu\": \"mi\", \"gloss\": \"me\", \"confidence\": 50}, " &
       "{\"gismu\": \"purdi\", \"gloss\": \"garden again\"}, " &
       "{\"gismu\": \"samtc\", \"gloss\": \"four\"}, " &
       "{\"gismu\": \"barda\", \"gloss\": \"big `one`\"}]} Done."
     ## Hold answer stub gives: two gismu kept, three elements dropped, object wrapped in words.
   MODEL_STUB = "claude-opus-5-5"  ## Hold model stub names as applied.
+  OUTPUT_ANSWERED = "(.nif27)\n(.lang \"rictadni-1\")\n" &
+      "(stidi \"purdi\" \"garden \\28wall\\29\" 85)\n(stidi \"barda\" \"big\")\n"
+    ## Hold output of run in mode `answered`, as `suggester --nif` prints it, written apart from it.
+  REPORT_ANSWERED = "Answer came from `model-of-suite`."  ## Hold report of that run.
   REPORT_SERVED = "Run refused: setting `RICTADNI_SERVICE` is unset."
     ## Hold report of run in mode `served`; page shows it as given.
   CODE_SERVED = 2  ## Hold exit of run in mode `served`: settings refused.
@@ -212,10 +221,19 @@ proc tagTyped(words: string) =
   byId("entry").press("Enter")
 
 
-proc tiles(): seq[(string, string)] =
-  ## Read gismu and gloss of each tile page suggests.
+proc tiles(): seq[(string, string, string)] =
+  ## Read gismu, gloss and confidence of each tile page suggests; confidence empty where none.
   for item in all("#tiles .tile"):
-    result.add (item.querySelector(cstring("b")).text, item.querySelector(cstring("span")).text)
+    let chance = item.querySelector(cstring(".chance"))
+    result.add (item.querySelector(cstring("b")).text, item.querySelector(cstring(".gloss")).text,
+        if chance.isNull: "" else: chance.text)
+
+
+func toTiles(suggestions: openArray[Suggestion]): seq[(string, string, string)] =
+  ## Render suggestions as tiles should read.
+  suggestions.mapIt((
+    $it.gismu, it.gloss, if it.confidence.isSome: $it.confidence.get & "%" else: "",
+  ))
 
 
 proc pressed(): seq[string] =
@@ -254,17 +272,18 @@ proc stub() =
   WINDOW.claude = claude
 
 
-proc addServed() =
+proc addServed(printed, reported: string, code: int) =
   ## Add run of child to main, as `suggester --serve` adds it.
   let
     report = DOCUMENT.createElement(cstring("pre"))
     output = DOCUMENT.createElement(cstring("pre"))
   report.id = cstring("served")
   report.hidden = true
-  discard report.setAttribute(cstring("data-code"), cstring($CODE_SERVED))
-  report.textContent = cstring(REPORT_SERVED)
+  discard report.setAttribute(cstring("data-code"), cstring($code))
+  report.textContent = cstring(reported)
   output.id = cstring("served-output")
   output.hidden = true
+  output.textContent = cstring(printed)
   discard DOCUMENT.querySelector(cstring("main")).append(report, output)
 
 
@@ -303,14 +322,15 @@ proc checkRuntime() {.async.} =
   let changed = textChanged(byId("status"), cstring(STATUS_ASKING))
   discard byId("form").requestSubmit()
   await changed
-  expectThat tiles() == @[("purdi", "garden"), ("barda", "big `one`")],
-    "tiles are gismu reader kept, each once, gloss with backtick whole"
+  expectThat tiles() == @[("purdi", "garden", "85%"), ("barda", "big `one`", "")],
+    "tiles are gismu reader kept, each once, with confidence where model gave one; got `" &
+        $tiles() & "`"
   expectThat pressed().len == 0, "no gismu kept as tag before person keeps it"
   expectThat byId("status").text == "Kept 2 gismu.", "status counts tiles"
   expectThat byId("report").text == toShownAnswer(TEXT_ASKED, ANSWER_STUB, MODEL_STUB).report,
     "report is that of reader"
   expectThat not isShown("example"), "note of example hides"
-  ended "Answer of `sample` shows each gismu reader keeps, with its gloss, and drops rest"
+  ended "Answer of `sample` shows each gismu reader keeps, with gloss and confidence"
 
   # Read request page made.
   expectThat PROMPT_ASKED == TEXT_ASKED.toPassage.toPromptAlone, "prompt is that of CLI"
@@ -332,6 +352,23 @@ proc checkRuntime() {.async.} =
   discard tile("barda").click()
   expectThat texts("#tags .chip") == @["purdi"], "second click drops tag again"
   ended "Each tile keeps its gismu as tag, or drops it, and keep all keeps each"
+
+
+proc checkAnswered() =
+  ## Check run of server that kept gismu: tiles, status and report, then keep each as tag.
+  expectThat tiles() == @[("purdi", "garden (wall)", "85%"), ("barda", "big", "")],
+    "tiles are suggestions of NIF, with confidence where one has it; got `" & $tiles() & "`"
+  expectThat byId("status").text == "Kept 2 gismu.", "status counts tiles"
+  expectThat byId("status").className.to(cstring) == "status", "status shows no failure"
+  expectThat byId("report").text == REPORT_ANSWERED, "report of child shown whole"
+  expectThat not byId("report-box").open.to(bool), "report stays closed, since status says enough"
+  expectThat not isShown("example"), "note of example hides"
+  for line in texts("p"):
+    expectThat "Claude" notin line, "no line names Claude, as server can ask other; got `" &
+        line & "`"
+  discard byId("keep").click()
+  expectThat texts("#tags .chip") == @["purdi", "barda"], "keep all keeps each"
+  ended "Run of server that kept gismu shows each with gloss and confidence, and each is kept"
 
 
 proc checkServed() =
@@ -362,8 +399,9 @@ proc checkExample() =
   ## Check worked example, kept index, and models named.
   let shown = toShownAnswer(byId("example-text").text, byId("example-answer").text,
       LUT_MODEL_BY_SERVICE[Service.Claude])
-  expectThat shown.pairs.len > 0, "worked example keeps gismu"
-  expectThat tiles() == shown.pairs.mapIt((it.gismu, it.gloss)), "tiles of worked example"
+  expectThat shown.suggestions.len > 0, "worked example keeps gismu"
+  expectThat shown.suggestions.allIt(it.confidence.isSome), "law covers confidence of each"
+  expectThat tiles() == shown.suggestions.toTiles, "tiles of worked example; got `" & $tiles() & "`"
   expectThat $byId("text").value.to(cstring) == byId("example-text").text, "text in box"
   expectThat byId("status").text == STATUS_SERVER, "status names server"
   expectThat isShown("example"), "note of example shows"
@@ -808,6 +846,7 @@ proc runSuite(mode: string) {.async.} =
   of MODE_RUNTIME:
     await checkRefusals()
     await checkRuntime()
+  of MODE_ANSWERED: checkAnswered()
   of MODE_SERVED: checkServed()
   else:
     INDEX_EXPECTED = indexStored()
@@ -828,9 +867,10 @@ let MODE = $DOCUMENT.body.dataset.mode.to(cstring)  ## Hold mode of run, from `d
 initReporter()
 if MODE == MODE_RUNTIME: stub()
 if MODE == MODE_SERVED:
-  addServed()
+  addServed("", REPORT_SERVED, CODE_SERVED)
   writeStorage(cstring(KEY_INDEX), cstring(TEXT_UNREAD))
   writeSession(cstring(KEY_NAME), cstring(NAME_TAGGED))
-if MODE notin [MODE_RUNTIME, MODE_SERVED]:
+if MODE == MODE_ANSWERED: addServed(OUTPUT_ANSWERED, REPORT_ANSWERED, 0)
+if MODE notin [MODE_RUNTIME, MODE_SERVED, MODE_ANSWERED]:
   writeStorage(cstring(KEY_INDEX), cstring(indexStored().toText))
 WINDOW.addEventListener(cstring("load"), proc(event: JsObject) = discard runSuite(MODE))

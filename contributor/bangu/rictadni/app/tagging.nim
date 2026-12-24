@@ -36,7 +36,9 @@ when compileOption("profiler"):
 
 import std/[jsffi, options, sequtils, strutils]
 
-import ../src/rictadni/[commands, english, index, tags]
+from ricysoho import `$`  # Renders `Word`; rest of parser would clash with names of part.
+
+import ../src/rictadni/[commands, english, index, suggestions, tags]
 import ./[browser, shown]
 
 
@@ -58,7 +60,7 @@ type  #  Define elements part draws into, and what part holds.
   Tagging* = object  ## Define what part holds, and how it tells host.
     index*: Index  ## Hold every tagged thing.
     name*: string  ## Hold name of thing in front.
-    suggested*: seq[Pair]  ## Hold gismu suggested for text, in order, with gloss.
+    suggested*: seq[Suggestion]  ## Hold gismu suggested for text, in order.
     preferred: string  ## Hold tag card reads, in preferred form; empty where it reads none.
     act: JsObject  ## Hold button of card that keeps that tag on thing in front, or drops it.
     opener: JsObject  ## Hold element with focus when card opened, which takes it back.
@@ -89,7 +91,7 @@ proc untagWith*(word: string)
   ## Run `untag` on thing in front with word, and show its tags.
 proc read*(word: string)
   ## Show card of what reader knows of word: tag, preferred form, English, or why it is none.
-proc suggest*(pairs: openArray[Pair])
+proc suggest*(suggestions: openArray[Suggestion])
   ## Show gismu suggested for text, each as toggle that keeps it as tag of thing in front.
 
 
@@ -141,13 +143,19 @@ proc itemTag(tag: Tag, at: int): JsObject =
   )
 
 
-proc itemSuggested(pair: Pair): JsObject =
+proc itemSuggested(suggestion: Suggestion): JsObject =
   ## Make item of gismu suggested: toggle that keeps it as tag, or removes it, and reads it.
+  ##   It shows gloss of gismu and its confidence, which stays out where model gave none.
   result = make("li")
-  let tile = button("tile", "", "", proc(event: JsObject) =
-    toggle(pair.gismu)
-    read(pair.gismu))
-  discard tile.append(make("b", "", pair.gismu), make("span", "", pair.gloss))
+  let
+    gismu = $suggestion.gismu
+    tile = button("tile", "", "", proc(event: JsObject) =
+      toggle(gismu)
+      read(gismu))
+  discard tile.append(make("b", "", gismu))
+  if suggestion.confidence.isSome:
+    discard tile.append(make("span", "chance", $suggestion.confidence.get & "%"))
+  discard tile.append(make("span", "gloss", suggestion.gloss))
   discard tile.querySelector(cstring("b")).setAttribute(cstring("lang"), cstring("jbo"))
   discard result.append(tile)
 
@@ -176,9 +184,9 @@ proc renderSuggested() =
   ## Show each gismu suggested as kept or not, on its own toggle, so toggle keeps focus.
   let tiles = TAGGING_PAGE.hosts.suggested.querySelectorAll(cstring(".tile")).toArray
       .to(seq[JsObject])
-  for k, pair in TAGGING_PAGE.suggested:
-    discard tiles[k].setAttribute(cstring("aria-pressed"), cstring($pair.gismu.isKept))
-  TAGGING_PAGE.hosts.keep.hidden = TAGGING_PAGE.suggested.allIt(it.gismu.isKept)
+  for k, suggestion in TAGGING_PAGE.suggested:
+    discard tiles[k].setAttribute(cstring("aria-pressed"), cstring($isKept($suggestion.gismu)))
+  TAGGING_PAGE.hosts.keep.hidden = TAGGING_PAGE.suggested.allIt(isKept($it.gismu))
 
 
 proc renderFront() =
@@ -394,11 +402,12 @@ proc takeIndex*(index: Index) =
   renderFront()
 
 
-proc suggest*(pairs: openArray[Pair]) =
+proc suggest*(suggestions: openArray[Suggestion]) =
   ## Show gismu suggested for text, each as toggle that keeps it as tag of thing in front.
-  TAGGING_PAGE.suggested = @pairs
+  TAGGING_PAGE.suggested = @suggestions
   discard TAGGING_PAGE.hosts.suggested.replaceChildren()
-  for pair in pairs: discard TAGGING_PAGE.hosts.suggested.append(itemSuggested(pair))
+  for suggestion in suggestions:
+    discard TAGGING_PAGE.hosts.suggested.append(itemSuggested(suggestion))
   renderSuggested()
 
 
@@ -427,7 +436,7 @@ proc initTagging*(
     let refused = words.filterIt(not it.readTag.is_tag)
     read(if refused.len > 0: refused[0] else: words[^1]))
   hosts.keep.listen("click", proc(event: JsObject) =
-    tagWith(TAGGING_PAGE.suggested.filterIt(not it.gismu.isKept).mapIt(it.gismu))
+    tagWith(TAGGING_PAGE.suggested.mapIt($it.gismu).filterIt(not it.isKept))
     if hosts.keep.hidden.to(bool): discard hosts.suggested.focus())
   for list in [hosts.tags, hosts.suggested]: list.tabIndex = -1  # Script alone focuses list.
   renderFront()
