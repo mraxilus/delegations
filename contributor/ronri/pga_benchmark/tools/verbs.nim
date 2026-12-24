@@ -714,7 +714,8 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
         name: "progress",
         title: words(Message.ViewProgress),
         url: urls.getOrDefault("progress"),
-        figure: $boxes.countIt(it.state(library) == StateBox.Tabled) & "/" & $boxes.len,
+        figure:
+          grouped(boxes.countIt(it.state(library) == StateBox.Tabled)) & "/" & grouped(boxes.len),
         measure: words(Message.CardProgressMeasure),
         text: words(Message.CardProgress),
       ),
@@ -722,7 +723,7 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
         name: "docket",
         title: words(Message.ViewPerformance),
         url: urls.getOrDefault("docket"),
-        figure: $at_bound & "/" & $bounded,
+        figure: grouped(at_bound) & "/" & grouped(bounded),
         measure: textBoundedAt(if sheets.len > 0: sheets[0].title else: ""),
         text: words(Message.CardPerformance),
       ),
@@ -730,7 +731,8 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
         name: "proposals",
         title: words(Message.ViewProposals),
         url: urls.getOrDefault("proposals"),
-        figure: $proposals.countIt(not it.isFrozen) & "/" & $proposals.len,
+        figure:
+          grouped(proposals.countIt(not it.isFrozen)) & "/" & grouped(proposals.len),
         measure: words(Message.CardProposalsMeasure),
         text: words(Message.CardProposals),
       ),
@@ -845,7 +847,6 @@ proc startWorded(): Process =
 proc wordedChecked(process: Process): seq[Finding] =
   ## Wait for build in false language, and read words it found that no table holds.
   let code = process.waitForExit
-  process.close
   if not fileExists(PATH_WORDED):
     return @[Finding(
       path: PATH_VERBS,
@@ -1197,21 +1198,28 @@ proc drive() =
     pin = commitPga()
     font_faces = fontFacesFromStore()
     process_worded = startWorded()
-  var findings = checkoutChecked()
-  inspect()
-  findings.add guarded()
-  let (text, ids) = generated()
-  if not fileExists(PATH_GAPS) or readFile(PATH_GAPS) != text:
-    findings.add Finding(path: PATH_GAPS, message: "List differs from regeneration; run `gaps`.")
-  if not fileExists(PATH_DOCKET) or readFile(PATH_DOCKET) != ids:
-    findings.add Finding(
-      path: PATH_DOCKET,
-      message: "Docket differs from regeneration; run `gaps`.",
-    )
-  let built = pagesBuilt(font_faces)
-  findings.add pinnedChecked(pin, built)
-  findings.add wordedChecked(process_worded)
-  findings.add renderedChecked(built, font_faces)
+  var findings: seq[Finding]
+  try:
+    findings.add checkoutChecked()
+    inspect()
+    findings.add guarded()
+    let (text, ids) = generated()
+    if not fileExists(PATH_GAPS) or readFile(PATH_GAPS) != text:
+      findings.add Finding(
+        path: PATH_GAPS, message: "List differs from regeneration; run `gaps`."
+      )
+    if not fileExists(PATH_DOCKET) or readFile(PATH_DOCKET) != ids:
+      findings.add Finding(
+        path: PATH_DOCKET,
+        message: "Docket differs from regeneration; run `gaps`.",
+      )
+    let built = pagesBuilt(font_faces)
+    findings.add pinnedChecked(pin, built)
+    findings.add wordedChecked(process_worded)
+    findings.add renderedChecked(built, font_faces)
+  finally:  # Failure above leaves no build running.
+    if process_worded.running: process_worded.terminate
+    process_worded.close
   report(findings)
 
 

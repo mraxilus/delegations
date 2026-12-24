@@ -78,7 +78,7 @@ func htmlDependencies*(
 
   func htmlItems(items: seq[string]): string =
     ## Render items one per line, or mark that there are none.
-    if items.len == 0: htmlNone()
+    if items.len == 0: htmlNone(Message.NoneProposals)
     else: "<span>" & items.join("</span><span>") & "</span>"
 
   var needs, blocks: seq[string]

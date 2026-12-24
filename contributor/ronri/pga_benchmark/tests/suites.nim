@@ -8,8 +8,8 @@
 when compileOption("profiler"): import std/nimprof
 
 import std/[
-  algorithm, compilesettings, json, macros, math, options, os, sequtils, strutils, tables,
-  unittest,
+  algorithm, compilesettings, importutils, json, macros, math, options, os, sequtils, strutils,
+  tables, unittest,
 ]
 from std/unicode import runeLen
 
@@ -30,6 +30,9 @@ from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
 from ../src/pga_benchmark/inspect {.all.} import
   keyLibrary, keyReference, keyedCatalogue, stemLibrary
 from ../src/pga_benchmark/machine import entries
+from ../src/pga_benchmark/pages/layers {.all.} import
+  GUTTER, heightCard, heightHeadBand, heightHeadColumn, Held, INSET_CARD, INSET_CHIP, INSET_PAGE,
+  linesWrapped, WIDTH_LETTER_CHIP, WIDTH_LETTER_HEAD, WIDTH_LETTER_NAME
 from ../src/pga_benchmark/unitized import nil
 
 
@@ -4014,14 +4017,23 @@ suiteInProc "Internal: Shown words":
       if at + message.len == source.len or source[at+message.len] notin Letters: return true
       at = source.find(message, at + 1)
 
-  func tokened(text: string): string =
-    ## Give text of map less its tokens, tags and signs between them.
-    var is_tag, is_token = false
-    for c in text:
-      if c == '<': is_tag = true
-      elif c == '>': is_tag = false
-      elif not is_tag and c == MARK_TOKEN: is_token = not is_token
-      elif not is_tag and not is_token and c notin Whitespace + {','}: result.add c
+  func wordsMap(text: string): seq[string] =
+    ## List words of text of map past its tokens and tags: letters in row, two or more.
+    ##   Name of code, in `tspan` of class `code`, is none.
+    const mark_code = "<tspan class=\"code\">"
+    var
+      at = 0
+      word = ""
+    while at <= text.len:
+      let is_letter = at < text.len and text[at] in Letters
+      if is_letter: word.add text[at]
+      elif word.len >= 2: result.add word
+      if not is_letter: word = ""
+      if at == text.len: break
+      if text.continuesWith(mark_code, at): at = text.find("</tspan>", at)
+      if text[at] == '<': at = text.find('>', at)
+      elif text[at] == MARK_TOKEN: at = text.find(MARK_TOKEN, at + 1)
+      inc at
 
 
   test "each message holds plain words, which stand in text and in attribute alike":
@@ -4081,12 +4093,26 @@ suiteInProc "Internal: Shown words":
         "Library: 0 zero fills, 1 intermediate, 2 copies, 1 error check, 0 divides, inline."
     check textMovement(1, 0, 1, 2, 1, false) ==
         "Library: 1 zero fill, 0 intermediates, 1 copy, 2 error checks, 1 divide, not inline."
-    check [1, 2].mapIt(textClaimTables(it, false, false, "rga4d")) == [
+    check [0, 1, 2].mapIt(textClaimTables(it, false, false, "rga4d")) == [
+      "0 tables equal pristine ones cell for cell at rga4d",
       "1 table equals pristine one cell for cell at rga4d",
       "2 tables equal pristine ones cell for cell at rga4d"]
-    check [1, 2].mapIt(textTimeMedian(it, 1.5, 0.0, true)) == [
-      "Time, median of 1 run: library 1.5 ns.", "Time, median of 2 runs: library 1.5 ns."]
-    check [1, 2].mapIt(textSpread(0.9, 1.1, it, it)) == [
+    check [0, 1, 2].mapIt(textTimeMedian(it, 1.5, 0.0, true)) == [
+      "Time, median of 0 runs: library 1.5 ns.", "Time, median of 1 run: library 1.5 ns.",
+      "Time, median of 2 runs: library 1.5 ns."]
+    check [0, 1, 2].mapIt(textHop(it, ["Bases", "Metric", "Parts"][0..<it])) ==
+        ["0 in 0 blocks", "1 in Bases", "2 in 2 blocks"]
+    check [0, 1, 2].mapIt(textClaimCount("m", it, "adds", "rga4d")) ==
+        ["adds of m at rga4d: 0", "adds of m at rga4d: 1", "adds of m at rga4d: 2"]
+    for fact in Fact:  # each figure of Progress takes its words from its count
+      checkpoint $fact
+      let worded = [0, 1, 2].mapIt(textFact(fact, it).split(' ')[0])
+      check worded in [@["boxes", "box", "boxes"], @["routes", "route", "routes"],
+        @["places", "place", "places"]]
+    check textFact(Fact.BoxesTabled, 1) == "box the library builds from a table of its own"
+    check [0, 1, 2].mapIt(textSpread(0.9, 1.1, it, it)) == [
+      "Times outside ×0.90 to ×1.10 count as moved. That spread is assumed, since too few " &
+          "evaluations here change nothing.",
       "Times outside ×0.90 to ×1.10 count as moved. That spread holds 99% of 1 time ratio in " &
           "evaluations over 1 run that change no library function.",
       "Times outside ×0.90 to ×1.10 count as moved. That spread holds 99% of 2 time ratios in " &
@@ -4137,31 +4163,38 @@ suiteInProc "Internal: Shown words":
       "<p>Every box</p>": "in text; add message to `words.nim`, or mark datum by `toData`; got " &
           "`Every box`.",
       "<p>" & message("Every") & " box</p>": "got `box`.",
-      "<p title=\"Clear\"></p>": "in `title`; ",
-      "<div data-words=\"Appendix\"></div>": "in `data-words`; ",
       "<pre>terms of table</pre>": "got `terms of table`.",
+      "<p>4D Œuvre</p>": "got `Œuvre`.",  # word opens past ASCII
+      "<p>Ωμέγα</p>": "got `Ωμέγα`.",  # word has no letter of ASCII
       "<p>" & MARK_MESSAGE_OPEN & "Every box</p>": "got `1` messages and `0` data open",
     }
     for (body, words_finding) in failing:
       let findings = checkWorded(assembled(body), "p")
       checkpoint body
       check findings.len == 1 and words_finding in findings[0].message
+    for attribute in ATTRIBUTES_SHOWN:
+      let findings = checkWorded(assembled("<p " & attribute & "=\"Clear\"></p>"), "p")
+      checkpoint attribute
+      check findings.len == 1 and "in `" & attribute & "`; " in findings[0].message
 
 
   test "each word of library map is token of table, and each token names message":
-    var count = 0
-    for class_words in ["blockname", "groupname", "quiet"]:
-      var at = map_raw.find("<text class=\"" & class_words)
+    const notation = ["cos", "cosh", "exp", "gr", "pq", "sin", "sinh", "tan", "tanh"]
+      ## List functions of book, and product of two factors, which every language writes alike.
+    check wordsMap("<text>where k = gr 𝐮<tspan class=\"code\">Basis.origin</tspan></text>") ==
+        @["where", "gr"]  # reading that finds no word shows nothing
+    for tag in ["text", "title", "desc"]:
+      var
+        at = map_raw.find("<" & tag & " ")
+        count = 0
       while at >= 0:
-        let ending = map_raw.find("</text>", at)
+        let ending = map_raw.find("</" & tag & ">", at)
         checkpoint map_raw[at..<ending]
-        check tokened(map_raw[at..<ending]).len == 0
+        if not map_raw.continuesWith("<text class=\"code ", at):  # names of code alone
+          check wordsMap(map_raw[at..<ending]).allIt(it in notation)
         inc count
-        at = map_raw.find("<text class=\"" & class_words, ending)
-    check count == 60  # blocks, groups, legend and notes
-    for tag in ["title", "desc"]:
-      let first = map_raw.find("<" & tag & " ")
-      check tokened(map_raw[first..<map_raw.find("</" & tag & ">", first)]).len == 0
+        at = map_raw.find("<" & tag & " ", ending)
+      check count == map_raw.count("</" & tag & ">") and count > 0
     let filled = svgWorded(map_raw)
     check MARK_TOKEN notin filled and "Interior products</text>" in filled
     check svgWorded("<text>@MapNothing@ @MapInput@</text>") == "<text>@MapNothing@ input</text>"
@@ -4731,6 +4764,46 @@ suiteInProc "Internal: Proposal list":
         # each tab hides other
 
 
+  test "text wraps at its spaces, and word longer than its line breaks anywhere":
+    check linesWrapped("", 10.0, 100.0) == 1  # line stands with no word
+    check linesWrapped("ab cd efg", 10.0, 90.0) == 1  # nine letters fill line exactly
+    check linesWrapped("ab cd efg", 10.0, 89.0) == 2
+    check linesWrapped("abcdefghij", 10.0, 100.0) == 1  # word fills line and no more
+    check linesWrapped("abcdefghijabcdefghij", 10.0, 100.0) == 2
+    check linesWrapped("abcdefghijk", 10.0, 100.0) == 2
+    check linesWrapped("ab abcdefghijk", 10.0, 100.0) == 3  # long word starts line of its own
+    check linesWrapped("ωω ωω", 10.0, 50.0) == 1  # letters count, and not their bytes
+
+
+  test "card grows by line of its name, and by row of its chips":
+    privateAccess(Held)
+    let
+      letters = int((300.0 - INSET_CARD) / WIDTH_LETTER_NAME)  # most letters of one line
+      chip_whole = "c".repeat(int((300.0 - INSET_CARD - 4 - INSET_CHIP) / WIDTH_LETTER_CHIP))
+    check heightCard(Held(texts: @["a".repeat(letters)], chips: @["c"]), 300.0) == 64
+    check heightCard(Held(texts: @["a ".repeat(letters div 2) & "aaa"], chips: @["c"]), 300.0) == 82
+    check heightCard(Held(texts: @["a"], chips: @["c", "c"]), 300.0) == 64  # both share row
+    check heightCard(Held(texts: @["a"], chips: @[chip_whole, "c"]), 300.0) == 92
+    check heightCard(Held(texts: @["a"], chips: @["c " & chip_whole]), 300.0) == 82
+      # chip wraps inside itself
+    check heightCard(Held(texts: @["a", "b", "c"]), 300.0) == 72  # chip of figure: no chips in it
+    check heightCard(Held(texts: @["a"]), 300.0) == 64  # none stands lower
+
+
+  test "head of layer grows by line of longest one, at narrowest width of its layout":
+    let
+      width_band = float(WIDTHS_BANDS[^1] - INSET_PAGE - 2 * GUTTER)
+      letters = int(width_band / WIDTH_LETTER_HEAD)  # most letters of one line of band
+      heads = ["a", "a".repeat(letters)]
+    check heightHeadBand(heads, 0) == 36
+    check heightHeadBand(["a", "a".repeat(letters - 2) & " aa"], 0) == 54
+    check heightHeadBand(["a a", "a".repeat(letters - 2) & " aa a".repeat(letters)], 0) > 72
+    check heightHeadBand(heads, 40) == 54  # summary card takes width from figure
+    check heightHeadColumn(["Layer 0"], 3, 0) == 40
+    check heightHeadColumn(["Layer 0 of ten columns"], 10, 0) > 58
+      # ten columns leave 54 px each
+
+
   test "card and head take height that their words need, at each width shell gives them":
     const shell_html = staticRead("../pages/shell.html")
 
@@ -4912,7 +4985,7 @@ suiteInProc "Internal: Library map":
         "bd6b23c590d7", "")  # stale mark counts no route
     check "<g class=\"route\" data-wrong=\"Equation 4.45\">" in body  # route kept as drawn
     check "<g data-ids=\"support\" data-state=\"composite\">" in body  # box keeps its state
-    check "<dt>1</dt><dd>routes wrong at pin</dd>" in body
+    check "<dt>1</dt><dd>route wrong at pin</dd>" in body
     check "boxes wrong at pin" notin body
 
 
@@ -5995,14 +6068,17 @@ suiteInProc "Internal: Render":
     check checkWritten(newJObject(), [], "h", "f/written.json").len == 0  # no page, nothing held
 
 
-  test "control of false language expects message that spills and one that is cut, and no other":
+  test "control of false language expects message that spills, is cut or heads card, and no other":
     let
       messages = messages(parseJson(fixture))
       body = bodyWorded(messages)
-    check spilledExpected(messages) == @["p#spilling", "p#cut"]
-    check messages.mapIt(it.id) == @["spilling", "cut", "scrolling", "wrapping"]
+    check spilledExpected(messages) == @["p#spilling", "p#cut", "div#heading.layer-head"]
+    check messages.mapIt(it.id) == @["spilling", "cut", "scrolling", "heading", "wrapping"]
     for message in messages:  # each box on page by id, its message in brackets harness looks for
-      check "<p id=\"" & message.id & "\" style=\"width: 120px; " in body
+      let opening =
+        if message.is_heading: "<div id=\"" & message.id & "\" class=\"layer-head\">"
+        else: "<p id=\"" & message.id & "\" style=\"width: 120px; "
+      check opening in body
     check body.count(">" & MARK_MESSAGE_OPEN & "Control") == messages.len
 
 

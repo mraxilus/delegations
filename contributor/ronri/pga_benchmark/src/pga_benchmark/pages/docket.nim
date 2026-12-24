@@ -354,14 +354,14 @@ func htmlFacts(sheet: Sheet, rows: openArray[Row]): string =
     ratios_typed = rows.filterIt(not it.is_general).mapIt(it.ratioTime).filterIt(it > 0).sorted
     fill = shareFill(sheet)
   result = "<dl class=\"facts\">"
-  for (tally, name_class, message) in [
-    (general, "typed-off", Message.FactOperationsMultiplies),
-    (typed, "typed-only", Message.FactMeasurandsMultiplies),
+  for (name_class, at_bound, bounded, message) in [
+    ("typed-off", general.at_multiplies, general.bounded, Message.FactOperationsMultiplies),
+    ("typed-off", general.at_bytes, general.bounded, Message.FactOperationsBytes),
+    ("typed-only", typed.at_multiplies, typed.bounded, Message.FactMeasurandsMultiplies),
+    ("typed-only", typed.at_bytes, typed.bounded, Message.FactMeasurandsBytes),
   ]:
-    result.add "<div class=\"" & name_class & "\"><dt>" & grouped(tally.at_multiplies) & "/" &
-        grouped(tally.bounded) & "</dt><dd>" & words(message) & "</dd></div><div class=\"" &
-        name_class & "\"><dt>" & grouped(tally.at_bytes) & "/" & grouped(tally.bounded) &
-        "</dt><dd>" & words(Message.FactBytes) & "</dd></div>"
+    result.add "<div class=\"" & name_class & "\"><dt>" & grouped(at_bound) & "/" &
+        grouped(bounded) & "</dt><dd>" & words(message) & "</dd></div>"
   result.add "<div><dt>" & textPercent(fill) & "</dt><dd>" & words(Message.FactFill) &
       "</dd></div>"
   for (ratios, name_class, is_dense) in [(ratios_general, "typed-off", true),
@@ -410,11 +410,11 @@ func htmlRow(row: Row, axis: Axis, order: array[SORTS.len, int]): string =
       bound = if is_reference: metric(row.bound, is_bytes) else: none(int)
     result.measure = if is_bytes: Measure.Bytes else: Measure.Multiplies
     if library.isNone:
-      result.label = words(Message.NoneNamed)
+      result.label = words(Message.NoneFigure)
       result.tip = words(Message.FunctionLacking)
       return
     if target.isNone:
-      result.label = words(Message.NoneNamed)
+      result.label = words(Message.NoneFigure)
       result.tip = textSpentAlone(is_bytes, library.get)
       return
     result.tip = textSpent(is_bytes, library.get, target.get, is_reference, bound)

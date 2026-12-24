@@ -4,9 +4,11 @@
 ##     literal that some renderer shows.
 ##   Reads text of page in order, tags apart, since message can hold markup, as link. Reads value
 ##     of each attribute that person reads too, each on its own.
-##   Element of code holds names alone, so it passes. Library map passes as well: suites hold its
-##     words to tokens. Style and script show nothing by themselves; walker of map takes its words
-##     at compile time, and `drive` reads none of them here.
+##   Letter is character of any script, so word past ASCII is found too.
+##   Element of code holds names alone, so it passes. Library map passes as well: suites hold each
+##     text of it to tokens, notation and names of code.
+##   Style and script show nothing by themselves. Walker of map takes its words at compile time, and
+##     `drive` reads none of them here.
 ##   Rejected: check of source. Page code joins tags and words in one literal, and class of style
 ##     reads there as word does.
 ##   Cost: second build of every page, in `drive` alone.
@@ -15,14 +17,14 @@
 {.experimental: "strictFuncs".}
 
 import std/strutils
-from std/unicode import Rune, `$`
+from std/unicode import Rune, `$`, isAlpha, runeAt, size
 
 import ../guard
 import ./words
 
 
 const
-  ATTRIBUTES_SHOWN = ["alt", "aria-label", "data-words", "placeholder", "title"]
+  ATTRIBUTES_SHOWN* = ["alt", "aria-label", "data-words", "placeholder", "title"]
     ## List attributes whose value person reads; style draws `data-words`.
   ELEMENTS_CODE = ["code", "pre class=\"code\"", "script", "style", "svg"]
     ## List openings of elements whose content is no word of page.
@@ -50,11 +52,19 @@ func decoded(text: string): string =
   result.add text[at .. ^1]
 
 
+func quoted(text: string, first: int): string =
+  ## Quote text from byte on, up to `LENGTH_CONTEXT` bytes, and end it on whole character.
+  var last = min(text.len, first + LENGTH_CONTEXT)
+  while last < text.len and (uint8(text[last]) and 0xC0) == 0x80: dec last
+  text[first..<last].strip
+
+
 func literals(text: string; reading: var Reading): seq[string] =
   ## Read runs of words of text that stand outside each message and each datum.
   ##   Each run is quoted from its first word on, up to `LENGTH_CONTEXT` bytes.
   var
     at = 0
+    first = 0
     count_letters = 0
     is_reported = false
   while at < text.len:
@@ -81,12 +91,15 @@ func literals(text: string; reading: var Reading): seq[string] =
         at = closing + 1
         count_letters = 0
         continue
-    count_letters = if text[at] in Letters: count_letters + 1 else: 0
+    let rune = text.runeAt(at)
+    if not rune.isAlpha: count_letters = 0
+    else:
+      if count_letters == 0: first = at
+      inc count_letters
     if count_letters == LETTERS_WORD_MIN and not is_reported and reading == Reading():
-      let first = at + 1 - LETTERS_WORD_MIN
-      result.add text[first..<min(text.len, first + LENGTH_CONTEXT)].strip
+      result.add quoted(text, first)
       is_reported = true
-    inc at
+    at += rune.size
 
 
 func valueShown(tag, attribute: string): string =

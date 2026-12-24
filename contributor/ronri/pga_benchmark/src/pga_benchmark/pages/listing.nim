@@ -69,7 +69,7 @@ func htmlListing*(
 
   func htmlCited(cited: seq[Proposal], urls: Table[string, string]): string =
     ## Cite proposals, each linked, or mark that there are none.
-    if cited.len == 0: htmlNone()
+    if cited.len == 0: htmlNone(Message.NoneProposals)
     else: cited.mapIt(citeLinked(it, urls)).join(", ")
 
   let graph = htmlLayers(proposals, urls)

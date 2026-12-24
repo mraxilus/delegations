@@ -75,7 +75,9 @@ type
     ColumnChanged  # Figure of library with change.
     ColumnRatio
     ColumnProposal
-    NoneNamed  # Stands where list of proposals, operators or figures is empty.
+    NoneProposals  # Stands where no proposal fits its line.
+    NoneOperators  # Stands where library gives no operator of box.
+    NoneFigure  # Stands beside bar where nothing gives its figure.
     Untimed  # Stands where bar of time has nothing to show.
     DependsOn  # Proposals that this one needs first.
     BlocksRejected  # Proposals that need this one.
@@ -84,10 +86,11 @@ type
     CountsExact
     TypedShow  # Beside checkbox that shows them.
     AlgebrasNamed  # Name of tabs, for screen reader.
-    FactOperationsMultiplies  # Beside share, as `31/39`, as next four.
+    FactOperationsMultiplies  # Beside share, as `31/39`, as next three.
+    FactOperationsBytes
     FactMeasurandsMultiplies
-    FactBytes  # It is bound that fact above names.
-    FactFill
+    FactMeasurandsBytes
+    FactFill  # Beside share, as `12%`.
     SumMultiplies
     SumBytes
     SumLibrary  # Legend of bar.
@@ -221,15 +224,6 @@ type
     # Progress.
     BoxesRead
     CompletionTitle
-    FactTabled  # Beside count, as next eight.
-    FactComposed
-    FactMissing
-    FactTaken
-    FactWrong
-    FactTested
-    FactIntended
-    FactFaded
-    FactCrossings
     MapTitle
     BoxesTitle
     ColumnBlock
@@ -276,9 +270,25 @@ type
     MapNoteParts  # Under block of homogeneous scalars, as next one.
     MapNoteForms
     MapNoteRoot  # Under formula of radius norm.
+    MapOnto  # Opens formula of projection, with its operands as book names them.
+    MapByMotor  # Opens formula of motion operator, as next one.
+    MapByFlector
+    MapMotor  # Under formula that names operator, as next one.
+    MapFlector
     MapNoteTables  # At foot.
     MapNamed  # Name of drawing, for screen reader, as next one.
     MapDescribed
+
+  Fact* {.pure.} = enum  ## Define what each figure of Progress counts, in order shown.
+    BoxesTabled  # Boxes library builds from table of their own, of all boxes.
+    BoxesComposed
+    BoxesMissing
+    RoutesTaken
+    RoutesWrong
+    RoutesTested
+    RoutesIntended
+    RoutesFaded
+    Crossings
 
   Words = array[Language, string]  ## Define words of one message in each language.
 
@@ -335,7 +345,9 @@ const LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
   Message.ColumnChanged: [Language.English: "Changed"],
   Message.ColumnRatio: [Language.English: "Ratio"],
   Message.ColumnProposal: [Language.English: "Proposal"],
-  Message.NoneNamed: [Language.English: "none"],
+  Message.NoneProposals: [Language.English: "none"],
+  Message.NoneOperators: [Language.English: "none"],
+  Message.NoneFigure: [Language.English: "none"],
   Message.Untimed: [Language.English: "untimed"],
   Message.DependsOn: [Language.English: "Depends on"],
   Message.BlocksRejected: [Language.English: "Blocks if rejected"],
@@ -348,12 +360,19 @@ const LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
     Language.English:
       "operations at multivector bound on multiplies"
   ],
+  Message.FactOperationsBytes: [
+    Language.English:
+      "operations at multivector bound on bytes moved"
+  ],
   Message.FactMeasurandsMultiplies: [
     Language.English:
       "measurands at multivector bound on multiplies"
   ],
-  Message.FactBytes: [Language.English: "at it on bytes moved"],
-  Message.FactFill: [Language.English: "of library's modelled bytes are zero fill"],
+  Message.FactMeasurandsBytes: [
+    Language.English:
+      "measurands at multivector bound on bytes moved"
+  ],
+  Message.FactFill: [Language.English: "zero fill, as share of library's modelled bytes"],
   Message.SumMultiplies: [Language.English: "Multiplies, summed"],
   Message.SumBytes: [Language.English: "Bytes moved, summed"],
   Message.SumLibrary: [Language.English: "library now"],
@@ -549,15 +568,6 @@ dense form    = each coefficient once, as sum of terms library's tables keep: no
   # Progress.
   Message.BoxesRead: [Language.English: "state of each box read from library at pin"],
   Message.CompletionTitle: [Language.English: "Completion at pin"],
-  Message.FactTabled: [Language.English: "boxes the library builds from a table of their own"],
-  Message.FactComposed: [Language.English: "boxes it builds from other operators"],
-  Message.FactMissing: [Language.English: "boxes not in the library"],
-  Message.FactTaken: [Language.English: "routes the library takes"],
-  Message.FactWrong: [Language.English: "routes wrong at pin"],
-  Message.FactTested: [Language.English: "routes a test builds"],
-  Message.FactIntended: [Language.English: "routes the library intends"],
-  Message.FactFaded: [Language.English: "routes nothing builds"],
-  Message.FactCrossings: [Language.English: "places where lines cross"],
   Message.MapTitle: [Language.English: "Library map"],
   Message.BoxesTitle: [Language.English: "Every box"],
   Message.ColumnBlock: [Language.English: "Block"],
@@ -612,6 +622,11 @@ dense form    = each coefficient once, as sum of terms library's tables keep: no
       "defineAnti."
   ],
   Message.MapNoteRoot: [Language.English: "real root of coefficients, on 𝟏"],
+  Message.MapOnto: [Language.English: "𝐦 onto 𝐧"],
+  Message.MapByMotor: [Language.English: "𝐮 by 𝐐"],
+  Message.MapByFlector: [Language.English: "𝐮 by 𝐅"],
+  Message.MapMotor: [Language.English: "where 𝐐 is a motor"],
+  Message.MapFlector: [Language.English: "where 𝐅 is a flector"],
   Message.MapNoteTables: [
     Language.English:
       "defineOperator emits each table over the bases of its operands"
@@ -781,9 +796,14 @@ func textListed*(items: openArray[string]; language: Language = LANGUAGE_SHOWN):
       result.add item
 
 
+func inflectedEnglish(count: int; one, many: string): string =
+  ## Choose words that count takes in English: one for `1`, else many.
+  if count == 1: one else: many
+
+
 func countedEnglish(count: int; one, many: string): string =
-  ## Write count before its noun, as English inflects noun: one for `1`, else many.
-  count.grouped(Language.English) & " " & (if count == 1: one else: many)
+  ## Write count before its noun, as English inflects noun.
+  count.grouped(Language.English) & " " & inflectedEnglish(count, one, many)
 
 
 
@@ -1053,8 +1073,10 @@ func textSuites*(
 ): string =
   ## Say suites passed over run, at algebra where named, with those of pin where they differ.
   let
-    passed = $ok & "/" & $run
-    at_pin = if pin.isSome: $pin.get[0] & "/" & $pin.get[1] else: ""
+    passed = ok.grouped(language) & "/" & run.grouped(language)
+    at_pin =
+      if pin.isSome: pin.get[0].grouped(language) & "/" & pin.get[1].grouped(language)
+      else: ""
   toShown(
     case language
     of Language.English:
@@ -1349,7 +1371,7 @@ func textLayer*(layer: int; language: Language = LANGUAGE_SHOWN): string =
   ## Name layer of graph, from zero.
   toShown(
     case language
-    of Language.English: "Layer " & $layer
+    of Language.English: "Layer " & layer.grouped(language)
   )
 
 
@@ -1357,7 +1379,7 @@ func textAfterLayer*(layer: int; language: Language = LANGUAGE_SHOWN): string =
   ## Say which layer must merge before this one.
   toShown(
     case language
-    of Language.English: "after layer " & $layer
+    of Language.English: "after layer " & layer.grouped(language)
   )
 
 
@@ -1419,7 +1441,7 @@ func textClaimTables*(
     case language
     of Language.English:
       countedEnglish(count, "table equals ", "tables equal ") &
-          (if is_base: "base" else: "pristine") & (if count == 1: " one" else: " ones") &
+          (if is_base: "base" else: "pristine") & " " & inflectedEnglish(count, "one", "ones") &
           " cell for cell at " & algebras &
           (if is_sorted: ", terms of each cell in any order" else: "")
   )
@@ -1442,10 +1464,11 @@ func textClaimCount*(
   measurand: string; count: int; metric, algebra: string; language: Language = LANGUAGE_SHOWN
 ): string =
   ## Say claim on what one measurand spends; its name is markup, and metric is name of count.
+  ##   Count closes it, so name of metric takes no form of count.
   toShown(
     case language
     of Language.English:
-      measurand & " spends " & count.grouped(language) & " " & metric & " at " & algebra
+      metric & " of " & measurand & " at " & algebra & ": " & count.grouped(language)
   )
 
 
@@ -1484,6 +1507,35 @@ func textBased*(bases: string; language: Language = LANGUAGE_SHOWN): string =
 
 
 #[ Progress ]#
+
+func textFact*(fact: Fact; count: int; language: Language = LANGUAGE_SHOWN): string =
+  ## Say what figure of Progress counts; words stand under figure, and count chooses their form.
+  toShown(
+    case language
+    of Language.English:
+      case fact
+      of Fact.BoxesTabled: inflectedEnglish(
+        count,
+        "box the library builds from a table of its own",
+        "boxes the library builds from a table of their own",
+      )
+      of Fact.BoxesComposed: inflectedEnglish(
+        count, "box it builds from other operators", "boxes it builds from other operators"
+      )
+      of Fact.BoxesMissing:
+        inflectedEnglish(count, "box not in the library", "boxes not in the library")
+      of Fact.RoutesTaken:
+        inflectedEnglish(count, "route the library takes", "routes the library takes")
+      of Fact.RoutesWrong: inflectedEnglish(count, "route wrong at pin", "routes wrong at pin")
+      of Fact.RoutesTested: inflectedEnglish(count, "route a test builds", "routes a test builds")
+      of Fact.RoutesIntended:
+        inflectedEnglish(count, "route the library intends", "routes the library intends")
+      of Fact.RoutesFaded:
+        inflectedEnglish(count, "route nothing builds", "routes nothing builds")
+      of Fact.Crossings:
+        inflectedEnglish(count, "place where lines cross", "places where lines cross")
+  )
+
 
 func textDerivation*(proposal: string; language: Language = LANGUAGE_SHOWN): string =
   ## Say what map derives, and how it fills in; proposal that lays tables out is markup.

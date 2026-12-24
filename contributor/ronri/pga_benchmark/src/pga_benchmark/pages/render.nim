@@ -126,6 +126,7 @@ type  # Define cards, boxes and cards of layers of control page.
     is_spilling*: bool  ## Tell whether box is narrower than its one line, so it must raise.
     is_cut*: bool  ## Tell whether box hides second line of message, so it must raise.
     is_scrolling*: bool  ## Tell whether box scrolls its one line, so it must raise nothing.
+    is_heading*: bool  ## Tell whether box is head of layer over its card, so it must raise.
 
 
 const  # Name control page, options page harness reads, and narrowest width it reads.
@@ -228,22 +229,28 @@ func messages*(control: JsonNode): seq[MessageControl] =
       is_spilling: message{"is_spilling"}.getBool,
       is_cut: message{"is_cut"}.getBool,
       is_scrolling: message{"is_scrolling"}.getBool,
+      is_heading: message{"is_heading"}.getBool,
     )
 
 
 func bodyWorded*(messages: openArray[MessageControl]): string =
   ## Render body of control page of false language: one message in box each, at `WIDTH_MESSAGE`.
   ##   Message holds more than one line of its box, so box that neither wraps nor scrolls it
-  ##     leaves some of it out.
+  ##     leaves some of it out. Head of layer has card right under its first line.
+  const text = MARK_MESSAGE_OPEN & "Control of message that wraps" & MARK_MESSAGE_CLOSE
   for message in messages:
+    if message.is_heading:
+      result.add "<div class=\"layers\" style=\"width: " & $WIDTH_MESSAGE & "px; height: 8em\">" &
+          "<div id=\"" & escapeHtml(message.id) & "\" class=\"layer-head\">" & text & "</div>" &
+          "<div class=\"node\" style=\"top: 1.5em; width: " & $WIDTH_MESSAGE & "px\"></div></div>"
+      continue
     let style =
       if message.is_spilling: "white-space: nowrap"
       elif message.is_cut: "height: 1.5em; overflow: hidden"
       elif message.is_scrolling: "white-space: nowrap; overflow-x: auto"
       else: ""
     result.add "<p id=\"" & escapeHtml(message.id) & "\" style=\"width: " & $WIDTH_MESSAGE &
-        "px; " & style & "\">" & MARK_MESSAGE_OPEN & "Control of message that wraps" &
-        MARK_MESSAGE_CLOSE & "</p>"
+        "px; " & style & "\">" & text & "</p>"
 
 
 func svgControl(walks: openArray[WalkControl]): string =
@@ -441,6 +448,7 @@ func spilledExpected*(messages: openArray[MessageControl]): seq[string] =
   ##   their elements.
   for message in messages:
     if message.is_spilling or message.is_cut: result.add "p#" & message.id
+    elif message.is_heading: result.add "div#" & message.id & ".layer-head"
 
 
 func widthsPicked*(widths: openArray[int]): seq[int] =

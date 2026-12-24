@@ -295,9 +295,9 @@ func htmlPin*(commit: string): string =
   toData("pga " & code(commit[0..<min(7, commit.len)]))
 
 
-func htmlNone*(): string =
-  ## Render mark of empty list.
-  "<span class=\"none\">" & words(Message.NoneNamed) & "</span>"
+func htmlNone*(message: Message): string =
+  ## Render mark of empty list, in words of message that names what is absent there.
+  "<span class=\"none\">" & words(message) & "</span>"
 
 
 func chip*(text, kind: string): string =

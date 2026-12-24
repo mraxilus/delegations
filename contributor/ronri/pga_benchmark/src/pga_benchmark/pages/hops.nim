@@ -37,8 +37,8 @@ func toMembers*(attribute: string): seq[Member] =
 func arrow*(hop: int): string =
   ## Spell hop as tag shows it: `↑2` up, `↓1` down, and word on selected box.
   const this = words(Message.WalkThis)  ## Bind word, so script carries no table.
-  if hop < 0: "↑" & $(-hop)
-  elif hop > 0: "↓" & $hop
+  if hop < 0: "↑" & grouped(-hop)
+  elif hop > 0: "↓" & grouped(hop)
   else: this
 
 

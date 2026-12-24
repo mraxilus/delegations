@@ -32,6 +32,7 @@
     {"id": "spilling", "is_spilling": true},
     {"id": "cut", "is_cut": true},
     {"id": "scrolling", "is_scrolling": true},
+    {"id": "heading", "is_heading": true},
     {"id": "wrapping"}
   ]
 }

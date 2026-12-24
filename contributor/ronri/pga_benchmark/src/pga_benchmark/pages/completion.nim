@@ -1246,28 +1246,29 @@ func bodyCompletion*(
       else: "P01"
     boxes = boxes(svg).filterIt(not it.is_input)
     states = boxes.mapIt(it.state(library))
-    count_tabled = states.countIt(it == StateBox.Tabled)
-    count_composed = states.countIt(it == StateBox.Composed)
-    count_missing = states.countIt(it == StateBox.Missing)
-    count_wrong = routes(svg).countIt(it.wrong.len > 0 and it.wrong in library.skipped)
     counts_route = countRoutes(svg)
+    counts: array[Fact, int] = [
+      Fact.BoxesTabled: states.countIt(it == StateBox.Tabled),
+      Fact.BoxesComposed: states.countIt(it == StateBox.Composed),
+      Fact.BoxesMissing: states.countIt(it == StateBox.Missing),
+      Fact.RoutesTaken: counts_route[KindRoute.Taken],
+      Fact.RoutesWrong:
+        routes(svg).countIt(it.wrong.len > 0 and it.wrong in library.skipped),
+      Fact.RoutesTested: counts_route[KindRoute.Tested],
+      Fact.RoutesIntended: counts_route[KindRoute.Intended],
+      Fact.RoutesFaded: counts_route[KindRoute.Faded],
+      Fact.Crossings: crossings(svg).len,
+    ]
   result = "<div class=\"page\"><header><h1>" & words(Message.ViewProgress) &
       "</h1><p class=\"meta\">" & htmlPin(pin) & " · " & words(Message.BoxesRead) & "</p><p>" &
       textDerivation(derivation) & "</p></header>"
   result.add "<section class=\"block\"><h2>" & words(Message.CompletionTitle) &
       "</h2><dl class=\"facts\">"
-  for (figure, message) in [
-    (grouped(count_tabled) & "/" & grouped(boxes.len), Message.FactTabled),
-    (grouped(count_composed), Message.FactComposed),
-    (grouped(count_missing), Message.FactMissing),
-    (grouped(counts_route[KindRoute.Taken]), Message.FactTaken),
-    (grouped(count_wrong), Message.FactWrong),
-    (grouped(counts_route[KindRoute.Tested]), Message.FactTested),
-    (grouped(counts_route[KindRoute.Intended]), Message.FactIntended),
-    (grouped(counts_route[KindRoute.Faded]), Message.FactFaded),
-    (grouped(crossings(svg).len), Message.FactCrossings),
-  ]:
-    result.add "<div><dt>" & figure & "</dt><dd>" & words(message) & "</dd></div>"
+  for fact, count in counts:
+    let (figure, count_named) =  # Share names all boxes, so its words take count of those.
+      if fact == Fact.BoxesTabled: (grouped(count) & "/" & grouped(boxes.len), boxes.len)
+      else: (grouped(count), count)
+    result.add "<div><dt>" & figure & "</dt><dd>" & textFact(fact, count_named) & "</dd></div>"
   result.add "</dl></section><section class=\"block\"><h2>" & words(Message.MapTitle) &
       "</h2><figure class=\"figure\"><div class=\"figure-art\">" & svgStated(svg, library) &
       "</div><figcaption>" & textMap(derivation) & "</figcaption></figure></section>"
@@ -1285,7 +1286,8 @@ func bodyCompletion*(
       if operation.spelling.len > 0: spelled.add code(operation.spelling)
     result.add "<tr><td>" & escapeHtml(box.section) & "</td><td>" &
         toData(escapeHtml(box.title)) & "</td><td>" &
-        (if spelled.len > 0: spelled.join(" ") else: htmlNone()) & "</td><td>" &
+        (if spelled.len > 0: spelled.join(" ") else: htmlNone(Message.NoneOperators)) &
+        "</td><td>" &
         chipState(states[index]) & "</td></tr>"
   result.add "</table></div></section></div>"
   if script.len > 0: result.add htmlWalker(script)

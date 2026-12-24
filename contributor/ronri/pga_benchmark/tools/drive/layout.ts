@@ -288,8 +288,8 @@ export async function readClipped(page: Page, widths: number[]): Promise<Clipped
   return clipped;
 }
 
-/** Read every element of page in false language whose message leaves its box, at each width, on
- *  each tab. */
+/** Read every element of page in false language whose message leaves its box, and every head of
+ *  layer that runs into card under it, at each width, on each tab. */
 export async function readSpilled(page: Page, widths: number[]): Promise<Spilled[]> {
   const viewport = page.viewportSize();
   const spilled: Spilled[] = [];
@@ -359,6 +359,31 @@ export async function readSpilled(page: Page, widths: number[]): Promise<Spilled
         }
       };
 
+      // Read how far head of layer runs into card under it, since head takes height of its words
+      //   and card stands at height that build found for head.
+      const readHeads = (): void => {
+        for (const head of document.querySelectorAll('.layers .layer-head')) {
+          const box = head.getBoundingClientRect();
+          if (box.width === 0) continue;
+          let overflow = 0;
+          for (const card of head.parentElement?.querySelectorAll(':scope > .node') ?? []) {
+            const under = card.getBoundingClientRect();
+            const is_beside = under.right <= box.left || under.left >= box.right;
+            if (under.width === 0 || is_beside || under.top < box.top) continue;
+            overflow = Math.max(overflow, box.bottom - under.top);
+          }
+          if (overflow <= slack) continue;
+          const words = (head.textContent ?? '').replace(/\s+/g, ' ').trim();
+          const key = `${named(head)}\n${words}`;
+          const prior = found.get(key);
+          if (prior !== undefined && prior.overflow >= overflow) continue;
+          found.set(key, {
+            element: named(head), words: words.slice(0, 48), width: width_read,
+            overflow: Math.ceil(overflow),
+          });
+        }
+      };
+
       for (const details of document.querySelectorAll('details')) details.open = true;
       const toggles = [...document.querySelectorAll<HTMLInputElement>('.toggle input')];
       const tabs = [...document.querySelectorAll<HTMLInputElement>('nav.tabs input[type="radio"]')];
@@ -367,6 +392,7 @@ export async function readSpilled(page: Page, widths: number[]): Promise<Spilled
         for (const tab of tabs.length > 0 ? tabs : [null]) {
           if (tab !== null) tab.checked = true;
           readMessages();
+          readHeads();
         }
       }
       return [...found.values()];

@@ -28,8 +28,9 @@
 ##     Build finds height of tallest card from letters of its words (`heightCard`). It does so at
 ##       narrowest width of each band of shell, and shell picks one for its width.
 ##     So longer words take taller cards, in any language (XIII.9).
-##     Cost: width of letter is estimate, held to largest mean measured. So card can stand one
-##       line taller than its words need.
+##     Cost: width of letter is estimate, held over largest mean measured. So card can stand one
+##       line taller than its words need. Name of letters wider still stands short, and `drive`
+##       reports it.
 ##
 ##   Cost: page carries each figure twice, one layout hidden.
 ##   Cost: card hides what passes it. `drive` reads each card at narrowest width of each band of
@@ -190,9 +191,12 @@ const  # Size cards and heads by their words, in px, at narrowest width of each 
   INSET_CARD = 26  ## Set px that padding and border of card take across.
   HEIGHT_LINE = 18  ## Set height of line of text in figure.
   HEIGHT_CARD = 64  ## Set height of card of one line and one row of chips.
-  WIDTH_LETTER = 7.2
-    ## Bound mean width of letter of name and of head.
+  WIDTH_LETTER_HEAD = 7.2
+    ## Bound mean width of letter of head.
     ##   Largest mean measured was 7.09, on 2026-12-24 in Chromium, over names and heads of pages.
+  WIDTH_LETTER_NAME = 7.8
+    ## Bound mean width of letter of name, which author of proposal chooses.
+    ##   Name of wide letters, as `P23 Common matrix maximum`, measured 7.64 on same day.
   WIDTH_LETTER_CHIP = 6.92  ## Set width of letter of chip, whose font face has one width.
   INSET_CHIP = 14  ## Set px that padding of chip takes across.
 
@@ -1004,7 +1008,7 @@ func linesWrapped(text: string; width_letter, width: float): int =
       filled = spaced
       continue
     if filled > 0: inc result
-    let whole = int(length / width)
+    let whole = int(ceil(length / width)) - 1  # Lines that word fills before its last one.
     result += whole
     filled = length - float(whole) * width
 
@@ -1014,7 +1018,7 @@ func heightCard(held: Held, width: float): int =
   ##   Card of one line and one row of chips takes `HEIGHT_CARD`, and none takes less.
   let inner = width - INSET_CARD
   var lines = 0
-  for text in held.texts: lines += linesWrapped(text, WIDTH_LETTER, inner)
+  for text in held.texts: lines += linesWrapped(text, WIDTH_LETTER_NAME, inner)
 
   # Fill rows with chips, each as wide as its words, or as card where they wrap inside it.
   var
@@ -1052,7 +1056,7 @@ func heightsBands(held: openArray[Held]; inset: int): string =
 
 func linesHead(heads: openArray[string], width: int): int =
   ## Count lines of longest head of figure, at narrowest width of its layout.
-  for head in heads: result = max(result, linesWrapped(head, WIDTH_LETTER, float(width)))
+  for head in heads: result = max(result, linesWrapped(head, WIDTH_LETTER_HEAD, float(width)))
 
 
 func heightHeadBand(heads: openArray[string], inset: int): int =

@@ -421,8 +421,9 @@ func toLines(text: string): seq[string] =
 
 func textCounts(lines: seq[LineDiffed]): string =
   ## Count lines removed and added, as `-2 +5`.
-  "<span class=\"removed\">-" & $lines.countIt(it.kind == KindLine.Removed) &
-      "</span> <span class=\"added\">+" & $lines.countIt(it.kind == KindLine.Added) & "</span>"
+  "<span class=\"removed\">-" & grouped(lines.countIt(it.kind == KindLine.Removed)) &
+      "</span> <span class=\"added\">+" & grouped(lines.countIt(it.kind == KindLine.Added)) &
+      "</span>"
 
 
 func htmlDiff(lines: seq[LineDiffed], language = ""): string =
