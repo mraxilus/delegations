@@ -307,7 +307,7 @@ proc main(): int =
     stderr.write USAGE
     2
   of "teach":
-    if paramCount() >= 3 and paramStr(2).allCharsInSet(Digits):
+    if paramCount() >= 3 and paramStr(2).len in 1..6 and paramStr(2).allCharsInSet(Digits):
       return teachSpeaker(paramStr(2), paramStr(3), commandLineParams()[3..^1])
     stderr.write USAGE
     2

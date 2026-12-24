@@ -13,7 +13,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, math, sequtils, sets, strutils, tables]
+import std/[algorithm, math, os, sequtils, sets, strutils, tables]
 
 import protobuf_serialization
 
@@ -69,7 +69,10 @@ func toTensor(tensor: schema.Tensor): Tensor =
     var read = newSeq[T](tensor.raw_data.len div sizeof(T))
     if read.len > 0: copyMem(addr read[0], addr tensor.raw_data[0], tensor.raw_data.len)
     read
-  if tensor.raw_data.len == 0: return tensors.zeros(shape.lend)
+  if 0 in shape: return tensors.zeros(shape.lend)
+  if tensor.raw_data.len == 0:
+    raise newException(ValueError,
+      "Array should keep its numbers as raw bytes; got none for `" & tensor.name & "`.")
   case tensor.data_type
   of 1: numbers(float32).toTensor(shape)
   of 6: numbers(int32).mapIt(int(it)).toTensor(shape)
@@ -330,10 +333,13 @@ proc run*(network: var Network, spectra: Tensor): Tensor =
 
 proc write*(network: Network, path: string) =
   ## Write file of network with weights as they are now, each in width that file gave it.
+  ##   Last file stands until new one is whole, so stopped course keeps it.
   var file = network.file
   let numbers = network.weights.mapIt((it.name, it.numbers)).toTable
   for tensor in file.graph.initializer.mitems:
     if tensor.name notin numbers: continue
     tensor.raw_data =
       numbers[tensor.name].toOpenArray.toBytes(is_half = tensor.data_type == KIND_HALF)
-  writeFile(path, Protobuf.encode(file))
+  let part = path & ".part"
+  writeFile(part, Protobuf.encode(file))
+  moveFile(part, path)

@@ -47,6 +47,7 @@ type  #  Define course and batches that it takes.
     readings: Tensor  ## Say which symbols each reading adds up.
     slopes, squares, means: seq[seq[float32]]  ## Keep mean slope, its square and mean weight.
     steps: int
+    skipped*: int  ## Count steps left out, since slope was no number.
 
 
 proc initCourse*(path_network: string, phones: seq[Phone]): Course =
@@ -123,8 +124,8 @@ func rate(course: Course, count: int): float =
 proc move*(course: var Course, count: int) =
   ## Move each weight by slope kept, as one of `count` steps, then drop slope.
   ##   Cost: each weight is read and written once, in one run of memory; nothing is allocated.
+  ##   Slope that is no number would spread to each weight, so such step moves none.
   let rate = course.rate(count)
-  inc course.steps
   var square = 0.0
   for weight in course.network.weights:
     if weight.numbers.slope.isEmpty: continue
@@ -132,6 +133,11 @@ proc move*(course: var Course, count: int) =
     var sum = 0'f32
     for i in 0..<weight.numbers.len: sum += slope[i] * slope[i]
     square += float(sum)
+  if square.classify notin {fcNormal, fcSubnormal, fcZero}:
+    inc course.skipped
+    for weight in course.network.weights: weight.numbers.forget
+    return
+  inc course.steps
   let
     bound = float32(min(1.0, SLOPE_MOST / (sqrt(square) + 1e-6)))
     correction = float32(1 / (1 - pow(DECAY_SLOPE, float(course.steps))))

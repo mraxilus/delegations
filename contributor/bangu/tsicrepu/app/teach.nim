@@ -36,8 +36,6 @@ const  #  Fix batches and checks of course.
   STEPS_CHECK: array[bool, int] = [200, 50]
     ## Fix steps between two checks on held speech; more often where speaker teaches.
   BATCHES_CHECK = 4  ## Fix batches of each check, which are same ones each time.
-  JUDGED = 208..<250  ## Name frames of clip that live listener may judge.
-    ##   Its window holds 4.16 s before them, and least audio after them is 0.12 s.
   THREADS_TEACH = 4  ## Fix threads of library.
 
 
@@ -54,7 +52,7 @@ proc draw(
 proc loss(course: var Course; teacher: Teacher; clips: seq[Clip]): Tensor =
   ## Give loss of clips of one kind.
   case teacher
-  of Teacher.People: course.lossPeople(clips, JUDGED)
+  of Teacher.People: course.lossPeople(clips, FRAMES_JUDGED)
   of Teacher.Voices, Teacher.Speaker: course.lossVoices(clips)
 
 
@@ -68,7 +66,8 @@ func spell(losses: array[Teacher, float], clips: array[Teacher, int]): string =
 
 proc main(): int =
   ## Run course on model that first arguments name, from folder of prepared speech.
-  if paramCount() notin 5..6 or not paramStr(4).allCharsInSet(Digits):
+  if paramCount() notin 5..6 or paramStr(4).len notin 1..6 or
+      not paramStr(4).allCharsInSet(Digits):
     stderr.writeLine "Usage: teach <model> <symbols> <folder> <steps> <file> [<folder of speaker>]"
     return 2
   let
@@ -85,6 +84,9 @@ proc main(): int =
     for teacher in [Teacher.People, Teacher.Voices]:
       for file in walkFiles(folder / $teacher / "*.binpb"): taught[teacher].add file
       held[teacher].add folder / "held" / ($teacher & ".binpb")
+    if 0 in [Teacher.People, Teacher.Voices].mapIt(min(taught[it].len, held[it].len)):
+      raise newException(ValueError,
+        "Folder should hold speech of each kind; got too little in `" & folder & "`.")
     if has_speaker:
       var
         weight = 1.0
@@ -148,6 +150,7 @@ proc main(): int =
       stdout.flushFile
       losses.reset
       steps = 0
+  if course.skipped > 0: echo &"{course.skipped} steps moved nothing, for slope that is no number."
   0
 
 

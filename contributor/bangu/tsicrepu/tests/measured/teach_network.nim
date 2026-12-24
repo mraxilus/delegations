@@ -2,7 +2,7 @@
 ##   Published model runs here twice: through ONNX Runtime, and step by step (`app/teaching/`).
 ##     Speech is random, since both should agree on any speech.
 ##   Slope of loss is compared with what small move along it does to loss.
-##   Verb `drive` runs this, since it needs model, ONNX Runtime and LibTorch.
+##   Verb `teach` runs this before each course, since it needs LibTorch, which `drive` lacks.
 ##   Exit: 0 each law held, 1 one failed, 2 usage error.
 
 {.experimental: "strictFuncs".}
@@ -12,19 +12,21 @@ when compileOption("profiler"):
 
 import std/[math, os, random, sequtils]
 
+import protobuf_serialization
+
 import ../../app/teaching/[corpora, courses, networks, readings, tensors]
 import ../../src/tsicrepu
 import ../../src/tsicrepu/recognisers
+from ../../app/teaching/networks_schema as schema import nil
 
 
 const  #  Fix samples and bounds, which are above what was measured on 2026-12-24.
   SEED = 919  ## Fix seed of speech.
   CLIPS = 2  ## Count clips of each kind.
-  GAP_MOST = 0.002  ## Bound gap between chances of both ways; 0.0003 was widest.
+  GAP_MOST = 0.002  ## Bound gap between chances of both ways; each was within 0.0004.
   MOVE = 2e-4  ## Fix length of move along slope.
   GAP_SLOPE_MOST = 0.05  ## Bound relative gap between slope and what move does.
   STEPS_COURSE = 3  ## Count steps of course that should lower its loss.
-  JUDGED_MEASURE = 208..<250  ## Name frames that count more, as course does.
   SOUNDS_CLIP = 40  ## Count sounds of clip of voices.
   THREADS_MEASURE = 2  ## Fix threads, as runner has few.
 
@@ -99,13 +101,22 @@ proc main(): int =
     if a.name == b.name and a.numbers.toOpenArray == b.numbers.toOpenArray: inc count
   confirm(count == course.network.weights.len and count == again.weights.len,
     "File gives " & $count & " arrays of weights back.")
+  confirm(not fileExists(path & ".part"), "No part of file stays beside it.")
+
+  # Drop numbers of one array, as file that keeps them elsewhere does.
+  var file = Protobuf.decode(cast[seq[byte]](readFile(path)), schema.Network)
+  for tensor in file.graph.initializer.mitems:
+    if tensor.name == again.weights[0].name: tensor.raw_data.reset
+  writeFile(path, Protobuf.encode(file))
+  confirm((try: (discard initNetwork(path); false) except ValueError: true),
+    "File whose array holds no bytes is refused.")
 
   # Compare slope of each loss with what move along it does, on both sides of weights.
   let
     clips_people = newSeqWith(CLIPS, clipPeople(state))
     clips_voices = newSeqWith(CLIPS, clipVoices(state))
   for (name, loss) in {
-    "people": (proc (): Tensor = course.lossPeople(clips_people, JUDGED_MEASURE)),
+    "people": (proc (): Tensor = course.lossPeople(clips_people, FRAMES_JUDGED)),
     "voices": (proc (): Tensor = course.lossVoices(clips_voices)),
   }:
     loss().trace
@@ -133,6 +144,17 @@ proc main(): int =
     confirm(gap <= GAP_SLOPE_MOST, "Slope of loss of " & name & " is " & $sqrt(square) &
       ", and move finds " & $found & ".")
     for weight in course.network.weights: weight.numbers.forget
+
+  # Give slope that is no number, which should move nothing.
+  let first = course.network.weights[0].numbers
+  for slope in [NaN, Inf]:
+    course.lossVoices(clips_voices).trace
+    let weights = @(first.toOpenArray)
+    first.slope.place[0] = slope
+    course.move(STEPS_COURSE)
+    confirm(first.toOpenArray == weights and first.slope.isEmpty,
+      "Slope " & $slope & " moves no weight.")
+  confirm(course.skipped == 2, "Course counts steps that it left out.")
 
   # Teach few steps, which should lower loss that they follow.
   let before = course.lossVoices(clips_voices).number

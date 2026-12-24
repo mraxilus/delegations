@@ -12,7 +12,7 @@
 ##   FLEURS holds 102 languages, and part that its authors call `dev` is small and serves.
 ##     Languages here are those whose sounds stand near those of lojban, or far from each other.
 ##     One language and five voices are held back, so course can say how well it goes.
-##   Prepared speech stays under `build/`, in folder that model names by its digest.
+##   Prepared speech stays under `build/`, in folder that digest of model and version here name.
 ##     So second course starts at once, and other model never learns from old chances.
 ##   Cost: first run fetches 3.6 GB, one archive at time, and keeps 2.5 GB.
 
@@ -125,6 +125,9 @@ const  #  Fix origins, and digest of each file.
   SENTENCES = 260  ## Fix sentences of each file.
   SEED_HELD = 800  ## Fix seed of held sentences.
   SENTENCES_HELD = 240  ## Fix held sentences.
+  VERSION_SPEECH = "1"  ## Name form and content of prepared speech; raise it where either changes.
+    ##   Both hang on lists above, on order of `Sound`, and on modules that `app/prepare.nim` reads.
+    ##   Suite trips where sentences or their sounds change (`suites/test_speech.nim`).
   DIRECTORY_SPEECH = "build" / "speech"  ## Name folder of what is fetched and prepared.
   PATH_PREPARE = "build" / "prepare"  ## Name program that prepares speech.
 
@@ -149,7 +152,7 @@ proc findLibrary(): string =
   if not folder.dirExists:
     if not fetch(LIBTORCH, DIGEST_LIBTORCH, archive): return
     if not unpackOnce(archive, folder, @["unzip", "-q", archive, "-d"]): return
-    removeFile(archive)
+  removeFile(archive)  # Stopped run can leave it beside folder.
   absolutePath(folder / "libtorch")
 
 
@@ -167,17 +170,18 @@ proc run(program: openArray[string], file: string): bool =
 proc preparePeople(recogniser: seq[string]; language: (string, string); file: string): bool =
   ## Prepare recordings of one language, which published model hears whole.
   ##   Archive and its recordings go after, since prepared file holds their samples.
-  if file.fileExists: return true
+  ##     Stopped run can leave them, so they go too where file is ready.
   let
     (name, digest) = language
     archive = DIRECTORY_SPEECH / (name & ".tar.gz")
     folder = DIRECTORY_SPEECH / name
-  if not fetch(FLEURS & name & "/audio/dev.tar.gz", digest, archive): return false
-  if not unpackOnce(archive, folder, @["tar", "-xzf", archive, "-C"]): return false
-  result = run(@[PATH_PREPARE, "people"] & recogniser & @[folder, "$file"], file)
-  if result:
-    removeDir(folder)
-    removeFile(archive)
+  if not file.fileExists:
+    if not fetch(FLEURS & name & "/audio/dev.tar.gz", digest, archive): return false
+    if not unpackOnce(archive, folder, @["tar", "-xzf", archive, "-C"]): return false
+    if not run(@[PATH_PREPARE, "people"] & recogniser & @[folder, "$file"], file): return false
+  removeDir(folder)
+  removeFile(archive)
+  true
 
 
 proc prepareVoices(
@@ -204,7 +208,8 @@ proc runTeaching(program, library: string; arguments: seq[string]): int =
     links = "-L" & library / "lib" & " -Wl,-rpath," & library / "lib" &
         " -ltorch -ltorch_cpu -lc10"
     command = @["nim", "cpp", "-r", "--hints:off", "-d:release", "--parallelBuild:2",
-      "--passC:" & headers, "--passL:" & links, program] & arguments
+      "--passC:" & headers, "--passL:" & links, "-o:" & "build" / program.splitFile.name,
+      program] & arguments
   execCmd(command.quoteShellCommand)
 
 
@@ -222,8 +227,11 @@ proc teach*(recogniser: seq[string]; steps, file: string; waves: seq[string] = @
   ##     It judges readings of speaker too, so it should be model that never learned from them.
   ##   Speech stands in folder of its model, whose chances teach.
   ##   Waves are readings of passage by speaker whom model should serve, oldest first.
+  if not file.absolutePath.parentDir.dirExists:  # Course writes only once speech is ready.
+    stderr.writeLine "Folder of taught model should exist; got `", file.parentDir, "`."
+    return 1
   createDir(DIRECTORY_SPEECH)
-  let folder = DIRECTORY_SPEECH / recogniser[1].digest
+  let folder = DIRECTORY_SPEECH / (recogniser[1].digest & "-" & VERSION_SPEECH)
   if execCmd("nim c --hints:off -d:release -o:" & quoteShell(PATH_PREPARE) &
       " app/prepare.nim") != 0:
     return 1
