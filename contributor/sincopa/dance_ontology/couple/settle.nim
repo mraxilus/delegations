@@ -355,6 +355,31 @@ func weighGaps(equations: var Equations, rooms: var Rooms, figure: Figure) =
     equations.note(Limit.Gap, -miss / GIVE_GAP)
 
 
+func weighMiddle(
+  equations: var Equations;
+  figure: var Figure;
+  rooms: var Rooms;
+  guide_a, guide_z: Guide;
+  pose_a, pose_z: Pose
+) {.used.} =  # Used in `band.nim`.
+  ## Weigh gaps alone, half way between two moments.
+  var
+    pose: Pose
+    turned: array[Dancer, float]
+    stoops: Stoops
+  for i in 0..<SIZE: pose[i] = 0.5 * (pose_a[i] + pose_z[i])
+  for who in Dancer:
+    turned[who] = 0.5 * (guide_a.turned[who] + guide_z.turned[who])
+    let (a, z) = (guide_a.stoops[who], guide_z.stoops[who])
+    stoops[who] = Stoop(
+      ahead: 0.5 * (a.ahead + z.ahead), aside: 0.5 * (a.aside + z.aside),
+      down: 0.5 * (a.down + z.down), nod: 0.5 * (a.nod + z.nod),
+      tilt: 0.5 * (a.tilt + z.tilt), look: 0.5 * (a.look + z.look))
+  equations.clear
+  figure.place(turned, stoops, pose)
+  equations.weighGaps(rooms, figure)
+
+
 func weigh(
   equations: var Equations;
   figure: var Figure;
