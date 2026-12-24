@@ -13,6 +13,8 @@
 ##   |               | serves them (`tools/recordings.nim`)                                 |
 ##   | drive         | hear archive of recordings through model, and hold how many sounds   |
 ##   |               | come out right (`tests/measured/hear_recordings.nim`)                |
+##   | score <file>  | hear one reading of passage through model, and print what became of   |
+##   |               | each pair of sounds (`tests/measured/hear_passage.nim`)              |
 ##   | system        | print packages verbs need, one per line                              |
 ##   |---------------|----------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
@@ -35,7 +37,8 @@ import ./recordings
 
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
-  USAGE = "Usage: nim r tools/build.nim <listen <file>|live [<file>]|pack|drive|system>\n"
+  USAGE = "Usage: nim r tools/build.nim " &
+      "<listen <file>|live [<file>]|pack|drive|score <file>|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
@@ -147,8 +150,8 @@ proc findRecogniser*(): seq[string] =
   @[library.absolutePath, paths[1], paths[2]]
 
 
-proc listen(file: string): int =
-  ## Run listener on one recording, and give its exit code.
+proc hear(program, file: string): int =
+  ## Run program that hears one recording through model, and give its exit code.
   let recogniser = findRecogniser()
   if recogniser.len == 0: return 1
   let
@@ -156,7 +159,7 @@ proc listen(file: string): int =
     wave = file.findWave(path_wave)
   if wave.isNone: return 1
   defer: removeFile(path_wave)
-  execCmd("nim r --hints:off -d:release app/listen.nim " &
+  execCmd("nim r --hints:off -d:release " & program & " " &
     (recogniser & wave.get).quoteShellCommand)
 
 
@@ -257,7 +260,7 @@ proc main(): int =
     return 2
   case paramStr(1)
   of "listen":
-    if paramCount() == 2: return listen(paramStr(2))
+    if paramCount() == 2: return hear("app/listen.nim", paramStr(2))
     stderr.write USAGE
     2
   of "live":
@@ -271,6 +274,10 @@ proc main(): int =
     2
   of "drive":
     if paramCount() == 1: return drive()
+    stderr.write USAGE
+    2
+  of "score":
+    if paramCount() == 2: return hear("tests/measured/hear_passage.nim", paramStr(2))
     stderr.write USAGE
     2
   of "system":
