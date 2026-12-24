@@ -82,7 +82,7 @@ proc copyLate(times: int) {.noinline.} =
 
 
 proc collect() =
-  ## Have collector give back what nobody keeps, where build has one.
+  ## Give back what nobody keeps, where build has collector.
   when not defined(gcDestructors): GC_fullCollect()
 
 
@@ -208,7 +208,7 @@ suite "Internal: Counters":
         kept = @[]
         collect()
       when defined(gcDestructors): check fallen[Measure.BytesHeld] == -grown[Measure.BytesHeld]
-      else: check fallen[Measure.BytesHeld] <= -100_000.0  # Collector may keep one that stack names.
+      else: check fallen[Measure.BytesHeld] <= -100_000.0  # Collector may keep one on stack.
 
 
   test "quiet work and stopped counters count nothing":

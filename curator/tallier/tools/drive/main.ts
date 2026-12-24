@@ -356,7 +356,7 @@ async function driveMovers(page: Page): Promise<void> {
     hold('x-from-end', 'beforeend', (self) => { self.parentElement?.prepend(self); });
     hold('x-to-end', 'afterbegin', (self) => { self.parentElement?.append(self); });
     hold('x-drops-last', 'beforeend', (self) => { self.previousElementSibling?.remove(); });
-    hold('x-takes-owner', 'afterend', (self) => { self.append(self.previousElementSibling ?? ''); });
+    hold('x-takes-last', 'afterend', (self) => { self.append(self.previousElementSibling ?? ''); });
     return found;
   });
   // Found by reviewer on 2026-12-24: element that took its next sibling in counted as 1,001.
@@ -370,7 +370,8 @@ async function driveTwoScripts(page: Page, script: string, routines: string): Pr
     const names = 'return {startTally, stopTally, actWith};';
     const second = new Function(`${source}\n${names}`)() as typeof globalThis;
     const make = (): void => { for (let k = 0; k < 3; k += 1) document.createElement('i'); };
-    const count = (tallier: typeof globalThis): number => tallier.actWith(make).whole.Elements ?? -1;
+    const count = (tallier: typeof globalThis): number =>
+      tallier.actWith(make).whole.Elements ?? -1;
 
     // First script stops while second one measures.
     second.startTally();
@@ -389,7 +390,9 @@ async function driveTwoScripts(page: Page, script: string, routines: string): Pr
       if (count(idle) !== 3) wrong += 1;
       // Text that names constructor asks it for text while call stands, so stack shows each layer.
       let depth = 0;
-      const name = { toString(): string { depth = new Error().stack!.split('\n').length; return 'i'; } };
+      const name = {
+        toString(): string { depth = new Error().stack!.split('\n').length; return 'i'; },
+      };
       document.createElement(name as unknown as string);
       depth_most = Math.max(depth_most, depth);
     }
