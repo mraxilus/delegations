@@ -102,12 +102,18 @@ export type TouchKind = 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel';
 let ids_down: number[] = [];
 let id_touch_next = 1;
 
+/** Hand out id of next finger, one never handed out before. */
+function takeIdTouch(): number {
+  id_touch_next += 1;
+  return id_touch_next;
+}
+
 /** Dispatch one touch event, however many fingers are down. */
 export async function touchAt(
   devtools: CDPSession, kind: TouchKind, points: Finger[],
 ): Promise<void> {
   if (kind === 'touchStart') {
-    ids_down = points.map(() => { id_touch_next += 1; return id_touch_next; });
+    ids_down = points.map(takeIdTouch);
   } else if (kind === 'touchMove' && points.length !== ids_down.length) {
     throw new Error(
       `a touchMove must move every finger down; got ${points.length} of ${ids_down.length}`,
