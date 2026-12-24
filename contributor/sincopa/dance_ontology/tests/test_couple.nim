@@ -462,7 +462,7 @@ func pain(figure: Figure, arm: Arm): tuple[past: float, name: string] =
       # Clinic reads level arm off forearm level with floor, wherever arm points.
       let level = cross(up, upper) * arm.hand
       ask(turned(level, up) - 126.0, "level arm turns out")
-  ask(bend - 145.0, "elbow bends")
+  ask(bend - 150.0, "elbow bends")
   if not figure.contact.isFree(arm):
     ask(radToDeg(arccos(clamp(dot(fore, palm), -1.0, 1.0))) - 60.0, "wrist bends")
 
@@ -566,13 +566,16 @@ suite "Internal: Joints of couple":
       ("hand raised to greet", (0.75, 0.40, -0.53), (0.0, 0.20, 0.98)),
       ("hand over own head", (0.55, 0.45, 0.70), (-0.50, -0.10, 0.86)),
       ("hand on own hip", (0.55, -0.35, -0.76), (-0.55, 0.45, -0.70)),
+      ("hand on own shoulder", (0.25, 0.75, -0.61), (-0.09, -0.26, 0.96)),
     ]:
       let
         (upper, fore) = (upper.unit.get, fore.unit.get)
         (past_reach, past_roll) = (reach(upper).past, rollPast(upper, fore, 0.0).past)
-      checkpoint &"{name}: past reach `{past_reach}`, past roll `{past_roll}`"
+        bend = arccos(dot(upper, fore))
+      checkpoint &"{name}: past reach `{past_reach}`, past roll `{past_roll}`, bent `{bend}`"
       check past_reach <= 0.0
       check past_roll <= 0.0
+      check bend <= BEND_UPPER - MARGIN
 
 
   test "arm goes no further behind own chest than arms of couple who were captured":
