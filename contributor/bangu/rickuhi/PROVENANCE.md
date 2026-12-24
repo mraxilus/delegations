@@ -332,8 +332,9 @@ translations were read with this question, and the rule for each stood on #918 b
   kinds, so the rate for slips of people can differ. From 50, it finds 18 of 20 wrong letters on
   Alice and 10 of 10 on Oz. Of lost words, it finds 13 of 20 and 7 of 10.
 - **A habit of the writer is no slip.** Where a book has one construction at three other places or
-  more, a flag on it counts as no slip. The writer of Alice puts `mutce` last about 45 times, as in
-  `clani mutce`, and 16 flags from 50 want it first. If those count as slips, the share is 65%.
+  more, a flag on it counts as no slip. The writer of Alice puts a word of degree last at 25 places,
+  as in `clani mutce`. On Alice, 16 flags from 50 want such a word first. If those count as slips,
+  the share is 65%.
 - **One wrong word can return.** The writer of Oz puts `bersa`, a son, for `besna`, a brain, at five
   places. The sample holds four of them, and they count as real, since the English has a brain each
   time. If they count as a habit, the share is 83%.
@@ -345,17 +346,29 @@ translations were read with this question, and the rule for each stood on #918 b
 - Oz has a sample: 231 of the 324 passages that read for the most part, drawn at random. The parser
   reads sentences with 66% of the words of Oz, and with 94% of those of Alice.
 
-**A flag counts only in a sentence that the parser reads, and only where the changed sentence still
-reads.** So a change never breaks a sentence, and `faults` keeps each one that the parser marks.
-Verified by `suites/test_slips.nim`. The runs did not hold the second condition, and it drops none
-of the 110 flags of the table.
+**A flag counts only in a sentence that the parser reads, and only where the text around it still
+reads after its change.** So one change never breaks a text that reads, and `faults` keeps each
+sentence that the parser marks. Verified by `suites/test_slips.nim`. The runs did not hold the
+second condition, and it drops none of the 110 flags of the table.
 
+- `slips` reads the changed sentence with one sentence on each side. The sentence alone says too
+  little, since a sentence that loses its `.i` joins the one before it. On joined texts of the
+  corpora, 8% of random changes read alone and broke the text (456 of 5,398).
+- It refuses a change that adds `si`, `sa`, `su` or `fa'o`. The text reads after such a change, and
+  the word hides a part of it.
+- Of two flags that share a word, it keeps the one with the higher chance, since both changes
+  together spoil the text. No two flags of the runs share one.
+- It refuses a change of more than 200 bytes. The longest of 625 answers had 43. The parser crashes
+  on 800 nested `nu`, so an answer that long must not reach it.
 - Cost: a slip in a marked sentence stays unseen until that sentence is repaired. On Oz, 37 more
   flags stood in such sentences.
+- Cost: only each change alone is read. In both books, 27 paragraphs hold several flags from 50, and
+  each one still reads after all of its changes. Nothing guarantees that for other texts.
 
 **The words of the question are part of the figures.** `slips.nim` holds them as the runs asked
 them, and it cuts a long quotation at each `.i`, as the run on Oz did. On Oz, 2,220 of its 2,232
-lines equal those of the run. The other 12 lie where a period joins two sentences without a space.
+distinct lines equal those of the run, without the periods at their ends. The other 12 lie where a
+period joins two sentences without a space.
 
 - The question also shows the last line of the passage before. No run compared other lengths of a
   passage, or more text around it.
@@ -364,13 +377,15 @@ lines equal those of the run. The other 12 lie where a period joins two sentence
 - The large model reads 1,000 words for about $0.23, and takes a median of 10 s for a passage.
   Eleven questions at a time went through.
 
-**From a chance of 50, an older model finds about half as many slips.** On 35 questions of Alice,
-the newest large model found 30 and the older one 14, and no slip went the other way. Chance hardly
-explains that (sign test, p < 0.001). At any chance, the older one found 22. So half of the gap is a
-lower chance, and not a missed slip.
+**From a chance of 50, an older model finds about half as many slips.** It read 35 of the questions
+with a planted slip, 24 of Alice and 11 of the records of `ricyso'o`. The newest large model found
+30 of those slips and the older one 14, and no slip went the other way. Chance hardly explains that
+(sign test, p < 0.001). At any chance, the older one found 22. So half of the gap is a lower chance,
+and not a missed slip.
 
 - The service hands a question to older models where its classifier refuses. That happened to 6 of
-  the 272 pieces of the untouched book, and to 4 of the 120 with a planted slip.
+  the 272 pieces of the untouched Alice, and to 4 of the 120 with a planted slip. On Oz, it happened
+  to 1 of the 231 pieces, and to none of the 60.
 - It happened to 25 of 36 questions on the records of `ricyso'o`, each with a planted slip. The
   check found 20 of the 36. That is 10 of the 11 that the newest model answered, and 10 of the other
   25.

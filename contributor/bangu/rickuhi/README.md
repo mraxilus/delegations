@@ -170,8 +170,10 @@ clani troci becomes clani tricu: mi viska lo clani tricu .i lo cipni cu zutse ty
   those of 80 or more. On two books, about nine of ten such flags were real slips.
 - The model misses a fifth to a third of the slips, so a text without a flag can still hold some.
 - `slips` leaves out a flag in a sentence that the parser marks. Repair those sentences first.
-- It also leaves out a change after which the sentence does not read.
-- Call `mend` on the last slip of the text first, since each change moves the bytes after it.
+- It also leaves out a change after which the text around it does not read. Of two flags on the same
+  words, it keeps the likelier one.
+- Call `mend` on the last slip of the text first, since each change moves the bytes after it. Then
+  read the text again, since only each change alone was tried.
 
 ## Authority
 
