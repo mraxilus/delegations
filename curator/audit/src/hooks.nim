@@ -1349,6 +1349,7 @@ func isGitReading(arguments: openArray[string]): bool =
   ##     It writes no commit: git refuses it where branch holds commit that `main` lacks.
   ##     Switch of any form is refused, since branch names coordinator to each hook.
   ##   Subcommand of several forms passes in form that lists or reads alone.
+  ##     `hash-object` with no `-w` writes no object, and `/triage` names empty tree with it.
   ##   Cost: list is closed, so reading subcommand it lacks is refused, and finding names it.
   let
     sub = arguments[0]
@@ -1374,6 +1375,7 @@ func isGitReading(arguments: openArray[string]): bool =
   of "worktree": first == "list"
   of "stash", "notes": first in ["list", "show"]
   of "reflog": first notin ["expire", "delete"]
+  of "hash-object": "-w" notin flags
   else: sub in SUBCOMMANDS_READ
 
 
