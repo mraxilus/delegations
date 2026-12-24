@@ -510,9 +510,9 @@ Run the formatter before each commit, and the gate runs its mode that only check
     waits until the Architect asks for it.
   - Each update waits until its release is 7 days old. A false security fix is a way in for an
     attacker, so a security fix waits too, except where all four conditions hold:
-    1. An advisory names a fault in the version that you have, and the exact version that fixes
-       it. The advisory database of the registry reviewed it, and the notes of a release count
-       for nothing.
+    1. An advisory that GitHub reviewed names a fault in the version that you have, and the exact
+       version that fixes it. The notes of a release count for nothing. `STYLE.md`, Language and
+       toolchain, says how the package manager reads advisories.
     2. No advisory for malware names the package.
     3. The fault can reach the way that the project uses the package.
     4. The Architect approves that one update. The request says whether the registry of the

@@ -20,8 +20,10 @@ that it spells, as (VI.9).
 - The package manager is npm. Run `npm install --save-dev <package>` for a tool, and
   `package-lock.json` pins every package. Commit `package.json`, `package-lock.json` and `.npmrc`,
   and never `node_modules/`. `.gitignore` holds `node_modules/` and `build/`.
-- `npm audit` reads the advisories that the advisory database of npm reviewed, for each package of
-  the lock. `npm audit signatures` says whether npm links a release to its source.
+- `npm audit` reads the advisories of GitHub for each package of the lock. Run it with the network
+  alone. With `--offline` it reads none, and still prints `found 0 vulnerabilities` and exits 0.
+- `npm audit signatures` counts the packages with a verified attestation, which links a release to
+  its source. A verified registry signature alone gives no such link.
 - The packages are `typescript` and `@types/node`, and `@playwright/test` where a check drives a
   page. Each other package waits for the Architect, as a codec of Protocol Buffers does. A Node
   built-in takes its `node:` form, as `node:fs`.

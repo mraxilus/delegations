@@ -21,6 +21,8 @@ that it spells, as (VI.9).
 - The package manager is Atlas. Run `atlas init --deps=dependencies` once, and move
   `atlas.config` to the root. Then run `atlas use <package>` and `atlas pin`. Commit the nimble
   file, `atlas.config`, `atlas.lock` and `nim.cfg`, and never `dependencies/`.
+- Atlas has no command that reads advisories. Look for a package, and for Nim, at
+  `github.com/advisories`. Where no advisory there names the fault, its fix waits 7 days too.
 
 ## Gate
 

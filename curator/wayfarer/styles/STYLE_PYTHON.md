@@ -24,6 +24,9 @@ that it spells, as (VI.9).
 - The package manager is uv. Run `uv add <package>` for a dependency, and `uv add --dev <tool>`
   for a tool. Pin each tool exactly in the group `dev`, and `uv.lock` pins every other package.
   Commit `pyproject.toml`, `uv.lock` and `.python-version`, and never `.venv/`.
+- `uv audit` reads the advisories for each package of the lock, and needs the network. It can name
+  an advisory by an identifier of another database, so look for the review at
+  `github.com/advisories`. uv calls the command experimental, so no step of the gate runs it.
 - The source of a module lives in `src/<module>/__init__.py`, with an empty `py.typed` beside it,
   as `uv init --lib` writes them. `.gitignore` holds `__pycache__/` and `build/`. The folders of
   uv, ruff, pytest and hypothesis each tell git to ignore them, and ty writes none.
