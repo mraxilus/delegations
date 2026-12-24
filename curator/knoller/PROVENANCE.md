@@ -980,10 +980,10 @@ name that also coins an abbreviation takes one rename, which settles both rules.
 refusal gives its reason as the help of its finding, which stays for the hand (`## Renderer`).
 
 - A name that foreign code reads by its spelling is refused. A pragma such as `importc` or
-  `exportc` on its line or on its type marks it. So do a `{.push.}` over it and a type of
-  `JsRoot`. `nim check` never compiles the C or the JavaScript that such a rename would break.
-  Inferred from what `nim check` runs: the front end of the compiler, and no C or JavaScript
-  toolchain.
+  `exportc` on its line or on its type marks it. So do a `{.push.}` over it, a type of `JsRoot` and
+  a pragma that the module names for such a word, as `{.pragma: api, exportc.}`. `nim check`
+  never compiles the C or the JavaScript that such a rename would break. Inferred from what
+  `nim check` runs: the front end of the compiler, and no C or JavaScript toolchain.
 - A parameter of a foreign routine is renamed, because a foreign call passes it by place.
 - A member without its own string is refused, because `$` reads its name, and output often
   shows it.
@@ -1502,7 +1502,7 @@ suite written here misses.
   parser of that compiler then compares the tree of each file before and after.
 - Verified by hand, 2026-12-24. Before the repairs, 9 of the library crashed knoller, 13 never
   settled, and 4 no longer parsed. With them, none crashes and none stops parsing, in the library or
-  the tests. The tree changes in 104 of the library and 273 of the tests, each by a rewrite that a
+  the tests. The tree changes in 104 of the library and 272 of the tests, each by a rewrite that a
   rule names.
 - Verified by hand, 2026-12-24: the compiler builds from its rewritten sources, and the program
   that it then compiles gives the right output. That run leaves out `generation-call`.
@@ -4152,7 +4152,7 @@ Any other name or call reads as runtime, so its chain passes.
 
 - A runtime parameter, a loop variable, and a `let` or `var` shadow a constant of the same name,
   so that name reads as runtime. A `let` or `var` shadows from above the branch in its routine,
-  or from module level.
+  or from module level. The names compare as Nim compares them.
 - An `if` in the value of a `const`, a macro, a `static:` block or a compile-time routine passes,
   since it is no runtime branch. Nim 2.4.0 cannot evaluate a static parameter of a macro in
   `when`, so `if not as_unary` of `pga/operators.nim` stays.
@@ -4161,11 +4161,22 @@ Any other name or call reads as runtime, so its chain passes.
 - A branch that holds what its scope bounds stays for hand, since `when` opens no scope (STYLE.md
   §1, `isBound`). Such a branch declares a name, or defers an act that would then wait for the end
   of the block around it. A name inside a statement that opens a scope of its own, as `for`, never
-  reaches that far, so it holds nothing back.
+  reaches that far, so it holds nothing back. An `elif` or an `else` takes the scope of the
+  statement that it continues, so one after `when` has none (`isScope`).
 - A branch that names code its template takes stays too, because that code can do both. A parameter
   takes code where its type holds `untyped` or `typed`, or where it has no type.
+- A branch that names a template of the file stays too, where that template declares a name or
+  defers an act. So does one that names a macro of the file (`writingCode`). A template can declare
+  the name that it takes, or one with `inject`. `when` then lets that name out, so a line below the
+  branch reads another value.
+- Cost: a false fix, where that template stands in another module. An argument that declares a name
+  in a bracket gives one too, where its parameter takes no code by its type. The build can pass, and
+  the program then prints another value. The text of one file never shows it. The rule would
+  otherwise leave each branch with an unknown call for hand.
 - Cost: a branch that only passes such code on, as to `astToStr`, stays for hand. So does one with a
-  lambda or a field that a keyword names, as `q.type`, though the fix would be right.
+  lambda or a field that a keyword names, as `q.type`, though the fix would be right. So does a name
+  that a template keeps to itself, and a name in the body of a call, as `test "a":`. That body can
+  open a scope or none, and the text never says which.
 - Rejected: a constant read from the case of its name. A global `let` or `var` takes that case
   too, as `IS_TALLYING` of `pga_visualiser` does, and the build fixes neither.
 - Cost: a constant of a package that the run does not read, such as the library that a project
@@ -4173,7 +4184,7 @@ Any other name or call reads as runtime, so its chain passes.
   adds no false report.
 - Cost: a constant counts in each file of its package, whether the file imports its module or
   not. So a runtime name of the same spelling that a dependency gives reads as fixed by the build.
-  The fix then writes a `when` that the build refuses.
+  The fix then writes a `when` that the build refuses. A parameter of a lambda does the same.
 - Cost: a condition that spans lines is unread.
 - Verified by `suites/test_staging.nim`.
 
