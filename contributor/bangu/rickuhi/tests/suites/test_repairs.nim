@@ -3,7 +3,7 @@
 ##   Parser decides what reads, so it is reference of each law here.
 ##     It reads text of each repair, as caller does.
 ##   Words of each class are few and fixed, since words of one class read alike.
-##     Not covered: word whose letters join those of word beside it, as in text with no space.
+##     Not covered: whether change inside word that reads as several is each one that reads.
 
 {.experimental: "strictFuncs".}
 
@@ -17,11 +17,14 @@ import ricysoho
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/src/ricysoho/lists/cmavo
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
 import ../../src/rickuhi
+import ../../src/rickuhi/repairs
 
 
 const  #  Bound texts and samples.
   SEED = 0
   TEXTS_DAMAGED = 12  ## Count damaged sentences for each kind of damage.
+  TEXTS_QUOTING = 5  ## Count those that hold quotation of `zoi` too.
+  QUOTATION = "la'o gy a B gy"  ## Give quotation that takes place of word in those.
   LENGTH_DAMAGED = 7  ## Bound words of sentence to damage, since search grows with them.
   CLASSES_ERASING = ["FAhO", "SA", "SI", "SU"]  ## List classes that hide fault, so none repairs it.
   WORDS_CUTTING = ["i", "ni'o"]
@@ -38,12 +41,12 @@ type Damage = enum  ## Define what happens to one word of sentence.
   Swap
 
 
-#  Give one word of each class, i.e. first cmavo of list for each selma'o.
+#  Give words of each class, i.e. cmavo of list for each selma'o.
 const LUT_WORDS_BY_CLASS = block:
-  var lut = {"BRIVLA": "broda", "CMENE": ".alis."}.toTable
+  var lut = {"BRIVLA": @["broda", "brode"], "CMENE": @[".alis.", ".djan."]}.toTable
   for entry in LIST_CMAVO:
-    if $entry.selmaho notin lut and $entry.selmaho notin CLASSES_ERASING:
-      lut[$entry.selmaho] = entry.word
+    if $entry.selmaho notin CLASSES_ERASING:
+      lut[$entry.selmaho] = lut.getOrDefault($entry.selmaho) & entry.word
   lut
 
 
@@ -55,9 +58,34 @@ func isReading(text: string): bool = text.readText.is_read
   ## Test whether parser reads whole text.
 
 
+func terminal(word: string): Option[Terminal] =
+  ## Give class of word, digit among them, which stands for word of `PA` (18.2).
+  if word.len == 1 and word[0] in Digits: some("PA".toTerminal) else: word.readWord.toTerminal
+
+
+func pieces(text: string): seq[string] =
+  ## List words of text as writer parts them.
+  text.toLowerAscii.split(Whitespace + {'.'}).filterIt(it.len > 0)
+
+
+func wordFree(text, class: string, before = ""): Option[string] =
+  ## Give word of class that ends no quotation of text where it stands after `before`.
+  ##   Quotation ends with word after `zoi`, so each word can end one that starts there.
+  let
+    pieces = text.pieces
+    openings = (1..pieces.high).toSeq.filterIt(pieces[it-1] in LUT_WORDS_BY_CLASS["ZOI"])
+    is_opening = before.pieces.len > 0 and before.pieces[^1] in LUT_WORDS_BY_CLASS["ZOI"]
+    ends = if is_opening: pieces else: openings.mapIt(pieces[it])
+  for word in LUT_WORDS_BY_CLASS[class]:
+    if word.strip(chars = {'.'}) notin ends: return some(word)
+
+
 func repaired(text: string, repair: Repair): string =
-  ## Make repair with word of its class.
-  text.mend(repair, if repair.terminal.isSome: LUT_WORDS_BY_CLASS[$repair.terminal.get] else: "")
+  ## Make repair with its word, or with word of its class.
+  if repair.terminal.isNone or repair.word.len > 0: text.mend(repair)
+  else:
+    let before = text[0..<repair.span.a]
+    text.mend(repair, text.wordFree($repair.terminal.get, before).get)
 
 
 func textsRepaired(text: string, fault: Fault): seq[string] =
@@ -73,6 +101,7 @@ func textsRepaired(text: string): seq[string] =
 
 func textsRepairedSlow(text: string): seq[string] =
   ## List text with each change of one word that reads, with no regard to where grammar stops.
+  ##   Word of text itself counts where other word of its class does not read there.
   let words = text.splitWhitespace
   func add(texts: var seq[string], words: seq[string]) =
     ## Keep change that reads.
@@ -81,9 +110,19 @@ func textsRepairedSlow(text: string): seq[string] =
   for at in 0 .. words.len:
     let (left, right) = (words[0..<at], words[at..^1])
     if right.len > 0: result.add left & right[1..^1]
-    for word in LUT_WORDS_BY_CLASS.values:
-      result.add left & word & right
-      if right.len > 0: result.add left & word & right[1..^1]
+    for class in LUT_WORDS_BY_CLASS.keys:
+      let word = text.wordFree(class, left.join(" "))
+      if word.isNone: continue
+      result.add left & word.get & right
+      if right.len > 0: result.add left & word.get & right[1..^1]
+    for word in text.pieces.deduplicate:
+      let terminal = word.terminal
+      if terminal.isNone or $terminal.get in CLASSES_ERASING: continue
+      let other = text.wordFree($terminal.get, left.join(" "))
+      for rest in [right, right[min(1, right.len)..^1]]:
+        if other.isSome and (left & other.get & rest).join(" ").isReading: continue
+        result.add left & word & rest
+  result = result.deduplicate
 
 
 func sentencesShort(): seq[string] =
@@ -155,8 +194,8 @@ suite "Internal: Repairs of Examples":
 
 
   test "Mark `.i` that stands by mistake goes out, though next sentence holds it":
-    check "le . gerku cu klama" in "le .i gerku cu klama".textsRepaired
-    check "mi nelci le . zarci" in "mi nelci le .i zarci".textsRepaired
+    check "le .gerku cu klama" in "le .i gerku cu klama".textsRepaired
+    check "mi nelci le .zarci" in "mi nelci le .i zarci".textsRepaired
 
 
   test "Word `tu'e` belongs to sentence after it, so it goes out or gives place to other word":
@@ -210,7 +249,7 @@ suite "Internal: Repairs of Examples":
     for text in ["zo klma do", "lo'u mi klma le'u cu broda", "mi cusku zo klma le", "mi klma bu",
         "klma zei broda", "le zo gerku cu klama", "la djan tu'e klama"]:
       checkpoint text
-      check text.textsRepaired.sorted == text.textsRepairedSlow.sorted
+      check text.textsRepaired.deduplicate.sorted == text.textsRepairedSlow.sorted
 
 
   test "Word that quotes goes out alone, and quotation of `lo'u` takes its end":
@@ -232,12 +271,88 @@ suite "Internal: Repairs of Examples":
     check "mi nelci le do .i mi klama le broda" in text.textsRepaired(faults[1])
 
 
-  test "Quotation of `zoi` that nothing closes, and word that reads as erased, are not repaired":
-    # Header names both as cost.
-    check "mi cusku zoi gy. hello".textsRepaired.len == 0
-    let text = "mi nelci vasi le do"
-    for repair in text.faultsText[0].repairs:
-      check repair.span.len == 0 or text[repair.span] != "vasi"
+  test "Quotation of `zoi` opens and closes with word that it names":
+    for (text, repaired) in [
+      ("mi cusku zoi gy. hello", "mi cusku zoi gy. hello gy"),
+      ("mi cusku zoi gy. hello do", "mi cusku zoi gy. hello gy do"),
+      ("mi cusku zoi gy. hello .cy. do", "mi cusku zoi gy. hello .gy. do"),
+      ("mi cusku zoi hello .gy. do", "mi cusku zoi gy hello .gy. do"),
+      ("mi cusku zoi cy. hello .gy. do", "mi cusku zoi gy. hello .gy. do"),
+      ("mi cusku zoi zoi. hello do", "mi cusku zoi zoi. hello zoi do"),
+      ("la'o gy. A mlatu la'o gy. B .gy", "la'o gy. A gy mlatu la'o gy. B .gy"),
+      ("mi cusku zoi 5 hello do", "mi cusku zoi 5 hello 5 do"),
+    ]:
+      checkpoint text
+      check repaired in text.textsRepaired
+
+
+  test "Class has its repair beside quotation, though sentence holds its one word":
+    let text = "le cipra uc mleca lo du'u do cu mleca la'o gy. 10 % .gy"
+    check "le cipra cu mleca lo du'u do cu mleca la'o gy. 10 % .gy" in text.textsRepaired
+
+
+  test "Repair names word itself only where other word of its class does not read":
+    let
+      text = "mi cusku zoi by. hello"
+      repairs = text.faultsText[0].repairs
+    check repairs.mapIt(it.word) == ["by", "by"]
+    check repairs.allIt(it.terminal.isSome and $it.terminal.get == "BY")
+    check "le ku".faultsText[0].repairs.allIt(it.word == "")
+
+    # Word that sentence holds outside quotation ends none.
+    let held = "le gerku ku nelci le nu klama le do".faultsText[0].repairs
+    check held.anyIt(it.terminal.isSome and $it.terminal.get == "KU")
+    check held.allIt(it.word == "")
+
+
+  test "List holds each repair once, in order of text":
+    for text in ["mi cusku zoi cu sun", "mi pobo klama", "la'o gy. A mlatu la'o gy. B .gy",
+        "mi cusku zoi fa'o bu va", "mi cusku zoi fa'o ku"]:
+      let
+        repairs = text.faultsText[0].repairs
+        changes = repairs.mapIt((it.terminal, text.repaired(it).splitWhitespace))
+      checkpoint text
+      check repairs.len > 0
+      check changes.deduplicate == changes
+      check repairs.mapIt(it.span.a).isSorted
+
+
+  test "Repairs are each change of one word that reads, where text names end of quotation":
+    for text in ["mi viska la'o gy A b jdice do", "la'o A b gy jdice", "zoi g A gy jdice",
+        "mi viska la'o gy A jdice la'o gy B a gy do", "zoi gyr A gy melbi",
+        "mi cusku zoi by hello", "mi cusku zoi zoi hello", "mi viska la'o gy", "la'o gy A gy le",
+        "le mlatu uc viska le mi cu", "le mlatu uc viska la'o cu A cu", "zo zoi le cu do",
+        "mi cusku zoi alis hello do", "mi cusku zoi 5 hello do", "mi cusku zoi si do",
+        "mi cusku zoi fa'o do", "mi cusku zoi gy hello si do"]:
+      checkpoint text
+      check text.textsRepaired.deduplicate.sorted == text.textsRepairedSlow.sorted
+
+
+  test "Class right after `zoi` that ends sentence is one whose every word reads there":
+    for text in ["mi cusku zoi fa'o bu va", "mi cusku zoi gy. le su"]:
+      for repair in text.faultsText[0].repairs:
+        if repair.terminal.isNone or repair.word.len > 0: continue
+        let class = $repair.terminal.get
+        for word in LUT_WORDS_BY_CLASS[class]:
+          checkpoint text & " with " & word & " of " & class
+          check text.mend(repair, word).isReading
+
+
+  test "Word that reads as several, or as erased, gives place to one word":
+    for (text, repaired) in [
+      ("mi pobo klama", "mi klama"), ("mi pobo klama", "mi broda klama"),
+      ("zo lo'u line zo le'u", "zo lo'u broda zo le'u"), ("mi nelci le vasi", "mi nelci le broda"),
+      ("lao gy. A .gy. melbi", "la'o gy. A .gy. melbi"), ("vasi cu klama", "ce'u cu klama"),
+      ("mi klama .i mi nelci le vasi .i do cadzu", "mi klama .i mi nelci le broda .i do cadzu"),
+    ]:
+      checkpoint text
+      check repaired in text.textsRepaired
+
+
+  test "Erased word that writer parts from others is not repaired":
+    # Header names it as cost.
+    let text = "mi nelci va si le do"
+    for repair in text.faultsText[0].repairs: check text[repair.span] notin ["va", "si"]
 
 
   test "Fault that whole text alone shows is found where grammar stops":
@@ -300,6 +415,21 @@ suite "Internal: Repairs of Examples":
         check repaired.count('$') == repaired.count({'5', '6'})
 
 
+  test "Sign that touches `.i` after it stays in its own sentence":
+    for text in ["mi ponse $5.i mi nelci le", "mi nelci le $5.i mi klama", "le $5.i mi klama",
+        "mi viska nu\n$5.i.", "mi ponse $5.50.i mi nelci le"]:
+      checkpoint text
+      let texts = text.textsRepaired
+      check texts.len > 0
+      for repaired in texts: check repaired.isReading
+    check "mi ponse $5.i mi nelci le broda" in "mi ponse $5.i mi nelci le".textsRepaired
+
+    # Period inside number parts nothing.
+    let text = "le $5.50.i mi klama"
+    for repair in text.faultsText[0].repairs:
+      if repair.span.len > 0: check text[repair.span] in ["le", "$5.50", "i"]
+
+
   test "Tree of other text raises error where its words pass end of text":
     expect ValueError: discard "mi klma".faults("mi nelci le do".readTextMarked.toNif)
 
@@ -310,6 +440,15 @@ suite "Internal: Repairs of Examples":
     check text.mend(Repair(span: 11..12), "lo") == "mi  nelci lo do "
     check text.mend(Repair(span: 0 .. -1), "coi") == "coi mi  nelci\n le do "
     check "mi".mend(Repair(span: 2..1), "klama") == "mi klama"
+
+
+  test "Period that touches word stays beside word that takes its place":
+    let text = "zoi cy. mi .cy. do"
+    check text.mend(Repair(span: 4..5), "gy") == "zoi gy. mi .cy. do"
+    check text.mend(Repair(span: 12..13), "gy") == "zoi cy. mi .gy. do"
+    check text.mend(Repair(span: 12..13), ".alis.") == "zoi cy. mi .alis. do"
+    check text.mend(Repair(span: 12..11), "klama") == "zoi cy. mi .klama cy. do"
+    check text.mend(Repair(span: 12..13)) == "zoi cy. mi .do"
 
 
 
@@ -340,10 +479,29 @@ suite "Internal: Laws of Repairs":
         let
           original = sentences.sample
           text = original.damaged(sentences.sample, damage)
-          words = text.readTextMarked.occurrences
-        if text.isReading or words.len != text.splitWhitespace.len: continue
+          is_parted = text.words.len == text.splitWhitespace.len
+        if text.isReading: continue
         inc count
         checkpoint text
-        let faults = text.faultsText
+        let
+          faults = text.faultsText
+          (texts, texts_slow) = (text.textsRepaired(faults[0]), text.textsRepairedSlow)
         check faults.len == 1
-        check text.textsRepaired(faults[0]).sorted == text.textsRepairedSlow.sorted
+        if is_parted: check texts.deduplicate.sorted == texts_slow.sorted
+        else: check texts_slow.allIt(it in texts)
+
+
+  test "Repairs are each change of one word that reads, over damaged sentences with quotation":
+    let
+      sentences = sentencesShort()
+      quoting = sentences.filterIt("mi" in it.splitWhitespace and it.splitWhitespace.len < 6)
+        .mapIt(it.splitWhitespace.mapIt(if it == "mi": QUOTATION else: it).join(" "))
+        .filterIt(it.isReading)
+    for damage in Damage:
+      var count = 0
+      while count < TEXTS_QUOTING:
+        let text = quoting.sample.damaged(quoting.sample, damage)
+        if text.isReading or text.splitWhitespace.anyIt(it.words.len != 1): continue
+        inc count
+        checkpoint text
+        check text.textsRepaired.deduplicate.sorted == text.textsRepairedSlow.sorted
