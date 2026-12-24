@@ -4474,10 +4474,10 @@ reads `COORDINATOR.md` whole.
 block of a subagent. `stop` never reads the coordinator sign-off with the shape of a delegate. It
 logs each of these, and the next turn opens with them:
 
-- A part out of order, a part that says `None.`, and anything that is no entry of the log, no part
-  and no table. Row 37 gave this layout, and dropped the line of counts, the groups by topic and the
-  tables of states and acts. A line on a red `main` passes as it stands, since the hook does not
-  read `main`.
+- A part out of order, a part that is empty or says `None.`, and anything that is no entry of the
+  log, no part and no table. Row 37 gave this layout, and dropped the line of counts, the groups by
+  topic and the tables of states and acts. A line on a red `main` passes as it stands, since the
+  hook does not read `main`.
 - A table with other columns, and a cell out of form. That is a cell `#` that holds neither a number
   nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no thread, and a
   cell `Since (UTC)` that is no time.
