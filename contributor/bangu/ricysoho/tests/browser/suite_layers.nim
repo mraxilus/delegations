@@ -278,6 +278,12 @@ proc runSuite() {.async.} =
 
   wiredPage()
   started(scriptText())
+  # le gunka cu tcidu le pamoi selci'a be le papri
+  #   .i se ki'u bo le se spuda cu ka'e basti pa se cipra pu lo nu ri mulno
+  for k in 0 ..< WAIT_MOST:
+    if not isAsking() and not current().is_moved: break
+    await nextFrame()
+  expectThat not isAsking(), "page reads its first text in bounded count of frames"
   # ro linji cu jarco le klesi be vo'a to `writeCasesLayers` toi
   discard DOCUMENT.querySelector("[data-reading=\"role\"]").click()
   let
