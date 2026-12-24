@@ -455,10 +455,14 @@ Oz is a story as Alice is, and it helps Alice alone. So texts like the speech co
 the number of their words.
 
 **The listener may write its guess for an unclear sound, as `e'¿e?`, and guesses bring more words
-back.** The Architect ruled so (#918D9), and `tsicrepu` is asked to write the form (#1706).
-`README.md` gives each case of it. For the recordings, a scratch copy of `tsicrepu` wrote the
-likeliest sound of each mark between the two signs, on 2026-12-24. The suite writes the guesses of
-its own sentences. There, 65% of the guesses for a sound said are right:
+back.** The Architect ruled so (#918D9), and `tsicrepu` writes the form (#1706). `README.md` gives
+each case of it. A search that does not know the form takes each guess as a clear sound. It then
+brings back 158 of the 223 recorded words, and 165 from a bare `?`. Verified by a script that ran
+the module without the form on the same text.
+
+For the recordings below, a scratch copy of `tsicrepu` wrote the likeliest sound of each mark
+between the two signs, on 2026-12-24. The suite writes the guesses of its own sentences. There, 65%
+of the guesses for a sound said are right:
 
 | Speech, and the mark in it    | Words back        | Right among sure  |
 |-------------------------------|-------------------|-------------------|
