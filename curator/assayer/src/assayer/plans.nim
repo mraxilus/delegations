@@ -47,6 +47,8 @@ const  #  Name files and options that plan of runs adds.
     ## Name log of failed run, beside its program: each command, whole output.
   NAMES_FILLED = ["target", "options", "file", "filedir", "nim"]
     ## List names testament fills in template of command (`prepareTestCmd`).
+  CHARS_NAME = IdentChars + {'\128'..'\255'}
+    ## Hold characters `strutils.%` reads as part of `$` name, as its `PatternChars` holds them.
   LUT_OPTIONS_BY_TARGET: array[Target, string] = ["", "", "", "-d:nodejs"]
     ## Map each backend to options it adds before all others, as testament adds them.
   PREFIXES_BACKEND = ["-b:", "-b=", "--backend:", "--backend="]
@@ -129,7 +131,7 @@ func nameUnfilled*(command: string): string =
       i = closing + 1
     else:
       var j = i + 1
-      while j < command.len and command[j] in IdentChars: inc j
+      while j < command.len and command[j] in CHARS_NAME: inc j
       name = command[i+1..<j]
       i = j
     if name.normalize notin NAMES_FILLED: return "$" & name
@@ -209,6 +211,9 @@ func planRuns*(path: string; header: Header; compiler, node, root: string): seq[
           fillCommand(head, target, options_rerun, path, absolute.parentDir, compiler).spacesJoined
       except ValueError:
         run.refusal = header.command.refusalTemplate
+        doAssert run.refusal.len > 0,
+          "Template that `%` refuses names no unfilled `$` name; got `" & header.command &
+              "` for `cmd`."
       if target == Target.JavaScript:
         if node.len == 0: run.refusal = "no Node.js on PATH for a JavaScript run"
         run.execution = @[node, REJECTIONS_STRICT, executable]
