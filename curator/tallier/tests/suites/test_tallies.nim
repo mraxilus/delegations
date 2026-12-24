@@ -468,6 +468,27 @@ suite "Internal: Tallies":
     check TALLY_SUITE.reading(Unit.Frame).get.rows[Stage.Pick].own[Measure.Copies] == some(1.0)
 
 
+  test "tally that starts or stops adds nothing to one that measures":
+    # Found by reviewer on 2026-12-24: its control added 1 copy and 1 fill, and its storage 703,392
+    #   bytes held.
+    var second: Tally[Stage]
+    for is_counting in [true, false, true]:
+      TALLY_SUITE.frame
+      second.start(is_counting = is_counting)
+      second.frame
+      copyOnce()
+      second.frame
+      second.stop
+      TALLY_SUITE.frame
+      let whole = TALLY_SUITE.reading(Unit.Frame).get.whole
+      check whole[Measure.Copies] == some(1.0)
+      check whole[Measure.BytesCopied] == some(BYTES_COPIED_ONCE)
+      check TALLY_SUITE.reading(Unit.Frame).get.rest(Measure.Copies) == some(1.0)
+      for measure in [Measure.Fills, Measure.Allocations, Measure.BytesAllocated]:
+        check whole[measure].get(0.0) == 0.0
+      check whole[Measure.BytesHeld].get(0.0) == 0.0
+
+
   test "tally counts none of its own work":
     const measures = [Measure.Copies, Measure.Fills, Measure.Allocations, Measure.Elements]
     TALLY_SUITE.frame
