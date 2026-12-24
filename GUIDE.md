@@ -396,10 +396,10 @@ Then the subagent runs, and these steps follow:
   scale moves it, as `39.1M`, so `170.000` gives none. The cost is above zero, and a no-break
   space before `tokens` gives no tokens.
 - **The `stop` hook adds each row of a reflection to the log of claims of your project.** The
-  log stands beside your record. Your branch writes its rows to `claims/<name>.txtpb`, so two pull
-  requests never conflict there (#1676). `claims.txtpb` holds the older rows. Each row is one
-  `Claim` of `curator/knower/src/knower/claims.proto` (#964), and takes the call whose block holds
-  its claim.
+  log stands beside your record. Your branch writes its rows to `claims/<name>.txtpb`, so the
+  rows of two pull requests conflict only where one of them rolls the log (#1676). `claims.txtpb`
+  holds the older rows. Each row is one `Claim` of `curator/knower/src/knower/claims.proto` (#964),
+  and takes the call whose block holds its claim.
 - **The `stop` hook also adds a row for each ruling of the Architect on a decision.** The row
   has the kind `pick`. It holds the chance of each option, and the option that the ruling names
   (#1435). The log scores the row as Metaculus scores a question of several outcomes,
