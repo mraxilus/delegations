@@ -4,7 +4,7 @@
 
 {.experimental: "strictFuncs".}
 
-import ./[attractor, forms, julia, lace, pictures]
+import ./[attractor, forms, hoards, julia, lace, pictures]
 
 
 type  #  Define studio, and works that it holds.
@@ -41,6 +41,10 @@ func draw*(
   is_census_open: bool
 ) =
   ## Draw next frame of work, after seconds, with each turn of colours asked for since.
+  if form != Form.Hoarded:
+    studio.attractor.hoard.drop
+    studio.julia.hoard.drop
+    studio.lace.hoard.drop
   case work
   of Work.Attractor: studio.attractor.draw(seconds, turns, form)
   of Work.Julia: studio.julia.draw(seconds, turns, form)

@@ -166,7 +166,7 @@ func countLetters*(work: var Texts) =
 
 func draw*(work: var Texts, queries: openArray[string], form: Form, is_census_open: bool) =
   ## Draw next frame, after queries that person typed since, of which last one stands.
-  if form == Form.Hoarded: work.hoard.keep(work.slots)
+  if form == Form.Hoarded: work.hoard.keep(work.slots) else: work.hoard.drop
   for i, query in queries:
     work.query = query
     if form == Form.Bursting and i < queries.high: work.search(form)

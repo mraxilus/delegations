@@ -74,28 +74,26 @@ func toColour*(code: string): Colour =
 
 func mixed*(a, b: Colour; share: float): Colour =
   ## Mix two colours, i.e. 𝑎 + (𝑏 − 𝑎)·share.
-  Colour(
-    red: a.red + (b.red - a.red) * share,
-    green: a.green + (b.green - a.green) * share,
-    blue: a.blue + (b.blue - a.blue) * share
-  )
+  result.red = a.red + (b.red - a.red) * share
+  result.green = a.green + (b.green - a.green) * share
+  result.blue = a.blue + (b.blue - a.blue) * share
 
 
 func toShares(turn: float): tuple[own, before, after: float] =
   ## Give share that each light keeps of itself, and takes of light before and after it, at turn.
   let (c, s) = (cos(TAU * turn), sin(TAU * turn))
-  (c + (1 - c) / 3, (1 - c) / 3 - s / sqrt(3.0), (1 - c) / 3 + s / sqrt(3.0))
+  result.own = c + (1 - c) / 3
+  result.before = (1 - c) / 3 - s / sqrt(3.0)
+  result.after = (1 - c) / 3 + s / sqrt(3.0)
 
 
 func turned*(colour: Colour, turn: float): Colour =
   ## Turn colour about axis of greys, so sum of its lights stays.
   ##   Grey stays as it is, and whole turn brings each colour back.
   let (own, before, after) = turn.toShares
-  Colour(
-    red: colour.red * own + colour.green * before + colour.blue * after,
-    green: colour.red * after + colour.green * own + colour.blue * before,
-    blue: colour.red * before + colour.green * after + colour.blue * own
-  )
+  result.red = colour.red * own + colour.green * before + colour.blue * after
+  result.green = colour.red * after + colour.green * own + colour.blue * before
+  result.blue = colour.red * before + colour.green * after + colour.blue * own
 
 
 func toPixel(red, green, blue: float): uint32 {.inline.} =
@@ -133,7 +131,7 @@ func constructRamp*(
         (place - low.place) / (high.place - low.place))
 
 
-func turnTo*(palette: var Palette; ramp: Ramp; turn: float) =
+func turnTo*(palette: var Palette, ramp: Ramp, turn: float) =
   ## Give palette colours of ramp at turn; ground never turns.
   ##   Each pixel comes straight from lights of ramp, with no colour made between.
   ##   Equals pixel of `turned` (`tests/suites_works.nim`).

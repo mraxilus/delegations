@@ -61,7 +61,7 @@ type  #  Define attractor and its parts.
     bound*: int  ## Mark live extent of points, where every lean walk stops.
     glow*: array[CELLS, int32]
     angle*: float  ## Hold place on path of drift, in whole turns.
-    hoard: Hoard[Points]
+    hoard*: Hoard[Points]  ## Keep past states; `studios.nim` alone drops them.
 
   Wide = array[WIDTH, float]  ## Define point inside wide value, whose other numbers are zero.
 
@@ -86,10 +86,15 @@ const RAMP = constructRamp(
 
 #[ Map ]#
 
-func toDrift*(angle: float): Drift =
+func toDrift*(angle: float): Drift {.noinline.} =
   ## Give four numbers of map at place on path of drift.
+  ##   Call stays out of line for `Form.Repeated`, since compiler that sees same question twice
+  ##       answers it once.
   let (c, s) = (cos(TAU * angle), sin(TAU * angle))
-  Drift(a: -1.7 + 0.12 * c, b: 1.8 + 0.12 * s, c: -1.9 + 0.1 * s, d: -0.4 - 0.25 * c)
+  result.a = -1.7 + 0.12 * c
+  result.b = 1.8 + 0.12 * s
+  result.c = -1.9 + 0.1 * s
+  result.d = -0.4 - 0.25 * c
 
 
 func move*(p: var Point, drift: Drift) {.inline.} =
@@ -125,11 +130,6 @@ func widened(p: Point): Wide {.noinline.} =
   result[0] = p.x
   result[1] = p.y
 
-func driftAgain(angle: float): Drift {.noinline.} = angle.toDrift
-  ## Derive four numbers of map again (`Form.Repeated`).
-  ##   Call stays out of line, since compiler derives answer once where it sees same question.
-
-
 func moveAll(work: var Attractor, form: Form) =
   ## Move each live point by map.
   ##   Hot path: linear in live points; lean form copies nothing and allocates nothing.
@@ -139,19 +139,19 @@ func moveAll(work: var Attractor, form: Form) =
   of Form.Built:
     for i in 0..<work.bound:
       let pair = @[work.points[i].x, work.points[i].y]  # New storage for each point.
-      work.points[i] = Point(x: pair[0], y: pair[1])
+      (work.points[i].x, work.points[i].y) = (pair[0], pair[1])
       work.points[i].move(drift)
   of Form.Filled:
     for i in 0..<work.bound:
       let wide = work.points[i].widened
-      work.points[i] = Point(x: wide[0], y: wide[1])
+      (work.points[i].x, work.points[i].y) = (wide[0], wide[1])
       work.points[i].move(drift)
   of Form.Called:
     for i in 0..<work.bound: work.points[i].moveCalled(drift)
   of Form.Overrun:
     for i in 0..<POINTS_MAX: work.points[i].move(drift)  # Slots past bound move for nobody.
   of Form.Repeated:
-    for i in 0..<work.bound: work.points[i].move(work.angle.driftAgain)
+    for i in 0..<work.bound: work.points[i].move(work.angle.toDrift)
   of Form.Lean, Form.Searched, Form.Unread, Form.Bursting, Form.Hoarded, Form.LaidOut,
       Form.Blurred, Form.ReadBack:
     for i in 0..<work.bound: work.points[i].move(drift)

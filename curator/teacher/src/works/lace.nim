@@ -70,7 +70,7 @@ type  #  Define lace and its parts.
     reach*: int  ## Hold same count for sheet, where cells of last round still stand.
     seconds: float  ## Count seconds since round came.
     threads: array[MODULUS, Colour]  ## Hold colour of each step at turn of sheet.
-    hoard: Hoard[Levels]
+    hoard*: Hoard[Levels]  ## Keep past states; `studios.nim` alone drops them.
 
 func gridNow*(work: Lace): lent Grid = work.grids[work.now]
   ## Read grid of round now.
@@ -149,9 +149,10 @@ func walk(work: var Lace) =
 
 #[ Forms of Shading ]#
 
-func threadAt(step: int, turn: float): Colour =
+template threadAt(step: int, turn: float): Colour =
   ## Give colour of step at turn; ground never turns.
-  if step == 0: COLOURS[0] else: COLOURS[step].turned(turn)
+  ##   Template, since page copies object that routine only passes on.
+  COLOURS[step].turned(if step == 0: 0.0 else: turn)
 
 
 func pixelAgain(before, now: int; share, turn: float): uint32 {.noinline.} =

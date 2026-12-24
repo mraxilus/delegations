@@ -29,7 +29,7 @@ type  #  Define Julia set and its parts.
   Julia* = object  ## Define state of Julia set.
     sheet*: Sheet
     angle*: float  ## Hold place on circle of drift, in whole turns.
-    hoard: Hoard[Levels]
+    hoard*: Hoard[Levels]  ## Keep past states; `studios.nim` alone drops them.
 
   Wide = array[NUMBERS, float]  ## Define number inside wide value, whose rest is zero.
 
@@ -59,9 +59,12 @@ const RAMP = constructRamp(
 
 #[ Map ]#
 
-func toConstant*(angle: float): Complex =
+func toConstant*(angle: float): Complex {.noinline.} =
   ## Give 𝑐 at place on circle of drift.
-  Complex(real: -0.77 + 0.02 * cos(TAU * angle), imaginary: 0.17 + 0.02 * sin(TAU * angle))
+  ##   Call stays out of line for `Form.Repeated`, since compiler that sees same question twice
+  ##       answers it once.
+  result.real = -0.77 + 0.02 * cos(TAU * angle)
+  result.imaginary = 0.17 + 0.02 * sin(TAU * angle)
 
 
 func place*(cell: int): float {.inline.} =
@@ -140,10 +143,6 @@ func turnsCalled(x, y: float; c: Complex): int =
     y = y_next
     inc result
 
-func constantAgain(angle: float): Complex {.noinline.} = angle.toConstant
-  ## Derive 𝑐 again (`Form.Repeated`).
-  ##   Call stays out of line, since compiler derives answer once where it sees same question.
-
 
 func turnsOverrun(x, y: float; c: Complex): int =
   ## Count turns, and go on to last turn after |𝑧| passed 2 (`Form.Overrun`).
@@ -183,7 +182,7 @@ func countTurns(work: var Julia, form: Form) =
   of Form.Filled: drawHalf(turnsFilled(x, y, c))
   of Form.Called: drawHalf(turnsCalled(x, y, c))
   of Form.Overrun: drawHalf(turnsOverrun(x, y, c))
-  of Form.Repeated: drawHalf(turnsLean(x, y, work.angle.constantAgain))
+  of Form.Repeated: drawHalf(turnsLean(x, y, work.angle.toConstant))
   of Form.Lean, Form.Searched, Form.Unread, Form.Bursting, Form.Hoarded, Form.LaidOut,
       Form.Blurred, Form.ReadBack:
     drawHalf(turnsLean(x, y, c))
