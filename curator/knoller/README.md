@@ -44,10 +44,10 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
 - A directory that gives no Nim file is a usage error. Its message says why: the directory is
   outside a git work tree, or the work tree holds no Nim file that git lists under it.
 - A file with another extension is passed over beside a Nim file. A run whose paths name no Nim file
-  at all is a usage error.
+  at all is a usage error, and so is a run whose every file `atlas.lock` holds.
 - A file that two paths name, as `.` and `a.nim`, is read once, and prints as the first path names
-  it. Where one of them goes through a symbolic link, the other path names it. On Windows, a link
-  reads as a file of its own.
+  it. Where a symbolic link names it too, the path that ends most like the path on disk names it.
+  On Windows, a link reads as a file of its own.
 - Knoller reads each path whole, from the directory where you run it. So a test file, a stub and
   an umbrella get the same rules from any directory. The output prints each path as you name it,
   and the files of a directory with `/`, on every platform.
