@@ -8245,7 +8245,7 @@ proc facesTaken() =
 
 proc wiredPage*() =
   ## jitro le stuzi be lo nu ciska .e lo batke gi'e pixra le romoi se ciska be le prenu
-  ##   .i va'o lo nu le samtci cu ralte no se ciska kei pixra le pamoi mupli to `#1561` toi
+  ##   .i va'o lo nu le samtci cu ralte no se ciska kei jarco le lisri to `TEXT_TALE` toi
   EDITOR = byId("editor")
   wiredEditorPage()
   wiredEditor()
@@ -8258,7 +8258,10 @@ proc wiredPage*() =
   DOCUMENT_PAGE.fonts.listened("loadingdone", Work.Drawing, proc(event: JsObject) = facesTaken())
   let held = keptAll()
   if held.len == 0:
-    drawn(cstring(SAMPLES[0][1]).toModel(true, IS_STRUCTURE), none((int, int, bool)))
+    # le gunka cu tcidu le lisri ki'u lo nu ri vasru 567 valsi
+    #   .i se ki'u bo le papri cu jarco le selci'a pu lo nu tcidu
+    CURRENT.text = cstring("")
+    changed(cstring(TEXT_TALE), 0, is_shown = true)
     EDITOR.focusedStill
     selected(0, 0)
     return
