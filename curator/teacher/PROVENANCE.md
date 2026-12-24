@@ -38,7 +38,7 @@ is **true**, but `let s = Step(MODULUS)` fails to build, because the conversion 
 So `compiles` cannot hold the poison for a constant at the bound. The test uses the literal
 16, which `compiles` rejects, and it pins the false positive as a check of its own. That
 check fails once the compiler agrees with its own build. Verified by `test_modulus_4.nim` on Nim
-2.2.12 and on Nim 2.4.0.
+2.4.4, the pin.
 
 ## Operations
 
