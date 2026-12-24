@@ -5,7 +5,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, strutils, tables, unittest]
+import std/[algorithm, sequtils, strutils, tables, unittest]
 import ../../src/knoller/[edits, rewrites, rules, symbols, tokens]
 
 
@@ -63,6 +63,17 @@ suite "Internal: Rewrites":
     check source.applied([]) == source
 
 
+  test "replacement given twice applies once, and insertion given twice applies twice":
+    # Case as found (K2 of #1549): renames of two overloads wrote one named argument each, so
+    #     `keepEnd` became `keep_endd`.
+    let
+      source = "f(ctx = 1)\n"
+      edit = Edit(first: 2, after: 5, text: "context")
+    check source.applied([edit, edit]) == "f(context = 1)\n"
+    let opened = Edit(first: 2, after: 2, text: "(")
+    check source.applied([opened, opened]) == "f(((ctx = 1)\n"  # two wrappers open alike
+
+
   test "rename asks every site of old name in scope, and globals of new name in declaring file":
     let queries = RENAME.queries([("p/a.nim", DECLARING), ("p/b.nim", USING)])
     check queries.len == 2
@@ -101,6 +112,133 @@ suite "Internal: Rewrites":
     check plan.refusal.len == 0
     check calling.applied(plan.edits["p/b.nim"]) ==
       "import ./a\nlet ctx = 2\necho f(context = ctx), g(ctx = 1)\n"
+
+
+  test "named argument is parameter of overload that callee resolves to, never of its sibling":
+    # Case as found (K2 of #1549): overloads share qualified name of parameter, `a.f.ctx`.
+    let
+      declaring = "proc f*(ctx: int): int = 1\nproc f*[T](s: T, ctx: int): int = 2\n"
+      calling = "import ./a\necho f(ctx = 1), f(\"s\", ctx = 2)\n"
+      files = [("p/a.nim", declaring), ("p/b.nim", calling)]
+    var
+      resolved = initTable[string, Answer]()
+      renames = [RENAME, RENAME]
+    (renames[1].line, renames[1].column) = (2, 17)
+    for path in ["p/a.nim", "p/b.nim"]: resolved[path] = Answer(path: path)
+    for (site, line, column) in [((2, 5), 1, 5), ((2, 17), 2, 5)]:
+      resolved["p/b.nim"].symbols[site] =
+        Symbol(kind: "skProc", name: "a.f", file: "/r/p/a.nim", line: line, column: column)
+    for (line, column) in [(1, 8), (2, 17)]:
+      resolved["p/a.nim"].symbols[(line, column)] =
+        Symbol(kind: "skParam", name: "a.f.ctx", file: "/r/p/a.nim", line: line, column: column)
+    let plans = renames.mapIt(planRename(it, files, resolved, initTable[string, seq[int]]()))
+    check plans.allIt(it.refusal.len == 0)
+    check calling.applied(plans[0].edits["p/b.nim"]) ==
+        "import ./a\necho f(context = 1), f(\"s\", ctx = 2)\n"
+    check calling.applied(plans[1].edits["p/b.nim"]) ==
+        "import ./a\necho f(ctx = 1), f(\"s\", context = 2)\n"
+
+
+  test "forward declaration and its routine take one name, by plan of either":
+    # Case as found by probe of K2: Nim matches two only where parameters share names.
+    #   Domain: parameter of first, then of second, whose lists break lines otherwise.
+    let source = "proc f*(ctx: int): int  ## Of `ctx`.\nproc g(ctx: int) = discard\n" &
+        "proc f(\n  ctx: int\n): int = ctx\n"
+    var resolved = initTable[string, Answer]()
+    resolved["p/a.nim"] = Answer(path: "p/a.nim")
+    for (site, line, column) in [((1, 8), 1, 8), ((2, 7), 2, 7), ((4, 2), 4, 2), ((5, 9), 4, 2)]:
+      let owner = if line == 2: "g" else: "f"
+      resolved["p/a.nim"].symbols[site] =
+        Symbol(kind: "skParam", name: "a." & owner & ".ctx", file: "/r/p/a.nim", line: line,
+               column: column)
+    # Call resolves to routine alone, so plan of forward declaration must write its argument too.
+    let calling = "import ./a\necho f(ctx = 1)\n"
+    resolved["p/b.nim"] = Answer(path: "p/b.nim")
+    resolved["p/b.nim"].symbols[(2, 5)] =
+        Symbol(kind: "skProc", name: "a.f", file: "/r/p/a.nim", line: 3, column: 5)
+    for (line, column, lines) in [(1, 8, @[1]), (4, 2, @[4, 5, 2])]:
+      var rename = RENAME
+      (rename.line, rename.column) = (line, column)
+      let
+        files = [("p/a.nim", source), ("p/b.nim", calling)]
+        plan = planRename(rename, files, resolved, initTable[string, seq[int]]())
+      check plan.refusal.len == 0
+      check source.applied(plan.edits["p/a.nim"]) ==
+          "proc f*(context: int): int  ## Of `ctx`.\nproc g(ctx: int) = discard\n" &
+          "proc f(\n  context: int\n): int = context\n"  # mention stays, since `g` keeps its own
+      check calling.applied(plan.edits["p/b.nim"]) == "import ./a\necho f(context = 1)\n"
+      check plan.lines.mapIt(it[1]) == lines  # plan of other one reports its own sites
+      let fenced = planRename(rename, files, resolved, {"p/a.nim": @[0]}.toTable)
+      check fenced.refusal == "`p/a.nim:1` is fenced"  # so neither is written
+
+
+  test "name through callee that may take field from elsewhere refuses rename":
+    # Cases as found by probe of K2: field of heir and of alias stayed as written, and value
+    #     holding routine kept name of its parameter.
+    let
+      declaring = "type\n  Base = object of RootObj\n    ctx: int\n  Heir = object of Base\n" &
+          "    more: int\n  Same = Base\n  Other = object\n    more, ctx: int\n"
+      field = Symbol(kind: "skField", name: "a.Base.ctx", file: "/r/p/a.nim", line: 3, column: 4)
+      parameter = Symbol(kind: "skParam", name: "a.f.ctx", file: "/r/p/a.nim", line: 3, column: 4)
+    for (declared, kind, name, line, refusal) in [
+      (field, "skType", "Base", 2, ""),
+      (field, "skType", "Heir", 4, "`p/b.nim:1` names it through `Heir`, which declares none"),
+      (field, "skType", "Same", 6, "`p/b.nim:1` names it through `Same`, which declares none"),
+      (field, "skType", "Other", 7, ""),
+      (field, "skProc", "make", 9, ""),  # parameter of routine is no field
+      (field, "skLet", "held", 9, ""),
+      (parameter, "skLet", "held", 9, "`p/b.nim:1` names it through `held`, which declares none"),
+      (parameter, "skType", "Other", 7, ""),
+    ]:
+      var
+        rename = RENAME
+        resolved = initTable[string, Answer]()
+      (rename.line, rename.column) = (3, 4)
+      for path in ["p/a.nim", "p/b.nim"]: resolved[path] = Answer(path: path)
+      resolved["p/a.nim"].symbols[(3, 4)] = declared
+      resolved["p/a.nim"].symbols[(8, 10)] = Symbol(kind: "skField", name: "a.Other.ctx")
+      resolved["p/b.nim"].symbols[(1, 0)] =
+        Symbol(kind: kind, name: "a." & name, file: "/r/p/a.nim", line: line, column: 2)
+      let
+        calling = "x" & name & "(ctx: 1)\n"
+        site = (1, 0)
+        plan = planRename(
+          rename,
+          [("p/a.nim", declaring), ("p/b.nim", calling)],
+          resolved,
+          initTable[string, seq[int]](),
+        )
+      check site in resolved["p/b.nim"].symbols and plan.refusal == refusal
+      if refusal.len == 0: check ("p/b.nim" in plan.edits) == (name == "Base")
+
+
+  test "template naming field or argument by its parameter refuses rename of that name":
+    # Case as found (K7 of #1549): `genOid(result, incr, fuzz)` of `std/oids` took `FUZZ`, so
+    #     `result.fuzz` in template named field `FUZZ`.
+    #   Domain: each place whose name template puts argument for, and each it does not.
+    const said = "template `t` puts argument for `ctx` as name at `p/b.nim:"
+    for (body, refusal) in [
+      ("template t(r: var R, ctx: int) =\n  r.ctx = ctx\n", said & "2`"),
+      ("template t(a, ctx: int): R = R(a: a, ctx: ctx)\n", said & "1`"),
+      ("template t*[T](ctx: T): int {.dirty.} =\n  ## T.\n\n  f(cTx = ctx)\n", said & "4`"),
+      ("template t(ctx: int): int = ctx + 1\nlet a = r.ctx\n", ""),  # field outside template
+      ("template t(ctx: int): int =\n  ctx + 1\nf(ctx = 1)\n", ""),
+      ("template t(a: int): int = r.ctx\n", ""),  # name is no parameter
+      ("func t(r: R, ctx: int): int = r.ctx + ctx\n", ""),  # routine puts nothing
+      ("template t(ctx: int): int =\n  let a = ctx\n  a.ord\n", ""),
+    ]:
+      let
+        files = [("p/a.nim", DECLARING), ("p/b.nim", body)]
+        text = RENAME.planText(files)
+      check text.refusal == refusal and not text.is_clash
+      if refusal.len > 0:
+        check planRename(RENAME, files, answers(), initTable[string, seq[int]]()).refusal == refusal
+      var respelled = RENAME
+      respelled.renamed = "c_tx"  # Nim reads it as `ctx`, so argument still names field
+      check respelled.planText(files).refusal.len == 0
+      var local = RENAME
+      local.is_local = true
+      check local.planText(files).refusal == refusal  # argument may be local of other file
 
 
   test "rename spans each site by its own spelling, which Nim reads as declared name":

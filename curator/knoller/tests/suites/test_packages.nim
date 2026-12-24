@@ -159,6 +159,47 @@ suite "Names of package":
     check outcome.lines.countIt(it.startsWith("p/src/a.nim:12:")) == 1  # refusal folds in
 
 
+  test "rename through compiler keeps each overload, pair and template of package apart":
+    # Cases as found (K2 and K7 of #1549), through real pass: file built before fix, and failed
+    #     after it.
+    let root = createTempDir("knoller_", "_overloads")
+    defer: removeDir(root)
+    const
+      declaring =
+          "{.experimental: \"strictFuncs\".}\n\n" &
+          "type\n  Base* = object of RootObj  ## Base.\n    tmp*: int  ## Count.\n" &
+          "  Id* = object  ## Id.\n    fuzz*: int  ## Fuzz.\n\n" &
+          "template fill*(id: var Id, fuzz: int) =\n  ## Fill.\n  id.fuzz = fuzz\n\n\n" &
+          "proc pick*(s: string, keepEnd = false): string\n\n\n" &
+          "proc pick*(n: int, keepEnd = false): string = $n\n  ## Pick number.\n\n\n" &
+          "proc pick*(s: string, keepEnd = false): string = s\n  ## Pick text.\n"
+      calling =
+          "{.experimental: \"strictFuncs\".}\n\nimport ./a\n\n" &
+          "type Heir = object of Base  ## Heir.\n\n" &
+          "let fuzz = 5  ## Fuzz.\n\n\n" &
+          "proc make(): Id = fill(result, fuzz)\n  ## Make.\n\n\n" &
+          "echo pick(\"a\", keepEnd = true), pick(1, keepEnd = true)\necho make().fuzz\n" &
+          "echo Heir(tmp: 1).tmp\n"
+      files = [("p/a.nim", declaring), ("p/b.nim", calling)]
+    root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files)
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let plans = files.planRenames([], NIM, root, toolchains, listings)
+    check plans.filterIt(it.refusal.len > 0).mapIt((it.rename.name, it.refusal)) == @[
+      ("tmp", "`b.nim:16` names it through `Heir`, which declares none"),
+      ("fuzz", "template `fill` puts argument for `fuzz` as name at `a.nim:11`"),
+    ]
+    check plans.countIt(it.rename.name == "keepEnd" and it.refusal.len == 0) == 3
+    let outcome = outcome(files, [], false, root, plans = plans, rules = {Rule.CaseName})
+    check outcome.written == @[
+      ("p/a.nim", declaring.replace("keepEnd", "keep_end")),
+      ("p/b.nim", calling.replace("keepEnd", "keep_end")),
+    ]
+
+
   test "planner that refuses composed rename writes neither its case part nor its cut":
     # Cost of record: one refusal leaves both case rename and cut of one declaration.
     #   It does so since `composed` joins them into one rename.
