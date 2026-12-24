@@ -96,7 +96,7 @@ the confidence of the suggestion that it came from:
 ```
 (.nif27)
 (.lang "rictadni-1")
-(dacti "notes/plan.md" (tcita "notci") (tcita "datni+vreji" 85))
+(dacti "notes/plan.md" (tcita "notci" 85) (tcita "datni+vreji"))
 ```
 
 A tag that a person typed has no number. NIF escapes an apostrophe, a bracket and a few other
@@ -105,7 +105,9 @@ file of the form before NIF, and the first change writes it as NIF. A tagger bef
 cannot read the file after that.
 
 The flag `--nif` before the verb prints the things in that same form, as `tagger --nif find vreji`.
-Without it, `tagger` prints a line for each thing, with a tab after the name and no confidence.
+What `find` prints is no index file, since it puts the best match first, and the file holds names in
+order. Without the flag, `tagger` prints a line for each thing, with a tab after the name and no
+confidence.
 
 ## Suggest
 
