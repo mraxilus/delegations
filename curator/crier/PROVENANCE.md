@@ -65,6 +65,8 @@ caller reads the terminal, the flag and `NO_COLOR`, and passes what they say.
   terminal would wrap.
 - Column and span count runes, as the width of a line counts them. A control character of the
   source line prints as its control picture, as `␉`, so the marker stays under its rune.
+- Each control character that the renderer escapes or pictures is one of ASCII. Cost: a control
+  character of Unicode past ASCII, as U+0085, prints as written.
 - The terminal form quotes a value that is empty, or whose edge or control character would hide
   it. So each value stays visible, as Article IV.4 asks.
 - Each suite compares the short text of a finding (`brief`), as D3 c of #1002 rules. It holds the
@@ -106,7 +108,8 @@ table and the sentence. The caller prints them in that order, as `joined` of kno
   follow, as `4 auto` under `--check` and `4 fixed` after a run that writes the fixes.
 - The columns align across rows. A list of lines wraps after a comma at 22 runes, under its
   column, and is never cut. So a reader reads each line of each row. The mock that the Architect
-  ruled wraps there, and a row of a path of 20 runes and the longest rule stays under 80 runes.
+  ruled wraps there. A row of a path of 20 runes, a rule of 23 runes and a count of two digits
+  stays within 80 runes. The longest rule of knoller is 23 runes.
 - Rows of one file stand in order of their first line, then of their rule. A finding of the whole
   file takes no line in its list, and two fixes of one line count two.
 - The table counts each rule in the columns `auto`, `manual` and `note`. A rule with findings of
@@ -137,10 +140,10 @@ table and the sentence. The caller prints them in that order, as `joined` of kno
 
 **Each need of ricysoho is an optional part of a finding, in the style of the core.** The
 Architect ruled it on 2026-11-30, on #1016. The core is the form of knoller, as this renderer
-prints it. A finding that holds none of the new parts prints exactly as before.
+prints it. A finding that holds none of the new parts prints the core blocks alone.
 
 - Verified by `suites/test_report.nim`: both examples of the ruling, line for line, with color
-  aside. Each earlier case of the suite keeps its text.
+  aside. Each case of the core holds its text beside them.
 - The examples differ from crier in the gutter alone. The ruling draws the number of the line two
   runes further left. Crier keeps its gutter, which indents two runes as each block does. It
   aligns the number in `WIDTH_GUTTER` runes, as the example of #1002 draws it.
@@ -160,7 +163,7 @@ Architect ruled it on 2026-12-19, on #1016 (D3 b).
 
 **A finding marks each span beside its primary span, with a broken dim marker and a label.**
 `spans_secondary` holds each `Span`, with its column, its width and its label. The primary span
-stays the column and the span of the notice, so each caller builds a notice as before.
+stays the column and the span of the notice, so a caller of no other span sets those two alone.
 
 - The marker of each such span is `┄`, dim. The marker of the primary span is drawn over it, so
   the primary stays whole where two spans overlap.
@@ -168,8 +171,8 @@ stays the column and the span of the notice, so each caller builds a notice as b
   that the finding gives. So no two labels overlap, and each label costs a line.
 - Such a span shows only beside a primary column, since the ruling sets it beside the word that
   stops the sentence.
-- The window keeps the primary span, as before. A span that the window cuts shows its part
-  inside. A span outside the window shows no marker and no label.
+- The window holds the primary span, as `window` picks it. A span that the window cuts shows
+  its part inside. A span outside the window shows no marker and no label.
 - The line form shows no marker, so it shows no such span either.
 - The primary span takes a label too, in `label`. The ruling gives each span a label, and names
   the first one primary. So its label stands first, in the color of its marker. An empty label
@@ -202,7 +205,7 @@ as the mark `note` does.
 
 **`expect` can sum up items, as a rule of grammar sums up its word classes.** `expected_items`
 lists each item, and `expected_noun` names them after their count. The terminal form prints the
-count after the summary, dim, as `bridi-tail (43 word classes)`.
+count after the value of `expect`, dim, as `bridi-tail (43 word classes)`.
 
 - The count comes from the list, so the two cannot disagree. `Noun` holds a word for a count of
   one and a word for each other count, as English needs. A count with no noun prints alone.
