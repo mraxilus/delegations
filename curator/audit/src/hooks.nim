@@ -3149,49 +3149,69 @@ func actIn(word: string): int =
   ## Read number of act that word spells whole, as `C58`; 0 where it spells none.
   if word.len - 1 notin 1 .. DIGITS_ACT or word[0] != LETTER_ACT: return
   let digits = word[1 .. ^1]
-  if digits.allCharsInSet(Digits): digits.parseInt else: 0
+  if digits.allCharsInSet(Digits) and digits[0] != '0': digits.parseInt else: 0
 
 
-func nameAct(cell: string): string =
-  ## Read name of first pull request, issue or decision that cell gives, as `#1692` or `#1525D30`;
-  ##     empty where it gives none.
-  for i, c in cell:
-    if c != '#': continue
+func namesIn(text: string): seq[string] =
+  ## Read each issue, pull request and decision that text names, as `#1692` and `#1525D30`.
+  var i = 0
+  while i < text.len:
     var stop = i + 1
-    while stop < cell.len and cell[stop] in Digits: inc stop
-    if stop == i + 1: continue
-    if stop + 1 < cell.len and cell[stop] == 'D' and cell[stop+1] in Digits:
-      inc stop
-      while stop < cell.len and cell[stop] in Digits: inc stop
-    return cell[i ..< stop]
+    if text[i] == '#':
+      while stop < text.len and text[stop] in Digits: inc stop
+      if stop > i + 1:
+        if stop + 1 < text.len and text[stop] == 'D' and text[stop+1] in Digits:
+          inc stop
+          while stop < text.len and text[stop] in Digits: inc stop
+        result.add text[i..<stop]
+    i = stop
+
+
+func toAct(number, cell: string; is_put_off: bool): Act =
+  ## Read act from word of its number and from cell that says what Architect does.
+  ##   Address of link is no text, so number inside it names nothing.
+  ##   Number with no letter reads too, since messages before row 47 of #1525 gave it so.
+  result = Act(is_put_off: is_put_off)
+  result.number = (if number.startsWith(LETTER_ACT): number else: LETTER_ACT & number).actIn
+  var
+    text = ""
+    i = 0
+  while i < cell.len:
+    let stop = if cell.continuesWith("](", i): cell.find(')', i) else: -1
+    if stop >= 0:
+      result.links.add cell[i + 2 ..< stop]
+      i = stop
+    elif cell[i] != '[': text.add cell[i]
+    inc i
+  result.names = text.namesIn
+  result.text = text.strip.shortened
+  result.verb = result.text.split(' ')[0].toLowerAscii
 
 
 func givensIn(text, day: string): seq[Given] =
   ## Read each table of acts that message of coordinator gave on day.
   ##   Table of sign-off lists each act that waits, so sign-off with none leaves no act open.
-  ##   Number with no letter reads too, since messages before row 47 of #1525 gave it so.
+  ##     Table whose header breaks its form reads as none of either, and closes no act.
   ##   Item put off gives its number in cell of its act, as `C14: …`, where it has one.
   if not text.isSignoff and MARK_ACTS notin text: return
-  var has_whole = false
+  var has_table = false  # Whether any table that can give acts stands in text.
   let lines = text.fencedOut.splitLines
   for (header, rows) in lines.tablesIn:
     let is_whole = header == HEADER_WAITING
-    if not is_whole and header.sorted != HEADER_ACTS.sorted: continue
-    has_whole = has_whole or is_whole
+    has_table = has_table or header[0] == HEADER_WAITING[0]
+    if not is_whole and header != HEADER_ACTS: continue
     let
       at_number = header.find("#")
       at_act = header.find(if is_whole: "You do" else: "Act")
     result.add Given(day: day, is_whole: is_whole)
     for cells in rows:
       if cells.len != header.len: continue
-      let
-        is_put_off = cells[at_number] == PUT_OFF or cells[at_act].endsWith(SUFFIX_PUT_OFF)
-        number = if cells[at_number] == PUT_OFF: cells[at_act].split(':')[0] else: cells[at_number]
-        spelled = if number.startsWith(LETTER_ACT): number else: LETTER_ACT & number
-      result[^1].acts.add Act(
-        number: spelled.actIn, name: cells[at_act].nameAct, is_put_off: is_put_off
-      )
-  if text.isSignoff and not has_whole: result.add Given(day: day, is_whole: true)
+      let (number, cell) = (cells[at_number], cells[at_act])
+      if number != PUT_OFF: result[^1].acts.add number.toAct(cell, cell.endsWith(SUFFIX_PUT_OFF))
+      else:
+        let own = cell.split(": ", maxsplit = 1)
+        result[^1].acts.add own[0].toAct(own[^1], is_put_off = true)
+  if text.isSignoff and not has_table: result.add Given(day: day, is_whole: true)
 
 
 func isNamingActs(line: string): bool =
@@ -3473,8 +3493,8 @@ func checkGroupsWhole*(message: string): seq[Finding] =
   ##     Order of acts and of delegates is left to reading.
   ##     Message of several places reads as one, so heading that one of them lacks passes.
   ##     Two cards, or two blocks, under headings that stand swapped whole pass.
-  ##     Number that two acts take, heading over act with no block, and act that example of answer
-  ##         invents, each pass.
+  ##     Heading over act with no block, and act that example of answer invents, each pass.
+  ##   `checkActsNumbered` reports number that two acts take.
   let
     lines = message.fencedOut.splitLines
     at = message.atSignoff
