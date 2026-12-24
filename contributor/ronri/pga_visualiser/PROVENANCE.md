@@ -1443,8 +1443,11 @@ line reads the script before the event where both stand, and the event where no 
 A synthetic check feeds each branch of `nameEvent`. It feeds an element without an id, an element
 with one, the document, and a target that left the document. An event of 3 ms names nothing, and an
 equal or smaller event leaves the name of a larger one. A real press, whose listener holds the
-thread for 20 ms, reads `B#diagnostic-slowest pointerdown` as the largest event. Its time read 20.3
-to 20.8 ms in 4 runs.
+thread for 20 ms, reads `B#diagnostic-slowest pointerdown` as the largest event. Its time equals the
+own entry of the browser, which the check reads beside it.
+
+A loaded machine stretches a hold: in one of 60 presses, the hold of 20 ms took 28.0 ms. So no check
+bounds a hold by the length that it asks for.
 
 Each of nine mutations fails one check. They drop the observer of events, put the event before the
 script, or keep the name of an event one ring ago. They name the largest row of the page alone, drop
