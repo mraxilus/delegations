@@ -72,6 +72,8 @@ suite "Internal: Scorer":
       ("¿dj?im", "??im", "jim", 1),
       ("¿i?¿a?", "??", "ia", 2),
       ("¿ai?", "?", "ai", 1),
+      ("¿ai?", "?", "i", 0),
+      ("¿ai?n", "?n", "ain", 1),
       ("co?", "co?", "coi", 0),
     ]:
       checkpoint heard

@@ -92,6 +92,22 @@ suite "Internal: Leaves":
             fail()
 
 
+  test "Two guesses never share marks where their letters would read as other diphthong":
+    const guesses = Sound.Apostrophe..Sound.high
+    var count_shared, count_parted = 0
+    for a in guesses:
+      for b in guesses:
+        for (is_nucleus_a, is_nucleus_b) in [(false, false), (false, true), (true, false)]:
+          let
+            speech = [unclear(is_nucleus_a, some(a)), unclear(is_nucleus_b, some(b))]
+            text = speech.toLeaves.toText
+            is_shared = MARK_GUESS & $a & $b & MARK_UNCLEAR in text
+          check text.toHeards.spelled == speech.spelled
+          check not (is_shared and SOUNDS_DIPHTHONG.anyIt($it == ($a)[^1] & ($b)[0]))
+          if is_shared: inc count_shared else: inc count_parted
+    check min(count_shared, count_parted) > 0
+
+
   test "Guess of unclear sound stands between marks, and neighbours in syllable share them":
     let (d, j) = (unclear(false, some(Sound.D)), unclear(false, some(Sound.J)))
     check [heard(Sound.E), heard(Sound.Apostrophe), unclear(guess = some(Sound.E))].toLeaves
@@ -186,6 +202,11 @@ suite "Internal: Leaves":
   test "Chances that are not 100 in all are refused":
     var collector = Collector()
     expect AssertionDefect: discard collector.gather(Heard(is_clear: false))
+
+
+  test "Guess of pause is refused, since its period would claim one":
+    var collector = Collector()
+    expect AssertionDefect: discard collector.gather(unclear(guess = some(Sound.Pause)))
 
 
   test "Silence alone gives one pause, and no sound gives no leaf":
