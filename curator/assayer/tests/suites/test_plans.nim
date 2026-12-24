@@ -4,7 +4,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[os, sequtils, sets, strutils, unittest]
+import std/[os, sequtils, sets, strutils, tempfiles, unittest]
 import ../../src/assayer/[headers, plans]
 
 
@@ -133,3 +133,25 @@ suite "Plans":
     check directoryRun(FILE, ROOT, Target.C, 0) != directoryRun("other/test_k.nim", ROOT,
         Target.C, 0)  # same name, other directory
     check directoryRun(FILE, ROOT, Target.C, 0) != directoryRun(FILE, ROOT, Target.C, 1)  # place
+
+
+  test "link to file reads as path of its own, and `..` after linked directory reads past link":
+    # Hold both costs of Command line in `PROVENANCE.md`: path decides, and link never does.
+    let directory = createTempDir("assayer_", "")
+    defer: removeDir(directory)
+    createDir(directory / "other" / "sub")
+    writeFile(directory / "test_k.nim", "discard 1")
+    writeFile(directory / "other" / "test_k.nim", "discard 2")
+    createSymlink(directory / "test_k.nim", directory / "test_l.nim")
+    createSymlink(directory / "other" / "sub", directory / "linked")
+
+    # Read link to file as second file, with directory of its own.
+    check toAbsolute("test_l.nim", directory) != toAbsolute("test_k.nim", directory)  # own path
+    check directoryRun("test_l.nim", directory, Target.C, 0) !=
+        directoryRun("test_k.nim", directory, Target.C, 0)  # own directory, so no cache shared
+
+    # Read `..` after linked directory as path beside link, though file system reads past it.
+    #   Path joins by `&`, since `/` of `std/os` drops `..` by text before file system reads it.
+    let beyond = "linked" & DirSep & ".." & DirSep & "test_k.nim"
+    check toAbsolute(beyond, directory) == toAbsolute("test_k.nim", directory)  # one path
+    check readFile(directory & DirSep & beyond) != readFile(directory / "test_k.nim")  # two files
