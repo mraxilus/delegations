@@ -1530,11 +1530,21 @@ read.
 escape of its context. Text and attributes take a character reference, and the raw text of `style`
 takes a CSS escape. The raw text of `script` takes a JavaScript escape of each UTF-16 unit.
 
-The host wraps each page in a skeleton that declares `<meta charset=utf8>`, and stores its bytes
-whole. A read of the published page of P08 showed both on 2026-12-18. Yet the Architect saw `·` read
-as `Â·` on two published pages that day, on a phone and on a desktop. That is a read as Latin-1, by
-a cause past the page (unresolved). Escapes read alike in any decoding that keeps ASCII. So the page
-holds, whatever that cause is (expected, until the Architect reads a page published with them).
+Each page goes up in the skeleton that `hosted` writes, with a doctype, a viewport and
+`<meta charset="utf-8">`. The guide of the host asks for a whole document that opens with a doctype,
+as read on 2026-12-24. The digest of a publication covers the skeleton too, so a change to the
+skeleton asks for every page again.
+
+The host serves P19 and P20 as given. It puts each older page inside a base style of its own, which
+it reported on 2026-12-24. The shell sets each property of that style again. So the first screen of
+5 pages reads alike with it and without it, by 20 pairs of screenshots in Chromium that day. The
+pairs cover 390 and 1100 px in both themes.
+
+On 2026-12-18 the Architect saw `·` read as `Â·` on two published pages, on a phone and on a
+desktop. A read of the published page of P08 that day showed that the host declared UTF-8 and stored
+its bytes whole. So the page was read as Latin-1 by a cause past the page (unresolved). Escapes read
+alike in any decoding that keeps ASCII. So the page holds, whatever that cause is (expected, until
+the Architect reads a page published with them).
 
 The cost is that each such character takes 6 to 12 bytes in place of 2 to 4. Verified by
 `test_rga4d.nim`, suite `Internal: Pages`, which holds the escape of each context. No page that
@@ -1699,7 +1709,7 @@ signatures an edit defines or sits in, and a header that closes at its own inden
 
 **`drive` renders every page, and `koch drive` judges the font faces that each page draws**
 (`CONTRIBUTOR.md`, Pages and assets). The driver builds the pages once, for the digests and for the
-render. It wraps each page in the skeleton that the publish host adds, and writes it to
+render. It wraps each page in the skeleton that it goes up in, and writes it to
 `build/hosted/`. The harness in `tools/drive/` loads each one in Chromium through Playwright, and
 opens every `details`. Its collector reads each string that the page draws, with the font stack,
 weight and case transform of its element. That covers text nodes, SVG text, placeholders, and the
