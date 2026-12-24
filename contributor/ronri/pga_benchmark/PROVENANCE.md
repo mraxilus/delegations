@@ -1516,14 +1516,18 @@ narrowest width of each band of the shell, and the shell picks the height for it
 head takes one line more for each line that its words need. So longer words take taller cards and
 heads, in any language (Article XIII.9). A card of one line and one row of chips is 64 px high.
 
-The cost is an estimate. A letter of a name counts as 7.2 px wide. The largest mean over the names
-and heads of five pages was 7.09 px, in Chromium on 2026-12-24. So a card can stand one line taller
-than its words need. Rejected: one height in the shell for each band, because words of another
-length then clip. Rejected too: cards in the flow of the page, because the build then cannot place
-a link.
+The cost is an estimate. A letter of a head counts as 7.2 px wide, and a letter of a name as 7.8 px.
+The largest mean over the names and heads of five pages was 7.09 px, in Chromium on 2026-12-24. A
+name of wide letters, `P23 Common matrix maximum`, measured 7.64 px that day. So a card can stand
+one line taller than its words need. A name of letters wider still can stand one line short, and
+`drive` reports that at 320 px.
 
-Verified by the stubs, suite `Internal: Proposal list`: the widths equal the bands of the shell, and
-a longer name takes whole lines more. `drive` holds each card to what it draws (Render of layers).
+Rejected: one height in the shell for each band, because words of another length then clip.
+Rejected too: cards in the flow of the page, because the build then cannot place a link.
+
+Verified by the stubs, suite `Internal: Proposal list`: the widths equal the bands of the shell. A
+line more of a name or of a head, and a row more of chips, each adds its exact height. `drive` holds
+each card to what it draws (Render of layers), and each head to the card under it (Shown words).
 
 ## Notes
 
@@ -1726,7 +1730,7 @@ signatures an edit defines or sits in, and a header that closes at its own inden
 ## Shown words
 
 **One table in `words.nim` holds each word that the pages show** (Article XIII.1). A message that
-holds no value is one of the 225 rows of `LUT_WORDS_BY_MESSAGE`. A message that holds a value is a
+holds no value is one row of `LUT_WORDS_BY_MESSAGE`. A message that holds a value is a
 routine, whose `case` over the language gives a whole sentence in each branch. The table has one
 column today, for English, as [the issue on the table (#1687)][words-table] asks.
 
@@ -1744,13 +1748,24 @@ call of the suites, and each call passes the same value.
 
 **Data is no shown word.** The text of a proposal, a citation, a commit, a date, a formula and the
 name of an operation stand as they are. The name of a measure of a claim, as `adds`, stands as the
-evaluation gives it. Findings, logs and the control pages stay in the code that emits them, in
-English (Article XIII.2).
+evaluation gives it. So does the detail of a claim, which the evaluation stores as a sentence in
+English (Known limitations). Findings, logs and the control pages stay in the code that emits
+them, in English (Article XIII.2).
 
 **The library map draws its words as tokens,** as `@MapInput@`, and `svgWorded` fills each one from
 the table. The cost is that the file of the map shows its tokens when a reader opens it alone.
 Rejected: English in the file with a check against the table, because then two places hold each
 word.
+
+A formula of the map writes its conditions in notation, which every language reads alike. A
+condition stands after the formula or under it, as `k = gr 𝐮`, with no "where" before it. `𝐞ᵒ ∈ 𝐮○`
+says which part holds a factor, and `● → ○, ■, □` says which parts take the same formula. The cost
+is that no word marks a condition as one. The labels that name an operation or an operand, as
+`𝐦 onto 𝐧`, are messages, and hold their notation.
+
+Rejected: a message for each formula, since the markup of a formula then stands in the table.
+Rejected too: one word "where" as a message, because code then joins pieces of a sentence (Article
+XIII.3).
 
 **`drive` finds a word that no table holds.** It builds each page a second time, in a false
 language, through the verb `worded`. Each message then stands in brackets and runs longer, by the
@@ -1764,11 +1779,13 @@ work of `drive`, and serves nothing else (4 cores, 2026-12-24).
 **`drive` also finds a box that cuts longer words.** The harness opens each page in the false
 language at the narrowest width of each band. It takes the lines of each message as the browser
 draws them. It writes each message that leaves its box, at a side or at the foot, and each one that
-an ancestor hides. A box that scrolls may hold more than it shows.
+an ancestor hides. A box that scrolls may hold more than it shows. It also writes each head of a
+layer that runs into the card under it.
 
 A control page proves that read. Its message `spilling` stands in a box narrower than its line, and
-`cut` in a box that hides its second line. Each must raise a finding at each width. The messages
-`wrapping` and `scrolling` must raise none.
+`cut` in a box that hides its second line. `heading` is a head whose card stands under its first
+line. Each must raise a finding at each width. The messages `wrapping` and `scrolling` must raise
+none.
 
 A long name in code breaks on a phone, since it widens the page there. No page scrolls sideways, by
 a read of 23 pages at 320 and 380 px in Chromium 159 on 2026-12-24. That read left out Performance
@@ -1785,7 +1802,7 @@ and `textRatio` do. A value in a style goes through `fixed` in `shell.nim`, with
 every language.
 
 The script of the walker binds its words at compile time, so it carries those words and no table.
-They add 2 792 bytes to a script of 205 440, by the length of the script in `build/progress.html` on
+They add 3 020 bytes to a script of 205 668, by the length of the script in `build/progress.html` on
 2026-12-24.
 
 Verified by the stubs, suite `Internal: Shown words`: the table, the plurals, the longer words, and
@@ -2705,10 +2722,14 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 
 - The check of longer words reads no text of an SVG, since no line of it wraps. So a second language
   needs a look at the library map, and longer words there need a new layout by hand. The check reads
-  no option of a list either, which the browser lays out, and no hover text.
+  no option of a list either, which the browser lays out, and no hover text. It opens no bar of the
+  walker, and selects no proposal on the page of proposals, so it reads no box that either shows.
 - The check of words finds a literal of two letters or more. It reads none inside code, and none
   that the script of the walker shows. That script takes its words from the table at three places,
   by reading.
+- The detail of a claim is a sentence in English that `evaluations.nim` stores, so no table holds
+  its words. The pages show it as data. A second language needs the fields of that sentence in the
+  evaluation, and one run of every evaluation to store them.
 
 - Timings come from a shared cloud container, and vary by tens of percent between runs. The
   tolerance absorbs some of that, and the rest is why timing never guards.
