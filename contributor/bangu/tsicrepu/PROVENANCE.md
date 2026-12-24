@@ -398,17 +398,23 @@ the costs and to the order of equal ways, on 2026-12-23.
 
 The rules of the measure, and what it does not reach:
 
-- **Each count stays within 2 of its place, on both sides.** So better hearing fails too, until the
-  code and the table of Figures both give the new count.
-- **No other processor has tried the 2 yet.** ONNX Runtime picks its code by the processor, so a
-  chance near a bound can fall on the other side of it on the runner. The same model in full
-  precision moved the chances by up to 0.0075, and no letter of the text, on 2026-12-23.
-- **A harmless change can pass beyond 2.** Where `ffmpeg` brought the recordings to 16 kHz first,
-  one count moved by 3 in samples of 32 bits. In 16 bits, none moved by more than 2. The verb never
-  takes that path. A band of 3 would miss a fault that the next rule names, so 2 stays.
+- **Each count is held exactly.** So better hearing fails too, until the code and the table of
+  Figures both give the new count.
+- **No processor that was tried moves a letter.** ONNX Runtime and `ffmpeg` pick their code by the
+  processor, so a chance near a bound could fall on its other side. The runner heard the same text
+  as the machine of this delegate, on 2026-12-24. It had a Xeon Platinum 8370C, and that machine a
+  Xeon with AMX.
+- **Nor does code for a lesser processor.** A small library answered the instruction `cpuid`
+  without AVX-512, then without AVX and FMA too. `ffmpeg` also decoded without AVX2, then with no
+  such code at all. That changed a third of the 666,570 chances by at most 0.0009, and no
+  letter. No processor of AMD ran it yet. One without AVX-512 would take the code that was tried.
+- **The cost is that a new release can fail it with no fault here.** The same model in full
+  precision moved the chances by up to 0.0075, and no letter. Audio that `ffmpeg` brought to 16 kHz
+  first moved one count by 3, but the verb never takes that path. Where a release does move a count,
+  read the texts that the verb prints, then give the new counts.
 - 7 of 8 changes made on purpose fail, by their counts of 2026-12-22. Three moved the bound 0.7, to
   0.6, 0.67 and 0.8. Three took audio from the window, before or after, and one gave silence more
-  room. A window with 0.4 s after its new part fails by one count alone, which is 3 off.
+  room.
 - **It does not hold the bound 0.5 of a surer sound.** At 0.65, no count moved, since these
   recordings hold no quiet room and little noise.
 - Pauses, stress and the edges of syllables are printed, and no count holds them. The texts give no
