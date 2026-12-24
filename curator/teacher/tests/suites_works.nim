@@ -13,8 +13,11 @@ import std/[math, random, sequtils, unittest]
 
 import ../src/[teacher, works]
 
+
 when defined(js):
-  var COPIES {.exportc.} = 0  ## Count copies that page takes, each with all that it holds.
+  var  #  Hold what suite counts on page, in wraps of routines that page calls.
+    COPIES {.exportc.} = 0  ## Count copies that page takes, each with all that it holds.
+    ARRAYS {.exportc.} = 0  ## Count typed arrays that page builds.
 
   {.emit: """
   const copy_plain = nimCopy;
@@ -24,6 +27,11 @@ when defined(js):
     depth_copy += 1;
     try { return copy_plain(target, source, kind); } finally { depth_copy -= 1; }
   };
+  for (const name of ["Float64Array", "Uint32Array", "Uint8Array"]) {
+    globalThis[name] = new Proxy(globalThis[name], {
+      construct(kind, given) { ARRAYS += 1; return new kind(...given); }
+    });
+  }
   """.}
 else:
   import std/strutils
@@ -38,7 +46,7 @@ const  #  Fix samples, and frames of each comparison.
   GLOW_MAX = 100_000  ## Bound glow that test puts in cell, past brightest level.
   FRAMES_FADED = 120
     ## Count frames that take such glow to ground, since each one takes eighth of it.
-  FRAMES_COPIED = 4  ## Count frames whose copies suite counts.
+  FRAMES_COUNTED = 4  ## Count frames whose copies and arrays suite counts.
   FORMS_WORK = {Form.Lean..Form.Hoarded}  ## Hold forms whose fault stands in work.
 
 func `=~`(a, b: float): bool = abs(a - b) <= 1e-9 * max(1.0, max(abs(a), abs(b)))
@@ -388,19 +396,41 @@ suite "Forms":
       studio.prepare
 
       proc countCopies(work: WorkDrawn, form: Form): int =
-        ## Count copies that `FRAMES_COPIED` frames of work take.
+        ## Count copies that `FRAMES_COUNTED` frames of work take.
         COPIES = 0
-        for _ in 0..<FRAMES_COPIED: studio.draw(work, SECONDS_FRAME, [], form, false)
+        for _ in 0..<FRAMES_COUNTED: studio.draw(work, SECONDS_FRAME, [], form, false)
         COPIES
 
       for work in Work.Attractor..Work.Lace:
-        check countCopies(work, Form.Copied) >= FRAMES_COPIED
+        check countCopies(work, Form.Copied) >= FRAMES_COUNTED
 
         # Hold every other form but hoarded one, whose kept state is copy too.
         for form in FORMS_WORK - {Form.Copied, Form.Hoarded}:
           let copies = countCopies(work, form)
           checkpoint "Form `" & $form & "` of `" & $work & "` takes `" & $copies & "` copies."
           check copies == 0
+
+
+  test "storage for each item alone builds arrays on page, and lean frame builds none":
+    when not defined(js): skip()  # C builds on heap, whose count waits for profiler.
+    else:
+      var studio: Studio
+      studio.prepare
+
+      proc countArrays(work: WorkDrawn, form: Form): int =
+        ## Count typed arrays that `FRAMES_COUNTED` frames of work build.
+        let turns: seq[float] = @[]  # Kept here, since `[]` in call is array too.
+        ARRAYS = 0
+        for _ in 0..<FRAMES_COUNTED: studio.draw(work, SECONDS_FRAME, turns, form, false)
+        ARRAYS
+
+      for work in Work.Attractor..Work.Lace:
+        check countArrays(work, Form.Lean) == 0
+        check countArrays(work, Form.Built) > SIDE
+        for form in FORMS_WORK - {Form.Built, Form.Copied, Form.Hoarded}:  # Copy builds too.
+          let arrays = countArrays(work, form)
+          checkpoint "Form `" & $form & "` of `" & $work & "` builds `" & $arrays & "` arrays."
+          check arrays <= FRAMES_COUNTED  # Storage that `Filled` keeps for whole frame.
 
 
   test "hoarded states go once their fault does":
