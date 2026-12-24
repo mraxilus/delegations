@@ -121,7 +121,7 @@ func flawPrefix(prefix: string): Option[Flaw] =
 
 func toPrefix(name: string): string =
   ## Spell name as prefix in snake case, as #1454D9 rules: lowercase, `_` where word ends.
-  ##   Capital after small letter or digit opens word, so `UserAccount` reads `user_account`.
+  ##   Capital after small letter opens word, so `UserAccount` reads `user_account`.
   ##   Capital before small letter opens word after capital too, so `HTTPServer` reads
   ##       `http_server`.
   ##   Each other character closes word, so `user-account` reads `user_account` too.
@@ -138,7 +138,7 @@ func toPrefix(name: string): string =
 
     # Open word at capital that follows small letter, or that ends acronym before small letter.
     let
-      is_after_small = i > 0 and name[i-1] in {'a'..'z', '0'..'9'}
+      is_after_small = i > 0 and name[i-1] in {'a'..'z'}
       is_acronym_end =
         i > 0 and name[i-1] in {'A'..'Z'} and i + 1 < name.len and name[i+1] in {'a'..'z'}
     if (is_after_small or is_acronym_end) and result.len > 0 and result[^1] != SEPARATOR:
