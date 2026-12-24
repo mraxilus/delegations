@@ -499,6 +499,14 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   OPENING_DECISION = "Decide"  ## Open cell `Act` of act whose card stands below.
   OPENINGS_ACT = ["Merge", OPENING_DECISION]
     ## Open cell `Act` of act whose block or card stands below.
+  VERBS_ANSWER* = [
+    "Allow", "Answer", "Approve", "Choose", "Confirm", "Let", "Pick", "Reply", "Rule", "Say", "Tell"
+  ]
+    ## List verbs that ask Architect for answer, which opens no act: question is decision (row 48 of
+    ##     #1525).
+  WORDS_FACT = ["did", "how", "what", "when", "where", "who", "why"]
+    ## List words that open question for fact Architect alone sees, which has no options.
+  MARKS_STOP = [". ", "? ", "! "]  ## List marks that part sentences of one unit.
   KEYWORDS_CLOSING = [
     "resolves", "resolved", "resolve", "closes", "closed", "close", "fixes", "fixed", "fix",
   ]
@@ -3225,6 +3233,25 @@ func isNamingActs(line: string): bool =
     if c == LETTER_ACT and k + 1 < line.len and line[k+1] in Digits: result = true
 
 
+func faultAct(cell: string): string =
+  ## Read fault of act that cell of coordinator table gives; empty where it has none (row 48 of
+  ##     #1525).
+  ##   Question is decision, for yes or no too, so its act opens with `Decide` and names its card.
+  ##   Act of item put off opens with its number, as `C14: …`, so verb stands past it.
+  ##   Cost: list of verbs is closed, so question behind other verb passes, as `Say` hid leave.
+  var words = cell.replace(BOLD, "").splitWhitespace
+  if words.len > 1 and words[0].endsWith(":") and words[0][0 .. ^2].actIn > 0: words.delete(0)
+  if words.len == 0: return
+  let verb = words[0].strip(chars = {',', '.', ':'})
+  if VERBS_ANSWER.anyIt(cmpIgnoreCase(it, verb) == 0):
+    "Act that asks for answer opens with `" & OPENING_DECISION & "` and has card, for yes or no " &
+      "too (GUIDE.md, A decision); got `" & cell.shortened & "`"
+  elif verb == OPENING_DECISION and cell.namesDecision.len == 0:
+    "Act that opens with `" & OPENING_DECISION & "` names its decision, as `#310D1`; got `" &
+      cell.shortened & "`"
+  else: ""
+
+
 func checkSignoffCoordinator*(message: string): seq[Finding] =
   ## Report coordinator sign-off out of form (COORDINATOR.md, Your sign-off).
   ##   Stop logs each finding, and never refuses sign-off for it, as Architect ruled (`#1525D17 a`).
@@ -3293,6 +3320,8 @@ func checkSignoffCoordinator*(message: string): seq[Finding] =
       if ("](" & OPENING_SESSION) notin cells[1]:
         report "Cell `Delegate` links live thread, as `" & OPENING_SESSION & "…`; got `" &
           cells[1].shortened & "`"
+      let fault = cells[2].faultAct
+      if fault.len > 0: report fault
       if not cells[3].isTimeCell:
         report "Cell `Since (UTC)` holds time, as `11:06`, or date and time, as " &
           "`12-18 11:06`; got `" & cells[3] & "`"
@@ -3561,6 +3590,8 @@ func checkGroupsWhole*(message: string): seq[Finding] =
           "what waits); got `" & cells[at_number].shortened & "`."
         continue
       acts.add number
+      let fault = cells[at_act].faultAct
+      if fault.len > 0: report fault & "."
       if opening.len > 0 and number notin numbers:
         report "Block or card of each merge and decision stands under number of its act; got " &
           "none for `" & name & "`."
@@ -3902,6 +3933,47 @@ func checkReferencesBare*(message: string): seq[Finding] =
             "`expression spacing (X.9)`, then reference alone",
         )
       i = after
+
+
+func checkQuestionBare*(message: string): seq[Finding] =
+  ## Report question that closes message with no card, and names no decision (row 48 of #1525).
+  ##   Question that waits on Architect is decision, for yes or no too (GUIDE.md, section
+  ##       `A decision`).
+  ##     Bare one shows one answer and no cost, and its answer goes into other chat.
+  ##   Last unit above sign-off, block of subagent or working line decides, by its last sentence.
+  ##     So question that message answers itself passes, and so does one inside fence.
+  ##   Card is decision that asks for ruling, and fact asks for none.
+  ##   Question for fact that Architect alone sees passes, by its first word (`WORDS_FACT`).
+  ##   Costs, logged and refusing nothing:
+  ##     Question for leave that opens with such word passes, as `What shall I do?`.
+  ##     Question for fact that opens with other word reports, as `Does it publish?`.
+  ##     Card of other question beside it hides bare one.
+  let lines: seq[string] = message.fencedOut.splitLines
+  var stop = lines.len
+  for i, line in lines:
+    if line.strip in [HEADING_SIGNOFF, HEADING_PREDICTION, HEADING_REFLECTION] or
+        line.strip.startsWith(LABEL_WORKING):
+      stop = i
+      break
+  let units = lines[0 ..< stop].unitsIn
+  if units.len == 0: return
+  let unit = units[^1].replace("*", "").strip(chars = {' ', '_'})
+  if not unit.endsWith("?"): return
+  if lines.decisionsIn.anyIt(it.classQueue != some(ClassDecision.Fact)): return
+  if unit[0 ..< unit.high].namesDecision.len > 0: return
+  let
+    before = MARKS_STOP.mapIt(unit.rfind(it, last = unit.high - 1)).max
+    sentence = if before < 0: unit else: unit[before + 2 .. ^1]
+    words = sentence.strip(chars = {' ', '-'}).splitWhitespace
+  if words.len > 0 and words[0].toLowerAscii in WORDS_FACT: return
+  result.add finding(
+    "",
+    0,
+    Check.QuestionBare,
+    "Question that waits on Architect takes card, for yes or no too, or names its decision " &
+      "(GUIDE.md, A decision); got `" & sentence.shortened & "`.",
+    help = "give card on home of work and in sign-off, or name decision that question asks about",
+  )
 
 
 func checkEndTurnUnclosed*(message: string, is_writing: bool): seq[Finding] =
@@ -5314,7 +5386,7 @@ func findingsStop(
     message = turn.messageWhole
   result.unclosed = checkEndTurnUnclosed(turn.text, is_writing)
   result.logged = checkNumbersBare(message) & checkReferencesBare(message) &
-    checkLinksReference(message)
+    checkLinksReference(message) & checkQuestionBare(message)
   if result.unclosed.len == 0 and not is_coordinator:
     result.logged.add checkEndTurn(turn.text, branch, is_writing, terms)
   result.logged.add checkWorking(turn.text, turn.subagents, kinds)
