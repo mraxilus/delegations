@@ -175,6 +175,33 @@ suite "Internal: Tallies":
     check reading.rest(Measure.Time) == some(8.0)
 
 
+  test "name of stage or act is worked out once, before body runs":
+    # Found by reviewer on 2026-12-24: name that changed in body closed other act, and lost this.
+    var
+      names = 0
+      name = Stage.Pick
+
+    proc nameNext(): Stage =
+      ## Give name, and count how often it was asked for.
+      inc names
+      name
+
+    TALLY_SUITE.frame
+    TALLY_SUITE.act(nameNext()):
+      rest(1.0)
+      name = Stage.Place
+    TALLY_SUITE.stage(nameNext()):
+      rest(2.0)
+      name = Stage.Draw
+    TALLY_SUITE.frame
+    check names == 2
+    check TALLY_SUITE.len(Unit.Act) == 1
+    check TALLY_SUITE.reading(Unit.Act).get.act == some(Stage.Pick)
+    let reading = TALLY_SUITE.reading(Unit.Frame).get
+    check reading.rows[Stage.Pick].own[Measure.Time] == some(1.0)
+    check reading.rows[Stage.Place].own[Measure.Time] == some(2.0)
+
+
   test "row tells longest call, and calls past limit alone":
     TALLY_SUITE.stop
     TALLY_SUITE.start(ms_limit = 4.0)
