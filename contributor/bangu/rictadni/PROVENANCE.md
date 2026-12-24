@@ -262,8 +262,9 @@ a standard, and a word that it holds cannot be searched alone.
 
 **The index is one text file of NIF, as the Architect ruled in #1673D2.** Each line after the
 header is one entity: its name, then each tag as a tanru, as `datni+vreji`. Confidence and form
-gives the form. The reader refuses the whole file at the first bad entity, and names it. A writer
-that kept part would drop the rest of the index on its next write.
+gives the form. The reader refuses the whole file at the first fault, and names the text at fault,
+the number of its node, or its byte. A writer that kept part would drop the rest of the index on its
+next write.
 
 Adding no tag changes nothing, so no entity is ever left without a tag. Verified by
 `suites/test_index.nim`.
@@ -287,6 +288,10 @@ binary a person cannot read or edit.
 Cost: no tool splits the file at a tab, but the lines that `tagger` prints still split there. Cost:
 NIF escapes an apostrophe and a bracket, so `Alice's` reads `Alice\27s` in the file. Cost: a larger
 file takes longer to read (Figures).
+
+Cost: the reader of `ricyso'o` keeps no line, so a fault in a file edited by hand is named without
+its line. Cost: a file cut at the end of a line reads as fewer entities, as the old form did. A
+length or a checksum in the file would refuse that cut, and each edit by hand too.
 
 **A term becomes sets of gismu, and an entity meets the term where it holds one set whole.** A
 lojban term gives one set, the gismu of its tanru. An English term gives one set for each meaning
@@ -567,16 +572,16 @@ Cost: a confidence is what the model states, and no run compared it with searche
 names that gap. Cost: an exchange replays only under the prompt and the schema that it was recorded
 with, so one that asks for no confidence never answers.
 
-**Suggestions and tagged things have one form for programs, a text of the NIF data format.**
+**Suggestions and entities have one form for programs, a text of the NIF data format.**
 `nif.nim` writes and reads it. `suggester --nif` prints suggestions, and `tagger tag <name> -` and
-the served page read them. The index file holds things, and `tagger --nif` prints them:
+the served page read them. The index file holds entities, and `tagger --nif` prints them:
 
 | NIF | Meaning |
 |---|---|
 | `(stidi "cukta" "book" 80)` | a suggestion: the gismu, its gloss, and its confidence in percent |
 | `(stidi "cukta" "book")` | a suggestion with no confidence |
-| `(dacti "notes/plan.md" (tcita "notci"))` | a tagged thing: its name, then each tag |
-| `(tcita "datni+vreji" 80)` | a tag as a tanru, and the confidence that it came with |
+| `(dacti "notes/plan.md" (tcita "notci"))` | an entity: its name, then each tag |
+| `(tcita "cukta" 80)` | a tag as a tanru, and the confidence that it came with |
 | `(tcita "datni+vreji")` | a tag with no confidence, as a person types one |
 
 The rule of data allows Protocol Buffers or NIF between two programs (CONTRIBUTOR.md, Data). The
@@ -595,9 +600,12 @@ and compiled to JavaScript. Cost: `nif.nim` holds a copy of the rule that escape
 `ricyso'o` does not export its own.
 
 **The plain output of `tagger` stays a line of name, tab and tags.** A shell splits it, and it holds
-no confidence. The flag `--nif` before the verb gives the whole entity. A verb that exits 0 then
-prints a whole text, so a program never reads an empty one. Verified by
+no confidence. The flag `--nif` before the verb gives the whole entity. Verified by
 `suites/test_commands.nim`, over each verb.
+
+A verb that exits 0 prints a whole text of NIF, and any other exit prints none. So a program behind
+a pipe reads an empty text there. `find` prints by rank, so its text is no index file, whose names
+are in order. Verified by `suites/test_commands.nim`.
 
 ## Live replies
 
@@ -850,9 +858,9 @@ the same global names, so a second program would replace those of the first. The
 its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
 names its siblings, the collector of `pga_benchmark` among them.
 
-Cost: the page holds 5,487,666 bytes, against 3,323,639 before #1629. Its script grows from 582,749
-to 2,732,988 bytes, and the font faces stay as they were. Measured by `nim r tools/build.nim page`
-at `5109bc4` and at `2bc0f07`, 2026-12-24. Expected, and unmeasured part by part: the English of
+Cost: the page holds 5,489,413 bytes, against 3,323,639 before #1629. Its script grows from 582,749
+to 2,734,735 bytes, and the font faces stay as they were. Measured by `nim r tools/build.nim page`
+at `5109bc4` and at `4679393`, 2026-12-24. Expected, and unmeasured part by part: the English of
 both lists, which `find` and `read` need, holds most of that growth. The limit of an Artifact is
 16 MiB.
 
@@ -1185,8 +1193,8 @@ Verified by `suites/test_suggester.nim`.
 answers each verb from its arguments and the index read before it. `app/tagger.nim` reads the
 file, calls `run`, and writes the file back where the index changed. The write goes to a sibling
 file that is then renamed over the index, so an interrupted write leaves no half index. Cost: two
-runs at one time race, and the last rename wins. Verified by `suites/test_commands.nim`, and by
-`suites/test_tagger.nim`, which builds the binary and drives it.
+runs that read the index at one time race, and the last rename wins. Verified by
+`suites/test_commands.nim`, and by `suites/test_tagger.nim`, which builds the binary and drives it.
 
 **The index path comes from the user, never from this machine.** The option `--index:<path>`
 wins, then the variable `RICTADNI_INDEX`, then `rictadni/index` under the data directory of XDG.
@@ -1208,7 +1216,11 @@ and `lojban_tagger index 1`. Verified by `suites/test_index.nim`.
 **`tagger` reads standard input for `tag <name> -` alone.** Any other verb would wait for an input
 that never comes. An empty input is a refusal, since `suggester` prints nothing where it keeps no
 gismu. Rejected: a word with its number, as `cukta=85`, which is a second form for one fact.
-Verified by `suites/test_tagger.nim`, through a pipe of the shell.
+Verified by `suites/test_tagger.nim`, which reads what each verb leaves in a pipe.
+
+That input comes before the read of the index, because `suggester` can take as long as its service
+does. So a change that another run makes in that wait is kept. Cost: a broken index is refused only
+after the input ends. Verified by `suites/test_tagger.nim`, which makes such a change.
 
 **`suggester` is a second binary, and not a verb of `tagger`.** `-d:ssl` loads libssl when a
 program starts, so each verb of `tagger` would need it. The Architect chose the second binary in
@@ -1430,15 +1442,15 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
   figures wider than the two commits differ.
 - **Search through `tagger`.** On 2026-11-05, over 21 runs on the same index, the least time of the
   whole `tagger find` was about 31 ms. At `b385c5e7` it rose by at most 1.2 ms against `5da0aaf1`.
-  Its median moved inside the spread of the runs.
+  Its median moved inside the spread of the runs. Each of these read the form before NIF.
 - **Size of the index as NIF.** A probe outside the tree wrote an index of 10,000 entities, each
   with one to eight random gismu, seed 0. The file holds 968,923 bytes as NIF, against 419,600 in
   the form before it, on 2026-12-24.
-- **Time of the index as NIF.** Over that index, the least time of `tagger show` of one entity was
-  55.9 ms and 53.9 ms. At `56d94f1`, with the form before NIF, it was 23.0 ms in both sets. One
-  `tag` and one `untag` together took 135.4 ms and 133.0 ms, against 57.6 ms and 60.2 ms. Both
-  were timed on 2026-12-24, in release on Nim 2.4.4, over two sets of 21 runs. The tool reads the
-  whole index for each command, and writes it whole at each change.
+- **Time of the index as NIF.** Over that index, `tagger show` of one entity took 53.6 ms and
+  53.4 ms. At `56d94f1`, with the form before NIF, it took 22.8 ms and 22.9 ms. `find` of one gismu
+  took 57.5 ms and 59.7 ms, against 27.1 ms and 27.7 ms. One `tag` and one `untag` together took
+  132.3 ms and 133.7 ms, against 56.1 ms and 58.9 ms. Each figure is the least time of 21 runs, over
+  two sets, at `5e1ba01` on 2026-12-24, in release on Nim 2.4.4.
 
 ## Open questions
 
