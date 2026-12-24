@@ -1009,6 +1009,10 @@ proc readingText(write: proc(line: var openArray[char], cursor: var int)): cstri
   cstring(line.toText)
 
 
+proc nimLanguage(): cstring {.exportc.} = cstring($LANGUAGE_PAGE)
+  ## Report language page shows, by its tag of BCP 47.
+
+
 proc nimWording(key: cint): cstring {.exportc.} =
   ## Report text reader sees for one catalogue key.
   ##   Page names key through `Wording`.
