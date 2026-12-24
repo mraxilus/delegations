@@ -796,9 +796,9 @@ the language of its element, and a placeholder never wraps. Cost: the style read
 the hint, so without it the hint never shows. Verified in Chromium by `browser/suite_page.nim`.
 
 The line that names the last act wraps up to three lines, then scrolls, since a name can be a long
-URL. On a phone, it takes a row of its own under the bar. Cost: there, the first such line moves the
-page down by 18 px. Verified in Chromium by `browser/suite_page.nim`, with a name of 2,020
-characters.
+URL. On a phone, it takes a row of its own under the bar. Cost: there, it moves the page down by
+18 px for one line, and by 53 px for three. Verified in Chromium by `browser/suite_page.nim`, with a
+name of 2,020 characters.
 
 **The reports of `tagger` and `suggester` stay outside that table (#1690).** They are messages of a
 command line, which XIII.2 keeps out. The page shows each one as the command line prints it, and
