@@ -35,8 +35,10 @@
 ##     Macro keeps each prefix with type that declared it, in table at build time.
 ##     Cost: it holds within one program alone; two programs that share prefix can write one file.
 ##     Cost: each instance of generic type shares its prefix, as `Box[int]` and `Box[string]` do.
-##     Second read of one place passes, since Nim reads body of generic again for each instance.
-##       Cost: two types that one template declares in two blocks share place, so both pass.
+##     Second read of one name at one place passes, since Nim reads body of generic again for
+##         each instance.
+##       Name counts too, since macro can give each type it declares one place, its call.
+##       Cost: type that one template declares in two blocks keeps name and place, so both pass.
 ##     Cost: `compiles` keeps prefix that its probe declared, so later type of it fails build.
 ##   Rules of text read prefix as text (`toText`, `reading`), so suite drives them over any prefix.
 ##   Text is read once (`reading`), and first rule it breaks is named, in order of `Flaw`.
@@ -188,7 +190,7 @@ func toDeclaration(definition: NimNode): Declaration =
   ## Read name of type and its place in source, as `User` and `users.nim(3, 6)`.
   ##   Name stands under pragma and export marker where they stand.
   ##   Place is place of name, column counted from 1, as error of Nim counts it.
-  ##     Template gives its name place of `=`, so there place is place of pragma.
+  ##     Name that template or macro makes takes place of `=` or of call, so pragma gives place there.
   ##   Name is name as written, without backticks or mark that template adds (`gensym`).
   var name = definition[0]
   let pragma = if name.kind == nnkPragmaExpr: some(name[1]) else: none(NimNode)
@@ -199,8 +201,8 @@ func toDeclaration(definition: NimNode): Declaration =
     for part in name: text_name.add $part
   else: text_name = $name
   let
-    is_template = text_name.toNameWritten != text_name
-    info = if is_template and pragma.isSome: pragma.get.lineInfoObj else: name.lineInfoObj
+    is_made = name.kind == nnkSym or text_name.toNameWritten != text_name
+    info = if is_made and pragma.isSome: pragma.get.lineInfoObj else: name.lineInfoObj
   Declaration(
     name: text_name.toNameWritten,
     place: info.filename & "(" & $info.line & ", " & $(info.column + 1) & ")"
@@ -236,7 +238,7 @@ macro typeid*(text: string, definition: untyped): untyped =
     elif value.flawPrefix.isSome:
       "TypeID prefix `" & value & "` is not valid: " & value.explain(value.flawPrefix.get)
     elif value in LUT_DECLARATION_BY_PREFIX and
-        LUT_DECLARATION_BY_PREFIX[value].place != definition.toDeclaration.place:
+        LUT_DECLARATION_BY_PREFIX[value] != definition.toDeclaration:
       let first = LUT_DECLARATION_BY_PREFIX[value]
       "TypeID prefix `" & value & "` belongs to type `" & first.name & "` at `" & first.place &
         "` already, so a reader cannot tell the IDs of the two types apart. Declare " &
