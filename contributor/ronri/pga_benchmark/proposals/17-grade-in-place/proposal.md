@@ -108,8 +108,9 @@ the gain stands far outside it. On C at rga4d, the change reads on both sides of
 show no gain and no loss. At cga5d, it reads 2% to 11% under pin, and the twin spreads by up to 7%.
 So a small gain is likely there, and these runs do not show it.
 
-Its evaluation of 2026-12-22 moves only code that reads a grade. At cga5d, the C of `grade` falls
+Its evaluation of 2026-12-24 moves only code that reads a grade. At cga5d, the C of `grade` falls
 from 1 797 lines to 401, and that of the partner `⊛`, which calls it, from 2 233 to 837. The bench
-times the partner in five rows, at ×0.94 to ×0.97 of pin. The other 317 rows run unchanged code,
-and read ×0.94 to ×1.07. So the partner reads faster in all five rows, and at most 10 of the
-317 other rows read below any of them.
+times the partner in five rows, at ×0.98 to ×1.08 of pin, on a Xeon of family 6 model 207. The other
+317 rows run unchanged code, and read ×0.90 to ×1.08. An evaluation of 2026-12-22, on a Xeon of
+model 85, read the same five rows at ×0.94 to ×0.97. So the two disagree, and the evaluations show
+no gain in the partner.

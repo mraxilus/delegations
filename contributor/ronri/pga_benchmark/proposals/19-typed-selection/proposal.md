@@ -166,3 +166,10 @@ of this change over that of the route. They ran on a Xeon of family 6 model 207,
 - **Size of the gain.** At a constant grade of the odd type, the route takes 44 to 147 ns on C, and
   this change 2.5 to 4.2 ns. On Node, the route takes 4.1 to 5.8 µs, and this change 0.15 to 0.28
   µs.
+
+### Evaluation
+
+The evaluation of 2026-12-24 times grade 1 and antigrade 1 of a whole multivector, on C at 64 bits.
+The first reads ×0.81 of pin at rga4d and ×0.86 at cga5d, and the second ×0.77 and ×0.80. The other
+rows read ×0.92 to ×1.06. The gain is smaller than the ×0.49 to ×0.51 of `timing.nim`. The bench
+writes each result into an array of 128 to 256 bytes a slot, and both sides pay that (expected).
