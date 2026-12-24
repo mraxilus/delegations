@@ -84,6 +84,11 @@ const  #  List words that open or qualify declaration.
     ##     `curator/audit` renames no name they mark, nor `entry.nim` moves it.
 
 
+func isWordAmong*(word: string, marks: openArray[string]): bool =
+  ## Decide whether marks hold word, as Nim compares names: `exportC` is `exportc`.
+  marks.anyIt(word.len > 0 and it[0] == word[0] and cmpIgnoreStyle(it, word) == 0)
+
+
 type  #  Define declared name, and what its rules need to know of it.
   KindName* {.pure.} = enum  ## Define what declaration introduces name.
     Binding, Routine, Type, Field, Parameter, Member, Placeholder
@@ -490,7 +495,7 @@ func scanned(
           is_predicate = word == "func" and not is_writing and tail.startsWith(":") and
             tail.identifierAt(1) == "bool"
           pragmas = text.wordsPragma
-          is_foreign = pragmas.anyIt(it in MARKS_FOREIGN)
+          is_foreign = pragmas.anyIt(it.isWordAmong(MARKS_FOREIGN))
           is_compile_time = "compileTime" in pragmas or openers.anyIt(it.is_compile_time)
         if name.len > 0 and not is_foreign:
           result.names.add Declared(

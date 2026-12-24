@@ -474,7 +474,7 @@ func checkPragmas(path: string; lines, code: seq[string]): seq[Report] =
         words.add code[j].wordsPragma
         if j > i and code[j].strip.startsWith("{.pop"): break
         inc j
-      if not words.anyIt(it in MARKS_FOREIGN):
+      if not words.anyIt(it.isWordAmong(MARKS_FOREIGN)):
         let (column, span) = c.placed(c.indentWidth, c.indentWidth + s.len)
         result.add initReport(
           path,

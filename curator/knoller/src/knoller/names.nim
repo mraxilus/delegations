@@ -756,7 +756,7 @@ func markForeign(code: openArray[string], line: int, kind: KindName): string =
   for i in 0 ..< line:
     let s = code[i].strip
     if s.startsWith("{.push"):
-      let marks = s.wordsCode.filterIt(it in MARKS_FOREIGN)
+      let marks = s.wordsCode.filterIt(it.isWordAmong(MARKS_FOREIGN))
       pushed = if marks.len > 0: marks[0] else: "push"
     elif s.startsWith("{.pop"): pushed = ""
   if pushed.len > 0: return pushed
@@ -780,7 +780,7 @@ func markForeign(code: openArray[string], line: int, kind: KindName): string =
       if indent == 0: break
   for i in read:
     for word in code[i].wordsCode:
-      if word in MARKS_FOREIGN: return word
+      if word.isWordAmong(MARKS_FOREIGN): return word
 
 
 func isMemberSpelled(
