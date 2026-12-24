@@ -40,7 +40,8 @@
 ##   | `rollUpper`    | Humphries 2016, 125 degrees out to side     | furthest turned out     |
 ##   |                | about 80 while arm hangs or goes back       |                         |
 ##   | `rollLower`    | hand behind back, AAOS, and hand to belly   | furthest turned in      |
-##   | `BEND_UPPER`   | AAOS elbow flexion 150, held to 145         | furthest elbow bends    |
+##   | `BEND_UPPER`   | AAOS, and middle of 5th and 95th percentile | furthest elbow bends    |
+##   |                | of men in NASA-STD-3000, 3.3.2.3.1-1        |                         |
 ##   | `WRIST_UPPER`  | AAOS wrist, 70 to 80, held to 60            | furthest wrist bends    |
 ##   | `WAIST_UPPER`  | clinical thoracic rotation                  | furthest chest turns    |
 ##   | `NECK_…`       | NASA-STD-3000, Figure 3.3.2.3.1-1           | furthest head goes      |
@@ -69,7 +70,7 @@ type  #  Define reading of limit with its slopes, and joints limits hold.
 
 const  #  Set ends of joints, and margin solver keeps.
   MARGIN* = degToRad(6.0)  ## Keep joint this far inside its end: room for rounding and for comfort.
-  BEND_UPPER* = degToRad(145.0)
+  BEND_UPPER* = degToRad(150.0)  ## Bound fold of elbow: hand on own shoulder needs 148.
   WRIST_UPPER* = degToRad(60.0)
   WAIST_UPPER* = degToRad(40.0)
   NECK_AHEAD* = degToRad(52.0)
