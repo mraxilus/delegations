@@ -389,6 +389,13 @@ proc checkTagging() =
   expectThat NAME_TAGGED in byId("notice").text, "notice names thing"
   ended "Words typed tag thing in front as `tag` does, and index is kept"
 
+  # Tag thing with word it holds: index stays, and notice says so.
+  tagTyped(WORDS_TAGGED[0])
+  checkTags(NAME_TAGGED)
+  expectThat byId("notice").text == NAME_TAGGED & " already holds " & WORDS_TAGGED[0] & ".",
+    "notice says thing holds tag; got `" & byId("notice").text & "`"
+  ended "Word that thing holds as tag changes nothing, and page says so"
+
   # Refuse every word where one is no tag, and say why, as `tag` of `tagger` does.
   tagTyped(WORDS_REFUSED.join(" "))
   let refused = run(@["tag", NAME_TAGGED] & @WORDS_REFUSED, INDEX_EXPECTED)
@@ -396,6 +403,7 @@ proc checkTagging() =
   expectThat byId("problem").text == refused.report.unmarked, "problem is report of `tag`"
   expectThat WORDS_REFUSED[1] in texts("#problem code"), "word refused shows as code"
   expectThat isShown("problem"), "problem shows"
+  expectThat byId("notice").text == "", "notice of last act goes, since this one did nothing"
   expectThat byId("entry").getAttribute(cstring("aria-invalid")).to(cstring) == "true",
     "field marks words refused"
   expectThat $byId("entry").value.to(cstring) == WORDS_REFUSED.join(" "), "field keeps words"
@@ -740,6 +748,17 @@ proc checkCopy() {.async.} =
         "command is selected, for keyboard"
     else: expectThat byId("copied").text == "Copied.", "status says command is copied"
   ended "Command goes to clipboard, or is selected where browser refuses that"
+
+  # Change command after copy: status of copy goes, since clipboard holds last command.
+  for change in ["name", "tag"]:
+    let changed = textChanged(byId("copied"), byId("copied").textContent.to(cstring))
+    discard byId("copy").click()
+    if byId("copied").text.len == 0: await changed
+    expectThat byId("copied").text.len > 0, "status says command is copied"
+    if change == "name": typeInto("name", NAME_STORED)
+    else: discard all("#tags .remove")[0].click()
+    expectThat byId("copied").text == "", "status goes once " & change & " changes command"
+  ended "Status of copy goes once command changes"
 
 
 proc runSuite(mode: string) {.async.} =
