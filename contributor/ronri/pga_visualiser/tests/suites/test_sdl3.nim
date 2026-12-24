@@ -6,23 +6,29 @@ import ./fixtures
 import ../../tools/sdl3
 
 
-const  #  Hold lines on OpenGL of build config that 3.2.30 writes, on 2026-12-24.
+const  #  Hold block on OpenGL of build config that 3.2.30 writes, on 2026-12-24.
   CONFIG_WHOLE = """
 /* Enable OpenGL support */
 #define SDL_VIDEO_OPENGL 1
 /* #undef SDL_VIDEO_OPENGL_ES */
 #define SDL_VIDEO_OPENGL_ES2 1
+/* #undef SDL_VIDEO_OPENGL_CGL */
 #define SDL_VIDEO_OPENGL_GLX 1
+/* #undef SDL_VIDEO_OPENGL_WGL */
 #define SDL_VIDEO_OPENGL_EGL 1
-"""  ## Hold lines where `libgl-dev` is installed.
+"""  ## Hold block where `libgl-dev` is installed.
   CONFIG_BARE = """
 /* Enable OpenGL support */
 /* #undef SDL_VIDEO_OPENGL */
 /* #undef SDL_VIDEO_OPENGL_ES */
 #define SDL_VIDEO_OPENGL_ES2 1
+/* #undef SDL_VIDEO_OPENGL_CGL */
 /* #undef SDL_VIDEO_OPENGL_GLX */
+/* #undef SDL_VIDEO_OPENGL_WGL */
 #define SDL_VIDEO_OPENGL_EGL 1
-"""  ## Hold lines where it is missing, as `cmake` left them with exit 0.
+"""  ## Hold block where it is missing, as `cmake` left it with exit 0.
+  LINES_NEEDED = ["#define SDL_VIDEO_OPENGL 1", "#define SDL_VIDEO_OPENGL_GLX 1"]
+    ## Hold lines that desktop window needs, OpenGL itself and its interface to X11.
 
 
 
@@ -30,15 +36,18 @@ suite "SDL3":
   test "a build config passes only where SDL3 compiles OpenGL in":
     check findingOpengl(CONFIG_WHOLE) == ""
     let finding = findingOpengl(CONFIG_BARE)
-    check "`libgl-dev`" in finding  # package to install is named
-    check "`/* #undef SDL_VIDEO_OPENGL */`" in finding  # line that says so is quoted
+    check "`libgl-dev`" in finding  # Package to install is named.
+    check "`/* #undef SDL_VIDEO_OPENGL */`" in finding  # Line that says so is quoted.
 
 
-  test "no other define of the config stands in for OpenGL":
-    # Drop its own line alone, so each longer name that opens with it still stands.
+  test "each define that the window needs is asked for, and no other define stands in for it":
+    # Drop one line at time, so each name that opens with other one still stands.
     for line in CONFIG_WHOLE.splitLines:
       if line.len == 0: continue
-      let is_own = line == "#define SDL_VIDEO_OPENGL 1"
-      check (findingOpengl(CONFIG_WHOLE.replace(line & "\n", "")) == "") != is_own
-      check (findingOpengl(line) == "") == is_own
-    check findingOpengl("").len > 0  # config unread is finding, never pass
+      let is_passing = findingOpengl(CONFIG_WHOLE.replace(line & "\n", "")).len == 0
+      check is_passing == (line notin LINES_NEEDED)
+      check findingOpengl(line).len > 0
+    # Hide `GL/glx.h` alone, as `cmake` then writes it: OpenGL stands, and no window opens.
+    let config = CONFIG_WHOLE.replace(LINES_NEEDED[1], "/* #undef SDL_VIDEO_OPENGL_GLX */")
+    check "`/* #undef SDL_VIDEO_OPENGL_GLX */`" in findingOpengl(config)
+    check findingOpengl("").len > 0  # Config unread is finding, never pass.
