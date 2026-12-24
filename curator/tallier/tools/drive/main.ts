@@ -285,16 +285,48 @@ async function driveMarkup(page: Page): Promise<void> {
     });
     hold('clone', 2, () => { host.firstElementChild?.cloneNode(true); });  // u and s
     hold('no element', 0, () => { host.insertAdjacentHTML('beforeend', 'text'); });
+    const two = '<u></u><s></s>';
+    const box = document.createElement('div').attachShadow({ mode: 'open' });
+    const fragment = document.createDocumentFragment();
+    fragment.append(document.createElement('u'), document.createElement('s'));
+    hold('shadow root', 2, () => { box.innerHTML = two; });
+    hold('fragment of range', 2, () => { document.createRange().createContextualFragment(two); });
+    hold('clone of fragment', 2, () => { fragment.cloneNode(true); });
+    hold('import of fragment', 2, () => { document.importNode(fragment, true); });
+    hold('unsafe markup', 4, () => { host.setHTMLUnsafe(two); box.setHTMLUnsafe(two); });
+    hold('name refused', 0, () => {
+      try { document.createElement('1 a'); } catch { /* Browser takes no such name. */ }
+    });
     for (const [k, owner] of owners.entries()) owner.querySelectorAll = plains[k]!;
     many.remove();
     return { counts, walked };
   });
-  // Found by reviewer on 2026-12-24: child that element makes itself counted twice, and each insert
-  //   walked whole page twice.
+  // Found by reviewers on 2026-12-24: child that element makes itself counted twice, each insert
+  //   walked whole page twice, and name that browser refused counted as element.
   report('markup counts each element that it made once',
     found.counts.every(([, counted, made]) => counted === made), JSON.stringify(found.counts));
   report('count of markup walks elements that it made, and no others', found.walked < 100,
     `${found.walked} elements walked, beside 5,000 that stood there`);
+}
+
+/** Read each size and place that tallier says it counts, once each. */
+async function driveSizes(page: Page): Promise<void> {
+  const [read, counted] = await page.evaluate(() => {
+    const names = ['clientHeight', 'clientLeft', 'clientTop', 'clientWidth', 'offsetHeight',
+      'offsetLeft', 'offsetParent', 'offsetTop', 'offsetWidth', 'scrollHeight', 'scrollLeft',
+      'scrollTop', 'scrollWidth'] as const;
+    const [body, range] = [document.body, document.createRange()];
+    const act = actWith(() => {
+      for (const name of names) void body[name];
+      body.getBoundingClientRect();
+      body.getClientRects();
+      range.getBoundingClientRect();
+      range.getClientRects();
+      getComputedStyle(body);
+    });
+    return [names.length + 5, act.whole.SizesRead ?? -1] as const;
+  });
+  report('each way to read size counts once', read === counted, `${counted} of ${read} reads`);
 }
 
 /** Make element by markup whose callback moves its neighbours, or itself, away from its place. */
@@ -434,6 +466,7 @@ async function main(): Promise<number> {
     await driveElements(page);
     await driveMarkup(page);
     await driveMovers(page);
+    await driveSizes(page);
     await driveScripts(page);
     await driveActs(page);
     await drivePainted(page);
