@@ -909,11 +909,16 @@ it, and its choice binds no other role and no rule of the charter. Record the ch
 reason where the decision would have gone. Name it in the sign-off as a fact. Ask the Architect
 only where the options are close, or where the choice binds another role or the charter.
 
-Ask each question for the Architect as a decision. Each decision has a home, the issue or pull
-request where its ruling goes, and its name holds that home, as `#140D2`. Each home numbers its own
-decisions from 1, and a new one takes the number after the highest that its home ever held. Ask no
-decision outside a home, a fact among them. Open an issue first where none exists, because a ruling
-in chat alone is lost. Write each decision as a short paragraph, in this shape:
+Ask each question for the Architect as a decision, also where its answer is only yes or no. A
+merge takes no such form. Nor does a step that only the hand of the Architect can do, or a question
+for a fact that only the Architect can see.
+
+Each decision has a home, the issue or pull request where its ruling goes, and its name holds that
+home, as `#140D2`. Each home numbers its own decisions from 1, and a new one takes the number after
+the highest that its home ever held. Ask no decision outside a home, a fact among them.
+
+Open an issue first where none exists, because a ruling in chat alone is lost. Write each decision
+as a short paragraph, in this shape:
 
 ```md
 **⚠️ #140D1. Keep the names `accrual` and `prepayment` in the tests?** It blocks this delegate,
