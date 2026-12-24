@@ -141,6 +141,13 @@ type  #  TODO: Document.
   CaseLetter {.pure.} = enum  ## Define case of one letter; digit and symbol carry none.
     None, Lower, Upper
 
+  Chain = object  ## Define expression read as steps from one root (V.2).
+    is_read: bool  ## Tell whether expression reads as chain.
+    is_converted: bool
+      ## Tell whether last step changes representation: `to<Target>`, type conversion or `$`.
+    names: seq[string]
+      ## List root, then each step, `to<Target>` aside; type rooting chain left out.
+
 
 type CaseRename* = object
   ## Define rename case of declaration's kind asks (V.1, V.11), or why fix leaves it to hand.
@@ -373,13 +380,6 @@ func isSplitTop(text: string): bool =
 func isName(text: string): bool =
   ## Decide whether text is one name, never number.
   text.len > 0 and text[0] notin {'0'..'9'} and text.identifierAt(0) == text
-
-
-type Chain = object  ## Define expression read as steps from one root (V.2).
-  is_read: bool  ## Tell whether expression reads as chain.
-  is_converted: bool
-    ## Tell whether last step changes representation: `to<Target>`, type conversion or `$`.
-  names: seq[string]  ## List root, then each step, `to<Target>` aside; type rooting chain left out.
 
 
 func toChain(text: string): Chain =
