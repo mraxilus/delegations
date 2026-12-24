@@ -53,9 +53,14 @@ static:
 type  #  Define tally, and unit that it has open.
   Key = distinct int  ## Define name of unit that can be open: unit alone, or act by its stage.
 
+  Opening* = distinct int  ## Define number of unit as it opened, by which that one alone closes.
+    ##   Two units of one name can be open at once, and each closes at its own end.
+    ##   0 names none, as where tally does not measure, so to close it does nothing.
+
   Span = object  ## Define one unit that is open.
     is_open: bool
     key: Key
+    opening: Opening
 
   Source* {.pure.} = enum  ## Define what reported script of page.
     LongTask, Script, Event
@@ -77,6 +82,7 @@ type  #  Define tally, and unit that it has open.
     totals: seq[float]  ## Hold running row of each stage since start.
     spans: array[SPANS_MAX, Span]
     spans_bound: int  ## Mark live extent of units open, where every walk stops.
+    count_openings: int  ## Count units opened, over each start, so late end closes none of later.
     openings: seq[float]  ## Hold cells of reading for each span, as it opened.
     rings: array[Unit, Ring[S]]
 
@@ -194,8 +200,10 @@ func count*[S](tally: var Tally[S], stage: S, calls = 1) =
 const UNITS = ord(Unit.high) + 1  ## Count units, past which each key names act.
 
 
+# Borrow comparisons, by which open unit is found.
 func `==`(a, b: Key): bool {.borrow.}
-  ## Compare keys.
+func `==`(a, b: Opening): bool {.borrow.}
+func `<`(a, b: Opening): bool {.borrow.}
 
 
 func toKey(unit: Unit): Key = Key(ord(unit))
@@ -210,33 +218,52 @@ func unit(key: Key): Unit = (if int(key) < UNITS: Unit(int(key)) else: Unit.Act)
   ## Get unit that key names.
 
 
-func findSpan(tally: Tally, key: Key): int =
-  ## Locate open unit, -1 where it is not open.
-  template span: untyped = tally.spans[index]
-    ## Alias unit asked about, since item of `for` over spans would copy each one on JS.
+iterator places(tally: Tally, opening: Opening): int =
+  ## Yield place of unit of that number, where it is open.
+  for index in 0..<tally.spans_bound:  # Item of `for` over spans would copy each one on JS.
+    if tally.spans[index].is_open and tally.spans[index].opening == opening: yield index
+
+
+func newest(tally: Tally, key: Key): Opening =
+  ## Get number of unit of that name that opened last, or number of none.
   for index in 0..<tally.spans_bound:
-    if span.is_open and span.key == key: return index
-  -1
+    let is_named = tally.spans[index].is_open and tally.spans[index].key == key
+    if is_named and result < tally.spans[index].opening: result = tally.spans[index].opening
 
 
-func open[S](tally: var Tally[S], key: Key) =
-  ## Open unit at counts as last read; ninth unit at once is dropped.
+func placeNext(tally: Tally): int =
+  ## Locate first free place, or that of unit open longest where none is free.
+  ##   Frame keeps its place, so act that never ends costs no frame.
+  var oldest = Opening(high(int))
   for index in 0..<SPANS_MAX:
-    if tally.spans[index].is_open: continue
-    tally.spans[index].is_open = true
-    tally.spans[index].key = key
-    tally.spans_bound = max(tally.spans_bound, index + 1)
-    let
-      at = index * stride(S)
-      is_frame = key == Unit.Frame.toKey
-    tally.openings[at+HEAD_BROWSER] = ABSENT
-    tally.openings[at+HEAD_TASKS] = if is_frame and tally.has_tasks: 0.0 else: ABSENT
-    tally.openings[at+HEAD_SCRIPTS] = if is_frame and tally.has_scripts: 0.0 else: ABSENT
-    for measure in Measure: tally.openings[at+HEAD_WHOLE+ord(measure)] = tally.now[measure]
-    for cell in 0..<tally.totals.len:
-      let is_longest = cell mod COLUMNS == COLUMN_LONGEST
-      tally.openings[at+HEADS+cell] = if is_longest: 0.0 else: tally.totals[cell]
-    return
+    if not tally.spans[index].is_open: return index
+    if tally.spans[index].key == Unit.Frame.toKey: continue
+    if tally.spans[index].opening < oldest:
+      oldest = tally.spans[index].opening
+      result = index
+
+
+func open[S](tally: var Tally[S], key: Key, ms_from = Inf): Opening =
+  ## Open unit at counts as last read, and at earlier time where it began before that.
+  let
+    index = tally.placeNext
+    at = index * stride(S)
+    is_frame = key == Unit.Frame.toKey
+  inc tally.count_openings
+  result = Opening(tally.count_openings)
+  tally.spans[index].is_open = true
+  tally.spans[index].key = key
+  tally.spans[index].opening = result
+  tally.spans_bound = max(tally.spans_bound, index + 1)
+  tally.openings[at+HEAD_BROWSER] = ABSENT
+  tally.openings[at+HEAD_TASKS] = if is_frame and tally.has_tasks: 0.0 else: ABSENT
+  tally.openings[at+HEAD_SCRIPTS] = if is_frame and tally.has_scripts: 0.0 else: ABSENT
+  for measure in Measure: tally.openings[at+HEAD_WHOLE+ord(measure)] = tally.now[measure]
+  let cell_time = at + HEAD_WHOLE + ord(Measure.Time)
+  tally.openings[cell_time] = min(tally.openings[cell_time], ms_from)
+  for cell in 0..<tally.totals.len:
+    let is_longest = cell mod COLUMNS == COLUMN_LONGEST
+    tally.openings[at+HEADS+cell] = if is_longest: 0.0 else: tally.totals[cell]
 
 
 func close(tally: var Tally, index: int) =
@@ -274,22 +301,11 @@ func keep[S](tally: var Tally[S]; index, calls: int) =
   tally.close(index)
 
 
-proc beginUnit[S](tally: var Tally[S], key: Key) =
-  ## Split stages and open unit, in place of same one where it stands open.
-  let index = tally.findSpan(key)
-  if index >= 0: tally.close(index)
+proc beginUnit[S](tally: var Tally[S], key: Key, ms_from = Inf): Opening =
+  ## Split stages and open unit.
   tally.read(is_opening = true)
   tally.split
-  tally.open(key)
-
-
-proc finishUnit[S](tally: var Tally[S], key: Key, calls = 1) =
-  ## Split stages and close unit, where it stands open.
-  let index = tally.findSpan(key)
-  if index < 0: return
-  tally.read(is_opening = false)
-  tally.split
-  tally.keep(index, calls)
+  tally.open(key, ms_from)
 
 
 proc frame*[S](tally: var Tally[S]) =
@@ -298,67 +314,73 @@ proc frame*[S](tally: var Tally[S]) =
   quietly:
     tally.read(is_opening = true)
     tally.split
-    let index = tally.findSpan(Unit.Frame.toKey)
-    if index >= 0: tally.keep(index, 1)
-    tally.open(Unit.Frame.toKey)
+    for index in tally.places(tally.newest(Unit.Frame.toKey)): tally.keep(index, 1)
+    discard tally.open(Unit.Frame.toKey)
 
 
 proc skipFrame*[S](tally: var Tally[S]) =
   ## Open next frame, and keep no reading of last one, as where page was hidden through it.
   if not tally.is_measuring: return
-  quietly: tally.beginUnit(Unit.Frame.toKey)
+  quietly:
+    for index in tally.places(tally.newest(Unit.Frame.toKey)): tally.close(index)
+    discard tally.beginUnit(Unit.Frame.toKey)
 
 
-proc begin*[S](tally: var Tally[S], act: S, ms_from = Inf) =
+proc begin*[S](tally: var Tally[S], act: S, ms_from = Inf): Opening {.discardable.} =
   ## Open act whose result stands later, as load that ends some frames on; else take `act`.
   ##   With `ms_from`, act began at that earlier time, as press of key does before its handler.
+  ##   Gives number by which `finish` closes this act, where others of its name overlap it.
+  ##   Up to eight units stand open. Ninth takes place of oldest, since that one never ended.
+  if tally.is_measuring: quietly: result = tally.beginUnit(act.toKey, ms_from)
+
+
+proc finish*[S](tally: var Tally[S], opening: Opening, calls = 1) =
+  ## Close unit of that number, once its result stands; one closed already stays so.
   if not tally.is_measuring: return
   quietly:
-    tally.beginUnit(act.toKey)
-    let cell = tally.findSpan(act.toKey) * stride(S) + HEAD_WHOLE + ord(Measure.Time)
-    if cell >= 0: tally.openings[cell] = min(tally.openings[cell], ms_from)
+    for index in tally.places(opening):
+      tally.read(is_opening = false)
+      tally.split
+      tally.keep(index, calls)
 
 
 proc finish*[S](tally: var Tally[S], act: S) =
-  ## Close act that `begin` opened, once its result stands.
-  if tally.is_measuring: quietly: tally.finishUnit(act.toKey)
+  ## Close act of that name that `begin` opened last, once its result stands.
+  tally.finish(tally.newest(act.toKey))
 
 
 template act*[S](tally: var Tally[S], name: S, body: untyped): untyped =
   ## Run body as act of that name, and as stage of it, so frame around it names it too.
-  let held = name
-  tally.begin(held)
+  let
+    held = name
+    opening = tally.begin(held)
   tally.enter(held)
   try: body
   finally:
     tally.leave(held)
-    tally.finish(held)
+    tally.finish(opening)
 
 
-proc beginNameless*[S](tally: var Tally[S], unit: Unit) =
+proc beginNameless*[S](tally: var Tally[S], unit: Unit): Opening =
   ## Open run or batch, for templates below.
-  if tally.is_measuring: quietly: tally.beginUnit(unit.toKey)
-
-
-proc finishNameless*[S](tally: var Tally[S], unit: Unit, calls: int) =
-  ## Close run or batch, for templates below.
-  if tally.is_measuring: quietly: tally.finishUnit(unit.toKey, calls)
+  if tally.is_measuring: quietly: result = tally.beginUnit(unit.toKey)
 
 
 template run*[S](tally: var Tally[S], body: untyped): untyped =
   ## Run body as one run of program, or of one of its commands.
-  tally.beginNameless(Unit.Run)
+  let opening = tally.beginNameless(Unit.Run)
   try: body
-  finally: tally.finishNameless(Unit.Run, 1)
+  finally: tally.finish(opening)
 
 
 template batch*[S](tally: var Tally[S], count: int, body: untyped) =
   ## Run body so many times as one batch, since clock cannot read one call.
   ##   Body must call routine that compiler cannot see through, else it may drop or join calls.
-  let calls = count
-  tally.beginNameless(Unit.Call)
+  let
+    calls = count
+    opening = tally.beginNameless(Unit.Call)
   for _ in 1..calls: body
-  tally.finishNameless(Unit.Call, calls)
+  tally.finish(opening, calls)
 
 
 
@@ -382,9 +404,9 @@ proc browserTook*[S](tally: var Tally[S]; number: int; ms_posted: float) =
       ms_from = max(ms_posted, tally.ms_left)
       ms_now = nowMilliseconds()
       age = tally.numberFrame - 1 - number
-      index = tally.findSpan(Unit.Frame.toKey)
-    if age < 0 and index >= 0:
-      tally.openings[index*stride(S)+HEAD_BROWSER] = max(0.0, ms_now - ms_from)
+    if age < 0:
+      for index in tally.places(tally.newest(Unit.Frame.toKey)):
+        tally.openings[index*stride(S)+HEAD_BROWSER] = max(0.0, ms_now - ms_from)
     elif age in 0..<tally.rings[Unit.Frame].len:
       let ms_end = min(ms_now, tally.rings[Unit.Frame].closed(age))
       tally.rings[Unit.Frame].put(age, HEAD_BROWSER, max(0.0, ms_end - ms_posted))
