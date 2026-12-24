@@ -10,8 +10,10 @@
 ##
 ##   Text heard is that of `tsicrepu`: comma parts syllables, `.` is pause, `?` is unclear sound.
 ##     Guess of listener for unclear sound stands between `¿` and `?`, as `e'¿e?` for `e'e`.
-##       Neighbours may share one pair, as `¿dj?im`, and `¿?` holds no guess, just as `?` alone.
-##       Letter with no `¿` before it is clear one, so `e?` is `e` and then unclear sound.
+##       Each sound from `¿` to next `?` is guess, over comma too, so `¿dj?im` holds two.
+##         Two vowels of diphthong are one sound there, as in clear text, so `¿a?¿i?` parts them.
+##       `¿?` holds no guess, just as `?` alone.
+##       Letter outside signs is clear one, so `e?` is `e` and then unclear sound.
 ##     Guess is right for two of three sounds said, so search takes it as hint and never as sound.
 ##     Parser loses each word between two pauses where one sound is unclear, so `repairs` starts
 ##       from nothing there; this module reads text before parser does.
@@ -179,7 +181,10 @@ func toMarks(heard: string): seq[Mark] =
   ## Read text of listener as marks, without pauses at its ends.
   const partings = {'.', ','} + Whitespace
   let letters = heard.toLowerAscii
-  var at = 0
+  var
+    at = 0
+    opening = none(int)  # Byte of sign that no sound follows yet.
+    is_guess = false
   while at < letters.len:
     # Read pause, and pass over what parts syllables.
     let stop = at + letters.skipUntil(partings, at)
@@ -190,10 +195,8 @@ func toMarks(heard: string): seq[Mark] =
       continue
 
     # Read sounds of syllable, and take each letter after sign as guess until other sign closes it.
+    #   Pair goes on over comma and pause, so letter inside it never reads as clear one.
     let first = result.len
-    var
-      opening = none(int)  # Byte of sign that no sound follows yet.
-      is_guess = false
     while at < stop:
       if letters.continuesWith(SIGN_GUESS, at):
         opening = some(at)
