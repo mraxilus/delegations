@@ -98,5 +98,5 @@ func habits*(reading: Reading, sentences: seq[seq[Said]]): seq[Habit] =
     for slip in sentence.slips:
       if slip.fault != Fault.Extra: inc found[sentences[i][slip.at].reading.letter].slips
   result = found.values.toSeq.filterIt(
-    it.slips >= SLIPS_HABIT and it.slips.float >= SHARE_HABIT * it.count.float)
+    it.slips >= SLIPS_HABIT and float(it.slips) >= SHARE_HABIT * float(it.count))
   result.sort(proc (a, b: Habit): int = cmp(b.slips, a.slips))

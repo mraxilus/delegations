@@ -150,14 +150,14 @@ suite "Internal: Corpora":
     for age, speeches in ages:
       var last = -1
       for speech in speeches:
-        let (own, reading) = (speech.sounds[0].int, speech.sounds[1].int)
+        let (own, reading) = (int(speech.sounds[0]), int(speech.sounds[1]))
         check own >= last
         check own mod STEP_HELD != STEP_HELD - 1
         check reading == own mod 4 - 1 - age
         last = own
     for speech in held:
-      check speech.sounds[0].int mod STEP_HELD == STEP_HELD - 1
-      check speech.sounds[1].int == speech.sounds[0].int mod 4 - 1
+      check int(speech.sounds[0]) mod STEP_HELD == STEP_HELD - 1
+      check int(speech.sounds[1]) == int(speech.sounds[0]) mod 4 - 1
     let sentences = toSeq(0..readings.high)
     check ages.concat.len == 2 * sentences.filterIt(it mod STEP_HELD != STEP_HELD - 1).mapIt(
       readings[it].len).sum
