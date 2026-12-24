@@ -45,8 +45,8 @@ suite "Internal: NIF of suggestions":
     check newSeq[Suggestion]().toNif == HEADER  # none, so header alone
     check [suggest("cukta", "book", some(80)), suggest("ractu", "rabbit")].toNif ==
         HEADER & "(stidi \"cukta\" \"book\" 80)\n(stidi \"ractu\" \"rabbit\")\n"
-    check [suggest("cukta", "a (\"b\") \\ 'c'\n@ #:")].toNif == HEADER &
-        "(stidi \"cukta\" \"a \\28\\22b\\22\\29 \\5C \\27c\\27\\0A\\40 #:\")\n"  # NIF 2027 escapes
+    check [suggest("cukta", "a (\"b\") \\ 'c'\n@ #:\x7F")].toNif == HEADER &
+        "(stidi \"cukta\" \"a \\28\\22b\\22\\29 \\5C \\27c\\27\\0A\\40 #:\\7F\")\n"  # NIF 2027 escapes
 
 
   test "any suggestions written read back whole":
@@ -72,6 +72,7 @@ suite "Internal: NIF of suggestions":
       ("", "version directive"), ("cukta\n", "version directive"),
       ("(.nif27)\n", "rictadni-1"), ("(.nif27)\n(.lang \"cll-21.1\")\n", "cll-21.1"),
       ("(.nif27)\n(.lang \"rictadni-2\")\n", "rictadni-2"),
+      ("(.nif27)\n(.vendor \"rictadni-1\")\n", "`.lang`"),
       (HEADER & "(stidi \"cukta\" \"book\" 80", "closing node"),
     ]:
       let read = text.readSuggestions

@@ -1082,7 +1082,9 @@ suite "Internal: Suggester":
     check served.headers["x-frame-options"] == "DENY"  # nor in browser that reads no policy
     let given = client.request(address, HttpPost, body = encodeQuery({"text": "purdi"}))
     check "<pre id=\"served\" hidden data-code=\"0\">" in given.body  # tag given exits 0
-    check "(stidi &quot;purdi&quot; &quot;&quot;)\n</pre>" in given.body  # its gismu shown
+    check "<pre id=\"served-output\" hidden>" &
+        @[Suggestion(gismu: "purdi".word.get)].toNif.escapedSuite & "</pre>" in
+        given.body  # its gismu shown, and nothing else
     check client.request(address).body == page  # page itself, as built
     check client.request(address, HttpPost, body = "text=mi",
         headers = newHttpHeaders({"Origin": "https://example.org"})).code ==

@@ -2098,6 +2098,8 @@ suite "Internal: Request":
         $PERCENTS_SCHEMA[^1] & " in steps of 5.") in prose  # percents of schema, in words
     check ("The confidence of a tag is the chance that a person who looks for this passage " &
         "searches by that gismu.") in prose  # event that confidence is chance of (#1673)
+    check ("95 means that nearly every such person does, 50 that half of them do, and 5 that " &
+        "almost none does.") in prose  # way scale runs, which range alone leaves open
     check ("Where the passage names or describes a work that you know well, tag what you know " &
         "of that work as well") in prose  # ruling: what person knows of work counts
     check "A tag holds no name, so give the gismu of what a name names" in
@@ -2109,6 +2111,15 @@ suite "Internal: Request":
         prose  # ruling: suggester gives gismu alone, while tagger still reads lujvo
     check ("Give every gismu that a person might plausibly search by, and stop where the next " &
         "one would be a guess") in prose  # ruling: each gismu search might use; model stops
+
+
+  test "prompt of page, which takes no schema, asks in words for each field schema holds":
+    let alone = "x".toPassage.toPromptAlone
+    check alone.startsWith(PROMPT_SYSTEM)  # system text whole, since page has no system role
+    let shape = alone[alone.rfind("</passage>")..^1]
+    for field in toSchema()["properties"]["tags"]["items"]["properties"].keys:
+      check ("\"" & field & "\": ") in shape  # each field named, after passage
+    check "\"confidence\": whole number" in shape  # its kind too, since reader drops fraction
 
 
   test "schema holds no keyword structured outputs of Claude refuse, and is same in each body":
