@@ -1646,7 +1646,7 @@ suite "Blocks":
       subagents = text.toEntries.toSubagents
     check heldBlock(broken).len == 1
     check subagents.predictions.len == 2
-    check subagents.blocksTaken(KINDS) == @[1]
+    check subagents.blocksTaken(KINDS) == @[some(1)]
     check blocksHeld(text).len == 0  # broken block stands in earlier turn
 
 

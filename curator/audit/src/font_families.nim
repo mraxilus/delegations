@@ -58,7 +58,7 @@ const  #  Name families that X.8 admits, and marks that show family in page.
   SERIF* = "Noto Serif"  ## Name family X.8 gives headings and titles.
   SANS* = "Noto Sans"  ## Name family X.8 gives body and interface text.
   MONO* = "Commit Mono"  ## Name family X.8 gives code, data and figures.
-  FAMILIES* = [SERIF, SANS, MONO]
+  FAMILIES = [SERIF, SANS, MONO]
     ## List every family X.8 admits, in role order.
     ##   Match is by prefix.
     ##     So target's own `@font-face` alias -- `Noto Sans UI`, `Noto Sans Math` -- is same family

@@ -51,7 +51,7 @@ import ./[domains, findings, layout, markdown, prose_own]
 
 
 const  #  List texts that check reads, and bounds and words that it holds them to.
-  PATHS_ENGLISH* = [
+  PATHS_ENGLISH = [
     ".github/ISSUE_TEMPLATE/brief.md",
     ".github/ISSUE_TEMPLATE/process-change.md",
     ".github/ISSUE_TEMPLATE/queued-work.md",
@@ -84,7 +84,7 @@ const  #  List texts that check reads, and bounds and words that it holds them t
   WORDS_ECHO = 8  ## Count words finding quotes back of sentence it names.
   WORD_SPAN = "name"
     ## Spell word backticked span collapses to, so identifier counts once however long it is.
-  REPLACEMENTS* = [
+  REPLACEMENTS = [
     ("additional", "more"),
     ("additionally", "also"),
     ("aforementioned", "this"),

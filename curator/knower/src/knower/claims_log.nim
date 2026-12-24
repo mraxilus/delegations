@@ -390,7 +390,7 @@ func countQuoting(rows: openArray[RowReflection], forecasts: openArray[Forecast]
 
 func callTaken(
   subagents: Subagents,
-  taken: openArray[int],
+  taken: openArray[Option[int]],
   forecasts: openArray[seq[Forecast]],
   counts: openArray[int],
   reflection: Block,
@@ -407,7 +407,7 @@ func callTaken(
   var best = (is_named: false, count: 0)
   for k in countdown(subagents.calls.high, 0):
     let call = subagents.calls[k]
-    if call.place.at >= reflection.place.at or taken[k] < 0: continue
+    if call.place.at >= reflection.place.at or taken[k].isNone: continue
     if not forecasts[k].anyIt(row.isQuoting(it)): continue
     let rank = (is_named: named.len == 0 or call.kind == named, count: counts[k])
     if result.isNone or rank > best: (result, best) = (some(k), rank)
@@ -455,7 +455,9 @@ func claimsTurn*(
     current = subagents.turns - 1
     turn_first = subagents.turnFirst(is_reply = is_reply)
     taken = subagents.blocksTaken(kinds)
-    forecasts = taken.mapIt(if it >= 0: subagents.predictions[it].text.forecasts else: @[])
+    forecasts = taken.mapIt(
+      if it.isSome: subagents.predictions[it.get].text.forecasts else: @[]
+    )
   var lut_index_by_identity: Table[string, int]  # Claim in `result` by key without state.
   for reflection in subagents.reflections:
     if reflection.place.turn notin turn_first..current: continue

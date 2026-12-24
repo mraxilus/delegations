@@ -68,7 +68,7 @@ const  #  List what stamp covers, and what header and claims of record hold.
     ## List sections of process that stamp leaves out, as rules document and heading line.
     ##   Every other section is stamped, every article among them (#1188).
     ##   CONSTITUTION.md, STYLE.md and EXAMPLES.md list none.
-  FIELDS* = ["Harness", "Author", "Date", "Style", "Rules", "Review"]
+  FIELDS = ["Harness", "Author", "Date", "Style", "Rules", "Review"]
     ## List header rows every PROVENANCE.md carries.
   SOURCES_PORT* = @RULES & @["AGENTS.md", "GLOSSARY.md"]
     ## List root files that portable charter distils, and that skill `refresh` reads whole.

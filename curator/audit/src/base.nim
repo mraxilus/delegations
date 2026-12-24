@@ -60,7 +60,7 @@ import std/[os, sequtils, strutils, tables]
 import ./[findings, markdown, plan, provenance, tree]
 
 
-const PATH_STAMP* = DIRECTORY_CHECKER & "/provenance.nim"
+const PATH_STAMP = DIRECTORY_CHECKER & "/provenance.nim"
   ## Locate module of stamp, holding `RULES`, `SECTIONS_PROCESS` and digest beside checks of record.
   ##   Change of first three can move every stamp, so drift names each change of module beside
   ##       charter.
