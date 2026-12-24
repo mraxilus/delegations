@@ -171,6 +171,11 @@ that it spells, as (VI.9).
 - **Storage:** a closed domain is a union of string literals in `PascalCase`, which a `readonly`
   tuple lists once (IV.6). `erasableSyntaxOnly` refuses `enum`, since Node cannot strip it. A
   table is a `readonly` array or a `ReadonlyMap`, built once, at load.
+- **Shown words:** hold the words that a page or a window shows in a
+  `Readonly<Record<Message, Readonly<Record<Language, string>>>>`, over two closed unions (XIII.1).
+  `tsc` refuses a missing cell or row, and a test refuses an empty cell. A message that holds a
+  value is a function with a `switch` over the language, and no `default`. Since the function
+  declares that it returns `string`, `tsc` refuses a language with no branch.
 - **Signatures:** annotate each parameter, each return and each exported binding, so that `tsc`
   checks each call. A routine of several parameters of one type takes one object of named
   fields, so each call names its arguments (X.3). A wrapper of one primitive converts by a
