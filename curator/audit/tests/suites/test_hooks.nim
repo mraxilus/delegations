@@ -1480,6 +1480,8 @@ suite "Hooks":
       whole.replace("\n\n**Next:** curator, 2 acts.", ""),  # last message
       whole.replace(head_5, head_5 & "My view differs: rename it.\n\n"),
       whole.replace(other, other & " and " & ronri),  # one question of two delegates
+      whole.replace(head_5, "### 5 · " & ronri & ", " & other & "\n\n")  # in either order
+        .replace("| 5 | " & other, "| 5 | " & other & " and " & ronri),
       whole & SIGNOFF_COORDINATOR,  # sign-off takes check of its own
       SIGNOFF_COORDINATOR,
       "Card #310D1 waits.\n",  # message that gives nothing whole
@@ -1493,10 +1495,19 @@ suite "Hooks":
       (whole.replace(table & "\n\n", ""), "numbers its acts in table"),
       (whole.replace("| Act |", "| Item |"), "numbers its acts in table"),
       (whole.replace(table, table_before), "in this order"),
-      (whole.replace(head_4, "### 4\n\n"), "links live thread of its delegate"),
-      (whole.replace(head_4, "### 4 · ronri\n\n"), "links live thread of its delegate"),
-      (whole.replace(head_5, "### 5 · " & ronri & "\n\n"), "links live thread of its delegate"),
-      (whole.replace("| " & other & " |", "| bangu |"), "links live thread of its delegate"),
+      (whole.replace(head_4, "### 4\n\n"), "link of its delegate"),
+      (whole.replace(head_4, "### 4 · ronri\n\n"), "link of its delegate"),
+      (whole.replace(head_5, "### 5 · " & ronri & "\n\n"), "link of its delegate"),
+      (whole.replace("| " & other & " |", "| bangu |"), "link of its delegate"),
+      (whole.replace("| " & other & " |", "| bangu |").replace(head_5, "### 5 · bangu\n\n"),
+        "link of its delegate"),  # neither links
+      (whole.replace("| 5 | " & other, "| 5 | " & other & " and " & ronri),
+        "link of its delegate"),  # heading gives first alone
+      (whole.replace(head_5, "### 5 · [ronri](" & THREAD & "B)\n\n"), "link of its delegate"),
+      (whole.replace(head_5, "### 5 " & other & "\n\n"), "link of its delegate"),  # no ` · `
+      (whole.replace(head_4 & block_pull, "@").replace(head_5 & card, head_4 & card)
+        .replace("@", head_5 & block_pull), "block under act"),  # headings swapped whole
+      (whole.replace(table, table_before).replace(head_5 & card & "\n\n", ""), "none for `5`"),
       (whole.replace(head_4, ""), "stands under heading"),
       (whole.replace(head_5, ""), "stands under heading"),
       (whole.replace(head_5, head_5 & "One.\n\nTwo.\n\n"), "stands under heading"),
