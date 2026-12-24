@@ -1274,7 +1274,7 @@ suite "Hooks":
     check reason.startsWith("Close this turn (GUIDE.md, Output contract): reply with sign-off")
     check "send that block or line alone, and no line of message again" in reason
     check "diff" notin reason
-    check reason.splitLines.len == 2  # reason line, then finding
+    check reason.splitLines.len == 3  # reason line, finding, then acts still owed
     check reason.splitLines[1].startsWith("koch.turn-end: message=\"turn that pushed")  # line form
 
     # Shape of message is no closing act: sign-off out of shape, bare number, quiet turn.
@@ -1753,9 +1753,30 @@ suite "Hooks":
     # Case as found by review of #1302: row of no real picture took line naming it.
     #   That line corrects nothing, since row stays on screen and no log keeps it.
     check "picture that does not exist, reply with one line that withdraws that row" in reason
-    check reason.splitLines.len == 2  # reason line, then finding
+    check reason.splitLines.len == 3  # reason line, finding, then acts still owed
     check every.find("Read queue") < every.find("Send each picture")
     check every.splitLines[^1] == LINE_SIGNOFF
+
+
+  test "each refusal of stop asks for acts still owed before its reply (#1630)":
+    # Case as found: delegate replied to refusal with one line, while its push stood undone.
+    #   Hook passes such reply, so nothing woke delegate for 17 min.
+    # Domain: each act that `stop` asks for alone, all of them, and sign-off refused.
+    check LINE_OWED.startsWith("Before that reply, do each other act that you owe now")
+    check "only run, subagent or timer already started wakes you" in LINE_OWED  # review of #1671
+    let held = @[finding("", 0, "Held.")]
+    for reason in [
+      reasonStop(held, []),
+      reasonStop([], held),
+      reasonStop([], [], blocks = held),
+      reasonStop([], [], unsent = held),
+      reasonStop([], [], unread_whole = held),
+      reasonStop([], [], unchecked = held),
+      reasonStop(held, held, false, held, held, held, held),
+    ]:
+      check reason.count(LINE_OWED) == 1
+      check reason.splitLines[^1] == LINE_OWED
+    check reasonStop([], held, has_signoff = true).splitLines[^2..^1] == @[LINE_OWED, LINE_SIGNOFF]
 
 
   test "turn of skill `refresh` reads each file whole, in one checkout or another":
@@ -1910,7 +1931,7 @@ suite "Hooks":
     check reason.startsWith("Read each file below whole (GUIDE.md, Output contract)")
     check "or in parts that cover each line" in reason
     check "naming each file and its count of lines, and no diff" in reason
-    check reason.splitLines.len == 2  # reason line, then finding
+    check reason.splitLines.len == 3  # reason line, finding, then acts still owed
 
 
   test "stop hook refuses turn that leaves work `koch check` did not pass, and asks for no diff":
@@ -1985,7 +2006,7 @@ suite "Hooks":
       reason = reasonStop([], [], unchecked = unchecked)
     check reason.startsWith("Run `nim r koch check` in each checkout below (AGENTS.md)")
     check "reply with one line naming its result, and no diff" in reason
-    check reason.splitLines.len == 2  # reason line, then finding
+    check reason.splitLines.len == 3  # reason line, finding, then acts still owed
     check verdictStop(Turn(text: PLAIN), "", "", "", [], [], [], is_reply = true,
       unchecked = unchecked).len == 0
 
@@ -1999,9 +2020,9 @@ suite "Hooks":
     check reason.startsWith("Read queue before this sign-off stands (GUIDE.md, Output contract)")
     check "take first what waits there, and reply with one line naming it, and no diff" in reason
     check "Close this turn" notin reason
-    check reason.splitLines.len == 2  # reason line, then finding
+    check reason.splitLines.len == 3  # reason line, finding, then acts still owed
     check both.startsWith("Close this turn") and "Read queue before" in both
-    check both.splitLines.len == 4  # each reason line, each before its finding
+    check both.splitLines.len == 5  # each reason line before its finding, then acts still owed
 
 
   test "sign-off follows read of open issues of its role, in its turn (#742)":
@@ -4154,7 +4175,8 @@ suite "Hooks":
         checkEndTurnUnclosed("Pushed.\n", true), checkSignoffRead(PLAIN, []), has_signoff = true,
         blocks = blocks,
       )
-    check alone.splitLines == @[LINE_BLOCKS, "message=\"call of `builder`\""]  # line form
+    check alone.splitLines ==
+      @[LINE_BLOCKS, "message=\"call of `builder`\"", LINE_OWED]  # line form
     check "Reply with a diff" notin alone and "write no block for it" in alone
     check every.startsWith("Close this turn") and every.find("Read queue") < every.find(LINE_BLOCKS)
     check every.splitLines[^1] == LINE_SIGNOFF
