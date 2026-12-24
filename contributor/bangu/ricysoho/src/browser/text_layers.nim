@@ -469,6 +469,9 @@ proc keysDropped(node: JsObject) {.importjs: "#.querySelectorAll('[data-w], [dat
   ## vimcu le stuna'u be ro valsi .e ro linji pe `node`
 proc emptied(node: JsObject) {.importjs: "#.replaceChildren()".}
   ## vimcu ro panzi be le dacti
+proc isRedrawnAs(node: JsObject, text: cstring): bool {.importjs:
+  "(function(n, t) { if (n.drawnAs === t) return false; n.drawnAs = t; return true; })(#, #)".}
+  ## jdice lo du'u ro panzi be `node` cu nitcu lo nu se pixra ta'i `text` gi'e morji `text`
 proc replaced(node, child: JsObject) {.importjs: "#.replaceChildren(#)".}
   ## basti ro panzi be le dacti `child`
 proc closest(node: JsObject, selector: cstring): JsObject {.importjs: "#.closest(#)".}
@@ -7650,21 +7653,31 @@ proc listed(query: cstring) =
   ##   .i pa se sisku poi du pa valsi cu jarco ro se zukte ta'i le porsi be le vomoi pixra
   ##   .i lo kunti se sisku cu jarco ro batke pe `#menu` .e ro se zukte poi ponse no batke
   ##       to `#1561` toi
-  let list = byId("palette-list")
-  list.emptied
-  ROWS.setLen 0
+  let
+    list = byId("palette-list")
+    is_blank = ($query).normal.len == 0
+  byId("palette").toggled("searched", not is_blank)
 
   # jarco le se zukte poi ponse no batke va'o lo nu le se sisku cu kunti
   #   .i no linji cu se cuxna
   #   .i ki'u bo pa nu danre `Enter` cu na ka'e zukte pa da poi le prenu na cuxna ke'a
-  let is_blank = ($query).normal.len == 0
-  byId("palette").toggled("searched", not is_blank)
+  #   .i ro linji cu stali va'o lo nu no selci'a be ri cu cenba to `#1489` toi
   if is_blank:
-    for command in commandsAll(false):
-      if command.is_rested:
-        discard list.rowed(command.label, command.state, command.key, command.act)
+    let commands = commandsAll(false)
+    var texts = cstring(NAMES_LANGUAGE[LANGUAGE_SHOWN])
+    for command in commands:
+      if command.is_rested: texts = texts.join("\n").join(command.label).join(command.state)
+    if list.isRedrawnAs(texts):
+      list.emptied
+      ROWS.setLen 0
+      for command in commands:
+        if command.is_rested:
+          discard list.rowed(command.label, command.state, command.key, command.act)
     moved(-1)
     return
+  discard list.isRedrawnAs("")
+  list.emptied
+  ROWS.setLen 0
   drawnPending()  # le se facki cu vasru ro stuzi be pa valsi ne'i le ca selci'a
 
   # cuxna ro valsi .e ro se zukte poi mapti gi'e porsi lo girzu ta'i le traji vajni linji
@@ -7721,22 +7734,28 @@ proc sought() =
 proc offered() =
   ## jmina pa batke ro se ciska be le prenu gi'e sinxa le ca selci'a to `#1561` toi
   ##   .i pa se ciska poi na zvati ro batke cu se facki ta'i lo nu sisku
+  ##   .i ro batke cu stali va'o lo nu `KEPT_KEY` .e le vreji .e le pamoi linji be ri cu stali
+  ##   .i se ki'u bo pa batke cu tcidu le ca se ciska ca lo nu ri se samcu'a
   let chips = byId("texts")
   TEXTS_LISTED = keptAll()
   template held: untyped = TEXTS_LISTED
-  chips.emptied
-  byId("labels-texts").hidden = held.len == 0
-  for k in 0 ..< min(held.len, TEXTS_OFFERED):
-    let button = spanned("button", "chip", held[k].text.lineFirst).lojbanic
-    button.attribute("type", "button")
-    button.attribute("data-text", held[k].key)
-    button.pressed(held[k].key == KEPT_KEY)
-    chips.append button
-    let kept = held[k]
-    capture kept:
-      button.listened("click", Work.Controls, proc(event: JsObject) =
-        paletted(false)
-        replaced(kept.text, kept.key, kept.caret))
+  let count = min(held.len, TEXTS_OFFERED)
+  var texts = KEPT_KEY
+  for k in 0..<count: texts = texts.join("\n").join(held[k].key).join(held[k].text.lineFirst)
+  if chips.isRedrawnAs(texts):
+    chips.emptied
+    byId("labels-texts").hidden = held.len == 0
+    for k in 0..<count:
+      let button = spanned("button", "chip", held[k].text.lineFirst).lojbanic
+      button.attribute("type", "button")
+      button.attribute("data-text", held[k].key)
+      button.pressed(held[k].key == KEPT_KEY)
+      chips.append button
+      capture k:
+        button.listened("click", Work.Controls, proc(event: JsObject) =
+          let kept = TEXTS_LISTED[k]
+          paletted(false)
+          replaced(kept.text, kept.key, kept.caret))
   let samples = byId("samples").queryAll("button")
   for k in 0..<samples.len: samples[k].pressed(TEXTS_GIVEN[k] == CURRENT.text)
 
@@ -7760,7 +7779,9 @@ proc paletted(is_shown: bool) =
   input.value = cstring("")
   offered()
   listed("")
-  if IS_TOUCHED: byId("palette").focused else: input.focused
+  # le liste cu zvati le gapru be le se viska
+  #   .i se ki'u bo no da cu nitcu lo nu le papri cu muvdu
+  if IS_TOUCHED: byId("palette").focusedStill else: input.focusedStill
 
 
 const ITEMS_MENU = cstring("button, .menu input, summary, a, [role=option]")
