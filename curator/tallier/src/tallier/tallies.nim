@@ -203,9 +203,9 @@ func count*[S](tally: var Tally[S], stage: S, calls = 1) =
 const UNITS = ord(Unit.high) + 1  ## Count units, past which each key names act.
 
 
-# Borrow comparisons, by which open unit is found.
+# Borrow comparisons, by which open unit is found; importer can ask whether act opened at all.
 func `==`(a, b: Key): bool {.borrow.}
-func `==`(a, b: Opening): bool {.borrow.}
+func `==`*(a, b: Opening): bool {.borrow.}
 func `<`(a, b: Opening): bool {.borrow.}
 
 

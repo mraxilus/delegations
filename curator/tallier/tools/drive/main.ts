@@ -202,6 +202,28 @@ async function drivePainted(page: Page): Promise<void> {
     own >= 19 && whole > own, `${whole} ms, of which handler ${own} ms`);
 }
 
+/** Press two keys before one paint, as fast hand does; each act must keep its own start. */
+async function driveTwoKeys(page: Page): Promise<void> {
+  const [first, second, count] = await page.evaluate(async (most) => {
+    const button = document.querySelector('#press');
+    const from = readingAt('Act', 0)?.number ?? -1;
+    await new Promise((next) => requestAnimationFrame(next));
+    button?.dispatchEvent(new KeyboardEvent('keydown'));
+    button?.dispatchEvent(new KeyboardEvent('keydown'));
+    for (let k = 0; k < most; k += 1) {
+      await new Promise((next) => requestAnimationFrame(next));
+      const [last, before] = [readingAt('Act', 0), readingAt('Act', 1)];
+      if (last !== null && before !== null && last.number === from + 2) {
+        return [before, last, last.number - from] as const;
+      }
+    }
+    return [null, null, (readingAt('Act', 0)?.number ?? -1) - from] as const;
+  }, FRAMES_MOST);
+  const span = (second?.ms_start ?? 0) - (first?.ms_start ?? 0);
+  report('two keys before one paint give act each, begun at its own key', count === 2 && span >= 19,
+    `${count} acts, whose starts lie ${span} ms apart`);
+}
+
 async function driveWorker(page: Page, script: string): Promise<void> {
   const [calls, reading] = await page.evaluate(async (source) => {
     const answer = '\nonmessage = () => postMessage(workAside());';
@@ -350,6 +372,7 @@ async function main(): Promise<number> {
     await driveScripts(page);
     await driveActs(page);
     await drivePainted(page);
+    await driveTwoKeys(page);
     await driveWorker(page, script);
     await driveTwoScripts(page, script, routines);
     await driveHidden(page);

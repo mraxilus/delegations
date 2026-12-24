@@ -395,6 +395,31 @@ suite "Internal: Tallies":
     check TALLY_SUITE.reading(Unit.Act, 1).get.whole[Measure.Time] == some(2.0)
     check TALLY_SUITE.reading(Unit.Act, 0).get.whole[Measure.Time] == some(7.0)
 
+    # Newer act takes place that other one left, below place of older act of its name.
+    TALLY_SUITE.begin(Stage.Draw)
+    TALLY_SUITE.begin(Stage.Pick)
+    rest(1.0)
+    TALLY_SUITE.finish(Stage.Draw)
+    TALLY_SUITE.begin(Stage.Pick)
+    rest(2.0)
+    TALLY_SUITE.finish(Stage.Pick)
+    check TALLY_SUITE.reading(Unit.Act).get.whole[Measure.Time] == some(2.0)
+
+
+  test "end of act that earlier start began closes nothing of later start":
+    # Found by reviewer on 2026-12-24: late paint closed act that later start had opened.
+    let opening = TALLY_SUITE.begin(Stage.Pick)
+    TALLY_SUITE.stop
+    check TALLY_SUITE.begin(Stage.Pick) == Opening(0)  # tally that stopped opens nothing
+    TALLY_SUITE.start
+    TALLY_SUITE.begin(Stage.Pick)
+    rest(1.0)
+    TALLY_SUITE.finish(opening)
+    check TALLY_SUITE.len(Unit.Act) == 0
+    rest(1.0)
+    TALLY_SUITE.finish(Stage.Pick)
+    check TALLY_SUITE.reading(Unit.Act).get.whole[Measure.Time] == some(2.0)
+
 
   test "act that never ends leaves room for later ones":
     for _ in 0..<100: TALLY_SUITE.begin(Stage.Pick)
