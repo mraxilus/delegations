@@ -135,11 +135,14 @@ textarea { display: block; width: 100%; min-height: 10rem; resize: vertical; pad
 /* Gismu suggested for text: each toggle keeps it as tag, or drops it again. */
 .heading-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .tiles { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.tile { display: grid; gap: 1px; min-width: 0; padding: 7px 12px; text-align: left;
+.tile { display: grid; grid-template-columns: 1fr auto;
+  gap: 1px 12px; min-width: 0; padding: 7px 12px; text-align: left;
   border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); cursor: pointer; }
 .tile:hover { border-color: var(--accent); }
 .tile b { font: 400 16px/1.2 var(--mono); letter-spacing: .04em; color: var(--accent); }
 .tile span { font-size: 12.5px; color: var(--muted); }
+.tile .chance { align-self: end; font-family: var(--mono); }
+.tile .gloss { grid-column: 1 / -1; }
 .tile[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-wash); }
 .example { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
 .hint { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
@@ -276,7 +279,8 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
           <button id="keep" class="quiet" type="button">Keep all</button>
         </div>
         <p class="hint">A gismu is a root word of lojban, five letters long. Click one to keep it as
-          a tag, and click it again to drop it.</p>
+          a tag, and click it again to drop it. Its percentage is how likely Claude thinks it is that
+          a person who looks for the text searches by it.</p>
         <ul id="tiles" class="tiles" aria-labelledby="suggested-heading"></ul>
         <p id="example" class="example">Worked example <code>alice</code> of
           <code>suggester</code>, whose answer is illustrative, read by the same reader as a live

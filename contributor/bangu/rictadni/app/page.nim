@@ -86,7 +86,7 @@ proc warn(text: string) =
 proc show(shown: Shown) =
   ## Show gismu of what page shows as toggles of tagging part, then report and status.
   ##   Report opens where page kept no gismu, since it says why.
-  suggest(shown.pairs)
+  suggest(shown.suggestions)
   byId("report").textContent = cstring(shown.report)
   byId("report-box").open = shown.is_fail
   setStatus(shown.status, shown.is_fail)

@@ -77,7 +77,7 @@ import ../../app/exchanges
 from ../../app/suggester {.all.} import BYTES_FIELDS_MAX, COUNT_REDIRECTS_MAX, KEY_PAGE, MARK_MAIN,
     MARK_TEXT, USAGE
 
-import ../../src/rictadni/[suggestions, tags]
+import ../../src/rictadni/[nif, suggestions, tags]
 import ../../tools/examples
 from ../../tools/examples {.all.} import DIRECTORY_EXAMPLES
 
@@ -154,6 +154,7 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
   MODEL_SUITE = "model-of-suite"  ## Hold model runs name where service has none, or default moves.
   MODEL_SERVED = "model-served"  ## Hold model reply names where it is not model asked.
   GLOSS_SUITE = "gloss of suite"  ## Hold gloss answers give where test names none.
+  CONFIDENCE_SUITE = 80  ## Hold confidence each tag of answer of suite gives.
   LABEL_SUITE = "documented shape, built in suite"  ## Hold label of exchanges suite builds itself.
   LABEL_DATED = "recorded yyyy-MM-dd"
     ## Hold label as long as one record writes, sizing file it writes.
@@ -393,7 +394,7 @@ func toEnvironment(settings: Settings): seq[(string, string)] =
 
 func toAnswer(words: openArray[string], gloss: string = GLOSS_SUITE): string =
   ## Render answer of schema naming each word as gismu of one tag, in order, as model gives it.
-  $ %*{"tags": words.mapIt(%*{"gismu": it, "gloss": gloss})}
+  $ %*{"tags": words.mapIt(%*{"gismu": it, "gloss": gloss, "confidence": CONFIDENCE_SUITE})}
 
 
 func toReplyAnswer(service: Service; answer, model: string): Reply =
@@ -934,10 +935,10 @@ proc poolPorts(): seq[(string, string)] =
 
 
 func isFlagTaken(flag: string): bool =
-  ## Test usage takes flag leading text: `--`, or mode naming nonempty directory; `-` alone is
-  ##     passage.
+  ## Test usage takes flag leading text: `--`, `--nif`, or mode naming nonempty directory; `-` alone
+  ##     is passage.
   ##   Flag after first word of text is never taken.
-  flag == "--" or ((flag.startsWith("--record:") or flag.startsWith("--replay:")) and
+  flag in ["--", "--nif"] or ((flag.startsWith("--record:") or flag.startsWith("--replay:")) and
       flag.len > "--record:".len)
 
 
@@ -986,6 +987,29 @@ suite "Internal: Suggester":
             exited = binary.run([(KEY_SERVICE, $service)], replay & arguments)
           check exited == expected  # output, report and exit of pure pipeline, notes first
           check exited.output == example.tags.mapIt(it.gismu & "\n").join  # gismu, one to line
+
+
+  test "`--nif` prints each suggestion as NIF, in place of list, and changes nothing else":
+    for example in EXAMPLES:
+      let
+        directory_case = directory / "examples_nif" / example.name
+        replay = "--replay:" & directory_case
+        environment = [(KEY_SERVICE, $Service.Claude)]
+      writeExchanges(directory_case, example.toExchanges(Service.Claude))
+      let
+        listed = binary.run(environment, [replay, example.argument])
+        nif = binary.run(environment, [replay, "--nif", example.argument])
+        read = nif.output.readSuggestions
+      check read.is_read
+      check read.suggestions.mapIt(($it.gismu, it.gloss, it.confidence)) ==
+          example.tags.mapIt((it.gismu, it.gloss, some(it.confidence)))  # each field of answer
+      check (nif.report, nif.code) == (listed.report, listed.code)  # same run but for output
+      check binary.run(environment, ["--nif", replay, example.argument]) == nif  # in either order
+    check binary.run([], ["--nif", "datnyvreji"]).output ==
+        "(.nif27)\n(.lang \"rictadni-1\")\n(stidi \"datni\" \"\")\n(stidi \"vreji\" \"\")\n"
+        # no service asked, so no gloss and no confidence
+    let refused = binary.run([], ["--nif", "ckuckuckuckuckuckucukta"])
+    check refused.code == 1 and refused.output == ""  # nothing kept, so nothing printed
 
 
   test "server of tag page answers text posted with page holding its replayed report, refuses rest":
@@ -1052,12 +1076,13 @@ suite "Internal: Suggester":
     check served.code == Http200
     check served.body == shown.replace(MARK_MAIN, "<pre id=\"served\" hidden data-code=\"0\">" &
         expected.report.escapedSuite & "</pre><pre id=\"served-output\" hidden>" &
-        expected.output.escapedSuite & "</pre>" & MARK_MAIN)  # text in box, run of replay whole
+        Service.Claude.readReply(exchanges[^1].reply).verdicts.suggestions.toNif.escapedSuite &
+        "</pre>" & MARK_MAIN)  # text in box, run of replay whole, suggestions as NIF
     check served.headers["content-security-policy"] == "frame-ancestors 'none'"  # no frame
     check served.headers["x-frame-options"] == "DENY"  # nor in browser that reads no policy
     let given = client.request(address, HttpPost, body = encodeQuery({"text": "purdi"}))
     check "<pre id=\"served\" hidden data-code=\"0\">" in given.body  # tag given exits 0
-    check "<pre id=\"served-output\" hidden>purdi\n</pre>" in given.body  # its gismu shown
+    check "(stidi &quot;purdi&quot; &quot;&quot;)\n</pre>" in given.body  # its gismu shown
     check client.request(address).body == page  # page itself, as built
     check client.request(address, HttpPost, body = "text=mi",
         headers = newHttpHeaders({"Origin": "https://example.org"})).code ==
@@ -1191,9 +1216,9 @@ suite "Internal: Suggester":
 
   test "worked example lacking name, argument or tags does not compile, as rule of data asks":
     check compiles(Example(name: "x", argument: "x",
-        tags: @[("cukta", "book")]))  # control: hops empty by right for text, so unmarked
-    check not compiles(Example(argument: "x", tags: @[("cukta", "book")]))  # no name
-    check not compiles(Example(name: "x", tags: @[("cukta", "book")]))  # no argument
+        tags: @[("cukta", "book", 85)]))  # control: hops empty by right for text, so unmarked
+    check not compiles(Example(argument: "x", tags: @[("cukta", "book", 85)]))  # no name
+    check not compiles(Example(name: "x", tags: @[("cukta", "book", 85)]))  # no argument
     check not compiles(Example(name: "x", argument: "x"))  # no tags, so no answer to replay
 
 
@@ -2813,6 +2838,10 @@ suite "Internal: Suggester":
       @["--record:" & directory_case, "\n"],
       @["-", "mi ciska"],  # `-` alone reads standard input, so text after it is flag
       @["--record:" & directory_case, "-", "mi"],
+      @["--nif"],  # no passage
+      @["--nif", "--nif", "mi ciska"],  # flag twice
+      @["--nif", "--serve"],  # page reads NIF of each run already
+      @["mi ciska", "--nif"],  # flag after first argument
     ]:
       check binary.run(environment, arguments) == Exited(report: USAGE, code: 2)  # usage alone
     check server.heard.len == 0  # nothing sent
