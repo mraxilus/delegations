@@ -382,6 +382,11 @@ next one. A request for all of them asks for each message in one. The skill `gro
 which merges as GitHub does. Where two ready pull requests conflict, as in one file of claims, give
 the first alone. Give the other one once the first merged and its delegate took `main`.
 
+Give a pull request that stands on another one only after that other one merged, and GitHub shows
+it clean. Git joins each common ancestor of two branches, and GitHub can merge from one of them. So
+test a pull request with two ancestors from each one too: `git merge-base --all` lists them, and
+`--merge-base` of `git merge-tree` takes one.
+
 Each message holds these parts, in this order:
 
 1. **The heading** gives the place in the queue and the name, as `## 2 of 4 · Lojban`.
@@ -406,6 +411,10 @@ Take each block and card from the transcript, since its home may lack a part of 
 Architect put off come last. A decision asked again keeps the form of a whole card. Where a delegate
 gave no whole card, ask it for one, and fill no gap yourself.
 
+**A picture stands right below the block or the card that it belongs to.** Write the message up to
+the end of that block. Send the picture, then go on with the next heading in the same turn. The app
+shows text and files in the order in which you send them.
+
 **Your own card keeps the whole form too** (`GUIDE.md`, A decision). It stands on GitHub before
 you give it, and its home has the label `architect`. Never ask a question with options in another
 form.
@@ -423,8 +432,7 @@ back through the updates, oldest first, and ends at your sign-off.
 
 - **Each update has three parts.** One bold sentence says what changed. It opens with 🆕 and the
   role string of the delegate, as a link to its live thread. Two or three sentences then give the
-  context, and link the pull request or the issue. Then each picture follows, as a file attached
-  to the message.
+  context, and link the pull request or the issue. Then each picture follows at once, as a file.
 - **An update links, and explains nothing in full.** The context says why the delegate made the
   change, where it stands, and what waits on the Architect. The Architect follows a link to learn
   more.
