@@ -1572,7 +1572,7 @@ proc planRenames*(
     for rename in renames:
       let
         reach = if rename.is_local: scope.filterIt(it[0] == relative) else: scope
-        text = rename.planText(reach)
+        text = rename.planText(scope)  # template of any file may take local as argument
       var planning = Planning(plan: Plan(rename: rename), path: path, project: project)
       if text.refusal.len > 0: planning.plan = text  # refused by text, so no compiler is asked
       elif reason.len > 0: planning.plan.refusal = reason

@@ -10,7 +10,7 @@
 
 import std/[algorithm, asyncjs, jsffi, options, sequtils, strutils, tables]
 
-import ../../src/browser/[editor, text_layers]
+import ../../src/browser/[editor, frames, text_layers]
 from ../../src/browser/draw import nil
 from ../../src/browser/lessons import LESSON_KIND
 from ../../src/ricysoho/layers import Category, Group
@@ -107,6 +107,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i ri cmene pa nu sisti po'o gi'e merli no da to `IX.12` toi
   FRAMES_CURVE = 12  ## lo klani be lo pixra poi le cipra pe le liste be lo temci cu denpa ke'a
   KEYS_PROFILE = 5  ## lo klani be lo nu danre poi le cipra pe le liste be lo nu gunka cu rinka ke'a
+  COUNT_KNOWN = 20_000
+    ## lo klani be lo nu fukpi .a lo dacti poi le cipra cu zbasu ke'a sepi'o vo'a
+    ##   .i ri mutce zmadu le klani be lo nu fukpi be fi le samtci be le cipra ca pa pixra
   FRAMES_LOADS = 120
     ## lo klani be lo pixra poi le cipra cu denpa ke'a ba lo nu muvdu le papri to `#1457D4 a` toi
     ##   .i ri zmadu le klani be lo pixra poi le papri cu pilno ke'a lo nu pixra ro pagbu poi jibni
@@ -546,6 +549,7 @@ let
   DOCUMENT {.nodecl, importc: "document".}: JsObject
   SELF {.nodecl, importc: "self".}: JsObject
     ## le stuzi pe le papri ge'u zi'e poi le papri pe le korbi cu jarco re fancu ne'i ke'a
+  LISTS_KNOWN = newSeqWith(COUNT_KNOWN, @[1, 2])  ## lo liste poi le cipra cu fukpi ke'a
 
 
 proc queryAll(selector: cstring): seq[JsObject]
@@ -1126,6 +1130,25 @@ proc worksListed(): seq[cstring] {.importjs: "Array.from(document.getElementById
   "'frames-tasks').querySelectorAll('tbody tr'), function(r) { " &
   "return r.getAttribute('data-task'); })".}
   ## le klesi be ro linji be le liste be lo nu gunka ta'i le porsi
+proc madeListed(row: cstring): seq[float] {.importjs: "(function(r) { " &
+  "var t = document.getElementById('frames-made'); return Array.from(t ? " &
+  "t.querySelectorAll('tr[data-' + r + '] td:not(:first-child)') : [], function(d) { " &
+  "return +d.textContent; }); })(#)".}
+  ## le se zbasu pe pa linji be le liste be lo se zbasu
+proc madeKnown() =
+  ## zbasu lo dacti be le papri .e lo nu fukpi poi `COUNT_KNOWN` cu klani ke'a
+  ##   .i ro liste poi `LISTS_KNOWN` cu vasru ke'a cu ponse re namcu
+  ##   .i se ki'u bo pa nu kancu poi kancu ro namcu ji'a cu cusku lo klani poi mutce zmadu
+  var copied = LISTS_KNOWN
+  copied[0][0] = -1
+  doAssert LISTS_KNOWN[0][0] == 1
+  for k in 0..<COUNT_KNOWN: discard DOCUMENT.createElement("i")
+proc plainKept() {.importjs:
+  "(function() { window.plainHeld = [nimCopy, document.createElement]; })()".}
+  ## ralte le fancu poi fukpi .e le fancu poi zbasu lo dacti be le papri
+proc isPlain(): bool {.importjs: "(nimCopy === window.plainHeld[0] && " &
+  "document.createElement === window.plainHeld[1] && !document.hasOwnProperty('createElement'))".}
+  ## jdice lo du'u le papri cu pilno le mintu re fancu
 proc partsGrown(selector: cstring): float {.importjs: "(function(s) { var n = 0; " &
   "document.querySelectorAll(s + ' .frames-bar > i').forEach(function(i) { " &
   "if (!i.hidden) n += +i.style.flexGrow || 0; }); return n; })(#)".}
@@ -4834,6 +4857,7 @@ proc runSuite() {.async.} =
 
   # le papri cu jarco le temci be ro pixra ca lo nu le batke cu kalri ri po'o to `#1489` toi
   let curve = DOCUMENT.getElementById("frames")
+  plainKept()
   expectThat curve.hidden.to(bool) and framesCounted() == 0,
       "curve of frame times is shut at first, and records no frame"
   editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
@@ -4863,10 +4887,14 @@ proc runSuite() {.async.} =
   # le liste cu fendi le temci be ro pixra ta'i le klesi be lo nu gunka to `#1489` toi
   #   .i ro klesi poi fasnu cu ponse pa linji ta'i le porsi be le traji clani nu gunka
   #   .i le liste cu ralte lo nu gunka ca lo nu ri kalri po'o
+  #   .i le pamoi pixra cu cfari ba lo nu le liste cu kalri
   editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
   editor.focused
+  expectThat not isPlain(), "open panel counts copies and elements"
+  for k in 0..<2: await nextFrame()
   for k in 0..<KEYS_PROFILE: editor.inputted("insertText", " ")
   for k in 0..<FRAMES_CURVE: await nextFrame()
+  await settled()
   curveDrawn()
   let
     works = worksListed()
@@ -4881,17 +4909,86 @@ proc runSuite() {.async.} =
   for row in ["every", "slowest"]:
     expectThat partsGrown(cstring("#frames-" & row)) > 0.0,
         "bar of " & row & " splits its time by work"
-  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
-  for k in 0..<KEYS_PROFILE: editor.inputted("insertText", " ")
-  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+
+  # le liste cu kancu ro se zbasu ca pa pixra ta'i le klesi be lo nu gunka to `#1489D12 a` toi
+  #   .i le cipra cu zbasu pa klani poi vo'a djuno ke'a ku'o ca le pixra poi pa kunti lerfu cu se
+  #       ciska ca ke'a
+  #   .i pa se zbasu poi no nu gunka poi se ralte cu zbasu ke'a cu zvati le klesi `Untimed`
+  let made_typing = madeListed("task=\"Typing\"")
+  expectThat made_typing.len == 3 and made_typing[0] > 0.0, "panel counts copies of typing; got `" &
+      $made_typing & "`"
+  madeKnown()
+  editor.inputted("insertText", " ")
+  for k in 0..<2: await nextFrame()
   curveDrawn()
-  let calls_shut = shownAll("#frames-tasks tbody td:nth-child(2)").mapIt(parseInt($it))
-  expectThat worksListed().find(cstring("Typing")) == at_typing and
-      calls_shut[at_typing] == calls[at_typing],
-      "shut panel counts no work; got `" & $calls_shut & "` after `" & $calls & "`"
+  let (made_untimed, made_after) = (madeListed("task=\"Untimed\""), madeListed("task=\"Typing\""))
+  for (name, slot) in [("copies", 0), ("copied objects", 1), ("elements", 2)]:
+    expectThat made_untimed.len == 3 and
+        made_untimed[slot] in float(COUNT_KNOWN) .. 1.5 * COUNT_KNOWN, "work outside each task " &
+        "makes about `" & $COUNT_KNOWN & "` " & name & "; got `" & $made_untimed & "`"
+  expectThat made_after[2] < float(COUNT_KNOWN), "typing takes no element made before it; got `" &
+      $made_after & "`"
+  let counts_shown = framesMade()
+  for (row, counts) in [("every", counts_shown.every), ("over", counts_shown.over)]:
+    let cells = madeListed(cstring("made=\"" & row & "\""))
+    expectThat cells.len == 3 and
+        Count.toSeq.allIt(abs(cells[ord(it)] - counts[it]) <= 0.5) and
+        Count.toSeq.allIt(counts[it] >= 10.0 or abs(cells[ord(it)] - counts[it]) <= 0.051),
+        "panel shows mean of " & row & " frame; got `" & $cells & "` for `" & $counts & "`"
+  let cells_slowest = madeListed("made=\"slowest\"")
+  expectThat cells_slowest.len == 3 and
+      Count.toSeq.allIt(cells_slowest[ord(it)] == float(counts_shown.slowest[it])),
+      "panel shows counts of slowest frame; got `" & $cells_slowest & "`"
+
+  # le tricu cu se zbasu fi `innerHTML` gi'e se kancu ji'a
+  #   .i le tricu cu denpa lo nu le papri cu tcidu le mulno selci'a
+  await settled()
+  let
+    toggle = DOCUMENT.getElementById("show-structure")
+    was_open = toggle.checked.to(bool)
+  if not was_open: discard toggle.click()
+  discard DOCUMENT.getElementById("tab-tree").click()
+  await settled()
+  for k in 0..<2: await nextFrame()
+  curveDrawn()
+  let
+    drawn_tree = queryAll("#view-tree *").len
+    made_tree = @[madeListed("task=\"Controls\""), madeListed("task=\"Reading\"")]
+  expectThat drawn_tree > 1_000 and
+      made_tree.anyIt(it.len == 3 and it[2] >= float(drawn_tree)), "panel counts `" &
+      $drawn_tree & "` elements of tree; got `" & $made_tree & "`"
+  discard DOCUMENT.getElementById("tab-boxes").click()
+  if not was_open: discard toggle.click()
+
+  # le liste cu ralte no nu gunka poi fasnu ca lo nu ri ganlo
+  #   .i ji'a ri na ralte le gunka be le pixra poi ri binxo lo ganlo ca ke'a
+  #   .i ki'u bo le temci be di'u pixra cu vasru lo temci poi le liste cu ganlo ca ke'a
+  curveDrawn()
+  let
+    calls_before = shownAll("#frames-tasks tbody td:nth-child(2)").mapIt(parseInt($it))
+    at_before = worksListed().find(cstring("Typing"))
+    made_before = madeListed("task=\"Typing\"")
+  for k in 0..<2 * KEYS_PROFILE: editor.inputted("insertText", " ")
   editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
-  ended "Panel splits time of frames by work, and lists each work by its longest task, while " &
-      "open alone"
+  expectThat isPlain(), "shut panel leaves copies and elements to their own functions"
+  for k in 0..<2 * KEYS_PROFILE: editor.inputted("insertText", " ")
+  await settled()
+  for k in 0..<FRAMES_CURVE: await nextFrame()
+  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  for k in 0..<FRAMES_CURVE: await nextFrame()
+  curveDrawn()
+  let
+    calls_shut = shownAll("#frames-tasks tbody td:nth-child(2)").mapIt(parseInt($it))
+    at_shut = worksListed().find(cstring("Typing"))
+    made_shut = madeListed("task=\"Typing\"")
+  expectThat at_shut >= 0 and calls_shut[at_shut] == calls_before[at_before], "panel counts " &
+      "neither work while it is shut nor work of frame that shut cut; got `" &
+      $calls_shut[at_shut] & "` calls of typing after `" & $calls_before[at_before] & "`"
+  expectThat made_shut == made_before, "panel counts nothing made while it is shut; got `" &
+      $made_shut & "` after `" & $made_before & "`"
+  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  ended "Panel splits time of frames by work, lists each work by its longest task, and counts " &
+      "what each work makes in one frame, while open alone"
 
   # lo linji cu se pixra ba lo nu le gunka cu spuda
   #   .i lo pu nu ciska cu klama le papri lo stuzi poi na pu se pixra

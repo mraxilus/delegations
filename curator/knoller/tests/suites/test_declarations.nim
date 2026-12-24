@@ -644,6 +644,13 @@ suite "Declarations":
     check found.fixed == found.replace("  ## ", "  #  ")
     check found.fixed.isSettled
     check found.fixed.spellingsCode == found.spellingsCode
+    # Case as found (K22 of #1549): `#` left `test` with no body, which Nim refuses.
+    for sole in [
+      "test \"later\":\n  ## Wait for text.\n",
+      "test \"later\":\n  ## Wait for text.\n  ## Second line.\n\n  # Note.\n\necho 1\n",
+      "suite \"s\":\n  test \"later\":\n    ## Wait for text.\n  test \"t\":\n    check true\n",
+    ]:
+      check sole.isSettled
     for (breach, settled) in [
       (
         "test \"t\":\n  ## Doc of test.\n  let x = block:\n    1\n  check x == 1\n",
