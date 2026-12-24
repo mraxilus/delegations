@@ -259,6 +259,8 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
     state*: string
       ## Hold input `state`, lowercase, which list of issues filters on; empty where none.
     is_failed*: bool  ## Tell whether result of call came back as error, so call did nothing.
+    is_replaced*: bool
+      ## Tell whether app gave text right before call as summary, so reader never saw that text.
     path*: string  ## Hold input `file_path`, in normal form; empty for tool that names none.
     offset*: int  ## Hold input `offset` of Read, line it starts at; 0 where none.
     limit*: int  ## Hold input `limit` of Read, count of lines it reads; 0 where none.
@@ -298,9 +300,13 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
     texts*: seq[tuple[text: string, calls: int]]
       ## List text of each assistant message of turn, with count of calls of turn before it.
       ##   Empty for other role, whose checks read none.
-    text_before*: string
-      ## Hold last text of assistant before turn, since picture can open turn after its text.
+    texts_before*: seq[string]
+      ## List texts of turns before that this turn goes on with, as text whose picture opens turn.
+      ##   Working line that closes one is left out.
       ##   Empty for other role, whose checks read none.
+    is_unfinished*: bool
+      ## Tell whether turn started timer, so next turn goes on with its message; false for other
+      ##   role.
     givens*: seq[tuple[given: Given, is_turn: bool]]
       ## List each table of acts of whole transcript, in order, and whether this turn gave it.
       ##   Empty for other role, which numbers no act.
@@ -534,6 +540,9 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ##   Delegate stands second, as in table under `HEADER_WAITING` (row 45 of #1525).
   DIGITS_ACT = 4  ## Bound digits of number of act, so each one reads as `int`.
   PUT_OFF = "Put off"  ## Spell cell `#` of item Architect put off, which comes last.
+  COMMAND_TIMER = "sleep "
+    ## Open command that wakes coordinator from background, so next turn goes on with its message
+    ##   (row 55).
   HELP_REPLACED = "where you wrote it, Architect most likely never saw it, since app gives text " &
     "before call as summary of one line; give block and picture again, in two turns"
     ## Give remedy of part that message of coordinator lacks (row 55 of #1525).
@@ -3493,9 +3502,7 @@ func isPlacePicture(text: string): bool =
   ## Decide whether picture can stand right below text, as part of what text ends with.
   ##   Text ends with live update, or with block or card that stands under number of its act.
   ##   Block ends with its table, and card with its last part, so no picture splits either.
-  ##   Working line below that end counts for none, since it closes turn whose picture opens next.
-  var units = text.unitsBefore
-  if units.len > 0 and units[^1].startsWith(LABEL_WORKING): units.setLen(units.high)
+  let units = text.unitsBefore
   if units.len == 0: return
   if units[^1].isUpdateLive: return true
 
@@ -3527,9 +3534,11 @@ func joinTexts(texts: openArray[string]): string =
 
 func messageWhole(turn: Turn): string =
   ## Read message of turn: each text joined for coordinator, and last text for other role.
+  ##   Texts of turns before that turn goes on with stand first.
   ##   `parseTurn` keeps texts of coordinator alone.
   ##   Cost: message that turn gives twice reads twice, so finding of its first form stays.
-  if turn.texts.len == 0: turn.text else: turn.texts.mapIt(it.text).joinTexts
+  let texts = turn.texts_before & turn.texts.mapIt(it.text)
+  if texts.len == 0: turn.text else: texts.joinTexts
 
 
 func checkPicturesTurn*(turn: Turn): seq[Finding] =
@@ -3537,9 +3546,8 @@ func checkPicturesTurn*(turn: Turn): seq[Finding] =
   ##   So reader knows what picture shows, and which act it belongs to, before it comes (row 46 of
   ##       #1525; COORDINATOR.md, Give what waits and Live updates).
   ##   End of last text before picture decides, so second picture of one act follows first one.
-  ##     Picture that opens turn reads last text of turn before (row 55).
-  ##   App replaces text before call by summary, and transcript then holds no such text.
-  ##     So picture whose text got lost reports too, and remedy names both causes.
+  ##     Picture that opens turn reads texts that turn goes on with (`texts_before`, row 55).
+  ##   Picture right after text that app gave as summary reports too, whatever stands above it.
   ##   File of other ending is no picture (`ENDINGS_PICTURE`), as file of code sent on request.
   ##   Costs, each logged and refusing nothing:
   ##     Picture of relayed explanation reports too, since no mark sets explanation apart.
@@ -3547,9 +3555,11 @@ func checkPicturesTurn*(turn: Turn): seq[Finding] =
   for k, call in turn.calls:
     if call.name notin TOOLS_FILE or call.is_failed: continue
     if not call.files.anyIt(it.splitFile.ext.toLowerAscii in ENDINGS_PICTURE): continue
-    var texts = turn.texts.filterIt(it.calls <= k and it.text.strip.len > 0).mapIt(it.text)
-    if texts.len == 0: texts.add turn.text_before
-    if not texts[^1].isSignoff and texts.joinTexts.isPlacePicture: continue
+    let texts = turn.texts_before &
+      turn.texts.filterIt(it.calls <= k and it.text.strip.len > 0).mapIt(it.text)
+    if not call.is_replaced and texts.len > 0 and not texts[^1].isSignoff and
+        texts.joinTexts.isPlacePicture:
+      continue
     result.add finding(
       "",
       0,
@@ -5450,6 +5460,23 @@ proc contextActs*(transcript, day: string): string =
   open.lineActs(day)
 
 
+func isPrompt(e: JsonNode): bool =
+  ## Decide whether entry opens turn: `user` entry that holds text and no result of tool.
+  if e{"type"}.getStr != "user": return
+  let content = e{"message", "content"}
+  if content == nil: return
+  if content.kind == JString: return true
+  let kinds = content.getElems.mapIt(it{"type"}.getStr)
+  "text" in kinds and "tool_result" notin kinds
+
+
+func withoutWorking(text: string): string =
+  ## Cut working line that closes text, which closes turn and not message; empty where none is left.
+  let lines = text.strip.splitLines
+  if not lines[^1].startsWith(LABEL_WORKING): text
+  else: lines[0 ..< lines.high].join("\n").strip
+
+
 proc parseTurn*(transcript: string; is_coordinator = false): Turn =
   ## Read tool calls since last message person wrote, and text of last assistant message.
   ##   Read result of each call and each text of turn only for coordinator, which relays them.
@@ -5486,13 +5513,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
       if kind.getStr == KIND_HUMAN:
         window = i
         messages.add i
-    let content = e{"message", "content"}
-    if content == nil: continue
-    if content.kind == JString: start = i
-    elif content.kind == JArray and
-        content.getElems.anyIt(it{"type"}.getStr == "text") and
-        not content.getElems.anyIt(it{"type"}.getStr == "tool_result"):
-      start = i
+    if e.isPrompt: start = i
   if not has_origin: window = start
 
   # Read each skill harness loaded since last message of Architect.
@@ -5551,8 +5572,20 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
   var
     at_message = -1
     texts: seq[tuple[at: int, text: string]]  # Texts naming heading, in order.
+    carried: seq[string]  # Texts of message that next turn may go on with.
+    is_timed = false  # Whether timer runs that wakes coordinator to go on.
+    is_summary = false  # Whether app gave last text as summary.
   for i in (if has_origin: 0 else: min(start, window)) .. entries.high:
     let e = entries[i]
+    # Carry message of coordinator over wake of its own timer (row 55 of #1525).
+    #   Entry with no origin splits no message, as picture that Read shows or feedback of hook.
+    #   Message of Architect does, since picture would stand below it.
+    if is_coordinator and e.isPrompt:
+      let kind = e{"origin", "kind"}.getStr
+      if kind == KIND_HUMAN or (kind.len > 0 and not is_timed): carried = @[]
+      if kind.len > 0: is_timed = false
+      if i == start: result.texts_before = carried
+    if e{"type"}.getStr == "user": is_summary = false
     if e{"type"}.getStr != "assistant": continue
     let content = e{"message", "content"}
     if content == nil or content.kind != JArray: continue
@@ -5561,6 +5594,9 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     for item in content.getElems:
       case item{"type"}.getStr
       of "tool_use":
+        if item{"input", "command"}.getStr.startsWith(COMMAND_TIMER) and
+            item{"input", "run_in_background"}.getBool:
+          is_timed = is_coordinator
         if i < min(start, opened): continue
         let
           path = item{"input", "file_path"}.getStr
@@ -5571,6 +5607,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
             labels: item{"input", "labels"}.getElems.mapIt(it.getStr),
             state: item{"input", "state"}.getStr.toLowerAscii,
             is_failed: item{"id"}.getStr in failed,
+            is_replaced: is_summary,
             path: if path.len > 0: path.normalizedPath else: "",
             offset: item{"input", "offset"}.getInt,
             limit: item{"input", "limit"}.getInt,
@@ -5581,18 +5618,24 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
           )
         if i >= start: result.calls.add call
         if i >= opened and call.name == TOOL_READ: result.reads.add call
-      of "text": text.add item{"text"}.getStr
+      of "text":
+        text.add item{"text"}.getStr
+        is_summary = false
+      of "thinking": is_summary = item{"thinking"}.getStr.strip.len > 0
       else: discard
     if text.len == 0: continue
     let joined = text.join("\n")
     if i >= start:
       (result.text, at_message) = (joined, i)
       if is_coordinator: result.texts.add (text: joined, calls: calls_before)
-    elif is_coordinator: result.text_before = joined
+    elif is_coordinator:
+      let whole = joined.withoutWorking
+      if whole.len > 0: carried.add whole
     if is_coordinator:
       for given in joined.givensIn(e.dayEntry):
         result.givens.add (given: given, is_turn: i >= start)
     if HEADING_SIGNOFF in joined: texts.add (at: i, text: joined)
+  result.is_unfinished = is_timed
 
   # Sort each earlier sign-off into last window, or into window it sits in before that one.
   var opened_last = -1  # Messages of Architect at or before sign-off sorted last.
@@ -5663,12 +5706,13 @@ func findingsStop(
   ##     So do each message of what waits, each option and each name of delegate (rows 26, 34 and 40
   ##         of #1525).
   ##     Its texts of turn read as one message, since picture splits it (`messageWhole`, row 46).
+  ##       Message that next turn goes on with is read there, whole (`is_unfinished`, row 55).
   ##     Numbers of its acts read tables of whole transcript (`checkActsNumbered`).
   ##   Picture sent that no read viewed takes log for each role (`#1525D15 a`).
   let
     is_writing = turn.calls.isTurnWriting
     is_coordinator = branch == COORDINATOR
-    message = turn.messageWhole
+    message = if turn.is_unfinished: "" else: turn.messageWhole
   result.unclosed = checkEndTurnUnclosed(turn.text, is_writing)
   result.logged = checkNumbersBare(message) & checkReferencesBare(message) &
     checkLinksReference(message) & checkQuestionBare(message)
