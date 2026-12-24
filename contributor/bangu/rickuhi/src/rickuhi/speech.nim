@@ -195,13 +195,13 @@ func toMarks(heard: string): seq[Mark] =
       opening = none(int)  # Byte of sign that no sound follows yet.
       is_guess = false
     while at < stop:
-      let sound = letters.soundAt(at)
       if letters.continuesWith(SIGN_GUESS, at):
         opening = some(at)
         is_guess = true
         at += SIGN_GUESS.len
         continue
       let
+        sound = letters.soundAt(at)
         length = if sound.isSome: SOUNDS[sound.get].len else: 1
         span = opening.get(at) ..< at + length
       if sound.isSome:
@@ -221,7 +221,7 @@ func toMarks(heard: string): seq[Mark] =
       has_nucleus =
         marks.anyIt(it.kind in {KindMark.Clear, KindMark.Guessed} and it.sound.isNucleus)
       count_unclear = marks.countIt(it.kind == KindMark.Unclear)
-    for mark in result.toOpenArray(first, result.high).mitems:
+    for mark in marks.mitems:
       if mark.kind != KindMark.Unclear: continue
       if has_nucleus: mark.kind = KindMark.UnclearConsonant
       elif count_unclear == 1: mark.kind = KindMark.UnclearNucleus
