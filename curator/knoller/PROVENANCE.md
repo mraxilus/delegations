@@ -1747,6 +1747,8 @@ banner fixer sets each run beside a banner to the count that `checkBanners` read
 `strictFuncs` moves to the place where a missing one goes. The blank lines above it go with it
 where blank lines stand below it too.
 
+- A banner spelled inside a string or a block comment that spans lines is text of it, and so is a
+  blank line there (`runsBlank`). A blank line put there would change what the program prints.
 - An absent `strictFuncs` goes above the doc of the first line of code. That doc is a run of `#`
   lines directly above the line, under a blank line or the start of the file. A `##` run there
   stays the doc of the module. Verified by `suites/test_idioms.nim`.
@@ -1816,12 +1818,17 @@ moves.
 - Cost: a helper inside a `when`, an `if` or a loop of the body is not read. X.11 asks each
   helper first in the body.
 
-**A parameter drops a type that its literal default gives exactly (X.12).** An integer literal
-gives `int`, a float literal `float`, `true` and `false` give `bool`, and a string or a character
-literal gives `string` or `char`. `default(T)` gives `T`, and `none(T)` gives `Option[T]`.
+**A parameter drops a type that its literal default gives exactly (X.12).** A whole number gives
+`int` inside the range of `int32`, and `int64` past it. A float literal gives `float`, `true` and
+`false` give `bool`, and a string or a character literal gives `string` or `char`. `default(T)`
+gives `T`, and `none(T)` gives `Option[T]`.
 
 - `float = 0`, `cfloat = 0.0`, `HalfTurns = 0` and a named constant stay, because there the
-  literal gives another type, or none.
+  literal gives another type, or none. `int = 5_000_000_000` stays for the same reason, since Nim
+  reads that literal as `int64`.
+- Digits of base 16, 8 or 2 spell the bits of an `int64` (`typeWhole`). So `0xFFFF_FFFF` gives
+  `int64`, and sixteen digits `F` spell -1 and give `int`. Verified by `typeof` on Nim 2.4.4, native
+  and on the JS backend.
 - A template and a macro stay, because a parameter of theirs without a type reads otherwise.
 - Cost: a literal with a suffix, such as `0'u8`, and a raw string keep their type, though it is
   exact.
@@ -2788,7 +2795,8 @@ such as `got none.`, echoes no value and is no finding.
   backtick goes at the end of the literal before the value, and `& "`."` goes after it. So the
   message ends on its value, in the form that IV.4 gives as its example.
 - A value whose operator binds as loosely as `&`, or more loosely, keeps its finding, since the
-  appended literal would join that operator. So `"got " & a == b` stays.
+  appended literal would join that operator. So `"got " & a == b` stays. A command call stays too,
+  as `"got " & up x`, since the literal would join its argument.
 - The rule reads every value of the tail, so a context after the value takes backticks too, as
   `for {manner}` does.
 - An operand glued to a backtick that closes a span is text of the message, never a value. A
@@ -3978,6 +3986,16 @@ idiom that the static pass of `curator/audit` reads.
   testament header, without `-r`, `batchable` or `joinable`.
 - No fixer reaches `{.used.}`, `{.push.}`, the seed, the header of a stub or debug output. Each
   needs knowledge that the text does not hold.
+
+**`return result` stays where the routine binds its own `result` above it (`returnsResult`).** That
+binding hides the `result` of the routine, so a bare `return` would hand back another value. The
+check reports none there.
+
+- A routine opens on the nearest line above, at a smaller indent, that opens with its keyword.
+- Cost: a binding in a block beside the line counts too, so a `return result` that could go stays.
+- Cost: a binding that a template injects is unread, since the text shows no name of it. There the
+  fixer still changes the value that the routine returns.
+- Verified by `suites/test_idioms.nim`.
 
 **A module takes every idiom, and a script or a package takes those of any Nim code.** Bindings,
 pragmas, `return result` and the rules of a test read any Nim code, so `.nims` and `.nimble` take
