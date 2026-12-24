@@ -1528,15 +1528,20 @@ suite "Command line":
       files = [
         ("p/a.nim", pragma & "const IS_RIGID* = true  ## Set.\n\n" &
           "template vector*(t: typedesc[Grade]): Grade = Grade(1)\n  ## Alias vector.\n"),
-        ("p/b.nim", pragma & "proc run*(): Grade =\n  ## Run.\n  if IS_RIGID: discard\n" &
+        ("p/b.nim", pragma & "import std/strformat\n\nproc run*(rank: int): Grade =\n" &
+          "  ## Run.\n  if IS_RIGID: discard\n  let text = &\"Rank `{rank}` \" & $rank\n" &
           "  Grade(1)\n"),
         ("p/c.nim", pragma & "proc formatValue*(r: var string; g: Grade; s: string) = discard\n" &
           "  ## Write.\n"),
       ]
       nimbles = files.mapIt((it[0], "p/p.nimble")).toTable
       wanted = files.outcome([], is_check = false, nimbles = nimbles)
-    check wanted.lines.anyIt("p/b.nim:5: when-static fixed" in it)  # constant of `a.nim`
+    check wanted.lines.anyIt("when-static fixed" in it)  # constant of `a.nim`
     check wanted.lines.anyIt("landmark-alias fixed" in it)  # alias of `a.nim`
+    check not wanted.lines.anyIt("interpolation-braces fixed" in it)  # `formatValue` of `c.nim`
+    check files[0..1].outcome([], is_check = false, nimbles = nimbles).lines.anyIt(
+      "interpolation-braces fixed" in it
+    )  # which joins string once `c.nim` is absent
     var
       ordered = files
       count = 1
