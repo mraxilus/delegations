@@ -2199,12 +2199,13 @@ lags, and a project leaves the series only when the Architect asks.
   It exits 1 on a copy whose driver pins 2.4.0, and 2 through a proxy that answers nothing,
   2026-11-26. With `--newer`, it exits 1 on a driver at 2.2.14, and 2 on a commit pin.
 
-**The `nim` workflow runs both verdicts each Monday, as the Architect asked, and keeps an issue open
-for each while it exits 1.** The second issue is the ruling `#1311D5 a`, since a log alone hides a
-newer series from the rerun of Nim faults (CURATOR.md, duty 8). A matrix runs each verdict as its
-own job, so a failure of one never edits the issue of the other. Each issue is labelled `curator`,
-edited to the latest run, commented where the output changed, and closed by exit 0. Each other exit
-turns the job red, as does exit 1 with no identifier of a finding, which a crash of koch gives.
+**The `nim` workflow runs both verdicts each Wednesday, as the Architect asked, and keeps an issue
+open for each while it exits 1.** The second issue is the ruling `#1311D5 a`, since a log alone
+hides a newer series from the rerun of Nim faults (CURATOR.md, duty 8). A matrix runs each verdict
+as its own job, so a failure of one never edits the issue of the other. Each issue is labelled
+`curator`, edited to the latest run, commented where the output changed, and closed by exit 0. Each
+other exit turns the job red, as does exit 1 with no identifier of a finding, which a crash of koch
+gives.
 
 - Rejected: one issue for both, which a newer series would edit, and a moved pin would close.
 - Cost: a pin may lag a release for a week, and a moved pin adds a comment while its issue is open.
@@ -2635,7 +2636,7 @@ to compile a project that nothing touched is runner time for no information.
 - The window is named twice, as the cron and as `DAYS_RECENT`, and `checkWindow` holds the two
   together (Watching main).
 - A repository younger than the window has every commit inside it. So the skip is verified by
-  suite rather than by a live Monday. `test_plan.nim` drives `recentFor` on a throwaway repository,
+  suite rather than by a live run. `test_plan.nim` drives `recentFor` on a throwaway repository,
   and drives the decision of `jobs` over code, record-only and empty changes. `test_tree.nim` drives
   `revBefore` at both ends.
 
@@ -2854,7 +2855,7 @@ a listed package. A page or SVG refuses each `<script>` from another host, or wi
   kind. A body of a script but `@SCRIPT@` is one, a script at an address may keep a blank body, and
   a type changes nothing. The doc of `packages_node.nim` names the end of a body and each cost.
 
-**`koch advisories` asks npm for each lock, and the `npm` workflow runs it each Monday.** The
+**`koch advisories` asks npm for each lock, and the `npm` workflow runs it each Wednesday.** The
 answer moves with no commit here, so `check` never runs it. `npm audit --package-lock-only
 --include=dev --json` reads the lock alone, and each package that it names is a finding at the
 lock, so the verb exits 1. Without `--include=dev`, `NODE_ENV=production` or `omit=dev` reads a
@@ -5043,6 +5044,19 @@ a new shape is taught to `daysCron` first.
   that named the run and each failed job. At a second, it commented on that issue instead.
 - In the same check, the guard skipped each run that a green completion of `check` started.
 - Verified on the runner, 2026-09-26 to 2026-12-07: 15 `workflow_run` firings reported 13 red runs.
+
+**Each weekly workflow runs on Wednesday, as the Architect asked, and `checkWeekday` holds each to
+it.** The usage of the delegates resets each Thursday at 09:00 UTC. So a run of Wednesday morning
+gives results that are hours old to a delegate that starts after the reset. GitHub starts these runs
+late, by 6.5 to 19.2 hours over 22 runs, 2026-09-21 to 2026-12-21. After the longest delay, a run
+still ends before 01:30 UTC on Thursday.
+
+- Verified by `suites/test_workflows.nim` and `suites/test_audit.nim`. They fail on each of 9 faults
+  put into the check on purpose, 2026-12-24.
+- Rejected: a test that asks the three workflows for one common day. It passes where all three move
+  to a wrong day, and it gives no reason for the day.
+- Cost: a day that is not `3` fails, `WED` among them, and a list or a range of days goes unread.
+- Cost: a delay of more than 27 hours ends after the reset.
 
 ## Continuous integration
 
