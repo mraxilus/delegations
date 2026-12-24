@@ -9,8 +9,8 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, math, options, os, osproc, sequtils, sets, streams, strformat, strutils,
-  tables, tempfiles, unicode]
+import std/[json, options, os, osproc, sequtils, sets, streams, strformat, strutils, tables,
+  tempfiles, unicode]
 import std/unittest
 import ../../../audit/src/[commits, domains, hooks, transcripts]
 import ../../../audit/tests/suites/fixtures
@@ -276,23 +276,27 @@ iterator transcriptsShared(): (string, string) =
   ##   Calls start in one turn after all blocks, or each after its own block.
   let blocks = [PREDICTION_TABLE, PREDICTION_TABLE.replace("| 1 | 85% |", "| 1 | 55% |")
     .replace("| 100k | 160k | 300k |", "| 200k | 250k | 300k |")]
+  var layouts = @[newSeq[(string, string)]()]  # Kind of each call, and its block.
   for count in 1..CALLS_LAW:
-    for layout in 0 ..< (KINDS_LAW.len * blocks.len)^count:
-      # Read kind and block of each call from digits of layout.
-      let
-        digits = toSeq(0..<count).mapIt(layout div (KINDS_LAW.len * blocks.len)^it)
-        kinds = digits.mapIt(KINDS_LAW[it mod KINDS_LAW.len])
-        written = toSeq(0..<count).mapIt(blocks[(digits[it] div KINDS_LAW.len) mod blocks.len]
-          .replace("**Subagent:** reviewer", "**Subagent:** " & kinds[it]))
+    # Give each layout one more call, of each kind and with each block.
+    var grown: typeof(layouts)
+    for calls in layouts:
+      for kind in KINDS_LAW:
+        for written in blocks:
+          grown.add calls & (kind, written.replace("**Subagent:** reviewer",
+            "**Subagent:** " & kind))
+    layouts = grown
 
-      # Write calls one after other, then all at once, since hook read those two apart.
+    # Write calls one after other, then all at once, since hook read those two apart.
+    for calls in layouts:
       let
         opening = lineUser("Review the diff.", "human")
         in_turn = toSeq(0..<count)
-          .mapIt(linesPredicted(written[it], kinds[it], id = "toolu_" & $it)).join
-        at_once = lineSaid(written.join("\n")) & lineUser("timer", "task-notification") &
-          toSeq(0..<count).mapIt(linesAgent(kinds[it], id = "toolu_" & $it)).join &
-          lineSaid("Started.") & kinds.mapIt(lineHandback(it)).join
+          .mapIt(linesPredicted(calls[it][1], calls[it][0], id = "toolu_" & $it)).join
+        at_once = lineSaid(calls.mapIt(it[1]).join("\n")) &
+          lineUser("timer", "task-notification") &
+          toSeq(0..<count).mapIt(linesAgent(calls[it][0], id = "toolu_" & $it)).join &
+          lineSaid("Started.") & calls.mapIt(lineHandback(it[0])).join
       for text in [in_turn, at_once]:
         for kind in KINDS_LAW: yield (opening & text, kind)
 
