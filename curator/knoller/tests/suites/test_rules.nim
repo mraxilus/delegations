@@ -12,11 +12,11 @@ import std/[options, os, sequtils, strutils, unittest]
 import ../../src/knoller/[blanks, chain, declarations, fences, reports, rules, tokens]
 
 
-const
+const  #  Locate modules, and bound what walk over them reads.
   DIRECTORY_SOURCE = currentSourcePath().parentDir.parentDir.parentDir / "src"
+    ## Locate package sources whose every string literal names no article.
   LITERALS_MIN = 3_000
     ## Bound string literals of modules from below; they hold 4,057 on 2026-12-24.
-  ## Locate package sources whose every string literal names no article.
 
 
 func isCiting(text: string): bool =
