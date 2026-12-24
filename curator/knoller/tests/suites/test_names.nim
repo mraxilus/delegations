@@ -60,8 +60,6 @@ proc Construct_table(Count: int) =
   let Local_value = 1
 """
     ## Name every kind in case of another kind.
-    ##   Copy of same fixture in `curator/audit/tests/suites/test_names.nim`, whose renames read
-    ##       it; fix to one is finished only when other is checked.
   LETTERS = """
 type T = int
 const G = 9
