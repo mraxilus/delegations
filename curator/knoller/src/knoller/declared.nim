@@ -72,9 +72,10 @@ const  #  List words that open or qualify declaration.
     ## List words standing before concept placeholder.
   TYPES_GENERIC = ["typedesc", "type"]
     ## List types that stand for any type alone on parameter, spelled as Nim compares names (V.12).
+  ROOT_JAVASCRIPT* = "JsRoot"  ## Name type that each object of JavaScript inherits.
   MARKS_FOREIGN* = [
     "dynlib", "exportc", "exportcpp", "extern", "header", "importc", "importcpp", "importjs",
-    "importobjc", "JsRoot",
+    "importobjc", ROOT_JAVASCRIPT,
   ]
     ## List words marking name foreign code reads by its spelling: pragma, or root of JavaScript
     ##     object.
