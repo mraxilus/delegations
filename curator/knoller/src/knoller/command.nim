@@ -134,6 +134,8 @@ Options:
     ## Hold text printed on usage error.
   FORM_TERMINAL = "terminal"  ## Spell value of `--form` that prints each finding in terminal form.
   FORM_LINE = "line"  ## Spell value of `--form` that prints each finding on one line.
+  MARK_BYTES = "\xEF\xBB\xBF"
+    ## Spell byte order mark, which Nim skips as first bytes of file alone.
   ASKS_MAX = 8
     ## Bound rounds of asking parser; each answers sources chain asked.
     ##   Tree settles in three (`PROVENANCE.md`, Content fixes).
@@ -994,12 +996,16 @@ func isConverted*(record, autocrlf: string): bool =
 
 func judged*(text: string, is_converted: bool): string =
   ## Read text as commit stores it: each CRLF turned LF where checkout converted file.
-  if is_converted: text.replace("\r\n", "\n") else: text
+  ##   Byte order mark is dropped, so line written first in file never stands before it.
+  let body = text[(if text.startsWith(MARK_BYTES): MARK_BYTES.len else: 0) .. ^1]
+  if is_converted: body.replace("\r\n", "\n") else: body
 
 
-func restored*(text: string, is_converted: bool): string =
+func restored*(text, given: string; is_converted: bool): string =
   ## Read text to write as checkout writes it: each LF turned CRLF where checkout converted file.
-  if is_converted: text.replace("\n", "\r\n") else: text
+  ##   Byte order mark opens it where file opened with one as `given`.
+  (if given.startsWith(MARK_BYTES): MARK_BYTES else: "") &
+      (if is_converted: text.replace("\n", "\r\n") else: text)
 
 
 proc runGit*(
@@ -1620,7 +1626,8 @@ proc main*(): int =
     is_colored = form == Form.Terminal and isColored(is_terminal, getEnv("NO_COLOR"))
     directory = getCurrentDir()
     converted = paths.converted
-    files = paths.mapIt((it, readFile(it).judged(it in converted)))
+    given = paths.mapIt((it, readFile(it))).toTable
+    files = paths.mapIt((it, given[it].judged(it in converted)))
     answers =
       if Rule.Conversion in rules:
         files.resolveConversions(nim, directory, toolchains, listings)
@@ -1651,6 +1658,6 @@ proc main*(): int =
       is_colored,
       rules,
     )
-  for (path, text) in outcome.written: writeFile(path, text.restored(path in converted))
+  for (path, text) in outcome.written: writeFile(path, text.restored(given[path], path in converted))
   for line in outcome.lines: echo line
   outcome.code
