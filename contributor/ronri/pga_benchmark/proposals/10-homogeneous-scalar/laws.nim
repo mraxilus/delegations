@@ -921,7 +921,7 @@ proc holdDivisionTyped[B: static Bases](m: Multivector, n: MultivectorScalars): 
   true
 
 
-proc holdDivisionTypes(): array[bool, int] =
+proc holdDivisionTypes(): tuple[with_value, with_none: int] =
   ## Hold division of vector, even, odd, dual, irregular, empty and whole type, and count verdicts.
   ##   One pair in eight is zero, and has no inverse; two more in eight lack one part each.
   const
@@ -939,13 +939,17 @@ proc holdDivisionTypes(): array[bool, int] =
       s = (if i mod 8 in [0, 1]: 0.0 else: rand(-2.0..2.0)),
       t = (if i mod 8 in [0, 2]: 0.0 else: rand(-2.0..2.0)),
     )
-    inc result[holdDivisionTyped[VECTORS](m, n)]
-    inc result[holdDivisionTyped[bases_even](m, n)]
-    inc result[holdDivisionTyped[bases_whole - bases_even](m, n)]
-    inc result[holdDivisionTyped[{Basis.scalar, Basis.scalarAnti}](m, n)]
-    inc result[holdDivisionTyped[VECTORS + {Basis.scalar}](m, n)]
-    inc result[holdDivisionTyped[bases_none](m, n)]
-    inc result[holdDivisionTyped[bases_whole](m, n)]
+    for has_value in [
+      holdDivisionTyped[VECTORS](m, n),
+      holdDivisionTyped[bases_even](m, n),
+      holdDivisionTyped[bases_whole - bases_even](m, n),
+      holdDivisionTyped[{Basis.scalar, Basis.scalarAnti}](m, n),
+      holdDivisionTyped[VECTORS + {Basis.scalar}](m, n),
+      holdDivisionTyped[bases_none](m, n),
+      holdDivisionTyped[bases_whole](m, n),
+    ]:
+      if has_value: inc result.with_value
+      else: inc result.with_none
 
 
 proc holdTangentHyperbolicRange(): int =
@@ -1149,9 +1153,8 @@ proc main(): int =
     doAssert passed_poles >= SAMPLES_FLOOR,
       &"Ratio must have value on floor of samples near poles; got `{passed_poles}`."
   let divided = holdDivisionTypes()
-  for has_value in [false, true]:
-    doAssert divided[has_value] >= SAMPLES_FLOOR,
-      &"Division of types must pass floor on each side; got `{divided}`."
+  doAssert min(divided.with_value, divided.with_none) >= SAMPLES_FLOOR,
+    &"Division of types must pass floor on each side; got `{divided}`."
   let
     kind = if IS_CONFORMAL: "conformal" else: "rigid"
     square = SQUARES_WEDGE_DOT.base
@@ -1163,7 +1166,7 @@ proc main(): int =
   echo &"  hyperbolic tangent against ratio: {passed[9]} under ⟑, {passed[10]} under ⟇, " &
       &"{passed_poles} near complex poles; against reference past ratio: {passed_range}, " &
       &"with parts decades apart: {passed_parts}"
-  echo &"  division of seven types: {divided[true]} with value, {divided[false]} with none"
+  echo &"  division of seven types: {divided.with_value} with value, {divided.with_none} with none"
   when IS_CONFORMAL:
     let kind_negative = if SQUARES_WEDGE_DOT.anti == -1: "imaginary" else: "none"
     echo &"  radius of {SAMPLES} multivectors: 𝐦∘𝐦 ≥ 0 {radius.real}, negative " &
