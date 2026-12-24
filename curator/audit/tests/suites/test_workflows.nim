@@ -392,14 +392,40 @@ jobs:
   test "weekly schedule and DAYS_RECENT name one window":
     # Window is named twice, as cron and as constant, so change of one alone is finding.
     const weekly =
-      "on:\n  schedule:\n    - cron: '0 6 * * 1'\njobs:\n  a:\n    run: koch --recent\n"
+      "on:\n  schedule:\n    - cron: '0 6 * * 3'\njobs:\n  a:\n    run: koch --recent\n"
     check weekly.daysCron == 7
     check checkWindow("check.yml", weekly, 7).len == 0
     check "got `7` days against `1`" in checkWindow("check.yml", weekly, 1)[0].brief
     check checkWindow("check.yml", weekly, 1).anyIt(it.rule == "koch.recent-window")
-    check weekly.replace("* * 1", "* * *").daysCron == 1
-    check weekly.replace("* * 1", "* * 1-5").daysCron == 0  # shape untaught reads as 0
+    check weekly.replace("* * 3", "* * *").daysCron == 1
+    check weekly.replace("* * 3", "* * 1-5").daysCron == 0  # shape untaught reads as 0
+    check weekly.replace("* * 3", "1 * *").daysCron == 0  # monthly run is no daily one
+    check weekly.replace("* * 3", "* * * 4").daysCron == 0  # six fields are no schedule
     check checkWindow("ledger.yml", weekly.replace("--recent", ""), 1).len == 0  # no window
+
+
+  test "each weekly schedule names Wednesday, as digit alone":
+    # Usage of delegates resets on Thursday, so each weekly run ends before it (#1697).
+    # Domain is small, so each value of field is enumerated, seventh day as second Sunday.
+    func workflow(crons: openArray[string]): string =
+      ## Build workflow with each schedule of `crons`, in order.
+      result = "on:\n  schedule:\n"
+      for cron in crons: result.add "    - cron: '" & cron & "'\n"
+    for day in 0..7:
+      let found = checkWeekday("nim.yml", workflow(["17 5 * * " & $day]))
+      check found.len == ord(day != 3)
+      for f in found: check (f.rule, f.line) == ("koch.weekly-day", 3)
+    check "got `WED`" in checkWeekday("nim.yml", workflow(["17 5 * * WED"]))[0].brief
+    # Schedule after first one is read too, and at its own line.
+    check checkWeekday("a.yml", workflow(["0 6 * * 3", "0 6 * * 1"])).mapIt(it.line) == @[4]
+    check checkWeekday("a.yml", "    - cron: \"0 6 * * 3\"\n").len == 0  # either quote
+    # Each other form names no one weekday of each week, so it goes unread.
+    for days in ["* * *", "* * 1-5", "* * 1,4", "1 * 1", "* 1 1", "* * 1 4"]:
+      check checkWeekday("a.yml", workflow(["0 6 " & days])).len == 0
+    check checkWeekday("a.yml", "# Old day was `cron: '0 6 * * 1'`.\n").len == 0
+    # Comment after schedule leaves its fields as they are.
+    check checkWeekday("a.yml", "    - cron: '0 6 * * 1'  # Monday.\n").len == 1
+    check "    - cron: '0 6 * * 1'  # Monday.\n".daysCron == 7
 
 
 
