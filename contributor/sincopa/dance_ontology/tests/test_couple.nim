@@ -1253,15 +1253,16 @@ suite "Internal: Dance":
           var
             before = dance.placed(i).bare
             after = before
-          after.place(
-            guide_to.turned, guide_to.stoops, dance.poses[i].carried(guide, guide_to))
+          after.place(guide_to.turned, guide_to.stoops, dance.poses[i].carried(guide, guide_to))
           let (_, share_a, share_z, _) = before.between(meeting.pair)
           proc apart(figure: Figure): float =
             ## Read how far first part stands off second, to side asked, at places nearest before.
+
             template at(k: int, share: float): Vector =
               ## Read place along part.
               figure.spots[figure.capsules[k].a].at * (1.0 - share) +
-                figure.spots[figure.capsules[k].z].at * share
+                  figure.spots[figure.capsules[k].z].at * share
+
             dot(at(meeting.pair.a, share_a) - at(meeting.pair.z, share_z), meeting.side)
           checkpoint &"gap at moment `{i}` goes from `{before.apart}` to `{after.apart}`"
           check after.apart >= before.apart - 1e-12  # Side straight up is moved by no body.
