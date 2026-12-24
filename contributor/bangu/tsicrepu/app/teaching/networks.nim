@@ -25,6 +25,7 @@ const  #  Fix names of file, and which of its arrays learn.
   NAME_INPUT = "x"  ## Name spectra, by speech, step and band.
   NAME_LENGTHS = "x_lens"  ## Name count of steps in each speech.
   NAME_OUTPUT = "log_probs"  ## Name logarithm of chances, by speech, frame and symbol.
+  KIND_HALF = 10  ## Name kind of numbers of 16 bits, by its code in ONNX.
   LENGTH_LEARNING = 65  ## Fix least numbers of nameless array that learns; shorter ones are bounds.
 
 type  #  Define network as steps that name their arrays.
@@ -74,7 +75,7 @@ func toTensor(tensor: schema.Tensor): Tensor =
   of 6: numbers(int32).mapIt(int(it)).toTensor(shape)
   of 7: numbers(int64).mapIt(int(it)).toTensor(shape)
   of 9: numbers(bool).mapIt(int(it)).toTensor(shape).to(Element.Truth)
-  of 10: numbers(uint16).mapIt(it.toFloat32).toTensor(shape)
+  of KIND_HALF: numbers(uint16).mapIt(it.toFloat32).toTensor(shape)
   else:
     raise newException(ValueError, "Array should hold numbers of known kind; got `" &
       $tensor.data_type & "` for `" & tensor.name & "`.")
@@ -86,7 +87,7 @@ func toTensor(tensor: schema.Tensor): Tensor =
 func toElement(kind: int): Element =
   ## Read kind of number by its code in ONNX.
   case kind
-  of 1, 10: Element.Real
+  of 1, KIND_HALF: Element.Real
   of 6, 7: Element.Integer
   of 9: Element.Truth
   else: raise newException(ValueError, "Kind of number should be known; got `" & $kind & "`.")
@@ -328,16 +329,11 @@ proc run*(network: var Network, spectra: Tensor): Tensor =
 
 
 proc write*(network: Network, path: string) =
-  ## Write file of network with weights as they are now, each rounded to 16 bits.
+  ## Write file of network with weights as they are now, each in width that file gave it.
   var file = network.file
   let numbers = network.weights.mapIt((it.name, it.numbers)).toTable
   for tensor in file.graph.initializer.mitems:
     if tensor.name notin numbers: continue
-    let
-      weights = numbers[tensor.name]
-      place = weights.place
-    for i in 0..<weights.len:
-      let half = place[i].toHalf
-      tensor.raw_data[2*i] = byte(half and 0xff)
-      tensor.raw_data[2*i+1] = byte(half shr 8)
+    tensor.raw_data =
+      numbers[tensor.name].toOpenArray.toBytes(is_half = tensor.data_type == KIND_HALF)
   writeFile(path, Protobuf.encode(file))

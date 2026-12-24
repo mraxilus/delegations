@@ -1,11 +1,11 @@
-## Hold numbers of 16 bits to IEEE 754, over every one of them.
+## Hold numbers of 16 bits to IEEE 754, over every one of them, and bytes that file keeps.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, unittest]
+import std/[math, sequtils, unittest]
 
 import ../../app/teaching/halves
 
@@ -54,3 +54,17 @@ suite "Internal: Halves":
     check toHalf(65519.996) == LAST_FINITE
     check toHalf(65520) == 0x7c00
     check toHalf(-1e30) == 0xfc00
+
+
+  test "Numbers written for file stand in it one after another, in either width":
+    let numbers = toSeq(0'u16..LAST_FINITE).mapIt(it.toFloat32)
+    var
+      halves = newSeq[uint16](numbers.len)
+      wholes = newSeq[float32](numbers.len)
+    let (narrow, wide) = (numbers.toBytes(is_half = true), numbers.toBytes(is_half = false))
+    check narrow.len == 2 * numbers.len
+    check wide.len == 4 * numbers.len
+    copyMem(addr halves[0], addr narrow[0], narrow.len)
+    copyMem(addr wholes[0], addr wide[0], wide.len)
+    check halves == toSeq(0'u16..LAST_FINITE)
+    check wholes == numbers
