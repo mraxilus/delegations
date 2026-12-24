@@ -445,14 +445,15 @@ func returnsResult(code: seq[string]): seq[int] =
         # Line closing signature stands at indent of its keyword.
         indent = c.indentWidth + (if c.strip.startsWith(")"): 1 else: 0)
       dec routine
-    if not own.anyIt(it in routine ..< i): result.add i
+    if not own.anyIt(it in routine..<i): result.add i
 
 
 func checkReturns*(path: string, code: seq[string]): seq[Report] =
   ## Report `return result`, since bare `return` exits early with `result` (STYLE.md §5).
   for i in code.returnsResult:
-    let c = code[i]
-    let (column, span) = c.placed(c.indentWidth, c.indentWidth + RETURN_RESULT.len)
+    let
+      c = code[i]
+      (column, span) = c.placed(c.indentWidth, c.indentWidth + RETURN_RESULT.len)
     result.add initReport(
       path,
       i + 1,

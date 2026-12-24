@@ -1992,13 +1992,13 @@ func typeWhole(text: string): string =
       elif digits.startsWith("0b"): 2'u64
       else: 10'u64
   var bits = 0'u64
-  for c in digits[(if radix == 10: 0 else: 2) .. ^1]:
+  for c in digits[(if radix == 10: 0 else: 2)..^1]:
     let digit = uint64(if c in {'0'..'9'}: ord(c) - ord('0') else: ord(c) - ord('a') + 10)
     if bits > (uint64.high - digit) div radix: return ""
     bits = bits * radix + digit
   if radix == 10 and bits > uint64(int64.high) + uint64(is_negative): return ""
   let value = cast[int64](if is_negative: 0'u64 - bits else: bits)
-  if value in int64(int32.low) .. int64(int32.high): "int" else: "int64"
+  if value in int64(int32.low)..int64(int32.high): "int" else: "int64"
 
 
 func typeLiteral(tokens: openArray[Token]; a, b: int; source: string): string =

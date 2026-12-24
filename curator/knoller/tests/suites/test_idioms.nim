@@ -199,7 +199,7 @@ suite "Idiom fixes":
     let apart = "func f(): int =\n  var result = 3\n  return result\n\n\n" &
         "func g(): int =\n  result = 1\n  return result\n"  # binding of other routine
     check fixed(module(apart)).source ==
-        module(apart[0 ..< apart.rfind("  return result\n")])
+        module(apart[0..<apart.rfind("  return result\n")])
 
 
   test "report after deleted line names line of source as given":
