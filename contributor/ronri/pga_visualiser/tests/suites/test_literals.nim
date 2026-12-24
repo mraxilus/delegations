@@ -137,3 +137,13 @@ suite "Literals":
         entry = wordsWindow(readProject("src/desktop/main.nim"))
       check panel == newSeq[Finding]()
       check entry == newSeq[Finding]()
+
+
+  test "no module both front-ends share writes a word itself, and nor does the bridge":
+    when defined(js): skip()  # JS backend reads no file.
+    else:
+      for name in ["help", "interaction", "scene"]:
+        for (line, text) in wordsModule(readProject("src/pga_visualiser" / name & ".nim")):
+          checkpoint(&"{name}.nim:{line}: {text}")
+          fail()
+      check wordsBridge(readProject("src/browser/bridge.nim")) == newSeq[Finding]()
