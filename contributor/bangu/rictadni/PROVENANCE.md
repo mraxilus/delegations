@@ -669,8 +669,10 @@ each report, in the same way.
 **What stands beside the thing in front follows that thing.** The button of an open card names the
 thing that it tags. A thing opened from the search brings no text and no suggestion of the last one.
 With them, `Keep all` would tag one thing by the text of another. Cost: a text pasted for the last
-thing goes, since the page keeps the text of no thing. A name typed by hand clears neither, since a
-person can paste a text before its name. Verified in Chromium by `browser/suite_page.nim`.
+thing goes, since the page keeps the text of no thing.
+
+A name typed by hand clears neither, since a person can paste a text before its name. Verified in
+Chromium by `browser/suite_page.nim`.
 
 **A keyboard and a screen reader reach each function.** An act changes its button in place, so the
 focus stays there. Where the button goes, as that of a removed tag, the next one takes the focus,
@@ -732,6 +734,51 @@ Verified in Chromium by `browser/suite_page.nim`, with the same kinds of element
 example that the build put in the page, and each name of model and effort against its constant.
 Verified by `suites/test_page.nim`, which fills the shell of the page and finds the text and answer
 of `alice` in it.
+
+**rictadni drives its own page.** `tools/page.nim` builds the page, and `tools/drive.nim` serves
+it on loopback to Chromium of the store. The verb `drive` runs `tests/browser/suite_page.nim` in
+the page, once in each mode that `MODES_SUITE` of `tools/page.nim` names.
+
+- With a stub of the runtime, the suite submits an empty text, a text that the stub refuses, and
+  one that it answers. It checks the toggles, the report and the request to `sample`, then keeps
+  gismu as tags.
+- With a served run, it checks the exit, the report and an index that the page cannot read.
+- With neither, it checks the worked example and the index that storage held. Then it tags a thing,
+  reads and acts from its card, finds things, removes a tag, copies the command and posts the form.
+
+Each act is an event that the page listens for: a click, `input`, `keydown` or `submit`.
+
+The suite fails for each of 36 breaks of the page, made one at a time by hand on 2026-12-24. Some
+examples are a handler cut, two arrows swapped and a focus not given back. Cost: no check repeats
+those breaks, so a later act of the page can lack a test.
+
+`koch check` and the job `drive` run the suite for each change that compiles the project.
+
+The suite runs inside a function of its own. Each program that Nim compiles to JavaScript declares
+the same global names, so a second program would replace those of the first. Then
+`tools/drive/collector.nim` reads each run of text with its font, and the drive writes
+`build/font-faces/written.json` for `koch drive`. The Architect ruled that each project drives
+its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
+names its siblings, the collector of `pga_benchmark` among them.
+
+Cost: the page holds 5,414,358 bytes, against 3,323,639 before #1629. Its script grows from 582,749
+to 2,660,238 bytes, and the font faces stay as they were. Measured by `nim r tools/build.nim page`
+at `5109bc4` and at `620443a`, 2026-12-24. Expected, and unmeasured part by part: the English of
+both lists, which `find` and `read` need, holds most of that growth. The limit of an Artifact is
+16 MiB.
+
+Two builds of one tree differ, because `koch drive` compiles the script with its own
+compiler. So the digest of the page names its build, not its tree.
+
+**Under JavaScript, `$` of `Tag` can miss the form of CLL 4.12.** `searchLowest` of `ricyso'o`
+indexes an `array[bool, int]`, and the JavaScript backend of Nim 2.4.4 reads such an index as the
+boolean itself. So the page can show a lujvo in a form that CLL does not prefer, until the pin of
+`ricyso'o` moves to a fix (#1635). The index holds each tag as its tanru, so the fault reaches no
+tag that the storage keeps. Verified by `suites/test_tags.nim` compiled with `nim js`, by
+hand on 2026-12-24: `logji+bangu+girzu` renders as `lojbangri`, where CLL 4.13 gives `lojbaugri`.
+`test_javascript.nim` reports the gap as a placeholder test.
+
+## Front ends of the tag page
 
 **On claude.ai, the page asks Opus 5.5 at effort `high` through `sample`.** The runtime of an
 Artifact takes effort `low`, `medium` or `high` alone, and Opus at `high` kept the most gismu of
@@ -796,49 +843,6 @@ The bind to `127.0.0.1` alone is unverified.
 
 Cost: the server has no token, so any process or user of the machine can post to it and spend
 the key. It runs one child at a time, so a live run stalls each other request until it ends.
-
-**rictadni drives its own page.** `tools/page.nim` builds the page, and `tools/drive.nim` serves
-it on loopback to Chromium of the store. The verb `drive` runs `tests/browser/suite_page.nim` in
-the page, once in each mode that `MODES_SUITE` of `tools/page.nim` names.
-
-- With a stub of the runtime, the suite submits an empty text, a text that the stub refuses, and
-  one that it answers. It checks the toggles, the report and the request to `sample`, then keeps
-  gismu as tags.
-- With a served run, it checks the exit, the report and an index that the page cannot read.
-- With neither, it checks the worked example and the index that storage held. Then it tags a thing,
-  reads and acts from its card, finds things, removes a tag, copies the command and posts the form.
-
-Each act is an event that the page listens for: a click, `input`, `keydown` or `submit`.
-
-The suite fails for each of 36 breaks of the page, made one at a time by hand on 2026-12-24. Some
-examples are a handler cut, two arrows swapped and a focus not given back. Cost: no check repeats
-those breaks, so a later act of the page can lack a test.
-
-`koch check` and the job `drive` run the suite for each change that compiles the project.
-
-The suite runs inside a function of its own. Each program that Nim compiles to JavaScript declares
-the same global names, so a second program would replace those of the first. Then
-`tools/drive/collector.nim` reads each run of text with its font, and the drive writes
-`build/font-faces/written.json` for `koch drive`. The Architect ruled that each project drives
-its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
-names its siblings, the collector of `pga_benchmark` among them.
-
-Cost: the page holds 5,414,358 bytes, against 3,323,639 before #1629. Its script grows from 582,749
-to 2,660,238 bytes, and the font faces stay as they were. Measured by `nim r tools/build.nim page`
-at `5109bc4` and at `620443a`, 2026-12-24. Expected, and unmeasured part by part: the English of
-both lists, which `find` and `read` need, holds most of that growth. The limit of an Artifact is
-16 MiB.
-
-Two builds of one tree differ, because `koch drive` compiles the script with its own
-compiler. So the digest of the page names its build, not its tree.
-
-**Under JavaScript, `$` of `Tag` can miss the form of CLL 4.12.** `searchLowest` of `ricyso'o`
-indexes an `array[bool, int]`, and the JavaScript backend of Nim 2.4.4 reads such an index as the
-boolean itself. So the page can show a lujvo in a form that CLL does not prefer, until the pin of
-`ricyso'o` moves to a fix (#1635). The index holds each tag as its tanru, so the fault reaches no
-tag that the storage keeps. Verified by `suites/test_tags.nim` compiled with `nim js`, by
-hand on 2026-12-24: `logji+bangu+girzu` renders as `lojbangri`, where CLL 4.13 gives `lojbaugri`.
-`test_javascript.nim` reports the gap as a placeholder test.
 
 ## Transport
 
