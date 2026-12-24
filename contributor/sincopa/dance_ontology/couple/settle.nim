@@ -13,7 +13,7 @@
 ##   Pose that breaks nothing is `is_standing`; any other is given too, and caller has to ask.
 ##
 ##   Hot path: `weigh` runs once for each step.
-##     Constant: 60 spots, 320 pairs passed over by ball, four arms.
+##     Constant: 60 spots, 370 pairs passed over by ball, four arms.
 ##     Linear: 90 products for each pair that is near.
 ##     Then one factoring of 34 by 34, which skips what does not touch.
 ##     Allocates nothing.
@@ -446,7 +446,7 @@ func roomJoints*(figure: Figure, pose: Pose, arm: Arm): array[Joint, float] =
   ## Read how far each joint of one arm stands inside its end, in radians: under nought is past it.
   ##   Figure is one that pose was last placed in, wherever pose is from.
   ##     So pose that nobody solved, as one asked for by hand, is judged by same ends.
-  ##   Straight arm shows no roll, and free hand no bend of wrist, so each reads whole turn.
+  ##   Straight arm shows no roll, so that reads whole turn.
   let
     base = SPOTS_ARM * ord(arm)
     chest = figure.chests[arm.dancer]
@@ -466,9 +466,7 @@ func roomJoints*(figure: Figure, pose: Pose, arm: Arm): array[Joint, float] =
   result[Joint.Roll] =
     if bend < BEND_SHOWN: TAU else: rollInside(roll(upper, fore).at, upper).by
   result[Joint.Bend] = BEND_UPPER - bend
-  result[Joint.Wrist] =
-    if figure.contact.isFree(arm): TAU
-    else: WRIST_UPPER - arccos(clamp(dot(fore, palm), -1.0, 1.0))
+  result[Joint.Wrist] = WRIST_UPPER - arccos(clamp(dot(fore, palm), -1.0, 1.0))
   result[Joint.Waist] = WAIST_UPPER - abs(pose[arm.dancer.waist])
 
 

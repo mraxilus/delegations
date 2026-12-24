@@ -26,11 +26,12 @@
 import std/[math, options]
 
 import ../simulation/[rig, vector]
+import ./limits
 
 
 const
   SIZE* = 34  ## Count freedoms of pose: four of couple, then three for each of ten points.
-  PAIRS_MOST = 300  ## Bound pairs kept apart.
+  PAIRS_MOST = 370  ## Bound pairs kept apart, and all of them stand.
   SPOTS = 60  ## Count ends of all capsules, each joint once, then place each hand is to land on.
 
 type  #  Define dancers, arms, hold and contacts, and couple as spots, capsules and pairs.
@@ -51,6 +52,12 @@ type  #  Define dancers, arms, hold and contacts, and couple as spots, capsules 
     down*: float  ## Hold how far bent knees let hips down, in metres.
     nod*, tilt*: float  ## Hold bend of neck ahead and to own right, as chest sees it, in radians.
     look*: float  ## Hold how far head is turned left on chest, in radians.
+    palms*: array[Side, Vector]
+      ## Hold way each free hand points from its wrist, as chest sees it: out, ahead and up.
+      ##   Nought lets hand go straight on from its forearm.
+    thighs*: array[Side, Vector]
+      ## Hold way each thigh points from its hip, as hips see it: out, ahead and up.
+      ##   Nought sends both knees ahead alike, as far as hips come down.
 
   Stoops* = array[Dancer, Stoop]  ## Define how far each dancer bends.
 
@@ -141,6 +148,11 @@ const  #  Lay out freedoms of pose, and measure links and parts.
     ## Measure height neck bends at: root of neck, 0.85 of stature.
     ##   Top of shoulder lies just under it, so hand laid there stays where chest is.
   LEG = 0.92  ## Measure floor to hip joint: two links, which knee parts about evenly.
+  TOP_THIGH = 0.85  ## Locate middle of round that thigh ends in above, inside hips.
+  KNEE = 0.50  ## Locate middle of round that thigh ends in below.
+
+  COS_PALM = cos(WRIST_UPPER - MARGIN)  ## Bend free hand on its forearm this far at most.
+  SIN_PALM = sin(WRIST_UPPER - MARGIN)
 
   RADIUS_SHOULDER = float(HUMAN.limb)
   RADIUS_ELBOW = 0.042
@@ -168,8 +180,8 @@ const  #  Lay out freedoms of pose, and measure links and parts.
     (Part.Girdle, (-0.05, 0.0, 1.39), (-0.15, 0.0, 1.385), 0.05, Anchor.Chest, Anchor.Chest),
     (Part.Girdle, (0.05, 0.0, 1.39), (0.15, 0.0, 1.385), 0.05, Anchor.Chest, Anchor.Chest),
     (Part.Hips, (-0.055, 0.0, 0.90), (0.055, 0.0, 0.90), 0.12, Anchor.Hips, Anchor.Hips),
-    (Part.Thigh, (-0.09, 0.0, 0.50), (-0.09, 0.0, 0.85), 0.075, Anchor.Knee, Anchor.Hips),
-    (Part.Thigh, (0.09, 0.0, 0.50), (0.09, 0.0, 0.85), 0.075, Anchor.Knee, Anchor.Hips),
+    (Part.Thigh, (-0.09, 0.0, KNEE), (-0.09, 0.0, TOP_THIGH), 0.075, Anchor.Knee, Anchor.Hips),
+    (Part.Thigh, (0.09, 0.0, KNEE), (0.09, 0.0, TOP_THIGH), 0.075, Anchor.Knee, Anchor.Hips),
   ]
     ## List parts of trunk that arms and other trunk keep clear of.
     ##   Neck runs up into head, so no pinch is left where they meet (issue 613).
@@ -368,9 +380,9 @@ func wrist*(figure: Figure, arm: Arm): Vector = figure.spots[SPOTS_ARM*ord(arm)+
 func isKept(a, z: Capsule): Option[float] =
   ## Say how far apart two capsules stay, or none where they may meet or cannot.
   ##   Parts next to each other on one body overlap at their joint, so they are left out.
+  ##   Every part of one dancer stays clear of every part of other, legs as well.
   if a.arm.isNone and z.arm.isNone:
-    const bulky = {Part.Torso, Part.Hips, Part.Head, Part.Face}
-    if a.dancer == z.dancer or a.part notin bulky or z.part notin bulky: return none(float)
+    if a.dancer == z.dancer: return none(float)
     return some(if a.part == z.part and a.part in {Part.Torso, Part.Hips}: GAP_TRUNK else: GAP_SKIN)
   if a.arm.isSome and z.arm.isSome:
     if a.arm == z.arm:
@@ -519,6 +531,16 @@ func initFigure*(hold: Hold): Figure = initFigure(Contact(hold: hold))
   ## Build couple of `HUMAN` size in one hold, with every other hand free.
 
 
+func pointed(forearm, way: Vector): Vector =
+  ## Point hand `way` asked, or as near to it as wrist bends, each as one unit.
+  ##   So no way that is asked bends wrist past its end.
+  let along = dot(forearm, way)
+  if along >= COS_PALM: return way
+  let aside = (way - forearm * along).unit
+  if aside.isNone: return forearm  # Way straight back along forearm names no side to bend to.
+  forearm * COS_PALM + aside.get * SIN_PALM
+
+
 func place*(figure: var Figure; turned: array[Dancer, float]; stoops: Stoops; pose: Pose) =
   ## Put every spot where pose has it, with its slope by waist, and ball round each capsule.
   ##   Turn and stoop of each dancer are asked each time, so no spot stands by other moment's.
@@ -565,7 +587,19 @@ func place*(figure: var Figure; turned: array[Dancer, float]; stoops: Stoops; po
       template spot: untyped = figure.spots[SPOTS_TRUNK+2*TRUNK.len*ord(who)+i]
         ## Alias spot of trunk.
       spot.put
-      if spot.anchor != Anchor.Knee or down <= 0.0: continue
+      if spot.anchor != Anchor.Knee: continue
+
+      # Point thigh where it is asked to, from hip that rides with trunk.
+      let
+        hand = if spot.own.x < 0.0: -1.0 else: 1.0
+        way = stoops[who].thighs[if hand < 0.0: Side.Left else: Side.Right]
+      if way != (0.0, 0.0, 0.0):
+        let on = hips[who]
+        spot.at = on.root + on.right * spot.own.x + (0.0, 0.0, TOP_THIGH * size) +
+          (on.right * (way.x * hand) + on.fore * way.y + (0.0, 0.0, way.z)) *
+            ((TOP_THIGH - KNEE) * size)
+        continue
+      if down <= 0.0: continue
 
       # Send knee ahead as hips come down: both links of leg lean alike.
       let
@@ -593,8 +627,24 @@ func place*(figure: var Figure; turned: array[Dancer, float]; stoops: Stoops; po
       if tip.first == NONE:
         tip.put
         continue
-      tip.at = pose.point(tip.first) * tip.share_first
-      if tip.second != NONE: tip.at = tip.at + pose.point(tip.second) * tip.share_second
+      if tip.second == NONE:
+        tip.at = pose.point(tip.first) * tip.share_first
+        continue
+
+      # Let free hand go on from forearm, or point it where it is asked to.
+      let
+        palm = stoops[who].palms[side]
+        forearm = (wrist - elbow).unit
+        reach = RELAXED * size
+      if palm == (0.0, 0.0, 0.0) or forearm.isNone:
+        (tip.share_first, tip.share_second) = (1.0 + RELAXED / FORE, -RELAXED / FORE)
+        tip.turning = (0.0, 0.0, 0.0)
+        tip.at = wrist * tip.share_first + elbow * tip.share_second
+        continue
+      let way = chest.right * (palm.x * arm.hand) + chest.fore * palm.y + chest.up * palm.z
+      (tip.share_first, tip.share_second) = (1.0, 0.0)
+      tip.turning = (chest.fore * (palm.x * arm.hand) - chest.right * palm.y) * reach
+      tip.at = wrist + pointed(forearm.get, way) * reach
 
   # Put ball round each capsule, so far pairs are passed over by one test.
   for capsule in figure.capsules.mitems:

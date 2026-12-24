@@ -67,6 +67,18 @@ type  #  Define score.
     stops*: seq[Stop]  ## List places in order of time.
     firm*: float  ## Hold how firmly it is taken there, as `FIRM_CARRY` is.
 
+  Point* = tuple[time: float, way: Vector]
+    ## Define way hand points from its wrist at one time, as own chest sees it: out, ahead, up.
+
+  Striding* = object  ## Define how one thigh points from its hip, from first way to last.
+    who*: Dancer
+    side*: Side
+    stops*: seq[Point]  ## List ways in order of time, as hips see them: out, ahead and up.
+
+  Pointed* = object  ## Define how one hand points wherever it is free, from first way to last.
+    arm*: Arm
+    stops*: seq[Point]  ## List ways in order of time.
+
   Lift* = object  ## Define height asked of one connection from some time on.
     link*: Side
     time*: float
@@ -81,6 +93,8 @@ type  #  Define score.
     seateds*: seq[Seated]
     mets*: seq[Met]
     kepts*: seq[Kept]
+    pointeds*: seq[Pointed]
+    stridings*: seq[Striding]
     lifts*: seq[Lift]
 
 const  #  Set how hands come together and part.
@@ -182,12 +196,22 @@ func at(met: Met, time: float): Vector =
 
 func at(kept: Kept, time: float): Carry =
   ## Read where arm is on its way at one time: at first stop before it, and at last one after.
-  result = kept.stops[0].carry
-  for k in 1..<kept.stops.len:
-    let (last, next) = (kept.stops[k-1], kept.stops[k])
-    if time <= last.time: return
-    result = between(
-      last.carry, next.carry, min(1.0, (time - last.time) / max(1e-9, next.time - last.time)))
+  var k = 0
+  while k < kept.stops.high and time > kept.stops[k].time: inc k
+  if k == 0: return kept.stops[0].carry
+  let (last, next) = (kept.stops[k-1], kept.stops[k])
+  between(last.carry, next.carry, min(1.0, (time - last.time) / max(1e-9, next.time - last.time)))
+
+
+func at(stops: seq[Point], time: float): Vector =
+  ## Read way that is pointed at one time, as one unit: nought before first way and after last.
+  if time < stops[0].time or time > stops[^1].time: return
+  var k = 1
+  while k < stops.high and stops[k].time <= time: inc k
+  let
+    (last, next) = (stops[k-1], stops[k])
+    share = clamp((time - last.time) / max(1e-9, next.time - last.time), 0.0, 1.0)
+  (last.way * (1.0 - share) + next.way * share).unit.get((0.0, 0.0, 0.0))
 
 
 func between(a, z: Stoop, share: float): Stoop =
@@ -255,6 +279,10 @@ func isWhole*(score: Score): bool =
     if not met.stops.isInOrder: return false
   for kept in score.kepts:
     if not kept.stops.isInOrder: return false
+  for pointed in score.pointeds:
+    if not pointed.stops.isInOrder: return false
+  for striding in score.stridings:
+    if not striding.stops.isInOrder: return false
   for i, a in score.helds:
     if a.time_to <= a.time_from: return false
     for z in score.helds[i+1..^1]:
@@ -370,6 +398,10 @@ func guide*(score: Score, i: int): tuple[guide: Guide, contact: Contact] =
     apart: station.apart,
     is_placed: true,
   )
+  for pointed in score.pointeds:
+    result.guide.stoops[pointed.arm.dancer].palms[pointed.arm.side] = pointed.stops.at(time)
+  for striding in score.stridings:
+    result.guide.stoops[striding.who].thighs[striding.side] = striding.stops.at(time)
 
   # Take each arm where score has it, easing there and back.
   var led: array[Arm, float]
@@ -472,6 +504,7 @@ func laid*(score: Score, i: int): Pose =
   for who in Dancer: result[who.waist] = station.waists[who]
   var tips: array[Arm, Vector]
   for kept in score.kepts:
+    if time < kept.stops[0].time or time > kept.stops[^1].time: continue
     let
       (arm, carry) = (kept.arm, kept.at(time))
       size = score.stature[arm.dancer]
