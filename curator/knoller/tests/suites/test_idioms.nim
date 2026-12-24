@@ -348,6 +348,8 @@ suite "Idiom fixes":
         module("import std/os,\n  std/strutils\nimport ./a\n")
     check fixed(module("import ./a\nimport std/[os],\n\n  std/json\n")).source ==
         module("import std/[os],\n\n  std/json\nimport ./a\n")  # blank line inside statement
+    check fixed(module("import ./a\nimport std/os,  # Files.\n  std/json\n")).source ==
+        module("import std/os,  # Files.\n  std/json\nimport ./a\n")
     check fixed(module("import std/os\nimport std/strutils;\n")).source ==
         module("import std/os\nimport std/strutils;\n")
 

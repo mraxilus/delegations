@@ -82,6 +82,8 @@ suite "Interpolations":
       ("let m = &\"a {x} \" & $(b: 1)\n", "let m = &\"a {x} {(b: 1)}\"\n"),
       ("let m = &\"a {x} \" & $(b: 1'u8)\n", "let m = &\"a {x} {(b: 1'u8)}\"\n"),
         # suffix after last colon of tuple
+      ("let m = &\"a {x} \" & $(b: ')', c: 1)\n", "let m = &\"a {x} {(b: ')', c: 1)}\"\n"),
+        # bracket between quotes, which closes nothing
     ]:
       check source.found.len == 1
       check source.fixed == wanted

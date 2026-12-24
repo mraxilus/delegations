@@ -114,8 +114,9 @@ suite "Entry block":
       "  let a = 1\n  echo a\n\n\nwhen isMainModule:  # Run.\n  main()\nelse:\n  discard\n"
     const nested = "when isMainModule:\n  let code = run()\n  if code != 0: quit code\n"
     check nested.blockEntry.refusal.len == 0  # V.10, `quit` inside branch moves
-    const apart = "when true:\n  func g(): int = 1\n\nwhen isMainModule:\n  let a = g()\n" &
+    const apart = "include other\nwhen true:\n  func g(): int = 1\n  func i(j: int): int = j\n\n" &
+        "when isMainModule:\n  let a = g()\n" &
         "  proc f() =\n    func h(b: int): int = b\n    echo h(a)\n  f()\n\n" &
         "let b = \"a\"  # a\nfunc h(): int = g()\necho b.len, h()\n"
     check apart.blockEntry.refusal.len == 0
-      # parameter, nested routine, routine above block, string and comment name nothing of block
+      # parameter, nested routine, string, comment, and routine or `include` above name nothing
