@@ -42,6 +42,11 @@ declare function refreshDiagnostics(): void;
 /** Say one line to reader, in transient bar. Harness reads it to check what was said. */
 declare function toast(message: string): void;
 
+/** Say outcome with link to tap under it, as save does where frame may have refused it. */
+declare function toastWithLink(
+  message: string, url: string, filename: string, label: string, url_image?: string,
+): void;
+
 /** Show or hide help, as its own button does. */
 declare function showHelp(is_shown: boolean): void;
 

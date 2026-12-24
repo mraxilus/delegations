@@ -155,6 +155,11 @@ type  # lo klesi pe lo cmene .e lo batke
     TasksWork  ## le cmene be le klesi be lo nu gunka pe pa linji be le liste
     TasksCalls  ## le cmene be le klani be lo nu gunka
     TasksMost  ## le cmene be le traji clani nu gunka
+    MadeFrame  ## le cmene be le mijyzmi be lo se zbasu be pa pixra to `#1489D12 a` toi
+    MadeMost  ## le cmene be le traji klani be ro klesi be lo nu gunka ca pa pixra
+    CountCopies  ## le cmene be le klani be lo nu fukpi to `Count` toi
+    CountObjects  ## le cmene be le klani be lo dacti poi pa nu fukpi cu zbasu ke'a
+    CountElements  ## le cmene be le klani be lo dacti be le papri
     WorkTyping  ## le cmene be lo nu ciska to `Work` toi
     WorkPointing  ## le cmene be lo nu pilno le pevycpu ne'i le selci'a
     WorkScrolling  ## le cmene be lo nu muvdu le papri
@@ -287,6 +292,11 @@ const  # ro cmene .e ro batke
     ["work", "gunka"],
     ["calls", "klani"],
     ["longest", "traji clani"],
+    ["mean frame", "mijyzmi pixra"],
+    ["most in any frame, by work", "traji klani be ro gunka ca ro pixra"],
+    ["copies", "nu fukpi"],
+    ["copied objects", "fukpi dacti"],
+    ["elements", "papri dacti"],
     ["typing", "nu ciska"],
     ["pointing", "nu pevycpu"],
     ["scrolling", "nu muvdu"],

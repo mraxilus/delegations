@@ -21,6 +21,8 @@
 ##       - coefficient not finite, or drawn apart over each type.
 ##     Mode that cannot apply to pair, as stray where both types hold same set, counts as copied.
 ##     Corpus does not cover yet subnormal coefficients, coefficients near overflow, or -0.
+##   `constructBasesParity` and `restrict` mirror those of `laws.nim` in P19 and P20; fix to one
+##     reaches each.
 ##   Figures it prints are evidence, and floors gate them:
 ##     - each verdict, past `VERDICTS_FLOOR`;
 ##     - each mode, past `MODES_FLOOR`, counted where it applies;

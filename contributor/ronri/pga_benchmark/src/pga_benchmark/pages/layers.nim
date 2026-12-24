@@ -23,12 +23,18 @@
 ##   Figure holds two layouts, as Architect ruled on #1452. Above 860 px, layers are columns whose
 ##     width follows page. At 860 px and below, layers are bands, top to bottom, as Progress page
 ##     runs. Links there run down lanes beside cards. Shell's `@media` shows one layout.
-##   Each position is `calc()` over card and gap of `shell.html`, in both layouts. So shell alone
-##     sizes cards, and makes them taller where their chips wrap.
+##   Each position is `calc()` over card and gap of `shell.html`, in both layouts.
+##   Heads and cards stand at fixed heights, since lines run between them.
+##     Build finds height of tallest card from letters of its words (`heightCard`). It does so at
+##       narrowest width of each band of shell, and shell picks one for its width.
+##     So longer words take taller cards, in any language (XIII.9).
+##     Cost: width of letter is estimate, held over largest mean measured. So card can stand one
+##       line taller than its words need. Name of letters wider still stands short, and `drive`
+##       reports it.
 ##
 ##   Cost: page carries each figure twice, one layout hidden.
-##   Cost: card has fixed height and hides what passes it. `drive` reads each card at narrowest
-##     width of each band of shell, and fails where one clips (`render.nim`).
+##   Cost: card hides what passes it. `drive` reads each card at narrowest width of each band of
+##     shell, and fails where one clips (`render.nim`).
 ##   Cost: chip past `COUNT_NAMED` proposals lists codes alone; past about ten, codes pass card.
 ##   Links into one card from one layer meet on one line, under one arrowhead (#1481D4, #1481D6).
 ##     Two or more take trunk, which joins them at first exit they share. Link that skips layer
@@ -90,10 +96,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, sets, strutils, tables]
+import std/[algorithm, math, sequtils, sets, strutils, tables]
+from std/unicode import runeLen
 
 import ../[markdown, proposals]
-import ./shell
+import ./[shell, words]
 
 
 type  # Define layers of undecided proposals, and parts of figure drawn from them.
@@ -154,6 +161,9 @@ type  # Define layers of undecided proposals, and parts of figure drawn from the
   Stack = object  ## Define height in bands: px of heads and gaps above, plus cards above.
     px: int  ## Hold px of heads and gaps between bands above.
     cards: int  ## Hold count of cards above, each one `--step-y` of `shell.html`.
+  Held = object  ## Define words that one card or chip of figure holds.
+    texts: seq[string]  ## Hold each text that starts line of its own, as name of proposal.
+    chips: seq[string]  ## Hold words of each chip under them.
   LaidColumns = object  ## Define overview laid out in columns, before it renders.
     places: seq[Place]  ## Hold place of each card.
     routes: seq[Route]  ## Hold route of each link, with selections that show it.
@@ -166,8 +176,33 @@ type  # Define layers of undecided proposals, and parts of figure drawn from the
     pieces_left, pieces_right: seq[Piece]  ## Hold pieces of routes of each side.
 
 
-const  # Size heads of bands, in px; cards and gaps between them take theirs from `shell.html`.
-  HEIGHT_HEAD = 36  ## Set height of head of band, rule included.
+const  # Size cards and heads by their words, in px, at narrowest width of each band of shell.
+  WIDTHS_COLUMNS* = [1128, 1056, 861]
+    ## List narrowest viewport of each band that draws columns, widest first.
+    ##   Suites hold both lists to breakpoints of `shell.html`.
+  WIDTHS_BANDS* = [380, 320]  ## List narrowest viewport of each band that draws bands.
+  GAPS_COLUMNS = [56, 32, 32]  ## List gap between columns at each width, as `--gap-x` of shell.
+  NAMES_COLUMNS = ["--card-wide", "--card-middle", "--card-narrow"]
+    ## Name property that takes height of card at each width of columns, which shell reads.
+  NAMES_BANDS = ["--card-band", "--card-band-narrow"]
+    ## Name property that takes height of card at each width of bands, which shell reads.
+  INSET_PAGE = 32  ## Set px that page keeps beside its content, both sides together.
+  INSET_GLANCE = 40  ## Set px that summary card of proposal takes around figure, borders included.
+  INSET_CARD = 26  ## Set px that padding and border of card take across.
+  HEIGHT_LINE = 18  ## Set height of line of text in figure.
+  HEIGHT_CARD = 64  ## Set height of card of one line and one row of chips.
+  WIDTH_LETTER_HEAD = 7.2
+    ## Bound mean width of letter of head.
+    ##   Largest mean measured was 7.09, on 2026-12-24 in Chromium, over names and heads of pages.
+  WIDTH_LETTER_NAME = 7.8
+    ## Bound mean width of letter of name, which author of proposal chooses.
+    ##   Name of wide letters, as `P23 Common matrix maximum`, measured 7.64 on same day.
+  WIDTH_LETTER_CHIP = 6.92  ## Set width of letter of chip, whose font face has one width.
+  INSET_CHIP = 14  ## Set px that padding of chip takes across.
+
+const  # Size heads of bands, in px; gaps between cards take theirs from `shell.html`.
+  HEIGHT_HEAD = 36  ## Set height of head of band that holds one line, rule included.
+  HEIGHT_HEAD_COLUMN = 40  ## Set height of head of column that holds one line, rule included.
   GAP_BAND = 12  ## Set gap after last card of band, on top of `--gap-y`.
   GUTTER = 40  ## Set px between each side of bands and cards, as `.layers-bands > .node` does.
   LANE_INNER = 20  ## Set px from cards to nearest lane of bands, so arrowhead has room to turn in.
@@ -959,48 +994,157 @@ func hopsLinks(count: int; links: openArray[(int, int)]): seq[seq[int]] =
 
 
 
+#[ Heights ]#
+
+func linesWrapped(text: string; width_letter, width: float): int =
+  ## Count lines that text takes in width, broken at its spaces; longer word breaks anywhere.
+  result = 1
+  var filled = 0.0
+  for word in text.splitWhitespace:
+    let
+      length = width_letter * float(word.runeLen)
+      spaced = if filled > 0: filled + width_letter + length else: length
+    if spaced <= width:
+      filled = spaced
+      continue
+    if filled > 0: inc result
+    let whole = int(ceil(length / width)) - 1  # Lines that word fills before its last one.
+    result += whole
+    filled = length - float(whole) * width
+
+
+func heightCard(held: Held, width: float): int =
+  ## Give height of card of width that shows all its words: each text, then rows of its chips.
+  ##   Card of one line and one row of chips takes `HEIGHT_CARD`, and none takes less.
+  let inner = width - INSET_CARD
+  var lines = 0
+  for text in held.texts: lines += linesWrapped(text, WIDTH_LETTER_NAME, inner)
+
+  # Fill rows with chips, each as wide as its words, or as card where they wrap inside it.
+  var
+    heights: seq[int]
+    filled = 0.0
+  for chip in held.chips:
+    let
+      whole = WIDTH_LETTER_CHIP * float(chip.runeLen) + INSET_CHIP
+      taken = min(whole, inner - 4)
+      height = HEIGHT_LINE * linesWrapped(chip, WIDTH_LETTER_CHIP, inner - 4 - INSET_CHIP) + 6
+    if heights.len == 0 or filled + 6 + taken + 4 > inner:
+      heights.add height
+      filled = taken + 4
+    else:
+      heights[^1] = max(heights[^1], height)
+      filled += 6 + taken + 4
+  max(HEIGHT_CARD, 16 + HEIGHT_LINE * lines +
+      (if heights.len > 0: 6 + heights.sum + 4 * heights.high else: 2))
+
+
+func heightsColumns(held: openArray[Held]; count_columns, inset: int): string =
+  ## Write height of tallest card at each width of columns, as properties that shell reads.
+  for index, name in NAMES_COLUMNS:
+    let width = float(WIDTHS_COLUMNS[index] - INSET_PAGE - inset - (count_columns - 1) *
+        GAPS_COLUMNS[index]) / float(count_columns)
+    result.add "; " & name & ": " & $held.mapIt(heightCard(it, width)).max & "px"
+
+
+func heightsBands(held: openArray[Held]; inset: int): string =
+  ## Write height of tallest card at each width of bands, as properties that shell reads.
+  for index, name in NAMES_BANDS:
+    let width = float(WIDTHS_BANDS[index] - INSET_PAGE - inset - 2 * GUTTER)
+    result.add name & ": " & $held.mapIt(heightCard(it, width)).max & "px; "
+
+
+func linesHead(heads: openArray[string], width: int): int =
+  ## Count lines of longest head of figure, at narrowest width of its layout.
+  for head in heads: result = max(result, linesWrapped(head, WIDTH_LETTER_HEAD, float(width)))
+
+
+func heightHeadBand(heads: openArray[string], inset: int): int =
+  ## Give height of each head of bands, which grows by its lines.
+  let lines = linesHead(heads, WIDTHS_BANDS[^1] - INSET_PAGE - inset - 2 * GUTTER)
+  HEIGHT_HEAD + HEIGHT_LINE * (lines - 1)
+
+
+func heightHeadColumn(heads: openArray[string]; count_columns, inset: int): int =
+  ## Give height of each head of columns, which grows by its lines.
+  let lines = linesHead(heads, (WIDTHS_COLUMNS[^1] - INSET_PAGE - inset - (count_columns - 1) *
+      GAPS_COLUMNS[^1]) div count_columns)
+  HEIGHT_HEAD_COLUMN + HEIGHT_LINE * (lines - 1)
+
+
+
 #[ Cards And Heads ]#
 
-func htmlChips(proposals: openArray[Proposal], proposal: Proposal): string =
-  ## Render what proposal needs and how many it blocks if rejected, as chips.
+func chipsNeeds(proposals: openArray[Proposal], proposal: Proposal): seq[(string, string)] =
+  ## Say what proposal needs and how many it blocks if rejected, each with kind of its chip.
   let
     needs = proposals.filterIt(it.name in proposal.builds_on and not it.isImplemented)
     count_blocks = dependents(proposals, proposal).len
-  if needs.len > 0: result.add chip("needs " & needs.mapIt(it.citation).join(", "), "")
-  if count_blocks > 0: result.add chip("blocks " & $count_blocks, "status")
-  elif needs.len == 0: result.add chip("blocks none", "")
+  if needs.len > 0: result.add (textNeeds(needs.mapIt(it.citation).join(", ")), "")
+  if count_blocks > 0: result.add (textBlocks(count_blocks), "status")
+  elif needs.len == 0: result.add (words(Message.BlocksNone), "")
+
+
+func htmlChips(proposals: openArray[Proposal], proposal: Proposal): string =
+  ## Render what proposal needs and how many it blocks if rejected, as chips.
+  for (text, kind) in chipsNeeds(proposals, proposal): result.add chip(text, kind)
+
+
+func held(proposals: openArray[Proposal], proposal: Proposal): Held =
+  ## List words that card of proposal holds.
+  Held(
+    texts: @[proposal.citation & " " & nameShort(proposal)],
+    chips: chipsNeeds(proposals, proposal).mapIt(it[0]),
+  )
 
 
 func htmlName(proposal: Proposal; cited: string): string =
   ## Render citation and short name of proposal, as first line of card.
-  "<span class=\"name\"><b>" & cited & "</b> " & escapeHtml(nameShort(proposal)) & "</span>"
+  "<span class=\"name\"><b>" & cited & "</b> " & toData(escapeHtml(nameShort(proposal))) &
+      "</span>"
 
 
 func title(proposal: Proposal): string =
   ## Give citation and whole title of proposal, as hover over card reads it.
-  escapeHtml(proposal.citation & ": " & proposal.title.replace("`", ""))
+  toData(escapeHtml(proposal.citation & ": " & proposal.title.replace("`", "")))
 
 
 func wordsLayer(is_this, has_base, has_built, has_chip: bool): string =
   ## Name what column of neighbourhood holds, after its layer.
-  if is_this: "this proposal"
-  elif has_base: "builds on"
-  elif has_built: "built on by"
-  elif has_chip: "farther"
+  if is_this: words(Message.LayerThis)
+  elif has_base: words(Message.LayerBases)
+  elif has_built: words(Message.LayerDependents)
+  elif has_chip: words(Message.LayerFarther)
   else: ""
 
 
-func htmlHead(layer: int; words, position: string): string =
+func wordsBefore(layer: int): string =
+  ## Say what layer of overview waits on: nothing for first, else layer before it.
+  if layer == 0: words(Message.LayerFirst) else: textAfterLayer(layer - 1)
+
+
+func textHead(layer: int; words_layer: string): string =
+  ## Give text of head of column or band, by which its height is found.
+  textLayer(layer) & (if words_layer.len > 0: " · " & words_layer else: "")
+
+
+func textsHead(layers: Layers): seq[string] =
+  ## Give text of head of each layer of overview.
+  toSeq(0..max(layers.layers)).mapIt(textHead(it, wordsBefore(it)))
+
+
+func htmlHead(layer: int; words_layer, position: string): string =
   ## Render head of column or band: its layer, from zero as Architect ruled, and what it holds.
-  "<div class=\"layer-head\" style=\"" & position & "\"><b>Layer " & $layer & "</b>" &
-      (if words.len > 0: " · " & words else: "") & "</div>"
+  let name = textLayer(layer)
+  "<div class=\"layer-head\" style=\"" & position & "\"><b>" & name & "</b>" &
+      textHead(layer, words_layer)[name.len .. ^1] & "</div>"
 
 
 
 #[ Figures ]#
 
 func topsBands(
-  layers_of: openArray[int], rows: openArray[int]
+  layers_of: openArray[int]; rows: openArray[int]; height_head: int
 ): (seq[Stack], seq[(int, Stack)], Stack) =
   ## Stack boxes in bands of their layer, top to bottom; return top of each, of each head, bottom.
   ##   Head lists as (layer, top); empty layer takes no band. Bottom keeps gap under last card.
@@ -1013,7 +1157,7 @@ func topsBands(
     if at == 0 or layers_of[order[at - 1]] != layers_of[index]:
       if at > 0: y.px += GAP_BAND
       heads.add (layers_of[index], y)
-      y.px += HEIGHT_HEAD
+      y.px += height_head
     tops[index] = y
     y.cards += 1
   (tops, heads, y)
@@ -1095,7 +1239,9 @@ func laidBands(layers: Layers): LaidBands =
 
   # Stack cards and heads, then route links of each side down its lanes.
   let
-    (tops, heads, bottom) = topsBands(layers.layers, layers.rows)
+    (tops, heads, bottom) = topsBands(
+      layers.layers, layers.rows, heightHeadBand(textsHead(layers), 0)
+    )
     (_, showing_left, showing_right) = showingLinks(layers)
     is_trunk = trunks(layers.layers, layers.links)
     (routes_left, routes_right) = (
@@ -1239,7 +1385,7 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
         htmlName(proposal, citeLinked(proposal, urls)) &
         "<span class=\"chips\">" & htmlChips(proposals, proposal) & "</span></label>" &
         "<label class=\"node unpick\" for=\"" & ID_PICK_NONE & "\" data-pick=\"" & proposal.name &
-        "\" title=\"Clear selection\" style=\"@POSITION@\"></label>"
+        "\" title=\"" & words(Message.SelectionClear) & "\" style=\"@POSITION@\"></label>"
 
   func attributesDrawn(
     names: openArray[string]; links: openArray[(int, int)]; drawing: Drawing
@@ -1261,11 +1407,14 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
     routes.mapIt((let link = links[it.link]; it.showing.filterIt(it == link[0] or it == link[1])))
 
   # Draw columns: heads, each stretch of line once, gaps where lines cross, then cards.
+  let
+    words_held = layers.proposals.mapIt(held(proposals, it))
   result = "<div class=\"layers overview\"><div class=\"layers-columns\" style=\"--columns: " &
-      $count_columns & "; --rows: " & $count_rows & "\">"
+      $count_columns & "; --rows: " & $count_rows & "; --head-h: " &
+      $heightHeadColumn(textsHead(layers), count_columns, 0) & "px" &
+      heightsColumns(words_held, count_columns, 0) & "\">"
   for layer in 0..<count_columns:
-    let words = if layer == 0: "needs nothing" else: "after layer " & $(layer - 1)
-    result.add htmlHead(layer, words, "--column: " & $layer)
+    result.add htmlHead(layer, wordsBefore(layer), "--column: " & $layer)
   for drawing in drawingsMerged(columns.pieces, columns.routes.mapIt(it.link),
       columns.routes.mapIt(it.showing), solids(columns.routes, layers.links)):
     result.add htmlPiece(Layout.Columns, drawing.piece,
@@ -1277,11 +1426,11 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
         "; --row: " & $columns.places[index].row)
 
   # Draw bands: own links and odd hops down lanes at left, even hops at right, each stretch once.
-  result.add "</div><div class=\"layers-bands\" style=\"height: calc(" & yBand(bands.bottom) &
+  result.add "</div><div class=\"layers-bands\" style=\"" & heightsBands(words_held, 0) &
+      "height: calc(" & yBand(bands.bottom) &
       " - var(--gap-y))\">"
   for (layer, top) in bands.heads:
-    let words = if layer == 0: "needs nothing" else: "after layer " & $(layer - 1)
-    result.add htmlHead(layer, words, "top: calc(" & yBand(top) & ")")
+    result.add htmlHead(layer, wordsBefore(layer), "top: calc(" & yBand(top) & ")")
   for (routes_side, pieces_side) in [(bands.routes_left, bands.pieces_left),
       (bands.routes_right, bands.pieces_right)]:
     for drawing in drawingsMerged(pieces_side, routes_side.mapIt(it.link),
@@ -1317,6 +1466,26 @@ func htmlLayersAround*(
 ): string =
   ## Draw neighbourhood of proposal in layers: bases and dependents one link away, rest in chips.
   ##   Empty where proposal is decided, or where no undecided proposal links to it.
+
+  func wordsColumn(boxes: openArray[Box]; layer: int; bases: openArray[int]): string =
+    ## Name what layer holds in neighbourhood.
+    let held = boxes.filterIt(it.layer == layer)
+    wordsLayer(
+      is_this = held.anyIt(it.members == boxes[0].members and not it.is_chip),
+      has_base = held.anyIt(not it.is_chip and it.members[0] in bases),
+      has_built = held.anyIt(not it.is_chip and it.members[0] notin bases and
+          it.members != boxes[0].members),
+      has_chip = held.anyIt(it.is_chip),
+    )
+
+  func held(proposals: openArray[Proposal]; layers: Layers; box: Box): Held =
+    ## List words that box holds: those of its card, or name or code of each proposal folded.
+    if not box.is_chip: return held(proposals, layers.proposals[box.members[0]])
+    let folded = box.members.mapIt(layers.proposals[it])
+    if box.members.len <= COUNT_NAMED:
+      Held(texts: folded.mapIt(it.citation & " " & nameShort(it)))
+    else: Held(texts: @[folded.mapIt(it.citation).join("  ")])
+
   let
     layers = initLayers(proposals)
     this = layers.proposals.mapIt(it.name).find(proposal.name)
@@ -1371,7 +1540,13 @@ func htmlLayersAround*(
     elif box.members[0] in bases: links.add (at, 0)
     else: links.add (0, at)
   let
-    (tops, heads, bottom) = topsBands(boxes.mapIt(it.layer), rows)
+    texts_head = toSeq(first..<first+count_columns).mapIt(
+      textHead(it, wordsColumn(boxes, it, bases))
+    )
+    words_held = boxes.mapIt(held(proposals, layers, it))
+    (tops, heads, bottom) = topsBands(
+      boxes.mapIt(it.layer), rows, heightHeadBand(texts_head, INSET_GLANCE)
+    )
     columns = places.mapIt(it.column)
     every = links & farther
     is_trunk = trunksColumns(places, every)
@@ -1408,7 +1583,8 @@ func htmlLayersAround*(
       for member in box.members:
         let proposal = layers.proposals[member]
         result.add "<span title=\"" & title(proposal) & "\"><b>" & citeLinked(proposal, urls) &
-            "</b>" & (if is_named: " " & escapeHtml(nameShort(proposal)) else: "") & "</span>"
+            "</b>" & (if is_named: " " & toData(escapeHtml(nameShort(proposal))) else: "") &
+            "</span>"
       return result & "</span></div>"
     let
       proposal = layers.proposals[box.members[0]]
@@ -1421,23 +1597,14 @@ func htmlLayersAround*(
         htmlName(proposal, escapeHtml(proposal.citation)) & "<span class=\"chips\">" &
         htmlChips(proposals, proposal) & "</span>" & close
 
-  func wordsColumn(boxes: openArray[Box]; layer: int; bases: openArray[int]): string =
-    ## Name what layer holds in neighbourhood.
-    let held = boxes.filterIt(it.layer == layer)
-    wordsLayer(
-      is_this = held.anyIt(it.members == boxes[0].members and not it.is_chip),
-      has_base = held.anyIt(not it.is_chip and it.members[0] in bases),
-      has_built = held.anyIt(not it.is_chip and it.members[0] notin bases and
-          it.members != boxes[0].members),
-      has_chip = held.anyIt(it.is_chip),
-    )
-
   # Draw columns, every layer between first and last, empty ones by head alone, gaps at crossings.
   #   Each stretch of line draws once; solid one covers dashed one along it.
   var shown: seq[string]
   for at, box in boxes: shown.add htmlBox(proposals, layers, box, is_this = at == 0, urls)
   result = "<div class=\"layers static\"><div class=\"layers-columns\" style=\"--columns: " &
-      $count_columns & "; --rows: " & $count_rows & "\">"
+      $count_columns & "; --rows: " & $count_rows & "; --head-h: " &
+      $heightHeadColumn(texts_head, count_columns, INSET_GLANCE) & "px" &
+      heightsColumns(words_held, count_columns, INSET_GLANCE) & "\">"
   for column in 0..<count_columns:
     result.add htmlHead(first + column, wordsColumn(boxes, first + column, bases),
         "--column: " & $column)
@@ -1456,7 +1623,8 @@ func htmlLayersAround*(
         $places[at].row)
 
   # Draw bands: solid links down lane at left, dashed ones down lanes at right, gaps at crossings.
-  result.add "</div><div class=\"layers-bands\" style=\"height: calc(" & yBand(bottom) &
+  result.add "</div><div class=\"layers-bands\" style=\"" &
+      heightsBands(words_held, INSET_GLANCE) & "height: calc(" & yBand(bottom) &
       " - var(--gap-y))\">"
   for (layer, top) in heads:
     result.add htmlHead(layer, wordsColumn(boxes, layer, bases), "top: calc(" & yBand(top) & ")")

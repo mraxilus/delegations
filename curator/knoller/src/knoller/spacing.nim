@@ -231,9 +231,19 @@ func isMarkerExport(tokens: openArray[Token], k: int, lasts: openArray[int], sou
 func isMerging*(source: string, run: openArray[Token]): bool =
   ## Decide whether tokens of run glued lex as other tokens.
   ##   Result is one operator, as `|∙` and `⊖` lex `|∙⊖`, or one literal, as `-` and `1` lex `-1`.
+  ##   Operator that ends on glyph takes no string glued after it, which Nim lexes as raw string.
+  ##   Literal with suffix takes no glyph glued after it, which Nim lexes into suffix (`1'i8∧a`).
   ##   Binary operator is read with both its neighbours, so `i-1` stays three tokens.
   var spellings: seq[string]
-  for t in run: spellings.add t.spelling(source)
+  for k, t in run:
+    spellings.add t.spelling(source)
+    if k == 0: continue
+    if t.kind == KindToken.Text and run[k-1].kind == KindToken.Operator and
+        spellings[k-1][^1] >= '\x80':
+      return true
+    if t.kind == KindToken.Operator and run[k-1].kind == KindToken.Number and
+        '\'' in spellings[k-1] and spellings[k][0] >= '\x80':
+      return true
   let glued = spellings.join
   var lexed: seq[string]
   for t in glued.tokens: lexed.add t.spelling(glued)
@@ -363,9 +373,7 @@ func isRangeApart(
       let
         e = elements[m]
         (outer, inner) = if direction < 0: (e, elements[m+1]) else: (elements[m-1], e)
-        is_head = outer.kind == KindElement.Operand and
-          inner.kind in {KindElement.Operand, KindElement.Prefix} and
-          tokens[outer.last].after < tokens[inner.first].first
+        is_head = [outer, inner].isArgument(1)
       if is_head or e.kind == KindElement.Delimiter: break
       if e.kind == KindElement.Binary:
         if e.precedence > elements[found.get].precedence: return true
@@ -380,14 +388,28 @@ func exponentLast(
   ## Read last token of exponent of power operator at `k`.
   ##   Exponent is prefix operators, then one operand with call, index or field glued after it.
   ##   Exponent stands on line of `k`.
-  ##   Return none where exponent reads otherwise, or runs past line.
+  ##   Return none where exponent is command call or reads otherwise, or runs past line.
   let (elements, found) = tokens.elementsLine(partners, k, source)
   if found.isNone or elements[found.get].kind != KindElement.Binary: return none(int)
   var m = found.get + 1
   while m < elements.len and elements[m].kind == KindElement.Prefix: inc m
   if m >= elements.len or elements[m].kind != KindElement.Operand: return none(int)
+  if elements.isArgument(m + 1): return none(int)
   let last = elements[m].last
-  if tokens[last].kind == KindToken.Open: none(int) else: some(last)
+  if tokens[last].kind == KindToken.Open: return none(int)
+
+  # Bracket or field that goes on after line belongs to exponent, though its elements end there.
+  #   So can operand after comment on same line, as argument of command call.
+  var next = last + 1
+  while next < tokens.high and tokens[next].kind == KindToken.Comment: inc next
+  if next <= tokens.high:
+    let
+      t = tokens[next]
+      is_on_line = t.line == tokens[last].line
+    if t.spelling(source) == "." or
+        (is_on_line and (t.kind == KindToken.Open or next > last + 1)):
+      return none(int)
+  some(last)
 
 
 

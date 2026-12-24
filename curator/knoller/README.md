@@ -33,6 +33,8 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
   under Rules, with a comma between ids, and each can repeat.
 - An id that names no rule is a usage error, and its line names the id. A rule that a run both
   takes by name and skips is a usage error too, and its line names the rule.
+- An option that lacks its value, a value that an option does not take, and an unknown option are
+  usage errors. Each one prints a line that names the option.
 - The classes choose the default of this command line alone. `koch fix` calls knoller as a library
   and takes every rule but an experimental one. The static pass of `curator/audit` reads the checks
   that it wires, and `koch check` runs that pass.
@@ -41,6 +43,11 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
   out. What git writes on stderr never reaches a path.
 - A directory that gives no Nim file is a usage error. Its message says why: the directory is
   outside a git work tree, or the work tree holds no Nim file that git lists under it.
+- A file with another extension is passed over beside a Nim file. A run whose paths name no Nim file
+  at all is a usage error, and so is a run whose every file `atlas.lock` holds.
+- A file that two paths name, as `.` and `a.nim`, is read once, and prints as the first path names
+  it. Where a symbolic link names it too, the path that ends most like the path on disk names it.
+  On Windows, a link reads as a file of its own.
 - Knoller reads each path whole, from the directory where you run it. So a test file, a stub and
   an umbrella get the same rules from any directory. The output prints each path as you name it,
   and the files of a directory with `/`, on every platform.

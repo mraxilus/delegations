@@ -130,7 +130,7 @@ let is_capture_wanted = false;
 elementById('button-export-png').title = nimWording(Wording.TipMenuSaveImage);
 elementById('button-export-png').addEventListener('click', () => {
   is_capture_wanted = true;
-  toast('Capturing the next frame\u2026');
+  toast(nimWording(Wording.NoteImageCapturing));
 });
 
 function captureFrameIfAsked() {
@@ -141,12 +141,12 @@ function captureFrameIfAsked() {
     // `toBlob` hands back null where encoding failed. Unchecked, next line threw into.
     //   async callback nobody watches -- silence on top of silence.
     if (blob === null) {
-      toast('The browser could not encode this frame as a PNG.');
+      toast(nimWording(Wording.NoteImageFailed));
       return;
     }
     deliverFile(
-      blob, 'pga_visualiser.png', 'image/png',
-      'A ' + width + '\u00d7' + height + ' image of this view',
+      blob, nimWording(Wording.NameFileImage) + '.png', 'image/png',
+      nimImageReadyMessage(width, height),
     );
   }, 'image/png');
 }

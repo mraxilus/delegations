@@ -638,6 +638,51 @@ var  # le ralte be lo nu gunka be ro pixra to `#1489` toi
   IS_CURVE_SHOWN = false  ## le liste cu kalri
   DEPTH_TIMED = 0  ## le klani be lo nu gunka poi ca cfari gi'e na fanmo
   TIME_TIMED_END = 0.0  ## le temci be le romoi nu gunka poi fanmo to `ms` toi
+  COUNTERS: JsObject
+    ## le klani be lo se zbasu poi no pixra pu ralte ke'a to `countersOpened` toi
+
+
+proc countersOpened(size, copies, objects, elements: int): JsObject {.importjs:
+  "(function(size, copies, objects, elements) { var copy = nimCopy, " &
+  "c = { made: new Int32Array(size), shut: function() { nimCopy = copy; " &
+  "delete document.createElement; } }; " &
+  "nimCopy = function(d, s, t) { var r = copy(d, s, t); " &
+  "if (r !== s && r !== null && typeof r === 'object') { c.made[copies] += 1; " &
+  "if (r !== d) c.made[objects] += 1; } return r; }; " &
+  "document.createElement = function() { c.made[elements] += 1; " &
+  "return Document.prototype.createElement.apply(document, arguments); }; return c; })(@)".}
+  ## cfari lo nu kancu ro nu fukpi .e ro se zbasu to `#1489D12 a` toi
+  ##   .i `size` cu klani lo klesi pe `Count`
+  ##   .i ro drata cu stuzi pa klesi
+  ##   .i ti basti `nimCopy` .e `createElement` ca lo nu le liste cu kalri po'o to `VII.4` toi
+  ##   .i se ki'u bo ca lo nu le liste cu ganlo kei pa nu fukpi cu pilno le fancu pe `Nim`
+  ##   .i pa nu fukpi poi pa drata nu fukpi cu vasru ke'a cu se kancu ji'a
+  ##   .i pa nu pilno `nimCopy` cu na nu fukpi ca lo nu le se dunda cu namcu ja judri
+  ##   .i se ki'u bo ri na se kancu
+  ##   .i pa dacti poi pa nu fukpi cu ciska ke'a bu'u le pu dacti cu na cnino dacti
+  ##   .i pa samtci na ka'e tcidu le klani be ro dacti be vo'a
+  ##   .i ki'u bo le liste na kancu lo dacti .a lo lerpoi poi pa nu fukpi na zbasu ke'a
+proc shut(counters: JsObject) {.importjs: "#.shut()".}
+  ## sisti lo nu kancu gi'e xruti le re fancu
+
+
+proc countsGiven(work: Work) =
+  ## jmina ro se zbasu poi no pixra pu ralte ke'a ku'o le pixra poi ca fasnu ta'i le klesi `work`
+  ##   .i ti fasnu re roi ca ro nu gunka gi'e zbasu no da
+  for count in Count:
+    let made = COUNTERS.made[ord(count)].to(int)
+    if made == 0: continue
+    COUNTERS.made[ord(count)] = 0
+    TIMES_FRAME.added(work, count, made)
+
+
+proc countedWithin(node: JsObject) =
+  ## kancu ro dacti poi `innerHTML` pu zbasu ke'a ne'i `node`
+  ##   .i ki'u bo `innerHTML` na pilno `createElement`
+  ##   .i no da se kancu ca lo nu le liste cu ganlo
+  if not IS_CURVE_SHOWN: return
+  let slot = ord(Count.Elements)
+  COUNTERS.made[slot] = COUNTERS.made[slot].to(int) + node.queryAll("*").len
 
 
 template timed(work: Work, body: untyped) =
@@ -645,7 +690,10 @@ template timed(work: Work, body: untyped) =
   ##   .i pa nu gunka poi pa drata nu gunka cu cfari ke'a cu zvati le klesi be le cfari
   ##   .i ki'u bo no temci cu se kancu re roi
   ##   .i ca lo nu le liste cu ganlo kei ti jdice pa roi po'o to `Article VII.4` toi
+  ##   .i ji'a ti ralte ro se zbasu ta'i le mintu klesi to `countsGiven` toi
+  ##   .i lo se zbasu poi no nu gunka poi se ralte cu zbasu ke'a cu zvati le klesi `Untimed`
   if IS_CURVE_SHOWN and DEPTH_TIMED == 0:
+    countsGiven(Work.Untimed)
     let start = now()
     inc DEPTH_TIMED
     try:
@@ -654,6 +702,7 @@ template timed(work: Work, body: untyped) =
       dec DEPTH_TIMED
       TIME_TIMED_END = now()
       TIMES_FRAME.added(work, TIME_TIMED_END - start)
+      countsGiven(work)
   else: body
 
 
@@ -709,7 +758,7 @@ func counted(node: Node): int =
   ## lo klani be lo jgena poi na genvla gi'e zvati `node`
   if node.is_terminal: return 0
   result = 1
-  for child in node.children: result += child.counted
+  for k in 0 ..< node.children.len: result += node.children[k].counted
 
 
 proc toParagraph(text: string, is_placed: bool): Paragraph =
@@ -3683,6 +3732,7 @@ var  # lo nu pixra le linji poi denpa lo nu le nu ciska cu sisti
     ##   .i le selci'a pe `CURRENT` cu cnino
     ##   .i ku'i le valsi .e le linji pe ri cu tolcnino
   TOP_HELD = NaN  ## le gapru be le korbi ne'i le se viska poi le papri cu jgari ke'a
+  CARET_HELD = -1  ## le stuzi be le korbi poi le papri cu jgari le linji pe ke'a
   SCROLL_HELD = 0.0  ## le stuzi pe le se viska ba le romoi nu jgari to `scrolledAt` toi
   TIME_HELD_END = 0.0
     ## le temci poi le papri cu sisti lo nu jgari le linji pe le korbi to `now` toi
@@ -5814,6 +5864,12 @@ proc caretReturned(top: float) =
   scrolledBy(shift, true)
 
 
+proc caretOffset(): int =
+  ## le stuzi be le korbi ne'i le selci'a .a li ni'u 1
+  let chosen = selectionOffsets()
+  if chosen.isSome: chosen.get[1] else: -1
+
+
 proc caretHeld(top: float) =
   ## jgari le linji pe le korbi bu'u le stuzi `top` ze'a `TIME_HELD` to `#1489D5 c` toi
   ##   .i ba lo nu pixra kei lo pagbu poi jibni cu se pixra
@@ -5822,7 +5878,7 @@ proc caretHeld(top: float) =
   ##   .i va'o lo nu le korbi na zvati le se viska kei ti jgari no da
   ##   .i ki'u bo pa nu cenba poi darno le se viska cu muvdu no se viska
   if top.isNaN or top < 0 or top >= heightView(): return
-  (TOP_HELD, TIME_HELD_END) = (top, now() + TIME_HELD)
+  (TOP_HELD, CARET_HELD, TIME_HELD_END) = (top, caretOffset(), now() + TIME_HELD)
   caretReturned(top)
   SCROLL_HELD = scrolledAt()
 
@@ -6040,7 +6096,10 @@ proc replaced(text: cstring, key: cstring = "", caret = 0) =
   ##   .i le gunka cu tcidu ri to `changed` toi
   ##   .i se ki'u bo le papri cu denpa no nu tcidu
   ##   .i le pu selci'a cu stali le samtci gi'e xruti ca lo nu xruti pa nu cenba
-  if text == CURRENT.text: return
+  ##   .i va'o lo nu le mupli pu se jarco kei le papri cu jarco le krasi be ri po'o
+  if text == CURRENT.text:
+    SELF.scrollTo(0, 0)
+    return
   kept()
   UNDO.add Edit(text: CURRENT.text, a: max(0, CARET_KEPT), f: max(0, CARET_KEPT), key: KEPT_KEY)
   REDO.setLen 0
@@ -6835,7 +6894,9 @@ proc structured() =
   #   .i se ki'u bo le tricu cu stali ca ri
   #   .i le selci'a be fi `NIF` cu denpa le se spuda poi mulno ki'u lo nu ri se fukpi
   if TAB_SHOWN == "tree" and (model.waiting == 0 or model.nif.lengthUnits > 0):
-    byId("view-tree").innerHTML = cstring(draw.drawn($model.nif, "", as_alone = true).html)
+    let tree = byId("view-tree")
+    tree.innerHTML = cstring(draw.drawn($model.nif, "", as_alone = true).html)
+    tree.countedWithin
   if TAB_SHOWN == "nif" and model.waiting == 0: byId("view-nif").textContent = model.nif
 
 
@@ -7078,6 +7139,59 @@ proc barDrawn(row: JsObject, spent: array[Work, float]) =
   row.querySelector("b").textContent = ms.fixed(1) & " ms"
 
 
+proc madeLine(name: JsObject, made: array[Count, cstring]): JsObject =
+  ## pa linji pe le liste be lo se zbasu to le cmene .e ro klani ta'i le porsi pe `Count` toi
+  result = created("tr")
+  let cell = created("td")
+  cell.append name
+  result.append cell
+  for count in Count: result.append spanned("td", "", made[count])
+
+
+proc madeDrawn(name_over: cstring) =
+  ## pixra le liste be lo se zbasu to `made` toi
+  ##   .i le pamoi ci linji cu cusku le se zbasu be lo klesi be lo pixra
+  ##   .i ro drata linji cu cusku le traji klani be lo se zbasu be pa klesi be lo nu gunka ca pa
+  ##       pixra
+  ##   .i pa mijyzmi poi mleca li 10 cu ponse pa lerfu ba le pagbu lerfu
+  ##   .i ki'u bo pa mijyzmi poi mleca li 1 cu simsa li 0 ta'i le mulna'u
+  let
+    made = TIMES_FRAME.made
+    body = byId("frames-made").querySelector("tbody")
+  template written(source: untyped): array[Count, cstring] =
+    ## ro klani ta'i lo lerpoi to `source` cu dunda le klani be `count` toi
+    var texts: array[Count, cstring]
+    for count {.inject.} in Count: texts[count] = source
+    texts
+  template mean(value: float): cstring =
+    ## pa mijyzmi ta'i pa lerpoi
+    if value > 0.0 and value < 10.0: value.fixed(1) else: cstring($int(round(value)))
+  body.textContent = ""
+  for (key, name, counts) in [
+    ("every", said(Caption.FramesEvery), written(mean(made.every[count]))),
+    ("over", name_over, written(mean(made.over[count]))),
+    ("slowest", said(Caption.FramesSlowest), written(cstring($made.slowest[count]))),
+  ]:
+    let line = spanned("span", "", name).madeLine(counts)
+    line.attribute("data-made", cstring(key))
+    body.append line
+
+  # ro klesi be lo nu gunka poi zbasu su'o da cu ponse pa linji to `works` toi
+  let
+    middle = created("tr")
+    title = spanned("th", "", said(Caption.MadeMost))
+  title.colSpan = Count.high.ord + 2
+  middle.append title
+  body.append middle
+  for work in made.works:
+    let name = created("span")
+    name.append spanned("span", "frames-dot")
+    name.append spanned("span", "", said(LUT_CAPTION_BY_WORK[work]))
+    let line = name.madeLine(written(cstring($made.most[count][work])))
+    line.attribute("data-task", cstring($work))
+    body.append line
+
+
 proc profileDrawn() =
   ## pixra le gunka be ro klesi be lo pixra .e le liste be lo nu gunka to `split` .e `rows` toi
   ##   .i ti fasnu ca lo nu le liste be lo temci be lo pixra cu se pixra po'o
@@ -7086,8 +7200,9 @@ proc profileDrawn() =
   byId("frames-every").barDrawn(split.every)
   byId("frames-over").barDrawn(split.over)
   byId("frames-slowest").barDrawn(split.slowest)
-  byId("frames-over-name").textContent = said(Caption.FramesOver) & " " &
-      (1000.0 / RATE_LEAST).fixed(1) & " ms · " & cstring($split.count_over)
+  let name_over = said(Caption.FramesOver) & " " & (1000.0 / RATE_LEAST).fixed(1) & " ms"
+  byId("frames-over-name").textContent = name_over & " · " & cstring($split.count_over)
+  madeDrawn(name_over)
 
   # ro klesi be lo nu gunka poi fasnu cu ponse pa linji ta'i le porsi be le traji clani nu gunka
   #   .i le linji poi le traji clani nu gunka be ri cu zmadu `MS_TASK_MOST` cu ponse le klesi `over`
@@ -7219,6 +7334,7 @@ proc framesRecorded(time: float) =
     if TIME_FRAME_LAST >= 0.0:
       TIMES_FRAME.recorded(time - TIME_FRAME_LAST)
       inc FRAMES_RECORDED
+    else: TIMES_FRAME.emptied
     TIME_FRAME_LAST = time
     if time - TIME_CURVE_DRAWN >= MS_CURVE_DRAWN:
       TIME_CURVE_DRAWN = time
@@ -7231,9 +7347,13 @@ proc framesRecorded(time: float) =
 
 proc framesFlipped() =
   ## kalri ja ganlo le liste be lo temci be lo pixra
-  ##   .i le liste cu ralte lo pixra ca lo nu ri kalri po'o to `Article VII.4` toi
+  ##   .i le liste cu ralte lo pixra gi'e kancu lo se zbasu ca lo nu ri kalri po'o to `VII.4` toi
   IS_CURVE_SHOWN = not IS_CURVE_SHOWN
   byId("frames").hidden = not IS_CURVE_SHOWN
+  if IS_CURVE_SHOWN:
+    COUNTERS = countersOpened(Count.high.ord + 1, ord(Count.Copies), ord(Count.Objects),
+        ord(Count.Elements))
+  else: COUNTERS.shut()
   if not IS_CURVE_SHOWN or IS_CURVE_LOOPED: return
   IS_CURVE_LOOPED = true
   TIME_FRAME_LAST = -1.0
@@ -7258,6 +7378,9 @@ proc wiredFrames() =
     curveDrawn())
 
 
+proc framesMade*(): Made = TIMES_FRAME.made
+  ## le klani be lo se zbasu poi le liste cu jarco ke'a
+  ##   .i `suite_editor.nim` cu karbi le liste ti
 proc framesCounted*(): int = TIMES_FRAME.len
   ## le klani be lo pixra poi le liste cu ralte ke'a to `browser/suite_editor.nim` toi
 
@@ -8045,8 +8168,11 @@ proc wiredEditor() =
   #   .i ro nu cenba cu rapli rinka lo nu jgari to `caretHeld` toi
   #   .i ki'u bo le papri cu pixra pa pagbu po'o ca pa pixra
   #   .i le nu sisti cu lidne le nu le samtci cu jgari pa cnino stuzi to `is_early` toi
+  #   .i le nu jgari cu srana pa stuzi be le korbi po'o
+  #   .i se ki'u bo pa nu ri muvdu secau lo nu danre cu sisti ri ji'a mu'a lo nu voksa jitro
   discard EDITOR.observed(proc() =
-    if now() < TIME_HELD_END and not IS_REVEALING: caretHeld(TOP_HELD))
+    if now() >= TIME_HELD_END or IS_REVEALING: return
+    if caretOffset() == CARET_HELD: caretHeld(TOP_HELD) else: TIME_HELD_END = 0.0)
   for name in [cstring("keydown"), "pointerdown", "wheel", "touchstart"]:
     DOCUMENT_PAGE.listened(name, Work.Controls, is_early = true, handler = proc(event: JsObject) =
       TIME_HELD_END = 0.0
@@ -8291,7 +8417,7 @@ proc facesTaken() =
 
 proc wiredPage*() =
   ## jitro le stuzi be lo nu ciska .e lo batke gi'e pixra le romoi se ciska be le prenu
-  ##   .i va'o lo nu le samtci cu ralte no se ciska kei pixra le pamoi mupli to `#1561` toi
+  ##   .i va'o lo nu le samtci cu ralte no se ciska kei jarco le lisri to `TEXT_TALE` toi
   EDITOR = byId("editor")
   wiredEditorPage()
   wiredEditor()
@@ -8304,7 +8430,10 @@ proc wiredPage*() =
   DOCUMENT_PAGE.fonts.listened("loadingdone", Work.Drawing, proc(event: JsObject) = facesTaken())
   let held = keptAll()
   if held.len == 0:
-    drawn(cstring(SAMPLES[0][1]).toModel(true, IS_STRUCTURE), none((int, int, bool)))
+    # le gunka cu tcidu le lisri ki'u lo nu ri clani
+    #   .i se ki'u bo le papri cu jarco le selci'a pu lo nu tcidu
+    CURRENT.text = cstring("")
+    changed(cstring(TEXT_TALE), 0, is_shown = true)
     EDITOR.focusedStill
     selected(0, 0)
     return

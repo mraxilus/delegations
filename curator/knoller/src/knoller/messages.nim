@@ -66,7 +66,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, sequtils, strutils]
-import ./[declared, form, precedence, reports, tokens]
+import ./[conversions {.all.}, declared, form, precedence, reports, tokens, views]
 
 
 type  #  Define value that message echoes, and concatenation that holds it.
@@ -191,6 +191,27 @@ func chainFrom(
   chainOn(tokens, partners, head, source)
 
 
+func isCommand(
+  piece: Piece, tokens: openArray[Token], partners: openArray[int], source: string
+): bool =
+  ## Decide whether value is command call, i.e. operand right after operand, as `up x`.
+  ##   Rest of concatenation is its argument, so text added there would change what it takes.
+  ##   `&` glued to operand after it alone opens argument too, as `up &"{x}"`, and joins nothing.
+  ##   So does operand after comment on same line, as `up #[ Text. ]# x`.
+  let elements = elements(tokens, partners, piece.first, piece.last, source)
+  var next = piece.last + 1
+  while next < tokens.high and tokens[next].kind == KindToken.Comment: inc next
+  if next > piece.last + 1 and next <= tokens.high and
+      tokens[next].line == tokens[piece.last].line and
+      tokens[next].kind notin {KindToken.Close, KindToken.Comma, KindToken.Operator}:
+    return true
+  if next < tokens.high and tokens[next].spelling(source) == "&" and
+      tokens[next].first > tokens[piece.last].after and
+      tokens[next+1].first == tokens[next].after:
+    return true
+  toSeq(1..elements.high).anyIt elements.isArgument(it)
+
+
 func isShapeable(
   piece: Piece, tokens: openArray[Token], partners: openArray[int], source: string
 ): bool =
@@ -202,12 +223,31 @@ func isShapeable(
   )
 
 
+func namesProse(tokens: openArray[Token], source: string): seq[string] =
+  ## List each constant of module whose text is prose, as it holds space or backtick.
+  ##   Build fixes such text, so it is part of message, and no value that may be empty.
+  ##   Name that other declaration of module takes is none, as local that hides constant does.
+  let names = source.declarations
+  for d in names:
+    if not d.is_constant or d.reach != Reach.Global: continue
+    if names.countIt(it.name.identity == d.name.identity) > 1: continue
+    for k in 0..<tokens.high:
+      if tokens[k].line != d.line - 1 or tokens[k].spelling(source) != d.name: continue
+      var at = k + 1
+      while at < tokens.high and tokens[at].spelling(source) != "=": inc at
+      if tokens[at+1].kind != KindToken.Text: break
+      let (start, stop) = tokens[at+1].content(source)
+      if source[start..<stop].contains(Whitespace + {BACKTICK}): result.add d.name.identity
+      break
+
+
 func valuesBare(
   chain: seq[Piece];
   tokens: openArray[Token];
   partners: openArray[int];
   tail: int;
   source: string;
+  proses: openArray[string];
   ending = ENDING;
 ): seq[Value] =
   ## Read every bare value of chain past byte offset `tail`, with backticks or shape it lacks.
@@ -215,10 +255,18 @@ func valuesBare(
   ##     There every span of message before `got` has closed.
   ##     So value inside span another value or text opens (`` `{w}x{h}` ``) is held already.
   ##   Operand glued to backtick that closes span is text of message, never value.
+  ##   Command call, and each value after it, takes no backtick, since its argument holds them.
+  ##   Constant that `proses` names is text of message, never value (`namesProse`).
+  let command = toSeq(0..chain.high).filterIt(
+    chain[it].literal < 0 and chain[it].isCommand(tokens, partners, source)
+  )
   var is_inside = false
   for p, piece in chain:
+    let is_argument = command.len > 0 and p >= command[0]
     if piece.literal < 0:
       if is_inside or tokens[piece.first].first < tail: continue
+      if piece.first == piece.last and tokens[piece.first].spelling(source).identity in proses:
+        continue
       let
         previous = if p > 0: chain[p - 1].literal else: -1
         next = if p + 1 < chain.len: chain[p + 1].literal else: -1
@@ -230,7 +278,8 @@ func valuesBare(
         first: tokens[piece.first].first,
         text: source[tokens[piece.first].first ..< tokens[piece.last].after],
       )
-      if previous >= 0 and next >= 0:
+      if is_argument: discard
+      elif previous >= 0 and next >= 0:
         value.inserts.add (tokens[previous].content(source)[1], $BACKTICK)
         value.inserts.add (tokens[next].content(source)[0], $BACKTICK)
       elif previous >= 0 and p == chain.high and piece.isShapeable(tokens, partners, source):
@@ -261,12 +310,12 @@ func valuesBare(
           if depth == 0: break
         inc close
       if close >= stop: break
-      if not is_inside and k >= tail:
+      if not is_inside and k >= tail and source[k+1..<close].strip.identity notin proses:
         result.add Value(
           line: source[0 ..< k].count('\n'),
           first: k,
           text: source[k .. close],
-          inserts: @[(k, $BACKTICK), (close + 1, $BACKTICK)],
+          inserts: if is_argument: @[] else: @[(k, $BACKTICK), (close + 1, $BACKTICK)],
         )
       k = close + 1
 
@@ -276,6 +325,7 @@ func tails(source: string): seq[Value] =
   let
     tokens = source.tokens
     partners = tokens.partners
+    proses = tokens.namesProse(source)
   var seen: seq[int]
   for k, t in tokens:
     if t.kind != KindToken.Text or k in seen: continue
@@ -284,7 +334,7 @@ func tails(source: string): seq[Value] =
     let chain = chainFrom(tokens, partners, k, source)
     for piece in chain:
       if piece.literal >= 0: seen.add piece.literal
-    result.add valuesBare(chain, tokens, partners, t.first + at + MARKER.len, source)
+    result.add valuesBare(chain, tokens, partners, t.first + at + MARKER.len, source, proses)
 
 
 func checkMessages*(path, source: string): seq[Report] =
@@ -452,13 +502,15 @@ func echoes(
   let
     tokens = source.tokens
     partners = tokens.partners
+    proses = tokens.namesProse(source)
     tailed = source.tails.mapIt(it.first)
   for chain in messages(tokens, partners, source):
     let start = tokens[chain[0].first].first
-    for value in valuesBare(chain, tokens, partners, start, source, ENDING_ECHO):
+    for value in valuesBare(chain, tokens, partners, start, source, proses, ENDING_ECHO):
       if value.first notin tailed and value notin result.bare: result.bare.add value
     let opened = chain.opening(tokens, source)
-    if opened.value.len > 0 and opened notin result.opened: result.opened.add opened
+    if opened.value.len == 0 or opened in result.opened: continue
+    if opened.value.strip(chars = {'{', '}', ' '}).identity notin proses: result.opened.add opened
 
 
 func checkEchoes*(path, source: string): seq[Report] =
@@ -519,12 +571,19 @@ func kindRun(run: seq[Element]; tokens: openArray[Token]; source: string): KindR
 
 
 func isColonBare(text: string): bool =
-  ## Decide whether text holds `:` outside brackets, which interpolation reads as its format.
-  var depth = 0
+  ## Decide whether text holds `:` that interpolation reads as start of its format.
+  ##   `strformat` scans so: it counts `(` and `)` alone, and none between two `'`.
+  ##     So `:` of `[0: 1]` is bare, and one after `1'u8` may be.
+  var
+    depth = 0
+    is_quoted = false
   for c in text:
     case c
-    of '(', '[', '{': inc depth
-    of ')', ']', '}': dec depth
+    of '\'': is_quoted = not is_quoted
+    of '(':
+      if not is_quoted: inc depth
+    of ')':
+      if not is_quoted: dec depth
     of ':':
       if depth == 0: return true
     else: discard
@@ -587,14 +646,21 @@ func joining(
     of KindRun.Value:
       var (start, stop) = (tokens[a].first, tokens[b].after)
       # Braces turn value to text by `$` (`formatValue`), so `$x` reads `x`, and group its content.
+      #   Tuple keeps its parentheses, since braces take one value.
+      #   Value is text under `$`, or after literal; else `&` may join sequences, as `flags & "x"`.
       if run.len == 2 and run[0].kind == KindElement.Prefix and tokens[a].spelling(source) == "$":
         let operand = run[1].first
         start = tokens[operand].first
         if tokens[operand].kind == KindToken.Open and tokens[operand].spelling(source) == "(" and
-            partners[operand] == b:
+            partners[operand] == b and isGroup(tokens, partners, operand, b, source):
           (start, stop) = (tokens[operand].after, tokens[b].first)
-      let text = source[start ..< stop].strip
-      if text.anyIt(it in CHARS_UNREAD) or text.isColonBare: is_read = false
+      let
+        text = source[start..<stop].strip
+        is_text = (run.len == 2 and tokens[a].spelling(source) == "$") or
+            kinds[0..<r].anyIt(it in {KindRun.Interpolated, KindRun.Plain})
+        is_type = text in TYPES_BUILTIN or text.startsWith("typeof(")  # `formatValue` takes none.
+      if text.anyIt(it in CHARS_UNREAD) or text.isColonBare or is_type or not is_text:
+        is_read = false
       content.add "{" & text & "}"
     of KindRun.Unread: is_read = false
 
@@ -627,7 +693,7 @@ func joins(source: string): seq[Join] =
     partners = tokens.partners
   for segment in segments(tokens, partners, 0, tokens.high, source):
     var part: seq[Element]
-    for e in segment.tailCommand(tokens):
+    for e in segment.tailCommand:
       if e.kind == KindElement.Binary and e.precedence < PRECEDENCE_CONCATENATION:
         result.add part.joining(tokens, partners, source)
         part = @[]
