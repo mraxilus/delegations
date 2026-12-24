@@ -22,8 +22,10 @@ const  #  Fix samples and bounds of laws of fit.
     ## Hold map that draws outcomes: intercepts of `some`, `none` and `other`, then slope.
   TOLERANCE_FIT = 0.15
     ## Bound distance of each fitted parameter from drawn one.
-    ##   Spread of each over 200 seeds is 0.04 to 0.07, 0.074 for intercept of `some`, so bound is 2.
-    ##     6 of 200 seeds fall past it, and `SEED_MAP` falls inside (measured 2026-12-24).
+    ##   Standard error of each is 0.04 to 0.074 over `SAMPLES_FORM` judgements of each form.
+    ##     So bound is about 2 of widest, that of intercept of `some`.
+    ##     Of seeds 1 to 200, 6 fall past bound, and `SEED_MAP` falls inside.
+    ##     Figures come from probe in scratch, on 2026-12-24.
   FORMS = [FormClaim.Some, FormClaim.None, FormClaim.Other]  ## List forms that take map.
 
 
