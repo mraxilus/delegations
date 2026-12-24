@@ -15,6 +15,8 @@
 ##   |               | come out right (`tests/measured/hear_recordings.nim`)                |
 ##   | score <file>  | hear one reading of passage through model, and print what became of   |
 ##   |               | each pair of sounds (`tests/measured/hear_passage.nim`)              |
+##   | judge <file>  | name each sentence of passage to read again in one reading, or in one |
+##   |               | sentence of it, with what was heard (`app/judge.nim`)                |
 ##   | teach <steps> | prepare open speech and synthetic voices, teach model so many steps, |
 ##   | <file>        | and write taught model to file (`tools/speech.nim`)                  |
 ##   | system        | print packages verbs need, one per line                              |
@@ -40,7 +42,8 @@ import ./[recordings, speech]
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<listen <file>|live [<file>]|pack|drive|score <file>|teach <steps> <file>|system>\n"
+      "<listen <file>|live [<file>]|pack|drive|score <file>|judge <file>|" &
+      "teach <steps> <file>|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
@@ -281,6 +284,10 @@ proc main(): int =
     2
   of "score":
     if paramCount() == 2: return hear("tests/measured/hear_passage.nim", paramStr(2))
+    stderr.write USAGE
+    2
+  of "judge":
+    if paramCount() == 2: return hear("app/judge.nim", paramStr(2))
     stderr.write USAGE
     2
   of "teach":
