@@ -376,11 +376,16 @@ template run*[S](tally: var Tally[S], body: untyped): untyped =
 template batch*[S](tally: var Tally[S], count: int, body: untyped) =
   ## Run body so many times as one batch, since clock cannot read one call.
   ##   Body must call routine that compiler cannot see through, else it may drop or join calls.
+  ##   Batch that body ends early counts calls that began.
   let
-    calls = count
+    calls_asked = count
     opening = tally.beginNameless(Unit.Call)
-  for _ in 1..calls: body
-  tally.finish(opening, calls)
+  var calls = 0
+  try:
+    for call in 1..calls_asked:
+      calls = call
+      body
+  finally: tally.finish(opening, calls)
 
 
 
