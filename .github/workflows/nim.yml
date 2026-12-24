@@ -123,11 +123,11 @@ jobs:
             exit 1
           fi
 
-          # Exit 1 is finding only beside count of findings that koch prints last. Crash of koch
-          #   exits 1 too, with trace and no count, so it turns job red rather than opening issue.
-          counted='^[1-9][0-9]* finding\(s\)\.$'
-          if [ "$CODE" = 1 ] && ! grep -Eq "$counted" "$RUNNER_TEMP/releases.txt"; then
-            echo "Verb exited 1 with no count of findings, so koch failed rather than found."
+          # Exit 1 is finding only beside line that holds identifier of one. Crash of koch exits 1
+          #   too, with trace and no identifier, so it turns job red rather than opening issue.
+          identified=': koch\.[a-z-]+: '
+          if [ "$CODE" = 1 ] && ! grep -Eq "$identified" "$RUNNER_TEMP/releases.txt"; then
+            echo "Verb exited 1 and named no finding, so koch failed rather than found."
             exit 1
           fi
 
