@@ -124,9 +124,10 @@ func refuse(line: int, problem: string): Loaded =
 
 func readIndexTab*(text: string): Loaded =
   ## Read file text of form before NIF as index; refuse at first bad line.
+  ##   `readIndex` of `nif.nim` calls it for text of such header alone, and refuses each other.
   let lines = text.splitLines
-  if lines[0] notin HEADERS_INDEX_TAB:
-    return refuse(1, "Header should read `" & HEADERS_INDEX_TAB[0] & "`; got `" & lines[0] & "`.")
+  assert lines[0] in HEADERS_INDEX_TAB, "Header should be of form before NIF; got `" & lines[0] &
+      "`."
   var index: Index
   for n in 1..<lines.len:
     let line = lines[n]

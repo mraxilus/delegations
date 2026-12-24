@@ -196,7 +196,7 @@ func readIndexNif(text: string): Loaded =
 
 func readIndex*(text: string): Loaded =
   ## Read text of index file: NIF, or form before it, which its first line tells.
-  let line = text.splitLines[0]
+  let line = text.split({'\r', '\n'}, maxsplit = 1)[0]  # first alone, so no line is copied
   if line in HEADERS_INDEX_TAB: text.readIndexTab
   elif text.startsWith(VERSION): text.readIndexNif
   else: Loaded(is_loaded: false, line: some(1), problem: "Index should open with `" & VERSION &
