@@ -224,6 +224,8 @@ suite "Fixes":
         let source = "y = 1\n" & open & inner & close & "z = 1\n"
         check fixed(source).source == source
         check checkBanners("a.nim", source).len == 0
+    let closing = "y = 1\n#[\nx = 1\n#[ A ]# ]#\nz = 1\n"  # line that closes comment
+    check fixed(closing).source == closing
     let after = "const T = \"\"\"\n#[ A ]#\n\"\"\"\n#[ B ]#\nx = 1\n"  # banner below string
     check fixed(after).source ==
         "const T = \"\"\"\n#[ A ]#\n\"\"\"\n\n\n\n#[ B ]#\n\nx = 1\n"

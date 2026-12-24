@@ -177,12 +177,17 @@ suite "Idiom fixes":
   test "return result of name that routine binds itself stays, and is no finding":
     # Case as found (K13 of #1549): fixer dropped `return result` where body binds its own `result`.
     #   So routine compiled, and returned zero in place of value.
-    # Domain: each binding of that name, alone, among others, in section, in block of return, and
-    #     as Nim compares names; return ending routine, and one leaving early.
+    # Domain:
+    #   Each form that binds name, alone, among others, nested, in section and in backticks.
+    #   Each as Nim compares names; return ending routine, and one leaving early.
     for binding in [
       "  var result = 3\n  inc result\n", "  let result = 3\n", "  const result = 3\n",
-      "  let (a, result) = (1, 3)\n", "  var\n    a = 1\n    result = a + 2\n",
       "  var result {.used.} = 3\n", "  var a, result: int\n", "  var resu_lt = 3\n",
+      "  var a {.used.}, result: int\n", "  let `result` = 3\n", "  let (a, result) = (1, 3)\n",
+      "  let (a, (b, result)) = (1, (2, 3))\n", "  let (a,\n       result) = (1, 3)\n",
+      "  var\n    a = 1\n    result = a + 2\n", "  let\n    (a, result) = (1, 3)\n",
+      "  var  # Note.\n    result\n      = 3\n", "  var a, b: int; var result = 3\n",
+      "  template result(): int = 3\n", "  func result(): int = 3\n",
     ]:
       let ending = module("func f(): int =\n" & binding & "  return result\n")
       check fixed(ending).source == ending
@@ -191,15 +196,53 @@ suite "Idiom fixes":
         "func f(a: int): int =\n" & binding & "  if a > 1:\n    return result\n  4\n"
       )
       check fixed(early).source == early
-    for loop in [
-      "func f(): int =\n  for result in 1..3:\n    return result\n",
-      "func f(): int =\n  if true:\n    var result = 5\n    return result\n",
+
+
+  test "return result in block that binds that name, or in template, stays":
+    # Cases as found (review of #1693, 2026-12-24): each compiled as `return`, and gave other value.
+    # Domain:
+    #   Block whose head binds name, and call whose block can bind name that it takes.
+    #   Template and macro, whose `return` leaves routine that calls them.
+    #   Routine nested between binding and return, at indent of return's block and deeper.
+    for body in [
+      "  for result in 1..3:\n    return result\n",
+      "  for i, (b, result) in [(1, 5)]:\n    return result\n",
+      "  if true:\n    var result = 5\n    return result\n",
+      "  if (let result = 5; result > 1):\n    return result\n",
+      "  while (let result = 5; result > 1):\n    return result\n",
+      "  try: discard\n  except ValueError as result:\n    return result\n",
+      "  own(result):\n    return result\n",
+      "  own(1, result):\n    if true:\n      return result\n",
+      "  var result = 3\n  template early() =\n    if true:\n      return result\n  early()\n",
+      "  var result = 3\n  proc g() = discard\n  if true:\n    return result\n",
+      "  var result = 3\n  if true:\n    proc g() = discard\n  if true:\n    if true:\n" &
+          "      return result\n",
     ]:
-      check fixed(module(loop)).source == module(loop)
-    let apart = "func f(): int =\n  var result = 3\n  return result\n\n\n" &
-        "func g(): int =\n  result = 1\n  return result\n"  # binding of other routine
-    check fixed(module(apart)).source ==
-        module(apart[0..<apart.rfind("  return result\n")])
+      let source = module("func f(): int =\n" & body & "  4\n")
+      check fixed(source).source == source
+      check Rule.ReturnResult notin checkIdioms("a.nim", source).mapIt(it.rule)
+    for keyword in ["template", "macro"]:
+      let source = module(keyword & " f(): untyped =\n  if true:\n    return result\n")
+      check fixed(source).source == source
+
+
+  test "return result goes below routine that binds that name, and where call reads it":
+    # Domain:
+    #   Signature on one line, closing on `)` and closing on `]` below routine that binds name.
+    #   Name as argument in condition, receiver, value, index and assignment.
+    let above = "func f(): int =\n  var result = 3\n  return result\n\n\n"
+    for head in ["func g(): int =\n", "func g(\n  a: int\n): int =\n",
+                 "func g[\n  T\n](a: T): T =\n"]:
+      let body = head & "  result = 1\n  if result > a:\n    return result\n  4\n"
+      check fixed(module(above & body)).source ==
+          module(above & body.replace("return result", "return"))
+    for body in [
+      "  result = 1\n  if f(result):\n    ", "  let a = (b, result)\n  if a:\n    ",
+      "  result.each(a):\n    ", "  for a in f(result, 1):\n    ", "  g(a, result)\n  if a:\n    ",
+      "  let a = 1\n  result = a\n  if a > 1:\n    ",
+    ]:
+      let source = module("func g(): int =\n" & body & "return result\n  4\n")
+      check fixed(source).source == source.replace("return result", "return")
 
 
   test "report after deleted line names line of source as given":
