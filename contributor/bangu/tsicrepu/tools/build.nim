@@ -273,13 +273,13 @@ proc teachSpeaker(steps, file: string; readings: seq[string]): int =
   ## Run course, on readings of one speaker too where any is given, and give its exit code.
   ##   Readings stay where they stand, and each copy of them goes once course ends (#919D13).
   ##     Stopped run leaves copies, which next one removes first.
-  let recogniser = findRecogniser()
-  if recogniser.len == 0: return 1
   removeDir(DIRECTORY_SPEAKER)
   defer: removeDir(DIRECTORY_SPEAKER)
+  let recogniser = findRecogniser()
+  if recogniser.len == 0: return 1
   var waves: seq[string]
   for i, reading in readings:
-    let wave = reading.findWave(DIRECTORY_SPEAKER / ($i & ".wav"))
+    let wave = reading.findWave(DIRECTORY_WAVES / ($i & ".wav"))
     if wave.isNone: return 1
     waves.add wave.get
   teach(recogniser, steps, file, waves)

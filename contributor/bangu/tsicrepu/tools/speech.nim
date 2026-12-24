@@ -131,6 +131,8 @@ const  #  Fix origins, and digest of each file.
   DIRECTORY_SPEECH = "build" / "speech"  ## Name folder of what is fetched and prepared.
   DIRECTORY_SPEAKER* = "build" / "speaker"
     ## Name folder of copies of speaker's readings, which are private (#919D13).
+  DIRECTORY_WAVES* = DIRECTORY_SPEAKER / "waves"
+    ## Name folder of those that `ffmpeg` made, which only judge needs.
   PATH_PREPARE = "build" / "prepare"  ## Name program that prepares speech.
 
 
@@ -240,6 +242,7 @@ proc teach*(recogniser: seq[string]; steps, file: string; waves: seq[string] = @
       " app/prepare.nim") != 0:
     return 1
   if waves.len > 0 and not prepareSpeaker(recogniser, waves, folder_speaker): return 1
+  removeDir(DIRECTORY_WAVES)  # Course takes hours, and needs phrases alone.
   for language in LANGUAGES:
     if not preparePeople(recogniser, language, folder / "people" / (language[0] & ".binpb")):
       return 1
