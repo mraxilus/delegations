@@ -2390,8 +2390,8 @@ place.
 - Nim reads a `##` that opens the block of a call as the doc of no call. In `suite` and `test`,
   and where a template wraps its body in `block`, it reads it nowhere. Where a template expands
   its body at top level, it adds it to the doc of the module.
-- A `##` that is the whole body of a call keeps its mark, since a plain comment is no body and Nim
-  would refuse the call.
+- A `##` that is the whole body of a call keeps its mark. A plain comment is no body, so Nim would
+  refuse the call.
 - Verified by `suites/test_declarations.nim`, suite "Article VI.9", with `nim jsondoc` of the
   compiler that builds it. It runs with `--docInternal`, so a private name gives an entry, and a
   private `type` at top level is its control. Without the flag, a case of a private name passes
@@ -3847,9 +3847,9 @@ true local in every language.
 - Rejected: a finding of the names check beside it. The rule would stand twice, under two names.
   Verified by `suites/test_entry.nim` and `suites/test_names.nim`.
 - The fixer leaves the block where code below it reads a name that it declares, also inside the
-  braces of a string. It leaves it too where a routine of the block takes a calling convention
-  other than a closure, since Nim lets no such routine read a local (`CONVENTIONS`). The help of the
-  finding gives the reason.
+  braces of a string. It leaves a block too where a routine takes a calling convention other than a
+  closure (`CONVENTIONS`). Nim lets no such routine read a local. The help of the finding gives the
+  reason.
 - Cost: a routine of the block that reads a binding becomes a closure in `main`. A parameter that
   takes no closure then refuses it, and the build shows that.
 - Cost: such a convention keeps the block for the hand even where its routine reads no binding.
