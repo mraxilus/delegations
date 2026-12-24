@@ -352,15 +352,17 @@ func median*[S](ring: var Ring[S], asked: Asked): Option[float] =
   some((lower + upper) / 2.0)
 
 
-func slowest*[S](ring: Ring[S]): int =
-  ## Get age of reading that took longest, -1 where ring is empty; newest one wins tie.
-  result = -1
-  var ms_most = 0.0
+func slowest*[S](ring: Ring[S], unit: Unit): Option[Reading[S]] =
+  ## Build form of reading that took longest, none where ring is empty; newest one wins tie.
+  var
+    age_most = 0
+    ms_most = NegInf
   for age in 0..<ring.len:
     let ms = ring.cell(age, HEAD_WHOLE + ord(Measure.Time))
-    if result >= 0 and ms <= ms_most: continue
-    result = age
+    if ms <= ms_most: continue
+    age_most = age
     ms_most = ms
+  ring.reading(unit, age_most)
 
 
 func times*[S](ring: Ring[S], into: var openArray[float]): int =

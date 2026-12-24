@@ -23,7 +23,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/options
+import std/[options, strformat]
 
 import ./[clocks, counters, measures, readings]
 
@@ -31,7 +31,7 @@ import ./[clocks, counters, measures, readings]
 const  #  Bound what tally holds.
   READINGS* {.define: "tallier.readings".} = 480
     ## Bound frames kept with their rows: 4 s at 120 frames in second.
-    ##   Each one takes 208 bytes for each stage.
+    ##   Each one takes 8 bytes for each of its `stride` cells, `COLUMNS` of them for each stage.
   TIMES* {.define: "tallier.times".} = 2048
     ## Bound frames whose whole time is kept: 17 s at that rate, for curve of frame times.
   READINGS_OTHER = 64  ## Bound acts, runs and batches kept, each.
@@ -47,9 +47,9 @@ const  #  Bound what tally holds.
 
 static:
   doAssert READINGS in 2..100_000,
-    "Ring keeps 2 to 100,000 frames; got `" & $READINGS & "`."
+    &"Ring keeps 2 to 100,000 frames; got `{READINGS}`."
   doAssert TIMES in READINGS..1_000_000,
-    "Ring keeps times of each frame that it keeps, and 1,000,000 at most; got `" & $TIMES & "`."
+    &"Ring keeps times of each frame that it keeps, and 1,000,000 at most; got `{TIMES}`."
 
 
 type  #  Define tally, and unit that it has open.
@@ -173,6 +173,7 @@ proc left[S](tally: var Tally[S], stage: S) =
 
 proc enter*[S](tally: var Tally[S], stage: S) =
   ## Open stage by hand, where its end stands in other routine; else take `stage`.
+  ##   Stages must nest, as those of `stage` do.
   if tally.is_measuring: quietly: tally.entered(stage)
 
 
@@ -185,6 +186,9 @@ template stage*[S](tally: var Tally[S], name: S, body: untyped): untyped =
   ## Run body as stage of that name, and give its value where it has one.
   ##   Body runs either way, so measured path and other one cannot differ.
   ##   Stage closes where body returns, breaks or raises too.
+  ##   Body must end before other work of thread runs, so it holds no `await`.
+  ##     Stages close from newest one back, so stage that waits would take in those opened since.
+  ##     Take `begin` and `finish` for such work, since acts can overlap.
   let held = name  # Else name that changes in body closes other stage.
   tally.enter(held)
   try: body
@@ -497,7 +501,7 @@ template reading*[S](tally: Tally[S], unit: Unit, age = 0): Option[Reading[S]] =
 
 template slowest*[S](tally: Tally[S], unit: Unit): Option[Reading[S]] =
   ## Get reading that took longest, none where there is none.
-  quiet(tally.rings[unit].reading(unit, tally.rings[unit].slowest))
+  quiet(tally.rings[unit].slowest(unit))
 
 
 func times*(tally: Tally, unit: Unit, into: var openArray[float]): int =

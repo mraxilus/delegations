@@ -68,7 +68,7 @@ suite "Internal: Readings":
       ring = initRing[Stage](CAPACITY, CAPACITY_TIMES, COVERAGE)
       times: seq[float]
     check ring.reading(Unit.Frame, 0).isNone
-    check ring.slowest == -1
+    check ring.slowest(Unit.Frame).isNone
     for number in 0..<READINGS_PUSHED:
       times.insert(float(rand(1..50)), 0)  # newest first
       ring.pushTime(times[0])
@@ -130,7 +130,9 @@ suite "Internal: Readings":
         let count_written = ring.times(written)
         check count_written == min(count, long.len)
         check written[0..<count_written] == long[0..<count_written].reversed  # oldest first
-      check held[ring.slowest] == held.max
+      let slowest = ring.slowest(Unit.Frame).get
+      check slowest.whole[Measure.Time] == some(held.max)
+      check slowest.number == times.len - 1 - held.find(held.max)  # newest one wins tie
       var shares = newSeq[float](marks.len)
       check ring.shares(marks, shares) == long.len
       for index, mark in marks:
