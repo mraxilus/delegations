@@ -24,19 +24,13 @@ import std/[random, sequtils, strutils]
 from ricysoho import
   CONSONANTS, DIPHTHONGS, DIPHTHONGS_CMAVO, PAIRS_INITIAL, isConsonant, isPairPermissible, isVowel,
   readWord
-import ../../src/tsicrepu
-import ./readings
+import ./texts
 
 
 type  #  Define what voice says.
   Utterance* = object  ## Define one sentence, as text, as voice reads it, and as it sounds.
     text*, symbols*: string
     sounds*: seq[int]  ## Hold reading of each sound, in order.
-
-  Unit = object  ## Define one part of word that voice says at once.
-    symbols: string
-    readings: seq[int]
-    should_stress: bool
 
 const  #  Fix how often each choice falls, and what voice may say for each letter.
   WORDS = 2..9  ## Bound words of sentence.
@@ -132,41 +126,12 @@ func word(state: var Rand): string =
 
 #[ Speech ]#
 
-func toUnits(word: string, voice: array[char, string], state: var Rand): seq[Unit] =
-  ## Split word into what voice says at once: letter, diphthong or glide.
-  ##   No word here holds vowel right after diphthong, so two letters settle each one.
-  var at = 0
-  while at < word.len:
-    let
-      letter = word[at]
-      pair = word[at..<min(at+2, word.len)]
-
-    func plain(letter: char): int = Phone(
-      role: Role.Plain, sound: parseEnum[Sound]($letter)).reading
-      ## Give reading of letter.
-
-    func glide(letter: char): int = Phone(
-      role: Role.Glide, sound: parseEnum[Sound]($letter)).reading
-      ## Give reading of `i` or `u` that makes no syllable.
-
-    if pair in DIPHTHONGS:
-      result.add Unit(
-        symbols: voice[letter] & (if pair[1] == 'i': "ɪ" else: "ʊ"),
-        readings: @[letter.plain, pair[1].glide],
-        should_stress: true
-      )
-      at += 2
-      continue
-    if at == 0 and letter in {'i', 'u'} and pair.len == 2 and pair[1] in {'a', 'e', 'i', 'o', 'u'}:
-      result.add Unit(symbols: if letter == 'i': "j" else: "w", readings: @[letter.glide])
-    else:
-      let is_back = letter == 'n' and pair.len == 2 and pair[1] in {'g', 'k', 'x'}
-      result.add Unit(
-        symbols: if is_back and state.rand(1) == 0: "ŋ" else: voice[letter],
-        readings: @[letter.plain],
-        should_stress: letter.isVowel
-      )
-    inc at
+func symbols(unit: Unit, voice: array[char, string]): string =
+  ## Spell unit for voice, which reads short vowel as glide.
+  let letter = unit.letters[0]
+  if unit.is_glide: (if letter == 'i': "j" else: "w")
+  elif unit.letters.len == 2: voice[letter] & (if unit.letters[1] == 'i': "ɪ" else: "ʊ")
+  else: voice[letter]
 
 
 func utter*(state: var Rand): Utterance =
@@ -189,8 +154,9 @@ func utter*(state: var Rand): Utterance =
 
     # Stress vowel before last one of word that means something (3.9), else any or none.
     let
-      units = bare.toUnits(voice, state)
-      places = toSeq(units.low..units.high).filterIt(units[it].should_stress)
+      units = bare.toUnits
+      places = toSeq(units.low..units.high).filterIt(
+        not units[it].is_glide and units[it].letters[0].isVowel)
       is_brivla = bare[^1].isVowel and
           toSeq(1..bare.high).anyIt(bare[it-1].isConsonant and bare[it].isConsonant)
       stressed =
@@ -200,7 +166,8 @@ func utter*(state: var Rand): Utterance =
         else: units.len
     for i, unit in units:
       if i == stressed: result.symbols.add STRESS
-      result.symbols.add unit.symbols
+      let is_back = unit.letters == "n" and i < units.high and units[i+1].letters in ["g", "k", "x"]
+      result.symbols.add(if is_back and state.rand(1) == 0: "ŋ" else: unit.symbols(voice))
       result.sounds.add unit.readings
     if state.rand(1.0) < (if is_name: 0.7 else: CHANCE_PAUSE): result.symbols.add ','
   result.symbols = result.symbols.strip(chars = {' ', ','}) & "."
