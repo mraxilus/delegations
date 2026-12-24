@@ -388,9 +388,21 @@ line and a rule id, and the same sentence comes last.
 - A run whose paths name no Nim file is a usage error for the same reason (`filesNamed`). Cost: a
   script that passes the files of a change exits 2 where none of them is Nim. Rejected: a note and
   exit code 0, since the directory case exits 2.
-- A file that two paths name is read once, by its path on disk with each link resolved. Read twice,
-  it takes two plans of each rename, and the two write one edit twice. Cost: one more call of the
-  file system for each file. Verified by `suites/test_command.nim`.
+- A file that two paths name is read once (`filesDistinct`). Read twice, it takes two plans of each
+  rename, and the two write one edit twice. The path on disk tells the files apart, with each
+  symbolic link resolved. Cost: one more call of the file system for each file. Verified by
+  `suites/test_command.nim`.
+- Of the paths that name one file, the path through the fewest links stays. The rules read the
+  package, the folder and the extension from the path, and a link can stand in others. So a link
+  that hides its target can end a run in `0 findings.`. Rejected: the first path stays, since a
+  directory lists its links in the order of their names.
+- The listing of a directory leaves out a link whose target it lists too, so a rename edits the
+  target alone. A link whose target it does not list stays, since a rename must see each use in it.
+- A file of no Nim dialect is passed over first. So a Nim link to a text file is read, whichever
+  of the two a run names first.
+- On Windows, a link reads as a file of its own, since `expandFilename` of Nim 2.4.4 resolves none
+  there. So a run that names a link and its target there still takes each edit twice. The test of
+  links reports that gap as skipped.
 - Each fixer reads the path whole: absolute, with `.` and `..` resolved (`toAbsolute`). So the
   test file, the stub and the umbrella read alike from any directory, and the output prints the
   path as named.
