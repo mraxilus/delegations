@@ -4,7 +4,7 @@
 ##     So solver is told which way eases joint, and never tries steps to find out.
 ##   Two limits differ from those of `simulation/`, on evidence of real couple.
 ##     Evidence is CMU motion capture, subjects 60 and 61 dancing salsa, eight trials.
-##       `PROVENANCE.md`, Comfort of the couple, gives how it was read, and its figures.
+##       `PROVENANCE.md`, Comfort and pain, gives how it was read, and its figures.
 ##     Direction of upper arm: published edge of ten men refuses 30.3 in 100 of their arm-moments.
 ##       Most hang little behind body, where men's trunks were strapped into shell.
 ##       Sixteen adults of Haering 2015 moved free, so here they decide too below horizontal.

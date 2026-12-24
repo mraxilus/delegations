@@ -744,7 +744,7 @@ func toCarry(figure: Figure, arm: Arm): Carry =
 
 func slid(place, was: Place; figure: Figure; arm: Arm; share, slack: float): Place =
   ## Slide place on trunk where hand rests to where its arm can reach, within slack of `was`.
-  ##   Links of arm that is asked too far are stretched, each a little: sum of that is what lacks.
+  ##   Links of arm that is asked too far are stretched, each by little: sum of that is what lacks.
   result = place
   if place.limb.isSome or place.shoulder.isSome: return
   let
