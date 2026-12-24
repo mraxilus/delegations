@@ -132,8 +132,8 @@ binary. `drive` fetches the Chromium that Playwright pins. Set `PGA_CHROMIUM` to
 Chromium executable, and `drive` uses that one instead. `types` and `drive` need node and npm on
 `PATH`, and `nim r tools/build.nim system` names every system package.
 
-The pin is **Nim 2.4.0**, the first release that lexes each character of `pga`. Koch fetches it
-once for each machine (`GUIDE.md`, Toolchain).
+The pin is **Nim 2.4.4**, the release that the other projects use. Release 2.4.0 is the first that
+lexes each character of `pga`. Koch fetches the pin once for each machine (`GUIDE.md`, Toolchain).
 
 Run each verb of `tools/build.nim` with the `bin/` of the pin first on `PATH`, as koch does
 (`GUIDE.md`, Toolchain). The page `docket` holds a script that `nim js` emits, and another release
@@ -174,7 +174,7 @@ tests/                             suites, the testament stubs that run them, an
 
 ## Status
 
-Measured on the pinned compiler and on library head `7ef9f4d`, which is the pin. The runtime
+Measured on the pinned compiler and on library head `681633c`, which is the pin. The runtime
 baselines were timed at the pin, or at a commit that emits the same C. Each evaluation names the
 pin it was timed at. The library
 stands above both lower bounds; `gaps.md` counts the gaps, and the docket shows each one.

@@ -2602,10 +2602,10 @@ to read no head, and the verb `head` to report what `checkHead` finds.
 **The PGA library is a pinned dependency, and never a copy.** It lives in [replications],
 which carries no nimble file and holds the library three directories inside it. So the
 requirement in `pga_benchmark.nimble` names the repository by URL and commit. `atlas.lock`
-records the resolved commit `7ef9f4dbfaaad9c229feee3787e16f25b612ab63`, and `nim.cfg` names
+records the resolved commit `681633c6aa369902092d157e0cfa48ca1a4f6f39`, and `nim.cfg` names
 the subdirectory that Atlas restores it to.
 
-That commit is the head of the library on 2026-11-24, as the standing instruction of the
+That commit is the head of the library on 2026-12-24, as the standing instruction of the
 Architect asks. Both projects are under the Prosperity Public License 3.0.0. Rejected: a copy
 of the library in this tree, which Article XI.3 forbids.
 
@@ -2621,9 +2621,16 @@ restores from such a lock finds no `pga`, since `nim.cfg` names the directory th
 lock holds, `dependencies/replications.mraxilus.gitlab.com`. Verified by hand in scratch copies on
 Atlas 0.14.7 and 0.16.3, and the failed build on 0.14.7 alone, on 2026-12-22.
 
-**The compiler is pinned by release**, Nim 2.4.0. It is the first release whose lexer holds the
-seven operators that the library spells, which nim-lang/Nim#26074 added. Nim 2.2.14 holds none of
-them. The stored copies in the lock of the nimble file and of `nim.cfg` are kept byte-identical to
+**The compiler is pinned by release**, Nim 2.4.4, which every project of this repository uses.
+Release 2.4.0 is the first whose lexer holds the seven operators that the library spells, which
+nim-lang/Nim#26074 added. Nim 2.2.14 holds none of them.
+
+Nim 2.4.4 emits other C than Nim 2.4.0, in the standard library and in one dense form of the bench.
+Each count of `baseline` reads the same under both, at the four algebras on 2026-12-24, but the
+lines of that form and of one lookup. The digest of a timed record covers all of its C. So a move of
+the compiler still takes each timed record again.
+
+The stored copies in the lock of the nimble file and of `nim.cfg` are kept byte-identical to
 the committed files, which the static pass checks.
 
 **`package-lock.json` pins the Node tools, and git ignores their checkout.** The project commits
