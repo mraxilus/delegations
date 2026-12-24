@@ -1,0 +1,299 @@
+## Verify laws of four works, and that no planted fault changes what work draws.
+##   Reference of each law is written apart from code under test, as chain of `⊕` for lace.
+##   Sheet has 128 cells to side here, so each form runs through every round of lace.
+##     Cost: sheet of page, 512 to side, runs in drive of page alone.
+##   Cost of fault stays out: profiler must name it, which last test waits for.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[random, unittest]
+
+import ../src/[teacher, works]
+
+when not defined(js):
+  import std/strutils
+
+
+const  #  Fix samples, and frames of each comparison.
+  SAMPLES = 2_000  ## Count random points and colours of each law.
+  SECONDS_FRAME = 0.1  ## Give time of each frame, longest that lace takes at once.
+  FRAMES = 30  ## Count frames that each form of attractor and Julia set draws.
+  FRAMES_LACE = int((ROUND_LAST - ROUND_FIRST + 4) * SECONDS_ROUND / SECONDS_FRAME)
+    ## Count frames that take lace past its last round, and three rounds on.
+  FRAMES_FADED = 120
+    ## Count frames that take brightest glow to ground, since each one takes eighth of it.
+  FORMS_WORK = {Form.Lean..Form.Hoarded}  ## Hold forms whose fault stands in work.
+
+func `=~`(a, b: float): bool = abs(a - b) <= 1e-9 * max(1.0, max(abs(a), abs(b)))
+  ## Compare numbers within tolerance of rounding.
+
+func `=~`(a, b: Colour): bool = a.red =~ b.red and a.green =~ b.green and a.blue =~ b.blue
+  ## Compare colours light by light.
+
+
+iterator coloursRandom(): Colour =
+  ## Yield random colours, first of them black, white and each pure light.
+  for colour in [Colour(), Colour(red: 1, green: 1, blue: 1), Colour(red: 1), Colour(green: 1),
+      Colour(blue: 1)]:
+    yield colour
+  for _ in 0..<SAMPLES: yield Colour(red: rand(1.0), green: rand(1.0), blue: rand(1.0))
+
+
+randomize(0)
+
+
+
+suite "Sheet":
+  test "turn of colour keeps sum of its lights, and whole turn brings it back":
+    for colour in coloursRandom():
+      let turned = colour.turned(rand(1.0))
+      check turned.red + turned.green + turned.blue =~ colour.red + colour.green + colour.blue
+      check colour.turned(1) =~ colour
+      check colour.turned(0.3).turned(-0.3) =~ colour  # inverse
+
+
+  test "grey stays as it is under each turn":
+    for _ in 0..<SAMPLES:
+      let
+        light = rand(1.0)
+        grey = Colour(red: light, green: light, blue: light)
+      check grey.turned(rand(1.0)) =~ grey
+
+
+  test "palette turns each colour of ramp as `turned` does":
+    var
+      ramp: Ramp
+      palette: Palette
+      level = 0
+    for colour in coloursRandom():
+      ramp[level] = colour
+      level = (level + 1) mod LEVELS_MAX
+    for turn in [0.0, 0.2, 0.5, 0.9]:
+      palette.turnTo(ramp, turn)
+      check palette[0] == ramp[0].toPixel
+      for level in 1..<LEVELS_MAX: check palette[level] == ramp[level].turned(turn).toPixel
+
+
+  test "ground never turns":
+    var studio: Studio
+    studio.prepare
+    for work in Work.Attractor..Work.Lace:
+      let ground = studio.sheet(work).palette[0]
+      studio.draw(work, SECONDS_FRAME, [0.37], Form.Lean, false)
+      check studio.sheet(work).palette[0] == ground
+
+
+  test "census counts each cell once":
+    var studio: Studio
+    studio.prepare
+    for work in Work.Attractor..Work.Lace:
+      for _ in 0..<FRAMES: studio.draw(work, SECONDS_FRAME, [], Form.Lean, true)
+      var cells = 0
+      for level in 0..<LEVELS_MAX: cells += studio.sheet(work).census[level]
+      check cells == CELLS
+
+
+
+suite "Attractor":
+  test "each point lands inside sheet, wherever drift stands":
+    for i in 0..<SAMPLES:
+      let drift = toDrift(i / SAMPLES)
+      var p = Point(x: rand(-3.0..3.0), y: rand(-1.65..1.65))
+      for _ in 0..<8:
+        p.move(drift)
+        check abs(p.x) <= 1 + abs(drift.c)
+        check abs(p.y) <= 1 + abs(drift.d)
+        check p.cell in 0..<CELLS
+
+
+  test "𝑥 runs along row of sheet, and 𝑦 down its column":
+    for _ in 0..<SAMPLES:
+      let
+        p = Point(x: rand(-3.0..3.0), y: rand(-1.65..1.65))
+        q = Point(x: rand(-3.0..3.0), y: rand(-1.65..1.65))
+        (cell, cell_x, cell_y) = (p.cell, Point(x: q.x, y: p.y).cell, Point(x: p.x, y: q.y).cell)
+      check cell div SIDE == cell_x div SIDE
+      check cell mod SIDE == cell_y mod SIDE
+      if p.x < q.x: check cell <= cell_x
+      if p.y < q.y: check cell <= cell_y
+
+
+  test "glow of points that left fades to ground":
+    var work: Attractor
+    work.prepare
+    for _ in 0..<FRAMES: work.draw(SECONDS_FRAME, [], Form.Lean)
+    check max(work.sheet.levels) > 0
+    work.bound = 0
+    for _ in 0..<FRAMES_FADED: work.draw(SECONDS_FRAME, [], Form.Lean)
+    check max(work.sheet.levels) == 0
+
+
+  test "drift comes back after whole turn":
+    let (before, after) = (toDrift(0.2), toDrift(1.2))
+    check before.a =~ after.a
+    check before.b =~ after.b
+    check before.c =~ after.c
+    check before.d =~ after.d
+
+
+
+suite "Julia":
+  test "level of each cell counts turns of its own start, with no use of symmetry":
+
+    func turnsReference(z, c: Complex): int =
+      ## Count turns of 𝑧 ↦ 𝑧² + 𝑐 from whole numbers, one new 𝑧 at time.
+      var z = z
+      while result < TURNS_MAX and z.real * z.real + z.imaginary * z.imaginary < 4:
+        z = Complex(
+          real: z.real * z.real - z.imaginary * z.imaginary + c.real,
+          imaginary: 2 * z.real * z.imaginary + c.imaginary
+        )
+        inc result
+
+    var work: Julia
+    work.prepare
+    work.draw(SECONDS_FRAME, [], Form.Lean)
+    let c = work.angle.toConstant
+    for row in 0..<SIDE:
+      for column in 0..<SIDE:
+        let turns = turnsReference(Complex(real: column.place, imaginary: row.place), c)
+        check int(work.sheet.levels[row*SIDE+column]) == 2 * turns
+
+
+
+suite "Lace":
+
+  func woven(grid: Grid): Grid =
+    ## Give next round of grid by chain of `⊕`, over cells whose neighbours stand on sheet.
+    for row in 1 ..< SIDE - 1:
+      for column in 1 ..< SIDE - 1:
+        let cell = row * SIDE + column
+        result[cell] = uint8(
+          (Step(grid[cell]) ⊕ Step(grid[cell-1]) ⊕ Step(grid[cell+1]) ⊕
+              Step(grid[cell-SIDE]) ⊕ Step(grid[cell+SIDE])).position
+        )
+
+
+  test "round equals chain of ring sums":
+    var grid, next: Grid
+    for cell in grid.mitems: cell = uint8(rand(MODULUS - 1))
+    next.weave(grid, HALF - 2)
+    let reference = grid.woven
+    for row in 2 ..< SIDE - 1:
+      for column in 2 ..< SIDE - 1:
+        check next[row*SIDE+column] == reference[row*SIDE+column]
+
+
+  test "wide rounds open lace where its rounds one by one lead":
+    var walked, opened, spare: Grid
+    walked[HALF*SIDE+HALF] = 1
+    for _ in 1..ROUND_FIRST: walked = walked.woven
+    opened.open(spare)
+    check walked == opened
+
+
+  test "lace opens again after last round, and each round between equals its walk":
+    var
+      work: Lace
+      spare: Grid
+      rounds = 0
+    work.prepare
+    var reference = work.gridNow
+    for _ in 0..<FRAMES_LACE:
+      let round_before = work.round
+      work.draw(SECONDS_FRAME, [], Form.Lean)
+      if work.round == round_before: continue
+      inc rounds
+      if work.round == ROUND_FIRST: reference.open(spare)
+      else: reference = reference.woven
+      check work.gridNow == reference
+    check rounds > ROUND_LAST - ROUND_FIRST + 1  # opened again
+
+
+  test "fade leads each cell from its step in round before to its step now":
+    var work: Lace
+    work.prepare
+    for _ in 0..<FRAMES_LACE:
+      let (round_before, grid_before) = (work.round, work.gridNow)
+      work.draw(SECONDS_FRAME, [], Form.Lean)
+      if work.round == round_before: continue
+      for cell in 0..<CELLS:
+        let (before, now) = (int(grid_before[cell]), int(work.gridNow[cell]))
+        check int(work.sheet.levels[cell]) == before * MODULUS + now
+
+
+  test "lace takes at most one round in any second, however long frame lasts":
+    for seconds in [1 / 240, 1 / 60, 0.1, 5.0]:  # 5 s, i.e. page that slept
+      var
+        work: Lace
+        seconds_since = SECONDS_ROUND  # Time that viewer saw since last round.
+      work.prepare
+      for _ in 0..<int(20 / min(seconds, SECONDS_FRAME_MAX)):
+        let round_before = work.round
+        work.draw(seconds, [], Form.Lean)
+        seconds_since += seconds
+        if work.round == round_before: continue
+        check seconds_since >= 1  # WCAG 2.2, criterion 2.3.1
+        seconds_since = 0
+
+
+
+suite "Texts":
+  when defined(js):
+    test "search finds each text that holds query":
+      skip()  # Program in terminal alone searches texts, so page never compiles them.
+  else:
+    test "search finds each text that holds query, with case ignored":
+      var work = initTexts()
+      for query in ["rose", "ROSE", "t", "007", "madder sp", "", "no such text"]:
+        work.draw([query], Form.Lean, false)
+        var
+          found = 0
+          rows: seq[int]
+        for place in 0..<work.bound:
+          if query.toLowerAscii notin work.text(place).toLowerAscii: continue
+          inc found
+          if rows.len < ROWS_MAX: rows.add place
+        check work.found == found
+        check work.rows == rows
+
+
+
+suite "Forms":
+  test "no planted fault changes picture":
+    for work in Work.Attractor..Work.Lace:
+      let frames = (if work == Work.Lace: FRAMES_LACE else: FRAMES)
+      for form in FORMS_WORK:
+        var lean, other: Studio
+        lean.prepare
+        other.prepare
+        for frame in 0..<frames:
+          let turns = (if frame mod 5 == 0: @[0.01, 0.02, -0.005] else: @[])
+          lean.draw(work, SECONDS_FRAME, turns, Form.Lean, false)
+          other.draw(work, SECONDS_FRAME, turns, form, false)
+          if lean.sheet(work).pixels == other.sheet(work).pixels: continue
+          checkpoint "Form `" & $form & "` of `" & $work & "` changes frame `" & $frame & "`."
+          fail()
+          break
+
+
+  test "no planted fault changes result of search":
+    when defined(js): skip()  # Program in terminal alone searches texts.
+    else:
+      for form in FORMS_WORK:
+        var
+          lean = initTexts()
+          other = initTexts()
+        for queries in [@["r", "ro", "ros", "rose"], @["Teal"], @["9", "99"], @[]]:
+          lean.draw(queries, Form.Lean, false)
+          other.draw(queries, form, false)
+          check other.found == lean.found
+          check other.found_chosen == lean.found_chosen
+          check other.rows == lean.rows
+
+
+  test "profiler names each planted fault":
+    skip()  # Waits for data forms of `curator/tallier` (#1701, step 4).
