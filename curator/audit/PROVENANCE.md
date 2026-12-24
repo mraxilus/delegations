@@ -4586,6 +4586,8 @@ of form goes back to its delegate, and not to the Architect.
   table needs its block or card, and each number below needs its act. Any other act needs neither.
 - So a card whose heading names no decision, or stands in no bold, is a finding. Such a heading
   reads as no card, and its act then has none.
+- An act that opens with `Merge` needs a block under its number, and one with `Decide` a card. Cost:
+  two cards, or two blocks, under headings that stand swapped whole pass.
 - Costs: the order of the acts is left to reading, since an item that the Architect put off comes
   last whatever its kind. Two messages in one read as one, so a part that one of them lacks passes.
 - A block reads by its link, its state, its sentence and the header of its table. The run on its
