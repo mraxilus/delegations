@@ -580,6 +580,27 @@ suite "Internal: Tallies":
     check TALLY_SUITE.reading(Unit.Frame).get.rows[Stage.Pick].own[Measure.Copies] == some(1.0)
 
 
+  test "tally that dies, or that is copied, adds nothing to one that measures":
+    # Found by reviewer on 2026-12-24: each local tally that died took 444,960 bytes held off.
+    when not (defined(js) or defined(gcDestructors)): skip()  # Collector frees it some time later.
+    else:
+      proc runLocal(is_counting: bool) =
+        ## Run tally that lives as long as this routine, and copy of it that lives less long.
+        var local: Tally[Stage]
+        local.start(is_counting = is_counting)
+        local.stop
+        block:
+          var copied = local
+          copied.start(is_counting = is_counting)
+          copied.stop
+
+      for is_counting in [true, false]:
+        TALLY_SUITE.frame
+        for _ in 0..<3: runLocal(is_counting)
+        TALLY_SUITE.frame
+        check TALLY_SUITE.reading(Unit.Frame).get.whole[Measure.BytesHeld].get(0.0) == 0.0
+
+
   test "each routine of reader gives what readings themselves hold, for each choice":
     # Found by reviewer on 2026-12-24: `mean` that swapped two choices and dropped third one passed,
     #   and so did `slowest` that gave newest.
