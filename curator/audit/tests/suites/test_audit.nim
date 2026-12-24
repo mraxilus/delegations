@@ -4,8 +4,20 @@
 
 import std/[algorithm, os, sequtils, strutils, tempfiles, unittest]
 import ../../../knoller/src/knoller
-import ../../src/[audit, domains, findings, prose_own, provenance, scope]
+import ../../src/[audit, domains, findings, prose_own, provenance]
 import ./fixtures
+
+
+const  #  Hold least that broken tree reports, so that law over it is no empty one.
+  RULES_ACROSS = [
+    "koch.cited-test",
+    "koch.duplicate-paragraph",
+    "koch.root-standard",
+    "koch.verb-mention",
+    "fixed-wait",
+  ]
+    ## List rules of checks that read other files, or that ask for file apart from main loop.
+  FLOOR_FINDINGS = 60  ## Count findings of broken tree at least, over all its files.
 
 
 func pruned(named: string): string =
@@ -17,6 +29,50 @@ func pruned(named: string): string =
 suite "Audit":
   test "good tree is clean under every static check":
     check treeGood().auditTree.len == 0  # layout, form, prose, provenance, glossary
+
+
+  test "pass for one file gives findings that whole pass gives at that file, for each file":
+    # Domain: each file of good tree, once every file breaks its form.
+    #   Each glossary defines `utilize` and lists `JSON`, which each other file then uses.
+    #   `koch.nim` dispatches one verb, and each file names other one and waits fixed time.
+    #   Each record cites test that stands, and one that does not.
+    #   So check of one file reports, and each check that reads other files reports too.
+    const glossary = "# Fixture\n\nWords.\n\n## Standards\n\n- **ZQ**, own: `JSON`.\n\n" &
+      "## Language\n\n**Utilize**:\nOne thing.\n"
+    var broken: Tree
+    for e in treeGood():
+      let
+        added =
+          if e.path.endsWith(".nim"):
+            "let xyzzy_qwe = 1\nfunc toJSON() = discard\nsleep(100)\n# Run `koch claims`.\n"
+          else:
+            "\n" & "Two files hold this same sentence. ".repeat(12) & "\n\nWe utilize it.\n\n" &
+              "Run `koch claims`.\n\nVerified by `tall.nim`.\n\nVerified by `tgone.nim`.\n"
+        spoilt = e.content.replace("## Section", "## Other") & "\n# The comment. The end \t \n" &
+          "# See IX.99.\n" & added
+      broken.add entry(
+        e.path,
+        if e.path.endsWith("GLOSSARY.md"): glossary
+        elif e.path == "koch.nim": spoilt & "case options.command\nof \"check\": discard\nelse:\n"
+        else: spoilt,
+      )
+
+    # Hold that tree breaks rule of each check that reads other files.
+    let
+      whole = broken.auditTree
+      rules = whole.mapIt(it.rule).deduplicate
+    checkpoint rules.join(", ")
+    for rule in RULES_ACROSS: check rule in rules
+    for absent in ["utilize", "toJSON", "tall.nim"]:
+      check not whole.anyIt("got `" & absent & "`" in it.message)
+
+    # Hold findings of each file, in their order.
+    var count = 0
+    for e in broken:
+      let found = broken.auditTree(only = e.path)
+      check found.mapIt(it.brief) == whole.filterIt(it.path == e.path).mapIt(it.brief)
+      count += found.len
+    check count >= FLOOR_FINDINGS
 
 
   test "rules stamp derives from tree contents in RULES order":
@@ -146,6 +202,25 @@ suite "Audit":
     check found.anyIt(it.rule == "koch.cited-section")
 
 
+  test "lock that lacks required commit, and gate that lacks job, reach umbrella (#1549)":
+    let
+      nimble = DIRECTORY_ALPHA & "/alpha.nimble"
+      required = TEXT_NIMBLE & "requires \"replications#" & COMMIT & "\"\n"
+      locked = treeGood().replaced(nimble, required)
+        .with(entry(DIRECTORY_ALPHA & "/atlas.lock", TEXT_LOCK))
+      check_yml = ".github/workflows/check.yml"
+      gated = treeGood().replaced(check_yml, TEXT_WORKFLOW & "\njobs:\n  test:\n    needs: x\n")
+    check locked.auditTree.filterIt(it.rule == "koch.lock-commit").mapIt(it.path) == @[nimble]
+    check gated.auditTree.filterIt(it.rule == "koch.workflow-gate").mapIt(it.path) == @[check_yml]
+
+
+  test "action by tag, in workflow and in action of this tree, reaches umbrella (#1525)":
+    let
+      paths = @[".github/actions/x/action.yml", ".github/workflows/other.yml"]
+      tree = treeGood().with(paths.mapIt(entry(it, "steps:\n  - uses: a/b@v2\n")))
+    check tree.auditTree.filterIt(it.rule == "koch.action-commit").mapIt(it.path).sorted == paths
+
+
   test "import by path into other project, and package of driver, reach umbrella (D1 of #927)":
     let
       head = "## Read parser.\n\n" & STRICT_FUNCS & "\n\n"
@@ -157,7 +232,7 @@ suite "Audit":
         entry(DIRECTORY_ALPHA & "/tools/build.nim", head & "import knoller\n"),
       )
       found = tree.auditTree
-    check found.filterIt("reaches into other project" in it.brief).mapIt((it.path, it.line)) ==
+    check found.filterIt("stays inside its project" in it.brief).mapIt((it.path, it.line)) ==
       @[(DIRECTORY_ALPHA & "/src/alpha.nim", 5)]
     check found.filterIt("driver imports no package" in it.brief).mapIt((it.path, it.line)) ==
       @[(DIRECTORY_ALPHA & "/tools/build.nim", 5)]

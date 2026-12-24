@@ -25,8 +25,8 @@ Overarching theme: methods of communication.
 ```text
 README.md  LICENSE.md  CONSTITUTION.md  STYLE.md  EXAMPLES.md  CURATOR.md  COORDINATOR.md
 CONTRIBUTOR.md  GUIDE.md  AGENTS.md  CLAUDE.md  GLOSSARY.md  koch.nim  koch.nim.cfg  koch.nims
-.gitignore  .gitattributes  .github/  .claude/  .githooks/
-curator/README.md                        curator projects: audit, probe, any other
+delegations.nimble  .gitignore  .gitattributes  .github/  .claude/  .githooks/
+curator/README.md                        curator projects: audit, teacher, any other
 curator/<project>/                       README.md  PROVENANCE.md  GLOSSARY.md  <project>.nimble
                                          src/  tests/  [tools/build.nim  pages/  mockups/
                                          atlas.config  atlas.lock  nim.cfg  package.json]
@@ -34,6 +34,41 @@ contributor/README.md                    contributor projects, grouped by domain
 contributor/<domain>/README.md           domain theme
 contributor/<domain>/<project>/          same shape as a curator project
 ```
+
+## Use a project in another repository
+
+Atlas gives you every project of this repository with one line, and nothing to build by hand. Run
+it in the folder of your own project:
+
+```sh
+atlas init                                                  # once, where Atlas has no project
+atlas use "https://github.com/mraxilus/delegations#head"    # every project, at one commit
+```
+
+Then import a project by its name, as `import crier` or `import knoller/pins`. Atlas writes the
+search path into your `nim.cfg` itself. To run a tool, name its source, and Nim builds it on the
+first run alone:
+
+```sh
+nim r --hints:off deps/delegations/curator/assayer/src/assayer.nim tests/test_matrix.nim
+```
+
+- **`#head` follows `main`, and `#<commit>` holds one commit.** Write one of them. With the address
+  alone, Atlas stays at the first commit of the current version.
+- **Commit your nimble file and your `nim.cfg`, and never `deps/`.** In a fresh clone,
+  `atlas install` restores the rest. With `#head`, it takes the newest commit, whatever
+  `atlas.lock` says.
+- **Leave `--noexec` out, and run `atlas install` after `atlas rep`.** An install hook writes the
+  modules that you import, and those two skip it.
+- **Where your `atlas.config` names another folder, write it in place of `deps`.** Remove an older
+  override of one project, as `knoller`, first.
+- **Each project takes the module of its name, and the modules below it.** So `import crier` finds
+  the project, and not a `crier.nim` that another search path of yours holds.
+- `pga_benchmark` and `pga_visualiser` also need the library `pga` on your search path. That
+  library is in another repository, and it is no package yet.
+
+`delegations.nimble` is the whole package. It holds no list of projects and no copy of code: its
+hook reads the folders.
 
 ## Roles
 
@@ -91,11 +126,14 @@ job labels the pull request with the role that the branch names. Its second job 
 opening role line and the labels to that role. It also holds the title to the grammar of a
 commit, and the body to the form of the template.
 
-Seven more workflows watch the rest. `watch.yml` opens an issue labelled `curator` when a run
+The other workflows watch the rest. `watch.yml` opens an issue labelled `curator` when a run
 on `main` concludes failure. `head.yml` runs the `head` verb of each project daily, and keeps
 one issue open for each project while that verb fails. `nim.yml` asks nim-lang.org weekly for
 each later release of Nim. It keeps one issue open while the pin of `curator/audit` lags the
 latest release of its series.
+
+`npm.yml` asks npm weekly for advisories. It keeps one issue open for each project whose lock holds
+a package that an advisory names.
 
 `draft.yml` returns a ready pull request to draft when a push lands on it. `architect.yml`
 removes the label `architect` from an issue or pull request that closes. `posts.yml` comments

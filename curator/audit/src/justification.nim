@@ -28,7 +28,7 @@ import std/strutils
 import ./[comments, findings, kinds]
 
 
-const  #  TODO: Document.
+const  #  Spell phrase that header of gated file carries, and bound its search.
   MARKER* = "not Nim because"
     ## Spell phrase header of gated file must carry, followed by its reason.
   GAP_MAX = 2  ## Bound line step keeping header run whole; `2` admits one blank line.

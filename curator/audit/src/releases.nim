@@ -68,7 +68,7 @@ import ../../knoller/src/knoller
 import ./[findings, layout, toolchain, tree]
 
 
-const  #  TODO: Document.
+const  #  Bound search for later release, and spell each answer that search reads.
   ASKS_SERIES_MAX* = 50
     ## Bound patch numbers search asks after pin.
     ##   Longest series nim-lang.org serves, 1.6, ends at `1.6.20`.
@@ -91,7 +91,7 @@ const  #  TODO: Document.
     ## Explain failure of host answering published for each address, as captive page does.
 
 
-type  #  TODO: Document.
+type  #  Define what search for later release asks, and what it learns.
   Presence* {.pure.} = enum  ## Define what one ask of nim-lang.org says of release.
     Published  ## Mark that host serves its tarball.
     Missing  ## Mark that host answers that it holds none.
@@ -301,7 +301,10 @@ func checkReleases*(
     return
   if driver.isNone:
     result.found.add finding(
-      path_driver, 0, "Driver pins no release, so no later one can be read; got none."
+      path_driver,
+      0,
+      Check.PinDriver,
+      "Driver pins no release, so no later one can be read; got none.",
     )
     return
   let search = searchReleases(driver.get, ask, as_newer = as_newer)
@@ -315,6 +318,7 @@ func checkReleases*(
       result.found.add finding(
         path_driver,
         0,
+        Check.SeriesNewer,
         "Nim serves newer series; run test of each open fault of Nim again on its latest " &
           "release (CURATOR.md, duty 8), and move to it waits on Architect (GUIDE.md, " &
           "Toolchain); got `" & driver.get & "` against `" & latest & "`.",
@@ -334,6 +338,7 @@ func checkReleases*(
     result.found.add finding(
       path_driver,
       0,
+      Check.ReleaseDriver,
       "Pin of driver lags latest release of its series; move curator pins and `NIM_VERSION` " &
         "of each workflow together (CURATOR.md, duty 8); got `" & driver.get & "` against `" &
         search.latest & "`.",

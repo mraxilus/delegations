@@ -9,7 +9,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[messages, reports]
 
 
-const  #  TODO: Document.
+const  #  Quote lines whose messages echo value.
   FLAGS =
     "  doAssert lut_basis_by_flags[b].isSome, &\"Found invalid basis flags: {int(b):b}\"\n"
     ## Quote line 243 of `pga/algebra.nim` of PGA library at `3d9696e`.

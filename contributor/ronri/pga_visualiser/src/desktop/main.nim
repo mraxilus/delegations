@@ -3441,7 +3441,7 @@ proc main() =
   doAssert sdl3.init(INIT_VIDEO), &"SDL3 must start; got `{sdl3.getError()}`."
   defer: sdl3.quit()
 
-  # Ask for core profile renderer's shaders are written against.
+  # Ask for core profile, whose GLSL 3.30 `shaders` opens each source in.
   sdl3.glSetAttribute(GL_CONTEXT_MAJOR_VERSION, 3)
   sdl3.glSetAttribute(GL_CONTEXT_MINOR_VERSION, 3)
   sdl3.glSetAttribute(GL_CONTEXT_PROFILE_MASK, GL_CONTEXT_PROFILE_CORE)

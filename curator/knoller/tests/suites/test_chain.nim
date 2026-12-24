@@ -22,7 +22,7 @@ import ../../src/knoller/[chain {.all.}, fences, idioms, reports, tokens]
 import ./stubs
 
 
-const  #  TODO: Document.
+const  #  Hold sources and lines that several fixers change in turn.
   LAYOUT =
     "## Run.\n\n" & STRICT_FUNCS & "\n\nimport std/os\nimport std/strutils\n\n\n" &
     "#[ Section ]#\n\n" &

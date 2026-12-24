@@ -7,7 +7,7 @@ import ../../../knower/src/knower
 import ../../src/[comments, kinds]
 
 
-const  #  TODO: Document.
+const  #  Set seed, count and characters of random texts.
   SEED_TEXTS = 7  ## Hold seed of random texts that rows of log quote.
   COUNT_TEXTS = 2_000  ## Count rows of log written, one for each random text.
   CHARS_TEXT = ['"', '\\', '\'', '#', ' ', 'a', '\t', '\n']

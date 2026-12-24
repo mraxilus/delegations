@@ -42,10 +42,10 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, sequtils, strutils]
-import ./[edits, form, reports, rules, tokens, views]
+import ./[declared, edits, form, reports, rules, tokens, views]
 
 
-type  #  TODO: Document.
+type  #  Define landmark, alias that names it, and conversion that writes it bare.
   Alias = object  ## Define template or routine naming landmark of type by its one `typedesc`.
     name: string  ## Name alias, as `vector`.
     types: seq[string]  ## List each type it applies to: placeholder's constraint, or type itself.
@@ -67,7 +67,7 @@ type  #  TODO: Document.
     landmark: Landmark
 
 
-const  #  TODO: Document.
+const  #  List words and characters that show alias, and aliases that fix prefers.
   KEYWORDS_ALIAS = ["func", "proc", "template"]  ## List keywords declaring alias.
   ALIASES_PREFERRED = ["low", "high"]
     ## Alias fix writes where several name one index, as library writes grade (#443).
@@ -81,27 +81,6 @@ func spaceless(text: string): string =
   ## Write text with no whitespace, as index compares spaces aside.
   for c in text:
     if c notin Whitespace: result.add c
-
-
-func indexTop(text, mark: string): int =
-  ## Find first `mark` outside brackets; `-1` where none.
-  var depth = 0
-  for k, c in text:
-    if c in {'(', '[', '{'}: inc depth
-    elif c in {')', ']', '}'}: dec depth
-    elif depth == 0 and text.continuesWith(mark, k): return k
-  -1
-
-
-func closingAt(text: string, open: int): int =
-  ## Find bracket closing one opened at index; `-1` where text ends first.
-  var depth = 0
-  for k in open ..< text.len:
-    if text[k] in {'(', '[', '{'}: inc depth
-    elif text[k] in {')', ']', '}'}:
-      dec depth
-      if depth == 0: return k
-  -1
 
 
 func aliasesDeclared(source: string): seq[Alias] =
@@ -120,29 +99,28 @@ func aliasesDeclared(source: string): seq[Alias] =
     # Read placeholders with constraints, as `[G: Grade | GradeAnti]`.
     var constrained: seq[(string, seq[string])]
     if k < line.len and line[k] == '[':
-      let close = line.closingAt(k)
-      if close < 0: continue
-      for piece in line[k + 1 ..< close].split({',', ';'}):
+      let close = line.closing(k)
+      if close.isNone: continue
+      for piece in line[k + 1 ..< close.get].split({',', ';'}):
         let colon = piece.find(':')
         if colon <= 0: continue
         let types = piece[colon + 1 .. ^1].split('|').mapIt(it.strip)
         constrained.add (piece[0 ..< colon].strip, types)
-      k = close + 1
-    if k >= line.len or line[k] != '(': continue
-    let close = line.closingAt(k)
-    if close < 0: continue
+      k = close.get + 1
+    let close = line.closing(k, '(')
+    if close.isNone: continue
 
     # Read one parameter `t: typedesc[T]`, then return type `T` before `=`.
     let
-      parameter = line[k + 1 ..< close]
+      parameter = line[k + 1 ..< close.get]
       colon = parameter.find(':')
-      tail = line[close + 1 .. ^1]
+      tail = line[close.get + 1 .. ^1]
       equal = tail.indexTop(" =")
-    if colon < 0 or parameter.indexTop(",") >= 0 or parameter.indexTop(";") >= 0: continue
+    if colon < 0 or parameter.indexTop(",").isSome or parameter.indexTop(";").isSome: continue
     let kind = parameter[colon + 1 .. ^1].spaceless
-    if not kind.startsWith("typedesc[") or not kind.endsWith("]") or equal < 0: continue
+    if not kind.startsWith("typedesc[") or not kind.endsWith("]") or equal.isNone: continue
     let held = kind["typedesc[".len ..< kind.high]
-    if tail[0 ..< equal].spaceless != ":" & held: continue
+    if tail[0 ..< equal.get].spaceless != ":" & held: continue
     var alias = Alias(name: name, parameter: parameter[0 ..< colon].strip)
     let at = constrained.mapIt(it[0]).find(held)
     if at >= 0:
@@ -151,7 +129,7 @@ func aliasesDeclared(source: string): seq[Alias] =
     else: alias.types = @[held]
 
     # Read body: rest of line, else one line below it, which no other line of body follows.
-    let rest = tail[equal + " =".len .. ^1].strip
+    let rest = tail[equal.get + " =".len .. ^1].strip
     if rest.len > 0:
       alias.body = rest
       alias.line = i + 1
@@ -178,22 +156,22 @@ func indexNamed(aliases: openArray[Alias]; name, kind: string; depth = 0): strin
     # Take branch of `when` on type; other condition branches on configuration.
     if body.startsWith("when "):
       let colon = body.indexTop(":")
-      if colon < 0: return
+      if colon.isNone: return
       let
-        condition = body["when ".len ..< colon].split(" is ")
-        branches = body[colon + 1 .. ^1]
+        condition = body["when ".len ..< colon.get].split(" is ")
+        branches = body[colon.get + 1 .. ^1]
         otherwise = branches.indexTop("else:")
-      if otherwise < 0 or condition.len != 2 or condition[0].strip notin selves: return
+      if otherwise.isNone or condition.len != 2 or condition[0].strip notin selves: return
       body =
-        if condition[1].strip == kind: branches[0 ..< otherwise].strip
-        else: branches[otherwise + "else:".len .. ^1].strip
+        if condition[1].strip == kind: branches[0 ..< otherwise.get].strip
+        else: branches[otherwise.get + "else:".len .. ^1].strip
 
     # Read conversion of constant to placeholder or type itself, else alias read through.
     let
       head = body.identifierAt(0)
       rest = body[head.len .. ^1]
     if head notin selves: return
-    if rest.startsWith("(") and rest.closingAt(0) == rest.high:
+    if rest.startsWith("(") and rest.closing(0) == some(rest.high):
       let index = rest[1 ..< rest.high].spaceless
       return (if index.len > 0 and index.allIt(it in CHARS_INDEX): index else: "")
     if rest.startsWith(".") and rest[1 .. ^1].identifierAt(0) == rest[1 .. ^1]:

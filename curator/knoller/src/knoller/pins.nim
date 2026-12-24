@@ -20,14 +20,14 @@
 import std/[options, strutils]
 
 
-const  #  TODO: Document.
+const  #  Spell form of pin in nimble file.
   NIM* = "nim"  ## Name requirement pin carries, and compiler in its `bin`.
   EXACT* = "=="  ## Spell operator exact pin uses; ranges are rejected.
   MARK_COMMIT = "#"  ## Mark opening commit nimble names after package, as `nim#<commit>`.
   CHARS_VERSION = Digits + {'.'}  ## List characters version string is built from.
   CHARS_COMMIT = {'0'..'9', 'a'..'f'}
     ## List characters commit pin is built from; lowercase hex only.
-  COMMIT_LEN* = 40  ## Give length of full git commit, which is what pin carries.
+  COMMIT_LEN = 40  ## Give length of full git commit, which is what pin carries.
   NAME_END = {' ', '#', '@', '>', '<', '=', '~', '^'}
     ## List characters ending package name inside requirement.
 

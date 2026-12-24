@@ -8,12 +8,14 @@
 ##     Archive row is file, whole address and digest (`ARCHIVES`).
 ##       It maps no codepoints, and its project unpacks it under `build/`.
 ##       Its name carries version, since each release keeps one upstream file name.
+##       Model takes this row too: project reads it as it stands, and its name carries checkpoint.
 ##     First three columns are what any such file needs.
 ##     Asset wanting field neither row holds, as variant set, makes third shape.
 ##       Said here so next reader does not assume either shape answers it.
-##   Archive is tool.
+##   Archive is tool, library or recordings.
 ##     Headless shell of Chrome for Testing that `drive` of ricyso'o runs is one (repository
-##         issue 864).
+##         issue 864), and ONNX Runtime that runs model of tsicrepu is other (issue 1581).
+##     Recordings that tsicrepu hears are third, and release of this repository serves them (#1588).
 ##     Its trust is store's: digest pinned here, bytes checked on fetch.
 ##     Nim tarball differs, since its digest comes from upstream at fetch time (below).
 ##
@@ -91,7 +93,7 @@ import ../../knoller/src/knoller
 import ./findings
 
 
-const  #  TODO: Document.
+const  #  Locate store and hosts, and list each asset with codepoints that it maps.
   KEY_ASSETS* = "KOCH_ASSETS_DIR"  ## Name environment variable overriding where assets are stored.
   DIRECTORY_ASSETS* = ".cache/koch/assets"
     ## Name default store, under home and outside checkout, in koch's own directory.
@@ -103,6 +105,14 @@ const  #  TODO: Document.
     ## Locate Commit Mono's own repository: font is nobody's Noto, so its TrueType comes from there.
   CHROME_FOR_TESTING = "https://storage.googleapis.com/chrome-for-testing-public/"
     ## Locate Google's bucket of Chrome for Testing, each release under folder its version names.
+  ONNX_RUNTIME = "https://github.com/microsoft/onnxruntime/releases/download/"
+    ## Locate releases of ONNX Runtime, each under its tag.
+  RELEASES = "https://github.com/mraxilus/delegations/releases/download/"
+    ## Locate releases of this repository, each under its tag.
+  ZIPA_SMALL =
+    "https://huggingface.co/anyspeech/zipa-small-crctc-500k/resolve/" &
+    "dfe87c97662606fa6db90ad06f627d4363314744/"
+    ## Locate files of small ZIPA model at one commit.
   RANGES_COMMIT_MONO =
     "20-7e a0-17f 192 1fa-1ff 218-21b 237 2c6-2c7 2c9 2d8-2dd 300-301 308 30a 326 384-386 " &
     "388-38a 38c 38e-3a1 3a3-3ce 3d5 1e80-1e85 1ef2-1ef3 2010-201e 2020-2022 2026 2030 2032-2033 " &
@@ -236,11 +246,29 @@ const  #  TODO: Document.
     ("chrome-headless-shell-linux64-153.0.8010.12.zip",
       CHROME_FOR_TESTING & "153.0.8010.12/linux64/chrome-headless-shell-linux64.zip",
       "a9da028861a0cf789ff25c2fed45f5f1aaf969ed9247835b6a7821a4f7af9d1d"),
+    # Library that runs speech model of tsicrepu, then model and list of its symbols (#1581).
+    #   Address of model names its commit, so bytes behind it cannot move.
+    ("onnxruntime-linux-x64-1.32.0.tgz",
+      ONNX_RUNTIME & "v1.32.0/onnxruntime-linux-x64-1.32.0.tgz",
+      "bb169b7e374731730d2ae406fb39de7be4b315f413a9132efe896261c31bb503"),
+    ("zipa-small-crctc-500k.fp16.onnx",
+      ZIPA_SMALL & "model.fp16.onnx",
+      "d45770f69fe348cb60ffd3a6ce797d041ffeed83b939c480e0585ed8e3e4474d"),
+    ("zipa-small-crctc-500k.tokens.txt",
+      ZIPA_SMALL & "tokens.txt",
+      "f8e042a0c9130532b22d03ec7cae2f75a23fbec70c450c31a8efb51787b2b8fe"),
+    # Recordings that test how well tsicrepu hears (#1588D1), which its verb `pack` builds.
+    #   Release of this repository serves them, so its tag names version of archive.
+    ("tsicrepu-recordings-1.0.0.tar",
+      RELEASES & "recordings-1.0.0/tsicrepu-recordings-1.0.0.tar",
+      "2b45946a00c3d5a3cf2eb74c88f240cdb10080844628fc117998e75ede30fb4c"),
   ]
     ## List every archive fetched at build time: name store gives it, address and digest.
+    ##   Cost: model and its list are no archive, yet table keeps name that ricyso'o cites.
     ##   Address is whole address archive is fetched from, and digest is of its bytes. Archive
     ##   maps no codepoints, so it takes no font face row, and no check of font faces reads it.
     ##   Name carries version, since each release keeps one upstream file name.
+    ##     Model takes name of its checkpoint, and its address alone carries commit.
     ##   Address is whole for that reason, where font face row appends its name to prefix.
     ##   Project unpacks archive, so store holds its bytes alone, keyed by digest as every
     ##   asset is. Suite fetches none, so its digest is held at first fetch, which refuses bytes

@@ -11,7 +11,7 @@ import std/[os, sequtils, strutils, tables, tempfiles, unittest]
 import ../../src/knoller/[edits, markers, reports, rules, symbols]
 
 
-const  #  TODO: Document.
+const  #  Quote module whose private symbols other modules reach.
   ALGEBRA = """
 {.experimental: "strictFuncs".}
 

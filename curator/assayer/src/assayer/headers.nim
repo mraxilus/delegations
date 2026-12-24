@@ -27,7 +27,7 @@
 import std/[options, parsecfg, streams, strutils]
 
 
-const  #  TODO: Document.
+const  #  Spell form of testament header, and list words that it may hold.
   OPENING = "discard \"\"\""  ## Spell text opening header.
   QUOTES = "\"\"\""  ## Spell text closing header.
   LINE_OPENING_MAX* = 10  ## Bound last line header may open on, as testament has it.
@@ -40,7 +40,7 @@ const  #  TODO: Document.
     ## Hold compile command testament takes where header names none, word for word.
 
 
-type  #  TODO: Document.
+type  #  Define what header of test file asks for.
   Action* {.pure.} = enum  ## Define what run must do to pass, i.e. value of `action`.
     Compile = "compile"  ## Compile, printing no error.
     Reject = "reject"  ## Fail to compile, error naming test file.

@@ -35,7 +35,7 @@ import std/[options, strformat]
 import pga
 import ../pga_visualiser/[
   boundary, camera, format, framing, help, history,
-  interaction, marker, message, orrery, picking, ramp, scene, selection, share, shown,
+  interaction, marker, message, orrery, picking, ramp, scene, selection, shaders, share, shown,
   storyboard, tessellate, timings, wording,
 ]
 
@@ -1165,7 +1165,7 @@ proc nimRampTree(): seq[float32] {.exportc.} =
   ##   Row's label rgb then value rgb, `STEPS_RAMP_TREE` steps from sliver of frame to
   ##   half of it.
   ##   Exported as every derived value is.
-  ##     `ramp.nim` is table `tools/check_ramp` regenerates from CET-I1.
+  ##     `ramp.nim` is table prototype's `check_ramp` regenerated from CET-I1.
   ##     Second copy in presentation layer would drift.
   for i in 0..<STEPS_RAMP_TREE:
     let (label, value) = (RAMP_TREE_LABEL[i], RAMP_TREE_VALUE[i])
@@ -1298,6 +1298,25 @@ proc ensureViewOverlay(width, height: int) =
     ),
     float(width) / float(height),
   )
+
+
+
+#[ Shaders ]#
+
+proc nimShaderCount(): cint {.exportc.} = cint(ord(Shader.high) + 1)
+  ## Report how many shaders `shaders` holds, so page compiles each without listing them.
+
+proc nimShaderName(shader: cint): cstring {.exportc.} = cstring($Shader(shader))
+  ## Name shader, for message that reports it failing to compile.
+
+proc nimShaderStage(shader: cint): cint {.exportc.} = cint(ord(Shader(shader).stage))
+  ## Report stage shader runs in, as ordinal of `shaders.Stage`.
+
+
+proc nimShaderSource(shader, dialect: cint): cstring {.exportc.} =
+  ## Report source of shader opened in dialect, each as its ordinal; see `shaders.source`.
+  ##   Desktop compiles same source, opened in its own dialect, so neither front-end holds copy.
+  cstring(Shader(shader).source(Dialect(dialect)))
 
 
 

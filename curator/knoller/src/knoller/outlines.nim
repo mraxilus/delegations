@@ -106,7 +106,7 @@ from std/unicode import isUpper, runeAt
 import ./[form, reports, tokens]
 
 
-type  #  TODO: Document.
+type  #  Define comment, and what its outline reports.
   KindComment* {.pure.} = enum  ## Define kind of comment, which decides how its outline reads.
     Doc  ## Mark `##` doc, as lexer joins it.
     Unread
@@ -140,7 +140,7 @@ type  #  TODO: Document.
     stepless*: seq[bool]  ## Tell whether line holds no prose: no step, aligned column or code.
 
 
-const  #  TODO: Document.
+const  #  List marks that end sentence or claim, and steps of outline.
   MARKS_SENTENCE = {'!', '.', '?'}
     ## Mark end of sentence (VIII.2 asks question as one); `sentences.nim` reaches it too.
   CHARS_CLOSER = {'"', '\'', ')', ']', '}'}
@@ -247,17 +247,17 @@ func runAt(text: string, at: int): int =
   while at + result < text.len and text[at + result] == '`': inc result
 
 
-func closer(text: string, at, run: int): int =
-  ## Locate first run of `run` backticks at or past byte offset `at`; `-1` where none stands.
+func closer(text: string, at, run: int): Option[int] =
+  ## Locate first run of `run` backticks at or past byte offset `at`; none where text holds none.
   var k = at
   while k < text.len:
     if text[k] != '`':
       inc k
       continue
     let width = text.runAt(k)
-    if width == run: return k
+    if width == run: return some(k)
     k += width
-  -1
+  none(int)
 
 
 func scanQuotes(text: string, run: int): (seq[Slice[int]], int) =
@@ -275,9 +275,9 @@ func scanQuotes(text: string, run: int): (seq[Slice[int]], int) =
   # Read each backtick span, whatever quotes stand around or inside it.
   if run > 0:
     let close = text.closer(0, run)
-    if close < 0: return (@[0 .. text.high], run)
-    spans.add 0 .. close + run - 1
-    k = close + run
+    if close.isNone: return (@[0 .. text.high], run)
+    spans.add 0 .. close.get + run - 1
+    k = close.get + run
   while k < text.len:
     if text[k] != '`':
       inc k
@@ -285,12 +285,12 @@ func scanQuotes(text: string, run: int): (seq[Slice[int]], int) =
     let
       width = text.runAt(k)
       close = text.closer(k + width, width)
-    if close < 0:
+    if close.isNone:
       spans.add k..text.high
       run_open = width
       break
-    spans.add k .. close + width - 1
-    k = close + width
+    spans.add k .. close.get + width - 1
+    k = close.get + width
 
   # Pair double quotes outside each backtick span, in order, so last with no pair opens none.
   var marks: seq[int]
@@ -323,7 +323,7 @@ func runOpen*(text: string, run = 0): int =
 
 func isClosingSpan*(text: string, run: int): bool =
   ## Decide whether text holds run of `run` backticks, which closes span line above leaves open.
-  text.closer(0, run) >= 0
+  text.closer(0, run).isSome
 
 
 func isCommand(text: string): bool =
@@ -428,6 +428,7 @@ func isDiagram(text: string): bool =
   ## Decide whether text is line of diagram, outside backticks.
   ##   One item, i.e. name or bracket group, stands each side of each arrow `->`.
   ##   Bracket group standing alone is line of diagram too.
+  if '>' notin text and '[' notin text: return false  # Holds neither, as most lines do.
   var
     plain = ""
     is_code = false
@@ -465,6 +466,7 @@ func isAligned(text: string, run: int): bool =
   ##   They count only outside backticks and quotes, and after no closing mark, comma or semicolon.
   ##     Two spaces after those marks space prose.
   ##   Text opens inside span of `run` backticks.
+  if "  " notin text: return false  # Holds no column, so most lines need no mask.
   let masked = text.masked(run)
   var k = 0
   while k < text.len:
@@ -473,10 +475,9 @@ func isAligned(text: string, run: int): bool =
       continue
     var after = k
     while after < text.len and text[after] == ' ' and not masked[after]: inc after
-    let before = text[0 ..< k].strip(leading = false, chars = CHARS_CLOSER + {'`'})
-    if after - k > 1 and before.len > 0 and after < text.len and
-        before[^1] notin MARKS_CLOSING + MARKS_LISTED:
-      return true
+    if after - k > 1 and after < text.len:
+      let before = text[0 ..< k].strip(leading = false, chars = CHARS_CLOSER + {'`'})
+      if before.len > 0 and before[^1] notin MARKS_CLOSING + MARKS_LISTED: return true
     k = after
 
 

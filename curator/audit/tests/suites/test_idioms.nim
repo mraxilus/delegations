@@ -8,7 +8,7 @@ import ../../../knoller/src/knoller
 import ../../src/[findings, idioms]
 
 
-const  #  TODO: Document.
+const  #  Name nimble file of fixture, and count lines above its body.
   LINES_HEAD = 4  ## Count lines `module` puts before body: doc, blank, pragma, blank.
   NIMBLE = "x.nimble"  ## Name nimble file of package at root, which each path `tests/` lies in.
 
@@ -163,9 +163,9 @@ suite "Idioms":
     check fixed(entry).source.isSettled and checkProfiler("a.nim", fixed(entry).source).len == 0
     let
       library = module("import std/os\n")
-      probe = "curator/probe/probe.nimble"  # Nimble file of package of umbrella.
-    check checkProfiler("curator/probe/src/probe.nim", library, probe).len == 1  # umbrella
-    check checkProfiler("curator/probe/src/probe/ring.nim", library, probe).len == 0  # module of it
+      teacher = "curator/teacher/teacher.nimble"  # Nimble file of package of umbrella.
+    check checkProfiler("curator/teacher/src/teacher.nim", library, teacher).len == 1  # umbrella
+    check checkProfiler("curator/teacher/src/teacher/ring.nim", library, teacher).len == 0  # below
     check checkProfiler("a.nim", library).len == 0  # neither entry nor umbrella
     let
       header = "discard \"\"\"\naction: run\n\"\"\"\n## Do.\n\n" &

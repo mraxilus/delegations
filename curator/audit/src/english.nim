@@ -50,7 +50,7 @@ import std/[options, sequtils, sets, strutils, tables]
 import ./[domains, findings, layout, markdown, prose_own]
 
 
-const  #  TODO: Document.
+const  #  List texts that check reads, and bounds and words that it holds them to.
   PATHS_ENGLISH* = [
     ".github/ISSUE_TEMPLATE/brief.md",
     ".github/ISSUE_TEMPLATE/process-change.md",
@@ -74,7 +74,7 @@ const  #  TODO: Document.
     ##     That was cheapest moment.
     ##     Widening costs more with every line of prose written after it.
     ##   They are derived rather than listed since then, so next project pays that cost at birth.
-  DIRECTORIES_CHARTER* = ["curator/portable_charter"]
+  DIRECTORIES_CHARTER* = ["curator/wayfarer"]
     ## List project directories that hold charter text other repositories copy.
     ##   Check reads each Markdown file below; records there it reads anyway (`FILES_PROJECT`).
     ##   Copy holds core and style alone, with no checker, so this check reads them here (#1238).
@@ -185,7 +185,7 @@ func matterOut(markdown: string): string =
 func isCarrying(line: string): bool =
   ## Decide whether line carries prose, i.e. is none of blank, rule, table row, heading, quote.
   let s = line.strip
-  s.len > 0 and not s.startsWith("|") and not s.startsWith("#") and
+  s.len > 0 and not s.startsWith("|") and not s.isLineHeading and
     not s.startsWith("---") and not s.startsWith(">")
 
 

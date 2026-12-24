@@ -56,11 +56,11 @@
 //     Cost: read clicks no tick of table, so its twin is held by suites alone.
 //   Walker of library map is `#walker` of Progress page (`walker.nim`), at foot of view. Read sets
 //     each width driver names for it, at height of phone, `HEIGHT_WALK`. It taps each box with
-//     chain, `rect[data-hops]`, scrolled to foot of view first. It then walks up to first hop,
+//     lineage, `rect[data-hops]`, scrolled to foot of view first. It then walks up to first hop,
 //     opens names, taps each name of each hop, and walks down to last hop.
 //     After each tap it keeps box ringed as target where it stands outside room by more than
 //       `SLACK_SCROLL`. Room is view above walker, inside map's scroll box. It also keeps tap on
-//       box or name that rings other box than one tapped, and box whose `Escape` leaves chain
+//       box or name that rings other box than one tapped, and box whose `Escape` leaves lineage
 //       shown. It names box tapped or named where there is one, else box ringed, as `rect#<id>`.
 //     Architect found taps of mock-up left box under walker, on #1514. So view shows box each
 //       tap goes to.
@@ -269,10 +269,10 @@ export async function readClipped(page: Page, widths: number[]): Promise<Clipped
   return clipped;
 }
 
-/** Read every card of layers whose click scrolls page, shows piece of link outside its chain,
- *  hides piece of its chain, runs links that share no end along one line, draws one stretch twice,
- *  jogs, crosses with no gap, hides or strands arrowhead, leaves card before it selected, or stays
- *  selected on second click, at each width, on each tab. */
+/** Read every card of layers whose click scrolls page, shows piece of link outside its lineage,
+ *  hides piece of its lineage, runs links that share no end along one line, draws one stretch
+ *  twice, jogs, crosses with no gap, hides or strands arrowhead, leaves card before it selected, or
+ *  stays selected on second click, at each width, on each tab. */
 export async function readPicked(page: Page, widths: number[]): Promise<Picked[]> {
 
   // Aim at inner corner of card brought into view, where no link stands.
@@ -587,7 +587,7 @@ export async function readWalked(page: Page, widths: number[]): Promise<Walked[]
       const svg = document.querySelector('svg.map');
       const walker = document.getElementById('walker');
       if (svg === null || walker === null) {
-        throw new Error('Page with chains draws walker; got none.');
+        throw new Error('Page with lineages draws walker; got none.');
       }
       const found: { element: string; tap: string; outside: number; wrong: number }[] = [];
       const arrow = (act: string): HTMLButtonElement | null =>
@@ -595,7 +595,7 @@ export async function readWalked(page: Page, widths: number[]): Promise<Walked[]
 
       // Judge box walker rings as target: where it stands against room, and whether tap named it.
       const judge = (tap: string, named?: string): void => {
-        const target = svg.querySelector('rect.chain-target');
+        const target = svg.querySelector('rect.lineage-target');
         const wrong = target === null || (named !== undefined && target.id !== named) ? 1 : 0;
         let outside = 0;
         if (target !== null) {
@@ -613,7 +613,7 @@ export async function readWalked(page: Page, widths: number[]): Promise<Walked[]
         }
       };
 
-      // Tap each box from foot of view, then walk its chain: up, names of each hop, down.
+      // Tap each box from foot of view, then walk its lineage: up, names of each hop, down.
       for (const box of svg.querySelectorAll('rect[data-hops]')) {
         box.scrollIntoView({ block: 'end', inline: 'nearest' });
         box.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -634,7 +634,7 @@ export async function readWalked(page: Page, widths: number[]): Promise<Walked[]
           judge('down');
         }
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-        if (!walker.hidden || svg.classList.contains('chain-shown')) {
+        if (!walker.hidden || svg.classList.contains('lineage-shown')) {
           found.push({ element: `rect#${box.id}`, tap: 'clear', outside: 0, wrong: 1 });
         }
       }

@@ -89,7 +89,7 @@ import std/[algorithm, options, sequtils, sets, strutils, tables]
 import ./[declared, edits, reports, symbols, tokens, views]
 
 
-type  #  TODO: Document.
+type  #  Define routine that can be pure, and what compiler says of it.
   Pures* = object  ## Define what compiler tells pure routine rule of one file.
     reason*: string  ## Say why compiler proved nothing for file; empty where it proved.
     sites*: seq[(int, int)]
@@ -116,7 +116,7 @@ type  #  TODO: Document.
       ## Tell whether shape admits it: body, no foreign pragma, no routine taken, own code.
 
 
-const  #  TODO: Document.
+const  #  List names that make routine impure or keep it pure, and hold template that asks compiler.
   EFFECTS = [
     "echo", "debugEcho", "stdout", "stderr", "stdin", "write", "writeLine", "writeFile",
     "readLine", "readLines", "readAll", "readFile", "readChar", "open", "close", "flushFile",

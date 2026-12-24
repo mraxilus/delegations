@@ -3,17 +3,19 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, json, os, sequtils, strutils, tables, tempfiles, unittest]
-import ../../src/[domains, findings, layout, plan, projects, prose_own, toolchain]
+import ../../src/[
+  domains, findings, font_stacks, layout, packages_node, plan, projects, prose_own, toolchain,
+]
 import ./fixtures
 
 
-const  #  TODO: Document.
+const  #  List projects of fixture tree, and records that plan reads.
   DIRECTORIES = [DIRECTORY_ALPHA, DIRECTORY_AUDIT]
     ## List unlisted project directories fixture tree holds, in sorted order selection returns them.
     ##   Order holds since `contributor` sorts before `curator`.
   DIRECTORY_IMPORTING = CURATOR & "/assayer"
     ## Name curator project of fixture that imports knoller, besides driver, by path or as package.
-  DIRECTORY_PROBE = CURATOR & "/probe"  ## Name curator project importing no knoller.
+  DIRECTORY_TEACHER = CURATOR & "/teacher"  ## Name curator project importing no knoller.
   RECORD_PROSE_OWN = "| Field  | Value |\n|--------|-------|\n| Rules  | 0000000000000000 |\n" &
     "\nmi cipra ti\n"
     ## Hold record of project keeping its own prose at merge base.
@@ -213,14 +215,105 @@ suite "Plan":
     check driven.carryingOnly(driven.jobsAll, VERB_DRIVEN) == driven.drivenOnly(driven.jobsAll)
 
 
+  test "drive writes control page before verb, then judges what verb leaves (font_stacks.nim)":
+    # Driver reads control page, so it fails where page stands nowhere yet. Plan file picks what
+    #   verb leaves, so one driver, compiled once, serves every case.
+    let root = createTempDir("delegations_", "_drive")
+    defer: removeDir(root)
+    let directory = "contributor/ronri/pages"
+    root.writeInto(directory & "/" & FILE_DRIVER, """
+import std/[os, strutils]
+if paramStr(1) != "drive": quit(2)
+let plan = readFile("plan.txt").strip
+discard readFile("build" / "font-faces" / "control.html")
+if plan == "fail": quit(1)
+if plan != "none":
+  writeFile("build" / "font-faces" / "written.json", readFile("written_" & plan & ".json"))
+""")
+    proc writeWritten(name: string; skipped, dropped: openArray[int] = []) =
+      ## Write control page as collector leaves it, each place in run of its own, but `skipped`:
+      ##   ASCII digit of numeral's value, then numeral, but digit of each numeral in `dropped`.
+      var runs = newJArray()
+      for index, (codepoint, place) in NUMERALS_CONTROL:
+        if codepoint in skipped: continue
+        let codepoints = if codepoint in dropped: @[codepoint] else: @[ord('1') + index, codepoint]
+        runs.add %*{"element": place, "stack": "serif", "weight": 400, "codepoints": codepoints}
+      root.writeInto(directory & "/written_" & name & ".json",
+        $(%*{"control": {"runs": runs, "declared": [], "refused": []}}))
+    writeWritten("all", [])
+    writeWritten("skip", [0x4E09])
+    writeWritten("drop", dropped = [0x4E09])
+    let
+      pages = Target(directory: directory)
+      tree = @[entry(directory & "/pages/index.html", "<p>text</p>\n")]
+
+    root.writeInto(directory & "/plan.txt", "none")
+    let missing = runDriven(root, tree, [pages])
+    check missing.len == 1  # verb wrote no file
+    check missing[0].path == directory / DIRECTORY_FONT_FACES / FILE_WRITTEN
+    check fileExists(root / directory / DIRECTORY_FONT_FACES / FILE_CONTROL)
+    root.writeInto(directory & "/plan.txt", "all")
+    check runDriven(root, tree, [pages]).len == 0  # each string collected whole
+    check fileExists(root / directory / DIRECTORY_FONT_FACES / FILE_FOUND)
+    root.writeInto(directory & "/plan.txt", "skip")
+    let skipped = runDriven(root, tree, [pages])
+    check skipped.len == 1
+    check "`U+4E09` in `::before` uncollected" in skipped[0].brief
+    root.writeInto(directory & "/plan.txt", "drop")
+    let dropped = runDriven(root, tree, [pages])
+    check dropped.len == 1  # digit beside numeral, which `found.json` never holds (#822)
+    check "`U+0033` in `::before` unwritten" in dropped[0].brief
+    root.writeInto(directory & "/plan.txt", "fail")
+    let failed = runDriven(root, tree, [pages])
+    check failed.len == 1  # verb's own exit, and no verdict over file it left before
+    check failed[0].path == directory & "/" & FILE_DRIVER
+
+
+  test "drive of project with no page runs verb alone, and judges no font face":
+    # Verb of `tsicrepu` hears recordings, so no `written.json` can stand (#1588).
+    let root = createTempDir("delegations_", "_drive_bare")
+    defer: removeDir(root)
+    let
+      directory = "contributor/ronri/bare"
+      bare = Target(directory: directory)
+      other = entry("contributor/ronri/pages/pages/index.html", "<p>text</p>\n")
+      tree = @[entry(directory & "/src/bare.nim", "discard\n"), other]  # pages of other project
+      paged = tree.with(entry(directory & "/pages/index.html", "<p>text</p>\n"))
+    root.writeInto(directory & "/" & FILE_DRIVER, """
+import std/[os, strutils]
+if paramStr(1) != "drive": quit(2)
+writeFile("ran.txt", "")
+quit(readFile("exit.txt").strip.parseInt)
+""")
+    root.writeInto(directory & "/exit.txt", "0")
+    check runDriven(root, tree, [bare]).len == 0  # no page, so no file is asked for
+    check fileExists(root / directory / "ran.txt")  # verb itself ran
+    check not dirExists(root / directory / DIRECTORY_FONT_FACES)  # nothing reads control page
+    check runDriven(root, paged, [bare]).mapIt(it.rule) == @["koch.written-font-faces"]
+    root.writeInto(directory & "/exit.txt", "3")
+    let failed = runDriven(root, tree, [bare])
+    check failed.len == 1  # verb's own exit still counts
+    check failed[0].path == directory & "/" & FILE_DRIVER
+
+
   test "checker change selects the driver's project alone, never every project":
     check projectsTest(DIRECTORIES, ["koch.nim"]) == @[DIRECTORY_AUDIT]  # driver's suites read it
     check projectsTest(DIRECTORIES, ["koch.nim.cfg"]) == @[DIRECTORY_AUDIT]  # driver flags
     check projectsTest(DIRECTORIES, ["koch.nims"]) == @[DIRECTORY_AUDIT]  # and its cache
+    check projectsTest(DIRECTORIES, ["delegations.nimble"]) == @[DIRECTORY_AUDIT]  # its suite
     check projectsTest(DIRECTORIES, [DIRECTORY_CHECKER & "/layout.nim"]) ==
       @[DIRECTORY_AUDIT]  # code of that project
     check projectsTest(DIRECTORIES, ["koch.nim", DIRECTORY_CHECKER & "/plan.nim"]) ==
       @[DIRECTORY_AUDIT]  # once
+
+
+  test "change of mod alone selects driver's project, whose suite asks engine for its verdict":
+    # Case: plan selected nothing for branch that changes mod alone, so `test_mods.nim` never ran.
+    #   Domain: each file of mod, then path that opens alike and is no mod.
+    for file in ["hooks/register.ts", "tests/register.test.ts", ".claude-plugin/plugin.json"]:
+      check projectsTest(DIRECTORIES, [DIRECTORY_MODS & "m/" & file]) == @[DIRECTORY_AUDIT]
+    for path in [".claude/mods.md", ".claude/skills/m/SKILL.md", "x/" & DIRECTORY_MODS & "a.ts"]:
+      check projectsTest(DIRECTORIES, [path]).len == 0
 
 
   test "knoller source selects driver's project, which imports it, and knoller itself":
@@ -271,21 +364,21 @@ suite "Plan":
 
   test "knoller source selects each project importing it by path, as its source reads":
     let
-      directories = [DIRECTORY_IMPORTING, DIRECTORY_AUDIT, DIRECTORY_KNOLLER, DIRECTORY_PROBE]
+      directories = [DIRECTORY_IMPORTING, DIRECTORY_AUDIT, DIRECTORY_KNOLLER, DIRECTORY_TEACHER]
       tree = @[
         entry(DIRECTORY_AUDIT & "/src/plan.nim", "import ../../knoller/src/knoller\n"),
         entry(DIRECTORY_IMPORTING & "/src/assayer/command.nim",
             "import ../../../knoller/src/knoller/[compilers, pins]\n"),
         entry(DIRECTORY_KNOLLER & "/src/knoller.nim", "import ./knoller/[pins]\n"),
-        entry(DIRECTORY_PROBE & "/src/probe.nim", "## import ../../knoller/src/knoller\n"),
+        entry(DIRECTORY_TEACHER & "/src/teacher.nim", "## import ../../knoller/src/knoller\n"),
       ]
       importers = tree.importersByFolder(directories)
-      from_import = @[entry(DIRECTORY_PROBE & "/src/probe.nim",
+      from_import = @[entry(DIRECTORY_TEACHER & "/src/teacher.nim",
           "from ../../knoller/src/knoller import NIM\n")]
     check importers ==
       {FILES_KNOLLER[0]: @[DIRECTORY_IMPORTING, DIRECTORY_AUDIT]}.toTable  # comment, own path none
-    check from_import.importersByFolder([DIRECTORY_PROBE]) ==
-      {FILES_KNOLLER[0]: @[DIRECTORY_PROBE]}.toTable  # `from` too
+    check from_import.importersByFolder([DIRECTORY_TEACHER]) ==
+      {FILES_KNOLLER[0]: @[DIRECTORY_TEACHER]}.toTable  # `from` too
     check projectsTest(directories, [FILES_KNOLLER[0] & "/knoller/pins.nim"], importers) ==
         @[DIRECTORY_IMPORTING, DIRECTORY_AUDIT, DIRECTORY_KNOLLER]  # each importer, and knoller
     check projectsTest(directories, [FILES_KNOLLER[1]], importers) ==
@@ -348,7 +441,8 @@ suite "Plan":
         entry(parser & "/parser.nimble", TEXT_NIMBLE),
         entry(parser & "/src/parser.nim", "import ./parser/[nif]\n"),
         entry(tagger & "/tagger.nimble", TEXT_NIMBLE),
-        entry(tagger & "/src/tagger/runs.nim", "import std/strutils, ../../../parser/src/parser\n"),
+        entry(tagger & "/src/tagger/runs.nim",
+          "import std/strutils, tagger/../../../../parser/src/parser\n"),  # `..` inside path too
         entry(reader & "/reader.nimble", TEXT_NIMBLE),
         entry(reader & "/src/reader.nim", "from ../../tagger/src/tagger/runs import nil\n"),
       ]

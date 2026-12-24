@@ -10,7 +10,7 @@ import std/[sequtils, tables]
 import ../../src/knoller/[chain, parentheses, proofs, reports]
 
 
-const  #  TODO: Document.
+const  #  Hold groups that parser rejects, and bound rounds of asking.
   REJECTED* = [
     "(1)",  # `-1` lexes one literal
     "(■m)",  # `■m.x` reads `■(m.x)`

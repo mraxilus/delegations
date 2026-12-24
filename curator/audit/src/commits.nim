@@ -57,7 +57,7 @@ import ../../knoller/src/knoller
 import ./[domains, english, findings, layout, provenance]
 
 
-type  #  TODO: Document.
+type  #  Define commit and its subject as rules read them.
   Subject* = object  ## Define parsed commit subject.
     kind*: string  ## Name commit type, member of `TYPES`.
     scope*: string  ## Name project or `curator`.
@@ -69,7 +69,7 @@ type  #  TODO: Document.
     paths*: seq[string]  ## List paths commit touches.
 
 
-const  #  TODO: Document.
+const  #  List words and bounds that rules on commits take.
   TYPES* = [
     "build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test",
   ]
@@ -278,7 +278,7 @@ func checkPorts*(commits: openArray[Commit]): seq[Finding] =
     Check.PortMissing,
     "Branch changes charter file that portable charter distils, and ports nothing after it; got " &
       changed.mapIt("`" & it & "`").join(", ") & ".",
-    help = "port it (`curator/portable_charter/README.md`, Follow the charter), or close body of " &
+    help = "port it (`curator/wayfarer/README.md`, Follow the charter), or close body of " &
       "commit with trailer `" & TRAILER_PORT & "`",
   )]
 

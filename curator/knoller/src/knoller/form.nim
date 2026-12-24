@@ -75,7 +75,7 @@ import std/[algorithm, options, sequtils, strutils, unicode]
 import ./[reports, tokens, views]
 
 
-const  #  TODO: Document.
+const  #  Bound width and gaps of line, list marks that width counts apart, and give each help.
   LINE_MAX* = 100  ## Bound widest line allowed, in visible characters (`width`, Article X.1).
   TOKEN_MAX* = 400
     ## Bound longest unbreakable token exemption covers, in visible characters.
@@ -116,7 +116,7 @@ const  #  TODO: Document.
     ##     stands above.
 
 
-type  #  TODO: Document.
+type  #  Define gap before trailing comment, and run of blank lines beside banner.
   Gap = object
     ## Define space before one trailing comment: line, marker index, spaces before marker.
     line: int  ## Locate gap by zero-based line in source split on newline.

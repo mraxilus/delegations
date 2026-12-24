@@ -21,7 +21,7 @@ import ../../knoller/src/knoller
 import ./[comments, findings, kinds, layout]
 
 
-const  #  TODO: Document.
+const  #  List places and characters that search for fixed wait takes.
   DIRECTORIES_DRIVE* = ["tests", "tools"]
     ## List project directories holding drive code, where fixed wait is read.
   KINDS_NIM = [Kind.Nim, Kind.NimScript, Kind.Nimble]

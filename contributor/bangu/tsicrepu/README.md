@@ -1,0 +1,104 @@
+# tsicrepu
+
+The name `tsicrepu` is a lujvo of the tanru `tsiju crepu`, seed and harvest. It means a person who
+gathers seeds. Each project of `bangu` takes the name of a role that tends trees, as [the README
+of the domain](../README.md) says. This project is the seed collector: it gathers the sounds of
+speech, and `ricyso'o` grows the tree of each sentence from them.
+
+It writes lojban speech as syllables, one at a time, with a capital for stress. It records only
+what it hears clearly. A sound that nobody can make out becomes a missing syllable, with the
+chance of each likely reason, such as noise or a quiet voice. It never guesses the sound. The
+parser and the arborist `ricku'i` fill the gaps.
+
+## What works now
+
+It hears one recorded file, in WAV or in another common format, such as MP3, Ogg, FLAC or M4A. A
+speaker says `mi na jimpe`, "I do not understand":
+
+```text
+$ nim r tools/build.nim listen jimpe.ogg
+MI,na,??im,pei.
+(.nif27)
+(.lang "cll-21.1")
+(slaka 0 2 "MI" 710 1070 (basna 73))
+(slaka 3 5 "na" 1070 1530 (basna 50))
+(claxu 6 10 "??im" 1530 1970 (basna 53) (Blend 91) (Foreign 9))
+(slaka 11 14 "pei" 1970 2240 (basna 45))
+(denpa 14 15 "." 2240 2240)
+```
+
+The `j` was not clear, and two marks stand for it. The `i` at the end is wrong, and has no mark. The
+stress belongs on `jim`, and not on `mi`. The chances show how unsure that is: `jim` comes second.
+
+- `slaka` is a syllable. Its first two numbers are the bytes of its letters in the text, and the
+  last two are milliseconds of the audio.
+- `claxu` is a missing syllable. It keeps the letters that were clear, `?` for the sound that was
+  not, and the chance of each reason in percent.
+- `denpa` is a pause. Both of its times are the moment where it starts.
+- `basna` is the chance in percent that the speaker stressed the syllable. The letters are capitals
+  where it is 70 or more. In a name of NIF, `h` stands for `'`.
+
+The first line is the text of the same syllables, which goes to the error stream. The parser reads
+that text. A comma parts two syllables, and a period is a pause.
+
+A published model, ZIPA, gives the chance of each phonetic symbol. The code here turns those chances
+into sounds of lojban by the rules of CLL, and finds the pauses and the stress. On 17 recordings of
+two speakers, 98.2% of the sounds that it wrote were right. It marked 11.6% of the sounds that were
+said. Stress is its weak part: it found 42 of 63 stressed syllables of long words. `PROVENANCE.md`
+gives each figure.
+
+It hears live speech too. `live` alone listens to the microphone, and prints each syllable as soon
+as nothing can change it. With a file, it plays that recording at its own pace, and hears it live:
+
+```sh
+nim r tools/build.nim live              # until Ctrl-C
+nim r tools/build.nim live jimpe.ogg
+```
+
+After Ctrl-C, it prints each syllable that still waits. `nim r` may then report a failure, but no
+syllable is lost.
+
+A syllable comes about 1.4 s after it ends. Live speech gives more marks than a recording, because
+the model hears less around each sound: 23.2% of the sounds, against 11.6%. Of the letters that it
+writes, 97.1% are right.
+
+## Authority
+
+The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan, first edition, 1997.
+This project replicates the sounds, the letters, the syllables and the stress of chapter 3. The
+suites carry the name of the chapter, and each assertion cites its section or its example.
+
+## Build and test
+
+```sh
+nim r koch check                                  # from repository root: every check
+nim r koch test contributor/bangu/tsicrepu        # this project alone
+nim r tools/build.nim listen <file>               # from this folder: hear one recording
+nim r tools/build.nim live                        # from this folder: hear the microphone
+nim r tools/build.nim pack                        # from this folder: archive of test recordings
+nim r tools/build.nim measure                     # from this folder: hear that archive, and count
+```
+
+The verbs `listen`, `live` and `measure` need the model and ONNX Runtime for Linux on x86-64. They
+fetch both from the store of the repository. The variable `TSICREPU_ASSETS` can name a folder that
+holds the files instead. `measure` also needs the archive that `pack` builds, which the release
+`recordings-1.0.0` holds too. The store does not serve it yet, which #1588 asks for, so that folder
+must hold it.
+
+Live speech, and a recording in another format, also need `ffmpeg`. Where the machine lacks it,
+`suites/test_build.nim` skips the tests that use it. The microphone comes through PulseAudio, or
+through PipeWire in its place.
+
+The build needs the compiler that `tsicrepu.nimble` pins, and the Nim package `ricysoho` at the
+commit that `atlas.lock` pins. `nim r koch fetch-deps contributor/bangu/tsicrepu` restores it, and
+`nim r koch test` does so before it runs the suites.
+
+## Pages
+
+None.
+
+## Status
+
+It hears one recorded file, or live speech, and writes its syllables in the NIF of the parser. The
+parser reads the text back as words where nothing is missing. It does not read the syllables
+themselves yet, which #1577 asks for. A model of this project comes later. Unreviewed by a human.

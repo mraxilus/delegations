@@ -28,7 +28,7 @@ type DecodeBrotli = proc (
   ## Define `BrotliDecoderDecompress` of `libbrotlidec`: one-shot decode into sized buffer.
 
 
-const  #  TODO: Document.
+const  #  Name marks of `woff2` format that reader needs.
   LIBRARY_BROTLI = "libbrotlidec.so(|.1)"
     ## Name library `libbrotli1` installs, as `dynlib` names it.
   SIGNATURE_WOFF2 = "wOF2"

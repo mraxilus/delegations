@@ -10,7 +10,7 @@ import std/[sequtils, strutils, tables, unittest]
 import ../../src/knoller/[command, idioms, reports]
 
 
-const  #  TODO: Document.
+const  #  Quote lines of PGA library, and opening of each warning.
   CLEAN = "## Run.\n\n{.experimental: \"strictFuncs\".}\n\nexpandMacros:\n  defineMultivectors()\n"
     ## Hold module whose build-time printer breaks no rule of knoller but debug output.
   MULTIVECTORS = "\nexpandMacros:\n  defineMultivectors()\n"

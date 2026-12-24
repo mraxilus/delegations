@@ -10,20 +10,22 @@
 ##     Quotes, pragma, `as` alias and names after `except` drop.
 ##     First word alone names module of `from`.
 ##   Text after `#` is comment, and line opening inside long string is data.
-##   Path resolves against folder of source, as compiler tries it before any search path. Bare
-##     name resolves there too, so only path opening `./` or `../` leaves its folder.
+##   Path resolves against folder of source, as compiler tries it before any search path.
+##     Bare name resolves there too, so it stays inside project unless `..` stands in it.
 ##
-##   Import by path from one project into other is finding at its line, naming project it reaches:
+##   Import by path that leaves its project is finding at its line, naming project it reaches:
 ##     that project is package that `atlas.lock` pins (CONTRIBUTOR.md, Dependencies). Importer
 ##     by path compiles whatever checkout holds, and move of either folder breaks it. Path into
 ##     clone under `dependencies/` stays inside its own project, so it passes.
+##     Path to file of no project names that path, as `koch.nim` at root is part of no package.
 ##   Checker is one exception.
 ##     Root `koch.nim`, audit, knoller, crier, bouncer and knower build as one program from each
 ##         checkout.
-##     Audit imports knoller, and both import crier, by path.
-##     Audit and knower import each other by path, and knower imports bouncer.
-##     Import among them stands.
+##     So each of them reaches by path what `LUT_REACHES_BY_PROJECT` gives it, and nothing else.
+##     Crier and bouncer reach no sibling, so each builds from its own folder.
 ##     Import from them into any other project is finding, as any other.
+##   Search path of `nim.cfg`, or of `<module>.nim.cfg`, that leaves its project is same finding.
+##     Bare name then compiles what that folder holds, as import by path does.
 ##
 ##   Driver compiles before any restore.
 ##     `koch list-packages` runs its `system` verb before runner restores `dependencies/` (#934).
@@ -49,12 +51,18 @@
 ##   Cost: standard module written without `std/` reads as package, as knoller ranks it
 ##       (`rankImport`).
 ##     Each driver of tree writes `std/`, read 2026-11-15.
-##   Cost: `--path` of `nim.cfg` into other project is unread; none stands in tree, read
-##     2026-11-15. NimScript and nimble files are unread, as plan reads modules alone.
+##   Cost: some forms of search path are unread; none stands in tree, read 2026-12-22:
+##       Path that opens with `$` or `/`.
+##       Second option on one line.
+##     Line inside `#[ … ]#` of `nim.cfg` is read, though compiler skips it.
+##     NimScript and nimble files are unread, as plan reads modules alone.
+##   Cost: import that stays in its project passes, though install of `src/` alone lacks its file.
+##   Cost: import of package that no nimble file requires is no finding here.
+##     Compile fails on it where build reaches that line, as runner installs what lock pins alone.
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, sets, strutils, tables]
+import std/[algorithm, options, sets, strformat, strutils, sugar, tables]
 import ../../knoller/src/knoller
 import ./[findings, layout, projects, toolchain]
 
@@ -64,7 +72,7 @@ type Import* = object  ## Define one module statement of Nim source names, and l
   target*: string  ## Name module as written, as `../src/x`, `std/os` or `knoller`; quotes dropped.
 
 
-const  #  TODO: Document.
+const  #  Spell what reader of imports matches, and list what each project of checker reaches.
   KEYWORDS_IMPORT = ["import", "include", "from"]
     ## List words opening statement that names modules.
   PREFIX_STANDARD = "std/"
@@ -72,9 +80,31 @@ const  #  TODO: Document.
   STRING_LONG = "\"\"\""  ## Spell delimiter of string spanning lines.
   MARKS_ALONE = {',', '[', ']'}  ## List characters of statement that stand as words of their own.
   LETTERS_OPENING = {'f', 'i', 'w'}  ## List first letters of each keyword and of `when` guard.
-  PROJECTS_CHECKER* = @[DIRECTORY_DRIVER] & @PROJECTS_IMPORTED
-    ## List projects building with `koch.nim` as one program from each checkout.
-    ##   So import by path among them stands (D1 of #927).
+  FILE_CONFIG = "nim.cfg"
+    ## Name file whose search paths compiler reads in folder above source.
+    ##   `<module>.nim.cfg` beside main module closes so too.
+  OPTIONS_PATH = ["p", "path"]
+    ## List names of option that adds search path, as `normalize` writes them.
+  LUT_REACHES_BY_PROJECT = {
+    DIRECTORY_DRIVER: @[
+      DIRECTORY_CRIER & "/src/crier", DIRECTORY_KNOLLER & "/", DIRECTORY_KNOWER & "/"
+    ],
+    DIRECTORY_KNOLLER: @[DIRECTORY_CRIER & "/src/crier"],
+    DIRECTORY_CRIER: @[],
+    DIRECTORY_BOUNCER: @[],
+    DIRECTORY_KNOWER: @[DIRECTORY_BOUNCER & "/src/bouncer", DIRECTORY_DRIVER & "/"],
+  }.toTable
+    ## Give what each project of checker reaches by path, since they build with `koch.nim` as one
+    ##     program from each checkout (D1 of #927).
+    ##   Path closing with `/` gives each module under it, and any other path gives that module.
+    ##     So umbrella alone of crier and of bouncer is reached (Article I.6).
+
+static:  # Each project of checker has its row, so one that joins them states what it reaches.
+  for project in @[DIRECTORY_DRIVER] & @PROJECTS_IMPORTED:
+    doAssert project in LUT_REACHES_BY_PROJECT,
+      &"Project of checker lacks its reaches; got `{project}`."
+  doAssert LUT_REACHES_BY_PROJECT.len == PROJECTS_IMPORTED.len + 1,
+    &"Table of reaches names projects of checker alone; got `{LUT_REACHES_BY_PROJECT.len}` rows."
 
 
 func wordsLine(text: string, line: int): seq[(string, int)] =
@@ -166,11 +196,6 @@ func imports*(source: string): seq[Import] =
     keyword = ""
 
 
-func isRelative*(target: string): bool =
-  ## Decide whether module path leaves folder of source by its own text: it opens `./` or `../`.
-  target.startsWith("./") or target.startsWith("../")
-
-
 func resolve*(folder, target: string): string =
   ## Resolve module path against folder holding source, repository-relative.
   ##   Compiler tries it so before any search path.
@@ -190,30 +215,63 @@ func folderHolding(path: string): string =
   if cut < 0: "" else: path[0 ..< cut]
 
 
+func isReached(importer, path: string): bool =
+  ## Decide whether project of checker reaches module by path, as table of reaches gives it.
+  ##   Path may close with extension of module, as compiler takes both.
+  let module = path.dup(removeSuffix(EXTENSIONS[Dialect.Module]))
+  for reach in LUT_REACHES_BY_PROJECT.getOrDefault(importer):
+    if module == reach or (reach.endsWith("/") and module.startsWith(reach)): return true
+
+
+func searches(config: string): seq[Import] =
+  ## Read each search path of text of `nim.cfg`, with its line, quotes dropped.
+  ##   Line is option: dashes or none, name in any case and with any `_`, `:` or `=`, then path.
+  ##     Spaces stand around either mark, and `r` before quote.
+  var line = 0
+  for text in config.splitLines:
+    inc line
+    let
+      cut = text.find({':', '='})
+      name = text[0 ..< max(cut, 0)].strip(chars = {' ', '\t', '-'})
+    if name.normalize notin OPTIONS_PATH: continue
+    var target = text[cut + 1 .. ^1].strip
+    if target.startsWith("r\""): target = target[1 .. ^1]
+    result.add Import(line: line, target: target.strip(chars = {'"'}))
+
+
 func checkImportsProject*(tree: Tree): seq[Finding] =
-  ## Report each line of Nim source of project whose import by path reaches into other project.
+  ## Report each line of project whose path leaves it.
+  ##   Line is import of Nim source, or search path of `nim.cfg`.
+  ##   Finding names other project path reaches, else path itself where it reaches none.
   ##   Report it once for each project it reaches.
-  ##   Import among projects of checker stands.
+  ##   Import that table of reaches gives project of checker stands.
   for e in tree:
-    if not e.path.endsWith(EXTENSIONS[Dialect.Module]): continue
+    let is_config = e.path.endsWith("/" & FILE_CONFIG) or e.path.endsWith("." & FILE_CONFIG)
+    if not is_config and not e.path.endsWith(EXTENSIONS[Dialect.Module]): continue
     let importer = e.path.split('/').directoryProject
     if importer.len == 0: continue
-    var named: seq[(int, string)]  # Line and project of each finding of source.
-    for one in e.content.imports:
-      if not one.target.isRelative: continue
-      let path = resolve(e.path.folderHolding, one.target)
-      if path.len == 0: continue
-      let imported = path.split('/').directoryProject
-      if imported.len == 0 or imported == importer or (one.line, imported) in named: continue
-      if importer in PROJECTS_CHECKER and imported in PROJECTS_CHECKER: continue
-      named.add (one.line, imported)
+    var named: seq[(int, string)]  # Line and project of each finding of file.
+    for one in (if is_config: e.content.searches else: e.content.imports):
+      if one.target.len == 0 or one.target[0] in {'$', '/'}: continue
+      let path = resolve(e.path.folderHolding, one.target) & "/"  # It may end at folder of project.
+      if path.startsWith(importer & "/"): continue
+      if not is_config and isReached(importer, path[0 ..< ^1]): continue
+      let
+        imported = path.split('/').directoryProject
+        got = (if imported.len > 0: imported else: one.target)
+      if (one.line, got) in named: continue
+      named.add (one.line, got)
       result.add finding(
         e.path,
         one.line,
         Check.ImportProject,
-        "Import by path reaches into other project (CONTRIBUTOR.md, Dependencies); got `" &
-          imported & "`.",
-        help = "require it as package that `atlas.lock` pins",
+        "Path of import or of `" & FILE_CONFIG & "` stays inside its project (CONTRIBUTOR.md, " &
+          "Dependencies); got `" & got & "`.",
+        help =
+          if importer in LUT_REACHES_BY_PROJECT:
+            "reach only what `LUT_REACHES_BY_PROJECT` of `imports.nim` gives this project"
+          else:
+            "require it as package that `atlas.lock` pins",
       )
 
 

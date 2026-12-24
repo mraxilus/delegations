@@ -4,7 +4,7 @@
 {.experimental: "strictFuncs".}
 
 
-const  #  TODO: Document.
+const  #  Hold source that suites share.
   SOURCE* = """
 ## Module doc with `ctx` in it, which is comment and unread.
 

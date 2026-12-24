@@ -6,8 +6,9 @@
 | Author  | Claude |
 | Date    | 2026-10-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 61bf04b4e69ecd8f |
+| Rules   | 2dd2dd014a086d98 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
+| Pruned  | c512a684e4c1f0cf8563ea77574d08de288872eb |
 
 Origin: a curator project, from the brief of the Architect. It holds the fixers of `koch fix`
 that read the text of one file and nothing else, and the compiler that serves each pin. It holds
@@ -21,34 +22,12 @@ is the umbrella, and the modules sit under `src/knoller/`. No rule of knoller re
 this repository. Its source also reaches the umbrella of crier beside it, so another repository
 installs knoller from a clone of this one, as Atlas makes it.
 
-**Atlas installs knoller by its name, through an override that gives its address and folder.**
-Knoller sits in the folder `curator/knoller` of this repository. So a project that requires it maps
-the name `knoller` to `https://github.com/mraxilus/delegations?subdir=curator/knoller` in its
-`atlas.config`. Its requirement names a commit, as `knoller#<commit>`. `curator/assayer` requires
-knoller so, and its record gives each rejected form and each cost (`curator/assayer/PROVENANCE.md`,
-Package).
+**Another repository takes knoller through the package of this whole repository.** One line of Atlas
+gives it, and Atlas writes the search path itself (`curator/audit/PROVENANCE.md`, Package of
+repository). That record gives each rejected form and each cost.
 
-- Verified by hand with Atlas 0.14.7 and Nim 2.4.0, 2026-11-15, in a scratch project outside this
-  repository. The lock restored into a fresh clone, and a program that imports `compilers` and
-  `pins` built and ran.
-
-**Each caller names `curator/knoller/src` inside the clone by hand, in its `nim.cfg`.** Atlas
-joins `srcDir` to the root of the clone, so the path in its own section reaches nothing. No file
-of this repository can change the path that Atlas writes. So the README gives each caller the
-line, above the section of Atlas, which Atlas leaves as it is.
-
-- Rejected: `srcDir = "curator/knoller/src"` in `knoller.nimble`. Atlas would write the right
-  path, but each other reader of the file would take a wrong one. Expected, and not run: it
-  breaks once Atlas adds the folder.
-- Verified by hand with Atlas 0.16.3, 2026-12-17, in scratch projects outside this repository. One
-  took Nim 2.4.2 and knoller at `b0fdc772a`, and one took Nim 2.4.4 and knoller at `be8bead8b`.
-  Atlas wrote `--path:"dependencies/knoller/src"` in each. With Nim 2.4.2, `import knoller` failed
-  until the hand line stood.
-- With the hand line, a program that imports knoller built and ran in each, and so did the command
-  line, built from the clone. A second `atlas install` kept the hand line.
-- The path comes from `src/atlas.nim:524` of Atlas 0.16.3, `CfgPath(pkg.ondisk / pkg.srcDir)`.
-  Atlas 0.17.2 keeps that line at 529, which this delegate read at `de6445af6`, 2026-12-17, and
-  did not run.
+- `curator/assayer` still requires knoller by an override of `atlas.config`, at a commit older than
+  that package (`curator/assayer/PROVENANCE.md`, Package).
 
 **`audit` reaches knoller by a relative import, as `koch.nim` reaches `audit`.** A sibling
 project imported by its path is not a package, so it needs no requirement and no lock.
@@ -61,14 +40,13 @@ project imported by its path is not a package, so it needs no requirement and no
 - Cost: koch compiles knoller, so the pin of knoller is the pin of `audit`. The `toolchain.nim`
   of `audit` reports a pin that differs.
 
-**Each import of knoller is the standard library, a module inside `src/`, or the umbrella of
-crier.** An import that leaves `src/` reaches a sibling project, which an install of the package
-does not carry. Crier is the one sibling that knoller reaches, by a relative import, as `audit`
-reaches knoller. Koch compiles both as one program, and Atlas clones the whole repository. So
-crier stands beside knoller in this repository and in each clone that Atlas makes. Verified by
-`suites/test_imports.nim`, which reads each import of each module under `src/`.
+**Crier is the one sibling project that knoller reaches by path, through its umbrella.** Audit
+reaches knoller the same way. Koch compiles both as one program, and Atlas clones the whole
+repository. So crier stands beside knoller in this repository and in each clone that Atlas makes.
+The check `koch.project-import` holds it, from a table of reaches
+(`curator/audit/PROVENANCE.md`, Imports).
 
-- The suite takes the umbrella of crier alone, so no module of crier is reached by a wider path
+- The table gives the umbrella of crier alone, so no module of crier is reached by a wider path
   (Article I.6). The umbrella of knoller exports none of crier, so each caller imports crier too.
 - Rejected: crier as a package that `knoller.nimble` requires. Koch compiles knoller, so koch and
   the suites of `audit` would each need a `--path` to its clone (`curator/crier/PROVENANCE.md`,
@@ -519,11 +497,8 @@ Meanwhile three of the four cores wait (the profile on #1001).
 - Verified by `suites/test_command.nim`, which holds `outcomeProven` equal to a loop that fixes
   every file again in each round (`outcomeEvery`). Its files ask the parser, and some do not.
   Verified by `suites/test_pools.nim`, for the order of the answers.
-- Verified by run of `knoller --check --form:line curator/knoller` over the tree at `2d496af8`,
-  2026-11-26. Knoller built there and at `8a7b2f61` prints the same 2,746 lines in each of three
-  runs, and the runs alternate between the two builds. The median falls from 62.1 s to 34.4 s.
-  Each build is the debug build that `nim c` makes, on 4 cores at 2.10 GHz, under a load of 1.42
-  to 2.25.
+- Measured on 2026-11-26: `knoller --check` of `curator/knoller` falls from a median of 62.1 s to
+  34.4 s with the pool. Each is a debug build in three runs, on 4 cores at 2.10 GHz.
 
 **The command lists a directory through `runGit`, which reads stdout and stderr of git apart.**
 Git ends a warning on stderr in a newline, while the paths end in NUL. So one stream that carries
@@ -1227,8 +1202,9 @@ both directions. The check of the source as given asks the compiler about each s
 - Cost: the shape leaves out a `func` that takes a routine, and one with a foreign pragma or no
   body. It also leaves out one inside a template or in code that a macro emits. A `ref` parameter
   of such a `func` adds no report.
-- Verified by `suites/test_purity.nim`, by `suites/test_command.nim` for a file with no candidate,
-  and by `suites/test_fixes.nim` of `curator/audit` for `koch fix`.
+- Verified by `suites/test_purity.nim`, `suites/test_command.nim` and
+  `curator/audit/tests/suites/test_fixes.nim`. The second holds a file with no candidate, and the
+  third holds `koch fix`.
 
 **The fix writes `func` for `proc`, which has the same width.** So no line moves and no line
 widens. A fenced line keeps its `proc`, and so does a span that another fixer writes. The check
@@ -1295,8 +1271,9 @@ wait (the profile on #1001).
   nothing.
 - Verified by `suites/test_pools.nim`, for the order of the answers, the jobs side by side and the
   exceptions. Verified by `suites/test_symbols.nim`, which runs more checks than threads at once
-  through the real compiler. In one case, each check takes a directory of its own. The importer
-  that checks nothing holds by the runs below alone.
+  through the real compiler. In one case, each check takes a directory of its own.
+- No test holds the importer that checks nothing. Verified by run, 2026-11-21: `koch fix --dry-run
+  curator/knoller`, built before and after the pool, prints the same 2,454 lines.
 - Verified by `suites/test_command.nim`, through a stub compiler that holds each call it names
   until all of them run at once, and holds no other call. It names the runs of `nimsuggest` of two
   projects, the hints beside the run of each, and the runs of two renames. Each pair meets.
@@ -1305,18 +1282,8 @@ wait (the profile on #1001).
 - Rejected: `malebolgia` or `taskpools`, the first dependency of knoller for one routine.
 - Cost: a job after the first that raised still runs. The caller raises that first one again as
   `CatchableError`, with its message, whatever the count of threads.
-
-**Verified by run of `koch fix --dry-run curator/knoller` over the tree at `b585ea65`,
-2026-11-21.** Koch built at `b585ea65` and at `41c24818` prints the same 2,454 lines in each of
-three runs, and the runs alternate between the two builds. The median falls from 116.9 s to
-67.4 s. Each build is the debug build that `nim c` makes, on 4 cores at 2.10 GHz. The load average
-of one minute, read from `/proc/loadavg` after each run, is 1.05 to 1.36.
-
-- Over the same tree, each other project that `koch list-projects --all` lists ran once with each
-  build, under a branch of its own. Each prints the same text with both builds. With the first run
-  of each build on knoller, the sum of their times falls from 1,347.7 s to 776.7 s.
-- The tree holds no checkout of a lock. So each file that imports a package of a lock stays
-  unresolved with each build, and warns.
+- Measured on 2026-11-21: `koch fix --dry-run curator/knoller` falls from a median of 116.9 s to
+  67.4 s. Each is a debug build in three runs, on 4 cores at 2.10 GHz.
 
 **Verified by run, 2026-11-20, on the PGA library at `3d9696e`, with a nimble file at its root.**
 `knoller --check pga.nim pga tests`, built at `bca6a142`, reports `func-pure` at
@@ -1476,28 +1443,8 @@ is true in each case, and it decides the rename once the file compiles.
 - Rejected: the order of the pass, which asks the compiler in each case that text refuses.
 - Cost: where the file compiles on no backend, the help names the clash and not the error. `koch
   fix` still reports that error as a finding of its own (`fixes.nim`).
-
-**Verified by run at `b43f85e9` against `f269aca1`, and at `3c1e702b` against `65867dde` of
-`main`, 2026-11-30.** Each build of knoller is the release build of `nim c -d:release`, and each
-build of koch the debug build of `nim c`. Each uses Nim 2.4.2, on 4 cores at 2.10 GHz.
-
-- `knoller --check --full --form:line pga.nim pga tests` prints the same bytes with both builds on
-  the PGA library at `7ef9f4db` and at `4e2765c`. `knoller --check --full --form:line
-  curator/knoller` prints the same 2,911 lines with both builds over the tree at `b43f85e9`.
-- Koch built at each prints the same 4,726 lines of `koch fix --dry-run curator` over that tree.
-- On the library at `7ef9f4db`, a shim on `PATH` logs each compiler call of each pass alone. The
-  marker pass makes 6 calls where it made 10, and the pure pass 7 where it made 7. The renames make
-  0 where they made 3.
-- At `3c1e702b`, `knoller --check --full --form:line pga.nim pga tests` prints the same bytes as
-  at `65867dde` on the library at `7ef9f4db`. Against `f269aca1`, its last line alone differs,
-  since #1141 changed that line.
-- At `3c1e702b`, debug builds of koch print the same 4,722 lines of `koch fix --dry-run
-  --form:line curator` as at `65867dde`, over the tree at `3c1e702b`.
-- At `ec9d3d8d7`, through the shim, knoller makes 3 calls of `nimsuggest` and 10 of `nim` on the
-  library at `7ef9f4db`. They are 6 for markers, 7 for pures and none for renames. Its output
-  differs from that at `b43f85e9` in the last line alone, which #1141 changed. Its full run takes
-  6.07, 6.21, 6.05 and 6.01 s in 4 runs, with a load of 1.0 to 1.6.
-- The time of each pass is in `## Classes of rules`.
+- Measured on 2026-11-30, by a shim on `PATH` that logs each compiler call on the PGA library at
+  `7ef9f4db`. The marker pass makes 6 calls in place of 10, and the renames make none in place of 3.
 
 ## Tests
 
@@ -1556,6 +1503,15 @@ operator. A `-` before a digit opens a number after a space or an opening bracke
   it otherwise than that compiler. No code on 2.2.12 did, verified by hand, 2026-10-29.
 - Verified by `suites/test_tokens.nim`. Verified by hand over the tree, 2026-10-02: each byte of
   each Nim file outside whitespace lies in one token, and each bracket finds its partner.
+
+**A byte that opens no glyph ends the search for one at once (`glyphLength`).** The scan of a name
+asks at each byte whether a glyph starts there. Most bytes are ASCII, and no glyph opens with one.
+
+- Before, each byte met all 28 glyphs, which took 47% of the static pass of `koch` by `nimprof`.
+- The pass over the tree at `8fe14bd` took 69.4 s before and 44.0 s after, then 71.1 s and 49.5 s.
+  Those are wall times of `auditTree` in a debug build of Nim 2.4.4, as koch is built. The
+  container had 4 processors on 2026-12-22, and a compile ran beside the last run.
+- Verified by `suites/test_tokens.nim`, over each code point of two or three bytes in a name.
 
 **A name of code is each run of name characters, read once (`wordsCode`).** The names check, the
 fixed waits and the words among pragmas read names so. So the tail of an indented name never reads
@@ -1940,8 +1896,9 @@ configuration that a build gets by default comes first (X.11).** The Architect r
 - Outside a pair, a head with a trailing comment stays for hand, so the fix writes no comment
   away. So does a body whose indent differs from the block that it joins.
 - Verified by `suites/test_configurations.nim`, which quotes `Formal` of `pga/cayleys.nim` and the
-  constants of `pga/algebra.nim` of the PGA library at `3d9696e`, and by `suites/test_fixes.nim`
-  of `curator/audit`. They hold each bullet above, and the two costs below.
+  constants of `pga/algebra.nim` of the PGA library at `3d9696e`. Verified by
+  `curator/audit/tests/suites/test_fixes.nim` too. They hold each bullet above, and the two costs
+  below.
 - Verified by hand with knoller at `0b795b5f` on the PGA library at `3d9696e`, 2026-11-20. A
   driver imports `knoller`, reads the defaults of the package, and runs the check and the fix on
   each file that `git ls-files '*.nim' '*.nims' '*.nimble'` lists. It gives 1 report, at line 37
@@ -2359,9 +2316,9 @@ section (`linesCalling`). It opens with a name, and not a keyword, and it ends o
   `template group(name: string, body: untyped) = body`, 2026-11-28. No top-level call of such a
   template stands in the tree, by a scan of each top-level line that opens a block, 2026-11-28.
 
-**The old form of the doc of a section, or of a value that opens `block`, is a plain comment, as
-#1070 and #1092 give it.** Knoller reads that form as a doc where no stage comment can stand, and
-doc position gives it the mark.
+**The old form of the doc of a section, or of a value that opens `block`, is a plain comment
+(#1070, #1092).** Knoller reads that form as a doc where no stage comment can stand, and doc
+position gives it the mark.
 
 - A plain comment that trails a bare keyword is the doc of its section at every reach. A stage
   comment stands on its own line (VI.4), so none trails a keyword. Doc position gives it the mark
@@ -2846,7 +2803,7 @@ takes one report. The fix joins it into one interpolated literal.
   file of the tree. The command line reads each file of the run in a Nim dialect. Each groups
   them by nimble file. The check still reports there, and the report stays for hand.
 - Verified by `suites/test_interpolations.nim`, `suites/test_command.nim`, and
-  `suites/test_fixes.nim` of `curator/audit`. Verified by hand, 2026-11-20: a copy of the code
+  `curator/audit/tests/suites/test_fixes.nim`. Verified by hand, 2026-11-20: a copy of the code
   that drops the guard in the command line or in the audit fails its suite. So does one that drops
   a guard of a value or a literal for hand. Each copy was built alone, in its own cache.
 - Verified by hand with knoller at `008ecfa1` on the PGA library at `3d9696e`, 2026-11-20. A driver
@@ -3350,6 +3307,21 @@ articles.
   project whose prose stays in its own language (`D1 a` on #1165). A caller cannot keep one check
   and drop the other.
 - Cost: no fix writes a verb, since only a reader knows what a declaration exists to do.
+
+**A doc is read with no copy and no climb.** `commentAbove` calls no inner routine, since one that
+captures a parameter copies it at each call. In the generated C, each call copied every line of the
+file. `sections` finds in one pass the line that encloses each line, where it climbed from each line
+before. `linesDocType` leaves a source that never says `type`. In `outlines.nim`, `isAligned` leaves
+a line with no two spaces together, and `isDiagram` leaves a line with neither `>` nor `[`.
+
+- `checkProse` of `curator/audit` took 48.1 s before and 32.5 s after, over the tree at `8c433d3`
+  and a copy of it with more findings. Both gave the same 74,749 findings, compared by hash.
+- The whole static pass took 40.5 and 46.1 s before, and 34.1 and 36.2 s after, in alternating runs.
+  Those are processor times of debug builds of Nim 2.4.4, on the container of 2026-12-22 with 4
+  processors, beside other work.
+- Not done: one reading of a source that its checks share. Each of them blanks and splits it again,
+  which the profile puts at about a tenth of the pass. It would change the signature of each check
+  that reads a source.
 
 ## Claims
 
@@ -3968,8 +3940,8 @@ beside those of fences.
   or one that quits at its top level, is a program, which no import runs.
 - A commented-out print is no code, and passes.
 - Verified by `suites/test_debugs.nim`, which quotes the build-time printer of
-  `pga/multivectors.nim` at `3d9696e`, and by `suites/test_fixes.nim` of `curator/audit`. Each
-  printer gives a note in a module, a test, a script and a nimble file. A module that breaks no
+  `pga/multivectors.nim` at `3d9696e`. Verified by `curator/audit/tests/suites/test_fixes.nim` too.
+  Each printer gives a note in a module, a test, a script and a nimble file. A module that breaks no
   other rule exits clean with its note. A fix writes none of it, and the fix of the audit leaves no
   finding.
 - Verified by hand with knoller at `44b16354` on the PGA library at `3d9696e`, 2026-11-20. A driver
@@ -4002,6 +3974,10 @@ no text gives the reason (`checkSkips`).
 - A comment that opens with `TODO` inside a test that runs names a gap that the run never shows,
   so it reports. A comment that gives the reason of a skip is no gap. A test whose body skips at
   its own level shows in the run as skipped, so it holds no gap.
+- A comment that holds a placeholder of a fixer alone, as `TODO: Document.`, waits for its text. So
+  it names no gap. The fixers of docs and of stages write one inside a test, for a helper, a section
+  of types or a stage of that test. Verified by `suites/test_skips.nim`, over the text that each of
+  these fixers writes.
 - A test under a `when` with no other branch leaves the run where its condition is false, so it
   reports, once for each test. `when isMainModule:` names no configuration.
 - A gate around a whole suite configures the suite, and skips no test in it, so a test under it
@@ -4018,31 +3994,12 @@ no text gives the reason (`checkSkips`).
   library. It gives 8 reports, as the ruling counts. They are lines 288, 308, 331, 346, 358, 371,
   380 and 432 of `tests/suites.nim`. Knoller at `1bed07fd` gives the same 8, verified by hand on
   a copy of the library at `3d9696e`, 2026-11-21.
-- Verified by hand with that driver over the projects of the repository at `16a573cc`,
-  2026-11-21. It reads each project by `git ls-files`, with the nimble file of the project.
-  Knoller at `fd3bc4b5` gives 44 reports, each a test of `pga_visualiser` under a bare gate.
-  Knoller at `1bed07fd` gives 17, each a test under a gate inside a suite. They are 14 in
-  `tests/suites/test_scene.nim` and 3 in `tests/suites/test_share.nim`.
-- The 27 that pass stand under a gate around a whole suite. They are 19 in `test_orrery.nim`, 4 in
-  `test_arenas_frame.nim` and 4 in `test_image.nim`, under `tests/suites`.
-- The ruling of rule 17 counts 17 reports in `pga_visualiser`, with the library at `3d9696e`
-  (#443, comment 6986984707). It says that 16 are tests under a bare `when not defined(js):`, and
-  names no gate for the 17th. Knoller gives 17 at `16a573cc`: those 16, and one test under
-  `when IS_SAMPLER_BUILT:`. So the counts agree, where the 17th report of the ruling is that test.
-- That test is `the sampler counts a loop of PGA calls as PGA's`, at line 153 of
-  `tests/suites/test_share.nim`. It stands under `when IS_SAMPLER_BUILT:`, inside
-  `when not defined(js):`, and its report names the inner gate. The constant is
-  `defined(linux) and compileOption("stacktrace")` (`src/desktop/sampler.nim:25`), so the test
-  leaves the run on each other build. Verified by `suites/test_skips.nim`, for the inner gate.
-- The tests of `pga_visualiser` are the same at `838611fd1`, the last `main` before the ruling,
-  and at `16a573cc`. At `c8a7a413`, knoller gives 16: 15 under `when not defined(js):`, and the
-  same test. So the 16 of the ruling under that gate fit the tree of its day, and not
-  `c8a7a413`.
-- Verified by hand with knoller built at `b0fdc772a`, 2026-12-17. In `pga_visualiser`, it ran
-  `knoller --check --rules:skip-reason --form:line tests`. It gives the 17 reports above at
-  `16a573cc`, and the 16 above at `c8a7a413`. At `b0fdc772a` it gives 19: 18 under
-  `when not defined(js):`, 16 of them in `test_scene.nim`, and the same test under
-  `when IS_SAMPLER_BUILT:`.
+- A gate inside a suite counts too, as over `the sampler counts a loop of PGA calls as PGA's`, in
+  `tests/suites/test_share.nim` of `pga_visualiser`. That test stands under `when
+  IS_SAMPLER_BUILT:`, inside `when not defined(js):`, and its report names the inner gate. The
+  constant is `defined(linux) and compileOption("stacktrace")` (`src/desktop/sampler.nim:25`), so
+  the test leaves the run on each other build. Verified by `suites/test_skips.nim`, for the inner
+  gate.
 - Cost: knoller reads the lines with a scanner, and never with a parser. A test reads from a line
   that opens with `test` and ends in `:`, and a line at its indent or shallower ends it. So a
   test on one line, as `test "a": skip()`, and a head as `test("a"):` are unread. A line of a
@@ -4155,8 +4112,8 @@ as a placed step takes the nimble file (`## Layout of a package`).
 - The audit reads them from each `.nim` file of the tree, by the nimble file of its project
   (`initContext` of `fixes.nim`). The fix and the note of a fence of each entry take those of
   its project.
-- Verified by `suites/test_staging.nim`, over two modules of one package and one module alone, and
-  by `suites/test_fixes.nim` of `curator/audit`, over two modules of one project.
+- Verified by `suites/test_staging.nim`, over two modules of one package and one module alone.
+  Verified by `curator/audit/tests/suites/test_fixes.nim`, over two modules of one project.
 
 **Verified by run, 2026-11-20, on the PGA library at `3d9696e`, with a nimble file at its root.**
 A driver ran `checkFamilies` and `fixFamilies`, then `checkBranches` and `fixBranches`, each
@@ -4230,10 +4187,10 @@ on the library as given. It counted each project of the repository at `ea44619d`
 ## Landmarks
 
 **A landmark index that a conversion writes bare becomes the alias of its type (V.8), by D1 a of
-#443.** `landmarks.nim` reads each alias: a template or a routine at module level whose one
-parameter is `typedesc[T]`, which returns `T`, and whose body is one expression. It reads the body
-for each type that `T` stands for. So `Grade(1)` becomes `Grade.vector`, and `GradeAnti(1)`
-becomes `GradeAnti.vectorAnti`.
+#443.** `landmarks.nim` reads each alias. An alias is a template or a routine at module level whose
+body is one expression. Its one parameter is `typedesc[T]`, and it returns `T`. The module reads
+the body for each type that `T` stands for. So `Grade(1)` becomes `Grade.vector`, and
+`GradeAnti(1)` becomes `GradeAnti.vectorAnti`.
 
 - The body takes its branch of `when` on the type, as `when G is GradeAnti`, and reads another
   alias through, as `I.low`. It reads through 8 aliases at most (`DEPTH_MAX`), so a cycle of

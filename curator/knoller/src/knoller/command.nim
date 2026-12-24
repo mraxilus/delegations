@@ -110,7 +110,7 @@ import ./[
 ]
 
 
-const  #  TODO: Document.
+const  #  Hold usage text that command prints.
   USAGE = """
 Usage: knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...]
                [--skip:id,...] path...
@@ -141,7 +141,7 @@ Options:
     ## Name configuration beside nimble file, whose search path names library package builds on.
 
 
-type  #  TODO: Document.
+type  #  Define options of command, and what one run reads, asks and writes.
   Options* = object  ## Define parsed command line.
     is_check*: bool  ## Tell whether run reports changes due and writes none.
     nim*: string

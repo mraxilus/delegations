@@ -9,7 +9,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[reports, tokens, wrapping]
 
 
-const  #  TODO: Document.
+const  #  Quote examples of STYLE.md §5, and name that pushes line past its limit.
   EXAMPLE_PARAMETERS_LINE =
     "func filterFactors(\n" &
     "  cayley: var Cayley1D, factors: seq[Basis], as_exclusions = false\n" &

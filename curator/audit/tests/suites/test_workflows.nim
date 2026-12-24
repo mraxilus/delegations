@@ -471,3 +471,115 @@ suite "Posts":
       for body in ["Text alone.", "\n  \n" & 'x'.repeat(LENGTHS_POST[^1])]:
         check drivePost(script, body) == (0, @["comment 41"])  # one comment answers it
       check drivePost(script, "<!-- mark -->\n" & LINE_ROLE).reports.len == 0  # comment first
+
+
+
+suite "Merge gate":
+  const
+    path_check = ".github/workflows/check.yml"  ## Name workflow that holds merge gate.
+    text_gate = """
+name: check
+
+jobs:
+  # Comment of job.
+  list-projects:
+    outputs:
+      drive: x
+  test:
+    needs: list-projects
+  test-windows:
+    runs-on: windows-latest
+  check-scope:
+    steps:
+      - run: nim r koch check-scope
+  check-commits:
+    steps:
+      - run: nim r koch check-commits
+
+  summarize:
+    needs:
+      - list-projects
+      - test
+      - test-windows
+    if: always()
+    steps:
+      - env:
+          VERDICTS: >-
+            list-projects=${{ needs.list-projects.result }}
+            test=${{ needs.test.result }}
+            test-windows=${{ needs.test-windows.result }}
+        run: |
+          case "$VERDICTS" in
+            *failure*|*cancelled*) exit 1 ;;
+          esac
+
+env:
+  other-key: x
+"""
+      ## Hold smallest workflow whose gate stands for each job, with one key after its jobs.
+
+
+  func gated(workflow: string): seq[string] =
+    ## Read what each finding of gate echoes, each under rule of gate.
+    for f in checkGate(path_check, workflow):
+      doAssert f.rule == "koch.workflow-gate"
+      result.add f.message.split("got `")[^1].split("`")[0]
+
+
+  test "gate that waits for each job and reads each verdict is clean, in each layout":
+    check gated(text_gate).len == 0
+    check gated(text_gate.replace("jobs:\n", "jobs:  # All.\n")).len == 0
+    check gated(text_gate.replace("  test:\n", "  \"test\":  # Suites.\n")).len == 0
+    check gated(text_gate.replace("      - test\n", "      - test  # Suites.\n")).len == 0
+    check gated(text_gate.replace("  ", "    ")).len == 0  # Four spaces to level.
+
+
+  test "job that gate does not wait for, or whose verdict it never reads, is finding":
+    const
+      need = "      - test\n"
+      verdict = "            test=${{ needs.test.result }}\n"
+      added = "  check-new:\n    runs-on: x\n  check-old:\n    runs-on: x\n  test:\n"
+    for text in [text_gate, text_gate.replace("  ", "    ")]:  # Each indent.
+      let deep = text != text_gate
+      for lost in [need, verdict]:
+        let line = if deep: lost.replace("  ", "    ") else: lost
+        check line in text
+        check gated(text.replace(line, "")) == @["test"]
+    check gated(text_gate.replace("  test:\n", added)) == @["check-new", "check-old"]
+
+
+  test "gate that would pass failed job is finding, and so is job that continues on error":
+    # Domain: each line by which gate fails, dropped; key on job; and gate that no reader finds.
+    for line in [
+      "if: always()", "VERDICTS: >-", "case \"$VERDICTS\" in", "*failure*|*cancelled*) exit 1 ;;"
+    ]:
+      check line in text_gate
+      check gated(text_gate.replace(line, "x")) == @[line]
+    check gated(text_gate.replace("  test:\n", "  test:\n    continue-on-error: true\n")) ==
+      @["test"]
+    check gated(text_gate.replace("  summarize:", "  summary:")).len == 1
+    check checkGate("other.yml", text_gate.replace("  summarize:", "  summary:")).len == 0
+
+
+  test "action of third party names exact commit, and that of GitHub or of this tree may not":
+    const commit = "ffdfa74c59695df1548c2048caf44dc1c60220a3"
+    proc used(target: string): seq[string] =
+      ## Read what each finding echoes, for step that uses target in each layout of step.
+      for step in ["      - uses: " & target & "\n", "        uses: " & target & "\n"]:
+        for f in checkActions(".github/actions/x/action.yml", "runs:\n  steps:\n" & step):
+          doAssert f.rule == "koch.action-commit" and f.line == 3
+          result.add f.brief.split("got `")[^1].split("`")[0]
+    check used("a/b@" & commit).len == 0
+    check used("a/b@" & commit & "  # v2.5.2").len == 0  # version stays readable beside it
+    check used("\"a/b/c@" & commit & "\"").len == 0  # quoted, and in folder of repository
+    for loose in ["a/b@v2", "a/b@main", "a/b", "a/b@" & commit[0 .. 6], "a/b@" & commit & "0",
+      "docker://a/b:3", "a/b@" & commit.replace('f', 'F')]:
+      check used(loose) == @[loose, loose]  # tag, branch, nothing, short, long, image, case
+    check used("actions/checkout@v7").len == 0  # GitHub's own, whose runner runs all of it
+    check used("./.github/actions/setup-nim").len == 0  # read on this tree
+    check used("actions-other/checkout@v7").len == 2  # account is whole word
+    check used("a/actions/b@v2").len == 2  # account opens target
+    check used("a/b@v2  # " & commit).len == 2  # comment pins nothing
+    let several = "- uses: actions/checkout@v7\n- uses: a/b@v2\n- uses: a/c@v3\n"
+    check checkActions("x.yml", several).mapIt(it.line) == @[2, 3]  # each step is read
+    check checkActions("x.yml", "# uses: a/b@v2\n").len == 0  # comment runs nothing

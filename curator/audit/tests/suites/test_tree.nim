@@ -369,8 +369,10 @@ suite "Tree":
       gamma = CONTRIBUTOR & "/ronri/gamma"
       nimble_gamma = TEXT_NIMBLE & "\nrequires \"jsony\"\nbin = @[\"gamma\"]\n"
     defer: removeDir(root)
-    root.writeInto(DIRECTORY_ALPHA & "/atlas.lock", lockWith(TEXT_NIMBLE).replace("probe", "alpha"))
-    root.writeInto(gamma & "/atlas.lock", lockWith(nimble_gamma).replace("probe", "gamma"))
+    root.writeInto(
+      DIRECTORY_ALPHA & "/atlas.lock", lockWith(TEXT_NIMBLE).replace("teacher", "alpha")
+    )
+    root.writeInto(gamma & "/atlas.lock", lockWith(nimble_gamma).replace("teacher", "gamma"))
     discard root.git("add -A")
     discard root.git("commit -q -m 'build(alpha): pin'")
     discard root.git("checkout -q -b curator/move")
@@ -387,3 +389,59 @@ suite "Tree":
     discard root.git("add -A")
     discard root.git("commit -q -m 'chore(curator): move alpha and gamma'")
     check pathsMoved(root, "main") == @[DIRECTORY_ALPHA & "/atlas.lock", beta]  # delta edited
+
+
+  test "fetch of main passes where other run moves its ref meanwhile, and names lock that stays":
+    # Case found on 2026-12-22 (#1549): two runs of `koch check` met on ref worktrees share.
+    #   Program serving upstream moves that ref once, after it served, as other run does.
+    #   Domain: ref moved once, refusal in words of git 2.51 to 2.53, lock that stays, and upstream
+    #       that fails with words of its own.
+    let
+      origin = repoTemp()
+      root = createTempDir("delegations_", "_clone")
+      folder = root / ".git"
+      serve = folder / "serve"
+    defer:
+      removeDir(origin)
+      removeDir(root)
+    discard origin.git("checkout -q -b aside")
+    discard origin.git("commit -q --allow-empty -m 'docs(curator): stand aside'")
+    discard origin.git("checkout -q main")
+    discard root.git("clone -q " & origin.quoteShell & " .")
+    discard origin.git("commit -q --allow-empty -m 'docs(curator): move main'")
+    let (aside, moved) = (origin.git("rev-parse aside").strip, origin.git("rev-parse main").strip)
+
+    template fetches(script: string): int =
+      ## Count tries of one fetch of `main`, where upstream is served by script.
+      writeFile(serve, "cd " & folder.quoteShell & "\necho >> tries\n" & script)
+      removeFile(folder / "tries")
+      try: root.fetchMain
+      except IOError as e: failure = e.msg
+      readFile(folder / "tries").countLines - 1
+
+    var failure = ""
+    discard root.git("config remote.origin.uploadpack " & ("sh " & serve.quoteShell).quoteShell)
+
+    # Move ref once, so second try passes, and takes `main` alone.
+    discard origin.git("branch later")
+    check fetches("git-upload-pack \"$@\"\n[ $(wc -l < tries) = 1 ] || exit 0\n" &
+      "git --git-dir=. update-ref refs/remotes/origin/main " & aside & "\n") == 2
+    check failure == ""
+    check root.git("rev-parse origin/main").strip == moved
+    check root.git("branch -r --list origin/later").strip.len == 0
+
+    # Print refusal once as git 2.51 to 2.53 words it, since git that runs here words it otherwise.
+    check fetches("[ $(wc -l < tries) = 1 ] || exec git-upload-pack \"$@\"\n" &
+      "echo 'error: fetching ref refs/remotes/origin/main failed: incorrect old value provided' " &
+      ">&2\nexit 1\n") == 2
+    check failure == ""
+
+    # Leave lock in place, so each try fails, and last one names it.
+    discard origin.git("commit -q --allow-empty -m 'docs(curator): move main again'")
+    writeFile(folder / "refs" / "remotes" / "origin" / "main.lock", "")
+    check fetches("git-upload-pack \"$@\"\n") == 3
+    check "main.lock" in failure
+
+    # Fail with other words that name ref, so first try is last.
+    check fetches("echo 'error: upstream lost its ref' >&2\nexit 1\n") == 1
+    check "upstream lost its ref" in failure

@@ -25,7 +25,7 @@
 import std/[algorithm, options, os, sequtils, sets, strutils, tables]
 from ../../knoller/src/knoller/chain import FILE_LOCK
 from ../../knoller/src/knoller/command import runGit
-import ./[commits, english, kinds, layout, scope]
+import ./[commits, domains, english, kinds, layout, scope]
 
 export layout.Entry, layout.Tree
 
@@ -42,6 +42,24 @@ proc fieldsGit*(root: string, arguments: openArray[string]): seq[string] =
   let (output, failure, code) = runGit(root, arguments)
   if code != 0: raise newException(IOError, "git failed; got `" & failure.strip & "`.")
   output.split('\0').filterIt(it.len > 0)
+
+
+proc fetchMain*(root: string) =
+  ## Fetch `main` of origin, again where git could not lock its ref.
+  ##   Worktrees of one clone share `refs/remotes/origin/main`, so two runs of koch meet there.
+  ##     Git refuses fetch whose ref moved since it read it, and next try reads it as it stands.
+  ##   Any other failure raises at once, as network that is gone.
+  ##   Cost: lock that git left behind, as one killed did, takes each try before it raises.
+  ##   Cost: words of git are read, so git that words refusal otherwise gets one try.
+  const
+    tries = 3
+    refusals = ["cannot lock ref", "fetching ref"]  # Second is of git 2.51 to 2.53.
+  for i in 1..tries:
+    try:
+      discard fieldsGit(root, ["fetch", "-q", "origin", MAIN])
+      return
+    except IOError as error:
+      if i == tries or not refusals.anyIt(it in error.msg): raise
 
 
 proc treeWorking*(root: string): string =

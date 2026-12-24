@@ -44,11 +44,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, strutils, tables]
+import std/[algorithm, options, sequtils, strutils, tables]
 import ./[reports, views]
 
 
-const  #  TODO: Document.
+const  #  List words and pragmas that tell configuration apart, and give each message.
   GUARDS_UNREAD = ["isMainModule", "compileOption"]
     ## List words of condition naming no configuration.
   PRAGMAS_DEFINE = ["booldefine", "define"]  ## List pragmas giving value of constant from define.
@@ -57,7 +57,7 @@ const  #  TODO: Document.
     "Definitions of one configuration standing next to each other share one block; got `"
 
 
-type  #  TODO: Document.
+type  #  Define place where order or join of blocks breaks rule.
   KindSite {.pure.} = enum  ## Define how site breaks rule.
     Join  ## Mark block of configuration standing next to block of same one.
     Order  ## Mark two-way branch putting default last.
@@ -202,11 +202,11 @@ func condition(code: string): string =
   else: ""
 
 
-func bodyIndent(lines: seq[string]; at: int): int =
-  ## Read indent of first line, blank lines aside, of body under head at line; `-1` where none.
-  result = -1
+func bodyIndent(lines: seq[string]; at: int): Option[int] =
+  ## Read indent of first line, blank lines aside, of body under head; none where none follows.
   for k in at + 1 ..< lines.len:
-    if lines[k].strip.len > 0: return lines[k].indentWidth
+    if lines[k].strip.len > 0: return some(lines[k].indentWidth)
+  none(int)
 
 
 func sites(source: string; configurations: Configurations): seq[Site] =

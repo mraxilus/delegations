@@ -34,7 +34,7 @@ suite "Branch grammar":
 
 
   test "curator project branches are confined, curator root owns tree":
-    for project in ["audit", "probe", "a_2"]:
+    for project in ["audit", "teacher", "a_2"]:
       for tail in ["init", "probe-koch"]:
         let parsed = ("curator/" & project & "/" & tail).parseBranch
         check parsed.isSome and parsed.get.role == Role.CuratorProject  # three segments

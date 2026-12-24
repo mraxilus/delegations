@@ -29,7 +29,7 @@ import std/[options, strutils, tables]
 import ./[findings, markdown, provenance]
 
 
-const  #  TODO: Document.
+const  #  Bound size of record, and spell headings and words that rules on it read.
   LINES_SECTION* = 200
     ## Bound lines one `##` section may hold before prune to log is asked.
     ##   Record's own ceiling is crude: it punishes wide project and lets narrow one narrate
@@ -76,7 +76,7 @@ func isUnderline(line: string): bool =
 
 func textHeading(line: string): string =
   ## Read heading's text without its marks.
-  line.strip(chars = {'#', ' '})
+  line.strip(chars = {'#', ' ', '\t'})
 
 
 func checkHeadings(path, source: string): seq[Finding] =
@@ -86,7 +86,7 @@ func checkHeadings(path, source: string): seq[Finding] =
     seen: seq[string]
     open_at, last_at = 0
   for i, line in lines:
-    if line.startsWith("#"):
+    if line.isLineHeading:
       let text = line.textHeading
       if line.isDated:
         result.add finding(

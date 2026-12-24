@@ -233,7 +233,7 @@ import std/[algorithm, options, sequtils, strutils]
 import ./[declared, form, reports, tokens, views]
 
 
-type  #  TODO: Document.
+type  #  Define doc to write and doc to move, and declaration that takes it.
   ShapeWrite {.pure.} = enum  ## Define how fixer writes doc of declaration.
     Join  ## Join doc to declaration's first line.
     Below  ## Place doc on own line below line `at`, one level in.
@@ -261,8 +261,9 @@ type  #  TODO: Document.
     line: int  ## Locate declaration by zero-based line.
     kind: KindName
     last: int  ## Bound declaration by zero-based line its value, type or signature ends on.
-    doc: int  ## Locate doc standing in place by zero-based line; `-1` for none.
-    offset: int  ## Hold byte offset of `##` on line `doc`, where doc trails code; else its indent.
+    doc: Option[tuple[line, offset: int]]
+      ## Locate doc standing in place by zero-based line, and by byte offset of its `##` there.
+      ##   Offset is its indent where doc stands on own line.
     is_trailing: bool  ## Tell whether doc in place trails code of its line.
     is_outlined: bool
       ## Tell whether line below doc in place opens doc too, which lexer joins to it.
@@ -349,7 +350,8 @@ type  #  TODO: Document.
       ## Locate zero-based first line of `##` doc after `block:`, else first in its body;
       ##     `-1` for none.
     ends: int  ## Locate zero-based last line of that doc, as lexer joins it.
-    offset: int  ## Locate `##` of doc trailing `block:` by byte offset; `-1` for doc on own line.
+    offset: Option[int]
+      ## Locate `##` of doc trailing `block:` by byte offset; none for doc on own line.
     shown: string  ## Show declaration as message echoes it, e.g. `const LUT`.
 
   Section = object
@@ -388,7 +390,7 @@ type  #  TODO: Document.
     got: string  ## Quote parameter as written.
 
 
-const  #  TODO: Document.
+const  #  List keywords that declare or continue, spell docs that wait, and bound forward.
   KEYWORDS_SECTION = ["const", "let", "type", "var"]
     ## List keywords opening section whose lines declare.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
@@ -400,7 +402,8 @@ const  #  TODO: Document.
   ]
     ## List keyword operators line may end on, continuing expression on next line.
   STEP_INDENT = 2  ## Count spaces one level indents (Article X.1).
-  TEXT_EMPTY = "TODO: Document."  ## Spell text of doc waiting for honest text (Article VI.1).
+  TEXT_EMPTY = "TODO: Document."
+    ## Spell text of doc waiting for honest text (Article VI.1); `skips.nim` reaches it.
   DOC_EMPTY = "## " & TEXT_EMPTY  ## Hold doc waiting for text, where `nim doc` reads it.
   COMMENT_EMPTY = MARK_UNREAD & TEXT_EMPTY
     ## Hold doc waiting for text where `nim doc` reads none.
@@ -423,6 +426,12 @@ func isDoc(code, kept: string): bool =
   ## Decide whether line holds `##` doc alone, never block doc.
   let text = kept.strip
   code.strip.len == 0 and text.startsWith("##") and not text.startsWith("##[")
+
+
+func isDocTrailing(code, kept: string): bool =
+  ## Decide whether `##` doc trails code of line.
+  let at = kept.find('#', code.strip(leading = false).len)
+  code.strip.len > 0 and at >= 0 and kept.continuesWith("##", at)
 
 
 func isOpeningBlock(code: string): bool =
@@ -687,24 +696,25 @@ func placements(source: string): seq[Placement] =
     k >= 0 and lines[k].indentWidth == indent and lines[k].strip.startsWith("#") and
         not lines[k].strip.startsWith("##")
 
-  func docPlaced(i, e: int; kind: KindName; is_unread: bool): (int, int) =
+  func docPlaced(i, e: int; kind: KindName; is_unread: bool): Option[tuple[line, offset: int]] =
     ## Read line and byte offset of doc standing in place for declaration of `kind` on line `i`.
     ##   Declaration's value or signature ends on line `e`.
     ##   Doc in place trails either line, or opens first line below either at deeper indent.
     ##     But for routine it opens below its signature alone.
-    ##   `(-1, -1)` where none.
+    ##   None where no doc stands so.
     ##   Doc Nim reads not counts where `is_unread`.
     for j in [i, e]:
-      if trailing[j] >= 0: return (j, trailing[j])
-      if is_unread and trailing_unread[j] >= 0: return (j, trailing_unread[j])
+      if trailing[j] >= 0: return some((line: j, offset: trailing[j]))
+      if is_unread and trailing_unread[j] >= 0:
+        return some((line: j, offset: trailing_unread[j]))
     let top = if kind == KindName.Routine: e else: i
     for j in [top, e]:
       var below = j + 1
       while below < lines.len and lines[below].strip.len == 0: inc below
       if below < lines.len and (opening[below] or (is_unread and opening_unread[below])) and
           lines[below].indentWidth > lines[i].indentWidth:
-        return (below, lines[below].indentWidth)
-    (-1, -1)
+        return some((line: below, offset: lines[below].indentWidth))
+    none(tuple[line, offset: int])
 
   # Mark lines statements run past or open inside brackets, docs trail or open, and routine
   #     keywords.
@@ -761,7 +771,7 @@ func placements(source: string): seq[Placement] =
         of KindName.Binding: (endBinding(i), true)
         else: (endValue(i), true)
       is_unread = d.kind != KindName.Routine and bodied[i]
-      (line_doc, offset) = docPlaced(i, e, d.kind, is_unread)
+      doc = docPlaced(i, e, d.kind, is_unread)
       indent = lines[i].indentWidth
 
     # Read doc above at declaration's indent, which block opening above may own.
@@ -774,15 +784,13 @@ func placements(source: string): seq[Placement] =
     while below < lines.len and lines[below].strip.len == 0: inc below
     let
       is_owned = heading > top or (lines[top].strip.len > 0 and lines[top].indentWidth < indent)
-      outline = line_doc + 1
     result.add Placement(
       line: i,
       kind: d.kind,
       last: e,
-      doc: line_doc,
-      offset: offset,
-      is_trailing: line_doc >= 0 and code[line_doc].strip.len > 0,
-      is_outlined: line_doc >= 0 and outline < lines.len and opening[outline],
+      doc: doc,
+      is_trailing: doc.isSome and code[doc.get.line].strip.len > 0,
+      is_outlined: doc.isSome and doc.get.line + 1 < lines.len and opening[doc.get.line + 1],
       is_stacked: d.kind == KindName.Routine and isStacked(i),
       is_unread: is_unread,
       is_optional: d.kind != KindName.Routine and code[i].wordFirst notin KEYWORDS_SECTION,
@@ -836,6 +844,18 @@ func sections(source: string): seq[string] =
     if t.kind == KindToken.Open: inc depth
     elif t.kind == KindToken.Close: depth = max(depth - 1, 0)
 
+  # Find line that encloses each line of code: nearest above at shallower indent, `-1` where none.
+  #   One pass finds it, so long block costs its length, and not its square.
+  var
+    enclosing = newSeqWith(lines.len, -1)
+    opened: seq[int]  # Lines whose block still runs, each at deeper indent than one before.
+  for d in 0 ..< lines.len:
+    if code[d].strip.len == 0: continue
+    let indent = code[d].indentWidth
+    while opened.len > 0 and code[opened[^1]].indentWidth >= indent: opened.setLen(opened.len - 1)
+    if opened.len > 0: enclosing[d] = opened[^1]
+    opened.add d
+
   for d in 0 ..< lines.len:
     let first = firsts[d]
     if first < 0 or code[d].strip.len == 0 or spanned[d] or depths[d] > 0 or lasts[d] < 0:
@@ -869,11 +889,7 @@ func sections(source: string): seq[string] =
       section = if word in KEYWORDS_SECTION: word else: ""
       parent = d
     while section.len == 0 and code[parent].indentWidth > 0:
-      let indent_parent = code[parent].indentWidth
-      dec parent
-      while parent >= 0 and
-          (code[parent].strip.len == 0 or code[parent].indentWidth >= indent_parent):
-        dec parent
+      parent = enclosing[parent]
       if parent < 0 or code[parent].wordFirst in KEYWORDS_ROUTINE: break
       let above = code[parent].strip
       if above notin KEYWORDS_SECTION and (above.endsWith("=") or above.isOpeningBlock): break
@@ -893,7 +909,7 @@ func ownership(source: string, found: seq[Placement]): tuple[owned: seq[bool], h
     kept = source.codeAndComments.split('\n')
   result.owned = newSeq[bool](lines.len)
   for p in found:
-    if p.doc >= 0: result.owned[p.doc] = true
+    if p.doc.isSome: result.owned[p.doc.get.line] = true
   for h in source.heads:
     var below = h.last  # Zero-based line after signature.
     while below < lines.len and lines[below].strip.len == 0: inc below
@@ -919,16 +935,13 @@ func commentAbove(
   ##     `##` doc opening body of routine, foreign one among them, is that one's.
   ##   Doc after either mark opening body of block that call opens, as `suite`, is that call's
   ##       (`called`).
+  ##   Helper is template, since routine that captures parameter copies it at each call.
+  ##     Function in its place copied each line of file for each section (read in C).
   let indent = lines[line].indentWidth
 
-  func isLineDoc(k: int): bool =
+  template isLineDoc(k: int): bool =
     ## Decide whether line `k` holds `##` doc alone.
     k >= 0 and k < lines.len and isDoc(code[k], kept[k])
-
-  func isTrailingDoc(k: int): bool =
-    ## Decide whether `##` doc trails code of line `k`.
-    let at = kept[k].find('#', code[k].strip(leading = false).len)
-    code[k].strip.len > 0 and at >= 0 and kept[k][at .. ^1].startsWith("##")
 
   result.top = line
   while result.top > 0:
@@ -943,7 +956,8 @@ func commentAbove(
       result.top = k
       continue
     var start = k  # First line of doc lexer joins line `k` into.
-    while start > 0 and start.isLineDoc and (isLineDoc(start - 1) or isTrailingDoc(start - 1)):
+    while start > 0 and start.isLineDoc and (isLineDoc(start - 1) or
+        isDocTrailing(code[start-1], kept[start-1])):
       dec start
     if start == heading or owned[start] or
         toSeq(start..k).anyIt(not it.isLineDoc or lines[it].indentWidth != indent):
@@ -1002,10 +1016,11 @@ func blocks(source: string; found: seq[Placement]; declaring: seq[string]): seq[
     ## Decide whether line `k` holds `##` doc alone.
     k >= 0 and k < lines.len and isDoc(code[k], kept[k])
 
-  func trailing(k: int): int =
-    ## Read byte offset of `##` doc trailing code of line `k`; `-1` where none.
+  func trailing(k: int): Option[int] =
+    ## Read byte offset of `##` doc trailing code of line `k`; none where line has none.
     let at = kept[k].find('#', code[k].strip(leading = false).len)
-    if code[k].strip.len > 0 and at >= 0 and kept[k][at .. ^1].startsWith("##"): at else: -1
+    if code[k].strip.len > 0 and at >= 0 and kept[k][at .. ^1].startsWith("##"): some(at)
+    else: none(int)
 
   # Read each binding opening `block`, once for each line.
   #   Read placement that names it, then line declaring in section.
@@ -1032,12 +1047,12 @@ func blocks(source: string; found: seq[Placement]; declaring: seq[string]): seq[
       above: i,
       inside: -1,
       ends: -1,
-      offset: if is_below: -1 else: i.trailing,
+      offset: if is_below: none(int) else: i.trailing,
       shown: shown,
     )
     var below = i + 1
     while below < lines.len and lines[below].strip.len == 0: inc below
-    if b.offset >= 0: b.inside = i
+    if b.offset.isSome: b.inside = i
     elif not is_below and below.isLineDoc and lines[below].indentWidth > lines[i].indentWidth:
       b.inside = below
       owned[below] = true
@@ -1128,9 +1143,10 @@ func linesDocType*(source: string): seq[int] =
   ## Read zero-based line opening doc of each type holding doc in its place.
   ##   Read it also for each section of types, whose doc stands in place of docs of its types.
   ##   Reader of verbs holds that doc to `Define` (VI.1; `verbs.nim`).
+  if "type" notin source: return  # Declares none, as many suites do.
   let found = source.placements
   for p in found:
-    if p.kind == KindName.Type and p.doc >= 0: result.add p.doc
+    if p.kind == KindName.Type and p.doc.isSome: result.add p.doc.get.line
   for s in source.sectionsDoc(found, source.sections):
     if s.keyword != "type": continue
     if s.offset >= 0: result.add s.line
@@ -1194,7 +1210,7 @@ func writesDoc(source: string): seq[WriteDoc] =
     #   Pass any doc near value whose `block` opens below `=`, which hand moves.
     if p.is_block:
       let b = valued.filterIt(it.line == p.line)
-      if b.len == 0 or b[0].above < p.line or b[0].inside >= 0 or (b[0].is_below and p.doc >= 0):
+      if b.len == 0 or b[0].above < p.line or b[0].inside >= 0 or (b[0].is_below and p.doc.isSome):
         continue
       result.add WriteDoc(
         line: p.line,
@@ -1208,16 +1224,17 @@ func writesDoc(source: string): seq[WriteDoc] =
       continue
 
     # Pass doc in place, unless it holds design note, after either mark.
-    if p.doc >= 0:
+    if p.doc.isSome:
       let
-        doc = lines[p.doc][p.offset .. ^1].strip
+        (at, offset) = p.doc.get
+        doc = lines[at][offset .. ^1].strip
         text = doc.strip(trailing = false, chars = {'#'}).strip
       if not text.startsWith(TAG_NOTE) or text == TEXT_EMPTY: continue
       result.add WriteDoc(
         line: p.line,
         shape: if p.is_outlined: ShapeWrite.Hand else: ShapeWrite.Note,
-        at: p.doc,
-        offset: p.offset,
+        at: at,
+        offset: offset,
         indent: p.first.indentWidth,
         is_unread: p.is_unread,
         got: doc,
@@ -1342,9 +1359,10 @@ func movesLine(
     if t.kind == KindToken.Open: inc depth
     elif t.kind == KindToken.Close: depth = max(depth - 1, 0)
 
-  func marker(k: int): int =
-    ## Find byte offset of `#` trailing code of line `k`; `-1` where none.
-    kept[k].find('#', code[k].strip(leading = false).len)
+  func marker(k: int): Option[int] =
+    ## Find byte offset of `#` trailing code of line `k`; none where line has none.
+    let at = kept[k].find('#', code[k].strip(leading = false).len)
+    if at < 0: none(int) else: some(at)
 
   func joined(k: int, doc: string): string =
     ## Join doc to line `k`, two spaces before its marker.
@@ -1384,7 +1402,7 @@ func movesLine(
     #   Doc below doc trailing first line runs on from it, one doc as lexer joins it, so it stays.
     let
       at = marker(d)
-      trailed = if at >= 0: kept[d][at .. ^1] else: ""
+      trailed = if at.isNone: "" else: kept[d][at.get .. ^1]
       is_trailed = trailed.startsWith("##") or (is_unread and trailed.isUnread)
       texts = toSeq(d + 1 ..< below).mapIt(lines[it].strip)
 
@@ -1399,7 +1417,7 @@ func movesLine(
         shape: Shape.SplitUnread,
         first: d,
         last: below - 1,
-        lines: @[lines[d][0 ..< at].strip(leading = false)],
+        lines: @[lines[d][0 ..< at.get].strip(leading = false)],
         origins: @[d],
         got: shown,
       )
@@ -1417,7 +1435,7 @@ func movesLine(
         shape: Shape.MarkUnread,
         first: d,
         last: d,
-        lines: @[lines[d][0 ..< at] & [trailed.strip].marked[0]],
+        lines: @[lines[d][0 ..< at.get] & [trailed.strip].marked[0]],
         origins: @[d],
         got: shown,
       )
@@ -1430,7 +1448,7 @@ func movesLine(
         doc = [lines[d + 1].strip].markedAt(is_unread)[0]
         is_balanced = code[d].count({'(', '[', '{'}) <= code[d].count({')', ']', '}'})
       if code[d].isOpeningBlock or is_trailed: continue
-      if text_ending == "=" and is_balanced and marker(d) < 0 and not joined(d, doc).isWide:
+      if text_ending == "=" and is_balanced and marker(d).isNone and not joined(d, doc).isWide:
         result.add MoveDoc(
           line: d,
           shape: Shape.Inside,
@@ -1455,7 +1473,7 @@ func movesLine(
       for k in below .. close:
         move.lines.add lines[k]
         move.origins.add k
-      if marker(close) < 0 and not joined(close, doc).isWide:
+      if marker(close).isNone and not joined(close, doc).isWide:
         move.lines[^1] = joined(close, doc)
       else:
         move.lines.add inner & doc
@@ -1469,7 +1487,7 @@ func movesLine(
     #   Trailing doc too wide splits.
     #   Inside body, each takes `#` and two spaces, and `##` doc in place takes them where it
     #       stands.
-    if at < 0 and docs == 1:
+    if at.isNone and docs == 1:
       let doc = texts.markedAt(is_unread)[0]
       if not (lines[d] & ' '.repeat(GAP_COMMENT) & doc).isWide:
         result.add MoveDoc(
@@ -1508,14 +1526,14 @@ func movesLine(
         move.origins.add d + 1 + k
       result.add move
     elif is_trailed and docs == 0 and lines[d].isWide:
-      let declared = lines[d][0 ..< at].strip(leading = false)
+      let declared = lines[d][0 ..< at.get].strip(leading = false)
       if declared.isWide: continue
       result.add MoveDoc(
         line: d,
         shape: Shape.Split,
         first: d,
         last: d,
-        lines: @[declared, inner & [lines[d][at .. ^1]].markedAt(is_unread)[0]],
+        lines: @[declared, inner & [lines[d][at.get .. ^1]].markedAt(is_unread)[0]],
         origins: @[d, d],
       )
 
@@ -1538,9 +1556,9 @@ func movesPlaced(source: string, found: seq[Placement]): seq[MoveDoc] =
   # Lines of doc each declaration holds in place, which no doc above takes again.
   var held: seq[int]
   for p in found:
-    if p.doc < 0: continue
-    held.add p.doc
-    var k = p.doc + 1
+    if p.doc.isNone: continue
+    held.add p.doc.get.line
+    var k = p.doc.get.line + 1
     while isLineDoc(k):
       held.add k
       inc k
@@ -1550,7 +1568,7 @@ func movesPlaced(source: string, found: seq[Placement]): seq[MoveDoc] =
     let indent = p.first.indentWidth
     if p.kind != KindName.Routine:
       # Doc above, under blank line or comment, that no declaration holds.
-      if p.is_block or not p.is_above or p.doc >= 0: continue
+      if p.is_block or not p.is_above or p.doc.isSome: continue
       var top = p.line - 1
       while isLineDoc(top) and lines[top].indentWidth == indent: dec top
       if top >= 0 and code[top].strip.len > 0: continue
@@ -1573,9 +1591,10 @@ func movesPlaced(source: string, found: seq[Placement]): seq[MoveDoc] =
 
     # Routine's doc opens line after signature, at indent of body.
     #   That indent is of first code line below doc deeper than routine, else one level in.
-    if p.doc < 0 or p.is_forward or p.is_stacked: continue
-    if p.is_trailing and p.doc != p.last: continue
-    var after = p.doc + 1
+    if p.doc.isNone or p.is_forward or p.is_stacked: continue
+    let (doc, offset) = p.doc.get
+    if p.is_trailing and doc != p.last: continue
+    var after = doc + 1
     while isLineDoc(after): inc after
     var body = after
     while body < lines.len and lines[body].strip.len == 0: inc body
@@ -1588,29 +1607,29 @@ func movesPlaced(source: string, found: seq[Placement]): seq[MoveDoc] =
       var move = MoveDoc(
         line: p.line,
         shape: Shape.Signature,
-        first: p.doc,
+        first: doc,
         last: after - 1,
-        lines: @[lines[p.doc][0 ..< p.offset].strip(leading = false)],
-        origins: @[p.doc],
+        lines: @[lines[doc][0 ..< offset].strip(leading = false)],
+        origins: @[doc],
         got: p.shown,
       )
-      move.lines.add inner & lines[p.doc][p.offset .. ^1].strip
-      move.origins.add p.doc
-      for k in p.doc + 1 ..< after:
+      move.lines.add inner & lines[doc][offset .. ^1].strip
+      move.origins.add doc
+      for k in doc + 1 ..< after:
         move.lines.add inner & lines[k].strip
         move.origins.add k
       result.add move
-    elif p.doc > p.last + 1 or
-        toSeq(p.doc ..< after).anyIt(lines[it].indentWidth != indent_body):
+    elif doc > p.last + 1 or
+        toSeq(doc ..< after).anyIt(lines[it].indentWidth != indent_body):
       var move = MoveDoc(
         line: p.line,
-        shape: if p.doc > p.last + 1: Shape.Blank else: Shape.Body,
+        shape: if doc > p.last + 1: Shape.Blank else: Shape.Body,
         first: p.last + 1,
         last: after - 1,
         got: p.shown,
-        indent: lines[p.doc].indentWidth,
+        indent: lines[doc].indentWidth,
       )
-      for k in p.doc ..< after:
+      for k in doc ..< after:
         move.lines.add inner & lines[k].strip
         move.origins.add k
       result.add move
@@ -1642,11 +1661,13 @@ func movesBlock(source: string, valued: seq[ValueBlock]): seq[MoveDoc] =
       margin = ' '.repeat(lines[b.line].indentWidth)
       first = if b.inside >= 0: b.line else: b.above
       docs = if b.inside >= 0: toSeq(b.inside .. b.ends) else: toSeq(b.above ..< b.line)
-      texts = docs.mapIt(if it == b.line: lines[it][b.offset .. ^1].strip else: lines[it].strip)
+      texts = docs.mapIt(
+        (if it == b.line: lines[it][b.offset.get .. ^1] else: lines[it]).strip
+      )
       written = texts.marked
     var move = MoveDoc(line: b.line, first: first, last: b.line - 1, got: b.shown)
     if b.inside >= 0:
-      move.shape = if b.offset >= 0: Shape.BlockAfter else: Shape.BlockInside
+      move.shape = if b.offset.isSome: Shape.BlockAfter else: Shape.BlockInside
       move.last = b.ends
       if b.above < b.line:
         (move.shape, move.first) = (Shape.BlockTwice, b.above)
@@ -1667,7 +1688,8 @@ func movesBlock(source: string, valued: seq[ValueBlock]): seq[MoveDoc] =
       move.origins.add docs[k]
     if b.inside >= 0:
       move.lines.add(
-        if b.offset >= 0: lines[b.line][0 ..< b.offset].strip(leading = false) else: lines[b.line]
+        if b.offset.isNone: lines[b.line]
+        else: lines[b.line][0 ..< b.offset.get].strip(leading = false)
       )
       move.origins.add b.line
     result.add move
@@ -1948,8 +1970,8 @@ func defaults(source: string): seq[Default] =
     partners = tokens.partners
   for o, t in tokens:
     let keyword = tokens.signature(partners, o, source)
-    if keyword < 0 or partners[o] < o: continue
-    if tokens[keyword].spelling(source) notin ROUTINES_DEFAULTED: continue
+    if keyword.isNone or partners[o] < o: continue
+    if tokens[keyword.get].spelling(source) notin ROUTINES_DEFAULTED: continue
 
     # Split parameters at separators outside nested brackets.
     var k = o + 1

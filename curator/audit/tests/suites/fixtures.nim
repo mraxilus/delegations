@@ -28,7 +28,7 @@ func textProvenance*(stamp: string): string =
     "| Rules | " & stamp & " |\n| Review | **Unreviewed.** |\n"
 
 
-const  #  TODO: Document.
+const  #  Hold smallest files of tree that passes each check.
   TEXT_GLOSSARY* = "# Fixture\n\nFixture glossary.\n\n## Standards\n\n## Language\n\n" &
     "**Term**:\nOne thing.\n"
     ## Hold minimal glossary passing shape check.
@@ -342,7 +342,7 @@ proc lockWith*(nimble: string): string =
   pretty(
     %*{
       "items": newJObject(),
-      "nimbleFile": {"filename": "probe" & EXTENSIONS[Dialect.Package], "content": lines},
+      "nimbleFile": {"filename": "teacher" & EXTENSIONS[Dialect.Package], "content": lines},
     },
   ) & "\n"
 

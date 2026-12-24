@@ -7,7 +7,7 @@ import ../../src/[dependencies, findings, projects]
 import ./fixtures
 
 
-const  #  TODO: Document.
+const  #  Quote lock and commits of #947.
   LOCK = "curator/assayer/atlas.lock"  ## Lock of #947, which names knoller.
   COMMIT_LACKED = "0123456789abcdef0123456789abcdef01234567"
     ## Commit lock of #947 named, which clone of knoller lacked.
@@ -54,18 +54,18 @@ suite "Dependencies":
     #   Absent checkout reads no commit, so its item gives no second finding.
     let root = createTempDir("delegations_", "_lock")
     defer: removeDir(root)
-    root.writeInto("curator/probe/atlas.lock", TEXT_LOCK)
-    check checkCheckouts(root, "curator/probe").mapIt(it.brief) ==
+    root.writeInto("curator/teacher/atlas.lock", TEXT_LOCK)
+    check checkCheckouts(root, "curator/teacher").mapIt(it.brief) ==
       @["checkout absent after restore; got `deps/replications.example.invalid`"]  # absent, once
-    check checkCheckouts(root, "curator/probe").anyIt(it.rule == "koch.missing-checkout")
-    let checkout = root / "curator/probe/deps/replications.example.invalid"
+    check checkCheckouts(root, "curator/teacher").anyIt(it.rule == "koch.missing-checkout")
+    let checkout = root / "curator/teacher/deps/replications.example.invalid"
     createDir(checkout.parentDir)
     moveDir(repoTemp(), checkout)
     root.writeInto(
-      "curator/probe/atlas.lock",
+      "curator/teacher/atlas.lock",
       textLock("replications.example.invalid", checkout.git("rev-parse HEAD").strip),
     )
-    check checkCheckouts(root, "curator/probe").len == 0  # present, at commit of lock
+    check checkCheckouts(root, "curator/teacher").len == 0  # present, at commit of lock
 
 
   test "checkout at other commit than lock holds is finding, naming lock, item and both commits":
@@ -99,35 +99,35 @@ suite "Dependencies":
     #   Repository of no commit.
     let root = repoTemp()  # Project stands in repository, as each project here does.
     defer: removeDir(root)
-    let checkout = root / "curator/probe/deps/knoller"
+    let checkout = root / "curator/teacher/deps/knoller"
     createDir(checkout.parentDir)
     moveDir(repoTemp(), checkout)
     let
       commit_checkout = checkout.git("rev-parse HEAD").strip
       commit_root = root.git("rev-parse HEAD").strip
-    root.writeInto("curator/probe/atlas.lock", textLock("knoller", COMMIT_LACKED))
-    check checkCheckouts(root, "curator/probe").mapIt(it.brief) == @[
+    root.writeInto("curator/teacher/atlas.lock", textLock("knoller", COMMIT_LACKED))
+    check checkCheckouts(root, "curator/teacher").mapIt(it.brief) == @[
       "checkout of `knoller` stands at other commit than lock holds after restore; got `" &
         commit_checkout & "`; expect `" & COMMIT_LACKED & "`",
     ]  # other commit, read through git
     removeDir(checkout / ".git")
-    root.writeInto("curator/probe/atlas.lock", textLock("knoller", commit_root))
+    root.writeInto("curator/teacher/atlas.lock", textLock("knoller", commit_root))
     let unread = @["checkout holds no commit git reads after restore; got `deps/knoller`"]
-    check checkCheckouts(root, "curator/probe").mapIt(it.brief) == unread  # plain directory
+    check checkCheckouts(root, "curator/teacher").mapIt(it.brief) == unread  # plain directory
     discard checkout.git("init -q -b main")
-    check checkCheckouts(root, "curator/probe").mapIt(it.brief) == unread  # no commit yet
+    check checkCheckouts(root, "curator/teacher").mapIt(it.brief) == unread  # no commit yet
 
 
   test "unreadable lock is finding, never crash":
     let root = createTempDir("delegations_", "_lock")
     defer: removeDir(root)
-    root.writeInto("curator/probe/atlas.lock", "not json at all")
-    check checkCheckouts(root, "curator/probe").len == 1
+    root.writeInto("curator/teacher/atlas.lock", "not json at all")
+    check checkCheckouts(root, "curator/teacher").len == 1
 
 
   test "checkouts `atlas changed` finds apart from lock are finding at lock, naming its exit":
-    check differing("curator/probe", 1).mapIt((it.path, it.rule, it.brief)) == @[(
-      "curator/probe/atlas.lock",
+    check differing("curator/teacher", 1).mapIt((it.path, it.rule, it.brief)) == @[(
+      "curator/teacher/atlas.lock",
       "koch.dependency-restore",
       "checkouts differ from lock; got exit `1`",
     )]
@@ -137,7 +137,7 @@ suite "Dependencies":
     let path = getEnv("PATH")
     putEnv("PATH", "")
     defer: putEnv("PATH", path)
-    let found = restoreNode(getTempDir(), Target(directory: "curator/probe"))
+    let found = restoreNode(getTempDir(), Target(directory: "curator/teacher"))
     check found.mapIt((it.rule, it.brief)) == @[(
       "koch.node-restore",
       "type check needs npm on `PATH`; help: install node, or drop this " &
@@ -148,9 +148,9 @@ suite "Dependencies":
   test "projects without lock file need no atlas":
     let root = createTempDir("delegations_", "_deps")
     defer: removeDir(root)
-    root.writeInto("curator/probe/probe.nimble", TEXT_NIMBLE)
+    root.writeInto("curator/teacher/teacher.nimble", TEXT_NIMBLE)
     # Empty `bin` names PATH; project without lock runs no atlas either way.
-    check restoreAll(root, [Target(directory: "curator/probe")]).len == 0
+    check restoreAll(root, [Target(directory: "curator/teacher")]).len == 0
 
 
   test "lock stores copy of nimble, read back whole":
@@ -197,15 +197,45 @@ suite "Dependencies":
     #   Domain: name that matches, name of other file, lock storing no name, and lock that will not
     #       parse.
     #     `checkNimbleLock` reports that last lock once already.
-    let lock = lockWith(TEXT_NIMBLE)  # Names `probe.nimble`.
-    check checkNameNimble("probe/probe.nimble", "probe/atlas.lock", lock).len == 0  # matches
+    let lock = lockWith(TEXT_NIMBLE)  # Names `teacher.nimble`.
+    check checkNameNimble("teacher/teacher.nimble", "teacher/atlas.lock", lock).len == 0  # matches
     let found = checkNameNimble("p/p.nimble", "p/atlas.lock", lock)
     check found.mapIt((it.path, it.line, it.brief)) == @[(
       "p/atlas.lock",
       4,
       "lock names nimble copy after nimble file of project, or `atlas rep` writes second " &
-        "one beside it; got `probe.nimble`; expect `p.nimble`; help: regenerate lock",
+        "one beside it; got `teacher.nimble`; expect `p.nimble`; help: regenerate lock",
     )]  # copy of other name, at its line
     check found[0].rule == "koch.lock-name"
     check checkNameNimble("p/p.nimble", "p/atlas.lock", TEXT_LOCK).len == 0  # no copy, no name
     check checkNameNimble("p/p.nimble", "p/atlas.lock", "not json at all").len == 0  # once
+
+
+  test "commit that nimble file requires and no item of lock holds is finding":
+    # Case found (#1549): nimble file named `3d9696e`, and lock held `7ef9f4d`.
+    #   Domain: whole commit, short one, upper case, other one, tags, branch, range, lock with no
+    #       item, and lock that will not parse.
+    #   Lock holds second item, and nimble file names wrong commit after right one and before it.
+    let lock = pretty(%*{"items": {
+      "alpha": {"dir": "$deps/alpha", "commit": COMMIT},
+      "knoller": {"dir": "$deps/knoller", "commit": COMMIT_FOUND},
+    }})
+    func required(versions: varargs[string]): string =
+      TEXT_NIMBLE & versions.mapIt("requires \"knoller" & it & "\"\n").join
+    template found(versions: varargs[string]): seq[(int, string)] =
+      ## Read line and rule of each finding, where nimble file requires each version.
+      checkCommitsLock("p/p.nimble", lock, required(versions)).mapIt((it.line, it.rule))
+    let first = TEXT_NIMBLE.countLines  # Line of first requirement added.
+    for held in [COMMIT_FOUND, COMMIT_FOUND[0..4], COMMIT_FOUND.toUpperAscii]:
+      check found("#" & held).len == 0
+    for other in [COMMIT_LACKED, COMMIT_LACKED[0..4], COMMIT_FOUND[1..8]]:  # Last is inside commit.
+      check found("#" & other) == @[(first, "koch.lock-commit")]
+      check found("#" & COMMIT_FOUND, "#" & other, "#" & COMMIT, "#" & other).mapIt(it[0]) ==
+        @[first + 1, first + 3]
+    for version in ["#v1.10.0-rc1", "#release-2", "#dead", " >= 1.0", ""]:  # None is commit.
+      check found(version).len == 0
+    let named = checkCommitsLock("p/p.nimble", lock, required("#" & COMMIT_LACKED))
+    check named[0].path == "p/p.nimble"
+    check "got `knoller#" & COMMIT_LACKED & "`" in named[0].brief
+    check checkCommitsLock("p/p.nimble", "{}", required("#" & COMMIT_FOUND)).len == 1  # No item.
+    check checkCommitsLock("p/p.nimble", "not json at all", required("#" & COMMIT_FOUND)).len == 0

@@ -6,10 +6,10 @@
 //   `PATH`; `chromiumChosen` says why that order. Software rendering is forced, so figures
 //   here are not this machine's GPU.
 
-import { chromium, type Browser, type Page } from '@playwright/test';
+import { chromium, type Browser, type CDPSession, type Page } from '@playwright/test';
 import { accessSync, constants, existsSync, readFileSync } from 'node:fs';
 import { basename, delimiter, join } from 'node:path';
-import { countFailed, countRun, report } from './report';
+import { countFailed, countRun, report, reportUnder } from './report';
 import { focusCanvas } from './gestures';
 import { driveBulkUndo, driveFieldsHeld, driveHoverWhileMoving } from './acts';
 import { driveKeys, driveKeysChorded } from './keys';
@@ -85,6 +85,7 @@ import {
   watchFrames,
 } from './frame';
 import { driveHostSave } from './host';
+import { driveFocusKept, driveSampled, standInHost, standInSampler } from './sampler';
 import { driveVeilCovers } from './veil';
 import { driveViewSection } from './view';
 import { advance, hastenTransitions, simulateClock, waitUntil } from './clock';
@@ -150,8 +151,14 @@ function chromiumOnPath(): string | undefined {
  *
  *  Build carries whole compiled module inline, and how long that takes to run is machine's
  *  business rather than check's.
+ *  Page that raised as it loaded fails at once, with what it raised.
+ *    Its script stopped there, so no scene stands, and wait would end on frame bound instead.
+ *    Shader that fails to compile throws so, and its message names shader.
  */
-async function waitScene(page: Page): Promise<void> {
+async function waitScene(page: Page, errors: readonly string[]): Promise<void> {
+  if (errors.length > 0) {
+    throw new Error(`Page must load without error; got \`${errors.join(' | ')}\`.`);
+  }
   await waitUntil(page, () => typeof nimSceneCount === 'function' && nimSceneCount() > 0, null);
 }
 
@@ -170,8 +177,10 @@ async function driveSimulated(browser: Browser): Promise<void> {
   //   reads edge's sample, so its GPU work buys nothing; `PROVENANCE.md` gives measured pair.
   //   Reader's page and real-clock page below keep it, and `driveAntialias` reads both.
   await page.addInitScript(() => { window.should_antialias = false; });
+  // Host's lookup of canvases, read after input below; off host, each press finds canvas.
+  await standInSampler(page);
   await page.goto(`file://${PATH_PAGE}`);
-  await waitScene(page);
+  await waitScene(page, errors_page);
   // Two fingers go through Chrome's own protocol, and so does style engine's timeline, so
   //   channel opens once here.
   const devtools = await openTouch(page);
@@ -188,22 +197,10 @@ async function driveSimulated(browser: Browser): Promise<void> {
   // Reader every pixel check leans on, checked before any of them lean on it.
   await driveBlankRefused(page);
   await driveAntialias(page, false);
-  await driveKeys(page);
-  await driveWheel(page);
-  await drivePan(page);
-  await driveLook(page);
-  await driveAim(page, SIZE_VIEW.width, SIZE_VIEW.height);
-
-  await drivePinch(page, devtools);
-  await driveFingerTurntable(page, devtools);
-  await driveTouchSelect(page, devtools);
-  await driveTwoFingerPan(page, devtools);
-  await driveTouchConstruct(page, devtools);
-  await driveCrowd(page, devtools);
-  await drivePausedDrag(page, devtools);
-  await driveEmptyRelease(page, SIZE_VIEW.width, SIZE_VIEW.height);
-  // Beside it, and its opposite: what *is* said goes away again by itself.
+  await driveInput(page, devtools);
+  // Beside last of them, and its opposite: what *is* said goes away again by itself.
   await driveMessageGoes(page);
+  await driveSampled(page, { as_host: false });
 
   await driveApply(page);
   await drivePickOrbit(page);
@@ -320,6 +317,66 @@ async function driveSimulated(browser: Browser): Promise<void> {
   await page.close();
 }
 
+/** Drive checks of view's input that both pages run: keys, wheel, mouse drags and fingers.
+ *    Host's page takes input on layer, so it runs them again, through same real events.
+ */
+async function driveInput(page: Page, devtools: CDPSession): Promise<void> {
+  await driveKeys(page);
+  await driveWheel(page);
+  await drivePan(page);
+  await driveLook(page);
+  await driveAim(page, SIZE_VIEW.width, SIZE_VIEW.height);
+
+  // Fingers, one and two at once, through Chrome's own protocol.
+  await drivePinch(page, devtools);
+  await driveFingerTurntable(page, devtools);
+  await driveTouchSelect(page, devtools);
+  await driveTwoFingerPan(page, devtools);
+  await driveTouchConstruct(page, devtools);
+  await driveCrowd(page, devtools);
+  await drivePausedDrag(page, devtools);
+  await driveEmptyRelease(page, SIZE_VIEW.width, SIZE_VIEW.height);
+}
+
+
+/** Drive view's input again on page that stands on Claude's artifact host, on simulated clock.
+ *    There page takes input on layer over canvas, and host's sampler must find no canvas.
+ *    Checks `driveInput` names, then mouse pick, hover and menu, under their own prefix.
+ */
+async function driveHosted(browser: Browser): Promise<void> {
+  const page = await browser.newPage({ viewport: SIZE_VIEW, hasTouch: true });
+  const errors_page: string[] = [];
+  page.on('pageerror', (error) => errors_page.push(error.message));
+
+  // Load page as host serves it, with host's lookup standing in, on simulated clock.
+  await simulateClock(page);
+  await page.addInitScript(() => { window.should_antialias = false; });
+  await standInHost(page);
+  await standInSampler(page);
+  await page.goto(`file://${PATH_PAGE}`);
+  await waitScene(page, errors_page);
+  const devtools = await openTouch(page);
+  await hastenTransitions(devtools);
+  await focusCanvas(page);
+  await watchFrames(page);
+
+  // Picture drawn first, as on plain page, so frustum's reach reads drawn objects.
+  await reportUnder('on the Claude host: ', async () => {
+    await driveBlankRefused(page);
+    await driveInput(page, devtools);
+    await drivePointerPick(page);
+    await driveHoverFollowsMouse(page);
+    await driveMenuHung(page);
+  });
+  await driveSampled(page, { as_host: true });
+  await driveFocusKept(page, SIZE_VIEW.width / 2, SIZE_VIEW.height / 2);
+
+  // Hold that hosted page raised no error, whatever each check above said.
+  report('the hosted page raised no error', errors_page.length === 0, errors_page.join(' | '));
+  await page.close();
+}
+
+
 /** Drive speed checks, and checks of page's own timing readouts, on real clock.
  *
  *  Speed check is only kind that may read real clock, and its bound is upper limit runner and
@@ -332,7 +389,7 @@ async function driveMeasured(browser: Browser): Promise<void> {
   page.on('pageerror', (error) => errors_page.push(error.message));
 
   await page.goto(`file://${PATH_PAGE}`);
-  await waitScene(page);
+  await waitScene(page, errors_page);
   await focusCanvas(page);
   // Multisampled as reader's page is, so every bound below times what reader runs.
   await driveAntialias(page, true);
@@ -386,7 +443,7 @@ async function driveServed(browser: Browser): Promise<void> {
     headers: { 'Document-Policy': 'js-profiling' }, body: html,
   }));
   await page.goto(URL_SERVED);
-  await waitScene(page);
+  await waitScene(page, errors_page);
   await driveShareAgrees(page);
   report('the served page raised no error', errors_page.length === 0, errors_page.join(' | '));
   await page.close();
@@ -398,9 +455,11 @@ async function driveServed(browser: Browser): Promise<void> {
  */
 async function driveCoarse(browser: Browser): Promise<void> {
   const page = await browser.newPage({ viewport: SIZE_VIEW, hasTouch: true });
+  const errors_page: string[] = [];
+  page.on('pageerror', (error) => errors_page.push(error.message));
   await coarsenClock(page);
   await page.goto(`file://${PATH_PAGE}`);
-  await waitScene(page);
+  await waitScene(page, errors_page);
   await driveBracketsCoarse(page);
   await drivePhaseSumsCoarse(page);
   await page.close();
@@ -415,6 +474,7 @@ async function main(): Promise<void> {
   const browser = await chromium.launch(options);
 
   await driveSimulated(browser);
+  await driveHosted(browser);
   await driveMeasured(browser);
   await driveServed(browser);
   await driveCoarse(browser);

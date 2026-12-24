@@ -1,0 +1,13 @@
+{
+  "name": "compact-after-sign-off",
+  "version": "0.1.0",
+  "description": "Compacts a session after a sign-off, once its context is past a size.",
+  "userConfig": {
+    "tokens": {
+      "type": "number",
+      "title": "Tokens",
+      "description": "Size of context, in tokens, from which a sign-off compacts the session.",
+      "default": 400000
+    }
+  }
+}

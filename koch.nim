@@ -133,7 +133,7 @@ Verbs:
   roll           roll rows of log of branch that can change no more into its prior; keys named stay
   hook           answer one hook event named as argument, from its JSON or refs on stdin
   test           fetch deps, then testament over tests/t*.nim, on project's own pin
-  drive          fetch deps, project's own `drive` verb on its own pin, then judge its font faces
+  drive          fetch deps, project's own `drive` verb on own pin, then judge font faces of pages
   head           fetch deps, then project's own `head` verb, on project's own pin
   releases       ask nim-lang.org for later Nim releases; exit 1 on finding, 2 on failure
   advisories     ask npm for advisories of each node lock; exit 1 on one, 2 on failure
@@ -161,12 +161,12 @@ Options:
   ## Hold text `./koch` prints alone and on usage error; `checker.nim` reads verbs and options here.
 
 
-const  #  TODO: Document.
+const  #  Spell values that option `--form` takes.
   FORM_TERMINAL = "terminal"  ## Spell value of `--form` that prints each finding in terminal form.
   FORM_LINE = "line"  ## Spell value of `--form` that prints each finding on one line.
 
 
-type  #  TODO: Document.
+type  #  Define options that verbs of koch read.
   Flag = enum  ## Define option verb may read.
     Root, Branch, Base, All, Recent, Drive, Head, Node, Newer, Write, DryRun, FormFinding
 
@@ -359,6 +359,7 @@ proc runHook(root, event, input: string): int =
       #   Its posts of `gh issue` and `gh pr` take rules of post too.
       found.add checkPosts(branch_root, command, directory, terms)
       if is_coordinator: found.add checkPostsCoordinator(command, directory, terms)
+      found.add checkInstallers(command)
       refuse(found, 2)
     of "agent":
       if is_coordinator: return refuse(checkAgentCoordinator(data{"tool_input"}), 2)
@@ -394,7 +395,7 @@ proc runHook(root, event, input: string): int =
       let
         (checkout, path) = written.get
         tree = checkout.readTree
-      var found = tree.auditTree
+      var found = tree.auditTree(only = path)
       found.add findingsPruned(checkout, tree)
       # Held finding blocks no push, so it is named apart, for its project (duty 3).
       #   Base unread leaves no line owned, and `koch check` still reads it before push.
@@ -447,6 +448,7 @@ proc runHook(root, event, input: string): int =
           is_reply,
           if is_reply: @[] else: findingsRefresh(root, branch_root, turn),
           if is_reply or is_coordinator: @[] else: findingsUnchecked(root, turn.calls),
+          if is_coordinator: root.readTree.directoriesProject else: @[],
         )
       # Rows of reflection reach log of claims only at stop that passes (`logStop`, #1380).
       #   Reply to refusal passes, and reads refused turn too, so reflection written again stands.
@@ -491,7 +493,7 @@ proc runHook(root, event, input: string): int =
       drift: seq[Finding]
       notices: seq[string]
     try:
-      discard fieldsGit(root, ["fetch", "-q", "origin", MAIN])
+      root.fetchMain
       drift = checkBase(readDrift(root, "origin/" & MAIN))
     except CatchableError: discard
     # Commits of lock that lag `main` read what fetch brought, or what checkout held before.
@@ -705,7 +707,7 @@ proc run(options: Options): int =
     if not options.isReadAll({Root, Branch, Base, FormFinding}): return options.refused
     let (branch, base) = (options.branchOrDefault, options.baseOrDefault)
     # Base runner compares with is fetched fresh; koch of merge is handed commit, fetching none.
-    if base == "origin/" & MAIN: discard fieldsGit(options.root, ["fetch", "-q", "origin", MAIN])
+    if base == "origin/" & MAIN: options.root.fetchMain
     var toolchains = initToolchains()
     let (form, is_colored) = options.output
     return judgeCheckout(

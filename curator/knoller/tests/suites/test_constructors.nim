@@ -13,7 +13,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[constructors, reports, rules]
 
 
-const  #  TODO: Document.
+const  #  Quote modules of PGA library that declare constructor, and that call it.
   DECLARING = "func initElement*(b: Basis, scalar = 1.0): Multivector = discard\n"
     ## Declare constructor of package in module, as `pga/multivectors.nim` does.
   OPERATORS =

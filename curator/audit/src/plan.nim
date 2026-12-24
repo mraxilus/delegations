@@ -17,8 +17,9 @@
 ##         That suite reads no table, which `test_prose_own.nim` of `ricysoho` holds.
 ##         Planner takes row as stamp only where its value is stamp on each side (`isStampAlone`).
 ##         So rules propagation compiles no project (`pathsPlanned`).
-##   Change to `koch.nim`, `koch.nim.cfg` or `koch.nims` selects driver's project, whose suites read
-##       them.
+##   Change to `koch.nim`, `koch.nim.cfg`, `koch.nims` or `delegations.nimble` selects driver's
+##       project, whose suites read them.
+##     So does change to mod of Claude Code, since `test_mods.nim` asks engine for its verdict.
 ##     Check sources are that project's code, and select it as any code does.
 ##   Importer is project whose Nim source imports or includes folder of other project by relative
 ##       path.
@@ -54,17 +55,17 @@
 import std/[algorithm, json, options, sequtils, strutils, tables]
 import ../../knoller/src/knoller
 import ./[
-  checker, compilers, dependencies, findings, imports, layout, markdown, projects, prose_own,
-  provenance, toolchain, tree,
+  checker, compilers, coverage, dependencies, findings, font_stacks, imports, layout, markdown,
+  packages_node, projects, prose_own, provenance, toolchain, tree,
 ]
 
 
-const  #  TODO: Document.
+const  #  List files whose change selects projects, and form of stamp that plan reads.
   FIELD_STAMP = "Rules"  ## Name header row of record holding stamp, i.e. what `koch stamp` writes.
   COUNT_DIGITS_STAMP = stamp([""]).len  ## Count digits of stamp, as `stamp` renders one.
   CHARACTERS_STAMP = {'0'..'9', 'a'..'f'}  ## List digits of stamp, lowercase hex as `stamp` writes.
-  FILES_CHECKER* = ["koch.nim", "koch.nim.cfg", "koch.nims"]
-    ## List root files driving every project's checks.
+  FILES_CHECKER* = ["koch.nim", "koch.nim.cfg", "koch.nims", FILE_PACKAGE]
+    ## List root files driving every project's checks, and package file its suite runs.
   DAYS_RECENT* = 7
     ## Count days `--recent` looks back over, matching weekly cron in `check.yml`.
     ##   Both are named once; changing one means changing other, which CURATOR.md duty 9 says.
@@ -156,7 +157,6 @@ func importersByFolder*(
     let importer = e.path.split('/').directoryProject
     if importer notin directories: continue
     for one in e.content.imports:
-      if not one.target.isRelative: continue
       let path = resolve(e.path.rsplit('/', maxsplit = 1)[0], one.target)
       if path.len == 0: continue
       let imported = path.split('/').directoryProject
@@ -168,6 +168,11 @@ func importersByFolder*(
         found.add importer
         found.sort
         result[folder] = found
+
+
+func isReadByDriver(path: string): bool =
+  ## Decide whether changed path outside each project is code that suites of driver read.
+  path in FILES_CHECKER or path.startsWith(DIRECTORY_MODS)
 
 
 func projectsTest*(
@@ -183,7 +188,7 @@ func projectsTest*(
   ## Select projects one change asks to compile, sorted.
   ##   Selection holds these:
   ##     Each project whose code changed.
-  ##     Driver's project when driver's root files did.
+  ##     Driver's project when driver's root files or mod did.
   ##     Each project importing folder that changed, or folder of project whose nimble file did.
   ##     Importers of those, until none is added.
   ##   `importers` defaults to driver importing knoller, crier and knower, and knoller crier.
@@ -193,7 +198,7 @@ func projectsTest*(
   ##     Caller holding tree reads them from it (`importersByFolder`).
   for directory in directories:
     for path in paths:
-      if isCode(directory, path) or (directory == DIRECTORY_DRIVER and path in FILES_CHECKER):
+      if isCode(directory, path) or (directory == DIRECTORY_DRIVER and path.isReadByDriver):
         result.add directory
         break
 
@@ -418,6 +423,29 @@ func drivenOnly*(tree: Tree, jobs: openArray[Job]): seq[Job] =
   tree.carryingOnly(jobs, VERB_DRIVEN)
 
 
+proc runDriven*(root: string, tree: Tree, targets: openArray[Target]): seq[Finding] =
+  ## Drive each project through real events, through driver that project carries.
+  ##   Then judge font faces its pages draw (`font_stacks.nim`).
+  ##   Same shape as `runTypes` of `projects.nim`: verb is project's, koch names it and nothing
+  ##       else.
+  ##   What that verb builds first is project's own business (CONTRIBUTOR.md,
+  ##       "System dependencies").
+  ##     So is what browser it reaches for.
+  ##   Control page is written before verb, which reads it. Verdict follows verb that passed:
+  ##     verb that failed may leave its file half written, and its run is red already.
+  ##   Project building no page (`isBuildingPages`) gets verb alone, and line that says so.
+  ##     Line is only sign of page that reading missed, and no suite reads it.
+  for target in targets:
+    let is_building = tree.isBuildingPages(target.directory)
+    if is_building: writeControl(root, target.directory)
+    let failed = runVerb(root, [target], VERB_DRIVEN, "Driven checks failed")
+    result.add failed
+    if not is_building:
+      echo "`" & target.directory & "` builds no page, so no font face is judged."
+    elif failed.len == 0:
+      result.add checkFontFaces(root, target.directory)
+
+
 proc runJobsDriven*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
   ## Restore and drive each planned project carrying driven checks, on its own pin.
   ##   Pin is resolved as `runJobs` resolves it, not skipped as `runJobsType` skips it.
@@ -436,7 +464,7 @@ proc runJobsDriven*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding
   for target in targets:
     if tree.directoriesNode([target.directory]).len > 0: result.add restoreNode(root, target)
   if result.len > 0: return
-  result.add runDriven(root, targets)
+  result.add runDriven(root, tree, targets)
 
 
 proc jobsHead*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
@@ -478,4 +506,4 @@ proc runJobsCi*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
   for target in driven:
     if tree.directoriesNode([target.directory]).len > 0: findings_node.add restoreNode(root, target)
   result.add findings_node
-  if findings_node.len == 0: result.add runDriven(root, driven)
+  if findings_node.len == 0: result.add runDriven(root, tree, driven)

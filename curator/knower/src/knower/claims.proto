@@ -105,7 +105,7 @@ message Number {
   double median = 2;  // 50th percentile.
   double high = 3;  // Highest percentile: 95th at confidence 0.9, 90th at 0.8.
   optional double outcome = 4;  // Value cell under `Result` opens with; absent where none.
-  Unit unit = 5;  // Unit cells of estimate give, or text of bullet names; absent in older row.
+  Unit unit = 5;  // Unit cells of estimate give; absent in row from before tables.
 }
 
 // Define unit of number, which fixes its range (GUIDE.md, Prediction, critic and reflection).
@@ -140,5 +140,5 @@ enum State {
 enum Marker {
   MARKER_UNSPECIFIED = 0;
   MARKER_DELEGATE = 1;  // Delegate, in table of its reflection.
-  MARKER_RESOLVER = 2;  // Resolver, in its report.
+  MARKER_RESOLVER = 2;  // Resolver, in its report; none runs since `D1 a` of #1549.
 }

@@ -82,15 +82,11 @@ and the name of a tool does not say which one a call takes. The measurement is i
 - **On a refusal, wait and try again. Never hammer.** Where it will not clear before you
   hand over, the item stays unticked on the carried list, with its reason.
 - **Wait by backoff, never by drumbeat.** This holds for each read of GitHub that a refusal or a
-  failure stops. A wait that can end with no wake follows the skill `poll` (The sign-off). Look
-  once after thirty seconds, then double the wait each time: a minute, two, four, on through the
-  hours and the days. Stop the doubling at a week, which is the cap. Fifteen waits reach it, and
-  they span eleven days.
+  failure stops. Look once after 30 s, then double the wait each time, up to 2 weeks. A wait on a
+  run, a merge or an answer is no such read, and The sign-off gives its gaps.
 - **Anything that moves starts the doubling again**, because what you waited on has changed.
-  A fixed short interval is the failure that the backoff replaces. A run takes minutes, so a
-  look every thirty seconds spends the shared allowance many times and learns nothing. A run
-  ends inside the first few waits. The long waits are for a merge and a reply, which wait on
-  a person, and the cap is for them.
+  A fixed short interval is the failure that the backoff replaces, since each look spends the shared
+  allowance.
 - **Never hold a conversation open only to poll.** Where the answer will not arrive before
   you hand over, say what you waited on and leave it. A conversation held open spends its own
   run as well.
@@ -100,6 +96,26 @@ and the name of a tool does not say which one a call takes. The measurement is i
   commit hash abbreviated where forty characters are wanted matches nothing, however long you
   wait. Read what you asked before you double again, because a backoff hides a wrong question
   where a drumbeat would show it.
+
+### A hold until the usage resets
+
+**A hold saves the work, stops it, and starts it again after the reset with no request.** The
+Architect asks for a hold where little of the usage of the week is left. The skill `hold` points
+here. No hook holds this rule, so reading does.
+
+1. **Start no new work, and stop at the first safe point.** Finish only the step in hand. Wait for a
+   subagent that is nearly done, and stop each other one.
+2. **Save everything that stands nowhere else.** Commit, run `koch check`, then push. Where the
+   check fails, post the diff as a patch on your issue, then discard the edit. Post each script,
+   figure, ruling and report that has no other home.
+3. **Read the time of the reset, and never assume it.** The tool `get_session` gives it as
+   `rate_limit_info.resetsAt`, in seconds since 1970. The field `rateLimitType` must read
+   `seven_day`, since another limit resets at another time. Where it reads another type, read
+   that of another delegate. Where none gives it, ask the Architect for the time.
+4. **Arm one wake for 15 min after that time.** Its prompt says where the work stands and what comes
+   next.
+5. **Move or delete each earlier wake**, since a wake before the reset spends what is left.
+6. **Sign off.** The wait on the reset is a row marked ⏸️, with the time of the wake.
 
 ## Work for subagents
 
@@ -112,7 +128,7 @@ reflection below says what it cost.
 
 - **Do a single task yourself.** Where two independent tasks wait, start one subagent, and do the
   other task yourself while it runs. A subagent costs its prompt, its prediction and its
-  reflection, and after some kinds a critic and a resolver. You wait while it runs alone.
+  reflection, and after some kinds a critic. You wait while it runs alone.
 - **Where three or more independent tasks wait, do what suits them best.** Give any of them to
   subagents, and do the others yourself.
 - **Weigh each subagent against its likely gain before you start it.** A subagent costs its run
@@ -147,7 +163,6 @@ subagent.
 | Driver | runs a page or program through real events | what it shows, as pictures and output |
 | Builder | makes one change in its own worktree | its commits, its `koch check`, its choices |
 | Critic | checks the report of a subagent | each claim, marked ✅ held, 🚫 failed or ⬜ unresolved |
-| Resolver | marks how each claim of a prediction resolves | each state, with its evidence |
 
 Each template pins `model: opus` and the effort of its kind. A critic runs at the effort of the
 subagent that it checks, or higher. So where that subagent runs above the level of the critic,
@@ -231,13 +246,12 @@ return it confirmed.
   its 50th (#1175). It writes `to` between them, and each value with the marks of its cell, as
   `100k to 300k tokens`. The first value may drop the mark of unit, as `5 to 30 min`.
 - **Each claim holds its resolution criterion in its own row (#1466).** So a reader sees which
-  criterion goes with which claim. Each criterion stands alone, so that a resolver reads it with
-  its claim alone.
+  criterion goes with which claim. Each criterion stands alone, so that a reader needs no other
+  row to resolve its claim.
 - **A table of a block is a table of claims where its header holds `#`, `Judgement`,
   `Estimate @ 90%` or `Resolution criterion`.** A table of a reflection is one where its header
-  holds `#`, `Judgement` or `Estimate @ 90%`. The hook also reads the first table of a reflection
-  whose header holds `Predicted` as one, for a block of bullets. So a table of other content
-  holds none of these columns, as `| Step | Cause |`.
+  holds `#`, `Judgement` or `Estimate @ 90%`. So a table of other content holds none of these
+  columns, as `| Step | Cause |`.
 - **Each claim takes a number of its own, from 1, across the judgements and the estimates.** The
   number is digits alone, as `6`, and never `6.` or `#6`. The hook reads each claim and its
   criterion from its row.
@@ -307,7 +321,7 @@ Each claim follows these rules for forecasting:
 
 Then the subagent runs, and these steps follow:
 
-- **The prediction of a critic is optional, and a resolver takes none.**
+- **The prediction of a critic is optional.**
 - **A missing prediction is a miss.** Name it in your reply, and count it as a miss in the
   reflection, with its cause. Write no block after its call. Its row in the table of judgements
   holds exactly `No prediction` under `Judgement`. That row gives what the subagent did under
@@ -323,10 +337,9 @@ Then the subagent runs, and these steps follow:
 - **After its first critic, a change gets one more round of work by a subagent, and no more**
   (#1083). The critic of that round runs as before. Make each minor follow-up after it yourself,
   and start no subagent for it, since each further round costs more than it finds.
-- **A resolver marks each prediction whose subagent a critic checked, after the critic.** Its
-  prompt holds each claim by its number with its resolution criterion, the report, and the report
-  of the critic. It holds the percentiles of each estimate, and no confidence. Where no critic
-  ran, you mark each claim, and the log names you as its marker.
+- **Mark each claim of your prediction yourself, against its resolution criterion** (#1549). Read
+  the report, the critic and the tree, and give the evidence of each mark under `Result`. The log
+  names you as its marker.
 - **Write the reflection when the critic reports, or when the report comes where no critic
   follows**, before any sign-off or working line. Give the subagent a line, and the critic one
   where it ran. Each line holds the tokens summed over its requests,
@@ -351,19 +364,16 @@ Then the subagent runs, and these steps follow:
   lowers the score of a forecast (#1216). The `stop` hook refuses an empty cell or a placeholder,
   as `-`, and a cause that you add later stays out of the log. Where the report and the critic
   disagree, the evidence decides, and the reflection says which way and why.
-- **Answer the resolver in the turn that receives its report**, before any sign-off or working
-  line. Where its mark of a claim differs from yours, give one line that says which way the
-  evidence decides.
-- **The `stop` hook holds these steps at the end of each turn.** It refuses a call of a kind
-  other than `critic` and `resolver` that no block serves. It refuses a report of a `critic`,
-  `reviewer`, `researcher`, `surveyor` or `driver` with no reflection after it. A reply to a
-  refusal passes unread, so the hook holds no step there.
+- **The `stop` hook holds these steps at the end of each turn.** It refuses a call of a kind other
+  than `critic` that no block serves. It refuses a report of a `critic`, `reviewer`, `researcher`,
+  `surveyor` or `driver` with no reflection after it. A reply to a refusal passes unread, so the
+  hook holds no step there.
 - **The hook refuses a block of its turn where a claim lacks its number, its text, its confidence or
   its criterion.** It also refuses a judgement below 51% or above 98%, and an estimate whose cells
-  do not rise in one unit. It refuses an estimate whose text lacks its range, a table of claims
-  that lacks a column of its form, and a bullet beside them. A bullet with an indent, or a numbered
-  item, holds no claim, so the hook passes it, as under `**Basis:**`. Write the block again,
-  whole and fixed, in your reply, a later turn whose block serves the call.
+  do not rise in one unit. It refuses an estimate whose text lacks its range, and a table of claims
+  that lacks a column of its form. A bullet holds no claim, so the hook passes it, as under
+  `**Basis:**`. Write the block again, whole and fixed, in your reply, a later turn whose block
+  serves the call.
 - **The hook refuses a block of tables that holds more than five judgements or five estimates.**
   It also refuses a block whose estimates, read by number, do not close with the three numbers in
   their order. A block with fewer than two claims beside the numbers takes that refusal too, and so
@@ -509,7 +519,7 @@ it. `curator/audit/PROVENANCE.md`, Toolchain, says how.
   your pin lags. `koch check` and the start hook name each release pin below the pin of
   `curator/audit`. The `nim` workflow runs `koch releases` weekly. It keeps an issue open while
   that pin lags its series, so the curators move first. A newer series waits until the Architect
-  asks for it.
+  asks for it, and each release waits 7 days first (How to add a dependency).
 
 ## How to add a dependency
 
@@ -546,6 +556,24 @@ Then run step 3. To take a later commit, write it into the requirement, and run 
 and `atlas pin` again. Until then, `koch check` and the start hook name each such commit that
 lags `main`. The notice counts each later commit of `main` that changed the folder outside its
 records. That notice fails nothing, since the lock builds as it did.
+
+**Keep each outside dependency maintained, at one version, and off its first days.** A release or
+an account can be hijacked, so the Architect ruled each point. They hold for a package of npm or
+of Atlas from outside this repository, for an action of a workflow, and for Nim.
+
+- An older version is fine while it is maintained and has the latest security fixes. To lag the
+  newest release is no fault alone. A version that gets no more security fixes is one. Nim alone
+  keeps up with each patch release (Toolchain).
+- Each project that uses a dependency uses the same version of it, where that is possible. A
+  project that cannot says why in its `PROVENANCE.md`.
+- Each update waits until its release is 7 days old. A false security fix is a way in for an
+  attacker, so a security fix waits too, except where all four conditions hold:
+  1. An advisory that GitHub reviewed names a fault in the version that we have, and the exact
+     version that fixes it. `npm audit` reads those. The notes of a release count for nothing.
+  2. No advisory for malware names the package.
+  3. The fault can reach the way that we use the package.
+  4. The Architect approves that one update. The request says whether npm links the release to its
+     source, as `npm audit signatures` checks.
 
 `nim r koch fetch-deps --all` restores the checkouts of every project from its lock, and
 `koch test` restores before it runs. The lock stores a copy of your nimble file, and
@@ -789,7 +817,7 @@ Architect, so that turn signs off as `waiting`, even while other work goes on. T
 ⏳ stands for each run and subagent that has not reported. The message that ends that turn, and
 the message of a handover, closes with one block, `## Sign-off`. Nothing follows it.
 
-The coordinator sends no sign-off after a group in full (`COORDINATOR.md`, Give a group in full).
+The coordinator sends no sign-off after it gives what waits (`COORDINATOR.md`, Give what waits).
 
 **A sign-off covers all the work since the last message of the Architect.** So the latest
 sign-off replaces each earlier one, and it is enough on its own. A wake, such as the
@@ -799,10 +827,12 @@ pull request starts again after each message of the Architect.
 
 **Read the open issues on your role in the turn that signs off.** A request can arrive while you
 work, and the reads at the start see none of it. The coordinator reads the `architect` label
-instead, since no item carries its role. A read is a call of `mcp__github__list_issues` or of
-`gh issue list` that names that label, or no label. The `stop` hook refuses a sign-off from a
-turn with no such read. Where it refuses, read them, take first what waits, and reply with one
-line that names it, and no diff.
+instead, since no item carries its role. A read is a call that succeeds and lists the open issues:
+`mcp__github__list_issues`, `gh issue list`, or `gh api` on `repos/<owner>/<repo>/issues`. Its
+query names that label, or no label.
+
+The `stop` hook refuses a sign-off from a turn with no such read. Where it refuses, read them, take
+first what waits, and reply with one line that names it, and no diff.
 
 **Send each picture that a done row names in the turn that signs off.** The `stop` hook refuses a
 sign-off whose done row of carried rule 4 or 5 names a picture, where its turn sent no file. Where
@@ -845,7 +875,7 @@ A wait on the Architect, on another delegate or on a subagent can end with no me
 arm one wake for your next read, with a tool that wakes you at a time. Name in it the step that
 you chose, its time, and the wait that gives that time.
 
-- **Each gap between two reads lies between 1 min and 2 weeks.**
+- **Each gap between two reads of such a wait lies between 1 min and 2 weeks.**
 - **Where the waits give estimates, turn each one into times of the clock.** An estimate gives a
   lowest time, a median and a highest time: its median and the two ends of its 90% range. Add each
   to the start of its wait, since the waits overlap and start at different times.
@@ -902,7 +932,8 @@ turn did. Its parts come in this order:
 5. **State.** One word, then the short head of the branch, then `pushed` or `not pushed`. The
    bold line of each pull request gives its state and its run. The word is one of these:
    - `blocked`: nothing moves until the Architect decides.
-   - `waiting`: nothing moves until another delegate or an outside party acts.
+   - `waiting`: no decision blocks. A ready pull request waits for its merge, or nothing moves until
+     another delegate or an outside party acts.
    - `done`: nothing is left.
 
    Each word is a stop, or a pull request gone ready. Other work that goes on takes the
@@ -1022,7 +1053,7 @@ both wait. Where the words leave a choice open, ask again, and choose nothing to
 binds every later delegate goes into the charter, through a curator. The skill `rule` points here.
 
 A ruling that the coordinator relays carries the words of the Architect and their time. Record
-it with `/rule`, then act on it. You may first ask the Architect to confirm it in your conversation.
+it with `/rule`, then act on it at once. Ask the Architect for no confirmation first.
 
 **A correction of a process is such a ruling, for any role.** The skill `correct` points here. The
 Architect may correct how a coordinator, a curator or a contributor works, in any conversation.
@@ -1263,8 +1294,9 @@ document.
 - **Verify by a run.** A claim about behaviour, cost or appearance goes in the file only
   after you ran the code, rendered the output, or read the bytes back.
 - **A claim that somebody else can repeat cites the test that repeats it**, written as
-  ``Verified by `test_foo.nim` ``. The audit resolves that name against your `tests/` directory,
-  and fails where it does not exist. It checks only that the file exists. Whether that test
+  ``Verified by `test_foo.nim` ``. The audit resolves each name of the list in your `tests/` or in
+  their `suites/`, and fails where it does not exist. A test of another project takes its path from
+  the root. The audit checks only that the file exists. Whether that test
   makes the claim beside it is read, and never checked.
 - **A claim verified in any other way names the tool and the date.** Write "Verified by hand
   in Firefox 141, 2026-09-06" rather than "verified". Nobody can run that again from a

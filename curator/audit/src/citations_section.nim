@@ -71,7 +71,7 @@ import std/[algorithm, options, sequtils, strutils, tables]
 import ./[comments, findings, kinds, layout, markdown]
 
 
-type  #  TODO: Document.
+type  #  Define citation of section, and document that it is held to.
   KindToken {.pure.} = enum  ## Define what one token of text is.
     Word  ## Mark run of letters and digits; apostrophe, hyphen, stop or slash between two joins it.
     Mark  ## Mark character of punctuation, alone.
@@ -107,7 +107,7 @@ type  #  TODO: Document.
     rest: int  ## Locate section after comma by offset.
 
 
-const  #  TODO: Document.
+const  #  Spell what citation may hold, and list words that comparison leaves out.
   EXTENSION_MARKDOWN = ".md"  ## Name extension of document citation names.
   SUFFIX_PLURAL = "s"  ## Name folder of variants by suffix after lower case name, as `styles`.
   MARK_VARIANT = "_"  ## Separate name of document from name of variant, as `STYLE_NIM.md`.

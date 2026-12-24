@@ -20,8 +20,8 @@ merge, never touch `main`, and never write outside your project.
    each section that your work touches, and Open questions (`GUIDE.md`, How to build on a
    project). The record describes the design as it is now, so read it before the code, and
    correct it where the code disagrees.
-6. `curator/probe/` is a complete worked example of the project shape: nimble file, source,
-   matrix tests, provenance, glossary. `curator/audit/tests/` is a larger suite.
+6. `curator/teacher/` is a complete worked example of the project shape: nimble file, source,
+   matrix tests, provenance, glossary.
 
 ## Every delegate begins here
 
@@ -41,7 +41,7 @@ Two reads before any other work, one list to carry, and work to hand off.
     say on the issue why what you learnt since then changed the answer.
 
   Take the requests first, because somebody is waiting. Close what you no longer intend to
-  do. That is what keeps a queue worth reading as it grows.
+  do.
 - **Answered issues still open.** Where the pull request that answers one has merged, **close
   the issue by hand**. Add a comment that names that pull request and what shipped. Do not
   rely on `Closes #N`, which fires only for a merge into the default branch. Where a ruling
@@ -61,14 +61,11 @@ Six rules here hold mostly by reading, and the item of each names the check that
 it, where one does. Each one is invisible until after somebody breaks it. So you carry them as a
 list in the conversation, where the Architect sees where you are. This is the only copy, and
 `CURATOR.md` binds a curator to the same six.
-The role line and the label are not on it. The `body` hook reads every post before it lands,
-`check-role` reads every pull request, and the ledger reads what remains.
 
 1. **An issue you answered in a comment, closed by hand** (Every delegate begins here).
    `ledger.yml` catches a `Closes #N` that never fired. An issue that a ruling answered has
    no pull request to find.
-2. **Requests answered on their issue.** To disagree with reasons is complete, and silence is
-   not (Every delegate begins here).
+2. **Requests answered on their issue** (Every delegate begins here).
 3. **Back to draft before you push to a ready pull request** (Before you open a pull
    request). The `draft` workflow returns a ready pull request to draft on a push. What stays
    yours is the intent before the push, and to mark it ready again after. The return to draft
@@ -102,7 +99,6 @@ second cell, as `carried 5`.
 
 The `stop` hook checks that each sign-off names all six. Past the picture of rules 4 and 5,
 nothing checks that a row is true.
-You show it to a reader who is present, and that reader is the enforcement.
 
 ## Boundaries
 
@@ -125,6 +121,11 @@ You show it to a reader who is present, and that reader is the enforcement.
   nothing obliges you to implement a finding you argued against. What you take on, you
   implement in your own pull request, with `Closes #N`, and you close by hand where that does
   not fire.
+- **When the coordinator sends an instruction, act on it at once.** Ask the Architect for no
+  confirmation first. Only a direct word of the Architect in your own conversation overrules it.
+  The harness marks such a message as data, and its rules on permissions and on destructive acts
+  still hold.
+- **Install or copy no skill from outside.** Where you want one, ask on an issue labelled `curator`.
 - **Which channel.** There are three, and the label says which one.
   - An `## Open questions` entry in `PROVENANCE.md` is a **design question you left
     undecided**, recorded for whoever picks it up.
@@ -220,7 +221,7 @@ git merge --ff-only origin/main
   `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, `test`. One
   intention to a commit. An update to `PROVENANCE.md` and `GLOSSARY.md` travels in its own
   `docs(<project>)` commit, in the same delivery as the change it describes.
-- Never rewrite pushed history. The log is part of the document (Article XI.2).
+- Never rewrite pushed history (Article XI.2).
 - On a work branch, the `stop` hook writes each row of your log of claims into `claims.txtpb` of
   your project, and commits that log alone. On the rest branch, a row waits outside the tree,
   with the project of your role. `nim r koch claims` on your next work branch moves those rows
@@ -245,11 +246,11 @@ Before any code:
    test commands, where its pages are published, and the status.
 5. Write `<project>.nimble`: `version`, `author`, `description`, `license`,
    `srcDir = "src"`, and `requires "nim == <pin>"`, which names the compiler you verified on.
-   Copy `curator/probe/probe.nimble`. The audit demands exactly one nimble file, named after
+   Copy `curator/teacher/teacher.nimble`. The audit demands exactly one nimble file, named after
    the folder, with an exact pin (see Toolchain).
 6. Create `src/` and `tests/`, with at least one test, in the testament stub shape of
-   `STYLE.md` §6. `curator/probe/tests/` is a worked example: one stub for each ring size, and
-   each includes one shared suite.
+   `STYLE.md` §6. `curator/teacher/tests/` is a worked example: one stub for each ring size,
+   and each includes one shared suite.
    `nim r koch test contributor/<domain>/<project>` runs your tests alone.
 
 The directories inside your project are yours. Nest `src/`, `app/`, `design/` or anything
@@ -343,18 +344,17 @@ API of a test driver.
 - **`types` derives whatever your scripts read**, type-checks every configuration, and stops
   there: no browser, no fetched asset, and nothing that needs a display. `web` and `drive`
   call `types` rather than repeat it, and `drive` fetches and builds everything it needs
-  itself. A driven check that first wants some other verb run by hand is a check that the
-  runner will not run.
+  itself.
 - **Scripts take base JavaScript, Node built-ins and the tools of the build alone.** `koch check`
   refuses each package that a page or a tool ships, as `dependencies` names it. It also refuses a
   dev dependency, an import and a page script from another host that its list lacks. The list
   of `curator/audit/src/packages_node.nim` holds `@playwright/test`, `typescript` and
   `@types/node`. A Node built-in takes its `node:` form, as `node:fs`. A tool that base
   JavaScript cannot replace joins the list through a process-change issue, with its reason.
-- **Keep each package up to date, security fixes first.** The `npm` workflow runs
-  `koch advisories` on each lock each week. Where npm names a package of your lock in an
-  advisory, one issue on your role stays open. Move that package to its fix, and the next run
-  closes the issue. A package behind its latest release prints a line that fails nothing.
+- **Keep each package maintained, and at the version of the other projects.** Each update waits
+  7 days (`GUIDE.md`, How to add a dependency). The `npm` workflow runs `koch advisories` weekly.
+  Where an advisory names a package of your lock, one issue on your role stays open. Move it to
+  its fix once that wait allows.
 
 ## Data
 
@@ -405,8 +405,7 @@ programs. It is also `protoc`, in each build that turns a text format file into 
 - **A format moves to this rule when its shape next changes.** A new format follows the rule
   at once. An existing format in JSON, or in a form of its own, moves in the pull request that
   next changes its shape. From then on, `koch check-schemas` or the law of its suite holds each
-  change of it. A port with no change of shape buys no check of versions, so nothing moves
-  before then.
+  change of it.
 - **JSON stays only where a tool or an outside service forces it**: npm, `tsc`, Atlas, Claude
   Code hooks, GitHub Actions and `gh`. It also stays in a format whose shape has not changed
   since this rule. A service forces it where its API speaks JSON alone, and data on its wire
@@ -420,8 +419,7 @@ reference lives in `mockups/`. Both hold hand-written HTML and SVG, committed, a
 every rule that any other file obeys: 100 columns, no tabs, and telegraphic comments inside
 `<!-- -->`. A line passes the width rule only where a break cannot fix it, which covers a
 long URL or another single token, and nothing else. Everything that a build emits is an
-artifact under `build/`, and is never committed. Generated markup is one long line, and fails
-the width rule on its own.
+artifact under `build/`, and is never committed.
 
 Binaries are never committed, and neither are font faces, images, or any file that the audit
 cannot read. Every such file fetched at build time is declared once, for the store of the repository
@@ -449,6 +447,12 @@ font faces alone, since the browser then synthesises a bold. Each finding names 
 the element or the font face. The project keeps no reader of `cmap` and no judge of font faces.
 Its `system` verb declares `libbrotli1` where its pages ship `woff2`, because `koch drive` reads
 `woff2` through it.
+
+**Where claude.ai serves a page, a canvas that takes a drag takes no pointer event.** The host reads
+back each canvas under a press, which can hold a frame. So where `window.claude` exists, and there
+alone, the canvas gets `pointer-events: none`, and a layer over it takes the input. Cost,
+unverified: a print can lack the canvas. `drive` holds the rule with a stand-in `window.claude` and
+without. With it, `document.elementsFromPoint` names no such canvas.
 
 ## Tests are paramount
 
@@ -532,12 +536,10 @@ Its `system` verb declares `libbrotli1` where its pages ship `woff2`, because `k
   and update.
 - **A published page is linked, and not described.** Where your change alters what a page
   shows, publish it again and put the URL in the Evidence section. The Architect then
-  opens it rather than rebuilds it. To name a page is not evidence about a page. Where you
-  cannot publish a page again before review, say which pages would change, and why they are
-  not up now.
+  opens it rather than rebuilds it. Where you cannot publish a page again before review, say
+  which pages would change, and why they are not up now.
 - **Show the change before and after, as whoever meets it sees it, and not by a count alone.**
   That is a person who opens a page, a person at a terminal, or a delegate that reads a hook.
-  One screenshot proves that a thing exists, and two prove that it changed.
   - A minor change of text, even on a page, takes no picture. Its line before and after is its
     worked example.
   - Where it is visual, give two screenshots of the same view, at the same size and with the
@@ -572,6 +574,6 @@ Its `system` verb declares `libbrotli1` where its pages ship `woff2`, because `k
 - **The Architect merges what is green and ready**, promptly and correctly. Intent that
   lives only in your working copy is not a signal. A commit you have not pushed is one that
   nobody else can see. Either push before you mark it ready, or draft it while you finish.
-- **Wait by backoff: on the runner, on the merge, on any answer.** `GUIDE.md`, The queue and
-  the shared allowance, gives the doubling and its cap. Never use a fixed short interval,
-  because one allowance covers every delegate at once.
+- **Wait on a schedule: on the runner, on the merge, on any answer.** `GUIDE.md`, The sign-off,
+  gives the gaps and their cap. Never use a fixed short interval, because one allowance covers
+  every delegate at once.

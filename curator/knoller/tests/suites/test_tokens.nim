@@ -4,19 +4,22 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, unittest]
+import std/[options, sequtils, strutils, unicode, unittest]
 import ../../src/knoller/tokens
 
 
-const SAMPLE =
-  "proc `+`*[T](a: T; b = -1): T {.inline.} =\n" &
-  "  ## Doc.\n" &
-  "  let s = r\"a\"\"b\" & fmt\"{x}\\n\" & \"c\\\"d\" & '\\'' & '\\x41'\n" &
-  "  #[ block #[ nested ]# still ]#\n" &
-  "  ##[ doc block ]##\n" &
-  "  result = a.b[^1] + 0x1F'u8 + 1.5e-3 + `x`\n" &
-  "  let t = \"\"\"\nlong \"\" text\"\"\"\"\n"
-  ## Gather every literal, comment and bracket form scanner tells apart, in one source.
+const  #  Hold each form scanner tells apart, and each glyph lexer reads.
+  SAMPLE =
+    "proc `+`*[T](a: T; b = -1): T {.inline.} =\n" &
+    "  ## Doc.\n" &
+    "  let s = r\"a\"\"b\" & fmt\"{x}\\n\" & \"c\\\"d\" & '\\'' & '\\x41'\n" &
+    "  #[ block #[ nested ]# still ]#\n" &
+    "  ##[ doc block ]##\n" &
+    "  result = a.b[^1] + 0x1F'u8 + 1.5e-3 + `x`\n" &
+    "  let t = \"\"\"\nlong \"\" text\"\"\"\"\n"
+    ## Gather every literal, comment and bracket form scanner tells apart, in one source.
+  GLYPHS = "± × ∘ ∙ ∧ ∨ ∩ ∪ ⊓ ⊔ ⊕ ⊖ ⊗ ⊘ ⊙ ⊛ ⊞ ⊟ ⊠ ⊡ ■ □ ★ ☆ ⟇ ⟑ ⩓ ⩔".split(' ')
+    ## List glyphs lexer of 2.4.4 builds operator from (`unicodeOprLen`).
 
 
 func spellings(source: string): seq[string] =
@@ -41,6 +44,15 @@ suite "Tokens":
     for k in 1 ..< found.len: check found[k - 1].after <= found[k].first  # no overlap
 
 
+  test "source cut at any byte reads whole, and no token ends past it":
+    # Domain: each prefix of sample, so each form that scanner tells apart stops at each byte.
+    #   Editor saves such file while hand still types it. Escape as last byte crashed scanner.
+    for cut in 0..SAMPLE.len:
+      let source = SAMPLE[0..<cut]
+      for t in source.tokens: check t.after in t.first..source.len
+      check source.spellings.len == source.kinds.len
+
+
   test "string, character and comment forms read whole, as lexer reads them":
     check "r\"a\"\"b\"".kinds == @[KindToken.Word, KindToken.Text]  # `""` escapes raw quote
     check "fmt\"{x}\\n\"".spellings == @["fmt", "\"{x}\\n\""]  # generalized raw, `\` kept
@@ -57,6 +69,16 @@ suite "Tokens":
     check "0..<n".spellings == @["0", "..<", "n"]  # number stops before range
     check "x*: int".spellings == @["x", "*", ":", "int"]  # `*` before lone `:` stands alone
     check "☆m".spellings == @["☆", "m"]  # glyph of 2.4.0 opens operator
+
+
+  test "glyph of lexer ends name before it, and each other character past ASCII stays in name":
+    # Domain: each code point of two or three bytes, between two letters.
+    for point in 0x80..0xFFFF:
+      let
+        character = $Rune(point)
+        name = "a" & character & "b"
+      if character in GLYPHS: check name.spellings == @["a", character, "b"]
+      else: check name.spellings == @[name]
 
 
   test "minus before digit opens number after whitespace or opening, never after operand":
@@ -98,9 +120,9 @@ suite "Tokens":
     var opens: seq[int]
     for k, t in found:
       if t.spelling(source) == "(": opens.add k
-    check found.signature(partners, opens[0], source) == 0  # named, generic, exported
+    check found.signature(partners, opens[0], source) == some(0)  # named, generic, exported
     check found.isCallOpen(partners, opens[1], source)  # `g(`
-    check found.signature(partners, opens[2], source) >= 0  # lambda `proc (`
+    check found.signature(partners, opens[2], source).isSome  # lambda `proc (`
     check not found.isCallOpen(partners, opens[3], source)  # `cast[int](` is no call
     check not found.isCallOpen(partners, opens[4], source)  # space before `(`: tuple argument
 

@@ -28,7 +28,7 @@ import std/strutils
 import ./[reports, views]
 
 
-const  #  TODO: Document.
+const  #  Give replacement of each fixed wait, and list those read in Nim alone.
   WAITS = [
     ("waitForTimeout", "wait on condition, or move page's clock with `clock.runFor`"),
     ("sleep", "wait on condition, or advance clock check moves"),

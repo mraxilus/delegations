@@ -17,7 +17,7 @@ import std/[sequtils, unittest]
 import ../../src/knoller/[cuts, names, reports, rules]
 
 
-const  #  TODO: Document.
+const  #  Quote wrappers of PGA library, words of its names, and text of each finding.
   WRAPPERS =
     "type\n" &
     "  Chiral*[T] = object\n" &

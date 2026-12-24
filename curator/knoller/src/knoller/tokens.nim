@@ -27,11 +27,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/strutils
+import std/[options, strutils]
 import ./views
 
 
-type  #  TODO: Document.
+type  #  Define token, as layout rules tell one from other.
   KindToken* {.pure.} = enum  ## Define what one token is, as layout rules tell tokens apart.
     Word  ## Mark identifier or keyword, e.g. `proc`, `x`.
     Quoted  ## Mark name in backticks, e.g. `` `+` ``.
@@ -52,7 +52,7 @@ type  #  TODO: Document.
     line*: int  ## Locate token by zero-based line it opens on.
 
 
-const  #  TODO: Document.
+const  #  List characters and keywords that split source into tokens.
   CHARS_OPERATOR = {
     '!', '$', '%', '&', '*', '+', '-', '.', '/', ':', '<', '=', '>', '?', '@', '\\', '^', '|', '~',
   }
@@ -62,6 +62,13 @@ const  #  TODO: Document.
     "⊡", "■", "□", "★", "☆", "⟇", "⟑", "⩓", "⩔",
   ]
     ## List Unicode glyphs operator is built from (`unicodeOprLen`), set of 2.4.0, 2.4.2 and 2.4.4.
+
+  #  Gather byte that opens each glyph.
+  OPENINGS_GLYPH = block:
+    var openings: set[char]
+    for glyph in GLYPHS_OPERATOR: openings.incl glyph[0]
+    openings
+
   NEGATION_AFTER = {' ', '\t', '\n', '\r', ',', ';', '(', '[', '{'}
     ## List characters before `-` that make `-<digit>` number (`UnaryMinusWhitelist`).
   KEYWORDS = [
@@ -75,7 +82,7 @@ const  #  TODO: Document.
     ## List words lexer reads as keywords (`TokType`), never as identifiers.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
     ## List keywords opening routine, its type, or lambda.
-  INTERPOLATORS* = ["&", "fmt"]  ## List prefixes of string strformat interpolates (`&"…{x}…"`).
+  INTERPOLATORS = ["&", "fmt"]  ## List prefixes of string strformat interpolates (`&"…{x}…"`).
   STEP_UNREAD* = 2  ## Count spaces after `#` that mark doc Nim reads not (VI.9; D1 b of #1020).
   MARK_UNREAD* = "#" & ' '.repeat(STEP_UNREAD)  ## Mark opening doc Nim reads not.
   KINDS_OPERAND_ENDING = {
@@ -87,6 +94,8 @@ const  #  TODO: Document.
 
 func glyphLength(source: string, at: int): int =
   ## Count bytes of operator glyph opening at offset; zero where none opens there.
+  ##   Hot path: scan of name asks it at each byte, so byte that opens no glyph ends it at once.
+  if at >= source.len or source[at] notin OPENINGS_GLYPH: return
   for glyph in GLYPHS_OPERATOR:
     if source.continuesWith(glyph, at): return glyph.len
 
@@ -121,6 +130,7 @@ func commentAfter(source: string, at: int): int =
 
 func textAfter(source: string, at: int): int =
   ## Find offset after string literal opening at `at`: long, raw or escaped.
+  ##   Escape as last byte of source ends literal there, since nothing follows it.
   if source.continuesWith("\"\"\"", at):
     var k = at + 3
     while k < source.len:
@@ -137,7 +147,7 @@ func textAfter(source: string, at: int): int =
       if is_raw and k + 1 < source.len and source[k + 1] == '"': k += 2
       else: return k + 1
     else: inc k
-  k
+  min(k, source.len)
 
 
 func characterAfter(source: string, at: int): int =
@@ -314,17 +324,19 @@ func isOperandEnd*(tokens: openArray[Token], k: int, source: string): bool =
   else: false
 
 
-func signature*(tokens: openArray[Token], partners: openArray[int], k: int, source: string): int =
-  ## Read index of routine keyword whose parameters `(` at `k` opens; `-1` where it opens none.
+func signature*(
+  tokens: openArray[Token], partners: openArray[int], k: int, source: string
+): Option[int] =
+  ## Read index of routine keyword whose parameters `(` at `k` opens; none where it opens none.
   ##   Named routine reads `proc name*[T](`, generic and export marker optional.
   ##   `proc (` and `proc(` open parameters of routine type or lambda.
-  if tokens[k].spelling(source) != "(" or k == 0: return -1
+  if tokens[k].spelling(source) != "(" or k == 0: return none(int)
   var j = k - 1
-  if tokens[j].spelling(source) in KEYWORDS_ROUTINE: return j
+  if tokens[j].spelling(source) in KEYWORDS_ROUTINE: return some(j)
   if tokens[j].spelling(source) == "]" and partners[j] > 0: j = partners[j] - 1
   if j >= 0 and tokens[j].spelling(source) == "*": dec j
-  if j < 1 or tokens[j].kind notin {KindToken.Word, KindToken.Quoted}: return -1
-  if tokens[j - 1].spelling(source) in KEYWORDS_ROUTINE: j - 1 else: -1
+  if j < 1 or tokens[j].kind notin {KindToken.Word, KindToken.Quoted}: return none(int)
+  if tokens[j - 1].spelling(source) in KEYWORDS_ROUTINE: some(j - 1) else: none(int)
 
 
 func isCallOpen*(tokens: openArray[Token], partners: openArray[int], k: int, source: string): bool =
@@ -339,7 +351,7 @@ func isCallOpen*(tokens: openArray[Token], partners: openArray[int], k: int, sou
   if callee.spelling(source) == "]" and partners[k - 1] > 0 and
       tokens[partners[k - 1] - 1].isKeyword(source):
     return false
-  tokens.signature(partners, k, source) < 0
+  tokens.signature(partners, k, source).isNone
 
 
 

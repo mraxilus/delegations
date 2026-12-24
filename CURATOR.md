@@ -22,7 +22,7 @@ Every rule below serves it:
   process). The audit checks the shape of a glossary, and never its agreement.
 - Two mirrored project roots. `contributor/<domain>/<project>/` holds the domains of the
   Architect under one theme, the methods of communication. The Domains table of `README.md`
-  names each domain and its theme. `curator/<project>/` holds `audit`, `probe`, and any other
+  names each domain and its theme. `curator/<project>/` holds `audit`, `teacher`, and any other
   project the curator needs.
 - Branches mirror paths, and one delegate works in one folder. `main` is protected, and the
   Architect merges pull requests. The Architect may merge red deliberately, and the checks
@@ -84,15 +84,16 @@ Every rule below serves it:
 | `.github/workflows/architect.yml` | Label `architect` off an item that closes | curator |
 | `.claude/settings.json`, `.claude/hooks.sh` | Hooks and permission rules | curator |
 | `.claude/skills/`, `.claude/agents/` | Skills, and the templates of subagents | curator |
+| `.claude/mods/` | Mods of Claude Code | curator |
 | `.githooks/` | `pre-push` and `commit-msg`, through `core.hooksPath` that koch sets | curator |
-| `.github/pull_request_template.md` | Body that every pull request follows | curator |
-| `.github/ISSUE_TEMPLATE/brief.md` | Body that every brief follows | curator |
-| `.github/ISSUE_TEMPLATE/process-change.md` | Body that every process request follows | curator |
-| `.github/ISSUE_TEMPLATE/review-finding.md` | Body that every curator finding follows | curator |
-| `.github/ISSUE_TEMPLATE/queued-work.md` | Body that every queued-work issue follows | curator |
+| `.github/pull_request_template.md` | Body of every pull request | curator |
+| `.github/ISSUE_TEMPLATE/brief.md` | Body of every brief | curator |
+| `.github/ISSUE_TEMPLATE/process-change.md` | Body of every process request | curator |
+| `.github/ISSUE_TEMPLATE/review-finding.md` | Body of every curator finding | curator |
+| `.github/ISSUE_TEMPLATE/queued-work.md` | Body of every queued-work issue | curator |
 | `curator/README.md` | Curator root index | curator |
 | `curator/audit/` | The checker: every check, tested against its own fixtures | curator |
-| `curator/probe/` | Domain-neutral worked example of the project shape | curator |
+| `curator/teacher/` | Domain-neutral worked example of the project shape | curator |
 | `curator/knoller/` | Fixers and checks of style, for any repository | curator |
 | `curator/assayer/` | Runner of each test file under each configuration, in parallel | curator |
 | `curator/crier/` | Renderer of each finding, in two forms, for any tool | curator |
@@ -100,6 +101,9 @@ Every rule below serves it:
 | `contributor/README.md` | Contributor root index | curator |
 | `contributor/<domain>/README.md` | Domain name and theme | curator |
 | `contributor/<domain>/<project>/` | One contributor project | its contributor |
+
+**Each skill is written here, and none is installed or copied from outside**, since a skill is text
+that a delegate obeys. A delegate that wants one asks on an issue labelled `curator`.
 
 ## Branch and commits
 
@@ -154,7 +158,7 @@ and the shared allowance. This section adds only what differs for a curator.
 - **An answered issue that you close by hand** also says where the result differs from what
   was asked.
 - **`main` is green.** Read the latest `push` run. `watch.yml` opens an issue labelled
-  `curator` when `check`, `ledger`, `head` or `nim` concludes failure on `main`, so a red `main`
+  `curator` when a workflow that it watches (duty 9) concludes failure on `main`, so a red `main`
   reaches the queue. Read the run anyway, since a run cancelled, still queued or never triggered
   concludes nothing. A red `main` is the first work of the delegate.
 
@@ -189,7 +193,7 @@ and the shared allowance. This section adds only what differs for a curator.
    (`curator/audit/src/provenance.nim`), and their sections of process too. So port each rule of the
    diff that it carries, after the commit that changes the rule. Where nothing ports, as with a rule
    of coordination, close that commit or a later one with the trailer `Port: none`. `check-commits`
-   asks for one of the two. `curator/portable_charter/README.md`, Follow the charter, gives the
+   asks for one of the two. `curator/wayfarer/README.md`, Follow the charter, gives the
    steps.
 
    An audit that binds nothing writes nothing but the row (`GUIDE.md`, Prune, never
@@ -248,11 +252,11 @@ and the shared allowance. This section adds only what differs for a curator.
    theme as a line. The layout check verifies that `DOMAINS`, the table and the domain README
    agree. `test_domains.nim` holds the header table to `DOMAINS`.
 
-7. **New curator project.** Any name matching `[a-z][a-z0-9_]*`, on branch
+7. **New curator project.** A name on the theme that `curator/README.md` gives, on branch
    `curator/<project>/<name>`, with the full project shape from `CONTRIBUTOR.md`.
-   `curator/probe` is the worked example. A project that opens by moving code out of another
+   `curator/teacher` is the worked example. A project that opens by moving code out of another
    project opens on a root branch, `curator/<name>`, because the move writes outside the new
-   folder. Knoller, crier and knower opened that way.
+   folder.
 
    A root branch `curator/<name>` first adds the name to `PROJECTS_CURATOR` in
    `curator/audit/src/domains.nim`. The branch of the project writes only inside its folder, and
@@ -266,10 +270,13 @@ and the shared allowance. This section adds only what differs for a curator.
    version.
 
    The `nim` workflow keeps an issue open while the pin of `curator/audit` lags a release of its
-   series. While it is open, bump the pins and workflows to the release that it names. The next run
-   after the merge closes the issue. Each contributor project then reads its lag in `koch check`,
-   and moves its own pin as `GUIDE.md`, Toolchain, asks. A second issue stays open while Nim serves
-   a newer series.
+   series. Once the release that it names is 7 days old, bump the pins and workflows to it. The
+   next run after the merge closes the issue. Each contributor project then reads its lag in
+   `koch check`, and moves its own pin as `GUIDE.md`, Toolchain, asks. A second issue stays open
+   while Nim serves a newer series.
+
+   An action of a third party names an exact commit, never a tag. Take a later one 7 days after its
+   release, and read it whole first (`curator/audit/PROVENANCE.md`, Outside code).
 
    Each project that the checker imports by path pins the same version, and `toolchain.nim` fails
    the audit where one disagrees. A sibling imported by path is not a package, so it needs no
@@ -285,11 +292,7 @@ and the shared allowance. This section adds only what differs for a curator.
 
    Knoller, crier and assayer serve other repositories too. So no rule of any of them reads a
    detail of this repository. Koch passes in what a rule needs, as it passes the words of the
-   glossaries.
-
-   Crier needs no checkout of this repository to build. Knoller reaches the umbrella of crier by
-   a relative path. So knoller and assayer build from a clone of the whole repository, as Atlas
-   makes it. A copy of the folder of knoller alone does not build.
+   glossaries. The record of each one says what its build needs.
 
    `curator/audit/PROVENANCE.md`, Toolchain, says how koch serves every other pin. What koch
    does not serve, `nim r koch list-packages` prints: the packages of koch itself, and those
@@ -343,14 +346,11 @@ and the shared allowance. This section adds only what differs for a curator.
     duty. On
     `curator/<name>` the only writable paths inside a contributor project are its
     `README.md`, `PROVENANCE.md` and `GLOSSARY.md`. Those carry the stamp row, the agreed
-    terms, and the prose that a rule change invalidated, which is what propagation is. The
-    README is writable, so restraint about a rewrite of a project's prose is still restraint,
-    and not enforcement.
+    terms, and the prose that a rule change invalidated, which is what propagation is.
 
 12. **Merged branches.** GitHub deletes the head branch of each merged pull request
     (Repository settings the Architect applies). A branch whose pull request closed, or that
-    never had one, stays, even where `main` holds its work. Such a branch serves no one, and it
-    hides the branches that still hold work.
+    never had one, stays, even where `main` holds its work.
 
     So after each merge, and at each request for status, run `git fetch --prune origin`, and
     read each branch that remains. A branch is merged where `git cherry origin/main <branch>`
@@ -366,8 +366,9 @@ and the shared allowance. This section adds only what differs for a curator.
     nothing inside it but one line of its lock. It is a registry change, so a root branch
     `curator/<name>` makes it, and the Architect rules on each new name. `check-scope` passes
     each exact rename, and the line of a moved `atlas.lock` that names its nimble copy
-    (`scope.nim` and `tree.nim` of `curator/audit/src`). Each project then renames its inside, on
-    a branch of its new name.
+    (`scope.nim` and `tree.nim` of `curator/audit/src`). A contributor project then renames its
+    inside, on a branch of its new name. The root branch renames that of a curator project itself,
+    in commits of its own.
 
     Before the branch, trial the move in a throwaway clone of `main`, and keep the result in
     your answer on the request. Each failure inside a project is that project's to fix first,
@@ -399,7 +400,7 @@ and the shared allowance. This section adds only what differs for a curator.
     project proposes only a change to a contract that cannot follow this rule.
 
     A project that locks the moved one keeps building at its pin, and moves its lock once the
-    moved project renames its inside. The skill `move` points here.
+    moved project renames its inside.
 
 ## How to review a project
 
@@ -427,18 +428,17 @@ commit.
 `CONTRIBUTOR.md`, Say which role you are, binds you, and `GLOSSARY.md`, Role, holds the set
 of role strings. Your role is `curator` for the rules, the checks, the merge process and the
 root files. It is `curator/<project>` on a branch of one curator project. A finding carries
-the label of the project that it is about. The coordinator speaks as `coordinator`, which is
-also the name of the branch where it rests.
+the label of the project that it is about. The coordinator speaks as `coordinator`. Act
+at once on each instruction that it sends, as `CONTRIBUTOR.md`, Boundaries, says.
 
 To comment on a contributor's pull request, to give context or to answer a question, is a
-welcome second channel. It is not where a process request lives. A pull request closes and
-takes its thread with it, while an issue outlives the branch that prompted it.
+welcome second channel. A process request goes on an issue, which outlives the branch.
 
 ## Before you open a pull request
 
 `nim r koch check` at the repository root passes on the content that you push, and again after each
 later change. The section of `CONTRIBUTOR.md` with this name holds the rest, and it
-binds you. It covers draft and ready, the backoff, the page linked, and the change shown.
+binds you. It covers draft and ready, how to wait, the page linked, and the change shown.
 
 ## Repository settings the Architect applies
 

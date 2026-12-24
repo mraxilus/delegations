@@ -12,7 +12,7 @@ import ../../src/[bufbuild, findings, schemas, tree]
 import ./fixtures
 
 
-const  #  TODO: Document.
+const  #  Hold schema that fixture ships.
   SHIPPED = """
 syntax = "proto3";
 

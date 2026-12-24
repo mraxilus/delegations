@@ -28,6 +28,8 @@ suite "Layout":
 
   test "root holds only listed entries":
     check (treeGood() & @[entry("NOTES.md", "x\n")]).paths == @["NOTES.md"]  # root file
+    for path in ["skills-lock.json", ".agents/skills/x/SKILL.md"]:
+      check path in (treeGood() & @[entry(path, "x\n")]).paths  # installer of skills leaves both
     check (treeGood() & @[entry("NOTES.md", "x\n")]).checkLayout[0].rule == "koch.root-layout"
     check (treeGood() & @[entry("COORDINATOR.md", "# Coordinator\n")]).paths.len == 0  # prompt
     check (treeGood() & @[entry("tools/x.nim", "x\n")]).paths == @["tools/x.nim"]  # root directory

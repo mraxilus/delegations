@@ -47,6 +47,8 @@ suite "Names":
     let exempt = glossary.exemptionsGlossary
     for w in ["s", "m", "ms", "3D", "JSON", "fps", "Measurand"]: check w in exempt
     check "BIPM" notin exempt  # owner, not symbol
+    check "# d\n\n## Standards\n\nRule of\n#795.\n\n- **SI**, BIPM, 9th: `s`.\n"
+      .exemptionsGlossary == @["s"]  # number wrapped to line start closes no section (#1440)
     check "func toJSON() = discard\n".breaches(exempt).len == 0  # V.9, glossary admits it
     check "func toJSON() = discard\n".breaches.len == 1  # V.9, none admits it
 
@@ -122,7 +124,7 @@ suite "Names":
     let glossaries = @[
       ("GLOSSARY.md", "# R\n\n## Standards\n\n- **S**: `ms`.\n\n## Language\n"),
       ("curator/audit/GLOSSARY.md", "# A\n\n## Standards\n\n- **T**: `px`.\n\n## Language\n"),
-      ("curator/probe/GLOSSARY.md", "# P\n\n## Standards\n\n- **U**: `au`.\n\n## Language\n"),
+      ("curator/teacher/GLOSSARY.md", "# P\n\n## Standards\n\n- **U**: `au`.\n\n## Language\n"),
     ]
     let exempt = glossaries.exemptions("curator/audit/src/a.nim")
     check "ms" in exempt and "px" in exempt and "lut" in exempt

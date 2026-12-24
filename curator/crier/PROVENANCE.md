@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 61bf04b4e69ecd8f |
+| Rules   | 2dd2dd014a086d98 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect and the rulings on #1016. It holds the
@@ -34,11 +34,9 @@ its path is not a package, so it needs no requirement and no lock.
   knoller alone lacks crier. Atlas clones the whole repository, so a project that requires knoller
   through Atlas gets crier at the same commit (`curator/knoller/PROVENANCE.md`, Package).
 
-**Each import of crier is the standard library, or a module inside `src/`.** An import that leaves
-`src/` reaches a sibling project, which an install of the package does not carry. So the renderer
-never depends on knoller, which depends on it. Verified by `suites/test_imports.nim`, which reads
-each import of each module under `src/`. Each path must name the standard library or a file inside
-`src/`.
+**No import of crier reaches a sibling project.** An install of the package does not carry one, and
+the renderer never depends on knoller, which depends on it. The check `koch.project-import` holds
+it, from a table of reaches (`curator/audit/PROVENANCE.md`, Imports).
 
 **Each build of crier fails on an unused import, as each build of knoller does.** `nim.cfg` at the
 root of the package makes the warning `UnusedImport` an error. The compiler reads `nim.cfg` in each
@@ -128,8 +126,8 @@ table and the sentence. The caller prints them in that order, as `joined` of kno
   stays: the rule is dim, `actual` red, and `expect` green.
 - Verified by `suites/test_report.nim`: the rows, the table and the sentence of the mock of
   #1127, character for character, with each color. It also holds the wrap of each list of 1 to 40
-  lines, the word `fixed`, each group that the sentence leaves out, and each count of unsettled
-  files.
+  lines, and the word `fixed`. It holds each group that the sentence leaves out, and each count of
+  unsettled files.
 - Cost: the summary of a block is bold too, so the location and the summary differ by their place
   alone.
 - Cost: the table names its column `auto` after a run that fixes, where the rows and the sentence

@@ -12,15 +12,13 @@
 ##       Nearest turn comes first.
 ##     Each report of kind of `KINDS_REFLECTED` takes `## Reflection` block after it.
 ##       Builder, investigator and measurer reflect after their critic.
-##     Each cell under `Predicted` of reflection is one whole claim of block call took, or
-##         `No prediction`.
-##       Claim may stand with or without its label.
+##     Each row of reflection quotes one whole claim of block call took, or holds `No prediction`.
 ##   Block of tables gives each claim number, text, confidence or rising percentiles, and criterion.
 ##     `D1 a` of #1028 rules so (comment 7218520265).
 ##     Block holds so at stop of its own turn.
 ##     Each table of claims holds its form whole.
 ##     Each claim holds its criterion in its own row, as #1466 rules.
-##     No bullet stands beside tables.
+##     Bullet is no claim, so block of bullets alone holds none (choice).
 ##   Each row of reflection names claim by number and quotes it whole.
 ##     Row stands in table that holds its form whole.
 ##     Result of number opens with value in its unit.
@@ -32,7 +30,6 @@
 ##   Cost: hook never reads these, so reading holds them:
 ##     Figures of line `**Critic:**`.
 ##     Presence of line `**Subagent:**`.
-##     Run of resolver.
 ##     Rules of forecasting but rise of percentiles of estimate and side of judgement.
 ##   Cost: block in turn after call it names still serves later call of its own kind.
 ##     Block in turn of that call serves none.
@@ -45,7 +42,7 @@
 import std/[algorithm, math, options, os, sequtils, strutils, tables]
 from std/unicode import `==`, isWhiteSpace, lastRune, Rune, runeAt, runeLenAt
 import ../../../audit/src/[checks, findings, transcripts]
-from ../../../audit/src/markdown import BOLD, cellsRow, collapsed, isRowSeparator
+from ../../../audit/src/markdown import BOLD, cellsRow, collapsed, isLineHeading, isRowSeparator
 
 
 type  #  Define claim as block and reflection write it: its form, unit, value, estimate and row.
@@ -59,7 +56,7 @@ type  #  Define claim as block and reflection write it: its form, unit, value, e
 
   UnitNumber* {.pure.} = enum
     ## Define unit of number, in order of enum `Unit` of `claims.proto`.
-    ##   Unit is what its cells mark, or what text of bullet names (7194411522).
+    ##   Unit is what its cells mark (7194411522).
     Unspecified  ## Mark that no cell or text names unit.
     Tokens  ## Mark tokens of subagent: bare cells of estimate whose text holds word `tokens`.
     Cost  ## Mark dollars at list price: `$` before each cell.
@@ -90,15 +87,12 @@ type  #  Define claim as block and reflection write it: its form, unit, value, e
     unit*: UnitNumber  ## Name unit of its cells, never `Unspecified`.
 
   Forecast* = object  ## Define one claim of `## Prediction` block, as row of reflection quotes it.
-    position*: int
-      ## Locate claim by number under `#` of its row, else by position from 1 of its bullet.
-    forms*: seq[string]  ## List text cell may quote: claim whole, and without label of its bullet.
-    form*: FormClaim  ## Name form its cell under `Form` gives; unspecified for estimate or bullet.
-    is_row*: bool
-      ## Tell whether claim is row of table, so row of table with `#` names it by number too.
-    is_number*: bool  ## Tell whether claim is estimate, or bullet that percentiles end.
+    position*: int  ## Locate claim by number under `#` of its row.
+    text*: string  ## Hold claim whole, as cell of its row gives it.
+    form*: FormClaim  ## Name form its cell under `Form` gives; unspecified for estimate.
     confidence*: Option[float]  ## Hold confidence row states: `%` of judgement, 90% of estimate.
     estimate*: Option[Estimate]  ## Hold percentiles of estimate whose cells rise in one unit.
+    is_estimate*: bool  ## Tell whether row stands in table of estimates, whatever its cells hold.
 
   TableMarkdown = object  ## Define one pipe table of text: run of lines opening with `|`.
     line: string  ## Hold header row, stripped, as finding names it.
@@ -116,13 +110,11 @@ type  #  Define claim as block and reflection write it: its form, unit, value, e
     is_estimate: bool  ## Tell whether row stands in table of estimates.
 
   RowReflection* = object  ## Define row of table of claims of reflection, as check and log read it.
-    number*: Option[int]  ## Hold number under `#`; none where table or cell holds none.
-    is_numbered*: bool
-      ## Tell whether row stands in table with column `#`, so it names claim by number.
-    cell_number*: string  ## Hold cell under `#`; empty in table with column `Predicted`.
-    quoted*: string  ## Hold cell under `Predicted`, `Judgement` or `Estimate @ 90%`, collapsed.
+    number*: Option[int]  ## Hold number under `#`; none where cell holds none.
+    cell_number*: string  ## Hold cell under `#`.
+    quoted*: string  ## Hold cell under `Judgement` or `Estimate @ 90%`, collapsed.
     state*: string  ## Hold cell under `State`, collapsed.
-    confidence*: string  ## Hold cell under `Confidence` or `%`, collapsed; empty for estimate.
+    confidence*: string  ## Hold cell under `%`, collapsed; empty for estimate.
     result*: string  ## Hold cell under `Result`, collapsed.
     cause*: string  ## Hold cell under `Cause`, collapsed; empty where table has no such column.
 
@@ -132,10 +124,8 @@ const  #  Spell columns, marks, rules and bounds of blocks, as GUIDE.md and reco
     ##   Sign-off of `hooks.nim` reads it too, for row and pull request.
   DIRECTORY_AGENTS* = ".claude/agents"
     ## Name folder whose `*.md` templates name each kind of subagent by `name:` of front matter.
-  KINDS_EXEMPT* = ["critic", "resolver"]
-    ## List kinds whose call passes with no block.
-    ##   Prediction of critic is optional (6975216328).
-    ##   Resolver marks prediction, so it takes none.
+  KINDS_EXEMPT* = ["critic"]
+    ## List kinds whose call passes with no block, as prediction of critic is optional (6975216328).
   LABEL_SUBAGENT = "**Subagent:**"
     ## Open line of block whose first word after it names kind of call that block serves
     ##   (7017187857).
@@ -150,82 +140,41 @@ const  #  Spell columns, marks, rules and bounds of blocks, as GUIDE.md and reco
   MARKS_END_KIND = {',', '.', ':'}
     ## List marks after word of kind that match drops, once.
     ##   E.g. `builder,` (7022770415), and `builder.` or `builder:` (7027197745).
-  COLUMN_PREDICTED* = "Predicted"  ## Name column of table of reflection whose cells quote claims.
   NO_PREDICTION* = "No prediction"
-    ## Spell cell under `Predicted` of row that counts missing prediction as miss (7015791554).
+    ## Spell cell in place of claim of row that counts missing prediction as miss (7015791554).
   MARKERS_BULLET = {'-', '*', '+'}  ## List characters that open bullet, before space.
-  LEVELS_HEADING = 6
-    ## Count levels of heading of Markdown, so `#` to `######` then space open one.
   MARKS_ITEM = {'.', ')'}  ## List marks after number of item of numbered list, as `1.` or `1)`.
   DIGITS_ITEM = 9  ## Bound digits that number of item holds, as CommonMark reads it.
   SPACES_INDENT = {' ', '\t'}  ## List characters of indent, and of gap after marker of item.
   COLUMNS_TAB = 4  ## Count columns between stops of tab, as CommonMark reads indent.
   INDENT_INSIDE = 2
-    ## Count columns of indent from which line stands inside bullet of claim, as `- ` opens it.
+    ## Count columns of indent from which line stands inside bullet, as `- ` opens it.
   NUMBER_INSIDE = 1
-    ## Hold number of item that breaks paragraph of claim from inside its bullet.
+    ## Hold number of item that breaks paragraph from inside bullet.
     ##   Markdown lets list that opens at 1 alone break paragraph (CommonMark, List items).
     ##   `01.` and `001)` open at 1 too, as pandoc 3.1.3 of GFM reads them.
-  MARKS_PERCENTILES = [", as the 5th", ", as the 10th"]
-    ## List words opening percentiles of claim.
-    ##   Samples of GUIDE.md write them at 90% coverage (7191274618).
-    ##   Block written at 80% before writes them too.
-    ##   Where first of them is first mark, claim ends there and no percentage ends it.
-    ##     They state its confidence (7023048202).
-  OPENING_CRITERION = ". "  ## Open resolution criterion of claim, as full stop and space.
-  WORDS_CRITERION = "resolution criterion"
-    ## Spell words opening resolution criterion of claim, as samples of GUIDE.md write them.
-    ##   Words stand in lower case, and claim reads them in any case of letters (choice).
-    ##   Claim reads them after `OPENING_CRITERION` and marks of emphasis.
-    ##     So criterion in such form makes no later percentage confidence.
-    ##   Where they are first mark, claim ends at them (7016134603).
-    ##     Or it ends at confidence before them (7018501890).
-  MARKS_EMPHASIS = {'*', '_'}  ## List marks of italics and bold, as Markdown writes them.
-  EMPHASIS_CRITERION = 3
-    ## Bound marks of emphasis that may stand between full stop and words of criterion.
-    ##   They are none, italics, bold, or both, as `. ***Resolution criterion:***` (7027197745).
-    ##   Four or more stay text.
   POINT_DECIMAL = '.'  ## Separate digits from decimal part of percentage, as in `(62.5%)`.
   PIPE = '|'  ## Separate cells of row of table.
-  PIPE_ESCAPED = "\\" & PIPE
-    ## Spell pipe as cell of table must write it; cell and claim each read it as `PIPE`
-    ##   (7022872980).
   SEPARATOR_LABEL = ": "  ## Separate label of claim from its text, as in `Judgement: `.
-  FORMS_LABEL = [("***", ":*** "), (BOLD, ":" & BOLD & " "), (BOLD, BOLD & ": "),
-    ("__", ":__ "), ("", SEPARATOR_LABEL)]
-    ## List opening and closing of label of claim, longest opening first.
-    ##   Label may be bold with colon inside, as in `**Judgement:** ` (7022872980).
-    ##   It may be bold with colon outside, bold of underscores, or bold and italic (7027197745).
-    ##   It may be plain, as in `Judgement: `.
-  FULL_STOP = '.'
-    ## End sentence; claim with no mark ends before one final one of its bullet
-    ##   (7017902016).
-  CITATION_BULLETS = "(curator/knower/PROVENANCE.md, Quotes of claims)"
-    ## Cite text that states rules of block of bullets and of table with column `Predicted`.
-    ##   Hook still reads them (choice), since GUIDE.md states tables alone (#1028).
-  RULE_CELL = "Cell under `" & COLUMN_PREDICTED & "` is one whole claim of `" &
-    HEADING_PREDICTION & "` block that call took, up to its confidence, percentiles or " &
-    "resolution criterion, or before final full stop of bullet with none, with or without its " &
-    "label of one word that opens with capital, or `" & NO_PREDICTION & "` " & CITATION_BULLETS
-    ## State rule of finding of each cell under `Predicted`, empty or quoting no claim.
-    ##   So each names `No prediction` as form of miss (7015791554).
-  COLUMN_NUMBER* = "#"  ## Name column of table of claims that numbers each claim (7200557915).
-  COLUMN_CONFIDENCE* = "%"  ## Name column of confidence of judgement (7196051993).
-  COLUMN_JUDGEMENT* = "Judgement"  ## Name column of text of judgement, in block and reflection.
-  COLUMN_ESTIMATE* = "Estimate @ 90%"
+  FORMS_LABEL = [("__", ":__ "), ("", SEPARATOR_LABEL)]
+    ## List opening and closing of label that opens line: bold of underscores, and plain.
+    ##   Label in bold of asterisks ends line by `isLabelBold`, so it stands in no form here.
+  FULL_STOP = '.'  ## End sentence, and line of reflection that gives figures of subagent.
+  COLUMN_NUMBER = "#"  ## Name column of table of claims that numbers each claim (7200557915).
+  COLUMN_CONFIDENCE = "%"  ## Name column of confidence of judgement (7196051993).
+  COLUMN_JUDGEMENT = "Judgement"  ## Name column of text of judgement, in block and reflection.
+  COLUMN_ESTIMATE = "Estimate @ 90%"
     ## Name column of text of estimate, in block and reflection.
     ##   It names confidence of each estimate (7194411522).
-  COLUMNS_PERCENTILE* = ["5th", "50th", "95th"]
+  COLUMNS_PERCENTILE = ["5th", "50th", "95th"]
     ## Name columns of percentiles of estimate, in order.
-  COLUMN_CRITERION* = "Resolution criterion"  ## Name column of criterion of each claim (#1466).
-  COLUMN_FORM* = "Form"  ## Name column of form of each judgement of block (`D2 a` of #1515).
+  COLUMN_CRITERION = "Resolution criterion"  ## Name column of criterion of each claim (#1466).
+  COLUMN_FORM = "Form"  ## Name column of form of each judgement of block (`D2 a` of #1515).
   CELLS_FORM*: array[FormClaim, string] = ["", "some", "none", "other"]
     ## Name cell under `Form` of each form; unspecified takes none, so no cell gives it.
-  COLUMN_STATE* = "State"  ## Name column of reflection whose marker gives state of claim.
-  COLUMN_CONFIDENCE_PREDICTED* = "Confidence"
-    ## Name column of confidence of table with column `Predicted`, as block of bullets takes it.
-  COLUMN_RESULT* = "Result"  ## Name column of reflection that gives result of claim.
-  COLUMN_CAUSE* = "Cause"
+  COLUMN_STATE = "State"  ## Name column of reflection whose marker gives state of claim.
+  COLUMN_RESULT = "Result"  ## Name column of reflection that gives result of claim.
+  COLUMN_CAUSE = "Cause"
     ## Name column of reflection that says why claim missed, or why delegate doubted hit at 60% or
     ##     less.
     ##   Table takes it where row needs it, so it stays out of each form (choice).
@@ -252,7 +201,7 @@ const  #  Spell columns, marks, rules and bounds of blocks, as GUIDE.md and reco
     ##   Column that names claim of form of reflection, and `#`.
     ##   `Resolution criterion` names none there.
     ##   `State`, `%` and `Result` stay out, as table of other figures may hold them.
-  CONFIDENCE_ESTIMATE* = 0.9
+  CONFIDENCE_ESTIMATE = 0.9
     ## Hold confidence of estimate: mass between its 5th and 95th percentiles.
   MARKER_HIT* = "✅"  ## Mark state of claim that held; `claims_log.nim` reaches it.
   MARKER_MISS* = "🚫"  ## Mark state of claim that missed; `claims_log.nim` reaches it.
@@ -322,13 +271,15 @@ const  #  Spell columns, marks, rules and bounds of blocks, as GUIDE.md and reco
     ##     So `39.1` and zero-width space before `M` give none (choice).
   WORDS_UNIT = [(UnitNumber.Tokens, "tokens "), (UnitNumber.Cost, "cost "),
     (UnitNumber.Time, "time ")]
-    ## List word that opens text of number of bullet in each unit, past its label, in lower case.
+    ## List word that opens text of number in each unit, past its label, in lower case.
+    ##   Row of log from before tables gives its unit so.
   LABEL_COUNT = "count: "
-    ## Name label that opens text of number of bullet that is count, lowercase.
+    ## Name label that opens text of number that is count, lowercase, in such row.
   RULE_ROW = "Row of table of judgements or estimates of reflection names claim of `" &
     HEADING_PREDICTION & "` block that call took by its number under `#`, and quotes that " &
     "claim whole, or holds `" & NO_PREDICTION & "` (GUIDE.md, Prediction, critic and reflection)"
-    ## State rule of finding of row of table with column `#`, empty or quoting no claim.
+    ## State rule of finding of row, empty or quoting no claim.
+    ##   So each names `No prediction` as form of miss (7015791554).
   RULE_OUTCOME = "Cell under `Result` of estimate marked " & MARKER_HIT & " or " & MARKER_MISS &
     " opens with its value in unit of its cells: `$` for cost, `s`, `min` or `h` after space for " &
     "time, bare number for tokens or count (GUIDE.md, Prediction, critic and reflection)"
@@ -355,17 +306,6 @@ const  #  Spell columns, marks, rules and bounds of blocks, as GUIDE.md and reco
     "critic and reflection)"
     ## State rule of finding of result of estimate that disagrees with side of its value.
     ##   Its state or its arrow differs from that side (`D2 b` of #1175).
-  RULE_OUTCOME_BULLETS = "Cell under `Result` of number of bullets marked " & MARKER_HIT & " or " &
-    MARKER_MISS & " opens with its value, bare in unit its text names, with no scale for cost or " &
-    "time, or with mark of that unit: `$` for cost, `s`, `min` or `h` after space for time " &
-    CITATION_BULLETS
-    ## State rule of finding of result of number of bullets.
-    ##   Its percentiles stand bare in its text.
-    ##     So bare value reads in unit text names (`outcomeBullets`).
-    ##   Cell that opens with label, marker or word, or with no value, takes it too.
-    ##     Log reads no outcome there.
-    ##   Bare value with scale reads as cost or time in no case (choice).
-    ##     `15 M` of time is 15 minutes or 15,000,000.
   RULE_LINE = "Line `**Subagent:**` of reflection gives tokens right before ` tokens` and cost " &
     "at `$`, each one plain value after space, as cell holds it, and value of tokens holds no " &
     "group after space (GUIDE.md, Prediction, critic and reflection)"
@@ -418,10 +358,6 @@ const  #  Spell columns, marks, rules and bounds of blocks, as GUIDE.md and reco
     "`Resolution criterion` (GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of table of claims of block whose header holds no form whole.
     ##   Table of `#` and `Resolution criterion` alone, form that #1466 replaced, takes it.
-  RULE_BULLET = "Block that holds table whose header holds `#`, `Judgement`, `Estimate @ 90%` or " &
-    "`Resolution criterion` holds no bullet beside it (GUIDE.md, Prediction, critic and " &
-    "reflection)"
-    ## State rule of finding of bullet of block that holds table of claims.
   RULE_CAP = "Block holds at most " & $JUDGEMENTS_MAX & " judgements and " & $ESTIMATES_MAX &
     " estimates, with tokens, cost and time of its subagent among estimates (GUIDE.md, " &
     "Prediction, critic and reflection)"
@@ -565,22 +501,15 @@ func checkPredictions*(subagents: Subagents, kinds: openArray[string], id = ""):
     )
 
 
-func isBullet(line: string): bool =
-  ## Decide whether line opens bullet: `-`, `*` or `+`, then space, after any indent.
-  let s = line.strip(trailing = false)
-  s.len > 1 and s[0] in MARKERS_BULLET and s[1] == ' '
-
-
 func isItem(line: string): bool =
-  ## Decide whether line opens item of list, as Markdown reads it right under claim (choice):
+  ## Decide whether line opens item of list, as Markdown reads it right under line of text (choice):
   ##   marker of bullet, or one to `DIGITS_ITEM` digits then `.` or `)`, each then space, tab or
   ##   end of line.
-  ##   From `INDENT_INSIDE` columns of indent, line stands inside bullet of claim.
+  ##   From `INDENT_INSIDE` columns of indent, line stands inside bullet.
   ##     There only marker or number of value 1, with text after it, breaks paragraph.
   ##     CommonMark, List items, gives that rule.
   ##     Value reads past leading zeros, so `01.` breaks it as `1.` does.
-  ##   Cost: from six columns, Markdown reads such line as text of claim, yet it opens item here.
-  ##     It does so as bullet at any indent ends claim.
+  ##   Cost: from six columns, Markdown reads such line as text, yet it opens item here.
   var
     column = 0  # Column of first character after indent; tab reaches next stop.
     i = 0
@@ -598,129 +527,25 @@ func isItem(line: string): bool =
     (line[start] in MARKERS_BULLET or line[start ..< i - 1].parseInt == NUMBER_INSIDE))
 
 
-func isPercentage(text: string, at: int): bool =
-  ## Decide whether percentage in brackets opens at `at` of text.
-  ##   Form is space, `(`, digits, then point and digits where it has decimal part, as `(62.5%)`,
-  ##       then `%)`.
-  ##   Ruling 7016134603 ends claim at its percentage, and digits alone would narrow it.
-  if not text.continuesWith(" (", at): return false
-  var i = at + 2
-  while i < text.len and text[i] in Digits: inc i
-  if i == at + 2: return false
-  if i + 1 < text.len and text[i] == POINT_DECIMAL and text[i + 1] in Digits:
-    i += 2
-    while i < text.len and text[i] in Digits: inc i
-  text.continuesWith("%)", i)
-
-
-func labelClaim(claim: string): string =
-  ## Read label that opens claim, with its closing.
-  ##   Label is run with no space whose first character is capital letter.
-  ##     E.g. `Judgement: `, `Q1: ` or `Follow-up: `.
-  ##   It stands plain or in form of bold of `FORMS_LABEL`.
-  ##     E.g. `**Judgement:** ` (7022872980) or `__Judgement:__ ` (7027197745).
-  ##   Empty where claim opens with none.
-  ##   Run ends at first closing of its form after its capital; capital is `A` to `Z` alone.
+func isLabelled(line: string): bool =
+  ## Decide whether line opens with label, as `Judgement: `, `Q1: ` or `Follow-up: `.
+  ##   Label is run with no space whose first character is capital letter, `A` to `Z` alone.
+  ##   It stands in form of `FORMS_LABEL`, as `Critic: ` or `__Critic:__ ` (7027197745).
+  ##   Run ends at first closing of its form after its capital.
   for (opening, closing) in FORMS_LABEL:
     let start = opening.len  # First character of run.
-    if not claim.startsWith(opening) or start >= claim.len or claim[start] notin UppercaseLetters:
+    if not line.startsWith(opening) or start >= line.len or line[start] notin UppercaseLetters:
       continue
-    let stop = claim.find(closing, start + 1)  # End of run.
-    if stop >= 0 and ' ' notin claim[start ..< stop]: return claim[0 ..< stop + closing.len]
-  ""
-
-
-func findCriterion(lower: string): int =
-  ## Read first place of resolution criterion in text in lower case.
-  ##   Criterion is `OPENING_CRITERION`, up to `EMPHASIS_CRITERION` marks of emphasis, then
-  ##       `WORDS_CRITERION`.
-  ##   Place is -1 where text holds none.
-  var at = lower.find(OPENING_CRITERION)
-  while at >= 0:
-    let start = at + OPENING_CRITERION.len  # First character after full stop and space.
-    var i = start
-    while i < lower.len and i - start < EMPHASIS_CRITERION and lower[i] in MARKS_EMPHASIS: inc i
-    if lower.continuesWith(WORDS_CRITERION, i): return at
-    at = lower.find(OPENING_CRITERION, at + 1)
-  -1
-
-
-func stopClaim(text: string): int =
-  ## Read where claim of collapsed bullet text ends, from first of its marks.
-  ##   Claim whose percentiles come first ends at them, and no percentage in brackets ends it.
-  ##     Percentiles state its confidence (7023048202).
-  ##   Other claim runs up to its confidence.
-  ##     Confidence is last percentage in brackets before its resolution criterion, or before its
-  ##         end.
-  ##     Percentage before confidence stays in claim (7018501890).
-  ##     With no percentage there, claim runs up to criterion (7016134603).
-  ##     With neither, it ends before one final full stop of its bullet (7017902016).
-  ##   Criterion is read in text in lower case (`findCriterion`), whose places are those of text.
-  ##     Case of ASCII letter keeps its length.
-  var ranged = -1  # First place of percentiles; -1 where none.
-  for mark in MARKS_PERCENTILES:
-    let at = text.find(mark)
-    if at >= 0 and (ranged < 0 or at < ranged): ranged = at
-  let criterion = text.toLowerAscii.findCriterion  # First place of criterion; -1 where none.
-  if ranged >= 0 and (criterion < 0 or ranged < criterion): return ranged
-  result = (if criterion >= 0: criterion else: text.len)
-  for at in countdown(result - 1, 0):  # last percentage first: it is confidence
-    if text.isPercentage(at): return at
-  if result == text.len and text.endsWith(FULL_STOP): dec result  # no mark: one full stop goes
-
-
-func bulletsClaim(text: string): seq[string] =
-  ## Read text of each bullet of block text that can hold claim, collapsed.
-  ##   Such bullet has no indent, and runs to first of these:
-  ##     Next blank line, or next line opening bullet at any indent.
-  ##     Next line opening other item (`isItem`, choice), or end of block.
-  ##   Each run of whitespace reads as one space (7016134603).
-  ##   `\|` reads as `|`, as cell reads it (7022872980).
-  var is_open = false  # Line continues last bullet: no blank line or item since it opened.
-  for line in text.splitLines:
-    if line.isBullet and line[0] in MARKERS_BULLET:
-      result.add line[2 .. ^1]
-      is_open = true
-    elif line.strip.len == 0 or line.isBullet or line.isItem: is_open = false
-    elif is_open: result[^1].add "\n" & line
-  for bullet in result.mitems: bullet = bullet.collapsed.replace(PIPE_ESCAPED, $PIPE)
-
-
-func confidenceBullet(bullet: string): string =
-  ## Read confidence of collapsed bullet text, as `40%`.
-  ##   It is percentage in brackets where its claim stops (`stopClaim`).
-  ##   Empty for number, whose percentiles state 90%, or bullet with none.
-  let stop = bullet.stopClaim
-  if not bullet.isPercentage(stop): return
-  bullet[stop + 2 .. bullet.find("%)", stop)]
-
-
-func forecastsBullets(text: string): seq[Forecast] =
-  ## Read claim of each bullet of block text, as block before its tables writes it.
-  ##   Each is keyed by position from 1 of its bullet.
-  ##   Claim comes with its label and without it, as reflection may quote it.
-  ##   Claim is text of bullet `bulletsClaim` reads, up to where `stopClaim` reads:
-  ##     Its percentiles, its confidence, its resolution criterion, or final full stop of bullet.
-  ##   Label opens claim, as `labelClaim` reads it.
-  ##     `: ` inside sentence opens none, so such claim reads whole (7018501890).
-  ##   Claim is number where its percentiles end it, as `stopClaim` reads them (7023048202).
-  for k, bullet in text.bulletsClaim:
-    let
-      stop = bullet.stopClaim
-      claim = bullet[0 ..< stop].strip
-      label = claim.labelClaim
-    if claim.len == 0: continue
-    var forecast = Forecast(position: k + 1, forms: @[claim],
-      is_number: MARKS_PERCENTILES.anyIt bullet.continuesWith(it, stop))
-    if label.len > 0 and claim.len > label.len: forecast.forms.add claim[label.len .. ^1]
-    result.add forecast
+    let stop = line.find(closing, start + 1)  # End of run.
+    if stop >= 0 and ' ' notin line[start ..< stop]: return true
+  false
 
 
 func unitText*(text: string): UnitNumber =
-  ## Read unit that text of number of bullet names, as GUIDE.md asked before tables.
+  ## Read unit that text of number names, as GUIDE.md asked before tables gave it cells.
   ##   Unit is label `Count:`, else word `tokens`, `cost` or `time` that opens text, past its label.
   ##   `UnitNumber.Unspecified` where none does, so `Cost: $0.80` names none.
-  ##   Row written before `Number` held unit takes its unit here too, as scorer reads it.
+  ##   Scorer reads row of log so where it was written before `Number` held unit.
   let
     lower = text.toLowerAscii
     colon = lower.find(SEPARATOR_LABEL)
@@ -988,15 +813,11 @@ func isRunOn(text: string, at: int): bool =
   stop - i == 1 or word in WORDS_TIME or WORDS_SCALE.anyIt(it[0].toLowerAscii == word)
 
 
-func outcomeResult*(cell: string, unit: UnitNumber, as_bare = false): Option[float] =
+func outcomeResult*(cell: string, unit: UnitNumber): Option[float] =
   ## Read outcome that opens cell under `Result` of number of unit.
   ##   Outcome is amount of value at its start (`valueAt`) whose marks give unit.
   ##   It stands bare for `Tokens` and `Count`.
   ##   None otherwise, so `15, inside` gives no minutes of estimate, and `$1.10` no count.
-  ##   Where `as_bare`, as number of bullets writes its percentiles bare:
-  ##     Bare value with no scale reads in unit too.
-  ##     Value of any mark reads for `Unspecified`, whose number takes no score.
-  ##   So `15 M` gives no minutes, as `M` is million.
   ##   Value that runs on past space (`isRunOn`) gives none, so `1.5 m` gives no 1.5 minutes.
   ##   Tokens and count read only value that may be count (`isCount`), so `170.000` gives none.
   let value = cell.valueAt
@@ -1004,12 +825,8 @@ func outcomeResult*(cell: string, unit: UnitNumber, as_bare = false): Option[flo
   if unit in {UnitNumber.Tokens, UnitNumber.Count} and value.get.unit == UnitNumber.Unspecified and
       not value.get.isCount:
     return
-  let
-    marked = (if unit in {UnitNumber.Tokens, UnitNumber.Count}: UnitNumber.Unspecified else: unit)
-    is_bare = value.get.unit == UnitNumber.Unspecified and not value.get.is_scaled
-    is_read = value.get.unit == marked or
-      (as_bare and (unit == UnitNumber.Unspecified or is_bare))
-  if is_read: some(value.get.amount) else: none(float)
+  let marked = (if unit in {UnitNumber.Tokens, UnitNumber.Count}: UnitNumber.Unspecified else: unit)
+  if value.get.unit == marked: some(value.get.amount) else: none(float)
 
 
 func arrowResult(cell: string): string =
@@ -1060,7 +877,7 @@ func figuresLine*(text: string, labels: openArray[string]): FiguresLine =
   ##   It runs up to:
   ##     Blank line.
   ##     Line that opens with label in bold, as `**Critic:**`.
-  ##     Line that opens with label of claim (`labelClaim`).
+  ##     Line that opens with label (`isLabelled`).
   ##     Line that opens other block (`isBlockStart`).
   ##   So line that wraps gives its figures.
   ##   Line of critic, sentence, bullet or table after it gives none (choice).
@@ -1094,16 +911,14 @@ func figuresLine*(text: string, labels: openArray[string]): FiguresLine =
     ## Decide whether line opens block that ends paragraph above it.
     ##   Such block is one of these:
     ##     Item of list (`isItem`), row of table, or quote.
-    ##     Heading, as `#` run of one to six then space.
+    ##     Heading (`isLineHeading`).
     ##     Block of HTML, as `<`.
     ##     Break, as three or more of one of `*`, `-` or `_`, spaces between.
     let
       s = line.strip(trailing = false)
       marks = s.strip.replace(" ", "")  # Line with no space, for break.
-    var hashes = 0  # Marks `#` that open line.
-    while hashes < s.len and s[hashes] == '#': inc hashes
     line.isItem or s.startsWith(PIPE) or s.startsWith('>') or s.startsWith('<') or
-        (hashes in 1..LEVELS_HEADING and (hashes == s.len or s[hashes] == ' ')) or
+        s.isLineHeading or
         (marks.len >= 3 and marks[0] in {'*', '-', '_'} and marks.allIt(it == marks[0]))
 
   let lines = text.splitLines
@@ -1113,7 +928,7 @@ func figuresLine*(text: string, labels: openArray[string]): FiguresLine =
     var line = opening.strip
     for next in lines[k + 1 .. ^1]:
       if line.endsWith(FULL_STOP) or next.strip.len == 0 or next.isLabelBold or
-          next.strip.labelClaim.len > 0 or next.isBlockStart: break
+          next.strip.isLabelled or next.isBlockStart: break
       line.add " " & next.strip
     result.line = line
     var
@@ -1140,17 +955,6 @@ func figuresLine*(text: string, labels: openArray[string]): FiguresLine =
           (value.get.stop == line.len or line[value.get.stop] notin MARKS_KIND):
         result.cost = some(value.get.amount)
     return
-
-
-func outcomeBullets*(quoted, cell: string): Option[float] =
-  ## Read outcome of number of bullets whose text row quotes, from its cell under `Result`.
-  ##   Outcome is value that opens cell.
-  ##     It stands bare in unit text names (`unitText`), as its percentiles stand bare.
-  ##     Or it stands marked in that unit (`outcomeResult`).
-  ##   None where label, marker or word opens cell, as `r01: $0.16` or `✅ 170,000`.
-  ##     No rule tells such text from value (choice).
-  ##     Hook refuses that none.
-  cell.outcomeResult(quoted.unitText, as_bare = true)
 
 
 func isHolding(header, columns: openArray[string]): bool =
@@ -1189,7 +993,7 @@ func rowsClaim(text: string): seq[RowClaim] =
       result.add claim
 
 
-func forecastsTable(text: string): seq[Forecast] =
+func forecasts*(text: string): seq[Forecast] =
   ## Read claim of each row of table of judgements or estimates of block text, by its number.
   ##   Row counts where it opens with number and holds text.
   ##   Claim is whole cell of its text, which row of reflection quotes (7200557915).
@@ -1199,8 +1003,7 @@ func forecastsTable(text: string): seq[Forecast] =
   for row in text.rowsClaim:
     let number = row.cell_number.numberCell
     if number.isNone or row.text.len == 0: continue
-    var forecast = Forecast(position: number.get, forms: @[row.text], is_row: true,
-      is_number: row.is_estimate)
+    var forecast = Forecast(position: number.get, text: row.text, is_estimate: row.is_estimate)
     if row.is_estimate:
       forecast.confidence = some(CONFIDENCE_ESTIMATE)
       forecast.estimate = row.text.estimateCells(row.percentiles)
@@ -1210,23 +1013,13 @@ func forecastsTable(text: string): seq[Forecast] =
     result.add forecast
 
 
-func forecasts*(text: string): seq[Forecast] =
-  ## Read each claim of block text.
-  ##   Read each bullet (`forecastsBullets`), then each row of its tables of judgements and
-  ##       estimates (`forecastsTable`).
-  ##     So block of either form serves call.
-  ##   Bullets stay read while delegate that runs at merge may still write them (choice).
-  ##   Result of their number opens with its value, as that of estimate does (`outcomeBullets`).
-  text.forecastsBullets & text.forecastsTable
-
-
 func findingsCount(text: string): seq[Finding] =
   ## Report block past its cap or floor, or with second number (`D1 b`, `D2 c`, `D4 a` of #1413).
   ##   Cap is `JUDGEMENTS_MAX` judgements and `ESTIMATES_MAX` estimates.
   ##     Three numbers of subagent count among estimates.
   ##   Floor is three numbers of subagent, and `CLAIMS_BESIDE_MIN` claims beside them.
   ##     Each claim beside them is judgement or estimate, so block holds 5 to 10 claims.
-  ##     Block of no table and no bullet holds no claim, so it takes floor.
+  ##     Block of no table holds no claim, so it takes floor, as one of bullets alone does.
   ##     Numbers close estimates by number, as tokens, cost and time (`D6 a`).
   ##       Log keeps number of each claim and not its row, so order of rows counts for nothing.
   ##       So claim about performance in time takes lower number, and log tells times apart.
@@ -1234,10 +1027,6 @@ func findingsCount(text: string): seq[Finding] =
   ##     Time may take more, as claim about performance may give it.
   ##   Floor holds only where each estimate reads whole, since unit of each names its number.
   ##     Estimate whose cells read as none takes finding of its own, so floor waits on it (choice).
-  ##   Block of bullets, form that tables replaced, takes neither (cost).
-  ##     Delegate whose charter predates tables may still write it, and escapes count.
-  let is_tables = text.tablesMarkdown.anyIt(it.header.isClaims(COLUMNS_NAMING_BLOCK))
-  if not is_tables and text.forecastsBullets.len > 0: return
   let rows = text.rowsClaim
 
   # Refuse block over its cap of judgements or of estimates.
@@ -1277,7 +1066,7 @@ func findingsCount(text: string): seq[Finding] =
 
 
 func findingsPrediction*(text: string): seq[Finding] =
-  ## Report each table, row, claim and bullet of block text out of form.
+  ## Report each table, row and claim of block text out of form.
   ##   Out of form are:
   ##     Table of claims whose header holds no form whole.
   ##     Row of table of judgements or estimates whose `#` holds no number of its own.
@@ -1287,20 +1076,10 @@ func findingsPrediction*(text: string): seq[Finding] =
   ##     Estimate whose cells are no rising values of one unit.
   ##     Estimate whose text names no range of them (`isRanging`, #1175).
   ##     Claim whose row holds no criterion under `Resolution criterion` (#1466).
-  ##     Bullet beside tables (7200557915).
-  ##     Bullet of block of bullets whose confidence in brackets stands outside 51% to 98% (#1117).
   ##     Block over its cap or under its floor of claims (`findingsCount`).
-  ##   Bullet beside tables is refused (choice).
-  ##     GUIDE.md writes tables alone.
-  ##     Position of bullet and number of row take one key of log, so log keeps one of two such
-  ##         rows.
-  ##   Bullet under `**Basis:**`, or in sentence above table, is refused too.
-  ##     Reader of bullets reads each bullet as claim, one with no mark too (7017902016).
-  ##     So no rule tells list of basis from claim that row of reflection may quote by its position.
   ##   Table of claims holds column of `COLUMNS_NAMING_BLOCK`.
   ##     One that holds no form whole takes that finding, since its rows read as none (choice).
-  ##   Row with no number takes that finding alone, since others name it by its number. Bullets
-  ##     take none, since check of their form reads only cell that quotes them.
+  ##   Row with no number takes that finding alone, since others name it by its number.
   ##   Each claim takes its criterion from cell of its own row (#1466).
   ##     So no criterion names claim by number, and none names claim of no row or of two.
   var
@@ -1308,23 +1087,8 @@ func findingsPrediction*(text: string): seq[Finding] =
     is_formed = true  # Each table of claims holds each column of its form.
     is_numbered = true  # Each row of claims holds number of its own.
 
-  # Refuse each bullet beside tables, whose position may be number of row.
-  let tables = text.tablesMarkdown
-  if tables.anyIt(it.header.isClaims(COLUMNS_NAMING_BLOCK)):
-    for forecast in text.forecastsBullets:
-      result.add finding("", 0, Check.TablesPrediction, RULE_BULLET & "; got `" &
-        forecast.forms[0] & "`.")
-
-  # Refuse each bullet of block of bullets whose confidence stands outside `CONFIDENCE_SIDE`.
-  if not tables.anyIt(it.header.isClaims(COLUMNS_NAMING_BLOCK)):
-    for k, bullet in text.bulletsClaim:
-      let cell = bullet.confidenceBullet
-      if cell.len > 0 and cell.percentageCell.get notin CONFIDENCE_SIDE:
-        result.add finding("", 0, Check.TablesPrediction, RULE_SIDE & "; got `" & cell &
-          "` for claim `" & $(k + 1) & "`.")
-
   # Refuse table of claims that holds no form whole, since its rows read as none.
-  for table in tables:
+  for table in text.tablesMarkdown:
     let forms = [@COLUMNS_JUDGEMENTS, @COLUMNS_ESTIMATES]
     if not table.header.isClaims(COLUMNS_NAMING_BLOCK) or forms.anyIt(table.header.isHolding(it)):
       continue
@@ -1377,15 +1141,9 @@ func isFormedReflection(header: openArray[string]): bool =
 
 func tablesReflection(text: string): seq[TableMarkdown] =
   ## Read each table of claims of reflection text, in order.
-  ##   First table with column `Predicted` counts, as block of bullets takes it.
   ##   Each table whose header holds form of reflection whole counts (`isFormedReflection`).
   ##   Table that holds part of form reads as none, which `findingsReflection` refuses.
-  var has_predicted = false
-  for table in text.tablesMarkdown:
-    if COLUMN_PREDICTED in table.header:
-      if not has_predicted: result.add table
-      has_predicted = true
-    elif table.header.isFormedReflection: result.add table
+  text.tablesMarkdown.filterIt(it.header.isFormedReflection)
 
 
 func isPlaceholderCause*(cell: string): bool =
@@ -1403,29 +1161,22 @@ func isOpenMiss(row: RowReflection): bool =
 
 func rowsTable(table: TableMarkdown): seq[RowReflection] =
   ## Read each row of table of claims of reflection, its cells collapsed.
-  ##   Claim stands under `Predicted`, else `Judgement`, else `Estimate @ 90%`.
-  ##   Confidence stands under `Confidence`, else `%`.
+  ##   Claim stands under `Judgement`, else `Estimate @ 90%`.
   ##   Cell is empty where its column is missing.
   let
-    at_number = table.header.find(COLUMN_NUMBER)
-    at_quoted = [COLUMN_PREDICTED, COLUMN_JUDGEMENT, COLUMN_ESTIMATE].mapIt(table.header.find(it))
-      .filterIt(it >= 0)
-    at_confidence = [COLUMN_CONFIDENCE_PREDICTED, COLUMN_CONFIDENCE].mapIt(table.header.find(it))
-      .filterIt(it >= 0)
-    is_numbered = COLUMN_PREDICTED notin table.header and at_number >= 0
+    at_judgement = table.header.find(COLUMN_JUDGEMENT)
+    at_quoted = (if at_judgement >= 0: at_judgement else: table.header.find(COLUMN_ESTIMATE))
   for row in table.rows:
-    var read = RowReflection(
-      is_numbered: is_numbered,
-      quoted: row.cellAt(if at_quoted.len > 0: at_quoted[0] else: -1),
+    let cell_number = row.cellAt(table.header.find(COLUMN_NUMBER))
+    result.add RowReflection(
+      number: cell_number.numberCell,
+      cell_number: cell_number,
+      quoted: row.cellAt(at_quoted),
       state: row.cellAt(table.header.find(COLUMN_STATE)),
-      confidence: row.cellAt(if at_confidence.len > 0: at_confidence[0] else: -1),
+      confidence: row.cellAt(table.header.find(COLUMN_CONFIDENCE)),
       result: row.cellAt(table.header.find(COLUMN_RESULT)),
       cause: row.cellAt(table.header.find(COLUMN_CAUSE)),
     )
-    if is_numbered:
-      read.cell_number = row.cellAt(at_number)
-      read.number = read.cell_number.numberCell
-    result.add read
 
 
 func rowsReflection*(text: string): seq[RowReflection] =
@@ -1435,42 +1186,33 @@ func rowsReflection*(text: string): seq[RowReflection] =
 
 func isQuoting*(row: RowReflection, forecast: Forecast): bool =
   ## Decide whether row of reflection quotes claim.
-  ##   Its cell is one form of claim, word for word (7016134603).
-  ##   Number of row in table with column `#` is number of claim (7200557915).
-  ##   Row of table with column `Predicted` names no number, so it quotes claim of either form.
-  row.quoted in forecast.forms and (not row.is_numbered or row.number == some(forecast.position))
+  ##   Its cell is claim whole, word for word (7016134603).
+  ##   Its number is number of claim (7200557915).
+  row.quoted == forecast.text and row.number == some(forecast.position)
 
 
 func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Finding] =
   ## Report reflection with no table of claims, and each such table with no row.
   ##   Report each row of it that is empty or quotes no claim of block call took.
-  ##   Report each result of number marked hit or miss that opens with no value in its unit
+  ##   Report each result of estimate marked hit or miss that opens with no value in its unit
   ##       (7200557915).
-  ##     Such number is estimate of table, or number of bullets (`outcomeBullets`).
   ##     Log then reads its outcome as none.
   ##   Result of estimate whose state or arrow differs from side of its value takes finding too
   ##       (`isSided`, #1175).
-  ##   Table of claims is first one with column `Predicted`.
-  ##     Each one whose header holds form of reflection whole is one too (`tablesReflection`).
+  ##   Table of claims is each one whose header holds form of reflection whole
+  ##       (`tablesReflection`).
   ##     Text is fenced out already.
-  ##   Table of no column `Predicted` that holds column of `COLUMNS_NAMING_REFLECTION` and no form
-  ##       whole is finding of its own.
+  ##   Table that holds column of `COLUMNS_NAMING_REFLECTION` and no form whole is finding of its
+  ##       own.
   ##     Its rows read as none (choice).
   ##   Reflection with no such table, table with no row, and empty cell each quote nothing.
   ##     So each is finding, as cell that quotes no claim is.
-  ##   Empty cell states rule of cell too.
+  ##   Empty cell states rule of row too.
   ##     So it names `No prediction`, which row of missed prediction holds.
-  ##   Cell under `Predicted` equals one claim of block call took, with or without its label
-  ##       (7016134603).
-  ##     Label is run that opens with capital, plain or in form of bold of `FORMS_LABEL`
-  ##         (7022872980, 7027197745).
-  ##     Each run of whitespace reads as one space.
-  ##   Each of these is none:
-  ##     Fragment of claim, or claim with other label before it.
-  ##     Claim with its confidence (7018501890).
-  ##     Claim with no mark that keeps final full stop of its bullet (7017902016).
-  ##   Row of table with column `#` names its claim by number too (`isQuoting`).
-  ##     So text of claim of other number quotes none.
+  ##   Row quotes one claim of block call took, whole and under its number (`isQuoting`).
+  ##     Each run of whitespace reads as one space (7016134603).
+  ##     Fragment of claim is none, and so is claim with its confidence.
+  ##     Text of claim of other number quotes none.
   ##   Cell `No prediction` passes too, in that case of letters alone.
   ##     It counts missing prediction in row of its own (7015791554).
   ##   Cell under `Cause` may be missing or give no cause (`isPlaceholderCause`).
@@ -1482,14 +1224,14 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
   ##   Cell under `State` that opens with no marker of `MARKERS_CLAIM` is finding too (#1420).
   ##     Log keeps no row of claim of such state, so claim would leave figures in silence.
   ##     Row of `No prediction` takes it too, as GUIDE.md gives its states to each row.
-  ##     Table with `Predicted` and no column `State` takes it on each row, as cell reads empty.
   ##     Row that quotes no claim takes finding of its quote alone, as with cause.
   ##   Row marked `MARKER_WAITING` that holds cause or arrow is finding too (`isOpenMiss`, #1425).
   ##     Such row reads as miss, which log would keep as claim that waits.
   let
     tables = text.tablesReflection
-    misnamed = text.tablesMarkdown.filterIt(COLUMN_PREDICTED notin it.header and
-      it.header.isClaims(COLUMNS_NAMING_REFLECTION) and not it.header.isFormedReflection)
+    misnamed = text.tablesMarkdown.filterIt(
+      it.header.isClaims(COLUMNS_NAMING_REFLECTION) and not it.header.isFormedReflection
+    )
   for table in misnamed:
     result.add finding("", 0, Check.TableReflection, RULE_FORM_REFLECTION & "; got `" &
       table.line & "`.")
@@ -1500,8 +1242,7 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
       Check.TableReflection,
       "Reflection holds table of claims: table whose header holds `#`, `Judgement` or " &
         "`Estimate @ 90%`, in form of judgements or estimates (GUIDE.md, Prediction, critic and " &
-        "reflection), or table whose header holds `" & COLUMN_PREDICTED & "`, as block of " &
-        "bullets takes it " & CITATION_BULLETS & "."
+        "reflection)."
     )]
   for table in tables:
     let rows = table.rowsTable
@@ -1513,15 +1254,13 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
         "Table of reflection holds row under its header; got none under `" & table.line & "`."
       )
     for n, row in rows:
-      let
-        rule = (if row.is_numbered: RULE_ROW else: RULE_CELL)
-        is_stated = MARKERS_CLAIM.anyIt(row.state.startsWith(it))
+      let is_stated = MARKERS_CLAIM.anyIt(row.state.startsWith(it))
       if row.quoted.len == 0:
         result.add finding(
           "",
           0,
           Check.TableReflection,
-          rule & "; got empty cell in row `" & $(n + 1) & "`.",
+          RULE_ROW & "; got empty cell in row `" & $(n + 1) & "`.",
         )
         continue
       if row.quoted == NO_PREDICTION:
@@ -1540,9 +1279,8 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
         continue
       let quoting = forecasts.filterIt(row.isQuoting(it))
       if quoting.len == 0:
-        let got = (if row.is_numbered: "`" & row.cell_number & "` and `" & row.quoted & "`"
-          else: "`" & row.quoted & "`")
-        result.add finding("", 0, Check.TableReflection, rule & "; got " & got & ".")
+        result.add finding("", 0, Check.TableReflection, RULE_ROW & "; got `" & row.cell_number &
+          "` and `" & row.quoted & "`.")
         continue
       let
         forecast = quoting[0]
@@ -1565,9 +1303,6 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
         if outcome.isNone: result.add finding("", 0, Check.TableReflection, RULE_OUTCOME & got)
         elif not row.isSided(outcome.get, forecast.estimate.get):
           result.add finding("", 0, Check.TableReflection, RULE_ARROW & got)
-      elif not forecast.is_row and forecast.is_number and
-          row.quoted.outcomeBullets(row.result).isNone:
-        result.add finding("", 0, Check.TableReflection, RULE_OUTCOME_BULLETS & got)
 
 
 func findingsLine(text: string): seq[Finding] =
@@ -1606,7 +1341,7 @@ func checkReflections(subagents: Subagents; kinds: openArray[string]): seq[Findi
   ##     Reflection comes before any sign-off or working line (6974524232).
   ##   Cell quotes block word for word (6975486646), and only block call used (6980006567).
   ##     Block no call took is no evidence, so reflection quotes none of it.
-  ##   Cell quotes whole claim of block, with or without its label (7016134603).
+  ##   Cell quotes whole claim of block (7016134603).
   ##     Or it is `No prediction` (7015791554).
   ##     Each run of whitespace collapses, as ruling holds.
   let

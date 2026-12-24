@@ -65,7 +65,7 @@
 ##   Cost: row stays from `DAYS_OPEN` days to `DAYS_OPEN` and month after its day.
 ##   Cost: two branches whose latest days fall on each side of month roll at two cutoffs.
 ##   Cost: row of call stays while any row of that call stays.
-##     Row that stays may be later mark of resolver, or claim that waits.
+##     Row that stays may be mark of resolver in earlier row, or claim that waits.
 ##     So call rolls only once each of its rows can, and never while one stays for good, as row of
 ##         no key.
 ##   Cost: prior names one key for each row it holds, 20 digits at most in text.
@@ -80,7 +80,7 @@ import ./[claims_log, claims_scores]
 from ../../../audit/src/provenance import isDateIso
 
 
-const  #  TODO: Document.
+const  #  Bound rows and days that log keeps, and form of its dates.
   ROWS_LOG* = 5000
     ## Bound rows log of claims may hold before its role rolls it, as `D3 a` of #1049 rules.
     ##   About 3 MB at 606 bytes of row, mean of log of audit project on #1049.

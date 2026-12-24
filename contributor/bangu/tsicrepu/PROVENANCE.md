@@ -1,0 +1,521 @@
+# Provenance
+
+| Field   | Value |
+|---------|-------|
+| Harness | Claude Code |
+| Author  | Claude |
+| Date    | 2026-12-22 |
+| Style   | CONSTITUTION.md and STYLE.md, followed. |
+| Rules   | 2dd2dd014a086d98 |
+| Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
+
+Origin: a contributor project, from the brief of the Architect on #919. A program turns speech
+into the letters of lojban, and the parser `ricyso'o` reads them. The arborist `ricku'i` then
+repairs the tree toward what the speaker meant.
+
+The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan, first edition, 1997,
+from the Logical Language Group. The text used is the edition at `lojban.github.io/cll`, chapter
+3, read on 2026-12-22. The project writes the name of the language in lowercase, as `rictadni`
+does, since a capital marks stress in lojban (CLL 3.9).
+
+**Each recording and each model that the project takes in has an open licence.** The Architect ruled
+so (#919). A licence that forbids commercial use does not qualify, which the Open Definition 2.1
+also says. The rule holds for the data of a later training too. The cost is that some published
+readings of lojban stay out.
+
+## Waves and spectra
+
+**A recording is read as WAV, at any rate and in each plain coding.** `waves.nim` averages the
+channels and changes the rate to 16 kHz, which the model hears. Verified by `suites/test_waves.nim`:
+each coding reads back, and a tone keeps its pitch and height from six rates.
+
+**`ffmpeg` turns each other format into WAV first.** The Architect ruled so (#919D3). Only the
+driver calls it, so the library has no decoder and depends on none. Rejected: a decoder for each
+format in Nim, which is much code that says nothing about lojban. The cost is a package that the
+machine must have, and 63 MB that each run of the suites on GitHub fetches.
+
+- **A list of formats says what `ffmpeg` may read, and each one holds its audio in one file.** A
+  playlist or a manifest names other files, and `ffmpeg` follows each address in it. Its own list of
+  protocols did not stop that, for a DASH manifest named `talk.ogg`. The cost is that a rare format
+  outside the list is refused.
+- A WAV file of another coding, such as mu-law, goes through `ffmpeg` too. It writes samples of 32
+  bits in floating point, which keep each bit of a sample of 24.
+- Verified by `suites/test_build.nim`, on 9 formats, 3 codings, and manifests under 3 names. One
+  recording as WAV, Ogg, MP3 and FLAC also gave the same syllables by hand, on 2026-12-22.
+
+**A rate outside 8 to 192 kHz is refused, and so is a sample that is no number.** A header can name
+any rate, and a rate of 1 Hz would make 16,000 samples of each one. A sample above 100 times the
+full height is refused too, since no recorder writes one. Verified by the same suite.
+
+**The spectrum is the filter bank of Kaldi, written here.** The model learned from that bank, so
+each of its constants is a fact of the model. Rejected: the C++ library itself, which would be a
+second library to load for some lines of arithmetic. On 1,000 fixed samples, all 480 values agreed
+with `kaldi-native-fbank` 1.24.0 to 0.001, on 2026-12-22. `suites/test_spectra.nim` holds 18 of
+them.
+
+**The library grows `seq` and `string` while it runs, against IV.6.** No build knows the length of a
+recording. The cost is that memory grows with that length, and nobody measured by how much. A
+recording is heard once, so an arena would save nothing yet. Live speech has no end, so its listener
+drops what no later step reads. `suites/test_listening.nim` holds that a minute of words grows
+nothing, and so does a minute of consonants alone, or of one sound.
+
+## Recogniser
+
+**A published model hears first: ZIPA small, the checkpoint of 500,000 steps.** The Architect ruled
+so (#919D1). It is a network of 64 million parameters that gives, 50 times each second, the chance
+of each of 127 symbols of the phonetic alphabet. It knows no word of any language.
+
+- Origin: `anyspeech/zipa-small-crctc-500k` on Hugging Face, at the commit
+  `dfe87c97662606fa6db90ad06f627d4363314744`, under CC BY 4.0. The paper is "ZIPA: A family of
+  efficient models for multilingual phone recognition", by Jian Zhu and others, ACL 2025.
+- The paper says that it learned from 17,132 h of speech in 88 languages, whose phonetic text a
+  program made from spelling. Lojban is not one of them.
+- The paper also says that the model leans toward the form in the dictionary, over what a speaker
+  said. So it can hide a slip of the tongue.
+- The cost is that nothing here explains its weights, against II.8.
+
+**The file of half precision serves, at 131,607,660 bytes.** It made the same count of errors as the
+full file of twice that size, and the file of 8 bits made more. Rejected too: the large model. It
+got 12.8% of 717 sounds wrong in 8 bits, against 9.9% for the small one.
+
+**ONNX Runtime 1.32.0 runs it, and loads when the recogniser opens.** So the library and its suites
+build and run with neither file. It comes from the release of Microsoft on GitHub, under the MIT
+licence. The code calls it through the places of its table of functions, read from its header. The
+cost is that no compiler checks those calls. The verb `measure` makes them on 17 recordings, by hand
+until #1588, and a suite shows that gap as a skipped test.
+
+**The three files come from the store of the repository**, which holds each one to its SHA-256. The
+variable `TSICREPU_ASSETS` can name a folder that serves them instead, on a machine with no network.
+
+## Hearing
+
+**A sound is clear where its chance reaches 0.7, and unclear below it.** The bound was chosen on the
+same 17 recordings that the figures below use, so other speech can give a worse figure.
+
+**The rules of CLL settle what one chance does not tell.** The header of `hearing.nim` lists each
+rule with its section. The commonest error of the model was a glide after `o`, as in the English
+"go": 16 of about 71. CLL 3.10 says that no such glide belongs there, and 3.4 has no such diphthong.
+So dropping it loses nothing.
+
+`suites/test_hearing.nim` holds the rules, one section of CLL after the other. Of 65 changes made
+on purpose to the rules, the bounds, the curve of stress and the listener, on 2026-12-22, the
+suites caught 63. A static check of `listening.nim` caught the other 2. They do not hold the bounds
+0.7 and 0.5 of a chance, since they read them. Nor do they hold how little the live window may hear
+on each side. The verb `measure` holds 0.7 and the window through the real model, and nothing holds
+0.5 (Tests).
+
+**A glide between a consonant and a vowel is unclear.** It can be a soft consonant, which CLL 3.2
+calls not acceptable, or a diphthong, which CLL 3.4 allows there in names alone. The two sound
+alike. The cost is a mark in each name such as `mian`. Before `i`, the glide is dropped, since 3.2
+says that `i` can cause it. The recordings hold two such places, so they show nothing on this.
+
+**A frame of the model stands 30 ms after its count says.** The model hears 9 steps of 10 ms for
+each frame, and gives one frame for each 2 steps. The chance of a vowel follows the loudness best 3
+steps later. Their correlation is 0.39 there and 0.29 with no shift, over the 17 recordings. It is
+also 0.39 at 4 steps, so the true time can still differ by 10 ms.
+
+**`ɪ` by itself is unclear, and not dropped.** CLL 3.8 lets a speaker put a buffer vowel between two
+consonants, and asks the listener to ignore it. A listener cannot tell it from an `i` said loosely.
+
+**A pause is a quiet of 150 ms or more, or a glottal stop.** On the real output, 24 of 33 written
+periods gave one, so the text can lack a pause that its author wrote. Of 482 places inside words, 2
+gave one that is false. A second in which the model hears nothing is a pause too, however loud it
+is, since noise can hide the quiet.
+
+**A pause is given as soon as it is certain, so it has no length.** Its two times are the moment
+where it starts. The start of the next syllable tells where it ended. Rejected: a pause that waits
+for its end, since the parser would then get no last word until the speaker goes on.
+
+**Each syllable holds the chance of its stress, and not a verdict alone.** The Architect ruled so
+(#919D6), so the arborist can move a stress to repair a word. CLL 3.9 calls stress relative
+loudness, and the model gives none. So the chance comes from how far a vowel stands above the louder
+one of its two neighbours, in dB.
+
+The curve is a logistic fit to 125 vowels of long words, of which 63 are stressed. Unclear vowels
+count among them. The fit gives log odds of 0.50, plus 0.51 for each dB. Their 90% ranges are 0.07
+to 1.11, and 0.39 to 0.74. The table shows those vowels:
+
+| Vowel stands above louder neighbour by | Stressed | Curve says |
+| --- | ---: | ---: |
+| less than -4 dB | 2 of 39 | 8% |
+| -4 to -1 dB | 8 of 21 | 34% |
+| -1 to 1 dB | 12 of 20 | 60% |
+| 1 to 4 dB | 18 of 20 | 85% |
+| more than 4 dB | 23 of 25 | 96% |
+
+- **The curve knows one speaker.** Of the 125 vowels, 112 are from the poem and the prayer, which
+  one person speaks. The 13 vowels of the other speaker do not follow it, and they are too few to
+  tell.
+- A vowel is a capital where the chance reaches 70. Of the 63 stressed vowels, 42 reach it, and so
+  do 5 of the 62 others. So a third of the long words lose their stress, and the parser then finds
+  wrong words.
+- Of 169 vowels of short words, 44 took a capital. CLL lets a speaker stress such a word, but not
+  right before a long one. Nobody counted those apart.
+- A vowel alone between two pauses has no chance, since nothing stands beside it.
+- A syllable with `y` has the chance 0, `iy` and `uy` among them, since CLL 3.9 asks for weak stress
+  there. It is no neighbour of another vowel either. An unclear vowel that is most likely `y` has no
+  chance, since it can also be another one.
+
+Rejected, each on the same vowels:
+
+- **Length.** A stressed vowel was the longest of its neighbours less often than another one.
+- **Pitch.** It found two more, which chance alone can do.
+- **A correction for open vowels, which can be louder by nature.** It moved the log loss from 0.41
+  to 0.39 where each tenth was held out, which is noise.
+- **The place before a pause.** None of the 26 last vowels before a pause had stress. That is a rule
+  of words, and this project knows no words. The arborist can add it.
+
+**The chance of each reason comes from what spoiled sounds showed.** The 17 recordings were spoiled
+with noise and with cuts, and each lost sound was counted. Those counts give the two curves of
+`weigh`, and the rule of Bayes sets them against the 15% of sounds that no cause explains. The
+curves were read before the shift of 30 ms, and the test below ran after it.
+
+- The loudness for this takes the low pitch out first. Hum of 5 to 10 dB below a sound hid hardly
+  more than clean speech loses, and plain loudness could not tell hum from noise.
+- The test spoiled the same recordings again, with other seeds. The table gives how often the
+  likeliest reason named the true cause.
+- **The chance of a foreign sound is untested.** It is the share that the model gives to sounds that
+  lojban lacks, and no recording here holds a known one.
+
+| Spoiled with | Marks | Likeliest reason is the true one |
+| --- | ---: | ---: |
+| noise as loud as 5 dB below the voice | 530 | 501 |
+| voice 18 dB quieter for 1 s, over noise | 121 | 74 |
+| audio lost for 100 ms | 86 | 54 |
+| nothing | 108 | 107 say a blend, and 1 a foreign sound |
+
+## Live speech
+
+**Live speech and a recording take one path, so each rule holds for both.** The judge takes one
+frame at a time, and so does the collector. A recording gives them each frame at once, and the
+listener gives them each frame as it comes. `suites/test_listening.nim` cuts random speech into
+random parts, and each way of cutting gives the leaves of the whole speech.
+
+**The model hears a window of 5.2 s each 0.48 s.** Each window holds 4.16 s that were judged, 0.48 s
+that are judged now, and 0.55 s after them. The time after them decides how well it hears, and how
+late it writes. The table counts the same 717 sounds as Figures, on 2026-12-22. A probe took it, on
+audio that `ffmpeg` brought to 16 kHz. So its row of 0.48 s differs from Figures by up to 0.5
+percentage points:
+
+| Audio after the new part | Written right | Marked | Right, of those written |
+| --- | ---: | ---: | ---: |
+| 0.24 s | 71.7% | 24.3% | 96.4% |
+| 0.48 s, as chosen | 73.8% | 22.7% | 97.2% |
+| 0.96 s | 77.5% | 19.0% | 96.9% |
+| the whole recording | 85.2% | 11.6% | 98.2% |
+
+- **What live speech loses, it marks.** The letters that it writes are as right as before, within
+  one percent. So it holds to the rule of recording only what is clear.
+- **A syllable comes 1.4 s after it ends, as the middle one.** Nine in ten come within 1.7 s, and
+  the latest one after 1.9 s. The program itself took 40 s of the poem at its real pace, and gave
+  108 syllables. That counts 0.14 s for the model, on 2 threads of the machine of this delegate.
+  The rest is the window, and the wait for the next vowel, which settles the syllable.
+- The stress and the pauses suffer little. It found 37 of 60 stressed vowels of long words, and took
+  5 of 56 others. Of the written periods, 21 of 31 gave a pause, and so did 3 of 485 places inside
+  words.
+
+Rejected, each on the same recordings:
+
+- **More audio before.** With 8 s and 16 s of it, and 0.96 s after, 78.1% and 78.4% were right. That
+  is hardly better, and the model works longer for it.
+- **The mean of several windows for each frame.** It gave 77.0% at best, and waits 3.8 s for them.
+- **Each phrase whole, once its pause comes.** It gave 78.5% at best, and nothing appears before the
+  speaker pauses.
+
+**The levels of quiet and voice come from the last 10 s.** A recording takes them from all of it.
+The same share of sounds came out right either way. After a change of room or microphone, the
+levels are wrong until those 10 s pass.
+
+- **They are wrong too after 10 s of voice with less than 0.5 s of quiet**, since nothing then tells
+  the voice from noise. Steady tones of 160 ms each then had a pause after them, on 2026-12-22. A
+  voice swings more than a tone, so real speech should lose less, and nobody measured how much.
+- Real speech seldom does this. In each 10 s of the poem and the prayer, the loud steps stood
+  11.5 dB or more above the quiet ones, on 2026-12-22.
+
+**One sound lasts 1 s at most, so a hum or a hiss cannot hold back the leaves.** What goes on past
+that says no more. A cluster takes 20 sounds at most, and 60 sounds at most wait for stress, so the
+storage stays bounded too. `suites/test_listening.nim` holds both. A static check in `listening.nim`
+holds that the listener keeps each level that the judge looks back on. The 17 recordings and the 8
+rooms gave the same leaves without these bounds, on 2026-12-22.
+
+- A sound held for 2 s or more gives a pause where its first second ends, though the voice goes on.
+- A consonant that comes again and again for more than 1 s gives marks. CLL 3.6 allows no consonant
+  beside itself, so one of each two is unclear.
+- A glide belongs to the vowel before it, however long that vowel lasts before a pause comes. So a
+  `coi` whose `o` lasts 1.9 s is still `coi`, as `suites/test_hearing.nim` holds.
+
+**An unclear sound stands only where a surer one stands near it.** Where nobody speaks, the model
+still gives weak chances, about 16 sounds each second. In 8 min of quiet rooms, not one of them was
+clear. So a sound below 0.5 needs one that reaches 0.5 within 0.5 s. Where no voice rises above the
+noise, it needs one within 0.15 s. The rooms then gave 57 marks, and the 17 recordings gave the same
+text as before.
+
+- **The cost falls on speech in loud noise.** With noise 5 dB below the voice, the 17 recordings
+  gave 1,139 marks before the rule, and 530 after it. The other sounds leave no trace.
+- The bounds were chosen on the same rooms and recordings.
+- Rejected: loudness alone, which left 6,744 marks in those rooms. Their own sounds, such as steps,
+  rise above their noise too.
+- The phrases of Lukys were mixed into those rooms, 25 dB above their noise. Live, 79.2% of the
+  sounds came out right, and 95.9% of the letters. As one whole recording, 89.1% and 100% did.
+
+The rooms are eight field recordings of radio aporee, which the Internet Archive keeps. Their
+makers are david m (CC BY 3.0), and Fritz Schlüter and udo noll (CC BY-SA 3.0). David Pitt and
+susanfedynak marked theirs as public domain. No file of them is in the repository.
+
+**`ffmpeg` gives the audio of the microphone, as it reads each recording.** It asks PulseAudio,
+whose place PipeWire can take. It takes pieces of 40 ms, because by its own choice the syllables
+came in bursts, 1.4 s apart. `app/live.nim` reads plain samples from its input, so any other source
+can feed it. Verified by hand on 2026-12-22, where a virtual microphone of PulseAudio played a
+recording. No real microphone was tried.
+
+**An interrupt from the keyboard is how the microphone stops, so it counts as success.** The driver
+then prints what waits, and exits with 0. The cost falls on `nim r`: the interrupt also stops the
+shell between, so `nim r` itself still reports a failure. Only a compiled driver exits with 0.
+
+## Sounds
+
+**Each sound is one member of `Sound`, and its string is its spelling.** CLL 3.1 gives each letter
+one sound, so the spelling of a sound is a fact of the enum, and nothing else holds it. The
+members are the pause, the apostrophe, six vowels, sixteen diphthongs and seventeen consonants.
+Verified by `suites/test_sounds.nim`, against the alphabet of 3.1 and the table of 3.4.
+
+**A diphthong is one sound, and not two vowels.** It is one syllable (CLL 3.4), so the difference
+between `ai` and `a,i` is in what the speaker said. Rejected: two vowels with a flag for a glide,
+which lets a caller build a glide after a consonant. The cost falls on the part that hears. It joins
+the two wherever nothing parts them, so the `a,i` of a name comes out as `ai`.
+
+**A syllabic consonant is the plain consonant.** CLL 3.4 calls it a variant, and the word stays
+the same however a person says it. So the text loses the difference, and the parser never reads
+it.
+
+## Leaves
+
+**This project records what it hears clearly, and nothing else.** The Architect ruled so on #919.
+A sound that nobody can make out stays unclear, and the other projects of `bangu` fill it. So a
+leaf holds no word, no guess and no second candidate for a sound. A sound heard wrongly stays
+wrong, and the parser marks it where it stands.
+
+**A leaf is a syllable, a missing syllable or a pause.** The tree of text and the tree of
+syllables are one tree, as the Architect ruled, and these are its leaves. Each one holds its
+letters, its bytes in the text and its time in the audio. Bytes and time have different types, so
+no code takes one for the other.
+
+**A missing syllable holds the chance of each likely reason, 100 percent in all.** The Architect
+asked for the chances, and not for one reason. `Reason` names five causes. They are a sound between
+two sounds of lojban, audio that lost a part, a sound that lojban lacks, noise, and a quiet voice.
+The list is a proposal of this project (#919D5).
+
+A chance is a whole percent, because the reader of NIF in the parser reads integers alone. A
+syllable with two unclear sounds holds the mean of both.
+
+**An unclear sound stands as a vowel or as a consonant.** A listener often knows which of the two it
+was. An unclear vowel makes a syllable of its own, and an unclear consonant stays beside a clear
+vowel, as in `??im`. A pair that holds one opens the next syllable, since nothing says that it may
+not. Rejected: each unclear sound as a vowel, which adds a syllable for each lost consonant. The
+letters still tell which it was, because each syllable has one vowel.
+
+**A leaf settles when the next vowel or pause comes, and never changes after it.** The consonants
+after a vowel can close its syllable, so the edge waits for them. The cost is that each syllable
+comes one syllable late. Verified by `suites/test_leaves.nim`.
+
+**The edges of syllables follow CLL 3.9.** One consonant opens the next syllable. A pair opens it
+whole where it can open a word, and is divided otherwise. A triple is divided after its first
+consonant.
+
+For a longer cluster, which only names hold, CLL gives no rule. The next syllable then
+takes the longest tail whose every pair can open a word, which gives `ARM,strong` as Example 9.7
+does. CLL calls these edges convention, and the parser reads each choice alike.
+
+**A stressed syllable is a capital whole**, as CLL 3.1 finds easiest to read. It is stressed where
+the chance of its stress reaches 70. Each stress takes its capital, though 3.1 keeps the capital for
+irregular stress, because only a word makes stress regular.
+
+The parser needs each one. It reads `mi,KLA,ma,le,ZAR,ci.` as `mi klama le zarci`, and the same text
+without capitals as one borrowed word. So an error of stress costs whole words. Verified by
+`suites/test_parser.nim`.
+
+**An unclear vowel has a chance of stress too, since its loudness is known.** Its `?` cannot be a
+capital, so the text alone loses the stress. A syllable whose consonant alone is unclear keeps its
+capital. A syllable with no vowel holds no chance.
+
+**A run of pauses is one leaf, and speech ends in one.** CLL 3.3 gives the period no length, and
+the silence after the last sound is a pause too. The cost is that the leaf holds the time where the
+first pause of the run starts, and no other.
+
+## NIF
+
+**The leaves extend the NIF of the parser, under its own header.** The Architect ruled that the
+form should probably be the one of the parser. The parser owns it, so #1577 proposes the
+extension, and the shape here can still change. Rejected: a form of this project that converts,
+which would make two trees of one speech.
+
+**The tags are gismu: `slaka`, `claxu`, `denpa` and `basna`.** The parser names so each node that
+CLL gives no name. In the gismu list, `slaka` is a syllable, `claxu` lacks something, `denpa`
+pauses, and `basna` stresses. The child `(basna 88)` gives the chance of stress in percent. It
+stands before the reasons, and is left out where nothing tells.
+
+The first three children are the bytes and the letters, as each word of the parser has them. `h`
+stands for `'`, as in those words.
+
+**The reader of the parser reads each leaf back whole.** That reader follows the specification of
+NIF, and never asks the writer here. Verified by `suites/test_nif.nim`, on seeded random speech.
+
+**The parser of today reads the text, and not the leaves.** `toText` gives the text, and each leaf
+stands in it at its own bytes. A comma parts two syllables, but none stands before an apostrophe,
+because the parser refuses that and CLL 3.9 calls the apostrophe a break itself.
+
+**A `?` stands for an unclear sound in the text.** The parser then leaves each word between two
+pauses unread. Rejected: a period in place of the `?`. It would claim a pause, and the parser
+would then read the end of `zar?ci` as the word `ci`. Verified by `suites/test_parser.nim`.
+
+## Reading through ricysoho
+
+**The library takes two things from the package `ricysoho`: the header of NIF, and the test of a
+pair that can open a word.** Both are rules that the parser holds already (II.9). The cost is that
+a build of this library compiles the parser.
+
+- Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
+  `contributor/bangu/ricysoho`. The commit is `0133523efda7cca2d2849a35797dde1eb0ca1d26`, version
+  0.1.0, under Prosperity 3.0.0, the licence of this repository.
+- `suites/test_parser.nim` also imports the two word lists of that package, which the Logical
+  Language Group placed in the public domain. It copies no entry of them.
+
+## Tests
+
+**`suites/speaker.nim` reads text as sounds, and it is written apart from the collector.** It
+pairs vowels by CLL 3.5, and never asks the collector. So a text that reads back as its sounds
+shows that two readings of CLL agree. Both come from one author, so a wrong reading that both
+share stays unseen. The examples of CLL in `suites/test_leaves.nim` hold against that.
+
+**`tests/measured/hear_recordings.nim` hears real speech through the real model.** The verb
+`measure` fetches the archive of recordings, turns each one into WAV, and runs it. It hears each
+recording whole and live, and counts what became of each sound that was said. It refuses an archive
+of other bytes, since the counts speak of these alone.
+
+**`suites/scorer.nim` counts the sounds, and a slow reference holds it.** The reference tries every
+way to lay two texts beside each other. `suites/test_scorer.nim` compares the two over every text of
+at most 4 letters, from two letters and the mark. It caught each of 10 changes made on purpose to
+the costs and to the order of equal ways, on 2026-12-23.
+
+The rules of the measure, and what it does not reach:
+
+- **Each count stays within 2 of its place, on both sides.** So better hearing fails too, until the
+  code and the table of Figures both give the new count.
+- **No other processor has tried the 2 yet.** ONNX Runtime picks its code by the processor, so a
+  chance near a bound can fall on the other side of it on the runner. The same model in full
+  precision moved the chances by up to 0.0075, and no letter of the text, on 2026-12-23.
+- **A harmless change can pass beyond 2.** Where `ffmpeg` brought the recordings to 16 kHz first,
+  one count moved by 3 in samples of 32 bits. In 16 bits, none moved by more than 2. The verb never
+  takes that path. A band of 3 would miss a fault that the next rule names, so 2 stays.
+- 7 of 8 changes made on purpose fail, by their counts of 2026-12-22. Three moved the bound 0.7, to
+  0.6, 0.67 and 0.8. Three took audio from the window, before or after, and one gave silence more
+  room. A window with 0.4 s after its new part fails by one count alone, which is 3 off.
+- **It does not hold the bound 0.5 of a surer sound.** At 0.65, no count moved, since these
+  recordings hold no quiet room and little noise.
+- Pauses, stress and the edges of syllables are printed, and no count holds them. The texts give no
+  stress, and their authors wrote pauses that a speaker can leave out.
+- **The runner does not run it yet**, and the store lacks the archive (Recordings). It would as the
+  verb `drive`, and `koch drive` asks the font faces of a page from each such project. This project
+  has no page, so #1588 asks for that change.
+- Rejected: a suite of `koch test` that hears the recordings. Each run of the suites would then
+  fetch 147 MB, and take 1 min more.
+
+**`suites/recorder.nim` makes a recording of any speech, with the chances of a recogniser that makes
+no error.** So the rules of hearing meet speech made for each of them, with no model. Real words
+then come back with each sound, pause and stress. That says nothing of how well the model hears.
+
+**The laws cover each run of three sounds, stressed, unstressed or unclear, and seeded random
+speech.** The random speech holds longer clusters and runs of pauses, which three sounds do not
+reach.
+
+**The speech of `suites/words.nim` pauses only where CLL 4.9 asks for it.** It holds each
+gismu of the list of the parser, and each single cmavo but the few that change how the words
+around them read. It holds no lujvo, no borrowed word and no name yet.
+
+## Recordings
+
+**One archive holds the 17 recordings that the figures below use, for a release of this
+repository.** The Architect ruled so (#1588D1). The store is to serve the archive from that release,
+so that the runner hears the same bytes as each machine. The release is out since 2026-12-23. The
+store does not serve it yet, which #1588 asks for. The verb `pack` builds the archive, and
+`tools/recordings.nim` lists each recording with its day, its digest and its text.
+
+- **The bytes are the same on each run.** The names are sorted, and the entries share one time and
+  one owner. The format and the size of its blocks are fixed, and `tar` reads no option of the
+  machine. Verified by `suites/test_recordings.nim` on files of its own, whose archive has a fixed
+  digest. The `tarfile` of Python 3.13 wrote the same bytes for them, on 2026-12-22.
+- **The digest of the whole archive stands beside the list.** `pack` refuses other bytes, so each
+  change of a text or a credit takes a new version. No suite holds this, since it needs the network.
+- **The recordings come from the Internet Archive, and not from Wikimedia Commons itself.** It keeps
+  the files of Commons by day, so an address names one version of a file. Commons gives the newest
+  version alone, and it refused many requests.
+- **The digests prove the bytes, and not the credits.** The page of each file on Commons names its
+  author and its licence. All 17 pages were read by hand on 2026-12-22, and `CREDITS.md` in the
+  archive repeats them.
+- **The text of the prayer ends at 42.3 s of 54.8 s.** Nat Krause then says a praise that no source
+  here spells. The file of texts gives that end, so a test can stop there. The end was found from
+  what the model heard, so no other ear confirms it.
+- The text of the prayer comes from the article Lojban of the English Wikipedia, without two lines
+  that the speaker leaves out. The text of the poem comes from the page of its recording. Both sites
+  give their text under CC BY-SA, and the credits link version 4.0. Commons names no version in the
+  line that was read, so 4.0 is assumed there.
+- Rejected: one row of the store for each recording. The words of a third speaker would then take
+  195 more rows, so they get an archive of their own.
+
+## Toolchain
+
+**The compiler is pinned exactly, at the version this project was verified on**: `requires "nim ==
+2.4.4"` in `tsicrepu.nimble`. The parser pins 2.4.0, and the suites build it on 2.4.4 here.
+
+## Figures
+
+**How well it hears** is counted on 717 sounds of 17 recordings, by two speakers, on 2026-12-22. Nat
+Krause reads a prayer, and a poem that Dániel Arató wrote (CC BY-SA 2.5). Lukys says 15 phrases (CC
+BY-SA 3.0). All come from Wikimedia Commons, in the versions of 2006 and 2011 that the Internet
+Archive keeps by day.
+
+The verb `measure` gives each count, and holds those of all recordings. `ffmpeg` turns each file
+into WAV, and the prayer ends at 42.3 s, where its text ends. Each count aligns the text with what
+was written, and leaves out pause and stress.
+
+| Of the sounds said, whole | Poem, 328 | Prayer, 286 | Phrases, 103 | All, 717 |
+| --- | ---: | ---: | ---: | ---: |
+| written right | 276 | 242 | 93 | 611, 85.2% |
+| marked unclear | 44 | 30 | 9 | 83, 11.6% |
+| written wrong | 3 | 5 | 1 | 9 |
+| missing | 5 | 9 | 0 | 14 |
+
+| Of the sounds said, live | Poem, 328 | Prayer, 286 | Phrases, 103 | All, 717 |
+| --- | ---: | ---: | ---: | ---: |
+| written right | 233 | 208 | 87 | 528, 73.6% |
+| marked unclear | 83 | 68 | 15 | 166, 23.2% |
+| written wrong | 5 | 7 | 1 | 13 |
+| missing | 7 | 3 | 0 | 10 |
+
+Of the 622 sounds that it wrote from whole recordings, 98.2% are right, and 2 of them were never
+said. Before the rules of CLL, 96.9% of 644 were. Of the 544 that it wrote live, 97.1% are right.
+
+It wrote 109 marks for the whole recordings. Of these, 83 stand for a sound that was said, and 26
+stand for none, as where one unclear sound gives two marks. So one mark in four claims a sound too
+many.
+
+**Cost**: 61.0 s of speech took 0.28 s for its spectrum and 2.8 s for the model. That is the middle
+one of three runs in release mode, on the 2 threads that `listen` uses. They ran on the machine of
+this delegate, on 2026-12-22. Memory is unmeasured.
+
+## Open questions
+
+- How well does it hear a voice that no bound was chosen on? The Architect ruled that published
+  recordings test it for now (#919D2). They are the 17 above, and 195 single words of a third
+  speaker (CC BY-SA 4.0). Wikimedia refuses to serve those words to the machine of this delegate. So
+  each figure here comes from the recordings that chose the bounds.
+- What does a model of this project learn from? The Architect ruled that recordings of the Architect
+  join once training starts. This repository is public, so ask the Architect first whether such a
+  recording may be public.
+- What makes live speech as good as a recording, and faster? The model learned from whole sentences,
+  so it wants sound on both sides. A model of this project can learn from short windows instead.
+  Nobody measured how much that gives.
+- How well does the listener do with a real microphone and a real room? It heard one recording
+  through a virtual microphone, and recordings that were mixed into rooms.
+- How does it hear stress better? The parser reads whole words by it, and loudness alone finds two
+  in three.

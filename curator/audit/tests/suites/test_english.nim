@@ -49,6 +49,8 @@ suite "Article VI.8":
   test "fenced code, table row, heading and front matter carry no prose":
     let document = "---\nname: Queued work\n---\n\n| a | b |\n\n```\nutilise this\n```\n"
     check document.blocks.len == 0
+    check "One rule, of\n#795. It holds.\n  # Title\n".blocks.mapIt((it.text, it.line, it.last)) ==
+      @[("One rule, of #795. It holds.", 1, 2)]  # number wrapped to line start is prose (#1440)
 
 
   test "long sentence, long paragraph and unapproved word are findings":
@@ -165,13 +167,13 @@ suite "Article VI.8":
     # Case: core and styles of portable charter reach copy whole, and no check of copy reads them.
     #   Architect ruled so on D3 of #1238.
     #   Domain: each Markdown file below `DIRECTORIES_CHARTER`.
-    check isGoverned("curator/portable_charter/PORTABLE_CHARTER.md")
-    check isGoverned("curator/portable_charter/styles/STYLE_NIM.md")
-    check isGoverned("curator/portable_charter/styles/STYLE_GO.md")  # no such style today
-    check not isGoverned("curator/portable_charter/src/ring.nim")  # code, which other checks read
-    check not isGoverned("curator/portable_charter_extra/NOTES.md")  # sibling prefix, no record
+    check isGoverned("curator/wayfarer/PORTABLE_CHARTER.md")
+    check isGoverned("curator/wayfarer/styles/STYLE_NIM.md")
+    check isGoverned("curator/wayfarer/styles/STYLE_GO.md")  # no such style today
+    check not isGoverned("curator/wayfarer/src/ring.nim")  # code, which other checks read
+    check not isGoverned("curator/wayfarer_extra/NOTES.md")  # sibling prefix, no record
     let prose = "word ".repeat(WORDS_SENTENCE + 1) & "end."
-    check checkEnglish("curator/portable_charter/styles/STYLE_PYTHON.md", prose).len == 1
+    check checkEnglish("curator/wayfarer/styles/STYLE_PYTHON.md", prose).len == 1
 
 
   test "derived path is read, and not merely listed":

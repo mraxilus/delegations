@@ -7,7 +7,7 @@ import std/[random, sequtils, strutils, unittest]
 import ../../src/knoller/[articles, reports]
 
 
-const  #  TODO: Document.
+const  #  List words that random comments draw from, and bound their samples.
   TELEGRAPHIC = ["Order", "files", "for", "reader", "learning", "subject,", "not", "compiler."]
     ## List word pool without articles.
   SAMPLES = 300  ## Count random comments drawn per property.

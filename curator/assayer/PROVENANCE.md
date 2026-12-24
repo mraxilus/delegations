@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-10 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 61bf04b4e69ecd8f |
+| Rules   | 2dd2dd014a086d98 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect. It runs each test file under each
@@ -43,10 +43,9 @@ this repository that Atlas makes. From knoller 0.7.0, that clone holds crier bes
 - Cost: a change to knoller reaches assayer only when the lock moves to a newer commit. So a change
   to knoller selects no test of assayer, and a move of the lock selects one. The suite of the plan
   in `curator/audit` holds both, on a fixture of the case.
-- Verified by `suites/test_imports.nim`, a copy of the suite of knoller. Each import of `src/`
-  names the standard library, a module of `src/`, or knoller. Each import of `tests/` stays inside
-  the project too, and each search path of `nim.cfg` reads a folder under `dependencies/`.
-  Against the imports by path that assayer held, the suite fails at each of them.
+- The check `koch.project-import` of `curator/audit` holds it. An import by path of `src/` or of
+  `tests/` that reaches a sibling project is a finding. So is a search path of `nim.cfg` that
+  leads into one. Cost: no check holds that the nimble file requires knoller alone.
 
 **The requirement names knoller alone, and `atlas.config` names where knoller lives.** Knoller
 sits in the folder `curator/knoller` of this repository. The name override of `atlas.config` maps
@@ -57,18 +56,16 @@ first commit that carries the version of knoller.
 
 - Rejected: `?subdir=curator/knoller` in the requirement itself. Atlas ends the name of a
   requirement at its first `=`, and then refuses `curator/knoller` as a version.
-- Rejected: the address of the repository alone, as `pga_benchmark` requires its library. Atlas
-  finds the nimble file of each project at that commit, so each release is ambiguous, and Atlas
-  selects none.
+- Rejected at the commit of this lock: the address of the repository alone. That commit holds no
+  nimble file for the whole repository, so each release is ambiguous, and Atlas selects none. A
+  later commit holds one (`curator/audit/PROVENANCE.md`, Package of repository).
 - Cost: Atlas joins the source folder of knoller to the root of the clone, and leaves out
   `curator/knoller`. So `nim.cfg` names the correct path by hand. The path that Atlas writes into
   its own section reaches nothing, and Atlas writes it again at each install and restore.
 - Cost: `atlas changed` warns that the remote of the clone differs from the address in the lock,
   since the clone has no query. It still exits 0, so the restore of koch passes.
-- Cost: Atlas reads the `atlas.config` of the root project alone, as its source at 0.14.7 reads,
-  2026-11-15. So a project that requires assayer as a package maps `knoller` in its own
-  `atlas.config`, and names both paths in its own `nim.cfg`. Not verified, since no such project
-  exists.
+- Another repository takes assayer through that package, with no override and no path by hand. It
+  then builds assayer with knoller of the same commit, and not with the commit of this lock.
 - Verified by hand with Atlas 0.14.7 and Nim 2.4.0, 2026-11-15, in a scratch project outside this
   repository. `atlas rep` restored the lock into a fresh clone, `atlas changed` exited 0, and a
   program that imports `compilers` and `pins` built and ran. Each rejected form failed as this

@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 61bf04b4e69ecd8f |
+| Rules   | 2dd2dd014a086d98 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -438,20 +438,25 @@ A suite alone cannot hold it, because a change to `CLAUDE.md` alone selects no s
 - Verified by `suites/test_layout.nim`: an import that is missing, of another file, in a code span,
   in a fence and indented. Also an entry file that is missing, with `CLAUDE.md` and without it.
 
-**Only one check reads substance, and it reads a narrow slice.** `checkCitations` resolves
-every claim that opens `Verified by` and names a backticked `.nim` file in the `PROVENANCE.md`
-of a project, against the `tests/` of that project. The split of verified from assumed claims
-is the most valuable property of a provenance file. Without the check, a renamed suite leaves a
-citation that points at nothing.
+**Only one check reads substance, and it reads a narrow slice.** `checkCitations` reads each claim
+of a `PROVENANCE.md` that opens `Verified by`, and resolves each backticked `.nim` file of its list.
+A name stands in the `tests/` of the project, or in their `suites/`. A test of another project takes
+its path from the root, since two projects can share the name of a suite. The split of verified from
+assumed claims is the most valuable property of a provenance file. Without the check, a renamed
+suite leaves a citation that points at nothing.
 
+- A path from the root names a file `test_*.nim` under a folder `tests/`, so a source file never
+  passes for a test.
 - Rejected: a match of the claim against what the test asserts, which no checker can do.
   Rejected: a flag on every backticked span, which would catch a command such as
   ``atlas changed``; the `.nim` ending is the guard.
+- Cost: a list ends at a blank line, or at the first word that `WORDS_CITATION` lacks. So a test
+  cited past one is unread, unless a second `Verified by` opens its own list.
 - Cost, the honest limit: a delegate can cite a real test beside a claim that it does not
   make. That gap closes by reading.
 - Verified by `suites/test_provenance.nim`. A citation renamed to an absent file, to a source file,
-  or to the test of another project reports one finding. `koch check-files` resolves every
-  citation on each run.
+  or to the bare name of a test of another project reports one finding. `koch check-files` resolves
+  every citation on each run.
 
 ## Provenance stamp
 
@@ -609,7 +614,7 @@ code spans, fences and tables. A glossary is exempt, because it lists the words 
 line of Claude Code, `@` and a path alone on a line, is skipped too, because it holds no prose.
 
 - Rejected: the full avoid list, which holds build, rules and version, plain words everywhere.
-- `identity` is left out, as the word of algebra in `curator/probe`.
+- `identity` is left out, as the word of algebra in `curator/teacher`.
 - Contributor prose is not read. Verified by `suites/test_glossary.nim`.
 - `CLAUDE.md` imports `@AGENTS.md` outside code, as Layout says, and without the skip the check
   reads `AGENTS` there as a word for people. Verified by `suites/test_glossary.nim`, for that
@@ -837,8 +842,23 @@ and gives the verdict. The Architect ruled this shape on repository issue 671.
 - Rejected: the digit after the numeral, since the CSS escape `\4E09` would read that digit as
   one more hex digit. Rejected: a digit anywhere on the control page. A digit elsewhere proves
   nothing about a place, and the source of the style and the script holds digits too.
-- **A project that writes no `written.json` is a finding.** The rule asks each project with
-  pages for that file, and a verdict over no file would pass pages that nobody read.
+- **A project with pages that writes no `written.json` is a finding.** A verdict over no file would
+  pass pages that nobody read.
+- **A project builds pages where one of its page sources is an HTML file, or opens an HTML
+  document.** The marks are `<!doctype html` and `<html`, in either case. A page source is each file
+  outside `tests/` that is no record, as in Coverage. Each other project gets its verb alone, with
+  no control page and no verdict. `tsicrepu` needs that, as its verb is to hear recordings.
+- Rejected: an empty `written.json` from a project with no page, which would say that a page was
+  read. Rejected: a declaration in the driver, which a project with pages could forget in silence.
+- `runDriven` stands in `plan.nim` and reads the tree itself, so its suite holds which project is
+  judged. Rejected: a list of such projects as an argument, since an empty list there passed each
+  suite and judged nobody.
+- Cost: a page source that spells neither mark goes unjudged, as a page that `std/htmlgen` builds.
+  `koch drive` prints one line for each project that it takes to build no page. No suite reads that
+  line.
+- Verified by a reading of each project of the tree on 2026-12-23. The five projects with a `drive`
+  verb each count as building pages, and `tsicrepu` does not. `curator/audit` counts too, as it
+  writes the control page, but it has no `drive` verb.
 - **A finding names the page, and what failed there.** For a character that a font face of the
   system draws, it names the element and the character. For a font face that does not load, it
   names that font face. For a bold that the browser synthesises, it names the element and the
@@ -1216,6 +1236,14 @@ merge passes, as `judgeMerged` decides.
   judges touch that project. Measured with `du` on 2026-11-15, the ignored state of the primary
   checkout of the same container held 573 MB.
 - Cost: two runs of `koch check` at once in one checkout share one second tree and one build.
+- Two runs at once in two worktrees both write `origin/main`. Where `main` moves as both fetch it,
+  git refuses to lock that ref for one of them. So `fetchMain` tries at most three times, and raises
+  any other failure at once. A test of `suites/test_tree.nim` moves the ref behind a fetch of git.
+  - Measured on 2026-12-22 with git 2.43.0: a plain fetch failed in 118 of 180 runs, and `fetchMain`
+    in none. Those were 60 rounds of three worktrees that fetched at once as `main` moved.
+  - Cost: it reads the words of git. Assumed from the source of git: 2.51 to 2.53 word the refusal
+    otherwise. The test prints those words itself, and no run drove such a git.
+- Rejected: a ref of its own for each run, since each reader of `origin/main` would then change.
 - Cost: `merge-tree --write-tree` needs git 2.38 or newer. Assumed from the release notes of git
   2.38.0, which add that mode.
 - Cost: a move of the main checkout breaks the link of its second tree. Run in the moved
@@ -1316,7 +1344,7 @@ or a trailer speaks for its commit and for each earlier one of the branch. The f
 whole branch, so it names no path, and duty 3 holds none of it.
 
 - Rejected: a stamp of those files in a row of the record of the portable charter, moved by hand
-  (`curator/portable_charter/PROVENANCE.md`, Port of the charter).
+  (`curator/wayfarer/PROVENANCE.md`, Port of the charter).
 - Cost: the check holds that a delegate weighed the port, and never that the port is whole.
 - Cost: in a stack, a port of the later branch covers a change of the earlier one. The check of the
   earlier branch reads its own commits alone, so it still holds that change. A port on one side of a
@@ -1544,12 +1572,20 @@ the class: *"binaries are never committed, and neither are fonts, images or any 
 cannot read"*. Each one is recorded with origin, version, licence and checksum. The store is
 that class kept once, rather than once for each project.
 
-Font faces are the only rows, and the rows say so by grouping and by one column. The shape is file,
-address, digest and the codepoints that the file maps. The first three are what any such file
-needs, and the fourth is the font face's own. **An asset that wants a field this row lacks is a
-change, and not something this shape answers.** Such a field is unpacking or a variant set, and
-an asset that is no font face changes the fourth column too. The header says so, rather than implies
-that the shape is settled for all time.
+Two tables hold the rows: `ASSETS` each font face, and `ARCHIVES` each other file. The row of a
+font face is file, address, digest and the codepoints that the file maps. The first three are what
+any such file needs, and the fourth is the font face's own. **An asset that wants a field neither
+row holds is a change, and not something these shapes answer.** A variant set is such a field. The
+header says so too.
+
+**Each address names a version or a commit, so the bytes behind it stay.** A test of
+`suites/test_assets.nim` reads each folder of each address of both tables. One of them must be a
+whole commit, or end with a version of two numbers or more. The test also refuses eleven addresses
+that move, as one that names a branch, `HEAD`, or `@latest`.
+
+- Cost: an address that pins its bytes by other means, as by a time, needs a change of the test.
+- Unchecked: a version that its host reads as a range, as `@5.2` of jsDelivr. The digest then
+  refuses the new bytes, as it does where a release replaces its file.
 
 - **Each font face row carries the codepoints that its file maps, as ranges.** The coverage check
   reads rows and never bytes, because the static pass fetches nothing. `suites/test_assets.nim`
@@ -1614,11 +1650,9 @@ a copy from two different font faces.
 - Verified by faults put in on purpose, on 2026-09-10. A font face that nobody declares is a
   finding, which names the table to add a row to. Alter one declared digest in its last character,
   and the fetch refuses the bytes and **leaves the store empty** rather than keeps them.
-- Cost: the store grows and nothing prunes it. A font face is less than 1 MB, where a fetched
-  compiler is about 140 MB and a built one about 2.4 GB. So what is unbounded is the number of pins
-  the repository has ever held, and not the bytes.
-- Cost: an upstream that moves bytes under one address fails every project at once, rather than one.
-  That is the same failure that a digest exists to make loud, and it is louder shared.
+- Cost: the store grows and nothing prunes it. A font face is less than 1 MB, and an archive or a
+  model is 2 MB to 132 MB. A fetched compiler is about 140 MB, and a built one about 2.4 GB. So
+  one pin of a browser or a model outweighs all the font faces, which hold 5.7 MB.
 - **The Nim tarball is deliberately not here.** It is fetched and checksummed too, but its
   digest comes from the sidecar of upstream at fetch time, rather than from this table. It is
   stored *unpacked by pin*, because the rest of koch resolves toolchains by pin. The trust
@@ -1656,19 +1690,18 @@ fetch that fails.
   suite is the only one that reads the store, and it fetches each font face row that the store
   lacks. `actions/cache` saves only where the key missed and the job passed. So each entry that
   this job saves holds every font face row, and it is the one writer of its key.
-- The key `assets-audit-<os>-<hash>` and the key `assets-<os>-<hash>` of `drive` differ at their
-  eighth character. So neither `restore-keys` reaches the entries of the other job. The rules of
-  each save are read in the `README.md` and the `action.yml` of `actions/cache` v6, 2026-11-17.
+- The key `assets-audit-<os>-<hash>` and the key `assets-<os>-<project>-<hash>` of `drive`
+  differ at their eighth character. So neither `restore-keys` reaches the entries of the other job.
+  The rules of each save are read in the `README.md` and the `action.yml` of `actions/cache` v6,
+  2026-11-17.
 - No step makes the path. A restore makes it. The log of `drive` shows that the restore runs
   `tar -xf -P -C`, and in a probe on 2026-11-17 that made a missing path. Where the restore
   misses, the suite writes the store itself.
-- Rejected: the key of `drive` in each `test` job. The first job to finish takes each new key. So a
-  job that fetched nothing would save it without the new rows. On the runner, 2026-11-16, `test` of
-  `curator/assayer` took 30 s, where `drive` of ricyso'o took 105 s. Each `test` job would also
-  restore 122,461,885 B, in about 2.6 s, as `drive` of ricyso'o did on the runner that day.
-- Rejected: `actions/cache/restore` of the entry of `drive`. That entry holds what the first
-  `drive` job to save had fetched, which need not be every row that the suite reads. So the suite
-  would fetch the rest on each run.
+- Rejected: the key of `drive` in each `test` job. The first job to finish takes each new key, so a
+  job that fetched nothing would save it without the new rows. `check.yml` gives the figures.
+- Rejected: `actions/cache/restore` of the entry of `drive`. That entry holds what one
+  project fetches, which need not be every row that the suite reads. So the suite would fetch the
+  rest on each run.
 - Cost: one more entry, of the font faces alone, 5,670,612 bytes raw. On the runner, 2026-11-17,
   its first save sent 2,467,703 B in about 0.9 s, and a restore of it took about 1.2 s. After that
   exact hit, the post step saved nothing, as the log of the job shows.
@@ -1681,18 +1714,28 @@ fetch that fails.
   the line to its log. The flush after the line is not held: the test closes the log, and that
   flushes it. Where the fake cannot run, as from a mount `noexec`, both tests skip with that
   reason, and reach no network.
-- Verified by hand at `32b589292` with curl 8.5.0, in the cloud container of Claude Code,
-  2026-11-17. The network was cut by `unshare -n`, `https_proxy` and `HTTPS_PROXY` were unset,
-  and the store was empty. Then `koch fetch-assets NotoSans-Regular.ttf` failed with the line,
+- Verified by hand with curl 8.5.0, in a cloud container, 2026-11-17, with the network cut by
+  `unshare -n` and no proxy set. `koch fetch-assets NotoSans-Regular.ttf` failed with the line,
   which names `curl: (6) Could not resolve host: cdn.jsdelivr.net`, and the store stayed empty.
-  With either one set, the line names `curl: (7) Failed to connect to 127.0.0.1 port <p>`
-  instead, where `<p>` is the port of the proxy.
 - Cost: a cold store still waits on the network. On the same machine and date, a cold run of the
   suite failed through the proxy. Its line named `curl: (18) Transferred a partial file` for
   `NotoSansSymbols2-Regular.ttf`, and the store kept no bytes of it.
 
-**The store holds archives too, in a table of their own.** `drive` of ricyso'o runs the headless
-shell of Chrome for Testing, pinned, by ruling D1 a of #864.
+**A `/common/` tree is deferred.** The bar for admitting anything to one: the curator and at
+least two contributor projects use it, and each of them is named. A later refactor can then
+tell a common project nobody needs from one everybody does.
+
+The store is the only thing in the repository that clears that bar. Compilers, Atlas checkouts and
+npm are pinned for each project deliberately, and a tree with one inhabitant is a rename with a
+migration attached. So the published contract above serves, and the tree waits for a second case.
+
+**If it is ever built, the curator writes it and contributors only read it.** A shared tree
+that a contributor may write is a scope boundary the branch grammar cannot check.
+
+## Archives in the store
+
+**The store holds archives beside font faces, in a table of their own.** `drive` of ricyso'o runs
+the headless shell of Chrome for Testing, pinned, by ruling D1 a of #864.
 Each delegate pins each browser that its project drives. An archive maps no codepoints, so its
 row is the name, the whole address and the digest. Its name carries its version, since each
 release keeps one upstream file name, `chrome-headless-shell-linux64.zip`. The project unpacks
@@ -1709,19 +1752,36 @@ it under `build/`, so the store holds its bytes alone, and trusts them as it tru
   which refuses the bytes. The digest of this row was read from the bytes by hand on 2026-11-11.
 - Cost: a cold store of a job that asks for the archive takes 119.8 MB more. `check.yml` caches
   the store on the hash of `assets.nim` in `drive`, and in the `test` job of `curator/audit`. So
-  the new row starts a new entry of each cache.
-- Cost: each new release of the browser is a new row, with a new name and digest, by a curator.
+  each new row starts a new entry of each cache.
 
-**A `/common/` tree is deferred.** The bar for admitting anything to one: the curator and at
-least two contributor projects use it, and each of them is named. A later refactor can then
-tell a common project nobody needs from one everybody does.
+**The same table holds the speech model of `tsicrepu`, which its project reads as it stands**
+(#1581). The Architect ruled that a published model hears first (#919D1 a). Three rows give ONNX
+Runtime 1.32.0 (MIT), then the small ZIPA model and the list of its symbols (CC BY 4.0). Both files
+of the model come from `anyspeech/zipa-small-crctc-500k` on Hugging Face, at the commit `dfe87c97`.
+Its card gives the checkpoints of `lingjzhu/zipa` on GitHub as their source. The name of each file
+carries that checkpoint, `500k`, and the address alone carries the commit.
 
-The store is the only thing in the repository that clears that bar. Compilers, Atlas checkouts and
-npm are pinned for each project deliberately, and a tree with one inhabitant is a rename with a
-migration attached. So the published contract above serves, and the tree waits for a second case.
+- Verified on 2026-12-22: the three addresses gave 13,425,244, 131,607,660 and 769 bytes, whose
+  digests are those of the rows. `nim r koch fetch-assets` filled an empty store with them in 4.4 s,
+  and served them warm in 0.6 s, in a cloud container. The archive holds the text of the MIT
+  licence, and the card of the model names CC BY 4.0.
+- Cost: a model is no archive, yet the table keeps the name `ARCHIVES`, which `ricyso'o` cites.
 
-**If it is ever built, the curator writes it and contributors only read it.** A shared tree
-that a contributor may write is a scope boundary the branch grammar cannot check.
+**A release of this repository serves the recordings that test how `tsicrepu` hears, as the
+Architect ruled (#1588D1 a).** The archive `tsicrepu-recordings-1.0.0.tar` holds 17 recordings, what
+each one says, and `CREDITS.md`. Each one is a file of Wikimedia Commons, taken from a dated copy at
+the Internet Archive. Lukys speaks 15 of them (CC BY-SA 3.0), and Nat Krause speaks the poem and the
+prayer (CC BY-SA 2.5). Dániel Arató wrote the poem, and the texts of both are CC BY-SA 4.0. The verb
+`pack` of `tsicrepu` builds the archive, and refuses any other bytes.
+
+- Rejected: a row for each recording at the Internet Archive, whose copies are dated too. Those
+  copies end in about 2016, so a later recording needs another source.
+- Verified on 2026-12-22: two cloud containers built the same digest, both with GNU tar 1.35. Each
+  credit names the speaker and the licence that the archived page of its recording gives.
+- Verified by hand on 2026-12-23: `nim r koch fetch-assets tsicrepu-recordings-1.0.0.tar` over an
+  empty store fetched the archive from the release, and its bytes gave the digest of the row.
+- Cost: the GitHub access of a cloud delegate refuses to make a release. So the Architect publishes
+  each one by hand.
 
 ## Data formats
 
@@ -2179,8 +2239,9 @@ So `nim r koch check` stays green as one command over a changed set that spans p
   between Nim versions.
 - On CI, the installed compiler of every job already satisfies its pin, so resolution stops at
   `PATH` and never fetches.
-- Verified by `suites/test_toolchain.nim` and `test_projects.nim` here, and by the suites
-  `test_pins.nim` and `test_compilers.nim` of knoller. Verified by hand, 2026-09-06:
+- Verified by `suites/test_toolchain.nim` and `test_projects.nim` here, and by
+  `curator/knoller/tests/suites/test_pins.nim` and
+  `curator/knoller/tests/suites/test_compilers.nim`. Verified by hand, 2026-09-06:
   `curator/probe`, pinned to a release that nothing local served, fetched the tarball and ran. One
   command over projects on two pins gave **0 findings**, and its log held no Atlas mismatch warning.
 - A pin that nothing can serve is one finding, which names the pin and the cache it tried, and
@@ -2281,6 +2342,21 @@ at the line that names the copy.
 - Verified by `suites/test_dependencies.nim`: a matching name, another name, a lock that stores no
   name, and a lock that will not parse.
 
+**The lock holds each commit that the nimble file requires.** A restore follows the lock alone. So a
+nimble file that names another commit tells its reader of code that no build reads.
+`checkCommitsLock` reports such a requirement at its line. It reads five hexadecimal digits or more
+after `#` as a commit, as `versions.nim` of Atlas 0.16.3 does. Any other tag, a branch and a range
+name no commit, so they pass.
+
+- Cost: the check finds an item by its commit, and not by its name, since Atlas keys an item by a
+  name of its own. So two requirements whose commits stand swapped pass.
+- Cost: a tag or a branch of hexadecimal digits alone reads as a commit, so a date as a tag is a
+  finding.
+- Cost: `requireLiterals` reads each line that opens with `requires`, alone. So a requirement on the
+  line after it passes. One of a block that the build leaves out is held too.
+- Verified by `suites/test_dependencies.nim`: a whole commit, a short one, another one, two wrong
+  ones among right ones, and tags, a branch and a range.
+
 **A package in a folder of its repository restores as any other package.** `curator/assayer`
 requires knoller so, by a name override in its `atlas.config`. Atlas clones the whole repository,
 and `checkCheckouts` finds the folder that the lock names. `atlas changed` then warns that the
@@ -2345,6 +2421,52 @@ the lock. Git gives it as `git rev-list --count <commit>..origin/main -- <folder
   item named lojban_parser. Against `72a00713c`, which moves the parser to
   `contributor/bangu/ricysoho`, the line of lojban_tagger names that move.
 
+## Package of repository
+
+**One nimble file at the root, `delegations.nimble`, gives each project to another repository.**
+Atlas prefers the nimble file that carries the name of the repository, so `atlas use` with the
+address of the repository selects it. The install hook of that file clears `build/packages`. Then
+it writes one small module there for each project, and one for each module below it. Atlas writes
+that folder into the `nim.cfg` of the importer. So `import knoller/pins` finds its module, and
+nobody writes a path.
+
+- The hook reads the folders, so the file lists no project, and the repository commits no copy of
+  code (Articles II.1 and II.9). Git ignores `build/`.
+- Every project of one program comes from one clone at one commit. So a relative import of the
+  checker and an import by name reach the same file, and its types are one.
+- Rejected: a package for each project, through an override of `atlas.config` with `?subdir=`.
+  Atlas 0.16.3 leaves the folder out of the path that it writes (`src/atlas.nim:524`). Of two such
+  requirements it installs the first alone, and reports success.
+- Rejected: two such clones, each with its path by hand. Knoller of one clone reaches crier of the
+  same clone, so its `Notice` is not the `Notice` of the other clone, and the build fails.
+- Rejected: the small modules in the tree. They repeat what the folders say.
+- Rejected: a change of each relative import to an import by name. One clone holds one file for
+  both forms, so the change gives nothing here.
+- The README asks for `#head` or a commit after the address. Atlas takes the first commit that holds
+  a version as its release, so the address alone stays at that commit while the version stays.
+  Verified by hand, 2026-12-22: with `main` four commits further, it gave the first one.
+- Rejected: a new version with each change. Each pull request would then change one line of one
+  file, so any two of them would conflict.
+- Cost: `atlas rep` and `atlas --noexec` run no hook, so `atlas install` follows them. That command
+  resolves again, and with `#head` it leaves the commit of the lock.
+- Cost: a project takes the module of its name from the importer, as `teacher`. Atlas writes its
+  path last, and the compiler searches that path first.
+- Cost: only `src/<name>.nim` of a project and the modules below `src/<name>/` are importable. So
+  `ring.nim` of `wayfarer` is not, and neither is a module beside the umbrella of `audit`.
+- Cost: the hook copies the walk of `directoriesProject` (`layout.nim`), since a script of another
+  repository cannot import it. Each names the other (Article II.9).
+- Cost: a project that pins another one here, as assayer pins knoller, builds in its own suite with
+  the pinned commit. An importer builds it with the commit of the clone. The suite below compiles
+  that second build, and runs none of its tests.
+- Cost: `pga_benchmark` and `pga_visualiser` import `pga` from a repository with no nimble file for
+  it. So an importer of either names that path by hand.
+- Verified by `suites/test_package.nim`. It runs the hook over the tree beside a stale module, and
+  compares what stands after it with the modules of each project. It checks one program that
+  imports each project. It checks a program where knoller and its importer share a type of crier.
+- Verified by hand with Atlas 0.16.3 and Nim 2.4.4, 2026-12-22, in projects outside this
+  repository. In a copy of the PGA library at `681633c`, `atlas use` and one `nim r` of assayer ran
+  its nine configurations, and all passed.
+
 ## Imports
 
 **One reader reads each module that Nim source names, and the plan and two checks read it.**
@@ -2360,24 +2482,42 @@ a long string name nothing.
   macro builds names nothing.
 - Verified by `suites/test_imports.nim`, for each form of statement, and each text that names none.
 
-**An import by path from one project into another is a finding at its line.** The finding names the
+**An import by path that leaves its project is a finding at its line.** The finding names the
 project that the import reaches, and asks for a package that `atlas.lock` pins (`CONTRIBUTOR.md`,
 Dependencies). An importer by path compiles whatever the checkout holds, and a move of either
 folder breaks it. A path into the clone under `dependencies/` stays inside its own project, so it
-passes. The compiler tries a bare name in the folder of its source first, so only a path that opens
-`./` or `../` leaves a project.
+passes. The compiler tries each path from the folder of its source first, a bare name too. So
+`x/../../../knoller` leaves its project as `../../knoller` does, and the check resolves each one.
 
 - The checker is the one exception, as the Architect ruled on D1 of #927. Root `koch.nim` and the
   projects `audit`, `knoller`, `crier`, `bouncer` and `knower` of `curator/` build as one program
-  from each checkout. Audit imports `checkCap`, `checkFormLog` and `FILE_LOG` from knower, and
-  knower imports modules of audit and the umbrella of bouncer. An import by path among them stands
-  (`PROJECTS_CHECKER`). An import from any of them into another project is a finding, as any other.
+  from each checkout. The table `LUT_REACHES_BY_PROJECT` gives each of them the paths that it
+  reaches, and any other path into a sibling is a finding.
+  - Crier and bouncer reach no sibling, so each builds from its own folder. Knoller reaches crier.
+  - A sibling reaches crier and bouncer through the umbrella alone (Article I.6). Audit and knower
+    reach the modules of each other, and audit reaches those of knoller.
+- A search path of `nim.cfg`, or of `<module>.nim.cfg`, that leaves its project is the same finding.
+  The compiler then takes a bare name from that folder, as an import by path does. The check reads
+  each spelling of the option that `nim check` of Nim 2.4.4 took on 2026-12-22, as `-p:` or `path=`.
+- A path to a file of no project, as `koch.nim`, is a finding that names the path.
 - A line takes one finding for each project that it reaches, so a bracket of modules is one.
-- Cost: a `--path` of `nim.cfg` into another project is unread, and none stands in the tree, read
-  on 2026-11-15. NimScript and nimble files are unread, as the plan reads modules alone.
-- Verified by `suites/test_imports.nim`, for the imports of lojban_tagger as found, each form of
-  statement, and the exception of the checker. Verified by `suites/test_audit.nim`: the finding
-  reaches `auditTree`.
+- Rejected: a suite in each package that reads its imports. Four copies held 559 lines, and each
+  copy asked for each fix again (Article II.9).
+- Cost: a new reach among the projects of the checker needs a line of the table first. A build of
+  koch fails where a project of `PROJECTS_IMPORTED` lacks its row.
+- Cost: an import that leaves `src/` for another folder of its own project is no finding. A clone of
+  Atlas carries each folder.
+- Cost: an import of a package that no nimble file requires is no finding, and nor is one of a file
+  that does not exist. The compile fails on each, where a build reaches its line. A module that no
+  build reaches, or a guard as `when defined(js)`, hides it.
+- Cost: a module of the standard library written without `std/` is no finding here.
+- Cost: a search path that opens with `$` or with `/`, and a second option on one line, are unread.
+  None stands in the tree, read on 2026-12-22. A line inside `#[ … ]#` is read, though the compiler
+  skips it. NimScript and nimble files are unread, as the plan reads modules alone.
+- Verified by `suites/test_imports.nim`, for the imports of lojban_tagger as found and each form of
+  statement. It walks each pair of projects of the checker, from sources and from tests. It holds
+  eleven spellings of a search path. Verified by `suites/test_audit.nim`: the finding reaches
+  `auditTree`.
 
 **A driver imports no package, itself or through a module of its project.** `koch list-packages`
 runs the verb `system` of each driver before the runner restores `dependencies/`. So a driver that
@@ -2414,10 +2554,11 @@ window. So every run compiles what changed and nothing else (CURATOR.md duty 11)
 a contributor is the contributor's to run. A path inside no project selects nothing by itself.
 So rules propagation compiles no project, while every stamp is still checked.
 
-- Rejected: a scope on the static pass. The static pass costs about 54 s, against about 66 s
-  warm for the suites of `curator/audit`, which a change to the checker selects (Figures). A
-  scope saves a part of the 54 s, and costs a second code path and the whole-tree layout and
-  stamp guarantees.
+- Rejected: a scope on the static pass. The static pass cost about 54 s at `dcf3d470e` (Figures).
+  The suites of `curator/audit`, which a change to the checker selects, cost about 66 s warm. A
+  scope saves a part of the pass. It costs a second code path, and the whole-tree layout and stamp
+  guarantees. The `edit` hook asks for one file, since it reports on one (Hooks on tool
+  calls).
 - Cost: a change to the checker can leave an unchanged project red until it next changes, and
   nothing compiles it sooner. To run that suite is the work of that project, as the rule intends.
 - Cost: `projectsTest` reads the path, and never the content. So a comment edit in `koch.nim`
@@ -2470,8 +2611,8 @@ other project does not select it, and a move of its lock does, as any change of 
 - Verified by `suites/test_plan.nim`, on a fixture of the case. A change to a source or to the
   nimble file of knoller plans `curator/audit` and not a project that requires knoller as a
   package. A change to the lock of that project plans it, and an import by path plans it again.
-- Verified by the import suite of assayer, `test_imports.nim` in `curator/assayer/tests/suites/`.
-  A path import that a change to assayer brings back fails that suite in the same change.
+- The check of imports by path holds assayer to that (`## Imports`). So a path import that a change
+  to assayer brings back is a finding of the same change.
 
 **The weekly run fires, and it promises a day rather than an hour.** Verified on the runner,
 2026-09-07: every project planned, each on its own pin, and its jobs started within one second.
@@ -2526,6 +2667,21 @@ the list is the project's.
 Only bare names survive the read. The contract is one name to a line. The one other thing
 that reaches that stream is the compiler complaining, which always spells a position first. So
 a line that carries whitespace is dropped.
+
+**Each driver compiles into `nimcache/tools` of its own project.** Nim names its default folder
+after the file, so each `tools/build.nim` of each checkout shares `build_d` under the home
+directory. Two compiles at once mix their objects there, and one of them can fail to link.
+
+- Measured on 2026-12-24 with Nim 2.4.4, on the container with 4 processors. Two checkouts compiled
+  the driver of knower at once into an empty shared folder, and 5 of 72 compiles failed. With a
+  folder for each project, 0 of 48 failed.
+- It turned the suite of knower red once, where two checkouts ran `koch check` at once. The runner
+  gives each job its own machine, so this fault reaches a container with several worktrees alone.
+- Cost: a driver compiles once for each checkout, and not once for each machine.
+- Cost: a person who runs `nim r tools/build.nim` by hand still shares the default folder.
+- Cost: `simulation/engine.nim` of `dance_ontology` runs its driver at compile time with no folder
+  of its own, so it still shares that folder (#1619).
+- Verified by `suites/test_projects.nim`, for a verb that prints packages and for any other verb.
 
 **A driver that fails is a finding that names it, and `koch list-packages` exits 1.** A driver that
 fails gives no package. The finding carries the exit code and the last line of the stderr of the
@@ -2677,6 +2833,8 @@ and Node). `checkPackagesNode` runs in the static pass. A manifest refuses each 
 each dev dependency off `PACKAGES_ALLOWED`. A TypeScript import names a path, a `node:` built-in or
 a listed package. A page or SVG refuses each `<script>` from another host, or with a body (#1078).
 
+- A script under `.claude/mods/` also imports `claude-code`, which the engine of a mod holds, so no
+  manifest can name it (`## Mods`).
 - A scanner reads each import, since koch holds no parser of TypeScript. It holds a stack of
   strings, templates, comments and regular expressions, so `'stands to start from'` names no
   module, and an import inside `${}` names one. Cost: a regular expression after a word or `)`
@@ -2741,11 +2899,23 @@ already selected. It inherits the scoping, `--all` and `--recent` from there.
 - Rejected: one plain job on the compiler of koch, as `check-types` runs.
 
 **The shared store is cached, and `build/fonts` is not.** `koch fetch-assets` fetches into
-`~/.cache/koch/assets`, and that store is the repository's. So the cache keys on its
-declaration, `curator/audit/src/assets.nim`, and the entry of `drive` serves each `drive` job.
-The `test` job of `curator/audit` keeps an entry of its own. On the runner the
-fetch is 6.6 s cold, and the copy into `build/fonts` is milliseconds, recorded 2026-09-11.
+`~/.cache/koch/assets`, and that store is the repository's. Each project fetches its own part of
+it. So the cache of `drive` keys on the project, then on the declaration,
+`curator/audit/src/assets.nim`. The `test` job of `curator/audit` keeps an entry of its own. On the
+runner the fetch was 6.6 s cold, and the copy into `build/fonts` milliseconds, recorded 2026-09-11,
+before the table held an archive.
 
+- Rejected: one entry for every project. `actions/cache` saves a key once, so the first job to
+  finish would fix which files the entry holds. Each other project would fetch the rest on each run.
+  It would also restore files that it never asks for, as the 145 MB of the model of `tsicrepu` and
+  its library.
+- Cost: one entry for each driven project, so a file that two of them ask for stands in both. The
+  shell of 119.8 MB does, for `rictadni` and `ricyso'o`. The entries of six projects add up to about
+  0.4 GB of the 10 GB that GitHub gives a repository (estimated, 2026-12-22). A branch that misses
+  saves entries of its own.
+- Cost: the key names no list of files. A project that asks for one more declared file under an
+  unchanged `assets.nim` hits its old entry, and fetches that file on each run. The three files of
+  the model took 4.4 s in a cloud container.
 - Verified on the runner, 2026-11-16: the `drive` job of ricyso'o restored the entry of its key
   whole, 122,461,885 B, in about 2.6 s.
 - Rejected: a cache of `build/fonts` keyed on the driver of a project, which keeps the cheap
@@ -2959,6 +3129,8 @@ crier.** `checks.nim` names each check, and its id is `koch.` and the slug of it
 A report of knoller keeps the id of its own rule (`toFinding`). `toNotice` reads a finding as a
 notice, and `initNotice` cuts it into summary and actual (Renderer, in the record of knoller).
 
+- A finding with no id compiles, so `suites/test_checks.nim` reads the source of each module for
+  one. `warnUnsettled` alone gives none, since its fault is that of the tool, and of no rule.
 - Each verb of koch that reports takes the terminal form at a terminal, and else the line form.
   `--form` forces either one, and `koch check` passes it on to the koch of the merge.
 - Each hook prints each finding in the line form, help last (`toLine`), as ruling 7197275206 on
@@ -3171,9 +3343,8 @@ project, so only a name reaches it.
 - Cost: a fix reaches only what a check names, and reading holds every other rule of layout.
 - Cost: an aligned column of trailing comments loses its alignment, by the ruling above.
 - Cost: a sorted bracket item changes the width of its line by the difference in length.
-- Verified by `suites/test_form.nim`, `suites/test_idioms.nim`, `suites/test_blanks.nim`,
-  `suites/test_declarations.nim`, `suites/test_wrapping.nim` and `suites/test_fixes.nim`, and by
-  the suites of knoller for each fixer that moved there. For each fixer, its output has no
+- Verified by `suites/test_form.nim`, `suites/test_idioms.nim` and `suites/test_fixes.nim`. The
+  suites of knoller hold each fixer that moved there. For each fixer, its output has no
   finding of its check, a second fix changes nothing, and nothing else changes. A clean source
   passes through unchanged. A curator branch that would write contributor code writes nothing.
 - Verified by `suites/test_idioms.nim`: `return result` goes at the end of a routine, and becomes
@@ -3464,8 +3635,17 @@ that holds it. The events, each one a verb argument:
 - `edit` runs the static checks after a write inside the repository, and returns the findings
   of that file as context. It splits them by the branch of the checkout and the lines that the
   branch changed, as `koch check` does. So a held finding never stands under "fix before push".
+- `edit` asks the static pass for that file alone (`only` of `auditTree`). A check that reads one
+  file at a time then reads that file, and a check across files still reads the tree. The pass took
+  2.6 to 3.3 s so for three files, and 33.5 s for the whole tree. Those are wall times of a debug
+  build of Nim 2.4.4 over the tree at `8c433d3`, on the container of 2026-12-22 with 4 processors.
+  `suites/test_audit.nim` holds it to the findings of the whole pass, for each file of one tree.
+  That tree breaks a rule of each check that reads other files.
 - `bash` refuses a commit or a push on `main` or outside the grammar, and a rewrite of pushed
   history. It holds a post made through `gh api` as `body` holds the post of a tool.
+- `bash` also refuses three installers of skills by name, as `npx skills add`, through each runner
+  and manager of packages (row 38 of #1525). Cost: an installer of another name passes. So does a
+  skill that a plugin, `git clone` or `curl` brings (section Outside code).
 - `body` refuses a post that lacks the role line, or breaks the three English counts. It also
   refuses an issue titled as a commit, or one with no role label or with the label `coordinator`. It
   refuses a pull request body out of the form of the template, on each create and each update (Body
@@ -3990,7 +4170,8 @@ rule line `---` that opens the work on #844. The work ends where `Summary` start
   them. The check reads each item with bold taken out, since bold changes no word that it reads.
 - Rejected: a fenced block of YAML, which renders as no table and skips the `english` check.
 - Cost: the check reads shape, and never whether a decision says anything or an option is honest.
-- The coordinator sign-off takes a form of its own, and never this shape (Hooks of the coordinator).
+- The coordinator sign-off takes a form of its own, and never this shape (Messages of the
+  coordinator).
 - Verified by `suites/test_hooks.nim`: each rule above that a check holds, the order of the
   parts, and the example sign-off of `GUIDE.md`, read as committed.
 
@@ -4006,6 +4187,9 @@ closes the work of each sign-off, even where the ➖ row is its only row (#844, 
   `GUIDE.md`, The table, lists. A first cell with no state is named with each state. Each second
   cell holds text, and a ⛔ row opens it with a role string, `Architect` or `outside`, after any
   carried tag. A ⚠️ row names a decision of the block by its whole name, and a ⏸️ row names none.
+- A ⏳, ⏸️ or ⬜ row whose second cell opens with `Architect` takes a finding. It waits on an act, as
+  a merge is (row 28 of #1549). Cost: a row that names the Architect later in the cell passes. A
+  next step that waits on a merge reads the same way, and is right.
 - `GUIDE.md`, State markers, gives each marker its family, meaning and places, and a suite holds
   that table to the hook (#1425). Choice: what concluded sorts first, then what waits on time, an
   event, a ruling, an act and a fix, then the next step. Cost: a delegate learns an order of 13
@@ -4294,60 +4478,6 @@ finding is `koch.coordinator-act`, and it names the rule and its section.
   each kind of message. It also holds each bound of the gap, each form of time, and a wake that a
   person asked for. It holds each kind of trigger, and a fraction of each length.
 
-**`stop` reads the coordinator by its branch, and logs each finding of form, as the Architect ruled
-on #1525D17 a.** The coordinator sign-off holds no role line, so its branch names it. There `stop`
-asks for a read of the queue of the label `architect` before the sign-off. A turn of `refresh`
-reads `COORDINATOR.md` whole.
-
-`stop` refuses a turn of the coordinator only for an act that the turn lacks, as for each role
-(`GUIDE.md`, The sign-off). That act is a close, a read of the queue, a whole read, a picture, or a
-block of a subagent. `stop` never reads the coordinator sign-off with the shape of a delegate. It
-logs each of these, and the next turn opens with them:
-
-- A part missing or out of order, and a heading of the third level that no part names.
-- A part of the head line with a count of 0, out of order, or with a count that differs from the
-  rows. `⚠️ N decide` counts the ⚠️ rows of the groups. `⛔ N merge` counts each ⛔ row of Delegate
-  states whose cell `Waits on` opens with `Your merge of`, and `⛔ N act` each other one that opens
-  with `Your`. `❌ N failed` counts the ❌ rows, and `🆕 N new` each mark 🆕 after the head line.
-  `❌ main` passes as it stands, since the hook does not read `main`.
-- A table with other columns, and a cell out of form. That is a cell `State` with a word, or with a
-  marker out of its part. It is also a cell `Delegate` that links no thread, and a cell `#` that
-  links nothing on GitHub. It is also a cell `Since (UTC)` that is no time, and a cell `Decision`
-  that holds a chance, a prediction or a recommendation.
-- A ✅ or ❎ row with the mark 🆕, as row 3 of the corrections gives. The final text asked for the
-  mark on such a row, and row 3 replaced it.
-- A live update whose bold sentence links no thread, or whose context holds fewer than two or more
-  than three sentences. A live update is a paragraph before the sign-off that opens with a bold 🆕,
-  as no group opens. Each text of the turn is read, since an update can stand before a working line.
-- A picture that the turn sends before any of its texts holds a live update.
-- A group that opens with other words than its first sign-off gave it, but for the mark 🆕 and its
-  number (row 8). The order of the queue can move a group, so its number may change.
-- A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
-  16). The results count from the last message of the Architect, with whitespace collapsed. A result
-  holds the text of a transcript as JSON, so each string of that JSON is read too, two levels deep
-  (`leavesJson`).
-- A post with a block quote (row 6), and a relayed ruling with no time (#1525D2 a). The body of a
-  post through `gh api` comes from its file, read against the directory of its call.
-
-- `parseTurn` reads the result of each call and each text of the turn for the coordinator alone.
-  No check of another role reads them, and each result reads through `leavesJson` (Article VII.3).
-- Rejected: a refusal of a sign-off for its form, option b of #1525D17. The message stands on
-  screen, so a refusal shows the Architect two sign-offs.
-- Cost: the hook reads form, and never whether a row says anything true. Reading holds each cell
-  `Decision` against its card. It also holds each explanation that the coordinator relays (row 11),
-  since no mark sets an explanation apart in a message.
-- Cost: a card that the coordinator writes itself, or one read before the last message of the
-  Architect, is logged as not relayed. The file of a post removed before the stop reads as no body.
-- Verified by `suites/test_hooks.nim`: each part, each part of the head line, each table and each
-  kind of cell, and a turn read for another role. Verified by hand on 2026-12-19: a break of each
-  logged check made its test fail.
-
-**`stop` logs a picture that no Read of the transcript viewed, for each role, as the Architect ruled
-on #1525D15 a.** The coordinator takes each picture from the transcript, where only a read leaves it
-(`GUIDE.md`, Output contract). The calls of Read come from the whole transcript, and a relative path
-matches a read whose path closes with it. Assumed: `SendUserFile` names its files in `files`, as
-the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.nim`.
-
 **`start` and `prompt` give the coordinator what its role reads.** `start` prints the role from
 the branch, the section Read first of `COORDINATOR.md`, and the command that reads its queue. It
 prints no record and no carried list, since the coordinator holds neither. `prompt` prints the time
@@ -4386,6 +4516,95 @@ file runs it as a koch that it built. So one test builds, then drives what it bu
   a new commit of `main`. `stop` refused a sign-off with no read of the queue, and logged its cell
   `Since (UTC)`. Detached at `main`, `start` printed the role of the root curator.
 
+## Messages of the coordinator
+
+**`stop` reads the coordinator by its branch, and logs each finding of form, as the Architect ruled
+on #1525D17 a.** The coordinator sign-off holds no role line, so its branch names it. There `stop`
+asks for a read of the queue of the label `architect` before the sign-off. A turn of `refresh`
+reads `COORDINATOR.md` whole.
+
+`stop` refuses a turn of the coordinator only for an act that the turn lacks, as for each role
+(`GUIDE.md`, The sign-off). That act is a close, a read of the queue, a whole read, a picture, or a
+block of a subagent. `stop` never reads the coordinator sign-off with the shape of a delegate. It
+logs each of these, and the next turn opens with them:
+
+- A part out of order, and a part that is empty or says `None.`. It is also anything that is no
+  entry of the log, no part and no table. Row 37 gave this layout, and dropped the line of counts,
+  the groups by topic and the tables of states and acts. A line on a red `main` passes as it
+  stands, since the hook does not read `main`.
+- A table with other columns, and a cell out of form. That is a cell `#` that holds neither a number
+  nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no thread, and a
+  cell `Since (UTC)` that is no time.
+- A sign-off where something waits, with no example of a reply.
+- A live update whose bold sentence links no thread, or whose context does not hold two or three
+  sentences. A live update is a paragraph that opens with a bold 🆕, and stands before the
+  sign-off.
+  Each text of the turn is read, since an update can stand before a working line. Each entry of the
+  log in the sign-off takes the same form.
+- A picture that the turn sends before any of its texts holds a live update.
+- An option with a letter that stands under no name of a decision (row 40). The coordinator had
+  asked about security fixes in a form of its own, with no name, class, home or chance.
+- A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
+  16). The results count from the last message of the Architect, with whitespace collapsed. A result
+  holds the text of a transcript as JSON, so each string of that JSON is read too, two levels deep
+  (`leavesJson`).
+- A post with a block quote (row 6), and a relayed ruling with no time (#1525D2 a). The body of a
+  post through `gh api` comes from its file, read against the directory of its call.
+
+- `parseTurn` reads the result of each call and each text of the turn for the coordinator alone.
+  No check of another role reads them, and each result reads through `leavesJson` (Article VII.3).
+- Rejected: a refusal of a sign-off for its form, option b of #1525D17. The message stands on
+  screen, so a refusal shows the Architect two sign-offs.
+- Cost: the hook reads form, and never whether a row says anything true. Reading holds each
+  explanation that the coordinator relays (row 11), since no mark sets one apart in a message. It
+  also holds the order of the domains (row 35), and that the home of a card has its label.
+- Cost: a card that the coordinator writes itself, or one read before the last message of the
+  Architect, is logged as not relayed. The file of a post removed before the stop reads as no body.
+- Verified by `suites/test_hooks.nim`: each part dropped, moved or empty, and each kind of cell. It
+  also drives each part of the older form, and a turn read for another role.
+
+**`stop` logs a picture that no Read of the transcript viewed, for each role, as the Architect ruled
+on #1525D15 a.** The coordinator takes each picture from the transcript, where only a read leaves it
+(`GUIDE.md`, Output contract). The calls of Read come from the whole transcript, and a relative path
+matches a read whose path closes with it. A file whose ending is not in `ENDINGS_PICTURE` is no
+picture, as a file of code. Assumed: `SendUserFile` names its files in `files`, as
+the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.nim`.
+
+**`stop` reads each message in which the coordinator gives what waits, as row 34 of #1525 asks.**
+`checkGroupsWhole` reads the message above its sign-off. A heading of a place, a card or a block
+marks such a message. The heading gives the place in the queue, a table numbers the acts, and a line
+gives an example of a reply. Each block and card stands under a heading with the number of its act.
+
+Each card takes the check of a decision, and each block the check of a pull request. So a card out
+of form goes back to its delegate, and not to the Architect.
+
+- The check compares the table with the headings below it, both ways. A merge or a decision of the
+  table needs its block or card, and each number below needs its act. Any other act needs neither.
+- So a card whose heading names no decision, or stands in no bold, is a finding. Such a heading
+  reads as no card, and its act then has none.
+- Costs: the order of the acts is left to reading, since an item that the Architect put off comes
+  last whatever its kind. Two messages in one read as one, so a part that one of them lacks passes.
+- A block reads by its link, its state, its sentence and the header of its table. The run on its
+  bold line, and each row, are left to reading.
+- Verified by `suites/test_hooks.nim`, over each part taken out alone, and through `verdictStop`.
+
+**A bold line of a pull request takes a sentence below it, in each sign-off.** `findingsPull` holds
+it for each role, since the coordinator relays that block whole (row 25). Case as found: a sign-off
+of 2026-12-21 gave three such lines none, and only the coordinator saw it.
+
+**`checkDelegatesLinked` asks for a link at each name of a delegate, as row 26 of #1525 rules.** A
+name is a role string of the tree, a project of a contributor, or `root curator`. Relayed cards and
+blocks, tables, code and the text of links are skipped. A link whose whole text is a name must
+lead to a thread.
+
+- Cost: a name of a project that means its folder reports too. So does a bare name in an
+  explanation that the coordinator relays unchanged.
+- Cost: the role string `curator` alone passes unseen. So do a curator project named alone, a name
+  in a table and another spelling of a name.
+- Koch reads the tree at each stop of the coordinator. That took 40 ms in a debug build at
+  `8c433d3`, on the container of 2026-12-22 with 4 processors.
+- Verified by `suites/test_hooks.nim`.
+
 ## Transcripts
 
 **`transcripts.nim` reads what a transcript says about subagents, by model turn.** It gives each
@@ -4412,7 +4631,7 @@ holds kind `peer`, a name and `handback` true. It is also an attachment `queued_
 - A result with the status `async_launched` is a launch notice, and no report. A result whose
   `agentId` is the `from` of a later hand-back points at it, so the pair is one report. A hand-back
   of another subagent points at no result, and a result with no `agentId` at no hand-back.
-- Verified by the suite of blocks of knower, `test_blocks.nim`, which reads `checkBlocks`. It holds
+- Verified by `curator/knower/tests/suites/test_blocks.nim`, which reads `checkBlocks`. It holds
   each shape and entry that is no report, a pair, and a hand-back of another subagent.
 
 **An `Agent` call whose result has `is_error` and no `agentId` is skipped** (comment 7022770415). So
@@ -4427,7 +4646,7 @@ too.
   result with `is_error`.
 - Choice: `agentId` is read from `toolUseResult`, as for a report, and `is_error` from the item of
   the result, as `true` alone. A text, an empty id or no field names none.
-- Verified by the suite of blocks of knower, `test_blocks.nim`, which reads `checkBlocks`. It holds
+- Verified by `curator/knower/tests/suites/test_blocks.nim`, which reads `checkBlocks`. It holds
   probe Q5 of the critic of D1 c, and each call type against each result. It holds a critic in the
   foreground, and a launch before a rejected call keeps its block.
 
@@ -4531,6 +4750,7 @@ ruled on #870. So a skill keeps its moment, its pointers, and only the steps tha
 | `poll` | A wait can end with no wake | None |
 | `correct` | The Architect corrects a process | One comment for each issue |
 | `handover` | A contributor delegate goes idle | Request on its issue, archive before next brief |
+| `hold` | Little of the usage of the week is left | None |
 
 **A hook that sees the moment of a skill names the skill, as the Architect ruled on D2 of
 #870.** A description leaves the model to notice the moment, and the hook sees it. The line
@@ -4586,6 +4806,54 @@ one with no limit reads 2,000 lines, as the description of Read says (assumed).
   `refresh` on a message that only talks of a reread.
 - Verified by `suites/test_hooks.nim`: parts, a gap, the default limit, copies, roles, loads and
   the window. An enumeration holds each list of up to 3 reads of a file of 4 lines.
+
+## Mods
+
+**A delegate compacts right after a sign-off, once its last response read 400,000 tokens or more**
+(row 33 of #1525). Automatic compaction starts wherever the window fills, so it can drop the state
+of work that is half done. After a sign-off, the issues and the pull requests hold that state. The
+mod `.claude/mods/compact-after-sign-off/` does this, since no documented result of a hook in
+`.claude/settings.json` starts a compaction.
+
+- It compacts only where the turn ended by itself, its last mark is a sign-off, and no work runs in
+  the background. A working line after the sign-off wins, and a mark inside a fence counts for
+  nothing.
+- It runs the command `/compact` once the delegate is idle. The engine has a direct call too,
+  `$.session.compact`, but refuses it in a headless run, as each delegate in the cloud is (Claude
+  Code 2.1.354).
+- A message that arrives as the turn ends can start its turn before that command. The mod then
+  drops the command, and the next sign-off asks again. It drops no command of a person or of
+  another mod. A message that arrives during a compaction gets its answer after it.
+- A mod that fails or does not load changes nothing, so automatic compaction stays as the backstop.
+  Claude Code runs the code of a mod only where a flag of its own reads on, as each debug log says.
+- Each hook of the mod passes its event on, since the hooks of `.claude/settings.json` run beneath
+  it. A mod that keeps the event of the end of a turn switches the stop hook of koch off.
+- A delegate loads the mod only where the variable `CLAUDE_CODE_PLUGIN_DIRS` names its folder.
+  Rejected: a folder under `.claude/skills/`, which needs no variable. Claude Code loads one only in
+  a workspace that a person trusted, and a delegate in the cloud starts with no such trust.
+- Cost: the variable belongs to the cloud environment and not to this repository. So a delegate
+  elsewhere compacts automatically alone.
+- Cost: a background command that never ends stops each compaction after a sign-off, so automatic
+  compaction alone holds there.
+- Cost: a reply to a sign-off reaches a delegate that holds only its summary. So each decision must
+  stand whole on its issue.
+- `koch check` asks the engine for its verdict only on a branch that changes a mod. A release of the
+  engine arrives with no commit here, and must not turn `main` red.
+- Cost: no check holds the types of a mod. The engine writes them outside the tree, so a delegate
+  runs `tsc` by hand, with the flags of CONTRIBUTOR.md. It found none wrong on 2026-12-22.
+- Verified by `suites/test_mods.nim`, which runs the tests of the mod. On 2026-12-22, each of 24
+  faults planted in the mod failed one of them. So did 18 of the 22 wrong versions that its review
+  wrote. Three of the other four change nothing that a delegate sees, and one is an error of type.
+- Verified by hand on 2026-12-22, in 23 headless runs of Claude Code 2.1.354 with the size at 1,000
+  tokens. A context of 39,000 tokens compacted to about 7,600 in 3.4 to 5.3 s, and the start hook
+  ran after each. None compacted below the size, after a working line, or after a stop by hand. Nor
+  did one beside a background command or a subagent. In four of nine runs whose message came as the
+  turn ended, the mod dropped its command. A broken mod, and a variable that names no folder,
+  changed nothing, and automatic compaction still ran with the broken one.
+- Verified in a new cloud run on Haiku, 2026-12-22, at `26264058`: from 113,593 to 13,954 tokens in
+  11.6 s. A message during it got its answer, and a scheduled message still woke the delegate.
+- Unverified: a delegate past 400,000 tokens, a turn that an error ends, and an event of a pull
+  request after a compaction. The tests of the mod hold the second.
 
 ## Watching main
 
@@ -4678,8 +4946,19 @@ The gate exists because matrix job names vary with the change, and can never be 
 required checks are `summarize`, `check-scope`, `check-commits` and `check-role` (CURATOR.md,
 "Repository settings the Architect applies"). Every job added to `check.yml` is named in the `needs`
 of the gate, or it is a required check by name. `check-scope` and `check-commits` take the second
-way. A job that is neither is a red check that cannot block a merge. That mistake is easy to make
-and impossible to see afterwards.
+way.
+
+A job that is neither in `needs` nor required by its name is a red check that cannot block a merge.
+Nobody sees that mistake afterwards, so `checkGate` reports each way that a failed job could pass:
+
+- a job that the gate does not wait for, or whose verdict it never reads;
+- a gate that lacks one of the lines by which it fails, as `if: always()`. Without that line, GitHub
+  skips the gate once a needed job fails, and a skipped check counts as passed;
+- a job that continues on error;
+- a `check.yml` in which the check reads no gate, so that a layout it misreads is no silence.
+
+It holds the lines of the gate as they are written, so a gate worded otherwise asks for a change of
+the check. `suites/test_workflows.nim` holds each case.
 
 - Cost: a rename of a required check makes the Architect reconfigure branch protection in the
   same step. The names follow the verbs anyway, because a job named after its verb tells a
@@ -4817,8 +5096,8 @@ a hand-written copy drifts from it. So `audit.nim` names no module order.
 Warm means that koch and the test binaries were already compiled. For a compile, warm means that its
 nimcache held an earlier build.
 
-**The static pass costs about 54 s, and rule `sentence lines` adds about 4 s of it.** Warm `nim r
-koch check-files` took a median of 53.6 s at `dcf3d470e`. It took a median of 49.1 s on a probe of
+**The static pass cost about 54 s at `dcf3d470e`, and rule `sentence lines` about 4 s of it.** Warm
+`nim r koch check-files` took a median of 53.6 s there. It took a median of 49.1 s on a probe of
 that commit, whose prose check calls no `checkSentences` (`## Prose`). The runs alternated in six
 pairs on 2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-core Intel Xeon
 2.30 GHz container, timed with `date +%s.%N`. Rules `comment-form` and `doc-summary` added about
@@ -4830,6 +5109,9 @@ pairs on 2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-
   build spread over up to 6.1 s. So 4 s is a rough figure, and a cost from 1 to 8 s fits these runs.
 - Both builds printed the same findings, except the 26 of the rule, which `koch check` holds for
   their projects.
+- Knoller reads docs faster since then. On another container, the pass took 40.5 and 46.1 s before,
+  and 34.1 and 36.2 s after (`curator/knoller/PROVENANCE.md`, Verbs of docs). The share of each rule
+  after that change is unmeasured.
 - In one debug process, `checkClaims` took 4.6 s and `checkOutlines` 3.8 s. Part of the latter
   derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
 - Warm `nim r koch test curator/audit` took a median of 65.8 s at `954d360ed`, on the same
@@ -4862,6 +5144,39 @@ with `date +%s.%N`.
 **Matrix jobs run in parallel, so the phase costs its slowest job** (Scoped checks, the weekly
 run). Cost: they start once `list-projects` reports, 16 s into a run on the runner on 2026-09-06.
 That floor is the price of a matrix computed in tested Nim rather than in shell.
+
+## Outside code
+
+**An action of a third party names an exact commit, as the Architect ruled (row 39 of #1525).** A
+tag can move to other code, and the runner then runs that code with no change here. `checkActions`
+reads each `uses:` of the workflows and of the actions of this tree. It passes a whole commit, an
+action of this tree, and an action of `actions`, which is GitHub itself.
+`jiro4989/setup-nim-action` is the only third party, and it stands at the commit of its release
+2.5.2.
+
+- Verified by a reading of that action at that commit on 2026-12-23. With the inputs that we
+  give, it fetches the compiler from `nim-lang.org` and sends nothing.
+- Cost: the commit fixes the action, and not the compiler that it fetches. The action compares no
+  digest of that archive. A new release reaches this repository by hand alone.
+- Assumed: a commit for the actions of GitHub guards against no new party, since GitHub also runs
+  the machine. Against it: somebody who takes an account at GitHub could move such a tag, and a
+  commit there would then hold.
+- Verified by `suites/test_workflows.nim`, for each form of a target, and by `suites/test_audit.nim`
+  for a workflow and an action of this tree.
+
+**Each skill is written here, and none is installed from outside (row 38 of #1525).** A skill is
+text that a delegate obeys, with scripts that it can run. In December 2026, attackers filled a
+public directory with false skills that install a password stealer. Their names copy those of
+popular skills, so a name proves nothing. The `bash` hook refuses three installers by name,
+through each runner of packages. The layout refuses the files that one leaves at the root, as
+`skills-lock.json` and `.agents/`.
+
+- Cost: an installer of another name passes. So does a skill that a plugin, `git clone` or `curl`
+  brings, as `claude plugin install` does. Reading holds those.
+- The skills that Anthropic gives with the account and with Claude Code stand outside this rule.
+- Rejected: a check that no skill holds a `node_modules` folder. Git ignores that folder, so no
+  commit brings one.
+- Verified by `suites/test_hooks.nim` and `suites/test_layout.nim`.
 
 ## Runner caches
 

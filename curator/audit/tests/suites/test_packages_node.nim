@@ -8,7 +8,7 @@ import ../../src/[findings, packages_node]
 import ./fixtures
 
 
-const  #  TODO: Document.
+const  #  Name files of fixture, and list each form of import that rules read.
   PATH_SCRIPT = "contributor/ronri/pga_visualiser/tools/drive/main.ts"  ## Name script of project.
   PATH_MANIFEST = "contributor/ronri/pga_visualiser/package.json"  ## Name manifest of same project.
   PATH_PAGE = "contributor/ronri/pga_visualiser/pages/shell.html"  ## Name page of same project.
@@ -235,8 +235,20 @@ suite "Static check":
         check found.len == 1
         check found[0].path == PATH_SCRIPT and found[0].line == 2
         check found[0].message.endsWith("got `" & specifier & "`.")
+        check found[0].rule == "koch.listed-package"
         inc count
     check count == FORMS_IMPORT.len * (SPECIFIERS_PASSING.len + SPECIFIERS_REFUSED.len)
+
+  test "module of engine passes in folder of mods alone, and mod imports no other package":
+    # Domain: module and its test kit, in mod, in project and in folder whose name opens so.
+    for specifier in ["claude-code", "claude-code/testing"]:
+      let text = "import type { On } from '" & specifier & "'\n"
+      check checkScript(DIRECTORY_MODS & "m/hooks/register.ts", text).len == 0
+      for path in [PATH_SCRIPT, ".claude/mods.ts", "x/" & DIRECTORY_MODS & "register.ts"]:
+        check checkScript(path, text).mapIt(it.rule) == @["koch.listed-package"]
+    for specifier in ["claude-codes", "lodash"]:
+      let text = "import '" & specifier & "'\n"
+      check checkScript(DIRECTORY_MODS & "m/hooks/register.ts", text).len == 1
 
   test "import in code after comment, regular expression or into template reads at its line":
     # Case: review of #1069; each form passed.
@@ -345,12 +357,14 @@ suite "Static check":
         found = checkManifest(PATH_MANIFEST, text)
       check found.len == 1
       check found[0].line == 3 and found[0].message.endsWith("in `" & field & "`.")
+      check found[0].rule == "koch.shipped-package"
     let found = checkManifest(
       PATH_MANIFEST,
       "{\n  \"devDependencies\": {\n    \"typescript\": \"7.0.2\",\n    \"lodash\": \"4.17.15\"\n" &
         "  }\n}\n",
     )
     check found.len == 1 and found[0].line == 4 and found[0].message.endsWith("got `lodash`.")
+    check found[0].rule == "koch.listed-package"
 
   test "package named in two fields takes line of field that names it":
     # Domain: dev field names package first, then runtime field names it again below.
@@ -362,7 +376,7 @@ suite "Static check":
     check found.mapIt(it.line) == @[6, 3]
 
   test "manifest that JSON cannot read is finding, and manifest with no fields passes":
-    check checkManifest(PATH_MANIFEST, "{ not json").len == 1
+    check checkManifest(PATH_MANIFEST, "{ not json").mapIt(it.rule) == @["koch.unreadable-manifest"]
     check checkManifest(PATH_MANIFEST, "{}").len == 0
     check checkManifest(PATH_MANIFEST, "[]").len == 0
 
@@ -375,7 +389,7 @@ suite "Static check":
       PATH_PAGE,
       "\n<script src=\"https://cdn.example/a.js\"></script><script src='//cdn.example/b.js'>",
     )
-    check found.mapIt(it.line) == @[2, 2]
+    check found.mapIt(it.line) == @[2, 2] and found.allIt(it.rule == "koch.script-host")
     check found[1].message.endsWith("got `//cdn.example/b.js`.")
 
   test "page script names its source in each form that HTML and SVG allow":
@@ -483,6 +497,7 @@ suite "Static check":
       PATH_PAGE, "<svg>\n<!ENTITY h \"a.js\">\n<!entity g \"b.js\">\n<script href=\"a.js\"/>"
     )
     check found.mapIt(it.line) == @[2, 3] and found.allIt("entity" in it.message)
+    check found.allIt(it.rule == "koch.script-host")
     for page in [
       "<!ENTITY\th \"a.js\"><script href=\"a.js\"/>", "<!entity h \"a.js\">",
       "<!ATTLIST script href CDATA \"https://cdn.example/a.js\"><script/>",
@@ -584,6 +599,7 @@ suite "Static check":
       let found = checkAlone(path, "")
       check found.len == 1 and found[0].path == path and found[0].line == 0 and
           found[0].message.endsWith("got `" & path[path.rfind('.') .. ^1] & "`.")
+      check found[0].rule == "koch.emitted-script"
     for path in [
       "build/main.js", "contributor/ronri/pga_visualiser/build/main.js",
       "contributor/ronri/pga_visualiser/build/drive/main.mjs",
@@ -753,6 +769,9 @@ suite "Advisories":
     )
     check failure == "" and found.len == 1
     check found[0].path == PATH_LOCK and found[0].message.endsWith("got `lodash`.")
+    check found[0].rule == "koch.advised-package"
+    for text in [lines[0], found[0].message]:  # false fix is way in for attacker, so fix waits
+      check "once 7 days pass, or four conditions hold (GUIDE.md, How to add a dependency)" in text
     check lines[1] == "  `lodash`, high, `<=4.17.23`, fix `4.18.1`:"
     check lines[^1] == "  `lodash`: locks `4.17.15` against `4.18.1`."
 

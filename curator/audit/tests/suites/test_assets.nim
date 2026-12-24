@@ -16,7 +16,7 @@ import ../../src/[assets, findings, font_files]
 from ../../../knoller/src/knoller import DIRECTORY_CACHE
 
 
-const  #  TODO: Document.
+const  #  Hold digests and messages of curl that suite compares with.
   DIGEST_ABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
     ## Hold SHA-256 of `abc`, i.e. FIPS 180-2 Appendix B.1.
   DIGEST_EMPTY = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
@@ -188,6 +188,43 @@ suite "Assets":
       check not whole.endsWith("/")  # whole address of one file, never prefix
       check digest.len == 64
       for c in digest: check c in {'0' .. '9', 'a' .. 'f'}
+
+
+  test "each address names version or commit, so bytes behind it stay":
+    func isVersion(part: string): bool =
+      ## Judge whether folder ends with version of two numbers or more, as `@Name-v2.013` does.
+      let numbers = part[part.rfind({'@', '-', 'v'})+1..^1].split('.')
+      numbers.len > 1 and numbers.allIt(it.len > 0 and it.allCharsInSet(Digits))
+
+    func isPinned(whole: string): bool =
+      ## Judge whether any folder of address is whole commit, or ends with version.
+      let folders = whole.split('/')[3..^2]  # past scheme and host, short of file name
+      folders.anyIt(it.isVersion or (it.len == 40 and it.allCharsInSet(HexDigits)))
+
+    # Judge every row of both tables.
+    for (_, prefix, _, _) in ASSETS: check prefix.isPinned
+    for (_, whole, _) in ARCHIVES: check whole.isPinned
+
+    # Refuse each spelling of address that moves, whose file name can carry version all same.
+    const commit = "dfe87c97662606fa6db90ad06f627d4363314744"
+    for moving in [
+      "https://cdn.jsdelivr.net/gh/o/r@main/font.ttf",
+      "https://cdn.jsdelivr.net/npm/pkg@latest/font.ttf",
+      "https://cdn.jsdelivr.net/npm/pkg@5/font.ttf",
+      "https://github.com/o/r/archive/master.tar.gz",
+      "https://github.com/o/r/archive/refs/heads/main.zip",
+      "https://github.com/o/r/releases/download/nightly/tool-1.2.0.tgz",
+      "https://github.com/o/r/releases/latest/download/tool-1.2.0.tgz",
+      "https://huggingface.co/o/r/resolve/HEAD/model.onnx",
+      "https://huggingface.co/o/r/resolve/refs%2Fheads%2Fdev/model.onnx",
+      "https://raw.githubusercontent.com/o/r/develop/font.ttf",
+      "https://unpkg.com/pkg/font.ttf",
+    ]:
+      check not moving.isPinned
+
+    # Take folder of source named as branch is, where commit stands before it.
+    check ("https://raw.githubusercontent.com/o/r/" & commit & "/src/main/font.ttf").isPinned
+    check not ("https://huggingface.co/o/r/resolve/" & commit[0..^2] & "/model.onnx").isPinned
 
 
   test "asset nobody declared is finding naming what was asked for":

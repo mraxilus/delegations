@@ -24,14 +24,14 @@
 
 import std/[sequtils, strutils]
 import ../../knoller/src/knoller
-import ./[findings, glossary]
+import ./[findings, glossary, markdown]
 
 
 func exemptionsGlossary*(glossary: string): seq[string] =
   ## Collect code spans under `## Standards` and names of terms, as words name may take.
   var is_standards = false
   for line in glossary.splitLines:
-    if line.startsWith("#"): is_standards = line == HEADING_STANDARDS
+    if line.isLineHeading: is_standards = line == HEADING_STANDARDS
     if is_standards:
       var i = 0
       while true:

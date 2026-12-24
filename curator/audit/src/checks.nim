@@ -48,6 +48,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   LockUnreadable = "unreadable lock"  ## Ask that lock reads as JSON.
   NimbleLock = "lock nimble"  ## Ask that copy of nimble file lock stores matches that file.
   NameLock = "lock name"  ## Ask that lock names copy of nimble file after nimble file of project.
+  CommitLock = "lock commit"  ## Ask that lock holds each commit nimble file requires.
   CommitCheckout = "checkout commit"
     ## Ask that checkout stands at commit lock holds, after restore.
   CheckoutMissing = "missing checkout"  ## Ask that checkout lock names stands after restore.
@@ -104,6 +105,13 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   Acronym = "acronym"  ## Ask that acronym stands only where glossary lists it.
   VerbProject = "project verb"  ## Ask that verb of project runs green.
   PackagesSystem = "system packages"  ## Ask that driver names system packages of project.
+  PackageListed = "listed package"
+    ## Ask that script and dev dependency name package of `PACKAGES_ALLOWED` alone.
+  PackageShipped = "shipped package"  ## Ask that node manifest ships no package.
+  ManifestUnreadable = "unreadable manifest"  ## Ask that node manifest reads as JSON.
+  HostScript = "script host"  ## Ask that page loads no script from other host.
+  ScriptEmitted = "emitted script"  ## Ask that `tsc` emits each JavaScript of project.
+  PackageAdvised = "advised package"  ## Ask that npm names no package of lock in advisory.
   Testament = "testament"  ## Ask that testament runs each test of project green.
   IncidentPrompt = "prompt incident"
     ## Ask that prompt states rule and cost, and names no incident.
@@ -124,6 +132,9 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   LengthSection = "section length"
     ## Ask that section of record holds at most `LINES_SECTION` lines.
   CountProse = "count in prose"  ## Ask that record names command that counts, never number.
+  SeriesNewer = "newer series"
+    ## Ask that curator runs open faults of Nim again on each series newer than driver's.
+  ReleaseDriver = "driver release"  ## Ask that driver pins latest release of its series.
   LineRole = "role line"  ## Ask that pull request opens with role its branch names.
   LabelRole = "role label"  ## Ask that pull request carries label of its role.
   TitlePull = "pull request title"
@@ -152,10 +163,13 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   VersionDriver = "driver version"  ## Ask that workflow states driver version pin holds.
   PinImported = "imported pin"  ## Ask that project driver imports by path pins driver version.
   ScopesWorkflow = "workflow scopes"  ## Ask that permissions of workflow grant scope its steps use.
+  GateWorkflow = "workflow gate"  ## Ask that gate of merge reads verdict of each job beside it.
+  CommitAction = "action commit"  ## Ask that action of third party names exact commit.
   WindowRecent = "recent window"  ## Ask that schedule and `DAYS_RECENT` name one window.
   MainCommit = "commit to main"  ## Ask that no commit lands on `main`.
   RewriteHistory = "history rewrite"  ## Ask that no push rewrites history remote holds.
   VerifyPush = "push verify"  ## Ask that no push skips pre-push hook.
+  InstallerSkill = "skill installer"  ## Ask that no command installs skill from outside.
   KeywordClosing = "closing keyword"
     ## Ask that closing keyword stands before issue on line of its own.
   RolePost = "post role"  ## Ask that post opens with its role line.
@@ -203,7 +217,11 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   UpdateLive = "live update"
     ## Ask that live update of coordinator links session and gives two or three sentences.
   CardRelayed = "relayed card"
-    ## Ask that card, block or opening of group coordinator relays stands as its source gave it.
+    ## Ask that card or block coordinator relays stands as its source gave it.
+  GroupWhole = "whole group"
+    ## Ask that message of what waits holds its place, its acts, and number over each card.
+  DelegateBare = "bare delegate"
+    ## Ask that coordinator links each name of delegate to its thread.
   QuotePost = "post quote"  ## Ask that no post of coordinator quotes Architect in block quote.
   TimeRuling = "ruling time"  ## Ask that ruling coordinator relays gives its time.
   PictureViewed = "picture viewed"  ## Ask that picture sent was viewed with Read in session.

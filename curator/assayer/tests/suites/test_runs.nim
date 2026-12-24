@@ -9,7 +9,7 @@ import std/[algorithm, options, os, sequtils, strutils, tempfiles, times, unitte
 import ../../src/assayer/[headers, plans, runs]
 
 
-const  #  TODO: Document.
+const  #  List outcomes of compile and of program that laws of verdict enumerate.
   FILE = "tests/test_k.nim"  ## Name test file each judged run names.
   CODES_COMPILE = [0, 1, 2]  ## List exit codes of compile law enumerates.
   ERRORS = [none(string), some("test_k.nim"), some("other.nim"), some("")]

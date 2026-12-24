@@ -26,10 +26,10 @@
 
 import std/[os, osproc, streams, strtabs, strutils]
 from ../../knoller/src/knoller import NIM
-import ./[findings, font_stacks]
+import ./findings
 
 
-const  #  TODO: Document.
+const  #  Name verbs that build driver of project answers, and packages of koch itself.
   FILE_DRIVER* = "tools/build.nim"
     ## Name build driver project carries, holding verbs koch has none of.
   VERB_TYPES* = "types"
@@ -48,6 +48,10 @@ const  #  TODO: Document.
   VERB_SYSTEM* = "system"
     ## Name verb printing system packages project needs, one bare name per line.
     ##   Caller installs them. Named here and in CONTRIBUTOR.md, "System dependencies".
+  ARGUMENTS_DRIVER = ["r", "--hints:off", "--nimcache:nimcache/tools", FILE_DRIVER]
+    ## Compile driver into folder of its own project, then run it; verb follows.
+    ##   Nim names default folder `build_d` after file, and every checkout then shares it.
+    ##   Two compiles at once mix their objects there, and one fails to link.
   SYSTEM_KOCH* = [
     ("git", "tree and line endings are what git reports, `check` fetches base, and pin is cloned"),
     ("curl", "compiler pin nothing on machine serves is downloaded"),
@@ -154,15 +158,16 @@ proc linesIn*(
     if s.len > 0 and not s.contains({' ', '\t'}): result.lines.add s
 
 
-proc runVerb(root: string; targets: openArray[Target]; verb, failed: string): seq[Finding] =
+proc runVerb*(root: string; targets: openArray[Target]; verb, failed: string): seq[Finding] =
   ## Run one verb of each project's driver, on toolchain its pin names.
+  ##   Exported for `runDriven` of `plan.nim`, which reads tree this module cannot import.
   ##   Exit other than 0 is finding against driver, carrying that code.
   for target in targets:
     echo "== " & target.directory
     let code = runIn(
       root / target.directory,
       target.bin.pathNim,
-      ["r", "--hints:off", FILE_DRIVER, verb],
+      @ARGUMENTS_DRIVER & verb,
       target.bin,
     )
     if code != 0:
@@ -180,23 +185,6 @@ proc runTypes*(root: string, targets: openArray[Target]): seq[Finding] =
   ##     Driver already derives its declarations first.
   ##     Koch names verb and nothing else.
   runVerb(root, targets, VERB_TYPES, "Type check failed")
-
-
-proc runDriven*(root: string, targets: openArray[Target]): seq[Finding] =
-  ## Drive each project's built page through real events, through driver that project carries.
-  ##   Then judge font faces its pages draw (`font_stacks.nim`).
-  ##   Same shape as `runTypes` one step further along: verb is project's, koch names it and
-  ##       nothing else.
-  ##   What that verb builds first is project's own business (CONTRIBUTOR.md,
-  ##       "System dependencies").
-  ##     So is what browser it reaches for.
-  ##   Control page is written before verb, which reads it. Verdict follows verb that passed:
-  ##     verb that failed may leave its file half written, and its run is red already.
-  for target in targets:
-    writeControl(root, target.directory)
-    let failed = runVerb(root, [target], VERB_DRIVEN, "Driven checks failed")
-    result.add failed
-    if failed.len == 0: result.add checkFontFaces(root, target.directory)
 
 
 proc runHead*(root: string, targets: openArray[Target]): seq[Finding] =
@@ -224,7 +212,7 @@ proc packagesSystem*(
     let (lines, code, failure) = linesIn(
       root / target.directory,
       target.bin.pathNim,
-      ["r", "--hints:off", FILE_DRIVER, VERB_SYSTEM],
+      @ARGUMENTS_DRIVER & VERB_SYSTEM,
       target.bin,
     )
     if code != 0:

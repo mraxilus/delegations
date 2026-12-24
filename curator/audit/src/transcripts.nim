@@ -86,7 +86,6 @@ const  #  Spell headings, labels, tools and kinds that read of transcript matche
   KINDS_REFLECTED* = [KIND_CRITIC, "reviewer", "researcher", "surveyor", "driver"]
     ## List kinds whose report asks for reflection right after it (D1 b of #1117).
     ##   Builder, investigator and measurer reflect after their critic.
-    ##   Resolver takes answer.
   KIND_PEER = "peer"  ## Name kind `origin.kind` of entry gives hand-back of subagent.
   TYPE_QUEUED* = "queued_command"
     ## Name type of attachment that hand-back queued inside turn takes.
@@ -126,10 +125,9 @@ func turnsModel*(entries: openArray[JsonNode]): seq[int] =
 
 
 func isHeadingTop(line: string): bool =
-  ## Decide whether line is heading of level 1 or 2: one or two `#`, then space, after indent.
-  ##   Heading is `#` run then space, so `#962 holds` is none, and `###` opens deeper one.
-  let s = line.strip(trailing = false)
-  s.startsWith("# ") or s.startsWith("## ")
+  ## Decide whether line is heading of level 1 or 2, after indent.
+  let level = line.strip(trailing = false).levelHeading
+  level.isSome and level.get <= 2
 
 
 func isLineWorking(line: string): bool =

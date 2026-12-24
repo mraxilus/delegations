@@ -21,6 +21,19 @@
 ##     Both name one window.
 ##     Interval is read for two shapes alone, one weekday (7) and every day (1).
 ##       Other shape reads as 0 and fails, so new shape is taught here first.
+##   Merge gate: branch protection requires job `summarize`, since names of matrix jobs vary.
+##     So job that gate reads no verdict of is red check that blocks no merge.
+##     Gate that lacks line of `LINES_GATE` lets failed job through, whatever it lists.
+##       Without `if: always()`, GitHub skips gate once needed job fails, and skipped check passes.
+##     Job that continues on error reads as success, so gate would never see its failure.
+##     Cost: `needs` takes one name to line, so list between brackets is finding for each job.
+##     Cost: lines of gate are held as written, so gate worded otherwise asks for change here.
+##   Actions: `uses:` of third party names exact commit, since tag or branch can move to
+##       other code (row 39 of #1525).
+##     Two others pass: action of this tree, and action of account `actions`.
+##       GitHub owns `actions` and runner that runs it, so commit there guards against no new party.
+##       Cost: taken account of GitHub's own staff could still move such tag.
+##     Every other form is finding, `docker://` among them.
 ##   Marks of `gh` read lines that run alone (`textRun`).
 ##     `uses:` line names action, never endpoint, and comment runs nothing.
 ##     So path of local action, as `./.github/actions/setup-nim`, never reads as Actions API call.
@@ -34,7 +47,7 @@ import std/[options, sequtils, strutils]
 import ./findings
 
 
-const  #  TODO: Document.
+const  #  Spell lines of workflow that rules on token and on merge gate read.
   DIRECTORY_WORKFLOW* = ".github/workflows/"  ## Name directory every workflow lives in.
   KEY_PERMISSIONS* = "permissions:"
     ## Spell line opening grant, at column zero; job-level block is indented and left to its job.
@@ -55,6 +68,25 @@ const  #  TODO: Document.
     ## List each text that hands run token to step.
   KEY_TOKEN* = "GH_TOKEN: ${{"
     ## Spell text that hands `gh` some token; which one, `MARKS_TOKEN_RUN` tells.
+  DIRECTORY_ACTION* = ".github/actions/"  ## Name directory every action of this tree lives in.
+  KEYS_USES = ["uses:", "- uses:"]  ## Spell key that names action, first in its step or not.
+  OWNERS_TRUSTED = ["./", "actions/"]
+    ## List openings of actions that name no commit: this tree, and GitHub's own.
+  CHARACTERS_COMMIT = {'0'..'9', 'a'..'f'}  ## List digits of commit, as git writes it.
+  COUNT_DIGITS_COMMIT = 40  ## Count digits of whole commit.
+  PATH_CHECK = DIRECTORY_WORKFLOW & "check.yml"  ## Name workflow that holds merge gate.
+  KEY_JOBS = "jobs:"  ## Spell line opening jobs of workflow, at column zero.
+  KEY_CONTINUE = "continue-on-error:"  ## Spell key that turns failure of job or step into success.
+  JOB_GATE* = "summarize"  ## Name job that branch protection requires for jobs whose names vary.
+  JOBS_REQUIRED* = ["check-commits", "check-scope"]
+    ## List jobs that branch protection requires by name (CURATOR.md, repository settings).
+  LINES_GATE = [
+    "if: always()",
+    "VERDICTS: >-",
+    "case \"$VERDICTS\" in",
+    "*failure*|*cancelled*) exit 1 ;;",
+  ]
+    ## List lines by which gate runs after failed job, reads each verdict, and fails on it.
 
 
 func isTokenRunUsed(workflow: string): bool =
@@ -119,6 +151,28 @@ func checkScopes*(path, workflow: string): seq[Finding] =
     )
 
 
+func checkActions*(path, workflow: string): seq[Finding] =
+  ## Report each action of third party that names tag or branch in place of exact commit.
+  let lines: seq[string] = workflow.splitLines
+  for i, line in lines:
+    let s = line.strip
+    for key in KEYS_USES:
+      if not s.startsWith(key): continue
+      let
+        target = s[key.len .. ^1].split(" #")[0].strip(chars = Whitespace + {'"', '\''})
+        commit = target.split('@', maxsplit = 1)[^1]
+      if OWNERS_TRUSTED.anyIt(target.startsWith(it)): continue
+      if commit.len == COUNT_DIGITS_COMMIT and commit.allIt(it in CHARACTERS_COMMIT): continue
+      result.add finding(
+        path,
+        i + 1,
+        Check.CommitAction,
+        "Action of third party names exact commit, since tag can move to other code; got `" &
+          target & "`.",
+        help = "read action at commit of its release, then write that commit, version in comment",
+      )
+
+
 func daysCron*(workflow: string): int =
   ## Read days between runs of workflow's `cron`: 7 for one weekday, 1 for every day, else 0.
   for line in workflow.splitLines:
@@ -143,4 +197,70 @@ func checkWindow*(path, workflow: string; days: int): seq[Finding] =
       "Schedule and `DAYS_RECENT` name one window (CURATOR.md, duty 9); got `" & $read &
         "` days against `" & $days & "`.",
       help = "change both together",
+    )
+
+
+func jobs(workflow: string): seq[tuple[name, text: string]] =
+  ## Read each job of workflow with its text, comments dropped.
+  ##   Indent of first job is that of each job, as YAML has it.
+  var
+    is_inside = false
+    indent = 0
+  for line in workflow.splitLines:
+    let
+      at = line.find(" #")
+      s = (if at < 0: line else: line[0..<at]).strip(leading = false)
+      depth = s.len - s.strip(trailing = false).len
+    if s.len == 0 or s[depth] == '#': continue
+    if depth == 0:
+      is_inside = s == KEY_JOBS
+      indent = 0
+      continue
+    if not is_inside: continue
+    if indent == 0: indent = depth
+    if depth == indent: result.add (s.strip(chars = {' ', ':', '"', '\''}), "")
+    elif result.len > 0: result[^1].text.add s & "\n"
+
+
+func checkGate*(path, workflow: string): seq[Finding] =
+  ## Report each way that failure of job would pass merge gate of its workflow.
+  ##   Job that gate does not wait for, or whose verdict it never reads.
+  ##     Job of `JOBS_REQUIRED` blocks merge by its own name, so gate leaves it out.
+  ##   Job that continues on error, and gate that lacks line of `LINES_GATE`.
+  ##   Workflow of gate with jobs and no gate read, so layout this reader misses is no silence.
+  template report(said, echoed, hint: string) =
+    ## Add finding of gate, which echoes job or line it names.
+    result.add finding(
+      path, 0, Check.GateWorkflow, said & "; got `" & echoed & "`.", help = hint
+    )
+
+  let
+    jobs = workflow.jobs
+    gates = jobs.filterIt(it.name == JOB_GATE)
+  if gates.len == 0:
+    if path == PATH_CHECK and KEY_JOBS in workflow:
+      report(
+        "Workflow holds no job `" & JOB_GATE & "`, which branch protection requires",
+        jobs.mapIt(it.name).join(", "),
+        "keep that job, at indent of each other job",
+      )
+    return
+
+  # Hold gate to lines by which it fails, then each other job to gate.
+  let lines = gates[0].text.splitLines.mapIt(it.strip)
+  for line in LINES_GATE:
+    if line in lines: continue
+    report("Gate `" & JOB_GATE & "` lacks line by which failed job blocks merge", line, "add it")
+  for (name, text) in jobs:
+    if KEY_CONTINUE in text:
+      report("Job continues on error, so its failure blocks no merge", name, "drop `" &
+        KEY_CONTINUE & "`")
+    if name == JOB_GATE or name in JOBS_REQUIRED: continue
+    let verdict = name & "=${{ needs." & name & ".result }}"
+    if "- " & name in lines and verdict in lines: continue
+    report(
+      "Gate `" & JOB_GATE & "` lists each other job in `needs` and in `VERDICTS`, or its " &
+        "failure blocks no merge",
+      name,
+      "name job in both, or have Architect require it by name",
     )

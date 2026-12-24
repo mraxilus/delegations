@@ -8,7 +8,7 @@ _Who made this, from what, and how far it has been checked._
 | Author  | Claude Opus 5 and Claude Sonnet 5 |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 61bf04b4e69ecd8f |
+| Rules   | 2dd2dd014a086d98 |
 | Pruned  | ea2bb06f8e03686c4ab9c08a93d938ac0a66ade1 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -37,7 +37,9 @@ that established the claim. *Assumed* means that the claim rests on reasoning al
 no *Verified* line beside it is unmeasured, and reads only as an estimate.
 
 These tools of the prototype are not in this repository: `check_palette`, `check_atlas`,
-`check_prose`, `check_columns`, `verify.sh` and `verify_touch_pan.js`. A claim one held says so.
+`check_ramp`, `check_prose`, `check_columns`, `verify.sh` and `verify_touch_pan.js`. A claim one
+held says so. A command dated before 2026-11-26 ran the binary of the prototype,
+`binaries/rga_visualiser`, and names it by its current name.
 
 **Verification practice.** Every change is rebuilt, and `koch test` runs the suite again. Both
 front-ends are driven by `tools/build.nim drive`. **No human has driven either front-end, clicked a
@@ -170,7 +172,7 @@ and this file does not:
 | `demo`, `loaded`, `objects` | preset, culling, occlusion, a line through a point, loaded |
 | `message`, `style` | outcome fade, declared CSS |
 | `type`, `canvas` | font faces in roles, blank refused |
-| `host`, `shade` | save through the artifact host, every point shaded from world-up |
+| `host`, `sampler`, `shade` | save and input on the host, every point shaded from world-up |
 | `surface` | no backdrop filter on the page, and the fill of every surface |
 | `veil` | the veil of a plane over every spot its pick finds it at |
 | `clock`, `measure` | simulated time of correctness checks, panel's verdicts fed in a blank page |
@@ -609,12 +611,7 @@ Architect's phone offered WebGL1 without `EXT_frag_depth`, and WebGL2 with `gl_F
 with it. The page asks for `webgl2` first, and falls back to `webgl`, so a browser without WebGL2
 still draws. The Architect ruled this order, D8 a, 2026-10-25.
 
-**One source serves both dialects.** Each shader is written once, in GLSL ES 1.00. Under WebGL2 a
-prelude opens it with `#version 300 es`, and maps `attribute`, `varying`, `gl_FragColor` and
-`gl_FragDepthEXT` onto their names in 3.00. A source asks for per-fragment depth through
-`DEPTH_FRAGMENT`, which each prelude defines where that depth exists. Rejected: a second copy of
-each of the nine sources in 3.00, which the sibling rule would hold in step by hand. Rejected:
-WebGL2 alone, which leaves a browser without it with no picture.
+The page compiles each shader in the dialect of the context that it got (Shader sources).
 
 Verified by driven check: `driveContextPaths` draws the opening scene through WebGL2, through
 WebGL1, and through WebGL1 without `EXT_frag_depth`. A stand-in browser refuses what each path
@@ -738,16 +735,6 @@ demo from the menu, and open the drawer.
 the spot, and the prose after it parses as CSS. That can swallow 141 of the 150 rules of the page,
 with the page still drawing. Delimiters are named rather than quoted.
 
-**On an artefact host, a file saves through the host's own save.** The claude.ai viewer never lets
-frame code download directly, and offers `claude.use("downloads")` instead. `deliverFile` tries it
-first where the host answered at load, and the reader confirms the file. A reader's "no", or a
-prompt already open, ends the save, and any other refusal falls through to the page's own routes.
-
-**A scene goes to the host as `scene.zip`, which holds `scene.pgascene` unchanged and stored.** The
-host saves only the extensions on its list, and `.pgascene` is not one. Loading opens the first
-entry of a zip that ends `.pgascene` or `.rgascene`, stored or deflated. Rejected: a JSON scene, a
-second format to read.
-
 **The drawing buffer stays inside the viewport limit of the GL.** The GL clamps a viewport to
 `MAX_VIEWPORT_DIMS`, and a browser can keep a buffer wider than that, as one Firefox does. The scene
 then fills the viewport alone, and draws narrower than its canvas, with a bare band at the right
@@ -777,9 +764,71 @@ Verified by type-checker: every script is clean under the three flags above, wit
 non-null assertion. Verified by driven check: `driveTypeRoles`, `driveTypeDrawn` and
 `driveTypeLigatures`.
 
+## Claude host
+
+**On the Claude host, a file saves through the host's own save.** The claude.ai viewer never lets
+frame code download directly, and offers `claude.use("downloads")` instead. `deliverFile` tries it
+first where the host answered at load, and the reader confirms the file. A reader's "no", or a
+prompt already open, ends the save, and any other refusal falls through to the page's own routes.
+
+**A scene goes to the host as `scene.zip`, which holds `scene.pgascene` unchanged and stored.** The
+host saves only the extensions on its list, and `.pgascene` is not one. Loading opens the first
+entry of a zip that ends `.pgascene` or `.rgascene`, stored or deflated. Rejected: a JSON scene, a
+second format to read.
+
 Verified by driven check against a stand-in host: a scene saves as a zip and loads back, and a PNG
 saves as itself. A declined save offers no link. Verified by `unzip -t`: the zip is sound.
 **Untested**: the real host. **Unverified**: no human has driven this page.
+
+**On the Claude host, a layer over the view takes its input, and the canvas takes none.** The
+runtime of the host samples each canvas that a drag starts on. It finds each canvas under the press
+through `document.elementsFromPoint`. At the first move, and 100 ms after the release, it draws the
+canvas into a canvas of 512 by 512. Then it reads the pixels back, and that read waits until the GPU
+ends all of its queued work.
+
+Measured on 2026-12-21 in a system trace of the Architect's phone, and read in the script
+`_runtime/_transforms.js` of the host. There, the two reads of one drag took 10.4 and 13.0 ms, and
+each held its frame to 25 ms (Diagnostics). In Chromium 153, `elementsFromPoint` skips an element
+whose pointer events are off, so the host finds no canvas under the layer. The Architect ruled the
+layer, and that it stands on the host alone, in D2 a of repository issue 1562, 2026-12-22.
+
+**A press on the layer focuses the canvas with no ring, as a press on the canvas did.** So the keys
+still reach the canvas, and a held key stays held. The layer cancels the `mousedown` of each press,
+and focuses the canvas with `focusVisible: false`. Tab still reaches the canvas, with its ring.
+
+**The layer exists only where `window.claude` exists.** The host defines it before any script of
+the page runs, and a copy opened from a file has none (`claude.d.ts`, runtime contract 0.2.58).
+`HOST_CLAUDE` reads it once, for the layer and for the save. Off the host no sampler runs, so the
+canvas stays its own input. Rejected: a layer on every copy of the page, which the ruling refused.
+
+- Cost: one file serves both, so the page tests the host once at load (Article IV.8).
+- Cost: the host keeps no sample of the canvas, and what it does with its samples is unknown. Its
+  sampler also listens for `afterprint`, so a printed page may lose the canvas. That is unverified.
+- Cost: a press on the layer starts no text selection, and clears none elsewhere on the page.
+- Cost: a screen reader that explores by touch may land on the layer, which has no name. That is
+  inferred, and no check covers it.
+- Cost: each chart canvas of Diagnostics keeps its pointer events, for its tooltip. So the host
+  still samples a drag that starts on one.
+
+Verified by driven check: `driveHosted` drives again the input checks that `driveInput` names, and
+the checks of mouse pick, hover and menu. It drives them on a page with a stand-in of
+`window.claude`. There, a stand-in of the lookup of the host counts the canvases under each press.
+No press found a canvas, and each of those checks passed. On the plain page, each press found
+the canvas, and the page holds no layer. On the host, a click or a tap focused the canvas with no
+ring, from no focus and from a text field.
+
+Measured on 2026-12-22: 53 presses on the host and 51 on the plain page, and the pass adds 56 s
+to `drive`.
+
+Verified by a break on purpose, on 2026-12-22, each on a page of its own build. A layer on every
+copy fails the check of the plain page. No layer on the host fails the check of the host, and so
+does a layer over a canvas that keeps its pointer events. A layer that does not pass focus on fails
+each check of focus.
+
+Measured on 2026-12-22, on the Architect's phone, through the panel. The slowest of 2,040 frames
+took 20.3 ms, and the end of a drag fell among them. The page took 3.4 ms of that frame. Two doubts
+remain: the panel shows no version, and a drag outside the view touches no canvas. Expected, 95%:
+the layer ends the late frames of a drag on that phone.
 
 ## Font faces
 
@@ -1053,7 +1102,7 @@ and `label`. A law in the shared suite holds that every wheel word appears there
 through `nim cpp`, and their assertions run against real headers. Dear ImGui starts over a hidden
 SDL3 window, with a real OpenGL 3.3 core context under Xvfb, and draws through both its backends.
 
-Verified by looking, 2026-10-02, at the PNG that `binaries/rga_visualiser --hidden --frames:300
+Verified by looking, 2026-10-02, at the PNG that `binaries/pga_visualiser --hidden --frames:300
 --screenshot:desktop.png` writes under `xvfb-run -a -s "-screen 0 1440x900x24"`. The PNG carries the
 axes, the scale bar, the disc of the ground plane, the points and the panel. Both front-ends draw
 one scene from one core. With `--frames:60` the disc is not drawn yet, because the entrance
@@ -1157,7 +1206,7 @@ reports `FAIL every codepoint the Mono font face sets has a glyph` with `missing
 With it, all four roles pass. Verified by a read of each font face's `cmap`, 2026-10-02, with a
 scratch reader. Noto Sans holds both codepoints, and the other three font faces hold neither.
 
-Verified by looking, 2026-10-02, at the operations tab that `binaries/rga_visualiser --hidden
+Verified by looking, 2026-10-02, at the operations tab that `binaries/pga_visualiser --hidden
 --drive-help:operations --frames:300 --screenshot:operations.png` draws under Xvfb at 1440 by 900.
 Both accents draw as `�` without the merge, and as accents with it.
 
@@ -1211,9 +1260,16 @@ scripts run. No row that ran this window reads 0.00 in brackets, and the note sh
 rule, the page fails that check, with 6 of 10 such rows at 0.00. On the real clock of Chromium, the
 brackets keep the median, and no note shows.
 
-**The slowest frame of the ring is split between the page and the browser, and the browser's share
-again.** The share of the page is the sum of its rows, and the share of the browser is the rest of
-the frame. A message that the frame posts as its callback ends times the main-thread rendering of
+**The slowest frame of the ring is split between the page and the browser, and each share again.**
+The share of the page is the sum of its rows, and the share of the browser is the rest of the frame.
+Each row of a tenth or more of the share of the page shows by its name, largest first, as `27.2
+(build 14.6, ui 12.1)`. A smaller row adds to the sum without a name, so the line stays short where
+one row holds most of the share.
+
+Rejected: the largest row of the page alone. On the phone, the line read `27.2 (build 14.6)`, and
+left 12.6 ms of the page without a name.
+
+A message that the frame posts as its callback ends times the main-thread rendering of
 the browser, as `render`. Where the browser reports long tasks, `tasks` is the time of each task of
 50 ms or more that starts inside the frame. `script` is the time of the scripts of 5 ms or more that
 long animation frames name there. The largest of them shows by its name and own time, as
@@ -1225,8 +1281,26 @@ empty `sourceFunctionName` for each listener of the page. So two listeners of on
 target would read alike. The built page holds one `pointerdown` listener on each of its two targets.
 
 A script of another window that the entry reports takes that window first, as `ancestor setTimeout`.
-Unknown: whether the host page of an artifact runs on the thread of the page, and whether its
-scripts reach the entry. No check here runs the page inside such a host.
+On the Architect's phone, claude.ai runs in a process of its own, and the runtime of the host runs
+on the thread of the page. Measured on 2026-12-21 in a system trace of 64.6 s: that runtime made
+1,580 calls there, 98.7 ms in all. Unknown: whether the entry names a script of that runtime.
+
+**Chromium writes a long animation frame only for a frame of more than 50 ms, so the line also
+names the largest event.** Measured on 2026-12-20 in Chromium 153, on a page of one element. A
+listener that held the thread for 20, 30 or 40 ms gave no long animation frame, and one of 60 ms
+gave one.
+
+An `event` entry of Event Timing gives the time of the handlers of one discrete event, in a frame of
+any length. Handlers of 5 ms or more name their slot by the target and type of the event, as
+`#document pointerup 21.0`. The name of a script stays first where one stands, since it names the
+listener, and the event names only its target. An element reads by its tag and id, the document as
+`#document`, and a target that left the document by the type alone.
+
+The cost is what the entry leaves out. The browser writes one only for an event whose span from
+input to paint reaches 16 ms, the lowest that it allows. So a handler of 10 ms whose frame paints
+sooner goes without a name. Event Timing gives no entry for `pointermove`, `touchmove` or `wheel`,
+so the handlers of a drag and of a zoom go without a name. A browser without long tasks names no
+event, since the line names only a slot listened for them.
 
 So a collection or a task of the browser reads as `tasks` without `script`. A long task spans one
 task, so a wait between two tasks never reads as `tasks`. The task that holds the start of a frame
@@ -1272,27 +1346,47 @@ script in place of the largest, that check fails.
 A check opens a slot again, and finds its tasks, scripts and name gone. Without the reset of the
 largest script, it reads `largest 9 and name "stale"` and fails.
 
-**On one Android phone, the frame after a drag ends holds 20 to 150 ms that the rows of the page do
-not time.**
-Measured on 2026-12-18 at `73c713be`, through the panel, in the Claude app and in Chrome. The four
-such frames read 33.9, 40.3, 49.7 and 155.6 ms. The code of the page took 1.1 to 9.9 ms of each, and
-`render` 0.7 to 1.2 ms. The frame kept its delay at a fixed refresh rate of 60 Hz, and in Chrome in
-place of the app.
+A synthetic line of 30 ms reads its page as `10.0 (ui 5.5, upload 3.0, build 1.0)`. There `build`
+holds exactly a tenth, `overlay` 0.5 stays without a name, and a page of zeros names no row. The
+line reads the script before the event where both stand, and the event where no script stands.
 
-A build with 2 undo steps still read 40.3 ms in the app.
+A synthetic check feeds each branch of `nameEvent`. It feeds an element without an id, an element
+with one, the document, and a target that left the document. An event of 3 ms names nothing, and an
+equal or smaller event leaves the name of a larger one. A real press, whose listener holds the
+thread for 20 ms, reads `B#diagnostic-slowest pointerdown` as the largest event. Its time read 20.3
+to 20.8 ms in 4 runs.
 
-One slowest frame of 55.9 ms differs from these four. Measured on 2026-12-18 at `0b238206`, through
-the panel in Chrome on the same phone, as one frame. The reading does not name the action before it.
-It read 17.3 ms of the page and 38.6 ms of the browser, all of it as `render`. So the main thread
-did not idle in it. Of that, `tasks` read `<50` and `script` 29.0 ms, so scripts outside the
-callback of the frame held most of it.
+Each of nine mutations fails one check. They drop the observer of events, put the event before the
+script, or keep the name of an event one ring ago. They name the largest row of the page alone, drop
+the floor of 5 ms, or name a target that left the document. They name a row only above a tenth,
+name rows of zero, or let an equal event take the name.
 
-Open: which script held the 29.0 ms. Measured on 2026-12-19 at `ba6ddc67`, in Chromium 153 on
-SwiftShader at 4 times CPU slowdown, on the demo of 5,038 objects. A probe sent 8 touch drags from
-one point through the DevTools protocol, and timed each handler of the canvas. A touch `pointerdown`
-took 5.0 to 30.8 ms, median 11.8 ms, most of it in the pick. The one release that ended a
-construction took 29.1 ms, and the 7 other releases 3.7 ms at most. Expected: the pick or the end of
-a construction held the 29.0 ms, and the name of the largest script tells the two apart.
+**On one Android phone, reads of the canvas by the host held two frames of a drag.** The rows of
+the page do not time them. Measured on 2026-12-21 in a system trace of Chrome on that phone, during
+one drag on version 115. The two longest frames of the drag took 25.3 and 25.0 ms. Each held one
+read of the canvas by the runtime of the host, of 10.4 and 13.0 ms. The first ran in a listener at
+the first move, and the second in a timer 100 ms after the release.
+
+Each frame callback of the page took 0.8 to 2.2 ms, from 100 ms before the release to 125 ms after
+it. No other frame of the drag took more than 20 ms. Expected, 90%: the layer of the host removes
+both reads. With the layer, the slowest frame on that phone took 20.3 ms, less than either frame
+that held a read (Claude host).
+
+Earlier readings through the panel on the same phone, 2026-12-18 to 2026-12-20, read more. Four
+frames after a drag read 33.9, 40.3, 49.7 and 155.6 ms, and the page took 1.1 to 9.9 ms of each. One
+frame of 55.9 ms held 29.0 ms of script outside the frame callback. Expected, 70%: the same reads
+held most of each frame up to 55.9 ms. A read waits for all the queued work of the GPU, and runs as
+script. A frame of 155.6 ms is longer than two such reads explain.
+
+Against it, a probe of 2026-12-19 timed the handlers of the page. It ran in Chromium 153 on
+SwiftShader at 4 times CPU slowdown, on the demo of 5,038 objects. A touch `pointerdown` took 5.0 to
+30.8 ms, most of it in the pick. The release that ended a construction took 29.1 ms. So the pick, or
+the end of a construction, may also have held the 29.0 ms of script.
+
+One slowest frame of 48.0 ms followed a drag and a stop, in the Claude app at `3b30933e`. It read
+27.2 ms of the page, of which `build` 14.6, so the other rows of the page held about 12.6 ms. Open:
+which row held them. The line names each large row of the page, so the next reading of such a frame
+names it.
 
 ## PGA share
 
@@ -1358,17 +1452,26 @@ page less the engine over seven runs.
 | Page, 7 runs | 22.3 to 31.4% | 0.8 to 2.0% | 4.8 to 8.9% | 1.5 to 3.4% | 355 to 404 |
 | Page less engine | -2.5 to +4.3 | -0.9 to +0.4 | -2.7 to +1.6 | -1.3 to +0.5 | |
 
-**The loop that the suite samples reads the clock once for 256 products.** A read of the CPU clock
-of the process is a system call. With the pinned library, it costs about as much as one product.
-With a read for each product, the share read 44 to 59% in 12 runs on 2026-10-22, against a bound of
-50%. With one read for 256 products, it read 82 to 94% in 12 runs.
+**The loop that the suite samples reads the clock once for 256 products, and takes no sum.** A read
+of the CPU clock of the process is a system call. Measured on 2026-10-22, on the build of that day,
+it cost about as much as one product. With a read for each product, the share then read 44 to 59%
+in 12 runs.
+
+The loop around each product is not PGA's either. With an exterior product alone, PGA held 78 to
+95% of the samples in 35 runs on 2026-12-22, against a bound of 50%. Those runs used the desktop
+debug build of `test_4d`, in one container.
+
+Rejected: a sum after each product, which held PGA at 50 to 77% in 35 runs, close to the bound. A
+sum alone held 33 to 53% in 5 runs. Expected, 70%: the sum is cheap beside the loop around it.
 
 *Checked.* Verified by `suites.nim`: the rule names the owner of names from the built page and of
 desktop paths. It names a stack by its innermost owned frame, and the ring pools 20 s. On Linux, the
-sampler counts a loop of products as PGA's, at 82 to 94% of about 100 samples. Verified by driven
-check: the page from a file says why once, and the served page agrees with the engine on each side.
-Verified on 2026-10-06, at `295bafc`, by `xvfb-run -a binaries/rga_visualiser --hidden --novsync
---timings --frames:300 --demo:5038`: the desktop figures above.
+sampler counts a loop of products as PGA's, at 78 to 95% of about 100 samples. The test passed 100
+runs of 100 on 2026-12-22.
+
+Verified by driven check: the page from a file says why once, and the served page agrees with the
+engine on each side. Verified on 2026-10-06, at `295bafc`, by `xvfb-run -a binaries/pga_visualiser
+--hidden --novsync --timings --frames:300 --demo:5038`: the desktop figures above.
 
 ## Values crossing the boundary
 
@@ -1416,7 +1519,7 @@ the same on every run, since a count does not move with load.
 open, and a read that refuses counts nothing. The ring pools a mean for each frame. Verified by
 driven check: the page counts values that enter the algebra, and at least one value leaving it for
 each object. It stops once diagnostics close, and each crossing row stands as tall as the frame time
-row. Verified on 2026-10-06 by `xvfb-run -a binaries/rga_visualiser --hidden --novsync --timings
+row. Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --hidden --novsync --timings
 --frames:300 --demo:5038`: the desktop figures above.
 
 ## Render paths
@@ -1429,7 +1532,7 @@ row. Verified on 2026-10-06 by `xvfb-run -a binaries/rga_visualiser --hidden --n
 |  |  | `scene`, `selection`, `picking`, `marker`, `framing`, `interaction`, |
 |  |  | `storyboard`, `orrery`, `neighbourhood`, `starfield`, `history`, |
 |  |  | `format`, `help`, `message`, `wording`, `timings`, `ramp`, |
-|  |  | `motors`, `share`, `shown` |
+|  |  | `motors`, `shaders`, `share`, `shown` |
 | `src/desktop` | `main.nim` alone | `main`, `panel`, `renderer`, `gui`, `gui_shim.cpp`, |
 |  |  | `opengl`, `sdl3`, `image`, `gif`, `arena` |
 | `src/browser` | `bridge.nim` alone | `bridge.nim` and the page's own scripts |
@@ -1745,7 +1848,7 @@ frame rather than appends by bump alone. **LZW early change**: the format widens
 symbol earlier on a decode than on an encode. A decoder written from scratch in the suite
 round-trips a real frame past the point of growth.
 
-*Checked.* Verified on 2026-10-06 by `xvfb-run -a binaries/rga_visualiser --storyboard:<dir>`: 12
+*Checked.* Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --storyboard:<dir>`: 12
 PNG frames and a GIF go through the export scratch in one process. With its overwrite taken out, the
 ninth PNG asks for 70,010,991 bytes of 67,108,864, and the arena stops it. Verified by `suites.nim`:
 the frame arenas keep the bytes of the last frame, and the GIF round-trip holds. Verified by
@@ -1889,10 +1992,10 @@ A point crosses the wire as one record (`Vertex`), and both front-ends draw it a
 camera-facing quad** from `mesh.pointCorners`. The vertex shader takes `radius = max(own,
 ½·DIAMETER_POINT_LEAST·world_per_pixel)` at the depth of the point, and the fragment stage discards
 outside the unit circle. The rule is stated once in Nim, as `radiusDrawnAt` and `radiusPixelsAt`,
-and the two shaders are sibling copies of it. So the size is *fixed in the world* and shrinks with
-distance, and a floor of six pixels keeps a distant star a readable dot. That floor is the one
-departure from pure perspective, and it keeps 4,900 catalogue stars visible. Pick, marker, cull and
-framing all follow the drawn disc.
+and `shaders.SOURCE_VERTEX_POINT` is its copy in GLSL. So the size is *fixed in the world* and
+shrinks with distance, and a floor of six pixels keeps a distant star a readable dot. That floor is
+the one departure from pure perspective, and it keeps 4,900 catalogue stars visible. Pick, marker,
+cull and framing all follow the drawn disc.
 
   **What is under the pointer is what is picked.** Take the cursor inside the drawn disc of some
   point. The nearest such disc to the eye then wins over every point that the cursor is not inside,
@@ -2644,9 +2747,9 @@ floats. An instanced draw expands it: `ANGLE_instanced_arrays` on WebGL1, WebGL2
 and GL 3.3 core on the desktop. Each vertex derives the across as `cross(head − tail, eye − tail)`.
 
 **Chain of custody.** The GLSL ships, and `mesh.expandRibbon` is its reference in Nim,
-sibling-marked with both shader sources. The suite holds the reference to the algebra. The near clip
-and the four guard cuts equal `clipToEyeSide`, and the across equals the join `directionNormal(tail
-∧ head ∧ eye)`, sign included.
+sibling-marked with its one source in `shaders`. The suite holds the reference to the algebra. The
+near clip and the four guard cuts equal `clipToEyeSide`, and the across equals the join
+`directionNormal(tail ∧ head ∧ eye)`, sign included.
 
 **A fill of a plane, its rim and the sky are one record each.** A `DiscRecord` of 13 floats spans
 one quad over a box on the view (`viewBoxOfDisc`), on the static corners of `discCorners`. Every
@@ -2771,12 +2874,78 @@ ribbon records of the demo under 64, against a ring count over 120. Both lines c
 and 80 px out, in opposite pairs, 0.01 and 0.001 units off, along two headings. Assumed: that the
 0.1 ms of the flat buffer holds at current caps, as it was measured at 1,024 objects.
 
-Verified under Xvfb on 2026-10-04, with frames written by `xvfb-run -a binaries/rga_visualiser
+Verified under Xvfb on 2026-10-04, with frames written by `xvfb-run -a binaries/pga_visualiser
 --storyboard:<directory>`. The quad and its floor changed 3 of 15,552,000 storyboard pixels against
 `main`, and the box of the rim 10 against `eecc2b5c`. Each changed by 12 or less in any channel.
 Verified by driven check: the veil of the ground over every spot its pick finds it at, from four
 views. The whole rim stands ahead in the steep view alone, so that view holds the box of the rim, at
 4758 of 4758 spots veiled.
+
+## Shader sources
+
+**One source serves every dialect of both front-ends.** `shaders.nim` holds each shader once, in
+GLSL ES 1.00, and both front-ends compile that text. A prelude opens each source in the dialect of
+its context. WebGL1 compiles the source as written, and its prelude asks for `EXT_frag_depth`. On
+WebGL2 and on the desktop, the prelude opens with `#version 300 es` and `#version 330 core`. It then
+maps `attribute`, `varying`, `gl_FragColor` and `gl_FragDepthEXT` onto the words of version three.
+
+A source asks for per-fragment depth through `DEPTH_FRAGMENT`, which each prelude defines where that
+depth exists. The desktop imports the module and opens each source at compile time. The page reads
+each source through `nimShaderSource` of the bridge, and the build derives the enums `Shader`,
+`Dialect` and `Stage` for the page. Each attribute, uniform and varying takes one name in
+`snake_case`, and each host finds it by that name. A source in GLSL ES 1.00 names no location. So
+the desktop binds each attribute to its location before the link, and reads it back after the link.
+
+The ribbon and the ring sources join one text of steps, `SOURCE_STEPS_RIBBON`, which holds
+`cutGuard` and `steppedFrom`. The body of the ring source stays a copy of the body of the ribbon
+source, since it reads the inputs of a ring. Each of the two sources names the other.
+
+The cost is that each source keeps to the words that GLSL ES 1.00 reads and that the preludes map.
+The precision qualifiers stay for WebGL, and GLSL 3.30 reads them without effect (its
+specification, section 4.5.2). Rejected: a copy of each source for each dialect, which the sibling
+rule would hold in step by hand. Rejected: WebGL2 alone, which leaves a browser without it with no
+picture.
+
+**A shader that a prelude cannot map fails by its name.** Each front-end compiles every shader in
+its dialect before it links a program, and names each shader that failed, with the log of the
+driver. The desktop compiles them at start, so each run of `driven` holds GLSL 3.30 as Mesa 25.2.8
+reads it. The page compiles them at load, and `driveContextPaths` loads it through WebGL2, through
+WebGL1, and through WebGL1 without `EXT_frag_depth`. Each wait for a scene in `main.ts` and
+`context.ts` of the harness fails at once where the page raised as it loaded. It gives what the page
+raised.
+
+Rejected: a GLSL compiler in the suite, such as glslang. It would catch a break of grammar,
+but it costs a dependency outside the subject (Article II.8), and it compiles with no driver.
+
+*Checked.* Verified by `suites.nim`: the build reads each enum of `shaders` whole and in order.
+The stage that each name opens with is the stage that its source writes for. Each source holds one
+version line, first, in each dialect of version three.
+
+Verified by a break on purpose, 2026-12-22: a local named `layout` in `SOURCE_FRAGMENT_POINT`.
+GLSL 3.00 and 3.30 reserve that word, and GLSL ES 1.00 does not. `drive` stopped at its first page,
+and named `FragmentPoint` and WebGL2, with `'layout' : syntax error`. Each run of `driven` stopped
+at start, and named `FragmentPoint` and `Core`, with `unexpected LAYOUT_TOK`.
+
+Under the same `layout` break, both paths of WebGL1 drew, since GLSL ES 1.00 reads that word. A
+`uint` in `SOURCE_VERTEX_RING`, which GLSL ES 1.00 lacks, failed both paths of WebGL1 by the name
+`VertexRing`, and WebGL2 drew. A script that is not kept ran `driveContextPaths` alone for these
+two runs, and no log of them is kept.
+
+Verified on 2026-12-22: each front-end at `04f256d1` draws what `ef2968d3` draws, with 0 pixels
+apart. Each source that the head opens equals that of `04f256d1`, byte for byte. The
+desktop drew under Xvfb, on OpenGL 4.5 Core Profile, Mesa 25.2.8, as its log gives. The page drew
+on Chromium 153.0.8010.12 with SwiftShader.
+
+On the desktop, that holds for each frame of `xvfb-run -a binaries/pga_visualiser --hidden
+--storyboard:<directory>`. It also holds for `--hidden --drive-font-faces --demo --frames:200
+--screenshot:<path>`, which runs the scripted clock. On the page, it holds for the opening scene and
+the default demo, through each path of `driveContextPaths`. A Playwright script that is not kept
+took them on the simulated clock of the harness, with `loadDemo` and `page.screenshot` with CSS
+animations finished. ImageMagick `compare -metric AE` counted the pixels.
+
+Each of these pictures repeated to the pixel on one build, so a count above 0 would show that the
+two builds draw differently.
+A `--screenshot` on the real clock did not repeat: two runs of one binary differed in 95 pixels.
 
 ## Algebra boundary
 
@@ -3961,8 +4130,8 @@ on past the fill.
 
 **Both fingers are read once for each frame.** The move of each finger arrives as its own
 `pointermove`. A solve read there chases the new place of one finger and the old place of the other.
-`glue.settleTwoFingers` reads both from the frame loop instead. The grip is dropped as either finger
-lifts, so a third finger lifting back to two takes no old grip.
+`pointer.settleTwoFingers` reads both from the frame loop instead. The grip is dropped as either
+finger lifts, so a third finger lifting back to two takes no old grip.
 
 *Checked.* Verified by `suites.nim`:
 
@@ -4307,7 +4476,7 @@ crosses a bracket makes the fix leave the whole file as written, so each fence h
 Each table stays as its tool wrote it, whatever rule the fix gains. The type headers stay outside
 the fences, so the fix repairs their layout as it repairs any other line.
 
-Verified by `nim r koch fix --dry-run contributor/ronri/rga_visualiser`, 2026-10-05, under the rules
+Verified by `nim r koch fix --dry-run contributor/ronri/pga_visualiser`, 2026-10-05, under the rules
 of `8548c96d`: it prints `0 to fix.` for the project. Each fence warns of what breaks inside it:
 nothing in `starfield.nim`, and one trailing comment in each table of `neighbourhood.nim`. With the
 fences taken out, a dry run of the two files reports those two trailing comments and nothing else.
@@ -5141,10 +5310,10 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - A camera move is not undoable on its own.
 - A cut can hold a comet, and rail ends that recede faster than it flip its head (Marker pulse).
 - Neither catalogue is checked against its archive by any tool.
-- On one Android phone, the frame after a drag ends holds 20 to 150 ms that the rows of the page
-  do not time. This container does not show such a frame (Diagnostics).
-- On the same phone, 29.0 ms of script held one frame of 55.9 ms, and which script is open
-  (Diagnostics).
+- On the Claude host, the host still reads back a chart canvas of Diagnostics where a drag starts
+  on it (Claude host).
+- On one Android phone, one frame of 48.0 ms held 12.6 ms of the page outside `build`. What held it
+  is open (Diagnostics).
 - The conformal metric (`IS_CONFORMAL`) is unfinished in the library, and this build is rigid 4D.
 - The pinned library copies a set at each `+` on JS, and its products take only the full
   multivector (Dependencies and vendoring).
@@ -5155,5 +5324,22 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - Far from the world origin, storage steps: by 17 to 35 m two million units out, as at HD 222237 b
   of the demo. A stance that history restores, and the aim of several objects, step with it
   (Origins, Classification at any scale).
+
+## Open questions
+
+- Does a long animation frame name a script of the runtime of the host? Unknown (Diagnostics).
+- What held the 29.0 ms of script in the frame of 55.9 ms? The reads of the host, the pick and the
+  end of a construction can each hold it. Expected, 70%: the reads of the host (Diagnostics).
+- What held the rest of the frame of 155.6 ms, which two reads of the host do not explain? Unknown
+  (Diagnostics).
+- Which row of the page held the 12.6 ms outside `build` in the frame of 48.0 ms? Unknown
+  (Diagnostics).
+- Why did the runner read blank through `readPixels` and white through the compositor? Neither
+  Chromium here reproduces it (Driven checks).
+- Does a vendor driver of the desktop read the core prelude? It defines the keywords `attribute` and
+  `varying`, and the names `gl_FragColor` and `gl_FragDepthEXT`, as macros. Only Mesa 25.2.8 read
+  it (Shader sources).
+- What lowered the share of the loop with a sum, from 82 to 94% on 2026-10-22 to 50 to 77% now?
+  Unknown. A cheaper product, from Nim 2.4.4 or the cuts of copies, can explain it (PGA share).
 
 [replications]: https://gitlab.com/mraxilus/replications

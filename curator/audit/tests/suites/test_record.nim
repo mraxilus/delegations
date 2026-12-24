@@ -52,6 +52,10 @@ suite "Article VIII":
     check found[0].brief == "heading appears twice; got `## Design`"
     let fenced = textProvenance("d") & "\n## Design\n\n```nim\n## Design\n```\n"
     check messages(fenced).len == 0  # heading inside fence is example
+    check messages(textProvenance("d") & "\n## Design\n\n##\tDesign\n").len == 1  # tab too
+    check messages(textProvenance("d") & "\n## Design\n\n  ## Design\n").len == 0  # indented
+    let numbered = textProvenance("d") & "\n## Design\n\nOf\n#795.\n\nOf\n#795.\n"
+    check messages(numbered).len == 0  # number wrapped to line start is prose (#1440)
 
 
   test "VIII.6 heading is ATX, never underlined":

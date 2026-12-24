@@ -171,7 +171,7 @@ import ./[
 ]
 
 
-const  #  TODO: Document.
+const  #  Bound rounds of chain, and locate copy of nimble file in lock.
   ROUNDS_MAX = 3
     ## Bound rounds of whole chain; tree settles in two (`curator/audit/PROVENANCE.md`, Fixes).
   ATTEMPTS_MAX = 4

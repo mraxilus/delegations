@@ -1,17 +1,17 @@
 ## Store each scored claim of each reflection, as text format of `claims.proto`, where role writes.
 ##   Claim is row of table of claims of `## Reflection` block of current model turn
 ##       (`rowsReflection`).
-##     Tables of claims are these:
-##       First table with column `Predicted`.
-##       Each table of judgements or estimates whose header holds its form whole
-##           (`isFormedReflection`).
+##     Table of claims is each table of judgements or estimates whose header holds its form whole
+##         (`isFormedReflection`).
 ##     Cell of row quotes claim of block call took (`isQuoting`).
 ##     `No prediction`, cell quoting no claim, and cell under `State` that no marker opens give none
 ##         (#964).
 ##     Reflection counts wherever it stands in turn, below sign-off too, since its marks hold there.
-##   Claim takes latest call of named kind before reflection whose block holds it, else of any kind.
+##   Claim takes call of named kind before reflection whose block holds it, else of any kind.
 ##     Line `**Subagent:**` of reflection names kind.
 ##     So claim of block of critic takes call of critic.
+##     Of several such calls, one whose block holds most rows of reflection wins, then latest.
+##       So reflections of parallel calls, whose estimates share words, each write own rows.
 ##   Kind is `subagent_type` of call.
 ##   Effort is input `effort`, else `effort:` of its template (`readEfforts`).
 ##   Model stays empty, as `D1 b` of #1025 rules.
@@ -19,8 +19,7 @@
 ##   State is marker opening cell under `State`.
 ##   Confidence is what row of table of block states, `%` of judgement or 90% of estimate
 ##       (7200557915).
-##     Else it is percentage of cell under `Confidence` or `%` of reflection.
-##       Bullet states none apart.
+##     Else it is percentage of cell under `%` of reflection.
 ##   Tokens and cost are value right before ` tokens` and value at `$` of line `**Subagent:**`.
 ##     Lines that continue it count too, as cell reads each (`figuresLine`).
 ##     Line that gives no value, or two of either, gives zero.
@@ -31,13 +30,6 @@
 ##     So their zero stays (choice).
 ##   Estimate takes percentiles and unit of its cells (`estimateCells`).
 ##     It takes outcome of value that opens its cell under `Result` (`outcomeResult`).
-##   Number of bullet, whose percentiles end it, takes these:
-##     Last three numbers of its text.
-##     Unit its text names (`unitText`).
-##     Value that opens its cell under `Result`, bare in that unit or marked in it
-##         (`outcomeBullets`).
-##       Hook reads that value too.
-##   So one claim in either form gives same row but its text.
 ##   Form is cell under `Form` of row of block, as `D2 a` of #1515 rules; number and pick take none.
 ##   Cause is cell under `Cause` of row, which hook asks of miss and of hit at 60% or less (#1216).
 ##     Placeholder (`isPlaceholderCause`) and table with no such column give none.
@@ -69,6 +61,10 @@
 ##     Later mark of claim that waits adds one.
 ##     Turns that one stop reads keep latest row of each claim alone (`claimsTurn`).
 ##   Log is `claims.txtpb` of scope branch writes (`pathLog`), with project its role names.
+##     Rows go to place near end of log that name of branch gives (`placeBranch`).
+##       GitHub reads no merge driver, so rows two branches add at one place conflict there.
+##       Rejected: file for each reflection, which adds file to tree at each turn that reflects.
+##       Rejected: rows sorted by key, since first sort rewrites log, and open branches conflict.
 ##   Other checkout writes file outside tree, with project its role names (`projectBranch`).
 ##     Rest branch names role, so rows of resting delegate keep its project (`D4 a` of #1491).
 ##     Checkout that names no role gives `curator`, as detached one of root curator does.
@@ -80,7 +76,8 @@
 ##     Each row leaves file once `HEAD` holds it, so removed worktree loses none.
 ##       Rows of other project stay, and file goes once it holds none.
 ##     Push hook refuses push of such branch while its rows wait (`checkWaitingPush`).
-##     Cost: push after turn that wrote rows runs `koch claims`, then `koch check` again.
+##     Cost: push after turn that wrote rows runs `koch claims` first.
+##       Pass of `koch check` holds for commit of log, so push needs no second one (#1551).
 ##     Other checkout takes none; `claimsMoved` counts its rows, and gives code 1 where some wait.
 ##     Rejected: `stop` committing into worktree of newest branch.
 ##       Ready pull request can keep that commit, which never goes out.
@@ -114,10 +111,10 @@
 ##     Cost would need price of each model in code, and reflection states both.
 ##   Rejected: unit read from text of estimate, which design gives its cells (7194411522).
 ##     So `Number` holds unit, under new number.
-##   Cost: one claim in blocks of several calls of one kind takes latest such call alone.
+##   Cost: rows of reflection that blocks of several calls of one kind each hold take latest call.
+##     They replace own rows of that call in same turn, as where reply repeats one shared row alone.
+##   Cost: one reflection on several calls gives shared row to call whose block holds most rows.
 ##   Cost: rows waiting outside tree are lost where machine ends before `moveClaims` runs.
-##   Cost: number of bullet quoted in table of estimates takes no confidence.
-##     Neither its block nor row states one apart, so it takes no score.
 
 {.experimental: "strictFuncs".}
 
@@ -130,7 +127,7 @@ import ./[blocks, claims_map, sums_exact]
 export bouncer  # Caller of `Claim` writes its TypeIDs; else `$` of object prints fields, unrefused.
 
 
-type  #  TODO: Document.
+type  #  Define row of log of claims, and parts that it is read from.
   Delegate* {.typeid: "delegate".} = object  ## Define delegate, which `sessionId` names.
   EntryTranscript* {.typeid: "entry".} = object
     ## Define entry of transcript, which its `uuid` names; `layout.Entry` holds bare name.
@@ -141,7 +138,7 @@ type  #  TODO: Document.
   Marker* {.pure.} = enum  ## Define who marked state, in order of enum `Marker` of `claims.proto`.
     Unspecified  ## Mark that no marker is named; line writes delegate, as each row of `stop` is.
     Delegate  ## Mark delegate as marker, in table of its reflection.
-    Resolver  ## Mark resolver as marker, in table of its report.
+    Resolver  ## Mark resolver as marker of earlier row; none runs since `D1 a` of #1549.
 
   Number* = object  ## Define number claim: its percentiles, value its result gives, and its unit.
     low*: float  ## Hold lowest percentile: 5th at confidence 0.9, 10th at 0.8.
@@ -149,7 +146,7 @@ type  #  TODO: Document.
     high*: float  ## Hold highest percentile: 95th at confidence 0.9, 90th at 0.8.
     outcome*: Option[float]  ## Hold value cell under `Result` opens with; none where it holds none.
     unit*: UnitNumber
-      ## Name unit cells of estimate or text of bullet name; unspecified where none.
+      ## Name unit cells of estimate name; unspecified in row from before tables, or where none.
 
   Pick* = object
     ## Define ruling of Architect on decision of sign-off, with chance of pick of each option.
@@ -241,14 +238,14 @@ type  #  TODO: Document.
     line: string  ## Hold line of row.
     at: int  ## Locate next character to read by index.
 
-const  #  TODO: Document.
+const  #  Name files and fields of log of claims, and words that reader matches.
   FILE_LOG* = "claims.txtpb"  ## Name log of each project, beside its record (#964).
   PATH_LOG_CURATOR* = CURATOR & "/audit/" & FILE_LOG
     ## Name log of root branch of curator.
     ##   `checkLayout` takes only index directly under `curator/`, so record of checker holds it.
-  KEY_CLAIMS* = "KOCH_CLAIMS_DIR"
+  KEY_CLAIMS = "KOCH_CLAIMS_DIR"
     ## Name environment variable overriding folder of rows outside tree.
-  DIRECTORY_CLAIMS* = ".cache/koch/claims"
+  DIRECTORY_CLAIMS = ".cache/koch/claims"
     ## Name default folder of rows outside tree, under home, in koch's own directory.
   FILE_WAITING* = "waiting.txtpb"  ## Name file of rows that wait outside tree for branch.
   KIND_PICK* = "pick"
@@ -320,10 +317,15 @@ const  #  TODO: Document.
   NAMES_UNIT: array[UnitNumber, string] =
     ["UNIT_UNSPECIFIED", "UNIT_TOKENS", "UNIT_COST", "UNIT_TIME", "UNIT_COUNT"]
     ## Name each value of enum `Unit` of `claims.proto`.
-  MARK_PERCENT = '%'  ## Close confidence, as cell under `Confidence` writes it.
+  MARK_PERCENT = '%'  ## Close confidence, as cell under `%` writes it.
   POINT = '.'  ## Separate digits from decimal part of number.
   COMMA = ','  ## Separate groups of three digits of number, as in `170,000`.
   DIGITS_GROUP = 3  ## Count digits of group after comma.
+  PLACES_LOG = 128
+    ## Count places near end of log that branches spread over (`placeBranch`).
+    ##   Two of four branches that all add rows then share place in about 5% of cases.
+    ##     Expected from hash alone: `n(n-1)/2` pairs over count of places.
+    ##   Row then stands up to 127 rows above end, and no reader of figures needs its order.
   LENGTH_DATE = 10  ## Count characters of day of ISO 8601 timestamp, as `2026-11-20`.
   OFFSET_FNV = 0xcbf29ce484222325'u64  ## Start hash of FNV-1a, 64 bits, before first byte.
   PRIME_FNV = 0x100000001b3'u64  ## Hold prime of FNV-1a, 64 bits, that each byte meets.
@@ -380,48 +382,45 @@ func confidenceCell(cell: string): float =
   if numbers.len > 0: numbers[^1] / 100 else: 0
 
 
+func countQuoting(rows: openArray[RowReflection], forecasts: openArray[Forecast]): int =
+  ## Count rows of reflection that quote claim of block (`isQuoting`).
+  for row in rows:
+    if forecasts.anyIt(row.isQuoting(it)): inc result
+
+
 func callTaken(
   subagents: Subagents,
   taken: openArray[int],
   forecasts: openArray[seq[Forecast]],
+  counts: openArray[int],
   reflection: Block,
   row: RowReflection,
   named: string
 ): Option[int] =
-  ## Read index of latest call before reflection whose block holds claim row quotes.
-  ##   Latest of kind named wins, else latest of any kind.
+  ## Read index of call before reflection whose block holds claim row quotes.
+  ##   Call of kind named wins, then call whose block holds most rows of reflection, then latest.
+  ##     So reflections of parallel calls whose blocks share claim each write it at own call.
   ##   Quote is read by `isQuoting`.
   ##   Index is none where no call took block holding it.
   ##   Forecasts are claims of block each call took, by index of call.
+  ##   Counts are rows of reflection that each such block holds (`countQuoting`).
+  var best = (is_named: false, count: 0)
   for k in countdown(subagents.calls.high, 0):
     let call = subagents.calls[k]
     if call.place.at >= reflection.place.at or taken[k] < 0: continue
     if not forecasts[k].anyIt(row.isQuoting(it)): continue
-    if named.len == 0 or call.kind == named: return some(k)
-    if result.isNone: result = some(k)
+    let rank = (is_named: named.len == 0 or call.kind == named, count: counts[k])
+    if result.isNone or rank > best: (result, best) = (some(k), rank)
 
 
 func numberForecast(forecast: Forecast, row: RowReflection): Option[Number] =
   ## Read number of claim that row of reflection quotes.
-  ##   For estimate, it is percentiles and unit of cells, with outcome of value of its result
-  ##       (`outcomeResult`).
-  ##   For bullet that percentiles end, it is last three numbers of its text and unit its text
-  ##       names (`unitText`).
-  ##     Outcome is value its result opens with, bare in that unit or marked in it.
-  ##   It is none for judgement, or bullet whose text holds fewer numbers.
-  if forecast.estimate.isSome:
-    let estimate = forecast.estimate.get
-    return some(Number(low: estimate.low, median: estimate.median, high: estimate.high,
-      outcome: row.result.outcomeResult(estimate.unit), unit: estimate.unit))
-  let numbers = row.quoted.numbersIn
-  if not forecast.is_number or numbers.len < 3: return
-  some(Number(
-    low: numbers[^3],
-    median: numbers[^2],
-    high: numbers[^1],
-    outcome: row.quoted.outcomeBullets(row.result),
-    unit: row.quoted.unitText,
-  ))
+  ##   It is percentiles and unit of cells, with outcome of value of its result (`outcomeResult`).
+  ##   It is none for judgement; `claimsTurn` reads no estimate whose cells rise in no unit.
+  if forecast.estimate.isNone: return
+  let estimate = forecast.estimate.get
+  some(Number(low: estimate.low, median: estimate.median, high: estimate.high,
+    outcome: row.result.outcomeResult(estimate.unit), unit: estimate.unit))
 
 
 func turnFirst(subagents: Subagents; is_reply = false): int =
@@ -448,6 +447,8 @@ func claimsTurn*(
   ##   Turns run from `turnFirst`, refused turn included on reply, to current one.
   ##   Row is read only where it quotes claim of block call took, and its cell under `State`
   ##       opens with marker.
+  ##     Row of estimate whose cells rise in no unit is left out.
+  ##       It holds no number, so it would score as judgement at 90%.
   ##   Claim takes latest row of its call and position, so reflection written again stands.
   ##     It keeps place of its first row, so claims come in order of first rows.
   let
@@ -464,14 +465,18 @@ func claimsTurn*(
       named = reflection.text.kindNamed(kinds)
       figures_subagent = reflection.text.figuresLine(LABELS_SUBAGENT)
       figures_critic = reflection.text.figuresLine(LABELS_CRITIC)
-    for n, row in reflection.text.rowsReflection:
+      rows = reflection.text.rowsReflection
+      counts = forecasts.mapIt(rows.countQuoting(it))
+    for n, row in rows:
       let state = row.state.stateCell
       if row.quoted.len == 0 or row.quoted == NO_PREDICTION or state == State.Unspecified: continue
-      let k = subagents.callTaken(taken, forecasts, reflection, row, named)
+      let k = subagents.callTaken(taken, forecasts, counts, reflection, row, named)
       if k.isNone: continue
       let
         call = subagents.calls[k.get]
         forecast = forecasts[k.get].filterIt(row.isQuoting(it))[0]
+      if forecast.is_estimate and forecast.estimate.isNone: continue
+      let
         figures = (if call.kind == KIND_CRITIC and call.kind != named: figures_critic
           else: figures_subagent)
         identity = [reflection.delegate, call.id, $forecast.position].join("/")
@@ -1200,20 +1205,41 @@ proc pathWaiting*(): string =
   (if root.len > 0: root else: getHomeDir() / DIRECTORY_CLAIMS) / FILE_WAITING
 
 
-proc writeLines(path, text: string) =
-  ## Add lines of text to end of file at path, opening it with `HEADER_LOG` where it is new.
+func placeBranch(branch: string, count: int): int =
+  ## Count rows of log that stay below rows that branch adds, where log holds count of rows.
+  ##   GitHub reads no merge driver, so rows that two branches add at one place conflict there.
+  ##     So each branch takes place by hash of its name, within last `PLACES_LOG` rows.
+  ##   Later rows of branch then follow its earlier ones, since rows below them stay as many.
+  ##     They stand above them once, where log reaches `PLACES_LOG` rows between two turns.
+  ##   Log of fewer rows than places takes rows at its end, so rows of branch stand together there.
+  ##     Cost: two branches that add rows to such log conflict, as each branch did before.
+  ##       Such log is of one project, which seldom holds two branches at once (expected).
+  if count >= PLACES_LOG: int(branch.hashKey mod PLACES_LOG) else: 0
+
+
+proc writeLines(path, text: string; branch = "") =
+  ## Add lines of text to file at path, opening it with `HEADER_LOG` where it is new.
+  ##   Lines go to place of branch (`placeBranch`), and to end of file where branch is empty.
   ##   Whole file goes to path at once, through file beside it.
   var before = (if fileExists(path): readFile(path) else: HEADER_LOG)
   if before.len > 0 and not before.endsWith("\n"): before.add "\n"
+
+  # Find where place of branch opens, above each line that stays below it.
+  var at = before.len
+  if branch.len > 0:
+    for _ in 1..placeBranch(branch, before.rowsLog): at = before.rfind('\n', 0, at - 2) + 1
+
+  # Write whole file beside path, so reader never meets half of it.
   createDir(path.parentDir)
   let written = path & ".new"
-  writeFile(written, before & text)
+  writeFile(written, before[0..<at] & text & before[at..^1])
   moveFile(written, path)
 
 
 proc appendClaims*(root, branch, waiting: string; claims: openArray[Claim]): int =
   ## Add each claim whose key neither log of branch nor file `waiting` holds to log of branch.
-  ##   Else add it to `waiting`.
+  ##   Rows go to place of branch in its log (`placeBranch`).
+  ##   Else add it to `waiting`, at its end.
   ##   Count claims written.
   let
     relative = branch.pathLog
@@ -1228,7 +1254,7 @@ proc appendClaims*(root, branch, waiting: string; claims: openArray[Claim]): int
     known.incl claim.key
     text.add claim.lineClaim & "\n"
     inc result
-  if text.len > 0: writeLines(path, text)
+  if text.len > 0: writeLines(path, text, branch = (if relative.len > 0: branch else: ""))
 
 
 func projectLine(line: string): string =
@@ -1280,7 +1306,7 @@ proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string]
     if keys.len > 0 and keys.toSeq[0] in known: continue
     text.add line & "\n"
     inc result.moved
-  if text.len > 0: writeLines(path, text)
+  if text.len > 0: writeLines(path, text, branch = branch)
 
 
 func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
@@ -1317,7 +1343,7 @@ func mapClaims*(claims: var seq[Claim]; earlier: openArray[Claim]) =
   ## Give each judgement of claims figure that map of earlier claims gives its form (#1515).
   ##   Map reads last judgements of each form (`windowForms`), and none of claims it maps.
   ##     So log scores map as it stood before outcome of each claim, out of sample.
-  ##   Judgement of bullets has no cell of form, so it maps by form of its words, as older row does.
+  ##   Judgement whose row names no form maps by form of its words, as older row does.
   ##     Its field of form stays unspecified, so log keeps form of column apart from form of words.
   let map = earlier.judgementsScored.windowForms.fitMap
   for claim in claims.mitems:
@@ -1506,7 +1532,7 @@ func checkWaiting*(text, waiting, branch: string): seq[Finding] =
     0,
     Check.ClaimsWaiting,
     $rows & " row(s) of log of claims wait in `" & waiting & "`; run `nim r koch claims` on " &
-      "this branch, which moves and commits them, then `nim r koch check`; got `" & branch & "`.",
+      "this branch, which moves and commits them, then push; got `" & branch & "`.",
   )
 
 
