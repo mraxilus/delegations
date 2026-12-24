@@ -2910,7 +2910,9 @@ behind his back. A hand laid on a body slides from place to place (`Rested`).
 off the skin, so the proof that nothing passes through still has room. Every other pair of parts
 keeps 10 mm. The hand comes in from outside, along the way that the skin faces, until it meets the
 first part that is there. So it lies on the chest, the hips or a head that nods onto it, whatever
-the bend. The law "hand that rests touches skin, with no air and nothing inside, all over body and
+the bend.
+
+The law "hand that rests touches skin, with no air and nothing inside, all over body and
 arms" holds it on every place. The law "hand of social dance touches body wherever film shows it
 touch, with no air between" holds it on the video.
 
@@ -3045,9 +3047,9 @@ shoulder needs 148, and the film shows one there.
 
 **No arm is thrown harder than the arms of the captured couple.** The picture shows no depth, so an
 arm can flip toward the camera and back in one frame, and no mark speaks against it. The capture
-gives the bound. Over a twentieth of a second, one of its moments in ten thousand goes beyond 189
-m/s². The law "no arm of social dance is thrown harder than arms of couple who were captured" holds
-it.
+gives the bound, read over a twentieth of a second. One of its moments in ten thousand goes beyond
+189 m/s². The law "no arm of social dance is thrown harder than arms of couple who were captured"
+holds it.
 
 The capture also bounds how far a hand turns on its wrist and back. The law "no hand of social dance
 turns on its wrist and back within sixth of second" holds that.
