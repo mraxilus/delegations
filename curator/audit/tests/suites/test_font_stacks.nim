@@ -12,7 +12,7 @@ import ./fixtures
 import ../../src/[assets, findings, font_stacks]
 
 
-const  #  TODO: Document.
+const  #  Pick characters that some font faces lack, and project that holds page.
   OMEGA = 0x3A9  ## Pick Greek capital omega, which Latin font faces lack.
   ARROW = 0x2192  ## Pick rightwards arrow, which text font faces often lack.
   E_ACUTE = 0xE9  ## Pick Latin small e with acute, which Latin font faces hold.

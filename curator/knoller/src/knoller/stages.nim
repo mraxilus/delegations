@@ -38,12 +38,12 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils]
 from std/unicode import runeLen
 import ./[form, outlines, reports, tokens, views]
 
 
-type  #  TODO: Document.
+type  #  Define body of routine, and paragraph that takes stage comment.
   Body = object  ## Define body of routine or test, by lines it spans.
     head: int  ## Locate routine's keyword, or `test`, by zero-based line.
     first: int  ## Locate zero-based first line below `=` or `:` opening body.
@@ -55,7 +55,7 @@ type  #  TODO: Document.
     got: string  ## Quote first line as message echoes it, trailing comment left out.
 
 
-const  #  TODO: Document.
+const  #  List keywords that open body, and bound paragraph that needs comment.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
     ## List keywords declaring routine, whose body holds stages.
   PLACEHOLDER = "# TODO: Describe stage's purpose."
@@ -126,10 +126,10 @@ func stages(source: string): seq[Stage] =
     ## Decide whether line holds doc alone: `##`, or doc Nim reads not.
     code[k].strip.len == 0 and not inside[k] and (kept[k].strip.startsWith("##") or isUnreadLine(k))
 
-  func opener(k: int): int =
+  func opener(k: int): Option[int] =
     ## Read zero-based line `=` or `:` opening body of routine or test whose head token is `k`.
     ##   Read line only where body opens below it.
-    ##   Return `-1` where none: forward declaration, or body on that line.
+    ##   Return none for forward declaration, and for body on that line.
     let head = tokens[k]
     if head.spelling(source) == "test":
       let
@@ -137,11 +137,11 @@ func stages(source: string): seq[Stage] =
         colon = k + 2
       if colon >= tokens.len or tokens[name].kind != KindToken.Text or
           tokens[colon].spelling(source) != ":" or tokens[colon].line != head.line:
-        return -1
+        return none(int)
       if colon + 1 < tokens.len and tokens[colon + 1].line == head.line and
           tokens[colon + 1].kind != KindToken.Comment:
-        return -1
-      return head.line
+        return none(int)
+      return some(head.line)
     var j = k + 1
     while j < tokens.len:
       let t = tokens[j]
@@ -150,14 +150,15 @@ func stages(source: string): seq[Stage] =
         continue
       if t.line > head.line and firsts[t.line] == j and
           lines[t.line].indentWidth <= lines[head.line].indentWidth:
-        return -1
+        return none(int)
       if t.kind == KindToken.Operator and t.spelling(source) == "=":
         var after = j + 1
         while after < tokens.len and tokens[after].kind == KindToken.Comment: inc after
-        if after < tokens.len and tokens[after].line == t.lineLast(source): return -1
-        return t.lineLast(source)
+        if after < tokens.len and tokens[after].line == t.lineLast(source):
+          return none(int)
+        return some(t.lineLast(source))
       j = if t.kind == KindToken.Open and partners[j] > j: partners[j] + 1 else: j + 1
-    -1
+    none(int)
 
   # Read body of each routine and test: lines below its opener, deeper than its head.
   var bodies: seq[Body]
@@ -169,8 +170,9 @@ func stages(source: string): seq[Stage] =
       is_routine = word in KEYWORDS_ROUTINE and k + 1 < tokens.len and
         tokens[k + 1].line == line and tokens[k + 1].kind in {KindToken.Word, KindToken.Quoted}
     if not is_routine and word != "test": continue
-    let open = opener(k)
-    if open < 0: continue
+    let found = opener(k)
+    if found.isNone: continue
+    let open = found.get
     var
       last = open
       j = open + 1

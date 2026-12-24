@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | abcb029b4af958c1 |
+| Rules   | 2dd2dd014a086d98 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -842,8 +842,23 @@ and gives the verdict. The Architect ruled this shape on repository issue 671.
 - Rejected: the digit after the numeral, since the CSS escape `\4E09` would read that digit as
   one more hex digit. Rejected: a digit anywhere on the control page. A digit elsewhere proves
   nothing about a place, and the source of the style and the script holds digits too.
-- **A project that writes no `written.json` is a finding.** The rule asks each project with
-  pages for that file, and a verdict over no file would pass pages that nobody read.
+- **A project with pages that writes no `written.json` is a finding.** A verdict over no file would
+  pass pages that nobody read.
+- **A project builds pages where one of its page sources is an HTML file, or opens an HTML
+  document.** The marks are `<!doctype html` and `<html`, in either case. A page source is each file
+  outside `tests/` that is no record, as in Coverage. Each other project gets its verb alone, with
+  no control page and no verdict. `tsicrepu` needs that, as its verb is to hear recordings.
+- Rejected: an empty `written.json` from a project with no page, which would say that a page was
+  read. Rejected: a declaration in the driver, which a project with pages could forget in silence.
+- `runDriven` stands in `plan.nim` and reads the tree itself, so its suite holds which project is
+  judged. Rejected: a list of such projects as an argument, since an empty list there passed each
+  suite and judged nobody.
+- Cost: a page source that spells neither mark goes unjudged, as a page that `std/htmlgen` builds.
+  `koch drive` prints one line for each project that it takes to build no page. No suite reads that
+  line.
+- Verified by a reading of each project of the tree on 2026-12-23. The five projects with a `drive`
+  verb each count as building pages, and `tsicrepu` does not. `curator/audit` counts too, as it
+  writes the control page, but it has no `drive` verb.
 - **A finding names the page, and what failed there.** For a character that a font face of the
   system draws, it names the element and the character. For a font face that does not load, it
   names that font face. For a bold that the browser synthesises, it names the element and the
@@ -1636,7 +1651,7 @@ a copy from two different font faces.
   finding, which names the table to add a row to. Alter one declared digest in its last character,
   and the fetch refuses the bytes and **leaves the store empty** rather than keeps them.
 - Cost: the store grows and nothing prunes it. A font face is less than 1 MB, and an archive or a
-  model is 13 MB to 132 MB. A fetched compiler is about 140 MB, and a built one about 2.4 GB. So
+  model is 2 MB to 132 MB. A fetched compiler is about 140 MB, and a built one about 2.4 GB. So
   one pin of a browser or a model outweighs all the font faces, which hold 5.7 MB.
 - **The Nim tarball is deliberately not here.** It is fetched and checksummed too, but its
   digest comes from the sidecar of upstream at fetch time, rather than from this table. It is
@@ -1706,8 +1721,21 @@ fetch that fails.
   suite failed through the proxy. Its line named `curl: (18) Transferred a partial file` for
   `NotoSansSymbols2-Regular.ttf`, and the store kept no bytes of it.
 
-**The store holds archives too, in a table of their own.** `drive` of ricyso'o runs the headless
-shell of Chrome for Testing, pinned, by ruling D1 a of #864.
+**A `/common/` tree is deferred.** The bar for admitting anything to one: the curator and at
+least two contributor projects use it, and each of them is named. A later refactor can then
+tell a common project nobody needs from one everybody does.
+
+The store is the only thing in the repository that clears that bar. Compilers, Atlas checkouts and
+npm are pinned for each project deliberately, and a tree with one inhabitant is a rename with a
+migration attached. So the published contract above serves, and the tree waits for a second case.
+
+**If it is ever built, the curator writes it and contributors only read it.** A shared tree
+that a contributor may write is a scope boundary the branch grammar cannot check.
+
+## Archives in the store
+
+**The store holds archives beside font faces, in a table of their own.** `drive` of ricyso'o runs
+the headless shell of Chrome for Testing, pinned, by ruling D1 a of #864.
 Each delegate pins each browser that its project drives. An archive maps no codepoints, so its
 row is the name, the whole address and the digest. Its name carries its version, since each
 release keeps one upstream file name, `chrome-headless-shell-linux64.zip`. The project unpacks
@@ -1739,16 +1767,21 @@ carries that checkpoint, `500k`, and the address alone carries the commit.
   licence, and the card of the model names CC BY 4.0.
 - Cost: a model is no archive, yet the table keeps the name `ARCHIVES`, which `ricyso'o` cites.
 
-**A `/common/` tree is deferred.** The bar for admitting anything to one: the curator and at
-least two contributor projects use it, and each of them is named. A later refactor can then
-tell a common project nobody needs from one everybody does.
+**A release of this repository serves the recordings that test how `tsicrepu` hears, as the
+Architect ruled (#1588D1 a).** The archive `tsicrepu-recordings-1.0.0.tar` holds 17 recordings, what
+each one says, and `CREDITS.md`. Each one is a file of Wikimedia Commons, taken from a dated copy at
+the Internet Archive. Lukys speaks 15 of them (CC BY-SA 3.0), and Nat Krause speaks the poem and the
+prayer (CC BY-SA 2.5). Dániel Arató wrote the poem, and the texts of both are CC BY-SA 4.0. The verb
+`pack` of `tsicrepu` builds the archive, and refuses any other bytes.
 
-The store is the only thing in the repository that clears that bar. Compilers, Atlas checkouts and
-npm are pinned for each project deliberately, and a tree with one inhabitant is a rename with a
-migration attached. So the published contract above serves, and the tree waits for a second case.
-
-**If it is ever built, the curator writes it and contributors only read it.** A shared tree
-that a contributor may write is a scope boundary the branch grammar cannot check.
+- Rejected: a row for each recording at the Internet Archive, whose copies are dated too. Those
+  copies end in about 2016, so a later recording needs another source.
+- Verified on 2026-12-22: two cloud containers built the same digest, both with GNU tar 1.35. Each
+  credit names the speaker and the licence that the archived page of its recording gives.
+- Verified by hand on 2026-12-23: `nim r koch fetch-assets tsicrepu-recordings-1.0.0.tar` over an
+  empty store fetched the archive from the release, and its bytes gave the digest of the row.
+- Cost: the GitHub access of a cloud delegate refuses to make a release. So the Architect publishes
+  each one by hand.
 
 ## Data formats
 
@@ -2634,6 +2667,21 @@ the list is the project's.
 Only bare names survive the read. The contract is one name to a line. The one other thing
 that reaches that stream is the compiler complaining, which always spells a position first. So
 a line that carries whitespace is dropped.
+
+**Each driver compiles into `nimcache/tools` of its own project.** Nim names its default folder
+after the file, so each `tools/build.nim` of each checkout shares `build_d` under the home
+directory. Two compiles at once mix their objects there, and one of them can fail to link.
+
+- Measured on 2026-12-24 with Nim 2.4.4, on the container with 4 processors. Two checkouts compiled
+  the driver of knower at once into an empty shared folder, and 5 of 72 compiles failed. With a
+  folder for each project, 0 of 48 failed.
+- It turned the suite of knower red once, where two checkouts ran `koch check` at once. The runner
+  gives each job its own machine, so this fault reaches a container with several worktrees alone.
+- Cost: a driver compiles once for each checkout, and not once for each machine.
+- Cost: a person who runs `nim r tools/build.nim` by hand still shares the default folder.
+- Cost: `simulation/engine.nim` of `dance_ontology` runs its driver at compile time with no folder
+  of its own, so it still shares that folder (#1619).
+- Verified by `suites/test_projects.nim`, for a verb that prints packages and for any other verb.
 
 **A driver that fails is a finding that names it, and `koch list-packages` exits 1.** A driver that
 fails gives no package. The finding carries the exit code and the last line of the stderr of the
@@ -3595,6 +3643,9 @@ that holds it. The events, each one a verb argument:
   That tree breaks a rule of each check that reads other files.
 - `bash` refuses a commit or a push on `main` or outside the grammar, and a rewrite of pushed
   history. It holds a post made through `gh api` as `body` holds the post of a tool.
+- `bash` also refuses three installers of skills by name, as `npx skills add`, through each runner
+  and manager of packages (row 38 of #1525). Cost: an installer of another name passes. So does a
+  skill that a plugin, `git clone` or `curl` brings (section Outside code).
 - `body` refuses a post that lacks the role line, or breaks the three English counts. It also
   refuses an issue titled as a commit, or one with no role label or with the label `coordinator`. It
   refuses a pull request body out of the form of the template, on each create and each update (Body
@@ -4136,6 +4187,9 @@ closes the work of each sign-off, even where the ➖ row is its only row (#844, 
   `GUIDE.md`, The table, lists. A first cell with no state is named with each state. Each second
   cell holds text, and a ⛔ row opens it with a role string, `Architect` or `outside`, after any
   carried tag. A ⚠️ row names a decision of the block by its whole name, and a ⏸️ row names none.
+- A ⏳, ⏸️ or ⬜ row whose second cell opens with `Architect` takes a finding. It waits on an act, as
+  a merge is (row 28 of #1549). Cost: a row that names the Architect later in the cell passes. A
+  next step that waits on a merge reads the same way, and is right.
 - `GUIDE.md`, State markers, gives each marker its family, meaning and places, and a suite holds
   that table to the hook (#1425). Choice: what concluded sorts first, then what waits on time, an
   event, a ruling, an act and a fix, then the next step. Cost: a delegate learns an order of 13
@@ -4474,24 +4528,22 @@ reads `COORDINATOR.md` whole.
 block of a subagent. `stop` never reads the coordinator sign-off with the shape of a delegate. It
 logs each of these, and the next turn opens with them:
 
-- A part missing or out of order, and a heading of the third level that no part names.
-- A part of the head line with a count of 0, out of order, or with a count that differs from the
-  rows. `⚠️ N decide` counts the ⚠️ rows of the groups. `⛔ N merge` counts each ⛔ row of Delegate
-  states whose cell `Waits on` opens with `Your merge of`, and `⛔ N act` each other one that opens
-  with `Your`. `❌ N failed` counts the ❌ rows, and `🆕 N new` each mark 🆕 after the head line.
-  `❌ main` passes as it stands, since the hook does not read `main`.
-- A table with other columns, and a cell out of form. That is a cell `State` with a word, or with a
-  marker out of its part. It is also a cell `Delegate` that links no thread, and a cell `#` that
-  links nothing on GitHub. It is also a cell `Since (UTC)` that is no time, and a cell `Decision`
-  that holds a chance, a prediction or a recommendation.
-- A ✅ or ❎ row with the mark 🆕, as row 3 of the corrections gives. The final text asked for the
-  mark on such a row, and row 3 replaced it.
-- A live update whose bold sentence links no thread, or whose context holds fewer than two or more
-  than three sentences. A live update is a paragraph before the sign-off that opens with a bold 🆕,
-  as no group opens. Each text of the turn is read, since an update can stand before a working line.
+- A part out of order, and a part that is empty or says `None.`. It is also anything that is no
+  entry of the log, no part and no table. Row 37 gave this layout, and dropped the line of counts,
+  the groups by topic and the tables of states and acts. A line on a red `main` passes as it
+  stands, since the hook does not read `main`.
+- A table with other columns, and a cell out of form. That is a cell `#` that holds neither a number
+  nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no thread, and a
+  cell `Since (UTC)` that is no time.
+- A sign-off where something waits, with no example of a reply.
+- A live update whose bold sentence links no thread, or whose context does not hold two or three
+  sentences. A live update is a paragraph that opens with a bold 🆕, and stands before the
+  sign-off.
+  Each text of the turn is read, since an update can stand before a working line. Each entry of the
+  log in the sign-off takes the same form.
 - A picture that the turn sends before any of its texts holds a live update.
-- A group that opens with other words than its first sign-off gave it, but for the mark 🆕 and its
-  number (row 8). The order of the queue can move a group, so its number may change.
+- An option with a letter that stands under no name of a decision (row 40). The coordinator had
+  asked about security fixes in a form of its own, with no name, class, home or chance.
 - A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
   16). The results count from the last message of the Architect, with whitespace collapsed. A result
   holds the text of a transcript as JSON, so each string of that JSON is read too, two levels deep
@@ -4503,14 +4555,13 @@ logs each of these, and the next turn opens with them:
   No check of another role reads them, and each result reads through `leavesJson` (Article VII.3).
 - Rejected: a refusal of a sign-off for its form, option b of #1525D17. The message stands on
   screen, so a refusal shows the Architect two sign-offs.
-- Cost: the hook reads form, and never whether a row says anything true. Reading holds each cell
-  `Decision` against its card. It also holds each explanation that the coordinator relays (row 11),
-  since no mark sets an explanation apart in a message.
+- Cost: the hook reads form, and never whether a row says anything true. Reading holds each
+  explanation that the coordinator relays (row 11), since no mark sets one apart in a message. It
+  also holds the order of the domains (row 35), and that the home of a card has its label.
 - Cost: a card that the coordinator writes itself, or one read before the last message of the
   Architect, is logged as not relayed. The file of a post removed before the stop reads as no body.
-- Verified by `suites/test_hooks.nim`: each part, each part of the head line, each table and each
-  kind of cell, and a turn read for another role. Verified by hand on 2026-12-19: a break of each
-  logged check made its test fail.
+- Verified by `suites/test_hooks.nim`: each part dropped, moved or empty, and each kind of cell. It
+  also drives each part of the older form, and a turn read for another role.
 
 **`stop` logs a picture that no Read of the transcript viewed, for each role, as the Architect ruled
 on #1525D15 a.** The coordinator takes each picture from the transcript, where only a read leaves it
@@ -4519,20 +4570,20 @@ matches a read whose path closes with it. A file whose ending is not in `ENDINGS
 picture, as a file of code. Assumed: `SendUserFile` names its files in `files`, as
 the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.nim`.
 
-**`stop` reads each group in full of the coordinator, as rows 23 and 25 of #1525 ask.**
-`checkGroupsWhole` reads the message above its sign-off. A bold line of a group, or a context line,
-marks such a message, and the group opens with that bold line. A context line stands over each card
-and each block, with the link of the thread and the time in UTC. Each card takes the check of a
-decision, and each block the check of a pull request. So a card out of form goes back to its
-delegate, and not to the Architect.
+**`stop` reads each message in which the coordinator gives what waits, as row 34 of #1525 asks.**
+`checkGroupsWhole` reads the message above its sign-off. A heading of a place, a card or a block
+marks such a message. The heading gives the place in the queue, a table numbers the acts, and a line
+gives an example of a reply. Each block and card stands under a heading with the number of its act.
 
-- The text of the link in a context line is not judged. Whether it names the role string or the
-  thread is a question of row 22 that waits on the Architect.
-- A context line over neither a card nor a block is a finding. It tells of a card whose heading
-  names no decision, or stands in no bold, since such a heading reads as no card.
-- Costs: a group in full with neither a bold line nor a context line reads as no group. A second
-  group with no bold line reads as a part of the first. A context line that names two delegates
-  reads as none. A card of the coordinator itself has no delegate to name, so it reports.
+Each card takes the check of a decision, and each block the check of a pull request. So a card out
+of form goes back to its delegate, and not to the Architect.
+
+- The check compares the table with the headings below it, both ways. A merge or a decision of the
+  table needs its block or card, and each number below needs its act. Any other act needs neither.
+- So a card whose heading names no decision, or stands in no bold, is a finding. Such a heading
+  reads as no card, and its act then has none.
+- Costs: the order of the acts is left to reading, since an item that the Architect put off comes
+  last whatever its kind. Two messages in one read as one, so a part that one of them lacks passes.
 - A block reads by its link, its state, its sentence and the header of its table. The run on its
   bold line, and each row, are left to reading.
 - Verified by `suites/test_hooks.nim`, over each part taken out alone, and through `verdictStop`.
@@ -4699,6 +4750,7 @@ ruled on #870. So a skill keeps its moment, its pointers, and only the steps tha
 | `poll` | A wait can end with no wake | None |
 | `correct` | The Architect corrects a process | One comment for each issue |
 | `handover` | A contributor delegate goes idle | Request on its issue, archive before next brief |
+| `hold` | Little of the usage of the week is left | None |
 
 **A hook that sees the moment of a skill names the skill, as the Architect ruled on D2 of
 #870.** A description leaves the model to notice the moment, and the hook sees it. The line
@@ -5092,6 +5144,39 @@ with `date +%s.%N`.
 **Matrix jobs run in parallel, so the phase costs its slowest job** (Scoped checks, the weekly
 run). Cost: they start once `list-projects` reports, 16 s into a run on the runner on 2026-09-06.
 That floor is the price of a matrix computed in tested Nim rather than in shell.
+
+## Outside code
+
+**An action of a third party names an exact commit, as the Architect ruled (row 39 of #1525).** A
+tag can move to other code, and the runner then runs that code with no change here. `checkActions`
+reads each `uses:` of the workflows and of the actions of this tree. It passes a whole commit, an
+action of this tree, and an action of `actions`, which is GitHub itself.
+`jiro4989/setup-nim-action` is the only third party, and it stands at the commit of its release
+2.5.2.
+
+- Verified by a reading of that action at that commit on 2026-12-23. With the inputs that we
+  give, it fetches the compiler from `nim-lang.org` and sends nothing.
+- Cost: the commit fixes the action, and not the compiler that it fetches. The action compares no
+  digest of that archive. A new release reaches this repository by hand alone.
+- Assumed: a commit for the actions of GitHub guards against no new party, since GitHub also runs
+  the machine. Against it: somebody who takes an account at GitHub could move such a tag, and a
+  commit there would then hold.
+- Verified by `suites/test_workflows.nim`, for each form of a target, and by `suites/test_audit.nim`
+  for a workflow and an action of this tree.
+
+**Each skill is written here, and none is installed from outside (row 38 of #1525).** A skill is
+text that a delegate obeys, with scripts that it can run. In December 2026, attackers filled a
+public directory with false skills that install a password stealer. Their names copy those of
+popular skills, so a name proves nothing. The `bash` hook refuses three installers by name,
+through each runner of packages. The layout refuses the files that one leaves at the root, as
+`skills-lock.json` and `.agents/`.
+
+- Cost: an installer of another name passes. So does a skill that a plugin, `git clone` or `curl`
+  brings, as `claude plugin install` does. Reading holds those.
+- The skills that Anthropic gives with the account and with Claude Code stand outside this rule.
+- Rejected: a check that no skill holds a `node_modules` folder. Git ignores that folder, so no
+  commit brings one.
+- Verified by `suites/test_hooks.nim` and `suites/test_layout.nim`.
 
 ## Runner caches
 

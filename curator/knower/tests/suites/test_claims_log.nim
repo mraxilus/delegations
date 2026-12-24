@@ -17,7 +17,7 @@ import ../../../audit/tests/suites/fixtures
 import ../../src/knower/[blocks, claims_log, claims_map, sums_exact]
 
 
-const  #  TODO: Document.
+const  #  Name branch whose log suite writes, and hold parts of entry its rows come from.
   KINDS = ["builder", "critic", "resolver", "reviewer"]
     ## List kinds templates of scratch root name.
     ##   `resolver` stays, since log still reads each row that resolver marked.
@@ -1261,8 +1261,8 @@ suite "Log of claims":
 
 
   test "driver of knower declares `protoc` that suite reads log with":
-    let (output, code) = execCmdEx(
-      "nim r --hints:off tools/build.nim system",
+    let (output, code) = execCmdEx(  # own folder, since checkouts share default one of `build`
+      "nim r --hints:off --nimcache:nimcache/tools tools/build.nim system",
       workingDir = currentSourcePath().parentDir / "../..",
     )
     check code == 0

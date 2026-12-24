@@ -11,7 +11,7 @@ import ../../src/knoller/[command, compilers, packages, rules]
 from ../../src/knoller/command {.all.} import modulesLibrary, nimblesNearest, pathConfigured
 
 
-const  #  TODO: Document.
+const  #  Hold modules of package, one of which uses other.
   ALGEBRA =
     "{.experimental: \"strictFuncs\".}\n\n" &
     "type Chiral*[T] = object  ## Pair of sides.\n" &

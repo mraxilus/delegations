@@ -102,6 +102,9 @@ Every rule below serves it:
 | `contributor/<domain>/README.md` | Domain name and theme | curator |
 | `contributor/<domain>/<project>/` | One contributor project | its contributor |
 
+**Each skill is written here, and none is installed or copied from outside**, since a skill is text
+that a delegate obeys. A delegate that wants one asks on an issue labelled `curator`.
+
 ## Branch and commits
 
 - **Rules and root work.** Branch `curator/<name>` from `main`, with `<name>` matching
@@ -267,10 +270,13 @@ and the shared allowance. This section adds only what differs for a curator.
    version.
 
    The `nim` workflow keeps an issue open while the pin of `curator/audit` lags a release of its
-   series. While it is open, bump the pins and workflows to the release that it names. The next run
-   after the merge closes the issue. Each contributor project then reads its lag in `koch check`,
-   and moves its own pin as `GUIDE.md`, Toolchain, asks. A second issue stays open while Nim serves
-   a newer series.
+   series. Once the release that it names is 7 days old, bump the pins and workflows to it. The
+   next run after the merge closes the issue. Each contributor project then reads its lag in
+   `koch check`, and moves its own pin as `GUIDE.md`, Toolchain, asks. A second issue stays open
+   while Nim serves a newer series.
+
+   An action of a third party names an exact commit, never a tag. Take a later one 7 days after its
+   release, and read it whole first (`curator/audit/PROVENANCE.md`, Outside code).
 
    Each project that the checker imports by path pins the same version, and `toolchain.nim` fails
    the audit where one disagrees. A sibling imported by path is not a package, so it needs no
@@ -286,11 +292,7 @@ and the shared allowance. This section adds only what differs for a curator.
 
    Knoller, crier and assayer serve other repositories too. So no rule of any of them reads a
    detail of this repository. Koch passes in what a rule needs, as it passes the words of the
-   glossaries.
-
-   Crier needs no checkout of this repository to build. Knoller reaches the umbrella of crier by
-   a relative path. So knoller and assayer build from a clone of the whole repository, as Atlas
-   makes it. A copy of the folder of knoller alone does not build.
+   glossaries. The record of each one says what its build needs.
 
    `curator/audit/PROVENANCE.md`, Toolchain, says how koch serves every other pin. What koch
    does not serve, `nim r koch list-packages` prints: the packages of koch itself, and those
@@ -344,14 +346,11 @@ and the shared allowance. This section adds only what differs for a curator.
     duty. On
     `curator/<name>` the only writable paths inside a contributor project are its
     `README.md`, `PROVENANCE.md` and `GLOSSARY.md`. Those carry the stamp row, the agreed
-    terms, and the prose that a rule change invalidated, which is what propagation is. The
-    README is writable, so restraint about a rewrite of a project's prose is still restraint,
-    and not enforcement.
+    terms, and the prose that a rule change invalidated, which is what propagation is.
 
 12. **Merged branches.** GitHub deletes the head branch of each merged pull request
     (Repository settings the Architect applies). A branch whose pull request closed, or that
-    never had one, stays, even where `main` holds its work. Such a branch serves no one, and it
-    hides the branches that still hold work.
+    never had one, stays, even where `main` holds its work.
 
     So after each merge, and at each request for status, run `git fetch --prune origin`, and
     read each branch that remains. A branch is merged where `git cherry origin/main <branch>`
@@ -429,12 +428,11 @@ commit.
 `CONTRIBUTOR.md`, Say which role you are, binds you, and `GLOSSARY.md`, Role, holds the set
 of role strings. Your role is `curator` for the rules, the checks, the merge process and the
 root files. It is `curator/<project>` on a branch of one curator project. A finding carries
-the label of the project that it is about. The coordinator speaks as `coordinator`, which is
-also the name of the branch where it rests.
+the label of the project that it is about. The coordinator speaks as `coordinator`. Act
+at once on each instruction that it sends, as `CONTRIBUTOR.md`, Boundaries, says.
 
 To comment on a contributor's pull request, to give context or to answer a question, is a
-welcome second channel. It is not where a process request lives. A pull request closes and
-takes its thread with it, while an issue outlives the branch that prompted it.
+welcome second channel. A process request goes on an issue, which outlives the branch.
 
 ## Before you open a pull request
 

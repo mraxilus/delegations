@@ -7,7 +7,7 @@ import ../../src/[base, findings, plan, provenance]
 import ./fixtures
 
 
-const  #  TODO: Document.
+const  #  Hold documents of fixture, and help that each drift gives.
   GUIDE = "# Guide\n\nSteps.\n\n## Names\n\nWords.\n\n## Toolchain\n\nPin.\n\n" &
     "## Output contract\n\nSign off.\n"
     ## Hold guide with sections of content, then one of process, as `GUIDE.md` does.

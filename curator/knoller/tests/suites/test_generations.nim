@@ -9,7 +9,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[generations, reports, rules]
 
 
-const  #  TODO: Document.
+const  #  List calls that fixer writes again, keeps, or leaves for hand.
   CALLS_FIXED = [
     ("discard MESHES.emitObject(placed, tint, scale)\n",
       "discard emitObject(MESHES, placed, tint, scale)\n"),
@@ -46,9 +46,11 @@ const  #  TODO: Document.
     "let n = x.emitEnum[int](c)\n",
     "x.emitEnum c\n",
     "discard x.emitEnum(\n  c,\n)\n",
+    ".emitEnum(c)\n",
   ]
     ## List dotted call check reports and fixer leaves for hand.
-    ##   Cases: receiver above `.`, generic, command call, arguments below `(`.
+    ##   Cases: receiver above `.`, generic, command call, arguments below `(`,
+    ##       no receiver at start of file.
 
 
 func fixed(source: string): string =

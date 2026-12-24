@@ -19,7 +19,7 @@ import std/[algorithm, options, sequtils, strutils]
 import ./[reports, tokens]
 
 
-type  #  TODO: Document.
+type  #  Define `to<Target>` call whose subject moves first.
   Target = object  ## Define one `to<Target>` call to write subject first.
     line: int  ## Locate call by zero-based line.
     first: int  ## Locate callee by byte offset.
@@ -28,7 +28,7 @@ type  #  TODO: Document.
     got: string  ## Quote call as written.
 
 
-const  #  TODO: Document.
+const  #  Bound passes that fixer takes.
   PASSES_MAX = 8  ## Bound passes target fixer takes; each writes calls nesting none.
 
 

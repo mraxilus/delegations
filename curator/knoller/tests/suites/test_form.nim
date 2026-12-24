@@ -7,7 +7,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[form, reports]
 
 
-const  #  TODO: Document.
+const  #  Spell short text of findings, and characters whose width misleads.
   WIDTH = "; expect `at most 100`; help: break the line by hand, or put a block of fixed " &
     "shape between `#!fix off` and `#!fix on`"
     ## Spell value and help that each finding of line width gives after its actual.

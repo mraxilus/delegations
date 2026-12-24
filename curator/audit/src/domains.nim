@@ -45,7 +45,7 @@
 import std/[options, strutils]
 
 
-type  #  TODO: Document.
+type  #  Define life area, owner and parsed name of branch.
   Domain* = object  ## Define one life area: folder slug, display name, one-line theme.
     folder*: string  ## Name directory under `contributor/`; also branch segment.
     name*: string  ## Name domain for display; may hold characters git refs reject.
@@ -63,7 +63,7 @@ type  #  TODO: Document.
     name*: string  ## Hold free part after prefix.
 
 
-const  #  TODO: Document.
+const  #  List roots and projects that name of branch can hold.
   DOMAINS* = [
     Domain(folder: "abstand", name: "abstand", theme: "Music."),
     Domain(folder: "bangu", name: "bangu", theme: "Language."),

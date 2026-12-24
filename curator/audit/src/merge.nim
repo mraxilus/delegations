@@ -60,7 +60,7 @@ import ../../knoller/src/knoller
 import ./[base, checker, compilers, findings, hooks, layout, plan, projects, toolchain, tree]
 
 
-const  #  TODO: Document.
+const  #  Name second tree where koch judges merge, and what it holds.
   DIRECTORY_MERGE* = "koch-merge"
     ## Name second tree, in git dir of checkout, where `koch check` judges branch merged with base.
   DIRECTORY_MERGE_BUILD = "koch-merge-build"
@@ -72,7 +72,7 @@ const  #  TODO: Document.
     ## Name author of merge commit, which never leaves second tree.
 
 
-type  #  TODO: Document.
+type  #  Define merge of branch with base, and verdict on it.
   Merge* = object  ## Define merge of branch with base, as second tree holds it.
     directory*: string  ## Locate top of second tree, in git dir of checkout.
     base*: string  ## Name commit of base, second parent of merge; koch of merge compares with it.

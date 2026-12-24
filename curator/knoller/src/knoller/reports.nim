@@ -76,7 +76,7 @@ import ./rules
 export rules
 
 
-type  #  TODO: Document.
+type  #  Define report, fix, and each kind of fixer.
   Report* = object  ## Define one rewrite or finding, located at path and line.
     path*: string  ## Hold path fixer read, `/` separated: repository-relative, or absolute.
     line*: int  ## Locate report by one-based line; `0` when report concerns whole file.
@@ -157,7 +157,7 @@ type  #  TODO: Document.
     Package  ## Name `.nimble`.
 
 
-const  #  TODO: Document.
+const  #  Name folders and marks that fixers share.
   EVERY* = Held(is_every: true)  ## Hold every line, as each widener's two-argument form.
   DIRECTORY_SOURCE = "src"  ## Name directory of package that nimble puts its umbrella in.
   DIRECTORY_TESTS = "tests"  ## Name directory of package that testament reads its tests from.

@@ -43,7 +43,7 @@ from std/unicode import runeLen
 import ./[plans, runs]
 
 
-const  #  TODO: Document.
+const  #  Spell each word, width and color of report.
   STATUS_PASS* = "PASS"  ## Spell status of run that passed.
   STATUS_FAIL* = "FAIL"  ## Spell status of run that failed.
   LINES_EXCERPT_MAX* = 20  ## Bound lines excerpt keeps, counted from end of output.

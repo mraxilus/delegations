@@ -559,3 +559,27 @@ env:
       @["test"]
     check gated(text_gate.replace("  summarize:", "  summary:")).len == 1
     check checkGate("other.yml", text_gate.replace("  summarize:", "  summary:")).len == 0
+
+
+  test "action of third party names exact commit, and that of GitHub or of this tree may not":
+    const commit = "ffdfa74c59695df1548c2048caf44dc1c60220a3"
+    proc used(target: string): seq[string] =
+      ## Read what each finding echoes, for step that uses target in each layout of step.
+      for step in ["      - uses: " & target & "\n", "        uses: " & target & "\n"]:
+        for f in checkActions(".github/actions/x/action.yml", "runs:\n  steps:\n" & step):
+          doAssert f.rule == "koch.action-commit" and f.line == 3
+          result.add f.brief.split("got `")[^1].split("`")[0]
+    check used("a/b@" & commit).len == 0
+    check used("a/b@" & commit & "  # v2.5.2").len == 0  # version stays readable beside it
+    check used("\"a/b/c@" & commit & "\"").len == 0  # quoted, and in folder of repository
+    for loose in ["a/b@v2", "a/b@main", "a/b", "a/b@" & commit[0 .. 6], "a/b@" & commit & "0",
+      "docker://a/b:3", "a/b@" & commit.replace('f', 'F')]:
+      check used(loose) == @[loose, loose]  # tag, branch, nothing, short, long, image, case
+    check used("actions/checkout@v7").len == 0  # GitHub's own, whose runner runs all of it
+    check used("./.github/actions/setup-nim").len == 0  # read on this tree
+    check used("actions-other/checkout@v7").len == 2  # account is whole word
+    check used("a/actions/b@v2").len == 2  # account opens target
+    check used("a/b@v2  # " & commit).len == 2  # comment pins nothing
+    let several = "- uses: actions/checkout@v7\n- uses: a/b@v2\n- uses: a/c@v3\n"
+    check checkActions("x.yml", several).mapIt(it.line) == @[2, 3]  # each step is read
+    check checkActions("x.yml", "# uses: a/b@v2\n").len == 0  # comment runs nothing

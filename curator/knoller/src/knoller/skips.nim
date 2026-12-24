@@ -35,7 +35,7 @@ from ./declarations {.all.} import TEXT_EMPTY
 from ./stages {.all.} import PLACEHOLDER
 
 
-const  #  TODO: Document.
+const  #  Spell what makes test skip, and give each message.
   CALL_SKIP = "skip()"  ## Name call marking test skipped, which run prints as `[SKIPPED]`.
   WORD_GAP = "TODO"  ## Name gap of coverage, as word of comment.
   PREFIX_PLACEHOLDER = "TODO:"  ## Open name of placeholder test, which gives its reason.

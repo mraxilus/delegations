@@ -9,7 +9,7 @@
 ##     Three copies of resolver had drifted and disagreed (repository issue 671).
 ##     So one serves every project.
 ##
-##   For each project `koch drive` drives (`runDriven` of `projects.nim`):
+##   For each project with pages that `koch drive` drives (`runDriven` of `plan.nim`):
 ##     Control page is written to `build/font-faces/control.html`, before project's `drive`.
 ##     Project's `drive` reads each page it builds, and control page as page `control`, with one
 ##         collector.
@@ -111,7 +111,7 @@ type FontFace = object  ## Define one `@font-face` rule page declares, with code
   codepoints: HashSet[int]  ## Hold codepoints its file maps to glyph other than `.notdef`.
 
 
-const  #  TODO: Document.
+const  #  Hold weights and file names that matching of font faces takes.
   WEIGHT_NORMAL = 400  ## Hold weight keyword `normal` names, and weight of rule setting none.
   WEIGHT_BOLD = 700  ## Hold weight keyword `bold` names.
   WEIGHTS_UPWARD = 400 .. 500

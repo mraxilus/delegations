@@ -68,7 +68,7 @@ import ../../knoller/src/knoller
 import ./[findings, layout, toolchain, tree]
 
 
-const  #  TODO: Document.
+const  #  Bound search for later release, and spell each answer that search reads.
   ASKS_SERIES_MAX* = 50
     ## Bound patch numbers search asks after pin.
     ##   Longest series nim-lang.org serves, 1.6, ends at `1.6.20`.
@@ -91,7 +91,7 @@ const  #  TODO: Document.
     ## Explain failure of host answering published for each address, as captive page does.
 
 
-type  #  TODO: Document.
+type  #  Define what search for later release asks, and what it learns.
   Presence* {.pure.} = enum  ## Define what one ask of nim-lang.org says of release.
     Published  ## Mark that host serves its tarball.
     Missing  ## Mark that host answers that it holds none.

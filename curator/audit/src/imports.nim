@@ -72,7 +72,7 @@ type Import* = object  ## Define one module statement of Nim source names, and l
   target*: string  ## Name module as written, as `../src/x`, `std/os` or `knoller`; quotes dropped.
 
 
-const  #  TODO: Document.
+const  #  Spell what reader of imports matches, and list what each project of checker reaches.
   KEYWORDS_IMPORT = ["import", "include", "from"]
     ## List words opening statement that names modules.
   PREFIX_STANDARD = "std/"

@@ -10,7 +10,7 @@ import std/[os, osproc, sequtils, strutils, tables, tempfiles, unittest]
 import ../../src/knoller/[chain, parentheses, proofs, reports]
 
 
-const  #  TODO: Document.
+const  #  Locate compiler that answers, and open module of each case.
   NIM = getCurrentCompilerExe()  ## Locate compiler building suite, whose parser answers.
   HEAD = "{.experimental: \"strictFuncs\".}\n\n"  ## Open module chain writes nothing to.
 

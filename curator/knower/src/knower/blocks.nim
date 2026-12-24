@@ -162,21 +162,21 @@ const  #  Spell columns, marks, rules and bounds of blocks, as GUIDE.md and reco
     ## List opening and closing of label that opens line: bold of underscores, and plain.
     ##   Label in bold of asterisks ends line by `isLabelBold`, so it stands in no form here.
   FULL_STOP = '.'  ## End sentence, and line of reflection that gives figures of subagent.
-  COLUMN_NUMBER* = "#"  ## Name column of table of claims that numbers each claim (7200557915).
-  COLUMN_CONFIDENCE* = "%"  ## Name column of confidence of judgement (7196051993).
-  COLUMN_JUDGEMENT* = "Judgement"  ## Name column of text of judgement, in block and reflection.
-  COLUMN_ESTIMATE* = "Estimate @ 90%"
+  COLUMN_NUMBER = "#"  ## Name column of table of claims that numbers each claim (7200557915).
+  COLUMN_CONFIDENCE = "%"  ## Name column of confidence of judgement (7196051993).
+  COLUMN_JUDGEMENT = "Judgement"  ## Name column of text of judgement, in block and reflection.
+  COLUMN_ESTIMATE = "Estimate @ 90%"
     ## Name column of text of estimate, in block and reflection.
     ##   It names confidence of each estimate (7194411522).
-  COLUMNS_PERCENTILE* = ["5th", "50th", "95th"]
+  COLUMNS_PERCENTILE = ["5th", "50th", "95th"]
     ## Name columns of percentiles of estimate, in order.
-  COLUMN_CRITERION* = "Resolution criterion"  ## Name column of criterion of each claim (#1466).
-  COLUMN_FORM* = "Form"  ## Name column of form of each judgement of block (`D2 a` of #1515).
+  COLUMN_CRITERION = "Resolution criterion"  ## Name column of criterion of each claim (#1466).
+  COLUMN_FORM = "Form"  ## Name column of form of each judgement of block (`D2 a` of #1515).
   CELLS_FORM*: array[FormClaim, string] = ["", "some", "none", "other"]
     ## Name cell under `Form` of each form; unspecified takes none, so no cell gives it.
-  COLUMN_STATE* = "State"  ## Name column of reflection whose marker gives state of claim.
-  COLUMN_RESULT* = "Result"  ## Name column of reflection that gives result of claim.
-  COLUMN_CAUSE* = "Cause"
+  COLUMN_STATE = "State"  ## Name column of reflection whose marker gives state of claim.
+  COLUMN_RESULT = "Result"  ## Name column of reflection that gives result of claim.
+  COLUMN_CAUSE = "Cause"
     ## Name column of reflection that says why claim missed, or why delegate doubted hit at 60% or
     ##     less.
     ##   Table takes it where row needs it, so it stays out of each form (choice).
@@ -203,7 +203,7 @@ const  #  Spell columns, marks, rules and bounds of blocks, as GUIDE.md and reco
     ##   Column that names claim of form of reflection, and `#`.
     ##   `Resolution criterion` names none there.
     ##   `State`, `%` and `Result` stay out, as table of other figures may hold them.
-  CONFIDENCE_ESTIMATE* = 0.9
+  CONFIDENCE_ESTIMATE = 0.9
     ## Hold confidence of estimate: mass between its 5th and 95th percentiles.
   MARKER_HIT* = "✅"  ## Mark state of claim that held; `claims_log.nim` reaches it.
   MARKER_MISS* = "🚫"  ## Mark state of claim that missed; `claims_log.nim` reaches it.

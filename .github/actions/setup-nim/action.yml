@@ -11,7 +11,7 @@
 #   Entry is saved right after install, before job runs anything else, so it holds install alone.
 #     Failed install saves nothing, since save runs only after install succeeds.
 #   Restore that fails counts as miss, so job downloads archive.
-#   Hit skips `jiro4989/setup-nim-action@v2`, so its two steps that set `PATH` stand copied here.
+#   Hit skips `jiro4989/setup-nim-action`, so its two steps that set `PATH` stand copied here.
 #     Original: steps `Set PATH for Unix` and `Set PATH for Windows` of that action.
 #     Move to its next major reads both again.
 #   Hit prints compiler version, as action does on miss, so log names what restore gave.
@@ -22,7 +22,9 @@
 #     Entry saved on `main` serves every branch, so first push run after new pin downloads too.
 #     Jobs that miss together race to save one key, and each loser prints warning naming it.
 #   Cost: GitHub evicts entry nobody restored for 7 days, so next job downloads again.
-#   Cost: tag `@v2` floats, so v2 release can change copied steps or install layout unseen.
+#   Action names exact commit, since tag can move to other code (row 39 of #1525).
+#     Read whole at that commit: it fetches compiler from `nim-lang.org` alone, and sends nothing.
+#     Cost: it checks no digest of archive, and new release reaches here by hand alone.
 
 name: setup-nim
 description: Install released Nim compiler, restored from cache keyed on its version.
@@ -41,7 +43,7 @@ runs:
         path: ${{ runner.temp }}/.nim_runtime
         key: nim-release-${{ runner.os }}-${{ runner.arch }}-${{ inputs.nim-version }}
     - if: steps.restore.outputs.cache-hit != 'true'
-      uses: jiro4989/setup-nim-action@v2
+      uses: jiro4989/setup-nim-action@ffdfa74c59695df1548c2048caf44dc1c60220a3  # v2.5.2
       with:
         nim-version: ${{ inputs.nim-version }}
         parent-nim-install-directory: ${{ runner.temp }}

@@ -117,7 +117,7 @@ import std/[algorithm, options, sequtils, strutils]
 import ./[declared, entry, form, reports, tokens, views]
 
 
-type  #  TODO: Document.
+type  #  Define what each rule on idioms finds.
   SpanImport = object
     ## Define one import statement as code view holds it: lines it spans, what it imports.
     first: int  ## Locate zero-based line `import` opens.
@@ -167,7 +167,7 @@ type  #  TODO: Document.
     got: string  ## Quote items as written.
 
 
-const  #  TODO: Document.
+const  #  Spell lines that each idiom fixes, and keywords that show it.
   STRICT_FUNCS* = "{.experimental: \"strictFuncs\".}"
     ## Spell pragma line every module carries, in this exact form (STYLE.md §2).
   KEYWORDS_BINDING = ["const", "let", "var"]  ## List keywords opening binding.
@@ -181,7 +181,7 @@ const  #  TODO: Document.
     ## Spell profiler import every entry module, umbrella and stub carries, two lines (STYLE.md §3).
   IMPORT_PROFILER_JOINED = GUARD_PROFILER & " " & MODULE_PROFILER
     ## Spell same import joined onto one line, which fix splits.
-  MARK_IMPORT* = "import "  ## Open import statement at module level.
+  MARK_IMPORT = "import "  ## Open import statement at module level.
   HELP_STRICT = "put `" & STRICT_FUNCS & "` before the imports of the module"
     ## Tell what reader does about module whose `strictFuncs` stands late or nowhere.
   RETURN_RESULT = "return result"
@@ -392,11 +392,13 @@ func checkKeysStub*(path, source: string; nimble = ""): seq[Report] =
       )
 
 
-func importFirst(code: seq[string]): int =
-  ## Find zero-based line of first `import`, `include` or `from` at module level; `-1` if none.
+func importFirst(code: seq[string]): Option[int] =
+  ## Find zero-based line of first `import`, `include` or `from` at module level.
+  ##   Return none where module has none.
   for i, c in code:
-    if c.startsWith(MARK_IMPORT) or c.startsWith("include ") or c.startsWith("from "): return i
-  -1
+    if c.startsWith(MARK_IMPORT) or c.startsWith("include ") or c.startsWith("from "):
+      return some(i)
+  none(int)
 
 
 func checkStrictFuncs*(path: string; lines, code: seq[string]): seq[Report] =
@@ -410,7 +412,7 @@ func checkStrictFuncs*(path: string; lines, code: seq[string]): seq[Report] =
       "Module carries `" & STRICT_FUNCS & "` before its imports.",
       help = HELP_STRICT,
     )
-  elif import_at >= 0 and strict_at > import_at:
+  elif import_at.isSome and strict_at > import_at.get:
     result.add initReport(
       path,
       strict_at + 1,
@@ -918,7 +920,7 @@ func fixStrictFuncs(path, source: string): Fix =
   let present = lines.find(STRICT_FUNCS)
   if present >= 0:
     let import_at = source.codeOnly.split('\n').importFirst
-    if import_at < 0 or present < import_at: return
+    if import_at.isNone or present < import_at.get: return
     var first = present
     if present + 1 < lines.len and lines[present + 1].len == 0:
       while first > 0 and lines[first - 1].len == 0: dec first

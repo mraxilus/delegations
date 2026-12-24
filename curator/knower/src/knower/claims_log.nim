@@ -127,7 +127,7 @@ import ./[blocks, claims_map, sums_exact]
 export bouncer  # Caller of `Claim` writes its TypeIDs; else `$` of object prints fields, unrefused.
 
 
-type  #  TODO: Document.
+type  #  Define row of log of claims, and parts that it is read from.
   Delegate* {.typeid: "delegate".} = object  ## Define delegate, which `sessionId` names.
   EntryTranscript* {.typeid: "entry".} = object
     ## Define entry of transcript, which its `uuid` names; `layout.Entry` holds bare name.
@@ -238,14 +238,14 @@ type  #  TODO: Document.
     line: string  ## Hold line of row.
     at: int  ## Locate next character to read by index.
 
-const  #  TODO: Document.
+const  #  Name files and fields of log of claims, and words that reader matches.
   FILE_LOG* = "claims.txtpb"  ## Name log of each project, beside its record (#964).
   PATH_LOG_CURATOR* = CURATOR & "/audit/" & FILE_LOG
     ## Name log of root branch of curator.
     ##   `checkLayout` takes only index directly under `curator/`, so record of checker holds it.
-  KEY_CLAIMS* = "KOCH_CLAIMS_DIR"
+  KEY_CLAIMS = "KOCH_CLAIMS_DIR"
     ## Name environment variable overriding folder of rows outside tree.
-  DIRECTORY_CLAIMS* = ".cache/koch/claims"
+  DIRECTORY_CLAIMS = ".cache/koch/claims"
     ## Name default folder of rows outside tree, under home, in koch's own directory.
   FILE_WAITING* = "waiting.txtpb"  ## Name file of rows that wait outside tree for branch.
   KIND_PICK* = "pick"

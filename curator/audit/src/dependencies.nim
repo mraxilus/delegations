@@ -56,7 +56,7 @@ import ../../knoller/src/knoller
 import ./[findings, projects]
 
 
-const  #  TODO: Document.
+const  #  Name files that hold dependencies of project, and keys that check reads there.
   DIRECTORY_DEPS* = "deps"  ## Name directory Atlas restores into when `atlas.config` names none.
   ATLAS_CONFIG* = "atlas.config"
     ## Name file where project names its checkout directory, under `deps`.

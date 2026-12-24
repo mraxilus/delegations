@@ -99,7 +99,7 @@ from ./kinds import Kind
 from ./releases import isBelow
 
 
-const  #  TODO: Document.
+const  #  List packages script may take, marks scanner reads, and what ask of npm takes.
   PACKAGES_ALLOWED* = [
     ("@playwright/test", "drives browser through real events for `drive`"),
     ("typescript", "type-checks scripts for `types`"),
@@ -142,6 +142,8 @@ const  #  TODO: Document.
     ##   `--include=dev` holds over `NODE_ENV=production` and `omit=dev`.
     ##     Those drop each listed tool from audit.
   CITE_RULE = " (CONTRIBUTOR.md, TypeScript and Node)"  ## Cite rule in each finding and line.
+  CITE_WAIT = "once 7 days pass, or four conditions hold (GUIDE.md, How to add a dependency)"
+    ## Say when package may move to its fix, since false fix is way in for attacker (#1525).
   EXTENSIONS_JAVASCRIPT = [".js", ".mjs", ".cjs"]
     ## List extensions of JavaScript source, lowercase.
   DIRECTORY_BUILD = "build"  ## Name folder, at any depth, that `tsc` emits JavaScript into.
@@ -152,7 +154,7 @@ const  #  TODO: Document.
     ##   Body can run to hundreds of lines.
 
 
-type  #  TODO: Document.
+type  #  Define what rules on packages read: lock, script, page and answer of npm.
   Advisory* = object  ## Define one package that npm names vulnerable in lock.
     name*: string  ## Name package, as lock keys it.
     severity*: string  ## Rank advisory by severity npm gives, as `high`.
@@ -680,7 +682,7 @@ proc checkAdvisories*(
       result.lines.add "Advisories that npm names in `" & path_lock & "`: none."
     else:
       result.lines.add "Advisories that npm names in `" & path_lock & "`; move each package " &
-        "to its fix" & CITE_RULE & ":"
+        "to its fix " & CITE_WAIT & ":"
     for advisory in advisories:
       let fix =
         if advisory.fix.len > 0: "fix `" & advisory.fix & "`"
@@ -693,7 +695,7 @@ proc checkAdvisories*(
         path_lock,
         0,
         Check.PackageAdvised,
-        "Lock holds package that npm names in advisory; move it to its fix" & CITE_RULE &
+        "Lock holds package that npm names in advisory; move it to its fix " & CITE_WAIT &
           "; got `" & advisory.name & "`.",
       )
     var behind: seq[string]

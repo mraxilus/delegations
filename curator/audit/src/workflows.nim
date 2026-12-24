@@ -28,6 +28,12 @@
 ##     Job that continues on error reads as success, so gate would never see its failure.
 ##     Cost: `needs` takes one name to line, so list between brackets is finding for each job.
 ##     Cost: lines of gate are held as written, so gate worded otherwise asks for change here.
+##   Actions: `uses:` of third party names exact commit, since tag or branch can move to
+##       other code (row 39 of #1525).
+##     Two others pass: action of this tree, and action of account `actions`.
+##       GitHub owns `actions` and runner that runs it, so commit there guards against no new party.
+##       Cost: taken account of GitHub's own staff could still move such tag.
+##     Every other form is finding, `docker://` among them.
 ##   Marks of `gh` read lines that run alone (`textRun`).
 ##     `uses:` line names action, never endpoint, and comment runs nothing.
 ##     So path of local action, as `./.github/actions/setup-nim`, never reads as Actions API call.
@@ -41,7 +47,7 @@ import std/[options, sequtils, strutils]
 import ./findings
 
 
-const  #  TODO: Document.
+const  #  Spell lines of workflow that rules on token and on merge gate read.
   DIRECTORY_WORKFLOW* = ".github/workflows/"  ## Name directory every workflow lives in.
   KEY_PERMISSIONS* = "permissions:"
     ## Spell line opening grant, at column zero; job-level block is indented and left to its job.
@@ -62,6 +68,12 @@ const  #  TODO: Document.
     ## List each text that hands run token to step.
   KEY_TOKEN* = "GH_TOKEN: ${{"
     ## Spell text that hands `gh` some token; which one, `MARKS_TOKEN_RUN` tells.
+  DIRECTORY_ACTION* = ".github/actions/"  ## Name directory every action of this tree lives in.
+  KEYS_USES = ["uses:", "- uses:"]  ## Spell key that names action, first in its step or not.
+  OWNERS_TRUSTED = ["./", "actions/"]
+    ## List openings of actions that name no commit: this tree, and GitHub's own.
+  CHARACTERS_COMMIT = {'0'..'9', 'a'..'f'}  ## List digits of commit, as git writes it.
+  COUNT_DIGITS_COMMIT = 40  ## Count digits of whole commit.
   PATH_CHECK = DIRECTORY_WORKFLOW & "check.yml"  ## Name workflow that holds merge gate.
   KEY_JOBS = "jobs:"  ## Spell line opening jobs of workflow, at column zero.
   KEY_CONTINUE = "continue-on-error:"  ## Spell key that turns failure of job or step into success.
@@ -137,6 +149,28 @@ func checkScopes*(path, workflow: string): seq[Finding] =
         "`; block is whole grant and scope left out is `none`; got `" &
         granted.get.join(", ") & "`.",
     )
+
+
+func checkActions*(path, workflow: string): seq[Finding] =
+  ## Report each action of third party that names tag or branch in place of exact commit.
+  let lines: seq[string] = workflow.splitLines
+  for i, line in lines:
+    let s = line.strip
+    for key in KEYS_USES:
+      if not s.startsWith(key): continue
+      let
+        target = s[key.len .. ^1].split(" #")[0].strip(chars = Whitespace + {'"', '\''})
+        commit = target.split('@', maxsplit = 1)[^1]
+      if OWNERS_TRUSTED.anyIt(target.startsWith(it)): continue
+      if commit.len == COUNT_DIGITS_COMMIT and commit.allIt(it in CHARACTERS_COMMIT): continue
+      result.add finding(
+        path,
+        i + 1,
+        Check.CommitAction,
+        "Action of third party names exact commit, since tag can move to other code; got `" &
+          target & "`.",
+        help = "read action at commit of its release, then write that commit, version in comment",
+      )
 
 
 func daysCron*(workflow: string): int =

@@ -14,7 +14,7 @@ import ../../src/knoller/[outlines, reports, tokens]
 import ./sources
 
 
-const  #  TODO: Document.
+const  #  Quote docs of PGA library, and help of each finding on outline.
   HELP_SECOND = "; help: indent the next claim two spaces deeper than the summary line"
     ## Give help of second summary line.
   HELP_GENERATED = "; help: end the summary line of `docs` with `.`, or wrap it four spaces " &

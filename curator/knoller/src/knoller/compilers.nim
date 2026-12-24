@@ -50,12 +50,12 @@ import std/[options, os, osproc, strutils, tables]
 import ./pins
 
 
-const  #  TODO: Document.
+const  #  Name cache and hosts of toolchains, and platforms that they serve.
   KEY_HASH = "git hash:"  ## Mark line `nim --version` reports its commit under.
   KEY_CACHE* = "KNOLLER_NIM_DIR"  ## Name environment key overriding where toolchains are cached.
   DIRECTORY_CACHE* = ".cache/knoller/nim"
     ## Place default cache under home, beside Nim's own `~/.cache/nim`.
-  DOWNLOAD* = "https://nim-lang.org/download/nim-"  ## Hold prefix of published release tarball.
+  DOWNLOAD = "https://nim-lang.org/download/nim-"  ## Hold prefix of published release tarball.
   DIGEST* = ".sha256"
     ## Name suffix of digest nim-lang.org publishes beside each tarball, in `sha256sum` format.
     ##   Format is digest, two spaces, file name.
@@ -73,7 +73,7 @@ const  #  TODO: Document.
     ##   Anything absent here is built from source, which serves every platform Nim serves.
 
 
-type  #  TODO: Document.
+type  #  Define compiler, and toolchain that serves each pin.
   Compiler* = object  ## Define what `nim --version` says about compiler on PATH.
     version*: string  ## Hold dotted release version it names.
     commit*: string  ## Hold Git hash it reports; empty when it reports none.

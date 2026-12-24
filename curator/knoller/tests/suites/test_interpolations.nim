@@ -11,7 +11,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[chain, messages, reports]
 
 
-const  #  TODO: Document.
+const  #  Quote interpolated strings of PGA library and of `dance_ontology`.
   WRAPS =
     "  doAssert IS_RIGID or DIMENSIONS >= 3,\n" &
     "    &\"Conformal Geometric Algebras must have dimensionality of 3 or more \" &\n" &

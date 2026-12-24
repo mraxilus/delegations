@@ -64,7 +64,7 @@ import std/[options, os]
 from ../../knoller/src/knoller import Dialect
 
 
-type  #  TODO: Document.
+type  #  Define file kinds, and how checker reads each one.
   Syntax* {.pure.} = enum  ## Define how comments are found in file kind.
     None  ## Mark kind holding no comments, as JSON, or prose document (Markdown).
     Nim  ## Mark comments as `#` line, `#[ ]#` nesting block, outside string and char literals.

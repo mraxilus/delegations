@@ -133,7 +133,7 @@ Verbs:
   roll           roll rows of log of branch that can change no more into its prior; keys named stay
   hook           answer one hook event named as argument, from its JSON or refs on stdin
   test           fetch deps, then testament over tests/t*.nim, on project's own pin
-  drive          fetch deps, project's own `drive` verb on its own pin, then judge its font faces
+  drive          fetch deps, project's own `drive` verb on own pin, then judge font faces of pages
   head           fetch deps, then project's own `head` verb, on project's own pin
   releases       ask nim-lang.org for later Nim releases; exit 1 on finding, 2 on failure
   advisories     ask npm for advisories of each node lock; exit 1 on one, 2 on failure
@@ -161,12 +161,12 @@ Options:
   ## Hold text `./koch` prints alone and on usage error; `checker.nim` reads verbs and options here.
 
 
-const  #  TODO: Document.
+const  #  Spell values that option `--form` takes.
   FORM_TERMINAL = "terminal"  ## Spell value of `--form` that prints each finding in terminal form.
   FORM_LINE = "line"  ## Spell value of `--form` that prints each finding on one line.
 
 
-type  #  TODO: Document.
+type  #  Define options that verbs of koch read.
   Flag = enum  ## Define option verb may read.
     Root, Branch, Base, All, Recent, Drive, Head, Node, Newer, Write, DryRun, FormFinding
 
@@ -359,6 +359,7 @@ proc runHook(root, event, input: string): int =
       #   Its posts of `gh issue` and `gh pr` take rules of post too.
       found.add checkPosts(branch_root, command, directory, terms)
       if is_coordinator: found.add checkPostsCoordinator(command, directory, terms)
+      found.add checkInstallers(command)
       refuse(found, 2)
     of "agent":
       if is_coordinator: return refuse(checkAgentCoordinator(data{"tool_input"}), 2)

@@ -8,7 +8,7 @@ import std/[os, sequtils, sets, strutils, unittest]
 import ../../src/assayer/[headers, plans]
 
 
-const  #  TODO: Document.
+const  #  Name programs and files that each plan of suite takes.
   COMPILER = "/opt/nim/bin/nim"  ## Name compiler every run of suite takes.
   COMPILER_SPACED = "/opt/my nim/bin/nim"  ## Name compiler whose path shell must read quoted.
   NODE = "/usr/bin/node"  ## Name Node.js every JavaScript run of suite takes.

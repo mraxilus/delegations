@@ -72,8 +72,9 @@ jobs:
             title: '`curator/audit` fails its check of Nim releases'
             said: >-
               The pin of `curator/audit` lags the latest release of its series, or names no
-              release. Move the curator pins and `NIM_VERSION` of each workflow together, and run
-              the test of each open fault of Nim again (CURATOR.md, duty 8).
+              release. Once that release is 7 days old, move the curator pins and `NIM_VERSION` of
+              each workflow together, and run the test of each open fault of Nim again (CURATOR.md,
+              duty 8).
           - verdict: newer
             flag: '--newer'
             marker: '<!-- nim:series -->'

@@ -8,7 +8,7 @@ import ../../src/[findings, packages_node]
 import ./fixtures
 
 
-const  #  TODO: Document.
+const  #  Name files of fixture, and list each form of import that rules read.
   PATH_SCRIPT = "contributor/ronri/pga_visualiser/tools/drive/main.ts"  ## Name script of project.
   PATH_MANIFEST = "contributor/ronri/pga_visualiser/package.json"  ## Name manifest of same project.
   PATH_PAGE = "contributor/ronri/pga_visualiser/pages/shell.html"  ## Name page of same project.
@@ -770,6 +770,8 @@ suite "Advisories":
     check failure == "" and found.len == 1
     check found[0].path == PATH_LOCK and found[0].message.endsWith("got `lodash`.")
     check found[0].rule == "koch.advised-package"
+    for text in [lines[0], found[0].message]:  # false fix is way in for attacker, so fix waits
+      check "once 7 days pass, or four conditions hold (GUIDE.md, How to add a dependency)" in text
     check lines[1] == "  `lodash`, high, `<=4.17.23`, fix `4.18.1`:"
     check lines[^1] == "  `lodash`: locks `4.17.15` against `4.18.1`."
 

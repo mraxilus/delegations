@@ -21,7 +21,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, sets, strutils]
+import std/[algorithm, options, sequtils, sets, strutils]
 import ./[conversions {.all.}, reports, rules, spacing, tokens]
 
 
@@ -33,7 +33,7 @@ type Generation = object  ## Define one dotted call of `define…` or `emit…` 
   got: string  ## Quote call as written, receiver to name.
 
 
-const  #  TODO: Document.
+const  #  List verbs and tokens that show call of generation, and bound passes of fixer.
   VERBS_PREFIX = ["define", "emit"]
     ## List verbs of generation whose call is prefix call (STYLE.md §5); `construct` is free.
   PASSES_MAX = 8  ## Bound passes fixer takes; each writes calls whose receivers hold none.
@@ -63,26 +63,27 @@ func generations(source: string): seq[Generation] =
     if name.first != t.after or name.kind != KindToken.Word: continue
     let callee = name.spelling(source)
     if not callee.isNameGeneration: continue
-    let first =
+    let found =
       if k > 0 and tokens[k - 1].after == t.first: receiver(tokens, partners, k, source)
-      else: -1
+      else: none(int)
 
     # Module path qualifies name, and calls nothing by dot.
-    if first == k - 1 and tokens[first].kind == KindToken.Word and
-        tokens[first].spelling(source) in modules:
+    if found == some(k - 1) and tokens[k - 1].kind == KindToken.Word and
+        tokens[k - 1].spelling(source) in modules:
       continue
     var generation = Generation(
       line: t.line,
-      first: (if first >= 0: tokens[first].first else: t.first),
+      first: (if found.isSome: tokens[found.get].first else: t.first),
       after: name.after,
     )
     generation.got = source[generation.first ..< name.after]
-    if first < 0 or tokens[first].line != t.line:
+    if found.isNone or tokens[found.get].line != t.line:
       result.add generation
       continue
 
     # Shape rewrite: receiver opens arguments, or stands alone where call takes none.
     let
+      first = found.get
       receiver =
         if isGroup(tokens, partners, first, k - 1, source):
           source[tokens[first].after ..< tokens[k - 1].first].strip

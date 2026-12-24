@@ -69,7 +69,7 @@ import std/[algorithm, options, sequtils, strutils]
 import ./[declared, form, precedence, reports, tokens]
 
 
-type  #  TODO: Document.
+type  #  Define value that message echoes, and concatenation that holds it.
   Value = object  ## Define one value message echoes: where it stands, text it lacks.
     line: int  ## Locate value by zero-based line it stands on.
     first: int  ## Locate value by byte offset where it starts in source.
@@ -96,7 +96,7 @@ type  #  TODO: Document.
     text: string  ## Hold one literal concatenation joins into; empty where it stays for hand.
 
 
-const  #  TODO: Document.
+const  #  Spell parts of message, and list calls that take one.
   HELP_BACKTICKS = "put the value in backticks"  ## Tell what reader does about bare value.
   MARKER = "; got "  ## Spell text message's tail follows.
   QUOTE_LONG = "\"\"\""  ## Spell delimiter of long literal.
@@ -350,11 +350,11 @@ func fixMessages*(path, source: string): Fix =
 
 func argument(
   tokens: openArray[Token]; partners: openArray[int]; k, index: int; source: string
-): int =
+): Option[int] =
   ## Read first token of argument `index` of call whose name is token `k`.
   ##   Call is in call form or in command form, over lines that comma ends.
-  ##   `-1` where call takes no such argument.
-  if k + 1 >= tokens.len: return -1
+  ##   None where call takes no such argument.
+  if k + 1 >= tokens.len: return none(int)
   let
     t = tokens[k]
     open = tokens[k + 1]
@@ -363,14 +363,14 @@ func argument(
   if not is_call and (open.line != t.line or open.first == t.after or
       open.kind in {KindToken.Close, KindToken.Comma, KindToken.Semicolon, KindToken.Comment} or
       (open.kind == KindToken.Operator and open.spelling(source) notin ["&", "$"])):
-    return -1
+    return none(int)
   let close = if is_call: partners[k + 1] else: tokens.len
   var
     j = if is_call: k + 2 else: k + 1
     count = 0
-  if is_call and j >= close: return -1
+  if is_call and j >= close: return none(int)
   while j < close:
-    if count == index: return j
+    if count == index: return some(j)
     let u = tokens[j]
     if u.kind == KindToken.Open and partners[j] > j:
       j = partners[j] + 1
@@ -379,9 +379,9 @@ func argument(
     elif not is_call and j > k + 1 and u.line > tokens[j - 1].lineLast(source) and
         tokens[j - 1].kind != KindToken.Comma and
         not (tokens[j - 1].kind == KindToken.Operator and tokens[j - 1].spelling(source) == "&"):
-      return -1  # Statement of command form ends at line that comma or `&` does not end.
+      return none(int)  # Statement of command form ends at line that comma or `&` does not end.
     inc j
-  -1
+  none(int)
 
 
 func isInPragma(tokens: openArray[Token]; partners: openArray[int]; k: int; source: string): bool =
@@ -398,14 +398,14 @@ func messages(tokens: openArray[Token], partners: openArray[int], source: string
   for k, t in tokens:
     if t.kind != KindToken.Word: continue
     let name = t.spelling(source)
-    var first = -1
+    var first = none(int)
     for (call, index) in CALLS_MESSAGE:
       if name == call: first = argument(tokens, partners, k, index, source)
     if name in PRAGMAS_MESSAGE and k + 2 < tokens.len and tokens[k + 1].spelling(source) == ":" and
         tokens.isInPragma(partners, k, source):
-      first = k + 2
-    if first < 0: continue
-    let head = pieceAt(tokens, partners, first, source)
+      first = some(k + 2)
+    if first.isNone: continue
+    let head = pieceAt(tokens, partners, first.get, source)
     if head.last < head.first: continue
     let chain = chainOn(tokens, partners, head, source)
     if chain.anyIt(it.literal >= 0): result.add chain

@@ -100,7 +100,7 @@
 import std/[algorithm, options, sequtils, strutils, tables, unicode]
 
 
-type  #  TODO: Document.
+type  #  Define finding as renderer takes it, and forms that it prints in.
   Form* {.pure.} = enum  ## Define form finding prints in (STYLE.md §3).
     Terminal  ## Print blocks over several lines, for reader at terminal; colored where caller asks.
     Line  ## Print one line, for pipe or log, each value quoted.
@@ -149,8 +149,15 @@ type  #  TODO: Document.
     singular*: string  ## Spell noun after count of one, as `word class`.
     plural*: string  ## Spell noun after each other count, as `word classes`.
 
+  Row = object  ## Define findings of group `auto` of one rule in one file, as row shows them.
+    path: string  ## Locate file by path, or source that is no file by its name (`origin`).
+    rule: string  ## Name rule by id.
+    first: int  ## Order rows of file by least line of findings; `0` where one names whole file.
+    lines: seq[int]  ## List each line findings name, sorted, once each; whole file names none.
+    count: int  ## Count findings row joins, two of one line among them.
 
-const  #  TODO: Document.
+
+const  #  Set color, mark and width of each part that renderer prints.
   COLOR_LOCATION = "\e[1m"  ## Show location, and path and lines of row, bold in default color.
   COLOR_RULE = "\e[2m"  ## Tint rule dim.
   COLOR_SUMMARY = "\e[1m"  ## Show summary bold.
@@ -445,14 +452,6 @@ func renderLine(notice: Notice): string =
 
 
 #[ Runs ]#
-
-type Row = object  ## Define findings of group `auto` of one rule in one file, as row shows them.
-  path: string  ## Locate file by path, or source that is no file by its name (`origin`).
-  rule: string  ## Name rule by id.
-  first: int  ## Order rows of file by least line of findings; `0` where one names whole file.
-  lines: seq[int]  ## List each line findings name, sorted, once each; whole file names none.
-  count: int  ## Count findings row joins, two of one line among them.
-
 
 func padded(text: string, width: int): string =
   ## Pad text right with spaces to width in runes, as column of row or table takes it.

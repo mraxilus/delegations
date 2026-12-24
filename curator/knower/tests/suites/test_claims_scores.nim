@@ -23,7 +23,7 @@ import ../../src/knower/[blocks, claims_log, claims_map, claims_scores, sums_exa
 import ./fixtures_claims
 
 
-const  #  TODO: Document.
+const  #  Bound error of scores, and quote texts of claims and legends.
   TOLERANCE = 1e-12  ## Bound difference of value from that of second method.
   TOLERANCE_NUMBER = 1e-6  ## Bound difference of score of number from that of copy in Python.
   TEXT_TOKENS = "tokens summed over its requests: 1,000,000, 3,000,000 and 7,000,000"

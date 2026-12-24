@@ -19,7 +19,7 @@ from ../../src/knoller/command {.all.} import
 import ./stubs
 
 
-const  #  TODO: Document.
+const  #  Hold sources and files of project that command runs over.
   DIRTY = "let X = a+b ## Add.\nproc f(a: int; b: string) = discard\n  ## Run.\n"
     ## Hold Nim source breaking spacing, doc gap and separators, and lacking `strictFuncs`.
   CLEAN = "{.experimental: \"strictFuncs\".}\n\nlet X = a + b  ## Add.\n"

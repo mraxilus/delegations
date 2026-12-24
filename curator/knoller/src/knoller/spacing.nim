@@ -90,11 +90,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, sets, strutils, unicode]
+import std/[algorithm, options, sequtils, sets, strutils, unicode]
 import ./[form, precedence, reports, tokens, views]
 
 
-type  #  TODO: Document.
+type  #  Define gap that X.9 rules, and edit that puts it right.
   Placement {.pure.} = enum  ## Define which rule of X.9 gap falls under, which decides its spaces.
     Binary  ## Pad binary operator with one space each side.
     Ending  ## Pad binary operator ending its line, range among them, with one space before it.
@@ -125,7 +125,7 @@ type  #  TODO: Document.
     got: string  ## Quote breach with its neighbours, as written.
 
 
-const  #  TODO: Document.
+const  #  List operators and keywords by gap that each one takes.
   LUT_HELP_BY_PLACEMENT: array[Placement, string] = [
     "put one space on each side of the operator",
     "put one space before the operator",
@@ -303,9 +303,9 @@ func isListDeclared(tokens: openArray[Token], k: int, source: string): bool =
 
 func elementsLine(
   tokens: openArray[Token]; partners: openArray[int]; k: int; source: string
-): (seq[Element], int) =
+): (seq[Element], Option[int]) =
   ## Read elements around token `k` on its line, at its depth, with index of element opening at `k`.
-  ##   Index is `-1` where none.
+  ##   Index is none where no element opens there.
   ##   Bracket group of line is passed whole.
   ##   Comment or bracket opening or closing elsewhere ends reading.
   let line = tokens[k].line
@@ -323,8 +323,10 @@ func elementsLine(
       last = p + 1
     elif tokens[last].kind in {KindToken.Open, KindToken.Close, KindToken.Comment}: break
     else: inc last
-  let elements = elements(tokens, partners, first + 1, last - 1, source)
-  (elements, elements.mapIt(it.first).find(k))
+  let
+    elements = elements(tokens, partners, first + 1, last - 1, source)
+    at = elements.mapIt(it.first).find(k)
+  (elements, if at < 0: none(int) else: some(at))
 
 
 func isRangeApart(
@@ -334,12 +336,12 @@ func isRangeApart(
   ##   Piece is read on range's line, at its depth.
   ##   Bracket group is operand.
   ##   Looser operator, delimiter, bracket around it or command head ends piece.
-  let (elements, at) = tokens.elementsLine(partners, k, source)
-  if at < 0 or elements[at].kind != KindElement.Binary: return false
+  let (elements, found) = tokens.elementsLine(partners, k, source)
+  if found.isNone or elements[found.get].kind != KindElement.Binary: return false
 
   # Walk out from range each way; first binary operator met inside piece decides.
   for direction in [-1, 1]:
-    var m = at + direction
+    var m = found.get + direction
     while m >= 0 and m < elements.len:
       let
         e = elements[m]
@@ -349,7 +351,7 @@ func isRangeApart(
           tokens[outer.last].after < tokens[inner.first].first
       if is_head or e.kind == KindElement.Delimiter: break
       if e.kind == KindElement.Binary:
-        if e.precedence > elements[at].precedence: return true
+        if e.precedence > elements[found.get].precedence: return true
         break
       m += direction
   false
@@ -357,18 +359,18 @@ func isRangeApart(
 
 func exponentLast(
   tokens: openArray[Token]; partners: openArray[int]; k: int; source: string
-): int =
+): Option[int] =
   ## Read last token of exponent of power operator at `k`.
   ##   Exponent is prefix operators, then one operand with call, index or field glued after it.
   ##   Exponent stands on line of `k`.
-  ##   Return `-1` where exponent reads otherwise, or runs past line.
-  let (elements, at) = tokens.elementsLine(partners, k, source)
-  if at < 0 or elements[at].kind != KindElement.Binary: return -1
-  var m = at + 1
+  ##   Return none where exponent reads otherwise, or runs past line.
+  let (elements, found) = tokens.elementsLine(partners, k, source)
+  if found.isNone or elements[found.get].kind != KindElement.Binary: return none(int)
+  var m = found.get + 1
   while m < elements.len and elements[m].kind == KindElement.Prefix: inc m
-  if m >= elements.len or elements[m].kind != KindElement.Operand: return -1
+  if m >= elements.len or elements[m].kind != KindElement.Operand: return none(int)
   let last = elements[m].last
-  if tokens[last].kind == KindToken.Open: -1 else: last
+  if tokens[last].kind == KindToken.Open: none(int) else: some(last)
 
 
 
@@ -476,10 +478,12 @@ func respacings(source: string): seq[Respacing] =
       if source.isMerging([before, t]): continue
       if source.isMerging([t, next]):
         # Exponent glued would merge with `^`: wrap it whole, never space it.
-        let last = tokens.exponentLast(partners, k, source)
-        if last < 0: continue
+        let exponent = tokens.exponentLast(partners, k, source)
+        if exponent.isNone: continue
         spacing.placement = Placement.PowerWrapped
-        let closing = tokens[last].spelling(source) & ")"
+        let
+          last = exponent.get
+          closing = tokens[last].spelling(source) & ")"
         spacing.edits = @[
           Edit(first: before.after, after: t.first),
           Edit(first: t.after, after: next.first, text: "("),

@@ -57,11 +57,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils]
+import std/[options, sequtils, strutils]
 import ./views
 
 
-const  #  TODO: Document.
+const  #  List words that open or qualify declaration.
   KEYWORDS_ROUTINE = ["proc", "func", "iterator", "template", "macro", "converter", "method"]
     ## List keywords opening routine declaration.
   KEYWORDS_BINDING = ["let", "var", "const"]  ## List keywords opening binding, single or section.
@@ -84,7 +84,7 @@ const  #  TODO: Document.
     ##     `curator/audit` renames no name they mark, nor `entry.nim` moves it.
 
 
-type  #  TODO: Document.
+type  #  Define declared name, and what its rules need to know of it.
   KindName* {.pure.} = enum  ## Define what declaration introduces name.
     Binding, Routine, Type, Field, Parameter, Member, Placeholder
 
@@ -176,15 +176,14 @@ func splitTop(text: string, separators: set[char]): seq[string] =
   result.add piece
 
 
-func indexTop(text: string, mark: char, start = 0): int =
-  ## Find first `mark` outside brackets from index on; `-1` where none.
+func indexTop*(text, mark: string): Option[int] =
+  ## Find first `mark` outside brackets; none where text holds none.
   var depth = 0
-  for k in start ..< text.len:
-    let c = text[k]
+  for k, c in text:
     if c in {'(', '[', '{'}: inc depth
     elif c in {')', ']', '}'}: dec depth
-    elif c == mark and depth == 0: return k
-  -1
+    elif depth == 0 and text.continuesWith(mark, k): return some(k)
+  none(int)
 
 
 func typeReturn(tail: string): string =
@@ -199,39 +198,49 @@ func typeReturn(tail: string): string =
   text.strip
 
 
-func closing*(text: string, open: int): int =
-  ## Find bracket closing one opened at index; `-1` where text ends first.
+func closing*(text: string, open: int): Option[int] =
+  ## Find bracket closing one opened at index; none where text ends first.
   var depth = 0
   for k in open ..< text.len:
     if text[k] in {'(', '[', '{'}: inc depth
     elif text[k] in {')', ']', '}'}:
       dec depth
-      if depth == 0: return k
-  -1
+      if depth == 0: return some(k)
+  none(int)
+
+
+func closing*(text: string, open: int, bracket: char): Option[int] =
+  ## Find bracket closing `bracket` at index; none where other text stands there or text ends first.
+  if open < text.len and text[open] == bracket: text.closing(open) else: none(int)
 
 
 func sideBinding(text: string): string =
   ## Cut binding text at its first `=` outside brackets, so value never reads as name.
-  let at = text.indexTop('=')
-  if at < 0: text else: text[0 ..< at]
+  text[0 ..< text.indexTop("=").get(text.len)]
+
+
+func valueBinding(text: string): string =
+  ## Read value binding text gives after its first `=` outside brackets; empty where it gives none.
+  let at = text.indexTop("=")
+  if at.isNone: "" else: text[at.get + 1 .. ^1].strip
+
+
+func typeBinding(text: string): string =
+  ## Read type binding text states after `:` outside brackets; empty where it states none.
+  let
+    side = text.sideBinding
+    colon = side.indexTop(":")
+  if colon.isNone: "" else: side[colon.get + 1 .. ^1].strip
 
 
 func isBooleanShown(text: string): bool =
   ## Decide whether declaration shows boolean: type `bool`, or value literal `true` or `false`.
-  let
-    at = text.indexTop('=')
-    side = text.sideBinding
-    colon = side.indexTop(':')
-    value = if at < 0: "" else: text[at + 1 .. ^1].strip
-  (colon >= 0 and side[colon + 1 .. ^1].strip == "bool") or value in ["true", "false"]
+  text.typeBinding == "bool" or text.valueBinding in ["true", "false"]
 
 
 func isGenericShown(text: string): bool =
   ## Decide whether parameter shows type of `TYPES_GENERIC` alone, so it stands for any type.
-  let
-    side = text.sideBinding
-    colon = side.indexTop(':')
-  colon >= 0 and side[colon+1 .. ^1].strip.identity in TYPES_GENERIC
+  text.typeBinding.identity in TYPES_GENERIC
 
 
 func isBalanced(text: string): bool =
@@ -249,13 +258,12 @@ func pairsBinding(text: string): seq[(string, string)] =
   ##     `v` and `w`. Value is empty where text gives none, runs past line, or tuple gives no one
   ##     value to each name.
   let
-    at = text.indexTop('=')
-    value = if at < 0: "" else: text[at + 1 .. ^1].strip
+    value = text.valueBinding
     pieces = text.sideBinding.strip(chars = {' ', '(', ')'}).splitTop({','})
   var values = newSeq[string](pieces.len)
   if value.isBalanced:
     if pieces.len == 1: values[0] = value
-    elif value.len > 1 and value[0] == '(' and value.closing(0) == value.high:
+    elif value.len > 1 and value[0] == '(' and value.closing(0) == some(value.high):
       let parts = value[1 ..< value.high].splitTop({','})
       if parts.len == pieces.len: values = parts.mapIt(it.strip)
   for k, piece in pieces:
@@ -286,8 +294,7 @@ func namesParameter(signature: string): seq[(string, bool, bool)] =
 func isWriting(signature: string): bool =
   ## Decide whether text between parentheses takes `var` parameter, which routine writes.
   for piece in signature.splitTop({',', ';'}):
-    let at = piece.indexTop(':')
-    if at >= 0 and piece[at + 1 .. ^1].identifierAt(0) == "var": return true
+    if piece.typeBinding.identifierAt(0) == "var": return true
   false
 
 
@@ -310,14 +317,14 @@ func readType(text: string, line: int, names: var seq[Declared]): KindName =
   let name = text.identifierAt(0)
   if name.len == 0: return KindName.Field
   let
-    at = text.indexTop('=')
-    value = if at < 0: "" else: text[at + 1 .. ^1].strip
+    value = text.valueBinding
     head = value.identifierAt(0)
   names.add Declared(name: name, line: line, kind: KindName.Type, value: value)
   var k = name.len
   if k < text.len and text[k] == '*': inc k
-  if k < text.len and text[k] == '[' and text.closing(k) > k:
-    for p in text[k + 1 ..< text.closing(k)].namesPlaceholder:
+  let close = text.closing(k, '[')
+  if close.isSome:
+    for p in text[k + 1 ..< close.get].namesPlaceholder:
       names.add Declared(name: p, line: line, kind: KindName.Placeholder)
   if head == "enum":
     for m in value[head.len .. ^1].splitTop({','}):
@@ -452,17 +459,19 @@ func scanned(
         let is_exported = k < text.len and text[k] == '*'
         if is_exported: inc k
         var placeholders: seq[string]
-        if k < text.len and text[k] == '[' and text.closing(k) > k:
-          placeholders = text[k + 1 ..< text.closing(k)].namesPlaceholder
+        let close_generic = text.closing(k, '[')
+        if close_generic.isSome:
+          placeholders = text[k + 1 ..< close_generic.get].namesPlaceholder
           for p in placeholders:
             result.names.add Declared(name: p, line: one, kind: KindName.Placeholder)
-          k = text.closing(k) + 1
+          k = close_generic.get + 1
         while k < text.len and text[k] == ' ': inc k
+        let close_signature = text.closing(k, '(')
         var
           is_writing = false
           signature = ""
-        if k < text.len and text[k] == '(' and text.closing(k) > k:
-          signature = text[k + 1 ..< text.closing(k)]
+        if close_signature.isSome:
+          signature = text[k + 1 ..< close_signature.get]
           for (p, is_boolean, is_generic) in signature.namesParameter:
             if word == "template": substituted.add p
             result.names.add Declared(
@@ -473,7 +482,7 @@ func scanned(
               is_generic: is_generic,
             )
           is_writing = signature.isWriting
-          k = text.closing(k) + 1
+          k = close_signature.get + 1
 
         # Predicate is `func` returning `bool` that writes no `var` parameter; else action.
         let
@@ -535,8 +544,8 @@ func scanned(
       if indent_object >= 0 and indent > indent_object:
         # Field side runs to its type; `case` names variant's discriminator.
         let text = if word == "case": rest else: s
-        if word notin ["of", "else", "elif", "when"] and text.indexTop(':') > 0:
-          for name in text[0 ..< text.indexTop(':')].splitTop({','}):
+        if word notin ["of", "else", "elif", "when"]:
+          for name in text[0 ..< text.indexTop(":").get(0)].splitTop({','}):
             if name.nameDeclared.len > 0:
               result.names.add Declared(
                 name: name.nameDeclared,
@@ -569,7 +578,7 @@ func scanned(
       if indent_section >= 0 and indent > indent_section:
         # First line under keyword fixes child indent; deeper line continues value above it.
         if section_child < 0: section_child = indent
-        if indent == section_child and (s.indexTop(':') > 0 or s.indexTop('=') > 0):
+        if indent == section_child and (s.indexTop(":").get(0) > 0 or s.indexTop("=").get(0) > 0):
           for (name, value) in (s & lines.continued(i)).pairsBinding:
             if openers.isSubstituted(name): continue
             result.names.add Declared(

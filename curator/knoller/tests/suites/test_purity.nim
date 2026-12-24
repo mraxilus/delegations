@@ -11,7 +11,7 @@ import std/[os, osproc, sequtils, strutils, tables, tempfiles, unittest]
 import ../../src/knoller/[edits, purity, reports, rules]
 
 
-const  #  TODO: Document.
+const  #  Quote module whose routines suite asks purity of.
   MODULE_ALGEBRA = """
 {.experimental: "strictFuncs".}
 

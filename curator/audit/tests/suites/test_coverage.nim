@@ -7,7 +7,7 @@ import ../../src/[assets, coverage, findings, layout]
 import ./fixtures
 
 
-const  #  TODO: Document.
+const  #  Hold lines of page fixture, and floor of samples.
   FONT_FACE = "@font-face { src: url(NotoSans-Regular.ttf); }"
     ## Hold page line naming one store font face, Noto Sans, which maps no arrow.
   MATH = "@font-face { src: url(NotoSansMath-Regular.ttf); }"
@@ -114,6 +114,23 @@ suite "Coverage":
     ).replaced(DIRECTORY_ALPHA & "/PROVENANCE.md", textProvenance("x") & "\nMark ⇄.\n")
     let found = tree.checkCoverage(DIRECTORY_ALPHA)
     check found.mapIt(it.path) == @[DIRECTORY_ALPHA & "/proposals/marks.md"]
+
+
+  test "project builds pages where page source is HTML or opens HTML document":
+    check not treeGood().isBuildingPages(DIRECTORY_ALPHA)  # no source of page
+    check treeGood().with(entry(PAGE, "<p>text</p>\n")).isBuildingPages(DIRECTORY_ALPHA)
+    const generator = DIRECTORY_ALPHA & "/tools/page.nim"
+    for opening in ["<!doctype html>", "<!DOCTYPE HTML>", "<html lang=en>", "<HTML>"]:
+      let tree = treeGood().with(entry(generator, "const HEAD = \"" & opening & "\"\n"))
+      check tree.isBuildingPages(DIRECTORY_ALPHA)  # page generated, in either case
+      check not tree.isBuildingPages(DIRECTORY_AUDIT)  # page of other project
+    for path in ["/tests/page.html", "/PROVENANCE.md"]:
+      let tree = treeGood().without(DIRECTORY_ALPHA & path).with(
+        entry(DIRECTORY_ALPHA & path, "Page opens with <!doctype html>.\n"),
+      )
+      check not tree.isBuildingPages(DIRECTORY_ALPHA)  # fixture and record are no page source
+    let drawing = treeGood().with(entry(generator, "const HEAD = \"<!DOCTYPE svg>\"\n"))
+    check not drawing.isBuildingPages(DIRECTORY_ALPHA)  # other document than HTML
 
 
   test "font faces are store files page sources name, outside tests and records":

@@ -97,6 +97,26 @@ and the name of a tool does not say which one a call takes. The measurement is i
   wait. Read what you asked before you double again, because a backoff hides a wrong question
   where a drumbeat would show it.
 
+### A hold until the usage resets
+
+**A hold saves the work, stops it, and starts it again after the reset with no request.** The
+Architect asks for a hold where little of the usage of the week is left. The skill `hold` points
+here. No hook holds this rule, so reading does.
+
+1. **Start no new work, and stop at the first safe point.** Finish only the step in hand. Wait for a
+   subagent that is nearly done, and stop each other one.
+2. **Save everything that stands nowhere else.** Commit, run `koch check`, then push. Where the
+   check fails, post the diff as a patch on your issue, then discard the edit. Post each script,
+   figure, ruling and report that has no other home.
+3. **Read the time of the reset, and never assume it.** The tool `get_session` gives it as
+   `rate_limit_info.resetsAt`, in seconds since 1970. The field `rateLimitType` must read
+   `seven_day`, since another limit resets at another time. Where it reads another type, read
+   that of another delegate. Where none gives it, ask the Architect for the time.
+4. **Arm one wake for 15 min after that time.** Its prompt says where the work stands and what comes
+   next.
+5. **Move or delete each earlier wake**, since a wake before the reset spends what is left.
+6. **Sign off.** The wait on the reset is a row marked ⏸️, with the time of the wake.
+
 ## Work for subagents
 
 A subagent is a second run of the model that you start for one task. It starts with none of
@@ -499,7 +519,7 @@ it. `curator/audit/PROVENANCE.md`, Toolchain, says how.
   your pin lags. `koch check` and the start hook name each release pin below the pin of
   `curator/audit`. The `nim` workflow runs `koch releases` weekly. It keeps an issue open while
   that pin lags its series, so the curators move first. A newer series waits until the Architect
-  asks for it.
+  asks for it, and each release waits 7 days first (How to add a dependency).
 
 ## How to add a dependency
 
@@ -536,6 +556,24 @@ Then run step 3. To take a later commit, write it into the requirement, and run 
 and `atlas pin` again. Until then, `koch check` and the start hook name each such commit that
 lags `main`. The notice counts each later commit of `main` that changed the folder outside its
 records. That notice fails nothing, since the lock builds as it did.
+
+**Keep each outside dependency maintained, at one version, and off its first days.** A release or
+an account can be hijacked, so the Architect ruled each point. They hold for a package of npm or
+of Atlas from outside this repository, for an action of a workflow, and for Nim.
+
+- An older version is fine while it is maintained and has the latest security fixes. To lag the
+  newest release is no fault alone. A version that gets no more security fixes is one. Nim alone
+  keeps up with each patch release (Toolchain).
+- Each project that uses a dependency uses the same version of it, where that is possible. A
+  project that cannot says why in its `PROVENANCE.md`.
+- Each update waits until its release is 7 days old. A false security fix is a way in for an
+  attacker, so a security fix waits too, except where all four conditions hold:
+  1. An advisory that GitHub reviewed names a fault in the version that we have, and the exact
+     version that fixes it. `npm audit` reads those. The notes of a release count for nothing.
+  2. No advisory for malware names the package.
+  3. The fault can reach the way that we use the package.
+  4. The Architect approves that one update. The request says whether npm links the release to its
+     source, as `npm audit signatures` checks.
 
 `nim r koch fetch-deps --all` restores the checkouts of every project from its lock, and
 `koch test` restores before it runs. The lock stores a copy of your nimble file, and
@@ -779,7 +817,7 @@ Architect, so that turn signs off as `waiting`, even while other work goes on. T
 ⏳ stands for each run and subagent that has not reported. The message that ends that turn, and
 the message of a handover, closes with one block, `## Sign-off`. Nothing follows it.
 
-The coordinator sends no sign-off after a group in full (`COORDINATOR.md`, Give a group in full).
+The coordinator sends no sign-off after it gives what waits (`COORDINATOR.md`, Give what waits).
 
 **A sign-off covers all the work since the last message of the Architect.** So the latest
 sign-off replaces each earlier one, and it is enough on its own. A wake, such as the
@@ -1015,7 +1053,7 @@ both wait. Where the words leave a choice open, ask again, and choose nothing to
 binds every later delegate goes into the charter, through a curator. The skill `rule` points here.
 
 A ruling that the coordinator relays carries the words of the Architect and their time. Record
-it with `/rule`, then act on it. You may first ask the Architect to confirm it in your conversation.
+it with `/rule`, then act on it at once. Ask the Architect for no confirmation first.
 
 **A correction of a process is such a ruling, for any role.** The skill `correct` points here. The
 Architect may correct how a coordinator, a curator or a contributor works, in any conversation.

@@ -9,7 +9,7 @@ import ../../src/releases
 import ./fixtures
 
 
-const  #  TODO: Document.
+const  #  Locate pins of fixture, and list releases that nim-lang.org served.
   PATH_DRIVER = "curator/audit/audit.nimble"
     ## Locate nimble file of driver, whose pin notice reads.
   PATH_KNOLLER = "curator/knoller/knoller.nimble"  ## Locate curator project pinned with driver.

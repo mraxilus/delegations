@@ -9,7 +9,7 @@ import std/[algorithm, strutils, tables, unittest]
 import ../../src/knoller/[edits, rewrites, rules, symbols, tokens]
 
 
-const  #  TODO: Document.
+const  #  Hold module, its user, and rename that reaches both.
   DECLARING = "proc f*(ctx: int): int =\n  ## Read `ctx` back.\n  ctx + 1\n"
     ## Declare parameter `ctx` in file, and name it in its doc.
   USING = "import ./a\nlet ctx = 2\necho f(ctx)\n"
