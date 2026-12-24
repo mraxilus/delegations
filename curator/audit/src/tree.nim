@@ -44,6 +44,23 @@ proc fieldsGit*(root: string, arguments: openArray[string]): seq[string] =
   output.split('\0').filterIt(it.len > 0)
 
 
+proc linesCommitted*(
+  root, commit, opening: string; paths: openArray[string]
+): seq[string] =
+  ## Read each line that opens with text `opening`, over files at paths in commit or tree.
+  ##   One call of git reads every file, and gives each line apart, also where file lacks its last
+  ##       newline.
+  ##   Each path is pathspec of git.
+  ##   Empty where no line opens so; `IOError` where git fails.
+  let (output, failure, code) = runGit(root, @[
+    "grep", "--no-color", "--no-column", "--no-line-number", "-h", "-e", "^" & opening, commit,
+    "--",
+  ] & @paths)
+  if code == 1 and failure.len == 0: return  # No line matches.
+  if code != 0: raise newException(IOError, "git failed; got `" & failure.strip & "`.")
+  output.splitLines.filterIt(it.len > 0)
+
+
 proc fetchMain*(root: string) =
   ## Fetch `main` of origin, again where git could not lock its ref.
   ##   Worktrees of one clone share `refs/remotes/origin/main`, so two runs of koch meet there.

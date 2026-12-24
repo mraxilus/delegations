@@ -32,13 +32,13 @@ either file.
    - correctness: IV (safety), VIII (honesty), IX (tests);
    - performance: VII (cost);
    - elegance: II (derivation), III (notation), V (names), X (form);
-   - exposition: I (exposition), VI (documentation), XI (record).
+   - exposition: I (exposition), VI (documentation), XI (record), XIII (shown words).
 4. Where this file is silent, choose what a careful reader of the finished file would prefer.
    Record the choice and its cost.
 
-Five mechanisms are gated: the bootstrap diagram (I.5), the façade (I.6), generation (II.4),
-notation (III.1) and fixed storage (IV.6). Where the condition of a gate holds, the mechanism is
-mandatory. Where it does not hold, the mechanism is cargo cult.
+Six mechanisms are gated: the bootstrap diagram (I.5), the façade (I.6), generation (II.4),
+notation (III.1), fixed storage (IV.6) and the table of shown words (XIII.1). Where the condition of
+a gate holds, the mechanism is mandatory. Where it does not hold, the mechanism is cargo cult.
 
 ## The loop of work
 
@@ -790,6 +790,64 @@ These rules bind a message, an issue, a pull request, a comment and a sign-off.
     it out.
 21. Where you were wrong, say so whole, and say what you now believe.
 22. Where a request can mean two tasks, say both, and ask which one holds.
+
+## Article XIII: Shown words
+
+A shown word is one that a page or a window shows to a person. It stands in a title, a label, an
+error, a hint, a text for a screen reader, or the name of a file to save. Data is no shown word, as
+a text that a person wrote, a sample, or an entry of a dictionary. Nor is notation, or a name that
+another part of the code declares.
+
+1. **Table gate.** Where the project shows words, one table in code holds each of them, from its
+   first word on, in one language or more. A closed set of messages and a closed set of languages
+   index it. `STYLE.md`, Idioms, gives the form.
+   - The build or the gate refuses a missing cell and an empty one, so a second language costs its
+     words alone. It also refuses a cell that two languages share, unless it lists that cell with a
+     reason.
+   - Group the rows by the part of the page that shows them, an order of its own that X.10 does not
+     sort. Explain a row that is unclear alone in a comment: where the words stand, and what a short
+     word is.
+2. A message for a person who works on the code stays out of the table, in the code that emits it. A
+   finding, a log line, an assertion and a command line are such messages. They are in English, but
+   where the Architect rules that the comments are in another language they are in that one. Each
+   one that a program can act on has an identifier, which stays when its words change. No program
+   but a test reads the words.
+3. A message is a whole sentence or a whole label, and code never joins pieces of one, because each
+   language orders its pieces another way. A message that holds a value is one routine, with one
+   branch for each language and a whole sentence in each branch. A value can be a word of the table,
+   or a term that a rule derives (II.1). Each branch then places it as it stands. Where a language
+   must inflect it, write one message for each such word, or the form `Topic: value`.
+4. Each language chooses its own plural and its own ordinal, inside its own branch. A test reads
+   each message that counts at zero, one and two, and at a fraction where one can occur.
+5. A message has one meaning in one place, and its name says that meaning. Two meanings that share
+   one English word are two messages. A change of meaning changes the name and each cell of its row
+   in one commit.
+6. A page names its language in `lang`, on its root and on the outermost element that the project
+   writes, and changes both with its words. A part in another language carries its own `lang`. An
+   attribute has the language of its element, so a word of another language stands in text instead.
+   - Where the host of a page writes its root element, a script sets `lang` there. A fixed `lang` on
+     a part inside overrides both, so give one only to a part whose language never changes.
+7. A page shows the language that the person chose before. Else it shows the first one that the
+   browser asks for and the table holds, and else the default of the project. A page with two
+   languages or more has one control for each, named in that language, with no flag. It keeps a
+   choice only where a person made it, and it works where storage fails.
+   - Compare the first subtag alone, as `en` of `en-GB`, unless the table holds two forms of one
+     language.
+8. A value that a program reads has one form in every language: a decimal point, no groups, and a
+   time as RFC 3339 writes it. One routine that takes the language writes each value that a person
+   reads. Ask each service of a platform whether it holds the language first, since it can answer in
+   another one in silence.
+9. A box that holds words of the table grows or wraps, and never cuts them. A drive shows each page
+   in each language, and with longer words than the table holds, and fails on words that leave their
+   box. A check finds each shown word that no table holds. It refuses a literal where the source
+   shows words, or it reads the page in a false language, with each message in brackets.
+   - Make the words three times as long up to 10 characters, twice up to 30, and half as long again
+     past that. Change the text where the table and each routine give it out, under a build option.
+     Never make it a member of the set of languages. Read the geometry of the text, since a cut
+     leaves the words in the page. Data carries a mark, so that the false language skips it.
+10. Words that a model wrote in a language that nobody here can judge carry a mark in the record,
+    until a skilled reader checks them. Where a parser of that language exists, a test runs it over
+    each cell that is a whole text.
 
 ## Prose
 

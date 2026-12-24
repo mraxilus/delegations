@@ -1205,6 +1205,14 @@ suite "Declarations":
       check kept.isSettled
 
 
+  test "doc of section opening with bare `#` settles in one fix, as each line keeps its step":
+    # Case held: banner above `type` of `lib/pure/dynlib.nim` of Nim 2.4.4.
+    #   Each fix moved its lines two spaces deeper, so chain never settled.
+    let banner = "#\n# Hold handle.\n#   Closed once.\n#\ntype\n  Handle = int\n"
+    check banner.fixed == "#\n#  Hold handle.\n#    Closed once.\n#\ntype\n  Handle = int\n"
+    check banner.fixed.isSettled
+
+
   test "`#` and one space trailing keyword of section is its doc at any reach, and takes mark":
     # Case held: `let  # Paired hold is this section's hold.` inside routine, at line 467 of
     #     `design/reference_page.nim` of `dance_ontology`.
@@ -1300,6 +1308,48 @@ suite "Declarations":
         "let why = 1  # Reason.\n  ## TODO: Document.\n"  # joined where it fits, else next line
     check breach.documented.isDocumented  # second run writes nothing
     check fixDocsMissing("a.nim", breach).fixed.mapIt(it.rule).deduplicate == @[Rule.DocMissing]
+
+
+  test "doc of routine whose place stands beside open bracket is reported, and stays for hand":
+    # Case held: `t26491`, `tforeign_package` and `tproctypeclass` among tests of Nim 2.4.4.
+    #   Doc written there split expression, or stood past bracket that closes around routine.
+    # Domain: bracket body leaves open, and bracket around routine that closes on its last line.
+    for source in [
+      "proc g(i: int): int = (case i\n  of 0: 1\n  else: 2)\n",
+      "doAssert (compiles do:\n  proc c(a: int) = discard)\n",
+      "doAssert not (compiles do:\n  func c(a: int): int = 1\n  func c(a: int): int = 2)\n",
+    ]:
+      let briefs = checkDocsMissing("a.nim", source).mapIt(it.brief)
+      check briefs.len == source.count("func c") + source.count("proc ")
+      check briefs.allIt(it.endsWith(HELP_DOC))
+      check source.documented.splitLines[^2] == source.splitLines[^2]  # none past last bracket
+    let closed = "proc g(i: int): int = f(i, [\n  1\n])\n"
+    check closed.documented == closed
+    let whole = "proc g(i: int): int = f(i, [1])\n"  # each bracket closes on its line
+    check whole.documented == whole & "  ## TODO: Document.\n"
+    let above = "var n = 3\n##[ Note\n]##\necho n\n"  # `tmultiline_comments`: docs would join
+    check checkDocsMissing("a.nim", above).len == 1
+    check above.documented == above
+
+
+  test "missing doc takes indent of first code of body, whatever indent comment above it has":
+    # Case held: `tests/arc/tarcmisc.nim` of Nim 2.4.4, whose comment stands 28 spaces in.
+    let source = "proc f() =\n          # Why.\n    discard\n"
+    check source.documented == "proc f() =\n    ## TODO: Document.\n          # Why.\n    discard\n"
+    check source.documented.isSettled  # doc position reads one indent
+    let text = "proc f(): string =\n      \"a\"\nlet n = 1  ## Count.\n"  # body of string alone
+    check text.documented == text.replace("=\n      \"", "=\n      ## TODO: Document.\n      \"")
+    let bare = "proc f() = discard\n        # Why.\nlet n = 1  ## Count.\n"
+    check bare.documented ==
+        "proc f() = discard\n  ## TODO: Document.\n        # Why.\nlet n = 1  ## Count.\n"
+
+
+  test "doc that section holds alone stays below its keyword, since section with no line is none":
+    # Case held: `tests/misc/t15351.nim` of Nim 2.4.4, whose `var` holds one doc and no name.
+    for source in ["var\n  ## Later.\n", "var\n  ## Later.\n\nlet n = 1  ## Count.\n"]:
+      check source.fixed == source
+    let named = "var\n  ## Counts.\n  n = 1\n"
+    check named.fixed == "var  #  Counts.\n  n = 1\n"
 
 
   test "section at global reach takes `#  TODO: Document.` on its keyword line, and its names none":
