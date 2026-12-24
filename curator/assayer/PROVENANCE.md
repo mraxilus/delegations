@@ -254,8 +254,10 @@ configuration would share one cache. Verified by `suites/test_command.nim`, wher
 holds `./`.
 
 - Cost: a link to the file reads as a path of its own, so the file runs again. That run takes a
-  folder of its own, and shares no cache. Verified by hand on 2026-12-24: `toAbsolute` and
-  `directoryRun` gave a link and its file two paths and two folders.
+  folder of its own, and shares no cache. Verified by `suites/test_plans.nim`.
+- Cost: a `..` after a link to a folder normalizes past the link, and the file system does not.
+  So another file can read as the same path. It then does not run, and no line says so. Verified
+  by `suites/test_plans.nim`, on a real link.
 
 ## Report
 
