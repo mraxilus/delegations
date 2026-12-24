@@ -161,22 +161,29 @@ func withoutCode(line: string): string =
 func withoutAddresses(line: string): string =
   ## Clear target of each link of one line, and each web address, since other party named its words.
   ##   Text of link stays, since writer of prose chose it.
-  ##   Target runs to bracket that closes it, brackets inside counted.
-  ##   Address outside link runs to space, `)` or `>`.
+  ##   Target runs to bracket that closes it, brackets inside counted, and one after `\` skipped.
+  ##     It ends at first space too, since title of link after it is prose; `<` and `>` hold space.
+  ##   Address outside link runs to space, `)`, `>` or comma.
   result = line
   var i = 0
   while i < line.len:
     var stop = i
     if line.continuesWith("](", i):
       var depth = 0
+      let is_angled = i + 2 < line.len and line[i + 2] == '<'
       stop = i + 1
       while stop < line.len:
-        if line[stop] == '(': inc depth
-        elif line[stop] == ')': dec depth
-        if depth == 0: break
+        if is_angled:
+          if line[stop] == '>': break
+        elif line[stop] in Whitespace: break
+        elif line[stop] == '\\': inc stop
+        elif line[stop] == '(': inc depth
+        elif line[stop] == ')':
+          dec depth
+          if depth == 0: break
         inc stop
     elif line.continuesWith("https://", i) or line.continuesWith("http://", i):
-      while stop < line.len and line[stop] notin Whitespace + {')', '>'}: inc stop
+      while stop < line.len and line[stop] notin Whitespace + {')', ',', '>'}: inc stop
     if stop == i:
       inc i
       continue
