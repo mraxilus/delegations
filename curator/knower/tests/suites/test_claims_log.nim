@@ -9,8 +9,8 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, options, os, osproc, sequtils, sets, streams, strformat, strutils, tables,
-  tempfiles, unicode]
+import std/[algorithm, json, math, options, os, osproc, sequtils, sets, streams, strformat,
+  strutils, tables, tempfiles, unicode]
 import std/unittest
 import ../../../audit/src/[commits, domains, hooks, transcripts]
 import ../../../audit/tests/suites/fixtures
@@ -1994,6 +1994,22 @@ suite "Log of claims":
     marked.add claims[2 .. 3]
     check marked.judgementsScored.len == 1
     check marked.judgementsScored[0].is_hit
+
+
+  test "window of forms keeps later position of one call past position 9, as integer":
+    # Case as found by review of 2026-12-24: `judgementsScored` joined position as text.
+    #   So `10` sorted before `9`, and window of one kept claim 9.
+    # Domain: positions 1 to 12 of one call, in each rotation of rows, at each limit.
+    #   Figure of each claim is 50% and its position, so kept figures name kept positions.
+    const positions = 12
+    for turned in 0..<positions:
+      let claims = toSeq(0..<positions).mapIt((it + turned) mod positions + 1).mapIt(Claim(
+        date: "2026-12-24", delegate: idDelegate(), kind: "reviewer", call: "toolu_a",
+        position: it, confidence: 0.5 + it / 100, state: State.Hit, form: FormClaim.None))
+      for limit in 1..positions:
+        let kept = claims.judgementsScored.windowForms(limit)
+          .mapIt(int(round((it.confidence - 0.5) * 100)))
+        check kept.sorted == toSeq(positions - limit + 1 .. positions)
 
 
   test "map reads last 150 judgements of each form alone (D4 a of #1515)":
