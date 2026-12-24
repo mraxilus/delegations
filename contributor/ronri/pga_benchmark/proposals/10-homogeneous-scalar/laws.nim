@@ -14,6 +14,7 @@
 ##     Each part holds own relative tolerance against reference in log domain, on every sample.
 ##       Reference shares no cancelling step with library's form, so cancellation in form shows.
 ##       Samples past float range of cosh², and where parts lie decades apart, hold it alone.
+##   Division of multivector of any type equals that of it widened, in type that ⟇ reaches.
 ##   Radius norm `|⊘`, typed and whole, and its alias `normRadius` hold one root of 𝐦∘𝐦 under ⟇.
 ##     Each value equals float root of ±𝐦∘𝐦 on its part; pin's root of negative square is NaN.
 ##     Each round object holds closed form of book, Table 4.13 at cga5d and Table 4.29 at cga4d.
@@ -901,6 +902,52 @@ proc holdDivision() =
       "(𝐦 / 𝐧) ⟇ 𝐧 must be 𝐦, for whole multivector."
 
 
+proc holdDivisionOf[B: static Bases](m: Multivector, n: MultivectorScalars): bool =
+  ## Hold division of type `B` to that of whole multivector, and tell whether it has value.
+  ##   Whole multivector here holds coefficients of `B` alone, so both divide one value.
+  var typed: MultivectorOf[B]
+  when Bases(B).card > 0:  # Skip empty set: its `index` returns empty range, which Nim refuses.
+    for basis in B: typed[basis] = m[basis]
+  let (quotient, reference) = (typed / n, typed.toMultivector / n)
+  doAssert quotient.isSome == reference.isSome,
+    &"Typed and whole division must have value together; got `{quotient.isSome}` for `{B}`."
+  doAssert quotient is Option[typeof(typed ⟇ n)],
+    &"Typed division must return type of ⟇; got other type for `{B}`."
+  if quotient.isNone: return
+  let widened = quotient.get.toMultivector
+  for basis in Basis:
+    doAssert widened[basis] == reference.get[basis],
+      &"Typed division must equal whole one; got `{widened[basis]}` at `{basis}` for `{B}`."
+  true
+
+
+proc holdDivisionTypes(): array[bool, int] =
+  ## Hold division of vector, even, odd, dual, irregular, empty and whole type, and count verdicts.
+  ##   One pair in eight is zero, and has no inverse; two more in eight lack one part each.
+  const
+    EVEN = block:
+      var bases: Bases
+      for basis in Basis:
+        if int(basis.grade) mod 2 == 0: bases.incl basis
+      bases
+    WHOLE = {Basis.scalar..Basis.scalarAnti}
+    NONE: Bases = {}
+  for i in 1..SAMPLES:
+    var m: Multivector
+    for basis in Basis: m[basis] = rand(-1.0..1.0)
+    let n = initMultivectorScalars(
+      s = (if i mod 8 in [0, 1]: 0.0 else: rand(-2.0..2.0)),
+      t = (if i mod 8 in [0, 2]: 0.0 else: rand(-2.0..2.0)),
+    )
+    inc result[holdDivisionOf[VECTORS](m, n)]
+    inc result[holdDivisionOf[EVEN](m, n)]
+    inc result[holdDivisionOf[WHOLE - EVEN](m, n)]
+    inc result[holdDivisionOf[{Basis.scalar, Basis.scalarAnti}](m, n)]
+    inc result[holdDivisionOf[VECTORS + {Basis.scalar}](m, n)]
+    inc result[holdDivisionOf[NONE](m, n)]
+    inc result[holdDivisionOf[WHOLE](m, n)]
+
+
 proc holdTangentHyperbolicRange(): int =
   ## Hold hyperbolic tangent past range of ratio of 3.34, each part against reference, each product.
   ##   Dual or complex: |s| from 356 to largest float, where cosh² s passes float range.
@@ -1101,6 +1148,10 @@ proc main(): int =
   when SQUARES_WEDGE_DOT.base == -1:
     doAssert passed_poles >= SAMPLES_FLOOR,
       &"Ratio must have value on floor of samples near poles; got `{passed_poles}`."
+  let divided = holdDivisionTypes()
+  for has_value in [false, true]:
+    doAssert divided[has_value] >= SAMPLES_FLOOR,
+      &"Division of types must pass floor on each side; got `{divided}`."
   let
     kind = if IS_CONFORMAL: "conformal" else: "rigid"
     square = SQUARES_WEDGE_DOT.base
@@ -1112,6 +1163,7 @@ proc main(): int =
   echo &"  hyperbolic tangent against ratio: {passed[9]} under ⟑, {passed[10]} under ⟇, " &
       &"{passed_poles} near complex poles; against reference past ratio: {passed_range}, " &
       &"with parts decades apart: {passed_parts}"
+  echo &"  division of seven types: {divided[true]} with value, {divided[false]} with none"
   when IS_CONFORMAL:
     let kind_negative = if SQUARES_WEDGE_DOT.anti == -1: "imaginary" else: "none"
     echo &"  radius of {SAMPLES} multivectors: 𝐦∘𝐦 ≥ 0 {radius.real}, negative " &
