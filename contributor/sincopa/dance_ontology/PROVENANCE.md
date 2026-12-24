@@ -2912,19 +2912,29 @@ Any other hand is drawn 0.5 s before. Rejected: 0.5 s for each hand. The hand th
 the score says, and it stays on the far side of what it must pass.
 
 **A dance is played once, and then bettered where something meets** (`dance.bettered`). Only the
-stretch round it is played again, and both ends of the stretch stay as they stand. So each try can
-only better the dance. Rejected: play the whole dance again. A stretch far off then falls out in
-another way, and can meet something there. Verified by the law "repair never leaves dance less easy
-than it was, and clears what slack can clear".
+stretch round it is played again, and both ends of the stretch stay as they stand. Rejected: play
+the whole dance again. A stretch far off then falls out in another way, and can meet something
+there.
 
-The score moves within the slack that it was read with: 10 degrees, 0.03 s, and 0.05 m for a stop.
-No stretch leaves that slack, however often it is played again. Each try moves an arm one way over
-the whole stretch. Rejected: move each stop its own way. The hand then shakes between two stops, and
-goes too fast.
+**What meets is pushed apart, and not sought at random** (`dance.parted`). Two parts that pass
+through each other between two moments are each easy at both. So the band never pulls them back. A
+push picks a side and moves the arms until every moment is proved clear, and the score takes that
+push. Rejected: move the score at random until they miss. Some spots then took 40 tries.
 
-**What a repair changed goes back into the readings.** A tool of the page (Tools) plays a dance,
-repairs it, and writes the repaired places into the tables of `social`. It does so again until one
-play is clean. So the committed score needs no repair, and it plays in one pass.
+**The score moves as little as will do.** Its slack is 10 degrees, 0.08 m between the two, 0.03 s,
+and 0.05 m for a stop. An arm is pushed first. Then the score yields toward where the limits leave
+the arms. Then the bodies move by the slopes of the gap, and a random move is last. Cost: stops
+move up to their whole slack, where bodies moved before.
+
+**Each repair is written into the score.** Rejected: keep the score where held ends alone bring a
+stretch out clean. The next whole play then breaks there again. One play of a repaired score is
+often not clean yet, so a tool repeats play and repair, and names the first score as `read`. The
+law "social dance that is repaired and played over and over comes out clean in one play" holds it.
+Four moved dances took 2 to 8 rounds on 2026-12-24.
+
+**What a repair changed goes back into the readings.** The tool rounds each repair as the tables of
+`social` hold it, before it plays again. So the committed score needs no repair, and it plays in one
+pass. No stop of that score moved more than 20 mm for it, and no facing more than 1.5 degrees.
 
 **The measure of this simulation is a real social dance** (`social`). The Architect named the video
 `jiSODAi7g5M` on YouTube. `couple/social.nim` holds the score of 4.25 to 34.21 s of it. Two bodies
@@ -3025,6 +3035,9 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 - A played elbow or wrist stands 8 px from a sure mark in the picture in the median, and 19 px at
   the 90th percentile. One mark in a thousand is more than 60 px off, on 2026-12-24. The fit read
   the same marks, so this shows that the dance keeps to them. It does not show that a mark is right.
+- Blind readers compared 360 moments with the film on 2026-12-24, and named 32 differences of half a
+  head or more. Most lasted one to three frames. The film spoke against one, and 31 went into the
+  fit. No reader has compared the dance since.
 - The lower half of an upper arm can sink some 40 mm into its own chest. The solver keeps an arm out
   of its own chest from the elbow on, since the shoulder starts inside it.
 - The head has no hair, and a leg ends at the knee.
@@ -3142,16 +3155,22 @@ gate catches it.
 | Free hands point the wrong way. | The palms were read, and never put into the score. | 7 |
 | The thighs of the two dancers cross. | No pair of legs was on the list of the engine. | 7 |
 | A raised elbow is drawn at the side. | It was taken for a bystander behind the head. | 4 |
+| A hold goes on after its end. | The place of the hand was hidden before, and then empty. | 5 |
+| A hidden hand leaps up and down. | Behind a head, no mark and no cost holds it. | 8 |
 | An arm is drawn over bare floor. | No mark lies there, and only marks were compared. | 7 |
 | The played dance leaves a good fit by 10 cm. | A repair moved more than the miss needed. | 7 |
 
-Ten rules follow from these rows:
+Eleven rules follow from these rows:
 
-- **A hold goes on while it is hidden.** It ends only at a frame that shows the two hands apart.
+- **A hold goes on while it is hidden.** It ends only at a frame that shows the two hands apart, or
+  that shows an empty place where one of them would be.
+- **Say where each hidden hand goes, and not only that it is hidden.** Behind a head or a back, each
+  height is hidden alike.
 - **Hidden is a reading too.** A hidden joint has something nearer to the camera over it, so compare
   each hidden mark with the model.
 - **Look for a hidden limb behind the head, on both sides of it.** A small patch of skin that moves
-  with the dancer, and not with the crowd, belongs to the dancer.
+  with the dancer, and not with the crowd, belongs to the dancer. Follow it over six frames or more,
+  since one frame reads either way.
 - **Repair by the smallest move that serves.** Then measure the played dance against the film again,
   and not only the fit.
 - **Never reject a reading because it is fast or odd.** The film decides, and not habit.
@@ -3179,9 +3198,10 @@ changes that the turns make, and the number never changes. Three things follow:
 - **The search of arms takes the number as a cost of each pose.** So it cannot take a side that the
   two holds bar.
 
-**Measured** on 22 December 2026, on the stretch from 28.2 to 34.25 s. A fit without the number drew
-arms through arms at six places. A fit with it drew none. The number also showed that one mark was
-wrong after a correction by hand, and that the mark of the blind reader was right.
+**Measured** on 22 December 2026, on the stretch from 28.2 s to the end of the two holds. A fit
+without the number drew arms through arms at six places. A fit with it drew none. The number also
+showed that one mark was wrong after a correction by hand, and that the mark of the blind reader was
+right.
 
 Two things stay with the reader. The number covers no moment where one pair alone holds. It says
 nothing of an arm that passes through a body, which the gate of step 6 shows by itself.
