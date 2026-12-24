@@ -169,8 +169,8 @@ Cost: the work of a thread in the background falls in the stage that the main th
 
 - Verified by `test_valgrind.nim`: copies, their bytes and blocks equal those of DHAT for four
   works.
-- Verified by `test_counters.nim`: 70 threads lose no copy, and a thread loses no block while tallier
-  works, under four builds. Each of the nine routines counts once, with its bytes.
+- Verified by `test_counters.nim`, under four builds: 70 threads lose no copy, and a thread loses no
+  block while tallier works. Each of the nine routines counts once, with its bytes.
 - Verified by hand with clang 18.1.3 and with the C++ backend, 2026-12-24: the counts are the same.
 - Verified by `test_targets.nim`: the import compiles to C for Windows and macOS, where
   `counters_absent.nim` gives times alone. Nobody ran it there.
@@ -203,9 +203,10 @@ the browser asked for it, and one read then took 3.3 µs. So a drive that sets t
 
 **Elements that markup makes count once, by what the page then holds.** Three routines make many at
 once: `innerHTML`, `cloneNode` and `insertAdjacentHTML`. An element of its own kind can make
-children meanwhile, which count one by one. So the larger of the two counts stands. An insert walks
-only the elements between its old neighbours. Rejected: a count of the whole page before and after,
-which took 242 ms for 100 inserts in a page of 100,000 elements, against 0.4 ms.
+children meanwhile, which count one by one. So the larger of the two counts stands.
+
+**An insert walks only the elements between its old neighbours.** Rejected: a count of the whole page
+before and after. In a page of 100,000 elements, 100 inserts then took 242 ms, against 0.4 ms.
 
 **A typed array still names its real constructor**, so `constructor` differs from the global name
 while tallier counts. Rejected: a wrapper in the prototype too. `slice` then took 1.2 times as long

@@ -84,10 +84,10 @@ echo frame.rest(Measure.Time)                     # what no stage holds
 | `Elements`, `SizesRead` | at least | absent |
 
 - **What escapes in a compiled program** is a copy or a fill that the compiler writes inline.
-- **What escapes on a page, among copies and blocks,** is a part of a list passed as an open array,
+- **On a page, some copies and blocks escape.** They are a part of a list passed as an open array,
   and the `slice` of a typed array.
-- **What escapes on a page, among elements,** is one that the parser of the page makes, one from
-  `outerHTML` or `new Image()`, and what a `<template>` holds. The size of the window escapes too.
+- **On a page, some elements escape.** The parser of the page makes them, or `outerHTML`, or `new
+  Image()`. Others stand in a `<template>`. A read of the size of the window escapes too.
 - **A typed array names its real constructor while tallier counts.** So a comparison of its
   `constructor` with the global name fails then. `instanceof` holds.
 - **Two scripts of one page can both import tallier.** Each one counts whole, whoever stops first.
