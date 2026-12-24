@@ -417,7 +417,8 @@ suite "Internal: Typed Identifier":
       ("$initTypeId(int)", "int"),
       ("\"x\".toTypeId(string)", "string"),
       ("\"x\".flaw(char)", "char"),
-      ("float.prefix", "float")
+      ("float.prefix", "float"),
+      ("$initTypeId(seq[int])", "seq[int]")
     ]:
       let line = build([("bad.nim", header & "echo " & call & "\n")], command = "check")
       check line.endsWith(  # Type Prefix: type built into Nim
@@ -530,9 +531,22 @@ suite "Internal: Typed Identifier":
         "template make() =\n  type Comment = object\n  echo $initTypeId(Comment)\nmake()\n",
         "bad.nim(4, 8) Error: type `Comment` declares no TypeID prefix, so no routine can write " &
           "or read its IDs. Declare one after its name, as: `Comment {.typeid: \"comment\".}`"
+      ),
+      (
+        "type Box[T] = object\ntemplate make() =\n  type Comment = object\n" &
+          "  echo $initTypeId(Box[Comment])\nmake()\n",
+        "bad.nim(3, 6) Error: type `Box[Comment]` declares no TypeID prefix, so no routine can " &
+          "write or read its IDs. Declare one after its name, as: `Box[T] {.typeid: \"box\".}`"
       )
     ]:
       check build([("bad.nim", header & source)], command = "check") == line  # Type Prefix
+    let line_planted = build(
+      [("bad.nim", "import \"" & PATH_UMBRELLA / "typeids\" {.all.}\n\n" &
+        "template make() =\n  type Comment {.prefixDeclared: \"Bad\".} = object\n" &
+        "  echo Comment.prefix\nmake()\n")],
+      command = "check"
+    )
+    check line_planted.contains(" of type `Comment` breaks section Type Prefix")  # Type Prefix
 
 
   test "each error of build says what is wrong, then how to fix it, at line of caller":
@@ -604,6 +618,12 @@ suite "Internal: Typed Identifier":
         "bad.nim(3, 6) Error: type `UserAccount` declares no TypeID prefix, so no routine can " &
           "write or read its IDs. Declare one after its name, as: " &
           "`UserAccount {.typeid: \"user_account\".}`"
+      ),
+      (
+        "type Pair*[K, V] = object\n\necho $initTypeId(Pair[int, string])\n",
+        "bad.nim(3, 10) Error: type `Pair[int, string]` declares no TypeID prefix, so no " &
+          "routine can write or read its IDs. Declare one after its name, as: " &
+          "`Pair*[K; V] {.typeid: \"pair\".}`"
       )
     ]:
       check build([("bad.nim", header & source)], command = "check") == line  # Type Prefix
