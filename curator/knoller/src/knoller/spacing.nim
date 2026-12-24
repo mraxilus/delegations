@@ -232,12 +232,17 @@ func isMerging*(source: string, run: openArray[Token]): bool =
   ## Decide whether tokens of run glued lex as other tokens.
   ##   Result is one operator, as `|∙` and `⊖` lex `|∙⊖`, or one literal, as `-` and `1` lex `-1`.
   ##   Operator that ends on glyph takes no string glued after it, which Nim lexes as raw string.
+  ##   Literal with suffix takes no glyph glued after it, which Nim lexes into suffix (`1'i8∧a`).
   ##   Binary operator is read with both its neighbours, so `i-1` stays three tokens.
   var spellings: seq[string]
   for k, t in run:
     spellings.add t.spelling(source)
-    if k > 0 and t.kind == KindToken.Text and run[k-1].kind == KindToken.Operator and
+    if k == 0: continue
+    if t.kind == KindToken.Text and run[k-1].kind == KindToken.Operator and
         spellings[k-1][^1] >= '\x80':
+      return true
+    if t.kind == KindToken.Operator and run[k-1].kind == KindToken.Number and
+        '\'' in spellings[k-1] and spellings[k][0] >= '\x80':
       return true
   let glued = spellings.join
   var lexed: seq[string]

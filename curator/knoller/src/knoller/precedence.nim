@@ -134,7 +134,8 @@ func elements*(
   tokens: openArray[Token]; partners: openArray[int]; first, last: int; source: string
 ): seq[Element] =
   ## Read tokens `first` to `last` of one bracket depth as elements.
-  ##   Bracket group, and `.` with name, glued after operand join it as call, index or field.
+  ##   Bracket group glued after operand joins it as call or index.
+  ##   `.` with name joins it as field, also on next line, where chain goes on.
   ##     String glued after name joins it too, as raw string `r"x"` and call `fmt"x"`.
   var k = first
   while k <= last:
@@ -156,7 +157,6 @@ func elements*(
         continue
       else: e.kind = KindElement.Operand
     elif t.spelling(source) == "." and is_after_operand and k < last and
-        tokens[previous.last].after == t.first and tokens[k + 1].first == t.after and
         tokens[k + 1].kind in {KindToken.Word, KindToken.Quoted}:
       # Field or method glued after operand joins it, as call and index do.
       result[^1].last = k + 1
