@@ -52,6 +52,12 @@ proc hookOther() {.importjs: """(function () {
   ## Put wrappers of other script on top, which count too, as second import of tallier does.
 proc unhookOther() {.importjs: "unhookOther()@".}
   ## Put back what other script found, as it stops.
+proc keepPlain() {.importjs: "(globalThis.PLAIN_KEPT = [nimCopy, Float64Array])@".}
+  ## Remember routines as page has them before any script wraps them.
+proc throwAway() {.
+  importjs: "([nimCopy, globalThis.Float64Array] = PLAIN_KEPT)@"
+.}
+  ## Put those back past each wrapper, as script does that asks nobody.
 proc isOtherWhole(): bool {.importjs: "isOtherWhole()@".}
   ## Tell whether wrappers of other script stand on top still.
 proc countOther(): int {.importjs: "OTHER_SEEN@".}
@@ -70,6 +76,9 @@ proc copyView() {.importjs: "new Float64Array(new Float64Array(new ArrayBuffer(6
   ## Copy view into typed array of its own.
 proc made(): array[16, float] = result[3] = 1.0
   ## Make array of 128 bytes.
+
+
+keepPlain()
 
 
 
@@ -182,6 +191,19 @@ suite "Internal: Counters of page":
     check nameConstructor() == constructor
     check textCopy() == copy
     discard startCounters()
+
+
+  test "wrapper that other script threw away is put on again, and counts once":
+    # Script that loads late brings `nimCopy` of its own, and so throws wrapper of tallier away.
+    hookOther()
+    stopCounters()  # leaves wrapper below that of other script
+    throwAway()
+    check startCounters().coverage[Measure.Copies] == Coverage.Least
+    let copied = taken:
+      POINTS_TAKEN = POINTS
+      discard made()
+    check copied[Measure.Copies] == 1.0
+    check copied[Measure.Allocations] == 1.0
 
 
   test "copies in turn each count as outermost one":

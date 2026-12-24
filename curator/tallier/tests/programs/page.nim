@@ -16,7 +16,9 @@ type Stage {.pure.} = enum Building, Measuring, Opening, Pressing
   ## Define stages of page.
 
 
-var TALLY_PAGE: Tally[Stage]  ## Hold tally of page; global, since each handler reaches it.
+var
+  TALLY_PAGE: Tally[Stage]  ## Hold tally of page; global, since each handler reaches it.
+  NAMES_ASKED = 0  ## Count names of act worked out, global since handler of key adds to it.
 
 
 proc now(): float {.importjs: "performance.now()".}
@@ -133,6 +135,16 @@ proc countAside(message: JsObject): int {.exportc.} =
   if found.isNone: -1 else: found.get.rows[Stage.Building].calls
 
 
+proc stagePressed(): Stage =
+  ## Name stage of key, and count how often it was asked for.
+  inc NAMES_ASKED
+  Stage.Pressing
+
+
+proc countNames(): int {.exportc.} = NAMES_ASKED
+  ## Count how often `actPainted` asked for its name.
+
+
 proc addButton() {.exportc.} =
   ## Add button whose press holds thread, with no stage around it.
   ##   Holds it past 16 ms, below which engine may report no event, and below 50 ms.
@@ -141,5 +153,5 @@ proc addButton() {.exportc.} =
   button.textContent = cstring"."
   discard button.addEventListener(cstring"click", proc(event: JsObject) = hold(30.0))
   discard button.addEventListener(cstring"keydown", proc(event: JsObject) =
-    TALLY_PAGE.actPainted(Stage.Pressing, event): hold(20.0))
+    TALLY_PAGE.actPainted(stagePressed(), event): hold(20.0))
   discard document().body.append(button)

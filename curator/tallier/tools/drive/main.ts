@@ -47,6 +47,8 @@ declare global {
   function addButton(): void;
   function workAside(): Reading;
   function countAside(message: Reading): number;
+  function countNames(): number;
+  function countHeard(): number;  // Stands once `watchListeners` ran.
 }
 
 let count_failed = 0;
@@ -206,6 +208,8 @@ async function drivePainted(page: Page): Promise<void> {
   const [whole, own] = [act?.whole.Time ?? 0, act?.rows['Pressing']?.own.Time ?? 0];
   report('act from key to painted frame holds its handler, and what came before and after',
     own >= 19 && whole > own, `${whole} ms, of which handler ${own} ms`);
+  const names = await page.evaluate(() => countNames());
+  report('act until paint works its name out once', names === 1, `${names} times for one key`);
 }
 
 /** Press two keys before one paint, as fast hand does; each act must keep its own start. */
@@ -422,9 +426,46 @@ async function driveHidden(page: Page): Promise<void> {
     `${before} readings after it, then ${after}`);
 }
 
+/** Count what loop of frames asks browser to call, and what it takes back. */
+async function watchListeners(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const [add, remove] = [document.addEventListener, document.removeEventListener];
+    const [observe, disconnect] =
+      [PerformanceObserver.prototype.observe, PerformanceObserver.prototype.disconnect];
+    const heard = new Set<unknown>();
+    (globalThis as { countHeard?: () => number }).countHeard = () => heard.size;
+    document.addEventListener = function (this: Document, ...given: unknown[]) {
+      heard.add(given[1]);
+      Reflect.apply(add, this, given);
+    };
+    document.removeEventListener = function (this: Document, ...given: unknown[]) {
+      heard.delete(given[1]);
+      Reflect.apply(remove, this, given);
+    };
+    PerformanceObserver.prototype.observe = function (options) {
+      heard.add(this);
+      observe.call(this, options);
+    };
+    PerformanceObserver.prototype.disconnect = function () {
+      heard.delete(this);
+      disconnect.call(this);
+    };
+  });
+}
+
 async function driveStop(page: Page, routines: string): Promise<void> {
   const running = await readRoutines(page);
   await page.evaluate(() => { stopTally(); });
+  await passFrames(page, 3);
+  await watchListeners(page);
+  await page.evaluate(() => { startTally(); });
+  await passFrames(page, 3);
+  const heard = await page.evaluate(() => countHeard());
+  await page.evaluate(() => { stopTally(); });
+  await passFrames(page, 3);
+  const heard_after = await page.evaluate(() => countHeard());
+  report('stop takes back each listener and observer', heard === 2 && heard_after === 0,
+    `${heard} while tally measured, then ${heard_after}`);
   const [from, to] = await page.evaluate(async () => {
     const at = countFrames();
     for (let k = 0; k < 10; k += 1) await new Promise((next) => requestAnimationFrame(next));

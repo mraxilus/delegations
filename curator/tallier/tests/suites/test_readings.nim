@@ -136,6 +136,12 @@ suite "Internal: Readings":
         check shares[index] == float(long.countIt(it >= mark)) / float(long.len)
 
 
+  test "newest of slowest readings wins, where several took as long":
+    var ring = initRing[Stage](CAPACITY, CAPACITY_TIMES, COVERAGE)
+    for ms in [5.0, 9.0, 3.0, 9.0, 1.0]: ring.pushTime(ms)
+    check ring.slowest(Unit.Frame).get.number == 3
+
+
   test "sum of absent measure, or of no reading, is absent":
     var ring = initRing[Stage](CAPACITY, CAPACITY_TIMES, COVERAGE)
     check ring.mean(asked(-1)).isNone
