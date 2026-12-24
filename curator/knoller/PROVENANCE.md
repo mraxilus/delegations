@@ -26,8 +26,8 @@ installs knoller from a clone of this one, as Atlas makes it.
 gives it, and Atlas writes the search path itself (`curator/audit/PROVENANCE.md`, Package of
 repository). That record gives each rejected form and each cost.
 
-- `curator/assayer` still requires knoller by an override of `atlas.config`, at a commit older than
-  that package (`curator/assayer/PROVENANCE.md`, Package).
+- `curator/assayer` still requires knoller by an override of `atlas.config`, since the restore of
+  koch runs no install hook (`curator/assayer/PROVENANCE.md`, Package).
 
 **`audit` reaches knoller by a relative import, as `koch.nim` reaches `audit`.** A sibling
 project imported by its path is not a package, so it needs no requirement and no lock.
