@@ -502,6 +502,23 @@ Run the formatter before each commit, and the gate runs its mode that only check
   Never commit the folder that it fetches into.
 - Justify each dependency in the header of the module that imports it. Record its origin, its
   commit and its licence in `PROVENANCE.md`. Never commit vendored source.
+- Keep each outside dependency maintained, and off its first days, since an attacker can hijack a
+  release or an account. That holds for a package, an action of a workflow, and the toolchain.
+  - An older version is fine while it is maintained and has the latest security fixes. To lag the
+    newest release is no fault alone. A version that gets no more security fixes is one.
+  - Keep the toolchain up with each patch release of its series, for its fixes. A newer series
+    waits until the Architect asks for it.
+  - Each update waits until its release is 7 days old. A false security fix is a way in for an
+    attacker, so a security fix waits too, except where all four conditions hold:
+    1. An advisory names a fault in the version that you have, and the exact version that fixes
+       it. The advisory database of the registry reviewed it, and the notes of a release count
+       for nothing.
+    2. No advisory for malware names the package.
+    3. The fault can reach the way that the project uses the package.
+    4. The Architect approves that one update. The request says whether the registry of the
+       package links the release to its source.
+- Install or copy no skill from outside, since a skill is text that you obey. Where you want one,
+  ask the Architect.
 - A project can have no network. Where nothing can supply a package, a font face or a browser,
   that is a finding, as a pin that nothing can serve is. Report it, and never copy the source of
   what is missing into the tree.
