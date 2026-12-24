@@ -709,6 +709,8 @@ suite "Hooks":
       "git config --list", "git remote", "git remote -v", "git remote get-url origin",
       "git worktree list", "git stash list", "git reflog", "git reflog show HEAD",
       "git merge-tree --write-tree a b", "git show HEAD:koch.nim | head", "git ls-remote origin",
+      "git hash-object -t tree /dev/null",  # as `/triage` tests merge with no driver
+      "git --attr-source=$(git hash-object -t tree /dev/null) merge-tree --write-tree a b",
       "git --git-dir .git log -1", "git diff --output-indicator-new=+ HEAD",
       "ls -la", "cd /x && git rev-parse HEAD",
     ]:
@@ -729,7 +731,7 @@ suite "Hooks":
       "git apply p.diff", "git mv a b", "git notes add -m x", "ls && git checkout -- x",
       "git log --output=README.md -1", "git diff --output README.md HEAD~1", "git show --outpu=x",
       "git branch --edit-desc", "git branch --mov a b", "git tag --del v1", "git config --uns x",
-      "git fetch --refmap='+refs/heads/*:refs/heads/*' origin main",
+      "git fetch --refmap='+refs/heads/*:refs/heads/*' origin main", "git hash-object -w README.md",
     ]:
       let refused = checkBashCoordinator(writing)
       check refused.len == 1 and refused[0].rule == "koch.coordinator-act"
