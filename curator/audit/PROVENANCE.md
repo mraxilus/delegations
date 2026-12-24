@@ -4617,6 +4617,31 @@ heading and in the example of an answer (`actIn`, `isNamingActs`).
 - A fact stands below the block or card of its act, with no heading. One with neither above it is a
   finding.
 
+**`acts.nim` derives the number of each act from the tables that the coordinator gave before, as the
+Architect ruled on #1525D30.** A new act takes the lowest free number above each number given that
+day, in UTC. An open act keeps its number, also over midnight.
+
+`prompt` prints the next five numbers, the highest one of the day and each open act (`contextActs`).
+So the coordinator copies a number and counts none. `stop` logs a new act with another number, an
+open act that moved, and one number over two acts (`checkActsNumbered`).
+
+- The table of a sign-off lists each act that waits, so it closes each act that it leaves out. An
+  item put off keeps its number, which its cell `You do` gives.
+- Choice: both hooks read the whole transcript again, and no file holds a state. So a hook that
+  never ran leaves no gap, and an edit by hand has nothing to break.
+- Cost: `prompt` takes 0.21 to 0.28 s more over a transcript of 95 MB. `stop` parses that transcript
+  already, in 4.2 to 5.0 s, and 4.3 to 4.7 s without the numbers. Both in a debug build on the
+  container of 2026-12-24, three runs each, with 42 tables.
+- Cost: an act that finished with no later sign-off counts as open, so a new act passes its number.
+  An act whose cell names no pull request, issue or decision is told by its number alone.
+- Cost: the first number of a conversation passes unread, since the hooks read no earlier thread.
+  The handover gives the numbers then (`COORDINATOR.md`, How many coordinators).
+- Verified by `suites/test_acts.nim`: the example of the ruling, each finding, and 200 random days
+  in which each number copied from the rule passes it. Replayed over the four tables that the
+  coordinator gave from 15:13 to 15:21 UTC on 2026-12-24: no finding, and `C70` as the next number.
+  Verified by hand with the built `koch hook prompt` over them, on the branches `coordinator` and
+  `curator/probe`: the line stands on the first alone.
+
 Each card takes the check of a decision, and each block the check of a pull request. So a card out
 of form goes back to its delegate, and not to the Architect.
 
