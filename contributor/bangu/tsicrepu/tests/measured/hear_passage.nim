@@ -43,7 +43,7 @@ proc main(): int =
     proc hear(spectrum: Spectrum): seq[Shares] = recogniser.hear(spectrum)
       ## Give chances of one window through model.
     var listener = Listener()
-    printCounts("whole", hear(wave.toSpectrum).toHeards(wave).toLeaves.toText)
+    printCounts("whole", wave.toSpectrum.hearWhole(hear).toHeards(wave).toLeaves.toText)
     printCounts("live", (listener.listen(wave.samples, hear) & listener.finish(hear)).toText)
   except IOError, OSError, ValueError:
     stderr.writeLine getCurrentExceptionMsg()

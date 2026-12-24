@@ -48,6 +48,10 @@ type  #  Define what hears, and what it listens with.
     collector: Collector
 
 
+proc hearWhole*(spectrum: Spectrum, hear: Hear): seq[Shares] = hear(spectrum)
+  ## Give chances of each reading in each frame of recording.
+
+
 func take(listener: var Listener, count: int) =
   ## Take next `count` steps from samples, or each step left where fewer are.
   ##   Step hears samples on both sides, so piece holds one more step at each end.

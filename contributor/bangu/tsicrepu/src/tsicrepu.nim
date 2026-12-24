@@ -18,7 +18,7 @@
 ##   | listening   | each stage above, run while audio arrives           |               |
 ##   |-------------|-----------------------------------------------------|---------------|
 ##
-##   Recorded speech is `recogniser.hear(wave.toSpectrum).toHeards(wave).toLeaves`
+##   Recorded speech is `wave.toSpectrum.hearWhole(hear).toHeards(wave).toLeaves`
 ##       (`app/listen.nim`).
 ##   Live speech is `listener.listen(samples, hear)` for each part of it (`app/live.nim`).
 ##   `Shares` and `Heard` part recogniser from judge, and judge from collector.
