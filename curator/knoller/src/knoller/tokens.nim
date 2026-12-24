@@ -24,6 +24,7 @@
 ##     Token kind is what lexer tells apart.
 ##     So whether `(` opens call, tuple or parameters is read by each rule from tokens around it.
 ##   Cost: character literal of several bytes, which compiler refuses, reads up to next quote.
+##   Cost: byte order mark that opens source reads as part of its first name, where lexer drops it.
 
 {.experimental: "strictFuncs".}
 
