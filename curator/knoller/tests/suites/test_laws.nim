@@ -15,7 +15,7 @@
 ##     Parser is that compiler's own, so corpus and its grammar are of one release.
 ##     `BREAKING` is written by hand, for steps no module of library calls for.
 ##     Corpus does not cover module past `BYTES_MAX`, or fence, or type of value.
-##   Hold scanner of `tokens.nim` to second law: it reads tokens of corpus as lexer of compiler does.
+##   Hold scanner of `tokens.nim` to second law: it reads tokens of corpus as compiler's lexer does.
 ##   Hold place of finding to third law: text there is text finding quotes.
 ##     `RULES_APART` lists rules that quote other text, and rule corpus never breaks is unread.
 ##   Rejected: tree of `std/macros`, which prover reads (`proofs.nim`).
@@ -58,8 +58,7 @@ type  #  Define module law reads, and what it read there.
     broken: seq[string]  ## Give each finding whose place holds other text, with that text.
 
   Mark = tuple[line, column: int, kind: KindToken]
-    ## Place one token by one-based line and zero-based byte column, with its kind.
-
+    ## Define place of one token, by one-based line and zero-based byte column, with its kind.
 
 const  #  Locate corpus, and bound what law reads of it.
   LIBRARY = getCurrentCompilerExe().parentDir.parentDir / "lib"
@@ -280,7 +279,7 @@ proc placed(module: Module): Placing {.gcsafe, nimcall.} =
     if report.column == 0 or actual.isNone or report.rule in RULES_APART: continue
     let
       runes = lines[report.line-1].toRunes
-      text = $runes[report.column-1..<min(report.column - 1 + report.span, runes.len)]
+      text = $runes[report.column-1..<min(report.column-1+report.span, runes.len)]
     inc result.count
     result.seen.incl report.rule
     if text != actual.get:

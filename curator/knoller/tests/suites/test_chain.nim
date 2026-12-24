@@ -136,8 +136,10 @@ func fixed(source: string): string =
 func isSettled(source: string): bool =
   ## Decide whether chain reports nothing over source and fixes it to itself.
   let proofs = source.proofsModule
-  checkFormatting("a.nim", source, Dialect.Module, proofs).len == 0 and
-    source.fixed == source and formatted("a.nim", source, Dialect.Module, proofs).fixed.len == 0
+  source.isSettledBy(
+    checkFormatting("a.nim", source, Dialect.Module, proofs),
+    formatted("a.nim", source, Dialect.Module, proofs),
+  )
 
 
 func toggled(path, source: string): Fix =

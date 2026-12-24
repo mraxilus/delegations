@@ -14,6 +14,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[blanks, reports]
+import ./readings
 
 
 const  #  Open message of each count of blank lines, and name module that takes it.
@@ -47,8 +48,7 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports nothing and fixes to itself again.
-  checkDefinitions(PATH, source).len == 0 and fixDefinitions(PATH, source).source == source and
-      fixDefinitions(PATH, source).fixed.len == 0
+  source.isSettledBy(checkDefinitions(PATH, source), fixDefinitions(PATH, source))
 
 
 

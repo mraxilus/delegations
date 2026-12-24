@@ -182,8 +182,10 @@ func fixed(source: string, should_read_sentences = true): string =
 
 func isSettled(source: string, should_read_sentences = true): bool =
   ## Decide whether source reports no outline and fixes to itself again, in mode caller passes.
-  checkOutlines("a.nim", source, should_read_sentences).len == 0 and
-      source.fixed(should_read_sentences) == source
+  source.isSettledBy(
+    checkOutlines("a.nim", source, should_read_sentences),
+    fixOutlines("a.nim", source, should_read_sentences),
+  )
 
 
 iterator texts(alphabet: string, width_max: int): string =

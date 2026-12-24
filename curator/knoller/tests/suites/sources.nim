@@ -1,5 +1,5 @@
 ## Hold Nim sources several suites read, so each suite reads one copy.
-##   Sources hold declarations of every kind, operators, and entry blocks.
+##   Sources hold declarations of every kind, operators, entry blocks, and module round body.
 
 {.experimental: "strictFuncs".}
 
@@ -128,3 +128,8 @@ when isMainModule:
     "  #       echo &\"{𝐦=}, {𝐦 ∘ 𝐦=}, {|⊘𝐦=}, {`|⊘²`(𝐦)=}, {sqrtAnti(𝐦 ∘ 𝐦)=}\"\n" &
     "  #       check |⊘𝐦 =~ sqrtAnti(𝐦 ∘ 𝐦)\n"
     ## Quote commented test `Equation 4.45` of PGA library, below prose line, as #1475 gives it.
+
+
+func module*(body: string): string =
+  ## Wrap body in smallest module passing pragma rule.
+  "## Do one thing.\n\n{.experimental: \"strictFuncs\".}\n\n" & body

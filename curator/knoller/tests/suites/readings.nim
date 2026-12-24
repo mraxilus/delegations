@@ -7,7 +7,7 @@
 import ../../src/knoller/[reports, tokens]
 
 
-func isSettledBy*(source: string; reports: openArray[Report]; fix: Fix): bool =
+func isSettledBy*(source: string, reports: openArray[Report], fix: Fix): bool =
   ## Decide whether source is settled: check reports nothing, and fix keeps text and reports none.
   ##   Text decides beside reports, since fix may write without report.
   reports.len == 0 and fix.source == source and fix.fixed.len == 0
