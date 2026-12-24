@@ -25,11 +25,11 @@ in, and it measures only between `start` and `stop`. The Architect ruled both (#
 that each importer choose its own presentation. So tallier holds no colour and no shown word. The
 names of `Measure`, `Coverage` and `Gap` are identifiers, which an importer maps to its own table.
 
-- **Expected, 75%: the forms show 25 of the 31 faults that pga_visualiser listed**, once a project
+- **Expected, 75%: the forms show 26 of the 31 faults that pga_visualiser listed**, once a project
   names its stages and counts. The list was read against the fields, and no fault was run.
-- Six of them would not show. Three are work of the browser: a forced layout, the blur, and work of
-  the GPU. The others are records built as literals, a short read by the host, and a collection of
-  memory.
+- **`Instrument.unseen` names what hides the other five**, so that nobody takes silence for health.
+  They are painting, literals of a page, a short script of the host, and a collection of memory.
+  curator/teacher asked for this on repository issue 1698.
 - **The pair is `start` and `stop`**, and not `wake` and `sleep`. The `waits` check of the audit
   reads `sleep` in a test as a fixed wait, so each importer would have met a finding.
 
@@ -73,7 +73,7 @@ reading of its own, and its stage is also a row of the frame around it. A batch 
 cannot read one call.
 
 **Readings stand in a ring of flat floats, and a form is built only where somebody asks for one.** A
-page with 10 stages keeps 1.7 kB for each frame, so 0.8 MB for the 480 frames of the default. All of
+page with 10 stages keeps 2.2 kB for each frame, so 1.1 MB for the 480 frames of the default. All of
 it is made at the first start, so an importer that never starts tallier pays none.
 
 - Verified by `test_tallies.nim`: 60 random programs of 120 steps each equal a plain model of them,
@@ -115,9 +115,14 @@ are absent.
 - Cost: the count of Nim sits in a private field, so a cast reads it. `test_counters.nim` holds the
   field to a known count of blocks.
 
+**Memory held comes from the allocator of Nim, for the thread that asks.** One read takes about 1
+ns. It names a state that a program keeps and nobody reads, which curator/teacher planted: 30.0 MB
+over 200 frames, against 16 bytes without the fault. Under `-d:useMalloc` nobody knows it, so it is
+absent.
+
 **Each thread counts in a block of its own, and a read sums the blocks.** So no count races, and a
 stage that waits on its threads holds their work. More than 64 threads share the last block.
-Rejected: one atomic count, which took 8 ns for each copy while counting, and this takes 3.5 ns.
+Rejected: one atomic count, which took 8 ns for each copy while counting, and this takes about 3 ns.
 Cost: the work of a thread in the background falls in the stage that the main thread has open.
 
 - Verified by `test_valgrind.nim`: copies, their bytes and blocks equal those of DHAT for four
@@ -129,23 +134,32 @@ Cost: the work of a thread in the background falls in the stage that the main th
 
 ## Counts of a page
 
-**Each routine that makes a copy, a typed array or an element is replaced at the start, and put back
-at the stop.** So a stopped page runs its own routines. Rejected: a wrapper that stays and asks a
-flag, as the page would pay it always.
+**Each routine that tallier counts on a page is replaced at the start, and put back at the stop.**
+Such a routine makes a copy, a typed array or an element, or it reads a size. So a stopped page runs
+its own routines. Rejected: a wrapper that stays and asks a flag, as the page would pay it always.
 
 **A copy counts once, with all that it holds.** `nimCopy` calls itself for each part, so only the
 outermost call counts. One copy of the lace on repository issue 1698 moves 1,048,576 bytes, so the
 bytes count beside it. They are a defined count: 8 for each number, flag, reference, character or
 member of a set, and the real length of a typed array. No engine gives its own.
 
+**A read of a size counts, since it can force a layout.** It does so only where the page wrote since
+the last read, so the count is an upper limit of layouts. curator/teacher asked for it, and read 14
+of them in a frame with that fault, against 0 without it.
+
+**Memory held is absent on a page.** The figure of Chromium stood still in a trial, unless a flag of
+the browser asked for it, and one read then took 3.3 µs. So a drive that sets the flag reads
+`performance.memory` itself.
+
 **The wrappers are written in Nim, and bindings of one line cross to the page** (Article II.9).
 
 **Counts slow a page, so a reader can ask for times alone.** In Chromium, 100,000 copies of a small
-object took 7.0 ms, and 22.3 ms while counted. One copy of 30,000 points took 1.8 ms, and 3.0 ms.
+object took 6.2 ms, and 20.8 ms while counted. One copy of 30,000 points took 1.8 ms, and 2.8 ms.
 `start(is_counting = false)` replaces nothing.
 
 - Verified by `test_counters_page.nim`, for each shape of value, and that each routine stands again.
-- Verified by driven check in Chromium: a stage that makes 13 elements in six ways counts 13.
+- Verified by driven check in Chromium: a stage that makes 13 elements in five ways counts 13, and
+  one that reads six sizes counts six.
 
 ## Frames of a page
 
@@ -173,12 +187,11 @@ after a dot as it first met it anywhere.
 
 | Work | Compiled | Node | Chromium |
 | --- | ---: | ---: | ---: |
-| One stage, opened and closed | 0.10 µs | 0.51 µs | 0.62 µs |
-| One frame of 10 stages | 1.0 µs | 2.6 µs | 3.7 µs |
+| One stage, opened and closed | 0.11 µs | 0.53 µs | 0.73 µs |
+| One frame of 10 stages | 1.5 µs | 3.7 µs | 3.7 µs |
 
 - Each start takes the first figure again, and gives it as `ms_stage`. So a reader can tell the cost
-  of tallier from the cost of the program. In Chromium it read 0.78 µs, since the engine runs new
-  code slowly at first.
+  of tallier from the cost of the program. In Chromium it read 0.68 µs.
 - **A stage copies nothing on a page.** The first form walked the open units with the item of a
   `for`, which copied each one, and a stage took 1.55 µs. Tallier hides its own work from its
   counts, so `test_pages.nim` counts those copies from outside.
