@@ -62,6 +62,17 @@ A syllable comes about 1.4 s after it ends. Live speech gives more marks than a 
 the model hears less around each sound: 23.2% of the sounds, against 11.6%. Of the letters that it
 writes, 97.1% are right.
 
+### Test it with your own voice
+
+`tests/suites/passage.nim` holds a short story to read aloud, with its meaning in English. It holds
+each of the 423 pairs of sounds that a word of lojban can hold. Record it in any common format. Then
+`score` says how many sounds came out right, and names each pair that failed. It keeps nothing of
+the recording.
+
+```sh
+nim r tools/build.nim score reading.ogg
+```
+
 ## Authority
 
 The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan, first edition, 1997.
@@ -77,9 +88,10 @@ nim r tools/build.nim listen <file>               # from this folder: hear one r
 nim r tools/build.nim live                        # from this folder: hear the microphone
 nim r tools/build.nim pack                        # from this folder: archive of test recordings
 nim r tools/build.nim drive                       # from this folder: hear that archive, and count
+nim r tools/build.nim score <file>                # from this folder: score a reading of the passage
 ```
 
-The verbs `listen`, `live` and `drive` need the model and ONNX Runtime for Linux on x86-64, and
+Each verb that hears needs the model and ONNX Runtime for Linux on x86-64, and
 `drive` also needs the archive that `pack` builds. They fetch each file from the store of the
 repository. The variable `TSICREPU_ASSETS` can name a folder that holds the files instead.
 

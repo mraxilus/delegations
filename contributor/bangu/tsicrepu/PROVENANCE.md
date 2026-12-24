@@ -401,9 +401,10 @@ The rules of the measure, and what it does not reach:
 - **Each count is held exactly.** So better hearing fails too, until the code and the table of
   Figures both give the new count.
 - **No processor that was tried moves a letter.** ONNX Runtime and `ffmpeg` pick their code by the
-  processor, so a chance near a bound could fall on its other side. On 2026-12-24, three machines
-  gave the same text letter for letter. Two are runners, with a Xeon Platinum 8370C and with an EPYC
-  7763 of AMD. The third is the machine of this delegate, a Xeon with AMX.
+  processor, so a chance near a bound could fall on its other side. On 2026-12-24, five machines
+  gave the same text letter for letter. Four are runners: two of Intel, a Xeon Platinum 8370C and a
+  Xeon 6975P-C, and two of AMD, an EPYC 7763 and an EPYC 9V45. The fifth is the machine of this
+  delegate, a Xeon with AMX.
 - **Nor does code for a lesser processor**, tried on the same day. A small library answered the
   instruction `cpuid` without AVX-512, then without AVX and FMA too. `ffmpeg` also decoded without
   AVX2. Comment 8028492933 on #1627 holds the library. In whole recordings, nearly each chance above
@@ -444,6 +445,39 @@ reach.
 **The speech of `suites/words.nim` pauses only where CLL 4.9 asks for it.** It holds each
 gismu of the list of the parser, and each single cmavo but the few that change how the words
 around them read. It holds no lujvo, no borrowed word and no name yet.
+
+## Passage
+
+**One passage, read aloud, tests each pair of sounds.** The Architect asked for a text to read that
+holds as many combinations as it can, in as few words as make sense (#919). A pair is two sounds
+beside each other inside one word, since each sound changes the other in the mouth. Lojban permits
+423 pairs, and `suites/passage.nim` holds each one.
+
+| Pair | Count | CLL |
+| --- | ---: | --- |
+| a consonant, then a vowel | 102 | 3.1 |
+| a vowel, then a consonant | 102 | 3.1 |
+| two consonants | 179 | 3.6 |
+| two vowels with `'` between them, and the name `y'y` | 26 | 3.5 |
+| a diphthong | 14 | 3.4 |
+
+- **The pairs come from CLL and from the parser, and never from the passage.** So
+  `suites/test_passage.nim` fails where a change of the text loses a pair. It also asks the parser
+  to read each sentence and each word.
+- **No sentence is idle.** Each one holds a pair that no other one holds, by the same suite.
+- **It is a story, and that is its cost.** It takes 553 words and 1,933 letters. A search over the
+  word lists of the Logical Language Group found 138 words that hold the same pairs, but two. A
+  person reads such a list in another voice than a story.
+- The story is the hare and the tortoise of Aesop, told anew here, so no licence binds it.
+- **Six words are not in the lists**: `cadli'u`, `ganynalci`, `saxmle`, `sipxau`, `tepfau` and
+  `xagmau`. The parser builds each one from words that are. No listed word holds `dl` or `px`.
+- The 17 recordings hold 179 of the 423 pairs, and the sound `y` 4 times. The passage holds `y` 53
+  times.
+- **What it leaves out**: most runs of three consonants, `iy` and `uy`, which only names hold, and
+  pairs across two words. A speaker may pause between two words, so no text settles those.
+- **The verb `score` hears one reading, and keeps nothing of it.** It prints the count of sounds,
+  and each pair that failed, for the whole reading and for live speech. It holds no count, since the
+  Architect ruled that a recording of the own voice stays private for now (#919D13).
 
 ## Recordings
 
@@ -522,8 +556,8 @@ this delegate, on 2026-12-22. Memory is unmeasured.
   speaker (CC BY-SA 4.0). Wikimedia refuses to serve those words to the machine of this delegate. So
   each figure here comes from the recordings that chose the bounds.
 - What does a model of this project learn from? The Architect ruled that recordings of the Architect
-  join once training starts. This repository is public, so ask the Architect first whether such a
-  recording may be public.
+  join once training starts. They stay private for now (#919D13), so none enters the repository or a
+  release of it. Whether synthetic speech may join them waits on the Architect (#919D12).
 - What makes live speech as good as a recording, and faster? The model learned from whole sentences,
   so it wants sound on both sides. A model of this project can learn from short windows instead.
   Nobody measured how much that gives.
