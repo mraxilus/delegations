@@ -1341,6 +1341,7 @@ suite "Hooks":
 
     for (old, new, said) in [
       ("**Recorded:**", "**Reply like:** `1`\n\n**Recorded:**", "stands out of order"),
+      ("**Waits on you**", "❌ `main` is red since run 12.\n\n**Waits on you**", "nothing else"),
       ("**Recorded:** [the ruling on the hooks](https://github.com/o/r/issues/9#issuecomment-2).",
         "**Recorded:** None.", "does not show"),
       ("**Reply like:** `merged, 2a`\n\n", "", "gives line `**Reply like:**`"),
@@ -1441,6 +1442,7 @@ suite "Hooks":
     for (broken, part) in [
       (whole.replace("## 2 of 4 · Lojban\n\n", ""), "place in queue"),
       (whole.replace("## 2 of 4 · Lojban", "**Group 1. Lojban.**"), "place in queue"),
+      (whole.replace("## 2 of 4 · Lojban", "## 2 of 4 ·"), "place in queue"),  # no name
       (whole.replace("**Reply like:** `merged, 5a`\n\n", ""), "gives line `**Reply like:**`"),
       (whole.replace(table & "\n\n", ""), "numbers its acts in table"),
       (whole.replace("| Act |", "| Item |"), "numbers its acts in table"),
