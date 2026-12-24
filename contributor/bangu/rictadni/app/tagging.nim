@@ -147,10 +147,11 @@ proc itemSuggested(suggestion: Suggestion): JsObject =
   ## Make item of gismu suggested: toggle that keeps it as tag, or removes it, and reads it.
   ##   It shows gloss of gismu and its confidence, which stays out where model gave none.
   result = make("li")
-  let gismu = $suggestion.gismu
-  let tile = button("tile", "", "", proc(event: JsObject) =
-    toggle(gismu)
-    read(gismu))
+  let
+    gismu = $suggestion.gismu
+    tile = button("tile", "", "", proc(event: JsObject) =
+      toggle(gismu)
+      read(gismu))
   discard tile.append(make("b", "", gismu))
   if suggestion.confidence.isSome:
     discard tile.append(make("span", "chance", $suggestion.confidence.get & "%"))

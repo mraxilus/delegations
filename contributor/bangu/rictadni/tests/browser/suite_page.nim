@@ -51,8 +51,8 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
       "{\"gismu\": \"barda\", \"gloss\": \"big `one`\"}]} Done."
     ## Hold answer stub gives: two gismu kept, three elements dropped, object wrapped in words.
   MODEL_STUB = "claude-opus-5-5"  ## Hold model stub names as applied.
-  OUTPUT_ANSWERED = "(.nif27)\n(.lang \"rictadni-1\")\n(stidi \"purdi\" \"garden \\28wall\\29\" 85)\n" &
-      "(stidi \"barda\" \"big\")\n"
+  OUTPUT_ANSWERED = "(.nif27)\n(.lang \"rictadni-1\")\n" &
+      "(stidi \"purdi\" \"garden \\28wall\\29\" 85)\n(stidi \"barda\" \"big\")\n"
     ## Hold output of run in mode `answered`, as `suggester --nif` prints it, written apart from it.
   REPORT_ANSWERED = "Answer came from `model-of-suite`."  ## Hold report of that run.
   REPORT_SERVED = "Run refused: setting `RICTADNI_SERVICE` is unset."
@@ -357,7 +357,7 @@ proc checkRuntime() {.async.} =
 proc checkAnswered() =
   ## Check run of server that kept gismu: tiles, status and report, then keep each as tag.
   expectThat tiles() == @[("purdi", "garden (wall)", "85%"), ("barda", "big", "")],
-    "tiles are suggestions of NIF, each with its confidence where it has one; got `" & $tiles() & "`"
+    "tiles are suggestions of NIF, with confidence where one has it; got `" & $tiles() & "`"
   expectThat byId("status").text == "Kept 2 gismu.", "status counts tiles"
   expectThat byId("status").className.to(cstring) == "status", "status shows no failure"
   expectThat byId("report").text == REPORT_ANSWERED, "report of child shown whole"

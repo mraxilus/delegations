@@ -83,7 +83,7 @@
 ##   So model sees words reader accepts.
 ##   It is same bytes on every request, so service caches it.
 ##     Rejected: definitions too, at five times size.
-##     Cost: prompt of 23,699 bytes on every request, which cache helps only within its
+##     Cost: prompt of 24,028 bytes on every request, which cache helps only within its
 ##       lifetime.
 ##   Passage is untrusted.
 ##   It goes inside one `<passage>` element with `&`, `<`, `>` and `"` escaped.

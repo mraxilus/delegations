@@ -33,7 +33,8 @@ suite "Internal: What tag page shows":
         "{\"gismu\": \"mi\", \"gloss\": \"me\"}, " &
         "{\"gismu\": \"purdi\", \"gloss\": \"again\"}, " &
         "{\"gismu\": \"barda\", \"gloss\": \"big `one`\"}]} Done.", "m")
-    check shown.suggestions == @[suggest("purdi", "garden", some(80)), suggest("barda", "big `one`")]
+    check shown.suggestions ==
+        @[suggest("purdi", "garden", some(80)), suggest("barda", "big `one`")]
     check shown.status == "Kept 2 gismu."  # status counts tiles, never lines of report
     check not shown.is_fail
     check toCommand(NAME_DEFAULT, shown.suggestions.mapIt($it.gismu)) ==
