@@ -108,10 +108,10 @@ func isDay(date: string): bool =
   ##   `2026-13-45` names none.
   if not date.isDateIso: return false
   let
-    year = date[0 .. 3].parseInt
+    year = date[0..3].parseInt
     month = date[5 .. 6].parseInt
     day = date[8 .. 9].parseInt
-  month in 1 .. 12 and day in 1 .. getDaysInMonth(Month(month), year)
+  month in 1..12 and day in 1..getDaysInMonth(Month(month), year)
 
 
 func isHeld*(claims: openArray[Claim]; cutoff: string; prefixes: openArray[string]): seq[bool] =

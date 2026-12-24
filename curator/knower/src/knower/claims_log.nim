@@ -1420,8 +1420,8 @@ proc commitClaims*(root, branch: string): bool =
   ##     Neither does merge, cherry-pick, revert or rebase in progress: rows wait in tree.
   ##   Change staged for other path stays staged, since commit takes path alone (`--only`).
   ##   Commit hook reads message as any other, and commit stays local, so next push carries it.
-  ##   Log that lost row commits nothing, since hand that removed it decides its commit. Log waits
-##     too while last commit is `test`, so its `fix` comes right after it.
+  ##   Log that lost row commits nothing, since hand that removed it decides its commit.
+  ##   Log waits too while last commit is `test`, so its `fix` comes right after it.
   ##   Failure of git commits nothing and raises nothing, so log that cannot commit refuses no turn.
   ##     Error goes to stderr, and log that hook staged is unstaged again, so index stays.
   let relative = branch.pathLog

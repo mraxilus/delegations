@@ -34,6 +34,10 @@ import std/[algorithm, math, options, sequtils, strutils]
 from ./blocks import FormClaim
 
 
+const FORMS_FIT = [FormClaim.Some, FormClaim.None, FormClaim.Other]
+  ## List forms that take intercept, in order of parameters, before types that count them.
+
+
 type  #  Define judgement that map reads, and map that fit gives.
   JudgementScored* = object
     ## Define judgement that log scored, as map and rates of each form read it.
@@ -51,7 +55,8 @@ type  #  Define judgement that map reads, and map that fit gives.
     intercepts*: array[FormClaim, Option[float]]
       ## Hold `a_form` of each form; none for form of too few judgements, and for unspecified.
 
-  Parameters = array[4, float]  ## Define intercepts of three forms, then slope, as fit holds them.
+  Parameters = array[FORMS_FIT.len + 1, float]
+    ## Define intercept of each form of `FORMS_FIT`, then slope, as fit holds them.
 
 
 const  #  Fix window, fit and words of map of forms.
@@ -66,8 +71,6 @@ const  #  Fix window, fit and words of map of forms.
     ## Bound figure that fit reads, from below and from above, so logit stays finite.
   ITERATIONS_NEWTON = 100  ## Bound steps of Newton's method.
   STEP_LAST = 1e-12  ## Stop Newton's method once no parameter moves more.
-  FORMS_FIT = [FormClaim.Some, FormClaim.None, FormClaim.Other]
-    ## List forms that take intercept, in order of parameters.
   WORDS_OPENING = ["the", "its", "this", "that"]
     ## List words that open subject of judgement, before its noun.
   NOUNS_SUBJECT = ["report", "reviewer", "review", "critic", "survey", "surveyor", "builder",
@@ -122,7 +125,7 @@ func spansDropped(text: string; mark: char): string =
     if opening < 0: break
     let closing = text.find(mark, opening + 1)
     if closing < 0: break
-    result.add text[at ..< opening] & " X "
+    result.add text[at..<opening] & " X "
     at = closing + 1
   result.add text[at .. ^1]
 
@@ -144,7 +147,7 @@ func quantifierAt(words: openArray[string], at: int): FormClaim =
 
 func quantifierFirst(words: openArray[string], start = 0): FormClaim =
   ## Read form of first quantifier of words from index; `Other` where none stands.
-  for at in start ..< words.len:
+  for at in start..<words.len:
     let form = words.quantifierAt(at)
     if form != FormClaim.Unspecified: return form
   FormClaim.Other
@@ -159,7 +162,7 @@ func subjectEnd(words: openArray[string]): Option[int] =
     let at = 1 + fillers
     for noun in NOUNS_SUBJECT:
       let parts = noun.split(' ')
-      if at + parts.len <= words.len and words[at ..< at + parts.len] == parts:
+      if at + parts.len <= words.len and words[at..<at+parts.len] == parts:
         return some(at + parts.len)
 
 
@@ -195,7 +198,7 @@ func formWords*(text: string): FormClaim =
 #[ Window and Fit ]#
 
 func windowForms*(
-  judgements: openArray[JudgementScored]; limit = JUDGEMENTS_WINDOW
+  judgements: openArray[JudgementScored]; limit: int = JUDGEMENTS_WINDOW
 ): seq[JudgementScored] =
   ## Keep last `limit` judgements of each form, by day, then by delegate, call and position.
   ##   Unspecified form takes none, so number and pick never enter it.
@@ -214,52 +217,55 @@ func features(judgement: JudgementScored): Parameters =
   result[^1] = judgement.confidence.logit
 
 
-func solved(matrix: array[4, Parameters]; vector: Parameters): Parameters =
+func solved(matrix: array[Parameters.len, Parameters]; vector: Parameters): Parameters =
   ## Solve `matrix · x = vector` by Gaussian elimination with partial pivot.
   ##   Matrix is positive definite, since penalty adds to its diagonal, so each pivot is nonzero.
   var (a, b) = (matrix, vector)
-  for column in 0..3:
+  for column in Parameters.low..Parameters.high:
     var pivot = column
-    for row in column + 1 .. 3:
+    for row in column + 1 .. Parameters.high:
       if abs(a[row][column]) > abs(a[pivot][column]): pivot = row
     swap(a[column], a[pivot])
     swap(b[column], b[pivot])
-    for row in column + 1 .. 3:
+    for row in column + 1 .. Parameters.high:
       let factor = a[row][column] / a[column][column]
-      for k in column..3: a[row][k] -= factor * a[column][k]
+      for k in column..Parameters.high: a[row][k] -= factor * a[column][k]
       b[row] -= factor * b[column]
-  for row in countdown(3, 0):
+  for row in countdown(Parameters.high, Parameters.low):
     var sum = b[row]
-    for k in row + 1 .. 3: sum -= a[row][k] * result[k]
+    for k in row + 1 .. Parameters.high: sum -= a[row][k] * result[k]
     result[row] = sum / a[row][row]
 
 
 func fitMap*(window: openArray[JudgementScored]): MapForms =
   ## Fit map of each form on judgements of window, as `windowForms` keeps them.
   ##   Form of fewer than `JUDGEMENTS_FIT_MIN` judgements takes no intercept.
-  const identity: Parameters = [0.0, 0.0, 0.0, 1.0]
+  const identity = block:  #  Hold identity map: each intercept 0, and slope 1.
+    var parameters: Parameters
+    parameters[^1] = 1
+    parameters
   var parameters = identity
 
   # Step toward maximum of penalised log likelihood until no parameter moves.
   for _ in 1..ITERATIONS_NEWTON:
     var
       gradient: Parameters
-      hessian: array[4, Parameters]
-    for k in 0..3:
+      hessian: array[Parameters.len, Parameters]
+    for k in Parameters.low..Parameters.high:
       gradient[k] = -PENALTY_MAP * (parameters[k] - identity[k])
       hessian[k][k] = PENALTY_MAP
     for judgement in window:
       if judgement.form notin FORMS_FIT: continue
       let
         x = judgement.features
-        z = (0..3).toSeq.foldl(a + parameters[b] * x[b], 0.0)
+        z = (Parameters.low..Parameters.high).toSeq.foldl(a + parameters[b] * x[b], 0.0)
         q = z.sigmoid
         y = (if judgement.is_hit: 1.0 else: 0.0)
-      for k in 0..3:
+      for k in Parameters.low..Parameters.high:
         gradient[k] += (y - q) * x[k]
-        for l in 0..3: hessian[k][l] += q * (1 - q) * x[k] * x[l]
+        for l in Parameters.low..Parameters.high: hessian[k][l] += q * (1 - q) * x[k] * x[l]
     let step = hessian.solved(gradient)
-    for k in 0..3: parameters[k] += step[k]
+    for k in Parameters.low..Parameters.high: parameters[k] += step[k]
     if step.allIt(abs(it) < STEP_LAST): break
 
   # Keep intercept of each form that holds enough judgements.

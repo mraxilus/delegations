@@ -134,7 +134,7 @@ suite "baseline score":
     check initClaim(0.55, State.Miss).scoreBaseline.get.isNear(-15.200309344505005)
 
 
-  test "claim annulled, waiting or unmarked, or at confidence outside 0 to 1, takes none":
+  test "claim annulled, waiting or unmarked, or at confidence of 0, 1 or outside, takes none":
     check initClaim(0.75, State.Annulled).scoreBaseline.isNone
     check initClaim(0.75, State.Waiting).scoreBaseline.isNone
     check initClaim(0.75, State.Unspecified).scoreBaseline.isNone
