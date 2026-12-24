@@ -890,10 +890,14 @@ func `==`(a, b: KeyChart): bool {.borrow.}
   ## jdice lo du'u xu kau `a` du `b`
 
 
-func hash(key: KeyChart): Hash = Hash(key)
+func hash(key: KeyChart): Hash =
   ## dunda le namcu poi `Table` .e `HashSet` cu pilno ke'a ki'u `key`
-  ##   .i le namcu cu du `key` ki'u lo nu ro cnita lerfu pe `key` cu frica
-  ##   .i se to'e cuxna fa lo nu mixre lo lerfu kei noi ke'a na sutra zmadu
+  ##   .i ne'i `C` le namcu cu mixre ro lerfu pe `key`
+  ##   .i ki'u bo le cnita lerfu pe `key` cu ka'e vasru le krasi po'o
+  ##   .i se ki'u bo le nu sisku cu clani va'o lo nu le namcu cu du `key`
+  ##   .i ne'i `JavaScript` le namcu cu du `key` ki'u lo nu lo nu mixre cu zbasu lo namcu pe
+  ##       `BigInt`
+  when defined(js): Hash(key) else: hash(int(key))
 
 
 func fillSets(chart: var Chart, terminals: openArray[Terminal], is_everywhere: bool): int =
@@ -1286,6 +1290,7 @@ func choose(chart: var Chart, head, start, finish: int): bool =
       # le na'e mulno selcu'a pe ro sinxa .e ro fanmo
       #   .i lo bavla'i sinxa cu cpacu lo cnino liste
       #   .i se to'e cuxna fa lo nu re liste cu basti simxu kei noi fukpi ri ne'i `JavaScript`
+      #   .i jdima fa lo nu pa clani porsi cu nitcu lo datni ro sinxa
       rows = @[newSeq[Choice](span + 1)]
     for k in countdown(body.high, 0):
       let length = (if body[k].is_terminal: 1 else: GRAMMAR_EBNF.lengths[body[k].code])
