@@ -1194,9 +1194,7 @@
     overflow: hidden;
     transition: max-width var(--anim) var(--ease);
   }
-  /* Bound is past what longest notation and `back` take in any language, and window's width
-     where that is less: picker and `back` then stand on two lines. */
-  .selection-menu-reveal.open { max-width: min(480px, 100vw - 44px); flex-wrap: wrap; }
+  .selection-menu-reveal.open { max-width: 260px; }
   .selection-menu-reveal select {
     width: auto; /* Override generic select's own width:100%, which fought this
       popover's own content-sized (not fixed-width) container -- auto lets control
