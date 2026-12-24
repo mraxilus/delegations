@@ -402,8 +402,9 @@ Each message holds these parts, in this order:
    - A new act takes the lowest free number above each number given that day, in UTC. So the
      numbers of a day only rise, and show how much came. The first new act of a day takes `C1`.
    - An open act keeps its number, also over midnight and while it is put off. A new act passes that
-     number by. The number of an act that finished is free again on the next day.
-   - The hook `prompt` prints your next numbers and each open act. Copy them, and count none.
+     number by. The number of an act that finished is free again on the next day, once a sign-off
+     leaves that act out.
+   - The hook `prompt` prints your next ten numbers and each open act. Copy them, and count none.
    - Each number opens with the letter C, for coordinator, as `C58`. The items of a delegate and
      the issues have numbers too, so a bare number can name three things. Write the letter in each
      place, as `act C58` in a sentence. Read a bare number in an answer as the number of an act.
