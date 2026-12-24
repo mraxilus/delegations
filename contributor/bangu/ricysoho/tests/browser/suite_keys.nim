@@ -215,14 +215,17 @@ proc runSuite() {.async.} =
   let tale = sampleNamed(NAME_TALE)
   expectThat not tale.isNull and current().text == tale.getAttribute("data-sample").to(cstring),
       "page opens on tale; got `" & $current().text & "`"
-  expectThat current().words.len == 0, "page shows tale before any read of it; got `" &
+  # le cipra cu tcidu le se jarco ki'u lo nu `current` cu ka'e vasru pa selci'a poi na se jarco
+  expectThat "cicyractu" in $node("#editor").textContent.to(cstring) and
+      current().words.len == 0, "page shows tale before any read of it; got `" &
       $current().words.len & "` words"
   started(scriptText())
   let editor = node("#editor")
   expectThat focusOn() == editor, "page starts ready to type"
   await settled()
-  expectThat current().words.len == COUNT_TALE and unitsOn() > 0, "worker reads whole tale; got `" &
-      $current().words.len & "` words"
+  expectThat current().words.len == COUNT_TALE and unitsOn() > 0 and answersTaken() > 0,
+      "worker reads whole tale; got `" & $current().words.len & "` words and `" &
+      $answersTaken() & "` answers"
   ended "Page opens on tale at once, and leaves its read to worker"
 
   await written(TEXT_SHORT)

@@ -58,13 +58,18 @@ suite "Internal: Samples":
       if found.len == 1: check found[0][1].readTextMarked.occurrences.len == count  # `#1382D2 a`
 
 
-  test "Page opens with tale of hare and tortoise, whole by count of words and paragraphs":
+  test "Tale of hare and tortoise is whole by count of words and paragraphs, and says that " &
+      "tortoise walks and that children listen":
     let found = SAMPLES.filterIt(it[0] == TALE.title)
     check found.len == 1
     if found.len == 1:
       let text = found[0][1]
       check text.readTextMarked.occurrences.len == TALE.words
       check text.count("ni'o") == TALE.paragraphs
+      # zo cadli'u se rafsi zo cando
+      #   .i zo .a'a cusku lo du'u le cusku po'o cu jundi
+      check "ky. dzuli'u le rufsu" in text and "cadli'u" notin text
+      check "ju'i lojbo verba" in text and ".a'a" notin text
 
 
   test "Long sample holds article citri lo glibau by count of words, and its notice names its " &

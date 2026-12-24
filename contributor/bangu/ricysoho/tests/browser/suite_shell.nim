@@ -376,6 +376,12 @@ proc runSuite() {.async.} =
   expectThat scrolledAt() > 0, "long text of writer stands scrolled before pick"
   discard node("[data-sample]:nth-child(9)").click()
   expectThat scrolledAt() == 0, "text that is picked shows its start; got `" & $scrolledAt() & "`"
+  scrolledTo("#editor".height / 2)
+  await settled()
+  expectThat scrolledAt() > 0, "picked text stands scrolled before its second pick"
+  discard node("[data-sample]:nth-child(9)").click()
+  expectThat scrolledAt() == 0, "text that is picked again shows its start; got `" &
+      $scrolledAt() & "`"
   ended "Text that is picked starts at its top, and scroll bar moves no word"
 
   commanded("new text")
