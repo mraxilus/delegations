@@ -377,7 +377,8 @@ first.
 - So that voice gained 41 sounds live, and other people lost none. It is one trial of one voice.
 - The share of one half, the halving by age and the 50 steps are guesses of this delegate.
 - The readings and the model that they taught stay outside the repository (#919D13). The verb copies
-  the readings into `build/`, which git ignores, and removes each copy after the course.
+  the readings into `build/speaker/`, which git ignores, and removes that folder after the course. A
+  stopped run leaves it, and the next one removes it first.
 
 **The steps are those of Adam, with the constants of the trial.** Rejected: more steps. On the held
 speech, the loss of people fell by 0.8% over the second half of 1,200 steps.
