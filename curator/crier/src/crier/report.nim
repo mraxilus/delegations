@@ -89,6 +89,7 @@
 ##   Cost: renderer adds angle brackets, so name given in them prints in two pairs.
 ##   Cost: path wins where finding names both, so name of source then shows nowhere.
 ##   Cost: path and rule print bare in line form, so path holding `: ` reads ambiguously there.
+##     Each control character of them still takes escape, so finding keeps one line.
 ##   Cost: summary is bold too, so location and summary differ by place alone.
 ##   Cost: each tool hashes its own parts, so two tools can form identity in two ways.
 ##     Only ricysoho holds part and offset now, so helper of crier would serve one tool.
