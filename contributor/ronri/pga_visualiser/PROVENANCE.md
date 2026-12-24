@@ -105,7 +105,8 @@ that are not built (Article XIII.1, XIII.7 and XIII.8):
 **The words of the algebra are rows as well.** The names of operations, kinds, inks, keys, buttons
 and drag choices are `Term` keys. `scene` and `interaction` map each enum to its keys, and hold no
 word. The notation stands outside the catalogue, because every language spells it alike. So do the
-units, the basis names, and the names of the file formats.
+basis names, and the names of the file formats. Each unit stands inside, in the routine that writes
+its figure.
 
 **The page fills its markup at build time, and not at load.** Its labels live in markup, not
 TypeScript, so a script sets none of them. A script that set them would blank the page until scripts
@@ -127,27 +128,34 @@ name of one key pass. Each kind of source has its own rule:
 | Source | Refused |
 |--------|---------|
 | `shell.html` | A word in a text, in an attribute that a reader meets, or in `content` of CSS |
-| Browser scripts | A literal word where a script hands text to the page, as at `.textContent` |
+| Browser scripts | A literal word where a script hands text to the page, and any sentence |
 | `panel`, `help`, `interaction`, `scene` | A literal word anywhere, but in an assertion or an id |
-| `bridge`, `main` | A literal word at the call that hands text over |
+| `bridge`, `main` | A literal word at each call that hands text over, and any sentence |
 
 The guard also refuses a catalogue row that no front-end names, so the catalogue cannot grow words
-written for nobody. It does not follow a value: a word that a script puts in a variable first passes
-it. The drive of words sees that one on the page. Nothing sees it in the window, whose modules are
-swept whole for that reason.
+written for nobody. A sentence opens with a capital and ends with its mark. So it is found before it
+reaches a call, but for one that is for a person who works on the code.
+
+**A label that a script puts in a variable first passes the guard.** The drive of words sees it
+where one of its states shows it. In `main`, nothing sees such a label. The other modules of the
+window are swept whole.
 
 **The drive reads the page with words longer than the catalogue holds.** The `stretched` verb writes
 that page to a file of its own. Each text on it is half as long again up to three times as long, by
 the lengths of `GUIDE.md`, How to show words. It stands between `«` and `»` (`tools/stretch.nim`).
 
-`drive/words.ts` opens each menu, tab and section at three sizes: 1200×900, 660×600 and 320×568. It
-fails on words that leave their box or the window, and on a control that no press reaches. It also
-fails on a word without its marks, since no row of the catalogue gave that one.
+`drive/words.ts` opens each menu, tab and section at four sizes: 1200×900, 660×600, 420×800 and
+320×568. It fails in each of four cases:
+
+- words leave their box or the window;
+- a section heading runs under the chips;
+- no press reaches a control;
+- a word stands without its marks, so no row of the catalogue gave it.
 
 Its reading first runs on a page that cuts words on purpose, and must refuse each one. A name that a
-reader gave may end in an ellipsis, so it is not read. Two controls that overlap pass where both can
-still be pressed. **The window has no such drive.** Its label column is 96 px wide, which a longer
-language can outgrow (Known limitations).
+reader gave may end in an ellipsis, so it is not read. Two other controls that overlap pass where
+both can still be pressed. **The window has no such drive.** Its label column is 96 px wide, which a
+longer language can outgrow (Known limitations).
 
 **A report for a person who works on the code stays in English, in the code** (Article XIII.2). The
 log of a failed save is one, in small print under the sentence that says what to do. It carries
@@ -199,8 +207,8 @@ line.
 Verified by `suites.nim`: the read of the catalogue as text names every key in order. It reads the
 words of every row as the compiled catalogue holds them. The guard refuses each kind of source that
 writes a word, in fixtures of its own, and passes each file of both front-ends. Each message that
-counts reads right at zero, one and two. On koch's compiler, `nim check` of the driver reaches no
-module under `src/`.
+counts reads right at zero, one and two. Each operation, button, key and drag choice is named by its
+own row. On koch's compiler, `nim check` of the driver reaches no module under `src/`.
 
 Verified by driven check: the language on the root and on each outermost element, no box that cuts,
 and no word of no catalogue. Each failed before the fix that answers it. **Unverified**: how a true
@@ -1244,7 +1252,9 @@ cost about 2.5 MB fetched into `build/fonts`, because `stb_truetype` reads uncom
 **Every codepoint that the build writes is asked of the font face that sets it** (Article X.8).
 `shown.codepointsShown` gathers the text from where it is composed, for `--drive-font-faces` and for
 the page alike. That is the wording catalogue, help, the notation of each operation, the basis
-names, the wheel and the units. It adds printable ASCII, since a reader names objects in it.
+names, the wheel and the units. It adds printable ASCII, since a reader names objects in it. A suite
+test holds it to each character that the source of the catalogue writes.
+
 `gui.hasGlyph` loads each codepoint through the font face of each role, as drawing does, and reports
 each one that would draw as `.notdef`. The title role is asked for the panel headings alone, because
 nothing is merged into its font face.
@@ -5255,12 +5265,9 @@ for the fixes of each patch release (`GUIDE.md`, Toolchain). Koch fetches it and
 Rejected: a pin by commit on `devel`. Each machine and each runner then clones and builds the
 compiler, in minutes where a tarball takes seconds.
 
-**The releases 2.4.0, 2.4.2 and 2.4.4 reach the own source of this project twice.** The lexer reads
-`-☆(m)` as one operator `-☆`, so it is spelled `-(☆m)`. The compile-time evaluator refuses a
-`cstring` constant converted from a string that a call returns, as "refers to invalid memory". So
-`TEXT_SCENE_EMPTY` in `panel.nim` folds the call with `static` first, and stays a C string that each
-frame reads without a conversion. Verified by `nim check` of 2.4.0 on 2026-11-29, and of 2.4.2 and
-2.4.4 on 2026-12-17: without `static`, each refuses the constant, and reads `-☆(3)` as `-☆`.
+**The releases 2.4.0, 2.4.2 and 2.4.4 reach the own source of this project once.** The lexer reads
+`-☆(m)` as one operator `-☆`, so it is spelled `-(☆m)`. Verified by `nim check` of 2.4.0 on
+2026-11-29, and of 2.4.2 and 2.4.4 on 2026-12-17: each reads `-☆(3)` as `-☆`.
 
 **The pin carries the four projections, so the project calls them from `pga`.** `projectCentral`,
 `projectCentralAnti`, `projectOrthogonal` and `projectOrthogonalAnti` have bodies at the pin. Each
