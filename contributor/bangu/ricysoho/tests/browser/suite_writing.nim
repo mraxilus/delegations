@@ -82,6 +82,10 @@ proc keyed(node: JsObject, key: cstring, is_control = false) {.importjs:
   "#.dispatchEvent(new KeyboardEvent('keydown', { key: #, ctrlKey: #, " &
   "bubbles: true, cancelable: true }))".}
   ## rinka pa nu danre pa batke
+proc chorded(node: JsObject, key, code: cstring) {.importjs:
+  "#.dispatchEvent(new KeyboardEvent('keydown', { key: #, code: #, altKey: true, " &
+  "bubbles: true, cancelable: true }))".}
+  ## rinka pa nu danre pa batke ca lo nu danre `Alt`
 proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
   "#.dispatchEvent(new InputEvent('beforeinput', " &
   "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
@@ -695,18 +699,32 @@ proc runSuite() {.async.} =
       editor = DOCUMENT.getElementById("editor")
       back = DOCUMENT.getElementById("palette-back")
       input = DOCUMENT.getElementById("palette-input")
-    for (act, key) in [("menu", "/"), ("arrow", "ArrowRight")]:
-      await textWritten(paragraphsPlain(PARAGRAPHS_FAR))
+    # `Alt+N` cu pixra pu lo nu le valsi cu mulno
+    #   .i le gunka poi denpa pa notci cu dunda le pamoi pagbu po'o
+    #   .i se ki'u bo le papri cu cpacu lo drata pagbu be pa drata selci'a ba lo nu danre
+    #   .i ku'i ro ju'agri cu cnino le gunka ki'u lo nu ri dunda ro pu se tcidu ne'i pa pagbu
+    for act in ["menu", "arrow", "next problem", "next problem while worker reads"]:
+      let
+        is_held = act == "next problem while worker reads"
+        text = paragraphsPlain(PARAGRAPHS_FAR)
+        # `Alt+N` cu klama pa drata pagbu ji'a
+        units_most = if act in ["menu", "arrow"]: UNITS_KEY_MOST else: UNITS_KEY_MOST + 1
+      await textWritten(if is_held: text.replace("\n\n", " coi\n\n") else: text)
       selected(1, 1)
       await nextFrame()
       editor.inputted("insertText", "k")
+      if is_held: postsHeld()
       for _ in 0..<FRAMES_AFTER: await nextFrame()
+      if is_held: expectThat isAsking(), "worker still reads as key comes"
       unitsHeld()
       changesWatched()
-      editor.keyed(cstring(key))
+      if act == "menu": editor.keyed("/")
+      elif act == "arrow": editor.keyed("ArrowRight")
+      else: editor.chorded("n", "KeyN")
       let changes = changesCounted()
+      if is_held: postsLet()
       expectThat (act != "menu") or not back.hidden.to(bool), "key opens menu right after letter"
-      expectThat changes[1] <= UNITS_KEY_MOST, act & " right after letter changes few parts of " &
+      expectThat changes[1] <= units_most, act & " right after letter changes few parts of " &
           "text in its own task; got `" & $changes[1] & "`"
       await settled()
       expectThat unitsLost() <= UNITS_LETTER_MOST, act & " right after letter leaves each other " &
@@ -723,7 +741,8 @@ proc runSuite() {.async.} =
           "puts it; got other places at `" & $amiss & "`"
       expectThat labels == labelsShown(), "labels after " & act & " right after letter are those " &
           "of whole draw; got `" & $labels & "` for `" & $labelsShown() & "`"
-  ended "Menu and arrow right after letter draw no reading of other text, and touch no other part"
+  ended "Menu, arrow and next problem right after letter draw no reading of other text, and " &
+      "touch no other part"
 
   # le papri cu pixra le se tcidu poi denpa pu lo nu xruti le korbi
   #   .i ki'u bo pa karda cu cmene pa valsi ta'i le stuna'u be ri ne'i le pu se tcidu
