@@ -395,11 +395,19 @@ the table of forms, so one constant names one span of recent claims.
   150 rows over four kinds never pass the window, so it holds kinds of no more than 150 alone.
 
 **`start` and `koch figures` print the spread of each kind after its base rates (#1179).** It gives
-the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. It reads
-the last 20 calls of the kind, by date (`D4 a` of #1515). Each call counts once, and its row of last
-position gives each figure (`D6 a` of #1413). A last time with no result gives none. A cell under 3
-calls takes `-`.
+the 5th, 50th and 95th percentiles of the tokens, cost, time and findings of past calls of the kind.
+It reads the last 20 calls of the kind, by date (`D4 a` of #1515). Each call counts once, and its
+row of last position gives its tokens, cost and time (`D6 a` of #1413). A last time with no result
+gives none. A cell under 3 calls takes `-`.
 
+- The findings of a call come from its estimate whose text holds the word `findings`, as `D1 a` of
+  #1720 rules. Reason: at `236c150ec`, 168 reviews gave a median of 9 findings, against a median
+  estimate of 5. The 90% ranges held 76% of them, and each miss fell above its range.
+- The greatest such count of a call stands, since the findings of one sort never pass all of them.
+  Cost: a call that estimates the findings of one sort alone gives that count, as 1 of 168 did.
+- Rejected: a shift of each stated range in the log. It held 91% of 148 estimates, where the last 20
+  calls alone held 80%. But the delegate still plans with the low figure (`b` of #1720D1). It comes
+  back where the ranges of 50 more reviews hold less than 85%.
 - Choice: a later block of a call gives each figure, as it likely covers more (expected, from one
   call of 403 at `6c97f2e80`). Cost: a later block that numbers its claims from 1 again gives none.
 - The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
