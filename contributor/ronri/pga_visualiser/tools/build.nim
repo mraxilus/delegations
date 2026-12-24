@@ -409,9 +409,9 @@ proc checkWording() =
     found.add PATH_SHELL & ":" & $line & ": " & text
   for path in walkFiles("src" / "browser" / "*.ts"):
     for (line, text) in wordsScript(readFile(path)): found.add path & ":" & $line & ": " & text
-  # Window caption is one piece of shown text living outside three files swept above.
-  #   Entry point is not swept whole: it is full of option names, paths and error text.
-  #     No reader of window ever sees those, and check that flags those is check nobody reads.
+  # Window caption is one piece of shown text that no call above hands over.
+  #   Entry point is read at its calls and for sentences, and not swept whole.
+  #     It is full of option names, paths and error text, which no reader of window ever sees.
   #   Its one showing declaration is read instead, and held to *naming* where caption comes from.
   #   Positive rather than prohibiting: rule forbidding one spelling reads whole file.
   #     So comment naming product fails build, and split literal walks straight past it.

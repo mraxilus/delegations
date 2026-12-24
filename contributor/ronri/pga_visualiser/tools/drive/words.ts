@@ -114,7 +114,10 @@ async function readWords(page: Page): Promise<Reading> {
     // Words that stand in no text: what screen reader says, and what style sheet adds.
     for (const element of document.body.querySelectorAll('*')) {
       if (isData(element)) continue;
-      for (const name of ['aria-label', 'title', 'placeholder', 'alt']) {
+      for (const name of [
+        'alt', 'aria-description', 'aria-label', 'aria-roledescription', 'aria-valuetext',
+        'placeholder', 'title',
+      ]) {
         const text = element.getAttribute(name) ?? '';
         if (isWords(text) && !text.startsWith(mark)) {
           unlisted.push(nameOf(element) + ' ' + name + ': ' + text);
