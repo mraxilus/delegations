@@ -5,7 +5,7 @@
 
 import std/[options, os, strutils, tempfiles, unittest]
 from std/posix import nil
-import ../../src/knoller/compilers
+import ../../src/knoller/[compilers, pins]
 when not defined(windows): import ../../src/knoller/proofs  # prover of pin, on POSIX alone
 
 
@@ -62,11 +62,15 @@ proc writeToolchain(root, pin: string) =
   ## Write toolchain of pin under cache root.
   ##   Toolchain's `nim` names pin as version, and runs compiler building suite for every other
   ##       command.
+  ##   Commit pin stands in its line of hash, as compiler prints it.
   createDir(root / pin / "bin")
+  let version =
+    if pin.isCommit: "Nim Compiler Version 9.9.9 [Linux: amd64]\n\ngit hash: " & pin
+    else: "Nim Compiler Version " & pin & " [Linux: amd64]"
   writeFile(
     root / pin / "bin" / "nim",
-    "#!/bin/sh\nif [ \"$1\" = --version ]; then echo \"Nim Compiler Version " & pin &
-    " [Linux: amd64]\"; exit 0; fi\nexec " & NIM.quoteShell & " \"$@\"\n",
+    "#!/bin/sh\nif [ \"$1\" = --version ]; then echo \"" & version & "\"; exit 0; fi\nexec " &
+    NIM.quoteShell & " \"$@\"\n",
   )
   inclFilePermissions(root / pin / "bin" / "nim", {fpUserExec})
 
@@ -89,6 +93,20 @@ proc writeRelease(directory, pin: string; meanwhile = ":"; version = pin) =
     meanwhile & ";;\n*) cp " & tarball.quoteShell & " \"$2\";; esac\n",
   )
   inclFilePermissions(directory / "tools" / "curl", {fpUserExec})
+
+
+proc writeSource(directory, pin, meanwhile: string) =
+  ## Write `tools/git` whose clone holds `build_all.sh`, which builds toolchain of pin.
+  ##   `meanwhile` is shell command checkout runs, as other run would act then.
+  writeToolchain(directory / "built", pin)
+  createDir(directory / "tools")
+  writeFile(
+    directory / "tools" / "git",
+    "#!/bin/sh\nfor last; do :; done\nif [ \"$1\" = clone ]; then mkdir -p \"$last\"\n" &
+    "echo 'cp -R " & quoteShell(directory / "built" / pin / "bin") & " .' > " &
+    "\"$last/build_all.sh\"\nelse " & meanwhile & "\nfi\n",
+  )
+  inclFilePermissions(directory / "tools" / "git", {fpUserExec})
 
 
 
@@ -249,7 +267,9 @@ suite "Compilers":
             writeToolchain(cache, "9.9.6")
             moveDir(cache / "9.9.6", cache / pin)
           of "file": writeFile(cache / pin, "junk\n")
-          of "link": createSymlink(beside, cache / pin)
+          of "link":
+            createSymlink(beside, cache / pin)
+            createSymlink(beside, cache / (pin & ".fetching"))  # work folder of fetch too
           else: createSymlink(root / "absent", cache / pin)
           if stale in ["junk", "other version"]:
             createDir(cache / pin / "lib")
@@ -300,31 +320,65 @@ suite "Compilers":
           check refusal in streams.errors
 
 
-  test "fetch keeps tree that other run finished meanwhile":
-    # Case as found (review of fix above, 2026-12-24): fetch removed tree that served pin already.
+  test "tree that other run finished meanwhile stays, whether fetch or build ends well or fails":
+    # Case as found (reviews of #1665, 2026-12-24): fetch removed tree that served pin already.
+    #   It did so where it ended well, then where its digest failed.
+    #   Build raised `OSError` (Directory not empty) at `moveDir` there.
+    # Domain: fetch of release and build of commit, each ending well and failing.
     when defined(windows):
-      # Gap: stub `curl` and toolchain are `sh` scripts, and knoller fetches nothing on Windows.
+      # Gap: stub tools and toolchain are `sh` scripts, and knoller fetches nothing on Windows.
       skip()
     else:
-      if platform(hostOS, hostCPU).len == 0:
-        # Gap: nim-lang.org publishes no tarball for this host, so pin is built and not fetched.
-        skip()
-      else:
-        const pin = "9.9.7"  #  Name version stub tarball serves.
+      let path = getEnv("PATH")
+      defer: putEnv("PATH", path)
+      for (pin, ending) in [
+        ("9.9.7", ":"),
+        ("9.9.7", "exit 22"),
+        (COMMIT, ":"),
+        (COMMIT, "exit 1"),
+      ]:
+        # Skip release where nim-lang.org publishes no tarball for this host, as it is built there.
+        if not pin.isBuilt("") and platform(hostOS, hostCPU).len == 0: continue
+        checkpoint pin & " " & ending
         let
           directory = createTempDir("knoller_", "_meanwhile")
           (cache, other) = (directory / "cache", directory / "other")
+          meanwhile = "cp -R " & quoteShell(other / pin) & " " & cache.quoteShell & "; " & ending
         defer: removeDir(directory)
         writeToolchain(other, pin)
         writeFile(other / pin / "mark", "x\n")
-        writeRelease(directory, pin, "cp -R " & quoteShell(other / pin) & " " & cache.quoteShell)
-        let path = getEnv("PATH")
+        writeRelease(directory, pin, meanwhile)
+        writeSource(directory, pin, meanwhile)
         putEnv("PATH", directory / "tools" & PathSep & path)
-        defer: putEnv("PATH", path)
         var bin: Option[string]
         discard captureStreams(proc () = bin = resolve(pin, Compiler(), cache))
         check bin == some(cache / pin / "bin")
         check fileExists(cache / pin / "mark")  # tree of other run stands
+
+
+  test "build replaces stale tree of pin in cache":
+    # Domain: link to folder at pin, whose files stay; stale tree is as fetch meets it.
+    when defined(windows):
+      # Gap: stub `git` and toolchain are `sh` scripts, and knoller builds nothing on Windows.
+      skip()
+    else:
+      let
+        directory = createTempDir("knoller_", "_build")
+        (cache, beside) = (directory / "cache", directory / "beside")
+        path = getEnv("PATH")
+      defer: removeDir(directory)
+      createDir(cache)
+      createDir(beside / "bin")
+      writeFile(beside / "bin" / "nim", "junk\n")
+      createSymlink(beside, cache / COMMIT)
+      writeSource(directory, COMMIT, ":")
+      putEnv("PATH", directory / "tools" & PathSep & path)
+      defer: putEnv("PATH", path)
+      var bin: Option[string]
+      discard captureStreams(proc () = bin = resolve(COMMIT, Compiler(), cache))
+      check bin == some(cache / COMMIT / "bin")
+      check not symlinkExists(cache / COMMIT) and dirExists(cache / COMMIT)
+      check readFile(beside / "bin" / "nim") == "junk\n"
 
 
   test "toolchains resolve each pin once: PATH where it serves, cache next, and failure held":
