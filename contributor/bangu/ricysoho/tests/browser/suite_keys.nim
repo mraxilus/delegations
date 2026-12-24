@@ -16,6 +16,9 @@ import ./report
 
 
 const  # lo stodi pe le cipra
+  NAME_TALE = "cicyractu .e cakyrespa"
+    ## le cmene be le lisri poi le papri cu jarco ke'a ca lo nu cfari
+  COUNT_TALE = 567  ## le klani be lo valsi pe le lisri
   WAIT_MOST = 1_200  ## le traji klani be lo pixra poi pa cipra cu denpa ke'a
   FRAMES_STILL = 6  ## le klani be lo pixra poi cenba no da pu lo nu le cipra cu tcidu
   STEPS_MOST = 200  ## le traji klani be lo nu danre poi pa cipra cu cadzu ta'i ke'a
@@ -60,6 +63,10 @@ proc focused(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
 proc blurred(node: JsObject) {.importjs: "#.blur()".}
   ## vimcu le cuxna fi le dacti
+proc sampleNamed(name: cstring): JsObject {.importjs:
+  "(Array.from(document.querySelectorAll('[data-sample]')).find(function(b) { " &
+  "return b.textContent === #; }) || null)".}
+  ## le batke be pa mupli to `null` va'o lo nu no batke cu ponse le cmene toi
 proc clicksWatched() {.importjs: "(function() { window.CLICKED = []; " &
   "var was = EventTarget.prototype.addEventListener; " &
   "EventTarget.prototype.addEventListener = function(name) { " &
@@ -203,10 +210,24 @@ proc runSuite() {.async.} =
   forgotten()
   clicksWatched()
   wiredPage()
+  # pa papri poi ralte no se ciska cu jarco pa clani lisri
+  #   .i se ki'u bo le gunka po'o cu tcidu ri
+  let tale = sampleNamed(NAME_TALE)
+  expectThat not tale.isNull and current().text == tale.getAttribute("data-sample").to(cstring),
+      "page opens on tale; got `" & $current().text & "`"
+  # le cipra cu tcidu le se jarco ki'u lo nu `current` cu ka'e vasru pa selci'a poi na se jarco
+  expectThat "cicyractu" in $node("#editor").textContent.to(cstring) and
+      current().words.len == 0, "page shows tale before any read of it; got `" &
+      $current().words.len & "` words"
   started(scriptText())
   let editor = node("#editor")
   expectThat focusOn() == editor, "page starts ready to type"
   await settled()
+  expectThat current().words.len == COUNT_TALE and unitsOn() > 0 and answersTaken() > 0,
+      "worker reads whole tale; got `" & $current().words.len & "` words and `" &
+      $answersTaken() & "` answers"
+  ended "Page opens on tale at once, and leaves its read to worker"
+
   await written(TEXT_SHORT)
   expectThat current().text == TEXT_SHORT, "test writes its text; got `" & $current().text & "`"
 

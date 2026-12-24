@@ -65,6 +65,13 @@ suite "Style §5":
       ("addr(x)[].float", "float(addr(x)[])"),
       ("x.addr[].float", "float(x.addr[])"),
       ("type(x).float", "float(type(x))"),
+      ("static(x).float", "float(static(x))"),
+      ("\"abc\"[i].int", "int(\"abc\"[i])"),  # case as found (review of #1700): string was lost
+      ("fmt\"{a}\"[0].int", "int(fmt\"{a}\"[0])"),
+      ("'a'.int", "int('a')"),
+      ("cast [int] (x).float", "float(cast [int] (x))"),
+      ("f(x)\"a\".len.float", "f(x) float(\"a\".len)"),
+      ("a.\n    b.float", "a.\n    b.float"),  # chain over lines stays
       ("x.end.float", "float(x.end)"),  # keyword after `.` names field
       ("fmt\"{a}\".len.float", "float(fmt\"{a}\".len)"),
       ("not(a > b).bool", "not bool(a > b)"),

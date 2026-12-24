@@ -62,17 +62,17 @@ func prefixes(source: string): seq[Prefix] =
     if tokens[close].spelling(source) != ")" or tokens[close].after != t.first: continue
     if name.first != t.after or name.kind != KindToken.Word: continue
     if not name.spelling(source).isNameTarget: continue
-    let open = partners[close]
-    if open < 0 or tokens.isCallOpen(partners, open, source): continue
-    if open > 0 and tokens[open-1].kind == KindToken.Close and
-        tokens[open-1].after == tokens[open].first:
-      continue  # Value of `cast[T](…)` is no group.
+    let
+      open = partners[close]
+      found = receiver(tokens, partners, k, source)
+    if open < 0 or found.isNone: continue
+    let first = found.get
+    if first != tokens.openerSigil(open, source): continue  # Arguments of call, or value of `cast`.
     if not isGroup(tokens, partners, open, close, source): continue
     if not tokens.isCompound(partners, open + 1, close - 1, source): continue
 
     # Shape prefix call: group's text opens arguments, then call's own where it takes some.
     let
-      first = tokens.openerSigil(open, source)
       callee = tokens.leadWord(first) & name.spelling(source)
       inner =
         if first == open: source[tokens[open].after..<tokens[close].first]

@@ -2200,6 +2200,8 @@ proc runSuite() {.async.} =
   started(script)
   let editor = DOCUMENT.getElementById("editor")
   if is_book:
+    # le gunka cu mulno le nu tcidu le lisri poi le papri cu jarco ke'a ca lo nu cfari
+    await settled()
     await editor.bookTested
     reportEnd(if countFailures() > 0: 1 else: 0)
     return

@@ -231,9 +231,14 @@ func isMarkerExport(tokens: openArray[Token], k: int, lasts: openArray[int], sou
 func isMerging*(source: string, run: openArray[Token]): bool =
   ## Decide whether tokens of run glued lex as other tokens.
   ##   Result is one operator, as `|∙` and `⊖` lex `|∙⊖`, or one literal, as `-` and `1` lex `-1`.
+  ##   Operator that ends on glyph takes no string glued after it, which Nim lexes as raw string.
   ##   Binary operator is read with both its neighbours, so `i-1` stays three tokens.
   var spellings: seq[string]
-  for t in run: spellings.add t.spelling(source)
+  for k, t in run:
+    spellings.add t.spelling(source)
+    if k > 0 and t.kind == KindToken.Text and run[k-1].kind == KindToken.Operator and
+        spellings[k-1][^1] >= '\x80':
+      return true
   let glued = spellings.join
   var lexed: seq[string]
   for t in glued.tokens: lexed.add t.spelling(glued)
@@ -386,7 +391,20 @@ func exponentLast(
   if m >= elements.len or elements[m].kind != KindElement.Operand: return none(int)
   if elements.isArgument(m + 1): return none(int)
   let last = elements[m].last
-  if tokens[last].kind == KindToken.Open: none(int) else: some(last)
+  if tokens[last].kind == KindToken.Open: return none(int)
+
+  # Bracket or field that goes on after line belongs to exponent, though its elements end there.
+  #   So can operand after comment on same line, as argument of command call.
+  var next = last + 1
+  while next < tokens.high and tokens[next].kind == KindToken.Comment: inc next
+  if next <= tokens.high:
+    let
+      t = tokens[next]
+      is_on_line = t.line == tokens[last].line
+    if t.spelling(source) == "." or
+        (is_on_line and (t.kind == KindToken.Open or next > last + 1)):
+      return none(int)
+  some(last)
 
 
 

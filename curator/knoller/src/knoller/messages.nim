@@ -197,9 +197,14 @@ func isCommand(
   ## Decide whether value is command call, i.e. operand right after operand, as `up x`.
   ##   Rest of concatenation is its argument, so text added there would change what it takes.
   ##   `&` glued to operand after it alone opens argument too, as `up &"{x}"`, and joins nothing.
-  let
-    elements = elements(tokens, partners, piece.first, piece.last, source)
-    next = piece.last + 1
+  ##   So does operand after comment on same line, as `up #[ Text. ]# x`.
+  let elements = elements(tokens, partners, piece.first, piece.last, source)
+  var next = piece.last + 1
+  while next < tokens.high and tokens[next].kind == KindToken.Comment: inc next
+  if next > piece.last + 1 and next <= tokens.high and
+      tokens[next].line == tokens[piece.last].line and
+      tokens[next].kind notin {KindToken.Close, KindToken.Comma, KindToken.Operator}:
+    return true
   if next < tokens.high and tokens[next].spelling(source) == "&" and
       tokens[next].first > tokens[piece.last].after and
       tokens[next+1].first == tokens[next].after:
