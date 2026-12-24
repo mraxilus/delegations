@@ -87,9 +87,9 @@ proc textChanged(element: JsObject, text: cstring): Future[void] {.importjs:
 proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
   ## Copy iterable of browser into array.
 
-proc initKeyDown(key: cstring): JsObject {.importjs:
-    "new KeyboardEvent('keydown', {key: #, bubbles: true, cancelable: true})".}
-  ## Make event of key pressed, as browser makes it.
+proc initKeyDown(key: cstring, is_control = false): JsObject {.importjs:
+    "new KeyboardEvent('keydown', {key: #, ctrlKey: #, bubbles: true, cancelable: true})".}
+  ## Make event of key pressed, with key Control or without, as browser makes it.
 
 proc initInput(): JsObject {.importjs: "new Event('input', {bubbles: true})".}
   ## Make event of field changed by typing, as browser makes it.
@@ -152,6 +152,11 @@ proc rowChosen(): seq[string] =
 
 proc nameInFront(): string = $byId("name").value.to(cstring)
   ## Read name of thing in front.
+
+proc attribute(element: JsObject, name: string): string =
+  ## Read attribute of element; empty where absent.
+  let value = element.getAttribute(cstring(name))
+  if value.isNull: "" else: $value.to(cstring)
 
 proc isFocused(element: JsObject): bool = DOCUMENT.activeElement == element
   ## Test element of page holds focus.
@@ -581,13 +586,21 @@ proc checkSearch() =
   ended "Search finds things as `find` does, in its order, and says how each term reads"
 
   # Walk rows by arrows, round both ends, and open thing of row chosen by Enter.
+  template named(): string =
+    ## Read thing of row that field of search names to screen reader as chosen.
+    let id = byId("query").attribute("aria-activedescendant")
+    if id.len == 0: "" else: byId(id).attribute("data-name")
+
   expectThat rowChosen() == @[NAME_TAGGED], "first row is chosen"
+  expectThat named() == NAME_TAGGED, "field names row chosen to screen reader"
   for (key, name) in [("ArrowDown", NAME_STORED), ("ArrowDown", NAME_TAGGED),
       ("ArrowUp", NAME_STORED), ("ArrowUp", NAME_TAGGED), ("ArrowDown", NAME_STORED)]:
     byId("query").press(key)
     expectThat rowChosen() == @[name], key & " chooses `" & name & "`; got `" & $rowChosen() & "`"
+    expectThat named() == name, "field names row chosen; got `" & named() & "`"
   byId("query").press("Enter")
   expectThat not isShown("palette-back"), "Enter on row closes search"
+  expectThat byId("entry").isFocused, "field of tags takes focus, so person tags thing at once"
   checkTags(NAME_STORED)
   ended "Arrows walk rows of search, and Enter puts thing of row in front"
 
@@ -600,9 +613,14 @@ proc checkSearch() =
   ended "Button of bar opens search, and click on row puts its thing in front"
 
   # Close search by Escape and by click beside it, each leaving thing in front as it is.
-  DOCUMENT.body.press("/")
+  byId("find-open").clickFocused
+  for part in all("main, .bar"): expectThat part.inert.to(bool), "page behind search takes no key"
   byId("query").press("Escape")
   expectThat not isShown("palette-back"), "Escape closes search"
+  for part in all("main, .bar"): expectThat not part.inert.to(bool), "page takes keys again"
+  expectThat byId("find-open").isFocused, "button that opened search takes focus back"
+  discard DOCUMENT.body.dispatchEvent(initKeyDown("/", is_control = true))
+  expectThat not isShown("palette-back"), "key of browser opens no search"
   DOCUMENT.body.press("/")
   discard byId("palette").click()
   expectThat isShown("palette-back"), "click in panel leaves it open"
@@ -615,6 +633,8 @@ proc checkSearch() =
   DOCUMENT.body.press("/")
   typeInto("query", WORDS_REFUSED[1])
   expectThat rows().len == 0, "no row"
+  expectThat byId("query").attribute("aria-activedescendant") == "", "field names no row"
+  expectThat byId("query").attribute("aria-expanded") == "false", "field says it lists none"
   expectThat all("#palette .empty").len == 1, "search says it found nothing"
   byId("query").press("Enter")
   expectThat isShown("palette-back"), "Enter with no row opens nothing"
