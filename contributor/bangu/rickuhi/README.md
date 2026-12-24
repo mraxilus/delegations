@@ -191,7 +191,7 @@ for guess in habits.guesses("mi,TAV,?a,d?.i,ma,stu,zi,lo,DIN,ju"):
   echo guess.word, " ", guess.chance'
 mi 99
 tavla 99
-do 66
+do 74
 i 85
 ma 99
 stuzi 99
@@ -203,7 +203,7 @@ dinju 99
   or more, and take texts like the speech that you expect. The library holds no text of its own.
 - `chance` is a percent. A word of `CHANCE_SURE`, which is 80, or more needs no second look.
 - **About 96 of 100 such words are right, and they are about 70% of the words.** That holds for
-  speech that a script simulated. On real recordings, 91 of 100 are right. Show each other word to a
+  speech that a script simulated. On real recordings, 93 of 100 are right. Show each other word to a
   person, since about half of those are wrong.
 - `span` gives the letters that each word explains, as bytes of the text heard.
 - It builds a compound that no text holds from its short forms. A name that no text holds comes out

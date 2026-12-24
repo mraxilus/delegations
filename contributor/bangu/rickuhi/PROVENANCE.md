@@ -420,20 +420,24 @@ under way at each sound. The chance of a word is its share of all the rows that 
 **The module passed its rule on 112 passages that it had not met.** The rule and the forecast stood
 on [#918](https://github.com/mraxilus/delegations/issues/918#issuecomment-8037320516) before the
 run. A script spoke each passage with the sounds of `tsicrepu`, and blurred them at its rates. Each
-passage has 14 to 40 words.
+passage has 13 to 40 words. A review then found faults in the module. The first two rows give that
+run, and the others give the fixed module on the same passages, which is no fresh test:
 
-| What was measured           | Asked | Records          | Alice             | Recordings      |
-|-----------------------------|-------|------------------|-------------------|-----------------|
-| Words that come back        | 75%   | 79%, 935 of 1188 | 79%, 1102 of 1396 | 74%, 164 of 223 |
-| Right ones among sure words | 90%   | 96% of 815       | 96% of 959        | 91% of 139      |
-| Sure words, of 100 spoken   | 60    | 69               | 69                | 62              |
+| What was measured               | Asked | Records          | Alice             | Recordings      |
+|---------------------------------|-------|------------------|-------------------|-----------------|
+| Run of the rule: words back     | 75%   | 79%, 935 of 1188 | 79%, 1102 of 1396 | 74%, 164 of 223 |
+| Run of the rule: right and sure | 90%   | 96% of 815       | 96% of 959        | 91% of 139      |
+| Words that come back            | 75%   | 80%, 947 of 1188 | 81%, 1128 of 1396 | 74%, 165 of 223 |
+| Right ones among sure words     | 90%   | 95% of 812       | 96% of 969        | 93% of 141      |
+| Sure words, of 100 spoken       | 60    | 68               | 69                | 63              |
 
-- **The recordings are no fresh test.** They are 15 phrases, a prayer and a poem, by two speakers,
-  and the settings were chosen with them in view. The prayer gives back 71% of its words, and the
-  poem 70%. The rule asked for 60% of each.
-- **The chances hold.** Over the 112 passages, the mean chance of a word is 80%, and 80% of the
-  words are right. On the recordings, those are 76% and 75%.
-- A word that is not sure is wrong in 45% of the cases. So a reader must look at each one.
+- **The recordings are no fresh test either.** They are 15 phrases, a prayer and a poem, by two
+  speakers, and the settings were chosen with them in view. The prayer gives back 72% of its words,
+  and the poem 70%. The rule asked for 60% of each.
+- **The chances hold.** Over the 112 passages, the mean chance of a word is 80%, and 82% of the
+  words are right. On the recordings, those are 77% and 75%.
+- About half of the words that are not sure are wrong, 401 of 766. So a reader must look at each
+  one.
 - Limit: a simulated speaker makes each fault by chance alone. A real one makes some again and
   again, and pauses at other places. One rate of the simulation, a false stress, is assumed.
 
@@ -443,9 +447,9 @@ Wikipedia, as the tests of the parser hold them. The same 112 passages, with oth
 
 | Texts                     | Words back, records | Words back, Alice | Right among sure |
 |---------------------------|---------------------|-------------------|------------------|
-| None                      | 65%                 | 62%               | 90% of 1429      |
-| The free ones             | 79%                 | 79%               | 96% of 1774      |
-| Those, and the lojban Oz  | 80%                 | 86%               | 97% of 1882      |
+| None                      | 66%                 | 63%               | 90% of 1434      |
+| The free ones             | 80%                 | 81%               | 96% of 1781      |
+| Those, and the lojban Oz  | 81%                 | 87%               | 97% of 1883      |
 
 Oz is a story as Alice is, and it helps Alice alone. So texts like the speech count for more than
 the number of their words.
@@ -459,13 +463,20 @@ not sure, and nobody has measured that.
 **Four parts were tried and left out, since each brought under 1% more of the simulated words.**
 Three of them are the check by the parser, word classes, and counts of three words. The fourth is
 stress. It brought 0.6% more there, and 2.6% fewer of the recorded words. Measured on 180 simulated
-passages and the recordings on 2026-12-24, one part at a time.
+passages and the recordings on 2026-12-24, one part at a time, on the program before this module.
 
 - Without compounds that the search builds, only 90% of the sure words are right, against 93%. So
   the search says that it is unsure of a word that no list holds.
 - **Compounds take a quarter of the words under way at most.** A name that no text holds fits no
   word. Without that bound, rows of rafsi that the parser refuses crowded out each word. The search
   then stopped at the name, and gave 6 words of a text of 149. `suites/test_speech.nim` holds this.
+- **A word that ends each of its texts still takes any word after it.** Its count of followers is
+  zero, and no such word has a pair. The search once gave that an infinite weight, and put a false
+  word in its place. The passages hid it, and a reviewer found it.
+- A compound takes six parts at most. Without that bound, the search made one endless compound of a
+  row of 400 letters of noise, and took 17 s. It takes 0.2 s with it.
+- Cost: the parser reads one word of 800 letters in up to 1.7 s, and that time grows faster than the
+  word. So a text that holds a word of 2,000 letters can fill the memory. No text of people does.
 - Cost: `speech.nim` copies the rates of `tsicrepu` as constants, so a better listener needs new
   ones here.
 
