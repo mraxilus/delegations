@@ -142,7 +142,7 @@ func blockEntry*(source: string): BlockEntry =
       continue
     let used = tokens.filterIt(
       it.kind in {KindToken.Word, KindToken.Quoted} and
-        it.spelling(source).strip(chars = {'`'}).identity == d.name.identity
+      it.spelling(source).strip(chars = {'`'}).identity == d.name.identity
     ).mapIt(it.line) & source.linesInterpolated(d.name)
     if used.anyIt(it > result.last):
       result.refusal = "code below block reads `" & d.name & "`"
