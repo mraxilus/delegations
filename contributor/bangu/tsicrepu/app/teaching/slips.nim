@@ -1,7 +1,8 @@
-## Find where speaker said something else than text has, so that no model learns it.
+## Find where speaker said something else than text has, so that model learns little of it.
 ##   Slip is sound swapped or missing, or sound that text lacks, and each one has weight.
 ##     Weight is logarithm of how much likelier slip makes audio than text does.
-##   Judge is model that never learned from speaker, since such model could learn habit as right.
+##   Judge should never have learned from speaker, since such model could take habit for right.
+##   One swapped sound in three is missed, so some errors still teach.
 ##   Bounds come from synthetic voices, on 2026-12-24 (`PROVENANCE.md`, Slips).
 ##     Cost: some right sentences are named too, so speaker hears them again and decides.
 
