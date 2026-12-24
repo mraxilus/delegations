@@ -172,7 +172,10 @@ frame. The suites run the same code with them on. The cost is that a wrong index
 `undefined`, and nothing stops there. Rejected: `-d:danger`, which drops the assertions too.
 
 **Two figures stand beside the picture, until `curator/tallier` gives its own.** The first is the
-time of the script. The second is the time from one frame to the next.
+time of the script. The second is the time from one frame to the next. They stay in view while a
+person picks a fault: under the picture, and at the top of the window on a phone. Rejected: a place
+among the controls, since the list of faults pushes it out of the window. Verified by the suite of
+the page, at 360 and 1280 pixels of width.
 
 **One table holds each shown word** (Article XIII): `app/shown.nim`, in English alone. The drive
 also builds the page in a false language, which puts each message in brackets and makes it longer.
