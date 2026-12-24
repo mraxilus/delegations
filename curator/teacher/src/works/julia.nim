@@ -127,7 +127,6 @@ func realNext(x_squared, y_squared, c_real: float): float {.noinline.} =
   ## Give real part of next 𝑧 through call that compiler may not put inline (`Form.Called`).
   x_squared - y_squared + c_real
 
-
 func imaginaryNext(x, y, c_imaginary: float): float {.noinline.} = 2 * x * y + c_imaginary
   ## Give imaginary part of next 𝑧 through such call (`Form.Called`).
 
@@ -200,8 +199,10 @@ func answer*(work: var Julia, by: float) =
 
 func draw*(work: var Julia, seconds: float, turns: openArray[float], form: Form) =
   ## Draw next frame, after seconds, with each turn of colours that person asked for since.
-  work.angle += seconds * TURNS_SECOND
-  work.countTurns(form)
+  ##   Frame of no time moves nothing, so it counts no turn of map again.
+  if seconds > 0:
+    work.angle += seconds * TURNS_SECOND
+    work.countTurns(form)
   if form == Form.Hoarded: work.hoard.keep(work.sheet.levels)
 
   # Answer turns of colours: once for all of them, or each at once.
@@ -211,7 +212,9 @@ func draw*(work: var Julia, seconds: float, turns: openArray[float], form: Form)
   if turns.len > 0: work.sheet.palette.turnTo(RAMP, work.sheet.turn)
   work.sheet.shade(SPAN_WHOLE, form)
 
+
 func prepare*(work: var Julia) =
-  ## Give Julia set its sheet, before its first frame.
+  ## Give Julia set its sheet and its first picture, before its first frame.
   work.sheet.palette.turnTo(RAMP, 0)
   work.sheet.prepare
+  work.countTurns(Form.Lean)

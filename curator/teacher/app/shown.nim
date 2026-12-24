@@ -13,7 +13,8 @@ import std/[strformat, strutils]
 
 import ../src/works/forms
 
-const
+
+const  #  TODO: Document.
   IS_FALSE {.define: "works.is_false_language".} = false
     ## Tell whether script of page speaks false language; drive alone builds it so.
   SPACE_UNIT = "\u00a0"  ## Hold space between number and its unit, where no line breaks.
@@ -30,7 +31,7 @@ type  #  Define words of page by message and language.
     NameAttractor, NameJulia, NameLace
     LineAttractor, LineJulia, LineLace
     # Cost of frame.
-    HeadCost, NameInterval
+    HeadCost, NameInterval, LineWaits
     # Faults: name on button, and line that says what fault does.
     HeadFaults, HeadFaultsWork, HeadFaultsBrowser
     NameLean, NameCopied, NameBuilt, NameFilled, NameCalled, NameOverrun, NameRepeated
@@ -69,6 +70,7 @@ const  #  Hold words of each message, and message of each picture and fault.
     ],
     Message.HeadCost: [Language.English: "Cost of one frame"],
     Message.NameInterval: [Language.English: "From frame to frame"],
+    Message.LineWaits: [Language.English: "Play the picture to see what its frame costs."],
     Message.HeadFaults: [Language.English: "Fault"],
     Message.HeadFaultsWork: [Language.English: "In the code of the picture"],
     Message.HeadFaultsBrowser: [Language.English: "In the work of the browser"],

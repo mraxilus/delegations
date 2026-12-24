@@ -7,7 +7,9 @@
 ##
 ##   Two figures stand beside picture until `curator/tallier` gives its own (#1701, step 3).
 ##     Script is time of `drawFrame`, and interval is time from one frame to next.
-##     Fault of browser shows in interval alone, and fault in handler of event in neither.
+##     Fault that page plants in its own frame shows in script, as layout and read of canvas.
+##     Blur is work of another process, and handler of event runs between frames.
+##       So neither figure names them.
 ##     Cost: two reads of clock in each frame.
 ##   State of page stands in globals, since browser calls each handler with event alone.
 
@@ -26,6 +28,7 @@ const  #  Fix language, budget of frame, and size of chart.
   LANGUAGE = Language.English  ## Hold language of page; table holds no other.
   BUDGET = 1000 / 120  ## Give time that frame may take, in milliseconds, at 120 in each second.
   FRAMES_FIGURE = 60  ## Count frames that each figure is median of.
+  FRAMES_FIRST = 5  ## Count frames before first writing, so slow fault shows its cost soon.
   FRAMES_SHOWN = 30  ## Count frames from one writing of figures to next.
   HEIGHT_CHART = 64  ## Count rows of chart of census.
   LUT_NOTATION_BY_WORK: array[WorkDrawn, string] = [
@@ -93,6 +96,19 @@ proc showFigures() =
   byId("bar").firstElementChild.style.width = cstring($min(100 * script / BUDGET, 100) & "%")
 
 
+proc showWaits() =
+  ## Say when cost comes, where page is paused and has no figure of what person picked.
+  byId("waits").hidden = not PAGE.is_paused or byId("script").textContent.to(cstring).len > 0
+
+
+proc dropFigures() =
+  ## Drop both figures and their frames, so that none stays beside another fault.
+  PAGE.frames = 0
+  for id in ["script", "interval"]: byId(id).textContent = ""
+  byId("bar").firstElementChild.style.width = "0"
+  showWaits()
+
+
 proc showPick() =
   ## Show picked work and fault: colours of page, words under picture, and place of slider.
   let name = LUT_NAME_BY_WORK[PAGE.work].words(LANGUAGE)
@@ -102,7 +118,7 @@ proc showPick() =
   byId("notation").textContent = cstring(LUT_NOTATION_BY_WORK[PAGE.work])
   byId("turn").value = STUDIO_PAGE.sheet(PAGE.work).turn
   byId("veil").className = cstring(if PAGE.form == Form.Blurred: "veil on" else: "veil")
-  PAGE.frames = 0
+  dropFigures()
 
 
 
@@ -153,7 +169,7 @@ proc drawFrame(time: float) =
   PAGE.scripts[PAGE.frames mod FRAMES_FIGURE] = now() - start
   PAGE.intervals[PAGE.frames mod FRAMES_FIGURE] = interval
   inc PAGE.frames
-  if PAGE.frames mod FRAMES_SHOWN == 0: showFigures()
+  if PAGE.frames == FRAMES_FIRST or PAGE.frames mod FRAMES_SHOWN == 0: showFigures()
   ask()
 
 
@@ -190,6 +206,7 @@ proc pause(is_paused: bool) =
   byId("pause").textContent = cstring(
     (if is_paused: Message.NamePlay else: Message.NamePause).words(LANGUAGE)
   )
+  showWaits()
   ask()
 
 

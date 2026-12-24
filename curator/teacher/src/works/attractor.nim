@@ -32,6 +32,9 @@ const  #  Fix points, drift and glow.
   GLOW_POINT = 256  ## Add this glow to cell for each point that lands in it.
   SHIFT_FADE = 3  ## Take glow shifted by this many bits from cell in each frame, i.e. eighth.
   SHIFT_LEVEL = 5  ## Shift glow by this many bits to give level.
+  ROUNDS_WARM = 32
+    ## Count rounds of map before first frame, i.e. glow at 1 − (7/8)³² = 99% of what it reaches.
+    ##   Cost: about as long as 32 frames without their shading, once, as program starts.
   WIDTH = 16  ## Count numbers of wide point, as value of algebra with 16 bases holds them.
 
 # Validate count of points within project scope.
@@ -176,11 +179,13 @@ func answer*(work: var Attractor, by: float) =
 
 func draw*(work: var Attractor, seconds: float, turns: openArray[float], form: Form) =
   ## Draw next frame, after seconds, with each turn of colours that person asked for since.
-  work.angle += seconds * TURNS_SECOND
+  ##   Frame of no time moves nothing, so paused picture stands still while person turns colours.
 
   # Move points and light their cells.
-  work.moveAll(form)
-  work.light
+  if seconds > 0:
+    work.angle += seconds * TURNS_SECOND
+    work.moveAll(form)
+    work.light
   if form == Form.Hoarded: work.hoard.keep(work.points)
 
   # Answer turns of colours: once for all of them, or each at once.
@@ -192,10 +197,13 @@ func draw*(work: var Attractor, seconds: float, turns: openArray[float], form: F
 
 
 func prepare*(work: var Attractor) =
-  ## Scatter points of attractor, before its first frame.
+  ## Scatter points of attractor and light them, so that it opens on picture that has formed.
   work.sheet.palette.turnTo(RAMP, 0)
   work.sheet.prepare
   work.bound = POINTS_LIVE
   for i in 0..<POINTS_MAX:
     work.points[i].x = sin(float(i))
     work.points[i].y = cos(1.7 * float(i))
+  for _ in 1..ROUNDS_WARM:
+    work.moveAll(Form.Lean)
+    work.light
