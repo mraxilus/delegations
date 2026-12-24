@@ -161,6 +161,16 @@ wrapper stands. Without a flag, both measures are absent.
 | `-d:nimAllocStats` | 1 block | at least, with no bytes | the one that ships |
 | `-d:useMalloc` | 25 blocks | whole, with bytes | that of the C library |
 
+- Cost: `-d:nimAllocStats` slows each block, also while tallier is stopped, since Nim raises one
+  number for all threads by an atomic add. So no build that ships takes it, and nor does one whose
+  times a person reads. curator/knoller found it: one run of its own took ×1.51 on 4 cores (#1736).
+
+  | 5,000,000 short texts for each thread | Neither flag | `-d:nimAllocStats` | `-d:useMalloc` |
+  | --- | ---: | ---: | ---: |
+  | 1 thread | 148 ms | 243 ms | 160 ms |
+  | 4 threads | 324 ms | 3,612 ms | 387 ms |
+
+  Each value is the median of five runs in turns, on 4 cores, 2026-12-24. Tallier was absent.
 - Nim counts each new block, and no block that grows. Its collectors, as that of `--mm:refc`, take
   memory past that count, so allocations are absent there.
 - Cost: the count of Nim sits in a private field, so a cast reads it. `test_counters.nim` holds the

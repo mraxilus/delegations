@@ -111,14 +111,20 @@ echo frame.rest(Measure.Time)                     # what no stage holds
   `constructor` with the global name fails then. `instanceof` holds.
 - **Two scripts of one page can both import tallier.** Each one keeps its counts, whoever stops
   first. It also sees the few calls that the other one makes at each start.
-- **Allocations read at least with `-d:nimAllocStats`,** since Nim counts no block that grows. A
-  list of a million numbers, added one by one, reads 1 there, and 25 with `-d:useMalloc`. That
-  build counts whole, gives the bytes too, and runs on another allocator.
 
-**Set `-d:nimAllocStats` in the `nim.cfg` of a compiled program**, since a default build of Nim
-takes its memory where no import can see it. With `--mm:refc`, Nim counts none even so, and
-allocations are absent. On Windows and macOS the import gives times alone, and nobody ran it there.
-With a C library other than glibc, as musl, the linker stops at `__real___memcpy_chk`.
+**To count blocks, build the compiled program once more with a flag, and ship it without.** A
+default build of Nim takes its memory where no import can see it, so allocations are absent there.
+
+- **`-d:useMalloc` counts them whole**, with their bytes and the routine behind each. The program
+  then runs on the allocator of the C library.
+- **`-d:nimAllocStats` keeps the allocator of Nim, and counts at least**, since it counts no block
+  that grows. A list of a million numbers, added one by one, reads 1 there, and 25 with
+  `-d:useMalloc`. With `--mm:refc` it counts none.
+- **Never ship `-d:nimAllocStats`, and trust no time beside it.** It slows each block, also while
+  tallier is stopped. Four threads that make short texts then took 11 times as long.
+
+On Windows and macOS the import gives times alone, and nobody ran it there. With a C library other
+than glibc, as musl, the linker stops at `__real___memcpy_chk`.
 
 ## Build and test
 
