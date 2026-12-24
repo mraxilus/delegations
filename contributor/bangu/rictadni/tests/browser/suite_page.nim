@@ -100,6 +100,10 @@ proc readStorage(key: cstring): JsObject {.importjs: "window.localStorage.getIte
 proc writeStorage(key, value: cstring) {.importjs: "window.localStorage.setItem(#, #)".}
   ## Keep value under key.
 
+proc addFrame(): JsObject {.importjs:
+    "document.body.appendChild(document.createElement('iframe')).contentWindow".}
+  ## Add empty frame to page, and give its window: other page of same storage.
+
 proc refusal(): JsObject {.importjs: "(() => { throw new Error('storage is full'); })".}
   ## Give function that throws, as storage does where browser refuses write.
 
@@ -598,6 +602,21 @@ proc checkRefusedWrite() =
   ended "Page says so where browser refuses to keep index, till it keeps it again"
 
 
+proc checkOtherPage() {.async.} =
+  ## Tag thing in front from other page of same storage, then here: index keeps both tags.
+  let
+    other = addFrame()
+    changed = textChanged(byId("tags"), byId("tags").textContent.to(cstring))
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "gerku"], INDEX_EXPECTED).index
+  discard other.localStorage.setItem(cstring(KEY_INDEX), cstring(INDEX_EXPECTED.toText))
+  await changed
+  checkTags(NAME_TAGGED)
+  tagTyped("mlatu")
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "mlatu"], INDEX_EXPECTED).index
+  checkTags(NAME_TAGGED)
+  ended "Tag kept by other page of browser shows here, and stays after next tag here"
+
+
 proc checkCopy() {.async.} =
   ## Copy command through clipboard that takes it, then through one that refuses it.
   for is_refusing in [false, true]:
@@ -633,6 +652,7 @@ proc runSuite(mode: string) {.async.} =
     checkSearch()
     checkRemoval()
     checkRefusedWrite()
+    await checkOtherPage()
     await checkCopy()
   reportEnd(if countFailures() > 0: 1 else: 0)
 
