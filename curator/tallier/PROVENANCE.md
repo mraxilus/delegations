@@ -77,8 +77,12 @@ cannot read one call.
 
 **Each unit closes by a number of its own, so units of one name can overlap.** Two keys can come
 before one paint, and a run can hold another run. Rejected: a unit that closes by its name, where
-the second one took the place of the first, and its time was lost. Eight units can stand open. The
-ninth takes the place of the oldest but never that of the frame, since an act may never end.
+the second one took the place of the first, and its time was lost.
+
+**The frame has a place of its own, and eight acts, runs and batches can stand open beside it.** One
+more pushes the oldest act out, since an act may never end. A run or a batch ends as its body does,
+so it keeps its place. A unit that finds no place opens nothing. Rejected: the oldest unit of any
+kind, which was the run around eight such acts.
 
 **Stages nest, and no stage can wait.** They close from the newest back. So a stage that holds an
 `await` would take in the stages that open meanwhile, and acts serve such work. Rejected: a stage
@@ -144,13 +148,21 @@ more:
   | clang 18.1.3, `-d:release` | 841 | 8 |
   | gcc, with no optimiser | 1,342 | 277 |
 
+  A review counted 2 more for `-d:danger` with `-d:lto` on an earlier head, and this one reads 0. So
+  only the build that `test_valgrind.nim` drives is held.
+
 - Cost: C sets the pointers as the program loads, so the module declares nine prototypes in C.
 
 **Allocations need a flag of the build.** Nim takes its memory from the system by itself, where no
-wrapper stands. `-d:nimAllocStats` has Nim count its own blocks, and keeps the allocator that ships.
-`-d:useMalloc` counts the bytes too, and changes the allocator. Without either one, both measures
-are absent.
+wrapper stands. Without a flag, both measures are absent.
 
+| Flag | A list of a million numbers, added one by one | Coverage | Allocator |
+| --- | ---: | --- | --- |
+| `-d:nimAllocStats` | 1 block | at least, with no bytes | the one that ships |
+| `-d:useMalloc` | 25 blocks | whole, with bytes | that of the C library |
+
+- Nim counts each new block, and no block that grows. Its collectors, as that of `--mm:refc`, take
+  memory past that count, so allocations are absent there.
 - Cost: the count of Nim sits in a private field, so a cast reads it. `test_counters.nim` holds the
   field to a known count of blocks.
 - That count belongs to the whole process, and tallier takes its own blocks off by their number.
@@ -161,9 +173,12 @@ are absent.
 of its own, so the figure is whole only in a build with no threads. One read takes about 1 ns. It
 names a state that a program keeps and nobody reads, which curator/teacher planted: 30.0 MB over 200
 frames, against 16 bytes without the fault. Under `-d:useMalloc` nobody knows it, so it is absent.
+The storage of a tally is left out, and comes back as that tally dies.
 
 **Each thread counts in a block of its own, and a read sums the blocks.** So no count races, and a
-stage that waits on its threads holds their work. More than 64 threads share the last block.
+stage that waits on its threads holds their work. A thread keeps its block for good, so each one
+past the 63rd of the whole run shares the last block. Where such a thread starts a tally, its
+control can take counts of the others off.
 Rejected: one atomic count, which took 8 ns for each copy while counting, and this takes about 3 ns.
 Cost: the work of a thread in the background falls in the stage that the main thread has open.
 
@@ -185,8 +200,12 @@ its own routines. Rejected: a wrapper that stays and asks a flag, as the page wo
 
 **A wrapper goes only where it stands on top.** Another script can put a wrapper of its own there,
 as a second import of tallier does. To put the old routine back would then take that one away. So
-the lower wrapper stays, and hands each call on until a later stop finds it on top. Cost: each start
-under such a script puts one more wrapper on top.
+the lower wrapper stays, and hands each call on until a later stop finds it on top.
+
+**A start asks each wrapper that stayed whether calls still reach it.** It calls the routine once,
+on an object that no page shows. Where the call arrives, that wrapper counts again. Rejected: a new
+wrapper at each start, which left calls 130 deep after two scripts took 60 turns, against 10 now.
+Cost: the other script counts that call, as it counts each call of the control.
 
 **A copy counts once, with all that it holds.** `nimCopy` calls itself for each part, so only the
 outermost call counts. One copy of the lace on repository issue 1698 moves 1,048,576 bytes, so the
@@ -203,10 +222,15 @@ the browser asked for it, and one read then took 3.3 µs. So a drive that sets t
 
 **Elements that markup makes count once, by what the page then holds.** Three routines make many at
 once: `innerHTML`, `cloneNode` and `insertAdjacentHTML`. An element of its own kind can make
-children meanwhile, which count one by one. So the larger of the two counts stands.
+children meanwhile, which count one by one. So the larger of the two counts stands. Shadow roots,
+`setHTMLUnsafe` and fragments of a range count the same way.
 
 **An insert walks only the elements between its old neighbours.** Rejected: a count of the whole
 page before and after. In a page of 100,000 elements, 100 inserts then took 242 ms, against 0.4 ms.
+
+**A callback can move elements as a new one joins the page.** Where a neighbour left its place, the
+insert counts nothing but what the callback made one by one. Cost: an element that takes older ones
+in counts them as made, since nobody can tell them apart. So one odd case reads too many.
 
 **A typed array still names its real constructor**, so `constructor` differs from the global name
 while tallier counts. Rejected: a wrapper in the prototype too. `slice` then took 1.2 times as long
@@ -221,7 +245,9 @@ object took 6.2 ms, and 20.8 ms while counted. One copy of 30,000 points took 1.
 - Verified by `test_counters_page.nim`, for each shape of value, and that each routine stands again.
   It also holds the counts beside another script that wraps the same routines.
 - Verified by driven check in Chromium: a stage that makes 13 elements in five ways counts 13, and
-  one that reads six sizes counts six. Eight ways to make elements by markup count each one once.
+  one that reads six sizes counts six. Thirteen ways to make elements by markup and by clones count
+  each one once, and each of 18 ways to read a size counts once.
+- Verified by driven check in Chromium: two scripts that take 60 turns count each element once.
 
 ## Frames of a page
 
@@ -289,14 +315,15 @@ brief chose JSON as its default. Cost: a schema and one package, which this impo
 ## Tests
 
 **The suites run as a matrix, since counts depend on the build** (Article IX.7). `test_suites.nim`
-runs three allocators, and one build with no optimiser. `test_page.nim` runs what a page runs, under
-Node. `test_clock.nim` is the one that reads the real clock, and no limit on time decides its
-verdict. `test_example.nim` runs the example of `README.md` as it stands there.
+runs three allocators, and one build with no optimiser. `test_collector.nim` runs the same suites
+with a collector and no thread. `test_page.nim` runs what a page runs, under Node. `test_clock.nim`
+is the one that reads the real clock, and no limit on time decides its verdict. `test_example.nim`
+runs the example of `README.md` as it stands there.
 
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
 
-**Each law can fail.** Verified by hand, 2026-12-24: of 30 faults planted one at a time, 29 turn a
+**Each law can fail.** Verified by hand, 2026-12-24: of 49 faults planted one at a time, 48 turn a
 test red. The one that drops the `finally` of `stage` does not compile.
 
 ## Toolchain
