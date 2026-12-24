@@ -378,17 +378,30 @@ table.
 whose items belong together.** The next message comes when the Architect answers, or asks for the
 next one. A request for all of them asks for each message in one. The skill `groups` points here.
 
+**Test the merges of a message before you give it.** The skill `triage`, step 2, gives the command,
+which merges as GitHub does. Where two ready pull requests conflict, as in one file of claims, give
+the first alone. Give the other one once the first merged and its delegate took `main`.
+
+Give a pull request that stands on another one only after that other one merged, and GitHub shows
+it clean. Git joins each common ancestor of two branches, and GitHub can merge from one of them. So
+test a pull request with two ancestors from each one too: `git merge-base --all` lists them, and
+`--merge-base` of `git merge-tree` takes one.
+
 Each message holds these parts, in this order:
 
 1. **The heading** gives the place in the queue and the name, as `## 2 of 4 · Lojban`.
 2. **`**Why together:**`** is one line, for a group of two delegates or more alone.
-3. **The table of acts** has the columns `#`, `Act`, `Delegate` and `What follows`. Its numbers run
-   on over each message, so that one number names one act. A new act takes the next number, and
-   they start again at 1 once no act waits. An item put off keeps its number here, and its `Act`
-   ends with `(put off)`. Merges come first, and open with `Merge`. Then come decisions, which open
-   with `Decide`, then each other act.
+3. **The table of acts** has the columns `#`, `Delegate`, `Act` and `What follows`. Merges come
+   first, and open with `Merge`. Then come decisions, which open with `Decide`, then each other act.
+   - Its numbers run on over each message, so that one number names one act. A new act takes the
+     next number, and they start again at 1 once no act waits.
+   - `Delegate` holds the role string, as a link to the live thread. An act of your own links yours.
+   - An item put off keeps its number here, and its block or card below. Its `Act` ends with
+     `(put off)`.
 4. **The block of each ready pull request**, whole and word for word: its bold line, its sentence
-   and its table. Above it stands the heading `### <number>`, with the number of the act.
+   and its table. Above it stands the heading `### <number> · <delegate>`. It gives the number of
+   the act, and the link of its cell `Delegate`. So the Architect sees whose act it is, with the
+   table out of view.
 5. **The card of each decision**, in the same way, whole and word for word. Where your view differs,
    one line of yours stands above the card, under your name.
 6. **`**Reply like:**`** names the acts by number, as `merged, 4a 5b 6a`.
@@ -397,6 +410,10 @@ Each message holds these parts, in this order:
 Take each block and card from the transcript, since its home may lack a part of it. Items that the
 Architect put off come last. A decision asked again keeps the form of a whole card. Where a delegate
 gave no whole card, ask it for one, and fill no gap yourself.
+
+**A picture stands right below the block or the card that it belongs to.** Write the message up to
+the end of that block. Send the picture, then go on with the next heading in the same turn. The app
+shows text and files in the order in which you send them.
 
 **Your own card keeps the whole form too** (`GUIDE.md`, A decision). It stands on GitHub before
 you give it, and its home has the label `architect`. Never ask a question with options in another
@@ -415,8 +432,7 @@ back through the updates, oldest first, and ends at your sign-off.
 
 - **Each update has three parts.** One bold sentence says what changed. It opens with 🆕 and the
   role string of the delegate, as a link to its live thread. Two or three sentences then give the
-  context, and link the pull request or the issue. Then each picture follows, as a file attached
-  to the message.
+  context, and link the pull request or the issue. Then each picture follows at once, as a file.
 - **An update links, and explains nothing in full.** The context says why the delegate made the
   change, where it stands, and what waits on the Architect. The Architect follows a link to learn
   more.
@@ -543,6 +559,8 @@ turn opens with them:
 - a card or a block that no tool result since the last message of the Architect holds whole;
 - a message of what waits with no heading, no table of acts or no line `**Reply like:**`;
 - an act of the table, a merge or a decision, whose block or card does not stand under its number;
+- a heading over a block or a card that does not give the link of the delegate of its act;
+- a card under an act that opens with `Merge`, and a block under one that opens with `Decide`;
 - a card or a block of such a message that breaks the form of `GUIDE.md`;
 - a name of a delegate in your own words, outside a table, that links no thread;
 - a post that holds a block quote, and a relayed ruling that gives no time.
