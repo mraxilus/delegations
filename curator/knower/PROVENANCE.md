@@ -88,20 +88,17 @@ needs no requirement and no lock.
   latest call takes them. They replace its own rows of that turn. A reply to a refusal that repeats
   one shared row alone does so, and a reply that repeats its whole reflection does not. One
   reflection on several calls gives a shared row to the call whose block holds the most rows.
-- The hook checks a row against each block that quotes it, as the log can take any of their
-  calls. So a doubted hit at 60% or less, or a miss, takes its cause where any such block holds it,
-  and a number its arrow. Rejected: the first block alone, which let a hit at 55% that the latest
-  call held pass with no cause. Cost: a row can take a cause that the block of its call does not
-  need. Verified by `suites/test_claims_log.nim`, for each order of the two blocks.
+- The hook checks a row against each block that quotes it, as the log can take any of their calls.
+  Rejected: the first block alone, which passed a hit at 55% with no cause. Cost: a row can take a
+  cause that its own call does not need. Verified by `suites/test_claims_log.nim`.
 - The kind is the `subagent_type` of the call, and the effort is its input `effort`, else the
   `effort:` of its template. The model stays empty, as D1 b of #1025 rules. The state is the marker
   under `State`. The confidence is that of the row of the block, `%` or 90% (comment 7200557915).
   Else it is that under `%` of the reflection.
 - The tokens are the value right before ` tokens` on the line `**Subagent:**`, and the cost the
   value at `$`. Each reads as a cell reads it, after a space and in no mark of emphasis or code. The
-  tokens take no group after a space, and none at or past 2^63, which would wrap to a negative
-  count. A `critic` that the line does not name reads `**Critic:**`. Verified by
-  `suites/test_blocks.nim`, from 2^53 to past 2^63.
+  tokens take no group after a space, and none from 2^63, where `int` wraps (`test_blocks.nim`). A
+  `critic` that the line does not name reads `**Critic:**`.
 - An item of a list ends that line, as Markdown opens one under a bullet (`isItem`). Below two
   columns, each marker or number opens one. From two, only a marker or a number of value 1 with text
   after it does, so `01.` does as `1.`. Rejected: each number at each indent, which cuts a wrap that
