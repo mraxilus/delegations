@@ -615,7 +615,9 @@ const  #  TODO: Document.
     ## List package managers, which fetch package after subcommand of `SUBCOMMANDS_PACKAGE`.
   SUBCOMMANDS_PACKAGE = ["add", "dlx", "exec", "i", "install", "x"]
     ## List subcommands that install package or run it.
-  FLAG_PACKAGE = "--package="  ## Spell flag that names package npx fetches.
+  WORD_GLOBAL = "global"  ## Spell word yarn takes before subcommand that installs for user.
+  FLAGS_PACKAGE = ["--call", "--package"]
+    ## List flags whose value after `=` names package, or command that opens with one.
   INSTALLERS_SKILL = ["add-skill", "openskills", "skills"]
     ## List packages that install skills from outside into repository or home.
   SUBCOMMANDS_COMMIT = ["am", "cherry-pick", "commit", "merge", "pull", "rebase", "revert"]
@@ -1247,42 +1249,63 @@ func checkBash*(branch, command: string; is_head_pushed: bool): seq[Finding] =
       )
 
 
-func checkInstallers*(command: string): seq[Finding] =
-  ## Report command that installs skill from outside, since each skill here is written here.
-  ##   Skill is text delegate obeys, with scripts it can run (row 38 of #1525).
-  ##   Read package is first plain word after runner, or after subcommand of manager.
-  ##     Version and scope part from its name: `skills@latest` is `skills`, and `@a/skills` is not.
-  ##   Cost: installer of other name passes, and so does skill copied by `git clone` or `curl`.
-  ##     Reading holds those.
-  for words in command.wordsShell:
-    for k, word in words:
-      let script = words.toOpenArray(k, words.high).scriptShell
-      if script.isSome:
-        result.add script.get.checkInstallers
-        break
-      let
-        name = word.text.lastPathPart
-        is_manager = name in MANAGERS_PACKAGE and k + 1 < words.len and
-          words[k + 1].text in SUBCOMMANDS_PACKAGE
-      if name notin RUNNERS_PACKAGE and not is_manager: continue
+func packageNamed(text: string): string =
+  ## Read bare name of package that argument names, without its version, account or address.
+  ##   So `skills@latest` and `github:a/skills` name `skills`.
+  ##   Scoped package and local path name package of their own, so either stays whole.
+  ##   Argument that holds command, as after `npx -c`, names its first word.
+  let words = text.splitWhitespace
+  if words.len == 0: return ""
+  if words[0][0] in {'@', '.', '/'}: return words[0]
+  words[0].lastPathPart.split({'@', '#'})[0].replace(".git", "")
 
-      # Set flags aside, but one that names package itself.
-      var package = ""
-      for i in k + (if is_manager: 2 else: 1) ..< words.len:
-        let text = words[i].text
-        if text.startsWith(FLAG_PACKAGE): package = text[FLAG_PACKAGE.len .. ^1]
-        elif not text.startsWith("-"): package = text
-        if package.len > 0: break
-      if package.split('@')[0] in INSTALLERS_SKILL:
-        result.add finding(
-          "",
-          0,
-          Check.InstallerSkill,
-          "Each skill is written in this repository, and none is installed from outside " &
-            "(CURATOR.md, Repository map); got `" & package & "`.",
-          help = "ask for what skill does on issue labelled `curator`",
-        )
-      break
+
+func checkInstallers*(command: string): seq[Finding] =
+  ## Report command that runs or installs known installer of skills.
+  ##   Each skill here is written here: skill is text delegate obeys, with scripts it can run
+  ##       (row 38 of #1525).
+  ##   Runner names its package in first plain word, and manager in each word after subcommand.
+  ##     Word after flag can be its value, so it is read, and next word is read too.
+  ##   Cost: installer of other name passes, and so do plugin that holds skill, and skill copied by
+  ##       `git clone` or `curl`. Reading holds those.
+  ##   Cost: `npx skills` outside quotes after `echo` or `grep` is refused, though it runs nothing.
+  for words in command.wordsShell:
+    block reading:
+      for k, word in words:
+        let script = words.toOpenArray(k, words.high).scriptShell
+        if script.isSome:
+          result.add script.get.checkInstallers
+          break reading
+        let name = word.text.lastPathPart
+        if name notin RUNNERS_PACKAGE and name notin MANAGERS_PACKAGE: continue
+
+        # Skip words that name no package, up to subcommand of manager.
+        var
+          is_open = name in RUNNERS_PACKAGE  # Words from here on can name package.
+          is_after_flag = false  # Word can be value of flag before it.
+        for i in k + 1 ..< words.len:
+          let
+            text = words[i].text
+            is_flag = text.startsWith("-")
+            value = if is_flag: text.split('=', maxsplit = 1) else: @[text]
+            is_package = is_open and (not is_flag or value[0] in FLAGS_PACKAGE and value.len == 2)
+          if is_package and value[^1].packageNamed in INSTALLERS_SKILL:
+            result.add finding(
+              "",
+              0,
+              Check.InstallerSkill,
+              "Each skill is written in this repository, and none is installed from outside " &
+                "(CURATOR.md, Repository map); got `" & value[^1] & "`.",
+              help = "ask for what skill does on issue labelled `curator`",
+            )
+            break reading
+          if not is_flag and not is_after_flag:
+            if name in RUNNERS_PACKAGE: break reading  # Package read, so rest are its arguments.
+            if text in SUBCOMMANDS_PACKAGE: is_open = true
+            elif not is_open and text != WORD_GLOBAL: break reading  # As `npm view skills`.
+          elif not is_flag and text in SUBCOMMANDS_PACKAGE: is_open = true
+          is_after_flag = is_flag
+        break reading
 
 
 func nameToolBare(tool: string): string =

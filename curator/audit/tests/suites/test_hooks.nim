@@ -653,12 +653,19 @@ suite "Hooks":
       check checkBash(BRANCH, forced, true).anyIt(it.rule == "koch.history-rewrite")
 
 
-  test "installer of skills is refused in each spelling, and other packages pass":
+  test "known installer of skills is refused in each spelling, and other packages pass":
     for command in [
       "npx skills add a/b", "npx -y skills@latest add a/b", "bunx skills add a/b",
       "pnpm dlx skills add a/b", "npm exec skills -- add a/b", "npm install -g skills",
       "yarn dlx add-skill a/b", "npx -p skills skills add a/b", "npx --package=skills skills add",
       "cd x && npx skills find y", "bash -c 'npx skills add a/b'", "sudo /usr/bin/npx skills add a",
+      "npx tsc && npx skills add a/b", "npm install left-pad && npx skills add a/b",
+      "npx openskills install a/b", "pnpx skills add a/b",
+      "bun x skills add a/b", "bun add skills", "npm i skills", "npm -g install skills",
+      "npm --global i skills", "yarn global add skills", "npm install left-pad skills",
+      "npx --registry https://r.example skills add a/b", "npx -c 'skills add a/b'",
+      "npx --call='skills add a/b'", "npx github:vercel-labs/skills add a/b",
+      "npm install https://github.com/vercel-labs/skills.git", "npm --prefix x install skills",
     ]:
       let found = checkInstallers(command)
       check found.len == 1
@@ -666,7 +673,8 @@ suite "Hooks":
     for command in [
       "npx playwright install chromium", "npx tsc --project skills", "npm ci", "npm view skills",
       "ls .claude/skills", "git commit -m 'npx skills add a/b'", "grep -rn 'npx skills' .", "npx",
-      "npm install", "npx @a/skills-of-b",
+      "npm install", "npx @a/skills-of-b", "npx @a/skills add", "npm install ./skills",
+      "npm run install skills", "npx --prefix=a/skills tsc", "npm --prefix a/skills ci", "npx ''",
     ]:
       check checkInstallers(command).len == 0
 
