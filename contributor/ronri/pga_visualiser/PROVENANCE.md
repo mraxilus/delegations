@@ -8,7 +8,7 @@ _Who made this, from what, and how far it has been checked._
 | Author  | Claude Opus 5 and Claude Sonnet 5 |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 2dd2dd014a086d98 |
+| Rules   | 7bc97f1c2470714c |
 | Pruned  | ea2bb06f8e03686c4ab9c08a93d938ac0a66ade1 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
