@@ -444,6 +444,32 @@ proc runSuite() {.async.} =
   ended "Enter and first letter of new line show in their own task, make few elements, and text " &
       "then lies as whole draw puts it"
 
+  # le papri cu jgari le linji pe le korbi po'o poi le nu jgari cu cfari ke'a to `#1489D5 c` toi
+  #   .i pa fonxa .a pa voksa jitro cu ka'e muvdu le korbi secau lo nu danre .a lo nu pencu le papri
+  block:
+    let
+      editor = DOCUMENT.getElementById("editor")
+      text = paragraphsPlain(PARAGRAPHS_NEAR)
+      at_end = cstring(text).lengthUnits
+    await textWritten(text)
+    selected(at_end, at_end)
+    await nextFrame()
+    editor.inputted("insertText", "k")
+    await nextFrame()
+    let was = scrolledAt()
+    expectThat was > 0, "view stands at end of text"
+    selected(0, 0)
+    # le papri cu jundi le ni clani be le selci'a
+    #   .i se ki'u bo le romoi pagbu cu clani binxo
+    let units = editor.querySelectorAll(".unit")
+    units[units.length.to(int) - 1].style.paddingBottom = cstring("40px")
+    for _ in 0..<FRAMES_WIDTH: await nextFrame()
+    let now = scrolledAt()
+    expectThat abs(now - was) < TOLERANCE_LINE, "view stays as caret moves with no key and text " &
+        "changes its height; got `" & $now & "` after `" & $was & "`"
+    await settled()
+  ended "Hold of caret's line ends once caret moves with no key and no touch of page"
+
   # pa nu cuxna cu galfi le pagbu poi vasru le se cuxna po'o
   #   .i ro valsi cu stali lo ka skari
   #   .i no da cu cenba ba le nu cuxna to `#1561` toi
