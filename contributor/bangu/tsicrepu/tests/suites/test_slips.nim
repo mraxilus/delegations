@@ -18,11 +18,15 @@ const  #  Fix samples and form of speech.
   SEED = 919  ## Fix seed, so each run makes same speeches.
   FRAMES_SOUND = 2..4  ## Bound frames of one sound; extra one of single frame has no weight.
   FRAMES_SILENCE = 1..6  ## Bound frames of silence after sound, so that same sounds stay apart.
+  FRAMES_PAUSE = 20..100  ## Bound frames of pause, which one silence in ten is, i.e. 0.4 to 2 s.
   CHANCE_CLEAR = 0.9'f32  ## Fix chance of what is said, whose rest is silence.
 
 
 func toShares(reading: int): Shares =
   ## Give chances of one frame that says reading, or silence.
+  for is_vowel in [false, true]:
+    if Phone(role: Role.Foreign, is_vowel: is_vowel).reading == reading:
+      result.foreign[is_vowel] = CHANCE_CLEAR
   for sound in Sound:
     if Phone(role: Role.Plain, sound: sound).reading == reading: result.plain[sound] = CHANCE_CLEAR
     if Phone(role: Role.Glide, sound: sound).reading == reading: result.glide[sound] = CHANCE_CLEAR
@@ -36,7 +40,9 @@ func speak(sounds: seq[int]; state: var Rand): tuple[scores: Scores, places: seq
     let count = state.rand(FRAMES_SOUND)
     result.places.add frames.len..frames.len+count-1
     frames.add newSeqWith(count, sound.toShares)
-    frames.add newSeqWith(state.rand(FRAMES_SILENCE), SILENCE.toShares)
+    let is_pause = state.rand(9) == 0
+    frames.add newSeqWith(
+      state.rand(if is_pause: FRAMES_PAUSE else: FRAMES_SILENCE), SILENCE.toShares)
   result.scores = frames.toScores
 
 
@@ -99,14 +105,27 @@ suite "Internal: Slips":
       check (found[0].fault, found[0].at, found[0].reading) == (Fault.Extra, at, extra)
 
 
+  test "Sound that lojban lacks is slip where text has none, and no slip in place of one":
+    for utterance in utterances:
+      let
+        at = state.rand(1..utterance.sounds.high)
+        foreign = Phone(role: Role.Foreign, is_vowel: state.rand(1) == 0).reading
+        extra = utterance.sounds[0..<at] & foreign & utterance.sounds[at..^1]
+        found = extra.speak(state).scores.findSlips(utterance.sounds)
+      check found.mapIt((it.fault, it.at, it.reading)) == [(Fault.Extra, at, foreign)]
+      var swapped = utterance.sounds
+      swapped[at] = foreign
+      check swapped.speak(state).scores.findSlips(utterance.sounds).allIt(it.fault != Fault.Swapped)
+
+
   test "Speech too short for its text is one slip":
     let sounds = "coi munje".toSaid.mapIt(it.reading)
     check newSeqWith(3, SILENCE.toShares).toScores.findSlips(sounds).len == 1
     check newSeq[Shares]().toScores.findSlips(sounds).len == 1
 
 
-  test "File gives sentence that it holds, or all of them":
+  test "File gives run of sentences that it holds":
     let sentences = PASSAGE.mapIt(it.text.toSaid.mapIt(it.reading))
     check sentences.concat.speak(state).scores.findSentences(sentences) == 0..sentences.high
-    for i in 1..sentences.high:
-      check sentences[i].speak(state).scores.findSentences(sentences) == i..i
+    for (i, j) in [(0, 0), (0, 1), (0, 11), (3, 3), (5, 8), (20, 28), (28, 28)]:
+      check sentences[i..j].concat.speak(state).scores.findSentences(sentences) == i..j
