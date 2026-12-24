@@ -143,18 +143,21 @@ A language with no style file waits for the Architect.
    each doc does (VI.1). The lines after it give each design decision and its cost. A decision
    without its cost is incomplete.
 4. A module that implements an authority, such as a book, a paper or a standard, carries aligned
-   plain-text tables in its header. They map the names of the code to the notation of the
-   authority. Where a table and a declaration disagree, the declaration wins.
+   plain-text tables in its header. They map the names of the code to the notation of the authority,
+   and their columns align by display width. Verify each table against the declarations. Where the
+   two disagree, the declaration wins.
 5. **Bootstrap gate.** Where types build each other at compile time, the umbrella header states
    the order as a `->` diagram. Each definition is the target of one line, which names all that
    it needs.
 6. A library of several modules presents one umbrella module, which re-exports its surface.
-   Export only what a caller needs. **Façade gate.** Where the surface is symbolic or generated,
-   the umbrella is a façade of documented one-line forwarders. It is then the source of truth
-   for the public names.
+   Export only what a caller needs. Reach an internal of a sibling deliberately, and never by a
+   wider export. The internal names the sibling that reaches it.
+
+   **Façade gate.** Where the surface is symbolic or generated, the umbrella is a façade of
+   documented one-line forwarders. It is then the source of truth for the public names.
 7. A comment states the decision and its cost, and never the path to it. A superseded design, an
    old figure and a fixed bug go to the log of git. A live trap earns one line, and a test that
-   trips on it.
+   trips on it. Where no test can reach the trap, the line says why.
 
 ## Article II: Derive, never transcribe
 
@@ -168,11 +171,11 @@ A language with no style file waits for the Architect.
 4. **Generation gate.** Generate only a family that one semantic source derives mechanically.
    Build the model first in ordinary code that a reader can inspect and a test can drive.
    Generation is a thin final lowering, with no semantics of its own.
-5. A static configuration, such as a dimension or a tolerance, enters as a build-time option
-   with a default (`STYLE.md`, Idioms). Derive each dependent constant from it. A static check
-   validates it where it is defined, with one assertion for each reason to fail. Where the safe
-   range is narrower than the code allows, the check holds the safe range, and a comment says
-   what narrowed it. Nothing dispatches on configuration at runtime.
+5. A static configuration, such as a dimension or a tolerance, enters as a build-time option with a
+   default (`STYLE.md`, Idioms). Derive each dependent constant from it. A static check validates it
+   where it is defined, with one assertion for each reason to fail. Where the safe range is narrower
+   than the code allows, the check holds the safe range. A comment beside it gives both limits, what
+   narrowed the range, and how to lift it. Nothing dispatches on configuration at runtime.
 6. Key derived runtime state on a revision that its writers own, behind the private fields of
    one module. Each restore, such as an undo or a load, goes through one procedure. It issues a
    revision newer than any revision issued before, and never the revision of the snapshot. A key
@@ -229,14 +232,18 @@ A language with no style file waits for the Architect.
    callables of the language from the weakest to the strongest.
 4. Detect each error at its earliest boundary. An invalid configuration fails statically, and an
    internal impossibility is an assertion. Expected absence is an optional value or an empty
-   value, and never a sentinel inside the range. Where a failed case still carries a value,
-   return it beside a named flag. A message states its claim first, then echoes each value in
-   backticks (`STYLE.md`, Idioms). An expensive check runs only where assertions are on.
-5. Decide the policy for each special case: zero, empty, a value that is not a number, overflow
-   and a zero norm. Express it in the return type. Compare computed floats only through a
-   relative tolerance with an absolute floor, and poison exact equality on them. A
-   build-configurable count of decimal places sets the tolerance. Compare against zero at the scale
-   of what you test, and exactly only where no scale is in hand.
+   value, and never a sentinel inside the range. Another form serves only where the compiler makes
+   the caller unwrap it, and an empty unwrap fails at once.
+
+   Where a failed case still carries a value, return it beside a named flag. A message states its
+   claim first, then echoes each value in backticks (`STYLE.md`, Idioms). An expensive check runs
+   only where assertions are on.
+5. Decide the policy for each special case: zero, empty, a value that is not a number, overflow and
+   a zero norm. Express it in the return type, and where no invalid value is possible, return the
+   plain value. Compare computed floats only through a relative tolerance with an absolute floor,
+   and poison exact equality on them. A build-configurable count of decimal places sets the
+   tolerance. Compare against zero at the scale of what you test, and exactly only where no scale is
+   in hand.
 6. **Storage gate.** A small, closed domain that the build knows gets fixed storage, indexed by
    an enumeration, which carries a live bound. At runtime, use no growing heap structure: dynamic
    data takes an arena that owns its lifetime, and a temporary takes a scratch arena. Each walk
@@ -249,7 +256,8 @@ A language with no style file waits for the Architect.
 8. Make each routine correct for each value of each type that it takes. A fast form that is
    right for some values only takes a type that holds those values and no other. Where no type
    can hold those values, a test at runtime can select the form. An empty input is such a case, and
-   so is an operation that a person picks at runtime.
+   so is an operation that a person picks at runtime. A routine that takes a narrower instance of a
+   generic type takes every instance. Where a value has no result, the routine follows IV.4.
 
 ## Article V: Names form an ordered system
 
@@ -261,8 +269,9 @@ A language with no style file waits for the Architect.
    A name that the language or a library defines, or calls by its spelling, keeps that spelling.
 2. Compose a name head first, with its qualifiers last, from general to specific: `parse` and
    `parseStrict`, `total` and `totalNet`, `price_a` and `price_b`. Cut the qualifiers from the
-   end, and each shorter name still describes the thing. Where both orders pass, the value leads,
-   as `a_items` and never `items_a`.
+   end, and each shorter name still describes the thing. Where both orders pass, the value that the
+   code names leads, as `a_items` and never `items_a`. Where the code names none, the kind leads,
+   as `PATH_REPORT`.
 3. An action is an imperative verb (`constructTable`). A property is the bare noun (`total`), and
    never `getTotal`, `computeTotal` or `totalOf`. One verb names each recurring kind of routine,
    and `STYLE.md`, Names, gives the verb of each kind.
@@ -271,22 +280,28 @@ A language with no style file waits for the Architect.
    mode as a named argument. A predicate opens with `is` too.
 5. A lookup table is `lut_<value>_by_<key>`, so `lut_rate_by_region[r]` reads as the rate of
    `r`.
-6. Use a single letter only where an equation or a tiny scope of an index gives it meaning.
+6. Use a single letter only where an equation or a tiny scope of an index gives it meaning. Use a
+   descriptive name where a representation changes, and across a derivation of several stages.
    Coin no abbreviation, such as `ctx`, `tmp`, `buf` or `cfg`. Only `lut`, `min`, `max`, `src`,
    `prev`, `curr`, and `len` as a local, are exempt, and the Architect alone extends that list.
    The symbols of the source, such as `mu`, and the symbols of units that the glossary names
-   are exempt too. A plural holds a collection, and its singular holds one member. A type of a
-   collection takes the plural of its member (`Invoices`).
+   are exempt too. A plural holds a collection, and its singular holds one member.
+
+   A type of a collection takes the plural of its member (`Invoices`), and so does a record with one
+   field for each member. A noun of the domain for the whole wins over that plural (`Ledger`). A
+   word for the form, such as `Set` or `Table`, closes a name only where two collection types would
+   take one name.
 7. Name each distinction. An axis that code selects at compile time is a closed enumeration. A
    pair that several types carry is a small generic wrapper. It takes the adjective of its axis
    that closes with `-al`, as `Regional[T]` for `Region`. Such wrappers nest, and never multiply
    into new names. An axis that code walks over is an array that an enumeration indexes.
 8. Name each landmark index as an alias on its type (`Channel.alpha`), and never write a bare
-   index.
+   index. Where the landmark depends on the configuration, the alias resolves it, so that no caller
+   branches.
 9. Spell out each acronym in a name, except one that the glossary defines or one that a layman
    knows. The acronyms that a layman knows are `3D`, `ID`, `JSON`, `URL`, `UI`, `RGB`, `RGBA`,
-   `GIF`, `PNG`, `FOV`, `GL`, `GUI`, `DOM` and `fps`. A path is a name too, so it spells its
-   words in full.
+   `GIF`, `PNG`, `FOV`, `GL`, `GUI`, `DOM` and `fps`. A name that joins symbols, as `xy`, is an
+   abbreviation too. A path is a name, so it spells its words in full.
 10. The entry point of a program holds no binding. Code that binds goes in a main routine, and
     the entry point calls it (`STYLE.md`, Names). A global never shares its word with a type
     (`CURRENCY_DEFAULT` beside `Currency`).
@@ -312,8 +327,9 @@ A language with no style file waits for the Architect.
    100 characters, so that a continuation stays rare.
 3. The length of a doc follows the weight of the concept, and not the size of the body. A façade
    carries the full explanation, and the routine behind it carries one line.
-4. Inside a routine, each paragraph that a blank line opens takes one short comment, verb first.
-   It completes the sentence "This stage runs to …", so it says why, and never how.
+4. Inside a routine, each paragraph that a blank line opens takes one short comment, verb first. It
+   completes the sentence "This stage runs to …", so it says why, and never how. Where you cannot
+   write it yet, write `TODO: Describe stage's purpose.` in its place.
 5. Comments are telegraphic, with no articles, in every comment of every language. Prose outside
    comments keeps its articles.
 6. Say why, and at what cost. Vagueness is not telegraphic.
@@ -325,14 +341,16 @@ A language with no style file waits for the Architect.
    from a plain comment. `STYLE.md`, Docs and comments, gives each position and each mark.
 10. A comment opens with a capital letter and closes with a period. A citation, a label that trails
     code, a bare name and a table cell take neither. An identifier, a literal or a path in a
-    comment takes backticks.
+    comment takes backticks, and a citation of a rule takes none. `i.e.` and `e.g.` stay in a
+    comment, lowercase inline and capitalised where they open a sentence.
 
 ## Article VII: Cost is read, not assumed
 
 1. A value bound in a hot path is a copy until the lowered output shows otherwise. Read the
    generated code for one instance of each new shape of binding, and say so in the comment.
 2. A hot path, such as one that runs for each frame or event, names itself. At the loop it says
-   what is constant, what is linear, and what allocates.
+   what is constant, what is linear, and what allocates. Derive that statement again at each change
+   to the path.
 3. Work for nobody is a bug. Derive nothing for a view that is closed, off screen or unchanged.
    To read one element, call the smallest operation that produces it.
 4. An instrument runs only while something reads it (`is_tallying`). Take each figure at least
@@ -345,11 +363,19 @@ A language with no style file waits for the Architect.
 8. A function on a hot path writes each element of its result once. Skip the fill that the language
    gives by default only where every path writes every element.
 9. Time a function on a hot path alone, across a boundary that the optimiser cannot see through.
-   Take each pair twice. Keep a change only where both pairs beat the spread of unchanged code.
-10. A check of cost gates on counts, such as calls, copies and allocations, and keeps time as a
-    budget. It names its build: each compiler, its version and the flags. Where that build is not
-    the build that ships, the record says so. A bound moves only with new readings, and never to
-    quiet a red run.
+   Take each pair twice. Keep a change only where both pairs beat the spread of unchanged code. Then
+   confirm it on the whole (VII.5).
+10. A check of cost gates on counts, and keeps time as a budget. It counts the work of the domain,
+    such as calls and copies. It also counts the work of the machine: instructions, and bytes read,
+    written and allocated. It names the fault that it pins, or says that it is a budget and pins
+    none.
+
+    It names its build: each compiler, its version and the flags. It refuses a baseline from another
+    build. Where that build is not the build that ships, the record says so.
+
+    Each bound is a baseline and a band, and the band has a cause that you measured. Where the
+    counted code calls nothing that selects its code by processor, the band is zero. A bound moves
+    only with new readings, and never to quiet a red run.
 
 ## Article VIII: The notebook is honest
 
@@ -359,28 +385,32 @@ A language with no style file waits for the Architect.
    report from a tool or another model is a claim until you check its evidence.
 2. An open question lives in the code, as a question, where it arises. Where the authority is
    silent or unclear, say so at that line. Where you take a convention of the authority over a
-   simpler one, give the choice, the reason and the cost at its definition.
+   simpler one, give the choice, the reason and the cost at its definition. Name that convention
+   again at each place where it forces a special case, in the library and in the tests.
 3. A TODO is a compact design journal: the question, the candidate approaches, the expected
    benefits, the likely costs and the evidence needed. Where the next action is obvious, one
    line is enough (`STYLE.md`, Docs and comments).
 4. Work in progress may stay in the tree, commented out, while it teaches more than it costs.
-   Never keep commented code in place of version history.
-5. Leave no typo, no debug output, no trailing whitespace and no stale summary.
+   Never keep commented code in place of version history. Such a block keeps its docs and its TODOs.
+5. Leave no typo, no debug output, no trailing whitespace and no stale summary. Where you follow a
+   reference, do not copy its accidents.
 
 ## Article IX: Tests replicate the authority
 
 1. Where an authority exists, the suite mirrors it. Name the suites after its chapters, and the
-   tests after its equations or claims (`Equation 3.2`). Each assertion carries a trailing
-   comment that cites its equation. Without an authority, name suites and tests by the
-   behaviour that they hold.
+   tests after its equations or claims (`Equation 3.2`). A test that covers several equations names
+   the range (`Equation 3.2-4`). Each assertion carries a trailing comment that cites its equation.
+   Without an authority, name suites and tests by the behaviour that they hold.
 2. Test laws, and not examples: antisymmetry, round trips, inverses, ordering, conservation,
    idempotence, intended non-commutativity and degenerate cases. Test an optimised form against
-   a reference form, over each value of each type that it takes.
+   a reference form, over each value of each type that it takes. The reference reads the same value,
+   and never a part of it.
 3. Enumerate a small finite domain exhaustively. Check a large one over seeded random samples,
    biased towards structured cases. Where a guard skips samples, check the count that passed
    against a named floor.
 4. Sample past what a caller usually gives: outside the view, near a singularity, and at the
-   extremes of a parameter. Keep the count of samples as a named constant beside the claim.
+   extremes of a parameter. Keep the count of samples as a named constant beside the claim. Where
+   the suite builds its samples, record what they do not cover yet.
 5. Test a law where its mechanism runs: real events through real wiring, rendered output read
    back, and written bytes read again.
 6. A check that drives a built artifact is evidence only for the build that it drove. One
@@ -389,15 +419,25 @@ A language with no style file waits for the Architect.
    stub that includes one shared suite (`STYLE.md`, Tests).
 8. A checker is tested against the fixtures that it writes itself, and its own cost is bounded. A
    check slow enough to be skipped is a check that does not run.
-9. A gap in coverage is a placeholder test that skips with its reason. Never remove a test with
-   a bare build-time gate.
-10. Name a suite for code that the authority does not cover `Internal: <subject>`. Never invent
-    the number of an equation.
+9. A gap in coverage is a placeholder test that skips with its reason, so that the run shows it. A
+   test that cannot run under one configuration stays in the run, and skips there with its reason.
+   Never remove a test with a bare build-time gate.
+10. Name a suite for code that the authority does not cover `Internal: <subject>`. Where the
+    authority states a law without a number, name the test by its behaviour, and cite the section or
+    the page. Never invent the number of an equation.
 11. A helper that only the tests need lives in the suite. Test code follows the same rules as
     library code.
-12. Only a check of speed, or of an instrument, reads the real clock. Every other test moves time
-    itself, and never waits a span of real time. A page runs on the clock of Playwright, paused
-    before the page loads.
+12. Only a check of speed, or of an instrument that reads time, reads the real clock. Its name or
+    its section says which. The test of an instrument samples a count of frames or calls, and no
+    limit on time decides its verdict. Every other test moves time itself, and never waits a span
+    of real time.
+
+    A page runs on the clock of Playwright, paused before the page loads. Three things stay on real
+    time there, and the drive sets each one:
+    - **The rendering step.** Wait for one real rendering step before each simulated frame, since
+      resize, scroll and observer events fire on real frames.
+    - **CSS transitions.** Run the timeline of the document fast.
+    - **The idle callback.** Grant 50 ms, the longest idle period that a browser grants.
 
 The rules that hold these:
 
@@ -444,9 +484,12 @@ Run the formatter before each commit, and the gate runs its mode that only check
    banner takes the one blank line of the banner. Where a doc stands on its own lines above its
    definition, the blank lines before that definition stand above the doc. None stands where the
    doc opens the file or a body.
-3. A call stays on one line where it fits. A signature that does not fit puts its parameters on
-   one line of their own. Where that line does not fit either, it puts one parameter, or one
-   group of one type, on each line. `STYLE.md`, Form, says where a long expression breaks.
+3. A call stays on one line where it fits. Where it does not fit, it keeps the breaks that you wrote
+   while each line fits, and otherwise puts one argument on each line.
+
+   A signature that does not fit puts its parameters on one line of their own. Where that line does
+   not fit either, it puts one parameter, or one group of one type, on each line. `STYLE.md`, Form,
+   says where a long expression breaks.
    - A call or a signature with a separator after its last item stays one item to a line, even
      where it fits. Without that separator, it joins its lines where they fit.
    - A declarative call, a call that generates code, and a constructor name their arguments. A
@@ -459,15 +502,16 @@ Run the formatter before each commit, and the gate runs its mode that only check
    - Write no other parentheses that the parser does not need. Parentheses around a binary
      expression stay.
 5. Group related constants and bindings under one keyword, where the language allows it. Two or
-   more single bindings in a row always share one keyword. Imports come in three groups, in this
-   order: the standard library, then packages, then local modules. Each group is in alphabetical
-   order, in the form that `STYLE.md`, Form, gives.
+   more single bindings in a row always share one keyword. Destructure where one expression yields
+   the values together, or where a parallel pair fits one line. Imports come in three groups, in
+   this order: the standard library, then packages, then local modules. Each group is in
+   alphabetical order, in the form that `STYLE.md`, Form, gives.
 6. A module runs in one order: the header, active design notes and TODOs, compiler directives,
    conditional instruments, imports, re-exports, then the body in reading order. The types come
    before any routine.
 7. Match the density to the role of the file. A semantic module takes rich docs and staged
    derivations. A façade takes grouped one-line declarations. A generator takes its data first
-   and its thin lowering last.
+   and its thin lowering last. A replication test keeps the notation of its source.
 8. A presentation target ships each font face that it draws with. Noto Serif sets headings, Noto
    Sans sets body and interface text, and Commit Mono sets code, data and figures, with its
    ligatures. That split is a preference of the Architect rather than a finding, so taste
@@ -484,10 +528,11 @@ Run the formatter before each commit, and the gate runs its mode that only check
    No space stands inside a bracket, or after a prefix operator. Where two glued tokens would
    read as one token, the space between them stays.
 10. A list that the language does not order is alphabetised, as the exports and a list of flags
-    are. Case and `_` do not count.
-11. Definitions that exist under one configuration share one conditional block, beside their
-    family. The configuration of the default build comes first. Inside a routine, a nested
-    helper comes first, after the doc, with one blank line on each side.
+    are. Case and `_` do not count, and a tie falls to the code point.
+11. Definitions that exist under one configuration share one conditional block, beside their family.
+    Where a family differs by configuration, its blocks stand next to each other. The configuration
+    of the default build comes first. Inside a routine, a nested helper comes first, after the doc,
+    with one blank line on each side.
 
 ## Languages, toolchain and dependencies
 
@@ -525,7 +570,8 @@ Run the formatter before each commit, and the gate runs its mode that only check
 - Declare each system dependency as data in the driver, with its reason, and print the names
   from the verb `system`. That is a linked library, a tool that the build calls, a browser that
   a check drives, or a source clone. A source clone carries its commit, and a fetched file
-  carries a checksum that the build verifies.
+  carries a checksum that the build verifies. A system package carries no pin that holds across
+  distributions. So invent none, and say in the record that its version is that of the machine.
 - A tool keeps no process alive between its runs. A project whose work needs one by its nature names
   that need and its reason in its record.
 - Never write a path of one machine in committed source. Read a location from the environment,
@@ -561,6 +607,9 @@ Run the formatter before each commit, and the gate runs its mode that only check
   unverified: a print can lack the canvas.
 - `drive` holds that rule with a stand-in `window.claude` and without. With it,
   `document.elementsFromPoint` names no such canvas at a press.
+- `drive` proves the font faces of each page. It fails where a font face does not load, or where a
+  font face of the system draws a character beyond ASCII. It also fails where text asks for a weight
+  of 600 or more, and the family has lighter font faces alone. The browser then synthesises a bold.
 
 ## The record
 
@@ -621,6 +670,11 @@ _Avoid_: <rejected synonyms, comma separated>
 - **Propose a term or a standard, and never write it on sight.** Set out the concept, offer
   candidate names with what each one would displace, and stop. Write only the name that the
   Architect selects.
+- Look up `## Standards` before you propose a word. A word that a selected standard defines is
+  taken, and needs no new ruling, so add its symbol with its table or clause. A term of the
+  glossary wins over the word of a standard.
+- A standard that is sold cites a free source that gives the same symbols, or the Architect supplies
+  the list.
 - Where the Architect or the code uses a term that conflicts with an entry, say so at once, and
   ask which meaning holds.
 - Hold only the terms specific to the project. A name in code is no term. Article V and
@@ -729,7 +783,8 @@ code keeps the telegraphic register instead (VI.5).
 - Keep an instruction to 20 words, a description to 25 words, and a paragraph to 6 sentences.
   Open each paragraph with its topic.
 - Put the condition before the instruction.
-- Keep a noun cluster to 3 words, and leave out the -ing form.
+- Keep a noun cluster to 3 words. Leave out the -ing form, except in a technical name, which keeps
+  the form that it has.
 - Write the articles. Keep the punctuation simple, with no dash and no slash.
 - Write `for example` and `that is` in place of their abbreviations. Name what you mean in place
   of `etc.`.
