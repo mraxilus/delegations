@@ -32,15 +32,17 @@ proc captureStreams(action: proc ()): tuple[output, errors: string] =
   # File handle is descriptor of C library on every platform, though typed `int` on Windows.
   discard posix.dup2(cint(files[0].getFileHandle), 1)
   discard posix.dup2(cint(files[1].getFileHandle), 2)
-  action()
-  flushFile(stdout)
-  flushFile(stderr)
-  discard posix.dup2(saved[0], 1)
-  discard posix.dup2(saved[1], 2)
-  discard posix.close(saved[0])
-  discard posix.close(saved[1])
-  files[0].close
-  files[1].close
+  try: action()
+  finally:
+    # Restore streams where action raises too, so runner reports it where caller reads.
+    flushFile(stdout)
+    flushFile(stderr)
+    discard posix.dup2(saved[0], 1)
+    discard posix.dup2(saved[1], 2)
+    discard posix.close(saved[0])
+    discard posix.close(saved[1])
+    files[0].close
+    files[1].close
   (readFile(directory / "output"), readFile(directory / "errors"))
 
 
@@ -67,6 +69,25 @@ proc writeToolchain(root, pin: string) =
     " [Linux: amd64]\"; exit 0; fi\nexec " & NIM.quoteShell & " \"$@\"\n",
   )
   inclFilePermissions(root / pin / "bin" / "nim", {fpUserExec})
+
+
+proc writeRelease(directory, pin: string; meanwhile = ":") =
+  ## Write tarball of toolchain of pin, and `tools/curl` serving it and its digest.
+  ##   `meanwhile` is shell command `curl` runs as it serves digest, as other run would act then.
+  writeToolchain(directory / "pack", pin)
+  moveDir(directory / "pack" / pin, directory / "pack" / ("nim-" & pin))
+  let tarball = directory / "nim.tar.xz"
+  doAssert execShellCmd(
+    "tar cJf " & tarball.quoteShell & " -C " & quoteShell(directory / "pack") & " nim-" & pin
+  ) == 0
+  createDir(directory / "tools")
+  writeFile(
+    directory / "tools" / "curl",
+    "#!/bin/sh\nfor last; do :; done\nwhile [ \"$1\" != -o ]; do shift; done\n" &
+    "case \"$last\" in *.sha256) echo \"" & tarball.digest & "  nim.tar.xz\" > \"$2\"; " &
+    meanwhile & ";;\n*) cp " & tarball.quoteShell & " \"$2\";; esac\n",
+  )
+  inclFilePermissions(directory / "tools" / "curl", {fpUserExec})
 
 
 
@@ -187,6 +208,83 @@ suite "Compilers":
       check "git stub ran" in streams.errors and "git stub failed" in streams.errors  # build
       if platform(hostOS, hostCPU).len > 0:
         check "curl stub ran" in streams.errors and "curl stub failed" in streams.errors
+
+
+  test "fetch replaces whatever stale thing stands at pin in cache, and erases nothing beside it":
+    # Case as found (review of knoller on #1549, 2026-12-24): cache held `2.4.2/bin/nim` of junk.
+    #   Fetch of tarball that checked against its digest then raised `OSError` (Directory not
+    #       empty) at `moveDir`, and run exited 1.
+    # Domain: tree answering nothing, tree answering other version, plain file, link to folder
+    #     and link to nothing.
+    when defined(windows):
+      # Gap: stub `curl` and toolchain are `sh` scripts, and knoller fetches nothing on Windows.
+      skip()
+    else:
+      if platform(hostOS, hostCPU).len == 0:
+        # Gap: nim-lang.org publishes no tarball for this host, so pin is built and not fetched.
+        skip()
+      else:
+        const pin = "9.9.7"  #  Name version stub tarball serves.
+        let directory = createTempDir("knoller_", "_stale")
+        defer: removeDir(directory)
+        writeRelease(directory, pin)
+        let path = getEnv("PATH")
+        putEnv("PATH", directory / "tools" & PathSep & path)
+        defer: putEnv("PATH", path)
+
+        # Put each stale thing at pin, then resolve pin.
+        for stale in ["junk", "other version", "file", "link", "link to nothing"]:
+          checkpoint stale
+          let
+            root = createTempDir("knoller_", "_cache")
+            (cache, beside) = (root / "cache", root / "beside")
+          defer: removeDir(root)
+          createDir(cache)
+          createDir(beside / "bin")
+          writeFile(beside / "bin" / "nim", "junk\n")
+          case stale
+          of "junk": copyDir(beside, cache / pin)
+          of "other version":
+            writeToolchain(cache, "9.9.6")
+            moveDir(cache / "9.9.6", cache / pin)
+          of "file": writeFile(cache / pin, "junk\n")
+          of "link": createSymlink(beside, cache / pin)
+          else: createSymlink(root / "absent", cache / pin)
+          if stale in ["junk", "other version"]:
+            createDir(cache / pin / "lib")
+            writeFile(cache / pin / "lib" / "old.nim", "x\n")
+          var bin: Option[string]
+          discard captureStreams(proc () = bin = resolve(pin, Compiler(), cache))
+          check bin == some(cache / pin / "bin")  # fetched tree stands at pin
+          check not fileExists(cache / pin / "lib" / "old.nim")  # no file of stale tree is left
+          check readFile(beside / "bin" / "nim") == "junk\n"  # target of link keeps its files
+
+
+  test "fetch keeps tree that other run finished meanwhile":
+    # Case as found (review of fix above, 2026-12-24): fetch removed tree that served pin already.
+    when defined(windows):
+      # Gap: stub `curl` and toolchain are `sh` scripts, and knoller fetches nothing on Windows.
+      skip()
+    else:
+      if platform(hostOS, hostCPU).len == 0:
+        # Gap: nim-lang.org publishes no tarball for this host, so pin is built and not fetched.
+        skip()
+      else:
+        const pin = "9.9.7"  #  Name version stub tarball serves.
+        let
+          directory = createTempDir("knoller_", "_meanwhile")
+          (cache, other) = (directory / "cache", directory / "other")
+        defer: removeDir(directory)
+        writeToolchain(other, pin)
+        writeFile(other / pin / "mark", "x\n")
+        writeRelease(directory, pin, "cp -R " & quoteShell(other / pin) & " " & cache.quoteShell)
+        let path = getEnv("PATH")
+        putEnv("PATH", directory / "tools" & PathSep & path)
+        defer: putEnv("PATH", path)
+        var bin: Option[string]
+        discard captureStreams(proc () = bin = resolve(pin, Compiler(), cache))
+        check bin == some(cache / pin / "bin")
+        check fileExists(cache / pin / "mark")  # tree of other run stands
 
 
   test "toolchains resolve each pin once: PATH where it serves, cache next, and failure held":
