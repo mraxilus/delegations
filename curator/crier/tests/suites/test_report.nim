@@ -13,8 +13,9 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, sequtils, strutils, unittest]
-import ../../src/crier/report
 from std/unicode import runeLen
+
+import ../../src/crier/report
 
 
 const  #  Hold findings of rulings, and text that each one prints as.
@@ -101,6 +102,7 @@ const  #  Hold findings of rulings, and text that each one prints as.
   COUNT_PAIRS_SPAN = 21 * 21
     ## Count pairs of primary and second span inside line of 6 runes: 21 spans each.
   COUNT_ITEMS_MAX = 60  ## Bound lists verbose wrap is walked over, so lists span several lines.
+  COUNT_LINES_MAX = 40  ## Bound lists of lines row wrap is walked over, of one to four digits.
 
 
 func bare(text: string): string =
@@ -649,8 +651,8 @@ suite "Run":
 
 
   test "list of lines wraps under its column and is never cut":
-    # Domain: lists of 1 to 40 lines of one to four digits, each in one row of one file.
-    for count in 1 .. 40:
+    # Domain: lists of 1 to `COUNT_LINES_MAX` lines, each in one row of one file.
+    for count in 1 .. COUNT_LINES_MAX:
       let
         lines = toSeq(1 .. count).mapIt(it * it * 7)
         notices = lines.mapIt(Notice(path: "a.nim", line: it, rule: "r", group: GroupNotice.Auto))
@@ -666,6 +668,20 @@ suite "Run":
     check [whole].renderRows == @["a.nim    file-ending  1 auto"]  # whole file names no line
     let twice = [3, 3].mapIt(Notice(path: "a.nim", line: it, rule: "r", group: GroupNotice.Auto))
     check twice.renderRows == @["a.nim  :3  r  2 auto"]  # two fixes of one line count two
+    let joined = [0, 3].mapIt(Notice(path: "a.nim", line: it, rule: "r", group: GroupNotice.Auto))
+    check joined.renderRows == @["a.nim  :3  r  2 auto"]  # whole file counts, and names no line
+
+
+  test "rows of one file stand by first line, then by rule, and fit 80 runes at widest rule":
+    let tied = ["z", "a"].mapIt(Notice(path: "a.nim", line: 3, rule: it, group: GroupNotice.Auto))
+    check tied.renderRows == @["a.nim  :3  a  1 auto", "       :3  z  1 auto"]  # tie takes rule
+    let
+      path = "p".repeat(20)
+      rule = "r".repeat(23)  # Length of longest rule of knoller, `to-target-subject-first`.
+      wide = toSeq(1 .. 99).mapIt(Notice(path: path, line: it, rule: rule, group: GroupNotice.Auto))
+    for is_fixed in [false, true]:
+      for row in wide.renderRows(is_fixed = is_fixed):
+        check row.runeLen <= 80  # row of count of two digits stays within 80 runes
 
 
   test "run ends with table by rule and group, then one sentence, as mock of #1127 draws it":
@@ -701,8 +717,7 @@ suite "Run":
 
 
   test "sentence counts each file fixers do not settle, so no clean count stands beside exit 1":
-    # Case of critic of #1127: run of one unsettled file alone closed on `0 findings.`, and
-    #   exited 1. Domain: unsettled file alone, two, and beside findings.
+    # Domain: unsettled file alone, two, and beside findings, so sentence never reads clean.
     let note = Notice(path: "a.nim", line: 2, rule: "fence-held", group: GroupNotice.Note)
     check renderTally([], unsettled = 1) == @["0 findings; 1 file unsettled."]  # no table
     check renderTally([], unsettled = 2) == @["0 findings; 2 files unsettled."]
