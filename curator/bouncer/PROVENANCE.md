@@ -198,13 +198,14 @@ missing.
 **Each rule that a module states has a test that fails where the rule breaks.** A mutation
 probes it: one `sed` on a copy of a module, then a run of the whole suite on Nim 2.4.4. A fault
 that the suite passes is a test to add. Verified by hand, 2026-12-24, over the clock and the
-random source of the maker, the order of each rule of `Flaw`, and each branch of each message.
+random source of the maker. Also verified over the order of each rule of `Flaw`, and each branch
+of a message.
 
 ## Open questions
 
 - Why did some builds write the name of a type as its prefix? Probes did so on the first build
-  after an edit or a touch of `typeids.nim`, and in fresh builds of a caller with no edit (#1473).
-  Most fresh builds wrote the declared prefix.
+  after an edit or a touch of `typeids.nim`. Fresh builds of a caller with no edit did so too
+  (#1473). Most fresh builds wrote the declared prefix.
   - A shared cache is not the cause. On 2026-12-24, `type User {.typeid: "us" & "er".}` gave
     `User.prefix` as `User` on the first build after an edit, and again after a touch. Each build
     had a cache of its own, and each later build gave `user`. A copy with a print in the macro gave
