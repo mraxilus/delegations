@@ -4,7 +4,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils, unittest]
+import std/[options, sequtils, strutils, unittest]
 import ../../src/markdown
 
 
@@ -36,6 +36,16 @@ suite "Markdown":
     check document.linesHeading == @["# Title", "## Section", "### Deeper"]
     check linesHeading("  # indented\n").len == 0  # opening means column one
     check linesHeading("#795. The record holds it.\n#!fix off\n").len == 0  # prose (#1440)
+
+
+  test "level is one to six hashes at column one, then space, tab or line end (#1440)":
+    for level in 1..6:
+      let marks = '#'.repeat(level)
+      for line in [marks & " Text", marks & "\tText", marks & " ", marks]:
+        check line.levelHeading == some(level) and line.isLineHeading
+      for line in [marks & "795. Text", marks & "Text", marks & "!fix off", " " & marks & " Text"]:
+        check line.levelHeading.isNone and not line.isLineHeading
+    check ["", "Text", "####### Seven"].allIt(it.levelHeading.isNone)
 
 
   test "heading of section is two to six hashes then space, with its level, text and line":
