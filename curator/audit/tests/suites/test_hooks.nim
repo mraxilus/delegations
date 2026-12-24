@@ -1784,9 +1784,11 @@ suite "Hooks":
       newSeq[string]()  # first mention in text before picture is link
     check rulesLogged(opening, "**Reply like:** `merged C4`\n\nI close #332.\n") ==
       @["koch.bare-number"]
-    check rulesLogged(opening & "\n\n" & answer, opening.replace("C4", "C6") & "\n\n" &
-      answer.replace("C4", "C6")) == @["koch.act-number"]  # open act moved
-    check rulesLogged(SIGNOFF_COORDINATOR, opening) == @["koch.whole-group", "koch.act-number"]
+    let linked = opening.replace("Merge the gap list",
+      "Merge [the gap list (#331)](https://github.com/o/r/pull/331)") & "\n\n" & answer
+    check linked != opening & "\n\n" & answer
+    check rulesLogged(linked, linked.replace("C4", "C6")) == @["koch.act-number"]  # act moved
+    check rulesLogged(SIGNOFF_COORDINATOR, opening) == @["koch.whole-group"]
       # Example of answer in earlier sign-off serves no later message.
 
     let pushed = (asked & read & linesCall("git push") & lineSaid("Pushed.\n"))
