@@ -124,14 +124,18 @@ func find*(index: Index, terms: openArray[Term]): seq[Entity] =
 
   # Sort entities into tiers by count of terms satisfied, then by rank, in one walk of index.
   # Gismu of each entity are gathered once, since every term reads them.
-  var tiers = newSeq[array[bool, seq[Entity]]](terms.len + 1)
+  # Tier holds two fields, never `array[bool, …]`: JavaScript indexes that by boolean itself.
+  #   Nim 2.4.4 does so, and `test_javascript.nim` trips on it.
+  var tiers = newSeq[tuple[ranked, rest: seq[Entity]]](terms.len + 1)
   for entity in index.entities:
     let
       held = entity.words
       count = terms.countIt(held.isSatisfying(it))
-    if count > 0: tiers[count][entity.isRanked(terms)].add entity
+    if count == 0: continue
+    if entity.isRanked(terms): tiers[count].ranked.add entity
+    else: tiers[count].rest.add entity
 
   # Join tiers, most terms first, ranked tier before rest at each count.
   for count in countdown(terms.len, 1):
-    result.add tiers[count][true]
-    result.add tiers[count][false]
+    result.add tiers[count].ranked
+    result.add tiers[count].rest
