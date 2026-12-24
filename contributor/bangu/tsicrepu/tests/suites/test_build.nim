@@ -11,7 +11,9 @@ when compileOption("profiler"):
 import std/[math, monotimes, options, os, osproc, strutils, tempfiles, times, unittest]
 
 import ../../src/tsicrepu
-from ../../tools/build import commandAudio, commandLive, findArchive, findWave
+from ../../tools/build import
+  FILES, NAME_LIBRARY, VERSION_LIBRARY, commandAudio, commandLive, findArchive, findRecogniser,
+  findWave
 from ../../tools/recordings import NAME_RECORDINGS
 
 
@@ -133,6 +135,28 @@ suite "Internal: Driver":
     check findArchive().isNone
     writeFile(directory / NAME_RECORDINGS & ".tar", "coi rodo")
     check findArchive().isNone
+
+
+  test "Library on trial never serves in place of another one":
+    # Both archives carry one name, as release does and build of one that somebody tries.
+    let
+      folder = getEnv("TSICREPU_ASSETS")
+      library = directory / NAME_LIBRARY / "lib" / ("libonnxruntime.so." & VERSION_LIBRARY)
+    putEnv("TSICREPU_ASSETS", directory)
+    defer: putEnv("TSICREPU_ASSETS", folder)
+    var unpacked: seq[string]
+    defer:
+      for path in unpacked: removeDir(path)  # Leave no library of test behind.
+    createDir(library.parentDir)
+    for name in FILES: writeFile(directory / name, "")
+    for content in ["first", "second", "first"]:
+      checkpoint content
+      writeFile(library, content)
+      let command = ["tar", "-czf", directory / FILES[0], "-C", directory, NAME_LIBRARY]
+      check execCmd(command.quoteShellCommand) == 0
+      let paths = findRecogniser()
+      check paths.len == FILES.len and paths[0].readFile == content
+      unpacked.add paths[0].parentDir.parentDir
 
 
   test "Recording is played at its own pace, as live samples":

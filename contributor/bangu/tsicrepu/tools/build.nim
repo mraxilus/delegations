@@ -41,11 +41,11 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
   PATH_LIVE = "build" / "live"  ## Name program that listens live, built before audio starts.
   DIRECTORY_RECOGNISER = "build" / "recogniser"  ## Name folder where library is unpacked.
-  VERSION_LIBRARY = "1.32.0"  ## Fix release of ONNX Runtime.
-  NAME_LIBRARY = "onnxruntime-linux-x64-" & VERSION_LIBRARY  ## Name folder inside archive.
+  VERSION_LIBRARY* = "1.32.0"  ## Fix release of ONNX Runtime.
+  NAME_LIBRARY* = "onnxruntime-linux-x64-" & VERSION_LIBRARY  ## Name folder inside archive.
   DIRECTORY_MEASURED = "build" / "measured"  ## Name folder where `drive` unpacks recordings.
   ARCHIVE_RECORDINGS = NAME_RECORDINGS & ".tar"  ## Name archive of recordings, as store does.
-  FILES = [
+  FILES* = [
     NAME_LIBRARY & ".tgz",
     "zipa-small-crctc-500k.fp16.onnx",
     "zipa-small-crctc-500k.tokens.txt",
@@ -129,7 +129,7 @@ proc findWave*(file, path: string): Option[string] =
   removeFile(path)
 
 
-proc findRecogniser(): seq[string] =
+proc findRecogniser*(): seq[string] =
   ## Give path of library, of model and of list of its symbols; empty on failure.
   let paths = findFiles(FILES)
   if paths.len == 0: return
