@@ -461,8 +461,9 @@ suite "Names":
     #   `{.importobjc.}` was read as ours, and parameter `dynlib_path` made routine foreign.
     #   Domain is each pragma of one list, among pragmas of routine.
     #     Domain holds each name beside them that holds one too.
+    #     Nim compares pragma without case past its first letter, so `exportC` marks too.
     for mark in ["dynlib", "exportc", "exportcpp", "extern", "header", "importc", "importcpp",
-                 "importjs", "importobjc"]:
+                 "importjs", "importobjc", "exportC", "import_cpp"]:
       check ("proc getView*() {." & mark & ": \"view\".}\n").breaches.len == 0  # library's name
       check "getView" notin ("proc getView*() {.inline, " & mark & ".}\n").names
     check "proc getValue(dynlib_path: string) = discard\n".breaches.mapIt(it[0]) ==

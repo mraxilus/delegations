@@ -196,13 +196,23 @@ suite "Compile-time family":
   test "STYLE.md §2 routine that foreign code or compiler calls by name is no member":
     # Case held: `nimToCStringConv` of `lib/system.nim` of Nim 2.4.4, which is `compilerproc`.
     #   Compile time alone used it in module, and compiler calls it at runtime.
-    # Domain: each pragma that gives routine such caller, alone and with its name.
-    for pragma in ["compilerproc", "compilerRtl", "exportc", "exportcpp", "exportc: \"c_name\""]:
-      let source = module(
-        STAGED & "func c(): int {." & pragma & ".} =\n  1\nconst C = c()\n"
-      )
-      check source.families.len == 0
-      check source.fixedFamilies == source
+    # Domain: each pragma that gives routine such caller, alone, with its name and in other case.
+    #   Pragma pushed above routine, or named by pragma of module, gives it such caller too.
+    for pragma in [
+      "compilerproc", "compilerRtl", "exportc", "exportcpp", "exportc: \"c_name\"", "exportC",
+      "compiler_proc",
+    ]:
+      let
+        head = "func c(): int {." & pragma & ".} =\n  1\nconst C = c()\n"
+        pushed = "{.push " & pragma & ".}\nfunc c(): int =\n  1\n{.pop.}\nconst C = c()\n"
+        named = "{.pragma: api, " & pragma & ".}\nfunc c(): int {.api.} =\n  1\nconst C = c()\n"
+      for body in [head, pushed, named]:
+        let source = module(STAGED & body)
+        check source.families.len == 0
+        check source.fixedFamilies == source
+    check module(
+      STAGED & "{.push hint[X]: off.}\nfunc c(): int =\n  1\n{.pop.}\nconst C = c()\n"
+    ).families.len == 1  # pragma that gives no caller changes nothing
 
 
   test "STYLE.md §2 declaration is no use, and file that module includes can hold one":
@@ -211,10 +221,25 @@ suite "Compile-time family":
     let twice = module(STAGED & "func c(): int\nfunc c(): int =\n  1\n")
     check twice.families.len == 0  # no use, so no stage reads it
     check module(STAGED & "func c(): int\nfunc c(): int =\n  1\nconst C = c()\n").families.len == 2
-    for line in ["include other\n", "when X:\n  include other\n"]:
+    for line in [
+      "include other\n", "when X:\n  include other\n", "when X: include other\n",
+    ]:
       let source = module(STAGED & "func c(): int =\n  1\nconst C = c()\n" & line)
       check source.families.len == 0
       check module(line & "func f(): int {.compileTime, inline.} = 1\n").families.len == 1
+
+
+  test "STYLE.md §2 overload that calls routine of its name on its own line uses it":
+    # Case held: probe of reviewer on repair of forward declaration, whose skip hid this use.
+    #   Fix then wrote `compileTime` on routine that `size*` calls at runtime.
+    # Domain: call on line of head, and on line below it.
+    for body in ["size(x.len)", "\n  size(x.len)"]:
+      let source = module(
+        STAGED & "func size(x: int): int = x\nfunc size*(x: string): int = " & body &
+          "\nconst C* = size(3)\n"
+      )
+      check source.families.len == 0
+      check source.fixedFamilies == source
 
 
   test "STYLE.md §2 operator reads as member by type of its parameter":
@@ -476,23 +501,48 @@ suite "Branch on what build fixes":
     # Case held: `initFoo2` of `tests/arc/tmovebug.nim` of Nim 2.4.4.
     #   Both its branches declare `s`, and `when` opens no scope for either.
     # Domain: declaration on line of `if`, on line below it, and in second branch alone.
-    #   Last holds declaration in bracket of statement, as `tcontrolflow.nim` does.
+    #   It also stands in bracket of statement, as `tcontrolflow.nim` holds it.
+    #   Last two hold it deeper, under line that opens no scope either.
     for body in [
       "  echo if X: (let s = 1; s) else: 2\n",
       "  echo if X:\n      let s = 1; s\n    else:\n      let s = 2; s\n",
       "  echo if X: 1\n    else:\n      var s = 2; s\n",
       "  if X: 1\n  else:\n    (var s = 2; s)\n",
+      "  if X:\n    when Y:\n      let s = 1\n",
+      "  if X:\n    echo(\n      (let s = 1; s),\n    )\n",
     ]:
       let given = module("proc p() =\n" & body)
       check given.branches.len == 1  # reported still
       check given.fixedBranches == given
 
 
+  test "STYLE.md §1 name that scope inside branch holds never leaves it, so fix writes when":
+    # Domain: each statement whose body opens scope of its own.
+    for opening in ["for i in 0 .. 2:", "while f():", "block:", "if f():", "try:"]:
+      let given = module("proc p() =\n  if X:\n    " & opening & "\n      let s = 1\n      g(s)\n")
+      check given.fixedBranches == given.replace("  if X:", "  when X:")
+
+
+  test "STYLE.md §1 branch that defers act stays for hand, as when would defer it past branch":
+    # Case held: probe of reviewer, whose program printed `body` before `deferred` after fix.
+    for body in ["    defer: f()\n    g()\n", "    defer:\n      f()\n    g()\n"]:
+      let given = module("proc p() =\n  if X:\n" & body & "  h()\n")
+      check given.branches.len == 1  # reported still
+      check given.fixedBranches == given
+
+
+  test "STYLE.md §1 parameter of routine on one line shadows constant of its name":
+    let given = module("func f(X: bool): int = (if X: 1 else: 2)\n")
+    check given.branches.len == 0
+    check given.fixedBranches == given
+
+
   test "STYLE.md §1 branch over code that template takes stays for hand, as that code can declare":
     # Case held: `doAssertRaises` of `lib/std/assertions.nim` of Nim 2.4.4.
     #   Its `if true:` opens scope for names of code it takes.
-    # Domain: parameter typed `untyped` or `typed`, alone or in group, on line of `if` and below it.
-    for kind in ["untyped", "typed"]:
+    # Domain: each type of parameter that takes code, no type among them, alone or in group.
+    #   Branch names it on line of `if` or below it, and spells it as Nim compares names.
+    for kind in ["untyped", "typed", "varargs[untyped]", "varargs[typed]"]:
       for body in [
         "  if X:\n    code\n", "  if X: code\n", "  if X:\n    try: code\n    except: f()\n",
       ]:
@@ -500,6 +550,15 @@ suite "Branch on what build fixes":
           let given = module("template t(" & parameters & kind & ") =\n" & body)
           check checkBranches("a.nim", given, CONSTANTS).len == 1  # reported still
           check given.fixedBranches == given
+    for template_taking in [
+      "template t(code) =\n  if X: code\n",
+      "template t(a: int, code) =\n  if X: code\n",
+      "template t(the_code: untyped) =\n  if X: theCode\n",
+      "template t(code: untyped) = (if X: code)\n",
+    ]:
+      let given = module(template_taking)
+      check checkBranches("a.nim", given, CONSTANTS).len == 1  # reported still
+      check given.fixedBranches == given
     let plain = module("template t(code: untyped) =\n  if X: f()\n")
     check plain.fixedBranches == plain.replace("if X", "when X")  # branch runs none of that code
 
