@@ -104,6 +104,34 @@ suite "Sheet":
       check ramp[level].blue =~ max(2 * place - 1, 0)
 
 
+  test "frame of no time moves nothing, and still turns colours":
+    var studio: Studio
+    studio.prepare
+    for work in Work.Attractor..Work.Lace:
+      for _ in 0..<FRAMES: studio.draw(work, SECONDS_FRAME, [], Form.Lean, false)
+      let (levels, pixels) = (studio.sheet(work).levels, studio.sheet(work).pixels)
+      for form in FORMS_WORK: studio.draw(work, 0, [], form, false)
+      check studio.sheet(work).pixels == pixels
+      studio.draw(work, 0, [0.3], Form.Lean, false)
+      check studio.sheet(work).levels == levels
+      check studio.sheet(work).pixels != pixels
+
+
+  test "each work opens on picture that has formed":
+
+    proc countLit(studio: var Studio, work: WorkDrawn): int =
+      ## Count cells of work above ground.
+      studio.sheet(work).levels.countIt(it > 0)
+
+    var studio: Studio
+    studio.prepare
+    for work in Work.Attractor..Work.Lace:
+      studio.draw(work, 0, [], Form.Lean, false)
+      let lit = float(studio.countLit(work))
+      for _ in 0..<FRAMES: studio.draw(work, SECONDS_FRAME, [], Form.Lean, false)
+      check lit > 0.5 * float(studio.countLit(work))
+
+
   test "census counts cells at each level":
     var studio: Studio
     studio.prepare
@@ -129,7 +157,7 @@ suite "Attractor":
   test "point moves by both equations from its old place":
     for _ in 0..<SAMPLES:
       let
-        drift = toDrift(rand(1.0))
+        drift = rand(1.0).toDrift
         (x, y) = (rand(-3.0..3.0), rand(-1.65..1.65))
       var p = Point(x: x, y: y)
       p.move(drift)

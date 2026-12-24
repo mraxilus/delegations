@@ -29,6 +29,8 @@ import ./report
 const  #  Fix steps of clock, and acts of suite.
   STEP = 16.0  ## Move clock by this for each frame, in milliseconds.
   FRAMES_PICTURE = 6  ## Count frames that suite compares for each work.
+  FRAMES_MEASURED = 30
+    ## Count frames that each figure of mode `measure` is median of; page writes one after them.
   FRAMES_FAULT = 3  ## Count frames that suite compares for each fault.
   LANGUAGE = Language.English  ## Hold language of page.
   SELECTOR_WORDS = "body *:not(script):not(style):not([data-notation])"
@@ -47,6 +49,12 @@ proc stepClock(milliseconds: float) {.importjs:
     "((by) => { HELD.now += by; const asked = HELD.asked; HELD.asked = []; " &
         "for (const f of asked) f(HELD.now); })(#)".}
   ## Move clock, and run each frame that page asked for.
+
+proc takeTimeToPut(milliseconds: float) {.importjs:
+    "((by) => { const plain = CanvasRenderingContext2D.prototype; const put = plain.putImageData; " &
+        "plain.putImageData = function (...given) { HELD.now += by; " &
+        "return put.apply(this, given); }; })(#)".}
+  ## Move held clock whenever page puts pixels, as code that takes time does.
 
 proc framesAsked(): int {.importjs: "(HELD.asked.length)".}
   ## Count frames that page asked for and that have not run.
@@ -120,6 +128,9 @@ proc all(selector: string): seq[JsObject] =
 proc text(element: JsObject): string = $element.textContent.to(cstring)
   ## Read text of element.
 
+proc isShown(element: JsObject): bool = element.getClientRects().length.to(int) > 0
+  ## Tell whether element takes place on page.
+
 
 proc ended(name: string) =
   ## Report test as failed where any check failed since last test.
@@ -190,13 +201,14 @@ proc checkTurns() =
       stepBoth(work)
       let before = STUDIO_SUITE.sheet(work).turn
       for place in ["0.25", "0.4", "0.35"]: turnTo(place)
+      expectPicture(work, "moves of slider wait for frame of `" & $work & "`")
       stepBoth(work, 0.35 - before)
       expectPicture(work, "colours of `" & $work & "` turn under `" & $form & "`")
       turnTo("0")
       stepBoth(work, 0 - STUDIO_SUITE.sheet(work).turn)
       expectPicture(work, "colours of `" & $work & "` turn back under `" & $form & "`")
   pick("fault", $Form.Lean)
-  ended "Slider turns colours, and many moves of it cost one frame"
+  ended "Slider turns colours, and picture takes many moves of it in one frame"
 
 
 proc checkPause() =
@@ -210,6 +222,20 @@ proc checkPause() =
   expectThat framesAsked() == 1, "two acts of paused page ask for one frame"
   stepClock(STEP)
   expectThat framesAsked() == 0, "paused page rests after its act"
+
+  # Pick each work and fault, and see that no picture moves.
+  turnTo($STUDIO_SUITE.sheet(Work.Lace).turn)
+  stepClock(STEP)
+  for work in Work.Attractor..Work.Lace:
+    pick("work", $work)
+    for form in Form:
+      pick("fault", $form)
+      stepClock(STEP)
+      expectPicture(work, "`" & $work & "` stands still while paused, under `" & $form & "`")
+      expectThat byId("script").text.len == 0, "no figure stays from fault before `" & $form & "`"
+      expectThat byId("waits").isShown, "page says when cost comes"
+  pick("fault", $Form.Lean)
+  stepClock(STEP)
   discard byId("pause").click()
   expectThat byId("pause").text == Message.NamePause.words(LANGUAGE), "button offers to pause"
   stepClock(STEP)
@@ -219,40 +245,50 @@ proc checkPause() =
 
 proc checkCensus() =
   ## Hold that chart of census draws only while person has it open.
+
+  proc open(is_open: bool) =
+    ## Open census or close it, as person does.
+    byId("census").open = is_open
+    discard byId("census").dispatchEvent(initEvent("toggle"))
+    stepClock(STEP)
+
   let chart = byId("chart")
   stepClock(STEP)
   expectThat chart.countColours == 1, "closed census draws nothing"
-  byId("census").open = true
-  discard byId("census").dispatchEvent(initEvent("toggle"))
-  stepClock(STEP)
+  open(true)
   expectThat chart.countColours > 4, "open census draws its chart"
+  open(false)
   ended "Census draws while it is open, and never before"
 
 
 proc checkFigures() =
-  ## Hold that page writes both figures, from clock of page.
+  ## Hold that page writes both figures, from clock of page, and drops them at each pick.
+  const taken = 2.0  # Time that code takes in each frame, in milliseconds.
+  takeTimeToPut(taken)
   for _ in 0..<60: stepClock(STEP)
-  expectThat byId("interval").text == LANGUAGE.millisecondsShown(STEP), "interval is step of clock"
-  expectThat byId("script").text ==
-      LANGUAGE.millisecondsShown(0), "code takes no time of held clock"
-  ended "Figures come from clock of page"
+  expectThat byId("interval").text == LANGUAGE.millisecondsShown(STEP + taken),
+    "interval goes from frame to frame"
+  expectThat byId("script").text == LANGUAGE.millisecondsShown(taken), "script is time of code"
+  expectThat not byId("waits").isShown, "figures stand in place of words that promise them"
+  pick("fault", $Form.Copied)
+  for id in ["script", "interval"]:
+    expectThat byId(id).text.len == 0, "`" & id & "` keeps no figure of fault before"
+  ended "Figures come from clock of page, and go with each pick"
 
 
 proc checkStill() =
   ## Hold that page opens paused where person asked for less motion.
   expectThat byId("pause").text == Message.NamePlay.words(LANGUAGE), "page opens paused"
   stepClock(STEP)
-  expectThat byId("picture").countColours > 4, "page shows its picture"
+  STUDIO_SUITE.draw(Work.Attractor, 0, [], Form.Lean, false)
+  expectPicture(Work.Attractor, "page shows picture that library opens with")
+  expectThat byId("waits").isShown, "page says when cost comes"
   expectThat framesAsked() == 0, "page asks for no further frame"
   ended "Page opens paused where person asked for less motion"
 
 
 
 #[ Words ]#
-
-proc isShown(element: JsObject): bool = element.getClientRects().length.to(int) > 0
-  ## Tell whether element takes place on page.
-
 
 proc checkCost() =
   ## Hold that cost of frame stays in view, wherever person picks fault.
@@ -316,6 +352,7 @@ proc measure() =
   var
     picks: seq[(WorkDrawn, Form)]
     at = 0
+    frames = 0  # Frames since pick.
     answers: seq[float]
   for work in Work.Attractor..Work.Lace:
     for form in Form: picks.add (WorkDrawn(work), form)
@@ -323,12 +360,13 @@ proc measure() =
   proc next()
 
   proc watch() =
-    ## Wait until page writes its figures for this pick, then report them.
+    ## Wait until page writes its figures over enough frames of this pick, then report them.
+    inc frames
     if picks[at][1] == Form.Bursting:
       let start = nowReal()
       turnTo($(float(answers.len mod 90) / 100))
       answers.add nowReal() - start
-    if byId("script").text.len == 0:
+    if frames <= FRAMES_MEASURED:
       onFrameReal(watch)
       return
     var line = "    " & alignLeft($picks[at][0], 10) & alignLeft($picks[at][1], 10) & "script " &
@@ -347,7 +385,7 @@ proc measure() =
       return
     pick("work", $picks[at][0])
     pick("fault", $picks[at][1])
-    byId("script").textContent = ""
+    frames = 0
     answers.setLen(0)
     onFrameReal(watch)
 
