@@ -3776,6 +3776,15 @@ At the start it fetches the release tarball where no `nim` is on `PATH`. It writ
 `CLAUDE_ENV_FILE` where that variable exists. Every hook command runs the koch that it built
 into `binaries/`, and falls back to `nim r`.
 
+The tarball unpacks beside the folder of the pin, and moves in once `tar` read it whole (#1668). A
+download that stops early can hold the compiler and lack its library. Such a compiler answers its
+version, so each later start would pass it.
+
+- Cost: the hook reads no digest, where knoller checks the one that nim-lang.org publishes. The
+  digest stands on the host of the tarball, so it would catch a swapped file on the way alone.
+- Cost: a cache that an earlier hook left broken stays so, until a person removes its folder.
+- Verified by `suites/test_hooks.nim`, by a tarball cut at four places, through real `sh` and `tar`.
+
 The tarball is linux_x64, which is what the cloud runner of Claude Code uses. Verified by hand
 on 2026-10-01, by a fake input to each event, before any delegate ran under the settings file.
 
