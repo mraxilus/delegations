@@ -1218,6 +1218,9 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
   ##   Cell under `Cause` may be missing or give no cause (`isPlaceholderCause`).
   ##     Then row marked miss, or marked hit at `CONFIDENCE_CAUSE` or less, is finding (#1216).
   ##     Such row is finding since log keeps cause from that cell alone.
+  ##     Row that blocks of parallel calls quote holds rule of each such block.
+  ##       Log takes one call by its own rank (`callTaken`), so hook checks every block it can take.
+  ##       Cost: row may take cause or arrow that block log takes does not need.
   ##     Row of `No prediction` marked miss is finding alike, as its cause stands under `Cause` too.
   ##       Comment 7466945693 of #1216 says so.
   ##       Yet log keeps no row of it.
@@ -1282,9 +1285,7 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
         result.add finding("", 0, Check.TableReflection, RULE_ROW & "; got `" & row.cell_number &
           "` and `" & row.quoted & "`.")
         continue
-      let
-        forecast = quoting[0]
-        got = "; got `" & row.result & "` for claim `" & $forecast.position & "`."
+      let forecast = quoting[0]
       if not is_stated:
         result.add finding("", 0, Check.TableReflection, RULE_STATE & "; got `" & row.state &
           "` under `" & COLUMN_STATE & "` for claim `" & $forecast.position & "`.")
@@ -1294,15 +1295,23 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
           $forecast.position & "`.")
       if not MARKERS_SCORED.anyIt(row.state.startsWith(it)): continue
       let should_cause = row.state.startsWith(MARKER_MISS) or
-        forecast.confidence.get(1.0) <= CONFIDENCE_CAUSE
+        quoting.anyIt(it.confidence.get(1.0) <= CONFIDENCE_CAUSE)
       if should_cause and row.cause.isPlaceholderCause:
         result.add finding("", 0, Check.TableReflection, RULE_CAUSE & "; got `" & row.cause &
           "` under `" & COLUMN_CAUSE & "` for claim `" & $forecast.position & "`.")
-      if forecast.estimate.isSome:
-        let outcome = row.result.outcomeResult(forecast.estimate.get.unit)
-        if outcome.isNone: result.add finding("", 0, Check.TableReflection, RULE_OUTCOME & got)
-        elif not row.isSided(outcome.get, forecast.estimate.get):
+
+      # Hold result of each estimate that row quotes, as log can take any of their calls.
+      for each in quoting:
+        if each.estimate.isNone: continue
+        let
+          got = "; got `" & row.result & "` for claim `" & $each.position & "`."
+          outcome = row.result.outcomeResult(each.estimate.get.unit)
+        if outcome.isNone:
+          result.add finding("", 0, Check.TableReflection, RULE_OUTCOME & got)
+          break
+        if not row.isSided(outcome.get, each.estimate.get):
           result.add finding("", 0, Check.TableReflection, RULE_ARROW & got)
+          break
 
 
 func findingsLine(text: string): seq[Finding] =
