@@ -45,8 +45,8 @@ The poison test takes `Step(MODULUS + 1)`, which `compiles` rejects. Verified by
 2.4.4, 2026-12-24, at ring sizes 4, 5 and 16, for each form and each command that stands here.
 
 The suite pins the false positive of `Step(MODULUS)` as a check of its own. That check fails
-once the compiler agrees with its own build. Verified by `test_modulus_4.nim` on Nim
-2.2.12 and on Nim 2.4.0.
+once the compiler agrees with its own build. Verified by `test_modulus_4.nim` and
+`test_modulus_5.nim` on Nim 2.4.4, the pin.
 
 ## Operations
 
