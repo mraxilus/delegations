@@ -1980,11 +1980,11 @@ func fixDocs*(path, source: string): Fix =
 
 
 func typeWhole(text: string): string =
-  ## Read type Nim gives whole number spelled with no suffix; empty where no 64 bits hold it.
+  ## Read type Nim gives whole number; empty where suffix gives it, or no 64 bits hold it.
   ##   Type is `int` inside range of `int32`, and `int64` past it.
   ##   Digits of base other than ten spell bits, so `0xFFFF_FFFF_FFFF_FFFF` is -1.
+  ##   Suffix is letter that base does not take, as `5i8`; `f` is digit of base 16.
   let
-    is_negative = text.startsWith("-")
     digits = text.strip(chars = {'-'}).replace("_", "").toLowerAscii
     radix =
       if digits.startsWith("0x"): 16'u64
@@ -1994,10 +1994,9 @@ func typeWhole(text: string): string =
   var bits = 0'u64
   for c in digits[(if radix == 10: 0 else: 2)..^1]:
     let digit = uint64(if c in {'0'..'9'}: ord(c) - ord('0') else: ord(c) - ord('a') + 10)
-    if bits > (uint64.high - digit) div radix: return ""
+    if digit >= radix or bits > (uint64.high - digit) div radix: return ""
     bits = bits * radix + digit
-  if radix == 10 and bits > uint64(int64.high) + uint64(is_negative): return ""
-  let value = cast[int64](if is_negative: 0'u64 - bits else: bits)
+  let value = cast[int64](if text.startsWith("-"): 0'u64 - bits else: bits)
   if value in int64(int32.low)..int64(int32.high): "int" else: "int64"
 
 
@@ -2013,7 +2012,9 @@ func typeLiteral(tokens: openArray[Token]; a, b: int; source: string): string =
     let
       digits = text.strip(chars = {'-'})
       is_based = digits.len > 1 and digits[0] == '0' and digits[1] in {'x', 'X', 'o', 'O', 'b', 'B'}
-    if not is_based and text.anyIt(it in {'.', 'e', 'E'}): "float" else: text.typeWhole
+    if is_based or not text.anyIt(it in {'.', 'e', 'E'}): text.typeWhole
+    elif text.allIt(it in {'0'..'9', '_', '.', 'e', 'E', '+', '-'}): "float"
+    else: ""  # Suffix gives type, as in `1.5f32`.
   of KindToken.Text:
     if a > 0 and tokens[a - 1].after == t.first and tokens[a - 1].kind == KindToken.Word: ""
     else: "string"

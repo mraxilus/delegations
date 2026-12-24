@@ -186,6 +186,10 @@ const  #  Spell lines that each idiom fixes, and keywords that show it.
     ## Tell what reader does about module whose `strictFuncs` stands late or nowhere.
   RETURN_RESULT = "return result"
     ## Spell statement STYLE.md §5 bans, since bare `return` exits with `result`.
+  KEYWORDS_NAMING = @KEYWORDS_ROUTINE & @["as", "const", "for", "let", "var"]
+    ## List keywords that bind each name after them, up to its type or its value.
+  KEYWORDS_EXPANDED = ["macro", "template"]
+    ## List keywords of routines whose `return` leaves routine that calls them.
   ROUTINES_RESULT = ["converter", "func", "method", "proc"]
     ## List routines holding implicit `result`; template and macro return from their caller.
   STRING_LONG = "\"\"\""  ## Spell delimiter of string spanning lines.
@@ -422,30 +426,82 @@ func checkStrictFuncs*(path: string; lines, code: seq[string]): seq[Report] =
     )
 
 
+func isNameResult(t: Token, source: string): bool =
+  ## Decide whether token spells `result`, as Nim compares names, in backticks or bare.
+  t.kind in {KindToken.Word, KindToken.Quoted} and
+      t.spelling(source).strip(chars = {'`', ' '}).isWordAmong(["result"])
+
+
+func isBinding(
+  tokens: openArray[Token];
+  partners: openArray[int];
+  k: int;
+  code: openArray[string];
+  source: string;
+): bool =
+  ## Decide whether name at token `k` is one that `let`, `for`, routine or like form binds.
+  ##   Names before it, with their brackets and pragmas, reach back to keyword that binds.
+  ##     So `for i, (b, result) in` and `if (let result = a; b)` bind it.
+  ##   Else name stands in section, i.e. line above at smaller indent is `var` alone or like it.
+  var n = k - 1
+  while n >= 0:
+    let t = tokens[n]
+    if t.kind == KindToken.Word and t.isKeyword(source):
+      return t.spelling(source) in KEYWORDS_NAMING
+    if t.line < tokens[n+1].line and t.kind notin {KindToken.Comma, KindToken.Open}: break
+    if t.kind == KindToken.Close and t.spelling(source) == ".}" and partners[n] >= 0:
+      n = partners[n] - 1
+      continue
+    if t.kind notin {KindToken.Word, KindToken.Quoted, KindToken.Comma, KindToken.Open}:
+      return false
+    dec n
+
+  # Read line that opens block of line where these names start.
+  let line = tokens[n+1].line
+  var opener = line - 1
+  while opener >= 0 and (code[opener].strip.len == 0 or
+                         code[opener].indentWidth >= code[line].indentWidth):
+    dec opener
+  opener >= 0 and code[opener].strip in KEYWORDS_NAMING
+
+
 func returnsResult(code: seq[string]): seq[int] =
   ## Locate each `return result` that hands back `result` of its routine, by zero-based line.
-  ##   Line stays unread where routine binds its own `result` above it.
+  ##   Line stays unread where routine binds its own `result` above it (`isBinding`).
   ##     Bare `return` and end of routine both hand back other one there.
-  ##   Routine opens on nearest line above, at smaller indent, that opens with routine keyword.
-  ##   Cost: binding of block beside line counts too, so `return result` there stays unread.
-  ##   Cost: binding that template injects is unread, since text shows no name of it.
+  ##   Line stays unread in template and macro too, which return from routine that calls them.
+  ##   Line stays unread in block of call that takes `result` as argument, which can bind it.
+  ##   Routine opens on nearest line above, at smaller indent, that opens with its keyword.
+  ##     Where none does, as for `let g = proc …`, whole text above line is read.
+  ##   Cost: binding of block or routine beside line counts too, so `return result` stays there.
+  ##   Cost: binding is unread that template injects with no `result` at its call.
   let lines = toSeq(0..code.high).filterIt(code[it].strip == RETURN_RESULT)
   if lines.len == 0: return
-  let own = code.join("\n").declarations.filterIt(
-    it.kind == KindName.Binding and it.name.isWordAmong(["result"])
-  ).mapIt(it.line - 1)
+  let
+    source = code.join("\n")
+    tokens = source.tokens
+    partners = tokens.partners
+    names = toSeq(0..tokens.high).filterIt(tokens[it].isNameResult(source))
+    bound = names.filterIt(tokens.isBinding(partners, it, code, source)).mapIt(tokens[it].line)
+    given = names.filterIt(
+      it > 0 and it < tokens.high and tokens[it-1].kind in {KindToken.Open, KindToken.Comma} and
+          tokens[it+1].kind in {KindToken.Close, KindToken.Comma}
+    ).mapIt(tokens[it].line)
   for i in lines:
     var
       routine = i - 1
       indent = code[i].indentWidth
+      is_own = true
     while routine > 0:
       let c = code[routine]
       if c.strip.len > 0 and c.indentWidth < indent:
         if c.wordFirst in KEYWORDS_ROUTINE: break
+        if routine in given and not c.wordFirst.isKeyword: is_own = false
         # Line closing signature stands at indent of its keyword.
-        indent = c.indentWidth + (if c.strip.startsWith(")"): 1 else: 0)
+        indent = c.indentWidth + (if c.strip[0] in {')', ']'}: 1 else: 0)
       dec routine
-    if not own.anyIt(it in routine..<i): result.add i
+    if routine >= 0 and code[routine].wordFirst in KEYWORDS_EXPANDED: is_own = false
+    if is_own and not bound.anyIt(it in routine..<i): result.add i
 
 
 func checkReturns*(path: string, code: seq[string]): seq[Report] =

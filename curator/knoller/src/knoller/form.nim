@@ -435,8 +435,7 @@ func runsBlank(source: string): seq[RunBlank] =
   ## Find each run of blank lines beside banner whose count breaks X.2.
   ##   Run stands between two lines of text.
   ##   Banner after banner other than parent and child gets no count from X.2.
-  ##   Line that opens inside token, as long string or block comment, is text of it.
-  ##     So it is no banner there, and no blank line.
+  ##   Line that opens inside token, as long string or block comment, is text of it, no banner.
   let lines = source.split('\n')
   var is_inside = newSeq[bool](lines.len)
   for t in source.tokens:
@@ -445,7 +444,7 @@ func runsBlank(source: string): seq[RunBlank] =
     above = -1
     upper = 0  # Tier of line above.
   for i, line in lines:
-    if line.len == 0 and not is_inside[i]: continue
+    if line.len == 0: continue
     let lower = if is_inside[i]: 0 else: line.tierOfBanner
     if above >= 0:
       var run = RunBlank(first: above + 1, count: i - above - 1, wanted: -1)
