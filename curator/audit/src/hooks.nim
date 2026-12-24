@@ -482,8 +482,9 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## Spell part of coordinator sign-off after its log, in order each stands; empty one is absent.
   HEADER_WAITING = @["#", "Delegate", "You do", "Since (UTC)"]
     ## Spell header of table under first of `PARTS_COORDINATOR`.
-  HEADER_ACTS = @["#", "Act", "Delegate", "What follows"]
+  HEADER_ACTS = @["#", "Delegate", "Act", "What follows"]
     ## Spell header of table of acts, in message of what waits.
+    ##   Delegate stands second, as in table under `HEADER_WAITING` (row 45 of #1525).
   DIGITS_ACT = 4  ## Bound digits of number of act, so each one reads as `int`.
   PUT_OFF = "Put off"  ## Spell cell `#` of item Architect put off, which comes last.
   NONE_COORDINATOR = "none"  ## Spell part with nothing in it, which coordinator leaves out.
@@ -3299,8 +3300,20 @@ func isPlace(unit: string): bool =
     words[2].allCharsInSet(Digits) and words[3] == "·"
 
 
+func threadsIn(text: string): seq[string] =
+  ## Read address of each live thread that link of text leads to, in order.
+  const opening = "](" & OPENING_SESSION
+  var at = text.find(opening)
+  while at >= 0:
+    let stop = text.find(')', at)
+    if stop < 0: return
+    result.add text[at + 2 ..< stop]
+    at = text.find(opening, stop)
+
+
 func numberAct(unit: string): int =
-  ## Read number of act that heading over its block or card gives, as `### 4`; 0 where none.
+  ## Read number of act that heading over its block or card gives, as `### 4 · [curator](…)`; 0
+  ##     where none.
   const opening = "### "
   if not unit.startsWith(opening): return
   let (number, stop) = unit.numberAt(opening.len)
@@ -3311,6 +3324,8 @@ func checkGroupsWhole*(message: string): seq[Finding] =
   ## Report part that message of what waits lacks, as coordinator gives it (row 34 of #1525).
   ##   Heading gives place, then table numbers each act, then block or card of each act stands
   ##       under its number, then line gives example of answer (COORDINATOR.md, Give what waits).
+  ##   Heading of number links each live thread that cell `Delegate` of its act links (row 44).
+  ##     So reader on phone sees whose act it is with no table in view.
   ##   Act of table needs block or card where its cell opens with word of `OPENINGS_ACT`.
   ##   Each card holds form of decision, and each block form of group of pull request.
   ##     So card of delegate that breaks its form goes back to that delegate, never to Architect.
@@ -3341,30 +3356,46 @@ func checkGroupsWhole*(message: string): seq[Finding] =
       "waits); got none."
 
   # Read number over each block and card; one line of view may stand between them.
-  var numbers: seq[int]
+  var
+    numbers: seq[int]
+    headings: seq[string]  # Heading that gives each of `numbers`.
   for k, unit in units:
     if not unit.isRelayed: continue
     var number = 0
     for j in countdown(k - 1, max(0, k - 2)):
       number = units[j].numberAct
+      if number > 0: headings.add units[j]
       if number > 0 or units[j].isRelayed or units[j].startsWith("|"): break
     if number > 0: numbers.add number
     else:
-      report "Each block and card stands under heading that gives number of its act, as `### 4`; " &
-        "got `" & unit.shortened & "`."
+      report "Each block and card stands under heading that gives number of its act, as `### 4 · " &
+        "[curator](" & OPENING_SESSION & "…)`; got `" & unit.shortened & "`."
 
-  # Hold table of acts to numbers below it.
+  # Hold table of acts to its columns, and to numbers and threads below it.
+  #   Table with same columns in other order is read too, so it gives one finding and not each act.
   var acts: seq[int]
   for (header, rows) in above.tablesIn:
-    if header != HEADER_ACTS: continue
+    if header.sorted != HEADER_ACTS.sorted: continue
+    if header != HEADER_ACTS:
+      report "Table of acts has columns `" & HEADER_ACTS.join(" | ") & "`, in this order " &
+        "(COORDINATOR.md, Give what waits); got `" & header.join(" | ") & "`."
+    let
+      at_act = header.find("Act")
+      at_delegate = header.find("Delegate")
     for cells in rows:
       if cells.len != header.len or cells[0].len notin 1 .. DIGITS_ACT or
           not cells[0].allCharsInSet(Digits): continue
       let number = cells[0].parseInt
       acts.add number
-      if OPENINGS_ACT.anyIt(cells[1].startsWith(it)) and number notin numbers:
+      if OPENINGS_ACT.anyIt(cells[at_act].startsWith(it)) and number notin numbers:
         report "Block or card of each merge and decision stands under number of its act; got " &
           "none for `" & cells[0] & "`."
+      for i, heading in headings:
+        if numbers[i] != number: continue
+        let threads = heading.threadsIn
+        if threads.len == 0 or threads != cells[at_delegate].threadsIn:
+          report "Heading over block or card links live thread of its delegate, as cell " &
+            "`Delegate` of its act does; got `" & heading.shortened & "`."
   if acts.len == 0:
     report "Message of what waits numbers its acts in table with columns `" &
       HEADER_ACTS.join(" | ") & "` (COORDINATOR.md, Give what waits); got none."
