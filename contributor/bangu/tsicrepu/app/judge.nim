@@ -12,7 +12,7 @@ when compileOption("profiler"):
 import std/[math, os, sequtils, strformat, strutils]
 
 import ../src/tsicrepu
-import ./teaching/[alignments, passage, phrases, readings, slips, texts]
+import ./teaching/[alignments, marks, passage, phrases, readings, slips, texts]
 
 
 func spellTime(milliseconds: int): string =
@@ -55,6 +55,7 @@ proc main(): int =
     stderr.writeLine "Usage: judge <library> <model> <symbols> <file.wav>"
     return 2
   try:
+    refuseSpeaker(paramStr(2))
     let
       recogniser = initRecogniser(paramStr(1), paramStr(2), paramStr(3))
       wave = readFile(paramStr(4)).toWave

@@ -125,7 +125,7 @@ proc main(): int =
     trackSlopes(true)
     let is_better = losses[Teacher.Speaker] < best
     if is_better: best = losses[Teacher.Speaker]
-    if is_better or not has_speaker: course.network.write(path)
+    if is_better or not has_speaker: course.network.write(path, is_of_speaker = has_speaker)
     course.swapMeans
     "held: " & losses.spell(clips) & (if has_speaker and is_better: ", kept" else: "")
 

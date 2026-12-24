@@ -15,7 +15,7 @@ import std/[algorithm, os, random, sequtils, strformat, strutils]
 
 import ../src/tsicrepu
 import ../src/tsicrepu/runtimes
-import ./teaching/[alignments, corpora, passage, phrases, sentences, texts, voices]
+import ./teaching/[alignments, corpora, marks, passage, phrases, sentences, texts, voices]
 
 
 const  #  Bound recordings, and name usage.
@@ -57,6 +57,7 @@ proc prepareVoices(library, kokoro: string; seed, count: int; file: string; path
 proc prepareSpeaker(library, model, symbols, folder: string; paths: seq[string]) =
   ## Write phrases of readings, oldest first, by age of each: `0.binpb` holds newest ones.
   ##   Newest reading of each held sentence stands in `held.binpb`.
+  refuseSpeaker(model)
   let
     recogniser = initRecogniser(library, model, symbols, THREADS_PREPARE)
     texts = PASSAGE.mapIt(it.text.toSaid)
