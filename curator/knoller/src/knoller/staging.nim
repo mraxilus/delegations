@@ -71,13 +71,16 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, sequtils, strutils]
-import ./[declared, form, reports, views]
+import ./[declared, form, reports, tokens, views]
 
 
 const  #  List pragmas, words and calls that show what build fixes.
   PRAGMA_STAGE = "compileTime"  ## Name pragma each member of compile-time family carries.
   PRAGMAS_RUNTIME = ["codegenDecl", "inline", "noinit", "noinline"]
     ## List pragmas acting on generated code alone, which compile-time routine has none of.
+  PRAGMAS_FOREIGN = ["compilerproc", "compilerRtl", "exportc", "exportcpp", "exportnims"]
+    ## List pragmas that let code of other language, or compiler, call routine by name.
+    ##   So no use in module says that compile time alone runs it.
   KEYWORDS_STAGED = ["proc", "func", "converter"]  ## List routine keywords Nim lets carry pragma.
   KEYWORDS_EXPANDED = ["iterator", "template"]
     ## List keywords of routine whose body runs where it is used, so mention there defines type.
@@ -176,10 +179,12 @@ func isInside(extents: openArray[Extent], line: int): bool =
 func members(source: string): seq[Member] =
   ## Read each member of compile-time family of source that carries pragma, in order of lines.
   ##   Read none where no routine carries its own `compileTime`.
+  ##   File module includes can use its private routines, so there only pragma or nesting counts.
   let
     lines = source.codeOnly.splitLines
     heads = source.heads
     (fixed, typed, quoted) = lines.regions
+    is_including = lines.anyIt(it.strip.identifierAt(0) == "include")
   if not heads.anyIt(PRAGMA_STAGE in it.pragmas): return
   var
     extents: seq[Extent]
@@ -192,6 +197,7 @@ func members(source: string): seq[Member] =
     if h.keyword in KEYWORDS_EXPANDED: expanded.add extent
 
   # Read uses of each routine outside its own block: by name, or operator by type it takes.
+  #   Line declaring name again, as forward declaration and its body do, is no use of it.
   var uses = newSeq[seq[int]](heads.len)
   for k, h in heads:
     if h.is_operator:
@@ -202,13 +208,19 @@ func members(source: string): seq[Member] =
         uses[k].add line
     else:
       for line in lines.mentions(h.name):
-        if not extents[k].isHolding(line): uses[k].add line
+        if extents[k].isHolding(line): continue
+        if heads.anyIt(it.line == line and it.name.identity == h.name.identity): continue
+        uses[k].add line
 
   # Hold greatest set: drop private routine one of whose uses compile time does not alone run.
   var
     is_member = heads.mapIt(
-      not quoted.isInside(it.line) and
-        (it.is_compile_time or (not it.is_exported and it.keyword != "macro"))
+      not quoted.isInside(it.line) and (
+        it.is_compile_time or (
+          not it.is_exported and it.keyword != "macro" and not is_including and
+            not it.pragmas.anyIt(it in PRAGMAS_FOREIGN)
+        )
+      )
     )
     is_changed = true
   while is_changed:
@@ -283,26 +295,21 @@ func rewritten(line, code: string, depth_before: int): string =
       items.insert(PRAGMA_STAGE, at)
     return line[0 ..< open] & "{." & items.join(", ") & ".}" & line[close + 2 .. ^1]
 
-  # Find `=` opening body outside brackets and backticks; else end of code on line.
+  # Find `=` opening body outside brackets; else end of code on line.
   var
     depth = depth_before
-    k = 0
     at = -1
-  while k < code.len:
-    let c = code[k]
-    if c == '`':
-      let close_tick = code.find('`', k + 1)
-      k = (if close_tick < 0: code.len else: close_tick + 1)
-      continue
-    if c in {'(', '[', '{'}: inc depth
-    elif c in {')', ']', '}'}: dec depth
-    elif c == '=' and depth == 0 and k > 0 and code[k - 1] == ' ' and
-        (k + 1 == code.len or code[k + 1] == ' '):
-      at = k - 1
+  for t in code.tokens:
+    if t.kind == KindToken.Open: inc depth
+    elif t.kind == KindToken.Close: dec depth
+    elif t.kind == KindToken.Operator and depth == 0 and t.spelling(code) == "=":
+      at = t.first
       break
-    inc k
-  if at < 0: at = code.strip(leading = false).len
-  line[0 ..< at] & " {." & PRAGMA_STAGE & ".}" & line[at .. ^1]
+  let
+    is_ending = at < 0
+    last = if is_ending: code.strip(leading = false).len else: at
+    head = line[0 ..< last].strip(leading = false)
+  head & " {." & PRAGMA_STAGE & ".}" & (if is_ending: "" else: " ") & line[last .. ^1]
 
 
 func depthAt(lines: openArray[string], first, line: int): int =
@@ -459,10 +466,13 @@ func wordsAt(code, word: string): seq[int] =
     at = code.find(word, at + word.len)
 
 
-func isDeclaring(lines: openArray[string], k: int, tail: string): bool =
+func isDeclaring(lines: openArray[string], k: int, tail: string, taken: openArray[string]): bool =
   ## Decide whether branch opening at zero-based line `k` declares name in its body.
   ##   Read body at its own level: text after its `:`, or lines below deeper than it.
-  if tail.strip.identifierAt(0) in KEYWORDS_DECLARING: return true
+  ##     Any word there counts, since bracket opens no scope: `(var a = b; a)`.
+  ##   Code that routine takes (`taken`) can declare too, so branch naming it anywhere counts.
+  ##     Cost: branch that only passes that code on, as to `astToStr`, stays for hand too.
+  if tail.wordsCode.anyIt(it in KEYWORDS_DECLARING or it in taken): return true
   let indent = lines[k].indentWidth
   var level = -1
   for j in k + 1 ..< lines.len:
@@ -471,7 +481,9 @@ func isDeclaring(lines: openArray[string], k: int, tail: string): bool =
     let width = lines[j].indentWidth
     if width <= indent: break
     if level < 0: level = width
-    if width == level and s.identifierAt(0) in KEYWORDS_DECLARING: return true
+    let words = s.wordsCode
+    if width == level and words.anyIt(it in KEYWORDS_DECLARING): return true
+    if words.anyIt(it in taken): return true
   false
 
 
@@ -511,7 +523,8 @@ func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =
       #   Static parameters and placeholders of each routine around line.
       # Runtime parameter, binding or loop variable of one name shadows constant.
       #   So its name reads as runtime.
-      var names, shadowed = newSeq[string]()
+      # Code that routine around line takes, as `untyped` parameter, goes to `taken`.
+      var names, shadowed, taken = newSeq[string]()
       names.add global
       for k, h in heads:
         if not extents[k].isHolding(one) or h.line == one: continue
@@ -528,6 +541,7 @@ func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =
           if colon < 0: continue
           let kind = piece[colon + 1 .. ^1].strip.identifierAt(0)
           if kind in ["static", "typedesc", "type"]: names.add group else: shadowed.add group
+          if kind in ["typed", "untyped"]: taken.add group
           group = @[]
         for d in declared:
           if d.kind != KindName.Binding or d.reach != Reach.Local or d.line >= one or
@@ -552,12 +566,16 @@ func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =
         if not line.isStaticAt(e + 4, names): is_static = false
       if not is_statement:
         # Expression continues on lines deeper than its own; each `elif` there joins chain.
-        for j in i + 1 .. code.lastBlock(i, i):
-          let s = code[j].strip
-          if s.identifierAt(0) != "elif": continue
+        #   Any declaring word in it counts, since branch of expression can stand anywhere.
+        for j in i .. code.lastBlock(i, i):
+          let
+            tail = if j == i: line[last + 1 .. ^1] else: code[j]
+            s = tail.strip
+          if s.wordsCode.anyIt(it in KEYWORDS_DECLARING or it in taken): is_declaring = true
+          if j == i or s.identifierAt(0) != "elif": continue
           if not code[j].isStaticAt(code[j].indentWidth + 4, names): is_static = false
       if is_statement:
-        is_declaring = code.isDeclaring(i, line[last + 1 .. ^1])
+        is_declaring = code.isDeclaring(i, line[last + 1 .. ^1], taken)
         let indent = line.indentWidth
         for j in i + 1 ..< code.len:
           let s = code[j].strip
@@ -570,7 +588,7 @@ func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =
             after = code[j].indentWidth + word.len
             closing = code[j].colonCondition(after)
           if word == "elif" and not code[j].isStaticAt(after, names): is_static = false
-          if closing.isSome and code.isDeclaring(j, code[j][closing.get + 1 .. ^1]):
+          if closing.isSome and code.isDeclaring(j, code[j][closing.get + 1 .. ^1], taken):
             is_declaring = true
       if not is_static: continue
       result.add Branch(
