@@ -421,9 +421,9 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
   near `a = 0, b = 1`. A form of fewer than 30 judgements takes no map. Field 24 stores the figure
   of the map, and the delegate writes its own figure, so the map always fits on stated figures.
 - The window orders the judgements by day, delegate, call, and position as an integer, so claim 10
-  follows claim 9. A judgement at 0% or 100% enters neither the fit nor the gaps, since it takes no
-  baseline score and its log odds are infinite. Verified by `suites/test_claims_log.nim` and
-  `suites/test_claims_scores.nim`.
+  follows claim 9. A judgement at 0% or 100% enters neither the fit nor a table of forms, since it
+  takes no baseline score. Its log odds would make a gap infinite. Verified by
+  `suites/test_claims_log.nim` and `suites/test_claims_scores.nim`.
 - At `93b3ce496`, the fit gives a slope of 1.00, and intercepts of +1.26 for `some`, −0.60 for
   `none` and +0.21 for `other`. So a `none` at 90% maps to 83%, and a `some` at 70% to 89%.
 - Evidence: the measurer of #1515 backtested 12 methods on 1,560 judgements at `427589778`. A map
