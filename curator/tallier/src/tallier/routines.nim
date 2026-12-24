@@ -5,20 +5,25 @@
 ##     |----------------------------------|--------------------|-------------------------------|
 ##     | `copyPoints_u0__names`           | both               | `copyPoints` of `names`       |
 ##     | `eqcopy__u3__names`              | C                  | `=copy` of `names`            |
+##     | `starteq__u0__names`             | C                  | `start=` of `names`           |
 ##     | `XE2X88XA7__u1__algebra`         | C                  | `∧` of `algebra`              |
 ##     | `HEX2B_u0__names`                | JS                 | `+` of `names`                |
 ##     | `_ZN5names10copyPointsE3int`     | C, for debugger    | `copyPoints` of `names`       |
+##     | `_Z20copyPoints_u0__names3int`   | C++                | `copyPoints` of `names`       |
 ##     |----------------------------------|--------------------|-------------------------------|
 ##     Tried with Nim 2.4.0 and 2.4.4; other release may spell names another way, and suite of
 ##         callers then fails (`test_callers.nim`).
+##   Compiler drops some of source, so three spellings read back as likeliest one alone.
+##     `bareq_` stands for `|=` and for setter `bar=`, and reads as operator.
+##     `step1` stands for `step_1` too, since C holds no `_` before digit.
+##     Digits of module can stand for capital, for `-` or for `_`, and read so before letter.
 ##   Routine of runtime, of tallier, and hook that compiler writes say nothing to reader, so each
 ##       is passed by, and routine that called it stands in its place.
 ##     Cost: hook that project wrote itself is passed by too.
-##   Module `_` and digits 95 share one spelling, so name `a95b` of module reads `a_b`.
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, strutils]
+import std/[algorithm, compilesettings, options, os, strutils]
 
 
 type
@@ -52,6 +57,34 @@ const
     "tallier/tallies",
   ]
     ## List modules of tallier that can stand in stack; build for debugger names them with no path.
+  FOLDER_SYSTEM = querySetting(SingleValueSetting.libPath) & "/system"
+    ## Locate modules that make up `system`, in compiler that builds this.
+    ##   Joined as text, since `/` of `std/os` would write path as system built for does.
+
+
+proc constructModulesSystem(): seq[string] {.compileTime.} =
+  ## Build list of modules that make up `system`, as this compiler holds them.
+  ##   So folder `system` of importer is not among them.
+  result.add "system"
+  for path in walkDirRec(FOLDER_SYSTEM, relative = true):
+    if path.endsWith(".nim"): result.add "system/" & path[0..^5].replace('\\', '/')
+
+
+proc constructNamesRuntime(): seq[string] {.compileTime.} =
+  ## Build list of routines that runtime of JS holds, which stand in script with no module.
+  for line in staticRead(FOLDER_SYSTEM & "/jssys.nim").splitLines:
+    if not line.startsWith("proc ") and not line.startsWith("func "): continue
+    var name = ""
+    for sign in line.splitWhitespace[1]:
+      if sign notin IdentChars: break
+      name.add sign
+    if name.len > 0: result.add name
+
+
+const
+  MODULES_SYSTEM = constructModulesSystem()  ## Hold modules that say nothing to reader.
+  NAMES_RUNTIME = constructNamesRuntime() & @["tallierWrapper"]
+    ## Hold routines of script that say nothing either, with wrapper of tallier.
 
 
 
@@ -77,33 +110,61 @@ func readSigns(name: string): Option[string] =
   if signs.len == 0: none(string) else: some(signs)
 
 
-func readNameC(name: string): string =
-  ## Read name as C holds it, whose last `_` says that it holds signs.
-  ##   Signs stand alone, as in operator, before name, as in hook, or after it, as in setter.
-  if not name.endsWith("_"): return name
-  let spelled = name[0..^2]
-  for middle in countdown(spelled.len, 1):
-    let before = spelled[0..<middle].readSigns
-    if before.isSome: return before.get & spelled[middle..^1]
-  if spelled.endsWith("eq"): spelled[0..^3] & "=" else: spelled
-
-
-func readNamePage(name: string): string =
-  ## Read name as JS holds it, where each sign is `HEX` and two digits.
+func readBytes(name, mark: string): string =
+  ## Read name in which mark and two digits stand for byte, as each part of `Δ` does.
   var at = 0
   while at < name.len:
-    let is_sign = name.continuesWith("HEX", at) and at + 4 < name.len and
-      name[at+3..at+4].allCharsInSet(HexDigits)
-    if is_sign:
-      result.add char(parseHexInt(name[at+3..at+4]))
-      at += 5
+    let at_digits = at + mark.len
+    if name.continuesWith(mark, at) and at_digits + 2 <= name.len and
+        name[at_digits..<at_digits+2].allCharsInSet({'0'..'9', 'A'..'F'}):
+      result.add char(parseHexInt(name[at_digits..<at_digits+2]))
+      at = at_digits + 2
     else:
       result.add name[at]
       inc at
 
 
-func readModule(module: string): string = module.multiReplace(("Z", "/"), ("O", "."), ("95", "_"))
+func readNameC(name: string): string =
+  ## Read name as C holds it, whose last `_` says that it holds signs.
+  ##   Signs stand alone in operator, before name in hook, and after it in setter.
+  if not name.endsWith("_"): return name
+  let
+    spelled = name[0..^2]
+    signs = spelled.readSigns
+  if signs.isSome: return signs.get
+  if spelled.startsWith("eq") and "=" & spelled[2..^1] in HOOKS: return "=" & spelled[2..^1]
+  if spelled == "colonanonymous": return ":anonymous"
+  if spelled.endsWith("eq"): spelled[0..^3].readBytes("X") & "=" else: spelled.readBytes("X")
+
+
+func readDigits(digits: string, is_before_letter: bool): string =
+  ## Read run of digits in name of module, whose last pairs can stand for capital, `-` or `_`.
+  ##   One pair alone does so before letter only, so `x86` and `rga4` stay as they are.
+  var
+    bound = digits.len
+    signs = ""
+  while bound >= 2:
+    let code = parseInt(digits[bound-2..<bound])
+    if code notin {ord('-'), ord('_')} + {ord('A')..ord('Z')}: break
+    signs = char(code) & signs
+    bound -= 2
+  if signs.len == 1 and not is_before_letter: digits else: digits[0..<bound] & signs
+
+
+func readModule(module: string): string =
   ## Read path of module.
+  var at = 0
+  while at < module.len:
+    let start = at
+    while at < module.len and module[at] in Digits: inc at
+    if at > start:
+      result.add module[start..<at].readDigits(at < module.len and module[at] in LowercaseLetters)
+      continue
+    result.add (case module[at]
+      of 'Z': '/'
+      of 'O': '.'
+      else: module[at])
+    inc at
 
 
 func readNested(symbol: string): Option[Routine] =
@@ -123,12 +184,28 @@ func readNested(symbol: string): Option[Routine] =
   let at_number = parts[1].rfind("_u")
   if at_number > 0 and parts[1][at_number+2..^1].allCharsInSet(Digits):
     parts[1].setLen(at_number)
-  some(Routine(name: parts[1], module: parts[0]))
+  some(Routine(name: parts[1].readNameC, module: parts[0]))
+
+
+func toRoutine*(symbol: string): Option[Routine]
+
+
+func readCounted(symbol: string): Option[Routine] =
+  ## Read name that C++ backend spells, with its length before it and types after it.
+  var
+    length = 0
+    at = "_Z".len
+  while at < symbol.len and symbol[at] in Digits and length < symbol.len:
+    length = 10 * length + ord(symbol[at]) - ord('0')
+    inc at
+  if length == 0 or at + length > symbol.len: none(Routine)
+  else: symbol[at..<at+length].toRoutine
 
 
 func toRoutine*(symbol: string): Option[Routine] =
   ## Read routine that compiler of Nim spelled so, none where symbol is of other language.
   if symbol.startsWith("_ZN"): return symbol.readNested
+  if symbol.startsWith("_Z"): return symbol.readCounted
   let
     at_clone = symbol.find('.')  # gcc adds such mark to each clone, as `.constprop.0`.
     whole = if at_clone > 0: symbol[0..<at_clone] else: symbol
@@ -141,15 +218,15 @@ func toRoutine*(symbol: string): Option[Routine] =
   if not head[at_number+2..^1].allCharsInSet(Digits): return none(Routine)
   let name = head[0..<at_number]
   some(Routine(
-    name: when defined(js): name.readNamePage else: name.readNameC,
+    name: when defined(js): name.readBytes("HEX") else: name.readNameC,
     module: whole[at_module+2..^1].readModule,
   ))
 
 
 func isShown*(routine: Routine): bool =
   ## Tell whether routine says something to reader: none of runtime, of tallier, and no hook.
-  if routine.name in HOOKS: return false
-  if routine.module == "system" or routine.module.startsWith("system/"): return false
+  if routine.name in HOOKS or routine.module in MODULES_SYSTEM: return false
+  if routine.module.len == 0 and routine.name in NAMES_RUNTIME: return false
   for module in MODULES_TALLIER:
     if routine.module == module or routine.module.endsWith("/" & module): return false
   true

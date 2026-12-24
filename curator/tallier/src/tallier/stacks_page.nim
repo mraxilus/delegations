@@ -18,10 +18,7 @@ import std/[jsffi, options, strutils]
 import ./[measures, routines]
 
 
-const
-  SITES_MAX = 4096  ## Bound stacks held; later one counts with no name.
-  NAMES_PASSED = ["nimCopy", "nimCopyAux", "tallierWrapper"]
-    ## List routines with no module that copy or count for one that asked.
+const SITES_MAX = 4096  ## Bound stacks held; later one counts with no name.
 
 
 var  #  Hold sites, global since each wrapper adds to them.
@@ -107,7 +104,7 @@ proc readCallers*(measure: Measure): Option[seq[Caller]] =
     var routines: seq[Routine]
     for line in ($site.text.to(cstring)).splitLines:
       let symbol = line.readSymbol
-      if symbol.len == 0 or symbol in NAMES_PASSED: continue
+      if symbol.len == 0: continue
       let routine = symbol.toRoutine.get(Routine(name: symbol))
       if not routine.isShown: continue
       routines.add routine
