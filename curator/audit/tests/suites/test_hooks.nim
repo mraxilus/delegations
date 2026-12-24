@@ -1372,6 +1372,12 @@ suite "Hooks":
       "## Sign-off\n\n❌ `main` is red since run 12.\n")).messages == newSeq[string]()
     check checkSignoffCoordinator(block_kept.replace("**Needs nothing",
       "**Coordinator's view:** Decide C2 first.\n\n**Needs nothing")).messages == newSeq[string]()
+    let put_off = block_kept.splitLines.filterIt(not it.startsWith("| C")).join("\n")
+    check "| Put off |" in put_off and "| C1 |" notin put_off
+    check checkSignoffCoordinator(put_off.replace("`merged C1, C2a`", "`take it up`"))
+      .messages == newSeq[string]()  # no act has number, so example names none
+    check checkSignoffCoordinator(block_kept.replace("C2a`", "#1525D21 a`"))
+      .messages == newSeq[string]()  # number of decision is no bare one
 
     for (old, new, said) in [
       ("**Recorded:**", "**Reply like:** `C1`\n\n**Recorded:**", "stands out of order"),
@@ -1383,10 +1389,11 @@ suite "Hooks":
       ("**Recorded:** [the ruling on the hooks](https://github.com/o/r/issues/9#issuecomment-2).",
         "**Recorded:** None.", "does not show"),
       ("**Reply like:** `merged C1, C2a`\n\n", "", "gives line `**Reply like:**`"),
-      ("`merged C1, C2a`", "`merged 1, 2a`", "names act by its number"),
-      ("`merged C1, C2a`", "`merged, a`", "names act by its number"),
-      ("`merged C1, C2a`", "`merged, CI green`", "names act by its number"),
-      ("`merged C1, C2a`", "`merged ABC1`", "names act by its number"),
+      ("`merged C1, C2a`", "`merged 1, 2a`", "names each act by its number"),
+      ("`merged C1, C2a`", "`merged C1, 2a`", "names each act by its number"),
+      ("`merged C1, C2a`", "`merged, a`", "names each act by its number"),
+      ("`merged C1, C2a`", "`merged, CI green`", "names each act by its number"),
+      ("`merged C1, C2a`", "`merged ABC1`", "names each act by its number"),
       ("## Sign-off\n", "## Sign-off\n\n**⚠️ 1 decide · ⛔ 1 merge**\n", "nothing else"),
       ("**Waits on you**", "### Decision groups\n\n**Waits on you**", "nothing else"),
       ("**Recorded:**", "**Next step:** Architect.\n\n**Recorded:**", "nothing else"),
@@ -1445,6 +1452,8 @@ suite "Hooks":
       after = (asked & sent & lineAssistant(update) & lineSaid("Sent."))
         .parseTurn(is_coordinator = true)
     check before.texts.mapIt(it.calls) == @[0, 1] and before.calls[0].files == @["/r/a.png"]
+    check checkPicturesTurn((asked & sent.replace("a.png", "a.nim") & lineSaid("Sent."))
+      .parseTurn(is_coordinator = true)).len == 0  # file of code is no picture
     check checkPicturesTurn(before).len == 0
     check checkPicturesTurn(after).mapIt(it.rule) == @["koch.live-update"]
 
@@ -1484,6 +1493,9 @@ suite "Hooks":
       check countLate(text) == 0
       check countLate(text, "") == 0  # second picture of same act
       check countLate(text, "I read the next thread.") == 1  # other words stand between
+      check countLate(text & "\n\n" & SIGNOFF_COORDINATOR) == 1  # sign-off stands between
+    check countLate(head & card, fact) == 0  # fact between two pictures of one act
+    check countLate(SIGNOFF_COORDINATOR, update) == 1  # picture after sign-off, and not second one
     for text in [
       "",
       "I read the next thread.",
@@ -1533,6 +1545,7 @@ suite "Hooks":
     let
       card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
       block_pull = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
+      fact = "**ℹ️" & SIGNOFF.split("\n\n**ℹ️")[1].split("\n\n")[0 .. 1].join("\n\n")
       ronri = "[ronri](" & THREAD & ")"
       other = "[bangu](" & THREAD & "B)"
       head_4 = "### C4 · " & ronri & "\n\n"
@@ -1555,6 +1568,8 @@ suite "Hooks":
       whole.replace(other, other & " and " & ronri),  # one question of two delegates
       whole.replace(head_5, "### C5 · " & ronri & ", " & other & "\n\n")  # in either order
         .replace("| C5 | " & other, "| C5 | " & other & " and " & ronri),
+      whole.replace(card, card & "\n\n" & fact),  # fact stands below card or block of its act
+      whole.replace(block_pull, block_pull & "\n\n" & fact & "\n\n" & fact.replace("D1", "D2")),
       whole & SIGNOFF_COORDINATOR,  # sign-off takes check of its own
       SIGNOFF_COORDINATOR,
       "Card #310D1 waits.\n",  # message that gives nothing whole
@@ -1584,7 +1599,11 @@ suite "Hooks":
       (whole.replace("### C5", "### 5"), "stands under heading"),  # row 47: number with no letter
       (whole.replace("| C6 |", "| 6 |"), "cell `#` of table of acts"),
       (whole.replace("| C6 |", "| Put off |"), "cell `#` of table of acts"),
-      (whole.replace("`merged C4, C5a`", "`merged 4, 5a`"), "names act by its number"),
+      (whole.replace("`merged C4, C5a`", "`merged 4, 5a`"), "names each act by its number"),
+      (whole.replace("`merged C4, C5a`", "`merged C4, 5a`"), "names each act by its number"),
+      (whole & "\n**Reply like:** `5a`\n", "names each act by its number"),  # one line hides none
+      (whole.replace(head_4 & block_pull & "\n\n", fact & "\n\n").replace(head_5 & card, ""),
+        "stands under heading"),  # fact with no block or card above
       (whole.replace(head_4, ""), "stands under heading"),
       (whole.replace(head_5, ""), "stands under heading"),
       (whole.replace(head_5, head_5 & "One.\n\nTwo.\n\n"), "stands under heading"),
@@ -1744,10 +1763,11 @@ suite "Hooks":
       discard verdictStop(
         (asked & result_read & lineAssistant(first) & read & lineSaid(last))
           .parseTurn(is_coordinator = true),
-        COORDINATOR, path, "t4", [], [], [], false,
+        COORDINATOR, path, "t4", [], [], [], false, roles = ["curator/audit"],
       )
       if not fileExists(path): return
-      const rules = ["koch.whole-group", "koch.relayed-card", "koch.decision"]
+      const rules = ["koch.whole-group", "koch.relayed-card", "koch.decision", "koch.bare-number",
+        "koch.bare-delegate"]
       let logged = readFile(path)
       rules.filterIt(it in logged)
 
@@ -1755,6 +1775,13 @@ suite "Hooks":
     check rulesLogged(opening, "I am done.\n") == @["koch.whole-group"]  # no example of answer
     check rulesLogged(opening, "**Reply like:** `merged C4`\n", "") == @["koch.relayed-card"]
     check "koch.decision" in rulesLogged("- **a. Keep** (75%): one.\n", "Which one?\n")
+    const answer = "**Reply like:** `merged C4`\n"
+    check rulesLogged("Then curator/audit answers.\n\n" & opening, answer) ==
+      @["koch.bare-delegate"]
+    check rulesLogged(opening, "**Reply like:** `merged C4`\n\nI close #331.\n") ==
+      newSeq[string]()  # first mention in text before picture is link
+    check rulesLogged(opening, "**Reply like:** `merged C4`\n\nI close #332.\n") ==
+      @["koch.bare-number"]
     check rulesLogged(SIGNOFF_COORDINATOR, opening) == @["koch.whole-group"]
       # Example of answer in earlier sign-off serves no later message.
 
