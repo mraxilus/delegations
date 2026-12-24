@@ -45,6 +45,9 @@ messages of the laws of P10 that print `{m=}` print a pair so.
 
 - **Copy in `$`.** The widening copies each coefficient of the type once. Its time beside the
   formatting of the text is unmeasured.
+- **Query as a value.** At P07, code can bind `gradeAnti` as a value of a stated procedure type, and
+  here that fails at build time. A caller writes a function of its own around the call. P04 has the
+  same effect on each alias that it makes generic, as `unitize`.
 - **Zero in text.** `$` still drops each coefficient at or under the absolute tolerance, as at pin.
   So text and `grade` can count a coefficient differently, as P07 states.
 - **First sign.** `$` of pin opens a negative first term with a space, as ` - 𝐞₁`. This proposal
@@ -91,6 +94,9 @@ coefficient not finite.
 - Both equal those of the widened value, in every mode.
 - `$` and the `{m}` of `strformat` give the text of the widened value. Its terms name each basis
   past the tolerance, in order, and no other.
+
+No law holds the stop of `normCenter`. Both forms fail to build, and only the message differs, so
+`compiles` cannot tell them apart. The table above shows it by hand.
 
 The first two laws read the grades that the sampler drew, and no query of the library. Each build
 counts 144 to 312 values of each mode, over a floor of 100. The laws hold at rga3d, rga4d, cga4d and

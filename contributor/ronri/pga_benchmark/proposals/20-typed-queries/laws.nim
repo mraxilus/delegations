@@ -25,7 +25,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, options, random, strformat, strutils]
+import std/[options, random, strformat, strutils]
 
 import pga
 
