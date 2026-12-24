@@ -24,7 +24,8 @@
 ##   - trailing comment takes two before its marker, which `form.nim` holds.
 ##   Reads tokens (`tokens.nim`), so string, character, comment and quoted name never trip it.
 ##     Gap between two tokens of one line is read; line break and indent are not.
-##   Binary place: operator after operand (`isOperandEnd`), never first token of its line.
+##   Binary place: operator after operand, pragma or keyword of type class (`isLeftOperand`),
+##       never first token of its line.
 ##     It is never first token since compiler reads operator opening line as no binary one.
 ##     Keyword operators (`and`, `div`, `in`, …) count; `not` and `as` never stand binary.
 ##   Lexer reads whether space stands before operator and whether one stands after, never how many.
@@ -159,6 +160,10 @@ const  #  List operators and keywords by gap that each one takes.
     "using", "var",
   ]
     ## List keywords whose next name declares, so `*` glued after it marks export.
+  KEYWORDS_CLASS = [
+    "distinct", "enum", "func", "iterator", "object", "proc", "ptr", "ref", "tuple", "type", "var",
+  ]
+    ## List keywords that name type class by themselves, as `ptr | pointer` does.
   HEADS_GENERIC = [
     "converter", "func", "iterator", "macro", "method", "proc", "template", "type",
   ]
@@ -190,6 +195,16 @@ func tokensPath*(tokens: openArray[Token], partners: openArray[int], source: str
         j = partners[j]
       inc j
     k = j
+
+
+func isLeftOperand(tokens: openArray[Token], k: int, source: string): bool =
+  ## Decide whether operator after token `k` stands in binary place.
+  ##   Beside end of operand, pragma and keyword of type class put it there.
+  ##     E.g. `(string {.noSideEffect.} -> string)` and `ptr | pointer`.
+  ##     Glued to its right, either operator reads as prefix, and compiler refuses file.
+  let text = tokens[k].spelling(source)
+  tokens.isOperandEnd(k, source) or text == ".}" or
+      (tokens[k].kind == KindToken.Word and text in KEYWORDS_CLASS)
 
 
 func isMarkerExport(tokens: openArray[Token], k: int, lasts: openArray[int], source: string): bool =
@@ -250,7 +265,8 @@ func respacingGap(tokens: openArray[Token], k: int, source: string): Respacing =
   var wanted = -1
   if a.kind == KindToken.Open:
     let is_merging = (left in BRACKETS_PLAIN and right.startsWith(".")) or
-      (left == "[" and right.startsWith(":"))
+      (left == "[" and right.startsWith(":")) or
+      (left == "{." and right.startsWith("."))  # Empty pragma, `{. .}`.
     if not is_merging: (wanted, result.placement) = (0, Placement.Inner)
   elif b.kind == KindToken.Close:
     if not (left.endsWith(".") and right in [")", "]", "}"]):
@@ -427,7 +443,7 @@ func respacings(source: string): seq[Respacing] =
       continue
     if text in OPERATORS_IGNORED or (text.len > 1 and text[0] == '.' and text[1] != '.'):
       continue
-    if not tokens.isOperandEnd(k - 1, source):
+    if not tokens.isLeftOperand(k - 1, source):
       # Glue prefix operator to its operand; one space stays where glued pair would merge.
       if is_operator_keyword or is_line_end or text in OPERATORS_RANGE: continue
       let next = tokens[k + 1]
