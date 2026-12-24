@@ -20,10 +20,11 @@ const PIXELS_OUT_MOST = 1.5;
 
 /** Sizes each state is read on beside desk, each past one turn of page's layout.
  *
- *  Phone is narrowest this project lays page out for. Narrow window keeps drawer at its side, so
- *  chips have least room there and wrap first.
+ *  Phone is narrowest this project lays page out for. Wide one still shows toggles that narrow
+ *  one folds into menu, so its chips fill row most. Narrow window keeps drawer at its side.
  */
 const SIZE_PHONE = { width: 320, height: 568 };
+const SIZE_PHONE_WIDE = { width: 420, height: 800 };
 const SIZE_NARROW = { width: 660, height: 600 };
 
 /** Fewest texts states below show between them, so page that shows none cannot pass. */
@@ -142,6 +143,20 @@ async function readWords(page: Page): Promise<Reading> {
         if (context.measureText(element.placeholder).width > inner + pixels_out) {
           cut.push(nameOf(element) + ' placeholder: ' + element.placeholder);
         }
+      }
+    }
+
+    // Heading that runs under chips can still be pressed below them, so press alone passes it.
+    //   Part that its drawer has scrolled out of sight is under nothing.
+    const chips = [...document.querySelectorAll('.chip-row button')]
+      .filter((chip) => chip.checkVisibility()).map((chip) => chip.getBoundingClientRect());
+    for (const heading of document.querySelectorAll('.section-header')) {
+      const box = heading.getBoundingClientRect();
+      const top = Math.max(box.top, heading.closest('.drawer')?.getBoundingClientRect().top ?? 0);
+      if (box.bottom > top && chips.some((chip) =>
+        chip.left < box.right && box.left < chip.right &&
+          chip.top < box.bottom - pixels_out && top < chip.bottom - pixels_out)) {
+        cut.push('.chip-row over heading: ' + (heading.textContent ?? '').trim());
       }
     }
     return { cut, unlisted, count };
@@ -353,6 +368,7 @@ export async function driveWords(
   await page.close();
   await driveReadingRefuses(browser);
   await driveStretched(browser, url_stretched, [
-    ['a desk', size], ['a narrow window', SIZE_NARROW], ['a phone', SIZE_PHONE],
+    ['a desk', size], ['a narrow window', SIZE_NARROW], ['a wide phone', SIZE_PHONE_WIDE],
+    ['a phone', SIZE_PHONE],
   ]);
 }
