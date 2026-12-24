@@ -33,6 +33,7 @@ const  # lo stodi pe le cipra
   MADE_MOST = 8
     ## le traji klani be lo dacti poi pa linji fanmo .a le pamoi lerfu be pa linji cu zbasu ke'a
   KEYS_WALKED = 40  ## le klani be lo batke poi muvdu le korbi pa linji
+  COPIES_SPACE_MOST = 1  ## le traji klani be lo nu pa kunti lerfu cu fukpi pa se tcidu
   UNITS_KEY_MOST = 1
     ## le traji klani be lo pagbu poi pa batke ba pa lerfu cu cenba ke'a ca le vo'a se zukte
   UNITS_LETTER_MOST = 1  ## le traji klani be lo pagbu poi pa lerfu cu basti ke'a
@@ -223,6 +224,15 @@ proc unitsHeld() {.importjs: "(window.unitsWas = Array.from(document.getElementB
 proc unitsLost(): int {.importjs: "(window.unitsWas.filter(function(u) { " &
   "return !u.isConnected; }).length)".}
   ## le klani be lo pagbu poi `unitsHeld` pu morji ke'a gi'e ca na zvati
+proc readingsWatched() {.importjs: "(function() { window.copyHeld = nimCopy; " &
+  "window.readingsCount = 0; nimCopy = function(d, s, t) { var r = window.copyHeld(d, s, t); " &
+  "if (r !== s && s && s.words && s.bars && s.words.length > 0) window.readingsCount += 1; " &
+  "return r; }; })()".}
+  ## cfari lo nu kancu ro nu fukpi ro valsi be pa se tcidu
+  ##   .i pa nu `nimCopy` cu dunda le mintu dacti cu na se kancu
+proc readingsCounted(): int {.importjs:
+  "(function() { nimCopy = window.copyHeld; return window.readingsCount; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani
 proc editorBlurred() {.importjs: "document.getElementById('editor').blur()".}
   ## vimcu le cuxna pe le batke le selci'a
 proc labelsShown(): cstring {.importjs: "(Array.from(document.getElementById('editor')" &
@@ -696,6 +706,24 @@ proc runSuite() {.async.} =
       expectThat labels == labelsShown(), "labels after " & act & " right after letter are those " &
           "of whole draw; got `" & $labels & "` for `" & $labelsShown() & "`"
   ended "Menu and arrow right after letter draw no reading of other text, and touch no other part"
+
+  # le batke pe lo kunti lerfu cu fukpi le se tcidu pa roi po'o to `VII.1` toi
+  #   .i pa nu fukpi cu kancu ro valsi .e ro linji pe le selci'a
+  #   .i se ki'u bo le temci be ri cu banro ta'i le selci'a
+  block:
+    let editor = DOCUMENT.getElementById("editor")
+    await textWritten(paragraphsPlain(PARAGRAPHS_NEAR))
+    selected(1, 1)
+    await nextFrame()
+    editor.inputted("insertText", "k")
+    for _ in 0..<FRAMES_AFTER: await nextFrame()
+    readingsWatched()
+    editor.inputted("insertText", " ")
+    let copies = readingsCounted()
+    await settled()
+    expectThat copies <= COPIES_SPACE_MOST, "space after word copies reading of text at most `" &
+        $COPIES_SPACE_MOST & "` time; got `" & $copies & "`"
+  ended "Space after word copies reading of whole text once at most"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 
