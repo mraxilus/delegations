@@ -422,7 +422,7 @@ func isStaticCondition(code: string, fixed: openArray[string]): bool =
 
 
 func colonCondition(code: string, at: int): Option[int] =
-  ## Find `:` outside brackets that opens branch of `if` whose keyword ends at index.
+  ## Find `:` outside brackets opening branch whose keyword, `if`, `elif` or `else`, ends at index.
   ##   Return none where line holds no such `:`.
   var depth = 0
   for k in at ..< code.len:

@@ -190,16 +190,18 @@ func wordFirst(code: string): string =
   s[0 ..< k]
 
 
-func runBefore(v: View, i: int): tuple[first, count, upper: int] =
+func runBefore(v: View, i: int): Option[tuple[first, count, upper: int]] =
   ## Read run of blank lines above line `i`, moved above `#` comments right before it at its indent.
-  ##   `upper` is text line above run, `-1` where none.
+  ##   `upper` is text line above run.
+  ##   Return none where no text stands above.
   var anchor = i
   while anchor > 0 and v.isComment(anchor - 1) and
       v.lines[anchor - 1].indentWidth == v.lines[i].indentWidth:
     dec anchor
   var upper = anchor - 1
   while upper >= 0 and not v.isText(upper): dec upper
-  (upper + 1, anchor - upper - 1, upper)
+  if upper < 0: none(tuple[first, count, upper: int])
+  else: some((first: upper + 1, count: anchor - upper - 1, upper: upper))
 
 
 func isOpenerAbove(v: View; upper, i: int): bool =
@@ -292,8 +294,9 @@ func runs(path, source, nimble: string): seq[Run] =
     let word = v.code[i].wordFirst
     var after = v.lines[i].strip[word.len .. ^1].strip(trailing = false)
     if is_file_test and word in ["suite", "test"] and after.startsWith("\""):
-      let (first, count, upper) = v.runBefore(i)
-      if upper < 0: continue
+      let run = v.runBefore(i)
+      if run.isNone: continue
+      let (first, count, upper) = run.get
       var target = if word == "suite": Target.Suite else: Target.Test
       if v.isBanner(upper): target = Target.Banner
       elif v.isOpenerAbove(upper, i): target = Target.Child
@@ -306,9 +309,10 @@ func runs(path, source, nimble: string): seq[Run] =
       let
         indent = v.code[i].indentWidth
         is_one_line = last == i
-        (first, count, upper) = v.runBefore(i)
-      if upper >= 0:
+        run = v.runBefore(i)
+      if run.isSome:
         let
+          (first, count, upper) = run.get
           is_stacked = is_one_line and (v.isOpenerAbove(upper, i) or v.isOneLine(upper, indent))
           target = if is_stacked: Target.Stacked else: Target.Helper
         found.add Run(first: first, count: count, target: target, line: i)

@@ -147,10 +147,10 @@ func spelling(source: string, site: (int, int)): string =
   source[first ..< source.nameAfter(first)]
 
 
-func callee(source: string, site: (int, int)): (int, int) =
+func callee(source: string, site: (int, int)): Option[(int, int)] =
   ## Read site of callee whose named argument or field name stands at site.
   ##   E.g. `f(name = v)`, `T(name: v)`.
-  ##   Return `(0, 0)` where site names none.
+  ##   Return none where site names no callee.
   ##   Semantic pass resolves no such name, so callee tells whose parameter or field it is.
   let
     tokens = source.tokens
@@ -159,19 +159,19 @@ func callee(source: string, site: (int, int)): (int, int) =
   var k = tokens.high
   while k >= 0 and (tokens[k].line + 1, tokens[k].first - starts[tokens[k].line]) != site: dec k
   if k < 1 or k + 1 >= tokens.len or tokens[k + 1].spelling(source) notin ["=", ":"]:
-    return (0, 0)
-  if tokens[k - 1].kind notin {KindToken.Open, KindToken.Comma}: return (0, 0)
+    return none((int, int))
+  if tokens[k - 1].kind notin {KindToken.Open, KindToken.Comma}: return none((int, int))
   var open = k - 1
   while open >= 0 and not (tokens[open].kind == KindToken.Open and partners[open] > k):
     dec open
   if open < 1 or tokens[open].spelling(source) != "(" or
       tokens[open - 1].after != tokens[open].first:
-    return (0, 0)
+    return none((int, int))
   var callee = open - 1
   if tokens[callee].spelling(source) == "]" and partners[callee] > 0:
     callee = partners[callee] - 1
-  if callee < 0 or tokens[callee].kind != KindToken.Word: return (0, 0)
-  (tokens[callee].line + 1, tokens[callee].first - starts[tokens[callee].line])
+  if callee < 0 or tokens[callee].kind != KindToken.Word: return none((int, int))
+  some((tokens[callee].line + 1, tokens[callee].first - starts[tokens[callee].line]))
 
 
 func refusalName(rename: Rename): string =
@@ -250,7 +250,7 @@ func queries*(rename: Rename, files: openArray[(string, string)]): seq[Query] =
     var query = Query(path: path, sites: sites)
     for site in sites:
       let callee = source.callee(site)
-      if callee != (0, 0) and callee notin query.sites: query.sites.add callee
+      if callee.isSome and callee.get notin query.sites: query.sites.add callee.get
     if path == rename.path:
       if (rename.line, rename.column) notin query.sites:
         query.sites.add (rename.line, rename.column)
@@ -318,10 +318,10 @@ func planRename*(
         # Named argument or field resolves through its callee.
         #   It is parameter of that routine, or field of that type, in file declaring it.
         let callee = source.callee(site)
-        if callee == (0, 0) or callee notin answers[path].symbols:
+        if callee.isNone or callee.get notin answers[path].symbols:
           refuse "`" & path & ":" & $site[0] & "` resolves to no symbol"
         let
-          owner = answers[path].symbols[callee]
+          owner = answers[path].symbols[callee.get]
           is_owned = owner.file == declared.file and
             declared.name == owner.name & "." & declared.name.split('.')[^1]
         symbol = if is_owned: declared else: owner

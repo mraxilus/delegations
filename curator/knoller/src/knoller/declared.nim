@@ -210,7 +210,7 @@ func closing*(text: string, open: int): Option[int] =
 
 
 func closing*(text: string, open: int, bracket: char): Option[int] =
-  ## Find bracket closing `bracket` at index; none where other text stands there.
+  ## Find bracket closing `bracket` at index; none where other text stands there or text ends first.
   if open < text.len and text[open] == bracket: text.closing(open) else: none(int)
 
 

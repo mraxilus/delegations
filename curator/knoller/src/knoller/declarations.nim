@@ -1662,7 +1662,7 @@ func movesBlock(source: string, valued: seq[ValueBlock]): seq[MoveDoc] =
       first = if b.inside >= 0: b.line else: b.above
       docs = if b.inside >= 0: toSeq(b.inside .. b.ends) else: toSeq(b.above ..< b.line)
       texts = docs.mapIt(
-        (if it == b.line: lines[it][b.offset.get(0) .. ^1] else: lines[it]).strip
+        (if it == b.line: lines[it][b.offset.get .. ^1] else: lines[it]).strip
       )
       written = texts.marked
     var move = MoveDoc(line: b.line, first: first, last: b.line - 1, got: b.shown)
