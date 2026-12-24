@@ -194,7 +194,9 @@ proc select(at: int) =
     rows[k].id = cstring("found-" & $k)
     discard rows[k].setAttribute(cstring("aria-selected"), cstring($(k == at)))
   discard byId("query").setAttribute(cstring("aria-activedescendant"), rows[at].id)
-  discard rows[at].scrollIntoView(newJsObject())
+  let options = newJsObject()
+  options.`block` = cstring("nearest")  # list moves only where row is out of sight
+  discard rows[at].scrollIntoView(options)
 
 
 proc selected(): Option[int] =
