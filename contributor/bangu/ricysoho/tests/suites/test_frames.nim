@@ -19,12 +19,14 @@ const  # lo stodi pe le cipra pe le liste be lo temci be lo pixra
   COUNT_LABELS = 2000  ## lo klani be lo cunso liste be lo cmene poi le cipra cu cipra ke'a
   COUNT_WORK = 2000  ## lo klani be lo cunso pixra poi le cipra be lo gunka cu cipra ke'a
   COUNT_OVER_LEAST = 200  ## lo traji cmalu klani be lo pixra poi zmadu `RATE_LEAST` ne'i le cunso
+  MADE_MOST = 100_000  ## lo traji klani poi pa cunso nu gunka cu zbasu ke'a
 
 
 type  # lo cunso pixra pe le cipra pe lo gunka
   FrameDrawn = object  ## pa cunso pixra .e ro nu gunka be ri
     ms: float  ## le temci be le pixra to `ms` toi
     tasks: seq[(Work, float)]  ## ro nu gunka be le pixra ta'i le porsi
+    made: seq[(Work, Count, int)]  ## ro se zbasu be ro nu gunka be le pixra
 
 
 func sharesOverReference(times: openArray[float], ms: float): float =
@@ -55,6 +57,9 @@ proc framesWorked(rng: var Rand, count: int): seq[FrameDrawn] =
         else: rng.rand(6.0) + 1.0)
     for _ in 0..<rng.rand(4):
       frame.tasks.add (Work(rng.rand(ord(Work.Browser))), rng.rand(frame.ms * 0.6))
+    for _ in 0..<rng.rand(4):
+      frame.made.add (Work(rng.rand(ord(Work.high))), Count(rng.rand(ord(Count.high))),
+          rng.rand(MADE_MOST))
     result.add frame
 
 
@@ -79,6 +84,28 @@ func splitReference(frames: openArray[FrameDrawn]): Split =
     if result.count_over > 0: result.over[work] /= float(result.count_over)
   result.slowest = spents[slowest]
   result.ms_slowest = float(float32(frames[slowest].ms))
+
+
+func madeReference(frames: openArray[FrameDrawn]): Made =
+  ## le se zbasu be ro klesi be lo pixra ta'i lo nu kancu ro se zbasu be ro pixra
+  let ms_budget = 1000.0 / RATE_LEAST
+  var
+    sums = newSeq[array[Count, int]](frames.len)  # le se zbasu be ro pixra
+    (count_over, slowest) = (0, 0)
+  for k, frame in frames:
+    var works: array[Count, array[Work, int]]  # le se zbasu be ro klesi be lo nu gunka
+    for (work, count, made) in frame.made:
+      sums[k][count] += made
+      works[count][work] += made
+    for count in Count:
+      for work in Work: result.most[count][work] = max(result.most[count][work], works[count][work])
+      result.every[count] += float(sums[k][count]) / float(frames.len)
+    if float(float32(frame.ms)) > float(float32(frames[slowest].ms)): slowest = k
+    if float(float32(frame.ms)) <= ms_budget: continue
+    inc count_over
+    for count in Count: result.over[count] += float(sums[k][count])
+  for count in Count: result.over[count] /= float(max(1, count_over))
+  result.slowest = sums[slowest]
 
 
 func isNear(a, b: float): bool = abs(a - b) <= 1e-3 * max(1.0, abs(b))
@@ -224,6 +251,46 @@ suite "Internal: Frame times":
     frames.recorded(2.0)
     check frames.rows.mapIt(it.work) == @[Work.Drawing]
     check isNear(frames.split.every[Work.Untimed], 1.0)
+
+
+  test "Counts of each frame sum over its work, and each work keeps its most, over random frames":
+    var
+      rng = initRand(SEED_FRAMES + 2)
+      frames: FrameTimes
+    let drawn = framesWorked(rng, COUNT_WORK)
+    for frame in drawn:
+      for (work, count, made) in frame.made: frames.added(work, count, made)
+      frames.recorded(frame.ms)
+    let (made, reference) = (frames.made, madeReference(drawn))
+    check drawn.countIt(it.made.len > 0) >= COUNT_OVER_LEAST
+    for count in Count:
+      check isNear(made.every[count], reference.every[count])
+      check isNear(made.over[count], reference.over[count])
+      check made.slowest[count] == reference.slowest[count]
+      for work in Work: check made.most[count][work] == reference.most[count][work]
+
+
+  test "Works run by their most copies, and work that makes nothing takes no row":
+    var made: Made
+    check made.works.len == 0
+    made.most[Count.Copies][Work.Loading] = 7
+    made.most[Count.Copies][Work.Typing] = 9
+    made.most[Count.Copies][Work.Drawing] = 7
+    made.most[Count.Elements][Work.Untimed] = 1
+    check made.works == @[Work.Typing, Work.Drawing, Work.Loading, Work.Untimed]
+
+
+  test "Window forgets counts of frames that leave it, and empty window counts nothing":
+    var frames: FrameTimes
+    check frames.made == Made()
+    for k in 0 ..< FRAMES_WINDOW + 37:
+      frames.added(if k < 37: Work.Typing else: Work.Drawing, Count.Copies, 3)
+      frames.recorded(2.0)
+    let made = frames.made
+    check made.most[Count.Copies][Work.Typing] == 0
+    check made.most[Count.Copies][Work.Drawing] == 3
+    check isNear(made.every[Count.Copies], 3.0)
+    check made.most[Count.Objects] == default(array[Work, int])
 
 
   test "Window forgets work of frames that leave it":
