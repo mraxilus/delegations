@@ -9,6 +9,7 @@
 
 import std/[os, osproc, sequtils, strutils, tables, tempfiles, unittest]
 import ../../src/knoller/[edits, purity, reports, rules]
+import ./sources
 
 
 const  #  Quote module whose routines suite asks purity of.
@@ -275,6 +276,16 @@ suite "Style §1":
       let source = "proc f(x: seq[int]) =\n  " & call & "\n"
       checkpoint call
       check candidatesPure([("a.nim", source)]).getOrDefault("a.nim").len == count
+
+
+  test "proc whose one call converts to type of `system` is candidate, whatever type it names":
+    # Case (#1646): list of this rule held no `cuint`, which list of rule of names held.
+    #   So `proc f(x: int): cuint = cuint(x)` stayed `proc`.
+    # Domain: each type of `system` that opens lowercase, and its two subranges.
+    for name in TYPES_SYSTEM:
+      checkpoint name
+      let source = "proc f(x: int): " & name & " = " & name & "(x)\n"
+      check candidatesPure([("a.nim", source)]).getOrDefault("a.nim") == @[(1, 0)]
 
 
   test "forward, foreign, emitted, substituted and routine-taking proc, lambda and type are none":
