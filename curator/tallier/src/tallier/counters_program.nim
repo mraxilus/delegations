@@ -407,7 +407,8 @@ proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]
 
   # Run control as program runs, and see what rose.
   DEPTH_QUIET = 0
-  let made {.used.} = control(addr into, addr source, SIZE_CONTROL)
+  let made {.used.} =  # Keeps its list until memory held is read below.
+    control(addr into, addr source, SIZE_CONTROL)
   DEPTH_QUIET = depth
   for measure in MeasureCounted:
     let risen = BLOCK_MINE.counts[measure] - counts[measure]

@@ -61,7 +61,7 @@ type  #  Define what is counted, and routine replaced.
     owner: JsObject  ## Name object that holds routine, null for `nimCopy`.
     name: cstring
     is_on_top: proc(): bool  ## Tell whether wrapper stands where start put it.
-    call: proc()  ## Call whatever stands there now, on object that no page shows.
+    call: proc()  ## Run whatever stands there now, on object that no page shows.
     restore: proc()  ## Put back what start found there.
 
   Storage* = object  ## Define memory that one tally keeps, of which page knows nothing.
@@ -103,7 +103,7 @@ var  #  Hold counts and replaced routines, global since engine reaches wrappers 
   READERS = 0  ## Count tallies that measure, since two can cut same time.
   DEPTH_QUIET* = 0  ## Count open stretches of tallier's own work.
   DEPTH_COPY = 0  ## Count copies open, of which outermost alone counts.
-  REPLACED: seq[Replacement]  ## Hold each routine replaced, and wrapper that a stop left there.
+  REPLACED: seq[Replacement]  ## Hold each routine replaced, and wrapper that stop left there.
   IS_PROBING = false  ## Say that start asks whether calls still reach wrapper.
   HAS_REACHED = false  ## Say that call of probe did.
   CONTROL_COPIED = Control(list: @[1])  ## Hold value that control copies.
@@ -168,10 +168,10 @@ proc setCopy(copy: JsObject) {.importjs: "nimCopy = #".}
   ## Send each copy of program through routine given.
 proc toObject(copy: proc(into, source, kind: JsObject): JsObject): JsObject {.importjs: "#".}
   ## View routine of Nim as value of page.
-proc attempt(call: proc()) {.importjs: """
-(function (call) { try { call(); } catch (error) { /* Browser refuses call with no argument. */ } })(#)
-""".}
-  ## Make call, whatever it raises.
+proc attempt(call: proc()) {.
+  importjs: "(function (call) { try { call(); } catch { } })(#)"
+.}
+  ## Make call, whatever it raises, since browser refuses most routines with no argument.
 proc listEmpty(): JsObject {.importjs: "[]@".}
   ## Make list of no argument.
 
