@@ -190,8 +190,6 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
   STRIDE_GIF = 2
     ## Keep every this-many-th pixel in both directions.
     ##   Storyboard's GIF then stays short preview.
-  WIDTH_KIND_WORD = 32
-    ## Bound length of kind word alone, longest being "horizon plane, nothing to draw".
   WIDTH_EXPORT_MAX* {.define: "visualiser.width_export_max".} = 3840
     ## Bound largest window pixel readback or PNG export is ever asked to cover.
   HEIGHT_EXPORT_MAX* {.define: "visualiser.height_export_max".} = 2160
@@ -3383,7 +3381,8 @@ proc runStoryboard(
       panel.tween_camera.offerAimAt(camera, derived, PIXELS_WIDTH, PIXELS_HEIGHT, 0.0, 0.0)
       panel.tween_camera.settle(camera)
 
-    panel.say(derivedMessage(LANGUAGE_WINDOW, step.label, kindText(derived)), clock)
+    let kind = kindText(LANGUAGE_WINDOW, derived)
+    panel.say(derivedMessage(LANGUAGE_WINDOW, step.label, kind), clock)
     panel.selection.selectOnly(count_seeds + index)
     captureStep(step.stem)
 
@@ -3527,7 +3526,7 @@ proc main() =
     # Frame for window this run opens at; reader who resizes reframes by looking.
     showOrrery(scene, camera, PIXELS_WIDTH, PIXELS_HEIGHT, options.scale_demo.get, now_startup)
   elif len(options.path_load_scene) > 0:
-    echo loadScene(scene, options.path_load_scene, now_startup)
+    echo loadScene(scene, options.path_load_scene, LANGUAGE_WINDOW, now_startup)
   else:
     # Replay rather than place whole, as loaded scene and browser's opening are.
     #   Not inside `addSeeds`, because `runStoryboard` sweeps each step's animation

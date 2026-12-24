@@ -90,6 +90,7 @@ type Wording* = enum
   ##     `Help` is for cell of help table.
   ##       Such cell is fragment reader reads across row rather than sentence or label.
   ##     `Say` is for name screen reader says, where control wears mark or shorter word.
+  ##     `Term` is for word that sentence, list or picker places as it stands.
   ##   Second is panel area: `Head` for section heading, `Row` for object row.
   ##     `List` for objects list around its rows, `Apply`, `View`, `Diagnostics`.
   ##     `Phase` for step of frame that diagnostics times, one row each.
@@ -152,7 +153,8 @@ type Wording* = enum
   NoteDiagnosticsClockCoarse,
   NoteSaveByHold, NoteSaveBlocked, NameSaveDismiss, NoteSaveDeclined, NoteSaveWaiting,
   NoteImageCapturing, NoteImageFailed, NoteZipDirectory, NoteZipPacked, NoteZipScene,
-  NameFileScene, NameFileImage, NotePickTwo, NoteExportPathEmpty, NoteSeedsPlaced,
+  NameFileScene, NameFileImage, NotePickTwo, NoteExportPathEmpty, NoteSavePathEmpty,
+  NoteLoadPathEmpty, NoteSeedsPlaced, NoteDragSource, NoteDragGone, NoteDragUnchosen,
   NoteSceneFull, NoteSceneEmpty, NoteCancelled, NoteUndoEnd, NoteRedoEnd,
 
   NameTabDrag, NameTabSelect, NameTabMenu, NameTabPanel, NameTabCamera, NameTabKeys,
@@ -172,7 +174,24 @@ type Wording* = enum
   HelpDragEmptyOrCrowd, HelpPinch, HelpMoveCloser, HelpDragTwoFingers, HelpTwistTwoFingers,
   HelpEscape, HelpBackOut, HelpUndoRedoKeys, HelpUndoRedo, HelpTab, HelpMoveFocus,
   HelpTravel, HelpRoll, HelpRaiseLower, HelpSlowerFaster, HelpBackIntoView,
-  HelpHighlightPrevNext, HelpSelectHighlighted, HelpCameraHome, HelpSearchKey, HelpSearchObjects
+  HelpHighlightPrevNext, HelpSelectHighlighted, HelpCameraHome, HelpSearchKey, HelpSearchObjects,
+
+  TermKindPoint, TermKindPointHorizon, TermKindLine, TermKindLineHorizon, TermKindPlane,
+  TermKindPlaneHorizon, TermKindZero, TermKindScalar, TermKindScalarAnti, TermKindMixed,
+  TermKindNotFinite,
+  TermInkRose, TermInkCopper, TermInkOlive, TermInkJade, TermInkCobalt,
+  TermKeyShift, TermKeyLeft, TermKeyRight, TermKeyUp, TermKeyDown, TermKeyEnter, TermKeyHome,
+  TermKeySpace, TermKeyControl,
+  TermButtonLeft, TermButtonMiddle, TermButtonRight,
+  TermChoiceJoin, TermChoiceMeet, TermChoiceProject, TermChoiceMore,
+  TermOperationAttitude, TermOperationSupport, TermOperationSupportAnti, TermOperationBulk,
+  TermOperationWeight, TermOperationUnitize, TermOperationComplementLeft,
+  TermOperationComplementRight, TermOperationDualBulk, TermOperationDualWeight,
+  TermOperationReverse, TermOperationReverseAnti, TermOperationNegate, TermOperationAdd,
+  TermOperationSubtract, TermOperationWedge, TermOperationWedgeAnti, TermOperationWedgeDot,
+  TermOperationWedgeDotAnti, TermOperationDot, TermOperationDotAnti, TermOperationExpandBulk,
+  TermOperationExpandWeight, TermOperationContractBulk, TermOperationContractWeight,
+  TermOperationProjectCentral, TermOperationProjectOrthogonal
 
 
 
@@ -592,8 +611,15 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NotePickTwo: [Language.English: "Pick two objects."],
   # Window saves to path that reader types, and page has no such field.
   NoteExportPathEmpty: [Language.English: "Export path is empty; nothing written."],
+  NoteSavePathEmpty: [Language.English: "Save path is empty; nothing written."],
+  NoteLoadPathEmpty: [Language.English: "Load path is empty; nothing read."],
   # Opens captured storyboard, before its first step.
   NoteSeedsPlaced: [Language.English: "Seeds placed."],
+  # Drag let go where nothing can be built: back on object it began from, on object that has
+  #   gone meanwhile, or at centre of wheel.
+  NoteDragSource: [Language.English: "Released on its own source; nothing done."],
+  NoteDragGone: [Language.English: "Source or destination no longer exists; nothing done."],
+  NoteDragUnchosen: [Language.English: "Released without choosing; nothing done."],
 
   # Outcomes that hold no value; one that holds value is func below.
   #   Refusal for want of free handle, then for want of operand. "object" is glossary's word for
@@ -712,6 +738,76 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   HelpCameraHome: [Language.English: "put the camera back where it started"],
   HelpSearchKey: [Language.English: "/"],
   HelpSearchObjects: [Language.English: "search the objects list, opening it where shut"],
+
+  # Kinds of object, as row heads its coefficients and as sentence about operation ends.
+  TermKindPoint: [Language.English: "point"],
+  TermKindPointHorizon: [Language.English: "horizon point"],
+  TermKindLine: [Language.English: "line"],
+  TermKindLineHorizon: [Language.English: "horizon line"],
+  TermKindPlane: [Language.English: "plane"],
+  TermKindPlaneHorizon: [Language.English: "horizon plane"],
+  # What value of no kind is instead; `appendUndrawn` says that it draws nothing.
+  TermKindZero: [Language.English: "zero"],
+  TermKindScalar: [Language.English: "scalar"],
+  TermKindScalarAnti: [Language.English: "antiscalar"],
+  TermKindMixed: [Language.English: "mixed grade"],
+  TermKindNotFinite: [Language.English: "not finite"],
+
+  # Colours that reader gives object.
+  TermInkRose: [Language.English: "Rose"],
+  TermInkCopper: [Language.English: "Copper"],
+  TermInkOlive: [Language.English: "Olive"],
+  TermInkJade: [Language.English: "Jade"],
+  TermInkCobalt: [Language.English: "Cobalt"],
+
+  # Keys and mouse buttons, as reader says each; `left` names arrow key, then button.
+  TermKeyShift: [Language.English: "shift"],
+  TermKeyLeft: [Language.English: "left"],
+  TermKeyRight: [Language.English: "right"],
+  TermKeyUp: [Language.English: "up"],
+  TermKeyDown: [Language.English: "down"],
+  TermKeyEnter: [Language.English: "enter"],
+  TermKeyHome: [Language.English: "home"],
+  TermKeySpace: [Language.English: "space"],
+  TermKeyControl: [Language.English: "ctrl"],
+  TermButtonLeft: [Language.English: "left"],
+  TermButtonMiddle: [Language.English: "middle"],
+  TermButtonRight: [Language.English: "right"],
+
+  # What wheel's wedges are, since each wears notation alone.
+  TermChoiceJoin: [Language.English: "join"],
+  TermChoiceMeet: [Language.English: "meet"],
+  TermChoiceProject: [Language.English: "project"],
+  TermChoiceMore: [Language.English: "more"],
+
+  # Operations of library, by names that book gives them, beside their notation in help.
+  TermOperationAttitude: [Language.English: "attitude"],
+  TermOperationSupport: [Language.English: "support"],
+  TermOperationSupportAnti: [Language.English: "antisupport"],
+  TermOperationBulk: [Language.English: "bulk"],
+  TermOperationWeight: [Language.English: "weight"],
+  TermOperationUnitize: [Language.English: "unitize"],
+  TermOperationComplementLeft: [Language.English: "left complement"],
+  TermOperationComplementRight: [Language.English: "right complement"],
+  TermOperationDualBulk: [Language.English: "bulk dual"],
+  TermOperationDualWeight: [Language.English: "weight dual"],
+  TermOperationReverse: [Language.English: "reverse"],
+  TermOperationReverseAnti: [Language.English: "antireverse"],
+  TermOperationNegate: [Language.English: "negate"],
+  TermOperationAdd: [Language.English: "add"],
+  TermOperationSubtract: [Language.English: "subtract"],
+  TermOperationWedge: [Language.English: "wedge (join)"],
+  TermOperationWedgeAnti: [Language.English: "antiwedge (meet)"],
+  TermOperationWedgeDot: [Language.English: "geometric product"],
+  TermOperationWedgeDotAnti: [Language.English: "geometric antiproduct"],
+  TermOperationDot: [Language.English: "inner product"],
+  TermOperationDotAnti: [Language.English: "inner antiproduct"],
+  TermOperationExpandBulk: [Language.English: "bulk expansion"],
+  TermOperationExpandWeight: [Language.English: "weight expansion"],
+  TermOperationContractBulk: [Language.English: "bulk contraction"],
+  TermOperationContractWeight: [Language.English: "weight contraction"],
+  TermOperationProjectCentral: [Language.English: "central projection"],
+  TermOperationProjectOrthogonal: [Language.English: "orthogonal projection"],
 ]
   ## Hold text of every key in each language, written with its key rather than by position.
   ##   Named form is deliberate: inserted row cannot knock `[TipRowSelect: [...], ...]` out of step.
@@ -801,6 +897,12 @@ func isSaid*(key: Wording): bool =
   ($key).startsWith("Say")
 
 
+func isTerm*(key: Wording): bool =
+  ## Report whether `key` is word that sentence, list or picker places as it stands.
+  ##   Read from key's first word, as `isNamingControl` is.
+  ($key).startsWith("Term")
+
+
 func isHelpCell*(key: Wording): bool =
   ## Report whether `key` is cell of help table rather than sentence or label.
   ##   Read from key's first word, as `isNamingControl` is.
@@ -883,6 +985,23 @@ func wheelWordsTaught*(
 
 #[ Outcomes ]#
 
+func appendWording*(
+  storage: var openArray[char], cursor: var int, language: Language, key: Wording
+) =
+  ## Write words of `key` straight into `storage`, as line that window redraws each frame needs.
+  appendChars(storage, cursor, LUT_TEXT_BY_WORDING[key][language])
+
+
+func appendUndrawn*(
+  storage: var openArray[char], cursor: var int, language: Language, kind: Wording
+) =
+  ## Write what value is, and that it draws nothing: `mixed grade, nothing to draw`.
+  case language
+  of Language.English:
+    appendWording(storage, cursor, language, kind)
+    appendChars(storage, cursor, ", nothing to draw")
+
+
 func objectsCounted*(language: Language, count: int): string =
   ## Name `count` objects, singular where there is one.
   ##   "1 object", never "1 object(s)".
@@ -946,6 +1065,32 @@ func derivedMessage*(language: Language; label, kind: string): string =
   of Language.English: label & " gave " & kind & "."
 
 
+func operandsReadyMessage*(language: Language; source, destination: string): string =
+  ## Report drag handing its two objects to apply picker.
+  case language
+  of Language.English: source & " and " & destination & " ready to apply."
+
+
+func undrawableMessage*(language: Language, label: string): string =
+  ## Refuse drag whose operation gives object that nothing can draw.
+  case language
+  of Language.English: label & " makes nothing drawable; nothing added."
+
+
+func pairUndrawableMessage*(language: Language; source, destination: string): string =
+  ## Refuse drag between two objects that no operation draws anything from.
+  case language
+  of Language.English:
+    source & " and " & destination & " make nothing drawable; nothing added."
+
+
+func sceneHoldsMessage*(language: Language, capacity: int, label: string): string =
+  ## Refuse drag for want of free handle, by object that it would have added.
+  case language
+  of Language.English:
+    "The scene holds all " & $capacity & " objects it can; " & label & " was not added."
+
+
 func orreryMessage*(language: Language; count, capacity: int): string =
   ## Report demo scene replacing whatever stood before it.
   case language
@@ -1005,6 +1150,18 @@ func linkSaving*(language: Language, name: string): string =
   ## Name link that saves file under `name`.
   case language
   of Language.English: "save " & name
+
+
+func sceneSavedMessage*(language: Language, path: string, count: int): string =
+  ## Report scene written to `path`, by how many objects it holds.
+  case language
+  of Language.English: "Saved " & objectsCounted(language, count) & " to `" & path & "`."
+
+
+func fileAbsentMessage*(language: Language, path: string): string =
+  ## Refuse path that no file stands at.
+  case language
+  of Language.English: "No such file `" & path & "`."
 
 
 func fileUnreadMessage*(language: Language, path: string): string =

@@ -514,15 +514,17 @@ proc layoutSessionFields(panel: var Panel, is_pending: bool) =
   discard gui.inputText("##label", panel.session.get.label.toCstring, cint(LABEL_MAX))
   # Offer categorical run alone.
   #   Structural handles belong to furniture, and combo counts positions within run.
-  #   Names come from shared table at its offset, since run is contiguous; see
-  #   `tessellate.COUNT_INK_CATEGORICAL`.
-  var index_categorical = cint(categoricalIndex(Ink(panel.session.get.index_ink)))
+  #   Dear ImGui reads names while combo is drawn, so they stand on stack.
+  var
+    index_categorical = cint(categoricalIndex(Ink(panel.session.get.index_ink)))
+    names_ink: array[COUNT_INK_CATEGORICAL, cstring]
+  for index, name in names_ink.mpairs: name = nameInk(LANGUAGE_WINDOW, inkCategorical(index))
   fieldLabel(words(NameRowInk))
   if panel.is_list_ink_forced: gui.openCombo("##colour")
   if gui.combo(
     "##colour",
     addr index_categorical,
-    addr LUT_NAME_BY_INK[INK_CATEGORICAL_FIRST],
+    addr names_ink[0],
     cint(COUNT_INK_CATEGORICAL),
   ):
     panel.session.get.index_ink = cint(ord(inkCategorical(int(index_categorical))))
@@ -643,7 +645,7 @@ proc layoutObjectDescription(panel: Panel, scene: var Scene, row: ObjectRow) =
   var line: array[WIDTH_OBJECT_LINE, char]
   let description = buildChars(line):
     appendChars(line, cursor, "  ")
-    describeKind(geometry_shown, line, cursor)
+    describeKind(geometry_shown, line, cursor, LANGUAGE_WINDOW)
     appendChars(line, cursor, ": ")
     formatMultivector(geometry_shown, line, cursor)
   # Mono role: line is notation, and its columns are what reader compares row to row.
@@ -720,7 +722,10 @@ proc refreshShown(panel: var Panel, scene: Scene) =
     handles_kept[count_kept] = kept.get
     inc count_kept
   let counts = scene.handlesMatching(
-    panel.search, panel.handles_shown, handles_kept.toOpenArray(0, count_kept - 1)
+    panel.search,
+    LANGUAGE_WINDOW,
+    panel.handles_shown,
+    handles_kept.toOpenArray(0, count_kept - 1),
   )
   panel.count_shown = counts.count_shown
   panel.count_matched = counts.count_matched
@@ -782,7 +787,7 @@ proc layoutObjects*(
   ##   `now` is forwarded to whichever row commits fresh object, so it animates in.
   var header: array[32, char]
   let label = buildChars(header):
-    appendChars(header, cursor, $words(NameHeadObjects))
+    appendWording(header, cursor, LANGUAGE_WINDOW, NameHeadObjects)
     appendChars(header, cursor, " ")
     appendObjectsHeld(header, cursor, LANGUAGE_WINDOW, scene.len, OBJECTS_MAX)
   # `/` opens section whatever reader left it at, since it asks for field inside.
@@ -937,7 +942,7 @@ func applyPickedOperation(
   panel.selection.selectOnly scene.addObject(derived, label, scene.takeInk(), now, anchor)
   history.record(scene, camera)
 
-  panel.say(derivedMessage(LANGUAGE_WINDOW, label, kindText(derived)), now)
+  panel.say(derivedMessage(LANGUAGE_WINDOW, label, kindText(LANGUAGE_WINDOW, derived)), now)
 
 
 proc layoutApply*(
@@ -1733,7 +1738,7 @@ proc layoutMenu(
   # Two buttons wear one word, so each takes id of its own key rather than of its label.
   gui.idPush cint(ord(NameMenuSaveScene))
   if gui.button(words(NameMenuSaveScene)):
-    panel.say(saveScene(scene, panel.path_scene.toText), now)
+    panel.say(saveScene(scene, panel.path_scene.toText, LANGUAGE_WINDOW), now)
   gui.tooltip words(TipMenuSaveScene)
   gui.idPop()
   gui.sameLine()
@@ -1744,7 +1749,7 @@ proc layoutMenu(
   gui.idPush cint(ord(NameMenuLoadScene))
   if gui.button(words(NameMenuLoadScene)):
     # Pass this frame's clock, so file arrives as replay; see `scene.bornReplaying`.
-    panel.say(loadScene(scene, panel.path_scene.toText, now), now)
+    panel.say(loadScene(scene, panel.path_scene.toText, LANGUAGE_WINDOW, now), now)
     # Drop open session: loaded scene's handles are not ones it was opened against.
     panel.session = none(EditSession)
   gui.tooltip words(TipMenuLoadScene)

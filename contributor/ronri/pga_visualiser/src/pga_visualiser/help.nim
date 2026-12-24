@@ -112,13 +112,13 @@ func title*(language: Language, path: HelpPath): string =
   )
 
 
-func wheelPairs(): seq[tuple[notation, word: string]] =
+func wheelPairs(language: Language): seq[tuple[notation, word: string]] =
   ## Pair each wheel wedge's notation with word it is, for `wording.wheelWordsTaught`.
   ##   `More` is left out.
   ##     Its wedge is bare ellipsis, which needs no decoding.
   ##     Row in this tab already says what it hands over.
   for choice in [DragChoice.Join, DragChoice.Meet, DragChoice.Project]:
-    result.add (label(choice), word(choice))
+    result.add (label(choice), word(language, choice))
 
 
 func description*(language: Language, path: HelpPath): string =
@@ -134,7 +134,7 @@ func description*(language: Language, path: HelpPath): string =
     #   reader is told which operation it is.
     #   Read from `word` and `label` rather than written out, so wedge renamed or
     #   renotated is renamed here too.
-    $wordingText(language, NoteTabDrag) & " " & wheelWordsTaught(language, wheelPairs())
+    $wordingText(language, NoteTabDrag) & " " & wheelWordsTaught(language, wheelPairs(language))
   of HelpPath.Select: $wordingText(language, NoteTabSelect)
   of HelpPath.Menu: $wordingText(language, NoteTabMenu)
   of HelpPath.Panel: $wordingText(language, NoteTabPanel)
@@ -145,11 +145,6 @@ func description*(language: Language, path: HelpPath): string =
 
 
 #[ Entry Table ]#
-
-func nameSpoken(button: PointerButton): string =
-  ## Name mouse button as reader would say it.
-  toLowerAscii($button)
-
 
 const COUNT_ENTRIES = 42 + COUNT_OPERATION
   ## Count entries of help: hand-written rows, plus catalogue, which is generated.
@@ -170,11 +165,11 @@ proc constructEntries(language: Language): array[COUNT_ENTRIES, HelpEntry] {.com
 
   func pressed(button: PointerButton, key: Wording): string =
     ## Write cell of `key` as done with `button`.
-    withButton(language, nameSpoken(button), key)
+    withButton(language, nameSpoken(language, button), key)
   func keysJoined(keys: openArray[Key]): string =
     ## List `keys` as reader says each.
     var names: seq[string]
-    for key in keys: names.add nameSpoken(key)
+    for key in keys: names.add nameSpoken(language, key)
     namesJoined(language, names)
   proc add(path: HelpPath, action: string, outcome: Wording, is_touch = false) =
     ## Append entry whose action is text, and whose outcome is text of its wording.
@@ -290,7 +285,7 @@ proc constructEntries(language: Language): array[COUNT_ENTRIES, HelpEntry] {.com
     lut[count] = HelpEntry(
       path: HelpPath.Operations,
       action: notationSymbolic(operation),
-      outcome: notationNamed(operation),
+      outcome: notationNamed(language, operation),
       is_touch: false,
     )
     inc count

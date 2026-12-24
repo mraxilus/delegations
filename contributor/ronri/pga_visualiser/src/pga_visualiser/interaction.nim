@@ -537,8 +537,9 @@ func actionFor*(key: Key): Option[KeyAction] =
     none(KeyAction)
 
 
-func nameSpoken*(key: Key): string =
+func nameSpoken*(language: Language, key: Key): string =
   ## Name key as reader would say it, for help table.
+  ##   Key that prints one character is that character, in every language.
   case key
   of Key.W: "w"
   of Key.A: "a"
@@ -547,19 +548,30 @@ func nameSpoken*(key: Key): string =
   of Key.Q: "q"
   of Key.E: "e"
   of Key.F: "f"
-  of Key.Shift: "shift"
-  of Key.Left: "left"
-  of Key.Right: "right"
-  of Key.Up: "up"
-  of Key.Down: "down"
+  of Key.Shift: $wordingText(language, TermKeyShift)
+  of Key.Left: $wordingText(language, TermKeyLeft)
+  of Key.Right: $wordingText(language, TermKeyRight)
+  of Key.Up: $wordingText(language, TermKeyUp)
+  of Key.Down: $wordingText(language, TermKeyDown)
   of Key.BracketLeft: "["
   of Key.BracketRight: "]"
   of Key.Minus: "-"
   of Key.Plus: "+"
-  of Key.Enter: "enter"
-  of Key.Home: "home"
-  of Key.Space: "space"
-  of Key.Control: "ctrl"
+  of Key.Enter: $wordingText(language, TermKeyEnter)
+  of Key.Home: $wordingText(language, TermKeyHome)
+  of Key.Space: $wordingText(language, TermKeySpace)
+  of Key.Control: $wordingText(language, TermKeyControl)
+
+
+func nameSpoken*(language: Language, button: PointerButton): string =
+  ## Name mouse button as reader would say it, for help table.
+  $wordingText(
+    language,
+    case button
+    of PointerButton.Left: TermButtonLeft
+    of PointerButton.Middle: TermButtonMiddle
+    of PointerButton.Right: TermButtonRight
+  )
 
 
 func backOut*(standing: set[BackOut]): Option[BackOut] =
@@ -671,16 +683,19 @@ func label*(choice: DragChoice): string =
   of DragChoice.More: "…"
 
 
-func word*(choice: DragChoice): string =
+func word*(language: Language, choice: DragChoice): string =
   ## Name choice in words, for one place each is taught rather than offered.
   ##   Wedge wears notation alone (see `label`), readable only once told it is `join`.
   ##   Telling is `help.description(HelpPath.Drag)`, which both UIs render and which reads this.
   ##     That keeps teaching line and help table naming three same way.
-  case choice
-  of DragChoice.Join: "join"
-  of DragChoice.Meet: "meet"
-  of DragChoice.Project: "project"
-  of DragChoice.More: "more"
+  $wordingText(
+    language,
+    case choice
+    of DragChoice.Join: TermChoiceJoin
+    of DragChoice.Meet: TermChoiceMeet
+    of DragChoice.Project: TermChoiceProject
+    of DragChoice.More: TermChoiceMore
+  )
 
 
 func ink*(choice: DragChoice): Ink =
@@ -2167,9 +2182,9 @@ func commitChoice*(
   #   Reachable only through menu whose pivot went away under it.
   if over.isNone: return DragOutcome()
   if over.get == interaction.index_source:
-    return DragOutcome(message: "Released on its own source; nothing done.")
+    return DragOutcome(message: $wordingText(language, NoteDragSource))
   if not (scene.isAlive(interaction.index_source) and scene.isAlive(over.get)):
-    return DragOutcome(message: "Source or destination no longer exists; nothing done.")
+    return DragOutcome(message: $wordingText(language, NoteDragGone))
 
   let
     label_source = scene.labelAt(interaction.index_source).toText
@@ -2179,7 +2194,7 @@ func commitChoice*(
     operands = some((source: interaction.index_source, destination: over.get))
   if choice == DragChoice.More:
     return DragOutcome(
-      message: &"{label_source} and {label_destination} ready to apply.",
+      message: operandsReadyMessage(language, label_source, label_destination),
       choice: some(choice),
       operands: operands,
     )
@@ -2192,7 +2207,7 @@ func commitChoice*(
     derived = outcome(choice, m, n)
   if derived.isNone:
     return DragOutcome(
-      message: &"{label} makes nothing drawable; nothing added.",
+      message: undrawableMessage(language, label),
       choice: some(choice),
       operands: operands,
     )
@@ -2202,7 +2217,7 @@ func commitChoice*(
   #   fill scene in one click.
   if scene.isFull:
     return DragOutcome(
-      message: &"The scene holds all {OBJECTS_MAX} objects it can; {label} was not added.",
+      message: sceneHoldsMessage(language, OBJECTS_MAX, label),
       choice: some(choice),
       operands: operands,
     )
@@ -2212,7 +2227,7 @@ func commitChoice*(
     index_created =
       scene.addObject(derived.get, label, scene.takeInk(), now, anchor)
   DragOutcome(
-    message: derivedMessage(language, label, kindText(derived.get)),
+    message: derivedMessage(language, label, kindText(language, derived.get)),
     index_created: some(index_created),
     choice: some(choice),
     operands: operands,
@@ -2269,7 +2284,7 @@ func endDrag*(
     #   Reading release as "chose nothing" before first entry eats build preview promised.
     #   Pausing before lifting is common touch release, and it built nothing every time.
     if interaction.is_menu_entered or interaction.arming != MenuArming.OnDwell:
-      return DragOutcome(message: "Released without choosing; nothing done.")
+      return DragOutcome(message: $wordingText(language, NoteDragUnchosen))
 
   let over = destination(interaction)
   # Say nothing about release over nothing.
@@ -2279,9 +2294,9 @@ func endDrag*(
   #   off screen.
   if over.isNone: return DragOutcome()
   if over.get == interaction.index_source:
-    return DragOutcome(message: "Released on its own source; nothing done.")
+    return DragOutcome(message: $wordingText(language, NoteDragSource))
   if not (scene.isAlive(interaction.index_source) and scene.isAlive(over.get)):
-    return DragOutcome(message: "Source or destination no longer exists; nothing done.")
+    return DragOutcome(message: $wordingText(language, NoteDragGone))
 
   let proposal = proposalFor(scene.geometryAt(interaction.index_source), scene.geometryAt(over.get))
   if proposal.isNone:
@@ -2289,7 +2304,7 @@ func endDrag*(
       label_source = scene.labelAt(interaction.index_source).toText
       label_destination = scene.labelAt(over.get).toText
     return DragOutcome(
-      message: &"{label_source} and {label_destination} make nothing drawable; " & "nothing added.",
+      message: pairUndrawableMessage(language, label_source, label_destination),
       operands: some((source: interaction.index_source, destination: over.get)),
     )
   commitChoice(interaction, scene, language, proposal.get, now)

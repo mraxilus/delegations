@@ -53,6 +53,10 @@ func said*(key: Wording): string = $wordingText(LANGUAGE_DEFAULT, key)
   ## Read words of `key` in language each front-end opens in.
 
 
+func kindSaid*(m: Multivector): string = kindText(LANGUAGE_DEFAULT, m)
+  ## Read kind of `m` in language each front-end opens in.
+
+
 let ORIGIN* = Position(x: 0, y: 0, z: 0)  ## Hold world origin, as position.
 
 

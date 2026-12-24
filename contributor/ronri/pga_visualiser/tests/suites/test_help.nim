@@ -39,7 +39,7 @@ suite "Help":
       var is_listed = false
       for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_DEFAULT]:
         if entry.path == HelpPath.Operations and entry.action == notationSymbolic(operation):
-          check entry.outcome == notationNamed(operation)
+          check entry.outcome == notationNamed(LANGUAGE_DEFAULT, operation)
           is_listed = true
       check is_listed
     check countEntries(HelpPath.Operations) == COUNT_OPERATION
@@ -54,10 +54,10 @@ suite "Help":
     #     So it never quietly leaves reader with three symbols and no words.
     let described = description(LANGUAGE_DEFAULT, HelpPath.Drag)
     for choice in [DragChoice.Join, DragChoice.Meet, DragChoice.Project]:
-      check word(choice) in described
+      check word(LANGUAGE_DEFAULT, choice) in described
       check label(choice) in described
     # `More` takes bare ellipsis, which needs no decoding; its row already says what it does.
-    check word(DragChoice.More) notin described
+    check word(LANGUAGE_DEFAULT, DragChoice.More) notin described
 
 
   test "the help records every key, every motion and every action the view answers":
@@ -70,7 +70,7 @@ suite "Help":
         joined &= entry.action & " " & entry.outcome & " "
       joined
     for key in Key:
-      check nameSpoken(key) in text
+      check nameSpoken(LANGUAGE_DEFAULT, key) in text
     # Every motion and action is *described* by some row.
     #   Rows group them by job.
     #   So this asks for words reader would look for rather than enum's own name.

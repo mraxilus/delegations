@@ -132,14 +132,23 @@ suite "Scene":
     check passed >= operations_unary_floor
 
 
-  test "every operation names itself and is offered once":
-    var seen: array[Operation, int]
-    for operation in Operation:
-      check len(LUT_NOTATION_BY_OPERATION[operation]) > 0
-      inc seen[operation]
-    for operation in Operation:
-      check seen[operation] == 1
+  test "every operation is offered under symbols and a name of its own":
+    # Name is key of catalogue beside symbols, so copied row would name one operation twice.
+    for language in Language:
+      var names, symbols: HashSet[string]
+      for operation in Operation:
+        names.incl notationNamed(language, operation)
+        symbols.incl notationSymbolic(operation)
+      check names.len == COUNT_OPERATION
+      check symbols.len == COUNT_OPERATION
     check COUNT_OPERATION == ord(Operation.high) + 1
+
+
+  test "every ink a reader may pick is named after itself in the catalogue":
+    # Names stand in table in order of `Ink`, and nothing but this reads both.
+    for index in 0..<COUNT_INK_CATEGORICAL:
+      let ink = inkCategorical(index)
+      check $nameInk(Language.English, ink) == $ink
 
 
   test "join and meet recover the geometry they are named for":
@@ -572,12 +581,12 @@ suite "Scene":
       let named = ($initElement(b, 1.0)).strip()
       check LUT_NAME_BY_BASIS[b] == named
     for i in 0..<SAMPLES:
-      check kindText(POINTS[i]) == "point"
-      check kindText(LINES[i]) == "line"
-      check kindText(PLANES[i]) == "plane"
+      check kindSaid(POINTS[i]) == "point"
+      check kindSaid(LINES[i]) == "line"
+      check kindSaid(PLANES[i]) == "plane"
       # Attitude of line is its direction, which is point lying in horizon.
-      check kindText(⊖LINES[i]) == "horizon point"
-    check kindText(1.0 + POINTS[0]) == "mixed grade, nothing to draw"
+      check kindSaid(⊖LINES[i]) == "horizon point"
+    check kindSaid(1.0 + POINTS[0]) == "mixed grade, nothing to draw"
 
 
   test "a multivector prints each coefficient that is not finite, and each term beside it":
@@ -608,24 +617,24 @@ suite "Scene":
     # Fault: zero, scalar and antiscalar each read "mixed grade, nothing to draw".
     #   So dot of two points said it gave mixed grade (repository issue 970).
     for scale in [1.0e-6, 1.0, -3.0, 1.0e6]:
-      check kindText(initElement(Basis.scalar, scale)) == "scalar, nothing to draw"
-      check kindText(initElement(Basis.E1234, scale)) == "antiscalar, nothing to draw"
-      check kindText(scale * (1.0 + POINTS[0])) == "mixed grade, nothing to draw"
+      check kindSaid(initElement(Basis.scalar, scale)) == "scalar, nothing to draw"
+      check kindSaid(initElement(Basis.E1234, scale)) == "antiscalar, nothing to draw"
+      check kindSaid(scale * (1.0 + POINTS[0])) == "mixed grade, nothing to draw"
       # Rounding on other grades, under billionth of largest, reads as grade it stands on.
-      check kindText(initElement(Basis.scalar, scale) + (1.0e-12 * scale) * POINTS[0]) ==
+      check kindSaid(initElement(Basis.scalar, scale) + (1.0e-12 * scale) * POINTS[0]) ==
           "scalar, nothing to draw"
     for zero in [0.0, -0.0]:
-      check kindText(initElement(Basis.scalar, zero)) == "zero, nothing to draw"
-    check kindText(applyOperation(Operation.Dot, POINTS[0], POINTS[1])) ==
+      check kindSaid(initElement(Basis.scalar, zero)) == "zero, nothing to draw"
+    check kindSaid(applyOperation(Operation.Dot, POINTS[0], POINTS[1])) ==
         "scalar, nothing to draw"
-    check kindText(applyOperation(Operation.Wedge, POINTS[0], POINTS[0])) ==
+    check kindSaid(applyOperation(Operation.Wedge, POINTS[0], POINTS[0])) ==
         "zero, nothing to draw"
     # Storyboard step `10_wedge_volume` stands for antiscalar, as record says.
     var seeded = initScene()
     addSeeds(seeded)
     for step in STEPS:
       if step.stem == "10_wedge_volume":
-        check kindText(seeded.applyStep(step)) == "antiscalar, nothing to draw"
+        check kindSaid(seeded.applyStep(step)) == "antiscalar, nothing to draw"
 
 
   test "a value that is not finite says so, and a subnormal one reads its grade and draws nothing":
@@ -635,18 +644,18 @@ suite "Scene":
         initElement(Basis.scalar, Inf), initElement(Basis.E1234, -Inf),
         initElement(Basis.scalar, Inf) + POINTS[0], POINTS[0] + initElement(Basis.E1, NaN),
         LINES[0] + initElement(Basis.E12, Inf), PLANES[0] + initElement(Basis.E321, NaN)]:
-      check kindText(m) == "not finite, nothing to draw"
+      check kindSaid(m) == "not finite, nothing to draw"
     for scale in [1.0e-310, -1.0e-310, 5.0e-324]:
-      check kindText(initElement(Basis.scalar, scale)) == "scalar, nothing to draw"
-      check kindText(initElement(Basis.E1234, scale)) == "antiscalar, nothing to draw"
-    check kindText(1.0e-310 * (1.0 + POINTS[0])) == "mixed grade, nothing to draw"
+      check kindSaid(initElement(Basis.scalar, scale)) == "scalar, nothing to draw"
+      check kindSaid(initElement(Basis.E1234, scale)) == "antiscalar, nothing to draw"
+    check kindSaid(1.0e-310 * (1.0 + POINTS[0])) == "mixed grade, nothing to draw"
     # Subnormal object names its kind, and draws nothing, as `classify` gives it no kind.
     for i in 0..<SAMPLES:
       for (m, word) in [(POINTS[i], "point"), (LINES[i], "line"), (PLANES[i], "plane"),
           (⊖LINES[i], "horizon point")]:
         let tiny = 1.0e-310 * m
         check classify(tiny).isNone
-        check kindText(tiny) == word & ", nothing to draw"
+        check kindSaid(tiny) == word & ", nothing to draw"
 
 
   test "a line a metre long prints the terms it carries, and no rounding beside them":
@@ -657,7 +666,7 @@ suite "Scene":
       metre = 1.0 / (1000.0 * KILOMETRES_PER_ASTRONOMICAL_UNIT)
       base = Position(x: 0.2512598425822558, y: 0.9679196720314863, z: 0.0)
       line = base.toMultivector ∧ (base + Direction(x: 0.0, y: 0.0, z: metre)).toMultivector
-    check kindText(line) == "line"
+    check kindSaid(line) == "line"
     check formatMultivectorString(line) == "6.685e-12 𝐞₄₃ + 6.47e-12 𝐞₂₃ - 1.68e-12 𝐞₃₁"
     # Rounding under billionth of largest term stays unprinted, beside large term or small.
     let point = Position(x: 2, y: 0, z: -3).toMultivector
@@ -732,25 +741,25 @@ suite "Scene":
       axis = scene.addObject(LINES[0], "m1", Ink.Rose)
       far = scene.addObject(⊖LINES[1], "m12", Ink.Rose)  # Horizon point.
       wall = scene.addObject(PLANES[0], "wall", Ink.Rose)
-    check scene.isMatchingSearch(jupiter, "jup")
-    check scene.isMatchingSearch(jupiter, "PITER")
-    check not scene.isMatchingSearch(moon, "jup")
-    check scene.isMatchingSearch(axis, "line")
-    check scene.isMatchingSearch(wall, "Plane")
-    check scene.isMatchingSearch(far, "horizon")
-    check not scene.isMatchingSearch(jupiter, "horizon")
-    check scene.isMatchingSearch(far, "horizon m1")
-    check scene.isMatchingSearch(far, "  m12 \t point ")
-    check not scene.isMatchingSearch(axis, "horizon m1")
+    check scene.isMatchingSearch(jupiter, "jup", LANGUAGE_DEFAULT)
+    check scene.isMatchingSearch(jupiter, "PITER", LANGUAGE_DEFAULT)
+    check not scene.isMatchingSearch(moon, "jup", LANGUAGE_DEFAULT)
+    check scene.isMatchingSearch(axis, "line", LANGUAGE_DEFAULT)
+    check scene.isMatchingSearch(wall, "Plane", LANGUAGE_DEFAULT)
+    check scene.isMatchingSearch(far, "horizon", LANGUAGE_DEFAULT)
+    check not scene.isMatchingSearch(jupiter, "horizon", LANGUAGE_DEFAULT)
+    check scene.isMatchingSearch(far, "horizon m1", LANGUAGE_DEFAULT)
+    check scene.isMatchingSearch(far, "  m12 \t point ", LANGUAGE_DEFAULT)
+    check not scene.isMatchingSearch(axis, "horizon m1", LANGUAGE_DEFAULT)
     # Blank search answers every object, since list with nothing typed is whole list.
     for handle in [jupiter, moon, axis, far, wall]:
-      check scene.isMatchingSearch(handle, "")
-      check scene.isMatchingSearch(handle, "  ")
+      check scene.isMatchingSearch(handle, "", LANGUAGE_DEFAULT)
+      check scene.isMatchingSearch(handle, "  ", LANGUAGE_DEFAULT)
     # Fixed buffer desktop types into reads to its terminator, as string does to its end.
     var typed: array[LABEL_MAX, char]
     toChars("io", typed)
-    check scene.isMatchingSearch(moon, typed)
-    check not scene.isMatchingSearch(jupiter, typed)
+    check scene.isMatchingSearch(moon, typed, LANGUAGE_DEFAULT)
+    check not scene.isMatchingSearch(jupiter, typed, LANGUAGE_DEFAULT)
     # Search of blanks alone narrows nothing, so front-end shows no count for it.
     check isSearching(typed)
     check isSearching(" io ")
@@ -774,22 +783,22 @@ suite "Scene":
     proc labelled(scene: var Scene, handles: openArray[int], count: int): seq[string] =
       ## Read labels of first `count` handles filled, in order filled.
       for position in 0..<count: result.add(scene.labelAt(handles[position]).toText)
-    var counts = scene.handlesMatching("EVEN", handles, [])
+    var counts = scene.handlesMatching("EVEN", LANGUAGE_DEFAULT, handles, [])
     check scene.labelled(handles, counts.count_shown) == @["even0", "even4", "even6"]
     check counts.count_matched == 3
     # Kept rows sit where they sit without search, whatever order they were picked in.
     #   Kept row that matches anyway is counted once, as match.
-    counts = scene.handlesMatching("even", handles, [5, 1, 4, 1])
+    counts = scene.handlesMatching("even", LANGUAGE_DEFAULT, handles, [5, 1, 4, 1])
     check scene.labelled(handles, counts.count_shown) ==
         @["even0", "odd1", "even4", "odd5", "even6"]
     check counts.count_matched == 3
     # Nothing matched, and kept rows still stand: count matched is what says so.
-    counts = scene.handlesMatching("nothing here", handles, [3])
+    counts = scene.handlesMatching("nothing here", LANGUAGE_DEFAULT, handles, [3])
     check scene.labelled(handles, counts.count_shown) == @["odd3"]
     check counts.count_matched == 0
-    check scene.handlesMatching("", handles, []) ==
+    check scene.handlesMatching("", LANGUAGE_DEFAULT, handles, []) ==
         (count_shown: scene.len, count_matched: scene.len)
-    check scene.handlesMatching("nothing here", handles, []) ==
+    check scene.handlesMatching("nothing here", LANGUAGE_DEFAULT, handles, []) ==
         (count_shown: 0, count_matched: 0)
 
 
@@ -1101,12 +1110,12 @@ suite "Scene":
       original.setVisible(handle_last, false)
 
       let path = getTempDir() / "visualiser_suite_scene.pgascene"
-      check saveScene(original, path).contains("Saved 3")
+      check saveScene(original, path, LANGUAGE_DEFAULT).contains("Saved 3")
       defer: removeFile(path)
 
       var loaded = initScene()
       discard loaded.addObject(POINTS[9], "stale", Ink.Cobalt)  # load must replace, not merge
-      check loadScene(loaded, path).contains("Loaded 3")
+      check loadScene(loaded, path, LANGUAGE_DEFAULT).contains("Loaded 3")
       check loaded.len == 3
 
       # Freed handle 2 is compacted away: loaded objects land at handles 0, 1, 2 in save order.
@@ -1138,13 +1147,13 @@ suite "Scene":
       let
         path_new = getTempDir() / "visualiser_suite_scene_named.pgascene"
         path_old = getTempDir() / "visualiser_suite_scene_named.rgascene"
-      check saveScene(original, path_new).contains("Saved 2")
+      check saveScene(original, path_new, LANGUAGE_DEFAULT).contains("Saved 2")
       defer: removeFile(path_new)
       copyFile(path_new, path_old)
       defer: removeFile(path_old)
 
       var loaded = initScene()
-      check loadScene(loaded, path_old).contains("Loaded 2")
+      check loadScene(loaded, path_old, LANGUAGE_DEFAULT).contains("Loaded 2")
       check loaded.len == 2
       check loaded[0].label.toText == "a"
       check loaded[1].label.toText == "b"
@@ -1161,7 +1170,7 @@ suite "Scene":
       let
         path_new = getTempDir() / "visualiser_suite_scene_magic.pgascene"
         path_old = getTempDir() / "visualiser_suite_scene_magic_old.pgascene"
-      check saveScene(original, path_new).contains("Saved 2")
+      check saveScene(original, path_new, LANGUAGE_DEFAULT).contains("Saved 2")
       defer: removeFile(path_new)
       let bytes = readFile(path_new)
       check bytes[0..<4] == "PGAS"
@@ -1169,7 +1178,7 @@ suite "Scene":
       defer: removeFile(path_old)
       for path in [path_new, path_old]:
         var loaded = initScene()
-        check loadScene(loaded, path).contains("Loaded 2")
+        check loadScene(loaded, path, LANGUAGE_DEFAULT).contains("Loaded 2")
         check loaded.len == 2
         check loaded[0].label.toText == "a"
         check loaded[1].geometry =~ POINTS[1]
@@ -1188,7 +1197,7 @@ suite "Scene":
       let
         path_saved = getTempDir() / "visualiser_suite_scene_magic_saved.pgascene"
         path_changed = getTempDir() / "visualiser_suite_scene_magic_changed.pgascene"
-      check saveScene(original, path_saved).contains("Saved 1")
+      check saveScene(original, path_saved, LANGUAGE_DEFAULT).contains("Saved 1")
       defer: removeFile(path_saved)
       defer: removeFile(path_changed)
       let body = readFile(path_saved)[4..^1]
@@ -1196,7 +1205,7 @@ suite "Scene":
       for magic in magics_read:
         writeFile(path_changed, magic & body)
         var loaded = initScene()
-        check loadScene(loaded, path_changed).contains("Loaded 1")
+        check loadScene(loaded, path_changed, LANGUAGE_DEFAULT).contains("Loaded 1")
         for at in 0..<len(magic):
           for code in 0..255:
             var changed = magic
@@ -1205,7 +1214,8 @@ suite "Scene":
             writeFile(path_changed, changed & body)
             var kept = initScene()
             discard kept.addObject(POINTS[1], "keep", Ink.Jade)
-            if loadScene(kept, path_changed).contains("not a scene file") and kept.len == 1:
+            let told = loadScene(kept, path_changed, LANGUAGE_DEFAULT)
+            if told.contains("not a scene file") and kept.len == 1:
               inc refused
       check refused == changes_refused
 
@@ -1224,7 +1234,7 @@ suite "Scene":
       geometry[Basis.low] = 2.0  # `0x4000000000000000`, whose bytes are unambiguous either way
       discard scene.addObject(geometry, "e", Ink.Rose)
       let path = getTempDir() / "visualiser_suite_scene_endian.pgascene"
-      check saveScene(scene, path).contains("Saved 1")
+      check saveScene(scene, path, LANGUAGE_DEFAULT).contains("Saved 1")
       defer: removeFile(path)
 
       let bytes = readFile(path)
@@ -1247,12 +1257,12 @@ suite "Scene":
       let
         original = initScene()
         path = getTempDir() / "visualiser_suite_scene_empty.pgascene"
-      check saveScene(original, path).contains("Saved 0")
+      check saveScene(original, path, LANGUAGE_DEFAULT).contains("Saved 0")
       defer: removeFile(path)
 
       var loaded = initScene()
       discard loaded.addObject(POINTS[0], "will be cleared", Ink.Rose)
-      check loadScene(loaded, path).contains("Loaded 0")
+      check loadScene(loaded, path, LANGUAGE_DEFAULT).contains("Loaded 0")
       check loaded.len == 0
 
 
@@ -1263,7 +1273,7 @@ suite "Scene":
       writeFile(path, "not a scene file at all")
       defer: removeFile(path)
 
-      check loadScene(scene, path).contains("not a scene file")
+      check loadScene(scene, path, LANGUAGE_DEFAULT).contains("not a scene file")
       check scene.len == 1
       check scene[0].label.toText == "keep"
 
@@ -1275,7 +1285,7 @@ suite "Scene":
       writeFile(path, "RGAS" & char(2) & char(99))  # no build here carries 99 basis terms
       defer: removeFile(path)
 
-      check loadScene(scene, path).contains("different PGA dimension")
+      check loadScene(scene, path, LANGUAGE_DEFAULT).contains("different PGA dimension")
       check scene.len == 1
 
 
@@ -1331,7 +1341,7 @@ suite "Scene":
       ]))
       defer: removeFile(path)
 
-      check loadScene(scene, path).contains("Loaded 4")
+      check loadScene(scene, path, LANGUAGE_DEFAULT).contains("Loaded 4")
       check scene.len == 4
       check scene[0].ink == Ink.Grid
       check scene[1].ink == Ink.Rose
@@ -1365,7 +1375,7 @@ suite "Scene":
       )
       defer: removeFile(path)
 
-      check loadScene(scene, path).contains("Loaded 3")
+      check loadScene(scene, path, LANGUAGE_DEFAULT).contains("Loaded 3")
       check scene[0].ink == Ink.Grid
       check scene[1].ink == Ink.Rose
       check scene[2].ink == Ink.Cobalt
@@ -1390,7 +1400,7 @@ suite "Scene":
       )
       defer: removeFile(path)
 
-      check loadScene(scene, path).contains("Loaded 2")
+      check loadScene(scene, path, LANGUAGE_DEFAULT).contains("Loaded 2")
       check scene[0].radius == RADIUS_OBJECT_DEFAULT
       check scene[1].radius == RADIUS_OBJECT_DEFAULT
       check scene[1].geometry =~ POINTS[1]
@@ -1408,7 +1418,7 @@ suite "Scene":
         ),
       )
       defer: removeFile(path_now)
-      check loadScene(scene, path_now).contains("Loaded 1")
+      check loadScene(scene, path_now, LANGUAGE_DEFAULT).contains("Loaded 1")
       check scene[0].radius == 2.0 * RADIUS_OBJECT_DEFAULT
       # Version-4 file stops at radius, and bytes parse from right offset.
       let path_four = getTempDir() / "visualiser_suite_scene_v4_only.rgascene"
@@ -1423,7 +1433,7 @@ suite "Scene":
         ),
       )
       defer: removeFile(path_four)
-      check loadScene(scene, path_four).contains("Loaded 2")
+      check loadScene(scene, path_four, LANGUAGE_DEFAULT).contains("Loaded 2")
       check scene[0].radius == 2.0 * RADIUS_OBJECT_DEFAULT
       check not scene[1].isVisible
       # Version-6 file carries shines byte after radius: skipped.
@@ -1441,7 +1451,7 @@ suite "Scene":
         ),
       )
       defer: removeFile(path_six)
-      check loadScene(scene, path_six).contains("Loaded 2")
+      check loadScene(scene, path_six, LANGUAGE_DEFAULT).contains("Loaded 2")
       check scene[0].radius == 2.0 * RADIUS_OBJECT_DEFAULT
       check scene[1].label.toText == "second"
       check scene[1].geometry =~ POINTS[1]
@@ -1466,7 +1476,7 @@ suite "Scene":
       )
       defer: removeFile(path)
 
-      check loadScene(scene, path).contains("version this build cannot read")
+      check loadScene(scene, path, LANGUAGE_DEFAULT).contains("version this build cannot read")
       check scene.len == 1
       check scene[0].label.toText == "keep"
       check not isSceneVersionReadable(0'u8)  # Version byte of zero was never written either.
@@ -1486,20 +1496,20 @@ suite "Scene":
       check original.len == 4
 
       let path = getTempDir() / "visualiser_suite_scene_order.pgascene"
-      check saveScene(original, path).contains("Saved 4")
+      check saveScene(original, path, LANGUAGE_DEFAULT).contains("Saved 4")
       defer: removeFile(path)
 
       var loaded = initScene()
-      check loadScene(loaded, path).contains("Loaded 4")
+      check loadScene(loaded, path, LANGUAGE_DEFAULT).contains("Loaded 4")
       check loaded[0].label.toText == "p0"
       check loaded[1].label.toText == "p2"
       check loaded[2].label.toText == "p3"
       check loaded[3].label.toText == "late"
       # And order survives second trip, since loading rebuilds ordinals from file's own sequence.
       #   It does not rebuild them from wherever handles landed.
-      check saveScene(loaded, path).contains("Saved 4")
+      check saveScene(loaded, path, LANGUAGE_DEFAULT).contains("Saved 4")
       var again = initScene()
-      check loadScene(again, path).contains("Loaded 4")
+      check loadScene(again, path, LANGUAGE_DEFAULT).contains("Loaded 4")
       for handle in 0..<4:
         check again[handle].label.toText == loaded[handle].label.toText
 
@@ -1515,12 +1525,12 @@ suite "Scene":
       for i in 0..<5:
         discard original.addObject(POINTS[i], "p" & $i, inkCycled(i))
       let path = getTempDir() / "visualiser_suite_scene_replay.pgascene"
-      check saveScene(original, path).contains("Saved 5")
+      check saveScene(original, path, LANGUAGE_DEFAULT).contains("Saved 5")
       defer: removeFile(path)
 
       const clock = 40.0
       var loaded = initScene()
-      check loadScene(loaded, path, clock).contains("Loaded 5")
+      check loadScene(loaded, path, LANGUAGE_DEFAULT, clock).contains("Loaded 5")
       check loaded[0].born =~ clock
       for handle in 1..<5:
         check loaded[handle].born > loaded[handle-1].born
@@ -1530,7 +1540,7 @@ suite "Scene":
 
       # No clock, no replay: caller with nothing to animate for gets grown scene.
       var batched = initScene()
-      check loadScene(batched, path).contains("Loaded 5")
+      check loadScene(batched, path, LANGUAGE_DEFAULT).contains("Loaded 5")
       check batched[0].born == 0.0
 
 
@@ -1539,7 +1549,7 @@ suite "Scene":
       discard scene.addObject(POINTS[0], "keep", Ink.Rose)
       let path = getTempDir() / "visualiser_suite_scene_does_not_exist.pgascene"
 
-      check loadScene(scene, path).contains("No such file")
+      check loadScene(scene, path, LANGUAGE_DEFAULT).contains("No such file")
       check scene.len == 1
 
 
@@ -1555,5 +1565,5 @@ suite "Scene":
       writeFile(path, "RGAS" & char(2) & char(ord(Basis.high) + 1) & count_bytes)
       defer: removeFile(path)
 
-      check loadScene(scene, path).contains("more than")
+      check loadScene(scene, path, LANGUAGE_DEFAULT).contains("more than")
       check scene.len == 1

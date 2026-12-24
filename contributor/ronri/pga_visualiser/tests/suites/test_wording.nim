@@ -31,7 +31,7 @@ suite "Wording":
     for language in Language:
       var seen: Table[string, Wording]
       for key in Wording:
-        if key.isNamingControl or key.isSaid: continue
+        if key.isNamingControl or key.isSaid or key.isTerm: continue
         let text = $wordingText(language, key)
         if text in seen:
           checkpoint(&"`{key}` says what `{seen[text]}` says: {text}")
@@ -54,7 +54,7 @@ suite "Wording":
     #   Each stops at full stop, carries no stray space, and starts with capital.
     #   Eye notices these three things, and no reviewer reliably does.
     for key in Wording:
-      if key.isNamingControl or key.isHelpCell or key.isSaid: continue
+      if key.isNamingControl or key.isHelpCell or key.isSaid or key.isTerm: continue
       let text = said(key)
       check text == strip(text)
       check "  " notin text
@@ -75,9 +75,10 @@ suite "Wording":
       check not text[0].isUpperAscii
 
 
-  test "every name a screen reader says is a name, and not a sentence":
+  test "every name a screen reader says, and every term, is a name and not a sentence":
+    # Term stands inside sentence, list or picker, so full stop in it would end that early.
     for key in Wording:
-      if not key.isSaid: continue
+      if not (key.isSaid or key.isTerm): continue
       let text = said(key)
       check text == strip(text)
       check "  " notin text

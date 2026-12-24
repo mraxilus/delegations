@@ -30,10 +30,7 @@ func textsShown*(): seq[string] =
     for path in HelpPath: result.add [title(language, path), description(language, path)]
     for entry in LUT_ENTRIES_BY_LANGUAGE[language]: result.add [entry.action, entry.outcome]
   for operation in Operation:
-    result.add [
-      notationSymbolic(operation), notationNamed(operation),
-      notationSubstituted(operation, "a", "b"),
-    ]
+    result.add [notationSymbolic(operation), notationSubstituted(operation, "a", "b")]
   for basis in Basis: result.add LUT_NAME_BY_BASIS[basis]
   for choice in DragChoice: result.add label(choice)
   for language in Language:

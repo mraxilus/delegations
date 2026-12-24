@@ -701,7 +701,7 @@ proc nimObjectBorn(handle: cint): cfloat {.exportc.} = cfloat(BORNS[int(handle)]
 proc nimObjectKindWord(handle: cint): cstring {.exportc.} =
   ## Report object's kind, by handle, in words `scene.kindText` names it.
   ##   Same words desktop status line uses, same call.
-  cstring(kindText(SCENE_PAGE.geometryAt(int(handle))))
+  cstring(kindText(LANGUAGE_PAGE, SCENE_PAGE.geometryAt(int(handle))))
 
 
 proc nimObjectCoefficients(handle: cint): seq[float] {.exportc.} =
@@ -799,7 +799,7 @@ proc nimApplyOperation(
   stampBorn(handle_created, float(now))
   SELECTION_PAGE.selectOnly(handle_created)
   HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
-  let kind_word = kindText(derived)
+  let kind_word = kindText(LANGUAGE_PAGE, derived)
   OperationResult(
     created_handle: cint(handle_created),
     message: cstring(derivedMessage(LANGUAGE_PAGE, label, kind_word)),
@@ -902,7 +902,7 @@ proc nimDescribeCoefficients(coefficients: seq[float]): cstring {.exportc.} =
   ##   Composed row then previews exactly what it reads as once committed.
   var geometry: Multivector
   for b in Basis: geometry[b] = coefficients[ord(b)]
-  cstring(kindText(geometry) & ": " & multivectorText(geometry))
+  cstring(kindText(LANGUAGE_PAGE, geometry) & ": " & multivectorText(geometry))
 
 
 proc nimClearPreviewStaged() {.exportc.} =
@@ -948,7 +948,7 @@ proc nimInkIndicesChoosable(): seq[int] {.exportc.} =
   for index in 0..<COUNT_INK_CATEGORICAL: result.add(ord(inkCategorical(index)))
 
 
-proc nimInkName(index: cint): cstring {.exportc.} = LUT_NAME_BY_INK[Ink(index)]
+proc nimInkName(index: cint): cstring {.exportc.} = nameInk(LANGUAGE_PAGE, Ink(index))
   ## Report Nth palette entry's name.
 
 
@@ -1998,14 +1998,14 @@ proc nimInsetMenuPointer(): cfloat {.exportc.} = cfloat(PIXELS_INSET_MENU_POINTE
 
 proc nimHelpEntries(): seq[cstring] {.exportc.} =
   ## Report every help entry flat, four strings each.
-  ##   Tab, action, outcome, and `"touch"` or `""`.
+  ##   Tab, action, outcome, and `"1"` where touch does it, else `""`.
   ##   Flat rather than array of records, as `nimSelectionMarker` is.
   ##     Object crossing this boundary is second shape to keep in step.
   ##   Entries are `help.LUT_ENTRIES_BY_LANGUAGE`, which desktop panel renders too.
   for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_PAGE]:
     result.add([
       cstring(title(LANGUAGE_PAGE, entry.path)), cstring(entry.action), cstring(entry.outcome),
-      cstring(if entry.is_touch: "touch" else: ""),
+      cstring(if entry.is_touch: "1" else: ""),
     ])
 
 
@@ -2725,7 +2725,7 @@ proc nimSceneHandlesMatching(query: cstring, kept: seq[cint]): seq[cint] {.expor
     handles_kept: seq[int]
   for position in 0..<SELECTION_PAGE.len: handles_kept.add(SELECTION_PAGE.at(position))
   for handle in kept: handles_kept.add(int(handle))
-  let counts = SCENE_PAGE.handlesMatching($query, handles, handles_kept)
+  let counts = SCENE_PAGE.handlesMatching($query, LANGUAGE_PAGE, handles, handles_kept)
   result.add cint(counts.count_matched)
   for position in 0..<counts.count_shown: result.add(cint(handles[position]))
 

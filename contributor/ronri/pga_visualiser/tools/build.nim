@@ -93,6 +93,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ## Name help tables, swept for shown text written where they are composed.
   PATH_INTERACTION_NIM = "src" / "pga_visualiser" / "interaction.nim"
     ## Name gesture rules, read for enums page names beside wording's keys; see `declare`.
+  PATH_SCENE_NIM = "src" / "pga_visualiser" / "scene.nim"
+    ## Name scene, whose kinds, operations and scene file outcomes reader meets.
   PATH_SHADERS_NIM = "src" / "pga_visualiser" / "shaders.nim"
     ## Name shaders both front-ends compile, read for enums page compiles them by; see `declare`.
   PATH_BRIDGE_JS = BUILD_BROWSER / "bridge.js"  ## Name compiled bridge, first script on page.
@@ -392,10 +394,12 @@ proc checkWording() =
   ##   Named key is allowed and quoted text is not.
   ##     Key stands for one entry, literal is its own home and answers to nothing.
   var found: seq[string]
-  for path in [PATH_PANEL_NIM, PATH_HELP_NIM]:
+  for path in [PATH_PANEL_NIM, PATH_HELP_NIM, PATH_INTERACTION_NIM, PATH_SCENE_NIM]:
     for (line, text) in wordsModule(readFile(path)): found.add path & ":" & $line & ": " & text
   for (line, text) in wordsWindow(readFile(PATH_DESKTOP_NIM)):
     found.add PATH_DESKTOP_NIM & ":" & $line & ": " & text
+  for (line, text) in wordsBridge(readFile(PATH_BRIDGE_NIM)):
+    found.add PATH_BRIDGE_NIM & ":" & $line & ": " & text
   for (line, text) in wordsMarkup(readFile(PATH_SHELL)):
     found.add PATH_SHELL & ":" & $line & ": " & text
   for path in walkFiles("src" / "browser" / "*.ts"):
@@ -423,7 +427,9 @@ proc checkWording() =
   # Catalogue may not grow rows nothing shows either.
   #   Entry no front-end names is words written for nobody.
   #   Next reader cannot tell it from one still in use.
-  var shown = readFile(PATH_PANEL_NIM) & readFile(PATH_SHELL) & caption & readFile(PATH_HELP_NIM)
+  var shown = readFile(PATH_SHELL) & caption
+  for path in [PATH_PANEL_NIM, PATH_HELP_NIM, PATH_INTERACTION_NIM, PATH_SCENE_NIM]:
+    shown.add readFile(path)
   for path in walkFiles("src" / "browser" / "*.ts"): shown.add readFile(path)
   for key in keysWording(readFile(PATH_WORDING_NIM)):
     if not shown.namesKey(key):
