@@ -31,16 +31,14 @@ func shortened(heards: openArray[Heard]): seq[string] =
     result.add letters
 
 
-proc heardsFrom(letters: string): string =
-  ## Record symbols of phonetic alphabet, space for pause, and spell what is heard.
+proc recorded(letters: string): Recording =
+  ## Record symbols of phonetic alphabet, and space for pause.
   ##   Chance of each is 0.95, or what mark after it says: 0.8 `!`, 0.6 `?` and 0.4 `-`.
-  var
-    recording = Recording()
-    state = initRand(0)
-  recording.record(FRAMES_PAUSE, 0, state)
+  var state = initRand(0)
+  result.record(FRAMES_PAUSE, 0, state)
   for symbol in letters.split(' '):
     if symbol == "":
-      recording.record(FRAMES_PAUSE, 0, state)
+      result.record(FRAMES_PAUSE, 0, state)
       continue
     let
       share =
@@ -49,12 +47,15 @@ proc heardsFrom(letters: string): string =
         of '?': 0.6
         of '-': 0.4
         else: 0.95
-      first = recording.frames.len
-    recording.record(FRAMES_SOUND, 0.1, state)
-    recording.frames[first] = Shares(silent: float32(1 - share))
-    recording.frames[first].add(symbol.strip(chars = {'!', '?', '-'}).toPhone, share)
-  recording.record(FRAMES_PAUSE, 0, state)
-  recording.heards.shortened.join.toLowerAscii
+      first = result.frames.len
+    result.record(FRAMES_SOUND, 0.1, state)
+    result.frames[first] = Shares(silent: float32(1 - share))
+    result.frames[first].add(symbol.strip(chars = {'!', '?', '-'}).toPhone, share)
+  result.record(FRAMES_PAUSE, 0, state)
+
+
+proc heardsFrom(letters: string): string = letters.recorded.heards.shortened.join.toLowerAscii
+  ## Record symbols, and spell what is heard.
 
 
 func heardsLoud(
@@ -438,6 +439,21 @@ suite "Internal: Hearing":
     recording.record(FRAMES_PAUSE, 0, state)
     for i in 0 ..< SAMPLES_AHEAD + FRAMES_SILENT * SAMPLES_FRAME: recording.wave.samples[i] = 0
     check recording.heards.shortened == ["a", ".", "a"]
+
+
+  test "Unclear sound names its likeliest one as guess, and glottal stop names none":
+    for sound in SOUNDS_VOWEL + SOUNDS_CONSONANT:
+      var
+        recording = Recording()
+        state = initRand(0)
+      recording.record(FRAMES_PAUSE, 0, state)
+      recording.record(sound, 0.6, FRAMES_SOUND, HEIGHT, state)
+      recording.record(FRAMES_PAUSE, 0, state)
+      check recording.heards.filterIt(not it.is_clear).mapIt(it.guess) == [some(sound)]
+    let stop = "ʔ? a".recorded.heards.filterIt(not it.is_clear)
+    check stop.mapIt(it.guess) == [none(Sound)]  # Period in text would claim pause.
+    let diphthong = "a ɪ?".recorded.heards.filterIt(not it.is_clear)
+    check diphthong.mapIt(it.guess) == [some(Sound.Ai)]
 
 
   test "Weak sound stands where surer one near it shows that somebody spoke":

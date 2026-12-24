@@ -1,7 +1,8 @@
 ## Judge chances of phonetic symbols over time, and give each sound heard.
 ##   Authority is `The Complete Lojban Language` (CLL), chapter 3; figures are measured.
 ##   Sound is clear where its chance reaches `CHANCE_CLEAR`, and unclear else.
-##     Unclear one gives chance of each likely reason, and never likely sound (#919).
+##     Unclear one gives chance of each likely reason, and its likeliest sound as guess (#918D9).
+##       Guess names what was said for 52 of 109 marks of recordings, and for 100 of 202 live.
 ##   Judge takes one frame at time, so recorded speech and live speech share each rule.
 ##     `Loudness` tells it how loud audio is, up to some steps past that frame.
 ##   Rules of lojban settle what no single chance tells, in order of `settle`:
@@ -104,7 +105,7 @@ type  #  Define what sounds are judged against, and what judge holds between its
     noise_lifted, voice_lifted: float  ## Give level of noise and of quietest voice, both lifted.
 
   Judged = object  ## Define sound as judged so far.
-    sound: Sound  ## Name likeliest sound, whether clear or not.
+    sound: Sound  ## Name likeliest sound, whether clear or not; unclear one gives it as guess.
     as_nucleus, is_clear, is_foreign, is_glide: bool
     shares: Shares  ## Hold highest chance of each reading while sound lasted.
     start: int  ## Give step of 10 ms where sound starts; it lasts until next one.
@@ -324,10 +325,12 @@ func give(judge: var Judge, judged: Judged, finish: int, loudness: Loudness): se
   ## Give sound that nothing can change now, or keep it until stress before it is known.
   ##   Syllable that holds `y` never has stress and never counts as neighbour (3.9).
   ##     Unclear one that is likeliest `y` never counts either, and has no chance.
+  ##   Glottal stop is no guess, since period in text would claim pause.
   var heard =
     if judged.is_clear: Heard(is_clear: true, sound: judged.sound)
     else:
       Heard(is_clear: false, as_nucleus: judged.as_nucleus,
+        guess: if judged.sound == Sound.Pause: none(Sound) else: some(judged.sound),
         chances: judged.weigh(finish, judge.reached.quantile(0.5), loudness).toChances)
   heard.time_start = Moment(10 * judged.start)
   heard.time_finish = Moment(10 * finish)
