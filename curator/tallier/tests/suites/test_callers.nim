@@ -171,6 +171,21 @@ suite "Internal: Callers":
     check TALLY_SUITE.callers(Measure.Copies) == some(newSeq[Caller]())
 
 
+  test "tally names nobody once other one began trace of its own":
+    # Found by reviewer on 2026-12-24: it gave callers of other tally as its own.
+    var second: Tally[Stage]
+    copyNear()
+    TALLY_SUITE.stop
+    check TALLY_SUITE.callers(Measure.Copies).get.len == 1
+    second.start(should_trace = true)
+    copyFar()
+    second.stop
+    check TALLY_SUITE.callers(Measure.Copies).isNone
+    check second.callers(Measure.Copies).get.len > 1
+    TALLY_SUITE.start(should_trace = true)
+    check second.callers(Measure.Copies).isNone
+
+
   test "tally that starts beside one that traces adds no caller, and ends no trace":
     var second: Tally[Stage]
     second.start
