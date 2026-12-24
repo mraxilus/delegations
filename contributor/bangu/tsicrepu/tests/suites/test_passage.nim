@@ -50,8 +50,9 @@ suite "Internal: Passage":
     check PASSAGE.text.pairs - permitted == initHashSet[string]()
 
 
-  test "Each sentence holds pair that no other one holds":
+  test "Each sentence after title holds pair that no other one holds":
     for i, sentence in PASSAGE:
+      if i == 0: continue  # Title names story, and is there for sense alone.
       checkpoint sentence.text
       let rest = PASSAGE[0..<i] & PASSAGE[i+1..^1]
       check sentence.text.pairs - rest.text.pairs != initHashSet[string]()
