@@ -9,6 +9,10 @@
 ##   |---------------|------------------------------------------------|---------------------------|
 ##
 ##   Text heard is that of `tsicrepu`: comma parts syllables, `.` is pause, `?` is unclear sound.
+##     Guess of listener for unclear sound stands between `¿` and `?`, as `e'¿e?` for `e'e`.
+##       Neighbours may share one pair, as `¿dj?im`, and `¿?` holds no guess, just as `?` alone.
+##       Letter with no `¿` before it is clear one, so `e?` is `e` and then unclear sound.
+##     Guess is right for two of three sounds said, so search takes it as hint and never as sound.
 ##     Parser loses each word between two pauses where one sound is unclear, so `repairs` starts
 ##       from nothing there; this module reads text before parser does.
 ##   Search weighs each row of words by two chances, and takes likeliest row.
@@ -33,13 +37,15 @@ import ricysoho
 import ricysoho/lists/[cmavo, gismu]
 
 
-const  #  Name sounds, nuclei first, since syllable holds one nucleus (3.4, 3.5).
+const  #  Name sounds, nuclei first, since syllable holds one nucleus (3.4, 3.5), then signs.
   SOUNDS = [
     "a", "ai", "au", "e", "ei", "i", "o", "oi", "u", "y",
     "'", "b", "c", "d", "f", "g", "j", "k", "l", "m", "n", "p", "r", "s", "t", "v", "x", "z",
   ]
   COUNT_NUCLEI = 10
   LETTERS_NUCLEI = {'a', 'e', 'i', 'o', 'u', 'y'}  # Letters that open and close each nucleus.
+  SIGN_GUESS = "¿"  # Sign that opens guess.
+  SIGN_UNCLEAR = '?'  # Sign that closes guess, and that marks unclear sound where none is open.
 
 type  #  Define what listener wrote, and what texts say of words.
   Sound = range[0..SOUNDS.high]  # Diphthong is one sound, as listener hears it.
@@ -48,11 +54,12 @@ type  #  Define what listener wrote, and what texts say of words.
     Clear, Pause
     Unclear  # Sound of either kind.
     UnclearNucleus, UnclearConsonant  # Sound whose kind its syllable shows.
+    Guessed  # Unclear sound that listener guesses.
 
   Mark = object  # Define one sound or pause that listener wrote.
     kind: KindMark
-    sound: Sound  # Sound of `Clear` alone.
-    span: Slice[int]  # Bytes of it in text.
+    sound: Sound  # Sound of `Clear`, and guess of `Guessed`.
+    span: Slice[int]  # Bytes of it in text, with signs that open and close guess.
 
   Node = object  # Define sounds of words from first one, each node with sounds that can follow.
     nexts: seq[tuple[sound: Sound, node: int]]
@@ -114,6 +121,7 @@ const  #  Fix chance of each thing that listener and speaker do.
   RATE_ADDED = 0.036  # Listener adds unclear sound alone, so each clear one stands for sound said.
   SOUNDS_ALIKE = 8  # Share wrong sound among as many; no count stands behind it.
   RATE_KIND_WRONG = 0.05  # Unclear vowel that is consonant, or reverse; no count behind it.
+  RATE_GUESS_RIGHT = 0.65  # Guess that names sound said; other sounds share rest evenly.
   RATE_PAUSE_FORCED = 0.97  # Pause before `i`, and after name, which must close with one (4.8).
   RATE_PAUSE_VOWEL = 0.8  # Pause before other word that opens with vowel.
   RATE_PAUSE_OTHER = 0.12
@@ -181,23 +189,42 @@ func toMarks(heard: string): seq[Mark] =
       inc at
       continue
 
-    # Tell kind of unclear sound by its syllable, which holds one nucleus.
-    let
-      syllable = letters[at..<stop]
-      kind =
-        if syllable.toSounds.anyIt(it.isNucleus): KindMark.UnclearConsonant
-        elif syllable.count('?') == 1: KindMark.UnclearNucleus
-        else: KindMark.Unclear
-
-    # Read its sounds.
+    # Read sounds of syllable, and take each letter after sign as guess until other sign closes it.
+    let first = result.len
+    var
+      opening = none(int)  # Byte of sign that no sound follows yet.
+      is_guess = false
     while at < stop:
+      let sound = letters.soundAt(at)
+      if letters.continuesWith(SIGN_GUESS, at):
+        opening = some(at)
+        is_guess = true
+        at += SIGN_GUESS.len
+        continue
       let
-        sound = letters.soundAt(at)
         length = if sound.isSome: SOUNDS[sound.get].len else: 1
+        span = opening.get(at) ..< at + length
       if sound.isSome:
-        result.add Mark(kind: KindMark.Clear, sound: sound.get, span: at ..< at + length)
-      elif letters[at] == '?': result.add Mark(kind: kind, span: at..at)
+        let kind = if is_guess: KindMark.Guessed else: KindMark.Clear
+        result.add Mark(kind: kind, sound: sound.get, span: span)
+        opening = none(int)
+      elif letters[at] == SIGN_UNCLEAR:
+        if is_guess and opening.isNone: result[^1].span.b = at
+        else: result.add Mark(kind: KindMark.Unclear, span: span)
+        opening = none(int)
+        is_guess = false
       at += length
+
+    # Tell kind of unclear sound by its syllable, which holds one nucleus.
+    template marks: untyped = result.toOpenArray(first, result.high)
+    let
+      has_nucleus =
+        marks.anyIt(it.kind in {KindMark.Clear, KindMark.Guessed} and it.sound.isNucleus)
+      count_unclear = marks.countIt(it.kind == KindMark.Unclear)
+    for mark in result.toOpenArray(first, result.high).mitems:
+      if mark.kind != KindMark.Unclear: continue
+      if has_nucleus: mark.kind = KindMark.UnclearConsonant
+      elif count_unclear == 1: mark.kind = KindMark.UnclearNucleus
   if result.len > 0 and result[^1].kind == KindMark.Pause: discard result.pop
 
 
@@ -377,6 +404,18 @@ func weightSaid(mark: Mark, sound: Sound): float =
   of KindMark.UnclearNucleus, KindMark.UnclearConsonant:
     let is_kind = sound.isNucleus == (mark.kind == KindMark.UnclearNucleus)
     RATE_UNCLEAR.weight + (if is_kind: 0.0 else: RATE_KIND_WRONG.weight)
+  of KindMark.Guessed:
+    let rate_other = (1 - RATE_GUESS_RIGHT) / float(SOUNDS.len - 1)
+    RATE_UNCLEAR.weight + (if mark.sound == sound: RATE_GUESS_RIGHT else: rate_other).weight
+
+
+func weightAdded(mark: Mark): float =
+  ## Weigh mark that listener wrote for no sound; infinite where no such mark comes.
+  ##   Guess says nothing there, so each sound is as likely as other.
+  case mark.kind
+  of KindMark.Clear, KindMark.Pause: Inf
+  of KindMark.Unclear, KindMark.UnclearNucleus, KindMark.UnclearConsonant: RATE_ADDED.weight
+  of KindMark.Guessed: RATE_ADDED.weight + (1 / SOUNDS.len).weight
 
 
 func search(habits: Habits, marks: openArray[Mark]): Lattice =
@@ -466,11 +505,10 @@ func search(habits: Habits, marks: openArray[Mark]): Lattice =
         stems.add (path.stem, node.joint.get, stems[path.stem].count + 1)
         go(now, STEM, habits.weightPart(node.joint.get), stems.high)
       if at < marks.len:
-        case marks[at].kind
-        of KindMark.Clear: discard
-        of KindMark.Pause:
-          if path.node == ROOT: go(after, ROOT, 0, paused = true)
-        else: go(after, path.node, RATE_ADDED.weight)
+        let added = marks[at].weightAdded
+        if added < Inf: go(after, path.node, added)
+        elif marks[at].kind == KindMark.Pause and path.node == ROOT:
+          go(after, ROOT, 0, paused = true)
       for next in node.nexts:
         go(now, next.node, RATE_LOST.weight)
         if at < marks.len:

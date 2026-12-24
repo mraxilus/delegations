@@ -182,16 +182,29 @@ clani troci becomes clani tricu: mi viska lo clani tricu .i lo cipni cu zutse ty
 
 `tsicrepu` writes the sounds that it hears, as `mi,TAV,?a,d?`. A `?` is a sound that nobody could
 make out. The parser loses each word between two pauses where one sound is unclear. So `guesses`
-searches for the likeliest row of words, and gives each word its chance:
+searches for the likeliest row of words, and gives each word its chance.
+
+A listener can also write its guess for an unclear sound, between `¿` and `?`. The search takes the
+guess as a hint, since one of three is wrong even where somebody said a sound:
+
+| Text of the listener | Meaning                                                    |
+|----------------------|------------------------------------------------------------|
+| `e'e`                | three clear sounds                                         |
+| `e'¿e?`              | an unclear sound, and `e` is the guess                     |
+| `¿dj?im`             | two unclear sounds, and the guesses are `d` and `j`        |
+| `e'¿?` or `e'?`      | an unclear sound with no guess                             |
+| `e?`                 | a clear `e`, and then an unclear sound with no guess       |
+
+`tsicrepu` writes no guess yet (#1706).
 
 ```text
 $ nim r --hints:off --path:src --eval:'import rickuhi
 let habits = initHabits(["mi na jimpe", "mi tavla do", "do tavla mi", "ma stuzi lo dinju"])
-for guess in habits.guesses("mi,TAV,?a,d?.i,ma,stu,zi,lo,DIN,ju"):
+for guess in habits.guesses("mi,TAV,?a,d¿o?.i,ma,stu,zi,lo,DIN,ju"):
   echo guess.word, " ", guess.chance'
 mi 99
 tavla 99
-do 74
+do 99
 i 85
 ma 99
 stuzi 99
@@ -205,7 +218,8 @@ dinju 99
 - **About 96 of 100 such words are right, and they are about 70% of the words.** That holds for
   speech that a script simulated. On real recordings, 93 of 100 are right. Show each other word to a
   person, since about half of those are wrong.
-- `span` gives the letters that each word explains, as bytes of the text heard.
+- `span` gives the letters that each word explains, as bytes of the text heard. The signs of a guess
+  belong to its word.
 - It builds a compound that no text holds from its short forms. A name that no text holds comes out
   as other words.
 - A sentence of 20 words takes about 0.1 s. No model reads the speech, and nothing leaves the
