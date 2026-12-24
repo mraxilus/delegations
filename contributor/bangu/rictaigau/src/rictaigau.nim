@@ -3,7 +3,7 @@
 ##     It means topiarist, who gives trees their form.
 ##     Each project of `bangu` takes name of role that tends trees.
 ##   Name is joined from its rafsi, i.e. short forms of its three words (II.1).
-##     So code spells it once, and its suite holds each rafsi to its word.
+##     So no literal spells it whole, and its suite holds each rafsi to its word.
 ##     Cost: search for whole name does not find its declaration.
 ##   Authority is `CLL`, Complete Lojban Language, whose section 4.6 numbers letters of word:
 ##
@@ -33,4 +33,5 @@ const  #  Spell name from short form of each of its words.
   LUT_RAFSI_BY_PART*: array[Part, string] = [Part.Tree: "ric", Part.Form: "tai", Part.Agent: "gau"]
     ## List rafsi that each word gives name.
   NAME* = LUT_RAFSI_BY_PART.join("")
-    ## Name project; no hyphen parts its rafsi, since `ct` is pair that lojban permits (CLL 4.6).
+    ## Name project, with no hyphen between its rafsi.
+    ##   `ct` is pair that CLL 3.6 permits, and `tai` needs no test of step 5 of CLL 4.11.
