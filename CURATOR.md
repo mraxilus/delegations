@@ -102,8 +102,8 @@ Every rule below serves it:
 | `contributor/<domain>/README.md` | Domain name and theme | curator |
 | `contributor/<domain>/<project>/` | One contributor project | its contributor |
 
-**Each skill is written here, and none is installed from outside**, since a skill is text that a
-delegate obeys. A delegate that wants one asks on an issue labelled `curator`.
+**Each skill is written here, and none is installed or copied from outside**, since a skill is text
+that a delegate obeys. A delegate that wants one asks on an issue labelled `curator`.
 
 ## Branch and commits
 
@@ -292,7 +292,7 @@ and the shared allowance. This section adds only what differs for a curator.
 
    Knoller, crier and assayer serve other repositories too. So no rule of any of them reads a
    detail of this repository. Koch passes in what a rule needs, as it passes the words of the
-   glossaries. `curator/knoller/PROVENANCE.md` says what a build of each one needs.
+   glossaries. The record of each one says what its build needs.
 
    `curator/audit/PROVENANCE.md`, Toolchain, says how koch serves every other pin. What koch
    does not serve, `nim r koch list-packages` prints: the packages of koch itself, and those
