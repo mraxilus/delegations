@@ -125,15 +125,30 @@ const  # lo stodi pe lo stuzi
     ## lo javni pe lo sumti to `CLL 21.1` toi
 
 
-func span(reading: ReadingMarked, node: Node): Span =
+func first(reading: ReadingMarked, node: Node): int =
+  ## le stuna'u pe le pamoi valsi pe `node`
+  ##   .i va'o lo nu `node` cu vasru no valsi kei le stuna'u cu du `int.high`
+  if node.is_terminal: return reading.units[node.at].words[0]
+  result = int.high
+  for k in 0 ..< node.children.len:
+    result = reading.first(node.children[k])
+    if result < int.high: return
+
+
+func last(reading: ReadingMarked, node: Node): int =
+  ## le stuna'u pe le romoi valsi pe `node`
+  ##   .i va'o lo nu `node` cu vasru no valsi kei le stuna'u cu du li ni'u 1
+  if node.is_terminal: return reading.units[node.at].words[^1]
+  result = -1
+  for k in countdown(node.children.high, 0):
+    result = reading.last(node.children[k])
+    if result >= 0: return
+
+
+func span(reading: ReadingMarked, node: Node): Span = (reading.first(node), reading.last(node))
   ## le pamoi valsi .e le romoi valsi pe `node`
-  if node.is_terminal:
-    let unit = reading.units[node.at]
-    return (unit.words[0], unit.words[^1])
-  result = (int.high, -1)
-  for child in node.children:
-    let inner = reading.span(child)
-    result = (min(result.first, inner.first), max(result.last, inner.last))
+  ##   .i ro panzi cu porsi ja'i lo valsi
+  ##   .i se ki'u bo le re korbi po'o be le tricu cu se tcidu
 
 
 func isSelmaho(reading: ReadingMarked, node: Node, selmaho: Selmaho): bool =
@@ -144,7 +159,7 @@ func isSelmaho(reading: ReadingMarked, node: Node, selmaho: Selmaho): bool =
 
 func text(reading: ReadingMarked, node: Node): string =
   ## le lerfu pe le pamoi valsi pe `node`
-  reading.occurrences[reading.span(node).first].text
+  reading.occurrences[reading.first(node)].text
 
 
 func isNamed(node: Node, rules: openArray[string]): bool =
@@ -154,7 +169,7 @@ func isNamed(node: Node, rules: openArray[string]): bool =
 
 func picked(node: Node, rules: openArray[string], is_last: bool): seq[int] =
   ## lo stuna'u pe le pamoi .a le romoi panzi poi pa javni pe `rules` cu cmene ke'a
-  for i, child in node.children:
+  node.walkChildren(i, child):
     if child.isNamed(rules):
       if is_last: result = @[i] elif result.len == 0: result = @[i]
 
@@ -172,12 +187,12 @@ func heads(reading: ReadingMarked, node: Node, conversions: seq[int],
   of "selbri-2": kids = node.picked(["selbri-3"], false)
   of "selbri-3": kids = node.picked(["selbri-4"], true)
   of "selbri-4":
-    for i, child in node.children:
+    node.walkChildren(i, child):
       if child.isNamed(["selbri-5", "selbri-3"]): kids.add i
   of "selbri-5": kids = node.picked(["selbri-6", "selbri-5"], true)
   of "selbri-6":
     if node.picked(["guhek"], false).len > 0:
-      for i, child in node.children:
+      node.walkChildren(i, child):
         if child.isNamed(["selbri", "selbri-6"]): kids.add i
     else:
       kids = node.picked(["tanru-unit", "selbri-6"], true)
@@ -224,7 +239,7 @@ func filled(state: var State, reading: ReadingMarked, term: Node, basis: Basis) 
   ##   .i ba bo lo sumti poi na se tcita cu zvati lo bavla'i stuzi to `CLL 9.3` toi
   if term.stop.isSome: return
   var (tag, sumti) = (-1, -1)
-  for i, child in term.children:
+  term.walkChildren(i, child):
     if reading.isSelmaho(child, Selmaho.Fa): tag = TAGS.find(reading.text(child)) + 1
     elif child.isNamed(["tag"]): return
     elif child.isNamed(["sumti"]): sumti = i
@@ -250,7 +265,7 @@ func filledAll(state: var State, reading: ReadingMarked, node: Node, basis: Basi
   of "term": state.filled(reading, node, basis)
   of "terms-1":
     var (after, is_first) = (state, true)
-    for child in node.children:
+    node.walkChildren(k, child):
       if not child.isNamed(["terms-2"]): continue
       var part = state
       part.filledAll(reading, child, basis)
@@ -258,7 +273,7 @@ func filledAll(state: var State, reading: ReadingMarked, node: Node, basis: Basi
       is_first = false
     state = after
   of "terms", "tail-terms", "terms-2", "linkargs", "links":
-    for child in node.children:
+    node.walkChildren(k, child):
       if child.isNamed(["terms", "terms-1", "terms-2", "term", "links"]):
         state.filledAll(reading, child, basis)
   else: discard
@@ -292,7 +307,7 @@ func seltau(reading: ReadingMarked, node: Node): Option[seq[Head]] =
   of "selbri-1":
     for i in node.picked(["selbri-2", "selbri"], false): return reading.seltau(node.children[i])
   of "selbri-2":
-    for child in node.children:
+    node.walkChildren(k, child):
       if reading.isSelmaho(child, Selmaho.Co):
         for i in node.picked(["selbri-2"], true):
           return some(reading.heads(node.children[i], @[]))
@@ -324,7 +339,7 @@ func leaves(reading: ReadingMarked, node: Node, state: State): seq[State] =
     for i in node.picked(["tail-terms"], false):
       tail.filledAll(reading, node.children[i], Basis.Order)
     return if inverted.isSome: @[leaf, tail] else: @[tail]
-  for child in node.children:
+  node.walkChildren(k, child):
     if child.is_terminal: continue
     if child.rule.startsWith("bridi-tail") or child.rule == "gek-sentence":
       result.add reading.leaves(child, state)
@@ -426,7 +441,7 @@ func visited(places: var seq[Place], reading: ReadingMarked, node: Node, sumti: 
         clause = if reading.isHoldingKeha(node): none(Span) else: some(sumti)
     else: discard
   if node.rule in RULES_SUMTI: sumti = reading.span(node)
-  for child in node.children:
+  node.walkChildren(k, child):
     let
       is_sentence = child.isNamed(["subsentence", "sentence"])
       passed = if is_sentence: clause else: none(Span)
@@ -452,7 +467,7 @@ func convertedAll(converted: var seq[Converted], reading: ReadingMarked, node: N
       if converted.allIt(it.head != head.word):
         converted.add Converted(first: head.unit.first, head: head.word,
             conversions: head.conversions)
-  for child in node.children: converted.convertedAll(reading, child)
+  for k in 0 ..< node.children.len: converted.convertedAll(reading, node.children[k])
 
 
 func toConverted*(reading: ReadingMarked): seq[Converted] =
