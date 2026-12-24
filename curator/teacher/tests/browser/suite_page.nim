@@ -52,7 +52,8 @@ proc stepClock(milliseconds: float) {.importjs:
 
 proc takeTimeToPut(milliseconds: float) {.importjs:
     "((by) => { const plain = CanvasRenderingContext2D.prototype; " &
-        "const put = plain.putImageData; plain.putImageData = function (...given) { HELD.now += by; " &
+        "const put = plain.putImageData; " &
+        "plain.putImageData = function (...given) { HELD.now += by; " &
         "return put.apply(this, given); }; })(#)".}
   ## Move held clock whenever page puts pixels, as code that takes time does.
 
