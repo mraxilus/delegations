@@ -16,20 +16,39 @@ func names(source: string): seq[string] =
 
 suite "Declarations":
   test "declarations of every kind are read":
-    let found = SOURCE.names
-    for name in ["Chiral", "T", "base", "dir_hint", "Space", "Base", "Anti", "LUT_GRADE_BY_BASIS",
-                 "lut", "ALGEBRA", "tmp_count", "getGrade", "m", "buf", "text", "i", "err",
-                 "toJSON", "x", "dest", "constructTable", "cayley", "factors", "as_exclusions",
-                 "Algebra", "args"]:
-      check name in found
-    check "ctx" notin found  # comment word
-    let kinds = SOURCE.declarations
-    check kinds.filterIt(it.name == "ALGEBRA")[0].reach == Reach.Global
-    check kinds.filterIt(it.name == "text")[0].reach == Reach.Local
-    check kinds.filterIt(it.name == "buf")[0].kind == KindName.Parameter
-    check kinds.filterIt(it.name == "args")[0].kind == KindName.Field
-    check kinds.filterIt(it.name == "Anti")[0].kind == KindName.Member  # V.11
-    check kinds.filterIt(it.name == "T")[0].kind == KindName.Placeholder  # V.12
+    # List is whole, so name no line declares fails too, as `ctx` of comment would.
+    let found = SOURCE.declarations
+    check found.mapIt((it.line, it.name, it.kind)) == @[
+      (4, "Chiral", KindName.Type),
+      (4, "T", KindName.Placeholder),  # V.12
+      (6, "base", KindName.Field),
+      (7, "dir_hint", KindName.Field),
+      (8, "Space", KindName.Type),
+      (9, "Base", KindName.Member),  # V.11
+      (9, "Anti", KindName.Member),
+      (11, "LUT_GRADE_BY_BASIS", KindName.Binding),
+      (12, "lut", KindName.Binding),
+      (16, "ALGEBRA", KindName.Binding),
+      (17, "tmp_count", KindName.Binding),
+      (19, "m", KindName.Parameter),
+      (19, "buf", KindName.Parameter),
+      (19, "getGrade", KindName.Routine),  # follows its parameters
+      (21, "text", KindName.Binding),
+      (22, "i", KindName.Binding),
+      (22, "err", KindName.Binding),
+      (26, "x", KindName.Parameter),
+      (26, "dest", KindName.Parameter),
+      (26, "toJSON", KindName.Routine),
+      (28, "cayley", KindName.Parameter),
+      (28, "factors", KindName.Parameter),
+      (28, "as_exclusions", KindName.Parameter),
+      (28, "constructTable", KindName.Routine),
+      (32, "Algebra", KindName.Type),
+      (33, "args", KindName.Field),
+    ]
+    check found.filterIt(it.reach == Reach.Global).mapIt(it.name) ==
+      @["LUT_GRADE_BY_BASIS", "ALGEBRA", "tmp_count"]
+    check found.allIt(it.reach != Reach.Entry)  # source holds no entry block
 
 
   test "routine keeps its keyword, type it returns before pragmas, and `compileTime` among them":

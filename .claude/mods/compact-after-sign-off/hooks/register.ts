@@ -5,7 +5,7 @@
 //     on its issue.
 //   Settings hook cannot do this, since no documented result of one starts compaction.
 //   Each fault leaves session as it was, since engine skips hook that fails.
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, PromptOrigin, Register } from 'claude-code'
 
 /** Name mod as its manifest does, since engine names it so in each command it runs. */
 const NAME = 'compact-after-sign-off'
@@ -15,6 +15,17 @@ const HEADING_SIGNOFF = '## Sign-off'
 
 /** Open line that closes turn while work goes on (`transcripts.nim` of audit). */
 const LABEL_WORKING = '**Working:**'
+
+/** Name origin that engine gives each prompt of its own, whatever that prompt reports. */
+const KIND_NOTICE: PromptOrigin['kind'] = 'task-notification'
+
+/** List forms of notice that asks for no answer: end of work of session, or GitHub activity alone.
+ *   Message of other session and scheduled task take same origin, and each asks for answer.
+ *   So summary that names any of those, or form that engine changes, clears sign-off. */
+const PATTERNS_NOTICE = [
+  /^<task-notification>\s*<task-id>/,
+  /<summary>\d+ unread notifications? \(GitHub activity on a subscribed PR: \d+\)<\/summary>/,
+]
 
 /** Decide whether message closes work; undefined where it holds neither sign-off nor working line.
  *   Last of them wins, where stop hook of koch lets sign-off win, so doubt compacts nothing.
@@ -48,9 +59,23 @@ export const register: Register = (on, options) => {
   // Hold state of last turn of main loop; reload starts it over, so reload compacts nothing.
   let is_closed = false
   let is_working = false
+  let is_noticed = false // Next turn reads notice, and answers no message.
 
+  // Keep sign-off through turn that notice starts, since act of sign-off can send that notice.
+  //   GitHub reports pull request marked ready within second, so its turn starts before idle.
+  //   Each other prompt clears it, whether it starts turn or enters one that runs.
+  on('prompt.submit', ($, e, next) => {
+    const is_notice = e.origin.kind === KIND_NOTICE && PATTERNS_NOTICE.some(it => it.test(e.text))
+    if (!is_notice) is_closed = false
+    if (e.turnId === undefined) is_noticed = is_notice
+    return next(e)
+  })
+
+  // Clear sign-off for each other turn, as message that waited behind turn starts one alone.
   on('turn.start', ($, e, next) => {
-    if (e.agentId === undefined) is_closed = false
+    if (e.agentId !== undefined) return next(e)
+    if (!is_noticed) is_closed = false
+    is_noticed = false
     return next(e)
   })
 
