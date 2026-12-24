@@ -478,6 +478,27 @@ proc checkCard() =
   ended "Card finds things tagged so, and closes by its button"
 
 
+proc checkOpening() =
+  ## Open thing in front again, then other thing, and check what stays of text and suggestions.
+  ##   Test runs before each other that opens thing, since worked example goes with first.
+  byId("text").value = cstring(TEXT_ASKED)
+  DOCUMENT.body.press("/")
+  discard all("#found .row")[1].click()  # thing in front already
+  expectThat $byId("text").value.to(cstring) == TEXT_ASKED, "thing opened again keeps its text"
+  expectThat tiles().len > 0, "thing opened again keeps its suggestions"
+  DOCUMENT.body.press("/")
+  discard all("#found .row")[0].click()
+  expectThat nameInFront() == NAME_STORED, "other thing comes in front"
+  expectThat $byId("text").value.to(cstring) == "", "text of last thing goes"
+  expectThat tiles().len == 0 and not isShown("keep"), "suggestions for last thing go"
+  expectThat not isShown("example") and byId("report").text == "", "note and report of them go"
+  expectThat byId("status").text == STATUS_SERVER, "status says again what button does"
+  DOCUMENT.body.press("/")
+  discard all("#found .row")[1].click()
+  checkTags(NAME_TAGGED)
+  ended "Thing opened from search brings no text or suggestion of last thing"
+
+
 proc checkSearch() =
   ## Find things by query, walk rows by keys, and close search each way.
 
@@ -585,6 +606,7 @@ proc runSuite(mode: string) {.async.} =
     checkExample()
     checkTagging()
     checkCard()
+    checkOpening()
     checkSearch()
     checkRemoval()
     await checkCopy()
