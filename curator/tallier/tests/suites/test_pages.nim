@@ -1,0 +1,239 @@
+## Test names of scripts and plain objects of readings; browser holds frames (`tools/drive/`).
+
+{.experimental: "strictFuncs".}
+
+import std/[jsffi, options, unittest]
+
+import ../../src/tallier
+import ../../src/tallier/[clocks, pages, tallies]
+
+
+type Stage {.pure.} = enum Pick, DrawAll
+  ## Define stages of suite.
+
+
+var TALLY_SUITE: Tally[Stage]  ## Hold tally of suite; global, as importer holds its own.
+
+
+proc text(value: JsObject): cstring {.importjs: "JSON.stringify(#)".}
+  ## Write plain object as text.
+proc passed(value: JsObject): JsObject {.importjs: "structuredClone(#)".}
+  ## Copy object as message between worker and page does.
+proc has(value: JsObject, key: cstring): bool {.importjs: "(#).hasOwnProperty(#)".}
+  ## Tell whether object holds key.
+
+
+proc textCopy(): cstring {.importjs: "String(nimCopy)@".}
+  ## Give text of routine that copies, as page now has it.
+proc hookCopies() {.importjs: """(function () {
+  var plain = nimCopy;
+  globalThis.COPIES_SEEN = 0;
+  globalThis.unhookCopies = function () { nimCopy = plain; };
+  nimCopy = function (into, source, type) {
+    globalThis.COPIES_SEEN += 1;
+    return plain(into, source, type);
+  };
+})()@""".}
+  ## Count each copy from outside, those that tallier hides from its own counts too.
+proc unhookCopies(): int {.importjs: "(unhookCopies(), COPIES_SEEN)@".}
+  ## Put routine back that stood there, and get copies seen.
+
+
+suite "Internal: Pages":
+  test "stage, count and frame copy nothing, where item of `for` over units copied each one":
+    # Found on 2026-12-24 in first form of `left`: stage took 1.55 us with that copy, 0.36 without.
+    TALLY_SUITE.start
+    TALLY_SUITE.frame
+    hookCopies()
+    for _ in 0..<50:
+      TALLY_SUITE.stage(Stage.Pick): TALLY_SUITE.stage(Stage.DrawAll): discard
+      TALLY_SUITE.count(Stage.Pick)
+      TALLY_SUITE.frame
+    check unhookCopies() == 0
+    TALLY_SUITE.stop
+
+
+  test "tally that takes times alone leaves routine that copies as it stands":
+    let before = textCopy()
+    TALLY_SUITE.start(is_counting = false)
+    check textCopy() == before
+    TALLY_SUITE.stop
+    TALLY_SUITE.start
+    check textCopy() != before
+    TALLY_SUITE.stop
+    check textCopy() == before
+
+
+  test "script takes name of what invoked it":
+    # Forms that Chromium 153 gave to pga_visualiser, and those of `test_pages` of drive.
+    check nameScript("CANVAS#gl.onpointerdown", "event-listener", "self") == "CANVAS#gl pointerdown"
+    check nameScript("#document.onclick", "event-listener", "self") == "#document click"
+    check nameScript("TimerHandler:setTimeout", "user-callback", "self") == "setTimeout"
+    check nameScript("FrameRequestCallback", "user-callback", "self") == "FrameRequestCallback"
+    check nameScript("https://a.b/c.js", "classic-script", "self") == "classic-script"
+    check nameScript("DIV.onclick", "event-listener", "ancestor") == "ancestor DIV click"
+    check nameScript("", "event-listener", "") == "event-listener"
+
+
+  test "plain object spells each key as form does, and drops what is absent":
+    TALLY_SUITE.start
+    TALLY_SUITE.frame
+    TALLY_SUITE.stage(Stage.DrawAll): MS_SIMULATED += 2.0
+    MS_SIMULATED += 1.0
+    TALLY_SUITE.frame
+    let frame = TALLY_SUITE.reading(Unit.Frame).get.toObject
+    check frame["unit"].to(cstring) == "Frame"
+    check frame["ms_start"].to(float) == 0.0
+    check frame["whole"]["Time"].to(float) == 3.0
+    check frame["rows"]["DrawAll"]["own"]["Time"].to(float) == 2.0
+    check frame["rows"]["DrawAll"]["ms_longest"].to(float) == 2.0
+    check frame["rows"]["Pick"]["calls"].to(int) == 0
+    for key in [cstring"act", "task", "ms_browser"]: check not frame.has(key)
+    check not frame["whole"].has("Fills")
+    check not frame["whole"].has("Elements")
+    TALLY_SUITE.act(Stage.Pick): MS_SIMULATED += 1.0
+    check TALLY_SUITE.reading(Unit.Act).get.toObject["act"].to(cstring) == "Pick"
+    let told = TALLY_SUITE.instrument.toObject
+    check told["coverage"].text == cstring(
+      """{"Time":"Whole","Copies":"Least","BytesCopied":"Least","Fills":"Absent",""" &
+      """"BytesFilled":"Absent","Allocations":"Least","BytesAllocated":"Least",""" &
+      """"BytesHeld":"Absent","Elements":"Absent","SizesRead":"Absent"}""")
+    check told["unseen"].text == cstring(  # Node reports neither long tasks nor scripts.
+      """["Painting","Collection","Literals","Host","Tasks","Scripts"]""")
+    check told["gaps"]["Fills"].text == cstring("""["Target"]""")
+    check not told.has("ms_step")  # clock of suite stands still
+    TALLY_SUITE.stop
+
+
+  test "reading passes as message, and comes out as it went in":
+    TALLY_SUITE.start
+    TALLY_SUITE.hear(has_tasks = true, has_scripts = true)
+    TALLY_SUITE.frame
+    TALLY_SUITE.act(Stage.DrawAll): MS_SIMULATED += 3.0
+    TALLY_SUITE.count(Stage.Pick, 4)
+    TALLY_SUITE.browserTook(TALLY_SUITE.numberFrame, MS_SIMULATED - 1.0)
+    TALLY_SUITE.frame
+    TALLY_SUITE.taskTook(Source.Event, "click", TALLY_SUITE.reading(Unit.Frame).get.ms_start, 2.0)
+    for unit in [Unit.Frame, Unit.Act]:
+      let reading = TALLY_SUITE.reading(unit).get
+      check reading.toObject.passed.toReading(Stage) == some(reading)
+    let strange = TALLY_SUITE.reading(Unit.Frame).get.toObject
+    strange["unit"] = cstring"Year"
+    check strange.toReading(Stage).isNone
+    TALLY_SUITE.stop
+
+
+  test "script goes to frame that it ran in, and named one stands before nameless":
+    MS_SIMULATED = 0.0
+    TALLY_SUITE.start
+    TALLY_SUITE.hear(has_tasks = true, has_scripts = true)
+    for _ in 0..3:
+      TALLY_SUITE.frame
+      MS_SIMULATED += 100.0
+
+    proc took(source: Source; name: string; ms_start, ms: float): bool =
+      ## Report script, and tell whether its frame has closed.
+      TALLY_SUITE.taskTook(source, name, ms_start, ms)
+
+    # Three frames closed: 0 to 100, 100 to 200 and 200 to 300. Fourth stands open.
+    check took(Source.LongTask, "", 110.0, 60.0)
+    check took(Source.Script, "setTimeout", 112.0, 50.0)  # shorter, and named
+    check took(Source.Event, "click", 170.0, 20.0)  # shorter than one held
+    check took(Source.LongTask, "", 101.0, 5.0)
+    check took(Source.Script, "frame", 190.0, 60.0)  # runs past end, so closes its frame
+    check took(Source.LongTask, "", 250.0, 90.0)  # cut at end of its frame
+    check not took(Source.Script, "late", 310.0, 5.0)  # its frame is open still
+    let (middle, last) = (
+      TALLY_SUITE.reading(Unit.Frame, 1).get, TALLY_SUITE.reading(Unit.Frame, 0).get
+    )
+    check middle.task == some(Task(name: "setTimeout", ms: 50.0))
+    check middle.ms_tasks == some(65.0)
+    check middle.ms_scripts == some(50.0)  # event ran as script too, so it adds to neither
+    check last.task == some(Task(name: "", ms: 50.0))
+    check last.ms_tasks == some(50.0) and last.ms_scripts == some(0.0)
+    check TALLY_SUITE.reading(Unit.Frame, 2).get.task.isNone
+    check TALLY_SUITE.reading(Unit.Frame, 2).get.ms_tasks == some(0.0)  # heard, and none came
+    TALLY_SUITE.stop
+
+
+  test "frame that nobody heard scripts of holds no sum, and never 0":
+    TALLY_SUITE.start
+    TALLY_SUITE.hear(has_tasks = false, has_scripts = false)
+    for _ in 0..1: TALLY_SUITE.frame
+    check TALLY_SUITE.reading(Unit.Frame).get.ms_tasks.isNone
+    check TALLY_SUITE.reading(Unit.Frame).get.ms_scripts.isNone
+    TALLY_SUITE.stop
+
+
+  test "what follow heard lasts until next start, which nobody follows yet":
+    # Found by reviewer on 2026-12-24: tally that nobody followed again claimed 0 ms of scripts.
+    TALLY_SUITE.start
+    TALLY_SUITE.hear(has_tasks = true, has_scripts = true)
+    TALLY_SUITE.stop
+    TALLY_SUITE.start
+    for _ in 0..1: TALLY_SUITE.frame
+    check TALLY_SUITE.reading(Unit.Frame).get.ms_tasks.isNone
+    check TALLY_SUITE.reading(Unit.Frame).get.ms_scripts.isNone
+    TALLY_SUITE.stop
+
+
+  test "browser's share stops where its frame ends":
+    MS_SIMULATED = 0.0
+    TALLY_SUITE.start
+    TALLY_SUITE.frame
+    TALLY_SUITE.stage(Stage.Pick): MS_SIMULATED += 4.0
+    MS_SIMULATED += 3.0
+    TALLY_SUITE.browserTook(TALLY_SUITE.numberFrame, 1.0)  # posted at 1, but stage ran on until 4
+    MS_SIMULATED += 3.0
+    TALLY_SUITE.frame
+    check TALLY_SUITE.reading(Unit.Frame).get.ms_browser == some(3.0)
+    let number = TALLY_SUITE.numberFrame
+    MS_SIMULATED += 6.0
+    TALLY_SUITE.frame
+    MS_SIMULATED += 50.0
+    TALLY_SUITE.browserTook(number, 12.0)  # comes after its frame closed at 16
+    check TALLY_SUITE.reading(Unit.Frame).get.ms_browser == some(4.0)
+
+    # Found by reviewer on 2026-12-24: stage after posting stood in late share too, 20 of 20 ms.
+    let (number_late, ms_posted) = (TALLY_SUITE.numberFrame, MS_SIMULATED)
+    TALLY_SUITE.stage(Stage.DrawAll): MS_SIMULATED += 20.0
+    MS_SIMULATED += 3.0
+    TALLY_SUITE.frame
+    TALLY_SUITE.stage(Stage.Pick): MS_SIMULATED += 1.0  # belongs to next frame, so changes nothing
+    TALLY_SUITE.browserTook(number_late, ms_posted)
+    let late = TALLY_SUITE.reading(Unit.Frame).get
+    check late.rows[Stage.DrawAll].own[Measure.Time] == some(20.0)
+    check late.ms_browser == some(3.0)
+    TALLY_SUITE.stop
+
+
+  test "browser's share starts where its frame does, though its message was posted before":
+    # Found by reviewer on 2026-12-24: frame of 16 ms held share of 3,991 ms, after page was hidden.
+    for is_late in [false, true]:
+      MS_SIMULATED = 0.0
+      TALLY_SUITE.start
+      TALLY_SUITE.frame
+      let number = TALLY_SUITE.numberFrame
+      MS_SIMULATED += 4000.0
+      TALLY_SUITE.skipFrame
+      MS_SIMULATED += 10.0
+      if not is_late: TALLY_SUITE.browserTook(number, 9.0)
+      MS_SIMULATED += 6.0
+      TALLY_SUITE.frame
+      if is_late: TALLY_SUITE.browserTook(number, 9.0)
+      let reading = TALLY_SUITE.reading(Unit.Frame).get
+      check reading.whole[Measure.Time] == some(16.0)
+      check reading.ms_browser == some(if is_late: 16.0 else: 10.0)
+      TALLY_SUITE.stop
+
+
+  test "frame that was skipped gives no reading":
+    TALLY_SUITE.start
+    TALLY_SUITE.frame
+    MS_SIMULATED += 60_000.0
+    TALLY_SUITE.skipFrame
+    MS_SIMULATED += 5.0
+    TALLY_SUITE.frame
+    check TALLY_SUITE.len(Unit.Frame) == 1
+    check TALLY_SUITE.reading(Unit.Frame).get.whole[Measure.Time] == some(5.0)
+    TALLY_SUITE.stop
