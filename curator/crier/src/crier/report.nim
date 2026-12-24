@@ -121,9 +121,9 @@ type  #  Define finding as renderer takes it, and forms that it prints in.
       ## Name source that is no file, as `live text`.
       ##   Location prints that name in angle brackets where finding names no path.
       ##   Empty where finding names none.
-    line*: int  ## Locate finding by one-based line; `0` where finding names none.
-    column*: int  ## Locate finding by one-based column, in runes; `0` where finding names none.
-    span*: int  ## Count runes marker underlines from column; one where `0`.
+    line*: Natural  ## Locate finding by one-based line; `0` where finding names none.
+    column*: Natural  ## Locate finding by one-based column, in runes; `0` where finding names none.
+    span*: Natural  ## Count runes marker underlines from column; one where `0`.
     label*: string  ## Name what primary span holds, as `found cu`; empty where it names nothing.
     spans_secondary*: seq[Span]  ## Mark each span of its line beside primary, in order given.
     rule*: string  ## Name rule broken by id, as `name-cut`, or `koch.line-width` of check of koch.
@@ -141,8 +141,8 @@ type  #  Define finding as renderer takes it, and forms that it prints in.
       ##   Empty where caller gives none.
 
   Span* = object  ## Define span of line of finding beside primary one, as where sentence opened.
-    column*: int  ## Locate span by one-based column, in runes; `0` where it names none.
-    span*: int  ## Count runes marker underlines from column; one where `0`.
+    column*: Natural  ## Locate span by one-based column, in runes; `0` where it names none.
+    span*: Natural  ## Count runes marker underlines from column; one where `0`.
     label*: string  ## Name what span holds, as `opened`; empty where it names nothing.
 
   Noun* = object  ## Define noun in each number, so count of one and of several each reads right.
