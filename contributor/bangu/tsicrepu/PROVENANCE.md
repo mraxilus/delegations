@@ -337,6 +337,35 @@ losses agreed within 0.2% with what a small move of the weights did. The file ga
 - The runner does not run that check, since the store holds no LibTorch yet. So a change of the
   trainer can break it, and nobody sees that before the next course.
 
+**With readings of one speaker, the course serves that voice at the cost of others.** The Architect
+ruled so (#919): that voice is the main user, its recordings weigh the most, and an older one counts
+for less than a newer one. The verb takes the readings of the passage after the file, oldest first.
+
+- **Half of the clips of each step are then of the speaker.** The other half is open speech and
+  voices, so the model keeps the sounds that the speaker did not read well yet.
+- **Each older reading of a sentence comes half as often as the next newer one.** A sentence that
+  was read wrongly last keeps its older right reading in first place.
+- **A sentence with a slip teaches nothing** (Slips). The judge is the model that the course starts
+  from. So each course starts from the model that open speech taught, and never from the last one of
+  the speaker.
+- **Each fifth sentence of the passage teaches nothing.** The course tests itself on those each 50
+  steps, and the file keeps the weights that heard them best. Reason: a few minutes of one voice are
+  soon learned by heart, and hearing then gets worse.
+- **A trial with a synthetic voice paid, though little of it taught.** One Chinese voice of Kokoro,
+  which taught nothing before, read the passage twice in a mild room. The judge let 7 of its 29
+  sentences teach, and one more test the course. After 200 steps, the counts of right sounds were
+  these, on 2026-12-24:
+
+  | Speech that taught nothing | Before, live | After, live | Before, whole | After, whole |
+  | --- | ---: | ---: | ---: | ---: |
+  | 913 sounds of 40 new sentences by that voice | 607 | 648 | 614 | 675 |
+  | the 717 sounds by people of Figures | 601 | 602 | 649 | 647 |
+
+- So that voice gained 41 sounds live, and other people lost none. It is one trial of one voice.
+- The share of one half, the halving by age and the 50 steps are guesses of this delegate.
+- The readings and the model that they taught stay outside the repository (#919D13). The verb copies
+  the readings into `build/`, which git ignores, and removes each copy after the course.
+
 **The steps are those of Adam, with the constants of the trial.** Rejected: more steps. On the held
 speech, the loss of people fell by 0.8% over the second half of 1,200 steps.
 
@@ -594,7 +623,37 @@ Each row counts how many of 40 random sentences the judge named, of 27 sounds ea
   reading of the passage had 4 of its 29 sentences named, by either of two voices. ZIPA named 14.
 - Some of those are true slips of the voice. In another count, 17 of 28 names were an `r` or an `x`
   that a voice said as an `h` or not at all.
-- **No person was judged yet.** The voices are synthetic, and a learner makes other slips.
+- **Real people have few slips named.** Over the 717 sounds of Figures, the taught model named 9
+  slips on 2026-12-24. The 15 single phrases held none, the prayer 8 and the poem 1. One of them is
+  `ce sfari`, where the text has `se cfari`, and ZIPA heard that too. Nobody listened to each one.
+- Those speakers know lojban, and a learner makes other slips.
+
+**A noisy room makes slips that the speaker never made.** So the judge first counts the sounds of
+the text that are clear, and refuses a recording with less than 70% of them. This table spoils the
+same 40 right sentences, on 2026-12-24, with the taught model as judge. It gives noise by how many
+decibels it lies under the speech:
+
+| What the room did | Sentences named | Sounds clear |
+| --- | ---: | ---: |
+| nothing | 4 | 87% |
+| noise at 30 dB | 5 | 88% |
+| noise at 20 dB | 9 | 84% |
+| noise at 10 dB | 11 | 75% |
+| a soft echo | 4 | 86% |
+| a loud echo | 7 | 85% |
+| a soft echo, and noise at 20 dB | 8 | 85% |
+
+- Another draw of the noise moved a count by up to 3, on the same day.
+- The bound of 70% lies below the noisiest row, and is a guess.
+
+**A sound that goes wrong often is a habit, and the judge names it on its own.** That takes 3 slips
+at least, in 10% of the places of that sound. So the speaker practises one sound, and does not only
+read many sentences again. One Chinese voice of Kokoro taught nothing. It had 24 of the 29
+sentences named, and `r` went wrong in 13 of its 85 places.
+
+- So a voice that lacks a sound has most sentences named, and reads most of them again.
+- A learner can get no right reading of such a sentence for some time. The cost is that this voice
+  then teaches less than it could.
 
 ## Recordings
 
@@ -714,9 +773,8 @@ Recogniser gives the memory.
 - How much do recordings of the Architect teach? The Architect ruled that they join the training
   (#919D2), and that they stay private for now (#919D13). So none enters the repository or a release
   of it. A model that learned from them can carry something of that voice, so it stays private too.
-- How does the model learn from the Architect most of all? The Architect ruled that this voice is
-  the goal, at the cost of every other one where needed (#919). Those recordings weigh the most, and
-  an older one weighs less than a newer one. `teach` takes no recording of a speaker yet.
+- How well does the course serve the Architect? No recording of that voice came yet, so a synthetic
+  voice stood in for it. The newest reading should judge each course before it teaches anything.
 - Where does a taught model come from for a reader of this repository? The store serves the
   published model alone, so the listener still hears with that one.
 - What wait does live speech need, once the model learned to hear short windows? The figures

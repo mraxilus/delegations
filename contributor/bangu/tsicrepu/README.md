@@ -79,13 +79,18 @@ heard, and the time. Record that sentence alone, and give the new file to `judge
 ```text
 $ nim r tools/build.nim judge reading.ogg
 File holds all 29 sentences.
+98% of its sounds are clear.
+...
 Read sentence 7 again: .i le dargu cu pagre le glare sudyfoi .e le cilmo pitytu'a gi'e ...
   1:08  `sudyfoi`: `u` was heard in place of `y`
-1 of 29 sentences to read again.
+Read sentence 16 again: .i ca lo donri ry. senva lo tepfau .i lo kerfa ruxpre noi dasni ...
+  2:37  `boxfo`: `u` was heard in place of `o`
+4 of 29 sentences to read again.
 ```
 
 It misses about one swapped sound in three, and it names some right sentences too. So listen to the
-place first. `PROVENANCE.md`, Slips, gives the counts.
+place first. Where one sound goes wrong often, `judge` names that sound as well, so practise it
+first. It refuses a recording with much noise or echo. `PROVENANCE.md`, Slips, gives the counts.
 
 ### Teach the model
 
@@ -101,6 +106,17 @@ The first run fetches 3.6 GB and prepares speech for about 1 h. Each course of 1
 takes about 80 min, on four cores and 9 GB of memory. `PROVENANCE.md`, Teaching, gives what a
 taught model gains. To hear with it, name it `zipa-small-crctc-500k.fp16.onnx` in a folder with the
 other two files, and give that folder in `TSICREPU_ASSETS`.
+
+To teach it one voice most of all, give readings of the passage by that speaker after the file,
+oldest first. A reading is the whole passage, or one sentence of it. `judge` runs on each one first,
+and a sentence with a slip teaches nothing:
+
+```sh
+nim r tools/build.nim teach 400 build/own.onnx first.ogg second.ogg
+```
+
+Give the model that open speech taught in `TSICREPU_ASSETS`, and never one that learned from this
+speaker, since such a judge can take a habit for the right sound.
 
 ## Authority
 
@@ -120,6 +136,7 @@ nim r tools/build.nim drive                       # from this folder: hear that 
 nim r tools/build.nim score <file>                # from this folder: score a reading of the passage
 nim r tools/build.nim judge <file>                # from this folder: name what to read again
 nim r tools/build.nim teach <steps> <file>        # from this folder: teach the model, and write it
+nim r tools/build.nim teach <steps> <file> <reading>...  # from this folder: teach one voice most
 ```
 
 Each verb that hears needs the model and ONNX Runtime for Linux on x86-64, and
