@@ -572,6 +572,9 @@ suite "Names":
         name & "`" & HELP_BOOLEAN) in found  # V.4
     check (Rule.NameBoolean, "predicate `func` is `is…` in camel case; got `mixed`" &
       HELP_PREDICATE) in found
+    check "func ready(run = proc (): var int = pick()): bool = run() > 0\n".breaches.anyIt(
+      it[0] == Rule.NameBoolean
+    )  # V.4: `var` of default is written by no caller
     check found.len == 5  # V.4: `proc`, `func` writing `var`, and `contains` are unread
     check "inferred" in BOOLEANS.names and not found.anyIt("inferred" in it[1])  # value unread
     check PREFIXES_BOOLEAN.allIt(("proc run() =\n  let " & it & "_set = true\n").breaches.len == 0)

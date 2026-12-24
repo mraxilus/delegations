@@ -46,9 +46,11 @@ const  #  TODO: Document.
     "let n = x.emitEnum[int](c)\n",
     "x.emitEnum c\n",
     "discard x.emitEnum(\n  c,\n)\n",
+    ".emitEnum(c)\n",
   ]
     ## List dotted call check reports and fixer leaves for hand.
-    ##   Cases: receiver above `.`, generic, command call, arguments below `(`.
+    ##   Cases: receiver above `.`, generic, command call, arguments below `(`,
+    ##       no receiver at start of file.
 
 
 func fixed(source: string): string =
