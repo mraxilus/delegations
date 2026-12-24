@@ -86,6 +86,13 @@ const  #  List characters and keywords that split source into tokens.
   KEYWORDS_SECTION* = ["const", "let", "type", "var"]
     ## List keywords opening section where alone on line, else lone declaration.
   WORDS_CHAIN* = ["elif", "else", "when"]  ## List words opening branch of `when` chain.
+  TYPES_BUILTIN* = [
+    "bool", "byte", "cchar", "cdouble", "cfloat", "char", "cint", "clong", "clongdouble",
+    "clonglong", "cschar", "cshort", "csize_t", "cstring", "cuchar", "cuint", "culong",
+    "culonglong", "cushort", "float", "float32", "float64", "int", "int16", "int32", "int64",
+    "int8", "Natural", "Positive", "string", "uint", "uint16", "uint32", "uint64", "uint8",
+  ]
+    ## List types `system` declares whose name, called, is conversion.
   INTERPOLATORS = ["&", "fmt"]  ## List prefixes of string strformat interpolates (`&"…{x}…"`).
   STEP_UNREAD* = 2  ## Count spaces after `#` that mark doc Nim reads not (VI.9; D1 b of #1020).
   MARK_UNREAD* = "#" & ' '.repeat(STEP_UNREAD)  ## Mark opening doc Nim reads not.
