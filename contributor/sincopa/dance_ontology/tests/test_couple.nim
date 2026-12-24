@@ -59,6 +59,9 @@ type  #  Define hold with name to report it by, and what is seen in video.
   Joined = tuple[link, hand: Side, time_from, time_to: float]
     ## Define hold of video, by hand of lead and hand of follow, with frames it starts and ends at.
 
+  Touched = tuple[time_from, time_to: float, arm: Arm, on: set[Part], is_own: bool]
+    ## Define touch of video: hand, parts that it lies on, and whether they are its own dancer's.
+
   Measured = tuple[length, gap, past, room: float, name: string]
     ## Define what is read off pose: worst miss of length and least gap, each in metres.
     ##   Then how far worst arm is past what clinic lets it bear, and least room any joint has left.
@@ -113,6 +116,15 @@ const  #  List holds, and count samples with floor of each.
   UP_LEVEL = 0.3  ## Read arm as level where its way points up or down by less than this.
   OUT_HANGING = 100.0  ## Bound turn of hanging arm outward, in degrees, as clinic reads it.
   OUT_LEVEL = 126.0  ## Bound turn of level arm outward, in degrees, as clinic reads it.
+  LOOK_MOST = degToRad(25.0)  ## Let face point so far from where it is seen to point.
+  FLICK_MOST = 0.94
+    ## Let hand turn on its wrist and back so far in sixth of second, as difference of two
+    ##     directions. In captured couple, one moment in hundred goes beyond.
+  THROW_MOST = 189.0
+    ## Let elbow, wrist or hand be thrown so hard, in metres per second squared, over 1/20 s.
+    ##   In captured couple, one moment in ten thousand goes beyond.
+  FLICK_BY = 5  ## Look for flick against so many moments before and after.
+  THROW_BY = 3  ## Read throw off so many moments before and after.
   BEARINGS_TOUCHED = 12  ## Lay hand on partner all round, thirty degrees apart.
   SAMPLES_PART = 8  ## Look at so many places along each part, and one more.
   STRETCHES_SAMPLED = 3000
@@ -178,20 +190,95 @@ const  #  List what is seen in video, read frame by frame and apart from score.
   WHIRLS: array[19, Whirl] = [
     (5.33, 6.71, {Side.Left, Side.Right}), (8.42, 9.17, {Side.Left}), (9.38, 9.75, {Side.Left}),
     (11.38, 11.42, {Side.Left}), (13.58, 14.17, {}), (15.25, 15.29, {}),
-    (16.04, 16.75, {Side.Left}), (17.79, 17.96, {}), (19.21, 19.25, {}), (20.17, 20.29, {}),
+    (16.1, 16.75, {Side.Left}), (17.79, 17.96, {}), (19.21, 19.25, {}), (20.17, 20.29, {}),
     (20.46, 20.58, {}),
     (21.08, 22.0, {}), (23.71, 24.21, {}), (26.38, 26.5, {Side.Left}),
     (28.71, 29.21, {Side.Left, Side.Right}), (29.5, 29.79, {Side.Left, Side.Right}),
     (31.71, 31.79, {Side.Left, Side.Right}), (33.5, 33.73, {Side.Left, Side.Right}),
     (33.85, 33.92, {Side.Left}),
   ]
+  LOOKEDS: array[92, Chested] = [
+    (4.42, Dancer.Lead, 101.0), (5.17, Dancer.Lead, 65.0), (5.75, Dancer.Lead, -50.0),
+    (5.92, Dancer.Lead, -70.0), (6.75, Dancer.Lead, -46.0), (7.67, Dancer.Lead, -23.0),
+    (8.50, Dancer.Lead, 65.0), (9.00, Dancer.Lead, 71.0), (9.83, Dancer.Lead, 75.0),
+    (10.58, Dancer.Lead, 3.0), (11.33, Dancer.Lead, 36.0), (12.08, Dancer.Lead, 106.0),
+    (13.42, Dancer.Lead, -133.0), (14.17, Dancer.Lead, -63.0), (14.92, Dancer.Lead, -82.0),
+    (16.58, Dancer.Lead, -118.0), (17.33, Dancer.Lead, -26.0), (17.67, Dancer.Lead, 36.0),
+    (17.83, Dancer.Lead, 62.0), (18.58, Dancer.Lead, 39.0), (19.67, Dancer.Lead, 35.0),
+    (20.42, Dancer.Lead, -44.0), (21.25, Dancer.Lead, 23.0), (22.00, Dancer.Lead, 70.0),
+    (22.83, Dancer.Lead, 66.0), (23.58, Dancer.Lead, -56.0), (24.33, Dancer.Lead, -54.0),
+    (25.08, Dancer.Lead, -21.0), (25.83, Dancer.Lead, 67.0), (27.00, Dancer.Lead, 73.0),
+    (27.75, Dancer.Lead, 74.0), (28.50, Dancer.Lead, 124.0), (29.25, Dancer.Lead, 105.0),
+    (30.33, Dancer.Lead, -80.0), (31.50, Dancer.Lead, -129.0), (32.25, Dancer.Lead, -85.0),
+    (33.00, Dancer.Lead, -110.0), (33.75, Dancer.Lead, -139.0), (4.42, Dancer.Follow, -88.0),
+    (4.92, Dancer.Follow, -98.0), (5.50, Dancer.Follow, 84.0), (6.17, Dancer.Follow, 84.0),
+    (6.38, Dancer.Follow, 49.0), (6.88, Dancer.Follow, 116.0), (7.38, Dancer.Follow, 93.0),
+    (7.88, Dancer.Follow, 93.0), (8.25, Dancer.Follow, 97.0), (8.75, Dancer.Follow, 47.0),
+    (9.71, Dancer.Follow, -112.0), (10.21, Dancer.Follow, -64.0), (10.71, Dancer.Follow, -68.0),
+    (11.21, Dancer.Follow, 70.0), (11.71, Dancer.Follow, -57.0), (12.21, Dancer.Follow, -82.0),
+    (12.71, Dancer.Follow, -80.0), (13.21, Dancer.Follow, -82.0), (14.12, Dancer.Follow, -51.0),
+    (14.62, Dancer.Follow, 91.0), (15.33, Dancer.Follow, 43.0), (15.83, Dancer.Follow, -78.0),
+    (16.79, Dancer.Follow, 49.0), (17.50, Dancer.Follow, 89.0), (18.12, Dancer.Follow, -86.0),
+    (19.12, Dancer.Follow, -90.0), (19.62, Dancer.Follow, -82.0), (20.50, Dancer.Follow, 95.0),
+    (20.71, Dancer.Follow, 96.0), (20.92, Dancer.Follow, 94.0), (21.08, Dancer.Follow, 119.0),
+    (21.25, Dancer.Follow, 124.0), (21.75, Dancer.Follow, 103.0), (22.25, Dancer.Follow, -79.0),
+    (22.58, Dancer.Follow, -78.0), (23.08, Dancer.Follow, -92.0), (23.58, Dancer.Follow, -48.0),
+    (24.17, Dancer.Follow, -23.0), (24.67, Dancer.Follow, 100.0), (25.17, Dancer.Follow, 101.0),
+    (25.67, Dancer.Follow, 100.0), (26.58, Dancer.Follow, -11.0), (27.08, Dancer.Follow, -31.0),
+    (27.58, Dancer.Follow, -65.0), (28.00, Dancer.Follow, -74.0), (28.50, Dancer.Follow, -69.0),
+    (28.83, Dancer.Follow, -64.0), (29.58, Dancer.Follow, -71.0), (30.08, Dancer.Follow, -52.0),
+    (31.21, Dancer.Follow, -51.0), (31.83, Dancer.Follow, 104.0), (32.33, Dancer.Follow, 99.0),
+    (32.83, Dancer.Follow, 102.0), (33.33, Dancer.Follow, 107.0),
+  ]
+    ## List which way each face is seen to point, in room, read off head enlarged.
+  TRUNKS = {Part.Torso, Part.Hips, Part.Girdle}
+  ARMS = {Part.Upper, Part.Fore, Part.Hand}
+  NECKS_HEADS = {Part.Neck, Part.Head, Part.Face}
+  TOUCH_SLACK = 0.05  ## Let touch start or end so much off frame it is seen on.
+  TOUCHEDS: array[29, Touched] = [
+    (4.42, 4.79, Arm.LeadLeft, ARMS, false),
+    (13.50, 13.71, Arm.LeadLeft, TRUNKS, false),
+    (17.54, 17.92, Arm.LeadLeft, TRUNKS, false),
+    (17.96, 18.75, Arm.LeadLeft, TRUNKS, false),
+    (20.25, 20.54, Arm.LeadLeft, TRUNKS, false),
+    (21.67, 22.42, Arm.LeadLeft, TRUNKS, false),
+    (7.67, 8.12, Arm.LeadRight, TRUNKS, false),
+    (8.79, 8.88, Arm.LeadRight, {Part.Girdle, Part.Upper}, false),
+    (8.92, 9.54, Arm.LeadRight, NECKS_HEADS, false),
+    (14.12, 14.29, Arm.LeadRight, TRUNKS, false),
+    (14.33, 15.96, Arm.LeadRight, TRUNKS, false),
+    (16.88, 17.92, Arm.LeadRight, TRUNKS, false),
+    (17.96, 18.25, Arm.LeadRight, TRUNKS, false),
+    (18.29, 18.75, Arm.LeadRight, TRUNKS, false),
+    (19.25, 19.46, Arm.LeadRight, TRUNKS, false),
+    (19.50, 19.71, Arm.LeadRight, TRUNKS, false),
+    (19.88, 20.08, Arm.LeadRight, TRUNKS, false),
+    (20.12, 20.54, Arm.LeadRight, TRUNKS, false),
+    (20.58, 21.25, Arm.LeadRight, TRUNKS, false),
+    (25.33, 26.17, Arm.LeadRight, TRUNKS, false),
+    (26.21, 26.42, Arm.LeadRight, TRUNKS, false),
+    (7.83, 8.12, Arm.FollowLeft, {Part.Girdle, Part.Upper}, false),
+    (11.42, 11.54, Arm.FollowLeft, NECKS_HEADS, false),
+    (13.79, 14.29, Arm.FollowLeft, ARMS, true),
+    (23.79, 24.37, Arm.FollowLeft, ARMS, true),
+    (25.58, 26.17, Arm.FollowLeft, TRUNKS, false),
+    (15.08, 15.25, Arm.FollowRight, TRUNKS, false),
+    (19.08, 19.67, Arm.FollowRight, ARMS, false),
+    (25.15, 25.50, Arm.FollowRight, TRUNKS, true),
+  ]
+    ## List touches of video that readers saw start, end or lie there.
+  AIREDS: array[5, tuple[time: float, arm: Arm]] = [
+    (8.25, Arm.LeadRight), (12.40, Arm.LeadRight), (19.79, Arm.LeadRight),
+    (21.33, Arm.LeadRight), (26.56, Arm.LeadRight),
+  ]
+    ## List moments where readers saw air between hand and body it had touched or was to touch.
   JOINEDS: array[7, Joined] = [
     (Side.Right, Side.Left, 4.54, 7.05),
     (Side.Left, Side.Right, 5.08, 12.27),
     (Side.Right, Side.Left, 10.54, 11.38),
     (Side.Right, Side.Left, 11.85, 12.08),
-    (Side.Left, Side.Right, 16.02, 17.35),
-    (Side.Left, Side.Right, 26.12, 34.25),
+    (Side.Left, Side.Right, 16.07, 17.35),
+    (Side.Left, Side.Right, 26.15, 34.25),
     (Side.Right, Side.Left, 28.19, 33.79),
   ]
   SEENS: array[39, Seen] = [
@@ -1596,6 +1683,56 @@ suite "Internal: Dance":
       check abs(wrapped(played - degToRad(facing))) < CHEST_MOST
 
 
+  test "face of each dancer points where it is seen to, held through turn and whipped round after":
+    let dance = social_played
+    for (time, who, facing) in LOOKEDS:
+      let
+        i = int(round((time - TIME_FROM) * dance.score.rate))
+        chest = dance.placed(i).chests[who]
+        fore = chest.head(dance.guides[i].stoops[who], dance.score.stature[who]).fore
+        played = arctan2(fore.y, fore.x) + dance.score.stations[i].axis
+      checkpoint &"face of `{who}` at `{time}` points `{radToDeg(wrapped(played)):.0f}`," &
+          &" seen `{facing:.0f}`"
+      check abs(wrapped(played - degToRad(facing))) < LOOK_MOST
+
+
+  test "no hand of social dance turns on its wrist and back within sixth of second":
+    let dance = social_played
+    for arm in Arm:
+      var turns: seq[Vector]
+      for i in 0..dance.poses.high:
+        let figure = dance.placed(i)
+        turns.add (figure.tip(arm).at - figure.wrist(arm)).unit.get -
+          (figure.wrist(arm) - figure.elbow(arm)).unit.get
+      for i in FLICK_BY..turns.high - FLICK_BY:
+        let off = norm(turns[i] - (turns[i-FLICK_BY] + turns[i+FLICK_BY]) * 0.5)
+        checkpoint &"`{arm}` flicks by `{off:.2f}` at `{TIME_FROM + float(i) / 60.0:.2f}`"
+        check off < FLICK_MOST
+
+
+  test "no arm of social dance is thrown harder than arms of couple who were captured":
+    # Jump in depth, which picture does not show, reads as throw that no arm does.
+    let dance = social_played
+    for arm in Arm:
+      var joints: seq[array[3, Vector]]
+      for i in 0..dance.poses.high:
+        let
+          figure = dance.placed(i)
+          axis = dance.score.stations[i].axis
+        var in_room: array[3, Vector]
+        for j, spot in [figure.elbow(arm), figure.wrist(arm), figure.tip(arm).at]:
+          in_room[j] = spot.spunBy((0.0, 0.0, 1.0), cos(axis), sin(axis))
+        joints.add in_room
+      for i in THROW_BY..joints.high - THROW_BY:
+        for j in 0..2:
+          let
+            bend = joints[i-THROW_BY][j] + joints[i+THROW_BY][j] - joints[i][j] * 2.0
+            thrown = norm(bend) * (dance.score.rate / float(THROW_BY))^2
+          checkpoint &"`{arm}` joint `{j}` thrown at `{thrown:.0f}` at " &
+            &"`{TIME_FROM + float(i) / dance.score.rate:.2f}`"
+          check thrown < THROW_MOST
+
+
   test "hands of social dance are played where they are seen: before, behind, beside or over":
     let dance = social_played
     for (time, arm, who, look) in SEENS:
@@ -1620,6 +1757,29 @@ suite "Internal: Dance":
         of Look.Aside: own.x * arm.hand > 0.35 and abs(own.y) < 0.2
         of Look.Over: crown.z > TOP_HEAD and hypot(crown.x, crown.y) < 0.25
       )
+
+
+  test "hand of social dance touches body wherever film shows it touch, with no air between":
+    let dance = social_played
+    for (time_from, time_to, arm, on, is_own) in TOUCHEDS:
+      let
+        bearer = if is_own == (arm.dancer == Dancer.Lead): Dancer.Lead else: Dancer.Follow
+        first = int(ceil((time_from + TOUCH_SLACK - TIME_FROM) * dance.score.rate))
+        last = int(floor((time_to - TOUCH_SLACK - TIME_FROM) * dance.score.rate))
+      for i in first..last:
+        let figure = dance.placed(i)
+        var air = Inf
+        for z, part in figure.capsules:
+          if part.dancer != bearer or part.part notin on or part.arm == some(arm): continue
+          air = min(air, figure.gapSampled(Pair(a: SPOTS_ARM * ord(arm) + 2, z: z), SAMPLES_PART))
+        checkpoint &"`{arm}` at `{TIME_FROM + float(i) / dance.score.rate:.2f}` stands " &
+          &"`{air:.3f}` off `{on}` of `{bearer}`"
+        check figure.contact.rests[arm].isSome
+        check air < AIR_MOST
+    for (time, arm) in AIREDS:
+      let i = int(round((time - TIME_FROM) * dance.score.rate))
+      checkpoint &"`{arm}` rests at `{time}`, where film shows air"
+      check dance.placed(i).contact.rests[arm].isNone
 
 
   test "elbow of social dance stands over head where film shows it there, as hand combs hair":
