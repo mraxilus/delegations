@@ -49,7 +49,7 @@ proc main(): int =
       var listener = Listener()
       let
         leaves: array[Way, seq[Leaf]] = [
-          Whole: hear(wave.toSpectrum).toHeards(wave).toLeaves,
+          Whole: wave.toSpectrum.hearWhole(hear).toHeards(wave).toLeaves,
           Live: listener.listen(wave.samples, hear) & listener.finish(hear),
         ]
       for way in Way:
