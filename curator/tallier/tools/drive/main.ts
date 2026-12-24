@@ -291,6 +291,37 @@ async function driveMarkup(page: Page): Promise<void> {
     `${found.walked} elements walked, beside 5,000 that stood there`);
 }
 
+/** Make element by markup whose callback moves its neighbours, or itself, away from its place. */
+async function driveMovers(page: Page): Promise<void> {
+  const counts = await page.evaluate(() => {
+    const found: Array<[string, number, number]> = [];
+    const hold = (name: string, place: InsertPosition, moves: (self: Element) => void): void => {
+      customElements.define(name, class extends HTMLElement {
+        connectedCallback(): void {
+          if (this.dataset['moved'] === undefined) { this.dataset['moved'] = ''; moves(this); }
+        }
+      });
+      const parent = document.createElement('section');
+      parent.innerHTML = '<p></p>'.repeat(1000);
+      document.body.append(parent);
+      const owner = place === 'beforebegin' || place === 'afterend' ? parent.children[500] : parent;
+      const act = actWith(() => { owner?.insertAdjacentHTML(place, `<${name}></${name}>`); });
+      found.push([name, act.whole.Elements ?? -1, 1]);
+      parent.remove();
+    };
+    hold('x-takes-next', 'afterbegin', (self) => { self.append(self.nextElementSibling ?? ''); });
+    hold('x-to-front', 'beforebegin', (self) => { self.parentElement?.prepend(self); });
+    hold('x-from-end', 'beforeend', (self) => { self.parentElement?.prepend(self); });
+    hold('x-to-end', 'afterbegin', (self) => { self.parentElement?.append(self); });
+    hold('x-drops-last', 'beforeend', (self) => { self.previousElementSibling?.remove(); });
+    hold('x-takes-owner', 'afterend', (self) => { self.append(self.previousElementSibling ?? ''); });
+    return found;
+  });
+  // Found by reviewer on 2026-12-24: element that took its next sibling in counted as 1,001.
+  report('markup whose callback moves elements counts no more than it made',
+    counts.every(([, counted, made]) => counted >= 0 && counted <= made), JSON.stringify(counts));
+}
+
 /** Import tallier by second script, and stop first one while second one measures. */
 async function driveTwoScripts(page: Page, script: string, routines: string): Promise<void> {
   const elements = await page.evaluate((source) => {
@@ -371,6 +402,7 @@ async function main(): Promise<number> {
     await driveFrames(page);
     await driveElements(page);
     await driveMarkup(page);
+    await driveMovers(page);
     await driveScripts(page);
     await driveActs(page);
     await drivePainted(page);
