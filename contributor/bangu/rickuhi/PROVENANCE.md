@@ -303,12 +303,56 @@ reader.
 - One lost `lu` opens a quotation in the sentence before the mark. The search looks in the marked
   sentence alone, so the list lacks the right repair, and the pick was wrong.
 
+Each figure of this section was verified by hand with scripts on 2026-12-22, which are not kept.
+
+## Slips that still read
+
 **The grammar misses many slips, so no repair shows them.** A script made 1,000 random slips of each
 kind in the sentences of the book that read. A lost word still read in 63%, and two words that
 changed places in 47%. A word of the book in place of another read in 47%, and one wrong letter in
-28%. The book itself holds `pairkanmi` once and `pairkamni` 13 times, and the parser takes both.
+28%. Verified by hand with a script on 2026-12-22, which is not kept.
 
-Each figure of this section was verified by hand with scripts on 2026-12-22, which are not kept.
+**No code here looks for such a slip, since a check by a model failed its rule.** The Architect
+asked for the measurement on #918D3. The large model read the lojban Alice once, in 272 pieces of
+about 120 words, at medium effort. For each slip, it gave the words as they stand, the words meant,
+and a chance from 1 to 99. The rule stood on #918 before the run, and it counts a flag from a chance
+of 50:
+
+| What the rule asks                                 | From 50        | From 80        |
+|----------------------------------------------------|----------------|----------------|
+| It finds at least 60% of 120 planted slips         | 78%            | 66%            |
+| At least half of its flags on the book are real    | 41%, 28 of 68  | 86%, 19 of 22  |
+| One reading of the book costs at most $10          | $6.75          | $6.75          |
+
+- **The bar of 80 passes each point, and proves nothing yet**, since it was chosen after the run.
+  Each half of the book gives at least 79% real flags at that bar. One writer wrote both halves, so
+  only another text tests it.
+- The planted slips are random, 20 of each of six kinds, and the parser reads each one. The check
+  found 18 of 20 wrong letters, swapped letters and extra words. It found 14 swapped words, 13 lost
+  words and 13 other words.
+- Of the 40 flags that are not real, 16 take one habit of the writer for a slip. The writer often
+  puts a word of degree last, as in `clani mutce`, and the model wants `mutce clani`. The evidence
+  does not settle 11 others.
+- A model judged each flag, by the English original, the word list and the rest of the book. Another
+  model, which did not know the printed version, preferred the change in 61 of the 68. So a reader
+  who takes that habit for an error gets a higher share.
+
+**An older model finds about half as many slips.** On 35 of the same questions, the newest large
+model found 30 and the older one 14. No slip went the other way (sign test, p < 0.001). The service
+hands a question to the older one where its classifier refuses. In the book, that happened to 4 of
+120 questions.
+
+- Of 36 questions on the records of `ricyso'o`, each with a planted slip, it happened to 25. The
+  check found 56% of those slips. Where the newest model answered, it found 10 of 11.
+- So the lower rate there likely comes from the older model, and not from a memory of the book.
+
+**Word lists alone find slips of letters, and little else.** A script flagged each word that stands
+once in the book, stands in no list, and is one letter from a known word. It found 23 of the 40
+planted slips of letters, where the model found 36. It flagged 32 words of the book, and at least
+two are slips. One of the two is `pairkanmi`, which the model missed.
+
+Each figure of the check was verified by hand with scripts on 2026-12-24. The comments on #918 hold
+the scripts, the 28 slips and the verdict on each flag.
 
 ## Tests
 
@@ -410,12 +454,12 @@ word lost, a word added, a word replaced, and a word misspelled.
 
 - How often does the pick match what a person meant? A whole book gives 40 of 63 marks, by one
   reader who is a model. A second reader, or the writer, would answer it better.
-- Should this project also look for slips in sentences that read? The grammar cannot show them, so a
-  model would read each sentence. No run measured what that costs, or how often it finds a slip that
-  is none.
+- Does the check for slips that still read pass its rule on another book, with the bar of 80 set
+  before the run (#918D4)? Slips that still read gives the figures on Alice.
 - Can a local model replace the one of the service (#918D2)? The table above is the bar for it.
 - Does `ri` keep `ce'u`, `ma`, `zo'e` and `zu'i`? What a ri counts gives the evidence on each side.
 - Does a `ri` after a quotation of `lo'u` repeat the quotation, as 7.6 has it, or the sumti before
   it, as 19.9 has it? The Architect can overturn the choice of 7.6.
 - Does one `ni'o` cancel in text from speech? Section 19.3 says so. The answer matters once
-  `tsicrepu` gives text from speech (#919), and the search would then need to know which it reads.
+  `ricyso'o` reads speech (#1577). `tsicrepu` proposes on #1605 that the search asks the tree, since
+  a leaf of speech holds its time.
