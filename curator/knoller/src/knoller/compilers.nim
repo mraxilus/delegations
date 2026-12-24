@@ -55,7 +55,7 @@ const  #  TODO: Document.
   KEY_CACHE* = "KNOLLER_NIM_DIR"  ## Name environment key overriding where toolchains are cached.
   DIRECTORY_CACHE* = ".cache/knoller/nim"
     ## Place default cache under home, beside Nim's own `~/.cache/nim`.
-  DOWNLOAD* = "https://nim-lang.org/download/nim-"  ## Hold prefix of published release tarball.
+  DOWNLOAD = "https://nim-lang.org/download/nim-"  ## Hold prefix of published release tarball.
   DIGEST* = ".sha256"
     ## Name suffix of digest nim-lang.org publishes beside each tarball, in `sha256sum` format.
     ##   Format is digest, two spaces, file name.

@@ -158,7 +158,7 @@ const  #  TODO: Document.
   PARALLEL = 4  ## Bound entries running at once.
   MARK_END = "!EOF!"  ## Name line tester mode prints once ready and after each answer.
   SEVERITY_ERROR = "Error"  ## Name severity of `chk` answer that leaves file unresolved.
-  BACKEND_JS* = "--backend:js"  ## Ask for JavaScript backend, for file C rejects.
+  BACKEND_JS = "--backend:js"  ## Ask for JavaScript backend, for file C rejects.
   KIND_RESULT = "skResult"  ## Name kind of routine's implicit `result`.
   SUFFIX_RESULT = ".result"  ## End qualified name of implicit `result`.
   KIND_ROUTINE = "routine"  ## Classify routine declared at site whose answer is its result.

@@ -27,7 +27,7 @@ const  #  TODO: Document.
   CHARS_VERSION = Digits + {'.'}  ## List characters version string is built from.
   CHARS_COMMIT = {'0'..'9', 'a'..'f'}
     ## List characters commit pin is built from; lowercase hex only.
-  COMMIT_LEN* = 40  ## Give length of full git commit, which is what pin carries.
+  COMMIT_LEN = 40  ## Give length of full git commit, which is what pin carries.
   NAME_END = {' ', '#', '@', '>', '<', '=', '~', '^'}
     ## List characters ending package name inside requirement.
 

@@ -166,7 +166,7 @@ const  #  TODO: Document.
     ## Pair each coined abbreviation with its one full word (V.6).
   JARGON* = ["lut", "min", "max", "src", "prev", "curr", "len"]
     ## Hold closed list of V.6, which Architect alone extends.
-  VERBS_BANNED* = ["get", "compute", "new"]  ## List first words routine never takes (V.3).
+  VERBS_BANNED = ["get", "compute", "new"]  ## List first words routine never takes (V.3).
   VERBS_TYPE = ["construct", "define", "emit", "init", "to"]
     ## List verbs of V.3 taking type after them.
     ##   So routine opening one may spell generic type closing with `Of` (V.13), as
@@ -197,7 +197,7 @@ const  #  TODO: Document.
     ## List kinds naming variable, which source's notation may name at any scope (III.5).
   PREDICATES_HOST = ["contains"]
     ## List predicates host calls by spelling: `in` and `notin` call `contains`.
-  RULES_CASE*: array[Casing, string] = [
+  RULES_CASE: array[Casing, string] = [
     "is `PascalCase`", "is `lowerCamelCase`", "is `snake_case`", "is `SCREAMING_SNAKE_CASE`",
     "is one capital letter",
   ]

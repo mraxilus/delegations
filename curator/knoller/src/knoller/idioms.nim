@@ -181,7 +181,7 @@ const  #  TODO: Document.
     ## Spell profiler import every entry module, umbrella and stub carries, two lines (STYLE.md §3).
   IMPORT_PROFILER_JOINED = GUARD_PROFILER & " " & MODULE_PROFILER
     ## Spell same import joined onto one line, which fix splits.
-  MARK_IMPORT* = "import "  ## Open import statement at module level.
+  MARK_IMPORT = "import "  ## Open import statement at module level.
   HELP_STRICT = "put `" & STRICT_FUNCS & "` before the imports of the module"
     ## Tell what reader does about module whose `strictFuncs` stands late or nowhere.
   RETURN_RESULT = "return result"

@@ -82,7 +82,7 @@ const  #  TODO: Document.
     ## List words lexer reads as keywords (`TokType`), never as identifiers.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
     ## List keywords opening routine, its type, or lambda.
-  INTERPOLATORS* = ["&", "fmt"]  ## List prefixes of string strformat interpolates (`&"…{x}…"`).
+  INTERPOLATORS = ["&", "fmt"]  ## List prefixes of string strformat interpolates (`&"…{x}…"`).
   STEP_UNREAD* = 2  ## Count spaces after `#` that mark doc Nim reads not (VI.9; D1 b of #1020).
   MARK_UNREAD* = "#" & ' '.repeat(STEP_UNREAD)  ## Mark opening doc Nim reads not.
   KINDS_OPERAND_ENDING = {
