@@ -221,6 +221,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that live update of coordinator links session and gives two or three sentences.
   CardRelayed = "relayed card"
     ## Ask that card or block coordinator relays stands as its source gave it.
+  ListDelegates = "delegate list"
+    ## Ask that list of delegates holds each one once, as at work or as inactive, in its order.
   GroupWhole = "whole group"
     ## Ask that message of what waits holds its place, its acts, and number over each card.
   ActNumber = "act number"
