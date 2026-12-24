@@ -848,7 +848,7 @@ suite "Blocks":
     writeFile(agents / "builder.md", "---\nname: builder\nmodel: opus\n---\n\nYou are.\n")
     writeFile(agents / "critic.md", "---\ndescription: Check.\nname: \"critic\"\n---\n")
     writeFile(agents / "notes.txt", "---\nname: notes\n---\n")  # no template
-    writeFile(agents / "draft.md", "# Draft\nname: draft\n")  # no front matter, name on line 1
+    writeFile(agents / "draft.md", "# Draft\nname: draft\n")  # no front matter, name below line 1
     writeFile(agents / "late.md", "---\nmodel: opus\n---\nname: late\n")  # name below matter
     writeFile(agents / "nested.md", "---\nmetadata:\n  name: nested\n---\n")  # name of inner map
     check readKinds(root) == @["builder", "critic"]
@@ -2170,8 +2170,8 @@ suite "Blocks":
     # Case as found by review of 2026-12-24: no test reached either rule.
     #   Rule of word of one letter could go, and each suite still passed.
     #   So could rule of mark after cost, as `$1.10*`.
-    # Domain: each letter that is no scale and no mark of time, and each mark of `MARKS_KIND`.
-    for letter in ["B", "q", "x", "Z"]:
+    # Domain: each letter that is no scale, and each mark of `MARKS_KIND`.
+    for letter in Letters - {'k', 'M'}:  # those two read scale (`SCALES_VALUE`)
       check ("170 " & letter & ", inside").outcomeResult(UnitNumber.Tokens).isNone
     check "170, inside".outcomeResult(UnitNumber.Tokens) == some(170.0)
     for mark in ["`", "*", "_"]:  # each mark of kind, `MARKS_KIND`
