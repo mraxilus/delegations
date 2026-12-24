@@ -4730,9 +4730,10 @@ delegate replied so with a push undone, and stood idle until a person asked (#16
 
 - Verified by `suites/test_hooks.nim`, in the refusal of each act that `stop` asks for.
 - Rejected: a refusal of a working line with no wake in sight. The input of the hook lists the
-  background tasks, and never a run on GitHub that an earlier turn started. Read by a script on
-  2026-12-24, one transcript of the curator holds 137 turns that close with such a line. The check
-  would refuse 6 of them, each waiting on such a run, and none of them stood idle.
+  background tasks, and never a run on GitHub that an earlier turn started. One transcript of the
+  curator holds 136 turns that close with such a line, up to 2026-12-24 11:45 UTC. The check would
+  refuse 6 of them, each waiting on such a run, and none stood idle. A script listed the turns with
+  no wake. A review read by hand each turn that the script passed on a stopped task.
 
 ## Skills
 
