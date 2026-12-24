@@ -209,15 +209,18 @@ missing.
 text in a copy of the module, then a run of that suite. Verified by hand with Nim 2.4.4,
 2026-12-24. A rule that this list lacks was not probed.
 
-- In `uuids.nim`: the clock and the count of random bits of the maker, a fraction that rounds down,
-  an edge of the variant, the place of the version, and lowercase text.
-- In `typeids.nim`, the reader: the order of the rules of the prefix, that of the rules of the
-  suffix, and the type after both. Also the bound of 63 characters, a `_` at the end of a prefix,
-  the symbols of base32, and the first character of a suffix.
-- In `typeids.nim`, the declaration: the check of its prefix, the refusal of a shared prefix by name
-  and by place, the second read that passes, and the guard in `prefix`.
-- In `typeids.nim`, the messages: each kind of refused character, the length, the end of a prefix,
-  each word break of the fix, the export marker, the mark of a template, and a type built into Nim.
+- The maker, in `uuids.nim`: its clock, and the count of its random bits. Also a fraction that
+  rounds down.
+- The reader and writer of a UUID, in `uuids.nim`: an edge of the variant, the place of the version,
+  and lowercase text.
+- The reader of a TypeID, in `typeids.nim`: the order of the rules of the prefix, and that of the
+  suffix. Also the type after both, the bound of 63 characters, and a `_` at the end of a prefix.
+  Also the symbols of base32, and the first character of a suffix.
+- The declaration, in `typeids.nim`: the check of its prefix, and the refusal of a shared prefix by
+  name and by place. Also the second read that passes, and the guard in `prefix`.
+- The messages, in `typeids.nim`: each kind of refused character, the length, and the end of a
+  prefix. Also each word break of the fix, the export marker, the mark of a template, and a type
+  built into Nim.
 
 ## Open questions
 
