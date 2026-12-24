@@ -148,6 +148,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ## Name header where cmake writes what SDL3 compiles in, which `sdl3.nim` reads.
   DIRECTORY_SDL3_PREFIX = BUILD / "sdl3"
     ## Name prefix SDL3 installs into, so build needs no root and writes nothing outside tree.
+  PATH_SDL3_CONFIG_KEPT = DIRECTORY_SDL3_PREFIX / "SDL_build_config.h"
+    ## Name copy of that header beside SDL3 it describes, since SDL3 installs no such file.
   URL_SDL3 = "https://github.com/libsdl-org/SDL.git"
     ## Name origin `sdl3` clones from; PROVENANCE.md records it with licence.
   VERSION_SDL3 = "3.2.30"
@@ -865,9 +867,14 @@ proc sdl3() =
   ##   `--depth 1` is safe here where it is not for Dear ImGui.
   ##     Commit pinned is one tag names, which is exactly what shallow clone fetches.
   ##     Dear ImGui's sits behind branch head, where no shallow clone reaches it.
-  ##   Costs nothing warm: already-built prefix reports pinned version and is left alone.
-  let got = versionSdl3()
-  if got == VERSION_SDL3:
+  ##   Costs nothing warm: already-built prefix reports pinned version, holds OpenGL by copy of
+  ##       its build config, and is left alone.
+  let
+    is_built_here = dirExists(DIRECTORY_SDL3_PREFIX / "lib")
+    config_kept =
+      if fileExists(PATH_SDL3_CONFIG_KEPT): readFile(PATH_SDL3_CONFIG_KEPT)
+      else: ""
+  if isKept(versionSdl3(), VERSION_SDL3, is_built_here, config_kept):
     echo "Kept SDL3 ", VERSION_SDL3, ", already reported by pkg-config"
     return
   if not dirExists(DIRECTORY_SDL3):
@@ -881,22 +888,26 @@ proc sdl3() =
   #   Sources this refuses are sources none of those minutes should be spent on.
   checkCommit(DIRECTORY_SDL3, COMMIT_SDL3, "SDL3")
   # Configured fresh, since cmake keeps each probe that failed after its header arrives.
+  #   Flag needs cmake 3.24, and Ubuntu 24.04 carries 3.28.
   run(
     "cmake",
     [
       "--fresh", "-S", DIRECTORY_SDL3, "-B", DIRECTORY_SDL3_BUILD, "-DCMAKE_BUILD_TYPE=Release",
     ],
   )
-  # Refused before build, so prefix kept warm never lacks OpenGL.
+  # Refused before build and install, so nothing without OpenGL reaches prefix.
   let finding = findingOpengl(readFile(PATH_SDL3_CONFIG))
   if finding.len > 0: raise newException(OSError, finding)
   run("cmake", ["--build", DIRECTORY_SDL3_BUILD, "-j", $countProcessors()])
+  # Removed first and copied last, so install that stopped halfway leaves none, and is redone.
+  removeFile(PATH_SDL3_CONFIG_KEPT)
   run(
     "cmake",
     [
       "--install", DIRECTORY_SDL3_BUILD, "--prefix", getCurrentDir() / DIRECTORY_SDL3_PREFIX,
     ],
   )
+  copyFile(PATH_SDL3_CONFIG, PATH_SDL3_CONFIG_KEPT)
   echo "Built SDL3 ", VERSION_SDL3, " into ", DIRECTORY_SDL3_PREFIX
 
 

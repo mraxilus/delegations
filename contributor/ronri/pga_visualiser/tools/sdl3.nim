@@ -36,4 +36,7 @@ func findingOpengl*(config: string): string =
 
 func isKept*(version, version_pinned: string; is_built_here: bool; config: string): bool =
   ## Check that SDL3 found serves desktop as it stands, so driver builds none.
-  version == version_pinned
+  ##   One built here carries build config beside it, and is read as fresh one is.
+  ##     Prefix from before that copy carries none, so it is built again, once.
+  ##   One of machine states no config, so its version is all there is to read.
+  version == version_pinned and (not is_built_here or config.findingOpengl.len == 0)
