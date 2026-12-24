@@ -36,7 +36,8 @@ func isAgreeing(source: string): bool =
 suite "Views":
   test "views clear what tokens read as comment, string and char literal":
     # Domain: every source of up to `PARTS_EACH` parts.
-    #   Tokens are reference, since lexer of compiler reads same ones (`tokens.nim`).
+    #   Law holds that walk of view and walk of tokens agree on which form opens where.
+    #     Both ask same routine where form ends, so `test_tokens.nim` holds that end.
     var sources = @[""]
     for _ in 1..PARTS_EACH:
       var longer: seq[string]
@@ -58,6 +59,11 @@ suite "Views":
     const source = "##[\nHold text of module.\n#[ inner ]#\n]##\nlet a = 1\n"
     check source.codeOnly.strip == "let a = 1"  # no line of doc reads as code
     check source.codeAndComments == source  # doc stays whole beside code
+
+
+  test "glyph opens no name, so suffix of number after it opens no character":
+    let source = "let a = ■0'u8 + ■1'u8\n"
+    check source.codeOnly == source
 
 
   test "long string closes on last quote of run":
