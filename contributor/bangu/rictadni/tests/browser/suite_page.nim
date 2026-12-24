@@ -512,6 +512,14 @@ proc checkCard() =
   typeInto("name", NAME_TAGGED)
   ended "Button of open card acts on thing in front, after its name and its tags change"
 
+  # Name thing by long URL while card is open: card holds its button, and scrolls to no side.
+  typeInto("name", "https://example.org/" & "a".repeat(200))
+  let (width, width_drawn) = (byId("card").clientWidth.to(int), byId("card").scrollWidth.to(int))
+  expectThat width_drawn <= width, "card is `" & $width & "` px wide; it draws `" & $width_drawn &
+      "`"
+  typeInto("name", NAME_TAGGED)
+  ended "Card holds button that names thing by long URL"
+
   # Find things of tag card reads, then close card by its button.
   discard tile(TAG_STORED).click()
   INDEX_EXPECTED = run(["tag", NAME_TAGGED, TAG_STORED], INDEX_EXPECTED).index
