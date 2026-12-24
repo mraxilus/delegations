@@ -70,10 +70,11 @@ const  # lo stodi pe le cipra pe le samtci
     ##   .i le pagbu cu vasru 4002 genvla gi'e zmadu li 2542
   COUNT_SECTIONS = 4
     ## le klani be lo pagbu be le clani mupli be'o poi le cipra be lo nu fukpi cu tcidu ke'a
-  COPIES_WORD_MOST = 5_000
+  COPIES_WORD_MOST = 4_464
     ## le klani be lo nu fukpi pe `nimCopy` poi pa nu tcidu cu ka'e rinka ke'a ki'u pa valsi
-    ##   .i le klani pu du li ji'i 50000 ca lo nu ro nu pagre pa jgena kei cu fukpi ro panzi be ri
-    ##   .i ca lo nu no nu pagre kei cu fukpi kei le klani cu du li ji'i 4500
+    ##   .i le klani cu selkancu le vi samtci to `VII.12` toi
+    ##   .i va'o lo nu ro nu pagre pa jgena cu fukpi ro panzi be ri kei le klani cu du li ji'i 50000
+    ##   .i va'o lo nu pa nu pagre po'o cu fukpi kei le klani cu na mleca li 4556
 
 
 proc workWatched() {.importjs: "(function() { var copy = nimCopy, big = BigInt; " &
@@ -195,7 +196,7 @@ suite "Internal: JavaScript build":
       check reading.tree.stop.get.at == 2  # le jbezba cu sisti bu'u le valsi poi zo cu lidne ke'a
 
 
-  test "Read of text copies at most 5,000 values for each word, and makes no big number":
+  test "Read of text copies no more values for each word than its baseline, and no big number":
     # le klani be lo nu fukpi cu na zenba ta'i lo ni le tricu cu condi to `VII.10` toi
     #   .i pa nu fukpi pa jgena cu fukpi ro jgena poi zvati ne'i ri
     #   .i se ki'u bo pa nu fukpi ca ro nu pagre pa jgena cu fukpi pa jgena ta'i le ni ri cu condi

@@ -460,15 +460,54 @@ proc runSuite() {.async.} =
     expectThat was > 0, "view stands at end of text"
     selected(0, 0)
     # le papri cu jundi le ni clani be le selci'a
-    #   .i se ki'u bo le romoi pagbu cu clani binxo
-    let units = editor.querySelectorAll(".unit")
-    units[units.length.to(int) - 1].style.paddingBottom = cstring("40px")
-    for _ in 0..<FRAMES_WIDTH: await nextFrame()
+    #   .i se ki'u bo le cipra cu galfi le ni clani be pa pagbu
+    #   .i ku'i le ni clani be bu'u be pa pagbu poi na se pixra cu stodi va'o lo cenba be lo bartu
+    #       pagbu
+    #   .i se ki'u bo le cipra cu cipra ji'a lo du'u le selci'a cu clani binxo
+    let
+      units = editor.querySelectorAll(".unit")
+      height_was = editor.offsetHeight.to(int)
+    var height_most = 0
+    units[units.length.to(int) - 1].style.height = cstring("400px")
+    for _ in 0..<FRAMES_WIDTH:
+      height_most = max(height_most, editor.offsetHeight.to(int))
+      await nextFrame()
+    expectThat height_most > height_was, "text grows, so page watches change of its height; got `" &
+        $height_most & "` after `" & $height_was & "`"
     let now = scrolledAt()
     expectThat abs(now - was) < TOLERANCE_LINE, "view stays as caret moves with no key and text " &
         "changes its height; got `" & $now & "` after `" & $was & "`"
     await settled()
   ended "Hold of caret's line ends once caret moves with no key and no touch of page"
+
+  # ro nu cenba le ni clani cu rapli rinka lo nu jgari le linji va'o lo nu le korbi cu stali
+  #   .i ki'u bo le papri cu pixra pa pagbu po'o ca pa pixra
+  block:
+    let
+      editor = DOCUMENT.getElementById("editor")
+      text = paragraphsPlain(PARAGRAPHS_NEAR)
+      at_end = cstring(text).lengthUnits
+    await textWritten(text)
+    selected(at_end, at_end)
+    await nextFrame()
+    editor.inputted("insertText", "k")
+    await nextFrame()
+    let
+      top = caretTop()
+      height_was = editor.offsetHeight.to(int)
+      units = editor.querySelectorAll(".unit")
+      unit = units[units.length.to(int) - 2]
+    for height in [300, 500]:
+      # le pagbu poi clani binxo cu gapru le korbi gi'e se viska
+      unit.style.height = cstring($height & "px")
+      await nextFrame()
+      await nextFrame()
+      expectThat editor.offsetHeight.to(int) > height_was, "text above caret grows; got `" &
+          $editor.offsetHeight.to(int) & "` after `" & $height_was & "`"
+      expectThat abs(caretTop() - top) < TOLERANCE_LINE, "line of caret stays where text above " &
+          "it grows to `" & $height & "` px; got `" & $caretTop() & "` after `" & $top & "`"
+    await settled()
+  ended "Line of caret stays through each change of height above it, where caret stays"
 
   # pa nu cuxna cu galfi le pagbu poi vasru le se cuxna po'o
   #   .i ro valsi cu stali lo ka skari
