@@ -2,7 +2,7 @@
 ##   Baseline score of claim is `100 × (ln p − ln 0.5) / ln 2`, as #964 gives it.
 ##     `p` is confidence of hit, and one minus it of miss.
 ##     Claim annulled, waiting or unmarked takes none.
-##     So does confidence at 0 or 1, or outside them, which no cell gives.
+##     So does confidence at 0 or 1, or outside them.
 ##   Decision that ruling resolves scores as Metaculus scores question of several outcomes
 ##       (#1435).
 ##     Score is `100 × ln(N p) / ln N`, for `N` options and chance `p` of option ruled.

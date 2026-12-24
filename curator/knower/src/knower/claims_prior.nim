@@ -109,8 +109,8 @@ func isDay(date: string): bool =
   if not date.isDateIso: return false
   let
     year = date[0..3].parseInt
-    month = date[5 .. 6].parseInt
-    day = date[8 .. 9].parseInt
+    month = date[5..6].parseInt
+    day = date[8..9].parseInt
   month in 1..12 and day in 1..getDaysInMonth(Month(month), year)
 
 
