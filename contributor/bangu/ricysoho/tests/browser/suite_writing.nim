@@ -48,6 +48,7 @@ const  # lo stodi pe le cipra
   QUERY_GLOSSES = "glosses"  ## le se sisku poi pa se zukte po'o cu mapti ke'a
   SAMPLE_BREAK = "la .gendlin."  ## le cmene be le mupli poi zo ni'o cu krasi ke'a
   TEXTS_STORED = 20  ## le klani be lo se ciska poi le samtci cu ralte ca lo nu le prenu cu sisku
+  TEXTS_FEW = 2  ## le klani be lo se ciska poi ro ri ponse pa batke ne'i le liste
   INDEXES_GROWTH_MOST = 1.1
     ## le traji klani be lo nu zenba poi le nu cipra lo stuna'u cu pilno ke'a
   TOLERANCE_LINE = 6.0  ## le traji ni re lerfu be pa linji cu na dunli le gapru to `px` toi
@@ -233,6 +234,22 @@ proc readingsWatched() {.importjs: "(function() { window.copyHeld = nimCopy; " &
 proc readingsCounted(): int {.importjs:
   "(function() { nimCopy = window.copyHeld; return window.readingsCount; })()".}
   ## sisti lo nu kancu gi'e dunda le klani
+proc rowsHeld() {.importjs: "(window.rowsWas = ['palette-list', 'texts'].flatMap(" &
+  "function(id) { return Array.from(document.getElementById(id).children); }))".}
+  ## morji ro linji .e ro batke be lo se ciska pe le liste be lo se zukte
+proc rowsLost(): int {.importjs: "(window.rowsWas.filter(function(r) { " &
+  "return !r.isConnected; }).length)".}
+  ## le klani be lo dacti poi `rowsHeld` pu morji ke'a gi'e ca na zvati
+proc countersFound(): seq[cstring] {.importjs: "(Array.from(document.querySelectorAll('*'))" &
+  ".filter(function(n) { var s = getComputedStyle(n); " &
+  "return s.counterIncrement !== 'none' || s.counterReset !== 'none'; })" &
+  ".map(function(n) { return n.tagName + ' ' + n.parentNode.className; }))".}
+  ## ro dacti poi ponse pa kancu
+proc foldsHeavy(): seq[cstring] {.importjs: "(Array.from(document.querySelectorAll(" &
+  "'details:not([open])')).filter(function(n) { " &
+  "return getComputedStyle(n, '::details-content').contentVisibility === 'hidden'; })" &
+  ".map(function(n) { return n.className; }))".}
+  ## ro `details` poi le samtci cu ralte le tarmi be le se vasru be ke'a ca lo nu ke'a ganlo
 proc editorBlurred() {.importjs: "document.getElementById('editor').blur()".}
   ## vimcu le cuxna pe le batke le selci'a
 proc labelsShown(): cstring {.importjs: "(Array.from(document.getElementById('editor')" &
@@ -724,6 +741,59 @@ proc runSuite() {.async.} =
     expectThat copies <= COPIES_SPACE_MOST, "space after word copies reading of text at most `" &
         $COPIES_SPACE_MOST & "` time; got `" & $copies & "`"
   ended "Space after word copies reading of whole text once at most"
+
+  # le liste cu ralte ro linji va'o lo nu no da pe ri cu cenba
+  #   .i ku'i pa nu sisku .a pa cnino bangu .a pa cnino se ciska cu cupra lo cnino linji
+  block:
+    let
+      editor = DOCUMENT.getElementById("editor")
+      input = DOCUMENT.getElementById("palette-input")
+      texts = DOCUMENT.getElementById("texts")
+    forgotten()
+    recordsPut(TEXTS_FEW)
+    await textWritten(TEXT_PASTED)
+    editor.keyed("/")
+    let (rows, count) = (rowsListed(), texts.childElementCount.to(int))
+    rowsHeld()
+    input.keyed("Escape")
+    editor.keyed("/")
+    expectThat rows.len > 0 and rowsLost() == 0 and rowsListed() == rows, "second opening of " &
+        "menu keeps each row and each text; got `" & $rowsLost() & "` lost"
+    input.lettered("kla")
+    soughtNow()
+    expectThat rowsListed() != rows, "search shows rows of its own"
+    input.keyed("Escape")
+    editor.keyed("/")
+    expectThat rowsListed() == rows, "opening after search shows rows at rest"
+    discard DOCUMENT.querySelector("[data-language=\"jbo\"]").click()
+    input.keyed("Escape")
+    editor.keyed("/")
+    expectThat rowsListed().len == rows.len and rowsListed() != rows, "opening after change of " &
+        "language shows rows in that language"
+    discard DOCUMENT.querySelector("[data-language=\"en\"]").click()
+    input.keyed("Escape")
+    recordsPut(TEXTS_FEW + 1)
+    editor.keyed("/")
+    expectThat rowsListed() == rows and texts.childElementCount.to(int) == count + 1,
+        "opening shows text that other page kept meanwhile; got `" &
+        $texts.childElementCount.to(int) & "` for `" & $count & "`"
+    input.keyed("Escape")
+    forgotten()
+  ended "Menu opened again builds no row and no text again, unless one of them changed"
+
+  # pa kancu cu rinka lo nu le samtci cu cadzu ro dacti pe le papri ca ro nu le liste cu kalri
+  #   .i ji'a pa `details` poi ganlo gi'e ralte le tarmi be le se vasru be vo'a cu go'i
+  #   .i no cipra ne'i le papri cu ka'e merli le temci be le nu cadzu
+  block:
+    await textWritten(TEXT_PASTED)
+    let words = wordsIn(0)
+    words[0].clicked
+    for _ in 0..<FRAMES_WIDTH: await nextFrame()
+    expectThat DOCUMENT.querySelectorAll("details").length.to(int) > 1, "card has fold of its own"
+    expectThat countersFound().len == 0, "no part of page has list counter, since each one makes " &
+        "menu walk whole text; got `" & $countersFound() & "`"
+    expectThat foldsHeavy().len == 0, "closed fold leaves layout; got `" & $foldsHeavy() & "`"
+  ended "Folds of page cost no walk of whole text as menu opens and closes"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 
