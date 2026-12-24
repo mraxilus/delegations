@@ -443,6 +443,18 @@ func bearer(site: Site, arm: Arm): Dancer =
   if site.is_own == (arm.dancer == Dancer.Lead): Dancer.Lead else: Dancer.Follow
 
 
+func isUnder*(contact: Contact; arm: Arm, part: Capsule): bool =
+  ## Say whether hand that rests lies on this part, or runs on over it.
+  ##   Fingers run over whole body, or along arm: up onto its shoulder, or down over its hand.
+  let rest = contact.rests[arm]
+  if rest.isNone or rest.get.bearer(arm) != part.dancer: return false
+  if rest.get.limb.isNone:
+    return part.arm.isNone or (part.part == Part.Upper and part.arm.get != arm)
+  let (side, along) = rest.get.limb.get
+  if part.arm.isNone: return along < 1.0 and part.part in {Part.Torso, Part.Girdle}
+  part.arm.get == arm(part.dancer, side) and (part.part != Part.Hand or along >= 1.0)
+
+
 func isTouching(contact: Contact, a, z: Capsule): bool =
   ## Say whether one of two parts is hand that rests on body of other, or is about to.
   for (hand, on) in [(a, z), (z, a)]:

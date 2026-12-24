@@ -20,7 +20,7 @@ when compileOption("profiler"):
 
 import std/[hashes, math, options, random, sequtils, strformat, unittest]
 
-import ../couple/[ask, braid, clear, dance, figure, limits, settle, social, trace, turn]
+import ../couple/[ask, braid, clear, dance, figure, fingers, limits, settle, social, trace, turn]
 import ../couple/band {.all.}
 import ../couple/dance {.all.}
 import ../couple/score {.all.}
@@ -276,6 +276,10 @@ const  #  List what is seen in video, read frame by frame and apart from score.
   ]
     ## List touches of video that readers settled; program writes them from what readers gave,
     ##   and never from score, so law compares two sources.
+  FINGERS_LEAST = 0.05  ## Let fingers past palm be so short, since chord cuts across round neck.
+  FINGERS_MOST = 0.075  ## Let them be so long.
+  FINGERS_SUNK = 0.005  ## Let fingers sink so far into part that hand does not rest on.
+  FINGERS_FLOOR = 400  ## Ask for so many hands that rest, over whole dance.
   BRUSH_MOST = 0.03  ## Let forearm or heel of hand that lies on body stand so far off skin.
   BRUSHEDS: array[2, Brushed] = [(7.79, 7.96, Arm.LeadRight), (13.21, 13.67, Arm.LeadLeft)]
     ## List touches of video by forearm or heel of hand, while end of hand stands past body.
@@ -1834,6 +1838,38 @@ suite "Internal: Dance":
         checkpoint &"lower `{arm}` at `{TIME_FROM + float(i) / dance.score.rate:.2f}` stands " &
           &"`{air:.3f}` off body"
         check air < BRUSH_MOST
+
+
+  test "fingers of social dance lie on skin past palm, as long as asked, and meet nothing else":
+    let dance = social_played
+    var tally = 0
+    for i in 0..<dance.guides.len:
+      let figure = dance.placed(i)
+      for arm in Arm:
+        let laid = figure.fingers(arm)
+        check laid.isSome == figure.contact.rests[arm].isSome
+        if laid.isNone: continue
+        let
+          size = dance.score.stature[arm.dancer]
+          spots = [figure.tip(arm).at, laid.get.middle, laid.get.tips]
+          long = norm(spots[1] - spots[0]) + norm(spots[2] - spots[1])
+        checkpoint &"fingers of `{arm}` at `{TIME_FROM + float(i) / dance.score.rate:.2f}`"
+        check long in FINGERS_LEAST * size .. FINGERS_MOST * size
+
+        # Find part that fingers come nearest to, of those that hand does not rest on.
+        var (air, near) = (Inf, "")
+        for part in figure.capsules:
+          if part.arm == some(arm) or figure.contact.isUnder(arm, part): continue
+          for piece in 0..1:
+            for step in 0..SAMPLES_PART:
+              let
+                at = spots[piece] + (spots[piece+1] - spots[piece]) * (step / SAMPLES_PART)
+                gap = figure.offSkin(part, at).gap - laid.get.radius_tips
+              if gap < air: (air, near) = (gap, &"{part.part} of {part.dancer}")
+        checkpoint &"they stand `{air:.3f}` off `{near}`"
+        check air > -FINGERS_SUNK
+        inc tally
+    check tally > FINGERS_FLOOR
 
 
   test "elbow of social dance stands over head where film shows it there, as hand combs hair":
