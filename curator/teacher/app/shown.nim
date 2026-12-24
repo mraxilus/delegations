@@ -31,7 +31,7 @@ type  #  Define words of page by message and language.
     NameAttractor, NameJulia, NameLace
     LineAttractor, LineJulia, LineLace
     # Cost of frame: curve of frame times, and two lines of it.
-    HeadCost, NameInterval, NameLogarithmic, LineWaits
+    HeadCost, NameInterval, NameLogarithmic, NameScale, LineWaits
     # List of what takes time in frame: its two bars, its columns and its rows.
     HeadSpent, NameEvery, NameSlowest
     ColumnStage, ColumnMean, ColumnLongest, ColumnSteps
@@ -53,7 +53,8 @@ type  #  Define words of page by message and language.
 
   Words = array[Language, string]  ## Define words of one message in each language.
 
-const  #  Hold words of each message, and message of each picture and fault.
+const  #  Hold language of page, words of each message, and message of each picture and fault.
+  LANGUAGE_PAGE* = Language.English  ## Hold language that page shows; table holds no other.
   LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
     Message.Title: [Language.English: "Planted faults"],
     Message.Lead: [
@@ -85,6 +86,7 @@ const  #  Hold words of each message, and message of each picture and fault.
     Message.HeadCost: [Language.English: "Frame times"],
     Message.NameInterval: [Language.English: "From frame to frame"],
     Message.NameLogarithmic: [Language.English: "log"],
+    Message.NameScale: [Language.English: "log scale"],
     Message.LineWaits: [Language.English: "Play the picture to see what its frame costs."],
     Message.HeadSpent: [Language.English: "Where the time goes"],
     Message.NameEvery: [Language.English: "Mean frame"],
@@ -104,8 +106,8 @@ const  #  Hold words of each message, and message of each picture and fault.
     Message.StageBrowser: [Language.English: "Layout, paint"],
     Message.StageWait: [Language.English: "Wait"],
     Message.LineUnseen: [
-      Language.English: "No figure here shows painting on the graphics chip, or the collection " &
-          "of memory."
+      Language.English: "Counts may miss some. No figure shows painting, or the collection of " &
+          "memory."
     ],
     Message.HeadFaults: [Language.English: "Fault"],
     Message.HeadFaultsWork: [Language.English: "In the code of the picture"],
@@ -327,6 +329,27 @@ func fewShown*(language: Language, frames: int): string =
   case language
   of Language.English:
     dressed(if frames == 1: "1 frame so far" else: &"{frames} frames so far", IS_FALSE)
+
+
+func figuresShown*(language: Language; code, interval: float): string =
+  ## Say both figures as sentence, for person who hears page.
+  case language
+  of Language.English:
+    let whole = &"{language.numberShown(interval)}{SPACE_UNIT}ms"
+    dressed(&"Code takes {language.numberShown(code)} of {whole} in one frame.", IS_FALSE)
+
+
+func splitShown*(
+  language: Language; parts: openArray[tuple[name: string, milliseconds: float]]; whole: float
+): string =
+  ## Say what each part of frame takes, for person who hears bar.
+  case language
+  of Language.English:
+    var text = &"{language.numberShown(whole)}{SPACE_UNIT}ms"
+    for i, part in parts:
+      text.add (if i == 0: ": " else: ", ")
+      text.add &"{part.name} {language.numberShown(part.milliseconds)}"
+    dressed(text, IS_FALSE)
 
 
 func bytesShown(language: Language, bytes: int): string =

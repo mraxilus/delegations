@@ -25,7 +25,7 @@ import ./[browser, costs, panel, shown]
 
 
 const  #  Fix language, budget of frame, and size of chart.
-  LANGUAGE = Language.English  ## Hold language of page; table holds no other.
+  LANGUAGE = LANGUAGE_PAGE  ## Alias language of page.
   BUDGET = 1000 / 120  ## Give time that frame may take, in milliseconds, at 120 in each second.
   MS_SHOWN = 500.0  ## Give time from one drawing of panel to next, so that person can read it.
   HEIGHT_CHART = 64  ## Count rows of chart of census.

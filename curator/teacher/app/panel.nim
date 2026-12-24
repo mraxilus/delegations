@@ -10,7 +10,10 @@
 ##         until code misses beat.
 ##   Rows keep one order, since person compares two faults and row that moves is hard to follow.
 ##   Panel draws seldom, writes text and styles of elements that stand already, and reads no size.
-##     So its own row, `Stage.Report`, stays small, and it asks browser for no layout of its own.
+##     So its own row, `Stage.Report`, stays small, and it never waits for layout inside its code.
+##   Person who hears page takes bar by name that lists its pieces, and count by its stage.
+##     Sentence of both figures comes once after each pick, since new one twice in second would
+##         never end.
 
 {.experimental: "strictFuncs".}
 
@@ -23,7 +26,7 @@ import ./[browser, costs, counts, curves, shown]
 
 
 const  #  Fix language, and order of rows.
-  LANGUAGE = Language.English  ## Hold language of page; table holds no other.
+  LANGUAGE = LANGUAGE_PAGE  ## Alias language of page.
   ORDER_SHOWN = [
     StageShown(Stage.Compute), Stage.Light, Stage.Colour, Stage.Census, Stage.Canvas, Stage.Keep,
     Stage.Elements, Stage.Report,
@@ -38,6 +41,7 @@ type  #  Define elements that panel writes.
       ## Hold cell of second line, which says what stage copied, built or read.
 
   Bar = object  ## Define bar of one frame.
+    line: JsObject  ## Hold bar itself, whose name says what its colours show.
     stages: array[StageShown, JsObject]
     browser, whole: JsObject
 
@@ -61,6 +65,7 @@ proc makeRow(name: Message, colour: string): Row =
   result.row.hidden = true
   let head = make("th")
   head.scope = cstring("row")
+  head.id = cstring("stage-" & colour)
   let dot = make("i", "dot")
   dot.dataset.stage = cstring(colour)
   head.append(dot, make("span", text = name.words(LANGUAGE)))
@@ -69,24 +74,27 @@ proc makeRow(name: Message, colour: string): Row =
   let line = make("tr", "found")
   result.found = make("td")
   result.found.colSpan = 4
+  result.found.headers = head.id  # Else reader who hears page meets count with no stage.
   line.append(result.found)
   discard byId("stages").append(result.row, line)
 
 
 proc makeBar(name: Message): Bar =
   ## Make bar of one frame, with one piece for each stage and one for browser.
-  let bar = make("div", "split")
+  result.line = make("div", "split")
+  result.line.setAttribute("role", "img")
   for stage in ORDER_SHOWN:
     result.stages[stage] = make("i")
     result.stages[stage].dataset.stage = cstring($stage)
-    bar.append(result.stages[stage])
+    result.line.append(result.stages[stage])
   result.browser = make("i")
   result.browser.dataset.stage = cstring("Browser")
-  bar.append(result.browser)
-  result.whole = make("dd")
-  let line = make("div")
-  line.append(make("dt", text = name.words(LANGUAGE)), bar, result.whole)
-  discard byId("bars").append(line)
+  result.line.append(result.browser)
+  result.whole = make("span")
+  let (group, cell) = (make("div"), make("dd"))
+  cell.append(result.line, result.whole)
+  group.append(make("dt", text = name.words(LANGUAGE)), cell)
+  discard byId("bars").append(group)
 
 
 proc makeMarks() =
@@ -144,6 +152,15 @@ proc showBar(bar: Bar, split: Split) =
   bar.browser.widen(split.browser.get(0))
   bar.whole.write(LANGUAGE.millisecondsShown(split.whole))
 
+  # Name bar by its pieces, since colours alone say them to eye.
+  var parts: seq[tuple[name: string, milliseconds: float]]
+  for stage in ORDER_SHOWN:
+    if split.stages[stage] > 0:
+      parts.add (LUT_NAME_BY_STAGE[stage].words(LANGUAGE), split.stages[stage])
+  if split.browser.get(0) > 0:
+    parts.add (Message.StageBrowser.words(LANGUAGE), split.browser.get)
+  bar.line.setAttribute("aria-label", cstring(LANGUAGE.splitShown(parts, split.whole)))
+
 
 func wait(split: Split): float =
   ## Give time of frame that no stage took, and browser neither.
@@ -159,7 +176,9 @@ proc showTimes(row: Row; mean, longest: float) =
 
 proc showCosts*(costs: Costs) =
   ## Show figures of times: curve, bars and rows.
+  let is_first = COSTS_SHOWN.frames == 0
   COSTS_SHOWN = costs
+  if is_first: byId("status").write(LANGUAGE.figuresShown(costs.code, costs.interval))
   byId("script").write(LANGUAGE.millisecondsShown(costs.code))
   byId("interval").write(LANGUAGE.millisecondsShown(costs.interval))
   byId("axis").write(LANGUAGE.axisShown(costs.axis))
@@ -207,7 +226,7 @@ proc showCounts*(counts: Counts) =
 proc dropCosts*() =
   ## Drop each figure, so that none stays beside fault after it; rows keep their places.
   COSTS_SHOWN.frames = 0
-  for id in ["script", "interval", "axis", "slow"]: byId(id).textContent = ""
+  for id in ["script", "interval", "axis", "slow", "status"]: byId(id).textContent = ""
   for id in ["curve-frame", "curve-code"]: byId(id).setAttribute("d", "")
 
   proc drop(row: Row) =
@@ -219,6 +238,7 @@ proc dropCosts*() =
     for piece in bar.stages: piece.style.width = "0"
     bar.browser.style.width = "0"
     bar.whole.textContent = ""
+    bar.line.removeAttribute("aria-label")
 
   for row in ROWS_STAGE: row.drop
   ROW_BROWSER.drop

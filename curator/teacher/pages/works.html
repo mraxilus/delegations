@@ -44,6 +44,7 @@
 
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
+html { scroll-padding: 220px 0 24px; }  /* Focus moves page past curve that stays at its top. */
 body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 var(--sans);
   overflow-x: clip; }
 button, input { font: inherit; color: inherit; }
@@ -57,7 +58,7 @@ h1, h2, p, dl, dd { margin: 0; }
 /* Picture leads: it takes width of its column, and what cost leaves of height of window.
    Cost of frame stays in view while person picks fault: under picture, or at top of phone. */
 .view { display: contents; }
-.stage { position: relative; width: min(100%, calc(100vh - 352px)); aspect-ratio: 1;
+.stage { position: relative; width: min(100%, max(240px, calc(100vh - 200px))); aspect-ratio: 1;
   margin: 0 auto; }
 .stage canvas { display: block; width: 100%; height: 100%; }
 .veil { position: absolute; inset: 0; pointer-events: none; display: none; }
@@ -123,10 +124,11 @@ legend { padding: 0; font: 600 17px/1.3 var(--serif); }
 .notes p { min-height: 1.4em; }
 
 /* List of what takes time: two bars split by stage, and one row for each stage. */
-#bars div:not(.split) { display: grid; grid-template-columns: 96px 1fr 72px; gap: 0 10px;
-  align-items: center; min-height: 22px; }
+#bars > div { display: grid; grid-template-columns: 96px 1fr; gap: 0 10px; align-items: center;
+  min-height: 22px; }
 #bars dt { color: var(--soft); font-size: 14px; }
-#bars dd { font: 400 13px/1.4 var(--mono); text-align: right; }
+#bars dd { display: grid; grid-template-columns: 1fr 72px; gap: 0 10px; align-items: center;
+  font: 400 13px/1.4 var(--mono); text-align: right; }
 .split { display: flex; gap: 2px; height: 8px; border-radius: 4px; background: var(--raised);
   overflow: hidden; }
 .split i { flex: 0 1 auto; width: 0; height: 100%; background: var(--of); }
@@ -175,11 +177,20 @@ input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: var(--
 summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
 #chart { display: block; width: 100%; height: 96px; margin-top: 10px; }
 
+.heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap; }
+
+/* Low window has no room for curve beside controls, so curve scrolls away with rest. */
+@media (max-height: 560px) {
+  html { scroll-padding-top: 24px; }
+  .times { position: static; }
+}
 @media (min-width: 1180px) {
+  html { scroll-padding-top: 24px; }
   .page { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
     align-content: start; padding-inline: 32px; }
   .view { display: grid; gap: 16px; align-self: start; position: sticky; top: 24px; }
-  .stage { margin: 0; }
+  .stage { width: min(100%, max(240px, calc(100vh - 372px))); margin: 0; }
   .cost { display: grid; grid-template: auto 1fr / 1fr 1.12fr; gap: 6px 32px; }
   .times { position: static; padding: 0; }
   .notes { grid-column: 1; margin: 0; }
@@ -199,9 +210,10 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
       <div id="times" class="times">
         <div class="head">
           <h2 id="cost-head">@WORD:HeadCost@</h2>
-          <button id="log" type="button" aria-pressed="false">@WORD:NameLogarithmic@</button>
+          <button id="log" type="button" aria-pressed="false"
+            aria-label="@WORD:NameScale@">@WORD:NameLogarithmic@</button>
         </div>
-        <div class="curve" aria-hidden="true">
+        <div class="curve" role="img" aria-labelledby="axis slow">
           <div id="levels"></div>
           <svg viewBox="0 0 1000 1000" preserveAspectRatio="none">
             <path id="curve-frame"/><path id="curve-code"/></svg>
@@ -212,6 +224,7 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
           <div><dt>@WORD:NameInterval@</dt><dd id="interval"></dd></div>
         </dl>
         <p id="waits" class="waits" hidden>@WORD:LineWaits@</p>
+        <p id="status" class="heard" role="status"></p>
       </div>
       <div class="notes">
         <p id="axis"></p>
