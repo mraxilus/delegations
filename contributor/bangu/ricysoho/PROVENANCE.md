@@ -3743,9 +3743,7 @@ ni'o **le ctuca be pa lerfu .a pa sinxa cu jarco le smuni be ro valsi poi le ler
   .i ca lo nu cenba le selci'a kei pa valsi poi zvati lo bartu be le cenba cu stali le sinxa
       Verified by `browser/suite_layers.nim`.
 
-## ni'o ni'o ni'o le papri pe lo nu ciska
-
-ni'o **`pages/editor.html` cu du le papri po'o pe le vi selgu'a to `D1` pe `#1186` toi**
+## ni'o ni'o ni'o lo mupli pe le papri
 
 ni'o **le genturfa'i cu tcidu ro valsi pe ro mupli pe le papri to `#1382` toi**
     Verified by `suites/test_samples.nim`.
@@ -3754,6 +3752,25 @@ ni'o **le genturfa'i cu tcidu ro valsi pe ro mupli pe le papri to `#1382` toi**
   .i le romoi mupli cu se cpacu fi `citri lo glibau` pe `Wikipedia` to `#1382D5 b` toi
   .i le prosa cu seljva `CC BY-SA 4.0` gi'e se cpacu fi lo vreji ki'u lo nu `API` cu spuda `429`
   .i le papri cu cusku le terga'i .e le crujva be ri Verified by `browser/suite_layers.nim`.
+
+ni'o **le papri cu jarco le lisri be lo cicyractu .e lo cakyrespa ca lo nu cfari to `#1382` toi**
+    Verified by `browser/suite_keys.nim`.
+  .i `Architect` dunda le lisri
+  .i zo dzuli'u cu basti zo cadli'u ki'u lo nu le pamoi rafsi be zo cadli'u cu rafsi zo cando
+      Verified by `suites/test_samples.nim`.
+  .i zo ju'i cu basti lu .a'a doi li'u ki'u lo nu zo .a'a cusku lo du'u le cusku po'o cu jundi
+      Verified by `suites/test_samples.nim`.
+  .i le gunka cu tcidu le lisri ki'u lo nu ri clani
+  .i se ki'u bo le papri cu jarco le selci'a pu lo nu tcidu
+  .i de'i `2026-12-24` ca `e125a8a08` ne'i `Chromium 158.0.8127.36` poi ganra `1280 px` gi'e clani
+      `800 px` ku'o le selci'a cu se jarco ba `0.4 s` gi'e ponse lo linji ba `1.3 s` ca pa nu cipra
+  .i le se jdima cu du lo nu no linji cu se pixra va'o lo nu pa prenu cu ciska pa valsi pu lo nu le
+      gunka cu dunda le pamoi pagbu
+  .i le linji cu se pixra ba lo nu le valsi cu mulno to `#1489D7` toi
+
+## ni'o ni'o ni'o le papri pe lo nu ciska
+
+ni'o **`pages/editor.html` cu du le papri po'o pe le vi selgu'a to `D1` pe `#1186` toi**
 
 ni'o **le papri cu pilno ro le mu pixra be le papri to `D1 c` pe `#1186` toi**
   .i ki'u lo nu no sorcu cu dunda kei le papri na vasru lo glico selsku be lo jufra .a lo sumti .e
