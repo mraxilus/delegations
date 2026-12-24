@@ -12,6 +12,8 @@
 ##     - `selectGrade` and `selectGradeAnti` give type and value of operator that they name;
 ##     - `selectElement` reads each basis of m, and basis that m lacks fails: at build time where it
 ##       is known there, else on assertion;
+##     - grade that algebra lacks stops selection, at runtime and at build time;
+##     - each alias runs each argument once, as it is template;
 ##     - result shares no storage with m, so write to one leaves other as it was.
 ##   Reference `isolate` walks every basis of whole multivector and reads grade of each.
 ##     So it reads each value whole (IX.2), and neither slice nor storage of library.
@@ -193,6 +195,37 @@ proc holdStatic[B: static Bases, G: static int](m: MultivectorOf[B]) =
     holdStatic[B, G + 1](m)
 
 
+proc holdInvalid[B: static Bases](m: MultivectorOf[B]) =
+  ## Hold that grade that algebra lacks stops selection by operator and by alias.
+  ##   Form of pin stops on index of its table, and typed form on range, so law reads `Defect`.
+  for g in [int(Grade.low) - 1, int(Grade.high) + 1]:
+    doAssertRaises(Defect): discard m{Grade(g)}
+    doAssertRaises(Defect): discard m{GradeAnti(g)}
+    doAssertRaises(Defect): discard m.selectGrade(Grade(g))
+    doAssertRaises(Defect): discard m.selectGradeAnti(GradeAnti(g))
+  const (g, anti) = (Grade(int(Grade.high) + 1), GradeAnti(int(Grade.high) + 1))
+  doAssert not compiles(m{g}) and not compiles(m{anti}),
+    &"Grade that algebra lacks fails at build time; got build for `{B}`."
+
+
+proc holdArguments[B: static Bases](m: MultivectorOf[B]) =
+  ## Hold that each alias runs each argument once, at argument known at runtime alone.
+  var count = 0
+  proc next[T](value: T): T =
+    ## Count one run of argument, and pass its value on.
+    inc count
+    value
+  discard next(m).selectGrade(next(Grade(1)))
+  discard next(m).selectGradeAnti(next(GradeAnti(1)))
+  when Bases(B).card > 0:  # Skip type of no bases, whose `[]` stops compiler itself.
+    for b in B:
+      discard next(m).selectElement(next(b))
+      break
+    doAssert count == 6, &"Aliases run each argument once; got `{count}` runs of 6 for `{B}`."
+  else:
+    doAssert count == 4, &"Aliases run each argument once; got `{count}` runs of 4 for `{B}`."
+
+
 proc holdStorage[B: static Bases](m: MultivectorOf[B]) =
   ## Hold that write to result of selection leaves operand as it was.
   let before = m.toMultivector
@@ -236,7 +269,10 @@ proc holdTypes[I: static int]() =
       holdRuntime(m)
       holdStatic[bases_type, 0](m)
       holdStorage(m)
-      if i == 0: holdElements[bases_type, 0](m)
+      if i == 0:
+        holdElements[bases_type, 0](m)
+        holdInvalid(m)
+        holdArguments(m)
     holdTypes[I + 1]()
 
 

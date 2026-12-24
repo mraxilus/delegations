@@ -9,54 +9,22 @@ known at runtime alone, it names no type, so the result keeps the type of the op
 grade is known at build time, the result holds the bases of that grade alone, as each form of P04
 holds the bases that it reaches. So `m{Grade(2)}` of an even multivector is a `Multivector2`.
 
-The first form walks the storage of the operand, and writes each coefficient once. A table that the
-build derives from the type gives the grade of each one. Basis order sorts by grade, so the
-coefficients of one grade stand side by side in each type. The second form copies that run of
-storage, at bounds that the build knows.
+Basis order sorts by grade, so the coefficients of one grade stand side by side in each type. The
+first form takes one loop for each grade of the type, at bounds that the build knows. It copies the
+run of the grade, and writes zero to each other. A grade that the algebra lacks stops it, as at pin.
+The second form copies one run.
 
 A whole multivector keeps its type in both forms, as each operator on it does. The form of pin stays
 for a grade known at runtime. Nim prefers the new form where the grade is known at build time. There
 it runs the loop of pin, at constant bounds.
 
 `selectGrade`, `selectGradeAnti` and `selectElement` take any type through the operators that they
-name. Each stands twice, since a parameter of a routine is no build-time value inside it. So the
-form for a build-time argument passes it on as one, and `selectElement` of a basis that its type
-lacks fails at build time.
+name. Each is a template, as `[]` of pin is. A parameter of a routine is no build-time value inside
+it, so a function would lose the type. A template passes a build-time argument on as one. So
+`selectElement` of a basis that its type lacks fails at build time.
 
 This change builds on P04, `basis-set-forms`, whose type of no bases it returns. It names its result
 types through `zeroNamed` of P14, `typed-sums`, which P04 builds on.
-
-## Edit `pga/multivectors.nim`
-
-```nim
-  let g = when G is GradeAnti: grade.toBase else: grade
-  for b in LUT_BASES_BY_GRADE[g]:
-    result[b] = m[b]
-```
-
-```nim
-  let g = when G is GradeAnti: grade.toBase else: grade
-  for b in LUT_BASES_BY_GRADE[g]:
-    result[b] = m[b]
-
-
-func `{}`*[B: static Bases; G: Grade | GradeAnti](
-  m: MultivectorOf[B], grade: G,
-): MultivectorOf[B] {.inline, noinit.} =
-  ## Select (anti)grade-vector part from multivector of any type, i.e. ⟨𝐦⟩k or ⟨𝐦⟩𝕜.
-  ##   Grade known at runtime alone names no type, so result keeps type of 𝐦.
-  ##   Every coefficient is written once, as walk of storage reads no index of basis.
-  const lut_grade_by_index = block:
-    var (lut, i) = (default(array[Bases(B).card, Grade]), 0)
-    for b in B:
-      lut[i] = b.grade
-      inc i
-    lut
-
-  let g = when G is GradeAnti: grade.toBase else: grade
-  for i in low(m.elements)..high(m.elements):
-    result.elements[i] = if lut_grade_by_index[i] == g: m.elements[i] else: 0
-```
 
 ## Edit `pga/multivectors.nim`
 
@@ -73,6 +41,43 @@ func basesSelected(B: Bases, grade: Grade): Bases {.compileTime.} =
     if b.grade == grade: result.incl(b)
 
 
+macro emitSelectedByGrade(B: static Bases, r, m, g: untyped): untyped =
+  ## Emit one loop per grade of `B` over its run of storage, at constant bounds.
+  ##   Basis order sorts by grade, so bases of one grade stand side by side in storage.
+  ##   No table is read at runtime: Nim puts table in C file of library, so gcc cannot fold its
+  ##     entries into caller.
+  result = newStmtList()
+  var offset = 0
+  for grade in Grade.low..Grade.high:
+    let count = basesSelected(B, grade).card
+    if count == 0: continue
+    let
+      i = genSym(nskForVar, "i")
+      (first, last, grade_run) = (newLit(offset), newLit(offset + count - 1), newLit(int(grade)))
+    result.add quote do:
+      if `g` == `grade_run`:
+        for `i` in `first`..`last`: `r`.elements[`i`] = `m`.elements[`i`]
+      else:
+        for `i` in `first`..`last`: `r`.elements[`i`] = 0
+    offset += count
+
+
+func `{}`*[B: static Bases; G: Grade | GradeAnti](
+  m: MultivectorOf[B], grade: G,
+): MultivectorOf[B] {.inline, noinit.} =
+  ## Select (anti)grade-vector part from multivector of any type, i.e. ⟨𝐦⟩k or ⟨𝐦⟩𝕜.
+  ##   Grade known at runtime alone names no type, so result keeps type of 𝐦.
+  ##   Grade that algebra lacks stops program, as it stops form of whole multivector.
+
+  # Bound grade, as type of grade holds any integer.
+  let g = range[int(Grade.low)..int(Grade.high)](
+    int(when G is GradeAnti: grade.toBase else: grade)
+  )
+
+  # Write each coefficient once: keep those of grade, and set each other to zero.
+  emitSelectedByGrade(B, result, m, g)
+
+
 func zeroSelected[B: static Bases, grade: static Grade](): auto {.inline.} =
   ## Get zero of type of grade-vector part of multivector with bases `B`.
   ##   Whole multivector keeps its type, as each operator on it does.
@@ -85,6 +90,7 @@ func `{}`*[B: static Bases](
 ): typeof(zeroSelected[B, grade]()) {.inline.} =
   ## Select grade-vector part at grade known at build time, i.e. ⟨𝐦⟩k.
   ##   Result holds bases of 𝐦 in that grade alone, named where a named type has them.
+  ##   Result is filled with zero first, since whole multivector writes one grade alone.
   const slice = LUT_BASES_BY_GRADE[grade]
   when Bases(B) == {Basis.scalar..Basis.scalarAnti}:
     for b in slice:
@@ -119,27 +125,15 @@ func selectGradeAnti*(m: Multivector, g: GradeAnti): Multivector {.inline.} = m{
 ```
 
 ```nim
-func selectElement*[A: static Bases](m: MultivectorOf[A], b: Basis): Coefficient {.inline.} = m[b]
+template selectElement*[A: static Bases](m: MultivectorOf[A], b: Basis): Coefficient = m[b]
   ## Select specific basis element from multivector.
-  ##   Basis that type lacks stops program.
+  ##   Basis that type lacks fails at build time where build knows it, and stops program otherwise.
 
-func selectElement*[A: static Bases](
-  m: MultivectorOf[A], b: static Basis,
-): Coefficient {.inline.} = m[b]
-  ## Select basis element known at build time from multivector.
-  ##   Basis that type lacks fails at build time.
+template selectGrade*[A: static Bases](m: MultivectorOf[A], g: Grade): auto = m{g}
+  ## Select grade-vector part from multivector.
+  ##   Grade known at build time gives type of that grade alone; else result keeps type of 𝐦.
+  ##   Template, as parameter of function is no build-time value inside it.
 
-func selectGrade*[A: static Bases](m: MultivectorOf[A], g: Grade): auto {.inline.} = m{g}
-  ## Select grade-vector part from multivector, in type of multivector.
-
-func selectGrade*[A: static Bases](m: MultivectorOf[A], g: static Grade): auto {.inline.} = m{g}
-  ## Select grade-vector part known at build time from multivector, in type of that grade alone.
-
-func selectGradeAnti*[A: static Bases](m: MultivectorOf[A], g: GradeAnti): auto {.inline.} = m{g}
-  ## Select antigrade-vector part from multivector, in type of multivector.
-
-func selectGradeAnti*[A: static Bases](
-  m: MultivectorOf[A], g: static GradeAnti,
-): auto {.inline.} = m{g}
-  ## Select antigrade-vector part known at build time from multivector, in type of it alone.
+template selectGradeAnti*[A: static Bases](m: MultivectorOf[A], g: GradeAnti): auto = m{g}
+  ## Select antigrade-vector part from multivector, in type that `selectGrade` gives.
 ```
