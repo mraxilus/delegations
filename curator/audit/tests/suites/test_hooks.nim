@@ -1499,6 +1499,23 @@ suite "Hooks":
       check countLate(text & "\n\n" & SIGNOFF_COORDINATOR) == 1  # sign-off stands between
     check countLate(head & card, fact) == 0  # fact between two pictures of one act
     check countLate(SIGNOFF_COORDINATOR, update) == 1  # picture after sign-off, and not second one
+
+    # Picture that opens turn follows last text of turn before, whose working line may close it.
+    #   Case as found on 2026-12-24: app gave text before call as summary, so picture stood alone.
+    proc lateNext(text: string): seq[Finding] =
+      ## Read findings of turn that opens with picture, after turn that ends with text.
+      checkPicturesTurn((asked & lineSaid(text) & lineUser("Timer ended.", "task") & sent &
+        lineSaid("Done.")).parseTurn(is_coordinator = true))
+    for text in [update, head & block_pull, head & card]:
+      check lateNext(text).len == 0
+      check lateNext(text & "\n\n**Working:** the next read is in 40 min.").len == 0
+      check lateNext(text & "\n\nI read the next thread.").len == 1
+    check lateNext(SIGNOFF_COORDINATOR).len == 1
+    let summary = $(%*{"type": "assistant", "message": {"content": [{"type": "thinking",
+      "thinking": "One pull request is ready."}]}}) & "\n"
+    let replaced = checkPicturesTurn((asked & summary & sent & lineSaid("Done."))
+      .parseTurn(is_coordinator = true))
+    check replaced.len == 1 and "never saw it" in replaced[0].help
     for text in [
       "",
       "I read the next thread.",
@@ -1628,6 +1645,10 @@ suite "Hooks":
       checkpoint part
       check broken != whole
       check checkGroupsWhole(broken).messages.anyIt(part in it)
+
+    # Block that never came tells that Architect most likely never saw it (row 55).
+    check checkGroupsWhole(whole.replace(head_5 & card & "\n\n", "")).mapIt(it.toLine)
+      .anyIt("none for `C5`" in it and "never saw it" in it)
 
     # Table in earlier order gives one finding, since its acts still read.
     check checkGroupsWhole(whole.replace(table, table_before)).len == 1

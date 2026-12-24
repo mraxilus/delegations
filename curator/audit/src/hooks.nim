@@ -298,6 +298,9 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
     texts*: seq[tuple[text: string, calls: int]]
       ## List text of each assistant message of turn, with count of calls of turn before it.
       ##   Empty for other role, whose checks read none.
+    text_before*: string
+      ## Hold last text of assistant before turn, since picture can open turn after its text.
+      ##   Empty for other role, whose checks read none.
     givens*: seq[tuple[given: Given, is_turn: bool]]
       ## List each table of acts of whole transcript, in order, and whether this turn gave it.
       ##   Empty for other role, which numbers no act.
@@ -531,6 +534,9 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ##   Delegate stands second, as in table under `HEADER_WAITING` (row 45 of #1525).
   DIGITS_ACT = 4  ## Bound digits of number of act, so each one reads as `int`.
   PUT_OFF = "Put off"  ## Spell cell `#` of item Architect put off, which comes last.
+  HELP_REPLACED = "where you wrote it, Architect most likely never saw it, since app gives text " &
+    "before call as summary of one line; give block and picture again, in two turns"
+    ## Give remedy of part that message of coordinator lacks (row 55 of #1525).
   SUFFIX_PUT_OFF = "(put off)"  ## Close cell `Act` of item put off, in message of what waits.
   NONE_COORDINATOR = "none"  ## Spell part with nothing in it, which coordinator leaves out.
   LABELS_STEP = ["Next step:", "Architect:"]  ## Open line on next step of sign-off, bold taken out.
@@ -3487,7 +3493,9 @@ func isPlacePicture(text: string): bool =
   ## Decide whether picture can stand right below text, as part of what text ends with.
   ##   Text ends with live update, or with block or card that stands under number of its act.
   ##   Block ends with its table, and card with its last part, so no picture splits either.
-  let units = text.unitsBefore
+  ##   Working line below that end counts for none, since it closes turn whose picture opens next.
+  var units = text.unitsBefore
+  if units.len > 0 and units[^1].startsWith(LABEL_WORKING): units.setLen(units.high)
   if units.len == 0: return
   if units[^1].isUpdateLive: return true
 
@@ -3529,6 +3537,9 @@ func checkPicturesTurn*(turn: Turn): seq[Finding] =
   ##   So reader knows what picture shows, and which act it belongs to, before it comes (row 46 of
   ##       #1525; COORDINATOR.md, Give what waits and Live updates).
   ##   End of last text before picture decides, so second picture of one act follows first one.
+  ##     Picture that opens turn reads last text of turn before (row 55).
+  ##   App replaces text before call by summary, and transcript then holds no such text.
+  ##     So picture whose text got lost reports too, and remedy names both causes.
   ##   File of other ending is no picture (`ENDINGS_PICTURE`), as file of code sent on request.
   ##   Costs, each logged and refusing nothing:
   ##     Picture of relayed explanation reports too, since no mark sets explanation apart.
@@ -3536,8 +3547,9 @@ func checkPicturesTurn*(turn: Turn): seq[Finding] =
   for k, call in turn.calls:
     if call.name notin TOOLS_FILE or call.is_failed: continue
     if not call.files.anyIt(it.splitFile.ext.toLowerAscii in ENDINGS_PICTURE): continue
-    let texts = turn.texts.filterIt(it.calls <= k and it.text.strip.len > 0).mapIt(it.text)
-    if texts.len > 0 and not texts[^1].isSignoff and texts.joinTexts.isPlacePicture: continue
+    var texts = turn.texts.filterIt(it.calls <= k and it.text.strip.len > 0).mapIt(it.text)
+    if texts.len == 0: texts.add turn.text_before
+    if not texts[^1].isSignoff and texts.joinTexts.isPlacePicture: continue
     result.add finding(
       "",
       0,
@@ -3545,6 +3557,7 @@ func checkPicturesTurn*(turn: Turn): seq[Finding] =
       "Coordinator sends each picture right after its live update, or after end of its block or " &
         "card, under number of its act (COORDINATOR.md, Give what waits); got `" &
         call.files.join(", ") & "`.",
+      help = HELP_REPLACED,
     )
 
 
@@ -3571,9 +3584,9 @@ func checkGroupsWhole*(message: string): seq[Finding] =
     above = if at.isNone: lines else: lines[0 ..< at.get]
     units = above.unitsIn
 
-  template report(text: string) =
+  template report(text: string, remedy = "") =
     ## Add finding of form of message.
-    result.add finding("", 0, Check.GroupWhole, text)
+    result.add finding("", 0, Check.GroupWhole, text, help = remedy)
 
   if not units.anyIt(it.isPlace or it.isRelayed): return
   if not units.anyIt(it.isPlace):
@@ -3634,8 +3647,11 @@ func checkGroupsWhole*(message: string): seq[Finding] =
       let fault = cells[at_act].faultAct
       if fault.len > 0: report fault & "."
       if opening.len > 0 and number notin numbers:
-        report "Block or card of each merge and decision stands under number of its act; got " &
-          "none for `" & name & "`."
+        report(
+          "Block or card of each merge and decision stands under number of its act; got none for " &
+            "`" & name & "`.",
+          remedy = HELP_REPLACED,
+        )
       for i, heading in headings:
         if numbers[i] != number: continue
         let threads = heading.threadsIn
@@ -5572,6 +5588,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     if i >= start:
       (result.text, at_message) = (joined, i)
       if is_coordinator: result.texts.add (text: joined, calls: calls_before)
+    elif is_coordinator: result.text_before = joined
     if is_coordinator:
       for given in joined.givensIn(e.dayEntry):
         result.givens.add (given: given, is_turn: i >= start)
