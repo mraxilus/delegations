@@ -16,6 +16,7 @@
 ##   |             | syllable missing, with chance of each likely reason |               |
 ##   | nif         | leaves in NIF of parser, and as text it reads       |               |
 ##   | listening   | each stage above, run while audio arrives           |               |
+##   |             | recording of any length heard, in windows           |               |
 ##   |-------------|-----------------------------------------------------|---------------|
 ##
 ##   Recorded speech is `wave.toSpectrum.hearWhole(hear).toHeards(wave).toLeaves`

@@ -10,7 +10,8 @@
 ##   Judge, collector and rules are those of recorded speech, so nothing here knows lojban.
 ##     Bounds of quiet and voice come from last `STEPS_KEPT` steps, since rest is not known yet.
 ##   Speech gives same leaves however its audio is cut into parts (`suites/test_listening.nim`).
-##   Storage is bounded, though it is `seq`: each hearing drops what no later one reads.
+##   Storage of listener is bounded, though it is `seq`: each hearing drops what no later one reads.
+##   Recorded speech is heard whole here too, in windows that overlap (`hearWhole`).
 
 {.experimental: "strictFuncs".}
 
@@ -55,7 +56,7 @@ type  #  Define what hears, and what it listens with.
 proc hearWhole*(spectrum: Spectrum, hear: Hear): seq[Shares] =
   ## Give chances of each reading in each frame of recording, which is heard in windows.
   ##   Published model weighs each moment against each other one.
-  ##     So its memory grows with square of length: 120 s took 5.4 GB (`PROVENANCE.md`, Recogniser).
+  ##     So its memory grows with square of length: 120 s took 5.6 GB (`PROVENANCE.md`, Recogniser).
   ##   Neighbours overlap, and each frame comes from window that holds more speech around it.
   ##     Cost: 10 s around each border are heard twice.
   var first = 0  # Step where window starts.

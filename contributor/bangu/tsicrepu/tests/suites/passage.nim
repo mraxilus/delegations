@@ -5,7 +5,7 @@
 ##   Passage holds each pair that lojban permits, i.e. 423 (`suites/test_passage.nim`).
 ##   It is story, since speaker reads story as people talk, and reads list as list.
 ##     Hare and tortoise come from fable of Aesop, which no licence binds.
-##     Cost: it takes 576 words, where bare words that hold same pairs would be about 135.
+##     Cost: it takes 576 words, where 124 bare words can hold same pairs but `dl`.
 ##   Letters name most characters again, as `ry.` for `cicyractu`, since each holds pair with `y`.
 ##     `.y'y.` is name of `'` itself, and is cough here.
 ##   What it leaves out, so speech that it scores well can still fail there:
@@ -202,6 +202,7 @@ const PASSAGE* = [
 ]
   ## List title, then sentences, in order that speaker reads them.
   ##   `ni'o` opens each paragraph, and three of them open title (19.3).
+  ##     Text is written, so single one cancels no letter that `goi` gave; in talk it would.
 
 
 func text*(sentences: openArray[Sentence]): string = sentences.mapIt(it.text).join(" ")
