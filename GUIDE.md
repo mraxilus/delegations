@@ -1033,6 +1033,17 @@ Architect asked for this (#1291), since a question costs a ruling even where its
 - Name each choice that you made alone in the sign-off, as a fact. The Architect can then still
   overturn it.
 
+**A question that waits on the Architect is a decision, also where its answer is only yes or no.**
+So ask for leave in the form below, on the home of the work and in your sign-off, with options such
+as `Allow` and `Refuse`. A bare question shows one answer and no cost.
+
+- A merge takes no such form. Nor does a step that only the hand of the Architect can do, as a
+  release to publish. Nor does a question for a fact that only the Architect can see.
+- A message can still close with a question on a decision that waits, where it names that decision,
+  as `#310D1`.
+
+The `stop` hook reports a message that closes with a question, holds no decision and names none.
+
 Write each decision as a short paragraph, so that the Architect can decide it from the paragraph
 alone (#1433). Its options stand in the order of the chance that the Architect picks each.
 

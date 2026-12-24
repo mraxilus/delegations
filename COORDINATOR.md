@@ -403,6 +403,8 @@ Each message holds these parts, in this order:
 2. **`**Why together:**`** is one line, for a group of two delegates or more alone.
 3. **The table of acts** has the columns `#`, `Delegate`, `Act` and `What follows`. Merges come
    first, and open with `Merge`. Then come decisions, which open with `Decide`, then each other act.
+   - An act that asks for an answer is a decision, for a yes or a no too (`GUIDE.md`, A decision).
+     So it opens with `Decide`, names its card, and never opens with `Say` or `Allow`.
    - A new act takes the lowest free number above each number given that day, in UTC. So the
      numbers of a day only rise, and show how much came. The first new act of a day takes `C1`.
    - An open act keeps its number, also over midnight and while it is put off. A new act passes that
