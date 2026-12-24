@@ -578,4 +578,8 @@ env:
     check used("actions/checkout@v7").len == 0  # GitHub's own, whose runner runs all of it
     check used("./.github/actions/setup-nim").len == 0  # read on this tree
     check used("actions-other/checkout@v7").len == 2  # account is whole word
+    check used("a/actions/b@v2").len == 2  # account opens target
+    check used("a/b@v2  # " & commit).len == 2  # comment pins nothing
+    let several = "- uses: actions/checkout@v7\n- uses: a/b@v2\n- uses: a/c@v3\n"
+    check checkActions("x.yml", several).mapIt(it.line) == @[2, 3]  # each step is read
     check checkActions("x.yml", "# uses: a/b@v2\n").len == 0  # comment runs nothing

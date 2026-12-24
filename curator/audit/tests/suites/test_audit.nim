@@ -214,6 +214,13 @@ suite "Audit":
     check gated.auditTree.filterIt(it.rule == "koch.workflow-gate").mapIt(it.path) == @[check_yml]
 
 
+  test "action by tag, in workflow and in action of this tree, reaches umbrella (#1525)":
+    let
+      paths = @[".github/actions/x/action.yml", ".github/workflows/other.yml"]
+      tree = treeGood().with(paths.mapIt(entry(it, "steps:\n  - uses: a/b@v2\n")))
+    check tree.auditTree.filterIt(it.rule == "koch.action-commit").mapIt(it.path).sorted == paths
+
+
   test "import by path into other project, and package of driver, reach umbrella (D1 of #927)":
     let
       head = "## Read parser.\n\n" & STRICT_FUNCS & "\n\n"
