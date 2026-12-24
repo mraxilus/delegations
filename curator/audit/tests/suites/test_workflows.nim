@@ -2,7 +2,8 @@
 ##   Scope left out of block is `none`, never left alone.
 ##   Report step runs its own `run` block under `bash -e`, as runner hands it over.
 ##   Step of `posts.yml` that reads role line runs so too, over post of each length.
-##   Pattern that `nim.yml` and `npm.yml` look for runs over each line that koch prints.
+##   Pattern that `nim.yml` and `npm.yml` look for runs over lines in form that koch prints.
+##     `test_packages_node.nim` holds koch to that form for tools behind.
 ##     Fake `gh` and fake `sleep` stand first on `PATH`, so no call reaches GitHub.
 ##     Suite moves time itself, so no wait passes (Article IX.12).
 ##   Cost: drive needs `bash` and `jq`, and skips where either lacks or where fake cannot run.
@@ -511,8 +512,9 @@ suite "Identifiers":
         program = readFile(DIRECTORY_WORKFLOWS / "npm.yml").split("finding=\"$(awk '")[1]
           .split("'")[0]
         kept = ["Advisories that npm names in `a`:", "  `lodash`, high:", "1 finding(s)."]
-        text = [kept[0], kept[1], NOTE_BEHIND & ": Tools behind:", "  `a`: locks `1` against `2`.",
-          "  `b`: locks `1` against `3`.", kept[2]].join("\n") & "\n"
+        behind = [NOTE_BEHIND & ": Tools behind:", "  `a`: locks `1` against `2`.",
+          "  `b`: locks `1` against `3`."].join("\n")
+        text = [behind, kept[0], kept[1], behind, kept[2]].join("\n") & "\n"
       check execCmdEx("awk " & quoteShell(program), input = text).output.strip.splitLines == @kept
 
 
