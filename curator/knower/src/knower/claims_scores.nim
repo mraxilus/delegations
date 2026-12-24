@@ -74,8 +74,8 @@
 ##     Each sum of floats is exact, and rounds once (`sums_exact.nim`).
 ##       So sum takes no order, and roll leaves each figure of each group to last bit.
 ##     Prior keeps no session, so group by delegate reads its tallies as one delegate, `prior`.
-##   Spread of each kind gives 5th, 50th and 95th percentiles of tokens, cost and time
-##       of its last `CALLS_WINDOW` calls, as `D4 a` of #1515 rules.
+##   Spread of each kind gives 5th, 50th and 95th percentiles of tokens, cost, time and findings
+##       of its last `CALLS_WINDOW` calls, as `D4 a` of #1515 and `D1 a` of #1720 rule.
 ##   Table of forms gives share held of each kind and form, over last judgements of both (#1515).
 ##     Table of gaps then gives gap of each form over all kinds, of figures stated and mapped.
 ##       So start scores map beside figures of delegates, as `D3 a` of #1515 rules.
@@ -152,6 +152,8 @@ type  #  Define figures of claims, and groups that they are counted over.
     cost: float  ## Hold dollars of call; 0 where no row gives them.
     time: Option[float]
       ## Hold minutes that result of its last number of time gives; none where none does.
+    findings: Option[float]
+      ## Count findings that result of its estimate of findings gives; none where none does.
 
 const  #  Set constants of scores, bands and units, and list columns of each table.
   CONFIDENCE_EVEN = 0.5  ## Hold confidence of coin, against which baseline score counts.
@@ -196,11 +198,12 @@ const  #  Set constants of scores, bands and units, and list columns of each tab
   CALLS_WINDOW = 20
     ## Count last calls of each kind that its spread reads (`D4 a` of #1515).
     ##   Cost: count of 20 is choice that no test measured.
-  LINE_SPREAD = "Spread of what last " & $CALLS_WINDOW & " calls of each kind took, from rows of " &
-    "logs of claims: 5th, " &
-    "50th and 95th percentiles. Start each range from it, then adjust it for your case. " &
+  LINE_SPREAD = "Spread of what last " & $CALLS_WINDOW & " calls of each kind took, and of " &
+    "findings they gave, from rows of logs of claims: 5th, 50th and 95th percentiles. Start each " &
+    "range from it, then adjust it for your case. " &
     CELL_NONE & ": fewer than " & $COUNT_SPREAD & " calls give it."
-    ## Open table of spread with line that reads its cells (#1179).
+    ## Open table of spread with line that reads its cells (#1179, #1720).
+  WORD_FINDINGS = "findings"  ## Name word that text of estimate of findings holds, in any case.
   LINE_FORMS = "Share held at mean figure stated, of how many, over last " & $JUDGEMENTS_WINDOW &
     " judgements of each kind and form (#1515): `some` for at least one X, `none` for no X or " &
     "each X. Write your own figure; hook logs figure of map of its form beside it."
@@ -216,10 +219,11 @@ const  #  Set constants of scores, bands and units, and list columns of each tab
     ##   Map gives figure to rows written after it alone, so `mapped` counts those apart.
   KIND_ALL_FORMS = "all"  ## Name row of table of forms that reads each kind.
   DIGITS_GAP = 2  ## Count places of gap in log odds.
-  HEADS_SPREAD = ["kind", "calls", "tokens", "cost", "timed", "time"]
+  HEADS_SPREAD = ["kind", "calls", "tokens", "cost", "timed", "time", "counted", "findings"]
     ## Name columns of table of spread.
     ##   Columns are kind, calls that give figure, and spread of tokens and of cost.
     ##   Then come calls whose number of time gives result, and spread of time.
+    ##   Calls whose estimate of findings gives result close it, with spread of findings.
   MILLION = 1e6  ## Count tokens of `M`.
   THOUSAND = 1e3
     ## Count tokens of `k`, and whole thousands from which cell of spread writes `M`.
@@ -962,6 +966,9 @@ func calls(claims: openArray[Claim]): seq[Call] =
   ##       Each of its rows gives tokens and cost of its turn, which likely cover more of call.
   ##     Tie keeps first row, and of time first with result.
   ##       So call of rows of no position keeps its first, and row of resolver gives its result.
+  ##   Estimate whose text holds `WORD_FINDINGS` gives findings, whatever its position (#1720).
+  ##     Greatest result stands, since findings of one sort never pass all findings of call.
+  ##     Cost: call that estimates findings of one sort alone gives that count.
   var
     at: Table[string, int]
     positions: seq[tuple[tokens, cost, time: int]]  # Position of row that gave each; 0 where none.
@@ -978,10 +985,15 @@ func calls(claims: openArray[Claim]): seq[Call] =
       (result[i].tokens, positions[i].tokens) = (float(claim.tokens), position)
     if claim.cost > 0 and (result[i].cost == 0 or position > positions[i].cost):
       (result[i].cost, positions[i].cost) = (claim.cost, position)
-    if claim.number.isNone or claim.unitNumber != UnitNumber.Time: continue
+    if claim.number.isNone: continue
+    let outcome = claim.number.get.outcome
+    if claim.unitNumber == UnitNumber.Count and WORD_FINDINGS in claim.text.toLowerAscii and
+        outcome.isSome:
+      result[i].findings = some(max(outcome.get, result[i].findings.get(outcome.get)))
+    if claim.unitNumber != UnitNumber.Time: continue
     let is_tie = position == positions[i].time and result[i].time.isNone
     if position > positions[i].time or is_tie:
-      (result[i].time, positions[i].time) = (claim.number.get.outcome, position)
+      (result[i].time, positions[i].time) = (outcome, position)
 
 
 func digits(amount: float): string =
@@ -994,6 +1006,7 @@ func cellSpread(spread: Option[Spread], unit: UnitNumber): string =
   ## Format cell of spread in table of spread: its three percentiles by comma.
   ##   Cell writes them as estimate writes them.
   ##   Tokens take `k` or `M`, cost takes `$`, and time takes `min` once at end.
+  ##   Findings take whole numbers, as no estimate names part of finding.
   ##   Cell is `CELL_NONE` where none.
   if spread.isNone: return CELL_NONE
   let s = spread.get
@@ -1004,6 +1017,7 @@ func cellSpread(spread: Option[Spread], unit: UnitNumber): string =
         if round(amount / THOUSAND) >= THOUSAND: (amount / MILLION).digits & "M"
         else: (amount / THOUSAND).digits & "k"
       of UnitNumber.Cost: "$" & amount.formatFloat(ffDecimal, 2)
+      of UnitNumber.Count: $int(round(amount))
       else: amount.digits)
   result = amounts.join(", ")
   if unit == UnitNumber.Time: result.add " min"
@@ -1011,8 +1025,8 @@ func cellSpread(spread: Option[Spread], unit: UnitNumber): string =
 
 func linesSpread*(claims: openArray[Claim]): seq[string] =
   ## Format lines of table of spread, as start hook and verb `figures` print it (GUIDE.md).
-  ##   Lines are legend, heads, then one row for each kind whose calls give tokens, cost
-  ##       or time (#1179).
+  ##   Lines are legend, heads, then one row for each kind whose calls give tokens, cost, time
+  ##       or findings (#1179, #1720).
   ##     Rows are sorted.
   ##   Each cell holds 5th, 50th and 95th percentiles of one figure over calls of kind.
   ##     That holds where at least `COUNT_SPREAD` calls give it.
@@ -1021,7 +1035,7 @@ func linesSpread*(claims: openArray[Claim]): seq[string] =
   ##   Call whose input names no `subagent_type` gives kind of none.
   var by_kind: Table[string, seq[Call]]
   for call in claims.calls:
-    if call.tokens > 0 or call.cost > 0 or call.time.isSome:
+    if call.tokens > 0 or call.cost > 0 or call.time.isSome or call.findings.isSome:
       by_kind.mgetOrPut(call.kind, @[]).add call
   if by_kind.len == 0: return
   var
@@ -1038,9 +1052,11 @@ func linesSpread*(claims: openArray[Claim]): seq[string] =
       tokens = found.filterIt(it.tokens > 0).mapIt(it.tokens)
       cost = found.filterIt(it.cost > 0).mapIt(it.cost)
       time = found.filterIt(it.time.isSome).mapIt(it.time.get)
+      findings = found.filterIt(it.findings.isSome).mapIt(it.findings.get)
     rows.add @[(if kind.len > 0: kind else: KIND_NONE), $found.len,
       tokens.spread.cellSpread(UnitNumber.Tokens), cost.spread.cellSpread(UnitNumber.Cost),
-      $time.len, time.spread.cellSpread(UnitNumber.Time)]
+      $time.len, time.spread.cellSpread(UnitNumber.Time), $findings.len,
+      findings.spread.cellSpread(UnitNumber.Count)]
   @[LINE_SPREAD] & linesMarkdown(HEADS_SPREAD, rows)
 
 
