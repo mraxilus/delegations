@@ -4533,9 +4533,9 @@ logs each of these, and the next turn opens with them:
   the groups by topic and the tables of states and acts. A line on a red `main` passes as it
   stands, since the hook does not read `main`.
 - A table with other columns, and a cell out of form. That is a cell `#` that holds neither a number
-  nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no thread, and a
-  cell `Since (UTC)` that is no time.
-- A sign-off where something waits, with no example of a reply.
+  as `C58` nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no
+  thread, and a cell `Since (UTC)` that is no time.
+- A sign-off where something waits, with no example of a reply, or one that names no act by number.
 - A live update whose bold sentence links no thread, or whose context does not hold two or three
   sentences. A live update is a paragraph that opens with a bold 🆕, and stands before the
   sign-off.
@@ -4582,6 +4582,12 @@ in the table, as in the table of the sign-off (row 45).
 
 Each block and card stands under a heading with the number of its act. That heading also links the
 delegate that the table gives for the act (row 44).
+
+**The number of an act opens with the letter C, as `C58` (row 47).** The items of a delegate and the
+issues have numbers too, so a bare number can name three things. The letter stands for coordinator,
+since the Architect left its choice open. A number with no letter is a finding in a cell `#`, in a
+heading and in the example of an answer (`actIn`, `isNamingAct`). Cost: a bare number in a sentence
+passes, so reading holds it there.
 
 Each card takes the check of a decision, and each block the check of a pull request. So a card out
 of form goes back to its delegate, and not to the Architect.
