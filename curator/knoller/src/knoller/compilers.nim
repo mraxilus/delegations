@@ -194,12 +194,21 @@ proc runAside(directory, program: string; arguments: openArray[string]): int =
   process.waitForExit
 
 
+proc removeStale(path: string) =
+  ## Remove whatever stands at path of cache, so tree can move there.
+  ##   Link goes as itself, since `removeDir` follows it and erases what it points at.
+  ##   Absent path is no error.
+  if symlinkExists(path) or fileExists(path): removeFile(path)
+  else: removeDir(path)
+
+
 proc fetchRelease(version, platform, directory: string): bool =
   ## Fetch published tarball, check it against its digest, and unpack it as `directory`.
   ##   Digest is one published beside tarball.
   ##   Return false where any step fails.
   ##   Tarball holds one top folder, `nim-<version>`, which becomes `directory` itself.
   ##     So every pin has same shape whether fetched or built.
+  ##   Stale tree of pin gives way, unless other run finished one that serves pin meanwhile.
   ##   Digest is fetched from same host over same TLS as tarball.
   ##     So what it defends against is truncated, mirrored or swapped file, never nim-lang.org
   ##         itself.
@@ -227,6 +236,8 @@ proc fetchRelease(version, platform, directory: string): bool =
   if runAside(work, "tar", ["xf", archive]) != 0: return false
   let unpacked = work / ("nim-" & version)
   if not dirExists(unpacked): return false
+  if version.isServedBy(compilerAt(directory / "bin" / NIM)): return true
+  removeStale(directory)  # Move onto anything that stands there raises.
   moveDir(unpacked, directory)
   true
 
@@ -243,7 +254,7 @@ proc buildSource(pin, directory: string): bool =
   ##     So second caller reading it mid-build would take it for finished toolchain.
   let work = directory & ".building"
   removeDir(work)
-  removeDir(directory)
+  removeStale(directory)
   let reference = if pin.isCommit: pin else: "v" & pin
   if runAside(".", "git", ["clone", "--filter=blob:none", "--quiet", SOURCE, work]) != 0:
     return false
@@ -278,7 +289,7 @@ proc resolve*(pin: string, running: Compiler, root: string): Option[string] =
 
     # Fetched compiler is asked what it is: wrong tarball or half-built tree is not toolchain.
     if is_built and pin.isServedBy(compilerAt(bin / NIM)): return some(bin)
-    removeDir(directory)
+    removeStale(directory)
     none(string)
 
 
