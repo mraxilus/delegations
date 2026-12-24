@@ -4583,9 +4583,8 @@ logs each of these, and the next turn opens with them:
   log in the sign-off takes the same form.
 - A picture that stands right below neither a live update nor the block or card of an act (row 46).
   The last text before the picture decides, and a block ends with its table. So a picture above its
-  block, inside it or after a sign-off is a finding. A picture that opens a turn reads the last text
-  of the turn before, without its working line (row 55). Cost: so is a picture of a relayed
-  explanation, since no mark sets one apart. A picture of one act below the block of another passes.
+  block, inside it or after a sign-off is a finding. Cost: so is a picture of a relayed explanation,
+  since no mark sets one apart. A picture of one act below the block of another passes.
 - An option with a letter that stands under no name of a decision (row 40). The coordinator had
   asked about security fixes in a form of its own, with no name, class, home or chance.
 - A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
@@ -4617,11 +4616,11 @@ matches a read whose path closes with it. A file whose ending is not in `ENDINGS
 picture, as a file of code. Assumed: `SendUserFile` names its files in `files`, as
 the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.nim`.
 
-**The app shows a summary in place of a text before a call, so a missing text can be a lost one (row
-55).** The Architect saw a picture with no block above it. Anthropic documents the cause in its
-[reference on progress updates][updates], read on 2026-12-24. A note before a call that is longer
-than a sentence or two is such an update on this model. The app gets a summary of it alone. A
-shorter remark stays text.
+**The app can show a summary in place of a text before a call, so a missing text can be a lost one
+(row 55).** The Architect saw a picture with no block above it. Anthropic describes such a summary
+in its [reference on progress updates][updates], read on 2026-12-24. On the models that it names, a
+note before a call that is longer than a sentence or two is a progress update. The program that
+calls the model gets a summary of it, and a shorter remark stays text.
 
 | Length of a text before a call | Kept | Replaced |
 | --- | ---: | ---: |
@@ -4629,20 +4628,35 @@ shorter remark stays text.
 | a live update, one block or two, each before a picture | 0 | 7 |
 | from 3,169 characters | 5 | 0 |
 
-The coordinator counted these in its own transcript of 2026-12-24.
+The coordinator counted these in its own transcript of 2026-12-24. That the app loses a text for
+this cause is an inference, since the page describes the model and never the app.
 
-- The page names no length above which a text stays, so the bound of 3,500 characters rests on those
-  5 texts alone. So `COORDINATOR.md` asks the coordinator to read its transcript after each picture.
-- Choice: a shorter text ends its turn, and the picture opens the next one. The last text of a turn
-  has no call after it, so the page and each count agree that it stays. Cost: one turn more for each
-  such picture.
-- Cost: a message in two turns gives a finding on its first part, since the line `**Reply like:**`
-  comes after the picture.
+- The 5 long texts go against the page, and nothing explains them. The bound of 3,500 characters
+  rests on them alone, and no text between 287 and 3,169 characters stayed. So `COORDINATOR.md` asks
+  the coordinator to read its transcript after each picture.
+- Choice: a shorter text ends its turn, and the picture opens the next one. The page places each
+  update before a call, and the coordinator saw no last text of a turn replaced. Cost: one turn more
+  for each such picture.
 - Rejected: a caption that holds the block. The tool asks for a short one, and nobody tried a table
-  there.
-- The hook reads the transcript, which holds a summary as thinking and never as text. So a lost
-  block reads as a missing one, and the finding names that cause and the remedy (`HELP_REPLACED`).
-  The finding on a picture with no text above it names them too.
+  there. The page advises a tool that sends the reader a message, and the app offers none.
+
+**`parseTurn` carries a message over the timer that its turn started, and over nothing else.** A
+background `sleep` is that timer (`COMMAND_TIMER`). So the next turn reads the texts before it
+(`texts_before`), and the check of the whole message waits until then (`is_unfinished`).
+
+- An entry with no origin splits no message, as the feedback of a hook or a picture that Read shows.
+  A message of the Architect splits it, since the picture would stand below that message.
+- Rejected: the last text of the turn before, whatever that turn did. A turn that closes with a live
+  update would then hide a later picture whose own block got lost.
+- The transcript holds a summary as thinking with text, right before the call, and other thinking
+  with none. In one transcript of 2026-12-24, 165 items were summaries and 1,548 were empty. So a
+  picture right after a summary is a finding, whatever stands above it (`is_replaced`).
+- That finding and the one on a missing block give the cause and the remedy (`HELP_REPLACED`).
+- Cost: a remark of three sentences between a block and its picture is a summary too. So that
+  picture reports although its block stands.
+- Cost: where the timer never wakes the coordinator, the first part of the message takes no check.
+- Verified by `suites/test_hooks.nim`. The turn of 21:20 UTC on 2026-12-24 lost three blocks. Over
+  its transcript, the hook names those three acts and the two pictures that stood alone.
 
 [updates]: https://platform.claude.com/docs/en/build-with-claude/thinking/progress-updates/reference
 
