@@ -9,7 +9,7 @@
 ##     Copied value of Julia set takes 0.1 s in frame, and about three times that while it is
 ##         counted; so one part alone would show cost that nobody pays.
 ##     Cost: first figures come eight frames later.
-##   Rows and medians cover last 480 frames since pick (`READINGS`), and curves last 2,048 (`TIMES`).
+##   Rows and medians cover last 480 frames since pick (`READINGS`), and curves 2,048 (`TIMES`).
 ##     So slow frame stays in curve, and in `1 in 100`, after its row forgot it.
 ##   Code of frame is stage `Stage.Frame`, which holds answers to events of that frame too.
 ##     Tallier keeps no such time past its rows, so this module keeps them for curve of code.
