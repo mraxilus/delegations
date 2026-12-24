@@ -194,10 +194,28 @@ proc runAside(directory, program: string; arguments: openArray[string]): int =
   process.waitForExit
 
 
-proc fetchRelease(version, platform, directory: string): bool =
+proc removeStale(path: string) =
+  ## Remove whatever stands at path of cache, so tree can move there.
+  ##   Link goes as itself, since `removeDir` follows it and erases what it points at.
+  ##   Absent path is no error.
+  if symlinkExists(path) or fileExists(path): removeFile(path)
+  else: removeDir(path)
+
+
+proc moveIn(work, directory, pin: string) =
+  ## Move finished tree of pin from work to directory of cache.
+  ##   Whatever stands there gives way, since move onto it raises.
+  ##   Tree other run finished meanwhile serves pin, so it stays, and this one goes.
+  if pin.isServedBy(compilerAt(directory / "bin" / NIM)): removeDir(work)
+  else:
+    removeStale(directory)
+    moveDir(work, directory)
+
+
+proc fetchRelease(version, platform, directory: string) =
   ## Fetch published tarball, check it against its digest, and unpack it as `directory`.
   ##   Digest is one published beside tarball.
-  ##   Return false where any step fails.
+  ##   Leave `directory` as it stands where any step fails, for caller to ask.
   ##   Tarball holds one top folder, `nim-<version>`, which becomes `directory` itself.
   ##     So every pin has same shape whether fetched or built.
   ##   Digest is fetched from same host over same TLS as tarball.
@@ -208,30 +226,27 @@ proc fetchRelease(version, platform, directory: string): bool =
   ##   Repository pins every other fetch it makes; this is that pin for one that had none.
   ##     Its limit is stated instead of overclaimed.
   let work = directory & ".fetching"
-  removeDir(work)
+  removeStale(work)
   createDir(work)
   defer: removeDir(work)
   let archive = work / "nim.tar.xz"
-  if runAside(work, "curl", ["-sSLf", "-o", archive, urlRelease(version, platform)]) != 0:
-    return false
+  if runAside(work, "curl", ["-sSLf", "-o", archive, urlRelease(version, platform)]) != 0: return
   let sidecar = work / "nim.tar.xz.sha256"
   if runAside(work, "curl", ["-sSLf", "-o", sidecar, urlDigest(version, platform)]) != 0:
     stderr.writeLine "No digest published beside tarball, so it is refused; got `" &
         urlDigest(version, platform) & "`."
-    return false
+    return
   let (wanted, got) = (digestPinned(readFile(sidecar)), archive.digest)
   if wanted.len == 0 or wanted != got:
     stderr.writeLine "Digest of tarball does not match published one; wanted `" & wanted &
         "`, got `" & got & "`."
-    return false
-  if runAside(work, "tar", ["xf", archive]) != 0: return false
+    return
+  if runAside(work, "tar", ["xf", archive]) != 0: return
   let unpacked = work / ("nim-" & version)
-  if not dirExists(unpacked): return false
-  moveDir(unpacked, directory)
-  true
+  if dirExists(unpacked): moveIn(unpacked, directory, version)
 
 
-proc buildSource(pin, directory: string): bool =
+proc buildSource(pin, directory: string) =
   ## Clone Nim, check pin out and build it, then move finished tree to `directory`.
   ##   Same recipe `check.yml` runs for commit pin, so it is proven rather than new.
   ##   Version pin arrives here only where no tarball is published, and its tag is `v<x>`.
@@ -242,15 +257,13 @@ proc buildSource(pin, directory: string): bool =
   ##       Probe read bootstrap binary five minutes before boot completed.
   ##     So second caller reading it mid-build would take it for finished toolchain.
   let work = directory & ".building"
-  removeDir(work)
-  removeDir(directory)
+  removeStale(work)
   let reference = if pin.isCommit: pin else: "v" & pin
   if runAside(".", "git", ["clone", "--filter=blob:none", "--quiet", SOURCE, work]) != 0:
-    return false
-  if runAside(work, "git", ["checkout", "--quiet", reference]) != 0: return false
-  if runAside(work, "sh", ["build_all.sh"]) != 0: return false
-  moveDir(work, directory)
-  true
+    return
+  if runAside(work, "git", ["checkout", "--quiet", reference]) != 0: return
+  if runAside(work, "sh", ["build_all.sh"]) != 0: return
+  moveIn(work, directory, pin)
 
 
 proc resolve*(pin: string, running: Compiler, root: string): Option[string] =
@@ -270,15 +283,14 @@ proc resolve*(pin: string, running: Compiler, root: string): Option[string] =
   else:
     createDir(root)
     stderr.writeLine "== fetching Nim " & pin
-    let
-      platform = platform(hostOS, hostCPU)
-      is_built =
-        if pin.isBuilt(platform): buildSource(pin, directory)
-        else: fetchRelease(pin, platform, directory)
+    let platform = platform(hostOS, hostCPU)
+    if pin.isBuilt(platform): buildSource(pin, directory)
+    else: fetchRelease(pin, platform, directory)
 
-    # Fetched compiler is asked what it is: wrong tarball or half-built tree is not toolchain.
-    if is_built and pin.isServedBy(compilerAt(bin / NIM)): return some(bin)
-    removeDir(directory)
+    # Ask compiler at pin what it is, however fetch ended: other run may have finished tree.
+    #   Wrong tarball or half-built tree is not toolchain.
+    if pin.isServedBy(compilerAt(bin / NIM)): return some(bin)
+    removeStale(directory)
     none(string)
 
 

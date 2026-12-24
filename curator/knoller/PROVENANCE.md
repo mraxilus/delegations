@@ -764,6 +764,16 @@ recipe.
   Nim finishes returns the bootstrap binary of csources. That binary answers `--version` with an
   unrelated commit. So a build completes beside its destination, and moves in only when it is
   done, as a tarball does.
+- Whatever stands at the pin and serves nothing is removed right before the finished tree moves in,
+  for a fetch and for a build (`moveIn`). A move onto a folder that is not empty raises. A link is
+  removed as itself, since `removeDir` of Nim follows it and erases what it points at
+  (`removeStale`).
+- Knoller asks the compiler at the pin again before it removes anything, however the fetch or the
+  build ended. So a tree that another run finished meanwhile stands. Cost, unresolved: a run still
+  removes a tree that another run, or the start hook, writes at that moment.
+- Verified by `suites/test_compilers.nim`, through a stub `curl` that serves a tarball and its
+  digest, and a stub `git` whose clone builds. It covers five stale things at the pin. It also
+  covers a tree that arrives during a fetch and during a build, where each ends well and fails.
 - Rejected: a directory that a delegate populates by hand, which leaves the defect for anyone
   who has not. Rejected: the layout of `choosenim`, a second convention that cannot serve a
   commit pin at all.
@@ -787,6 +797,9 @@ recipe.
 - Verified by breaking it on purpose, and not by a fetch that happened to pass.
   `suites/test_compilers.nim` digests a temporary file, changes one byte, and checks that the digest
   moves. A test holds the parse too: drop its hex validation and the suite reddens.
+- The same suite serves a fetch through a stub `curl`. The fetch refuses a changed tarball, a
+  sidecar that is an error page, no sidecar and a compiler of another version. Each refusal leaves
+  no tree in the cache.
 - Honest limit of that test: the exit-code check of `sha256sum` is belt-and-braces, because the
   parse already rejects the error text, so no test distinguishes it. It is kept for saying what
   it means.
