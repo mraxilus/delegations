@@ -7,6 +7,14 @@ import ../../tools/literals
 
 
 
+when not defined(js):
+  proc sourceOf(path: string): string =
+    ## Read file of this project, from its root.
+    ##   At run time, so suite reads tree that stands and not one it was compiled in.
+    readFile(currentSourcePath.parentDir.parentDir.parentDir / path)
+
+
+
 suite "Literals":
   test "markup is read for each text and each attribute that a reader meets":
     # Fault: guard read `title` of markup alone, so 61 texts of page stood outside catalogue.
@@ -97,3 +105,8 @@ suite "Literals":
     check wordsWindow("of \"screenshot\": echo \"Drew it.\"").len == 0
     check wordsBridge("of \"KeyW\": cstring(\"touch\")") == @[(1, "touch")]
     check wordsBridge("of \"KeyW\": cstring(&\"m{SCENE_PAGE.len}\")").len == 0
+
+
+  test "the page's markup writes no word itself":
+    when defined(js): skip()  # JS backend reads no file.
+    else: check wordsMarkup(sourceOf("pages/shell.html")) == newSeq[Finding]()
