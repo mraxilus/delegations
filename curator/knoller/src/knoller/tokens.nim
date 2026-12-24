@@ -27,7 +27,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/strutils
+import std/[options, strutils]
 import ./views
 
 
@@ -82,7 +82,7 @@ const  #  List characters and keywords that split source into tokens.
     ## List words lexer reads as keywords (`TokType`), never as identifiers.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
     ## List keywords opening routine, its type, or lambda.
-  INTERPOLATORS* = ["&", "fmt"]  ## List prefixes of string strformat interpolates (`&"…{x}…"`).
+  INTERPOLATORS = ["&", "fmt"]  ## List prefixes of string strformat interpolates (`&"…{x}…"`).
   STEP_UNREAD* = 2  ## Count spaces after `#` that mark doc Nim reads not (VI.9; D1 b of #1020).
   MARK_UNREAD* = "#" & ' '.repeat(STEP_UNREAD)  ## Mark opening doc Nim reads not.
   KINDS_OPERAND_ENDING = {
@@ -324,17 +324,19 @@ func isOperandEnd*(tokens: openArray[Token], k: int, source: string): bool =
   else: false
 
 
-func signature*(tokens: openArray[Token], partners: openArray[int], k: int, source: string): int =
-  ## Read index of routine keyword whose parameters `(` at `k` opens; `-1` where it opens none.
+func signature*(
+  tokens: openArray[Token], partners: openArray[int], k: int, source: string
+): Option[int] =
+  ## Read index of routine keyword whose parameters `(` at `k` opens; none where it opens none.
   ##   Named routine reads `proc name*[T](`, generic and export marker optional.
   ##   `proc (` and `proc(` open parameters of routine type or lambda.
-  if tokens[k].spelling(source) != "(" or k == 0: return -1
+  if tokens[k].spelling(source) != "(" or k == 0: return none(int)
   var j = k - 1
-  if tokens[j].spelling(source) in KEYWORDS_ROUTINE: return j
+  if tokens[j].spelling(source) in KEYWORDS_ROUTINE: return some(j)
   if tokens[j].spelling(source) == "]" and partners[j] > 0: j = partners[j] - 1
   if j >= 0 and tokens[j].spelling(source) == "*": dec j
-  if j < 1 or tokens[j].kind notin {KindToken.Word, KindToken.Quoted}: return -1
-  if tokens[j - 1].spelling(source) in KEYWORDS_ROUTINE: j - 1 else: -1
+  if j < 1 or tokens[j].kind notin {KindToken.Word, KindToken.Quoted}: return none(int)
+  if tokens[j - 1].spelling(source) in KEYWORDS_ROUTINE: some(j - 1) else: none(int)
 
 
 func isCallOpen*(tokens: openArray[Token], partners: openArray[int], k: int, source: string): bool =
@@ -349,7 +351,7 @@ func isCallOpen*(tokens: openArray[Token], partners: openArray[int], k: int, sou
   if callee.spelling(source) == "]" and partners[k - 1] > 0 and
       tokens[partners[k - 1] - 1].isKeyword(source):
     return false
-  tokens.signature(partners, k, source) < 0
+  tokens.signature(partners, k, source).isNone
 
 
 

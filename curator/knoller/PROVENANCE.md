@@ -8,6 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 2dd2dd014a086d98 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
+| Pruned  | c512a684e4c1f0cf8563ea77574d08de288872eb |
 
 Origin: a curator project, from the brief of the Architect. It holds the fixers of `koch fix`
 that read the text of one file and nothing else, and the compiler that serves each pin. It holds
@@ -496,11 +497,8 @@ Meanwhile three of the four cores wait (the profile on #1001).
 - Verified by `suites/test_command.nim`, which holds `outcomeProven` equal to a loop that fixes
   every file again in each round (`outcomeEvery`). Its files ask the parser, and some do not.
   Verified by `suites/test_pools.nim`, for the order of the answers.
-- Verified by run of `knoller --check --form:line curator/knoller` over the tree at `2d496af8`,
-  2026-11-26. Knoller built there and at `8a7b2f61` prints the same 2,746 lines in each of three
-  runs, and the runs alternate between the two builds. The median falls from 62.1 s to 34.4 s.
-  Each build is the debug build that `nim c` makes, on 4 cores at 2.10 GHz, under a load of 1.42
-  to 2.25.
+- Measured on 2026-11-26: `knoller --check` of `curator/knoller` falls from a median of 62.1 s to
+  34.4 s with the pool. Each is a debug build in three runs, on 4 cores at 2.10 GHz.
 
 **The command lists a directory through `runGit`, which reads stdout and stderr of git apart.**
 Git ends a warning on stderr in a newline, while the paths end in NUL. So one stream that carries
@@ -1273,8 +1271,9 @@ wait (the profile on #1001).
   nothing.
 - Verified by `suites/test_pools.nim`, for the order of the answers, the jobs side by side and the
   exceptions. Verified by `suites/test_symbols.nim`, which runs more checks than threads at once
-  through the real compiler. In one case, each check takes a directory of its own. The importer
-  that checks nothing holds by the runs below alone.
+  through the real compiler. In one case, each check takes a directory of its own.
+- No test holds the importer that checks nothing. Verified by run, 2026-11-21: `koch fix --dry-run
+  curator/knoller`, built before and after the pool, prints the same 2,454 lines.
 - Verified by `suites/test_command.nim`, through a stub compiler that holds each call it names
   until all of them run at once, and holds no other call. It names the runs of `nimsuggest` of two
   projects, the hints beside the run of each, and the runs of two renames. Each pair meets.
@@ -1283,18 +1282,8 @@ wait (the profile on #1001).
 - Rejected: `malebolgia` or `taskpools`, the first dependency of knoller for one routine.
 - Cost: a job after the first that raised still runs. The caller raises that first one again as
   `CatchableError`, with its message, whatever the count of threads.
-
-**Verified by run of `koch fix --dry-run curator/knoller` over the tree at `b585ea65`,
-2026-11-21.** Koch built at `b585ea65` and at `41c24818` prints the same 2,454 lines in each of
-three runs, and the runs alternate between the two builds. The median falls from 116.9 s to
-67.4 s. Each build is the debug build that `nim c` makes, on 4 cores at 2.10 GHz. The load average
-of one minute, read from `/proc/loadavg` after each run, is 1.05 to 1.36.
-
-- Over the same tree, each other project that `koch list-projects --all` lists ran once with each
-  build, under a branch of its own. Each prints the same text with both builds. With the first run
-  of each build on knoller, the sum of their times falls from 1,347.7 s to 776.7 s.
-- The tree holds no checkout of a lock. So each file that imports a package of a lock stays
-  unresolved with each build, and warns.
+- Measured on 2026-11-21: `koch fix --dry-run curator/knoller` falls from a median of 116.9 s to
+  67.4 s. Each is a debug build in three runs, on 4 cores at 2.10 GHz.
 
 **Verified by run, 2026-11-20, on the PGA library at `3d9696e`, with a nimble file at its root.**
 `knoller --check pga.nim pga tests`, built at `bca6a142`, reports `func-pure` at
@@ -1454,28 +1443,8 @@ is true in each case, and it decides the rename once the file compiles.
 - Rejected: the order of the pass, which asks the compiler in each case that text refuses.
 - Cost: where the file compiles on no backend, the help names the clash and not the error. `koch
   fix` still reports that error as a finding of its own (`fixes.nim`).
-
-**Verified by run at `b43f85e9` against `f269aca1`, and at `3c1e702b` against `65867dde` of
-`main`, 2026-11-30.** Each build of knoller is the release build of `nim c -d:release`, and each
-build of koch the debug build of `nim c`. Each uses Nim 2.4.2, on 4 cores at 2.10 GHz.
-
-- `knoller --check --full --form:line pga.nim pga tests` prints the same bytes with both builds on
-  the PGA library at `7ef9f4db` and at `4e2765c`. `knoller --check --full --form:line
-  curator/knoller` prints the same 2,911 lines with both builds over the tree at `b43f85e9`.
-- Koch built at each prints the same 4,726 lines of `koch fix --dry-run curator` over that tree.
-- On the library at `7ef9f4db`, a shim on `PATH` logs each compiler call of each pass alone. The
-  marker pass makes 6 calls where it made 10, and the pure pass 7 where it made 7. The renames make
-  0 where they made 3.
-- At `3c1e702b`, `knoller --check --full --form:line pga.nim pga tests` prints the same bytes as
-  at `65867dde` on the library at `7ef9f4db`. Against `f269aca1`, its last line alone differs,
-  since #1141 changed that line.
-- At `3c1e702b`, debug builds of koch print the same 4,722 lines of `koch fix --dry-run
-  --form:line curator` as at `65867dde`, over the tree at `3c1e702b`.
-- At `ec9d3d8d7`, through the shim, knoller makes 3 calls of `nimsuggest` and 10 of `nim` on the
-  library at `7ef9f4db`. They are 6 for markers, 7 for pures and none for renames. Its output
-  differs from that at `b43f85e9` in the last line alone, which #1141 changed. Its full run takes
-  6.07, 6.21, 6.05 and 6.01 s in 4 runs, with a load of 1.0 to 1.6.
-- The time of each pass is in `## Classes of rules`.
+- Measured on 2026-11-30, by a shim on `PATH` that logs each compiler call on the PGA library at
+  `7ef9f4db`. The marker pass makes 6 calls in place of 10, and the renames make none in place of 3.
 
 ## Tests
 
@@ -4025,31 +3994,12 @@ no text gives the reason (`checkSkips`).
   library. It gives 8 reports, as the ruling counts. They are lines 288, 308, 331, 346, 358, 371,
   380 and 432 of `tests/suites.nim`. Knoller at `1bed07fd` gives the same 8, verified by hand on
   a copy of the library at `3d9696e`, 2026-11-21.
-- Verified by hand with that driver over the projects of the repository at `16a573cc`,
-  2026-11-21. It reads each project by `git ls-files`, with the nimble file of the project.
-  Knoller at `fd3bc4b5` gives 44 reports, each a test of `pga_visualiser` under a bare gate.
-  Knoller at `1bed07fd` gives 17, each a test under a gate inside a suite. They are 14 in
-  `tests/suites/test_scene.nim` and 3 in `tests/suites/test_share.nim`.
-- The 27 that pass stand under a gate around a whole suite. They are 19 in `test_orrery.nim`, 4 in
-  `test_arenas_frame.nim` and 4 in `test_image.nim`, under `tests/suites`.
-- The ruling of rule 17 counts 17 reports in `pga_visualiser`, with the library at `3d9696e`
-  (#443, comment 6986984707). It says that 16 are tests under a bare `when not defined(js):`, and
-  names no gate for the 17th. Knoller gives 17 at `16a573cc`: those 16, and one test under
-  `when IS_SAMPLER_BUILT:`. So the counts agree, where the 17th report of the ruling is that test.
-- That test is `the sampler counts a loop of PGA calls as PGA's`, at line 153 of
-  `tests/suites/test_share.nim`. It stands under `when IS_SAMPLER_BUILT:`, inside
-  `when not defined(js):`, and its report names the inner gate. The constant is
-  `defined(linux) and compileOption("stacktrace")` (`src/desktop/sampler.nim:25`), so the test
-  leaves the run on each other build. Verified by `suites/test_skips.nim`, for the inner gate.
-- The tests of `pga_visualiser` are the same at `838611fd1`, the last `main` before the ruling,
-  and at `16a573cc`. At `c8a7a413`, knoller gives 16: 15 under `when not defined(js):`, and the
-  same test. So the 16 of the ruling under that gate fit the tree of its day, and not
-  `c8a7a413`.
-- Verified by hand with knoller built at `b0fdc772a`, 2026-12-17. In `pga_visualiser`, it ran
-  `knoller --check --rules:skip-reason --form:line tests`. It gives the 17 reports above at
-  `16a573cc`, and the 16 above at `c8a7a413`. At `b0fdc772a` it gives 19: 18 under
-  `when not defined(js):`, 16 of them in `test_scene.nim`, and the same test under
-  `when IS_SAMPLER_BUILT:`.
+- A gate inside a suite counts too, as over `the sampler counts a loop of PGA calls as PGA's`, in
+  `tests/suites/test_share.nim` of `pga_visualiser`. That test stands under `when
+  IS_SAMPLER_BUILT:`, inside `when not defined(js):`, and its report names the inner gate. The
+  constant is `defined(linux) and compileOption("stacktrace")` (`src/desktop/sampler.nim:25`), so
+  the test leaves the run on each other build. Verified by `suites/test_skips.nim`, for the inner
+  gate.
 - Cost: knoller reads the lines with a scanner, and never with a parser. A test reads from a line
   that opens with `test` and ends in `:`, and a line at its indent or shallower ends it. So a
   test on one line, as `test "a": skip()`, and a head as `test("a"):` are unread. A line of a

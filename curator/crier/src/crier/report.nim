@@ -149,6 +149,13 @@ type  #  Define finding as renderer takes it, and forms that it prints in.
     singular*: string  ## Spell noun after count of one, as `word class`.
     plural*: string  ## Spell noun after each other count, as `word classes`.
 
+  Row = object  ## Define findings of group `auto` of one rule in one file, as row shows them.
+    path: string  ## Locate file by path, or source that is no file by its name (`origin`).
+    rule: string  ## Name rule by id.
+    first: int  ## Order rows of file by least line of findings; `0` where one names whole file.
+    lines: seq[int]  ## List each line findings name, sorted, once each; whole file names none.
+    count: int  ## Count findings row joins, two of one line among them.
+
 
 const  #  Set color, mark and width of each part that renderer prints.
   COLOR_LOCATION = "\e[1m"  ## Show location, and path and lines of row, bold in default color.
@@ -445,14 +452,6 @@ func renderLine(notice: Notice): string =
 
 
 #[ Runs ]#
-
-type Row = object  ## Define findings of group `auto` of one rule in one file, as row shows them.
-  path: string  ## Locate file by path, or source that is no file by its name (`origin`).
-  rule: string  ## Name rule by id.
-  first: int  ## Order rows of file by least line of findings; `0` where one names whole file.
-  lines: seq[int]  ## List each line findings name, sorted, once each; whole file names none.
-  count: int  ## Count findings row joins, two of one line among them.
-
 
 func padded(text: string, width: int): string =
   ## Pad text right with spaces to width in runes, as column of row or table takes it.

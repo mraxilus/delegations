@@ -89,8 +89,8 @@ func namesImported(
 
 func receiver(
   tokens: openArray[Token], partners: openArray[int], dot: int, source: string
-): int {.used.} =  # Used in `generations.nim`.
-  ## Read index of first token of receiver ending before `.` at `dot`; `-1` where none stands there.
+): Option[int] {.used.} =  # Used in `generations.nim`.
+  ## Read index of first token of receiver ending before `.` at `dot`; none where no receiver does.
   ##   Receiver is name with calls, indexes and fields glued after it, or bracket group.
   var j = dot - 1
   while j >= 0:
@@ -102,17 +102,17 @@ func receiver(
           not tokens[open - 1].isKeyword(source):
         j = open - 1
         continue
-      return (if tokens[open].spelling(source) in ["(", "["]: open else: -1)
-    if t.kind in {KindToken.Word, KindToken.Quoted} and t.isKeyword(source): return -1
+      return (if tokens[open].spelling(source) in ["(", "["]: some(open) else: none(int))
+    if t.kind in {KindToken.Word, KindToken.Quoted} and t.isKeyword(source): return none(int)
     if t.kind notin {KindToken.Word, KindToken.Quoted, KindToken.Number, KindToken.Text,
                      KindToken.Character}:
-      return -1
+      return none(int)
     if j >= 2 and tokens[j - 1].spelling(source) == "." and tokens[j - 1].after == t.first and
         tokens[j - 2].after == tokens[j - 1].first:
       j -= 2
       continue
-    return j
-  -1
+    return some(j)
+  none(int)
 
 
 func candidates(source: string): seq[Candidate] =
@@ -135,14 +135,14 @@ func candidates(source: string): seq[Candidate] =
       continue
     let
       last = tokens[k - 1]
-      first = receiver(tokens, partners, k, source)
+      found = receiver(tokens, partners, k, source)
       spelled = last.spelling(source)
       is_global = last.kind == KindToken.Word and spelled.isGlobal
-    if first < 0 or tokens[first].line != name.line: continue
+    if found.isNone or tokens[found.get].line != name.line: continue
     if last.kind == KindToken.Word and not is_global and
         (spelled[0] in {'A' .. 'Z'} or spelled in modules):
       continue
-    result.add Candidate(first: first, last: k - 1, dot: k, name: k + 1, is_global: is_global)
+    result.add Candidate(first: found.get, last: k - 1, dot: k, name: k + 1, is_global: is_global)
 
 
 func queryConversion*(path, source: string): Query =

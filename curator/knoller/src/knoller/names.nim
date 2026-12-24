@@ -141,6 +141,13 @@ type  #  Define case that each kind of name takes.
   CaseLetter {.pure.} = enum  ## Define case of one letter; digit and symbol carry none.
     None, Lower, Upper
 
+  Chain = object  ## Define expression read as steps from one root (V.2).
+    is_read: bool  ## Tell whether expression reads as chain.
+    is_converted: bool
+      ## Tell whether last step changes representation: `to<Target>`, type conversion or `$`.
+    names: seq[string]
+      ## List root, then each step, `to<Target>` aside; type rooting chain left out.
+
 
 type CaseRename* = object
   ## Define rename case of declaration's kind asks (V.1, V.11), or why fix leaves it to hand.
@@ -166,7 +173,7 @@ const  #  List words that V.3 to V.6 allow, ban or replace.
     ## Pair each coined abbreviation with its one full word (V.6).
   JARGON* = ["lut", "min", "max", "src", "prev", "curr", "len"]
     ## Hold closed list of V.6, which Architect alone extends.
-  VERBS_BANNED* = ["get", "compute", "new"]  ## List first words routine never takes (V.3).
+  VERBS_BANNED = ["get", "compute", "new"]  ## List first words routine never takes (V.3).
   VERBS_TYPE = ["construct", "define", "emit", "init", "to"]
     ## List verbs of V.3 taking type after them.
     ##   So routine opening one may spell generic type closing with `Of` (V.13), as
@@ -197,7 +204,7 @@ const  #  List words that V.3 to V.6 allow, ban or replace.
     ## List kinds naming variable, which source's notation may name at any scope (III.5).
   PREDICATES_HOST = ["contains"]
     ## List predicates host calls by spelling: `in` and `notin` call `contains`.
-  RULES_CASE*: array[Casing, string] = [
+  RULES_CASE: array[Casing, string] = [
     "is `PascalCase`", "is `lowerCamelCase`", "is `snake_case`", "is `SCREAMING_SNAKE_CASE`",
     "is one capital letter",
   ]
@@ -349,15 +356,15 @@ func isType(word: string): bool =
   word.len > 0 and (word[0] in {'A'..'Z'} or word in TYPES_BUILTIN)
 
 
-func opening(text: string, close: int): int =
-  ## Find bracket opening one that closes at index; `-1` where text starts first.
+func opening(text: string, close: int): Option[int] =
+  ## Find bracket opening one that closes at index; none where text starts first.
   var depth = 0
   for k in countdown(close, 0):
     if text[k] in {')', ']', '}'}: inc depth
     elif text[k] in {'(', '[', '{'}:
       dec depth
-      if depth == 0: return k
-  -1
+      if depth == 0: return some(k)
+  none(int)
 
 
 func isSplitTop(text: string): bool =
@@ -375,13 +382,6 @@ func isName(text: string): bool =
   text.len > 0 and text[0] notin {'0'..'9'} and text.identifierAt(0) == text
 
 
-type Chain = object  ## Define expression read as steps from one root (V.2).
-  is_read: bool  ## Tell whether expression reads as chain.
-  is_converted: bool
-    ## Tell whether last step changes representation: `to<Target>`, type conversion or `$`.
-  names: seq[string]  ## List root, then each step, `to<Target>` aside; type rooting chain left out.
-
-
 func toChain(text: string): Chain =
   ## Read expression as chain of steps from one root.
   ##   Step is field or call of one input, by dot or by prefix call.
@@ -393,10 +393,10 @@ func toChain(text: string): Chain =
     result = text[1 .. ^1].toChain
     result.is_converted = result.is_read
     return
-  if text[0] == '(' and text.closing(0) == text.high: return text[1 ..< text.high].toChain
+  if text[0] == '(' and text.closing(0) == some(text.high): return text[1 ..< text.high].toChain
   if text[^1] == ')':
-    let open = text.opening(text.high)
-    if open <= 0: return
+    let open = text.opening(text.high).get(0)
+    if open == 0: return
     let
       callee = text[0 ..< open]
       inner = text[open + 1 ..< text.high].strip
@@ -432,14 +432,15 @@ func namesConverted*(value: string): seq[string] =
   if chain.is_read and chain.is_converted: chain.names.deduplicate else: @[]
 
 
-func indexRun(parts, run: openArray[string]): int =
-  ## Find first index where words of run stand in parts in order, case aside; `-1` where none.
+func indexRun(parts, run: openArray[string]): Option[int] =
+  ## Find first index where words of run stand in parts in order, case aside.
+  ##   Return none where parts hold no such run.
   let
     parts_lower = parts.mapIt(it.toLowerAscii)
     run_lower = run.mapIt(it.toLowerAscii)
   for k in 0 .. parts_lower.len - run_lower.len:
-    if parts_lower[k ..< k + run_lower.len] == run_lower: return k
-  -1
+    if parts_lower[k ..< k + run_lower.len] == run_lower: return some(k)
+  none(int)
 
 
 func namesLater*(d: Declared): seq[string] =
@@ -450,7 +451,7 @@ func namesLater*(d: Declared): seq[string] =
   let
     held = d.value.namesConverted
     at = held.mapIt(d.name.words.indexRun(it.words))
-  if 0 notin at and at.anyIt(it > 0): held else: @[]
+  if some(0) notin at and at.anyIt(it.isSome): held else: @[]
 
 
 func isKindOfVerb(d: Declared, verb: string): bool =

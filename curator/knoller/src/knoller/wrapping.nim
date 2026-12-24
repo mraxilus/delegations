@@ -289,7 +289,7 @@ func separator(groups: openArray[seq[Item]]): string =
 func separators(s: Scan): seq[int] =
   ## Find each separator between parameter groups, trailing one included, of wrong kind.
   for o in 0 ..< s.tokens.len:
-    if s.tokens.signature(s.partners, o, s.source) < 0 or s.partners[o] < o: continue
+    if s.tokens.signature(s.partners, o, s.source).isNone or s.partners[o] < o: continue
     let groups = s.groups(s.items(o))
     if groups.len == 0: continue
     let wanted = groups.separator
@@ -358,9 +358,11 @@ func fixSeparators*(path, source: string): Fix =
 func rewritesSignature(s: Scan): seq[Rewrite] =
   ## Lay out each routine signature as X.3 wraps it, one rewrite to each it changes.
   for o in 0 ..< s.tokens.len:
-    let keyword = s.tokens.signature(s.partners, o, s.source)
-    if keyword < 0 or keyword == o - 1 or not s.isLineFirst(keyword): continue
-    let c = s.partners[o]
+    let found = s.tokens.signature(s.partners, o, s.source)
+    if found.isNone or found.get == o - 1 or not s.isLineFirst(found.get): continue
+    let
+      keyword = found.get
+      c = s.partners[o]
     if c < o or s.tokens[keyword].line != s.tokens[o].line: continue
     let (line_first, line_last) = (s.tokens[keyword].line, s.tokens[c].line)
 
@@ -581,32 +583,32 @@ func isContinuing(s: Scan, k: int): bool =
   else: s.tokens[k].kind == KindToken.Operator and text notin OPERATORS_IGNORED
 
 
-func continued(s: Scan, k: int): int =
+func continued(s: Scan, k: int): Option[int] =
   ## Read index of operator line-first token `k` continues, on line right above it.
   ##   Comment after operator stands aside.
-  ##   Return `-1` where none, where `k` is comment, or where comment line stands between.
-  if k == 0 or not s.isLineFirst(k) or s.tokens[k].kind == KindToken.Comment: return -1
+  ##   Return none where none stands, where `k` is comment, or where comment line stands between.
+  if k == 0 or not s.isLineFirst(k) or s.tokens[k].kind == KindToken.Comment: return none(int)
   var j = k - 1
   if s.tokens[j].kind == KindToken.Comment and j > 0 and s.tokens[j].line == s.lasts[j - 1] and
       s.lasts[j] == s.tokens[j].line:
     dec j
-  if s.lasts[j] + 1 != s.tokens[k].line or not s.isContinuing(j): -1 else: j
+  if s.lasts[j] + 1 != s.tokens[k].line or not s.isContinuing(j): none(int) else: some(j)
 
 
-func bindingOpened(s: Scan, k: int): int =
+func bindingOpened(s: Scan, k: int): Option[int] =
   ## Read line of statement whose `=` ending its line opens value at line-first token `k`.
   ##   Statement is binding of `const`, `let` or `var`, or assignment.
-  ##   Return `-1` in these cases:
+  ##   Return none in these cases:
   ##     Line before ends otherwise.
   ##     Statement stands inside bracket, as named argument does.
   ##     `=` stands inside one.
   ##     Keyword other than section's stands before it, as head of routine, lambda or `type` does.
-  if k == 0 or not s.isLineFirst(k) or s.tokens[k].kind == KindToken.Comment: return -1
+  if k == 0 or not s.isLineFirst(k) or s.tokens[k].kind == KindToken.Comment: return none(int)
   var j = k - 1
   if s.tokens[j].kind == KindToken.Comment and j > 0 and s.tokens[j].line == s.lasts[j - 1] and
       s.lasts[j] == s.tokens[j].line:
     dec j
-  if s.spelling(j) != "=" or s.lasts[j] + 1 != s.tokens[k].line: return -1
+  if s.spelling(j) != "=" or s.lasts[j] + 1 != s.tokens[k].line: return none(int)
 
   # Read statement through `=`: no bracket open around it or left open, no keyword but leading
   #     section's.
@@ -617,14 +619,14 @@ func bindingOpened(s: Scan, k: int): int =
   for m in 0 ..< first:
     if s.tokens[m].kind == KindToken.Open: inc depth
     elif s.tokens[m].kind == KindToken.Close: depth = max(depth - 1, 0)
-  if depth != 0: return -1
+  if depth != 0: return none(int)
   for m in first ..< j:
     let t = s.tokens[m]
     if t.kind == KindToken.Open: inc depth
     elif t.kind == KindToken.Close: dec depth
     if t.isKeyword(s.source) and not (m == first and s.spelling(m) in KEYWORDS_NAMING):
-      return -1
-  if depth != 0: return -1
+      return none(int)
+  if depth != 0: return none(int)
 
   # Entry of `type` section declares type, never value.
   let
@@ -635,7 +637,7 @@ func bindingOpened(s: Scan, k: int): int =
       s.tokens[parent].kind != KindToken.Comment and
       s.lines[s.tokens[parent].line].indentWidth < indent):
     dec parent
-  if parent >= 0 and s.spelling(parent) == "type": -1 else: line
+  if parent >= 0 and s.spelling(parent) == "type": none(int) else: some(line)
 
 
 func isOwnLine(s: Scan; a, b: int): bool =
@@ -698,7 +700,7 @@ func broken(s: Scan; lead: string; a, b: int; trail: string; indent: int): Optio
   let
     lowest = breaks.mapIt(it.precedence).min
     stops = breaks.filterIt(it.precedence == lowest).mapIt(it.first)
-    is_continuing = s.continued(a) >= 0 or s.bindingOpened(a) >= 0 or
+    is_continuing = s.continued(a).isSome or s.bindingOpened(a).isSome or
       (lead.strip.len == 0 and s.isOwnLine(a, b))
     margin = ' '.repeat(if is_continuing: indent else: indent + STEP_CONTINUATION)
 
@@ -1016,7 +1018,7 @@ func shiftsContinuation(s: Scan, held: Held): seq[Shift] =
     var run = @[k]
     while t.line + run.len < s.lines.len:
       let next = firsts[t.line + run.len]
-      if next < 0 or s.continued(next) < 0: break
+      if next < 0 or s.continued(next).isNone: break
       run.add next
     if run.len == 1: continue
     let
@@ -1037,14 +1039,14 @@ func shiftsContinuation(s: Scan, held: Held): seq[Shift] =
     var
       planned: seq[(int, int)]  # Line and its indent.
       step = STEP_CONTINUATION
-    if statement < 0:
-      if s.isOwnLine(k, s.continued(run[1])): step = 0
+    if statement.isNone:
+      if s.isOwnLine(k, s.continued(run[1]).get): step = 0
       let wanted = s.lines[t.line].indentWidth + step
       for first in run[1 .. ^1]: planned.add (s.tokens[first].line, wanted)
     else:
       # Value runs down while code opens line at its own indent or deeper; chain must be all of it.
       let
-        wanted = s.lines[statement].indentWidth + STEP_CONTINUATION
+        wanted = s.lines[statement.get].indentWidth + STEP_CONTINUATION
         base = s.lines[t.line].indentWidth
       var
         last = t.line
