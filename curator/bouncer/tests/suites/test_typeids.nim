@@ -475,6 +475,16 @@ suite "Internal: Typed Identifier":
     check line == "user_" & '0'.repeat(26) & " admin_" & '0'.repeat(26) & " false"  # Type Prefix
 
 
+  test "two types of one name and one prefix in two modules fail build at second":
+    let source = "import \"" & PATH_UMBRELLA & "\"\n\ntype User* {.typeid: \"user\".} = object\n"
+    check build(
+      [("users.nim", source), ("admins.nim", source), ("main.nim", "import ./users, ./admins\n")],
+      command = "c"
+    ) == "admins.nim(3, 22) Error: TypeID prefix `user` belongs to type `User` at " &
+      "`users.nim(3, 6)` already, so a reader cannot tell the IDs of the two types apart. " &
+      "Declare another prefix for type `User`."  # Type Prefix
+
+
   test "generic routine that declares type builds for each instance, and reads one prefix":
     let line = build(
       [("main.nim", "import \"" & PATH_UMBRELLA & "\"\n\n" &
