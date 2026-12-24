@@ -126,8 +126,10 @@ The cost is that each caller compiles the template again.
 **Each stage gives the count of its steps.** A step is one thing that its loops do. It is a point
 moved, a turn of the map, a cell coloured, a level compared, a zero written or an answer derived. A
 lean loop knows that count from its bounds, so it costs nothing there. The Julia set adds one number
-for each cell. Verified by `test_works.nim` and `test_works_javascript.nim`, against a count that
-the suite derives itself.
+for each cell.
+
+Verified by `test_works.nim` and `test_works_javascript.nim`. They work out the exact count of each
+form themselves, and that of each round of the lace.
 
 ## Planted faults
 
@@ -264,18 +266,35 @@ the stage that holds it.
 
 **Each pick is counted for eight frames, and timed after that.** Tallier slows a small copy to about
 three times its time while it counts. So one tally for both would show a cost that nobody pays. A
-part that takes longer than 0.4 s ends after two frames. The first move of the slider after a pick
-starts a count again, since no frame before it answered a move.
+part that takes longer than 0.4 s ends after two frames. The count starts again at the first move of
+the slider, and where the census opens or closes, since the frame then does other work.
+
+**A stage that rests in some counted frame shows no steps.** A round of the lace comes once in
+1.6 s, so its count would else come and go by luck.
+
+**The rows cover 480 frames, and the curves 2,048.** So a slow frame stays in the curve and in
+"1 in 100" after its row forgot it. That figure needs 100 frames, and the panel gives their count
+until then. Tallier keeps the times of whole frames alone, so `app/costs.nim` keeps the time of the
+code in each frame beside them. That time holds the answers to events too.
 
 **The panel draws twice in a second, and its own time is a row.** It writes to elements that stand
-already, and it reads no size, so it asks the browser for no layout of its own. The share of the
-browser comes from three frames alone. That share stands in a whole reading, and one reading takes
-0.2 ms.
+already, and it reads no size. So its code never waits for a layout, but the browser lays the new
+words out after it. The share of the browser comes from one frame in ten. That share stands in a
+whole reading, and one reading takes 0.2 ms. So its row gives a mean, and no longest time.
 
 **The curve stays in view while a person picks a fault.** On a phone, it stands at the top of the
 window, and the list follows the picture. From 1180 pixels on, the whole panel stands under the
-picture. Rejected: a place among the controls, since the faults push it out of the window. Verified
-by the suite of the page, at 360, 1180 and 1280 pixels of width.
+picture. Rejected: a place among the controls, since the faults push it out of the window. A window
+of 560 pixels or less in height has no room for it, so it scrolls away there.
+
+**A person who hears the page, or who uses the keyboard, gets the same figures.** Each bar has a
+name that lists its stages with their times. Each count names its stage as its head. The curve
+takes the words under it as its name. One sentence gives both figures after each pick, and no more,
+since a new one twice in a second would never end. The control that has the focus never stands under
+the curve.
+
+Verified by the suite of the page, at 360, 1180 and 1280 pixels of width, and in a window of 780 by
+360. Nobody tried a real screen reader yet.
 
 **The colours of the stages come from the palette of the `dataviz` skill.** Its validator reads each
 pair of stages that can stand side by side in a bar, on the grounds of all three pictures. Each pair
@@ -284,9 +303,9 @@ passes but one. `Colour` beside `Census` reads 7.8 for a colour-blind reader, wh
 2026-12-24.
 
 Verified by the suite of the page, on a clock that it moves by hand. It holds each point of both
-scales, the place of each mark, and labels that leave each other free. It holds the rows and the
-bars too. Sixteen errors were planted one at a time in the panel, and each one fails that suite.
-Verified by hand, 2026-12-24.
+scales and both curves, the place of each mark, and labels that leave each other free. It holds the
+mean and the longest time of a row, and the pieces of both bars. Sixteen errors were planted one at
+a time in the panel, and each one fails that suite. Verified by hand, 2026-12-24.
 
 ## Tallier
 
@@ -360,8 +379,8 @@ by at most 0.2 ms in the lace. The cost of three of them stands elsewhere:
 - `Bursting` takes its time in each event. That is 0.5 to 0.6 ms in the attractor, 3.4 to 4.0 ms in
   the Julia set, and 0.4 ms in the lace.
 
-**The panel takes 2.2 ms each time that it draws**, twice in a second. It reads its figures from
-tallier in 1.5 ms, and shows them in 0.7 ms. Medians of 16 drawings, at the attractor. Verified by
+**The panel takes 1.8 ms each time that it draws**, twice in a second. It reads its figures from
+tallier in 1.0 ms, and shows them in 0.8 ms. Medians of 16 drawings, at the attractor. Verified by
 hand with a clock around both routines, 2026-12-24.
 
 **Round of the terminal program, in milliseconds.** `binaries/works --fault:all --rounds:64` takes
@@ -401,8 +420,10 @@ same verdict on the same code. What each audit found is in the log rather than r
   of the instructions of one routine would show them in C. `curator/tallier` plans such a command.
 - **Which figure would name `Blurred`?** The graphics process paints, and no page can count there.
   The panel shows only that frames come later while the code stays as fast.
-- **Can the share of the browser cover more than three frames?** It stands in a whole reading alone,
-  which takes 0.2 ms. A mean of that share in tallier would give it over every frame.
+- **Can the share of the browser cover each frame?** It stands in a whole reading alone, which takes
+  0.2 ms, so the panel reads one frame in ten. A mean of that share in tallier would close this.
+- **Can tallier give the times of one stage, frame by frame?** It gives them for whole frames alone,
+  so this page keeps the time of its code itself, for the second curve.
 
 [list-v]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8041516054
 [list-b]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8042086477
