@@ -193,7 +193,7 @@ const  #  TODO: Document.
   FRACTIONS_SPREAD = (low: 0.05, median: 0.5, high: 0.95)
     ## Pick 5th, 50th and 95th percentiles of spread by fraction, as estimates name them (#1179).
   COUNT_SPREAD = 3  ## Count fewest calls giving spread of figure; fewer give `CELL_NONE` (#1179).
-  CALLS_WINDOW* = 20
+  CALLS_WINDOW = 20
     ## Count last calls of each kind that its spread reads (`D4 a` of #1515).
     ##   Cost: count of 20 is choice that no test measured.
   LINE_SPREAD = "Spread of what last " & $CALLS_WINDOW & " calls of each kind took, from rows of " &
@@ -227,7 +227,7 @@ const  #  TODO: Document.
   DIGITS_WHOLE = 10.0  ## Bound amount from which cell of spread writes whole number, not one place.
   NAMES_FIELD: array[Field, string] = ["delegate", "model", "effort", "project", "kind", "marker"]
     ## Name each field, as verb `figures` reads it.
-  UNITS*: array[UnitNumber.Tokens .. UnitNumber.Count, Unit] = [
+  UNITS: array[UnitNumber.Tokens .. UnitNumber.Count, Unit] = [
     Unit(name: "tokens", low: 1e4, high: 1e9, is_open_low: true, is_open_high: true),
     Unit(name: "cost", low: 0.01, high: 1000, is_open_low: true, is_open_high: true),
     Unit(name: "time", low: 0.1, high: 1e4, is_open_low: true, is_open_high: true),

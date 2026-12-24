@@ -239,9 +239,9 @@ const  #  TODO: Document.
   PATH_LOG_CURATOR* = CURATOR & "/audit/" & FILE_LOG
     ## Name log of root branch of curator.
     ##   `checkLayout` takes only index directly under `curator/`, so record of checker holds it.
-  KEY_CLAIMS* = "KOCH_CLAIMS_DIR"
+  KEY_CLAIMS = "KOCH_CLAIMS_DIR"
     ## Name environment variable overriding folder of rows outside tree.
-  DIRECTORY_CLAIMS* = ".cache/koch/claims"
+  DIRECTORY_CLAIMS = ".cache/koch/claims"
     ## Name default folder of rows outside tree, under home, in koch's own directory.
   FILE_WAITING* = "waiting.txtpb"  ## Name file of rows that wait outside tree for branch.
   KIND_PICK* = "pick"
