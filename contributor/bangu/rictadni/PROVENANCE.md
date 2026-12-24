@@ -364,7 +364,8 @@ Verified by hand with `binaries/tagger find` on 2026-10-31, over one thing with 
 and `rabbit` find it. So do `queen` and `king`, through the meanings `nobli+traji+turni` and
 `nobli+traji`. Open questions names the terms that find nothing.
 
-**The schema asks for a list of tags, each a gismu with its gloss.** A pattern of five letters,
+**The schema asks for a list of tags, each a gismu with its gloss and its confidence.** The next
+section gives the confidence. A pattern of five letters,
 built from the letters of `tags.nim`, holds each gismu. The schema has no `maxItems`, because
 structured outputs of Claude refuse an array constraint past `minItems` of 0 or 1 with status 400.
 The same page lists a simple pattern with a quantifier, such as `{5}`, as supported. Verified by
@@ -393,11 +394,14 @@ one. Its status, a refusal, a cut, or an answer with no elements can each cause 
 `suites/test_suggestions.nim`, over each kind of dropped element at each position among kept
 gismu, and over every sequence of up to three dropped elements.
 
-**The output holds one gismu to a line, in the order of the answer.** The README passes the
-output to `tagger tag` with no quotes, so the shell splits the lines into words. A gismu has five
-letters, so no space and no glob character can enter. The report goes to standard error. It
-names each refusal, then the count of elements that the tool did not read, then each gismu with its
-gloss. Each string that the model controls is made printable before it reaches the report.
+**The output holds one gismu to a line, in the order of the answer.** The README passes the output
+to `tagger tag` with no quotes, so the shell splits the lines into words. A gismu has five letters,
+so no space and no glob character can enter. The flag `--nif` prints the form of the next section
+instead.
+
+The report goes to standard error. It names each refusal, then the count of elements that the tool
+did not read. Then it names each gismu with its gloss and its confidence. Each string that the model
+controls is made printable before it reaches the report.
 
 Where the tool keeps a gismu, the report names the model once, and the model asked where the two
 differ. The tool exits 0 where it keeps a gismu, and 1 where it keeps none. Verified by
@@ -409,13 +413,14 @@ It holds no cmavo, because no tag may be one. `claude` and `openrouter` mark the
 cache, and `chat` caches nothing. Rejected: the definitions too, at five times the size. Verified
 by `suites/test_suggestions.nim`.
 
-Cost: the text goes with each request, and the cache helps only within its lifetime. It is 23,699
-bytes by one command on 2026-11-19:
+Cost: the text goes with each request, and the cache helps only within its lifetime. It is 24,028
+bytes by one command on 2026-12-24:
 `nim r --hints:off --path:src --eval:'import rictadni/suggestions; echo PROMPT_SYSTEM.len'`.
 The list with cmavo gave 24,918 bytes at `bf9c82d8` on 2026-10-31, by the same command with the
 module `lojban_tagger/suggestions`. On `claude`, with Opus 5.5 at effort `medium`, one live
 reply on 2026-11-26 shows 12,977 tokens written to the cache. They count the whole prefix up
-to the mark on the system text, so they include what the API adds for the schema.
+to the mark on the system text, so they include what the API adds for the schema. That text asked
+for no confidence, and held 23,699 bytes.
 
 **The passage is data inside one element.** Its `&`, `<`, `>` and `"` are escaped, so it can
 never close the element. The URL in the element keeps its scheme, host, port and path, so no user
@@ -524,7 +529,52 @@ next meta. Verified by `suites/test_suggestions.nim`.
 as the WHATWG Encoding Standard names them. A page cut at its cap drops the character that the
 cut split, and never counts it as ill-formed. Verified by `suites/test_suggestions.nim`.
 
+## Confidence and form
+
+**Each suggestion has a confidence, the chance that a person who looks for the text searches by that
+gismu.** The Architect asked for a confidence on #1673. The prompt names that event, so a count of
+real searches could prove a confidence wrong. Rejected: the chance that the gismu fits the text,
+since a gismu can fit a text that nobody searches for by it.
+
+The schema gives 19 whole percents, from 5 to 95 in steps of 5. Structured outputs of Claude refuse
+`minimum` and `maximum`, and take an `enum` of numbers. They also keep the order of required
+properties, so the model writes the gismu and the gloss before it judges them. Verified by reading
+`https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules` on
+2026-12-24. No live request sent this schema yet.
+
+**The reader takes a whole percent from 1 to 99, and keeps the gismu without one otherwise.** A
+server of `chat` and the page have no schema, so they can give any value. A fraction such as `0.8`
+counts as none, because it can mean 80% or less than 1%. The report then says that the gismu has no
+confidence. The tool never sorts by the confidence, so the order of the answer stands. Verified by
+`suites/test_suggestions.nim`.
+
+Cost: a confidence is what the model states, and no run compared it with searches. Open questions
+names that gap. Cost: the prompt and the schema changed, so replay misses each service exchange
+recorded before them.
+
+**Suggestions have one form for programs, a text of the NIF data format.** `suggester --nif` prints
+it, `readSuggestions` of `nif.nim` reads it, and the served page reads it too:
+
+| NIF | Suggestion |
+|---|---|
+| `(stidi "cukta" "book" 80)` | the gismu, its gloss, and its confidence in percent |
+| `(stidi "cukta" "book")` | a gismu with no confidence |
+
+The rule of data allows Protocol Buffers or NIF between two programs (CONTRIBUTOR.md, Data). The
+Lojban projects share their trees in NIF, and `ricyso'o` exports its reader. The tag of each node is
+a gismu there, and `tsicrepu` writes its chances as whole percents. So this form follows both.
+Rejected: Protocol Buffers, whose library does not compile to JavaScript, so the page could not read
+it. Verified by hand with `nim js` on Nim 2.4.4, 2026-12-24.
+
+Cost: no schema checks a field of NIF, so the laws of `suites/test_nif.nim` hold the form. It writes
+random suggestions, with each byte in a gloss, and reads them back whole. It refuses each broken
+node at each place, natively and compiled to JavaScript. Cost: `nif.nim` holds a copy of the rule
+that escapes a literal, because `ricyso'o` does not export its own.
+
 ## Live replies
+
+**Each figure of this section comes from the prompt that asked for no confidence.** So each one is
+unmeasured for the present prompt and schema (Article VII.6).
 
 **One live reply of `claude` reads as its documented shape.** One request under `--record:`
 reached the Messages API through the proxy of a cloud sandbox, and the service answered 200 with
@@ -718,10 +768,13 @@ of a later version. The same warning says so, and new tags then last for that vi
 refuses such a file too, and leaves it as it is. The page reads the text before each write. Verified
 in Chromium by `browser/suite_page.nim`, with an index of version 9.
 
-**Each gismu suggested is a toggle, and none is a tag until a person keeps it.** A click keeps the
-gismu as a tag of the thing in front, or drops it again, and opens its card. `Keep all` keeps each
-one. The command of `tagger` tags the thing in front by its tags. `toCommand` quotes the name and
-each tag that a POSIX shell would read otherwise, as it reads the apostrophe of `selci'a`.
+**Each gismu suggested is a toggle, and none is a tag until a person keeps it.** The toggle shows
+the gloss and the confidence of the gismu. A line above them says what the percentage means. A click
+keeps the gismu as a tag of the thing in front, or drops it again, and opens its card. `Keep all`
+keeps each one.
+
+The command of `tagger` tags the thing in front by its tags. `toCommand` quotes the name and each
+tag that a POSIX shell would read otherwise, as it reads the apostrophe of `selci'a`.
 
 The report of an answer stays closed where the answer kept a gismu, and the status counts them.
 Cost: a person opens it to see which words dropped. Before any ask, the page shows the worked
@@ -742,7 +795,9 @@ the page, once in each mode that `MODES_SUITE` of `tools/page.nim` names.
 - With a stub of the runtime, the suite submits an empty text, a text that the stub refuses, and
   one that it answers. It checks the toggles, the report and the request to `sample`, then keeps
   gismu as tags.
-- With a served run, it checks the exit, the report and an index that the page cannot read.
+- With a served run that kept gismu, it checks each toggle and keeps each gismu.
+- With a served run that exits 2, it checks the exit, the report and an index that the page cannot
+  read.
 - With neither, it checks the worked example and the index that storage held. Then it tags a thing,
   reads and acts from its card, finds things, removes a tag, copies the command and posts the form.
 
@@ -761,9 +816,9 @@ the same global names, so a second program would replace those of the first. The
 its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
 names its siblings, the collector of `pga_benchmark` among them.
 
-Cost: the page holds 5,414,358 bytes, against 3,323,639 before #1629. Its script grows from 582,749
-to 2,660,238 bytes, and the font faces stay as they were. Measured by `nim r tools/build.nim page`
-at `5109bc4` and at `620443a`, 2026-12-24. Expected, and unmeasured part by part: the English of
+Cost: the page holds 5,449,385 bytes, against 3,323,639 before #1629. Its script grows from 582,749
+to 2,694,728 bytes, and the font faces stay as they were. Measured by `nim r tools/build.nim page`
+at `5109bc4` and at `6949be5`, 2026-12-24. Expected, and unmeasured part by part: the English of
 both lists, which `find` and `read` need, holds most of that growth. The limit of an Artifact is
 16 MiB.
 
@@ -816,8 +871,8 @@ name of the thing across the post. The suggestions then tag the thing whose text
 Verified in Chromium by `browser/suite_page.nim`, which stops the post, and by hand with
 `suggester --replay:build/examples --serve`, 2026-12-24.
 
-Cost: the child prints no gloss, so a served tile shows the gismu alone. The report beside it
-names each gloss. Rejected: a call into `main` from the server, which would need `main` split,
+The child prints the suggestions as NIF, so a served toggle shows the gloss and the confidence too.
+Rejected: a call into `main` from the server, which would need `main` split,
 and would give the server a second path to the service. Cost: one process for each text posted.
 
 **The server stays alive between posts, since the page on your machine needs it by its nature
@@ -1161,8 +1216,8 @@ The stub compiles with `-d:ssl`, because the transport suite drives TLS against 
 exchanges encodes the worked example with it.
 
 **A second stub runs the suites that the page reaches, compiled to JavaScript.**
-`tests/test_javascript.nim` imports the suites of commands, English, the index, runs, the search and
-what the page shows, and testament runs it in Node (IX.7). The page runs the same code in the
+`tests/test_javascript.nim` imports the suites of commands, English, the index, NIF, runs, search
+and what the page shows, and testament runs it in Node (IX.7). The page runs the same code in the
 browser, so a fault of the JavaScript backend shows here first. Nim 2.4.4 reads an index of an
 `array[bool, T]` as the boolean itself there, so `find` stopped. So `search.nim` keeps its tiers in
 two fields.
@@ -1363,6 +1418,10 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
 - **The hits of the cache.** In the grid of Live replies, 115 of 120 requests read the system
   text from the cache. Those requests came within minutes of each other. No run measured the hits
   of requests that come hours apart.
+- **How right a confidence is.** The model states each one. To measure it, compare each confidence
+  with how often people search for the text by that gismu, over many texts. A cheaper check sends
+  the same texts again, and asks whether a gismu of 80% comes back more often than one of 30%. No
+  live run read any confidence yet.
 - **Answers of the tag page.** No grid measured Opus at `high` through `sample`, with no system
   role and no schema.
 - **Line ends of text from the page.** A text area gives no final line break. So a text posted
