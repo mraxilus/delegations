@@ -1,0 +1,52 @@
+{
+  "items": {
+    "tallier": {
+      "dir": "$deps/tallier",
+      "url": "https://github.com/mraxilus/delegations?subdir=curator%2Ftallier",
+      "commit": "259228c0e3700e61c169ee749aa3f0f566e52277",
+      "version": ""
+    }
+  },
+  "nimcfg": [
+    "# Configure every build of teacher: where tallier sits, which Atlas restores under `dependencies/`",
+    "#   from `atlas.lock`, and git never keeps (Article XI.3).",
+    "#   Tallier is folder `curator/tallier` of repository Atlas clones whole, and Atlas joins `srcDir`",
+    "#     to root of clone, so path below names that folder.",
+    "#   Cost: Atlas writes path lacking that folder into its section, at each install and restore,",
+    "#     and that path reaches nothing.",
+    "",
+    "--path:\"dependencies/tallier/curator/tallier/src\"",
+    "",
+    "",
+    "############# begin Atlas config section ##########",
+    "--noNimblePath",
+    "--path:\"dependencies/tallier/src\"",
+    "############# end Atlas config section   ##########",
+    ""
+  ],
+  "nimbleFile": {
+    "filename": "teacher.nimble",
+    "content": [
+      "# Package description read by Atlas and nimble; requirements live here (Article II.8).",
+      "#   Tallier measures each stage of works, for page, terminal and suites (`app/`, `tests/`).",
+      "#     So it is package here, at commit that `atlas.lock` holds.",
+      "#     Requirement reads no folder, so `atlas.config` names repository and folder it lives in.",
+      "#   Library in `src/` imports none of it, so project that copies `teacher.nim` needs no package.",
+      "",
+      "version = \"0.2.3\"",
+      "author = \"Emmanuel M. Smith\"",
+      "description = \"Domain-neutral worked example of every mechanism audit enforces.\"",
+      "license = \"Prosperity-3.0.0\"",
+      "srcDir = \"src\"",
+      "",
+      "requires \"nim == 2.4.4\"",
+      "requires \"tallier#259228c0e3700e61c169ee749aa3f0f566e52277\"",
+      ""
+    ]
+  },
+  "hostOS": "linux",
+  "hostCPU": "amd64",
+  "nimVersion": "2.4.4 fb70e19b9ad56e973408e95ddbf90eced9c41ce9",
+  "gccVersion": "13.3.0",
+  "clangVersion": ""
+}
