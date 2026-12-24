@@ -5,7 +5,8 @@ times each stage that the importer names. It also counts what that stage copies,
 allocates. On a page, it counts the elements that the stage makes and the sizes that it reads.
 
 - **It is always built in, and it measures only between `start` and `stop`.** While it is stopped,
-  it adds no instruction to a copy of a compiled program, and it replaces nothing on a page.
+  a release build of gcc runs no instruction more for any copy, fill or block. One of clang runs
+  about one more for each. On a page, the routines of the page stand again at the stop.
 - **It draws nothing and holds no word.** Each figure comes as data, and the importer shows it in
   its own style, with its own words.
 - **A figure that it cannot take is absent, and never 0.** `Instrument` says how far each count
@@ -31,6 +32,7 @@ TALLY_PAGE.frame()                             # window: first act of each frame
 TALLY_PAGE.stage(Stage.Draw): draw()           # gives value of body too
 TALLY_PAGE.act(Stage.Undo): undo()             # reading of its own, and row of frame around it
 TALLY_PAGE.count(Stage.Classified, objects)    # count of your domain, with no read of clock
+TALLY_PAGE.frame()                             # next frame closes last one
 TALLY_PAGE.stop()
 
 let frame = TALLY_PAGE.reading(Unit.Frame).get
@@ -46,9 +48,13 @@ echo frame.rest(Measure.Time)                     # what no stage holds
 | Library | `TALLY_PAGE.batch(1000): operator()` in a test | `reading(Unit.Call)` |
 
 - **An act whose result comes later** takes `TALLY_PAGE.begin(Stage.Undo)` and
-  `TALLY_PAGE.finish(Stage.Undo)`.
+  `TALLY_PAGE.finish(Stage.Undo)`. Where two of one name can overlap, as two loads, keep the number
+  that `begin` gives, and pass it to `finish`.
+- **A stage holds no `await`.** Stages nest, so a stage that waits takes in those that open
+  meanwhile. Use an act for such work.
 - **Counts slow what they count.** Small copies on a page run about three times slower while tallier
-  counts them. For times as they are, use `TALLY_PAGE.start(is_counting = false)`.
+  counts them. For times as they are, use `TALLY_PAGE.start(is_counting = false)`. A tally that
+  measures already ignores a second `start`, so stop it before you change this.
 - **A second cut of the same time** is a second `Tally`, over an enum of its own.
 - **`count` is a pure routine**, so a `func` that takes the `Tally` as a `var` parameter can call
   it.
@@ -58,7 +64,8 @@ echo frame.rest(Measure.Time)                     # what no stage holds
   page.
 - **Sums stay in tallier.** `mean`, `median` and `most` take the last readings, and `as_ran = true`
   takes only those in which the stage ran. `times` and `shares` give the line and the curve of frame
-  times. Never build a reading for each frame, since one takes 0.2 ms on a page.
+  times, and the count of readings behind it. Never build a reading for each frame, since one takes
+  0.15 ms on a page.
 - **A `Worker` of a page** holds a `Tally` of its own. Send `toObject` of its reading as a message,
   and take it back with `toReading(Stage)`.
 - **`-d:tallier.readings=960`** keeps more frames with their rows than the 480 of the default.
@@ -73,18 +80,24 @@ echo frame.rest(Measure.Time)                     # what no stage holds
 | `Fills`, `BytesFilled` | absent | at least |
 | `Allocations` | at least: typed arrays alone | whole or absent, by the build |
 | `BytesAllocated` | at least: typed arrays alone | whole or absent, by the build |
-| `BytesHeld` | absent | whole, but absent with `-d:useMalloc` |
+| `BytesHeld` | absent | at least: the thread that asks. Absent with `-d:useMalloc` |
 | `Elements`, `SizesRead` | at least | absent |
 
 - **What escapes in a compiled program** is a copy or a fill that the compiler writes inline.
-- **What escapes on a page** is a part of a list passed as an open array. An element that the parser
-  of the page makes escapes too, and so does the size of the window.
+- **What escapes on a page, among copies and blocks,** is a part of a list passed as an open array,
+  and the `slice` of a typed array.
+- **What escapes on a page, among elements,** is one that the parser of the page makes, one from
+  `outerHTML` or `new Image()`, and what a `<template>` holds. The size of the window escapes too.
+- **A typed array names its real constructor while tallier counts.** So a comparison of its
+  `constructor` with the global name fails then. `instanceof` holds.
+- **Two scripts of one page can both import tallier.** Each one counts whole, whoever stops first.
 - **Allocations are whole with `-d:nimAllocStats`,** and with `-d:useMalloc`, which gives their
   bytes too.
 
 **Set `-d:nimAllocStats` in the `nim.cfg` of a compiled program**, since a default build of Nim
-takes its memory where no import can see it. On Windows and macOS the import builds, and gives times
-alone.
+takes its memory where no import can see it. On Windows and macOS the import gives times alone, and
+nobody ran it there. With a C library other than glibc, as musl, the linker stops at
+`__real___memcpy_chk`.
 
 ## Build and test
 

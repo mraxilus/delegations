@@ -45,10 +45,13 @@ cell.
 
 **Each counter must rise once under control before its zero is believed.** That is a rule of
 pga_benchmark. So a build whose linker or allocator hides a count says so by itself, and no list of
-builds is kept. Cost: one copy, one fill and one block at each start.
+builds is kept. Cost: one copy, one fill and one block at each start. The control counts in the
+block of its own thread, which then goes back. So another tally that measures already sees none of
+it, but the time of the start stands in its frame.
 
 **A stage that is only counted has no figure.** `count` reads no clock, so a time of 0 would be a
-claim that nobody checked. A stage that neither ran nor was counted reads 0, which is true.
+claim that nobody checked. Each sum leaves such a reading out too. A stage that neither ran nor was
+counted reads 0, which is true.
 
 Verified by `test_measures.nim`, `test_tallies.nim`, `test_counters.nim` and
 `test_counters_page.nim`.
@@ -72,24 +75,40 @@ names, and that runs between the two, counts in that share too.
 reading of its own, and its stage is also a row of the frame around it. A batch exists since a clock
 cannot read one call.
 
+**Each unit closes by a number of its own, so units of one name can overlap.** Two keys can come
+before one paint, and a run can hold another run. Rejected: a unit that closes by its name, where
+the second one took the place of the first, and its time was lost. Eight units can stand open. The
+ninth takes the place of the oldest but never that of the frame, since an act may never end.
+
+**Stages nest, and no stage can wait.** They close from the newest back. So a stage that holds an
+`await` would take in the stages that open meanwhile, and acts serve such work. Rejected: a stage
+that names its parent, since each caller would then hand it on.
+
 **Readings stand in a ring of flat floats, and a form is built only where somebody asks for one.** A
-page with 10 stages keeps 2.2 kB for each frame, so 1.1 MB for the 480 frames of the default. All of
-it is made at each start, so an importer that never starts tallier pays none.
+page with 10 stages keeps 2,072 bytes for each frame, so 0.99 MB for the 480 frames of the default.
+All of it is made at each start, so an importer that never starts tallier pays none.
 
 **Whole times stand apart, for 2,048 frames.** The curve of pga_visualiser covers 17 s and its rows
-4 s, so one ring for both would take 7.4 MB for its 24 stages. The times alone take 16 kB.
+4 s, so one ring for both would take 9.7 MB for its 24 stages. The times alone take 16 kB.
 
 **The ring lies by column, and tallier takes the sums.** The panel of ricysoho draws from 2,048
-frames. In Chromium, 30 means over all of them took 1.1 ms where one reading followed the other, and
-0.66 ms by column. The 2,048 times took 0.88 ms one by one, and 0.03 ms in one pass. One form takes
-0.2 ms, so a panel builds one form and never a form of each frame.
+frames. In Chromium, 30 means over all of them take 0.62 to 0.77 ms. They took 1.1 ms where one
+reading followed the other. The 2,048 times took 0.88 ms one by one, and take 0.02 ms in one pass.
+One form takes 0.15 ms, so a panel builds one form and never a form of each frame.
+
+**No sum sorts, and none makes a block.** The sort of the standard library makes a block each time,
+which the count of Nim would show as one of the program. A median splits its values until one is
+left. `shares` counts each reading at the highest mark that it reached. In Chromium, a median over
+2,048 frames takes 0.07 to 0.10 ms, and took 0.22 to 0.23 ms with the sort. Cost: a list made
+against the choice of pivot takes a pass for each value.
 
 **A sum can take the readings alone in which a stage ran, or slow ones alone.** A stage of 4 ms in
 one frame of ten else reads a mean of 0.4 and a median of 0, as pga_visualiser found.
 
-- Verified by `test_tallies.nim`: 60 random programs of 120 steps each equal a plain model of them,
-  in each figure of each frame and act. The model is a list of each stretch of work, and the clock
-  is simulated. The same suite runs on both targets.
+- Verified by `test_tallies.nim`: 60 random programs of 160 steps each equal a plain model of them,
+  in each frame, act, run and batch. The model is a list of events, and the clock is simulated. It
+  holds the times, the copies and their bytes, the calls, the calls over the limit and the longest
+  call. Units overlap in it in each order. The same suite runs on both targets.
 - Verified by `test_readings.nim`: each sum equals that of a plain list, for each choice of
   readings. The ring turns over more than five times.
 
@@ -103,8 +122,9 @@ Nim exports each wrapper by its C name, so the project holds no file of C.
 is known only at runtime to `__memcpy_chk`. The trial on repository issue 1698 did not wrap it, and
 missed 100,000 of 100,000 such copies. Verified by `test_counters.nim`, which holds that case.
 
-**A stopped wrapper adds no instruction.** It jumps through a pointer that holds the real routine,
-as the stub of the linker did before it. The first form asked a flag, and cost more:
+**A stopped wrapper adds no instruction in a release build of gcc.** It jumps through a pointer that
+holds the real routine, as the stub of the linker did before it. A wrapper that asks a flag costs
+more:
 
 | Program, without the import | Wrapper that asks a flag | Wrapper that jumps through a pointer |
 | --- | ---: | ---: |
@@ -116,6 +136,14 @@ as the stub of the linker did before it. The first form asked a flag, and cost m
 - Callgrind counts 11,023 instructions more with the import, all at startup, among 1,199,124,561.
 - Verified by `test_valgrind.nim`: 20,000 rounds through all nine routines run the same instructions
   with the import and without. With the flag put back in any of four wrappers, that test failed.
+- The build decides it. Callgrind counted one round under six builds, by hand:
+
+  | Build | Instructions of one round | More with the import, stopped |
+  | --- | ---: | ---: |
+  | gcc, `-d:release`, `-d:danger`, `--opt:size` or `-d:lto` | 844 to 956 | 0 |
+  | clang 18.1.3, `-d:release` | 841 | 8 |
+  | gcc, with no optimiser | 1,342 | 277 |
+
 - Cost: C sets the pointers as the program loads, so the module declares nine prototypes in C.
 
 **Allocations need a flag of the build.** Nim takes its memory from the system by itself, where no
@@ -125,11 +153,14 @@ are absent.
 
 - Cost: the count of Nim sits in a private field, so a cast reads it. `test_counters.nim` holds the
   field to a known count of blocks.
+- That count belongs to the whole process, and tallier takes its own blocks off by their number.
+  Rejected: the growth of the count over each stretch of its own work, which hid blocks of other
+  threads. So tallier makes blocks only at a start.
 
-**Memory held comes from the allocator of Nim, for the thread that asks.** One read takes about 1
-ns. It names a state that a program keeps and nobody reads, which curator/teacher planted: 30.0 MB
-over 200 frames, against 16 bytes without the fault. Under `-d:useMalloc` nobody knows it, so it is
-absent.
+**Memory held comes from the allocator of Nim, for the thread that asks.** Each thread has a heap
+of its own, so the figure is whole only in a build with no threads. One read takes about 1 ns. It
+names a state that a program keeps and nobody reads, which curator/teacher planted: 30.0 MB over 200
+frames, against 16 bytes without the fault. Under `-d:useMalloc` nobody knows it, so it is absent.
 
 **Each thread counts in a block of its own, and a read sums the blocks.** So no count races, and a
 stage that waits on its threads holds their work. More than 64 threads share the last block.
@@ -138,16 +169,24 @@ Cost: the work of a thread in the background falls in the stage that the main th
 
 - Verified by `test_valgrind.nim`: copies, their bytes and blocks equal those of DHAT for four
   works.
-- Verified by `test_counters.nim`: 70 threads lose no copy, under four builds.
+- Verified by `test_counters.nim`: 70 threads lose no copy, and a thread loses no block while tallier
+  works, under four builds. Each of the nine routines counts once, with its bytes.
 - Verified by hand with clang 18.1.3 and with the C++ backend, 2026-12-24: the counts are the same.
-- Assumed: the C library is glibc, since musl holds no `__memcpy_chk`. Windows and macOS are
-  untried, and `counters_absent.nim` gives times alone there.
+- Verified by `test_targets.nim`: the import compiles to C for Windows and macOS, where
+  `counters_absent.nim` gives times alone. Nobody ran it there.
+- Assumed: the C library is glibc. musl holds no `__memcpy_chk`, so a program that links it fails at
+  the linker, with the name `__real___memcpy_chk`. Nobody asked for musl yet.
 
 ## Counts of a page
 
 **Each routine that tallier counts on a page is replaced at the start, and put back at the stop.**
 Such a routine makes a copy, a typed array or an element, or it reads a size. So a stopped page runs
 its own routines. Rejected: a wrapper that stays and asks a flag, as the page would pay it always.
+
+**A wrapper goes only where it stands on top.** Another script can put a wrapper of its own there,
+as a second import of tallier does. To put the old routine back would then take that one away. So
+the lower wrapper stays, and hands each call on until a later stop finds it on top. Cost: each start
+under such a script puts one more wrapper on top.
 
 **A copy counts once, with all that it holds.** `nimCopy` calls itself for each part, so only the
 outermost call counts. One copy of the lace on repository issue 1698 moves 1,048,576 bytes, so the
@@ -162,6 +201,16 @@ of them in a frame with that fault, against 0 without it.
 the browser asked for it, and one read then took 3.3 µs. So a drive that sets the flag reads
 `performance.memory` itself.
 
+**Elements that markup makes count once, by what the page then holds.** Three routines make many at
+once: `innerHTML`, `cloneNode` and `insertAdjacentHTML`. An element of its own kind can make
+children meanwhile, which count one by one. So the larger of the two counts stands. An insert walks
+only the elements between its old neighbours. Rejected: a count of the whole page before and after,
+which took 242 ms for 100 inserts in a page of 100,000 elements, against 0.4 ms.
+
+**A typed array still names its real constructor**, so `constructor` differs from the global name
+while tallier counts. Rejected: a wrapper in the prototype too. `slice` then took 1.2 times as long
+in Node, and went on so once the prototype was put back.
+
 **The wrappers are written in Nim, and bindings of one line cross to the page** (Article II.9).
 
 **Counts slow a page, so a reader can ask for times alone.** In Chromium, 100,000 copies of a small
@@ -169,14 +218,16 @@ object took 6.2 ms, and 20.8 ms while counted. One copy of 30,000 points took 1.
 `start(is_counting = false)` replaces nothing.
 
 - Verified by `test_counters_page.nim`, for each shape of value, and that each routine stands again.
+  It also holds the counts beside another script that wraps the same routines.
 - Verified by driven check in Chromium: a stage that makes 13 elements in five ways counts 13, and
-  one that reads six sizes counts six.
+  one that reads six sizes counts six. Eight ways to make elements by markup count each one once.
 
 ## Frames of a page
 
 **`follow` runs a loop of animation frames of its own while tallier measures.** So a page that draws
 only on demand reads as one that draws in each frame does. A frame in which the page was hidden
-gives no reading, since the engine then stops its frames.
+gives no reading, since the engine then stops its frames. One loop follows each start, however often
+a panel calls `follow`.
 
 **The longest script that the engine reports stands beside each frame.** It comes from long tasks,
 long animation frames and event timing, as in the panel of pga_visualiser. A script with a name
@@ -191,13 +242,15 @@ a move of the pointer and a turn of the wheel get no entry, so they have no name
   a start in one task. A timer of 70 ms shows as `setTimeout`, and a press of 30 ms as `BUTTON#press
   click`. An act that ends three frames later holds the two whole frames between.
 - Verified by `test_pages.nim`: the name of each kind of script, and the frame that it falls in. It
-  also holds the share of the browser where its message comes late.
+  also holds the share of the browser where its message comes late. Each reading keeps the clock as
+  its last stage closed, so that share holds no stage.
 
 **An act can run from the input to the painted frame.** `actPainted` begins at the time of the
 event, and ends once the engine painted the next frame. ricysoho asked for it, since the script
 alone does not show what a person waits for.
 
-- Verified by driven check in Chromium: a key whose handler took 20.0 ms gave an act of 28.9 ms.
+- Verified by driven check in Chromium: a key whose handler took 20.0 ms gave an act of 28.9 ms. Two
+  keys before one paint give an act each, begun at its own key.
 
 **A `Worker` of a page has a `Tally` of its own, and its reading crosses as a message.** `toObject`
 makes a plain object, and `toReading` makes it a reading again. So one panel draws both threads by
@@ -217,15 +270,14 @@ after a dot as it first met it anywhere.
 
 - The figures come from 10,076 stages inside one, as pga_visualiser opens two for each of its 5,038
   objects. The range is over two rounds.
-- **Each walk of a stage ends at what is open and at what is taken.** The first form walked all 8
-  places for units and all measures. With times alone, it took 5.4 to 6.8 ms for that loop in Node,
-  and this takes 2.5 to 2.7 ms. Compiled, a pair of 21 runs read ×0.68, and ×1.08 with counts.
-
+- **Each walk of a stage ends at what is open and at what is taken.** With times alone, that loop
+  takes 2.5 to 2.7 ms in Node. Rejected: a walk over all 8 places for units and all measures, which
+  took 5.4 to 6.8 ms. Compiled, a pair of 21 runs read ×0.68, and ×1.08 with counts.
 - Each start takes the cost of a stage again, and gives it as `ms_stage`. So a reader can tell the
   cost of tallier from the cost of the program.
-- **A stage copies nothing on a page.** The first form walked the open units with the item of a
-  `for`, which copied each one, and a stage took 1.55 µs. Tallier hides its own work from its
-  counts, so `test_pages.nim` counts those copies from outside.
+- **A stage copies nothing on a page.** Rejected: a walk over the open units by the item of a `for`,
+  which copies each one, so that a stage took 1.55 µs. Tallier hides its own work from its counts,
+  so `test_pages.nim` counts copies from outside.
 
 ## Form outside Nim
 
@@ -238,13 +290,13 @@ brief chose JSON as its default. Cost: a schema and one package, which this impo
 **The suites run as a matrix, since counts depend on the build** (Article IX.7). `test_suites.nim`
 runs three allocators, and one build with no optimiser. `test_page.nim` runs what a page runs, under
 Node. `test_clock.nim` is the one that reads the real clock, and no limit on time decides its
-verdict.
+verdict. `test_example.nim` runs the example of `README.md` as it stands there.
 
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
 
-**Each law was seen to fail.** On 2026-12-24, 14 faults were planted by hand, one at a time.
-Thirteen failed a test, and the one that drops the `finally` of `stage` did not compile.
+**Each law can fail.** Verified by hand, 2026-12-24: of 30 faults planted one at a time, 29 turn a
+test red. The one that drops the `finally` of `stage` does not compile.
 
 ## Toolchain
 
