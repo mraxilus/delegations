@@ -7,11 +7,16 @@ import ../../tools/literals
 
 
 
+const COUNT_SCRIPTS_LEAST = 16
+  ## Hold sweep of scripts to finding every one, since empty folder holds no word either.
+
 when not defined(js):
-  proc sourceOf(path: string): string =
-    ## Read file of this project, from its root.
-    ##   At run time, so suite reads tree that stands and not one it was compiled in.
-    readFile(currentSourcePath.parentDir.parentDir.parentDir / path)
+  const PATH_PROJECT = currentSourcePath.parentDir.parentDir.parentDir
+    ## Name root of this project, whatever directory suite runs in.
+
+
+  proc readProject(path: string): string = readFile(PATH_PROJECT / path)
+    ## Read file of this project at run time, so suite reads tree that stands.
 
 
 
@@ -109,4 +114,16 @@ suite "Literals":
 
   test "the page's markup writes no word itself":
     when defined(js): skip()  # JS backend reads no file.
-    else: check wordsMarkup(sourceOf("pages/shell.html")) == newSeq[Finding]()
+    else: check wordsMarkup(readProject("pages/shell.html")) == newSeq[Finding]()
+
+
+  test "no script of the page writes a word itself":
+    when defined(js): skip()  # JS backend reads no file.
+    else:
+      var count = 0
+      for path in walkFiles(PATH_PROJECT / "src/browser/*.ts"):
+        inc count
+        for (line, text) in wordsScript(readFile(path)):
+          checkpoint(&"{path.extractFilename}:{line}: {text}")
+          fail()
+      check count >= COUNT_SCRIPTS_LEAST
