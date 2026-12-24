@@ -3047,8 +3047,8 @@ shoulder needs 148, and the film shows one there.
 
 **No arm is thrown harder than the arms of the captured couple.** The picture shows no depth, so an
 arm can flip toward the camera and back in one frame, and no mark speaks against it. The capture
-gives the bound, read over a twentieth of a second. One of its moments in ten thousand goes beyond
-189 m/s². The law "no arm of social dance is thrown harder than arms of couple who were captured"
+gives the bound of 189 m/s², read over a twentieth of a second. One of its moments in ten thousand
+goes beyond. The law "no arm of social dance is thrown harder than arms of couple who were captured"
 holds it.
 
 The capture also bounds how far a hand turns on its wrist and back. The law "no hand of social dance
