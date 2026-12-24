@@ -37,6 +37,8 @@ const  #  Fix temporary prefix, environment names and build of suite.
   NIM = getCurrentCompilerExe()  ## Hold compiler building suite, which builds `tagger` too.
   PATH_APP = currentSourcePath().parentDir.parentDir.parentDir / "app" / "tagger.nim"
     ## Hold source of `tagger`, found from this file.
+  COUNT_LINES_BLOCKING = 8_000
+    ## Count lines of suggestions that fill pipe past what it holds, so its writer waits for reader.
 
 
 proc runTaggerUnder(binary, prefix: string; arguments: openArray[string]): Answer =
@@ -225,6 +227,27 @@ suite "Internal: Tagger":
         ["tag", "alice", "-"])
     check empty.code == 1 and empty.output == ""  # `suggester` that kept nothing prints nothing
     check empty.report.startsWith("Text should read as NIF")  # and report says so
+
+
+  test "change that another run makes while `tag <name> -` waits for its input is kept":
+    # Pipe holds 64 KiB on Linux, so writer passes long opening only once `tagger` reads input.
+    # So change between opening and rest falls after start of wait at any speed of machine.
+    let
+      path = directory / "waiting"
+      suggestions = [Suggestion(gismu: "cukta".word.get, gloss: "book", confidence: some(85))]
+      line = suggestions.toNif.splitLines[^2] & "\n"
+      opening = suggestions.toNif & line.repeat(COUNT_LINES_BLOCKING)
+      run = "env " & KEY_INDEX & "=" & quoteShell(path) & " " & quoteShell(binary)
+    writeFile(path, toIndex([("first", @["datni"])]).toNif)
+    writeFile(directory / "opening", opening)
+    writeFile(directory / "rest", line)
+    check opening.len > 1 shl 17  # opening is past twice what pipe holds
+    let (output, code) = execCmdEx("{ cat " & quoteShell(directory / "opening") & "; " & run &
+        " tag between vreji >/dev/null; cat " & quoteShell(directory / "rest") & "; } | " & run &
+        " tag piped -")
+    check code == 0 and output == "piped\tcukta\n"  # input read whole
+    check runTagger(binary, path, ["show"]).output ==
+        "between\tvreji\nfirst\tdatni\npiped\tcukta\n"  # each change kept
 
 
   test "index file of form before NIF reads, and first change writes it as NIF":
