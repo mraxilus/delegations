@@ -79,7 +79,8 @@ proc writeStubs(directory: string, meeting: openArray[string] = []): string =
   ##   Other call waits on none.
   ##     So pool of two threads reaches calls named whatever order its jobs take.
   ##     So two other calls meeting write nothing.
-  ##   Bound of 30 s is budget that ends run that never meets, far past start of slow machine.
+  ##   Bound of 30 s is budget that ends run that never meets, since nothing else ends it.
+  ##     So machine that takes 30 s between two starts fails run that did meet.
   const
     head = "#!/bin/sh\nd='$D'\necho \"${0##*/} $PWD\" >> \"$d/calls\"\n"
     meets = "for last do :; done\ncall=\"${0##*/} $PWD $last\"\n" &
@@ -1191,9 +1192,9 @@ suite "Internal: Command Line":
     check outcome.written.len == 0 and outcome.lines == @["0 findings."] and outcome.code == 0
 
 
-  test "README lists every rule id output cites":
-    let record = readFile(README)
-    for rule in Rule: check ("`" & rule.id & "`") in record  # id named as code span
+  test "README lists every rule id output cites, in order of `Rule` that note of fence takes":
+    let rows = readFile(README).splitLines.filterIt(it.startsWith("| `"))
+    check rows.mapIt(it.split('`')[1]) == Rule.mapIt(it.id)
 
 
   test "conversion semantic pass settles is fixed first, and pass that resolves none warns":
