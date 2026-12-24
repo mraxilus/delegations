@@ -4138,16 +4138,22 @@ a turn that pushed or posted, because the rule binds every message. Each number 
 
 **`stop` names a question that closes a message with no card and no name of a decision, as row 48 of
 #1525 asks.** A question that waits on the Architect is a decision, also where its answer is only
-yes or no (`GUIDE.md`, A decision). `checkQuestionBare` reads the last sentence above the sign-off,
-a block of a subagent or the working line.
+yes or no (`GUIDE.md`, A decision). `checkQuestionBare` reads the last paragraph or item of each
+part of the message. A sign-off, a block of a subagent and the working line each close a part. So it
+reads the line on the next step too.
 
+- Each question of that paragraph counts, and not only its last sentence. A question for leave often
+  has a recommendation after it, as `May I load it? I recommend yes.`.
 - A card anywhere in the message passes, and a fact is no card. A question that names a decision
   passes too, since an explanation asked again can close with one.
-- Choice: a question for a fact passes by its first word (`WORDS_FACT`), as `What does GitHub say?`.
-  Only the Architect sees that fact, so no option exists.
-- Costs: a question for leave that opens with such a word passes. A question for a fact that opens
-  with another word reports. A card on another question hides a bare one.
-- Measured on 2026-12-24 over the 313 closing messages of one curator: 5 findings. Four asked for
+- Choice: a question passes by its first word (`WORDS_FREE`) where it has no options. `What does
+  GitHub say?` asks for a fact that only the Architect sees. `Will you merge #7?` asks for a step of
+  the hand, and 16 of the 318 messages below closed with one.
+- Costs, where a question for leave passes: it opens with such a word, or a list of options follows
+  it. It passes beside a card on another question too, and so does a request with no question mark.
+- Costs, where another question reports: it asks for a fact and opens with another word, or its own
+  paragraph answers it. One on what the words of the Architect mean reports too.
+- Measured on 2026-12-24 over the 318 closing messages of one curator: 4 findings. Three asked for
   leave or for a choice, and one asked for a fact, `Does it publish …?`.
 - Verified by `suites/test_hooks.nim`, over the wording of three delegates, and through
   `verdictStop` for a delegate and for the coordinator.
@@ -4677,8 +4683,9 @@ of form goes back to its delegate, and not to the Architect.
 - An act that opens with a verb that asks for an answer, as `Say` or `Allow`, is a finding (row 48).
   So is a `Decide` that names no decision. The cell `You do` of the sign-off takes both checks too.
   Case as found: an act asked the Architect for leave to load a mod, and showed one answer alone.
-- Cost: the list of those verbs is closed (`VERBS_ANSWER`), so a question behind another verb
-  passes.
+- Costs: the list of those verbs is closed (`VERBS_ANSWER`), so a question behind another verb
+  passes. A step of the hand behind a verb of the list reports, as `Allow the app in System
+  Settings`, so it opens with another verb, as `Turn on`.
 - Costs: the order of the acts is left to reading, since an item that the Architect put off comes
   last whatever its kind. Two messages in one read as one, so a part that one of them lacks passes.
 - Cost: a message that one turn gives twice reads twice, so a finding of its first form stays.
