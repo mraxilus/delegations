@@ -671,7 +671,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   ],
 
   # Help rows: what reader does, and what happens. Cells, not sentences: read across row.
-  #   Row naming button or key composes it through `withButton` and `keysNamed`.
+  #   Row naming button or key composes it through `withButton` and `namesJoined`.
   #     So cell holds words alone, and button's own name comes from `interaction`.
   HelpDragOnto: [Language.English: "drag one object onto another"],
   HelpBuildUnasked: [

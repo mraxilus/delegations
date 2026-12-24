@@ -635,7 +635,7 @@ proc worded(page: string, is_stretched: bool): string =
   let source = readFile(PATH_WORDING_NIM)
   for key, words in source.wordsByKey(source.languageDefault):
     result = result.replace(
-      TOKEN_WORD & key & "@", if is_stretched: words.stretched else: words
+      TOKEN_WORD & key & "@", if is_stretched: words.lengthen else: words
     )
   var unfilled: seq[string]
   # Bound first: bare `splitLines` in `for` resolves to iterator, which yields no index.

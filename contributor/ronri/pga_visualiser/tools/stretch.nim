@@ -10,7 +10,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[strutils, unicode]
+import std/unicode
 
 import ./literals
 
@@ -28,7 +28,7 @@ func lengthStretched(length: int): int =
   else: length + length div 2
 
 
-func stretched*(text: string): string =
+func lengthen*(text: string): string =
   ## Make `text` as long as another language may write it, between its two marks.
   ##   Text that holds no word is given back as it stands: notation and figures do not grow.
   if not text.isWords: return text

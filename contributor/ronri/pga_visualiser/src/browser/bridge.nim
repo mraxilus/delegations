@@ -297,12 +297,12 @@ const LANGUAGE_PAGE = LANGUAGE_DEFAULT
   ## Name language page shows: default, while table holds one (Article XIII.7).
 
 
-template grown(text: string): string =
+template textShown(text: string): string =
   ## Read words as page shows them: as they stand, or longer in build that drive reads.
-  when IS_WORDS_STRETCHED: text.stretched else: text
+  when IS_WORDS_STRETCHED: text.lengthen else: text
 
 
-template given(text: string): cstring = cstring(grown(text))
+template toShown(text: string): cstring = cstring(textShown(text))
   ## Give words to page. Every word crosses here, so `IS_WORDS_STRETCHED` reaches each.
 
 
@@ -716,7 +716,7 @@ proc nimObjectBorn(handle: cint): cfloat {.exportc.} = cfloat(BORNS[int(handle)]
 proc nimObjectKindWord(handle: cint): cstring {.exportc.} =
   ## Report object's kind, by handle, in words `scene.kindText` names it.
   ##   Same words desktop status line uses, same call.
-  given(kindText(LANGUAGE_PAGE, SCENE_PAGE.geometryAt(int(handle))))
+  toShown(kindText(LANGUAGE_PAGE, SCENE_PAGE.geometryAt(int(handle))))
 
 
 proc nimObjectCoefficients(handle: cint): seq[float] {.exportc.} =
@@ -817,8 +817,8 @@ proc nimApplyOperation(
   let kind_word = kindText(LANGUAGE_PAGE, derived)
   OperationResult(
     created_handle: cint(handle_created),
-    message: given(derivedMessage(LANGUAGE_PAGE, label, kind_word)),
-    kind_word: given(kind_word),
+    message: toShown(derivedMessage(LANGUAGE_PAGE, label, kind_word)),
+    kind_word: toShown(kind_word),
   )
 
 
@@ -917,7 +917,7 @@ proc nimDescribeCoefficients(coefficients: seq[float]): cstring {.exportc.} =
   ##   Composed row then previews exactly what it reads as once committed.
   var geometry: Multivector
   for b in Basis: geometry[b] = coefficients[ord(b)]
-  cstring(grown(kindText(LANGUAGE_PAGE, geometry)) & ": " & multivectorText(geometry))
+  cstring(textShown(kindText(LANGUAGE_PAGE, geometry)) & ": " & multivectorText(geometry))
 
 
 proc nimClearPreviewStaged() {.exportc.} =
@@ -963,7 +963,7 @@ proc nimInkIndicesChoosable(): seq[int] {.exportc.} =
   for index in 0..<COUNT_INK_CATEGORICAL: result.add(ord(inkCategorical(index)))
 
 
-proc nimInkName(index: cint): cstring {.exportc.} = given($nameInk(LANGUAGE_PAGE, Ink(index)))
+proc nimInkName(index: cint): cstring {.exportc.} = toShown($nameInk(LANGUAGE_PAGE, Ink(index)))
   ## Report Nth palette entry's name.
 
 
@@ -1021,7 +1021,7 @@ proc readingText(write: proc(line: var openArray[char], cursor: var int)): cstri
     cursor = 0
   write(line, cursor)
   finishChars(line, cursor)
-  given(line.toText)
+  toShown(line.toText)
 
 
 proc nimLanguage(): cstring {.exportc.} = cstring($LANGUAGE_PAGE)
@@ -1038,13 +1038,13 @@ proc nimWording(key: cint): cstring {.exportc.} =
   ##     Only untyped caller could produce one.
   doAssert key >= 0 and key <= cint(ord(Wording.high)),
     "Wording key must name an entry; got `" & $key & "`."
-  when IS_WORDS_STRETCHED: given($wordingText(LANGUAGE_PAGE, Wording(key)))
+  when IS_WORDS_STRETCHED: toShown($wordingText(LANGUAGE_PAGE, Wording(key)))
   else: wordingText(LANGUAGE_PAGE, Wording(key))
 
 
 proc nimDemoWording(objects: cint, is_default: bool): cstring {.exportc.} =
   ## Report text for one demo size, which names size it loads.
-  given(demoWording(LANGUAGE_PAGE, int(objects), is_default))
+  toShown(demoWording(LANGUAGE_PAGE, int(objects), is_default))
 
 
 
@@ -1066,32 +1066,32 @@ proc nimMessageSeconds(): seq[float32] {.exportc.} =
 
 proc nimDeletedMessage(count: cint): cstring {.exportc.} =
   ## Report whole selection leaving scene.
-  given(deletedMessage(LANGUAGE_PAGE, int(count)))
+  toShown(deletedMessage(LANGUAGE_PAGE, int(count)))
 
 
 proc nimVisibilityMessage(count: cint, is_shown: bool): cstring {.exportc.} =
   ## Report whole selection being shown or hidden.
-  given(visibilityMessage(LANGUAGE_PAGE, int(count), is_shown))
+  toShown(visibilityMessage(LANGUAGE_PAGE, int(count), is_shown))
 
 
 proc nimAddedMessage(label: cstring): cstring {.exportc.} =
   ## Report object joining scene under `label`.
-  given(addedMessage(LANGUAGE_PAGE, $label))
+  toShown(addedMessage(LANGUAGE_PAGE, $label))
 
 
 proc nimSavedMessage(label: cstring): cstring {.exportc.} =
   ## Report edit to object already in scene being committed.
-  given(savedMessage(LANGUAGE_PAGE, $label))
+  toShown(savedMessage(LANGUAGE_PAGE, $label))
 
 
 proc nimRemovedMessage(label: cstring): cstring {.exportc.} =
   ## Report one object leaving scene.
-  given(removedMessage(LANGUAGE_PAGE, $label))
+  toShown(removedMessage(LANGUAGE_PAGE, $label))
 
 
 proc nimOrreryMessage(count, capacity: cint): cstring {.exportc.} =
   ## Report demo scene replacing whatever stood before it.
-  given(orreryMessage(LANGUAGE_PAGE, int(count), int(capacity)))
+  toShown(orreryMessage(LANGUAGE_PAGE, int(count), int(capacity)))
 
 
 
@@ -1099,72 +1099,72 @@ proc nimOrreryMessage(count, capacity: cint): cstring {.exportc.} =
 
 proc nimFileSavedMessage(name: cstring): cstring {.exportc.} =
   ## Report host having saved file under `name`.
-  given(fileSavedMessage(LANGUAGE_PAGE, $name))
+  toShown(fileSavedMessage(LANGUAGE_PAGE, $name))
 
 
 proc nimFileSharedMessage(name: cstring): cstring {.exportc.} =
   ## Report file handed to platform's share sheet.
-  given(fileSharedMessage(LANGUAGE_PAGE, $name))
+  toShown(fileSharedMessage(LANGUAGE_PAGE, $name))
 
 
 proc nimFileHandedMessage(name: cstring): cstring {.exportc.} =
   ## Report file handed to browser to download.
-  given(fileHandedMessage(LANGUAGE_PAGE, $name))
+  toShown(fileHandedMessage(LANGUAGE_PAGE, $name))
 
 
 proc nimSceneReadyMessage(count: cint): cstring {.exportc.} =
   ## Report scene file waiting behind link.
-  given(sceneReadyMessage(LANGUAGE_PAGE, int(count)))
+  toShown(sceneReadyMessage(LANGUAGE_PAGE, int(count)))
 
 
 proc nimImageReadyMessage(width, height: cint): cstring {.exportc.} =
   ## Report image waiting behind link.
-  given(imageReadyMessage(LANGUAGE_PAGE, int(width), int(height)))
+  toShown(imageReadyMessage(LANGUAGE_PAGE, int(width), int(height)))
 
 
 proc nimLinkSaving(name: cstring): cstring {.exportc.} =
   ## Name link that saves file under `name`.
-  given(linkSaving(LANGUAGE_PAGE, $name))
+  toShown(linkSaving(LANGUAGE_PAGE, $name))
 
 
 proc nimFileUnreadMessage(path: cstring): cstring {.exportc.} =
   ## Refuse file that could not be read at all.
-  given(fileUnreadMessage(LANGUAGE_PAGE, $path))
+  toShown(fileUnreadMessage(LANGUAGE_PAGE, $path))
 
 
 proc nimFileForeignMessage(path: cstring): cstring {.exportc.} =
   ## Refuse file that is no scene file.
-  given(fileForeignMessage(LANGUAGE_PAGE, $path))
+  toShown(fileForeignMessage(LANGUAGE_PAGE, $path))
 
 
 proc nimFileVersionMessage(path: cstring): cstring {.exportc.} =
   ## Refuse scene file of version that this build cannot read.
-  given(fileVersionMessage(LANGUAGE_PAGE, $path))
+  toShown(fileVersionMessage(LANGUAGE_PAGE, $path))
 
 
 proc nimFileBasisMessage(path: cstring): cstring {.exportc.} =
   ## Refuse scene file of another algebra.
-  given(fileBasisMessage(LANGUAGE_PAGE, $path, ord(Basis.high) + 1))
+  toShown(fileBasisMessage(LANGUAGE_PAGE, $path, ord(Basis.high) + 1))
 
 
 proc nimFileFullMessage(path: cstring, count: cint): cstring {.exportc.} =
   ## Refuse scene file that holds more objects than this build does.
-  given(fileFullMessage(LANGUAGE_PAGE, $path, int(count), OBJECTS_MAX))
+  toShown(fileFullMessage(LANGUAGE_PAGE, $path, int(count), OBJECTS_MAX))
 
 
 proc nimFileCutMessage(path: cstring; index, part: cint): cstring {.exportc.} =
   ## Refuse scene file that ends partway through object at `index`.
-  given(fileCutMessage(LANGUAGE_PAGE, $path, int(index), FilePart(part)))
+  toShown(fileCutMessage(LANGUAGE_PAGE, $path, int(index), FilePart(part)))
 
 
 proc nimFileInkMessage(path: cstring, index: cint): cstring {.exportc.} =
   ## Refuse scene file whose object names ink or radius this build has none of.
-  given(fileInkMessage(LANGUAGE_PAGE, $path, int(index)))
+  toShown(fileInkMessage(LANGUAGE_PAGE, $path, int(index)))
 
 
 proc nimFileLoadedMessage(path: cstring, count: cint): cstring {.exportc.} =
   ## Report scene file replacing scene.
-  given(fileLoadedMessage(LANGUAGE_PAGE, $path, int(count)))
+  toShown(fileLoadedMessage(LANGUAGE_PAGE, $path, int(count)))
 
 
 
@@ -1172,32 +1172,32 @@ proc nimFileLoadedMessage(path: cstring, count: cint): cstring {.exportc.} =
 
 proc nimDurationReading(milliseconds: float): cstring {.exportc.} =
   ## Report one duration, with its unit.
-  given(durationReading(LANGUAGE_PAGE, milliseconds))
+  toShown(durationReading(LANGUAGE_PAGE, milliseconds))
 
 
 proc nimFrameReading(milliseconds: float): cstring {.exportc.} =
   ## Report mean time of one frame, and rate it gives.
-  given(frameReading(LANGUAGE_PAGE, milliseconds))
+  toShown(frameReading(LANGUAGE_PAGE, milliseconds))
 
 
 proc nimTailReading(milliseconds: float, frames: cint): cstring {.exportc.} =
   ## Report what slowest frame in hundred took.
-  given(tailReading(LANGUAGE_PAGE, milliseconds, int(frames)))
+  toShown(tailReading(LANGUAGE_PAGE, milliseconds, int(frames)))
 
 
 proc nimAxisReading(milliseconds: float, is_logarithmic: bool): cstring {.exportc.} =
   ## Report what axis of exceedance curve spans.
-  given(axisReading(LANGUAGE_PAGE, milliseconds, is_logarithmic))
+  toShown(axisReading(LANGUAGE_PAGE, milliseconds, is_logarithmic))
 
 
 proc nimPhaseReading(recent, settled: float): cstring {.exportc.} =
   ## Report time of one step of frame.
-  given(phaseReading(LANGUAGE_PAGE, recent, settled))
+  toShown(phaseReading(LANGUAGE_PAGE, recent, settled))
 
 
 proc nimTallyReading(drawn, standing: cint): cstring {.exportc.} =
   ## Report how many things step drew, of how many stand.
-  given(tallyReading(LANGUAGE_PAGE, int(drawn), int(standing)))
+  toShown(tallyReading(LANGUAGE_PAGE, int(drawn), int(standing)))
 
 
 proc nimSlowestPart(name: cstring, milliseconds: float): cstring {.exportc.} =
@@ -1213,7 +1213,7 @@ proc nimSlowestReading(
   var texts_page, texts_browser: seq[string]
   for part in parts_page: texts_page.add $part
   for part in parts_browser: texts_browser.add $part
-  given(slowestReading(LANGUAGE_PAGE, page, texts_page, browser, texts_browser))
+  toShown(slowestReading(LANGUAGE_PAGE, page, texts_page, browser, texts_browser))
 
 
 proc nimShareReading(percent: float, samples: cint): cstring {.exportc.} =
@@ -1242,7 +1242,7 @@ proc nimObjectsHeld(): cstring {.exportc.} =
 
 proc nimHandlesSaid(count, capacity: cint): cstring {.exportc.} =
   ## Report what picture of object pool shows, for screen reader.
-  given(handlesSaid(LANGUAGE_PAGE, int(count), int(capacity)))
+  toShown(handlesSaid(LANGUAGE_PAGE, int(count), int(capacity)))
 
 
 
@@ -2024,7 +2024,7 @@ proc nimHelpEntries(): seq[cstring] {.exportc.} =
   ##   Entries are `help.LUT_ENTRIES_BY_LANGUAGE`, which desktop panel renders too.
   for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_PAGE]:
     result.add([
-      given(title(LANGUAGE_PAGE, entry.path)), given(entry.action), given(entry.outcome),
+      toShown(title(LANGUAGE_PAGE, entry.path)), toShown(entry.action), toShown(entry.outcome),
       cstring(if entry.is_touch: "1" else: ""),
     ])
 
@@ -2036,7 +2036,7 @@ proc nimHelpDescriptions(): seq[cstring] {.exportc.} =
   ##   Keyed by title entries carry, so presentation layer joins on string it groups rows
   ##   by.
   for path in HelpPath:
-    result.add([given(title(LANGUAGE_PAGE, path)), given(description(LANGUAGE_PAGE, path))])
+    result.add([toShown(title(LANGUAGE_PAGE, path)), toShown(description(LANGUAGE_PAGE, path))])
 
 
 proc nimBeginHold(handle: cint, now: cfloat) {.exportc.} =
@@ -2391,7 +2391,7 @@ proc nimEndDrag(now: cfloat): DragResult {.exportc.} =
     HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
     return DragResult(
       created_handle: cint(handle),
-      message: given(outcome.message),
+      message: toShown(outcome.message),
       clicked_handle: SLOT_NONE,
     )
   if outcome.choice == some(DragChoice.More) and outcome.operands.isSome:
@@ -2401,13 +2401,13 @@ proc nimEndDrag(now: cfloat): DragResult {.exportc.} =
     SELECTION_PAGE.toggle(outcome.operands.get.destination)
     return DragResult(
       created_handle: SLOT_NONE,
-      message: given(outcome.message),
+      message: toShown(outcome.message),
       is_more: true,
       clicked_handle: SLOT_NONE,
     )
   DragResult(
     created_handle: SLOT_NONE,
-    message: given(outcome.message),
+    message: toShown(outcome.message),
     clicked_handle: SLOT_NONE,
   )
 

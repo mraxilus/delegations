@@ -28,7 +28,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, strformat]
+import std/[math, options]
 
 import pga
 import ./[boundary, camera, format, picking, scene, tessellate, wording]
