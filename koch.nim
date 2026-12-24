@@ -359,6 +359,7 @@ proc runHook(root, event, input: string): int =
       #   Its posts of `gh issue` and `gh pr` take rules of post too.
       found.add checkPosts(branch_root, command, directory, terms)
       if is_coordinator: found.add checkPostsCoordinator(command, directory, terms)
+      found.add checkInstallers(command)
       refuse(found, 2)
     of "agent":
       if is_coordinator: return refuse(checkAgentCoordinator(data{"tool_input"}), 2)

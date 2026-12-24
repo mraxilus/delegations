@@ -164,10 +164,12 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   PinImported = "imported pin"  ## Ask that project driver imports by path pins driver version.
   ScopesWorkflow = "workflow scopes"  ## Ask that permissions of workflow grant scope its steps use.
   GateWorkflow = "workflow gate"  ## Ask that gate of merge reads verdict of each job beside it.
+  CommitAction = "action commit"  ## Ask that action of third party names exact commit.
   WindowRecent = "recent window"  ## Ask that schedule and `DAYS_RECENT` name one window.
   MainCommit = "commit to main"  ## Ask that no commit lands on `main`.
   RewriteHistory = "history rewrite"  ## Ask that no push rewrites history remote holds.
   VerifyPush = "push verify"  ## Ask that no push skips pre-push hook.
+  InstallerSkill = "skill installer"  ## Ask that no command installs skill from outside.
   KeywordClosing = "closing keyword"
     ## Ask that closing keyword stands before issue on line of its own.
   RolePost = "post role"  ## Ask that post opens with its role line.
