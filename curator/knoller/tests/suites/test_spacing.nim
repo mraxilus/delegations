@@ -230,9 +230,15 @@ suite "Spacing":
     #   Nim lexes string glued after glyph as raw string of that name (`std/macros`, 2.4.4).
     for kept in [
       "let x = t[f(s ∧ \"t\")]\n", "let x = ⊖ \"t\"\n", "let x = t[s ∧ \"\"\"t\"\"\"]\n",
+      "let x = t[1'i8 ∧ s]\n",  # Nim lexes `i8∧s` as one suffix
     ]:
       check kept.isSettled
-    check "let x = t[s ∧ u & \"t\"]\n".fixed == "let x = t[s∧u&\"t\"]\n"  # ASCII operator glues
+    for (breach, wanted) in [
+      ("let x = t[s ∧ u & \"t\"]\n", "let x = t[s∧u&\"t\"]\n"),  # ASCII operator before string
+      ("let x = t[1 ∧ s + 1'i8 * 2]\n", "let x = t[1∧s+1'i8*2]\n"),
+        # literal without suffix before glyph, and one with suffix before ASCII operator
+    ]:
+      check breach.fixed == wanted
     let found = checkSpacing("a.nim", "let x = -  -y\n")
     check found.len == 1
     check found[0].brief.startsWith("prefix operator takes one space before operand it would")
