@@ -2531,6 +2531,9 @@ suite "Hooks":
         ("⚠️", "curator", "⚠️ row names decision it waits on by its whole name"),
         ("⛔", "#310D1", "⛔ row opens second cell with role string, `Architect`"),
         ("⏸️", "#310D1", "⏸️ row names no decision, as row that waits on ruling"),
+        ("⏸️", "Architect", "as merge, takes ⛔; got `⏸️` in row `7`"),  # 19 of 24 rows, #1549
+        ("⏳", "Architect, once it is read", "as merge, takes ⛔; got `⏳` in row `7`"),
+        ("⬜", "Architect", "as merge, takes ⛔; got `⬜` in row `7`"),
         ("🟢", "#330", "opens first cell with state, one of " & STATES_ROW)]:
       checkpoint state & " " & evidence
       check checkSignoff(base.replace(answered, "| " & state & " 7. The request of the " &

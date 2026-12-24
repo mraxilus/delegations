@@ -581,6 +581,8 @@ const  #  TODO: Document.
   MARKER_HALT = "⛔"  ## Mark state of row that waits on act of Architect, delegate or outside party.
   MARKER_FACT = "ℹ"  ## Mark heading of fact, which asks for no ruling.
   MARKER_UNNEEDED = "➖"  ## Mark state of row naming each carried rule that concerns no item.
+  MARKERS_OPEN = ["⏳", "⏸", "⬜"]
+    ## List states of row that this delegate moves on, or that time or event moves on.
   STATES_DONE = 0 .. 1  ## Locate states in `MARKERS` that mark row done, which fold holds.
   STATE_DONE_NOW = MARKERS.find("✅")
     ## Locate state of row done since last sign-off, by index in `MARKERS`.
@@ -2457,6 +2459,8 @@ func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
   ##   Rows number from 1 across tables, and sort by state inside each table.
   ##   ⛔ row opens second cell with role that acts, `Architect` or `outside` (#1425).
   ##     So coordinator sees which delegate blocks which.
+  ##     Row that waits on `Architect` under other open state reads as work of delegate (#1549).
+  ##       Cost: row that Architect put off, and names `Architect` first, is named too.
   ##   ⚠️ row names decision it waits on, so its card carries it.
   ##   ⏸️ row names none, as row that waits on ruling takes ⚠️.
   ##   Table whose header is out of shape is named alone, since its rows cannot be read.
@@ -2553,6 +2557,14 @@ func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
           Check.RowsSignoff,
           "Sign-off ⛔ row opens second cell with role string, `" & ACTOR_ARCHITECT & "` or `" &
             OUTSIDE & "`, after any carried tag; got `" & actor & "` in row `" & name & "`.",
+        )
+      if marker in MARKERS_OPEN and actor == ACTOR_ARCHITECT:
+        result.add finding(
+          "",
+          0,
+          Check.RowsSignoff,
+          "Sign-off row that waits on act of `" & ACTOR_ARCHITECT & "`, as merge, takes ⛔; got `" &
+            row.cells[0].splitWhitespace[0] & "` in row `" & name & "`.",
         )
       let named = evidence.namesDecision
       if marker == MARKER_INPUT and (named.len == 0 or named.anyIt(it notin names)):
