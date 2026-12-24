@@ -81,6 +81,9 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   WORDS_REFUSED = ["datni", "qwzx"]  ## Hold words page refuses whole, since second is no tag.
   QUERY_ENGLISH = "file"  ## Hold English that leads to lujvo `datnyvei`, among others.
   LENGTH_FIELD = 500  ## Count characters each field of words takes, as shell gives `maxlength`.
+  LENGTH_NAME_LONG = 2_000  ## Count characters of name that is long URL; field of name takes any.
+  HEIGHT_BAR_MOST = 110
+    ## Bound px of bar over page: name and button on one row, and three lines of notice below it.
   QUERY_RANKED = "cukta notci datnyvei"
     ## Hold query each thing satisfies, `NAME_TAGGED` by most terms, so it comes first.
   REASON_STUB = "stub refused"  ## Hold reason stub refuses with.
@@ -634,6 +637,18 @@ proc checkCard() =
       "`"
   typeInto("name", NAME_TAGGED)
   ended "Card holds button that names thing by long URL"
+
+  # Tag thing of long name: line of last act names it, and bar still leaves page in sight.
+  let name_long = "https://example.org/" & "a".repeat(LENGTH_NAME_LONG)
+  typeInto("name", name_long)
+  tagTyped(TAG_STORED)
+  expectThat name_long in byId("notice").text, "notice names thing whole"
+  let height = DOCUMENT.querySelector(cstring(".bar")).offsetHeight.to(int)
+  expectThat height <= HEIGHT_BAR_MOST, "bar is `" & $HEIGHT_BAR_MOST & "` px high at most; got `" &
+      $height & "`"
+  discard all("#tags .remove")[^1].click()
+  typeInto("name", NAME_TAGGED)
+  ended "Bar leaves page in sight, whatever length name of thing has"
 
   # Find things of tag card reads, then close card by its button.
   discard tile(TAG_STORED).click()
