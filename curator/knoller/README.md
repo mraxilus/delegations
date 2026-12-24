@@ -33,9 +33,10 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
 - The classes bind this command line alone. `koch fix`, `koch check` and the static pass call
   knoller as a library, and no class leaves a rule out of them.
 - A path names a file or a directory. A directory stands for the `.nim`, `.nims` and `.nimble`
-  files that `git ls-files` lists under it. What git writes on stderr never reaches a path.
+  files that `git ls-files` lists under it. A file that git lists and the work tree lacks is left
+  out. What git writes on stderr never reaches a path.
 - A directory that gives no Nim file is a usage error. Its message says why: the directory is
-  outside a git work tree, or git lists no Nim file under it.
+  outside a git work tree, or the work tree holds no Nim file that git lists under it.
 - Knoller reads each path whole, from the directory where you run it. So a test file, a stub and
   an umbrella get the same rules from any directory. The output prints each path as you name it,
   and the files of a directory with `/`, on every platform.

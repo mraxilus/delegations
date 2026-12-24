@@ -23,7 +23,7 @@
 ##   Note prints in both forms, with `note` after its rule, where D2 of #1002 gave `warning`.
 ##     Mark names group, so reader of either form sees no fix is asked.
 ##   Location is bold in default color of terminal, as summary is, and label `help` keeps cyan.
-##     So no two parts of block share color.
+##     So label `help` differs from each other part, and location differs from rule.
 ##   Run in terminal form (`renderRows`, `renderTally`):
 ##     Findings of `auto` join into one row for each file and rule.
 ##     Path prints once for each file.
@@ -39,12 +39,12 @@
 ##       of #1139).
 ##     So tool reading last line reads each group, and each file left unsettled.
 ##   Rewrite is no finding of line form, so its caller keeps its one line there.
-##   Renderer stays pure.
+##   Renderer stays pure, as each named routine is `func` under `strictFuncs`.
 ##     Caller reads terminal, flag and `NO_COLOR`, and passes what they say (`formOutput`,
 ##         `isColored`).
 ##     Caller does so, as color shows in terminal form on terminal alone.
 ##   Column and span count runes, as width of line counts them (`form.nim` of knoller).
-##   Control character of source line prints as its picture, one rune wide.
+##   Control character of ASCII in source line prints as its picture, one rune wide.
 ##     So marker stays under its rune.
 ##   Source line past `WIDTH_SOURCE` runes shows window around span, each cut edge marked `…`.
 ##     It does so since finding of width names line of hundreds of runes, and terminal wraps it.
@@ -52,8 +52,7 @@
 ##     Value that is empty.
 ##     Value whose edge or control character would hide in column.
 ##   Five needs of ricysoho take optional part, in same style (ruling of 2026-11-30 on #1016).
-##     So finding holding none prints as before.
-##     Each earlier case of suite holds its text.
+##     Finding holding none prints core blocks alone.
 ##     Catalog of messages waits on second tool needing it (ruling D3 b of #1016).
 ##       Caller picks language and gives words as text, as ricysoho does.
 ##     Other span of line (`spans_secondary`) prints broken marker `┄` under its span, dim.
@@ -89,6 +88,7 @@
 ##   Cost: renderer adds angle brackets, so name given in them prints in two pairs.
 ##   Cost: path wins where finding names both, so name of source then shows nowhere.
 ##   Cost: path and rule print bare in line form, so path holding `: ` reads ambiguously there.
+##     Each control character of ASCII in them still takes escape, so finding keeps one line.
 ##   Cost: summary is bold too, so location and summary differ by place alone.
 ##   Cost: each tool hashes its own parts, so two tools can form identity in two ways.
 ##     Only ricysoho holds part and offset now, so helper of crier would serve one tool.
@@ -121,9 +121,9 @@ type  #  Define finding as renderer takes it, and forms that it prints in.
       ## Name source that is no file, as `live text`.
       ##   Location prints that name in angle brackets where finding names no path.
       ##   Empty where finding names none.
-    line*: int  ## Locate finding by one-based line; `0` where finding names none.
-    column*: int  ## Locate finding by one-based column, in runes; `0` where finding names none.
-    span*: int  ## Count runes marker underlines from column; one where `0`.
+    line*: Natural  ## Locate finding by one-based line; `0` where finding names none.
+    column*: Natural  ## Locate finding by one-based column, in runes; `0` where finding names none.
+    span*: Natural  ## Count runes marker underlines from column; one where `0`.
     label*: string  ## Name what primary span holds, as `found cu`; empty where it names nothing.
     spans_secondary*: seq[Span]  ## Mark each span of its line beside primary, in order given.
     rule*: string  ## Name rule broken by id, as `name-cut`, or `koch.line-width` of check of koch.
@@ -141,8 +141,8 @@ type  #  Define finding as renderer takes it, and forms that it prints in.
       ##   Empty where caller gives none.
 
   Span* = object  ## Define span of line of finding beside primary one, as where sentence opened.
-    column*: int  ## Locate span by one-based column, in runes; `0` where it names none.
-    span*: int  ## Count runes marker underlines from column; one where `0`.
+    column*: Natural  ## Locate span by one-based column, in runes; `0` where it names none.
+    span*: Natural  ## Count runes marker underlines from column; one where `0`.
     label*: string  ## Name what span holds, as `opened`; empty where it names nothing.
 
   Noun* = object  ## Define noun in each number, so count of one and of several each reads right.
@@ -184,7 +184,7 @@ const  #  Set color, mark and width of each part that renderer prints.
   WIDTH_LINES = 22
     ## Bound runes list of lines of row takes at most before it wraps.
     ##   List wraps as mock of PGA library ruled on #1127 wraps it.
-    ##   Row of path of 20 runes and longest rule stays under 80 runes.
+    ##   Row of path of 20 runes, rule of 23 runes and count of two digits stays within 80 runes.
   INDENT_LINES = "  "  ## Pad each line list of row wraps onto, under its `:`.
   MARK_EMPTY = "·"  ## Mark cell of table that holds no finding.
   RULE_TABLE = "─"  ## Draw rule under rows of table, above its total.
@@ -210,9 +210,25 @@ func isControl(c: char): bool =
   c < ' ' or c == '\x7F'
 
 
+func escaped(c: char): string =
+  ## Spell control character of ASCII as line form escapes it, as `\x1B`; other byte as written.
+  case c
+  of '\n': "\\n"
+  of '\r': "\\r"
+  of '\t': "\\t"
+  elif c.isControl: "\\x" & c.ord.toHex(2)
+  else: $c
+
+
+func escaped(text: string): string =
+  ## Escape each control character of text, as line form prints bare part.
+  ##   So path, name of source and rule keep finding on one line.
+  for c in text: result.add c.escaped
+
+
 func quoted*(value: string): string =
   ## Quote value as line form quotes it.
-  ##   `"` goes around value, with `\`, `"` and each control character escaped.
+  ##   `"` goes around value, with `\`, `"` and each control character of ASCII escaped.
   ##     So value spans one line and parses back.
   ##   Text beyond ASCII stays as written.
   result = "\""
@@ -220,24 +236,20 @@ func quoted*(value: string): string =
     case c
     of '\\': result.add "\\\\"
     of '"': result.add "\\\""
-    of '\n': result.add "\\n"
-    of '\r': result.add "\\r"
-    of '\t': result.add "\\t"
-    elif c.isControl: result.add "\\x" & c.ord.toHex(2)
-    else: result.add c
+    else: result.add c.escaped
   result.add '"'
 
 
 func shown(value: string): string =
   ## Print value as terminal form shows it: bare, or quoted where empty.
-  ##   Value is quoted too where blank edge or control character would hide it in its column.
+  ##   Value is quoted too where blank edge or control character of ASCII would hide it.
   let is_hidden = value.len == 0 or value[0] in Whitespace or value[^1] in Whitespace or
     value.anyIt(it.isControl)
   if is_hidden: value.quoted else: value
 
 
 func pictured(text: string): string =
-  ## Print each control character of text as its control picture, one rune wide.
+  ## Print each control character of ASCII in text as its control picture, one rune wide.
   ##   I.e. tab as `␉` and CR as `␍`.
   ##   Other text prints as written.
   for c in text:
@@ -293,7 +305,7 @@ func marked(start, span, count: int; shown: Slice[int]): Slice[int] =
   ##   Empty where span lies outside window.
   let
     first = max(start, shown.a)
-    stop = min(start + max(span, 1), shown.b + 1)
+    stop = min(start + min(max(span, 1), count), shown.b + 1)  # Cut first, so sum fits `int`.
   if first < stop: first..<stop
   elif start == count and count == shown.b + 1: start..start
   else: start..<start
@@ -344,7 +356,7 @@ func blockSource(notice: Notice, is_colored: bool): seq[string] =
 
   # Split window at span, so its runes take red and marker stands under them.
   let
-    stop = min(start + max(notice.span, 1), shown.b + 1)
+    stop = min(start + min(max(notice.span, 1), runes.len), shown.b + 1)  # Cut, so sum fits.
     text = runes[shown.a ..< start].pictured &
       runes[start ..< stop].pictured.painted(notice.colors.value, is_colored) &
       runes[stop .. shown.b].pictured
@@ -424,8 +436,9 @@ func renderTerminal(notice: Notice, is_colored, is_verbose: bool): string =
   ##   Items of `expect` are listed where verbose.
   var blocks: seq[seq[string]]
   let head = [notice.location.painted(COLOR_LOCATION, is_colored), notice.ruled(is_colored)]
-  blocks.add @[head.filterIt(it.len > 0).join("  ")]
-  blocks.add @["  " & notice.summary.painted(COLOR_SUMMARY, is_colored)]
+  if head.anyIt(it.len > 0): blocks.add @[head.filterIt(it.len > 0).join("  ")]
+  if notice.summary.len > 0:
+    blocks.add @["  " & notice.summary.painted(COLOR_SUMMARY, is_colored)]
   for lines in [notice.blockSource(is_colored), notice.blockValues(is_colored, is_verbose)]:
     if lines.len > 0: blocks.add lines
   if notice.help.len > 0:
@@ -440,7 +453,7 @@ func renderLine(notice: Notice): string =
     parts: seq[string]
     values: seq[string]
   for part in [notice.location, notice.ruled(is_colored = false)]:
-    if part.len > 0: parts.add part
+    if part.len > 0: parts.add part.escaped  # Bare part takes escape too, so finding is one line.
   if notice.actual.isSome: values.add "actual=" & notice.actual.get.quoted
   if notice.expected.isSome: values.add "expect=" & notice.expected.get.quoted
   values.add "message=" & notice.summary.quoted
@@ -569,8 +582,9 @@ func renderTable(notices: openArray[Notice], is_colored: bool): seq[string] =
     width_rule = max(ruled.mapIt(it.runeLen) & @[WORD_TOTAL.len])
     widths = GROUPS_TABLE.mapIt(max(($it).len, ($total[it]).len))
     width = width_rule + 2 + widths.foldl(a + b) + 2 * (widths.len - 1)
-  result.add (' '.repeat(width_rule + 2) &
-    GROUPS_TABLE.mapIt($it).join("  ")).painted(COLOR_RULE, is_colored)
+  var names: seq[string]
+  for k, group in GROUPS_TABLE: names.add ($group).aligned(widths[k])  # Name over its column.
+  result.add (' '.repeat(width_rule + 2) & names.join("  ")).painted(COLOR_RULE, is_colored)
   for rule in ruled:
     var cells: seq[string]
     for k, group in GROUPS_TABLE:

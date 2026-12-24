@@ -754,6 +754,12 @@ suite "Command line":
     check both.code == 2  # usage error
     check both.lines[0] == "Run both names and skips rule; got `tab`."
 
+    # File index holds and work tree lacks stops neither run nor pass asking compiler.
+    root.writeTree([("p/gone.nim", "let gone* = 1  ## Set.\n")])
+    check execCmd("git -C " & root.quoteShell & " add -A p") == 0
+    removeFile(root / "p" / "gone.nim")
+    check ran(["--full"]) == full
+
 
   test "run of fast rules calls no compiler where no fast rule asks, and full run calls it":
     # Ruling 7253963358 of #1017: plain run takes fast rules alone, so run is fast.
@@ -861,6 +867,28 @@ suite "Command line":
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
     root.writeTree([("u.nim", "x\n")])  # untracked: written after add
     check root.listed == (@[slashed(root / "a.nim")], "")
+
+
+  test "directory reads no Nim file index holds and work tree lacks":
+    # Case as found (review of knoller on #1549, 2026-12-24): `git add a.nim b.nim`, then
+    #     `rm a.nim`, then `knoller --check .`.
+    #   Run raised `IOError` (cannot open: `./a.nim`) and exited 1, as though findings stood.
+    # Domain: files deleted, beside one kept; link whose target is deleted; directory whose every
+    #     Nim file is deleted.
+    let root = createTempDir("knoller_", "_deleted")
+    defer: removeDir(root)
+    root.writeTree([("a.nim", "x\n"), ("b.nim", "x\n"), ("c.nim", "x\n"), ("d/e.nim", "x\n")])
+    when not defined(windows): createSymlink(root / "a.nim", root / "link.nim")  # asks right there
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    removeFile(root / "a.nim")
+    removeFile(root / "c.nim")
+    check root.listed == (@[slashed(root / "b.nim"), slashed(root / "d/e.nim")], "")
+    removeFile(root / "d" / "e.nim")  # deleted in subdirectory too
+    check root.listed == (@[slashed(root / "b.nim")], "")
+    removeFile(root / "b.nim")
+    check root.listed.files.len == 0
+    check root.listed.refusal.startsWith("Directory holds no Nim file that git lists")
 
 
   test "checkout git converts to CRLF reads as LF, and fix writes CRLF back":

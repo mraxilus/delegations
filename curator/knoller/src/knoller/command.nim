@@ -9,10 +9,11 @@
 ##     Id naming no rule, and rule both named and skipped, are usage errors, and each says which id.
 ##   Path names file, or directory standing for Nim files under it.
 ##     Those are `.nim`, `.nims` and `.nimble` files `git ls-files` lists under it, sorted.
+##     File work tree lacks is left out (`listed`).
 ##   Named file of other extension is passed over.
 ##   Path naming nothing is usage error, and so is directory naming no Nim file.
-##     Error says why: directory lies outside git work tree, or git lists no Nim file under it
-##         (`listing`).
+##     Error says why: directory lies outside git work tree, or work tree holds no Nim file git
+##         lists under it (`listing`).
 ##     Silent `0 findings.` would read as clean run over files never read.
 ##   Git runs as direct process, its stderr read apart from paths (`runGit`).
 ##     So warning never glues to first of them.
@@ -1040,8 +1041,11 @@ proc runGit*(
 proc listed*(directory: string): tuple[files: seq[string], refusal: string] =
   ## Read Nim files git lists under directory, sorted, or why it names none.
   ##   What git writes on stderr never reaches path (`runGit`).
-  let (output, _, code) = runGit(directory, ["ls-files", "-z"])
-  listing(directory, output, code)
+  ##   File index holds and work tree lacks is left out, so no read of it raises.
+  let
+    (output, _, code) = runGit(directory, ["ls-files", "-z"])
+    present = output.split('\0').filterIt(it.len > 0 and fileExists(directory / it))
+  listing(directory, present.join("\0"), code)
 
 
 proc converted*(paths: openArray[string]): HashSet[string] =

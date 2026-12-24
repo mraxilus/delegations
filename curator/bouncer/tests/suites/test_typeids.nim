@@ -107,6 +107,10 @@ type  #  Define type for each prefix that cases of specification hold.
   MyTypeDoubled {.typeid: "my__type".} = object
   LettersJoined {.typeid: "a_b_c".} = object
   Longest {.typeid: PREFIX_EXAMPLE_LONGEST.} = object
+  Folded {.typeid: "fol" & "ded".} = object
+
+type  #  Define type whose mark holds prefix past macro `typeid`, as fault of build would plant it.
+  Planted {.prefixDeclared: "Planted".} = object
 
 
 func isMatch(prefix: string): bool =
@@ -250,6 +254,7 @@ suite "Type Prefix":
   test "prefix that breaks section fails build at its declaration":
     check isDeclarable("account")  # Type Prefix
     check Empty.prefix == ""  # Type Prefix: prefix may be empty
+    check Folded.prefix == "folded"  # Type Prefix: text Nim folds to literal
     check not isDeclarable("User")  # Type Prefix: no uppercase letters
     check not isDeclarable("us3r")  # Type Prefix: no digits
     check not isDeclarable("_user")  # Type Prefix: start with `[a-z]`
@@ -379,6 +384,25 @@ suite "Internal: Typed Identifier":
     check User.prefix == "user"  # Type Prefix: prefix of `User`
 
 
+  test "prefix that breaks its section past macro fails build where any routine reads it":
+    check not compiles(Planted.prefix)  # Type Prefix: trap of Open questions
+    check not compiles($TypeId[Planted]())  # Type Prefix: trap of Open questions
+    check not compiles(SUFFIX_EXAMPLE.toTypeId(Planted))  # Type Prefix: trap of Open questions
+    check not compiles(SUFFIX_EXAMPLE.flaw(Planted))  # Type Prefix: trap of Open questions
+    check not compiles(initTypeId(Planted))  # Type Prefix: trap of Open questions
+
+
+  test "each character that prefix refuses shows as itself, by its code, or as outside ASCII":
+    for c in char.low..char.high:
+      if c in {'a'..'z', '_'}: continue
+      let shown =
+        case c
+        of ' '..'~': "holds `" & c & "`,"
+        of '\x80'..'\xFF': "holds a character that is not ASCII,"
+        else: "holds the control character `\\x" & ord(c).toHex(2) & "`,"
+      check ("us" & c & "er").explain(Flaw.PrefixCharacter).contains(shown)  # Type Prefix
+
+
   test "type that declares no prefix builds; routine reading its prefix fails build":
     type Bare = object
     check compiles(TypeId[Bare](uuid: Uuid()))  # Type Prefix: type with no prefix
@@ -393,7 +417,8 @@ suite "Internal: Typed Identifier":
       ("$initTypeId(int)", "int"),
       ("\"x\".toTypeId(string)", "string"),
       ("\"x\".flaw(char)", "char"),
-      ("float.prefix", "float")
+      ("float.prefix", "float"),
+      ("$initTypeId(seq[int])", "seq[int]")
     ]:
       let line = build([("bad.nim", header & "echo " & call & "\n")], command = "check")
       check line.endsWith(  # Type Prefix: type built into Nim
@@ -423,9 +448,14 @@ suite "Internal: Typed Identifier":
 
 
   test "first rule text breaks is named, in order of `Flaw`":
+    check ("_" & 'U'.repeat(26)).flaw == some(Flaw.Separator)  # Separator
+    check ('A'.repeat(64) & "_" & '0'.repeat(26)).flaw == some(Flaw.PrefixLength)  # Type Prefix
+    check ("_Prefix_" & '0'.repeat(26)).flaw == some(Flaw.PrefixCharacter)  # Type Prefix
+    check ("prefix__" & 'U'.repeat(26)).flaw == some(Flaw.PrefixEdge)  # Type Prefix
     check ("PREFIX_" & '8'.repeat(26)).flaw == some(Flaw.PrefixCharacter)  # Type Prefix
     check ("prefix_" & 'U'.repeat(30)).flaw == some(Flaw.SuffixCharacter)  # UUID Suffix
     check ("prefix_" & '8'.repeat(25)).flaw == some(Flaw.SuffixLength)  # UUID Suffix
+    check ("post_8" & 'z'.repeat(25)).flaw(User) == some(Flaw.SuffixOverflow)  # UUID Suffix
 
 
   test "two types of one name in two modules each read own prefix, by name of module":
@@ -443,6 +473,16 @@ suite "Internal: Typed Identifier":
         command = "c -r"
       )
     check line == "user_" & '0'.repeat(26) & " admin_" & '0'.repeat(26) & " false"  # Type Prefix
+
+
+  test "two types of one name and one prefix in two modules fail build at second":
+    let source = "import \"" & PATH_UMBRELLA & "\"\n\ntype User* {.typeid: \"user\".} = object\n"
+    check build(
+      [("users.nim", source), ("admins.nim", source), ("main.nim", "import ./users, ./admins\n")],
+      command = "c"
+    ) == "admins.nim(3, 22) Error: TypeID prefix `user` belongs to type `User` at " &
+      "`users.nim(3, 6)` already, so a reader cannot tell the IDs of the two types apart. " &
+      "Declare another prefix for type `User`."  # Type Prefix
 
 
   test "generic routine that declares type builds for each instance, and reads one prefix":
@@ -470,6 +510,53 @@ suite "Internal: Typed Identifier":
         command = "c -r"
       )
     check line == "user_" & '0'.repeat(26) & " post_" & '0'.repeat(26)  # Type Prefix
+
+
+  test "two types that one macro declares with one prefix fail build, whatever makes their names":
+    for (make, place) in [("genSym(nskType, ", "bad.nim(8, 11)"), ("ident(", "bad.nim(6, 12)")]:
+      let source = "import std/macros\nimport \"" & PATH_UMBRELLA & "\"\n\n" &
+        "macro two(): untyped =\n" &
+        "  let (a, b) = (" & make & "\"A\"), " & make & "\"B\"))\n" &
+        "  result = quote do:\n    type\n" &
+        "      `a` {.typeid: \"same\".} = object\n" &
+        "      `b` {.typeid: \"same\".} = object\n" &
+        "two()\n"
+      check build([("bad.nim", source)], command = "c") ==
+        "bad.nim(9, 21) Error: TypeID prefix `same` belongs to type `A` at `" & place &
+          "` already, so a reader cannot tell the IDs of the two types apart. Declare another " &
+          "prefix for type `B`."  # Type Prefix
+
+
+  test "type that template declares is named as written in each error, at its line":
+    let header = "import \"" & PATH_UMBRELLA & "\"\n\n"
+    for (source, line) in [
+      (
+        "template two() =\n  type\n    A {.typeid: \"same\".} = object\n" &
+          "    B {.typeid: \"same\".} = object\ntwo()\n",
+        "bad.nim(6, 17) Error: TypeID prefix `same` belongs to type `A` at `bad.nim(5, 7)` " &
+          "already, so a reader cannot tell the IDs of the two types apart. Declare another " &
+          "prefix for type `B`."
+      ),
+      (
+        "template make() =\n  type Comment = object\n  echo $initTypeId(Comment)\nmake()\n",
+        "bad.nim(4, 8) Error: type `Comment` declares no TypeID prefix, so no routine can write " &
+          "or read its IDs. Declare one after its name, as: `Comment {.typeid: \"comment\".}`"
+      ),
+      (
+        "type Box[T] = object\ntemplate make() =\n  type Comment = object\n" &
+          "  echo $initTypeId(Box[Comment])\nmake()\n",
+        "bad.nim(3, 6) Error: type `Box[Comment]` declares no TypeID prefix, so no routine can " &
+          "write or read its IDs. Declare one after its name, as: `Box[T] {.typeid: \"box\".}`"
+      )
+    ]:
+      check build([("bad.nim", header & source)], command = "check") == line  # Type Prefix
+    let line_planted = build(
+      [("bad.nim", "import \"" & PATH_UMBRELLA / "typeids\" {.all.}\n\n" &
+        "template make() =\n  type Comment {.prefixDeclared: \"Bad\".} = object\n" &
+        "  echo Comment.prefix\nmake()\n")],
+      command = "check"
+    )
+    check line_planted.contains(" of type `Comment` breaks section Type Prefix")  # Type Prefix
 
 
   test "each error of build says what is wrong, then how to fix it, at line of caller":
@@ -500,8 +587,19 @@ suite "Internal: Typed Identifier":
       ),
       (
         "type Account {.typeid: \"" & 'a'.repeat(64) & "\".} = object\n",
-        "bad.nim(3, 24) Error: TypeID prefix `" & 'a'.repeat(64) & "` is not valid: it has 64 " &
+        "bad.nim(3, 24) Error: TypeID prefix `" & 'a'.repeat(64) & "` is not valid: it has `64` " &
           "characters, but a prefix has at most 63. Write a prefix of 63 characters or fewer."
+      ),
+      (
+        "type Account {.typeid: \"us\\ter\".} = object\n",
+        "bad.nim(3, 24) Error: TypeID prefix `us\ter` is not valid: it holds the control " &
+          "character `\\x09`, but a prefix holds only the lowercase letters a to z and `_`. " &
+          "Write `{.typeid: \"us_er\".}` instead."
+      ),
+      (
+        "type Account {.typeid: \"user_\".} = object\n",
+        "bad.nim(3, 24) Error: TypeID prefix `user_` is not valid: it ends with `_`, but a " &
+          "prefix cannot start or end with `_`. Write `{.typeid: \"user\".}` instead."
       ),
       (
         "let text = \"user\"\ntype Account {.typeid: text.} = object\n",
@@ -530,6 +628,12 @@ suite "Internal: Typed Identifier":
         "bad.nim(3, 6) Error: type `UserAccount` declares no TypeID prefix, so no routine can " &
           "write or read its IDs. Declare one after its name, as: " &
           "`UserAccount {.typeid: \"user_account\".}`"
+      ),
+      (
+        "type Pair*[K, V] = object\n\necho $initTypeId(Pair[int, string])\n",
+        "bad.nim(3, 10) Error: type `Pair[int, string]` declares no TypeID prefix, so no " &
+          "routine can write or read its IDs. Declare one after its name, as: " &
+          "`Pair*[K; V] {.typeid: \"pair\".}`"
       )
     ]:
       check build([("bad.nim", header & source)], command = "check") == line  # Type Prefix
