@@ -396,9 +396,10 @@ Then the subagent runs, and these steps follow:
   scale moves it, as `39.1M`, so `170.000` gives none. The cost is above zero, and a no-break
   space before `tokens` gives no tokens.
 - **The `stop` hook adds each row of a reflection to the log of claims of your project.** The
-  log is `claims.txtpb` beside your record, and each row is one `Claim` of
-  `curator/knower/src/knower/claims.proto` (#964). A row takes the call whose block holds its
-  claim.
+  log stands beside your record. Your branch writes its rows to `claims/<name>.txtpb`, so two pull
+  requests never conflict there (#1676). `claims.txtpb` holds the older rows. Each row is one
+  `Claim` of `curator/knower/src/knower/claims.proto` (#964), and takes the call whose block holds
+  its claim.
 - **The `stop` hook also adds a row for each ruling of the Architect on a decision.** The row
   has the kind `pick`. It holds the chance of each option, and the option that the ruling names
   (#1435). The log scores the row as Metaculus scores a question of several outcomes,
@@ -413,7 +414,7 @@ Then the subagent runs, and these steps follow:
   in the tree, and a later stop commits them.
 - **Once `koch check` names the log past 5,000 rows, roll it on a branch of your project.**
   `nim r koch roll` moves each row that can change no more into the prior at the head of the log
-  (#1049).
+  (#1049). It also joins the file of each branch into `claims.txtpb`.
 - **A lesson that recurs changes a prompt, a template or this section.** One that does not
   recur stays in the reflection.
 
