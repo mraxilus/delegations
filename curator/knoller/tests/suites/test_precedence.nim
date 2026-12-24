@@ -42,6 +42,9 @@ suite "Article X":
     check "let x = static(1 < 2) and b or c\n".fixed == "let x = (static(1 < 2) and b) or c\n"
     check "let x = cast [int] (a) and b or c\n".fixed == "let x = (cast [int] (a) and b) or c\n"
     check "f(a)\"b\" and c or d\n".fixed == "f(a) (\"b\" and c) or d\n"  # string is argument
+    # Case as found (random sources, 2026-12-24): `)` stood above field that goes on under it.
+    check "let x = a or b and c\n    .d.e\n".fixed == "let x = a or (b and c\n    .d.e)\n"
+    check "let x = a or b and c.\n    d\n".fixed == "let x = a or (b and c.\n    d)\n"
 
 
   test "X.4 command call holds its expression after head; space before parenthesis kept":

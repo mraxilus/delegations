@@ -2616,7 +2616,8 @@ tokens. Verified by `suites/test_spacing.nim`, with each example of the ruling.
   changes the tree.
 - The merge guard reads a binary operator with both neighbours glued (`isMerging`). So `s[1 .. ^1]`
   and `0 .. -1` keep their spaces, and `i-1` reads as three tokens. It keeps a string apart from an
-  operator that ends on a glyph, since Nim lexes `∧"t"` as a raw string and refuses it.
+  operator that ends on a glyph, since Nim lexes `∧"t"` as a raw string and refuses it. It keeps a
+  glyph apart from a literal with a suffix too, since Nim lexes `i8∧a` of `1'i8∧a` as the suffix.
 - Glued `1..^1` lexes as the one operator `..^`, so the compound `s[1 ..^ 1]` becomes `s[1..^1]`,
   and the fixer never splits it. A compound operator stays whole, because it can carry an
   optimisation that its parts lack. The fixer keeps the operator that the source lexes as, so the
@@ -2695,6 +2696,7 @@ holds the expression after its head.
   (`elements`). So `cast[int](a) and b or c` becomes `(cast[int](a) and b) or c`. This rule,
   spacing and messages take their operands from there. A conversion and a call of `to<Target>`,
   `define…` or `emit…` read a receiver backwards from its `.` instead (`receiver`).
+- A chain that goes on under its line belongs to its operand, so `)` never stands above a field.
 - One reader names the argument of a command call (`isArgument`), for this rule, for spacing and
   for messages.
 - `not` over a binary expression has a check and no fixer. Nim reads `not a == b` as
@@ -4488,7 +4490,7 @@ a call, `type(…)` included.
 - Verified by hand with Nim 2.4.4, 2026-12-24, for each rule that reads operands, in two ways:
   - A grid joins 72 operands, 25 openings and 27 endings, and 19,702 of its expressions compile.
     Each one gives the same value before and after eight rules of knoller.
-  - A generator wrote 194,834 random sources that parse. After the fix, the parser reads the same
+  - Two generators wrote 472,110 random sources that parse. After the fix, the parser reads the same
     tree in each one, but for forms that mean nothing to Nim. Such are `(if …)` as a type, an
     index on `nil`, `ref` before a condition, a command call in a pragma and `x.int c`.
 
