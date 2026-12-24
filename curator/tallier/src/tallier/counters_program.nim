@@ -81,12 +81,13 @@ var  #  Hold counts and readers, global since linker reaches wrappers from every
 
 #[ Storage ]#
 
-proc `=destroy`*(storage: Storage) = BYTES_OWN -= storage.bytes
-  ## Take storage back into what program holds, as its tally dies and gives memory back.
-proc `=copy`*(storage: var Storage, source: Storage) =
-  ## Leave storage of copied tally out too, in place of what stood there.
-  BYTES_OWN += source.bytes - storage.bytes
-  storage.bytes = source.bytes
+when defined(gcDestructors):  # Collector frees storage some time later, so nobody can say when.
+  proc `=destroy`*(storage: Storage) = BYTES_OWN -= storage.bytes
+    ## Take storage back into what program holds, as its tally dies and gives memory back.
+  proc `=copy`*(storage: var Storage, source: Storage) =
+    ## Leave storage of copied tally out too, in place of what stood there.
+    BYTES_OWN += source.bytes - storage.bytes
+    storage.bytes = source.bytes
 
 
 
