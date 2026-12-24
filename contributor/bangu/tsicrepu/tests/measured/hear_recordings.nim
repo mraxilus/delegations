@@ -5,8 +5,8 @@
 ##     Cost: verb `live` has `ffmpeg` change rate, which stays out here and moves counts by up to 3.
 ##   Each count of all recordings is held exactly.
 ##     So better hearing fails too, until this file and `PROVENANCE.md`, Figures, both say so.
-##     Processor picks code of ONNX Runtime and `ffmpeg`, and no letter moved with it.
-##     Cost: new release of either can move count with no fault here.
+##     No letter moved on processors tried by 2026-12-24 (`PROVENANCE.md`, Tests).
+##     Cost: nothing pins `ffmpeg`, so its next release can move count with no fault here.
 ##   Cost: bounds of hearing were chosen on same recordings, so this holds no other voice.
 ##   Cost: pause, stress and edges of syllables are printed and never held (`suites/scorer.nim`).
 ##   Exit: 0 each count held, 1 count or file is wrong, 2 usage error.
