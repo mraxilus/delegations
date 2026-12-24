@@ -6,6 +6,7 @@
 
 import std/[options, sequtils, strutils, unicode, unittest]
 import ../../src/knoller/tokens
+import ./readings
 
 
 const  #  Hold each form scanner tells apart, and each glyph lexer reads.
@@ -20,11 +21,6 @@ const  #  Hold each form scanner tells apart, and each glyph lexer reads.
     ## Gather every literal, comment and bracket form scanner tells apart, in one source.
   GLYPHS = "± × ∘ ∙ ∧ ∨ ∩ ∪ ⊓ ⊔ ⊕ ⊖ ⊗ ⊘ ⊙ ⊛ ⊞ ⊟ ⊠ ⊡ ■ □ ★ ☆ ⟇ ⟑ ⩓ ⩔".split(' ')
     ## List glyphs lexer of 2.4.4 builds operator from (`unicodeOprLen`).
-
-
-func spellings(source: string): seq[string] =
-  ## Read spelling of each token of source.
-  source.tokens.mapIt(it.spelling(source))
 
 
 func kinds(source: string): seq[KindToken] =

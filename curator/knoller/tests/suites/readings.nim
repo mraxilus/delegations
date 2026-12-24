@@ -4,7 +4,8 @@
 
 {.experimental: "strictFuncs".}
 
-import ../../src/knoller/[reports, tokens]
+import std/sequtils
+import ../../src/knoller/[declared, reports, tokens]
 
 
 func isSettledBy*(source: string, reports: openArray[Report], fix: Fix): bool =
@@ -12,11 +13,17 @@ func isSettledBy*(source: string, reports: openArray[Report], fix: Fix): bool =
   ##   Text decides beside reports, since fix may write without report.
   reports.len == 0 and fix.source == source and fix.fixed.len == 0
 
+func names*(source: string): seq[string] = source.declarations.mapIt(it.name)
+  ## Read declared names of source, in order.
+
 
 func operators*(source: string): seq[string] =
   ## Read spelling of each operator token of source, in order.
   for t in source.tokens:
     if t.kind == KindToken.Operator: result.add t.spelling(source)
+
+func spellings*(source: string): seq[string] = source.tokens.mapIt(it.spelling(source))
+  ## Read spelling of each token of source, in order.
 
 
 func spellingsCode*(source: string): seq[string] =

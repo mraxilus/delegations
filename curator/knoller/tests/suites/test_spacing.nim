@@ -7,7 +7,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[sequtils, strutils, unittest]
-import ../../src/knoller/[reports, spacing, tokens]
+import ../../src/knoller/[reports, spacing]
 import ./readings
 
 
@@ -38,11 +38,6 @@ func fixed(source: string): string =
 func isSettled(source: string): bool =
   ## Decide whether source reports no spacing finding and fixes to itself again.
   source.isSettledBy(checkSpacing("a.nim", source), fixSpacing("a.nim", source))
-
-
-func spellings(source: string): seq[string] =
-  ## Read spelling of each token of source, in order, operator tokens among them.
-  source.tokens.mapIt(it.spelling(source))
 
 
 

@@ -7,7 +7,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[declared, entry, names, reports, rules]
-import ./sources
+import ./[readings, sources]
 
 
 const  #  Hold blocks whose names suite reads.
@@ -215,11 +215,6 @@ type
   HELP_HEAD = "; help: lead the name with the value that it holds"  ## Give help of representation.
   HELP_GLOBAL = "; help: give the global a word that no type takes"  ## Give help of global word.
   HELP_TABLE = "; help: name the table `lut_<value>_by_<key>`"  ## Give help of lookup table.
-
-
-func names(source: string): seq[string] =
-  ## Read declared names of source, in order.
-  source.declarations.mapIt(it.name)
 
 
 func breaches(source: string): seq[(Rule, string)] =

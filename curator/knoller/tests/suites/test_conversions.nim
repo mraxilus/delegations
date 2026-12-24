@@ -4,6 +4,7 @@
 
 import std/[sequtils, strutils, tables, unittest]
 import ../../src/knoller/[conversions, edits, reports, rules, symbols]
+import ./sources
 
 
 func converted(source: string): string =
@@ -90,6 +91,9 @@ suite "Style §5: Type Conversion":
       "export layout.Entry\n",  # export statement
     ]:
       check queryConversion("a.nim", kept).sites.len == 0
+    for name in TYPES_SYSTEM:
+      checkpoint name  # each type of `system` is candidate, C types among them (#1646)
+      check queryConversion("a.nim", "let a = x." & name & "\n").sites.len > 0
 
 
   test "dotted conversion of global becomes prefix call, which static pass leaves for now":

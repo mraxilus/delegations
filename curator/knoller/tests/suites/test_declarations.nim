@@ -37,8 +37,8 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports no declaration finding and fixes to itself again.
-  (checkDocs("a.nim", source) & checkDefaults("a.nim", source)).len == 0 and
-    source.fixed == source
+  source.isSettledBy(checkDocs("a.nim", source), fixDocs("a.nim", source)) and
+      source.isSettledBy(checkDefaults("a.nim", source), fixDefaults("a.nim", source))
 
 
 func documented(source: string): string =
