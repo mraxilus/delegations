@@ -174,8 +174,9 @@ func readInput(input: string): tuple[kept: seq[TagKept], report: string] =
 
 func isReadingInput*(arguments: openArray[string]): bool =
   ## Test arguments ask for input, i.e. `tag <name> -`, so caller reads it before `run`.
+  ##   Name that `tag` refuses asks for none, so usage error waits for nothing.
   let words = if arguments.len > 0 and arguments[0] == FLAG_NIF: @arguments[1..^1] else: @arguments
-  words.len == 3 and words[0] == "tag" and words[2] == WORD_INPUT
+  words.len == 3 and words[0] == "tag" and words[1].isNameValid and words[2] == WORD_INPUT
 
 
 func answer(arguments: openArray[string]; index: Index; input: string): Outcome =
