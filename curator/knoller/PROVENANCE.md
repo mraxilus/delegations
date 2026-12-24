@@ -1830,8 +1830,8 @@ gives `T`, and `none(T)` gives `Option[T]`.
   `int64`, and sixteen digits `F` spell -1 and give `int`. Verified by `typeof` on Nim 2.4.4, native
   and on the JS backend.
 - A template and a macro stay, because a parameter of theirs without a type reads otherwise.
-- Cost: a literal with a suffix, such as `0'u8`, and a raw string keep their type, though it is
-  exact.
+- Cost: a literal with a suffix, such as `0'u8` or `0u8`, and a raw string keep their type, though
+  it is exact.
 
 **A rewrite that widens its line past `LINE_MAX` stays only where a wrap fits.** `## Wraps` gives
 which fixers widen, which wraps follow, and what the chain holds where none fits.
@@ -2796,7 +2796,8 @@ such as `got none.`, echoes no value and is no finding.
   message ends on its value, in the form that IV.4 gives as its example.
 - A value whose operator binds as loosely as `&`, or more loosely, keeps its finding, since the
   appended literal would join that operator. So `"got " & a == b` stays. A command call stays too,
-  as `"got " & up x`, since the literal would join its argument.
+  as `"got " & up x`, since the rest of the concatenation is its argument. So each value after it
+  stays with it.
 - The rule reads every value of the tail, so a context after the value takes backticks too, as
   `for {manner}` does.
 - An operand glued to a backtick that closes a span is text of the message, never a value. A
@@ -3991,11 +3992,20 @@ idiom that the static pass of `curator/audit` reads.
 binding hides the `result` of the routine, so a bare `return` would hand back another value. The
 check reports none there.
 
+- The text of the names decides (`isBinding`). The list of declarations misses nested tuples, a name
+  in backticks and a second binding on a line.
+- It stays in a template and in a macro too, since their `return` leaves the routine that calls
+  them. It stays in the block of a call that takes `result` as an argument, since that call can bind
+  it.
 - A routine opens on the nearest line above, at a smaller indent, that opens with its keyword.
-- Cost: a binding in a block beside the line counts too, so a `return result` that could go stays.
-- Cost: a binding that a template injects is unread, since the text shows no name of it. There the
+- Cost: a binding in a block or a routine beside the line counts too, so a `return result` that
+  could go stays. Where no line above opens with such a keyword, as for `let g = proc …`, a binding
+  anywhere above counts.
+- Cost: a binding that a template injects is unread where its call does not name `result`. There the
   fixer still changes the value that the routine returns.
-- Verified by `suites/test_idioms.nim`.
+- Verified by `suites/test_idioms.nim`. Verified by hand, 2026-12-24: 198 programs, each compiled
+  and run before and after the four rules of #1693. None returned another value, and none passed
+  another argument to a call.
 
 **A module takes every idiom, and a script or a package takes those of any Nim code.** Bindings,
 pragmas, `return result` and the rules of a test read any Nim code, so `.nims` and `.nimble` take
