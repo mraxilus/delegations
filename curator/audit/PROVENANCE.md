@@ -4136,6 +4136,28 @@ a turn that pushed or posted, because the rule binds every message. Each number 
 - Verified by hand through the hook built from the branch, 2026-10-04. Of three closing messages
   of the curator, one named `#463` outside a link, and the hook found that one alone.
 
+**`stop` names a question that closes a message with no card and no name of a decision, as row 48 of
+#1525 asks.** A question that waits on the Architect is a decision, also where its answer is only
+yes or no (`GUIDE.md`, A decision). `checkQuestionBare` reads the last paragraph or item of each
+part of the message. A sign-off, a block of a subagent and the working line each close a part. So it
+reads the line on the next step too.
+
+- Each question of that paragraph counts, and not only its last sentence. A question for leave often
+  has a recommendation after it, as `May I load it? I recommend yes.`.
+- A card anywhere in the message passes, and a fact is no card. A question that names a decision
+  passes too, since an explanation asked again can close with one.
+- Choice: a question passes by its first word (`WORDS_FREE`) where it has no options. `What does
+  GitHub say?` asks for a fact that only the Architect sees. `Will you merge #7?` asks for a step of
+  the hand, and 16 of the 318 messages below closed with one.
+- Costs, where a question for leave passes: it opens with such a word, or a list of options follows
+  it. It passes beside a card on another question too, and so does a request with no question mark.
+- Costs, where another question reports: it asks for a fact and opens with another word, or its own
+  paragraph answers it. One on what the words of the Architect mean reports too.
+- Measured on 2026-12-24 over the 318 closing messages of one curator: 4 findings. Three asked for
+  leave or for a choice, and one asked for a fact, `Does it publish …?`.
+- Verified by `suites/test_hooks.nim`, over the wording of three delegates, and through
+  `verdictStop` for a delegate and for the coordinator.
+
 **`stop` names each article and duty of the closing message that has no description beside it.**
 A reference is `X.9`, after `Article` or not, or `duty 3`. It passes inside parentheses after a
 word with a letter, on one line, because each example of the rule (`GUIDE.md`, Output contract)
@@ -4658,6 +4680,12 @@ of form goes back to its delegate, and not to the Architect.
   reads as no card, and its act then has none.
 - An act that opens with `Merge` needs a block under its number, and one with `Decide` a card. Cost:
   two cards, or two blocks, under headings that stand swapped whole pass.
+- An act that opens with a verb that asks for an answer, as `Say` or `Allow`, is a finding (row 48).
+  So is a `Decide` that names no decision. The cell `You do` of the sign-off takes both checks too.
+  Case as found: an act asked the Architect for leave to load a mod, and showed one answer alone.
+- Costs: the list of those verbs is closed (`VERBS_ANSWER`), so a question behind another verb
+  passes. A step of the hand behind a verb of the list reports, as `Allow the app in System
+  Settings`, so it opens with another verb, as `Turn on`.
 - Costs: the order of the acts is left to reading, since an item that the Architect put off comes
   last whatever its kind. Two messages in one read as one, so a part that one of them lacks passes.
 - Cost: a message that one turn gives twice reads twice, so a finding of its first form stays.

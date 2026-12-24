@@ -53,6 +53,48 @@ suite "Style §5":
     check fixPrefixes("a.nim", "let m = (a + b).toX\n").fixed.mapIt(it.line) == @[1]
 
 
+  test "prefix call holds `@` of its group, and stands apart from word before it":
+    # Case as found (K6 of #1549): `@("ab" & "c").toFirst` became `@toFirst("ab" & "c")`.
+    for (given, written) in [
+      ("let y = @(a & b).toY\n", "let y = toY(@(a & b))\n"),
+      ("let y = a & @(b & c).toY(d)\n", "let y = a & toY(@(b & c), d)\n"),
+      ("let y = not(a > b).toZ\n", "let y = not toZ(a > b)\n"),
+      ("let y = a div(b + c).toY\n", "let y = a div toY(b + c)\n"),
+      ("echo (a + b).toX - c\n", "echo toX(a + b) - c\n"),  # binary, so no command call
+      ("echo (a + b).toX, c\n", "echo toX(a + b), c\n"),
+      ("let y = (a + b).toX\nc d\n", "let y = toX(a + b)\nc d\n"),  # next line is no argument
+      ("echo (a + b).toX div c\n", "echo toX(a + b) div c\n"),
+    ]:
+      check given.fixed == written
+      check written.isSettled
+
+
+  test "command call of compound argument reports, but stays; value of `cast` is no group":
+    # Cases as found (K5 and K24 of #1549): `(a + b).toX c` became `toX(a + b) c`.
+    #   `cast[string]("A" & "B").toLowerAscii` became `cast[string]toLowerAscii("A" & "B")`.
+    # Domain:
+    #   Argument of each kind of token, and each keyword that opens one.
+    #   Argument after comment, and string glued after name.
+    for argument in ["c", "-c", "(c)", "[c]", "{c}", "1", "\"c\"", "'c'", "`c`", "cast[int](c)",
+                     "not c", "if c: 1 else: 2", "case c of 1: 1 else: 2", "when c: 1 else: 2",
+                     "static(4)", "type(c)", "addr c", "nil", "proc () = discard", "block: c",
+                     "#[ Note. ]# c", "#[ Note. ]# -c"]:
+      let source = "echo (a + b).toX " & argument & "\n"
+      check checkPrefixes("a.nim", source).len == 1
+      check source.fixed == source
+    check "echo (a + b).toX\"c\"\n".fixed == "echo (a + b).toX\"c\"\n"  # argument, as `\"c\"` is
+    for joined in ["and c", "div c", "is int", "#[ Note. ]# - c", "{.gcsafe.}"]:
+      check ("discard (a + b).toX " & joined & "\n").fixed ==
+          "discard toX(a + b) " & joined & "\n"
+    # Case as found (review of #1700): `type(a + b).toY` became `type toY(a + b)`, which compiled,
+    #     and gave type of value in place of name of type.
+    for source in ["let y = cast[int8](a + b).toY\n", "let y = f(a)(b + c).toY\n",
+                   "let y = type(a + b).toY\n", "let y = addr(a + b).toY\n",
+                   "let y = static(a + b).toY\n", "let y = cast[int8] (a + b).toY\n",
+                   "let y = up[a](b + c).toY\n"]:
+      check source.isSettled
+
+
   test "fixer takes 8 passes at most, inner call first, so one call leaves outer call of nest of 9":
     # Case of review of record: `PASSES_MAX` held no case.
     #   Each pass writes calls whose spans hold none.

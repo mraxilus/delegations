@@ -31,7 +31,7 @@
 import std/[math, options, strformat, strutils, unicode]
 
 import pga
-import ./[boundary, format, motors, tessellate]
+import ./[boundary, format, motors, tessellate, wording]
 
 
 
@@ -223,35 +223,35 @@ const LUT_ARITY_BY_OPERATION*: array[Operation, Arity] = [
 ]  ## Map operation to number of operands it consumes.
 
 
-const LUT_NOTATION_BY_OPERATION* = [
-  Operation.Attitude: "𝐦⊖  attitude",
-  Operation.Support: "𝐦∩  support",
-  Operation.SupportAnti: "𝐦∪  antisupport",
-  Operation.Bulk: "𝐦∙  bulk",
-  Operation.Weight: "𝐦∘  weight",
-  Operation.Unitize: "𝐦ˆ  unitize",
-  Operation.ComplementLeft: "𝐦ˍ  left complement",
-  Operation.ComplementRight: "𝐦¯  right complement",
-  Operation.DualBulk: "𝐦★  bulk dual",
-  Operation.DualWeight: "𝐦☆  weight dual",
-  Operation.Reverse: "𝐦˜  reverse",
-  Operation.ReverseAnti: "𝐦˷  antireverse",
-  Operation.Negate: "−𝐦  negate",
-  Operation.Add: "𝐦 + 𝐧  add",
-  Operation.Subtract: "𝐦 - 𝐧  subtract",
-  Operation.Wedge: "𝐦 ∧ 𝐧  wedge (join)",
-  Operation.WedgeAnti: "𝐦 ∨ 𝐧  antiwedge (meet)",
-  Operation.WedgeDot: "𝐦 ⟑ 𝐧  geometric product",
-  Operation.WedgeDotAnti: "𝐦 ⟇ 𝐧  geometric antiproduct",
-  Operation.Dot: "𝐦 ∙ 𝐧  inner product",
-  Operation.DotAnti: "𝐦 ∘ 𝐧  inner antiproduct",
-  Operation.ExpandBulk: "𝐦 ∧ 𝐧★  bulk expansion",
-  Operation.ExpandWeight: "𝐦 ∧ 𝐧☆  weight expansion",
-  Operation.ContractBulk: "𝐦 ∨ 𝐧★  bulk contraction",
-  Operation.ContractWeight: "𝐦 ∨ 𝐧☆  weight contraction",
-  Operation.ProjectCentral: "𝐧 ∨ (𝐦 ∧ 𝐧★)  central projection",
-  Operation.ProjectOrthogonal: "𝐧 ∨ (𝐦 ∧ 𝐧☆)  orthogonal projection",
-]  ## Map operation to notation and name GUI offers it under, for both render paths.
+const LUT_OFFERED_BY_OPERATION = [
+  Operation.Attitude: (symbols: "𝐦⊖", name: TermOperationAttitude),
+  Operation.Support: (symbols: "𝐦∩", name: TermOperationSupport),
+  Operation.SupportAnti: (symbols: "𝐦∪", name: TermOperationSupportAnti),
+  Operation.Bulk: (symbols: "𝐦∙", name: TermOperationBulk),
+  Operation.Weight: (symbols: "𝐦∘", name: TermOperationWeight),
+  Operation.Unitize: (symbols: "𝐦ˆ", name: TermOperationUnitize),
+  Operation.ComplementLeft: (symbols: "𝐦ˍ", name: TermOperationComplementLeft),
+  Operation.ComplementRight: (symbols: "𝐦¯", name: TermOperationComplementRight),
+  Operation.DualBulk: (symbols: "𝐦★", name: TermOperationDualBulk),
+  Operation.DualWeight: (symbols: "𝐦☆", name: TermOperationDualWeight),
+  Operation.Reverse: (symbols: "𝐦˜", name: TermOperationReverse),
+  Operation.ReverseAnti: (symbols: "𝐦˷", name: TermOperationReverseAnti),
+  Operation.Negate: (symbols: "−𝐦", name: TermOperationNegate),
+  Operation.Add: (symbols: "𝐦 + 𝐧", name: TermOperationAdd),
+  Operation.Subtract: (symbols: "𝐦 - 𝐧", name: TermOperationSubtract),
+  Operation.Wedge: (symbols: "𝐦 ∧ 𝐧", name: TermOperationWedge),
+  Operation.WedgeAnti: (symbols: "𝐦 ∨ 𝐧", name: TermOperationWedgeAnti),
+  Operation.WedgeDot: (symbols: "𝐦 ⟑ 𝐧", name: TermOperationWedgeDot),
+  Operation.WedgeDotAnti: (symbols: "𝐦 ⟇ 𝐧", name: TermOperationWedgeDotAnti),
+  Operation.Dot: (symbols: "𝐦 ∙ 𝐧", name: TermOperationDot),
+  Operation.DotAnti: (symbols: "𝐦 ∘ 𝐧", name: TermOperationDotAnti),
+  Operation.ExpandBulk: (symbols: "𝐦 ∧ 𝐧★", name: TermOperationExpandBulk),
+  Operation.ExpandWeight: (symbols: "𝐦 ∧ 𝐧☆", name: TermOperationExpandWeight),
+  Operation.ContractBulk: (symbols: "𝐦 ∨ 𝐧★", name: TermOperationContractBulk),
+  Operation.ContractWeight: (symbols: "𝐦 ∨ 𝐧☆", name: TermOperationContractWeight),
+  Operation.ProjectCentral: (symbols: "𝐧 ∨ (𝐦 ∧ 𝐧★)", name: TermOperationProjectCentral),
+  Operation.ProjectOrthogonal: (symbols: "𝐧 ∨ (𝐦 ∧ 𝐧☆)", name: TermOperationProjectOrthogonal),
+]  ## Map operation to symbols it is written with, and key of name it is offered under.
   ##   Operands in Lengyel's mathematical bold, every symbol's placement his.
   ##   Written with spacing modifier letters rather than combining marks.
   ##     Letters are `ˆ` U+02C6, `ˍ` U+02CD, `¯` U+00AF, `˜` U+02DC and `˷` U+02F7.
@@ -259,54 +259,26 @@ const LUT_NOTATION_BY_OPERATION* = [
   ##     Spacing modifier carries own advance, so both renderers place it same way.
   ##   Not second plain-ASCII table: atlas merges font faces carrying astral-plane glyphs (see
   ##   `visualiser.font_face_math`).
-  ##   `const` of `string`, with `cstring` array picker needs built from it below.
-  ##     `help.nim` builds own table at compile time.
-  ##       So catalogue tab needs text before program runs.
-  ##     Addresses derive from text, never text from addresses.
+  ##   `const`, so `help.nim` can build catalogue tab from it at compile time.
 
 
-#  Map operation to same entries as `cstring`, what picker offers.
-#    Dear ImGui takes address of first and reads them for life of combo.
-#    Built from table above rather than written beside it.
-let LUT_NOTATION_CSTRING_BY_OPERATION* = block:
-  var lut: array[Operation, cstring]
-  for operation in Operation: lut[operation] = cstring(LUT_NOTATION_BY_OPERATION[operation])
-  lut
-
-
-const  #  Count operations, and split each into its symbols and its name.
-  COUNT_OPERATION* = ord(Operation.high) + 1
-    ## Count operations, for handing whole catalogue to picker.
-
-  #  Map operation to its two halves: symbols it is written with, and English name after.
-  #    One split, at one place, i.e. double space between them.
-  #      So no caller cuts at second place that drifts.
-  #    `const`, so `help.nim` can build catalogue tab from it at compile time.
-  LUT_SPLIT_BY_OPERATION* = block:
-    var lut: array[Operation, tuple[symbols, name: string]]
-    for operation in Operation:
-      let
-        full = LUT_NOTATION_BY_OPERATION[operation]
-        cutoff = full.find("  ")
-      lut[operation] =
-        if cutoff >= 0: (symbols: full[0..<cutoff], name: full[cutoff+2 .. ^1].strip())
-        else: (symbols: full, name: "")
-    lut
+const COUNT_OPERATION* = ord(Operation.high) + 1
+  ## Count operations, for handing whole catalogue to picker.
 
 
 func notationSymbolic*(operation: Operation): string =
-  ## Report symbols operation is written with, without English name.
+  ## Report symbols operation is written with, without its name.
   ##   `𝐦 ∧ 𝐧`, not `𝐦 ∧ 𝐧  wedge (join)`.
-  ##   What picker offers on both front-ends: full entry is several times wider.
-  ##     It pushes selection menu's popover past what hand can reach on phone.
-  LUT_SPLIT_BY_OPERATION[operation].symbols
+  ##   What picker offers on both front-ends: symbols with name beside them are several times wider.
+  ##     They push selection menu's popover past what hand can reach on phone.
+  LUT_OFFERED_BY_OPERATION[operation].symbols
 
 
-func notationNamed*(operation: Operation): string =
-  ## Report English name operation is offered under, other half of `notationSymbolic`.
+func notationNamed*(language: Language, operation: Operation): string =
+  ## Report name operation is offered under, other half of `notationSymbolic`.
   ##   `wedge (join)`, not `𝐦 ∧ 𝐧`.
-  ##   What help's catalogue tab reads, so tab says exactly what every picker offers.
-  LUT_SPLIT_BY_OPERATION[operation].name
+  ##   What help's catalogue tab reads, so tab names each row that every picker offers.
+  $wordingText(language, LUT_OFFERED_BY_OPERATION[operation].name)
 
 
 const  #  List operators as templates write them, and sign of negation.
@@ -644,8 +616,18 @@ func formatMultivector*(m: Multivector, storage: var openArray[char], cursor: va
     appendChars(storage, cursor, LUT_NAME_BY_BASIS[Basis.scalar])
 
 
-const WIDTH_KIND_WORD* = 32
-  ## Bound kind word alone, longest being "horizon plane, nothing to draw".
+const WIDTH_KIND_WORD* = block:
+  ## Bound kind word alone, in bytes with its terminator, as longest language writes it.
+  ##   Longest says that value draws nothing, as `horizon plane, nothing to draw` does.
+  var
+    line: array[256, char]
+    longest = 0
+  for language in Language:
+    for kind in TermKindPoint..TermKindNotFinite:
+      var cursor = 0
+      appendUndrawn(line, cursor, language, kind)
+      longest = max(longest, cursor)
+  longest + 1
 
 
 const SCALE_SUBNORMAL = powerOfTwo(600)
@@ -662,15 +644,17 @@ func isFinite(m: Multivector): bool =
   true
 
 
-func kindWord(kind: Kind, m: Multivector): string =
+func wordingKind(kind: Kind, m: Multivector): Wording =
   ## Name kind `m` stands for, with horizon read off `m`.
   case kind
-  of Kind.Point: (if m.isHorizon: "horizon point" else: "point")
-  of Kind.Line: (if m.isHorizon: "horizon line" else: "line")
-  of Kind.Plane: (if m.isHorizon: "horizon plane" else: "plane")
+  of Kind.Point: (if m.isHorizon: TermKindPointHorizon else: TermKindPoint)
+  of Kind.Line: (if m.isHorizon: TermKindLineHorizon else: TermKindLine)
+  of Kind.Plane: (if m.isHorizon: TermKindPlaneHorizon else: TermKindPlane)
 
 
-func describeKind*(m: Multivector, storage: var openArray[char], cursor: var int) =
+func describeKind*(
+  m: Multivector, storage: var openArray[char], cursor: var int, language: Language
+) =
   ## Name geometry multivector stands for into fixed storage, for reporting to user.
   ##   Appends from `cursor` onward; see `formatMultivector`.
   ##   Value with NaN or infinite coefficient reads "not finite", before `classify`, which
@@ -683,11 +667,11 @@ func describeKind*(m: Multivector, storage: var openArray[char], cursor: var int
   ##       Object read so names its kind, and says it draws nothing.
   ##       `classify`, which drawing reads, still names no kind for it.
   if not m.isFinite:
-    appendChars(storage, cursor, "not finite, nothing to draw")
+    appendUndrawn(storage, cursor, language, TermKindNotFinite)
     return
   let kind = classify(m)
   if kind.isSome:
-    appendChars(storage, cursor, kindWord(kind.get, m))
+    appendWording(storage, cursor, language, wordingKind(kind.get, m))
     return
   let
     subnormal = m.coefficientLargest.classify == fcSubnormal
@@ -695,17 +679,19 @@ func describeKind*(m: Multivector, storage: var openArray[char], cursor: var int
   if subnormal:
     let kind_lifted = classify(lifted)
     if kind_lifted.isSome:
-      appendChars(storage, cursor, kindWord(kind_lifted.get, lifted))
-      appendChars(storage, cursor, ", nothing to draw")
+      appendUndrawn(storage, cursor, language, wordingKind(kind_lifted.get, lifted))
       return
   let free = lifted.scaleFree
-  appendChars(storage, cursor,
-    if free.coefficientLargest == 0.0: "zero, nothing to draw"
+  appendUndrawn(
+    storage,
+    cursor,
+    language,
+    if free.coefficientLargest == 0.0: TermKindZero
     else:
       let read = free.grade
-      if read == some(Grade(0)): "scalar, nothing to draw"
-      elif read == some(Grade(4)): "antiscalar, nothing to draw"
-      else: "mixed grade, nothing to draw"
+      if read == some(Grade(0)): TermKindScalar
+      elif read == some(Grade(4)): TermKindScalarAnti
+      else: TermKindMixed,
   )
 
 
@@ -720,7 +706,7 @@ func multivectorText*(m: Multivector): string =
   storage.toText
 
 
-func kindText*(m: Multivector): string =
+func kindText*(language: Language, m: Multivector): string =
   ## Name geometry `m` stands for, as string, for caller with nowhere fixed to put it.
   ##   Wraps `describeKind` rather than restating words, so status line, panel row and
   ##   browser object list cannot drift.
@@ -729,7 +715,7 @@ func kindText*(m: Multivector): string =
   var
     storage: array[WIDTH_KIND_WORD, char]
     cursor = 0
-  describeKind(m, storage, cursor)
+  describeKind(m, storage, cursor, language)
   finishChars(storage, cursor)
   storage.toText
 
@@ -1073,8 +1059,11 @@ func isSearching*(query: openArray[char]): bool =
   false
 
 
-func isMatchingSearch*(scene: Scene, handle: int, query: openArray[char]): bool =
+func isMatchingSearch*(
+  scene: Scene, handle: int, query: openArray[char], language: Language
+): bool =
   ## Report whether object answers `query`: each word of it stands in label or kind word.
+  ##   Kind word is one `language` shows, since reader types what they see beside object.
   ##   Word matches anywhere, ASCII case folded.
   ##     So `jup` finds `Jupiter`, and `horizon` finds every horizon object, whatever it is called.
   ##   Every word must stand, each in either place: `horizon m1` is horizon object whose label
@@ -1117,7 +1106,7 @@ func isMatchingSearch*(scene: Scene, handle: int, query: openArray[char]): bool 
     if not isHoldingWord(scene.labels[handle], query, start, stop):
       if not is_kind_described:
         var cursor = 0
-        describeKind(scene.geometries[handle], kind, cursor)
+        describeKind(scene.geometries[handle], kind, cursor, language)
         finishChars(kind, cursor)
         is_kind_described = true
       if not isHoldingWord(kind, query, start, stop): return false
@@ -1126,7 +1115,11 @@ func isMatchingSearch*(scene: Scene, handle: int, query: openArray[char]): bool 
 
 
 func handlesMatching*(
-  scene: Scene, query: openArray[char], handles: var array[OBJECTS_MAX, int], kept: openArray[int]
+  scene: Scene,
+  query: openArray[char],
+  language: Language,
+  handles: var array[OBJECTS_MAX, int],
+  kept: openArray[int],
 ): tuple[count_shown, count_matched: int] =
   ## Fill `handles` with every live handle `query` matches or `kept` names, oldest creation first.
   ##   Report how many were filled, and how many of those `query` matches.
@@ -1147,7 +1140,7 @@ func handlesMatching*(
   for position in 0..<count:
     let
       handle = handles[position]
-      is_matched = scene.isMatchingSearch(handle, query)
+      is_matched = scene.isMatchingSearch(handle, query, language)
     if is_matched: inc result.count_matched
     if is_matched or is_kept[handle]:
       handles[result.count_shown] = handle
@@ -1372,6 +1365,19 @@ const  #  Name magic, extension and versions of scene file.
     ## Bound oldest format version this build still reads.
     ##   One, and it stays one: version floor that rises throws reader's work away.
     ##   Reading old version costs mapping func and suite case; refusing costs scene.
+
+const LUT_WORDING_BY_INDEX_INK: array[COUNT_INK_CATEGORICAL, Wording] = [
+  TermInkRose, TermInkCopper, TermInkOlive, TermInkJade, TermInkCobalt,
+]
+  ## Map categorical ink, by its place in run, to key of its name.
+  ##   Order is `Ink`'s own, which suite holds. Structural ink is offered nowhere, and has no name.
+
+
+func nameInk*(language: Language, ink: Ink): cstring =
+  ## Name categorical ink as colour pickers offer it.
+  doAssert ink >= INK_CATEGORICAL_FIRST, "Ink must be categorical; got `" & $ink & "`."
+  wordingText(language, LUT_WORDING_BY_INDEX_INK[ink.categoricalIndex])
+
 
 func inkCycled*(index: int): Ink = inkCategorical(index mod COUNT_INK_CATEGORICAL)
   ## Choose palette index for object at given position, cycling categorical inks.
@@ -1609,9 +1615,9 @@ when not defined(js):
     true
 
 
-  proc saveScene*(scene: Scene, path: string): string =
+  proc saveScene*(scene: Scene, path: string, language: Language): string =
     ## Write every live object to `path`, in format documented above; report outcome.
-    if len(path) == 0: return "Save path is empty; nothing written."
+    if len(path) == 0: return $wordingText(language, NoteSavePathEmpty)
     let file = open(path, fmWrite)
     defer: file.close
 
@@ -1635,10 +1641,10 @@ when not defined(js):
       for b in Basis: file.writeLittle(geometry[b])
       file.writeLittle(one.radius)
 
-    &"Saved {scene.len} object(s) to `{path}`."
+    sceneSavedMessage(language, path, scene.len)
 
 
-  proc loadScene*(scene: var Scene, path: string, now = 0.0): string =
+  proc loadScene*(scene: var Scene, path: string, language: Language, now = 0.0): string =
     ## Replace scene's contents with what `path` holds; report outcome for display.
     ##   Parses into scene of own and replaces caller's only on complete success.
     ##     So bad or foreign file leaves scene untouched rather than half-overwritten.
@@ -1647,63 +1653,60 @@ when not defined(js):
     ##   Reads every version down to `VERSION_SCENE_LEAST`; see format table.
     ##   Exceeds 60-line default: format is strict sequence of fixed-size fields.
     ##     Each field needs own guard against truncated or foreign file.
-    if len(path) == 0: return "Load path is empty; nothing read."
-    if not fileExists(path): return &"No such file `{path}`."
+    if len(path) == 0: return $wordingText(language, NoteLoadPathEmpty)
+    if not fileExists(path): return fileAbsentMessage(language, path)
 
     let file = open(path, fmRead)
     defer: file.close
 
     var magic = newString(len(MAGIC_SCENE))
     if file.readChars(magic) != len(MAGIC_SCENE) or not isSceneMagic(magic):
-      return &"`{path}` is not a scene file."
+      return fileForeignMessage(language, path)
 
     var version_byte: array[1, char]
     if file.readChars(version_byte) != 1 or not isSceneVersionReadable(uint8(version_byte[0])):
-      return &"`{path}` is a scene file of a version this build cannot read."
+      return fileVersionMessage(language, path)
     let version = uint8(version_byte[0])
 
     let basis_count_here = ord(Basis.high) + 1
     var basis_count: array[1, char]
     if file.readChars(basis_count) != 1 or int(uint8(basis_count[0])) != basis_count_here:
-      return &"`{path}` was saved under a different PGA dimension or metric; " &
-          &"this build reads {basis_count_here}-term multivectors."
+      return fileBasisMessage(language, path, basis_count_here)
 
     var count: uint32
     if not file.readLittle(count):
-      return &"`{path}` is truncated; no object count."
-    if int(count) > OBJECTS_MAX:
-      return &"`{path}` holds {count} objects, more than this build's {OBJECTS_MAX}-object " &
-          "capacity; raise `--define:visualiser.objects_max`."
+      return fileCutMessage(language, path, 0, FilePart.Count)
+    if int(count) > OBJECTS_MAX: return fileFullMessage(language, path, int(count), OBJECTS_MAX)
 
     var staging = initScene()
     for index in 0..<int(count):
       var ink_byte, visible_byte, length_byte: array[1, char]
       if file.readChars(ink_byte) != 1 or file.readChars(visible_byte) != 1 or
           file.readChars(length_byte) != 1:
-        return &"`{path}` is truncated partway through object {index}."
+        return fileCutMessage(language, path, index, FilePart.Object)
 
       let length = int(uint8(length_byte[0]))
       var label = newString(length)
       if length > 0 and file.readChars(label) != length:
-        return &"`{path}` is truncated partway through object {index}'s label."
+        return fileCutMessage(language, path, index, FilePart.Label)
 
       var geometry: Multivector
       for b in Basis:
         var coefficient: float
         if not file.readLittle(coefficient):
-          return &"`{path}` is truncated partway through object {index}'s geometry."
+          return fileCutMessage(language, path, index, FilePart.Geometry)
         geometry[b] = coefficient
 
       # Read radius only where file has one; earlier versions take it from upgrade.
       var radius = RADIUS_OBJECT_DEFAULT
       if isCarryingRadius(version) and not file.readLittle(radius):
-        return &"`{path}` is truncated partway through object {index}'s radius."
+        return fileCutMessage(language, path, index, FilePart.Radius)
 
       # Skip shines byte where file has one; nothing reads it since version 7.
       if isCarryingShine(version):
         var shine_byte: array[1, char]
         if file.readChars(shine_byte) != 1:
-          return &"`{path}` is truncated partway through object {index}'s shine."
+          return fileCutMessage(language, path, index, FilePart.Shine)
 
       # Read at file's version, then carry up to this build's.
       #   Every field below means what `VERSION_SCENE` says.
@@ -1718,7 +1721,7 @@ when not defined(js):
         version,
       )
       if carried.isNone:
-        return &"`{path}` names an unknown palette index or radius for object {index}."
+        return fileInkMessage(language, path, index)
 
       # Add in file order, so staging scene's ordinals come out as file's sequence.
       let handle = staging.addObject(
@@ -1735,7 +1738,7 @@ when not defined(js):
     #   Not stored in file: count places cycle.
     staging.index_ink = int(count)
     scene = staging
-    &"Loaded {count} object(s) from `{path}`."
+    fileLoadedMessage(language, path, int(count))
 
 
 const  #  Open each picker on its first operation.

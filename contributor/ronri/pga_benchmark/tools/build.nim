@@ -33,6 +33,9 @@
 ##   |           | timed on, keep its times, and take every other figure of each        |
 ##   |           | evaluation again; finding where C differs (`head.nim`)               |
 ##   | pages     | build every page from committed files into `build/<name>.html`       |
+##   | worded    | build every page in false language, whose messages run longer and in    |
+##   |           | brackets, into `build/worded/<name>.worded.html`; finding for each   |
+##   |           | word that page shows and no table holds (`worded.nim`)               |
 ##   | types     | type-check harness `tools/drive/`, and emit it into `build/drive/`;  |
 ##   |           | no browser, no page                                                  |
 ##   | published | record URL and digest of page just published, as                     |
@@ -44,7 +47,8 @@
 ##   |           | for `koch drive` to judge, and fail where blocks of card touch, or   |
 ##   |           | card of layers clips at narrowest width of band of shell, or click on |
 ##   |           | card of layers scrolls page or draws what is not its own, or where    |
-##   |           | control page raises other cards than it expects (`render.nim`)       |
+##   |           | control page raises other cards than it expects (`render.nim`); runs |
+##   |           | `worded` too, and fails where longer message leaves its box          |
 ##   | head      | compare pin with library head; finding where library moved since     |
 ##   | gaps      | regenerate `gaps.md` and docket from committed baselines             |
 ##   | show      | print one function's emitted C, its counts, its movement and its     |
@@ -74,6 +78,9 @@ const  # Name program of verbs, configuration, browser, system dependencies and 
   PATH_VERBS = "tools" / "verbs.nim"
     ## Locate program every verb but `types` and `system` runs in, on compiler on PATH.
   PATH_TSCONFIG = "tsconfig.json"  ## Locate type-checker configuration of harness.
+  FLAGS_WORDED = ["-d:pga_benchmark.words_long", "--nimcache:build/cache_worded"]
+    ## List flags of build whose pages show false language (`words.nim`), with cache of its own.
+    ##   Twin of `FLAGS_WORDED` in `tools/verbs.nim`: this file imports `std/` alone.
   VARIABLE_CHROMIUM = "PGA_CHROMIUM"
     ## Name environment variable that names Chromium to drive; empty fetches Playwright's own.
   SYSTEM = [
@@ -94,8 +101,8 @@ const  # Name program of verbs, configuration, browser, system dependencies and 
     ##   `libbrotli1` serves `koch drive`, whose verdict reads each font face page ships. Its job
     ##     installs only what project declares (CONTRIBUTOR.md, Pages and assets).
   USAGE = "Usage: nim r tools/build.nim " &
-      "<inspect|bench|baseline|guard|evaluate|restamp|pages|types|published|drive|head|gaps|show|" &
-      "sweep|unitized|system|clean> [name|symbol] [url|algebra|--thorough]\n"
+      "<inspect|bench|baseline|guard|evaluate|restamp|pages|worded|types|published|drive|head|" &
+      "gaps|show|sweep|unitized|system|clean> [name|symbol] [url|algebra|--thorough]\n"
     ## Spell text printed on usage error; trailing words serve `evaluate`, `published` and `show`.
   FLAG_THOROUGH = "--thorough"  ## Flag after `evaluate <name>` that measures 2D algebras too.
 
@@ -118,10 +125,11 @@ proc run(command: string, arguments: openArray[string]) =
     raise newException(OSError, command & " failed; got exit `" & $code & "`.")
 
 
-proc delegated(): int =
+proc delegated(flags: openArray[string] = []): int =
   ## Run verb command line names in `tools/verbs.nim`, with its arguments; exit code of run.
+  ##   Build of verbs takes `flags` besides its own.
   ##   Compiler is one on PATH, which koch sets to pin, so project code compiles on pin alone.
-  var arguments = @["r", "--hints:off", PATH_VERBS]
+  var arguments = @["r", "--hints:off"] & @flags & @[PATH_VERBS]
   for index in 1..paramCount(): arguments.add paramStr(index)
   runStatus("nim", arguments)
 
@@ -178,6 +186,7 @@ proc main(): int =
     of "evaluate": return delegated()
     of "restamp": return delegated()
     of "pages": return delegated()
+    of "worded": return delegated(FLAGS_WORDED)
     of "types": types()
     of "published": return delegated()
     of "drive":

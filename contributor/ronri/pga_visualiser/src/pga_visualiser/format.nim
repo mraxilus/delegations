@@ -329,11 +329,19 @@ func appendInt*(storage: var openArray[char], cursor: var int, value: int) =
     appendChars(storage, cursor, buffer.toOpenArray(0, int(count) - 1))
 
 
-when not defined(js):
-  func appendFixed*(storage: var openArray[char], cursor: var int, value: float, digits: int) =
-    ## Format `value` to fixed digits after point straight into `storage`.
-    ##   Matches `strformat`'s `:.Nf`.
-    ##   Desktop-only: it serves diagnostics panel, which has no browser counterpart.
+func fixedText*(value: float, digits: int): string =
+  ## Format `value` to fixed digits after point, as `strformat`'s `:.Nf` does.
+  ##   Tie rounds to even through C and away from zero through JS, as each platform rounds.
+  result = formatFloat(value, ffDecimal, digits)
+  result.removeSuffix('.')  # C backend keeps point where no digit follows.
+
+
+func appendFixed*(storage: var openArray[char], cursor: var int, value: float, digits: int) =
+  ## Format `value` to fixed digits after point straight into `storage`; see `fixedText`.
+  ##   Desktop formats through C, touching no heap; browser has no C runtime and pays one string.
+  when defined(js):
+    appendChars(storage, cursor, fixedText(value, digits))
+  else:
     var buffer: array[32, char]
     let count = snprintf(
       cast[cstring](addr buffer[0]), csize_t(len(buffer)), "%.*f", cint(digits), value
