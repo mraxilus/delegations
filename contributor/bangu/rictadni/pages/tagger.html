@@ -186,8 +186,9 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
   border-radius: 8px; background: var(--wash); font-size: 13.5px; cursor: pointer; }
 .meanings button:hover { border-color: var(--accent); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.actions button { min-height: 40px; padding: 8px 12px; border: 1px solid var(--rule);
-  border-radius: 8px; background: var(--surface); font-size: 13px; cursor: pointer; }
+.actions button { max-width: 100%; min-height: 40px; padding: 8px 12px;
+  border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); font-size: 13px;
+  overflow-wrap: anywhere; cursor: pointer; }
 .actions button:hover { border-color: var(--accent); }
 .actions button.primary { border-color: var(--accent); background: var(--accent);
   color: var(--on-accent); font-weight: 600; }
