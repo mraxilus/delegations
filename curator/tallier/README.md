@@ -54,7 +54,15 @@ echo frame.rest(Measure.Time)                     # what no stage holds
   it.
 - **`Instrument.unseen` names the work that no figure shows**, such as painting. Say it in your
   panel, so that nobody takes silence for health.
-- **`-d:tallier.readings=2040`** keeps more frames than the 480 of the default.
+- **An act from a key to the painted frame** takes `TALLY_PAGE.actPainted(Stage.Undo, event)` on a
+  page.
+- **Sums stay in tallier.** `mean`, `median` and `most` take the last readings, and `as_ran = true`
+  takes only those in which the stage ran. `times` and `shares` give the line and the curve of frame
+  times. Never build a reading for each frame, since one takes 0.2 ms on a page.
+- **A `Worker` of a page** holds a `Tally` of its own. Send `toObject` of its reading as a message,
+  and take it back with `toReading(Stage)`.
+- **`-d:tallier.readings=960`** keeps more frames with their rows than the 480 of the default.
+  `-d:tallier.times` does the same for the 2,048 times.
 
 ## What it counts
 

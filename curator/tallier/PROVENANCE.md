@@ -74,13 +74,24 @@ cannot read one call.
 
 **Readings stand in a ring of flat floats, and a form is built only where somebody asks for one.** A
 page with 10 stages keeps 2.2 kB for each frame, so 1.1 MB for the 480 frames of the default. All of
-it is made at the first start, so an importer that never starts tallier pays none.
+it is made at each start, so an importer that never starts tallier pays none.
+
+**Whole times stand apart, for 2,048 frames.** The curve of pga_visualiser covers 17 s and its rows
+4 s, so one ring for both would take 7.4 MB for its 24 stages. The times alone take 16 kB.
+
+**The ring lies by column, and tallier takes the sums.** The panel of ricysoho draws from 2,048
+frames. In Chromium, 30 means over all of them took 1.1 ms where one reading followed the other, and
+0.66 ms by column. The 2,048 times took 0.88 ms one by one, and 0.03 ms in one pass. One form takes
+0.2 ms, so a panel builds one form and never a form of each frame.
+
+**A sum can take the readings alone in which a stage ran, or slow ones alone.** A stage of 4 ms in
+one frame of ten else reads a mean of 0.4 and a median of 0, as pga_visualiser found.
 
 - Verified by `test_tallies.nim`: 60 random programs of 120 steps each equal a plain model of them,
   in each figure of each frame and act. The model is a list of each stretch of work, and the clock
   is simulated. The same suite runs on both targets.
-- Verified by `test_readings.nim`: each sum equals that of a plain list. The sums are the mean, the
-  median, the slowest reading and the shares, and the ring turns over more than five times.
+- Verified by `test_readings.nim`: each sum equals that of a plain list, for each choice of
+  readings. The ring turns over more than five times.
 
 ## Counts of a compiled program
 
@@ -169,15 +180,28 @@ gives no reading, since the engine then stops its frames.
 
 **The longest script that the engine reports stands beside each frame.** It comes from long tasks,
 long animation frames and event timing, as in the panel of pga_visualiser. A script with a name
-stands before a longer one without. The code is a copy of that of `diagnostics.ts` there, until that
-project imports this one. Cost: a script under 5 ms, a move of the pointer and a turn of the wheel
-get no entry, so they have no name.
+stands before a longer one without.
+
+The sums of long tasks and of named scripts stand beside it, so a reader sees how much has no name.
+An engine that reports no such task gives no sum, and never 0. The code is a copy of that of
+`diagnostics.ts` in pga_visualiser, until that project imports this one. Cost: a script under 5 ms,
+a move of the pointer and a turn of the wheel get no entry, so they have no name.
 
 - Verified by driven check in Chromium: 20 animation frames close 20 readings, also after a stop and
   a start in one task. A timer of 70 ms shows as `setTimeout`, and a press of 30 ms as `BUTTON#press
   click`. An act that ends three frames later holds the two whole frames between.
 - Verified by `test_pages.nim`: the name of each kind of script, and the frame that it falls in. It
   also holds the share of the browser where its message comes late.
+
+**An act can run from the input to the painted frame.** `actPainted` begins at the time of the
+event, and ends once the engine painted the next frame. ricysoho asked for it, since the script
+alone does not show what a person waits for.
+
+- Verified by driven check in Chromium: a key whose handler took 20.0 ms gave an act of 28.9 ms.
+
+**A `Worker` of a page has a `Tally` of its own, and its reading crosses as a message.** `toObject`
+makes a plain object, and `toReading` makes it a reading again. So one panel draws both threads by
+the same code. Verified by `test_pages.nim`, and by driven check with a real `Worker`.
 
 **`toObject` gives a reading to TypeScript as a plain object, where an absent figure has no key.**
 Each key is written as text. Nim takes `ms_start` and `msStart` for one name, and writes a field
@@ -187,11 +211,18 @@ after a dot as it first met it anywhere.
 
 | Work | Compiled | Node | Chromium |
 | --- | ---: | ---: | ---: |
-| One stage, opened and closed | 0.11 µs | 0.53 µs | 0.73 µs |
-| One frame of 10 stages | 1.5 µs | 3.7 µs | 3.7 µs |
+| One stage, times alone | 0.07 µs | 0.25 to 0.27 µs | 0.41 to 0.52 µs |
+| One stage, with counts | 0.12 µs | 0.7 to 0.9 µs | 1.0 to 1.5 µs |
+| Two reads of the clock, by hand | 0.06 µs | 0.10 to 0.13 µs | 0.29 to 0.34 µs |
 
-- Each start takes the first figure again, and gives it as `ms_stage`. So a reader can tell the cost
-  of tallier from the cost of the program. In Chromium it read 0.68 µs.
+- The figures come from 10,076 stages inside one, as pga_visualiser opens two for each of its 5,038
+  objects. The range is over two rounds.
+- **Each walk of a stage ends at what is open and at what is taken.** The first form walked all 8
+  places for units and all measures. With times alone, it took 5.4 to 6.8 ms for that loop in Node,
+  and this takes 2.5 to 2.7 ms. Compiled, a pair of 21 runs read ×0.68, and ×1.08 with counts.
+
+- Each start takes the cost of a stage again, and gives it as `ms_stage`. So a reader can tell the
+  cost of tallier from the cost of the program.
 - **A stage copies nothing on a page.** The first form walked the open units with the item of a
   `for`, which copied each one, and a stage took 1.55 µs. Tallier hides its own work from its
   counts, so `test_pages.nim` counts those copies from outside.
