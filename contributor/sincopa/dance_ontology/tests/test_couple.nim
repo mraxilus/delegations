@@ -45,6 +45,11 @@ type  #  Define hold with name to report it by, and what is seen in video.
 
   Faced = tuple[time: float, view: View]  ## Define which way hips are seen to face in picture.
 
+  Chested = tuple[time: float, who: Dancer, facing: float]
+    ## Define which way chest is seen to face at moment camera has it side on, in degrees in room.
+    ##   Line of shoulders is short in picture there, so it gives facing to some 5 degrees.
+    ##   Moment at 21.92 is left out: pose readers have left for right there, four frames long.
+
   Whirl = tuple[time_from, time_to: float, links: set[Side]]
     ## Define turn of video, and which hands of lead are seen to hold all through it.
 
@@ -71,6 +76,8 @@ const  #  List holds, and count samples with floor of each.
   BEHIND_FLOOR = 150  ## Set floor of arms that go 30 degrees behind chest and are let.
   EDGE_GIVE = 0.02  ## Let edge pass bound by one step of its trace, and by its slope between two.
   SHOULDER_ROUNDS = 12  ## Lay arm anew so often, until shoulder that rides with it stands.
+  WAYS_SAMPLED = 200
+  WAYS_FLOOR = 100  ## Set floor of ways that wrist reaches, and of ways that stop it.
   STEP_DIFFERENCE = 1e-6
   SLOPE_GIVE = 1e-3  ## Bound how far slope may be from difference taken for it.
   STOOPS_SAMPLED = 500
@@ -93,6 +100,7 @@ const  #  List holds, and count samples with floor of each.
     ##   Most was 11,795 when set, for cross-name chain that lead turns, which takes three searches.
   FACING_MOST = degToRad(48.0)  ## Let hips stand so far from middle of view they are seen in.
   UNREAD_MOST = 0.35  ## Leave no hand unread for longer than this many seconds.
+  CHEST_MOST = degToRad(25.0)  ## Let chest stand so far from where it is seen to face.
   WHIRL_LEAST = 3.0 * PI  ## Take dancer who turns so fast, in radians in second, as one in whirl.
   WHIRL_SLACK = 0.1  ## Let whirl start or end so many seconds from where it is listed.
   JOIN_SLACK = 0.05  ## Let hold start or end one frame of video from where it is listed.
@@ -127,6 +135,16 @@ const  #  List what is seen in video, read frame by frame and apart from score.
       (29.67, View.Left), (31.33, View.Left), (31.67, View.Back), (31.83, View.Right),
       (33.50, View.Right), (33.67, View.Back), (33.75, View.Left), (33.92, View.Front),
     ],
+  ]
+  CHESTEDS: array[23, Chested] = [
+    (4.54, Dancer.Lead, 85.0), (8.83, Dancer.Lead, 75.0), (11.83, Dancer.Lead, 129.0),
+    (13.67, Dancer.Lead, -148.0), (16.58, Dancer.Lead, -130.0), (26.71, Dancer.Lead, 76.0),
+    (28.04, Dancer.Lead, 76.0), (28.96, Dancer.Lead, 101.0), (30.38, Dancer.Lead, -65.0),
+    (31.67, Dancer.Lead, -130.0), (33.17, Dancer.Lead, -91.0),
+    (7.29, Dancer.Follow, 113.0), (8.58, Dancer.Follow, -76.0), (10.17, Dancer.Follow, -79.0),
+    (11.96, Dancer.Follow, -105.0), (14.67, Dancer.Follow, 85.0), (17.29, Dancer.Follow, 134.0),
+    (19.67, Dancer.Follow, -108.0), (25.17, Dancer.Follow, 88.0), (26.12, Dancer.Follow, 111.0),
+    (28.46, Dancer.Follow, -123.0), (31.83, Dancer.Follow, 123.0), (32.75, Dancer.Follow, 104.0),
   ]
   WHIRLS: array[18, Whirl] = [
     (5.33, 6.71, {Side.Left, Side.Right}), (8.42, 9.17, {Side.Left}), (9.38, 9.75, {Side.Left}),
@@ -635,6 +653,70 @@ suite "Internal: Dancer who bends":
           check distance(change, spot.turning) < 1e-6
 
 
+  test "free hand points where it is asked, as far as wrist bends, and thigh points there too":
+    var
+      generator = initRand(23)
+      desk: Desk
+      figure = initFigure([none(Side), none(Side)])
+      (reached, stopped) = (0, 0)
+    let
+      ask = initAsk([none(Side), none(Side)], Level.High)
+      pose = desk.stills(figure, ask, 1)[0].pose
+      wrist_most = WRIST_UPPER - MARGIN
+    figure.place(ask.turned, pose)
+    let straight = distance(figure.wrist(Arm.LeadLeft), figure.tip(Arm.LeadLeft).at)
+    for _ in 0..<WAYS_SAMPLED:
+      var stoops: Stoops = [generator.stoop, generator.stoop]
+      for who in Dancer:
+        for side in Side:
+          (stoops[who].palms[side], stoops[who].thighs[side]) =
+            (generator.direction, generator.direction)
+      figure.place(ask.turned, stoops, pose)
+      for arm in Arm:
+        let
+          chest = figure.chests[arm.dancer]
+          asked = stoops[arm.dancer].palms[arm.side]
+          way = chest.right * (asked.x * arm.hand) + chest.fore * asked.y + chest.up * asked.z
+          fore = (figure.wrist(arm) - figure.elbow(arm)).unit.get
+          palm = figure.tip(arm).at - figure.wrist(arm)
+          turn = arccos(clamp(dot(fore, way), -1.0, 1.0))
+          short = arccos(clamp(dot(palm.unit.get, way), -1.0, 1.0))
+        checkpoint &"`{arm}` asked `{radToDeg(turn):.0f}` off forearm stops `{radToDeg(short):.0f}` short"
+        check abs(norm(palm) - straight) < 1e-4
+        check abs(short - max(0.0, turn - wrist_most)) < 1e-6
+        check figure.roomJoints(pose, arm)[Joint.Wrist] > MARGIN - 1e-6
+        if turn > wrist_most: inc stopped else: inc reached
+
+        # Read thigh from its hip down, in terms of hips.
+        let
+          who = arm.dancer
+          heading = ask.turned[who] + float(ord(who)) * PI
+          (right, ahead): (Vector, Vector) =
+            ((cos(heading), sin(heading), 0.0), (-sin(heading), cos(heading), 0.0))
+          leg = figure.capsules[LINKS+10*ord(who)+8+ord(arm.side)]
+          thigh = figure.spots[leg.a].at - figure.spots[leg.z].at
+          leads = stoops[who].thighs[arm.side]
+        check leg.part == Part.Thigh
+        check distance(
+          thigh.unit.get,
+          right * (leads.x * arm.hand) + ahead * leads.y + (0.0, 0.0, leads.z)) < 1e-9
+    checkpoint &"`{reached}` ways were reached, `{stopped}` were not"
+    check min(reached, stopped) >= WAYS_FLOOR
+
+
+  test "every part of one dancer is kept from every part of other":
+    # List cannot leave pair out in silence: legs were left out once, and passed through each other.
+    let figure = initFigure([none(Side), none(Side)])
+    var is_kept: array[32, array[32, bool]]
+    for i in 0..<figure.bound: is_kept[figure.pairs[i].a][figure.pairs[i].z] = true
+    for a in 0..<figure.capsules.len:
+      for z in a + 1 ..< figure.capsules.len:
+        let (first, second) = (figure.capsules[a], figure.capsules[z])
+        if first.dancer == second.dancer: continue
+        checkpoint &"`{first.part}` of `{first.dancer}` and `{second.part}` of `{second.dancer}`"
+        check is_kept[a][z]
+
+
   test "couple who bend keep hold, lengths and room":
     var desk: Desk
     for (name, hold) in HOLDS:
@@ -1129,6 +1211,18 @@ suite "Internal: Dance":
           checkpoint &"`{who}` turns `{radToDeg(facing - turned_last):.0f}` until `{time}`"
           check abs(facing - turned_last - wrapped(seen - view_last)) < 2.0 * FACING_MOST
         (turned_last, view_last) = (facing, seen)
+
+
+  test "chest of each dancer faces where it is seen to face, however far hips turn under it":
+    let dance = initScoreSocial().play
+    for (time, who, facing) in CHESTEDS:
+      let
+        i = int(round((time - TIME_FROM) * dance.score.rate))
+        fore = dance.placed(i).chests[who].fore
+        played = arctan2(fore.y, fore.x) + dance.score.stations[i].axis
+      checkpoint &"chest of `{who}` at `{time}` faces `{radToDeg(wrapped(played)):.0f}`," &
+          &" seen `{facing:.0f}`"
+      check abs(wrapped(played - degToRad(facing))) < CHEST_MOST
 
 
   test "hands of social dance are played where they are seen: before, behind, beside or over":
