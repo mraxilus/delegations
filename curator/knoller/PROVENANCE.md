@@ -1271,8 +1271,9 @@ wait (the profile on #1001).
   nothing.
 - Verified by `suites/test_pools.nim`, for the order of the answers, the jobs side by side and the
   exceptions. Verified by `suites/test_symbols.nim`, which runs more checks than threads at once
-  through the real compiler. In one case, each check takes a directory of its own. The importer
-  that checks nothing holds by the runs below alone.
+  through the real compiler. In one case, each check takes a directory of its own.
+- No test holds the importer that checks nothing. Verified by run, 2026-11-21: `koch fix --dry-run
+  curator/knoller`, built before and after the pool, prints the same 2,454 lines.
 - Verified by `suites/test_command.nim`, through a stub compiler that holds each call it names
   until all of them run at once, and holds no other call. It names the runs of `nimsuggest` of two
   projects, the hints beside the run of each, and the runs of two renames. Each pair meets.
@@ -1442,8 +1443,8 @@ is true in each case, and it decides the rename once the file compiles.
 - Rejected: the order of the pass, which asks the compiler in each case that text refuses.
 - Cost: where the file compiles on no backend, the help names the clash and not the error. `koch
   fix` still reports that error as a finding of its own (`fixes.nim`).
-- Measured on 2026-11-30, by a shim on `PATH` that logs each compiler call on the PGA library. The
-  marker pass makes 6 calls in place of 10, and the renames make none in place of 3.
+- Measured on 2026-11-30, by a shim on `PATH` that logs each compiler call on the PGA library at
+  `7ef9f4db`. The marker pass makes 6 calls in place of 10, and the renames make none in place of 3.
 
 ## Tests
 
