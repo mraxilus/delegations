@@ -31,7 +31,7 @@ import ../src/pga_benchmark/[
 from ../src/pga_benchmark/report import
   combineRuns, document, machineNow, nodeAlgebra, takenNow, IMPLEMENTATIONS
 import ../src/pga_benchmark/pages/[
-  completion, docket, home, lineages, listing, marginalia, render, shell
+  completion, docket, home, lineages, listing, marginalia, render, shell, words
 ]
 import ../src/pga_benchmark/pages/proposal as page_proposal
 import ../src/pga_benchmark/pages/evaluation as page_evaluation
@@ -138,9 +138,6 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   RUNS_BENCH = 5
     ## Count timed runs of each algebra's bench, and of each swept dimension.
     ##   Runs alternate algebras, so drift lands on all alike.
-  TITLES = {"rga4d": "Rigid 4D", "cga5d": "Conformal 5D", "rga3d": "Rigid 3D",
-    "cga4d": "Conformal 4D"}.toTable
-    ## Name tab of each algebra on docket.
   LINES_SHOWN = 40
     ## Count lines of one function this driver prints before naming file rest sits in.
   WIDTH_SHOWN = 150  ## Count characters of one line this driver prints before cutting it.
@@ -643,7 +640,7 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
     evaluations = readEvaluations()
     files = readLibrary(LIBRARY)
     (notes, _) = parseNotes(PATH_NOTES, readFile(PATH_NOTES))
-    svg = readFile(PATH_MAP)
+    svg = svgWorded(readFile(PATH_MAP))
     ids = readDocument(PATH_DOCKET)
   var
     sheets: seq[Sheet]
@@ -652,13 +649,13 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
     documents: seq[JsonNode]
     urls: Table[string, string]
   for name, entry in published.pairs: urls[name] = entry{"url"}.getStr
-  for (name, dimensions, _) in CONFIGS:
+  for (name, dimensions, is_conformal) in CONFIGS:
     let path = BASELINE / "static_" & name & ".json"
     if not fileExists(path): continue
     baselines[name] = readDocument(path)
     sheets.add Sheet(
       name: name,
-      title: TITLES[name],
+      title: textAlgebra(is_conformal, dimensions),
       dimensions: dimensions,
       measurements_static: baselines[name],
       measurements_runtime: readDocument(BASELINE / "runtime_" & name & ".json"),
@@ -696,39 +693,38 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
     cards = [
       Card(
         name: "progress",
-        title: "Progress",
+        title: words(Message.ViewProgress),
         url: urls.getOrDefault("progress"),
         figure: $boxes.countIt(it.state(library) == StateBox.Tabled) & "/" & $boxes.len,
-        measure: "boxes built from a table of their own",
-        text: "How complete the library is: every Cayley table, derived from the metric and 𝟙.",
+        measure: words(Message.CardProgressMeasure),
+        text: words(Message.CardProgress),
       ),
       Card(
         name: "docket",
-        title: "Performance",
+        title: words(Message.ViewPerformance),
         url: urls.getOrDefault("docket"),
         figure: $at_bound & "/" & $bounded,
-        measure: "operations at the multivector lower bound on multiplies, " &
-            (if sheets.len > 0: sheets[0].title else: ""),
-        text: "How far each operation stands from what it could spend, at each algebra.",
+        measure: textBoundedAt(if sheets.len > 0: sheets[0].title else: ""),
+        text: words(Message.CardPerformance),
       ),
       Card(
         name: "proposals",
-        title: "Proposals",
+        title: words(Message.ViewProposals),
         url: urls.getOrDefault("proposals"),
         figure: $proposals.countIt(not it.isFrozen) & "/" & $proposals.len,
-        measure: "proposals undecided",
-        text: "What to change next: proposals, changes tried at the pin, and notes.",
+        measure: words(Message.CardProposalsMeasure),
+        text: words(Message.CardProposals),
       ),
     ]
   result["home"] = assemble(
     text_shell,
-    "PGA Benchmark",
+    words(Message.TabHome),
     htmlViews(urls, "home") & bodyHome(cards, pin),
     font_faces,
   )
   result["progress"] = assemble(
     text_shell,
-    "PGA Progress",
+    words(Message.TabProgress),
     htmlViews(urls, "progress") &
         bodyCompletion(
           svgLineages(svg),
@@ -741,7 +737,7 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
   )
   result["docket"] = assemble(
     text_shell,
-    "PGA Performance",
+    words(Message.TabPerformance),
     htmlViews(urls, "docket") & bodyDocket(
       sheets,
       ids,
@@ -753,7 +749,7 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
   )
   result["proposals"] = assemble(
     text_shell,
-    "PGA Proposals",
+    words(Message.TabProposals),
     htmlViews(urls, "proposals") & bodyListing(
       proposals,
       changes_evaluated.len,
@@ -767,7 +763,7 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
   for proposal in proposals:
     result[proposal.name] = assemble(
       text_shell,
-      proposal.citation & " " & titled(proposal.name),
+      toData(proposal.citation & " " & titled(proposal.name)),
       htmlViews(urls, "proposals", is_view = false) & bodyProposal(
         proposal,
         proposals,

@@ -93,7 +93,7 @@
 import std/[algorithm, sequtils, sets, strutils, tables]
 
 import ../[markdown, proposals]
-import ./shell
+import ./[shell, words]
 
 
 type  # Define layers of undecided proposals, and parts of figure drawn from them.
@@ -966,34 +966,40 @@ func htmlChips(proposals: openArray[Proposal], proposal: Proposal): string =
   let
     needs = proposals.filterIt(it.name in proposal.builds_on and not it.isImplemented)
     count_blocks = dependents(proposals, proposal).len
-  if needs.len > 0: result.add chip("needs " & needs.mapIt(it.citation).join(", "), "")
-  if count_blocks > 0: result.add chip("blocks " & $count_blocks, "status")
-  elif needs.len == 0: result.add chip("blocks none", "")
+  if needs.len > 0: result.add chip(textNeeds(needs.mapIt(it.citation).join(", ")), "")
+  if count_blocks > 0: result.add chip(textBlocks(count_blocks), "status")
+  elif needs.len == 0: result.add chip(words(Message.BlocksNone), "")
 
 
 func htmlName(proposal: Proposal; cited: string): string =
   ## Render citation and short name of proposal, as first line of card.
-  "<span class=\"name\"><b>" & cited & "</b> " & escapeHtml(nameShort(proposal)) & "</span>"
+  "<span class=\"name\"><b>" & cited & "</b> " & toData(escapeHtml(nameShort(proposal))) &
+      "</span>"
 
 
 func title(proposal: Proposal): string =
   ## Give citation and whole title of proposal, as hover over card reads it.
-  escapeHtml(proposal.citation & ": " & proposal.title.replace("`", ""))
+  toData(escapeHtml(proposal.citation & ": " & proposal.title.replace("`", "")))
 
 
 func wordsLayer(is_this, has_base, has_built, has_chip: bool): string =
   ## Name what column of neighbourhood holds, after its layer.
-  if is_this: "this proposal"
-  elif has_base: "builds on"
-  elif has_built: "built on by"
-  elif has_chip: "farther"
+  if is_this: words(Message.LayerThis)
+  elif has_base: words(Message.LayerBases)
+  elif has_built: words(Message.LayerDependents)
+  elif has_chip: words(Message.LayerFarther)
   else: ""
 
 
-func htmlHead(layer: int; words, position: string): string =
+func wordsBefore(layer: int): string =
+  ## Say what layer of overview waits on: nothing for first, else layer before it.
+  if layer == 0: words(Message.LayerFirst) else: textAfterLayer(layer - 1)
+
+
+func htmlHead(layer: int; held, position: string): string =
   ## Render head of column or band: its layer, from zero as Architect ruled, and what it holds.
-  "<div class=\"layer-head\" style=\"" & position & "\"><b>Layer " & $layer & "</b>" &
-      (if words.len > 0: " · " & words else: "") & "</div>"
+  "<div class=\"layer-head\" style=\"" & position & "\"><b>" & textLayer(layer) & "</b>" &
+      (if held.len > 0: " · " & held else: "") & "</div>"
 
 
 
@@ -1239,7 +1245,7 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
         htmlName(proposal, citeLinked(proposal, urls)) &
         "<span class=\"chips\">" & htmlChips(proposals, proposal) & "</span></label>" &
         "<label class=\"node unpick\" for=\"" & ID_PICK_NONE & "\" data-pick=\"" & proposal.name &
-        "\" title=\"Clear selection\" style=\"@POSITION@\"></label>"
+        "\" title=\"" & words(Message.SelectionClear) & "\" style=\"@POSITION@\"></label>"
 
   func attributesDrawn(
     names: openArray[string]; links: openArray[(int, int)]; drawing: Drawing
@@ -1264,8 +1270,7 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
   result = "<div class=\"layers overview\"><div class=\"layers-columns\" style=\"--columns: " &
       $count_columns & "; --rows: " & $count_rows & "\">"
   for layer in 0..<count_columns:
-    let words = if layer == 0: "needs nothing" else: "after layer " & $(layer - 1)
-    result.add htmlHead(layer, words, "--column: " & $layer)
+    result.add htmlHead(layer, wordsBefore(layer), "--column: " & $layer)
   for drawing in drawingsMerged(columns.pieces, columns.routes.mapIt(it.link),
       columns.routes.mapIt(it.showing), solids(columns.routes, layers.links)):
     result.add htmlPiece(Layout.Columns, drawing.piece,
@@ -1280,8 +1285,7 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
   result.add "</div><div class=\"layers-bands\" style=\"height: calc(" & yBand(bands.bottom) &
       " - var(--gap-y))\">"
   for (layer, top) in bands.heads:
-    let words = if layer == 0: "needs nothing" else: "after layer " & $(layer - 1)
-    result.add htmlHead(layer, words, "top: calc(" & yBand(top) & ")")
+    result.add htmlHead(layer, wordsBefore(layer), "top: calc(" & yBand(top) & ")")
   for (routes_side, pieces_side) in [(bands.routes_left, bands.pieces_left),
       (bands.routes_right, bands.pieces_right)]:
     for drawing in drawingsMerged(pieces_side, routes_side.mapIt(it.link),
@@ -1408,7 +1412,8 @@ func htmlLayersAround*(
       for member in box.members:
         let proposal = layers.proposals[member]
         result.add "<span title=\"" & title(proposal) & "\"><b>" & citeLinked(proposal, urls) &
-            "</b>" & (if is_named: " " & escapeHtml(nameShort(proposal)) else: "") & "</span>"
+            "</b>" & (if is_named: " " & toData(escapeHtml(nameShort(proposal))) else: "") &
+            "</span>"
       return result & "</span></div>"
     let
       proposal = layers.proposals[box.members[0]]

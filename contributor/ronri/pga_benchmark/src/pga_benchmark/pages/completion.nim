@@ -13,6 +13,8 @@
 ##   Operation has table where `defineOperator` call in `pga/operators.nim` names its symbol.
 ##     Table alone has one where `pga/cayleys.nim` declares its constant. Library offers
 ##     operation that catalogue holds at any algebra, as `baseline/static_*.json` records it.
+##   SVG holds words of person as tokens, which caller fills first (`svgWorded` of `words.nim`).
+##     Checks read map either way, since none reads words.
 ##   SVG fades each box library lacks, so file reads alone on any page. `checkMap` holds fade to
 ##     state read, and holds each table library builds to some box. So map that lags library is
 ##     finding. Page writes state on each box, and missing box takes dashed edge.
@@ -73,7 +75,7 @@ import std/[json, math, options, sequtils, strutils, tables]
 from std/unicode import Rune, add, runeLen, runes
 
 import ../[guard, markdown]
-import ./shell
+import ./[shell, words]
 
 
 type  # Define boxes of map, and operations and library state they stand for.
@@ -1222,9 +1224,9 @@ func svgStated*(svg: string, library: Library): string =
 func chipState(state: StateBox): string =
   ## Render state of box as chip.
   case state
-  of StateBox.Tabled: chip("table", "pass")
-  of StateBox.Composed: chip("from other operators", "status")
-  of StateBox.Missing: chip("not in library", "")
+  of StateBox.Tabled: chip(words(Message.StateTabled), "pass")
+  of StateBox.Composed: chip(words(Message.StateComposed), "status")
+  of StateBox.Missing: chip(words(Message.StateMissing), "")
 
 
 func htmlWalker*(script: string): string =
@@ -1249,63 +1251,41 @@ func bodyCompletion*(
     count_missing = states.countIt(it == StateBox.Missing)
     count_wrong = routes(svg).countIt(it.wrong.len > 0 and it.wrong in library.skipped)
     counts_route = countRoutes(svg)
-  result = "<div class=\"page\"><header><h1>Progress</h1><p class=\"meta\">pga " &
-      code(pin[0..<min(7, pin.len)]) & " · state of each box read from library at pin" &
-      "</p><p>The map derives every Cayley table of the library from two inputs, the metric " &
-      "and the orientation of 𝟙, as " & derivation & " lays them out. Each box takes the " &
-      "state that the library holds at the pin, so the map fills in as the library grows. " &
-      "Proposals count only the tables that the library builds.</p></header>"
-  result.add "<section class=\"block\"><h2>Completion at pin</h2><dl class=\"facts\"><div><dt>" &
-      $count_tabled & "/" & $boxes.len & "</dt><dd>boxes the library builds from a table of " &
-      "their own</dd></div><div><dt>" & $count_composed & "</dt><dd>boxes it builds from other " &
-      "operators</dd></div><div><dt>" & $count_missing & "</dt><dd>boxes not in the " &
-      "library</dd></div><div><dt>" & $counts_route[KindRoute.Taken] & "</dt><dd>routes the " &
-      "library takes</dd></div><div><dt>" & $count_wrong & "</dt><dd>routes wrong at pin" &
-      "</dd></div><div><dt>" & $counts_route[KindRoute.Tested] & "</dt><dd>" &
-      "routes a test builds</dd></div><div><dt>" & $counts_route[KindRoute.Intended] &
-      "</dt><dd>routes the library intends</dd></div><div><dt>" &
-      $counts_route[KindRoute.Faded] & "</dt><dd>routes nothing builds</dd></div><div><dt>" &
-      $crossings(svg).len & "</dt><dd>places where lines cross</dd></div></dl></section>"
-  result.add "<section class=\"block\"><h2>Library map</h2><figure class=\"figure\"><div " &
-      "class=\"figure-art\">" & svgStated(svg, library) & "</div><figcaption>Thirteen blocks " &
-      "follow the order of the code, and the conformal properties stand apart from the " &
-      "properties. Each box holds the notation of its operator, as Lengyel writes it. Where the " &
-      "book writes a formula alone, the box holds the symbols of the formula, joined in order, " &
-      "as the library makes a symbol. A box of homogeneous scalars holds one function under " &
-      "the geometric product and under the antiproduct, and its line carries the first form. " &
-      "Green boxes are the two inputs, grey boxes are basis and " &
-      "projective elements, and purple anti tables stand under their blue tables. A dashed box " &
-      "brings in the boxes of one other block, one cell for each box, above the boxes that it " &
-      "feeds, and each block builds downward. Each box takes its own line from each box that " &
-      "its formula uses, so no two lines join or fork. Two routes that take one line draw it " &
-      "once. Each line " &
-      "carries its formula, with the function that builds its table under it where it builds " &
-      "one, as " & derivation & " names it. A solid line is the route that the library " &
-      "takes. A dashed line is a route that a test alone builds, and checks equal to the " &
-      "table of the solid line. A faded box is not in the library, and its solid faded line " &
-      "is the route that the library intends. Where the library gives no formula, the line " &
-      "takes the formula of the book. A dashed faded line is a route that nothing builds. A " &
-      "filled head ends a line that the main path takes alone, as the route that the library " &
-      "takes or intends. A hollow head ends a line of a route that a test builds or that " &
-      "nothing builds. A half head ends a line that two routes share. A red line is a " &
-      "route that the library takes wrongly at the pin, because the suite of the library " &
-      "skips its test. Its box takes the route that the library intends too. " &
-      "The goal is a map with nothing faded or red, and one solid route into each box. " &
-      "Brown text holds in RGA alone, and blue text in CGA alone. Tap a box to light each " &
-      "box that it needs and each box that needs it, by the main routes, with the hops " &
-      "between them.</figcaption></figure>" &
-      "</section>"
-  result.add "<section class=\"block\"><h2>Every box</h2><div class=\"table\"><table " &
-      "class=\"boxes\"><tr><th>Block</th><th>Box</th><th>Library</th><th>State</th></tr>"
+  result = "<div class=\"page\"><header><h1>" & words(Message.ViewProgress) &
+      "</h1><p class=\"meta\">" & htmlPin(pin) & " · " & words(Message.BoxesRead) & "</p><p>" &
+      textDerivation(derivation) & "</p></header>"
+  result.add "<section class=\"block\"><h2>" & words(Message.CompletionTitle) &
+      "</h2><dl class=\"facts\">"
+  for (figure, message) in [
+    (grouped(count_tabled) & "/" & grouped(boxes.len), Message.FactTabled),
+    (grouped(count_composed), Message.FactComposed),
+    (grouped(count_missing), Message.FactMissing),
+    (grouped(counts_route[KindRoute.Taken]), Message.FactTaken),
+    (grouped(count_wrong), Message.FactWrong),
+    (grouped(counts_route[KindRoute.Tested]), Message.FactTested),
+    (grouped(counts_route[KindRoute.Intended]), Message.FactIntended),
+    (grouped(counts_route[KindRoute.Faded]), Message.FactFaded),
+    (grouped(crossings(svg).len), Message.FactCrossings),
+  ]:
+    result.add "<div><dt>" & figure & "</dt><dd>" & words(message) & "</dd></div>"
+  result.add "</dl></section><section class=\"block\"><h2>" & words(Message.MapTitle) &
+      "</h2><figure class=\"figure\"><div class=\"figure-art\">" & svgStated(svg, library) &
+      "</div><figcaption>" & textMap(derivation) & "</figcaption></figure></section>"
+  result.add "<section class=\"block\"><h2>" & words(Message.BoxesTitle) &
+      "</h2><div class=\"table\"><table class=\"boxes\"><tr>"
+  for column in [Message.ColumnBlock, Message.ColumnBox, Message.ColumnLibrary,
+      Message.ColumnState]:
+    result.add "<th>" & words(column) & "</th>"
+  result.add "</tr>"
   for index, box in boxes:
     var spelled: seq[string]
     if box.table.len > 0: spelled.add code(box.table)
     for id in box.ids:
       let operation = library.operations.getOrDefault(id)
       if operation.spelling.len > 0: spelled.add code(operation.spelling)
-    result.add "<tr><td>" & escapeHtml(box.section) & "</td><td>" & escapeHtml(box.title) &
-        "</td><td>" & (if spelled.len > 0: spelled.join(" ")
-        else: "<span class=\"none\">none</span>") & "</td><td>" & chipState(states[index]) &
-        "</td></tr>"
+    result.add "<tr><td>" & escapeHtml(box.section) & "</td><td>" &
+        toData(escapeHtml(box.title)) & "</td><td>" &
+        (if spelled.len > 0: spelled.join(" ") else: htmlNone()) & "</td><td>" &
+        chipState(states[index]) & "</td></tr>"
   result.add "</table></div></section></div>"
   if script.len > 0: result.add htmlWalker(script)

@@ -31,32 +31,15 @@
      is drawn once, in route library takes, and other route names its id in `data-shares`; id names
      box line goes into.
      Brown text holds in RGA alone, blue in CGA alone, in place of written algebra names.
+     Words of person are tokens: name of message between two at signs, which `svgWorded` fills from
+     table of shown words (`src/pga_benchmark/pages/words.nim`). Formula and name of code stand as
+     they are.
      Bar under or over bold letter is decoration, mark kept at size zero: font face gives no anchor.
      Bar over group of signs is decoration alone. Tilde and hat are spacing marks, set by width. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 6658" class="map" role="img"
   aria-labelledby="map-title map-desc">
-<title id="map-title">Derivation map</title>
-<desc id="map-desc">Thirteen blocks derive every table from the metric and the orientation of the
-  volume element, in the order of the code. The homogeneous scalars stand above the norms, since the
-  radius norm takes their root. The blocks are bases, metric, parts, transitional products, interior
-  products, geometric products, homogeneous scalars, norms, properties, conformal properties,
-  measures, projections and motion operators. Each block takes the boxes of other blocks in dashed
-  boxes above the boxes that they feed, one dashed box for each block that they come from, and
-  builds downward. Each box holds the notation of its operator, as Lengyel writes it. Where the book
-  writes a formula alone, the box holds the symbols of the formula, joined in order, as the library
-  makes a symbol. A box of homogeneous scalars holds one function under the geometric product and
-  under the antiproduct, and its line carries the first form. Each box takes its own line from each
-  box that its formula uses. Two routes that take one line draw it once. Each line carries its
-  formula, and the function that builds its table where it builds one. Solid lines are the routes
-  that the library takes, and dashed lines are routes that a test alone builds. Faded boxes are
-  operators that the library does not hold. A solid faded line is the route that the library intends
-  into such a box, and a dashed faded line is a route that nothing builds. Where the library gives
-  no formula, that route takes the formula of the book. A filled head ends a line that the main path
-  takes alone, as the route that the library takes or intends. A hollow head ends a line of a route
-  that a test builds or that nothing builds. A half head ends a line that two routes share. A red
-  line is a route that the library takes wrongly at its pin, because its own suite skips the test
-  that the route fails. Its box also takes the route that it should take, as an intended
-  route.</desc>
+<title id="map-title">@MapNamed@</title>
+<desc id="map-desc">@MapDescribed@</desc>
 <style>
 .map text { font-family: var(--sans, sans-serif); font-size: 12px; fill: var(--ink-2, #465262); }
 .map .title { font-size: 16px; fill: var(--ink, #16202c); }
@@ -111,63 +94,63 @@
   d="M0.8 0.8L9.2 5L0.8 9.2z"/><path class="head fail" d="M0.8 0.8L9.2 5L0.8 5z"/>
 </marker></defs>
 <rect class="block" x="8" y="66" width="864" height="625" rx="10"/>
-<text class="blockname" x="22" y="85">Bases</text>
+<text class="blockname" x="22" y="85">@BlockBases@</text>
 <rect class="block" x="8" y="703" width="864" height="520" rx="10"/>
-<text class="blockname" x="22" y="722">Metric</text>
+<text class="blockname" x="22" y="722">@BlockMetric@</text>
 <rect class="block" x="8" y="1235" width="864" height="256" rx="10"/>
-<text class="blockname" x="22" y="1254">Parts</text>
+<text class="blockname" x="22" y="1254">@BlockParts@</text>
 <rect class="block" x="8" y="1503" width="864" height="400" rx="10"/>
-<text class="blockname" x="22" y="1522">Transitional products</text>
+<text class="blockname" x="22" y="1522">@BlockTransitional@</text>
 <rect class="block" x="8" y="1915" width="864" height="780" rx="10"/>
-<text class="blockname" x="22" y="1934">Interior products</text>
+<text class="blockname" x="22" y="1934">@BlockInterior@</text>
 <rect class="block" x="8" y="2707" width="864" height="356" rx="10"/>
-<text class="blockname" x="22" y="2726">Geometric products</text>
+<text class="blockname" x="22" y="2726">@BlockGeometric@</text>
 <rect class="block" x="8" y="3075" width="864" height="745" rx="10"/>
-<text class="blockname" x="22" y="3094">Homogeneous scalars</text>
+<text class="blockname" x="22" y="3094">@BlockHomogeneous@</text>
 <rect class="block" x="8" y="3832" width="864" height="616" rx="10"/>
-<text class="blockname" x="22" y="3851">Norms</text>
+<text class="blockname" x="22" y="3851">@BlockNorms@</text>
 <rect class="block" x="8" y="4460" width="864" height="370" rx="10"/>
-<text class="blockname" x="22" y="4479">Properties</text>
+<text class="blockname" x="22" y="4479">@BlockProperties@</text>
 <rect class="block" x="8" y="4842" width="864" height="530" rx="10"/>
-<text class="blockname" x="22" y="4861">Conformal properties</text>
+<text class="blockname" x="22" y="4861">@BlockPropertiesConformal@</text>
 <rect class="block" x="8" y="5384" width="864" height="370" rx="10"/>
-<text class="blockname" x="22" y="5403">Measures</text>
+<text class="blockname" x="22" y="5403">@BlockMeasures@</text>
 <rect class="block" x="8" y="5766" width="864" height="556" rx="10"/>
-<text class="blockname" x="22" y="5785">Projections</text>
+<text class="blockname" x="22" y="5785">@BlockProjections@</text>
 <rect class="block" x="8" y="6334" width="864" height="266" rx="10"/>
-<text class="blockname" x="22" y="6353">Motion operators</text>
+<text class="blockname" x="22" y="6353">@BlockMotions@</text>
 <g class="legend">
 <rect class="input" x="20" y="12" width="14" height="14" rx="3"/>
-<text class="quiet" x="40" y="23">input</text>
+<text class="quiet" x="40" y="23">@MapInput@</text>
 <rect class="base" x="84" y="12" width="14" height="14" rx="3"/>
-<text class="quiet" x="104" y="23">basis or projective element</text>
+<text class="quiet" x="104" y="23">@MapElement@</text>
 <rect class="fixed" x="266" y="12" width="14" height="14" rx="3"/>
-<text class="quiet" x="286" y="23">table</text>
+<text class="quiet" x="286" y="23">@MapTable@</text>
 <rect class="anti" x="329" y="12" width="14" height="14" rx="3"/>
-<text class="quiet" x="349" y="23">anti table</text>
+<text class="quiet" x="349" y="23">@MapTableAnti@</text>
 <g class="faded"><rect class="fixed" x="416" y="12" width="14" height="14" rx="3"/></g>
-<text class="quiet" x="436" y="23">not in library</text>
+<text class="quiet" x="436" y="23">@MapMissing@</text>
 <rect class="group" x="521" y="11" width="30" height="16" rx="3"/>
 <path class="sep" d="M536 14L536 24"/>
-<text class="quiet" x="557" y="23">boxes from one other block</text>
-<text class="quiet" x="721" y="23"><tspan class="rga">RGA only</tspan>, <tspan
-    class="cga">CGA only</tspan></text>
+<text class="quiet" x="557" y="23">@MapBoxesOther@</text>
+<text class="quiet" x="721" y="23"><tspan class="rga">@MapRigid@</tspan>, <tspan
+    class="cga">@MapConformal@</tspan></text>
 <path class="edge" d="M20 43L44 43" marker-end="url(#map-arrow)"/>
-<text class="quiet" x="50" y="47">route the library takes</text>
+<text class="quiet" x="50" y="47">@MapTaken@</text>
 <g class="route tested"><path class="edge" d="M185 43L209 43"
   marker-end="url(#map-arrow-open)"/></g>
-<text class="quiet" x="215" y="47">route a test builds</text>
+<text class="quiet" x="215" y="47">@MapTested@</text>
 <g class="route intended"><path class="edge" d="M329 43L353 43"
   marker-end="url(#map-arrow)"/></g>
-<text class="quiet" x="359" y="47">route the library intends</text>
+<text class="quiet" x="359" y="47">@MapIntended@</text>
 <g class="route faded"><path class="edge" d="M506 43L530 43"
   marker-end="url(#map-arrow-open)"/></g>
-<text class="quiet" x="536" y="47">route nothing builds</text>
+<text class="quiet" x="536" y="47">@MapFaded@</text>
 <g class="route" data-wrong=""><path class="edge" d="M662 43L686 43"
   marker-end="url(#map-arrow-fail)"/></g>
-<text class="quiet" x="692" y="47">wrong at pin</text>
+<text class="quiet" x="692" y="47">@MapWrong@</text>
 <path class="edge" d="M776 43L800 43" marker-end="url(#map-arrow-half)"/>
-<text class="quiet" x="806" y="47">both routes</text>
+<text class="quiet" x="806" y="47">@MapShared@</text>
 </g>
 <g><rect class="input" id="map-box-antiscalar" x="65" y="99" width="150" height="34" rx="7"/>
   <text class="title" x="140" y="121.76" text-anchor="middle">𝟙 = 𝐞<tspan dy="4"
@@ -313,7 +296,7 @@
 <path class="bracket cga" d="M183 847L187 847L187 941L183 941"/>
 <text class="code edgecode" x="115" y="965" text-anchor="middle">constructMetric</text>
 <rect class="group" x="500" y="748" width="130" height="30" rx="7"/>
-<text class="groupname" x="503" y="743">Bases</text>
+<text class="groupname" x="503" y="743">@BlockBases@</text>
 <rect class="cell fixed" data-box="map-box-wedge"
   x="502.5" y="750.5" width="35" height="25" rx="5"/>
 <text class="title" x="520" y="768.76" text-anchor="middle">∧</text>
@@ -375,7 +358,7 @@
 <text class="code edgecode lab" x="340" y="1118" text-anchor="start">applyMap</text>
 </g>
 <rect class="group" x="360" y="1280" width="80" height="30" rx="7"/>
-<text class="groupname" x="363" y="1275">Bases</text>
+<text class="groupname" x="363" y="1275">@BlockBases@</text>
 <rect class="cell base" data-box="map-box-infinity"
   x="362.5" y="1282.5" width="35" height="25" rx="5"/>
 <text class="title" x="380" y="1300.76" text-anchor="middle"><tspan class="cga">𝐞<tspan dy="-6"
@@ -385,7 +368,7 @@
   x="402.5" y="1282.5" width="35" height="25" rx="5"/>
 <text class="title" x="420" y="1300.76" text-anchor="middle">𝐞ᵒ</text>
 <rect class="group" x="745" y="1280" width="80" height="30" rx="7"/>
-<text class="groupname" x="748" y="1275">Metric</text>
+<text class="groupname" x="748" y="1275">@BlockMetric@</text>
 <rect class="cell fixed" data-box="map-box-exomorphism-metric"
   x="747.5" y="1282.5" width="35" height="25" rx="5"/>
 <text class="title" x="765" y="1300.76" text-anchor="middle">𝐆</text>
@@ -417,7 +400,7 @@
     class="rga">𝐮● = 𝐆𝐮, 𝐮○ = 𝔾𝐮</tspan></text>
 </g>
 <rect class="group" x="60" y="1548" width="211" height="30" rx="7"/>
-<text class="groupname" x="63" y="1543">Bases</text>
+<text class="groupname" x="63" y="1543">@BlockBases@</text>
 <rect class="cell fixed" data-box="map-box-complement-right"
   x="62.5" y="1550.5" width="31" height="25" rx="5"/>
 <text class="title" x="78" y="1568.76" text-anchor="middle"><tspan
@@ -436,7 +419,7 @@
   x="228.5" y="1550.5" width="40" height="25" rx="5"/>
 <text class="title" x="248.5" y="1568.76" text-anchor="middle">∨</text>
 <rect class="group" x="690" y="1548" width="101" height="30" rx="7"/>
-<text class="groupname" x="693" y="1543">Metric</text>
+<text class="groupname" x="693" y="1543">@BlockMetric@</text>
 <rect class="cell fixed" data-box="map-box-dual-bulk"
   x="692.5" y="1550.5" width="31" height="25" rx="5"/>
 <text class="title" x="708" y="1568.76" text-anchor="middle">★</text>
@@ -489,7 +472,7 @@
 <text class="code edgecode lab" x="390" y="1798" text-anchor="start">constructAnti</text>
 </g>
 <rect class="group" x="330" y="1960" width="238" height="30" rx="7"/>
-<text class="groupname" x="333" y="1955">Bases</text>
+<text class="groupname" x="333" y="1955">@BlockBases@</text>
 <rect class="cell anti" data-box="map-box-wedge-anti"
   x="332.5" y="1962.5" width="60" height="25" rx="5"/>
 <text class="title" x="362.5" y="1980.76" text-anchor="middle">∨</text>
@@ -512,7 +495,7 @@
   x="534.5" y="1962.5" width="31" height="25" rx="5"/>
 <text class="title" x="550" y="1980.76" text-anchor="middle">𝟙</text>
 <rect class="group" x="360" y="2125" width="172" height="30" rx="7"/>
-<text class="groupname" x="363" y="2120">Metric</text>
+<text class="groupname" x="363" y="2120">@BlockMetric@</text>
 <rect class="cell fixed" data-box="map-box-dual-bulk"
   x="362.5" y="2127.5" width="45" height="25" rx="5"/>
 <text class="title" x="385" y="2145.76" text-anchor="middle">★</text>
@@ -529,7 +512,7 @@
   x="484.5" y="2127.5" width="45" height="25" rx="5"/>
 <text class="title" x="507" y="2145.76" text-anchor="middle">☆</text>
 <rect class="group" x="395" y="2265" width="110" height="30" rx="7"/>
-<text class="groupname" x="398" y="2260">Transitional products</text>
+<text class="groupname" x="398" y="2260">@BlockTransitional@</text>
 <rect class="cell fixed" data-box="map-box-wedges-trans"
   x="397.5" y="2267.5" width="50" height="25" rx="5"/>
 <text class="title" x="422.5" y="2287.2" text-anchor="middle" style="font-size: 20px">⩓ₖ</text>
@@ -643,7 +626,7 @@
 <text class="code edgecode lab" x="410" y="2610" text-anchor="start">constructAnti</text>
 </g>
 <rect class="group" x="20" y="2752" width="72" height="30" rx="7"/>
-<text class="groupname" x="23" y="2747">Bases</text>
+<text class="groupname" x="23" y="2747">@BlockBases@</text>
 <rect class="cell fixed" data-box="map-box-complement-left"
   x="22.5" y="2754.5" width="31" height="25" rx="5"/>
 <text class="title" x="38" y="2772.76" text-anchor="middle"><tspan
@@ -654,7 +637,7 @@
 <text class="title" x="74" y="2772.76" text-anchor="middle"><tspan
     text-decoration="overline">𝐮</tspan><tspan font-size="0">̄</tspan></text>
 <rect class="group" x="156" y="2752" width="88" height="30" rx="7"/>
-<text class="groupname" x="159" y="2747">Transitional products</text>
+<text class="groupname" x="159" y="2747">@BlockTransitional@</text>
 <rect class="cell fixed" data-box="map-box-wedges-trans"
   x="158.5" y="2754.5" width="39" height="25" rx="5"/>
 <text class="title" x="178" y="2774.2" text-anchor="middle" style="font-size: 20px">⩓ₖ</text>
@@ -695,7 +678,7 @@
     text-decoration="overline">𝐛</tspan><tspan font-size="0">̄</tspan></text>
 </g>
 <rect class="group" x="375" y="3120" width="150" height="30" rx="7"/>
-<text class="groupname" x="378" y="3115">Geometric products</text>
+<text class="groupname" x="378" y="3115">@BlockGeometric@</text>
 <g class="faded">
 <rect class="cell fixed" data-box="map-box-wedge-dot"
   x="377.5" y="3122.5" width="70" height="25" rx="5"/>
@@ -867,19 +850,17 @@
 <text class="lab" x="520" y="3755" text-anchor="start">𝐚 / 𝐛 = 𝐚 ⟇ 𝐛⟇⁻¹</text>
 </g>
 <g class="faded">
-<text class="quiet" x="22" y="3796">Not in library. 𝐮 = s𝟏 + t𝟙. C and S are even and odd parts of
-    exp⟑(t𝟙) under ε²; C₋ and S₋ under −ε².</text>
-<text class="quiet" x="22" y="3811">Exponent n is whole, with 𝐮⟑⁰ = 𝟏.
-    Each ⟇ form swaps 𝟏 and 𝟙 of its ⟑ form, by <tspan class="code">defineAnti</tspan>.</text>
+<text class="quiet" x="22" y="3796">@MapNoteParts@</text>
+<text class="quiet" x="22" y="3811">@MapNoteForms@</text>
 </g>
 <rect class="group" x="125" y="3877" width="150" height="30" rx="7"/>
-<text class="groupname" x="128" y="3872">Parts</text>
+<text class="groupname" x="128" y="3872">@BlockParts@</text>
 <rect class="cell fixed" data-box="map-box-bulk"
   x="127.5" y="3879.5" width="145" height="25" rx="5"/>
 <text class="title" x="200" y="3897.76" text-anchor="middle">𝐮●, 𝐮○, <tspan
     class="cga">𝐮■, 𝐮□</tspan></text>
 <rect class="group" x="600" y="3877" width="100" height="30" rx="7"/>
-<text class="groupname" x="603" y="3872">Interior products</text>
+<text class="groupname" x="603" y="3872">@BlockInterior@</text>
 <rect class="cell fixed" data-box="map-box-dot" x="602.5" y="3879.5" width="45" height="25" rx="5"/>
 <text class="title" x="625" y="3899.92" text-anchor="middle" style="font-size: 22px">∙</text>
 <path class="sep" d="M650 3882L650 3902"/>
@@ -887,7 +868,7 @@
   x="652.5" y="3879.5" width="45" height="25" rx="5"/>
 <text class="title" x="675" y="3899.92" text-anchor="middle" style="font-size: 22px">∘</text>
 <rect class="group" x="775" y="3877" width="85" height="30" rx="7"/>
-<text class="groupname" x="857" y="3872" text-anchor="end">Homogeneous scalars</text>
+<text class="groupname" x="857" y="3872" text-anchor="end">@BlockHomogeneous@</text>
 <g class="faded">
 <rect class="cell fixed" data-box="map-box-sqrt"
   x="777.5" y="3879.5" width="80" height="25" rx="5"/>
@@ -977,7 +958,7 @@
 <text class="lab" x="670" y="4247" text-anchor="end"><tspan
     class="cga">‖𝐮‖⊘ = √‖𝐮‖⊘²</tspan></text>
 </g>
-<text class="quiet fail" x="670" y="4262" text-anchor="end">wrong at pin</text>
+<text class="quiet fail" x="670" y="4262" text-anchor="end">@MapWrong@</text>
 <g class="route intended" data-shares="map-line-norm-radius">
 <path class="edge" d="M817 3907L817 4235L700 4235L700 4291" marker-end="url(#map-arrow)"/>
 <text class="lab" x="710" y="4265" text-anchor="start"><tspan
@@ -995,10 +976,10 @@
 <text class="lab" x="595" y="4381" text-anchor="end"><tspan
     class="cga">‖𝐮‖⊙ = √(‖𝐮‖●² + ‖𝐮‖□²)</tspan></text>
 <text class="quiet" x="595" y="4396" text-anchor="end"><tspan
-    class="cga">real root of coefficients, on 𝟏</tspan></text>
+    class="cga">@MapNoteRoot@</tspan></text>
 </g>
 <rect class="group" x="12" y="4505" width="425" height="30" rx="7"/>
-<text class="groupname" x="15" y="4500">Bases</text>
+<text class="groupname" x="15" y="4500">@BlockBases@</text>
 <rect class="cell base" data-box="map-box-basis"
   x="14.5" y="4507.5" width="151" height="25" rx="5"/>
 <text class="title" x="90" y="4525.76" text-anchor="middle">𝐞₁, …, 𝐞ₙ</text>
@@ -1030,7 +1011,7 @@
   x="403.5" y="4507.5" width="31" height="25" rx="5"/>
 <text class="title" x="419" y="4525.76" text-anchor="middle">𝐞ᵒ</text>
 <rect class="group" x="776" y="4505" width="72" height="30" rx="7"/>
-<text class="groupname" x="779" y="4500">Metric</text>
+<text class="groupname" x="779" y="4500">@BlockMetric@</text>
 <rect class="cell fixed" data-box="map-box-dual-bulk"
   x="778.5" y="4507.5" width="31" height="25" rx="5"/>
 <text class="title" x="794" y="4525.76" text-anchor="middle">★</text>
@@ -1114,7 +1095,7 @@
 <text class="lab" x="581" y="4742" text-anchor="start"><tspan class="rga">(𝐞ᵒ ∧ 𝐮☆)</tspan></text>
 </g>
 <rect class="group" x="12" y="4887" width="280" height="30" rx="7"/>
-<text class="groupname" x="15" y="4882">Bases</text>
+<text class="groupname" x="15" y="4882">@BlockBases@</text>
 <rect class="cell anti" data-box="map-box-wedge-anti"
   x="14.5" y="4889.5" width="80" height="25" rx="5"/>
 <text class="title" x="54.5" y="4907.76" text-anchor="middle">∨</text>
@@ -1128,7 +1109,7 @@
   x="209.5" y="4889.5" width="80" height="25" rx="5"/>
 <text class="title" x="249.5" y="4907.76" text-anchor="middle">∧</text>
 <rect class="group" x="560" y="4887" width="75" height="30" rx="7"/>
-<text class="groupname" x="563" y="4882">Metric</text>
+<text class="groupname" x="563" y="4882">@BlockMetric@</text>
 <rect class="cell anti" data-box="map-box-dual-weight"
   x="562.5" y="4889.5" width="70" height="25" rx="5"/>
 <text class="title" x="597.5" y="4907.76" text-anchor="middle">☆</text>
@@ -1197,14 +1178,14 @@
 <text class="lab" x="40" y="5197" text-anchor="start"><tspan class="cga">𝐮⊙ = 𝐮⊞ ∨ 𝐮</tspan></text>
 </g>
 <rect class="group" x="40" y="5429" width="40" height="30" rx="7"/>
-<text class="groupname" x="43" y="5424">Properties</text>
+<text class="groupname" x="43" y="5424">@BlockProperties@</text>
 <g class="faded">
 <rect class="cell fixed" data-box="map-box-attitude"
   x="42.5" y="5431.5" width="35" height="25" rx="5"/>
 <text class="title" x="60" y="5449.76" text-anchor="middle">⊖</text>
 </g>
 <rect class="group" x="140" y="5429" width="80" height="30" rx="7"/>
-<text class="groupname" x="143" y="5424">Bases</text>
+<text class="groupname" x="143" y="5424">@BlockBases@</text>
 <g class="faded">
 <rect class="cell fixed" data-box="map-box-wedge"
   x="142.5" y="5431.5" width="35" height="25" rx="5"/>
@@ -1217,14 +1198,14 @@
 <text class="title" x="200" y="5449.76" text-anchor="middle">∨</text>
 </g>
 <rect class="group" x="300" y="5429" width="40" height="30" rx="7"/>
-<text class="groupname" x="303" y="5424">Metric</text>
+<text class="groupname" x="303" y="5424">@BlockMetric@</text>
 <g class="faded">
 <rect class="cell anti" data-box="map-box-dual-weight"
   x="302.5" y="5431.5" width="35" height="25" rx="5"/>
 <text class="title" x="320" y="5449.76" text-anchor="middle">☆</text>
 </g>
 <rect class="group" x="460" y="5429" width="120" height="30" rx="7"/>
-<text class="groupname" x="463" y="5424">Norms</text>
+<text class="groupname" x="463" y="5424">@BlockNorms@</text>
 <g class="faded">
 <rect class="cell fixed" data-box="map-box-norm-bulk"
   x="462.5" y="5431.5" width="115" height="25" rx="5"/>
@@ -1261,13 +1242,13 @@
 <text class="lab" x="570" y="5681" text-anchor="start"><tspan class="rga">+ ‖𝐚 ∧ 𝐛⊖‖○</tspan></text>
 </g>
 <g class="faded">
-<text class="quiet" x="305" y="5606" text-anchor="middle">not in library</text>
+<text class="quiet" x="305" y="5606" text-anchor="middle">@MapMissing@</text>
 </g>
 <g class="faded">
-<text class="quiet" x="405" y="5726" text-anchor="middle">not in library</text>
+<text class="quiet" x="405" y="5726" text-anchor="middle">@MapMissing@</text>
 </g>
 <rect class="group" x="40" y="5811" width="80" height="30" rx="7"/>
-<text class="groupname" x="43" y="5806">Bases</text>
+<text class="groupname" x="43" y="5806">@BlockBases@</text>
 <rect class="cell fixed" data-box="map-box-wedge"
   x="42.5" y="5813.5" width="35" height="25" rx="5"/>
 <text class="title" x="60" y="5831.76" text-anchor="middle">∧</text>
@@ -1276,7 +1257,7 @@
   x="82.5" y="5813.5" width="35" height="25" rx="5"/>
 <text class="title" x="100" y="5831.76" text-anchor="middle">∨</text>
 <rect class="group" x="560" y="5811" width="300" height="30" rx="7"/>
-<text class="groupname" x="563" y="5806">Interior products</text>
+<text class="groupname" x="563" y="5806">@BlockInterior@</text>
 <rect class="cell fixed" data-box="map-box-expand-bulk"
   x="562.5" y="5813.5" width="70" height="25" rx="5"/>
 <text class="title" x="597.5" y="5831.76" text-anchor="middle">∧★</text>
@@ -1332,14 +1313,14 @@
 <text class="lab" x="440" y="6237" text-anchor="middle">𝐦 onto 𝐧 = 𝐧 ∧ (𝐦 ∨☆ 𝐧)</text>
 </g>
 <rect class="group" x="220" y="6379" width="50" height="30" rx="7"/>
-<text class="groupname" x="223" y="6374">Geometric products</text>
+<text class="groupname" x="223" y="6374">@BlockGeometric@</text>
 <g class="faded">
 <rect class="cell anti" data-box="map-box-wedge-dot-anti"
   x="222.5" y="6381.5" width="45" height="25" rx="5"/>
 <text class="title" x="245" y="6401.92" text-anchor="middle" style="font-size: 22px">⟇</text>
 </g>
 <rect class="group" x="400" y="6379" width="50" height="30" rx="7"/>
-<text class="groupname" x="403" y="6374">Properties</text>
+<text class="groupname" x="403" y="6374">@BlockProperties@</text>
 <g class="faded">
 <rect class="cell anti" data-box="map-box-reverse-anti"
   x="402.5" y="6381.5" width="45" height="25" rx="5"/>
@@ -1375,12 +1356,12 @@
 <text class="lab" x="610" y="6549" text-anchor="start">where 𝐅 is a flector</text>
 </g>
 <g class="faded">
-<text class="quiet" x="275" y="6500" text-anchor="middle">not in library</text>
+<text class="quiet" x="275" y="6500" text-anchor="middle">@MapMissing@</text>
 </g>
 <g class="faded">
-<text class="quiet" x="510" y="6568" text-anchor="middle">not in library</text>
+<text class="quiet" x="510" y="6568" text-anchor="middle">@MapMissing@</text>
 </g>
 <g><rect class="emission" x="8" y="6612" width="864" height="34" rx="8"/>
   <text x="440" y="6633"
-    text-anchor="middle">defineOperator emits each table over the bases of its operands</text></g>
+    text-anchor="middle">@MapNoteTables@</text></g>
 </svg>

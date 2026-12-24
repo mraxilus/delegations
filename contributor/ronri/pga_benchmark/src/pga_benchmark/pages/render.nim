@@ -82,6 +82,7 @@ import std/[algorithm, json, options, os, sequtils, sets, strutils, sugar]
 import ../[guard, markdown]
 from ./layers import ID_PICK_NONE, STYLE_UNPICK
 from ./shell import VIEWS
+from ./words import words
 
 
 type  # Define cards, boxes and cards of layers of control page.
@@ -635,8 +636,8 @@ func checkWritten*(
   ##   Bar of every page draws title of home and of each view (`VIEWS`), all ASCII.
   ##   Document maps page name to its `runs`, each with `codepoints`; page absent wrote nothing.
   var bar: seq[int]
-  for (_, title) in VIEWS:
-    for character in title:
+  for (_, message) in VIEWS:
+    for character in words(message):
       if character != ' ' and ord(character) notin bar: bar.add ord(character)
   var is_mixed = false
   for page in pages:

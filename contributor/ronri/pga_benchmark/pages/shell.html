@@ -1,6 +1,6 @@
 <!-- Shell every page of pga_benchmark shares: title, font faces, styles, body filled by build.
-     Tokens: title, body, one embed per font face; `src/pga_benchmark/pages/shell.nim` fills
-     them.
+     Tokens: title, language, body, one embed per font face;
+     `src/pga_benchmark/pages/shell.nim` fills them.
      No doctype, html, head or body tags: `hosted` of that file adds them to copy that goes up.
      Interaction is CSS: inputs read by `:has()` rules, rows open as `details`. Docket's
      search box alone runs script, constant text in `docket.nim`. -->
@@ -188,7 +188,8 @@ table.boxes td:nth-child(2) { white-space: nowrap; }
 .head { color: var(--muted); font-size: 0.74rem; text-transform: uppercase;
   letter-spacing: 0.06em; border-bottom: 1px solid var(--rule); }
 .rows { display: flex; flex-direction: column; counter-reset: shown; }
-.rows::after { content: counter(shown) " shown"; order: -1; padding: 6px; color: var(--muted);
+.rows::after { content: attr(data-words) counter(shown); order: -1; padding: 6px;
+  color: var(--muted);
   font-size: 0.8rem; font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--rule); }
 details.row { border-bottom: 1px solid var(--rule); counter-increment: shown; }
 details.row.unfound { display: none; }
@@ -307,8 +308,8 @@ span.removed { color: var(--removed); font-family: var(--mono); }
 .summary dd { margin: 0; max-width: 72ch; }
 .glance .chip { flex: none; max-width: 100%; }
 .appendix { margin-top: 28px; padding-top: 18px; border-top: 2px solid var(--rule-strong); }
-.appendix::before { content: "Appendix"; display: block; margin-bottom: 8px; color: var(--muted);
-  font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.appendix::before { content: attr(data-words); display: block; margin-bottom: 8px;
+  color: var(--muted); font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .claims { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px;
   grid-template-columns: minmax(0, 1fr); }
 .claims .detail { display: block; margin-left: 1rem; color: var(--muted); font-size: 0.84rem; }
@@ -447,10 +448,10 @@ body:not(:has(#typed:checked)) details.row.typed { display: none; }
   .head > span:not(:nth-child(2)), .head .name { display: none; }
   details.row > summary { grid-template-columns: minmax(0, 1fr); }
   .deviation, .deviation-head { grid-template-columns: 6.4rem minmax(0, 1fr) 5.2rem; }
-  .deviation-head::before { content: "scale"; }
+  .deviation-head::before { content: attr(data-words); }
   .deviation .k { display: block; color: var(--muted); font-size: 0.8rem; }
   .scale i.minor { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
-@BODY@
+<div lang="@LANGUAGE@">@BODY@</div>
