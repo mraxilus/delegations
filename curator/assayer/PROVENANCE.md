@@ -153,6 +153,22 @@ both. Over a list of names and their edges, assayer refuses exactly where `strut
   writer means. Cost: a file that testament runs with one of them is refused here. Verified by
   `suites/test_plans.nim`.
 
+**A command with no `$options` refuses the file, except where the action is `reject`.** Assayer
+gives each run its cache and the path of its program through `$options`. A program of `run` would
+land beside the test file, where no run looks. Parallel runs of `compile` would write one cache
+together. A compile that rejects writes neither, so its verdict holds. Verified by
+`suites/test_plans.nim`, over each action, and by `suites/test_command.nim`, over real runs.
+
+- Measured on 2026-12-24, with Nim 2.4.4, gcc 13.3.0 and 4 processors: 8 configurations of one
+  `compile` file, 8 at once, twice. With no `$options`, 4 of 16 runs failed to link. With
+  `$options`, none failed.
+- Rejected: a run of the program beside the test file, as testament does. Testament makes one run at
+  a time, and here two configurations would write that program together.
+- Cost: testament passes a file such as `nim c $file`, and assayer refuses it. It also refuses
+  `nim check $file` under `compile`, which writes no cache. For both, the remedy is `$options` in
+  the command. The 26 test files here that give a `cmd` all name it, verified by `git grep` on
+  2026-12-24.
+
 **The rerun of a compile is its command without the cache and the program of the run.** A
 person reruns one configuration by hand with it, and a run of spaces outside quotes becomes one
 space. The log keeps the command as it ran. Verified by `suites/test_plans.nim`.
