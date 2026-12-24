@@ -469,9 +469,9 @@ proc keysDropped(node: JsObject) {.importjs: "#.querySelectorAll('[data-w], [dat
   ## vimcu le stuna'u be ro valsi .e ro linji pe `node`
 proc emptied(node: JsObject) {.importjs: "#.replaceChildren()".}
   ## vimcu ro panzi be le dacti
-proc isRedrawnAs(node: JsObject, text: cstring): bool {.importjs:
+proc changedTo(node: JsObject, text: cstring): bool {.discardable, importjs:
   "(function(n, t) { if (n.drawnAs === t) return false; n.drawnAs = t; return true; })(#, #)".}
-  ## jdice lo du'u ro panzi be `node` cu nitcu lo nu se pixra ta'i `text` gi'e morji `text`
+  ## morji lo du'u ro panzi be `node` cu se pixra ta'i `text` gi'e jdice lo du'u ri cnino
 proc replaced(node, child: JsObject) {.importjs: "#.replaceChildren(#)".}
   ## basti ro panzi be le dacti `child`
 proc closest(node: JsObject, selector: cstring): JsObject {.importjs: "#.closest(#)".}
@@ -7673,7 +7673,7 @@ proc listed(query: cstring) =
     var texts = cstring(NAMES_LANGUAGE[LANGUAGE_SHOWN])
     for command in commands:
       if command.is_rested: texts = texts.join("\n").join(command.label).join(command.state)
-    if list.isRedrawnAs(texts):
+    if list.changedTo(texts):
       list.emptied
       ROWS.setLen 0
       for command in commands:
@@ -7681,7 +7681,7 @@ proc listed(query: cstring) =
           discard list.rowed(command.label, command.state, command.key, command.act)
     moved(-1)
     return
-  discard list.isRedrawnAs("")
+  list.changedTo("")
   list.emptied
   ROWS.setLen 0
   drawnPending()  # le se facki cu vasru ro stuzi be pa valsi ne'i le ca selci'a
@@ -7748,7 +7748,7 @@ proc offered() =
   let count = min(held.len, TEXTS_OFFERED)
   var texts = KEPT_KEY
   for k in 0..<count: texts = texts.join("\n").join(held[k].key).join(held[k].text.lineFirst)
-  if chips.isRedrawnAs(texts):
+  if chips.changedTo(texts):
     chips.emptied
     byId("labels-texts").hidden = held.len == 0
     for k in 0..<count:
