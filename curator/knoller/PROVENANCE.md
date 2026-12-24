@@ -1598,7 +1598,7 @@ modules that nobody chose: `lib/pure` and `lib/std` of the compiler that builds 
   nothing. Needless parentheses need an answer of the parser. The keys of a stub and the profiler
   import need a nimble file. The suite holds that count, so a new silent step fails it.
 - The corpus holds no fence and no module over 40,000 bytes.
-- A second law holds the scanner of `tokens.nim`: it reads each token of the corpus where the lexer
+- A second law holds the scanner of `tokens.nim`. It reads each token of the corpus where the lexer
   of the compiler reads one, and as the same kind. The scanner parts the `r` of `r"a"` from its
   literal on purpose, so the law reads both as one token.
 - A third law holds the place of a finding: the text at its column and span is the text that it
@@ -3075,8 +3075,8 @@ wideners.
 
 **The whole-tree proof of the wraps: no fix changes what code means.** Verified by hand,
 2026-10-04, with the scratch programs `prove.nim` and `trees.nim`. They ran `formatted` over every
-Nim file of the tree, in memory. They ran it with the code of #512, which keeps each repair that
-widens a line, and with `3d9dbc39` before it, which refused such a repair.
+Nim file of the tree, in memory. One side is the code of #512, which keeps each repair that widens
+a line. The other is `3d9dbc39` before it, which refused such a repair.
 
 - Every file settles with the chain run at most twice, and no file falls back to every line held.
 - The run leaves no wide line. Two findings of spacing stay on one line of `test_mesh.nim` of
