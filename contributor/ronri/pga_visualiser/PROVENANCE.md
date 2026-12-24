@@ -1041,19 +1041,26 @@ is `-rpath`, derived from the checkout through `getCurrentDir()`, because a comm
 builds on one machine. Rejected: `/usr/local`, which needs a root that CI is not granted.
 
 **An SDL3 without OpenGL is refused before its build.** Where the headers of `libgl-dev` are
-missing, cmake exits 0 and leaves OpenGL out. Each scripted run then fails to open a window. So
-`sdl3` reads the build config that cmake wrote, through `findingOpengl` of `tools/sdl3.nim`, and
-names the package to install. No prefix is installed before that read, so a prefix kept warm holds
-OpenGL.
+missing, cmake exits 0 and leaves OpenGL out. The desktop does not compile then either. Once the
+headers arrive it compiles, and each window of that SDL3 fails to open. So `sdl3` reads the build
+config that cmake wrote, through `findingOpengl` of `tools/sdl3.nim`, and names the package to
+install. It asks for the define of OpenGL and for the define of GLX, because cmake probes one header
+for each.
+
+**A kept SDL3 is judged by the same read.** `sdl3` copies the build config into the prefix after the
+install, and `isKept` reads that copy. A prefix without the copy is built again, once. The limit is
+an SDL3 of the machine, which states no config, so its version alone decides. Rejected: a search of
+`libSDL3.so` for the text of a missing part, since SDL3 promises no such text.
 
 **cmake configures SDL3 fresh.** Its cache keeps each probe that failed, so a second configure
-leaves OpenGL out after the headers arrive. Rejected: a read of a kept prefix, whose files do not
-say what it compiled in. Cost: each configure probes again, about 19 s, and only where nothing is
-kept.
+leaves OpenGL out after the headers arrive. Costs: `--fresh` needs cmake 3.24, and Ubuntu 24.04
+carries 3.28. It also drops the objects of a build that stopped, 259 of 259 on 2026-12-24. The
+configure and its refusal took 17 s that day, on a container of 4 cores.
 
 Verified by `test_sdl3.nim`, over the lines that cmake wrote with the headers and without them.
 Verified by runs of `desktop` on 2026-12-24, with `/usr/include/GL` hidden: exit 1 before the build,
-with the package named. With the headers back, the same command built SDL3 and the binary.
+with the package named. With the headers back, the same command built SDL3 and the binary, and the
+next run kept it. A prefix without the copy, and one whose copy lacks GLX, were built again.
 
 **The renderer owns the OpenGL names, and draws the records of `mesh` through them, one program for
 each record kind.** Each program has a vertex shader that widens compact records over static corner
