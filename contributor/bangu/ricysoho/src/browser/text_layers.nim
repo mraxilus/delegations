@@ -6549,12 +6549,16 @@ proc returned(should_show = true) =
   let is_outside = selectionOffsets().isNone
   EDITOR.focusedStill
   if is_outside: selected(max(0, ANCHOR_KEPT), max(0, CARET_KEPT))
+  # `caretWord` cu pixra le se tcidu poi denpa
+  #   .i se ki'u bo le se cuxna cu se tcidu ba ri to `#1489` toi
+  #   .i ki'u bo le cnino pixra cu ka'e ponse no se cuxna .a pa drata stuna'u be le valsi
   if not DRAWING.isNil and DRAWING.clicked.isSome:
-    let
-      words = DRAWING.wordsIn(DRAWING.clicked.get)
-      word = caretWord()
-      at = CURRENT.words[words.a].s
-    if word.isNone or word.get notin words: selected(at, at)
+    let word = caretWord()
+    if DRAWING.clicked.isSome:
+      let
+        words = DRAWING.wordsIn(DRAWING.clicked.get)
+        at = CURRENT.words[words.a].s
+      if word.isNone or word.get notin words: selected(at, at)
   let is_revealed = isNarrow() and not DRAWING.isNil and DRAWING.clicked.isSome
   if should_show and not is_revealed: caretShown()
 
