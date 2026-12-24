@@ -142,6 +142,7 @@ textarea { display: block; width: 100%; min-height: 10rem; resize: vertical; pad
 .tile span { font-size: 12.5px; color: var(--muted); }
 .tile[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-wash); }
 .example { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.hint { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
 
 /* Command of `tagger`, and report of last ask. */
 .command { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--wash);
@@ -274,6 +275,8 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
           <h2 id="suggested-heading" class="heading">Suggested gismu</h2>
           <button id="keep" class="quiet" type="button">Keep all</button>
         </div>
+        <p class="hint">A gismu is a root word of lojban, five letters long. Click one to keep it as
+          a tag, and click it again to drop it.</p>
         <ul id="tiles" class="tiles" aria-labelledby="suggested-heading"></ul>
         <p id="example" class="example">Worked example <code>alice</code> of
           <code>suggester</code>, whose answer is illustrative, read by the same reader as a live
@@ -299,12 +302,14 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
         <p>Each tag, search and reading runs the same code as <code>tagger</code>, and each
           suggestion the same prompt and reader as <code>suggester</code>, compiled to JavaScript.
           A word that is no tag is refused, and the line under the tags says why.</p>
+        <p>Claude can answer with a word that is no gismu of the list. That word drops alone, and
+          the report names it.</p>
         <p>This page asks <code class="model-page"></code> at effort
           <code class="effort-page"></code>, where <code>suggester</code> asks
           <code class="model-cli"></code> at effort <code class="effort-cli"></code> with a schema.
           The page has no schema, so its suggestions are unmeasured.</p>
-        <p>The tags stay in this browser alone. The command line tags the same thing for
-          <code>tagger</code>.</p>
+        <p>The tags stay in this browser alone, and each tab of it shares them. The command line
+          tags the same thing for <code>tagger</code>.</p>
       </footer>
     </article>
 
