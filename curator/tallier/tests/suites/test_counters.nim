@@ -30,11 +30,58 @@ var  #  Hold work of suite, global so compiler cannot leave it out.
   BYTES_LATE {.volatile.} = 16  ## Hold size of copy known only at runtime.
   TEXTS_FROM, TEXTS_INTO: seq[string]
   INTO, FROM: array[THREADS, array[4096, byte]]
+  PLACE_INTO {.volatile.} = pointer(addr INTO[0])  ## Hold place that compiler cannot see.
+  PLACE_FROM {.volatile.} = pointer(addr FROM[0])
+  BLOCK_GIVEN {.volatile.}: pointer  ## Hold what last routine of C library gave.
   LOCK: Lock  ## Guard count of threads below.
   CHANGED: Cond  ## Tell each thread of change of it.
   THREADS_READY = 0  ## Count times that thread came to gate.
   GATE = 0  ## Hold number of gate that stands open.
   IS_MAKING {.volatile.} = false  ## Say that thread makes blocks still.
+
+
+# Reach each routine that tallier wraps by its C name, so no form of it goes untested.
+{.pragma: library, cdecl, importc.}
+{.emit: """/*TYPESECTION*/
+NIM_EXTERNC void* __memcpy_chk(void*, const void*, size_t, size_t);
+NIM_EXTERNC void* __memmove_chk(void*, const void*, size_t, size_t);
+NIM_EXTERNC void* __memset_chk(void*, int, size_t, size_t);
+""".}
+proc memcpy(into, source: pointer, bytes: csize_t): pointer {.library, header: "<string.h>".}
+proc memmove(into, source: pointer, bytes: csize_t): pointer {.library, header: "<string.h>".}
+proc memset(into: pointer, value: cint, bytes: csize_t): pointer {.library, header: "<string.h>".}
+proc memcpyChecked(into, source: pointer; bytes, room: csize_t): pointer {.
+  cdecl, importc: "__memcpy_chk", nodecl
+.}
+proc memmoveChecked(into, source: pointer; bytes, room: csize_t): pointer {.
+  cdecl, importc: "__memmove_chk", nodecl
+.}
+proc memsetChecked(into: pointer, value: cint; bytes, room: csize_t): pointer {.
+  cdecl, importc: "__memset_chk", nodecl
+.}
+proc malloc(bytes: csize_t): pointer {.library, header: "<stdlib.h>".}
+proc calloc(count, bytes: csize_t): pointer {.library, header: "<stdlib.h>".}
+proc realloc(old: pointer, bytes: csize_t): pointer {.library, header: "<stdlib.h>".}
+proc free(old: pointer) {.library, header: "<stdlib.h>".}
+
+
+proc callOnce(routine: string) {.noinline.} =
+  ## Call one routine of C library by name, at size known only at runtime.
+  ##   Each writes other byte or gives other block, so call that did not reach it shows.
+  let
+    bytes = csize_t(BYTES_LATE)
+    (into, source) = (PLACE_INTO, PLACE_FROM)
+  case routine
+  of "memcpy": BLOCK_GIVEN = memcpy(into, source, bytes)
+  of "memmove": BLOCK_GIVEN = memmove(into, source, bytes)
+  of "memset": BLOCK_GIVEN = memset(into, 7, bytes)
+  of "__memcpy_chk": BLOCK_GIVEN = memcpyChecked(into, source, bytes, 4096)
+  of "__memmove_chk": BLOCK_GIVEN = memmoveChecked(into, source, bytes, 4096)
+  of "__memset_chk": BLOCK_GIVEN = memsetChecked(into, 7, bytes, 4096)
+  of "malloc": BLOCK_GIVEN = malloc(bytes)
+  of "calloc": BLOCK_GIVEN = calloc(3, bytes)
+  of "realloc": BLOCK_GIVEN = realloc(BLOCK_GIVEN, bytes)
+  else: doAssert false, "Suite names no such routine; got `" & routine & "`."
 
 
 proc copyLate(times: int) {.noinline.} =
@@ -156,6 +203,36 @@ suite "Internal: Counters":
     check filled[Measure.Fills] == float(TIMES)
     check filled[Measure.BytesFilled] == float(TIMES) * BYTES_COPIED_ONCE
     check filled[Measure.Copies] == 0.0
+
+
+  test "each routine that is wrapped counts once, with its bytes, and does its work":
+    # Found by reviewer on 2026-12-24: five of nine could count nothing, and each test passed.
+    const routines = [
+      ("memcpy", Measure.Copies, 1),
+      ("memmove", Measure.Copies, 1),
+      ("memset", Measure.Fills, 1),
+      ("__memcpy_chk", Measure.Copies, 1),
+      ("__memmove_chk", Measure.Copies, 1),
+      ("__memset_chk", Measure.Fills, 1),
+      ("malloc", Measure.Allocations, 1),
+      ("realloc", Measure.Allocations, 1),  # grows block that `malloc` gave
+      ("calloc", Measure.Allocations, 3),  # asks for three times size
+    ]
+    for bytes in [48, 700]:
+      BYTES_LATE = bytes
+      for (routine, measure, parts) in routines:
+        checkpoint routine
+        INTO[0][bytes-1] = 1  # neither what copy brings nor what fill writes
+        let counted = taken: callOnce(routine)
+        for other in [Measure.Copies, Measure.Fills, Measure.Allocations]:
+          let bytes_counted = counted[succ(other)]  # bytes stand beside their count
+          check counted[other] == (if other == measure: 1.0 else: 0.0)
+          check bytes_counted == (if other == measure: float(parts * bytes) else: 0.0)
+        case measure
+        of Measure.Copies: check BLOCK_GIVEN == PLACE_INTO and INTO[0][bytes-1] == 0
+        of Measure.Fills: check BLOCK_GIVEN == PLACE_INTO and INTO[0][bytes-1] == 7
+        else: check BLOCK_GIVEN != nil and BLOCK_GIVEN != PLACE_INTO
+        if routine in ["realloc", "calloc"]: free(BLOCK_GIVEN)
 
 
   test "copy whose size is known only at runtime counts, as gcc of Ubuntu checks its room":

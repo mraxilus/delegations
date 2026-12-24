@@ -7,7 +7,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, random, unittest]
+import std/[algorithm, options, random, sequtils, unittest]
 
 import ../../src/tallier/[clocks, counters, measures, readings, tallies]
 import ./works
@@ -29,6 +29,7 @@ const  #  Bound random programs.
   DEPTH_PROGRAM = 6
   FRAMES_FLOOR = 300  ## Hold count of frames below which programs prove too little.
   ACTS_FLOOR = 100  ## Hold count of acts below which programs prove too little.
+  FRAMES_READ = 40  ## Count frames that sums are read over.
 
 
 var TALLY_SUITE: Tally[Stage]  ## Hold tally of suite; global, as importer holds its own.
@@ -468,6 +469,91 @@ suite "Internal: Tallies":
     check TALLY_SUITE.reading(Unit.Frame).get.rows[Stage.Pick].own[Measure.Copies] == some(1.0)
 
 
+  test "each routine of reader gives what readings themselves hold, for each choice":
+    # Found by reviewer on 2026-12-24: `mean` that swapped two choices and dropped third one passed,
+    #   and so did `slowest` that gave newest.
+    func takes(reading: Reading[Stage], as_ran: bool, ms_least: float): bool =
+      ## Tell whether sum takes reading in.
+      reading.whole[Measure.Time].get >= ms_least and
+        (not as_ran or reading.rows[Stage.Draw].calls > 0)
+
+    func medianPlain(values: seq[float]): float =
+      ## Get median of plain list.
+      let (rising, middle) = (values.sorted, values.len div 2)
+      if values.len mod 2 == 1: rising[middle] else: (rising[middle-1] + rising[middle]) / 2.0
+
+    template agrees(sums: array[3, Option[float]], values: seq[float]) =
+      ## Check mean, median and most against plain list; template, so failed check fails its test.
+      let
+        given = sums
+        plain = values
+      if plain.len == 0: check given == [none(float), none(float), none(float)]
+      else:
+        check abs(given[0].get - plain.foldl(a + b) / float(plain.len)) < 1e-9
+        check given[1] == some(plain.medianPlain)
+        check given[2] == some(plain.max)
+
+    randomize(2)
+    TALLY_SUITE.frame
+    for number in 0..<FRAMES_READ:
+      if number mod 3 > 0:
+        TALLY_SUITE.stage(Stage.Draw):
+          rest(float(rand(1..9)))
+          TALLY_SUITE.stage(Stage.Pick):
+            rest(float(rand(1..9)))
+            copyOnce()
+      rest(float(rand(1..20)))
+      TALLY_SUITE.frame
+
+    var readings: seq[Reading[Stage]]  # newest first
+    quietly:
+      for age in 0..<TALLY_SUITE.len(Unit.Frame):
+        readings.add TALLY_SUITE.reading(Unit.Frame, age).get
+    check readings.len == FRAMES_READ
+    for count in [1, 5, FRAMES_READ, 10 * FRAMES_READ]:
+      for ms_least in [0.0, 12.0, 30.0]:
+        for measure in [Measure.Time, Measure.Copies]:
+          let whole = readings[0..<min(count, FRAMES_READ)].filterIt(it.takes(false, ms_least))
+          agrees(
+            [
+              TALLY_SUITE.mean(Unit.Frame, measure, count, ms_least),
+              TALLY_SUITE.median(Unit.Frame, measure, count, ms_least),
+              TALLY_SUITE.most(Unit.Frame, measure, count, ms_least),
+            ],
+            whole.mapIt(it.whole[measure].get),
+          )
+          for (as_own, as_ran) in [(false, false), (false, true), (true, false), (true, true)]:
+            let taken = readings[0..<min(count, FRAMES_READ)].filterIt(it.takes(as_ran, ms_least))
+            agrees(
+              [
+                TALLY_SUITE.mean(
+                  Unit.Frame, Stage.Draw, measure, as_own, as_ran, count, ms_least
+                ),
+                TALLY_SUITE.median(
+                  Unit.Frame, Stage.Draw, measure, as_own, as_ran, count, ms_least
+                ),
+                TALLY_SUITE.most(
+                  Unit.Frame, Stage.Draw, measure, as_own, as_ran, count, ms_least
+                ),
+              ],
+              taken.mapIt(
+                if as_own: it.rows[Stage.Draw].own[measure].get
+                else: it.rows[Stage.Draw].whole[measure].get
+              ),
+            )
+
+    let times = readings.mapIt(it.whole[Measure.Time].get)
+    check TALLY_SUITE.slowest(Unit.Frame).get == readings[times.find(times.max)]
+    check TALLY_SUITE.slowest(Unit.Run).isNone
+    var
+      written = newSeq[float](2 * FRAMES_READ)
+      shares = newSeq[float](3)
+    check TALLY_SUITE.times(Unit.Frame, written) == FRAMES_READ
+    check written[0..<FRAMES_READ] == times.reversed  # oldest first
+    check TALLY_SUITE.shares(Unit.Frame, [0.0, 12.0, 100.0], shares) == FRAMES_READ
+    check shares == [1.0, times.countIt(it >= 12.0) / FRAMES_READ, 0.0]
+
+
   test "tally that starts or stops adds nothing to one that measures":
     # Found by reviewer on 2026-12-24: its control added 1 copy and 1 fill, and its storage 703,392
     #   bytes held.
@@ -490,13 +576,19 @@ suite "Internal: Tallies":
 
 
   test "tally counts none of its own work":
-    const measures = [Measure.Copies, Measure.Fills, Measure.Allocations, Measure.Elements]
+    const
+      marks = [0.0, 1.0, 2.0]
+      measures = [Measure.Copies, Measure.Fills, Measure.Allocations, Measure.Elements]
+    var times: array[60, float]
     TALLY_SUITE.frame
     for _ in 0..<50:
       TALLY_SUITE.stage(Stage.Draw): discard
       TALLY_SUITE.act(Stage.Pick): discard
       discard TALLY_SUITE.mean(Unit.Act, Measure.Time)
       discard TALLY_SUITE.median(Unit.Act, Stage.Pick, Measure.Time)
+      discard TALLY_SUITE.most(Unit.Act, Measure.Time)
+      discard TALLY_SUITE.times(Unit.Act, times)
+      discard TALLY_SUITE.shares(Unit.Act, marks, times)
     TALLY_SUITE.frame
     let whole = TALLY_SUITE.reading(Unit.Frame).get.whole
     for measure in measures: check whole[measure].get(0.0) == 0.0
