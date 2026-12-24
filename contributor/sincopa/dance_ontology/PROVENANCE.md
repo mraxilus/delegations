@@ -2948,12 +2948,18 @@ than 13 m/s. The fastest arm of the captured couple goes 12.3 m/s.
 | --- | --- | --- | --- | --- | --- |
 | Video as read, once | 1,799 | 0 | 0 | 0 | 3.7 s |
 | Seven captured dances, once | 6,342 | 19 | 80 | 16 | 51 s |
-| The same, bettered | 6,342 | 1 | 28 | 2 | 1,921 s more |
+| The same, bettered | 6,342 | 1 | 18 | 1 | 2,359 s more |
 
 The video holds its repairs already, and the captured dances do not. They are trials 1, 2, 3, 5, 8,
 12 and 15 of the capture below. Their contacts are read off the distance between two hands, so their
-times have a slack of 0.08 s. The one contact left is 32 mm deep, in trial 2, and 20 of the 28
-limits are in trial 8. These stay open.
+times have a slack of 0.08 s. The one contact left is in trial 2, and 15 of the 18 limits are in
+trial 8. These stay open.
+
+The time of a repair is that of a processor, beside other work on the four cores. **The aimed
+repair is faster on small faults alone.** Eighteen social dances that noise moved took a sixth to a
+ninth of what the random repair took. The captured dances took 1,921 s under the random repair, and
+no less now. Why is not measured. One guess is that a hold read too late or too early has no push
+that mends it.
 
 Each time is of one core of a 2.1 GHz Xeon, with `-d:danger`
 and `-O3`. The first row has link-time optimisation too, and the other two ran three at once.
