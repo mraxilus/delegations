@@ -15,14 +15,18 @@ that it spells, as (VI.9).
 - The TypeScript of a project takes npm. `package.json` pins Node and npm exactly under
   `engines`, as `"node": "22.23.5"` and `"npm": "10.9.9"`. `.npmrc` sets `engine-strict=true` and
   `save-exact=true`. Commit `package-lock.json`, and never `node_modules/`.
+- `npm audit` reads the advisories of GitHub for each package of that lock, and needs the network.
+  With `--offline` it reads none, and still passes. `npm view <package>@<version> dist.attestations`
+  prints the link of one release to its source, and nothing where it has none.
 - The manifest is `<project>.nimble`. It holds `version`, `author`, `description`, `license`,
   `srcDir = "src"`, and the pin `requires "nim == 2.4.4"`. Where a dependency forces `devel`, pin
   the commit of the compiler, as `requires "nim == <forty hex characters>"`.
 - The package manager is Atlas. Run `atlas init --deps=dependencies` once, and move
   `atlas.config` to the root. Then run `atlas use <package>` and `atlas pin`. Commit the nimble
   file, `atlas.config`, `atlas.lock` and `nim.cfg`, and never `dependencies/`.
-- Atlas has no command that reads advisories. Look for a package, and for Nim, at
-  `github.com/advisories`. Where no advisory there names the fault, its fix waits 7 days too.
+- Atlas has no command that reads advisories, and GitHub reviews none for Nim or its packages. An
+  advisory at `github.com/advisories` that reads `Unreviewed` does not meet the first condition. So
+  each security fix of Nim, or of a package of Atlas, waits 7 days.
 
 ## Gate
 
