@@ -9,13 +9,16 @@ when compileOption("profiler"):
 
 import std/[algorithm, sequtils, tables]
 
+import ../../src/tsicrepu
+import ../../src/tsicrepu/hearing {.all.}
 import ./[alignments, readings, slips, texts]
 
 
 const  #  Bound phrases.
   FRAMES_PHRASE = 300  ## Bound frames of phrase, i.e. 6 s, so that clip holds one or more.
   FRAMES_EDGE = 10  ## Bound frames of quiet that phrase keeps at each end.
-  SHARE_CLEAR_LEAST = 0.7  ## Fix least share of clear sounds in take that can be judged.
+  SHARE_CLEAR_LEAST = 0.7
+    ## Fix least share of clear sounds in take that can be judged, and in sentence that teaches.
   SLIPS_HABIT = 3  ## Fix least slips on one sound that make habit.
   SHARE_HABIT = 0.1  ## Fix least share of its places where sound of habit slips.
 
@@ -26,7 +29,8 @@ type  #  Define phrases, what take holds, and habits.
 
   Sentence* = object  ## Define sentence as speaker read it.
     slips*: seq[Slip]  ## Hold slips, counted from first sound of sentence.
-    phrases*: seq[Phrase]  ## Hold phrases; empty where sentence holds slip.
+    phrases*: seq[Phrase]  ## Hold phrases; empty where sentence holds slip, or is unclear.
+    share_clear*: float  ## Give share of its sounds that are clear.
 
   Take* = object  ## Define what one recording holds.
     sentences*: seq[Sentence]
@@ -49,8 +53,17 @@ func cut(places: openArray[Slice[int]]; said: openArray[Said]; span: Slice[int])
   places.cut(said, span.a..at-1) & places.cut(said, at..span.b)
 
 
-func isClear*(take: Take): bool = take.share_clear >= SHARE_CLEAR_LEAST
-  ## Say whether take is clear enough, since noise makes slips that speaker never made.
+func isClear*(part: Take | Sentence): bool = part.share_clear >= SHARE_CLEAR_LEAST
+  ## Say whether take or sentence is clear enough, i.e. not mumbled, and not hidden by noise.
+  ##   Noise makes slips that speaker never made, and mumbled sound hides those.
+
+
+func samples*(phrase: Phrase, wave: Wave): seq[float32] =
+  ## Take audio of phrase, i.e. steps that each of its frames judges.
+  let
+    first = (STEPS_AHEAD + phrase.frames.a * STEPS_FRAME) * STEP
+    finish = (STEPS_AHEAD + (phrase.frames.b + 1) * STEPS_FRAME) * STEP
+  wave.samples[first..<min(wave.samples.len, finish)]
 
 
 func toTake*(scores: Scores, sentences: seq[seq[Said]]): Take =
@@ -64,14 +77,15 @@ func toTake*(scores: Scores, sentences: seq[seq[Said]]): Take =
   var first = 0
   for own in sentences:
     let last = first + own.high
-    var sentence: Sentence
+    var sentence = Sentence(share_clear:
+      if places.len == 0: 0.0 else: scores.shareClear(places[first..last], own.mapIt(it.reading)))
     for slip in found:
       if slip.at in first..last or (last == said.high and slip.at > last):  # None comes after.
         sentence.slips.add slip
         sentence.slips[^1].at -= first
     let is_followed = found.anyIt(it.fault == Fault.Extra and it.at == last + 1)
       # Sound between two sentences is named in later one, and can stand in edge of this one.
-    if sentence.slips.len == 0 and not is_followed and places.len > 0:
+    if sentence.slips.len == 0 and sentence.isClear and not is_followed:
       for part in places.cut(said, first..last):
         let
           before = if part.a > 0: (places[part.a-1].b + places[part.a].a) div 2 else: 0

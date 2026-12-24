@@ -74,12 +74,14 @@ proc prepareSpeaker(library, model, symbols, folder: string; paths: seq[string])
       continue
     for i, sentence in take.sentences:
       let own = span.a + i
-      if sentence.slips.len > 0:
-        echo &"Sentence {own + 1} of `{path.extractFilename}` teaches nothing, for slip in it."
+      if sentence.phrases.len == 0:
+        let reason =
+          if sentence.slips.len > 0: "it holds slip"
+          elif not sentence.isClear: "too few of its sounds are clear"
+          else: "other sound follows it"
+        echo &"Sentence {own + 1} of `{path.extractFilename}` teaches nothing, since {reason}."
         continue
-      readings[own].add sentence.phrases.mapIt(
-        wave.samples[it.frames.a * STEPS_FRAME * STEP ..<
-          min(wave.samples.len, (it.frames.b + 1) * STEPS_FRAME * STEP)].toSpeech(it.readings))
+      readings[own].add sentence.phrases.mapIt(it.samples(wave).toSpeech(it.readings))
 
   # Write file of each age, and one of sentences that test course.
   let (ages, held) = readings.toAges

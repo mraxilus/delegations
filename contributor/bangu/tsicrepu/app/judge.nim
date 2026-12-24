@@ -75,10 +75,12 @@ proc main(): int =
     # Name slips under sentence of each.
     var count = 0
     for i, sentence in take.sentences:
-      if sentence.slips.len == 0: continue
+      if sentence.slips.len == 0 and sentence.isClear: continue
       inc count
       let own = span.a + i
       echo &"Read sentence {own + 1} again: {PASSAGE[own].text}"
+      if not sentence.isClear:
+        echo &"  {int(round(100 * sentence.share_clear))}% of its sounds are clear."
       for slip in sentence.slips: echo slip.explain(sentences[own], PASSAGE[own].text.words)
     echo &"{count} of {span.len} sentences to read again."
     for habit in take.habits(sentences[span]):
