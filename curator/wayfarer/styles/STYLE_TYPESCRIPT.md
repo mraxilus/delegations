@@ -175,7 +175,8 @@ that it spells, as (VI.9).
   `Readonly<Record<Message, Readonly<Record<Language, string>>>>`, over two closed unions (XIII.1).
   `tsc` refuses a missing cell or row, and a test refuses an empty cell. A message that holds a
   value is a function with a `switch` over the language, and no `default`. Since the function
-  declares that it returns `string`, `tsc` refuses a language with no branch.
+  declares that it returns `string`, `tsc` refuses a language with no branch. `supportedLocalesOf`
+  of each service of `Intl` gives an empty list for a language that the service lacks (XIII.8).
 - **Signatures:** annotate each parameter, each return and each exported binding, so that `tsc`
   checks each call. A routine of several parameters of one type takes one object of named
   fields, so each call names its arguments (X.3). A wrapper of one primitive converts by a
