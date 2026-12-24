@@ -524,8 +524,19 @@ suite "Internal: Typed Identifier":
       ),
       (
         "type Account {.typeid: \"" & 'a'.repeat(64) & "\".} = object\n",
-        "bad.nim(3, 24) Error: TypeID prefix `" & 'a'.repeat(64) & "` is not valid: it has 64 " &
+        "bad.nim(3, 24) Error: TypeID prefix `" & 'a'.repeat(64) & "` is not valid: it has `64` " &
           "characters, but a prefix has at most 63. Write a prefix of 63 characters or fewer."
+      ),
+      (
+        "type Account {.typeid: \"us\\ter\".} = object\n",
+        "bad.nim(3, 24) Error: TypeID prefix `us\ter` is not valid: it holds the control " &
+          "character `\\x09`, but a prefix holds only the lowercase letters a to z and `_`. " &
+          "Write `{.typeid: \"us_er\".}` instead."
+      ),
+      (
+        "type Account {.typeid: \"user_\".} = object\n",
+        "bad.nim(3, 24) Error: TypeID prefix `user_` is not valid: it ends with `_`, but a " &
+          "prefix cannot start or end with `_`. Write `{.typeid: \"user\".}` instead."
       ),
       (
         "let text = \"user\"\ntype Account {.typeid: text.} = object\n",
