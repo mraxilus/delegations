@@ -40,3 +40,10 @@ func toHalf*(number: float32): uint16 =
     up = rest > 0.5 or (rest == 0.5 and int(low) mod 2 == 1)
     count = int(low) + int(up)  # Reaches 2048 where rounding carries, which next line takes.
   sign or uint16((exponent + 14) shl 10 + count)
+
+
+func toBytes*(numbers: openArray[float32], is_half: bool): seq[byte] =
+  ## Write numbers as file of network holds them, in 16 or 32 bits, lowest byte first.
+  for number in numbers:
+    if is_half: result.add cast[array[sizeof(uint16), byte]](number.toHalf)
+    else: result.add cast[array[sizeof(float32), byte]](number)
