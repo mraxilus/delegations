@@ -925,12 +925,6 @@ is a type-like name glued after a receiver. The name must resolve to a type, and
 the receiver to a value. A parenthesised receiver gives the call its parentheses, and a tuple
 keeps its own.
 
-- A receiver is a name with any call, index or field glued after it, or a bracket group
-  (`receiver`). It is also `cast[T](x)`, a call of `addr` or `type`, or a raw string such as
-  `fmt"x"`. A prefix operator that opens with `@` binds tighter than `.`, so it belongs to the
-  receiver: `@(a & b).len.float` becomes `float(@(a & b).len)`.
-- A word can stand glued before a group, as in `not(a > b).bool`. The call takes a space there, so
-  the word stays apart from it (`leadWord`).
 - The edits apply once, before the chain, on the source as given. They move no line, so the fence
   holds, and no edit lands on a fenced line.
 - A receiver that is a module the file imports, or a capitalised name, asks nothing. That keeps
@@ -2811,6 +2805,12 @@ receiver into the call as its first argument, so `MESHES.emitObject(p)` becomes
 `emitObject(MESHES, p)`. A bracket group gives its parentheses to the call. A `construct…` call
 takes the subject test of STYLE.md §5, as every other call does.
 
+- A receiver is a name with any call, index or field glued after it, or a bracket group
+  (`receiver`). It is also `cast[T](x)`, a call of `addr` or `type`, or a raw string such as
+  `fmt"x"`. A prefix operator that opens with `@` binds tighter than `.`, so it belongs to the
+  receiver: `@(a & b).len.float` becomes `float(@(a & b).len)`.
+- A word can stand glued before a group, as in `not(a > b).bool`. The call takes a space there, so
+  the word stays apart from it (`leadWord`).
 - The rule of type conversions reads a receiver the same way, and this rule reaches its readers.
 - A receiver that the file imports as a module qualifies the name, so `tessellate.emitObject`
   stays.
