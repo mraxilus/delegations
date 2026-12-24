@@ -58,13 +58,14 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   TAG_STORED = "cukta"  ## Hold tag of that thing, which worked example also suggests.
   NAME_TAGGED = "notes/timetable.md"
     ## Hold thing suite tags through page; it sorts after `NAME_STORED`, so order of `find` shows.
+  NAME_THIRD = "notes/zoo.md"  ## Hold third thing, so each arrow of search leads to its own row.
   WORDS_TAGGED = ["notci", "datnyvreji"]  ## Hold words suite tags it with: gismu, lujvo as written.
   WORD_WRITTEN = "datnyvreji"  ## Hold lujvo as person writes it, in form `$` of tag does not give.
   WORDS_REFUSED = ["datni", "qwzx"]  ## Hold words page refuses whole, since second is no tag.
   QUERY_ENGLISH = "file"  ## Hold English that leads to lujvo `datnyvei`, among others.
   LENGTH_FIELD = 500  ## Count characters each field of words takes, as shell gives `maxlength`.
   QUERY_RANKED = "cukta notci datnyvei"
-    ## Hold query both things satisfy, thing suite tagged by more terms, so it comes first.
+    ## Hold query each thing satisfies, `NAME_TAGGED` by most terms, so it comes first.
   ERRORS_STUB = {"not_granted": STATUS_REFUSED, "rate_limited": STATUS_LIMITED,
       "server_error": "Claude gave no answer: stub refused"}
     ## Hold each code stub refuses with, and status page should show for it.
@@ -618,6 +619,13 @@ proc checkOpening() =
 proc checkSearch() =
   ## Find things by query, walk rows by keys, and close search each way.
 
+  # Tag third thing, then go back to thing in front.
+  typeInto("name", NAME_THIRD)
+  tagTyped(TAG_STORED)
+  INDEX_EXPECTED = run(["tag", NAME_THIRD, TAG_STORED], INDEX_EXPECTED).index
+  checkTags(NAME_THIRD)
+  typeInto("name", NAME_TAGGED)
+
   # Find things by tag and English, as `find` of `tagger` does, from key of page.
   DOCUMENT.body.press("/")
   expectThat isShown("palette-back"), "`/` opens search"
@@ -633,7 +641,8 @@ proc checkSearch() =
     expectThat texts("#terms li") == found.report.strip.splitLines.mapIt(it.unmarked),
       "how each term reads is report of `find`"
   typeInto("query", QUERY_RANKED)
-  expectThat rows() == @[NAME_TAGGED, NAME_STORED], "law covers order other than that of index"
+  expectThat rows() == @[NAME_TAGGED, NAME_STORED, NAME_THIRD],
+    "law covers order other than that of index"
   ended "Search finds things as `find` does, in its order, and says how each term reads"
 
   # Walk rows by arrows, round both ends, and open thing of row chosen by Enter.
@@ -644,8 +653,8 @@ proc checkSearch() =
 
   expectThat rowChosen() == @[NAME_TAGGED], "first row is chosen"
   expectThat named() == NAME_TAGGED, "field names row chosen to screen reader"
-  for (key, name) in [("ArrowDown", NAME_STORED), ("ArrowDown", NAME_TAGGED),
-      ("ArrowUp", NAME_STORED), ("ArrowUp", NAME_TAGGED), ("ArrowDown", NAME_STORED)]:
+  for (key, name) in [("ArrowDown", NAME_STORED), ("ArrowDown", NAME_THIRD),
+      ("ArrowDown", NAME_TAGGED), ("ArrowUp", NAME_THIRD), ("ArrowUp", NAME_STORED)]:
     byId("query").press(key)
     expectThat rowChosen() == @[name], key & " chooses `" & name & "`; got `" & $rowChosen() & "`"
     expectThat named() == name, "field names row chosen; got `" & named() & "`"
