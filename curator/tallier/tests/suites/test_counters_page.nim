@@ -60,6 +60,8 @@ proc countOther(): int {.importjs: "OTHER_SEEN@".}
   ## Count what other script saw.
 proc isArray(): bool {.importjs: "(new Float64Array(2) instanceof Float64Array)@".}
   ## Tell whether typed array still knows its constructor.
+proc isConstructorSame(): bool {.importjs: "(new Float64Array(1).constructor === Float64Array)@".}
+  ## Tell whether typed array names constructor that its global name reaches.
 proc countFrom(): int {.importjs: "Float64Array.from([1, 2, 3]).length@".}
   ## Make typed array by routine of its constructor.
 proc viewBytes() {.importjs: "new Float64Array(new ArrayBuffer(64))@".}
@@ -139,9 +141,13 @@ suite "Internal: Counters of page":
     check copied[Measure.BytesAllocated] == 64.0
 
 
-  test "typed array keeps each trait while counters run":
+  test "typed array is still of its global name while counters run, and name keeps its routines":
     check isArray()
     check countFrom() == 3
+    check not isConstructorSame()  # limit that header gives, found by reviewer on 2026-12-24
+    stopCounters()
+    check isConstructorSame()
+    discard startCounters()
 
 
   test "each routine stands again once last reader stops, and none before":
