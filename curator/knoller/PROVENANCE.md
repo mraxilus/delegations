@@ -1495,16 +1495,26 @@ So a fault that nobody thought of passes there, as the 31 faults on #1549 did. T
 modules that nobody chose: `lib/pure` and `lib/std` of the compiler that builds the suite.
 
 - The suite reads the steps from the chain itself. So a new step of the chain is under the law with
-  no line in the suite.
+  no line in the suite, where some module calls for it. A step that can widen a line runs twice, as
+  the chain runs it: once free, and once held to the width.
 - The parser is that of the same compiler, linked into the suite. It tells apart some forms that
   the language reads the same, as `a.f(b)` and `f(a, b)`. The suite reads those as one tree, so the
-  rules that choose between them hold the full law.
+  rules that choose between them hold the full law. Cost: `a.run()` and `a.run` read as one too,
+  where `run` can be a field that holds a routine.
 - A rule that moves the tree on purpose, as the order of imports, holds a weaker law. The parser
   reads its text. Cost: a wrong tree of such a rule passes, as in K13 to K16 of #1549.
+- The tree holds no comment. So a fixer that loses a comment, or moves a doc to another
+  declaration, passes here, and only the suite of its rule holds that.
 - A known fault stands in `KNOWN` of the suite, by its rule and its module, until its fixer is
-  repaired. With that list empty, the suite names 22 pairs of 162 modules and 1,819 texts.
-- The corpus holds no fence and no module over 40,000 bytes. The steps read no answer of the parser
-  and no name of a package there, so the rules that need them write nothing.
+  repaired. The suite then fails until the entry goes. The list names 22 pairs, over 162 modules
+  and one source written by hand. The steps write 2,142 texts there.
+- That source breaks the rules that no module of the library breaks. Three steps still write
+  nothing. Needless parentheses need an answer of the parser. The keys of a stub and the profiler
+  import need a nimble file. The suite holds that count, so a new silent step fails it.
+- The corpus holds no fence and no module over 40,000 bytes.
+- Verified by five faults put into a copy, 2026-12-24. The suite failed on broken text of a free
+  widener, of the prefix fixer and of a step that reports nothing. It also failed on a step that
+  stopped writing, and on an entry of `KNOWN` with no fault.
 - Rejected: a corpus of the repository, which the fixers shaped already. Rejected: the tree of
   `std/macros`, which the prover reads, since the virtual machine of the compiler would read each
   text.
