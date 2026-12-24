@@ -474,7 +474,7 @@ func checkPragmas(path: string; lines, code: seq[string]): seq[Report] =
         words.add code[j].wordsPragma
         if j > i and code[j].strip.startsWith("{.pop"): break
         inc j
-      if not words.anyIt(it in MARKS_FOREIGN):
+      if not words.anyIt(it.isWordAmong(MARKS_FOREIGN)):
         let (column, span) = c.placed(c.indentWidth, c.indentWidth + s.len)
         result.add initReport(
           path,
@@ -850,6 +850,16 @@ func depth(code: string): int =
     elif c in CLOSERS: dec result
 
 
+func isSeparated(code: openArray[string]): bool =
+  ## Decide whether `;` stands in lines of code outside each bracket, so it ends statement.
+  var depth = 0
+  for line in code:
+    for c in line:
+      if c in OPENERS: inc depth
+      elif c in CLOSERS: dec depth
+      elif c == ';' and depth == 0: return true
+
+
 func continuation(run: RunBinding; lines, code: seq[string]): int =
   ## Find last line continuing run's last binding: open bracket, deeper indent, doc under it.
   ##   Blank line counts only where line after it continues too.
@@ -892,17 +902,27 @@ func fixBindings(path, source: string): Fix =
     for k in run.last + 1 .. last:
       shaped.add(if lines[k].len == 0: "" else: "  " & lines[k])
 
-    # Leave run to hand where its lines hold long string, or reshaping makes line wide.
+    # Leave run to hand where its lines hold long string or `;`, or reshaping makes line wide.
+    #   Section takes no `;` after binding, and one before next keyword would hide it.
     var is_string_long = false
     for k in run.first .. last:
       let at = lines[k].find(STRING_LONG)
       if at >= 0 and kept[k][at] == ' ': is_string_long = true
     let is_widened = shaped.countIt(it.isWide) > lines[run.first .. last].countIt(it.isWide)
-    if is_string_long or is_widened: continue
+    if is_string_long or is_widened or code[run.first..last].isSeparated: continue
     result.source = (lines[0 ..< run.first] & shaped & lines[last + 1 .. ^1]).join("\n")
     origin = origin[0 ..< run.first] & @[0] & origin[run.first .. ^1]  # Keyword line inserted.
     result.fixed.insert(initReport(path, run.first + 1, Rule.BindingsSingle), 0)
   if result.fixed.len > 0: result.origin = origin
+
+
+func isDirective(code: string): bool =
+  ## Decide whether line of code is directive of module: one whole pragma, and nothing after it.
+  ##   `{.push.}` opens body of foreign bindings, so it is none.
+  ##   Neither is pragma that heads block, `{.warning[X]: on.}:`, nor one that runs past its line.
+  let close = code.find(".}")
+  code.startsWith("{.") and not code.startsWith("{.push") and close >= 0 and
+      code[close + 2 .. ^1].strip.len == 0
 
 
 func fixStrictFuncs(path, source: string): Fix =
@@ -912,6 +932,7 @@ func fixStrictFuncs(path, source: string): Fix =
   ##     So directive goes above doc.
   ##   Line moved takes blank lines above it along where blank lines stand below it too.
   ##     So code after it keeps blank lines it had.
+  ##   Module whose first line of code is indented stays, since no line at margin fits above it.
   result.source = source
   var
     lines = source.split('\n')
@@ -930,11 +951,11 @@ func fixStrictFuncs(path, source: string): Fix =
   let code = lines.join("\n").codeOnly.split('\n')
   var at = -1
   for i, c in code:
-    # Skip text, directives and testament header; `{.push.}` opens body of foreign bindings.
-    let is_directive = c.startsWith("{.") and not c.startsWith("{.push")
-    if c.strip.len == 0 or is_directive or lines[i].startsWith(HEADER_TESTAMENT): continue
+    # Skip text, directives and testament header.
+    if c.strip.len == 0 or c.isDirective or lines[i].startsWith(HEADER_TESTAMENT): continue
     at = i
     break
+  if at >= 0 and code[at].startsWith(' '): return
 
   # Cut before that line; module without code takes directive after its last line of text.
   var cut = at
@@ -991,7 +1012,7 @@ func profiler(path, source, nimble: string): Profiler =
   for i, line in lines:
     if not is_opening: break
     if code[i].strip.len == 0 or i in header or line.startsWith(HEADER_TESTAMENT): continue
-    if line.startsWith("{.") and not line.startsWith("{.push"): result.anchor = i
+    if code[i].isDirective: result.anchor = i
     else: is_opening = false
 
 

@@ -363,9 +363,16 @@ func fixCommentsAbove*(path, source: string): Fix =
 
 func fixWhitespace(path, source: string): Fix =
   ## Cut whitespace each line ends with, CR of CRLF ending included.
-  var lines = source.split('\n')
+  ##   Line whose end stands inside long string stays, as cut would change value of string.
+  ##     Its finding stays for hand.
+  var
+    lines = source.split('\n')
+    is_inside = newSeq[bool](lines.len)  # End of line stands inside long string.
+  for t in source.tokens:
+    if t.kind == KindToken.Text:
+      for line in t.line ..< t.lineLast(source): is_inside[line] = true
   for i, line in lines.mpairs:
-    if not line.isEndedInWhitespace: continue
+    if is_inside[i] or not line.isEndedInWhitespace: continue
     line = line.strip(leading = false, chars = WHITESPACE_TRAILING)
     result.fixed.add initReport(path, i + 1, Rule.WhitespaceTrailing)
   result.source = lines.join("\n")
