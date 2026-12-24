@@ -83,6 +83,9 @@ const  #  List holds, and count samples with floor of each.
   MOVED_ARM = 0.008  ## Move each stop of arm by this, in metres, as standard deviation.
   MOVED_FACING = degToRad(5.0)  ## Move each facing by this, as standard deviation.
   MOVED_SECONDS = 0.5  ## Set new move of facings this often, and go evenly between.
+  ROUNDS_REPAIR = 4
+    ## Play and repair moved dance so often at most, until one play is clean.
+    ##   Four and two did when set, for these two seeds.
   MEETINGS_FLOOR = 7  ## Set floor of meetings that moved dances hold, and that laws read.
   PARTED_FLOOR = 6  ## Set floor of meetings that pushing alone parts.
   SWAYS_FLOOR = 10  ## Set floor of sides to which moved bodies open gap.
@@ -1233,6 +1236,22 @@ suite "Internal: Dance":
           let off = stop.carry.wrist - read.kepts[m].stops[n].carry.wrist
           check max([abs(off.x), abs(off.y), abs(off.z)]) <= SLACK_READ.place + 1e-9
       if k == 0: check moveds[k].bettered.poses == dance.poses
+
+
+  test "social dance that is repaired and played over and over comes out clean in one play":
+    # Repair left score as it was where held ends alone showed way, so next play broke there again.
+    for moved in moveds:
+      var
+        dance = moved
+        rounds = 0
+      while dance.blocked.len + dance.strained.len + dance.hasty.len > 0 and
+          rounds < ROUNDS_REPAIR:
+        dance = dance.bettered.score.play
+        inc rounds
+      checkpoint &"after `{rounds}`: blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+      check dance.blocked.len == 0
+      check dance.strained.len == 0
+      check dance.hasty.len == 0
 
 
   test "arms pushed out of each other meet nowhere on stretch, and its held ends stay":
