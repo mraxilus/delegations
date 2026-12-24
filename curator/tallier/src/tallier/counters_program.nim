@@ -48,8 +48,6 @@ const  #  Choose who counts allocations, and bound threads.
     ## Say whether Nim counts allocations that no call of `malloc` shows.
   THREADS_MAX = 64
     ## Bound threads with block of their own; each later one shares last block, by atomic add.
-  UNSEEN_TARGET* = {Unseen.Painting}
-    ## List work that no figure shows here.
 
 
 type  #  Define what one thread counted.
@@ -298,6 +296,10 @@ proc route(is_counting: bool) =
 
 
 #[ Reader ]#
+
+func unseen*(): set[Unseen] = {Unseen.Painting}
+  ## List work that no figure shows here.
+
 
 proc countNim(): int =
   ## Read count of allocations that Nim keeps itself, 0 where build has it keep none.

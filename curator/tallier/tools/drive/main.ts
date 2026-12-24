@@ -38,6 +38,8 @@ declare global {
   function holdTimer(): void;
   function openLater(): void;
   function addButton(): void;
+  function workAside(): Reading;
+  function countAside(message: Reading): number;
 }
 
 let count_failed = 0;
@@ -183,6 +185,39 @@ async function driveActs(page: Page): Promise<void> {
     found?.name === 'Opening' && found.inside === 2, `${found?.inside} whole frames inside it`);
 }
 
+async function drivePainted(page: Page): Promise<void> {
+  await page.focus('#press');
+  await page.keyboard.press('a');
+  const act = await page.evaluate(async (most) => {
+    for (let k = 0; k < most; k += 1) {
+      await new Promise((next) => requestAnimationFrame(next));
+      const found = readingAt('Act', 0);
+      if (found?.act === 'Pressing') return found;
+    }
+    return null;
+  }, FRAMES_MOST);
+  const [whole, own] = [act?.whole.Time ?? 0, act?.rows['Pressing']?.own.Time ?? 0];
+  report('act from key to painted frame holds its handler, and what came before and after',
+    own >= 19 && whole > own, `${whole} ms, of which handler ${own} ms`);
+}
+
+async function driveWorker(page: Page, script: string): Promise<void> {
+  const [calls, reading] = await page.evaluate(async (source) => {
+    const answer = '\nonmessage = () => postMessage(workAside());';
+    const url = URL.createObjectURL(new Blob([source, answer]));
+    const worker = new Worker(url);
+    const message = await new Promise<Reading>((take, refuse) => {
+      worker.onmessage = (event: MessageEvent<Reading>) => { take(event.data); };
+      worker.onerror = (event) => { refuse(new Error(event.message)); };
+      worker.postMessage(0);
+    });
+    worker.terminate();
+    return [countAside(message), message] as const;
+  }, script);
+  report('reading of worker reaches page as reading', calls === 1 && (reading.whole.Time ?? 0) >= 5,
+    `${calls} call of stage in worker, run of ${reading.whole.Time} ms`);
+}
+
 async function driveHidden(page: Page): Promise<void> {
   const [before, after] = await page.evaluate(async () => {
     await new Promise((next) => requestAnimationFrame(next));
@@ -230,7 +265,8 @@ async function main(): Promise<number> {
     const page = await browser.newPage();
     page.on('pageerror', (error) => { report('page raises nothing', false, error.message); });
     await page.goto('about:blank');
-    await page.addScriptTag({ content: readFileSync(path_script, 'utf8') });
+    const script = readFileSync(path_script, 'utf8');
+    await page.addScriptTag({ content: script });
     const routines = await readRoutines(page);
     await page.evaluate(() => { startTally(); });
     await passFrames(page, 3);
@@ -239,6 +275,8 @@ async function main(): Promise<number> {
     await driveElements(page);
     await driveScripts(page);
     await driveActs(page);
+    await drivePainted(page);
+    await driveWorker(page, script);
     await driveHidden(page);
     await driveStop(page, routines);
   } finally {

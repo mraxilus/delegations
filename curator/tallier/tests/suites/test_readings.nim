@@ -15,7 +15,8 @@ type Stage {.pure.} = enum Early, Late
 
 
 const  #  Bound rings and lists of suite.
-  CAPACITY = 7  ## Count readings that ring keeps.
+  CAPACITY = 7  ## Count readings that ring keeps with their rows.
+  CAPACITY_TIMES = 17  ## Count readings whose whole time it keeps.
   READINGS_PUSHED = 40  ## Count readings pushed, so ring turns over more than five times.
   COVERAGE = block:
     var coverage: Coverages
@@ -24,24 +25,38 @@ const  #  Bound rings and lists of suite.
 
 
 proc pushTime(ring: var Ring[Stage], ms: float) =
-  ## Push reading that took so long, all of it in late stage.
-  let to = ring.push
-  for offset in 0..<stride(Stage): ring.put(to + offset, 0.0)
-  for head in [HEAD_ACT, HEAD_BROWSER, HEAD_TASK]: ring.put(to + head, ABSENT)
-  ring.put(to + HEAD_NUMBER, float(ring.count - 1))
-  ring.put(to + HEAD_WHOLE, ms)
-  let row = to + HEADS + ord(Stage.Late) * COLUMNS
-  ring.put(row + COLUMN_CALLS, 1.0)
-  ring.put(row + COLUMN_CHARGES, 1.0)
-  ring.put(row + COLUMN_OWN, ms)
-  ring.put(row + COLUMN_WHOLE, ms)
+  ## Push reading that took so long, all of it in late stage, which odd times alone run.
+  let
+    to = ring.push(ms)
+    row = HEADS + ord(Stage.Late) * COLUMNS
+    has_run = int(ms) mod 2 == 1
+  for column in 0..<stride(Stage): ring.putAt(to, column, 0.0)
+  for head in [HEAD_ACT, HEAD_BROWSER, HEAD_TASK, HEAD_TASKS, HEAD_SCRIPTS]:
+    ring.putAt(to, head, ABSENT)
+  ring.putAt(to, HEAD_NUMBER, float(ring.count - 1))
+  ring.putAt(to, HEAD_WHOLE, ms)
+  if not has_run: return
+  ring.putAt(to, row + COLUMN_CALLS, 1.0)
+  ring.putAt(to, row + COLUMN_CHARGES, 1.0)
+  ring.putAt(to, row + COLUMN_OWN, ms)
+  ring.putAt(to, row + COLUMN_WHOLE, ms)
+
+
+func late(times: openArray[float]): seq[float] =
+  ## Get what late stage took in each reading.
+  for ms in times: result.add (if int(ms) mod 2 == 1: ms else: 0.0)
+
+
+func asked(stage: int, count = high(int), ms_least = 0.0, as_ran = false): Asked =
+  ## Ask for time.
+  ask(stage, Measure.Time, true, as_ran, count, ms_least)
 
 
 suite "Internal: Readings":
   test "ring keeps newest readings, and gives each by age":
     randomize(0)
     var
-      ring = initRing[Stage](CAPACITY, COVERAGE)
+      ring = initRing[Stage](CAPACITY, CAPACITY_TIMES, COVERAGE)
       times: seq[float]
     check ring.reading(Unit.Frame, 0).isNone
     check ring.slowest == -1
@@ -53,7 +68,7 @@ suite "Internal: Readings":
         let reading = ring.reading(Unit.Frame, age).get
         check reading.number == number - age
         check reading.whole[Measure.Time] == some(times[age])
-        check reading.rows[Stage.Late].own[Measure.Time] == some(times[age])
+        check reading.rows[Stage.Late].own[Measure.Time] == some(times[age..age].late[0])
         check reading.rows[Stage.Early].own[Measure.Time] == some(0.0)  # stage that did not run
         check reading.whole[Measure.Copies].isNone  # measure that nobody took
         check reading.act.isNone and reading.ms_browser.isNone and reading.task.isNone
@@ -61,41 +76,59 @@ suite "Internal: Readings":
       check ring.reading(Unit.Frame, -1).isNone
 
 
-  test "mean, median, slowest and shares equal those of plain list":
+  test "each sum equals that of plain list":
+
+    func medianPlain(values: seq[float]): float =
+      ## Get median of plain list.
+      let (rising, middle) = (values.sorted, values.len div 2)
+      if values.len mod 2 == 1: rising[middle] else: (rising[middle-1] + rising[middle]) / 2.0
+
+    proc agrees(ring: var Ring[Stage], asked: Asked, values: seq[float]): bool =
+      ## Tell whether mean, median and most of what is asked equal those of plain list.
+      if values.len == 0:
+        return ring.mean(asked).isNone and ring.median(asked).isNone and ring.most(asked).isNone
+      abs(ring.mean(asked).get - values.foldl(a + b) / float(values.len)) < 1e-9 and
+        ring.median(asked) == some(values.medianPlain) and ring.most(asked) == some(values.max)
+
     randomize(1)
     var
-      ring = initRing[Stage](CAPACITY, COVERAGE)
+      ring = initRing[Stage](CAPACITY, CAPACITY_TIMES, COVERAGE)
       times: seq[float]
     let marks = toSeq(0..60).mapIt(float(it))
     for _ in 0..<READINGS_PUSHED:
       times.insert(float(rand(1..50)), 0)
       ring.pushTime(times[0])
-      let held = times[0..<ring.len]
+      let (held, long) = (times[0..<ring.len], times[0..<ring.lenTimes])
+      check ring.lenTimes == min(times.len, CAPACITY_TIMES)
       for count in 1..CAPACITY + 2:
-        let
-          newest = held[0..<min(count, held.len)]
-          rising = newest.sorted
-          middle = newest.len div 2
-          median =
-            if newest.len mod 2 == 1: rising[middle]
-            else: (rising[middle-1] + rising[middle]) / 2.0
-          mean = newest.foldl(a + b) / float(newest.len)
-        check abs(ring.mean(-1, Measure.Time, false, count).get - mean) < 1e-9
-        check abs(ring.mean(ord(Stage.Late), Measure.Time, true, count).get - mean) < 1e-9
-        check ring.median(-1, Measure.Time, false, count) == some(median)
-        check ring.mean(ord(Stage.Early), Measure.Time, true, count) == some(0.0)
+        let newest = held[0..<min(count, held.len)]
+        check ring.agrees(asked(-1, count), newest)
+        check ring.agrees(asked(ord(Stage.Late), count), newest.late)
+        check ring.agrees(asked(ord(Stage.Early), count), newest.mapIt(0.0))
+        check ring.agrees(asked(ord(Stage.Early), count, as_ran = true), @[])
+        check ring.agrees(
+          asked(ord(Stage.Late), count, as_ran = true), newest.filterIt(int(it) mod 2 == 1)
+        )
+        for ms_least in [10.0, 25.0, 51.0]:
+          check ring.agrees(asked(-1, count, ms_least), newest.filterIt(it >= ms_least))
+      for count in 1..CAPACITY_TIMES + 2:
+        var written = newSeq[float](count)
+        let count_written = ring.times(written)
+        check count_written == min(count, long.len)
+        check written[0..<count_written] == long[0..<count_written].reversed  # oldest first
       check held[ring.slowest] == held.max
       var shares = newSeq[float](marks.len)
       ring.shares(marks, shares)
       for index, mark in marks:
-        check shares[index] == float(held.countIt(it >= mark)) / float(held.len)
+        check shares[index] == float(long.countIt(it >= mark)) / float(long.len)
 
 
   test "sum of absent measure, or of no reading, is absent":
-    var ring = initRing[Stage](CAPACITY, COVERAGE)
-    check ring.mean(-1, Measure.Time, false, 5).isNone
-    check ring.median(-1, Measure.Time, false, 5).isNone
+    var ring = initRing[Stage](CAPACITY, CAPACITY_TIMES, COVERAGE)
+    check ring.mean(asked(-1)).isNone
+    check ring.median(asked(-1)).isNone
+    check ring.most(asked(-1)).isNone
     ring.pushTime(3.0)
-    check ring.mean(-1, Measure.Copies, false, 5).isNone
-    check ring.median(-1, Measure.Copies, false, 5).isNone
-    check ring.mean(-1, Measure.Time, false, 0).isNone
+    let copies = ask(-1, Measure.Copies, true, false, 5, 0.0)
+    check ring.mean(copies).isNone and ring.median(copies).isNone and ring.most(copies).isNone
+    check ring.mean(asked(-1, count = 0)).isNone

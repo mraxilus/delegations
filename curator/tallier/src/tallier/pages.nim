@@ -15,7 +15,10 @@
 ##     Copied from `diagnostics.ts` of pga_visualiser, which keeps its own until it imports this.
 ##       Fix to one is finished only when other is checked (Article II.9).
 ##     Cost: shorter script, move of pointer and turn of wheel get no entry, so they go unnamed.
+##   `actPainted` times act from input to frame that shows its result, which is what person waits.
 ##   `toObject` gives reading to script of page as plain object, where absent figure has no key.
+##     Such object passes from worker to page as message, and `toReading` makes it reading again.
+##       So panel of page shows work of worker, which has tally of its own, by same code.
 
 {.experimental: "strictFuncs".}
 
@@ -38,6 +41,7 @@ const  #  Bound scripts that name frame.
 
 type  #  Define script that waits for its frame, and what loop asks of tally.
   Script* = object  ## Define script whose frame may still be open.
+    source*: Source
     name*: string
     ms_start*, ms*: float
 
@@ -59,10 +63,6 @@ proc initChannel(): JsObject {.importjs: "new MessageChannel()".}
   ## Make channel whose message runs once engine painted.
 proc onmessage(port: JsObject, handler: proc(event: JsObject)) {.importjs: "#.onmessage = #".}
   ## Run handler at each message of port.
-proc isObservable(kind: cstring): bool {.importjs: """
-(typeof PerformanceObserver === 'function' &&
-  (PerformanceObserver.supportedEntryTypes || []).includes(#))""".}
-  ## Tell whether engine gives entries of that kind.
 proc initObserver(handler: proc(list: JsObject)): JsObject {.
   importjs: "new PerformanceObserver(#)"
 .}
@@ -120,6 +120,7 @@ proc findScripts(entry: JsObject): seq[Script] =
   case $entry.entryType.to(cstring)
   of "longtask":
     result.add Script(
+      source: Source.LongTask,
       name: "",
       ms_start: entry.startTime.to(float),
       ms: entry.duration.to(float),
@@ -128,6 +129,7 @@ proc findScripts(entry: JsObject): seq[Script] =
     let ms = entry.processingEnd.to(float) - entry.processingStart.to(float)
     if ms >= MS_EVENT_NAMED:
       result.add Script(
+        source: Source.Event,
         name: entry.nameEvent,
         ms_start: entry.processingStart.to(float),
         ms: ms,
@@ -140,6 +142,7 @@ proc findScripts(entry: JsObject): seq[Script] =
         $script.windowAttribution.to(cstring),
       )
       result.add Script(
+        source: Source.Script,
         name: name,
         ms_start: script.startTime.to(float),
         ms: script.duration.to(float),
@@ -204,6 +207,7 @@ template follow*(tally: untyped) =
   ## Measure each animation frame of page while `tally` measures; call it right after `start`.
   ##   Tally is global of importer, since loop outlives routine that starts it.
   let number_start = tally.countStarts
+  tally.hear(hasTasks(), hasScripts())
   runLoop(Followed(
     is_live: proc(): bool = tally.isMeasuring and tally.countStarts == number_start,
     frame: proc() = tally.frame(),
@@ -211,8 +215,28 @@ template follow*(tally: untyped) =
     number: proc(): int = tally.numberFrame,
     browser_took: proc(number: int, ms_posted: float) = tally.browserTook(number, ms_posted),
     script_took: proc(script: Script): bool =
-      tally.taskTook(script.name, script.ms_start, script.ms),
+      tally.taskTook(script.source, script.name, script.ms_start, script.ms),
   ))
+
+
+
+proc afterPaint*(handler: proc()) =
+  ## Run handler once engine painted next frame.
+  ##   Message posted in frame comes after style, layout and paint of it.
+  requestFrame(proc(ms: float) =
+    let channel = initChannel()
+    channel.port1.onmessage(proc(event: JsObject) =
+      discard channel.port1.close()
+      handler())
+    discard channel.port2.postMessage(0))
+
+
+template actPainted*(tally: untyped; name: untyped; event: JsObject; body: untyped) =
+  ## Run body as stage of act, from time of its input until engine painted frame after it.
+  ##   Tally is global of importer, since act ends after routine that opens it.
+  tally.begin(name, ms_from = event.timeStamp.to(float))
+  tally.stage(name): body
+  afterPaint(proc() = tally.finish(name))
 
 
 
@@ -237,6 +261,8 @@ proc toObject*[S](reading: Reading[S]): JsObject =
   result["whole"] = reading.whole.toObject
   if reading.act.isSome: result["act"] = cstring($reading.act.get)
   if reading.ms_browser.isSome: result["ms_browser"] = reading.ms_browser.get
+  if reading.ms_tasks.isSome: result["ms_tasks"] = reading.ms_tasks.get
+  if reading.ms_scripts.isSome: result["ms_scripts"] = reading.ms_scripts.get
   if reading.task.isSome:
     let task = newJsObject()
     task["name"] = cstring(reading.task.get.name)
@@ -270,3 +296,50 @@ proc toObject*(instrument: Instrument): JsObject =
   result["unseen"] = unseen
   result["coverage"] = coverage
   result["gaps"] = gaps
+
+
+proc toFigures(value: JsObject): Figures =
+  ## Read figures of plain object, each absent where its key is.
+  var
+    values: Amounts
+    coverage: Coverages
+  for measure in Measure:
+    let figure = value[cstring($measure)]
+    if figure.isUndefined: continue
+    values[measure] = figure.to(float)
+    coverage[measure] = Coverage.Whole  # Says that figure stands; instrument says how far.
+  initFigures(values, coverage)
+
+
+proc toReading*[S: enum](value: JsObject, t: typedesc[S]): Option[Reading[S]] =
+  ## Read plain object that `toObject` made, none where it names no unit or lacks stage of enum.
+  var found = Reading[S]()
+  let units = block:
+    var units: seq[Unit]
+    for unit in Unit:
+      if value["unit"].to(cstring) == cstring($unit): units.add unit
+    units
+  if units.len == 0: return none(Reading[S])
+  found.unit = units[0]
+  found.number = value["number"].to(int)
+  found.calls = value["calls"].to(int)
+  found.ms_start = value["ms_start"].to(float)
+  found.whole = value["whole"].toFigures
+  if not value["ms_browser"].isUndefined: found.ms_browser = some(value["ms_browser"].to(float))
+  if not value["ms_tasks"].isUndefined: found.ms_tasks = some(value["ms_tasks"].to(float))
+  if not value["ms_scripts"].isUndefined: found.ms_scripts = some(value["ms_scripts"].to(float))
+  if not value["task"].isUndefined:
+    let task = value["task"]
+    found.task = some(Task(name: $task["name"].to(cstring), ms: task["ms"].to(float)))
+  for stage in S:
+    let row = value["rows"][cstring($stage)]
+    if row.isUndefined: return none(Reading[S])
+    if value["act"].to(cstring) == cstring($stage): found.act = some(stage)
+    found.rows[stage] = Row(
+      calls: row["calls"].to(int),
+      calls_over: row["calls_over"].to(int),
+      ms_longest: row["ms_longest"].to(float),
+      own: row["own"].toFigures,
+      whole: row["whole"].toFigures,
+    )
+  some(found)

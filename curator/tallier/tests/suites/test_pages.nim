@@ -8,7 +8,7 @@ when compileOption("profiler"):
 import std/[jsffi, options, unittest]
 
 import ../../src/tallier
-import ../../src/tallier/[clocks, pages]
+import ../../src/tallier/[clocks, pages, tallies]
 
 
 type Stage {.pure.} = enum Pick, DrawAll
@@ -20,6 +20,8 @@ var TALLY_SUITE: Tally[Stage]  ## Hold tally of suite; global, as importer holds
 
 proc text(value: JsObject): cstring {.importjs: "JSON.stringify(#)".}
   ## Write plain object as text.
+proc passed(value: JsObject): JsObject {.importjs: "structuredClone(#)".}
+  ## Copy object as message between worker and page does.
 proc has(value: JsObject, key: cstring): bool {.importjs: "(#).hasOwnProperty(#)".}
   ## Tell whether object holds key.
 
@@ -99,29 +101,70 @@ suite "Internal: Pages":
       """{"Time":"Whole","Copies":"Least","BytesCopied":"Least","Fills":"Absent",""" &
       """"BytesFilled":"Absent","Allocations":"Least","BytesAllocated":"Least",""" &
       """"BytesHeld":"Absent","Elements":"Absent","SizesRead":"Absent"}""")
-    check told["unseen"].text == cstring("""["Painting","Collection","Literals","Host"]""")
+    check told["unseen"].text == cstring(  # Node reports neither long tasks nor scripts.
+      """["Painting","Collection","Literals","Host","Tasks","Scripts"]""")
     check told["gaps"]["Fills"].text == cstring("""["Target"]""")
     check not told.has("ms_step")  # clock of suite stands still
+    TALLY_SUITE.stop
+
+
+  test "reading passes as message, and comes out as it went in":
+    TALLY_SUITE.start
+    TALLY_SUITE.hear(has_tasks = true, has_scripts = true)
+    TALLY_SUITE.frame
+    TALLY_SUITE.act(Stage.DrawAll): MS_SIMULATED += 3.0
+    TALLY_SUITE.count(Stage.Pick, 4)
+    TALLY_SUITE.browserTook(TALLY_SUITE.numberFrame, MS_SIMULATED - 1.0)
+    TALLY_SUITE.frame
+    TALLY_SUITE.taskTook(Source.Event, "click", TALLY_SUITE.reading(Unit.Frame).get.ms_start, 2.0)
+    for unit in [Unit.Frame, Unit.Act]:
+      let reading = TALLY_SUITE.reading(unit).get
+      check reading.toObject.passed.toReading(Stage) == some(reading)
+    let strange = TALLY_SUITE.reading(Unit.Frame).get.toObject
+    strange["unit"] = cstring"Year"
+    check strange.toReading(Stage).isNone
     TALLY_SUITE.stop
 
 
   test "script goes to frame that it ran in, and named one stands before nameless":
     MS_SIMULATED = 0.0
     TALLY_SUITE.start
+    TALLY_SUITE.hear(has_tasks = true, has_scripts = true)
     for _ in 0..3:
       TALLY_SUITE.frame
       MS_SIMULATED += 100.0
+
+    proc took(source: Source; name: string; ms_start, ms: float): bool =
+      ## Report script, and tell whether its frame has closed.
+      TALLY_SUITE.taskTook(source, name, ms_start, ms)
+
     # Three frames closed: 0 to 100, 100 to 200 and 200 to 300. Fourth stands open.
-    check TALLY_SUITE.taskTook("", 110.0, 60.0)
-    check TALLY_SUITE.taskTook("setTimeout", 112.0, 50.0)  # shorter, and named
-    check TALLY_SUITE.taskTook("click", 170.0, 20.0)  # shorter than one held
-    check TALLY_SUITE.taskTook("", 101.0, 90.0)  # longer, and nameless
-    check TALLY_SUITE.taskTook("frame", 190.0, 60.0)  # runs past end, so closes its frame
-    check TALLY_SUITE.taskTook("", 250.0, 90.0)  # nameless, so cut at end of its frame
-    check not TALLY_SUITE.taskTook("late", 310.0, 5.0)  # its frame is open still
-    check TALLY_SUITE.reading(Unit.Frame, 1).get.task == some(Task(name: "setTimeout", ms: 50.0))
-    check TALLY_SUITE.reading(Unit.Frame, 0).get.task == some(Task(name: "", ms: 50.0))
+    check took(Source.LongTask, "", 110.0, 60.0)
+    check took(Source.Script, "setTimeout", 112.0, 50.0)  # shorter, and named
+    check took(Source.Event, "click", 170.0, 20.0)  # shorter than one held
+    check took(Source.LongTask, "", 101.0, 5.0)
+    check took(Source.Script, "frame", 190.0, 60.0)  # runs past end, so closes its frame
+    check took(Source.LongTask, "", 250.0, 90.0)  # cut at end of its frame
+    check not took(Source.Script, "late", 310.0, 5.0)  # its frame is open still
+    let (middle, last) = (
+      TALLY_SUITE.reading(Unit.Frame, 1).get, TALLY_SUITE.reading(Unit.Frame, 0).get
+    )
+    check middle.task == some(Task(name: "setTimeout", ms: 50.0))
+    check middle.ms_tasks == some(65.0)
+    check middle.ms_scripts == some(50.0)  # event ran as script too, so it adds to neither
+    check last.task == some(Task(name: "", ms: 50.0))
+    check last.ms_tasks == some(50.0) and last.ms_scripts == some(0.0)
     check TALLY_SUITE.reading(Unit.Frame, 2).get.task.isNone
+    check TALLY_SUITE.reading(Unit.Frame, 2).get.ms_tasks == some(0.0)  # heard, and none came
+    TALLY_SUITE.stop
+
+
+  test "frame that nobody heard scripts of holds no sum, and never 0":
+    TALLY_SUITE.start
+    TALLY_SUITE.hear(has_tasks = false, has_scripts = false)
+    for _ in 0..1: TALLY_SUITE.frame
+    check TALLY_SUITE.reading(Unit.Frame).get.ms_tasks.isNone
+    check TALLY_SUITE.reading(Unit.Frame).get.ms_scripts.isNone
     TALLY_SUITE.stop
 
 

@@ -5,15 +5,20 @@
 ##     So tally that closes 120 frames in second makes no object, and panel pays for what it reads.
 ##     Cost: row is found by column number, which this module alone knows.
 ##
-##   Layout of one reading in ring, in cells of 8 bytes:
-##     | Cells                | Hold                                                        |
+##   Ring lays out cells by column: each cell of all its readings, then next cell of all.
+##     | Columns              | Hold                                                        |
 ##     |----------------------|-------------------------------------------------------------|
-##     | `HEAD_ACT` ..        | act, number, calls, start, browser and longest task         |
-##     | `HEAD_WHOLE` ..      | all that reading took, one cell for each measure            |
-##     | `HEADS` ..           | rows, one for each stage, each of `COLUMNS` cells           |
+##     | `HEAD_ACT` ..        | act, number, calls, start, browser, and scripts of engine   |
+##     | `HEAD_WHOLE` ..      | all that reading took, one column for each measure          |
+##     | `HEADS` ..           | rows, one for each stage, each of `COLUMNS` columns         |
 ##   Row holds calls, calls over limit, longest call and charges, then its own amounts and whole
 ##       ones.
 ##     Row that was counted and never charged ran under no clock, so its figures are absent.
+##   So sum over readings walks one column, whose cells lie side by side.
+##     Rejected: one reading after other, where each step of sum missed cache: 30 sums over 2,048
+##         readings took 1.1 ms in Chromium.
+##     Cost: reading that closes writes cells that lie far apart.
+##   Ring keeps whole times of more readings than rows, since curve of frame times covers longer.
 ##
 ##   Absence stays in cell as NaN, and leaves this module as `Option` alone (IV.4).
 
@@ -35,7 +40,9 @@ const  #  Lay out cells of reading, and name absence.
   HEAD_START* = 3
   HEAD_BROWSER* = 4
   HEAD_TASK* = 5
-  HEAD_WHOLE* = 6
+  HEAD_TASKS* = 6
+  HEAD_SCRIPTS* = 7
+  HEAD_WHOLE* = 8
   HEADS* = HEAD_WHOLE + MEASURES
   COLUMN_CALLS* = 0
   COLUMN_OVER* = 1
@@ -73,13 +80,17 @@ type  #  Define reading, its rows, and ring of readings.
     ms_start*: float  ## Give clock as it opened.
     whole*: Figures  ## Take in all that it took, in stage or not.
     ms_browser*: Option[float]  ## Give style, layout and paint, on page alone.
+    ms_tasks*: Option[float]  ## Add up long tasks, none where engine reports no such task.
+    ms_scripts*: Option[float]  ## Add up scripts that engine names, none where it names none.
     task*: Option[Task]
     rows*: array[S, Row]
 
   Ring*[S: enum] = object  ## Define last readings of one unit, oldest one replaced first.
-    cells: seq[float]
+    capacity: int  ## Bound readings kept with their rows.
+    cells: seq[float]  ## Hold `capacity` cells of each column, column after column.
+    times: seq[float]  ## Hold whole time of last readings, more of them than cells hold.
     names: seq[string]  ## Name longest task of each reading.
-    scratch: seq[float]  ## Hold times while they are sorted.
+    scratch: seq[float]  ## Hold values while they are sorted.
     count: int  ## Count readings since start, those replaced too.
     coverage: Coverages
 
@@ -88,25 +99,27 @@ type  #  Define reading, its rows, and ring of readings.
 #[ Ring ]#
 
 func stride*[S: enum](t: typedesc[S]): int = HEADS + (ord(S.high) + 1) * COLUMNS
-  ## Count cells of one reading.
+  ## Count columns of one reading.
 
 
-func initRing*[S: enum](capacity: int, coverage: Coverages): Ring[S] =
-  ## Make ring that keeps so many readings, all at once, so none allocates later.
+func initRing*[S: enum](capacity, capacity_times: int; coverage: Coverages): Ring[S] =
+  ## Make ring that keeps so many readings, and times of so many, so none allocates later.
   Ring[S](
+    capacity: capacity,
     cells: newSeq[float](capacity * stride(S)),
+    times: newSeq[float](capacity_times),
     names: newSeq[string](capacity),
-    scratch: newSeq[float](capacity),
+    scratch: newSeq[float](max(capacity, capacity_times)),
     coverage: coverage,
   )
 
 
-func capacity[S](ring: Ring[S]): int = ring.names.len
-  ## Count readings that ring keeps at most.
-
-
 func len*[S](ring: Ring[S]): int = min(ring.count, ring.capacity)
-  ## Count readings that ring holds.
+  ## Count readings that ring holds with their rows.
+
+
+func lenTimes*[S](ring: Ring[S]): int = min(ring.count, ring.times.len)
+  ## Count readings whose whole time ring holds.
 
 
 func count*[S](ring: Ring[S]): int = ring.count
@@ -117,25 +130,28 @@ func index[S](ring: Ring[S], age: int): int = (ring.count - 1 - age) mod ring.ca
   ## Locate reading by age, 0 for newest.
 
 
-func cell*[S](ring: Ring[S]; age, offset: int): float =
-  ## Read one cell of reading, by age and offset.
-  ring.cells[ring.index(age) * stride(S) + offset]
+func cell*[S](ring: Ring[S]; age, column: int): float =
+  ## Read one cell of reading, by age and column.
+  ring.cells[column * ring.capacity + ring.index(age)]
 
 
-func push*[S](ring: var Ring[S]): int =
-  ## Open place of next reading, and give offset of its first cell.
+func put*[S](ring: var Ring[S]; age, column: int; value: float) =
+  ## Write one cell of reading that stands already.
+  ring.cells[column*ring.capacity+ring.index(age)] = value
+
+
+func push*[S](ring: var Ring[S], ms: float): int =
+  ## Open place of next reading, whose whole time is given, and give index of it.
+  ##   Its cells hold what stood there, so caller writes each one (`putAt`).
   inc ring.count
-  if ring.names[ring.index(0)].len > 0: ring.names[ring.index(0)] = ""  # Else JS copies text.
-  ring.index(0) * stride(S)
+  ring.times[(ring.count-1) mod ring.times.len] = ms
+  result = ring.index(0)
+  if ring.names[result].len > 0: ring.names[result] = ""  # Else JS copies text.
 
 
-func put*[S](ring: var Ring[S], offset: int, value: float) = ring.cells[offset] = value
-  ## Write one cell by its offset in ring.
-
-
-func putHead*[S](ring: var Ring[S]; age, head: int; value: float) =
-  ## Write one cell of head of reading that stands already.
-  ring.cells[ring.index(age)*stride(S)+head] = value
+func putAt*[S](ring: var Ring[S]; index, column: int; value: float) {.inline.} =
+  ## Write one cell of reading at index that `push` gave.
+  ring.cells[column*ring.capacity+index] = value
 
 
 func putName*[S](ring: var Ring[S], age: int, name: string) = ring.names[ring.index(age)] = name
@@ -160,11 +176,11 @@ func closed*[S](ring: Ring[S], age: int): float =
   ring.opened(age) + ring.cell(age, HEAD_WHOLE + ord(Measure.Time))
 
 
-func figures[S](ring: Ring[S]; age, offset: int; is_taken: bool): Figures =
-  ## Read figures that start at offset of reading, each absent where none was taken.
+func figures[S](ring: Ring[S]; age, column: int; is_taken: bool): Figures =
+  ## Read figures that start at column of reading, each absent where none was taken.
   if not is_taken: return
   var values: Amounts
-  for measure in Measure: values[measure] = ring.cell(age, offset + ord(measure))
+  for measure in Measure: values[measure] = ring.cell(age, column + ord(measure))
   initFigures(values, ring.coverage)
 
 
@@ -180,6 +196,8 @@ func reading*[S](ring: Ring[S], unit: Unit, age: int): Option[Reading[S]] =
     ms_start: ring.opened(age),
     whole: ring.figures(age, HEAD_WHOLE, true),
     ms_browser: ring.cell(age, HEAD_BROWSER).toOption,
+    ms_tasks: ring.cell(age, HEAD_TASKS).toOption,
+    ms_scripts: ring.cell(age, HEAD_SCRIPTS).toOption,
   )
   let ms_task = ring.cell(age, HEAD_TASK).toOption
   if ms_task.isSome:
@@ -211,41 +229,90 @@ func rest*[S](reading: Reading[S], measure: Measure): Option[float] =
 
 #[ Sums ]#
 
-func locate(stage: int, measure: Measure, as_own: bool): int =
-  ## Locate amount of stage, or of whole reading where stage is negative.
-  if stage < 0: HEAD_WHOLE + ord(measure)
-  else: HEADS + stage * COLUMNS + (if as_own: COLUMN_OWN else: COLUMN_WHOLE) + ord(measure)
+type Asked* = object  ## Define which amounts sum takes, of which readings.
+  stage: int  ## Give ordinal of stage, or -1 for whole reading.
+  measure: Measure
+  as_own: bool  ## Leave out stages that ran inside it.
+  as_ran: bool  ## Take readings alone in which stage ran.
+  count: int  ## Bound newest readings.
+  ms_least: float  ## Take readings alone that took so long.
 
 
-func mean*[S](
-  ring: Ring[S], stage: int, measure: Measure, as_own: bool, count: int
-): Option[float] =
-  ## Get mean of newest readings, none where there is none or measure is absent.
-  let count_read = min(count, ring.len)
-  if count_read <= 0 or ring.coverage[measure] == Coverage.Absent: return none(float)
-  var sum = 0.0
-  for age in 0..<count_read: sum += ring.cell(age, locate(stage, measure, as_own))
-  some(sum / float(count_read))
+func ask*(
+  stage: int, measure: Measure; as_own, as_ran: bool; count: int, ms_least: float
+): Asked =
+  ## Say which amounts sum takes, for templates of tally, whose parameters share names of fields.
+  Asked(
+    stage: stage,
+    measure: measure,
+    as_own: as_own,
+    as_ran: as_ran,
+    count: count,
+    ms_least: ms_least
+  )
 
 
-func gather[S](ring: var Ring[S]; offset, count: int) =
-  ## Sort one cell of each of newest readings into scratch.
-  ring.scratch.setLen(count)
-  for age in 0..<count: ring.scratch[age] = ring.cell(age, offset)
-  ring.scratch.sort
+func column(asked: Asked): int =
+  ## Locate column of amount.
+  if asked.stage < 0: return HEAD_WHOLE + ord(asked.measure)
+  HEADS + asked.stage * COLUMNS + (if asked.as_own: COLUMN_OWN else: COLUMN_WHOLE) +
+      ord(asked.measure)
 
 
-func median*[S](
-  ring: var Ring[S], stage: int, measure: Measure, as_own: bool, count: int
-): Option[float] =
-  ## Get median of newest readings, none where there is none or measure is absent.
+iterator amounts[S](ring: Ring[S], asked: Asked): float =
+  ## Yield amount of each reading asked for, in order that column holds them.
+  ##   Order is nothing to sum, so walk over whole ring starts where column does.
+  let
+    count = min(asked.count, ring.len)
+    first = if count == ring.len: 0 else: ring.index(count - 1)
+    at = asked.column * ring.capacity
+    at_time = (HEAD_WHOLE + ord(Measure.Time)) * ring.capacity
+    at_charges = (HEADS + max(asked.stage, 0) * COLUMNS + COLUMN_CHARGES) * ring.capacity
+    is_ran_asked = asked.as_ran and asked.stage >= 0
+  if ring.coverage[asked.measure] != Coverage.Absent:
+    var place = first
+    for _ in 0..<count:
+      let
+        is_slow = asked.ms_least <= 0.0 or ring.cells[at_time+place] >= asked.ms_least
+        is_ran = not is_ran_asked or ring.cells[at_charges+place] > 0.0
+      if is_slow and is_ran: yield ring.cells[at+place]
+      inc place
+      if place == ring.capacity: place = 0
+
+
+func mean*[S](ring: Ring[S], asked: Asked): Option[float] =
+  ## Get mean of amounts asked for, none where there is none.
+  var
+    sum = 0.0
+    count = 0
+  for amount in ring.amounts(asked):
+    sum += amount
+    inc count
+  if count == 0: none(float) else: some(sum / float(count))
+
+
+func most*[S](ring: Ring[S], asked: Asked): Option[float] =
+  ## Get largest of amounts asked for, none where there is none.
+  var
+    found = NegInf
+    is_found = false
+  for amount in ring.amounts(asked):
+    found = max(found, amount)
+    is_found = true
+  if is_found: some(found) else: none(float)
+
+
+func median*[S](ring: var Ring[S], asked: Asked): Option[float] =
+  ## Get median of amounts asked for, none where there is none.
   ##   Time under one step of clock reads 0 in most readings, so mean serves there (#724).
-  let count_read = min(count, ring.len)
-  if count_read <= 0 or ring.coverage[measure] == Coverage.Absent: return none(float)
-  ring.gather(locate(stage, measure, as_own), count_read)
-  let middle = count_read div 2
+  ring.scratch.setLen(0)
+  for amount in ring.amounts(asked): ring.scratch.add amount
+  let count = ring.scratch.len
+  if count == 0: return none(float)
+  ring.scratch.sort
+  let middle = count div 2
   some(
-    if count_read mod 2 == 1: ring.scratch[middle]
+    if count mod 2 == 1: ring.scratch[middle]
     else: (ring.scratch[middle-1] + ring.scratch[middle]) / 2.0
   )
 
@@ -255,17 +322,26 @@ func slowest*[S](ring: Ring[S]): int =
   result = -1
   var ms_most = 0.0
   for age in 0..<ring.len:
-    let ms = ring.cell(age, locate(-1, Measure.Time, false))
+    let ms = ring.cell(age, HEAD_WHOLE + ord(Measure.Time))
     if result >= 0 and ms <= ms_most: continue
     result = age
     ms_most = ms
 
 
+func times*[S](ring: Ring[S], into: var openArray[float]): int =
+  ## Write whole times of newest readings, oldest one first, and give count of them.
+  result = min(into.len, ring.lenTimes)
+  for place in 0..<result:
+    into[place] = ring.times[(ring.count - result + place) mod ring.times.len]
+
+
 func shares*[S](ring: var Ring[S], marks: openArray[float], into: var openArray[float]) =
   ## Write share of readings that took at least each mark, marks in rising order.
   ##   Sorts times once, then walks both lists together, so curve of many marks costs one pass.
-  let count = ring.len
-  if count > 0: ring.gather(locate(-1, Measure.Time, false), count)
+  let count = ring.lenTimes
+  ring.scratch.setLen(count)
+  for place in 0..<count: ring.scratch[place] = ring.times[place]
+  ring.scratch.sort
   var below = 0
   for index in 0..<min(marks.len, into.len):
     while below < count and ring.scratch[below] < marks[index]: inc below

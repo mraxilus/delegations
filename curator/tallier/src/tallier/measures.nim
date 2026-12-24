@@ -46,7 +46,9 @@ type  #  Define measures, their coverage, and figures.
     Painting,  ## Name work of graphics processor, and of process that paints page.
     Collection,  ## Name collection of memory, which lands in stage that it interrupts.
     Literals,  ## Name objects and lists of page that code writes as literals.
-    Host  ## Name script of window around page, where it runs under 50 ms.
+    Host,  ## Name script of window around page, where it runs under 50 ms.
+    Tasks,  ## Name long tasks of page, where engine reports none.
+    Scripts  ## Name scripts of page by name, where engine names none.
 
   Amounts* = array[Measure, float]  ## Define raw amount of each measure, absent ones too.
 

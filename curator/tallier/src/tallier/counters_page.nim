@@ -67,8 +67,6 @@ const
     ## List sizes and places that element of HTML alone tells.
   NAMES_BOX = [cstring"getBoundingClientRect", cstring"getClientRects"]
     ## List routines that measure element or range.
-  UNSEEN_TARGET* = {Unseen.Painting, Unseen.Collection, Unseen.Literals, Unseen.Host}
-    ## List work that no figure shows here.
   BYTES_PART = 8.0  ## Count bytes of each number, flag, reference, character and member copied.
   KIND_SET = 19  ## Spell kind of set in type information that Nim emits.
   KIND_POINTER = 21  ## Spell kind of `ptr`, whose target no copy enters.
@@ -268,6 +266,27 @@ proc replaceAll() =
 
 
 #[ Reader ]#
+
+proc isObservable*(kind: cstring): bool {.importjs: """
+(typeof PerformanceObserver === 'function' &&
+  (PerformanceObserver.supportedEntryTypes || []).includes(#))""".}
+  ## Tell whether engine gives entries of that kind.
+
+
+proc hasTasks*(): bool = isObservable("longtask")
+  ## Tell whether engine reports long tasks.
+
+
+proc hasScripts*(): bool = isObservable("long-animation-frame")
+  ## Tell whether engine names scripts of long frame.
+
+
+proc unseen*(): set[Unseen] =
+  ## List work that no figure shows here, and what engine does not report.
+  result = {Unseen.Painting, Unseen.Collection, Unseen.Literals, Unseen.Host}
+  if not hasTasks(): result.incl Unseen.Tasks
+  if not hasScripts(): result.incl Unseen.Scripts
+
 
 proc readCounts*(into: var Amounts) =
   ## Write running count of each measure but time.

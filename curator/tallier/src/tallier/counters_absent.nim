@@ -10,7 +10,7 @@ when compileOption("profiler"):
 import ./measures
 
 
-const UNSEEN_TARGET* = {Unseen.Painting}
+func unseen*(): set[Unseen] = {Unseen.Painting}
   ## List work that no figure shows here.
 
 

@@ -11,6 +11,7 @@
 ##   Stage inside itself adds nothing to its whole, since outer one holds that time already.
 ##
 ##   Hot path is `enter` and `leave`: each reads counts and clock once, and allocates nothing.
+##     Its walks end at last measure taken, last stage open and last unit open, never at capacity.
 ##     Its cost stands in `Instrument.ms_stage`, so reader can tell it from cost of program.
 ##       Panel that timed each of 5,038 objects added 5 ms to frame it timed (#743).
 ##   Counts slow what they count, and pages most: 100,000 small copies took 6.2 ms, and 20.8 ms
@@ -29,8 +30,10 @@ import ./[clocks, counters, measures, readings]
 
 const  #  Bound what tally holds.
   READINGS* {.define: "tallier.readings".} = 480
-    ## Bound frames kept: 4 s at 120 frames in second.
-    ##   Curve over 17 s asks for 2,040, at 208 bytes for each stage of each frame.
+    ## Bound frames kept with their rows: 4 s at 120 frames in second.
+    ##   Each one takes 208 bytes for each stage.
+  TIMES* {.define: "tallier.times".} = 2048
+    ## Bound frames whose whole time is kept: 17 s at that rate, for curve of frame times.
   READINGS_OTHER = 64  ## Bound acts, runs and batches kept, each.
   DEPTH_MAX = 64  ## Bound stages open at once; deeper one counts, and its time stays outside.
   SPANS_MAX = 8  ## Bound units open at once: one frame, one run, one batch, and acts.
@@ -43,6 +46,8 @@ const  #  Bound what tally holds.
 static:
   doAssert READINGS in 2..100_000,
     "Ring keeps 2 to 100,000 frames; got `" & $READINGS & "`."
+  doAssert TIMES in READINGS..1_000_000,
+    "Ring keeps times of each frame that it keeps, and 1,000,000 at most; got `" & $TIMES & "`."
 
 
 type  #  Define tally, and unit that it has open.
@@ -52,9 +57,14 @@ type  #  Define tally, and unit that it has open.
     is_open: bool
     key: Key
 
+  Source* {.pure.} = enum  ## Define what reported script of page.
+    LongTask, Script, Event
+
   Tally*[S: enum] = object  ## Define what importer holds: stages open, their sums, and readings.
     is_measuring: bool
     is_counting: bool  ## Tell whether counts are taken beside times.
+    has_tasks, has_scripts: bool  ## Tell whether engine reports long tasks, and names scripts.
+    measures: int  ## Bound measures taken: each one, or time alone, which is first.
     count_starts: int  ## Count starts, so loop of earlier start can tell that it is late.
     instrument: Instrument
     ms_limit: float  ## Bound call past which it counts as over.
@@ -66,6 +76,7 @@ type  #  Define tally, and unit that it has open.
     levels: seq[float]  ## Hold `LEVEL` cells for each open stage.
     totals: seq[float]  ## Hold running row of each stage since start.
     spans: array[SPANS_MAX, Span]
+    spans_bound: int  ## Mark live extent of units open, where every walk stops.
     openings: seq[float]  ## Hold cells of reading for each span, as it opened.
     rings: array[Unit, Ring[S]]
 
@@ -95,12 +106,14 @@ func charge(tally: var Tally, level: int) =
     row = tally.stages[level] * COLUMNS
     is_outer = tally.isOuter(level)
   tally.totals[row+COLUMN_CHARGES] += 1.0
-  for measure in 0..<MEASURES:
-    let amount = tally.now[Measure(measure)] - tally.levels[at+measure]
+  for measure in 0..<tally.measures:
+    let
+      now = tally.now[Measure(measure)]
+      amount = now - tally.levels[at+measure]
     tally.totals[row+COLUMN_OWN+measure] += amount - tally.levels[at+MEASURES+measure]
     if is_outer: tally.totals[row+COLUMN_WHOLE+measure] += amount
     if level > 0: tally.levels[at-LEVEL+MEASURES+measure] += amount
-    tally.levels[at+measure] = tally.now[Measure(measure)]
+    tally.levels[at+measure] = now
     tally.levels[at+MEASURES+measure] = 0.0
 
 
@@ -117,9 +130,9 @@ proc entered[S](tally: var Tally[S], stage: S) =
     return
   let at = tally.depth * LEVEL
   tally.stages[tally.depth] = ord(stage)
-  for measure in 0..<MEASURES: tally.levels[at+MEASURES+measure] = 0.0
+  for measure in 0..<tally.measures: tally.levels[at+MEASURES+measure] = 0.0
   tally.read(is_opening = true)
-  for measure in 0..<MEASURES: tally.levels[at+measure] = tally.now[Measure(measure)]
+  for measure in 0..<tally.measures: tally.levels[at+measure] = tally.now[Measure(measure)]
   tally.levels[at+LEVEL-1] = tally.now[Measure.Time]
   inc tally.depth
 
@@ -141,7 +154,7 @@ proc left[S](tally: var Tally[S], stage: S) =
       ms = tally.now[Measure.Time] - tally.levels[top*LEVEL+LEVEL-1]
     tally.charge(top)
     if ms > tally.ms_limit: tally.totals[column+COLUMN_OVER] += 1.0
-    for index in 0..<SPANS_MAX:  # Item of `for` over spans would copy each one on JS.
+    for index in 0..<tally.spans_bound:  # Item of `for` over spans would copy each one on JS.
       if not tally.spans[index].is_open: continue
       let cell = index * stride(S) + HEADS + column + COLUMN_LONGEST
       tally.openings[cell] = max(tally.openings[cell], ms)
@@ -200,7 +213,7 @@ func findSpan(tally: Tally, key: Key): int =
   ## Locate open unit, -1 where it is not open.
   template span: untyped = tally.spans[index]
     ## Alias unit asked about, since item of `for` over spans would copy each one on JS.
-  for index in 0..<SPANS_MAX:
+  for index in 0..<tally.spans_bound:
     if span.is_open and span.key == key: return index
   -1
 
@@ -211,8 +224,13 @@ func open[S](tally: var Tally[S], key: Key) =
     if tally.spans[index].is_open: continue
     tally.spans[index].is_open = true
     tally.spans[index].key = key
-    let at = index * stride(S)
+    tally.spans_bound = max(tally.spans_bound, index + 1)
+    let
+      at = index * stride(S)
+      is_frame = key == Unit.Frame.toKey
     tally.openings[at+HEAD_BROWSER] = ABSENT
+    tally.openings[at+HEAD_TASKS] = if is_frame and tally.has_tasks: 0.0 else: ABSENT
+    tally.openings[at+HEAD_SCRIPTS] = if is_frame and tally.has_scripts: 0.0 else: ABSENT
     for measure in Measure: tally.openings[at+HEAD_WHOLE+ord(measure)] = tally.now[measure]
     for cell in 0..<tally.totals.len:
       let is_longest = cell mod COLUMNS == COLUMN_LONGEST
@@ -220,7 +238,14 @@ func open[S](tally: var Tally[S], key: Key) =
     return
 
 
-func close[S](tally: var Tally[S]; index, calls: int) =
+func close(tally: var Tally, index: int) =
+  ## Take unit off those open, and draw their live extent in.
+  tally.spans[index].is_open = false
+  while tally.spans_bound > 0 and not tally.spans[tally.spans_bound-1].is_open:
+    dec tally.spans_bound
+
+
+func keep[S](tally: var Tally[S]; index, calls: int) =
   ## Close open unit at counts as last read, and keep its reading.
   let key = tally.spans[index].key
   template ring: untyped = tally.rings[key.unit]
@@ -228,28 +253,30 @@ func close[S](tally: var Tally[S]; index, calls: int) =
   let
     at = index * stride(S)
     number = ring.count
-    to = ring.push
-  ring.put(to + HEAD_ACT, if int(key) < UNITS: ABSENT else: float(int(key) - UNITS))
-  ring.put(to + HEAD_NUMBER, float(number))
-  ring.put(to + HEAD_CALLS, float(calls))
-  ring.put(to + HEAD_START, tally.openings[at+HEAD_WHOLE+ord(Measure.Time)])
-  ring.put(to + HEAD_BROWSER, tally.openings[at+HEAD_BROWSER])
-  ring.put(to + HEAD_TASK, ABSENT)
+    cell_time = HEAD_WHOLE + ord(Measure.Time)
+    to = ring.push(tally.now[Measure.Time] - tally.openings[at+cell_time])
+  ring.putAt(to, HEAD_ACT, if int(key) < UNITS: ABSENT else: float(int(key) - UNITS))
+  ring.putAt(to, HEAD_NUMBER, float(number))
+  ring.putAt(to, HEAD_CALLS, float(calls))
+  ring.putAt(to, HEAD_START, tally.openings[at+cell_time])
+  ring.putAt(to, HEAD_TASK, ABSENT)
+  for head in [HEAD_BROWSER, HEAD_TASKS, HEAD_SCRIPTS]:
+    ring.putAt(to, head, tally.openings[at+head])
   for measure in Measure:
     let cell = HEAD_WHOLE + ord(measure)
-    ring.put(to + cell, tally.now[measure] - tally.openings[at+cell])
+    ring.putAt(to, cell, tally.now[measure] - tally.openings[at+cell])
   for cell in 0..<tally.totals.len:
     let
       is_longest = cell mod COLUMNS == COLUMN_LONGEST
       opened = tally.openings[at+HEADS+cell]
-    ring.put(to + HEADS + cell, if is_longest: opened else: tally.totals[cell] - opened)
-  tally.spans[index].is_open = false
+    ring.putAt(to, HEADS + cell, if is_longest: opened else: tally.totals[cell] - opened)
+  tally.close(index)
 
 
 proc beginUnit[S](tally: var Tally[S], key: Key) =
   ## Split stages and open unit, in place of same one where it stands open.
   let index = tally.findSpan(key)
-  if index >= 0: tally.spans[index].is_open = false
+  if index >= 0: tally.close(index)
   tally.read(is_opening = true)
   tally.split
   tally.open(key)
@@ -261,7 +288,7 @@ proc finishUnit[S](tally: var Tally[S], key: Key, calls = 1) =
   if index < 0: return
   tally.read(is_opening = false)
   tally.split
-  tally.close(index, calls)
+  tally.keep(index, calls)
 
 
 proc frame*[S](tally: var Tally[S]) =
@@ -271,7 +298,7 @@ proc frame*[S](tally: var Tally[S]) =
     tally.read(is_opening = true)
     tally.split
     let index = tally.findSpan(Unit.Frame.toKey)
-    if index >= 0: tally.close(index, 1)
+    if index >= 0: tally.keep(index, 1)
     tally.open(Unit.Frame.toKey)
 
 
@@ -281,9 +308,14 @@ proc skipFrame*[S](tally: var Tally[S]) =
   quietly: tally.beginUnit(Unit.Frame.toKey)
 
 
-proc begin*[S](tally: var Tally[S], act: S) =
+proc begin*[S](tally: var Tally[S], act: S, ms_from = Inf) =
   ## Open act whose result stands later, as load that ends some frames on; else take `act`.
-  if tally.is_measuring: quietly: tally.beginUnit(act.toKey)
+  ##   With `ms_from`, act began at that earlier time, as press of key does before its handler.
+  if not tally.is_measuring: return
+  quietly:
+    tally.beginUnit(act.toKey)
+    let cell = tally.findSpan(act.toKey) * stride(S) + HEAD_WHOLE + ord(Measure.Time)
+    if cell >= 0: tally.openings[cell] = min(tally.openings[cell], ms_from)
 
 
 proc finish*[S](tally: var Tally[S], act: S) =
@@ -353,14 +385,23 @@ proc browserTook*[S](tally: var Tally[S]; number: int; ms_posted: float) =
       tally.openings[index*stride(S)+HEAD_BROWSER] = max(0.0, ms_now - ms_from)
     elif age in 0..<tally.rings[Unit.Frame].len:
       let ms_end = min(ms_now, tally.rings[Unit.Frame].closed(age))
-      tally.rings[Unit.Frame].putHead(age, HEAD_BROWSER, max(0.0, ms_end - ms_posted))
+      tally.rings[Unit.Frame].put(age, HEAD_BROWSER, max(0.0, ms_end - ms_posted))
 
 
-proc taskTook*[S](tally: var Tally[S], name: string; ms_start, ms: float): bool {.discardable.} =
+proc hear*[S](tally: var Tally[S]; has_tasks, has_scripts: bool) =
+  ## Learn which scripts engine reports, so frame with none reads 0, and never as unheard.
+  tally.has_tasks = has_tasks
+  tally.has_scripts = has_scripts
+
+
+proc taskTook*[S](
+  tally: var Tally[S]; source: Source, name: string; ms_start, ms: float
+): bool {.discardable.} =
   ## Give frame that script ran in its name and time, and tell whether that frame has closed.
   ##   Longest script stands, and one that engine names stands before any nameless one.
   ##   Named script that runs past end of its frame is callback that closes it, so it is left out.
-  ##     Nameless task may hold whole frame, so it is cut at that end instead.
+  ##     Long task may hold whole frame, so it is cut at that end instead.
+  ##   Event runs as script of its frame too, so it adds to neither sum.
   template ring: untyped = tally.rings[Unit.Frame]
     ## Alias ring of frames.
   if not tally.is_measuring: return true
@@ -369,13 +410,25 @@ proc taskTook*[S](tally: var Tally[S], name: string; ms_start, ms: float): bool 
     if ms_start < ring.opened(age): continue
     let
       ms_room = ring.closed(age) - ms_start
+      ms_held = min(ms, ms_room)
       held = ring.cell(age, HEAD_TASK)
-      is_held_named = ring.name(age).len > 0
-    if ms_room < 0.0 or (name.len > 0 and ms > ms_room): return true
+      is_named = source != Source.LongTask
+    if ms_room < 0.0 or (is_named and ms > ms_room): return true
+
+    # Add script to sum of its source, where that frame was heard.
+    let column =
+      case source
+      of Source.LongTask: HEAD_TASKS
+      of Source.Script: HEAD_SCRIPTS
+      of Source.Event: HEAD_TASK
+    if source != Source.Event: ring.put(age, column, ring.cell(age, column) + ms_held)
+
+    # Keep longest one, named before nameless.
     if held == held:  # Holds script already, since NaN equals nothing.
-      if is_held_named and name.len == 0: return true
-      if is_held_named == (name.len > 0) and held >= min(ms, ms_room): return true
-    ring.putHead(age, HEAD_TASK, min(ms, ms_room))
+      let is_held_named = ring.name(age).len > 0
+      if is_held_named and not is_named: return true
+      if is_held_named == is_named and held >= ms_held: return true
+    ring.put(age, HEAD_TASK, ms_held)
     ring.putName(age, name)
     return true
   true
@@ -406,39 +459,60 @@ template slowest*[S](tally: Tally[S], unit: Unit): Option[Reading[S]] =
   quiet(tally.rings[unit].reading(unit, tally.rings[unit].slowest))
 
 
-func milliseconds*(tally: Tally, unit: Unit, age: int): Option[float] =
-  ## Get time of one reading by age with no form built, as line of frame times needs it.
-  if age < 0 or age >= tally.rings[unit].len: return none(float)
-  some(tally.rings[unit].cell(age, HEAD_WHOLE + ord(Measure.Time)))
+func times*(tally: Tally, unit: Unit, into: var openArray[float]): int =
+  ## Write times of newest readings, oldest one first, and give count of them.
+  ##   Line of frame times takes them so, since form of each reading would cost it 0.2 ms.
+  ##   Up to `TIMES` frames stand here, where rows stand for `READINGS` alone.
+  tally.rings[unit].times(into)
 
 
 template mean*[S](
-  tally: Tally[S], unit: Unit, measure: Measure, count: int = READINGS
+  tally: Tally[S], unit: Unit, measure: Measure, count: int = READINGS, ms_least = 0.0
 ): Option[float] =
   ## Get mean of whole readings over newest ones, none where there is none.
-  quiet(tally.rings[unit].mean(-1, measure, false, count))
+  ##   With `ms_least`, each sum here takes slow readings alone, those that took so long at least.
+  ##   With `as_ran`, sum of stage takes readings alone in which it ran.
+  ##     Stage of 4 ms in one frame of ten else reads mean of 0.4 and median of 0.
+  ##   With `as_own`, it leaves out stages that ran inside it.
+  quiet(tally.rings[unit].mean(ask(-1, measure, false, false, count, ms_least)))
 
 
 template mean*[S](
-  tally: Tally[S], unit: Unit, stage: S, measure: Measure, as_own = false, count: int = READINGS
+  tally: Tally[S], unit: Unit, stage: S, measure: Measure, as_own = false, as_ran = false,
+  count: int = READINGS, ms_least = 0.0
 ): Option[float] =
-  ## Get mean of one stage over newest readings, those where it did not run too.
-  quiet(tally.rings[unit].mean(ord(stage), measure, as_own, count))
+  ## Get mean of one stage over newest readings, none where there is none.
+  quiet(tally.rings[unit].mean(ask(ord(stage), measure, as_own, as_ran, count, ms_least)))
 
 
 template median*[S](
-  tally: var Tally[S], unit: Unit, measure: Measure, count: int = READINGS
+  tally: var Tally[S], unit: Unit, measure: Measure, count: int = READINGS, ms_least = 0.0
 ): Option[float] =
   ## Get median of whole readings over newest ones, none where there is none.
-  quiet(tally.rings[unit].median(-1, measure, false, count))
+  quiet(tally.rings[unit].median(ask(-1, measure, false, false, count, ms_least)))
 
 
 template median*[S](
-  tally: var Tally[S], unit: Unit, stage: S, measure: Measure, as_own = false,
-  count: int = READINGS
+  tally: var Tally[S], unit: Unit, stage: S, measure: Measure, as_own = false, as_ran = false,
+  count: int = READINGS, ms_least = 0.0
 ): Option[float] =
-  ## Get median of one stage over newest readings, those where it did not run too.
-  quiet(tally.rings[unit].median(ord(stage), measure, as_own, count))
+  ## Get median of one stage over newest readings, none where there is none.
+  quiet(tally.rings[unit].median(ask(ord(stage), measure, as_own, as_ran, count, ms_least)))
+
+
+template most*[S](
+  tally: Tally[S], unit: Unit, measure: Measure, count: int = READINGS, ms_least = 0.0
+): Option[float] =
+  ## Get largest amount of whole readings over newest ones, none where there is none.
+  quiet(tally.rings[unit].most(ask(-1, measure, false, false, count, ms_least)))
+
+
+template most*[S](
+  tally: Tally[S], unit: Unit, stage: S, measure: Measure, as_own = false, as_ran = false,
+  count: int = READINGS, ms_least = 0.0
+): Option[float] =
+  ## Get largest amount of one stage over newest readings, none where there is none.
+  quiet(tally.rings[unit].most(ask(ord(stage), measure, as_own, as_ran, count, ms_least)))
 
 
 proc shares*[S](
@@ -479,6 +553,7 @@ proc clear[S](tally: var Tally[S]) =
   tally.depth = 0
   tally.depth_lost = 0
   for index in 0..<SPANS_MAX: tally.spans[index].is_open = false
+  tally.spans_bound = 0
   for cell in 0..<tally.totals.len: tally.totals[cell] = 0.0
 
 
@@ -496,7 +571,8 @@ proc start*[S](tally: var Tally[S], ms_limit = Inf, is_counting = true) =
   ##   Without `is_counting`, times alone are taken, and no routine is replaced for this tally.
   if tally.is_measuring: return
   tally.is_counting = is_counting
-  tally.instrument.unseen = UNSEEN_TARGET
+  tally.measures = if is_counting: MEASURES else: ord(Measure.Time) + 1
+  tally.instrument.unseen = unseen()
   if is_counting:
     let (coverage, gaps) = startCounters()
     tally.instrument.coverage = coverage
@@ -513,8 +589,9 @@ proc start*[S](tally: var Tally[S], ms_limit = Inf, is_counting = true) =
     tally.totals = newSeq[float]((ord(S.high) + 1) * COLUMNS)
     tally.openings = newSeq[float](SPANS_MAX * stride(S))
     for unit in Unit:
-      let capacity = if unit == Unit.Frame: READINGS else: READINGS_OTHER
-      tally.rings[unit] = initRing[S](capacity, tally.instrument.coverage)
+      let (capacity, times) =
+        if unit == Unit.Frame: (READINGS, TIMES) else: (READINGS_OTHER, READINGS_OTHER)
+      tally.rings[unit] = initRing[S](capacity, times, tally.instrument.coverage)
     tally.ms_limit = Inf
   tally.instrument.ms_stage = tally.calibrate
   tally.clear

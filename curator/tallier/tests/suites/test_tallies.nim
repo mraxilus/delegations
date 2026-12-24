@@ -240,6 +240,19 @@ suite "Internal: Tallies":
     check frame.rows[Stage.Place].own[Measure.Time] == some(3.0)  # act names its work in frame too
 
 
+  test "act that began before its handler holds that wait, and no stage does":
+    MS_SIMULATED = 100.0
+    TALLY_SUITE.begin(Stage.Pick, ms_from = 88.0)
+    TALLY_SUITE.stage(Stage.Pick): rest(5.0)
+    rest(2.0)
+    TALLY_SUITE.finish(Stage.Pick)
+    let reading = TALLY_SUITE.reading(Unit.Act).get
+    check reading.ms_start == 88.0
+    check reading.whole[Measure.Time] == some(19.0)
+    check reading.rows[Stage.Pick].own[Measure.Time] == some(5.0)
+    check reading.rest(Measure.Time) == some(14.0)
+
+
   test "tally that stopped measures nothing, and keeps readings until next start":
     TALLY_SUITE.frame
     TALLY_SUITE.stage(Stage.Draw): rest(1.0)

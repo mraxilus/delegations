@@ -12,7 +12,7 @@ import std/[jsffi, options]
 import ../../src/tallier
 
 
-type Stage {.pure.} = enum Building, Measuring, Opening
+type Stage {.pure.} = enum Building, Measuring, Opening, Pressing
   ## Define stages of page.
 
 
@@ -112,6 +112,21 @@ proc openLater() {.exportc.} =
   requestFrame(step)
 
 
+proc workAside(): JsObject {.exportc.} =
+  ## Make one run in worker, and give its reading as object that message carries.
+  TALLY_PAGE.start()
+  TALLY_PAGE.run: TALLY_PAGE.stage(Stage.Building): hold(5.0)
+  let reading = TALLY_PAGE.reading(Unit.Run).get
+  TALLY_PAGE.stop()
+  reading.toObject
+
+
+proc countAside(message: JsObject): int {.exportc.} =
+  ## Count calls that reading from worker holds, once it is reading again; -1 where it is none.
+  let found = message.toReading(Stage)
+  if found.isNone: -1 else: found.get.rows[Stage.Building].calls
+
+
 proc addButton() {.exportc.} =
   ## Add button whose press holds thread, with no stage around it.
   ##   Holds it past 16 ms, below which engine may report no event, and below 50 ms.
@@ -119,4 +134,6 @@ proc addButton() {.exportc.} =
   button.id = cstring"press"
   button.textContent = cstring"."
   discard button.addEventListener(cstring"click", proc(event: JsObject) = hold(30.0))
+  discard button.addEventListener(cstring"keydown", proc(event: JsObject) =
+    TALLY_PAGE.actPainted(Stage.Pressing, event): hold(20.0))
   discard document().body.append(button)

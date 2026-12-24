@@ -7,7 +7,7 @@
 ##   | `readCounts`      | writes running count of each measure but time                  |
 ##   | `quietly`         | runs work of tallier itself, of which nothing is counted       |
 ##   | `quiet`           | does same for work that gives value                            |
-##   | `UNSEEN_TARGET`   | lists work that no figure of target shows                      |
+##   | `unseen`          | lists work that no figure shows on target, or in engine of it  |
 ##   |-------------------|----------------------------------------------------------------|
 ##   Counts only rise, but for memory held, which falls as program gives it back.
 ##     Stretch of work is difference of two reads either way.
