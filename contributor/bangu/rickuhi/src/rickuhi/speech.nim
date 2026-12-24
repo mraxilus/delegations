@@ -4,7 +4,7 @@
 ##   | Code          | Meaning                                        | Example                   |
 ##   |---------------|------------------------------------------------|---------------------------|
 ##   | `initHabits`  | which word follows which, counted in texts     |                           |
-##   | `guesses`     | likeliest row of words, each with its chance   | `na,??im,pei` -> `jimpe`  |
+##   | `guesses`     | likeliest row of words, each with its chance   | `TAV,?a` -> `tavla`       |
 ##   | `CHANCE_SURE` | chance from which word needs no second look    |                           |
 ##   |---------------|------------------------------------------------|---------------------------|
 ##
@@ -65,6 +65,7 @@ type  #  Define what listener wrote, and what texts say of words.
     words: seq[string]  # First one is empty, and stands for start of text.
     indices: Table[string, int]
     counts: seq[int]  # Times that each word stands in texts.
+    counts_followed: seq[int]  # Times that some word follows each; last word of text has none.
     follows: seq[int]  # Different words that follow each.
     pairs: Table[(int, int), int]  # Times that second word follows first.
     total: int  # Words of all texts.
@@ -81,7 +82,7 @@ type  #  Define what listener wrote, and what texts say of words.
 
 type  #  Define search: words under way, and places where one ended.
   Path = object  # Define word under way; weight is `-ln` of chance, so least one is likeliest.
-    weight, least: float  # Weight so far, and least weight of its end.
+    weight, least: float  # Weight so far, and least weight of its end by counts of words alone.
     node: int
     origin: int  # Place where word starts.
     stem: int  # Parts of compound so far; `STEM_NONE` where word is no compound.
@@ -97,8 +98,8 @@ type  #  Define search: words under way, and places where one ended.
     at: int  # Marks before it.
     word: int
     is_paused: bool
-    weight: float  # Weight of likeliest row up to here.
-    arrivals: seq[Arrival]  # Likeliest way first.
+    weight: float  # Weight of first row that got here, from which each later step counts.
+    arrivals: seq[Arrival]
 
   Lattice = object  # Define every row that search kept.
     places: seq[Place]  # Each place after each one that leads to it.
@@ -110,11 +111,9 @@ const  #  Fix chance of each thing that listener and speaker do.
   RATE_UNCLEAR = 0.116  # Rates of first four are those that `tsicrepu` measured on 17 recordings.
   RATE_WRONG = 0.013
   RATE_LOST = 0.020
-  RATE_ADDED = 0.036
+  RATE_ADDED = 0.036  # Listener adds unclear sound alone, so each clear one stands for sound said.
   SOUNDS_ALIKE = 8  # Share wrong sound among as many; no count stands behind it.
   RATE_KIND_WRONG = 0.05  # Unclear vowel that is consonant, or reverse; no count behind it.
-  RATE_ADDED_CLEAR = 0.0001  # Clear sound that nobody said; no count behind it.
-  RATE_PAUSE_INSIDE = 0.0003  # Pause inside word; no count behind it.
   RATE_PAUSE_FORCED = 0.97  # Pause before `i`, and after name, which must close with one (4.8).
   RATE_PAUSE_VOWEL = 0.8  # Pause before other word that opens with vowel.
   RATE_PAUSE_OTHER = 0.12
@@ -125,6 +124,7 @@ const  #  Fix how texts weigh against sounds, and how far search looks.
     # Weigh words by as much of weight that texts give, since texts are few and sounds are plain.
   COUNT_UNSEEN = 0.3  # Count word that no text holds as often.
   DISCOUNT = 0.75  # Take as much from each count of pair, for pairs that no text holds.
+  PARTS_MOST = 6  # Bound parts of compound, so row of noise makes no endless one.
   PATHS_MOST = 1500  # Bound words under way at each mark.
   SHARE_COMPOUNDS = 4
     # Leave one path of as many to compounds; else name crowds words out with rows of rafsi that
@@ -204,18 +204,13 @@ func toMarks(heard: string): seq[Mark] =
 
 #[ Habits ]#
 
-func toWord(text: string): string =
-  ## Give word as lists spell it, or nothing where parser reads no word.
-  result = text.toLowerAscii.replace(".", "").replace(",", "")
-  if result.anyIt($it notin SOUNDS) or result.readWord.toTerminal.isNone: result = ""
-
-
 func addWord(habits: var Habits, word: string): int =
   ## Give number of word, new one where habits lack it.
   result = habits.indices.mgetOrPut(word, habits.words.len)
   if result == habits.words.len:
     habits.words.add word
     habits.counts.add 0
+    habits.counts_followed.add 0
     habits.follows.add 0
 
 
@@ -235,17 +230,15 @@ func addSounds(nodes: var seq[Node], origin: int, letters: string): int =
 
 func countText(habits: var Habits, text: string) =
   ## Count words of text, and each pair of them.
-  ##   Leave out text that quotes other language, whose words can look like lojban.
-  if "zoi" in text or "la'o" in text: return
+  ##   Parser reads no word in quotation of other language, so row of words starts again after it.
   var before = START
   for occurrence in text.readTextMarked.occurrences:
-    let word = occurrence.text.toWord
-    if word.len == 0:
+    if occurrence.reading.toTerminal.isNone:
       before = START
       continue
-    let at = habits.addWord(word)
-    if before == START: inc habits.counts[START]
+    let at = habits.addWord(occurrence.text)
     inc habits.counts[at]
+    inc habits.counts_followed[before]
     inc habits.total
     if habits.pairs.mgetOrPut((before, at), 0) == 0: inc habits.follows[before]
     inc habits.pairs[(before, at)]
@@ -314,9 +307,9 @@ func weightPart(habits: Habits, part: int): float =
 func weightAfter(habits: Habits, before, word: int): float =
   ## Weigh word by how often it follows word before it, and else by how often it stands alone.
   let alone = habits.weightWord(word)
-  if before > habits.counts.high or habits.counts[before] == 0: return alone
+  if before > habits.counts.high or habits.counts_followed[before] == 0: return alone
   let
-    count = float(habits.counts[before])
+    count = float(habits.counts_followed[before])
     kept = max(0.0, float(habits.pairs.getOrDefault((before, word))) - DISCOUNT) / count
     left = DISCOUNT * float(habits.follows[before]) / count
   SHARE_HABITS * (kept + left * exp(-alone / SHARE_HABITS)).weight
@@ -336,6 +329,7 @@ func fillLeast(habits: var Habits, node: int): float =
 func initHabits*(texts: openArray[string]): Habits =
   ## Count which word follows which in lojban texts, and learn sounds of each word.
   ##   Take texts like speech to hear, 20,000 words or more; habits serve every speech after that.
+  ##   Words of other language count for nothing, where `zoi` or `la'o` quotes them.
   ##   Without texts, each word of parser's lists is as likely as other.
   result.nodes = newSeqWith(STEM + 1, Node())
   discard result.addWord("")
@@ -385,22 +379,14 @@ func weightSaid(mark: Mark, sound: Sound): float =
     RATE_UNCLEAR.weight + (if is_kind: 0.0 else: RATE_KIND_WRONG.weight)
 
 
-func weightSkipped(mark: Mark): float =
-  ## Weigh mark that stands for no sound of word under way.
-  case mark.kind
-  of KindMark.Clear: RATE_ADDED_CLEAR.weight
-  of KindMark.Pause: RATE_PAUSE_INSIDE.weight
-  else: RATE_ADDED.weight
-
-
 func search(habits: Habits, marks: openArray[Mark]): Lattice =
   ## Find likely rows of words for marks, likeliest words under way first at each mark.
-  ##   Each mark takes `PATHS_MOST` paths at most, and each path starts one for each next sound.
+  ##   `PATHS_MOST` paths go on at most from each mark, and each starts one for each next sound.
   ##     Paths die with their mark; places and parts of compounds alone stay to end.
   ##   Long routine keeps moves of one path in one place, since they share its weight.
   var
     now, after = initHeapQueue[Path]()  # Paths before this mark, and those past it.
-    stems = newSeq[tuple[before, part: int]](STEM_EMPTY + 1)
+    stems = newSeq[tuple[before, part, count: int]](STEM_EMPTY + 1)
     coined: Table[string, int]
   now.push Path(node: ROOT, word: START)
   for at in 0..marks.len:
@@ -422,6 +408,7 @@ func search(habits: Habits, marks: openArray[Mark]): Lattice =
         )
         let place = places.mgetOrPut((path.word, path.is_paused), result.places.len)
         if place < result.places.len:
+          # Way from later place holds word whose sounds are all lost, and other way beats it.
           if path.origin < place: result.places[place].arrivals.add arrival
           continue
         result.places.add Place(
@@ -461,26 +448,29 @@ func search(habits: Habits, marks: openArray[Mark]): Lattice =
           if number == habits.words.len + result.coined.len: result.coined.add word
           close(number, habits.weightPart(node.final.get))
 
-      # Go on: to other part, past mark that is no sound, and past each sound that can follow.
-      template go(queue: var HeapQueue[Path], target: int, weight_step: float, base = path.stem) =
+      # Go on: to other part, past pause or added mark, and past each sound that can follow.
+      template go(
+        queue: var HeapQueue[Path], target: int, weight_step: float, base = path.stem,
+        paused = path.is_paused
+      ) =
         var gone = path
-        gone.stem = base
         gone.weight += weight_step
-        gone.node = target
         gone.least = habits.nodes[target].least
+        gone.node = target
+        gone.stem = base
+        gone.is_paused = paused
         gone.is_closing = false
         queue.push gone
       if path.node == ROOT: go(now, STEM, SHARE_HABITS * RATE_COINED.weight, STEM_EMPTY)
-      if node.joint.isSome:
-        stems.add (path.stem, node.joint.get)
+      if node.joint.isSome and stems[path.stem].count < PARTS_MOST - 1:
+        stems.add (path.stem, node.joint.get, stems[path.stem].count + 1)
         go(now, STEM, habits.weightPart(node.joint.get), stems.high)
       if at < marks.len:
-        if path.node == ROOT and marks[at].kind == KindMark.Pause:
-          var paused = path
-          paused.is_paused = true
-          paused.is_closing = false
-          after.push paused
-        else: go(after, path.node, marks[at].weightSkipped)
+        case marks[at].kind
+        of KindMark.Clear: discard
+        of KindMark.Pause:
+          if path.node == ROOT: go(after, ROOT, 0, paused = true)
+        else: go(after, path.node, RATE_ADDED.weight)
       for next in node.nexts:
         go(now, next.node, RATE_LOST.weight)
         if at < marks.len:
@@ -509,18 +499,24 @@ func guesses*(habits: Habits, heard: string): seq[Guess] =
   if marks.len == 0: return
 
   # Sum chance of all rows up to each place, and from it to end of speech.
-  #   Chance is taken against likeliest row up to place, which keeps each sum near one.
+  #   Sums are logarithms, so chance of long speech stays above zero.
   var
     before, after = newSeqWith(places.len, -Inf)
-    last = -1
+    weights = newSeqWith(places.len, Inf)  # Weight of likeliest row up to each place.
+    ways = newSeq[int](places.len)  # Last way of that row.
+    last = PLACE_START
   before[PLACE_START] = 0
+  weights[PLACE_START] = 0
   for at, place in places:
-    for way in place.arrivals:
+    for number, way in place.arrivals:
       let step = way.weight - places[way.origin].weight
       before[at] = plus(before[at], before[way.origin] - step)
+      if weights[way.origin] + step < weights[at]:
+        weights[at] = weights[way.origin] + step
+        ways[at] = number
     if place.at < places[^1].at: continue
     after[at] = 0
-    if last < 0 or place.weight < places[last].weight: last = at
+    if last == PLACE_START or weights[at] < weights[last]: last = at
   for at in countdown(places.high, 0):
     for way in places[at].arrivals:
       let step = way.weight - places[way.origin].weight
@@ -539,7 +535,7 @@ func guesses*(habits: Habits, heard: string): seq[Guess] =
   # Walk likeliest row back from end of speech.
   while last != PLACE_START:
     let
-      (place, way) = (places[last], places[last].arrivals[0])
+      (place, way) = (places[last], places[last].arrivals[ways[last]])
       first = places[way.origin].at
       length = place.at - first
     if way.is_closing:
