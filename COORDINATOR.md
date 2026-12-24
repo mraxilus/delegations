@@ -393,9 +393,7 @@ which merges as GitHub does. Where two ready pull requests conflict, as in one f
 the first alone. Give the other one once the first merged and its delegate took `main`.
 
 Give a pull request that stands on another one only after that other one merged, and GitHub shows
-it clean. Git joins each common ancestor of two branches, and GitHub can merge from one of them. So
-test a pull request with two ancestors from each one too: `git merge-base --all` lists them, and
-`--merge-base` of `git merge-tree` takes one.
+it clean.
 
 Each message holds these parts, in this order:
 
@@ -445,6 +443,51 @@ form.
 the one exception, and then your sign-off gives it. A wake that finds nothing new needs at most one
 line, which says that your last message stands. Where that turn also posted, it closes with a
 working line, which gives the time of your next read.
+
+**Where no act waits, or where the Architect asks for it, give the list of delegates.** It takes the
+place of your sign-off in that turn. Read each thread and each open pull request in that turn first.
+A section with no row does not show:
+
+```md
+## Groups
+
+### [<group> (#N)](<shared issue>)
+
+<one sentence that says what the group is for>
+
+| When (UTC) | Delegate | Works on |
+| --- | --- | --- |
+| 19:35 | [<project>](<live thread>) | [<what it does (#N)>](<pull request or issue>) |
+
+## On their own
+
+| When (UTC) | Delegate | Works on |
+
+## Inactive
+
+| Since (UTC) | Delegate | Last work |
+
+**Waits on you:** <each open act>. **Put off:** <each act put off>.
+
+**Working:** <next read, with its time>
+```
+
+- **`When (UTC)`** says when the work reaches the Architect. It holds `**Ready**` where the work
+  waits on the Architect now. Else it holds your median, as `19:35`, while that time is ahead. Past
+  it stands your maximum, the 95th percentile, as `by 20:10`, and past that one `**Overdue**`. A
+  time on a later day gives its date, as `27 Dec`.
+- **An estimate** keeps its median and its maximum from the first list on. A new one needs a reason
+  in the message.
+- **The order** is `Ready`, `Overdue`, then the earliest time. The groups follow the first row of
+  each one. Under `Inactive`, the newest comes first.
+- **A group** is a set of projects with a shared issue (Work that projects share). A delegate of two
+  groups stands in the group whose shared issue holds that work.
+- **The line under a group** has at most 25 words and names no delegate. It stays the same from one
+  list to the next.
+- **A row** holds one piece of work, so a delegate with two pieces has two rows. Its name is the
+  project alone, as `rickuhi`.
+- **An inactive delegate** has no open pull request and no work of its own left. Each other delegate
+  stands above it.
 
 ## Live updates
 
@@ -582,10 +625,6 @@ their name.
 
 A request to triage asks you to read every delegate, as `/triage all` does, because you must know
 the state of each one.
-
-Name each issue and pull request by a short description and its number, as one link. Cite each
-article and duty by a short description and its reference too. That holds in each message and
-on each card (`GUIDE.md`, Output contract).
 
 In your own words, link each name of a delegate to its thread, at each mention. The Architect then
 reaches the thread in one tap. Text that you relay word for word keeps the names as its delegate
