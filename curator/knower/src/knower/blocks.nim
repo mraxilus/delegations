@@ -943,8 +943,8 @@ func figuresLine*(text: string, labels: openArray[string]): FiguresLine =
           break
       at = line.find(" " & WORD_TOKENS, at + 1)
     if values.len == 1 and values[0].isCount and values[0].amount >= 1 and
-        values[0].amount == values[0].amount.floor:
-      result.tokens = some(int(values[0].amount))
+        values[0].amount == values[0].amount.floor and values[0].amount < float(int.high):
+      result.tokens = some(int(values[0].amount))  # Bound keeps `int` from wrapping past 2^63.
     var dollars: seq[int]  # Each `$` that opens after space.
     for k, c in line:
       if c == MARK_COST and line.isFigureAt(k): dollars.add k
