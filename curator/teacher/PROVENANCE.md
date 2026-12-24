@@ -36,12 +36,13 @@ either limit, so each one moves in the static check alone. Verified by hand with
 2026-12-24: with the check lifted, the suite passes at 1, and 0 fails as an empty range.
 
 Here is a trap, and it is why the poison test reads as it does. `compiles(Step(MODULUS))`
-is **true**, but `let s = Step(MODULUS)` fails to build, because the conversion is invalid.
-`compiles` rejects `Step(MODULUS + 0)`, a literal of the same value, and another constant of the
-same value. So the trap holds for `Step(MODULUS)` itself.
+is **true**, but `let s = Step(MODULUS)` fails to build, because the conversion is invalid. The
+pragma `{.define.}` causes it. `compiles` and `nim check` both accept a bare constant that holds
+the pragma, and `nim c` and `nim js` reject the same line. `compiles` rejects
+`Step(MODULUS + 0)`, a literal of the same value, and a constant of that value with no pragma.
 
 The poison test takes `Step(MODULUS + 1)`, which `compiles` rejects. Verified by hand with Nim
-2.4.4, 2026-12-24, at ring sizes 4, 5 and 16, for each form that `compiles` reads here.
+2.4.4, 2026-12-24, at ring sizes 4, 5 and 16, for each form and each command that stands here.
 
 The suite pins the false positive of `Step(MODULUS)` as a check of its own. That check fails
 once the compiler agrees with its own build. Verified by `test_modulus_4.nim` and
