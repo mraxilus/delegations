@@ -89,15 +89,20 @@ that it spells, as (VI.9).
 - A wrapped signature puts its return type and its pragmas on its closing line (X.3). An
   expression that does not fit breaks after a binary operator, since Nim refuses a line that
   opens with one. Each line after the first takes four spaces more than the line where the
-  statement opens.
+  statement opens. An expression that opens its own line inside a bracket keeps each of its lines
+  at the indent of that line. An `if` or a split call on its own line after `=` takes one level.
+- A split call closes on a line of its own (X.3). Its last argument takes no comma, except where
+  you want the split to stay.
 - Bindings group under one `const`, `let` or `var` keyword (X.5). Imports of one directory share
   one bracket in alphabetical order (`import std/[bitops, options]`). A single module takes no
   bracket.
-- A range and `^` stay tight, as exceptions to the spaces of X.9 (`0..<n`, `2^k`). A range keeps
-  its spaces where a piece beside it binds tighter (`i + 1 ..< n`).
-- Inside a bracket glued to its operand, each symbol operator stays tight
-  (`range[0..MODULUS-1]`). A word operator, such as `div`, keeps its spaces there. A bracket that
-  stands alone, as an array literal, keeps the spaces of X.9.
+- A range and `^` stay tight, as exceptions to the spaces of X.9 (`0..<n`, `2^k`). A range keeps its
+  spaces where a piece beside it binds tighter (`i + 1 ..< n`). An exponent that would glue to its
+  operator takes parentheses (`a^(-b)`).
+- Inside a bracket glued to its operand, each symbol operator stays tight (`range[0..MODULUS-1]`). A
+  word operator, such as `div`, keeps its spaces there. A bracket that stands alone, as an array
+  literal, keeps the spaces of X.9. So does the generic list that a routine or a type declares after
+  its name (`func pick[I: Region | Channel]`).
 - Pragmas are a list that the language does not order (X.10). The pragmas without an argument
   come first, then those with one.
 - The block of one configuration is `when` (X.11).
@@ -109,16 +114,21 @@ that it spells, as (VI.9).
 - **Ladder:** the bindings run `const`, `let`, `var`, and the callables run `func`, `proc`,
   `iterator`, `template`, `macro`, from the weakest (IV.3).
 - **Constructs:** `func` is the default. Use `proc` only for an effect past the parameters, for
-  randomness, or for a `ref` or `ptr` parameter. Use `iterator` where lazy enumeration is the
-  concept, and yield `lent` from storage. Use `template` only for a substitution at no cost that
-  a function cannot express. Use `macro` only after the model exists in ordinary compile-time
-  functions, through one helper that takes the doc as a parameter.
+  randomness, or for a `ref` or `ptr` parameter. A lock, a wait and a signal are such effects. Use
+  `iterator` where lazy enumeration is the concept, and yield `lent` from storage. Use `template`
+  only for a substitution at no cost that a function cannot express. Use `macro` only after the
+  model exists in ordinary compile-time functions, through one helper that takes the doc as a
+  parameter.
+- **Helpers:** nest a helper used once inside the routine that owns it, and never promote it for a
+  reuse that you only expect. Where both mutable and immutable access matter, define a pair of
+  `func`s.
 - **Order:** a use comes before its definition through `{.experimental: "codeReordering".}`
   (I.1).
 - **Pragmas:** put `{.experimental: "strictFuncs".}` before the imports of every module, tests
   included. Put `{.compileTime.}` on each member of a compile-time family. Use `{.inline.}` for a
-  thin wrapper or a tiny hot accessor. Use `{.noinit.}` only where each path writes each element
-  of `result`.
+  thin wrapper or a tiny hot accessor. Use `{.noinit.}` only where each path writes each element of
+  `result`. Put `{.pure.}` on a small enum that names an axis, and qualify its members
+  (`Region.North`). Put `{.raises: [].}` on a routine whose doc claims no exceptions (VI.7).
 - **Profiler:** right after the pragmas of each program entry, umbrella module and shared test
   suite, put `when compileOption("profiler"):` and, on the next line, `import std/nimprof`. A
   stub takes the import from the suite that it includes.
@@ -134,17 +144,20 @@ that it spells, as (VI.9).
   type declares its prefix, as `{.typeid: "user".}`. Where no library of the project gives the type
   and the pragma, write them with the standard library (II.8). A maker makes each new identifier,
   since a bare constructor gives the nil one.
-- **Absence and floats:** return `Option[T]` for absence, and never `-1` or `NaN` (IV.4). Define
-  `=~` as `abs(a - b) <= TOLERANCE_ABS * max(1.0, max(abs(a), abs(b)))`, and poison `==` on floats
-  (IV.5). Put an expensive check under `when compileOption("assertions"):`.
+- **Absence and floats:** return `Option[T]` for absence, and never `-1` or `NaN` (IV.4). Where a
+  foreign boundary cannot carry an `Option`, translate through one named constant. Put it at the
+  return of the routine at that boundary, and never upstream of it. Define `=~` as
+  `abs(a - b) <= TOLERANCE_ABS * max(1.0, max(abs(a), abs(b)))`, and poison `==` on floats (IV.5).
+  Put an expensive check under `when compileOption("assertions"):`.
 - **Messages:** a message states its claim first, then quotes each value in backticks, as the
   `static` check of the worked example does (IV.4). Write `{x=}` where the value alone would not
   say which binding it is. An interpolated string takes each value in braces, and never joins a
   value to it by `&`.
-- **Storage:** use an array indexed by an enum for a closed domain, and a `range` type for a
-  bounded index. Use `seq`, `Table` and `string` only at compile time, or in a tool that runs
-  once. At runtime, use `string` only for display. Give a field its default inline, and mark
-  each field whose absence is a mistake `{.requiresInit.}`.
+- **Storage:** use an array indexed by an enum for a closed domain, and a `range` type for a bounded
+  index. Give a distinct type whose domain you walk an `items` iterator over its typedesc, so that
+  `for a in Step:` reads as the domain. Use `seq`, `Table` and `string` only at compile time, or in
+  a tool that runs once. At runtime, use `string` only for display. Give a field its default inline,
+  and mark each field whose absence is a mistake `{.requiresInit.}`.
 - **Signatures:** put commas between parameters, and semicolons between groups only where one
   group holds several parameters of one type. A tuple type takes commas between its fields. Use
   `result` for an accumulation, a bare final expression for a simple value, and `return` only
@@ -172,6 +185,9 @@ that it spells, as (VI.9).
     `template` alias and an index never copy.
   - On the JavaScript backend, a `let` or a `for` item from a `const` never copies, since a `const`
     cannot change.
+  - On the JavaScript backend, a by-value parameter copies nothing at the call, and a by-value
+    return copies inside the callee. `seq.add` and a join of strings allocate. A test holds each
+    copy that the code avoids, as a scan of the emitted script for `nimCopy`.
   - On the JavaScript backend, a closure copies each object, `seq`, string, array or tuple that it
     captures, each time it is made. So capture the scalar fields that it reads, or an index.
   - On the JavaScript backend of Nim 2.4.0 and 2.4.2, a `let` in a closure aliases a captured
@@ -189,7 +205,19 @@ that it spells, as (VI.9).
   inheritable object is always a pointer. That holds by `ccgIntroducedPtr` of Nim 2.4.2, and probes
   confirm it. So take `var` only for a write, or to pass a large `{.bycopy.}` type by
   pointer.
-- **Data:** no `JsonNode` leaves the module that speaks to the service that forces JSON.
+- **Hot functions (VII.8, VII.9):** gcc turns a loop of constant stores into a bulk fill, and the
+  default fill of `result` is one too. Generate such a function where one semantic source gives it.
+  Otherwise unroll the loop with a macro, or keep the fill and record its cost. Nim parses
+  `{.unroll.}` and ignores it. To time one function alone, call it through a `{.volatile.}` variable
+  of its procedure type.
+- **Data:** read and write a Protocol Buffers message only through the types that `import_proto3` of
+  `protobuf_serialization` generates from its schema. Give an `optional` field its default with
+  `get`, and catch `SerializationError` where the bytes come from outside.
+- **Text format files:** have `protoc --encode` write the binary of a `.txtpb` file under `build/`
+  at compile time, through `gorgeEx`. Check its exit code in `static: doAssert`, then read the file
+  with `staticRead`. Never carry the binary through `staticExec`, which loses bytes. `nim check`
+  runs no command, so guard the read with `when defined(nimcheck)`.
+- **JSON:** no `JsonNode` leaves the module that speaks to the service that forces JSON.
 
 ## Tests
 
