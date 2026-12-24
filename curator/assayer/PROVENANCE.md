@@ -132,11 +132,19 @@ values. Assayer quotes the compiler for the shell, where testament writes it bar
 names nothing else refuses the run. Verified by `suites/test_plans.nim`.
 
 **A `$` name that testament does not fill refuses the file before any run.** Each run of the
-file would fail the same way, so one line says it once, and it names the `$` name. `$$` is a
-dollar sign, and `${name}` reads as `$name`, as `strutils.%` reads them. A name compares with
-case and underscores ignored, as `strutils.%` compares it, so `$FILE` and `$file_dir` fill too.
-Verified by `suites/test_plans.nim`, over each name in four spellings, bare and in braces, beside
-`strutils.%` itself.
+file would fail the same way, so one line says it once, and it names the `$` name.
+
+`$$` is a dollar sign, and `${name}` reads as `$name`, as `strutils.%` reads them. A name
+compares with case and underscores ignored, as `strutils.%` compares it, so `$FILE` and
+`$file_dir` fill too. A name runs on through each byte above 127, as `strutils.%` reads it.
+Verified by `suites/test_plans.nim`: each name in four spellings, bare and in braces, fills under
+both. Over a list of names and their edges, assayer refuses exactly where `strutils.%` raises.
+
+- A place by number (`$1`, `$#`), an unclosed brace and a lone `$` refuse too, as a convention of
+  assayer. Testament fills a place by number with the name of a key, so `$1` gives `target`. It
+  reads an unclosed brace to the end, and keeps a lone `$` as written. So none of them runs as its
+  writer means. Cost: a file that testament runs with one of them is refused here. Verified by
+  `suites/test_plans.nim`.
 
 **The rerun of a compile is its command without the cache and the program of the run.** A
 person reruns one configuration by hand with it, and a run of spaces outside quotes becomes one
