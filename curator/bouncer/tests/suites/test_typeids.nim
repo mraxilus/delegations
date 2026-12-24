@@ -108,6 +108,9 @@ type  #  Define type for each prefix that cases of specification hold.
   LettersJoined {.typeid: "a_b_c".} = object
   Longest {.typeid: PREFIX_EXAMPLE_LONGEST.} = object
 
+type  #  Define type whose mark holds prefix past macro `typeid`, as fault of build would plant it.
+  Planted {.prefixDeclared: "Planted".} = object
+
 
 func isMatch(prefix: string): bool =
   ## Decide whether prefix matches `^([a-z]([a-z_]{0,61}[a-z])?)?$` of Type Prefix, group by group.
@@ -377,6 +380,12 @@ suite "Internal: Typed Identifier":
     check not isDeclarable("user")  # Type Prefix: prefix of `User`
     check not isDeclarable("")  # Type Prefix: prefix of `Empty`
     check User.prefix == "user"  # Type Prefix: prefix of `User`
+
+
+  test "prefix that breaks its section past macro fails build where any routine reads it":
+    check not compiles(Planted.prefix)  # Type Prefix: trap of Open questions
+    check not compiles($TypeId[Planted]())  # Type Prefix: trap of Open questions
+    check not compiles(SUFFIX_EXAMPLE.toTypeId(Planted))  # Type Prefix: trap of Open questions
 
 
   test "type that declares no prefix builds; routine reading its prefix fails build":
