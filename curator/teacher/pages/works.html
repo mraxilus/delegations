@@ -51,13 +51,15 @@ body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 v
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 h1, h2, p, dl, dd { margin: 0; }
-.page { display: grid; gap: 28px 56px; max-width: 1360px; min-height: 100vh; margin: 0 auto;
-  align-content: start;
+.page { display: flex; flex-direction: column; gap: 28px 56px; max-width: 1360px;
+  min-height: 100vh; margin: 0 auto;
   padding: 24px max(20px, env(safe-area-inset-right, 0px)) 48px
     max(20px, env(safe-area-inset-left, 0px)); }
 
-/* Picture leads: it takes width of its column, and height of window at most. */
-.stage { position: relative; width: min(100%, calc(100vh - 48px)); aspect-ratio: 1;
+/* Picture leads: it takes width of its column, and what cost leaves of height of window.
+   Cost of frame stays in view while person picks fault: under picture, or at top of phone. */
+.view { display: contents; }
+.stage { position: relative; width: min(100%, calc(100vh - 200px)); aspect-ratio: 1;
   margin: 0 auto; }
 .stage canvas { display: block; width: 100%; height: 100%; }
 .veil { position: absolute; inset: 0; pointer-events: none; display: none; }
@@ -83,6 +85,7 @@ legend { padding: 0; font: 600 17px/1.3 var(--serif); }
 .notation { margin-top: 6px; font: 400 17px/1.7 var(--math); white-space: pre-line; }
 
 /* Cost of frame: two figures, and bar that fills with budget. */
+.cost { position: sticky; top: 0; z-index: 1; padding: 10px 0 12px; background: var(--ground); }
 .cost dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px 24px; align-items: end; margin-top: 10px; }
 .cost dt { color: var(--soft); font-size: 14px; }
@@ -115,16 +118,30 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
 #chart { display: block; width: 100%; height: 96px; margin-top: 10px; }
 
 @media (min-width: 900px) {
-  .page { grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); padding-inline: 32px; }
-  .stage { position: sticky; top: 24px; margin: 0; }
+  .page { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+    align-content: start; padding-inline: 32px; }
+  .view { display: grid; gap: 16px; align-self: start; position: sticky; top: 24px; }
+  .stage { margin: 0; }
+  .cost { position: static; padding: 0; }
 }
 </style>
 </head>
 <body>
 <main class="page" lang="@LANGUAGE@">
-  <div class="stage">
-    <canvas id="picture" role="img"></canvas>
-    <div id="veil" class="veil"></div>
+  <div class="view">
+    <div class="stage">
+      <canvas id="picture" role="img"></canvas>
+      <div id="veil" class="veil"></div>
+    </div>
+
+    <section class="cost" aria-labelledby="cost-head">
+      <h2 id="cost-head">@WORD:HeadCost@</h2>
+      <dl>
+        <div><dt id="budget"></dt><dd id="script"></dd></div>
+        <div><dt>@WORD:NameInterval@</dt><dd id="interval"></dd></div>
+      </dl>
+      <div id="bar" class="bar" aria-hidden="true"><i></i></div>
+    </section>
   </div>
 
   <div class="side">
@@ -139,15 +156,6 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
       <p id="about" class="about"></p>
       <p id="notation" class="notation" data-notation></p>
     </fieldset>
-
-    <section class="cost" aria-labelledby="cost-head">
-      <h2 id="cost-head">@WORD:HeadCost@</h2>
-      <dl>
-        <div><dt id="budget"></dt><dd id="script"></dd></div>
-        <div><dt>@WORD:NameInterval@</dt><dd id="interval"></dd></div>
-      </dl>
-      <div id="bar" class="bar" aria-hidden="true"><i></i></div>
-    </section>
 
     <div class="acts">
       <label for="turn">@WORD:NameTurn@

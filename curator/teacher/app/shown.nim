@@ -13,8 +13,10 @@ import std/[strformat, strutils]
 
 import ../src/works/forms
 
-const IS_FALSE {.define: "works.is_false_language".} = false
-  ## Tell whether script of page speaks false language; drive alone builds it so.
+const
+  IS_FALSE {.define: "works.is_false_language".} = false
+    ## Tell whether script of page speaks false language; drive alone builds it so.
+  SPACE_UNIT = "\u00a0"  ## Hold space between number and its unit, where no line breaks.
 
 type  #  Define words of page by message and language.
   Language* {.pure.} = enum  ## Define languages that page shows, each by its tag of BCP 47.
@@ -218,11 +220,11 @@ func numberShown(language: Language, value: float): string =
 func millisecondsShown*(language: Language, milliseconds: float): string =
   ## Say time in milliseconds.
   case language
-  of Language.English: dressed(&"{language.numberShown(milliseconds)} ms", IS_FALSE)
+  of Language.English: dressed(&"{language.numberShown(milliseconds)}{SPACE_UNIT}ms", IS_FALSE)
 
 
 func budgetShown*(language: Language, budget: float): string =
   ## Name time of code of page, and say how long it may take.
   case language
   of Language.English:
-    dressed(&"Code of the page, {language.numberShown(budget)} ms at most", IS_FALSE)
+    dressed(&"Code of the page, {language.numberShown(budget)}{SPACE_UNIT}ms at most", IS_FALSE)
