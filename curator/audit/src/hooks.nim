@@ -216,8 +216,8 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
 
   Group = object  ## Define one group of sign-off: pull request and its table, or work outside one.
     line: string  ## Hold bold line opening group; empty where table opens with none.
-    number: int
-      ## Hold number of pull request that bold line links; 0 outside pull request; -1 where none.
+    is_outside: bool  ## Tell whether group holds work outside pull request.
+    number: Option[int]  ## Hold number of pull request that bold line links; none elsewhere.
     state: string  ## Hold word after link, such as `draft`; empty where none reads.
     sentence: string  ## Hold text between bold line and table, which says what pull request does.
     header: string  ## Hold first line of table under bold line; empty where none.
@@ -243,8 +243,8 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
       ## Hold words after `It` before home, or `fact` after `A fact on`; empty where first
       ##     sentence takes neither form.
     place: string  ## Hold home that first sentence names; empty where it names none.
-    options: seq[tuple[letter: char, label: string, chance: int]]
-      ## List lettered items; label empty and chance -1 where item lacks form of option.
+    options: seq[tuple[letter: char, label: string, chance: Option[int]]]
+      ## List lettered items; label empty and chance none where item lacks form of option.
     chose: string  ## Hold text after `Chose:`; empty where decision lacks item.
     alternatives: string  ## Hold text after `Alternatives:`; empty where decision lacks item.
     prediction: string  ## Hold text after `I predict you choose`; empty where none.
@@ -2093,16 +2093,17 @@ func unitsIn(lines: openArray[string]): seq[string] =
       is_open = true
 
 
-func optionIn(item: string): tuple[letter: char, label: string, chance: int] =
+func optionIn(item: string): tuple[letter: char, label: string, chance: Option[int]] =
   ## Read option of item `- <letter>. <label> (<chance>%): <explanation>`, bold taken out.
-  ##   Label is empty and chance -1 where item lacks that form, so check names it.
-  result = (letter: item[2], label: "", chance: -1)
+  ##   Label is empty and chance none where item lacks that form, so check names it.
+  result = (letter: item[2], label: "", chance: none(int))
   let
     closing = item.find("%):")
     opening = if closing < 0: -1 else: item.rfind('(', last = closing)
   if opening < 0 or item[closing + 3 .. ^1].strip.len == 0: return
   let (chance, stop) = item.numberAt(opening + 1)
-  if stop == closing: (result.label, result.chance) = (item[4 ..< opening].strip, chance)
+  if stop == opening + 1 or stop != closing: return  # `(%):` holds no digit, so no chance.
+  (result.label, result.chance) = (item[4 ..< opening].strip, some(chance))
 
 
 func decisionsIn(lines: openArray[string]): seq[Decision] =
@@ -2322,7 +2323,7 @@ func findingsDecision(d: Decision): seq[Finding] =
         "Options of " & quoted & " take letters in order from `a`; got `" & o.letter &
           "` where `" & letter & "` stands.",
       )
-    if o.label.len == 0 or o.chance < 0:
+    if o.label.len == 0 or o.chance.isNone:
       result.add finding(
         "",
         0,
@@ -2337,8 +2338,8 @@ func findingsDecision(d: Decision): seq[Finding] =
         Check.Decision,
         "Option label holds at most " & $WORDS_OPTION & " words; got `" & o.label & "`.",
       )
-  let chances = d.options.mapIt(it.chance)
-  if chances.len > 0 and chances.allIt(it >= 0):
+  let chances = d.options.filterIt(it.chance.isSome).mapIt(it.chance.get)
+  if chances.len > 0 and chances.len == d.options.len:
     for k in 1 ..< chances.len:
       if chances[k] > chances[k-1]:
         result.add finding(
@@ -2450,10 +2451,9 @@ func toRow(cells: seq[string]): Row =
 
 func toGroup(line: string): Group =
   ## Read bold line opening group: work outside pull request, or link to pull request and state.
-  ##   Number stays -1 where line links no pull request.
+  ##   Number stays none where line links no pull request.
   ##   State stays empty where no word follows link inside bold.
-  if line == LABEL_OUTSIDE: return Group(line: line, number: 0)
-  result = Group(line: line, number: -1)
+  result = Group(line: line, is_outside: line == LABEL_OUTSIDE)
   let middle = line.find("](")
   if not line.startsWith(OPENING_PULL) or middle < 0: return
   let close = line.find(')', middle + 2)
@@ -2464,7 +2464,7 @@ func toGroup(line: string): Group =
   if at < 0: return
   let (number, stop) = address.numberAt(at + SEGMENT_PULL.len)
   if stop == at + SEGMENT_PULL.len: return
-  result.number = number
+  result.number = some(number)
   let rest = line[close + 1 .. ^1]
   if not rest.startsWith(", ") or CLOSING_PULL notin rest: return
   var i = 2
@@ -2481,7 +2481,7 @@ func groupsIn(lines: openArray[string]): seq[Group] =
     let s = line.strip
     if s.startsWith(BOLD): result.add s.toGroup
     elif s.startsWith("|"):
-      if result.len == 0: result.add Group(number: -1)
+      if result.len == 0: result.add Group()
       if result[^1].header.len == 0: result[^1].header = s
       else:
         for cells in s.rowsTable: result[^1].rows.add cells.toRow
@@ -2506,7 +2506,7 @@ func findingsPull(g: Group): seq[Finding] =
       0,
       Check.GroupsSignoff,
       "Bold line of pull request takes one sentence below it that says what pull request does " &
-        "(GUIDE.md, The table); got none for `#" & $g.number & "`.",
+        "(GUIDE.md, The table); got none for `#" & $g.number.get & "`.",
     )
 
 
@@ -2672,7 +2672,7 @@ func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
         )
       if marker == MARKER_UNNEEDED:
         inc unneeded
-        if g.number != 0:
+        if not g.is_outside:
           result.add finding(
             "",
             0,
@@ -2753,7 +2753,7 @@ func findingsWork(groups: seq[Group], names: openArray[string]): seq[Finding] =
         "Sign-off table follows bold line of its group (GUIDE.md, The table); got `" &
           g.header.shortened & "`.",
       )
-    elif g.number < 0 or (g.number > 0 and g.state.len == 0):
+    elif not g.is_outside and (g.number.isNone or g.state.len == 0):
       result.add finding(
         "",
         0,
@@ -2762,8 +2762,8 @@ func findingsWork(groups: seq[Group], names: openArray[string]): seq[Finding] =
           "as `**[Lujvo search (#912)](url), draft.**`, or with `" & LABEL_OUTSIDE & "`; got `" &
           g.line.shortened & "`.",
       )
-    elif g.number > 0: result.add g.findingsPull
-    if g.number == 0: inc outside
+    elif not g.is_outside: result.add g.findingsPull
+    if g.is_outside: inc outside
     elif outside > 0:
       result.add finding(
         "",
@@ -2772,15 +2772,15 @@ func findingsWork(groups: seq[Group], names: openArray[string]): seq[Finding] =
         "Sign-off puts table `" & LABEL_OUTSIDE & "` after each group of pull request; got `" &
           g.line.shortened & "` after it.",
       )
-    if g.number > 0:
-      if g.number in seen:
+    if g.number.isSome:
+      if g.number.get in seen:
         result.add finding(
           "",
           0,
           Check.GroupsSignoff,
-          "Sign-off holds one group for each pull request; got `#" & $g.number & "` twice.",
+          "Sign-off holds one group for each pull request; got `#" & $g.number.get & "` twice.",
         )
-      else: seen.add g.number
+      else: seen.add g.number.get
   if outside != 1:
     result.add finding(
       "",
@@ -3022,9 +3022,9 @@ func findingsGroups(
   ##     Group it holds would read as dropped.
   ##     Its shape check names what is wrong.
   let now = message.groupsSignoff
-  if now.len == 0 or now.anyIt(it.number < 0): return
+  if now.len == 0 or now.anyIt(it.number.isNone and not it.is_outside): return
   for b in base.groupsSignoff:
-    if b.number < 0 or (b.number == 0 and not is_window_same): continue
+    if b.number.isNone and not (b.is_outside and is_window_same): continue
     var at = -1
     for i, g in now:
       if g.number == b.number: at = i
@@ -3033,17 +3033,17 @@ func findingsGroups(
       .mapIt("`" & it.cells[0] & "`")
       .join(", ")
     if at < 0:
-      if b.number == 0 or b.number in merged or b.state == CLOSED: continue
+      if b.is_outside or b.number.get in merged or b.state == CLOSED: continue
       result.add finding(
         "",
         0,
         Check.GroupsKept,
         "Sign-off keeps group of each pull request until `origin/main` holds its merge or one " &
           "sign-off shows it `" & CLOSED & "` (GUIDE.md, The table); got none for `#" &
-          $b.number & "`, which held " & held & ".",
+          $b.number.get & "`, which held " & held & ".",
       )
     elif now[at].count < b.count:
-      let name = if b.number == 0: LABEL_OUTSIDE.strip(chars = {'*'}) else: "#" & $b.number
+      let name = if b.is_outside: LABEL_OUTSIDE.strip(chars = {'*'}) else: "#" & $b.number.get
       result.add finding(
         "",
         0,
@@ -3584,11 +3584,11 @@ func checkGroupsWhole*(message: string): seq[Finding] =
           LETTER_ACT & $number & "`."
   for decision in above.decisionsIn: result.add decision.findingsDecision
   for group in above.groupsIn:
-    if group.number <= 0: continue
+    if group.number.isNone: continue
     result.add group.findingsPull
     if group.header != TABLE_SIGNOFF:
       report "Block of pull request holds its table under `" & TABLE_SIGNOFF & "`; got `" &
-        group.header.shortened & "` for `#" & $group.number & "`."
+        group.header.shortened & "` for `#" & $group.number.get & "`."
 
 
 func checkActsNumbered*(turn: Turn): seq[Finding] =
@@ -4952,8 +4952,8 @@ func isForecast(d: Decision): bool =
   ## Decide whether options of decision forecast its ruling, as log of claims scores it (#1435).
   ##   Options are two to four, with letters in order from `a`.
   ##   Each holds chance, highest first, and chances sum to `CHANCES_SUM`.
-  let chances = d.options.mapIt(it.chance)
-  d.options.len in OPTIONS_MIN..OPTIONS_MAX and chances.allIt(it >= 0) and
+  let chances = d.options.filterIt(it.chance.isSome).mapIt(it.chance.get)
+  d.options.len in OPTIONS_MIN..OPTIONS_MAX and chances.len == d.options.len and
     chances.sum == CHANCES_SUM and chances.isSorted(SortOrder.Descending) and
     (0..<d.options.len).toSeq.allIt(d.options[it].letter == char(ord('a') + it))
 
@@ -5270,7 +5270,9 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
       result.picks.add Pick(
         name: d.name,
         question: d.question,
-        options: d.options.mapIt(OptionChoice(chance: it.chance / CHANCES_SUM, label: it.label)),
+        options: d.options.mapIt(
+          OptionChoice(chance: it.chance.get / CHANCES_SUM, label: it.label)
+        ),
         chosen: option,
         turn: turns[i],
         position: n + 1,

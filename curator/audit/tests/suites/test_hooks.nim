@@ -2552,6 +2552,10 @@ suite "Hooks":
       .messages.anyIt("at most 3 words" in it)
     check checkSignoff(SIGNOFF.replace("**a. Keep** (75%):", "**a. Keep**:"), BRANCH)
       .messages.anyIt("`<letter>. <label> (<chance>%): <explanation>`" in it)  # no chance
+    # Mark of percent with no digit before it holds no chance, so option never reads as 0%.
+    let bare = SIGNOFF.replace("(75%):", "(100%):").replace("(25%):", "(%):")
+    check checkSignoff(bare, BRANCH)
+      .messages.anyIt("`<letter>. <label> (<chance>%): <explanation>`" in it)
     const explanation = " the tests stay as they are. Each suite reads as the book does."
     check checkSignoff(SIGNOFF.replace(explanation, ""), BRANCH)
       .messages.anyIt("`<letter>. <label> (<chance>%): <explanation>`" in it)  # no explanation
@@ -4261,6 +4265,9 @@ suite "Hooks":
         "a or b", "So just log what I chose", "D1", ""]:
       check (lineSaid(SIGNOFF) & lineArchitect(open) & lineSaid("Done.")).parseTurn.picks.len == 0
     check (lineArchitect("D1 a") & lineSaid("Done.")).parseTurn.picks.len == 0  # no sign-off
+    # Option whose mark of percent follows no digit forecasts nothing.
+    let bare = SIGNOFF.replace("(75%):", "(100%):").replace("(25%):", "(%):")
+    check (lineSaid(bare) & lineArchitect("D1 b") & lineSaid("Done.")).parseTurn.picks.len == 0
 
     # Read word before name, or other option later in its sentence, as one that binds ruling.
     #   Cost: ruling in prose, as `Go with D1 b.`, and letter beside other words give none too.
