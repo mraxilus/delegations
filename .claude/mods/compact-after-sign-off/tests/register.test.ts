@@ -61,25 +61,37 @@ function standEngine(
     return { value: undefined }
   })
   on('classic.Stop', () => VERDICT)
+  on('prompt.submit', (_, e) => ({ text: `${e.text} Sent.` })) // Tells engine from mod.
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
   on('turn.complete', (_, e) => ({ text: e.answer }))
   on('session.state', (_, e) => ({ status: e.status }))
   return seen
 }
 
-/** Raise one turn of main loop: its start, each end that stop hook sees, its close, then idle.
+/** Hold origin that engine gives wait that ended, as background command or event of GitHub. */
+const NOTICE: PromptOrigin = { kind: 'task-notification' }
+
+/** Raise one turn of main loop: its prompt, its start, each end that stop hook sees, its close,
+ *     then idle.
  *   Each event must reach engine beneath, since stop hook of koch runs there. */
 async function runTurn(
   $: Test,
   messages: readonly string[],
-  { end = { reason: 'answer' }, tasks = [], is_idle = true }: {
+  {
+    end = { reason: 'answer' }, tasks = [], is_idle = true, origin = { kind: 'bridge' }, during,
+  }: {
     end?: End
     tasks?: (typeof SHELL)[]
     is_idle?: boolean
+    origin?: PromptOrigin | undefined
+    during?: PromptOrigin
   } = {},
 ): Promise<void> {
   await $.session.state({ status: 'busy' })
+  const prompt = { text: 'Go on.', wait: false }
+  expect(await $.prompt.submit({ ...prompt, origin })).toEqual({ text: 'Go on. Sent.' })
   expect(await $.turn.start({ text: 'Go on.', turnId: 't1' })).toEqual({ turnId: 't1' })
+  if (during !== undefined) await $.prompt.submit({ ...prompt, origin: during, turnId: 't1' })
   for (const message of messages) {
     expect(await $.classic.Stop({
       stop_hook_active: false, last_assistant_message: message, background_tasks: tasks,
@@ -173,22 +185,66 @@ for (const task of TASKS) {
   })
 }
 
-test('message that starts turn before session is idle is answered first', async ($, on) => {
-  const seen = standEngine(on, { tokens: TOKENS_DEFAULT })
-  await runTurn($, [SIGNOFF], { is_idle: false })
-  await runTurn($, [REPLY])
-  expect(seen.count).toBe(0)
-})
+for (const origin of [
+  { kind: 'composer' }, { kind: 'bridge' }, { kind: 'sdk' }, { kind: 'peer' },
+  { kind: 'scheduled-trigger' }, { kind: 'unclassified' },
+] satisfies PromptOrigin[]) {
+  test(`message of ${origin.kind} before session is idle is answered first`, async ($, on) => {
+    const seen = standEngine(on, { tokens: TOKENS_DEFAULT })
+    await runTurn($, [SIGNOFF], { is_idle: false })
+    await runTurn($, [REPLY], { origin })
+    expect(seen.count).toBe(0)
+  })
+}
 
-for (const [name, message, tasks, count] of [
+// Case held: sign-offs of `rickuhi` at 00:03 and 10:02 UTC on 2026-12-24 (#1655).
+//   Notice of its own act, pull request marked ready, started turn within second of each.
+//   Domain: each end of turn that notice starts.
+for (const [name, messages, options, count] of [
+  ['neither mark', [REPLY], {}, 1],
+  ['no message', [], {}, 1],
+  ['sign-off', [SIGNOFF], {}, 1],
+  ['working line', [WORKING], {}, 0],
+  ['neither mark beside running shell', [REPLY], { tasks: [SHELL] }, 0],
+  ['error', [REPLY], { end: { reason: 'error' } }, 0],
+  ['neither mark, after message of person in it', [REPLY], { during: { kind: 'bridge' } }, 0],
+  ['neither mark, after second notice in it', [REPLY], { during: NOTICE }, 1],
+] satisfies [string, string[], Parameters<typeof runTurn>[2], number][]) {
+  test(`sign-off, then notice whose turn ends with ${name}, compacts ${count}`, async ($, on) => {
+    const seen = standEngine(on, { tokens: TOKENS_DEFAULT })
+    await runTurn($, [SIGNOFF], { is_idle: false })
+    await runTurn($, messages, { origin: NOTICE, ...options })
+    expect(seen.count).toBe(count)
+  })
+}
+
+for (const [name, options] of [
+  ['notice', { origin: NOTICE }],
+  ['person that notice entered', { during: NOTICE }],
+] satisfies [string, Parameters<typeof runTurn>[2]][]) {
+  test(`message that waited behind turn of ${name} is answered first`, async ($, on) => {
+    const seen = standEngine(on, { tokens: TOKENS_DEFAULT })
+    await runTurn($, [SIGNOFF], { is_idle: false, ...options })
+    await $.session.state({ status: 'busy' })
+    await $.turn.start({ text: 'Why?', turnId: 't3' }) // Its prompt came during turn before it.
+    await $.turn.complete({
+      answer: REPLY, durationMs: 1, isAborted: false, turnId: 't3', reason: 'answer',
+    })
+    await $.session.state({ status: 'idle' })
+    expect(seen.count).toBe(0)
+  })
+}
+
+for (const [name, message, tasks, count, origin] of [
   ['neither mark', REPLY, [], 0],
+  ['neither mark, for notice', REPLY, [], 1, NOTICE],
   ['sign-off beside running shell', SIGNOFF, [SHELL], 0],
   ['sign-off', SIGNOFF, [], 1],
-] as const) {
+] satisfies [string, string, (typeof SHELL)[], number, PromptOrigin?][]) {
   test(`request behind turn that ends with ${name} compacts ${count} times`, async ($, on) => {
     const seen = standEngine(on, {
       tokens: TOKENS_DEFAULT,
-      runBefore: () => runTurn($, [message], { tasks: [...tasks], is_idle: false }),
+      runBefore: () => runTurn($, [message], { tasks, is_idle: false, origin }),
     })
     await runTurn($, [SIGNOFF])
     expect(seen.count).toBe(count)
