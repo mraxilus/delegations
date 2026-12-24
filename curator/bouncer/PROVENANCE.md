@@ -109,6 +109,8 @@ misuse with `compiles`.
   instance, so a type that such a routine declares would otherwise refuse itself. Verified by
   `suites/test_typeids.nim`, which builds one routine for two instances.
 - Cost: two types that one template declares in two blocks share one place, so both pass.
+- Cost: each instance of a generic type shares the prefix of that type. So `Box[int]` and
+  `Box[string]` write one prefix, and a reader cannot tell their IDs apart.
 - Cost: `compiles` keeps the prefix that its probe declared, since Nim does not undo a global of
   build time. A later type of that prefix then fails. So each probe of the suite that builds takes
   a prefix that no other type of the suite declares.
@@ -116,10 +118,10 @@ misuse with `compiles`.
   the caller picks the type.
 - Cost: the rules of the text read the prefix as text (`toText`, `reading`). So the suite drives
   them over drawn prefixes, and the typed form over one declared type for each prefix of a case.
-- Trap: some builds wrote the name of the type as its prefix (Open questions). `$` reads its
-  prefix as a constant, and the build fails where that constant breaks section Type Prefix. So the
-  fault stops the build, and no identifier takes it. A prefix read as the name of its type,
-  planted by hand, failed the build there.
+- Trap: some builds wrote the name of the type as its prefix (Open questions). `prefix` reads the
+  prefix as a constant, and the build fails where that constant breaks section Type Prefix. So
+  each routine that reads the prefix stops the build, and no identifier takes the fault. Verified
+  by `suites/test_typeids.nim`, which plants such a prefix past the macro.
 
 **Each error of the build is one error of Nim, at the line of the caller.** It says what is wrong,
 and then how to fix it. The Architect ruled so as #1454D6, and crier renders none of them.
@@ -130,6 +132,9 @@ and then how to fix it. The Architect ruled so as #1454D6, and crier renders non
   An acronym ends a word before its last capital, as `http_server` for `HTTPServer`. A text that
   holds a letter outside ASCII gives no prefix, and the message asks for that letter in a to z.
 - Each value that a message echoes stands in backticks, as IV.4 asks, so an empty value shows.
+  A control character shows by its code, as `\x09` for a tab.
+- A type that a template declares takes its name as written, with no mark of the template. Its
+  place is the place of its pragma, since Nim gives the name of such a type the place of its `=`.
 - A prefix with capital letters fails, and the library never writes it in lowercase itself
   (#1454D8 a). So the text in the code is the prefix of each stored identifier.
 - A type that declares no prefix fails at its name, once the first routine reads its prefix. The
@@ -145,9 +150,10 @@ and then how to fix it. The Architect ruled so as #1454D6, and crier renders non
   own folder, since Nim names a cache after the main module.
 
 **The reader names the first rule that a text breaks, in the order of `Flaw`.** It reads the
-separator, then the prefix, then the characters of the suffix, its length and its first
-character. Characters come before length, so each case of `invalid.yml` reads as the flaw that
-its description names. Verified by `suites/test_typeids.nim`.
+separator, then the length, the characters and the edges of the prefix. Then it reads the
+characters of the suffix, its length and its first character, and last the type. Characters come
+before length in the suffix, so each case of `invalid.yml` reads as the flaw that its description
+names. Verified by `suites/test_typeids.nim`, which holds each pair of rules next to each other.
 
 **The suffix holds 128 bits of any version and variant, and the maker writes UUIDv7 alone.**
 Section Compatibility with UUID asks for both. A prefix of 1 or 2 letters passes, as the
@@ -189,25 +195,21 @@ Rejected: a copy of the Apache License 2.0 in this folder, which Section 4 of th
 for with each derivative work. Cost: where short cases of test make such a work, the copy is
 missing.
 
-**Each suite fails where its module breaks.** Verified by hand with Nim 2.4.4. Each fault was one
-`sed` on a copy of a module, and `nim r` of the suite of that module failed one test or more.
-
-- On 2026-12-17, in `uuids.nim`: a fraction rounded up, an edge of the variant moved, uppercase
-  text, and the version shifted by one bit.
-- On 2026-12-17, in `typeids.nim`: length read before characters, and a first character of `8`.
-  Also two symbols swapped, a prefix of 64 characters, and a `_` at the end of a prefix left
-  unread.
-- On 2026-12-18, in `typeids.nim`: other words in the fix of an error failed 1 test. A
-  declaration that checks nothing failed 2. A word break dropped from `toPrefix` failed each case
-  of a name of two words. Other words for a letter outside ASCII failed 1 test, and so did an
-  export marker dropped from the fix.
+**Each rule that a module states has a test that fails where the rule breaks.** A mutation
+probes it: one `sed` on a copy of a module, then a run of the whole suite on Nim 2.4.4. A fault
+that the suite passes is a test to add. Verified by hand, 2026-12-24, over the clock and the
+random source of the maker, the order of each rule of `Flaw`, and each branch of each message.
 
 ## Open questions
 
-- Why did some builds write the name of a type as its prefix? Three probes did so, each on the
-  first build after an edit of `typeids.nim`, on a shared cache. The review of #1473 saw it in
-  2 of 47 fresh builds of a caller with no edit. 22 other fresh builds wrote the declared prefix.
-  - The guard in `$` stops such a build. A build that shows it again gives the case to reduce.
+- Why did some builds write the name of a type as its prefix? Probes did so on the first build
+  after an edit or a touch of `typeids.nim`, and in fresh builds of a caller with no edit (#1473).
+  Most fresh builds wrote the declared prefix.
+  - A shared cache is not the cause. On 2026-12-24, `type User {.typeid: "us" & "er".}` gave
+    `User.prefix` as `User` on the first build after an edit, and again after a touch. Each build
+    had a cache of its own, and each later build gave `user`. A copy with a print in the macro gave
+    `user` in each build.
+  - The guard in `prefix` stops such a build. A build that shows it again gives the case to reduce.
 
 - Should the maker keep its last identifier, and check each new one against it? §6.2, Monotonic
   Error Checking, says it SHOULD. Two identifiers made in one tick would then also sort in the
