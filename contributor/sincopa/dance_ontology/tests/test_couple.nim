@@ -166,7 +166,7 @@ const  #  List what is seen in video, read frame by frame and apart from score.
   JOINEDS: array[7, Joined] = [
     (Side.Right, Side.Left, 4.54, 7.05),
     (Side.Left, Side.Right, 5.08, 12.27),
-    (Side.Right, Side.Left, 10.79, 11.38),
+    (Side.Right, Side.Left, 10.54, 11.38),
     (Side.Right, Side.Left, 11.85, 12.08),
     (Side.Left, Side.Right, 16.02, 17.35),
     (Side.Left, Side.Right, 26.12, 34.25),
@@ -210,6 +210,10 @@ const  #  List what is seen in video, read frame by frame and apart from score.
     (31.3, Arm.LeadRight, Dancer.Follow, Look.Over),
     (33.67, Arm.LeadLeft, Dancer.Follow, Look.Over),
   ]
+  RAISEDS: array[5, tuple[time: float, arm: Arm]] = [
+    (6.96, Arm.FollowLeft), (7.04, Arm.FollowLeft), (7.17, Arm.FollowLeft), (7.25, Arm.FollowLeft),
+    (7.33, Arm.FollowLeft),
+  ]  ## List elbows seen above own head on film, as hand combs hair behind it.
 
 
 const SCORE_SWAP = Score(  #  Write dance out: turn, swap of hands, half turn, hand on back, out.
@@ -1469,6 +1473,18 @@ suite "Internal: Dance":
         of Look.Aside: own.x * arm.hand > 0.35 and abs(own.y) < 0.2
         of Look.Over: crown.z > TOP_HEAD and hypot(crown.x, crown.y) < 0.25
       )
+
+
+  test "elbow of social dance stands over head where film shows it there, as hand combs hair":
+    let dance = initScoreSocial().play
+    for (time, arm) in RAISEDS:
+      let
+        i = int(round((time - TIME_FROM) * dance.score.rate))
+        figure = dance.placed(i)
+        size = dance.score.stature[arm.dancer]
+        up = figure.chests[arm.dancer].toOwn(figure.elbow(arm), size).z
+      checkpoint &"elbow of `{arm}` at `{time}` is `{up:.2f}` up"
+      check up > TOP_HEAD
 
 
   test "score moved often stays within slack of what was read, and hands never take two holds":
