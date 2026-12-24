@@ -111,6 +111,8 @@ func nameUnfilled*(command: string): string =
   ## Read first `$` name of template testament fills nothing for, `$` included; empty where none.
   ##   `$$` is dollar itself, and `${name}` reads as `$name`, as `strutils.%` reads both. Digit
   ##     after `$` reads as name too, since testament fills no place by number.
+  ##   Name compares with case and underscores ignored, as `strutils.%` compares it.
+  ##     So `$FILE` and `$file_dir` name what testament fills.
   var i = 0
   while i < command.len:
     if command[i] != '$':
@@ -130,7 +132,7 @@ func nameUnfilled*(command: string): string =
       while j < command.len and command[j] in IdentChars: inc j
       name = command[i+1..<j]
       i = j
-    if name notin NAMES_FILLED: return "$" & name
+    if name.normalize notin NAMES_FILLED: return "$" & name
   ""
 
 
