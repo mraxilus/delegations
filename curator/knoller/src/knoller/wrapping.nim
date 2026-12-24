@@ -143,8 +143,9 @@ const  #  List keywords that fix where line may break, and steps of indent.
     "proc", "template", "try", "when", "while",
   ]
     ## List keywords opening block; call or list holding one is left as written.
-  KEYWORDS_CONDITION = ["case", "elif", "except", "for", "if", "of", "when", "while"]
+  KEYWORDS_CONDITION* = ["case", "elif", "except", "for", "if", "of", "when", "while"]
     ## List keywords whose `:` ends line after call they hold, so `:` opens no block argument.
+    ##   `idioms.nim` reads them too.
   KEYWORDS_CONTINUING = [
     "and", "div", "in", "is", "isnot", "mod", "notin", "of", "or", "shl", "shr", "xor",
   ]

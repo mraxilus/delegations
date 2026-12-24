@@ -114,7 +114,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, sequtils, strutils]
-import ./[declared, entry, form, reports, tokens, views]
+import ./[declared, entry, form, reports, tokens, views, wrapping]
 
 
 type  #  Define what each rule on idioms finds.
@@ -134,6 +134,7 @@ type  #  Define what each rule on idioms finds.
     Ending  ## Mark last statement of routine holding `result`, at its body's own indent: line goes.
     Early
       ## Mark place inside branch, or with more body after it: bare `return` exits with same value.
+      ##   Mark also end of body whose last statement can give value that would replace `result`.
     Unread  ## Place scanner cannot name, or whose fix is not one: line stays.
 
   Consolidation = object
@@ -190,6 +191,18 @@ const  #  Spell lines that each idiom fixes, and keywords that show it.
     ## List keywords that bind each name after them, up to its type or its value.
   KEYWORDS_EXPANDED = ["macro", "template"]
     ## List keywords of routines whose `return` leaves routine that calls them.
+  KEYWORDS_BRANCH = ["do", "elif", "else", "except", "finally", "of"]
+    ## List keywords opening branch of statement whose head stands above at same indent.
+  KEYWORDS_VALUED = [
+    "block", "case", "elif", "else", "except", "finally", "of", "try", "when",
+  ]
+    ## List keywords opening last branch of statement that can give value.
+    ##   `if` alone gives none, and `when` alone can.
+  KEYWORDS_SPREAD = [
+    "block", "case", "elif", "else", "except", "for", "if", "of", "try", "while",
+  ]
+    ## List keywords through whose block `result = …` tells Nim that body around it gives no value.
+    ##   `finally`, `defer` and branch of `when` that Nim leaves out tell it nothing.
   ROUTINES_RESULT = ["converter", "func", "method", "proc"]
     ## List routines holding implicit `result`; template and macro return from their caller.
   STRING_LONG = "\"\"\""  ## Spell delimiter of string spanning lines.
@@ -465,16 +478,60 @@ func isBinding(
   opener >= 0 and code[opener].strip in KEYWORDS_NAMING
 
 
+iterator openers(code: openArray[string], i: int): int =
+  ## Walk up from line `i` over each line that opens block holding it, nearest first.
+  ##   Line closing signature or head, and line opening branch, stand at indent of their opener.
+  ##     So walk gives both, as `else:` and then its `if`.
+  var indent = code[i].indentWidth
+  for n in countdown(i - 1, 0):
+    let c = code[n].strip
+    if c.len == 0 or code[n].indentWidth >= indent: continue
+    yield n
+    let is_joined = c[0] in {')', ']', '}', '.'} or c.wordFirst in KEYWORDS_BRANCH
+    indent = code[n].indentWidth + int(is_joined)
+
+
+func isGiven(
+  tokens: openArray[Token]; partners: openArray[int]; first, i: int; source: string
+): bool =
+  ## Decide whether head opening at token `first` gives `result` to call whose block holds line `i`.
+  ##   Such call can bind name it takes, so bare `return` would hand back other value there.
+  ##   Head runs to `:` or `=` that ends line, and to last `:`, `=` or `;` before that one.
+  ##     So `else: own(result):` gives it, and so does head that bracket or comma continues.
+  ##   Block of `if` or `for` is its own, so its head gives nothing.
+  ##   Cost: receiver and `result.x` give nothing, though macro can take them apart.
+  var
+    k = first
+    is_inside = false  # Bracket that stays open above line `i`, as in `own(result, block:`.
+    is_condition = false
+  while k < tokens.len and tokens[k].line < i:
+    let
+      t = tokens[k]
+      is_closed = partners[k] > k and tokens[partners[k]].line < i
+      last = if is_closed: partners[k] else: k
+    for n in k..last:
+      if tokens[n].isNameResult(source) and
+          not (n < tokens.high and tokens[n+1].spelling(source) == "."):
+        result = true
+    if t.spelling(source) in [":", "=", ";"]:
+      if k == tokens.high or tokens[k+1].line > t.line: return result and not is_condition
+      if not is_inside: (result, is_condition) = (false, false)
+    elif t.kind == KindToken.Open and not is_closed: is_inside = true
+    elif t.kind == KindToken.Word and t.spelling(source) in KEYWORDS_CONDITION: is_condition = true
+    k = last + 1
+
+
 func returnsResult(code: seq[string]): seq[int] =
   ## Locate each `return result` that hands back `result` of its routine, by zero-based line.
   ##   Line stays unread where routine binds its own `result` above it (`isBinding`).
   ##     Bare `return` and end of routine both hand back other one there.
   ##   Line stays unread in template and macro too, which return from routine that calls them.
-  ##   Line stays unread in block of call that takes `result` as argument, which can bind it.
+  ##   Line stays unread in block of call that takes `result`, which can bind it (`isGiven`).
   ##   Routine opens on nearest line above, at smaller indent, that opens with its keyword.
   ##     Where none does, as for `let g = proc …`, whole text above line is read.
   ##   Cost: binding of block or routine beside line counts too, so `return result` stays there.
   ##   Cost: binding is unread that template injects with no `result` at its call.
+  ##     It is unread too where call that takes `result` stands alone and opens no block.
   let lines = toSeq(0..code.high).filterIt(code[it].strip == RETURN_RESULT)
   if lines.len == 0: return
   let
@@ -483,24 +540,17 @@ func returnsResult(code: seq[string]): seq[int] =
     partners = tokens.partners
     names = toSeq(0..tokens.high).filterIt(tokens[it].isNameResult(source))
     bound = names.filterIt(tokens.isBinding(partners, it, code, source)).mapIt(tokens[it].line)
-    given = names.filterIt(
-      it > 0 and it < tokens.high and tokens[it-1].kind in {KindToken.Open, KindToken.Comma} and
-          tokens[it+1].kind in {KindToken.Close, KindToken.Comma}
-    ).mapIt(tokens[it].line)
+    starts = tokens.mapIt(it.line)
   for i in lines:
     var
-      routine = i - 1
-      indent = code[i].indentWidth
+      routine = 0
       is_own = true
-    while routine > 0:
-      let c = code[routine]
-      if c.strip.len > 0 and c.indentWidth < indent:
-        if c.wordFirst in KEYWORDS_ROUTINE: break
-        if routine in given and not c.wordFirst.isKeyword: is_own = false
-        # Line closing signature stands at indent of its keyword.
-        indent = c.indentWidth + (if c.strip[0] in {')', ']'}: 1 else: 0)
-      dec routine
-    if routine >= 0 and code[routine].wordFirst in KEYWORDS_EXPANDED: is_own = false
+    for n in code.openers(i):
+      if code[n].wordFirst in KEYWORDS_ROUTINE:
+        routine = n
+        is_own = is_own and code[n].wordFirst notin KEYWORDS_EXPANDED
+        break
+      if isGiven(tokens, partners, starts.lowerBound(n), i, source): is_own = false
     if is_own and not bound.anyIt(it in routine..<i): result.add i
 
 
@@ -689,6 +739,28 @@ func checkIdioms*(
     if is_module: result.add checkKeysStub(path, source, nimble)
 
 
+func isValued(code: openArray[string]; opener, i: int): bool =
+  ## Decide whether body between lines `opener` and `i` can end on value once line `i` is gone.
+  ##   Nim hands back value of last statement in place of `result`, as of discardable call.
+  ##   It never does where body assigns `result = …`, alone or in block of `KEYWORDS_SPREAD`.
+  ##   Statement that opens with keyword gives none, unless its last branch can (`KEYWORDS_VALUED`).
+  ##   Cost: call on `result` is read as one that gives none, as `result.add x`.
+  let indent = code[i].indentWidth
+  var last = ""
+  for n in opener + 1 ..< i:
+    let c = code[n].strip
+    if (c & " ").startsWith("result = "):
+      var is_reached = true
+      for head in code.openers(n):
+        if head <= opener: break
+        if code[head].wordFirst notin KEYWORDS_SPREAD: is_reached = false
+      if is_reached: return false
+    if c.len > 0 and code[n].indentWidth == indent and c[0] notin {')', ']', '}'}: last = c
+  let word = last.wordFirst
+  if word.isKeyword and ';' notin last: word in KEYWORDS_VALUED
+  else: not word.isWordAmong(["result"])
+
+
 func place(lines, code: seq[string]; i: int): PlaceReturn =
   ## Read where `return result` on line `i` stands, from line opening its block.
   ##   Opener is nearest code line above at smaller indent.
@@ -722,6 +794,7 @@ func place(lines, code: seq[string]; i: int): PlaceReturn =
     has_comment = lines[i].strip != RETURN_RESULT
     is_after_comment = lines[i - 1].strip.len > 0 and code[i - 1].strip.len == 0
   if not has_statement or has_comment or is_after_comment: PlaceReturn.Unread
+  elif isValued(code, opener, i): PlaceReturn.Early
   else: PlaceReturn.Ending
 
 

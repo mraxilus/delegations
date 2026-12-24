@@ -196,7 +196,14 @@ func isCommand(
 ): bool =
   ## Decide whether value is command call, i.e. operand right after operand, as `up x`.
   ##   Rest of concatenation is its argument, so text added there would change what it takes.
-  let elements = elements(tokens, partners, piece.first, piece.last, source)
+  ##   `&` glued to operand after it alone opens argument too, as `up &"{x}"`, and joins nothing.
+  let
+    elements = elements(tokens, partners, piece.first, piece.last, source)
+    next = piece.last + 1
+  if next < tokens.high and tokens[next].spelling(source) == "&" and
+      tokens[next].first > tokens[piece.last].after and
+      tokens[next+1].first == tokens[next].after:
+    return true
   toSeq(1..elements.high).anyIt(
     elements[it-1].kind == KindElement.Operand and
         elements[it].kind in {KindElement.Operand, KindElement.Prefix}
