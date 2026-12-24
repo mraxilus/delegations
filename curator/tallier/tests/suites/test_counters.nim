@@ -88,6 +88,14 @@ proc makeThread(blocks: int) {.thread.} =
   standAt(2)
 
 
+proc holdThread(unread: int) {.thread.} =
+  ## Hold one block in thread of its own, between two gates.
+  standAt(1)
+  let held = alloc(BYTES_LATE)
+  standAt(2)
+  dealloc(held)
+
+
 template taken(body: untyped): Amounts =
   ## Get what body took.
   var before, after: Amounts
@@ -121,7 +129,11 @@ suite "Internal: Counters":
     for measure in Measure.Elements..Measure.SizesRead:
       check coverage[measure] == Coverage.Absent
       check gaps[measure] == {Gap.Target}
-    check (coverage[Measure.BytesHeld] == Coverage.Absent) == defined(useMalloc)
+    if not defined(useMalloc):  # Found by reviewer on 2026-12-24: whole, though thread hid 8 MB.
+      check coverage[Measure.BytesHeld] ==
+        (if compileOption("threads"): Coverage.Least else: Coverage.Whole)
+      check gaps[Measure.BytesHeld] == (if compileOption("threads"): {Gap.Threads} else: {})
+    else: check coverage[Measure.BytesHeld] == Coverage.Absent
     when defined(useMalloc):
       check coverage[Measure.Allocations] == Coverage.Whole
       check coverage[Measure.BytesAllocated] == Coverage.Whole
@@ -173,6 +185,22 @@ suite "Internal: Counters":
       check grown[Measure.BytesHeld] >= 100_000.0  # each block takes few bytes more than asked
       let fallen = taken: kept = @[]
       check fallen[Measure.BytesHeld] == -grown[Measure.BytesHeld]
+
+
+  test "memory held leaves out what other thread holds, so it claims no whole":
+    if coverage[Measure.BytesHeld] == Coverage.Absent: skip()  # `malloc` tells no such figure.
+    else:
+      var thread: Thread[int]
+      BYTES_LATE = 100_000
+      shutGates()
+      createThread(thread, holdThread, 0)
+      awaitThreads(1)
+      let grown = taken:
+        open(1)
+        awaitThreads(2)
+      open(2)
+      joinThread(thread)
+      check grown[Measure.BytesHeld] == 0.0
 
 
   test "quiet work and stopped counters count nothing":
