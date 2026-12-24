@@ -439,6 +439,7 @@ suite "Forms":
 
 
   test "each stage counts steps that its loops take":
+    # Each form has count of its own, worked out here from what work shows and from its bounds.
     for work in WorkDrawn.low..WorkDrawn.high:
       for form in FORMS_WORK:
         var studio: Studio
@@ -450,35 +451,123 @@ suite "Forms":
             ## Add steps of stage to those of frame.
 
           studio.drawStaged(work, SECONDS_FRAME, [0.0], form, false, counted)
-          var steps_lean: array[Stage, int]
-          let cells_shaded =
-            if work == Work.Lace: (2 * studio.lace.reach + 1)^2 else: CELLS
+
+          proc compared(first, last: int): int =
+            ## Count levels that search of palette compares, over rows and columns of span.
+            for row in first..last:
+              for cell in row * SIDE + first .. row * SIDE + last:
+                result += int(studio.sheet(work).levels[cell]) + 1
+
+          var expected: array[Stage, int]
+          let answers = (if form == Form.Bursting: 2 else: 1)  # One turn, and frame itself.
           case work
           of Work.Attractor:
-            steps_lean[Stage.Compute] = 1 + POINTS_LIVE
-            steps_lean[Stage.Light] = POINTS_LIVE + CELLS
-            steps_lean[Stage.Colour] = LEVELS_MAX + CELLS
+            expected[Stage.Light] = POINTS_LIVE + CELLS
+            expected[Stage.Compute] =
+              case form
+              of Form.Filled: 1 + 17 * POINTS_LIVE  # Sixteen zeros, then move.
+              of Form.Overrun: 1 + 3 * POINTS_LIVE  # Slots of list, of which third is live.
+              of Form.Repeated: 1 + 2 * POINTS_LIVE  # Answer derived, then move.
+              else: 1 + POINTS_LIVE
           of Work.Julia:
+            var turns = 0
             for cell in 0 ..< CELLS div 2:
-              steps_lean[Stage.Compute] += int(studio.julia.sheet.levels[cell]) div LEVELS_TURN
-            steps_lean[Stage.Colour] = LEVELS_MAX + CELLS
-          of Work.Lace: steps_lean[Stage.Colour] = MODULUS^2 + cells_shaded
+              turns += int(studio.julia.sheet.levels[cell]) div LEVELS_TURN
+            expected[Stage.Compute] =
+              case form
+              of Form.Filled: turns + 16 * (CELLS div 2)
+              of Form.Overrun: TURNS_MAX * (CELLS div 2)
+              of Form.Repeated: 2 * turns  # Mirror half takes same turns.
+              else: answers * turns
+          of Work.Lace: discard
+          if work == Work.Lace:
+            let cells = (2 * studio.lace.reach + 1)^2
+            expected[Stage.Colour] = answers * MODULUS^2 + (
+              case form
+              of Form.Built, Form.Filled, Form.Repeated: 2 * cells
+              of Form.Overrun: CELLS
+              of Form.Searched:
+                cells + compared(HALF - studio.lace.reach, HALF + studio.lace.reach)
+              else: answers * cells)
+          else:
+            expected[Stage.Colour] = answers * (LEVELS_MAX + CELLS)
+            if form == Form.Searched: expected[Stage.Colour] += compared(0, SIDE - 1)
+          if form == Form.Unread: expected[Stage.Census] = LEVELS_MAX + CELLS
+          checkpoint "Form `" & $form & "` of `" & $work & "` counts `" & $steps & "`."
+          check steps == expected
 
-          # Hold lean count, and more steps in each form whose loops do more.
+
+  test "round of lace counts cells that it walks, and other frames count none":
+    var
+      work: Lace
+      rounds = 0
+      is_opened = false  # Tell whether lace opened again in last round.
+    work.prepare
+    for _ in 0..<FRAMES_LACE:
+      var steps = 0
+
+      template counted(stage: Stage, steps_stage: untyped) =
+        ## Keep steps of round alone.
+        let steps_counted = steps_stage
+        if stage == Stage.Compute: steps = steps_counted
+
+      let round_before = work.round
+      work.drawStaged(SECONDS_FRAME, [], Form.Lean, counted)
+      if work.round == round_before:
+        check steps == 0
+        continue
+      inc rounds
+      if work.round > round_before:
+        let widest = (if is_opened: ROUND_LAST else: work.round)  # Clears thread of last round too.
+        check steps == 2 * (2 * widest + 1)^2  # Each cell is woven once, and paired once.
+        is_opened = false
+        continue
+      is_opened = true
+
+      # Count wide rounds that open lace again, one by one, then pairs of cells of both grids.
+      var
+        expected = CELLS + (2 * ROUND_LAST + 1)^2
+        (rounds_left, distance, reach) = (ROUND_FIRST, 1, 0)
+      while rounds_left > 0:
+        for _ in 1 .. rounds_left mod MODULUS:
+          expected += CELLS + (2 * reach + 1)^2
+          reach += distance
+        rounds_left = rounds_left div MODULUS
+        distance *= MODULUS
+      check steps == expected
+    check rounds > ROUND_LAST - ROUND_FIRST
+
+
+  test "search counts texts that it tests, and places that it compares":
+    when defined(js): skip()  # Program in terminal alone searches texts.
+    else:
+      for form in FORMS_WORK:
+        var
+          work = initTexts()
+          steps: array[Stage, int]
+
+        template counted(stage: Stage, steps_stage: untyped) = steps[stage] += steps_stage
+          ## Add steps of stage to those of round.
+
+        work.drawStaged(["r", "ro", "ros"], form, counted)
+        let texts = work.bound
+        var expected: array[Stage, int]
+        expected[Stage.Compute] =
           case form
-          of Form.Overrun, Form.Repeated, Form.Searched: check steps.sum > steps_lean.sum
-          of Form.Filled: check steps.sum > steps_lean.sum
-          of Form.Bursting:
-            check steps[Stage.Colour] == 2 * steps_lean[Stage.Colour]  # Turn drew at once.
-          of Form.Unread:
-            check steps[Stage.Census] == LEVELS_MAX + CELLS
-            steps[Stage.Census] = 0
-            check steps == steps_lean
-          else: check steps == steps_lean
+          of Form.Overrun: 1 + 3 * texts
+          of Form.Repeated: 1 + 2 * texts
+          of Form.Searched:  # Chosen text is found at its own place of 200; others compare each.
+            1 + texts + 200 * (texts - 200) + 200 * 201 div 2
+          of Form.Bursting: 3 * (1 + texts)
+          else: 1 + texts
+        if form == Form.Unread:
+          for place in 0..<texts: expected[Stage.Census] += work.text(place).len
+        checkpoint "Form `" & $form & "` of texts counts `" & $steps & "`."
+        check steps == expected
 
 
   test "copied value alone copies on page, and lean frame copies nothing":
-    when not defined(js): skip()  # C copies in place, and has no such call to count.
+    when not defined(js): skip()  # Tallier counts copies of C, in last tests of this suite.
     else:
       var studio: Studio
       studio.prepare
@@ -500,7 +589,7 @@ suite "Forms":
 
 
   test "storage for each item alone builds arrays on page, and lean frame builds none":
-    when not defined(js): skip()  # C builds on heap, whose count waits for profiler.
+    when not defined(js): skip()  # Tallier counts blocks of C, in last tests of this suite.
     else:
       var studio: Studio
       studio.prepare
