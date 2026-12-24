@@ -10,7 +10,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/strutils
+import std/[algorithm, sequtils, strutils]
 
 import ../../src/tsicrepu
 
@@ -55,11 +55,10 @@ func toLine*(score: Score): string =
   for outcome, count in score: result.add ", " & $count & " " & $outcome
 
 
-func score*(heard, said: string): Score =
-  ## Lay letters heard beside letters said at least cost, and count each outcome.
+func lay(heard, said: string): seq[Outcome] =
+  ## Lay letters heard beside letters said at least cost, and give each outcome in their order.
   ##   Of two ways at one cost, pair goes before letter too many, and that before missing one.
-  ##   Time and storage grow with product of both lengths, i.e. 0.1 M places for longest speech.
-  let (heard, said) = (heard.letters, said.letters)
+  ##   Time and storage grow with product of both lengths, i.e. 2 M places for passage.
   type Place = tuple[cost: int, outcome: Outcome]  #  Define cheapest way to one place.
   var places = newSeq[seq[Place]](heard.len + 1)
 
@@ -85,10 +84,21 @@ func score*(heard, said: string): Score =
         best = (places[i][j-1].cost + COST_LETTER, Missing)
       places[i][j] = best
 
-  # Walk back from both ends, and count each step of cheapest way.
+  # Walk back from both ends, and take each step of cheapest way.
   var (i, j) = (heard.len, said.len)
   while i > 0 or j > 0:
     let outcome = places[i][j].outcome
-    inc result[outcome]
+    result.add outcome
     if outcome != Missing: dec i
     if outcome notin {Extra, MarkedExtra}: dec j
+  result.reverse
+
+
+func score*(heard, said: string): Score =
+  ## Count each outcome of letters heard beside letters said.
+  for outcome in lay(heard.letters, said.letters): inc result[outcome]
+
+
+func outcomes*(heard, said: string): seq[Outcome] =
+  ## Give what became of each letter said, in order of text.
+  lay(heard.letters, said.letters).filterIt(it notin {Extra, MarkedExtra})

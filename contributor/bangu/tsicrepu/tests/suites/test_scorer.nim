@@ -113,6 +113,12 @@ suite "Internal: Scorer":
       check score.written + score[Marked] + score[MarkedExtra] == heard.len
 
 
+  test "Outcome of each letter said stands in order of text":
+    check outcomes("c?u", "coi") == [Right, Marked, Wrong]
+    check outcomes("ci", "coi") == [Right, Missing, Right]
+    check outcomes("x?coi?", "coi") == [Right, Right, Right]
+
+
   test "Counts of two speeches add up":
     var sum = score("co?", "coi")
     sum += score("coin", "coi")
