@@ -90,12 +90,15 @@ that it spells, as (VI.9).
   expression that does not fit breaks after a binary operator, since Nim refuses a line that
   opens with one. Each line after the first takes four spaces more than the line where the
   statement opens. An expression that opens its own line inside a bracket keeps each of its lines
-  at the indent of that line. An `if` or a split call on its own line after `=` takes one level.
-- A split call closes on a line of its own (X.3). Its last argument takes no comma, except where
-  you want the split to stay.
-- Bindings group under one `const`, `let` or `var` keyword (X.5). Imports of one directory share
-  one bracket in alphabetical order (`import std/[bitops, options]`). A single module takes no
-  bracket.
+  at the indent of that line.
+- Any other value on its own line after `=`, as an `if` or a split call, takes one level. Where the
+  head of a block breaks, each of its later lines takes four spaces, inside a call too. So the head
+  stands apart from its body.
+- A call with one argument on each line closes on a line of its own (X.3). Its last argument takes
+  no comma, except where you want the split to stay.
+- Bindings group under one `const`, `let` or `var` keyword (X.5). Imports of one directory share one
+  bracket in alphabetical order (`import std/[bitops, options]`). A single module takes no bracket.
+  Reach an internal with `import ./[ledger {.all.}]`, from a sibling or a test alone (I.6).
 - A range and `^` stay tight, as exceptions to the spaces of X.9 (`0..<n`, `2^k`). A range keeps its
   spaces where a piece beside it binds tighter (`i + 1 ..< n`). An exponent that would glue to its
   operator takes parentheses (`a^(-b)`).
@@ -106,8 +109,9 @@ that it spells, as (VI.9).
 - Pragmas are a list that the language does not order (X.10). The pragmas without an argument
   come first, then those with one.
 - The block of one configuration is `when` (X.11).
-- A parameter with a literal default states no type (`as_drafts = false`). A default from a
-  named constant states its type, and a field always states its type.
+- A parameter with a literal default states no type (`as_drafts = false`). `default(T)` and
+  `none(T)` count as literals. A default from a named constant states its type, and a field always
+  states its type.
 
 ## Idioms
 
@@ -115,13 +119,15 @@ that it spells, as (VI.9).
   `iterator`, `template`, `macro`, from the weakest (IV.3).
 - **Constructs:** `func` is the default. Use `proc` only for an effect past the parameters, for
   randomness, or for a `ref` or `ptr` parameter. A lock, a wait and a signal are such effects. Use
-  `iterator` where lazy enumeration is the concept, and yield `lent` from storage. Use `template`
-  only for a substitution at no cost that a function cannot express. Use `macro` only after the
-  model exists in ordinary compile-time functions, through one helper that takes the doc as a
-  parameter.
+  `iterator` where lazy enumeration is the concept, and yield `lent` from storage. Return `lent T`
+  from an accessor into storage too.
+- **Templates and macros:** use `template` for a substitution at no cost that a function cannot
+  express. Use it too where the measured cost of a call is too high, and nowhere else. Use `macro`
+  only after the model exists in ordinary compile-time functions, through one helper that takes the
+  doc as a parameter.
 - **Helpers:** nest a helper used once inside the routine that owns it, and never promote it for a
-  reuse that you only expect. Where both mutable and immutable access matter, define a pair of
-  `func`s.
+  reuse that you only expect. A helper on one line stacks with no blank line, as an exception to
+  X.11. Where both mutable and immutable access matter, define a pair of `func`s.
 - **Order:** a use comes before its definition through `{.experimental: "codeReordering".}`
   (I.1).
 - **Pragmas:** put `{.experimental: "strictFuncs".}` before the imports of every module, tests
@@ -150,9 +156,10 @@ that it spells, as (VI.9).
   `abs(a - b) <= TOLERANCE_ABS * max(1.0, max(abs(a), abs(b)))`, and poison `==` on floats (IV.5).
   Put an expensive check under `when compileOption("assertions"):`.
 - **Messages:** a message states its claim first, then quotes each value in backticks, as the
-  `static` check of the worked example does (IV.4). Write `{x=}` where the value alone would not
-  say which binding it is. An interpolated string takes each value in braces, and never joins a
-  value to it by `&`.
+  `static` check of the worked example does (IV.4). Write `{x=}` where the value alone would not say
+  which binding it is. An interpolated string takes each value in braces, and never joins a value to
+  it by `&`. A long one breaks over lines, as literals joined by `&`, only where its text does not
+  fit on one line.
 - **Storage:** use an array indexed by an enum for a closed domain, and a `range` type for a bounded
   index. Give a distinct type whose domain you walk an `items` iterator over its typedesc, so that
   `for a in Step:` reads as the domain. Use `seq`, `Table` and `string` only at compile time, or in
@@ -187,7 +194,8 @@ that it spells, as (VI.9).
     cannot change.
   - On the JavaScript backend, a by-value parameter copies nothing at the call, and a by-value
     return copies inside the callee. `seq.add` and a join of strings allocate. A test holds each
-    copy that the code avoids, as a scan of the emitted script for `nimCopy`.
+    copy that the code avoids. It scans the emitted script for `nimCopy` of the large type, or it
+    counts the calls of `nimCopy` while the page runs.
   - On the JavaScript backend, a closure copies each object, `seq`, string, array or tuple that it
     captures, each time it is made. So capture the scalar fields that it reads, or an index.
   - On the JavaScript backend of Nim 2.4.0 and 2.4.2, a `let` in a closure aliases a captured
@@ -206,17 +214,21 @@ that it spells, as (VI.9).
   confirm it. So take `var` only for a write, or to pass a large `{.bycopy.}` type by
   pointer.
 - **Hot functions (VII.8, VII.9):** gcc turns a loop of constant stores into a bulk fill, and the
-  default fill of `result` is one too. Generate such a function where one semantic source gives it.
-  Otherwise unroll the loop with a macro, or keep the fill and record its cost. Nim parses
-  `{.unroll.}` and ignores it. To time one function alone, call it through a `{.volatile.}` variable
-  of its procedure type.
-- **Data:** read and write a Protocol Buffers message only through the types that `import_proto3` of
-  `protobuf_serialization` generates from its schema. Give an `optional` field its default with
+  default fill of `result` is one too. Where the count is fixed at build time and the emitted code
+  shows that fill, generate the function from its semantic source. Where none exists, unroll the
+  loop with a macro, or keep the fill and record its cost. Nim parses `{.unroll.}` and ignores it.
+  To time one function alone, call it through a `{.volatile.}` variable of its procedure type.
+- **Data:** read and write a Protocol Buffers message only through the types that `import_proto3`
+  generates from its schema. Import both `protobuf_serialization` and
+  `protobuf_serialization/files/type_generator` for it. Give an `optional` field its default with
   `get`, and catch `SerializationError` where the bytes come from outside.
 - **Text format files:** have `protoc --encode` write the binary of a `.txtpb` file under `build/`
   at compile time, through `gorgeEx`. Check its exit code in `static: doAssert`, then read the file
   with `staticRead`. Never carry the binary through `staticExec`, which loses bytes. `nim check`
-  runs no command, so guard the read with `when defined(nimcheck)`.
+  runs no command, so write the read as `when defined(nimcheck): "" else: staticRead(path)`.
+- **Writing text format files:** write binary through the types, and turn it into text with
+  `protoc --decode`. Declare `protobuf-compiler` in the verb `system`. Never use `buf convert`,
+  which drops a misspelt field and gives no error.
 - **JSON:** no `JsonNode` leaves the module that speaks to the service that forces JSON.
 
 ## Tests
@@ -272,7 +284,7 @@ import std/strformat
 const MODULUS* {.define: "ring.modulus".} = 4  ## Count steps of ring; validated below.
 
 # Validate ring size within library scope.
-#   Code allows 1 .. high(int) div 2 + 1; past it, sum of two positions overflows.
+#   Code allows `1 .. high(int) div 2 + 1`; past it, sum of two positions overflows.
 #   Ring of one step makes each law trivial, and suites walk every triple, so cost is cubic.
 #   To lift either limit, change this check; past 16, sample triples in suites.
 static:

@@ -302,7 +302,7 @@ if (!/^[0-9]+$/.test(TEXT_MODULUS)) {
 export const MODULUS: number = Number(TEXT_MODULUS);
 
 // Validate ring size within library scope.
-//   Code allows 1 .. 2³² − 1; past it, table of steps exceeds longest array.
+//   Code allows 1 .. 2²⁷ − 1 on Node 22; past it, `Array.from` refuses table of steps.
 //   Ring of one step makes each law trivial, and suites walk every triple, so cost is cubic.
 //   To lift either limit, change this check; past 16, sample triples in suites.
 if (MODULUS < 2 || MODULUS > 16) {

@@ -25,7 +25,7 @@ import std/strformat
 const MODULUS* {.define: "ring.modulus".} = 4  ## Count steps of ring; validated below.
 
 # Validate ring size within library scope.
-#   Code allows 1 .. high(int) div 2 + 1; past it, sum of two positions overflows.
+#   Code allows `1 .. high(int) div 2 + 1`; past it, sum of two positions overflows.
 #   Ring of one step makes each law trivial, and suites walk every triple, so cost is cubic.
 #   To lift either limit, change this check; past 16, sample triples in suites.
 static:
