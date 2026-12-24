@@ -1627,6 +1627,16 @@ operator. A `-` before a digit opens a number after a space or an opening bracke
 - Verified by `suites/test_tokens.nim`. Verified by hand over the tree, 2026-10-02: each byte of
   each Nim file outside whitespace lies in one token, and each bracket finds its partner.
 
+**Each list of words of the language that several rules read stands once, in `tokens.nim`.** So two
+rules never disagree on which keyword opens a routine, or on which name is a type of `system`.
+
+- `TYPES_BUILTIN` holds the C types too, so a call of `cuint` is a conversion in each rule. Verified
+  by `suites/test_purity.nim` and `suites/test_names.nim`, over each type.
+- The list holds each number, character and string type of `system` that opens lowercase, with the
+  subranges `Natural` and `Positive`. Read by hand in the source of Nim 2.4.4, 2026-12-24.
+- Cost: a call of `pointer` or `cstringArray` reads as a routine, since the list leaves out each
+  type of an address.
+
 **The views read where each comment, string and character ends from `tokens.nim`.** So a view and
 the tokens never disagree on what is code. `views.nim` reaches the routines that find those ends
 (`{.all.}`), and each routine names it.
