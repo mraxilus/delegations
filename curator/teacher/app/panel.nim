@@ -56,7 +56,9 @@ var  #  Hold elements and last figures; browser calls each handler with event al
 
 proc makeRow(name: Message, colour: string): Row =
   ## Make row of list, with dot in colour of its stage, and put it at end of list.
+  ##   Row stays hidden until panel has figure for it.
   result.row = make("tr")
+  result.row.hidden = true
   let head = make("th")
   head.scope = cstring("row")
   let dot = make("i", "dot")
@@ -167,6 +169,7 @@ proc showCosts*(costs: Costs) =
   for stage in ORDER_SHOWN:
     ROWS_STAGE[stage].showTimes(costs.mean.stages[stage], costs.longest.stages[stage])
     if costs.longest.stages[stage] > 0: ROWS_STAGE[stage].row.hidden = false
+  for row in [ROW_BROWSER.row, ROW_WAIT.row]: row.hidden = false
   ROW_BROWSER.showTimes(costs.mean.browser, costs.longest.browser)
   ROW_WAIT.mean.write(LANGUAGE.numberShown(max(costs.mean.wait, 0)))
 

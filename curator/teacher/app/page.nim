@@ -262,6 +262,7 @@ proc main() =
   byId("pause").listen("click", proc (event: JsObject) = pause(not PAGE.is_paused))
   byId("census").listen("toggle", proc (event: JsObject) =
     PAGE.is_census_open = event.target.open.to(bool)
+    if not PAGE.is_paused: measureAgain()  # Frame has stage more, or less, from now on.
     ask())
   showPick()
   if isMotionReduced(): pause(true)
