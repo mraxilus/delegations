@@ -471,6 +471,27 @@ suite "Names":
     check "proc getHeader*(header: string) = discard\n".breaches.mapIt(it[0]) == @[Rule.VerbAction]
 
 
+  test "word spelled like foreign mark outside pragma holds back no rename":
+    # Case held: probe of reviewer, whose parameter `dynLib` kept `Load_it` for hand.
+    # Domain: parameter, field and value spelled so, and parameter inside signature of three lines.
+    for (source, name) in [
+      ("proc Load_it(dynLib: string): string = dynLib\n", "Load_it"),
+      ("proc Load_it(\n  dyn_lib: string\n): string = dyn_lib\n", "Load_it"),
+      ("type Handle = object\n  dynLib: string\n", "dynLib"),
+      ("proc f() =\n  let Shown = header(2)\n", "Shown"),
+      ("{.pragma: api, inline.}\nproc Load_it(): cint {.api.} = 1\n", "Load_it"),
+    ]:
+      check source.renamesCase([]).filterIt(it.name == name).mapIt(it.refusal) == @[""]
+    for source in [
+      "proc Load_it(path: string): string {.importc,\n  header: H.}\n",
+      "type Handle {.importc.} = object\n  dynLib: string\n",
+      "type Handle = ref object of JsRoot\n  dynLib: cstring\n",
+      "{.pragma: api, exportc.}\nproc Load_it(): cint {.api.} = 1\n",
+      "{.pragma: api,\n  exportc: \"$1\".}\nproc Load_it(): cint {.inline, a_pi.} = 1\n",
+    ]:
+      check source.renamesCase([]).allIt(it.refusal.len > 0)  # mark still holds name
+
+
   test "reach is global under blocks opening no scope, and local under any other":
     for name in ["TOP", "JS_ONLY", "NATIVE", "SECTION", "DEPENDENT", "CALL", "LEFT", "RIGHT"]:
       check BLOCKS.reachIn(name) == Reach.Global  # V.1
