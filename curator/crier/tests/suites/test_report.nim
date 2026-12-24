@@ -102,7 +102,7 @@ const  #  Hold findings of rulings, and text that each one prints as.
   COUNT_PAIRS_SPAN = 21 * 21
     ## Count pairs of primary and second span inside line of 6 runes: 21 spans each.
   COUNT_ITEMS_MAX = 60  ## Bound lists verbose wrap is walked over, so lists span several lines.
-  COUNT_LINES_MAX = 40  ## Bound lists of lines row wrap is walked over, of one to four digits.
+  COUNT_LINES_MAX = 40  ## Bound lists of lines row wrap is walked over, of one to five digits.
 
 
 func bare(text: string): string =
@@ -717,7 +717,8 @@ suite "Run":
 
 
   test "sentence counts each file fixers do not settle, so no clean count stands beside exit 1":
-    # Domain: unsettled file alone, two, and beside findings, so sentence never reads clean.
+    # Case of critic of #1127: run of one unsettled file alone closed on `0 findings.`, and
+    #   exited 1. Domain: unsettled file alone, two, and beside findings.
     let note = Notice(path: "a.nim", line: 2, rule: "fence-held", group: GroupNotice.Note)
     check renderTally([], unsettled = 1) == @["0 findings; 1 file unsettled."]  # no table
     check renderTally([], unsettled = 2) == @["0 findings; 2 files unsettled."]

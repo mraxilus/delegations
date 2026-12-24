@@ -39,7 +39,7 @@
 ##       of #1139).
 ##     So tool reading last line reads each group, and each file left unsettled.
 ##   Rewrite is no finding of line form, so its caller keeps its one line there.
-##   Renderer stays pure, as each routine is `func` under `strictFuncs`.
+##   Renderer stays pure, as each named routine is `func` under `strictFuncs`.
 ##     Caller reads terminal, flag and `NO_COLOR`, and passes what they say (`formOutput`,
 ##         `isColored`).
 ##     Caller does so, as color shows in terminal form on terminal alone.
