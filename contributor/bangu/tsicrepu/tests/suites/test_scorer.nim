@@ -65,6 +65,21 @@ suite "Internal: Scorer":
         result.add LETTERS_SOME[state.rand(LETTERS_SOME.high-ord(not as_heard))]
 
 
+  test "Guess counts as mark for each sound that it names, and right one is counted apart":
+    for (heard, plain, said, count) in [
+      ("co¿i?", "co?", "coi", 1),
+      ("co¿u?", "co?", "coi", 0),
+      ("¿dj?im", "??im", "jim", 1),
+      ("¿i?¿a?", "??", "ia", 2),
+      ("¿ai?", "?", "ai", 1),
+      ("co?", "co?", "coi", 0),
+    ]:
+      checkpoint heard
+      check heard.letters == plain
+      check score(heard, said) == score(plain, said)
+      check guessed(heard, said) == count
+
+
   test "Each way that two texts differ is counted as itself":
     for (heard, said, expected) in [
       ("coi", "coi", [Right: 3, 0, 0, 0, 0, 0]),

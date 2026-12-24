@@ -30,6 +30,8 @@ const  #  Fix counts that hearing gives.
     Live: [Right: 528, 166, 13, 10, 3, 36],
   ]
     ## Give count of each outcome over all recordings, as verb gave them on 2026-12-22.
+  GUESSED: array[Way, int] = [Whole: 56, Live: 105]
+    ## Give count of marks whose guess is letter said, as verb gave it on 2026-12-24.
 
 
 proc main(): int =
@@ -38,7 +40,9 @@ proc main(): int =
   if paramCount() != 4:
     stderr.writeLine "Usage: hear_recordings <library> <model> <symbols> <folder>"
     return 2
-  var scores: array[Way, array[Origin, Score]]
+  var
+    scores: array[Way, array[Origin, Score]]
+    counts_guessed: array[Way, int]
   try:
     let recogniser = initRecogniser(paramStr(1), paramStr(2), paramStr(3))
     proc hear(spectrum: Spectrum): seq[Shares] = recogniser.hear(spectrum)
@@ -55,6 +59,7 @@ proc main(): int =
       for way in Way:
         echo way, "\t", recording.file, "\t", leaves[way].toText
         scores[way][recording.origin] += score(leaves[way].toText, recording.text)
+        counts_guessed[way] += guessed(leaves[way].toText, recording.text)
   except IOError, OSError, ValueError:
     stderr.writeLine getCurrentExceptionMsg()
     return 1
@@ -65,12 +70,16 @@ proc main(): int =
     for origin, score in scores[way]:
       all += score
       echo way, "\t", origin, "\t", score.toLine
-    echo way, "\tall\t", all.toLine
+    echo way, "\tall\t", all.toLine, "; ", counts_guessed[way], " of marks guessed right"
     for outcome, count in all:
       if count != EXPECTED[way][outcome]:
         stderr.writeLine "Sounds `" & $outcome & "` should count `" & $EXPECTED[way][outcome] &
             "` where recordings are heard " & $way & "; got `" & $count & "`."
         result = 1
+    if counts_guessed[way] != GUESSED[way]:
+      stderr.writeLine "Guesses that are right should count `", GUESSED[way],
+        "` where recordings are heard ", way, "; got `", counts_guessed[way], "`."
+      result = 1
 
 
 when isMainModule:
