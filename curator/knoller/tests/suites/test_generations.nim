@@ -24,6 +24,8 @@ const  #  List calls that fixer writes again, keeps, or leaves for hand.
     ("let n = x.emitA.len\n", "let n = emitA(x).len\n"),
     ("let n = cast[int](a + b).emitA\n", "let n = emitA(cast[int](a + b))\n"),
     ("let n = @[a].emitA(c)\n", "let n = emitA(@[a], c)\n"),
+    ("let n = \"abc\"[i].emitA\n", "let n = emitA(\"abc\"[i])\n"),
+    ("let n = static(3).emitA(c)\n", "let n = emitA(static(3), c)\n"),
     ("let n = a div(b + c).emitA\n", "let n = a div emitA(b + c)\n"),
     ("let n = x.emitA - c\n", "let n = emitA(x) - c\n"),
   ]
@@ -53,6 +55,9 @@ const  #  List calls that fixer writes again, keeps, or leaves for hand.
     "x.emitEnum -c\n",
     "x.emitEnum cast[int](c)\n",
     "x.emitEnum not c\n",
+    "x.emitEnum static(4)\n",
+    "x.emitEnum #[ Note. ]# c\n",
+    "x.emitEnum\"c\"\n",
     "discard x.emitEnum(\n  c,\n)\n",
     ".emitEnum(c)\n",
   ]
