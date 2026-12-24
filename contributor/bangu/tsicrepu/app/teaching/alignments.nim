@@ -14,11 +14,13 @@ when compileOption("profiler"):
 import std/[math, sequtils]
 
 import ../../src/tsicrepu
+from ../../src/tsicrepu/hearing import CHANCE_CLEAR
 import ./readings
 
 
 const  #  Fix bounds of path.
   CHANCE_LEAST = 1e-4  ## Fix least chance of reading, so no single frame decides alone.
+  SCORE_CLEAR = float32(ln(CHANCE_CLEAR))  ## Fix least score of sound that listener would write.
   SCORE_SAID = float32(ln(0.5))  ## Fix least score at which sound was said, whatever stands beside.
   REACH = 25  ## Bound frames beside sound that its rivals may stand in, i.e. 0.5 s.
   SILENCE* = 0  ## Name reading that no sound has.
@@ -142,3 +144,11 @@ func extra*(scores: Scores; places: openArray[Slice[int]]; at: int): Rival =
       reading = Phone(role: Role.Plain, sound: sound).reading
       weight = scores.score(span, reading) - silent
     if weight > result.weight: result = Rival(reading: reading, weight: weight)
+
+
+func shareClear*(scores: Scores; places: openArray[Slice[int]]; sounds: openArray[int]): float =
+  ## Give share of sounds of text that speech says clearly, i.e. as listener would write them.
+  if places.len == 0: return 0
+  var count = 0
+  for i, place in places: count += ord(place.anyIt(scores[it][sounds[i]] >= SCORE_CLEAR))
+  count / places.len

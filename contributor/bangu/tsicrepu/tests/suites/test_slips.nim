@@ -39,6 +39,7 @@ suite "Internal: Slips":
       let speech = utterance.sounds.speak(state)
       check speech.scores.align(utterance.sounds).places == speech.places
       check speech.scores.findSlips(utterance.sounds).len == 0
+      check speech.scores.shareClear(speech.places, utterance.sounds) == 1
 
 
   test "Sound swapped for other one is named, with what was heard":
