@@ -24,7 +24,7 @@ const  #  Bound rings and lists of suite.
     coverage
 
 
-func hasRun(ms: float): bool = int(ms) mod 2 == 1
+func isRun(ms: float): bool = int(ms) mod 2 == 1
   ## Tell whether late stage ran in reading that took so long.
 
 
@@ -43,7 +43,7 @@ proc pushTime(ring: var Ring[Stage], ms: float) =
   ring.putAt(to, HEAD_NUMBER, float(ring.count - 1))
   ring.putAt(to, HEAD_WHOLE, ms)
   if ms.isOnlyCounted: ring.putAt(to, row + COLUMN_CALLS, 3.0)
-  if not ms.hasRun: return
+  if not ms.isRun: return
   ring.putAt(to, row + COLUMN_CALLS, 1.0)
   ring.putAt(to, row + COLUMN_CHARGES, 1.0)
   ring.putAt(to, row + COLUMN_OWN, ms)
@@ -53,7 +53,7 @@ proc pushTime(ring: var Ring[Stage], ms: float) =
 func late(times: openArray[float]): seq[float] =
   ## Get what late stage took in each reading that holds figure for it.
   for ms in times:
-    if not ms.isOnlyCounted: result.add (if ms.hasRun: ms else: 0.0)
+    if not ms.isOnlyCounted: result.add (if ms.isRun: ms else: 0.0)
 
 
 func asked(stage: int, count = high(int), ms_least = 0.0, as_ran = false): Asked =
@@ -118,7 +118,7 @@ suite "Internal: Readings":
         check ring.agrees(asked(ord(Stage.Early), count), newest.mapIt(0.0))
         check ring.agrees(asked(ord(Stage.Early), count, as_ran = true), @[])
         check ring.agrees(
-          asked(ord(Stage.Late), count, as_ran = true), newest.filterIt(it.hasRun)
+          asked(ord(Stage.Late), count, as_ran = true), newest.filterIt(it.isRun)
         )
         for ms_least in [10.0, 25.0, 51.0]:
           check ring.agrees(asked(-1, count, ms_least), newest.filterIt(it >= ms_least))

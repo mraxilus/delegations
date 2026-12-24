@@ -551,7 +551,7 @@ suite "Internal: Tallies":
   test "each routine of reader gives what readings themselves hold, for each choice":
     # Found by reviewer on 2026-12-24: `mean` that swapped two choices and dropped third one passed,
     #   and so did `slowest` that gave newest.
-    func takes(reading: Reading[Stage], as_ran: bool, ms_least: float): bool =
+    func isTaken(reading: Reading[Stage], as_ran: bool, ms_least: float): bool =
       ## Tell whether sum takes reading in.
       reading.whole[Measure.Time].get >= ms_least and
         (not as_ran or reading.rows[Stage.Draw].calls > 0)
@@ -592,7 +592,7 @@ suite "Internal: Tallies":
     for count in [1, 5, FRAMES_READ, 10 * FRAMES_READ]:
       for ms_least in [0.0, 12.0, 30.0]:
         for measure in [Measure.Time, Measure.Copies]:
-          let whole = readings[0..<min(count, FRAMES_READ)].filterIt(it.takes(false, ms_least))
+          let whole = readings[0..<min(count, FRAMES_READ)].filterIt(it.isTaken(false, ms_least))
           agrees(
             [
               TALLY_SUITE.mean(Unit.Frame, measure, count, ms_least),
@@ -602,7 +602,7 @@ suite "Internal: Tallies":
             whole.mapIt(it.whole[measure].get),
           )
           for (as_own, as_ran) in [(false, false), (false, true), (true, false), (true, true)]:
-            let taken = readings[0..<min(count, FRAMES_READ)].filterIt(it.takes(as_ran, ms_least))
+            let taken = readings[0..<min(count, FRAMES_READ)].filterIt(it.isTaken(as_ran, ms_least))
             agrees(
               [
                 TALLY_SUITE.mean(

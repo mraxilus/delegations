@@ -241,7 +241,7 @@ async function driveWorker(page: Page, script: string): Promise<void> {
     `${calls} call of stage in worker, run of ${reading.whole.Time} ms`);
 }
 
-/** Make elements by markup in page of many, where element of its own kind makes its child itself. */
+/** Make elements by markup in page of many, where element of its own kind makes child itself. */
 async function driveMarkup(page: Page): Promise<void> {
   const found = await page.evaluate(() => {
     customElements.define('x-twin', class extends HTMLElement {
@@ -267,7 +267,8 @@ async function driveMarkup(page: Page): Promise<void> {
       counts.push([name, actWith(work).whole.Elements ?? -1, made]);
     };
     hold('innerHTML', 3, () => { host.innerHTML = '<x-twin></x-twin><i></i>'; });
-    hold('beforeend', 3, () => { host.insertAdjacentHTML('beforeend', '<u></u><x-twin></x-twin>'); });
+    const markup = '<u></u><x-twin></x-twin>';
+    hold('beforeend', 3, () => { host.insertAdjacentHTML('beforeend', markup); });
     const place = String('AfterBegin') as InsertPosition;  // Page takes name in any case.
     hold('afterbegin', 3, () => { host.insertAdjacentHTML(place, '<u><s></s></u><i></i>'); });
     hold('beforebegin', 2, () => { host.insertAdjacentHTML('beforebegin', '<u><s></s></u>'); });
@@ -293,7 +294,8 @@ async function driveMarkup(page: Page): Promise<void> {
 /** Import tallier by second script, and stop first one while second one measures. */
 async function driveTwoScripts(page: Page, script: string, routines: string): Promise<void> {
   const elements = await page.evaluate((source) => {
-    const second = new Function(`${source}\nreturn {startTally, stopTally, actWith};`)();
+    const names = 'return {startTally, stopTally, actWith};';
+    const second = new Function(`${source}\n${names}`)();
     second.startTally();
     stopTally();
     const act = second.actWith(() => {

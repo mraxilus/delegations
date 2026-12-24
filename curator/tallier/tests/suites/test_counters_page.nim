@@ -53,7 +53,7 @@ proc hookOther() {.importjs: """(function () {
 })()@""".}
   ## Put wrappers of other script on top, which count too, as second import of tallier does.
 proc unhookOther() {.importjs: "unhookOther()@".}
-  ## Have other script put back what it found.
+  ## Put back what other script found, as it stops.
 proc isOtherWhole(): bool {.importjs: "isOtherWhole()@".}
   ## Tell whether wrappers of other script stand on top still.
 proc countOther(): int {.importjs: "OTHER_SEEN@".}

@@ -3,10 +3,10 @@
 ##     So no line of program changes, and code of C that program links is counted too.
 ##     Nim exports each wrapper by its C name, so project holds no file of C.
 ##   Wrapper jumps through pointer, which holds real routine until tally starts.
-##     So stopped wrapper does what stub of linker did before it, and release build of gcc runs no
-##         instruction more for any call. `test_valgrind.nim` counts that.
-##       Clang adds 8 to round of 841 that calls each routine, and gcc with no optimiser 277 to 1,342
-##           (callgrind, 2026-12-24).
+##     So stopped wrapper does what stub of linker did before it. Release build of gcc then runs
+##         no instruction more for any call (`test_valgrind.nim`).
+##       Round of 841 instructions that calls each routine takes 8 more from clang, and one of 1,342
+##           takes 277 more from gcc with no optimiser (callgrind, 2026-12-24).
 ##     Rejected: wrapper that asks flag, which took 1.10 of time where program copies texts alone.
 ##
 ##   |--------------------------------|-----------------------|--------------------------------|
@@ -346,7 +346,7 @@ template quietly*(body: untyped) =
 template storing*(blocks: int, body: untyped) =
   ## Run work of tallier itself that makes so many blocks and keeps them, and count none of it.
   ##   Growth of count of Nim would hold blocks of other threads too, so caller says how many.
-  ##     Growth bounds that all the same, since collector of `--mm:refc` counts none of them.
+  ##     Growth bounds that still, since collector of `--mm:refc` counts none of them.
   let
     held = getOccupiedMem()
     made = countNim()

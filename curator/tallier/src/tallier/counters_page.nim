@@ -55,7 +55,7 @@ type  #  Define what is counted, and routine replaced.
     ## Define wrapper, which takes routine it replaces, its owner and its arguments.
 
   Replacement = object  ## Define one routine that wrapper stands for.
-    isOnTop: proc(): bool  ## Tell whether wrapper stands where start put it.
+    is_on_top: proc(): bool  ## Tell whether wrapper stands where start put it.
     restore: proc()  ## Put back what start found there.
 
   Control = object  ## Define value that control copies, with list, so Nim copies it deep.
@@ -270,7 +270,7 @@ proc replace(owner: JsObject; name, key: cstring; wrapped: proc(plain: JsObject)
   next[key] = wrapper
   owner.define(name, next)
   REPLACED.add Replacement(
-    isOnTop: proc(): bool =
+    is_on_top: proc(): bool =
       let now = owner.described(name)
       not now.isUndefined and now[key] == wrapper,
     restore: proc() = owner.define(name, found),
@@ -304,7 +304,7 @@ proc replaceCopy() =
       else: plain.called(into, source, kind))
   setCopy(wrapper)
   REPLACED.add Replacement(
-    isOnTop: proc(): bool = copyPlain() == wrapper,
+    is_on_top: proc(): bool = copyPlain() == wrapper,
     restore: proc() = setCopy(plain),
   )
 
@@ -437,6 +437,6 @@ proc stopCounters*() =
   inc TURN
   var left: seq[Replacement]
   for index in countdown(REPLACED.high, 0):  # Newest first, so older one below comes to top.
-    if REPLACED[index].isOnTop(): REPLACED[index].restore()
+    if REPLACED[index].is_on_top(): REPLACED[index].restore()
     else: left.insert(REPLACED[index], 0)
   REPLACED = left

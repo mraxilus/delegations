@@ -66,7 +66,7 @@ proc free(old: pointer) {.library, header: "<stdlib.h>".}
 
 
 proc callOnce(routine: string) {.noinline.} =
-  ## Call one routine of C library by name, at size known only at runtime.
+  ## Run one routine of C library by name, at size known only at runtime.
   ##   Each writes other byte or gives other block, so call that did not reach it shows.
   let
     bytes = csize_t(BYTES_LATE)
