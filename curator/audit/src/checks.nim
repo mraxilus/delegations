@@ -186,6 +186,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   GroupsKept = "kept groups"
     ## Ask that sign-off keeps each group and item sign-off before it held.
   NumberBare = "bare number"  ## Ask that first mention of number is link with description.
+  QuestionBare = "bare question"
+    ## Ask that question closing message has card, or names its decision.
   LinkReference = "reference link"  ## Ask that link stands inline, never by reference.
   ReferenceBare = "bare reference"  ## Ask that first citation of article gives its description.
   EndTurn = "turn end"  ## Ask that turn that pushed or posted ends with sign-off or working line.
