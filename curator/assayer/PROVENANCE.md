@@ -129,8 +129,10 @@ names nothing else refuses the run. Verified by `suites/test_plans.nim`.
 
 **A `$` name that testament does not fill refuses the file before any run.** Each run of the
 file would fail the same way, so one line says it once, and it names the `$` name. `$$` is a
-dollar sign, and `${name}` reads as `$name`, as `strutils.%` reads them. Verified by
-`suites/test_plans.nim`.
+dollar sign, and `${name}` reads as `$name`, as `strutils.%` reads them. A name compares with
+case and underscores ignored, as `strutils.%` compares it, so `$FILE` and `$file_dir` fill too.
+Verified by `suites/test_plans.nim`, over each name in four spellings, bare and in braces, beside
+`strutils.%` itself.
 
 **The rerun of a compile is its command without the cache and the program of the run.** A
 person reruns one configuration by hand with it, and a run of spaces outside quotes becomes one
