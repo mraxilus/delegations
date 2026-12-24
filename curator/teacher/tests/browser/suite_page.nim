@@ -364,7 +364,9 @@ proc checkNames() =
       pick("fault", $form)
 
       # Run page and reference, and keep most steps that reference takes in one frame.
-      var steps: array[Stage, int]
+      #   Stage that took none in some frame gives none, as round of lace that comes seldom.
+      var steps, steps_least: array[Stage, int]
+      for stage in Stage: steps_least[stage] = high(int)
       for frame in 1..FRAMES_PANEL:
         var steps_frame: array[Stage, int]
 
@@ -376,7 +378,12 @@ proc checkNames() =
         stepClock(STEP)
         STUDIO_SUITE.drawStaged(WorkDrawn(work), STEP / 1000, [], Form.Lean, false, counted)
         if frame <= FRAMES_COUNTED - 2:
-          for stage in Stage: steps[stage] = max(steps[stage], steps_frame[stage])
+          for stage in Stage:
+            steps[stage] = max(steps[stage], steps_frame[stage])
+            steps_least[stage] = min(steps_least[stage], steps_frame[stage])
+
+      for stage in Stage:
+        if steps_least[stage] == 0: steps[stage] = 0
 
       # Read signs from rows.
       var signs: set[Sign]
