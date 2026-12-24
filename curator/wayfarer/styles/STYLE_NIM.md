@@ -244,7 +244,9 @@ import std/strformat
 const MODULUS* {.define: "ring.modulus".} = 4  ## Count steps of ring; validated below.
 
 # Validate ring size within library scope.
-#   Suites enumerate every triple, so 16 keeps them under one second; sample to lift bound.
+#   Code allows 1 .. high(int) div 2 + 1; past it, sum of two positions overflows.
+#   Ring of one step makes each law trivial, and suites walk every triple, so cost is cubic.
+#   To lift either limit, change this check; past 16, sample triples in suites.
 static:
   doAssert MODULUS in 2..16, &"Modulus should be in range 2..16; got `{MODULUS}`."
 
@@ -293,24 +295,24 @@ import std/unittest
 import ../src/ring
 
 
-iterator enumerateSteps(): Step =
-  ## Yield every step of ring, i.e. `MODULUS` steps, exhaustively.
+iterator items(t: typedesc[Step]): Step =
+  ## Yield every step of ring, i.e. `MODULUS` steps, so `for a in Step:` reads as domain.
   for n in 0..<MODULUS: yield Step(n)
 
 
 
 suite "Ring":
   test "advance is commutative and associative":
-    for a in enumerateSteps():
-      for b in enumerateSteps():  # `MODULUS`² pairs
+    for a in Step:
+      for b in Step:  # `MODULUS`² pairs
         check a ⊕ b == b ⊕ a  # commutative
         check a.advance(b) == a ⊕ b  # alias forwards
-        for c in enumerateSteps():  # `MODULUS`³ triples
+        for c in Step:  # `MODULUS`³ triples
           check (a ⊕ b) ⊕ c == a ⊕ (b ⊕ c)  # associative
 
 
   test "identity and inverse":
-    for a in enumerateSteps():
+    for a in Step:
       check a ⊕ 𝟎 == a  # identity
       check a ⊕ a.inverse == 𝟎  # inverse returns to identity
       check a.inverse.inverse == a  # involution
