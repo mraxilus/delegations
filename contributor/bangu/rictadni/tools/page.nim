@@ -3,7 +3,7 @@
 ##   |---------|----------------------------------------------------------------------------|
 ##   | Command | Effect                                                                     |
 ##   |---------|----------------------------------------------------------------------------|
-##   | page    | compile `app/page.nim` to JavaScript, inline it, each font face of store   |
+##   | page    | compile `app/page.nim` to JavaScript, inline it, each font face of store,  |
 ##   |         | words of `app/words.nim` and worked example `alice` into                   |
 ##   |         | `pages/tagger.html`, and write `build/page/tagger.html`                    |
 ##   | drive   | build page, run `tests/browser/suite_page.nim` in it in each mode, and in  |

@@ -4,7 +4,8 @@
 ##     So compiler refuses message that lacks words in one language, of either kind.
 ##   Shell `pages/tagger.html` holds no words: mark `data-word` names message of each element.
 ##     Build writes words there (`tools/page.nim`), so page shows them before its script runs.
-##     Script writes each other message, with language it takes from `LANGUAGE_PAGE`.
+##     Script writes each other message, in language of `LANGUAGE_PAGE`.
+##       Those follow act, or hold value, as status and note on models do.
 ##   Rows stand by part of page that shows them, where reader looks for them.
 ##   Span between backticks is code, as `toMarkup` renders it.
 ##   Lojban inside message stands between marks of `lojban`, so page names its language there.
