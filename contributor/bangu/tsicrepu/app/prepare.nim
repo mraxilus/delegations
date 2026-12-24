@@ -69,7 +69,7 @@ proc prepareSpeaker(library, model, symbols, folder: string; paths: seq[string])
       scores = wave.toSpectrum.hearWhole(hear).toScores
       span = scores.findSentences(texts.mapIt(it.mapIt(it.reading)))
       reading = scores.toReading(texts[span])
-    if not reading.canJudge:
+    if not reading.isClear:
       echo &"`{path.extractFilename}` teaches nothing, since too few of its sounds are clear."
       continue
     for i, sentence in reading.sentences:

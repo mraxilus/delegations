@@ -9,6 +9,7 @@ when compileOption("profiler"):
 import std/[random, sequtils, unittest]
 
 import ../../app/teaching/[alignments, passage, phrases, readings, texts]
+import ../../src/tsicrepu
 import ./reader
 
 
@@ -21,16 +22,15 @@ const  #  Fix samples.
 
 suite "Internal: Phrases":
   setup:
-    var state = initRand(SEED)
     let
       sentences = PASSAGE.mapIt(it.text.toSaid)
       texts = sentences.mapIt(it.mapIt(it.reading))
 
 
   test "Phrases of right reading say each sentence whole, in order, and never overlap":
-    for _ in 1..READINGS_RANDOM:
-      let reading = texts.concat.speak(state).scores.toReading(sentences)
-      check reading.canJudge
+    for take in 1..READINGS_RANDOM:
+      let reading = texts.concat.speak(take).scores.toReading(sentences)
+      check reading.isClear
       check reading.sentences.len == sentences.len
       var last = -1
       for i, sentence in reading.sentences:
@@ -42,7 +42,7 @@ suite "Internal: Phrases":
 
 
   test "Phrase is short, and holds whole words":
-    let speech = texts.concat.speak(state)
+    let speech = texts.concat.speak
     var at = 0
     for i, sentence in speech.scores.toReading(sentences).sentences:
       var own = 0
@@ -65,22 +65,38 @@ suite "Internal: Phrases":
       while said[i][at].letter in [said[i][at-1].letter, said[i][at+1].letter]:
         inc at  # One long sound says both.
       said[i].delete(at)
-      let reading = said.concat.speak(state).scores.toReading(sentences)
+      let reading = said.concat.speak.scores.toReading(sentences)
       for j, sentence in reading.sentences:
         check (sentence.phrases.len == 0) == (i == j)
         check (sentence.slips.len > 0) == (i == j)
 
 
+  test "Sound between two sentences keeps both from teaching, and is named in later one":
+    let extra = Phone(role: Role.Plain, sound: Sound.X).reading
+    for i in 1..sentences.len:
+      if extra in [texts[i-1][^1], texts[min(i, texts.high)][0]]: continue
+      let
+        said = concat(texts[0..<i].concat, @[extra], texts[i..^1].concat)
+        reading = said.speak.scores.toReading(sentences)
+        named = min(i, sentences.high)  # Sound after whole text is named in last sentence.
+      for j, sentence in reading.sentences:
+        check (sentence.phrases.len == 0) == (j in [i-1, i])
+        check (sentence.slips.len > 0) == (j == named)
+
+
   test "Sound that speaker never says is habit, and no other one is":
-    let reading = texts.concat.filterIt(it.letter != "r").speak(state).scores.toReading(sentences)
-    let habits = reading.habits(sentences)
+    let
+      reading = texts.concat.filterIt(it.letter != "r").speak.scores.toReading(sentences)
+      habits = reading.habits(sentences)
     check habits.mapIt(it.letter) == @["r"]
     check habits[0].count == texts.concat.countIt(it.letter == "r")
     check habits[0].slips == habits[0].count
 
 
   test "Reading with few clear sounds is not judged":
-    var frames = texts.concat.speak(state).frames
+    var
+      frames = texts.concat.speak.frames
+      state = initRand(SEED)
     for shares in frames.mitems:
       if state.rand(1.0) < 0.9: shares = SILENCE.toShares
-    check not frames.toScores.toReading(sentences).canJudge
+    check not frames.toScores.toReading(sentences).isClear

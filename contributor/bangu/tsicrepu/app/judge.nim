@@ -28,7 +28,9 @@ func explain(slip: Slip, said: seq[Said], words: seq[string]): string =
     word = words[said[at].word]
   result = &"  {slip.time.spellTime}  `{word}`: "
   result.add case slip.fault
-    of Fault.Extra: &"`{slip.reading.letter}` was heard before `{said[at].reading.letter}`"
+    of Fault.Extra:
+      let place = if slip.at > said.high: "after" else: "before"
+      &"`{slip.reading.letter}` was heard {place} `{said[at].reading.letter}`"
     of Fault.Missing: &"`{said[at].reading.letter}` was not heard"
     of Fault.Swapped:
       &"`{slip.reading.letter}` was heard in place of `{said[at].reading.letter}`"
@@ -54,7 +56,7 @@ proc main(): int =
     echo if span.len == 1: &"File holds sentence {span.a + 1}."
       else: &"File holds all {span.len} sentences."
     echo &"{int(round(100 * reading.share_clear))}% of its sounds are clear."
-    if not reading.canJudge:
+    if not reading.isClear:
       echo "Too few are clear to judge it: noise, echo or distance can hide the rest."
       return 0
 

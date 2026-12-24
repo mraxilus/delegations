@@ -49,7 +49,7 @@ func cut(places: openArray[Slice[int]]; said: openArray[Said]; span: Slice[int])
   places.cut(said, span.a..at-1) & places.cut(said, at..span.b)
 
 
-func canJudge*(reading: Reading): bool = reading.share_clear >= SHARE_CLEAR_LEAST
+func isClear*(reading: Reading): bool = reading.share_clear >= SHARE_CLEAR_LEAST
   ## Say whether reading is clear enough, since noise makes slips that speaker never made.
 
 
@@ -66,10 +66,12 @@ func toReading*(scores: Scores, sentences: seq[seq[Said]]): Reading =
     let last = first + own.high
     var sentence: Sentence
     for slip in found:
-      if slip.at in first..last:
+      if slip.at in first..last or (last == said.high and slip.at > last):  # None comes after.
         sentence.slips.add slip
         sentence.slips[^1].at -= first
-    if sentence.slips.len == 0 and places.len > 0:
+    let is_followed = found.anyIt(it.fault == Fault.Extra and it.at == last + 1)
+      # Sound between two sentences is named in later one, and can stand in edge of this one.
+    if sentence.slips.len == 0 and not is_followed and places.len > 0:
       for part in places.cut(said, first..last):
         let
           before = if part.a > 0: (places[part.a-1].b + places[part.a].a) div 2 else: 0
