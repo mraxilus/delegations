@@ -606,12 +606,17 @@ suite "Outlines":
       ".. code-block:: nim\n##   import std/json\n##\n##   echo 1\n##\n## Read it.",
       "Read this::\n##\n##   literal block\n##   goes on\n## Read it.",
       ".. note:: Read\n##   this text",
+      "Title\n## ===",  # three marks draw rule
+      "Read it\n## .. code-block:: nim\n##   let a = 1",  # directive below prose that runs on
+      ".. code-block:: nim\n##   f(a,\n##    b)",
     ]:
       check ("## Do.\n##\n## " & held & "\n").isSettled
     for (given, fixed) in [
       ("Read::\n##   literal\n## and\n## go", "Read::\n##   literal\n## and\n##     go"),
         # line back at step of its opener closes block
-      ("Take a --\n## b", "Take a --\n##     b"),  # two marks draw no rule
+      ("Take a --\n## b", "Take a --\n##     b"),
+      ("Take\n## --\n", "Take\n##     --\n"),  # two marks draw no rule
+      ("Take\n## -flag goes", "Take\n##     -flag goes"),  # mark that opens text draws none
       ("Take\n## a::b", "Take\n##     a::b"),
     ]:
       check ("## Do.\n##\n## " & given & "\n").fixed == "## Do.\n##\n## " & fixed & "\n"

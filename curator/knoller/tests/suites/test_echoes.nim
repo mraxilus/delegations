@@ -139,12 +139,14 @@ suite "Echoes":
 
   test "constant whose text is prose is part of message, and constant of one word is value":
     # Case as found (K12 of #1549): fix put whole text of `HELP` in backticks, which hold span.
-    const head = "const HELP* = \"Run `x`.\"\nconst\n  NOTE: string =\n    \"Read it.\"\n" &
-        "  FILE = \"a.txt\"\n  MAX = 3\n"
+    const head =
+        "const CALL = \"`x`\"\nconst HELP* = \"Run `x`.\"\n" &
+        "const\n  NOTE: string =\n    \"Read it.\"\n  FILE = \"a.txt\"\n  MAX = 3\n"
     for kept in [
       "quit \"Usage: x path; \" & HELP\n",
       "quit &\"Usage: x path; {HELP} {NO_TE}\"\n",
       "quit HELP & \" Read more.\"\n",
+      "quit \"Run it as \" & CALL\n",  # backtick of its own
       "quit &\"{HELP} Read more.\"\n",
     ]:
       check (head & kept).isSettled
