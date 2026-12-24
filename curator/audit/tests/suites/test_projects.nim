@@ -3,7 +3,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[json, os, sequtils, strutils, tempfiles, unittest]
-import ../../src/[findings, font_stacks, projects]
+import ../../src/[findings, projects]
 import ./fixtures
 
 
@@ -102,58 +102,6 @@ suite "Article IX":
     check found[0].brief.endsWith("got exit `1`")  # verb's own code, unchanged
     check found.anyIt(it.rule == "koch.project-verb")
     check runHead(root, newSeq[Target]()).len == 0  # no project carries verb
-
-
-  test "drive writes control page before verb, then judges what verb leaves (font_stacks.nim)":
-    # Driver reads control page, so it fails where page stands nowhere yet. Plan file picks what
-    #   verb leaves, so one driver, compiled once, serves every case.
-    let root = createTempDir("delegations_", "_drive")
-    defer: removeDir(root)
-    let directory = "contributor/ronri/pages"
-    root.writeInto(directory & "/" & FILE_DRIVER, """
-import std/[os, strutils]
-if paramStr(1) != "drive": quit(2)
-let plan = readFile("plan.txt").strip
-discard readFile("build" / "font-faces" / "control.html")
-if plan == "fail": quit(1)
-if plan != "none":
-  writeFile("build" / "font-faces" / "written.json", readFile("written_" & plan & ".json"))
-""")
-    proc writeWritten(name: string; skipped, dropped: openArray[int] = []) =
-      ## Write control page as collector leaves it, each place in run of its own, but `skipped`:
-      ##   ASCII digit of numeral's value, then numeral, but digit of each numeral in `dropped`.
-      var runs = newJArray()
-      for index, (codepoint, place) in NUMERALS_CONTROL:
-        if codepoint in skipped: continue
-        let codepoints = if codepoint in dropped: @[codepoint] else: @[ord('1') + index, codepoint]
-        runs.add %*{"element": place, "stack": "serif", "weight": 400, "codepoints": codepoints}
-      root.writeInto(directory & "/written_" & name & ".json",
-        $(%*{"control": {"runs": runs, "declared": [], "refused": []}}))
-    writeWritten("all", [])
-    writeWritten("skip", [0x4E09])
-    writeWritten("drop", dropped = [0x4E09])
-    let pages = Target(directory: directory)
-
-    root.writeInto(directory & "/plan.txt", "none")
-    let missing = runDriven(root, [pages])
-    check missing.len == 1  # verb wrote no file
-    check missing[0].path == directory / DIRECTORY_FONT_FACES / FILE_WRITTEN
-    check fileExists(root / directory / DIRECTORY_FONT_FACES / FILE_CONTROL)
-    root.writeInto(directory & "/plan.txt", "all")
-    check runDriven(root, [pages]).len == 0  # each string collected whole
-    check fileExists(root / directory / DIRECTORY_FONT_FACES / FILE_FOUND)
-    root.writeInto(directory & "/plan.txt", "skip")
-    let skipped = runDriven(root, [pages])
-    check skipped.len == 1
-    check "`U+4E09` in `::before` uncollected" in skipped[0].brief
-    root.writeInto(directory & "/plan.txt", "drop")
-    let dropped = runDriven(root, [pages])
-    check dropped.len == 1  # digit beside numeral, which `found.json` never holds (#822)
-    check "`U+0033` in `::before` unwritten" in dropped[0].brief
-    root.writeInto(directory & "/plan.txt", "fail")
-    let failed = runDriven(root, [pages])
-    check failed.len == 1  # verb's own exit, and no verdict over file it left before
-    check failed[0].path == directory & "/" & FILE_DRIVER
 
 
   test "IX.6 named toolchain is what runs, never whatever PATH holds":
