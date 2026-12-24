@@ -62,6 +62,7 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   WORD_WRITTEN = "datnyvreji"  ## Hold lujvo as person writes it, in form `$` of tag does not give.
   WORDS_REFUSED = ["datni", "qwzx"]  ## Hold words page refuses whole, since second is no tag.
   QUERY_ENGLISH = "file"  ## Hold English that leads to lujvo `datnyvei`, among others.
+  LENGTH_FIELD = 500  ## Count characters each field of words takes, as shell gives `maxlength`.
   QUERY_RANKED = "cukta notci datnyvei"
     ## Hold query both things satisfy, thing suite tagged by more terms, so it comes first.
   ERRORS_STUB = {"not_granted": STATUS_REFUSED, "rate_limited": STATUS_LIMITED,
@@ -403,6 +404,18 @@ proc checkTagging() =
   expectThat byId("card").querySelector(cstring(".title")).text == "qwzx",
     "card reads first word refused"
   ended "Words where one is no tag tag nothing, and page says why as `tag` does"
+
+  # Paste word far past length of any tag, as browser pastes it: each field takes its start alone.
+  for id in ["entry", "query"]:
+    if id == "query": DOCUMENT.body.press("/")
+    typeInto(id, "")
+    discard byId(id).focus()
+    discard DOCUMENT.execCommand(cstring("insertText"), false, cstring("datni".repeat(2_000)))
+    let length = ($byId(id).value.to(cstring)).len
+    expectThat length == LENGTH_FIELD, "`" & id & "` takes `" & $LENGTH_FIELD &
+        "` characters; got `" & $length & "`"
+  byId("query").press("Escape")
+  ended "Each field of words bounds what it takes, since long word reads slowly"
 
   # Refuse word that holds backtick, which marks code in report: page then shows report as it is.
   for word in ["a`b", "a`b`c"]:
