@@ -177,6 +177,20 @@ branch.
   Verified by hand with git 2.43.0 in scratch repositories, on 2026-11-20.
 - GitHub reads no such attribute. On 2026-12-22 it gave #1557 a conflict with `main`, where git
   merged both clean. The log was the one file that conflicts with no driver.
+- So each branch adds its rows at a place of its own (`placeBranch`). The hash of its name picks one
+  of 128 places above the end of the log. Two branches whose places differ then merge on GitHub.
+  Verified by `suites/test_claims_log.nim`, with `git merge-file`, over each pair of nine names.
+- By hand on 2026-12-24, over the nine open pull requests of the root curator. With each row at the
+  end, two or three of the nine merges conflicted, by their order. With the rows moved apart by
+  hand, none did in four orders, and the last log held each of 2,206 rows once.
+- Cost: four branches that add rows at once hold one pair at one place in about 5% of cases, which
+  the hash alone gives. A row can stand up to 127 rows above the end, so the log is only nearly in
+  the order of its days. The map of forms reads its last rows by that order.
+- A log of fewer than 128 rows takes rows at its end, so two branches still conflict there. Of the
+  254 merges on `main` from 2026-12-12 to 2026-12-24, a log conflicts with no driver in 14. The log
+  of the audit is 11 of these.
+- Rejected: a file for each reflection, which adds a file to the tree at each turn that reflects.
+  Rejected: rows sorted by key, which loses the order that the map of forms reads.
 - Verified by `suites/test_claims_log.nim`, in scratch roots.
 - Cost: the log of the audit project holds the rows of the root curator too, each with its project.
 
@@ -221,8 +235,8 @@ hook needs no library and no `protoc` at each stop, and one row stays one line, 
 - Cost: a cell that `stop` refuses gives no row until a reflection quotes its claim whole. Calls of
   one kind whose blocks hold the same rows give the latest alone, so a replay at another level needs
   its own reflection. Rows outside the tree are lost if the machine ends before `koch claims`.
-  GitHub applies no `union`, so where the logs of a branch and of `main` both grew, that branch
-  merges `main` itself.
+  GitHub applies no `union`, so a branch whose rows meet those of `main` at one place merges `main`
+  itself.
 
 **`claimLine` reads each row back by hand, as D1 a of #964 rules (comment 7189788889).** A row that
 names no marker reads as marked by the delegate, and `priorLine` reads a prior the same way.
