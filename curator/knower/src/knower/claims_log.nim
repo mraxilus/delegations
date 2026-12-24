@@ -64,7 +64,7 @@
 ##     Rows go to place near end of log that name of branch gives (`placeBranch`).
 ##       GitHub reads no merge driver, so rows two branches add at one place conflict there.
 ##       Rejected: file for each reflection, which adds file to tree at each turn that reflects.
-##       Rejected: rows sorted by key, which loses order of days that map of forms reads.
+##       Rejected: rows sorted by key, since first sort rewrites log, and open branches conflict.
 ##   Other checkout writes file outside tree, with project its role names (`projectBranch`).
 ##     Rest branch names role, so rows of resting delegate keep its project (`D4 a` of #1491).
 ##     Checkout that names no role gives `curator`, as detached one of root curator does.
@@ -325,7 +325,7 @@ const  #  Name files and fields of log of claims, and words that reader matches.
     ## Count places near end of log that branches spread over (`placeBranch`).
     ##   Two of four branches that all add rows then share place in about 5% of cases.
     ##     Expected from hash alone: `n(n-1)/2` pairs over count of places.
-    ##   Cost: row stands up to that many rows before end, so order of rows is order of days nearly.
+    ##   Row then stands up to 127 rows above end, and no reader of figures needs its order.
   LENGTH_DATE = 10  ## Count characters of day of ISO 8601 timestamp, as `2026-11-20`.
   OFFSET_FNV = 0xcbf29ce484222325'u64  ## Start hash of FNV-1a, 64 bits, before first byte.
   PRIME_FNV = 0x100000001b3'u64  ## Hold prime of FNV-1a, 64 bits, that each byte meets.
@@ -1210,7 +1210,8 @@ func placeBranch(branch: string, count: int): int =
   ##   GitHub reads no merge driver, so rows that two branches add at one place conflict there.
   ##     So each branch takes place by hash of its name, within last `PLACES_LOG` rows.
   ##   Later rows of branch then follow its earlier ones, since rows below them stay as many.
-  ##   Log of fewer rows than places takes rows at its end, so its rows keep order of their days.
+  ##     They stand above them once, where log reaches `PLACES_LOG` rows between two turns.
+  ##   Log of fewer rows than places takes rows at its end, so rows of branch stand together there.
   ##     Cost: two branches that add rows to such log conflict, as each branch did before.
   ##       Such log is of one project, which seldom holds two branches at once (expected).
   if count >= PLACES_LOG: int(branch.hashKey mod PLACES_LOG) else: 0
