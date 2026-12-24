@@ -27,10 +27,14 @@
 ##     Log of failed run lands beside it (`pathLog`).
 ##   Template naming what testament fills nothing for refuses file before any run (`nameUnfilled`).
 ##     It does so since every run of file would fail alike.
+##   Template naming no `$options` refuses file too, except where action is `reject`.
+##     It gives run no cache or program of its own (`refusalTemplate`).
 ##
-##   Cost: configuration naming its own `--out` or `--nimCache` moves program or cache where run
-##       never looks.
+##   Cost: file testament passes with no `$options` (`nim c $file`, `nim check $file`) is refused.
+##   Cost: configuration or command naming its own `--out` or `--nimCache` moves program or cache
+##       where run never looks.
 ##     Program run cannot find fails run, by name.
+##     Parallel runs of `compile` then share that cache, and one can break other.
 ##   Cost: test reading files beside its own program (`getAppDir`) reads cache instead; no test
 ##     here does.
 
@@ -47,6 +51,8 @@ const  #  Name files and options that plan of runs adds.
     ## Name log of failed run, beside its program: each command, whole output.
   NAMES_FILLED = ["target", "options", "file", "filedir", "nim"]
     ## List names testament fills in template of command (`prepareTestCmd`).
+  CHARS_NAME = IdentChars + {'\128'..'\255'}
+    ## Hold characters `strutils.%` reads as part of `$` name, as its `PatternChars` holds them.
   LUT_OPTIONS_BY_TARGET: array[Target, string] = ["", "", "", "-d:nodejs"]
     ## Map each backend to options it adds before all others, as testament adds them.
   PREFIXES_BACKEND = ["-b:", "-b=", "--backend:", "--backend="]
@@ -107,10 +113,11 @@ func pathLog*(run: Run): string =
   run.executable.parentDir / FILE_LOG
 
 
-func nameUnfilled*(command: string): string =
-  ## Read first `$` name of template testament fills nothing for, `$` included; empty where none.
-  ##   `$$` is dollar itself, and `${name}` reads as `$name`, as `strutils.%` reads both. Digit
-  ##     after `$` reads as name too, since testament fills no place by number.
+iterator namesTemplate(command: string): string =
+  ## Walk each `$` name of template, `$` left out, in spelling of template.
+  ##   `$$` is dollar itself, and `${name}` reads as `$name`, as `strutils.%` reads both.
+  ##   Name runs on through each character `strutils.%` reads as name, bytes above 127 included.
+  ##   Unclosed brace yields rest of template, brace included, and lone `$` yields empty name.
   var i = 0
   while i < command.len:
     if command[i] != '$':
@@ -119,26 +126,52 @@ func nameUnfilled*(command: string): string =
     if i + 1 < command.len and command[i+1] == '$':
       i += 2
       continue
-    var name = ""
     if i + 1 < command.len and command[i+1] == '{':
       let closing = command.find('}', i + 2)
-      if closing < 0: return command[i .. ^1]
-      name = command[i+2..<closing]
+      if closing < 0:
+        yield command[i + 1 .. ^1]
+        break
+      yield command[i+2..<closing]
       i = closing + 1
     else:
       var j = i + 1
-      while j < command.len and command[j] in IdentChars: inc j
-      name = command[i+1..<j]
+      while j < command.len and command[j] in CHARS_NAME: inc j
+      yield command[i+1..<j]
       i = j
-    if name notin NAMES_FILLED: return "$" & name
+
+
+func nameUnfilled*(command: string): string =
+  ## Read first `$` name of template testament fills nothing for, `$` included; empty where none.
+  ##   Name compares with case and underscores ignored, as `strutils.%` compares it.
+  ##     So `$FILE` and `$file_dir` name what testament fills.
+  ##   Place by number (`$1`, `$#`), unclosed brace and lone `$` refuse too.
+  ##     Testament fills place by number with name of key (`$1` is `target`).
+  ##     It reads unclosed brace to end of template, and keeps lone `$` as written.
+  ##     So none runs as writer means it.
+  for name in command.namesTemplate:
+    if name.normalize notin NAMES_FILLED: return "$" & name
   ""
 
 
-func refusalTemplate*(command: string): string =
-  ## Read why template of command refuses file: `$` name testament fills nothing for.
-  ##   Empty where template names none.
-  let name = command.nameUnfilled
-  if name.len == 0: "" else: "header command names `" & name & "`, which testament does not fill"
+func isPlaced(command: string): bool =
+  ## Decide whether template of command names `$options`, so run gets cache and program of its own.
+  for name in command.namesTemplate:
+    if name.normalize == "options": return true
+  false
+
+
+func refusalTemplate*(header: Header): string =
+  ## Read why template of command refuses file; empty where it does not.
+  ##   `$` name testament fills nothing for refuses.
+  ##   Template naming no `$options` refuses too, except where action is `reject`.
+  ##     Program of `run` would land where no run looks.
+  ##     Parallel runs of `compile` would write one cache together, and break each other.
+  ##     Compile that rejects writes neither, and one that does not fails its file anyway.
+  let name = header.command.nameUnfilled
+  if name.len > 0: return "header command names `" & name & "`, which testament does not fill"
+  if header.action != Action.Reject and not header.command.isPlaced:
+    return "header command names no `$options`, which gives each run its cache and program"
+  ""
 
 
 func spacesJoined*(command: string): string =
@@ -178,6 +211,7 @@ func planRuns*(path: string; header: Header; compiler, node, root: string): seq[
     head =
       if header.command.startsWith("nim "): compiler.quoteShell & header.command[3 .. ^1]
       else: header.command
+    refusal = header.refusalTemplate
   for place, configuration in header.matrix:
     for target_header in header.targets:
       let
@@ -200,13 +234,16 @@ func planRuns*(path: string; header: Header; compiler, node, root: string): seq[
         action: header.action,
         executable: executable,
         execution: @[executable],
+        refusal: refusal,
       )
       try:
         run.command = fillCommand(head, target, options, path, absolute.parentDir, compiler)
         run.rerun =
           fillCommand(head, target, options_rerun, path, absolute.parentDir, compiler).spacesJoined
       except ValueError:
-        run.refusal = header.command.refusalTemplate
+        doAssert header.command.nameUnfilled.len > 0,
+          "Template that `%` refuses names no unfilled `$` name; got `" & header.command &
+              "` for `cmd`."
       if target == Target.JavaScript:
         if node.len == 0: run.refusal = "no Node.js on PATH for a JavaScript run"
         run.execution = @[node, REJECTIONS_STRICT, executable]

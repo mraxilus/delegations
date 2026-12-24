@@ -81,8 +81,7 @@ got 12.8% of 717 sounds wrong in 8 bits, against 9.9% for the small one.
 **ONNX Runtime 1.32.0 runs it, and loads when the recogniser opens.** So the library and its suites
 build and run with neither file. It comes from the release of Microsoft on GitHub, under the MIT
 licence. The code calls it through the places of its table of functions, read from its header. The
-cost is that no compiler checks those calls. The verb `measure` makes them on 17 recordings, by hand
-until #1588, and a suite shows that gap as a skipped test.
+cost is that no compiler checks those calls. The verb `drive` makes them on 17 recordings.
 
 **The three files come from the store of the repository**, which holds each one to its SHA-256. The
 variable `TSICREPU_ASSETS` can name a folder that serves them instead, on a machine with no network.
@@ -101,7 +100,7 @@ So dropping it loses nothing.
 on purpose to the rules, the bounds, the curve of stress and the listener, on 2026-12-22, the
 suites caught 63. A static check of `listening.nim` caught the other 2. They do not hold the bounds
 0.7 and 0.5 of a chance, since they read them. Nor do they hold how little the live window may hear
-on each side. The verb `measure` holds 0.7 and the window through the real model, and nothing holds
+on each side. The verb `drive` holds 0.7 and the window through the real model, and nothing holds
 0.5 (Tests).
 
 **A glide between a consonant and a vowel is unclear.** It can be a soft consonant, which CLL 3.2
@@ -388,7 +387,7 @@ shows that two readings of CLL agree. Both come from one author, so a wrong read
 share stays unseen. The examples of CLL in `suites/test_leaves.nim` hold against that.
 
 **`tests/measured/hear_recordings.nim` hears real speech through the real model.** The verb
-`measure` fetches the archive of recordings, turns each one into WAV, and runs it. It hears each
+`drive` fetches the archive of recordings, turns each one into WAV, and runs it. It hears each
 recording whole and live, and counts what became of each sound that was said. It refuses an archive
 of other bytes, since the counts speak of these alone.
 
@@ -399,26 +398,40 @@ the costs and to the order of equal ways, on 2026-12-23.
 
 The rules of the measure, and what it does not reach:
 
-- **Each count stays within 2 of its place, on both sides.** So better hearing fails too, until the
-  code and the table of Figures both give the new count.
-- **No other processor has tried the 2 yet.** ONNX Runtime picks its code by the processor, so a
-  chance near a bound can fall on the other side of it on the runner. The same model in full
-  precision moved the chances by up to 0.0075, and no letter of the text, on 2026-12-23.
-- **A harmless change can pass beyond 2.** Where `ffmpeg` brought the recordings to 16 kHz first,
-  one count moved by 3 in samples of 32 bits. In 16 bits, none moved by more than 2. The verb never
-  takes that path. A band of 3 would miss a fault that the next rule names, so 2 stays.
+- **Each count is held exactly.** So better hearing fails too, until the code and the table of
+  Figures both give the new count.
+- **No processor that was tried moves a letter.** ONNX Runtime and `ffmpeg` pick their code by the
+  processor, so a chance near a bound could fall on its other side. On 2026-12-24, three machines
+  gave the same text letter for letter. Two are runners, with a Xeon Platinum 8370C and with an EPYC
+  7763 of AMD. The third is the machine of this delegate, a Xeon with AMX.
+- **Nor does code for a lesser processor**, tried on the same day. A small library answered the
+  instruction `cpuid` without AVX-512, then without AVX and FMA too. `ffmpeg` also decoded without
+  AVX2. Comment 8028492933 on #1627 holds the library. In whole recordings, nearly each chance above
+  zero changed, by at most 0.0009.
+- **The nearest chance stands close to its bound.** A trial put random noise on each chance, 40 runs
+  at each size. Noise of twice the measured difference moved no count. Noise of five times moved one
+  in 5 runs, by at most 2.
+- **The cost is that a new `ffmpeg` can fail it with no fault here.** The store pins ONNX Runtime,
+  and `ffmpeg` is a package of the machine. Both runners and this machine had release 6.1.1. So the
+  verb prints the processor and that release first. Where a count moves, read the texts that it
+  prints, then give the new counts.
+- Rejected: a band around each count. No measured difference asks for one, and a band hides each
+  small change of the rules. The counts of the record could then be wrong by as much as the band.
+- Two larger differences were measured on 2026-12-23, on paths that the verb never takes. The same
+  model in full precision moved the chances by up to 0.0075, and no letter. Audio that `ffmpeg`
+  brought to 16 kHz first moved one count by 3 in samples of 32 bits. In 16 bits, no count moved by
+  more than 2.
 - 7 of 8 changes made on purpose fail, by their counts of 2026-12-22. Three moved the bound 0.7, to
   0.6, 0.67 and 0.8. Three took audio from the window, before or after, and one gave silence more
-  room. A window with 0.4 s after its new part fails by one count alone, which is 3 off.
+  room.
 - **It does not hold the bound 0.5 of a surer sound.** At 0.65, no count moved, since these
   recordings hold no quiet room and little noise.
 - Pauses, stress and the edges of syllables are printed, and no count holds them. The texts give no
   stress, and their authors wrote pauses that a speaker can leave out.
-- **The runner does not run it yet**, and the store lacks the archive (Recordings). It would as the
-  verb `drive`, and `koch drive` asks the font faces of a page from each such project. This project
-  has no page, so #1588 asks for that change.
-- Rejected: a suite of `koch test` that hears the recordings. Each run of the suites would then
-  fetch 147 MB, and take 1 min more.
+- **`koch drive` runs it on the runner for each change of this project**, and `koch check` runs it
+  before the push of each such change. The cost is 1 min more for each.
+- Rejected: a suite of `koch test` that hears the recordings. The suites would then need the model,
+  the archive and `ffmpeg`, and `koch check` would hear the recordings twice.
 
 **`suites/recorder.nim` makes a recording of any speech, with the chances of a recogniser that makes
 no error.** So the rules of hearing meet speech made for each of them, with no model. Real words
@@ -435,10 +448,9 @@ around them read. It holds no lujvo, no borrowed word and no name yet.
 ## Recordings
 
 **One archive holds the 17 recordings that the figures below use, for a release of this
-repository.** The Architect ruled so (#1588D1). The store is to serve the archive from that release,
-so that the runner hears the same bytes as each machine. The release is out since 2026-12-23. The
-store does not serve it yet, which #1588 asks for. The verb `pack` builds the archive, and
-`tools/recordings.nim` lists each recording with its day, its digest and its text.
+repository.** The Architect ruled so (#1588D1). The store serves the archive from the release
+`recordings-1.0.0`, so the runner hears the same bytes as each machine. The verb `pack` builds the
+archive, and `tools/recordings.nim` lists each recording with its day, its digest and its text.
 
 - **The bytes are the same on each run.** The names are sorted, and the entries share one time and
   one owner. The format and the size of its blocks are fixed, and `tar` reads no option of the
@@ -474,7 +486,7 @@ Krause reads a prayer, and a poem that Dániel Arató wrote (CC BY-SA 2.5). Luky
 BY-SA 3.0). All come from Wikimedia Commons, in the versions of 2006 and 2011 that the Internet
 Archive keeps by day.
 
-The verb `measure` gives each count, and holds those of all recordings. `ffmpeg` turns each file
+The verb `drive` gives each count, and holds those of all recordings. `ffmpeg` turns each file
 into WAV, and the prayer ends at 42.3 s, where its text ends. Each count aligns the text with what
 was written, and leaves out pause and stress.
 

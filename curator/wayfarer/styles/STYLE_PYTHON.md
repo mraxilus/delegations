@@ -16,6 +16,9 @@ that it spells, as (VI.9).
 - The TypeScript of a project takes npm. `package.json` pins Node and npm exactly under
   `engines`, as `"node": "22.23.5"` and `"npm": "10.9.9"`. `.npmrc` sets `engine-strict=true` and
   `save-exact=true`. Commit `package-lock.json`, and never `node_modules/`.
+- `npm audit` reads the advisories of GitHub for each package of that lock, and needs the network.
+  With `--offline` it reads none, and still passes. `npm view <package>@<version> dist.attestations`
+  prints the link of one release to its source, and nothing where it has none.
 - The manifest is `pyproject.toml`, as the worked example shows. It holds `name`, `version`,
   `description`, `license`, the pin `requires-python = "==3.15.2"` and `dependencies`. It also
   holds the group `dev`, the build backend `uv_build`, and the configuration of each tool.
@@ -24,6 +27,10 @@ that it spells, as (VI.9).
 - The package manager is uv. Run `uv add <package>` for a dependency, and `uv add --dev <tool>`
   for a tool. Pin each tool exactly in the group `dev`, and `uv.lock` pins every other package.
   Commit `pyproject.toml`, `uv.lock` and `.python-version`, and never `.venv/`.
+- `uv audit` reads the advisories for each package of the lock, and needs the network. With
+  `--output-format json` it gives the `GHSA` identifier of each one. Open that identifier at
+  `github.com/advisories`, since an advisory there can read `Unreviewed`. uv calls the command
+  experimental, so no step of the gate runs it.
 - The source of a module lives in `src/<module>/__init__.py`, with an empty `py.typed` beside it,
   as `uv init --lib` writes them. `.gitignore` holds `__pycache__/` and `build/`. The folders of
   uv, ruff, pytest and hypothesis each tell git to ignore them, and ty writes none.
@@ -323,7 +330,9 @@ MODULUS: Final = int(_TEXT_MODULUS)
 """Count steps of ring; validated below."""
 
 # Validate ring size within library scope.
-#   Suites enumerate every triple, so 16 keeps them under one second; sample to lift bound.
+#   Code allows 1 and more, since `int` has no upper bound.
+#   Ring of one step makes each law trivial, and suites walk every triple, so cost is cubic.
+#   To lift either limit, change this check; past 16, sample triples in suites.
 if MODULUS not in range(2, 17):
     raise ValueError(f"Modulus should be in range 2..16; got `{MODULUS}`.")
 
