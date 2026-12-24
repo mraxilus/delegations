@@ -42,7 +42,7 @@ proc startCounters*(
 
 
 proc numberTrace*(): int = 0
-  ## Number no trace, since none is taken here.
+  ## Get zero, since no trace is taken here.
 
 
 proc readCallers*(measure: Measure): Option[seq[Caller]] = none(seq[Caller])

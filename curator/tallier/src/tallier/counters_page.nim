@@ -532,7 +532,7 @@ proc startCounters*(
 
 
 proc numberTrace*(): int = TRACES
-  ## Number trace whose stacks are held, so tally can tell whether it is its own still.
+  ## Get number of trace whose stacks are held, so tally can tell whether it is its own still.
 
 
 proc readCallers*(measure: Measure): Option[seq[Caller]] =
