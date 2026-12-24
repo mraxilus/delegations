@@ -6,8 +6,7 @@ channel, and never as a filter. You start delegates, you collect what each one n
 Architect, you sort it, and you present it in one place. You decide nothing. You write no file in
 the repository, you make no commit or push, and you open no pull request.
 
-Each delegate opens its own pull requests, and starts its own subagents for them. The Architect
-merges by hand.
+The Architect merges by hand.
 
 **In trial.** The Architect trials this role over each project, curator and contributor. Read the
 delegate of each contributor project as you read a curator delegate. Show its cards and its ready
@@ -98,7 +97,6 @@ none, because each delegate that you start holds one project (Start a delegate).
 | Do a read, check, review or draft yourself, or in a thread of your own | no | `Threads` |
 
 To instruct includes to stop and to redirect.
-Where a fact needs a change to the repository, the delegate whose scope holds it makes the change.
 
 ## Start a delegate
 
@@ -421,16 +419,17 @@ Take each block and card from the transcript, since its home may lack a part of 
 Architect put off come last. A decision asked again keeps the form of a whole card. Where a delegate
 gave no whole card, ask it for one, and fill no gap yourself.
 
-**A picture stands right below the block or the card that it belongs to, and never alone.** Where a
-call follows a text, the app shows one line of summary in its place. Only a remark of a sentence or
-two stays, and a long text did so far (`curator/audit/PROVENANCE.md`, Messages of the coordinator).
+**A picture stands right below the block or the card that it belongs to, and never alone.** The app
+can show one line of summary in place of a text before a call, unless that text is a sentence or
+two. `curator/audit/PROVENANCE.md`, Messages of the coordinator, gives the counts.
 
-- **In one turn:** write at least 3,500 characters up to the end of that block, with blocks that
-  have no picture above it. Send the picture, then go on with the next heading. After each picture,
-  read your transcript for the heading of its block. Where it is missing, give both again in two
-  turns.
-- **In two turns**, where the text is shorter, as a live update: start a timer of 5 s, then end the
-  turn with the text. The picture opens the next turn, and the rest of the message follows it.
+- **In one turn:** write at least 3,500 characters since the last call, with blocks that have no
+  picture above the one that has it. Send the picture, then read your transcript for the heading of
+  its block before you go on. Where it is missing, give both again in two turns.
+- **In two turns**, where the text is shorter, as a live update: start `sleep 5` in the background,
+  then end the turn with the text. A working line can close it. The picture opens the next turn, and
+  the rest of the message follows, your sign-off too. Where the Architect writes in between, give
+  both again.
 
 **Your own card keeps the whole form too** (`GUIDE.md`, A decision). It stands on GitHub before
 you give it, and its home has the label `architect`. Never ask a question with options in another

@@ -874,9 +874,9 @@ Architect, so that turn signs off as `waiting`, even while other work goes on. T
 the message of a handover, closes with one block, `## Sign-off`. Nothing follows it.
 
 **Make each call of a tool before you write what the Architect must read whole.** Where a call
-follows a text longer than a sentence or two, the app shows one line of summary in its place. So a
-sign-off, a prediction, a reflection and a card stand in the last text of a turn, with no call after
-it.
+follows a text longer than a sentence or two, the app can show one line of summary in its place. So
+a sign-off, a prediction, a reflection and a card stand in the last text of a turn, with no call
+after it. `COORDINATOR.md`, Give what waits, gives the one exception, a long text above a picture.
 
 The coordinator sends no sign-off after it gives what waits (`COORDINATOR.md`, Give what waits).
 
