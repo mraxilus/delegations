@@ -93,9 +93,9 @@ const  #  List holds, and count samples with floor of each.
   MOVED_ARM = 0.008  ## Move each stop of arm by this, in metres, as standard deviation.
   MOVED_FACING = degToRad(5.0)  ## Move each facing by this, as standard deviation.
   MOVED_SECONDS = 0.5  ## Set new move of facings this often, and go evenly between.
-  ROUNDS_REPAIR = 4
+  ROUNDS_REPAIR = 12
     ## Play and repair moved dance so often at most, until one play is clean.
-    ##   Four and two did when set, for these two seeds.
+    ##   Two to eight did for four seeds when set; dance that is stuck never comes clean.
   MEETINGS_FLOOR = 7  ## Set floor of meetings that moved dances hold, and that laws read.
   PARTED_FLOOR = 6  ## Set floor of meetings that pushing alone parts.
   SWAYS_FLOOR = 10  ## Set floor of sides to which moved bodies open gap.
