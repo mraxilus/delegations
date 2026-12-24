@@ -88,13 +88,17 @@ needs no requirement and no lock.
   latest call takes them. They replace its own rows of that turn. A reply to a refusal that repeats
   one shared row alone does so, and a reply that repeats its whole reflection does not. One
   reflection on several calls gives a shared row to the call whose block holds the most rows.
+- The hook checks a row against the claim that the log keeps of it. `forecastTaken` picks the call
+  for both, and a row with no such claim is refused. Rejected: the first block, as a hit at 55% then
+  passed with no cause. Rejected: each block, as no mark of an estimate then passed.
 - The kind is the `subagent_type` of the call, and the effort is its input `effort`, else the
   `effort:` of its template. The model stays empty, as D1 b of #1025 rules. The state is the marker
   under `State`. The confidence is that of the row of the block, `%` or 90% (comment 7200557915).
   Else it is that under `%` of the reflection.
 - The tokens are the value right before ` tokens` on the line `**Subagent:**`, and the cost the
   value at `$`. Each reads as a cell reads it, after a space and in no mark of emphasis or code. The
-  tokens take no group after a space. A `critic` that the line does not name reads `**Critic:**`.
+  tokens take no group after a space, and none from 2^63, where `int` wraps (`test_blocks.nim`). A
+  `critic` that the line does not name reads `**Critic:**`.
 - An item of a list ends that line, as Markdown opens one under a bullet (`isItem`). Below two
   columns, each marker or number opens one. From two, only a marker or a number of value 1 with text
   after it does, so `01.` does as `1.`. Rejected: each number at each indent, which cuts a wrap that
@@ -420,6 +424,10 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
   missed (`D3 a`, `D4 a`). One slope serves each form, and an L2 pull of weight 1 holds the fit
   near `a = 0, b = 1`. A form of fewer than 30 judgements takes no map. Field 24 stores the figure
   of the map, and the delegate writes its own figure, so the map always fits on stated figures.
+- The window orders the judgements by day, delegate, call, and position as an integer, so claim 10
+  follows claim 9. A judgement at 0% or 100% enters neither the fit nor a table of forms, since it
+  takes no baseline score. Its log odds would make a gap infinite. Verified by
+  `suites/test_claims_log.nim` and `suites/test_claims_scores.nim`.
 - At `93b3ce496`, the fit gives a slope of 1.00, and intercepts of +1.26 for `some`, −0.60 for
   `none` and +0.21 for `other`. So a `none` at 90% maps to 83%, and a `some` at 70% to 89%.
 - Evidence: the measurer of #1515 backtested 12 methods on 1,560 judgements at `427589778`. A map
