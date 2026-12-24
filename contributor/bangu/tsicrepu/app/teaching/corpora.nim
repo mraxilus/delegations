@@ -65,7 +65,12 @@ proc write*(speeches: seq[Speech], path: string) =
 
 proc add*(corpora: var Corpora, path: string) =
   ## Add speeches of file, but those of people that are shorter than one clip.
-  let corpus = Protobuf.decode(cast[seq[byte]](readFile(path)), corpora_schema.Corpus)
+  ##   Raise `ValueError` where bytes hold no speech.
+  let corpus =
+    try: Protobuf.decode(cast[seq[byte]](readFile(path)), corpora_schema.Corpus)
+    except SerializationError as error:
+      raise newException(ValueError,
+        "File should hold prepared speech; got `" & error.msg & "` for `" & path & "`.")
   for speech in corpus.speeches:
     let count = speech.samples.len div 2
     if speech.sounds.len == 0 and count <= (STEPS_PEOPLE + 2 * STEPS_FRAME) * STEP: continue

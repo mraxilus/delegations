@@ -48,6 +48,9 @@ proc main(): int =
     for file in walkFiles(folder / "voices" / "*.binpb"): voices.add file
     people_held.add folder / "held" / "people.binpb"
     voices_held.add folder / "held" / "voices.binpb"
+    if 0 in [people.len, voices.len, people_held.len, voices_held.len]:
+      raise newException(ValueError,
+        "Folder should hold speech of each kind; got too little in `" & folder & "`.")
     course = initCourse(paramStr(1), paramStr(2).toPhones)
   except IOError, OSError, ValueError:
     stderr.writeLine getCurrentExceptionMsg()

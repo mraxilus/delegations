@@ -9,7 +9,7 @@ when compileOption("profiler"):
 
 import std/[math, os, random, sequtils, tempfiles, unittest]
 
-import ../../app/teaching/[clips, corpora, readings]
+import ../../app/teaching/[corpora, readings]
 import ../../src/tsicrepu
 
 
