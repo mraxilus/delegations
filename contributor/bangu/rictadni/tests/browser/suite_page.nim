@@ -445,6 +445,22 @@ proc checkCard() =
   expectThat texts("#card .actions button")[0] == "Tag " & NAME_TAGGED, "button keeps it again"
   ended "Button of card tags thing in front as `tag` does, or drops tag as `untag` does"
 
+  # Change name while card is open: its button acts on thing in front, and never on last one.
+  typeInto("name", NAME_STORED)
+  expectThat texts("#card .actions button")[0] == "Tag " & NAME_STORED,
+    "button names thing in front; got `" & texts("#card .actions button")[0] & "`"
+  discard all("#card .actions button")[0].click()
+  INDEX_EXPECTED = run(["tag", NAME_STORED, read], INDEX_EXPECTED).index
+  checkTags(NAME_STORED)
+  expectThat texts("#card .actions button")[0] == "Remove from " & NAME_STORED, "button drops it"
+  discard all("#tags .remove")[^1].click()
+  INDEX_EXPECTED = run(["untag", NAME_STORED, read], INDEX_EXPECTED).index
+  checkTags(NAME_STORED)
+  expectThat texts("#card .actions button")[0] == "Tag " & NAME_STORED,
+    "button follows tag removed elsewhere"
+  typeInto("name", NAME_TAGGED)
+  ended "Button of open card acts on thing in front, after its name and its tags change"
+
   # Find things of tag card reads, then close card by its button.
   discard tile(TAG_STORED).click()
   INDEX_EXPECTED = run(["tag", NAME_TAGGED, TAG_STORED], INDEX_EXPECTED).index
