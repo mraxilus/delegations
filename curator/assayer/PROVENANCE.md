@@ -245,8 +245,13 @@ that assayer refused a file. Verified by `suites/test_command.nim` for each mess
 it on for a pipe, and `TERM=dumb` turns it off, in the order of no-color.org and
 force-color.org. Verified by `suites/test_command.nim`, over each combination of the four inputs.
 
-**A file named twice, by any path, runs once.** Two runs of one configuration would share one
-cache. Verified by `suites/test_command.nim`.
+**A file named twice, by two paths that normalize alike, runs once.** Two runs of one
+configuration would share one cache. Verified by `suites/test_command.nim`, where the second path
+holds `./`.
+
+- Cost: a link to the file reads as a path of its own, so the file runs again. That run takes a
+  folder of its own, and shares no cache. Verified by hand on 2026-12-24: `toAbsolute` and
+  `directoryRun` gave a link and its file two paths and two folders.
 
 ## Report
 
