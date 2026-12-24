@@ -125,6 +125,16 @@ proc itemSuggested(pair: Pair): JsObject =
   discard result.append(tile)
 
 
+proc itemMeaning(meaning: Meaning): JsObject =
+  ## Make item of meaning English leads to: button that reads its tag.
+  ##   Each item is made in its own call, as other items are.
+  ##     Handlers made in one loop share its variables, so each would read last meaning.
+  let form = $Tag(words: meaning.words)
+  result = make("li")
+  discard result.append(button("meaning", form & " · " & meaning.textEnglish, "",
+      proc(event: JsObject) = read(form)))
+
+
 proc renderFront() =
   ## Draw tags of thing in front, toggles of gismu suggested, and command of `tagger`.
   let
@@ -243,10 +253,7 @@ proc read*(word: string) =
   if explanation.meanings.len > 0:
     discard card.append(make("p", "heading", "As English, it leads to"))
     let list = make("ol", "meanings")
-    for meaning in explanation.meanings:
-      let form = $Tag(words: meaning.words)
-      discard list.append(button("meaning", form & " · " & meaning.textEnglish, "",
-          proc(event: JsObject) = read(form)))
+    for meaning in explanation.meanings: discard list.append(itemMeaning(meaning))
     discard card.append(list)
 
   # Offer acts on tag: keep it on thing in front, or drop it, and find things tagged so.
