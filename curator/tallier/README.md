@@ -69,7 +69,9 @@ echo frame.rest(Measure.Time)                     # what no stage holds
   also names two routines that called it, and gives the count and the bytes. The same call takes
   fills, allocations, elements and reads of a size.
 - **Trace one act, and trust no time beside it.** Each count then reads the stack: 1.1 to 1.7 µs in
-  a compiled program, and 13 to 17 µs on a page.
+  a compiled program, and 13 to 24 µs on a page.
+- **One trace stands at a time.** Tallies that trace at once share it. The next trace forgets it,
+  and the older tally then gives no callers. So read them before you start another trace.
 - **Sums stay in tallier.** `mean`, `median` and `most` take the last readings, and `as_ran = true`
   takes only those in which the stage ran. `times` and `shares` give the line and the curve of frame
   times, and the count of readings behind it. Never build a reading for each frame, since one takes
@@ -93,8 +95,11 @@ echo frame.rest(Measure.Time)                     # what no stage holds
 
 - **Some routines have no name.** A compiler can put a routine inline, or jump to its last call, and
   its caller is then named. A stripped program names nobody, and nor do blocks that Nim counts
-  itself, so build with `-d:useMalloc` for those.
-- **What escapes in a compiled program** is a copy or a fill that the compiler writes inline.
+  itself, so build with `-d:useMalloc` for those. A page that locks its `Error` names nobody too.
+- **A name can be that of a twin.** With `-d:lto`, gcc merges routines whose code is the same, and
+  one name then stands for each of them. Build without it where a name surprises you.
+- **What escapes in a compiled program** is a copy or a fill that the compiler writes inline. With
+  `--opt:size`, gcc writes each one so, and both measures then read absent.
 - **On a page, some copies and blocks escape.** They are a part of a list passed as an open array,
   and the `slice` of a typed array.
 - **On a page, some elements escape.** The parser of the page makes them, or `DOMParser`,
