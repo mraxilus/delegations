@@ -182,39 +182,73 @@ func isDeclaring(source: string; routine, site: (int, int)): bool =
   k < tokens.len and partners[k] > k and at in tokens[k].after..<tokens[partners[k]].first
 
 
+func isTypedByUsing(source: string, site: (int, int)): bool =
+  ## Decide whether parameter at site takes its type from `using`, since its own list gives none.
+  ##   Type or default after it, or after next names of its group, is its own.
+  ##   Source with no `using` types it nowhere, as parameter of template may stand.
+  let
+    tokens = source.tokens
+    at = source.lineStarts[site[0]-1] + site[1]
+  var k = tokens.len
+  for i, t in tokens:
+    if t.first == at: k = i
+  while k < tokens.len and tokens[k].kind in {KindToken.Word, KindToken.Comma, KindToken.Comment}:
+    inc k
+  k < tokens.len and tokens[k].kind in {KindToken.Close, KindToken.Semicolon} and
+      tokens.anyIt(it.spelling(source) == "using")
+
+
+func parameters(tokens: openArray[Token]; first, last: int): seq[int] =
+  ## List each token of parameters between brackets at `first` and `last`, as Nim reads them.
+  ##   Comment, and separator after last parameter, read as nothing.
+  for k in first + 1 ..< last:
+    if tokens[k].kind != KindToken.Comment: result.add k
+  if result.len > 0 and tokens[result[^1]].kind in {KindToken.Comma, KindToken.Semicolon}:
+    result.setLen(result.high)
+
+
 func twin(source: string, site: (int, int)): Option[(int, int)] =
   ## Read site of parameter that same routine declares elsewhere in file, for parameter at site.
-  ##   Forward declaration and its routine spell name and parameters alike, but for whitespace.
+  ##   Forward declaration and its routine open at one column, and spell name and parameters alike.
+  ##     Whitespace, comments, last separator, and `;` for `,` tell none apart (`parameters`).
   let
     tokens = source.tokens
     partners = tokens.partners
     starts = source.lineStarts
     at = starts[site[0]-1] + site[1]
-  var lists: seq[(string, int, int)]  # Name, `(` and `)` of parameters of each routine.
+  var lists: seq[(string, int, seq[int])]  # Name, column and parameters of each routine.
   for k in 1..tokens.high:
     if partners[k] <= k: continue
     let routine = tokens.signature(partners, k, source)
-    if routine.isSome:
-      lists.add (tokens[routine.get+1].spelling(source).identity, k, partners[k])
-  for (name, first, last) in lists:
-    if at notin tokens[first].after..<tokens[last].first: continue
-    let parameters = toSeq(first..last).mapIt(tokens[it].spelling(source).identity)
-    for (other, open, close) in lists:
-      if open == first or other != name: continue
-      if toSeq(open..close).mapIt(tokens[it].spelling(source).identity) != parameters: continue
-      for k in open..close:
-        if tokens[k-open+first].first == at:
-          return some((tokens[k].line + 1, tokens[k].first - starts[tokens[k].line]))
+    if routine.isNone: continue
+    let
+      name = tokens[routine.get+1].spelling(source).identity
+      column = tokens[routine.get].first - starts[tokens[routine.get].line]
+    lists.add (name, column, tokens.parameters(k, partners[k]))
+
+  func spelled(parameters: seq[int]): seq[string] =
+    ## Spell each token as Nim compares it.
+    parameters.mapIt tokens[it].spelling(source).identity.replace(";", ",")
+
+  for (name, column, own) in lists:
+    let place = own.mapIt(tokens[it].first).find(at)
+    if place < 0: continue
+    for (other, at_column, listed) in lists:
+      if (other, at_column) != (name, column) or listed == own: continue
+      if spelled(listed) != spelled(own): continue
+      let t = tokens[listed[place]]
+      return some((t.line + 1, t.first - starts[t.line]))
 
 
-func isNamingField(source: string, line: int, name: string): bool =
-  ## Decide whether type declared on one-based line declares field Nim reads as `name` itself.
+func linesField(source: string, line: int, name: string): seq[int] =
+  ## List one-based line of each field Nim reads as `name` that type on one-based line declares.
   let names = source.declarations
   var k = 0
   while k < names.len and not (names[k].kind == KindName.Type and names[k].line == line): inc k
   for i in k + 1 .. names.high:
     if names[i].kind notin {KindName.Field, KindName.Placeholder}: break
-    if names[i].kind == KindName.Field and names[i].name.identity == name.identity: return true
+    if names[i].kind == KindName.Field and names[i].name.identity == name.identity:
+      result.add names[i].line
 
 
 func symbolNamed(
@@ -227,27 +261,27 @@ func symbolNamed(
   ##   Declaration stands at each site of `own`, in its declaring file.
   ##   Return none where no text proves either.
   ##   Routine names its own parameters, and type fields of its own body.
-  ##     Overloads share qualified name of parameter, so place of its declaration decides.
+  ##     Place of declaration decides, never qualified name.
+  ##       Overloads share it, and answer for nested routine and for its parameter spell it apart.
   ##   Type declaring no such field may inherit it, or stand as alias.
-  ##   Value may hold routine whose parameter it names.
+  ##   Value may hold routine whose parameter it names, and parameter may stand for type.
   ##   Callee stands for each name of its own, since rename leaves those.
-  let is_shared = callee.file == declared.file and
-      declared.name == callee.name & "." & declared.name.split('.')[^1]
+  let
+    root = declared.file[0..<declared.file.len-rename.path.len]
+    is_parameter = declared.kind == KIND_PARAMETER
+    source = files.filterIt(root & it[0] == callee.file).mapIt(it[1])
   if callee.kind in KINDS_ROUTINE:
-    for (path, source) in files:
-      if not is_shared or path != rename.path: continue
-      for site in own:
-        if source.isDeclaring((callee.line, callee.column), site):
-          return some(Symbol(file: declared.file, line: site[0], column: site[1]))
+    if callee.file != declared.file or source.len == 0: return some(callee)
+    for site in own:
+      if source[0].isDeclaring((callee.line, callee.column), site):
+        return some(Symbol(file: declared.file, line: site[0], column: site[1]))
     return some(callee)
   if callee.kind != KIND_TYPE:
-    return if declared.kind == KIND_PARAMETER: none(Symbol) else: some(callee)
-  if is_shared: return some(declared)
-  if declared.kind == KIND_PARAMETER: return some(callee)
-  for (path, source) in files:
-    if not callee.file.endsWith("/" & path): continue
-    return if source.isNamingField(callee.line, rename.name): some(callee) else: none(Symbol)
-  some(callee)
+    return if is_parameter or callee.kind == KIND_PARAMETER: none(Symbol) else: some(callee)
+  if is_parameter or source.len == 0: return some(callee)
+  let lines = source[0].linesField(callee.line, rename.name)
+  if callee.file == declared.file and rename.line in lines: return some(declared)
+  if lines.len > 0: some(callee) else: none(Symbol)
 
 
 func templateNaming(source, name: string): Option[(string, int)] =
@@ -423,6 +457,10 @@ func planRename*(
   if not declared.file.endsWith("/" & rename.path) or declared.line != rename.line or
       declared.column != rename.column:
     refuse "`" & rename.path & ":" & $rename.line & "` names symbol declared elsewhere"
+  for (path, source) in files:
+    if path == rename.path and declared.kind == KIND_PARAMETER and
+        source.isTypedByUsing((rename.line, rename.column)):
+      refuse "`using` gives type of parameter by its name"
   if shadowed.len > 0 and not is_respelled:
     refuse "`" & rename.renamed & "` would shadow `" & shadowed[0].name & "`", is_clashing = true
 
