@@ -19,7 +19,7 @@ import ../../src/knoller/[
 ]
 from ../../src/knoller/command {.all.} import
   filesNamed, joined, locked, nimblesNearest, Part, resolveMarkers, resolvePures, USAGE
-import ./stubs
+import ./[folders, stubs]
 
 
 const  #  Hold sources and files of project that command runs over.
@@ -67,13 +67,6 @@ const  #  Hold sources and files of project that command runs over.
     ## Lay out root of no nimble file, holding module beside folder `p`.
     ##   Layout is as PGA library at `7ef9f4db` holds `pga.nim` beside `pga/`.
     ##   Each folder is project, and root project lists `p` too.
-
-
-proc writeTree(root: string, files: openArray[(string, string)]) =
-  ## Write each file under root, path then text, creating its directory.
-  for (path, text) in files:
-    createDir((root / path).parentDir)
-    writeFile(root / path, text)
 
 
 proc writeStubs(directory: string, meeting: openArray[string] = []): string =
@@ -212,8 +205,7 @@ suite "Internal: Command Line":
       before = getCurrentDir()
     defer: removeDir(root)
     root.writeTree([("a.nim", "x\n"), ("b.nim", "x\n"), ("sub/c.nims", "x\n"), ("x.txt", "x\n")])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     setCurrentDir(root)
     defer: setCurrentDir(before)
     check filesNamed(["b.nim", "b.nim"]) == (@["b.nim"], "")
@@ -266,8 +258,7 @@ suite "Internal: Command Line":
         outside / "o.nim": "o.nim",  # target no listing holds
         outside / "o.nim": "p.nim",
       }: createSymlink(target, root / link)
-      check execCmd("git -C " & root.quoteShell & " init -q") == 0
-      check execCmd("git -C " & root.quoteShell & " add -A") == 0
+      root.trackTree
       setCurrentDir(root)
       defer: setCurrentDir(before)
       check ".".listed == (@["./d/m.nim", "./o.nim", "./t.nim"], "")
@@ -308,8 +299,7 @@ suite "Internal: Command Line":
         ("two/use.nim", "import a\n\necho my_thing(1)\n"),
       ])
       createSymlink("../two/use.nim", root / "one" / "use.nim")
-      check execCmd("git -C " & root.quoteShell & " init -q") == 0
-      check execCmd("git -C " & root.quoteShell & " add -A") == 0
+      root.trackTree
       let files = ["one/a.nim", "two/use.nim"].mapIt((it, readFile(root / it)))
       var
         toolchains = initToolchains()
@@ -900,8 +890,7 @@ suite "Internal: Command Line":
       ("src/foo.nim", head & "export os\n"),  # umbrella lacking profiler import
       ("tools/build.nim", head & "sleep(10)\n"),
     ])
-    check execCmd("git -C " & clone.quoteShell & " init -q") == 0
-    check execCmd("git -C " & clone.quoteShell & " add -A") == 0
+    clone.trackTree
     let build = @[NIM, "c", "--hints:off", "--nimcache:" & root / "cache", "-o:" & binary, source]
     check execCmdEx(build.mapIt(it.quoteShell).join(" ")).exitCode == 0  # one command rebuilds
     let
@@ -931,8 +920,7 @@ suite "Internal: Command Line":
       expensive = [Rule.UsedMarker, Rule.PureFunc, Rule.CutName]
     defer: removeDir(root)
     root.writeTree(PACKAGE_EXPENSIVE)
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     let build = @[NIM, "c", "--hints:off", "--nimcache:" & root / "cache", "-o:" & binary, source]
     check execCmdEx(build.mapIt(it.quoteShell).join(" ")).exitCode == 0  # one command rebuilds
 
@@ -1029,8 +1017,7 @@ suite "Internal: Command Line":
         let stub = "#!/bin/sh\necho \"" & tool & " $*\" >> " & log.quoteShell & "\nexit 1\n"
         writeFile(root / "stub" / tool, stub)
         inclFilePermissions(root / "stub" / tool, {fpUserExec})
-      check execCmd("git -C " & root.quoteShell & " init -q") == 0
-      check execCmd("git -C " & root.quoteShell & " add -A p") == 0
+      root.trackTree("p")
       let build = @[NIM, "c", "--hints:off", "--nimcache:" & root / "cache", "-o:" & binary, source]
       check execCmdEx(build.mapIt(it.quoteShell).join(" ")).exitCode == 0  # one command rebuilds
 
@@ -1087,8 +1074,7 @@ suite "Internal: Command Line":
       removeDir(root)
       removeDir(outside)
     root.writeTree([("b.nim", "x\n"), ("a.nim", "x\n"), ("c.md", "x\n")])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     putEnv("GIT_TRACE", "1")
     defer: delEnv("GIT_TRACE")
     check root.listed == (@[slashed(root / "a.nim"), slashed(root / "b.nim")], "")  # no trace
@@ -1107,8 +1093,7 @@ suite "Internal: Command Line":
       ("a.nim", "x\n"),
       ("dependencies/d/d.nim", "x\n"),
     ])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     root.writeTree([("u.nim", "x\n")])  # untracked: written after add
     check root.listed == (@[slashed(root / "a.nim")], "")
 
@@ -1123,8 +1108,7 @@ suite "Internal: Command Line":
     defer: removeDir(root)
     root.writeTree([("a.nim", "x\n"), ("b.nim", "x\n"), ("c.nim", "x\n"), ("d/e.nim", "x\n")])
     when not defined(windows): createSymlink(root / "a.nim", root / "link.nim")  # asks right there
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     removeFile(root / "a.nim")
     removeFile(root / "c.nim")
     check root.listed == (@[slashed(root / "b.nim"), slashed(root / "d/e.nim")], "")
@@ -1268,8 +1252,7 @@ suite "Internal: Command Line":
       ("p/src/a.nim", "let\n  x = 3\n  y = x.float\n"),
       ("p/src/b.nim", "let z = 1\n"),
     ])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()
@@ -1300,8 +1283,7 @@ suite "Internal: Command Line":
       ("p/c.nim", pragma & "import ./a {.all.}\n\necho other(1)\n"),
       ("p/d.nim", pragma & "import ./a {.all.}\n\necho hidden(1)\n"),
     ])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()
@@ -1333,8 +1315,7 @@ suite "Internal: Command Line":
         "func label*(k: int): string = &\"band {BANDS[k]}\"\n\nconst LONE = 3\n"),
       ("p/floors.nim", pragma & "from ./rig {.all.} import BANDS, LONE\n\necho BANDS[0], LONE\n"),
     ])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()
@@ -1356,8 +1337,7 @@ suite "Internal: Command Line":
       ("p/tests/suites.nim", "proc read(c: Cell): int = c.x\n\necho read(Cell(x: 1))\n"),
       ("p/c.nim", pragma & "import std/json\n\nfunc size*(n: JsonNode): int = n.len\n"),
     ])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()
@@ -1386,8 +1366,7 @@ suite "Internal: Command Line":
       files = [("p/tests/a.nim", source), ("p/src/a.nim", source)]
     defer: removeDir(root)
     root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files)
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()
@@ -1413,8 +1392,7 @@ suite "Internal: Command Line":
       removeDir(traces)
     root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files &
         @[("q/q.nimble", "version = \"0.1.0\"\n")])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     putEnv("GIT_TRACE", traces / "trace.log")
     defer: delEnv("GIT_TRACE")
     var
@@ -1460,8 +1438,7 @@ suite "Internal: Command Line":
           stubs = createTempDir("knoller_", "_stubs")
         root.writeTree(TREE_MARKERS)
         if configuration.len > 0: root.writeTree([(configuration, "\n")])
-        check execCmd("git -C " & root.quoteShell & " init -q") == 0
-        check execCmd("git -C " & root.quoteShell & " add -A") == 0
+        root.trackTree
         var
           toolchains = initToolchains()
           listings = Listings()
@@ -1490,8 +1467,7 @@ suite "Internal: Command Line":
       let root = createTempDir("knoller_", "_once")
       defer: removeDir(root)
       root.writeTree(@TREE_MARKERS & @[("p/config.nims", "\n")])
-      check execCmd("git -C " & root.quoteShell & " init -q") == 0
-      check execCmd("git -C " & root.quoteShell & " add -A") == 0
+      root.trackTree
       let
         entry = root / "p" / "b.nim"
         projects = ["nimsuggest " & root & " " & entry, "nimsuggest " & root / "p" & " " & entry]
@@ -1532,8 +1508,7 @@ suite "Internal: Command Line":
           stubs = createTempDir("knoller_", "_stubs")
         root.writeTree([("p/p.nimble", "version = \"0.1.0\"\n"), ("p/b.nim", declaring)])
         if before.len > 0: root.writeTree([("p/a.nim", before)])
-        check execCmd("git -C " & root.quoteShell & " init -q") == 0
-        check execCmd("git -C " & root.quoteShell & " add -A") == 0
+        root.trackTree
         var
           toolchains = initToolchains()
           listings = Listings()
@@ -1562,8 +1537,7 @@ suite "Internal: Command Line":
       ("p/q.nimble", "version = \"0.1.0\"\n"),
       ("p/b.nim", declaring),
     ])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()
@@ -1595,8 +1569,7 @@ suite "Internal: Command Line":
         removeDir(root)
         removeDir(stubs)
       root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files)
-      check execCmd("git -C " & root.quoteShell & " init -q") == 0
-      check execCmd("git -C " & root.quoteShell & " add -A") == 0
+      root.trackTree
       var
         toolchains = initToolchains()
         listings = Listings()
@@ -1727,8 +1700,7 @@ suite "Internal: Command Line":
         ("q.nimble", "version = \"0.1.0\"\n"),
         ("a.nim", source),
       ])
-      check execCmd("git -C " & root.quoteShell & " init -q") == 0
-      check execCmd("git -C " & root.quoteShell & " add -A") == 0
+      root.trackTree
       var
         toolchains = initToolchains()
         listings = Listings()
@@ -1786,8 +1758,7 @@ suite "Internal: Command Line":
       ("p/src/a.nim", "func Count_up*(n: int): int = n + 1\n"),
       ("p/src/b.nim", "import ./a\necho Count_up(1)\n"),
     ])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()

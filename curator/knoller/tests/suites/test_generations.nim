@@ -7,6 +7,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[generations, reports, rules]
+import ./readings
 
 
 const  #  List calls that fixer writes again, keeps, or leaves for hand.
@@ -73,7 +74,7 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports no dotted call and fixes to itself again.
-  checkGenerations("a.nim", source).len == 0 and fixGenerations("a.nim", source).fixed.len == 0
+  source.isSettledBy(checkGenerations("a.nim", source), fixGenerations("a.nim", source))
 
 
 

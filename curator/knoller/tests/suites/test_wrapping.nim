@@ -6,7 +6,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[sequtils, strutils, unittest]
-import ../../src/knoller/[reports, tokens, wrapping]
+import ../../src/knoller/[reports, wrapping]
+import ./readings
 
 
 const  #  Quote examples of STYLE.md §5, and name that pushes line past its limit.
@@ -67,12 +68,6 @@ func isSettled(source: string): bool =
   ## Decide whether source reports no wrapping finding and fixes to itself again.
   source.messages.len == 0 and fixWrapping("a.nim", source).source == source and
     fixWrapping("a.nim", source).fixed.len == 0
-
-
-func operators(source: string): seq[string] =
-  ## Read spelling of each operator token of source, in order.
-  for t in source.tokens:
-    if t.kind == KindToken.Operator: result.add t.spelling(source)
 
 
 func isBrokenAlone(source: string): bool =

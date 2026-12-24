@@ -10,8 +10,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, math, sequtils, strutils, unittest]
-import ../../src/knoller/[outlines, reports, tokens]
-import ./sources
+import ../../src/knoller/[outlines, reports]
+import ./[readings, sources]
 
 
 const  #  Quote docs of PGA library, and help of each finding on outline.
@@ -184,12 +184,6 @@ func isSettled(source: string, should_read_sentences = true): bool =
   ## Decide whether source reports no outline and fixes to itself again, in mode caller passes.
   checkOutlines("a.nim", source, should_read_sentences).len == 0 and
       source.fixed(should_read_sentences) == source
-
-
-func spellingsCode(source: string): seq[string] =
-  ## Read spelling of each token of source but comments, in order.
-  for t in source.tokens:
-    if t.kind != KindToken.Comment: result.add t.spelling(source)
 
 
 iterator texts(alphabet: string, width_max: int): string =

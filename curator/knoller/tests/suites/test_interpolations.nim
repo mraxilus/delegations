@@ -9,6 +9,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[chain, messages, reports]
+import ./readings
 
 
 const  #  Quote interpolated strings of PGA library and of `dance_ontology`.
@@ -48,7 +49,7 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports no interpolation and fixes to itself again.
-  checkInterpolations("a.nim", source).len == 0 and source.fixed == source
+  source.isSettledBy(checkInterpolations("a.nim", source), fixInterpolations("a.nim", source))
 
 
 func isLeft(source: string): bool =

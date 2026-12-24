@@ -6,8 +6,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[os, osproc, sequtils, strutils, tables, tempfiles, unittest]
+import std/[os, sequtils, strutils, tables, tempfiles, unittest]
 import ../../src/knoller/[command, compilers, packages, rules]
+import ./folders
 from ../../src/knoller/command {.all.} import modulesLibrary, nimblesNearest, pathConfigured
 
 
@@ -24,13 +25,6 @@ const  #  Hold modules of package, one of which uses other.
     "{.experimental: \"strictFuncs\".}\n\n" &
     "let LEFT_NAME* = Grade(1)  ## Name.\n"
     ## Hold module using landmark index bare, whose global opens with axis value.
-
-
-proc writeTree(root: string, files: openArray[(string, string)]) =
-  ## Write each file under root, path then text, creating its directory.
-  for (path, text) in files:
-    createDir((root / path).parentDir)
-    writeFile(root / path, text)
 
 
 
@@ -131,8 +125,7 @@ suite "Internal: Package Names":
       "  𝐦_grade & $antiscalar\n"
     root.writeTree([("p/p.nimble", "version = \"0.1.0\"\nsrcDir = \"src\"\n"),
                     ("p/src/a.nim", source)])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()
@@ -182,8 +175,7 @@ suite "Internal: Package Names":
           "echo Heir(tmp: 1).tmp\n"
       files = [("p/a.nim", declaring), ("p/b.nim", calling)]
     root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files)
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()
@@ -220,8 +212,7 @@ suite "Internal: Package Names":
     let root = createTempDir("knoller_", "_nested")
     defer: removeDir(root)
     root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files)
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()
@@ -250,8 +241,7 @@ suite "Internal: Package Names":
     let root = createTempDir("knoller_", "_locals")
     defer: removeDir(root)
     root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files)
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()
@@ -280,8 +270,7 @@ suite "Internal: Package Names":
       "  rightName + nameRight()\n"
     root.writeTree([("p/p.nimble", "version = \"0.1.0\"\nsrcDir = \"src\"\n"),
                     ("p/src/a.nim", source)])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()
@@ -316,8 +305,7 @@ suite "Internal: Package Names":
       "proc left_a_b_c*() = discard\n  ## Do.\n"
     root.writeTree([("p/p.nimble", "version = \"0.1.0\"\nsrcDir = \"src\"\n"),
                     ("p/src/a.nim", source)])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()
@@ -350,8 +338,7 @@ suite "Internal: Package Names":
       "proc left_x_y*() = discard\n  ## Do.\n"
     root.writeTree([("p/p.nimble", "version = \"0.1.0\"\nsrcDir = \"src\"\n"),
                     ("p/src/a.nim", source)])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()
@@ -384,8 +371,7 @@ suite "Internal: Package Names":
       "const LEFT_NAME* {.strdefine.} = \"a\"  ## Name.\n"
     root.writeTree([("p/p.nimble", "version = \"0.1.0\"\nsrcDir = \"src\"\n"),
                     ("p/src/a.nim", source)])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var toolchains = initToolchains()
     for (directory, path) in [(root, "p/src/a.nim"), (root / "p", "src/a.nim")]:
       var listings = Listings()

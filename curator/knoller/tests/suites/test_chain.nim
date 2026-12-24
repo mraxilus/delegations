@@ -18,8 +18,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, sequtils, strutils, unittest]
-import ../../src/knoller/[chain {.all.}, fences, idioms, reports, tokens]
-import ./stubs
+import ../../src/knoller/[chain {.all.}, fences, idioms, reports]
+import ./[readings, stubs]
 
 
 const  #  Hold sources and lines that several fixers change in turn.
@@ -138,12 +138,6 @@ func isSettled(source: string): bool =
   let proofs = source.proofsModule
   checkFormatting("a.nim", source, Dialect.Module, proofs).len == 0 and
     source.fixed == source and formatted("a.nim", source, Dialect.Module, proofs).fixed.len == 0
-
-
-func operators(source: string): seq[string] =
-  ## Read spelling of each operator token of source, in order.
-  for t in source.tokens:
-    if t.kind == KindToken.Operator: result.add t.spelling(source)
 
 
 func toggled(path, source: string): Fix =

@@ -10,7 +10,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[json, os, osproc, sequtils, strutils, tempfiles, unittest]
-import ../../src/knoller/[declarations, reports, tokens]
+import ../../src/knoller/[declarations, reports]
+import ./readings
 
 
 const  #  Give help of each finding on docs.
@@ -66,12 +67,6 @@ proc docsRead(source: string): tuple[module: string, docs: seq[(string, string)]
   result.module = page{"moduleDescription"}.getStr
   for entry in page{"entries"}.getElems:
     result.docs.add (entry{"name"}.getStr, entry{"description"}.getStr)
-
-
-func spellingsCode(source: string): seq[string] =
-  ## Read spelling of each token of source but comments, in order.
-  for t in source.tokens:
-    if t.kind != KindToken.Comment: result.add t.spelling(source)
 
 
 

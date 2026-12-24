@@ -7,6 +7,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[precedence, reports]
+import ./readings
 
 
 func fixed(source: string): string =
@@ -16,7 +17,7 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports no mixture and fixes to itself again.
-  checkMixtures("a.nim", source).len == 0 and fixMixtures("a.nim", source).fixed.len == 0
+  source.isSettledBy(checkMixtures("a.nim", source), fixMixtures("a.nim", source))
 
 
 
