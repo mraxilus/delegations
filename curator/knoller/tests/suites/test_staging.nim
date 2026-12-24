@@ -206,7 +206,9 @@ suite "Compile-time family":
         head = "func c(): int {." & pragma & ".} =\n  1\nconst C = c()\n"
         pushed = "{.push " & pragma & ".}\nfunc c(): int =\n  1\n{.pop.}\nconst C = c()\n"
         named = "{.pragma: api, " & pragma & ".}\nfunc c(): int {.api.} =\n  1\nconst C = c()\n"
-      for body in [head, pushed, named]:
+        parted = pushed.replace("{.push ", "{.push\n  ")  # pragma over two lines
+        parted_name = named.replace("api, ", "api,\n  ")
+      for body in [head, pushed, named, parted, parted_name]:
         let source = module(STAGED & body)
         check source.families.len == 0
         check source.fixedFamilies == source
@@ -521,6 +523,44 @@ suite "Branch on what build fixes":
     for opening in ["for i in 0 .. 2:", "while f():", "block:", "if f():", "try:"]:
       let given = module("proc p() =\n  if X:\n    " & opening & "\n      let s = 1\n      g(s)\n")
       check given.fixedBranches == given.replace("  if X:", "  when X:")
+    # Case held: probe of reviewer, whose nested `else` and `elif` held fix back.
+    #   Each takes scope from statement it continues, so one after `when` has none.
+    for (opening, is_scope) in [
+      ("if f():\n      g(1)\n    else:", true),
+      ("if f():\n      g(1)\n    elif h():", true),
+      ("if f():\n      g(1)\n    elif h():\n      g(2)\n    else:", true),
+      ("case f()\n    of 1: g(1)\n    else:", true),
+      ("case f()\n      of 1: g(1)\n      else:", true),
+      ("when Y:\n      g(1)\n    else:", false),
+      ("when Y:\n      if f(): g(1)\n    elif X:", false),
+    ]:
+      let given =
+        module("proc p() =\n  if X:\n    " & opening & "\n        let s = 1\n        g(s)\n")
+      check checkBranches("a.nim", given, CONSTANTS).len == 1  # reported still
+      check given.fixedBranches ==
+          (if is_scope: given.replace("  if X:", "  when X:") else: given)
+
+
+  test "STYLE.md §1 branch that calls template which can declare stays for hand":
+    # Case held: probe of reviewer, whose template declared `s` in branch by its parameter.
+    #   Program printed 5 and 1, and 5 twice after fix.
+    # Domain: template of file that declares or defers, on one line or more, or calls one that does.
+    #   Macro of file can write anything, so it counts always.
+    for declaring in [
+      "template declare(name: untyped) =\n  let name {.inject.} = 5\n",
+      "template declare(name: untyped) = (let name {.inject.} = 5)\n",
+      "template declare: untyped =\n  var s {.inject.} = f(5)\n",
+      "template declare(name: untyped) =\n  defer: f()\n",
+      "template a(name: untyped) =\n  let name = 5\ntemplate declare(name: untyped) =\n  a(name)\n",
+      "macro declare(name: untyped): untyped =\n  result = name\n",
+    ]:
+      let given = module(declaring & "proc p() =\n  if X:\n    declare(s)\n    echo s\n")
+      check checkBranches("a.nim", given, CONSTANTS).len == 1  # reported still
+      check given.fixedBranches == given
+    let plain = module(
+      "template show(x: var int) =\n  echo x\nproc p() =\n  if X:\n    show(s)\n"
+    )
+    check plain.fixedBranches == plain.replace("  if X:", "  when X:")
 
 
   test "STYLE.md §1 branch that defers act stays for hand, as when would defer it past branch":
@@ -535,6 +575,22 @@ suite "Branch on what build fixes":
     let given = module("func f(X: bool): int = (if X: 1 else: 2)\n")
     check given.branches.len == 0
     check given.fixedBranches == given
+
+
+  test "STYLE.md §3 name shadows constant however it is spelled, and on line of branch too":
+    # Case held: probes of reviewer, whose fix wrote `when` that build refuses.
+    for body in [
+      "const isDebug = true\nproc f(is_debug: bool): int = (if isDebug: 1 else: 2)\n",
+      "const isDebug = true\nproc f(): int =\n  let is_debug = g()\n  if isDebug: 1 else: 2\n",
+      "let is_debug = g()\nproc f(): int =\n  if isDebug: 1 else: 2\n",
+      "const X = true\nproc f(): int = (let X = g(); if X: 1 else: 2)\n",
+      "const X = true\nproc f() =\n  for X in [true, false]: echo(if X: 1 else: 2)\n",
+    ]:
+      let given = module(body)
+      check checkBranches("a.nim", given, @["isDebug"]).len == 0
+      check fixBranches("a.nim", given, @["isDebug"]).source == given
+    let lambda = module("const X = true\nlet f = proc (X: bool): int = (if X: 1 else: 2)\n")
+    check lambda.branches.len == 1  # cost: parameter of lambda is unread, and build refuses fix
 
 
   test "STYLE.md §1 branch over code that template takes stays for hand, as that code can declare":
@@ -555,6 +611,8 @@ suite "Branch on what build fixes":
       "template t(a: int, code) =\n  if X: code\n",
       "template t(the_code: untyped) =\n  if X: theCode\n",
       "template t(code: untyped) = (if X: code)\n",
+      "template t(code: unTyped) =\n  if X: code\n",
+      "template t(`code`: untyped) =\n  if X: `code`\n",
     ]:
       let given = module(template_taking)
       check checkBranches("a.nim", given, CONSTANTS).len == 1  # reported still
