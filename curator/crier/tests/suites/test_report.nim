@@ -337,6 +337,18 @@ suite "Report":
       "s; got it below `x`"  # value holding code span of its own prints bare
 
 
+  test "location takes no negative line, column or span, so bad value fails where caller builds it":
+    # Case as found by review of 2026-12-24: column `-1` stopped renderer deep in slice.
+    check not compiles(Notice(column: -1))  # literal fails when code compiles (IV.4)
+    check not compiles(Notice(line: -1))
+    check not compiles(Notice(span: -1))
+    check not compiles(Span(column: -1))
+    check not compiles(Span(span: -1))
+    let negative = -1
+    expect RangeDefect: discard Notice(column: negative)  # value fails at its boundary
+    expect RangeDefect: discard Span(column: negative)
+
+
 
 suite "Optional parts":
   test "both examples of ruling of 2026-11-30 on #1016 print line for line, color aside":
