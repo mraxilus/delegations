@@ -4573,7 +4573,11 @@ the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.n
 **`stop` reads each message in which the coordinator gives what waits, as row 34 of #1525 asks.**
 `checkGroupsWhole` reads the message above its sign-off. A heading of a place, a card or a block
 marks such a message. The heading gives the place in the queue, a table numbers the acts, and a line
-gives an example of a reply. Each block and card stands under a heading with the number of its act.
+gives an example of a reply. The delegate stands second in the table, as in the table of the
+sign-off (row 45).
+
+Each block and card stands under a heading with the number of its act. That heading also links the
+delegate that the table gives for the act (row 44).
 
 Each card takes the check of a decision, and each block the check of a pull request. So a card out
 of form goes back to its delegate, and not to the Architect.
