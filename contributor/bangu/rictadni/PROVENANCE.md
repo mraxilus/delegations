@@ -782,16 +782,23 @@ never names.
 
 `pages/tagger.html` holds no message. The mark `data-word` names the message of an element, and
 `data-word-<attribute>` names that of an attribute. The build writes the words there, so the page
-shows them before its script runs. Verified by `suites/test_page.nim`. Rejected: a script that
-writes each word at load. Expected, and unmeasured: on a slow network, a person then sees a page
-with no words.
+shows them before its script runs. The script writes only the messages that follow an act or hold a
+value, as the status and the note on the models. Verified by `suites/test_page.nim`.
+
+Rejected: a script that writes each word at load. Expected, and unmeasured: on a slow network, a
+person then sees a page with no words.
 
 The script names the language on the root element, since the host of the page writes that element.
 Verified in Chromium by `browser/suite_page.nim`.
 
-An empty field shows its hint as text over it, and holds no placeholder. An attribute has the
-language of its element, and a placeholder never wraps. Cost: one more element and four rules of
-style.
+An empty field shows its hint as text over it, and its placeholder is one space. An attribute has
+the language of its element, and a placeholder never wraps. Cost: the style reads that space to show
+the hint, so without it the hint never shows. Verified in Chromium by `browser/suite_page.nim`.
+
+The line that names the last act wraps up to three lines, then scrolls, since a name can be a long
+URL. On a phone, it takes a row of its own under the bar. Cost: there, the first such line moves the
+page down by 18 px. Verified in Chromium by `browser/suite_page.nim`, with a name of 2,020
+characters.
 
 **The reports of `tagger` and `suggester` stay outside that table (#1690).** They are messages of a
 command line, which XIII.2 keeps out. The page shows each one as the command line prints it, and
@@ -861,6 +868,7 @@ the page, once in each mode that `MODES_SUITE` of `tools/page.nim` names.
   one that it answers. It checks the toggles, the report and the request to `sample`, then keeps
   gismu as tags.
 - With a served run that kept gismu, it checks each toggle and keeps each gismu.
+- With a served run that kept no gismu, and with one whose output is no NIF, it checks the status.
 - With a served run that exits 2, it checks the exit, the report and an index that the page cannot
   read.
 - With neither, it checks the worked example and the index that storage held. Then it tags a thing,
@@ -873,14 +881,15 @@ message longer and in brackets, by the lengths of `GUIDE.md`, How to show words.
 that page in each mode, in a window of 1280 px and in one of 390 px. `tests/browser/looks.nim` then
 reads the page after each test, and while a panel is open.
 
-It fails on a text in no bracket, hidden text and attributes among them, so on each text that the
-table lacks. It also fails on a line of text that leaves its box or the window. Data carries
-`translate="no"`, and a report carries `data-report`, so the look skips them.
+It fails on a text in no bracket: hidden text, text of the style and attributes too. It also fails
+on a line of text that leaves its box or the window, and on text that spills over its neighbour.
+Data carries `translate="no"`, and a report carries `data-report`, so the look skips them. Cost: the
+look sees only what a test reaches, so a text of any other state passes unread.
 
-The look fails for each of nine breaks of the page, made one at a time by hand on 2026-12-24. Some
-examples are a literal in the shell, a tile whose gloss lacks its mark, and a notice that never
-wraps. Cost: the whole drive took 44 s and 48 s, against 27 s before it, on a Linux machine of four
-cores, 2026-12-24.
+The suite fails for each of 25 breaks of the page, made one at a time by hand on 2026-12-24. Some
+examples are a literal in the shell, a tile whose gloss lacks its mark, and a hint that stays over
+typed words. Cost: the whole drive took 45 s and 44 s, against 27 s without this, on a Linux machine
+of four cores, 2026-12-24.
 
 The suite fails for each of 36 breaks of the page, made one at a time by hand on 2026-12-24. Some
 examples are a handler cut, two arrows swapped and a focus not given back. Cost: no check repeats
@@ -895,9 +904,9 @@ the same global names, so a second program would replace those of the first. The
 its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
 names its siblings, the collector of `pga_benchmark` among them.
 
-Cost: the page holds 5,496,561 bytes, against 3,323,639 before #1629. Its script grows from 582,749
-to 2,740,149 bytes, and the font faces stay as they were. Measured by `nim r tools/build.nim page`
-at `5109bc4` and at `b1806c7`, 2026-12-24. Expected, and unmeasured part by part: the English of
+Cost: the page holds 5,497,582 bytes, against 3,323,639 before #1629. Its script grows from 582,749
+to 2,740,850 bytes, and the font faces stay as they were. Measured by `nim r tools/build.nim page`
+at `5109bc4` and at `2fbaeeb`, 2026-12-24. Expected, and unmeasured part by part: the English of
 both lists, which `find` and `read` need, holds most of that growth. The limit of an Artifact is
 16 MiB.
 
