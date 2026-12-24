@@ -7,7 +7,7 @@
 ##   `{.all.}` reaches three fields of version 7, fraction of Method 3, and halves.
 ##     Callers reach fields and fraction through time alone, so suite tests each apart.
 ##   Out of scope: versions of §5 other than 7, which package reads by number and never makes.
-##   Suite `Internal: Maker of Now` calls maker that reads wall clock.
+##   Suite `Internal: Maker of Now` calls maker that reads wall clock and random source.
 ##     No verdict there depends on time, so slow machine reaches same verdict (IX.12).
 
 {.experimental: "strictFuncs".}
@@ -75,6 +75,11 @@ func toDecimal(uuid: Uuid): string =
 proc drawTime(): Time =
   ## Draw time between Unix epoch and end of year 9999, to nanosecond.
   initTime(rand(SECONDS_MAX), rand(NanosecondRange))
+
+
+func toMilliseconds(time: Time): uint64 =
+  ## Count milliseconds of time since Unix epoch, as `unix_ts_ms` holds them (§5.7).
+  uint64(time.toUnix) * 1000 + uint64(time.nanosecond div 1_000_000)
 
 
 
@@ -287,7 +292,22 @@ suite "Internal: Maker of Now":
       check uuid.variant == Variant.Specified  # §5.7: `var`
 
 
-  test "identifiers of now differ, by 62 random bits at least":
+  test "identifiers of now differ as text":
     var texts: HashSet[string]
     for _ in 1..SAMPLES_NOW: texts.incl $initUuidV7()
     check texts.len == SAMPLES_NOW  # §6.9: chance of any match here below 2^-49
+
+
+  test "each identifier of now holds milliseconds of wall clock, read before and after it":
+    for _ in 1..SAMPLES_NOW:
+      let
+        before = getTime().toMilliseconds
+        milliseconds = initUuidV7().halves.high shr 16
+        after = getTime().toMilliseconds
+      check milliseconds >= before and milliseconds <= after  # §5.7: `unix_ts_ms`
+
+
+  test "identifiers of now differ in 62 random bits of `rand_b` alone":
+    var randoms: HashSet[uint64]
+    for _ in 1..SAMPLES_NOW: randoms.incl initUuidV7().halves.low and RandomB.high
+    check randoms.len == SAMPLES_NOW  # §6.9: chance of any match here below 2^-49
