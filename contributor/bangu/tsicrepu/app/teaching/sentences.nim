@@ -134,12 +134,12 @@ func word(state: var Rand): string =
 
 func toUnits(word: string, voice: array[char, string], state: var Rand): seq[Unit] =
   ## Split word into what voice says at once: letter, diphthong or glide.
+  ##   No word here holds vowel right after diphthong, so two letters settle each one.
   var at = 0
   while at < word.len:
     let
       letter = word[at]
       pair = word[at..<min(at+2, word.len)]
-      is_open = at + 2 < word.len and word[at+2].isVowel
 
     func plain(letter: char): int = Phone(
       role: Role.Plain, sound: parseEnum[Sound]($letter)).reading
@@ -149,7 +149,7 @@ func toUnits(word: string, voice: array[char, string], state: var Rand): seq[Uni
       role: Role.Glide, sound: parseEnum[Sound]($letter)).reading
       ## Give reading of `i` or `u` that makes no syllable.
 
-    if pair in DIPHTHONGS and not is_open:
+    if pair in DIPHTHONGS:
       result.add Unit(
         symbols: voice[letter] & (if pair[1] == 'i': "ɪ" else: "ʊ"),
         readings: @[letter.plain, pair[1].glide],
