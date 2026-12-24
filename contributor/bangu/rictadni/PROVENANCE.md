@@ -774,6 +774,29 @@ its length. One word took 119 ms at 500 letters, and 1,188 ms at 2,000. Measured
 158, on a Linux machine of four cores, 2026-12-24. Cost: the browser cuts a longer paste, and gives
 no notice.
 
+**Each word that the page shows stands in one table, as Article XIII asks (#1690).** `app/words.nim`
+holds it by message and language, with English alone. A message that holds a value is a routine,
+with a `case` over the language. The compiler refuses a missing cell, and the module refuses an
+empty one at build. Verified by `suites/test_words.nim`, which also refuses a message that the page
+never names.
+
+`pages/tagger.html` holds no message. The mark `data-word` names the message of an element, and
+`data-word-<attribute>` names that of an attribute. The build writes the words there, so the page
+shows them before its script runs. Verified by `suites/test_page.nim`. Rejected: a script that
+writes each word at load. Expected, and unmeasured: on a slow network, a person then sees a page
+with no words.
+
+The script names the language on the root element, since the host of the page writes that element.
+Verified in Chromium by `browser/suite_page.nim`.
+
+An empty field shows its hint as text over it, and holds no placeholder. An attribute has the
+language of its element, and a placeholder never wraps. Cost: one more element and four rules of
+style.
+
+**The reports of `tagger` and `suggester` stay outside that table (#1690).** They are messages of a
+command line, which XIII.2 keeps out. The page shows each one as the command line prints it, and
+marks it as English. Cost: in a second language, these reasons stay in English.
+
 **The tagging part can move into the editor.** `app/tagging.nim` draws into the elements that its
 host gives as `Hosts`, and wires their events itself. The host gives three calls: one keeps the
 index, one opens its search, and one closes it. So the editor can take the part over with elements
@@ -845,6 +868,20 @@ the page, once in each mode that `MODES_SUITE` of `tools/page.nim` names.
 
 Each act is an event that the page listens for: a click, `input`, `keydown` or `submit`.
 
+**The drive also reads the page in a false language.** The flag `rictadni.stretched` gives each
+message longer and in brackets, by the lengths of `GUIDE.md`, How to show words. The suite runs on
+that page in each mode, in a window of 1280 px and in one of 390 px. `tests/browser/looks.nim` then
+reads the page after each test, and while a panel is open.
+
+It fails on a text in no bracket, hidden text and attributes among them, so on each text that the
+table lacks. It also fails on a line of text that leaves its box or the window. Data carries
+`translate="no"`, and a report carries `data-report`, so the look skips them.
+
+The look fails for each of nine breaks of the page, made one at a time by hand on 2026-12-24. Some
+examples are a literal in the shell, a tile whose gloss lacks its mark, and a notice that never
+wraps. Cost: the whole drive took 44 s and 48 s, against 27 s before it, on a Linux machine of four
+cores, 2026-12-24.
+
 The suite fails for each of 36 breaks of the page, made one at a time by hand on 2026-12-24. Some
 examples are a handler cut, two arrows swapped and a focus not given back. Cost: no check repeats
 those breaks, so a later act of the page can lack a test.
@@ -858,9 +895,9 @@ the same global names, so a second program would replace those of the first. The
 its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
 names its siblings, the collector of `pga_benchmark` among them.
 
-Cost: the page holds 5,489,413 bytes, against 3,323,639 before #1629. Its script grows from 582,749
-to 2,734,735 bytes, and the font faces stay as they were. Measured by `nim r tools/build.nim page`
-at `5109bc4` and at `4679393`, 2026-12-24. Expected, and unmeasured part by part: the English of
+Cost: the page holds 5,496,561 bytes, against 3,323,639 before #1629. Its script grows from 582,749
+to 2,740,149 bytes, and the font faces stay as they were. Measured by `nim r tools/build.nim page`
+at `5109bc4` and at `b1806c7`, 2026-12-24. Expected, and unmeasured part by part: the English of
 both lists, which `find` and `read` need, holds most of that growth. The limit of an Artifact is
 16 MiB.
 
@@ -1267,11 +1304,10 @@ The stub compiles with `-d:ssl`, because the transport suite drives TLS against 
 exchanges encodes the worked example with it.
 
 **A second stub runs the suites that the page reaches, compiled to JavaScript.**
-`tests/test_javascript.nim` imports the suites of commands, English, the index, NIF, runs, search
-and what the page shows, and testament runs it in Node (IX.7). The page runs the same code in the
-browser, so a fault of the JavaScript backend shows here first. Nim 2.4.4 reads an index of an
-`array[bool, T]` as the boolean itself there, so `find` stopped. So `search.nim` keeps its tiers in
-two fields.
+`tests/test_javascript.nim` imports each suite that the page reaches, and testament runs it in Node
+(IX.7). The page runs the same code in the browser, so a fault of the JavaScript backend shows here
+first. Nim 2.4.4 reads an index of an `array[bool, T]` as the boolean itself there, so `find`
+stopped. So `search.nim` keeps its tiers in two fields.
 
 The test of `find` that prints a rendered lujvo skips there, for #1635 (Tag page). A placeholder
 test for the suite of tags skips there for the same reason. Another skips for the suite of
