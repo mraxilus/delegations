@@ -1455,22 +1455,31 @@ suite "Hooks":
   test "message of what waits holds its place, its acts, and number over each card (#1525)":
     # Row 34 of corrections of #1525. Cases as found on 2026-12-20: card with no name, chance, pick
     #     or cost of delay.
+    #   Rows 44 and 45, on 2026-12-24: heading of number alone, and table with delegate third.
     # Domain: message whole, then each part of it missing, wrong or out of place, part by part.
     let
       card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
       block_pull = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
-      table = "| # | Act | Delegate | What follows |\n| --- | --- | --- | --- |\n" &
-        "| 4 | Merge the gap list | [ronri](" & THREAD & ") | The page ships. |\n" &
-        "| 5 | Decide #310D1 | [ronri](" & THREAD & ") | The name stands. |\n" &
-        "| 6 | Publish the release | [ronri](" & THREAD & ") | The fetch works. |"
-      whole = ["## 2 of 4 · Lojban", "**Why together:** Both wait on one name.", table, "### 4",
-        block_pull, "### 5", card, "**Reply like:** `merged, 5a`", "**Next:** curator, 2 acts."]
-        .join("\n\n") & "\n"
+      ronri = "[ronri](" & THREAD & ")"
+      other = "[bangu](" & THREAD & "B)"
+      head_4 = "### 4 · " & ronri & "\n\n"
+      head_5 = "### 5 · " & other & "\n\n"
+      table = "| # | Delegate | Act | What follows |\n| --- | --- | --- | --- |\n" &
+        "| 4 | " & ronri & " | Merge the gap list | The page ships. |\n" &
+        "| 5 | " & other & " | Decide #310D1 | The name stands. |\n" &
+        "| 6 | " & ronri & " | Publish the release | The fetch works. |"
+      table_before = "| # | Act | Delegate | What follows |\n| --- | --- | --- | --- |\n" &
+        "| 4 | Merge the gap list | " & ronri & " | The page ships. |\n" &
+        "| 5 | Decide #310D1 | " & other & " | The name stands. |"
+      whole = ["## 2 of 4 · Lojban", "**Why together:** Both wait on one name.", table,
+        head_4 & block_pull, head_5 & card, "**Reply like:** `merged, 5a`",
+        "**Next:** curator, 2 acts."].join("\n\n") & "\n"
     check checkGroupsWhole(whole).messages == newSeq[string]()
     for kept in [
       whole.replace("**Why together:** Both wait on one name.\n\n", ""),  # one delegate alone
       whole.replace("\n\n**Next:** curator, 2 acts.", ""),  # last message
-      whole.replace("### 5\n\n", "### 5\n\nMy view differs: rename it.\n\n"),
+      whole.replace(head_5, head_5 & "My view differs: rename it.\n\n"),
+      whole.replace(other, other & " and " & ronri),  # one question of two delegates
       whole & SIGNOFF_COORDINATOR,  # sign-off takes check of its own
       SIGNOFF_COORDINATOR,
       "Card #310D1 waits.\n",  # message that gives nothing whole
@@ -1483,10 +1492,15 @@ suite "Hooks":
       (whole.replace("**Reply like:** `merged, 5a`\n\n", ""), "gives line `**Reply like:**`"),
       (whole.replace(table & "\n\n", ""), "numbers its acts in table"),
       (whole.replace("| Act |", "| Item |"), "numbers its acts in table"),
-      (whole.replace("### 4\n\n", ""), "stands under heading"),
-      (whole.replace("### 5\n\n", ""), "stands under heading"),
-      (whole.replace("### 5\n\n", "### 5\n\nOne.\n\nTwo.\n\n"), "stands under heading"),
-      (whole.replace("### 5\n\n" & card & "\n\n", ""), "got none for `5`"),
+      (whole.replace(table, table_before), "in this order"),
+      (whole.replace(head_4, "### 4\n\n"), "links live thread of its delegate"),
+      (whole.replace(head_4, "### 4 · ronri\n\n"), "links live thread of its delegate"),
+      (whole.replace(head_5, "### 5 · " & ronri & "\n\n"), "links live thread of its delegate"),
+      (whole.replace("| " & other & " |", "| bangu |"), "links live thread of its delegate"),
+      (whole.replace(head_4, ""), "stands under heading"),
+      (whole.replace(head_5, ""), "stands under heading"),
+      (whole.replace(head_5, head_5 & "One.\n\nTwo.\n\n"), "stands under heading"),
+      (whole.replace(head_5 & card & "\n\n", ""), "got none for `5`"),
       (whole.replace("### 5", "### 7"), "got none for `7`"),
       (whole.replace("### 5", "### 7"), "got none for `5`"),
       (whole.replace("**⚠️ #310D1. ", "**⚠️ D1. "), "names its home first"),
@@ -1501,6 +1515,9 @@ suite "Hooks":
       checkpoint part
       check broken != whole
       check checkGroupsWhole(broken).messages.anyIt(part in it)
+
+    # Table in earlier order gives one finding, since its acts still read.
+    check checkGroupsWhole(whole.replace(table, table_before)).len == 1
 
 
   test "options of coordinator stand under name of decision (row 40 of #1525)":
