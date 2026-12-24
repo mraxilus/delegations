@@ -109,16 +109,11 @@ func pathLog*(run: Run): string =
   run.executable.parentDir / FILE_LOG
 
 
-func nameUnfilled*(command: string): string =
-  ## Read first `$` name of template testament fills nothing for, `$` included; empty where none.
+iterator namesTemplate(command: string): string =
+  ## Walk each `$` name of template, `$` left out, in spelling of template.
   ##   `$$` is dollar itself, and `${name}` reads as `$name`, as `strutils.%` reads both.
   ##   Name runs on through each character `strutils.%` reads as name, bytes above 127 included.
-  ##   Name compares with case and underscores ignored, as `strutils.%` compares it.
-  ##     So `$FILE` and `$file_dir` name what testament fills.
-  ##   Place by number (`$1`, `$#`), unclosed brace and lone `$` refuse too.
-  ##     Testament fills place by number with name of key (`$1` is `target`).
-  ##     It reads unclosed brace to end of template, and keeps lone `$` as written.
-  ##     So none runs as writer means it.
+  ##   Unclosed brace yields rest of template, brace included, and lone `$` yields empty name.
   var i = 0
   while i < command.len:
     if command[i] != '$':
@@ -127,17 +122,29 @@ func nameUnfilled*(command: string): string =
     if i + 1 < command.len and command[i+1] == '$':
       i += 2
       continue
-    var name = ""
     if i + 1 < command.len and command[i+1] == '{':
       let closing = command.find('}', i + 2)
-      if closing < 0: return command[i .. ^1]
-      name = command[i+2..<closing]
+      if closing < 0:
+        yield command[i + 1 .. ^1]
+        break
+      yield command[i+2..<closing]
       i = closing + 1
     else:
       var j = i + 1
       while j < command.len and command[j] in CHARS_NAME: inc j
-      name = command[i+1..<j]
+      yield command[i+1..<j]
       i = j
+
+
+func nameUnfilled*(command: string): string =
+  ## Read first `$` name of template testament fills nothing for, `$` included; empty where none.
+  ##   Name compares with case and underscores ignored, as `strutils.%` compares it.
+  ##     So `$FILE` and `$file_dir` name what testament fills.
+  ##   Place by number (`$1`, `$#`), unclosed brace and lone `$` refuse too.
+  ##     Testament fills place by number with name of key (`$1` is `target`).
+  ##     It reads unclosed brace to end of template, and keeps lone `$` as written.
+  ##     So none runs as writer means it.
+  for name in command.namesTemplate:
     if name.normalize notin NAMES_FILLED: return "$" & name
   ""
 
