@@ -437,11 +437,18 @@ proc checkCensus() =
     stepClock(STEP)
 
   let chart = byId("chart")
-  stepClock(STEP)
+  for _ in 1..FRAMES_PANEL: stepClock(STEP)
   expectThat chart.countColours == 1, "closed census draws nothing"
   open(true)
   expectThat chart.countColours > 4, "open census draws its chart"
+
+  # Hold that list counts stage of census while it is open, and drops its row after.
+  let name = Message.StageCensus.words(LANGUAGE)
+  for _ in 1..FRAMES_PANEL: stepClock(STEP)
+  expectThat rowsShown().anyIt(it.name == name and it.steps.len > 0), "list counts open census"
   open(false)
+  for _ in 1..FRAMES_PANEL: stepClock(STEP)
+  expectThat not rowsShown().anyIt(it.name == name), "list has no row of closed census"
   ended "Census draws while it is open, and never before"
 
 
@@ -484,6 +491,7 @@ proc checkStill() =
   STUDIO_SUITE.draw(Work.Attractor, 0, [], Form.Lean, false)
   expectPicture(Work.Attractor, "page shows picture that library opens with")
   expectThat byId("waits").isShown, "page says when cost comes"
+  expectThat rowsShown().len == 0, "list has no row before its first figures"
   expectThat framesAsked() == 0, "page asks for no further frame"
   ended "Page opens paused where person asked for less motion"
 
