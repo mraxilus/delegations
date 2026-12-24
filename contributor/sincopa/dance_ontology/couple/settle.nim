@@ -81,6 +81,7 @@ const  #  Weigh limits and comforts, and bound steps.
   COS_BEND_EASE = cos(BEND_UPPER - degToRad(35.0))
   COS_WRIST = cos(WRIST_UPPER - MARGIN)
   BEND_SHOWN = degToRad(10.0)  ## Read roll only of elbow bent this far: straight arm shows none.
+  COS_SHOWN = cos(BEND_SHOWN)
   ORDER_ELBOWS = 0.03  ## Keep right elbow this far to right of left one (issue 375).
   APART_MOST = 1.2
   CONE_AHEAD = 0.6  ## Keep partner within this slope of straight ahead, so couple never circle.
@@ -267,6 +268,11 @@ func weighArm(
       shoulder, elbow, wrist, turned.by_upper.toRoom, turned.by_fore.toRoom, links,
       turned.byWaist, turned.past, firm)
     if firm == FIRM_TURN: equations.note(Limit.Roll, turned.past / GIVE_TURN)
+
+  # Judge roll by its end too, as `roomJoints` reads it, since sine lets arm bent little pass it.
+  if dot(upper_unit, fore_unit) <= COS_SHOWN:
+    let inside = rollInside(roll(upper_unit, fore_unit).at, upper_unit).by
+    equations.note(Limit.Roll, 1.0 - inside / GIVE_TURN)
 
   # Let elbow drop, as its own weight has it.
   equations.pressDirections(
