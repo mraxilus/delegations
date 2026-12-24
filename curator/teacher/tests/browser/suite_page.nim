@@ -287,6 +287,13 @@ proc rowsShown(): seq[tuple[name, steps, found: string]] =
     result.add (row.firstElementChild.text, row.lastElementChild.text, row.nextElementSibling.text)
 
 
+proc cellsShown(message: Message): seq[string] =
+  ## Read cells of row by name of its stage: mean, longest and steps; none where it is hidden.
+  for row in all("#stages tr:not(.found)"):
+    if row.firstElementChild.text != message.words(LANGUAGE) or not row.isShown: continue
+    for cell in 1..3: result.add row.children[cell].text
+
+
 proc checkCurve() =
   ## Hold that curve gives share of frames under each time, against count of frames themselves.
   pick("fault", $Form.Overrun)
@@ -415,6 +422,21 @@ proc checkNames() =
   report "  [SKIPPED] list names `Blurred`: graphics process paints, and no page can count there"
 
 
+proc checkSeldom() =
+  ## Hold that stage which works in some frames alone gives no steps, whichever frames count.
+  var rounds = 0
+  for i in 1..12:  # Each pick starts at another place of round, which takes 1.6 s.
+    pick("fault", $(if i mod 2 == 1: Form.Overrun else: Form.Lean))
+    let round_before = STUDIO_SUITE.lace.round
+    for _ in 1..4: stepLace(100)  # Tally counts for 0.4 s, where frames are so long.
+    if STUDIO_SUITE.lace.round != round_before: inc rounds
+    for _ in 1..FRAMES_PANEL: stepLace(STEP)
+    expectThat cellsShown(Message.StageCompute)[2] == "", "round of lace gives no steps"
+  expectThat rounds > 0, "round came while tally counted"
+  pick("fault", $Form.Lean)
+  ended "Stage that rests in some frames gives no steps"
+
+
 proc checkMove() =
   ## Hold that one move of slider is counted, also once panel shows its figures.
   for form in [Form.Lean, Form.Bursting]:
@@ -504,14 +526,7 @@ proc checkCensus() =
   ended "Census draws while it is open, and never before"
 
 
-proc rowOf(message: Message): seq[string] =
-  ## Read cells of row by name of its stage: mean, longest and steps; none where it is hidden.
-  for row in all("#stages tr:not(.found)"):
-    if row.firstElementChild.text != message.words(LANGUAGE) or not row.isShown: continue
-    for cell in 1..3: result.add row.children[cell].text
-
-
-proc shareOf(bar: int, stage: string): float =
+proc shareShown(bar: int, stage: string): float =
   ## Read share of bar that stage takes, 0 for bar of mean frame and 1 for that of slowest.
   let piece = all(".split")[bar].querySelector(cstring("[data-stage=" & stage & "]"))
   ($piece.style.width.to(cstring)).strip(chars = {'%'}).parseFloat / 100
@@ -548,17 +563,17 @@ proc checkFigures() =
         $time & "` ms"
 
   # Hold rows and bars.
-  expectThat rowOf(Message.StageCanvas)[0..1] == @[LANGUAGE.numberShown(mean),
+  expectThat cellsShown(Message.StageCanvas)[0..1] == @[LANGUAGE.numberShown(mean),
       LANGUAGE.numberShown(put_slow)], "row of canvas holds mean and longest time of put"
-  expectThat rowOf(Message.StageBrowser)[0..1] == @[LANGUAGE.numberShown(paint), ""],
+  expectThat cellsShown(Message.StageBrowser)[0..1] == @[LANGUAGE.numberShown(paint), ""],
     "row of browser holds mean time of paint, and no longest one"
-  expectThat rowOf(Message.StageWait)[0] == LANGUAGE.numberShown(STEP - paint),
+  expectThat cellsShown(Message.StageWait)[0] == LANGUAGE.numberShown(STEP - paint),
     "row of wait holds rest of frame"
-  expectThat rowOf(Message.StageColour)[0] == LANGUAGE.numberShown(0), "other rows take no time"
+  expectThat cellsShown(Message.StageColour)[0] == LANGUAGE.numberShown(0), "other row takes none"
   let whole = STEP + mean
-  expectThat abs(shareOf(0, "Canvas") - mean / whole) < 0.001, "bar of mean frame gives its share"
-  expectThat abs(shareOf(0, "Browser") - paint / whole) < 0.001, "bar gives browser its share"
-  expectThat abs(shareOf(1, "Canvas") - put_slow / (STEP + put_slow)) < 0.001,
+  expectThat abs(shareShown(0, "Canvas") - mean / whole) < 0.001, "bar of mean frame gives share"
+  expectThat abs(shareShown(0, "Browser") - paint / whole) < 0.001, "bar gives browser its share"
+  expectThat abs(shareShown(1, "Canvas") - put_slow / (STEP + put_slow)) < 0.001,
     "bar of slowest frame gives its share"
   takeTimeToPut(0)
   pick("fault", $Form.Copied)
@@ -581,8 +596,8 @@ proc checkCode() =
     stepClock(STEP)
 
   # Each answer takes one cosine for its number and one for palette, and frame takes one.
-  expectThat rowOf(Message.StageCompute)[0] == LANGUAGE.numberShown(4), "answers compute again"
-  expectThat rowOf(Message.StageColour)[0] == LANGUAGE.numberShown(3), "answers colour again"
+  expectThat cellsShown(Message.StageCompute)[0] == LANGUAGE.numberShown(4), "answers compute again"
+  expectThat cellsShown(Message.StageColour)[0] == LANGUAGE.numberShown(3), "answers colour again"
   expectThat byId("script").text == LANGUAGE.millisecondsShown(7), "code holds answers; got `" &
       byId("script").text & "`"
   takeTimeToTurn(0)
@@ -597,6 +612,9 @@ proc checkBars() =
   for _ in 1..FRAMES_PANEL: stepClock(1)
   for bar in all(".split"):
     expectThat bar.scrollWidth.to(int) <= bar.clientWidth.to(int), "pieces stay inside their bar"
+  for piece in all(".split i"):
+    expectThat piece.isShown == ($piece.style.width.to(cstring) != "0%"),
+      "bar has no gap for stage that took no time"
   takeTimeToPut(0)
   ended "Pieces of each bar stay inside it"
 
@@ -802,6 +820,7 @@ proc runSuite(mode: string) =
     checkTurns()
     checkCurve()
     checkNames()
+    checkSeldom()
     checkCensus()
     checkMove()
     checkPause()

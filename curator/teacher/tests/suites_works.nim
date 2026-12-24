@@ -649,10 +649,8 @@ suite "Forms":
         tally: Tally[Stage]
       studio.prepare
 
-      template timed(name: Stage, steps: untyped) =
+      template timed(name: Stage, steps: untyped) = tally.stageCounted(name, steps)
         ## Run stage under tally, and count its steps.
-        let steps_stage = tally.stage(name, steps)
-        if steps_stage > 0: tally.count(LUT_STEPS_BY_STAGE[name], steps_stage)
 
       tally.start
       for _ in 1..FRAMES_COUNTED:
@@ -679,10 +677,8 @@ suite "Forms":
           texts = initTexts()
           tally: Tally[Stage]
 
-        template timed(name: Stage, steps: untyped) =
+        template timed(name: Stage, steps: untyped) = tally.stageCounted(name, steps)
           ## Run stage under tally, and count its steps.
-          let steps_stage = tally.stage(name, steps)
-          if steps_stage > 0: tally.count(LUT_STEPS_BY_STAGE[name], steps_stage)
 
         tally.start
         for _ in 1..FRAMES_COUNTED: tally.run: texts.drawStaged(["r", "ro", "ros"], form, timed)
