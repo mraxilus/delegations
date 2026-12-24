@@ -196,10 +196,14 @@ func isShapeable(
 ): bool =
   ## Decide whether value may end message in shape: each operator of it binds tighter than `&`.
   ##   So literal appended after it joins concatenation, never value.
-  elements(tokens, partners, piece.first, piece.last, source).allIt(
-    it.kind in {KindElement.Operand, KindElement.Prefix} or
-        (it.kind == KindElement.Binary and it.precedence > PRECEDENCE_CONCATENATION)
-  )
+  ##   Command call takes none, i.e. operand right after operand: its argument would take literal.
+  let elements = elements(tokens, partners, piece.first, piece.last, source)
+  for k, e in elements:
+    let is_argument = k > 0 and elements[k-1].kind == KindElement.Operand and
+        e.kind in {KindElement.Operand, KindElement.Prefix}
+    if is_argument or e.kind == KindElement.Delimiter: return false
+    if e.kind == KindElement.Binary and e.precedence <= PRECEDENCE_CONCATENATION: return false
+  true
 
 
 func valuesBare(
