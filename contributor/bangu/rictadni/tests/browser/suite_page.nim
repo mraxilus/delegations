@@ -363,6 +363,9 @@ proc checkAnswered() =
   expectThat byId("report").text == REPORT_ANSWERED, "report of child shown whole"
   expectThat not byId("report-box").open.to(bool), "report stays closed, since status says enough"
   expectThat not isShown("example"), "note of example hides"
+  for line in texts("p"):
+    expectThat "Claude" notin line, "no line names Claude, since server can ask other model; got `" &
+        line & "`"
   discard byId("keep").click()
   expectThat texts("#tags .chip") == @["purdi", "barda"], "keep all keeps each"
   ended "Run of server that kept gismu shows each with gloss and confidence, and each is kept"
