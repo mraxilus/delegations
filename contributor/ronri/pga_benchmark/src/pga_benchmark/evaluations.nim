@@ -58,6 +58,15 @@ type  # Define algebra, toolchain, cost of one compile and candidate that evalua
     builds*: int  ## Count rounds of build claim, each compiling both sides; at least one.
   CostBuild = tuple[seconds, peak: float, why: string]
     ## Define seconds and peak MiB one compile reports, or why it did not build.
+  Reason* {.pure.} = enum  ## Define what detail of claim says, by name its document holds.
+    ##   Page words each one, with fields that stand beside it (`words.nim`).
+    Suites = "suites"  # Tests of library failed.
+    Build = "build"  # Side did not build.
+    Table = "table"  # Table differs from table it is compared with.
+    Exit = "exit"  # Program ended with error.
+    Cost = "cost"  # What compile of both sides took; claim that holds carries it too.
+    Count = "count"  # Count differs from count claimed.
+    Kind = "kind"  # Claim is of kind no evaluation knows.
   Candidate* = object  ## Define what one evaluation tries: edits in order, programs and claims.
     name*: string  ## Name evaluation, as file name of its document.
     path*: string  ## Locate change file or proposal directory findings name.
@@ -536,6 +545,7 @@ proc checkClaims(
   algebras: openArray[Algebra];
 ): JsonNode =
   ## Check each claim proposal makes; one verdict per claim, with detail.
+  ##   Detail is list of reasons, each with fields of its own and no sentence (XIII.1).
   ##   Pristine side of tables or build claim reads pin, or base where claim names it.
 
   func algebraNamed(name: string, algebras: openArray[Algebra]): Algebra =
@@ -549,6 +559,12 @@ proc checkClaims(
     ##   Side of base keeps its builds apart from pin's.
     if claim.isAgainstBase: (base, "base") else: (library, "pristine")
 
+  proc add(detail: JsonNode; reason: Reason; fields: JsonNode) =
+    ## Add reason to detail of claim, with its fields after its name.
+    var node = %*{"reason": $reason}
+    for key, field in fields.pairs: node[key] = field
+    detail.add node
+
   # Copy base once, before first claim, where claim compares against it.
   let base = prepareBase(toolchain, candidate, directory)
   result = newJArray()
@@ -556,7 +572,7 @@ proc checkClaims(
     let kind = claim{"kind"}.getStr
     var
       is_holding = true
-      detail: seq[string]
+      detail = newJArray()
     case kind
     of "suites":
       var held = suited
@@ -570,9 +586,12 @@ proc checkClaims(
             flagsDefine(claim),
           )
       for name, node in held.pairs:
-        if node{"failed"}.getInt > 0 or not node{"built"}.getBool:
+        if not node{"built"}.getBool:
           is_holding = false
-          detail.add name & " failed " & $node{"failed"}.getInt
+          detail.add(Reason.Build, %*{"algebra": name, "message": ""})
+        elif node{"failed"}.getInt > 0:
+          is_holding = false
+          detail.add(Reason.Suites, %*{"algebra": name, "failed": node{"failed"}.getInt})
     of "tables":
       let
         pairs = claim{"pairs"}
@@ -590,7 +609,10 @@ proc checkClaims(
         if before.isNil or after.isNil:
           let why = (why_before & why_after).strip.splitLines
           is_holding = false
-          detail.add algebra.name & " did not build: " & (if why.len > 0: why[^1] else: "")
+          detail.add(
+            Reason.Build,
+            %*{"algebra": algebra.name, "message": if why.len > 0: why[^1] else: ""},
+          )
           continue
         let should_sort = claim{"terms"}.getStr == "sorted"
         for i in 0..<pairs.len:
@@ -599,7 +621,9 @@ proc checkClaims(
             else: before[i] == after[i]
           if not is_equal:
             is_holding = false
-            detail.add algebra.name & " " & expressions_changed[i] & " differs"
+            detail.add(
+              Reason.Table, %*{"algebra": algebra.name, "table": expressions_changed[i]}
+            )
     of "program":
       let
         program = candidate.path & "/" & claim{"path"}.getStr  # relative to proposal
@@ -616,7 +640,10 @@ proc checkClaims(
         let (output, code) = runCompiler(arguments)
         if code != 0:
           is_holding = false
-          detail.add algebra.name & " exit " & $code & ": " & output.strip.splitLines[^1]
+          detail.add(
+            Reason.Exit,
+            %*{"algebra": algebra.name, "code": code, "message": output.strip.splitLines[^1]},
+          )
     of "build":
       let
         algebra = algebraNamed(claim{"algebra"}.getStr, algebras)
@@ -625,20 +652,23 @@ proc checkClaims(
           buildCosts(toolchain, library_pristine, copy, directory, side, algebra)
       if why.len > 0:
         is_holding = false
-        detail.add algebra.name & " did not build: " & why
+        detail.add(Reason.Build, %*{"algebra": algebra.name, "message": why})
       else:
         let
           ratio = case claim{"metric"}.getStr
             of "seconds": ratio_median.seconds
             else: ratio_median.peak
         is_holding = ratio <= claim{"at_most"}.getFloat
-        detail.add algebra.name & " peak " & formatFloat(before.peak, ffDecimal, 1) & " → " &
-          formatFloat(after.peak, ffDecimal, 1) & " MiB, " & formatFloat(
-            before.seconds,
-            ffDecimal,
-            2,
-          ) & " → " & formatFloat(after.seconds, ffDecimal, 2) & " s, ×" &
-          formatFloat(ratio, ffDecimal, 2) & ", median of " & $toolchain.builds & " rounds"
+        detail.add(
+          Reason.Cost,
+          %*{
+            "algebra": algebra.name,
+            "peak_mib": [before.peak, after.peak],
+            "seconds": [before.seconds, after.seconds],
+            "ratio": ratio,
+            "rounds": toolchain.builds,
+          },
+        )
     of "count":
       let
         name_algebra = claim{"algebra"}.getStr
@@ -648,13 +678,16 @@ proc checkClaims(
           claim{"metric"}.getStr}
       if got.isNil or got.getInt != claim{"value"}.getInt:
         is_holding = false
-        detail.add name_algebra & " got " & (if got.isNil: "none" else: $got.getInt)
+        detail.add(
+          Reason.Count,
+          %*{"algebra": name_algebra, "got": if got.isNil: newJNull() else: %got.getInt},
+        )
     else:
       is_holding = false
-      detail.add "unknown claim kind " & kind
+      detail.add(Reason.Kind, %*{"kind": kind})
     var verdict = claim.copy
     verdict["passed"] = %is_holding
-    verdict["detail"] = %detail
+    verdict["detail"] = detail
     result.add verdict
 
 

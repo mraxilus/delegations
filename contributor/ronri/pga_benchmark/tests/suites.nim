@@ -25,7 +25,7 @@ import ../src/pga_benchmark/pages/[
 from ../src/pga_benchmark/evaluations {.all.} import
   algebrasEvaluated, buildCosts, Candidate, checkClaims, compareNan, compileCost, CostBuild,
   digestEdits, ENTRY_LIBRARY, functionsChanged, pairTimes, prepareBase, prepareCopy, readLibrary,
-  RUNS_EVALUATION, termsSorted, Toolchain
+  Reason, RUNS_EVALUATION, termsSorted, Toolchain
 from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
 from ../src/pga_benchmark/inspect {.all.} import
   keyLibrary, keyReference, keyedCatalogue, stemLibrary
@@ -2859,13 +2859,15 @@ suiteInProc "Internal: Evaluations":
     check findings.len == 0 and "is_negated: true" in readFile(copy / "pga" / "cayleys.nim")
       # copy holds own change
     check verdicts.getElems.mapIt(it{"passed"}.getBool) == @[false, false, true, false]
-    check verdicts[0]{"detail"} == %["rga4d TABLE_MOVED differs"]  # own change alone moves cell
-    check verdicts[1]{"detail"}[0].getStr.startsWith("rga4d did not build")
-      # pin lacks table base adds
-    check verdicts[2]{"detail"}[0].getStr.startsWith("rga4d peak")
-      # own change lightens heavy umbrella base adds
-    check verdicts[3]{"detail"}[0].getStr.startsWith("rga4d did not build")
-      # pin lacks umbrella base adds
+    check verdicts[0]{"detail"} ==
+        %*[{"reason": "table", "algebra": "rga4d", "table": "TABLE_MOVED"}]
+      # own change alone moves cell
+    check verdicts[1]{"detail"}[0]{"reason"}.getStr == "build" and
+        verdicts[1]{"detail"}[0]{"message"}.getStr.len > 0  # pin lacks table base adds
+    let cost = verdicts[2]{"detail"}[0]  # own change lightens heavy umbrella base adds
+    check cost{"reason"}.getStr == "cost" and cost{"rounds"}.getInt == toolchain.builds
+    check cost{"peak_mib"}.len == 2 and cost{"seconds"}[0].getFloat > 0
+    check verdicts[3]{"detail"}[0]{"reason"}.getStr == "build"  # pin lacks umbrella base adds
     removeDir toolchain.work.parentDir
 
 
@@ -3121,6 +3123,54 @@ suiteInProc "Internal: Figures":
     check "1 table equals pristine one cell for cell at cga5d" in body  # pin keeps its words
     check "costs at most ×1.50 of base peak memory at cga5d" in body
     check "costs at most ×2.50 of pristine seconds at cga6d" in body  # naming neither reads pin
+
+
+  test "proposal page words each reason of claim from its fields":
+    let
+      record = Proposal(number: 1, name: "p", directory: "proposals/01-p", title: "P",
+        claims: newJArray())
+      details = %*[
+        {"reason": "suites", "algebra": "rga4d", "failed": 2},
+        {"reason": "build", "algebra": "rga4d", "message": "Error: a < b"},
+        {"reason": "build", "algebra": "cga5d", "message": ""},
+        {"reason": "table", "algebra": "rga4d", "table": "TABLE_MOVED"},
+        {"reason": "exit", "algebra": "rga4d", "code": 1, "message": "law fails"},
+        {"reason": "cost", "algebra": "cga5d", "peak_mib": [615.04, 912.26],
+          "seconds": [12.9, 27.614], "ratio": 1.974, "rounds": 5},
+        {"reason": "count", "algebra": "rga4d", "got": 1250},
+        {"reason": "count", "algebra": "rga4d", "got": nil},
+        {"reason": "kind", "kind": "speed"},
+      ]
+      evaluation = %*{"algebras": {}, "claims": [
+        {"kind": "suites", "passed": false, "detail": details}]}
+      body = bodyProposal(
+        record,
+        [record],
+        evaluation,
+        initTable[string, string](),
+        initTable[string, string](),
+        initTable[string, JsonNode](),
+        Spread(),
+        initTable[string, string](),
+        "bd6b23c590d7",
+        "",
+      )
+      expected = [
+        "rga4d: 2 tests failed",
+        "rga4d: did not build; Error: a &lt; b",
+        "cga5d: did not build",
+        "rga4d: " & code("TABLE_MOVED") & " differs",
+        "rga4d: program ended with code 1; law fails",
+        "cga5d: peak memory 615.0 → 912.3 MiB, time 12.90 → 27.61 s, ×1.97, median of 5 rounds",
+        "rga4d: counted 1 250",
+        "rga4d: no count stands there",
+        "No evaluation checks a claim of kind " & code("speed"),
+      ]
+    check details.getElems.mapIt(parseEnum[Reason](it{"reason"}.getStr)).deduplicate.len ==
+        Reason.high.ord + 1  # each reason read
+    check ("<span class=\"detail\">" & expected.join("<br>") & "</span>") in body
+    check [0, 1, 2].mapIt(textDetailSuites("a", it)) ==
+        ["a: 0 tests failed", "a: 1 test failed", "a: 2 tests failed"]
 
 
   test "proposal page embeds SVG figure names, with caption beneath":
