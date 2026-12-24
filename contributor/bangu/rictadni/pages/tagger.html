@@ -257,7 +257,7 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
       <section aria-labelledby="tags-heading">
         <h2 id="tags-heading" class="heading">Tags</h2>
         <div class="strip">
-          <ul id="tags" class="strip"></ul>
+          <ul id="tags" class="strip" aria-labelledby="tags-heading"></ul>
           <input id="entry" class="entry" type="text" spellcheck="false" autocomplete="off"
             autocapitalize="off" lang="jbo" placeholder="add gismu or lujvo"
             aria-label="Add tags: gismu or lujvo, space apart, then Enter">
@@ -271,7 +271,7 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
           <h2 id="suggested-heading" class="heading">Suggested gismu</h2>
           <button id="keep" class="quiet" type="button">Keep all</button>
         </div>
-        <ul id="tiles" class="tiles"></ul>
+        <ul id="tiles" class="tiles" aria-labelledby="suggested-heading"></ul>
         <p id="example" class="example">Worked example <code>alice</code> of
           <code>suggester</code>, whose answer is illustrative, read by the same reader as a live
           answer.</p>

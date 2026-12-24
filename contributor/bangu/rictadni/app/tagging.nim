@@ -9,6 +9,9 @@
 ##   Host keeps index through `on_change`, which part calls after each change of index.
 ##   Host opens and closes its own panel of search, through `on_find` and `on_open`.
 ##     It empties its own text there where thing is other than last one.
+##   Focus stays where person left it: act changes its button in place where it can.
+##     Where button goes, as that of tag removed, its neighbour takes focus, else its list.
+##     So key Tab goes on from there, and never from top of page.
 ##   Each lujvo shows in form `$` of `Tag` renders, i.e. that of command line.
 ##     Cost: under JavaScript that rendering can miss form of CLL 4.12 (#1635).
 ##
@@ -20,6 +23,7 @@
 ##   | `tagWith`      | run `tag` on thing in front, and show tags or why words were refused |
 ##   | `untagWith`    | run `untag` on thing in front                                        |
 ##   | `read`         | show card of what reader knows of word, as `read` explains it        |
+##   | `closeCard`    | hide card, and give focus back to what opened it                     |
 ##   | `findShown`    | run `find` for query, or `show` for empty query, and list things     |
 ##   | `openThing`    | put thing of name in front, with its tags                            |
 ##   | `takeIndex`    | hold index host read again, and draw thing in front                  |
@@ -56,6 +60,7 @@ type  #  Define elements part draws into, and what part holds.
     suggested*: seq[Pair]  ## Hold gismu suggested for text, in order, with gloss.
     preferred: string  ## Hold tag card reads, in preferred form; empty where it reads none.
     act: JsObject  ## Hold button of card that keeps that tag on thing in front, or drops it.
+    opener: JsObject  ## Hold element with focus when card opened, which takes it back.
     hosts: Hosts  ## Hold elements part draws into.
     on_change: proc(index: Index)  ## Hold call that keeps index, after each change.
     on_find: proc(query: string)  ## Hold call that opens panel of search on query.
@@ -114,14 +119,23 @@ proc button(class_name, text, label: string; handler: proc(event: JsObject)): Js
   result.listen("click", handler)
 
 
-proc itemTag(tag: Tag): JsObject =
-  ## Make item of tag of thing in front: tag, which reads it, and button removing it.
+proc focusTag(at: int) =
+  ## Focus button removing tag at index, or last one where none is there; list where none is left.
+  let buttons = TAGGING_PAGE.hosts.tags.querySelectorAll(cstring(".remove")).toArray
+      .to(seq[JsObject])
+  discard (if buttons.len > 0: buttons[min(at, buttons.high)] else: TAGGING_PAGE.hosts.tags).focus()
+
+
+proc itemTag(tag: Tag, at: int): JsObject =
+  ## Make item of tag at index of thing in front: tag, which reads it, and button removing it.
   let word = $tag
   result = make("li", "tag")
   discard result.setAttribute(cstring("lang"), cstring("jbo"))
   discard result.append(
     button("chip", word, "", proc(event: JsObject) = read(word)),
-    button("remove", "×", "Remove " & word, proc(event: JsObject) = untagWith(word)),
+    button("remove", "×", "Remove " & word, proc(event: JsObject) =
+      untagWith(word)
+      focusTag(at)),
   )
 
 
@@ -131,7 +145,6 @@ proc itemSuggested(pair: Pair): JsObject =
   let tile = button("tile", "", "", proc(event: JsObject) =
     toggle(pair.gismu)
     read(pair.gismu))
-  discard tile.setAttribute(cstring("aria-pressed"), cstring($pair.gismu.isKept))
   discard tile.append(make("b", "", pair.gismu), make("span", "", pair.gloss))
   discard tile.querySelector(cstring("b")).setAttribute(cstring("lang"), cstring("jbo"))
   discard result.append(tile)
@@ -157,6 +170,15 @@ proc renderAct() =
   TAGGING_PAGE.act.textContent = cstring((if is_kept: "Remove from " else: "Tag ") & name)
 
 
+proc renderSuggested() =
+  ## Show each gismu suggested as kept or not, on its own toggle, so toggle keeps focus.
+  let tiles = TAGGING_PAGE.hosts.suggested.querySelectorAll(cstring(".tile")).toArray
+      .to(seq[JsObject])
+  for k, pair in TAGGING_PAGE.suggested:
+    discard tiles[k].setAttribute(cstring("aria-pressed"), cstring($pair.gismu.isKept))
+  TAGGING_PAGE.hosts.keep.hidden = TAGGING_PAGE.suggested.allIt(it.gismu.isKept)
+
+
 proc renderFront() =
   ## Draw tags of thing in front, toggles of gismu suggested, command of `tagger`, and button of
   ##   open card, since each follows thing in front.
@@ -164,10 +186,8 @@ proc renderFront() =
     hosts = TAGGING_PAGE.hosts
     tags = tagsInFront()
   discard hosts.tags.replaceChildren()
-  for tag in tags: discard hosts.tags.append(itemTag(tag))
-  discard hosts.suggested.replaceChildren()
-  for pair in TAGGING_PAGE.suggested: discard hosts.suggested.append(itemSuggested(pair))
-  hosts.keep.hidden = TAGGING_PAGE.suggested.allIt(it.gismu.isKept)
+  for k, tag in tags: discard hosts.tags.append(itemTag(tag, k))
+  renderSuggested()
   hosts.command.textContent = cstring(toCommand(TAGGING_PAGE.name, tags.mapIt($it)))
   renderAct()
 
@@ -229,9 +249,21 @@ proc untagWith*(word: string) =
   outcome.changed
 
 
+proc closeCard*() =
+  ## Hide card; where it holds focus, give focus back to what opened it, else to field of tags.
+  let
+    (card, opener) = (TAGGING_PAGE.hosts.card, TAGGING_PAGE.opener)
+    is_focused = card.contains(DOCUMENT.activeElement).to(bool)
+  card.hidden = true
+  if not is_focused: return
+  discard (if opener.isConnected.to(bool): opener else: TAGGING_PAGE.hosts.entry).focus()
+
+
 proc read*(word: string) =
   ## Show card of what reader knows of word: tag, preferred form, English, or why it is none.
+  ##   Word chosen in card itself draws new card, whose title then takes focus.
   let
+    is_within = TAGGING_PAGE.hosts.card.contains(DOCUMENT.activeElement).to(bool)
     explanation = word.toExplanation
     card = TAGGING_PAGE.hosts.card
     title = if explanation.is_tag: explanation.preferred else: explanation.text
@@ -239,6 +271,7 @@ proc read*(word: string) =
       if not explanation.is_tag: "not a tag"
       elif explanation.glosses.len == 1: "gismu"
       else: "lujvo of " & $explanation.glosses.len & " words"
+  if not is_within: TAGGING_PAGE.opener = DOCUMENT.activeElement
   discard card.replaceChildren()
   card.className = cstring(if explanation.is_tag: "card" else: "card problem")
 
@@ -249,8 +282,9 @@ proc read*(word: string) =
     heading = make("h2", "title", title)
   discard heading.setAttribute(cstring("lang"), cstring("jbo"))
   discard titles.append(heading, make("span", "kind", kind))
+  heading.tabIndex = -1  # Script alone focuses it, and key Tab passes it.
   discard top.append(titles, button("close", "×", "Close card", proc(event: JsObject) =
-    card.hidden = true))
+    closeCard()))
   discard card.append(top)
 
   # Give tag, its spelling, and English of each word, as `read` prints them.
@@ -293,6 +327,7 @@ proc read*(word: string) =
       if not TAGGING_PAGE.on_find.isNil: TAGGING_PAGE.on_find(preferred)))
     discard card.append(actions)
   card.hidden = false
+  if is_within: discard heading.focus()
 
 
 proc openThing*(name: string) =
@@ -348,7 +383,9 @@ proc takeIndex*(index: Index) =
 proc suggest*(pairs: openArray[Pair]) =
   ## Show gismu suggested for text, each as toggle that keeps it as tag of thing in front.
   TAGGING_PAGE.suggested = @pairs
-  renderFront()
+  discard TAGGING_PAGE.hosts.suggested.replaceChildren()
+  for pair in pairs: discard TAGGING_PAGE.hosts.suggested.append(itemSuggested(pair))
+  renderSuggested()
 
 
 
@@ -376,5 +413,7 @@ proc initTagging*(
     let refused = words.filterIt(not it.readTag.is_tag)
     read(if refused.len > 0: refused[0] else: words[^1]))
   hosts.keep.listen("click", proc(event: JsObject) =
-    tagWith(TAGGING_PAGE.suggested.filterIt(not it.gismu.isKept).mapIt(it.gismu)))
+    tagWith(TAGGING_PAGE.suggested.filterIt(not it.gismu.isKept).mapIt(it.gismu))
+    if hosts.keep.hidden.to(bool): discard hosts.suggested.focus())
+  for list in [hosts.tags, hosts.suggested]: list.tabIndex = -1  # Script alone focuses list.
   renderFront()

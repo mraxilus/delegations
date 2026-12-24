@@ -255,7 +255,7 @@ proc keyPressed(event: JsObject) =
     discard event.preventDefault()
     openFind("")
   elif key == "Escape":
-    byId("card").hidden = true
+    closeCard()
 
 
 
