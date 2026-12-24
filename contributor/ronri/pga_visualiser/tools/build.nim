@@ -674,12 +674,14 @@ proc browser() =
 
 proc worded(page: string): string =
   ## Report page with every `@WORD:<Key>@` replaced by what catalogue holds for that key.
+  ##   In default language: markup reaches reader before any script can ask which one they read.
   ##   Raises on key catalogue does not carry, as missing `@SCRIPT@` raises.
   ##     Token naming nothing would otherwise ship to reader as its own text.
   ##   Whole document is swept rather than attribute or element kind.
   ##     Token is written wherever page shows words.
   result = page
-  for key, words in wordsByKey(readFile(PATH_WORDING_NIM)):
+  let source = readFile(PATH_WORDING_NIM)
+  for key, words in source.wordsByKey(source.languageDefault):
     result = result.replace(TOKEN_WORD & key & "@", words)
   var unfilled: seq[string]
   # Bound first: bare `splitLines` in `for` resolves to iterator, which yields no index.

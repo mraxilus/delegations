@@ -288,6 +288,9 @@ template fill6(flat: var FlatFloats; a, b, c, d, e, f: float32): FlatBuffer =
 
 #[ Panel State ]#
 
+const LANGUAGE_PAGE = LANGUAGE_DEFAULT
+  ## Name language page shows: default, while table holds one (Article XIII.7).
+
 var  #  Hold page's scene and camera, frame's meshes and placements, and state between calls.
   SCENE_PAGE: Scene
   CAMERA_PAGE: Camera
@@ -799,7 +802,7 @@ proc nimApplyOperation(
   let kind_word = kindText(derived)
   OperationResult(
     created_handle: cint(handle_created),
-    message: cstring(derivedMessage(label, kind_word)),
+    message: cstring(derivedMessage(LANGUAGE_PAGE, label, kind_word)),
     kind_word: cstring(kind_word),
   )
 
@@ -1006,12 +1009,12 @@ proc nimWording(key: cint): cstring {.exportc.} =
   ##     Only untyped caller could produce one.
   doAssert key >= 0 and key <= cint(ord(Wording.high)),
     "Wording key must name an entry; got `" & $key & "`."
-  wordingText(Wording(key))
+  wordingText(LANGUAGE_PAGE, Wording(key))
 
 
 proc nimDemoWording(objects: cint, is_default: bool): cstring {.exportc.} =
   ## Report text for one demo size, which names size it loads.
-  cstring(demoWording(int(objects), is_default))
+  cstring(demoWording(LANGUAGE_PAGE, int(objects), is_default))
 
 
 
@@ -1033,52 +1036,32 @@ proc nimMessageSeconds(): seq[float32] {.exportc.} =
 
 proc nimDeletedMessage(count: cint): cstring {.exportc.} =
   ## Report whole selection leaving scene.
-  cstring(deletedMessage(int(count)))
+  cstring(deletedMessage(LANGUAGE_PAGE, int(count)))
 
 
 proc nimVisibilityMessage(count: cint, is_shown: bool): cstring {.exportc.} =
   ## Report whole selection being shown or hidden.
-  cstring(visibilityMessage(int(count), is_shown))
+  cstring(visibilityMessage(LANGUAGE_PAGE, int(count), is_shown))
 
 
 proc nimAddedMessage(label: cstring): cstring {.exportc.} =
   ## Report object joining scene under `label`.
-  cstring(addedMessage($label))
+  cstring(addedMessage(LANGUAGE_PAGE, $label))
 
 
 proc nimSavedMessage(label: cstring): cstring {.exportc.} =
   ## Report edit to object already in scene being committed.
-  cstring(savedMessage($label))
+  cstring(savedMessage(LANGUAGE_PAGE, $label))
 
 
 proc nimRemovedMessage(label: cstring): cstring {.exportc.} =
   ## Report one object leaving scene.
-  cstring(removedMessage($label))
-
-
-proc nimFullMessage(): cstring {.exportc.} =
-  ## Refuse action for want of free handle.
-  cstring(fullMessage())
-
-
-proc nimEmptyMessage(): cstring {.exportc.} =
-  ## Refuse apply for want of operand.
-  cstring(emptyMessage())
-
-
-proc nimCancelledMessage(): cstring {.exportc.} =
-  ## Report gesture reader called off before it landed.
-  cstring(cancelledMessage())
-
-
-proc nimStepMessage(is_undo: bool): cstring {.exportc.} =
-  ## Refuse step past end of timeline.
-  cstring(stepMessage(is_undo))
+  cstring(removedMessage(LANGUAGE_PAGE, $label))
 
 
 proc nimOrreryMessage(count, capacity: cint): cstring {.exportc.} =
   ## Report demo scene replacing whatever stood before it.
-  cstring(orreryMessage(int(count), int(capacity)))
+  cstring(orreryMessage(LANGUAGE_PAGE, int(count), int(capacity)))
 
 
 
@@ -1584,19 +1567,19 @@ proc readingText(write: proc(line: var openArray[char], cursor: var int)): cstri
 proc nimCameraAzimuthReading(): cstring {.exportc.} =
   ## Report angle about world up, in degrees with its unit, as view section reads it.
   readingText(proc(line: var openArray[char], cursor: var int) =
-    appendDegrees(line, cursor, CAMERA_PAGE.azimuth))
+    appendDegrees(line, cursor, LANGUAGE_PAGE, CAMERA_PAGE.azimuth))
 
 
 proc nimCameraElevationReading(): cstring {.exportc.} =
   ## Report angle above level, in degrees with its unit, as view section reads it.
   readingText(proc(line: var openArray[char], cursor: var int) =
-    appendDegrees(line, cursor, CAMERA_PAGE.elevation))
+    appendDegrees(line, cursor, LANGUAGE_PAGE, CAMERA_PAGE.elevation))
 
 
 proc nimCameraSpeedReading(): cstring {.exportc.} =
   ## Report ship's own speed, as multiple of speed of light with its unit.
   readingText(proc(line: var openArray[char], cursor: var int) =
-    appendSpeedLight(line, cursor, INTERACTION_PAGE.speedFlying / SPEED_LIGHT))
+    appendSpeedLight(line, cursor, LANGUAGE_PAGE, INTERACTION_PAGE.speedFlying / SPEED_LIGHT))
 
 
 proc nimPlaceCamera(eye_x, eye_y, eye_z, pivot_x, pivot_y, pivot_z: cfloat) {.exportc.} =
@@ -1867,10 +1850,10 @@ proc nimHelpEntries(): seq[cstring] {.exportc.} =
   ##   Tab, action, outcome, and `"touch"` or `""`.
   ##   Flat rather than array of records, as `nimSelectionMarker` is.
   ##     Object crossing this boundary is second shape to keep in step.
-  ##   Entries are `help.HELP_ENTRIES`, which desktop panel renders too.
-  for entry in HELP_ENTRIES:
+  ##   Entries are `help.LUT_ENTRIES_BY_LANGUAGE`, which desktop panel renders too.
+  for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_PAGE]:
     result.add([
-      cstring(title(entry.path)), cstring(entry.action), cstring(entry.outcome),
+      cstring(title(LANGUAGE_PAGE, entry.path)), cstring(entry.action), cstring(entry.outcome),
       cstring(if entry.is_touch: "touch" else: ""),
     ])
 
@@ -1882,7 +1865,7 @@ proc nimHelpDescriptions(): seq[cstring] {.exportc.} =
   ##   Keyed by title entries carry, so presentation layer joins on string it groups rows
   ##   by.
   for path in HelpPath:
-    result.add([cstring(title(path)), cstring(description(path))])
+    result.add([cstring(title(LANGUAGE_PAGE, path)), cstring(description(LANGUAGE_PAGE, path))])
 
 
 proc nimBeginHold(handle: cint, now: cfloat) {.exportc.} =
@@ -2222,7 +2205,7 @@ proc nimEndDrag(now: cfloat): DragResult {.exportc.} =
   ##   Straight into `interaction.endDrag` for everything it reports.
   ##     It adds only this build's business: birth clock, selection, history entry.
   ##   `scene.toText` reads labels same on both backends; `$toCstring` is empty under JS.
-  let outcome = interaction.endDrag(INTERACTION_PAGE, SCENE_PAGE, float(now))
+  let outcome = interaction.endDrag(INTERACTION_PAGE, SCENE_PAGE, LANGUAGE_PAGE, float(now))
   if outcome.index_clicked.isSome:
     # Report press that never moved rather than act on it.
     #   Replace or join selection is shift key's to say, and caller reads that.
@@ -2271,7 +2254,7 @@ proc nimRuler(width, height: cint): FlatBuffer {.exportc.} =
 proc nimRulerReading(span: cfloat): cstring {.exportc.} =
   ## Report what scale bar claims, as its label reads; see `wording.appendRuler`.
   readingText(proc(line: var openArray[char], cursor: var int) =
-    appendRuler(line, cursor, float(span)))
+    appendRuler(line, cursor, LANGUAGE_PAGE, float(span)))
 
 
 proc nimAnchorScreen(handle, width, height: cint): FlatBuffer {.exportc.} =
@@ -2603,7 +2586,7 @@ proc nimShownCounted(shown, total: cint): cstring {.exportc.} =
   ## Say how many objects search leaves listed, of how many scene holds.
   ##   See `wording.appendShownCounted`, which window writes through too.
   readingText(proc(line: var openArray[char], cursor: var int) =
-    appendShownCounted(line, cursor, int(shown), int(total)))
+    appendShownCounted(line, cursor, LANGUAGE_PAGE, int(shown), int(total)))
 
 
 

@@ -25,9 +25,10 @@ import ./[format, help, interaction, scene, wording]
 func textsShown*(): seq[string] =
   ## Gather every text build itself writes.
   ##   Units are written once each, with figures chosen only to reach every unit word.
-  for key in Wording: result.add $wordingText(key)
-  for path in HelpPath: result.add [title(path), description(path)]
-  for entry in HELP_ENTRIES: result.add [entry.action, entry.outcome]
+  for language in Language:
+    for key in Wording: result.add $wordingText(language, key)
+    for path in HelpPath: result.add [title(language, path), description(language, path)]
+    for entry in LUT_ENTRIES_BY_LANGUAGE[language]: result.add [entry.action, entry.outcome]
   for operation in Operation:
     result.add [
       notationSymbolic(operation), notationNamed(operation),
@@ -35,14 +36,15 @@ func textsShown*(): seq[string] =
     ]
   for basis in Basis: result.add LUT_NAME_BY_BASIS[basis]
   for choice in DragChoice: result.add label(choice)
-  var
-    units: array[64, char]
-    cursor = 0
-  appendDegrees(units, cursor, 1.0)
-  appendSpeedLight(units, cursor, 2.0)
-  appendRuler(units, cursor, 1.0)
-  finishChars(units, cursor)
-  result.add units.toText
+  for language in Language:
+    var
+      units: array[64, char]
+      cursor = 0
+    appendDegrees(units, cursor, language, 1.0)
+    appendSpeedLight(units, cursor, language, 2.0)
+    appendRuler(units, cursor, language, 1.0)
+    finishChars(units, cursor)
+    result.add units.toText
 
 
 func codepoints*(texts: openArray[string]): seq[int] =

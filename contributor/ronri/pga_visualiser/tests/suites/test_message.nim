@@ -32,48 +32,50 @@ suite "Message":
   test "a count says how many, in words that are not `object(s)`":
     # Page counted what it acted on and window named selection instead, for one press of one button.
     #   Parenthesis was page's way of holding both numbers at once.
-    check objectsCounted(1) == "1 object"
-    check objectsCounted(2) == "2 objects"
-    check objectsCounted(0) == "0 objects"
+    check objectsCounted(LANGUAGE_DEFAULT, 1) == "1 object"
+    check objectsCounted(LANGUAGE_DEFAULT, 2) == "2 objects"
+    check objectsCounted(LANGUAGE_DEFAULT, 0) == "0 objects"
     for count in 0..8:
-      check "(s)" notin objectsCounted(count)
+      check "(s)" notin objectsCounted(LANGUAGE_DEFAULT, count)
 
 
   test "every outcome both front-ends report is one sentence, said once":
     # Wording is pinned here rather than left to whichever front-end is read first.
     #   Two copies is what drifted.
     #   Case that quotes sentence fails moment either side is edited on its own.
-    check deletedMessage(3) == "Deleted 3 objects."
-    check deletedMessage(1) == "Deleted 1 object."
-    check visibilityMessage(2, is_shown = true) == "Showed 2 objects."
-    check visibilityMessage(2, is_shown = false) == "Hid 2 objects."
-    check addedMessage("m4") == "Added `m4`."
-    check savedMessage("m4") == "Saved `m4`."
-    check removedMessage("m4") == "Removed `m4`."
-    check fullMessage() == "Scene is full."
-    check cancelledMessage() == "Cancelled."
-    check stepMessage(is_undo = true) == "Nothing to undo."
-    check stepMessage(is_undo = false) == "Nothing to redo."
-    check orreryMessage(33, 128) == "Loaded the orrery: 33 objects, 95 handles free."
+    check deletedMessage(LANGUAGE_DEFAULT, 3) == "Deleted 3 objects."
+    check deletedMessage(LANGUAGE_DEFAULT, 1) == "Deleted 1 object."
+    check visibilityMessage(LANGUAGE_DEFAULT, 2, is_shown = true) == "Showed 2 objects."
+    check visibilityMessage(LANGUAGE_DEFAULT, 2, is_shown = false) == "Hid 2 objects."
+    check addedMessage(LANGUAGE_DEFAULT, "m4") == "Added `m4`."
+    check savedMessage(LANGUAGE_DEFAULT, "m4") == "Saved `m4`."
+    check removedMessage(LANGUAGE_DEFAULT, "m4") == "Removed `m4`."
+    check said(NoteSceneFull) == "Scene is full."
+    check said(NoteCancelled) == "Cancelled."
+    check said(NoteUndoEnd) == "Nothing to undo."
+    check said(NoteRedoEnd) == "Nothing to redo."
+    check orreryMessage(LANGUAGE_DEFAULT, 33, 128) ==
+        "Loaded the orrery: 33 objects, 95 handles free."
 
 
   test "a refusal names what the scene holds by the word the glossary settled on":
     # One side asked for "point" and other for "multivector".
     #   Scene holds objects, and kind is what point, line and plane are.
     #   Neither front-end said that.
-    check emptyMessage() == "Scene is empty; add an object first."
-    check "multivector" notin emptyMessage()
-    check "point" notin emptyMessage()
+    check said(NoteSceneEmpty) == "Scene is empty; add an object first."
+    check "multivector" notin said(NoteSceneEmpty)
+    check "point" notin said(NoteSceneEmpty)
 
 
   test "every sentence fits the storage window draws it through":
     # Window copies outcome into `MESSAGE_MAX` chars and marks truncation with ellipsis.
     #   Longest sentence here is orrery's at full pool.
     #   Case fails before reader sees sentence cut off mid-word.
-    let longest = orreryMessage(OBJECTS_MAX, OBJECTS_MAX)
+    let longest = orreryMessage(LANGUAGE_DEFAULT, OBJECTS_MAX, OBJECTS_MAX)
     check len(longest) < MESSAGE_MAX
     for text in [
-      deletedMessage(OBJECTS_MAX), visibilityMessage(OBJECTS_MAX, is_shown = true),
-      fullMessage(), emptyMessage(), stepMessage(is_undo = true),
+      deletedMessage(LANGUAGE_DEFAULT, OBJECTS_MAX),
+      visibilityMessage(LANGUAGE_DEFAULT, OBJECTS_MAX, is_shown = true),
+      said(NoteSceneFull), said(NoteSceneEmpty), said(NoteUndoEnd),
     ]:
       check len(text) < MESSAGE_MAX

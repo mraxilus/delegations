@@ -497,7 +497,10 @@ function buildObjectRow(handle: number | null) {
   toggle_edit.title = nimWording(is_open ? Wording.TipRowCommit : Wording.TipRowEdit);
   toggle_edit.addEventListener('click', () => {
     if (!is_open) { beginEditSession(handle); refreshObjectsUI(); return; }
-    if (is_pending && nimSceneCount() >= nimSceneCapacity()) { toast(nimFullMessage()); return; }
+    if (is_pending && nimSceneCount() >= nimSceneCapacity()) {
+      toast(nimWording(Wording.NoteSceneFull));
+      return;
+    }
     if (is_pending) {
       nimAddObject(
         openSession().coefficients, openSession().label, openSession().ink, openSession().radius,

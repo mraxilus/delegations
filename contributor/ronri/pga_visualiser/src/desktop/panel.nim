@@ -52,6 +52,10 @@ import ../pga_visualiser/[
 
 #[ Panel Configuration ]#
 
+const LANGUAGE_WINDOW* = LANGUAGE_DEFAULT
+  ## Name language window shows: default, while table holds one (Article XIII.7).
+
+
 const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object pool.
   PATH_MAX* = 256  ## Bound length of export path user may type.
   WIDTH_PANEL* = 440.0'f32
@@ -87,12 +91,6 @@ const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object
   ROWS_OBJECTS_LEAST = 6
     ## Set floor on bounded list's height, for window too short to give it more.
     ##   Region smaller than this shows less than one object and scrolls by fractions.
-  TEXT_SCENE_EMPTY: cstring = static(emptyMessage())
-    ## Refuse apply for want of operand, in words page refuses it in.
-    ##   Folded at compile time: section redraws this every frame scene is empty.
-    ##   `static` folds call to literal before conversion.
-    ##     Nim 2.4.0, 2.4.2 and 2.4.4 refuse `cstring` into string compile-time evaluator built.
-    ##     Their error reads "refers to invalid memory".
   MARGIN_MESSAGE = 60.0'f32
     ## Drop outcome this far below window's top, centred across it.
     ##   Same `max(60px, safe-area-inset-top)` page pins its own toast at, and far enough
@@ -315,6 +313,11 @@ func initPanel*(path_export: string): Panel =
   toChars("scene" & EXTENSION_SCENE, result.path_scene)
 
 
+func words*(key: Wording): cstring {.inline.} = wordingText(LANGUAGE_WINDOW, key)
+  ## Read words of `key` in language window shows.
+  ##   One place names that language for every control, since each control reads through here.
+
+
 proc say*(panel: var Panel, text: string, now: float) =
   ## Report outcome of action reader just took, timed from `now`.
   ##   One door for every outcome.
@@ -399,7 +402,7 @@ func visibilityLabel(is_visible: bool; hide, show: Wording): cstring =
   ##   Takes its pair rather than fixing one.
   ##     Object row and menu over selection each name their own button, and both flip same way.
   ##     Conditional itself is written once.
-  if is_visible: wordingText(hide) else: wordingText(show)
+  if is_visible: words(hide) else: words(show)
 
 
 proc fieldLabel(name: cstring) =
@@ -492,13 +495,13 @@ proc saveSession*(
       radius = session.radius,
     )
     panel.selection.selectOnly(handle_added)
-    panel.say(addedMessage(session.label.toText), now)
+    panel.say(addedMessage(LANGUAGE_WINDOW, session.label.toText), now)
   else:
     scene.setGeometryAt(session.handle.get, geometry)
     scene.labelAt(session.handle.get) = session.label
     scene.setInk(session.handle.get, Ink(session.index_ink))
     scene.setRadius(session.handle.get, session.radius)
-    panel.say(savedMessage(session.label.toText), now)
+    panel.say(savedMessage(LANGUAGE_WINDOW, session.label.toText), now)
   history.record(scene, camera)
   panel.session = none(EditSession)
 
@@ -507,14 +510,14 @@ proc layoutSessionFields(panel: var Panel, is_pending: bool) =
   ## Lay out label, colour and coefficient controls open session stages.
   ##   Everything writes into session, never scene; nothing lands until save.
   widthPushField()
-  fieldLabel(wordingText(NameRowLabel))
+  fieldLabel(words(NameRowLabel))
   discard gui.inputText("##label", panel.session.get.label.toCstring, cint(LABEL_MAX))
   # Offer categorical run alone.
   #   Structural handles belong to furniture, and combo counts positions within run.
   #   Names come from shared table at its offset, since run is contiguous; see
   #   `tessellate.COUNT_INK_CATEGORICAL`.
   var index_categorical = cint(categoricalIndex(Ink(panel.session.get.index_ink)))
-  fieldLabel(wordingText(NameRowInk))
+  fieldLabel(words(NameRowInk))
   if panel.is_list_ink_forced: gui.openCombo("##colour")
   if gui.combo(
     "##colour",
@@ -525,7 +528,7 @@ proc layoutSessionFields(panel: var Panel, is_pending: bool) =
     panel.session.get.index_ink = cint(ord(inkCategorical(int(index_categorical))))
   # Size reads for point alone; line and plane take theirs from camera and horizon.
   #   Bounded below at what editor accepts, since model refuses zero outright.
-  fieldLabel(wordingText(NameRowSize))
+  fieldLabel(words(NameRowSize))
   discard gui.dragDouble(
     "##size",
     addr panel.session.get.radius,
@@ -533,13 +536,13 @@ proc layoutSessionFields(panel: var Panel, is_pending: bool) =
     RADIUS_OBJECT_LEAST,
     RADIUS_OBJECT_MOST,
   )
-  gui.tooltip wordingText(TipRowRadius)
+  gui.tooltip words(TipRowRadius)
   gui.widthPop()
-  gui.textTinted(wordingText(NameRowCoefficients), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
+  gui.textTinted(words(NameRowCoefficients), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
   gui.sameLine()
   gui.helpMarker(
-    if is_pending: wordingText(NoteCoefficientsNew)
-    else: wordingText(NoteCoefficientsEdit),
+    if is_pending: words(NoteCoefficientsNew)
+    else: words(NoteCoefficientsEdit),
   )
   discard layoutCoefficientGrid(panel.session.get.coefficients)
 
@@ -556,7 +559,7 @@ proc layoutObjectName(panel: var Panel, scene: var Scene, row: ObjectRow) =
     panel.selection.toggle(row.handle.get)
     panel.showSelectionMenu()  # Picking from list is picking.
   gui.disabledPop()
-  gui.tooltip wordingText(TipRowSelect)
+  gui.tooltip words(TipRowSelect)
   gui.sameLine()
 
   let label_shown =
@@ -586,32 +589,32 @@ proc layoutObjectButtons(
   ##     They form one column down list; `buttonSmallWidth` measures run first.
   let
     label_commit =
-      if row.is_open: wordingText(NameRowCommit) else: wordingText(NameRowEdit)
+      if row.is_open: words(NameRowCommit) else: words(NameRowEdit)
     width_buttons =
       gui.buttonSmallWidth(label_commit) +
       (
-        if row.is_open: gui.buttonSmallWidth(wordingText(NameRowDiscard)) + SPACING_SEGMENT
+        if row.is_open: gui.buttonSmallWidth(words(NameRowDiscard)) + SPACING_SEGMENT
         else: 0.0'f32
       ) +
       (
         if row.isPending or row.is_open: 0.0'f32
         else:
           gui.buttonSmallWidth(visibilityLabel(row.is_visible, NameRowHide, NameRowShow)) +
-              gui.buttonSmallWidth(wordingText(NameRowRemove)) + 2.0'f32 * SPACING_SEGMENT
+              gui.buttonSmallWidth(words(NameRowRemove)) + 2.0'f32 * SPACING_SEGMENT
       )
   gui.alignRight(width_buttons)
   if gui.buttonSmall(label_commit):
     if not row.is_open: beginSession(panel, scene, row.handle)
     else: saveSession(panel, scene, camera, history, now)
-  gui.tooltip(if row.is_open: wordingText(TipRowCommit) else: wordingText(TipRowEdit))
+  gui.tooltip(if row.is_open: words(TipRowCommit) else: words(TipRowEdit))
 
   if row.is_open:
     # Abandon session: composing row vanishes with nothing added, editing row reverts.
     #   Scene was never touched, so this only drops session.
     gui.sameLine()
-    if gui.buttonSmall(wordingText(NameRowDiscard)): panel.session = none(EditSession)
+    if gui.buttonSmall(words(NameRowDiscard)): panel.session = none(EditSession)
     gui.tooltip(
-      if row.isPending: wordingText(TipRowDiscardNew) else: wordingText(TipRowDiscardEdit)
+      if row.isPending: words(TipRowDiscardNew) else: words(TipRowDiscardEdit)
     )
 
   # Offer hide and remove only where no session is open.
@@ -623,10 +626,10 @@ proc layoutObjectButtons(
     if gui.buttonSmall(visibilityLabel(row.is_visible, NameRowHide, NameRowShow)):
       scene.setVisible(row.handle.get, not row.is_visible)
       history.record(scene, camera)
-    gui.tooltip wordingText(TipRowVisible)
+    gui.tooltip words(TipRowVisible)
     gui.sameLine()
-    result = gui.buttonSmall(wordingText(NameRowRemove))
-    gui.tooltip wordingText(TipRowRemove)
+    result = gui.buttonSmall(words(NameRowRemove))
+    gui.tooltip words(TipRowRemove)
 
 
 proc layoutObjectDescription(panel: Panel, scene: var Scene, row: ObjectRow) =
@@ -734,10 +737,10 @@ proc layoutSearch(panel: var Panel, scene: var Scene) =
   var widest: array[32, char]
   let
     text_widest = buildChars(widest):
-      appendShownCounted(widest, cursor, OBJECTS_MAX, OBJECTS_MAX)
+      appendShownCounted(widest, cursor, LANGUAGE_WINDOW, OBJECTS_MAX, OBJECTS_MAX)
     width_rest =
       if isSearching(panel.search):
-        gui.textWidth(text_widest) + gui.buttonSmallWidth(wordingText(NameListSelect)) +
+        gui.textWidth(text_widest) + gui.buttonSmallWidth(words(NameListSelect)) +
             2.0'f32 * SPACING_SEGMENT
       else: 0.0'f32
   if panel.is_search_focus_wanted:
@@ -745,21 +748,21 @@ proc layoutSearch(panel: var Panel, scene: var Scene) =
     panel.is_search_focus_wanted = false
   gui.widthPush(gui.contentWidth() - width_rest)
   discard gui.inputSearch(
-    "##search", wordingText(NameListSearch), panel.search.toCstring, cint(LABEL_MAX)
+    "##search", words(NameListSearch), panel.search.toCstring, cint(LABEL_MAX)
   )
   gui.widthPop()
-  gui.tooltip wordingText(TipListSearch)
+  gui.tooltip words(TipListSearch)
   panel.refreshShown(scene)
   if not isSearching(panel.search): return
 
   var line: array[32, char]
   let shown = buildChars(line):
-    appendShownCounted(line, cursor, panel.count_shown, scene.len)
+    appendShownCounted(line, cursor, LANGUAGE_WINDOW, panel.count_shown, scene.len)
   gui.sameLine()
   gui.textTinted(shown, INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
   gui.sameLine()
   gui.disabledPush(panel.count_shown == 0)
-  if gui.buttonSmall(wordingText(NameListSelect)):
+  if gui.buttonSmall(words(NameListSelect)):
     # Rows in order shown, newest first, after picks already made, so operands reader picked
     #   stay first.
     var picked: array[OBJECTS_MAX, int]
@@ -768,7 +771,7 @@ proc layoutSearch(panel: var Panel, scene: var Scene) =
     panel.selection.addAll picked.toOpenArray(0, panel.count_shown - 1)
     panel.showSelectionMenu()  # Picking from list is picking.
   gui.disabledPop()
-  gui.tooltip wordingText(TipListSelect)
+  gui.tooltip words(TipListSelect)
 
 
 proc layoutObjects*(
@@ -779,7 +782,7 @@ proc layoutObjects*(
   ##   `now` is forwarded to whichever row commits fresh object, so it animates in.
   var header: array[32, char]
   let label = buildChars(header):
-    appendChars(header, cursor, $wordingText(NameHeadObjects))
+    appendChars(header, cursor, $words(NameHeadObjects))
     appendChars(header, cursor, " (")
     appendInt(header, cursor, scene.len)
     appendChars(header, cursor, " of ")
@@ -792,7 +795,7 @@ proc layoutObjects*(
   let is_composing =
     panel.session.isSome and panel.session.get.handle.isNone
   if scene.len == 0 and not is_composing:
-    gui.text wordingText(NoteListEmpty)
+    gui.text words(NoteListEmpty)
     panel.is_search_focus_wanted = false  # Nothing to search.
     return
   layoutSearch(panel, scene)
@@ -817,7 +820,7 @@ proc layoutObjects*(
   # Note heads list where nothing matched, above any picks kept, so kept rows never read as
   #   matches.
   if panel.count_matched == 0 and not is_composing:
-    gui.textWrapped wordingText(NoteListUnmatched)
+    gui.textWrapped words(NoteListUnmatched)
 
   # Order newest first, as browser lists them.
   #   Filtered once per edit or keystroke, never per frame.
@@ -832,7 +835,7 @@ proc layoutObjects*(
     # Read label out before removal takes it, so sentence can still name what went.
     let label_removed = scene.labelAt(handle_removed.get).toText
     scene.removeObject(handle_removed.get)
-    panel.say(removedMessage(label_removed), now)
+    panel.say(removedMessage(LANGUAGE_WINDOW, label_removed), now)
     panel.selection.pruneDead(scene)
     # Drop its session, which has nothing left to commit against.
     if panel.session.isSome and panel.session.get.handle == handle_removed:
@@ -937,7 +940,7 @@ func applyPickedOperation(
   panel.selection.selectOnly scene.addObject(derived, label, scene.takeInk(), now, anchor)
   history.record(scene, camera)
 
-  panel.say(derivedMessage(label, kindText(derived)), now)
+  panel.say(derivedMessage(LANGUAGE_WINDOW, label, kindText(derived)), now)
 
 
 proc layoutApply*(
@@ -948,9 +951,9 @@ proc layoutApply*(
   ##     One run of controls over one set of offer lists.
   ##     Lists live exactly as long as controls indexing them.
   ##   Object names are `cstring`s borrowed from scene's label storage.
-  if not gui.header(wordingText(NameHeadApply), is_open_first = false): return
+  if not gui.header(words(NameHeadApply), is_open_first = false): return
   if scene.len == 0:
-    gui.text(TEXT_SCENE_EMPTY)
+    gui.text(words(NoteSceneEmpty))
     return
 
   # Offer every live item by label; `handles` translates combo's dense position back.
@@ -973,8 +976,8 @@ proc layoutApply*(
   #   Exactly two choices, both worth seeing, one click to switch; matches browser's
   #   `.toggles` pill.
   let lut_name_by_arity =
-    [Arity.One: wordingText(NameApplyUnary), Arity.Two: wordingText(NameApplyBinary)]
-  fieldLabel(wordingText(NameApplyArity))
+    [Arity.One: words(NameApplyUnary), Arity.Two: words(NameApplyBinary)]
+  fieldLabel(words(NameApplyArity))
   let width_segment = (gui.contentWidth() - SPACING_SEGMENT) / 2.0'f32
   for arity in Arity:
     if arity != Arity.low: gui.sameLine()
@@ -992,31 +995,31 @@ proc layoutApply*(
         if offered[position] == wanted:
           panel.index_operation = cint(position)
           break
-  gui.tooltip wordingText(TipApplyArity)
+  gui.tooltip words(TipApplyArity)
 
   widthPushField()
 
   let index_offered = clamp(int(panel.index_operation), 0, count_offered - 1)
   panel.index_operation = cint(index_offered)
-  fieldLabel(wordingText(NameApplyOperation))
+  fieldLabel(words(NameApplyOperation))
   discard gui.combo(
     "##operation",
     addr panel.index_operation,
     addr notations[0],
     cint(count_offered),
   )
-  gui.tooltip wordingText(TipApplyOperation)
+  gui.tooltip words(TipApplyOperation)
   let
     operation = operations[clamp(int(panel.index_operation), 0, count_offered-1)]
     is_binary = arity_wanted == Arity.Two
 
-  fieldLabel(wordingText(NameApplyFirst))
+  fieldLabel(words(NameApplyFirst))
   discard gui.combo("##operand_m", addr panel.index_operand_first, addr names[0], cint(count))
-  gui.tooltip wordingText(TipApplyFirst)
+  gui.tooltip words(TipApplyFirst)
   if is_binary:
-    fieldLabel(wordingText(NameApplySecond))
+    fieldLabel(words(NameApplySecond))
     discard gui.combo("##operand_n", addr panel.index_operand_second, addr names[0], cint(count))
-    gui.tooltip wordingText(TipApplySecond)
+    gui.tooltip words(TipApplySecond)
   gui.widthPop()
 
   let
@@ -1031,7 +1034,7 @@ proc layoutApply*(
   panel.preview = scene.previewApplying(operation, first, second)
 
   gui.disabledPush(scene.isFull)
-  if gui.buttonWide(wordingText(NameApplyAct), gui.contentWidth()):
+  if gui.buttonWide(words(NameApplyAct), gui.contentWidth()):
     applyPickedOperation(panel, scene, camera, history, operation, first, second, now)
     panel.hideSelectionMenu()  # Built something; see `showSelectionMenu`.
   gui.disabledPop()
@@ -1066,9 +1069,9 @@ proc layoutView*(panel: var Panel, camera: var Camera, speed: float) =
   ##     `speed` is in units per second.
   ##   Typed placement halts standing tween, as page's own fields do; see `halt`.
   ##   World furniture toggles live in `layoutTopBar`, flipped constantly while orbiting.
-  if not gui.header(wordingText(NameHeadView), is_open_first = false): return
-  gui.textTinted(wordingText(NameViewMotor), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
-  gui.tooltip wordingText(TipViewMotor)
+  if not gui.header(words(NameHeadView), is_open_first = false): return
+  gui.textTinted(words(NameViewMotor), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
+  gui.tooltip words(TipViewMotor)
   # Changed coefficient alone is written into live motor; fields hold doubles, as motor does.
   #   Motor about world origin, as every reading is; see `camera.stanceWorld`.
   var
@@ -1085,27 +1088,27 @@ proc layoutView*(panel: var Panel, camera: var Camera, speed: float) =
 
   widthPushField()
   var line: array[WIDTH_READING, char]
-  fieldLabel(wordingText(NameViewAzimuth))
-  gui.text buildChars(line, appendDegrees(line, cursor, camera.azimuth))
-  gui.tooltip wordingText(TipViewAzimuth)
-  fieldLabel(wordingText(NameViewElevation))
-  gui.text buildChars(line, appendDegrees(line, cursor, camera.elevation))
-  gui.tooltip wordingText(TipViewElevation)
+  fieldLabel(words(NameViewAzimuth))
+  gui.text buildChars(line, appendDegrees(line, cursor, LANGUAGE_WINDOW, camera.azimuth))
+  gui.tooltip words(TipViewAzimuth)
+  fieldLabel(words(NameViewElevation))
+  gui.text buildChars(line, appendDegrees(line, cursor, LANGUAGE_WINDOW, camera.elevation))
+  gui.tooltip words(TipViewElevation)
   if panel.selection.len > 0:
     var distance = cfloat(camera.distance)
-    fieldLabel(wordingText(NameViewDistance))
+    fieldLabel(words(NameViewDistance))
     # Leave unbounded at widget, floored by `distanceHeld` on way in.
     #   No ceiling on orbit distance, and one value it may not take is stated in `camera`.
     if gui.dragFloat("##distance", addr distance, 0.05, 0.0, 0.0):
       panel.commitDistance(camera, float(distance))
-    gui.tooltip wordingText(TipViewDistance)
+    gui.tooltip words(TipViewDistance)
   else:
-    fieldLabel(wordingText(NameViewSpeed))
-    gui.text buildChars(line, appendSpeedLight(line, cursor, speed / SPEED_LIGHT))
-    gui.tooltip wordingText(TipViewSpeed)
+    fieldLabel(words(NameViewSpeed))
+    gui.text buildChars(line, appendSpeedLight(line, cursor, LANGUAGE_WINDOW, speed / SPEED_LIGHT))
+    gui.tooltip words(TipViewSpeed)
 
   var field_of_view = cfloat(camera.degrees_field_of_view)
-  fieldLabel(wordingText(NameViewLens))
+  fieldLabel(words(NameViewLens))
   # Widget bounds drag alone: typed value passes them, and `commitFieldOfView` holds it.
   if gui.dragFloat(
     "##field_of_view",
@@ -1115,7 +1118,7 @@ proc layoutView*(panel: var Panel, camera: var Camera, speed: float) =
     cfloat(DEGREES_FIELD_OF_VIEW_MOST),
   ):
     commitFieldOfView(camera, float(field_of_view))
-  gui.tooltip wordingText(TipViewLens)
+  gui.tooltip words(TipViewLens)
   gui.widthPop()
 
 
@@ -1125,7 +1128,7 @@ proc layoutView*(panel: var Panel, camera: var Camera, speed: float) =
 proc layoutDiagnosticsFrameTime(panel: var Panel) =
   ## Lay out "frame time" section.
   ##   Rolling frame-time plot, vsync toggle, current rate, tessellation cost.
-  gui.separatorText wordingText(NameDiagnosticsFrame)
+  gui.separatorText words(NameDiagnosticsFrame)
   # Floor range at least workable rate, so smooth run does not zoom in on noise.
   var highest = float32(1000.0 / RATE_FRAME_LEAST)
   for value in panel.milliseconds_history:
@@ -1147,10 +1150,10 @@ proc layoutDiagnosticsFrameTime(panel: var Panel) =
     gui.contentWidth(),
     60.0,
   )
-  gui.tooltip wordingText(TipDiagnosticsFrames)
+  gui.tooltip words(TipDiagnosticsFrames)
 
-  discard gui.checkbox(wordingText(NameDiagnosticsVsync), addr panel.is_vsync_enabled)
-  gui.tooltip wordingText(TipDiagnosticsVsync)
+  discard gui.checkbox(words(NameDiagnosticsVsync), addr panel.is_vsync_enabled)
+  gui.tooltip words(TipDiagnosticsVsync)
   var line: array[WIDTH_OBJECT_LINE, char]
   let text_rate = buildChars(line):
     appendInt(line, cursor, int(gui.framerate()))
@@ -1175,11 +1178,11 @@ proc layoutDiagnosticsShare(panel: Panel) =
   ## Lay out "PGA share" section: share of busy samples in PGA and on each side of boundary.
   ##   Build that cannot sample says why, in place of every share.
   ##   Values crossing boundary each way follow, as mean for each frame over same window.
-  gui.separatorText wordingText(NameDiagnosticsShare)
+  gui.separatorText words(NameDiagnosticsShare)
   when not defined(linux):
-    gui.textWrapped wordingText(NoteDiagnosticsShareLinux)
+    gui.textWrapped words(NoteDiagnosticsShareLinux)
   elif not IS_SAMPLER_BUILT:
-    gui.textWrapped wordingText(NoteDiagnosticsShareFrames)
+    gui.textWrapped words(NoteDiagnosticsShareFrames)
   else:
     let rows = [
       (Owner.Pga, NameDiagnosticsPga, TipDiagnosticsPga),
@@ -1188,11 +1191,11 @@ proc layoutDiagnosticsShare(panel: Panel) =
       (Owner.Euclidean, NameDiagnosticsEuclidean, TipDiagnosticsEuclidean),
     ]
     for (owner, name, tip) in rows:
-      gui.textTinted(wordingText(name), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
+      gui.textTinted(words(name), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
       gui.sameLine()
       var line: array[WIDTH_OVERLAY_TEXT, char]
       let text_share =
-        if panel.counts_share.busy == 0: wordingText(NoteDiagnosticsShareWaiting)
+        if panel.counts_share.busy == 0: words(NoteDiagnosticsShareWaiting)
         else:
           buildChars(line):
             appendFixed(line, cursor, panel.counts_share.percent(owner), 1)
@@ -1201,20 +1204,20 @@ proc layoutDiagnosticsShare(panel: Panel) =
       gui.monoPush()
       gui.text(text_share)
       gui.monoPop()
-      gui.tooltip wordingText(tip)
+      gui.tooltip words(tip)
   # Values crossing boundary need no sampler, so they stand on every build.
   let rows_crossing = [
     (Crossing.ToAlgebra, NameDiagnosticsToAlgebra, TipDiagnosticsToAlgebra),
     (Crossing.ToEuclidean, NameDiagnosticsToEuclidean, TipDiagnosticsToEuclidean),
   ]
   for (way, name, tip) in rows_crossing:
-    gui.textTinted(wordingText(name), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
+    gui.textTinted(words(name), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
     gui.sameLine()
     var line: array[WIDTH_OVERLAY_TEXT, char]
     let
       frames = panel.counts_crossing[Crossing.Frames]
       text_crossing =
-        if frames == 0: wordingText(NoteDiagnosticsCrossingWaiting)
+        if frames == 0: words(NoteDiagnosticsCrossingWaiting)
         else:
           buildChars(line):
             appendFixed(line, cursor, panel.counts_crossing.perFrame(way), 1)
@@ -1223,12 +1226,12 @@ proc layoutDiagnosticsShare(panel: Panel) =
     gui.monoPush()
     gui.text(text_crossing)
     gui.monoPop()
-    gui.tooltip wordingText(tip)
+    gui.tooltip words(tip)
 
 
 proc layoutDiagnosticsMemory(panel: Panel) =
   ## Lay out "memory" section: program arena's and frame arenas' usage bars.
-  gui.separatorText wordingText(NameDiagnosticsMemory)
+  gui.separatorText words(NameDiagnosticsMemory)
   block:
     let
       mib_used = float(panel.bytes_arena_program_used) / (1024.0 * 1024.0)
@@ -1240,7 +1243,7 @@ proc layoutDiagnosticsMemory(panel: Panel) =
       appendFixed(text, cursor, mib_capacity, 0)
       appendChars(text, cursor, " MiB")
     gui.textTinted(
-      wordingText(NameDiagnosticsProgram), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue
+      words(NameDiagnosticsProgram), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue
     )
     gui.progressBar(
       cfloat(mib_used / max(mib_capacity, 1.0)),
@@ -1254,7 +1257,7 @@ proc layoutDiagnosticsMemory(panel: Panel) =
       0.15,
       0.18,
     )
-    gui.tooltip wordingText(TipDiagnosticsProgram)
+    gui.tooltip words(TipDiagnosticsProgram)
 
   block:
     let
@@ -1268,7 +1271,7 @@ proc layoutDiagnosticsMemory(panel: Panel) =
       appendFixed(text, cursor, kib_capacity, 0)
       appendChars(text, cursor, " KiB")
     gui.textTinted(
-      wordingText(NameDiagnosticsFrameArena), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue
+      words(NameDiagnosticsFrameArena), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue
     )
     let fraction =
         float(panel.bytes_arena_frame_peak) /
@@ -1285,7 +1288,7 @@ proc layoutDiagnosticsMemory(panel: Panel) =
       0.15,
       0.18,
     )
-    gui.tooltip wordingText(TipDiagnosticsFrameArena)
+    gui.tooltip words(TipDiagnosticsFrameArena)
 
 
 func sizePoolCell(width: cfloat): cfloat =
@@ -1303,7 +1306,7 @@ func sizePoolCell(width: cfloat): cfloat =
 
 proc layoutDiagnosticsObjectPool(scene: Scene) =
   ## Lay out "object pool" section: live/free handle strip and byte accounting.
-  gui.separatorText wordingText(NameDiagnosticsPool)
+  gui.separatorText words(NameDiagnosticsPool)
   # Colour occupied cell with its object's ink, so strip reads as scene.
   #   Which handle object sits in, and how `inkCycled` has spread palette.
   var cells: array[OBJECTS_MAX*CHANNELS_POOL_CELL, cfloat]
@@ -1313,7 +1316,7 @@ proc layoutDiagnosticsObjectPool(scene: Scene) =
     cells[handle*CHANNELS_POOL_CELL+1] = cfloat(colour.green)
     cells[handle*CHANNELS_POOL_CELL+2] = cfloat(colour.blue)
   gui.poolBar(addr cells[0], cint(OBJECTS_MAX), sizePoolCell(gui.contentWidth()))
-  gui.tooltip wordingText(TipDiagnosticsPool)
+  gui.tooltip words(TipDiagnosticsPool)
   var summary: array[WIDTH_OBJECT_LINE, char]
   let text_summary = buildChars(summary):
     appendInt(summary, cursor, scene.len)
@@ -1345,12 +1348,12 @@ proc layoutDiagnosticsObjectPool(scene: Scene) =
   gui.text(text_handle)
   gui.monoPop()
   gui.groupEnd()
-  gui.tooltip wordingText(TipDiagnosticsScene)
+  gui.tooltip words(TipDiagnosticsScene)
 
 
 proc layoutDiagnosticsTotal(panel: Panel) =
   ## Lay out "total" section: every fixed reservation this binary makes, added up.
-  gui.separatorText wordingText(NameDiagnosticsTotal)
+  gui.separatorText words(NameDiagnosticsTotal)
   var total: array[WIDTH_OVERLAY_TEXT, char]
   let text_total = buildChars(total):
     appendFixed(total, cursor, float(panel.bytes_memory_total) / (1024.0 * 1024.0), 1)
@@ -1376,9 +1379,9 @@ proc layoutDiagnostics*(panel: var Panel, scene: Scene) =
   ## Lay out live performance and memory readouts.
   ##   Closed by default, since nothing here is needed to use visualiser.
   ##     Needed only to understand what using it costs.
-  panel.is_diagnostics_open = gui.header(wordingText(NameHeadDiagnostics), is_open_first = false)
+  panel.is_diagnostics_open = gui.header(words(NameHeadDiagnostics), is_open_first = false)
   if not panel.is_diagnostics_open: return
-  gui.text wordingText(NoteDiagnostics)
+  gui.text words(NoteDiagnostics)
   gui.sameLine()
   gui.helpMarker(
     "Nothing on this panel changes what you can do here; it exists so a slow frame or " &
@@ -1437,7 +1440,7 @@ proc layoutSelectionMenuApply(
     arity = panel.selection.impliedArity
     (notations, operations, count_offered) = offerOperationsOfArity(arity)
   gui.disabledPush(scene.isFull and panel.is_menu_selection_picking)
-  if gui.buttonSmall(wordingText(NamePickApply)):
+  if gui.buttonSmall(words(NamePickApply)):
     if not panel.is_menu_selection_picking:
       panel.openSelectionMenuPicker()
     else:
@@ -1448,7 +1451,7 @@ proc layoutSelectionMenuApply(
       applyPickedOperation(panel, scene, camera, history, operations[index], first, second, now)
       panel.hideSelectionMenu()
   gui.disabledPop()
-  gui.tooltip wordingText(TipPickApply)
+  gui.tooltip words(TipPickApply)
   if not panel.is_menu_selection_picking: return
 
   # Preview whatever picker shows, from same two handles and index button commits with.
@@ -1475,11 +1478,11 @@ proc layoutSelectionMenuApply(
     cint(count_offered),
   )
   gui.widthPop()
-  gui.tooltip wordingText(TipPickOperation)
+  gui.tooltip words(TipPickOperation)
   gui.sameLine()
-  if gui.buttonSmall(wordingText(NamePickBack)):
+  if gui.buttonSmall(words(NamePickBack)):
     panel.is_menu_selection_picking = false
-  gui.tooltip wordingText(TipPickBack)
+  gui.tooltip words(TipPickBack)
 
 
 proc hideSelected*(
@@ -1490,7 +1493,7 @@ proc hideSelected*(
   let is_all_hidden = panel.selection.isAllHidden(scene)
   panel.selection.setVisibleAll(scene, is_all_hidden)
   history.record(scene, camera)
-  panel.say(visibilityMessage(panel.selection.len, is_all_hidden), now)
+  panel.say(visibilityMessage(LANGUAGE_WINDOW, panel.selection.len, is_all_hidden), now)
 
 
 proc deleteSelected*(
@@ -1506,7 +1509,7 @@ proc deleteSelected*(
     panel.session = none(EditSession)
   panel.selection.removeAll(scene)
   history.record(scene, camera)
-  panel.say(deletedMessage(count), now)
+  panel.say(deletedMessage(LANGUAGE_WINDOW, count), now)
   panel.hideSelectionMenu()
 
 
@@ -1586,28 +1589,28 @@ proc layoutSelectionMenu*(
       if count == 1:
         if is_line_started: gui.sameLine()
         is_line_started = true
-        if gui.buttonSmall(wordingText(NamePickEdit)):
+        if gui.buttonSmall(words(NamePickEdit)):
           beginSession(panel, scene, some(panel.selection.at(0)))
           panel.hideSelectionMenu()  # Panel owns it now; pick itself stays.
-        gui.tooltip wordingText(TipPickEdit)
+        gui.tooltip words(TipPickEdit)
 
       let is_all_hidden = panel.selection.isAllHidden(scene)
       if is_line_started: gui.sameLine()
       is_line_started = true
       if gui.buttonSmall(visibilityLabel(not is_all_hidden, NamePickHide, NamePickShow)):
         panel.hideSelected(scene, camera, history, now)
-      gui.tooltip wordingText(TipPickVisible)
+      gui.tooltip words(TipPickVisible)
 
       gui.sameLine()
-      if gui.buttonSmall(wordingText(NamePickDelete)):
+      if gui.buttonSmall(words(NamePickDelete)):
         panel.deleteSelected(scene, camera, history, now)
-      gui.tooltip wordingText(TipPickDelete)
+      gui.tooltip words(TipPickDelete)
 
     gui.sameLine()
-    if gui.buttonSmall(wordingText(NamePickClose)):
+    if gui.buttonSmall(words(NamePickClose)):
       panel.selection.clear()
       panel.hideSelectionMenu()
-    gui.tooltip wordingText(TipPickClose)
+    gui.tooltip words(TipPickClose)
   gui.windowEnd()
 
 
@@ -1636,12 +1639,12 @@ proc layoutHelpTab(path: HelpPath; offset_outcome, width_rows, height_available:
   ##     So every tab's column stands at one place.
   # Say what tab is about, before rows that assume it.
   #   Wrapped, and outside rows child so it stays put while they scroll.
-  gui.textWrappedAt(cstring(description(path)), width_rows)
+  gui.textWrappedAt(cstring(description(LANGUAGE_WINDOW, path)), width_rows)
   # Size tab as tall as its rows need, up to what window has.
   #   Fixed height for largest leaves `menu`'s five rows floating in blank.
   let height_rows = min(gui.childHeightForRows(cint(countEntries(path))), height_available)
   if gui.childBegin(cstring("##help_rows"), width_rows, height_rows):
-    for entry in HELP_ENTRIES:
+    for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_WINDOW]:
       if entry.path != path: continue
       # Mark touch rows in word rather than only tint.
       #   Survives reader who cannot tell two greys apart.
@@ -1662,7 +1665,7 @@ proc layoutHelp*(panel: var Panel, path_forced = none(HelpPath)) =
   ##     Only `--drive-help` passes it: headless run cannot click tab strip.
   let (width, height) = (gui.viewportWidth(), gui.viewportHeight())
   if gui.windowBeginPinned("##help_open", width - MARGIN_HELP, height - MARGIN_HELP, 1.0, 1.0):
-    if gui.button(wordingText(NameChipHelp)): panel.is_help_open = not panel.is_help_open
+    if gui.button(words(NameChipHelp)): panel.is_help_open = not panel.is_help_open
   gui.windowEnd()
 
   if not panel.is_help_open: return
@@ -1670,7 +1673,7 @@ proc layoutHelp*(panel: var Panel, path_forced = none(HelpPath)) =
   #   Hand-tuned number runs long entry into its outcome.
   #   Measured only while panel is open, so closed panel pays nothing for table's metrics.
   var offset_outcome, width_outcome = 0.0'f32
-  for entry in HELP_ENTRIES:
+  for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_WINDOW]:
     offset_outcome = max(offset_outcome, gui.textWidth(cstring(actionDrawn(entry))))
     width_outcome = max(width_outcome, gui.textWidth(cstring(entry.outcome)))
   offset_outcome += GAP_HELP_COLUMN
@@ -1690,7 +1693,8 @@ proc layoutHelp*(panel: var Panel, path_forced = none(HelpPath)) =
       height_available = height - MARGIN_HELP_PANEL
     if gui.tabBarBegin("##help_tabs"):
       for path in HelpPath:
-        if not gui.tabBegin(cstring(title(path)), path_forced == some(path)): continue
+        let name = title(LANGUAGE_WINDOW, path)
+        if not gui.tabBegin(cstring(name), path_forced == some(path)): continue
         layoutHelpTab(path, offset_outcome, width_rows, height_available)
         gui.tabEnd()
       gui.tabBarEnd()
@@ -1742,7 +1746,7 @@ proc layoutMenu(
   ##     Browser's is built from `nimDemoScales` in same way.
   ##     Size added there arrives in both menus untouched.
   panel.is_menu_top_open = gui.menuBegin(
-    wordingText(NameChipMenu), "##menu_top", WIDTH_CHIP_MENU, panel.is_menu_top_forced
+    words(NameChipMenu), "##menu_top", WIDTH_CHIP_MENU, panel.is_menu_top_forced
   )
   if not panel.is_menu_top_open:
     panel.is_menu_top_shut = false
@@ -1753,36 +1757,36 @@ proc layoutMenu(
     gui.menuClose()
 
   gui.widthPush(WIDTH_MENU_FIELD)
-  fieldLabel(wordingText(NameMenuSceneFile))
+  fieldLabel(words(NameMenuSceneFile))
   discard gui.inputText("##scene_file", panel.path_scene.toCstring, cint(PATH_MAX))
-  gui.tooltip wordingText(TipMenuSceneFile)
-  fieldLabel(wordingText(NameMenuImageFile))
+  gui.tooltip words(TipMenuSceneFile)
+  fieldLabel(words(NameMenuImageFile))
   discard gui.inputText("##path_export", panel.path_export.toCstring, cint(PATH_MAX))
-  gui.tooltip wordingText(TipMenuImageFile)
+  gui.tooltip words(TipMenuImageFile)
   gui.widthPop()
 
-  gui.separatorText wordingText(NameMenuSave)
+  gui.separatorText words(NameMenuSave)
   # Two buttons wear one word, so each takes id of its own key rather than of its label.
   gui.idPush cint(ord(NameMenuSaveScene))
-  if gui.button(wordingText(NameMenuSaveScene)):
+  if gui.button(words(NameMenuSaveScene)):
     panel.say(saveScene(scene, panel.path_scene.toText), now)
-  gui.tooltip wordingText(TipMenuSaveScene)
+  gui.tooltip words(TipMenuSaveScene)
   gui.idPop()
   gui.sameLine()
-  if gui.button(wordingText(NameMenuSaveImage)): panel.is_export_requested = true
-  gui.tooltip wordingText(TipMenuSaveImage)
+  if gui.button(words(NameMenuSaveImage)): panel.is_export_requested = true
+  gui.tooltip words(TipMenuSaveImage)
 
-  gui.separatorText wordingText(NameMenuLoad)
+  gui.separatorText words(NameMenuLoad)
   gui.idPush cint(ord(NameMenuLoadScene))
-  if gui.button(wordingText(NameMenuLoadScene)):
+  if gui.button(words(NameMenuLoadScene)):
     # Pass this frame's clock, so file arrives as replay; see `scene.bornReplaying`.
     panel.say(loadScene(scene, panel.path_scene.toText, now), now)
     # Drop open session: loaded scene's handles are not ones it was opened against.
     panel.session = none(EditSession)
-  gui.tooltip wordingText(TipMenuLoadScene)
+  gui.tooltip words(TipMenuLoadScene)
   gui.idPop()
 
-  gui.separatorText wordingText(NameMenuDemo)
+  gui.separatorText words(NameMenuDemo)
   panel.count_demo_offered = 0
   for scale in ScaleOrrery:
     if scale != ScaleOrrery.low: gui.sameLine()
@@ -1797,11 +1801,11 @@ proc layoutMenu(
       panel.selection.clear()
       history.initHistory(scene, camera)
       panel.session = none(EditSession)
-      panel.say(orreryMessage(scene.len, OBJECTS_MAX), now)
+      panel.say(orreryMessage(LANGUAGE_WINDOW, scene.len, OBJECTS_MAX), now)
     # Bound before it is passed, so string outlives call rather than being temporary.
     #   Sentence carries size only this loop knows.
     #     So `wording` composes it from parts it holds rather than storing one row per size.
-    let told = demoWording(countObjects(scale), scale == SCALE_ORRERY_DEFAULT)
+    let told = demoWording(LANGUAGE_WINDOW, countObjects(scale), scale == SCALE_ORRERY_DEFAULT)
     gui.tooltip cstring(told)
 
   gui.menuEnd()
@@ -1832,40 +1836,40 @@ proc layoutChipRow*(
 
   # Act on scene: add, undo, redo -- browser's `.action-group`.
   gui.disabledPush(panel.session.isSome or scene.isFull)
-  if gui.button(wordingText(NameChipAdd)):
+  if gui.button(words(NameChipAdd)):
     beginSession(panel, scene, none(int))
   gui.disabledPop()
-  gui.tooltip wordingText(TipChipAdd)
+  gui.tooltip words(TipChipAdd)
   gui.sameLine()
   # Step scene-content edits only; see `history.nim`.
   #   Orbit is not step, though each step restores view it was made from.
   #   Each button greys out where its side of timeline is empty.
   #   Successful step drops open session too.
   gui.disabledPush(not history.isUndoable)
-  if gui.button(wordingText(NameChipUndo)):
+  if gui.button(words(NameChipUndo)):
     if not stepHistory(panel, scene, camera, history, is_undo = true):
-      panel.say(stepMessage(is_undo = true), now)
+      panel.say($words(NoteUndoEnd), now)
   gui.disabledPop()
-  gui.tooltip wordingText(TipChipUndo)
+  gui.tooltip words(TipChipUndo)
   gui.sameLine()
   gui.disabledPush(not history.isRedoable)
-  if gui.button(wordingText(NameChipRedo)):
+  if gui.button(words(NameChipRedo)):
     if not stepHistory(panel, scene, camera, history, is_undo = false):
-      panel.say(stepMessage(is_undo = false), now)
+      panel.say($words(NoteRedoEnd), now)
   gui.disabledPop()
-  gui.tooltip wordingText(TipChipRedo)
+  gui.tooltip words(TipChipRedo)
   gui.sameLineGap(GAP_CHIP_GROUP)
 
   # Flip furniture: axes, grid -- browser's `.toggles`, in pill its own segment wears.
   #   Checkbox said same thing in another shape, and two front-ends drew one control two ways.
   #   `buttonToggle` is already this project's answer for `arity` (see `layoutApply`).
-  if gui.buttonToggle(wordingText(NameChipAxes), panel.is_axes_shown, WIDTH_TOGGLE_CHIP):
+  if gui.buttonToggle(words(NameChipAxes), panel.is_axes_shown, WIDTH_TOGGLE_CHIP):
     panel.is_axes_shown = not panel.is_axes_shown
-  gui.tooltip wordingText(TipChipAxes)
+  gui.tooltip words(TipChipAxes)
   gui.sameLine()
-  if gui.buttonToggle(wordingText(NameChipGrid), panel.is_grid_shown, WIDTH_TOGGLE_CHIP):
+  if gui.buttonToggle(words(NameChipGrid), panel.is_grid_shown, WIDTH_TOGGLE_CHIP):
     panel.is_grid_shown = not panel.is_grid_shown
-  gui.tooltip wordingText(TipChipGrid)
+  gui.tooltip words(TipChipGrid)
 
   # Everything reached for rarely is behind menu, as browser's `.top-menu` has it.
   gui.sameLineGap(GAP_CHIP_GROUP)
@@ -1887,7 +1891,7 @@ proc layoutPanel*(
   #   Closed section never writes; no flag says whether section is open.
   panel.preview = none(Preview)
   gui.windowPlace(16.0, 16.0, WIDTH_PANEL, 720.0)
-  if gui.windowBegin(wordingText(NameTitle)):
+  if gui.windowBegin(words(NameTitle)):
     # Straight to sections, as browser's drawer is.
     #   Four lines of prose stood here teaching drag, its three wedges and right-drag.
     #     Every one of them is in help's drag tab, which `?` opens in corner of both UIs.

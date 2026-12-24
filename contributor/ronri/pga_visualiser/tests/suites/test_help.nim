@@ -12,7 +12,7 @@ suite "Help":
     #   both front-ends size tab from, so summing it is summing what is actually drawn.
     var total = 0
     for path in HelpPath: total += countEntries(path)
-    check total == len(HELP_ENTRIES)
+    check total == len(LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_DEFAULT])
 
 
   test "no tab holds more than fits the smallest screen this help supports":
@@ -37,7 +37,7 @@ suite "Help":
     #   Case is here to say that if anyone ever transcribes it, drift fails build.
     for operation in Operation:
       var is_listed = false
-      for entry in HELP_ENTRIES:
+      for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_DEFAULT]:
         if entry.path == HelpPath.Operations and entry.action == notationSymbolic(operation):
           check entry.outcome == notationNamed(operation)
           is_listed = true
@@ -52,7 +52,7 @@ suite "Help":
     #   Help's drag tab is where it lives now, and this is what keeps it there.
     #   Wedge renamed with no telling fails here.
     #     So it never quietly leaves reader with three symbols and no words.
-    let described = description(HelpPath.Drag)
+    let described = description(LANGUAGE_DEFAULT, HelpPath.Drag)
     for choice in [DragChoice.Join, DragChoice.Meet, DragChoice.Project]:
       check word(choice) in described
       check label(choice) in described
@@ -66,7 +66,8 @@ suite "Help":
     #   Otherwise reader who went looking for it and found nothing would notice it.
     let text = block:
       var joined = ""
-      for entry in HELP_ENTRIES: joined &= entry.action & " " & entry.outcome & " "
+      for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_DEFAULT]:
+        joined &= entry.action & " " & entry.outcome & " "
       joined
     for key in Key:
       check nameSpoken(key) in text
@@ -85,7 +86,7 @@ suite "Help":
     var
       seen: set[HelpPath]
       path_last = none(HelpPath)
-    for entry in HELP_ENTRIES:
+    for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_DEFAULT]:
       if path_last == some(entry.path): continue
       check entry.path notin seen
       seen.incl(entry.path)
@@ -93,7 +94,7 @@ suite "Help":
 
 
   test "every action and outcome is written, so no row draws as a blank line":
-    for entry in HELP_ENTRIES:
+    for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_DEFAULT]:
       check len(entry.action) > 0
       check len(entry.outcome) > 0
 
@@ -103,19 +104,19 @@ suite "Help":
     #   So button renamed is renamed in its row.
     #   Row written out again would have been copy that drifted.
     var actions: seq[string]
-    for entry in HELP_ENTRIES:
+    for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_DEFAULT]:
       if entry.path == HelpPath.Menu: actions.add(entry.action)
     check actions == [
-      $wordingText(NamePickApply), $wordingText(NamePickEdit), $wordingText(NamePickHide),
-      $wordingText(NamePickDelete), $wordingText(NamePickClose),
+      said(NamePickApply), said(NamePickEdit), said(NamePickHide),
+      said(NamePickDelete), said(NamePickClose),
     ]
 
 
   test "an apply's outcome is one sentence, however it was applied":
     # Written at four sites before, so one edit moved one of them:
     #   Drag's outcome in `interaction`, panel's apply, desktop's storyboard and bridge's apply.
-    check derivedMessage("m ∧ n", "line") == "m ∧ n gave line."
-    check len(derivedMessage("m ∧ n", "line")) < MESSAGE_MAX
+    check derivedMessage(LANGUAGE_DEFAULT, "m ∧ n", "line") == "m ∧ n gave line."
+    check len(derivedMessage(LANGUAGE_DEFAULT, "m ∧ n", "line")) < MESSAGE_MAX
 
 
   test "every tab says what it is about, so none opens on rows with no context":
@@ -124,6 +125,6 @@ suite "Help":
     #   Path added without one would render that line blank.
     #     Blank line reads as gap rather than as omission.
     for path in HelpPath:
-      check len(description(path)) > 0
+      check len(description(LANGUAGE_DEFAULT, path)) > 0
       # Sentence, not label: tab strip already carries short form.
-      check len(description(path)) > len(title(path))
+      check len(description(LANGUAGE_DEFAULT, path)) > len(title(LANGUAGE_DEFAULT, path))

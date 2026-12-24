@@ -1081,10 +1081,10 @@ suite "Scene":
 
   test "the tips of save and load name the extension saved, and each one read":
     # Tips are words of their own, so format's extensions reach them only through here.
-    check EXTENSION_SCENE in $wordingText(TipMenuSaveScene)
+    check EXTENSION_SCENE in said(TipMenuSaveScene)
     for extension in EXTENSIONS_SCENE_READ:
       checkpoint extension
-      check extension in $wordingText(TipMenuLoadScene)
+      check extension in said(TipMenuLoadScene)
 
 
   # Saving and loading name filesystem, which browser has none of.

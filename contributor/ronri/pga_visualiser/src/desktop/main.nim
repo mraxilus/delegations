@@ -124,7 +124,7 @@ import ./[arena, gif, gui, image, opengl as gl, panel, renderer, sampler, sdl3]
 #[ Application Configuration ]#
 
 const  #  Fix window's title, samples and size, font faces and their variables, and export path.
-  TITLE* = captionWindow()
+  TITLE* = captionWindow(LANGUAGE_WINDOW)
     ## Name window wears in whatever bar host draws for it.
     ##   Read from `wording.captionWindow` rather than typed again.
     ##     Product naming itself two ways is exactly drift catalogue exists to stop.
@@ -533,7 +533,7 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-hover": options.is_hover_driven = true
   of "drive-help":
     for path in HelpPath:
-      if title(path) == value: options.path_help_driven = some(path)
+      if title(LANGUAGE_WINDOW, path) == value: options.path_help_driven = some(path)
     doAssert options.path_help_driven.isSome,
       &"Help tab must be one this build has; got `{value}`."
   else:
@@ -1075,7 +1075,7 @@ proc drawRuler(camera: Camera, scale: DrawExtent, height: int) =
     TONE_RULER_LABEL.green,
     TONE_RULER_LABEL.blue,
     1.0,
-    buildChars(line, appendRuler(line, cursor, span)),
+    buildChars(line, appendRuler(line, cursor, LANGUAGE_WINDOW, span)),
   )
 
 
@@ -1236,7 +1236,7 @@ proc renderFrame(
     #   Only refusal earns sentence, and only key can reach one.
     #     Either button greys out where its side of timeline is empty.
     if not stepHistory(panel, scene, camera, HISTORY_DESKTOP, is_undo):
-      panel.say(stepMessage(is_undo), now)
+      panel.say($words(if is_undo: NoteUndoEnd else: NoteRedoEnd), now)
   layoutPanel(panel, scene, camera, HISTORY_DESKTOP, interaction.speedFlying, now)
   # Row of constant controls floats over scene beside panel, as browser's chip row does.
   layoutChipRow(panel, scene, camera, HISTORY_DESKTOP, now)
@@ -1517,7 +1517,7 @@ proc handleEvent(
         of BackOut.Gesture:
           if interaction.is_dragging:
             interaction.cancelDrag()
-            panel.say(cancelledMessage(), now)
+            panel.say($words(NoteCancelled), now)
           interaction.cancelHold()
         of BackOut.Edit: panel.session = none(EditSession)
         of BackOut.MenuSelection: panel.hideSelectionMenu()
@@ -1600,7 +1600,7 @@ proc handleEvent(
   of uint32(EventKind.MouseButtonUp):
     let is_shifted = (sdl3.getModState() and MODIFIER_SHIFT) != 0
     if button_dragging == some(event.button.button):
-      let outcome = interaction.endDrag(scene, now)
+      let outcome = interaction.endDrag(scene, LANGUAGE_WINDOW, now)
       panel.say(outcome.message, now)
       if outcome.index_clicked.isSome:
         # Select what press that never became drag came down on.
@@ -2651,8 +2651,8 @@ proc verdictDriven(
       let codepoints =
         if role == RoleFontFace.Title:
           codepoints([
-            $wordingText(NameHeadApply), $wordingText(NameHeadObjects),
-            $wordingText(NameHeadView), $wordingText(NameHeadDiagnostics),
+            $words(NameHeadApply), $words(NameHeadObjects),
+            $words(NameHeadView), $words(NameHeadDiagnostics),
           ])
         else: codepoints_shown
       var missing: seq[string]
@@ -2949,7 +2949,7 @@ proc verdictDriven(
       panel.is_help_open and countEntries(options.path_help_driven.get) > 0,
       &"open {panel.is_help_open}, " &
       &"{countEntries(options.path_help_driven.get)} rows in " &
-      &"`{title(options.path_help_driven.get)}`",
+      &"`{title(LANGUAGE_WINDOW, options.path_help_driven.get)}`",
     )
   count_failed
 
@@ -3255,7 +3255,7 @@ proc runInteractive(
       let reason = if IS_SAMPLER_BUILT: NoteDiagnosticsShareWaiting
         elif defined(linux): NoteDiagnosticsShareFrames
         else: NoteDiagnosticsShareLinux
-      echo &"  PGA share: {wordingText(reason)}"
+      echo &"  PGA share: {words(reason)}"
     if COUNTS_CROSSING_RUN[Crossing.Frames] > 0:
       echo &"  Values per frame: euclidean → algebra " &
           &"{COUNTS_CROSSING_RUN.perFrame(Crossing.ToAlgebra):.1f}, algebra → euclidean " &
@@ -3383,7 +3383,7 @@ proc runStoryboard(
       panel.tween_camera.offerAimAt(camera, derived, PIXELS_WIDTH, PIXELS_HEIGHT, 0.0, 0.0)
       panel.tween_camera.settle(camera)
 
-    panel.say(derivedMessage(step.label, kindText(derived)), clock)
+    panel.say(derivedMessage(LANGUAGE_WINDOW, step.label, kindText(derived)), clock)
     panel.selection.selectOnly(count_seeds + index)
     captureStep(step.stem)
 
@@ -3436,7 +3436,7 @@ proc main() =
   let options = parseOptions()
   if options.is_tabs_listed:
     # Print before SDL starts: caller wants names, not window, and headless machine has none.
-    for path in HelpPath: echo title(path)
+    for path in HelpPath: echo title(LANGUAGE_WINDOW, path)
     return
   doAssert sdl3.init(INIT_VIDEO), &"SDL3 must start; got `{sdl3.getError()}`."
   defer: sdl3.quit()

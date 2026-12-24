@@ -2150,7 +2150,11 @@ func updateDrag*(interaction: var Interaction, scene: Scene, now: float) =
 
 
 func commitChoice*(
-  interaction: var Interaction, scene: var Scene, choice: DragChoice, now: float
+  interaction: var Interaction,
+  scene: var Scene,
+  language: Language,
+  choice: DragChoice,
+  now: float,
 ): DragOutcome =
   ## Apply one choice between drag's source and whatever it points at.
   ##   Split out of `endDrag` so menu choice and plain-release proposal reach scene through
@@ -2208,14 +2212,16 @@ func commitChoice*(
     index_created =
       scene.addObject(derived.get, label, scene.takeInk(), now, anchor)
   DragOutcome(
-    message: derivedMessage(label, kindText(derived.get)),
+    message: derivedMessage(language, label, kindText(derived.get)),
     index_created: some(index_created),
     choice: some(choice),
     operands: operands,
   )
 
 
-func endDrag*(interaction: var Interaction, scene: var Scene, now = 0.0): DragOutcome =
+func endDrag*(
+  interaction: var Interaction, scene: var Scene, language: Language, now = 0.0
+): DragOutcome =
   ## End drag in progress, applying whatever release resolved to.
   ##   One release rule: release commits whatever is under cursor.
   ##     With menu open, wedge cursor stands in, nothing at centre.
@@ -2255,7 +2261,7 @@ func endDrag*(interaction: var Interaction, scene: var Scene, now = 0.0): DragOu
 
   if interaction.menu.isSome:
     let choice = interaction.choosing
-    if choice.isSome: return commitChoice(interaction, scene, choice.get, now)
+    if choice.isSome: return commitChoice(interaction, scene, language, choice.get, now)
     # Let wheel reader summoned veto release, never one that invited itself.
     #   Right press asked for wheel, so lifting at centre withdraws.
     #   So does lifting there after walking into wedge on any wheel.
@@ -2286,4 +2292,4 @@ func endDrag*(interaction: var Interaction, scene: var Scene, now = 0.0): DragOu
       message: &"{label_source} and {label_destination} make nothing drawable; " & "nothing added.",
       operands: some((source: interaction.index_source, destination: over.get)),
     )
-  commitChoice(interaction, scene, proposal.get, now)
+  commitChoice(interaction, scene, language, proposal.get, now)
