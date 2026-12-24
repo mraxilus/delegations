@@ -21,6 +21,8 @@
 ##   Each act of suite is event page listens for: click, `input`, `keydown` and `submit`.
 ##     So suite drives wiring of page, and not its routines alone (IX.5).
 ##   Each message expected comes from `words.nim`, whose table `suites/test_words.nim` holds.
+##     So suite passes on page of stretched words too, which `tools/page.nim` drives.
+##     After each test, suite looks at each text page shows (`looks.nim`).
 ##   Each outcome expected comes from `run` of `commands.nim`, code of `tagger`.
 ##     So suite holds that page answers as command line does.
 ##   Mode `server` keeps index in storage before page loads, so suite holds that page reads it.
@@ -37,7 +39,7 @@ from ricysoho import `$`
 
 import ../../src/rictadni/[commands, index, nif, suggestions, tags]
 import ../../app/[shown, words]
-import ./report
+import ./[looks, report]
 
 
 const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, and acts of `server`.
@@ -203,7 +205,8 @@ proc bare(text: string): string =
 
 
 proc ended(name: string) =
-  ## Report test as failed where any check failed since last test.
+  ## Look at page as test leaves it, then report test as failed where any check failed since last.
+  look("at end of test")
   report "  [" & (if countFailures() > COUNT_REPORTED: "FAILED" else: "OK") & "] " & name
   COUNT_REPORTED = countFailures()
 
@@ -326,6 +329,7 @@ proc checkRefusals() {.async.} =
     expectThat byId("status").className.to(cstring) == "status fail", "status shows failure"
     expectThat not byId("suggest").disabled.to(bool), "button asks again"
     expectThat tiles() == tiles_example, "suggestions stay as they are"
+    look("with status of `" & code & "`")
   CODE_STUB = ""
   ended "Text left empty asks nothing, and status names why each ask failed"
 
@@ -540,6 +544,7 @@ proc checkTagging() =
   expectThat run(["tag", "", WORDS_TAGGED[0]], INDEX_EXPECTED).code == 2, "`tag` refuses name"
   expectThat byId("problem").text == Message.ProblemName.words(LANGUAGE_PAGE),
     "problem asks for name"
+  look("with name asked for")
   expectThat texts("#tags .chip").len == 0, "nothing is tagged"
   expectThat storageText() == INDEX_EXPECTED.toNif, "index stays as it is"
   typeInto("name", NAME_TAGGED)
@@ -577,6 +582,7 @@ proc checkCard() =
   let english = toExplanation(QUERY_ENGLISH)
   expectThat byId("card").querySelector(cstring(".meaning")).text == english.refusal.unmarked,
     "card says why word is no tag"
+  look("with meanings on card")
   expectThat texts("#card .meanings button").len == english.meanings.len,
     "card offers each meaning English leads to"
   expectThat all("#card .meanings button")[0].ink == DOCUMENT.body.ink,
@@ -734,6 +740,7 @@ proc checkSearch() =
       "each row shows tags of its thing"
     expectThat texts("#terms li") == found.report.strip.splitLines.mapIt(it.unmarked),
       "how each term reads is report of `find`"
+    look("with search open on `" & query & "`")
   typeInto("query", QUERY_RANKED)
   expectThat rows() == @[NAME_TAGGED, NAME_STORED, NAME_THIRD],
     "law covers order other than that of index"
@@ -790,6 +797,10 @@ proc checkSearch() =
   expectThat byId("query").attribute("aria-activedescendant") == "", "field names no row"
   expectThat byId("query").attribute("aria-expanded") == "false", "field says it lists none"
   expectThat all("#palette .empty").len == 1, "search says it found nothing"
+  look("with search that finds nothing")
+  typeInto("query", "")
+  look("with field of search empty")
+  typeInto("query", WORDS_REFUSED[1])
   byId("query").press("Enter")
   expectThat isShown("palette-back"), "Enter with no row opens nothing"
   byId("query").press("Escape")
@@ -816,6 +827,7 @@ proc checkRefusedWrite() =
   tagTyped("cipni")
   expectThat "cipni" in texts("#tags .chip"), "page still tags, for this visit"
   expectThat isShown("warning"), "page says browser keeps nothing"
+  look("with warning on storage")
   typeInto("name", NAME_STORED)
   typeInto("name", NAME_TAGGED)
   expectThat isShown("warning"), "warning stays while its cause does"

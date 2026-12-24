@@ -6,8 +6,9 @@
 ##   | page    | compile `app/page.nim` to JavaScript, inline it, each font face of store   |
 ##   |         | words of `app/words.nim` and worked example `alice` into                   |
 ##   |         | `pages/tagger.html`, and write `build/page/tagger.html`                    |
-##   | drive   | build page, run `tests/browser/suite_page.nim` in it in each mode, run     |
-##   |         | collector on it and on control page of `koch drive` in Chromium, and write |
+##   | drive   | build page, run `tests/browser/suite_page.nim` in it in each mode, and in  |
+##   |         | page of stretched words at each width; run collector on page and on        |
+##   |         | control page of `koch drive` in Chromium, and write                        |
 ##   |         | `build/font-faces/written.json` for `koch drive`                           |
 ##   |---------|----------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 build or drive failed, 2 usage error.
@@ -45,6 +46,12 @@ const  #  Fix paths, tokens and names of page build and drive.
     ## Hold source of collector drive runs in page.
   PATH_SUITE = "tests" / "browser" / "suite_page.nim"  ## Hold source of suite drive runs on page.
   MODES_SUITE = ["runtime", "answered", "served", "server"]  ## Hold each mode suite runs page in.
+  DEFINE_STRETCHED = "-d:rictadni.stretched=true"
+    ## Hold flag that gives each message longer and in brackets (`app/words.nim`).
+  WIDTHS_STRETCHED = [1280, 390]
+    ## Hold widths of window that suite reads stretched words at: wide screen, and phone.
+  HEIGHT_WINDOW = 844  ## Hold height of window of each run of suite.
+  WIDTH_WINDOW = 1280  ## Hold width of window of each run on page as it ships.
   DIRECTORY_PAGE = ROOT_BUILT / "page"  ## Hold directory of built page and its script.
   PATH_COMPILED = DIRECTORY_PAGE / "page.js"  ## Hold script of page, compiled.
   PATH_PAGE* = DIRECTORY_PAGE / "tagger.html"
@@ -81,12 +88,12 @@ const  #  Fix paths, tokens and names of page build and drive.
 
 #[ Build ]#
 
-proc compileJs(source, output: string): int =
-  ## Compile Nim module to JavaScript in release mode; exit code of compiler.
+proc compileJs(source, output: string; flags: openArray[string] = []): int =
+  ## Compile Nim module to JavaScript in release mode, with flags given; exit code of compiler.
   createDir(output.parentDir)
   let process = startProcess(
     getCurrentCompilerExe(),
-    args = ["js", "--hints:off", "-d:release", "--out:" & output, source],
+    args = @["js", "--hints:off", "-d:release", "--out:" & output] & @flags & @[source],
     options = {poParentStreams},
   )
   result = process.waitForExit
@@ -259,27 +266,44 @@ proc collected(chromium, page: string): JsonNode =
   run.posted["/collected"].parseJson
 
 
-proc passesSuite(chromium, page: string): bool =
-  ## Run suite on page in each mode, before script of page, and print what it logged; each passes.
+proc passesSuite(chromium, page, suite: string, width: int): bool =
+  ## Run suite on page in each mode, before script of page, in window of width; each passes.
+  ##   Print what suite logged.
   ##   Suite runs inside function of its own.
   ##     It does so since each program Nim compiles to JavaScript declares same global names.
   ##     So second program on page would replace those of first.
   result = true
   let
     at = page.rfind("<script>")
-    suite = "<script>(function () {\n" & readFile(DIRECTORY_DRIVE / "suite_page.js") &
-        "\n})();</script>"
+    script = "<script>(function () {\n" & suite & "\n})();</script>"
+    window = "--window-size=" & $width & "," & $HEIGHT_WINDOW
   for mode in MODES_SUITE:
     let
       body = "<body data-mode=\"" & mode & "\">"
       hosted = SKELETON_HOSTED[0].replace("<body>", body) & page[0..<at] &
-          suite & page[at .. ^1] & SKELETON_HOSTED[1]
-      run = chromium.runPage(hosted, DIRECTORY_DRIVE)
+          script & page[at .. ^1] & SKELETON_HOSTED[1]
+      run = chromium.runPage(hosted, DIRECTORY_DRIVE, flags = [window])
     for line in run.lines: echo line
     if run.code != 0:
-      stderr.writeLine "Suite of page should pass in mode `" & mode & "`; got exit `" & $run.code &
-          "`."
+      stderr.writeLine "Suite of page should pass in mode `" & mode & "` at width `" & $width &
+          "`; got exit `" & $run.code & "`."
       result = false
+
+
+proc passesSuites(chromium: string): bool =
+  ## Run suite on page as it ships, then on page of stretched words at each width.
+  ##   Second page has script compiled with other words, which draws them over those of build.
+  let
+    (path_page, path_suite) = (DIRECTORY_DRIVE / "page.js", DIRECTORY_DRIVE / "suite_page.js")
+    stretch = [DEFINE_STRETCHED]
+  if compileJs(PATH_SUITE, path_suite) != 0: return false
+  if not chromium.passesSuite(readFile(PATH_PAGE), readFile(path_suite), WIDTH_WINDOW): return false
+  if compileJs(PATH_ENTRY, path_page, stretch) != 0: return false
+  if compileJs(PATH_SUITE, path_suite, stretch) != 0: return false
+  let page = builtPage(readFile(path_page))
+  result = true
+  for width in WIDTHS_STRETCHED:
+    if not chromium.passesSuite(page, readFile(path_suite), width): result = false
 
 
 proc runDrive(): int =
@@ -289,10 +313,9 @@ proc runDrive(): int =
   # Build page and collector.
   if writePage() != 0: return 1
   if compileJs(PATH_COLLECTOR, DIRECTORY_DRIVE / "collector.js") != 0: return 1
-  if compileJs(PATH_SUITE, DIRECTORY_DRIVE / "suite_page.js") != 0: return 1
   let chromium = findChromium()
   if chromium.len == 0: return 1
-  if not chromium.passesSuite(readFile(PATH_PAGE)): return 1
+  if not chromium.passesSuites(): return 1
   removeDir(DIRECTORY_FONT_FACES / DIRECTORY_FILES)
   createDir(DIRECTORY_FONT_FACES / DIRECTORY_FILES)
 

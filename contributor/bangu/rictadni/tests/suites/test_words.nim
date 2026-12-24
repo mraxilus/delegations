@@ -25,6 +25,7 @@ const  #  Locate each file that names messages, and fix samples.
     staticRead(ROOT / "pages" / "tagger.html"),
   ]
     ## Hold text of each file of page that names messages.
+  LENGTHS_SAMPLED = 200  ## Count lengths of text that stretching is checked at, each from 1.
   PAIRS_SHARING = [(Message.BarFind, Message.SearchRegion)]
     ## Hold each pair of messages that share words: button that opens search, and panel it opens,
     ##   which stand in two places (XIII.5).
@@ -125,3 +126,17 @@ suite "Internal: Words of tag page":
     check "a `b` c".toMarkup == "a <code>b</code> c"
     check "`a<b`&\"c\"".toMarkup == "<code>a&lt;b</code>&amp;&quot;c&quot;"
     check "".toMarkup == ""
+
+
+  test "stretched text stands in brackets, and is as long as text of its length can come":
+    for length in 1..LENGTHS_SAMPLED:
+      let
+        text = "é".repeat(length)  # counted in characters, and never in bytes
+        stretched = text.stretched
+        least =
+          if length <= 10: 3 * length
+          elif length <= 30: 2 * length
+          else: (3 * length + 1) div 2
+      check stretched.startsWith("[" & text) and stretched.endsWith("]")  # words stay whole
+      check stretched.runeLen >= least  # growth that `GUIDE.md`, How to show words, gives
+      check stretched.runeLen <= least + 9  # one filler past it at most, and its bracket

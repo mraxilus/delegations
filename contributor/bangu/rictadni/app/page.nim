@@ -300,6 +300,19 @@ proc keyPressed(event: JsObject) =
 
 #[ Load ]#
 
+proc drawWords(language: Language) =
+  ## Write message of each mark of shell in language, over what build wrote there.
+  ##   Build writes `LANGUAGE_PAGE`, so only page of other words calls it, as that of drive does.
+  for element in DOCUMENT.querySelectorAll(cstring("[data-word]")).toArray.to(seq[JsObject]):
+    let message = parseEnum[Message](element.getAttribute(cstring("data-word")).toText)
+    element.innerHTML = cstring(message.words(language).toMarkup)
+  for attribute in ATTRIBUTES_WORDS:
+    let mark = "data-word-" & attribute
+    for element in DOCUMENT.querySelectorAll(cstring("[" & mark & "]")).toArray.to(seq[JsObject]):
+      let message = parseEnum[Message](element.getAttribute(cstring(mark)).toText)
+      discard element.setAttribute(cstring(attribute), cstring(message.words(language)))
+
+
 proc load() =
   ## Name language and models, wire tagging part to kept index, show run server put in page or
   ##   worked example, then wire form, copy, search and keys.
@@ -307,6 +320,7 @@ proc load() =
   # Name language on root and on page, and models and efforts asked, from constants of code.
   DOCUMENT.documentElement.lang = cstring($LANGUAGE_PAGE)
   DOCUMENT.querySelector(cstring(".page")).lang = cstring($LANGUAGE_PAGE)
+  when IS_STRETCHED: drawWords(LANGUAGE_PAGE)
   byId("note-models").innerHTML = cstring(LANGUAGE_PAGE.noteModels(MODEL_PAGE, $EFFORT_PAGE,
       LUT_MODEL_BY_SERVICE[Service.Claude], $EFFORT_DEFAULT).toMarkup)
 
