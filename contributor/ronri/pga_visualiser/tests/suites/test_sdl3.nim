@@ -51,3 +51,14 @@ suite "SDL3":
     let config = CONFIG_WHOLE.replace(LINES_NEEDED[1], "/* #undef SDL_VIDEO_OPENGL_GLX */")
     check "`/* #undef SDL_VIDEO_OPENGL_GLX */`" in findingOpengl(config)
     check findingOpengl("").len > 0  # Config unread is finding, never pass.
+
+
+  test "an SDL3 built here is kept at the pin only where its own config holds OpenGL":
+    for version in ["", "3.2.28", "3.2.30"]:
+      for config in ["", CONFIG_BARE, CONFIG_WHOLE]:
+        let is_pinned = version == "3.2.30"
+        # Prefix from before config stood beside it has none, so it is built again.
+        check isKept(version, "3.2.30", is_built_here = true, config) ==
+            (is_pinned and config == CONFIG_WHOLE)
+        # SDL3 of machine states no config, so its version is all there is to read.
+        check isKept(version, "3.2.30", is_built_here = false, config) == is_pinned

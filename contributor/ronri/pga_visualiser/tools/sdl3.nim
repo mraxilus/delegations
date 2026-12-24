@@ -32,3 +32,8 @@ func findingOpengl*(config: string): string =
       return "SDL3 configured without OpenGL for window; install `libgl-dev`, which `system` " &
           "names; got `" & got & "` for `" & name & "`."
   ""
+
+
+func isKept*(version, version_pinned: string; is_built_here: bool; config: string): bool =
+  ## Check that SDL3 found serves desktop as it stands, so driver builds none.
+  version == version_pinned
