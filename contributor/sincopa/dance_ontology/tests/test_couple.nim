@@ -222,8 +222,27 @@ const SCORE_SWAP = Score(  #  Write dance out: turn, swap of hands, half turn, h
 )
 
 
+const SCORE_SHORT = Score(  #  Write short dance out, one hand held: cheap to play again and again.
+  rate: 12.0,
+  stature: [1.0, 1.0],
+  stations: stations([
+    (0.0, Station(apart: 0.60)),
+    (0.5, Station(apart: 0.60)),
+    (1.5, Station(apart: 0.60, turned: [0.0, 0.7 * PI])),
+    (2.0, Station(apart: 0.60, turned: [0.0, 0.7 * PI])),
+  ], 12.0),
+  helds: @[Held(link: Side.Left, hand: Side.Right, time_from: 0.0, time_to: 2.1)],
+  lifts: @[
+    Lift(link: Side.Left, time: 0.0, height: 1.10), Lift(link: Side.Left, time: 0.8, height: 1.80),
+  ],
+)
+
+
 const
   STOPS_EACH = 3  ## Take every third moment of dance as stop, when it is read back off itself.
+  STOPS_EACH_SHORT = 2  ## Take every second moment of short dance so.
+  SLACK_WIDE = Slack(time: 0.1, turn: degToRad(60.0), apart: 0.3, place: 0.3)
+    ## Let repair move score far past what reading may be off, so that bad try is far worse.
   READ_BACK_MOST = 0.035
     ## Let joint of dance read back stand so many metres from where it was.
     ##   Most was 0.030 when set, in quickest turn, where band rounds joint's way off.
@@ -332,6 +351,27 @@ func toCarry(figure: Figure, arm: Arm, size: float): Carry =
     let v = (at - shoulder) * (1.0 / size)
     (dot(v, chest.right) * arm.hand, dot(v, chest.fore), dot(v, chest.up))
   (elbow: own(figure.elbow(arm)), wrist: own(figure.wrist(arm)))
+
+
+func toScoreLed(dance: Dance, stops_each: int): Score =
+  ## Read every arm of played dance back as stops, off shoulder that rides with it.
+  result = dance.score
+  result.kepts = @[]
+  for i in 0..<result.stations.len:
+    result.stations[i].apart = dance.poses[i][APART]
+    for who in Dancer: result.stations[i].waists[who] = dance.poses[i][who.waist]
+  for arm in Arm:
+    var kept = Kept(arm: arm, firm: FIRM_LED)
+    for i in countup(0, dance.poses.high, stops_each):
+      kept.stops.add (
+        float(i) / result.rate, dance.placed(i).toCarry(arm, result.stature[arm.dancer]))
+    kept.stops[^1].time = float(dance.poses.high) / result.rate
+    result.kepts.add kept
+
+
+func trouble(dance: Dance): int =
+  ## Count what is wrong anywhere in dance, moment that is blocked weighed as repair weighs it.
+  WEIGHT_BLOCKED * dance.blocked.len + dance.strained.len + dance.hasty.len
 
 
 func pain(figure: Figure, arm: Arm): tuple[past: float, name: string] =
@@ -1045,19 +1085,7 @@ suite "Internal: Dance":
     let once = SCORE_SWAP.play
     check not SCORE_SWAP.isLed(0, once.poses.high)
 
-    # Read each arm of played dance back, off shoulder that rides with it.
-    var score = SCORE_SWAP
-    score.kepts = @[]
-    for i in 0..<score.stations.len:
-      score.stations[i].apart = once.poses[i][APART]
-      for who in Dancer: score.stations[i].waists[who] = once.poses[i][who.waist]
-    for arm in Arm:
-      var kept = Kept(arm: arm, firm: FIRM_LED)
-      for i in countup(0, once.poses.high, STOPS_EACH):
-        kept.stops.add (
-          float(i) / score.rate, once.placed(i).toCarry(arm, score.stature[arm.dancer]))
-      kept.stops[^1].time = float(once.poses.high) / score.rate
-      score.kepts.add kept
+    var score = once.toScoreLed(STOPS_EACH)
     check score.isLed(0, once.poses.high)
     let dance = score.play
     checkpoint &"blocked at `{dance.blocked}`, strained at `{dance.strained}`"
@@ -1248,6 +1276,37 @@ suite "Internal: Dance":
     let kept = dance.poses
     desk.mend(dance, span, is_held_first = true, is_held_last = true)
     for i in [span.first, span.last]: check dance.poses[i] == kept[i]
+
+
+  test "repair never leaves dance less easy than it was, and clears what slack can clear":
+    # Put one stop of one arm where that arm meets something, or where its limit gives too much.
+    #   Slack is as read, or so wide that try which is kept though it is worse goes far astray.
+    let score = SCORE_SHORT.play.toScoreLed(STOPS_EACH_SHORT)
+    check score.play.trouble == 0
+    for (arm, stop, off, slack, is_cleared) in [
+      (Arm.LeadRight, 2, (0.18, 0.02, 0.34), SLACK_READ, true),
+      (Arm.LeadRight, 4, (0.29, 0.02, -0.05), SLACK_READ, true),
+      (Arm.FollowLeft, 4, (-0.03, 0.10, -0.21), SLACK_READ, true),
+      (Arm.FollowRight, 8, (-0.24, -0.09, -0.14), SLACK_READ, true),
+      (Arm.LeadLeft, 4, (-0.11, 0.06, -0.30), SLACK_WIDE, true),
+      (Arm.LeadLeft, 9, (-0.09, -0.38, -0.21), SLACK_WIDE, true),
+      (Arm.LeadRight, 8, (-0.02, -0.23, 0.14), SLACK_WIDE, true),
+      (Arm.FollowRight, 2, (-0.08, 0.31, -0.28), SLACK_WIDE, false),
+    ]:
+      var score_spoiled = score
+      template carry: untyped = score_spoiled.kepts[ord(arm)].stops[stop].carry
+        ## Alias place that is spoiled.
+      carry = carryTo(carry.wrist + off, carry.elbow)
+      let
+        spoiled = score_spoiled.play
+        dance = spoiled.bettered(slack)
+      checkpoint &"`{arm}`, stop `{stop}` off by `{off}`: `{spoiled.trouble}` wrong at first, " &
+        &"`{dance.trouble}` after, blocked at `{dance.blocked}`"
+      check spoiled.trouble > 0
+      check dance.trouble <= spoiled.trouble
+      if is_cleared:
+        check spoiled.blocked.len > 0
+        check dance.blocked.len == 0
 
 
   test "stretch played again leaves rest of dance as it was":
