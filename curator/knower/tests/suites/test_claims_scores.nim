@@ -112,12 +112,14 @@ func initTime(kind, call: string; outcome: float): Claim =
   result.kind = kind
 
 
-func initFindings(call, text: string; outcome: Option[float]): Claim =
+func initFindings(
+  call, text: string; position: int; outcome: Option[float]; unit = UnitNumber.Count
+): Claim =
   ## Build row of reviewer of call, by same delegate, whose estimate of text gives outcome.
   result = initNumber(text, 3, 7, 12, 0)
   (result.delegate, result.call, result.kind) = ("d".idNamed, call, "reviewer")
-  result.number = some(Number(low: 3, median: 7, high: 12, outcome: outcome,
-    unit: UnitNumber.Count))
+  result.position = position
+  result.number = some(Number(low: 3, median: 7, high: 12, outcome: outcome, unit: unit))
 
 
 func uncounted(lines: openArray[string]): seq[string] =
@@ -933,40 +935,68 @@ suite "spread of each kind":
     ])
 
 
-  test "spread gives findings of each call from its estimate of findings, as whole numbers (#1720)":
-    # Case as found: from 2026-12-06 to 2026-12-24, 168 reviews gave median of 9 findings.
+  test "spread gives findings of each call, as its last estimate of all of them gives (#1720)":
+    # Case as found: from 2026-12-06 to 2026-12-24, reviews gave median of 9 findings.
     #   Delegates estimated 5, since start gave past tokens, cost and time, and no findings.
     # Domain:
-    #   Text of table and of bullet, with word in any case.
-    #   Estimate of findings of one sort before and after estimate of all, and mark of resolver.
-    #   Estimate with no result, and count of other things, which give none.
-    const
-      text_all = "The report ranks 3 to 12 findings."
-      text_sort = "The report marks 3 to 12 findings `behaviour`."
-    var resolver = initFindings("b", text_all, some(9.0))
+    #   Texts of estimate of all findings, one of bullet whose text alone names its unit.
+    #   Result of zero, which is count too.
+    #   Second block of call, in each order of log, and second block with no result.
+    #   Mark of resolver beside delegate that gives no result.
+    const text_all = "The report ranks 3 to 12 findings."
+    var resolver = initFindings("e", text_all, 4, some(18.0))
     resolver.marker = Marker.Resolver
     let found = @[
-      initFindings("a", text_all, some(5.0)),
-      initFindings("b", text_sort, some(2.0)),  # sort before all
-      initFindings("b", text_all, some(9.0)),
+      initFindings("a", "The second report lists 3 to 12 Findings.", 4, some(0.0)),
+      initFindings("b", "3 to 12 findings", 9, some(9.0)),  # second block of call, first in log
+      initFindings("b", text_all, 4, some(30.0)),
+      initFindings("c", "Count: 3 to 12 findings", 4, some(9.0), unit = UnitNumber.Unspecified),
+      initFindings("d", text_all, 4, some(30.0)),
+      initFindings("d", text_all, 9, none(float)),  # second block gives no result
+      initFindings("e", text_all, 4, none(float)),
       resolver,
-      initFindings("c", "Findings reported: 3 to 12", some(18.0)),
-      initFindings("c", text_sort, some(4.0)),  # sort after all
-      initFindings("d", text_all, none(float)),  # call that gives no result gives no row
-      initFindings("e", "The branch holds 3 to 12 commits.", some(99.0)),
-      initTime("reviewer", "e", 6),  # call that counts other things alone
+      initTime("reviewer", "d", 6),
     ]
     check found.linesSpread == @[
       LEGEND_SPREAD,
       "| kind     | calls | tokens | cost | timed | time | counted | findings |",
       "| -------- | ----- | ------ | ---- | ----- | ---- | ------- | -------- |",
-      # 5 + 0.1 × 4 rounds to 5; 9; 9 + 0.9 × 9 rounds to 17.
-      "| reviewer | 4     | -      | -    | 1     | -    | 3       | 5, 9, 17 |",
+      # 0 + 0.15 × 9 rounds to 1; 9; 9 + 0.85 × 9 rounds to 17.
+      "| reviewer | 5     | -      | -    | 1     | -    | 4       | 1, 9, 17 |",
     ]
-    for calls in 0..2:  # fewer than 3 calls say little, and no count at all gives no row
-      let few = found.filterIt(it.call in ["a", "b"][0..<calls])
-      check few.linesSpread.len == (if calls == 0: 0 else: 4)
-      if calls > 0: check few.linesSpread[3].endsWith("| " & $calls & "       | -        |")
+    let few = [found[0], found[3]]  # two calls say little
+    check few.linesSpread[3].endsWith("| 2       | -        |")
+
+
+  test "spread takes no count but that of all findings of call (#1720)":
+    # Case as found by review of 2026-12-24: call of surveyor counted text templates.
+    #   Its text held word `findings`, so table took 248 as findings of call.
+    # Domain:
+    #   Findings of one sort, findings of other thing, count of other thing, and word elsewhere.
+    #   Text of all findings beside each unit that is no count, and beside none.
+    const
+      text_all = "The report ranks 3 to 12 findings."
+      texts = [
+        "Count: distinct text templates of the findings of koch in `curator/audit/src`: 3 and 12",
+        "The report marks 3 to 12 findings `behaviour`.",
+        "The report ranks 3 to 12 major findings.",
+        "The critic marks 3 to 12 findings held.",
+        "The diff clears 3 to 12 findings of the last review.",
+        "The branch holds 3 to 12 commits.",
+        "findings",
+        "",
+      ]
+    var rows: seq[(string, UnitNumber)]
+    for text in texts: rows.add (text, UnitNumber.Count)
+    for unit in UnitNumber:
+      if unit != UnitNumber.Count: rows.add (text_all, unit)
+    for (text, unit) in rows:
+      # Give each call its cost, so that kind takes row whose count of findings test reads.
+      var found: seq[Claim]
+      for call in ["a", "b", "c"]:
+        found.add initCall("reviewer", call, cost = 1)
+        found.add initFindings(call, text, 4, some(9.0), unit = unit)
+      check found.linesSpread[3].endsWith("| 0       | -        |")
 
 
   test "cell of spread keeps two digits, rounds to whole number from 10, and to `M` from 1000k":
