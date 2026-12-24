@@ -4861,8 +4861,10 @@ proc runSuite() {.async.} =
   # le liste cu fendi le temci be ro pixra ta'i le klesi be lo nu gunka to `#1489` toi
   #   .i ro klesi poi fasnu cu ponse pa linji ta'i le porsi be le traji clani nu gunka
   #   .i le liste cu ralte lo nu gunka ca lo nu ri kalri po'o
+  #   .i le pamoi pixra cu cfari ba lo nu le liste cu kalri
   editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
   editor.focused
+  for k in 0..<2: await nextFrame()
   for k in 0..<KEYS_PROFILE: editor.inputted("insertText", " ")
   for k in 0..<FRAMES_CURVE: await nextFrame()
   curveDrawn()
@@ -4879,14 +4881,24 @@ proc runSuite() {.async.} =
   for row in ["every", "slowest"]:
     expectThat partsGrown(cstring("#frames-" & row)) > 0.0,
         "bar of " & row & " splits its time by work"
-  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+
+  # le liste cu ralte no nu gunka poi fasnu ca lo nu ri ganlo
+  #   .i ji'a ri na ralte le gunka be le pixra poi ri binxo lo ganlo ca ke'a
+  #   .i ki'u bo le temci be di'u pixra cu vasru lo temci poi le liste cu ganlo ca ke'a
   for k in 0..<KEYS_PROFILE: editor.inputted("insertText", " ")
   editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  for k in 0..<KEYS_PROFILE: editor.inputted("insertText", " ")
+  await settled()
+  for k in 0..<FRAMES_CURVE: await nextFrame()
+  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  for k in 0..<FRAMES_CURVE: await nextFrame()
   curveDrawn()
-  let calls_shut = shownAll("#frames-tasks tbody td:nth-child(2)").mapIt(parseInt($it))
-  expectThat worksListed().find(cstring("Typing")) == at_typing and
-      calls_shut[at_typing] == calls[at_typing],
-      "shut panel counts no work; got `" & $calls_shut & "` after `" & $calls & "`"
+  let
+    calls_shut = shownAll("#frames-tasks tbody td:nth-child(2)").mapIt(parseInt($it))
+    at_shut = worksListed().find(cstring("Typing"))
+  expectThat at_shut >= 0 and calls_shut[at_shut] == calls[at_typing], "panel counts neither " &
+      "work while it is shut nor work of frame that shut cut; got `" & $calls_shut[at_shut] &
+      "` calls of typing after `" & $calls[at_typing] & "`"
   editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
   ended "Panel splits time of frames by work, and lists each work by its longest task, while " &
       "open alone"

@@ -216,6 +216,16 @@ suite "Internal: Frame times":
       if k > 0: check rows[k-1].longest >= row.longest
 
 
+  test "Work of frame that panel cut as it shut joins no later frame":
+    var frames: FrameTimes
+    frames.added(Work.Typing, 30.0)
+    frames.emptied
+    frames.added(Work.Drawing, 1.0)
+    frames.recorded(2.0)
+    check frames.rows.mapIt(it.work) == @[Work.Drawing]
+    check isNear(frames.split.every[Work.Untimed], 1.0)
+
+
   test "Window forgets work of frames that leave it":
     var frames: FrameTimes
     for k in 0 ..< FRAMES_WINDOW + 37:
