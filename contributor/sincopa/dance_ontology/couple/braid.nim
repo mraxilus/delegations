@@ -63,8 +63,8 @@ func strand*(figure: Figure, link: Side): Option[Strand] =
   ## Read one connection off couple as it stands, or none where that hand of lead is free.
   if figure.hold[link].isNone: return
   let
-    lead = 3 * ord(arm(Dancer.Lead, link))
-    follow = 3 * ord(arm(Dancer.Follow, figure.hold[link].get))
+    lead = SPOTS_ARM * ord(arm(Dancer.Lead, link))
+    follow = SPOTS_ARM * ord(arm(Dancer.Follow, figure.hold[link].get))
   template at(capsule: int, is_end: bool): Vector =
     ## Read one end of one link.
     figure.spots[if is_end: figure.capsules[capsule].z else: figure.capsules[capsule].a].at
@@ -124,28 +124,18 @@ func elbowLaid*(shoulder, wrist, hint: Vector, size = 1.0): Vector =
       aside.unit.get((0.0, 0.0, -1.0)) * sqrt(max(0.0, upper * upper - share * share))
 
 
-func reachTo*(pose: var Pose; arm: Arm; grip: Vector; turned: array[Dancer, float]; stoops: Stoops) =
+func reachTo*(
+  pose: var Pose; arm: Arm; grip: Vector; turned: array[Dancer, float]; stoops: Stoops
+) =
   ## Lay arm out so that its hand is at grip: wrist short of it, elbow out and under.
   let
     who = arm.dancer
     chest = initFrame(turned.heading(who), 0.0, 1.0, stoops[who], pose.foot(who))
-    shoulder = chest.toRoom((0.18 * arm.hand, 0.0, 1.40))
+    shoulder = chest.toRoom((OUT_SHOULDER * arm.hand, 0.0, UP_SHOULDER))
     wrist = grip - (grip - shoulder).unit.get((0.0, 0.0, 1.0)) * DEPTH
+    hint = chest.right * (0.6 * arm.hand) - (0.0, 0.0, 0.6)
   pose.setPoint(arm.wrist, wrist)
-  pose.setPoint(arm.elbow, elbowLaid(shoulder, wrist, chest.right * (0.6 * arm.hand) - (0.0, 0.0, 0.6)))
-
-
-func layArm*(
-  pose: var Pose; arm: Arm; middle, right, fore, place: Vector; size: float
-) =
-  ## Lay free arm out with its wrist at one place from its shoulder: out, ahead and up.
-  let
-    shoulder = middle + right * (0.18 * size * arm.hand) + (0.0, 0.0, 1.40 * size)
-    wrist = shoulder + (right * (place.x * arm.hand) + fore * place.y + (0.0, 0.0, place.z)) * size
-    hint =
-      right * (ELBOW_HANGS.x * arm.hand) + fore * ELBOW_HANGS.y + (0.0, 0.0, ELBOW_HANGS.z)
-  pose.setPoint(arm.wrist, wrist)
-  pose.setPoint(arm.elbow, elbowLaid(shoulder, wrist, hint, size))
+  pose.setPoint(arm.elbow, elbowLaid(shoulder, wrist, hint))
 
 
 func smooth*(share: float): float =
@@ -159,6 +149,7 @@ func laid*(ask: Ask, layout: Layout): Pose =
   ##   Line strands twist about runs from chest of lead, through grips, to chest of follow.
   ##     Couple Face-to-back bend it over crown, and turn of that bend is no twist of strands.
   ##   Twist is counted from dancer who stands, since their hands are where hold rests.
+  ##   Kept whole past sixty lines: every point is read off same few runs, laid out at its top.
   let
     risen = smooth((ask.turned.away - RISE_FROM) / (RISE_TO - RISE_FROM))
     twist = ask.wound * PI
@@ -182,7 +173,7 @@ func laid*(ask: Ask, layout: Layout): Pose =
     middle = between * (1.0 - risen) + over * risen
     rise = 0.32 * risen - 0.2
   var chests: array[Dancer, Vector]
-  for who in Dancer: chests[who] = origins[who] + fores[who] * 0.25 + (0.0, 0.0, 1.40 + rise)
+  for who in Dancer: chests[who] = origins[who] + fores[who] * 0.25 + (0.0, 0.0, UP_SHOULDER + rise)
   let
     way_lead = (middle - chests[Dancer.Lead]).unit.get((0.0, 1.0, 0.0))
     way_follow = (chests[Dancer.Follow] - middle).unit.get((0.0, 1.0, 0.0))
@@ -214,7 +205,7 @@ func laid*(ask: Ask, layout: Layout): Pose =
           else:
             around(twist * (1.0 - (1.0 - share) * layout.share_wrist) - start, spread_wrist,
               middle + way_follow * DEPTH, way_follow)
-        shoulder = origins[who] + rights[who] * (0.18 * arm.hand) + (0.0, 0.0, 1.40)
+        shoulder = origins[who] + rights[who] * (OUT_SHOULDER * arm.hand) + (0.0, 0.0, UP_SHOULDER)
         hint = rights[who] * (0.6 * arm.hand) + fores[who] * (0.6 * risen) - (0.0, 0.0, 0.6)
       result.setPoint(arm.wrist, wrist)
       result.setPoint(arm.elbow, elbowLaid(shoulder, wrist, hint))

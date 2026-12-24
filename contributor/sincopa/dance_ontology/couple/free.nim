@@ -8,7 +8,8 @@
 ##       So arm leaves late and comes back.
 ##     Route is one place for each knot, and easiest is found by dynamic programming.
 ##     Place nought is where arm would be were nothing in its way, and route starts and ends there.
-##   Knots stand `KNOT_SECONDS` apart, so `HOP_MOST` bounds how fast hand goes.
+##   Knots stand `KNOT_SECONDS` apart, and `HOP_MOST` bounds hop of hand from one to next.
+##     Band moves route after that, so speed of played dance is held by tests (`SPEED_MOST`).
 ##     Rejected: one knot for each moment.  Hand then crosses other arm within one moment.
 ##       Band cannot slow it there, since any slower way touches, and links stay stretched.
 ##   Only stretches where place nought is blocked are planned, with time either side to go round.
@@ -64,7 +65,7 @@ func layMap(): seq[Carry] =
           )
         result.add (elbowLaid((0.0, 0.0, 0.0), wrist, ELBOW_HANGS), wrist)
 
-const PLACES = layMap()  ## Hold map, once for every arm.
+const PLACES_ARM = layMap()  ## Hold map, once for every arm.
 
 
 func body(
@@ -165,6 +166,7 @@ proc route*(
 ) =
   ## Lead one free arm round what is in its way; `rate` counts moments in second.
   ##   Route may start anywhere where motion does, unless its first moment is held; so its last.
+  ##   Kept whole past sixty lines: costs, search and way back share one map of places.
   var
     watched: seq[Figure]
     wanted = newSeq[Carry](moments.len)
@@ -176,7 +178,7 @@ proc route*(
   for figure in figures: watched.add figure.only(arm, later)
   for i, moment in moments: wanted[i] = easy[i].carry(arm, moment.guide, size)
 
-  func at(i, place: int): Carry = (if place == 0: wanted[i] else: PLACES[place])
+  func at(i, place: int): Carry = (if place == 0: wanted[i] else: PLACES_ARM[place])
     ## Read place of map at one moment.
 
   proc placed(i: int, carry: Carry): Figure =
@@ -200,7 +202,8 @@ proc route*(
       var (first, last) = (i - 1, i)
       while first > 0 and isFree(first) and i - first < room: dec first
       while last < moments.high and isFree(last) and last - i < room: inc last
-      if stretches.len > 0 and first <= stretches[^1].last:
+      # Moment that holds parts two stretches, since route may move every moment inside one.
+      if stretches.len > 0 and first <= stretches[^1].last and isFree(first):
         stretches[^1].last = max(last, stretches[^1].last)
       else: stretches.add (first, last)
     before = after
@@ -210,14 +213,14 @@ proc route*(
     var knots = @[stretch.first]
     while knots[^1] < stretch.last: knots.add min(stretch.last, knots[^1] + knot)
     var
-      crowds = newSeq[array[PLACES.len, float]](knots.len)
-      hands = newSeq[array[PLACES.len, tuple[elbow, wrist: Vector]]](knots.len)
+      crowds = newSeq[array[PLACES_ARM.len, float]](knots.len)
+      hands = newSeq[array[PLACES_ARM.len, tuple[elbow, wrist: Vector]]](knots.len)
     let
       is_open_first = stretch.first == 0 and isFree(0) and not is_held_first
       is_open_last =
         stretch.last == moments.high and isFree(moments.high) and not is_held_last
     for k, i in knots:
-      for place in 0..<PLACES.len:
+      for place in 0..<PLACES_ARM.len:
         # Route ends where arm is wanted, unless motion itself starts or ends there.
         if place != 0 and
             ((k == 0 and not is_open_first) or (k == knots.high and not is_open_last)):
@@ -243,9 +246,9 @@ proc route*(
 
     # Prove every way out of last hold and into next: few are clear, and each other way fails.
     var
-      proofs = newSeq[array[PLACES.len, array[PLACES.len, Proof]]](knots.len)
+      proofs = newSeq[array[PLACES_ARM.len, array[PLACES_ARM.len, Proof]]](knots.len)
       picked = newSeq[int](knots.len)
-    for place in 0..<PLACES.len:
+    for place in 0..<PLACES_ARM.len:
       if not is_open_first:
         proofs[1][0][place] = if isClear(1, 0, place): Proof.Clear else: Proof.Struck
       if not is_open_last:
@@ -254,20 +257,20 @@ proc route*(
     # Seek easiest route, prove it, weigh each step that fails, and seek again.
     for _ in 1..STRIKES_MOST:
       var
-        totals: array[PLACES.len, float]
-        came = newSeq[array[PLACES.len, int]](knots.len)
-      for place in 1..<PLACES.len:
+        totals: array[PLACES_ARM.len, float]
+        came = newSeq[array[PLACES_ARM.len, int]](knots.len)
+      for place in 1..<PLACES_ARM.len:
         totals[place] = if is_open_first: crowds[0][place] else: Inf
       for k in 1..knots.high:
         let moving = float(knots[k] - knots[k-1])
-        var next: array[PLACES.len, float]
-        for z in 0..<PLACES.len:
+        var next: array[PLACES_ARM.len, float]
+        for z in 0..<PLACES_ARM.len:
           next[z] = Inf
           if crowds[k][z] == Inf: continue
           let
             astray = hands[k][z].wrist - hands[k][0].wrist
             cost = (crowds[k][z] + COST_PLACE * dot(astray, astray)) * moving
-          for a in 0..<PLACES.len:
+          for a in 0..<PLACES_ARM.len:
             if totals[a] == Inf: continue
             let
               hop = hands[k][z].wrist - hands[k-1][a].wrist
@@ -281,7 +284,7 @@ proc route*(
             came[k][z] = a
         totals = next
       picked[^1] = 0
-      for place in 1..<PLACES.len:
+      for place in 1..<PLACES_ARM.len:
         if totals[place] < totals[picked[^1]]: picked[^1] = place
       for k in countdown(knots.high - 1, 0): picked[k] = came[k+1][picked[k+1]]
       var found = 0

@@ -35,6 +35,8 @@ type  #  Define height of connection, what is asked, and guide solver follows.
   Guide* = object  ## Define heights each grip keeps to, and where lead carries it.
     turned*: array[Dancer, float]
     stoops*: Stoops
+    waists*: array[Dancer, float]  ## Hold how far each chest is asked to turn on its hips.
+    firm_waist*: float  ## Hold how firmly it is kept there.
     floor*, ceiling*: array[Side, float]
     seat*: array[Side, Vector]  ## Hold place grip is drawn to.
     pull*: array[Side, float]  ## Hold how firmly it is drawn there; nought where it is not.
@@ -64,6 +66,7 @@ const  #  Set heights of levels, and angles at which hands come forward and down
   AHEAD = 0.20  ## Keep grips this far ahead of dancer who turns, before they come down.
   BEHIND = -0.12  ## Let grips go this far past crown.
   APART_EASE* = 0.62  ## Set how far apart couple stand at ease, as real couple do (median 0.65).
+  FIRM_WAIST* = 0.35  ## Weigh chest off way its hips face, for each radian.
   PULL_ONE = 0.3  ## Set how firmly one connection is drawn to its seat.
   PULL_TWO = 0.15  ## Set how firmly each of two is, since they stand either side of it.
 
@@ -130,6 +133,7 @@ func guide*(ask: Ask): Guide =
     if abs(ask.turned[Dancer.Lead]) > turned_follow: Dancer.Lead else: Dancer.Follow
   result.turned = ask.turned
   result.apart = APART_EASE
+  result.firm_waist = FIRM_WAIST
   for arm in Arm:
     result.carry[arm] = CARRY_HANG
     result.depth[arm] = DEPTH

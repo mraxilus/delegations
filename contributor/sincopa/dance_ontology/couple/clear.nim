@@ -8,7 +8,7 @@
 ##   So answer is proof and no sample: `isClear` never says yes to stretch it did not cover.
 ##     Cost: it may say no to stretch that is clear by less than `GAP_LEAST`.
 ##   Links run short between moments, since elbow swings round shoulder and spot runs straight.
-##     `turn.STRIDE_MOST` bounds that at 1.5 mm for longest stride.
+##     Nothing bounds that. In social dance it was 8.9 mm at most, measured halfway (2026-12-22).
 
 {.experimental: "strictFuncs".}
 
@@ -34,6 +34,7 @@ func clearance*(figure: Figure; a, z: Places): Clearance =
   ##   `figure` says which pairs are watched, and how thick each part is.
   ##     Its own places are not read.
   ##   Every point between two ends of part moves by mix of both, so no further than further one.
+  ##   Kept whole past sixty lines: each stage narrows pairs that next one looks at.
   var
     travel, reach: array[Figure.capsules.len, float]
     middle: array[Figure.capsules.len, Vector]

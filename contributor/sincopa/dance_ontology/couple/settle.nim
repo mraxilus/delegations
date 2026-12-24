@@ -10,7 +10,7 @@
 ##       At 100, one moment of two joined hands took half again as many steps, on prototype.
 ##     Cost: limit gives way by hair, so `GIVE` says how much, and margins are set over it.
 ##   Two marks stand for each joint: margin inside its end, which must hold, and ease before that.
-##   Pose that breaks nothing is `is_standing`, and no other pose leaves this folder.
+##   Pose that breaks nothing is `is_standing`; any other is given too, and caller has to ask.
 ##
 ##   Hot path: `weigh` runs once for each step.
 ##     Constant: 60 spots, 320 pairs passed over by ball, four arms.
@@ -73,6 +73,7 @@ const  #  Weigh limits and comforts, and bound steps.
   COS_BEND = cos(BEND_UPPER - MARGIN)
   COS_BEND_EASE = cos(BEND_UPPER - degToRad(35.0))
   COS_WRIST = cos(WRIST_UPPER - MARGIN)
+  BEND_SHOWN = degToRad(10.0)  ## Read roll only of elbow bent this far: straight arm shows none.
   ORDER_ELBOWS = 0.03  ## Keep right elbow this far to right of left one (issue 375).
   APART_MOST = 1.2
   CONE_AHEAD = 0.6  ## Keep partner within this slope of straight ahead, so couple never circle.
@@ -160,13 +161,14 @@ func weighArm(
   arm: Arm;
 ) =
   ## Weigh one arm: its lengths, its joints against their ends, and how it hangs or holds.
-  template shoulder: untyped = figure.spots[figure.capsules[3*ord(arm)].a]
+  ##   Kept whole past sixty lines: its terms share links and frame, read once at its top.
+  template shoulder: untyped = figure.spots[figure.capsules[SPOTS_ARM*ord(arm)].a]
     ## Alias shoulder, since `let` of object copies it.
-  template elbow: untyped = figure.spots[figure.capsules[3*ord(arm)].z]
+  template elbow: untyped = figure.spots[figure.capsules[SPOTS_ARM*ord(arm)].z]
     ## Alias elbow.
-  template wrist: untyped = figure.spots[figure.capsules[3*ord(arm)+1].z]
+  template wrist: untyped = figure.spots[figure.capsules[SPOTS_ARM*ord(arm)+1].z]
     ## Alias wrist.
-  template tip: untyped = figure.spots[figure.capsules[3*ord(arm)+2].z]
+  template tip: untyped = figure.spots[figure.capsules[SPOTS_ARM*ord(arm)+2].z]
     ## Alias end of hand.
 
   func pressLength(equations: var Equations; a, z: Spot; length, firm: float) =
@@ -297,6 +299,7 @@ func weigh(
   keeping: float
 ) =
   ## Weigh pose: every limit, every comfort, and how far it is from pose kept to.
+  ##   Kept whole past sixty lines: it is one list of all that has weight, in one place.
   for value in equations.curve.mitems: value = 0.0
   for value in equations.slope.mitems: value = 0.0
   equations.cost = 0.0
@@ -314,8 +317,8 @@ func weigh(
     equations.weighArm(figure, guide, right_arm)
     if order < 0.0:
       var row: Row
-      row.add(figure.spots[figure.capsules[3*ord(right_arm)].z], right)
-      row.add(figure.spots[figure.capsules[3*ord(left_arm)].z], -right)
+      row.add(figure.spots[figure.capsules[SPOTS_ARM*ord(right_arm)].z], right)
+      row.add(figure.spots[figure.capsules[SPOTS_ARM*ord(left_arm)].z], -right)
       row.others[who.waist] += dot(apart, fore)
       equations.press(row, order, FIRM_TURN)
       equations.note(Limit.Elbows, -order / GIVE_ELBOWS)
@@ -382,7 +385,7 @@ func weigh(
     if guide.landing[arm] == 0.0 or figure.contact.lands[arm].isNone: continue
     equations.pressTogether(figure.tip(arm), figure.landing(arm), guide.landing[arm])
 
-  # Stand couple easily: some way apart, partner ahead, and neither waist turned.
+  # Stand couple easily: some way apart, partner ahead, and each waist turned as asked.
   let (ahead_firm, aside_firm) = if guide.is_placed: (FIRM_PLACE, FIRM_PLACE) else: (0.5, 0.7)
   equations.pressOne(APART, pose[APART] - guide.apart, ahead_firm)
   equations.pressOne(ASIDE, pose[ASIDE] - guide.aside, aside_firm)
@@ -398,7 +401,7 @@ func weigh(
     let
       turned = pose[who.waist]
       past = abs(turned) - (WAIST_UPPER - MARGIN)
-    equations.pressOne(who.waist, turned, 0.35)
+    equations.pressOne(who.waist, turned - guide.waists[who], guide.firm_waist)
     if past > 0.0:
       equations.pressOne(who.waist, past * float(sgn(turned)), FIRM_TURN)
       equations.note(Limit.Waist, past / GIVE_TURN)
@@ -437,6 +440,43 @@ func solve(desk: var Desk, step: var Pose, damping: float): bool =
     step[i] = step[i] / factor(i, i)
     for j in 0..<i: step[j] -= factor(i, j) * step[i]
   true
+
+
+func roomJoints*(figure: Figure, pose: Pose, arm: Arm): array[Joint, float] =
+  ## Read how far each joint of one arm stands inside its end, in radians: under nought is past it.
+  ##   Figure is one that pose was last placed in, wherever pose is from.
+  ##     So pose that nobody solved, as one asked for by hand, is judged by same ends.
+  ##   Straight arm shows no roll, and free hand no bend of wrist, so each reads whole turn.
+  let
+    base = SPOTS_ARM * ord(arm)
+    chest = figure.chests[arm.dancer]
+    shoulder = figure.spots[figure.capsules[base].a].at
+    (elbow, wrist, tip) = (figure.elbow(arm), figure.wrist(arm), figure.tip(arm).at)
+
+  func toChest(v: Vector): Vector =
+    ## Read direction in chest's terms, left arm in mirror.
+    let way = v.unit.get((0.0, 0.0, -1.0))
+    (dot(way, chest.right) * arm.hand, dot(way, chest.fore), dot(way, chest.up))
+
+  let
+    (upper, fore, palm) =
+      ((elbow - shoulder).toChest, (wrist - elbow).toChest, (tip - wrist).toChest)
+    bend = arccos(clamp(dot(upper, fore), -1.0, 1.0))
+  result[Joint.Reach] = -reach(upper).past
+  result[Joint.Roll] =
+    if bend < BEND_SHOWN: TAU else: rollInside(roll(upper, fore).at, upper).by
+  result[Joint.Bend] = BEND_UPPER - bend
+  result[Joint.Wrist] =
+    if figure.contact.isFree(arm): TAU
+    else: WRIST_UPPER - arccos(clamp(dot(fore, palm), -1.0, 1.0))
+  result[Joint.Waist] = WAIST_UPPER - abs(pose[arm.dancer.waist])
+
+
+func worst*(room: array[Joint, float]): tuple[joint: Joint, room: float] =
+  ## Name joint that stands nearest its end, or furthest past it, and how far inside it is.
+  result = (Joint.Reach, room[Joint.Reach])
+  for joint in Joint:
+    if room[joint] < result.room: result = (joint, room[joint])
 
 
 func miss*(desk: Desk): tuple[amount: float, worst: Limit] = (desk.now.broken, desk.now.worst)

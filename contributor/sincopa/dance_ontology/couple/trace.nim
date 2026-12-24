@@ -96,7 +96,9 @@ iterator sides(pose: Pose, figure: Figure, guide: Guide): Pose =
   for link in Side:
     if figure.hold[link].isNone: continue
     for who in Dancer:
-      let head = pose.chest(who, guide.turned, guide.stoops, 1.0).toRoom((0.0, 0.0, TOP_HEAD))
+      let
+        chest = pose.chest(who, guide.turned, guide.stoops, 1.0)
+        head = chest.head(guide.stoops[who]).toRoom((0.0, 0.0, TOP_HEAD))
       for quarter in 0..3:
         let
           angle = PI * 0.25 + PI * 0.5 * float(quarter)
@@ -139,6 +141,7 @@ proc trace*(
   ## Find easiest way through every moment, from poses offered to it.
   ##   `every` says after how many moments other sides are tried.
   ##   Free arms are in way of nothing here; `free` plans them after.
+  ##   Kept whole past sixty lines: way forth and way back read same fans.
   var
     figures = figures_whole
     fans = newSeq[Fan](moments.len)

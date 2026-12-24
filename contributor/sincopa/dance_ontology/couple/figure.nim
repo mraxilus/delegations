@@ -13,11 +13,12 @@
 ##     Cost: dancer cannot shrug or roll shoulder apart from arm.
 ##   Trunk bends in one place, between hip joints (`HEIGHT_BEND`), and knees let hips down.
 ##     How far is asked, as turn is, and never found: bow is danced, and not way out of tight pose.
-##     Cost: back stays straight in bow, and head goes with it.
+##     Cost: back stays straight in bow.
+##   Neck bends in one place, at its root (`HEIGHT_NECK`), and carries head, which turns on it.
+##     Cost: neck does not curve, so chin comes nearer chest than it would.
 ##   Lead stands at origin and faces along y, before any turn; z is up, and x is lead's right.
 ##   Arm thins from shoulder to fingertip, since crossed wrists are where couple are closest.
-##     Radius runs straight between ends, and gap is read at closest points of two axes.
-##     Cost: that reads gap wide by at most 0.4 mm, computed for steepest taper here.
+##     Radius runs straight between ends, and gap is least of all along both.
 ##   Every place below is in metres, and every turn in radians, anticlockwise from above.
 
 {.experimental: "strictFuncs".}
@@ -48,6 +49,8 @@ type  #  Define dancers, arms, hold and contacts, and couple as spots, capsules 
   Stoop* = object  ## Define how far dancer bends.
     ahead*, aside*: float  ## Hold lean of trunk ahead and to own right, in radians.
     down*: float  ## Hold how far bent knees let hips down, in metres.
+    nod*, tilt*: float  ## Hold bend of neck ahead and to own right, as chest sees it, in radians.
+    look*: float  ## Hold how far head is turned left on chest, in radians.
 
   Stoops* = array[Dancer, Stoop]  ## Define how far each dancer bends.
 
@@ -82,7 +85,7 @@ type  #  Define dancers, arms, hold and contacts, and couple as spots, capsules 
     anchor: Anchor
 
   Anchor {.pure.} = enum  ## Define what part of trunk rides on.
-    Chest, Hips, Knee
+    Chest, Head, Hips, Knee
 
   Capsule* = object  ## Define one part between two spots, with radius at each.
     a*, z*: int
@@ -134,6 +137,9 @@ const  #  Lay out freedoms of pose, and measure links and parts.
   UP_SHOULDER* = float(HUMAN.shoulder_up)
 
   HEIGHT_BEND* = 0.95  ## Measure height trunk bends at, just over hip joints.
+  HEIGHT_NECK* = 1.44
+    ## Measure height neck bends at: root of neck, 0.85 of stature.
+    ##   Top of shoulder lies just under it, so hand laid there stays where chest is.
   LEG = 0.92  ## Measure floor to hip joint: two links, which knee parts about evenly.
 
   RADIUS_SHOULDER = float(HUMAN.limb)
@@ -149,15 +155,16 @@ const  #  Lay out freedoms of pose, and measure links and parts.
   TOP_CHEST = float(HUMAN.top[rig.Part.Torso])
   TOP_HEAD* = float(HUMAN.top[rig.Part.Head])
   MIDDLE_HEAD = TOP_HEAD - RADIUS_HEAD
+  BOTTOM_HEAD = 1.55  ## Locate middle of round that head ends in below, inside neck.
   TRUNK: array[10, Bulk] = [
     (Part.Torso, (-WIDE_CHEST, 0.0, 0.95), (-WIDE_CHEST, 0.0, TOP_CHEST - RADIUS_CHEST),
      RADIUS_CHEST, Anchor.Chest, Anchor.Chest),
     (Part.Torso, (WIDE_CHEST, 0.0, 0.95), (WIDE_CHEST, 0.0, TOP_CHEST - RADIUS_CHEST),
      RADIUS_CHEST, Anchor.Chest, Anchor.Chest),
-    (Part.Neck, (0.0, 0.0, 1.30), (0.0, 0.0, 1.55), RADIUS_NECK, Anchor.Chest, Anchor.Chest),
-    (Part.Head, (0.0, 0.0, 1.55), (0.0, 0.0, MIDDLE_HEAD), RADIUS_HEAD,
-     Anchor.Chest, Anchor.Chest),
-    (Part.Face, (0.0, 0.06, 1.555), (0.0, 0.06, 1.556), RADIUS_FACE, Anchor.Chest, Anchor.Chest),
+    (Part.Neck, (0.0, 0.0, 1.30), (0.0, 0.0, BOTTOM_HEAD), RADIUS_NECK, Anchor.Chest, Anchor.Head),
+    (Part.Head, (0.0, 0.0, BOTTOM_HEAD), (0.0, 0.0, MIDDLE_HEAD), RADIUS_HEAD,
+     Anchor.Head, Anchor.Head),
+    (Part.Face, (0.0, 0.06, 1.555), (0.0, 0.06, 1.556), RADIUS_FACE, Anchor.Head, Anchor.Head),
     (Part.Girdle, (-0.05, 0.0, 1.39), (-0.15, 0.0, 1.385), 0.05, Anchor.Chest, Anchor.Chest),
     (Part.Girdle, (0.05, 0.0, 1.39), (0.15, 0.0, 1.385), 0.05, Anchor.Chest, Anchor.Chest),
     (Part.Hips, (-0.055, 0.0, 0.90), (0.055, 0.0, 0.90), 0.12, Anchor.Hips, Anchor.Hips),
@@ -173,7 +180,7 @@ const  #  Lay out freedoms of pose, and measure links and parts.
     ## Keep upper arm this far from own other arm.
     ##   Dancer's own arms cross below elbow alone, as Architect ruled on issue 375.
   GAP_TRUNK = 0.05  ## Keep two trunks this far apart.
-  SPOTS_ARM = 3  ## Count spots of one arm but its hand's end: shoulder, elbow and wrist.
+  SPOTS_ARM* = 3  ## Count spots of one arm but its hand's end: shoulder, elbow and wrist.
   ENDS = 12  ## Locate first end of hand among spots.
   SPOTS_TRUNK = 16  ## Locate first spot of trunk of lead.
   LANDINGS = 56  ## Locate first place hand is to land on.
@@ -183,7 +190,18 @@ const  #  Lay out freedoms of pose, and measure links and parts.
 func initSite*(bearing, height: float): Site =
   ## Find place on trunk at some height, by its bearing: anticlockwise from straight ahead.
   ##   Trunk there is two rounds side by side, so skin is flat between them and round past them.
+  ##   Over chest it is neck, which is one round, and it is head from where head is wider.
   let (ahead, left) = (cos(bearing), sin(bearing))
+  if height > TOP_CHEST:
+    let
+      drop = clamp(height, BOTTOM_HEAD - RADIUS_HEAD, BOTTOM_HEAD) - BOTTOM_HEAD
+      out_head = sqrt(max(0.0, RADIUS_HEAD * RADIUS_HEAD - drop * drop))
+      (share_out, share_up) =
+        if out_head > RADIUS_NECK: (out_head / RADIUS_HEAD, drop / RADIUS_HEAD) else: (1.0, 0.0)
+      reach = max(out_head, RADIUS_NECK)
+    return Site(
+      at: (-left * reach, ahead * reach, height),
+      away: (-left * share_out, ahead * share_out, share_up))
   if abs(left) * RADIUS_CHEST <= abs(ahead) * WIDE_CHEST:
     let way = if ahead > 0.0: 1.0 else: -1.0
     return Site(
@@ -204,8 +222,28 @@ func initSite*(side: Side): Site =
   Site(at: (OUT_LAID * hand, 0.0, TOP_GIRDLE), away: (0.0, 0.0, 1.0))
 
 
+func isOnHead*(site: Site): bool = site.at.z > HEIGHT_NECK
+  ## Say whether place goes with head, as neck bends, and not with chest.
+
+
 func skin*(site: Site, out_by: float): Vector = site.at + site.away * out_by
   ## Read place this far off skin, in own body's terms.
+
+
+func lean(frame: var Frame; fore, right, up: Vector; ahead, aside: float) =
+  ## Turn axes over from `up`, this far to `fore` and to `right` at once, in radians.
+  let lean = hypot(ahead, aside)
+  if lean == 0.0: return
+  let
+    way = fore * (ahead / lean) + right * (aside / lean)
+    (c, s) = (cos(lean), sin(lean))
+  func leaned(axis: Vector): Vector =
+    ## Turn axis that is square to `up`.
+    let share = dot(axis, way)
+    axis + way * (share * (c - 1.0)) - up * (share * s)
+  frame.right = frame.right.leaned
+  frame.fore = frame.fore.leaned
+  frame.up = way * s + up * c
 
 
 func initFrame*(hips, waist, size: float; stoop: Stoop; foot: Vector): Frame =
@@ -220,25 +258,27 @@ func initFrame*(hips, waist, size: float; stoop: Stoop; foot: Vector): Frame =
     fore: (-s, c, 0.0),
     up: (0.0, 0.0, 1.0),
   )
-  let lean = hypot(stoop.ahead, stoop.aside)
-  if lean == 0.0: return
-  let
-    (c_hips, s_hips) = (cos(hips), sin(hips))
-    (ahead, aside) = (stoop.ahead / lean, stoop.aside / lean)
-    way: Vector = (aside * c_hips - ahead * s_hips, aside * s_hips + ahead * c_hips, 0.0)
-    (c_lean, s_lean) = (cos(lean), sin(lean))
-  func leaned(axis: Vector): Vector =
-    ## Lean level axis over with spine.
-    let share = dot(axis, way)
-    axis + way * (share * (c_lean - 1.0)) - (0.0, 0.0, share * s_lean)
-  result.right = result.right.leaned
-  result.fore = result.fore.leaned
-  result.up = way * s_lean + (0.0, 0.0, c_lean)
+  let (c_hips, s_hips) = (cos(hips), sin(hips))
+  result.lean(
+    (-s_hips, c_hips, 0.0), (c_hips, s_hips, 0.0), (0.0, 0.0, 1.0), stoop.ahead, stoop.aside)
 
 
 func toRoom*(frame: Frame, own: Vector, size = 1.0): Vector =
   ## Read place on chest in room, from own body's terms for `HUMAN` size.
   frame.root + (frame.right * own.x + frame.fore * own.y + frame.up * (own.z - HEIGHT_BEND)) * size
+
+
+func head*(chest: Frame, stoop: Stoop, size = 1.0): Frame =
+  ## Find axes of head on chest, so that `toRoom` puts place on head where neck carries it.
+  ##   Head turns about its own neck first, and neck then leans, as chest sees it.
+  let (c, s) = (cos(stoop.look), sin(stoop.look))
+  result = Frame(
+    right: chest.right * c + chest.fore * s,
+    fore: chest.fore * c - chest.right * s,
+    up: chest.up,
+  )
+  result.lean(chest.fore, chest.right, chest.up, stoop.nod, stoop.tilt)
+  result.root = chest.root + (chest.up - result.up) * ((HEIGHT_NECK - HEIGHT_BEND) * size)
 
 
 func toOwn*(frame: Frame, at: Vector, size = 1.0): Vector =
@@ -377,13 +417,14 @@ func initSpot(site: Site; arm: Arm; stature: array[Dancer, float]): Spot =
     dancer: partner,
     own: site.at * stature[partner] +
       site.away * (RADIUS_HAND * stature[arm.dancer] + 1.5 * GAP_SKIN),
-    anchor: Anchor.Chest,
+    anchor: (if site.isOnHead: Anchor.Head else: Anchor.Chest),
   )
 
 
 func initFigure*(contact: Contact, stature: array[Dancer, float] = [1.0, 1.0]): Figure =
   ## Build couple in one contact: what each spot moves with, each capsule and each pair kept clear.
   ##   Nothing here changes with pose, so it is built once for each contact.
+  ##   Kept whole past sixty lines: order of its stages is order of spots, as `place` reads them.
   result.contact = contact
   result.stature = stature
 
@@ -480,26 +521,37 @@ func initFigure*(hold: Hold): Figure = initFigure(Contact(hold: hold))
 
 func place*(figure: var Figure; turned: array[Dancer, float]; stoops: Stoops; pose: Pose) =
   ## Put every spot where pose has it, with its slope by waist, and ball round each capsule.
-  ##   Turn and stoop of each dancer are asked each time, so no spot stands by those of other moment.
+  ##   Turn and stoop of each dancer are asked each time, so no spot stands by other moment's.
   ##   Hot path: runs once for each weighing of pose.
   ##     Its work is constant, 60 spots and 32 capsules, and it allocates nothing.
-  var hips: array[Dancer, tuple[root, right, fore: Vector]]
+  ##   Kept whole past sixty lines: its stages follow order of spots that `initFigure` lays.
+  var
+    heads: array[Dancer, Frame]
+    hips: array[Dancer, tuple[root, right, fore: Vector]]
   for who in Dancer:
     let
       (size, stoop) = (figure.stature[who], stoops[who])
       heading = turned.heading(who)
       (c, s) = (cos(heading), sin(heading))
     figure.chests[who] = pose.chest(who, turned, stoops, size)
+    heads[who] = figure.chests[who].head(stoop, size)
     hips[who] = (pose.foot(who) - (0.0, 0.0, stoop.down), (c, s, 0.0), (-s, c, 0.0))
 
   template put(spot: var Spot) =
     ## Put spot that is part of trunk.
-    let own = spot.own
+    let
+      own = spot.own
+      above = own.z - HEIGHT_BEND * figure.stature[spot.dancer]
     if spot.anchor == Anchor.Chest:
       let chest = figure.chests[spot.dancer]
-      spot.at = chest.root + chest.right * own.x + chest.fore * own.y +
-        chest.up * (own.z - HEIGHT_BEND * figure.stature[spot.dancer])
+      spot.at = chest.root + chest.right * own.x + chest.fore * own.y + chest.up * above
       spot.turning = chest.fore * own.x - chest.right * own.y
+    elif spot.anchor == Anchor.Head:
+      let
+        chest = figure.chests[spot.dancer]
+        head = heads[spot.dancer]
+      spot.at = head.root + head.right * own.x + head.fore * own.y + head.up * above
+      spot.turning = cross(chest.up, spot.at - chest.root)
     else:
       let on = hips[spot.dancer]
       spot.at = on.root + on.right * own.x + on.fore * own.y + (0.0, 0.0, own.z)
@@ -556,36 +608,72 @@ func place*(figure: var Figure, turned: array[Dancer, float], pose: Pose) =
   figure.place(turned, default(Stoops), pose)
 
 
+func nearest(at, z_from, along_z: Vector, taper: float): float {.inline.} =
+  ## Find share along tapered part whose skin is nearest to point.
+  ##   Thick end draws it off foot of perpendicular, by slope of taper.
+  let
+    square = dot(along_z, along_z)
+    foot = dot(at - z_from, along_z)
+    aside = norm(at - z_from - along_z * (foot / square))
+    rest = square - taper * taper
+  if rest <= 0.0: return (if taper > 0.0: 1.0 else: 0.0)  # Thick end holds all of thin one.
+  clamp((foot + aside * taper * sqrt(square / rest)) / square, 0.0, 1.0)
+
+
 func between*(
   a_from, a_to, z_from, z_to: Vector; radii_a, radii_z: tuple[first, last: float]
 ): tuple[gap, share_a, share_z: float, away: Vector] {.inline.} =
-  ## Measure gap between two capsules, where on each it is, and which way first leaves second.
+  ## Measure gap between two tapered parts, where on each it is, and which way first leaves second.
+  ##   Gap by two shares is convex, so it is least where both slopes vanish, or on edge of both.
+  ##     Rejected: closest points of two axes, less radius at each.
+  ##       It read forearm 8 mm inside chest as 3 mm clear, where thick end lay further from axis.
+  ##   No spot moves gap by more than it moves itself, which is what `clear` proves with.
   let
     along_a = a_to - a_from
     along_z = z_to - z_from
     offset = a_from - z_from
+    taper_a = radii_a.last - radii_a.first
+    taper_z = radii_z.last - radii_z.first
     square_a = dot(along_a, along_a)
     square_z = dot(along_z, along_z)
     both = dot(along_a, along_z)
-    offset_a = dot(along_a, offset)
-    offset_z = dot(along_z, offset)
     flat = square_a * square_z - both * both
 
-  # Find closest points of two axes, each held on its own line.
-  var share_a =
-    if flat > 1e-12: clamp((both * offset_z - offset_a * square_z) / flat, 0.0, 1.0) else: 0.5
-  var share_z = (both * share_a + offset_z) / square_z
-  if share_z < 0.0 or share_z > 1.0:
-    share_z = clamp(share_z, 0.0, 1.0)
-    share_a = clamp((both * share_z - offset_a) / square_a, 0.0, 1.0)
+  func at(share_a, share_z: float): tuple[gap, share_a, share_z: float, away: Vector] =
+    ## Read gap at two shares.
+    let
+      apart = offset + along_a * share_a - along_z * share_z
+      length = norm(apart)
+    result.share_a = share_a
+    result.share_z = share_z
+    result.away = apart * (1.0 / max(length, 1e-9))
+    result.gap = length - radii_a.first - taper_a * share_a - radii_z.first - taper_z * share_z
 
-  # Read gap less both radii there.
-  let
-    apart = offset + along_a * share_a - along_z * share_z
-    length = norm(apart)
-    radius_a = radii_a.first * (1.0 - share_a) + radii_a.last * share_a
-    radius_z = radii_z.first * (1.0 - share_z) + radii_z.last * share_z
-  (length - radius_a - radius_z, share_a, share_z, apart * (1.0 / max(length, 1e-9)))
+  # Find way that both slopes ask for: it leans to each part by its taper, and crosses both.
+  if flat > 1e-3 * square_a * square_z:
+    let
+      lean_a = (taper_a * square_z + taper_z * both) / flat
+      lean_z = -(taper_z * square_a + taper_a * both) / flat
+      rest = 1.0 - lean_a * taper_a + lean_z * taper_z
+    if rest > 0.0:
+      let
+        square = cross(along_a, along_z)
+        height = dot(offset, square) / sqrt(flat)
+        length = abs(height) / sqrt(rest)
+        to_a = length * taper_a - dot(offset, along_a)
+        to_z = -length * taper_z - dot(offset, along_z)
+        share_a = (to_a * square_z - to_z * both) / flat
+        share_z = (to_a * both - to_z * square_a) / flat
+      if share_a >= 0.0 and share_a <= 1.0 and share_z >= 0.0 and share_z <= 1.0:
+        return at(share_a, share_z)
+
+  # Else walk four edges: end of either part against whole of other.
+  result.gap = Inf
+  for share in [0.0, 1.0]:
+    let on_z = at(share, nearest(a_from + along_a * share, z_from, along_z, taper_z))
+    if on_z.gap < result.gap: result = on_z
+    let on_a = at(nearest(z_from + along_z * share, a_from, along_a, taper_a), share)
+    if on_a.gap < result.gap: result = on_a
 
 
 func between*(
