@@ -121,12 +121,15 @@ suite "Article IV":
       check checkMessages("a.nim", source).len == 1  # finding stays for hand
       check fixMessages("a.nim", source).source == source
     for rest in ["up x & \" in all\"", "up x & \" for \" & y", "up x & \" for \" & up y",
-                 "up x & &\" for {y}\"", "up x & \" for \" & y & \".\""]:
+                 "up x & &\" for {y}\"", "up x & \" for \" & y & \".\"", "up &x",
+                 "up &\"{x}\"", "up &\"{x}: \" & y"]:
       let source = "assert a, \"Bad; got \" & " & rest & "\n"
       check checkMessages("a.nim", source).len > 0
       check fixMessages("a.nim", source).source == source
     check fixMessages("a.nim", "assert a, \"Bad; got \" & x & \" of \" & up y\n").source ==
         "assert a, \"Bad; got `\" & x & \"` of \" & up y\n"  # value before command
+    check fixMessages("a.nim", "assert a, \"Bad; got \" & x&\" in all\"\n").source ==
+        "assert a, \"Bad; got `\" & x&\"` in all\"\n"  # glued on both sides, `&` joins
 
 
   test "IV.4 message ends at its line, before statement that `&` opens":
