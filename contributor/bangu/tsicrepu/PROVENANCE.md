@@ -81,8 +81,7 @@ got 12.8% of 717 sounds wrong in 8 bits, against 9.9% for the small one.
 **ONNX Runtime 1.32.0 runs it, and loads when the recogniser opens.** So the library and its suites
 build and run with neither file. It comes from the release of Microsoft on GitHub, under the MIT
 licence. The code calls it through the places of its table of functions, read from its header. The
-cost is that no compiler checks those calls. The verb `measure` makes them on 17 recordings, by hand
-until #1588, and a suite shows that gap as a skipped test.
+cost is that no compiler checks those calls. The verb `drive` makes them on 17 recordings.
 
 **The three files come from the store of the repository**, which holds each one to its SHA-256. The
 variable `TSICREPU_ASSETS` can name a folder that serves them instead, on a machine with no network.
@@ -101,7 +100,7 @@ So dropping it loses nothing.
 on purpose to the rules, the bounds, the curve of stress and the listener, on 2026-12-22, the
 suites caught 63. A static check of `listening.nim` caught the other 2. They do not hold the bounds
 0.7 and 0.5 of a chance, since they read them. Nor do they hold how little the live window may hear
-on each side. The verb `measure` holds 0.7 and the window through the real model, and nothing holds
+on each side. The verb `drive` holds 0.7 and the window through the real model, and nothing holds
 0.5 (Tests).
 
 **A glide between a consonant and a vowel is unclear.** It can be a soft consonant, which CLL 3.2
@@ -388,7 +387,7 @@ shows that two readings of CLL agree. Both come from one author, so a wrong read
 share stays unseen. The examples of CLL in `suites/test_leaves.nim` hold against that.
 
 **`tests/measured/hear_recordings.nim` hears real speech through the real model.** The verb
-`measure` fetches the archive of recordings, turns each one into WAV, and runs it. It hears each
+`drive` fetches the archive of recordings, turns each one into WAV, and runs it. It hears each
 recording whole and live, and counts what became of each sound that was said. It refuses an archive
 of other bytes, since the counts speak of these alone.
 
@@ -414,9 +413,9 @@ The rules of the measure, and what it does not reach:
   recordings hold no quiet room and little noise.
 - Pauses, stress and the edges of syllables are printed, and no count holds them. The texts give no
   stress, and their authors wrote pauses that a speaker can leave out.
-- **The runner does not run it yet**, and the store lacks the archive (Recordings). It would as the
-  verb `drive`, and `koch drive` asks the font faces of a page from each such project. This project
-  has no page, so #1588 asks for that change.
+- **`koch drive` runs it on the runner for each change of this project**, and `koch check` runs it
+  on each machine. The cost is 1 min more for each push. It prints the name of the processor, so a
+  red run says which one moved a count.
 - Rejected: a suite of `koch test` that hears the recordings. Each run of the suites would then
   fetch 147 MB, and take 1 min more.
 
@@ -435,10 +434,9 @@ around them read. It holds no lujvo, no borrowed word and no name yet.
 ## Recordings
 
 **One archive holds the 17 recordings that the figures below use, for a release of this
-repository.** The Architect ruled so (#1588D1). The store is to serve the archive from that release,
-so that the runner hears the same bytes as each machine. The release is out since 2026-12-23. The
-store does not serve it yet, which #1588 asks for. The verb `pack` builds the archive, and
-`tools/recordings.nim` lists each recording with its day, its digest and its text.
+repository.** The Architect ruled so (#1588D1). The store serves the archive from the release
+`recordings-1.0.0`, so the runner hears the same bytes as each machine. The verb `pack` builds the
+archive, and `tools/recordings.nim` lists each recording with its day, its digest and its text.
 
 - **The bytes are the same on each run.** The names are sorted, and the entries share one time and
   one owner. The format and the size of its blocks are fixed, and `tar` reads no option of the
@@ -474,7 +472,7 @@ Krause reads a prayer, and a poem that Dániel Arató wrote (CC BY-SA 2.5). Luky
 BY-SA 3.0). All come from Wikimedia Commons, in the versions of 2006 and 2011 that the Internet
 Archive keeps by day.
 
-The verb `measure` gives each count, and holds those of all recordings. `ffmpeg` turns each file
+The verb `drive` gives each count, and holds those of all recordings. `ffmpeg` turns each file
 into WAV, and the prayer ends at 42.3 s, where its text ends. Each count aligns the text with what
 was written, and leaves out pause and stress.
 
