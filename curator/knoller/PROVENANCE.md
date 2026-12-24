@@ -10,10 +10,13 @@
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | c512a684e4c1f0cf8563ea77574d08de288872eb |
 
-Origin: a curator project, from the brief of the Architect. It holds the fixers of `koch fix`
-that read the text of one file and nothing else, and the compiler that serves each pin. It holds
-the checks of one Nim file too, which the static pass of `curator/audit` calls. The fixers that ask
-the compiler stay in `curator/audit`. There is no vendored source.
+Origin: a curator project, from the brief of the Architect. It holds the fixers of `koch fix`,
+and the compiler that serves each pin. Most fixers read the text of one file alone. The fixers of
+type conversions and of renames, and the rule of markers, ask the semantic pass of the compiler. The
+rule of pure routines asks `nim check`, and the rule of needless parentheses asks the parser.
+
+Knoller holds the checks of one Nim file too, which the static pass of `curator/audit` calls. There
+is no vendored source.
 
 ## Package
 
@@ -193,9 +196,6 @@ stands as a finding of its own, with the help `rename by hand, since <reason>`.
   name.
 - `koch fix` gives the same help and the same value expected (`helpRefused` and `expectedRefused`
   of `rewrites.nim`), where `planText` or `planRename` refuses.
-- Gap: `koch fix` drops `CaseRename.is_clash` (`renames` of `fixes.nim` in `curator/audit`). So it
-  still expects a new name that the case rename or the cut refuses itself. The audit part of #1138
-  holds that change.
 - A refused entry block gives its reason in the help of its finding (`checkBlockEntry`).
 - Verified by `suites/test_command.nim` and `suites/test_packages.nim`, for each refused rename and
   each clash. `suites/test_names.nim`, `suites/test_cuts.nim` and `suites/test_rewrites.nim` hold
@@ -397,8 +397,8 @@ line and a rule id, and the same sentence comes last.
   LF and writes CRLF back (`isConverted`). So no CR reads as trailing whitespace, and no fix
   rewrites line endings. CRLF that a commit keeps stays a finding.
 - Verified by `suites/test_command.nim`, on a real checkout with `core.autocrlf=true`. The suite
-  also holds each setting and attribute that decides the conversion. A demo checkout gave 3
-  findings, where it gave 7 before. Cost: one git call in each directory of the files named.
+  also holds each setting and attribute that decides the conversion. Cost: one git call in each
+  directory of the files named.
 - Each line of output is a line of the file as given. A finding left in the fixed text traces
   back through the fix, as a rewrite does. A line that the fix inserts has no line as given, so
   a finding there prints with the path alone.
@@ -435,9 +435,10 @@ one (ruling 7258512260 on #1130).
   step that moves a fenced line. The checks report every rule, and `part` drops each report of a
   skipped rule. The note of a fence counts only the rules that the run takes.
 - Each library caller takes every rule but an experimental one (`RULES_LIBRARY`), as the
-  Architect ruled on #1130 (7258512260). So the static pass of `curator/audit`, each hook, `koch
-  check` and `koch fix` run each fast and expensive rule. An experimental rule gates no push until
-  it moves to another class, and runs only where `--rules` names it.
+  Architect ruled on #1130 (7258512260). So `koch fix` runs each fast and expensive rule. The
+  static pass of `curator/audit`, each hook and `koch check` do not run the layout checks of
+  `checkFormatting` yet, which wait for step 4 of #443. An experimental rule gates no push until it
+  moves to another class, and runs only where `--rules` names it.
 - `rulesLibrary` reads the set from the table of classes, as `rulesTaken` does, so a test gives it
   a table that holds an experimental rule. Each default of the library is `RULES_LIBRARY`. The
   audit renders a report of knoller only where that set takes its rule (`toFindings`). Its
@@ -483,9 +484,8 @@ a finding of `manual`, and the run exits 1.
 
 **The command line fixes each file on a pool of threads, one for each core (`pools.nim`).** The
 fix of a file reads its own file and what the run read, and nothing that the fix of another file
-writes. At `2d496af8`, one file waits for the one before it, and `koch fix` runs the same loop.
-There the fixes of all files take 26.6 s of the 65.0 s of `koch fix --dry-run curator/knoller`.
-Meanwhile three of the four cores wait (the profile on #1001).
+writes. `koch fix` runs its fixes on the same pool. A loop of one file at a time leaves three of
+four cores waiting, as the profile on #1001 shows.
 
 - `outcomeProven` gives each file to a thread of the pool, and each file that asked the parser
   again, after its batch answers. The parts keep the order of the files, as one loop gives them.
@@ -737,7 +737,7 @@ recipe.
 
 - On Windows, knoller fetches and builds nothing. Nim-lang.org publishes no tarball for Windows
   that this reads, and the build needs `sh`. So a pin comes from `PATH` or the cache alone there,
-  and one line on stderr names both places. Before, such a pin cloned Nim and then failed.
+  and one line on stderr names both places.
 - A compiler that will not start reads as none. On Windows no shell stands between, so the start
   raises, where `sh` exits 127.
 - The root of the cache is a proc, since the home directory is an effect on Windows. As a func,
@@ -843,9 +843,8 @@ toolchain that serves the pin of the project.
   Windows path holds one after its drive. Verified by `suites/test_symbols.nim`, through a colon
   in the name of a directory on POSIX.
 - A toolchain with no `nimsuggest` starts no run, and each of its files stays unresolved with
-  that reason. Output that holds no answer reads as none. Before, empty output read as one clean
-  answer. So on the PGA library at `749fecf`, with no `nimsuggest` on `PATH`, the two conversions
-  of `pga/multivectors.nim:75` stayed with no warning. Verified by `suites/test_symbols.nim`.
+  that reason. Output that holds no answer reads as none, and never as one clean answer. Verified
+  by `suites/test_symbols.nim`.
 - `nimsuggest` waits 250 ms between two commands on its input, so each site costs a quarter of a
   second at least. Measured on the container of the curator with 2.2.12, 2026-10-04: 300 sites of
   one small file took 76 s, with 0.6 s of processor time.
@@ -1477,8 +1476,8 @@ as `koch fix` runs it, and holds the exact output and a second run that writes n
   case with glyph operators asks it too. Commit `27763495` gave the same verdict on each such case,
   verified by hand, 2026-10-05, and 2.4.0 gives it, verified by hand, 2026-10-29. 2.4.4 gives it
   too, verified by the jobs of `check.yml` at `061b3083`, 2026-12-17.
-- The case of `test_mesh.nim` (#521) leaves no finding under the present rules, because spacing
-  now fixes `)*radius`. So it holds that each report on its lines prints at its line as given.
+- The case of `test_mesh.nim` (#521) leaves no finding under the rules, because spacing fixes
+  `)*radius`. So it holds that each report on its lines prints at its line as given.
   `suites/test_command.nim` holds a finding left at its line as given.
 - The case of the stub `tests/rga3d/test_rga3d.nim` (#443) depends on its path, and on the
   nimble file of the PGA library at its root. So it runs through `outcome`, as the command line
@@ -1487,7 +1486,7 @@ as `koch fix` runs it, and holds the exact output and a second run that writes n
 - Verified by hand, 2026-10-05: the suite ran against the parent of the commit that fixed each
   case, with a shim that proves nothing. Each case that a commit fixed failed at its parent. A
   case that holds a bound of its rule, such as `[1 .. ^1]`, passed there.
-- Cost: the suite asks the compiler for each case with candidates, about 6 s in all.
+- Cost: the suite asks the compiler for each case with candidates. Its time is unmeasured.
 
 ## Tokens
 
@@ -1681,8 +1680,8 @@ group sorted. The items sort into the slots they held, and a `key: value` item m
 - Cost: such a list stays even where its order moves nothing, and reading holds it. A built-in
   pragma missing from `PRAGMAS_BUILT_IN` reads as one that code defines, with the same cost.
 - The built-in pragmas come from the sets of `compiler/pragmas.nim`.
-- Verified by hand with `koch check-files`, 2026-10-02: the wired import check, now in
-  dictionary order, reports no new finding on the tree.
+- Verified by hand with `koch check-files`, 2026-10-02: the wired import check, in dictionary
+  order, reports no new finding on the tree.
 
 **Banners take the blank lines of X.2 exactly, and `strictFuncs` after the imports moves.** The
 banner fixer sets each run beside a banner to the count that `checkBanners` reads. The late
@@ -2622,7 +2621,7 @@ file that asked nothing gives the same result again. The command line asks at mo
   from its second run.
 - The prover is a proc value (`Prover`), so the suites stub it (`suites/stubs.nim`). The stub
   answers each case as commit `27763495` answered it, 2026-10-05. `suites/test_proofs.nim` and
-  `suites/test_regressions.nim` run the compiler that builds them, 2.4.0 in the job of knoller,
+  `suites/test_regressions.nim` run the compiler that builds them, 2.4.4 in the job of knoller,
   and hold their verdicts to the real parser.
 - The compiler is the caller's. `koch fix` passes the pin of each project. The command line takes
   `--nim:path`, else the pin of the nearest nimble file, else `nim` on `PATH` (`## Compilers`).
@@ -2738,8 +2737,9 @@ such as `got none.`, echoes no value and is no finding.
   text in another form takes an edit by hand.
 - Verified by `suites/test_messages.nim`.
 - Cost: a helper after a word stays a finding, since the rule reads no value of an operand. Each
-  of the 6 findings left in knoller is such a helper. Five are constants, as `condition` after
-  `; help: ` in `suites/test_waits.nim` is. One is the parameter `kind` of `suites/test_claims.nim`.
+  finding left in knoller is such a helper, as `condition` after `; help: ` in
+  `suites/test_waits.nim` is. Trap: the fix puts backticks round such a helper too, which changes
+  the text that its test expects. So each such finding takes a fix by hand.
 
 **Each value of a message stands in backticks, wherever it stands, and a value that opens its
 claim stays for hand (IV.4).** The Architect ruled so on rule 6 of #443, with no demand for the
@@ -3662,8 +3662,6 @@ placeholder. A name in another form, such as `kind` or `Kind`, is one finding of
   flag on `Declared` reaches the casing alone.
 - Cost: a reader of the kind alone sees a parameter, so `casing` and `isMiscased` read the flag
   beside it.
-- Cost: both forms pass, so one file may spell two generic parameters two ways. Reading holds it
-  until the rename.
 - Cost: the scanner reads the type as the signature spells it, so an alias of `typedesc` is
   unread.
 - Verified by `suites/test_names.nim` and `suites/test_declared.nim`.
@@ -4315,9 +4313,9 @@ there is unverified.
 - Trap: the runner of the suites finds them by a walk at compile time, and that walk finds none
   for another target. So a cross-compile of the runner proves nothing, and a file that imports
   each suite by name stands in for it.
-- Three tests skip on Windows, and each says why. `sha256sum` is no tool of Windows, and the stub
-  toolchain of two tests is a `sh` script. So a pin served from the cache, and its prover, are
-  proven on POSIX alone.
+- Each test that skips on Windows says why. The stub compilers and toolchains are `sh` scripts,
+  and `sha256sum` is no tool of Windows. So a pin served from the cache, its prover and each stub
+  compiler are proven on POSIX alone.
 - Cost: paths compare by case on Windows too, where the file system ignores case.
 
 ## Open questions
