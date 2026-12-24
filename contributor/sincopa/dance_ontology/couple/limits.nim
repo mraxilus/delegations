@@ -77,11 +77,15 @@ const  #  Set ends of joints, and margin solver keeps.
   NECK_BACK* = degToRad(84.0)
   NECK_ASIDE* = degToRad(49.0)
   NECK_TURN* = degToRad(86.0)  ## Bound turn of head either way, with neck upright.
-  ROLL_UPPER_SIDE = degToRad(40.0)
+  ROLL_UPPER_SIDE = degToRad(39.0)
     ## Bound roll outward with arm level or higher, off forearm that points up with arm out to side.
     ##   Arm out to side and turned 125 degrees out reads 38, and hand behind head 34.
   ROLL_LEAN_LOW = degToRad(20.0)
     ## Set how much sooner roll outward ends for arm that hangs: turned 80 degrees out there.
+  ROLL_LEAN_HIGH = degToRad(20.0)
+    ## Set how much sooner it ends for arm over level, so arm out to side turns no more than 125.
+  ROLL_LEAN_DOWN_AHEAD = degToRad(16.0)
+    ## Set how much sooner it ends for arm both ahead and under level, for same end there.
   ROLL_LEAN_AFT = degToRad(55.0)
     ## Set how much sooner it ends for arm straight back: still about 80 degrees out.
   ROLL_LEAN_AHEAD = degToRad(10.0)
@@ -196,12 +200,19 @@ func rollUpper*(upper: Vector): tuple[at: float, slope: Vector] =
   if upper.z < 0.0:
     result.at += ROLL_LEAN_LOW * upper.z
     result.slope.z = ROLL_LEAN_LOW
+  else:
+    result.at -= ROLL_LEAN_HIGH * upper.z
+    result.slope.z = -ROLL_LEAN_HIGH
   if upper.y < 0.0:
     result.at += ROLL_LEAN_AFT * upper.y
     result.slope.y = ROLL_LEAN_AFT
-  else:
-    result.at -= ROLL_LEAN_AHEAD * upper.y
-    result.slope.y = -ROLL_LEAN_AHEAD
+    return
+  result.at -= ROLL_LEAN_AHEAD * upper.y
+  result.slope.y = -ROLL_LEAN_AHEAD
+  if upper.z < 0.0:
+    result.at += ROLL_LEAN_DOWN_AHEAD * upper.y * upper.z
+    result.slope.y += ROLL_LEAN_DOWN_AHEAD * upper.z
+    result.slope.z += ROLL_LEAN_DOWN_AHEAD * upper.y
 
 
 func rollLower*(upper: Vector): tuple[at: float, slope: Vector] =
