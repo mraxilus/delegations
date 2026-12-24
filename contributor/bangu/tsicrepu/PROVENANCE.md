@@ -689,12 +689,13 @@ It wrote 109 marks for the whole recordings. Of these, 83 stand for a sound that
 stand for none, as where one unclear sound gives two marks. So one mark in four claims a sound too
 many.
 
-**What teaching gives** is counted on the same recordings, on 2026-12-24. The column of `teach` is
-one course of 1,200 steps by that verb, on the archive of PyTorch, before the open library came in.
-The other two courses ran in a trial in Python, which `teach` replaces. Trial alike means the same
-two kinds of speech. Each course ran once. The counts come from audio that `ffmpeg` brought to 16
-kHz first, so those of ZIPA differ by up to 1 from the ones above. No course heard a recording of
-this table. The synthetic voices said 1,124 sounds.
+**What teaching gives** is counted on the same recordings, on 2026-12-24. The counts come from audio
+that `ffmpeg` brought to 16 kHz first, so those of ZIPA differ by up to 1 from the ones above. No
+course heard a recording of this table. The synthetic voices said 1,124 sounds.
+
+The column of `teach` is one course of 1,200 steps by that verb, on the archive of PyTorch, before
+the open library came in. The other two courses ran in a trial in Python, which `teach` replaces.
+Trial alike means the same two kinds of speech. Each course ran once.
 
 | Sounds written right | ZIPA | `teach` | Trial alike | Trial, people alone |
 | --- | ---: | ---: | ---: | ---: |
