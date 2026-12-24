@@ -158,6 +158,7 @@ part of this until `curator/tallier` stands on `main`:
 
 - On the page, `Copied` alone copies, and a lean frame copies nothing. Verified by
   `test_works_javascript.nim`. `Hoarded` copies too, since a kept state is a copy.
+- On the page, `Built` alone builds an array for each item. Verified by the same test.
 - `Hoarded` holds memory, and the next pick gives it back. Verified by `test_works.nim`.
 - `LaidOut` alone reads sizes, and `Rebuilt` alone makes elements. Verified by the suite of the
   page.
@@ -165,8 +166,12 @@ part of this until `curator/tallier` stands on `main`:
 **No test holds that each other fault still costs something.** The test "profiler names each planted
 fault" is skipped until then. The gap is real, since a compiler can remove a fault in silence:
 
-- gcc derives a repeated answer once, where it sees the same question. So `toDrift` and `toConstant`
-  stay out of line, and so does `pixelAgain`.
+- gcc derives a repeated answer once, where it sees the same question. So `toDrift` and `pixelAgain`
+  stay out of line.
+- The compiler of a browser moves a repeated call out of its loop, and no pragma of Nim stops it. So
+  `Repeated` in the Julia set counts the turns of each mirror cell again, from its own place.
+- That compiler also drops a small list of numbers that nobody keeps. So `pairs.nim` builds a typed
+  array on the page, as a routine that returns a multivector does.
 - The page copies an object or a tuple that a constructor returns. It copies none where a routine
   writes the fields of its result. So `next` in `julia.nim` returns a constructor, for `Copied`.
   Each routine that every form shares writes the fields.
@@ -174,10 +179,9 @@ fault" is skipped until then. The gap is real, since a compiler can remove a fau
 Counted by hand with a probe that wraps `memcpy`, `malloc` and `nimCopy`, 2026-12-24, with Nim
 2.4.4 and gcc 13.3.0. These faults change no count:
 
-- In C, `Copied` in the Julia set, since gcc removes the copy, and `Filled` in each work, since
-  gcc writes the fill inline.
-- On the page, `Built` in the attractor and the Julia set, since Nim writes those arrays as
-  literals. In the lace, a routine of Nim builds each row, and the probe does not wrap it.
+- In C, `Copied` in the Julia set, since gcc removes the copy.
+- `Filled` in each work. In C, gcc writes the fill inline. On the page, the fill is a loop. So only
+  a count of bytes written can show it.
 - `Called` in each work, on both targets. On the page, its time does not move either.
 
 ## Page
@@ -255,45 +259,48 @@ cell gives the lowest and the highest median of three runs.
 
 | Form | Attractor | Julia set | Lace |
 | --- | ---: | ---: | ---: |
-| `Lean` | 5.6 | 4.9 to 5.1 | 0.5 to 0.6 |
-| `Copied` | 20.6 to 21.8 | 95.0 to 100.6 | 0.6 to 0.7 |
-| `Built` | 4.8 to 6.0 | 3.7 to 4.0 | 1.1 to 1.2 |
-| `Filled` | 15.9 to 17.4 | 117.5 to 127.3 | 0.6 to 0.7 |
-| `Overrun` | 8.6 to 9.8 | 31.4 to 36.4 | 0.6 to 0.7 |
-| `Repeated` | 5.3 to 6.7 | 8.6 to 9.9 | 15.7 to 16.2 |
-| `Searched` | 7.8 to 9.1 | 5.5 to 6.3 | 1.1 to 1.2 |
-| `Unread` | 5.1 to 6.8 | 3.9 to 4.0 | 1.0 to 1.1 |
-| `LaidOut` | 7.4 to 8.2 | 5.7 to 6.0 | 2.3 to 3.0 |
-| `ReadBack` | 5.7 to 6.0 | 4.3 to 4.5 | 0.9 to 1.0 |
+| `Lean` | 6.0 to 6.8 | 4.6 to 5.4 | 0.6 |
+| `Copied` | 23.1 to 32.1 | 88.5 to 143.2 | 0.6 to 0.7 |
+| `Built` | 6.3 to 7.2 | 9.1 to 10.2 | 1.3 |
+| `Filled` | 6.3 to 6.5 | 4.5 to 5.8 | 0.7 |
+| `Overrun` | 8.8 to 14.4 | 32.1 to 35.8 | 0.7 to 0.8 |
+| `Repeated` | 5.7 to 8.6 | 6.4 to 7.1 | 16.7 to 29.0 |
+| `Searched` | 7.5 to 10.3 | 6.1 to 7.3 | 1.1 to 1.3 |
+| `Unread` | 5.4 to 7.0 | 4.1 to 4.5 | 1.1 to 1.2 |
+| `LaidOut` | 7.1 to 8.6 | 6.1 to 6.4 | 3.0 to 3.4 |
+| `ReadBack` | 5.1 to 6.1 | 4.2 to 4.6 | 1.0 to 1.1 |
 
-The lean Julia set reads slower than some of its faults, since the page draws it first after the
-attractor. So a difference under 1.5 ms there shows nothing. `Called`, `Rebuilt`, `Blurred`,
-`Hoarded` and `Bursting` move the script by at most 0.7 ms. The cost of three of them stands
-elsewhere:
+One run visits every form on one page, so the compiler has seen other forms before. A person who
+opens the page and picks one fault can read another cost. Verified by hand on fresh pages,
+2026-12-24: the Julia set took 4.6 ms with no fault, 8 ms with `Repeated` and 10 ms with `Built`.
+
+`Filled` shows in the lace alone, and by about 1 ms in the Julia set of a fresh page. `Called`,
+`Rebuilt`, `Blurred`, `Hoarded` and `Bursting` move the script by less than the spread, or by at
+most 0.2 ms in the lace. The cost of three of them stands elsewhere:
 
 - `Blurred` takes the graphics process from 2.8 to 16.3 ms in a frame, on a software GPU. Verified
   by hand with a trace of Chromium, once, 2026-12-24.
 - `Hoarded` takes the live memory of the attractor from 31.3 to 118.8 MB in 242 frames, where the
   lean page stays at 11.2 MB. Verified by hand with `performance.memory`, once, 2026-12-24.
-- `Bursting` takes its time in each event. That is 0.5 ms in the attractor, 3.1 to 3.3 ms in the
-  Julia set, and 0.3 to 0.4 ms in the lace.
+- `Bursting` takes its time in each event. That is 0.5 to 0.6 ms in the attractor, 2.9 to 3.7 ms in
+  the Julia set, and 0.4 ms in the lace.
 
 **Round of the terminal program, in milliseconds.** `binaries/works --fault:all --rounds:100`
 takes it, and each round takes six acts.
 
 | Form | Attractor | Julia set | Lace | Texts |
 | --- | ---: | ---: | ---: | ---: |
-| `Lean` | 1.42 to 2.15 | 3.40 to 3.43 | 0.05 to 0.09 | 0.61 to 0.94 |
-| `Copied` | 1.55 to 2.30 | 3.02 to 3.04 | 0.06 to 0.11 | 1.24 to 1.29 |
-| `Built` | 1.61 to 2.40 | 4.30 to 4.90 | 0.19 to 0.30 | 0.97 to 1.34 |
-| `Overrun` | 3.04 to 4.48 | 31.35 to 33.78 | 0.09 to 0.15 | 1.87 to 2.96 |
-| `Repeated` | 1.90 to 2.51 | 5.53 to 5.72 | 4.67 to 7.57 | 0.93 to 1.49 |
-| `Searched` | 1.81 to 2.52 | 4.31 to 4.51 | 0.25 to 0.28 | 2.76 to 4.21 |
-| `Unread` | 1.91 to 2.42 | 3.64 to 3.71 | 0.63 to 0.67 | 1.28 to 2.00 |
-| `Bursting` | 1.87 to 1.92 | 21.88 to 24.29 | 0.38 to 0.67 | 2.98 to 5.08 |
+| `Lean` | 1.43 to 2.66 | 3.50 to 5.61 | 0.05 to 0.09 | 0.62 to 1.03 |
+| `Copied` | 1.50 to 2.99 | 3.12 to 5.14 | 0.06 to 0.11 | 1.25 to 2.01 |
+| `Built` | 1.72 to 3.34 | 4.69 to 8.34 | 0.19 to 0.32 | 0.96 to 1.69 |
+| `Overrun` | 3.11 to 5.64 | 32.34 to 47.36 | 0.09 to 0.17 | 1.92 to 2.95 |
+| `Repeated` | 1.90 to 3.03 | 4.94 to 8.59 | 4.67 to 8.45 | 0.94 to 1.48 |
+| `Searched` | 1.74 to 3.23 | 3.99 to 5.52 | 0.20 to 0.29 | 2.82 to 4.34 |
+| `Unread` | 1.91 to 3.23 | 3.76 to 4.89 | 0.62 to 0.69 | 1.36 to 2.11 |
+| `Bursting` | 1.92 to 3.74 | 22.21 to 29.11 | 0.39 to 0.71 | 3.03 to 5.02 |
 
-One row moves by up to 1.7 times between runs of the same code. So a pair of single runs shows only
-a fault that costs more than that.
+One row moves by up to twice between runs of the same code. So a pair of single runs shows only a
+fault that costs more than that.
 
 ## Rules audits
 
