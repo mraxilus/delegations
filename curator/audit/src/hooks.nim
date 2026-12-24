@@ -495,6 +495,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   PUT_OFF = "Put off"  ## Spell cell `#` of item Architect put off, which comes last.
   SUFFIX_PUT_OFF = "(put off)"  ## Close cell `Act` of item put off, in message of what waits.
   NONE_COORDINATOR = "none"  ## Spell part with nothing in it, which coordinator leaves out.
+  LABELS_STEP = ["Next step:", "Architect:"]  ## Open line on next step of sign-off, bold taken out.
   LABEL_REPLY = "**Reply like:**"  ## Open line that gives example of answer.
   OPENING_DECISION = "Decide"  ## Open cell `Act` of act whose card stands below.
   OPENINGS_ACT = ["Merge", OPENING_DECISION]
@@ -504,9 +505,9 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   ]
     ## List verbs that ask Architect for answer, which opens no act: question is decision (row 48 of
     ##     #1525).
-  WORDS_FACT = ["did", "how", "what", "when", "where", "who", "why"]
-    ## List words that open question for fact Architect alone sees, which has no options.
-  MARKS_STOP = [". ", "? ", "! "]  ## List marks that part sentences of one unit.
+  WORDS_FREE* = ["did", "how", "what", "when", "where", "who", "why", "will"]
+    ## List words that open question with no options, which takes no card.
+    ##   Such one asks for fact Architect alone sees, or for step of hand, as `Will you merge #7?`.
   KEYWORDS_CLOSING = [
     "resolves", "resolved", "resolve", "closes", "closed", "close", "fixes", "fixed", "fix",
   ]
@@ -3238,15 +3239,17 @@ func faultAct(cell: string): string =
   ##     #1525).
   ##   Question is decision, for yes or no too, so its act opens with `Decide` and names its card.
   ##   Act of item put off opens with its number, as `C14: …`, so verb stands past it.
-  ##   Cost: list of verbs is closed, so question behind other verb passes, as `Say` hid leave.
-  var words = cell.replace(BOLD, "").splitWhitespace
+  ##   Costs: list of verbs is closed, so question behind other verb passes, as `Give leave`.
+  ##     Step of hand behind verb of list reports, as `Allow app in System Settings`, so it opens
+  ##         with other verb, as `Turn on`.
+  var words = cell.multiReplace(("*", ""), ("`", ""), ("[", "")).splitWhitespace
   if words.len > 1 and words[0].endsWith(":") and words[0][0 .. ^2].actIn > 0: words.delete(0)
   if words.len == 0: return
   let verb = words[0].strip(chars = {',', '.', ':'})
   if VERBS_ANSWER.anyIt(cmpIgnoreCase(it, verb) == 0):
     "Act that asks for answer opens with `" & OPENING_DECISION & "` and has card, for yes or no " &
       "too (GUIDE.md, A decision); got `" & cell.shortened & "`"
-  elif verb == OPENING_DECISION and cell.namesDecision.len == 0:
+  elif cmpIgnoreCase(verb, OPENING_DECISION) == 0 and cell.namesDecision.len == 0:
     "Act that opens with `" & OPENING_DECISION & "` names its decision, as `#310D1`; got `" &
       cell.shortened & "`"
   else: ""
@@ -3935,45 +3938,61 @@ func checkReferencesBare*(message: string): seq[Finding] =
       i = after
 
 
+func unitsClosing(lines: openArray[string]): seq[string] =
+  ## Read last unit of each part of message: above each block that closes it, and at its end.
+  ##   Block is sign-off, prediction or reflection, by its heading, or working line.
+  ##   So question reads above block, below it, and in line on next step of sign-off.
+  var start = 0
+  for i in 0..lines.len:
+    let is_close = i == lines.len or
+      lines[i].strip in [HEADING_SIGNOFF, HEADING_PREDICTION, HEADING_REFLECTION] or
+      lines[i].strip.startsWith(LABEL_WORKING)
+    if not is_close: continue
+    let units = lines[start..<i].unitsIn
+    if units.len > 0: result.add units[^1]
+    start = i + 1
+
+
 func checkQuestionBare*(message: string): seq[Finding] =
   ## Report question that closes message with no card, and names no decision (row 48 of #1525).
   ##   Question that waits on Architect is decision, for yes or no too (GUIDE.md, section
   ##       `A decision`).
   ##     Bare one shows one answer and no cost, and its answer goes into other chat.
-  ##   Last unit above sign-off, block of subagent or working line decides, by its last sentence.
-  ##     So question that message answers itself passes, and so does one inside fence.
+  ##   Last unit of each part of message decides (`unitsClosing`), by each question in it.
+  ##     So `May I load it? I recommend yes.` reports, and question that message answers itself in
+  ##         later unit passes. One inside fence passes too.
   ##   Card is decision that asks for ruling, and fact asks for none.
-  ##   Question for fact that Architect alone sees passes, by its first word (`WORDS_FACT`).
+  ##   Question for fact, or for step of hand, passes by its first word (`WORDS_FREE`).
   ##   Costs, logged and refusing nothing:
   ##     Question for leave that opens with such word passes, as `What shall I do?`.
-  ##     Question for fact that opens with other word reports, as `Does it publish?`.
-  ##     Card of other question beside it hides bare one.
+  ##     Question for fact that opens with other word reports, as `Does it publish?`, and so does
+  ##         one on what words of Architect mean, or one that its own unit answers.
+  ##     Request with no mark of question passes, as `Tell me whether I may load it.`.
+  ##     Question above list of options passes, and so does one with card of other question beside.
   let lines: seq[string] = message.fencedOut.splitLines
-  var stop = lines.len
-  for i, line in lines:
-    if line.strip in [HEADING_SIGNOFF, HEADING_PREDICTION, HEADING_REFLECTION] or
-        line.strip.startsWith(LABEL_WORKING):
-      stop = i
-      break
-  let units = lines[0 ..< stop].unitsIn
-  if units.len == 0: return
-  let unit = units[^1].replace("*", "").strip(chars = {' ', '_'})
-  if not unit.endsWith("?"): return
   if lines.decisionsIn.anyIt(it.classQueue != some(ClassDecision.Fact)): return
-  if unit[0 ..< unit.high].namesDecision.len > 0: return
-  let
-    before = MARKS_STOP.mapIt(unit.rfind(it, last = unit.high - 1)).max
-    sentence = if before < 0: unit else: unit[before + 2 .. ^1]
-    words = sentence.strip(chars = {' ', '-'}).splitWhitespace
-  if words.len > 0 and words[0].toLowerAscii in WORDS_FACT: return
-  result.add finding(
-    "",
-    0,
-    Check.QuestionBare,
-    "Question that waits on Architect takes card, for yes or no too, or names its decision " &
-      "(GUIDE.md, A decision); got `" & sentence.shortened & "`.",
-    help = "give card on home of work and in sign-off, or name decision that question asks about",
-  )
+  for unit in lines.unitsClosing:
+    # Clear marks that hide first word, mark of question or name of decision.
+    var text = unit.multiReplace(("*", ""), ("\"", ""), ("`", ""), ("(", ""), (")", ""))
+      .strip(chars = {' ', '-', '_'})
+    for label in LABELS_STEP:
+      text.removePrefix(label)
+      text = text.strip
+    if text.multiReplace(("?", " "), ("/", " "), ("'", " ")).namesDecision.len > 0: continue
+
+    # Report each question that waits for ruling.
+    for sentence in text.sentences:
+      if not sentence.endsWith("?"): continue
+      if sentence.splitWhitespace[0].toLowerAscii in WORDS_FREE: continue
+      result.add finding(
+        "",
+        0,
+        Check.QuestionBare,
+        "Question that waits on Architect takes card, for yes or no too, or names its decision " &
+          "(GUIDE.md, A decision); got `" & sentence.shortened & "`.",
+        help = "give card on home of work and in sign-off, or name decision that question asks " &
+          "about",
+      )
 
 
 func checkEndTurnUnclosed*(message: string, is_writing: bool): seq[Finding] =

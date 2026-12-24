@@ -1645,8 +1645,14 @@ suite "Hooks":
       check act(verb & "ing it loads").len == 0  # longer word is other verb
     # Each act that hand of Architect alone can do, and act that waits for form.
     for cell in ["Read [the passage](https://x) aloud", "Publish the release",
-      "Wait for the card of bangu", "Name the package"]:
+      "Wait for the card of bangu", "Name the package", "Turn on the app in System Settings",
+      "", "C14:"]:
       check act(cell).len == 0
+    # Verb in lower case, behind mark, or inside link, and `Decide` in lower case with no name.
+    for cell in ["say yes to the mod", "Say: yes", "[Say yes](https://x)", "`Say` yes",
+      "C14: say yes"]:
+      check act(cell).anyIt("opens with `Decide`" in it)
+    check act("decide the name").anyIt("names its decision" in it)
 
 
   test "last question with no card and no name of decision is reported (row 48 of #1525)":
@@ -1666,6 +1672,16 @@ suite "Hooks":
       "What did it say? Shall I go on?\n",  # last sentence alone decides
       leave & "\n```\nkoch check\n```\n",  # fence below holds no words of delegate
       "- One.\n- Shall I go on?\n",
+      "May I load it? I recommend yes, at 85%.\n",  # text after question in one unit
+      "Do you want me to load it? Say yes or no.\n",
+      "_May I load it?_\n",
+      "I ask: \"May I load it?\"\n",
+      "It is repaired (may I load it?)\n",
+      leave & "\n## Reflection\n\nOne.\n",
+      "## Reflection\n\nOne.\n\n" & leave,  # below block that closes part above it
+      "**Working:** a run.\n\n" & leave,
+      "One.\n\n## Prediction\n\nTwo.\n\n" & leave & "\n## Reflection\n\nThree.\n",
+      sign_off.split("**⚠️")[0] & "None.\n\n**Next step:** Architect: may I load it?\n",
     ]:
       checkpoint asked
       let found = checkQuestionBare(asked)
@@ -1683,9 +1699,17 @@ suite "Hooks":
       "May I load it?\n\nI load it now.\n",  # question that message answers itself
       "```\nMay I load it?\n```\n",
       "",
+      "- What do you see?\n",
+      "It loads. What do you see? The box stands on the left.\n",
+      "**Next step:** Architect: will you merge #7?\n",  # step of hand takes no card
+      "Do you choose #1531D1/#1531D2?\n",  # name behind mark that parts no word
+      "May #1531D1's option b go?\n",
     ]:
       checkpoint kept
       check checkQuestionBare(kept).len == 0
+    for word in WORDS_FREE:  # each word, exhaustive
+      check checkQuestionBare(word.capitalizeAscii & " it work?\n").len == 0
+      check checkQuestionBare(word & "x it work?\n").len == 1  # longer word is other word
     # Stop logs it for each role, and refuses nothing.
     let directory = createTempDir("delegations_", "_question")
     defer: removeDir(directory)
