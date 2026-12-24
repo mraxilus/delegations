@@ -38,9 +38,10 @@ const  #  Fix steps of clock, and acts of suite.
     ## Count steps from pick to frame whose time tally keeps first; first eight are counted.
   FRAMES_PANEL = FRAMES_COUNTED + 5  ## Count steps from pick to first figures of times.
   FRAMES_FAULT = 3  ## Count frames that suite compares for each fault.
+  HEIGHT_LOW = 560  ## Give height of window up to which panel scrolls away, since it takes 200.
   WIDTH_WIDE = 1180  ## Give width of window from which panel stands under picture as whole.
   LANGUAGE = Language.English  ## Hold language of page.
-  SELECTOR_WORDS = "body *:not(script):not(style):not([data-notation])"
+  SELECTOR_WORDS = "body *:not(script):not(style):not([data-notation]):not(.heard)"
     ## Select elements whose text comes from table; notation of picture is no word.
 
 let  #  Name globals of browser suite reaches.
@@ -137,6 +138,12 @@ proc scrollToMiddle(element: JsObject) {.importjs: "#.scrollIntoView({block: 'ce
 proc standsInWindow(element: JsObject): bool {.importjs:
     "((r) => r.top >= -1 && r.bottom <= innerHeight + 1)(#.getBoundingClientRect())".}
   ## Tell whether window shows whole height of element, where page stands now.
+
+proc isUnder(element, other: JsObject): bool {.importjs:
+    "((e, o) => { const [a, b] = [e.getBoundingClientRect(), o.getBoundingClientRect()]; " &
+        "return a.top < b.bottom - 1 && a.bottom > b.top + 1 && a.left < b.right && " &
+        "a.right > b.left; })(#, #)".}
+  ## Tell whether box of other element covers part of box of element.
 
 proc touches(a, b: JsObject): bool {.importjs:
     "((a, b) => { const text = (e) => { const r = document.createRange(); " &
@@ -611,7 +618,7 @@ proc checkStill() =
 
 proc checkCost() =
   ## Hold that curve of frame times stays in view, wherever person picks fault, and that whole
-  ##     panel does where window is wide.
+  ##     panel does where window is wide; low window shows picture and fault alone.
   for _ in 1..FRAMES_PANEL: stepClock(STEP)
   pick("work", $Work.Lace)
   for milliseconds in [STEP, 60.0, 100.0, 300.0, 700.0, 1500.0]:  # Slowest frame of each axis.
@@ -623,14 +630,59 @@ proc checkCost() =
         expectThat not label.touches(other), "label `" & label.text & "` leaves `" &
             other.text & "` free on axis of `" & byId("axis").text & "`"
     expectThat labels.len >= 7, "curve keeps two marks at least, and its three shares"
-  let is_wide = WINDOW.innerWidth.to(int) >= WIDTH_WIDE
+  let
+    is_wide = WINDOW.innerWidth.to(int) >= WIDTH_WIDE
+    is_low = WINDOW.innerHeight.to(int) <= HEIGHT_LOW
+  expectThat byId("picture").clientWidth.to(int) >= 240, "picture keeps size that shows it"
   for row in all("#faults label"):
     row.scrollToMiddle
     expectThat row.standsInWindow, "window shows fault that person picks"
-    expectThat byId("times").standsInWindow, "window shows curve beside `" &
+    expectThat is_low or byId("times").standsInWindow, "window shows curve beside `" &
         $row.textContent.to(cstring) & "`"
     if is_wide: expectThat byId("cost").standsInWindow, "wide window shows whole panel"
   ended "Cost of frame stays in view beside each fault"
+
+  # Walk controls as keyboard does, forwards and back, and see that panel never covers one.
+  let controls = all("input, button, summary")
+  for control in controls & controls.reversed:
+    control.focus()
+    expectThat control.standsInWindow, "window shows control that has focus"
+    if $control.id.to(cstring) == "log": continue  # Stands in panel itself.
+    expectThat not control.isUnder(byId("times")), "panel leaves control free that has focus"
+  ended "Control that has focus is never under panel"
+
+
+proc checkHearing() =
+  ## Hold that person who hears page hears what panel shows by colour or by place alone.
+  takeTimeToPut(2)
+  pick("work", $Work.Julia)
+  for _ in 1..FRAMES_PANEL: stepClock(STEP, 3)
+  for bar in all(".split"):
+    let
+      name = $bar.getAttribute("aria-label").to(cstring)
+      expected = LANGUAGE.splitShown([(Message.StageCanvas.words(LANGUAGE), 2.0),
+          (Message.StageBrowser.words(LANGUAGE), 3.0)], STEP + 2)
+    expectThat name == expected, "bar says time of each stage; got `" & name & "`"
+  takeTimeToPut(0)
+  pick("work", $Work.Lace)
+  pick("fault", $Form.LaidOut)
+  for _ in 1..FRAMES_PANEL: stepClock(STEP)
+  let found = all("#stages .found td").filterIt(it.text.len > 0)
+  expectThat found.len > 0, "list says what stage read"
+  for cell in found:
+    let head = byId($cell.headers.to(cstring))
+    expectThat not head.isNull and head.text == cell.parentElement.previousElementSibling
+        .firstElementChild.text, "cell names its stage as its head"
+  let curve = all(".curve")[0]
+  expectThat $curve.getAttribute("aria-labelledby").to(cstring) == "axis slow",
+    "curve takes its words as its name"
+  expectThat byId("status").text.len > 0, "page says once that figures came"
+  let status = byId("status").text
+  for _ in 1..60: stepClock(STEP)
+  expectThat byId("status").text == status, "page says it once alone"
+  pick("fault", $Form.Lean)
+  expectThat byId("status").text.len == 0, "words go with figures"
+  ended "Person who hears page hears bars, rows and curve"
 
 
 proc checkBoxes(is_false: bool) =
@@ -660,7 +712,11 @@ proc checkBoxes(is_false: bool) =
       expectThat root.scrollWidth.to(int) <= root.clientWidth.to(int), "page never scrolls sideways"
   ended "Words stay in their boxes, and page never scrolls sideways"
 
-  # Read names that person hears and never sees.
+  # Read words that person hears and never sees.
+  for element in all(".heard"):
+    let words = element.text
+    expectThat not is_false or (words.startsWith("[") and words.endsWith("]")),
+      "table holds words `" & words & "`"
   for element in all("[aria-label], [title], [placeholder], [alt]"):
     for name in ["aria-label", "title", "placeholder", "alt"]:
       let value = element.getAttribute(cstring(name))
@@ -756,6 +812,7 @@ proc runSuite(mode: string) =
   of "still": checkStill()
   of "words":
     checkCost()
+    checkHearing()
     checkBoxes(is_false = false)
   of "false": checkBoxes(is_false = true)
   of "measure":

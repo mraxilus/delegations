@@ -71,7 +71,7 @@ const  #  Fix paths, tokens and names of page build and drive.
   TOKEN_WORD = "@WORD:"  ## Hold token of words in shell: `@WORD:<Message>@`.
   TOKEN_LANGUAGE = "@LANGUAGE@"  ## Hold token of tag of language in shell.
   TOKEN_SCRIPT = "@SCRIPT@"  ## Hold token of script in shell.
-  LANGUAGE_FIRST = Language.English  ## Hold language that page opens in.
+  LANGUAGE_FIRST = LANGUAGE_PAGE  ## Alias language that page opens in.
   OPTIONS_SCRIPT = [
     "-d:release", "--boundChecks:off", "--overflowChecks:off", "--rangeChecks:off",
     "-d:teacher.modulus=5",
@@ -82,13 +82,15 @@ const  #  Fix paths, tokens and names of page build and drive.
     (mode: "laws", is_false: false, width: 1280, height: 900),
     (mode: "still", is_false: false, width: 1280, height: 900),
     (mode: "words", is_false: false, width: 360, height: 780),
+    (mode: "words", is_false: false, width: 780, height: 360),
     (mode: "words", is_false: false, width: 1180, height: 820),
     (mode: "words", is_false: false, width: 1280, height: 900),
     (mode: "false", is_false: true, width: 360, height: 780),
     (mode: "false", is_false: true, width: 1180, height: 820),
   ]
     ## Hold each run of suite: mode, page and size of window.
-    ##   Phone comes first, then narrowest window where panel stands under picture as whole.
+    ##   Phone comes first, then phone on its side, then narrowest window where panel stands
+    ##       under picture as whole.
 
 
 
