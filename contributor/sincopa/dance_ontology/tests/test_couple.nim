@@ -404,6 +404,8 @@ proc measure(figure: var Figure, guide: Guide, pose: Pose): Measured =
   for i in 0..<figure.bound:
     let pair = figure.pairs[i]
     if pair.is_let or not figure.isNear(pair, 0.02): continue
+    # Take exact gap and sample too: sample reads gap wide, and shares no code with exact one.
+    result.gap = min(result.gap, figure.between(pair).gap)
     result.gap = min(result.gap, figure.gapSampled(pair, SAMPLES_PART))
 
 
@@ -805,7 +807,9 @@ suite "Internal: Dancer who bends":
           continue
         inc stood
         checkpoint &"{name}, ask `{k}`: `{desk.miss}`"
-        check figure.measured(guide, settled.pose).length < LENGTH_MISS
+        let (length, gap) = figure.measured(guide, settled.pose)
+        check length < LENGTH_MISS
+        check gap > 0.0
     checkpoint &"`{stood}` stood, `{refused}` were refused"
     check stood >= STOOD_LEAST
 
