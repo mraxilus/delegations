@@ -1681,6 +1681,8 @@ suite "Hooks":
       "## Reflection\n\nOne.\n\n" & leave,  # below block that closes part above it
       "**Working:** a run.\n\n" & leave,
       "**Working:** a run. May I load it?\n",
+      "May I load it?",  # no line break at end, as message of delegate has none
+      "May I load it?\n## Sign-off\n\n**State:** waiting\n",  # no blank line above block
       "One.\n\n## Prediction\n\nTwo.\n\n" & leave & "\n## Reflection\n\nThree.\n",
       sign_off.split("**⚠️")[0] & "None.\n\n**Next step:** Architect: may I load it?\n",
     ]:
