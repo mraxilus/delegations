@@ -1365,10 +1365,17 @@ ni'o **pa namcu po'o cu sinxa ro cmima pe `seen` .e ro jvasni .e lo kraselcmi pe
   .i ku'i le namcu pe `seen` cu pilno le klani be le pagbu
   .i se ki'u bo ri ka'e zmadu li 2 te'a 31 va'o lo nu le pagbu cu vasru za'u 353497 genvla
       to `#1398` toi
-  .i `Chart.open` cu pilno re namcu po'u le namcu pe `keyCompleted` .e le fanmo
-  .i se ki'u bo no namcu pe `Chart.open` cu zmadu li 2 te'a 31 ki'u `fillSets`
-      Verified by `suites/test_grammar.nim`.
   .i pa pagbu be 4002 genvla cu se tcidu ne'i `JavaScript` Verified by `browser/suite_script.nim`.
+
+ni'o **le namcu cu ponse lo sevzi klesi po'u `KeyChart` .e lo sevzi `hash`**
+  .i ne'i `JavaScript` `hash` dunda le namcu
+  .i ki'u bo `hash` pe `int` cu zbasu lo namcu pe `BigInt` gi'e masno
+  .i pa nu tcidu cu zbasu no namcu pe `BigInt` Verified by `browser/suite_script.nim`.
+  .i ne'i `C` `hash` cu mixre ro lerfu pe le namcu
+  .i ki'u bo le cnita lerfu pe le namcu cu ka'e vasru le krasi po'o
+  .i pa nu sisku cu nitcu su'e 3 stuzi Verified by `suites/test_grammar.nim`.
+  .i va'o lo nu le namcu cu na mixre kei pa selci'a poi vasru 511 brivla cu nitcu 150 stuzi ro nu
+      sisku de'i `2026-12-24`
 
 ni'o se to'e cuxna fa lo nu tcidu ro cmima be le kraselcmi ca ro nu mulno kei noi lo temci pe ke'a
     zensmi lo pilji be lo klani be le selcmi be'o bei le klani
@@ -1416,11 +1423,16 @@ ni'o **lo panzi be lo basyjva cu no roi kuspe lo genvla poi le sinxa poi se lidn
 ni'o **lo nu cuxna cu ralte ro se cuxna ne'i le selcu'a gi'e jarco lo du'u xu kau le se cuxna cu
     zasti**
   .i ro jvasni cu tcidu le se cuxna pe ro panzi be vo'a ne'i le selcu'a gi'e fukpi no liste
-  .i ne'i `C` lo cumselcu'a cu se muvgau
-  .i ne'i `JavaScript` lo nu cpacu pa cumselcu'a cu fukpi le liste pe le cumselcu'a ci roi
-  .i de'i `2026-11-19` lo na'e zmiku cipra cu tcidu le samtci pe `C` .e `JavaScript` poi
-      `Nim 2.4.0` cu zbasu ke'a
+  .i lo nu cpacu pa cumselcu'a cu fukpi le na'e mulno selcu'a pa roi
+  .i de'i `2026-12-22` lo na'e zmiku cipra cu tcidu le samtci pe `JavaScript` poi `Nim 2.4.0` cu
+      zbasu ke'a
   .i se to'e cuxna fa lo nu jarco le se cuxna kei noi fukpi re liste ca ro nu pilno le selcu'a
+  .i ji'a se to'e cuxna fa `Option` noi `some` pe ke'a cu fukpi le liste ne'i `JavaScript`
+
+ni'o **lo selku'e poi ca'o selcu'a cu ponse lo kunti selcu'a**
+  .i se ki'u bo pa jvasni poi xruti vo'a bu'u le selku'e cu na selcu'a re roi
+  .i se to'e cuxna fa lo drata liste poi vasru ro selku'e poi ca'o selcu'a
+  .i ki'u bo le drata liste cu nitcu re drata nu sisku ro selku'e
 
 ni'o **le romoi sinxa pe lo basyjva cu selfa'o le fanmo be lo selku'e be le basyjva**
   .i se ki'u bo lo nu cuxna cu pilno pa korbi po'o lo nu le romoi sinxa cu selfa'o
@@ -1469,10 +1481,11 @@ ni'o **le gerna cu tcidu ro pagbu be lo selci'a gi'e zbasu lo tricu poi sruri le
   .i le cipra cu jarco lo du'u lo se tcidu pe lo nu tcidu ro pagbu cu mintu lo se tcidu pe lo nu
       tcidu le mulselci'a ne'i ro selci'agri
 
-ni'o **`readParts` fukpi lo tricu pe ro pagbu**
-  .i ki'u bo `move` pe `get` cu zbasu lo samtci pe `JavaScript` noi fliba ca lo nu gunka
-  .i de'i `2026-11-19` lo na'e zmiku cipra cu facki di'u sepi'o `Chromium 153.0.8010.12`
-  .i lu lo namcu pe lo nu zbasu lo mulcmi .e lo tricu li'u jarco le jdima
+ni'o **`readPart` jmina lo tricu pe pa pagbu pa liste gi'e fukpi no jgena be ri**
+  .i se to'e cuxna fa `Option` noi `some` .e `get` pe ke'a cu fukpi le tricu ne'i `JavaScript`
+  .i `move` pe `get` .a `^1` cu zbasu lo samtci pe `JavaScript` noi fliba ca lo nu gunka
+  .i se ki'u bo `assemble` cu pilno `high` ca lo nu lebna le romoi panzi
+  .i de'i `2026-11-19` .e `2026-12-22` lo na'e zmiku cipra cu facki di'u
 
 ni'o **zo .i jorne lo jufra va'o lo nu lo me `jek` me'u .a lo me `joik` me'u .a lo tcita poi selfa'o
     lo cmavo be `BO` cu se lidne zo .i** to le javni pe li 12 .e li 13 toi
@@ -2282,6 +2295,17 @@ ni'o **le minra cu tcidu ro pazyjge pe le tricu ge'u .e ro pagbu sepi'o lo stuna
   .i lo fukpi be pa jgena cu vasru lo fukpi be le multricu poi le jgena cu genja ke'a
   .i de'i `2026-11-08` lo nu lanli poi na'e zmiku gi'e pilno `grep -c nimCopy` lo nu tcidu ro fancu
       pe le minra ne'i le samtci cu jarco lo du'u no le fancu cu zbasu lo fukpi
+
+ni'o **no nu pagre le tricu cu fukpi pa jgena**
+  .i `walkChildren` pe `grammar.nim` cu cmene ro panzi le stuzi be ri
+  .i `layers.nim` .e `places.nim` cu pilno ri
+  .i ki'u bo `for child in node.children` cu fukpi ro panzi .e ro jgena poi zvati ne'i ri
+  .i se ki'u bo pa nu pagre cu fukpi pa jgena ta'i le ni le jgena cu condi
+  .i pa nu tcidu cu fukpi su'e 4464 dacti ro valsi Verified by `browser/suite_script.nim`.
+  .i le papri cu pagre le tricu gi'e fukpi su'e 391 dacti ro valsi
+      Verified by `browser/suite_layers.nim`.
+  .i lo panzi cu porsi ja'i lo valsi Verified by `suites/test_grammar.nim`.
+  .i se ki'u bo `span` pe `places.nim` cu tcidu le re korbi po'o be pa jgena
 
 ni'o se to'e cuxna fa le nu rapli noi tcidu le mupli ze'a `12.6 s` ca pa nu cipra
   .i ku'i lo tadji poi pilno lo stuna'u cu tcidu le mupli ze'a `11.4 s` .e `11.5 s` ca re nu cipra
@@ -4113,6 +4137,8 @@ ni'o **pa lerfu pe pa valsi poi ca'o se ciska cu cenba le selci'a be ri po'o to 
   .i ki'u bo pa pagbu poi se pixra ba le nu pixra cu muvdu no linji bu'u le se viska
   .i ro nu cenba le ni clani be le se ciska cu rapli cfari le nu jgari
   .i pa nu danre pa batke .a pa nu muvdu le papri fi le prenu cu sisti lo nu jgari
+  .i ji'a pa nu le korbi cu muvdu secau lo nu danre cu sisti ri to `CARET_HELD` toi
+      Verified by `browser/suite_writing.nim`.
   .i pa nu muvdu le papri secau lo nu danre cu sisti ri ji'a Verified by `browser/suite_shell.nim`.
   .i mu'a lo nu sisku sepi'o le samtci cu muvdu le papri gi'e rinka no nu danre
   .i pa nu muvdu le se viska po'o cu muvdu le linji pe le korbi ta'i le mintu klani
@@ -5494,6 +5520,28 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
   .i `readText` cu tcidu ro selci'a ta'i lo mulno gi'e pilno `5,385,489,986 instructions` ca
       `89576aa5` gi'e pilno `5,262,697,274 instructions` ca `8afcc329`
   .i se ki'u bo `readText` cu pilno lo samtci minde poi mleca fo `2.28%`
+- ny.mai **lo nu fukpi no jgena ne'i `JavaScript`**
+  .i ro boi remei cu kancu `45917000` .e `06d991d8` noi fukpi no jgena
+  .i ro namcu pe le vi pagbu cu selmre de'i `2026-12-22` sepi'o `node 22.23.5` .e `Intel Xeon` noi
+      slilu `2.80 GHz` gi'e vasru vo pagbu poi skami
+  .i ro namcu remei cu du le traji cmalu .e le traji barda be lo temci
+  .i pa nu tcidu 444 valsi cu fukpi 50051 dacti pe ro valsi ca `45917000` gi'e fukpi 4463 dacti pe
+      ro valsi ca `06d991d8`
+  .i ri zbasu 2364067 namcu pe `BigInt` ca `45917000` gi'e zbasu no namcu pe `BigInt` ca `06d991d8`
+  .i le genturfa'i cu tcidu 1797 valsi xa roi ze'a `3,290-4,446 ms` ca `45917000` gi'e tcidu ze'a
+      `1,027-1,326 ms` ca `06d991d8`
+  .i `layers.nim` cu pagre le tricu be ri ze'a `1,367-1,871 ms` ca `45917000` gi'e pagre ze'a
+      `46-90 ms` ca `06d991d8`
+  .i `places.nim` cu pagre le tricu be ri ze'a `4,640-5,800 ms` ca `45917000` gi'e pagre ze'a
+      `50-69 ms` ca `06d991d8`
+  .i ne'i `Chromium 158.0.8127.36` le papri cu cpacu ro linji pe le 1797 valsi ba `7.9-9.6 s` ca
+      `90136b1b` gi'e cpacu ba `2.1-2.6 s` ca `7de9b8e2` de'i `2026-12-24` ca xa nu cipra ro papri
+  .i le papri cu tcidu le cukta poi vasru 29435 valsi ze'a `185.6 s` ca `90136b1b` gi'e tcidu ze'a
+      `20.7 s` .e `23.9 s` ca `7de9b8e2` de'i `2026-12-24`
+  .i le genturfa'i pe `90136b1b` cu mintu le genturfa'i pe `45917000`
+  .i le jbezba poi se zbasu sepi'o `-d:release` cu tcidu pa pagbu be 4002 genvla ze'a `271-428 ms`
+      ca `45917000` gi'e tcidu ze'a `255-386 ms` ca `06d991d8`
+  .i se ki'u bo le jbezba cu na se jarco lo ka sutra zmadu
 
 ## Open questions
 

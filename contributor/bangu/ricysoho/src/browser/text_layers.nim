@@ -709,7 +709,7 @@ func counted(node: Node): int =
   ## lo klani be lo jgena poi na genvla gi'e zvati `node`
   if node.is_terminal: return 0
   result = 1
-  for child in node.children: result += child.counted
+  for k in 0 ..< node.children.len: result += node.children[k].counted
 
 
 proc toParagraph(text: string, is_placed: bool): Paragraph =
@@ -3683,6 +3683,7 @@ var  # lo nu pixra le linji poi denpa lo nu le nu ciska cu sisti
     ##   .i le selci'a pe `CURRENT` cu cnino
     ##   .i ku'i le valsi .e le linji pe ri cu tolcnino
   TOP_HELD = NaN  ## le gapru be le korbi ne'i le se viska poi le papri cu jgari ke'a
+  CARET_HELD = -1  ## le stuzi be le korbi poi le papri cu jgari le linji pe ke'a
   SCROLL_HELD = 0.0  ## le stuzi pe le se viska ba le romoi nu jgari to `scrolledAt` toi
   TIME_HELD_END = 0.0
     ## le temci poi le papri cu sisti lo nu jgari le linji pe le korbi to `now` toi
@@ -5814,6 +5815,12 @@ proc caretReturned(top: float) =
   scrolledBy(shift, true)
 
 
+proc caretOffset(): int =
+  ## le stuzi be le korbi ne'i le selci'a .a li ni'u 1
+  let chosen = selectionOffsets()
+  if chosen.isSome: chosen.get[1] else: -1
+
+
 proc caretHeld(top: float) =
   ## jgari le linji pe le korbi bu'u le stuzi `top` ze'a `TIME_HELD` to `#1489D5 c` toi
   ##   .i ba lo nu pixra kei lo pagbu poi jibni cu se pixra
@@ -5822,7 +5829,7 @@ proc caretHeld(top: float) =
   ##   .i va'o lo nu le korbi na zvati le se viska kei ti jgari no da
   ##   .i ki'u bo pa nu cenba poi darno le se viska cu muvdu no se viska
   if top.isNaN or top < 0 or top >= heightView(): return
-  (TOP_HELD, TIME_HELD_END) = (top, now() + TIME_HELD)
+  (TOP_HELD, CARET_HELD, TIME_HELD_END) = (top, caretOffset(), now() + TIME_HELD)
   caretReturned(top)
   SCROLL_HELD = scrolledAt()
 
@@ -8045,8 +8052,11 @@ proc wiredEditor() =
   #   .i ro nu cenba cu rapli rinka lo nu jgari to `caretHeld` toi
   #   .i ki'u bo le papri cu pixra pa pagbu po'o ca pa pixra
   #   .i le nu sisti cu lidne le nu le samtci cu jgari pa cnino stuzi to `is_early` toi
+  #   .i le nu jgari cu srana pa stuzi be le korbi po'o
+  #   .i se ki'u bo pa nu ri muvdu secau lo nu danre cu sisti ri ji'a mu'a lo nu voksa jitro
   discard EDITOR.observed(proc() =
-    if now() < TIME_HELD_END and not IS_REVEALING: caretHeld(TOP_HELD))
+    if now() >= TIME_HELD_END or IS_REVEALING: return
+    if caretOffset() == CARET_HELD: caretHeld(TOP_HELD) else: TIME_HELD_END = 0.0)
   for name in [cstring("keydown"), "pointerdown", "wheel", "touchstart"]:
     DOCUMENT_PAGE.listened(name, Work.Controls, is_early = true, handler = proc(event: JsObject) =
       TIME_HELD_END = 0.0

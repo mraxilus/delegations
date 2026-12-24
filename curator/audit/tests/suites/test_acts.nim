@@ -1,0 +1,286 @@
+## Hold number of each act of coordinator to rule of #1525D30, over messages it gave before.
+##   New act takes lowest free number above each number given that day, and open act keeps its own.
+
+{.experimental: "strictFuncs".}
+
+import std/[json, random, sequtils, strutils, unittest]
+import ../../src/[acts, findings, hooks]
+
+
+const
+  THREAD = "https://claude.ai/code/session_01A"  ## Hold address of thread of delegate.
+  COUNT_DAYS = 200  ## Count days of random run, each with several messages.
+  SEED = 1_525  ## Fix order of random run.
+
+
+func act(number: int; name: string; verb = "merge"; links: seq[string] = @[]): Act =
+  ## Compose act of number, whose cell gives verb, name where any, and links.
+  Act(number: number, verb: verb, links: links, names: (if name.len > 0: @[name] else: @[]),
+    text: (verb & " " & name).strip)
+
+
+func acts(pairs: varargs[(int, string)]): seq[Act] =
+  ## Read each pair of number and name as act to merge.
+  pairs.mapIt(act(it[0], it[1]))
+
+
+func given(day: string; acts: seq[Act]; is_whole = false): Given =
+  ## Compose table of acts given on day.
+  Given(day: day, is_whole: is_whole, acts: acts)
+
+
+suite "Internal: Acts":
+  test "example of ruling: numbers of day rise past open act, and start low on next day":
+    # Table of #1525D30: C1 and C14 are open from day before.
+    var open: ActsOpen
+    check open.take(given("2026-12-23", acts((1, "#1"), (14, "#14")), true)).len == 0
+    check open.numbersNext("2026-12-23", 1) == @[15]
+    check open.numbersNext("2026-12-24", 13) == (2..13).toSeq & @[15]
+    check open.take(given("2026-12-24", acts((2, "#2"), (3, "#3")))).len == 0
+
+    # C1 finishes, so it stays used that day and is free on next one.
+    check open.take(given("2026-12-24", acts((2, "#2"), (3, "#3"), (14, "#14")), true)).len == 0
+    check open.numbersNext("2026-12-24", 1) == @[4]
+    check open.numbersNext("2026-12-25", 3) == @[1, 4, 5]
+
+
+  test "each number that rule gives otherwise is finding, and names what rule gives":
+    # Domain: new act too low, too high and on open number; act that moves; number of two acts.
+    func opened(): ActsOpen =
+      ## Read state with C54 and C61 open, C69 highest of day, on second day of conversation.
+      discard result.take(given("2026-12-23", acts((54, "#1692"), (61, "#1525D30")), true))
+      for number in 1..69:  # Each act of day but two finished before next one came.
+        if number notin [54, 61]:
+          discard result.take(given("2026-12-24", acts((number, "#" & $(900 + number)))))
+      discard result.take(given("2026-12-24", acts((54, "#1692"), (61, "#1525D30")), true))
+
+    for (row, said) in [
+      (act(70, "#7"), ""),
+      (act(71, "#7"), "New act takes lowest free number above each number given that day " &
+        "(COORDINATOR.md, Give what waits); got `C71` against `C70` for `#7`"),
+      (act(55, "#7"), "got `C55` against `C70` for `#7`"),
+      (act(69, "#7"), "got `C69` against `C70` for `#7`"),  # finished today, so not free today
+      (act(61, "#7"), "One number names one act (COORDINATOR.md, Give what waits); got `C61` for " &
+        "`#1525D30` and `#7`"),
+      (act(70, "#1692"), "Open act keeps its number (COORDINATOR.md, Give what waits); got `C70` " &
+        "against `C54` for `#1692`"),
+      (act(54, "#1692"), ""),
+      (act(54, "#1692", "ship"), ""),  # number tells act, so its words may change
+      (act(54, ""), ""),
+      (act(61, "#1525"), ""),  # decision named by its issue alone
+      (act(70, "#1692", "answer"), ""),  # other act on issue of open one
+      (act(70, ""), ""),
+      (act(0, "#1692"), ""),  # item put off, whose cell gives no number
+      (Act(number: 99, names: @["#7"], is_put_off: true), "got `C99` against `C70` for `#7`"),
+    ]:
+      checkpoint $row
+      var open = opened()
+      let found = open.take(given("2026-12-24", @[row]))
+      check found.len == ord(said.len > 0)
+      check said.len == 0 or (said in found[0].message and found[0].rule == "koch.act-number")
+
+    # New acts read in order of numbers, and number that one table gives twice is finding.
+    var open = opened()
+    check open.take(given("2026-12-24", acts((71, "#8"), (70, "#7"), (54, "#1692")))).len == 0
+    check open.take(given("2026-12-24", acts((72, "#10"), (72, "#10")))).len == 1
+    check open.take(given("2026-12-24", acts((54, ""), (54, "#1692")))).len == 1
+    check open.take(given("2026-12-24", acts((54, "#1692"), (54, "")))).len == 1
+
+    # Number too low leaves count of day as it was, and act that moved holds its new number.
+    check open.take(given("2026-12-24", acts((9, "#12")))).len == 1
+    check open.numbersNext("2026-12-24", 1) == @[73]
+    check open.take(given("2026-12-24", acts((75, "#1692")))).len == 1
+    check open.take(given("2026-12-24", acts((75, "#1692")), true)).len == 0
+    check open.numbersNext("2026-12-25", 75)[^1] == 76  # C54 is free, and C75 is not
+
+
+  test "two open acts on one issue stay apart, and link tells act that names no issue":
+    # Cases as review of #1692 ran them: second act read as first one that moved.
+    let
+      read = act(2, "#1525", "read", @["https://x/a"])
+      record = act(3, "#1525", "record")
+      passage = act(4, "", "read", @["https://x/passage"])
+    var open: ActsOpen
+    discard open.take(given("2026-12-23", acts((1, "#6")), true))
+    check open.take(given("2026-12-24", @[read])).len == 0
+    check open.take(given("2026-12-24", @[record])).len == 0
+    check open.take(given("2026-12-24", @[passage])).len == 0
+    check open.take(given("2026-12-24", acts((1, "#6")) & @[read, record, passage], true)).len == 0
+    check open.numbersNext("2026-12-25", 2) == @[5, 6]
+
+    # Act takes name that later row gives, and row with none leaves it.
+    var named = open
+    check named.take(given("2026-12-24", @[act(4, "#8", "read")])).len == 0
+    check named.take(given("2026-12-24", @[act(4, "")])).len == 0
+    check "`C4` #8" in named.lineActs("2026-12-24")
+
+    # Same verb and same links under other number is act that moved.
+    for (row, count) in [
+      (act(5, "", "read", @["https://x/passage"]), 1),
+      (act(5, "", "read", @["https://x/other"]), 0),
+      (act(5, "#1525", "read", @["https://x/b"]), 0),
+      (act(5, "#1525", "record"), 1),
+      (act(4, "#7", "merge", @["https://x/7"]), 1),  # number of passage for other act
+      (act(1, "#5", "after"), 1),
+      (Act(number: 1, verb: "after", names: @["#5", "#6"]), 0),  # same act, in other words
+    ]:
+      checkpoint $row
+      var tried = open
+      check tried.take(given("2026-12-24", @[row])).len == count
+
+
+  test "first day of conversation judges no new number, since handover holds those before it":
+    # Case as review of #1692 ran it: C70 of handover drew finding against C59.
+    var open: ActsOpen
+    check open.take(given("2026-12-24", acts((58, "#1")), true)).len == 0
+    check open.lineActs("2026-12-24").endsWith("This conversation began that day, so take " &
+      "higher numbers where handover gives them (COORDINATOR.md, How many coordinators).")
+    check open.take(given("2026-12-24", acts((70, "#2")))).len == 0
+    check open.numbersNext("2026-12-24", 1) == @[71]
+    check open.take(given("2026-12-24", acts((71, "#2")))).len == 1  # act that moved is judged
+    check open.take(given("2026-12-25", acts((2, "#3")))).len == 1
+    check "began that day" notin open.lineActs("2026-12-25")
+
+
+  test "table of sign-off closes each act that it leaves out, but for item put off":
+    var open: ActsOpen
+    discard open.take(given("2026-12-24", acts((1, "#1"), (2, "#2"), (3, "#3"), (4, ""))))
+    check open.take(given("2026-12-24", acts((2, "#2"), (0, "#3"), (0, "")), true)).len == 0
+    check open.numbersNext("2026-12-25", 3) == @[1, 4, 5]  # C4 names nothing, so its row tells none
+    check open.take(given("2026-12-25", acts((3, "#3")))).len == 0  # put off keeps its number
+    check open.take(given("2026-12-25", newSeq[Act](), true)).len == 0
+    check open.numbersNext("2026-12-25", 1) == @[1]
+
+    # Item put off that no table gave before is finding, and leaves count of day as it was.
+    let off = Act(number: 4, is_put_off: true)
+    check open.take(given("2026-12-25", @[off], true)).len == 1
+    check open.numbersNext("2026-12-25", 4) == @[1, 2, 3, 5]
+    check open.take(given("2026-12-25", @[off, act(1, "#8")], true)).len == 0
+
+
+  test "line of numbers names next ones, highest one and each open act":
+    var open: ActsOpen
+    check open.lineActs("2026-12-24") == ""  # no table yet
+    check open.take(given("2026-12-22", acts((0, "#9")), true)).len == 0
+    check open.lineActs("2026-12-24") == ""  # and no number yet
+    let rows = acts((2, "#1692"), (4, ""), (5, "#1525D30"))
+    check open.take(given("2026-12-23", rows)).len == 0  # first day judges none
+    check open.take(given("2026-12-24", rows & acts((1, "#8")))).len == 0
+    check open.lineActs("2026-12-24") == "Next new acts of 2026-12-24 (UTC) take `C3`, `C6`, " &
+      "`C7`, `C8`, `C9`, `C10`, `C11`, `C12`, `C13`, `C14`; highest given that day: `C1`; open " &
+      "acts: `C1` #8, `C2` #1692, `C4` merge, `C5` #1525D30 (COORDINATOR.md, Give what waits)."
+    check "take `C3`, `C6`, `C7`, " in open.lineActs("2026-12-25")
+    check "highest given that day: none" in open.lineActs("2026-12-25")
+    discard open.take(given("2026-12-25", newSeq[Act](), true))
+    check "open acts: none" in open.lineActs("2026-12-25")
+
+
+  test "coordinator that copies each number draws no finding, over random days":
+    # Law: numbers of day rise, no two open acts share one, and rule accepts what it gives.
+    var
+      open: ActsOpen
+      generator = initRand(SEED)
+      waiting: seq[Act]
+      count_named = 0
+      count_given = 0
+    for d in 1..COUNT_DAYS:
+      let day = "day-" & align($d, 5, '0')
+      var highest = 0
+      for _ in 1..generator.rand(1..4):
+        waiting.keepItIf(generator.rand(1.0) < 0.6)  # Some acts finished since last sign-off.
+        check open.take(given(day, waiting, true)).len == 0
+        let count = generator.rand(1..6)
+        for number in open.numbersNext(day, count):
+          check number > highest and waiting.allIt(it.number != number)
+          highest = number
+          inc count_named
+          waiting.add act(number, "#" & $(count_named mod 40), ["merge", "read"][count_named mod 2])
+        var shown = waiting
+        generator.shuffle(shown)
+        check open.take(given(day, shown)).len == 0
+        count_given += count
+    check count_given > COUNT_DAYS * 5  # floor of new acts
+
+
+  test "tables of transcript give numbers of prompt, and stop logs number that they refuse":
+    # Domain: table of what waits, sign-off, table that tool read, and entry of person.
+    proc entry(kind, day, text: string): string =
+      ## Compose line of transcript of kind that holds text.
+      $(%*{"type": kind, "timestamp": day & "T12:00:00.000Z", "origin": {"kind": "human"},
+        "message": {"content": [{"type": "text", "text": text}]}}) & "\n"
+    func table(rows: varargs[(string, string)]): string =
+      ## Compose message of what waits, with row for each number and act.
+      "## 1 of 1 · Ronri\n\n| # | Delegate | Act | What follows |\n| --- | --- | --- | --- |\n" &
+        rows.mapIt("| " & it[0] & " | [ronri](" & THREAD & ") | " & it[1] & " | It ships. |")
+          .join("\n") & "\n"
+    func signoff(rows: varargs[(string, string)]): string =
+      ## Compose sign-off whose table lists each act that waits.
+      result = "## Sign-off\n"
+      if rows.len == 0: return
+      result.add "\n**Waits on you**\n\n| # | Delegate | You do | Since (UTC) |\n" &
+        "| --- | --- | --- | --- |\n" &
+        rows.mapIt("| " & it[0] & " | [ronri](" & THREAD & ") | " & it[1] & " | 11:06 |")
+          .join("\n") & "\n"
+
+    let
+      merge = "Merge [the letter (#1692)](https://github.com/o/r/pull/1692)"
+      decide = "Decide [#1525D30](https://github.com/o/r/issues/1525#issuecomment-1)"
+      before = entry("assistant", "2026-12-23", table(("58", merge), ("C61", decide))) &
+        entry("user", "2026-12-23", table(("C99", "Merge #5"))) &
+        entry("assistant", "2026-12-23", signoff(("C58", merge), ("Put off", decide)))
+      put_off = entry("assistant", "2026-12-24",
+        signoff(("C58", merge), ("Put off", "C14: [it](x)")))
+    check before.contextActs("2026-12-24")
+      .startsWith("Next new acts of 2026-12-24 (UTC) take `C1`, ")
+    check "open acts: `C58` #1692, `C61` #1525D30 (" in before.contextActs("2026-12-24")
+    check "take `C62`, " in before.contextActs("2026-12-23")
+    check "open acts: none" in
+      (before & entry("assistant", "2026-12-24", signoff())).contextActs("2026-12-24")
+    check "open acts: `C14` it, `C58` #1692 (" in (before & put_off).contextActs("2026-12-24")
+    check "take `C59`, " in entry("assistant", "2026-12-24", table(("58", merge)))
+      .contextActs("2026-12-24")  # number of message before row 47 has no letter
+    check "`C58` #1692" in (before & entry("assistant", "2026-12-24",
+      signoff(("C58", merge)).replace("Since (UTC)", "Since"))).contextActs("2026-12-24")
+      # Table whose header breaks its form closes no act.
+    check "".contextActs("2026-12-24") == ""
+    check entry("assistant", "2026-12-24", "I read.").contextActs("2026-12-24") == ""
+
+    # Stop judges tables of this turn alone, against each table before it.
+    for (text, count) in [
+      (table(("C1", "Merge #7"), ("C58", merge)), 0),
+      (table(("C2", "Merge #7")), 1),
+      (table(("C58", "Merge #7")), 1),
+      (table(("C62", merge)), 1),
+      (table(("C1", "Merge #7"), ("C14", "Name the package (put off)")), 1),
+      (table(("C09", "Merge #7")), 0),  # no number, and other check names its form
+      ("```\n" & table(("C9", "Merge #7")) & "```\n", 0),  # example inside fence
+      (table(("C9", "Merge #7")).replace(" It ships. |", ""), 0),  # row out of shape
+      (table(("C9", "Merge #7")).replace("| # | Delegate | Act | What", "| # | Act | What")
+        .replace(" follows |", " follows | Delegate |")
+        .replace("[ronri](" & THREAD & ") | Merge #7 | It ships.",
+          "Merge #7 | It ships. | [ronri](" & THREAD & ")"), 0),  # columns in other order
+      (table(("C1", "Merge #7")) & "\n" & signoff(("C1", "Merge #7"), ("C58", merge)), 0),
+    ]:
+      checkpoint text
+      let turn = (before & entry("assistant", "2026-12-23", table(("C80", "Merge #6"))) &
+        entry("user", "2026-12-24", "Go on.") & entry("assistant", "2026-12-24", text))
+        .parseTurn(is_coordinator = true)
+      check turn.checkActsNumbered.len == count
+
+    # Link tells act that names no issue, and item put off raises no count.
+    let
+      passage = "Read [the passage](https://x/passage)"
+      shown = before & entry("assistant", "2026-12-24", table(("C1", passage)))
+      moved = (shown & entry("assistant", "2026-12-24", table(("C2", passage))))
+        .parseTurn(is_coordinator = true)
+      put_later = entry("assistant", "2026-12-24", table(("C90", "Name the package (put off)")))
+    check moved.checkActsNumbered.anyIt(
+      "got `C2` against `C1` for `Read the passage`" in it.message)
+    check "take `C2`, " in (shown & put_later).contextActs("2026-12-24")
+
+    # Wrong number of turn before this one is not named again.
+    let turns = (before & entry("assistant", "2026-12-24", table(("C9", "Merge #7"))) &
+      entry("user", "2026-12-24", "Go on.") & entry("assistant", "2026-12-24", "Done."))
+      .parseTurn(is_coordinator = true)
+    check turns.givens.len > 0 and turns.checkActsNumbered.len == 0
+    check before.parseTurn.givens.len == 0  # other role numbers no act

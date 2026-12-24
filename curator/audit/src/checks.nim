@@ -220,6 +220,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that card or block coordinator relays stands as its source gave it.
   GroupWhole = "whole group"
     ## Ask that message of what waits holds its place, its acts, and number over each card.
+  ActNumber = "act number"
+    ## Ask that coordinator gives each act number that its earlier tables leave free, and keeps it.
   DelegateBare = "bare delegate"
     ## Ask that coordinator links each name of delegate to its thread.
   QuotePost = "post quote"  ## Ask that no post of coordinator quotes Architect in block quote.
