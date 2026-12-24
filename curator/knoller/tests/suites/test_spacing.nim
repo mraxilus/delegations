@@ -187,6 +187,29 @@ suite "Spacing":
     check checkSpacing("a.nim", "let x = - 1\n").len == 0  # glued would be literal `-1`
 
 
+  test "operator after pragma or keyword of type class stands binary, so it takes both spaces":
+    # Case held: `lib/pure/sugar.nim` and `lib/pure/concurrency/atomics.nim` of Nim 2.4.4.
+    #   Fix glued operator to its right, and compiler then refused file.
+    # Domain: pragma, and each keyword that names type class by itself.
+    let arrow = "type F = (string {.noSideEffect.} -> string)\n"
+    check arrow.isSettled
+    check "let f = (a: int) {.closure.}  =>  a\n".fixed == "let f = (a: int) {.closure.} => a\n"
+    for keyword in [
+      "distinct", "enum", "func", "iterator", "object", "proc", "ptr", "ref", "tuple", "type", "var",
+    ]:
+      let class = "type T = int | " & keyword & " | pointer\n"
+      check class.isSettled
+      check class.replace(" | ", "|").fixed == class
+    check "return - x\n".fixed == "return -x\n"  # other keyword opens operand
+
+
+  test "empty pragma keeps its space, since glued pair opens no pragma":
+    # Case held: `{. .}` in `tests/effects/teffects1.nim` of Nim 2.4.4, which fix wrote `{..}`.
+    check "proc f: int {. .}\n".isSettled
+    check "proc f: int {.  .}\n".fixed == "proc f: int {.  .}\n"  # never read
+    check "proc f: int {. raises: [] .}\n".fixed == "proc f: int {.raises: [].}\n"
+
+
   test "prefix operator before operator keeps one space, since glued pair lexes one operator":
     check STACKED.fixed ==
         "let d = (|∙ ⊖(m ∧ n)) div (|∙(⊖m ∧ ⊖n))\nlet x = - -y\nlet z = - -y + (+ -1)\n"
