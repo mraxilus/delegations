@@ -18,7 +18,7 @@ import ../../src/knoller/[
   command, compilers, edits, markers, proofs, purity, reports, rewrites, rules, symbols,
 ]
 from ../../src/knoller/command {.all.} import
-  joined, nimblesNearest, Part, resolveMarkers, resolvePures, USAGE
+  joined, locked, nimblesNearest, Part, resolveMarkers, resolvePures, USAGE
 import ./stubs
 
 
@@ -275,6 +275,34 @@ suite "Command line":
       check filesNamed(["d/a.nim"]) == (@["d/a.nim"], "")  # link alone names it
       check filesNamed(["d/b.nim", "d/a.nim"]) == (@["d/b.nim"], "")  # first of two links
       check filesNamed(["x.txt", "t.nim"]) == (@["t.nim"], "")
+
+
+  test "nimble file whose copy lock beside it holds is passed over, however path names it":
+    # Case as found (review of #1680, 2026-12-24): `knoller p.nimble` rewrote file that `atlas.lock`
+    #     holds, and `knoller ./p.nimble` passed it over.
+    # Domain: path in each form, from directory of lock and from above it; nimble file that lock
+    #     beside it holds not, or that has no lock beside it; Nim file beside lock.
+    let
+      root = createTempDir("knoller_", "_locked")
+      before = getCurrentDir()
+    defer: removeDir(root)
+    root.writeTree([
+      ("p.nimble", "x\n"),
+      ("other.nimble", "x\n"),
+      ("a.nim", "x\n"),
+      ("atlas.lock", "{\"nimbleFile\": {\"filename\": \"p.nimble\", \"content\": [\"x\"]}}\n"),
+      ("sub/q.nimble", "x\n"),
+      ("sub/atlas.lock", "{\"nimbleFile\": {\"filename\": \"q.nimble\", \"content\": [\"x\"]}}\n"),
+      ("free/p.nimble", "x\n"),
+    ])
+    setCurrentDir(root)
+    defer: setCurrentDir(before)
+    for path in [
+      "p.nimble", "./p.nimble", "sub/../p.nimble", root / "p.nimble", "sub/q.nimble",
+      "sub" / "q.nimble",
+    ]:
+      check [path].locked == @[path]
+    check ["other.nimble", "a.nim", "free/p.nimble"].locked.len == 0
 
 
   test "run takes fast rules alone, every rule under `--full`, and each rule it names or skips":
