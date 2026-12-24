@@ -130,7 +130,9 @@ textarea { display: block; width: 100%; min-height: 10rem; resize: vertical; pad
 .tag .remove { width: 30px; height: 30px; border: 0; border-radius: 999px; background: none;
   color: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
 .tag .remove:hover { background: var(--surface); }
-/* Field whose words, while it is empty, are text over it: so they wrap, and field grows. */
+/* Field whose words, while it is empty, are text over it: so they wrap, and field grows.
+   Element around both is label, so these words name field too, and click on any part focuses it.
+   Placeholder of one space tells style that field is empty; without it, words never show. */
 .field { position: relative; display: grid; align-items: center; min-width: 0; }
 .field > * { grid-area: 1 / 1; min-width: 0; }
 .field input { width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: none; }
@@ -139,7 +141,7 @@ textarea { display: block; width: 100%; min-height: 10rem; resize: vertical; pad
 .entry { flex: 1 1 14rem; min-width: 10rem; min-height: 34px; border: 1px dashed var(--rule);
   border-radius: 17px; background: var(--surface); font: 15px/1.3 var(--mono); }
 .entry input { padding: 4px 14px; border-radius: inherit; }
-.entry .ghost { padding: 4px 15px; }
+.entry .ghost { padding: 4px 14px; }
 .entry:has(input[aria-invalid="true"]) { border: 1px solid var(--fail); }
 .problem { margin: 8px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--fail-wash);
   color: var(--fail); font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
@@ -284,11 +286,11 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
         <h2 id="tags-heading" class="heading" data-word="TagsHeading"></h2>
         <div class="strip">
           <ul id="tags" class="strip" aria-labelledby="tags-heading"></ul>
-          <div class="field entry">
+          <label class="field entry">
             <input id="entry" type="text" spellcheck="false" autocomplete="off"
               autocapitalize="off" maxlength="500" placeholder=" " aria-describedby="entry-hint">
-            <label class="ghost" for="entry" data-word="TagsEntry"></label>
-          </div>
+            <span class="ghost" data-word="TagsEntry"></span>
+          </label>
         </div>
         <p id="entry-hint" class="hidden-text" data-word="TagsEntryHint"></p>
         <p id="problem" class="problem" role="alert" hidden></p>
@@ -338,15 +340,15 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
   <div id="palette-back" class="palette-back" hidden>
     <div id="palette" class="palette" role="dialog" aria-modal="true"
       data-word-aria-label="SearchRegion">
-      <div class="find-row">
-        <div class="field">
+      <label class="find-row">
+        <span class="field">
           <input id="query" type="text" spellcheck="false" autocomplete="off" autocapitalize="off"
             maxlength="500" placeholder=" " role="combobox" aria-expanded="true"
             aria-controls="found" aria-autocomplete="list">
-          <label class="ghost" for="query" data-word="SearchEntry"></label>
-        </div>
+          <span class="ghost" data-word="SearchEntry"></span>
+        </span>
         <kbd aria-hidden="true" translate="no">Esc</kbd>
-      </div>
+      </label>
       <div class="palette-body">
         <ul id="terms" class="terms" data-word-aria-label="SearchTerms" aria-live="polite"></ul>
         <ul id="found" class="found" role="listbox" data-word-aria-label="SearchFound"></ul>
