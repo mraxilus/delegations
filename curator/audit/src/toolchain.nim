@@ -63,7 +63,7 @@ const  #  Name projects that koch compiles as one program, and files that pin it
     ## List projects koch compiles by path, each of which pins driver version.
   PATH_WORKFLOW* = ".github/workflows/check.yml"
     ## Name driver's own workflow, which must name driver version; others must agree where they do.
-  KEY_VERSION* = "NIM_VERSION:"  ## Spell key workflow states driver version under.
+  KEY_VERSION = "NIM_VERSION:"  ## Spell key workflow states driver version under.
 
 
 func checkPin*(path, nimble: string): seq[Finding] =

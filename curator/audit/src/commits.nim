@@ -79,7 +79,7 @@ const  #  List words and bounds that rules on commits take.
   FILE_RECORD* = "PROVENANCE.md"  ## Name record that travels in commit of its own.
   TERMINALS = {'.', '!', '?', ':'}
     ## List characters body line may end on: sentence end, or colon opening list.
-  TRAILER_PORT* = "Port: none"
+  TRAILER_PORT = "Port: none"
     ## Spell trailer of commit that says portable charter carries nothing of its change, nor of
     ##     earlier one of branch that no port follows.
 
