@@ -17,59 +17,80 @@ type
   Stage {.pure.} = enum Pick, Place, Draw, Walked
     ## Define stages of suite.
 
-  Work = object  ## Define one stretch of work, and stages open while it ran, outermost first.
-    ms: float
+  EventKind {.pure.} = enum Worked, Entered, Left, Counted
+    ## Define what happens in random program.
+
+  Event = object  ## Define one step of random program, and stages open then, outermost first.
+    kind: EventKind
+    stage: Stage  ## Name stage entered, left or counted.
+    ms: float  ## Give time of work, or of call that ends.
     copies: int
     open: seq[Stage]
+
+  UnitOpen = object  ## Define unit that random program has open.
+    opening: Opening
+    unit: Unit
+    act: Option[Stage]
+    event: int  ## Locate first event inside it.
 
 
 const  #  Bound random programs.
   PROGRAMS = 60
-  STEPS = 120
+  STEPS = 160
   DEPTH_PROGRAM = 6
+  UNITS_PROGRAM = 7  ## Bound units open beside frame, as many as tally holds.
+  MS_LIMIT = 12.0  ## Hold time past which call counts as over.
   FRAMES_FLOOR = 300  ## Hold count of frames below which programs prove too little.
-  ACTS_FLOOR = 100  ## Hold count of acts below which programs prove too little.
+  UNITS_FLOOR = 100  ## Hold count of each other unit below which programs prove too little.
+  OVER_FLOOR = 100  ## Hold count of calls over limit below which programs prove too little.
   FRAMES_READ = 40  ## Count frames that sums are read over.
 
 
 var TALLY_SUITE: Tally[Stage]  ## Hold tally of suite; global, as importer holds its own.
 
 
-func own(works: openArray[Work], stage: Stage): tuple[ms, copies: float] =
-  ## Add up work whose innermost stage is this one.
-  for work in works:
-    if work.open.len == 0 or work.open[^1] != stage: continue
-    result.ms += work.ms
-    result.copies += float(work.copies)
-
-
-func whole(works: openArray[Work], stage: Stage): tuple[ms, copies: float] =
-  ## Add up work done while this stage was open at any depth.
-  for work in works:
-    if stage notin work.open: continue
-    result.ms += work.ms
-    result.copies += float(work.copies)
-
-
-template holds(reading: Reading[Stage], works: openArray[Work]) =
+template holds(reading: Reading[Stage], events: openArray[Event]) =
   ## Check each figure of reading against model; template, so failed check fails its test.
   var ms, copies, held_ms, held_copies = 0.0
-  for work in works:
-    ms += work.ms
-    copies += float(work.copies)
+  for event in events:
+    if event.kind != EventKind.Worked: continue
+    ms += event.ms
+    copies += float(event.copies)
   check reading.whole[Measure.Time] == some(ms)
   check reading.whole[Measure.Copies] == some(copies)
   check reading.whole[Measure.BytesCopied] == some(copies * BYTES_COPIED_ONCE)
   for stage in Stage:
-    let
-      row = reading.rows[stage]
-      (own, whole) = (works.own(stage), works.whole(stage))
-    check row.own[Measure.Time] == some(own.ms)
-    check row.own[Measure.Copies] == some(own.copies)
-    check row.whole[Measure.Time] == some(whole.ms)
-    check row.whole[Measure.Copies] == some(whole.copies)
-    held_ms += own.ms
-    held_copies += own.copies
+    let row = reading.rows[stage]
+    var
+      own_ms, own_copies, whole_ms, whole_copies, ms_longest = 0.0
+      calls, calls_over = 0
+    for event in events:
+      case event.kind
+      of EventKind.Worked:
+        if stage notin event.open: continue
+        whole_ms += event.ms
+        whole_copies += float(event.copies)
+        if event.open[^1] != stage: continue
+        own_ms += event.ms
+        own_copies += float(event.copies)
+      of EventKind.Entered, EventKind.Counted:
+        if event.stage == stage: inc calls
+      of EventKind.Left:
+        if event.stage != stage: continue
+        ms_longest = max(ms_longest, event.ms)
+        if event.ms > MS_LIMIT: inc calls_over
+    check (row.calls, row.calls_over, row.ms_longest) == (calls, calls_over, ms_longest)
+    held_ms += own_ms
+    held_copies += own_copies
+    if stage == Stage.Walked and calls > 0:  # counted alone, with no clock
+      check row.own[Measure.Time].isNone and row.whole[Measure.Copies].isNone
+      continue
+    check row.own[Measure.Time] == some(own_ms)
+    check row.own[Measure.Copies] == some(own_copies)
+    check row.own[Measure.BytesCopied] == some(own_copies * BYTES_COPIED_ONCE)
+    check row.whole[Measure.Time] == some(whole_ms)
+    check row.whole[Measure.Copies] == some(whole_copies)
+    check row.whole[Measure.BytesCopied] == some(whole_copies * BYTES_COPIED_ONCE)
   check reading.rest(Measure.Time) == some(ms - held_ms)
   check reading.rest(Measure.Copies) == some(copies - held_copies)
 
@@ -102,53 +123,86 @@ suite "Internal: Tallies":
 
   test "each reading of random program equals plain model of it":
     randomize(0)
-    var (frames, acts) = (0, 0)
+    var
+      frames, overs = 0
+      closed: array[Unit, int]
     for _ in 0..<PROGRAMS:
       TALLY_SUITE.stop
-      TALLY_SUITE.start
+      TALLY_SUITE.start(ms_limit = MS_LIMIT)
       var
-        works: seq[Work]
+        events: seq[Event]
         open: seq[Stage]
+        ms_entered: seq[float]
+        units: seq[UnitOpen]
         frame_from = -1
-        act_from: array[Stage, int]
-      for stage in Stage: act_from[stage] = -1
       for _ in 0..<STEPS:
         let stage = Stage(rand(2))
-        case rand(7)
+        case rand(9)
         of 0, 1:
           if open.len == DEPTH_PROGRAM: continue
           TALLY_SUITE.enter(stage)
-          quietly: open.add stage
+          quietly:
+            events.add Event(kind: EventKind.Entered, stage: stage)
+            open.add stage
+            ms_entered.add MS_SIMULATED
         of 2, 3:
-          if open.len > 0: TALLY_SUITE.leave(open.pop)
+          if open.len == 0: continue
+          let last = open.pop
+          TALLY_SUITE.leave(last)
+          quietly:
+            let ms = MS_SIMULATED - ms_entered.pop
+            events.add Event(kind: EventKind.Left, stage: last, ms: ms)
+            if ms > MS_LIMIT: inc overs
         of 4, 5:
           let
             ms = float(1 + rand(8))  # Slice, or tuple of both, would copy on JS, and so count.
             copies = rand(2)
           rest(ms)
           for _ in 0..<copies: copyOnce()
-          quietly: works.add Work(ms: ms, copies: copies, open: open)
+          quietly:
+            events.add Event(kind: EventKind.Worked, ms: ms, copies: copies, open: open)
         of 6:
+          TALLY_SUITE.count(Stage.Walked)
+          quietly: events.add Event(kind: EventKind.Counted, stage: Stage.Walked)
+        of 7:
           TALLY_SUITE.frame
           quietly:
             if frame_from >= 0:
-              TALLY_SUITE.reading(Unit.Frame).get.holds(works[frame_from..^1])
+              let reading = TALLY_SUITE.reading(Unit.Frame).get
+              check reading.act.isNone
+              reading.holds(events[frame_from..^1])
               inc frames
-          frame_from = works.len
-        else:
-          if act_from[stage] < 0:
-            TALLY_SUITE.begin(stage)
-            act_from[stage] = works.len
-          else:
-            TALLY_SUITE.finish(stage)
-            quietly:
-              let reading = TALLY_SUITE.reading(Unit.Act).get
-              check reading.act == some(stage)
-              reading.holds(works[act_from[stage]..^1])
-            act_from[stage] = -1
-            inc acts
+          frame_from = events.len
+        of 8:
+          if units.len == UNITS_PROGRAM: continue
+          let
+            unit = [Unit.Act, Unit.Run, Unit.Call][rand(2)]
+            opening =
+              if unit == Unit.Act: TALLY_SUITE.begin(stage) else: TALLY_SUITE.beginNameless(unit)
+          quietly:
+            units.add UnitOpen(
+              opening: opening,
+              unit: unit,
+              act: if unit == Unit.Act: some(stage) else: none(Stage),
+              event: events.len,
+            )
+        else:  # Closes any unit open, so units of one name overlap in each way.
+          if units.len == 0: continue
+          quietly:
+            let
+              index = rand(units.high)
+              unit = units[index]
+            units.delete(index)
+            TALLY_SUITE.finish(unit.opening, calls = index + 1)
+            let reading = TALLY_SUITE.reading(unit.unit).get
+            check (reading.act, reading.calls) == (unit.act, index + 1)
+            check reading.number == TALLY_SUITE.reading(unit.unit, 1).get(reading).number +
+              (if TALLY_SUITE.len(unit.unit) > 1: 1 else: 0)
+            reading.holds(events[unit.event..^1])
+            inc closed[unit.unit]
     check frames >= FRAMES_FLOOR
-    check acts >= ACTS_FLOOR
+    check overs >= OVER_FLOOR
+    for unit in [Unit.Act, Unit.Run, Unit.Call]: check closed[unit] >= UNITS_FLOOR
 
 
   test "stage gives value, and closes where body returns, breaks or raises":
