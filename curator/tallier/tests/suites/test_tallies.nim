@@ -35,7 +35,7 @@ const  #  Bound random programs.
   PROGRAMS = 60
   STEPS = 160
   DEPTH_PROGRAM = 6
-  UNITS_PROGRAM = 7  ## Bound units open beside frame, as many as tally holds.
+  UNITS_PROGRAM = 8  ## Bound units open beside frame, as many as tally holds.
   MS_LIMIT = 12.0  ## Hold time past which call counts as over.
   FRAMES_FLOOR = 300  ## Hold count of frames below which programs prove too little.
   UNITS_FLOOR = 100  ## Hold count of each other unit below which programs prove too little.

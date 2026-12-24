@@ -33,7 +33,8 @@ const  #  Bound what tally holds.
     ## Bound frames whose whole time is kept: 17 s at that rate, for curve of frame times.
   READINGS_OTHER = 64  ## Bound acts, runs and batches kept, each.
   DEPTH_MAX = 64  ## Bound stages open at once; deeper one counts, and its time stays outside.
-  SPANS_MAX = 8  ## Bound units open at once: one frame, one run, one batch, and acts.
+  PLACE_FRAME = 0  ## Locate frame among units open, which no other unit takes.
+  SPANS_MAX = 9  ## Bound units open at once: one frame, and eight runs, batches and acts.
   BLOCKS_TALLY = 3 + (ord(Unit.high) + 1) * BLOCKS_RING
     ## Count blocks of memory that start makes: its three lists, and those of each ring.
   MEASURES = ord(Measure.high) + 1
@@ -235,24 +236,19 @@ func newest(tally: Tally, key: Key): Opening =
     if is_named and result < tally.spans[index].opening: result = tally.spans[index].opening
 
 
-func placeNext(tally: Tally): int =
-  ## Locate first free place, or that of unit open longest where none is free.
-  ##   Frame keeps its place, so act that never ends costs no frame.
-  var oldest = Opening(high(int))
-  for index in 0..<SPANS_MAX:
-    if not tally.spans[index].is_open: return index
-    if tally.spans[index].key == Unit.Frame.toKey: continue
-    if tally.spans[index].opening < oldest:
-      oldest = tally.spans[index].opening
-      result = index
+func oldestAct(tally: Tally): Opening =
+  ## Get number of act that opened first, or one that no unit has where none is open.
+  result = Opening(high(int))
+  for index in 0..<tally.spans_bound:
+    let is_act = tally.spans[index].is_open and tally.spans[index].key.unit == Unit.Act
+    if is_act and tally.spans[index].opening < result: result = tally.spans[index].opening
 
 
-func open[S](tally: var Tally[S], key: Key, ms_from = Inf): Opening =
-  ## Open unit at counts as last read, and at earlier time where it began before that.
+func openAt[S](tally: var Tally[S], index: int, key: Key, ms_from: float): Opening =
+  ## Open unit in place given, at counts as last read or at earlier time.
   let
-    index = tally.placeNext
     at = index * stride(S)
-    is_frame = key == Unit.Frame.toKey
+    is_frame = index == PLACE_FRAME
   inc tally.count_openings
   result = Opening(tally.count_openings)
   tally.spans[index].is_open = true
@@ -268,6 +264,15 @@ func open[S](tally: var Tally[S], key: Key, ms_from = Inf): Opening =
   for cell in 0..<tally.totals.len:
     let is_longest = cell mod COLUMNS == COLUMN_LONGEST
     tally.openings[at+HEADS+cell] = if is_longest: 0.0 else: tally.totals[cell]
+
+
+func open[S](tally: var Tally[S], key: Key, ms_from = Inf): Opening =
+  ## Open unit in first free place, or in that of oldest act, or not at all.
+  ##   Act may never end, where run and batch end as their body does, so those keep their places.
+  if key == Unit.Frame.toKey: return tally.openAt(PLACE_FRAME, key, ms_from)
+  for index in PLACE_FRAME + 1 ..< SPANS_MAX:
+    if not tally.spans[index].is_open: return tally.openAt(index, key, ms_from)
+  for index in tally.places(tally.oldestAct): return tally.openAt(index, key, ms_from)
 
 
 func close(tally: var Tally, index: int) =
@@ -319,7 +324,7 @@ proc frame*[S](tally: var Tally[S]) =
   quietly:
     tally.read(is_opening = true)
     tally.split
-    for index in tally.places(tally.newest(Unit.Frame.toKey)): tally.keep(index, 1)
+    if tally.spans[PLACE_FRAME].is_open: tally.keep(PLACE_FRAME, 1)
     discard tally.open(Unit.Frame.toKey)
 
 
@@ -327,7 +332,7 @@ proc skipFrame*[S](tally: var Tally[S]) =
   ## Open next frame, and keep no reading of last one, as where page was hidden through it.
   if not tally.is_measuring: return
   quietly:
-    for index in tally.places(tally.newest(Unit.Frame.toKey)): tally.close(index)
+    if tally.spans[PLACE_FRAME].is_open: tally.close(PLACE_FRAME)
     discard tally.beginUnit(Unit.Frame.toKey)
 
 
@@ -335,7 +340,8 @@ proc begin*[S](tally: var Tally[S], act: S, ms_from = Inf): Opening {.discardabl
   ## Open act whose result stands later, as load that ends some frames on; else take `act`.
   ##   With `ms_from`, act began at that earlier time, as press of key does before its handler.
   ##   Gives number by which `finish` closes this act, where others of its name overlap it.
-  ##   Up to eight units stand open. Ninth takes place of oldest, since that one never ended.
+  ##   Up to eight units stand open beside frame. Ninth takes place of oldest act, since that one
+  ##       never ended, and where no act is open it gives number of none.
   if tally.is_measuring: quietly: result = tally.beginUnit(act.toKey, ms_from)
 
 
@@ -415,11 +421,10 @@ proc browserTook*[S](tally: var Tally[S]; number: int; ms_posted: float) =
     let
       ms_now = nowMilliseconds()
       age = tally.numberFrame - 1 - number
-    if age < 0:
+    if age < 0 and tally.spans[PLACE_FRAME].is_open:
       let ms = ms_now - max(ms_posted, tally.ms_left)
-      for index in tally.places(tally.newest(Unit.Frame.toKey)):
-        tally.openings[index*stride(S)+HEAD_BROWSER] = max(0.0, ms)
-    elif age < ring.len:
+      tally.openings[PLACE_FRAME*stride(S)+HEAD_BROWSER] = max(0.0, ms)
+    elif age in 0..<ring.len:
       let ms = min(ms_now, ring.closed(age)) - max(ms_posted, ring.cell(age, HEAD_LEFT))
       ring.put(age, HEAD_BROWSER, max(0.0, ms))
 
