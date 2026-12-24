@@ -123,6 +123,9 @@ suite "Interpolations":
       #     `'` of suffix, so it read format after `:`.
       "let m = &\"x {y} \" & $(a: 1'u8, b: (y, 2'u8), c: 3)\n",
       "let m = &\"x {y} \" & $[0: 1, 1: y]\n",
+      # Cases as found by second review of #1707: braces hold value, and `$` takes type too.
+      "let m = &\"x {y} \" & $int & \" z\"\n",
+      "let m = &\"x {y} \" & $typeof(y)\n",
       # Case as found by review of #1707: `flags`, sequence of strings, became text.
       "let m = flags & &\"--port:{y}\"\n",
       "let m = flags & \"-a\" & &\"--port:{y}\"\n",  # text after value proves nothing of it
