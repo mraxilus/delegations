@@ -61,6 +61,10 @@
 ##     Later mark of claim that waits adds one.
 ##     Turns that one stop reads keep latest row of each claim alone (`claimsTurn`).
 ##   Log is `claims.txtpb` of scope branch writes (`pathLog`), with project its role names.
+##     Rows go to place near end of log that name of branch gives (`placeBranch`).
+##       GitHub reads no merge driver, so rows two branches add at one place conflict there.
+##       Rejected: file for each reflection, which adds file to tree at each turn that reflects.
+##       Rejected: rows sorted by key, which loses order of days that map of forms reads.
 ##   Other checkout writes file outside tree, with project its role names (`projectBranch`).
 ##     Rest branch names role, so rows of resting delegate keep its project (`D4 a` of #1491).
 ##     Checkout that names no role gives `curator`, as detached one of root curator does.
@@ -317,6 +321,11 @@ const  #  TODO: Document.
   POINT = '.'  ## Separate digits from decimal part of number.
   COMMA = ','  ## Separate groups of three digits of number, as in `170,000`.
   DIGITS_GROUP = 3  ## Count digits of group after comma.
+  PLACES_LOG = 128
+    ## Count places near end of log that branches spread over (`placeBranch`).
+    ##   Two of four branches that all add rows then share place in about 5% of cases.
+    ##     Expected from hash alone: `n(n-1)/2` pairs over count of places.
+    ##   Cost: row stands up to that many rows before end, so order of rows is order of days nearly.
   LENGTH_DATE = 10  ## Count characters of day of ISO 8601 timestamp, as `2026-11-20`.
   OFFSET_FNV = 0xcbf29ce484222325'u64  ## Start hash of FNV-1a, 64 bits, before first byte.
   PRIME_FNV = 0x100000001b3'u64  ## Hold prime of FNV-1a, 64 bits, that each byte meets.
@@ -1196,20 +1205,40 @@ proc pathWaiting*(): string =
   (if root.len > 0: root else: getHomeDir() / DIRECTORY_CLAIMS) / FILE_WAITING
 
 
-proc writeLines(path, text: string) =
-  ## Add lines of text to end of file at path, opening it with `HEADER_LOG` where it is new.
+func placeBranch(branch: string, count: int): int =
+  ## Count rows of log that stay below rows that branch adds, where log holds count of rows.
+  ##   GitHub reads no merge driver, so rows that two branches add at one place conflict there.
+  ##     So each branch takes place by hash of its name, within last `PLACES_LOG` rows.
+  ##   Later rows of branch then follow its earlier ones, since rows below them stay as many.
+  ##   Log of fewer rows than places takes rows at its end, so its rows keep order of their days.
+  ##     Cost: two branches that add rows to such log conflict, as each branch did before.
+  ##       Such log is of one project, which seldom holds two branches at once (expected).
+  if count >= PLACES_LOG: int(branch.hashKey mod PLACES_LOG) else: 0
+
+
+proc writeLines(path, text: string; branch = "") =
+  ## Add lines of text to file at path, opening it with `HEADER_LOG` where it is new.
+  ##   Lines go to place of branch (`placeBranch`), and to end of file where branch is empty.
   ##   Whole file goes to path at once, through file beside it.
   var before = (if fileExists(path): readFile(path) else: HEADER_LOG)
   if before.len > 0 and not before.endsWith("\n"): before.add "\n"
+
+  # Find where place of branch opens, above each line that stays below it.
+  var at = before.len
+  if branch.len > 0:
+    for _ in 1..placeBranch(branch, before.rowsLog): at = before.rfind('\n', 0, at - 2) + 1
+
+  # Write whole file beside path, so reader never meets half of it.
   createDir(path.parentDir)
   let written = path & ".new"
-  writeFile(written, before & text)
+  writeFile(written, before[0..<at] & text & before[at..^1])
   moveFile(written, path)
 
 
 proc appendClaims*(root, branch, waiting: string; claims: openArray[Claim]): int =
   ## Add each claim whose key neither log of branch nor file `waiting` holds to log of branch.
-  ##   Else add it to `waiting`.
+  ##   Rows go to place of branch in its log (`placeBranch`).
+  ##   Else add it to `waiting`, at its end.
   ##   Count claims written.
   let
     relative = branch.pathLog
@@ -1224,7 +1253,7 @@ proc appendClaims*(root, branch, waiting: string; claims: openArray[Claim]): int
     known.incl claim.key
     text.add claim.lineClaim & "\n"
     inc result
-  if text.len > 0: writeLines(path, text)
+  if text.len > 0: writeLines(path, text, branch = (if relative.len > 0: branch else: ""))
 
 
 func projectLine(line: string): string =
@@ -1276,7 +1305,7 @@ proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string]
     if keys.len > 0 and keys.toSeq[0] in known: continue
     text.add line & "\n"
     inc result.moved
-  if text.len > 0: writeLines(path, text)
+  if text.len > 0: writeLines(path, text, branch = branch)
 
 
 func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
