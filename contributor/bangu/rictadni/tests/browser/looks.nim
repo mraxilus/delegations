@@ -5,15 +5,18 @@
 ##   | Look        | What it finds                                                             |
 ##   |-------------|---------------------------------------------------------------------------|
 ##   | stray words | text in no bracket, on page whose messages come in brackets; it reads     |
-##   |             | hidden text too, and each attribute that shows or speaks words            |
-##   | cut words   | text drawn outside its box, i.e. nearest elements that draw border or     |
-##   |             | ground, or that hide or scroll what leaves them, and outside window       |
+##   |             | hidden text too, text that style generates, and each attribute that       |
+##   |             | shows or speaks words                                                     |
+##   | cut words   | text drawn outside its box, i.e. elements that draw border or ground, or  |
+##   |             | that hide or scroll what leaves them, and outside window                  |
+##   | spilt words | text that overflows element of fixed height, so it covers its neighbour   |
 ##   |-------------|---------------------------------------------------------------------------|
 ##   Text that is no message carries mark: `translate="no"`, or `data-report` (`words.nim`).
 ##   Look reads geometry of each line of text, since box that cuts words still holds them.
 ##   Data may scroll sideways, as command does; message never.
-##     Cost: text that generated content draws has no geometry here.
+##     Cost: text that style generates has no geometry here.
 ##     So command that is empty is held by its own width alone.
+##   Cost: look sees page as test leaves it, so message that no test reaches passes unread.
 
 {.experimental: "strictFuncs".}
 
@@ -26,11 +29,16 @@ import ./report
 type Rect = tuple[left, top, right, bottom: float]  ## Define sides of box, in px of window.
 
 const  #  Fix marks of data, attributes read, and tolerance.
-  DATA = "[translate=\"no\"], [data-report], textarea, pre[hidden]"
+  DATA = "[translate=\"no\"], [data-report], textarea, pre[hidden], script, style"
     ## Hold selector of each element whose text is no message.
-  ATTRIBUTES_READ = ["alt", "aria-label", "data-blank", "placeholder", "title"]
+  ATTRIBUTES_READ = [
+    "alt", "aria-description", "aria-label", "aria-placeholder", "aria-roledescription",
+    "aria-valuetext", "data-blank", "label", "placeholder", "title",
+  ]
     ## Hold each attribute that shows words, or that screen reader speaks.
   TOLERANCE = 1.0  ## Bound px that text may leave its box by, since browser rounds each.
+  TOLERANCE_SPILT = 3
+    ## Bound px that text may overflow its element by, since glyph can be taller than its line.
   NODES_TEXT = 4  ## Hold `NodeFilter.SHOW_TEXT` of browser.
 
 let  #  Name globals of browser look reaches.
@@ -68,8 +76,20 @@ proc nodesText(root: JsObject): seq[JsObject] =
     if ($walker.currentNode.data.to(cstring)).strip.len > 0: result.add walker.currentNode
 
 
+func isBracketed(text: string): bool =
+  ## Test text is empty, or stands in brackets whole, as each message of stretched page does.
+  text.len == 0 or (text.startsWith("[") and text.endsWith("]"))
+
+
+proc generated(element: JsObject, part: string): string =
+  ## Read text that style generates before or after element; empty where it generates none.
+  ##   Browser gives it in quotes, and gives word such as `none` elsewhere.
+  let content = $WINDOW.getComputedStyle(element, cstring(part)).content.to(cstring)
+  if content.len > 2 and content.startsWith("\""): content[1 .. ^2].strip else: ""
+
+
 proc strays(page: JsObject): seq[string] =
-  ## List each text in no bracket: text of node, then each attribute.
+  ## List each text in no bracket: text of node, then each attribute and text of style.
   var depth = 0
   for node in page.nodesText:
     if node.parentElement.isWithin(DATA): continue
@@ -83,8 +103,10 @@ proc strays(page: JsObject): seq[string] =
   for element in page.querySelectorAll(cstring("*")).toArray.to(seq[JsObject]):
     for name in ATTRIBUTES_READ:
       let text = element.attribute(name).strip
-      if text.len > 0 and not (text.startsWith("[") and text.endsWith("]")):
-        result.add name & "=" & text
+      if not text.isBracketed: result.add name & "=" & text
+    for part in ["::before", "::after"]:
+      let text = element.generated(part)
+      if not text.isBracketed: result.add part & "=" & text
 
 
 proc isBox(style: JsObject): bool =
@@ -133,14 +155,23 @@ proc cuts(page: JsObject): seq[string] =
     result.add command.attribute("data-blank")
 
 
+proc spills(page: JsObject): seq[string] =
+  ## List text of each element drawn whose content is higher than element, and which shows it.
+  for element in page.querySelectorAll(cstring("*")).toArray.to(seq[JsObject]):
+    let (height, height_content) = (element.clientHeight.to(int), element.scrollHeight.to(int))
+    if height == 0 or height_content <= height + TOLERANCE_SPILT: continue
+    if not element.isDrawn or element.isWithin(".hidden-text"): continue
+    if $WINDOW.getComputedStyle(element).overflowY.to(cstring) == "visible":
+      result.add ($element.textContent.to(cstring)).strip
+
+
 proc look*(place: string) =
-  ## Look at page as it stands, and report each stray and each cut text, with place of test.
+  ## Look at page as it stands, and report each stray, cut and spilt text, with place of test.
   let page = DOCUMENT.querySelector(cstring(".page"))
   for text in page.cuts:
     expectThat false, "box holds its words, " & place & "; got `" & text & "` outside"
+  for text in page.spills:
+    expectThat false, "element grows with its words, " & place & "; got `" & text & "`"
   when IS_STRETCHED:
-    var texts = page.strays
-    let title = $DOCUMENT.title.to(cstring)
-    if not title.startsWith("["): texts.add "title=" & title
-    for text in texts:
+    for text in DOCUMENT.body.strays:
       expectThat false, "table of words holds each text, " & place & "; got `" & text & "`"

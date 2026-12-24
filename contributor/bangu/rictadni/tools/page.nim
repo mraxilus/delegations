@@ -45,7 +45,8 @@ const  #  Fix paths, tokens and names of page build and drive.
   PATH_COLLECTOR = "tools" / "drive" / "collector.nim"
     ## Hold source of collector drive runs in page.
   PATH_SUITE = "tests" / "browser" / "suite_page.nim"  ## Hold source of suite drive runs on page.
-  MODES_SUITE = ["runtime", "answered", "served", "server"]  ## Hold each mode suite runs page in.
+  MODES_SUITE = ["runtime", "answered", "none", "unread", "served", "server"]
+    ## Hold each mode suite runs page in.
   DEFINE_STRETCHED = "-d:rictadni.stretched=true"
     ## Hold flag that gives each message longer and in brackets (`app/words.nim`).
   WIDTHS_STRETCHED = [1280, 390]
@@ -279,7 +280,7 @@ proc passesSuite(chromium, page, suite: string, width: int): bool =
     window = "--window-size=" & $width & "," & $HEIGHT_WINDOW
   for mode in MODES_SUITE:
     let
-      body = "<body data-mode=\"" & mode & "\">"
+      body = "<body data-mode=\"" & mode & "\" data-width=\"" & $width & "\">"
       hosted = SKELETON_HOSTED[0].replace("<body>", body) & page[0..<at] &
           script & page[at .. ^1] & SKELETON_HOSTED[1]
       run = chromium.runPage(hosted, DIRECTORY_DRIVE, flags = [window])

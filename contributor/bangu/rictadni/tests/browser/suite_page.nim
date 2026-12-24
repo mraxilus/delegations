@@ -8,6 +8,8 @@
 ##   | `runtime`  | stub of `window.claude` refuses `sample`, then gives fixed answer; suite    |
 ##   |            | submits form for each, then keeps gismu suggested as tags, one and all      |
 ##   | `answered` | no runtime; suite adds run of child that kept gismu, as NIF it prints       |
+##   | `none`     | no runtime; suite adds run of child that kept no gismu                      |
+##   | `unread`   | no runtime; suite adds run whose output is no NIF, as older build prints it |
 ##   | `served`   | no runtime; suite adds run of child as `suggester --serve` adds it, and     |
 ##   |            | storage holds text that is no index, which page must leave as it is         |
 ##   | `server`   | no runtime, no run: page shows worked example, then suite tags thing, reads |
@@ -29,6 +31,7 @@
 ##     That index has form before NIF, and each check after first act reads NIF page wrote.
 ##     Its tests share one index, and each goes on from that of last, as person does.
 ##   Each wait ends on change of status, never on span of time.
+##   Drive names width of window in `data-width`, so browser that gives other width fails.
 ##   Page that never answers ends at `TIMEOUT_PAGE` of `tools/drive.nim`.
 
 {.experimental: "strictFuncs".}
@@ -45,7 +48,10 @@ import ./[looks, report]
 const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, and acts of `server`.
   MODE_RUNTIME = "runtime"  ## Hold mode with stub of runtime.
   MODE_ANSWERED = "answered"  ## Hold mode with run of child of server that kept gismu.
+  MODE_NONE = "none"  ## Hold mode with run of child of server that kept no gismu.
+  MODE_UNREAD = "unread"  ## Hold mode with run of child whose output page cannot read.
   MODE_SERVED = "served"  ## Hold mode with run of child of server that refused to run.
+  OUTPUT_UNREAD = "purdi\nbarda\n"  ## Hold output of mode `unread`: list, as older build prints it.
   TEXT_ASKED = "The garden by the fence is big."  ## Hold text suite submits in mode `runtime`.
   ANSWER_STUB = "Here are the tags: {\"tags\": [" &
       "{\"gismu\": \"purdi\", \"gloss\": \"garden\", \"confidence\": 85}, " &
@@ -148,6 +154,7 @@ var  #  Keep what page asked of stub, for checks after it answers.
   PROMPT_ASKED = ""  ## Prompt page gave `sample`.
   OPTIONS_ASKED: JsObject  ## Hold options page gave `sample`.
   CODE_STUB = ""  ## Hold code stub refuses with; empty where it answers.
+  ANSWER_GIVEN = ANSWER_STUB  ## Hold answer stub gives.
   TEXT_COPIED = ""  ## Hold text page gave clipboard.
 
 var  #  Keep state one test leaves next, in mode `server`.
@@ -205,6 +212,12 @@ proc storageText(): string = $readStorage(cstring(KEY_INDEX)).to(cstring)
 proc bare(text: string): string =
   ## Give message as text of its element: marks of lojban and of code hold none.
   text.multiReplace(($MARKS_LOJBAN[0], ""), ($MARKS_LOJBAN[1], ""), ("`", ""))
+
+
+proc ghost(id: string): float =
+  ## Read how far words over field show: 1 where they do, and 0 where they do not.
+  let words = byId(id).parentElement.querySelector(cstring(".ghost"))
+  ($WINDOW.getComputedStyle(words).opacity.to(cstring)).parseFloat
 
 
 proc ended(name: string) =
@@ -284,7 +297,7 @@ proc stub() =
         error.message = cstring(REASON_STUB)
         return rejected(error)
       let answered = newJsObject()
-      answered.text = cstring(ANSWER_STUB)
+      answered.text = cstring(ANSWER_GIVEN)
       answered.modelApplied = cstring(MODEL_STUB)
       resolved(answered)
     resolved(sample.toJs)
@@ -335,6 +348,26 @@ proc checkRefusals() {.async.} =
     look("with status of `" & code & "`")
   CODE_STUB = ""
   ended "Text left empty asks nothing, and status names why each ask failed"
+
+  # Ask where runtime gives no `sample`, then where answer holds no gismu.
+  let use = WINDOW.claude.use
+  WINDOW.claude.use = proc(name: cstring): JsObject = resolved(JsObject(nil))
+  let changed = textChanged(byId("status"), byId("status").textContent.to(cstring))
+  discard byId("form").requestSubmit()
+  await changed
+  expectThat byId("status").text == Message.StatusRuntimeNone.words(LANGUAGE_PAGE),
+    "status says that view cannot ask"
+  WINDOW.claude.use = use
+  look("with no `sample`")
+  ANSWER_GIVEN = "{\"tags\": []}"
+  let answered = textChanged(byId("status"), cstring(Message.StatusAsking.words(LANGUAGE_PAGE)))
+  discard byId("form").requestSubmit()
+  await answered
+  expectThat byId("status").text == Message.StatusAnswerNone.words(LANGUAGE_PAGE),
+    "status says that answer held no gismu"
+  expectThat tiles().len == 0 and byId("report-box").open.to(bool), "no tile, and report opens"
+  ANSWER_GIVEN = ANSWER_STUB
+  ended "Status names view that cannot ask, and answer that holds no gismu"
 
 
 proc checkRuntime() {.async.} =
@@ -416,6 +449,17 @@ proc checkAnswered() =
   ended "Run of server that kept gismu shows each with gloss and confidence, and each is kept"
 
 
+proc checkKeptNone(message: Message) =
+  ## Check run of server that gave no tile: its status, and report, which opens.
+  expectThat tiles().len == 0, "no tile"
+  expectThat byId("status").text == message.words(LANGUAGE_PAGE), "status says why; got `" &
+      byId("status").text & "`"
+  expectThat byId("status").className.to(cstring) == "status fail", "status shows failure"
+  expectThat REPORT_ANSWERED in byId("report").text, "report of child shown"
+  expectThat byId("report-box").open.to(bool), "report opens, since it says why"
+  ended "Run of server that gives no gismu says why"
+
+
 proc checkServed() =
   ## Check run of server that exits 2: its exit, report, and no gismu.
   expectThat tiles().len == 0, "no tile, since child printed none"
@@ -478,6 +522,13 @@ proc checkTags(name: string) =
 proc checkTagging() =
   ## Tag thing through page, then words `tag` refuses, then thing of no name.
 
+  # Read words over field of tags: they show while it is empty alone.
+  for (value, shown) in [("", 1.0), ("datni", 0.0), ("", 1.0)]:
+    typeInto("entry", value)
+    expectThat ghost("entry") == shown, "words over field of `" & value & "`; got `" &
+        $ghost("entry") & "`"
+  ended "Words over field of tags show while it is empty, and go as person types"
+
   # Tag thing of new name with gismu and lujvo, as `tag` of `tagger` does.
   typeInto("name", NAME_TAGGED)
   expectThat texts("#tags .chip").len == 0, "new thing holds no tag"
@@ -488,6 +539,10 @@ proc checkTagging() =
   expectThat $byId("entry").value.to(cstring) == "", "field empties once words are tags"
   for word in WORDS_TAGGED: expectThat word in byId("notice").text, "notice names `" & word & "`"
   expectThat NAME_TAGGED in byId("notice").text, "notice names thing"
+  expectThat texts("#notice [lang=\"jbo\"]") == @[WORDS_TAGGED.join(", ")],
+    "notice names language of tags"
+  expectThat texts("#tags .remove .hidden-text") ==
+      texts("#tags .chip").mapIt(LANGUAGE_PAGE.tagRemove(it).bare), "each `×` names its tag"
   ended "Words typed tag thing in front as `tag` does, and index is kept"
 
   # Tag thing with word it holds: index stays, and notice says so.
@@ -564,6 +619,10 @@ proc checkCard() =
   expectThat isShown("card"), "card shows"
   expectThat byId("card").querySelector(cstring(".title")).text == explanation.preferred,
     "title is preferred form"
+  expectThat texts("#card .kind") == @[LANGUAGE_PAGE.cardLujvo(explanation.glosses.len)],
+    "card names lujvo, and counts its words"
+  expectThat texts("#card .close .hidden-text") == @[Message.CardClose.words(LANGUAGE_PAGE)],
+    "`×` of card says that it closes card"
   expectThat byId("card").querySelector(cstring(".key")).text ==
       LANGUAGE_PAGE.cardTag(explanation.tanru).bare,
     "key is tanru"
@@ -587,6 +646,8 @@ proc checkCard() =
   let english = toExplanation(QUERY_ENGLISH)
   expectThat byId("card").querySelector(cstring(".meaning")).text == english.refusal.unmarked,
     "card says why word is no tag"
+  expectThat texts("#card .kind") == @[Message.CardRefused.words(LANGUAGE_PAGE)],
+    "card says that word is no tag"
   look("with meanings on card")
   expectThat texts("#card .meanings button").len == english.meanings.len,
     "card offers each meaning English leads to"
@@ -657,6 +718,7 @@ proc checkCard() =
   # Find things of tag card reads, then close card by its button.
   discard tile(TAG_STORED).click()
   INDEX_EXPECTED = run(["tag", NAME_TAGGED, TAG_STORED], INDEX_EXPECTED).index
+  expectThat texts("#card .kind") == @[Message.CardGismu.words(LANGUAGE_PAGE)], "card names gismu"
   discard all("#card .actions button")[1].click()
   expectThat isShown("palette-back"), "button opens search"
   expectThat $byId("query").value.to(cstring) == TAG_STORED, "query is tag of card"
@@ -749,6 +811,7 @@ proc checkSearch() =
   DOCUMENT.body.press("/")
   expectThat isShown("palette-back"), "`/` opens search"
   expectThat DOCUMENT.activeElement == byId("query"), "field of search takes focus"
+  expectThat ghost("query") == 1.0, "words over field of search show while it is empty"
   expectThat rows() == INDEX_EXPECTED.entities.mapIt(it.name),
     "empty query lists every thing, as `show` does"
   for query in [QUERY_RANKED, QUERY_ENGLISH]:
@@ -761,6 +824,7 @@ proc checkSearch() =
       "how each term reads is report of `find`"
     look("with search open on `" & query & "`")
   typeInto("query", QUERY_RANKED)
+  expectThat ghost("query") == 0.0, "words over field of search go as person types"
   expectThat rows() == @[NAME_TAGGED, NAME_STORED, NAME_THIRD],
     "law covers order other than that of index"
   ended "Search finds things as `find` does, in its order, and says how each term reads"
@@ -924,12 +988,16 @@ proc checkPost() =
 
 proc runSuite(mode: string) {.async.} =
   ## Check page in mode, then post end of run.
-  report "[Suite] Internal: Tag page, mode " & mode
+  let width = $WINDOW.innerWidth.to(int)
+  report "[Suite] Internal: Tag page, mode " & mode & ", " & width & " px"
+  expectThat width == $DOCUMENT.body.dataset.width.to(cstring), "window has width drive names"
   case mode
   of MODE_RUNTIME:
     await checkRefusals()
     await checkRuntime()
   of MODE_ANSWERED: checkAnswered()
+  of MODE_NONE: checkKeptNone(Message.StatusRunNone)
+  of MODE_UNREAD: checkKeptNone(Message.StatusRunUnread)
   of MODE_SERVED: checkServed()
   else:
     INDEX_EXPECTED = indexStored()
@@ -948,12 +1016,15 @@ proc runSuite(mode: string) {.async.} =
 
 let MODE = $DOCUMENT.body.dataset.mode.to(cstring)  ## Hold mode of run, from `data-mode` of `body`.
 initReporter()
+DOCUMENT.querySelector(cstring(".page")).lang = cstring("")  # shell names it, and script must too
 if MODE == MODE_RUNTIME: stub()
 if MODE == MODE_SERVED:
   addServed("", REPORT_SERVED, CODE_SERVED)
   writeStorage(cstring(KEY_INDEX), cstring(TEXT_UNREAD))
   writeSession(cstring(KEY_NAME), cstring(NAME_TAGGED))
 if MODE == MODE_ANSWERED: addServed(OUTPUT_ANSWERED, REPORT_ANSWERED, 0)
-if MODE notin [MODE_RUNTIME, MODE_SERVED, MODE_ANSWERED]:
+if MODE == MODE_NONE: addServed("", REPORT_ANSWERED, 1)
+if MODE == MODE_UNREAD: addServed(OUTPUT_UNREAD, REPORT_ANSWERED, 0)
+if MODE notin [MODE_RUNTIME, MODE_SERVED, MODE_ANSWERED, MODE_NONE, MODE_UNREAD]:
   writeStorage(cstring(KEY_INDEX), cstring(TEXT_BEFORE))
 WINDOW.addEventListener(cstring("load"), proc(event: JsObject) = discard runSuite(MODE))
