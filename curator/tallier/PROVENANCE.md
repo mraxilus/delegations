@@ -205,8 +205,8 @@ the browser asked for it, and one read then took 3.3 µs. So a drive that sets t
 once: `innerHTML`, `cloneNode` and `insertAdjacentHTML`. An element of its own kind can make
 children meanwhile, which count one by one. So the larger of the two counts stands.
 
-**An insert walks only the elements between its old neighbours.** Rejected: a count of the whole page
-before and after. In a page of 100,000 elements, 100 inserts then took 242 ms, against 0.4 ms.
+**An insert walks only the elements between its old neighbours.** Rejected: a count of the whole
+page before and after. In a page of 100,000 elements, 100 inserts then took 242 ms, against 0.4 ms.
 
 **A typed array still names its real constructor**, so `constructor` differs from the global name
 while tallier counts. Rejected: a wrapper in the prototype too. `slice` then took 1.2 times as long
