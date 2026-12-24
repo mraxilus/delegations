@@ -4583,8 +4583,9 @@ logs each of these, and the next turn opens with them:
   log in the sign-off takes the same form.
 - A picture that stands right below neither a live update nor the block or card of an act (row 46).
   The last text before the picture decides, and a block ends with its table. So a picture above its
-  block, inside it or after a sign-off is a finding. Cost: so is a picture of a relayed explanation,
-  since no mark sets one apart. A picture of one act below the block of another passes.
+  block, inside it or after a sign-off is a finding. A picture that opens a turn reads the last text
+  of the turn before, without its working line (row 55). Cost: so is a picture of a relayed
+  explanation, since no mark sets one apart. A picture of one act below the block of another passes.
 - An option with a letter that stands under no name of a decision (row 40). The coordinator had
   asked about security fixes in a form of its own, with no name, class, home or chance.
 - A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
@@ -4615,6 +4616,54 @@ on #1525D15 a.** The coordinator takes each picture from the transcript, where o
 matches a read whose path closes with it. A file whose ending is not in `ENDINGS_PICTURE` is no
 picture, as a file of code. Assumed: `SendUserFile` names its files in `files`, as
 the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.nim`.
+
+**The app shows a summary in place of a text before a call, so a missing text can be a lost one (row
+55).** The Architect saw a picture with no block above it. Anthropic documents the cause in its
+[reference on progress updates][updates], read on 2026-12-24. A note before a call that is longer
+than a sentence or two is such an update on this model. The app gets a summary of it alone. A
+shorter remark stays text.
+
+| Length of a text before a call | Kept | Replaced |
+| --- | ---: | ---: |
+| up to 287 characters | 45 | 0 |
+| a live update, one block or two, each before a picture | 0 | 7 |
+| from 3,169 characters | 5 | 0 |
+
+The coordinator counted these in its own transcript of 2026-12-24.
+
+- The page names no length above which a text stays, so the bound of 3,500 characters rests on those
+  5 texts alone. So `COORDINATOR.md` asks the coordinator to read its transcript after each picture.
+- Choice: a shorter text ends its turn, and the picture opens the next one. The last text of a turn
+  has no call after it, so the page and each count agree that it stays. Cost: one turn more for each
+  such picture.
+- Cost: a message in two turns gives a finding on its first part, since the line `**Reply like:**`
+  comes after the picture.
+- Rejected: a caption that holds the block. The tool asks for a short one, and nobody tried a table
+  there.
+- The hook reads the transcript, which holds a summary as thinking and never as text. So a lost
+  block reads as a missing one, and the finding names that cause and the remedy (`HELP_REPLACED`).
+  The finding on a picture with no text above it names them too.
+
+[updates]: https://platform.claude.com/docs/en/build-with-claude/thinking/progress-updates/reference
+
+**A bold line of a pull request takes a sentence below it, in each sign-off.** `findingsPull` holds
+it for each role, since the coordinator relays that block whole (row 25). Case as found: a sign-off
+of 2026-12-21 gave three such lines none, and only the coordinator saw it.
+
+**`checkDelegatesLinked` asks for a link at each name of a delegate, as row 26 of #1525 rules.** A
+name is a role string of the tree, a project of a contributor, or `root curator`. Relayed cards and
+blocks, tables, code and the text of links are skipped. A link whose whole text is a name must
+lead to a thread.
+
+- Cost: a name of a project that means its folder reports too. So does a bare name in an
+  explanation that the coordinator relays unchanged.
+- Cost: the role string `curator` alone passes unseen. So do a curator project named alone, a name
+  in a table and another spelling of a name.
+- Koch reads the tree at each stop of the coordinator. That took 40 ms in a debug build at
+  `8c433d3`, on the container of 2026-12-22 with 4 processors.
+- Verified by `suites/test_hooks.nim`.
+
+## Groups of the coordinator
 
 **`stop` reads each message in which the coordinator gives what waits, as row 34 of #1525 asks.**
 `checkGroupsWhole` reads the texts of a turn as one message above its sign-off, since a picture
@@ -4727,23 +4776,6 @@ The choices and the costs:
   as `99:99`.
 - Verified by `suites/test_hooks.nim`. On 2026-12-24 at 21:20 UTC the coordinator gave such a list.
   It gives no finding of this check, over the 16 live threads that its read of 21:03 gave.
-
-**A bold line of a pull request takes a sentence below it, in each sign-off.** `findingsPull` holds
-it for each role, since the coordinator relays that block whole (row 25). Case as found: a sign-off
-of 2026-12-21 gave three such lines none, and only the coordinator saw it.
-
-**`checkDelegatesLinked` asks for a link at each name of a delegate, as row 26 of #1525 rules.** A
-name is a role string of the tree, a project of a contributor, or `root curator`. Relayed cards and
-blocks, tables, code and the text of links are skipped. A link whose whole text is a name must
-lead to a thread.
-
-- Cost: a name of a project that means its folder reports too. So does a bare name in an
-  explanation that the coordinator relays unchanged.
-- Cost: the role string `curator` alone passes unseen. So do a curator project named alone, a name
-  in a table and another spelling of a name.
-- Koch reads the tree at each stop of the coordinator. That took 40 ms in a debug build at
-  `8c433d3`, on the container of 2026-12-22 with 4 processors.
-- Verified by `suites/test_hooks.nim`.
 
 ## Transcripts
 
