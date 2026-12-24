@@ -664,9 +664,13 @@ same index.
 
 **The tagging part can move into the editor.** `app/tagging.nim` draws into the elements that its
 host gives as `Hosts`, and wires their events itself. The host gives three calls: one keeps the
-index, one opens its search, and one closes it. So the later editor of `ricyso'o` can take the part
-over with elements of its own, as #1629 asks. Unverified: no other page imports the part yet. Cost:
-the part keeps one global, since each handler of the browser reaches it.
+index, one opens its search, and one closes it. So the editor can take the part over with elements
+of its own, as #1629 asks. Unverified: no other page imports the part yet. Cost: the part keeps one
+global, since each handler of the browser reaches it.
+
+The editor becomes the project `rictaigau` once the delegate of `ricyso'o` hands over, as the
+Architect ruled on #1605D1 and #1605D3. Until then, the page copies the colours of the editor
+alone. After it, the page requires the shared parts from `rictaigau`.
 
 **The index stays in the storage of the browser, as the text of an index file.** The page writes
 `toText` after each change, under the key `rictadni index`, and reads it with `readIndex` at load.
@@ -674,6 +678,11 @@ A browser that refuses storage keeps the index for one visit, and the page still
 storage, which loses each tag at each reload. Cost: one viewer alone sees the index, in one
 browser. Verified in Chromium by `browser/suite_page.nim`: the page shows an index that storage held
 before load, and storage holds the index after each change.
+
+**The page never writes over text of the storage that it cannot read.** Such text may be the index
+of a later version. The page says so under the tags, and new tags then last for that visit. `tagger`
+refuses such a file too, and leaves it as it is. Verified in Chromium by `browser/suite_page.nim`,
+with an index of version 9.
 
 **Each gismu suggested is a toggle, and none is a tag until a person keeps it.** A click keeps the
 gismu as a tag of the thing in front, or drops it again, and opens its card. `Keep all` keeps each
@@ -781,7 +790,8 @@ compiler. So the digest of the page names its build, not its tree.
 **Under JavaScript, `$` of `Tag` can miss the form of CLL 4.12.** `searchLowest` of `ricyso'o`
 indexes an `array[bool, int]`, and the JavaScript backend of Nim 2.4.4 reads such an index as the
 boolean itself. So the page can show a lujvo in a form that CLL does not prefer, until the pin of
-`ricyso'o` moves to a fix (#1635). Verified by `suites/test_tags.nim` compiled with `nim js`, by
+`ricyso'o` moves to a fix (#1635). The index holds each tag as its tanru, so the fault reaches no
+tag that the storage keeps. Verified by `suites/test_tags.nim` compiled with `nim js`, by
 hand on 2026-12-24: `logji+bangu+girzu` renders as `lojbangri`, where CLL 4.13 gives `lojbaugri`.
 `test_javascript.nim` reports the gap as a placeholder test.
 
@@ -1315,7 +1325,3 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
   keeps the format, the effort and the thinking on the fallback model.
 - **Servers of plain `chat`.** No run tried a server of plain Chat Completions.
 - **Title and textarea.** The reader reads their content as markup, where HTML reads it as text.
-- **Home of the tagging part.** The Architect weighs whether the editor of `ricyso'o` becomes a
-  project of its own now (#1605D1). If it does, the page can take its shell from there, and the
-  editor can take `app/tagging.nim` from here. Until then, the page copies the colours of the
-  editor alone.
