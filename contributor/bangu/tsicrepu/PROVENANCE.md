@@ -602,8 +602,8 @@ lojban can hold 423 pairs, names aside, and `app/teaching/passage.nim` holds eac
 
 **The verb `judge` names each sentence of a reading that the speaker should read again.** The
 Architect ruled so (#919D14), since a slip of the speaker must teach no model. It names the word,
-what was heard, and the time. A file can hold the whole passage, or one sentence that was read
-again, and the program finds out which.
+what was heard, and the time. A file can hold any run of sentences, as the whole passage or one
+that was read again. One walk of the best path compares each run, so the program finds out which.
 
 **A slip is a sound swapped or missing, or a sound that the text lacks.** `alignments.nim` lays the
 text over the speech by its best path. Between the two neighbours of a sound, it then weighs that
@@ -611,15 +611,19 @@ sound against each other one, and against silence. The weight is the logarithm o
 the other one makes the audio.
 
 - **A sound that is only unclear is no slip.** Its weight stays low, since nothing else fits better.
-- **A sound that lojban lacks is no slip either.** A speaker with an accent still means the sound of
-  the text, and a model should learn that accent.
+- **A sound that lojban lacks is no slip in place of one of the text.** A speaker with an accent
+  still means that sound, and a model should learn the accent. Where the text has no sound, it is a
+  slip, as speech of another language is.
+- **The whole gap between two sounds is weighed**, however long the speaker pauses. A wrong word
+  before a pause would teach otherwise. Before the first sound and after the last one, half a second
+  is weighed, since no clip takes more audio there.
 - Rejected: the text that the listener writes, laid beside the passage. With ZIPA, 69 of the 2,036
   sounds of a synthetic reading were wrong, missing or extra. So it would name almost each sentence.
 - `suites/test_slips.nim` holds that each kind is found at its place. It takes 300 random sentences,
   whose chances are made. A right reading has none.
 
-**The judge never learned from the speaker.** A model that did can take a habit of the speaker for
-the sound itself, and then hear nothing wrong.
+**The judge should never have learned from the speaker.** A model that did can take a habit of the
+speaker for the sound itself, and then hear nothing wrong.
 
 **Both bounds are a weight of 4, chosen on synthetic voices** that taught nothing, on 2026-12-24.
 Each row counts how many of 40 random sentences the judge named, of 27 sounds each:
@@ -632,7 +636,8 @@ Each row counts how many of 40 random sentences the judge named, of 27 sounds ea
 | skipped one word | 40 | 40 |
 | said one word twice | 38 | 38 |
 
-- **One swapped sound in three is missed.** Most of those are vowels that lie near, as `a` for `y`.
+- **One swapped sound in three is missed, so some errors still teach.** Most of those are vowels that
+  lie near, as `a` for `y`.
 - **Some right sentences are named too**, so the speaker hears that place and decides. A synthetic
   reading of the passage had 4 of its 29 sentences named, by either of two voices. ZIPA named 14.
 - Some of those are true slips of the voice. In another count, 17 of 28 names were an `r` or an `x`

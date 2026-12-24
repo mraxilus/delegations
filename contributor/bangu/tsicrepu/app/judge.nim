@@ -1,7 +1,7 @@
 ## Judge reading of passage, and name each sentence to read again, with what was heard in it.
 ##   File holds whole passage, or one sentence of it that was read again.
 ##   `nim r tools/build.nim judge <file>` fetches model and runs this, in release mode.
-##   Nothing of reading is kept.
+##   Nothing of reading is kept once run ends.
 ##   Exit: 0 done, 1 file or model would not open, 2 usage error.
 
 {.experimental: "strictFuncs".}
@@ -21,6 +21,18 @@ func spellTime(milliseconds: int): string =
   &"{seconds div 60}:{seconds mod 60:02}"
 
 
+func spellSpan(span: Slice[int]): string =
+  ## Spell which sentences of passage file holds.
+  if span.len == PASSAGE.len: &"all {span.len} sentences"
+  elif span.len == 1: &"sentence {span.a + 1}"
+  else: &"sentences {span.a + 1} to {span.b + 1}"
+
+
+func spellSound(reading: int): string =
+  ## Spell sound that was heard, which lojban can lack.
+  if reading.letter.len > 0: &"`{reading.letter}`" else: "sound that lojban lacks"
+
+
 func explain(slip: Slip, said: seq[Said], words: seq[string]): string =
   ## Say what was heard, in place of what, in which word.
   let
@@ -30,10 +42,10 @@ func explain(slip: Slip, said: seq[Said], words: seq[string]): string =
   result.add case slip.fault
     of Fault.Extra:
       let place = if slip.at > said.high: "after" else: "before"
-      &"`{slip.reading.letter}` was heard {place} `{said[at].reading.letter}`"
+      &"{slip.reading.spellSound} was heard {place} `{said[at].reading.letter}`"
     of Fault.Missing: &"`{said[at].reading.letter}` was not heard"
     of Fault.Swapped:
-      &"`{slip.reading.letter}` was heard in place of `{said[at].reading.letter}`"
+      &"{slip.reading.spellSound} was heard in place of `{said[at].reading.letter}`"
 
 
 proc main(): int =
@@ -53,12 +65,12 @@ proc main(): int =
       sentences = PASSAGE.mapIt(it.text.toSaid)
       span = scores.findSentences(sentences.mapIt(it.mapIt(it.reading)))
       reading = scores.toReading(sentences[span])
-    echo if span.len == 1: &"File holds sentence {span.a + 1}."
-      else: &"File holds all {span.len} sentences."
-    echo &"{int(round(100 * reading.share_clear))}% of its sounds are clear."
     if not reading.isClear:
-      echo "Too few are clear to judge it: noise, echo or distance can hide the rest."
+      echo &"{int(round(100 * reading.share_clear))}% of its sounds are clear, which is too few to ",
+        "judge it: noise, echo or distance can hide the rest."
       return 0
+    echo &"File holds {span.spellSpan}."
+    echo &"{int(round(100 * reading.share_clear))}% of its sounds are clear."
 
     # Name slips under sentence of each.
     var count = 0

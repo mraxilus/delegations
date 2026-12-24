@@ -56,17 +56,26 @@ func toScores*(frames: openArray[Shares]): Scores =
     result.add scores
 
 
+func reading(sounds: openArray[int], state: int): int =
+  ## Give reading of state of path, which is silence at even ones, and sound at each odd one.
+  if state mod 2 == 0: SILENCE else: sounds[state div 2]
+
+
+func climb(best: openArray[float]; sounds: openArray[int]; state: int): int =
+  ## Say how many states below this one best path into it stood, one frame before.
+  ##   Path goes from silence to sound to silence, and may skip silence between other sounds.
+  if state > 0 and best[state-1] > best[state]: result = 1
+  let is_skipping = state mod 2 == 1 and state > 1 and
+      sounds[state div 2] != sounds[state div 2 - 1]
+  if is_skipping and best[state-2] > best[state-result]: result = 2
+
+
 func align*(scores: Scores, sounds: openArray[int]): Alignment =
   ## Give best path of text through speech.
-  ##   Path goes from silence to sound to silence, and may skip silence between other sounds.
-  ##   Cost: one number and one byte for each frame and each state, i.e. 51 MB for passage.
+  ##   Cost: one byte for each frame and each state, i.e. 51 MB for passage.
   result = Alignment()  # Return alone fills zeros, and score 0 would be best one of all.
   let states = 2 * sounds.len + 1
   if scores.len < sounds.len or sounds.len == 0: return
-  func reading(sounds: openArray[int], state: int): int =
-    ## Give reading of state, which is silence at even ones.
-    if state mod 2 == 0: SILENCE else: sounds[state div 2]
-
   var
     best = newSeqWith(states, -Inf)
     steps = newSeqWith(scores.len, newSeq[uint8](states))  # States that path came up by.
@@ -74,11 +83,7 @@ func align*(scores: Scores, sounds: openArray[int]): Alignment =
   best[1] = scores[0][sounds[0]]
   for frame in 1..<scores.len:
     for state in countdown(states - 1, 0):  # Downward, so each state reads frame before.
-      var step = 0
-      if state > 0 and best[state-1] > best[state]: step = 1
-      let is_skipping = state mod 2 == 1 and state > 1 and
-          sounds[state div 2] != sounds[state div 2 - 1]
-      if is_skipping and best[state-2] > best[state-step]: step = 2
+      let step = best.climb(sounds, state)
       steps[frame][state] = uint8(step)
       best[state] = best[state-step] + scores[frame][sounds.reading(state)]
 
@@ -91,6 +96,39 @@ func align*(scores: Scores, sounds: openArray[int]): Alignment =
       result.places[state div 2].a = min(result.places[state div 2].a, frame)
       result.places[state div 2].b = max(result.places[state div 2].b, frame)
     state -= int(steps[frame][state])
+
+
+func findSentences*(scores: Scores, sentences: openArray[seq[int]]): Slice[int] =
+  ## Give run of sentences that speech holds, i.e. one whose path is best of all.
+  ##   Path may open before any sentence and end after any, so one walk compares each run.
+  ##   Speech that says nothing gives some run too, so caller should ask how clear it is.
+  if scores.len == 0: return 0..sentences.high
+  let
+    sounds = sentences.concat
+    states = 2 * sounds.len + 1
+  var
+    best = newSeqWith(states, -Inf)
+    first = newSeq[int](states)  # Sentence that best path into each state opens with.
+    open = 0  # Counts sounds before sentence.
+  for i, sentence in sentences:
+    best[2*open] = scores[0][SILENCE]
+    best[2*open+1] = scores[0][sounds[open]]
+    first[2*open] = i
+    first[2*open+1] = i
+    open += sentence.len
+  for frame in 1..<scores.len:
+    for state in countdown(states - 1, 0):
+      let step = best.climb(sounds, state)
+      first[state] = first[state-step]
+      best[state] = best[state-step] + scores[frame][sounds.reading(state)]
+
+  # Compare ends, each at last sound of sentence or in silence after it.
+  var highest = -Inf
+  open = 0
+  for i, sentence in sentences:
+    open += sentence.len
+    for state in [2*open-1, 2*open]:
+      if best[state] > highest: (result, highest) = (first[state]..i, best[state])
 
 
 func score(scores: Scores; span: Slice[int]; reading: int): float =
@@ -131,19 +169,27 @@ func rival*(scores: Scores; places: openArray[Slice[int]]; sounds: openArray[int
 
 func extra*(scores: Scores; places: openArray[Slice[int]]; at: int): Rival =
   ## Give strongest sound that speech holds right before sound of text, where text has none.
+  ##   Whole gap between two sounds counts, however long speaker paused there.
+  ##     Before first sound and after last one, only `REACH` frames do, since no phrase takes more.
   ##   Place past last sound asks what follows whole text.
-  let span = max(
-    if at > 0: places[at-1].b + 1 else: 0, if at <= places.high: places[at].a - REACH else: 0
-  )..(if at <= places.high: places[at].a - 1 else: min(scores.high, places[^1].b + REACH))
+  ##   Sound that lojban lacks is extra too, since it stands in place of none here.
+  let span =
+    if at == 0: max(0, places[0].a - REACH)..places[0].a-1
+    elif at <= places.high: places[at-1].b+1..places[at].a-1
+    else: places[^1].b+1..min(scores.high, places[^1].b + REACH)
   result = Rival(reading: SILENCE, weight: 0)
   if span.len == 0: return
   let silent = scores.score(span, SILENCE)
+
+  func weigh(rival: var Rival, phone: Phone) =
+    ## Keep phone where it is likelier than what was found so far.
+    let weight = scores.score(span, phone.reading) - silent
+    if weight > rival.weight: rival = Rival(reading: phone.reading, weight: weight)
+
+  for is_vowel in [false, true]: result.weigh Phone(role: Role.Foreign, is_vowel: is_vowel)
   for sound in Sound:
-    if sound in SOUNDS_DIPHTHONG or sound == Sound.Pause: continue
-    let
-      reading = Phone(role: Role.Plain, sound: sound).reading
-      weight = scores.score(span, reading) - silent
-    if weight > result.weight: result = Rival(reading: reading, weight: weight)
+    if sound notin SOUNDS_DIPHTHONG + {Sound.Pause}:
+      result.weigh Phone(role: Role.Plain, sound: sound)
 
 
 func shareClear*(scores: Scores; places: openArray[Slice[int]]; sounds: openArray[int]): float =

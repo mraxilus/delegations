@@ -1,7 +1,8 @@
-## Find where speaker said something else than text has, so that no model learns it.
+## Find where speaker said something else than text has, so that model learns little of it.
 ##   Slip is sound swapped or missing, or sound that text lacks, and each one has weight.
 ##     Weight is logarithm of how much likelier slip makes audio than text does.
-##   Judge is model that never learned from speaker, since such model could learn habit as right.
+##   Judge should never have learned from speaker, since such model could take habit for right.
+##   One swapped sound in three is missed, so some errors still teach.
 ##   Bounds come from synthetic voices, on 2026-12-24 (`PROVENANCE.md`, Slips).
 ##     Cost: some right sentences are named too, so speaker hears them again and decides.
 
@@ -9,8 +10,6 @@
 
 when compileOption("profiler"):
   import std/nimprof
-
-import std/sequtils
 
 import ./alignments
 
@@ -61,13 +60,3 @@ func findSlips*(scores: Scores, readings: openArray[int]): seq[Slip] =
         at: at, reading: swaps[at].reading, weight: swaps[at].weight,
         time: places[at].a * MILLISECONDS_FRAME
       )
-
-
-func findSentences*(scores: Scores, sentences: seq[seq[int]]): Slice[int] =
-  ## Give sentences that speech holds: all of them, or single one that fits it best.
-  ##   Path of each text covers same frames, so text with best path is one that was read.
-  result = 0..sentences.high
-  var best = scores.align(sentences.concat).score
-  for i, sentence in sentences:
-    let score = scores.align(sentence).score
-    if score > best: (result, best) = (i..i, score)

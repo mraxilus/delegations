@@ -67,14 +67,15 @@ writes, 97.1% are right.
 `app/teaching/passage.nim` holds a short story to read aloud, with its meaning in English. It holds
 each of the 423 pairs of sounds that a word of lojban can hold. Record it in any common format. Then
 `score` says how many sounds came out right, and names each pair that failed. It keeps nothing of
-the recording.
+the recording once it ends.
 
 ```sh
 nim r tools/build.nim score reading.ogg
 ```
 
 `judge` hears the same recording, and names each sentence to read again, with the word, what was
-heard, and the time. Record that sentence alone, and give the new file to `judge` too:
+heard, and the time. Record that sentence alone, and give the new file to `judge` too. A file can
+also hold some sentences that follow each other:
 
 ```text
 $ nim r tools/build.nim judge reading.ogg
@@ -88,9 +89,11 @@ Read sentence 16 again: .i ca lo donri ry. senva lo tepfau .i lo kerfa ruxpre no
 4 of 29 sentences to read again.
 ```
 
-It misses about one swapped sound in three, and it names some right sentences too. So listen to the
-place first. Where one sound goes wrong often, `judge` names that sound as well, so practise it
-first. It refuses a recording with much noise or echo. `PROVENANCE.md`, Slips, gives the counts.
+A taught model judged there. The published one, which the store serves today, names about three
+times as many right sentences: 14 of these 29. Either one misses about one swapped sound in three.
+So listen to the place first. Where one sound goes wrong often, `judge` names that sound as well, so
+practise it first. It refuses a recording with much noise or echo. `PROVENANCE.md`, Slips, gives the
+counts.
 
 ### Teach the model
 
