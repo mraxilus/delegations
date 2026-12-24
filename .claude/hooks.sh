@@ -9,6 +9,9 @@
 #   without it fails loudly at build rather than silently at every hook.
 #   Tarball unpacks beside folder of pin, and moves in once whole, as `compilers.nim` does.
 #     Download that stops early can hold compiler and lack its library, which no start repairs.
+#     Of two starts at once, first one moves its tree in, and second one drops its own.
+#     Start that is killed leaves its tree, which start after one hour removes.
+#   Cost: folder of pin with no compiler is replaced, and file or link kept there goes with it.
 #   Cost: digest that nim-lang.org publishes is unread here, so swapped tarball passes.
 #   `binaries/` is ignored by git, so built koch never reaches audit or repository.
 #   Binary keeps key beside it: object ids of koch, its flags, nimble file and source of audit,
@@ -34,7 +37,7 @@ set -eu
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PIN="$(sed -n 's/.*requires "nim == \(.*\)".*/\1/p' "$ROOT/curator/audit/audit.nimble")"
-CACHE="${KNOLLER_NIM_DIR:-$HOME/.cache/knoller/nim}/${PIN:?}"  # Start replaces this folder.
+CACHE="${KNOLLER_NIM_DIR:-$HOME/.cache/knoller/nim}/$PIN"
 export PATH="$CACHE/bin:$PATH"
 BINARY="$ROOT/binaries/koch"
 KEY="$(git -C "$ROOT" rev-parse HEAD:koch.nim HEAD:koch.nim.cfg \
@@ -47,13 +50,17 @@ KEY="$(git -C "$ROOT" rev-parse HEAD:koch.nim HEAD:koch.nim.cfg \
 
 if [ "$1" = start ]; then
   if ! command -v nim >/dev/null 2>&1; then
-    mkdir -p "$CACHE.$$"
+    : "${PIN:?should stand in curator/audit/audit.nimble}"  # Here alone, so no other hook refuses.
+    FRESH="$CACHE.fetching.$$"
+    find "${CACHE%/*}" -maxdepth 1 -name "$PIN.fetching.*" -mmin +60 -exec rm -rf {} + \
+      2>/dev/null || true
+    mkdir -p "$FRESH"
     if curl -sSL "https://nim-lang.org/download/nim-$PIN-linux_x64.tar.xz" |
-      tar xJ -C "$CACHE.$$" --strip-components=1; then
-      rm -rf "$CACHE"  # It holds no compiler, since none is on PATH.
-      mv "$CACHE.$$" "$CACHE"
+      tar xJ -C "$FRESH" --strip-components=1; then
+      [ -x "$CACHE/bin/nim" ] || rm -rf "$CACHE"
+      mv -T "$FRESH" "$CACHE" 2>/dev/null || rm -rf "$FRESH"  # Other start moved its own in.
     else
-      rm -rf "$CACHE.$$"
+      rm -rf "$FRESH"
       echo "Download of Nim $PIN should unpack whole; next start fetches it again." >&2
       exit 1
     fi
