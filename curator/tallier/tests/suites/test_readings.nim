@@ -132,7 +132,7 @@ suite "Internal: Readings":
         check written[0..<count_written] == long[0..<count_written].reversed  # oldest first
       check held[ring.slowest] == held.max
       var shares = newSeq[float](marks.len)
-      ring.shares(marks, shares)
+      check ring.shares(marks, shares) == long.len
       for index, mark in marks:
         check shares[index] == float(long.countIt(it >= mark)) / float(long.len)
 
@@ -142,6 +142,10 @@ suite "Internal: Readings":
     check ring.mean(asked(-1)).isNone
     check ring.median(asked(-1)).isNone
     check ring.most(asked(-1)).isNone
+    # Found by reviewer on 2026-12-24: share of no reading was written as 0.
+    var shares = [7.0, 7.0]
+    check ring.shares([1.0, 2.0], shares) == 0
+    check shares == [7.0, 7.0]  # nothing to share, so nothing is written
     ring.pushTime(3.0)
     let copies = ask(-1, Measure.Copies, true, false, 5, 0.0)
     check ring.mean(copies).isNone and ring.median(copies).isNone and ring.most(copies).isNone
