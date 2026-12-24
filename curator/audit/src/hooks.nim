@@ -485,6 +485,9 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   HEADER_ACTS = @["#", "Delegate", "Act", "What follows"]
     ## Spell header of table of acts, in message of what waits.
     ##   Delegate stands second, as in table under `HEADER_WAITING` (row 45 of #1525).
+  LETTER_ACT = 'C'
+    ## Open number of each act, as `C58`, so no number of item, decision or issue reads as act (row
+    ##     47 of #1525).
   DIGITS_ACT = 4  ## Bound digits of number of act, so each one reads as `int`.
   PUT_OFF = "Put off"  ## Spell cell `#` of item Architect put off, which comes last.
   NONE_COORDINATOR = "none"  ## Spell part with nothing in it, which coordinator leaves out.
@@ -3138,6 +3141,20 @@ func findingsUpdate(unit: string): seq[Finding] =
     )
 
 
+func actIn(word: string): int =
+  ## Read number of act that word spells whole, as `C58`; 0 where it spells none.
+  if word.len - 1 notin 1 .. DIGITS_ACT or word[0] != LETTER_ACT: return
+  let digits = word[1 .. ^1]
+  if digits.allCharsInSet(Digits): digits.parseInt else: 0
+
+
+func isNamingAct(line: string): bool =
+  ## Decide whether example of answer names act by its number, as `merged C54, C61a`.
+  for k, c in line:
+    if c == LETTER_ACT and k > 0 and line[k-1] notin IdentChars and k + 1 < line.len and
+        line[k+1] in Digits: return true
+
+
 func checkSignoffCoordinator*(message: string): seq[Finding] =
   ## Report coordinator sign-off out of form (COORDINATOR.md, Your sign-off).
   ##   Stop logs each finding, and never refuses sign-off for it, as Architect ruled (`#1525D17 a`).
@@ -3183,7 +3200,7 @@ func checkSignoffCoordinator*(message: string): seq[Finding] =
         "`, and nothing else; got `" & unit.shortened & "`"
 
   # Hold table of what waits to its columns, cells and order.
-  var is_waiting = false
+  var (is_waiting, has_act) = (false, false)
   for (header, rows) in lines.tablesIn:
     if header != HEADER_WAITING:
       report "Table of coordinator sign-off has columns `" & HEADER_WAITING.join(" | ") &
@@ -3195,10 +3212,11 @@ func checkSignoffCoordinator*(message: string): seq[Finding] =
       is_waiting = true
       let number =
         if cells[0] == PUT_OFF: int.high
-        elif cells[0].len in 1 .. DIGITS_ACT and cells[0].allCharsInSet(Digits): cells[0].parseInt
-        else: 0
+        else: cells[0].actIn
+      has_act = has_act or number in 1 ..< int.high
       if number == 0:
-        report "Cell `#` holds number of act, or `" & PUT_OFF & "`; got `" & cells[0] & "`"
+        report "Cell `#` holds number of act, as `C58`, or `" & PUT_OFF & "`; got `" & cells[0] &
+          "`"
       elif number < highest or (number == highest and number != int.high):
         report "Acts stand by number, and items put off come last; got `" & cells[0] & "`"
       highest = max(highest, number)
@@ -3208,8 +3226,11 @@ func checkSignoffCoordinator*(message: string): seq[Finding] =
       if not cells[3].isTimeCell:
         report "Cell `Since (UTC)` holds time, as `11:06`, or date and time, as " &
           "`12-18 11:06`; got `" & cells[3] & "`"
-  if is_waiting and not lines.anyIt(it.strip.startsWith(LABEL_REPLY)):
+  let replies = lines.filterIt(it.strip.startsWith(LABEL_REPLY))
+  if is_waiting and replies.len == 0:
     report "Sign-off where something waits gives line `" & LABEL_REPLY & "`"
+  elif has_act and not replies.anyIt(it.isNamingAct):
+    report "Line `" & LABEL_REPLY & "` names act by its number, as `C58`; got `" & replies[0] & "`"
 
 
 func unitsBefore(message: string): seq[string] =
@@ -3304,12 +3325,10 @@ func threadsIn(text: string): seq[string] =
 
 
 func numberAct(unit: string): int =
-  ## Read number of act that heading over its block or card gives, as `### 4 · [curator](…)`; 0
+  ## Read number of act that heading over its block or card gives, as `### C58 · [curator](…)`; 0
   ##     where none.
   const opening = "### "
-  if not unit.startsWith(opening): return
-  let (number, stop) = unit.numberAt(opening.len)
-  if stop == unit.len or unit[stop] in {'.', ' '}: number else: 0
+  if unit.startsWith(opening): unit[opening.len .. ^1].split({'.', ' '})[0].actIn else: 0
 
 
 func isRelayed(unit: string): bool =
@@ -3403,9 +3422,13 @@ func checkGroupsWhole*(message: string): seq[Finding] =
   if not units.anyIt(it.isPlace):
     report "Message of what waits opens with its place in queue, as `## 2 of 4 · Lojban` " &
       "(COORDINATOR.md, Give what waits); got none."
-  if not units.anyIt(it.startsWith(LABEL_REPLY)):
+  let replies = units.filterIt(it.startsWith(LABEL_REPLY))
+  if replies.len == 0:
     report "Message of what waits gives line `" & LABEL_REPLY & "` (COORDINATOR.md, Give what " &
       "waits); got none."
+  elif not replies.anyIt(it.isNamingAct):
+    report "Line `" & LABEL_REPLY & "` names act by its number, as `C58` (COORDINATOR.md, Give " &
+      "what waits); got `" & replies[0].shortened & "`."
 
   # Read number over each block and card; one line of view may stand between them.
   var
@@ -3423,8 +3446,8 @@ func checkGroupsWhole*(message: string): seq[Finding] =
       numbers.add number
       are_cards.add unit.headingIn.stop > 0
     else:
-      report "Each block and card stands under heading that gives number of its act, as `### 4 · " &
-        "[curator](" & OPENING_SESSION & "…)`; got `" & unit.shortened & "`."
+      report "Each block and card stands under heading that gives number of its act, as `### C58 " &
+        "· [curator](" & OPENING_SESSION & "…)`; got `" & unit.shortened & "`."
 
   # Hold table of acts to its columns, and to numbers and threads below it.
   #   Table with same columns in other order is read too, so it gives one finding and not each act.
@@ -3439,25 +3462,29 @@ func checkGroupsWhole*(message: string): seq[Finding] =
       at_act = header.find("Act")
       at_delegate = header.find("Delegate")
     for cells in rows:
-      if cells.len != header.len or cells[at_number].len notin 1 .. DIGITS_ACT or
-          not cells[at_number].allCharsInSet(Digits): continue
+      if cells.len != header.len: continue
       let
-        number = cells[at_number].parseInt
+        number = cells[at_number].actIn
+        name = LETTER_ACT & $number
         opening = OPENINGS_ACT.filterIt(cells[at_act].startsWith(it)).join
+      if number == 0:
+        report "Cell `#` of table of acts holds number of act, as `C58` (COORDINATOR.md, Give " &
+          "what waits); got `" & cells[at_number].shortened & "`."
+        continue
       acts.add number
       if opening.len > 0 and number notin numbers:
         report "Block or card of each merge and decision stands under number of its act; got " &
-          "none for `" & $number & "`."
+          "none for `" & name & "`."
       for i, heading in headings:
         if numbers[i] != number: continue
         let threads = heading.threadsIn
         if threads.len == 0 or threads != cells[at_delegate].threadsIn or
-            not heading.startsWith("### " & $number & " · "):
+            not heading.startsWith("### " & name & " · "):
           report "Heading over block or card gives number, ` · `, then link of its delegate, as " &
             "cell `Delegate` of its act does; got `" & heading.shortened & "`."
         if opening.len > 0 and (opening == OPENING_DECISION) != are_cards[i]:
           report "Card stands under act that opens with `Decide`, and block under act that opens " &
-            "with `Merge`; got `" & cells[at_act].shortened & "` for `" & $number & "`."
+            "with `Merge`; got `" & cells[at_act].shortened & "` for `" & name & "`."
   if acts.len == 0:
     report "Message of what waits numbers its acts in table with columns `" &
       HEADER_ACTS.join(" | ") & "` (COORDINATOR.md, Give what waits); got none."
@@ -3465,7 +3492,7 @@ func checkGroupsWhole*(message: string): seq[Finding] =
     for number in numbers:
       if number notin acts:
         report "Table of acts names each act whose block or card stands below; got none for `" &
-          $number & "`."
+          LETTER_ACT & $number & "`."
   for decision in above.decisionsIn: result.add decision.findingsDecision
   for group in above.groupsIn:
     if group.number <= 0: continue
