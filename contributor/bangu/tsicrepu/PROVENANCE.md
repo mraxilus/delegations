@@ -54,10 +54,10 @@ with `kaldi-native-fbank` 1.24.0 to 0.001, on 2026-12-22. `suites/test_spectra.n
 them.
 
 **The library grows `seq` and `string` while it runs, against IV.6.** No build knows the length of a
-recording. The cost is that memory grows with that length. A recording is heard once, so an arena
-would save nothing yet. Live speech has no end, so its listener drops what no later step reads.
-`suites/test_listening.nim` holds that a minute of words grows nothing, and so does a minute of
-consonants alone, or of one sound.
+recording. The cost is that memory grows with that length. The spectrum of a recording is made once,
+so an arena would save nothing yet. Live speech has no end, so its listener drops what no later step
+reads. `suites/test_listening.nim` holds that a minute of words grows nothing, and so does a minute
+of consonants alone, or of one sound.
 
 ## Recogniser
 
@@ -85,16 +85,17 @@ cost is that no compiler checks those calls. The verb `drive` makes them on 17 r
 
 **A recording past 70 s goes to the model in windows of 70 s**, which overlap by 10 s. The model
 weighs each moment against each other one, so its memory grows with the square of the length. In one
-piece, 60 s of speech took 1.6 GB and 120 s took 5.4 GB. A reading of 251 s was stopped for lack of
-memory, with 7.6 GB free. In windows, it takes 2.3 GB. These figures are of `listen`, on the
-machine of this delegate, on 2026-12-24.
+piece, 60 s of speech takes 1.7 GB and 120 s takes 5.6 GB, and 251 s needs more than 7.6 GB. In
+windows, 251 s takes 2.4 GB. These figures are of `listen`, on the machine of this delegate, on
+2026-12-24.
 
 - Each sound is judged where its window holds 5 s of speech on both sides, or up to the end of the
   recording. `suites/test_listening.nim` holds that, and that no window is longer.
 - The cost is that a longer recording can differ by some letters from one heard in one piece. The
   longest test recording takes 61.0 s, so no count of the Figures moved.
-- Rejected: shorter windows, which take less memory. Windows of 60 s got 613 of the 717 sounds of
-  Figures right, and windows of 30 s got 603, where one piece gets 611.
+- Rejected: windows of 30 s, which take less memory. They got 603 of the 717 sounds of Figures
+  right, where one piece gets 611. Windows of 60 s got 612, but they cut one recording alone, so
+  that figure says little.
 
 **The three files come from the store of the repository**, which holds each one to its SHA-256. The
 variable `TSICREPU_ASSETS` can name a folder that serves them instead, on a machine with no network.
@@ -480,7 +481,7 @@ lojban can hold 423 pairs, names aside, and `suites/passage.nim` holds each one.
 - **No sentence is idle.** Each one after the title holds a pair that no other one holds, by the
   same suite.
 - **It is a story, and that is its cost.** It takes 576 words and 2,036 letters. A search over the
-  word lists of the Logical Language Group found 134 words that hold the same pairs, but `dl`. A
+  word lists of the Logical Language Group found 124 words that hold the same pairs, but `dl`. A
   person reads such a list in another voice than a story.
 - The story is the hare and the tortoise of Aesop, told anew here, so no licence binds it.
 - **Six words are not in the lists**: `cadli'u`, `ganynalci`, `saxmle`, `sipxau`, `tepfau` and
