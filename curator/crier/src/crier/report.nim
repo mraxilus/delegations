@@ -210,6 +210,22 @@ func isControl(c: char): bool =
   c < ' ' or c == '\x7F'
 
 
+func escaped(c: char): string =
+  ## Spell control character as line form escapes it, as `\n` or `\x1B`; any other byte as written.
+  case c
+  of '\n': "\\n"
+  of '\r': "\\r"
+  of '\t': "\\t"
+  elif c.isControl: "\\x" & c.ord.toHex(2)
+  else: $c
+
+
+func escaped(text: string): string =
+  ## Escape each control character of text, as line form prints bare part.
+  ##   So path, name of source and rule keep finding on one line.
+  for c in text: result.add c.escaped
+
+
 func quoted*(value: string): string =
   ## Quote value as line form quotes it.
   ##   `"` goes around value, with `\`, `"` and each control character escaped.
@@ -220,11 +236,7 @@ func quoted*(value: string): string =
     case c
     of '\\': result.add "\\\\"
     of '"': result.add "\\\""
-    of '\n': result.add "\\n"
-    of '\r': result.add "\\r"
-    of '\t': result.add "\\t"
-    elif c.isControl: result.add "\\x" & c.ord.toHex(2)
-    else: result.add c
+    else: result.add c.escaped
   result.add '"'
 
 
@@ -440,7 +452,7 @@ func renderLine(notice: Notice): string =
     parts: seq[string]
     values: seq[string]
   for part in [notice.location, notice.ruled(is_colored = false)]:
-    if part.len > 0: parts.add part
+    if part.len > 0: parts.add part.escaped  # Bare part takes escape too, so finding is one line.
   if notice.actual.isSome: values.add "actual=" & notice.actual.get.quoted
   if notice.expected.isSome: values.add "expect=" & notice.expected.get.quoted
   values.add "message=" & notice.summary.quoted
