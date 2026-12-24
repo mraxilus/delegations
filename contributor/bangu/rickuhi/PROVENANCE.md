@@ -312,36 +312,59 @@ kind in the sentences of the book that read. A lost word still read in 63%, and 
 changed places in 47%. A word of the book in place of another read in 47%, and one wrong letter in
 28%. Verified by hand with a script on 2026-12-22, which is not kept.
 
-**No code here looks for such a slip, since a check by a model failed its rule.** #918D3 rules this
-measurement. The large model read the lojban Alice once, in 272 pieces of about 120 words, at medium
-effort. For each slip, it gave the words as they stand, the words meant, and a chance from 1 to 99.
-The rule stood on #918 before the run, and it counts a flag from a chance of 50:
+**`slips.nim` asks a model for them, since that check passed its rule on a second book.** #918D4
+rules this. The large model reads the text in passages of about 100 words, at medium effort. For
+each slip, it gives the words as they stand, the words meant, and a chance from 1 to 99. Two lojban
+translations were read with this question, and the rule for each stood on #918 before its run:
 
-| What the rule asks                                 | From 50        | From 80        |
-|----------------------------------------------------|----------------|----------------|
-| It finds at least 60% of 120 planted slips         | 78%            | 66%            |
-| At least half of its flags on the book are real    | 41%, 28 of 68  | 86%, 19 of 22  |
-| One reading of the book costs at most $10          | $6.75          | $6.75          |
+| What was measured                      | Alice, from 50 | Alice, from 80 | Oz, from 80   |
+|----------------------------------------|----------------|----------------|---------------|
+| Share of its flags that are real slips | 41%, 28 of 68  | 86%, 19 of 22  | 93%, 39 of 42 |
+| 95% range of that share                | 30% to 53%     | 67% to 95%     | 81% to 98%    |
+| Share of planted slips that it finds   | 78%, 94 of 120 | 66%, 79 of 120 | 78%, 47 of 60 |
+| Words read for the first row           | 33,000         | 33,000         | 26,700        |
 
-- **The verdict turns on one habit of the writer.** The writer often puts a word of degree last, as
-  in `clani mutce`, and the model wants `mutce clani`. The book holds `mutce` in that place about 45
-  times, so the 16 flags on this order count as no slip. The rule did not say how to count a habit.
-  If they count as slips, the share is 65%, and the check passes.
-- **The bar of 80 passes each point, and is weak evidence**, since it was chosen after the run. The
-  halves of the book give 11 of 14 and 8 of 8 real flags at that bar. One writer wrote both halves,
-  so only another text tests it.
-- The 95% ranges of the real share are 30% to 53% from 50, and 67% to 95% from 80.
-- The model that set the rule judged each flag, by the English original, the word list and the rest
-  of the book. The evidence does not settle 11 of them. Another model, which did not know the
-  printed version, preferred the change in 61 of the 68. Four verdicts moved after a read of its
-  answers, which took the share from 44% to 41%.
-- The planted slips are random, 20 of each of six kinds, and the parser reads each one. The check
-  found 18 of 20 wrong letters, swapped letters and extra words. It found 14 swapped words, 13 lost
-  words and 13 other words.
-- A find is a flag on the damaged words. The exact words of the original came back in 79 of the 120
-  from a chance of 50, and in 70 from 80.
+- **The bar of 80 decides the use of this check.** Each rule asked that half of the flags are real.
+  From 50, the check failed on Alice. The bar of 80 was chosen after that run, so a second book
+  tested it. That is a half of The Wonderful Wizard of Oz, translated by selpa'i. Nobody judged its
+  flags from 50 to 79.
+- **Cost: from 80, the check misses 22% to 34% of the planted slips.** Those are random slips of six
+  kinds, so the rate for slips of people can differ. From 50, it finds 18 of 20 wrong letters on
+  Alice and 10 of 10 on Oz. Of lost words, it finds 13 of 20 and 7 of 10.
+- **A habit of the writer is no slip.** Where a book has one construction at three other places or
+  more, a flag on it counts as no slip. The writer of Alice puts `mutce` last about 45 times, as in
+  `clani mutce`, and 16 flags from 50 want it first. If those count as slips, the share is 65%.
+- **One wrong word can return.** The writer of Oz puts `bersa`, a son, for `besna`, a brain, at five
+  places. The sample holds four of them, and they count as real, since the English has a brain each
+  time. If they count as a habit, the share is 83%.
+- **Two readers judged each flag of Oz, and agreed on all 42.** The second one had not seen the
+  verdicts of the first, and refused each of 18 false changes that a script mixed in. Both are the
+  model that made the flags. So a wrong belief on lojban that all three share stays unseen.
+- One reader judged Alice, by the English original, the word list and the rest of the book. Another
+  model preferred the change in 61 of the 68.
+- Oz has a sample: 231 of the 324 passages that read for the most part, drawn at random. The parser
+  reads sentences with 66% of the words of Oz, and with 94% of those of Alice.
 
-**From a chance of 50, an older model finds about half as many slips.** On 35 of the same questions,
+**A flag counts only in a sentence that the parser reads, and only where the changed sentence still
+reads.** So a change never breaks a sentence, and `faults` keeps each one that the parser marks.
+Verified by `suites/test_slips.nim`. The runs did not hold the second condition, and it drops none
+of the 110 flags of the table.
+
+- Cost: a slip in a marked sentence stays unseen until that sentence is repaired. On Oz, 37 more
+  flags stood in such sentences.
+
+**The words of the question are part of the figures.** `slips.nim` holds them as the runs asked
+them, and it cuts a long quotation at each `.i`, as the run on Oz did. On Oz, 2,220 of its 2,232
+lines equal those of the run. The other 12 lie where a period joins two sentences without a space.
+
+- The question also shows the last line of the passage before. No run compared other lengths of a
+  passage, or more text around it.
+- The answer names the words as they stand, and code finds their place. In all 409 flags of both
+  runs, those words stood exactly once in the line that the answer named.
+- The large model reads 1,000 words for about $0.23, and takes a median of 10 s for a passage.
+  Eleven questions at a time went through.
+
+**From a chance of 50, an older model finds about half as many slips.** On 35 questions of Alice,
 the newest large model found 30 and the older one 14, and no slip went the other way. Chance hardly
 explains that (sign test, p < 0.001). At any chance, the older one found 22. So half of the gap is a
 lower chance, and not a missed slip.
@@ -364,7 +387,7 @@ letters, where the model found 36.
   missed it.
 
 Each figure of the check was verified by hand with scripts on 2026-12-24. The comments on #918 hold
-the scripts, the 28 slips and the verdict on each flag.
+the scripts, the slips and the verdict on each flag.
 
 ## Tests
 
@@ -396,7 +419,9 @@ of the damaged sentences hold a quotation of `la'o`.
 
 **No suite asks a model, so none needs a key or the internet.** `suites/test_picks.nim` gives each
 answer itself. Over the short texts of the corpora, each repair of the list reads back from its
-number and a word of its class.
+number and a word of its class. `suites/test_slips.nim` does so too. It puts one word of a text in
+place of another, and the answer then gives back the text. Over the corpora, the passages hold each
+word once.
 
 `suites/test_service.nim` runs `curl` against a server on the same
 machine, and compares the headers and the body that arrive. No test holds the limit of time. Cost:
@@ -466,8 +491,9 @@ word lost, a word added, a word replaced, and a word misspelled.
 
 - How often does the pick match what a person meant? A whole book gives 40 of 63 marks, by one
   reader who is a model. A second reader, or the writer, would answer it better.
-- Does the check for slips that still read pass its rule on another book, with the bar of 80 set
-  before the run (#918D4)? Slips that still read gives the figures on Alice.
+- How many flags of `slips` does a person who knows lojban call real? Two readers who are models
+  judged them, and Slips that still read gives the figures. The writers would answer it best.
+- Which bar below 80 still gives mostly real flags on other text? On Alice, 50 gives 41%.
 - Can a local model replace the one of the service (#918D2)? The table above is the bar for it.
 - Does `ri` keep `ce'u`, `ma`, `zo'e` and `zu'i`? What a ri counts gives the evidence on each side.
 - Does a `ri` after a quotation of `lo'u` repeat the quotation, as 7.6 has it, or the sumti before

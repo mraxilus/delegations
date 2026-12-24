@@ -12,7 +12,8 @@ argument of a sentence. The project finds which one.
 
 The project also repairs what the parser marks as wrong
 ([#918](https://github.com/mraxilus/delegations/issues/918)). Code lists the repairs of each wrong
-sentence, and a large language model (LLM) then picks one by the sentences around it.
+sentence, and a large language model (LLM) then picks one by the sentences around it. The model also
+finds slips that the parser cannot mark, since the sentence still reads.
 
 ## What `ri` repeats
 
@@ -80,8 +81,8 @@ mi nelci le do mlatu
   repair only where the sentence then reads. A sentence that needs changes of two words has none.
 - The list holds each such change inside the sentence, and of the `.i` or `ni'o` after it. It
   prefers none of them. It lacks a change by `si`, `sa`, `su` or `fa'o`, which hides an error.
-- Only what the parser marks has repairs. An error that leaves a sentence that reads stays unseen,
-  and `PROVENANCE.md` says how often that happens, and how many a model finds.
+- Only what the parser marks has repairs. An error that leaves a sentence that reads stays unseen
+  here, and Slips that still read shows how a model finds it.
 - Give a text whole. A quotation or a verse that runs over several paragraphs breaks where you cut
   it, and each half is then an error.
 - An error of the whole text can stay hidden while another sentence has one. So call `faults` again
@@ -141,6 +142,37 @@ for fault in text.faults(text.readTextMarked.toNif):
   explains.
 - The build option `-d:rickuhi.effort=low` gives faster answers, and fewer of them are right.
 
+## Slips that still read
+
+A slip can leave a sentence that is correct lojban with another meaning. For example, `lo troci` is
+one who tries, where the writer meant `lo tricu`, a tree. The parser cannot see that. So `question`
+asks a model to proofread a passage of the text, and `slips` reads its answer:
+
+```text
+$ nim r --hints:off --path:src --eval:'import std/strutils, rickuhi
+let text = "mi viska lo clani troci .i lo cipni cu zutse ty"
+for passage in text.passages:
+  echo text.question(passage).split("\n\n")[^1]
+  for slip in text.slips(passage, """{"slips": [{"sentence": 1, "written": "clani troci",
+      "meant": "clani tricu", "chance": 96}]}"""):
+    echo text[slip.span], " becomes ", slip.meant, ": ", text.mend(slip)'
+1. mi viska lo clani troci
+2. i lo cipni cu zutse ty
+
+clani troci becomes clani tricu: mi viska lo clani tricu .i lo cipni cu zutse ty
+```
+
+- `passages` cuts the text into parts of about 100 words, and each part takes one question. So all
+  of the text goes to the model.
+- With `rickuhi/service`, `text.question(passage).ask(SCHEMA_SLIPS, ...)` gives the answer. One
+  question costs about $0.03 with the large model.
+- A flag is a guess about the writer. The model gives a chance for each flag, and `slips` keeps
+  those of 80 or more. On two books, about nine of ten such flags were real slips.
+- The model misses a fifth to a third of the slips, so a text without a flag can still hold some.
+- `slips` leaves out a flag in a sentence that the parser marks. Repair those sentences first.
+- It also leaves out a change after which the sentence does not read.
+- Call `mend` on the last slip of the text first, since each change moves the bytes after it.
+
 ## Authority
 
 The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan. This project follows
@@ -166,5 +198,6 @@ This project publishes no page.
 ## Status
 
 The search for the sumti that each `ri` repeats works, on a text that breaks a rule too. The search
-for repairs of one word works, and so does the pick of a model. No program or page uses them yet.
+for repairs of one word works, and so do the pick of a model and the search for slips that still
+read. No program or page uses them yet.
 Nothing here has been read line by line by a human.
