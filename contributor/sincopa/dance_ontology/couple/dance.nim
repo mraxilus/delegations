@@ -413,9 +413,10 @@ func nudged(
     for n, stop in kept.stops.mpairs:
       let
         by = share_slack * slack.place * share(stop.time)
-        was = read.kepts[k].stops[n].carry.wrist
-        moved = bounded(stop.carry.wrist + way * by, was, slack.place)
-      stop.carry = (stop.carry.elbow + (moved - stop.carry.wrist), moved)
+        was = read.kepts[k].stops[n].carry
+        wrist = bounded(stop.carry.wrist + way * by, was.wrist, slack.place)
+        elbow = stop.carry.elbow + (wrist - stop.carry.wrist)
+      stop.carry = (bounded(elbow, was.elbow, slack.place), wrist)
 
 
 func taken(dance: Dance, span: Span): Stretch =
