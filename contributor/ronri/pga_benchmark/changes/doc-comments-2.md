@@ -69,17 +69,6 @@ when IS_RIGID:
 ## Edit `pga/algebra.nim`
 
 ```nim
-#   Library allows up to 9D PGAs, however, after 6D, compile/run times are increasingly slow.
-```
-
-```nim
-#   Library encodes bases as single decimal digits, so 9D is encoding ceiling.
-#   Enforced limit below is 6D.
-```
-
-## Edit `pga/algebra.nim`
-
-```nim
 #   Ideally Nim would have feature to auto borrow everything, but prevent interop.
 ```
 

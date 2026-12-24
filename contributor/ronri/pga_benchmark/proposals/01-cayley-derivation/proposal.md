@@ -182,7 +182,7 @@ each order of family 5 equals its direct sum.
 
 ## Costs
 
-- **Whole file.** The change replaces `pga/cayleys.nim` whole, from the digest `d700b37e2735cbfd`
+- **Whole file.** The change replaces `pga/cayleys.nim` whole, from the digest `d0e6c285c7433a7a`
   of the file as P12 leaves it at pin. So each change of that file at head or in P12 needs the
   replacement written again.
 - **One transwedge family.** The library sums one family, N³ at compile time, and takes each order

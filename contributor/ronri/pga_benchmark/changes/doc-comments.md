@@ -172,13 +172,13 @@ import ./pga/[algebra, cayleys, multivectors, operators]
 
 ```nim
   ##     Order 4D 2/3-vectors to align as right complements of basis vectors,
-  ##       to consider 4x4 transformation matrix rows as planes, columns as points.
+  ##         to consider 4x4 transformation matrix rows as planes, columns as points.
   ##       TODO: Understand statement above better.
 ```
 
 ```nim
   ##     Order 4D 2/3-vectors to align as right complements of basis vectors,
-  ##       to consider 4x4 transformation matrix rows as planes, columns as points.
+  ##         to consider 4x4 transformation matrix rows as planes, columns as points.
   ##       I.e. right complements of e₁, e₂, e₃, e₄ are +e₄₂₃, +e₄₃₁, +e₄₁₂, +e₃₂₁ in order,
   ##       so plane's coefficients sit in matrix row where point's sit in column,
   ##       with no re-indexing between them.
@@ -227,20 +227,20 @@ import ./pga/[algebra, cayleys, multivectors, operators]
 
 ```nim
     # TODO: Avoid `seq` as heap allocated, perhaps array with count custom type.
-    #         Heap here is compiler's VM only: const blocks and macros alone read these tables.
+    #   Heap here is compiler's VM only: const blocks and macros alone read these tables.
 ```
 
 ## Edit `pga/cayleys.nim`
 
 ```nim
-type  ## Define type definitions for algebraic distinctions.
+type  #  Define type definitions for algebraic distinctions.
   Chirality {.pure.} = enum Left, Right  ## Define distinction between PGA operation orientations.
   Partiality {.pure.} = enum Bulk, Weight  ## Define distinction between PGA's disjoint parts.
   Spatiality {.pure.} = enum Base, Anti  ## Define distinction between PGA's spacial duality.
 ```
 
 ```nim
-type  ## Define type definitions for algebraic distinctions.
+type  #  Define type definitions for algebraic distinctions.
   Chirality {.pure.} = enum Left, Right  ## Define distinction between PGA operation orientations.
     ##   Right is default; left complement serves `\`, and left interior tables reach no operator.
   Partiality {.pure.} = enum Bulk, Weight  ## Define distinction between PGA's disjoint parts.

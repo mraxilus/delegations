@@ -1014,7 +1014,7 @@ suite "Internal: Cayley routes":
 suite "Chapter 2":
 ```
 
-## Replace `pga/cayleys.nim` from `d700b37e2735cbfd`
+## Replace `pga/cayleys.nim` from `d0e6c285c7433a7a`
 
 ```nim
 ## Define and construct Cayley tables for any PGA.
@@ -1062,7 +1062,7 @@ const TERMS_CELL = when IS_CONFORMAL: 2 else: 1
   ##   Metric pairs no vectors but 𝐞ₙ₋₁ and 𝐞ₙ.
   ##   Product of two bases thus has two terms at most under conformal metric, one under rigid.
 
-type  ## Define type definitions dependent on `Basis` needed for macros.
+type  #  Define type definitions dependent on `Basis` needed for macros.
   BasisSigned* = object  ## Define signed representation of basis.
     basis*: Basis  ## TODO: Document.
     is_negated*: bool = false  ## TODO: Document.
@@ -1081,13 +1081,13 @@ type  ## Define type definitions dependent on `Basis` needed for macros.
   Cayley2D* =  ## Define data structure for constructing binary algebra operations.
     array[Basis, array[Basis, BasesSigned]]
 
-type  ## Define type definitions for algebraic distinctions.
+type  #  Define type definitions for algebraic distinctions.
   Chirality {.pure.} = enum Left, Right  ## Define distinction between PGA operation orientations.
   Partiality {.pure.} = enum Bulk, Weight  ## Define distinction between PGA's disjoint parts.
   Spatiality {.pure, used.} = enum Base, Anti  # Used in `tests/suites.nim`.
     ## Define distinction between PGA's spatial duality.
 
-type  ## Define type defintions for containers of algebraic distinctions.
+type  #  Define type defintions for containers of algebraic distinctions.
   Chiral*[T] = object  ## TODO: Document.
     left*, right*: T  ## TODO: Document.
   Formal*[T] = object  ## TODO: Document.
@@ -1177,7 +1177,7 @@ func toBasesSigned(term: BasisSigned): BasesSigned {.compileTime.} =
 
 #[ Cayley Definitions ]#
 
-const
+const  #  TODO: Document.
   CAYLEYS_COMPLEMENT* = Chiral[Cayley1D](
     left: constructComplement(Chirality.Left),
     right: constructComplement(Chirality.Right),
@@ -1189,7 +1189,7 @@ const
       anti: base.constructAnti(CAYLEYS_COMPLEMENT),
     )
 
-const
+const  #  TODO: Document.
   CAYLEY_METRIC* = constructMetric()  ## TODO: Document.
   CAYLEYS_EXOMORPHISM_METRIC* = block:
     let base = constructExomorphismMetric(CAYLEY_METRIC)
@@ -1208,13 +1208,13 @@ const
     ),
   )  ## TODO: Document.
 
-const
+const  #  TODO: Document.
   CAYLEYS_PARTS* = Partial[Formal[Cayley1D]](
     bulk: constructParts(Partiality.Bulk),
     weight: constructParts(Partiality.Weight),
   )  ## TODO: Document.
 
-const
+const  #  TODO: Document.
   CAYLEYS_WEDGES_TRANS* = constructProductsTransitional(
     CAYLEYS_COMPLEMENT,
     CAYLEYS_DUAL.base.right,
@@ -1222,7 +1222,7 @@ const
     Chirality.Right,
   )  ## TODO: Document.
 
-const
+const  #  TODO: Document.
   CAYLEYS_INTERIOR* = Spatial[Partial[Chiral[Cayley2D]]](
     base: Partial[Chiral[Cayley2D]](
       bulk: Chiral[Cayley2D](
@@ -1252,13 +1252,13 @@ const
       anti: base.constructAnti(CAYLEYS_COMPLEMENT),
     )
 
-const
+const  #  TODO: Document.
   CAYLEYS_WEDGE_DOT* = Spatial[Cayley2D](
     base: constructProductGeometric(CAYLEYS_WEDGES_TRANS.base),
     anti: constructProductGeometric(CAYLEYS_WEDGES_TRANS.anti),
   )  ## TODO: Document.
 
-const
+const  #  TODO: Document.
   CAYLEYS_NORM_SQUARED* = Partial[Formal[Cayley2D]](
     bulk: constructNormsSquared(CAYLEYS_PARTS, Partiality.Bulk),
     weight: constructNormsSquared(CAYLEYS_PARTS, Partiality.Weight),
@@ -1267,7 +1267,7 @@ const
 when IS_CONFORMAL:
   const CAYLEYS_NORM_SQUARED_RADIUS* = CAYLEYS_DOT.anti
 
-const
+const  #  TODO: Document.
   CAYLEYS_REVERSE* = block:
     let base = constructReverse()
     Spatial[Cayley1D](
@@ -1544,11 +1544,11 @@ func complement(b: Basis, chirality: Chirality): BasisSigned {.compileTime.} =
   ## Get complement of basis (right by default).
   let
     mask = Basis.scalarAnti.toFlags
-    basis_anti = toBasis(not b.toFlags and mask).toSigned
-    antiscalar = case chirality
-      of Chirality.Left: multiplyExterior(basis_anti, b.toSigned)
-      of Chirality.Right: multiplyExterior(b.toSigned, basis_anti)
-  BasisSigned(basis: basis_anti.basis, is_negated: antiscalar.basis.is_negated)
+    b_anti = toBasis(not b.toFlags and mask).toSigned
+    b_vee_b_anti = case chirality
+      of Chirality.Left: multiplyExterior(b_anti, b.toSigned)
+      of Chirality.Right: multiplyExterior(b.toSigned, b_anti)
+  BasisSigned(basis: b_anti.basis, is_negated: b_vee_b_anti.basis.is_negated)
 
 
 func reverse(b: Basis): BasisSigned {.compileTime.} =
