@@ -18,7 +18,7 @@ import ../../src/knoller/[
   command, compilers, edits, markers, proofs, purity, reports, rewrites, rules, symbols,
 ]
 from ../../src/knoller/command {.all.} import
-  joined, locked, nimblesNearest, Part, resolveMarkers, resolvePures, USAGE
+  filesNamed, joined, locked, nimblesNearest, Part, resolveMarkers, resolvePures, USAGE
 import ./stubs
 
 
@@ -237,8 +237,11 @@ suite "Command line":
     #       of no package, printed `0 findings.` and exited 0.
     #   `a.nim` links to `x.txt`, so `knoller --check x.txt a.nim` read `x.txt` by no rule.
     #   `a_link.nim` links to `z.nim`, so rename of declaration in `z.nim` was refused.
-    # Domain: link before its target and after it; link to file, to folder and to link; link whose
-    #     target run names not, or is no Nim file; two links to one such target.
+    #   `co` links to checkout, so `a/test_a.nim` hid target that run named through `co`.
+    # Domain:
+    #   Link before its target and after it; link to file, to folder and to link.
+    #   Link whose target run names not, or is no Nim file; two links to one such target.
+    #   Target that run names through link above its checkout.
     when defined(windows):
       # Gap: `expandFilename` resolves no link there, and link asks right there.
       #   So link reads as file of its own there (`PROVENANCE.md`, Command line).
@@ -258,6 +261,7 @@ suite "Command line":
         "a.nim": "d/b.nim",  # link to link
         "m.nim": "d/z.nim",  # sorts after its target
         "d": "c",  # link to folder
+        ".": "co",  # link to checkout
         "x.txt": "t.nim",  # target no rule reads
         outside / "o.nim": "o.nim",  # target no listing holds
         outside / "o.nim": "p.nim",
@@ -274,16 +278,61 @@ suite "Command line":
         @["c", "d"], @["d", "c"], @["c/m.nim", "d"], @["d/a.nim", "c/b.nim", "d/m.nim"],
       ]:
         check paths.filesNamed == (@["d/m.nim"], "")
+      for paths in [
+        @["d/a.nim", "co/d/m.nim"], @["co/d/m.nim", "d/a.nim"], @["c/m.nim", "co/d"],
+        @["c/a.nim", "co/co/d/m.nim"],
+      ]:
+        check paths.filesNamed.files.mapIt(it.replace("co/", "")) == @["d/m.nim"]
+      check filesNamed(["co/d", "d"]) == (@["d/m.nim"], "")
       check filesNamed(["d/a.nim"]) == (@["d/a.nim"], "")  # link alone names it
       check filesNamed(["d/b.nim", "d/a.nim"]) == (@["d/b.nim"], "")  # first of two links
       check filesNamed(["x.txt", "t.nim"]) == (@["t.nim"], "")
 
 
+  test "rename that writes file through link writes it where run names its target":
+    # Case as found (second review of #1680, 2026-12-24): `one/use.nim` links to `../two/use.nim`,
+    #     and run of both packages reads it at `two`.
+    #   Rename of declaration in `one` was refused, as though run left `use.nim` alone.
+    # Domain: link of other package that run reads at its target, and that run reads not.
+    when defined(windows):
+      skip()  # Gap: link asks right there.
+    else:
+      let root = createTempDir("knoller_", "_across")
+      defer: removeDir(root)
+      root.writeTree([
+        ("one/one.nimble", "version = \"0.1.0\"\n"),
+        ("one/nim.cfg", "--path:\".\"\n"),
+        ("one/a.nim", "func my_thing*(x: int): int = x\n"),
+        ("two/two.nimble", "version = \"0.1.0\"\n"),
+        ("two/nim.cfg", "--path:\"../one\"\n"),
+        ("two/use.nim", "import a\n\necho my_thing(1)\n"),
+      ])
+      createSymlink("../two/use.nim", root / "one" / "use.nim")
+      check execCmd("git -C " & root.quoteShell & " init -q") == 0
+      check execCmd("git -C " & root.quoteShell & " add -A") == 0
+      let files = ["one/a.nim", "two/use.nim"].mapIt((it, readFile(root / it)))
+      var
+        toolchains = initToolchains()
+        listings = Listings()
+      let both = files.planRenames([], NIM, root, toolchains, listings, rules = {Rule.CaseName})
+      check both.mapIt(it.refusal) == @[""]
+      check both[0].edits.keys.toSeq.sorted == @["one/a.nim", "two/use.nim"]  # as run names them
+      let alone =
+        files[0..0].planRenames([], NIM, root, toolchains, listings, rules = {Rule.CaseName})
+      check alone.mapIt(it.refusal) ==
+          @["it would write `use.nim`, which this run leaves alone"]
+
+
   test "nimble file whose copy lock beside it holds is passed over, however path names it":
-    # Case as found (review of #1680, 2026-12-24): `knoller p.nimble` rewrote file that `atlas.lock`
-    #     holds, and `knoller ./p.nimble` passed it over.
-    # Domain: path in each form, from directory of lock and from above it; nimble file that lock
-    #     beside it holds not, or that has no lock beside it; Nim file beside lock.
+    # Cases as found (reviews of #1680, 2026-12-24):
+    #   `knoller p.nimble` rewrote file that `atlas.lock` holds, and `knoller ./p.nimble` passed it
+    #       over.
+    #   `knoller l.nimble`, link to that file, rewrote it too.
+    #   Run that named that file alone printed `0 findings.` and exited 0, having read nothing.
+    # Domain:
+    #   Path in each form, from directory of lock and from above it.
+    #   Link to such file, and link beside lock that holds its name.
+    #   Nimble file that lock beside it holds not, or that has no lock beside it; Nim file there.
     let
       root = createTempDir("knoller_", "_locked")
       before = getCurrentDir()
@@ -305,6 +354,20 @@ suite "Command line":
     ]:
       check [path].locked == @[path]
     check ["other.nimble", "a.nim", "free/p.nimble"].locked.len == 0
+    when not defined(windows):  # asks right there, and resolves no link
+      createSymlink("p.nimble", root / "l.nimble")
+      for folder in ["far", "near"]: createDir(root / folder)
+      createSymlink("../sub/q.nimble", root / "far" / "q.nimble")  # lock beside target
+      createSymlink("../free/p.nimble", root / "near" / "p.nimble")
+      check ["l.nimble", "far/q.nimble"].locked == @["l.nimble", "far/q.nimble"]
+      check ["near/p.nimble"].locked.len == 0  # no lock beside either
+      writeFile(root / "near" / "atlas.lock", readFile(root / "atlas.lock"))
+      check ["near/p.nimble"].locked == @["near/p.nimble"]  # lock beside link
+    check filesNamed(["p.nimble"]).refusal ==
+        "Lock holds each file that paths name, so run reads none; got `p.nimble`."
+    check filesNamed(["p.nimble", "sub/q.nimble", "p.nimble"]).refusal ==
+        "Lock holds each file that paths name, so run reads none; got `p.nimble` and 1 more."
+    check filesNamed(["p.nimble", "a.nim"]) == (@["p.nimble", "a.nim"], "")  # `main` passes it over
 
 
   test "run takes fast rules alone, every rule under `--full`, and each rule it names or skips":
@@ -899,11 +962,22 @@ suite "Command line":
     check both.lines[0] == "Run both names and skips rule; got `tab`."
 
     # Refused run says why above usage, and exits 2.
-    root.writeTree([("p/x.txt", "x\n")])
+    const
+      breach = "## Do.\n\n{.experimental: \"strictFuncs\".}\n\n" &
+          "func f*(myValue: int): int = myValue\n  ## Do.\n"
+      nimble_locked = "version = \"0.1.0\"\nconst myName = 1\n"
+    root.writeTree([
+      ("p/x.txt", "x\n"),
+      ("q/atlas.lock", "{\"nimbleFile\": {\"filename\": \"q.nimble\", \"content\": []}}\n"),
+      ("q/b.nim", breach),
+      ("q/q.nimble", nimble_locked),
+    ])
+    check execCmd("git -C " & root.quoteShell & " add -A q") == 0
     for (arguments, wanted) in {
       "--nim p": "Option takes path of compiler after `:`; got `` for `--nim`.",
       "--check p/p.txt": "Path names no file or directory; got `p/p.txt`.",
       "--check p/x.txt": "No path names Nim file; got `p/x.txt`.",
+      "q/q.nimble": "Lock holds each file that paths name, so run reads none; got `q/q.nimble`.",
     }:
       let (output, code) = execCmdEx(
         (@[binary] & arguments.splitWhitespace).mapIt(it.quoteShell).join(" "), workingDir = root
@@ -912,12 +986,8 @@ suite "Command line":
       check output.splitLines[1].startsWith("Usage: knoller")
       check code == 2
 
-    # File named in two forms takes each edit of rename once.
-    #   Read twice, it took each edit twice, which wrote `my_valuee`.
-    let renamed = "## Do.\n\n{.experimental: \"strictFuncs\".}\n\n" &
-        "func f*(myValue: int): int = myValue\n  ## Do.\n"
-    root.writeTree([("q/q.nimble", "version = \"0.1.0\"\n"), ("q/b.nim", renamed)])
-    check execCmd("git -C " & root.quoteShell & " add -A q") == 0
+    # File named in two forms takes each edit of rename once, and locked nimble file takes none.
+    #   Read twice, module took each edit twice, which wrote `my_valuee`.
     let
       run = @[binary, "--rules:name-case", "--nim:" & NIM, "q", "./q/b.nim"]
       (output, code) = execCmdEx(run.mapIt(it.quoteShell).join(" "), workingDir = root)
@@ -925,7 +995,8 @@ suite "Command line":
       "q/b.nim:5: name-case fixed", "q/b.nim:5: name-case fixed", "2 findings in 1 file: 2 fixed.",
     ]
     check code == 0
-    check readFile(root / "q" / "b.nim") == renamed.replace("myValue", "my_value")
+    check readFile(root / "q" / "b.nim") == breach.replace("myValue", "my_value")
+    check readFile(root / "q" / "q.nimble") == nimble_locked
 
     # File index holds and work tree lacks stops neither run nor pass asking compiler.
     root.writeTree([("p/gone.nim", "let gone* = 1  ## Set.\n")])
