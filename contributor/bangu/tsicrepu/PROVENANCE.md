@@ -338,8 +338,9 @@ losses agreed within 0.2% with what a small move of the weights did. The file ga
   trainer can break it, and nobody sees that before the next course.
 
 **With readings of one speaker, the course serves that voice at the cost of others.** The Architect
-ruled so (#919): that voice is the main user, its recordings weigh the most, and an older one counts
-for less than a newer one. The verb takes the readings of the passage after the file, oldest first.
+ruled so (#919). That voice is the main user, so its recordings weigh the most, and an older one
+counts for less than a newer one. The verb takes the readings of the passage after the file, oldest
+first.
 
 - **Half of the clips of each step are then of the speaker.** The other half is open speech and
   voices, so the model keeps the sounds that the speaker did not read well yet.

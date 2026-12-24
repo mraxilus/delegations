@@ -115,7 +115,7 @@ and a sentence with a slip teaches nothing:
 nim r tools/build.nim teach 400 build/own.onnx first.ogg second.ogg
 ```
 
-Give the model that open speech taught in `TSICREPU_ASSETS`, and never one that learned from this
+Give the model that open speech taught in `TSICREPU_ASSETS`. Never give one that learned from this
 speaker, since such a judge can take a habit for the right sound.
 
 ## Authority
