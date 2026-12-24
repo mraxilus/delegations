@@ -951,41 +951,45 @@ by word, in its own case. `rewrites.nim` plans the rename from what the pass res
   stays. A site that resolves to nothing refuses the rename.
 - A site whose answer names another identifier refuses the rename too. That answer is a call that
   the compiler places on the name, such as `items` in `for e in x`, or a converter. Verified by
-  `suites/test_rewrites.nim`, and by hand with the `nimsuggest` of commit `27763495`, 2026-10-04:
+  `suites/test_rewrites.nim`, and by hand with `nimsuggest` of commit `27763495`, 2026-10-04:
   `def` at `WINDING` in `for (which_end, side) in WINDING:` of `mesh.nim` at `c5c65db` answers
   `items`.
 - An old name inside the braces of an interpolated string, `&"…"` or `fmt"…"`, refuses the rename.
   The module strformat parses it from the text, so no token stands there to resolve. Verified by
-  `suites/test_rewrites.nim`. Verified by hand on `c5c65db`, 2026-10-04: such a name left as
-  written broke `nim check`.
-- A named argument or a constructor field resolves through its callee. It is the declaration where
-  it is a parameter or a field of that callee.
+  hand on `c5c65db`, 2026-10-04: such a name left as written broke `nim check`.
+- A named argument or a constructor field resolves through its callee (`symbolNamed`). It is the
+  declaration where the callee declares it itself, so each overload keeps its own parameter. A
+  forward declaration and its routine must share the names of their parameters, so the plan of
+  either writes both, and an edit that both plan applies once.
+- A field named through an heir or an alias of its type refuses the rename. So does an argument
+  named through a value that holds the routine. No text there proves whose name it is.
+- A template that writes its parameter where a field or an argument is named, as `id.fuzz = fuzz`,
+  refuses a rename of that name (`refusalSubstituted`). Nim puts the argument there too, so an
+  argument `FUZZ` would name a field `FUZZ`. Verified by hand with Nim 2.4.4, 2026-12-24.
+- Cost: a template of a library outside the project is unread there. So is a macro, or a template
+  that joins names in backticks, which can read the spelling of an argument.
 - The new name must not stand in a file that the rename writes. It must not name a global
   declaration of a module compiled with the declaring file, `system` among them.
 - Such a new name clashes, so the fix refuses that very name, and the help asks for another
   (`## Renderer`). The refusal names the spelling that the file holds, as `scalarAnti` for the
-  new name `scalar_anti`, which Nim reads as one name. Verified by `suites/test_rewrites.nim`.
+  new name `scalar_anti`, which Nim reads as one name.
 - A global there is what a bare name reaches: `module.name`, or an enum member. The pass answers
-  fields, parameters and locals of other scopes too, and none of them can collide. Verified by
-  `suites/test_rewrites.nim`. Verified by hand on `c5c65db`, 2026-10-04: `globalSymbols` answered
-  fields such as `camera.SphereWorld.radius`.
+  fields, parameters and locals of other scopes too, and none of them can collide. Verified by hand
+  on `c5c65db`, 2026-10-04: it answered fields such as `camera.SphereWorld.radius`.
 - Cost: the presence test reads each token of the new name, a field access among them. So a
   rename that would compile can be refused. Inferred from `sites`, which reads every name token.
 - No edit may land on a fenced line, or widen a line past 100 characters. A rename that reaches a
   file that the run does not fix is refused.
 - A mention of the old name in backticks, in a comment of a file where every use is renamed, is
   renamed too.
-- The planner takes the new name from its caller: the V.6 rule here, and the case rule below.
-- Each edit spans the name token at its site, because Nim reads `tmpDir` as `tmp_dir`. Verified
-  by `suites/test_rewrites.nim`.
+- Each edit spans the name token at its site, because Nim reads `tmpDir` as `tmp_dir`.
 - A new name that is a keyword, or `result`, refuses the rename, because the compiler reads either
-  as something else. It clashes, so the help asks for another (`## Renderer`). Verified by
-  `suites/test_rewrites.nim`.
+  as something else. It clashes, so the help asks for another (`## Renderer`).
 - Cost: the scope is the caller's. The command line reads the project of the nearest nimble file,
   and writes only the named files (D2 a of #558). `koch` reads the project and the root files.
-- Cost: overloads in one file share the qualified name of a parameter. So a named argument to
-  another overload is renamed too, and its build then fails.
-- Verified by `suites/test_rewrites.nim`, `suites/test_names.nim` and `suites/test_command.nim`.
+- Cost: a forward declaration whose defaults differ from those of its routine is read as another
+  overload. So one can be renamed without the other, and the build then fails.
+- Verified by `test_rewrites`, `test_names`, `test_command` and `test_packages` of `suites`.
 
 **The rename has its proof on commit `c5c65db` of `main`, because the tree at `de0c1899` holds no
 V.6 finding, by `nim r koch check-files`.** Verified by hand, 2026-10-03, with a scratch program
@@ -999,9 +1003,8 @@ copy of that tree, with the checkouts of `koch fetch-deps`.
   declaration. Verified by `suites/test_names.nim`.
 - The renames wrote 39 Nim files. The parser of the compiler read each to the same tree as
   before, once the renames map back.
-- `nim check` read each with the same result before and after. It passed 35 on the C backend and
-  2 on the JavaScript backend, and 2 failed both times.
-- A second run gave 17 renames to plan, planned none, and so wrote nothing.
+- `nim check` read each with the same result before and after: 37 passed, and 2 failed both times.
+- A second run gave 17 renames to plan, and planned none.
 
 **A name in the case of another kind (V.1, V.11) is renamed to the case of its own kind at every
 use.** `names.nim` reads each declaration whose case the names check reports. It spells the name
@@ -1042,14 +1045,11 @@ refusal gives its reason as the help of its finding, which stays for the hand (`
 at `de0c1899` holds no finding of either, by `nim r koch check-files`. Verified by hand,
 2026-10-04, with a scratch program over `renamesOf`, `planRename`, `resolve` and `fixBlockEntry`.
 It applied these fixers alone to a copy of that tree, with the checkouts of `koch fetch-deps` and
-the engine of `dance_ontology`. The program stays outside the tree, so its figures stand in the
-pull request, and the record keeps what they show.
+the engine of `dance_ontology`.
 
-- The parser of the compiler read each written file to the same tree as before. That holds once
-  the renames map back and each moved body returns under its block.
+- The parser of the compiler read each written file to the same tree, with each edit mapped back.
 - `nim check` gave each written file the same result before and after, on its own pin.
-- Each refusal named one reason that this section gives, and each entry block moved.
-- A second run refused each rename for the reason of the first, moved no block, and wrote nothing.
+- Each entry block moved. A second run refused each rename for its first reason, and wrote nothing.
 - Cost, measured in that run: the semantic pass spent most of an hour. A site of the shared suite
   of `rga_visualiser` took about 1.5 s, because `dus` answers it with every use.
 
