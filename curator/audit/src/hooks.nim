@@ -623,6 +623,9 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## Spell line `prompt` adds where message reports merge.
   LINE_SIGNOFF* = "The skill /sign-off holds these steps."
     ## Spell line `stop` adds where it refuses message that holds sign-off.
+  LINE_OWED* = "Before that reply, do each other act that you owe, as push: hook passes that " &
+    "reply, and nothing wakes you after it."
+    ## Spell line `stop` adds to each refusal, since reply ends turn whatever it leaves (#1630).
   LINE_SYNC* = "The skill /sync holds the steps."  ## Close drift line `start` prints.
   LINE_CARRIED* = "The skill /triage reports each item of this list that is not met."
     ## Spell line `start` prints under carried list.
@@ -4087,6 +4090,7 @@ func reasonStop*(
   ##   Blocks of subagents take part of their own after those, and no diff.
   ##     What each asks is new text.
   ##     Missing prediction is named in reply as miss, with no block (6979936148).
+  ##   Each refusal names acts that delegate still owes, after its parts (`LINE_OWED`).
   ##   Refused message holding sign-off closes with line naming skill that holds its steps.
   var parts: seq[string]
   if unclosed.len > 0:
@@ -4113,6 +4117,7 @@ func reasonStop*(
       "committed or discarded. Fix what it finds, and reply with one line naming its result, " &
       "and no diff:\n" & unchecked.mapIt(it.toLine).join("\n")
   if blocks.len > 0: parts.add LINE_BLOCKS & "\n" & blocks.mapIt(it.toLine).join("\n")
+  parts.add LINE_OWED
   if has_signoff: parts.add LINE_SIGNOFF
   parts.join("\n")
 
