@@ -214,6 +214,8 @@ suite "Internal: Routines":
         ("HEX3Aanonymous_u0__names", ":anonymous", "names"),
         ("copyWrapped_u0__OOZsrcZtallierZcounters95page", "copyWrapped",
           "../src/tallier/counters_page"),
+        ("copyHEXCEHEX94_u0__names", "copyΔ", "names"),
+        ("work_u0__77y4580kgZ90oo1", "work", "My-Pkg/Zoo1"),
       ]
       else: [
         ("copyPoints_u0__names", "copyPoints", "names"),
@@ -229,6 +231,20 @@ suite "Internal: Routines":
         ("poseq__u0__names", "pos=", "names"),
         ("_ZN5names10copyPointsE3int", "copyPoints", "names"),
         ("_ZN5names13copyPoints_u7E3int", "copyPoints", "names"),
+        # Found by reviewer on 2026-12-24: each name below read wrong.
+        ("starteq__u0__names", "start=", "names"),  # opens with word of `*`
+        ("dottedeq__u0__names", "dotted=", "names"),
+        ("attributeeq__u0__names", "attribute=", "names"),
+        ("copyXCEX94__u0__names", "copyΔ", "names"),
+        ("X5BX5Deq__u0__names", "[]=", "names"),
+        ("pluseq__u0__names", "+=", "names"),
+        ("_ZN5names10XE2X88XA7_E3int", "∧", "names"),
+        ("_ZN5names7eqcopy_E3int", "=copy", "names"),
+        ("_ZN5names11starteq__u4E3int", "start=", "names"),
+        ("_Z20copyPoints_u0__names3int", "copyPoints", "names"),  # C++ backend
+        ("_Z22XE2X88XA7__u0__algebraRKi", "∧", "algebra"),
+        ("work_u0__77y4580kgZ90oo1", "work", "My-Pkg/Zoo1"),
+        ("work_u0__x86Zbase64", "work", "x86/base64"),  # digits of name stay digits
       ]
     for (symbol, name, module) in cases:
       check symbol.toRoutine == some(Routine(name: name, module: module))
@@ -237,7 +253,8 @@ suite "Internal: Routines":
   test "symbol that no compiler of Nim spelled gives none, however it is cut":
     for symbol in [
       "", "_", "__", "main", "NimMainModule", "nimCopy", "alignedDealloc", "_ZN", "_ZN5", "_ZN9a",
-      "a__b", "_u1__b", "a_u__b", "a_ux__b", "__libc_start_main", "_ZN5namesE",
+      "a__b", "_u1__b", "a_u__b", "a_ux__b", "__libc_start_main", "_ZN5namesE", "_Z", "_Z3", "_Z99a",
+      "_Z4main",
     ]:
       check symbol.toRoutine.isNone
 
@@ -246,10 +263,11 @@ suite "Internal: Routines":
     for (name, module) in [
       ("=copy", "names"), ("add", "system"), ("alloc", "system/alloc"),
       ("copyWrapped", "../src/tallier/counters_page"), ("follow", "tallier/pages"),
+      ("arrayConstr", ""), ("raiseException", ""),
     ]:
       check not Routine(name: name, module: module).isShown
     for (name, module) in [
       ("copy", "names"), ("sort", "std/algorithm"), ("render", ""), ("work", "my/pages"),
-      ("work", "systems"),
+      ("work", "systems"), ("work", "system/physics"),
     ]:
       check Routine(name: name, module: module).isShown

@@ -44,10 +44,11 @@ suite "Internal: Targets":
   test "each build names routine behind copy, and stripped one names nobody":
     let folder = getTempDir() / "tallier_named_" & $getCurrentProcessId()
     for (flags, expected) in [
-      ("-d:release", "callers 10 copyInner copyOuter main"),
-      ("-d:release -d:lto", "callers 10 copyInner copyOuter main"),
-      ("-d:release --debugger:native", "callers 10 copyInner copyOuter main"),  # names as C++ does
-      ("--stackTrace:off", "callers 10 copyInner copyOuter main"),
+      ("-d:release", "callers 10 start= ∧ copyOuter"),
+      ("-d:release -d:lto", "callers 10 start= ∧ copyOuter"),
+      ("-d:release --debugger:native", "callers 10 start= ∧ copyOuter"),  # names as C++ does
+      ("-d:release --backend:cpp", "callers 10 start= ∧ copyOuter"),
+      ("--stackTrace:off", "callers 10 start= ∧ copyOuter"),
       ("-d:release --passL:-s", "callers"),
     ]:
       let (output, code) = execCmdEx(

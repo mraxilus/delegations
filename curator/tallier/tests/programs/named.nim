@@ -11,31 +11,42 @@ import std/options
 import ../../src/tallier
 
 
-type Stage {.pure.} = enum Whole
-  ## Define one stage, since tally asks for enum.
+type
+  Stage {.pure.} = enum Whole
+    ## Define one stage, since tally asks for enum.
+
+  Texts = object  ## Define what keeps copied texts.
+    texts: seq[string]
 
 
 var
   TALLY_NAMED: Tally[Stage]  ## Hold tally of program.
-  TEXTS_FROM, TEXTS_INTO: seq[string]  ## Hold texts, global so copy stays.
+  LIST: seq[string]  ## Hold texts, global so copy stays.
+  SHELF: Texts
   STEPS {.volatile.} = 0  ## Count calls, so no routine ends with one.
 
 
-proc copyInner() {.noinline.} =
-  ## Copy each text.
-  TEXTS_INTO = TEXTS_FROM
+proc `start=`(held: var Texts, texts: seq[string]) {.noinline.} =
+  ## Copy each text, in setter whose name opens with word that spells sign `*`.
+  held.texts = texts
+  inc STEPS
+
+
+proc `∧`(held: var Texts, texts: seq[string]) {.noinline.} =
+  ## Copy through setter, in operator.
+  held.start = texts
   inc STEPS
 
 
 proc copyOuter() {.noinline.} =
-  ## Copy through other routine.
-  copyInner()
+  ## Copy through operator.
+  SHELF ∧ LIST
   inc STEPS
 
 
 proc main() =
   ## Copy ten texts, and print each caller on line of its own.
-  for index in 0..<10: TEXTS_FROM.add "text number " & $index
+  for index in 0..<10: LIST.add "text number " & $index
   TALLY_NAMED.start(should_trace = true)
   copyOuter()
   TALLY_NAMED.stop
