@@ -7,7 +7,8 @@
 ##   |-----------|------------------------------------------------------------------------------|
 ##   | `runtime` | stub of `window.claude` gives fixed answer to `sample`; suite submits form,  |
 ##   |           | then keeps gismu suggested as tags, one and all                              |
-##   | `served`  | no runtime; suite adds run of child as `suggester --serve` adds it           |
+##   | `served`  | no runtime; suite adds run of child as `suggester --serve` adds it, and      |
+##   |           | storage holds text that is no index, which page must leave as it is          |
 ##   | `server`  | no runtime, no run: page shows worked example, then suite tags thing, reads  |
 ##   |           | each tag, finds things, and removes tag, each through events of page         |
 ##   |-----------|------------------------------------------------------------------------------|
@@ -49,6 +50,8 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   KEY_INDEX = "rictadni index"
     ## Hold key page keeps index under; sibling of `KEY_INDEX` of `app/page.nim`, written apart
     ##   so suite reads no code it tests (II.9).
+  TEXT_UNREAD = "rictadni index 9\nnotes/text.md\tcukta\n"
+    ## Hold text of storage page cannot read as index, i.e. of later version, in mode `served`.
   NAME_STORED = "notes/text.md"  ## Hold thing storage holds before page loads, and its name.
   TAG_STORED = "cukta"  ## Hold tag of that thing, which worked example also suggests.
   NAME_TAGGED = "notes/plan.md"  ## Hold thing suite tags through page.
@@ -231,6 +234,17 @@ proc checkServed() =
   report "  [" & (if countFailures() > 0: "FAILED" else: "OK") & "] " &
       "Run of server that exits 2 shows its exit and report, and no gismu"
 
+  # Tag thing where storage holds text page cannot read, which `tagger` refuses to write over.
+  let before = countFailures()
+  expectThat "cannot read" in byId("problem").text, "page says it cannot read index kept"
+  typeInto("entry", WORDS_TAGGED[0])
+  byId("entry").press("Enter")
+  expectThat texts("#tags .chip") == @[WORDS_TAGGED[0]], "page still tags, for this visit"
+  expectThat $readStorage(cstring(KEY_INDEX)).to(cstring) == TEXT_UNREAD,
+    "storage keeps text page cannot read"
+  report "  [" & (if countFailures() > before: "FAILED" else: "OK") & "] " &
+      "Index page cannot read stays in storage as it is, and page says so"
+
 
 proc checkExample() =
   ## Check worked example, kept index, and models named.
@@ -369,7 +383,9 @@ proc runSuite(mode: string) {.async.} =
 let MODE = $DOCUMENT.body.dataset.mode.to(cstring)  ## Hold mode of run, from `data-mode` of `body`.
 initReporter()
 if MODE == MODE_RUNTIME: stub()
-if MODE == MODE_SERVED: addServed()
+if MODE == MODE_SERVED:
+  addServed()
+  writeStorage(cstring(KEY_INDEX), cstring(TEXT_UNREAD))
 if MODE notin [MODE_RUNTIME, MODE_SERVED]:
   writeStorage(cstring(KEY_INDEX), cstring(indexStored().toText))
 WINDOW.addEventListener(cstring("load"), proc(event: JsObject) = discard runSuite(MODE))
