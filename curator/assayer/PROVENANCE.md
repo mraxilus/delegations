@@ -34,8 +34,8 @@ into this repository. So assayer builds wherever Atlas can fetch that commit, fr
 this repository that Atlas makes. From knoller 0.7.0, that clone holds crier beside knoller too.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `curator/knoller`. The commit is `11403468a97c0d3ae922182d894606e2688504e9`, the merge of #899.
-  It is the newest commit of `main` that changes knoller, on 2026-11-15. The licence is the
+  `curator/knoller`. The commit is `c09d1a75291270950b574745934f73cded9dfaf4`, the merge of #1620.
+  It is the newest commit of `main` that changes knoller, on 2026-12-24. The licence is the
   Prosperity Public License 3.0.0, as `knoller.nimble` gives it.
 - Rejected: a copy of the toolchain code. Two copies of one fetch drift apart.
 - Rejected: an import by a relative path, as `curator/audit` imports knoller. Assayer then builds
@@ -56,9 +56,9 @@ first commit that carries the version of knoller.
 
 - Rejected: `?subdir=curator/knoller` in the requirement itself. Atlas ends the name of a
   requirement at its first `=`, and then refuses `curator/knoller` as a version.
-- Rejected at the commit of this lock: the address of the repository alone. That commit holds no
-  nimble file for the whole repository, so each release is ambiguous, and Atlas selects none. A
-  later commit holds one (`curator/audit/PROVENANCE.md`, Package of repository).
+- Rejected: the package of the whole repository, by its address alone. Its install hook writes the
+  modules that an importer names (`curator/audit/PROVENANCE.md`, Package of repository). The restore
+  of koch runs no hook (`--noexec`), so those modules are absent on the runner.
 - Cost: Atlas joins the source folder of knoller to the root of the clone, and leaves out
   `curator/knoller`. So `nim.cfg` names the correct path by hand. The path that Atlas writes into
   its own section reaches nothing, and Atlas writes it again at each install and restore.
@@ -75,7 +75,7 @@ first commit that carries the version of knoller.
   at each restore. Verified by `atlas install` and `atlas pin`, 2026-11-26: the restore warns no
   more, `atlas changed` exits 0, and `nim.cfg` keeps each byte. `atlas pin` of Nim 2.4.4 wrote the
   lock in this form, 2026-12-17.
-- Verified by `nim r koch test curator/assayer`, 2026-11-15, after a delete of `dependencies/`. The
+- Verified by `nim r koch test curator/assayer`, 2026-12-24, after a delete of `dependencies/`. The
   restore checked out the commit of the lock, and every suite passed. A `nim check` that names each
   file it reads named each module of knoller under `dependencies/knoller/curator/knoller/src`.
 
