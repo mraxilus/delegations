@@ -55,7 +55,7 @@ const  #  Locate corpus, and bound what law reads of it.
   FOLDERS = ["pure", "std"]  ## Name folders of library law reads.
   BYTES_MAX = 40_000  ## Bound size of module law reads.
   MODULES_MIN = 150  ## Bound modules law reads from below; it reads 163 on 2.4.4.
-  CHANGES_MIN = 2_000  ## Bound texts steps write from below; they write 2,142 on 2.4.4.
+  CHANGES_MIN = 2_000  ## Bound texts steps write from below; they write 2,129 on 2.4.4.
   STEPS_SILENT = 3
     ## Count steps that write in no module here, since each needs what law gives none.
     ##   Needless parentheses need answer of parser.
@@ -85,35 +85,6 @@ const  #  Locate corpus, and bound what law reads of it.
     Rule.DefaultLiteral,
   }
     ## List rules whose fix writes other tree on purpose, so only parser's reading holds there.
-  KNOWN = [
-    # Block doc `##[` reads as line comment (K1 of #1549).
-    "trailing-comment pure/base64.nim",
-    "trailing-comment pure/options.nim",
-    "trailing-comment pure/parsecfg.nim",
-    "trailing-comment pure/parsexml.nim",
-    "trailing-comment pure/strformat.nim",
-    "trailing-comment pure/strscans.nim",
-    "trailing-comment pure/terminal.nim",
-    "trailing-comment std/importutils.nim",
-    "trailing-comment std/jsonutils.nim",
-    "trailing-comment std/monotimes.nim",
-    "trailing-comment std/private/gitutils.nim",
-    "trailing-comment std/private/globs.nim",
-    "trailing-comment std/private/since.nim",
-    "trailing-comment std/typedthreads.nim",
-    "trailing-comment std/vmutils.nim",
-    # Operator after type keyword or pragma reads as prefix operator (K17 of #1549).
-    "expression-spacing pure/concurrency/atomics.nim",
-    "expression-spacing pure/options.nim",
-    "expression-spacing pure/sugar.nim",
-    "expression-spacing std/genasts.nim",
-    # Placeholder stands inside brackets of body that runs on (K20 of #1549).
-    "missing-doc pure/algorithm.nim",
-    "missing-doc pure/unittest.nim",
-    "missing-doc std/typedthreads.nim",
-  ]
-    ## Name each step and module whose fault is known, and waits for repair of its fixer.
-    ##   Suite fails where entry names no fault any more, so entry goes with its fault.
 
 var ERRORS {.threadvar.}: int
   ## Count errors of parser in one text, since its handler is plain procedure that holds no state.
@@ -246,10 +217,8 @@ suite "Internal: Laws":
           )
     let tallies = modules.mapParallel(tallied)
 
-    # Hold law on each, and name each fault that stands or stood in `KNOWN`.
-    let broken = tallies.mapIt(it.broken).concat.deduplicate
-    check broken.filterIt(it notin KNOWN) == newSeq[string]()
-    check KNOWN.filterIt(it notin broken) == newSeq[string]()  # repaired fault leaves list
+    # Hold law on each, so failure names rule and module of each text that breaks it.
+    check tallies.mapIt(it.broken).concat.deduplicate == newSeq[string]()
 
     # Count what law read, so walk of no module fails, and so does step that writes nowhere.
     var changes = newSeq[int](tallies[0].changes.len)
