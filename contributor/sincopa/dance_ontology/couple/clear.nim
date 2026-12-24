@@ -7,6 +7,8 @@
 ##     Where they do not, stretch is halved, and each half is asked same question.
 ##   So answer is proof and no sample: `isClear` never says yes to stretch it did not cover.
 ##     Cost: it may say no to stretch that is clear by less than `GAP_LEAST`.
+##   Pair measured once is passed over until its parts have moved as far as they stood apart.
+##     So nothing is measured that cannot meet yet, and answer is same as if all were (`Rooms`).
 ##   Links run short between moments, since elbow swings round shoulder and spot runs straight.
 ##     Nothing bounds that. In social dance it was 8.9 mm at most, measured halfway (2026-12-22).
 
@@ -24,9 +26,91 @@ type  #  Define what stretch between two moments shows.
     gap*: float  ## Hold least gap measured along stretch, in metres.
     pair*: Option[Pair]  ## Name pair that comes nearest.
 
+  Rooms* = object  ## Define how far parts may still move before each pair has to be measured.
+    ##   Belongs to one pose under way, and holds whatever contact couple wear.
+    seen: Places  ## Hold where every spot stood as rooms were last read.
+    left: array[Figure.pairs.len, float32]
+      ## Hold how much each gap may still close before it is less than is asked of it.
+    stature: array[Dancer, float]  ## Hold sizes that rooms were read with; nought before any.
+
 const  #  Bound proof.
   HALVINGS = 9  ## Halve stretch so often at most: 1 part in 512.
   GAP_LEAST* = 1e-4  ## Ask this much gap everywhere, in metres, so rounding cannot close it.
+  ROUNDING = 1e-6  ## Take each part to have moved this many metres more, as rooms are half as wide.
+
+
+func moves(figure: Figure; a, z: Places): array[Figure.capsules.len, float] {.noinit.} =
+  ## Bound how far each part moves from one place to other: no further than further of its ends.
+  for i, capsule in figure.capsules:
+    result[i] = max(distance(a[capsule.a], z[capsule.a]), distance(a[capsule.z], z[capsule.z]))
+
+
+func moveTo*(rooms: var Rooms, figure: Figure) =
+  ## Take off each room what its two parts moved since, up to where couple are placed now.
+  let places = figure.places
+  if rooms.stature != figure.stature:
+    for value in rooms.left.mitems: value = 0'f32
+    rooms.stature = figure.stature
+  else:
+    let moved = figure.moves(rooms.seen, places)
+    for i in 0..<figure.bound:
+      rooms.left[i] -= float32(moved[figure.pairs[i].a] + moved[figure.pairs[i].z] + ROUNDING)
+  rooms.seen = places
+
+
+func isFar*(rooms: Rooms, i: int): bool {.inline.} = rooms.left[i] > 0'f32
+  ## Say whether pair cannot be nearer than it is asked to be, so nobody need measure it.
+
+
+func put*(rooms: var Rooms, i: int, room: float) {.inline.} = rooms.left[i] = float32(room)
+  ## Keep room of pair just measured: how much wider its gap is than what is asked of it.
+
+
+func gapAt(figure: Figure; pair: Pair; a, z: Places; share: float): float =
+  ## Measure gap of one pair part way along stretch, every spot on its straight line.
+  ##   Stands alone, since routine nested in one that proves would copy whole figure to heap.
+  template at(spot: int): Vector = a[spot] * (1.0 - share) + z[spot] * share
+    ## Place one spot part way.
+  template first: untyped = figure.capsules[pair.a]
+    ## Alias first capsule, since `let` of object copies it.
+  template second: untyped = figure.capsules[pair.z]
+    ## Alias second capsule.
+  between(
+    at(first.a), at(first.z), at(second.a), at(second.z),
+    (first.radius_a, first.radius_z), (second.radius_a, second.radius_z),
+  ).gap
+
+
+func clearance(figure: Figure, i: int, a, z: Places; into: var Clearance) =
+  ## Prove stretch clear for one pair, and take its gap into what is known of rest.
+  let
+    pair = figure.pairs[i]
+    ends = [figure.capsules[pair.z].a, figure.capsules[pair.z].z]
+
+  # Bound how far one part moves against other: two that move together close no gap.
+  var moving = 0.0
+  for first in [figure.capsules[pair.a].a, figure.capsules[pair.a].z]:
+    for second in ends:
+      moving = max(moving, distance(z[first] - a[first], z[second] - a[second]))
+
+  # Halve stretch until gaps at ends of each piece outlast all that moves in it.
+  let (gap_first, gap_last) = (figure.gapAt(pair, a, z, 0.0), figure.gapAt(pair, a, z, 1.0))
+  var
+    pieces = 1
+    is_proved = false
+  for _ in 0..HALVINGS:
+    is_proved = true
+    var gap_prev = gap_first
+    for k in 1..pieces:
+      let gap = if k == pieces: gap_last else: figure.gapAt(pair, a, z, float(k) / float(pieces))
+      if min(gap_prev, gap) < into.gap:
+        into.gap = min(gap_prev, gap)
+        into.pair = some(pair)
+      if gap_prev + gap <= moving / float(pieces) + 2.0 * GAP_LEAST: is_proved = false
+      gap_prev = gap
+    if is_proved or into.gap <= GAP_LEAST: break
+    pieces *= 2
+  into.is_clear = into.is_clear and is_proved
 
 
 func clearance*(figure: Figure; a, z: Places): Clearance =
@@ -34,70 +118,57 @@ func clearance*(figure: Figure; a, z: Places): Clearance =
   ##   `figure` says which pairs are watched, and how thick each part is.
   ##     Its own places are not read.
   ##   Every point between two ends of part moves by mix of both, so no further than further one.
-  ##   Kept whole past sixty lines: each stage narrows pairs that next one looks at.
   var
-    travel, reach: array[Figure.capsules.len, float]
+    reach: array[Figure.capsules.len, float]
     middle: array[Figure.capsules.len, Vector]
-  for i in 0..<travel.len:
+  let travel = figure.moves(a, z)
+  for i in 0..<reach.len:
     let
       (first, last) = (figure.capsules[i].a, figure.capsules[i].z)
       radius = max(figure.capsules[i].radius_a, figure.capsules[i].radius_z)
-    travel[i] = max(distance(a[first], z[first]), distance(a[last], z[last]))
     middle[i] = (a[first] + a[last]) * 0.5
     reach[i] = 0.5 * distance(a[first], a[last]) + radius
   result = Clearance(is_clear: true, gap: Inf)
 
   for i in 0..<figure.bound:
-    let
-      pair = figure.pairs[i]
-      moving_most = travel[pair.a] + travel[pair.z]
-
     # Pass over pair that may touch, and pair that balls keep apart whatever it does.
+    let pair = figure.pairs[i]
     if pair.is_let: continue
     let
       apart = middle[pair.a] - middle[pair.z]
-      near = reach[pair.a] + reach[pair.z] + moving_most + GAP_LEAST
+      near = reach[pair.a] + reach[pair.z] + travel[pair.a] + travel[pair.z] + GAP_LEAST
     if dot(apart, apart) >= near * near: continue
+    figure.clearance(i, a, z, result)
+    if not result.is_clear: return
 
-    # Bound how far one part moves against other: two that move together close no gap.
-    var moving = 0.0
-    for first in [figure.capsules[pair.a].a, figure.capsules[pair.a].z]:
-      for second in [figure.capsules[pair.z].a, figure.capsules[pair.z].z]:
-        moving = max(moving, distance(z[first] - a[first], z[second] - a[second]))
 
-    func gapAt(share: float): float =
-      ## Measure gap part way along stretch, every spot on its straight line.
-      template at(spot: int): Vector = a[spot] * (1.0 - share) + z[spot] * share
-        ## Place one spot part way.
-      template first: untyped = figure.capsules[pair.a]
-        ## Alias first capsule, since `let` of object copies it.
-      template second: untyped = figure.capsules[pair.z]
-        ## Alias second capsule.
-      between(
-        at(first.a), at(first.z), at(second.a), at(second.z),
-        (first.radius_a, first.radius_z), (second.radius_a, second.radius_z),
-      ).gap
+func clearance*(figure: Figure, rooms: Rooms, a, z: Places): Clearance =
+  ## Prove same stretch with help of rooms read at pose near it, for less work.
+  ##   Every place on stretch is no further from that pose than further end of stretch is.
+  ##     So room less that much stands all along it, and pair that keeps room is passed over.
+  ##   Least gap is same as without rooms: pair passed over stands wider than one measured.
+  if rooms.stature != figure.stature: return clearance(figure, a, z)
+  let (moved_a, moved_z) = (figure.moves(rooms.seen, a), figure.moves(rooms.seen, z))
+  var
+    moved: array[Figure.capsules.len, float]
+    gaps: array[Figure.pairs.len, float]
+    least = 0
+  for i in 0..<moved.len: moved[i] = max(moved_a[i], moved_z[i]) + ROUNDING
+  for i in 0..<figure.bound:
+    template pair: untyped = figure.pairs[i]
+      ## Alias pair, since `let` of object copies it.
+    gaps[i] =
+      if pair.is_let: Inf
+      else: pair.gap + float(rooms.left[i]) - moved[pair.a] - moved[pair.z]
+    if gaps[i] < gaps[least]: least = i
+  result = Clearance(is_clear: true, gap: Inf)
 
-    # Halve stretch until gaps at ends of each piece outlast all that moves in it.
-    let (gap_first, gap_last) = (gapAt(0.0), gapAt(1.0))
-    var
-      pieces = 1
-      is_proved = false
-    for _ in 0..HALVINGS:
-      is_proved = true
-      var gap_prev = gap_first
-      for k in 1..pieces:
-        let gap = if k == pieces: gap_last else: gapAt(float(k) / float(pieces))
-        if min(gap_prev, gap) < result.gap:
-          result.gap = min(gap_prev, gap)
-          result.pair = some(pair)
-        if gap_prev + gap <= moving / float(pieces) + 2.0 * GAP_LEAST: is_proved = false
-        gap_prev = gap
-      if is_proved or result.gap <= GAP_LEAST: break
-      pieces *= 2
-    if not is_proved:
-      result.is_clear = false
-      return
+  # Measure pair that may be nearest first, so most of rest are passed over.
+  if gaps[least] < Inf: figure.clearance(least, a, z, result)
+  for i in 0..<figure.bound:
+    if not result.is_clear: return
+    if i == least or gaps[i] > max(result.gap, 2.0 * GAP_LEAST): continue
+    figure.clearance(i, a, z, result)
 
 
 func clearance*(a, z: Figure): Clearance = clearance(a, a.places, z.places)

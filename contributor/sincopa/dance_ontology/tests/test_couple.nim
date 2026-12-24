@@ -93,11 +93,13 @@ const  #  List holds, and count samples with floor of each.
   STRETCHES_SAMPLED = 3000
   STRETCHES_FLOOR = 300  ## Set floor of stretches proved clear, and of stretches that meet.
   SAMPLES_STRETCH = 64  ## Look at so many places along each stretch.
+  APART_PRESSED = 0.25  ## Stand couple this near, in metres, so trunks and arms press.
+  ROOMS_SAMPLED = 400  ## Move couple so many steps, each tenth of them far.
   GIVE_HALF_TURN = 1e-6
   LENGTH_MISS = 0.0031  ## Bound metres link may miss its length: `GIVE`, and rounding.
-  WEIGHED_MOST = 13_000
-    ## Bound poses weighed for each half turn over head: budget, and it pins no fault.
-    ##   Most was 11,795 when set, for cross-name chain that lead turns, which takes three searches.
+  WEIGHED_MOST = 1_600
+    ## Bound poses weighed for each half turn over head: it pins chain whose first seed fails.
+    ##   Most is 1,090 where first seed does, and two seeds weigh 2,000 or more (2026-12-24).
   FACING_MOST = degToRad(48.0)  ## Let hips stand so far from middle of view they are seen in.
   UNREAD_MOST = 0.35  ## Leave no hand unread for longer than this many seconds.
   CHEST_MOST = degToRad(25.0)  ## Let chest stand so far from where it is seen to face.
@@ -922,6 +924,91 @@ suite "Internal: Couple in motion":
     checkpoint &"clear `{count_clear}`, met `{count_met}`"
     check count_clear > STRETCHES_FLOOR
     check count_met > STRETCHES_FLOOR
+
+
+  test "pair passed over for its room is one that measuring would not have pressed":
+    # Move couple step by step, and weigh and prove each step with rooms kept and with none.
+    let
+      hold: Hold = [some(Side.Right), some(Side.Left)]
+      ask = hold.initAsk(Level.Above).turnedBy(Dancer.Follow, PI)
+    var
+      generator = initRand(4)
+      desk: Desk
+      figure = initFigure(hold)
+      rooms: Rooms
+      pose = desk.stills(figure, ask, 1)[0].pose
+      places = figure.places
+      count_far = 0
+    figure.place(ask.turned, pose)
+    places = figure.places
+    for i in 0..<ROOMS_SAMPLED:
+      var
+        rooms_none: Rooms
+        kept, plain: Equations
+      let reach = if i mod 10 == 0: 0.1 else: 0.004
+      for q in 0..<SIZE: pose[q] += generator.rand(-reach..reach)
+      kept.weigh(figure, rooms, ask.guide, pose, pose, 0.0)
+      plain.weigh(figure, rooms_none, ask.guide, pose, pose, 0.0)
+      check kept.cost == plain.cost
+      check kept.broken == plain.broken
+      check kept.slope == plain.slope
+      for pair in 0..<figure.bound:
+        if rooms.isFar(pair): inc count_far
+      let
+        with_rooms = clearance(figure, rooms, places, figure.places)
+        without = clearance(figure, places, figure.places)
+      check with_rooms.is_clear == without.is_clear
+      if without.is_clear: check with_rooms.gap == without.gap
+      places = figure.places
+    checkpoint &"passed over `{count_far}`"
+    check count_far > ROOMS_SAMPLED * figure.bound div 2
+
+
+  test "slope of gaps half way between two moments is what each of them changes by":
+    # Pull two moments of one chain close, so parts between them are too near.
+    let
+      hold: Hold = [some(Side.Right), some(Side.Left)]
+      ask = hold.initAsk(Level.Above)
+      (first, last) = (ask.turnedBy(Dancer.Follow, 1.0), ask.turnedBy(Dancer.Follow, 1.3))
+    var
+      (pose_a, pose_z) = (laid(first, layout(first, 0)), laid(last, layout(last, 0)))
+      figure = initFigure(hold)
+      count_slopes = 0
+
+    proc middle(figure: var Figure, a, z: Pose): Equations =
+      ## Weigh gaps half way, with no room known.
+      var rooms: Rooms
+      result.weighMiddle(figure, rooms, first.guide, last.guide, a, z)
+
+    (pose_a[APART], pose_z[APART]) = (APART_PRESSED, APART_PRESSED)
+    let equations = figure.middle(pose_a, pose_z)
+    check equations.cost > 0.0
+    for q in 0..<SIZE:
+      var (less, more) = (pose_a, pose_a)
+      less[q] -= STEP_DIFFERENCE
+      more[q] += STEP_DIFFERENCE
+      # Half of slope is moment's own, and cost is twice what slope is taken of.
+      let slope = (figure.middle(more, pose_z).cost - figure.middle(less, pose_z).cost) /
+        (4.0 * STEP_DIFFERENCE)
+      checkpoint &"freedom `{q}`: `{slope}`, `{0.5 * equations.slope[q]}`"
+      check abs(slope - 0.5 * equations.slope[q]) < SLOPE_GIVE * (1.0 + abs(slope))
+      if abs(slope) > SLOPE_GIVE: inc count_slopes
+    check count_slopes > 0
+
+
+  test "chain asked to stop between two half turns goes there, through states it passes":
+    for (name, hold) in HOLDS:
+      if not hold.isTwo: continue
+      for who in Dancer:
+        let route = walk(hold.initAsk(Level.Above), who, 1.25 * PI)
+        checkpoint &"{name}, {who}: `{route.poses.len}` moments, gap `{route.gap}`"
+        check route.is_whole
+        check route.gap > 0.0
+        var figure = initFigure(hold)
+        for i, pose in route.poses: discard figure.measured(route.guides[i], pose)
+        figure.place(route.guides[MOMENTS_TURN div 2].turned, route.poses[MOMENTS_TURN div 2])
+        check figure.crossings.signed == 1
+        check figure.crossings.all == 1
 
 
   test "step of band is step its whole curve asks for":

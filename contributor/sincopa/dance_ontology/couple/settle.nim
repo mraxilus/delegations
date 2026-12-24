@@ -13,9 +13,9 @@
 ##   Pose that breaks nothing is `is_standing`; any other is given too, and caller has to ask.
 ##
 ##   Hot path: `weigh` runs once for each step.
-##     Constant: 60 spots, 370 pairs passed over by ball, four arms.
-##     Linear: 90 products for each pair that is near.
-##     Then one factoring of 34 by 34, which skips what does not touch.
+##     Constant: 60 spots, four arms, and room of each of 370 pairs (`clear.Rooms`).
+##     Linear: one ball for each pair whose room is spent, and 90 products for each that is near.
+##     Then one factoring of 34 by 34, four columns at once.
 ##     Allocates nothing.
 
 {.experimental: "strictFuncs".}
@@ -23,7 +23,12 @@
 import std/[math, options]
 
 import ../simulation/vector
-import ./[ask, figure, limits]
+import ./[ask, clear, figure, limits]
+
+
+const  #  Lay out factor.
+  WIDTH = 48  ## Count numbers of one column: `SIZE + 1`, and noughts past them.
+  LANES = 4  ## Count numbers that go through at once.
 
 
 type  #  Define limits, equations of one step, what they are gathered in, and what settling gives.
@@ -45,7 +50,9 @@ type  #  Define limits, equations of one step, what they are gathered in, and wh
 
   Desk* = object  ## Define scratch of one solver, so that settling allocates nothing.
     now*, next: Equations
-    factor: array[SIZE * SIZE, float]
+    factor: array[SIZE * WIDTH, float]
+    rise: Pose
+    rooms: Rooms
     weighed*: int  ## Count poses weighed, for whoever measures cost.
 
   Settled* = object  ## Define what settling gives.
@@ -77,6 +84,12 @@ const  #  Weigh limits and comforts, and bound steps.
   ORDER_ELBOWS = 0.03  ## Keep right elbow this far to right of left one (issue 375).
   APART_MOST = 1.2
   CONE_AHEAD = 0.6  ## Keep partner within this slope of straight ahead, so couple never circle.
+
+
+func initRow(): Row {.noinit.} =
+  ## Begin row that nothing moves yet; points past `bound` are never read, so nobody fills them.
+  result.bound = 0
+  for value in result.others.mitems: value = 0.0
 
 
 func add(row: var Row, spot: Spot, slope: Vector) =
@@ -154,6 +167,36 @@ func pressOne(equations: var Equations, at: int; miss, firm: float) =
   equations.curve[at*SIZE+at] += weight
 
 
+func pressLength(equations: var Equations; a, z: Spot; length, firm: float) =
+  ## Press two spots to stand one length apart.
+  let
+    along = z.at - a.at
+    apart = max(norm(along), 1e-9)
+    way = along * (1.0 / apart)
+  var row = initRow()
+  row.add(z, way)
+  row.add(a, -way)
+  equations.press(row, apart - length, firm)
+  if firm == FIRM: equations.note(Limit.Length, abs(apart - length) / GIVE)
+
+
+func pressDirections(
+  equations: var Equations;
+  a, b, c: Spot;
+  by_first, by_second: Vector;
+  lengths: tuple[first, second: float];
+  turn, miss, firm: float
+) =
+  ## Press miss whose slope is by unit directions of two links that meet at `b`.
+  ##   `turn` is its slope by waist of dancer whose arm it is, which `a` rides on.
+  var row = initRow()
+  row.add(b, by_first * (1.0 / lengths.first) - by_second * (1.0 / lengths.second))
+  row.add(a, by_first * (-1.0 / lengths.first))
+  row.add(c, by_second * (1.0 / lengths.second))
+  row.others[a.dancer.waist] += turn
+  equations.press(row, miss, firm)
+
+
 func weighArm(
   equations: var Equations;
   figure: Figure;
@@ -171,33 +214,6 @@ func weighArm(
   template tip: untyped = figure.spots[figure.capsules[SPOTS_ARM*ord(arm)+2].z]
     ## Alias end of hand.
 
-  func pressLength(equations: var Equations; a, z: Spot; length, firm: float) =
-    ## Press two spots to stand one length apart.
-    let
-      along = z.at - a.at
-      apart = max(norm(along), 1e-9)
-      way = along * (1.0 / apart)
-    var row: Row
-    row.add(z, way)
-    row.add(a, -way)
-    equations.press(row, apart - length, firm)
-    if firm == FIRM: equations.note(Limit.Length, abs(apart - length) / GIVE)
-
-  func pressDirections(
-    equations: var Equations;
-    a, b, c: Spot;
-    by_first, by_second: Vector;
-    lengths: tuple[first, second: float];
-    turn, miss, firm: float
-  ) =
-    ## Press miss whose slope is by unit directions of two links that meet at `b`.
-    var row: Row
-    row.add(b, by_first * (1.0 / lengths.first) - by_second * (1.0 / lengths.second))
-    row.add(a, by_first * (-1.0 / lengths.first))
-    row.add(c, by_second * (1.0 / lengths.second))
-    row.others[arm.dancer.waist] += turn
-    equations.press(row, miss, firm)
-
   let
     (right, fore, up) = (
       figure.chests[arm.dancer].right, figure.chests[arm.dancer].fore, figure.chests[arm.dancer].up)
@@ -208,10 +224,13 @@ func weighArm(
     forearm = (wrist.at - elbow.at) * (1.0 / links.second)
     bend = dot(upper, forearm)
 
-  func toChest(v: Vector): Vector = (dot(v, right) * hand, dot(v, fore), dot(v, up))
+  # Turn directions into chest's terms and back, by templates: nested routines would allocate.
+  template toChest(v: Vector): Vector =
     ## Read direction in chest's terms, left arm in mirror.
+    let direction = v
+    (dot(direction, right) * hand, dot(direction, fore), dot(direction, up))
 
-  func toRoom(v: Vector): Vector =
+  template toRoom(v: Vector): Vector =
     ## Read direction in chest's terms back into room.
     right * (v.x * hand) + fore * v.y + up * v.z
 
@@ -230,15 +249,15 @@ func weighArm(
     upper_unit = upper.unit.get((0.0, 0.0, -1.0)).toChest
     fore_unit = forearm.unit.get((0.0, 0.0, -1.0)).toChest
     reading = reach(upper_unit)
-  func byWaist(reading: Reading): float =
+  template byWaist(reading: Reading): float =
     ## Read how reading changes as chest turns under arm that stays: both directions turn back.
     hand * (reading.by_upper.x * upper_unit.y - reading.by_upper.y * upper_unit.x +
             reading.by_fore.x * fore_unit.y - reading.by_fore.y * fore_unit.x)
   for (mark, firm) in [(MARGIN, FIRM_TURN), (EASE_REACH, 0.5)]:
     if reading.past + mark <= 0.0: continue
     equations.pressDirections(
-      shoulder, elbow, wrist, reading.by_upper.toRoom, (0.0, 0.0, 0.0), links, reading.byWaist,
-      reading.past + mark, firm)
+      shoulder, elbow, wrist, reading.by_upper.toRoom, (0.0, 0.0, 0.0), links,
+      reading.byWaist, reading.past + mark, firm)
     if firm == FIRM_TURN:
       equations.note(Limit.Reach, (reading.past + mark) / GIVE_TURN)
   for (mark, firm) in [(EASE_ROLL, 0.6), (MARGIN, FIRM_TURN)]:
@@ -251,7 +270,8 @@ func weighArm(
 
   # Let elbow drop, as its own weight has it.
   equations.pressDirections(
-    shoulder, elbow, wrist, (0.0, 0.0, 1.0), (0.0, 0.0, 0.0), links, 0.0, upper.z + 1.0, 0.12)
+    shoulder, elbow, wrist, (0.0, 0.0, 1.0), (0.0, 0.0, 0.0), links, 0.0,
+    upper.z + 1.0, 0.12)
 
   # Carry arm where dancers keep it, or where score has it.
   if guide.firm_carry[arm] > 0.0:
@@ -263,7 +283,7 @@ func weighArm(
         miss = (if k == 0: elbow.at else: wrist.at) - shoulder.at - want
       for axis in 0..2:
         let way: Vector = (float(axis == 0), float(axis == 1), float(axis == 2))
-        var row: Row
+        var row = initRow()
         row.add((if k == 0: elbow else: wrist), way)
         row.add(shoulder, -way)
         row.others[arm.dancer.waist] -= dot(turning, way)
@@ -277,8 +297,8 @@ func weighArm(
     palm = along * (1.0 / depth)
     bend_wrist = dot(forearm, palm)
   equations.pressLength(wrist, tip, guide.depth[arm] * size, 2.0)
-  if depth > DEPTH_MOST * size: equations.pressLength(wrist, tip, DEPTH_MOST * size, FIRM)
-  elif depth < DEPTH_LEAST * size: equations.pressLength(wrist, tip, DEPTH_LEAST * size, FIRM)
+  let depth_kept = clamp(depth, DEPTH_LEAST * size, DEPTH_MOST * size)
+  if depth != depth_kept: equations.pressLength(wrist, tip, depth_kept, FIRM)
   for axis in 0..2:
     let way: Vector = (float(axis == 0), float(axis == 1), float(axis == 2))
     equations.pressDirections(
@@ -291,19 +311,86 @@ func weighArm(
     equations.note(Limit.Wrist, (COS_WRIST - bend_wrist) / GIVE_TURN)
 
 
+func clear(equations: var Equations) =
+  ## Clear equations, before pose is weighed.
+  ##   Lower half of curve alone, as nothing else is ever read: whole band outgrows cache.
+  for r in 0..<SIZE:
+    for c in 0..r: equations.curve[r*SIZE+c] = 0.0
+  for value in equations.slope.mitems: value = 0.0
+  equations.cost = 0.0
+  equations.broken = 0.0
+
+
+func apart(figure: Figure, pair: Pair): float =
+  ## Measure gap between balls round two capsules, which gap between capsules never falls under.
+  template a: untyped = figure.capsules[pair.a]
+    ## Alias first capsule, since `let` of object copies it.
+  template z: untyped = figure.capsules[pair.z]
+    ## Alias second capsule.
+  distance(a.middle, z.middle) - a.reach - z.reach
+
+
+func weighGaps(equations: var Equations, rooms: var Rooms, figure: Figure) =
+  ## Keep every two parts of couple apart, as they are placed.
+  ##   `rooms` says which pairs cannot be too near yet, and those are not measured.
+  rooms.moveTo figure
+  for i in 0..<figure.bound:
+    template pair: untyped = figure.pairs[i]
+      ## Alias pair, since `let` of object copies it.
+    if rooms.isFar(i) or pair.is_let: continue
+    if not figure.isNear(pair, pair.gap):
+      rooms.put(i, figure.apart(pair) - pair.gap)
+      continue
+    let
+      (gap, share_a, share_z, away) = figure.between(pair)
+      miss = gap - pair.gap
+    rooms.put(i, miss)
+    if miss >= 0.0: continue
+    var row = initRow()
+    row.add(figure.spots[figure.capsules[pair.a].a], away * (1.0 - share_a))
+    row.add(figure.spots[figure.capsules[pair.a].z], away * share_a)
+    row.add(figure.spots[figure.capsules[pair.z].a], away * (share_z - 1.0))
+    row.add(figure.spots[figure.capsules[pair.z].z], away * -share_z)
+    equations.press(row, miss, FIRM)
+    equations.note(Limit.Gap, -miss / GIVE_GAP)
+
+
+func weighMiddle(
+  equations: var Equations;
+  figure: var Figure;
+  rooms: var Rooms;
+  guide_a, guide_z: Guide;
+  pose_a, pose_z: Pose
+) {.used.} =  # Used in `band.nim`.
+  ## Weigh gaps alone, half way between two moments.
+  var
+    pose: Pose
+    turned: array[Dancer, float]
+    stoops: Stoops
+  for i in 0..<SIZE: pose[i] = 0.5 * (pose_a[i] + pose_z[i])
+  for who in Dancer:
+    turned[who] = 0.5 * (guide_a.turned[who] + guide_z.turned[who])
+    let (a, z) = (guide_a.stoops[who], guide_z.stoops[who])
+    stoops[who] = Stoop(
+      ahead: 0.5 * (a.ahead + z.ahead), aside: 0.5 * (a.aside + z.aside),
+      down: 0.5 * (a.down + z.down), nod: 0.5 * (a.nod + z.nod),
+      tilt: 0.5 * (a.tilt + z.tilt), look: 0.5 * (a.look + z.look))
+  equations.clear
+  figure.place(turned, stoops, pose)
+  equations.weighGaps(rooms, figure)
+
+
 func weigh(
-  equations: var Equations,
-  figure: var Figure,
-  guide: Guide,
-  pose, kept: Pose,
+  equations: var Equations;
+  figure: var Figure;
+  rooms: var Rooms;
+  guide: Guide;
+  pose, kept: Pose;
   keeping: float
 ) =
   ## Weigh pose: every limit, every comfort, and how far it is from pose kept to.
   ##   Kept whole past sixty lines: it is one list of all that has weight, in one place.
-  for value in equations.curve.mitems: value = 0.0
-  for value in equations.slope.mitems: value = 0.0
-  equations.cost = 0.0
-  equations.broken = 0.0
+  equations.clear
   figure.place(guide.turned, guide.stoops, pose)
 
   # Weigh each dancer's arms, and keep their elbows in order across their own chest.
@@ -316,29 +403,14 @@ func weigh(
     equations.weighArm(figure, guide, left_arm)
     equations.weighArm(figure, guide, right_arm)
     if order < 0.0:
-      var row: Row
+      var row = initRow()
       row.add(figure.spots[figure.capsules[SPOTS_ARM*ord(right_arm)].z], right)
       row.add(figure.spots[figure.capsules[SPOTS_ARM*ord(left_arm)].z], -right)
       row.others[who.waist] += dot(apart, fore)
       equations.press(row, order, FIRM_TURN)
       equations.note(Limit.Elbows, -order / GIVE_ELBOWS)
 
-  # Keep every two parts apart.
-  for i in 0..<figure.bound:
-    template pair: untyped = figure.pairs[i]
-      ## Alias pair, since `let` of object copies it.
-    if pair.is_let or not figure.isNear(pair, pair.gap): continue
-    let
-      (gap, share_a, share_z, away) = figure.between(pair)
-      miss = gap - pair.gap
-    if miss >= 0.0: continue
-    var row: Row
-    row.add(figure.spots[figure.capsules[pair.a].a], away * (1.0 - share_a))
-    row.add(figure.spots[figure.capsules[pair.a].z], away * share_a)
-    row.add(figure.spots[figure.capsules[pair.z].a], away * (share_z - 1.0))
-    row.add(figure.spots[figure.capsules[pair.z].z], away * -share_z)
-    equations.press(row, miss, FIRM)
-    equations.note(Limit.Gap, -miss / GIVE_GAP)
+  equations.weighGaps(rooms, figure)
 
   # Hold grips to their heights, and lead them where guide says.
   for link in Side:
@@ -354,7 +426,7 @@ func weigh(
         is_follow = guide.center == Dancer.Follow
         ahead = (if is_follow: pose[APART] - pose[at+1] else: pose[at+1]) - guide.front
       if ahead < 0.0:
-        var row: Row
+        var row = initRow()
         row.points[0] = at
         row.slopes[0] = (0.0, (if is_follow: -1.0 else: 1.0), 0.0)
         row.bound = 1
@@ -371,7 +443,7 @@ func weigh(
     ## Press two spots onto each other, one axis at time.
     for axis in 0..2:
       let way: Vector = (float(axis == 0), float(axis == 1), float(axis == 2))
-      var row: Row
+      var row = initRow()
       row.add(a, way)
       row.add(z, -way)
       equations.press(row, dot(a.at - z.at, way), firm)
@@ -393,7 +465,7 @@ func weigh(
   for sign in [-1.0, 1.0]:
     let ahead = pose[APART] * CONE_AHEAD + sign * pose[ASIDE]
     if ahead >= 0.0: continue
-    var row: Row
+    var row = initRow()
     row.others[APART] = CONE_AHEAD
     row.others[ASIDE] = sign
     equations.press(row, ahead, FIRM_TURN)
@@ -411,34 +483,76 @@ func weigh(
     for i in 0..<SIZE: equations.pressOne(i, pose[i] - kept[i], keeping)
 
 
+func eliminate[T: float32 | float64](factor, rise: var openArray[T], count: int): bool =
+  ## Reduce curve kept column by column to its factor, and carry its right side along.
+  ##   Say no where curve gives no step.
+  ##   Shares are taken off one after other, so it rounds as one column at once would.
+  ##     Social dance keeps its limits by so little that other rounding breaks one (2026-12-24).
+  ##   Column holds its diagonal, then `SIZE` numbers below it, then noughts up to `WIDTH`.
+  ##     So runs are cut in fours with no rest, and what they read past column is nought.
+  ##   Columns go four at once, so column they touch is read and written once for four.
+  ##   Four are read before any is written, so C compiler does several at once with no doubt.
+  ##   Kept whole past sixty lines: its stages share one layout.
+  template inLanes(to, length: int; value: untyped) =
+    ## Write run of numbers, four at once, each by its place `m` in run.
+    for start in countup(0, length - 1, LANES):
+      var lane {.noinit.}: array[LANES, T]
+      for i in 0..<LANES:
+        let m {.inject.} = start + i
+        lane[i] = value
+      for i in 0..<LANES: factor[to+start+i] = lane[i]
+
+  for j in countup(0, count - 1, 4):
+    # Factor four columns among themselves, and carry right side along.
+    for p in j..<min(j + 4, count):
+      let
+        since = p * WIDTH
+        square = factor[since]
+      if square <= T(0): return false
+      let scale = T(1) / sqrt(square)
+      inLanes(since, SIZE + 1): factor[since+m] * scale
+      rise[p] *= scale
+      for q in p + 1 ..< min(j + 4, count):
+        let
+          share = factor[since+q-p]
+          other = since + q - p
+        if share == T(0): continue
+        inLanes(q * WIDTH, SIZE + 1): factor[q*WIDTH+m] - share * factor[other+m]
+        rise[q] -= share * rise[p]
+    if j + 4 >= count: break
+
+    # Take their share off every column they touch.
+    for t in j + 4 .. min(count - 1, j + 3 + SIZE):
+      let
+        to = t * WIDTH
+        (a, b) = (j * WIDTH + t - j, (j + 1) * WIDTH + t - j - 1)
+        (c, d) = ((j + 2) * WIDTH + t - j - 2, (j + 3) * WIDTH + t - j - 3)
+        (share_a, share_b, share_c, share_d) = (factor[a], factor[b], factor[c], factor[d])
+      if share_a == T(0) and share_b == T(0) and share_c == T(0) and share_d == T(0): continue
+      rise[t] = rise[t] -
+        share_a * rise[j] - share_b * rise[j+1] - share_c * rise[j+2] - share_d * rise[j+3]
+      inLanes(to, j + 4 + SIZE - t):
+        factor[to+m] - share_a * factor[a+m] - share_b * factor[b+m] -
+          share_c * factor[c+m] - share_d * factor[d+m]
+  true
+
+
 func solve(desk: var Desk, step: var Pose, damping: float): bool =
   ## Find damped step that `desk.now` asks for, or say that its curve gives none.
-  ##   Curve is factored in place, column by column, and row that column does not touch is skipped.
-  ##     Arms touch each other only where they meet, so most are.
-  template factor(i, j: int): untyped = desk.factor[i*SIZE+j]
-    ## Alias entry of factor.
-  for i in 0..<SIZE:
-    for j in 0..i: factor(i, j) = desk.now.curve[i*SIZE+j]
-    factor(i, i) = factor(i, i) * (1.0 + damping) + damping * 1e-3 + 1e-12
-  step = desk.now.slope
-  var column: Pose
-  for j in 0..<SIZE:
-    let square = factor(j, j)
-    if square <= 0.0: return false
-    let scale = 1.0 / sqrt(square)
-    for i in j..<SIZE:
-      factor(i, j) = factor(i, j) * scale
-      column[i] = factor(i, j)
-    for i in j + 1 ..< SIZE:
-      let share = column[i]
-      if share == 0.0: continue
-      for k in j + 1 .. i: factor(i, k) = factor(i, k) - share * column[k]
-    # Carry right side along.
-    step[j] = step[j] * scale
-    for i in j + 1 ..< SIZE: step[i] -= column[i] * step[j]
-  for i in countdown(SIZE - 1, 0):
-    step[i] = step[i] / factor(i, i)
-    for j in 0..<i: step[j] -= factor(i, j) * step[i]
+  ##   Kept at full width, and band's at half: mirrored couple have to settle alike to 1e-6.
+  for c in 0..<SIZE:
+    let column = c * WIDTH
+    desk.factor[column] = desk.now.curve[c*SIZE+c] * (1.0 + damping) + damping * 1e-3 + 1e-12
+    for r in c + 1 ..< SIZE: desk.factor[column+r-c] = desk.now.curve[r*SIZE+c]
+    for k in SIZE - c ..< WIDTH: desk.factor[column+k] = 0.0
+    desk.rise[c] = desk.now.slope[c]
+  if not desk.factor.eliminate(desk.rise, SIZE): return false
+
+  # Walk back, furthest freedom first.
+  for j in countdown(SIZE - 1, 0):
+    var moved = desk.rise[j]
+    for i in countdown(SIZE - 1, j + 1): moved -= desk.factor[j*WIDTH+i-j] * step[i]
+    step[j] = moved / desk.factor[j*WIDTH]
   true
 
 
@@ -497,7 +611,7 @@ func settle*(
   ##   `keeping` weighs how firmly it stays near `kept`, as one moment of turn stays near last.
   result.pose = pose_from
   var damping = DAMPING_FIRST
-  desk.now.weigh(figure, guide, result.pose, kept, keeping)
+  desk.now.weigh(figure, desk.rooms, guide, result.pose, kept, keeping)
   inc desk.weighed
   for _ in 1..steps_most:
     var step: Pose
@@ -509,7 +623,7 @@ func settle*(
     let scale = min(1.0, STEP_MOST / max(furthest, 1e-12))
     var pose = result.pose
     for i in 0..<SIZE: pose[i] -= step[i] * scale
-    desk.next.weigh(figure, guide, pose, kept, keeping)
+    desk.next.weigh(figure, desk.rooms, guide, pose, kept, keeping)
     inc desk.weighed
     if desk.next.cost < desk.now.cost:
       let gain = desk.now.cost - desk.next.cost
