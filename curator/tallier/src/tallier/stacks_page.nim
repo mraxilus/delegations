@@ -7,6 +7,7 @@
 ##   Firefox and Safari write `name@place`, by their documents. Nobody tried them here.
 ##   Routine of script that Nim did not write keeps its own name, with no module.
 ##     Cost: script that build tool shortened shows its short names.
+##   Page can lock its `Error`, and then nobody is named, while each count stays true.
 ##   Whole costs far more than count alone, so reader asks for it apart, and for one act.
 
 {.experimental: "strictFuncs".}
@@ -32,20 +33,28 @@ var  #  Hold sites, global since each wrapper adds to them.
 proc initMap(): JsObject {.importjs: "new Map()@".}
   ## Make table by text.
 proc stackText(bound: int): cstring {.importjs: """(function (bound) {
-  var bound_before = Error.stackTraceLimit, prepare_before = Error.prepareStackTrace;
-  Error.stackTraceLimit = bound;
-  Error.prepareStackTrace = function (error, frames) {
+  var has_limit = Object.hasOwn(Error, 'stackTraceLimit'), limit = Error.stackTraceLimit;
+  var has_reader = Object.hasOwn(Error, 'prepareStackTrace'), reader = Error.prepareStackTrace;
+  var text = '', read = function (error, frames) {
     var names = '';
     for (var k = 0; k < frames.length; k += 1) names += (frames[k].getFunctionName() || '') + '\n';
     return names;
   };
-  var text = new Error().stack || '';
-  Error.stackTraceLimit = bound_before;
-  Error.prepareStackTrace = prepare_before;
-  return text;
+  try { Error.stackTraceLimit = bound; } catch (refusal) {}
+  try { Error.prepareStackTrace = read; } catch (refusal) {}
+  if (Error.prepareStackTrace === read) {
+    text = new Error().stack;
+    if (has_reader) Error.prepareStackTrace = reader; else delete Error.prepareStackTrace;
+  }
+  try {
+    if (has_limit) Error.stackTraceLimit = limit; else delete Error.stackTraceLimit;
+  } catch (refusal) {}
+  return typeof text === 'string' ? text : '';
 })(#)""".}
-  ## Read stack as text, name on each line, with so many frames where engine takes bound.
+  ## Read stack as text, with name on each line, and leave `Error` as page had it.
   ##   Chromium and Node hand frames to routine that page sets, so no place is written for each.
+  ##   Page that locks this routine gets no text, since engine would write lines of other form.
+  ##   Page that locks count of frames gives what stands within its own count.
 proc keyOf(measure: int, text: cstring): cstring {.importjs: "(# + '|' + #)".}
   ## Join measure and stack.
 proc values(map: JsObject): JsObject {.importjs: "Array.from(#.values())".}
