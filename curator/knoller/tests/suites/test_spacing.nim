@@ -195,8 +195,8 @@ suite "Spacing":
     check arrow.isSettled
     check "let f = (a: int) {.closure.}  =>  a\n".fixed == "let f = (a: int) {.closure.} => a\n"
     for keyword in [
-      "distinct", "enum", "func", "iterator", "object", "proc", "ptr", "ref", "tuple", "type",
-      "var",
+      "distinct", "enum", "func", "iterator", "object", "out", "proc", "ptr", "ref", "static",
+      "tuple", "type", "var",
     ]:
       let class = "type T = int | " & keyword & " | pointer\n"
       check class.isSettled
