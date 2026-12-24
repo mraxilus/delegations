@@ -4555,7 +4555,10 @@ logs each of these, and the next turn opens with them:
   sign-off.
   Each text of the turn is read, since an update can stand before a working line. Each entry of the
   log in the sign-off takes the same form.
-- A picture that the turn sends before any of its texts holds a live update.
+- A picture that stands right below neither a live update nor the block or card of an act (row 46).
+  The last text before the picture decides, and a block ends with its table. So a picture above its
+  block, or inside it, is a finding. Cost: so is a picture of a relayed explanation, since no mark
+  sets one apart.
 - An option with a letter that stands under no name of a decision (row 40). The coordinator had
   asked about security fixes in a form of its own, with no name, class, home or chance.
 - A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
@@ -4588,9 +4591,14 @@ picture, as a file of code. Assumed: `SendUserFile` names its files in `files`, 
 the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.nim`.
 
 **`stop` reads each message in which the coordinator gives what waits, as row 34 of #1525 asks.**
-`checkGroupsWhole` reads the message above its sign-off. A heading of a place, a card or a block
-marks such a message. The heading gives the place in the queue, a table numbers the acts, and a line
-gives an example of a reply. Each block and card stands under a heading with the number of its act.
+`checkGroupsWhole` reads the texts of a turn as one message above its sign-off, since a picture
+between two blocks splits it (row 46). The checks of relayed cards and of options read them so too.
+A heading of a place, a card or a block marks such a message. The heading gives the place in the
+queue, a table numbers the acts, and a line gives an example of a reply. The delegate stands second
+in the table, as in the table of the sign-off (row 45).
+
+Each block and card stands under a heading with the number of its act. That heading also links the
+delegate that the table gives for the act (row 44).
 
 Each card takes the check of a decision, and each block the check of a pull request. So a card out
 of form goes back to its delegate, and not to the Architect.
@@ -4599,8 +4607,11 @@ of form goes back to its delegate, and not to the Architect.
   table needs its block or card, and each number below needs its act. Any other act needs neither.
 - So a card whose heading names no decision, or stands in no bold, is a finding. Such a heading
   reads as no card, and its act then has none.
+- An act that opens with `Merge` needs a block under its number, and one with `Decide` a card. Cost:
+  two cards, or two blocks, under headings that stand swapped whole pass.
 - Costs: the order of the acts is left to reading, since an item that the Architect put off comes
   last whatever its kind. Two messages in one read as one, so a part that one of them lacks passes.
+- Cost: a message that one turn gives twice reads twice, so a finding of its first form stays.
 - A block reads by its link, its state, its sentence and the header of its table. The run on its
   bold line, and each row, are left to reading.
 - Verified by `suites/test_hooks.nim`, over each part taken out alone, and through `verdictStop`.

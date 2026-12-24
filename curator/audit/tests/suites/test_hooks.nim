@@ -711,6 +711,8 @@ suite "Hooks":
       "git config --list", "git remote", "git remote -v", "git remote get-url origin",
       "git worktree list", "git stash list", "git reflog", "git reflog show HEAD",
       "git merge-tree --write-tree a b", "git show HEAD:koch.nim | head", "git ls-remote origin",
+      "git hash-object -t tree /dev/null",  # as `/triage` tests merge with no driver
+      "git --attr-source=$(git hash-object -t tree /dev/null) merge-tree --write-tree a b",
       "git --git-dir .git log -1", "git diff --output-indicator-new=+ HEAD",
       "ls -la", "cd /x && git rev-parse HEAD",
     ]:
@@ -731,7 +733,7 @@ suite "Hooks":
       "git apply p.diff", "git mv a b", "git notes add -m x", "ls && git checkout -- x",
       "git log --output=README.md -1", "git diff --output README.md HEAD~1", "git show --outpu=x",
       "git branch --edit-desc", "git branch --mov a b", "git tag --del v1", "git config --uns x",
-      "git fetch --refmap='+refs/heads/*:refs/heads/*' origin main",
+      "git fetch --refmap='+refs/heads/*:refs/heads/*' origin main", "git hash-object -w README.md",
     ]:
       let refused = checkBashCoordinator(writing)
       check refused.len == 1 and refused[0].rule == "koch.coordinator-act"
@@ -1434,8 +1436,60 @@ suite "Hooks":
       after = (asked & sent & lineAssistant(update) & lineSaid("Sent."))
         .parseTurn(is_coordinator = true)
     check before.texts.mapIt(it.calls) == @[0, 1] and before.calls[0].files == @["/r/a.png"]
-    check checkPicturesUpdate(before).len == 0
-    check checkPicturesUpdate(after).mapIt(it.rule) == @["koch.live-update"]
+    check checkPicturesTurn(before).len == 0
+    check checkPicturesTurn(after).mapIt(it.rule) == @["koch.live-update"]
+
+
+  test "picture follows end of its update, block or card, right before it (row 46 of #1525)":
+    # Case as found on 2026-12-24: picture of act stood above each word on it.
+    #   Domain: text right before picture ends with each part of message, and with block and card
+    #       cut short.
+    let
+      asked = lineUser("Show all.", "human")
+      sent = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use",
+        "id": "toolu_s", "name": "SendUserFile", "input": {"files": ["/r/a.png"]}}]}}) & "\n"
+      card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
+      fact = "**ℹ️" & SIGNOFF.split("\n\n**ℹ️")[1].split("\n\n")[0 .. 1].join("\n\n")
+      block_pull = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
+      head = "### 4 · [ronri](" & THREAD & ")\n\n"
+      update = "**🆕 [ronri](" & THREAD & ") drew the page.** One. Two."
+      table = "| # | Delegate | Act | What follows |\n| --- | --- | --- | --- |\n" &
+        "| 4 | [ronri](" & THREAD & ") | Merge the gap list | The page ships. |"
+
+    proc countLate(texts: varargs[string]): int =
+      ## Count findings of turn that sends one picture after each text.
+      var lines = asked
+      for text in texts: lines.add lineAssistant(text) & sent
+      checkPicturesTurn((lines & lineSaid("Done.")).parseTurn(is_coordinator = true)).len
+
+    for text in [
+      update,
+      "Two updates came.\n\n" & update & "\n\n" & update,
+      head & block_pull,
+      "## 1 of 1 · Ronri\n\n" & table & "\n\n" & head & block_pull,
+      head & "My view differs: wait.\n\n" & block_pull,
+      head & card,
+      head & block_pull & "\n\n" & fact,
+    ]:
+      checkpoint text
+      check countLate(text) == 0
+      check countLate(text, "") == 0  # second picture of same act
+      check countLate(text, "I read the next thread.") == 1  # other words stand between
+    for text in [
+      "",
+      "I read the next thread.",
+      update & "\n\n**Reply like:** `merged, 4a`",
+      "## 1 of 1 · Ronri\n\n" & table,  # table of acts belongs to no act
+      head,
+      head & block_pull.split("\n\n")[0],  # table of block comes after picture
+      head & card.split("\n\n**Delay")[0],
+      head & block_pull & "\n\n**Reply like:** `merged, 4a`",
+      head & block_pull & "\n\n" & table,  # table of no act
+      block_pull,  # no number above
+      head & "**Delay costs:** one day.",  # last part of card that lacks its question
+    ]:
+      checkpoint text
+      check countLate(text) == 1
 
 
   test "card and block relay as tool result gave them, escaped as JSON or not":
@@ -1465,22 +1519,33 @@ suite "Hooks":
   test "message of what waits holds its place, its acts, and number over each card (#1525)":
     # Row 34 of corrections of #1525. Cases as found on 2026-12-20: card with no name, chance, pick
     #     or cost of delay.
+    #   Rows 44 and 45, on 2026-12-24: heading of number alone, and table with delegate third.
     # Domain: message whole, then each part of it missing, wrong or out of place, part by part.
     let
       card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
       block_pull = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
-      table = "| # | Act | Delegate | What follows |\n| --- | --- | --- | --- |\n" &
-        "| 4 | Merge the gap list | [ronri](" & THREAD & ") | The page ships. |\n" &
-        "| 5 | Decide #310D1 | [ronri](" & THREAD & ") | The name stands. |\n" &
-        "| 6 | Publish the release | [ronri](" & THREAD & ") | The fetch works. |"
-      whole = ["## 2 of 4 · Lojban", "**Why together:** Both wait on one name.", table, "### 4",
-        block_pull, "### 5", card, "**Reply like:** `merged, 5a`", "**Next:** curator, 2 acts."]
-        .join("\n\n") & "\n"
+      ronri = "[ronri](" & THREAD & ")"
+      other = "[bangu](" & THREAD & "B)"
+      head_4 = "### 4 · " & ronri & "\n\n"
+      head_5 = "### 5 · " & other & "\n\n"
+      table = "| # | Delegate | Act | What follows |\n| --- | --- | --- | --- |\n" &
+        "| 4 | " & ronri & " | Merge the gap list | The page ships. |\n" &
+        "| 5 | " & other & " | Decide #310D1 | The name stands. |\n" &
+        "| 6 | " & ronri & " | Publish the release | The fetch works. |"
+      table_before = "| # | Act | Delegate | What follows |\n| --- | --- | --- | --- |\n" &
+        "| 4 | Merge the gap list | " & ronri & " | The page ships. |\n" &
+        "| 5 | Decide #310D1 | " & other & " | The name stands. |"
+      whole = ["## 2 of 4 · Lojban", "**Why together:** Both wait on one name.", table,
+        head_4 & block_pull, head_5 & card, "**Reply like:** `merged, 5a`",
+        "**Next:** curator, 2 acts."].join("\n\n") & "\n"
     check checkGroupsWhole(whole).messages == newSeq[string]()
     for kept in [
       whole.replace("**Why together:** Both wait on one name.\n\n", ""),  # one delegate alone
       whole.replace("\n\n**Next:** curator, 2 acts.", ""),  # last message
-      whole.replace("### 5\n\n", "### 5\n\nMy view differs: rename it.\n\n"),
+      whole.replace(head_5, head_5 & "My view differs: rename it.\n\n"),
+      whole.replace(other, other & " and " & ronri),  # one question of two delegates
+      whole.replace(head_5, "### 5 · " & ronri & ", " & other & "\n\n")  # in either order
+        .replace("| 5 | " & other, "| 5 | " & other & " and " & ronri),
       whole & SIGNOFF_COORDINATOR,  # sign-off takes check of its own
       SIGNOFF_COORDINATOR,
       "Card #310D1 waits.\n",  # message that gives nothing whole
@@ -1493,10 +1558,24 @@ suite "Hooks":
       (whole.replace("**Reply like:** `merged, 5a`\n\n", ""), "gives line `**Reply like:**`"),
       (whole.replace(table & "\n\n", ""), "numbers its acts in table"),
       (whole.replace("| Act |", "| Item |"), "numbers its acts in table"),
-      (whole.replace("### 4\n\n", ""), "stands under heading"),
-      (whole.replace("### 5\n\n", ""), "stands under heading"),
-      (whole.replace("### 5\n\n", "### 5\n\nOne.\n\nTwo.\n\n"), "stands under heading"),
-      (whole.replace("### 5\n\n" & card & "\n\n", ""), "got none for `5`"),
+      (whole.replace(table, table_before), "in this order"),
+      (whole.replace(head_4, "### 4\n\n"), "link of its delegate"),
+      (whole.replace(head_4, "### 4 · ronri\n\n"), "link of its delegate"),
+      (whole.replace(head_5, "### 5 · " & ronri & "\n\n"), "link of its delegate"),
+      (whole.replace("| " & other & " |", "| bangu |"), "link of its delegate"),
+      (whole.replace("| " & other & " |", "| bangu |").replace(head_5, "### 5 · bangu\n\n"),
+        "link of its delegate"),  # neither links
+      (whole.replace("| 5 | " & other, "| 5 | " & other & " and " & ronri),
+        "link of its delegate"),  # heading gives first alone
+      (whole.replace(head_5, "### 5 · [ronri](" & THREAD & "B)\n\n"), "link of its delegate"),
+      (whole.replace(head_5, "### 5 " & other & "\n\n"), "link of its delegate"),  # no ` · `
+      (whole.replace(head_4 & block_pull, "@").replace(head_5 & card, head_4 & card)
+        .replace("@", head_5 & block_pull), "block under act"),  # headings swapped whole
+      (whole.replace(table, table_before).replace(head_5 & card & "\n\n", ""), "none for `5`"),
+      (whole.replace(head_4, ""), "stands under heading"),
+      (whole.replace(head_5, ""), "stands under heading"),
+      (whole.replace(head_5, head_5 & "One.\n\nTwo.\n\n"), "stands under heading"),
+      (whole.replace(head_5 & card & "\n\n", ""), "got none for `5`"),
       (whole.replace("### 5", "### 7"), "got none for `7`"),
       (whole.replace("### 5", "### 7"), "got none for `5`"),
       (whole.replace("**⚠️ #310D1. ", "**⚠️ D1. "), "names its home first"),
@@ -1511,6 +1590,9 @@ suite "Hooks":
       checkpoint part
       check broken != whole
       check checkGroupsWhole(broken).messages.anyIt(part in it)
+
+    # Table in earlier order gives one finding, since its acts still read.
+    check checkGroupsWhole(whole.replace(table, table_before)).len == 1
 
 
   test "options of coordinator stand under name of decision (row 40 of #1525)":
@@ -1631,6 +1713,38 @@ suite "Hooks":
       let logged = if fileExists(path): readFile(path) else: ""
       for rule in ["koch.whole-group", "koch.bare-delegate"]:
         check (rule in logged) == (count > 0)
+
+    # Picture between two blocks splits message, so texts of turn read as one (row 46).
+    #   Card relayed word for word, and letter with no name, are read in earlier text too.
+    let
+      block_pull = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
+      ronri = "[ronri](" & THREAD & ")"
+      opening = "## 1 of 1 · Ronri\n\n| # | Delegate | Act | What follows |\n" &
+        "| --- | --- | --- | --- |\n| 4 | " & ronri & " | Merge the gap list | It ships. |\n\n" &
+        "### 4 · " & ronri & "\n\n" & block_pull
+      relayed = $(%*{"type": "user", "message": {"content": [{"type": "tool_result",
+        "tool_use_id": "toolu_r", "content": block_pull}]}}) & "\n"
+
+    proc rulesLogged(first, last: string; result_read = relayed): seq[string] =
+      ## Read rule of each finding that stop logs for turn of two texts with call between.
+      removeFile(path)
+      discard verdictStop(
+        (asked & result_read & lineAssistant(first) & read & lineSaid(last))
+          .parseTurn(is_coordinator = true),
+        COORDINATOR, path, "t4", [], [], [], false,
+      )
+      if not fileExists(path): return
+      const rules = ["koch.whole-group", "koch.relayed-card", "koch.decision"]
+      let logged = readFile(path)
+      rules.filterIt(it in logged)
+
+    check rulesLogged(opening, "**Reply like:** `merged`\n") == newSeq[string]()
+    check rulesLogged(opening, "I am done.\n") == @["koch.whole-group"]  # no example of answer
+    check rulesLogged(opening, "**Reply like:** `merged`\n", "") == @["koch.relayed-card"]
+    check "koch.decision" in rulesLogged("- **a. Keep** (75%): one.\n", "Which one?\n")
+    check rulesLogged(SIGNOFF_COORDINATOR, opening) == @["koch.whole-group"]
+      # Example of answer in earlier sign-off serves no later message.
+
     let pushed = (asked & read & linesCall("git push") & lineSaid("Pushed.\n"))
       .parseTurn(is_coordinator = true)
     check verdictStop(pushed, COORDINATOR, path, "t2", [], [], [], false)
