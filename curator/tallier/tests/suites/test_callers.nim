@@ -1,0 +1,255 @@
+## Test that each count names routine that asked for it, on both targets.
+##   Each routine here ends with work of its own, since compiler makes jump of call that stands
+##       last, and routine that jumped stands in no stack.
+
+{.experimental: "strictFuncs".}
+
+import std/[options, strutils, unittest]
+
+import ../../src/tallier/[counters, measures, readings, routines, tallies]
+
+
+type
+  Stage {.pure.} = enum Work
+    ## Define stage of suite.
+
+  Point = object  ## Define value that each target copies by call: with text, so with list on JS.
+    x, y: float
+    tag: string
+
+  Pool[T] = object  ## Define generic type, whose routines are instances.
+    items: seq[T]
+
+
+const
+  BITS_STEP = when defined(js): 1 else: 2  ## Count bits of path that tell one step apart.
+  DEPTH_BRANCHES = 14 div BITS_STEP  ## Bound steps, few enough for each to stand in frames read.
+  PATHS = 9_000  ## Count paths through them, over twice as many as sites hold.
+
+
+var  #  Hold work of suite, global so compiler cannot leave it out.
+  TALLY_SUITE: Tally[Stage]
+  POINTS, POINTS_TAKEN: seq[Point]
+  POOL_FROM, POOL_INTO: Pool[Point]
+  STEPS {.volatile.} = 0  ## Count calls, as work that stands last in each routine.
+  HANDLER {.volatile.}: proc()  ## Hold routine with no name, which compiler else puts inline.
+
+
+proc copyNear() {.noinline.} =
+  ## Copy list of points.
+  POINTS_TAKEN = POINTS
+  inc STEPS
+
+
+proc `∧`(a, b: Point): Point {.noinline.} =
+  ## Join two points; operator, whose sign each target spells its own way.
+  result = a
+  result.tag = b.tag
+  inc STEPS
+
+
+proc take[T](pool: var Pool[T], other: Pool[T]) {.noinline.} =
+  ## Copy one pool into other; generic, so stack names instance.
+  pool = other
+  inc STEPS
+
+
+proc copyFar() {.noinline.} =
+  ## Copy through each routine above, and through one with no name.
+  copyNear()
+  copyNear()
+  POINTS[0] = POINTS[1] ∧ POINTS[2]
+  POOL_INTO.take(POOL_FROM)
+  HANDLER = proc() =
+    POINTS_TAKEN = POINTS
+    inc STEPS
+  HANDLER()
+  inc STEPS
+
+
+proc branchLeft(depth, path: int) {.noinline.}
+  ## Copy at end of path of its own through this routine and next one.
+proc branchRight(depth, path: int) {.noinline.}
+  ## Do same.
+
+
+template branch(depth, path: int) =
+  ## Take next step of path, by name of routine and by line that calls it.
+  ##   Page tells stacks apart by names, and compiled program by addresses, so by lines too.
+  ##   Calls differ in work after them, else compiler makes one call of both.
+  if depth == 0: copyNear()
+  elif path mod 4 == 0: branchLeft(depth - 1, path shr BITS_STEP)
+  elif path mod 4 == 1: branchRight(depth - 1, path shr BITS_STEP)
+  elif path mod 4 == 2:
+    branchLeft(depth - 1, path shr BITS_STEP)
+    dec STEPS
+  else:
+    branchRight(depth - 1, path shr BITS_STEP)
+    dec STEPS
+  inc STEPS
+
+
+proc branchLeft(depth, path: int) = branch(depth, path)
+proc branchRight(depth, path: int) = branch(depth, path)
+
+
+proc total(callers: seq[Caller]): tuple[count, bytes: int] =
+  ## Add up what callers asked for.
+  for caller in callers:
+    result.count += caller.count
+    result.bytes += caller.bytes.get(0)
+
+
+func find(callers: seq[Caller], name: string): seq[Caller] =
+  ## Find callers whose nearest routine has that name.
+  for caller in callers:
+    if caller.routines.len > 0 and caller.routines[0].name == name: result.add caller
+
+
+template holdsTotal(measure, measure_bytes: Measure) =
+  ## Check that callers sum to what last act took; template, so failed check fails its test.
+  let
+    whole = TALLY_SUITE.reading(Unit.Act).get.whole
+    sum = TALLY_SUITE.callers(measure).get.total
+  check some(float(sum.count)) == whole[measure]
+  check some(float(sum.bytes)) == whole[measure_bytes]
+
+
+suite "Internal: Callers":
+  setup:
+    for index in 0..<20:
+      POINTS.add Point(x: float(index), tag: "point " & $index)
+      POOL_FROM.items.add POINTS[^1]
+    TALLY_SUITE.start(should_trace = true)
+
+  teardown:
+    TALLY_SUITE.stop
+    POINTS = @[]
+    POINTS_TAKEN = @[]  # Else next copy finds room for each text, and allocates none.
+    POOL_FROM = Pool[Point]()
+    POOL_INTO = Pool[Point]()
+
+
+  test "each copy names routine that made it, and those that called it":
+    TALLY_SUITE.act(Stage.Work): copyFar()
+    TALLY_SUITE.stop
+    let callers = TALLY_SUITE.callers(Measure.Copies).get
+    holdsTotal(Measure.Copies, Measure.BytesCopied)
+    for name in ["copyNear", "∧", "take", ":anonymous"]:
+      let found = callers.find(name)
+      checkpoint name & " in " & $callers
+      check found.len == 1
+      check found[0].routines[0].module.endsWith("suites/test_callers")
+      check found[0].routines[1].name == "copyFar"
+      check found[0].bytes.get > 0
+    check callers.find("copyNear")[0].count == 2 * callers.find(":anonymous")[0].count
+    for index in 1..<callers.len: check callers[index-1].count >= callers[index].count
+    check TALLY_SUITE.callers(Measure.BytesCopied) == TALLY_SUITE.callers(Measure.Copies)
+
+
+  test "work that no wrapper sees, or that nobody asked about, names nobody":
+    check TALLY_SUITE.callers(Measure.Time).isNone
+    check TALLY_SUITE.callers(Measure.BytesHeld).isNone
+    check TALLY_SUITE.callers(Measure.Allocations).isSome ==
+      (defined(js) or defined(useMalloc))  # Nim that counts its blocks itself tells no caller.
+    TALLY_SUITE.stop
+    TALLY_SUITE.start
+    TALLY_SUITE.act(Stage.Work): copyFar()
+    check TALLY_SUITE.callers(Measure.Copies).isNone
+    TALLY_SUITE.stop
+    TALLY_SUITE.start(is_counting = false, should_trace = true)
+    check TALLY_SUITE.callers(Measure.Copies).isNone
+
+
+  test "callers stay after stop, and next start forgets them":
+    copyNear()
+    TALLY_SUITE.stop
+    copyNear()
+    let callers = TALLY_SUITE.callers(Measure.Copies).get
+    check callers.len == 1
+    TALLY_SUITE.start(should_trace = true)
+    check TALLY_SUITE.callers(Measure.Copies) == some(newSeq[Caller]())
+
+
+  test "tally that starts beside one that traces adds no caller, and ends no trace":
+    var second: Tally[Stage]
+    second.start
+    second.stop
+    second.start(should_trace = true)
+    second.stop
+    check TALLY_SUITE.callers(Measure.Copies) == some(newSeq[Caller]())
+    copyNear()
+    check TALLY_SUITE.callers(Measure.Copies).get.find("copyNear").len == 1
+
+
+  test "stack that finds no place still counts, with no name":
+    POINTS.setLen(1)
+    TALLY_SUITE.act(Stage.Work):
+      for path in 0..<PATHS: branchLeft(DEPTH_BRANCHES, path)
+    TALLY_SUITE.stop
+    holdsTotal(Measure.Copies, Measure.BytesCopied)
+    var count_nameless = 0
+    for caller in TALLY_SUITE.callers(Measure.Copies).get:
+      if caller.routines.len == 0: count_nameless += caller.count
+    check count_nameless > 0
+
+
+  test "allocation names its routine where wrapper sees it":
+    if TALLY_SUITE.callers(Measure.Allocations).isNone or defined(js): skip()  # Literal on page.
+    else:
+      TALLY_SUITE.act(Stage.Work): copyFar()
+      TALLY_SUITE.stop
+      holdsTotal(Measure.Allocations, Measure.BytesAllocated)
+      check TALLY_SUITE.callers(Measure.Allocations).get.find("copyNear").len == 1
+
+
+suite "Internal: Routines":
+  test "symbol of compiler gives name and module as source spells them":
+    # Symbols of Nim 2.4.4, read on 2026-12-24 by `nm` and in emitted script.
+    const cases =
+      when defined(js): [
+        ("copyPoints_u0__names", "copyPoints", "names"),
+        ("HEX2B_u0__names", "+", "names"),
+        ("HEXE2HEX88HEXA7_u0__names", "∧", "names"),
+        ("HEX3Aanonymous_u0__names", ":anonymous", "names"),
+        ("copyWrapped_u0__OOZsrcZtallierZcounters95page", "copyWrapped",
+          "../src/tallier/counters_page"),
+      ]
+      else: [
+        ("copyPoints_u0__names", "copyPoints", "names"),
+        ("copyPoints_u0__names.constprop.0", "copyPoints", "names"),
+        ("addInt_u1__stdZprivateZdigitsutils", "addInt", "std/private/digitsutils"),
+        ("eqcopy__u3__names", "=copy", "names"),
+        ("eqwasMoved__u2__names", "=wasMoved", "names"),
+        ("eqeq__u4__names", "==", "names"),
+        ("dollar__u1__systemZdollars", "$", "system/dollars"),
+        ("colonanonymous__u0__names", ":anonymous", "names"),
+        ("XE2X88XA7__u0__names", "∧", "names"),
+        ("XE2X88XA7XE2X98X85__u0__names", "∧★", "names"),
+        ("poseq__u0__names", "pos=", "names"),
+        ("_ZN5names10copyPointsE3int", "copyPoints", "names"),
+        ("_ZN5names13copyPoints_u7E3int", "copyPoints", "names"),
+      ]
+    for (symbol, name, module) in cases:
+      check symbol.toRoutine == some(Routine(name: name, module: module))
+
+
+  test "symbol that no compiler of Nim spelled gives none, however it is cut":
+    for symbol in [
+      "", "_", "__", "main", "NimMainModule", "nimCopy", "alignedDealloc", "_ZN", "_ZN5", "_ZN9a",
+      "a__b", "_u1__b", "a_u__b", "a_ux__b", "__libc_start_main", "_ZN5namesE",
+    ]:
+      check symbol.toRoutine.isNone
+
+
+  test "routine of runtime, hook, and routine of tallier are passed by":
+    for (name, module) in [
+      ("=copy", "names"), ("add", "system"), ("alloc", "system/alloc"),
+      ("copyWrapped", "../src/tallier/counters_page"), ("follow", "tallier/pages"),
+    ]:
+      check not Routine(name: name, module: module).isShown
+    for (name, module) in [
+      ("copy", "names"), ("sort", "std/algorithm"), ("render", ""), ("work", "my/pages"),
+      ("work", "systems"),
+    ]:
+      check Routine(name: name, module: module).isShown

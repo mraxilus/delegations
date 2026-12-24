@@ -5,7 +5,7 @@
 import std/[jsffi, options, unittest]
 
 import ../../src/tallier
-import ../../src/tallier/[clocks, pages, tallies]
+import ../../src/tallier/[clocks, pages, routines, stacks_page, tallies]
 
 
 type Stage {.pure.} = enum Pick, DrawAll
@@ -237,3 +237,29 @@ suite "Internal: Pages":
     check TALLY_SUITE.len(Unit.Frame) == 1
     check TALLY_SUITE.reading(Unit.Frame).get.whole[Measure.Time] == some(5.0)
     TALLY_SUITE.stop
+
+
+  test "line of stack names its routine, as each engine writes it":
+    for (line, symbol) in [
+      ("copyPoints_u0__names", "copyPoints_u0__names"),  # Chromium 159, name alone
+      ("get offsetWidth", "offsetWidth"),
+      ("Panel.render", "render"),
+      ("", ""),
+      ("copyPoints_u0__names@http://a.b/c.js:12:3", "copyPoints_u0__names"),  # Firefox, documented
+      ("draw/render@http://a.b/c.js:12:3", "render"),
+      ("draw/<@http://a.b/c.js:12:3", ""),
+      ("@http://a.b/c.js:12:3", ""),
+    ]:
+      check line.readSymbol == symbol
+
+
+  test "caller reaches panel as plain object":
+    let caller = Caller(
+      routines: @[Routine(name: "∧", module: "algebra"), Routine(name: "render")],
+      count: 3,
+      bytes: some(24),
+    )
+    check caller.toObject.text == cstring(
+      """{"count":3,"bytes":24,"routines":[{"name":"∧","module":"algebra"},""" &
+      """{"name":"render","module":""}]}""")
+    check not Caller(count: 1).toObject.has("bytes")

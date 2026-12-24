@@ -2,9 +2,11 @@ discard """
 action: run
 cmd: "nim c --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $options $file"
 """
-## Test that import builds where it cannot count, i.e. for Windows and macOS.
+## Test that import builds where it cannot count, i.e. for Windows and macOS, and names routines
+##     under flags that change how they are spelled.
 ##   Compiler makes C for each system here, with no linker of it, so nothing runs.
 ##     So choice of module and each type is held, and figures there stay untried.
+##   Program that names routines runs here, on Linux.
 
 {.experimental: "strictFuncs".}
 
@@ -15,7 +17,8 @@ import std/[os, osproc, strutils, unittest]
 
 
 const
-  PATH_PROGRAM = currentSourcePath().parentDir / "programs" / "stopped.nim"
+  FOLDER_PROGRAMS = currentSourcePath().parentDir / "programs"
+  PATH_PROGRAM = FOLDER_PROGRAMS / "stopped.nim"
     ## Locate program that imports tallier and can start it.
   SYSTEMS = ["windows", "macosx", "linux"]  ## List systems, last of which holds test itself.
 
@@ -35,4 +38,23 @@ suite "Internal: Targets":
       for path in walkFiles(folder / "*.c"):
         if "__wrap_memcpy" in readFile(path): has_wrapper = true
       check has_wrapper == (system == "linux")
+      removeDir(folder)
+
+
+  test "each build names routine behind copy, and stripped one names nobody":
+    let folder = getTempDir() / "tallier_named_" & $getCurrentProcessId()
+    for (flags, expected) in [
+      ("-d:release", "callers 10 copyInner copyOuter main"),
+      ("-d:release -d:lto", "callers 10 copyInner copyOuter main"),
+      ("-d:release --debugger:native", "callers 10 copyInner copyOuter main"),  # names as C++ does
+      ("--stackTrace:off", "callers 10 copyInner copyOuter main"),
+      ("-d:release --passL:-s", "callers"),
+    ]:
+      let (output, code) = execCmdEx(
+        "nim c -r --hints:off --warnings:off " & flags & " --nimcache:" & quoteShell(folder) &
+          " -o:" & quoteShell(folder / "named") & " " & quoteShell(FOLDER_PROGRAMS / "named.nim")
+      )
+      checkpoint flags & ": " & output
+      check code == 0
+      check output.strip == expected
       removeDir(folder)
