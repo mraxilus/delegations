@@ -29,6 +29,10 @@ check validates it in 2 .. 16 and names the value when it fails. Rejected: a pla
 with runtime checks, which would exercise none of the compile-time mechanisms that the
 project exists to show. Cost: two ring sizes mean two builds, which the test matrix covers.
 
+The code allows a ring of one step, but each law then holds with nothing to test. The upper
+limit is the literal 16 of the poison test, which must lie beyond every ring. So the two change
+together, and the comment above the static check says so.
+
 Here is a trap, and it is why the poison test reads as it does. `compiles(Step(MODULUS))`
 is **true**, but `let s = Step(MODULUS)` fails to build, because the conversion is invalid.
 So `compiles` cannot hold the poison for a constant at the bound. The test uses the literal
