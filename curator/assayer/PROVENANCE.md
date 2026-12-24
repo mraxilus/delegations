@@ -340,8 +340,9 @@ Each rules change is audited against this project in the pull request that makes
 
 ## Callers
 
-**No verb of koch calls assayer yet, and the charter still asks for one stub for each
-configuration** (Article IX.7, STYLE.md §6). The Architect ruled that assayer stays, because the
-PGA library is to take it in place of its stub for each configuration (#1549D2). Once that library
-holds one test file for its configurations, the root curator lets `koch test` run assayer. IX.7
-and STYLE.md §6 then change to match.
+**Assayer stays by the ruling #1549D2, though no verb of koch calls it.** The charter asks for one
+stub for each configuration (Article IX.7, STYLE.md §6), and assayer runs one file under each. The
+Architect intends to adopt assayer in the PGA library, in place of those stubs. Once that library
+holds one test file, the root curator lets `koch test` run assayer, and IX.7 and STYLE.md §6 change
+to match. The ruling stands on
+[#1549](https://github.com/mraxilus/delegations/issues/1549#issuecomment-7933130811).
