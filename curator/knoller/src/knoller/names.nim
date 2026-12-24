@@ -349,15 +349,15 @@ func isType(word: string): bool =
   word.len > 0 and (word[0] in {'A'..'Z'} or word in TYPES_BUILTIN)
 
 
-func opening(text: string, close: int): int =
-  ## Find bracket opening one that closes at index; `-1` where text starts first.
+func opening(text: string, close: int): Option[int] =
+  ## Find bracket opening one that closes at index; none where text starts first.
   var depth = 0
   for k in countdown(close, 0):
     if text[k] in {')', ']', '}'}: inc depth
     elif text[k] in {'(', '[', '{'}:
       dec depth
-      if depth == 0: return k
-  -1
+      if depth == 0: return some(k)
+  none(int)
 
 
 func isSplitTop(text: string): bool =
@@ -393,10 +393,10 @@ func toChain(text: string): Chain =
     result = text[1 .. ^1].toChain
     result.is_converted = result.is_read
     return
-  if text[0] == '(' and text.closing(0) == text.high: return text[1 ..< text.high].toChain
+  if text[0] == '(' and text.closing(0) == some(text.high): return text[1 ..< text.high].toChain
   if text[^1] == ')':
-    let open = text.opening(text.high)
-    if open <= 0: return
+    let open = text.opening(text.high).get(0)
+    if open == 0: return
     let
       callee = text[0 ..< open]
       inner = text[open + 1 ..< text.high].strip
@@ -432,14 +432,15 @@ func namesConverted*(value: string): seq[string] =
   if chain.is_read and chain.is_converted: chain.names.deduplicate else: @[]
 
 
-func indexRun(parts, run: openArray[string]): int =
-  ## Find first index where words of run stand in parts in order, case aside; `-1` where none.
+func indexRun(parts, run: openArray[string]): Option[int] =
+  ## Find first index where words of run stand in parts in order, case aside.
+  ##   Return none where parts hold no such run.
   let
     parts_lower = parts.mapIt(it.toLowerAscii)
     run_lower = run.mapIt(it.toLowerAscii)
   for k in 0 .. parts_lower.len - run_lower.len:
-    if parts_lower[k ..< k + run_lower.len] == run_lower: return k
-  -1
+    if parts_lower[k ..< k + run_lower.len] == run_lower: return some(k)
+  none(int)
 
 
 func namesLater*(d: Declared): seq[string] =
@@ -450,7 +451,7 @@ func namesLater*(d: Declared): seq[string] =
   let
     held = d.value.namesConverted
     at = held.mapIt(d.name.words.indexRun(it.words))
-  if 0 notin at and at.anyIt(it > 0): held else: @[]
+  if some(0) notin at and at.anyIt(it.isSome): held else: @[]
 
 
 func isKindOfVerb(d: Declared, verb: string): bool =
