@@ -60,8 +60,6 @@ proc Construct_table(Count: int) =
   let Local_value = 1
 """
     ## Name every kind in case of another kind.
-    ##   Copy of same fixture in `curator/audit/tests/suites/test_names.nim`, whose renames read
-    ##       it; fix to one is finished only when other is checked.
   LETTERS = """
 type T = int
 const G = 9
@@ -463,13 +461,35 @@ suite "Names":
     #   `{.importobjc.}` was read as ours, and parameter `dynlib_path` made routine foreign.
     #   Domain is each pragma of one list, among pragmas of routine.
     #     Domain holds each name beside them that holds one too.
+    #     Nim compares pragma without case past its first letter, so `exportC` marks too.
     for mark in ["dynlib", "exportc", "exportcpp", "extern", "header", "importc", "importcpp",
-                 "importjs", "importobjc"]:
+                 "importjs", "importobjc", "exportC", "import_cpp"]:
       check ("proc getView*() {." & mark & ": \"view\".}\n").breaches.len == 0  # library's name
       check "getView" notin ("proc getView*() {.inline, " & mark & ".}\n").names
     check "proc getValue(dynlib_path: string) = discard\n".breaches.mapIt(it[0]) ==
         @[Rule.VerbAction]  # parameter named like mark marks nothing
     check "proc getHeader*(header: string) = discard\n".breaches.mapIt(it[0]) == @[Rule.VerbAction]
+
+
+  test "word spelled like foreign mark outside pragma holds back no rename":
+    # Case held: probe of reviewer, whose parameter `dynLib` kept `Load_it` for hand.
+    # Domain: parameter, field and value spelled so, and parameter inside signature of three lines.
+    for (source, name) in [
+      ("proc Load_it(dynLib: string): string = dynLib\n", "Load_it"),
+      ("proc Load_it(\n  dyn_lib: string\n): string = dyn_lib\n", "Load_it"),
+      ("type Handle = object\n  dynLib: string\n", "dynLib"),
+      ("proc f() =\n  let Shown = header(2)\n", "Shown"),
+      ("{.pragma: api, inline.}\nproc Load_it(): cint {.api.} = 1\n", "Load_it"),
+    ]:
+      check source.renamesCase([]).filterIt(it.name == name).mapIt(it.refusal) == @[""]
+    for source in [
+      "proc Load_it(path: string): string {.importc,\n  header: H.}\n",
+      "type Handle {.importc.} = object\n  dynLib: string\n",
+      "type Handle = ref object of JsRoot\n  dynLib: cstring\n",
+      "{.pragma: api, exportc.}\nproc Load_it(): cint {.api.} = 1\n",
+      "{.pragma: api,\n  exportc: \"$1\".}\nproc Load_it(): cint {.inline, a_pi.} = 1\n",
+    ]:
+      check source.renamesCase([]).allIt(it.refusal.len > 0)  # mark still holds name
 
 
   test "reach is global under blocks opening no scope, and local under any other":

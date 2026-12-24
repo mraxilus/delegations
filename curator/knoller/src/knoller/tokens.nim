@@ -28,7 +28,6 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, strutils]
-import ./views
 
 
 type  #  Define token, as layout rules tell one from other.
@@ -53,6 +52,8 @@ type  #  Define token, as layout rules tell one from other.
 
 
 const  #  List characters and keywords that split source into tokens.
+  CHARS_NAME* = {'a'..'z', 'A'..'Z', '0'..'9', '_', '\x80'..'\xFF'}
+    ## List bytes declared name is built from: Nim reads every non-ASCII byte as letter.
   CHARS_OPERATOR = {
     '!', '$', '%', '&', '*', '+', '-', '.', '/', ':', '<', '=', '>', '?', '@', '\\', '^', '|', '~',
   }
@@ -95,6 +96,7 @@ const  #  List characters and keywords that split source into tokens.
 func glyphLength(source: string, at: int): int =
   ## Count bytes of operator glyph opening at offset; zero where none opens there.
   ##   Hot path: scan of name asks it at each byte, so byte that opens no glyph ends it at once.
+  ##   `views.nim` reaches it.
   if at >= source.len or source[at] notin OPENINGS_GLYPH: return
   for glyph in GLYPHS_OPERATOR:
     if source.continuesWith(glyph, at): return glyph.len
@@ -107,6 +109,7 @@ func isDigit(source: string, at: int): bool =
 
 func commentAfter(source: string, at: int): int =
   ## Find offset after comment opening at `at`: line comment to line end, block comment nested.
+  ##   `views.nim` reaches it.
   let is_doc = source.continuesWith("##[", at)
   if not is_doc and not source.continuesWith("#[", at):
     var k = at
@@ -131,6 +134,7 @@ func commentAfter(source: string, at: int): int =
 func textAfter(source: string, at: int): int =
   ## Find offset after string literal opening at `at`: long, raw or escaped.
   ##   Escape as last byte of source ends literal there, since nothing follows it.
+  ##   `views.nim` reaches it.
   if source.continuesWith("\"\"\"", at):
     var k = at + 3
     while k < source.len:
@@ -150,8 +154,17 @@ func textAfter(source: string, at: int): int =
   min(k, source.len)
 
 
+func quotedAfter(source: string, at: int): int =
+  ## Find offset after name in backticks opening at `at`; open one ends with its line.
+  ##   `views.nim` reaches it.
+  result = at + 1
+  while result < source.len and source[result] notin {'`', '\n'}: inc result
+  if result < source.len and source[result] == '`': inc result
+
+
 func characterAfter(source: string, at: int): int =
   ## Find offset after character literal opening at `at`, escape included.
+  ##   `views.nim` reaches it.
   var k = at + 1
   if k < source.len and source[k] == '\\': k += 2
   else: inc k
@@ -161,6 +174,7 @@ func characterAfter(source: string, at: int): int =
 
 func numberAfter(source: string, at: int): int =
   ## Find offset after numeric literal opening at `at`: sign, base, fraction, exponent, suffix.
+  ##   `views.nim` reaches it.
   var k = at
   if source[k] == '-': inc k
   if source[k] == '0' and k + 1 < source.len and source[k + 1] in {'x', 'X', 'o', 'O', 'b', 'B'}:
@@ -182,6 +196,7 @@ func numberAfter(source: string, at: int): int =
 
 func wordAfter(source: string, at: int): int =
   ## Find offset after identifier opening at `at`; operator glyph ends it.
+  ##   `views.nim` reaches it.
   var k = at
   while k < source.len and source[k] in CHARS_NAME:
     if k > at and source.glyphLength(k) > 0: break
@@ -223,10 +238,7 @@ func tokens*(source: string): seq[Token] =
     of '#': (kind, after) = (KindToken.Comment, source.commentAfter(i))
     of '"': (kind, after) = (KindToken.Text, source.textAfter(i))
     of '\'': (kind, after) = (KindToken.Character, source.characterAfter(i))
-    of '`':
-      kind = KindToken.Quoted
-      while after < source.len and source[after] notin {'`', '\n'}: inc after
-      if after < source.len and source[after] == '`': inc after
+    of '`': (kind, after) = (KindToken.Quoted, source.quotedAfter(i))
     of '0' .. '9': (kind, after) = (KindToken.Number, source.numberAfter(i))
     of '(', '[', '{':
       kind = KindToken.Open

@@ -937,7 +937,7 @@ suite "figures of tree":
     #   Each band of one claim is `Beta(2, 1)` or `Beta(1, 2)`, solved by hand.
     let
       root = createTempDir("figures_", "_tree")
-      log = root / PATH_LOG_CURATOR
+      log = root / DIRECTORY_CURATOR / FILE_LOG
       delegate = initClaim(0.75, State.Hit)
     var resolver = initClaim(0.75, State.Miss)
     resolver.marker = Marker.Resolver
@@ -988,7 +988,7 @@ suite "figures of tree":
     let
       root = createTempDir("figures_", "_calls")
       rows = @[initClaimCall("a", 0.55, State.Hit), initClaimCall("a", 0.8, State.Hit)].numbered
-      paths = [root / PATH_LOG_CURATOR, root / "curator/assayer" / FILE_LOG]
+      paths = [root / DIRECTORY_CURATOR / FILE_LOG, root / "curator/assayer" / FILE_LOG]
     check execCmdEx("git init -q", workingDir = root).exitCode == 0
     for path in paths: createDir(path.parentDir)
     writeFile(paths[0], HEADER_LOG & rows.mapIt(it.lineClaim & "\n").join)
@@ -1093,7 +1093,7 @@ suite "figures of tree":
     defer: delEnv(KEY_FINDINGS)
     var held = initClaimCall("toolu_1", 0.8, State.Hit)
     held.form = FormClaim.None
-    root.writeInto(PATH_LOG_CURATOR, HEADER_LOG & held.lineClaim & "\n")
+    root.writeInto(DIRECTORY_CURATOR / FILE_LOG, HEADER_LOG & held.lineClaim & "\n")
     let
       current = Subagents(turns: 3, reflections: @[Block(place: Place(turn: 2))])
       refused = Subagents(turns: 3, reflections: @[Block(place: Place(turn: 1))])

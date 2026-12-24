@@ -343,9 +343,9 @@ run far past the bound.
 
 **Knoller holds these rules, and the audit runs them on every kind.** They read text alone, so
 knoller holds one copy of them (`checkForm` there), and its record gives them under Form. The
-audit keeps the exemptions from width that name files of this repository: `LICENSE.md`, each
-`atlas.lock`, and each `claims.txtpb`, which X.1 names. That log keeps one row to a line, for
-`union`. Each finding prints its article where its sentence ends, as `Line holds tab (X.1).` does.
+audit keeps the exemptions from width that name files of this repository. They are `LICENSE.md`,
+each `atlas.lock` and each file of a log of claims (`isLog` of knower). Such a file keeps one row to
+a line. Each finding prints its article where its sentence ends, as `Line holds tab (X.1).` does.
 
 - Each `atlas.lock` takes no width rule, as the Architect ruled (D1 a of #821). Atlas copies each
   line of the nimble file into the lock as a JSON string, behind six spaces, with each quote
@@ -355,8 +355,8 @@ audit keeps the exemptions from width that name files of this repository: `LICEN
 - Rejected: a copy for Nim in knoller beside a copy for each other kind here. The rule would stand
   twice, and the two copies would drift.
 - Verified by `suites/test_form.nim`: each message prints as koch prints it, in Nim, Markdown,
-  YAML, HTML, SVG and cfg. `LICENSE.md`, each `atlas.lock` and each `claims.txtpb` take no width
-  rule, but a file whose name only ends in either of the last two still does.
+  YAML, HTML, SVG and cfg. `LICENSE.md`, each `atlas.lock` and each file of a log of claims take no
+  width rule. A file whose name only ends in `claims.txtpb` or `atlas.lock` still does.
 
 **The static pass holds X.2 exactly, as knoller reads it and `koch fix` writes it.** Lines split
 on LF only, so a CR survives. The syntax of a Nim banner marks its tier: `#[ Title ]#` is the
@@ -3776,6 +3776,20 @@ At the start it fetches the release tarball where no `nim` is on `PATH`. It writ
 `CLAUDE_ENV_FILE` where that variable exists. Every hook command runs the koch that it built
 into `binaries/`, and falls back to `nim r`.
 
+The tarball unpacks beside the folder of the pin, and moves in once `tar` read it whole (#1668). A
+download that stops early can hold the compiler and lack its library. Such a compiler answers its
+version, so each later start would pass it. Of two starts at once, the first one moves its tree in,
+and the second one drops its own. A start that is killed leaves its tree beside the folder, and a
+start more than one hour later removes it.
+
+- The start alone refuses a pin that reads as nothing. Another hook would refuse the edit that
+  repairs the pin.
+- Cost: a folder of the pin with no compiler is replaced, with each file or link in it.
+- Cost: the hook reads no digest, where knoller checks the one that nim-lang.org publishes. The
+  digest stands on the host of the tarball, so it would catch a swapped file on the way alone.
+- Cost: a cache that an earlier hook left broken stays so, until a person removes its folder.
+- Verified by `suites/test_hooks.nim` with real `sh` and `tar`: four cuts, and two starts at once.
+
 The tarball is linux_x64, which is what the cloud runner of Claude Code uses. Verified by hand
 on 2026-10-01, by a fake input to each event, before any delegate ran under the settings file.
 
@@ -4541,13 +4555,17 @@ logs each of these, and the next turn opens with them:
   sign-off.
   Each text of the turn is read, since an update can stand before a working line. Each entry of the
   log in the sign-off takes the same form.
-- A picture that the turn sends before any of its texts holds a live update.
+- A picture that stands right below neither a live update nor the block or card of an act (row 46).
+  The last text before the picture decides, and a block ends with its table. So a picture above its
+  block, or inside it, is a finding. Cost: so is a picture of a relayed explanation, since no mark
+  sets one apart.
 - An option with a letter that stands under no name of a decision (row 40). The coordinator had
   asked about security fixes in a form of its own, with no name, class, home or chance.
 - A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
   16). The results count from the last message of the Architect, with whitespace collapsed. A result
   holds the text of a transcript as JSON, so each string of that JSON is read too, two levels deep
-  (`leavesJson`).
+  (`leavesJson`). The tool that reads events of another delegate wraps that JSON in its own words.
+  So each line that is JSON reads too.
 - A post with a block quote (row 6), and a relayed ruling with no time (#1525D2 a). The body of a
   post through `gh api` comes from its file, read against the directory of its call.
 
@@ -4559,7 +4577,9 @@ logs each of these, and the next turn opens with them:
   explanation that the coordinator relays (row 11), since no mark sets one apart in a message. It
   also holds the order of the domains (row 35), and that the home of a card has its label.
 - Cost: a card that the coordinator writes itself, or one read before the last message of the
-  Architect, is logged as not relayed. The file of a post removed before the stop reads as no body.
+  Architect, is logged as not relayed. So is a card out of a result that the harness saved to a
+  file, where a read gives that file in parts. The file of a post removed before the stop reads as
+  no body.
 - Verified by `suites/test_hooks.nim`: each part dropped, moved or empty, and each kind of cell. It
   also drives each part of the older form, and a turn read for another role.
 
@@ -4571,9 +4591,14 @@ picture, as a file of code. Assumed: `SendUserFile` names its files in `files`, 
 the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.nim`.
 
 **`stop` reads each message in which the coordinator gives what waits, as row 34 of #1525 asks.**
-`checkGroupsWhole` reads the message above its sign-off. A heading of a place, a card or a block
-marks such a message. The heading gives the place in the queue, a table numbers the acts, and a line
-gives an example of a reply. Each block and card stands under a heading with the number of its act.
+`checkGroupsWhole` reads the texts of a turn as one message above its sign-off, since a picture
+between two blocks splits it (row 46). The checks of relayed cards and of options read them so too.
+A heading of a place, a card or a block marks such a message. The heading gives the place in the
+queue, a table numbers the acts, and a line gives an example of a reply. The delegate stands second
+in the table, as in the table of the sign-off (row 45).
+
+Each block and card stands under a heading with the number of its act. That heading also links the
+delegate that the table gives for the act (row 44).
 
 Each card takes the check of a decision, and each block the check of a pull request. So a card out
 of form goes back to its delegate, and not to the Architect.
@@ -4582,8 +4607,11 @@ of form goes back to its delegate, and not to the Architect.
   table needs its block or card, and each number below needs its act. Any other act needs neither.
 - So a card whose heading names no decision, or stands in no bold, is a finding. Such a heading
   reads as no card, and its act then has none.
+- An act that opens with `Merge` needs a block under its number, and one with `Decide` a card. Cost:
+  two cards, or two blocks, under headings that stand swapped whole pass.
 - Costs: the order of the acts is left to reading, since an item that the Architect put off comes
   last whatever its kind. Two messages in one read as one, so a part that one of them lacks passes.
+- Cost: a message that one turn gives twice reads twice, so a finding of its first form stays.
 - A block reads by its link, its state, its sentence and the header of its table. The run on its
   bold line, and each row, are left to reading.
 - Verified by `suites/test_hooks.nim`, over each part taken out alone, and through `verdictStop`.

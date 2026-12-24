@@ -72,9 +72,10 @@ const  #  List words that open or qualify declaration.
     ## List words standing before concept placeholder.
   TYPES_GENERIC = ["typedesc", "type"]
     ## List types that stand for any type alone on parameter, spelled as Nim compares names (V.12).
+  ROOT_JAVASCRIPT* = "JsRoot"  ## Name type that each object of JavaScript inherits.
   MARKS_FOREIGN* = [
     "dynlib", "exportc", "exportcpp", "extern", "header", "importc", "importcpp", "importjs",
-    "importobjc", "JsRoot",
+    "importobjc", ROOT_JAVASCRIPT,
   ]
     ## List words marking name foreign code reads by its spelling: pragma, or root of JavaScript
     ##     object.
@@ -82,6 +83,11 @@ const  #  List words that open or qualify declaration.
     ##     Routine they mark declares no name of ours (`declarations`).
     ##     `{.push.}` stands over bindings they mark (`idioms.nim`).
     ##     `curator/audit` renames no name they mark, nor `entry.nim` moves it.
+
+
+func isWordAmong*(word: string, marks: openArray[string]): bool =
+  ## Decide whether marks hold word, as Nim compares names: `exportC` is `exportc`.
+  marks.anyIt(word.len > 0 and it[0] == word[0] and cmpIgnoreStyle(it, word) == 0)
 
 
 type  #  Define declared name, and what its rules need to know of it.
@@ -490,7 +496,7 @@ func scanned(
           is_predicate = word == "func" and not is_writing and tail.startsWith(":") and
             tail.identifierAt(1) == "bool"
           pragmas = text.wordsPragma
-          is_foreign = pragmas.anyIt(it in MARKS_FOREIGN)
+          is_foreign = pragmas.anyIt(it.isWordAmong(MARKS_FOREIGN))
           is_compile_time = "compileTime" in pragmas or openers.anyIt(it.is_compile_time)
         if name.len > 0 and not is_foreign:
           result.names.add Declared(

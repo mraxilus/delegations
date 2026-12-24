@@ -190,7 +190,8 @@
 import std/[algorithm, json, math, options, os, sequtils, strutils, tables, times, uri]
 from ../../knoller/src/knoller/chain import FILE_LOCK
 import ../../knower/src/knower/blocks
-from ../../knower/src/knower/claims_log import FILE_LOG, OptionChoice, Pick
+from ../../knower/src/knower/claims_log import
+  folderLog, isLog, OptionChoice, Pick, rowsCommitted
 from ../../knower/src/knower/claims_prior import checkCap, checkFormLog
 import ./[checker, commits, domains, english, findings, findings_log, markdown, role, scope,
   transcripts]
@@ -482,13 +483,15 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## Spell part of coordinator sign-off after its log, in order each stands; empty one is absent.
   HEADER_WAITING = @["#", "Delegate", "You do", "Since (UTC)"]
     ## Spell header of table under first of `PARTS_COORDINATOR`.
-  HEADER_ACTS = @["#", "Act", "Delegate", "What follows"]
+  HEADER_ACTS = @["#", "Delegate", "Act", "What follows"]
     ## Spell header of table of acts, in message of what waits.
+    ##   Delegate stands second, as in table under `HEADER_WAITING` (row 45 of #1525).
   DIGITS_ACT = 4  ## Bound digits of number of act, so each one reads as `int`.
   PUT_OFF = "Put off"  ## Spell cell `#` of item Architect put off, which comes last.
   NONE_COORDINATOR = "none"  ## Spell part with nothing in it, which coordinator leaves out.
   LABEL_REPLY = "**Reply like:**"  ## Open line that gives example of answer.
-  OPENINGS_ACT = ["Merge", "Decide"]
+  OPENING_DECISION = "Decide"  ## Open cell `Act` of act whose card stands below.
+  OPENINGS_ACT = ["Merge", OPENING_DECISION]
     ## Open cell `Act` of act whose block or card stands below.
   KEYWORDS_CLOSING = [
     "resolves", "resolved", "resolve", "closes", "closed", "close", "fixes", "fixed", "fix",
@@ -1347,6 +1350,7 @@ func isGitReading(arguments: openArray[string]): bool =
   ##     It writes no commit: git refuses it where branch holds commit that `main` lacks.
   ##     Switch of any form is refused, since branch names coordinator to each hook.
   ##   Subcommand of several forms passes in form that lists or reads alone.
+  ##     `hash-object` with no `-w` writes no object, and `/triage` names empty tree with it.
   ##   Cost: list is closed, so reading subcommand it lacks is refused, and finding names it.
   let
     sub = arguments[0]
@@ -1372,6 +1376,7 @@ func isGitReading(arguments: openArray[string]): bool =
   of "worktree": first == "list"
   of "stash", "notes": first in ["list", "show"]
   of "reflog": first notin ["expire", "delete"]
+  of "hash-object": "-w" notin flags
   else: sub in SUBCOMMANDS_READ
 
 
@@ -3225,21 +3230,6 @@ func checkUpdatesLive*(texts: openArray[string]): seq[Finding] =
       if unit.isUpdateLive: result.add unit.findingsUpdate
 
 
-func checkPicturesUpdate*(turn: Turn): seq[Finding] =
-  ## Report picture coordinator sends where no text of turn before it holds live update.
-  ##   Picture follows its update (COORDINATOR.md, Live updates).
-  for k, call in turn.calls:
-    if call.name notin TOOLS_FILE or call.is_failed: continue
-    if turn.texts.anyIt(it.calls <= k and it.text.unitsBefore.anyIt(it.isUpdateLive)): continue
-    result.add finding(
-      "",
-      0,
-      Check.UpdateLive,
-      "Coordinator sends each picture after live update that it belongs to (COORDINATOR.md, Live " &
-        "updates); got `" & call.files.join(", ") & "`.",
-    )
-
-
 func isOption(unit: string): bool =
   ## Decide whether unit is option of decision, as `- **a. Keep** (75%)`, bold set aside.
   let bare = unit.replace(BOLD, "")
@@ -3299,18 +3289,99 @@ func isPlace(unit: string): bool =
     words[2].allCharsInSet(Digits) and words[3] == "·"
 
 
+func threadsIn(text: string): seq[string] =
+  ## Read each link of text that leads to thread, whole and sorted, as `[curator](…)`.
+  ##   Name counts beside address, since reader sees name alone.
+  const opening = "](" & OPENING_SESSION
+  var at = text.find(opening)
+  while at >= 0:
+    let
+      start = text.rfind('[', 0, at)
+      stop = text.find(')', at)
+    if stop < 0: break
+    if start >= 0: result.add text[start .. stop]
+    at = text.find(opening, stop)
+  result.sort
+
+
 func numberAct(unit: string): int =
-  ## Read number of act that heading over its block or card gives, as `### 4`; 0 where none.
+  ## Read number of act that heading over its block or card gives, as `### 4 · [curator](…)`; 0
+  ##     where none.
   const opening = "### "
   if not unit.startsWith(opening): return
   let (number, stop) = unit.numberAt(opening.len)
   if stop == unit.len or unit[stop] in {'.', ' '}: number else: 0
 
 
+func isRelayed(unit: string): bool =
+  ## Decide whether unit opens card of decision, or block of pull request.
+  unit.headingIn.stop > 0 or (unit.startsWith(OPENING_PULL) and SEGMENT_PULL in unit)
+
+
+func isPlacePicture(text: string): bool =
+  ## Decide whether picture can stand right below text, as part of what text ends with.
+  ##   Text ends with live update, or with block or card that stands under number of its act.
+  ##   Block ends with its table, and card with its last part, so no picture splits either.
+  let units = text.unitsBefore
+  if units.len == 0: return
+  if units[^1].isUpdateLive: return true
+
+  # Tell whether last unit ends block or card.
+  let bare = units[^1].replace(BOLD, "")
+  if units[^1].startsWith("|"):
+    if units.len < 2 or not units[^2].startsWith(OPENING_PULL) or not units[^2].isRelayed: return
+  elif not bare.startsWith(PARAGRAPH_DELAY) and not bare.startsWith(ITEM_ALTERNATIVES): return
+
+  # Ask for number of act above it, with block or card between.
+  var is_open = false
+  for k in countdown(units.high, 0):
+    if units[k].numberAct > 0: return is_open
+    is_open = is_open or units[k].isRelayed
+
+
+func checkPicturesTurn*(turn: Turn): seq[Finding] =
+  ## Report picture of coordinator that follows neither live update nor block or card of act.
+  ##   So reader knows what picture shows, and which act it belongs to, before it comes (row 46 of
+  ##       #1525; COORDINATOR.md, Give what waits and Live updates).
+  ##   Last text before picture decides, so second picture of one act follows first one.
+  ##   Cost: picture of relayed explanation reports too, since no mark sets explanation apart.
+  for k, call in turn.calls:
+    if call.name notin TOOLS_FILE or call.is_failed: continue
+    var text = ""  # Last text that stands before picture and holds word.
+    for each in turn.texts:
+      if each.calls <= k and each.text.strip.len > 0: text = each.text
+    if text.isPlacePicture: continue
+    result.add finding(
+      "",
+      0,
+      Check.UpdateLive,
+      "Coordinator sends each picture right after its live update, or after end of its block or " &
+        "card, under number of its act (COORDINATOR.md, Give what waits); got `" &
+        call.files.join(", ") & "`.",
+    )
+
+
+func messageWhole(turn: Turn): string =
+  ## Join texts of turn of coordinator, since picture between two blocks splits message of what
+  ##     waits (row 46 of #1525).
+  ##   Each earlier text gives its part above its sign-off, so no line of that sign-off serves later
+  ##       message.
+  ##   Cost: message that turn gives twice reads twice, so finding of its first form stays.
+  var parts: seq[string]
+  for k, (text, _) in turn.texts:
+    let at = text.atSignoff
+    parts.add if at.isNone or k == turn.texts.high: text
+      else: text.splitLines[0 ..< at.get].join("\n")
+  parts.join("\n\n")
+
+
 func checkGroupsWhole*(message: string): seq[Finding] =
   ## Report part that message of what waits lacks, as coordinator gives it (row 34 of #1525).
   ##   Heading gives place, then table numbers each act, then block or card of each act stands
   ##       under its number, then line gives example of answer (COORDINATOR.md, Give what waits).
+  ##   Heading of number gives each link that cell `Delegate` of its act gives (row 44).
+  ##     So reader on phone sees whose act it is with no table in view.
+  ##   Act that opens with `Merge` needs block under its number, and act with `Decide` needs card.
   ##   Act of table needs block or card where its cell opens with word of `OPENINGS_ACT`.
   ##   Each card holds form of decision, and each block form of group of pull request.
   ##     So card of delegate that breaks its form goes back to that delegate, never to Architect.
@@ -3318,15 +3389,12 @@ func checkGroupsWhole*(message: string): seq[Finding] =
   ##   Costs, each logged and refusing nothing:
   ##     Order of acts and of delegates is left to reading.
   ##     Message of several places reads as one, so heading that one of them lacks passes.
+  ##     Two cards, or two blocks, under headings that stand swapped whole pass.
   let
     lines = message.fencedOut.splitLines
     at = message.atSignoff
     above = if at.isNone: lines else: lines[0 ..< at.get]
     units = above.unitsIn
-
-  func isRelayed(unit: string): bool =
-    ## Decide whether unit opens card of decision, or block of pull request.
-    unit.headingIn.stop > 0 or (unit.startsWith(OPENING_PULL) and SEGMENT_PULL in unit)
 
   template report(text: string) =
     ## Add finding of form of message.
@@ -3341,30 +3409,56 @@ func checkGroupsWhole*(message: string): seq[Finding] =
       "waits); got none."
 
   # Read number over each block and card; one line of view may stand between them.
-  var numbers: seq[int]
+  var
+    numbers: seq[int]
+    headings: seq[string]  # Heading that gives each of `numbers`.
+    are_cards: seq[bool]  # Whether card stands under each of `numbers`, else block.
   for k, unit in units:
     if not unit.isRelayed: continue
     var number = 0
     for j in countdown(k - 1, max(0, k - 2)):
       number = units[j].numberAct
+      if number > 0: headings.add units[j]
       if number > 0 or units[j].isRelayed or units[j].startsWith("|"): break
-    if number > 0: numbers.add number
+    if number > 0:
+      numbers.add number
+      are_cards.add unit.headingIn.stop > 0
     else:
-      report "Each block and card stands under heading that gives number of its act, as `### 4`; " &
-        "got `" & unit.shortened & "`."
+      report "Each block and card stands under heading that gives number of its act, as `### 4 · " &
+        "[curator](" & OPENING_SESSION & "…)`; got `" & unit.shortened & "`."
 
-  # Hold table of acts to numbers below it.
+  # Hold table of acts to its columns, and to numbers and threads below it.
+  #   Table with same columns in other order is read too, so it gives one finding and not each act.
   var acts: seq[int]
   for (header, rows) in above.tablesIn:
-    if header != HEADER_ACTS: continue
+    if header.sorted != HEADER_ACTS.sorted: continue
+    if header != HEADER_ACTS:
+      report "Table of acts has columns `" & HEADER_ACTS.join(" | ") & "`, in this order " &
+        "(COORDINATOR.md, Give what waits); got `" & header.join(" | ") & "`."
+    let
+      at_number = header.find("#")
+      at_act = header.find("Act")
+      at_delegate = header.find("Delegate")
     for cells in rows:
-      if cells.len != header.len or cells[0].len notin 1 .. DIGITS_ACT or
-          not cells[0].allCharsInSet(Digits): continue
-      let number = cells[0].parseInt
+      if cells.len != header.len or cells[at_number].len notin 1 .. DIGITS_ACT or
+          not cells[at_number].allCharsInSet(Digits): continue
+      let
+        number = cells[at_number].parseInt
+        opening = OPENINGS_ACT.filterIt(cells[at_act].startsWith(it)).join
       acts.add number
-      if OPENINGS_ACT.anyIt(cells[1].startsWith(it)) and number notin numbers:
+      if opening.len > 0 and number notin numbers:
         report "Block or card of each merge and decision stands under number of its act; got " &
-          "none for `" & cells[0] & "`."
+          "none for `" & $number & "`."
+      for i, heading in headings:
+        if numbers[i] != number: continue
+        let threads = heading.threadsIn
+        if threads.len == 0 or threads != cells[at_delegate].threadsIn or
+            not heading.startsWith("### " & $number & " · "):
+          report "Heading over block or card gives number, ` · `, then link of its delegate, as " &
+            "cell `Delegate` of its act does; got `" & heading.shortened & "`."
+        if opening.len > 0 and (opening == OPENING_DECISION) != are_cards[i]:
+          report "Card stands under act that opens with `Decide`, and block under act that opens " &
+            "with `Merge`; got `" & cells[at_act].shortened & "` for `" & $number & "`."
   if acts.len == 0:
     report "Message of what waits numbers its acts in table with columns `" &
       HEADER_ACTS.join(" | ") & "` (COORDINATOR.md, Give what waits); got none."
@@ -4153,8 +4247,7 @@ proc logsMoved(root, recorded, tree: string): Option[seq[string]] =
   let paths =
     try: fieldsGit(root, ["diff-tree", "-r", "-z", "--name-only", recorded.strip, tree.strip])
     except IOError: return
-  if paths.allIt(it.extractFilename == FILE_LOG and '/' in it.parentDir and
-      it.parentDir.isStringRole):
+  if paths.allIt(it.isLog and '/' in it.folderLog and it.folderLog.isStringRole):
     some(paths)
   else: none(seq[string])
 
@@ -4176,8 +4269,9 @@ proc findingsPush*(root, recorded, tree: string): seq[Finding] =
       except IOError: continue  # Log that commit removed.
     let kind = path.classify
     if kind.isSome: result.add checkForm(path, source, kind.get.rule)
-    result.add checkCap(path, source)
     result.add checkFormLog(path, source)
+  for folder in logs.get.mapIt(it.folderLog).deduplicate:
+    result.add checkCap(folder, rowsCommitted(root, tree.strip, folder).len)
 
 
 func checkWorkUnchecked*(checkout: string; is_dirty, is_merged, is_checked: bool): seq[Finding] =
@@ -4829,11 +4923,17 @@ func isTurnWriting*(calls: openArray[Call]): bool =
 proc leavesJson*(text: string): seq[string] =
   ## Read text, then each string its JSON holds, and each string JSON of such string holds.
   ##   Result of tool that reads other transcript holds its text as JSON, escaped twice at most.
-  ##   Text that is no JSON gives itself alone.
+  ##     Such tool wraps that JSON in words of its own, on line of its own, so each line reads too.
+  ##   Text that holds no JSON gives itself alone.
   result = @[text]
   var nodes: seq[tuple[node: JsonNode, depth: int]]
   try: nodes.add (node: text.parseJson, depth: 1)
-  except JsonParsingError, ValueError: return
+  except JsonParsingError, ValueError:
+    for line in text.splitLines:
+      let bare = line.strip
+      if bare.len == 0 or bare[0] notin {'[', '{'}: continue
+      try: nodes.add (node: bare.parseJson, depth: 1)
+      except JsonParsingError, ValueError: discard
   while nodes.len > 0:
     let (node, depth) = nodes.pop
     case node.kind
@@ -5036,6 +5136,7 @@ func findingsStop(
   ##     Its updates, cards, groups, posts and relays of turn take log too, as `#1525D17 a` rules.
   ##     So do each message of what waits, each option and each name of delegate (rows 26, 34 and 40
   ##         of #1525).
+  ##     Message of what waits is read over each text of turn, since picture splits it (row 46).
   ##   Picture sent that no read viewed takes log for each role (`#1525D15 a`).
   let
     is_writing = turn.calls.isTurnWriting
@@ -5053,10 +5154,11 @@ func findingsStop(
   if is_coordinator:
     result.logged.add checkSignoffCoordinator(turn.text)
     result.logged.add checkUpdatesLive(turn.texts.mapIt(it.text))
-    result.logged.add checkPicturesUpdate(turn)
-    result.logged.add checkCardsRelayed(turn.text, turn.results)
-    result.logged.add checkGroupsWhole(turn.text)
-    result.logged.add checkOptionsNamed(turn.text)
+    let message = turn.messageWhole
+    result.logged.add checkPicturesTurn(turn)
+    result.logged.add checkCardsRelayed(message, turn.results)
+    result.logged.add checkGroupsWhole(message)
+    result.logged.add checkOptionsNamed(message)
     result.logged.add checkDelegatesLinked(turn.text, roles)
     result.logged.add checkPostsQuoted(bodies)
     result.logged.add checkRulingsRelayed(turn.calls)
