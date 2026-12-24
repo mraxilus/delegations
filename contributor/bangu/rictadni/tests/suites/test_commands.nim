@@ -292,7 +292,9 @@ suite "Internal: Commands":
     for word in ["datnyvreji", "datni", "bi", "file", "qwzx", "selci'a"]:
       let explanation = toExplanation(word)
       check (explanation.meanings.len > 0) == (explanation.english.len > 0)  # both, or neither
-      check run(["read", word], Index()).output.endsWith(explanation.english)  # `read` ends in it
+      let output = run(["read", word], Index()).output
+      if explanation.english.len > 0: check output.endsWith(explanation.english)  # `read` ends in it
+      else: check "reads as English" notin output  # word of no English says nothing of it
 
 
   test "find holds each entity it prints, in its order, and other verbs hold none":
