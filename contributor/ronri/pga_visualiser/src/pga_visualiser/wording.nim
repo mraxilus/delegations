@@ -51,7 +51,8 @@
 ##   Algebra's own vocabulary is here for same reason, as `Term` rows.
 ##     Operation, kind, ink, key and button names are words; module of each maps its enum to row.
 ##
-## What is *not* here: notation, units and formats of file, which every language spells alike.
+## What is *not* here: notation, names of basis and formats of file, which every language spells
+## alike. Unit stands here, beside figure it follows, since language picks where it stands.
 ##   Nor is text for person who works on code, as log of failed save (Article XIII.2).
 ##   `tools/literals.nim` finds every other word that front-end writes itself.
 ##
