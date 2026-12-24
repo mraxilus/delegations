@@ -5048,15 +5048,18 @@ a new shape is taught to `daysCron` first.
 **Each weekly workflow runs on Wednesday, as the Architect asked, and `checkWeekday` holds each to
 it.** The usage of the delegates resets each Thursday at 09:00 UTC. So a run of Wednesday morning
 gives results that are hours old to a delegate that starts after the reset. GitHub starts these runs
-late, by 6.5 to 19.2 hours over 22 runs, 2026-09-21 to 2026-12-21. After the longest delay, a run
-still ends before 01:30 UTC on Thursday.
+late, by 6.1 to 19.2 hours over 24 runs, 2026-09-07 to 2026-12-21. After the longest delay, a run
+still ends before 02:00 UTC on Thursday.
 
-- Verified by `suites/test_workflows.nim` and `suites/test_audit.nim`. They fail on each of 9 faults
-  put into the check on purpose, 2026-12-24.
+- Verified by `suites/test_workflows.nim` and `suites/test_audit.nim`. They fail on each of
+  15 faults put into the check on purpose, 2026-12-24.
 - Rejected: a test that asks the three workflows for one common day. It passes where all three move
   to a wrong day, and it gives no reason for the day.
-- Cost: a day that is not `3` fails, `WED` among them, and a list or a range of days goes unread.
-- Cost: a delay of more than 27 hours ends after the reset.
+- Cost: a day that is not the digit `3` fails, `WED` and `03` among them.
+- Cost: a schedule in another form than five plain fields on one line goes unread, as does a list or
+  a range of days.
+- Cost: the hour goes unread. A run set after 13:00 UTC on Wednesday can end after the reset. So can
+  a run at 06:00 with a delay of more than 26 hours.
 
 ## Continuous integration
 
