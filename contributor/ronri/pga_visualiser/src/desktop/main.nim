@@ -177,7 +177,7 @@ const  #  Fix window's title, samples and size, font faces and their variables, 
   ENV_FONT_TITLE* = "PGA_FONT_TITLE"  ## Name environment variable locating title font face.
   ENV_FONT_MONO* = "PGA_FONT_MONO"  ## Name environment variable locating mono font face.
   SIZE_FONT* = 16.0'f32
-  PATH_EXPORT_DEFAULT* = "pga_visualiser.png"
+  PATH_EXPORT_DEFAULT* = $words(NameFileImage) & ".png"
 
 const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities and driven runs.
   FRAMES_SETTLE = 2  ## Draw this many frames before capturing, so widget layout has settled.
@@ -533,7 +533,7 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-hover": options.is_hover_driven = true
   of "drive-help":
     for path in HelpPath:
-      if title(LANGUAGE_WINDOW, path) == value: options.path_help_driven = some(path)
+      if identifier(path) == value: options.path_help_driven = some(path)
     doAssert options.path_help_driven.isSome,
       &"Help tab must be one this build has; got `{value}`."
   else:
@@ -1348,7 +1348,7 @@ proc exportFrame(path: string; width, height: int): string =
   ##   Must run before buffers are swapped, as back buffer is what was drawn into.
   ##   Reads into program arena's pixel buffer, and writes through export's scratch.
   ##     It overwrites that scratch from start.
-  if len(path) == 0: return "Export path is empty; nothing written."
+  if len(path) == 0: return $words(NoteExportPathEmpty)
   doAssert width <= WIDTH_EXPORT_MAX and height <= HEIGHT_EXPORT_MAX,
     &"Window must fit the {WIDTH_EXPORT_MAX}x{HEIGHT_EXPORT_MAX} export bound, raise " &
     &"`--define:visualiser.width_export_max` or `...height_export_max`; got `{width}x{height}`."
@@ -1356,7 +1356,7 @@ proc exportFrame(path: string; width, height: int): string =
   capturePixels(width, height, PIXELS_READBACK.toOpenArray(0, count - 1))
   ARENA_SCRATCH_EXPORT.reset()
   writePng(ARENA_SCRATCH_EXPORT, path, width, height, PIXELS_READBACK.toOpenArray(0, count - 1))
-  &"Wrote {width}x{height} frame to `{path}`."
+  imageWrittenMessage(LANGUAGE_WINDOW, path, width, height)
 
 
 func downsampleInto(
@@ -2949,7 +2949,7 @@ proc verdictDriven(
       panel.is_help_open and countEntries(options.path_help_driven.get) > 0,
       &"open {panel.is_help_open}, " &
       &"{countEntries(options.path_help_driven.get)} rows in " &
-      &"`{title(LANGUAGE_WINDOW, options.path_help_driven.get)}`",
+      &"`{identifier(options.path_help_driven.get)}`",
     )
   count_failed
 
@@ -3341,7 +3341,7 @@ proc runStoryboard(
   scene.restoreFrom initScene()
   addSeeds(scene, clock)
   let count_seeds = scene.len
-  panel.say("Seeds placed.", clock)
+  panel.say($words(NoteSeedsPlaced), clock)
   captureStep("00_seeds")
 
   # Keep every object visible once added, dimming by recency.
@@ -3436,7 +3436,7 @@ proc main() =
   let options = parseOptions()
   if options.is_tabs_listed:
     # Print before SDL starts: caller wants names, not window, and headless machine has none.
-    for path in HelpPath: echo title(LANGUAGE_WINDOW, path)
+    for path in HelpPath: echo identifier(path)
     return
   doAssert sdl3.init(INIT_VIDEO), &"SDL3 must start; got `{sdl3.getError()}`."
   defer: sdl3.quit()

@@ -93,6 +93,10 @@ type  #  Define path of help, and one entry of help.
       ##         gesture does not exist.
 
 
+func identifier*(path: HelpPath): string = toLowerAscii($path)
+  ## Name one tab as option of command line does, whatever language its title stands in.
+
+
 func title*(language: Language, path: HelpPath): string =
   ## Name one tab as reader would say what they are doing.
   $wordingText(

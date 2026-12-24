@@ -7,6 +7,18 @@ import ../../tools/catalogue
 
 
 
+template written(call: untyped): string =
+  ## Run one appender into fresh line, and read what it wrote.
+  block:
+    var
+      line {.inject.}: array[64, char]
+      cursor {.inject.} = 0
+    call
+    finishChars(line, cursor)
+    line.toText
+
+
+
 suite "Wording":
   test "no two prose keys carry the same text":
     # Empty cell is refused at build time, by `static` block under table.
@@ -159,21 +171,28 @@ suite "Wording":
 
   test "a reading the page shares with the window is written once, for both":
     # Page wrote its own copy of each, joined in script from pieces.
-    template written(call: untyped): string =
-      ## Run one appender into fresh line, and read what it wrote.
-      block:
-        var
-          line {.inject.}: array[64, char]
-          cursor {.inject.} = 0
-        call
-        finishChars(line, cursor)
-        line.toText
     const language = LANGUAGE_DEFAULT
     check written(appendObjectsHeld(line, cursor, language, 3, 5040)) == "(3 of 5040)"
     check written(appendShare(line, cursor, language, 12.34, 400)) == "12.3%, n 400"
     check written(appendCrossing(line, cursor, language, 3.0, 1)) == "3.0, n 1"
     check written(appendMemory(line, cursor, language, 1.5 * 1048576.0, 64.0 * 1048576.0)) ==
         "1.5 / 64 MiB"
+
+
+  test "the window's own readings put each figure in its place":
+    const language = LANGUAGE_DEFAULT
+    check written(appendFrameNow(line, cursor, language, 16.7)) == "16.70 ms now"
+    check written(appendFrameRate(line, cursor, language, 60, 16.7)) == "60 fps, 16.70 ms/frame"
+    for (vertices, text) in [(0, "0 vertices"), (1, "1 vertex"), (2, "2 vertices")]:
+      check written(appendTessellated(line, cursor, language, 12.3, vertices)) ==
+          "tessellate 12.3 us into " & text
+    check written(appendMemoryPeak(line, cursor, language, 2048.0, 65536.0)) ==
+        "peak 2 KiB / 64 KiB"
+    check written(appendMemoryTotal(line, cursor, language, 1.5 * 1048576.0)) == "1.5 MiB"
+    check written(appendPool(line, cursor, language, 3, 5037)) == "3 active, 5037 free"
+    check written(appendPoolMemory(line, cursor, language, 2048.0, 1536.0)) ==
+        "2.0 KiB allocated, 1.5 KiB used"
+    check written(appendHandleMemory(line, cursor, language, 184)) == "184 B/handle"
 
 
   test "the page's own readings put each figure in its place":

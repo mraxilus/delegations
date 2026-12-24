@@ -367,48 +367,8 @@ proc declare() =
 
 #[ Commands ]#
 
-const SHOWING_CALLS = [
-  "gui.tooltip(", "gui.text(", "gui.textTinted(", "gui.button(", "gui.buttonSmall(",
-  "gui.buttonWide(", "gui.buttonToggle(", "gui.buttonSmallWidth(", "gui.checkbox(",
-  "gui.header(", "gui.separatorText(", "gui.menuBegin(", "gui.windowBegin(", "fieldLabel(",
-]
-  ## List panel calls that put text in front of reader, and so may not be handed literal.
-  ##   Every other `gui` call takes hidden id (`##name`) rather than words.
-  ##     Those are not swept, since id is not shown and has nothing to drift from.
-
 const DECLARATION_CAPTION = "TITLE* ="
   ## Name declaration desktop's window caption is read from, and only shown text entry point holds.
-
-proc isLiteralShown(line, call: string): bool =
-  ## Report whether call on this line hands literal text rather than named key.
-  ##   Empty label and hidden ImGui id (`##name`) are not shown text.
-  ##     One draws nothing, other is identity ImGui keys widget by.
-  ##   Everything else quoted here is words.
-  let opened = line.find(call)
-  if opened < 0: return false
-  var rest = line[opened+call.len .. ^1].strip
-  if rest.startsWith("cstring"): rest = rest[7 .. ^1].strip
-  if not (rest.startsWith("\"") or rest.startsWith("'")): return false
-  let
-    quoted = rest[1 .. ^1]
-    closed = quoted.find(rest[0])
-  if closed < 0: return false
-  let text = quoted[0..<closed]
-  text.len > 0 and not text.startsWith("##")
-
-proc isWordsLiteral(line: string): bool =
-  ## Report whether line of help table quotes words rather than naming key.
-  ##   Table's cells are catalogue keys, and what it composes them with is punctuation.
-  ##     Quoted letter is word written where no reader of catalogue can see it.
-  ##   Assertion messages, pragmas and comments are not shown and are passed over.
-  let s = line.strip
-  if s.startsWith("#") or s.startsWith("{.") or s.startsWith("&\"") or "doAssert" in s:
-    return false
-  var is_open = false
-  for c in s:
-    if c == '"': is_open = not is_open
-    elif is_open and c.isAlphaAscii: return true
-  false
 
 
 proc namesKey(text, key: string): bool =
@@ -432,23 +392,14 @@ proc checkWording() =
   ##   Named key is allowed and quoted text is not.
   ##     Key stands for one entry, literal is its own home and answers to nothing.
   var found: seq[string]
-  block:
-    # Bound first: bare `splitLines` in `for` resolves to iterator, which yields no index.
-    let lines = readFile(PATH_PANEL_NIM).splitLines
-    for i, line in lines:
-      for call in SHOWING_CALLS:
-        if isLiteralShown(line, call):
-          found.add PATH_PANEL_NIM & ":" & $(i + 1) & ": " & line.strip
-          break
+  for path in [PATH_PANEL_NIM, PATH_HELP_NIM]:
+    for (line, text) in wordsModule(readFile(path)): found.add path & ":" & $line & ": " & text
+  for (line, text) in wordsWindow(readFile(PATH_DESKTOP_NIM)):
+    found.add PATH_DESKTOP_NIM & ":" & $line & ": " & text
   for (line, text) in wordsMarkup(readFile(PATH_SHELL)):
     found.add PATH_SHELL & ":" & $line & ": " & text
   for path in walkFiles("src" / "browser" / "*.ts"):
     for (line, text) in wordsScript(readFile(path)): found.add path & ":" & $line & ": " & text
-  block:
-    # Help table names keys and composes them; word quoted there is copy catalogue lost.
-    let lines = readFile(PATH_HELP_NIM).splitLines
-    for i, line in lines:
-      if isWordsLiteral(line): found.add PATH_HELP_NIM & ":" & $(i + 1) & ": " & line.strip
   # Window caption is one piece of shown text living outside three files swept above.
   #   Entry point is not swept whole: it is full of option names, paths and error text.
   #     No reader of window ever sees those, and check that flags those is check nobody reads.

@@ -146,12 +146,13 @@ type Wording* = enum
   SayPickBack, SayPickClose, SayDiagnosticsLog, SayDiagnosticsRatio, SayDiagnosticsOverlay,
 
   NoteListEmpty, NoteListUnmatched, NoteCoefficientsNew, NoteCoefficientsEdit, NoteDiagnostics,
+  NoteDiagnosticsAbout,
   NoteDiagnosticsShareWaiting, NoteDiagnosticsCrossingWaiting, NoteDiagnosticsShareLinux,
   NoteDiagnosticsShareFrames, NoteDiagnosticsShareBrowser, NoteDiagnosticsSharePolicy,
   NoteDiagnosticsClockCoarse,
   NoteSaveByHold, NoteSaveBlocked, NameSaveDismiss, NoteSaveDeclined, NoteSaveWaiting,
   NoteImageCapturing, NoteImageFailed, NoteZipDirectory, NoteZipPacked, NoteZipScene,
-  NameFileScene, NameFileImage, NotePickTwo,
+  NameFileScene, NameFileImage, NotePickTwo, NoteExportPathEmpty, NoteSeedsPlaced,
   NoteSceneFull, NoteSceneEmpty, NoteCancelled, NoteUndoEnd, NoteRedoEnd,
 
   NameTabDrag, NameTabSelect, NameTabMenu, NameTabPanel, NameTabCamera, NameTabKeys,
@@ -541,6 +542,12 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
           "stacked one row per grade. The object itself only moves when you save.",
   ],
   NoteDiagnostics: [Language.English: "Live cost of this build, updated every frame."],
+  # Behind mark beside that line, in window alone.
+  NoteDiagnosticsAbout: [
+    Language.English:
+      "Nothing on this panel changes what you can do here; it exists so a slow frame or a full " &
+          "object pool shows itself directly instead of just feeling wrong.",
+  ],
   # PGA share in place of its figure: none sampled yet, or no way to sample here.
   NoteDiagnosticsShareWaiting: [Language.English: "No samples yet."],
   NoteDiagnosticsCrossingWaiting: [Language.English: "No frames yet."],
@@ -583,6 +590,10 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameFileImage: [Language.English: "pga_visualiser"],
   # Apply button of page, pressed with operand missing.
   NotePickTwo: [Language.English: "Pick two objects."],
+  # Window saves to path that reader types, and page has no such field.
+  NoteExportPathEmpty: [Language.English: "Export path is empty; nothing written."],
+  # Opens captured storyboard, before its first step.
+  NoteSeedsPlaced: [Language.English: "Seeds placed."],
 
   # Outcomes that hold no value; one that holds value is func below.
   #   Refusal for want of free handle, then for want of operand. "object" is glossary's word for
@@ -800,7 +811,27 @@ func isHelpCell*(key: Wording): bool =
 
 
 
+func totalTip*(language: Language, steps: int): string =
+  ## Say what window's total of memory adds up, by how many steps undo keeps.
+  case language
+  of Language.English:
+    "Every fixed reservation this binary makes for itself, added up: the program arena and both " &
+        "frame arenas at their full capacity (committed whether or not they're ever filled), " &
+        "the object pool above, the undo timeline -- which is " & $steps & " more whole copies " &
+        "of that pool, and the largest single entry here -- tessellation storage, and the " &
+        "panel's own state. Excludes whatever Dear ImGui, SDL, or the graphics driver allocate " &
+        "on their own account, which this process cannot see or account for."
+
+
+
 #[ Help Composed ]#
+
+func touchMarked*(language: Language, action: string): string =
+  ## Write help cell of action done by touch, which window marks in word rather than tint alone.
+  ##   Survives reader who cannot tell two greys apart; page marks same row in its style.
+  case language
+  of Language.English: action & "  (touch)"
+
 
 func withButton*(language: Language, button: string, key: Wording): string =
   ## Write help cell naming which button does it: `left-click an object`.
@@ -950,6 +981,12 @@ func fileHandedMessage*(language: Language, name: string): string =
   of Language.English: "Handed `" & name & "` to the browser to download."
 
 
+func imageWrittenMessage*(language: Language, path: string; width, height: int): string =
+  ## Report image written to `path`, by its size in pixels.
+  case language
+  of Language.English: "Wrote " & $width & "x" & $height & " frame to `" & path & "`."
+
+
 func sceneReadyMessage*(language: Language, count: int): string =
   ## Report scene file waiting behind link, by how many objects it holds.
   case language
@@ -1038,6 +1075,11 @@ func fileLoadedMessage*(language: Language, path: string, count: int): string =
 
 #[ Readings ]#
 
+const  #  Count bytes of each unit that readings of memory are written in.
+  BYTES_KIBIBYTE = 1024.0
+  BYTES_MEBIBYTE = 1024.0 * BYTES_KIBIBYTE
+
+
 func appendDegrees*(
   storage: var openArray[char], cursor: var int, language: Language, radians: float
 ) =
@@ -1116,13 +1158,117 @@ func appendMemory*(
   storage: var openArray[char]; cursor: var int; language: Language; used, capacity: float
 ) =
   ## Write bytes used of bytes there are, in mebibytes: `12.1 / 4096 MiB`.
-  const bytes_mebibyte = 1024.0 * 1024.0
   case language
   of Language.English:
-    appendFixed(storage, cursor, used / bytes_mebibyte, 1)
+    appendFixed(storage, cursor, used / BYTES_MEBIBYTE, 1)
     appendChars(storage, cursor, " / ")
-    appendFixed(storage, cursor, capacity / bytes_mebibyte, 0)
+    appendFixed(storage, cursor, capacity / BYTES_MEBIBYTE, 0)
     appendChars(storage, cursor, " MiB")
+
+
+
+#[ Readings of Window ]#
+
+# Window's own diagnostics write these every frame, straight into caller's storage.
+
+func appendFrameNow*(
+  storage: var openArray[char], cursor: var int, language: Language, milliseconds: float
+) =
+  ## Write newest frame's time, over plot of those before it.
+  case language
+  of Language.English:
+    appendFixed(storage, cursor, milliseconds, 2)
+    appendChars(storage, cursor, " ms now")
+
+
+func appendFrameRate*(
+  storage: var openArray[char],
+  cursor: var int,
+  language: Language,
+  rate: int,
+  milliseconds: float,
+) =
+  ## Write frame rate, and time of one frame: `60 fps, 16.67 ms/frame`.
+  case language
+  of Language.English:
+    appendInt(storage, cursor, rate)
+    appendChars(storage, cursor, " fps, ")
+    appendFixed(storage, cursor, milliseconds, 2)
+    appendChars(storage, cursor, " ms/frame")
+
+
+func appendTessellated*(
+  storage: var openArray[char],
+  cursor: var int,
+  language: Language,
+  microseconds: float,
+  vertices: int,
+) =
+  ## Write what turning scene into vertices took, and how many it made.
+  case language
+  of Language.English:
+    appendChars(storage, cursor, "tessellate ")
+    appendFixed(storage, cursor, microseconds, 1)
+    appendChars(storage, cursor, " us into ")
+    appendInt(storage, cursor, vertices)
+    appendChars(storage, cursor, if vertices == 1: " vertex" else: " vertices")
+
+
+func appendMemoryPeak*(
+  storage: var openArray[char]; cursor: var int; language: Language; peak, capacity: float
+) =
+  ## Write most bytes one frame has used of bytes it may, in kibibytes.
+  case language
+  of Language.English:
+    appendChars(storage, cursor, "peak ")
+    appendFixed(storage, cursor, peak / BYTES_KIBIBYTE, 0)
+    appendChars(storage, cursor, " KiB / ")
+    appendFixed(storage, cursor, capacity / BYTES_KIBIBYTE, 0)
+    appendChars(storage, cursor, " KiB")
+
+
+func appendMemoryTotal*(
+  storage: var openArray[char], cursor: var int, language: Language, total: float
+) =
+  ## Write sum of every reservation, in mebibytes.
+  case language
+  of Language.English:
+    appendFixed(storage, cursor, total / BYTES_MEBIBYTE, 1)
+    appendChars(storage, cursor, " MiB")
+
+
+func appendPool*(
+  storage: var openArray[char]; cursor: var int; language: Language; active, free: int
+) =
+  ## Write how many handles of object pool hold object, and how many are free.
+  case language
+  of Language.English:
+    appendInt(storage, cursor, active)
+    appendChars(storage, cursor, " active, ")
+    appendInt(storage, cursor, free)
+    appendChars(storage, cursor, " free")
+
+
+func appendPoolMemory*(
+  storage: var openArray[char]; cursor: var int; language: Language; allocated, used: float
+) =
+  ## Write bytes object pool holds, and those its objects use, in kibibytes.
+  case language
+  of Language.English:
+    appendFixed(storage, cursor, allocated / BYTES_KIBIBYTE, 1)
+    appendChars(storage, cursor, " KiB allocated, ")
+    appendFixed(storage, cursor, used / BYTES_KIBIBYTE, 1)
+    appendChars(storage, cursor, " KiB used")
+
+
+func appendHandleMemory*(
+  storage: var openArray[char], cursor: var int, language: Language, bytes: int
+) =
+  ## Write bytes one handle of object pool holds.
+  case language
+  of Language.English:
+    appendInt(storage, cursor, bytes)
+    appendChars(storage, cursor, " B/handle")
 
 
 

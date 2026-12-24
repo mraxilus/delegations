@@ -304,18 +304,18 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   Sampler runs only while it is, so share costs nothing nobody reads.
 
 
+func words*(key: Wording): cstring {.inline.} = wordingText(LANGUAGE_WINDOW, key)
+  ## Read words of `key` in language window shows.
+  ##   One place names that language for every control, since each control reads through here.
+
+
 func initPanel*(path_export: string): Panel =
   ## Construct panel with world furniture shown and export aimed at `path_export`.
   result.is_grid_shown = true
   result.is_axes_shown = true
   result.is_vsync_enabled = true
   toChars(path_export, result.path_export)
-  toChars("scene" & EXTENSION_SCENE, result.path_scene)
-
-
-func words*(key: Wording): cstring {.inline.} = wordingText(LANGUAGE_WINDOW, key)
-  ## Read words of `key` in language window shows.
-  ##   One place names that language for every control, since each control reads through here.
+  toChars($words(NameFileScene) & EXTENSION_SCENE, result.path_scene)
 
 
 proc say*(panel: var Panel, text: string, now: float) =
@@ -783,11 +783,8 @@ proc layoutObjects*(
   var header: array[32, char]
   let label = buildChars(header):
     appendChars(header, cursor, $words(NameHeadObjects))
-    appendChars(header, cursor, " (")
-    appendInt(header, cursor, scene.len)
-    appendChars(header, cursor, " of ")
-    appendInt(header, cursor, OBJECTS_MAX)
-    appendChars(header, cursor, ")")
+    appendChars(header, cursor, " ")
+    appendObjectsHeld(header, cursor, LANGUAGE_WINDOW, scene.len, OBJECTS_MAX)
   # `/` opens section whatever reader left it at, since it asks for field inside.
   if panel.is_search_focus_wanted: gui.openNext()
   if not gui.header(label, is_open_first = true): return
@@ -1135,8 +1132,9 @@ proc layoutDiagnosticsFrameTime(panel: var Panel) =
     if value > highest: highest = value
   var overlay: array[WIDTH_OVERLAY_TEXT, char]
   let text_now = buildChars(overlay):
-    appendFixed(overlay, cursor, 1000.0 / max(float(gui.framerate()), 1.0), 2)
-    appendChars(overlay, cursor, " ms now")
+    appendFrameNow(
+      overlay, cursor, LANGUAGE_WINDOW, 1000.0 / max(float(gui.framerate()), 1.0)
+    )
   # Pass full panel width rather than leave 0.
   #   Dear ImGui reads zero width as default item width, two thirds of window.
   gui.plotLines(
@@ -1156,19 +1154,15 @@ proc layoutDiagnosticsFrameTime(panel: var Panel) =
   gui.tooltip words(TipDiagnosticsVsync)
   var line: array[WIDTH_OBJECT_LINE, char]
   let text_rate = buildChars(line):
-    appendInt(line, cursor, int(gui.framerate()))
-    appendChars(line, cursor, " fps, ")
-    appendFixed(line, cursor, 1000.0 / max(gui.framerate(), 1.0), 2)
-    appendChars(line, cursor, " ms/frame")
+    let rate = float(gui.framerate())
+    appendFrameRate(line, cursor, LANGUAGE_WINDOW, int(rate), 1000.0 / max(rate, 1.0))
   gui.monoPush()
   gui.text(text_rate)
   gui.monoPop()
   let text_tessellate = buildChars(line):
-    appendChars(line, cursor, "tessellate ")
-    appendFixed(line, cursor, panel.microseconds_tessellate, 1)
-    appendChars(line, cursor, " us into ")
-    appendInt(line, cursor, panel.count_vertices)
-    appendChars(line, cursor, " vertices")
+    appendTessellated(
+      line, cursor, LANGUAGE_WINDOW, panel.microseconds_tessellate, panel.count_vertices
+    )
   gui.monoPush()
   gui.text(text_tessellate)
   gui.monoPop()
@@ -1198,9 +1192,8 @@ proc layoutDiagnosticsShare(panel: Panel) =
         if panel.counts_share.busy == 0: words(NoteDiagnosticsShareWaiting)
         else:
           buildChars(line):
-            appendFixed(line, cursor, panel.counts_share.percent(owner), 1)
-            appendChars(line, cursor, "%, n ")
-            appendInt(line, cursor, panel.counts_share.busy)
+            let (percent, samples) = (panel.counts_share.percent(owner), panel.counts_share.busy)
+            appendShare(line, cursor, LANGUAGE_WINDOW, percent, samples)
       gui.monoPush()
       gui.text(text_share)
       gui.monoPop()
@@ -1220,9 +1213,8 @@ proc layoutDiagnosticsShare(panel: Panel) =
         if frames == 0: words(NoteDiagnosticsCrossingWaiting)
         else:
           buildChars(line):
-            appendFixed(line, cursor, panel.counts_crossing.perFrame(way), 1)
-            appendChars(line, cursor, ", n ")
-            appendInt(line, cursor, frames)
+            let mean = panel.counts_crossing.perFrame(way)
+            appendCrossing(line, cursor, LANGUAGE_WINDOW, mean, frames)
     gui.monoPush()
     gui.text(text_crossing)
     gui.monoPop()
@@ -1234,19 +1226,16 @@ proc layoutDiagnosticsMemory(panel: Panel) =
   gui.separatorText words(NameDiagnosticsMemory)
   block:
     let
-      mib_used = float(panel.bytes_arena_program_used) / (1024.0 * 1024.0)
-      mib_capacity = float(panel.bytes_arena_program_capacity) / (1024.0 * 1024.0)
+      used = float(panel.bytes_arena_program_used)
+      capacity = float(panel.bytes_arena_program_capacity)
     var text: array[WIDTH_OVERLAY_TEXT, char]
     let overlay_text = buildChars(text):
-      appendFixed(text, cursor, mib_used, 1)
-      appendChars(text, cursor, " / ")
-      appendFixed(text, cursor, mib_capacity, 0)
-      appendChars(text, cursor, " MiB")
+      appendMemory(text, cursor, LANGUAGE_WINDOW, used, capacity)
     gui.textTinted(
       words(NameDiagnosticsProgram), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue
     )
     gui.progressBar(
-      cfloat(mib_used / max(mib_capacity, 1.0)),
+      cfloat(used / max(capacity, 1.0)),
       overlay_text,
       gui.contentWidth(),
       0.0,
@@ -1261,23 +1250,16 @@ proc layoutDiagnosticsMemory(panel: Panel) =
 
   block:
     let
-      kib_peak = float(panel.bytes_arena_frame_peak) / 1024.0
-      kib_capacity = float(panel.bytes_arena_frame_capacity) / 1024.0
+      peak = float(panel.bytes_arena_frame_peak)
+      capacity = float(panel.bytes_arena_frame_capacity)
     var text: array[WIDTH_OVERLAY_TEXT, char]
     let overlay_text = buildChars(text):
-      appendChars(text, cursor, "peak ")
-      appendFixed(text, cursor, kib_peak, 0)
-      appendChars(text, cursor, " KiB / ")
-      appendFixed(text, cursor, kib_capacity, 0)
-      appendChars(text, cursor, " KiB")
+      appendMemoryPeak(text, cursor, LANGUAGE_WINDOW, peak, capacity)
     gui.textTinted(
       words(NameDiagnosticsFrameArena), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue
     )
-    let fraction =
-        float(panel.bytes_arena_frame_peak) /
-        max(float(panel.bytes_arena_frame_capacity), 1.0)
     gui.progressBar(
-      cfloat(fraction),
+      cfloat(peak / max(capacity, 1.0)),
       overlay_text,
       gui.contentWidth(),
       0.0,
@@ -1319,10 +1301,7 @@ proc layoutDiagnosticsObjectPool(scene: Scene) =
   gui.tooltip words(TipDiagnosticsPool)
   var summary: array[WIDTH_OBJECT_LINE, char]
   let text_summary = buildChars(summary):
-    appendInt(summary, cursor, scene.len)
-    appendChars(summary, cursor, " active, ")
-    appendInt(summary, cursor, OBJECTS_MAX - scene.len)
-    appendChars(summary, cursor, " free")
+    appendPool(summary, cursor, LANGUAGE_WINDOW, scene.len, OBJECTS_MAX - scene.len)
   gui.monoPush()
   gui.text(text_summary)
   gui.monoPop()
@@ -1334,14 +1313,12 @@ proc layoutDiagnosticsObjectPool(scene: Scene) =
   #   With `KiB` one line overran panel's width, and full pool adds four digits to used figure.
   var pool_memory: array[WIDTH_OBJECT_LINE, char]
   let text_pool = buildChars(pool_memory):
-    appendFixed(pool_memory, cursor, float(bytes_scene) / 1024.0, 1)
-    appendChars(pool_memory, cursor, " KiB allocated, ")
-    appendFixed(pool_memory, cursor, float(scene.len * bytes_per_handle) / 1024.0, 1)
-    appendChars(pool_memory, cursor, " KiB used")
+    appendPoolMemory(
+      pool_memory, cursor, LANGUAGE_WINDOW, float(bytes_scene), float(scene.len * bytes_per_handle)
+    )
   var handle_memory: array[WIDTH_OBJECT_LINE, char]
   let text_handle = buildChars(handle_memory):
-    appendInt(handle_memory, cursor, bytes_per_handle)
-    appendChars(handle_memory, cursor, " B/handle")
+    appendHandleMemory(handle_memory, cursor, LANGUAGE_WINDOW, bytes_per_handle)
   gui.groupBegin()
   gui.monoPush()
   gui.text(text_pool)
@@ -1356,23 +1333,13 @@ proc layoutDiagnosticsTotal(panel: Panel) =
   gui.separatorText words(NameDiagnosticsTotal)
   var total: array[WIDTH_OVERLAY_TEXT, char]
   let text_total = buildChars(total):
-    appendFixed(total, cursor, float(panel.bytes_memory_total) / (1024.0 * 1024.0), 1)
-    appendChars(total, cursor, " MiB")
+    appendMemoryTotal(total, cursor, LANGUAGE_WINDOW, float(panel.bytes_memory_total))
   gui.monoPush()
   gui.text(text_total)
   gui.monoPop()
-  # Fold to one literal.
-  #   Depth is read from `CAPACITY_HISTORY` and tooltip is still `cstring` pointing at
-  #   static text.
-  const tooltip_total =
-      "Every fixed reservation this binary makes for itself, added up: the program arena " &
-      "and both frame arenas at their full capacity (committed whether or not they're ever " &
-      "filled), the object " &
-      "pool above, the undo timeline -- which is " & $CAPACITY_HISTORY & " more whole " &
-      "copies of that pool, and the largest single entry here -- tessellation storage, " &
-      "and the panel's own state. Excludes whatever Dear ImGui, SDL, or the graphics " &
-      "driver allocate on their own account, which this process cannot see or account for."
-  gui.tooltip(tooltip_total)
+  # Fold to one literal, so tooltip is still `cstring` pointing at static text.
+  const tip_total = totalTip(LANGUAGE_WINDOW, CAPACITY_HISTORY)
+  gui.tooltip(tip_total)
 
 
 proc layoutDiagnostics*(panel: var Panel, scene: Scene) =
@@ -1383,10 +1350,7 @@ proc layoutDiagnostics*(panel: var Panel, scene: Scene) =
   if not panel.is_diagnostics_open: return
   gui.text words(NoteDiagnostics)
   gui.sameLine()
-  gui.helpMarker(
-    "Nothing on this panel changes what you can do here; it exists so a slow frame or " &
-    "a full object pool shows itself directly instead of just feeling wrong.",
-  )
+  gui.helpMarker words(NoteDiagnosticsAbout)
 
   layoutDiagnosticsFrameTime(panel)
   layoutDiagnosticsShare(panel)
@@ -1629,7 +1593,7 @@ const  #  Place help affordance and panel, and part help's columns.
 func actionDrawn(entry: HelpEntry): string =
   ## Write one entry's action as panel draws it, indent and touch marker included.
   ##   One writer, because column is sized by measuring exactly what is then drawn.
-  "  " & entry.action & (if entry.is_touch: "  (touch)" else: "")
+  "  " & (if entry.is_touch: touchMarked(LANGUAGE_WINDOW, entry.action) else: entry.action)
 
 
 proc layoutHelpTab(path: HelpPath; offset_outcome, width_rows, height_available: cfloat) =
