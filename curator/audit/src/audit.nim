@@ -26,7 +26,7 @@ import ./[
   justification, kinds, layout, names, packages_node, plan, prompts, prose, prose_own, provenance,
   record, toolchain, tree, waits, workflows,
 ]
-from ../../knower/src/knower import checkCap, checkFormLog, FILE_LOG
+from ../../knower/src/knower import checkCap, checkFormLog, folderLog, isLog, rowsLog
 
 export layout.Entry, layout.directoriesProject, layout.Tree
 
@@ -225,6 +225,7 @@ proc auditTree*(tree: Tree, only = ""): seq[Finding] =
     if e.path.startsWith(DIRECTORY_WORKFLOW):
       result.add checkScopes(e.path, e.content)
       result.add checkWindow(e.path, e.content, DAYS_RECENT)
+      result.add checkWeekday(e.path, e.content)
       result.add checkGate(e.path, e.content)
     if e.path.startsWith(DIRECTORY_WORKFLOW) or e.path.startsWith(DIRECTORY_ACTION):
       result.add checkActions(e.path, e.content)
@@ -306,11 +307,8 @@ proc auditTree*(tree: Tree, only = ""): seq[Finding] =
     if e.path in PATHS_PROMPT: result.add checkPrompt(e.path, e.content)
     # Constitution opens each start through import of `CLAUDE.md`, so it holds cap of its own.
     if e.path == PATH_CONSTITUTION: result.add checkSizeConstitution(e.path, e.content)
-    # Each log of claims holds at most its cap, which role that writes log clears by roll.
-    #   Log reads as figures read it (#1049).
-    if e.path.extractFilename == FILE_LOG:
-      result.add checkCap(e.path, e.content)
-      result.add checkFormLog(e.path, e.content)
+    # Each file of log of claims reads as figures read it (#1049).
+    if e.path.isLog: result.add checkFormLog(e.path, e.content)
     # Checker's own project names these families as data and carries fixture pages.
     #   So it would report itself.
     #   It holds no presentation target of its own to check.
@@ -327,6 +325,12 @@ proc auditTree*(tree: Tree, only = ""): seq[Finding] =
         result.add checkRecord(e.path, e.content)
   result.add checkStandardsAcross(glossaries)
   result.add checkDuplicates(documents)
+
+  # Log of claims of each project holds at most its cap over its files (#1049, #1676).
+  var rows_by_project: CountTable[string]
+  for e in tree:
+    if e.path.isLog: rows_by_project.inc e.path.folderLog, e.content.rowsLog
+  for (folder, count) in rows_by_project.pairs: result.add checkCap(folder, count)
 
   # Coverage reads project whole: font faces it names anywhere against characters it writes
   #     anywhere.

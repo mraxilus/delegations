@@ -2,6 +2,8 @@
 ##   Scope left out of block is `none`, never left alone.
 ##   Report step runs its own `run` block under `bash -e`, as runner hands it over.
 ##   Step of `posts.yml` that reads role line runs so too, over post of each length.
+##   Pattern that `nim.yml` and `npm.yml` look for runs over lines in form that koch prints.
+##     `test_packages_node.nim` holds koch to that form for tools behind.
 ##     Fake `gh` and fake `sleep` stand first on `PATH`, so no call reaches GitHub.
 ##     Suite moves time itself, so no wait passes (Article IX.12).
 ##   Cost: drive needs `bash` and `jq`, and skips where either lacks or where fake cannot run.
@@ -9,7 +11,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[json, options, os, osproc, sequtils, strtabs, strutils, tempfiles, unittest]
-import ../../src/[findings, workflows]
+import ../../src/[checks, findings, packages_node, workflows]
 
 
 const READS_RUNS = """
@@ -28,7 +30,9 @@ jobs:
   ##   Block naming any scope sets `actions` to `none` rather than leaving it alone.
 
 const  #  Locate report step of `watch.yml`, and hold fakes that drive it.
-  PATH_WATCH = currentSourcePath().parentDir / "../../../../.github/workflows/watch.yml"
+  DIRECTORY_WORKFLOWS = currentSourcePath().parentDir / "../../../../.github/workflows"
+    ## Locate workflows of repository.
+  PATH_WATCH = DIRECTORY_WORKFLOWS / "watch.yml"
   SCRIPT_GH = """#!/usr/bin/env bash
 [ "${1:-}" = --probe ] && exit 0
 state="$FAKE_STATE"
@@ -92,7 +96,7 @@ esac
   COUNT_CALLS = 4  ## Count `gh` calls of report that fails nowhere: run, jobs, issues, report.
   MARKER_CHECK = "<!-- watch:red:check -->"  ## Mark issue of `check`, whose run fake reads.
   MARKER_LEDGER = "<!-- watch:red:ledger -->"  ## Mark issue of `ledger`, which `check` never finds.
-  PATH_POSTS = currentSourcePath().parentDir / "../../../../.github/workflows/posts.yml"
+  PATH_POSTS = DIRECTORY_WORKFLOWS / "posts.yml"
     ## Locate workflow that answers post with no role line.
   SCRIPT_SED = """#!/usr/bin/env bash
 "$FAKE_SED" "$@" || exit
@@ -388,14 +392,40 @@ jobs:
   test "weekly schedule and DAYS_RECENT name one window":
     # Window is named twice, as cron and as constant, so change of one alone is finding.
     const weekly =
-      "on:\n  schedule:\n    - cron: '0 6 * * 1'\njobs:\n  a:\n    run: koch --recent\n"
+      "on:\n  schedule:\n    - cron: '0 6 * * 3'\njobs:\n  a:\n    run: koch --recent\n"
     check weekly.daysCron == 7
     check checkWindow("check.yml", weekly, 7).len == 0
     check "got `7` days against `1`" in checkWindow("check.yml", weekly, 1)[0].brief
     check checkWindow("check.yml", weekly, 1).anyIt(it.rule == "koch.recent-window")
-    check weekly.replace("* * 1", "* * *").daysCron == 1
-    check weekly.replace("* * 1", "* * 1-5").daysCron == 0  # shape untaught reads as 0
+    check weekly.replace("* * 3", "* * *").daysCron == 1
+    check weekly.replace("* * 3", "* * 1-5").daysCron == 0  # shape untaught reads as 0
+    check weekly.replace("* * 3", "1 * *").daysCron == 0  # monthly run is no daily one
+    check weekly.replace("* * 3", "* * * 4").daysCron == 0  # six fields are no schedule
     check checkWindow("ledger.yml", weekly.replace("--recent", ""), 1).len == 0  # no window
+
+
+  test "each weekly schedule names Wednesday, as digit alone":
+    # Usage of delegates resets on Thursday, so each weekly run ends before it (#1697).
+    # Domain is small, so each value of field is enumerated, seventh day as second Sunday.
+    func workflow(crons: openArray[string]): string =
+      ## Build workflow with each schedule of `crons`, in order.
+      result = "on:\n  schedule:\n"
+      for cron in crons: result.add "    - cron: '" & cron & "'\n"
+    for day in 0..7:
+      let found = checkWeekday("nim.yml", workflow(["17 5 * * " & $day]))
+      check found.len == ord(day != 3)
+      for f in found: check (f.rule, f.line) == ("koch.weekly-day", 3)
+    check "got `WED`" in checkWeekday("nim.yml", workflow(["17 5 * * WED"]))[0].brief
+    # Schedule after first one is read too, and at its own line.
+    check checkWeekday("a.yml", workflow(["0 6 * * 3", "0 6 * * 1"])).mapIt(it.line) == @[4]
+    check checkWeekday("a.yml", "    - cron: \"0 6 * * 3\"\n").len == 0  # either quote
+    # Each other form names no one weekday of each week, so it goes unread.
+    for days in ["* * *", "* * 1-5", "* * 1,4", "1 * 1", "* 1 1", "* * 1 4"]:
+      check checkWeekday("a.yml", workflow(["0 6 " & days])).len == 0
+    check checkWeekday("a.yml", "# Old day was `cron: '0 6 * * 1'`.\n").len == 0
+    # Comment after schedule leaves its fields as they are.
+    check checkWeekday("a.yml", "    - cron: '0 6 * * 1'  # Monday.\n").len == 1
+    check "    - cron: '0 6 * * 1'  # Monday.\n".daysCron == 7
 
 
 
@@ -472,6 +502,46 @@ suite "Posts":
         check drivePost(script, body) == (0, @["comment 41"])  # one comment answers it
       check drivePost(script, "<!-- mark -->\n" & LINE_ROLE).reports.len == 0  # comment first
 
+
+
+suite "Identifiers":
+  test "workflow finds each finding by its identifier, and takes crash of koch for none":
+    # Workflow once looked for words `finding(s).`, which XIII.2 leaves to reader.
+    #   Domain: rule of each finding of verb that workflow runs, other lines of koch, and crash.
+    proc isFound(pattern, line: string): bool =
+      ## Decide whether workflow finds line, by `grep` of its step.
+      execCmdEx("grep -Eq " & quoteShell(pattern), input = line & "\n").exitCode == 0
+
+    whereDrivable:
+      for (name, rules) in [
+        ("nim.yml", @[Check.PinDriver, Check.ReleaseDriver, Check.SeriesNewer]),
+        ("npm.yml", @[Check.PackageAdvised]),
+      ]:
+        let
+          workflow = readFile(DIRECTORY_WORKFLOWS / name)
+          pattern = workflow.split("identified='")[1].split("'")[0]
+        for rule in rules:
+          check pattern.isFound(finding("a/b", 0, rule, "Pin lags; got `1` against `2`.").toLine)
+          check pattern.isFound(finding("a/b", 7, rule, "Pin lags; got `1` against `2`.").toLine)
+        for other in [
+          "1 finding(s).", NOTE_BEHIND & ": Dev dependencies behind latest release:",
+          "Latest release of Nim 2.4 that nim-lang.org serves: `2.4.4`.",
+          "/home/runner/koch.nim(836) koch", "Error: unhandled exception: koch: x [OSError]",
+        ]:
+          checkpoint name & ": " & other
+          check not pattern.isFound(other)
+
+
+  test "issue of npm leaves out lines of tools behind, by identifier above them":
+    whereDrivable:
+      let
+        program = readFile(DIRECTORY_WORKFLOWS / "npm.yml").split("finding=\"$(awk '")[1]
+          .split("'")[0]
+        kept = ["Advisories that npm names in `a`:", "  `lodash`, high:", "1 finding(s)."]
+        behind = [NOTE_BEHIND & ": Tools behind:", "  `a`: locks `1` against `2`.",
+          "  `b`: locks `1` against `3`."].join("\n")
+        text = [behind, kept[0], kept[1], behind, kept[2]].join("\n") & "\n"
+      check execCmdEx("awk " & quoteShell(program), input = text).output.strip.splitLines == @kept
 
 
 suite "Merge gate":

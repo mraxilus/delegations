@@ -9,7 +9,7 @@ import std/[algorithm, options, random, sequtils, strutils, unittest]
 from std/unicode import `$`, Rune, runeAt, runeLen, runeLenAt, runeSubStr
 
 import ../../src/browser/editor
-from ../../src/browser/samples_layers import SAMPLES
+from ../../src/browser/samples_layers import SAMPLES, TEXT_TALE
 import ../../src/ricysoho/[grammar, layers, places, prose, selmaho]
 from ../../src/ricysoho/lists/cmavo import LIST_CMAVO
 from ../../src/ricysoho/lists/gismu import LIST_GISMU
@@ -728,11 +728,15 @@ suite "Internal: Editor":
       check text.toParagraphs == paragraphs  # `#1277D4`
 
 
-  test "Text outside paragraphs holds blanks alone, and each sample of page is one paragraph":
+  test "Text outside paragraphs holds blanks alone, and each sample of page is one paragraph, " &
+      "but for tale, which has one for each ni'o":
     for (_, text) in SAMPLES:
       let paragraphs = text.toParagraphs
       checkpoint text[0..<min(text.len, 40)]
-      check paragraphs == @[0..text.high]  # `#1277D4`
+      if text == TEXT_TALE:
+        check paragraphs.mapIt(text[it]) == text.split("\n\n")  # `#1277D4`
+        check paragraphs.allIt(text[it].startsWith("ni'o") and text[it].count("ni'o") == 1)
+      else: check paragraphs == @[0..text.high]  # `#1277D4`
     for (text, _) in PARAGRAPHS_TEXT:
       var is_inside = newSeq[bool](text.len)
       for paragraph in text.toParagraphs:

@@ -64,6 +64,11 @@ works in one folder, as `CURATOR.md` says. A second root coordinator would prese
 queue, and the Architect would again move between two places.
 
 So a new root coordinator starts from the `architect` label, and never from a list of its own.
+
+Its hooks read no message of an earlier thread. So the coordinator before it posts the last line of
+numbers of acts that `prompt` printed, on the issue that hands over. The new one gives its first
+acts from that line.
+
 Only the Architect starts a coordinator of an effort, and likely tells you when it does. You start
 none, because each delegate that you start holds one project (Start a delegate). Nothing checks
 how many coordinators work. The Architect holds it by starting each one.
@@ -353,8 +358,9 @@ Its parts come in this order, and a part with nothing in it does not show:
    - An entry links each post of yours that is neither a ruling nor a correction.
 3. **`**Waits on you**`**, over one table. Its columns are `#`, `Delegate`, `You do` and
    `Since (UTC)`.
-   - `#` holds the number of the act, as the messages of Give what waits number it. An item that the
-     Architect put off holds `Put off` there, and comes last.
+   - `#` holds the number of the act, as `C58`, which the messages of Give what waits give it. An
+     item that the Architect put off holds `Put off` there, and comes last. Its cell `You do` then
+     opens with the number, as `C14: …`.
    - `Delegate` holds the role string, as a link to the live thread. Build each link from the live
      threads at each sign-off, since a handover archives the thread before it.
    - `You do` names the act, and links its pull request or card.
@@ -364,7 +370,7 @@ Its parts come in this order, and a part with nothing in it does not show:
    what it waits for. It also names each source that you could not read, and why.
 5. **`**Recorded:**`** One line links each ruling and correction that you recorded since that
    message.
-6. **`**Reply like:**`** One line gives an example of an answer, as `merged, 4a 5b 6a`.
+6. **`**Reply like:**`** One line gives an example of an answer, as `merged C54 C61, C70a`.
 7. **`**Working:**`**, where a delegate still works or a hold waits on the reset. It gives the
    longest time left and your next read. No table of waits stands above it, and nothing follows it.
 
@@ -378,25 +384,50 @@ table.
 whose items belong together.** The next message comes when the Architect answers, or asks for the
 next one. A request for all of them asks for each message in one. The skill `groups` points here.
 
+**Test the merges of a message before you give it.** The skill `triage`, step 2, gives the command,
+which merges as GitHub does. Where two ready pull requests conflict, as in one file of claims, give
+the first alone. Give the other one once the first merged and its delegate took `main`.
+
+Give a pull request that stands on another one only after that other one merged, and GitHub shows
+it clean. Git joins each common ancestor of two branches, and GitHub can merge from one of them. So
+test a pull request with two ancestors from each one too: `git merge-base --all` lists them, and
+`--merge-base` of `git merge-tree` takes one.
+
 Each message holds these parts, in this order:
 
 1. **The heading** gives the place in the queue and the name, as `## 2 of 4 · Lojban`.
 2. **`**Why together:**`** is one line, for a group of two delegates or more alone.
-3. **The table of acts** has the columns `#`, `Act`, `Delegate` and `What follows`. Its numbers run
-   on over each message, so that one number names one act. A new act takes the next number, and
-   they start again at 1 once no act waits. An item put off keeps its number here, and its `Act`
-   ends with `(put off)`. Merges come first, and open with `Merge`. Then come decisions, which open
-   with `Decide`, then each other act.
+3. **The table of acts** has the columns `#`, `Delegate`, `Act` and `What follows`. Merges come
+   first, and open with `Merge`. Then come decisions, which open with `Decide`, then each other act.
+   - A new act takes the lowest free number above each number given that day, in UTC. So the
+     numbers of a day only rise, and show how much came. The first new act of a day takes `C1`.
+   - An open act keeps its number, also over midnight and while it is put off. A new act passes that
+     number by. The number of an act that finished is free again on the next day, once a sign-off
+     leaves that act out.
+   - The hook `prompt` prints your next ten numbers and each open act. Copy them, and count none.
+   - Each number opens with the letter C, for coordinator, as `C58`. The items of a delegate and
+     the issues have numbers too, so a bare number can name three things. Write the letter in each
+     place, as `act C58` in a sentence. Read a bare number in an answer as the number of an act.
+   - `Delegate` holds the role string, as a link to the live thread. An act of your own links yours.
+   - An item put off keeps its number here, and its block or card below. Its `Act` ends with
+     `(put off)`.
 4. **The block of each ready pull request**, whole and word for word: its bold line, its sentence
-   and its table. Above it stands the heading `### <number>`, with the number of the act.
+   and its table. Above it stands the heading, as `### C58 · [curator](…)`. It gives the number of
+   the act, and the link of its cell `Delegate`. So the Architect sees whose act it is, with the
+   table out of view.
 5. **The card of each decision**, in the same way, whole and word for word. Where your view differs,
-   one line of yours stands above the card, under your name.
-6. **`**Reply like:**`** names the acts by number, as `merged, 4a 5b 6a`.
+   one line of yours stands above the card, under your name. A fact stands below the block or the
+   card that it belongs to, with no heading.
+6. **`**Reply like:**`** names the acts by number, as `merged C54 C61, C70a`.
 7. **`**Next:**`** names each later delegate, with the count of its acts.
 
 Take each block and card from the transcript, since its home may lack a part of it. Items that the
 Architect put off come last. A decision asked again keeps the form of a whole card. Where a delegate
 gave no whole card, ask it for one, and fill no gap yourself.
+
+**A picture stands right below the block or the card that it belongs to.** Write the message up to
+the end of that block. Send the picture, then go on with the next heading in the same turn. The app
+shows text and files in the order in which you send them.
 
 **Your own card keeps the whole form too** (`GUIDE.md`, A decision). It stands on GitHub before
 you give it, and its home has the label `architect`. Never ask a question with options in another
@@ -415,8 +446,7 @@ back through the updates, oldest first, and ends at your sign-off.
 
 - **Each update has three parts.** One bold sentence says what changed. It opens with 🆕 and the
   role string of the delegate, as a link to its live thread. Two or three sentences then give the
-  context, and link the pull request or the issue. Then each picture follows, as a file attached
-  to the message.
+  context, and link the pull request or the issue. Then each picture follows at once, as a file.
 - **An update links, and explains nothing in full.** The context says why the delegate made the
   change, where it stands, and what waits on the Architect. The Architect follows a link to learn
   more.
@@ -502,6 +532,7 @@ commit or a push from that branch shows that you did not follow this file. So th
 | --- | --- |
 | `start` | prints your role, the read order of this file, and the command that reads your queue |
 | `prompt` | prints the time of each message, and names `/groups` and `/triage all` |
+| `prompt` | prints the next numbers of acts, the highest one of the day and each open act |
 | `path` | refuses each write inside the clone |
 | `bash` | refuses each git command that writes, but `git fetch` and the fast-forward to `main` |
 | `bash` | refuses `git commit` and `git push`, and names `/refresh` |
@@ -533,16 +564,22 @@ turn opens with them:
   does not name;
 - a part of your sign-off that says `None.`, and a table with no line `**Reply like:**`;
 - a table whose columns differ from the columns of its section;
-- a cell `#` that holds neither a number nor `Put off`, and a number out of order;
+- a cell `#` that holds neither a number as `C58` nor `Put off`, and a number out of order;
+- a cell `#` of the table of acts that holds anything but a number as `C58`;
+- a new act whose number is not the lowest free one above each number given that day;
+- an open act with another number than before, and one number over two acts;
+- a line `**Reply like:**` that names no act by its number, or that holds a bare number;
 - a cell `Delegate` whose link does not open with `https://claude.ai/code/session_`;
 - a cell `Since (UTC)` that holds more than a time, or a date and a time;
 - a live update whose bold sentence links no live thread;
 - a live update whose context holds fewer than two or more than three sentences;
-- a turn that sends a picture with no live update before it;
+- a picture that stands right below neither a live update nor the block or the card of an act;
 - options with letters that stand under no name of a decision;
 - a card or a block that no tool result since the last message of the Architect holds whole;
 - a message of what waits with no heading, no table of acts or no line `**Reply like:**`;
 - an act of the table, a merge or a decision, whose block or card does not stand under its number;
+- a heading over a block or a card that does not give the link of the delegate of its act;
+- a card under an act that opens with `Merge`, and a block under one that opens with `Decide`;
 - a card or a block of such a message that breaks the form of `GUIDE.md`;
 - a name of a delegate in your own words, outside a table, that links no thread;
 - a post that holds a block quote, and a relayed ruling that gives no time.

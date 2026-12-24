@@ -171,6 +171,11 @@ that it spells, as (VI.9).
   `for a in Step:` reads as the domain. Use `seq`, `Table` and `string` only at compile time, or in
   a tool that runs once. At runtime, use `string` only for display. Give a field its default inline,
   and mark each field whose absence is a mistake `{.requiresInit.}`.
+- **Shown words:** hold the words that a page or a window shows in
+  `array[Message, array[Language, string]]`, over two closed enums (XIII.1). A missing cell or row
+  stops the build, and a `static` block refuses an empty cell. A message that holds a value is a
+  `func` with a `case` over the language, since `if` and `else` would show another language in
+  silence.
 - **Signatures:** put commas between parameters, and semicolons between groups only where one
   group holds several parameters of one type. A tuple type takes commas between its fields. Use
   `result` for an accumulation, a bare final expression for a simple value, and `return` only

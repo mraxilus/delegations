@@ -469,6 +469,9 @@ proc keysDropped(node: JsObject) {.importjs: "#.querySelectorAll('[data-w], [dat
   ## vimcu le stuna'u be ro valsi .e ro linji pe `node`
 proc emptied(node: JsObject) {.importjs: "#.replaceChildren()".}
   ## vimcu ro panzi be le dacti
+proc changedTo(node: JsObject, text: cstring): bool {.discardable, importjs:
+  "(function(n, t) { if (n.drawnAs === t) return false; n.drawnAs = t; return true; })(#, #)".}
+  ## morji lo du'u ro panzi be `node` cu se pixra ta'i `text` gi'e jdice lo du'u ri cnino
 proc replaced(node, child: JsObject) {.importjs: "#.replaceChildren(#)".}
   ## basti ro panzi be le dacti `child`
 proc closest(node: JsObject, selector: cstring): JsObject {.importjs: "#.closest(#)".}
@@ -706,7 +709,7 @@ func counted(node: Node): int =
   ## lo klani be lo jgena poi na genvla gi'e zvati `node`
   if node.is_terminal: return 0
   result = 1
-  for child in node.children: result += child.counted
+  for k in 0 ..< node.children.len: result += node.children[k].counted
 
 
 proc toParagraph(text: string, is_placed: bool): Paragraph =
@@ -3680,6 +3683,7 @@ var  # lo nu pixra le linji poi denpa lo nu le nu ciska cu sisti
     ##   .i le selci'a pe `CURRENT` cu cnino
     ##   .i ku'i le valsi .e le linji pe ri cu tolcnino
   TOP_HELD = NaN  ## le gapru be le korbi ne'i le se viska poi le papri cu jgari ke'a
+  CARET_HELD = -1  ## le stuzi be le korbi poi le papri cu jgari le linji pe ke'a
   SCROLL_HELD = 0.0  ## le stuzi pe le se viska ba le romoi nu jgari to `scrolledAt` toi
   TIME_HELD_END = 0.0
     ## le temci poi le papri cu sisti lo nu jgari le linji pe le korbi to `now` toi
@@ -5296,8 +5300,8 @@ func diff*(source, goal: cstring): (int, int, cstring) =
   (low, source.lengthUnits - k, goal.slice(low, goal.lengthUnits - k))
 
 
-func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): Model =
-  ## le se tcidu poi muvdu ja'i pa nu cenba
+func shift(goal: var Model, model: Model, low, high: int, inserted, text: cstring) =
+  ## muvdu le se tcidu pe `model` ja'i pa nu cenba gi'e punji ri `goal`
   ##   .i lo valsi poi lidne le nu cenba cu stali
   ##   .i lo valsi poi selkra le nu cenba cu muvdu
   ##   .i pa valsi poi le nu cenba cu pencu le fanmo .a le krasi be ke'a cu banro
@@ -5305,6 +5309,8 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
   ##   .i se ki'u bo pa valsi poi le nu cenba cu katna ke'a cu stali le pagbu be ke'a po'o
   ##       poi na se vimcu
   ##   .i no valsi cu cfari ne'i lo valsi poi lidne ke'a
+  ##   .i `goal` cu se ciska bu'u le vo'a stuzi po'o
+  ##   .i ki'u bo pa fancu poi dunda pa se tcidu cu fukpi ro valsi be ri fi `JavaScript`
   ##   .i pa linji cu stali ro valsi poi stali
   let d = inserted.lengthUnits - (high - low)
   var is_solid = inserted.lengthUnits > 0
@@ -5314,13 +5320,13 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
   template moved(at: int): int =
     ## le stuzi poi `at` cu muvdu fi ke'a
     if at >= high: at + d else: min(at, low)
-  result = Model(text: text, rows: model.rows, nodes: model.nodes, sentences: model.sentences,
+  goal = Model(text: text, rows: model.rows, nodes: model.nodes, sentences: model.sentences,
       is_moved: true, nif: model.nif, is_placed: model.is_placed, waiting: model.waiting)
   for stop in model.stops:
     var found = stop
     (found.at, found.ending, found.opened) = (moved(stop.at), moved(stop.ending),
         moved(stop.opened))
-    result.stops.add found
+    goal.stops.add found
   var
     index = newSeq[int](model.words.len)
     after = 0
@@ -5337,14 +5343,14 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
       index[i] = -1
       continue
     after = e
-    index[i] = result.words.len
+    index[i] = goal.words.len
     # pa valsi poi zvati lo bartu be le cenba cu stali le sinxa .e le valsi poi ke'a se tcidu
     #     ta'i ke'a
     let
       is_outside = word.e < low or word.s > high
       is_kept = word.sign_s >= 0 and is_outside
       shift = if word.s > high: d else: 0
-    result.words.add Word(s: s, e: e, group: word.group, gloss: word.gloss,
+    goal.words.add Word(s: s, e: e, group: word.group, gloss: word.gloss,
         text: text.slice(s, e), spoken: if is_outside: word.spoken else: text.slice(s, e),
         sign_s: if is_kept: word.sign_s + shift else: -1,
         sign_e: if is_kept: word.sign_e + shift else: -1, refusal: word.refusal,
@@ -5364,8 +5370,8 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
     moved.first = first
     moved.last = last
     moved.parent = if parent >= 0: kept[parent] else: -1
-    kept[k] = result.bars.len
-    result.bars.add moved
+    kept[k] = goal.bars.len
+    goal.bars.add moved
   # pa stuzi cu stali va'o lo nu ro valsi pe ke'a cu stali
   for found in model.places:
     let words = [found.first, found.last, found.head, found.unit_first, found.unit_last]
@@ -5376,22 +5382,27 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
     moved.head = index[found.head]
     moved.unit_first = index[found.unit_first]
     moved.unit_last = index[found.unit_last]
-    result.places.add moved
+    goal.places.add moved
   # pa brivla cu stali le cmavo be `SE` va'o lo nu ro valsi pe ke'a cu stali
   for found in model.converted:
     if [found.first, found.head].anyIt(it notin 0 ..< index.len or index[it] < 0): continue
     var moved = found
     moved.first = index[found.first]
     moved.head = index[found.head]
-    result.converted.add moved
+    goal.converted.add moved
 
 
-func shiftedTo(model: Model, text: cstring): Model =
-  ## le se tcidu pe `model` poi muvdu ja'i le nu cenba poi zbasu `text` to `shifted` toi
+func shift(goal: var Model, model: Model, text: cstring) =
+  ## muvdu le se tcidu pe `model` ja'i le nu cenba poi zbasu `text` gi'e punji ri `goal`
   ##   .i le se tcidu poi le selci'a be ke'a du `text` cu stali
   let (low, high, inserted) = diff(model.text, text)
-  if low == high and inserted.lengthUnits == 0 and model.text == text: model
-  else: model.shifted(low, high, inserted, text)
+  if low == high and inserted.lengthUnits == 0 and model.text == text: goal = model
+  else: goal.shift(model, low, high, inserted, text)
+
+
+func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): Model =
+  ## le se tcidu poi muvdu ja'i pa nu cenba to `shift` toi
+  result.shift(model, low, high, inserted, text)
 
 
 func sentenceAt(model: Model, word: int): int =
@@ -5603,8 +5614,11 @@ proc redrawnUnits(
   # le pixra cu cenba ro pagbu poi cenba gi'e cmene ri
   #   .i ro da poi lo cnino pixra cu vimcu ke'a cu se vimcu ji'a to `drawn` toi
   (IS_DRAW_PENDING, ANSWER_PENDING) = (false, none(Model))
+  # le pixra cu ralte `model` ta'i lo nu le dacti po'o cu cenba
+  #   .i ki'u bo pa nu fukpi cu kancu ro valsi pe le selci'a
+  #   .i `CURRENT` cu fukpi ki'u lo nu `paragraphsMerged` cu cenba le re se tcidu pa roi ro ri
   CURRENT = model
-  view.model = model
+  view.toJs.model = model.toJs
   view.units = units
   inc view.revision
   if view.hovered.isSome:
@@ -5763,8 +5777,8 @@ proc modelPending(): Model =
   ##   .i le se tcidu cu se lebna le se tcidu pe le gunka .a le pixra
   if not IS_DRAW_PENDING: return CURRENT
   IS_DRAW_PENDING = false
-  result = if ANSWER_PENDING.isSome: ANSWER_PENDING.get.shiftedTo(CURRENT.text)
-    else: DRAWING.model.shiftedTo(CURRENT.text)
+  if ANSWER_PENDING.isSome: result.shift(ANSWER_PENDING.get, CURRENT.text)
+  else: result.shift(DRAWING.model, CURRENT.text)
   ANSWER_PENDING = none(Model)
 
 
@@ -5801,6 +5815,12 @@ proc caretReturned(top: float) =
   scrolledBy(shift, true)
 
 
+proc caretOffset(): int =
+  ## le stuzi be le korbi ne'i le selci'a .a li ni'u 1
+  let chosen = selectionOffsets()
+  if chosen.isSome: chosen.get[1] else: -1
+
+
 proc caretHeld(top: float) =
   ## jgari le linji pe le korbi bu'u le stuzi `top` ze'a `TIME_HELD` to `#1489D5 c` toi
   ##   .i ba lo nu pixra kei lo pagbu poi jibni cu se pixra
@@ -5809,7 +5829,7 @@ proc caretHeld(top: float) =
   ##   .i va'o lo nu le korbi na zvati le se viska kei ti jgari no da
   ##   .i ki'u bo pa nu cenba poi darno le se viska cu muvdu no se viska
   if top.isNaN or top < 0 or top >= heightView(): return
-  (TOP_HELD, TIME_HELD_END) = (top, now() + TIME_HELD)
+  (TOP_HELD, CARET_HELD, TIME_HELD_END) = (top, caretOffset(), now() + TIME_HELD)
   caretReturned(top)
   SCROLL_HELD = scrolledAt()
 
@@ -5844,7 +5864,15 @@ proc drawnPending*() =
     (keep, model, top) = (selectionOffsets(), modelPending(), caretTop(EDITOR))
     is_held = IS_JOB_PENDING and TEXT_ASKED == CURRENT.text
   if not model.redrawnUnits(keep, is_held): drawn(model, keep) else: structured()
-  if IS_JOB_PENDING: jobShown(JOB_PARAGRAPHS, JOB_WAITING)
+  # pa se tcidu pe pa drata selci'a cu se vimcu to `textWanted` toi
+  #   .i ki'u bo le nu pixra ri cu basti ro ju'agri
+  #   .i ku'i le papri cu cpedu lo nu tcidu le ca selci'a
+  #   .i va'o lo nu le gunka ca'o tcidu kei le bavla'i pagbu be pa drata selci'a cu cfari le cnino
+  #       nu tcidu gi'e se pixra no roi to `started` toi
+  if is_held: jobShown(JOB_PARAGRAPHS, JOB_WAITING)
+  elif IS_JOB_PENDING:
+    IS_JOB_PENDING = false
+    asked(CURRENT.text)
   caretHeld(top)
 
 
@@ -6019,7 +6047,10 @@ proc replaced(text: cstring, key: cstring = "", caret = 0) =
   ##   .i le gunka cu tcidu ri to `changed` toi
   ##   .i se ki'u bo le papri cu denpa no nu tcidu
   ##   .i le pu selci'a cu stali le samtci gi'e xruti ca lo nu xruti pa nu cenba
-  if text == CURRENT.text: return
+  ##   .i va'o lo nu le mupli pu se jarco kei le papri cu jarco le krasi be ri po'o
+  if text == CURRENT.text:
+    SELF.scrollTo(0, 0)
+    return
   kept()
   UNDO.add Edit(text: CURRENT.text, a: max(0, CARET_KEPT), f: max(0, CARET_KEPT), key: KEPT_KEY)
   REDO.setLen 0
@@ -6530,12 +6561,16 @@ proc returned(should_show = true) =
   let is_outside = selectionOffsets().isNone
   EDITOR.focusedStill
   if is_outside: selected(max(0, ANCHOR_KEPT), max(0, CARET_KEPT))
+  # `caretWord` cu pixra le se tcidu poi denpa
+  #   .i se ki'u bo le se cuxna cu se tcidu ba ri to `#1489` toi
+  #   .i ki'u bo le cnino pixra cu ka'e ponse no se cuxna .a pa drata stuna'u be le valsi
   if not DRAWING.isNil and DRAWING.clicked.isSome:
-    let
-      words = DRAWING.wordsIn(DRAWING.clicked.get)
-      word = caretWord()
-      at = CURRENT.words[words.a].s
-    if word.isNone or word.get notin words: selected(at, at)
+    let word = caretWord()
+    if DRAWING.clicked.isSome:
+      let
+        words = DRAWING.wordsIn(DRAWING.clicked.get)
+        at = CURRENT.words[words.a].s
+      if word.isNone or word.get notin words: selected(at, at)
   let is_revealed = isNarrow() and not DRAWING.isNil and DRAWING.clicked.isSome
   if should_show and not is_revealed: caretShown()
 
@@ -7634,22 +7669,32 @@ proc listed(query: cstring) =
   ##   .i pa se sisku poi du pa valsi cu jarco ro se zukte ta'i le porsi be le vomoi pixra
   ##   .i lo kunti se sisku cu jarco ro batke pe `#menu` .e ro se zukte poi ponse no batke
   ##       to `#1561` toi
-  drawnPending()
-  let list = byId("palette-list")
-  list.emptied
-  ROWS.setLen 0
+  let
+    list = byId("palette-list")
+    is_blank = ($query).normal.len == 0
+  byId("palette").toggled("searched", not is_blank)
 
   # jarco le se zukte poi ponse no batke va'o lo nu le se sisku cu kunti
   #   .i no linji cu se cuxna
   #   .i ki'u bo pa nu danre `Enter` cu na ka'e zukte pa da poi le prenu na cuxna ke'a
-  let is_blank = ($query).normal.len == 0
-  byId("palette").toggled("searched", not is_blank)
+  #   .i ro linji cu stali va'o lo nu no selci'a be ri cu cenba to `#1489` toi
   if is_blank:
-    for command in commandsAll(false):
-      if command.is_rested:
-        discard list.rowed(command.label, command.state, command.key, command.act)
+    let commands = commandsAll(false)
+    var texts = cstring(NAMES_LANGUAGE[LANGUAGE_SHOWN])
+    for command in commands:
+      if command.is_rested: texts = texts.join("\n").join(command.label).join(command.state)
+    if list.changedTo(texts):
+      list.emptied
+      ROWS.setLen 0
+      for command in commands:
+        if command.is_rested:
+          discard list.rowed(command.label, command.state, command.key, command.act)
     moved(-1)
     return
+  list.changedTo("")
+  list.emptied
+  ROWS.setLen 0
+  drawnPending()  # le se facki cu vasru ro stuzi be pa valsi ne'i le ca selci'a
 
   # cuxna ro valsi .e ro se zukte poi mapti gi'e porsi lo girzu ta'i le traji vajni linji
   #   .i pa se sisku poi du pa valsi cu jarco ro se zukte ta'i le porsi be le vomoi pixra
@@ -7705,22 +7750,28 @@ proc sought() =
 proc offered() =
   ## jmina pa batke ro se ciska be le prenu gi'e sinxa le ca selci'a to `#1561` toi
   ##   .i pa se ciska poi na zvati ro batke cu se facki ta'i lo nu sisku
+  ##   .i ro batke cu stali va'o lo nu `KEPT_KEY` .e le vreji .e le pamoi linji be ri cu stali
+  ##   .i se ki'u bo pa batke cu tcidu le ca se ciska ca lo nu ri se samcu'a
   let chips = byId("texts")
   TEXTS_LISTED = keptAll()
   template held: untyped = TEXTS_LISTED
-  chips.emptied
-  byId("labels-texts").hidden = held.len == 0
-  for k in 0 ..< min(held.len, TEXTS_OFFERED):
-    let button = spanned("button", "chip", held[k].text.lineFirst).lojbanic
-    button.attribute("type", "button")
-    button.attribute("data-text", held[k].key)
-    button.pressed(held[k].key == KEPT_KEY)
-    chips.append button
-    let kept = held[k]
-    capture kept:
-      button.listened("click", Work.Controls, proc(event: JsObject) =
-        paletted(false)
-        replaced(kept.text, kept.key, kept.caret))
+  let count = min(held.len, TEXTS_OFFERED)
+  var texts = KEPT_KEY
+  for k in 0..<count: texts = texts.join("\n").join(held[k].key).join(held[k].text.lineFirst)
+  if chips.changedTo(texts):
+    chips.emptied
+    byId("labels-texts").hidden = held.len == 0
+    for k in 0..<count:
+      let button = spanned("button", "chip", held[k].text.lineFirst).lojbanic
+      button.attribute("type", "button")
+      button.attribute("data-text", held[k].key)
+      button.pressed(held[k].key == KEPT_KEY)
+      chips.append button
+      capture k:
+        button.listened("click", Work.Controls, proc(event: JsObject) =
+          let kept = TEXTS_LISTED[k]
+          paletted(false)
+          replaced(kept.text, kept.key, kept.caret))
   let samples = byId("samples").queryAll("button")
   for k in 0..<samples.len: samples[k].pressed(TEXTS_GIVEN[k] == CURRENT.text)
 
@@ -7735,13 +7786,18 @@ proc paletted(is_shown: bool) =
   if not is_shown:
     returned()
     return
+  # le liste cu se pixra pu lo nu le papri cu pixra le se tcidu to `#1489` toi
+  #   .i pa valsi poi ca'o se ciska cu mulno ca ti ki'u lo nu le cuxna pe le batke cu cliva
+  wordClosed()
   let input = byId("palette-input")
   quieted(false)
   kept()
   input.value = cstring("")
   offered()
   listed("")
-  if IS_TOUCHED: byId("palette").focused else: input.focused
+  # le liste cu zvati le gapru be le se viska
+  #   .i se ki'u bo no da cu nitcu lo nu le papri cu muvdu
+  if IS_TOUCHED: byId("palette").focusedStill else: input.focusedStill
 
 
 const ITEMS_MENU = cstring("button, .menu input, summary, a, [role=option]")
@@ -7999,8 +8055,11 @@ proc wiredEditor() =
   #   .i ro nu cenba cu rapli rinka lo nu jgari to `caretHeld` toi
   #   .i ki'u bo le papri cu pixra pa pagbu po'o ca pa pixra
   #   .i le nu sisti cu lidne le nu le samtci cu jgari pa cnino stuzi to `is_early` toi
+  #   .i le nu jgari cu srana pa stuzi be le korbi po'o
+  #   .i se ki'u bo pa nu ri muvdu secau lo nu danre cu sisti ri ji'a mu'a lo nu voksa jitro
   discard EDITOR.observed(proc() =
-    if now() < TIME_HELD_END and not IS_REVEALING: caretHeld(TOP_HELD))
+    if now() >= TIME_HELD_END or IS_REVEALING: return
+    if caretOffset() == CARET_HELD: caretHeld(TOP_HELD) else: TIME_HELD_END = 0.0)
   for name in [cstring("keydown"), "pointerdown", "wheel", "touchstart"]:
     DOCUMENT_PAGE.listened(name, Work.Controls, is_early = true, handler = proc(event: JsObject) =
       TIME_HELD_END = 0.0
@@ -8149,7 +8208,7 @@ proc current*(): Model = CURRENT
 
 proc loadedAll*() =
   ## pixra ro pagbu be le selci'a pe le papri
-  ##   .i le cipra pe `browser/suite_editor.nim` po'o cu pilno ri
+  ##   .i le cipra pe `tests/browser` po'o cu pilno ri
   ##   .i le pixra poi ca zvati cu stali lo nu pixra ro pagbu
   ##   .i ku'i pa cnino pixra cu pixra lo pagbu poi jibni le se viska po'o
   if DRAWING.isNil: return
@@ -8245,7 +8304,7 @@ proc facesTaken() =
 
 proc wiredPage*() =
   ## jitro le stuzi be lo nu ciska .e lo batke gi'e pixra le romoi se ciska be le prenu
-  ##   .i va'o lo nu le samtci cu ralte no se ciska kei pixra le pamoi mupli to `#1561` toi
+  ##   .i va'o lo nu le samtci cu ralte no se ciska kei jarco le lisri to `TEXT_TALE` toi
   EDITOR = byId("editor")
   wiredEditorPage()
   wiredEditor()
@@ -8258,7 +8317,10 @@ proc wiredPage*() =
   DOCUMENT_PAGE.fonts.listened("loadingdone", Work.Drawing, proc(event: JsObject) = facesTaken())
   let held = keptAll()
   if held.len == 0:
-    drawn(cstring(SAMPLES[0][1]).toModel(true, IS_STRUCTURE), none((int, int, bool)))
+    # le gunka cu tcidu le lisri ki'u lo nu ri clani
+    #   .i se ki'u bo le papri cu jarco le selci'a pu lo nu tcidu
+    CURRENT.text = cstring("")
+    changed(cstring(TEXT_TALE), 0, is_shown = true)
     EDITOR.focusedStill
     selected(0, 0)
     return

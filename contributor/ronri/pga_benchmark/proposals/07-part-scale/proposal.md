@@ -153,9 +153,9 @@ of pin but for an integer part number, and it keeps the import of `./cayleys`.
 - **Comparison far out.** Noise of `=~` at a distance is measured at rga4d alone. In the
   conformal algebras it is unmeasured, and only `grade` is measured.
 - **Basis-set types.** `=~`, `grade` and `m =~ s` take each `MultivectorOf[B]`, and read only the
-  parts of B. `gradeAnti` and `isMixed` still take the whole multivector, as at pin. Step 6 of
-  [the order of work on basis sets](https://github.com/mraxilus/delegations/issues/959) holds
-  them. Where m lacks the scalar, `m =~ s` copies m into a type of one basis more.
+  parts of B. `gradeAnti` and `isMixed` still take the whole multivector, as at pin, and P20,
+  `typed-queries`, gives them each type. Where m lacks the scalar, `m =~ s` copies m into a type of
+  one basis more.
 - **Copy by hand.** `toMultivectorOf` called inside `pga/multivectors.nim` stops the build under
   Nim 2.4.0, since it finds `convertByBasis` of P04 undeclared there. So `m =~ s` widens m by a
   loop of its own. A build of 2026-12-12 at rga4d and cga5d shows that stop, and a call from

@@ -18,7 +18,7 @@ import ../../src/knoller/[
   command, compilers, edits, markers, proofs, purity, reports, rewrites, rules, symbols,
 ]
 from ../../src/knoller/command {.all.} import
-  joined, nimblesNearest, Part, resolveMarkers, resolvePures, USAGE
+  filesNamed, joined, locked, nimblesNearest, Part, resolveMarkers, resolvePures, USAGE
 import ./stubs
 
 
@@ -155,7 +155,7 @@ suite "Command line":
   test "path is required, and option other than `--check` is usage error":
     check parseOptions(["a.nim"]).get.paths == @["a.nim"]  # path alone fixes
     check parseOptions(["--check", "a.nim", "src"]).get.is_check  # check, two paths
-    check parseOptions([]).isNone  # no path
+    check parseOptions([]).isNone  # `initOptParser` reads command line of this binary: no path
     check parseOptions(["--check"]).isNone  # option alone names no path
     check parseOptions(["--width=80", "a.nim"]).isNone  # no style option
     check parseOptions(["--check=no", "a.nim"]).isNone  # check takes no value
@@ -166,6 +166,208 @@ suite "Command line":
     check parseOptions(["--form:terminal", "a.nim"]).get.form == some(Form.Terminal)
     check parseOptions(["--form:json", "a.nim"]).isNone  # two forms alone (STYLE.md §3)
     check parseOptions(["--nim", "a.nim"]).isNone  # compiler option names compiler
+
+
+  test "usage error says which option run takes not, and why":
+    # Case as found (review of knoller on #1549, 2026-12-24): `knoller --nim a.nim`.
+    #   Run printed usage alone, so no line said that option lacks its value.
+    # Domain: each option with value it takes, with none and with one it takes not, unknown
+    #     option of each length and kind, and no path.
+    for (arguments, wanted) in {
+      "--nim a.nim": @["Option takes path of compiler after `:`; got `` for `--nim`."],
+      "--form a.nim": @["Option takes `terminal` or `line` after `:`; got `` for `--form`."],
+      "--form:json a.nim":
+        @["Option takes `terminal` or `line` after `:`; got `json` for `--form`."],
+      "--check:no a.nim": @["Option takes no value; got `no` for `--check`."],
+      "--full=yes a.nim": @["Option takes no value; got `yes` for `--full`."],
+      "--width=80 a.nim": @["Knoller takes no such option; got `--width`."],
+      "-c a.nim": @["Knoller takes no such option; got `-c`."],
+      "--c a.nim": @["Knoller takes no such option; got `--c`."],  # dashes as typed
+      "-- a.nim": @["Knoller takes no such option; got `--`."],
+      "--rules a.nim": @["Option takes ids of rules after `:`; got `` for `--rules`."],
+      "a.nim --skip": @["Option takes ids of rules after `:`; got `` for `--skip`."],
+      "--check": @["Run names no path of file or directory."],
+      "--nim --bogus": @[
+        "Option takes path of compiler after `:`; got `` for `--nim`.",
+        "Knoller takes no such option; got `--bogus`.",
+        "Run names no path of file or directory.",
+      ],  # each one, in order given
+      "--check --full --nim:/p/nim --form:line --form:terminal --rules:tab --skip:fence a.nim":
+        newSeq[string](),
+      "--rules:nope a.nim": newSeq[string](),  # id is `idsUnknown`'s
+    }:
+      let arguments = arguments.splitWhitespace
+      check refusals(arguments) == wanted
+      check wanted.len == 0 or parseOptions(arguments).isNone  # no refused line runs
+
+
+  test "each file run names is read once, and run that names no Nim file is refused":
+    # Cases as found (review of knoller on #1549, 2026-12-24):
+    #   `knoller . b.nim` took two plans of one rename, and wrote `my_valuee` for `myValue`.
+    #   `knoller --check x.txt` printed `0 findings.` and exited 0, having read nothing.
+    # Domain: file named twice in same form, in two forms and beside its directory; file of other
+    #     extension alone and beside Nim file.
+    let
+      root = createTempDir("knoller_", "_named")
+      before = getCurrentDir()
+    defer: removeDir(root)
+    root.writeTree([("a.nim", "x\n"), ("b.nim", "x\n"), ("sub/c.nims", "x\n"), ("x.txt", "x\n")])
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    setCurrentDir(root)
+    defer: setCurrentDir(before)
+    check filesNamed(["b.nim", "b.nim"]) == (@["b.nim"], "")
+    check filesNamed(["b.nim", "./b.nim", root / "b.nim", "sub/../b.nim"]) == (@["b.nim"], "")
+    let listed = [".", "b.nim"].filesNamed
+    check listed.refusal.len == 0
+    check listed.files.mapIt(it.extractFilename) == @["a.nim", "b.nim", "c.nims"]
+    check filesNamed(["b.nim", "."]).files[0] == "b.nim"  # first path names it
+    check filesNamed(["b.nim", "."]).files.len == 3
+    check filesNamed(["x.txt", "b.nim"]) == (@["b.nim"], "")  # passed over
+    check filesNamed(["x.txt"]) == (newSeq[string](), "No path names Nim file; got `x.txt`.")
+    check filesNamed(["x.txt", "sub/../x.txt", "./x.txt"]).refusal ==
+        "No path names Nim file; got `x.txt` and 2 more."  # one line, however many paths
+    check filesNamed(["absent.nim"]).refusal ==
+        "Path names no file or directory; got `absent.nim`."
+
+
+  test "file that link names too is read at path of its own, never at path of link":
+    # Cases as found (review of #1680, 2026-12-24), each read at link that came first:
+    #   `a/test_a.nim` links to test file of package `z`, so `knoller --check .` took it for file
+    #       of no package, printed `0 findings.` and exited 0.
+    #   `a.nim` links to `x.txt`, so `knoller --check x.txt a.nim` read `x.txt` by no rule.
+    #   `a_link.nim` links to `z.nim`, so rename of declaration in `z.nim` was refused.
+    #   `co` links to checkout, so `a/test_a.nim` hid target that run named through `co`.
+    # Domain:
+    #   Link before its target and after it; link to file, to folder and to link.
+    #   Link whose target run names not, or is no Nim file; two links to one such target.
+    #   Target that run names through link above its checkout.
+    when defined(windows):
+      # Gap: `expandFilename` resolves no link there, and link asks right there.
+      #   So link reads as file of its own there (`PROVENANCE.md`, Command line).
+      skip()
+    else:
+      let
+        root = createTempDir("knoller_", "_links")
+        outside = createTempDir("knoller_", "_target")
+        before = getCurrentDir()
+      defer:
+        removeDir(root)
+        removeDir(outside)
+      root.writeTree([("d/m.nim", "x\n"), ("x.txt", "x\n")])
+      outside.writeTree([("o.nim", "x\n")])
+      for (target, link) in {
+        "m.nim": "d/a.nim",  # sorts before its target
+        "a.nim": "d/b.nim",  # link to link
+        "m.nim": "d/z.nim",  # sorts after its target
+        "d": "c",  # link to folder
+        ".": "co",  # link to checkout
+        "x.txt": "t.nim",  # target no rule reads
+        outside / "o.nim": "o.nim",  # target no listing holds
+        outside / "o.nim": "p.nim",
+      }: createSymlink(target, root / link)
+      check execCmd("git -C " & root.quoteShell & " init -q") == 0
+      check execCmd("git -C " & root.quoteShell & " add -A") == 0
+      setCurrentDir(root)
+      defer: setCurrentDir(before)
+      check ".".listed == (@["./d/m.nim", "./o.nim", "./t.nim"], "")
+      check "d".listed == (@["d/m.nim"], "")
+      check "c".listed == (@["c/m.nim"], "")  # listing alone keeps path as named
+      check filesNamed(["."]) == (@["./d/m.nim", "./o.nim", "./t.nim"], "")
+      for paths in [
+        @["c", "d"], @["d", "c"], @["c/m.nim", "d"], @["d/a.nim", "c/b.nim", "d/m.nim"],
+      ]:
+        check paths.filesNamed == (@["d/m.nim"], "")
+      for paths in [
+        @["d/a.nim", "co/d/m.nim"], @["co/d/m.nim", "d/a.nim"], @["c/m.nim", "co/d"],
+        @["c/a.nim", "co/co/d/m.nim"],
+      ]:
+        check paths.filesNamed.files.mapIt(it.replace("co/", "")) == @["d/m.nim"]
+      check filesNamed(["co/d", "d"]) == (@["d/m.nim"], "")
+      check filesNamed(["d/a.nim"]) == (@["d/a.nim"], "")  # link alone names it
+      check filesNamed(["d/b.nim", "d/a.nim"]) == (@["d/b.nim"], "")  # first of two links
+      check filesNamed(["x.txt", "t.nim"]) == (@["t.nim"], "")
+
+
+  test "rename that writes file through link writes it where run names its target":
+    # Case as found (second review of #1680, 2026-12-24): `one/use.nim` links to `../two/use.nim`,
+    #     and run of both packages reads it at `two`.
+    #   Rename of declaration in `one` was refused, as though run left `use.nim` alone.
+    # Domain: link of other package that run reads at its target, and that run reads not.
+    when defined(windows):
+      skip()  # Gap: link asks right there.
+    else:
+      let root = createTempDir("knoller_", "_across")
+      defer: removeDir(root)
+      root.writeTree([
+        ("one/one.nimble", "version = \"0.1.0\"\n"),
+        ("one/nim.cfg", "--path:\".\"\n"),
+        ("one/a.nim", "func my_thing*(x: int): int = x\n"),
+        ("two/two.nimble", "version = \"0.1.0\"\n"),
+        ("two/nim.cfg", "--path:\"../one\"\n"),
+        ("two/use.nim", "import a\n\necho my_thing(1)\n"),
+      ])
+      createSymlink("../two/use.nim", root / "one" / "use.nim")
+      check execCmd("git -C " & root.quoteShell & " init -q") == 0
+      check execCmd("git -C " & root.quoteShell & " add -A") == 0
+      let files = ["one/a.nim", "two/use.nim"].mapIt((it, readFile(root / it)))
+      var
+        toolchains = initToolchains()
+        listings = Listings()
+      let both = files.planRenames([], NIM, root, toolchains, listings, rules = {Rule.CaseName})
+      check both.mapIt(it.refusal) == @[""]
+      check both[0].edits.keys.toSeq.sorted == @["one/a.nim", "two/use.nim"]  # as run names them
+      let alone =
+        files[0..0].planRenames([], NIM, root, toolchains, listings, rules = {Rule.CaseName})
+      check alone.mapIt(it.refusal) ==
+          @["it would write `use.nim`, which this run leaves alone"]
+
+
+  test "nimble file whose copy lock beside it holds is passed over, however path names it":
+    # Cases as found (reviews of #1680, 2026-12-24):
+    #   `knoller p.nimble` rewrote file that `atlas.lock` holds, and `knoller ./p.nimble` passed it
+    #       over.
+    #   `knoller l.nimble`, link to that file, rewrote it too.
+    #   Run that named that file alone printed `0 findings.` and exited 0, having read nothing.
+    # Domain:
+    #   Path in each form, from directory of lock and from above it.
+    #   Link to such file, and link beside lock that holds its name.
+    #   Nimble file that lock beside it holds not, or that has no lock beside it; Nim file there.
+    let
+      root = createTempDir("knoller_", "_locked")
+      before = getCurrentDir()
+    defer: removeDir(root)
+    root.writeTree([
+      ("p.nimble", "x\n"),
+      ("other.nimble", "x\n"),
+      ("a.nim", "x\n"),
+      ("atlas.lock", "{\"nimbleFile\": {\"filename\": \"p.nimble\", \"content\": [\"x\"]}}\n"),
+      ("sub/q.nimble", "x\n"),
+      ("sub/atlas.lock", "{\"nimbleFile\": {\"filename\": \"q.nimble\", \"content\": [\"x\"]}}\n"),
+      ("free/p.nimble", "x\n"),
+    ])
+    setCurrentDir(root)
+    defer: setCurrentDir(before)
+    for path in [
+      "p.nimble", "./p.nimble", "sub/../p.nimble", root / "p.nimble", "sub/q.nimble",
+      "sub" / "q.nimble",
+    ]:
+      check [path].locked == @[path]
+    check ["other.nimble", "a.nim", "free/p.nimble"].locked.len == 0
+    when not defined(windows):  # asks right there, and resolves no link
+      createSymlink("p.nimble", root / "l.nimble")
+      for folder in ["far", "near"]: createDir(root / folder)
+      createSymlink("../sub/q.nimble", root / "far" / "q.nimble")  # lock beside target
+      createSymlink("../free/p.nimble", root / "near" / "p.nimble")
+      check ["l.nimble", "far/q.nimble"].locked == @["l.nimble", "far/q.nimble"]
+      check ["near/p.nimble"].locked.len == 0  # no lock beside either
+      writeFile(root / "near" / "atlas.lock", readFile(root / "atlas.lock"))
+      check ["near/p.nimble"].locked == @["near/p.nimble"]  # lock beside link
+    check filesNamed(["p.nimble"]).refusal ==
+        "Lock holds each file that paths name, so run reads none; got `p.nimble`."
+    check filesNamed(["p.nimble", "sub/q.nimble", "p.nimble"]).refusal ==
+        "Lock holds each file that paths name, so run reads none; got `p.nimble` and 1 more."
+    check filesNamed(["p.nimble", "a.nim"]) == (@["p.nimble", "a.nim"], "")  # `main` passes it over
 
 
   test "run takes fast rules alone, every rule under `--full`, and each rule it names or skips":
@@ -198,6 +400,8 @@ suite "Command line":
       check parseOptions(arguments).isNone
     check idsUnknown(["--rules:tab,nope", "--skip:also", "--full", "a.nim"]) == @["nope", "also"]
     check idsUnknown(["--rules:tab", "a.nim"]).len == 0
+    check idsUnknown(["--rules:tab,", "a.nim"]) == @[""]  # empty id among others
+    check idsUnknown(["--rules", "--skip", "a.nim"]).len == 0  # no value: `refusals` says so
     for option in ["--full", "--rules:", "--skip:", "experimental"]: check option in USAGE
 
 
@@ -757,6 +961,43 @@ suite "Command line":
     check both.code == 2  # usage error
     check both.lines[0] == "Run both names and skips rule; got `tab`."
 
+    # Refused run says why above usage, and exits 2.
+    const
+      breach = "## Do.\n\n{.experimental: \"strictFuncs\".}\n\n" &
+          "func f*(myValue: int): int = myValue\n  ## Do.\n"
+      nimble_locked = "version = \"0.1.0\"\nconst myName = 1\n"
+    root.writeTree([
+      ("p/x.txt", "x\n"),
+      ("q/atlas.lock", "{\"nimbleFile\": {\"filename\": \"q.nimble\", \"content\": []}}\n"),
+      ("q/b.nim", breach),
+      ("q/q.nimble", nimble_locked),
+    ])
+    check execCmd("git -C " & root.quoteShell & " add -A q") == 0
+    for (arguments, wanted) in {
+      "--nim p": "Option takes path of compiler after `:`; got `` for `--nim`.",
+      "--check p/p.txt": "Path names no file or directory; got `p/p.txt`.",
+      "--check p/x.txt": "No path names Nim file; got `p/x.txt`.",
+      "q/q.nimble": "Lock holds each file that paths name, so run reads none; got `q/q.nimble`.",
+    }:
+      let (output, code) = execCmdEx(
+        (@[binary] & arguments.splitWhitespace).mapIt(it.quoteShell).join(" "), workingDir = root
+      )
+      check output.splitLines[0] == wanted
+      check output.splitLines[1].startsWith("Usage: knoller")
+      check code == 2
+
+    # File named in two forms takes each edit of rename once, and locked nimble file takes none.
+    #   Read twice, module took each edit twice, which wrote `my_valuee`.
+    let
+      run = @[binary, "--rules:name-case", "--nim:" & NIM, "q", "./q/b.nim"]
+      (output, code) = execCmdEx(run.mapIt(it.quoteShell).join(" "), workingDir = root)
+    check output.splitLines.filterIt(it.len > 0) == @[
+      "q/b.nim:5: name-case fixed", "q/b.nim:5: name-case fixed", "2 findings in 1 file: 2 fixed.",
+    ]
+    check code == 0
+    check readFile(root / "q" / "b.nim") == breach.replace("myValue", "my_value")
+    check readFile(root / "q" / "q.nimble") == nimble_locked
+
     # File index holds and work tree lacks stops neither run nor pass asking compiler.
     root.writeTree([("p/gone.nim", "let gone* = 1  ## Set.\n")])
     check execCmd("git -C " & root.quoteShell & " add -A p") == 0
@@ -914,7 +1155,8 @@ suite "Command line":
     for (record, autocrlf, is_converted) in records:
       check record.isConverted(autocrlf) == is_converted
     check "a\r\nb\r\n".judged(true) == "a\nb\n" and "a\r\nb\r\n".judged(false) == "a\r\nb\r\n"
-    check "a\nb\n".restored(true) == "a\r\nb\r\n" and "a\nb\n".restored(false) == "a\nb\n"
+    check "a\nb\n".restored("", true) == "a\r\nb\r\n"
+    check "a\nb\n".restored("", false) == "a\nb\n"
 
     # Real checkout: git converts file committed with LF, and keeps file committed with CRLF.
     let
@@ -940,6 +1182,20 @@ suite "Command line":
     check root / "a.nim" in converted
     check root / "b.nim" notin converted  # commit keeps its CRLF, so finding stays
     check outside / "c.nim" notin converted  # git knows nothing of it
+
+
+  test "byte order mark stays first in file, and no rule reads it":
+    # Case held: `tests/stdlib/tbase64.nim` of Nim 2.4.4.
+    #   Fix wrote pragma before mark, so Nim read mark as letter of `discard` after it.
+    # Domain: mark at start alone, beside each line end checkout writes.
+    const mark = "\xEF\xBB\xBF"
+    for (given, is_converted) in [("discard 1\n", false), ("discard 1\r\n", true)]:
+      let text = (mark & given).judged(is_converted)
+      check text == "discard 1\n"
+      check text.restored(mark & given, is_converted) == mark & given
+      check given.judged(is_converted).restored(given, is_converted) == given
+    let inside = "let a = \"" & mark & "\"\n"
+    check inside.judged(false) == inside
 
 
   test "locked nimble file and file of no dialect are passed over":

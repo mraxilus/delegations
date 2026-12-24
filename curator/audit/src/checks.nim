@@ -166,6 +166,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   GateWorkflow = "workflow gate"  ## Ask that gate of merge reads verdict of each job beside it.
   CommitAction = "action commit"  ## Ask that action of third party names exact commit.
   WindowRecent = "recent window"  ## Ask that schedule and `DAYS_RECENT` name one window.
+  DayWeekly = "weekly day"  ## Ask that each weekly workflow runs on one weekday.
   MainCommit = "commit to main"  ## Ask that no commit lands on `main`.
   RewriteHistory = "history rewrite"  ## Ask that no push rewrites history remote holds.
   VerifyPush = "push verify"  ## Ask that no push skips pre-push hook.
@@ -220,6 +221,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that card or block coordinator relays stands as its source gave it.
   GroupWhole = "whole group"
     ## Ask that message of what waits holds its place, its acts, and number over each card.
+  ActNumber = "act number"
+    ## Ask that coordinator gives each act number that its earlier tables leave free, and keeps it.
   DelegateBare = "bare delegate"
     ## Ask that coordinator links each name of delegate to its thread.
   QuotePost = "post quote"  ## Ask that no post of coordinator quotes Architect in block quote.

@@ -46,6 +46,8 @@ itself fails where two blocks of a card touch, and a control page of the project
 | [P16 Typed comparison][typed-comparison] | proposal | `=~` across two basis-set types |
 | [P17 Grade in place][grade-in-place] | proposal | `grade` writes its result with no copy |
 | [P18 Alias results][alias-results] | proposal | alias returns its result with no copy on JS |
+| [P19 Typed selection][typed-selection] | proposal | one grade of a multivector of any type |
+| [P20 Typed queries][typed-queries] | proposal | antigrade, mixed test and text of any type |
 | [P99 Nimony port][nimony-port] | deferred | the library ported to Nimony, until its release |
 
 Progress and Performance show the library as it is. A **proposal** page shows a future state of the
@@ -100,8 +102,8 @@ one issue open until the pin follows. To follow head:
    each other one. Re-take those with `bench`, `sweep` or `evaluate <name>`. Then refresh each
    figure that a text cites from them. Name the commit of each figure of a run by hand at the
    earlier pin, since "pin" in a text means the new one.
-4. Run `gaps` and `pages`, publish each page that `drive` names, and record each one with
-   `published <name> <url>`.
+4. Run `gaps` and `drive`. Publish each page that `drive` names from its copy in `build/hosted/`,
+   which holds the doctype that the host needs. Record each one with `published <name> <url>`.
 
 ## Build and test
 
@@ -203,4 +205,6 @@ checked against.
 [typed-comparison]: https://claude.ai/artifact/5L9Ma72hfB29w5wKAaQdW5
 [grade-in-place]: https://claude.ai/artifact/6qpsNpcaSqRkUhEzEZPfym
 [alias-results]: https://claude.ai/artifact/6TYYjHHyxjJcQjHZravAMF
+[typed-selection]: https://claude.ai/artifact/GS2SNTrFVykWRNeYr7uqtb
+[typed-queries]: https://claude.ai/artifact/5Fx5G1aubzhcufvgzFYB5J
 [nimony-port]: https://claude.ai/artifact/L3Em5xnxr3K4CUyUo4AWN9
