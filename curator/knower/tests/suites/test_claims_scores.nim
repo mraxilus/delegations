@@ -764,6 +764,18 @@ suite "lines of figures":
     check few_builder.table(@[prior_critic_full]) == few_builder.table  # 151 pass window
 
 
+  test "window of levels keeps later position of one call past position 9, as integer":
+    # Case as found by review of 2026-12-24: no window test of levels held position of two digits.
+    #   So sort of position as text, which window of forms had, passed each test of levels.
+    # Domain: positions 9 and 10 of one call, in each order of rows.
+    var late, early = initClaimCall("c1", 0.95, State.Hit)
+    early.confidence = 0.55
+    (early.position, late.position) = (9, 10)
+    for claims in [@[early, late], @[late, early]]:
+      let kept = claims.talliesRecent(claims.marksDoubted, [], limit = 1)
+      check kept.mapIt(it.band) == @[91]  # claim 10, at 95%, and not claim 9
+
+
 
 suite "spread of each kind":
   test "spread gives 5th, 50th and 95th percentiles straight between ranks, from 3 values (#1179)":
