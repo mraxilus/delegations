@@ -181,7 +181,12 @@ holds the same text. `head -n 1` prints the line that names the format.
 
 ## Pages
 
-The tag page takes a pasted text and shows the gismu that a person might search by to find it.
+The tag page tries each function of this project. It tags a thing, reads each tag, and finds tagged
+things by a gismu, a lujvo or an English word. It also asks for the gismu that a person might search
+by to find a text. It follows the design of the Lojban editor of `ricyso'o`. The text stays in
+front, a card of the word chosen stands beside it, and `/` opens the search. The tags stay in the
+storage of your browser, and the page gives the command that tags the same thing for `tagger`.
+
 It has two front ends, which share one source, `pages/tagger.html`:
 
 - **On your machine.** Build the page, then serve it from the project folder:
@@ -201,12 +206,14 @@ It has two front ends, which share one source, `pages/tagger.html`:
   Opus 5.5 at effort `high` through the Claude usage of the viewer, and needs no key.
 
 Both front ends read each answer with the reader of `suggester`, compiled to JavaScript for the
-page.
+page. They also run each act with the verbs of `tagger`, compiled the same way. Under JavaScript,
+the page can show some lujvo in a form that CLL does not prefer, until `ricyso'o` fixes #1635.
 
 ## Status
 
 The tag page serves on your machine, and a suite posts a text to it and reads the report back.
-`nim r tools/build.nim drive` runs a suite of the page in Chromium. Its Artifact has not asked
+`nim r tools/build.nim drive` runs a suite of the page in Chromium, which drives each function
+through the events of the page. Its Artifact has not asked
 Claude live yet, so the answers of Opus at `high` without a schema are unmeasured.
 
 The tags, the index, the search and the command line work, and the suites hold them to CLL. They

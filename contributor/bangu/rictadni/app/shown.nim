@@ -14,7 +14,7 @@
 ##   |-----------------|-----------------------------------------------------------------------|
 ##   | `toShownAnswer` | read answer of `sample` for text: kept pairs, report and status       |
 ##   | `toShownServed` | read output, report and exit of child: gismu, report and status       |
-##   | `toCommand`     | command of `tagger` that tags note by gismu shown; empty where none   |
+##   | `toCommand`     | command of `tagger` that tags thing of name so; empty where no tag    |
 ##   |-----------------|-----------------------------------------------------------------------|
 
 {.experimental: "strictFuncs".}
@@ -36,9 +36,11 @@ type  #  Define what page shows for answer or run.
     status*: string  ## Hold one sentence under button.
     is_fail*: bool  ## Tell whether status reports failure: no gismu, or run refused.
 
-const  #  Name command, models, tier, effort and each status that page shows.
-  COMMAND_TAG = "tagger tag notes/text.md"
-    ## Hold command of `tagger` that tags note, before gismu.
+const  #  Name thing, command, models, tier, effort and each status that page shows.
+  NAME_DEFAULT* = "notes/text.md"  ## Hold name of thing in front before person names one.
+  COMMAND_TAG = "tagger tag "  ## Hold command of `tagger` that tags thing, before name and tags.
+  CHARACTERS_BARE = {'a'..'z', 'A'..'Z', '0'..'9', '.', '_', '/', ':', '-', '+', '=', '@', '%', ','}
+    ## Hold characters shell reads as themselves, so word holding no other needs no quote.
   MODEL_UNNAMED* = "the tier that answered"  ## Hold model report names where `sample` names none.
   MODEL_PAGE* = "claude-opus-5-5"
     ## Hold model page asks; `sample` takes no schema, so not that of CLI.
@@ -100,8 +102,15 @@ func toShownServed*(output, report: string; code: int): Shown =
     else: "Suggester refused to run, with exit " & $code & "; report says why."
 
 
-func toCommand*(pairs: openArray[Pair]): string =
-  ## Render command of `tagger` that tags note by each gismu shown; empty where none.
-  if pairs.len == 0: return ""
-  result = COMMAND_TAG
-  for pair in pairs: result.add " " & pair.gismu
+func toQuoted(word: string): string =
+  ## Quote word for POSIX shell where it holds character shell reads otherwise; else word alone.
+  ##   Tag needs it as name does, since apostrophe of lojban opens quote of shell.
+  if word.len > 0 and word.allIt(it in CHARACTERS_BARE): word
+  else: "'" & word.replace("'", "'\\''") & "'"
+
+
+func toCommand*(name: string, tags: openArray[string]): string =
+  ## Render command of `tagger` that tags thing of name with each tag; empty where none.
+  if tags.len == 0: return ""
+  result = COMMAND_TAG & name.toQuoted
+  for tag in tags: result.add " " & tag.toQuoted

@@ -62,6 +62,11 @@ type  #  Define fault and its repairs, and sentence that search tries them on.
     span*: Slice[int]  ## Hold bytes of sentence, from its first word to its last.
     repairs*: seq[Repair]  ## Hold repairs in order of text; empty where one word is not enough.
 
+  Reading* = object  ## Define what parser says of one sentence; siblings reach it.
+    span*: Slice[int]  ## Hold bytes of sentence, from its first word to its last.
+    lines*: seq[Slice[int]]  ## Hold bytes of each part that `.i` or `ni'o` opens, first one too.
+    is_faulty*: bool  ## Mark sentence that grammar refuses, or that holds word without reading.
+
   Sentence = seq[TerminalNif]  ## Define leaves that grammar reads together, unread ones among them.
 
 
@@ -124,6 +129,12 @@ func countLeaves(node: Node): int =
   ## Count terminals under node.
   if node.is_terminal: return 1
   for child in node.children: result += child.countLeaves
+
+
+func isErasing*(word: string): bool =
+  ## Test whether word is one that hides fault, i.e. `si`, `sa`, `su` or `fa'o`; `slips` reaches it.
+  let terminal = word.readWord.toTerminal
+  terminal.isSome and terminal.get in SELMAHO_ERASING.mapIt(it.toTerminal)
 
 
 func isUnread(leaf: TerminalNif): bool = leaf.terminal.startsWith(TAG_UNREAD)
@@ -241,13 +252,30 @@ func countTried(sentence: Sentence, places: openArray[Slice[int]]): int =
   places.countIt(it.a < sentence[reading.at].words[^1].finish) + 1
 
 
-func sentences*(text: string): seq[Slice[int]] =
-  ## Bound each sentence of text; `picks` reaches it.
-  text.readTextMarked.toNif.toSentence.toSentences.mapIt(text.places(it).span)
+func toLines(text: string, sentence: Sentence): seq[Slice[int]] =
+  ## Bound each part of sentence that `.i` or `ni'o` opens, as long quotation holds many.
+  ##   Part of one word joins next one, so none holds `ni'o` alone.
+  var line: Sentence
+  for leaf in sentence:
+    let is_opening = not leaf.isUnread and leaf.terminal.toTerminal in TERMINALS_CUTTING
+    if is_opening and line.len > 1:
+      result.add text.places(line).span
+      line.reset
+    line.add leaf
+  result.add text.places(line).span
+
+
+func sentences*(text: string): seq[Reading] =
+  ## Read each sentence of text once; `picks` and `slips` reach it.
+  for sentence in text.readTextMarked.toNif.toSentence.toSentences:
+    result.add Reading(
+      span: text.places(sentence).span, lines: text.toLines(sentence), is_faulty: sentence.isFaulty
+    )
 
 
 func isWhole*(text: string, kept: Slice[int]): bool =
   ## Test whether no sentence with fault reaches into bytes `kept` of text; `picks` reaches it.
+  ##   Judge sentence only where it reaches there, since search for repairs asks for each change.
   let sentences = text.readTextMarked.toNif.toSentence.toSentences
   for sentence in sentences:
     let span = text.places(sentence).span
