@@ -6,7 +6,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[random, sequtils]
+import std/[hashes, random, sequtils]
 
 import ../../app/teaching/[alignments, readings]
 import ../../src/tsicrepu
@@ -32,8 +32,9 @@ func toShares*(reading: int): Shares =
   result.silent = if reading == SILENCE: 1 else: 1 - CHANCE_SAID
 
 
-func speak*(sounds: seq[int], state: var Rand): Speech =
-  ## Make speech that says sounds.
+func speak*(sounds: seq[int], take = 0): Speech =
+  ## Make speech that says sounds, with other lengths in each take.
+  var state = initRand(hash((take, sounds)))
   result.frames = newSeqWith(state.rand(FRAMES_SILENCE), SILENCE.toShares)
   for sound in sounds:
     let count = state.rand(FRAMES_SOUND)

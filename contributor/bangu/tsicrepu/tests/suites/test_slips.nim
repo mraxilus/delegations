@@ -27,6 +27,14 @@ func other(sounds: seq[int]; at: int; state: var Rand): int =
     if result notin sounds[max(0, at-1)..min(sounds.high, at+1)]: return
 
 
+func run(sounds: seq[int], at: int): Slice[int] =
+  ## Give places of same letter around sound, as in `ii`, where one said sound can serve each.
+  ##   Other sound said for one of them can look extra beside rest, and nothing in speech tells.
+  result = at..at
+  while result.a > 0 and sounds[result.a-1].letter == sounds[at].letter: dec result.a
+  while result.b < sounds.high and sounds[result.b+1].letter == sounds[at].letter: inc result.b
+
+
 
 suite "Internal: Slips":
   setup:
@@ -36,7 +44,7 @@ suite "Internal: Slips":
 
   test "Each sound stands at its own frames, and right reading has no slip":
     for utterance in utterances:
-      let speech = utterance.sounds.speak(state)
+      let speech = utterance.sounds.speak
       check speech.scores.align(utterance.sounds).places == speech.places
       check speech.scores.findSlips(utterance.sounds).len == 0
       check speech.scores.shareClear(speech.places, utterance.sounds) == 1
@@ -47,10 +55,12 @@ suite "Internal: Slips":
       let at = state.rand(utterance.sounds.high)
       var said = utterance.sounds
       said[at] = utterance.sounds.other(at, state)
-      let found = said.speak(state).scores.findSlips(utterance.sounds)
+      let found = said.speak.scores.findSlips(utterance.sounds)
       check found.len == 1
-      check found[0].fault == Fault.Swapped
-      check (found[0].at, found[0].reading) == (at, said[at])
+      check found[0].reading == said[at]
+      let run = utterance.sounds.run(at)
+      if run.len == 1: check (found[0].fault, found[0].at) == (Fault.Swapped, at)
+      else: check found[0].fault != Fault.Missing and found[0].at in run.a..run.b+1
 
 
   test "Sound that is missing is named":
@@ -59,7 +69,7 @@ suite "Internal: Slips":
         at = state.rand(1..utterance.sounds.high)
         sounds = utterance.sounds
       if sounds[at].letter in [sounds[at-1].letter, sounds[min(sounds.high, at+1)].letter]: continue
-      let found = speak(sounds[0..<at] & sounds[at+1..^1], state).scores.findSlips(sounds)
+      let found = speak(sounds[0..<at] & sounds[at+1..^1]).scores.findSlips(sounds)
       check found.len == 1
       check (found[0].fault, found[0].at) == (Fault.Missing, at)
 
@@ -72,7 +82,7 @@ suite "Internal: Slips":
       if at > 0 and utterance.sounds[at-1] == extra: continue  # One long sound says both.
       let
         said = utterance.sounds[0..<at] & extra & utterance.sounds[at..^1]
-        found = said.speak(state).scores.findSlips(utterance.sounds)
+        found = said.speak.scores.findSlips(utterance.sounds)
       check found.len == 1
       check (found[0].fault, found[0].at, found[0].reading) == (Fault.Extra, at, extra)
 
@@ -85,6 +95,6 @@ suite "Internal: Slips":
 
   test "File gives sentence that it holds, or all of them":
     let sentences = PASSAGE.mapIt(it.text.toSaid.mapIt(it.reading))
-    check sentences.concat.speak(state).scores.findSentences(sentences) == 0..sentences.high
+    check sentences.concat.speak.scores.findSentences(sentences) == 0..sentences.high
     for i in 1..sentences.high:
-      check sentences[i].speak(state).scores.findSentences(sentences) == i..i
+      check sentences[i].speak.scores.findSentences(sentences) == i..i
