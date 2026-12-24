@@ -14,6 +14,12 @@ const VARIABLE_CHROMIUM = 'TALLIER_CHROMIUM';
 /** Most frames search for reading waits, far past those that any one needs. */
 const FRAMES_MOST = 600;
 
+/** Turns that two scripts take, each of which could leave one wrapper more. */
+const TURNS = 60;
+
+/** Most calls between script and browser: few for each of two wrappers, and far below `TURNS`. */
+const DEPTH_MOST = 24;
+
 /** Figures of one stretch of work; absent figure has no key. Names mirror `Measure`. */
 interface Figures {
   Time?: number; Elements?: number; Copies?: number; Fills?: number; SizesRead?: number;
@@ -322,23 +328,48 @@ async function driveMovers(page: Page): Promise<void> {
     counts.every(([, counted, made]) => counted >= 0 && counted <= made), JSON.stringify(counts));
 }
 
-/** Import tallier by second script, and stop first one while second one measures. */
+/** Import tallier by second script, and have both take turns, so that one always measures. */
 async function driveTwoScripts(page: Page, script: string, routines: string): Promise<void> {
-  const elements = await page.evaluate((source) => {
+  const [alone, wrong, depth_most] = await page.evaluate(([source, turns]) => {
     const names = 'return {startTally, stopTally, actWith};';
-    const second = new Function(`${source}\n${names}`)();
+    const second = new Function(`${source}\n${names}`)() as typeof globalThis;
+    const make = (): void => { for (let k = 0; k < 3; k += 1) document.createElement('i'); };
+    const count = (tallier: typeof globalThis): number => tallier.actWith(make).whole.Elements ?? -1;
+
+    // First script stops while second one measures.
     second.startTally();
     stopTally();
-    const act = second.actWith(() => {
-      for (let k = 0; k < 3; k += 1) document.createElement('i');
-    });
+    const alone = count(second);
+
+    // Then each one starts under wrappers of other one, over and over.
+    let [wrong, depth_most] = [0, 0];
+    const limit = Error.stackTraceLimit;
+    Error.stackTraceLimit = Infinity;
+    for (let turn = 0; turn < turns; turn += 1) {
+      const [idle, busy] = turn % 2 === 0 ? [window, second] : [second, window];
+      idle.startTally();
+      if (count(idle) !== 3 || count(busy) !== 3) wrong += 1;
+      busy.stopTally();
+      if (count(idle) !== 3) wrong += 1;
+      // Text that names constructor asks it for text while call stands, so stack shows each layer.
+      let depth = 0;
+      const name = { toString(): string { depth = new Error().stack!.split('\n').length; return 'i'; } };
+      document.createElement(name as unknown as string);
+      depth_most = Math.max(depth_most, depth);
+    }
     second.stopTally();
-    return act.whole.Elements;
-  }, script);
-  report('script that stops leaves counts of other script whole', elements === 3,
-    `${elements} of 3 elements`);
-  // Wrapper of first script stood below that of second one, so its next stop takes it away.
-  await page.evaluate(() => { startTally(); stopTally(); });
+    stopTally();
+    // Wrapper that stood below that of other script goes at next stop of its own.
+    for (const tallier of [second, window]) { tallier.startTally(); tallier.stopTally(); }
+    Error.stackTraceLimit = limit;
+    return [alone, wrong, depth_most] as const;
+  }, [script, TURNS] as const);
+  report('script that stops leaves counts of other script whole', alone === 3,
+    `${alone} of 3 elements`);
+  report('scripts that take turns each count each element once', wrong === 0,
+    `${wrong} of ${TURNS} turns wrong`);
+  report('scripts that take turns pile up no wrappers', depth_most <= DEPTH_MOST,
+    `${depth_most} calls deep after ${TURNS} turns`);
   report('each routine of browser stands again at next stop after both scripts stopped',
     await readRoutines(page) === routines, `${routines.length} characters compared`);
   await page.evaluate(() => { startTally(); });
