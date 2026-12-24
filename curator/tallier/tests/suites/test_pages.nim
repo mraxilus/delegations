@@ -184,6 +184,17 @@ suite "Internal: Pages":
     MS_SIMULATED += 50.0
     TALLY_SUITE.browserTook(number, 12.0)  # comes after its frame closed at 16
     check TALLY_SUITE.reading(Unit.Frame).get.ms_browser == some(4.0)
+
+    # Found by reviewer on 2026-12-24: stage after posting stood in late share too, 20 of 20 ms.
+    let (number_late, ms_posted) = (TALLY_SUITE.numberFrame, MS_SIMULATED)
+    TALLY_SUITE.stage(Stage.DrawAll): MS_SIMULATED += 20.0
+    MS_SIMULATED += 3.0
+    TALLY_SUITE.frame
+    TALLY_SUITE.stage(Stage.Pick): MS_SIMULATED += 1.0  # belongs to next frame, so changes nothing
+    TALLY_SUITE.browserTook(number_late, ms_posted)
+    let late = TALLY_SUITE.reading(Unit.Frame).get
+    check late.rows[Stage.DrawAll].own[Measure.Time] == some(20.0)
+    check late.ms_browser == some(3.0)
     TALLY_SUITE.stop
 
 
