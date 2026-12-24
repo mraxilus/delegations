@@ -178,7 +178,7 @@ proc itemSuggested(suggestion: Suggestion): JsObject =
   if suggestion.confidence.isSome:
     let chance = LANGUAGE_PAGE.percent(suggestion.confidence.get)
     discard tile.append(make("span", "chance", chance).asData)
-  discard tile.append(make("span", "gloss", suggestion.gloss).asData)
+  discard tile.append(make("span", "gloss", suggestion.gloss).asEnglish)
   discard result.append(tile)
 
 
@@ -191,7 +191,7 @@ proc itemMeaning(meaning: Meaning): JsObject =
     chosen = button("meaning", "", proc(event: JsObject) = read(form))
   result = make("li")
   discard chosen.append(make("span", "", form).inLojban, make("span", "",
-      " · " & meaning.textEnglish).asData)
+      " · " & meaning.textEnglish).asEnglish)
   discard result.append(chosen)
 
 
@@ -384,7 +384,7 @@ proc read*(word: string) =
     for gloss in explanation.glosses:
       let row = make("tr")
       discard row.append(make("th", "", gloss.word).inLojban, make("td", "",
-          gloss.keyword & "; " & gloss.definition).asData)
+          gloss.keyword & "; " & gloss.definition).asEnglish)
       discard table.append(row)
     discard card.append(table)
   else:

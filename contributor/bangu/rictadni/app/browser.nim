@@ -82,6 +82,12 @@ proc asData*(element: JsObject): JsObject =
   element
 
 
+proc asEnglish*(element: JsObject): JsObject =
+  ## Say that text of element is data in English, as gloss of gismu is, whatever language page has.
+  discard element.asData.setAttribute(cstring("lang"), cstring("en"))
+  element
+
+
 proc asReport*(element: JsObject): JsObject =
   ## Say that text of element is report of command line, which is in English (`words.nim`).
   discard element.setAttribute(cstring("lang"), cstring("en"))
