@@ -1636,7 +1636,7 @@ a copy from two different font faces.
   finding, which names the table to add a row to. Alter one declared digest in its last character,
   and the fetch refuses the bytes and **leaves the store empty** rather than keeps them.
 - Cost: the store grows and nothing prunes it. A font face is less than 1 MB, and an archive or a
-  model is 13 MB to 132 MB. A fetched compiler is about 140 MB, and a built one about 2.4 GB. So
+  model is 2 MB to 132 MB. A fetched compiler is about 140 MB, and a built one about 2.4 GB. So
   one pin of a browser or a model outweighs all the font faces, which hold 5.7 MB.
 - **The Nim tarball is deliberately not here.** It is fetched and checksummed too, but its
   digest comes from the sidecar of upstream at fetch time, rather than from this table. It is
@@ -1706,8 +1706,21 @@ fetch that fails.
   suite failed through the proxy. Its line named `curl: (18) Transferred a partial file` for
   `NotoSansSymbols2-Regular.ttf`, and the store kept no bytes of it.
 
-**The store holds archives too, in a table of their own.** `drive` of ricyso'o runs the headless
-shell of Chrome for Testing, pinned, by ruling D1 a of #864.
+**A `/common/` tree is deferred.** The bar for admitting anything to one: the curator and at
+least two contributor projects use it, and each of them is named. A later refactor can then
+tell a common project nobody needs from one everybody does.
+
+The store is the only thing in the repository that clears that bar. Compilers, Atlas checkouts and
+npm are pinned for each project deliberately, and a tree with one inhabitant is a rename with a
+migration attached. So the published contract above serves, and the tree waits for a second case.
+
+**If it is ever built, the curator writes it and contributors only read it.** A shared tree
+that a contributor may write is a scope boundary the branch grammar cannot check.
+
+## Archives in the store
+
+**The store holds archives beside font faces, in a table of their own.** `drive` of ricyso'o runs
+the headless shell of Chrome for Testing, pinned, by ruling D1 a of #864.
 Each delegate pins each browser that its project drives. An archive maps no codepoints, so its
 row is the name, the whole address and the digest. Its name carries its version, since each
 release keeps one upstream file name, `chrome-headless-shell-linux64.zip`. The project unpacks
@@ -1739,16 +1752,21 @@ carries that checkpoint, `500k`, and the address alone carries the commit.
   licence, and the card of the model names CC BY 4.0.
 - Cost: a model is no archive, yet the table keeps the name `ARCHIVES`, which `ricyso'o` cites.
 
-**A `/common/` tree is deferred.** The bar for admitting anything to one: the curator and at
-least two contributor projects use it, and each of them is named. A later refactor can then
-tell a common project nobody needs from one everybody does.
+**A release of this repository serves the recordings that test how `tsicrepu` hears, as the
+Architect ruled (#1588D1 a).** The archive `tsicrepu-recordings-1.0.0.tar` holds 17 recordings, what
+each one says, and `CREDITS.md`. Each one is a file of Wikimedia Commons, taken from a dated copy at
+the Internet Archive. Lukys speaks 15 of them (CC BY-SA 3.0), and Nat Krause speaks the poem and the
+prayer (CC BY-SA 2.5). Dániel Arató wrote the poem, and the texts of both are CC BY-SA 4.0. The verb
+`pack` of `tsicrepu` builds the archive, and refuses any other bytes.
 
-The store is the only thing in the repository that clears that bar. Compilers, Atlas checkouts and
-npm are pinned for each project deliberately, and a tree with one inhabitant is a rename with a
-migration attached. So the published contract above serves, and the tree waits for a second case.
-
-**If it is ever built, the curator writes it and contributors only read it.** A shared tree
-that a contributor may write is a scope boundary the branch grammar cannot check.
+- Rejected: a row for each recording at the Internet Archive, whose copies are dated too. Those
+  copies end in about 2016, so a later recording needs another source.
+- Verified on 2026-12-22: two cloud containers built the same digest, both with GNU tar 1.35. Each
+  credit names the speaker and the licence that the archived page of its recording gives.
+- Verified by hand on 2026-12-23: `nim r koch fetch-assets tsicrepu-recordings-1.0.0.tar` over an
+  empty store fetched the archive from the release, and its bytes gave the digest of the row.
+- Cost: the GitHub access of a cloud delegate refuses to make a release. So the Architect publishes
+  each one by hand.
 
 ## Data formats
 
