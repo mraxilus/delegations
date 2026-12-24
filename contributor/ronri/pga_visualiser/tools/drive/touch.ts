@@ -97,6 +97,9 @@ async function ensureLifted(page: Page, gesture: string): Promise<void> {
 /** Which touch event is dispatched, as Chrome's protocol names them. */
 export type TouchKind = 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel';
 
+/** Ids browser takes, from 0: Chromium 161 refuses 32 and -1, where 153 took both. */
+const IDS_TOUCH = 32;
+
 // Ids of fingers down now, and next id to hand out: one id per finger per gesture, never
 //   reused, so finger left standing from gesture before cannot wear new finger's id.
 let ids_down: number[] = [];
@@ -106,6 +109,21 @@ let id_touch_next = 1;
 function takeIdTouch(): number {
   id_touch_next += 1;
   return id_touch_next;
+}
+
+/** Report that every id is one browser takes, and that none comes back while other is unused.
+ *    Reads two turns of ring, so each id is handed out from each place in it.
+ */
+export function driveTouchIds(): void {
+  const ids = Array.from({ length: 2 * IDS_TOUCH }, takeIdTouch);
+  const refused = ids.filter((id) => !Number.isInteger(id) || id < 0 || id >= IDS_TOUCH);
+  const early = ids.filter((id, index) =>
+    ids.slice(Math.max(0, index - IDS_TOUCH + 1), index).includes(id));
+  report(
+    'every touch id is one the browser takes, and comes back only after every other',
+    refused.length === 0 && early.length === 0,
+    `${ids.length} ids, ${refused.length} refused, ${early.length} back early: ${ids.join(' ')}`,
+  );
 }
 
 /** Dispatch one touch event, however many fingers are down. */
