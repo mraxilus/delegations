@@ -2869,8 +2869,8 @@ showed it.
 **A wrap and a lock are turns below the head, and nothing in the code names them.** A connection
 held low or high winds round the body as its dancer turns. The turn ends where the arm runs out.
 
-One pair turns 338 to 529 degrees low, and 322 to 480 high. The cross-name chain turns 386 low, and
-330 to 334 high. The same-name chain turns 158 to 184 low, and 176 to 338 high. Each figure is the
+One pair turns 335 to 529 degrees low, and 331 to 511 high. The cross-name chain turns 385 low, and
+324 to 338 high. The same-name chain turns 158 to 173 low, and 184 to 331 high. Each figure is the
 range over both dancers in one way, on 2026-12-24.
 
 Such a turn is searched from six stills, and the furthest route is kept (`turn.SEARCHES_WOUND`). A
@@ -2992,23 +2992,28 @@ that mends it.
 Each time is of one core of a 2.1 GHz Xeon, with `-d:danger`
 and `-O3`. The first row has link-time optimisation too, and the other two ran three at once.
 
-**A still is some thousands of times faster than in `simulation/`, one hand that turns about 1000
-times, and a chain about 400 times.** Both engines answered the same question on one core of the
+**A still is some thousands of times faster than in `simulation/`, one hand that turns about 700
+times, and a chain about 300 times.** Both engines answered the same question on one core of the
 container. `simulation/` ran at `4cdd7d6` on 2026-12-22, and `couple/` on 2026-12-24. `simulation/`
 asks more. It stands each still of a chain on an engine of rigid bodies, and seeks the easiest plan
 of 32.
 
 | Question | `simulation/` | `couple/` | Ratio |
 | --- | --- | --- | --- |
-| Still of C01, cross-name chain at one turn and a half | 300.1 s | 1.0 ms | 300,000 |
-| Still of C02, the same at one turn | 113.3 s | 3.5 ms | 32,000 |
+| Still of C01, cross-name chain at one turn and a half | 300.1 s | 1.7 ms | 170,000 |
+| Still of C02, the same at one turn | 113.3 s | 4.3 ms | 26,000 |
 | Still of A17, the same at half a turn | 2.70 s | 0.58 ms | 4,700 |
-| One hand, two turns, both ways | 37.3 s | 0.036 s | 1,000 |
-| Cross-name chain, both ways | 34.3 s, 1.24 turns | 0.087 s, 1.5 turns | 400 |
+| One hand, two turns, both ways | 37.3 s | 0.051 s | 700 |
+| Cross-name chain, both ways | 34.3 s, 1.24 turns | 0.111 s, 1.5 turns | 300 |
 
 A still is the median of 15 runs, and a turn of five. `couple/` ran with link-time optimisation. The
-1000 times that were asked hold for a still and for one hand, and not yet for a chain. More than
-half of the poses that a chain weighs find its still and carry it round the heads.
+1000 times that were asked hold for a still, and not yet for a turn. More than half of the poses
+that a chain weighs find its still and carry it round the heads.
+
+**The elbow that folds to 150 degrees costs a turn two fifths more.** One hand took 0.036 s before,
+and 491 million instructions against 687 million now, as `callgrind` counts both. The comfort of the
+elbow starts 35 degrees before its end, so it moved too. Rejected: start it at 105 degrees, as
+before or sooner. The cost is then as it was, but other turns and two repairs come out worse.
 
 **A turn above the heads starts from one seed.** One pair is laid out at each moment as if it stood
 there. A chain is carried both ways from the still one half turn from rest. Rejected: a blend of the
