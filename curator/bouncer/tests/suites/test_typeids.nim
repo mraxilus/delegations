@@ -477,6 +477,25 @@ suite "Internal: Typed Identifier":
     check line == "user_" & '0'.repeat(26) & " post_" & '0'.repeat(26)  # Type Prefix
 
 
+  test "type that template declares is named as written in each error, at its line":
+    let header = "import \"" & PATH_UMBRELLA & "\"\n\n"
+    for (source, line) in [
+      (
+        "template two() =\n  type\n    A {.typeid: \"same\".} = object\n" &
+          "    B {.typeid: \"same\".} = object\ntwo()\n",
+        "bad.nim(6, 17) Error: TypeID prefix `same` belongs to type `A` at `bad.nim(5, 7)` " &
+          "already, so a reader cannot tell the IDs of the two types apart. Declare another " &
+          "prefix for type `B`."
+      ),
+      (
+        "template make() =\n  type Comment = object\n  echo $initTypeId(Comment)\nmake()\n",
+        "bad.nim(4, 8) Error: type `Comment` declares no TypeID prefix, so no routine can write " &
+          "or read its IDs. Declare one after its name, as: `Comment {.typeid: \"comment\".}`"
+      )
+    ]:
+      check build([("bad.nim", header & source)], command = "check") == line  # Type Prefix
+
+
   test "each error of build says what is wrong, then how to fix it, at line of caller":
     let header = "import \"" & PATH_UMBRELLA & "\"\n\n"
     for (source, line) in [
