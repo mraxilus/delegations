@@ -110,6 +110,17 @@ const PHASES_CUT_DIAGNOSTIC = ['placing', 'emitting', 'render'];
 //   `build` holds bridge's own three, and those hold scenery halves and object kinds,
 //   so counting any of them here would count same milliseconds twice.
 const PHASES_TOP_DIAGNOSTIC = ['build', 'hover', 'upload', 'overlay', 'ui'];
+// Short name each wears in slowest frame's one line, where its row's own is too long.
+function wordingSlowest(name: string): Wording {
+  switch (name) {
+    case 'build': return Wording.NameSlowestBuild;
+    case 'hover': return Wording.NameSlowestHover;
+    case 'upload': return Wording.NameSlowestUpload;
+    case 'overlay': return Wording.NameSlowestOverlay;
+    case 'ui': return Wording.NameSlowestUi;
+    default: throw new Error('No short name for phase `' + name + '`.');
+  }
+}
 // Rows that carry count beside their time, and ring each count is written to.
 //   Time alone cannot tell "one of these is expensive" from "there are many of them",
 //   which is whole question reader opens this branch to answer.
@@ -1057,17 +1068,10 @@ function drawExceedance() {
       break;
     }
   }
-  writeText(diagnostic_exceedance,
-    '1 in 100: ' + milliseconds_p99.toFixed(1) + ' ms \u00b7 ' + counted + ' frames');
+  writeText(diagnostic_exceedance, nimTailReading(milliseconds_p99, counted));
   // Axis's own extent, said where reader is looking rather than left to be.
   //   inferred from curve that now moves with window.
-  if (label_exceedance_axis !== null) {
-    // Mode is named in caption as well as lit on its own pill, so screenshot of.
-    //   drawer says which axis curve in it was read against.
-    writeText(label_exceedance_axis,
-      'frames under \u00b7 0\u2013' + milliseconds_full.toFixed(0) + ' ms' +
-      (is_exceedance_log ? ' \u00b7 log' : ''));
-  }
+  writeText(label_exceedance_axis, nimAxisReading(milliseconds_full, is_exceedance_log));
 }
 
 // Scale bar's own reading, as map carries one: span of world at its true screen length,
@@ -1391,7 +1395,7 @@ function tickShare(is_shown: boolean) {
   for (const row of rows_share) {
     writeText(row.element, busy === 0
       ? nimWording(Wording.NoteDiagnosticsShareWaiting)
-      : (100 * (pooled[row.owner] ?? 0) / busy).toFixed(1) + '%, n ' + busy);
+      : nimShareReading(100 * (pooled[row.owner] ?? 0) / busy, busy));
   }
 }
 
@@ -1418,7 +1422,7 @@ function tickCrossings(is_shown: boolean) {
   for (const row of rows_crossing) {
     writeText(row.element, frames === 0
       ? nimWording(Wording.NoteDiagnosticsCrossingWaiting)
-      : ((pooled[row.way] ?? 0) / frames).toFixed(1) + ', n ' + frames);
+      : nimCrossingReading((pooled[row.way] ?? 0) / frames, frames));
   }
 }
 
@@ -1476,8 +1480,7 @@ function refreshDiagnostics() {
   //   tree was capped at whatever band that curve was drawing. Ramp is absolute --
   //   row's share of *frame*, over whole of it -- so it says same thing
   //   whatever curve happens to show, and there is nothing left to contradict.
-  writeText(diagnostic_frame_time,
-    mean_frame.toFixed(2) + ' ms (' + Math.round(1000 / Math.max(mean_frame, 1)) + ' fps)');
+  writeText(diagnostic_frame_time, nimFrameReading(mean_frame));
   // Slowest frame ring holds, split from its own slots between page and browser.
   //   Rows below are 200 ms means, which dilute one spike past telling whether page
   //   authored it; every phase was recorded frame by frame, so one frame can be read
@@ -1501,36 +1504,37 @@ function refreshDiagnostics() {
   const parts_page = rows_page
     .filter(([, spent]) => spent > 0 && spent >= SHARE_ROW_NAMED * page)
     .sort((a, b) => b[1] - a[1])
-    .map(([name, spent]) => name + ' ' + spent.toFixed(1));
+    .map(([name, spent]) => nimSlowestPart(nimWording(wordingSlowest(name)), spent));
   const browser = flatAt(writtenOf('idle'), at_slowest) === 1
     ? flatAt(ringOf('idle'), at_slowest) : 0;
   // Browser's share split where timer measured it, and by long tasks where browser
   //   reports them; see `markRendered` and `attributeLongTasks`.
   const parts_browser: string[] = [];
   if (flatAt(writtenOf('render'), at_slowest) === 1) {
-    parts_browser.push('render ' + flatAt(ringOf('render'), at_slowest).toFixed(1));
+    parts_browser.push(nimSlowestPart(
+      nimWording(Wording.NameSlowestRender), flatAt(ringOf('render'), at_slowest)));
   }
   if (flatAt(written_tasks, at_slowest) === 1) {
     const tasks = flatAt(history_tasks, at_slowest);
     const script = flatAt(history_script, at_slowest);
-    parts_browser.push(tasks > 0 ? 'tasks ' + tasks.toFixed(1) : 'tasks <50');
-    if (script > 0) parts_browser.push('script ' + script.toFixed(1));
+    parts_browser.push(tasks > 0
+      ? nimSlowestPart(nimWording(Wording.NameSlowestTasks), tasks)
+      : nimWording(Wording.NameSlowestTasksLight));
+    if (script > 0) {
+      parts_browser.push(nimSlowestPart(nimWording(Wording.NameSlowestScript), script));
+    }
     // Script's name names listener, so it stands first; event's name serves frame under 50 ms.
     const name_script = history_script_largest_name[at_slowest] ?? '';
     const name_event = history_event_largest_name[at_slowest] ?? '';
     if (name_script !== '') {
-      parts_browser.push(
-        name_script + ' ' + flatAt(history_script_largest, at_slowest).toFixed(1));
+      parts_browser.push(nimSlowestPart(name_script, flatAt(history_script_largest, at_slowest)));
     } else if (name_event !== '') {
-      parts_browser.push(name_event + ' ' + flatAt(history_event_largest, at_slowest).toFixed(1));
+      parts_browser.push(nimSlowestPart(name_event, flatAt(history_event_largest, at_slowest)));
     }
   }
-  writeText(diagnostic_slowest, flatAt(history_frame, at_slowest).toFixed(1) + ' ms');
-  writeText(diagnostic_slowest_split,
-    page.toFixed(1) +
-    (parts_page.length === 0 ? '' : ' (' + parts_page.join(', ') + ')') +
-    ' \u00b7 ' + browser.toFixed(1) +
-    (parts_browser.length === 0 ? '' : ' (' + parts_browser.join(', ') + ')'));
+  writeText(diagnostic_slowest, nimDurationReading(flatAt(history_frame, at_slowest)));
+  writeText(
+    diagnostic_slowest_split, nimSlowestReading(page, parts_page, browser, parts_browser));
 
   // Each step of drawing process, as `mean over 200 ms (median over the ring)`:
   //   short mean is what reader watches while changing something, long median is settled figure to
@@ -1545,18 +1549,17 @@ function refreshDiagnostics() {
     //   that runs, and "0.00" would claim it had run for free this window.
     const recent = meanPhase(name, frames_recent);
     const shown = recent === null ? settled : recent;
-    writeText(
-      element_phase[name] ?? null,
-      (shown ?? 0).toFixed(2) + ' (' + (settled ?? 0).toFixed(2) + ') ms');
+    writeText(element_phase[name] ?? null, nimPhaseReading(shown ?? 0, settled ?? 0));
     // Count beside row's own name, so **every** value ends in `ms` and times.
     //   down tree finish in one column. Zero is shown rather than left off: kind
     //   present but empty says something kind that is absent does not.
     // Points drawn of points standing, where cull skipped any; see `isPointInView`.
-    const tally = name === 'points' && count_points_culled > 0
-      ? ' (' + (count_phase[name] ?? 0) + ' of '
-        + ((count_phase[name] ?? 0) + count_points_culled) + ')'
-      : ' (' + (count_phase[name] ?? 0) + ')';
-    writeText(element_tally[name] ?? null, tally);
+    const element = element_tally[name] ?? null;
+    if (element !== null) {
+      const drawn = count_phase[name] ?? 0;
+      const standing = name === 'points' ? drawn + count_points_culled : drawn;
+      writeText(element, ' ' + nimTallyReading(drawn, standing));
+    }
     // And what that number is worth, in curve's own colours.
     if (element_row[name] === null) continue;
     // Some rows keep neutral ink instead. **`idle` always**: it is frame's.
@@ -1582,9 +1585,7 @@ function refreshDiagnostics() {
     memory?: { usedJSHeapSize: number; jsHeapSizeLimit: number };
   }).memory;
   if (memory !== undefined) {
-    writeText(diagnostic_heap,
-      (memory.usedJSHeapSize / (1024 * 1024)).toFixed(1) + ' / ' +
-      (memory.jsHeapSizeLimit / (1024 * 1024)).toFixed(0) + ' MiB');
+    writeText(diagnostic_heap, nimMemoryReading(memory.usedJSHeapSize, memory.jsHeapSizeLimit));
   }
 
   writeText(diagnostic_pool, nimSceneCount() + ' / ' + nimSceneCapacity());
@@ -1665,7 +1666,5 @@ function drawPoolGrid(count: number, capacity: number) {
   }
   // What picture says, for reader who cannot see it. `title` beside it in.
   //   markup carries legend, which does not change.
-  grid_pool.setAttribute(
-    'aria-label', count + ' of ' + capacity + ' object handles in use, one cell each',
-  );
+  grid_pool.setAttribute('aria-label', nimHandlesSaid(count, capacity));
 }

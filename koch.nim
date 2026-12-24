@@ -470,13 +470,22 @@ proc runHook(root, event, input: string): int =
     # Line names skill of moment message holds.
     #   Log names findings of last message and kinds last messages repeat (#1300).
     #   Notice of last reflection gives gap of each form once (#1515).
-    #   Line, log and notice each add context, and never block message.
+    #   Coordinator takes numbers of its next acts, and each open act (#1525D30).
+    #     Transcript that cannot be read gives none.
+    #   Line, log, notice and numbers each add context, and never block message.
     let
       data = input.parseJson
       session = data{"session_id"}.getStr
       at = now().utc.format("HH:mm")  # Time of message, from which coordinator counts mark 🆕.
+      numbers =
+        if not is_coordinator: ""
+        else:
+          try:
+            readFile(data{"transcript_path"}.getStr).contextActs(now().utc.format("yyyy-MM-dd"))
+          except IOError: ""
       context = [
         contextPrompt(data{"prompt"}.getStr, is_coordinator, at),
+        numbers,
         session.readReminders,
         session.takeNotice,
       ]

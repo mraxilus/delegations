@@ -33,7 +33,7 @@ document.addEventListener('keydown', (e) => {
         button_menu.classList.remove('on');
         break;
       case BackOut.Gesture:
-        if (nimDragActive()) { nimCancelDrag(); toast(nimCancelledMessage()); }
+        if (nimDragActive()) { nimCancelDrag(); toast(nimWording(Wording.NoteCancelled)); }
         nimCancelHold();
         break;
       case BackOut.Edit: endEditSession(); refreshObjectsUI(); break;

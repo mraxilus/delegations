@@ -767,14 +767,6 @@ func categoricalIndex*(ink: Ink): int = ord(ink) - ord(INK_CATEGORICAL_FIRST)
   ## Read ink's position within categorical run. Negative for structural ink.
 
 
-#  Name each ink, for offering them in picker.
-#    Bound as `let` rather than `const`, since picker needs address of first entry.
-let LUT_NAME_BY_INK* = block:
-  var lut: array[Ink, cstring]
-  for ink in Ink: lut[ink] = cstring($ink)
-  lut
-
-
 when defined(js):
   template colour*(ink: Ink): Rgba =
     ## Read colour of ink, in place in its table.

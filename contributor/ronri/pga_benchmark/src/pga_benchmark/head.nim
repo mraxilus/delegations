@@ -210,8 +210,8 @@ func checkPublished*(
       result.add Finding(
         path: path,
         message: "Page `" & name & "` changed since it was published; publish " &
-            "`build/" & name & ".html`, then run `published " & name & " <url>`; got `" & digest &
-            "`.",
+            "`build/hosted/" & name & ".html`, then run `published " & name & " <url>`; got `" &
+            digest & "`.",
       )
   for name, entry in publications.pairs:
     if name notin built:

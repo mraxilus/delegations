@@ -46,6 +46,8 @@ itself fails where two blocks of a card touch, and a control page of the project
 | [P16 Typed comparison][typed-comparison] | proposal | `=~` across two basis-set types |
 | [P17 Grade in place][grade-in-place] | proposal | `grade` writes its result with no copy |
 | [P18 Alias results][alias-results] | proposal | alias returns its result with no copy on JS |
+| [P19 Typed selection][typed-selection] | proposal | one grade of a multivector of any type |
+| [P20 Typed queries][typed-queries] | proposal | antigrade, mixed test and text of any type |
 | [P99 Nimony port][nimony-port] | deferred | the library ported to Nimony, until its release |
 
 Progress and Performance show the library as it is. A **proposal** page shows a future state of the
@@ -100,8 +102,8 @@ one issue open until the pin follows. To follow head:
    each other one. Re-take those with `bench`, `sweep` or `evaluate <name>`. Then refresh each
    figure that a text cites from them. Name the commit of each figure of a run by hand at the
    earlier pin, since "pin" in a text means the new one.
-4. Run `gaps` and `pages`, publish each page that `drive` names, and record each one with
-   `published <name> <url>`.
+4. Run `gaps` and `drive`. Publish each page that `drive` names from its copy in `build/hosted/`,
+   which holds the doctype that the host needs. Record each one with `published <name> <url>`.
 
 ## Build and test
 
@@ -120,6 +122,7 @@ nim r tools/build.nim evaluate all  # try every change and proposal at pin, into
 nim r tools/build.nim evaluate all --thorough  # the same, at rga3d and cga4d as well
 nim r tools/build.nim restamp       # move timed records to the pin where their C is the same
 nim r tools/build.nim pages         # build every page into build/<name>.html
+nim r tools/build.nim worded        # the same in a false language; name words that no table holds
 nim r tools/build.nim sweep         # five runs at two to six dimensions, into baseline/sweep.json
 nim r tools/build.nim unitized      # point forms of Lengyel's code, into baseline/unitized.json
 ```
@@ -162,6 +165,7 @@ src/pga_benchmark/proposals.nim    proposal directories: record, change, claims
 src/pga_benchmark/evaluations.nim  try change or proposal on copy of library at pin
 src/pga_benchmark/head.nim         hold pin to head, and every file and page to pin
 src/pga_benchmark/pages/           shell assembly, one renderer per page kind, docket's search
+src/pga_benchmark/pages/words.nim  every word that the pages show, in one table
 tools/build.nim                    driver: every verb, standard library alone
 tools/verbs.nim                    each verb that compiles project code, run through the driver
 tools/drive/                       render harness: what pages draw and ship, and crowded cards
@@ -203,4 +207,6 @@ checked against.
 [typed-comparison]: https://claude.ai/artifact/5L9Ma72hfB29w5wKAaQdW5
 [grade-in-place]: https://claude.ai/artifact/6qpsNpcaSqRkUhEzEZPfym
 [alias-results]: https://claude.ai/artifact/6TYYjHHyxjJcQjHZravAMF
+[typed-selection]: https://claude.ai/artifact/GS2SNTrFVykWRNeYr7uqtb
+[typed-queries]: https://claude.ai/artifact/5Fx5G1aubzhcufvgzFYB5J
 [nimony-port]: https://claude.ai/artifact/L3Em5xnxr3K4CUyUo4AWN9
