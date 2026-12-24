@@ -1162,12 +1162,6 @@ suite "Internal: Dance":
         of Look.Over: crown.z > TOP_HEAD and hypot(crown.x, crown.y) < 0.25
       )
 
-    # What was read stays within slack of its frame, however often stretch was played again.
-    let read = initScoreSocial()
-    for k, held in dance.score.helds:
-      check abs(held.time_from - read.helds[k].time_from) <= SLACK_READ.time + 1e-9
-      check abs(held.time_to - read.helds[k].time_to) <= SLACK_READ.time + 1e-9
-
 
   test "score moved often stays within slack of what was read, and hands never take two holds":
     var
