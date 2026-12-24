@@ -2936,6 +2936,10 @@ second argument of `assert`, `doAssert` and `newException`. It is the first of `
   report.
 - The fixer writes the backticks as the rule of message value does. An operand that ends a message
   takes `& "`"` after it, and no period, since such a message takes a form of its own.
+- A constant of the module whose text holds a space or a backtick is prose, as `HELP` is
+  (`namesProse`). Build fixes it, so it is part of the message and never an empty value. Both rules
+  pass it. A constant of one word, as a file name, is a value.
+- Cost: a constant of prose that another module declares is unread, so it takes backticks.
 - A value that opens its claim, with words after it, stays for hand, since a fix cannot reword
   the claim. Its report names the words after it.
 - A message under `quote do:` reads too, since the macro writes it into code. A name that the
@@ -3243,7 +3247,8 @@ two spaces past where `TODO:` starts, and a continuation four.
   is the nearest line above it in its comment at a smaller step that opens its sentence. A
   continuation is no claim (VI.2), so it is the parent of no line.
 - A table row (`|`), a diagram and code between fences of three backticks hold no step. So does a
-  blank line. Commented code holds no step either, as comment form reads it (`linesCode`,
+  blank line. Three forms of reStructuredText hold none either: the rule under a title or round a
+  table (`isRule`), a directive, and the block under it or under `::`. Commented code holds no step either, as comment form reads it (`linesCode`,
   `## Claims`). So a `# TODO:` line above code keeps its outline, and the code below it holds none
   (#1475). A `#` comment whose first line stands at two spaces is code only where its text reads
   as code (`isCode`). Else it is a doc that Nim does not read, whose outline and summary read as
