@@ -50,21 +50,21 @@ import ./[findings, markdown, toolchain]
 const  #  Name driver, folders and marks that rules on checker read.
   PATH_KOCH* = "koch.nim"  ## Name driver whose dispatch names every verb.
   PATH_CURATOR* = "CURATOR.md"  ## Name document tabling verbs for curator sessions.
-  DIRECTORY_CHECK* = "curator/audit/src/"  ## Locate modules these rules cover.
-  DIRECTORY_SUITE* = "curator/audit/tests/suites/"
+  DIRECTORY_CHECK = "curator/audit/src/"  ## Locate modules these rules cover.
+  DIRECTORY_SUITE = "curator/audit/tests/suites/"
     ## Locate each module's suite; `tests/test_suites.nim` runs them as one program.
   FOLDER_SOURCE = "/src/"
     ## Name folder of modules of each project checker imports by path.
     ##   Each is held to dead-export rule as checker is.
   FOLDER_SUITE = "/tests/suites/"  ## Name folder of suites of each such project.
   EXT_NIM* = ".nim"  ## Name extension of module and suite alike.
-  ROUTINES* = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
+  ROUTINES = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
     ## List keywords opening routine definition; exported one ends its name with asterisk.
-  MARK_USAGE* = "Usage: koch"  ## Mark opening of driver's usage text.
-  MARK_VERBS* = "Verbs:"
+  MARK_USAGE = "Usage: koch"  ## Mark opening of driver's usage text.
+  MARK_VERBS = "Verbs:"
     ## Mark line opening usage text's verb list: one indented line per verb, verb first.
-  MARK_DISPATCH* = "of \""  ## Mark opening of dispatch branch naming one verb.
-  CASE_COMMAND* = "case options.command"
+  MARK_DISPATCH = "of \""  ## Mark opening of dispatch branch naming one verb.
+  CASE_COMMAND = "case options.command"
     ## Mark line opening driver's command dispatch.
     ##   Option parser cases over labels too, so scan starts here and ends at `else` of that
     ##       dispatch.
@@ -73,17 +73,17 @@ const  #  Name driver, folders and marks that rules on checker read.
     ## Mark line opening project driver's own dispatch.
     ##   Same shape one level down.
     ##     Koch reads it to learn which verbs that project carries (`plan.nim`, `directoriesVerb`).
-  CASE_END* = "else:"  ## Mark line closing dispatch, after which branches belong to something else.
-  CASE_OPTION* = "case key"
+  CASE_END = "else:"  ## Mark line closing dispatch, after which branches belong to something else.
+  CASE_OPTION = "case key"
     ## Mark line opening driver's option parser, whose branches name one option each, one to line.
-  USAGE_END* = "\"\"\""
+  USAGE_END = "\"\"\""
     ## Mark line closing driver's usage text, after which `--` names prose rather than usage.
-  MARK_OPTION* = "--"  ## Mark opening of option usage text prints.
+  MARK_OPTION = "--"  ## Mark opening of option usage text prints.
   MARK_KOCH* = "koch "  ## Mark command name as mention writes it, followed by verb.
-  MARK_RUN* = "nim r "
+  MARK_RUN = "nim r "
     ## Mark compile-and-run form mention may open with, options between it and `koch`.
   CHARS_VERB = {'a' .. 'z', '-'}  ## List characters verb is spelled with.
-  HEADING_TABLE* = "## Checks reference"
+  HEADING_TABLE = "## Checks reference"
     ## Name heading above table naming verbs; other tables in same document name other things.
   CHARS_IDENT = {'a' .. 'z', 'A' .. 'Z', '0' .. '9', '_'}
     ## List characters Nim identifier is built from.
