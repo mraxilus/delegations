@@ -178,26 +178,27 @@ branch.
   reflection, logs its refused state and cause. A stop that another hook refuses keeps its rows.
 - So two branches never write one file, and their rows merge on GitHub, whatever the log holds
   (#1676). GitHub reads no merge driver, and refused #1557 on 2026-12-22 where git with `union`
-  merged both clean. Of the 254 merges on `main` from 2026-12-12 to 2026-12-24, 14 conflict in a log
-  with no driver.
+  merged both clean. Of the 317 merges that `3168be5e` holds from 2026-12-12 on, 16 conflict in a
+  log with no driver, by `git merge-tree`.
 - Verified by `suites/test_claims_log.nim`, for three branches of each kind of role, over logs of 0
   to 200 rows and over no log. It merges in all six orders by `git merge-tree`, with
   `--attr-source` of an empty tree, so that git reads no driver either.
+- A branch commits its own file alone. So `gatherRows` first moves each row that `HEAD` lacks from
+  the other files of the log into it. A switch of branch carries such a file along, where a `test`
+  commit or a merge held its commit back. A row of the earlier form in `claims.txtpb` moves so too.
 - `isLog` names each file of a log, and `folderLog` its project, for the checks of audit too.
   `koch check` holds the cap of 5,000 rows over all files of a project.
-- Cost: a file for each branch that writes rows, about 8 a day at the pace of that span, until its
-  project rolls its log. Expected, and never measured on a roll.
-- Cost: `curator/<name>` and `curator/audit/<name>` write one file. A branch that writes on after
-  its pull request merged conflicts with a roll that removed its file.
+- Cost: a file for each branch that writes rows until a roll, expected at 8 a day by that span.
+- Cost: `curator/<name>` and `curator/audit/<name>` write one file. A roll conflicts with a branch
+  that writes on after its pull request merged, as the roll removed its file. It also conflicts
+  with an open branch whose rows of the earlier form stand in `claims.txtpb`.
 - `.gitattributes` still gives `claims.txtpb` the driver `union`, for two branches that both hold
-  rows of the earlier form there. Git reads it from the working tree, or from `HEAD` in a bare
-  repository, and never from the merged commits. By hand with git 2.43.0 on 2026-11-20.
+  rows of the earlier form there. Git reads it from the working tree, and from no merged commit.
 - Rejected: a place in one log by the hash of the name of the branch. Two branches share one of 128
   places in 1 of 128 pairs, and a log of 9 rows has 10 places.
 - No reader of figures needs the order of the log, since the map of forms sorts by day itself. That
-  order decides only which mark of a claim counts, where the log marks it a hit and a miss. On
-  2026-12-24 the tree holds three such claims. By hand, a log read in reverse moves the share of the
-  form `other` from 75% to 74%.
+  order decides only which mark of a claim counts, where the log marks it a hit and a miss. The tree
+  holds three such claims on 2026-12-24.
 - Rejected: a file for each reflection, which adds a file to the tree at each turn that reflects.
   Rejected: rows sorted by key. The first sort rewrites a log, so each open branch conflicts then.
 - Verified by `suites/test_claims_log.nim`, in scratch roots.
@@ -263,7 +264,8 @@ rules.
 - No decay weighs a rolled claim, as #1051D1 a rules. The table of levels reads a window instead
   (Scores of claims).
 - The roll joins the file of each branch into `claims.txtpb`, and removes it, whether its rows roll
-  or stay (#1676).
+  or stay (#1676). A roll that makes `claims.txtpb` leaves the file of its own branch with its head
+  alone. Else git reads the folder that goes as renamed, and a new file of another branch conflicts.
 - A log holds at most 5,000 rows, as D3 a rules, and `koch check` names a log past that cap. That is
   about 3 MB, at the 606 bytes of a mean row of the audit log on 2026-11-27.
 - A claim that waits stays with its rows until a row before the cutoff marks it. So does a row from
