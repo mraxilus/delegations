@@ -306,7 +306,7 @@ func marked(start, span, count: int; shown: Slice[int]): Slice[int] =
   ##   Empty where span lies outside window.
   let
     first = max(start, shown.a)
-    stop = min(start + max(span, 1), shown.b + 1)
+    stop = min(start + min(max(span, 1), count), shown.b + 1)  # Cut first, so sum fits `int`.
   if first < stop: first..<stop
   elif start == count and count == shown.b + 1: start..start
   else: start..<start
@@ -357,7 +357,7 @@ func blockSource(notice: Notice, is_colored: bool): seq[string] =
 
   # Split window at span, so its runes take red and marker stands under them.
   let
-    stop = min(start + max(notice.span, 1), shown.b + 1)
+    stop = min(start + min(max(notice.span, 1), runes.len), shown.b + 1)  # Cut, so sum fits.
     text = runes[shown.a ..< start].pictured &
       runes[start ..< stop].pictured.painted(notice.colors.value, is_colored) &
       runes[stop .. shown.b].pictured
