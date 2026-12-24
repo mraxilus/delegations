@@ -325,13 +325,17 @@ func labelError(
   ##   .i va'o lo nu le srejge cu ponse no stuzi kei le stuzi cu du li ni'u 1
   var numbers: seq[int]
   result.stop = -1
-  for child in node.children:
+  for k in 0 ..< node.children.len:
+    template child: untyped = node.children[k]
+      ## sinxa le panzi ki'u lo nu `for` cu fukpi ri .e ro panzi be ri ne'i `JavaScript`
     case child.kind
     of KindNif.Number: numbers.add child.number
     of KindNif.Identifier: result.rule = child.text.spoken
     of KindNif.Compound:
       if child.text == TAG_EXPECTS:
-        for terminal in child.children:
+        for m in 0 ..< child.children.len:
+          template terminal: untyped = child.children[m]
+            ## sinxa le genvla
           if terminal.text.len > 0 and terminal.text[0] in {'a' .. 'z'}:
             result.wanted.add terminal.text.spoken
           else: result.expected.add terminal.text
@@ -402,7 +406,7 @@ func whole*(parts: openArray[NodeNif]): Whole =
         seen.last = max(seen.last, word.start)
       return
     if node.text == TAG_ERROR: stops.add node.labelError.stop
-    for child in node.children: walk(child, seen, stops)
+    for k in 0 ..< node.children.len: walk(node.children[k], seen, stops)
   for part in parts: walk(part, result, stops)
   for stop in stops:
     if stop.levelError(result) == Level.Error: result.stops.incl stop
