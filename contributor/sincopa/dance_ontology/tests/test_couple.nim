@@ -240,45 +240,42 @@ const  #  List what is seen in video, read frame by frame and apart from score.
     ## List which way each face is seen to point, in room, read off head enlarged.
   TRUNKS = {Part.Torso, Part.Hips, Part.Girdle}
   ARMS = {Part.Upper, Part.Fore, Part.Hand}
-  NECKS_HEADS = {Part.Neck, Part.Head, Part.Face}
+  SHOULDERS = {Part.Girdle, Part.Upper}
+  NECKS = {Part.Neck, Part.Head, Part.Face} + SHOULDERS
   TOUCH_SLACK = 0.05  ## Let touch start or end so much off frame it is seen on.
-  TOUCHEDS: array[34, Touched] = [
+  TOUCHEDS: array[29, Touched] = [
     (4.42, 4.79, Arm.LeadLeft, ARMS, false),
     (13.71, 13.88, Arm.LeadLeft, TRUNKS, false),
-    (17.54, 17.92, Arm.LeadLeft, TRUNKS, false),
-    (17.96, 18.75, Arm.LeadLeft, TRUNKS, false),
-    (20.33, 20.54, Arm.LeadLeft, TRUNKS, false),
-    (21.67, 22.42, Arm.LeadLeft, TRUNKS, false),
-    (7.62, 7.75, Arm.LeadRight, TRUNKS, false),
-    (8.00, 8.17, Arm.LeadRight, TRUNKS, false),
-    (8.21, 8.33, Arm.LeadRight, ARMS, false),
-    (8.79, 9.54, Arm.LeadRight, NECKS_HEADS + {Part.Girdle, Part.Upper}, false),
-    (11.88, 12.08, Arm.LeadRight, ARMS, false),
-    (12.25, 12.42, Arm.LeadRight, TRUNKS, false),
-    (14.12, 14.29, Arm.LeadRight, TRUNKS, false),
-    (14.33, 15.96, Arm.LeadRight, TRUNKS, false),
-    (16.88, 17.92, Arm.LeadRight, TRUNKS, false),
-    (17.96, 18.25, Arm.LeadRight, TRUNKS, false),
-    (18.29, 18.75, Arm.LeadRight, TRUNKS, false),
-    (19.25, 19.46, Arm.LeadRight, TRUNKS, false),
-    (19.50, 19.71, Arm.LeadRight, TRUNKS, false),
-    (19.88, 20.08, Arm.LeadRight, TRUNKS, false),
-    (20.12, 20.54, Arm.LeadRight, TRUNKS, false),
-    (20.58, 21.25, Arm.LeadRight, TRUNKS, false),
-    (25.33, 26.17, Arm.LeadRight, TRUNKS, false),
-    (26.21, 26.46, Arm.LeadRight, TRUNKS, false),
-    (28.17, 29.04, Arm.LeadRight, ARMS, false),
-    (7.83, 8.12, Arm.FollowLeft, {Part.Girdle, Part.Upper}, false),
-    (11.42, 11.54, Arm.FollowLeft, NECKS_HEADS, false),
+    (17.54, 19.25, Arm.LeadLeft, TRUNKS, false),
+    (20.31, 21.12, Arm.LeadLeft, TRUNKS, false),
+    (21.54, 22.42, Arm.LeadLeft, TRUNKS, false),
+    (25.10, 25.29, Arm.LeadLeft, TRUNKS, true),
+    (7.62, 7.77, Arm.LeadRight, TRUNKS, false),
+    (8.00, 8.16, Arm.LeadRight, TRUNKS, false),
+    (8.18, 8.34, Arm.LeadRight, ARMS, false),
+    (8.85, 9.54, Arm.LeadRight, NECKS, false),
+    (11.85, 12.08, Arm.LeadRight, ARMS, false),
+    (12.23, 12.43, Arm.LeadRight, TRUNKS, false),
+    (14.12, 16.00, Arm.LeadRight, TRUNKS, false),
+    (16.83, 18.75, Arm.LeadRight, TRUNKS, false),
+    (19.25, 19.71, Arm.LeadRight, TRUNKS, false),
+    (19.82, 21.22, Arm.LeadRight, TRUNKS, false),
+    (22.62, 22.90, Arm.LeadRight, ARMS, true),
+    (25.33, 26.50, Arm.LeadRight, TRUNKS, false),
+    (28.06, 29.06, Arm.LeadRight, ARMS, false),
+    (7.83, 8.12, Arm.FollowLeft, SHOULDERS, false),
+    (9.87, 10.33, Arm.FollowLeft, TRUNKS, false),
+    (11.42, 11.55, Arm.FollowLeft, NECKS, false),
     (13.79, 14.29, Arm.FollowLeft, ARMS, true),
+    (17.33, 18.12, Arm.FollowLeft, ARMS, false),
     (23.79, 24.37, Arm.FollowLeft, ARMS, true),
-    (25.58, 26.17, Arm.FollowLeft, TRUNKS, false),
-    (15.08, 15.25, Arm.FollowRight, TRUNKS, false),
-    (18.46, 18.62, Arm.FollowRight, {Part.Upper, Part.Fore}, false),
-    (19.08, 19.67, Arm.FollowRight, ARMS, false),
+    (25.50, 26.14, Arm.FollowLeft, TRUNKS, false),
+    (14.98, 15.90, Arm.FollowRight, TRUNKS, false),
+    (18.33, 19.69, Arm.FollowRight, ARMS, false),
     (25.15, 25.50, Arm.FollowRight, TRUNKS, true),
   ]
-    ## List touches of video that readers saw start, end or lie there.
+    ## List touches of video that readers settled; program writes them from what readers gave,
+    ##   and never from score, so law compares two sources.
   BRUSH_MOST = 0.03  ## Let forearm or heel of hand that lies on body stand so far off skin.
   BRUSHEDS: array[2, Brushed] = [(7.79, 7.96, Arm.LeadRight), (13.21, 13.67, Arm.LeadLeft)]
     ## List touches of video by forearm or heel of hand, while end of hand stands past body.
@@ -290,11 +287,11 @@ const  #  List what is seen in video, read frame by frame and apart from score.
     ## List moments where readers saw air between hand and body it had touched or was to touch.
   JOINEDS: array[6, Joined] = [
     (Side.Right, Side.Left, 4.54, 7.05),
-    (Side.Left, Side.Right, 5.08, 12.27),
-    (Side.Right, Side.Left, 10.54, 11.42),
-    (Side.Left, Side.Right, 16.07, 17.35),
-    (Side.Left, Side.Right, 26.15, 34.25),
-    (Side.Right, Side.Left, 29.06, 33.75),
+    (Side.Left, Side.Right, 5.08, 12.23),
+    (Side.Right, Side.Left, 10.54, 11.38),
+    (Side.Left, Side.Right, 16.04, 17.35),
+    (Side.Left, Side.Right, 26.17, 34.25),
+    (Side.Right, Side.Left, 29.06, 33.77),
   ]
   SEENS: array[40, Seen] = [
     (5.55, Arm.FollowRight, Dancer.Follow, Look.Before),
