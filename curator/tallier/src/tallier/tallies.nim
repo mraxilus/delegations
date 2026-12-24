@@ -22,7 +22,7 @@
 
 import std/[options, strformat]
 
-import ./[clocks, counters, measures, readings]
+import ./[clocks, counters, measures, readings, routines]
 
 
 const  #  Bound what tally holds.
@@ -68,6 +68,7 @@ type  #  Define tally, and unit that it has open.
   Tally*[S: enum] = object  ## Define what importer holds: stages open, their sums, and readings.
     is_measuring: bool
     is_counting: bool  ## Tell whether counts are taken beside times.
+    is_traced: bool  ## Tell whether routine behind each count is kept too.
     has_tasks, has_scripts: bool  ## Tell whether engine reports long tasks, and names scripts.
     measures: int  ## Bound measures taken: each one, or time alone, which is first.
     count_starts: int  ## Count starts, so loop of earlier start can tell that it is late.
@@ -573,6 +574,16 @@ proc shares*[S](
 
 
 
+proc callers*[S](tally: Tally[S], measure: Measure): Option[seq[Caller]] =
+  ## Name routines behind each copy, fill, block, element or read of size, busiest one first.
+  ##   Gives none where start did not ask for it, or where nothing here can name them.
+  ##   Holds all since first tally that asked for it started, and stays after stop.
+  ##     Take it once tally stopped, since list that it builds counts as work of program.
+  if tally.is_traced and tally.instrument.coverage[measure] != Coverage.Absent:
+    quietly: result = readCallers(measure)
+
+
+
 #[ Start and Stop ]#
 
 proc calibrate[S](tally: var Tally[S]): Option[float] =
@@ -612,22 +623,27 @@ proc stop*[S](tally: var Tally[S]) =
   ## Stop to measure, once nobody reads; readings stand until next start.
   if not tally.is_measuring: return
   tally.is_measuring = false
-  if tally.is_counting: stopCounters()
+  if tally.is_counting: stopCounters(tally.is_traced)
 
 
-proc start*[S](tally: var Tally[S], ms_limit = Inf, is_counting = true) =
+proc start*[S](
+  tally: var Tally[S], ms_limit = Inf, is_counting = true, should_trace = false
+) =
   ## Start to measure, since somebody reads now, and forget each earlier reading.
   ##   Tally that measures already goes on, with its readings and with what it takes.
   ##   Call past `ms_limit` counts as over, and none does by default.
   ##   Without `is_counting`, times alone are taken, and no routine is replaced for this tally.
+  ##   With `should_trace`, routine behind each count is kept, for `callers`.
+  ##     Each count then reads stack, so ask for it for one act, and trust no time beside it.
   ##   Other tally that measures already counts none of this work, and holds its time.
   if tally.is_measuring: return
   tally.is_counting = is_counting
+  tally.is_traced = is_counting and should_trace
   tally.measures = if is_counting: MEASURES else: ord(Measure.Time) + 1
   storing(tally.storage, BLOCKS_TALLY):
     tally.instrument.unseen = unseen()
     if is_counting:
-      let (coverage, gaps) = startCounters()
+      let (coverage, gaps) = startCounters(tally.is_traced)
       tally.instrument.coverage = coverage
       tally.instrument.gaps = gaps
     else:

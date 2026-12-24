@@ -34,13 +34,17 @@
 ##     So no count races, and program that waits on its threads reads work of each.
 ##     Rejected: one count for all with atomic add, which took 8 ns for each copy while measuring.
 ##     Cost: work of thread in background falls in stage that main thread has open.
+##   Reader can ask for routine behind each count too, and wrapper then reads stack
+##       (`stacks_program.nim`).
 ##   `counters.nim` takes this module where linker is known to hold `--wrap`, i.e. on Linux alone.
 ##     C library must hold each routine wrapped, as glibc does. With musl, linker stops at
 ##         `__real___memcpy_chk`, and nobody asked for it yet.
 
 {.experimental: "strictFuncs".}
 
-import ./measures
+import std/options
+
+import ./[measures, routines, stacks_program]
 
 
 {.passL: "-Wl,--wrap=memcpy,--wrap=memmove,--wrap=memset,--wrap=malloc,--wrap=calloc".}
@@ -69,6 +73,7 @@ type  #  Define what one thread counted.
 
 var  #  Hold counts and readers, global since linker reaches wrappers from everywhere.
   READERS = 0  ## Count tallies that measure, since two can cut same time.
+  TRACERS = 0  ## Count tallies that ask for routine behind each count.
   BLOCKS: array[THREADS_MAX, Block]
   BLOCKS_CLAIMED = 0  ## Count threads that asked for block.
   BLOCK_MINE {.threadvar.}: ptr Block  ## Locate block of this thread, once it counted.
@@ -116,6 +121,10 @@ proc charge(measure, measure_bytes: MeasureCounted; bytes: csize_t) {.bare, noin
   else:
     atomicStoreN(count, count[] +% 1, ATOMIC_RELAXED)
     atomicStoreN(sum, sum[] +% int(bytes), ATOMIC_RELAXED)
+  if TRACERS == 0: return
+  inc DEPTH_QUIET  # Unwinder copies by itself.
+  noteStack(measure, int(bytes))
+  dec DEPTH_QUIET
 
 
 
@@ -389,8 +398,11 @@ proc control(into, source: pointer, bytes: int): seq[byte] {.noinline.} =
   {.emit: """__asm__ volatile("" : : "r"(`into`), "r"(`source`), "r"(`made`) : "memory");""".}
 
 
-proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]] =
+proc startCounters*(
+  should_trace = false
+): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]] =
   ## Start to count, and say which counters rose under control.
+  ##   Tracing also keeps stack behind each count, from first tally that asks for it.
   ##   Control counts in block of this thread, which alone is read and then put back.
   ##     So work of other threads proves nothing, and tally that measures already sees no control.
   openQuiet()
@@ -402,15 +414,21 @@ proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]
     blocks = countNim()
     held = getOccupiedMem()
     depth = DEPTH_QUIET
+    tracers = TRACERS
   var
     into, source: array[64, byte]
     has_risen: array[Measure, bool]
 
   # Run control as program runs, and see what rose.
   DEPTH_QUIET = 0
+  TRACERS = 0
   let made {.used.} =  # Keeps its list until memory held is read below.
     control(addr into, addr source, SIZE_CONTROL)
   DEPTH_QUIET = depth
+  TRACERS = tracers
+  if should_trace:
+    if TRACERS == 0: startStacks()
+    inc TRACERS
   for measure in MeasureCounted:
     let risen = BLOCK_MINE.counts[measure] - counts[measure]
     has_risen[measure] = risen > 0
@@ -438,7 +456,20 @@ proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]
   closeQuiet()
 
 
-proc stopCounters*() =
+proc readCallers*(measure: Measure): Option[seq[Caller]] =
+  ## Name routines behind each count of measure, none where nothing here can tell.
+  ##   Count that Nim keeps itself passes no wrapper, so nobody stands behind its blocks.
+  case measure
+  of Measure.Copies, Measure.BytesCopied: stacks_program.readCallers(Measure.Copies)
+  of Measure.Fills, Measure.BytesFilled: stacks_program.readCallers(Measure.Fills)
+  of Measure.Allocations, Measure.BytesAllocated:
+    if IS_COUNTED_BY_NIM: none(seq[Caller])
+    else: stacks_program.readCallers(Measure.Allocations)
+  else: none(seq[Caller])
+
+
+proc stopCounters*(should_trace = false) =
   ## Stop to count, once no tally reads.
+  if should_trace: TRACERS = max(0, TRACERS - 1)
   READERS = max(0, READERS - 1)
   if READERS == 0: route(is_counting = false)
