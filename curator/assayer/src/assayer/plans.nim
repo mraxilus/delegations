@@ -111,10 +111,14 @@ func pathLog*(run: Run): string =
 
 func nameUnfilled*(command: string): string =
   ## Read first `$` name of template testament fills nothing for, `$` included; empty where none.
-  ##   `$$` is dollar itself, and `${name}` reads as `$name`, as `strutils.%` reads both. Digit
-  ##     after `$` reads as name too, since testament fills no place by number.
+  ##   `$$` is dollar itself, and `${name}` reads as `$name`, as `strutils.%` reads both.
+  ##   Name runs on through each character `strutils.%` reads as name, bytes above 127 included.
   ##   Name compares with case and underscores ignored, as `strutils.%` compares it.
   ##     So `$FILE` and `$file_dir` name what testament fills.
+  ##   Place by number (`$1`, `$#`), unclosed brace and lone `$` refuse too.
+  ##     Testament fills place by number with name of key (`$1` is `target`).
+  ##     It reads unclosed brace to end of template, and keeps lone `$` as written.
+  ##     So none runs as writer means it.
   var i = 0
   while i < command.len:
     if command[i] != '$':
