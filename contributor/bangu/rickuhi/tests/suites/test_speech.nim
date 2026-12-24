@@ -14,6 +14,7 @@ when compileOption("profiler"):
 import std/[options, random, sequtils, strutils, unittest]
 
 import ricysoho
+import ricysoho/lists/gismu
 
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
 import ../../src/rickuhi
@@ -32,12 +33,15 @@ const  #  Fix speech, and floors under what comes back.
   LETTERS_NOISE = 40  ## Bound length of each.
   LETTERS_NAME = 100  ## Fix length of rows that hold no word of lojban.
   COUNT_WORDS_LEAST = 1500  ## Require as many words spoken.
-  SHARE_CLEAR_LEAST = 90  ## Require as many words of clear speech, in percent; run gave 92.3.
+  SHARE_CLEAR_LEAST = 92  ## Require as many words of clear speech, in percent; run gave 93.6.
     ##   Rest are mostly names and compounds that no list and no other corpus holds.
-  SHARE_BACK_LEAST = 72  ## Require as many words of blurred speech; run gave 74.0.
+  SHARE_BACK_LEAST = 73  ## Require as many words of blurred speech; run gave 74.8.
+  LETTERS_WORD_MOST = 40  ## Bound length of word that search builds from noise.
+  ENDS_SHARE = 40  ## Take one gismu of about as many, since each takes habits of its own.
+  POINTS_CHANCE_MOST = 5  ## Bound gap of mean chance and share of right words; run gave 2.6.
   LETTERS_LEFT_MOST = 10  ## Bound letters after last word, whose sounds search can take as added.
-  SHARE_RIGHT_LEAST = 90  ## Require as many right ones among sure words; run gave 92.2.
-  SHARE_SURE_LEAST = 60  ## Require as many sure words for words spoken; run gave 66.0.
+  SHARE_RIGHT_LEAST = 92  ## Require as many right ones among sure words; run gave 93.6.
+  SHARE_SURE_LEAST = 62  ## Require as many sure words for words spoken; run gave 64.4.
 
 type Speech = tuple[words: seq[string], heard: string]  ## Define words said, and text heard.
 
@@ -203,9 +207,29 @@ suite "Words of speech":
         @["ma", "stuzi", "lo", "vimku'a"]
 
 
-  test "Compound that no list holds comes back":
-    check "genvla" notin texts(["CLL", "Wikipedia"]).join(" ")
-    check HABITS.guesses("lo,GEN,vla").mapIt(it.word) == @["lo", "genvla"]
+  test "Chance of words matches share of right ones":
+    var sum, count, count_right = 0
+    for at, guesses in GUESSES:
+      let kept = SPEECHES[at].words.kept(guesses.mapIt(it.word))
+      count += guesses.len
+      count_right += kept.countIt(it)
+      for guess in guesses: sum += guess.chance
+    checkpoint "mean chance " & $(sum / count) & ", right " & $(100 * count_right / count)
+    check abs(sum - 100 * count_right) <= POINTS_CHANCE_MOST * count
+
+
+  test "Compound that no list holds comes back, with each hyphen":
+    let habits = initHabits([])
+    for (heard, word) in [
+      ("lo,GEN,vla", "genvla"), ("lo,GER,ny,kla", "gernykla"), ("lo,CA,ky,JDI,ka", "cakyjdika")
+    ]:
+      check habits.guesses(heard).mapIt(it.word) == @["lo", word]
+
+
+  test "Row of noise makes no endless word, and no endless search":
+    for noise in ["nr", "x", "kla,"]:
+      for guess in HABITS.guesses(noise.repeat(LETTERS_NAME)):
+        check guess.word.len <= LETTERS_WORD_MOST
 
 
   test "Text without sound gives no word":
@@ -226,6 +250,9 @@ suite "Words of speech":
 
 
 suite "Habits":
+  var random = initRand(SEED)
+
+
   test "Unclear sound becomes word that texts put there":
     for word in ["lo", "le", "la"]:
       let habits = initHabits([word & " gerna cu cmalu", "mi viska " & word & " gerna"])
@@ -244,9 +271,36 @@ suite "Habits":
     check habits.guesses("do,K?A,ma").mapIt(it.word) == @["do", "krama"]
 
 
-  test "Text that quotes other language counts no word":
-    let habits = initHabits(["mi cusku zoi gy. lo le le le lo gy.", "la'o gy. le le le gy."])
-    check habits.guesses("l?,GER,na") == initHabits([]).guesses("l?,GER,na")
+  test "Word that ends each of its texts still takes any word after it":
+    # Weight of no follower was infinite once, so search put false word in its place.
+    for entry in LIST_GISMU:
+      if entry.word.len != 5 or entry.word.readWord.toTerminal.isNone: continue
+      if random.rand(ENDS_SHARE) > 0: continue
+      let
+        words = @["mi", entry.word, "i", "mi", entry.word]
+        habits = initHabits(newSeqWith(3, "mi " & entry.word))
+      check habits.guesses(words.speak(random, false)).mapIt(it.word) == words
+
+
+  test "Part of compound that texts use often wins over rare one":
+    let texts = ["lo selgerna cu selvalsi", "lo selzarci cu selbajra", "lo selpinxe cu selcitka"]
+    check initHabits(texts).guesses("lo,s?l,kla")[1].word == "selkla"
+    check initHabits([]).guesses("lo,s?l,kla")[1].word != "selkla"
+
+
+  test "Unclear sound alone in its syllable is vowel":
+    # Other reading makes it consonant of word beside it, and so takes chance from each word.
+    let guesses = initHabits([]).guesses("mi,?,do")
+    check guesses.mapIt(it.word) == @["mi", "do"]
+    check guesses.allIt(it.chance > 50)
+
+
+  test "Quotation of other language counts no word, and text goes on after it":
+    let
+      habits = initHabits(["mi cusku zoi gy. le the le gy. lo gerna", "la'o gy. le gy. lo gerna"])
+      without = initHabits(["mi cusku zoi gy", "gy lo gerna", "la'o gy", "gy lo gerna"])
+    check habits.guesses("l?,GER,na")[0].word == "lo"
+    check habits.guesses("l?,GER,na") == without.guesses("l?,GER,na")
 
 
   test "Search needs no text":
