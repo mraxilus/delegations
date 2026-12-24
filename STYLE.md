@@ -209,9 +209,10 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   ```
 
 - Hold the words that a page or a window shows in one table, by message and language (XIII.1). A
-  missing cell or row stops the build, and a `static` block refuses an empty cell. A message that
-  holds a value is a `func` with a `case` over the language. A new language then stops the build in
-  each such routine, where `if` and `else` would show another language in silence:
+  missing cell or row stops the build, and a `static` block refuses an empty cell. A test refuses a
+  cell that two languages share, but for a list of its own. A message that holds a value is a
+  `func` with a `case` over the language. A new language then stops the build in each such routine,
+  where `if` and `else` would show another language in silence:
 
   ```nim
   type  #  Define words of page by message and language.

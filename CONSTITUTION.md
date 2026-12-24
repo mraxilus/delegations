@@ -824,28 +824,33 @@ Article VIII binds the code and the records.
 ## Article XIII: Shown words
 
 A shown word is one that a page or a window shows to a person. It stands in a title, a label, an
-error, a hint, a text for a screen reader, or the name of a file to save. `GUIDE.md`, How to show
-words, gives the steps and the sources.
+error, a hint, a text for a screen reader, or the name of a file to save. Data is no shown word, as
+a text that a person wrote, a sample, or an entry of a dictionary. Nor is notation, or a name that
+another part of the code declares. `GUIDE.md`, How to show words, gives the steps and the sources.
 
 1. **Table gate.** Where a project shows words, one table in code holds each of them, from its first
    word on, in one language or more. An enum of messages and a closed enum of languages index it. So
    the compiler refuses a missing cell, and a second language costs its words alone. A check refuses
-   an empty cell. It also refuses a cell that two languages share, unless a comment there says why.
+   an empty cell. It also refuses a cell that two languages share, unless it lists that cell with a
+   reason.
 2. A message for a person who works on the code stays out of the table, in the code that emits it. A
    finding, a log line, an assertion and a command line are such messages. They are in English, but
-   in a project whose code is wholly in Lojban they are in Lojban. Each one that a program can act
-   on has an identifier, which stays when its words change. No program reads the words of a message.
+   a project that keeps its comments in Lojban (VI.5) writes them in Lojban. Each one that a program
+   can act on has an identifier, which stays when its words change. No program but a test reads the
+   words.
 3. A message is a whole sentence or a whole label, and code never joins pieces of one, because each
    language orders its pieces another way. A message that holds a value is one routine, whose `case`
-   over the language gives a whole sentence in each branch. A value is never a word that changes
-   with the language. Write one message for each such word, or the form `Topic: value`.
+   over the language gives a whole sentence in each branch. A value can be a word of the table, or a
+   term that a rule derives (II.1). Each branch then places it as it stands. Where a language must
+   inflect it, write one message for each such word, or the form `Topic: value`.
 4. Each language chooses its own plural and its own ordinal, inside its own branch. A test reads
    each message that counts at zero, one and two, and at a fraction where one can occur.
 5. A message has one meaning in one place, and its name says that meaning. Two meanings that share
-   one English word are two messages. A change of meaning changes each cell of its row in one
-   commit.
-6. A page names its language in `lang`, on its root and on its outer element, and changes both with
-   its words. A part in another language carries its own `lang`. One attribute holds one language.
+   one English word are two messages. A change of meaning changes the name and each cell of its row
+   in one commit.
+6. A page names its language in `lang`, on its root and on the outermost element that the project
+   writes, and changes both with its words. A part in another language carries its own `lang`. An
+   attribute has the language of its element, so a word of another language stands in text instead.
 7. A page shows the language that the person chose before. Else it shows the first one that the
    browser asks for and the table holds, and else the default of the project. A page with two
    languages or more has one control for each, named in that language, with no flag. It keeps a
@@ -854,12 +859,13 @@ words, gives the steps and the sources.
    time as RFC 3339 writes it. One routine that takes the language writes each value that a person
    reads. Ask a platform whether it holds the language first, since it can answer in another one in
    silence.
-9. A box that holds words grows or wraps, and never cuts them. A drive shows each page in each
-   language, and in a false one that code makes from the table: longer words, between brackets. It
-   fails on words that leave their box, and on words with no bracket, which no table holds.
+9. A box that holds words of the table grows or wraps, and never cuts them. A drive shows each page
+   in each language, and with longer words than the table holds, and fails on words that leave their
+   box. A check finds each shown word that no table holds. It refuses a literal where the source
+   shows words, or it reads the page in a false language, with each message in brackets.
 10. Words that a model wrote in a language that nobody here can judge carry a mark in the record,
     until a skilled reader checks them. Where a parser of that language exists, a test runs it over
-    each cell.
+    each cell that is a whole text.
 
 ## Output contract
 
