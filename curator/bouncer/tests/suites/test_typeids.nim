@@ -501,6 +501,21 @@ suite "Internal: Typed Identifier":
     check line == "user_" & '0'.repeat(26) & " post_" & '0'.repeat(26)  # Type Prefix
 
 
+  test "two types that one macro declares with one prefix fail build, whatever makes their names":
+    for (make, place) in [("genSym(nskType, ", "bad.nim(8, 11)"), ("ident(", "bad.nim(6, 12)")]:
+      let source = "import std/macros\nimport \"" & PATH_UMBRELLA & "\"\n\n" &
+        "macro two(): untyped =\n" &
+        "  let (a, b) = (" & make & "\"A\"), " & make & "\"B\"))\n" &
+        "  result = quote do:\n    type\n" &
+        "      `a` {.typeid: \"same\".} = object\n" &
+        "      `b` {.typeid: \"same\".} = object\n" &
+        "two()\n"
+      check build([("bad.nim", source)], command = "c") ==
+        "bad.nim(9, 21) Error: TypeID prefix `same` belongs to type `A` at `" & place &
+          "` already, so a reader cannot tell the IDs of the two types apart. Declare another " &
+          "prefix for type `B`."  # Type Prefix
+
+
   test "type that template declares is named as written in each error, at its line":
     let header = "import \"" & PATH_UMBRELLA & "\"\n\n"
     for (source, line) in [
