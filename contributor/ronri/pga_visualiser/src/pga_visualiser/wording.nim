@@ -45,14 +45,15 @@
 ##     So glue between parts is this file's as much as parts are.
 ## `help` keeps table's shape and `message` how long outcome stands; neither holds word reader sees.
 ##
-## What is *not* here: text one front-end alone can reach, which has no copy to drift from.
-##   Window's `memory` and `total` headings are such text.
-##   So are page's own diagnostic rows and page's `dismiss`.
-##   Each is shown by one front-end and stays where it is.
-## Nor is algebra's own vocabulary.
-##   Operation names and notation come from `pga`'s declarations through `scene`.
-##   Kind words come from `objects`, and key and button names from `interaction`.
-##   Help composes them through funcs here rather than carrying copy.
+## Text one front-end alone can reach is here too, though it has no copy to drift from.
+##   Window's `total` heading and page's own diagnostic rows are such text.
+##     Second language reaches only what table holds (Article XIII.1).
+##   Algebra's own vocabulary is here for same reason, as `Term` rows.
+##     Operation, kind, ink, key and button names are words; module of each maps its enum to row.
+##
+## What is *not* here: notation, units and formats of file, which every language spells alike.
+##   Nor is text for person who works on code, as log of failed save (Article XIII.2).
+##   `tools/literals.nim` finds every other word that front-end writes itself.
 ##
 ## Shared by desktop (`panel.nim`) and browser (`bridge.nim`, then its scripts).
 
