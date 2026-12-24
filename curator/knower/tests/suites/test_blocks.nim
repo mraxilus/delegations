@@ -848,7 +848,7 @@ suite "Blocks":
     writeFile(agents / "builder.md", "---\nname: builder\nmodel: opus\n---\n\nYou are.\n")
     writeFile(agents / "critic.md", "---\ndescription: Check.\nname: \"critic\"\n---\n")
     writeFile(agents / "notes.txt", "---\nname: notes\n---\n")  # no template
-    writeFile(agents / "draft.md", "name: draft\n")  # no front matter
+    writeFile(agents / "draft.md", "# Draft\nname: draft\n")  # no front matter, name below line 1
     writeFile(agents / "late.md", "---\nmodel: opus\n---\nname: late\n")  # name below matter
     writeFile(agents / "nested.md", "---\nmetadata:\n  name: nested\n---\n")  # name of inner map
     check readKinds(root) == @["builder", "critic"]
@@ -2166,6 +2166,21 @@ suite "Blocks":
     check estimate("39.1 M, inside").len == 0  # one ASCII space reads scale
 
 
+  test "value runs on into word of one letter, and line takes no cost that mark of kind closes":
+    # Case as found by review of 2026-12-24: no test reached either rule.
+    #   Rule of word of one letter could go, and each suite still passed.
+    #   So could rule of mark after cost, as `$1.10*`.
+    # Domain: each letter that is no scale, and each mark of `MARKS_KIND`.
+    for letter in Letters - {'k', 'M'}:  # those two read scale (`SCALES_VALUE`)
+      check ("170 " & letter & ", inside").outcomeResult(UnitNumber.Tokens).isNone
+    check "170, inside".outcomeResult(UnitNumber.Tokens) == some(170.0)
+    for mark in ["`", "*", "_"]:  # each mark of kind, `MARKS_KIND`
+      check ("**Subagent:** builder, 170,000 tokens and $1.10" & mark & ".")
+        .figuresLine(LABELS_SUBAGENT).cost.isNone
+    check "**Subagent:** builder, 170,000 tokens and $1.10.".figuresLine(LABELS_SUBAGENT).cost ==
+      some(1.10)
+
+
   test "value reads none where mark but space joins its digits, or point opens count (#1028)":
     # Case as found is finding 1 of third critic.
     #   Cell of tokens logged 1.234 for `1.234.567, inside`, and 170 for `170_000, inside` and
@@ -2252,6 +2267,20 @@ suite "Blocks":
     for (unit, cell) in [(UnitNumber.Cost, "1.10"), (UnitNumber.Time, "1.5")]:
       check cell.outcomeResult(unit).isNone  # cost and time take their mark
     check lined("39,100,000 tokens and $14.405").len == 0
+
+
+  test "line `**Subagent:**` gives no tokens past largest integer, where count would wrap":
+    # Case as found by review of 2026-12-24: `99999999999999999999 tokens` gave
+    #     `-9223372036854775808`, so hook passed line, and log wrote negative count.
+    # Domain: each side of 2^63, where bound stands, and count as found past it.
+    proc tokens(count: string): Option[int] =
+      ## Read tokens of line `**Subagent:**` that gives count.
+      ("**Subagent:** builder, " & count & " tokens, $1.00.").figuresLine(LABELS_SUBAGENT).tokens
+
+    for count in ["9223372036854775807", "9223372036854775808", "99999999999999999999"]:
+      check count.tokens.isNone  # first reads as 2^63, nearest float
+    check "9223372036854774784".tokens == some(int(9_223_372_036_854_774_784))  # last float below
+    check "1,000,000,000,000".tokens == some(int(1_000_000_000_000))
 
 
   test "line `**Subagent:**` gives tokens and cost as cell reads value, or is refused (#1028)":
