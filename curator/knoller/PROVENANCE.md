@@ -959,7 +959,7 @@ by word, in its own case. `rewrites.nim` plans the rename from what the pass res
   hand on `c5c65db`, 2026-10-04: such a name left as written broke `nim check`.
 - A named argument or a constructor field resolves through its callee (`symbolNamed`). It is the
   declaration where the callee declares it itself, so each overload keeps its own parameter. A
-  forward declaration and its routine must share the names of their parameters, so the plan of
+  forward declaration and its routine must share the names of their parameters. So the plan of
   either writes both, and an edit that both plan applies once.
 - A field named through an heir or an alias of its type refuses the rename. So does an argument
   named through a value that holds the routine. No text there proves whose name it is.
