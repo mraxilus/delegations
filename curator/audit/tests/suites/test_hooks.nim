@@ -1443,9 +1443,17 @@ suite "Hooks":
       card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
       group = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
       escaped = $(%*{"events": [{"text": SIGNOFF}]})
-      results = ("Events: " & escaped).leavesJson & escaped.leavesJson
+      nested = $(%*{"events": escaped})
+      # Case as found on 2026-12-24: tool wraps JSON of `list_events` in text, so card copied word
+      #   for word read as changed (point 4 of comment 8028140170).
+      wrapped = "<other-session nonce=\"a1\" untrusted=\"true\">\nAnother record (JSON):\n    " &
+        escaped & "\n</other-session nonce=\"a1\">"
+      printed = escaped.parseJson.pretty  # JSON over many lines
     check checkCardsRelayed("Context.\n\n" & card & "\n\n" & group, [SIGNOFF]).len == 0
-    check checkCardsRelayed(card & "\n\n" & group, results).len == 0  # escaped as JSON
+    for text in [escaped, nested, wrapped, printed]:
+      check checkCardsRelayed(card & "\n\n" & group, text.leavesJson).len == 0
+    check checkCardsRelayed(card, wrapped.replace("(75%)", "(70%)").leavesJson).len == 1
+    for text in ["", "{", "[1", "Cards: {} and [].", "{\n[\n"]: check text.leavesJson == @[text]
     check checkCardsRelayed(card.replace("Keep** (75%)", "Keep** (70%)"), [SIGNOFF])
       .mapIt(it.rule) == @["koch.relayed-card"]
     check checkCardsRelayed(group.replace("412 green", "413 green"), [SIGNOFF]).len == 1
