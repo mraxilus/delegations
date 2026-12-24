@@ -218,6 +218,27 @@ async function driveWorker(page: Page, script: string): Promise<void> {
     `${calls} call of stage in worker, run of ${reading.whole.Time} ms`);
 }
 
+/** Import tallier by second script, and stop first one while second one measures. */
+async function driveTwoScripts(page: Page, script: string, routines: string): Promise<void> {
+  const elements = await page.evaluate((source) => {
+    const second = new Function(`${source}\nreturn {startTally, stopTally, makeOnce, readingAt};`)();
+    second.startTally();
+    stopTally();
+    second.makeOnce();
+    const found = second.readingAt('Act', 0);
+    second.stopTally();
+    return found?.whole.Elements;
+  }, script);
+  report('script that stops leaves counts of other script whole', elements === 3,
+    `${elements} of 3 elements`);
+  // Wrapper of first script stood below that of second one, so its next stop takes it away.
+  await page.evaluate(() => { startTally(); stopTally(); });
+  report('each routine of browser stands again at next stop after both scripts stopped',
+    await readRoutines(page) === routines, `${routines.length} characters compared`);
+  await page.evaluate(() => { startTally(); });
+  await passFrames(page, 3);
+}
+
 async function driveHidden(page: Page): Promise<void> {
   const [before, after] = await page.evaluate(async () => {
     await new Promise((next) => requestAnimationFrame(next));
@@ -278,6 +299,7 @@ async function main(): Promise<number> {
     await driveActs(page);
     await drivePainted(page);
     await driveWorker(page, script);
+    await driveTwoScripts(page, script, routines);
     await driveHidden(page);
     await driveStop(page, routines);
   } finally {

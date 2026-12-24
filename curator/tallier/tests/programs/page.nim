@@ -80,6 +80,12 @@ proc buildOnce() {.exportc.} =
       discard document.body.append(list, shape, clone))
 
 
+proc makeOnce() {.exportc.} =
+  ## Make three elements at once, as act.
+  TALLY_PAGE.act(Stage.Building):
+    for _ in 0..<3: discard document().createElement(cstring"i")
+
+
 proc measureOnce() {.exportc.} =
   ## Read six sizes in next frame, each by other routine, and write place without any read.
   requestFrame(proc(ms: float) =

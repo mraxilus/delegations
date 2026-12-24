@@ -35,6 +35,29 @@ proc nameConstructor(): cstring {.importjs: "Float64Array.name + '|' + String(Fl
   ## Name constructor of typed array as page now has it.
 proc textCopy(): cstring {.importjs: "String(nimCopy)@".}
   ## Give text of routine that copies, as page now has it.
+proc hookOther() {.importjs: """(function () {
+  const plain = nimCopy, Plain = Float64Array;
+  globalThis.OTHER_SEEN = 0;
+  const copy = function (into, source, type) {
+    globalThis.OTHER_SEEN += 1;
+    return plain(into, source, type);
+  };
+  const Made = new Proxy(Plain, {construct: function (target, given, asked) {
+    globalThis.OTHER_SEEN += 1;
+    return Reflect.construct(target, given, asked);
+  }});
+  nimCopy = copy;
+  globalThis.Float64Array = Made;
+  globalThis.isOtherWhole = () => nimCopy === copy && globalThis.Float64Array === Made;
+  globalThis.unhookOther = () => { nimCopy = plain; globalThis.Float64Array = Plain; };
+})()@""".}
+  ## Put wrappers of other script on top, which count too, as second import of tallier does.
+proc unhookOther() {.importjs: "unhookOther()@".}
+  ## Have other script put back what it found.
+proc isOtherWhole(): bool {.importjs: "isOtherWhole()@".}
+  ## Tell whether wrappers of other script stand on top still.
+proc countOther(): int {.importjs: "OTHER_SEEN@".}
+  ## Count what other script saw.
 proc isArray(): bool {.importjs: "(new Float64Array(2) instanceof Float64Array)@".}
   ## Tell whether typed array still knows its constructor.
 proc countFrom(): int {.importjs: "Float64Array.from([1, 2, 3]).length@".}
@@ -135,6 +158,36 @@ suite "Internal: Counters of page":
     stopCounters()  # stops once more than it started, which must do nothing
     discard startCounters()
     check textCopy() != copy
+
+
+  test "other script on page keeps its wrappers, and tallier its counts, whoever stops first":
+    # Found by reviewer on 2026-12-24: script that stopped first took away wrappers of other one,
+    #   and other one then put wrappers of first back for good.
+    stopCounters()
+    let (constructor, copy) = (nameConstructor(), textCopy())
+    discard startCounters()
+    hookOther()
+    for _ in 0..<3:
+      stopCounters()
+      check isOtherWhole()
+      let
+        seen = countOther()
+        missed = taken: POINTS_TAKEN = POINTS
+      check countOther() > seen
+      check missed[Measure.Copies] == 0.0
+      check startCounters().coverage[Measure.Copies] == Coverage.Least
+      let copied = taken:
+        POINTS_TAKEN = POINTS
+        discard made()
+      check copied[Measure.Copies] == 1.0
+      check copied[Measure.Allocations] == 1.0
+    stopCounters()
+    unhookOther()
+    discard startCounters()
+    stopCounters()
+    check nameConstructor() == constructor
+    check textCopy() == copy
+    discard startCounters()
 
 
   test "copies in turn each count as outermost one":
