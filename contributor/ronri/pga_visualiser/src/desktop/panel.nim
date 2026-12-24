@@ -1595,10 +1595,15 @@ const  #  Place help affordance and panel, and part help's columns.
     ## Leave this much of window unclaimed by help panel.
     ##   `?` button below it, tab strip above its rows, window's frame.
 
-func actionDrawn(entry: HelpEntry): string =
-  ## Write one entry's action as panel draws it, indent and touch marker included.
-  ##   One writer, because column is sized by measuring exactly what is then drawn.
-  "  " & (if entry.is_touch: touchMarked(LANGUAGE_WINDOW, entry.action) else: entry.action)
+const LUT_ACTION_BY_ENTRY = block:
+  ## Hold each entry's action as panel draws it, indent and touch marker included.
+  ##   One home, because column is sized by measuring exactly what is then drawn.
+  ##   Composed at compile time, since open panel reads each row twice in each frame.
+  var lut: array[LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_WINDOW].len, string]
+  for index, entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_WINDOW]:
+    lut[index] = "  " &
+        (if entry.is_touch: touchMarked(LANGUAGE_WINDOW, entry.action) else: entry.action)
+  lut
 
 
 proc layoutHelpTab(path: HelpPath; offset_outcome, width_rows, height_available: cfloat) =
@@ -1613,12 +1618,12 @@ proc layoutHelpTab(path: HelpPath; offset_outcome, width_rows, height_available:
   #   Fixed height for largest leaves `menu`'s five rows floating in blank.
   let height_rows = min(gui.childHeightForRows(cint(countEntries(path))), height_available)
   if gui.childBegin(cstring("##help_rows"), width_rows, height_rows):
-    for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_WINDOW]:
+    for index, entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_WINDOW]:
       if entry.path != path: continue
       # Mark touch rows in word rather than only tint.
       #   Survives reader who cannot tell two greys apart.
       gui.monoPush()
-      gui.textTinted(cstring(actionDrawn(entry)), 0.74, 0.95, 0.94)
+      gui.textTinted(cstring(LUT_ACTION_BY_ENTRY[index]), 0.74, 0.95, 0.94)
       gui.monoPop()
       gui.sameLineAt(offset_outcome)
       gui.text cstring(entry.outcome)
@@ -1642,8 +1647,8 @@ proc layoutHelp*(panel: var Panel, path_forced = none(HelpPath)) =
   #   Hand-tuned number runs long entry into its outcome.
   #   Measured only while panel is open, so closed panel pays nothing for table's metrics.
   var offset_outcome, width_outcome = 0.0'f32
-  for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_WINDOW]:
-    offset_outcome = max(offset_outcome, gui.textWidth(cstring(actionDrawn(entry))))
+  for index, entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_WINDOW]:
+    offset_outcome = max(offset_outcome, gui.textWidth(cstring(LUT_ACTION_BY_ENTRY[index])))
     width_outcome = max(width_outcome, gui.textWidth(cstring(entry.outcome)))
   offset_outcome += GAP_HELP_COLUMN
   if gui.windowBeginPinned(
