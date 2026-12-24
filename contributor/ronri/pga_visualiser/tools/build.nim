@@ -60,7 +60,7 @@ import std/[os, osproc, sequtils, strutils, tables]
 # Catalogue and bridge read as text, never imported.
 #   Type check runs this driver on koch's compiler, which must compile no project code (#385).
 #   Suite holds both readings.
-import ./[catalogue, declarations, head, sdl3]
+import ./[catalogue, declarations, head, literals, sdl3]
 
 
 const  #  Name paths, sources, pins, tokens, records and font faces that build reads.
@@ -443,10 +443,8 @@ proc checkWording() =
         if isLiteralShown(line, call):
           found.add PATH_PANEL_NIM & ":" & $(i + 1) & ": " & line.strip
           break
-  block:
-    let lines = readFile(PATH_SHELL).splitLines
-    for i, line in lines:
-      if "title=\"" in line: found.add PATH_SHELL & ":" & $(i + 1) & ": " & line.strip
+  for (line, text) in wordsMarkup(readFile(PATH_SHELL)):
+    found.add PATH_SHELL & ":" & $line & ": " & text
   for path in walkFiles("src" / "browser" / "*.ts"):
     let lines = readFile(path).splitLines
     for i, line in lines:

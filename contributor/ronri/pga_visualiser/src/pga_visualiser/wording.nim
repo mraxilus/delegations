@@ -89,8 +89,10 @@ type Wording* = enum
   ##     `Note` is for sentence shown in place.
   ##     `Help` is for cell of help table.
   ##       Such cell is fragment reader reads across row rather than sentence or label.
+  ##     `Say` is for name screen reader says, where control wears mark or shorter word.
   ##   Second is panel area: `Head` for section heading, `Row` for object row.
-  ##     `List` for objects list around its rows, `Apply`, `View`, `Diag` for diagnostics.
+  ##     `List` for objects list around its rows, `Apply`, `View`, `Diagnostics`.
+  ##     `Phase` for step of frame that diagnostics times, one row each.
   ##     `Pick` for menu over selection, `Menu` for top menu, `Chip` for row of constant controls.
   ##   One key per control, not per word: two controls may honestly wear same word.
   ##     Translator may still need them apart.
@@ -122,6 +124,14 @@ type Wording* = enum
   NameDiagnosticsFrameArena, NameDiagnosticsPool, NameDiagnosticsTotal, NameDiagnosticsShare,
   NameDiagnosticsPga, NameDiagnosticsAlgebra, NameDiagnosticsBoundary, NameDiagnosticsEuclidean,
   NameDiagnosticsToAlgebra, NameDiagnosticsToEuclidean,
+  NameDiagnosticsLog, NameDiagnosticsSlowest, NameDiagnosticsSplit, NameDiagnosticsExperiments,
+  NameDiagnosticsRatio, NameDiagnosticsOverlay, NameDiagnosticsRamp, NameDiagnosticsCut,
+  NameDiagnosticsHeap, NameDiagnosticsUnavailable,
+  NamePhaseBuild, NamePhaseCamera, NamePhasePlace, NamePhaseFurniture, NamePhaseGrid,
+  NamePhaseAxes, NamePhaseScene, NamePhasePoints, NamePhaseLines, NamePhasePlanes, NamePhaseSky,
+  NamePhasePreview, NamePhaseSelected, NamePhaseMatrix, NamePhaseFlatten, NamePhaseUnaccounted,
+  NamePhasePlacing, NamePhaseEmitting, NamePhaseHover, NamePhaseUpload, NamePhaseOverlay,
+  NamePhaseUi, NamePhaseIdle, NamePhaseRender,
   NamePickApply, NamePickEdit, NamePickBack, NamePickHide, NamePickShow, NamePickDelete,
   NamePickClose,
   NameMenuSave, NameMenuSaveScene, NameMenuSaveImage, NameMenuLoad, NameMenuLoadScene,
@@ -129,6 +139,9 @@ type Wording* = enum
   NameChipAdd, NameChipUndo, NameChipRedo, NameChipAxes, NameChipGrid, NameChipHelp,
   NameChipMenu, NameChipDrawer,
   NameTitle,
+
+  SayScene, SayChipAdd, SayChipMenu, SayChipHelp, SayHelp, SayHelpClose, SayHelpTabs, SayMenuDemo,
+  SayPickBack, SayPickClose, SayDiagnosticsLog, SayDiagnosticsRatio, SayDiagnosticsOverlay,
 
   NoteListEmpty, NoteListUnmatched, NoteCoefficientsNew, NoteCoefficientsEdit, NoteDiagnostics,
   NoteDiagnosticsShareWaiting, NoteDiagnosticsCrossingWaiting, NoteDiagnosticsShareLinux,
@@ -393,6 +406,52 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameDiagnosticsEuclidean: [Language.English: "euclidean"],
   NameDiagnosticsToAlgebra: [Language.English: "euclidean → algebra"],
   NameDiagnosticsToEuclidean: [Language.English: "algebra → euclidean"],
+  # Rest of diagnostics is page's alone: its curve, its slowest frame and its two switches.
+  #   `log` is scale of curve's axis, i.e. logarithmic, and switch between it and linear one.
+  NameDiagnosticsLog: [Language.English: "log"],
+  NameDiagnosticsSlowest: [Language.English: "slowest frame"],
+  # That frame split between code of page and work of browser; two figures stand beside it.
+  NameDiagnosticsSplit: [Language.English: "page · browser"],
+  # Heads two switches that each turn one suspect off, so its cost can be read on device.
+  NameDiagnosticsExperiments: [Language.English: "experiments"],
+  NameDiagnosticsRatio: [Language.English: "hi-dpi"],
+  NameDiagnosticsOverlay: [Language.English: "overlay"],
+  # Key to colour of rows: how much of frame each took, on logarithmic scale.
+  NameDiagnosticsRamp: [Language.English: "share of the frame · log"],
+  # Heads second cut of same milliseconds, i.e. "of which placing and emitting".
+  NameDiagnosticsCut: [Language.English: "of which"],
+  NameDiagnosticsHeap: [Language.English: "js heap"],
+  # Stands for figure that browser does not give.
+  NameDiagnosticsUnavailable: [Language.English: "unavailable"],
+
+  # Steps of one frame, in order diagnostics lists them; each heads its time.
+  NamePhaseBuild: [Language.English: "build (bridge)"],
+  NamePhaseCamera: [Language.English: "camera + framing"],
+  NamePhasePlace: [Language.English: "objects placed"],
+  NamePhaseFurniture: [Language.English: "scenery"],
+  NamePhaseGrid: [Language.English: "plane lattices"],
+  NamePhaseAxes: [Language.English: "world axes"],
+  NamePhaseScene: [Language.English: "scene objects"],
+  NamePhasePoints: [Language.English: "points"],
+  NamePhaseLines: [Language.English: "lines"],
+  NamePhasePlanes: [Language.English: "planes"],
+  NamePhaseSky: [Language.English: "sky, horizon planes"],
+  # Preview of open edit, and preview of drag.
+  NamePhasePreview: [Language.English: "preview + preview"],
+  # Picked objects, drawn second time over rest.
+  NamePhaseSelected: [Language.English: "selected, drawn again"],
+  NamePhaseMatrix: [Language.English: "view matrix"],
+  NamePhaseFlatten: [Language.English: "flatten + pack"],
+  NamePhaseUnaccounted: [Language.English: "unaccounted"],
+  # Two halves under `of which`: finding where geometry goes, and turning places into vertices.
+  NamePhasePlacing: [Language.English: "placing"],
+  NamePhaseEmitting: [Language.English: "emitting"],
+  NamePhaseHover: [Language.English: "hover picking"],
+  NamePhaseUpload: [Language.English: "upload + draw calls"],
+  NamePhaseOverlay: [Language.English: "overlay + menu"],
+  NamePhaseUi: [Language.English: "ui refresh"],
+  NamePhaseIdle: [Language.English: "display wait + browser"],
+  NamePhaseRender: [Language.English: "style + layout + paint"],
 
   # Menu that opens over whatever is picked.
   NamePickApply: [Language.English: "apply"],
@@ -429,6 +488,22 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameChipDrawer: [Language.English: "◧"],
 
   NameTitle: [Language.English: "PGA Visualiser"],
+
+  # Names screen reader says, where control wears mark, or word too short to stand alone.
+  SayScene: [Language.English: "3D view of the scene"],
+  SayChipAdd: [Language.English: "add object"],
+  SayChipMenu: [Language.English: "menu"],
+  SayChipHelp: [Language.English: "help"],
+  SayHelp: [Language.English: "help"],
+  SayHelpClose: [Language.English: "close help"],
+  SayHelpTabs: [Language.English: "help sections"],
+  SayMenuDemo: [Language.English: "load the orrery, at one of three sizes"],
+  # `back` of menu over selection, which leaves operation unapplied.
+  SayPickBack: [Language.English: "cancel operation"],
+  SayPickClose: [Language.English: "cancel"],
+  SayDiagnosticsLog: [Language.English: "log probability axis"],
+  SayDiagnosticsRatio: [Language.English: "full pixel ratio"],
+  SayDiagnosticsOverlay: [Language.English: "SVG overlay"],
 
   # Sentences shown in place, where control has nothing to hover.
   NoteListEmpty: [
@@ -675,6 +750,12 @@ func isNamingControl*(key: Wording): bool =
   ##   For suite, which holds prose to sentence's shape and label to label's.
   ##     Label "add" is not sentence and must not be asked to end like one.
   ($key).startsWith("Name")
+
+
+func isSaid*(key: Wording): bool =
+  ## Report whether `key` is name that screen reader alone says.
+  ##   Read from key's first word, as `isNamingControl` is.
+  ($key).startsWith("Say")
 
 
 func isHelpCell*(key: Wording): bool =
