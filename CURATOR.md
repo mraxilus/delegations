@@ -267,10 +267,10 @@ and the shared allowance. This section adds only what differs for a curator.
    version.
 
    The `nim` workflow keeps an issue open while the pin of `curator/audit` lags a release of its
-   series. While it is open, bump the pins and workflows to the release that it names. The next run
-   after the merge closes the issue. Each contributor project then reads its lag in `koch check`,
-   and moves its own pin as `GUIDE.md`, Toolchain, asks. A second issue stays open while Nim serves
-   a newer series.
+   series. Once the release that it names is 7 days old, bump the pins and workflows to it. The
+   next run after the merge closes the issue. Each contributor project then reads its lag in
+   `koch check`, and moves its own pin as `GUIDE.md`, Toolchain, asks. A second issue stays open
+   while Nim serves a newer series.
 
    Each project that the checker imports by path pins the same version, and `toolchain.nim` fails
    the audit where one disagrees. A sibling imported by path is not a package, so it needs no
@@ -429,12 +429,11 @@ commit.
 `CONTRIBUTOR.md`, Say which role you are, binds you, and `GLOSSARY.md`, Role, holds the set
 of role strings. Your role is `curator` for the rules, the checks, the merge process and the
 root files. It is `curator/<project>` on a branch of one curator project. A finding carries
-the label of the project that it is about. The coordinator speaks as `coordinator`, which is
-also the name of the branch where it rests.
+the label of the project that it is about. The coordinator speaks as `coordinator`. Act
+at once on each instruction that it sends, as `CONTRIBUTOR.md`, Boundaries, says.
 
 To comment on a contributor's pull request, to give context or to answer a question, is a
-welcome second channel. It is not where a process request lives. A pull request closes and
-takes its thread with it, while an issue outlives the branch that prompted it.
+welcome second channel. A process request goes on an issue, which outlives the branch.
 
 ## Before you open a pull request
 

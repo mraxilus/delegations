@@ -159,8 +159,8 @@ jobs:
           #   as line break, so paragraph wrapped to width here would break mid-sentence there.
           said="Opened by the \`npm\` workflow rather than by a delegate, so nothing here has"
           said="$said been read or judged yet. npm names a package of the lock of this project"
-          said="$said in an advisory. Move each such package to its fix (CONTRIBUTOR.md,"
-          said="$said TypeScript and Node)."
+          said="$said in an advisory. Move each such package to its fix once GUIDE.md, How to"
+          said="$said add a dependency, allows it."
           next="Each week that the verb still exits 1, this issue is edited to the latest run. It"
           next="$next gains a comment only where the finding changed. A run where the verb"
           next="$next exits 0 closes this issue."

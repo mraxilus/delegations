@@ -142,6 +142,8 @@ const  #  TODO: Document.
     ##   `--include=dev` holds over `NODE_ENV=production` and `omit=dev`.
     ##     Those drop each listed tool from audit.
   CITE_RULE = " (CONTRIBUTOR.md, TypeScript and Node)"  ## Cite rule in each finding and line.
+  CITE_WAIT = "once 7 days pass, or four conditions hold (GUIDE.md, How to add a dependency)"
+    ## Say when package may move to its fix, since false fix is way in for attacker (#1525).
   EXTENSIONS_JAVASCRIPT = [".js", ".mjs", ".cjs"]
     ## List extensions of JavaScript source, lowercase.
   DIRECTORY_BUILD = "build"  ## Name folder, at any depth, that `tsc` emits JavaScript into.
@@ -680,7 +682,7 @@ proc checkAdvisories*(
       result.lines.add "Advisories that npm names in `" & path_lock & "`: none."
     else:
       result.lines.add "Advisories that npm names in `" & path_lock & "`; move each package " &
-        "to its fix" & CITE_RULE & ":"
+        "to its fix " & CITE_WAIT & ":"
     for advisory in advisories:
       let fix =
         if advisory.fix.len > 0: "fix `" & advisory.fix & "`"
@@ -693,7 +695,7 @@ proc checkAdvisories*(
         path_lock,
         0,
         Check.PackageAdvised,
-        "Lock holds package that npm names in advisory; move it to its fix" & CITE_RULE &
+        "Lock holds package that npm names in advisory; move it to its fix " & CITE_WAIT &
           "; got `" & advisory.name & "`.",
       )
     var behind: seq[string]

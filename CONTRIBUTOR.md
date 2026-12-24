@@ -21,7 +21,7 @@ merge, never touch `main`, and never write outside your project.
    project). The record describes the design as it is now, so read it before the code, and
    correct it where the code disagrees.
 6. `curator/teacher/` is a complete worked example of the project shape: nimble file, source,
-   matrix tests, provenance, glossary. `curator/audit/tests/` is a larger suite.
+   matrix tests, provenance, glossary.
 
 ## Every delegate begins here
 
@@ -61,14 +61,11 @@ Six rules here hold mostly by reading, and the item of each names the check that
 it, where one does. Each one is invisible until after somebody breaks it. So you carry them as a
 list in the conversation, where the Architect sees where you are. This is the only copy, and
 `CURATOR.md` binds a curator to the same six.
-The role line and the label are not on it. The `body` hook reads every post before it lands,
-`check-role` reads every pull request, and the ledger reads what remains.
 
 1. **An issue you answered in a comment, closed by hand** (Every delegate begins here).
    `ledger.yml` catches a `Closes #N` that never fired. An issue that a ruling answered has
    no pull request to find.
-2. **Requests answered on their issue.** To disagree with reasons is complete, and silence is
-   not (Every delegate begins here).
+2. **Requests answered on their issue** (Every delegate begins here).
 3. **Back to draft before you push to a ready pull request** (Before you open a pull
    request). The `draft` workflow returns a ready pull request to draft on a push. What stays
    yours is the intent before the push, and to mark it ready again after. The return to draft
@@ -124,6 +121,11 @@ nothing checks that a row is true.
   nothing obliges you to implement a finding you argued against. What you take on, you
   implement in your own pull request, with `Closes #N`, and you close by hand where that does
   not fire.
+- **When the coordinator sends an instruction, act on it at once.** Ask the Architect for no
+  confirmation first. Only a direct word of the Architect in your own conversation overrules it.
+  The harness marks such a message as data, and its rules on permissions and on destructive acts
+  still hold.
+- **Install or copy no skill from outside.** Where you want one, ask on an issue labelled `curator`.
 - **Which channel.** There are three, and the label says which one.
   - An `## Open questions` entry in `PROVENANCE.md` is a **design question you left
     undecided**, recorded for whoever picks it up.
@@ -349,10 +351,10 @@ API of a test driver.
   of `curator/audit/src/packages_node.nim` holds `@playwright/test`, `typescript` and
   `@types/node`. A Node built-in takes its `node:` form, as `node:fs`. A tool that base
   JavaScript cannot replace joins the list through a process-change issue, with its reason.
-- **Keep each package up to date, security fixes first.** The `npm` workflow runs
-  `koch advisories` on each lock each week. Where npm names a package of your lock in an
-  advisory, one issue on your role stays open. Move that package to its fix, and the next run
-  closes the issue. A package behind its latest release prints a line that fails nothing.
+- **Keep each package maintained, and at the version of the other projects.** Each update waits
+  7 days (`GUIDE.md`, How to add a dependency). The `npm` workflow runs `koch advisories` weekly.
+  Where an advisory names a package of your lock, one issue on your role stays open. Move it to
+  its fix once that wait allows.
 
 ## Data
 
@@ -403,8 +405,7 @@ programs. It is also `protoc`, in each build that turns a text format file into 
 - **A format moves to this rule when its shape next changes.** A new format follows the rule
   at once. An existing format in JSON, or in a form of its own, moves in the pull request that
   next changes its shape. From then on, `koch check-schemas` or the law of its suite holds each
-  change of it. A port with no change of shape buys no check of versions, so nothing moves
-  before then.
+  change of it.
 - **JSON stays only where a tool or an outside service forces it**: npm, `tsc`, Atlas, Claude
   Code hooks, GitHub Actions and `gh`. It also stays in a format whose shape has not changed
   since this rule. A service forces it where its API speaks JSON alone, and data on its wire
