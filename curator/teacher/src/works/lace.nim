@@ -113,6 +113,7 @@ func open*(target, spare: var Grid): int {.discardable.} =
   ## Give target round `ROUND_FIRST`, by wide rounds from one cell in middle of sheet; count steps.
   ##   Spare grid holds every other round between, and has no meaning after.
   for cell in 0..<CELLS: target[cell] = 0
+  result = CELLS
   target[HALF*SIDE+HALF] = 1
   var
     (rounds, distance, reach) = (ROUND_FIRST, 1, 0)
@@ -200,6 +201,7 @@ func shadeForm(work: var Lace, share: float, form: Form): int =
       for column in span.first..span.last:
         pixels_row[column] = work.sheet.palette[work.sheet.levels[row*SIDE+column]]
       for column in span.first..span.last: work.sheet.pixels[row*SIDE+column] = pixels_row[column]
+    result += span.cells  # Each cell goes into row, and then onto sheet.
   of Form.Filled:
     eachCell(cell): work.sheet.pixels[cell] = 0
     result += work.sheet.shade(span, form)
