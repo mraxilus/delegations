@@ -681,19 +681,21 @@ suite "Internal: Dancer who bends":
 
   test "arm that would hurt is refused by its joint, and solver asked for it stops short":
     # Lay each arm by hand: ways its two links point, in chest's terms, and joint that refuses it.
-    for (name, upper, fore, joint) in [
-      ("arm straight back, as in spin", (0.0, -0.90, -0.44), (0.2, -0.1, 0.97), Joint.Reach),
-      ("level arm behind chest", (0.35, -0.94, 0.0), (0.9, 0.3, 0.3), Joint.Reach),
-      ("arm across own back", (-0.75, -0.55, -0.37), (-0.8, 0.1, 0.6), Joint.Reach),
-      ("raised arm behind head", (0.0, -0.45, 0.89), (0.0, -0.7, -0.7), Joint.Reach),
-      ("hanging arm turned out", (0.05, 0.0, -1.0), (0.93, -0.37, 0.0), Joint.Roll),
-      ("arm back and turned out", (0.3, -0.6, -0.74), (0.95, 0.1, 0.3), Joint.Roll),
-      ("level arm turned under", (1.0, 0.0, 0.0), (0.0, -0.3, -0.95), Joint.Roll),
-      ("elbow folded whole", (0.1, 0.6, -0.79), (-0.1, -0.75, 0.65), Joint.Bend),
+    #   Then how many of four arms stop short and stand; solver refuses other row outright.
+    for (name, upper, fore, joint, stands) in [
+      ("arm straight back, as in spin", (0.0, -0.90, -0.44), (0.2, -0.1, 0.97), Joint.Reach, 4),
+      ("level arm behind chest", (0.35, -0.94, 0.0), (0.9, 0.3, 0.3), Joint.Reach, 4),
+      ("arm across own back", (-0.75, -0.55, -0.37), (-0.8, 0.1, 0.6), Joint.Reach, 0),
+      ("raised arm behind head", (0.0, -0.45, 0.89), (0.0, -0.7, -0.7), Joint.Reach, 4),
+      ("hanging arm turned out", (0.05, 0.0, -1.0), (0.93, -0.37, 0.0), Joint.Roll, 4),
+      ("arm back and turned out", (0.3, -0.6, -0.74), (0.95, 0.1, 0.3), Joint.Roll, 4),
+      ("level arm turned under", (1.0, 0.0, 0.0), (0.0, -0.3, -0.95), Joint.Roll, 4),
+      ("elbow folded whole", (0.1, 0.6, -0.79), (-0.1, -0.75, 0.65), Joint.Bend, 4),
     ]:
       var
         desk: Desk
         figure = initFigure(default(Hold))
+        stood = 0
       for arm in Arm:
         let
           ask = initAsk(default(Hold), Level.Low)
@@ -705,7 +707,9 @@ suite "Internal: Dancer who bends":
         guide.carry[arm] = (elbow: upper * UPPER, wrist: upper * UPPER + fore * FORE)
         let settled = desk.settle(figure, guide, still, still)
         checkpoint &"{name}, `{arm}`: `{desk.miss}`"
-        if settled.is_standing: discard figure.measured(guide, settled.pose)
+        if settled.is_standing:
+          inc stood
+          discard figure.measured(guide, settled.pose)
 
         # Put it there by hand, past solver: joint that hurts is named.
         var pose = settled.pose
@@ -723,6 +727,8 @@ suite "Internal: Dancer who bends":
         checkpoint &"{name}, `{arm}`: {room}"
         check room[joint] < 0.0
         check room.worst.room <= room[joint]
+      checkpoint &"{name}: `{stood}` arms stand"
+      check stood == stands
 
 
   test "pose that couple change at random hurts no arm wherever solver says it stands":
