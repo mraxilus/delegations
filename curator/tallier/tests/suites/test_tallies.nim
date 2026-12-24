@@ -403,6 +403,41 @@ suite "Internal: Tallies":
     check TALLY_SUITE.reading(Unit.Act).get.whole[Measure.Time] == some(2.0)
 
 
+  test "ninth unit takes place of oldest act, and never of run, batch or frame around it":
+    # Found by reviewer on 2026-12-24: run whose body began eight acts that never end gave nothing.
+    TALLY_SUITE.frame
+    TALLY_SUITE.run:
+      TALLY_SUITE.batch(1):
+        for _ in 0..<20: TALLY_SUITE.begin(Stage.Pick)
+        rest(4.0)
+    TALLY_SUITE.frame
+    for unit in [Unit.Frame, Unit.Run, Unit.Call]:
+      check TALLY_SUITE.len(unit) == 1
+      check TALLY_SUITE.reading(unit).get.whole[Measure.Time] == some(4.0)
+
+
+  test "act pushed out is oldest one, and unit that finds no place opens nothing":
+    # Found by reviewer on 2026-12-24: tally that pushed out newest one passed each test.
+    const places = 8
+    var openings: seq[Opening]
+    for index in 0..places:
+      quietly: openings.add TALLY_SUITE.begin(Stage.Pick)
+      rest(1.0)
+    TALLY_SUITE.finish(openings[0])
+    check TALLY_SUITE.len(Unit.Act) == 0
+    for index in 1..places:
+      TALLY_SUITE.finish(openings[index])
+      check TALLY_SUITE.len(Unit.Act) == index
+      check TALLY_SUITE.reading(Unit.Act).get.whole[Measure.Time] == some(float(places + 1 - index))
+
+    # Runs alone take each place, so one more of any kind finds none, and tallies nothing wrong.
+    for _ in 0..<places: discard TALLY_SUITE.beginNameless(Unit.Run)
+    check TALLY_SUITE.begin(Stage.Pick) == Opening(0)
+    check TALLY_SUITE.beginNameless(Unit.Run) == Opening(0)
+    TALLY_SUITE.finish(Stage.Pick)
+    check TALLY_SUITE.len(Unit.Act) == places
+
+
   test "end of act that earlier start began closes nothing of later start":
     # Found by reviewer on 2026-12-24: late paint closed act that later start had opened.
     let opening = TALLY_SUITE.begin(Stage.Pick)
