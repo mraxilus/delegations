@@ -97,10 +97,13 @@ proc noteStack*(measure: Measure; count, bytes: float) =
 func readSymbol*(line: string): string =
   ## Read name of routine in one line of stack, empty where line names none.
   ##   Engine can write object or outer routine before name, with dot or slash between.
+  ##   Name in brackets, as `[Symbol.iterator]`, holds dot of its own, so bracket opens it.
   let
     at_place = line.find('@')
     name = if at_place < 0: line else: line[0..<at_place]
-    symbol = name[name.rfind({'.', '/', ' '})+1..^1]
+    at_bracket = name.find('[')
+    start = if at_bracket < 0: name.rfind({'.', '/', ' '}) + 1 else: at_bracket
+    symbol = name[start..^1]
   if symbol in ["<", "<anonymous>"]: "" else: symbol
 
 
