@@ -1180,12 +1180,15 @@ proc gapsTree*(root: string): seq[string] =
   except CatchableError: @[]
 
 
-proc noticeStop*(root, session: string; subagents: Subagents; logged: int; is_reply = false) =
+proc noticeStop*(
+  root, session: string; subagents: Subagents; logged: Option[int]; is_reply = false
+) =
   ## Write gap of each form as notice of conversation, where reflection of stop logged rows.
   ##   Next prompt gives it once (`takeNotice`), as `D6 a` of #1515 rules.
   ##   Rows of ruling alone write none, as notice follows reflection.
+  ##   Log that could not be written gives none too, as `logStop` then counts none.
   ##   Table reads all delegates (`gapsTree`), and never gap of one delegate.
-  if logged > 0 and subagents.isReflected(is_reply = is_reply):
+  if logged.get(0) > 0 and subagents.isReflected(is_reply = is_reply):
     writeNotice(session, root.gapsTree)
 
 

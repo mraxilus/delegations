@@ -1069,9 +1069,9 @@ suite "Log of claims":
           "origin": {"kind": "human"}, "message": {"content": "5D1 b"}}) & "\n" &
         lineSaid("Done.", uuidEntry(3))
       turn = ruled.parseTurn
-    check logStop(root, BRANCH, waiting, turn.subagents, picks = turn.picks) == 1
-    check logStop(root, BRANCH, waiting, turn.subagents, picks = turn.picks) == 0  # same key
-    check logStop(root, BRANCH, waiting, turn.subagents, "Refused.", picks = turn.picks) == 0
+    check logStop(root, BRANCH, waiting, turn.subagents, picks = turn.picks) == some(1)
+    check logStop(root, BRANCH, waiting, turn.subagents, picks = turn.picks) == some(0)  # same key
+    check logStop(root, BRANCH, waiting, turn.subagents, "Refused.", picks = turn.picks) == some(0)
     let row = readFile(root / pathLog(BRANCH)).claimsLog[0]
     check (row.kind, row.call, row.state, row.result) ==
       (KIND_PICK, "#1435D1", State.Miss, "b. Home")
@@ -1309,7 +1309,7 @@ suite "Log of claims":
         root = rootTemplates()
         waiting = root / "outside" / FILE_WAITING
       checkpoint branch
-      check logStop(root, branch, waiting, transcript().parseTurn.subagents) == 3
+      check logStop(root, branch, waiting, transcript().parseTurn.subagents) == some(3)
       let rows = readFile(waiting)
       check rows.rowsLog == 3
       check rows.count("project: \"" & project & "\"") == 3
@@ -1437,10 +1437,10 @@ suite "Log of claims":
         "| # | State | % | Judgement | Result |\n| --- | --- | --- | --- | --- |\n" &
         "| 1 | ✅ | 65% | it fails one claim of the report | the resolver marks it |\n",
         uuidEntry(11))
-    check logStop(root, BRANCH, waiting, first.parseTurn.subagents) == 3
-    check logStop(root, BRANCH, waiting, first.parseTurn.subagents) == 0  # reply reads it again
-    check logStop(root, BRANCH, waiting, again.parseTurn.subagents) == 0  # same keys
-    check logStop(root, BRANCH, waiting, later.parseTurn.subagents) == 1
+    check logStop(root, BRANCH, waiting, first.parseTurn.subagents) == some(3)
+    check logStop(root, BRANCH, waiting, first.parseTurn.subagents) == some(0)  # read again
+    check logStop(root, BRANCH, waiting, again.parseTurn.subagents) == some(0)  # same keys
+    check logStop(root, BRANCH, waiting, later.parseTurn.subagents) == some(1)
     let keys = readFile(root / pathLog(BRANCH)).keysIn
     check UUID_DELEGATE & "/toolu_critic/1/STATE_WAITING" in keys
     check UUID_DELEGATE & "/toolu_critic/1/STATE_HIT" in keys
@@ -1475,10 +1475,10 @@ suite "Log of claims":
       refused = transcript()
       again = refused & lineFeedback("Write the cause.") &
         lineSaid(REFLECTION.replace(ROW_RACE, ROW_RACE_MISSED), uuidEntry(10))
-    check logStop(root, BRANCH, waiting, refused.parseTurn.subagents, "Write the cause.") == 0
+    check logStop(root, BRANCH, waiting, refused.parseTurn.subagents, "Write the cause.") == some(0)
     check not fileExists(root / pathLog(BRANCH))
     check not fileExists(waiting)
-    check logStop(root, BRANCH, waiting, again.parseTurn.subagents, is_reply = true) == 3
+    check logStop(root, BRANCH, waiting, again.parseTurn.subagents, is_reply = true) == some(3)
     let keys = readFile(root / pathLog(BRANCH)).keysIn
     check UUID_DELEGATE & "/toolu_reviewer/1/STATE_MISS" in keys
     check UUID_DELEGATE & "/toolu_reviewer/1/STATE_HIT" notin keys
@@ -1498,8 +1498,8 @@ suite "Log of claims":
         "| # | State | % | Judgement | Result | Cause |\n| --- | --- | --- | --- | --- | --- |\n" &
         ROW_RACE & " the lock raced |\n"
       again = refused & lineFeedback("Write the cause.") & lineSaid(caused, uuidEntry(10))
-    check logStop(root, BRANCH, waiting, refused.parseTurn.subagents, "Write the cause.") == 0
-    check logStop(root, BRANCH, waiting, again.parseTurn.subagents, is_reply = true) == 3
+    check logStop(root, BRANCH, waiting, refused.parseTurn.subagents, "Write the cause.") == some(0)
+    check logStop(root, BRANCH, waiting, again.parseTurn.subagents, is_reply = true) == some(3)
     let race = readFile(root / pathLog(BRANCH)).splitLines.filterIt(
       it.startsWith("claims") and
         (it.claimLine.call, it.claimLine.position) == ("toolu_reviewer", 1)
@@ -1514,7 +1514,7 @@ suite "Log of claims":
     let root = rootTemplates()
     createDir(root / "contributor/bangu")
     writeFile(root / PROJECT, "")  # project folder is file, so log cannot go under it
-    check logStop(root, BRANCH, root / FILE_WAITING, transcript().parseTurn.subagents) == -1
+    check logStop(root, BRANCH, root / FILE_WAITING, transcript().parseTurn.subagents).isNone
     check not fileExists(root / FILE_WAITING)
     removeDir(root)
 
@@ -2024,7 +2024,7 @@ suite "Log of claims":
     root.writeInto(pathLog(BRANCH), earlier)
     root.writeInto(DIRECTORY_AGENTS / "reviewer.md", "---\nname: reviewer\n---\n")
     let turn = transcriptOne(PREDICTION_TABLE, "reviewer", REFLECTION_TABLE).parseTurn
-    check logStop(root, BRANCH, waiting, turn.subagents) == 5
+    check logStop(root, BRANCH, waiting, turn.subagents) == some(5)
     let rows = readFile(root / pathLog(BRANCH)).splitLines.filterIt(it.startsWith(OPENING_ROW))
       .mapIt(it.claimLine)
     check rows.len == 45 + 5

@@ -1358,16 +1358,16 @@ proc logStop*(
   refusal = "";
   is_reply = false;
   picks: openArray[Pick] = []
-): int =
+): Option[int] =
   ## Add claims of current model turn to log of branch, as `stop` does at each stop that passes.
   ##   Else add them to `waiting`.
   ##   Each judgement takes figure of map of its form, fitted on earlier rows of tree (`mapClaims`).
   ##   Claims of reflections come first, then claim of each ruling of Architect (`claimsPicks`).
   ##   Stop that refuses, by `refusal`, writes none, so reflection written again stands (#1380).
   ##     Reply to refusal always passes (`verdictStop`), and reads refused turn too (`claimsTurn`).
-  ##   Count claims written, or -1 where read or write fails.
+  ##   Result counts claims written, and is none where read or write fails (IV.4).
   ##   Error goes to stderr, so log that cannot be written refuses no turn.
-  if refusal.len > 0: return 0
+  if refusal.len > 0: return some(0)
   try:
     let project = branch.projectBranch
     var claims = subagents.claimsTurn(
@@ -1378,10 +1378,10 @@ proc logStop*(
     #   Log that reads no way leaves map of no claim, so stop still writes rows.
     if claims.anyIt(it.isJudgement):
       claims.mapClaims(try: root.claimsTree except IOError, OSError, ValueError: @[])
-    appendClaims(root, branch, waiting, claims)
+    some(appendClaims(root, branch, waiting, claims))
   except IOError, OSError:
     stderr.writeLine "Log of claims is not written; got `" & getCurrentExceptionMsg() & "`."
-    -1
+    none(int)
 
 
 func phraseKinds(kinds: openArray[string]): string =
