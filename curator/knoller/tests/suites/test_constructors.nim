@@ -10,7 +10,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[sequtils, strutils, unittest]
-import ../../src/knoller/[constructors, reports, rules]
+import ../../src/knoller/[chain, constructors, reports, rules]
 
 
 const  #  Quote modules of PGA library that declare constructor, and that call it.
@@ -41,7 +41,10 @@ func reported(sources: openArray[string]): seq[(int, int, string)] =
 
 suite "Style §5":
   test "form fewer calls of constructor take across package reports, and fix writes none":
-    let calls = callsConstructor([DECLARING, OPERATORS, SUITES])
+    let
+      calls = callsConstructor([DECLARING, OPERATORS, SUITES])
+      fixed = [DECLARING, OPERATORS, SUITES].mapIt(formatted("a.nim", it, Dialect.Module).source)
+    check callsConstructor(fixed) == calls  # fix rewrites no call to other form
     check calls.mapIt((it.name, it.dotted, it.prefixed)) == @[("initElement", 4, 2)]
     let found = reported([DECLARING, OPERATORS, SUITES])
     check found.mapIt((it[0], it[1])) == @[(1, 1), (2, 3)]  # each prefix call

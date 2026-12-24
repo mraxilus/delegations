@@ -1,11 +1,14 @@
 # knoller
 
-The fixers and the checks of Nim source that read the text of one file alone. Knoller also holds
-the fixers of type conversions and of renames, which ask the semantic pass of the compiler. The
-checks are those that the fixers clear, and those of form, names, idioms, articles and fixed waits
-that the static pass of `curator/audit` reads. `koch fix` runs the fixers through `curator/audit`,
-which gives the words that its glossaries admit. `audit` imports knoller by a relative path.
-Knoller also runs alone, on a file or a directory of any repository.
+The fixers and the checks of Nim source, most of which read the text of one file alone. The fixers
+of type conversions and of renames, and the rule of markers, ask the semantic pass of the compiler.
+The rule of pure routines asks `nim check`, and the rule of needless parentheses asks the parser.
+The checks are those that the fixers clear, and those of form, names, idioms, articles and fixed
+waits that the static pass of `curator/audit` reads.
+
+`koch fix` runs the fixers through `curator/audit`, which gives the words that its glossaries
+admit. `audit` imports knoller by a relative path. Knoller also runs alone, on a file or a
+directory of any repository.
 
 Authority replicated: none. The rules are those of `CONSTITUTION.md` and `STYLE.md`.
 
@@ -30,8 +33,9 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
   under Rules, with a comma between ids, and each can repeat.
 - An id that names no rule is a usage error, and its line names the id. A rule that a run both
   takes by name and skips is a usage error too, and its line names the rule.
-- The classes bind this command line alone. `koch fix`, `koch check` and the static pass call
-  knoller as a library, and no class leaves a rule out of them.
+- The classes choose the default of this command line alone. `koch fix` calls knoller as a library
+  and takes every rule but an experimental one. The static pass of `curator/audit` reads the checks
+  that it wires, and `koch check` runs that pass.
 - A path names a file or a directory. A directory stands for the `.nim`, `.nims` and `.nimble`
   files that `git ls-files` lists under it. A file that git lists and the work tree lacks is left
   out. What git writes on stderr never reaches a path.
@@ -360,9 +364,6 @@ each rule where the sentence ends, as in
 | `stage-comment` | A stage of three lines of code or more opens with a comment if another does. |
 | `fence` | A fence closes inside the bracket, string or comment it opens in. No fix reaches it. |
 | `fence-held` | A fence keeps its lines as written, and each run names what breaks inside it. |
-
-A bare `typedesc` parameter may also be in snake case, as `kind` is in
-`template time(kind: typedesc)`. A later step of #443 makes the letter its only form.
 
 ## Build and test
 

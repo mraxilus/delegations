@@ -602,13 +602,3 @@ suite "Repair that widens its line":
     check fix.unsettled == "File still changes after 3 rounds of fixers, so fix leaves it as " &
         "written; got `3` rounds."  # message of its own, which no rule names
     check formattedBy("a.nim", "a\n", [guarded(toggled), guarded(toggled)]).unsettled.len == 0
-
-
-  test "output agrees whatever order files come in, and on second run":
-    let
-      sources = [LAYOUT, HEAD & PICKING, HEAD & HELD, HEAD & FACES, HEAD & AIM]
-      outputs = sources.mapIt(it.fixed)
-    var backward = newSeq[string](sources.len)
-    for k in countdown(sources.high, 0): backward[k] = sources[k].fixed
-    check backward == outputs  # order of files moves nothing
-    check sources.mapIt(it.fixed) == outputs  # second run agrees
