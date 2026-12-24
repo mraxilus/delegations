@@ -358,27 +358,31 @@ first.
   voices, so the model keeps the sounds that the speaker did not read well yet.
 - **Each older reading of a sentence comes half as often as the next newer one.** A sentence that
   was read wrongly last keeps its older right reading in first place.
-- **A sentence with a slip teaches nothing** (Slips). The judge is the model that the course starts
-  from. So each course starts from the model that open speech taught, and never from the last one of
-  the speaker.
+- **A sentence where the judge finds a slip teaches nothing** (Slips), and nor does one with less
+  than 70% of its sounds clear. The judge misses one swapped sound in three, so some errors still
+  teach.
+- **Each course starts from the model that open speech taught**, and never from the last one of the
+  speaker. That model is the judge too. The file of a model that one speaker taught carries a mark,
+  and `judge` and `teach` refuse it as judge (`app/teaching/marks.nim`).
 - **Each fifth sentence of the passage teaches nothing.** The course tests itself on those each 50
-  steps, and the file keeps the weights that heard them best. Reason: a few minutes of one voice are
-  soon learned by heart, and hearing then gets worse.
-- **A trial with a synthetic voice paid, though little of it taught.** One Chinese voice of Kokoro,
-  which taught nothing before, read the passage twice in a mild room. The judge let 7 of its 29
-  sentences teach, and one more test the course. After 200 steps, the counts of right sounds were
-  these, on 2026-12-24:
+  steps, and the file keeps the weights that heard them best. A few minutes of one voice are soon
+  learned by heart, so hearing should get worse after that. That is expected, and not measured.
+- **In a trial, a synthetic voice was heard better after 200 more steps.** That Chinese voice of
+  Kokoro taught nothing before, and it read the passage twice in a mild room. The judge let 7 of its
+  29 sentences teach, and one more test the course. The counts of right sounds were these, on
+  2026-12-24:
 
   | Speech that taught nothing | Before, live | After, live | Before, whole | After, whole |
   | --- | ---: | ---: | ---: | ---: |
   | 913 sounds of 40 new sentences by that voice | 607 | 648 | 614 | 675 |
   | the 717 sounds by people of Figures | 601 | 602 | 649 | 647 |
 
-- So that voice gained 41 sounds live, and other people lost none. It is one trial of one voice.
+- No course of 200 steps without those readings ran. So the readings caused an unknown part of that
+  gain. It is one trial of one voice, before the judge weighed whole pauses.
 - The share of one half, the halving by age and the 50 steps are guesses of this delegate.
 - The readings and the model that they taught stay outside the repository (#919D13). The verb copies
   the readings into `build/speaker/`, which git ignores, and removes that folder after the course. A
-  stopped run leaves it, and the next one removes it first.
+  stopped run leaves it, and the next run of `teach` removes it first.
 
 **The steps are those of Adam, with the constants of the trial.** Rejected: more steps. On the held
 speech, the loss of people fell by 0.8% over the second half of 1,200 steps.
@@ -623,7 +627,7 @@ the other one makes the audio.
   whose chances are made. A right reading has none.
 
 **The judge should never have learned from the speaker.** A model that did can take a habit of the
-speaker for the sound itself, and then hear nothing wrong.
+speaker for the sound itself, and then hear nothing wrong. A mark in its file says so (Teaching).
 
 **Both bounds are a weight of 4, chosen on synthetic voices** that taught nothing, on 2026-12-24.
 Each row counts how many of 40 random sentences the judge named, of 27 sounds each:
@@ -636,8 +640,8 @@ Each row counts how many of 40 random sentences the judge named, of 27 sounds ea
 | skipped one word | 40 | 40 |
 | said one word twice | 38 | 38 |
 
-- **One swapped sound in three is missed, so some errors still teach.** Most of those are vowels that
-  lie near, as `a` for `y`.
+- **One swapped sound in three is missed, so some errors still teach.** Most of those are vowels
+  that lie near, as `a` for `y`.
 - **Some right sentences are named too**, so the speaker hears that place and decides. A synthetic
   reading of the passage had 4 of its 29 sentences named, by either of two voices. ZIPA named 14.
 - Some of those are true slips of the voice. In another count, 17 of 28 names were an `r` or an `x`
@@ -663,7 +667,8 @@ decibels it lies under the speech:
 | a soft echo, and noise at 20 dB | 8 | 85% |
 
 - Another draw of the noise moved a count by up to 3, on the same day.
-- The bound of 70% lies below the noisiest row, and is a guess.
+- The bound of 70% lies below the noisiest row, and is a guess. Each sentence has to reach it too,
+  since one mumbled sentence hides in 28 clear ones.
 
 **A sound that goes wrong often is a habit, and the judge names it on its own.** That takes 3 slips
 at least, in 10% of the places of that sound. So the speaker practises one sound, and does not only
