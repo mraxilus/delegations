@@ -1386,6 +1386,7 @@ suite "Log of claims":
           check merged.rowsLog == count + 6
           check merged.startsWith(HEADER_LOG)
       check clean >= floor
+      if count < 128: check clean == 0  # end of short log is one place
       removeDir(root)
 
 
@@ -1397,11 +1398,16 @@ suite "Log of claims":
       let
         root = createTempDir("claims_", "_together")
         path = root / pathLog(BRANCH)
+        waiting = root / "outside" / FILE_WAITING
         base = rowsNumbered("main", count).mapIt(it.lineClaim)
-        added = rowsNumbered(BRANCH, 5)
-      root.writeInto(pathLog(BRANCH), HEADER_LOG & base.mapIt(it & "\n").join)
-      check appendClaims(root, BRANCH, root / FILE_WAITING, added[0 .. 2]) == 3
-      check appendClaims(root, BRANCH, root / FILE_WAITING, added) == 2  # later turn adds others
+        added = rowsNumbered(BRANCH, 7)
+      # Log ends in no newline, so writer closes its last row first.
+      root.writeInto(pathLog(BRANCH), (HEADER_LOG & base.mapIt(it & "\n").join)[0..^2])
+      check appendClaims(root, BRANCH, waiting, added[0 .. 2]) == 3
+      check appendClaims(root, BRANCH, waiting, added[0 .. 4]) == 2  # later turn adds others
+      check appendClaims(root, "HEAD", waiting, added) == added.len  # as detached checkout writes
+      check moveClaims(root, BRANCH, waiting) == (2, pathLog(BRANCH))  # last two are new to log
+      removeFile(waiting)
       let
         text = readFile(path)
         rows = text.splitLines.filterIt(it.startsWith(OPENING_ROW))
@@ -1413,7 +1419,6 @@ suite "Log of claims":
       check rows[first ..< first + added.len] == added.mapIt(it.lineClaim)
 
       # Rows outside tree stay in order that stops wrote them, since no merge reads them.
-      let waiting = root / "outside" / FILE_WAITING
       check appendClaims(root, "HEAD", waiting, rowsNumbered("main", count)) == count
       check appendClaims(root, "HEAD", waiting, added) == added.len
       check readFile(waiting) == HEADER_LOG &
