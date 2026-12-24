@@ -3,8 +3,10 @@
 ##     So no line of program changes, and code of C that program links is counted too.
 ##     Nim exports each wrapper by its C name, so project holds no file of C.
 ##   Wrapper jumps through pointer, which holds real routine until tally starts.
-##     So stopped wrapper does what stub of linker did before it, and adds no instruction to copy.
-##       `test_valgrind.nim` counts that.
+##     So stopped wrapper does what stub of linker did before it, and release build of gcc runs no
+##         instruction more for any call. `test_valgrind.nim` counts that.
+##       Clang adds 8 to round of 841 that calls each routine, and gcc with no optimiser 277 to 1,342
+##           (callgrind, 2026-12-24).
 ##     Rejected: wrapper that asks flag, which took 1.10 of time where program copies texts alone.
 ##
 ##   |--------------------------------|-----------------------|--------------------------------|
@@ -32,6 +34,8 @@
 ##     Rejected: one count for all with atomic add, which took 8 ns for each copy while measuring.
 ##     Cost: work of thread in background falls in stage that main thread has open.
 ##   `counters.nim` takes this module where linker is known to hold `--wrap`, i.e. on Linux alone.
+##     C library must hold each routine wrapped, as glibc does. With musl, linker stops at
+##         `__real___memcpy_chk`, and nobody asked for it yet.
 
 {.experimental: "strictFuncs".}
 
