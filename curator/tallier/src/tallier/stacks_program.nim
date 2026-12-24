@@ -35,9 +35,9 @@ type
     frames_bound: int
     frames: array[FRAMES_MAX, pointer]
 
-  Symbol = object  ## Define one routine of file: where it starts, where it ends, and its name.
-    start, finish: uint
-    name: string
+  Symbol* = object  ## Define one routine of file: where it starts, where it ends, and its name.
+    start*, finish*: uint
+    name*: string
 
 
 var  #  Hold sites, global since each thread adds to them.
@@ -115,9 +115,10 @@ func number(text: string; at, bytes: int): uint =
   for index in countdown(bytes - 1, 0): result = result shl 8 or uint(ord(text[at+index]))
 
 
-func readSymbols(file: string): seq[Symbol] =
+func readSymbols*(file: string): seq[Symbol] =
   ## Read each routine that table of symbols names, in order of address; none where file has none.
   ##   Fields stand where ELF puts them, for file of 64 bits.
+  ##   Reached by `test_callers.nim`, which writes small file by hand, as is `findCaller`.
   if file.len < 64 or file[0..3] != "\x7FELF": return
   if file[4] != CLASS_64 or file[5] != ORDER_LITTLE: return
   let
@@ -144,10 +145,13 @@ func readSymbols(file: string): seq[Symbol] =
   result.sort(func(a, b: Symbol): int = cmp(a.start, b.start))
 
 
-func find(symbols: seq[Symbol], address: uint): Option[Symbol] =
-  ## Get routine that holds address.
-  let index = symbols.upperBound(address, func(symbol: Symbol, address: uint): int =
-    cmp(symbol.start, address)) - 1
+func findCaller*(symbols: seq[Symbol], address_return: uint): Option[Symbol] =
+  ## Get routine that holds call before that return address.
+  ##   Call can stand last in its routine, and then its return address opens next one.
+  let
+    address = address_return - 1
+    index = symbols.upperBound(address, func(symbol: Symbol, address: uint): int =
+      cmp(symbol.start, address)) - 1
   if index < 0 or address >= symbols[index].finish: none(Symbol) else: some(symbols[index])
 
 
@@ -196,9 +200,9 @@ proc readCallers*(measure: Measure): Option[seq[Caller]] =
   for site in sites:
     var routines: seq[Routine]
     for index in 0..<site.frames_bound:
-      let address = cast[uint](site.frames[index]) - shift.get - 1  # Call stands before return.
+      let address = cast[uint](site.frames[index]) - shift.get
       if address notin named:
-        let symbol = symbols.find(address)
+        let symbol = symbols.findCaller(address)
         named[address] = if symbol.isSome: symbol.get.name.toRoutine else: none(Routine)
       let routine = named[address]
       if routine.isNone or not routine.get.isShown: continue
