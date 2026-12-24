@@ -129,4 +129,4 @@ None.
 ## Status
 
 The suites hold each rule of the header, the plan, the verdict and the report. No verb of koch
-calls assayer yet, and that is a decision for later. Unreviewed by a human.
+calls assayer, and `PROVENANCE.md`, Callers, says when one will. Unreviewed by a human.

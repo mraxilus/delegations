@@ -266,8 +266,15 @@ that assayer refused a file. Verified by `suites/test_command.nim` for each mess
 it on for a pipe, and `TERM=dumb` turns it off, in the order of no-color.org and
 force-color.org. Verified by `suites/test_command.nim`, over each combination of the four inputs.
 
-**A file named twice, by any path, runs once.** Two runs of one configuration would share one
-cache. Verified by `suites/test_command.nim`.
+**A file named twice, by two paths that normalize alike, runs once.** Two runs of one
+configuration would share one cache. Verified by `suites/test_command.nim`, where the second path
+holds `./`.
+
+- Cost: a link to the file reads as a path of its own, so the file runs again. That run takes a
+  folder of its own, and shares no cache. Verified by `suites/test_plans.nim`.
+- Cost: a `..` after a link to a folder normalizes past the link, and the file system does not.
+  So another file can read as the same path. It then does not run, and no line says so. Verified
+  by `suites/test_plans.nim`, on a real link.
 
 ## Report
 
@@ -348,7 +355,11 @@ Each rules change is audited against this project in the pull request that makes
 (Article VI.8). The project holds Nim, Markdown, a nimble file, `nim.cfg`, `atlas.config` and
 `atlas.lock`. It holds no page, node manifest or system package beyond the compiler and git.
 
-## Open questions
+## Callers
 
-- No verb of koch calls assayer, and no charter allows one file under several configurations
-  (Article IX.7, STYLE.md §6). Both are decisions for later.
+**Assayer stays by the ruling #1549D2, though no verb of koch calls it.** The charter asks for one
+stub for each configuration (Article IX.7, STYLE.md §6), and assayer runs one file under each. The
+Architect intends to adopt assayer in the PGA library, in place of those stubs. Once that library
+holds one test file, the root curator lets `koch test` run assayer, and IX.7 and STYLE.md §6 change
+to match. The ruling stands on
+[#1549](https://github.com/mraxilus/delegations/issues/1549#issuecomment-7933130811).

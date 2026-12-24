@@ -1,8 +1,11 @@
 ## Run assayer from shell: `assayer [--jobs:n] [--nim:path] file...`.
 ##   Assayer runs each test file under each configuration of its testament header, all in parallel.
 ##   File is read whole from path as named; path naming no file is usage error.
-##   Same file named twice, by any path, runs once.
+##   Same file named twice, by paths that normalize alike, runs once.
 ##     It does so since two runs of one configuration would share cache.
+##     Link to file reads as path of its own, so it runs again, into directory of its own.
+##     `..` after link to directory normalizes past link, so other file can read as same path.
+##       It then does not run, and no line says so.
 ##   Compiler of file is first of these that applies (`compiler`):
 ##     One `--nim` names.
 ##     One serving pin of nearest nimble file at or above directory of file, from toolchain of
