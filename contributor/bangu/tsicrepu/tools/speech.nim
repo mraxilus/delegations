@@ -129,6 +129,8 @@ const  #  Fix origins, and digest of each file.
     ##   Both hang on lists above, on order of `Sound`, and on modules that `app/prepare.nim` reads.
     ##   Suite trips where sentences or their sounds change (`suites/test_speech.nim`).
   DIRECTORY_SPEECH = "build" / "speech"  ## Name folder of what is fetched and prepared.
+  DIRECTORY_SPEAKER* = "build" / "speaker"
+    ## Name folder of copies of speaker's readings, which are private (#919D13).
   PATH_PREPARE = "build" / "prepare"  ## Name program that prepares speech.
 
 
@@ -215,7 +217,7 @@ proc runTeaching(program, library: string; arguments: seq[string]): int =
 
 proc prepareSpeaker(recogniser, waves: seq[string]; folder: string): bool =
   ## Judge readings of speaker, oldest first, and write what teaches; print what does not.
-  removeDir(folder)
+  ##   It runs before other speech is prepared, so speaker hears soon what to read again.
   createDir(folder)
   let command = @[PATH_PREPARE, "speaker"] & recogniser & folder & waves
   execCmd(command.quoteShellCommand) == 0
@@ -231,10 +233,13 @@ proc teach*(recogniser: seq[string]; steps, file: string; waves: seq[string] = @
     stderr.writeLine "Folder of taught model should exist; got `", file.parentDir, "`."
     return 1
   createDir(DIRECTORY_SPEECH)
-  let folder = DIRECTORY_SPEECH / (recogniser[1].digest & "-" & VERSION_SPEECH)
+  let
+    folder = DIRECTORY_SPEECH / (recogniser[1].digest & "-" & VERSION_SPEECH)
+    folder_speaker = DIRECTORY_SPEAKER / "phrases"
   if execCmd("nim c --hints:off -d:release -o:" & quoteShell(PATH_PREPARE) &
       " app/prepare.nim") != 0:
     return 1
+  if waves.len > 0 and not prepareSpeaker(recogniser, waves, folder_speaker): return 1
   for language in LANGUAGES:
     if not preparePeople(recogniser, language, folder / "people" / (language[0] & ".binpb")):
       return 1
@@ -246,10 +251,6 @@ proc teach*(recogniser: seq[string]; steps, file: string; waves: seq[string] = @
   if not prepareVoices(
     recogniser[0], VOICES_HELD, SEED_HELD, SENTENCES_HELD, folder / "held" / "voices.binpb"
   ): return 1
-
-  let folder_speaker = DIRECTORY_SPEECH / "speaker"
-  defer: removeDir(folder_speaker)  # Recording of speaker is private, so no copy stays.
-  if waves.len > 0 and not prepareSpeaker(recogniser, waves, folder_speaker): return 1
 
   # Check network that learns, then run course; false slopes would waste its hour.
   let library = findLibrary()
