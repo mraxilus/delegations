@@ -1048,16 +1048,17 @@ suite "figures of tree":
 
   test "judgement at 0% or 100% enters no table of forms, as it takes no baseline score":
     # Case as found by review of 2026-12-24: three hits of `some` at 100% gave gap `-inf`.
-    # Domain: each figure at and past each bound, beside one figure inside them.
-    for confidence in [0.0, 1.0, -0.1, 1.1]:
+    # Domain: each figure at and past each bound, and none at all, beside one figure inside them.
+    for confidence in [0.0, 1.0, -0.1, 1.1, NaN]:
       var claims: seq[Claim]
-      for k, figure in [0.7, confidence]:
-        claims.add Claim(date: "2026-12-24", delegate: "d".idNamed, kind: "reviewer",
-          call: "toolu_a", position: k + 1, confidence: figure, state: State.Hit,
-          form: FormClaim.Some)
+      for k in 0..3:
+        claims.add initClaimCall("toolu_a", (if k == 0: 0.7 else: confidence), State.Hit)
+        claims[k].position = k + 1
+        claims[k].form = (if k == 0: FormClaim.None else: FormClaim.Some)
       let judgements = claims.judgementsScored
-      check judgements.mapIt(it.confidence) == @[0.7]  # case: bound gives no judgement
-      check judgements.linesGaps.allIt("inf" notin it)
+      check judgements.mapIt(it.position) == @[1]  # `NaN` gives no judgement either
+      check judgements.linesGaps[3].splitWhitespace == "| some | 0 | - | - | - | - | - |"
+        .splitWhitespace  # case: row of gap of form holds none
 
 
   test "gap of each form reads last 150 judgements of that form alone (D4 a of #1515)":
