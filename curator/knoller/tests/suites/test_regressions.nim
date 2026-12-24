@@ -483,7 +483,9 @@ proc fixedBy(source: string; prover: Prover): Fix =
   for ask in 0 .. 8:
     result = formatted("a.nim", source, Dialect.Module, KNOWN)
     if result.asked.len == 0: return
-    discard KNOWN.answered(result.asked, prover)
+    let failure = KNOWN.answered(result.asked, prover)
+    doAssert failure.len == 0, failure  # unasked parser would keep each group, as proof would
+  doAssert false, "Chain still asks parser after its last round; got `" & $result.asked.len & "`."
 
 
 template holds(found, wanted: string; prover: Prover = proverCompiler(NIM)) =

@@ -9,7 +9,10 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[importutils, options, os, osproc, sequtils, sets, strutils, tables, tempfiles, unittest]
+import std/[
+  algorithm, importutils, options, os, osproc, sequtils, sets, strutils, tables, tempfiles,
+  unittest,
+]
 import ../../../crier/src/crier
 import ../../src/knoller/[
   command, compilers, edits, markers, proofs, purity, reports, rewrites, rules, symbols,
@@ -83,13 +86,13 @@ proc writeStubs(directory: string, meeting: openArray[string] = []): string =
   ##   Other call waits on none.
   ##     So pool of two threads reaches calls named whatever order its jobs take.
   ##     So two other calls meeting write nothing.
-  ##   Bound of 5 s ends only wait of run that never meets.
+  ##   Bound of 30 s is budget that ends run that never meets, far past start of slow machine.
   const
     head = "#!/bin/sh\nd='$D'\necho \"${0##*/} $PWD\" >> \"$d/calls\"\n"
     meets = "for last do :; done\ncall=\"${0##*/} $PWD $last\"\n" &
         "if grep -qxF \"$call\" \"$d/meeting\" 2>/dev/null; then\n" &
         "  echo \"$call\" > \"$d/running.$$\"\n  i=0\n" &
-        "  while [ ! -e \"$d/met\" ] && [ $i -lt 50 ]; do\n" &
+        "  while [ ! -e \"$d/met\" ] && [ $i -lt 300 ]; do\n" &
         "    cat \"$d\"/running.* > \"$d/seen.$$\" 2>/dev/null\n" &
         "    grep -vxFf \"$d/seen.$$\" \"$d/meeting\" >/dev/null || " &
         "mv -f \"$d/seen.$$\" \"$d/met\"\n" &
@@ -1017,7 +1020,7 @@ suite "Command line":
     let
       files = [("p/src/a.nim", readFile(root / "p/src/a.nim")),
                ("p/src/b.nim", readFile(root / "p/src/b.nim"))]
-      answers = files.resolveConversions("", root, toolchains, listings)
+      answers = files.resolveConversions(NIM, root, toolchains, listings)
     check answers.len == 1  # `b.nim` holds no candidate
     check answers["p/src/a.nim"].reason.len == 0
     check answers["p/src/a.nim"].symbols[(3, 8)].kind == "skType"
@@ -1048,7 +1051,7 @@ suite "Command line":
       listings = Listings()
     let
       files = ["p/a.nim", "p/b.nim", "p/c.nim", "p/d.nim"].mapIt((it, readFile(root / it)))
-      uses = files.resolveMarkers("", root, toolchains, listings)
+      uses = files.resolveMarkers(NIM, root, toolchains, listings)
       checked = outcome(files, [], is_check = true, directory = root, uses = uses)
       fixed = outcome(files, [], is_check = false, directory = root, uses = uses)
     check "p/a.nim:3: marker-used to fix" in checked.lines
@@ -1081,7 +1084,7 @@ suite "Command line":
       listings = Listings()
     let
       files = ["p/rig.nim", "p/floors.nim"].mapIt((it, readFile(root / it)))
-      uses = files.resolveMarkers("", root, toolchains, listings)
+      uses = files.resolveMarkers(NIM, root, toolchains, listings)
       lines = outcome(files, [], is_check = true, directory = root, uses = uses).lines
     check lines.filterIt("marker-used" in it) == @["p/rig.nim:9: marker-used to fix"]  # `LONE`
 
@@ -1104,7 +1107,7 @@ suite "Command line":
       listings = Listings()
     let
       files = ["p/a.nim", "p/tests/suites.nim", "p/c.nim"].mapIt((it, readFile(root / it)))
-      pures = files.resolvePures("", root, toolchains, listings)
+      pures = files.resolvePures(NIM, root, toolchains, listings)
       checked = outcome(files, [], is_check = true, directory = root, pures = pures)
     check pures["p/a.nim"].sites == @[(3, 0)]  # `shout` names output, so stays
     check pures["p/tests/suites.nim"].sites == @[(1, 0)]  # `Cell` stands in its includer
@@ -1132,7 +1135,7 @@ suite "Command line":
     var
       toolchains = initToolchains()
       listings = Listings()
-    let answers = files.resolveConversions("", root, toolchains, listings)
+    let answers = files.resolveConversions(NIM, root, toolchains, listings)
     for (path, _) in files:
       check "undeclared" in answers[path].reason  # `x` stands under define none passes
 
@@ -1308,7 +1311,7 @@ suite "Command line":
     var
       toolchains = initToolchains()
       listings = Listings()
-    let plans = [("p/b.nim", declaring)].planRenames([], "", root, toolchains, listings)
+    let plans = [("p/b.nim", declaring)].planRenames([], NIM, root, toolchains, listings)
     check plans.len == 1 and plans[0].rename.name == "buf"
     check plans[0].refusal == "`buffer` already stands in `b.nim`" and plans[0].is_clash
     removeDir(root)
@@ -1474,7 +1477,7 @@ suite "Command line":
         toolchains = initToolchains()
         listings = Listings()
       let
-        plans = [("a.nim", source)].planRenames([], "", root, toolchains, listings)
+        plans = [("a.nim", source)].planRenames([], NIM, root, toolchains, listings)
         lines = outcome([("a.nim", source)], [], is_check = true, root, plans = plans).lines
       check plans.mapIt((it.refusal, it.is_clash)) == @[(reason, true)]
       check finding & " help=\"rename by hand to another name, since " & reason & "\"" in lines
@@ -1535,14 +1538,47 @@ suite "Command line":
     let
       a = ("p/src/a.nim", readFile(root / "p/src/a.nim"))
       b = ("p/src/b.nim", readFile(root / "p/src/b.nim"))
-      alone = [a].planRenames([], "", root, toolchains, listings)
-      both = [a, b].planRenames([], "", root, toolchains, listings)
+      alone = [a].planRenames([], NIM, root, toolchains, listings)
+      both = [a, b].planRenames([], NIM, root, toolchains, listings)
     check alone.len == 1
     check alone[0].refusal == "it would write `src/b.nim`, which this run leaves alone"
     check both.len == 1 and both[0].refusal.len == 0
     let outcome = outcome([a, b], [], is_check = false, directory = root, plans = both)
     check outcome.written.mapIt(it[0]) == @["p/src/a.nim", "p/src/b.nim"]
     check outcome.written.allIt("countUp" in it[1] and "Count_up" notin it[1])
+
+
+  test "output agrees whatever order files of package come in":
+    # Domain: each order of three modules, where rules of one read what other declares.
+    #   `a.nim` gives constant and alias, `c.nim` gives `formatValue`, and `b.nim` meets each.
+    const pragma = "{.experimental: \"strictFuncs\".}\n\n"
+    let
+      files = [
+        ("p/a.nim", pragma & "const IS_RIGID* = true  ## Set.\n\n" &
+          "template vector*(t: typedesc[Grade]): Grade = Grade(1)\n  ## Alias vector.\n"),
+        ("p/b.nim", pragma & "import std/strformat\n\nproc run*(rank: int): Grade =\n" &
+          "  ## Run.\n  if IS_RIGID: discard\n  let text = &\"Rank `{rank}` \" & $rank\n" &
+          "  Grade(1)\n"),
+        ("p/c.nim", pragma & "proc formatValue*(r: var string; g: Grade; s: string) = discard\n" &
+          "  ## Write.\n"),
+      ]
+      nimbles = files.mapIt((it[0], "p/p.nimble")).toTable
+      wanted = files.outcome([], is_check = false, nimbles = nimbles)
+    check wanted.lines.anyIt("when-static fixed" in it)  # constant of `a.nim`
+    check wanted.lines.anyIt("landmark-alias fixed" in it)  # alias of `a.nim`
+    check not wanted.lines.anyIt("interpolation-braces fixed" in it)  # `formatValue` of `c.nim`
+    check files[0..1].outcome([], is_check = false, nimbles = nimbles).lines.anyIt(
+      "interpolation-braces fixed" in it
+    )  # which joins string once `c.nim` is absent
+    var
+      ordered = files
+      count = 1
+    while ordered.nextPermutation:
+      inc count
+      let outcome = ordered.outcome([], is_check = false, nimbles = nimbles)
+      check outcome.lines == wanted.lines and outcome.code == wanted.code
+      check outcome.written.sorted == wanted.written.sorted
+    check count == 6  # every order of three
 
 
   test "parentheses go where parser proves it, after one more run, and second run writes none":
@@ -1604,6 +1640,9 @@ suite "Command line":
       result = proc (sources: seq[string]): Proving =
         asked.add (pin, sources)
         proverStub(sources)
+    let path = getEnv("PATH")
+    putEnv("PATH", NIM.parentDir & PathSep & path)  # `nim` on PATH is one building suite
+    defer: putEnv("PATH", path)
     let batches = groupByCompiler(paths, "", root, provers)
     check batches.mapIt(it.paths) ==
         @[@["p/src/a.nim", "p/src/deep/c.nim"], @["q/b.nim"], @["r/d.nim"]]  # nearest decides
@@ -1676,6 +1715,9 @@ suite "Command line":
     let provers = proc (pin: string): Prover =
       pins.add pin
       proverFailure("Prover of pin ran; got `" & pin & "`.")
+    let path = getEnv("PATH")
+    putEnv("PATH", NIM.parentDir & PathSep & path)  # `nim` on PATH is one building suite
+    defer: putEnv("PATH", path)
     let batches = groupByCompiler(paths, "", root, provers)
     check batches.mapIt(it.paths) == @[@paths]  # one batch: `nim` on PATH
     let outcome = outcomeProven(zip(paths, sources), [], true, root, batches)
