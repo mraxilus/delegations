@@ -423,9 +423,14 @@ suite "Internal: Typed Identifier":
 
 
   test "first rule text breaks is named, in order of `Flaw`":
+    check ("_" & 'U'.repeat(26)).flaw == some(Flaw.Separator)  # Separator
+    check ('A'.repeat(64) & "_" & '0'.repeat(26)).flaw == some(Flaw.PrefixLength)  # Type Prefix
+    check ("_Prefix_" & '0'.repeat(26)).flaw == some(Flaw.PrefixCharacter)  # Type Prefix
+    check ("prefix__" & 'U'.repeat(26)).flaw == some(Flaw.PrefixEdge)  # Type Prefix
     check ("PREFIX_" & '8'.repeat(26)).flaw == some(Flaw.PrefixCharacter)  # Type Prefix
     check ("prefix_" & 'U'.repeat(30)).flaw == some(Flaw.SuffixCharacter)  # UUID Suffix
     check ("prefix_" & '8'.repeat(25)).flaw == some(Flaw.SuffixLength)  # UUID Suffix
+    check ("post_8" & 'z'.repeat(25)).flaw(User) == some(Flaw.SuffixOverflow)  # UUID Suffix
 
 
   test "two types of one name in two modules each read own prefix, by name of module":
