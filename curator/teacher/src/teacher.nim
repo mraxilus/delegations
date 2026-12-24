@@ -19,30 +19,27 @@
 ##
 ##   Cost: ring size is build-time define, so each size is its own build; matrix pays that.
 ##   Cost: distinct range grants nothing unasked, so `==` is borrowed and `position` reads
-##     value back as `int`.
+##       value back as `int`.
 ##   Cost: `+` on steps is poisoned, so every sum is spelled `⊕` or `advance`.
 ##     In return plain integer arithmetic never ignores modulus.
 ##   Cost model unread: no hot path exists; every operation is one addition and one modulo
-##     (unmeasured).
+##       (unmeasured).
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-
 const MODULUS* {.define: "teacher.modulus".} = 4  ## Count steps of ring; validated below.
 
 static:
-  doAssert MODULUS in 2 .. 16, "Modulus should be in range 2..16; got `" & $MODULUS & "`."
+  doAssert MODULUS in 2..16, "Modulus should be in range 2..16; got `" & $MODULUS & "`."
 
 
-type Step* = distinct range[0 .. MODULUS - 1]  ## Define position on ring of `MODULUS` steps.
-
+type Step* = distinct range[0..MODULUS-1]  ## Define position on ring of `MODULUS` steps.
 
 const 𝟎* = Step(0)
   ## Name identity step; Unicode identifier exercises rune-counted width and prose scanner.
-
 
 func `==`*(a, b: Step): bool {.borrow.}
   ## Compare steps by position.
@@ -62,12 +59,14 @@ func advance*(x, y: Step): Step {.inline.} = x ⊕ y
   ## Advance step by step.
   ##   I.e. add through `⊕`; reach for name in prose, symbol in equations.
 
+
 func invert*(s: Step): Step =
   ## Read step that advances `s` back to `𝟎`, i.e. (MODULUS − s) mod MODULUS.
   Step((MODULUS - s.position) mod MODULUS)
 
 func `+`*(x, y: Step): Step {.error: "Use `⊕` or `advance`; plain `+` ignores modulus.".}
   ## Poison plain sum of steps.
+
 
 func `$`*(s: Step): string =
   ## Render step as its position.

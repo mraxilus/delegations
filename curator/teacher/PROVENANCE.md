@@ -23,7 +23,7 @@ The name is that of a person who shows others how, as each project under `curato
 ## Representation
 
 **Steps are a distinct range, and the ring size is a build-time define.**
-`Step = distinct range[0 .. MODULUS - 1]` makes an out-of-range literal a compile-time error.
+`Step = distinct range[0..MODULUS-1]` makes an out-of-range literal a compile-time error.
 It also lets plain `+` be poisoned in favour of `⊕`. `MODULUS` defaults to 4, and a static
 check validates it in 2 .. 16 and names the value when it fails. Rejected: a plain `int`
 with runtime checks, which would exercise none of the compile-time mechanisms that the
