@@ -165,7 +165,7 @@ type CaseRename* = object
 
 
 const  #  List words that V.3 to V.6 allow, ban or replace.
-  ABBREVIATIONS* = [
+  ABBREVIATIONS = [
     ("ctx", "context"), ("tmp", "temporary"), ("buf", "buffer"), ("cfg", "configuration"),
     ("dir", "directory"), ("args", "arguments"), ("err", "error"), ("dest", "destination"),
     ("avail", "available"), ("verts", "vertices"), ("attrib", "attribute"),

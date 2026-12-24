@@ -22,7 +22,7 @@ import ./[comments, findings, kinds, layout]
 
 
 const  #  List places and characters that search for fixed wait takes.
-  DIRECTORIES_DRIVE* = ["tests", "tools"]
+  DIRECTORIES_DRIVE = ["tests", "tools"]
     ## List project directories holding drive code, where fixed wait is read.
   KINDS_NIM = [Kind.Nim, Kind.NimScript, Kind.Nimble]
     ## List kinds Nim compiler reads, whose names compare as Nim compares them.
