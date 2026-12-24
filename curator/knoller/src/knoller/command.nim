@@ -1063,14 +1063,40 @@ proc runGit*(
   result.code = process.waitForExit
 
 
+proc links(path: string): int =
+  ## Count symbolic links path goes through, file itself among them.
+  for at in path.absolutePath.parentDirs:
+    if at.symlinkExists: inc result
+
+
+proc filesDistinct(paths: openArray[string]): seq[string] =
+  ## Keep one path of each file that exists, in order given.
+  ##   Path on disk tells files apart, each link resolved.
+  ##     So `./a.nim` and `a.nim` are one file, and so is link to it.
+  ##     Windows resolves no link there (`expandFilename`), so link reads as file of its own.
+  ##   Path through fewest links stays, and first of those.
+  ##     Rules read package, folder and extension from path, and link can stand in others.
+  ##     So link that hid its target would hide findings of target too.
+  var kept: Table[string, string]
+  let files = paths.mapIt((it, it.expandFilename))
+  for (path, file) in files:
+    if file notin kept or path.links < kept[file].links: kept[file] = path
+  for (path, file) in files:
+    if kept.getOrDefault(file) != path: continue
+    result.add path
+    kept.del file
+
+
 proc listed*(directory: string): tuple[files: seq[string], refusal: string] =
   ## Read Nim files git lists under directory, sorted, or why it names none.
   ##   What git writes on stderr never reaches path (`runGit`).
   ##   File index holds and work tree lacks is left out, so no read of it raises.
+  ##   Link whose target it lists too is left out (`filesDistinct`), so rename edits target alone.
   let
     (output, _, code) = runGit(directory, ["ls-files", "-z"])
     present = output.split('\0').filterIt(it.len > 0 and fileExists(directory / it))
-  listing(directory, present.join("\0"), code)
+  result = listing(directory, present.join("\0"), code)
+  result.files = result.files.filesDistinct
 
 
 proc converted*(paths: openArray[string]): HashSet[string] =
@@ -1616,21 +1642,23 @@ proc modulesLibrary*(nimbles: Table[string, string]): Table[string, seq[string]]
 proc filesNamed*(paths: openArray[string]): tuple[files: seq[string], refusal: string] =
   ## Read each file paths of command line name, once, or why run refuses them.
   ##   Directory gives Nim files git lists under it (`listed`).
-  ##   File that two paths name stays as first one names it.
-  ##     Its content decides, by its path whole, so `.` beside `a.nim` reads `a.nim` once.
-  ##     Read twice, it took two plans of each rename, which wrote one edit twice.
+  ##   File that two paths name is read once (`filesDistinct`).
+  ##     Read twice, it would take two plans of each rename, which write one edit twice.
+  ##   File of no Nim dialect is passed over, before link to it could be.
   ##   Run that names no Nim file is refused, since `0 findings.` would read as clean run.
+  ##     Refusal names first path and counts others, so it stays one line that prints whole.
+  var named: seq[string]
   for path in paths:
     if dirExists(path):
       let (listed, refusal) = path.listed
       if refusal.len > 0: return (@[], refusal)
-      result.files.add listed
-    elif fileExists(path): result.files.add path
+      named.add listed
+    elif fileExists(path): named.add path
     else: return (@[], "Path names no file or directory; got `" & path & "`.")
-  if not result.files.anyIt(it.dialect.isSome):
-    return (@[], "No path names Nim file; got `" & result.files.join("`, `") & "`.")
-  var seen: HashSet[string]
-  result.files = result.files.filterIt(not seen.containsOrIncl(it.expandFilename))
+  result.files = named.filterIt(it.dialect.isSome).filesDistinct
+  if result.files.len == 0:
+    let others = if named.len > 1: " and " & $(named.len - 1) & " more" else: ""
+    result.refusal = "No path names Nim file; got `" & named[0] & "`" & others & "."
 
 
 proc main*(): int =
