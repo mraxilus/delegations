@@ -2904,6 +2904,20 @@ suite "Hooks":
     let
       ragged = committed("curator/audit/claims.txtpb", "# No row yet. \n")
       stray = committed("curator/claims.txtpb", "# No row yet.\n")
+    discard root.git("reset -q --hard HEAD~2")
+    let
+      row = "claims { text: \"a\" }\n"
+      apart = committed("curator/audit/claims/log-files.txtpb", row)
+      deep = committed("curator/audit/claims/log-files.txtpb", "claims { nonsense\n")
+      wide = committed("curator/audit/claims/log-files.txtpb", row.repeat(2500))
+      full = committed("curator/audit/claims.txtpb", row.repeat(2501))
+      elsewhere = committed("curator/claims/log-files.txtpb", row)
+    check findingsPush(root, marked, apart).len == 0  # file of one branch
+    check findingsPush(root, marked, deep).mapIt(it.rule) == @["koch.log-form"]
+    check findingsPush(root, marked, wide).len == 0
+    check findingsPush(root, wide, full).mapIt((it.path, it.rule)) ==  # both files count
+      @[("curator/audit/claims.txtpb", "koch.log-length")]
+    check findingsPush(root, full, elsewhere).mapIt(it.rule) == @["koch.push-check"]  # no project
     check findingsPush(root, marked, ragged).mapIt(it.rule) == @["trailing-whitespace"]  # form
     check findingsPush(root, marked, stray).mapIt(it.rule) == @["koch.push-check"]  # no project
     check findingsPush(root, marked & "\n", marked).len == 0

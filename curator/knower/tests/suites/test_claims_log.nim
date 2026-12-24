@@ -1335,7 +1335,7 @@ suite "Log of claims":
       root = createTempDir("claims_", "_tree")
       claims = transcript().claimsRead
       project = root / PROJECT / FILE_LOG
-      curator = root / PATH_LOG_CURATOR
+      curator = root / DIRECTORY_CURATOR / FILE_LOG
     check execCmdEx("git init -q", workingDir = root).exitCode == 0
     check root.claimsTree.len == 0  # no log yet
     createDir(project.parentDir)
@@ -1348,6 +1348,18 @@ suite "Log of claims":
       tallies: @[Tally(kind: "reviewer", marker: Marker.Delegate, rows: 2)])
     writeFile(project, HEADER_LOG & prior.linePrior & "\n")
     check root.logsTree == @[Log(prior: some(prior)), Log(claims: claims[0..0])]
+
+    # Join file of each branch into log of its project, so prior there names row of each file.
+    #   Folder `claims` holds text of other form too, which no reader of log takes.
+    let named = Prior(date_first: "2026-11-20", keys: @[claims[1].key.hashKey],
+      tallies: @[Tally(kind: "reviewer", marker: Marker.Delegate, rows: 1)])
+    writeFile(project, HEADER_LOG & named.linePrior & "\n")
+    root.writeInto(PROJECT / "claims/b.txtpb", HEADER_LOG & claims[1].lineClaim & "\n")
+    root.writeInto(PROJECT / "claims/a.txtpb", HEADER_LOG & claims[2].lineClaim)  # no last newline
+    root.writeInto(PROJECT / "claims/a.md", "claims { text: \"open }\n")
+    check root.logsTree == @[
+      Log(claims: @[claims[2], claims[1]], prior: some(named)), Log(claims: claims[0..0])]
+    check root.claimsTree == @[claims[2], claims[0]]  # prior names row of `b` already
     writeFile(curator, HEADER_LOG & "claims { text: \"open }\n")
     expect ValueError: discard root.claimsTree
     removeDir(root)
@@ -1374,9 +1386,9 @@ suite "Log of claims":
 
 
   test "branch names log and project in scope it writes, and checkout outside grammar names none":
-    check pathLog(BRANCH) == PROJECT & "/claims.txtpb"
-    check pathLog("curator/knoller/rule-names") == "curator/knoller/claims.txtpb"
-    check pathLog("curator/claims-log") == PATH_LOG_CURATOR
+    check pathLog(BRANCH) == PROJECT & "/claims/" & BRANCH.rsplit('/', 1)[1] & ".txtpb"
+    check pathLog("curator/knoller/rule-names") == "curator/knoller/claims/rule-names.txtpb"
+    check pathLog("curator/claims-log") == "curator/audit/claims/claims-log.txtpb"
     for branch in ["HEAD", "main", "claude/fix-x", "contributor/nowhere/x/y"]:
       check pathLog(branch) == ""
     check projectBranch(BRANCH) == PROJECT
@@ -1433,89 +1445,104 @@ suite "Log of claims":
     removeDir(other)
 
 
-  test "rows of two branches merge as GitHub merges, with no driver, where their places differ":
-    # Case as found: nine branches of root curator open at once, of which four added rows.
-    #   GitHub reads no `union`, so rows each adds at end conflict once one of them merges.
-    #   Domain: each pair of branches, over log as long as spread of places, and longer.
-    #     Log one row shorter takes rows at its end, so each pair conflicts there (cost).
-    const
-      branches = ["curator/recordings", "curator/drive-pages", "curator/outside-code",
-        "curator/shared-work", "curator/section-docs", "curator/coordinator-form",
-        "curator/driver-cache", "curator/review-rows", "curator/heading-level"]
-      cases = [(127, 0), (128, 33), (200, 33)]  # rows of log, then fewest clean pairs of 36
-    for (count, floor) in cases:
-      let
-        root = createTempDir("claims_", "_places")
-        base = HEADER_LOG & rowsNumbered("main", count).mapIt(it.lineClaim & "\n").join
-      writeFile(root / "base", base)
+  test "path names log where it is file of rolled rows or of one branch, and gives its project":
+    # Branch can take name `claims`, so its file takes name of file of rolled rows.
+    for (path, folder) in [
+      ("curator/audit/claims.txtpb", "curator/audit"),
+      ("curator/audit/claims/log-files.txtpb", "curator/audit"),
+      ("curator/audit/claims/claims.txtpb", "curator/audit"),
+      (PROJECT & "/claims/page.txtpb", PROJECT),
+    ]:
+      checkpoint path
+      check path.isLog
+      check path.folderLog == folder
+    for branch in [BRANCH, "curator/claims", "curator/knower/claims"]: check branch.pathLog.isLog
+    for path in ["curator/audit/claims/a.md", "curator/audit/notclaims.txtpb",
+        "curator/audit/scores/a.txtpb", "curator/audit/claims/deep/a.txtpb"]:
+      check not path.isLog
 
-      # Let each branch add its rows to same log, and read place each took.
-      #   Each second branch takes rows that waited outside tree, as `koch claims` moves them.
-      var places: seq[int]
-      for i, branch in branches:
+
+  test "rows of two branches merge as GitHub merges, with no driver, whatever log holds (#1676)":
+    # Case as found: log of knoller held 25 rows, and two pull requests each added rows at its end.
+    #   GitHub reads no `union`, so second one conflicted once first one merged.
+    #   Domain: each pair of three branches of one project, in each order, for each kind of role.
+    #     Project of no log, and log of no row, of one, and of more, up to more than 128.
+    #     Second branch takes rows that waited outside tree, as `koch claims` moves them.
+    let bare = "--attr-source=" & execCmdEx("git hash-object -t tree /dev/null").output.strip
+    for prefix in [PROJECT, "curator/knoller", CURATOR]:
+      for count in [-1, 0, 1, 9, 39, 127, 200]:
         let
-          waiting = root / $i & "_waiting"
-          rows = rowsNumbered(branch, 3, CURATOR)
-        root.writeInto(pathLog(branch), base)
-        if i mod 2 == 0: check appendClaims(root, branch, waiting, rows) == 3
-        else:
-          check appendClaims(root, "HEAD", waiting, rows) == 3
-          check readFile(waiting) == HEADER_LOG & rows.mapIt(it.lineClaim & "\n").join
-          check moveClaims(root, branch, waiting) == (3, PATH_LOG_CURATOR)
-        let text = readFile(root / pathLog(branch))
-        writeFile(root / $i, text)
-        places.add text.splitLines.mapIt(it.len > 0 and it notin base).find(true)
+          root = repoTemp()
+          folder = (if prefix == CURATOR: DIRECTORY_CURATOR else: prefix)
+          waiting = root / ".git" / FILE_WAITING  # outside tree
+          base = rowsNumbered("main", max(0, count), prefix)
+        root.writeInto(".gitattributes", "claims.txtpb merge=union\n")
+        if count >= 0:
+          root.writeInto(folder / FILE_LOG, HEADER_LOG & base.mapIt(it.lineClaim & "\n").join)
+        discard root.git("add -A")
+        discard root.git("commit -q -m 'chore(curator): base'")
 
-      # Merge each pair with merge of git that reads no attribute.
-      var clean = 0
-      for i in 0..<branches.len:
-        for j in i + 1 ..< branches.len:
-          checkpoint branches[i] & " and " & branches[j] & " over " & $count & " rows"
-          let (merged, code) = execCmdEx(
-            "git merge-file -p " & quoteShellCommand([root / $i, root / "base", root / $j]))
-          check (code == 0) == (places[i] != places[j])  # one place still conflicts
-          if code != 0: continue
-          inc clean
-          check merged.rowsLog == count + 6
-          check merged.startsWith(HEADER_LOG)
-      check clean >= floor
-      if count < 128: check clean == 0  # end of short log is one place
-      removeDir(root)
+        # Commit rows of each branch as hook does, each from same base.
+        var branches: seq[string]
+        for i, name in ["first", "second", "third"]:
+          let
+            branch = prefix & "/" & name
+            rows = rowsNumbered(name, 3, prefix)
+          branches.add branch
+          discard root.git("checkout -q -b " & branch & " main")
+          if i mod 2 == 0: check appendClaims(root, branch, waiting, rows) == 3
+          else:
+            check appendClaims(root, "HEAD", waiting, rows) == 3
+            check moveClaims(root, branch, waiting) == (3, branch.pathLog)
+            removeFile(waiting)
+          check commitClaims(root, branch)
+
+        # Merge each pair with merge of git that reads no attribute, then third into result.
+        for (a, b, c) in [(0, 1, 2), (1, 0, 2), (0, 2, 1), (2, 0, 1), (1, 2, 0), (2, 1, 0)]:
+          checkpoint prefix & " over " & $count & " rows: " & $(a, b, c)
+          var at = branches[a]
+          for other in [branches[b], branches[c]]:
+            let (output, code) = execCmdEx("git -C " & root.quoteShell & " " & bare &
+              " merge-tree --write-tree " & at & " " & other)
+            check code == 0
+            if code != 0: break
+            at = root.git("commit-tree -p " & at & " -p " & other & " -m merged " &
+              output.strip).strip
+          discard root.git("checkout -q --detach " & at)
+          let claims = root.claimsTree
+          check claims.len == base.len + 9
+          check claims.mapIt(it.key).toHashSet.len == base.len + 9
+        removeDir(root)
 
 
-  test "rows of one branch stand together in its log, below its header, and move no other row":
-    # Domain: log of no row, of one, of fewer than spread of places, of as many, and of more.
-    #   Log that reaches spread between two turns of branch is left out: its rows stand apart.
-    for count in [0, 1, 5, 120, 128, 129, 300]:
+  test "rows of branch go to end of its file, below its header, and no other file moves":
+    # Domain: project of no log, and log of rolled rows of one row and of many.
+    #   Row that any file of project holds already is written nowhere.
+    for count in [0, 1, 128, 300]:
       checkpoint $count
       let
         root = createTempDir("claims_", "_together")
         path = root / pathLog(BRANCH)
         waiting = root / "outside" / FILE_WAITING
-        base = rowsNumbered("main", count).mapIt(it.lineClaim)
+        base = rowsNumbered("main", count)
+        other = rowsNumbered("other", 2)
         added = rowsNumbered(BRANCH, 7)
-      # Log ends in no newline, so writer closes its last row first.
-      root.writeInto(pathLog(BRANCH), (HEADER_LOG & base.mapIt(it & "\n").join)[0..^2])
+        rolled = HEADER_LOG & base.mapIt(it.lineClaim & "\n").join
+        beside = HEADER_LOG & other.mapIt(it.lineClaim & "\n").join
+      root.writeInto(PROJECT / FILE_LOG, rolled)
+      root.writeInto(PROJECT / "claims/other.txtpb", beside)
+      check appendClaims(root, BRANCH, waiting, base & other) == 0  # project holds each
+      check not fileExists(path)
       check appendClaims(root, BRANCH, waiting, added[0 .. 2]) == 3
+      writeFile(path, readFile(path)[0..^2])  # writer closes last row first
       check appendClaims(root, BRANCH, waiting, added[0 .. 4]) == 2  # later turn adds others
-      check appendClaims(root, "HEAD", waiting, added) == added.len  # as detached checkout writes
+      check appendClaims(root, "HEAD", waiting, other & added) == 9  # as detached checkout writes
+      check readFile(waiting) == HEADER_LOG & (other & added).mapIt(it.lineClaim & "\n").join
       check moveClaims(root, BRANCH, waiting) == (2, pathLog(BRANCH))  # last two are new to log
-      removeFile(waiting)
-      let
-        text = readFile(path)
-        rows = text.splitLines.filterIt(it.startsWith(OPENING_ROW))
-      check text.startsWith(HEADER_LOG)
-      check text.endsWith("\n")
-      check rows.filterIt(it in base) == base
-      check rows.filterIt(it notin base) == added.mapIt(it.lineClaim)
-      let first = rows.find(added[0].lineClaim)
-      check rows[first ..< first + added.len] == added.mapIt(it.lineClaim)
-
-      # Rows outside tree stay in order that stops wrote them, since no merge reads them.
-      check appendClaims(root, "HEAD", waiting, rowsNumbered("main", count)) == count
-      check appendClaims(root, "HEAD", waiting, added) == added.len
-      check readFile(waiting) == HEADER_LOG &
-        (base & added.mapIt(it.lineClaim)).mapIt(it & "\n").join
+      check readFile(path) == HEADER_LOG & added.mapIt(it.lineClaim & "\n").join
+      check readFile(root / PROJECT / FILE_LOG) == rolled
+      check readFile(root / PROJECT / "claims/other.txtpb") == beside
+      check textProject(root, PROJECT).rowsLog == count + 9
       removeDir(root)
 
 
@@ -1672,7 +1699,7 @@ suite "Log of claims":
 
     # Branch outside grammar and detached checkout name no log.
     let outside = repoBranch("claude/setup")
-    outside.writeInto(PATH_LOG_CURATOR, HEADER_LOG & row("reviewer"))
+    outside.writeInto(DIRECTORY_CURATOR / FILE_LOG, HEADER_LOG & row("reviewer"))
     check not commitClaims(outside, "claude/setup")  # branch outside grammar logs no path
     discard outside.git("checkout -q --detach")
     check not commitClaims(outside, "HEAD")  # detached checkout of root curator
