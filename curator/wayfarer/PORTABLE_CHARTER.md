@@ -911,7 +911,8 @@ only where the options are close, or where the choice binds another role or the 
 
 Ask each question for the Architect as a decision, also where its answer is only yes or no. A
 merge takes no such form. Nor does a step that only the hand of the Architect can do, or a question
-for a fact that only the Architect can see.
+for a fact that only the Architect can see. Nor does a question on what the words of the Architect
+mean. A proposed term takes the form too, with each candidate name as an option.
 
 Each decision has a home, the issue or pull request where its ruling goes, and its name holds that
 home, as `#140D2`. Each home numbers its own decisions from 1, and a new one takes the number after
