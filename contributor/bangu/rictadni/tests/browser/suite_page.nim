@@ -800,6 +800,9 @@ proc checkSearch() =
   DOCUMENT.body.press("/")
   discard byId("palette").click()
   expectThat isShown("palette-back"), "click in panel leaves it open"
+  discard byId("query").blur()
+  discard DOCUMENT.querySelector(cstring("#palette kbd")).click()
+  expectThat byId("query").isFocused, "click beside field of search gives it focus"
   discard byId("palette-back").click()
   expectThat not isShown("palette-back"), "click beside panel closes it"
   checkTags(NAME_TAGGED)
