@@ -1008,6 +1008,12 @@ func appendUndrawn*(
     appendChars(storage, cursor, ", nothing to draw")
 
 
+func handlesFree(language: Language, count: int): string =
+  ## Name `count` handles that hold no object, singular where there is one.
+  case language
+  of Language.English: (if count == 1: "1 handle free" else: $count & " handles free")
+
+
 func objectsCounted*(language: Language, count: int): string =
   ## Name `count` objects, singular where there is one.
   ##   "1 object", never "1 object(s)".
@@ -1101,8 +1107,8 @@ func orreryMessage*(language: Language; count, capacity: int): string =
   ## Report demo scene replacing whatever stood before it.
   case language
   of Language.English:
-    "Loaded the orrery: " & objectsCounted(language, count) & ", " & $(capacity - count) &
-        " handles free."
+    "Loaded the orrery: " & objectsCounted(language, count) & ", " &
+        handlesFree(language, capacity - count) & "."
 
 
 

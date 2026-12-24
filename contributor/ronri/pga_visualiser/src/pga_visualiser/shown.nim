@@ -25,6 +25,8 @@ import ./[format, help, interaction, scene, wording]
 func textsShown*(): seq[string] =
   ## Gather every text build itself writes.
   ##   Units are written once each, with figures chosen only to reach every unit word.
+  ##   Sentence that holds value is composed where it holds character that no row does.
+  ##     Suite reads source of catalogue, so character that stands in no text here fails it.
   for language in Language:
     for key in Wording: result.add $wordingText(language, key)
     for path in HelpPath: result.add [title(language, path), description(language, path)]
@@ -42,6 +44,7 @@ func textsShown*(): seq[string] =
     appendRuler(units, cursor, language, 1.0)
     finishChars(units, cursor)
     result.add units.toText
+    result.add [axisReading(language, 1.0, true), imageReadyMessage(language, 1, 1)]
 
 
 func codepoints*(texts: openArray[string]): seq[int] =
