@@ -50,6 +50,9 @@ const  #  Set how band runs, and how dance is mended.
   KEEPING_MEND = 2.0  ## Keep moment near where band left it by this weight.
   SLACK_READ* = Slack(time: 0.03, turn: degToRad(10.0), apart: 0.08, place: 0.05)
     ## Set slack of score that is read by eye off video: contacts at each frame, bodies at some.
+  STEPS_BOUT = 6  ## Relax stretch played again by this many steps, then look whether it is done.
+  BROKEN_DONE = 0.9  ## Take stretch as done where no limit gives more than this share of its give.
+  BROKEN_LESS = 0.97  ## Go on only where last bout left less broken than this share.
   TRIES = 40  ## Play one stretch again so often at most.
   WIDE_SECONDS = 0.7  ## Play again this long either side of what meets.
   CLUSTER_SECONDS = 0.4  ## Take what meets this near together as one.
@@ -180,6 +183,20 @@ proc found(
     result.route(figures, moments, arm, {}, is_held_first, is_held_last, rate)
 
 
+proc relaxInBouts(band: var Band) =
+  ## Relax band by some steps at time, and stop once nothing is wrong or last ones changed nothing.
+  ##   Most stretches that come out clean are clean after two bouts.
+  var blocked_last, broken_last = Inf
+  for _ in 1..STEPS_DANCE div STEPS_BOUT:
+    let broken = band.relax(STEPS_BOUT).broken
+    var blocked = 0.0
+    for i in 1..<band.poses.len:
+      if not band.clearance(i).is_clear: blocked += 1.0
+    if blocked == 0.0 and broken < BROKEN_DONE: return
+    if blocked >= blocked_last and broken > BROKEN_LESS * broken_last: return
+    (blocked_last, broken_last) = (blocked, broken)
+
+
 proc perform(
   desk: var Desk;
   dance: var Dance;
@@ -198,18 +215,22 @@ proc perform(
       is_guarded: true,
     )
     moments: seq[Moment]
+    worns: seq[int]  # Name figure of dance that each figure of band is.
 
   # Lay out what each moment asks, and one figure for each contact.
+  #   Band gets figures of this stretch alone: whole dance has hundreds, and each is 20 kB.
+  #   Walk is by index, since `pairs` copies each figure that it yields.
   for i in span.first..span.last:
     let (guide, contact) = dance.score.guide(i)
-    var worn = -1
-    for k, figure in dance.figures:
-      if figure.contact == contact: worn = k
+    var worn = dance.figures.high
+    while worn >= 0 and dance.figures[worn].contact != contact: dec worn
     if worn < 0:
       dance.figures.add initFigure(contact, dance.score.stature)
       worn = dance.figures.high
-    moments.add Moment(guide: guide, worn: worn)
-  band.figures = dance.figures
+    if worn notin worns:
+      worns.add worn
+      band.figures.add dance.figures[worn]
+    moments.add Moment(guide: guide, worn: worns.find(worn))
 
   # Lay couple where score has them, or find way through where it leaves any arm free.
   var poses: seq[Pose]
@@ -221,10 +242,11 @@ proc perform(
 
   # Relax all of it at once, then settle by itself each moment that still breaks limit.
   for i, moment in moments: band.lay(moment.guide, poses[i], moment.worn)
-  discard band.relax(STEPS_DANCE)
+  if span.first == 0 and span.last == dance.poses.high: discard band.relax(STEPS_DANCE)
+  else: band.relaxInBouts
   for k in 0..<moments.len:
     let i = span.first + k
-    dance.worn[i] = band.worn[k]
+    dance.worn[i] = worns[band.worn[k]]
     dance.guides[i] = band.guides[k]
     dance.poses[i] = band.poses[k]
     dance.misses[i] = band.broken(k)
