@@ -564,6 +564,30 @@ suite "Log of claims":
           check own[0].text == JUDGEMENT_TABLE & " " & $k
 
 
+  test "hit that log writes at 60% or less asks for cause, whichever parallel block holds it":
+    # Case as found by review of 2026-12-24: two blocks share claim 1, at 85% and at 55%.
+    #   Hook checked cell against first block taken, at 85%, and asked no cause.
+    #   Log took latest call, at 55%, so it kept doubted hit with no cause.
+    # Domain: block at 55% first and second, so each call takes it once.
+    let block_low = PREDICTION_TABLE.replace("| 1 | 85% |", "| 1 | 55% |")
+    var cases = 0  # Orders where log writes doubted hit.
+    for blocks_ordered in [[PREDICTION_TABLE, block_low], [block_low, PREDICTION_TABLE]]:
+      let
+        reflection = REFLECTION_TABLE.replace("| 1 | ✅ | 85% |", "| 1 | ✅ | 55% |")
+        text = lineUser("Review the diff.", "human") & lineSaid(blocks_ordered.join("\n")) &
+          lineUser("timer", "task-notification") & linesAgent("reviewer", id = "toolu_0") &
+          linesAgent("reviewer", id = "toolu_1") & lineSaid("Started.") &
+          lineHandback("reviewer") & lineHandback("reviewer") &
+          lineSaid(reflection & "\n" & reflection, UUID_ENTRY)
+        doubted = text.claimsRead.filterIt(it.position == 1 and it.confidence <= 0.6)
+        messages = text.parseTurn.subagents.checkBlocks(KINDS).mapIt(it.message)
+      if doubted.len == 0: continue
+      inc cases
+      check doubted.allIt(it.state == State.Hit and it.cause == "")  # case: hit with no cause
+      check messages.anyIt("says under `Cause`" in it and "for claim `1`" in it)  # refused
+    check cases >= 1  # floor: one order puts block at 55% in call that log takes
+
+
   test "call of kind that reflection names takes row, though block of other kind holds more rows":
     # Critic holds both claims of reviewer, and reflection on reviewer quotes one of other critic.
     let
