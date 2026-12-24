@@ -270,7 +270,9 @@ suite "Command line":
       check "d".listed == (@["d/m.nim"], "")
       check "c".listed == (@["c/m.nim"], "")  # listing alone keeps path as named
       check filesNamed(["."]) == (@["./d/m.nim", "./o.nim", "./t.nim"], "")
-      for paths in [@["c", "d"], @["d", "c"], @["c/m.nim", "d"], @["d/a.nim", "c/b.nim", "d/m.nim"]]:
+      for paths in [
+        @["c", "d"], @["d", "c"], @["c/m.nim", "d"], @["d/a.nim", "c/b.nim", "d/m.nim"],
+      ]:
         check paths.filesNamed == (@["d/m.nim"], "")
       check filesNamed(["d/a.nim"]) == (@["d/a.nim"], "")  # link alone names it
       check filesNamed(["d/b.nim", "d/a.nim"]) == (@["d/b.nim"], "")  # first of two links
@@ -916,10 +918,9 @@ suite "Command line":
         "func f*(myValue: int): int = myValue\n  ## Do.\n"
     root.writeTree([("q/q.nimble", "version = \"0.1.0\"\n"), ("q/b.nim", renamed)])
     check execCmd("git -C " & root.quoteShell & " add -A q") == 0
-    let (output, code) = execCmdEx(
-      @[binary, "--rules:name-case", "--nim:" & NIM, "q", "./q/b.nim"].mapIt(it.quoteShell).join(" "),
-      workingDir = root,
-    )
+    let
+      run = @[binary, "--rules:name-case", "--nim:" & NIM, "q", "./q/b.nim"]
+      (output, code) = execCmdEx(run.mapIt(it.quoteShell).join(" "), workingDir = root)
     check output.splitLines.filterIt(it.len > 0) == @[
       "q/b.nim:5: name-case fixed", "q/b.nim:5: name-case fixed", "2 findings in 1 file: 2 fixed.",
     ]
