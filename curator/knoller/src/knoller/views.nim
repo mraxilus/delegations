@@ -4,99 +4,46 @@
 ##     So rule reads view where string or comment would trip it.
 ##   Forms blanked:
 ##     `#` to end of line.
-##     `#[ ]#` nesting.
+##     `#[ ]#` and `##[ ]##`, each nesting its own kind.
 ##     `"…"` with escapes.
-##     `"""…"""`.
+##     `"""…"""`, which ends at last quote of run of three or more.
 ##     Raw `r"…"` with `""` escape.
 ##     `'c'`.
+##   `tokens.nim` says where each form ends, so view and token never disagree on what is code.
+##     Its routines stay internal there, since rule takes view or tokens and never offsets.
 ##
-##   Cost: text scanner, never lexer; `tokens.nim` reads tokens where rule needs them.
+##   Cost: each view scans source again, beside tokens that rule reads.
 
 {.experimental: "strictFuncs".}
 
 import std/strutils
-
-
-const  #  List characters that name is built from.
-  CHARS_IDENT = {'a' .. 'z', 'A' .. 'Z', '0' .. '9', '_'}
-    ## List ASCII characters identifier is built from; raw string prefix is one of them.
-  CHARS_NAME* = CHARS_IDENT + {'\x80' .. '\xFF'}
-    ## List bytes declared name is built from: Nim reads every non-ASCII byte as letter.
+import ./tokens {.all.}
 
 
 func blanked(source: string, should_keep_comments: bool): string =
   ## Clear string and char literals, and comments unless kept, keeping every newline and length.
-  ##   Nim forms:
-  ##     `#` to end of line.
-  ##     `#[ ]#` nesting.
-  ##     `"..."` with escapes.
-  ##     `"""..."""`.
-  ##     Raw `r"..."` with `""` escape.
-  ##     `'c'`.
-  result = newString(source.len)
-  var
-    i = 0
-    depth = 0
-
-  template blank(n: int) =
-    for k in 0 ..< n:
-      result[i] = (if source[i] == '\n': '\n' else: ' ')
-      inc i
-
-  template comment(n: int) =
-    if should_keep_comments:
-      for k in 0 ..< n:
-        result[i] = source[i]
-        inc i
-    else: blank(n)
-
+  ##   Number, name and name in backticks are passed whole, since quote inside opens no literal.
+  result = source
+  var i = 0
   while i < source.len:
+    var
+      after = i + 1
+      is_cleared = false
     let c = source[i]
-    if depth > 0:
-      if c == ']' and i + 1 < source.len and source[i + 1] == '#':
-        dec depth
-        comment(2)
-      elif c == '#' and i + 1 < source.len and source[i + 1] == '[':
-        inc depth
-        comment(2)
-      else: comment(1)
-      continue
-    if c == '#':
-      if i + 1 < source.len and source[i + 1] == '[':
-        inc depth
-        comment(2)
-      else:
-        while i < source.len and source[i] != '\n': comment(1)
-      continue
-    if c == '"':
-      let is_raw = i > 0 and source[i - 1] in CHARS_IDENT
-      if i + 2 < source.len and source[i + 1] == '"' and source[i + 2] == '"':
-        blank(3)
-        while i < source.len:
-          if source[i] == '"' and i + 2 < source.len and source[i + 1] == '"' and
-              source[i + 2] == '"':
-            blank(3)
-            break
-          blank(1)
-      else:
-        blank(1)
-        while i < source.len and source[i] != '\n':
-          if source[i] == '\\' and not is_raw and i + 1 < source.len: blank(2)
-          elif source[i] == '"':
-            if is_raw and i + 1 < source.len and source[i + 1] == '"': blank(2)
-            else:
-              blank(1)
-              break
-          else: blank(1)
-      continue
-    if c == '\'' and i + 2 < source.len and (source[i + 2] == '\'' or source[i + 1] == '\\'):
-      blank(1)
-      while i < source.len and source[i] != '\'' and source[i] != '\n':
-        if source[i] == '\\' and i + 1 < source.len: blank(2) else: blank(1)
-      if i < source.len and source[i] == '\'': blank(1)
-      continue
-    result[i] = c
-    inc i
+    case c
+    of '#': (after, is_cleared) = (source.commentAfter(i), not should_keep_comments)
+    of '"': (after, is_cleared) = (source.textAfter(i), true)
+    of '\'': (after, is_cleared) = (source.characterAfter(i), true)
+    of '`': after = source.quotedAfter(i)
+    of '0'..'9': after = source.numberAfter(i)
+    else:
+      if c in CHARS_NAME:
+        let glyph = source.glyphLength(i)
+        after = if glyph > 0: i + glyph else: source.wordAfter(i)
+    if is_cleared:
+      for k in i..<after:
+        if result[k] != '\n': result[k] = ' '
+    i = after
 
 
 func codeOnly*(source: string): string =
