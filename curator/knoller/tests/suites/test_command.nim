@@ -83,13 +83,13 @@ proc writeStubs(directory: string, meeting: openArray[string] = []): string =
   ##   Other call waits on none.
   ##     So pool of two threads reaches calls named whatever order its jobs take.
   ##     So two other calls meeting write nothing.
-  ##   Bound of 5 s ends only wait of run that never meets.
+  ##   Bound of 30 s is budget that ends run that never meets, far past start of slow machine.
   const
     head = "#!/bin/sh\nd='$D'\necho \"${0##*/} $PWD\" >> \"$d/calls\"\n"
     meets = "for last do :; done\ncall=\"${0##*/} $PWD $last\"\n" &
         "if grep -qxF \"$call\" \"$d/meeting\" 2>/dev/null; then\n" &
         "  echo \"$call\" > \"$d/running.$$\"\n  i=0\n" &
-        "  while [ ! -e \"$d/met\" ] && [ $i -lt 50 ]; do\n" &
+        "  while [ ! -e \"$d/met\" ] && [ $i -lt 300 ]; do\n" &
         "    cat \"$d\"/running.* > \"$d/seen.$$\" 2>/dev/null\n" &
         "    grep -vxFf \"$d/seen.$$\" \"$d/meeting\" >/dev/null || " &
         "mv -f \"$d/seen.$$\" \"$d/met\"\n" &
