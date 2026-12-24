@@ -40,6 +40,8 @@ import ./[browser, shown, tagging]
 
 const  #  Name place of index in storage, and what page says where storage does not keep it.
   KEY_INDEX = "rictadni index"  ## Hold key storage keeps index under, as index file holds it.
+  KEY_NAME = "rictadni name"
+    ## Hold key storage of tab keeps name of thing in front under, while form posts.
   PROBLEM_INDEX = "This page cannot read the index that this browser keeps, so it leaves that " &
       "index as it is. New tags last for this visit alone. "
     ## Hold warning shown before reason `readIndex` gives.
@@ -131,7 +133,10 @@ proc keep(index: Index) =
 proc suggestAsked(event: JsObject) {.async.} =
   ## Ask `sample` once for text in box, then show what reader keeps of answer.
   ##   Without runtime, form posts to server of `suggester --serve` instead.
-  if not WINDOW.claude.isTruthy: return
+  ##     Page then loads again, so tab keeps name of thing whose text was asked about.
+  if not WINDOW.claude.isTruthy:
+    discard store(KEY_NAME, TAGGING_PAGE.name, Storage.Visit)
+    return
   discard event.preventDefault()
   let text = $byId("text").value.to(cstring)
   if text.strip.len == 0:
@@ -295,12 +300,14 @@ proc load() =
       element.textContent = cstring(text)
 
   # Wire tagging part to index storage keeps, and warn where page cannot read text there.
-  let (index, problem) = readKept()
+  let
+    (index, problem) = readKept()
+    name = stored(KEY_NAME, Storage.Visit)
   let hosts = Hosts(name: byId("name"), tags: byId("tags"), entry: byId("entry"),
       problem: byId("problem"), suggested: byId("tiles"), keep: byId("keep"),
       command: byId("command"), copied: byId("copied"), card: byId("card"), terms: byId("terms"),
       found: byId("found"), notice: byId("notice"))
-  initTagging(hosts, index, NAME_DEFAULT, on_change = keep,
+  initTagging(hosts, index, if name.len > 0: name else: NAME_DEFAULT, on_change = keep,
       on_find = proc(query: string) = openFind(query),
       on_open = proc(is_other: bool) =
     if is_other: clearText()

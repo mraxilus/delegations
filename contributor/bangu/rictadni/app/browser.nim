@@ -15,6 +15,11 @@ when compileOption("profiler"):
 import std/[asyncjs, jsffi]
 
 
+type Storage* {.pure.} = enum  ## Define storage of browser, by name `window` gives it.
+  Browser = "localStorage"  ## Mark storage every page of site shares, and browser keeps.
+  Visit = "sessionStorage"  ## Mark storage one tab has, which lasts as long as tab does.
+
+
 let  #  Name globals of browser page reaches.
   WINDOW* {.nodecl, importc: "window".}: JsObject  ## Hold window of page.
   DOCUMENT* {.nodecl, importc: "document".}: JsObject  ## Hold document of page.
@@ -33,12 +38,12 @@ proc toArray*(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
 proc isTruthy*(value: JsObject): bool {.importjs: "(!!#)".}
   ## Test value is neither absent nor false.
 
-proc readStored(key: cstring): JsObject {.importjs:
-    "(() => { try { return window.localStorage.getItem(#); } catch (e) { return null; } })()".}
+proc readStored(storage, key: cstring): JsObject {.importjs:
+    "(() => { try { return window[#].getItem(#); } catch (e) { return null; } })()".}
   ## Read value storage keeps under key; null where none, or where browser refuses read.
 
-proc writeStored(key, value: cstring): bool {.importjs:
-    "(() => { try { window.localStorage.setItem(#, #); return true; } " &
+proc writeStored(storage, key, value: cstring): bool {.importjs:
+    "(() => { try { window[#].setItem(#, #); return true; } " &
         "catch (e) { return false; } })()".}
   ## Keep value under key; false where browser refuses write.
 
@@ -49,11 +54,13 @@ proc toText*(value: JsObject): string = (if value.isTruthy: $value.to(cstring) e
 proc byId*(id: string): JsObject = DOCUMENT.getElementById(cstring(id))
   ## Find element of page by id.
 
-proc stored*(key: string): string = readStored(cstring(key)).toText
+proc stored*(key: string, storage = Storage.Browser): string =
   ## Read text storage keeps under key; empty where none or refused.
+  readStored(cstring($storage), cstring(key)).toText
 
-proc store*(key, value: string): bool = writeStored(cstring(key), cstring(value))
+proc store*(key, value: string, storage = Storage.Browser): bool =
   ## Keep text under key; false where browser refuses write, so caller says so.
+  writeStored(cstring($storage), cstring(key), cstring(value))
 
 
 proc make*(tag: string, class_name = "", text = ""): JsObject =
