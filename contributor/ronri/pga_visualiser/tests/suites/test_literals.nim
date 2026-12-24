@@ -28,6 +28,10 @@ suite "Literals":
     for attribute in ["alt", "aria-label", "placeholder", "title"]:
       check wordsMarkup("<i " & attribute & "=\"close help\"></i>") == @[(1, "close help")]
     check wordsMarkup("<i\n  aria-label=\"menu\">@WORD:NameChipMenu@</i>").len == 1
+    # Style sheet writes text too, where nothing that walks texts of page would find it.
+    check wordsMarkup("<style>\n.a::after { content: \"touch\"; }</style>") == @[(2, "touch")]
+    check wordsMarkup("<style>.a::after { content: attr(data-touch); }</style>").len == 0
+    check wordsMarkup("<style>.a { justify-content: center; }</style>").len == 0
     # Text around token is word too, and token inside attribute is not.
     check wordsMarkup("<b>@WORD:NameHeadView@ here</b>").len == 1
     check wordsMarkup("<i aria-label=\"@WORD:NameHeadView@\">@WORD:NameHeadView@</i>").len == 0

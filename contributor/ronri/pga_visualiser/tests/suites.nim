@@ -50,6 +50,7 @@ import ./suites/[
   test_selection,
   test_shaders,
   test_share,
+  test_stretch,
   test_timings,
   test_wording,
 ]

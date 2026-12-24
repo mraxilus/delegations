@@ -76,7 +76,7 @@ const  #  Name where each kind of source hands text to reader.
 
 #[ Scanning ]#
 
-func isWords(text: string): bool =
+func isWords*(text: string): bool =
   ## Report whether text holds word: two letters in row.
   ##   Letter past ASCII counts, so `é` does; notation of catalogue is symbols and digits.
   for i in 1..text.high:

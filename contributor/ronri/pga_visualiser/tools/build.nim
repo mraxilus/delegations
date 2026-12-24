@@ -8,26 +8,27 @@
 ##     Nimble task, which puts logic in compiler's virtual machine.
 ##     Extending koch, since verbs of one project belong to that project.
 ##
-##   |----------|------------------------------------------------------------------------|
-##   | Command  | Effect                                                                 |
-##   |----------|------------------------------------------------------------------------|
-##   | declare  | derive `bridge.d.ts` and `bridge_mockup.d.ts` from `exportc` lines     |
-##   | types    | declare, then type-check page's scripts, comparison panel and harness  |
-##   | web      | declare, compile bridge through JS backend, type-check and emit        |
-##   |          | TypeScript, inline font faces, fold everything into one self-contained |
-##   |          | page                                                                   |
-##   | mockup   | web, with bridge under `-d:mockup` and comparison panel appended, into |
-##   |          | its own page; see README, Comparison mockups                           |
-##   | drive    | fetch font faces and browser, build page, drive it, report every check |
-##   | desktop  | fetch SDL3 and Dear ImGui, compile desktop front-end into `binaries/`  |
-##   | driven   | build desktop front-end, drive it through every scripted run, report   |
-##   | assets   | fetch vendored font faces page embeds, and verify each against its pin |
-##   | head     | hold library's pin to head of its repository; finding where head moved |
-##   | system   | print system packages build needs, one per line, for caller to install |
-##   | endian   | run C suite on big-endian host: cross-compile it for s390x, run it     |
-##   |          | under QEMU                                                             |
-##   | clean    | remove `build`, `binaries` and `nimcache`                              |
-##   |----------|------------------------------------------------------------------------|
+##   |-----------|------------------------------------------------------------------------|
+##   | Command   | Effect                                                                 |
+##   |-----------|------------------------------------------------------------------------|
+##   | declare   | derive `bridge.d.ts` and `bridge_mockup.d.ts` from `exportc` lines     |
+##   | types     | declare, then type-check page's scripts, comparison panel and harness  |
+##   | web       | declare, compile bridge through JS backend, type-check and emit        |
+##   |           | TypeScript, inline font faces, fold everything into one self-contained |
+##   |           | page                                                                   |
+##   | stretched | web, with each word longer than catalogue holds it, into its own page  |
+##   | mockup    | web, with bridge under `-d:mockup` and comparison panel appended, into |
+##   |           | its own page; see README, Comparison mockups                           |
+##   | drive     | fetch font faces and browser, build page, drive it, report every check |
+##   | desktop   | fetch SDL3 and Dear ImGui, compile desktop front-end into `binaries/`  |
+##   | driven    | build desktop front-end, drive it through every scripted run, report   |
+##   | assets    | fetch vendored font faces page embeds, and verify each against its pin |
+##   | head      | hold library's pin to head of its repository; finding where head moved |
+##   | system    | print system packages build needs, one per line, for caller to install |
+##   | endian    | run C suite on big-endian host: cross-compile it for s390x, run it     |
+##   |           | under QEMU                                                             |
+##   | clean     | remove `build`, `binaries` and `nimcache`                              |
+##   |-----------|------------------------------------------------------------------------|
 ##   Everything lands under `build/`, which root `.gitignore` covers at any depth.
 ##   Exit: 0 done, 1 command failed, 2 usage error.
 ##
@@ -60,7 +61,7 @@ import std/[os, osproc, sequtils, strutils, tables]
 # Catalogue and bridge read as text, never imported.
 #   Type check runs this driver on koch's compiler, which must compile no project code (#385).
 #   Suite holds both readings.
-import ./[catalogue, declarations, head, literals, sdl3]
+import ./[catalogue, declarations, head, literals, sdl3, stretch]
 
 
 const  #  Name paths, sources, pins, tokens, records and font faces that build reads.
@@ -98,6 +99,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   PATH_SHADERS_NIM = "src" / "pga_visualiser" / "shaders.nim"
     ## Name shaders both front-ends compile, read for enums page compiles them by; see `declare`.
   PATH_BRIDGE_JS = BUILD_BROWSER / "bridge.js"  ## Name compiled bridge, first script on page.
+  PATH_BRIDGE_JS_STRETCHED = BUILD_BROWSER / "bridge_stretched.js"
+    ## Bridge that gives each word out longer than catalogue holds it; see `stretched`.
   PATH_BRIDGE_JS_MOCKUP = BUILD_BROWSER / "bridge_mockup.js"
     ## Bridge compiled under `-d:mockup`, which includes comparison of `PATH_MOCKUP_NIM`.
   PATH_MOCKUP_NIM = "src" / "browser" / "mockup.nim"
@@ -186,6 +189,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   PATH_SHELL = "pages" / "shell.html"
     ## Name committed markup, carrying `@EMBED:<font face>@` and `@SCRIPT@` tokens.
   PATH_PAGE = BUILD / "pga_visualiser.html"  ## Name assembled page.
+  PATH_PAGE_STRETCHED = BUILD / "pga_visualiser_stretched.html"
+    ## Name page whose every word is longer than catalogue holds it, for drive alone.
   PATH_PAGE_MOCKUP = BUILD / "pga_visualiser_mockup.html"  ## Name assembled comparison mockup.
   PATH_PANEL_MOCKUP = "pages" / "mockup.html"
     ## Name comparison panel, appended to mockup's page; reads comparison from bridge at load.
@@ -292,7 +297,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Both are pinned to commit rather than to package manager.
     ##     See `COMMIT_IMGUI` and `COMMIT_SDL3`.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<declare|types|web|mockup|drive|desktop|driven|assets|head|system|endian|clean>\n"
+      "<declare|types|web|stretched|mockup|drive|desktop|driven|assets|head|system|endian|clean>\n"
     ## Hold text printed on usage error.
 
 
@@ -619,7 +624,7 @@ proc browser() =
   run("npx", ["playwright", "install", "chromium"])
 
 
-proc worded(page: string): string =
+proc worded(page: string, is_stretched: bool): string =
   ## Report page with every `@WORD:<Key>@` replaced by what catalogue holds for that key.
   ##   In default language: markup reaches reader before any script can ask which one they read.
   ##   Raises on key catalogue does not carry, as missing `@SCRIPT@` raises.
@@ -629,7 +634,9 @@ proc worded(page: string): string =
   result = page
   let source = readFile(PATH_WORDING_NIM)
   for key, words in source.wordsByKey(source.languageDefault):
-    result = result.replace(TOKEN_WORD & key & "@", words)
+    result = result.replace(
+      TOKEN_WORD & key & "@", if is_stretched: words.stretched else: words
+    )
   var unfilled: seq[string]
   # Bound first: bare `splitLines` in `for` resolves to iterator, which yields no index.
   let lines = result.splitLines
@@ -643,7 +650,9 @@ proc worded(page: string): string =
     )
 
 
-proc assemble(defines: openArray[string]; path_bridge: string): string =
+proc assemble(
+  defines: openArray[string], path_bridge: string, is_stretched = false
+): string =
   ## Assemble whole page: declarations, type-check, bridge, scripts, font faces, markup.
   ##   Fails with reason rather than emitting broken page.
   ##     Absent font face renders as box, and absent script as blank canvas.
@@ -651,6 +660,7 @@ proc assemble(defines: openArray[string]; path_bridge: string): string =
   ##   `types` runs first, and emits every script this reads, under flags curator ratified
   ##   (repository issue 27).
   ##   `defines` reach bridge alone, compiled to `path_bridge`; `mockup` passes `-d:mockup`.
+  ##   `is_stretched` fills markup with longer words, as `stretched` has bridge give them out.
   types()
   createDir BUILD_BROWSER
 
@@ -687,7 +697,7 @@ proc assemble(defines: openArray[string]; path_bridge: string): string =
       "data:" & mediaType(font_face) & ";base64," & readFile(path & ".b64").strip,
     )
 
-  page = page.worded
+  page = page.worded(is_stretched)
 
   if TOKEN_SCRIPT notin page:
     raise newException(OSError, "Shell carries no `" & TOKEN_SCRIPT & "`; nothing to fill.")
@@ -700,6 +710,18 @@ proc web() =
   createDir BUILD
   writeFile(PATH_PAGE, page)
   echo "Wrote ", PATH_PAGE, " (", page.len, " bytes)."
+
+
+proc stretched() =
+  ## Assemble page whose every word is longer than catalogue holds it, for drive to measure.
+  ##   Another language runs longer, and box that English just fills would cut it (XIII.9).
+  ##   Page of its own, under flag that page which ships never carries.
+  ##     Rejected: member of `Language` for it, which would ship, and ask every sentence for branch.
+  let page = assemble(
+    ["-d:visualiser.is_words_stretched"], PATH_BRIDGE_JS_STRETCHED, is_stretched = true
+  )
+  writeFile(PATH_PAGE_STRETCHED, page)
+  echo "Wrote ", PATH_PAGE_STRETCHED, " (", page.len, " bytes)."
 
 
 proc titleMockup(): string =
@@ -1031,6 +1053,7 @@ proc drive() =
   ##     So failing means machine lacks what `system` declares.
   assets()
   web()
+  stretched()
   browser()
   run("node", [BUILD / "drive" / "main.js"])
   driven()
@@ -1177,6 +1200,7 @@ proc main(): int =
     of "declare": declare()
     of "types": types()
     of "web": web()
+    of "stretched": stretched()
     of "mockup": mockup()
     of "drive": drive()
     of "desktop": desktop()
