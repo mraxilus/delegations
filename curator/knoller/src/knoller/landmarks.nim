@@ -263,12 +263,17 @@ func editsLandmark*(
   ##   These keep index bare for hand:
   ##     - fenced line (X.1);
   ##     - choice of several aliases;
+  ##     - index above line that declares alias in same file, since template serves code below it;
   ##     - edit touching span `held` edits write;
   ##     - line edits would widen past `LINE_MAX`.
+  let aliases = source.aliasesDeclared
   var found: seq[(int, Edit)]
   for bare in source.conversionsBare(landmarks):
     let written = bare.landmark.written
     if written.len == 0 or bare.line in fenced: continue
+    if aliases.anyIt(it.name == written and bare.landmark.name in it.types and
+        it.line - 1 > bare.line):
+      continue
     let edit = Edit(first: bare.first, after: bare.after, text: bare.landmark.name & "." & written)
     if held.anyIt(it.isTouching(edit)): continue
     found.add (bare.line, edit)

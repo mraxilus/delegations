@@ -66,7 +66,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, sequtils, strutils]
-import ./[declared, form, precedence, reports, tokens]
+import ./[conversions {.all.}, declared, form, precedence, reports, tokens]
 
 
 type  #  Define value that message echoes, and concatenation that holds it.
@@ -609,11 +609,12 @@ func joining(
     of KindRun.Value:
       var (start, stop) = (tokens[a].first, tokens[b].after)
       # Braces turn value to text by `$` (`formatValue`), so `$x` reads `x`, and group its content.
+      #   Tuple keeps its parentheses, since braces take one value.
       if run.len == 2 and run[0].kind == KindElement.Prefix and tokens[a].spelling(source) == "$":
         let operand = run[1].first
         start = tokens[operand].first
         if tokens[operand].kind == KindToken.Open and tokens[operand].spelling(source) == "(" and
-            partners[operand] == b:
+            partners[operand] == b and isGroup(tokens, partners, operand, b, source):
           (start, stop) = (tokens[operand].after, tokens[b].first)
       let text = source[start ..< stop].strip
       if text.anyIt(it in CHARS_UNREAD) or text.isColonBare: is_read = false

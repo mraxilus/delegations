@@ -96,28 +96,6 @@ func isIdentical(a, b: Symbol): bool =
   a.file == b.file and a.line == b.line and a.column == b.column
 
 
-func linesInterpolated(source, name: string): seq[int] =
-  ## Read zero-based line of each interpolated string naming `name` inside its braces.
-  ##   I.e. `&"…{x}…"` or `fmt"…{x}…"`.
-  ##   `strformat` parses it from text, so no name token stands there.
-  let tokens = source.tokens
-  for k, t in tokens:
-    if not tokens.isInterpolated(k, source): continue
-    var
-      depth = 0
-      word = ""
-      is_named = false
-    for c in t.spelling(source) & " ":
-      if c == '{': inc depth
-      elif c == '}' and depth > 0: dec depth
-      if depth > 0 and c in CHARS_NAME:
-        word.add c
-        continue
-      is_named = is_named or word.identity == name.identity
-      word = ""
-    if is_named: result.add t.line
-
-
 func isReached(symbol: Symbol): bool =
   ## Decide whether bare name reaches symbol from module importing its own.
   ##   Bare name reaches global, i.e. `module.name`, or enum member.

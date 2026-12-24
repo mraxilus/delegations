@@ -267,10 +267,11 @@ func nameItem(item: string): string =
 
 func itemsBracket(text: string): seq[string] =
   ## Read module names inside brackets of `prefix/[a, b {.all.}]`, pragma dropped.
+  ##   Text holding two brackets gives none, since items never move from one into other.
   let
     open = text.find('[')
     close = text.rfind(']')
-  if open < 0 or close < open: return
+  if open < 0 or close < open or text.count('[') > 1: return
   for item in text[open + 1 ..< close].split(','):
     let name = item.nameItem
     if name.len > 0: result.add name
@@ -905,7 +906,7 @@ func partsImport(target: string): tuple[prefix: string, items: seq[string]] =
     let
       path = target.nameItem
       slash = path.rfind('/')
-    if slash < 0: return
+    if slash < 0 or ',' in target: return
     (prefix, body) = (path[0 .. slash], path[slash + 1 .. ^1] & target[path.len .. ^1])
   if not prefix.endsWith("/") or ',' in prefix or ' ' in prefix: return
   for item in body.split(','):

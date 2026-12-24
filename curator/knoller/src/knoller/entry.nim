@@ -6,6 +6,8 @@
 ##     - guard beyond `isMainModule`, which would compile body where guard fails;
 ##     - `{.global.}`, `{.threadvar.}` or foreign pragma;
 ##     - statement or export marker module level holds alone, at any depth;
+##     - calling convention other than closure, whose routine captures no local;
+##     - name that code below block reads;
 ##     - `quit` with value at block's own indent, whose code `quit main()` would carry;
 ##     - `main` named already.
 ##
@@ -13,10 +15,13 @@
 ##     STYLE.md §1 and every program of tree put it at module level, and block then holds one call.
 ##   Cost: value bound in moved block lives on stack, not in static storage.
 ##     Large array there can overflow stack, which `nim check` never reads.
+##   Cost: routine that reads binding becomes closure, which parameter of other convention refuses.
+##     Build shows it, and `nim check` does not.
+##   Cost: calling convention refuses block though its routine reads no binding.
 
 {.experimental: "strictFuncs".}
 
-import std/strutils
+import std/[sequtils, strutils]
 import ./[declared, reports, tokens, views]
 
 
@@ -29,6 +34,11 @@ const  #  Spell parts of entry block, and list what may stand at module level.
     ## List keywords opening statement module level holds alone.
     ##   Also list keywords bringing what routine may not hold.
     ##     `include` is one, as it brings exported declarations.
+  CONVENTIONS = [
+    "cdecl", "fastcall", "inline", "nimcall", "noconv", "safecall", "stdcall", "syscall",
+    "thiscall",
+  ]
+    ## List calling conventions whose routine reads global, and captures no local of `main`.
   ROUTINE_ENTRY* = "main"  ## Name routine entry block calls (V.10).
   HELP_ENTRY = "move the code that binds into `proc main`"
     ## Tell what reader does about binding of entry block, before why fix refuses it where it does.
@@ -54,10 +64,13 @@ func blockEntry*(source: string): BlockEntry =
   ##     - pragma or statement no routine holds;
   ##     - export marker;
   ##     - `quit` with value at block's own indent;
+  ##     - calling convention that captures no local (`CONVENTIONS`);
+  ##     - name declared in block that code below it reads;
   ##     - `main` taken.
   ##   Block binding nothing reads no refusal, since nothing moves.
   result.head = -1
-  for d in source.declarations:
+  let declared = source.declarations
+  for d in declared:
     if d.kind == KindName.Binding and d.reach == Reach.Entry: result.bindings.add (d.line, d.name)
   if result.bindings.len == 0: return
   let
@@ -101,6 +114,9 @@ func blockEntry*(source: string): BlockEntry =
         if tokens[m].kind == KindToken.Word and word in PRAGMAS_MODULE:
           result.refusal = "`{." & word & ".}` binds at module level alone"
           return
+        if tokens[m].kind == KindToken.Word and word in CONVENTIONS:
+          result.refusal = "routine under `{." & word & ".}` captures no local of `main`"
+          return
     let is_marker = t.kind == KindToken.Operator and t.spelling(source) == "*" and k > 0 and
       tokens[k - 1].kind == KindToken.Word and tokens[k - 1].after == t.first
     if is_marker:
@@ -117,6 +133,19 @@ func blockEntry*(source: string): BlockEntry =
       return
     if code[i].indentWidth == result.indent and word == "quit" and rest notin ["", "()"]:
       result.refusal = "`quit` at block's own indent returns value, which `quit main()` would carry"
+      return
+  for d in declared:
+    let i = d.line - 1
+    if i notin result.first..result.last: continue
+    if d.reach != Reach.Entry and
+        (d.kind notin {KindName.Routine, KindName.Type} or code[i].indentWidth != result.indent):
+      continue
+    let used = tokens.filterIt(
+      it.kind in {KindToken.Word, KindToken.Quoted} and
+        it.spelling(source).strip(chars = {'`'}).identity == d.name.identity
+    ).mapIt(it.line) & source.linesInterpolated(d.name)
+    if used.anyIt(it > result.last):
+      result.refusal = "code below block reads `" & d.name & "`"
       return
   for t in tokens:
     if t.kind == KindToken.Word and t.spelling(source).identity == ROUTINE_ENTRY:
