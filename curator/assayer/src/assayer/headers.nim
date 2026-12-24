@@ -13,6 +13,7 @@
 ##     Each key is normalized as testament normalizes it: lowercase, underscores dropped.
 ##   `cmd` stays as written, since compiler replacing its leading `nim` is planner's to know
 ##       (`plans.nim`).
+##     Empty one asks for `COMMAND_DEFAULT`, as under testament (`getCmd`).
 ##   Key outside four is refusal, never passed by.
 ##     Testament honours keys such as `output` and `exitcode`.
 ##     So run passing here what they fail there would report green for check never made.
@@ -144,7 +145,7 @@ proc header*(source: string): Header =
         of "run": result.action = Action.Run
         else:
           return Header(refusal: "header action `" & event.value & "` is none of " & ACTIONS)
-      of "cmd": result.command = event.value
+      of "cmd": result.command = if event.value.len > 0: event.value else: COMMAND_DEFAULT
       of "matrix":
         for configuration in event.value.split(';'): matrix.add configuration.strip
       of "targets", "target":

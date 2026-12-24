@@ -18,6 +18,10 @@ const  #  Hold test files and environment values that suite drives command with.
     ## Hold test file of three configurations, second of which fails its assertion.
   SOURCE_REFUSED = "discard " & QUOTES & "\nexitcode: 1\n" & QUOTES & "\necho 1\n"
     ## Hold test file whose header gives key assayer does not read.
+  SOURCE_UNPLACED =
+      "discard " & QUOTES & "\naction: $1\ncmd: \"nim c --hints:off $$file\"\n" & QUOTES &
+      "\nlet x: int = $2\n"
+    ## Hold test file whose command names no `$options`, its action and value left open.
   WORDS_ENVIRONMENT = ["", "1"]  ## List values of `NO_COLOR` and `FORCE_COLOR` law enumerates.
   TERMS = ["xterm-256color", "dumb"]  ## List values of `TERM` law enumerates.
 
@@ -130,6 +134,22 @@ suite "Command line":
     check lines[^1].startsWith("3 runs in ") and lines[^1].endsWith(": 2 passed, 1 failed; " &
         "1 file refused")  # count closes report
     check code == 1  # failure and refusal
+
+
+  test "command naming no `$options` refuses before any compile, and rejection still runs":
+    let directory = createTempDir("assayer_", "")
+    defer: removeDir(directory)
+    let paths = ["test_run.nim", "test_compile.nim", "test_reject.nim"].mapIt(directory / it)
+    writeFile(paths[0], SOURCE_UNPLACED % ["run", "1"])
+    writeFile(paths[1], SOURCE_UNPLACED % ["compile", "1"])
+    writeFile(paths[2], SOURCE_UNPLACED % ["reject", "true"])
+    let (lines, code) = Options(nim: getCurrentCompilerExe(), paths: @paths).assayed(directory)
+    for (line, name) in [(lines[0], "test_run.nim"), (lines[1], "test_compile.nim")]:
+      check line == "error: " & name & ": header command names no `$options`, which gives " &
+          "each run its cache and program"  # refused, path relative
+    check lines[3].startsWith("PASS") and "test_reject.nim" in lines[3]  # rejection judged
+    check lines[^1].endsWith(": 1 passed; 2 files refused") and code == 1  # count and exit
+    for path in paths: check not fileExists(path.changeFileExt(ExeExt))  # none beside test file
 
 
   test "real runs that all pass exit 0, each in cache of its own, and write no log":

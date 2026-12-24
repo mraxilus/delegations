@@ -172,7 +172,7 @@ proc assay*(options: Options, write: proc(line: string), as_color = false): int 
     seen.add absolute
     let header = readFile(path).header
     var (compiler, refusal) = ("", header.refusal)
-    if refusal.len == 0: refusal = header.command.refusalTemplate
+    if refusal.len == 0: refusal = header.refusalTemplate
     if refusal.len == 0: (compiler, refusal) = path.compiler(options.nim, toolchains)
     if refusal.len > 0:
       write lineRefusal(path, refusal, root, as_color)
