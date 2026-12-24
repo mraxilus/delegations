@@ -206,17 +206,19 @@ proc runLoop*(followed: Followed) =
 template follow*(tally: untyped) =
   ## Measure each animation frame of page while `tally` measures; call it right after `start`.
   ##   Tally is global of importer, since loop outlives routine that starts it.
-  let number_start = tally.countStarts
-  tally.hear(hasTasks(), hasScripts())
-  runLoop(Followed(
-    is_live: proc(): bool = tally.isMeasuring and tally.countStarts == number_start,
-    frame: proc() = tally.frame(),
-    skip: proc() = tally.skipFrame(),
-    number: proc(): int = tally.numberFrame,
-    browser_took: proc(number: int, ms_posted: float) = tally.browserTook(number, ms_posted),
-    script_took: proc(script: Script): bool =
-      tally.taskTook(script.source, script.name, script.ms_start, script.ms),
-  ))
+  ##   One loop follows each start, so second call before `stop` does nothing.
+  if not tally.isFollowed:
+    let number_start = tally.countStarts
+    tally.hear(hasTasks(), hasScripts())
+    runLoop(Followed(
+      is_live: proc(): bool = tally.isMeasuring and tally.countStarts == number_start,
+      frame: proc() = tally.frame(),
+      skip: proc() = tally.skipFrame(),
+      number: proc(): int = tally.numberFrame,
+      browser_took: proc(number: int, ms_posted: float) = tally.browserTook(number, ms_posted),
+      script_took: proc(script: Script): bool =
+        tally.taskTook(script.source, script.name, script.ms_start, script.ms),
+    ))
 
 
 

@@ -34,7 +34,7 @@ import ./tallier/[measures, readings, tallies]
 
 export measures except Amounts, Coverages, initFigures
 export Reading, Row, Task, Unit, rest
-export tallies except hear
+export tallies except hear, isFollowed
 
 when defined(js):
   import ./tallier/pages

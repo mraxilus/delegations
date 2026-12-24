@@ -71,6 +71,7 @@ type  #  Define tally, and unit that it has open.
     has_tasks, has_scripts: bool  ## Tell whether engine reports long tasks, and names scripts.
     measures: int  ## Bound measures taken: each one, or time alone, which is first.
     count_starts: int  ## Count starts, so loop of earlier start can tell that it is late.
+    start_followed: int  ## Hold which start loop of frames follows, so no second loop joins it.
     instrument: Instrument
     ms_limit: float  ## Bound call past which it counts as over.
     ms_left: float  ## Hold clock as last stage closed.
@@ -420,8 +421,14 @@ proc browserTook*[S](tally: var Tally[S]; number: int; ms_posted: float) =
       ring.put(age, HEAD_BROWSER, max(0.0, ms))
 
 
+func isFollowed*(tally: Tally): bool = tally.start_followed == tally.count_starts
+  ## Tell whether loop of frames follows this start already.
+
+
 proc hear*[S](tally: var Tally[S]; has_tasks, has_scripts: bool) =
-  ## Learn which scripts engine reports, so frame with none reads 0, and never as unheard.
+  ## Learn that loop of frames follows this start, and which scripts engine reports to it.
+  ##   So frame with none reads 0, and never as unheard.
+  tally.start_followed = tally.count_starts
   tally.has_tasks = has_tasks
   tally.has_scripts = has_scripts
 
@@ -630,5 +637,7 @@ proc start*[S](tally: var Tally[S], ms_limit = Inf, is_counting = true) =
   tally.instrument.ms_stage = tally.calibrate
   tally.clear
   tally.ms_limit = ms_limit
+  tally.has_tasks = false  # Nobody hears scripts for this start yet.
+  tally.has_scripts = false
   inc tally.count_starts
   tally.is_measuring = true
