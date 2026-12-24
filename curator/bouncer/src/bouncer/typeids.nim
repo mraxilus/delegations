@@ -34,8 +34,11 @@
 ##   Two types that declare one prefix fail build at second, naming first (`typeid` macro, #1521D1).
 ##     Macro keeps each prefix with type that declared it, in table at build time.
 ##     Cost: it holds within one program alone; two programs that share prefix can write one file.
-##     Second read of one place passes, since Nim reads body of generic again for each instance.
-##       Cost: two types that one template declares in two blocks share place, so both pass.
+##     Cost: each instance of generic type shares its prefix, as `Box[int]` and `Box[string]` do.
+##     Second read of one name at one place passes, since Nim reads body of generic again for
+##         each instance.
+##       Name counts too, since macro can give each type it declares one place, its call.
+##       Cost: type that one template declares in two blocks keeps name and place, so both pass.
 ##     Cost: `compiles` keeps prefix that its probe declared, so later type of it fails build.
 ##   Rules of text read prefix as text (`toText`, `reading`), so suite drives them over any prefix.
 ##   Text is read once (`reading`), and first rule it breaks is named, in order of `Flaw`.
@@ -85,6 +88,7 @@ const  #  Spell text of TypeID (sections Type Prefix, Separator and Base32 Encod
   CHARACTER_FIRST_MAX = '7'  ## Bound first character of suffix, so its 130 bits hold 128.
   BITS_DIGIT = 5  ## Count bits each character of suffix holds.
   MASK_DIGIT = (1'u64 shl BITS_DIGIT) - 1  ## Keep 5 low bits of half.
+  MARK_TEMPLATE = "`gensym"  ## Open mark that Nim adds to name of template; digits close it.
 
   #  Construct set of characters of alphabet, which suffix holds alone.
   CHARACTERS_SUFFIX = block:
@@ -121,7 +125,7 @@ func flawPrefix(prefix: string): Option[Flaw] =
 
 func toPrefix(name: string): string =
   ## Spell name as prefix in snake case, as #1454D9 rules: lowercase, `_` where word ends.
-  ##   Capital after small letter or digit opens word, so `UserAccount` reads `user_account`.
+  ##   Capital after small letter opens word, so `UserAccount` reads `user_account`.
   ##   Capital before small letter opens word after capital too, so `HTTPServer` reads
   ##       `http_server`.
   ##   Each other character closes word, so `user-account` reads `user_account` too.
@@ -138,7 +142,7 @@ func toPrefix(name: string): string =
 
     # Open word at capital that follows small letter, or that ends acronym before small letter.
     let
-      is_after_small = i > 0 and name[i-1] in {'a'..'z', '0'..'9'}
+      is_after_small = i > 0 and name[i-1] in {'a'..'z'}
       is_acronym_end =
         i > 0 and name[i-1] in {'A'..'Z'} and i + 1 < name.len and name[i+1] in {'a'..'z'}
     if (is_after_small or is_acronym_end) and result.len > 0 and result[^1] != SEPARATOR:
@@ -162,33 +166,53 @@ func explain(prefix: string, flaw: Flaw): string =
       else: ""
   case flaw
   of Flaw.PrefixLength:
-    "it has " & $prefix.len & " characters, but a prefix has at most " & $LENGTH_PREFIX_MAX & "." &
-      fix
+    "it has `" & $prefix.len & "` characters, but a prefix has at most " & $LENGTH_PREFIX_MAX &
+      "." & fix
   of Flaw.PrefixEdge:
     "it " & (if prefix[0] == SEPARATOR: "starts" else: "ends") &
       " with `_`, but a prefix cannot start or end with `_`." & fix
   else:
     let
       c = prefix[prefix.find({char.low..char.high} - CHARACTERS_PREFIX)]
-      shown = if c in {' '..'~'}: "`" & c & "`" else: "a character that is not ASCII"
+      shown =
+        if c in {' '..'~'}: "`" & c & "`"
+        elif c in CHARACTERS_OUTSIDE_ASCII: "a character that is not ASCII"
+        else: "the control character `\\x" & ord(c).toHex(2) & "`"
     "it holds " & shown & ", but a prefix holds only the lowercase letters a to z and `_`." & fix
+
+
+func toNameWritten(name: string): string =
+  ## Cut each mark that template adds to name (`gensym`), as `Box[C]` of `Box[C`gensym0]`.
+  ##   Mark is backtick, `gensym` and digits, so rest of name stays, as bracket after mark does.
+  var i = 0
+  while i < name.len:
+    if name.continuesWith(MARK_TEMPLATE, i):
+      i += MARK_TEMPLATE.len
+      while i < name.len and name[i] in Digits: inc i
+    else:
+      result.add name[i]
+      inc i
 
 
 func toDeclaration(definition: NimNode): Declaration =
   ## Read name of type and its place in source, as `User` and `users.nim(3, 6)`.
   ##   Name stands under pragma and export marker where they stand.
   ##   Place is place of name, column counted from 1, as error of Nim counts it.
+  ##     Name that template or macro makes takes place of `=` or call, so pragma gives place there.
   ##   Name is name as written, without backticks or mark that template adds (`gensym`).
   var name = definition[0]
+  let pragma = if name.kind == nnkPragmaExpr: some(name[1]) else: none(NimNode)
   if name.kind == nnkPragmaExpr: name = name[0]
   if name.kind == nnkPostfix: name = name[1]
-  let info = name.lineInfoObj
   var text_name = ""
   if name.kind == nnkAccQuoted:
     for part in name: text_name.add $part
   else: text_name = $name
+  let
+    is_made = name.kind == nnkSym or text_name.toNameWritten != text_name
+    info = if is_made and pragma.isSome: pragma.get.lineInfoObj else: name.lineInfoObj
   Declaration(
-    name: text_name,
+    name: text_name.toNameWritten,
     place: info.filename & "(" & $info.line & ", " & $(info.column + 1) & ")"
   )
 
@@ -204,7 +228,7 @@ proc emitRefusal(message: string, at: NimNode): NimNode =
 macro typeid*(text: string, definition: untyped): untyped =
   ## Declare prefix of type, as `type User* {.typeid: "user".} = object` does.
   ##   Build fails at text where it breaks section Type Prefix, and error tells how to fix it.
-  ##   Text is literal or constant of string; other expression fails build too.
+  ##   Text is literal, constant of string, or expression Nim folds to literal; other fails build.
   ##   Prefix that other type declared fails build too, and error names that type and its place.
   let
     is_literal = text.kind in {nnkStrLit..nnkTripleStrLit}
@@ -222,7 +246,7 @@ macro typeid*(text: string, definition: untyped): untyped =
     elif value.flawPrefix.isSome:
       "TypeID prefix `" & value & "` is not valid: " & value.explain(value.flawPrefix.get)
     elif value in LUT_DECLARATION_BY_PREFIX and
-        LUT_DECLARATION_BY_PREFIX[value].place != definition.toDeclaration.place:
+        LUT_DECLARATION_BY_PREFIX[value] != definition.toDeclaration:
       let first = LUT_DECLARATION_BY_PREFIX[value]
       "TypeID prefix `" & value & "` belongs to type `" & first.name & "` at `" & first.place &
         "` already, so a reader cannot tell the IDs of the two types apart. Declare " &
@@ -244,10 +268,12 @@ macro refuseMissing(T: typedesc): untyped =
   ## Fail build at name of type that declares no prefix, and tell how to declare one.
   ##   Type built into Nim has no declaration to mark, so error names type to pass instead.
   ##     Cost: that error stands in bouncer, below line of each instantiation, caller's first.
+  ##   Generic type takes mark after its parameters, as `Box[T] {.typeid: "box".}`.
   let
     instance = T.getTypeInst[1]
-    name = instance.repr
-  if instance.kind == nnkSym and instance.getImpl.kind == nnkNilLit:
+    name = instance.repr.toNameWritten
+    head = if instance.kind == nnkBracketExpr: instance[0] else: instance
+  if head.kind != nnkSym or head.getImpl.kind != nnkTypeDef:
     return emitRefusal(
       "type `" & name & "` is built into Nim, so it declares no TypeID prefix and can declare " &
         "none. Pass a type that declares one, as `User` of `type User {.typeid: \"user\".} = " &
@@ -257,22 +283,32 @@ macro refuseMissing(T: typedesc): untyped =
 
   # Point at name of declared type, and tell how to mark it.
   let
-    marker = if instance.kind == nnkSym and instance.isExported: "*" else: ""
-    at = if instance.kind == nnkSym: instance.getImpl[0] else: T
+    declaration = head.getImpl
+    head_name = head.repr.toNameWritten
+    marker = if head.isExported: "*" else: ""
   emitRefusal(
     "type `" & name & "` declares no TypeID prefix, so no routine can write or read its IDs. " &
-      "Declare one after its name, as: `" & name & marker & " {.typeid: \"" & name.toPrefix &
-      "\".}`",
-    at
+      "Declare one after its name, as: `" & head_name & marker & declaration[1].repr &
+      " {.typeid: \"" & head_name.toPrefix & "\".}`",
+    declaration[0]
   )
 
 
 func prefix*[T](t: typedesc[T]): string =
   ## Read prefix that type `T` declares, as `User.prefix`; build fails where it declares none.
+  ##   Build fails too where prefix breaks section Type Prefix, so each routine that reads it fails.
+  ##     Macro `typeid` checked text already, so this guards only fault of build itself.
+  ##     Trap: some builds wrote name of type as prefix, cause unknown (PROVENANCE.md, Open
+  ##         questions).
   when not T.hasCustomPragma(prefixDeclared): refuseMissing(T)
   else:
-    const prefix_declared = T.getCustomPragmaVal(prefixDeclared)
-    prefix_declared.text
+    const prefix_declared = T.getCustomPragmaVal(prefixDeclared).text
+    static:
+      doAssert prefix_declared.flawPrefix.isNone,
+        "TypeID prefix `" & prefix_declared & "` of type `" & ($T).toNameWritten & "` breaks " &
+          "section Type Prefix, though macro `typeid` checked it. Build again with clean cache, " &
+          "and report it on #1454."
+    prefix_declared
 
 
 func prefix*[T](t: typedesc[TypeId[T]]): string {.error:
@@ -370,15 +406,8 @@ func toTypeId*[T](text: string, t: typedesc[TypeId[T]]): Option[TypeId[T]] {.err
 
 func `$`*[T](id: TypeId[T]): string =
   ## Write TypeID as text: prefix of its type, separator, then suffix (section Separator).
-  ##   Prefix resolves at build time, and build fails where it breaks section Type Prefix.
-  ##     Macro `typeid` checked text already, so this guards only fault of build itself.
-  ##     Trap: some builds wrote name of type as prefix, cause unknown (PROVENANCE.md, Open
-  ##         questions).
+  ##   Prefix resolves at build time, and build fails where it breaks its section (`prefix`).
   const text_prefix = T.prefix
-  static:
-    doAssert text_prefix.flawPrefix.isNone,
-      "TypeID prefix `" & text_prefix & "` of type `" & $T & "` breaks section Type Prefix, " &
-        "though macro `typeid` checked it. Build again with clean cache, and report it on #1454."
   id.uuid.toText(text_prefix)
 
 

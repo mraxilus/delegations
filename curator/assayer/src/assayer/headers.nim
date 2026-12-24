@@ -13,10 +13,13 @@
 ##     Each key is normalized as testament normalizes it: lowercase, underscores dropped.
 ##   `cmd` stays as written, since compiler replacing its leading `nim` is planner's to know
 ##       (`plans.nim`).
+##     Empty one asks for `COMMAND_DEFAULT`, as under testament (`getCmd`).
 ##   Key outside four is refusal, never passed by.
 ##     Testament honours keys such as `output` and `exitcode`.
 ##     So run passing here what they fail there would report green for check never made.
 ##   Key given twice is refusal too; testament stops on assertion there.
+##   Section and option are refusals too; testament calls each ignored, yet fails file
+##       (`reInvalidSpec`).
 ##
 ##   Cost: inline error markers (`#[tt.`) go unread, so reject run checks file of its last error
 ##       alone.
@@ -123,9 +126,11 @@ proc header*(source: string): Header =
     case event.kind
     of cfgEof: break
     of cfgSectionStart:
-      return Header(refusal: "header opens section `[" & event.section & "]`; testament ignores it")
+      return Header(
+        refusal: "header opens section `[" & event.section & "]`, which testament refuses"
+      )
     of cfgOption:
-      return Header(refusal: "header holds option `--" & event.key & "`; testament ignores it")
+      return Header(refusal: "header holds option `--" & event.key & "`, which testament refuses")
     of cfgError:
       return Header(refusal: "header does not parse: " & event.msg)
     of cfgKeyValuePair:
@@ -140,7 +145,7 @@ proc header*(source: string): Header =
         of "run": result.action = Action.Run
         else:
           return Header(refusal: "header action `" & event.value & "` is none of " & ACTIONS)
-      of "cmd": result.command = event.value
+      of "cmd": result.command = if event.value.len > 0: event.value else: COMMAND_DEFAULT
       of "matrix":
         for configuration in event.value.split(';'): matrix.add configuration.strip
       of "targets", "target":
