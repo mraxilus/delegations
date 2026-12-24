@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-24 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 2dd2dd014a086d98 |
+| Rules   | 7bc97f1c2470714c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the brief of the Architect. A tag is a gismu or a lujvo that
@@ -637,25 +637,148 @@ Opus at `low` and Haiku have one sample of each text, so their spread is unmeasu
 
 ## Tag page
 
-**One page serves two front ends.** `pages/tagger.html` is the source, and the verb `page`
-inlines its script, each font face of the store and a worked example into
-`build/page/tagger.html`. The one script of the page is `app/page.nim`, compiled to JavaScript.
-It builds the prompt with `toPromptAlone`, and `app/shown.nim` reads each answer with
-`readAnswer` of `suggestions.nim`. So the page holds no second copy of the gismu list, of the
-check or of the format of the report (II.9). The Architect ruled two front ends from one source
-on #1058, as D1 b.
+**One page serves two front ends, and tries each function of `tagger` and `suggester`.**
+`pages/tagger.html` is the source, and the verb `page` inlines its script, each font face of the
+store and a worked example into `build/page/tagger.html`. The script is `app/page.nim` with its
+parts `app/tagging.nim` and `app/browser.nim`, compiled to JavaScript. The page tags a thing, reads
+each tag, finds things by a gismu, a lujvo or an English word, and asks for gismu. The Architect
+asked for this page in the design of the editor of `ricyso'o` on #1629. The Architect ruled two
+front ends from one source on #1058, as D1 b.
 
-**The tiles are the verdicts that the reader keeps.** `toShownAnswer` takes each gismu of each
-verdict kept, once and in order, with its gloss. The page never reads its report back, so a gloss
-that holds a backtick shows whole. Before the page asks anything, it shows the worked example
-`alice` of `tools/examples.nim`, read by the same reader. The page names each model and effort
-from the constants of the code, and its prose repeats none.
+**The page follows the design of the editor of `ricyso'o` (#1172).** The text of the thing stays in
+front, and a card of the word chosen stands beside it. The search waits behind `/` and a button of
+the bar, and closes with Escape. On a screen of 760 px or less, the card is a sheet at the bottom.
+The colours copy `:root` of `ricysoho/pages/editor.html`, and the comment of the shell names that
+original (II.9).
 
-Verified by `suites/test_shown.nim`, with an answer that holds a cmavo, a repeat and a gloss with
-a backtick. Verified in Chromium by `browser/suite_page.nim`, with the same kinds of element. It
-also checks that the page shows the example that the build put in it, read by the same reader.
-It checks each element of the four names of model and effort against its constant. Verified by
-`suites/test_page.nim`, which fills the real shell and finds the text and answer of `alice` in it.
+Verified by hand in Chromium 158 of Playwright, 2026-12-24, at 1280 by 900 px and
+390 by 844 px. Those pictures came from the built page in the skeleton that `SKELETON_HOSTED` of
+`tools/page.nim` gives.
+
+**Each act runs a verb of `tagger` through `run`.** So the page and the command line answer alike,
+and the page holds no copy of a verb (II.9). `tag` and `untag` change the index, `find` and `show`
+list things, and `read` explains a word. The page reads the data of each outcome: `index`, `found`
+and `toExplanation`. It shows a report of a verb as given, with each span between backticks as
+code. Where a word that the person gave holds a backtick, the report shows as it is, since the spans
+then mean nothing.
+
+Verified in Chromium by `browser/suite_page.nim`. After each act, it compares the tags, the command
+and the index kept with what `run` gives for the same words. It compares each list of things, and
+each report, in the same way.
+
+**What stands beside the thing in front follows that thing.** The button of an open card names the
+thing that it tags. A thing opened from the search brings no text and no suggestion of the last one.
+With them, `Keep all` would tag one thing by the text of another. Cost: a text pasted for the last
+thing goes, since the page keeps the text of no thing.
+
+A name typed by hand clears neither, since a person can paste a text before its name. Verified in
+Chromium by `browser/suite_page.nim`.
+
+**A keyboard and a screen reader reach each function.** An act changes its button in place, so the
+focus stays there. Where the button goes, as that of a removed tag, the next one takes the focus,
+else the list does. A card or a search that closes gives the focus back to what opened it. While the
+search is open, the page behind it is `inert`, so no key reaches it. The field of the search names
+the row chosen by `aria-activedescendant`.
+
+Verified in Chromium by `browser/suite_page.nim`, which reads the focus and these attributes after
+each act. No run with a screen reader checked this.
+
+**Each field of words takes 500 characters.** The time to read one word grows with the square of
+its length. One word took 119 ms at 500 letters, and 1,188 ms at 2,000. Measured by hand in Chromium
+158, on a Linux machine of four cores, 2026-12-24. Cost: the browser cuts a longer paste, and gives
+no notice.
+
+**The tagging part can move into the editor.** `app/tagging.nim` draws into the elements that its
+host gives as `Hosts`, and wires their events itself. The host gives three calls: one keeps the
+index, one opens its search, and one closes it. So the editor can take the part over with elements
+of its own, as #1629 asks. Unverified: no other page imports the part yet. Cost: the part keeps one
+global, since each handler of the browser reaches it.
+
+The editor becomes the project `rictaigau` once the delegate of `ricyso'o` hands over, as the
+Architect ruled on #1605D1 and #1605D3. Until then, the page copies the colours of the editor
+alone. After it, the page requires the shared parts from `rictaigau`.
+
+**The index stays in the storage of the browser, as the text of an index file.** The page writes
+`toText` after each change, under the key `rictadni index`, and reads it with `readIndex` at load.
+Where a browser refuses storage, the index lasts for one visit, and a warning under the tags says
+so till a write holds again. Rejected: no storage, which loses each tag at each reload. Cost: one
+viewer alone sees the index, in one browser.
+
+Verified in Chromium by `browser/suite_page.nim`, with a storage that throws. There, the page also
+shows an index that storage held before load, and storage holds the index after each change.
+
+**The tabs of one browser share the index.** A tab takes the index that another one wrote, by the
+event `storage`, so its next act goes on from there. Without that, each tab would write its own copy
+over the tags of the other. Cost: a page that the browser brings back by its button Back heard no
+change made meanwhile, and its next act writes over that change. Verified in Chromium by
+`browser/suite_page.nim`, with a second page in a frame, and by hand with two tabs, 2026-12-24.
+
+**The page never writes over text of the storage that it cannot read.** Such text may be the index
+of a later version. The same warning says so, and new tags then last for that visit. `tagger`
+refuses such a file too, and leaves it as it is. The page reads the text before each write. Verified
+in Chromium by `browser/suite_page.nim`, with an index of version 9.
+
+**Each gismu suggested is a toggle, and none is a tag until a person keeps it.** A click keeps the
+gismu as a tag of the thing in front, or drops it again, and opens its card. `Keep all` keeps each
+one. The command of `tagger` tags the thing in front by its tags. `toCommand` quotes the name and
+each tag that a POSIX shell would read otherwise, as it reads the apostrophe of `selci'a`.
+
+The report of an answer stays closed where the answer kept a gismu, and the status counts them.
+Cost: a person opens it to see which words dropped. Before any ask, the page shows the worked
+example `alice` of `tools/examples.nim`, read by the same reader as a live answer. The page names
+each model and effort from the constants of the code, and its prose repeats none.
+
+Verified by `suites/test_shown.nim`, with an answer that holds a cmavo, a repeat and a gloss with a
+backtick. It also gives commands to a real POSIX shell, which gives each name and each tag back.
+Verified in Chromium by `browser/suite_page.nim`, with the same kinds of element. It also checks the
+example that the build put in the page, and each name of model and effort against its constant.
+Verified by `suites/test_page.nim`, which fills the shell of the page and finds the text and answer
+of `alice` in it.
+
+**rictadni drives its own page.** `tools/page.nim` builds the page, and `tools/drive.nim` serves
+it on loopback to Chromium of the store. The verb `drive` runs `tests/browser/suite_page.nim` in
+the page, once in each mode that `MODES_SUITE` of `tools/page.nim` names.
+
+- With a stub of the runtime, the suite submits an empty text, a text that the stub refuses, and
+  one that it answers. It checks the toggles, the report and the request to `sample`, then keeps
+  gismu as tags.
+- With a served run, it checks the exit, the report and an index that the page cannot read.
+- With neither, it checks the worked example and the index that storage held. Then it tags a thing,
+  reads and acts from its card, finds things, removes a tag, copies the command and posts the form.
+
+Each act is an event that the page listens for: a click, `input`, `keydown` or `submit`.
+
+The suite fails for each of 36 breaks of the page, made one at a time by hand on 2026-12-24. Some
+examples are a handler cut, two arrows swapped and a focus not given back. Cost: no check repeats
+those breaks, so a later act of the page can lack a test.
+
+`koch check` and the job `drive` run the suite for each change that compiles the project.
+
+The suite runs inside a function of its own. Each program that Nim compiles to JavaScript declares
+the same global names, so a second program would replace those of the first. Then
+`tools/drive/collector.nim` reads each run of text with its font, and the drive writes
+`build/font-faces/written.json` for `koch drive`. The Architect ruled that each project drives
+its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
+names its siblings, the collector of `pga_benchmark` among them.
+
+Cost: the page holds 5,414,358 bytes, against 3,323,639 before #1629. Its script grows from 582,749
+to 2,660,238 bytes, and the font faces stay as they were. Measured by `nim r tools/build.nim page`
+at `5109bc4` and at `620443a`, 2026-12-24. Expected, and unmeasured part by part: the English of
+both lists, which `find` and `read` need, holds most of that growth. The limit of an Artifact is
+16 MiB.
+
+Two builds of one tree differ, because `koch drive` compiles the script with its own
+compiler. So the digest of the page names its build, not its tree.
+
+**Under JavaScript, `$` of `Tag` can miss the form of CLL 4.12.** `searchLowest` of `ricyso'o`
+indexes an `array[bool, int]`, and the JavaScript backend of Nim 2.4.4 reads such an index as the
+boolean itself. So the page can show a lujvo in a form that CLL does not prefer, until the pin of
+`ricyso'o` moves to a fix (#1635). The index holds each tag as its tanru, so the fault reaches no
+tag that the storage keeps. Verified by `suites/test_tags.nim` compiled with `nim js`, by
+hand on 2026-12-24: `logji+bangu+girzu` renders as `lojbangri`, where CLL 4.13 gives `lojbaugri`.
+`test_javascript.nim` reports the gap as a placeholder test.
+
+## Front ends of the tag page
 
 **On claude.ai, the page asks Opus 5.5 at effort `high` through `sample`.** The runtime of an
 Artifact takes effort `low`, `medium` or `high` alone, and Opus at `high` kept the most gismu of
@@ -679,12 +802,19 @@ the report, the gismu that the child printed and its exit code into hidden eleme
 script of the page shows them. The status follows the exit code, so a refused run never reads as
 "no gismu".
 
+The shell keeps the empty box of text and one `</main>`, since the server writes into both.
+
 Verified by `suites/test_suggester.nim`, which posts to the real server in replay mode. It reads
 back the text in the box, and the report, the gismu and the exit of the child. It also runs the
 server live against a fake service on loopback. That service hears the key of the server, which the
 child of the post sends. Verified by `suites/test_shown.nim`, which holds the status of each exit.
 Verified in Chromium by `browser/suite_page.nim`, which holds what the page shows for a run that
 exits 2.
+
+The form posts the text alone, and the page then loads again. So the storage of the tab keeps the
+name of the thing across the post. The suggestions then tag the thing whose text the person sent.
+Verified in Chromium by `browser/suite_page.nim`, which stops the post, and by hand with
+`suggester --replay:build/examples --serve`, 2026-12-24.
 
 Cost: the child prints no gloss, so a served tile shows the gismu alone. The report beside it
 names each gloss. Rejected: a call into `main` from the server, which would need `main` split,
@@ -713,26 +843,6 @@ The bind to `127.0.0.1` alone is unverified.
 
 Cost: the server has no token, so any process or user of the machine can post to it and spend
 the key. It runs one child at a time, so a live run stalls each other request until it ends.
-
-**rictadni drives its own page.** `tools/page.nim` builds the page, and `tools/drive.nim` serves
-it on loopback to Chromium of the store. The verb `drive` runs `tests/browser/suite_page.nim` in
-the page, once in each mode that `MODES_SUITE` of `tools/page.nim` names. With a stub of the
-runtime, the suite submits a text and checks the tiles, the command, the report and the request
-to `sample`. With a served run, it checks the exit and report. With neither, it checks the worked
-example.
-
-`koch check` and the job `drive` run the suite for each change that compiles the project.
-
-The suite runs inside a function of its own. Each program that Nim compiles to JavaScript declares
-the same global names, so a second program would replace those of the first. Then
-`tools/drive/collector.nim` reads each run of text with its font, and the drive writes
-`build/font-faces/written.json` for `koch drive`. The Architect ruled that each project drives
-its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
-names its siblings, the collector of `pga_benchmark` among them.
-
-Cost: the page holds about 3.3 MB, nearly all font faces, under the limit of 16 MiB of an
-Artifact. Two builds of one tree differ, because `koch drive` compiles the script with its own
-compiler. So the digest of the page names its build, not its tree.
 
 ## Transport
 
@@ -1049,6 +1159,19 @@ shows where the authority stops.
 The stub compiles with `-d:ssl`, because the transport suite drives TLS against a test root that
 `openssl` makes for each run. The stub also needs `protoc` to compile, because the suite of
 exchanges encodes the worked example with it.
+
+**A second stub runs the suites that the page reaches, compiled to JavaScript.**
+`tests/test_javascript.nim` imports the suites of commands, English, the index, runs, the search and
+what the page shows, and testament runs it in Node (IX.7). The page runs the same code in the
+browser, so a fault of the JavaScript backend shows here first. Nim 2.4.4 reads an index of an
+`array[bool, T]` as the boolean itself there, so `find` stopped. So `search.nim` keeps its tiers in
+two fields.
+
+The test of `find` that prints a rendered lujvo skips there, for #1635 (Tag page). A placeholder
+test for the suite of tags skips there for the same reason. Another skips for the suite of
+suggestions, whose worked examples import sockets, so it compiles to no JavaScript. The test that
+gives commands to a shell skips there too, since the native run holds it whole. Cost: each of these
+suites compiles twice.
 
 **Laws of form and split over the words of the lujvo list stand in the suites of the parser.** They
 read the installed `lujvo.txt`, which holds each word of the committed list, and skip by name where

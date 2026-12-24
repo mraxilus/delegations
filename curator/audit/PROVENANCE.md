@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 2dd2dd014a086d98 |
+| Rules   | 7bc97f1c2470714c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -343,9 +343,9 @@ run far past the bound.
 
 **Knoller holds these rules, and the audit runs them on every kind.** They read text alone, so
 knoller holds one copy of them (`checkForm` there), and its record gives them under Form. The
-audit keeps the exemptions from width that name files of this repository: `LICENSE.md`, each
-`atlas.lock`, and each `claims.txtpb`, which X.1 names. That log keeps one row to a line, for
-`union`. Each finding prints its article where its sentence ends, as `Line holds tab (X.1).` does.
+audit keeps the exemptions from width that name files of this repository. They are `LICENSE.md`,
+each `atlas.lock` and each file of a log of claims (`isLog` of knower). Such a file keeps one row to
+a line. Each finding prints its article where its sentence ends, as `Line holds tab (X.1).` does.
 
 - Each `atlas.lock` takes no width rule, as the Architect ruled (D1 a of #821). Atlas copies each
   line of the nimble file into the lock as a JSON string, behind six spaces, with each quote
@@ -355,8 +355,8 @@ audit keeps the exemptions from width that name files of this repository: `LICEN
 - Rejected: a copy for Nim in knoller beside a copy for each other kind here. The rule would stand
   twice, and the two copies would drift.
 - Verified by `suites/test_form.nim`: each message prints as koch prints it, in Nim, Markdown,
-  YAML, HTML, SVG and cfg. `LICENSE.md`, each `atlas.lock` and each `claims.txtpb` take no width
-  rule, but a file whose name only ends in either of the last two still does.
+  YAML, HTML, SVG and cfg. `LICENSE.md`, each `atlas.lock` and each file of a log of claims take no
+  width rule. A file whose name only ends in `claims.txtpb` or `atlas.lock` still does.
 
 **The static pass holds X.2 exactly, as knoller reads it and `koch fix` writes it.** Lines split
 on LF only, so a CR survives. The syntax of a Nim banner marks its tier: `#[ Title ]#` is the
@@ -615,6 +615,9 @@ line of Claude Code, `@` and a path alone on a line, is skipped too, because it 
 
 - Rejected: the full avoid list, which holds build, rules and version, plain words everywhere.
 - `identity` is left out, as the word of algebra in `curator/teacher`.
+- The target of a link and a web address are skipped, since another party chose their words, as in
+  `developer.android.com`. The text of a link stays read (#1531). Verified by
+  `suites/test_glossary.nim`.
 - Contributor prose is not read. Verified by `suites/test_glossary.nim`.
 - `CLAUDE.md` imports `@AGENTS.md` outside code, as Layout says, and without the skip the check
   reads `AGENTS` there as a word for people. Verified by `suites/test_glossary.nim`, for that
@@ -3776,6 +3779,20 @@ At the start it fetches the release tarball where no `nim` is on `PATH`. It writ
 `CLAUDE_ENV_FILE` where that variable exists. Every hook command runs the koch that it built
 into `binaries/`, and falls back to `nim r`.
 
+The tarball unpacks beside the folder of the pin, and moves in once `tar` read it whole (#1668). A
+download that stops early can hold the compiler and lack its library. Such a compiler answers its
+version, so each later start would pass it. Of two starts at once, the first one moves its tree in,
+and the second one drops its own. A start that is killed leaves its tree beside the folder, and a
+start more than one hour later removes it.
+
+- The start alone refuses a pin that reads as nothing. Another hook would refuse the edit that
+  repairs the pin.
+- Cost: a folder of the pin with no compiler is replaced, with each file or link in it.
+- Cost: the hook reads no digest, where knoller checks the one that nim-lang.org publishes. The
+  digest stands on the host of the tarball, so it would catch a swapped file on the way alone.
+- Cost: a cache that an earlier hook left broken stays so, until a person removes its folder.
+- Verified by `suites/test_hooks.nim` with real `sh` and `tar`: four cuts, and two starts at once.
+
 The tarball is linux_x64, which is what the cloud runner of Claude Code uses. Verified by hand
 on 2026-10-01, by a fake input to each event, before any delegate ran under the settings file.
 
@@ -4550,7 +4567,8 @@ logs each of these, and the next turn opens with them:
 - A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
   16). The results count from the last message of the Architect, with whitespace collapsed. A result
   holds the text of a transcript as JSON, so each string of that JSON is read too, two levels deep
-  (`leavesJson`).
+  (`leavesJson`). The tool that reads events of another delegate wraps that JSON in its own words.
+  So each line that is JSON reads too.
 - A post with a block quote (row 6), and a relayed ruling with no time (#1525D2 a). The body of a
   post through `gh api` comes from its file, read against the directory of its call.
 
@@ -4562,7 +4580,9 @@ logs each of these, and the next turn opens with them:
   explanation that the coordinator relays (row 11), since no mark sets one apart in a message. It
   also holds the order of the domains (row 35), and that the home of a card has its label.
 - Cost: a card that the coordinator writes itself, or one read before the last message of the
-  Architect, is logged as not relayed. The file of a post removed before the stop reads as no body.
+  Architect, is logged as not relayed. So is a card out of a result that the harness saved to a
+  file, where a read gives that file in parts. The file of a post removed before the stop reads as
+  no body.
 - Verified by `suites/test_hooks.nim`: each part dropped, moved or empty, and each kind of cell. It
   also drives each part of the older form, and a turn read for another role.
 

@@ -2,7 +2,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, options, os, osproc, sequtils, strutils, tempfiles, times, unittest]
+import std/[
+  algorithm, json, options, os, osproc, random, sequtils, strutils, tempfiles, times, unittest
+]
 import ../../../knower/src/knower/blocks
 from ../../../knower/src/knower/claims_log import OptionChoice, Pick
 import ../../../knower/tests/suites/fixtures_blocks
@@ -1506,9 +1508,17 @@ suite "Hooks":
       card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
       group = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
       escaped = $(%*{"events": [{"text": SIGNOFF}]})
-      results = ("Events: " & escaped).leavesJson & escaped.leavesJson
+      nested = $(%*{"events": escaped})
+      # Case as found on 2026-12-24: tool wraps JSON of `list_events` in text, so card copied word
+      #   for word read as changed (point 4 of comment 8028140170).
+      wrapped = "<other-session nonce=\"a1\" untrusted=\"true\">\nAnother record (JSON):\n    " &
+        escaped & "\n</other-session nonce=\"a1\">"
+      printed = escaped.parseJson.pretty  # JSON over many lines
     check checkCardsRelayed("Context.\n\n" & card & "\n\n" & group, [SIGNOFF]).len == 0
-    check checkCardsRelayed(card & "\n\n" & group, results).len == 0  # escaped as JSON
+    for text in [escaped, nested, wrapped, printed]:
+      check checkCardsRelayed(card & "\n\n" & group, text.leavesJson).len == 0
+    check checkCardsRelayed(card, wrapped.replace("(75%)", "(70%)").leavesJson).len == 1
+    for text in ["", "{", "[1", "Cards: {} and [].", "{\n[\n"]: check text.leavesJson == @[text]
     check checkCardsRelayed(card.replace("Keep** (75%)", "Keep** (70%)"), [SIGNOFF])
       .mapIt(it.rule) == @["koch.relayed-card"]
     check checkCardsRelayed(group.replace("412 green", "413 green"), [SIGNOFF]).len == 1
@@ -3031,6 +3041,20 @@ suite "Hooks":
     let
       ragged = committed("curator/audit/claims.txtpb", "# No row yet. \n")
       stray = committed("curator/claims.txtpb", "# No row yet.\n")
+    discard root.git("reset -q --hard HEAD~2")
+    let
+      row = "claims { text: \"a\" }\n"
+      apart = committed("curator/audit/claims/log-files.txtpb", row)
+      deep = committed("curator/audit/claims/log-files.txtpb", "claims { nonsense\n")
+      wide = committed("curator/audit/claims/log-files.txtpb", row.repeat(2500))
+      full = committed("curator/audit/claims.txtpb", row.repeat(2501))
+      elsewhere = committed("curator/claims/log-files.txtpb", row)
+    check findingsPush(root, marked, apart).len == 0  # file of one branch
+    check findingsPush(root, marked, deep).mapIt(it.rule) == @["koch.log-form"]
+    check findingsPush(root, marked, wide).len == 0
+    check findingsPush(root, wide, full).mapIt((it.path, it.rule)) ==  # both files count
+      @[("curator/audit/claims.txtpb", "koch.log-length")]
+    check findingsPush(root, full, elsewhere).mapIt(it.rule) == @["koch.push-check"]  # no project
     check findingsPush(root, marked, ragged).mapIt(it.rule) == @["trailing-whitespace"]  # form
     check findingsPush(root, marked, stray).mapIt(it.rule) == @["koch.push-check"]  # no project
     check findingsPush(root, marked & "\n", marked).len == 0
@@ -3887,6 +3911,93 @@ suite "Hooks":
     discard root.git("commit -q -m 'chore(curator): source of knower'")
     check runHook(root, toolchain, "path") == "built from b"
     check readFile(toolchain / "builds.log").countLines == built + 7  # knower source moved key
+
+
+  test "start leaves no compiler where its download stops early, and next start fetches it (#1668)":
+    # Case as found: tarball of 2.4.4 cut at 70% left `bin/nim`, and no `lib/system.nim`.
+    #   That compiler answered its version, so no later start fetched it again.
+    # Stub `curl` writes real tarball, whole or cut, and real `sh` and `tar` run beneath it.
+    #   `PATH` holds no compiler, as in fresh container.
+    const hooks_script = staticRead("../../../../.claude/hooks.sh")
+    let
+      root = repoTemp()
+      cache = createTempDir("delegations_", "_cache")
+      tools = createTempDir("delegations_", "_tools")
+    defer:
+      removeDir(root)
+      removeDir(cache)
+      removeDir(tools)
+
+    proc runHook(
+      share: int; before = ""; event = "start"
+    ): tuple[output: string, exitCode: int] =
+      ## Run hook file for event, with download that stops after share of tarball, in percent.
+      ##   Act `before` stands for other start, which runs while this one downloads.
+      let tarball = (tools / "nim.tar.xz").quoteShell
+      writeFile(tools / "curl", "#!/bin/sh\n" & before & "\nhead -c $((" & $share &
+        " * $(wc -c < " & tarball & ") / 100)) " & tarball & "\n")
+      inclFilePermissions(tools / "curl", {fpUserExec})
+      execCmdEx("PATH=" & tools.quoteShell & ":/usr/bin:/bin KNOLLER_NIM_DIR=" & cache.quoteShell &
+        " CLAUDE_ENV_FILE= sh " & (root / ".claude" / "hooks.sh").quoteShell & " " & event)
+
+    # Pack compiler first and its library after it, as release does.
+    #   Random bytes compress to no fewer, so cut falls inside library.
+    var
+      generator = initRand(1668)
+      library = ""
+    for _ in 1 .. 200_000: library.add char(generator.rand(255))
+    tools.writeInto("nim-0.0.1/bin/nim", "#!/bin/sh\n" &
+      "for a in \"$@\"; do case \"$a\" in -o:*) out=\"${a#-o:}\" ;; esac; done\n" &
+      "printf '#!/bin/sh\\necho built\\n' > \"$out\" && chmod +x \"$out\"\n")
+    inclFilePermissions(tools / "nim-0.0.1" / "bin" / "nim", {fpUserExec})
+    tools.writeInto("nim-0.0.1/lib/system.nim", library)
+    let packed = execCmdEx("tar cJf nim.tar.xz nim-0.0.1/bin nim-0.0.1/lib", workingDir = tools)
+    check packed.exitCode == 0
+    root.writeInto(".claude/hooks.sh", hooks_script)
+    root.writeInto("curator/audit/audit.nimble", "requires \"nim == 0.0.1\"\n")
+    root.writeInto("koch.nim", "a")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(curator): hooks'")
+
+    for share in [0, 1, 50, 99]:
+      let (output, code) = runHook(share)
+      checkpoint $share & ": " & output
+      check code != 0
+      check toSeq(walkDir(cache)).len == 0  # neither compiler nor rest of unpack
+
+    # Replace folder of pin that holds no compiler, and tree that killed start left long ago.
+    #   Tree of start that can still run stays.
+    let killed = cache / "0.0.1.fetching.7"
+    createDir(cache / "0.0.1" / "bin")
+    createDir(killed / "bin")
+    killed.setLastModificationTime(getTime() - initDuration(hours = 2))
+    createDir(cache / "0.0.1.fetching.8")
+    let (output, code) = runHook(100)
+    checkpoint output
+    check code == 0 and output.strip == "built"
+    check readFile(cache / "0.0.1" / "lib" / "system.nim") == library
+    check toSeq(walkDir(cache, relative = true)).mapIt(it.path).sorted ==
+      @["0.0.1", "0.0.1.fetching.8"]
+
+    # Keep tree that other start moved in during download, since that start builds with it.
+    let
+      tree = (cache / "0.0.1").quoteShell
+      act_first = "cp -r " & (tools / "nim-0.0.1").quoteShell & " " & tree & "; touch " & tree &
+        "/first"
+    removeDir(cache)
+    createDir(cache)
+    check runHook(100, before = act_first).exitCode == 0
+    check fileExists(cache / "0.0.1" / "first")
+    check toSeq(walkDir(cache)).len == 1 and not dirExists(cache / "0.0.1" / "nim-0.0.1")
+    check toSeq(walkDir(cache / "0.0.1")).len == 3  # `bin`, `lib` and `first`, with no tree inside
+
+    # Refuse start alone where pin is unreadable, since exit 2 of each other hook refuses its call.
+    #   Case as found: reviewer of #1678 saw `path`, `bash` and `stop` exit 2 on reworded pin.
+    root.writeInto("curator/audit/audit.nimble", "requires \"nim >= 0.0.1\"\n")
+    check runHook(100, event = "path").exitCode == 0
+    removeDir(cache)
+    check runHook(100).exitCode != 0
+    check not dirExists(cache) or toSeq(walkDir(cache)).len == 0
 
 
   test "hook file and koch built from this checkout refuse coordinator by its branch (#1525)":

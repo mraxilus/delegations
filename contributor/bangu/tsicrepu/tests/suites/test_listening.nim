@@ -30,6 +30,8 @@ const  #  Fix how sounds become tones, and bound corpus.
   SECONDS_HELD = [0.8, 3.0, 12.0]
     ## Fix time of sound that goes on: for one sound, past it, and past all that listener keeps.
   SECONDS_GAP = 0.04  ## Fix quiet between two sounds that makes no pause.
+  STEPS_WINDOW_MOST = 7_000  ## Bound steps that model hears at once, i.e. 70 s; see `hearWhole`.
+  STEPS_AROUND = 500  ## Fix steps of speech on each side of sound, where recording has as many.
   BYTES_GROWN = 4_096  ## Bound bytes that listener may hold more later than before.
   SINGLES = SOUNDS_VOWEL + SOUNDS_CONSONANT + {Sound.Apostrophe}
     ## Give sounds that have pitch of their own; diphthong takes two.
@@ -109,6 +111,34 @@ proc heardLive(samples: openArray[float32], lengths: proc (): int): seq[Leaf] =
 
 
 suite "Internal: Listening":
+  test "Recording of any length is heard in windows, with speech around each sound":
+    # Each step names its own place here, so window that stands in wrong place shows.
+    proc hearPlaces(spectrum: Spectrum): seq[Shares] =
+      ## Give each frame its place in recording, then its distance to both ends of window.
+      check spectrum.steps <= STEPS_WINDOW_MOST
+      for step in countup(0, spectrum.steps - STEPS_HEARD, STEPS_FRAME):
+        result.add Shares(silent: spectrum.values[step*BANDS])
+        result[^1].plain[Sound.A] = float32(step)
+        result[^1].plain[Sound.B] = float32(spectrum.steps - step)
+
+    const lengths = [
+      STEPS_HEARD - 1, STEPS_HEARD, STEPS_WINDOW_MOST - 1, STEPS_WINDOW_MOST,
+      STEPS_WINDOW_MOST + 1, STEPS_WINDOW_MOST + 2, 2 * STEPS_WINDOW_MOST + 333, 27_001,
+      25_100,  # Synthetic reading of passage: in one piece, it needs more than 7.6 GB (#1660).
+    ]
+    for steps in lengths:
+      checkpoint $steps
+      var spectrum = Spectrum(values: newSeq[float32](steps * BANDS))
+      for step in 0..<steps: spectrum.values[step*BANDS] = float32(step)
+      let shares = spectrum.hearWhole(hearPlaces)
+      check shares.len == max(0, steps - STEPS_HEARD + STEPS_FRAME) div STEPS_FRAME
+      for frame, share in shares:
+        let place = frame * STEPS_FRAME
+        if share.silent != float32(place): fail()
+        if share.plain[Sound.A] < float32(min(place, STEPS_AROUND)): fail()
+        if share.plain[Sound.B] < float32(min(steps - place, STEPS_AROUND)): fail()
+
+
   test "Speech in parts of any length gives leaves of whole speech":
     var state = initRand(0)
     for words in speechesRandom(SPEECHES):

@@ -15,6 +15,9 @@
 ##   Verbs compute; `app/tagger.nim` reads file, calls `run`, writes file where index changed,
 ##       and prints.
 ##   So suites drive every verb without file.
+##   Tag page runs same verbs in browser (`app/tagging.nim`).
+##     It reads entities `find` printed from `found`, and word `read` explains from `toExplanation`.
+##     So page never reads text of verb back.
 ##   One suite drives built binary too, for wiring (Article IX.5).
 ##   Entity prints as name, tab, then each tag in form 4.12 prefers, space apart.
 ##   It is line any other tool splits at tab.
@@ -36,13 +39,32 @@ import ricysoho
 import ./[english, index, search, tags]
 
 
-type  #  Define outcome of each verb.
+type  #  Define outcome of each verb, and all reader knows of one word.
   Outcome* = object  ## Define what verb answers: exit code, output, report, and index after it.
     code*: int  ## Hold exit code: 0 done, 1 refused or found nothing, 2 usage error.
     output*: string  ## Hold text for standard output.
     report*: string  ## Hold text for standard error.
     is_changed*: bool  ## Tell whether index changed, so caller writes it.
     index*: Index  ## Hold index after verb.
+    found*: seq[Entity]  ## Hold each entity `find` printed, in its order; empty for other verbs.
+
+  Gloss* = object  ## Define English of one word of tag, as gismu list gives it.
+    word*: string  ## Hold word, as gismu list spells it.
+    keyword*: string  ## Hold keyword of word.
+    definition*: string  ## Hold definition of word.
+
+  Explanation* = object
+    ## Define all reader knows of one word, which `read` renders and page shows.
+    ##   Page reads these fields, and never text of `read` back.
+    text*: string  ## Hold word as given.
+    is_tag*: bool  ## Tell whether word reads as tag.
+    refusal*: string  ## Hold why word is no tag, as `explain` renders it; empty for tag.
+    tanru*: string  ## Hold tanru of tag, words joined by `+`; empty where no tag.
+    preferred*: string  ## Hold form of tag CLL 4.12 prefers; empty where no tag.
+    spelled*: string  ## Hold rafsi of word as written, joined by `-`; empty for gismu.
+    glosses*: seq[Gloss]  ## Hold English of each word of tag, in order.
+    meanings*: seq[Meaning]  ## Hold each meaning word leads to as English.
+    english*: string  ## Hold how word reads as English, as `find` reports it; empty where none.
 
 const  #  Fix usage, and count of meanings that each line shows.
   USAGE* = "Usage: tagger [--index:<path>] " &
@@ -115,20 +137,36 @@ func readWords(words: openArray[string]): tuple[tags: seq[Tag], report: string] 
     else: result.report.add reading.explain & "\n"
 
 
-func explainWord(text: string): string =
-  ## Render everything reader knows of one word.
+func toExplanation*(text: string): Explanation =
+  ## Read everything reader knows of one word: as tag, as English, or why neither.
   let reading = text.readTag
+  result = Explanation(text: reading.text, is_tag: reading.is_tag)
   if not reading.is_tag:
-    result = reading.explain & "\n"
+    result.refusal = reading.explain
   else:
-    let spelled = reading.pieces.mapIt(it.rafsi & LUT_LETTER_BY_HYPHEN[it.hyphen]).join("-")
-    result = "`" & reading.text & "`: tag `" & reading.tag.toTanru & "`, preferred form `" &
-        $reading.tag & "`" & (if spelled.len > 0: ", spelled `" & spelled & "`" else: "") &
-        ".\n"
+    result.tanru = reading.tag.toTanru
+    result.preferred = $reading.tag
+    result.spelled = reading.pieces.mapIt(it.rafsi & LUT_LETTER_BY_HYPHEN[it.hyphen]).join("-")
     for w in reading.tag.words:
-      result.add "  " & $w & ": " & w.english.keyword & "; " & w.english.definition & "\n"
-  let meanings = text.meanings
-  if meanings.len > 0: result.add text.readTerm.describe
+      result.glosses.add Gloss(word: $w, keyword: w.english.keyword,
+          definition: w.english.definition)
+  result.meanings = text.meanings
+  if result.meanings.len > 0: result.english = text.readTerm.describe
+
+
+func explainWord(text: string): string =
+  ## Render everything reader knows of one word, from its explanation.
+  let explanation = text.toExplanation
+  if not explanation.is_tag:
+    result = explanation.refusal & "\n"
+  else:
+    let spelled = explanation.spelled
+    result = "`" & explanation.text & "`: tag `" & explanation.tanru & "`, preferred form `" &
+        explanation.preferred & "`" & (if spelled.len > 0: ", spelled `" & spelled & "`" else: "") &
+        ".\n"
+    for gloss in explanation.glosses:
+      result.add "  " & gloss.word & ": " & gloss.keyword & "; " & gloss.definition & "\n"
+  result.add explanation.english
 
 
 func run*(arguments: openArray[string], index: Index): Outcome =
@@ -158,6 +196,7 @@ func run*(arguments: openArray[string], index: Index): Outcome =
       if term.alternatives.len > 0 and not found.anyIt(it.isSatisfying(term)):
         result.report.add "`" & term.reading.text & "` finds nothing in index.\n"
     for entity in found: result.output.add entity.toLine
+    result.found = found
     result.code = (if found.len > 0: 0 else: 1)
   of "show":
     if rest.len > 1: return Outcome(code: 2, report: USAGE, index: index)

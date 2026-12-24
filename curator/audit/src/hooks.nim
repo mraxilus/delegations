@@ -190,7 +190,8 @@
 import std/[algorithm, json, math, options, os, sequtils, strutils, tables, times, uri]
 from ../../knoller/src/knoller/chain import FILE_LOCK
 import ../../knower/src/knower/blocks
-from ../../knower/src/knower/claims_log import FILE_LOG, OptionChoice, Pick
+from ../../knower/src/knower/claims_log import
+  folderLog, isLog, OptionChoice, Pick, rowsCommitted
 from ../../knower/src/knower/claims_prior import checkCap, checkFormLog
 import ./[checker, commits, domains, english, findings, findings_log, markdown, role, scope,
   transcripts]
@@ -4273,8 +4274,7 @@ proc logsMoved(root, recorded, tree: string): Option[seq[string]] =
   let paths =
     try: fieldsGit(root, ["diff-tree", "-r", "-z", "--name-only", recorded.strip, tree.strip])
     except IOError: return
-  if paths.allIt(it.extractFilename == FILE_LOG and '/' in it.parentDir and
-      it.parentDir.isStringRole):
+  if paths.allIt(it.isLog and '/' in it.folderLog and it.folderLog.isStringRole):
     some(paths)
   else: none(seq[string])
 
@@ -4296,8 +4296,9 @@ proc findingsPush*(root, recorded, tree: string): seq[Finding] =
       except IOError: continue  # Log that commit removed.
     let kind = path.classify
     if kind.isSome: result.add checkForm(path, source, kind.get.rule)
-    result.add checkCap(path, source)
     result.add checkFormLog(path, source)
+  for folder in logs.get.mapIt(it.folderLog).deduplicate:
+    result.add checkCap(folder, rowsCommitted(root, tree.strip, folder).len)
 
 
 func checkWorkUnchecked*(checkout: string; is_dirty, is_merged, is_checked: bool): seq[Finding] =
@@ -4949,11 +4950,17 @@ func isTurnWriting*(calls: openArray[Call]): bool =
 proc leavesJson*(text: string): seq[string] =
   ## Read text, then each string its JSON holds, and each string JSON of such string holds.
   ##   Result of tool that reads other transcript holds its text as JSON, escaped twice at most.
-  ##   Text that is no JSON gives itself alone.
+  ##     Such tool wraps that JSON in words of its own, on line of its own, so each line reads too.
+  ##   Text that holds no JSON gives itself alone.
   result = @[text]
   var nodes: seq[tuple[node: JsonNode, depth: int]]
   try: nodes.add (node: text.parseJson, depth: 1)
-  except JsonParsingError, ValueError: return
+  except JsonParsingError, ValueError:
+    for line in text.splitLines:
+      let bare = line.strip
+      if bare.len == 0 or bare[0] notin {'[', '{'}: continue
+      try: nodes.add (node: bare.parseJson, depth: 1)
+      except JsonParsingError, ValueError: discard
   while nodes.len > 0:
     let (node, depth) = nodes.pop
     case node.kind

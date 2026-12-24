@@ -48,7 +48,9 @@ suite "Article X":
     check messages("contributor/bangu/ricysoho/claims.txtpb", row, Kind.ProtobufText).len == 0
     check messages("curator/audit/claims.txtpb", row, Kind.ProtobufText).len == 0
     check messages("claims.txtpb", row, Kind.ProtobufText).len == 0  # at root too, as `atlas.lock`
+    check messages("curator/audit/claims/log-files.txtpb", row, Kind.ProtobufText).len == 0
     check messages("curator/audit/notclaims.txtpb", row, Kind.ProtobufText).len == 1  # name whole
+    check messages("curator/audit/notclaims/a.txtpb", row, Kind.ProtobufText).len == 1
     check messages("curator/audit/scores.txtpb", row, Kind.ProtobufText).len == 1
 
 
