@@ -108,8 +108,10 @@ table and the sentence. The caller prints them in that order, as `joined` of kno
   follow, as `4 auto` under `--check` and `4 fixed` after a run that writes the fixes.
 - The columns align across rows. A list of lines wraps after a comma at 22 runes, under its
   column, and is never cut. So a reader reads each line of each row. The mock that the Architect
-  ruled wraps there. A row of a path of 20 runes, a rule of 23 runes and a count of two digits
-  stays within 80 runes. The longest rule of knoller is 23 runes.
+  ruled wraps there.
+- A row of a path of 20 runes, a rule of 23 runes and a count of two digits stays within 80 runes.
+  The longest rule of knoller is 23 runes. A caller that gives a longer rule gets a longer row, as
+  koch does, which adds the article to the id.
 - Rows of one file stand in order of their first line, then of their rule. A finding of the whole
   file takes no line in its list, and two fixes of one line count two.
 - The table counts each rule in the columns `auto`, `manual` and `note`. A rule with findings of
@@ -171,8 +173,8 @@ stays the column and the span of the notice, so a caller of no other span sets t
   that the finding gives. So no two labels overlap, and each label costs a line.
 - Such a span shows only beside a primary column, since the ruling sets it beside the word that
   stops the sentence.
-- The window holds the primary span, as `window` picks it. A span that the window cuts shows
-  its part inside. A span outside the window shows no marker and no label.
+- The window holds the start of the primary span. A span that the window cuts shows its part
+  inside, the primary among them. A span outside the window shows no marker and no label.
 - The line form shows no marker, so it shows no such span either.
 - The primary span takes a label too, in `label`. The ruling gives each span a label, and names
   the first one primary. So its label stands first, in the color of its marker. An empty label
