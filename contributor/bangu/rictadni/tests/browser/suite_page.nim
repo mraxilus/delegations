@@ -404,6 +404,21 @@ proc checkTagging() =
     "card reads first word refused"
   ended "Words where one is no tag tag nothing, and page says why as `tag` does"
 
+  # Refuse word that holds backtick, which marks code in report: page then shows report as it is.
+  for word in ["a`b", "a`b`c"]:
+    tagTyped(word)
+    let report = run(["tag", NAME_TAGGED, word], INDEX_EXPECTED).report
+    expectThat byId("problem").text == report, "problem is report whole; got `" &
+        byId("problem").text & "`"
+    expectThat byId("card").querySelector(cstring(".meaning")).text == report.strip,
+      "card says why whole"
+    DOCUMENT.body.press("/")
+    typeInto("query", word)
+    expectThat texts("#terms li")[0] == run(["find", word], INDEX_EXPECTED).report.strip,
+      "search says how term reads whole"
+    byId("query").press("Escape")
+  ended "Word that holds backtick shows whole in each report"
+
   # Tag thing whose name index cannot hold, which `tag` of `tagger` refuses with its usage.
   typeInto("name", "")
   expectThat not isShown("problem"), "problem of last words goes once name changes"
