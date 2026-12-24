@@ -76,6 +76,8 @@ const  #  Fix seed, sample counts, floors and fixtures of laws of index.
   SEED = 1997  ## Hold seed of every random draw, year of CLL first edition.
   SAMPLES = 400  ## Count random cases each law is checked over.
   FLOOR_FRESH = 300  ## Bound from below cases whose name index lacks; 385 read at `SEED`.
+  FLOOR_AGAIN = 250
+    ## Bound from below cases adding held tag with other confidence; 325 read at `SEED`.
   WALKS = 40  ## Count random walks of changes.
   CHANGES = 40  ## Hold changes in each random walk.
   FLOOR_CHANGING = 300
@@ -339,6 +341,8 @@ suite "Internal: Index":
     for text in [HEADER_TAB & "notes\tdatni datni\n", HEADER_TAB & "notes\t datni   datni \n"]:
       let loaded = text.readIndex  # tag repeated, spaces
       check loaded.is_loaded and loaded.index.toRows == ROWS_CANONICAL[1]  # normalises
+    check readIndex(HEADER_TAB & "notes\t datni   vreji \n").index.toRows ==
+        @[("notes", @[("datni", none(int)), ("vreji", none(int))])]  # spaces run, tags apart
     check "rictadni index 1".readIndex.index == Index()  # header alone, no line feed
 
 
@@ -386,13 +390,20 @@ suite "Internal: Index":
         index.removeTags("notes", [datni])
         index.addTagsKept("notes", [TagKept(tag: datni, confidence: second)])
         check index.entity("notes").get.kept[^1].confidence == second  # removed, so taken again
+    var passed = 0
     for _ in 1..SAMPLES:
-      let (before, name, kept) = (indexRandom(), nameRandom(), keptRandom())
+      let before = indexRandom()
+      if before.entities.len == 0: continue
+      let
+        entity = before.entities.sample
+        kept = TagKept(tag: entity.tags.sample, confidence: confidenceRandom()) & keptRandom()
+      if entity.kept.allIt(it != kept[0]): inc passed
       var after = before
-      after.addTagsKept(name, kept)
-      let held = if before.entity(name).isSome: before.entity(name).get.kept else: @[]
-      check after.entity(name).get.kept[0..<held.len] == held  # domain: each tag held, whole
-      for one in after.entity(name).get.kept[held.len..^1]: check one in kept  # rest as given
+      after.addTagsKept(entity.name, kept)
+      let held = after.entity(entity.name).get.kept
+      check held[0..<entity.kept.len] == entity.kept  # domain: each tag held stays whole
+      for one in held[entity.kept.len..^1]: check one in kept[1..^1]  # rest as given
+    check passed >= FLOOR_AGAIN  # held tag came with another confidence often enough
 
 
   test "adding no tag changes nothing, so text written still reads back":

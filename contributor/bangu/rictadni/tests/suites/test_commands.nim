@@ -149,7 +149,7 @@ suite "Internal: Commands":
       check not refused.is_changed and refused.index == first.index  # and nothing changed
       check refused.report.startsWith(reason) and refused.report.endsWith("\n")  # says why
     for words in [@["tag", "alice", "cukta"], @["tag", "alice", "-", "cukta"], @["tag", "-"],
-        @["untag", "alice", "-"], @["find", "alice", "-"], @["show", "-"], @[]]:
+        @["tag", "", "-"], @["untag", "alice", "-"], @["find", "alice", "-"], @["show", "-"], @[]]:
       check not words.isReadingInput  # each other line of words waits for no input
     for words in [@["untag", "alice", "-"], @["tag", "alice", "-", "cukta"]]:
       let refused = run(words, first.index, suggestions.toNif)
@@ -175,8 +175,20 @@ suite "Internal: Commands":
         check nif.output == plain.printed.toNif  # each entity whole, confidence too
     check run(["--nif", "show", "alice"], index).output ==
         "(.nif27)\n(.lang \"rictadni-1\")\n(dacti \"alice\" (tcita \"cukta\" 85))\n"  # by hand
-    for arguments in [@["--nif", "read", "datni"], @["show", "--nif"], @["--nif", "--nif", "show"]]:
-      check run(arguments, index).code in [1, 2]  # `read` prints no entity; flag goes before verb
+    for arguments in [@["--nif", "read", "datni"], @["--nif", "--nif", "show"], @["--nif"]]:
+      let usage = run(arguments, index)
+      check (usage.code, usage.output, usage.report) == (2, "", USAGE)  # `read` prints no entity
+    let named = run(["show", "--nif"], index)
+    check named.report == "Entity should be in index; got `--nif`.\n"  # flag goes before verb
+
+
+  test "flag `--nif` keeps order of rank `find` gives, which index file refuses":
+    let
+      index = toIndex([("a", @["datni"]), ("m", @["vreji"]), ("z", @["datni", "vreji"])])
+      found = run(["--nif", "find", "datni", "vreji"], index)
+    check found.output.readModule[2..^1].mapIt(it.children[0].text) == ["z", "a", "m"]  # rank
+    check not found.output.readIndex.is_loaded  # index file holds names in order
+    check run(["--nif", "show"], index).output.readIndex.index == index  # as `show` prints them
 
 
   test "tag refuses every word where any one is no tag, naming each refusal":
