@@ -91,9 +91,10 @@ Read sentence 16 again: .i ca lo donri ry. senva lo tepfau .i lo kerfa ruxpre no
 
 A taught model judged there. The published one, which the store serves today, names about three
 times as many right sentences: 14 of these 29. Either one misses about one swapped sound in three.
-So listen to the place first. Where one sound goes wrong often, `judge` names that sound as well, so
-practise it first. It refuses a recording with much noise or echo. `PROVENANCE.md`, Slips, gives the
-counts.
+So listen to the place first.
+
+Where one sound goes wrong often, `judge` names that sound as well, so practise it first. It refuses
+a recording with much noise or echo. `PROVENANCE.md`, Slips, gives the counts.
 
 ### Teach the model
 
