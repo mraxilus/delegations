@@ -153,6 +153,9 @@ proc rowChosen(): seq[string] =
 proc nameInFront(): string = $byId("name").value.to(cstring)
   ## Read name of thing in front.
 
+proc isFocused(element: JsObject): bool = DOCUMENT.activeElement == element
+  ## Test element of page holds focus.
+
 proc storageText(): string = $readStorage(cstring(KEY_INDEX)).to(cstring)
   ## Read text storage keeps index as.
 
@@ -175,6 +178,12 @@ proc typeInto(id, value: string) =
 proc press(element: JsObject, key: string) =
   ## Fire key pressed at element.
   discard element.dispatchEvent(initKeyDown(cstring(key)))
+
+
+proc clickFocused(element: JsObject) =
+  ## Click element that holds focus, as key Enter on it does.
+  discard element.focus()
+  discard element.click()
 
 
 proc tagTyped(words: string) =
@@ -487,6 +496,48 @@ proc checkCard() =
   ended "Card finds things tagged so, and closes by its button"
 
 
+proc checkFocus() =
+  ## Act by keyboard on each button that page then draws again, and check where focus goes.
+
+  # Keep and drop suggestion, then keep all: focus stays on toggle, then goes to its list.
+  tile(TAG_STORED).clickFocused
+  expectThat tile(TAG_STORED).isFocused, "toggle keeps focus once it keeps its gismu"
+  tile(TAG_STORED).clickFocused
+  expectThat tile(TAG_STORED).isFocused, "toggle keeps focus once it drops its gismu"
+  byId("keep").clickFocused
+  expectThat byId("tiles").isFocused, "list of suggestions takes focus of button that hides"
+  ended "Keyboard keeps its place in suggestions, as each is kept or dropped"
+
+  # Act from card, read meaning in it, then close it.
+  all("#tags .chip")[0].clickFocused
+  all("#card .actions button")[0].clickFocused
+  expectThat all("#card .actions button")[0].isFocused, "button of card keeps focus"
+  discard byId("entry").focus()
+  tagTyped(QUERY_ENGLISH)
+  all("#card .meanings button")[0].clickFocused
+  expectThat byId("card").querySelector(cstring(".title")).isFocused, "title of new card takes it"
+  byId("card").querySelector(cstring(".close")).clickFocused
+  expectThat byId("entry").isFocused, "field that opened card takes focus back"
+  tile(TAG_STORED).clickFocused
+  discard byId("card").querySelector(cstring(".close")).focus()
+  byId("card").press("Escape")
+  expectThat tile(TAG_STORED).isFocused, "toggle that opened card takes focus back from Escape"
+  ended "Keyboard keeps its place in card, and goes back where it was once card closes"
+
+  # Remove each tag: focus goes to button of next one, then to list once none is left.
+  while texts("#tags .chip").len > 1: all("#tags .remove")[0].clickFocused
+  expectThat all("#tags .remove")[0].isFocused, "button of next tag takes focus"
+  all("#tags .remove")[0].clickFocused
+  expectThat byId("tags").isFocused, "list takes focus once thing holds no tag"
+  INDEX_EXPECTED = run(@["untag", NAME_TAGGED] &
+      INDEX_EXPECTED.entity(NAME_TAGGED).get.tags.mapIt($it), INDEX_EXPECTED).index
+  checkTags(NAME_TAGGED)
+  tagTyped(WORDS_TAGGED.join(" "))
+  INDEX_EXPECTED = run(@["tag", NAME_TAGGED] & @WORDS_TAGGED, INDEX_EXPECTED).index
+  checkTags(NAME_TAGGED)
+  ended "Keyboard keeps its place in tags, as each is removed"
+
+
 proc checkOpening() =
   ## Open thing in front again, then other thing, and check what stays of text and suggestions.
   ##   Test runs before each other that opens thing, since worked example goes with first.
@@ -648,6 +699,7 @@ proc runSuite(mode: string) {.async.} =
     checkExample()
     checkTagging()
     checkCard()
+    checkFocus()
     checkOpening()
     checkSearch()
     checkRemoval()
