@@ -73,7 +73,7 @@ const  #  Name each text part shows beside what verbs give.
   NOTICE_TAGGED = "Tagged $1 with $2."  ## Hold notice after tags are added.
   TEXT_EMPTY_INDEX = "No thing is tagged yet. Tag one, then find it here."
     ## Hold line of list where index holds nothing.
-  TEXT_FOUND_NONE = "Nothing found. Each term above says why."  ## Hold line where query finds none.
+  TEXT_FOUND_NONE = "Nothing found. Each line above says why."  ## Hold line where query finds none.
   TEXT_NAME_FIRST = "Name the thing first: a path, a URL or a title, on one line."
     ## Hold problem where name of thing is no name of index.
 
@@ -357,6 +357,7 @@ proc itemFound(entity: Entity): JsObject =
 proc findShown*(query: string) =
   ## Run `find` for terms of query, or `show` where it holds none; list how each term read and each
   ##   thing found.
+  ##   Line that nothing is found joins terms, since list of things holds things alone.
   let
     hosts = TAGGING_PAGE.hosts
     terms = query.splitWhitespace
@@ -371,7 +372,7 @@ proc findShown*(query: string) =
   for entity in entities: discard hosts.found.append(itemFound(entity))
   if entities.len == 0:
     let text = if TAGGING_PAGE.index.entities.len == 0: TEXT_EMPTY_INDEX else: TEXT_FOUND_NONE
-    discard hosts.found.append(make("li", "empty", text))
+    discard hosts.terms.append(make("li", "empty", text))
 
 
 proc takeIndex*(index: Index) =

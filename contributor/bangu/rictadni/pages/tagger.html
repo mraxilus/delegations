@@ -212,7 +212,6 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
 .found .row[aria-selected="true"] { background: var(--accent-wash); }
 .found .name { font-weight: 600; overflow-wrap: anywhere; }
 .found .tags { font: 13px/1.4 var(--mono); color: var(--muted); }
-.found .empty { padding: 8px 10px; color: var(--muted); font-size: 14px; }
 
 /* Small screen: card is sheet at bottom, and panel spans width. */
 @media (max-width: 760px) {
@@ -231,8 +230,8 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
     <h1 class="brand"><span lang="jbo">rictadni</span><span class="sub">tags in lojban</span></h1>
     <div class="tools">
       <p id="notice" class="notice" role="status" aria-live="polite"></p>
-      <button type="button" class="find" id="find-open" aria-haspopup="dialog">Find things
-        <kbd>/</kbd></button>
+      <button type="button" class="find" id="find-open" aria-haspopup="dialog"
+        aria-keyshortcuts="/">Find things <kbd aria-hidden="true">/</kbd></button>
     </div>
   </header>
 
@@ -317,9 +316,10 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
       <label class="find-row"><span class="hidden-text">Find things by gismu, lujvo or
         English</span><input id="query" type="text" spellcheck="false" autocomplete="off"
         autocapitalize="off" placeholder="Find by gismu, lujvo or English" role="combobox"
-        aria-expanded="true" aria-controls="found" aria-autocomplete="list"><kbd>Esc</kbd></label>
+        aria-expanded="true" aria-controls="found" aria-autocomplete="list"><kbd
+        aria-hidden="true">Esc</kbd></label>
       <div class="palette-body">
-        <ul id="terms" class="terms" aria-label="How each term reads"></ul>
+        <ul id="terms" class="terms" aria-label="How each term reads" aria-live="polite"></ul>
         <ul id="found" class="found" role="listbox" aria-label="Things found"></ul>
       </div>
     </div>

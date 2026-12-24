@@ -32,7 +32,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[asyncjs, jsffi, strutils]
+import std/[asyncjs, jsffi, options, strutils]
 
 import ../src/rictadni/[index, suggestions]
 import ./[browser, shown, tagging]
@@ -45,6 +45,9 @@ const  #  Name place of index in storage, and what page says where storage does 
     ## Hold warning shown before reason `readIndex` gives.
   PROBLEM_STORE = "This browser does not keep the index, so new tags last for this visit alone."
     ## Hold warning shown where browser refuses write.
+
+var OPENER_FIND: JsObject
+  ## Hold element with focus when search opened, which takes it back; page has one search.
 
 proc called(function: JsObject, prompt: cstring, options: JsObject): JsObject {.importjs:
     "#(#, #)".}
@@ -184,25 +187,36 @@ proc rowsFound(): seq[JsObject] =
 
 
 proc select(at: int) =
-  ## Mark row at index as chosen, and each other as not.
+  ## Mark row at index as chosen, each other as not, and name it in field of search.
+  ##   Focus stays in field, so screen reader learns row from that name alone.
   let rows = rowsFound()
   for k in 0..<rows.len:
+    rows[k].id = cstring("found-" & $k)
     discard rows[k].setAttribute(cstring("aria-selected"), cstring($(k == at)))
-  if at >= 0 and at < rows.len: discard rows[at].scrollIntoView(newJsObject())
+  discard byId("query").setAttribute(cstring("aria-activedescendant"), rows[at].id)
+  discard rows[at].scrollIntoView(newJsObject())
 
 
-proc selected(): int =
-  ## Find index of row chosen; -1 where none is.
+proc selected(): Option[int] =
+  ## Find index of row chosen; `none` where search lists no row.
   let rows = rowsFound()
   for k in 0..<rows.len:
-    if rows[k].getAttribute(cstring("aria-selected")).toText == "true": return k
-  -1
+    if rows[k].getAttribute(cstring("aria-selected")).toText == "true": return some(k)
 
 
 proc listFound() =
-  ## List what query finds, and choose first row.
+  ## List what query finds, and choose first row; say in field whether it lists any.
   findShown($byId("query").value.to(cstring))
-  select(0)
+  let is_found = rowsFound().len > 0
+  byId("found").hidden = not is_found
+  discard byId("query").setAttribute(cstring("aria-expanded"), cstring($is_found))
+  if is_found: select(0)
+  else: discard byId("query").removeAttribute(cstring("aria-activedescendant"))
+
+
+proc setBehind(is_inert: bool) =
+  ## Keep page behind search from each key and click while search is open, or give them back.
+  for selector in ["main", ".bar"]: DOCUMENT.querySelector(cstring(selector)).inert = is_inert
 
 
 proc storageChanged(event: JsObject) =
@@ -219,6 +233,8 @@ proc storageChanged(event: JsObject) =
 
 proc openFind(query: string) =
   ## Open panel of search on query, and list what it finds.
+  OPENER_FIND = DOCUMENT.activeElement
+  setBehind(is_inert = true)
   byId("query").value = cstring(query)
   byId("palette-back").hidden = false
   listFound()
@@ -226,36 +242,39 @@ proc openFind(query: string) =
 
 
 proc closeFind() =
-  ## Close panel of search, and give focus to field of tags.
+  ## Close panel of search, and give focus back to what opened it.
   if byId("palette-back").hidden.to(bool): return
   byId("palette-back").hidden = true
-  discard byId("entry").focus()
+  setBehind(is_inert = false)
+  discard OPENER_FIND.focus()
+
+
+proc rowKeyPressed(event: JsObject) =
+  ## Answer keys of field of search: arrows walk rows found, and Enter opens thing of row chosen.
+  let
+    (key, at) = ($event.key.to(cstring), selected())
+    rows = rowsFound()
+  if key notin ["ArrowDown", "ArrowUp", "Enter"] or at.isNone: return
+  discard event.preventDefault()
+  case key
+  of "Enter":
+    openThing(rows[at.get].getAttribute(cstring("data-name")).toText)
+    discard byId("entry").focus()  # person who types name goes on to type its tags
+  else: select((at.get + (if key == "ArrowDown": 1 else: rows.len - 1)) mod rows.len)
 
 
 proc keyPressed(event: JsObject) =
-  ## Answer keys of page: `/` opens search, Escape closes, arrows and Enter walk rows found.
-  let
-    key = $event.key.to(cstring)
-    is_open = not byId("palette-back").hidden.to(bool)
-  if is_open:
-    case key
-    of "Escape": closeFind()
-    of "ArrowDown", "ArrowUp":
-      let rows = rowsFound()
-      if rows.len == 0: return
-      let step = if key == "ArrowDown": 1 else: rows.len - 1
-      select((max(selected(), 0) + step) mod rows.len)
-    of "Enter":
-      let (rows, at) = (rowsFound(), selected())
-      if at >= 0 and at < rows.len: openThing(rows[at].getAttribute(cstring("data-name")).toText)
-    else: return
-    discard event.preventDefault()
-    return
-  if key == "/" and not event.target.isEditable:
+  ## Answer keys of page: `/` opens search, and Escape closes it, else card.
+  ##   Key pressed with Control, Meta or Alt belongs to browser.
+  if event.ctrlKey.to(bool) or event.metaKey.to(bool) or event.altKey.to(bool): return
+  let is_open = not byId("palette-back").hidden.to(bool)
+  case $event.key.to(cstring)
+  of "Escape": (if is_open: closeFind() else: closeCard())
+  of "/":
+    if is_open or event.target.isEditable: return
     discard event.preventDefault()
     openFind("")
-  elif key == "Escape":
-    closeCard()
+  else: discard
 
 
 
@@ -304,6 +323,7 @@ proc load() =
   byId("copy").listen("click", proc(event: JsObject) = discard copy())
   byId("find-open").listen("click", proc(event: JsObject) = openFind(""))
   byId("query").listen("input", proc(event: JsObject) = listFound())
+  byId("query").listen("keydown", rowKeyPressed)
   WINDOW.listen("storage", storageChanged)
   byId("palette-back").listen("click", proc(event: JsObject) =
     if event.target == byId("palette-back"): closeFind())
