@@ -22,7 +22,10 @@ const  #  Fix samples and bounds of laws of fit.
     ## Hold map that draws outcomes: intercepts of `some`, `none` and `other`, then slope.
   TOLERANCE_FIT = 0.15
     ## Bound distance of each fitted parameter from drawn one.
-    ##   Standard error of each is about 0.05 over `SAMPLES_FORM` judgements, so bound is 3 of it.
+    ##   Standard error of each is 0.04 to 0.074 over `SAMPLES_FORM` judgements of each form.
+    ##     So bound is about 2 of widest, that of intercept of `some`.
+    ##     Of seeds 1 to 200, 6 fall past bound, and `SEED_MAP` falls inside.
+    ##     Figures come from probe in scratch, on 2026-12-24.
   FORMS = [FormClaim.Some, FormClaim.None, FormClaim.Other]  ## List forms that take map.
 
 
@@ -84,7 +87,7 @@ suite "Internal: Map of forms":
       check text.formWords == form
 
 
-  test "fit finds map that drew outcomes, within 3 standard errors of each parameter":
+  test "fit finds map that drew outcomes, within about 2 standard errors of each parameter":
     let map = judgementsDrawn(MAP_DRAWN.intercepts, MAP_DRAWN.slope, SAMPLES_FORM, SEED_MAP).fitMap
     for k, form in FORMS:
       check map.intercepts[form].isSome

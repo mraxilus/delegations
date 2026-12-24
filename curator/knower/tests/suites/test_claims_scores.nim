@@ -134,7 +134,7 @@ suite "baseline score":
     check initClaim(0.55, State.Miss).scoreBaseline.get.isNear(-15.200309344505005)
 
 
-  test "claim annulled, waiting or unmarked, or at confidence outside 0 to 1, takes none":
+  test "claim annulled, waiting or unmarked, or at confidence of 0, 1 or outside, takes none":
     check initClaim(0.75, State.Annulled).scoreBaseline.isNone
     check initClaim(0.75, State.Waiting).scoreBaseline.isNone
     check initClaim(0.75, State.Unspecified).scoreBaseline.isNone
@@ -764,6 +764,18 @@ suite "lines of figures":
     check few_builder.table(@[prior_critic_full]) == few_builder.table  # 151 pass window
 
 
+  test "window of levels keeps later position of one call past position 9, as integer":
+    # Case as found by review of 2026-12-24: no window test of levels held position of two digits.
+    #   So sort of position as text, which window of forms had, passed each test of levels.
+    # Domain: positions 9 and 10 of one call, in each order of rows.
+    var late, early = initClaimCall("c1", 0.95, State.Hit)
+    early.confidence = 0.55
+    (early.position, late.position) = (9, 10)
+    for claims in [@[early, late], @[late, early]]:
+      let kept = claims.talliesRecent(claims.marksDoubted, [], limit = 1)
+      check kept.mapIt(it.band) == @[91]  # claim 10, at 95%, and not claim 9
+
+
 
 suite "spread of each kind":
   test "spread gives 5th, 50th and 95th percentiles straight between ranks, from 3 values (#1179)":
@@ -1085,12 +1097,13 @@ suite "figures of tree":
     let
       current = Subagents(turns: 3, reflections: @[Block(place: Place(turn: 2))])
       refused = Subagents(turns: 3, reflections: @[Block(place: Place(turn: 1))])
-    noticeStop(root, session, current, logged = 0)  # reflection that logged no row
-    noticeStop(root, session, refused, logged = 2)  # reflection of earlier turn
+    noticeStop(root, session, current, logged = some(0))  # reflection that logged no row
+    noticeStop(root, session, current, logged = none(int))  # log that no write reached
+    noticeStop(root, session, refused, logged = some(2))  # reflection of earlier turn
     check takeNotice(session) == ""
-    noticeStop(root, session, refused, logged = 2, is_reply = true)  # reply reads refused turn
+    noticeStop(root, session, refused, logged = some(2), is_reply = true)  # reply reads refusal
     check takeNotice(session) == root.gapsTree.join("\n")
-    noticeStop(root, session, current, logged = 2)
+    noticeStop(root, session, current, logged = some(2))
     check takeNotice(session).startsWith("Gap of each form, over last 150 judgements")
     check takeNotice(session) == ""  # given once
     removeDir(root)
