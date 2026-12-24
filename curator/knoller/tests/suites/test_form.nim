@@ -161,6 +161,14 @@ suite "Fixes":
     check fixed(fix.source).source == fix.source and fixed(fix.source).fixed.len == 0  # idempotent
 
 
+  test "whitespace ending line of long string stays for hand, since string would change value":
+    # Case held: `lib/system/jssys.nim` of Nim 2.4.4, whose long string holds such line.
+    let source = "let s = \"\"\"a \nb  \nc\"\"\" \nlet t = 1\r\n"
+    check fixed(source).source == "let s = \"\"\"a \nb  \nc\"\"\"\nlet t = 1\n"
+    check fixed(source).fixed.mapIt(it.line) == @[3, 4]  # line closing string, and line of code
+    check checkForm("a.nim", fixed(source).source).mapIt(it.line) == @[1, 2]  # both reported
+
+
   test "ending becomes exactly one newline; empty file has no one fix":
     for dirty in ["a = 1\nb = 2", "a = 1\nb = 2\n\n\n"]:  # lacking, then blank lines
       let fix = fixed(dirty)
