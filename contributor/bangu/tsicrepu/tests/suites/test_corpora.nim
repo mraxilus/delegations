@@ -1,0 +1,148 @@
+## Hold that clips give audio with chances and sounds of same moment, however they are drawn.
+##   Speech here is made for each law: its chances and its loudness count its frames.
+##   Files go through disk, since `prepare` writes them and `teach` reads them.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[math, os, random, sequtils, tempfiles, unittest]
+
+import ../../app/teaching/[clips, corpora, readings]
+import ../../src/tsicrepu
+
+
+const  #  Fix samples, and speech that laws draw from.
+  CLIPS = 100  ## Count clips that each law draws.
+  SEED = 919  ## Fix seed, so each run draws same clips.
+  STEPS_LONG = 2_000  ## Fix steps of speech of people.
+  STEPS_SENTENCE = [120, 300]  ## Fix steps of each sentence of voice.
+  SAMPLES_FRAME = STEP * STEPS_FRAME  ## Count samples of one frame.
+  LEVEL_LOUD = -8.0  ## Fix power of middle band between that of noise here and that of silence.
+
+
+func countFrames(steps: int): int = (steps - STEPS_HEARD) div STEPS_FRAME + 1
+  ## Count frames that model gives for steps.
+
+
+func speechCounted(steps: int): Speech =
+  ## Make speech whose audio is noise, and whose chance of silence counts frames in steps of 1/255.
+  var
+    state = initRand(steps)
+    samples = newSeq[float32](steps * STEP)
+    frames = newSeq[Shares](steps.countFrames)
+  for sample in samples.mitems: sample = float32(state.rand(-0.5..0.5))
+  for i, shares in frames.mpairs:
+    shares.silent = float32(i mod 250) / 255
+    shares.plain[Sound.A] = float32(i div 250) / 255
+  samples.toSpeech(frames)
+
+
+func place(clip: Clip): int =
+  ## Read frame of speech where clip starts.
+  let known = Phone(role: Role.Plain, sound: Sound.A).reading
+  int(clip.chances[0]) + 250 * int(clip.chances[known])
+
+
+
+suite "Internal: Corpora":
+  setup:
+    let
+      directory = createTempDir("tsicrepu", "")
+      path = directory / "speech.binpb"
+    var
+      corpora: Corpora
+      state = initRand(SEED)
+
+  teardown:
+    removeDir(directory)
+
+
+  test "Each reading of phones has number of its own":
+    var numbers: seq[int]
+    for role in Role:
+      case role
+      of Role.Silent: numbers.add Phone(role: Role.Silent).reading
+      of Role.Foreign:
+        for is_vowel in [false, true]:
+          numbers.add Phone(role: Role.Foreign, is_vowel: is_vowel).reading
+      of Role.Glide:
+        for sound in Sound: numbers.add Phone(role: Role.Glide, sound: sound).reading
+      of Role.Plain:
+        for sound in Sound: numbers.add Phone(role: Role.Plain, sound: sound).reading
+    check numbers.len == READINGS
+    check numbers.deduplicate.len == READINGS
+    check numbers.allIt(it in 0..<READINGS)
+
+
+  test "Chance of symbol stands at its number":
+    for symbol in ["<blk>", "ʔ", "a", "j", "w", "æ", "ç", "θ"]:
+      let phone = symbol.toPhone
+      var shares: Shares
+      shares.add(phone, 1)
+      for i, chance in shares.flat: check chance == (if i == phone.reading: 1 else: 0)
+
+
+  test "Clip of people holds chances of same moment as its audio":
+    let speech = speechCounted(STEPS_LONG)
+    @[speech].write(path)
+    corpora.add path
+    let samples = cast[seq[char]](speech.samples).toSamples
+    var places: seq[int]
+    for _ in 1..CLIPS:
+      let
+        clip = corpora.drawPeople(false, state)
+        first = clip.place
+      places.add first
+      check clip.sounds.len == 0
+      check clip.chances.len == STEPS_PEOPLE.countFrames * READINGS
+      check clip.spectrum.values == Wave(
+        samples: samples[first*SAMPLES_FRAME ..< first*SAMPLES_FRAME+STEPS_PEOPLE*STEP]
+      ).toSpectrum.values
+    check places.min < STEPS_LONG div 20
+    check places.max > (STEPS_LONG - STEPS_PEOPLE) div STEPS_FRAME - STEPS_LONG div 20
+
+
+  test "Speech shorter than clip of people is left out":
+    write(@[speechCounted(STEPS_PEOPLE), speechCounted(STEPS_LONG)], path)
+    corpora.add path
+    check corpora.len == 1
+
+
+  test "Clip of voices holds whole sentences, with their sounds in order":
+    var speeches: seq[Speech]
+    for i, steps in STEPS_SENTENCE:
+      let samples = cast[seq[char]](speechCounted(steps).samples).toSamples
+      speeches.add samples.toSpeech(@[10 * i + 1, 10 * i + 2])
+    speeches.write(path)
+    corpora.add path
+    for _ in 1..CLIPS:
+      let clip = corpora.drawVoices(false, state)
+      check clip.chances.len == 0
+      check clip.spectrum.steps == STEPS_VOICES
+      var steps = 0
+      for i in countup(0, clip.sounds.high, 2):
+        let sentence = clip.sounds[i] div 10
+        check clip.sounds[i..i+1] == @[10 * sentence + 1, 10 * sentence + 2]
+        steps += STEPS_SENTENCE[sentence]
+      let loud = toSeq(0..<STEPS_VOICES).countIt(
+        clip.spectrum.values[it*BANDS+BANDS div 2] > LEVEL_LOUD)
+      check abs(loud - steps) <= 2 * clip.sounds.len  # Two steps hear past each end of sentence.
+
+
+  test "Spoiled clip keeps its length, and each value is number":
+    write(@[speechCounted(STEPS_LONG)], path)
+    corpora.add path
+    for _ in 1..CLIPS:
+      let clip = corpora.drawPeople(true, state)
+      check clip.spectrum.steps == STEPS_PEOPLE
+      check clip.spectrum.values.allIt(it.classify in {fcNormal, fcNegZero, fcZero})
+
+
+  test "Same seed draws same clips":
+    write(@[speechCounted(STEPS_LONG)], path)
+    corpora.add path
+    var again = initRand(SEED)
+    for _ in 1 .. CLIPS div 10:
+      check corpora.drawPeople(true, state) == corpora.drawPeople(true, again)
