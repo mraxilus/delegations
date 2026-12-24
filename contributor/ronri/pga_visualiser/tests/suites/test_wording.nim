@@ -148,11 +148,49 @@ suite "Wording":
     finishChars(line, cursor)
     check line.toText == "0 c"
     # Scale bar's claim, singular at one.
-    for (span, text) in [(1.0, "1 unit"), (2.0, "2 units"), (500.0, "500 units")]:
+    for (span, text) in [
+      (0.5, "0.5 units"), (1.0, "1 unit"), (2.0, "2 units"), (500.0, "500 units"),
+    ]:
       cursor = 0
       appendRuler(line, cursor, LANGUAGE_DEFAULT, span)
       finishChars(line, cursor)
       check line.toText == text
+
+
+  test "a reading the page shares with the window is written once, for both":
+    # Page wrote its own copy of each, joined in script from pieces.
+    template written(call: untyped): string =
+      ## Run one appender into fresh line, and read what it wrote.
+      block:
+        var
+          line {.inject.}: array[64, char]
+          cursor {.inject.} = 0
+        call
+        finishChars(line, cursor)
+        line.toText
+    const language = LANGUAGE_DEFAULT
+    check written(appendObjectsHeld(line, cursor, language, 3, 5040)) == "(3 of 5040)"
+    check written(appendShare(line, cursor, language, 12.34, 400)) == "12.3%, n 400"
+    check written(appendCrossing(line, cursor, language, 3.0, 1)) == "3.0, n 1"
+    check written(appendMemory(line, cursor, language, 1.5 * 1048576.0, 64.0 * 1048576.0)) ==
+        "1.5 / 64 MiB"
+
+
+  test "the page's own readings put each figure in its place":
+    const language = LANGUAGE_DEFAULT
+    check durationReading(language, 27.24) == "27.2 ms"
+    check frameReading(language, 16.7) == "16.70 ms (60 fps)"
+    check frameReading(language, 0.0) == "0.00 ms (1000 fps)"  # Coarse clock can read none at all.
+    check axisReading(language, 50.0, is_logarithmic = false) == "frames under · 0–50 ms"
+    check axisReading(language, 50.0, is_logarithmic = true) == "frames under · 0–50 ms · log"
+    check phaseReading(language, 1.234, 1.2) == "1.23 (1.20) ms"
+    check tallyReading(language, 0, 0) == "(0)"
+    check tallyReading(language, 3, 5) == "(3 of 5)"
+    check slowestPart(language, said(NameSlowestBuild), 14.6) == "build 14.6"
+    check slowestReading(language, 27.2, ["build 14.6", "ui 12.1"], 3.1, ["render 3.0"]) ==
+        "27.2 (build 14.6, ui 12.1) · 3.1 (render 3.0)"
+    check slowestReading(language, 0.0, [], 3.1, []) == "0.0 · 3.1"
+    check handlesSaid(language, 3, 5040) == "3 of 5040 object handles in use, one cell each"
 
 
   test "a search says how many objects it shows, of how many the scene holds":

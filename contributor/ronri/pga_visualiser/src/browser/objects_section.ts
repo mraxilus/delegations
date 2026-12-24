@@ -212,8 +212,7 @@ function refreshObjectsUI() {
   //   written either way -- it is one string, it is visible while section is shut, and it is
   //   only part of this reader can see from there. Same shape as pool grid's `is_pool_stale`
   //   and diagnostics tick's own `open` check; section handler is what redeems flag.
-  count_objects.textContent =
-    '(' + nimSceneCount() + ' of ' + nimSceneCapacity() + ')';
+  count_objects.textContent = nimObjectsHeld();
   // These two belong to *apply* section and to button above list, not to.
   //   rows -- they are refreshed here only because every caller that changes scene
   //   already calls this. So they run whether or not rows do: gating them behind

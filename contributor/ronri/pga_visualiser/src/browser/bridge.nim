@@ -999,6 +999,16 @@ proc nimPoolCellColors(): FlatBuffer {.exportc.} =
 
 #[ Shown Text ]#
 
+proc readingText(write: proc(line: var openArray[char], cursor: var int)): cstring =
+  ## Run one reading's appender into fresh line, and hand back text it wrote.
+  var
+    line: array[32, char]
+    cursor = 0
+  write(line, cursor)
+  finishChars(line, cursor)
+  cstring(line.toText)
+
+
 proc nimWording(key: cint): cstring {.exportc.} =
   ## Report text reader sees for one catalogue key.
   ##   Page names key through `Wording`.
@@ -1024,8 +1034,8 @@ proc nimDemoWording(objects: cint, is_default: bool): cstring {.exportc.} =
 #   Page wrote its own copies and two drifted.
 #     One press of `delete` counted what it removed here.
 #     Same removal named whole selection instead there.
-#   Sentence page alone can reach -- its download routes, its read errors -- stays in
-#   `state.ts` and is not here.
+#   Sentence page alone can reach -- its download routes, its zips -- crosses here too, since
+#   catalogue holds each word that reader meets.
 
 proc nimMessageSeconds(): seq[float32] {.exportc.} =
   ## Report `[seconds_standing, seconds_fading]` outcome is shown for.
@@ -1062,6 +1072,157 @@ proc nimRemovedMessage(label: cstring): cstring {.exportc.} =
 proc nimOrreryMessage(count, capacity: cint): cstring {.exportc.} =
   ## Report demo scene replacing whatever stood before it.
   cstring(orreryMessage(LANGUAGE_PAGE, int(count), int(capacity)))
+
+
+
+#[ File Messages ]#
+
+proc nimFileSavedMessage(name: cstring): cstring {.exportc.} =
+  ## Report host having saved file under `name`.
+  cstring(fileSavedMessage(LANGUAGE_PAGE, $name))
+
+
+proc nimFileSharedMessage(name: cstring): cstring {.exportc.} =
+  ## Report file handed to platform's share sheet.
+  cstring(fileSharedMessage(LANGUAGE_PAGE, $name))
+
+
+proc nimFileHandedMessage(name: cstring): cstring {.exportc.} =
+  ## Report file handed to browser to download.
+  cstring(fileHandedMessage(LANGUAGE_PAGE, $name))
+
+
+proc nimSceneReadyMessage(count: cint): cstring {.exportc.} =
+  ## Report scene file waiting behind link.
+  cstring(sceneReadyMessage(LANGUAGE_PAGE, int(count)))
+
+
+proc nimImageReadyMessage(width, height: cint): cstring {.exportc.} =
+  ## Report image waiting behind link.
+  cstring(imageReadyMessage(LANGUAGE_PAGE, int(width), int(height)))
+
+
+proc nimLinkSaving(name: cstring): cstring {.exportc.} =
+  ## Name link that saves file under `name`.
+  cstring(linkSaving(LANGUAGE_PAGE, $name))
+
+
+proc nimFileUnreadMessage(path: cstring): cstring {.exportc.} =
+  ## Refuse file that could not be read at all.
+  cstring(fileUnreadMessage(LANGUAGE_PAGE, $path))
+
+
+proc nimFileForeignMessage(path: cstring): cstring {.exportc.} =
+  ## Refuse file that is no scene file.
+  cstring(fileForeignMessage(LANGUAGE_PAGE, $path))
+
+
+proc nimFileVersionMessage(path: cstring): cstring {.exportc.} =
+  ## Refuse scene file of version that this build cannot read.
+  cstring(fileVersionMessage(LANGUAGE_PAGE, $path))
+
+
+proc nimFileBasisMessage(path: cstring): cstring {.exportc.} =
+  ## Refuse scene file of another algebra.
+  cstring(fileBasisMessage(LANGUAGE_PAGE, $path, ord(Basis.high) + 1))
+
+
+proc nimFileFullMessage(path: cstring, count: cint): cstring {.exportc.} =
+  ## Refuse scene file that holds more objects than this build does.
+  cstring(fileFullMessage(LANGUAGE_PAGE, $path, int(count), OBJECTS_MAX))
+
+
+proc nimFileCutMessage(path: cstring; index, part: cint): cstring {.exportc.} =
+  ## Refuse scene file that ends partway through object at `index`.
+  cstring(fileCutMessage(LANGUAGE_PAGE, $path, int(index), FilePart(part)))
+
+
+proc nimFileInkMessage(path: cstring, index: cint): cstring {.exportc.} =
+  ## Refuse scene file whose object names ink or radius this build has none of.
+  cstring(fileInkMessage(LANGUAGE_PAGE, $path, int(index)))
+
+
+proc nimFileLoadedMessage(path: cstring, count: cint): cstring {.exportc.} =
+  ## Report scene file replacing scene.
+  cstring(fileLoadedMessage(LANGUAGE_PAGE, $path, int(count)))
+
+
+
+#[ Diagnostic Readings ]#
+
+proc nimDurationReading(milliseconds: float): cstring {.exportc.} =
+  ## Report one duration, with its unit.
+  cstring(durationReading(LANGUAGE_PAGE, milliseconds))
+
+
+proc nimFrameReading(milliseconds: float): cstring {.exportc.} =
+  ## Report mean time of one frame, and rate it gives.
+  cstring(frameReading(LANGUAGE_PAGE, milliseconds))
+
+
+proc nimTailReading(milliseconds: float, frames: cint): cstring {.exportc.} =
+  ## Report what slowest frame in hundred took.
+  cstring(tailReading(LANGUAGE_PAGE, milliseconds, int(frames)))
+
+
+proc nimAxisReading(milliseconds: float, is_logarithmic: bool): cstring {.exportc.} =
+  ## Report what axis of exceedance curve spans.
+  cstring(axisReading(LANGUAGE_PAGE, milliseconds, is_logarithmic))
+
+
+proc nimPhaseReading(recent, settled: float): cstring {.exportc.} =
+  ## Report time of one step of frame.
+  cstring(phaseReading(LANGUAGE_PAGE, recent, settled))
+
+
+proc nimTallyReading(drawn, standing: cint): cstring {.exportc.} =
+  ## Report how many things step drew, of how many stand.
+  cstring(tallyReading(LANGUAGE_PAGE, int(drawn), int(standing)))
+
+
+proc nimSlowestPart(name: cstring, milliseconds: float): cstring {.exportc.} =
+  ## Report one part of slowest frame, and what it took.
+  cstring(slowestPart(LANGUAGE_PAGE, $name, milliseconds))
+
+
+proc nimSlowestReading(
+  page: float, parts_page: seq[cstring], browser: float, parts_browser: seq[cstring],
+): cstring {.exportc.} =
+  ## Report slowest frame split between page and browser.
+  ##   Parts are what `nimSlowestPart` gave, so script orders them and joins none.
+  var texts_page, texts_browser: seq[string]
+  for part in parts_page: texts_page.add $part
+  for part in parts_browser: texts_browser.add $part
+  cstring(slowestReading(LANGUAGE_PAGE, page, texts_page, browser, texts_browser))
+
+
+proc nimShareReading(percent: float, samples: cint): cstring {.exportc.} =
+  ## Report one side's share of busy samples, as window writes it.
+  readingText(proc(line: var openArray[char], cursor: var int) =
+    appendShare(line, cursor, LANGUAGE_PAGE, percent, int(samples)))
+
+
+proc nimCrossingReading(mean: float, frames: cint): cstring {.exportc.} =
+  ## Report values crossing boundary for each frame, as window writes them.
+  readingText(proc(line: var openArray[char], cursor: var int) =
+    appendCrossing(line, cursor, LANGUAGE_PAGE, mean, int(frames)))
+
+
+proc nimMemoryReading(used, capacity: float): cstring {.exportc.} =
+  ## Report bytes used of bytes there are, as window writes its arenas.
+  readingText(proc(line: var openArray[char], cursor: var int) =
+    appendMemory(line, cursor, LANGUAGE_PAGE, used, capacity))
+
+
+proc nimObjectsHeld(): cstring {.exportc.} =
+  ## Report how many objects scene holds, of how many it can, as window heads its list.
+  readingText(proc(line: var openArray[char], cursor: var int) =
+    appendObjectsHeld(line, cursor, LANGUAGE_PAGE, SCENE_PAGE.len, OBJECTS_MAX))
+
+
+proc nimHandlesSaid(count, capacity: cint): cstring {.exportc.} =
+  ## Report what picture of object pool shows, for screen reader.
+  cstring(handlesSaid(LANGUAGE_PAGE, int(count), int(capacity)))
 
 
 
@@ -1552,16 +1713,6 @@ proc nimSetCameraMotorAt(basis: cint, value: cfloat): bool {.exportc.} =
   TWEEN_CAMERA.halt()
   CAMERA_PAGE = CAMERA_PAGE.placedAtMotor(settled.get)
   true
-
-
-proc readingText(write: proc(line: var openArray[char], cursor: var int)): cstring =
-  ## Run one reading's appender into fresh line, and hand back text it wrote.
-  var
-    line: array[32, char]
-    cursor = 0
-  write(line, cursor)
-  finishChars(line, cursor)
-  cstring(line.toText)
 
 
 proc nimCameraAzimuthReading(): cstring {.exportc.} =

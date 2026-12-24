@@ -154,7 +154,10 @@ elementById('button-apply').addEventListener('click', () => {
     toast(nimWording(Wording.NoteSceneFull));
     return;
   }
-  if (first === undefined || second === undefined) { toast('Pick two objects.'); return; }
+  if (first === undefined || second === undefined) {
+    toast(nimWording(Wording.NotePickTwo));
+    return;
+  }
   const result = nimApplyOperation(
     parseInt(picker_operation.value, 10), first, second, now());
   toast(result.message);

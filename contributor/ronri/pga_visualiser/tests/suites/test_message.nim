@@ -67,6 +67,46 @@ suite "Message":
     check "point" notin said(NoteSceneEmpty)
 
 
+  test "each message that counts reads at none, one and several":
+    # Fault: `object(s)` gave both forms, and neither read well (Article XIII.4).
+    const language = LANGUAGE_DEFAULT
+    for (count, objects, frames) in [
+      (0, "0 objects", "0 frames"), (1, "1 object", "1 frame"), (2, "2 objects", "2 frames"),
+    ]:
+      check deletedMessage(language, count) == &"Deleted {objects}."
+      check visibilityMessage(language, count, is_shown = true) == &"Showed {objects}."
+      check orreryMessage(language, count, 5) ==
+          &"Loaded the orrery: {objects}, {5 - count} handles free."
+      check sceneReadyMessage(language, count) == &"A scene file holding {objects} is ready."
+      check fileLoadedMessage(language, "a.pgascene", count) ==
+          &"Loaded {objects} from `a.pgascene`."
+      check fileFullMessage(language, "a.pgascene", count, 5) ==
+          &"`a.pgascene` holds {objects}, more than the 5 that this build can hold."
+      check tailReading(language, 20.1, count) == &"1 in 100: 20.1 ms · {frames}"
+
+
+  test "a file refused is named, and each part it stops in has a sentence of its own":
+    const
+      language = LANGUAGE_DEFAULT
+      path = "a.pgascene"
+    var seen: HashSet[string]
+    for part in FilePart:
+      let text = fileCutMessage(language, path, 3, part)
+      check text.startsWith("`a.pgascene` is truncated")
+      check text.endsWith(".")
+      check ("object 3" in text) == (part != FilePart.Count)
+      seen.incl text
+    check seen.len == ord(FilePart.high) + 1
+    for text in [
+      fileUnreadMessage(language, path), fileForeignMessage(language, path),
+      fileVersionMessage(language, path), fileBasisMessage(language, path, 16),
+      fileInkMessage(language, path, 3), fileSavedMessage(language, path),
+      fileSharedMessage(language, path), fileHandedMessage(language, path),
+    ]:
+      check &"`{path}`" in text
+      check text.endsWith(".")
+
+
   test "every sentence fits the storage window draws it through":
     # Window copies outcome into `MESSAGE_MAX` chars and marks truncation with ellipsis.
     #   Longest sentence here is orrery's at full pool.

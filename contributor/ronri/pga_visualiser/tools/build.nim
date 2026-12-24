@@ -329,6 +329,7 @@ proc declare() =
   var enums = ""
   for (name, members) in [
     ("Wording", keys),
+    ("FilePart", keysEnum(readFile(PATH_WORDING_NIM), "FilePart")),
     ("BackOut", keysEnum(readFile(PATH_INTERACTION_NIM), "BackOut")),
     ("Shader", keysEnum(readFile(PATH_SHADERS_NIM), "Shader")),
     ("Dialect", keysEnum(readFile(PATH_SHADERS_NIM), "Dialect")),
@@ -377,10 +378,6 @@ const SHOWING_CALLS = [
 
 const DECLARATION_CAPTION = "TITLE* ="
   ## Name declaration desktop's window caption is read from, and only shown text entry point holds.
-
-const SHOWING_WRITES = [".title = ", ".textContent = ", ".innerHTML = "]
-  ## List browser properties that put text in front of reader, swept same way.
-  ##   Assigned rather than passed, so they are matched as writes.
 
 proc isLiteralShown(line, call: string): bool =
   ## Report whether call on this line hands literal text rather than named key.
@@ -446,12 +443,7 @@ proc checkWording() =
   for (line, text) in wordsMarkup(readFile(PATH_SHELL)):
     found.add PATH_SHELL & ":" & $line & ": " & text
   for path in walkFiles("src" / "browser" / "*.ts"):
-    let lines = readFile(path).splitLines
-    for i, line in lines:
-      for write in SHOWING_WRITES:
-        if isLiteralShown(line, write):
-          found.add path & ":" & $(i + 1) & ": " & line.strip
-          break
+    for (line, text) in wordsScript(readFile(path)): found.add path & ":" & $line & ": " & text
   block:
     # Help table names keys and composes them; word quoted there is copy catalogue lost.
     let lines = readFile(PATH_HELP_NIM).splitLines

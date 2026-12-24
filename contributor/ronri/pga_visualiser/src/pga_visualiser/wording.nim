@@ -127,6 +127,8 @@ type Wording* = enum
   NameDiagnosticsLog, NameDiagnosticsSlowest, NameDiagnosticsSplit, NameDiagnosticsExperiments,
   NameDiagnosticsRatio, NameDiagnosticsOverlay, NameDiagnosticsRamp, NameDiagnosticsCut,
   NameDiagnosticsHeap, NameDiagnosticsUnavailable,
+  NameSlowestBuild, NameSlowestHover, NameSlowestUpload, NameSlowestOverlay, NameSlowestUi,
+  NameSlowestRender, NameSlowestTasks, NameSlowestTasksLight, NameSlowestScript,
   NamePhaseBuild, NamePhaseCamera, NamePhasePlace, NamePhaseFurniture, NamePhaseGrid,
   NamePhaseAxes, NamePhaseScene, NamePhasePoints, NamePhaseLines, NamePhasePlanes, NamePhaseSky,
   NamePhasePreview, NamePhaseSelected, NamePhaseMatrix, NamePhaseFlatten, NamePhaseUnaccounted,
@@ -147,7 +149,9 @@ type Wording* = enum
   NoteDiagnosticsShareWaiting, NoteDiagnosticsCrossingWaiting, NoteDiagnosticsShareLinux,
   NoteDiagnosticsShareFrames, NoteDiagnosticsShareBrowser, NoteDiagnosticsSharePolicy,
   NoteDiagnosticsClockCoarse,
-  NoteSaveByHold, NoteSaveBlocked, NameSaveDismiss,
+  NoteSaveByHold, NoteSaveBlocked, NameSaveDismiss, NoteSaveDeclined, NoteSaveWaiting,
+  NoteImageCapturing, NoteImageFailed, NoteZipDirectory, NoteZipPacked, NoteZipScene,
+  NameFileScene, NameFileImage, NotePickTwo,
   NoteSceneFull, NoteSceneEmpty, NoteCancelled, NoteUndoEnd, NoteRedoEnd,
 
   NameTabDrag, NameTabSelect, NameTabMenu, NameTabPanel, NameTabCamera, NameTabKeys,
@@ -424,6 +428,18 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   # Stands for figure that browser does not give.
   NameDiagnosticsUnavailable: [Language.English: "unavailable"],
 
+  # Short names of same steps, for slowest frame's one line, where row's own name is too long.
+  NameSlowestBuild: [Language.English: "build"],
+  NameSlowestHover: [Language.English: "hover"],
+  NameSlowestUpload: [Language.English: "upload"],
+  NameSlowestOverlay: [Language.English: "overlay"],
+  NameSlowestUi: [Language.English: "ui"],
+  NameSlowestRender: [Language.English: "render"],
+  # Long tasks of main thread, as browser reports them; it reports none under 50 ms.
+  NameSlowestTasks: [Language.English: "tasks"],
+  NameSlowestTasksLight: [Language.English: "tasks <50"],
+  NameSlowestScript: [Language.English: "script"],
+
   # Steps of one frame, in order diagnostics lists them; each heads its time.
   NamePhaseBuild: [Language.English: "build (bridge)"],
   NamePhaseCamera: [Language.English: "camera + framing"],
@@ -551,6 +567,22 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
           "tab and save from there.",
   ],
   NameSaveDismiss: [Language.English: "dismiss"],
+  # Host's own save, where reader said no, and where it already asks about another file.
+  NoteSaveDeclined: [Language.English: "Not saved."],
+  NoteSaveWaiting: [Language.English: "A save is already waiting for an answer."],
+  NoteImageCapturing: [Language.English: "Capturing the next frame."],
+  NoteImageFailed: [Language.English: "The browser could not encode this frame as a PNG."],
+  # Zip that reader loads, since host's save wraps scene in one.
+  NoteZipDirectory: [Language.English: "File is a zip with no directory."],
+  NoteZipPacked: [
+    Language.English: "File is a zip that packs its scene in a way this browser cannot open.",
+  ],
+  NoteZipScene: [Language.English: "File is a zip that holds no scene file."],
+  # Names of files page saves, before their extension.
+  NameFileScene: [Language.English: "scene"],
+  NameFileImage: [Language.English: "pga_visualiser"],
+  # Apply button of page, pressed with operand missing.
+  NotePickTwo: [Language.English: "Pick two objects."],
 
   # Outcomes that hold no value; one that holds value is func below.
   #   Refusal for want of free handle, then for want of operand. "object" is glossary's word for
@@ -892,6 +924,118 @@ func orreryMessage*(language: Language; count, capacity: int): string =
 
 
 
+#[ Files ]#
+
+type FilePart* = enum
+  ## Define part of scene file that reading stopped in, for file cut short.
+  Count, Object, Label, Geometry, Radius, Shine
+
+
+func fileSavedMessage*(language: Language, name: string): string =
+  ## Report host having saved file under `name`.
+  ##   Apart from `savedMessage`, which is edit to object: two meanings, one English word.
+  case language
+  of Language.English: "Saved `" & name & "`."
+
+
+func fileSharedMessage*(language: Language, name: string): string =
+  ## Report file handed to platform's share sheet.
+  case language
+  of Language.English: "Shared `" & name & "`."
+
+
+func fileHandedMessage*(language: Language, name: string): string =
+  ## Report file handed to browser, which says itself what became of it.
+  case language
+  of Language.English: "Handed `" & name & "` to the browser to download."
+
+
+func sceneReadyMessage*(language: Language, count: int): string =
+  ## Report scene file waiting behind link, by how many objects it holds.
+  case language
+  of Language.English:
+    "A scene file holding " & objectsCounted(language, count) & " is ready."
+
+
+func imageReadyMessage*(language: Language; width, height: int): string =
+  ## Report image waiting behind link, by its size in pixels.
+  case language
+  of Language.English:
+    "An image of this view is ready, at " & $width & " × " & $height & " pixels."
+
+
+func linkSaving*(language: Language, name: string): string =
+  ## Name link that saves file under `name`.
+  case language
+  of Language.English: "save " & name
+
+
+func fileUnreadMessage*(language: Language, path: string): string =
+  ## Refuse file that could not be read at all.
+  case language
+  of Language.English: "Could not read `" & path & "`."
+
+
+func fileForeignMessage*(language: Language, path: string): string =
+  ## Refuse file that is no scene file.
+  case language
+  of Language.English: "`" & path & "` is not a scene file."
+
+
+func fileVersionMessage*(language: Language, path: string): string =
+  ## Refuse scene file of version that this build cannot read.
+  case language
+  of Language.English: "`" & path & "` is a scene file of a version this build cannot read."
+
+
+func fileBasisMessage*(language: Language, path: string, terms: int): string =
+  ## Refuse scene file of another algebra, by how many terms this build's multivector has.
+  case language
+  of Language.English:
+    "`" & path & "` was saved under a different PGA dimension or metric; this build reads " &
+        $terms & "-term multivectors."
+
+
+func fileFullMessage*(language: Language, path: string; count, capacity: int): string =
+  ## Refuse scene file that holds more objects than this build does.
+  case language
+  of Language.English:
+    "`" & path & "` holds " & objectsCounted(language, count) & ", more than the " & $capacity &
+        " that this build can hold."
+
+
+func fileCutMessage*(language: Language, path: string, index: int, part: FilePart): string =
+  ## Refuse scene file that ends partway, by object and part of it that reading stopped in.
+  ##   One whole sentence for each part, since language may inflect word for it.
+  case language
+  of Language.English:
+    case part
+    of FilePart.Count: "`" & path & "` is truncated; no object count."
+    of FilePart.Object: "`" & path & "` is truncated partway through object " & $index & "."
+    of FilePart.Label:
+      "`" & path & "` is truncated partway through object " & $index & "'s label."
+    of FilePart.Geometry:
+      "`" & path & "` is truncated partway through object " & $index & "'s geometry."
+    of FilePart.Radius:
+      "`" & path & "` is truncated partway through object " & $index & "'s radius."
+    of FilePart.Shine:
+      "`" & path & "` is truncated partway through object " & $index & "'s shine."
+
+
+func fileInkMessage*(language: Language, path: string, index: int): string =
+  ## Refuse scene file whose object names ink or radius this build has none of.
+  case language
+  of Language.English:
+    "`" & path & "` names an unknown palette index or radius for object " & $index & "."
+
+
+func fileLoadedMessage*(language: Language, path: string, count: int): string =
+  ## Report scene file replacing scene, by how many objects it held.
+  case language
+  of Language.English: "Loaded " & objectsCounted(language, count) & " from `" & path & "`."
+
+
+
 #[ Readings ]#
 
 func appendDegrees*(
@@ -927,3 +1071,137 @@ func appendRuler*(
   of Language.English:
     appendMagnitude(storage, cursor, span)
     appendChars(storage, cursor, if span == 1.0: " unit" else: " units")
+
+
+func appendObjectsHeld*(
+  storage: var openArray[char]; cursor: var int; language: Language; count, capacity: int
+) =
+  ## Write how many objects scene holds, of how many it can, beside objects heading.
+  case language
+  of Language.English:
+    appendChars(storage, cursor, "(")
+    appendInt(storage, cursor, count)
+    appendChars(storage, cursor, " of ")
+    appendInt(storage, cursor, capacity)
+    appendChars(storage, cursor, ")")
+
+
+func appendShare*(
+  storage: var openArray[char],
+  cursor: var int,
+  language: Language,
+  percent: float,
+  samples: int,
+) =
+  ## Write share of busy samples, and how many samples it rests on: `12.3%, n 400`.
+  case language
+  of Language.English:
+    appendFixed(storage, cursor, percent, 1)
+    appendChars(storage, cursor, "%, n ")
+    appendInt(storage, cursor, samples)
+
+
+func appendCrossing*(
+  storage: var openArray[char], cursor: var int, language: Language, mean: float, frames: int
+) =
+  ## Write values crossing boundary for each frame, and how many frames mean rests on.
+  case language
+  of Language.English:
+    appendFixed(storage, cursor, mean, 1)
+    appendChars(storage, cursor, ", n ")
+    appendInt(storage, cursor, frames)
+
+
+func appendMemory*(
+  storage: var openArray[char]; cursor: var int; language: Language; used, capacity: float
+) =
+  ## Write bytes used of bytes there are, in mebibytes: `12.1 / 4096 MiB`.
+  const bytes_mebibyte = 1024.0 * 1024.0
+  case language
+  of Language.English:
+    appendFixed(storage, cursor, used / bytes_mebibyte, 1)
+    appendChars(storage, cursor, " / ")
+    appendFixed(storage, cursor, capacity / bytes_mebibyte, 0)
+    appendChars(storage, cursor, " MiB")
+
+
+
+#[ Readings of Page ]#
+
+# Page's own diagnostics write these five times each second while they are shown.
+#   So each returns `string`, which window's readings above may not: they are drawn each frame.
+
+func framesCounted*(language: Language, count: int): string =
+  ## Name `count` frames, singular where there is one; term, as `objectsCounted` is.
+  case language
+  of Language.English: (if count == 1: "1 frame" else: $count & " frames")
+
+
+func durationReading*(language: Language, milliseconds: float): string =
+  ## Write one duration: `27.2 ms`.
+  case language
+  of Language.English: fixedText(milliseconds, 1) & " ms"
+
+
+func frameReading*(language: Language, milliseconds: float): string =
+  ## Write mean time of one frame, and rate it gives: `16.67 ms (60 fps)`.
+  ##   Rate stops at 1000, since clock of 1 ms can read frame as none at all.
+  case language
+  of Language.English:
+    fixedText(milliseconds, 2) & " ms (" & fixedText(1000.0 / max(milliseconds, 1.0), 0) & " fps)"
+
+
+func tailReading*(language: Language, milliseconds: float, frames: int): string =
+  ## Write what slowest frame in hundred took, and how many frames it rests on.
+  case language
+  of Language.English:
+    "1 in 100: " & durationReading(language, milliseconds) & " · " &
+        framesCounted(language, frames)
+
+
+func axisReading*(language: Language, milliseconds: float, is_logarithmic: bool): string =
+  ## Write what axis of curve spans, and scale it is read against.
+  ##   Mode is named here as well as lit on its own switch, so picture of drawer says which.
+  case language
+  of Language.English:
+    "frames under · 0–" & fixedText(milliseconds, 0) & " ms" &
+        (if is_logarithmic: " · log" else: "")
+
+
+func phaseReading*(language: Language; recent, settled: float): string =
+  ## Write time of one step: mean over last 200 ms, and settled figure in brackets.
+  case language
+  of Language.English: fixedText(recent, 2) & " (" & fixedText(settled, 2) & ") ms"
+
+
+func tallyReading*(language: Language; drawn, standing: int): string =
+  ## Write how many things step drew, beside its name: `(3)`, or `(3 of 5)` where some were not.
+  case language
+  of Language.English:
+    if drawn == standing: "(" & $drawn & ")" else: "(" & $drawn & " of " & $standing & ")"
+
+
+func slowestPart*(language: Language, name: string, milliseconds: float): string =
+  ## Write one part of slowest frame: step, listener or event, and what it took.
+  case language
+  of Language.English: name & " " & fixedText(milliseconds, 1)
+
+
+func slowestReading*(
+  language: Language, page: float, parts_page: openArray[string], browser: float,
+  parts_browser: openArray[string],
+): string =
+  ## Write slowest frame split between page and browser, each with its largest parts.
+  ##   `27.2 (build 14.6, ui 12.1) · 3.1 (render 3.0)`; no bracket where no part is named.
+  func side(total: float, parts: openArray[string]): string =
+    ## Write one side: its total, and its parts in brackets.
+    fixedText(total, 1) & (if parts.len == 0: "" else: " (" & parts.join(", ") & ")")
+  case language
+  of Language.English: side(page, parts_page) & " · " & side(browser, parts_browser)
+
+
+func handlesSaid*(language: Language; count, capacity: int): string =
+  ## Say what picture of object pool shows, for reader who cannot see it.
+  case language
+  of Language.English:
+    $count & " of " & $capacity & " object handles in use, one cell each"
