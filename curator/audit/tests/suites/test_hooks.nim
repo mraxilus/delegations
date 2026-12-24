@@ -1762,6 +1762,8 @@ suite "Hooks":
     # Case as found: delegate replied to refusal with one line, while its push stood undone.
     #   Hook passes such reply, so nothing woke delegate for 17 min.
     # Domain: each act that `stop` asks for alone, all of them, and sign-off refused.
+    check LINE_OWED.startsWith("Before that reply, do each other act that you owe now")
+    check "only run, subagent or timer already started wakes you" in LINE_OWED  # review of #1671
     let held = @[finding("", 0, "Held.")]
     for reason in [
       reasonStop(held, []),
