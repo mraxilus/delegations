@@ -22,6 +22,7 @@
 ##   | `read`         | show card of what reader knows of word, as `read` explains it        |
 ##   | `findShown`    | run `find` for query, or `show` for empty query, and list things     |
 ##   | `openThing`    | put thing of name in front, with its tags                            |
+##   | `takeIndex`    | hold index host read again, and draw thing in front                  |
 ##   |----------------|----------------------------------------------------------------------|
 
 {.experimental: "strictFuncs".}
@@ -336,6 +337,12 @@ proc findShown*(query: string) =
   if entities.len == 0:
     let text = if TAGGING_PAGE.index.entities.len == 0: TEXT_EMPTY_INDEX else: TEXT_FOUND_NONE
     discard hosts.found.append(make("li", "empty", text))
+
+
+proc takeIndex*(index: Index) =
+  ## Hold index host read again, as where other page changed it, and draw thing in front.
+  TAGGING_PAGE.index = index
+  renderFront()
 
 
 proc suggest*(pairs: openArray[Pair]) =

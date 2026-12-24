@@ -15,6 +15,7 @@
 ##   Index stays in storage of browser, as text index file holds (`toText`, `readIndex`).
 ##     Cost: it lasts only where browser keeps storage, and one viewer alone sees it.
 ##     Text there that `readIndex` refuses stays as it is, as `tagger` leaves such file.
+##     Pages of one browser share index, and each takes change that other made.
 ##
 ##   |-------------|---------------------------------------------------------------------------|
 ##   | Routine     | Effect                                                                    |
@@ -204,6 +205,18 @@ proc listFound() =
   select(0)
 
 
+proc storageChanged(event: JsObject) =
+  ## Take index other page of browser kept, so next act here goes on from it and writes over none.
+  ##   Browser gives this event to each page of same storage but one that wrote.
+  ##     Cost: page that browser brings back by its button Back heard no change made meanwhile.
+  ##     Next act there writes over that change.
+  if event.key.isTruthy and event.key.toText != KEY_INDEX: return
+  let (index, problem) = readKept()
+  if problem.len == 0: takeIndex(index)
+  warn(problem)
+  if not byId("palette-back").hidden.to(bool): listFound()
+
+
 proc openFind(query: string) =
   ## Open panel of search on query, and list what it finds.
   byId("query").value = cstring(query)
@@ -291,6 +304,7 @@ proc load() =
   byId("copy").listen("click", proc(event: JsObject) = discard copy())
   byId("find-open").listen("click", proc(event: JsObject) = openFind(""))
   byId("query").listen("input", proc(event: JsObject) = listFound())
+  WINDOW.listen("storage", storageChanged)
   byId("palette-back").listen("click", proc(event: JsObject) =
     if event.target == byId("palette-back"): closeFind())
   DOCUMENT.listen("keydown", keyPressed)
