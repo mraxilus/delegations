@@ -48,6 +48,7 @@ const  # lo stodi pe le cipra
   QUERY_GLOSSES = "glosses"  ## le se sisku poi pa se zukte po'o cu mapti ke'a
   SAMPLE_BREAK = "la .gendlin."  ## le cmene be le mupli poi zo ni'o cu krasi ke'a
   TEXTS_STORED = 20  ## le klani be lo se ciska poi le samtci cu ralte ca lo nu le prenu cu sisku
+  TEXT_CARD = "mi klama le zarci"  ## le selci'a poi pa valsi pe ke'a cu ponse pa karda
   TEXTS_FEW = 2  ## le klani be lo se ciska poi ro ri ponse pa batke ne'i le liste
   INDEXES_GROWTH_MOST = 1.1
     ## le traji klani be lo nu zenba poi le nu cipra lo stuna'u cu pilno ke'a
@@ -723,6 +724,43 @@ proc runSuite() {.async.} =
       expectThat labels == labelsShown(), "labels after " & act & " right after letter are those " &
           "of whole draw; got `" & $labels & "` for `" & $labelsShown() & "`"
   ended "Menu and arrow right after letter draw no reading of other text, and touch no other part"
+
+  # le papri cu pixra le se tcidu poi denpa pu lo nu xruti le korbi
+  #   .i ki'u bo pa karda cu cmene pa valsi ta'i le stuna'u be ri ne'i le pu se tcidu
+  block:
+    let
+      editor = DOCUMENT.getElementById("editor")
+      back = DOCUMENT.getElementById("palette-back")
+      input = DOCUMENT.getElementById("palette-input")
+      at_end = cstring(TEXT_CARD).lengthUnits
+    for (act, word, typed, closing, text) in [
+        ("Escape after new word", 0, " b", "Escape", TEXT_CARD & " b"),
+        ("sign typed twice after new word", 0, " b", "/", TEXT_CARD & " b/"),
+        ("Escape after all text went", 3, "", "Escape", "")]:
+      await textWritten(TEXT_CARD)
+      wordsIn(0)[word].clicked
+      for _ in 0..<FRAMES_WIDTH: await nextFrame()
+      expectThat not DOCUMENT.querySelector(".lesson .card").isNull, "card is open"
+      postsHeld()
+      selected(if typed == "": 0 else: at_end, at_end)
+      await nextFrame()
+      if typed == "": editor.inputted("deleteContentBackward", nil)
+      for letter in typed:
+        editor.inputted("insertText", cstring($letter))
+        await nextFrame()
+      editor.keyed("/")
+      await nextFrame()
+      expectThat not back.hidden.to(bool), "menu opens while reading waits"
+      input.keyed(cstring(closing))
+      let now = $current().text
+      # le bavla'i lerfu cu jarco le stuzi be le korbi ji'a va'o lo nu le selci'a cu kunti
+      editor.inputted("insertText", "a")
+      postsLet()
+      await settled()
+      expectThat back.hidden.to(bool) and now == text and $current().text == text & "a",
+          act & " leaves text and caret where writer had them; got `" & now & "`, and `" &
+          $current().text & "` after next letter"
+  ended "Menu that closes before its reading comes puts caret back at its place, with card open"
 
   # le batke pe lo kunti lerfu cu fukpi le se tcidu pa roi po'o to `VII.1` toi
   #   .i pa nu fukpi cu kancu ro valsi .e ro linji pe le selci'a
