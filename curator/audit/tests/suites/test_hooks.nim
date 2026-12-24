@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, options, os, osproc, sequtils, strutils, tempfiles, times, unittest]
+import std/[json, options, os, osproc, random, sequtils, strutils, tempfiles, times, unittest]
 import ../../../knower/src/knower/blocks
 from ../../../knower/src/knower/claims_log import OptionChoice, Pick
 import ../../../knower/tests/suites/fixtures_blocks
@@ -3739,6 +3739,60 @@ suite "Hooks":
     discard root.git("commit -q -m 'chore(curator): source of knower'")
     check runHook(root, toolchain, "path") == "built from b"
     check readFile(toolchain / "builds.log").countLines == built + 7  # knower source moved key
+
+
+  test "start leaves no compiler where its download stops early, and next start fetches it (#1668)":
+    # Case as found: tarball of 2.4.4 cut at 70% left `bin/nim`, and no `lib/system.nim`.
+    #   That compiler answered its version, so no later start fetched it again.
+    # Stub `curl` writes real tarball, whole or cut, and real `sh` and `tar` run beneath it.
+    #   `PATH` holds no compiler, as in fresh container.
+    const hooks_script = staticRead("../../../../.claude/hooks.sh")
+    let
+      root = repoTemp()
+      cache = createTempDir("delegations_", "_cache")
+      tools = createTempDir("delegations_", "_tools")
+    defer:
+      removeDir(root)
+      removeDir(cache)
+      removeDir(tools)
+
+    proc runStart(share: int): tuple[output: string, exitCode: int] =
+      ## Run hook file at start, with download that stops after share of tarball, in percent.
+      writeFile(tools / "curl", "#!/bin/sh\nhead -c $((" & $share & " * $(wc -c < " &
+        (tools / "nim.tar.xz").quoteShell & ") / 100)) " & (tools / "nim.tar.xz").quoteShell & "\n")
+      inclFilePermissions(tools / "curl", {fpUserExec})
+      execCmdEx("PATH=" & tools.quoteShell & ":/usr/bin:/bin KNOLLER_NIM_DIR=" & cache.quoteShell &
+        " CLAUDE_ENV_FILE= sh " & (root / ".claude" / "hooks.sh").quoteShell & " start")
+
+    # Pack compiler first and its library after it, as release does.
+    #   Random bytes compress to no fewer, so cut falls inside library.
+    var
+      generator = initRand(1668)
+      library = ""
+    for _ in 1 .. 200_000: library.add char(generator.rand(255))
+    tools.writeInto("nim-0.0.1/bin/nim", "#!/bin/sh\n" &
+      "for a in \"$@\"; do case \"$a\" in -o:*) out=\"${a#-o:}\" ;; esac; done\n" &
+      "printf '#!/bin/sh\\necho built\\n' > \"$out\" && chmod +x \"$out\"\n")
+    inclFilePermissions(tools / "nim-0.0.1" / "bin" / "nim", {fpUserExec})
+    tools.writeInto("nim-0.0.1/lib/system.nim", library)
+    let packed = execCmdEx("tar cJf nim.tar.xz nim-0.0.1/bin nim-0.0.1/lib", workingDir = tools)
+    check packed.exitCode == 0
+    root.writeInto(".claude/hooks.sh", hooks_script)
+    root.writeInto("curator/audit/audit.nimble", "requires \"nim == 0.0.1\"\n")
+    root.writeInto("koch.nim", "a")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(curator): hooks'")
+
+    for share in [0, 1, 50, 99]:
+      let (output, code) = runStart(share)
+      checkpoint $share & ": " & output
+      check code != 0
+      check toSeq(walkDir(cache)).len == 0  # neither compiler nor rest of unpack
+    let (output, code) = runStart(100)
+    checkpoint output
+    check code == 0 and output.strip == "built"
+    check readFile(cache / "0.0.1" / "lib" / "system.nim") == library
+    check toSeq(walkDir(cache)).len == 1
 
 
   test "hook file and koch built from this checkout refuse coordinator by its branch (#1525)":
