@@ -1,0 +1,99 @@
+## Run `Literals` suite: one module of shared suite, which `../suites.nim` imports in order.
+
+{.experimental: "strictFuncs".}
+
+import ./fixtures
+import ../../tools/literals
+
+
+
+suite "Literals":
+  test "markup is read for each text and each attribute that a reader meets":
+    # Fault: guard read `title` of markup alone, so 61 texts of page stood outside catalogue.
+    check wordsMarkup("<b>slowest frame</b>") == @[(1, "slowest frame")]
+    check wordsMarkup("<p>\n  of which</p>") == @[(2, "of which")]
+    for attribute in ["alt", "aria-label", "placeholder", "title"]:
+      check wordsMarkup("<i " & attribute & "=\"close help\"></i>") == @[(1, "close help")]
+    check wordsMarkup("<i\n  aria-label=\"menu\">@WORD:NameChipMenu@</i>").len == 1
+    # Text around token is word too, and token inside attribute is not.
+    check wordsMarkup("<b>@WORD:NameHeadView@ here</b>").len == 1
+    check wordsMarkup("<i aria-label=\"@WORD:NameHeadView@\">@WORD:NameHeadView@</i>").len == 0
+
+
+  test "markup passes notation, figures, code and what an element marks as no word":
+    for source in [
+      "<b>&mdash;</b><b>0</b><b>×</b><b>&#9654;</b>",
+      "<!-- slowest frame --><style>.a { color: red; }</style><script>let one = 1;</script>",
+      "<i id=\"chip-row\" class=\"brand\" data-title=\"none\"></i>",
+      "<span translate=\"no\">camera, <span>framing</span></span>",
+      "<style>@EMBED:NotoSans-Regular.ttf@</style>",
+    ]:
+      check wordsMarkup(source).len == 0
+    # Mark ends with its own element, and not with one of same name inside it.
+    check wordsMarkup("<span translate=\"no\"><span>mesh</span>x</span><b>of which</b>") ==
+        @[(1, "of which")]
+
+
+  test "a script is read wherever it hands text to the page, however the text is built":
+    for source in [
+      "toast('Not saved.');",
+      "toast('Saved `' + name + '`.');",
+      "writeText(row,\n  count + ' frames');",
+      "line.title = is_open ? nimWording(Wording.TipRowEdit) : 'edit';",
+      "tab.textContent = `${count} open`;",
+      "grid.setAttribute(\n  'aria-label', count + ' handles');",
+      "throw new SceneUnread('File is not a scene file.');",
+      "context.fillText('fps', 0, 0);",
+    ]:
+      check wordsScript(source).len == 1
+    check wordsScript("a;\ntoast('Not saved.');") == @[(2, "Not saved.")]
+
+
+  test "a script keeps its selectors, class names, notation and messages for its author":
+    for source in [
+      "toast(nimWording(Wording.NoteSceneFull));",
+      "writeText(elementById('objects-count'), '(' + count + ')');",
+      "row.className = 'object-row open';",
+      "if (line.title === 'edit') toast(message);",
+      "throw new Error('Pool offers no cell sizes.');",
+      "// toast('Not saved.');\n/* toast('Not saved.'); */",
+      "grid.setAttribute('role', 'tab');",
+      "const mark = /toast\\('/; element.hidden = true;",
+      "element_toast.classList.add('show');",
+    ]:
+      check wordsScript(source).len == 0
+
+
+  test "a module that a reader meets whole writes no word at all":
+    for source in [
+      "gui.tooltip \"Hide it.\"",
+      "appendChars(line, cursor, \" fps, \")",
+      "  message: &\"{label} makes nothing drawable.\",",
+      "of Key.Enter: \"enter\"",
+      "const NAME = \"\"\"\nhold it\"\"\"",
+    ]:
+      check wordsModule(source).len == 1
+    check wordsModule("discard\ngui.text(\"Hide it.\")") == @[(2, "Hide it.")]
+
+
+  test "a module keeps its assertions, pragmas, comments and hidden ids":
+    for source in [
+      "doAssert count > 0,\n  \"Count must be positive; got \" &\n  &\"`{count}`.\"",
+      "raise newException(ValueError, \"No such row.\")",
+      "func `==`(a, b: Text): bool {.error: \"Compare words instead.\".}",
+      "gui.inputText(\"##scene_file\")",
+      "## Say \"words\".\n# Say \"words\".",
+      "let c = '\"'; let d = '\"'",
+      "const MAGIC = \"PGAS\"",
+      "appendChars(line, cursor, \" / \")",
+      "const NAME = \"\\u{1D7CF}\\n\\x0B\"",
+    ]:
+      check wordsModule(source).len == 0
+
+
+  test "an entry point full of options is read only where it hands text over":
+    check wordsWindow("of \"screenshot\": panel.say(\"Seeds placed.\", clock)") ==
+        @[(1, "Seeds placed.")]
+    check wordsWindow("of \"screenshot\": echo \"Drew it.\"").len == 0
+    check wordsBridge("of \"KeyW\": cstring(\"touch\")") == @[(1, "touch")]
+    check wordsBridge("of \"KeyW\": cstring(&\"m{SCENE_PAGE.len}\")").len == 0

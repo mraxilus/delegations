@@ -37,6 +37,7 @@ import ./suites/[
   test_history,
   test_image,
   test_interaction,
+  test_literals,
   test_marker,
   test_mesh,
   test_message,
