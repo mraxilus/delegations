@@ -256,8 +256,12 @@ A language with no style file waits for the Architect.
 8. Make each routine correct for each value of each type that it takes. A fast form that is
    right for some values only takes a type that holds those values and no other. Where no type
    can hold those values, a test at runtime can select the form. An empty input is such a case, and
-   so is an operation that a person picks at runtime. A routine that takes a narrower instance of a
-   generic type takes every instance. Where a value has no result, the routine follows IV.4.
+   so is an operation that a person picks at runtime.
+
+   Only that type reaches the fast form, and every other type keeps the general form. Where these
+   types are instances of one generic type, a routine that takes a narrower instance takes every
+   instance. A routine that takes only the whole instance keeps it. Where a value has no result, the
+   routine follows IV.4.
 
 ## Article V: Names form an ordered system
 
@@ -272,6 +276,9 @@ A language with no style file waits for the Architect.
    end, and each shorter name still describes the thing. Where both orders pass, the value that the
    code names leads, as `a_items` and never `items_a`. Where the code names none, the kind leads,
    as `PATH_REPORT`.
+
+   This holds even against the word order of the domain, and the doc keeps the spelling of the
+   domain. An action keeps its verb first, and orders its object the same way (`printTotalNet`).
 3. An action is an imperative verb (`constructTable`). A property is the bare noun (`total`), and
    never `getTotal`, `computeTotal` or `totalOf`. One verb names each recurring kind of routine,
    and `STYLE.md`, Names, gives the verb of each kind.
@@ -314,7 +321,7 @@ A language with no style file waits for the Architect.
 
 1. Every declaration except a local, a parameter and a placeholder gets a doc, public or not. A
    one-line mechanical delegation, as a forward, needs none in a stack under one group comment. Nor
-   does a field or a member of a type.
+   does a field or a member of a type. A doc that one holds all the same opens with a verb too.
 
    Each doc opens with an imperative verb that completes the sentence "This declaration exists to
    …", and the doc of a type opens with "Define". It holds one summary line that ends with a period,
@@ -370,12 +377,19 @@ A language with no style file waits for the Architect.
     written and allocated. It names the fault that it pins, or says that it is a budget and pins
     none.
 
+    Each counted function runs alone, across a boundary that the optimiser cannot see through. A
+    static count of the emitted code stands beside each count of the machine, since it names the
+    line. A page counts in its engine with the optimiser off, since an inlined function stops its
+    count.
+
     It names its build: each compiler, its version and the flags. It refuses a baseline from another
     build. Where that build is not the build that ships, the record says so.
 
-    Each bound is a baseline and a band, and the band has a cause that you measured. Where the
-    counted code calls nothing that selects its code by processor, the band is zero. A bound moves
-    only with new readings, and never to quiet a red run.
+    Each bound is a baseline and a band, and the band has a cause. Where the counted code calls
+    nothing that selects its code by processor, the band is zero. Elsewhere it is the widest
+    difference that you measured between two machines, with its margin. A bound on time pins a fault
+    only where the fault reads beyond the spread of unchanged code, and is a budget otherwise. A
+    bound moves only with new readings, and never to quiet a red run.
 
 ## Article VIII: The notebook is honest
 
@@ -466,13 +480,18 @@ the spaces and the blank lines. Each rule that it does not settle stands, and re
 Run the formatter before each commit, and the gate runs its mode that only checks.
 
 1. A line holds at most 100 characters, counted as characters and not as bytes. Each line ends
-   in a line feed alone, and never in a space or a tab. A file ends in exactly one newline.
+   in a line feed alone, and never in a space or a tab. A file ends in exactly one newline. A longer
+   line passes only where no break can fix it, as a long URL or another single token. Never reformat
+   a lockfile.
    `STYLE.md`, Form, gives the indent.
 2. A section banner is a comment form of its own, at most two tiers deep. Its title is a noun
-   phrase, with the qualifier before the head, and `STYLE.md`, Form, gives the form of each
-   tier. Three blank lines stand before a first-tier banner, two before a second-tier banner,
-   and one after either. A second-tier banner that follows its parent at once keeps its own
-   two. Between two definitions, the blank lines go by the kind of the second:
+   phrase, with the qualifier before the head. It is singular for one member and plural for several.
+   `STYLE.md`, Form, gives the form of each tier.
+
+   Three blank lines stand before a first-tier
+   banner, two before a second-tier banner, and one after either. A second-tier banner that follows
+   its parent at once keeps its own two. Between two definitions, the blank lines go by the kind of
+   the second:
    - none between the undocumented one-line helpers of one group, and none between the
      declarative calls of one family. One blank line separates two families;
    - one before a documented one-line definition, before a sibling inside a second-tier section,
@@ -496,7 +515,8 @@ Run the formatter before each commit, and the gate runs its mode that only check
      positional call stays positional.
 4. Guard clauses, which continue, break or return early, keep the success path prominent. Nest
    one loop for each axis of the data. Past four levels, split the routine or say why. Sixty
-   lines is a signal for review, and not a forced split.
+   lines is a signal for review, and not a forced split. Keep a unified derivation whole where a
+   split would hide the shape of the data, and say so in a comment.
    - A condition that mixes `and` with `or` puts each `and` in parentheses. So does `not` over
      a binary expression.
    - Write no other parentheses that the parser does not need. Parentheses around a binary
@@ -513,11 +533,11 @@ Run the formatter before each commit, and the gate runs its mode that only check
    derivations. A façade takes grouped one-line declarations. A generator takes its data first
    and its thin lowering last. A replication test keeps the notation of its source.
 8. A presentation target ships each font face that it draws with. Noto Serif sets headings, Noto
-   Sans sets body and interface text, and Commit Mono sets code, data and figures, with its
-   ligatures. That split is a preference of the Architect rather than a finding, so taste
-   decides, and the record says so. A Noto font face ships whole, and never as a subset.
-   Where one font face lacks characters of a page, merge several by codepoint range, then render
-   each codepoint to verify that none draws `.notdef`.
+   Sans sets body and interface text, and Commit Mono sets code, data and figures. Commit Mono keeps
+   its ligatures wherever the renderer shapes text. That split is a preference of the Architect
+   rather than a finding, so taste decides, and the record says so. A Noto font face ships whole,
+   and never as a subset. Where one font face lacks characters of a page, merge several by codepoint
+   range, then render each codepoint to verify that none draws `.notdef`.
 9. A space in an expression stands only where this list puts it, and where `STYLE.md`, Form,
    adds an exception:
    - one on each side of a binary operator, and of `=`;
@@ -676,7 +696,8 @@ _Avoid_: <rejected synonyms, comma separated>
 - A standard that is sold cites a free source that gives the same symbols, or the Architect supplies
   the list.
 - Where the Architect or the code uses a term that conflicts with an entry, say so at once, and
-  ask which meaning holds.
+  ask which meaning holds. Where a statement about behaviour disagrees with the code, show the
+  contradiction, and do not choose in silence.
 - Hold only the terms specific to the project. A name in code is no term. Article V and
   `STYLE.md`, Names, govern it, and it needs no proposal.
 

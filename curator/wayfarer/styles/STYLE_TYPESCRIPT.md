@@ -107,11 +107,12 @@ that it spells, as (VI.9).
   (X.2).
 - Each statement ends with `;`, so no line joins the next by accident. A string takes single
   quotes, and a template literal only where it holds a value.
-- A signature or a call that does not fit puts its items on one line of their own. Where that line
-  does not fit either, it puts one item on each line, with a comma after the last (X.3). A comma
-  after the last item keeps one item to a line, even where they fit. An expression that does not fit
-  breaks after a binary operator. Each line after the first takes four spaces more than the line
-  where the statement opens.
+- A signature that does not fit puts its parameters on one line of their own. Where that line does
+  not fit either, it puts one on each line. A call that does not fit keeps the breaks that you wrote
+  while each line fits, and otherwise puts one argument on each line. A list with one item on each
+  line takes a comma after the last (X.3). That comma keeps one item to a line, even where they fit.
+- An expression that does not fit breaks after a binary operator. Each line after the first takes
+  four spaces more than the line where the statement opens.
 - A guard clause that continues, breaks or returns may stand on one line, with no brace (X.4).
   Each `&&` beside a `||` takes parentheses, and so does `!` over a binary expression.
 - Imports come in the three groups of X.5: the built-ins of Node, then packages, then modules of
