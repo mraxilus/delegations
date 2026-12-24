@@ -211,6 +211,21 @@ proc findArchive*(): Option[string] =
   some(archives[0])
 
 
+proc machine(): string =
+  ## Name what can move count with no commit: processor, and release of `ffmpeg`.
+  ##   ONNX Runtime and `ffmpeg` pick their code by processor.
+  ##   Store pins ONNX Runtime by its digest, while `ffmpeg` is package of machine.
+  let path = "/proc/cpuinfo"
+  var processor = "unknown"
+  if path.fileExists:
+    for line in path.lines:
+      if line.startsWith("model name"):
+        processor = line.split(':', maxsplit = 1)[^1].strip
+        break
+  "Processor is `" & processor & "`, and decoder is `" &
+      execCmdEx("ffmpeg -version").output.splitLines[0] & "`."
+
+
 proc drive(): int =
   ## Measure how well model hears each recording of archive, and give exit code of what failed.
   ##   Recordings are unpacked and turned into WAV on each run, so none is older than its archive.
@@ -226,13 +241,8 @@ proc drive(): int =
   if execCmd(command.quoteShellCommand) != 0: return 1
   let directory = folder / NAME_RECORDINGS
 
-  # Name processor, since ONNX Runtime picks its code by it, and counts can move with that.
-  for line in "/proc/cpuinfo".lines:
-    if line.startsWith("model name"):
-      echo line
-      break
-
   # Turn each recording into WAV, then hear them.
+  echo machine()
   for recording in RECORDINGS:
     let path = directory / recording.file
     if path.findWave(path & ".wav").isNone: return 1
