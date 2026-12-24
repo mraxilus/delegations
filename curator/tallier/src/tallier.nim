@@ -22,7 +22,8 @@
 ##     Reading -> Ring
 ##     [Instrument, Ring] -> Tally
 ##
-##   Umbrella leaves out what modules share among themselves: cells of ring, and reads of counts.
+##   Umbrella leaves out what modules share among themselves: cells of ring, reads of counts, and
+##       what loop of frames tells tally.
 ##   No import reaches past standard library, so package installs anywhere its compiler does.
 
 {.experimental: "strictFuncs".}
@@ -34,7 +35,8 @@ import ./tallier/[measures, readings, tallies]
 
 export measures except Amounts, Coverages, initFigures
 export Reading, Row, Task, Unit, rest
-export tallies except hear, isFollowed
+export tallies except
+  Source, beginNameless, browserTook, countStarts, hear, isFollowed, taskTook
 
 when defined(js):
   import ./tallier/pages
