@@ -543,14 +543,14 @@ properties, so the model writes the gismu and the gloss before it judges them. V
 2026-12-24. No live request sent this schema yet.
 
 **The reader takes a whole percent from 1 to 99, and keeps the gismu without one otherwise.** A
-server of `chat` and the page have no schema, so they can give any value. A fraction such as `0.8`
-counts as none, because it can mean 80% or less than 1%. The report then says that the gismu has no
-confidence. The tool never sorts by the confidence, so the order of the answer stands. Verified by
-`suites/test_suggestions.nim`.
+server of `chat` can ignore the schema, and the page sends none, so either can give any value. A
+fraction such as `0.8` counts as none, because it can mean 80% or less than 1%. The report then says
+that the gismu has no confidence. The tool never sorts by the confidence, so the order of the answer
+stands. Verified by `suites/test_suggestions.nim`.
 
 Cost: a confidence is what the model states, and no run compared it with searches. Open questions
-names that gap. Cost: the prompt and the schema changed, so replay misses each service exchange
-recorded before them.
+names that gap. Cost: an exchange replays only under the prompt and the schema that it was recorded
+with, so one that asks for no confidence never answers.
 
 **Suggestions have one form for programs, a text of the NIF data format.** `suggester --nif` prints
 it, `readSuggestions` of `nif.nim` reads it, and the served page reads it too:
@@ -561,10 +561,13 @@ it, `readSuggestions` of `nif.nim` reads it, and the served page reads it too:
 | `(stidi "cukta" "book")` | a gismu with no confidence |
 
 The rule of data allows Protocol Buffers or NIF between two programs (CONTRIBUTOR.md, Data). The
-Lojban projects share their trees in NIF, and `ricyso'o` exports its reader. The tag of each node is
-a gismu there, and `tsicrepu` writes its chances as whole percents. So this form follows both.
-Rejected: Protocol Buffers, whose library does not compile to JavaScript, so the page could not read
-it. Verified by hand with `nim js` on Nim 2.4.4, 2026-12-24.
+Lojban projects share their trees in NIF, and `ricyso'o` exports its reader. There, a node that CLL
+gives no name takes a gismu as its tag, and `tsicrepu` writes its chances as whole percents. So this
+form follows both.
+
+Rejected: Protocol Buffers, whose Nim library does not compile to JavaScript. The page would then
+need `protobufjs`, and a second reader beside the one in Nim. Verified by hand with `nim js` on Nim
+2.4.4, 2026-12-24.
 
 Cost: no schema checks a field of NIF, so the laws of `suites/test_nif.nim` hold the form. It writes
 random suggestions, with each byte in a gloss, and reads them back whole. It refuses each broken
@@ -816,9 +819,9 @@ the same global names, so a second program would replace those of the first. The
 its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
 names its siblings, the collector of `pga_benchmark` among them.
 
-Cost: the page holds 5,449,385 bytes, against 3,323,639 before #1629. Its script grows from 582,749
-to 2,694,728 bytes, and the font faces stay as they were. Measured by `nim r tools/build.nim page`
-at `5109bc4` and at `6949be5`, 2026-12-24. Expected, and unmeasured part by part: the English of
+Cost: the page holds 5,449,312 bytes, against 3,323,639 before #1629. Its script grows from 582,749
+to 2,694,647 bytes, and the font faces stay as they were. Measured by `nim r tools/build.nim page`
+at `5109bc4` and at `3aee8ee`, 2026-12-24. Expected, and unmeasured part by part: the English of
 both lists, which `find` and `read` need, holds most of that growth. The limit of an Artifact is
 16 MiB.
 
