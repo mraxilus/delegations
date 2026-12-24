@@ -5,11 +5,12 @@
 ##   Passage holds each pair that lojban permits, i.e. 423 (`suites/test_passage.nim`).
 ##   It is story, since speaker reads story as people talk, and reads list as list.
 ##     Hare and tortoise come from fable of Aesop, which no licence binds.
-##     Cost: it takes 553 words, where bare words that hold same pairs would be about 140.
+##     Cost: it takes 568 words, where bare words that hold same pairs would be about 135.
 ##   Letters name most characters again, as `ry.` for `cicyractu`, since each holds pair with `y`.
+##     `.y'y.` is name of `'` itself, and is cough here.
 ##   What it leaves out, so speech that it scores well can still fail there:
 ##     Run of three consonants or more, of which it holds few.
-##     `iy` and `uy`, which only names hold (3.4).
+##     Pairs that only names hold: `iy`, `uy`, and `'` between `y` and other vowel (3.4, 3.5).
 ##     Pair across two words, since speaker may pause there or not (4.9).
 
 {.experimental: "strictFuncs".}
@@ -40,29 +41,30 @@ const PASSAGE* = [
   ),
   Sentence(
     text:
-      ".i ry. noi xabju lo kevzda lazyzda cu jgira gi'e cusku lu .o'a ba'e mi vajrai bajra " &
+      ".i ry. noi xabju lo kevzda lazyzda cu jgira gi'e cusku lu .o'a ba'e mi xagrai bajra " &
       "bu'u ro gugde pe le rolzda .i no da nafxu'a .i .uu doi ky. noi xajmi je juxre je masno " &
-      "zo'o na cumki fa lo nu do jinga li'u",
+      "cadzu zo'o na cumki fa lo nu do jinga li'u",
     meaning:
       "R, who lived in a cave with its family, was proud, and said: \"Ha! I am the best runner " &
-      "in every country of the world. Nobody denies it. Poor funny, clumsy, slow K, it is not " &
-      "possible that you win!\"",
+      "in every country of the world. Nobody denies it. Poor K, you funny, clumsy, slow " &
+      "walker, it is not possible that you win!\"",
   ),
   Sentence(
     text:
-      ".i ky. cisma gi'e spuda lu .ie mi masno .i ku'i .ia mi stodi je kakne gi'e cilre gi'e " &
-      "xagze'a .i .o'o .u'o mi talsa do li'u",
+      ".i ky. cisma gi'e spuda fi lu .ie mi masno .i ku'i .ia mi stodi je kakne gi'e cilre " &
+      "gi'e xagze'a .i .o'o .u'o mi talsa do li'u",
     meaning:
       "K smiled and answered: \"Yes, I am slow. But I believe that I am steady and able, that " &
       "I learn, and that I get better. Patience, and courage: I challenge you.\"",
   ),
   Sentence(
     text:
-      ".i lo lorxu .e lo kumte .e lo jipci .e lo bifce .e lo toldi .e lo mirli .e lo labyxu'e " &
-      "ropno xirma cu sanli le clani cripu be le blanu rirxe",
+      ".i lo lorxu goi ly. ge'u .e lo kumte .e lo jipci .e lo bifce .e lo toldi .e lo mirli " &
+      "goi my. ge'u .e lo labyxu'e ropno xirma goi xy. cu sanli le clani cripu be le blanu " &
+      "rirxe",
     meaning:
-      "A fox, a camel, a hen, a bee, a butterfly, a deer and a pink European horse stood on " &
-      "the long bridge over the blue river.",
+      "A fox (L), a camel, a hen, a bee, a butterfly, a deer (M) and a pink European horse (X) " &
+      "stood on the long bridge over the blue river.",
   ),
   Sentence(
     text: ".i lo melbi pavyseljirna cu pajni gi'e ganzu fi lo kukte sanmi",
@@ -78,41 +80,43 @@ const PASSAGE* = [
   ),
   Sentence(
     text: ".i ca lo lenku cerni ly. kixsku lu .e'e ko bredi li'u .i le nu jivna cu cfari",
-    meaning: "On a cold morning L (the fox) shouted: \"Come on, be ready!\" The contest began.",
+    meaning: "On a cold morning L shouted: \"Come on, be ready!\" The contest began.",
   ),
   Sentence(
     text: ".i ry. suksa plipe gi'e bajli'a .i ky. cidydzu ne'a le pezli bitmu",
     meaning: "R suddenly leapt, and ran off. K crawled along the hedge.",
   ),
   Sentence(
-    text: ".i ba zi ry. zgana lo cizra bifmlo noi se pagbu lo ganynalci",
+    text: ".i ba zi ku ry. zgana lo cizra bifmlo noi se pagbu lo ganynalci",
     meaning: "Soon R saw a strange windmill with wide wings.",
   ),
   Sentence(
-    text: ".i lo plana nabzba goi ny. noi dasni lo mapku cu zalvi lo mavji .e lo bavmi",
-    meaning: "A fat baker (N), who wore a cap, was grinding oats and barley.",
+    text: ".i lo nabzba goi ny. noi dasni lo mapku cu zalvi lo mavji .e lo bavmi",
+    meaning: "A baker (N), who wore a cap, was grinding oats and barley.",
   ),
   Sentence(
-    text: ".i lo slabu kafpatxu cu febvi .i lo panci cu pacyxlu ry.",
-    meaning: "An old coffee pot was boiling. The smell tempted R.",
+    text: ".i lo slabu kafpatxu ckafi cu febvi .i lo panci cu pacyxlu ry.",
+    meaning: "The coffee of an old coffee pot was boiling. The smell tempted R.",
   ),
   Sentence(
     text:
-      ".i ny. cusku lu fi'i li'u gi'e vecnu so'i nanba .e lo pelxu kruji cirla .e lo sovda .e " &
-      "lo livga .e lo sobde dembi .e lo tamca salta .e lo guzme .e lo rozgu jduli .e lo vifne " &
-      "jisra .e lo titla perli bu'u lo romge jubme poi lamji le vorme",
+      ".i ny. cusku lu fi'i li'u gi'e vecnu so'i nanba .e lo pelxu kruji .e lo sovda .e lo " &
+      "livga .e lo sobde dembi .e lo tamca salta .e lo guzme .e lo rozgu jduli .e lo vifne " &
+      "jisra .e lo titla bu'u lo romge jubme poi lamji le vorme",
     meaning:
-      "N said \"Welcome!\" and sold much bread, yellow cream cheese, eggs, liver, soya beans, " &
-      "tomato salad, a melon, rose jelly, fresh juice and a sweet pear, at a chrome table " &
-      "beside the door.",
+      "N said \"Welcome!\" and sold much bread, yellow cream, eggs, liver, soya beans, tomato " &
+      "salad, a melon, rose jelly, fresh juice and something sweet, at a chrome table beside " &
+      "the door.",
   ),
   Sentence(
-    text: ".i ry. citka ro remdja gi'e pinxe lo kurki birje .e lo jinto djacu gi'e cortu lo betfu",
+    text:
+      ".i ry. citka ro le remdja gi'e pinxe lo kurki birje .e lo jinto djacu gi'e cortu lo " &
+      "betfu",
     meaning: "R ate all the food, drank bitter beer and well water, and had a pain in the belly.",
   ),
   Sentence(
     text:
-      ".i ry. noi lazni cu binxo lo tatpi bebgei gi'e dasni lo sipta'u gi'e gasnu lo sipyvru " &
+      ".i ry. noi lazni cu binxo lo tatpi bebgei gi'e dasni lo sipta'u gi'e cupra lo sipyvru " &
       "bu'u lo sudga je sipxau kicymatci ne'i lo cagypre bukmra",
     meaning:
       "R, who was lazy, became tired and giddy, put on pyjamas, and snored on a dry mattress, " &
@@ -121,7 +125,7 @@ const PASSAGE* = [
   Sentence(
     text:
       ".i ca lo donri ry. senva lo tepfau .i lo kerfa ruxpre noi dasni lo xekri silka boxfo cu " &
-      "jersi ry. gi'e kavbu ry. gi'e galfi ry. lo sfofa gi'e tikpa sy.",
+      "jersi ry. gi'e kavbu ry. gi'e jai gau galfi ry. lo sfofa gi'e tikpa sy.",
     meaning:
       "During the day R dreamed of a scary event. A hairy ghost, who wore a black silk sheet, " &
       "chased R, caught R, changed R into a sofa, and kicked it.",
@@ -139,39 +143,40 @@ const PASSAGE* = [
     meaning: "A young frog, who was swimming, gave K a boat and an oar.",
   ),
   Sentence(
-    text: ".i ca lo ctebixtei ky. muvdu ragve le xamsi",
+    text: ".i ca lo ctebixtei ky. muvdu fo le xamsi",
     meaning: "At twilight K moved across the sea.",
   ),
   Sentence(
-    text: ".i ca lo mijycte lo vlipa lidvru cu cikygau ry.",
-    meaning: "At midnight powerful thunder woke R.",
+    text: ".i ca lo mijycte vlipa lidvru le cagypre cu cikygau ry.",
+    meaning: "In the powerful thunder of midnight the farmer woke R.",
   ),
   Sentence(
     text:
-      ".i ry. kafke gi'e dapsku lu .y'y. .i .oi dapma .i .ii mi lerci .i .a'i mi bilga lo nu " &
+      ".i ry. kafke gi'e dapsku lu .y'y. .i .oi dapma .i .ii lerci .i .a'i mi bilga lo nu " &
       "sutra li'u",
-    meaning: "R coughed, and cursed: \"Uh... Oh, damn! Help, I am late. I must be quick.\"",
+    meaning: "R coughed, and cursed: \"H... Oh, damn! Help, it is late. I must be quick.\"",
   ),
   Sentence(
     text:
-      ".i ry. terpa gi'e bajykla gi'e farlu lo rigni pesxu gi'e tcexai lo cidni .e lo jamfu " &
-      "degji",
+      ".i ry. terpa gi'e bajykla gi'e farlu lo rigni pesxu gi'e se tcexai bu'u lo cidni .e lo " &
+      "jamfu degji",
     meaning:
-      "R was afraid, came running, fell into disgusting mud, and badly hurt a knee and a toe.",
+      "R was afraid, came running, fell into disgusting mud, and was badly hurt at a knee and " &
+      "a toe.",
   ),
   Sentence(
-    text: ".i ku'i ky. noi tsali cu ba'o ragve le linji gi'e kixsku lu .uo .ui mi jinga li'u",
-    meaning: "But K, who was strong, had crossed the line, and shouted: \"Done! Hooray, I win!\"",
+    text: ".i ku'i ky. noi tsali cu ragve le fanmo linji gi'e kixsku lu .uo .ui mi jinga li'u",
+    meaning:
+      "But K, who was strong, was across the finish line, and shouted: \"Done! Hooray, I " &
+      "win!\"",
   ),
   Sentence(
     text: ".i le zvati girzu cu dansu",
     meaning: "The group that was there danced.",
   ),
   Sentence(
-    text: ".i my. cupra lo saxmle zgike se pi'o lo makfa flani .i xy. lafti ky.",
-    meaning:
-      "M (the deer) made harmonious, beautiful music with a magic flute. X (the horse) lifted " &
-      "K.",
+    text: ".i my. cupra lo saxmle zgike se pi'o lo makfa flani .i xy. bevri ky.",
+    meaning: "M made harmonious, beautiful music with a magic flute. X carried K.",
   ),
   Sentence(
     text: ".i ry. ckeji gi'e cusku lu .io do drani .i .ua mi jimpe li'u",
@@ -182,7 +187,7 @@ const PASSAGE* = [
     meaning: "K forgave R, and said: \"Dear one, please let us be friends.\"",
   ),
   Sentence(
-    text: ".i ry. spuda lu .ue logji sidbo li'u",
+    text: ".i ry. spuda fi lu .ue logji sidbo li'u",
     meaning: "R answered: \"Oh! A logical idea.\"",
   ),
   Sentence(

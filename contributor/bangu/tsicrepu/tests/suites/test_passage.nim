@@ -6,7 +6,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, sequtils, sets, strutils, tables, unittest]
+import std/[options, sequtils, sets, tables, unittest]
 
 import ricysoho
 import ../../src/tsicrepu
@@ -18,7 +18,7 @@ const  #  Fix letters of each kind, and count of pairs.
   CONSONANTS = "bcdfgjklmnprstvxz"  ## List consonants of 3.1 but `'`, which joins two vowels.
   DIPHTHONGS =
       ["ai", "ei", "oi", "au", "ia", "ie", "ii", "io", "iu", "ua", "ue", "ui", "uo", "uu"]
-    ## List diphthongs that any word may hold (3.4).
+    ## List diphthongs of 3.4, but `iy` and `uy`, which only names hold.
   PAIRS = 423  ## Count pairs that words can hold.
 
 
