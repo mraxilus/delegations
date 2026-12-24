@@ -207,7 +207,7 @@ proc clickFocused(element: JsObject) =
 
 
 proc tagTyped(words: string) =
-  ## Type words into field of tags, then press Enter.
+  ## Put words into field of tags, as typing does, then press Enter.
   typeInto("entry", words)
   byId("entry").press("Enter")
 

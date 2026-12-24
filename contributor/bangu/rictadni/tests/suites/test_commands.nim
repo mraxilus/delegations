@@ -293,7 +293,8 @@ suite "Internal: Commands":
       let explanation = toExplanation(word)
       check (explanation.meanings.len > 0) == (explanation.english.len > 0)  # both, or neither
       let output = run(["read", word], Index()).output
-      if explanation.english.len > 0: check output.endsWith(explanation.english)  # `read` ends in it
+      if explanation.english.len > 0:
+        check output.endsWith(explanation.english)  # `read` ends in it
       else: check "reads as English" notin output  # word of no English says nothing of it
 
 

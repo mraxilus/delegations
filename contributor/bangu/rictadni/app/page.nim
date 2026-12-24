@@ -93,7 +93,7 @@ proc show(shown: Shown) =
 
 
 proc clearText() =
-  ## Empty what belongs to last thing alone: its text, and report of its suggestions.
+  ## Clear what belongs to last thing alone: its text, and report of its suggestions.
   ##   Tagging part empties suggestions themselves (`openThing`).
   ##   Cost: text pasted for last thing goes, since page keeps text of no thing.
   byId("text").value = cstring("")

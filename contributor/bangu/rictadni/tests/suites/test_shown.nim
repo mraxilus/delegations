@@ -70,8 +70,10 @@ suite "Internal: What tag page shows":
       check toCommand("a", [word]) == "tagger tag a '" & word.replace("'", "'\\''") & "'"
     when defined(js): skip()  # Node of testament reaches no shell, so native run holds law whole.
     else:
-      for (name, words) in [("notes/plan.md", @["selci'a", "notci"]), ("it's $HOME", @["ka'argau"])]:
-        let (output, code) = execCmdEx("tagger() { printf '%s\\n' \"$@\"; }; " & toCommand(name, words))
+      for (name, words) in {"notes/plan.md": @["selci'a", "notci"], "it's $HOME": @["ka'argau"]}:
+        let
+          tagger = "tagger() { printf '%s\\n' \"$@\"; }; "  # prints each word shell gives it
+          (output, code) = execCmdEx(tagger & toCommand(name, words))
         check code == 0  # quotes pair, so shell parses line
         check output.splitLines == @["tag", name] & words & @[""]  # each word whole, in order
 
