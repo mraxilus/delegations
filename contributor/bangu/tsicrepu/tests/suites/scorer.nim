@@ -58,7 +58,7 @@ func toLine*(score: Score): string =
 func lay(heard, said: string): seq[Outcome] =
   ## Lay letters heard beside letters said at least cost, and give each outcome in their order.
   ##   Of two ways at one cost, pair goes before letter too many, and that before missing one.
-  ##   Time and storage grow with product of both lengths, i.e. 2 M places for passage.
+  ##   Time and storage grow with product of both lengths, i.e. 3.9 M places for passage.
   type Place = tuple[cost: int, outcome: Outcome]  #  Define cheapest way to one place.
   var places = newSeq[seq[Place]](heard.len + 1)
 

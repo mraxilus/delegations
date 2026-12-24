@@ -117,6 +117,7 @@ suite "Internal: Scorer":
     check outcomes("c?u", "coi") == [Right, Marked, Wrong]
     check outcomes("ci", "coi") == [Right, Missing, Right]
     check outcomes("x?coi?", "coi") == [Right, Right, Right]
+    check outcomes("cxoin", "coi") == [Right, Right, Right]  # Letter too many shifts none.
 
 
   test "Counts of two speeches add up":
