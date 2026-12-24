@@ -159,8 +159,8 @@ trial. It chose a log over a refusal, and you can still overturn that.
 
 | # | Delegate | You do | Since (UTC) |
 | --- | --- | --- | --- |
-""" & "| 1 | [curator](" & THREAD & ") | Merge [the hooks (#1540)]" &
-    "(https://github.com/o/r/pull/1540) | 18:20 |\n| 2 | [curator](" & THREAD &
+""" & "| C1 | [curator](" & THREAD & ") | Merge [the hooks (#1540)]" &
+    "(https://github.com/o/r/pull/1540) | 18:20 |\n| C2 | [curator](" & THREAD &
     ") | Decide [#1525D21](" & ISSUE_TRIAL & "#issuecomment-1) | 12-18 11:06 |\n" &
     "| Put off | [curator/assayer](" & THREAD & ") | Name the package | 12-17 09:00 |\n" & """
 
@@ -168,7 +168,7 @@ trial. It chose a log over a refusal, and you can still overturn that.
 
 **Recorded:** [the ruling on the hooks](https://github.com/o/r/issues/9#issuecomment-2).
 
-**Reply like:** `merged, 2a`
+**Reply like:** `merged C1, C2a`
 
 **Working:** [curator/assayer](https://claude.ai/code/session_01B) needs about 5 min more, and I
 read it at 18:50 UTC.
@@ -1369,10 +1369,10 @@ suite "Hooks":
     check checkSignoffCoordinator(block_kept.replace("## Sign-off\n",
       "## Sign-off\n\n❌ `main` is red since run 12.\n")).messages == newSeq[string]()
     check checkSignoffCoordinator(block_kept.replace("**Needs nothing",
-      "**Coordinator's view:** Decide 2 first.\n\n**Needs nothing")).messages == newSeq[string]()
+      "**Coordinator's view:** Decide C2 first.\n\n**Needs nothing")).messages == newSeq[string]()
 
     for (old, new, said) in [
-      ("**Recorded:**", "**Reply like:** `1`\n\n**Recorded:**", "stands out of order"),
+      ("**Recorded:**", "**Reply like:** `C1`\n\n**Recorded:**", "stands out of order"),
       ("**Waits on you**", "❌ `main` is red since run 12.\n\n**Waits on you**", "nothing else"),
       ("**Recorded:** [the ruling on the hooks](https://github.com/o/r/issues/9#issuecomment-2).",
         "**Recorded:**", "does not show"),  # empty, as review of #1617 found
@@ -1380,7 +1380,11 @@ suite "Hooks":
         "**Recorded:** none", "does not show"),
       ("**Recorded:** [the ruling on the hooks](https://github.com/o/r/issues/9#issuecomment-2).",
         "**Recorded:** None.", "does not show"),
-      ("**Reply like:** `merged, 2a`\n\n", "", "gives line `**Reply like:**`"),
+      ("**Reply like:** `merged C1, C2a`\n\n", "", "gives line `**Reply like:**`"),
+      ("`merged C1, C2a`", "`merged 1, 2a`", "names act by its number"),
+      ("`merged C1, C2a`", "`merged, a`", "names act by its number"),
+      ("`merged C1, C2a`", "`merged, CI green`", "names act by its number"),
+      ("`merged C1, C2a`", "`merged ABC1`", "names act by its number"),
       ("## Sign-off\n", "## Sign-off\n\n**⚠️ 1 decide · ⛔ 1 merge**\n", "nothing else"),
       ("**Waits on you**", "### Decision groups\n\n**Waits on you**", "nothing else"),
       ("**Recorded:**", "**Next step:** Architect.\n\n**Recorded:**", "nothing else"),
@@ -1388,12 +1392,17 @@ suite "Hooks":
       ("**Reply like:**", "**🆕 [curator](" & THREAD & ") wrote.** One. Two.\n\n**Reply like:**",
         "nothing else"),  # log stands first
       ("| You do |", "| Act |", "has columns"),
-      ("| 1 |", "| one |", "cell `#` holds"),
-      ("| 1 |", "| 0 |", "cell `#` holds"),
-      ("| 1 |", "| 3 |", "stand by number"),
-      ("| 1 |", "| 2 |", "stand by number"),
-      ("| 1 |", "| Put off |", "stand by number"),
-      ("| 1 | [curator](" & THREAD & ")", "| 1 | curator", "links live thread"),
+      ("| C1 |", "| one |", "cell `#` holds"),
+      ("| C1 |", "| 1 |", "cell `#` holds"),  # row 47: bare number names item or decision too
+      ("| C1 |", "| D1 |", "cell `#` holds"),
+      ("| C1 |", "| c1 |", "cell `#` holds"),
+      ("| C1 |", "| C |", "cell `#` holds"),
+      ("| C1 |", "| C0 |", "cell `#` holds"),
+      ("| C1 |", "| C12345 |", "cell `#` holds"),  # past `DIGITS_ACT`
+      ("| C1 |", "| C3 |", "stand by number"),
+      ("| C1 |", "| C2 |", "stand by number"),
+      ("| C1 |", "| Put off |", "stand by number"),
+      ("| C1 | [curator](" & THREAD & ")", "| C1 | curator", "links live thread"),
       ("| 18:20 |", "| 18:20 UTC |", "holds time"),
       ("finished the hooks.** They hold the rules of the\ntrial.", "finished the hooks.**",
         "two or three sentences"),
@@ -1449,10 +1458,10 @@ suite "Hooks":
       card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
       fact = "**ℹ️" & SIGNOFF.split("\n\n**ℹ️")[1].split("\n\n")[0 .. 1].join("\n\n")
       block_pull = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
-      head = "### 4 · [ronri](" & THREAD & ")\n\n"
+      head = "### C4 · [ronri](" & THREAD & ")\n\n"
       update = "**🆕 [ronri](" & THREAD & ") drew the page.** One. Two."
       table = "| # | Delegate | Act | What follows |\n| --- | --- | --- | --- |\n" &
-        "| 4 | [ronri](" & THREAD & ") | Merge the gap list | The page ships. |"
+        "| C4 | [ronri](" & THREAD & ") | Merge the gap list | The page ships. |"
 
     proc countLate(texts: varargs[string]): int =
       ## Count findings of turn that sends one picture after each text.
@@ -1476,12 +1485,12 @@ suite "Hooks":
     for text in [
       "",
       "I read the next thread.",
-      update & "\n\n**Reply like:** `merged, 4a`",
+      update & "\n\n**Reply like:** `merged C4`",
       "## 1 of 1 · Ronri\n\n" & table,  # table of acts belongs to no act
       head,
       head & block_pull.split("\n\n")[0],  # table of block comes after picture
       head & card.split("\n\n**Delay")[0],
-      head & block_pull & "\n\n**Reply like:** `merged, 4a`",
+      head & block_pull & "\n\n**Reply like:** `merged C4`",
       head & block_pull & "\n\n" & table,  # table of no act
       block_pull,  # no number above
       head & "**Delay costs:** one day.",  # last part of card that lacks its question
@@ -1516,17 +1525,17 @@ suite "Hooks":
       block_pull = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
       ronri = "[ronri](" & THREAD & ")"
       other = "[bangu](" & THREAD & "B)"
-      head_4 = "### 4 · " & ronri & "\n\n"
-      head_5 = "### 5 · " & other & "\n\n"
+      head_4 = "### C4 · " & ronri & "\n\n"
+      head_5 = "### C5 · " & other & "\n\n"
       table = "| # | Delegate | Act | What follows |\n| --- | --- | --- | --- |\n" &
-        "| 4 | " & ronri & " | Merge the gap list | The page ships. |\n" &
-        "| 5 | " & other & " | Decide #310D1 | The name stands. |\n" &
-        "| 6 | " & ronri & " | Publish the release | The fetch works. |"
+        "| C4 | " & ronri & " | Merge the gap list | The page ships. |\n" &
+        "| C5 | " & other & " | Decide #310D1 | The name stands. |\n" &
+        "| C6 | " & ronri & " | Publish the release | The fetch works. |"
       table_before = "| # | Act | Delegate | What follows |\n| --- | --- | --- | --- |\n" &
-        "| 4 | Merge the gap list | " & ronri & " | The page ships. |\n" &
-        "| 5 | Decide #310D1 | " & other & " | The name stands. |"
+        "| C4 | Merge the gap list | " & ronri & " | The page ships. |\n" &
+        "| C5 | Decide #310D1 | " & other & " | The name stands. |"
       whole = ["## 2 of 4 · Lojban", "**Why together:** Both wait on one name.", table,
-        head_4 & block_pull, head_5 & card, "**Reply like:** `merged, 5a`",
+        head_4 & block_pull, head_5 & card, "**Reply like:** `merged C4, C5a`",
         "**Next:** curator, 2 acts."].join("\n\n") & "\n"
     check checkGroupsWhole(whole).messages == newSeq[string]()
     for kept in [
@@ -1534,8 +1543,8 @@ suite "Hooks":
       whole.replace("\n\n**Next:** curator, 2 acts.", ""),  # last message
       whole.replace(head_5, head_5 & "My view differs: rename it.\n\n"),
       whole.replace(other, other & " and " & ronri),  # one question of two delegates
-      whole.replace(head_5, "### 5 · " & ronri & ", " & other & "\n\n")  # in either order
-        .replace("| 5 | " & other, "| 5 | " & other & " and " & ronri),
+      whole.replace(head_5, "### C5 · " & ronri & ", " & other & "\n\n")  # in either order
+        .replace("| C5 | " & other, "| C5 | " & other & " and " & ronri),
       whole & SIGNOFF_COORDINATOR,  # sign-off takes check of its own
       SIGNOFF_COORDINATOR,
       "Card #310D1 waits.\n",  # message that gives nothing whole
@@ -1545,36 +1554,40 @@ suite "Hooks":
       (whole.replace("## 2 of 4 · Lojban\n\n", ""), "place in queue"),
       (whole.replace("## 2 of 4 · Lojban", "**Group 1. Lojban.**"), "place in queue"),
       (whole.replace("## 2 of 4 · Lojban", "## 2 of 4 ·"), "place in queue"),  # no name
-      (whole.replace("**Reply like:** `merged, 5a`\n\n", ""), "gives line `**Reply like:**`"),
+      (whole.replace("**Reply like:** `merged C4, C5a`\n\n", ""), "gives line `**Reply like:**`"),
       (whole.replace(table & "\n\n", ""), "numbers its acts in table"),
       (whole.replace("| Act |", "| Item |"), "numbers its acts in table"),
       (whole.replace(table, table_before), "in this order"),
-      (whole.replace(head_4, "### 4\n\n"), "link of its delegate"),
-      (whole.replace(head_4, "### 4 · ronri\n\n"), "link of its delegate"),
-      (whole.replace(head_5, "### 5 · " & ronri & "\n\n"), "link of its delegate"),
+      (whole.replace(head_4, "### C4\n\n"), "link of its delegate"),
+      (whole.replace(head_4, "### C4 · ronri\n\n"), "link of its delegate"),
+      (whole.replace(head_5, "### C5 · " & ronri & "\n\n"), "link of its delegate"),
       (whole.replace("| " & other & " |", "| bangu |"), "link of its delegate"),
-      (whole.replace("| " & other & " |", "| bangu |").replace(head_5, "### 5 · bangu\n\n"),
+      (whole.replace("| " & other & " |", "| bangu |").replace(head_5, "### C5 · bangu\n\n"),
         "link of its delegate"),  # neither links
-      (whole.replace("| 5 | " & other, "| 5 | " & other & " and " & ronri),
+      (whole.replace("| C5 | " & other, "| C5 | " & other & " and " & ronri),
         "link of its delegate"),  # heading gives first alone
-      (whole.replace(head_5, "### 5 · [ronri](" & THREAD & "B)\n\n"), "link of its delegate"),
-      (whole.replace(head_5, "### 5 " & other & "\n\n"), "link of its delegate"),  # no ` · `
+      (whole.replace(head_5, "### C5 · [ronri](" & THREAD & "B)\n\n"), "link of its delegate"),
+      (whole.replace(head_5, "### C5 " & other & "\n\n"), "link of its delegate"),  # no ` · `
       (whole.replace(head_4 & block_pull, "@").replace(head_5 & card, head_4 & card)
         .replace("@", head_5 & block_pull), "block under act"),  # headings swapped whole
-      (whole.replace(table, table_before).replace(head_5 & card & "\n\n", ""), "none for `5`"),
+      (whole.replace(table, table_before).replace(head_5 & card & "\n\n", ""), "none for `C5`"),
+      (whole.replace("### C5", "### 5"), "stands under heading"),  # row 47: number with no letter
+      (whole.replace("| C6 |", "| 6 |"), "cell `#` of table of acts"),
+      (whole.replace("| C6 |", "| Put off |"), "cell `#` of table of acts"),
+      (whole.replace("`merged C4, C5a`", "`merged 4, 5a`"), "names act by its number"),
       (whole.replace(head_4, ""), "stands under heading"),
       (whole.replace(head_5, ""), "stands under heading"),
       (whole.replace(head_5, head_5 & "One.\n\nTwo.\n\n"), "stands under heading"),
-      (whole.replace(head_5 & card & "\n\n", ""), "got none for `5`"),
-      (whole.replace("### 5", "### 7"), "got none for `7`"),
-      (whole.replace("### 5", "### 7"), "got none for `5`"),
+      (whole.replace(head_5 & card & "\n\n", ""), "got none for `C5`"),
+      (whole.replace("### C5", "### C7"), "got none for `C7`"),
+      (whole.replace("### C5", "### C7"), "got none for `C5`"),
       (whole.replace("**⚠️ #310D1. ", "**⚠️ D1. "), "names its home first"),
       (whole.replace("**Delay costs:**", "**Later:**"), "cost"),
       (whole.replace("draft, run", "open, run"), "state on bold line"),
       (whole.replace(LINE_WORK & "\n", ""), "one sentence"),
       # Card with no name of its own, or in no bold, reads as no card, so its act tells.
-      (whole.replace("**⚠️ #310D1. ", "**⚠️ "), "got none for `5`"),
-      (whole.replace("**⚠️ #310D1. ", "### ⚠️ #310D1. "), "got none for `5`"),
+      (whole.replace("**⚠️ #310D1. ", "**⚠️ "), "got none for `C5`"),
+      (whole.replace("**⚠️ #310D1. ", "### ⚠️ #310D1. "), "got none for `C5`"),
       (whole.replace("| Item | Evidence, or who acts |\n| --- | --- |\n", ""), "table"),
     ]:
       checkpoint part
@@ -1710,8 +1723,8 @@ suite "Hooks":
       block_pull = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
       ronri = "[ronri](" & THREAD & ")"
       opening = "## 1 of 1 · Ronri\n\n| # | Delegate | Act | What follows |\n" &
-        "| --- | --- | --- | --- |\n| 4 | " & ronri & " | Merge the gap list | It ships. |\n\n" &
-        "### 4 · " & ronri & "\n\n" & block_pull
+        "| --- | --- | --- | --- |\n| C4 | " & ronri & " | Merge the gap list | It ships. |\n\n" &
+        "### C4 · " & ronri & "\n\n" & block_pull
       relayed = $(%*{"type": "user", "message": {"content": [{"type": "tool_result",
         "tool_use_id": "toolu_r", "content": block_pull}]}}) & "\n"
 
@@ -1728,9 +1741,9 @@ suite "Hooks":
       let logged = readFile(path)
       rules.filterIt(it in logged)
 
-    check rulesLogged(opening, "**Reply like:** `merged`\n") == newSeq[string]()
+    check rulesLogged(opening, "**Reply like:** `merged C4`\n") == newSeq[string]()
     check rulesLogged(opening, "I am done.\n") == @["koch.whole-group"]  # no example of answer
-    check rulesLogged(opening, "**Reply like:** `merged`\n", "") == @["koch.relayed-card"]
+    check rulesLogged(opening, "**Reply like:** `merged C4`\n", "") == @["koch.relayed-card"]
     check "koch.decision" in rulesLogged("- **a. Keep** (75%): one.\n", "Which one?\n")
     check rulesLogged(SIGNOFF_COORDINATOR, opening) == @["koch.whole-group"]
       # Example of answer in earlier sign-off serves no later message.
