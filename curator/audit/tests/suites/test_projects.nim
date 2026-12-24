@@ -65,6 +65,7 @@ suite "Article IX":
     check failed.anyIt(it.rule == "koch.system-packages")
     check "lists_absent" in failed[0].brief  # last line of its stderr, which says why
     check "got exit `1`" in failed[1].brief  # `nim r` gives 1 for each code of verb but 0
+    check dirExists(root / "contributor/ronri/prints/nimcache/tools")  # its own folder, as found
 
 
   test "IX.6 testament drives each project and reports failures":
@@ -101,6 +102,7 @@ suite "Article IX":
     check found[0].path == "contributor/ronri/lags/" & FILE_DRIVER
     check found[0].brief.endsWith("got exit `1`")  # verb's own code, unchanged
     check found.anyIt(it.rule == "koch.project-verb")
+    check dirExists(root / "contributor/ronri/lags/nimcache/tools")  # shared with no checkout
     check runHead(root, newSeq[Target]()).len == 0  # no project carries verb
 
 
