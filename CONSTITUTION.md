@@ -21,13 +21,13 @@ alone does not settle a case.
    - correctness: IV (safety), VIII (honesty), IX (tests);
    - performance: VII (cost);
    - elegance: II (derivation), III (notation), V (names), X (form);
-   - exposition: I (exposition), VI (documentation), XI (record).
+   - exposition: I (exposition), VI (documentation), XI (record), XIII (shown words).
 4. Where this document is silent, choose what a careful reader of the finished file would
    prefer. Record the choice with its cost.
 
-Five mechanisms are gated: the bootstrap diagram (I.5), the façade (I.6), generation (II.4),
-notation (III.1) and fixed storage (IV.6). Where the condition of a gate holds, the mechanism
-is mandatory. Where it does not hold, to use the mechanism is cargo cult.
+Six mechanisms are gated: the bootstrap diagram (I.5), the façade (I.6), generation (II.4), notation
+(III.1), fixed storage (IV.6) and the table of shown words (XIII.1). Where the condition of a gate
+holds, the mechanism is mandatory. Where it does not hold, to use the mechanism is cargo cult.
 
 ## Article I: Code is the reference document
 
@@ -582,9 +582,9 @@ suite "Chapter 2":
 ## Article X: Form of the source
 
 1. Two-space indent. No tabs. Lines of at most 100 characters, counted in characters and not
-   in bytes. This limit does not apply to a log of claims, `claims.txtpb`, which keeps one row to
-   a line for git's `union` merge. Where the formatter would destroy a hand-shaped block, fence
-   the block between a line `#!fix off` and a line `#!fix on`.
+   in bytes. This limit does not apply to a log of claims, which keeps one row to a line. Where
+   the formatter would destroy a hand-shaped block, fence the block between a line `#!fix off` and
+   a line `#!fix on`.
 2. A section banner is a distinct comment form, at most two tiers deep, and its syntax marks
    the tier. Its title is an English noun phrase in Title Case, qualifier then head, singular
    for one member and plural for several. A first-tier banner takes three blank lines before
@@ -820,6 +820,46 @@ Article VIII binds the code and the records.
     error in small steps.
 22. **If a request can mean two different tasks, say both, and ask which one holds.** Do not
     choose one in silence.
+
+## Article XIII: Shown words
+
+A shown word is one that a page or a window shows to a person. It stands in a title, a label, an
+error, a hint, a text for a screen reader, or the name of a file to save. `GUIDE.md`, How to show
+words, gives the steps and the sources.
+
+1. **Table gate.** Where a project shows words, one table in code holds each of them, from its first
+   word on, in one language or more. An enum of messages and a closed enum of languages index it. So
+   the compiler refuses a missing cell, and a second language costs its words alone. A check refuses
+   an empty cell. It also refuses a cell that two languages share, unless a comment there says why.
+2. A message for a person who works on the code stays out of the table, in the code that emits it. A
+   finding, a log line, an assertion and a command line are such messages. They are in English, but
+   in a project whose code is wholly in Lojban they are in Lojban. Each one that a program can act
+   on has an identifier, which stays when its words change. No program reads the words of a message.
+3. A message is a whole sentence or a whole label, and code never joins pieces of one, because each
+   language orders its pieces another way. A message that holds a value is one routine, whose `case`
+   over the language gives a whole sentence in each branch. A value is never a word that changes
+   with the language. Write one message for each such word, or the form `Topic: value`.
+4. Each language chooses its own plural and its own ordinal, inside its own branch. A test reads
+   each message that counts at zero, one and two, and at a fraction where one can occur.
+5. A message has one meaning in one place, and its name says that meaning. Two meanings that share
+   one English word are two messages. A change of meaning changes each cell of its row in one
+   commit.
+6. A page names its language in `lang`, on its root and on its outer element, and changes both with
+   its words. A part in another language carries its own `lang`. One attribute holds one language.
+7. A page shows the language that the person chose before. Else it shows the first one that the
+   browser asks for and the table holds, and else the default of the project. A page with two
+   languages or more has one control for each, named in that language, with no flag. It keeps a
+   choice only where a person made it, and it works where storage fails.
+8. A value that a program reads has one form in every language: a decimal point, no groups, and a
+   time as RFC 3339 writes it. One routine that takes the language writes each value that a person
+   reads. Ask a platform whether it holds the language first, since it can answer in another one in
+   silence.
+9. A box that holds words grows or wraps, and never cuts them. A drive shows each page in each
+   language, and in a false one that code makes from the table: longer words, between brackets. It
+   fails on words that leave their box, and on words with no bracket, which no table holds.
+10. Words that a model wrote in a language that nobody here can judge carry a mark in the record,
+    until a skilled reader checks them. Where a parser of that language exists, a test runs it over
+    each cell.
 
 ## Output contract
 

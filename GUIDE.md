@@ -622,6 +622,47 @@ check moves them. Three things stay on real time, and the drive sets each one:
 - **The idle callback.** The clock of Playwright grants it no time. So grant 50 ms, the longest
   idle period that a browser grants.
 
+## How to show words
+
+Article XIII gives the rules on the words that a page or a program shows. This section gives the
+steps, then the source of each rule. `STYLE.md` §4 spells the table in Nim.
+
+1. **Open the table with the first word.** Group its rows by the part of the page that shows them,
+   since a reader looks for them there. That order is one of its own, so X.10 does not sort it.
+2. **Explain a row that is unclear alone**, in a comment beside its member. Say where the words
+   stand, and what a short word is. A model that translates `Open` cannot see the page.
+3. **Name the language from the script.** The host that publishes a page writes its `html` element,
+   so the file of the page cannot. The routine that changes the words writes
+   `document.documentElement.lang` and the `lang` of the outer element. A fixed `lang` on a part
+   inside overrides both, so give one only to a part whose language never changes.
+4. **Ask the platform before you use one of its formats.** `supportedLocalesOf` of `Intl` gives an
+   empty list for a language that a service lacks. The service then answers in the language of the
+   browser, with no error. Ask each service on its own, since one can know a language that the next
+   one lacks.
+5. **Make the false language by code, for the drive alone.** Put the words between brackets. Make
+   them three times as long up to 10 characters, twice up to 30, and half as long again past that.
+   Read the geometry of the text, since a cut leaves the bracket in the page.
+
+**Each rule rests on a source:**
+
+- **XIII.1:** [A study of 468 faults of translation](https://www.mdpi.com/2078-2489/17/10/1026):
+  text outside the table is the commonest kind.
+- **XIII.2:** [OpenStack](https://docs.openstack.org/oslo.i18n/latest/user/guidelines.html) and
+  `rustc`, which both stopped the translation of such messages.
+- **XIII.3:** [ICU](https://unicode-org.github.io/icu/userguide/format_parse/messages/),
+  [W3C](https://www.w3.org/International/articles/composite-messages/).
+- **XIII.4:** [CLDR](https://www.unicode.org/reports/tr35/tr35-numbers.html), Language Plural Rules.
+- **XIII.5:** [W3C](https://www.w3.org/International/articles/text-reuse/),
+  [Mozilla](https://mozilla-l10n.github.io/documentation/localization/dev_best_practices.html).
+- **XIII.6:** [WCAG 2.2](https://www.w3.org/TR/WCAG22/), 3.1.1 and 3.1.2.
+- **XIII.7:** [W3C](https://www.w3.org/International/questions/qa-when-lang-neg),
+  [a test on two sites](https://aclanthology.org/2022.amta-research.23.pdf).
+- **XIII.8:** [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339.txt),
+  [ECMA-402](https://tc39.es/ecma402/).
+- **XIII.9:** [Android](https://developer.android.com/guide/topics/resources/pseudolocales),
+  [W3C](https://www.w3.org/International/articles/article-text-size).
+- **XIII.10:** [ConlangBench](https://arxiv.org/pdf/2608.03505).
+
 ## Glossary process
 
 `GLOSSARY.md` follows the `CONTEXT.md` format of Matt Pocock, and his domain-modelling
