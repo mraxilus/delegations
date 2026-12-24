@@ -42,7 +42,7 @@
 import std/[algorithm, math, options, os, sequtils, strutils, tables]
 from std/unicode import `==`, isWhiteSpace, lastRune, Rune, runeAt, runeLenAt
 import ../../../audit/src/[checks, findings, transcripts]
-from ../../../audit/src/markdown import BOLD, cellsRow, collapsed, isRowSeparator
+from ../../../audit/src/markdown import BOLD, cellsRow, collapsed, isLineHeading, isRowSeparator
 
 
 type  #  Define claim as block and reflection write it: its form, unit, value, estimate and row.
@@ -143,8 +143,6 @@ const  #  Spell columns, marks, rules and bounds of blocks, as GUIDE.md and reco
   NO_PREDICTION* = "No prediction"
     ## Spell cell in place of claim of row that counts missing prediction as miss (7015791554).
   MARKERS_BULLET = {'-', '*', '+'}  ## List characters that open bullet, before space.
-  LEVELS_HEADING = 6
-    ## Count levels of heading of Markdown, so `#` to `######` then space open one.
   MARKS_ITEM = {'.', ')'}  ## List marks after number of item of numbered list, as `1.` or `1)`.
   DIGITS_ITEM = 9  ## Bound digits that number of item holds, as CommonMark reads it.
   SPACES_INDENT = {' ', '\t'}  ## List characters of indent, and of gap after marker of item.
@@ -913,16 +911,14 @@ func figuresLine*(text: string, labels: openArray[string]): FiguresLine =
     ## Decide whether line opens block that ends paragraph above it.
     ##   Such block is one of these:
     ##     Item of list (`isItem`), row of table, or quote.
-    ##     Heading, as `#` run of one to six then space.
+    ##     Heading (`isLineHeading`).
     ##     Block of HTML, as `<`.
     ##     Break, as three or more of one of `*`, `-` or `_`, spaces between.
     let
       s = line.strip(trailing = false)
       marks = s.strip.replace(" ", "")  # Line with no space, for break.
-    var hashes = 0  # Marks `#` that open line.
-    while hashes < s.len and s[hashes] == '#': inc hashes
     line.isItem or s.startsWith(PIPE) or s.startsWith('>') or s.startsWith('<') or
-        (hashes in 1..LEVELS_HEADING and (hashes == s.len or s[hashes] == ' ')) or
+        s.isLineHeading or
         (marks.len >= 3 and marks[0] in {'*', '-', '_'} and marks.allIt(it == marks[0]))
 
   let lines = text.splitLines
