@@ -593,6 +593,7 @@ suite "Internal: Tallies":
           var copied = local
           copied.start(is_counting = is_counting)
           copied.stop
+        check local.len(Unit.Frame) == 0  # Reads it again, else compiler moves it into copy.
 
       for is_counting in [true, false]:
         TALLY_SUITE.frame
