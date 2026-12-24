@@ -459,6 +459,7 @@ proc checkExample() =
   for selector in ["html", ".page"]:
     expectThat DOCUMENT.querySelector(cstring(selector)).attribute("lang") == $LANGUAGE_PAGE,
       "`" & selector & "` names language of page"
+  expectThat all("#tiles .gloss").allIt(it.attribute("lang") == "en"), "gloss names its language"
   ended "Page without runtime shows worked example by same reader, index kept, and models asked"
 
 
@@ -569,6 +570,7 @@ proc checkCard() =
   expectThat texts("#card .places th") == explanation.glosses.mapIt(it.word), "each word of tag"
   expectThat texts("#card .places td") ==
       explanation.glosses.mapIt(it.keyword & "; " & it.definition), "English of each word"
+  expectThat all("#card .places td").allIt(it.attribute("lang") == "en"), "English names itself"
   ended "Tag chosen opens card of what `read` explains of it"
 
   # Read lujvo in form person writes, which card names beside its rafsi.
@@ -588,6 +590,8 @@ proc checkCard() =
   look("with meanings on card")
   expectThat texts("#card .meanings button").len == english.meanings.len,
     "card offers each meaning English leads to"
+  expectThat all("#card .meanings [lang=\"en\"]").len == english.meanings.len,
+    "English of each meaning names its language"
   expectThat all("#card .meanings button")[0].ink == DOCUMENT.body.ink,
     "meaning shows as text, and never as problem"
   for k, meaning in english.meanings:
