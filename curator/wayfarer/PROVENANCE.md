@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 2dd2dd014a086d98 |
+| Rules   | 7bc97f1c2470714c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from a request of the Architect in a review of the charter. The
@@ -23,7 +23,7 @@ it is a charter, and only its project takes the name of a person (#1565).
 ## The core and the style
 
 **`PORTABLE_CHARTER.md` keeps each rule of content, and drops each rule of coordination.** It keeps
-the twelve articles, condensed, with the numbers of the source, so that a citation in code matches
+the thirteen articles, condensed, with the numbers of the source, so that a citation in code matches
 the source. Two sections hold Article XI: The record, and Commits and branches. Article XII keeps
 each rule, and drops its pointer to the rules of prediction, since the core drops the log of claims.
 A rule that the core folds into another leaves a gap in the numbers. The core names no source,
@@ -300,6 +300,10 @@ identifier that opens with `PYSEC`, and it exited 1. Its JSON gave a `GHSA` iden
 With `--offline` it refused to run. It calls itself experimental, so the style keeps it out of the
 gate.
 
+**The words that a page shows stand in a mapping of mappings, and a loop at import finds each gap.**
+Verified by hand on 2026-12-24 with ty 1.5.0 and Python 3.13.18. ty passed a table with a missing
+cell, and the import raised on it. ty refused `assert_never` where a language had no branch.
+
 Cost: the audit reads only the sections of the Python style that the core cites, and runs none of
 its code. So a change of the core can leave its rules behind in silence, and only a read of both
 files finds it.
@@ -369,6 +373,9 @@ process, under `--experimental-test-isolation=none`, the second stub failed with
   it. Verified on 2026-12-05 on Node 22.23.5, where `tsc` typed it too.
 - `rewriteRelativeImportExtensions` writes the import of `./tool.ts` as `./tool.js` at emit, for a
   page. Verified on 2026-12-05 with `tsc` 7.0.2.
+- The words that a page shows stand in a `Record` of `Record`s. Verified on 2026-12-24 with `tsc`
+  7.1.2 under `--strict`: a missing cell failed with `TS2741`, and a language with no branch of the
+  `switch` with `TS2366`.
 - JavaScript folds no name, so `𝐱` and `x` are two names, and a variable keeps the glyph of its
   equation (III.5). Verified on 2026-12-07 with `tsc` 7.0.2 and Node 22.23.5. Python folds both
   into one name, so its style keeps each name in ASCII.

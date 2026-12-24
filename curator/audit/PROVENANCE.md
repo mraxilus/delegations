@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 2dd2dd014a086d98 |
+| Rules   | 7bc97f1c2470714c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -615,6 +615,9 @@ line of Claude Code, `@` and a path alone on a line, is skipped too, because it 
 
 - Rejected: the full avoid list, which holds build, rules and version, plain words everywhere.
 - `identity` is left out, as the word of algebra in `curator/teacher`.
+- The target of a link and a web address are skipped, since another party chose their words, as in
+  `developer.android.com`. The text of a link stays read (#1531). Verified by
+  `suites/test_glossary.nim`.
 - Contributor prose is not read. Verified by `suites/test_glossary.nim`.
 - `CLAUDE.md` imports `@AGENTS.md` outside code, as Layout says, and without the skip the check
   reads `AGENTS` there as a word for people. Verified by `suites/test_glossary.nim`, for that
