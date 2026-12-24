@@ -1,0 +1,129 @@
+## Test counts of page, under Node, against values whose size is known.
+##   Elements need document, so browser holds them (`tools/drive/`), and here their count is absent.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/unittest
+
+import ../../src/tallier/[counters, measures]
+
+
+type
+  Point = object
+    x, y: float
+
+  Item = object  ## Define value of each shape that Nim holds in another way.
+    name: string
+    at: Point
+    ids: seq[int]
+    letters: set[char]
+    is_shown: bool
+    next: ref Point
+
+
+var  #  Hold values that copy reads and writes, global so Nim cannot leave copy out.
+  ITEMS, ITEMS_TAKEN: seq[Item]
+  GRID, GRID_TAKEN: array[262_144, int32]
+  POINTS, POINTS_TAKEN: array[300, Point]
+
+
+proc nameConstructor(): cstring {.importjs: "Float64Array.name + '|' + String(Float64Array)@".}
+  ## Name constructor of typed array as page now has it.
+proc textCopy(): cstring {.importjs: "String(nimCopy)@".}
+  ## Give text of routine that copies, as page now has it.
+proc isArray(): bool {.importjs: "(new Float64Array(2) instanceof Float64Array)@".}
+  ## Tell whether typed array still knows its constructor.
+proc countFrom(): int {.importjs: "Float64Array.from([1, 2, 3]).length@".}
+  ## Make typed array by routine of its constructor.
+proc viewBytes() {.importjs: "new Float64Array(new ArrayBuffer(64))@".}
+  ## View bytes that stand already.
+proc made(): array[16, float] = result[3] = 1.0
+  ## Make array of 128 bytes.
+
+
+template taken(body: untyped): Amounts =
+  ## Get what body took.
+  var before, after: Amounts
+  quietly: readCounts(before)
+  body
+  quietly:
+    readCounts(after)
+    for measure in Measure: after[measure] -= before[measure]
+  after
+
+
+suite "Internal: Counters of page":
+  setup:
+    let (coverage, gaps) = startCounters()
+
+  teardown:
+    stopCounters()
+
+
+  test "each measure of this target counts under control, and else says why not":
+    check coverage[Measure.Time] == Coverage.Whole
+    for measure in [Measure.Copies, Measure.BytesCopied, Measure.Allocations]:
+      check coverage[measure] == Coverage.Least
+      check gaps[measure] == {Gap.Compiler}
+    for measure in [Measure.Fills, Measure.BytesFilled, Measure.Elements]:
+      check coverage[measure] == Coverage.Absent
+      check gaps[measure] == {Gap.Target}
+
+
+  test "copy counts once with all that it holds, and bytes of each part":
+    quietly:
+      ITEMS = @[]
+      for index in 0..<100:
+        ITEMS.add Item(name: "four", ids: @[1, 2, 3], letters: {'a', 'b'}, next: (ref Point)())
+    let copied = taken: ITEMS_TAKEN = ITEMS
+    check copied[Measure.Copies] == 1.0
+    # Four characters, two numbers, three numbers, two members, one flag and one reference.
+    check copied[Measure.BytesCopied] == 100.0 * 8.0 * 13.0
+    let points = taken: POINTS_TAKEN = POINTS
+    check points[Measure.Copies] == 1.0
+    check points[Measure.BytesCopied] == 300.0 * 16.0
+
+
+  test "one copy of grid counts its real length, which count of copies hides":
+    let copied = taken: GRID_TAKEN = GRID
+    check copied[Measure.Copies] == 1.0
+    check copied[Measure.BytesCopied] == 1_048_576.0
+
+
+  test "typed array counts as allocation, and view of bytes that stand does not":
+    let allocated = taken:
+      for _ in 0..<10: discard made()
+    check allocated[Measure.Allocations] == 10.0
+    check allocated[Measure.BytesAllocated] == 1_280.0
+    let viewed = taken: viewBytes()
+    check viewed[Measure.Allocations] == 0.0
+
+
+  test "typed array keeps each trait while counters run":
+    check isArray()
+    check countFrom() == 3
+
+
+  test "each routine stands again once last reader stops, and none before":
+    stopCounters()
+    let (constructor, copy) = (nameConstructor(), textCopy())
+    discard startCounters()
+    check textCopy() != copy
+    discard startCounters()
+    stopCounters()
+    check textCopy() != copy
+    stopCounters()
+    check nameConstructor() == constructor
+    check textCopy() == copy
+    stopCounters()  # stops once more than it started, which must do nothing
+    discard startCounters()
+    check textCopy() != copy
+
+
+  test "copies in turn each count as outermost one":
+    let copied = taken:
+      for _ in 0..<7: POINTS_TAKEN = POINTS
+    check copied[Measure.Copies] == 7.0

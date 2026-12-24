@@ -1,0 +1,239 @@
+// Drive page of `tests/programs/page.nim` in Chromium, and hold tallier to what browser alone has:
+//   frames, elements, paint, and entries that name scripts; not Nim because Playwright's API gives
+//   real press of mouse, which Nim reaches only through glue that no compiler checks.
+//   Each check waits on what it asks about, as reading that holds named script, and never on span
+//     of time. Bound of `FRAMES_MOST` ends search that would never find it.
+//   No verdict reads speed, since that belongs to machine: checks read counts, names and order.
+
+import { chromium, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+/** Variable naming Chromium to drive in place of Playwright's own. */
+const VARIABLE_CHROMIUM = 'TALLIER_CHROMIUM';
+
+/** Most frames search for reading waits, far past those that any one needs. */
+const FRAMES_MOST = 600;
+
+/** Figures of one stretch of work; absent figure has no key. Names mirror `Measure`. */
+interface Figures { Time?: number; Elements?: number; Copies?: number; Fills?: number }
+
+/** One row or reading, as `toObject` of `pages.nim` gives it. */
+interface Row { calls: number; own: Figures; whole: Figures }
+interface Reading {
+  number: number; ms_start: number; whole: Figures; act?: string; ms_browser?: number;
+  task?: { name: string; ms: number }; rows: Record<string, Row>;
+}
+
+/** Routines that page exports. */
+declare global {
+  function startTally(): void;
+  function stopTally(): void;
+  function countFrames(): number;
+  function readingAt(unit: string, age: number): Reading | null;
+  function instrumentRead(): { coverage: Record<string, string>; ms_step?: number };
+  function buildOnce(): void;
+  function holdTimer(): void;
+  function openLater(): void;
+  function addButton(): void;
+}
+
+let count_failed = 0;
+
+/** Print one check, and remember whether any failed. */
+function report(claim: string, is_held: boolean, evidence: string): void {
+  console.log(`${is_held ? 'ok    ' : 'FAILED'} ${claim}: ${evidence}`);
+  if (!is_held) count_failed += 1;
+}
+
+/** Let so many animation frames of page pass. */
+async function passFrames(page: Page, frames: number): Promise<void> {
+  await page.evaluate(async (most) => {
+    for (let k = 0; k < most; k += 1) await new Promise((next) => requestAnimationFrame(next));
+  }, frames);
+}
+
+/** Find kept frame that holds script of that name, once browser reported it. */
+async function findTask(page: Page, name: string): Promise<Reading | null> {
+  return page.evaluate(async ([wanted, most]) => {
+    for (let k = 0; k < most; k += 1) {
+      for (let age = 0; ; age += 1) {
+        const reading = readingAt('Frame', age);
+        if (reading === null) break;
+        if (reading.task?.name === wanted) return reading;
+      }
+      await new Promise((next) => requestAnimationFrame(next));
+    }
+    return null;
+  }, [name, FRAMES_MOST] as const);
+}
+
+/** Text of each routine that tallier replaces, as page now has it. */
+async function readRoutines(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const markup = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+    return [document.createElement, document.createElementNS, document.importNode,
+      Node.prototype.cloneNode, Element.prototype.insertAdjacentHTML, markup?.set,
+      Float64Array].map(String).join('\n');
+  });
+}
+
+async function driveCoverage(page: Page): Promise<void> {
+  const { coverage, ms_step } = await page.evaluate(() => instrumentRead());
+  report('browser counts elements, copies and typed arrays, and no fill',
+    coverage['Elements'] === 'Least' && coverage['Copies'] === 'Least' &&
+      coverage['Allocations'] === 'Least' && coverage['Fills'] === 'Absent',
+    JSON.stringify(coverage));
+  report('clock gives its step', ms_step !== undefined && ms_step > 0, `${ms_step} ms`);
+}
+
+async function driveFrames(page: Page): Promise<void> {
+  const [closed, passed] = await page.evaluate(async () => {
+    await new Promise((next) => requestAnimationFrame(next));
+    const from = countFrames();
+    let frames = 0;
+    while (frames < 20) {
+      await new Promise((next) => requestAnimationFrame(next));
+      frames += 1;
+    }
+    return [countFrames() - from, frames] as const;
+  });
+  report('each animation frame closes one reading', closed === passed,
+    `${closed} readings over ${passed} frames`);
+  const shares = await page.evaluate(() => {
+    const found: Array<[number, number]> = [];
+    for (let age = 1; age < 15; age += 1) {
+      const reading = readingAt('Frame', age);
+      if (reading?.ms_browser !== undefined && reading.whole.Time !== undefined) {
+        found.push([reading.ms_browser, reading.whole.Time]);
+      }
+    }
+    return found;
+  });
+  report('browser takes share of each frame, and never more than frame',
+    shares.length > 0 && shares.every(([share, whole]) => share >= 0 && share <= whole + 0.01),
+    `${shares.length} of 14 frames, largest ${Math.max(...shares.map(([share]) => share))} ms`);
+}
+
+async function driveElements(page: Page): Promise<void> {
+  const reading = await page.evaluate(async (most) => {
+    buildOnce();
+    for (let k = 0; k < most; k += 1) {
+      await new Promise((next) => requestAnimationFrame(next));
+      for (let age = 0; age < 5; age += 1) {
+        const found = readingAt('Frame', age);
+        if (found !== null && (found.rows['Building']?.calls ?? 0) > 0) return found;
+      }
+    }
+    return null;
+  }, FRAMES_MOST);
+  const row = reading?.rows['Building'];
+  report('stage holds each element that it made', row?.own.Elements === 13,
+    `${row?.own.Elements} of 13 elements`);
+}
+
+async function driveScripts(page: Page): Promise<void> {
+  await page.evaluate(() => { holdTimer(); });
+  const timed = await findTask(page, 'setTimeout');
+  report('timer that no stage names shows by name', (timed?.task?.ms ?? 0) >= 50,
+    `${JSON.stringify(timed?.task)}`);
+  await page.evaluate(() => { addButton(); });
+  await page.mouse.move(1, 1);
+  await page.click('#press');
+  const pressed = await findTask(page, 'BUTTON#press click');
+  report('press of mouse shows by target and event, in frame under 50 ms too',
+    (pressed?.task?.ms ?? 0) >= 5, `${JSON.stringify(pressed?.task)}`);
+}
+
+async function driveActs(page: Page): Promise<void> {
+  const found = await page.evaluate(async (most) => {
+    openLater();
+    for (let k = 0; k < most; k += 1) {
+      await new Promise((next) => requestAnimationFrame(next));
+      const act = readingAt('Act', 0);
+      if (act === null) continue;
+      const ms_end = act.ms_start + (act.whole.Time ?? 0);
+      let inside = 0;
+      for (let age = 0; ; age += 1) {
+        const frame = readingAt('Frame', age);
+        if (frame === null) break;
+        const is_inside = frame.ms_start >= act.ms_start &&
+          frame.ms_start + (frame.whole.Time ?? 0) <= ms_end + 0.01;
+        if (is_inside) inside += 1;
+      }
+      return { name: act.act, inside };
+    }
+    return null;
+  }, FRAMES_MOST);
+  report('act that ends three frames later holds frames between',
+    found?.name === 'Opening' && found.inside === 2, `${found?.inside} whole frames inside it`);
+}
+
+async function driveHidden(page: Page): Promise<void> {
+  const [before, after] = await page.evaluate(async () => {
+    await new Promise((next) => requestAnimationFrame(next));
+    const from = countFrames();
+    document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise((next) => requestAnimationFrame(next));
+    const skipped = countFrames() - from;
+    await new Promise((next) => requestAnimationFrame(next));
+    return [skipped, countFrames() - from] as const;
+  });
+  report('frame in which page hid gives no reading', before === 0 && after === 1,
+    `${before} readings after it, then ${after}`);
+}
+
+async function driveStop(page: Page, routines: string): Promise<void> {
+  const running = await readRoutines(page);
+  await page.evaluate(() => { stopTally(); });
+  const [from, to] = await page.evaluate(async () => {
+    const at = countFrames();
+    for (let k = 0; k < 10; k += 1) await new Promise((next) => requestAnimationFrame(next));
+    return [at, countFrames()] as const;
+  });
+  report('stop ends loop of frames', from === to, `${from} readings, then ${to}`);
+  const stopped = await readRoutines(page);
+  report('each routine of browser stands again once tally stops',
+    stopped === routines && running !== routines, `${routines.length} characters compared`);
+  // Start at once after stop, while frame that old loop asked for still waits.
+  await page.evaluate(() => { startTally(); stopTally(); startTally(); });
+  await passFrames(page, 3);
+  await driveFrames(page);
+}
+
+async function main(): Promise<number> {
+  const path_script = process.argv[2];
+  if (path_script === undefined) {
+    console.error('Usage: node main.js <script of page>');
+    return 2;
+  }
+  const path_chromium = process.env[VARIABLE_CHROMIUM] ?? '';
+  const browser = await chromium.launch(
+    path_chromium.length > 0 ? { executablePath: path_chromium } : {},
+  );
+  console.log(`Chromium ${browser.version()} runs page.`);
+  try {
+    const page = await browser.newPage();
+    page.on('pageerror', (error) => { report('page raises nothing', false, error.message); });
+    await page.goto('about:blank');
+    await page.addScriptTag({ content: readFileSync(path_script, 'utf8') });
+    const routines = await readRoutines(page);
+    await page.evaluate(() => { startTally(); });
+    await passFrames(page, 3);
+    await driveCoverage(page);
+    await driveFrames(page);
+    await driveElements(page);
+    await driveScripts(page);
+    await driveActs(page);
+    await driveHidden(page);
+    await driveStop(page, routines);
+  } finally {
+    await browser.close();
+  }
+  console.log(`${count_failed} findings`);
+  return count_failed === 0 ? 0 : 1;
+}
+
+main().then((code) => { process.exitCode = code; }, (error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});
