@@ -28,6 +28,13 @@
 ##     It writes each box tap leaves outside room above walker, with px it stands outside.
 ##     It writes each tap that rings other box than one tapped or named, or that `Escape` leaves.
 ##     Each tap keeps its box in view (#1514D10), since mock-up's taps left box under walker.
+##   Harness also reads each page in false language, whose messages run longer (`words.nim`), at
+##     narrowest width of each band. It writes each element whose message leaves its box (XIII.9).
+##     Control page of its own proves that read sees. Message marked spilling stands in box
+##       narrower than its one line. Message marked cut stands in box that hides its second line.
+##       Each must raise at each width read. Message in box that wraps must raise nothing, nor may
+##       one in box that scrolls.
+##     Words that no table holds are found without browser (`worded.nim`).
 ##   Verdict on font faces is not here. Harness writes what each page draws, and font faces it
 ##     ships, into `build/font-faces/written.json`. `koch drive` judges that file
 ##     (`font_stacks.nim` of curator; CONTRIBUTOR.md, Pages and assets). Harness reads control
@@ -82,7 +89,7 @@ import std/[algorithm, json, options, os, sequtils, sets, strutils, sugar]
 import ../[guard, markdown]
 from ./layers import ID_PICK_NONE, STYLE_UNPICK
 from ./shell import VIEWS
-from ./words import words
+from ./words import MARK_MESSAGE_CLOSE, MARK_MESSAGE_OPEN, words
 
 
 type  # Define cards, boxes and cards of layers of control page.
@@ -114,14 +121,22 @@ type  # Define cards, boxes and cards of layers of control page.
     id*: string  ## Name box by id, as harness selects it: `rect#<id>`.
     is_covered*: bool  ## Tell whether box stands at foot of page, under walker at any scroll.
     is_astray*: bool  ## Tell whether box names first plain box as cell does, so tap rings that.
+  MessageControl* = object  ## Define one message of control page of false language, in box.
+    id*: string  ## Name box by id, as harness selects it: `p#<id>`.
+    is_spilling*: bool  ## Tell whether box is narrower than its one line, so it must raise.
+    is_cut*: bool  ## Tell whether box hides second line of message, so it must raise.
+    is_scrolling*: bool  ## Tell whether box scrolls its one line, so it must raise nothing.
 
 
 const  # Name control page, options page harness reads, and narrowest width it reads.
   CONTROL* = "control_render"  ## Name control page renders under, beside every page.
+  CONTROL_WORDED* = "control_worded"  ## Name control page of false language renders under.
   FLAG_LAYOUT_ONLY = "--layout-only"
     ## Flag page harness reads for layout alone; twin in `tools/drive/main.ts`.
   FLAG_TEXT_ONLY = "--text-only"
     ## Flag page harness reads for text alone; twin in `tools/drive/main.ts`.
+  FLAG_WORDS_ONLY = "--words-only"
+    ## Flag page harness reads for its messages alone; twin in `tools/drive/main.ts`.
   FLAG_WIDTHS = "--widths"
     ## Flag widths harness reads boxes of layers at, comma apart; twin in `tools/drive/main.ts`.
   FLAG_WIDTHS_PICKED = "--widths-picked"
@@ -154,6 +169,7 @@ const  # Name control page, options page harness reads, and narrowest width it r
   WIDTH_BOX_MAP = 100  ## Set width of each box of control's map, in px: inside narrowest view.
   HEIGHT_BOX_MAP = 20  ## Set height of each box of control's map, in px.
   STEP_BOX_MAP = 40  ## Set px from top of one plain box of control's map to next.
+  WIDTH_MESSAGE = 120  ## Set width of each box of control's messages, in px: inside narrowest view.
   FOOT_COVERED = 10
     ## Set px under covered box, to foot of page: under 56 px walker stands over foot.
 
@@ -202,6 +218,32 @@ func walks*(control: JsonNode): seq[WalkControl] =
       is_covered: walk{"is_covered"}.getBool,
       is_astray: walk{"is_astray"}.getBool,
     )
+
+
+func messages*(control: JsonNode): seq[MessageControl] =
+  ## Read messages of control fixture, in order written.
+  for message in control{"messages"}.getElems:
+    result.add MessageControl(
+      id: message{"id"}.getStr,
+      is_spilling: message{"is_spilling"}.getBool,
+      is_cut: message{"is_cut"}.getBool,
+      is_scrolling: message{"is_scrolling"}.getBool,
+    )
+
+
+func bodyWorded*(messages: openArray[MessageControl]): string =
+  ## Render body of control page of false language: one message in box each, at `WIDTH_MESSAGE`.
+  ##   Message holds more than one line of its box, so box that neither wraps nor scrolls it
+  ##     leaves some of it out.
+  for message in messages:
+    let style =
+      if message.is_spilling: "white-space: nowrap"
+      elif message.is_cut: "height: 1.5em; overflow: hidden"
+      elif message.is_scrolling: "white-space: nowrap; overflow-x: auto"
+      else: ""
+    result.add "<p id=\"" & escapeHtml(message.id) & "\" style=\"width: " & $WIDTH_MESSAGE &
+        "px; " & style & "\">" & MARK_MESSAGE_OPEN & "Control of message that wraps" &
+        MARK_MESSAGE_CLOSE & "</p>"
 
 
 func svgControl(walks: openArray[WalkControl]): string =
@@ -394,6 +436,13 @@ func walkedExpected*(walks: openArray[WalkControl]): seq[(string, string)] =
     if walk.is_astray: result.add (element, "wrong")
 
 
+func spilledExpected*(messages: openArray[MessageControl]): seq[string] =
+  ## List messages control must raise as leaving their box, at each width read, as harness names
+  ##   their elements.
+  for message in messages:
+    if message.is_spilling or message.is_cut: result.add "p#" & message.id
+
+
 func widthsPicked*(widths: openArray[int]): seq[int] =
   ## List widths harness clicks cards of layers at: widest and narrowest it reads, each once.
   if widths.len == 0: return
@@ -423,25 +472,27 @@ func widthsNarrowest*(shell: string): seq[int] =
 #[ Harness ]#
 
 func argumentsHarness*(
-  written, crowded, clipped, picked, walked, control: string;
+  written, crowded, clipped, picked, walked, spilled, control: string;
   widths: openArray[int];
-  pages: openArray[string];
+  pages, pages_worded: openArray[string];
   control_font_faces: Option[string];
 ): seq[string] =
   ## List command line of harness: files it writes, then widths it reads at, then pages.
-  ##   Files are `written`, `crowded`, `clipped`, `picked` and `walked`, in that order.
+  ##   Files are `written`, `crowded`, `clipped`, `picked`, `walked` and `spilled`, in that order.
   ##   Widths are those it reads boxes at, then those it clicks cards and taps map at
   ##     (`widthsPicked`).
   ##   Each page is for both reads; `control` follows, for layout alone.
+  ##   Pages in false language follow, their own control among them, for messages alone.
   ##   Control page of font faces comes last, for text alone.
   ##   Control page of font faces is one `koch drive` writes and leaves in place. Where none
   ##     exists, `written` holds pages alone, and nothing judges it.
   result = @[
-    written, crowded, clipped, picked, walked, FLAG_WIDTHS, widths.mapIt($it).join(","),
-    FLAG_WIDTHS_PICKED, widthsPicked(widths).mapIt($it).join(","),
+    written, crowded, clipped, picked, walked, spilled, FLAG_WIDTHS,
+    widths.mapIt($it).join(","), FLAG_WIDTHS_PICKED, widthsPicked(widths).mapIt($it).join(","),
   ]
   result.add pages
   result.add [FLAG_LAYOUT_ONLY, control]
+  for page in pages_worded: result.add [FLAG_WORDS_ONLY, page]
   if control_font_faces.isSome: result.add [FLAG_TEXT_ONLY, control_font_faces.get]
 
 
@@ -516,6 +567,44 @@ func checkClipped*(
         path: path_control,
         message: element & ": Check is blind at `" & $width & " px`, since control raised no " &
             "clipped box there; got none.",
+      )
+
+
+func checkSpilled*(
+  spilled: JsonNode; expected: openArray[string]; widths: openArray[int]; control, directory: string
+): seq[Finding] =
+  ## Turn each message that harness found outside its box into finding at its page.
+  ##   Hold control to exactly messages it expects outside, at each width read.
+  ##   Document maps page name to its messages (element, words, width, overflow). Control absent
+  ##     from it raised nothing, so each expected is blind at each width.
+  var seen: HashSet[(string, int)]
+  for page, entries in spilled.pairs:
+    let path = directory / page & ".html"
+    for entry in entries.getElems:
+      let (element, width) = (entry{"element"}.getStr, entry{"width"}.getInt)
+      if page == control and element in expected:
+        seen.incl (element, width)
+        continue
+      result.add Finding(
+        path: path,
+        message: element & " `" & entry{"words"}.getStr & "`: Longer words leave their box, " &
+            "which grows or wraps in every language (XIII.9), at `" & $width & " px` wide; got `" &
+            $entry{"overflow"}.getInt & " px` past edge.",
+      )
+  let path_control = directory / control & ".html"
+  if expected.len == 0:
+    result.add Finding(
+      path: path_control,
+      message: "Control expects no message outside its box, so check of words proves nothing; " &
+          "got `0` expected.",
+    )
+  for element in expected:
+    for width in widths:
+      if (element, width) in seen: continue
+      result.add Finding(
+        path: path_control,
+        message: element & ": Check is blind at `" & $width & " px`, since control raised no " &
+            "message outside its box there; got none.",
       )
 
 

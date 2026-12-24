@@ -836,7 +836,7 @@ func bodyDocket*(
             axis.position(pow(2.0, float(exponent))).fixed & "%\">" & label & "</i>"
       result.add "</span>"
 
-    result = "<div class=\"head\" aria-hidden=\"true\"><span>" & words(Message.ControlOperation) &
+    result = "<div class=\"head\" aria-hidden=\"true\"><span>" & words(Message.ColumnOperation) &
         "</span>"
     for column in [Message.ColumnMultiplies, Message.ColumnBytesMoved, Message.ColumnTime]:
       result.add "<span class=\"deviation-head\" data-words=\"" & words(Message.Scale) &

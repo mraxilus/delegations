@@ -33,6 +33,7 @@ from ../src/pga_benchmark/report import
 import ../src/pga_benchmark/pages/[
   completion, docket, home, lineages, listing, marginalia, render, shell, words
 ]
+when IS_LONG: import ../src/pga_benchmark/pages/worded  # Serves verb of that build alone.
 import ../src/pga_benchmark/pages/proposal as page_proposal
 import ../src/pga_benchmark/pages/evaluation as page_evaluation
 from ../src/pga_benchmark/evaluations import
@@ -112,6 +113,17 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
     ## Locate harness as dispatcher's `types` emits it, run by node.
   BUILD_HOSTED = BUILD / "hosted"
     ## Name directory each page lands in as it goes up, for harness to render.
+  BUILD_WORDED = BUILD / "worded"
+    ## Name directory each page in false language lands in, as it goes up, for harness to render.
+  PATH_WORDED = BUILD / "worded.json"
+    ## Locate findings of words that no table holds, as build in false language writes them.
+  PATH_SPILLED = BUILD / "spilled.json"
+    ## Locate messages harness found outside their box in false language, page by page, as data
+    ##   (`render.nim`).
+  PATH_VERBS = "tools" / "verbs.nim"  ## Locate this program, which `drive` builds again there.
+  FLAGS_WORDED = ["-d:pga_benchmark.words_long", "--nimcache:build/cache_worded"]
+    ## List flags of build whose pages show false language (`words.nim`), with cache of its own.
+    ##   Twin of `FLAGS_WORDED` in `tools/build.nim`, which imports `std/` alone.
   PATH_CROWDED = BUILD / "crowded.json"
     ## Locate pairs of blocks of card harness found too close, page by page, as data (`render.nim`).
   PATH_CLIPPED = BUILD / "clipped.json"
@@ -613,9 +625,16 @@ proc publications(): JsonNode =
 proc compileScript(entry: string): string =
   ## Compile page script from Nim to JavaScript under `FLAGS`, and read it.
   ##   Script lands inside `<script>`, so text closing that element would break page.
-  let output = BUILD / entry.splitFile.name & ".js"
-  createDir BUILD
-  run("nim", ["js", "--hints:off", FLAGS, "--out:" & output, entry])
+  ##   Each language compiles in directory of its own, since `drive` builds both at once.
+  let
+    directory = when IS_LONG: BUILD_WORDED else: BUILD
+    name = entry.splitFile.name
+    output = directory / name & ".js"
+  createDir directory
+  var arguments = @["js", "--hints:off", FLAGS, "--out:" & output,
+      "--nimcache:" & directory / "cache_" & name]
+  when IS_LONG: arguments.add FLAGS_WORDED[0]
+  run("nim", arguments & @[entry])
   result = readFile(output)
   if "</script" in result.toLowerAscii:
     raise newException(ValueError, "Script closes its element; got `" & output & "`.")
@@ -789,6 +808,53 @@ proc pages() =
       " KiB"
 
 
+proc worded() =
+  ## Build every page in false language, and name each word that no table holds.
+  ##   Runs in build under `FLAGS_WORDED`, which dispatcher and `drive` give it. Pages stay for
+  ##     harness to render, and findings for `drive` to read.
+  when IS_LONG:
+    createDir BUILD_WORDED
+    var
+      findings: seq[Finding]
+      written = newJArray()
+    for name, page in pagesBuilt(fontFacesFromStore()).pairs:
+      let path = BUILD_WORDED / name & ".worded.html"
+      writeFile(path, hosted(page))
+      findings.add checkWorded(page, path)
+    for finding in findings: written.add %*{"path": finding.path, "message": finding.message}
+    writeFile(PATH_WORDED, pretty(written) & "\n")
+    echo "Built every page in false language into ", BUILD_WORDED
+    report(findings)
+  else: raise newException(
+    ValueError,
+    "Verb `worded` runs in build under `" & FLAGS_WORDED[0] & "`; got build without it.",
+  )
+
+
+proc startWorded(): Process =
+  ## Start build of every page in false language, beside everything else `drive` does.
+  ##   Compiler takes flag of its own and cache of its own, so neither build reads other's.
+  removeFile PATH_WORDED
+  startProcess(
+    "nim",
+    args = @["r", "--hints:off"] & @FLAGS_WORDED & @[PATH_VERBS, "worded"],
+    options = {poUsePath, poParentStreams},
+  )
+
+
+proc wordedChecked(process: Process): seq[Finding] =
+  ## Wait for build in false language, and read words it found that no table holds.
+  let code = process.waitForExit
+  process.close
+  if not fileExists(PATH_WORDED):
+    return @[Finding(
+      path: PATH_VERBS,
+      message: "Build in false language failed, as it printed above; got exit `" & $code & "`.",
+    )]
+  for entry in readDocument(PATH_WORDED).getElems:
+    result.add Finding(path: entry{"path"}.getStr, message: entry{"message"}.getStr)
+
+
 proc renderedChecked(
   built: OrderedTable[string, string], font_faces: Table[string, string]
 ): seq[Finding] =
@@ -797,13 +863,15 @@ proc renderedChecked(
   ##   Judge where blocks of card touch, and where box of layers clips (`render.nim`).
   ##   Judge where click on card of layers scrolls page, or draws what is not its own.
   ##   Judge where tap on library map or its walker leaves its box out of view, or rings other.
-  ##   Hold control to cards and boxes it expects.
+  ##   Judge where message of page in false language leaves its box.
+  ##   Hold each control to cards, boxes and messages it expects.
   ##   Harness and browser are dispatcher's to ready, before `drive` reaches here.
 
   # Write each page as it goes up, and control page of layout in same skeleton.
   let
     control = readDocument(PATH_CONTROL)
     (cards, boxes, picks, walks) = (cards(control), boxes(control), picks(control), walks(control))
+    messages = messages(control)
     text_shell = readFile(PATH_SHELL)
     widths = widthsNarrowest(text_shell)
   createDir BUILD_HOSTED
@@ -812,6 +880,13 @@ proc renderedChecked(
     let path = BUILD_HOSTED / name & ".html"
     writeFile(path, hosted(page))
     paths.add path
+  var paths_worded: seq[string]
+  for name in built.keys: paths_worded.add BUILD_WORDED / name & ".worded.html"
+  paths_worded.add BUILD_WORDED / CONTROL_WORDED & ".html"
+  writeFile(
+    paths_worded[^1],
+    hosted(assemble(text_shell, "Words Control", bodyWorded(messages), font_faces)),
+  )
   let path_control = BUILD_HOSTED / CONTROL & ".html"
   writeFile(
     path_control,
@@ -830,13 +905,13 @@ proc renderedChecked(
     echo "No control page at ", PATH_CONTROL_FONT_FACES, ", which `koch drive` writes; ",
       PATH_WRITTEN, " holds pages alone."
 
-  # Render, then judge crowded, clipped, picked and walked files; `koch drive` judges written
-  #   file after.
-  for path in [PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED]: removeFile path
+  # Render, then judge each file but written one, which `koch drive` judges after.
+  for path in [PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, PATH_SPILLED]:
+    removeFile path
   let
     arguments = argumentsHarness(
-      PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, path_control, widths,
-      paths, control_font_faces,
+      PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, PATH_SPILLED,
+      path_control, widths, paths, paths_worded, control_font_faces,
     )
     code = runStatus("node", @[ENTRY_HARNESS] & arguments)
   if code != 0:
@@ -853,6 +928,9 @@ proc renderedChecked(
     ) &
     checkWalked(
       readDocument(PATH_WALKED), walkedExpected(walks), widthsPicked(widths), CONTROL, BUILD_HOSTED
+    ) &
+    checkSpilled(
+      readDocument(PATH_SPILLED), spilledExpected(messages), widths, CONTROL_WORDED, BUILD_WORDED
     ) &
     checkWritten(readDocument(PATH_WRITTEN), toSeq(built.keys), BUILD_HOSTED, PATH_WRITTEN)
 
@@ -1113,7 +1191,12 @@ proc drive() =
   ##   Render every page, and write what each draws and font faces it ships. `koch drive` judges
   ##     that, with control page it writes. Hold each card to its spacing. Hold control of
   ##     layout to cards it expects crowded, so blind read is finding.
-  let pin = commitPga()
+  ##   Build every page in false language too, find words no table holds, and hold each longer
+  ##     message to its box (XIII.9). That build runs beside rest, once font faces stand in store.
+  let
+    pin = commitPga()
+    font_faces = fontFacesFromStore()
+    process_worded = startWorded()
   var findings = checkoutChecked()
   inspect()
   findings.add guarded()
@@ -1125,10 +1208,9 @@ proc drive() =
       path: PATH_DOCKET,
       message: "Docket differs from regeneration; run `gaps`.",
     )
-  let
-    font_faces = fontFacesFromStore()
-    built = pagesBuilt(font_faces)
+  let built = pagesBuilt(font_faces)
   findings.add pinnedChecked(pin, built)
+  findings.add wordedChecked(process_worded)
   findings.add renderedChecked(built, font_faces)
   report(findings)
 
@@ -1366,6 +1448,7 @@ proc main(): int =
     of "evaluate": evaluate(paramStr(2), paramCount() == 3)
     of "restamp": restamp()
     of "pages": pages()
+    of "worded": worded()
     of "published": publishedAt(paramStr(2), paramStr(3))
     of "drive": drive()
     of "head": report(headChecked(commitPga()))

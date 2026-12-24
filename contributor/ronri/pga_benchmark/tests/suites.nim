@@ -20,7 +20,7 @@ import ../src/pga_benchmark/[
 ]
 import ../src/pga_benchmark/pages/[
   completion, docket, evaluation, home, hops, layers, lineages, listing, proposal, render, search,
-  shell, words,
+  shell, worded, words,
 ]
 from ../src/pga_benchmark/evaluations {.all.} import
   algebrasEvaluated, buildCosts, Candidate, checkClaims, compareNan, compileCost, CostBuild,
@@ -4111,6 +4111,43 @@ suiteInProc "Internal: Shown words":
       # build that ships runs none longer
 
 
+  test "word that no table holds is finding, and message or datum is none":
+
+    func message(text: string): string =
+      ## Give text as message of false language.
+      MARK_MESSAGE_OPEN & text & MARK_MESSAGE_CLOSE
+
+    func datum(text: string): string =
+      ## Give text as datum of false language.
+      MARK_DATA_OPEN & text & MARK_DATA_CLOSE
+
+    func assembled(body: string): string =
+      ## Assemble page of body as build does, so each mark stands as character reference.
+      assemble("@BODY@", "", body, initTable[string, string]())
+
+    let passing = [
+      "<p>" & message("Every box") & " · 4D ×1/8 &amp; " & datum("P04 Basis set forms") & "</p>",
+      "<p>" & message("as <a href=\"https://x/y\">" & datum("P01 Title") & "</a> says") & "</p>",
+      "<p title=\"" & message("Clear") & "\" class=\"note wide\"><code>nimZeroMem</code></p>",
+      "<style>.note{color:red}</style><script>const a = 'word';</script><!-- plain words -->",
+      "<svg><text>where gr</text></svg><pre class=\"code\"><code>let a = 1</code></pre>",
+    ]
+    for body in passing: check checkWorded(assembled(body), "p").len == 0
+    let failing = {
+      "<p>Every box</p>": "in text; add message to `words.nim`, or mark datum by `toData`; got " &
+          "`Every box`.",
+      "<p>" & message("Every") & " box</p>": "got `box`.",
+      "<p title=\"Clear\"></p>": "in `title`; ",
+      "<div data-words=\"Appendix\"></div>": "in `data-words`; ",
+      "<pre>terms of table</pre>": "got `terms of table`.",
+      "<p>" & MARK_MESSAGE_OPEN & "Every box</p>": "got `1` messages and `0` data open",
+    }
+    for (body, words_finding) in failing:
+      let findings = checkWorded(assembled(body), "p")
+      checkpoint body
+      check findings.len == 1 and words_finding in findings[0].message
+
+
   test "each word of library map is token of table, and each token names message":
     var count = 0
     for class_words in ["blockname", "groupname", "quiet"]:
@@ -4692,6 +4729,33 @@ suiteInProc "Internal: Proposal list":
     for name in ["proposals", "marginalia"]:
       check "body:has(#view-" & name & ":checked) .view:not(.view-" & name & ")" in page
         # each tab hides other
+
+
+  test "card and head take height that their words need, at each width shell gives them":
+    const shell_html = staticRead("../pages/shell.html")
+
+    func heights(figure: string): seq[int] =
+      ## Read height of head of columns, then of card at each width, columns first.
+      for name in ["--head-h", "--card-wide", "--card-middle", "--card-narrow", "--card-band",
+          "--card-band-narrow"]:
+        let first = figure.find(name & ": ") + name.len + 2
+        result.add parseInt(figure[first..<figure.find("px", first)])
+
+    check widthsNarrowest(shell_html) == @WIDTHS_COLUMNS & @WIDTHS_BANDS
+    for name in ["--card-wide", "--card-middle", "--card-narrow", "--card-band",
+        "--card-band-narrow"]:
+      check "var(" & name & ")" in shell_html  # shell reads height that figure gives
+    check "--gap-x: 56px" in shell_html and "--gap-x: 32px" in shell_html  # gaps widths leave out
+    let urls_none = initTable[string, string]()
+    check heights(htmlLayers(proposals, urls_none)) == @[40, 64, 64, 64, 64, 64]
+      # one line, one row of chips
+    var longer = proposals
+    longer[4].name = "name-of-eight-words-that-runs-over-every-card"
+    let grown = heights(htmlLayers(longer, urls_none))
+    check grown[0] == 40 and grown[1..^1].allIt((it - 64) mod 18 == 0)  # whole lines of name
+    check grown[3] > 64 and grown[3] >= grown[1]  # narrower card takes more lines
+    let bases = toSeq(1..12).mapIt(listed(it)) & @[listed(13, bases = toSeq(1..12))]
+    check heights(htmlLayers(bases, urls_none))[5] > 64  # chip of twelve codes wraps on phone
 
 
 
@@ -5931,23 +5995,66 @@ suiteInProc "Internal: Render":
     check checkWritten(newJObject(), [], "h", "f/written.json").len == 0  # no page, nothing held
 
 
+  test "control of false language expects message that spills and one that is cut, and no other":
+    let
+      messages = messages(parseJson(fixture))
+      body = bodyWorded(messages)
+    check spilledExpected(messages) == @["p#spilling", "p#cut"]
+    check messages.mapIt(it.id) == @["spilling", "cut", "scrolling", "wrapping"]
+    for message in messages:  # each box on page by id, its message in brackets harness looks for
+      check "<p id=\"" & message.id & "\" style=\"width: 120px; " in body
+    check body.count(">" & MARK_MESSAGE_OPEN & "Control") == messages.len
+
+
+  test "message outside its box is finding, and control raised at each width is none":
+    let
+      expected = @["p#spilling", "p#cut"]
+      control = %*[
+        {"element": "p#spilling", "words": "a", "width": 861, "overflow": 90},
+        {"element": "p#cut", "words": "a", "width": 861, "overflow": 20},
+        {"element": "p#spilling", "words": "a", "width": 320, "overflow": 90},
+        {"element": "p#cut", "words": "a", "width": 320, "overflow": 20}]
+      spilled = %*{"control": control, "docket.worded": [
+        {"element": "span.v", "words": "none none none", "width": 320, "overflow": 37}]}
+    check checkSpilled(spilled, expected, [861, 320], "control", "w").mapIt(it.render) == @[
+      "w/docket.worded.html:0: span.v `none none none`: Longer words leave their box, which " &
+          "grows or wraps in every language (XIII.9), at `320 px` wide; got `37 px` past edge."]
+
+
+  test "control of false language absent at one width is blind there, and stray one is finding":
+    let
+      once = %*{"control": [
+        {"element": "p#spilling", "words": "a", "width": 861, "overflow": 90}]}
+      blind = checkSpilled(once, ["p#spilling"], [861, 320], "control", "w")
+    check blind.len == 1 and "Check is blind at `320 px`" in blind[0].message  # width skipped
+    let wrapping = %*{"control": [
+      {"element": "p#spilling", "words": "a", "width": 320, "overflow": 90},
+      {"element": "p#wrapping", "words": "a", "width": 320, "overflow": 1}]}
+    check checkSpilled(wrapping, ["p#spilling"], [320], "control", "w").len == 1  # wraps, yet read
+    let none = checkSpilled(newJObject(), [], [320], "control", "w")
+    check none.len == 1 and "proves nothing" in none[0].message  # vacuous control refused
+
+
   test "harness reads control of layout for layout alone, and of font faces for text alone":
     let pages = ["h/docket.html", "h/home.html"]
     check argumentsHarness(
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
-      "h/control_render.html", [861, 320], pages, some("f/control.html"),
+      "b/spilled.json", "h/control_render.html", [861, 320], pages,
+      ["w/home.worded.html", "w/control_worded.html"], some("f/control.html"),
     ) == @[
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
-      "--widths", "861,320", "--widths-picked", "861,320", "h/docket.html", "h/home.html",
-      "--layout-only", "h/control_render.html", "--text-only", "f/control.html",
+      "b/spilled.json", "--widths", "861,320", "--widths-picked", "861,320", "h/docket.html",
+      "h/home.html", "--layout-only", "h/control_render.html", "--words-only",
+      "w/home.worded.html", "--words-only", "w/control_worded.html", "--text-only",
+      "f/control.html",
     ]  # each page read for both, control of layout never for text, so out of `written.json`
     check argumentsHarness(
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
-      "h/control_render.html", [320], pages, none(string),
+      "b/spilled.json", "h/control_render.html", [320], pages, [], none(string),
     ) == @[
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
-      "--widths", "320", "--widths-picked", "320", "h/docket.html", "h/home.html", "--layout-only",
-      "h/control_render.html",
+      "b/spilled.json", "--widths", "320", "--widths-picked", "320", "h/docket.html",
+      "h/home.html", "--layout-only", "h/control_render.html",
     ]  # no control page of font faces, so `written.json` holds pages alone
 
 
@@ -6030,7 +6137,7 @@ suiteInProc "Internal: Driver":
     let branches = branched(driver)
     var handed: seq[string]
     for verb, body in branches:
-      if "delegated()" in body: handed.add verb
+      if "delegated(" in body: handed.add verb
     check handed.sorted == dispatched(verbs).sorted  # each verb handed on is answered there
     check "types" notin handed and "system" notin handed  # neither compiles project code
     check "types()" in branches["drive"] and "browser()" in branches["drive"]  # readied first
@@ -6056,8 +6163,8 @@ suiteInProc "Internal: Driver":
     let
       start = verbs.find("proc renderedChecked(")
       body = verbs[start..<verbs.find("\n\n\n", start)]
-    check "PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, path_control," in
-        body
+    check "PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, PATH_SPILLED,\n" &
+        "      path_control, widths, paths, paths_worded, control_font_faces," in body
       # arguments of `argumentsHarness`, held by `Internal: Render`
     check "widths = widthsNarrowest(text_shell)" in body  # widths come from shell pages ship
     check "checkCrowded(readDocument(PATH_CROWDED)" in body  # judge reads file harness writes
@@ -6069,7 +6176,24 @@ suiteInProc "Internal: Driver":
       # judge reads walked file, held to control at each width harness tapped
     check "bodyControl(cards, boxes, picks, walks, htmlWalker(compileScript(ENTRY_WALKER)))," in
         body  # control runs style and script Progress page runs
+    check "readDocument(PATH_SPILLED), spilledExpected(messages), widths, CONTROL_WORDED," in body
+      # judge reads messages outside their box, held to control of false language
     check "checkWritten(readDocument(PATH_WRITTEN)" in body  # and holds file it writes for koch
+
+
+  test "drive builds false language beside its other work, and reads words no table holds":
+    let
+      start = verbs.find("proc drive() =")
+      body = verbs[start..<verbs.find("\n\n\n", start)]
+
+    func flags(source: string): string =
+      ## Read flags of build in false language, as source spells them.
+      let first = source.find("FLAGS_WORDED = [")
+      source[first..<source.find('\n', first)]
+
+    check body.find("startWorded()") < body.find("inspect()")  # it runs beside rest
+    check "findings.add wordedChecked(process_worded)" in body  # its findings are findings
+    check flags(driver) == flags(verbs) and "words_long" in flags(driver)  # twins agree
 
 
   test "header table names files verbs write":

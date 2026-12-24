@@ -81,7 +81,7 @@ header { padding-block: 28px 12px; display: grid; gap: 8px; grid-template-column
 .toggle { font-size: 0.86rem; color: var(--ink-2); display: inline-flex; gap: 6px; }
 section.block { padding-block: 28px 0; display: grid; gap: 12px;
   grid-template-columns: minmax(0, 1fr); }
-.note { color: var(--muted); font-size: 0.86rem; }
+.note { color: var(--muted); font-size: 0.86rem; overflow-wrap: anywhere; }
 
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--rule-strong); }
 .tabs label { padding: 8px 12px 7px; cursor: pointer; color: var(--ink-2);
@@ -150,7 +150,7 @@ table.boxes td:nth-child(2) { white-space: nowrap; }
   align-items: center; }
 .deviation .k { display: none; }
 .deviation .v { font-family: var(--mono); font-size: 0.78rem; color: var(--ink-2);
-  white-space: nowrap; font-variant-numeric: tabular-nums; }
+  overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .axis { position: relative; height: 16px; background: repeating-linear-gradient(90deg,
   var(--rule) 0 1px, transparent 1px calc(100% / var(--octaves))); }
 .axis::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--origin);
@@ -325,6 +325,8 @@ span.removed { color: var(--removed); font-family: var(--mono); }
 .axis i.loss { background: var(--fail); }
 .axis i.flat { background: var(--muted); }
 .prose li { max-width: 78ch; }
+/* Long name in code breaks, so it never widens page of phone; code in table scrolls instead. */
+.prose p code, .prose li code { overflow-wrap: anywhere; }
 .prose ul, .prose ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 4px;
   grid-template-columns: minmax(0, 1fr); }
 ul.tasks { list-style: none; padding-left: 0; }
@@ -361,15 +363,14 @@ table.proposals th, table.proposals .chip { white-space: nowrap; }
 .layers { position: relative; font-size: 13px; line-height: 18px; color: var(--ink-2);
   --arrow-w: 7px; --line-w: 2px; }
 .layers-columns { position: relative; isolation: isolate; --gap-x: 56px; --gap-y: 12px;
-  --card-h: 64px; --head-h: 40px;
+  --card-h: var(--card-wide);
   --card-w: calc((100% - (var(--columns) - 1) * var(--gap-x)) / var(--columns));
   --step-x: calc(var(--card-w) + var(--gap-x)); --step-y: calc(var(--card-h) + var(--gap-y));
   height: calc(var(--head-h) + var(--rows) * var(--step-y) - var(--gap-y)); }
-.layers-bands { position: relative; isolation: isolate; display: none; --card-h: 64px;
-  --gap-y: 12px; --step-y: calc(var(--card-h) + var(--gap-y)); }
+.layers-bands { position: relative; isolation: isolate; display: none;
+  --card-h: var(--card-band); --gap-y: 12px; --step-y: calc(var(--card-h) + var(--gap-y)); }
 .layers .layer-head { position: absolute; top: 0; box-sizing: border-box; padding-bottom: 6px;
-  border-bottom: 1px solid var(--rule-strong); white-space: nowrap; overflow: hidden;
-  text-overflow: ellipsis; }
+  border-bottom: 1px solid var(--rule-strong); overflow-wrap: anywhere; }
 .layers .layer-head b { font-size: 15px; font-weight: 600; color: var(--ink); }
 .layers .node { position: absolute; box-sizing: border-box; display: grid; gap: 6px;
   grid-template-columns: minmax(0, 1fr); align-content: start; padding: 8px 12px;
@@ -412,13 +413,14 @@ body:has(.pick:checked) .layers.overview .node { opacity: 0.4; }
   border-left: var(--arrow-w) solid currentColor; }
 .layers .segment.arrow-left::after { left: calc(0px - var(--arrow-w));
   border-right: var(--arrow-w) solid currentColor; }
-@media (max-width: 1127px) { .layers-columns { --gap-x: 32px; } }
-@media (max-width: 1055px) { .layers-columns { --card-h: 94px; } }
+/* Height of card at each width is property of figure, found from its words (`layers.nim`). */
+@media (max-width: 1127px) { .layers-columns { --gap-x: 32px; --card-h: var(--card-middle); } }
+@media (max-width: 1055px) { .layers-columns { --card-h: var(--card-narrow); } }
 @media (max-width: 860px) {
   .layers-columns { display: none; }
   .layers-bands { display: block; }
 }
-@media (max-width: 379px) { .layers-bands { --card-h: 94px; } }
+@media (max-width: 379px) { .layers-bands { --card-h: var(--card-band-narrow); } }
 .pick { display: none; }
 .pick:not(:checked) + .reading { display: none; }
 .readings:has(.pick:checked) > .hint, .readings:not(:has(.pick:checked)) .clear { display: none; }
@@ -448,6 +450,7 @@ body:not(:has(#typed:checked)) details.row.typed { display: none; }
   .head > span:not(:nth-child(2)), .head .name { display: none; }
   details.row > summary { grid-template-columns: minmax(0, 1fr); }
   .deviation, .deviation-head { grid-template-columns: 6.4rem minmax(0, 1fr) 5.2rem; }
+  .evidence-algebra .deviation { grid-template-columns: minmax(0, 1fr) 5.2rem; }
   .deviation-head::before { content: attr(data-words); }
   .deviation .k { display: block; color: var(--muted); font-size: 0.8rem; }
   .scale i.minor { display: none; }

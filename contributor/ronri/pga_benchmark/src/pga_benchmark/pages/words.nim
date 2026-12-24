@@ -64,6 +64,7 @@ type
     SideDense
     SideNew  # Function that pin lacks.
     SideGone  # Function that change drops.
+    ColumnOperation
     ColumnMultiplies  # Count of multiply operations, over column, as next three.
     ColumnBytesMoved
     ColumnTime
@@ -98,7 +99,7 @@ type
     ControlFind  # Beside box to type in, as next four beside lists.
     ControlSort
     ControlShow
-    ControlOperation  # Beside list, and over column of operations.
+    ControlOperation
     ControlOperand
     SortBytes  # Order of rows, as next six.
     SortMultiplies
@@ -323,6 +324,7 @@ const LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
   Message.SideDense: [Language.English: "dense form"],
   Message.SideNew: [Language.English: "new"],
   Message.SideGone: [Language.English: "gone"],
+  Message.ColumnOperation: [Language.English: "Operation"],
   Message.ColumnMultiplies: [Language.English: "Multiplies"],
   Message.ColumnBytesMoved: [Language.English: "Bytes moved"],
   Message.ColumnTime: [Language.English: "Time"],
@@ -1500,29 +1502,31 @@ func textMap*(proposal: string; language: Language = LANGUAGE_SHOWN): string =
   toShown(
     case language
     of Language.English:
-      "Thirteen blocks follow the order of the code, and the conformal properties stand apart " &
-          "from the properties. Each box holds the notation of its operator, as Lengyel writes " &
-          "it. Where the book writes a formula alone, the box holds the symbols of the formula, " &
-          "joined in order, as the library makes a symbol. A box of homogeneous scalars holds " &
-          "one function under the geometric product and under the antiproduct, and its line " &
-          "carries the first form. Green boxes are the two inputs, grey boxes are basis and projective " &
-          "elements, and purple anti tables stand under their blue tables. A dashed box brings " &
-          "in the boxes of one other block, one cell for each box, above the boxes that it feeds, " &
-          "and each block builds downward. Each box takes its own line from each box that its " &
-          "formula uses, so no two lines join or fork. Two routes that take one line draw it " &
-          "once. Each line carries its formula, with the function that builds its table under it " &
-          "where it builds one, as " & proposal & " names it. A solid line is the route that the " &
-          "library takes. A dashed line is a route that a test alone builds, and checks equal to " &
-          "the table of the solid line. A faded box is not in the library, and its solid faded " &
-          "line is the route that the library intends. Where the library gives no formula, the " &
-          "line takes the formula of the book. A dashed faded line is a route that nothing " &
-          "builds. A filled head ends a line that the main path takes alone, as the route that " &
-          "the library takes or intends. A hollow head ends a line of a route that a test builds " &
-          "or that nothing builds. A half head ends a line that two routes share. A red line is " &
-          "a route that the library takes wrongly at the pin, because the suite of the library " &
-          "skips its test. Its box takes the route that the library intends too. The goal is a " &
-          "map with nothing faded or red, and one solid route into each box. Brown text holds in " &
-          "RGA alone, and blue text in CGA alone. Tap a box to light each box that it needs and " &
+      "Thirteen blocks follow the order of the code, and the conformal properties stand " &
+          "apart from the properties. Each box holds the notation of its operator, as Lengyel " &
+          "writes it. Where the book writes a formula alone, the box holds the symbols of " &
+          "the formula, joined in order, as the library makes a symbol. A box of homogeneous " &
+          "scalars holds one function under the geometric product and under the antiproduct, " &
+          "and its line carries the first form. Green boxes are the two inputs, grey boxes " &
+          "are basis and projective elements, and purple anti tables stand under their blue " &
+          "tables. A dashed box brings in the boxes of one other block, one cell for each " &
+          "box, above the boxes that it feeds, and each block builds downward. Each box takes " &
+          "its own line from each box that its formula uses, so no two lines join or fork. " &
+          "Two routes that take one line draw it once. Each line carries its formula, with " &
+          "the function that builds its table under it where it builds one, as " &
+          proposal &
+          " names it. A solid line is the route that the library takes. A dashed line is a " &
+          "route that a test alone builds, and checks equal to the table of the solid line. A " &
+          "faded box is not in the library, and its solid faded line is the route that the " &
+          "library intends. Where the library gives no formula, the line takes the formula of " &
+          "the book. A dashed faded line is a route that nothing builds. A filled head ends " &
+          "a line that the main path takes alone, as the route that the library takes or " &
+          "intends. A hollow head ends a line of a route that a test builds or that nothing " &
+          "builds. A half head ends a line that two routes share. A red line is a route that " &
+          "the library takes wrongly at the pin, because the suite of the library skips its " &
+          "test. Its box takes the route that the library intends too. The goal is a map with " &
+          "nothing faded or red, and one solid route into each box. Brown text holds in RGA " &
+          "alone, and blue text in CGA alone. Tap a box to light each box that it needs and " &
           "each box that needs it, by the main routes, with the hops between them."
   )
 
