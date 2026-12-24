@@ -22,6 +22,7 @@ type  #  Define score.
     apart*: float
     turned*: array[Dancer, float]  ## Hold turn of each from Face-to-face, whole turns kept.
     stoops*: Stoops  ## Hold how far each bends.
+    waists*: array[Dancer, float]  ## Hold how far each chest turns on its hips.
 
   Key* = tuple[time: float, station: Station]  ## Define station that is written down.
 
@@ -52,6 +53,13 @@ type  #  Define score.
     link*: Side  ## Name hand of lead.
     stops*: seq[Seat]  ## List seats in order of time.
 
+  Meet* = tuple[time: float, place: Vector]
+    ## Define place where joined hands meet at one time, in frame of couple.
+
+  Met* = object  ## Define where joined hands meet, from first place to last.
+    link*: Side  ## Name hand of lead.
+    stops*: seq[Meet]  ## List places in order of time.
+
   Stop* = tuple[time: float, carry: Carry]  ## Define place arm is at one time.
 
   Kept* = object  ## Define way one arm is taken, free or joined, from its first stop to its last.
@@ -71,13 +79,17 @@ type  #  Define score.
     helds*: seq[Held]
     resteds*: seq[Rested]
     seateds*: seq[Seated]
+    mets*: seq[Met]
     kepts*: seq[Kept]
     lifts*: seq[Lift]
 
 const  #  Set how hands come together and part.
   DEPTHS: array[Grasp, float] = [DEPTH, 0.095]  ## Set how far past its wrist each hand is held.
   DEPTH_LAID = 0.10  ## Lay hand on body so far past its wrist.
+  FIRM_WAIST_LED = 3.0
+    ## Weigh waist so where score takes every arm: each is told from chest, so chest must stand.
   FIRM_SEAT = 3.0  ## Weigh joined hands off their seat, for each metre.
+  FIRM_MET = 3.0  ## Weigh joined hands off place where score has them meet, for each metre.
   SEAT_BY = 0.12  ## Bring joined hands to first seat, and away from last, over this many seconds.
   STEP_BEARING = degToRad(2.0)  ## Slide hand round trunk by this much at time, so sites are few.
   STEP_HEIGHT = 0.005
@@ -136,23 +148,36 @@ func at(rested: Rested, time: float): Site =
 
 
 func chest(station: Station, who: Dancer, size: float): Frame =
-  ## Find axes of chest of one dancer, with waist at rest.
+  ## Find axes of chest of one dancer, with waist as asked.
   let foot: Vector = (0.0, station.apart * float(ord(who)), 0.0)
-  initFrame(station.turned.heading(who), 0.0, size, station.stoops[who], foot)
+  initFrame(station.turned.heading(who), station.waists[who], size, station.stoops[who], foot)
 
 
 func at(seated: Seated; score: Score; station: Station; time: float): Vector =
   ## Read where joined hands are kept at one time, in frame of couple.
   func toCouple(seat: Seat): Vector =
     ## Place seat as its dancer stands now.
-    let size = score.stature[seat.who]
-    station.chest(seat.who, size).toRoom(seat.place.site.skin(seat.off), size)
+    let
+      (size, site) = (score.stature[seat.who], seat.place.site)
+      chest = station.chest(seat.who, size)
+      on = if site.isOnHead: chest.head(station.stoops[seat.who], size) else: chest
+    on.toRoom(site.skin(seat.off), size)
   result = seated.stops[0].toCouple
   for k in 1..<seated.stops.len:
     let (last, next) = (seated.stops[k-1], seated.stops[k])
     if time <= last.time: return
     let share = min(1.0, (time - last.time) / max(1e-9, next.time - last.time))
     result = last.toCouple * (1.0 - share) + next.toCouple * share
+
+
+func at(met: Met, time: float): Vector =
+  ## Read where joined hands meet at one time: at first place before it, and at last one after.
+  result = met.stops[0].place
+  for k in 1..<met.stops.len:
+    let (last, next) = (met.stops[k-1], met.stops[k])
+    if time <= last.time: return
+    let share = min(1.0, (time - last.time) / max(1e-9, next.time - last.time))
+    result = last.place * (1.0 - share) + next.place * share
 
 
 func at(kept: Kept, time: float): Carry =
@@ -171,12 +196,16 @@ func between(a, z: Stoop, share: float): Stoop =
     ahead: a.ahead * (1.0 - share) + z.ahead * share,
     aside: a.aside * (1.0 - share) + z.aside * share,
     down: a.down * (1.0 - share) + z.down * share,
+    nod: a.nod * (1.0 - share) + z.nod * share,
+    tilt: a.tilt * (1.0 - share) + z.tilt * share,
+    look: a.look * (1.0 - share) + z.look * share,
   )
 
 
 func stations*(keys: openArray[Key], rate: float): seq[Station] =
   ## Fill in every station between those written down, bodies easing out of one and into next.
   ##   Keys come in order of time, and first is at nought.
+  doAssert keys.len > 0 and keys[0].time == 0.0, "First key of stations has to be at nought."
   let count = int(round(keys[^1].time * rate))
   var k = 0
   for i in 0..count:
@@ -200,7 +229,38 @@ func stations*(keys: openArray[Key], rate: float): seq[Station] =
         between(a.stoops[Dancer.Lead], z.stoops[Dancer.Lead], share),
         between(a.stoops[Dancer.Follow], z.stoops[Dancer.Follow], share),
       ],
+      waists: [
+        between(a.waists[Dancer.Lead], z.waists[Dancer.Lead]),
+        between(a.waists[Dancer.Follow], z.waists[Dancer.Follow]),
+      ],
     )
+
+
+func isInOrder[T](stops: seq[T]): bool =
+  ## Say whether there is stop, and each comes no earlier than one before it.
+  result = stops.len > 0
+  for k in 1..<stops.len:
+    if stops[k].time < stops[k-1].time: return false
+
+
+func isWhole*(score: Score): bool =
+  ## Say whether score can be played: stops in order, and each hand in one hold at time.
+  ##   Two joined hands are one point, so hand in two holds would stand in two places.
+  if score.stations.len == 0: return false
+  for rested in score.resteds:
+    if not rested.stops.isInOrder: return false
+  for seated in score.seateds:
+    if not seated.stops.isInOrder: return false
+  for met in score.mets:
+    if not met.stops.isInOrder: return false
+  for kept in score.kepts:
+    if not kept.stops.isInOrder: return false
+  for i, a in score.helds:
+    if a.time_to <= a.time_from: return false
+    for z in score.helds[i+1..^1]:
+      let is_shared = a.link == z.link or a.hand == z.hand
+      if is_shared and a.time_from < z.time_to and z.time_from < a.time_to: return false
+  true
 
 
 func grasp*(held: Held, time: float): Grasp =
@@ -219,7 +279,8 @@ func contact*(
   score: Score, time: float
 ): tuple[contact: Contact, meeting: array[Side, float], landing: array[Arm, float]] =
   ## Read what every hand does at one time, and how near those about to meet or land are to it.
-  ##   Nearness goes from nought, `REACH_BY` before, to one. Of two holds, nearer one counts.
+  ##   Nearness goes from nought, `REACH_BY` before, to one.
+  ##     Of two holds or two landings, nearer one counts.
   var
     nears: array[Side, float]
     fars: array[Side, float] = [PART_BY, PART_BY]
@@ -244,6 +305,7 @@ func contact*(
       result.contact.rests[rested.arm] = some(rested.at(time))
     elif before > 0.0 and before <= REACH_BY:
       let near = 1.0 - before / REACH_BY
+      if near < result.landing[rested.arm]: continue
       result.contact.lands[rested.arm] = some(rested.at(time))
       result.landing[rested.arm] = near
 
@@ -272,6 +334,17 @@ func isHigh(score: Score, link: Side, time: float): bool =
   score.lift(link, time).get(0.0) >= HIGH_FROM
 
 
+func isLed*(score: Score, first, last: int): bool =
+  ## Say whether score takes every arm itself, all through these moments.
+  for arm in Arm:
+    var is_led = false
+    for kept in score.kepts:
+      if kept.arm == arm and kept.stops[0].time <= float(first) / score.rate and
+          kept.stops[^1].time >= float(last) / score.rate: is_led = true
+    if not is_led: return false
+  true
+
+
 func drawn(near, led: float): float =
   ## Weigh how firmly hand is drawn to where it meets or lands, as nearness and score have it.
   ##   Rejected: draw hand that score leads as early as any.  It then never goes where score says.
@@ -283,6 +356,7 @@ func drawn(near, led: float): float =
 
 func guide*(score: Score, i: int): tuple[guide: Guide, contact: Contact] =
   ## Lay out what is asked at one moment of score.
+  ##   Kept whole past sixty lines: it fills one guide, field by field, from one station.
   let
     time = float(i) / score.rate
     station = score.stations[i]
@@ -291,6 +365,8 @@ func guide*(score: Score, i: int): tuple[guide: Guide, contact: Contact] =
   result.guide = Guide(
     turned: station.turned,
     stoops: station.stoops,
+    waists: station.waists,
+    firm_waist: if score.isLed(i, i): FIRM_WAIST_LED else: FIRM_WAIST,
     apart: station.apart,
     is_placed: true,
   )
@@ -376,3 +452,50 @@ func guide*(score: Score, i: int): tuple[guide: Guide, contact: Contact] =
       result.guide.floor[link] = 0.3 * share + result.guide.floor[link] * (1.0 - share)
       result.guide.pull[link] = result.guide.pull[link] * (1.0 - share) + FIRM_SEAT * share
       result.guide.pull_up[link] = result.guide.pull_up[link] * (1.0 - share) + FIRM_SEAT * share
+
+    # Keep joined hands where score has them meet, for wrists alone leave open how hands lie.
+    for met in score.mets:
+      if met.link != link or time < met.stops[0].time or time > met.stops[^1].time: continue
+      result.guide.seat[link] = met.at(time)
+      result.guide.floor[link] = 0.3
+      result.guide.pull[link] = FIRM_MET
+      result.guide.pull_up[link] = FIRM_MET
+
+
+func laid*(score: Score, i: int): Pose =
+  ## Lay couple where score has them at one moment: each arm on its way, and grips between hands.
+  ##   Grip goes where score has hands meet, if it says.
+  let
+    time = float(i) / score.rate
+    station = score.stations[i]
+  result[APART] = station.apart
+  for who in Dancer: result[who.waist] = station.waists[who]
+  var tips: array[Arm, Vector]
+  for kept in score.kepts:
+    let
+      (arm, carry) = (kept.arm, kept.at(time))
+      size = score.stature[arm.dancer]
+      chest = result.chest(arm.dancer, station.turned, station.stoops, size)
+    func toRoom(place: Vector): Vector =
+      ## Read place off shoulder in room.
+      (chest.right * (place.x * arm.hand) + chest.fore * place.y + chest.up * place.z) * size
+
+    # Find shoulder first, since it rides with elbow that is told from it.
+    let
+      rest = chest.toRoom((OUT_SHOULDER * arm.hand, 0.0, UP_SHOULDER), size)
+      ridden = carry.elbow.toRoom + chest.up * (UPPER * size)
+      shoulder = rest + ridden * (SHARE_GIRDLE / (1.0 - SHARE_GIRDLE))
+      (elbow, wrist) = (shoulder + carry.elbow.toRoom, shoulder + carry.wrist.toRoom)
+    result.setPoint(arm.elbow, elbow)
+    result.setPoint(arm.wrist, wrist)
+    tips[arm] = wrist + (wrist - elbow).unit.get((0.0, 0.0, -1.0)) * (DEPTH * size)
+  for link in Side:
+    let
+      lead = arm(Dancer.Lead, link)
+      hand = score.held(link, time)
+    var at =
+      if hand.isNone: tips[lead] else: (tips[lead] + tips[arm(Dancer.Follow, hand.get)]) * 0.5
+    for met in score.mets:
+      if met.link == link and time >= met.stops[0].time and time <= met.stops[^1].time:
+        at = met.at(time)
+    result.setPoint(link.grip, at)

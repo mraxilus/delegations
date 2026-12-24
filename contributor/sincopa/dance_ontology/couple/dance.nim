@@ -34,19 +34,21 @@ type  #  Define dance as played, and how far score may move.
 
   Slack* = object  ## Define how far each reading of score may be off.
     time*: float  ## Bound seconds hold starts or ends early or late.
-    turn*: float  ## Bound facing of each dancer, and direction between them, in radians.
+    turn*: float  ## Bound facing of each dancer, and direction between them, each in radians.
     apart*: float
     place*: float  ## Bound how far arm is from its stop, along each axis, in metres.
 
   Span = tuple[first, last: int]  ## Define moments played together, both ends in.
 
 const  #  Set how band runs, and how dance is mended.
-  SOWN = 4  ## Start from so many ways to lay first hold out.
+  SOWN_FIRST = 4  ## Start from so many ways to lay first hold out.
   SPEED_EASE* = 0.10  ## Weigh speed of each point, for each metre in second.
+  SPEED_LED = 0.02
+    ## Weigh it so where score takes every arm itself: heavier, it rounds off what was read.
   STEPS_DANCE = 40
   MENDS = 2  ## Go over moments that break limit so many times.
   KEEPING_MEND = 2.0  ## Keep moment near where band left it by this weight.
-  SLACK_READ* = Slack(time: 0.03, turn: degToRad(10.0), apart: 0.08, place: 0.04)
+  SLACK_READ* = Slack(time: 0.03, turn: degToRad(10.0), apart: 0.08, place: 0.05)
     ## Set slack of score that is read by eye off video: contacts at each frame, bodies at some.
   TRIES = 40  ## Play one stretch again so often at most.
   WIDE_SECONDS = 0.7  ## Play again this long either side of what meets.
@@ -121,13 +123,16 @@ proc prove(dance: var Dance, i: int) =
       dance.speeds[i] = max(dance.speeds[i], distance(before, after) * dance.score.rate)
 
 
-proc mend(desk: var Desk; dance: var Dance; span: Span) =
-  ## Settle by itself each moment that breaks limit, near where band left it.
+proc mend(
+  desk: var Desk; dance: var Dance; span: Span; is_held_first, is_held_last: bool
+) =
+  ## Settle by itself each moment that breaks limit, near where band left it; held end stays.
   ##   Hand that crosses other arm fast is pulled by both neighbours, and its links run long.
   ##   Moment is kept only where stretch either side of it stays as clear as it was.
   for _ in 1..MENDS:
     for i in span.first..span.last:
       if dance.misses[i].amount <= 1.0: continue
+      if (i == span.first and is_held_first) or (i == span.last and is_held_last): continue
       let
         next = min(i + 1, dance.poses.high)
         kept = dance.poses[i]
@@ -145,6 +150,36 @@ proc mend(desk: var Desk; dance: var Dance; span: Span) =
       dance.prove(next)
 
 
+proc found(
+  desk: var Desk;
+  dance: Dance;
+  figures: var seq[Figure];
+  moments: seq[Moment];
+  span: Span;
+  is_held_first, is_held_last: bool;
+): seq[Pose] =
+  ## Find way through one stretch: trunks and joined arms by easiest of several, then free arms.
+  let rate = dance.score.rate
+  var sowns: seq[Sown]
+  if is_held_first: sowns.add Sown(at: 0, pose: dance.poses[span.first], is_held: true)
+  else:
+    let ask = Ask(
+      hold: figures[moments[0].worn].hold, turned: moments[0].guide.turned)
+    for n in 0..<SOWN_FIRST: sowns.add Sown(at: 0, pose: laid(ask, layout(ask, n)))
+  if is_held_last:
+    sowns.add Sown(at: moments.high, pose: dance.poses[span.last], is_held: true)
+  result = desk.trace(figures, moments, sowns, int(round(TRY_SECONDS * rate)))
+
+  # Lead free arms round: each in turn past those already led, then each again past all.
+  result.ease(figures, moments, is_held_first, is_held_last, rate)
+  var later = {Arm.low .. Arm.high}
+  for arm in Arm:
+    later.excl arm
+    result.route(figures, moments, arm, later, is_held_first, is_held_last, rate)
+  for arm in Arm:
+    result.route(figures, moments, arm, {}, is_held_first, is_held_last, rate)
+
+
 proc perform(
   desk: var Desk;
   dance: var Dance;
@@ -152,16 +187,17 @@ proc perform(
   is_held_first, is_held_last: bool;
 ) =
   ## Play one stretch of dance by its score; end that is held stays as it stands.
-  let rate = dance.score.rate
+  let
+    rate = dance.score.rate
+    is_led = dance.score.isLed(span.first, span.last)
   var
     band = Band(
-      pull: SPEED_EASE * rate,
+      pull: (if is_led: SPEED_LED else: SPEED_EASE) * rate,
       is_free_first: not is_held_first,
       is_free_last: not is_held_last,
       is_guarded: true,
     )
     moments: seq[Moment]
-    sowns: seq[Sown]
 
   # Lay out what each moment asks, and one figure for each contact.
   for i in span.first..span.last:
@@ -175,24 +211,13 @@ proc perform(
     moments.add Moment(guide: guide, worn: worn)
   band.figures = dance.figures
 
-  # Take trunks and joined arms through, by easiest of several ways.
-  if is_held_first: sowns.add Sown(at: 0, pose: dance.poses[span.first], is_held: true)
-  else:
-    let ask = Ask(
-      hold: band.figures[moments[0].worn].hold, turned: moments[0].guide.turned)
-    for n in 0..<SOWN: sowns.add Sown(at: 0, pose: laid(ask, layout(ask, n)))
-  if is_held_last:
-    sowns.add Sown(at: moments.high, pose: dance.poses[span.last], is_held: true)
-  var poses = desk.trace(band.figures, moments, sowns, int(round(TRY_SECONDS * rate)))
-
-  # Lead free arms round: each in turn past those already led, then each again past all.
-  poses.ease(band.figures, moments, is_held_first, is_held_last, rate)
-  var later = {Arm.low .. Arm.high}
-  for arm in Arm:
-    later.excl arm
-    poses.route(band.figures, moments, arm, later, is_held_first, is_held_last, rate)
-  for arm in Arm:
-    poses.route(band.figures, moments, arm, {}, is_held_first, is_held_last, rate)
+  # Lay couple where score has them, or find way through where it leaves any arm free.
+  var poses: seq[Pose]
+  if is_led:
+    for i in span.first..span.last: poses.add dance.score.laid(i)
+    if is_held_first: poses[0] = dance.poses[span.first]
+    if is_held_last: poses[^1] = dance.poses[span.last]
+  else: poses = desk.found(dance, band.figures, moments, span, is_held_first, is_held_last)
 
   # Relax all of it at once, then settle by itself each moment that still breaks limit.
   for i, moment in moments: band.lay(moment.guide, poses[i], moment.worn)
@@ -204,11 +229,12 @@ proc perform(
     dance.poses[i] = band.poses[k]
     dance.misses[i] = band.broken(k)
   for i in span.first .. span.last + 1: dance.prove(i)
-  desk.mend(dance, span)
+  desk.mend(dance, span, is_held_first, is_held_last)
 
 
 proc play*(score: Score): Dance =
   ## Play whole dance once, as score has it.
+  doAssert score.isWhole, "Score needs station, stops in order, and each hand in one hold at time."
   let count = score.stations.len
   result = Dance(
     score: score,
@@ -225,18 +251,27 @@ proc play*(score: Score): Dance =
   var desk: Desk
   desk.perform(result, (0, count - 1), is_held_first = false, is_held_last = false)
 
+  # Prove first moment against itself, since no stretch leads to it.
+  let first = result.placed(0)
+  (result.gaps[0], result.is_clear[0]) = block:
+    let clearance = clearance(first, first)
+    (clearance.gap, clearance.is_clear)
 
-func nudged(score, read: Score; slack: Slack; span: Span; generator: var Rand): Score =
-  ## Move what score has on one stretch, and leave both ends as they are.
+
+func nudged(
+  score, read: Score; slack: Slack; share_slack: float; span: Span; generator: var Rand
+): Score =
+  ## Move what score has on one stretch by share of slack, and leave both ends as they are.
   ##   However often it is moved, nothing leaves what was read by more than slack.
   result = score
   let
     (first, last) = (float(span.first) / score.rate, float(span.last) / score.rate)
     middle = first + (last - first) * generator.rand(0.3..0.7)
-    lead = generator.rand(-1.0..1.0) * slack.turn
-    follow = generator.rand(-1.0..1.0) * slack.turn
-    axis = generator.rand(-1.0..1.0) * slack.turn
-    apart = generator.rand(-0.5..1.0) * slack.apart
+    turn = share_slack * slack.turn
+    lead = generator.rand(-1.0..1.0) * turn
+    follow = generator.rand(-1.0..1.0) * turn
+    axis = generator.rand(-1.0..1.0) * turn
+    apart = generator.rand(-0.5..1.0) * share_slack * slack.apart
 
   func share(time: float): float =
     ## Read how much of nudge is felt at one time: all of it at middle, and none at ends.
@@ -252,29 +287,42 @@ func nudged(score, read: Score; slack: Slack; span: Span; generator: var Rand): 
       ## Alias station that moves.
     template was: untyped = read.stations[i]
       ## Alias station as it was read.
-    station.axis = bounded(station.axis + axis * share, was.axis, slack.turn)
+    let axis_last = station.axis
+    station.axis = bounded(axis_last + axis * share, was.axis, slack.turn)
     for (who, by) in [(Dancer.Lead, lead), (Dancer.Follow, follow)]:
+      # Bound facing, which is what was read; turn off Face-to-face follows from it and from axis.
+      let facing = station.turned[who] + axis_last + by * share
       station.turned[who] =
-        bounded(station.turned[who] + (by - axis) * share, was.turned[who], 2.0 * slack.turn)
+        bounded(facing, was.turned[who] + was.axis, slack.turn) - station.axis
     station.apart = bounded(station.apart + apart * share, was.apart, slack.apart)
 
-  template nudge(mark: var float, at: float) =
+  var shifts: seq[tuple[time, by: float]]  # Marks read at one time move as one, as in swap.
+  template nudge(mark: var float, was: float) =
     ## Move start or end of contact.
-    mark = bounded(mark + slack.time * share(mark) * generator.rand(-1.0..1.0), at, slack.time)
+    var share_moved = Inf
+    for shift in shifts:
+      if shift.time == was: share_moved = shift.by
+    if share_moved == Inf:
+      share_moved = generator.rand(-1.0..1.0)
+      shifts.add (was, share_moved)
+    mark = bounded(mark + share_slack * slack.time * share(was) * share_moved, was, slack.time)
   for k, held in result.helds.mpairs:
     nudge(held.time_from, read.helds[k].time_from)
     nudge(held.time_to, read.helds[k].time_to)
   for k, rested in result.resteds.mpairs:
     for n, stop in rested.stops.mpairs: nudge(stop.time, read.resteds[k].stops[n].time)
   for k, kept in result.kepts.mpairs:
+    # Move arm one way over whole stretch: moved each its own way, its readings jerk it about.
+    let way: Vector =
+      (generator.rand(-1.0..1.0), generator.rand(-1.0..1.0), generator.rand(-1.0..1.0))
     for n, stop in kept.stops.mpairs:
       let
-        by = slack.place * share(stop.time)
+        by = share_slack * slack.place * share(stop.time)
         was = read.kepts[k].stops[n].carry.wrist
         moved: Vector = (
-          bounded(stop.carry.wrist.x + by * generator.rand(-1.0..1.0), was.x, slack.place),
-          bounded(stop.carry.wrist.y + by * generator.rand(-1.0..1.0), was.y, slack.place),
-          bounded(stop.carry.wrist.z + by * generator.rand(-1.0..1.0), was.z, slack.place),
+          bounded(stop.carry.wrist.x + by * way.x, was.x, slack.place),
+          bounded(stop.carry.wrist.y + by * way.y, was.y, slack.place),
+          bounded(stop.carry.wrist.z + by * way.z, was.z, slack.place),
         )
       stop.carry = (stop.carry.elbow + (moved - stop.carry.wrist), moved)
 
@@ -301,9 +349,13 @@ proc bettered*(dance: Dance, slack = SLACK_READ): Dance =
     for spot in spots:
       let span = (first: max(0, spot.first - wide), last: min(result.poses.high, spot.last + wide))
       for n in 1..TRIES:
-        # Try score as it stands first, since held ends alone may already show way.
+        # Try score as it stands first, since held ends alone may already show way, then move it
+        #   little by little further, so that dance stays as near what was read as it can.
         var tried = result
-        if n > 1: tried.score = tried.score.nudged(dance.score, slack, span, generator)
+        if n > 1:
+          tried.score =
+            tried.score.nudged(dance.score, slack, float(n) / float(TRIES), span, generator)
+        if not tried.score.isWhole: continue
         desk.perform(tried, span, span.first > 0, span.last < result.poses.high)
         if tried.uneasy(span) < result.uneasy(span): result = tried
         if result.uneasy(span) == 0: break
