@@ -62,6 +62,9 @@ type  #  Define hold with name to report it by, and what is seen in video.
   Touched = tuple[time_from, time_to: float, arm: Arm, on: set[Part], is_own: bool]
     ## Define touch of video: hand, parts that it lies on, and whether they are its own dancer's.
 
+  Brushed = tuple[time_from, time_to: float, arm: Arm]
+    ## Define touch of video by lower arm alone, with frames it starts and ends at.
+
   Measured = tuple[length, gap, past, room: float, name: string]
     ## Define what is read off pose: worst miss of length and least gap, each in metres.
     ##   Then how far worst arm is past what clinic lets it bear, and least room any joint has left.
@@ -93,7 +96,7 @@ const  #  List holds, and count samples with floor of each.
     ##   Most was 0.052 when set, with hips 0.3 down.
   STEP_WAIST = 1e-4
   FIRM_LED = 4.0  ## Take each arm of led dance this firmly, as `FIRM_CARRY` is.
-  SEEDS_MOVED = [5, 6]  ## Move social dance off itself by each of these seeds.
+  SEEDS_MOVED = [5, 6, 7]  ## Move social dance off itself by each of these seeds.
   MOVED_ARM = 0.008  ## Move each stop of arm by this, in metres, as standard deviation.
   MOVED_FACING = degToRad(5.0)  ## Move each facing by this, as standard deviation.
   MOVED_SECONDS = 0.5  ## Set new move of facings this often, and go evenly between.
@@ -190,7 +193,7 @@ const  #  List what is seen in video, read frame by frame and apart from score.
   ]
   WHIRLS: array[20, Whirl] = [
     (5.33, 6.71, {Side.Left, Side.Right}), (8.42, 9.17, {Side.Left}), (9.38, 9.75, {Side.Left}),
-    (11.38, 11.42, {Side.Left}), (13.5, 14.17, {}), (15.25, 15.29, {}),
+    (11.33, 11.37, {Side.Left, Side.Right}), (13.5, 14.17, {}), (15.25, 15.29, {}),
     (16.1, 16.75, {Side.Left}), (17.79, 17.96, {}), (19.21, 19.25, {}), (20.17, 20.29, {}),
     (20.46, 20.58, {}),
     (21.08, 22.0, {}), (23.71, 24.21, {}), (26.38, 26.5, {Side.Left}),
@@ -237,17 +240,19 @@ const  #  List what is seen in video, read frame by frame and apart from score.
   ARMS = {Part.Upper, Part.Fore, Part.Hand}
   NECKS_HEADS = {Part.Neck, Part.Head, Part.Face}
   TOUCH_SLACK = 0.05  ## Let touch start or end so much off frame it is seen on.
-  TOUCHEDS: array[31, Touched] = [
+  TOUCHEDS: array[34, Touched] = [
     (4.42, 4.79, Arm.LeadLeft, ARMS, false),
-    (13.50, 13.83, Arm.LeadLeft, TRUNKS, false),
+    (13.71, 13.88, Arm.LeadLeft, TRUNKS, false),
     (17.54, 17.92, Arm.LeadLeft, TRUNKS, false),
     (17.96, 18.75, Arm.LeadLeft, TRUNKS, false),
     (20.33, 20.54, Arm.LeadLeft, TRUNKS, false),
     (21.67, 22.42, Arm.LeadLeft, TRUNKS, false),
-    (7.67, 8.12, Arm.LeadRight, TRUNKS, false),
-    (8.79, 8.88, Arm.LeadRight, {Part.Girdle, Part.Upper}, false),
-    (8.92, 9.54, Arm.LeadRight, NECKS_HEADS, false),
-    (12.25, 12.38, Arm.LeadRight, TRUNKS, false),
+    (7.62, 7.75, Arm.LeadRight, TRUNKS, false),
+    (8.00, 8.17, Arm.LeadRight, TRUNKS, false),
+    (8.21, 8.33, Arm.LeadRight, ARMS, false),
+    (8.79, 9.54, Arm.LeadRight, NECKS_HEADS + {Part.Girdle, Part.Upper}, false),
+    (11.88, 12.08, Arm.LeadRight, ARMS, false),
+    (12.25, 12.42, Arm.LeadRight, TRUNKS, false),
     (14.12, 14.29, Arm.LeadRight, TRUNKS, false),
     (14.33, 15.96, Arm.LeadRight, TRUNKS, false),
     (16.88, 17.92, Arm.LeadRight, TRUNKS, false),
@@ -267,24 +272,27 @@ const  #  List what is seen in video, read frame by frame and apart from score.
     (23.79, 24.37, Arm.FollowLeft, ARMS, true),
     (25.58, 26.17, Arm.FollowLeft, TRUNKS, false),
     (15.08, 15.25, Arm.FollowRight, TRUNKS, false),
+    (18.46, 18.62, Arm.FollowRight, {Part.Upper, Part.Fore}, false),
     (19.08, 19.67, Arm.FollowRight, ARMS, false),
     (25.15, 25.50, Arm.FollowRight, TRUNKS, true),
   ]
     ## List touches of video that readers saw start, end or lie there.
+  BRUSH_MOST = 0.03  ## Let forearm or heel of hand that lies on body stand so far off skin.
+  BRUSHEDS: array[2, Brushed] = [(7.79, 7.96, Arm.LeadRight), (13.21, 13.67, Arm.LeadLeft)]
+    ## List touches of video by forearm or heel of hand, while end of hand stands past body.
   AIREDS: array[8, tuple[time: float, arm: Arm]] = [
-    (8.25, Arm.LeadRight), (12.58, Arm.LeadRight), (19.79, Arm.LeadRight),
+    (8.54, Arm.LeadRight), (12.58, Arm.LeadRight), (19.79, Arm.LeadRight),
     (21.33, Arm.LeadRight), (26.56, Arm.LeadRight), (19.33, Arm.LeadLeft),
     (19.42, Arm.LeadLeft), (19.50, Arm.LeadLeft),
   ]
     ## List moments where readers saw air between hand and body it had touched or was to touch.
-  JOINEDS: array[7, Joined] = [
+  JOINEDS: array[6, Joined] = [
     (Side.Right, Side.Left, 4.54, 7.05),
     (Side.Left, Side.Right, 5.08, 12.27),
-    (Side.Right, Side.Left, 10.54, 11.38),
-    (Side.Right, Side.Left, 11.85, 12.08),
+    (Side.Right, Side.Left, 10.54, 11.42),
     (Side.Left, Side.Right, 16.07, 17.35),
     (Side.Left, Side.Right, 26.15, 34.25),
-    (Side.Right, Side.Left, 29.06, 33.79),
+    (Side.Right, Side.Left, 29.06, 33.75),
   ]
   SEENS: array[40, Seen] = [
     (5.55, Arm.FollowRight, Dancer.Follow, Look.Before),
@@ -1813,6 +1821,20 @@ suite "Internal: Dance":
       let i = int(round((time - TIME_FROM) * dance.score.rate))
       checkpoint &"`{arm}` rests at `{time}`, where film shows air"
       check dance.placed(i).contact.rests[arm].isNone
+    for (time_from, time_to, arm) in BRUSHEDS:
+      let
+        first = int(ceil((time_from - TIME_FROM) * dance.score.rate))
+        last = int(floor((time_to - TIME_FROM) * dance.score.rate))
+      for i in first..last:
+        let figure = dance.placed(i)
+        var air = Inf
+        for z, part in figure.capsules:
+          if part.dancer == arm.dancer or part.part notin TRUNKS: continue
+          for a in SPOTS_ARM * ord(arm) + 1 .. SPOTS_ARM * ord(arm) + 2:
+            air = min(air, figure.gapSampled(Pair(a: a, z: z), SAMPLES_PART))
+        checkpoint &"lower `{arm}` at `{TIME_FROM + float(i) / dance.score.rate:.2f}` stands " &
+          &"`{air:.3f}` off body"
+        check air < BRUSH_MOST
 
 
   test "elbow of social dance stands over head where film shows it there, as hand combs hair":
