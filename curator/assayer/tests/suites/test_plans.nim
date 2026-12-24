@@ -15,6 +15,10 @@ const  #  Name programs and files that each plan of suite takes.
   ROOT = "/work"  ## Name working directory every run of suite resolves against.
   FILE = "tests/test_k.nim"  ## Name test file every run of suite plans, relative to `ROOT`.
   COUNT_MATRIX_MAX = 3  ## Bound configurations matrix holds, in law over every combination.
+  FILLS_TESTAMENT = [
+    "target", "c", "options", "", "file", "f.nim", "filedir", "tests", "nim", "nim",
+  ]
+    ## Pair each name `prepareTestCmd` of testament fills with value, as `strutils.%` takes them.
 
 
 func headerWith(targets: set[Target], count: int): Header =
@@ -27,6 +31,14 @@ func toTargets(subset: int): set[Target] =
   ## Read backends whose bit subset sets, in order of `Target`.
   for target in Target:
     if (subset and (1 shl ord(target))) != 0: result.incl target
+
+
+func isFilledByTestament(command: string): bool =
+  ## Decide whether `strutils.%` fills each `$` name of command, as testament fills its template.
+  try:
+    discard command % FILLS_TESTAMENT
+    true
+  except ValueError: false
 
 
 
@@ -109,6 +121,23 @@ suite "Plans":
     check refusalTemplate(COMMAND_DEFAULT) == ""  # default of testament fills
     let runs = planRuns(FILE, Header(command: "nim c $flags $file"), COMPILER, NODE, ROOT)
     check runs.len == 1 and runs[0].refusal == refusalTemplate("nim c $flags $file")
+
+
+  test "template name reads as testament reads it, with case and underscores ignored":
+    # Hold case as found: each refused, though `prepareTestCmd` of testament fills each.
+    for command in ["nim $Target $FILE", "nim c $file_dir", "nim c ${Options} $file"]:
+      check command.isFilledByTestament  # testament fills it
+      check nameUnfilled(command) == ""  # so template fills, and file runs
+
+    # Hold each spelling of each name testament fills, bare and in braces.
+    for place in countup(0, FILLS_TESTAMENT.high, 2):
+      let
+        name = FILLS_TESTAMENT[place]
+        spellings = [name, name.toUpperAscii, name.capitalizeAscii, name[0] & "_" & name[1 .. ^1]]
+      for spelling in spellings:
+        for command in ["$" & spelling, "${" & spelling & "}"]:
+          check command.isFilledByTestament  # testament fills it
+          check nameUnfilled(command) == ""  # so template fills it too
 
 
   test "rerun joins runs of spaces outside quotes, and keeps those inside":
