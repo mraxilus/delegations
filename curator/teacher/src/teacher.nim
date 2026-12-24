@@ -30,10 +30,18 @@
 when compileOption("profiler"):
   import std/nimprof
 
+import std/strformat
+
 const MODULUS* {.define: "teacher.modulus".} = 4  ## Count steps of ring; validated below.
 
+# Validate ring size within project scope.
+#   Implementation allows `1 .. high(int) div 2 + 1`; past it, sum of two positions overflows.
+#   Ring of one step holds only `𝟎`, so each ring law holds trivially.
+#     Only poison and render checks keep meaning there.
+#   Upper limit is choice of scope: suite walks `MODULUS`³ triples, so its cost grows cubically.
+#   Lift either limit here alone; no test reads it.
 static:
-  doAssert MODULUS in 2..16, "Modulus should be in range 2..16; got `" & $MODULUS & "`."
+  doAssert MODULUS in 2..16, &"Modulus should be in range 2..16; got `{MODULUS}`."
 
 
 type Step* = distinct range[0..MODULUS-1]  ## Define position on ring of `MODULUS` steps.

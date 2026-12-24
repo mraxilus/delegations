@@ -29,11 +29,23 @@ check validates it in 2 .. 16 and names the value when it fails. Rejected: a pla
 with runtime checks, which would exercise none of the compile-time mechanisms that the
 project exists to show. Cost: two ring sizes mean two builds, which the test matrix covers.
 
+The code allows a ring of one step. There each ring law holds trivially, and only the poison
+and render checks keep their meaning. The upper limit is a choice of scope. The suite walks
+every triple of steps, so its cost grows as the cube of the ring size. No test reads
+either limit, so each one moves in the static check alone. Verified by hand with Nim 2.4.4,
+2026-12-24: with the check lifted, the suite passes at 1, and 0 fails as an empty range.
+
 Here is a trap, and it is why the poison test reads as it does. `compiles(Step(MODULUS))`
-is **true**, but `let s = Step(MODULUS)` fails to build, because the conversion is invalid.
-So `compiles` cannot hold the poison for a constant at the bound. The test uses the literal
-16, which `compiles` rejects, and it pins the false positive as a check of its own. That
-check fails once the compiler agrees with its own build. Verified by `test_modulus_4.nim` on Nim
+is **true**, but `let s = Step(MODULUS)` fails to build, because the conversion is invalid. The
+pragma `{.define.}` causes it. `compiles` and `nim check` both accept a bare constant that holds
+the pragma, and `nim c` and `nim js` reject the same line. `compiles` rejects
+`Step(MODULUS + 0)`, a literal of the same value, and a constant of that value with no pragma.
+
+The poison test takes `Step(MODULUS + 1)`, which `compiles` rejects. Verified by hand with Nim
+2.4.4, 2026-12-24, at ring sizes 4, 5 and 16, for each form and each command that stands here.
+
+The suite pins the false positive of `Step(MODULUS)` as a check of its own. That check fails
+once the compiler agrees with its own build. Verified by `test_modulus_4.nim` on Nim
 2.2.12 and on Nim 2.4.0.
 
 ## Operations
