@@ -759,14 +759,16 @@ recipe.
   Nim finishes returns the bootstrap binary of csources. That binary answers `--version` with an
   unrelated commit. So a build completes beside its destination, and moves in only when it is
   done, as a tarball does.
-- Whatever stands at the pin and serves nothing is removed before the fetched tree moves in, as
-  before a build. A move onto a folder that is not empty raises. A link is removed as itself, since
-  `removeDir` of Nim follows it and erases what it points at (`removeStale`).
-- A fetch asks the compiler at the pin again before it removes anything, so a tree that another run
-  finished meanwhile stands. Cost, unresolved: a run still removes a tree that another run, or the
-  start hook, writes at that moment.
+- Whatever stands at the pin and serves nothing is removed right before the finished tree moves in,
+  for a fetch and for a build (`moveIn`). A move onto a folder that is not empty raises. A link is
+  removed as itself, since `removeDir` of Nim follows it and erases what it points at
+  (`removeStale`).
+- Knoller asks the compiler at the pin again before it removes anything, however the fetch or the
+  build ended. So a tree that another run finished meanwhile stands. Cost, unresolved: a run still
+  removes a tree that another run, or the start hook, writes at that moment.
 - Verified by `suites/test_compilers.nim`, through a stub `curl` that serves a tarball and its
-  digest. It covers five stale things at the pin, and a tree that arrives during the fetch.
+  digest, and a stub `git` whose clone builds. It covers five stale things at the pin. It also
+  covers a tree that arrives during a fetch and during a build, where each ends well and fails.
 - Rejected: a directory that a delegate populates by hand, which leaves the defect for anyone
   who has not. Rejected: the layout of `choosenim`, a second convention that cannot serve a
   commit pin at all.
