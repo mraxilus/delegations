@@ -38,7 +38,6 @@ const  #  Fix rounds, and pace of rounds.
   SECONDS_ROUND* = 1.6  ## Count seconds from one round to next; colours fade over all of them.
   SECONDS_FRAME_MAX* = 0.1
     ## Bound time that one frame moves lace by, so page that slept takes one round and not many.
-  PAIRS* = MODULUS * MODULUS  ## Count pairs of steps, i.e. levels that lace uses.
   CODES = ["171126", "f7efe0", "d98f8f", "8fb7c9", "c9a45c"]
     ## Hold code of colour of each step: ground, linen, rose, water and brass.
 

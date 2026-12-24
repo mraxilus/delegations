@@ -130,6 +130,7 @@ func widened(p: Point): Wide {.noinline.} =
   result[0] = p.x
   result[1] = p.y
 
+
 func moveAll(work: var Attractor, form: Form) =
   ## Move each live point by map.
   ##   Hot path: linear in live points; lean form copies nothing and allocates nothing.

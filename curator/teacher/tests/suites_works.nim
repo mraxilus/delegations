@@ -350,7 +350,7 @@ suite "Texts":
     test "search finds each text that holds query, with case ignored":
       var work = initTexts()
       for query in ["rose", "ROSE", "t", "007", "madder sp", "", "no such text"]:
-        work.draw([query], Form.Lean, false)
+        work.draw([query], Form.Lean)
         var
           found = 0
           rows: seq[int]
@@ -426,8 +426,8 @@ suite "Forms":
           lean = initTexts()
           other = initTexts()
         for queries in [@["r", "ro", "ros", "rose"], @["Teal"], @["9", "99"], @[]]:
-          lean.draw(queries, Form.Lean, false)
-          other.draw(queries, form, false)
+          lean.draw(queries, Form.Lean)
+          other.draw(queries, form)
           check other.found == lean.found
           check other.found_chosen == lean.found_chosen
           check other.rows == lean.rows

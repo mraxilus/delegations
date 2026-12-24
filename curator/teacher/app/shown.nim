@@ -24,8 +24,8 @@ type  #  Define words of page by message and language.
     English = "en"
 
   Message* {.pure.} = enum  ## Define each message that holds no value, by place that shows it.
-    # Head of page.
-    Title, Lead
+    # Head of page, and text that search of claude.ai reads.
+    Title, Lead, Search
     # Pictures: name on button, and line under picture.
     HeadPicture
     NameAttractor, NameJulia, NameLace
@@ -51,6 +51,12 @@ const  #  Hold words of each message, and message of each picture and fault.
     Message.Lead: [
       Language.English: "Each picture is computed anew in every frame. Plant a fault in it, and " &
           "see what the frame costs."
+    ],
+    Message.Search: [
+      Language.English: "Three moving pictures that a page computes in every frame: a strange " &
+          "attractor, a Julia set and a cellular lace. A person picks one, plants a fault of " &
+          "speed in its code, and reads what one frame costs. A dark page that takes its " &
+          "colours from the picture."
     ],
     Message.HeadPicture: [Language.English: "Picture"],
     Message.NameAttractor: [Language.English: "Attractor"],
@@ -197,7 +203,7 @@ static:
       doAssert text.len > 0, &"Message holds words; got none for `{message}` in `{language}`."
 
 
-func dressed*(text: string, is_false: bool): string =
+func dressed(text: string, is_false: bool): string =
   ## Wrap words for false language, in brackets and longer, or give them as they stand.
   ##   Longer by measure of `GUIDE.md`, How to show words: three times up to 10 letters, twice up to
   ##       30, and half as long again past that.

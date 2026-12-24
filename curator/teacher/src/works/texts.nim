@@ -5,7 +5,7 @@
 ##     Article IV.6 asks for arena here, and STYLE.md §4 lets tool that shell runs once keep `seq`.
 ##     Reason: list of strings is what such program copies, and copy of it is fault to show.
 ##     Cost: each text takes allocation of its own, before first frame.
-##   Search reads letters in place, with case ignored, so lean frame allocates nothing.
+##   Search reads letters in place, with case ignored, so lean frame allocates its folded query alone.
 ##     Letters are ASCII alone, since program makes its texts from its own words.
 
 {.experimental: "strictFuncs".}
@@ -16,10 +16,10 @@ import ./[forms, hoards]
 
 
 const  #  Fix texts, their words, and what list shows.
-  TEXTS_LIVE* = 20_000  ## Count texts that program searches.
-  TEXTS_MAX* = 3 * TEXTS_LIVE  ## Bound slots of list, live ones first.
+  TEXTS_LIVE = 20_000  ## Count texts that program searches.
+  TEXTS_MAX = 3 * TEXTS_LIVE  ## Bound slots of list, live ones first.
   ROWS_MAX* = 8  ## Bound texts found that program shows.
-  CHOSEN_MAX* = 200  ## Count texts that person chose, which list marks.
+  CHOSEN_MAX = 200  ## Count texts that person chose, which list marks.
   STEP_CHOSEN = 97  ## Count texts from one chosen text to next, so each word has some.
   LETTERS_MAX = 64  ## Bound letters of one text.
   COLOURS = ["Amber", "Ash", "Brass", "Cobalt", "Coral", "Flax", "Indigo", "Jade", "Linen",
@@ -40,7 +40,7 @@ type  #  Define search and its parts.
     found*: int  ## Count live texts that hold query.
     found_chosen*: int  ## Count those that person chose.
     rows*: seq[int]  ## Hold places of first texts found.
-    letters*: array['a'..'z', int]  ## Count each letter in live texts, for reader of census alone.
+    letters: array['a'..'z', int]  ## Count each letter in live texts, which nobody reads.
     hoard: Hoard[seq[string]]
 
   Letters = array[LETTERS_MAX, char]  ## Define letters of one text, whose rest is zero.
@@ -118,7 +118,7 @@ func take(work: var Texts, place: int) =
 
 func search(work: var Texts, form: Form) =
   ## Find live texts that hold query.
-  ##   Hot path: linear in letters of live texts, and allocates nothing when lean.
+  ##   Hot path: linear in letters of live texts, and allocates one folded query when lean.
 
   template walk(bound: int; place, test: untyped) =
     ## Take each place below bound whose test holds.
@@ -155,8 +155,8 @@ func search(work: var Texts, form: Form) =
     walk(work.bound, place, query.isIn(work.slots[place]))
 
 
-func countLetters*(work: var Texts) =
-  ## Count each letter in live texts, for reader of census alone.
+func countLetters(work: var Texts) =
+  ## Count each letter in live texts, for nobody (`Form.Unread`).
   for letter in 'a'..'z': work.letters[letter] = 0
   for place in 0..<work.bound:
     for letter in work.slots[place]:
@@ -164,14 +164,14 @@ func countLetters*(work: var Texts) =
       if small in 'a'..'z': inc work.letters[small]
 
 
-func draw*(work: var Texts, queries: openArray[string], form: Form, is_census_open: bool) =
+func draw*(work: var Texts, queries: openArray[string], form: Form) =
   ## Draw next frame, after queries that person typed since, of which last one stands.
   if form == Form.Hoarded: work.hoard.keep(work.slots) else: work.hoard.drop
   for i, query in queries:
     work.query = query
     if form == Form.Bursting and i < queries.high: work.search(form)
   work.search(form)
-  if is_census_open or form == Form.Unread: work.countLetters
+  if form == Form.Unread: work.countLetters
 
 
 func initTexts*(): Texts =

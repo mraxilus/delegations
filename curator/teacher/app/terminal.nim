@@ -36,8 +36,14 @@ const  #  Fix usage, rounds and size of printed picture.
   TURN_ACT = 0.0005  ## Turn colours by this in each act, in whole turns.
   SECONDS_ROUND_WORKS = 1 / 60  ## Move works by this time in each round.
   COLUMNS = 64  ## Count characters of printed picture in one line.
-  WORDS_TYPED = ["amber", "spider", "rose", "teal cr", "0007"]
+  WORDS_TYPED = ["amber", "spider", "rose", "teal c", "0007"]
     ## Hold queries that person types, letter by letter, one in each round.
+
+# Validate that printed picture covers sheet, with whole cells in each character.
+static:
+  doAssert SIDE mod COLUMNS == 0,
+    &"Side of sheet should be multiple of `{COLUMNS}`, count of columns; got `{SIDE}`."
+
 
 type Ask = object  ## Define what person asked for.
   works: set[Work]
@@ -101,7 +107,7 @@ proc runRound(work: Work, form: Form, round: int) =
   var queries: seq[string]
   let word = WORDS_TYPED[round mod WORDS_TYPED.len]
   for last in 0..<min(word.len, ACTS): queries.add word[0..last]
-  TEXTS_TERMINAL.draw(queries, form, false)
+  TEXTS_TERMINAL.draw(queries, form)
 
 
 proc timeRounds(work: Work, form: Form, rounds: int): seq[float] =
