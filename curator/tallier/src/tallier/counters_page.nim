@@ -17,7 +17,8 @@
 ##   | constructor of each typed array| Allocations and bytes | literals, lists and objects,   |
 ##   |                                |                       | `slice` of typed array         |
 ##   | `createElement` and its kin,   | Elements              | `outerHTML`, `new Image()`,    |
-##   |   `cloneNode`, `innerHTML`     |                       | what `<template>` holds,       |
+##   |   `cloneNode`, `innerHTML`     |                       | `DOMParser`, `insertRow`,      |
+##   |                                |                       | what `<template>` holds,       |
 ##   |                                |                       | parser of page                 |
 ##   | `offsetWidth` and its kin,     | SizesRead             | `innerText`, `focus`, size of  |
 ##   |   `getBoundingClientRect`,     |                       | window                         |
@@ -149,6 +150,10 @@ proc trapped(
   plain: JsObject, construct: proc(target, given, asked: JsObject): JsObject
 ): JsObject {.importjs: "new Proxy(#, {construct: #})".}
   ## Stand before constructor, which keeps each other trait of it.
+proc shadowMade(document: JsObject): JsObject {.
+  importjs: "#.createElement('div').attachShadow({mode: 'open'})"
+.}
+  ## Make shadow root of element that no page shows.
 proc placeNamed(given: JsObject): cstring {.importjs: "String(#[0]).toLowerCase()".}
   ## Read place that first argument names, in lower case.
 proc arrayMade(count: int): JsObject {.importjs: "new Float64Array(#)".}
@@ -204,9 +209,9 @@ proc countUnder(node: JsObject): float = node.querySelectorAll(cstring"*").lengt
 
 
 proc elementWrapped(plain, owner, given: JsObject): JsObject =
-  ## Make one element, and count it, unless tallier makes it.
+  ## Make one element, and count it once browser took its name, unless tallier makes it.
+  result = plain.applied(owner, given)
   if DEPTH_QUIET == 0: COUNTS[Measure.Elements] += 1.0
-  plain.applied(owner, given)
 
 
 proc madeMany(elements, count: float) =
@@ -218,7 +223,7 @@ proc madeMany(elements, count: float) =
 
 
 proc cloneWrapped(plain, owner, given: JsObject): JsObject =
-  ## Clone node, and count each element that clone holds, itself too.
+  ## Make node of many, as clone or fragment, and count each element that it holds, itself too.
   let elements = COUNTS[Measure.Elements]
   result = plain.applied(owner, given)
   let kind = result.nodeType.to(int)
@@ -227,7 +232,7 @@ proc cloneWrapped(plain, owner, given: JsObject): JsObject =
 
 
 proc markupWrapped(plain, owner, given: JsObject): JsObject =
-  ## Set markup of element, and count each element that it then holds.
+  ## Set markup of element or of shadow root, and count each element that it then holds.
   let elements = COUNTS[Measure.Elements]
   result = plain.applied(owner, given)
   madeMany(elements, owner.countUnder)
@@ -283,6 +288,7 @@ proc sample(owner: JsObject): JsObject =
   if owner == globalNamed("globalThis"): owner
   elif owner == globalNamed("Document").prototype: document
   elif owner == globalNamed("Range").prototype: document.createRange()
+  elif owner == globalNamed("ShadowRoot").prototype: document.shadowMade
   else: document.createElement(cstring"div")
 
 
@@ -377,8 +383,11 @@ proc replaceAll() =
   document.replaceRoutine("createElementNS", elementWrapped)
   document.replaceRoutine("importNode", cloneWrapped)
   globalNamed("Node").prototype.replaceRoutine("cloneNode", cloneWrapped)
-  element.replaceRoutine("innerHTML", markupWrapped, "set")
   element.replaceRoutine("insertAdjacentHTML", insertWrapped)
+  for owner in [element, globalNamed("ShadowRoot").prototype]:
+    owner.replaceRoutine("innerHTML", markupWrapped, "set")
+    owner.replaceRoutine("setHTMLUnsafe", markupWrapped)
+  globalNamed("Range").prototype.replaceRoutine("createContextualFragment", cloneWrapped)
   for name in NAMES_SIZE_ELEMENT: element.replaceRoutine(name, sizeWrapped, "get")
   for name in NAMES_SIZE_MARKUP:
     globalNamed("HTMLElement").prototype.replaceRoutine(name, sizeWrapped, "get")
