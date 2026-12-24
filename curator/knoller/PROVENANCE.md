@@ -398,7 +398,8 @@ line and a rule id, and the same sentence comes last.
   rewrites line endings. CRLF that a commit keeps stays a finding.
 - A byte order mark at the start of a file is dropped before any rule reads the text, and written
   back first (`judged`, `restored`). Nim skips the mark there alone. Below a line that a fix wrote
-  first, Nim reads the mark as a letter of the next word.
+  first, Nim reads the mark as a letter of the next word. Cost: `koch fix` reads its tree without
+  this step, and no Nim file of this repository opens with a mark.
 - Verified by `suites/test_command.nim`, on a real checkout with `core.autocrlf=true`. The suite
   also holds each setting and attribute that decides the conversion. A demo checkout gave 3
   findings, where it gave 7 before. Cost: one git call in each directory of the files named.
@@ -1501,7 +1502,7 @@ suite written here misses.
   parser of that compiler then compares the tree of each file before and after.
 - Verified by hand, 2026-12-24. Before the repairs, 9 of the library crashed knoller, 13 never
   settled, and 4 no longer parsed. With them, none crashes and none stops parsing, in the library or
-  the tests. The tree changes in 104 of the library and 274 of the tests, each by a rewrite that a
+  the tests. The tree changes in 104 of the library and 273 of the tests, each by a rewrite that a
   rule names.
 - Verified by hand, 2026-12-24: the compiler builds from its rewritten sources, and the program
   that it then compiles gives the right output. That run leaves out `generation-call`.
@@ -1533,8 +1534,12 @@ the tokens never disagree on what is code. `views.nim` reaches the routines that
 - Rejected: a scanner of the views alone. It read `##[ … ]##` as a line comment, and closed a long
   string at the first three quotes of a longer run. So each rule after such a place read code as
   text, and text as code.
-- Verified by `suites/test_views.nim`. One law holds each view against the tokens. It
-  reads every source of up to 4 of 16 parts, and 50,000 longer ones from a seeded generator.
+- Rejected: a view written from the list of tokens. It holds no walk of its own, but takes 137 ms
+  over the Nim files of this tree, where the walk takes 92 ms. Each rule asks for its view again.
+  Measured on 2026-12-24 on the machine of a delegate, as the median of 15 runs, twice.
+- Verified by `suites/test_views.nim`. One law holds that both walks agree on which form opens
+  where. It reads every source of up to 4 of 16 parts, and 50,000 longer ones from a seeded
+  generator. `suites/test_tokens.nim` holds where each form ends.
 - Verified by hand against the lexer of the compiler of Nim 2.4.4, 2026-12-24. Over
   `lib` and `compiler`, a scanner of its own misread 23 of 501, and the views on tokens none.
 
@@ -2021,6 +2026,8 @@ the first line of its body, at the indent of the body.
 - A place that a doc would split stays for hand, with its report. The signature of a routine leaves
   a bracket open there, as `= (case i` does. Or the last line closes a bracket around the routine,
   as `(compiles do: …)` does. Or the next line opens a `##[ ]##` doc, which the lexer joins.
+- Cost: a body that opens with a bracket alone, as `= (` or `= @[`, stays for hand too, though Nim
+  reads a doc below it.
 - A value or a type over several lines takes the doc after an `=` that ends its first line,
   where that line fits. The library writes it so, as `Cayley1D* =  ## …`. Otherwise the value
   takes the doc joined to its last line, or on the line below it, one level in.
@@ -2490,7 +2497,7 @@ takes none. A prefix operator is glued to its operand.
 - A gap stays where closing it would merge two tokens: `(` before `.`, `[` before `:`, `.` before
   `)`, and a colon after an operator. So does the gap of an empty pragma, `{. .}`.
 - An operator after a pragma stands binary, as in `(string {.noSideEffect.} -> string)`. So does
-  one after a keyword that names a type class by itself, as in `ptr | pointer` (`isLeftOperand`).
+  one after a keyword that names a type class by itself (`KEYWORDS_CLASS`), as in `ptr | pointer`.
   Glued to its right, either one reads as a prefix operator, and the compiler refuses the file.
 - `=` glued to an operator character lexes as another operator, such as `=-`, which the rule
   reads as that operator.
@@ -4072,13 +4079,17 @@ member is one of these routines:
 
 A routine that code outside Nim or the compiler calls by name, as one with `exportc` or
 `compilerproc`, is no member (`PRAGMAS_FOREIGN`). Its uses in the module never say when it runs.
-Nor do they in a module that includes a file, since that file can use each private routine. So
-there the pragma or the nesting alone makes a member.
+Nor do they in a module that includes a file, since that file can use each private routine. A module
+that pushes such a pragma, or names it in a `{.pragma.}` of its own, reads so too. There the pragma
+or the nesting alone makes a member.
+
+- Cost: a pragma that another module names so is unread. Its routine can then read as a member.
 
 The rule reads the uses and the module so:
 
 - A use of a routine is a mention of its name outside its own block. A line that declares the name
-  again, as a forward declaration does, is no use.
+  again, as a forward declaration does, is no use. It is one where it names the routine twice, as an
+  overload that calls it on that line does.
 - An operator has no name that a use spells. So the rule reads its uses by the mentions of the type
   of its first parameter. A mention in a `type` section, an iterator or a template defines that
   type, and is no use. Such code runs where it is used. So `==` on `Order` of `pga/cayleys.nim` is
@@ -4145,12 +4156,16 @@ Any other name or call reads as runtime, so its chain passes.
 - An `if` in the value of a `const`, a macro, a `static:` block or a compile-time routine passes,
   since it is no runtime branch. Nim 2.4.0 cannot evaluate a static parameter of a macro in
   `when`, so `if not as_unary` of `pga/operators.nim` stays.
-- The fix writes `when` for `if`, and keeps each `elif` and `else`. A statement whose branch
-  declares a name stays for hand, since `when` opens no scope (STYLE.md §1). So does an expression
-  whose branch declares one, as `(let a = f(); a)`. A branch that names code its template takes, as
-  an `untyped` parameter, stays too, because that code can declare. A fix that widens a narrow line
+- The fix writes `when` for `if`, and keeps each `elif` and `else`. A fix that widens a narrow line
   past `LINE_MAX` stays for hand.
-- Cost: a branch that only passes such code on, as to `astToStr`, stays for hand too.
+- A branch that holds what its scope bounds stays for hand, since `when` opens no scope (STYLE.md
+  §1, `isBound`). Such a branch declares a name, or defers an act that would then wait for the end
+  of the block around it. A name inside a statement that opens a scope of its own, as `for`, never
+  reaches that far, so it holds nothing back.
+- A branch that names code its template takes stays too, because that code can do both. A parameter
+  takes code where its type holds `untyped` or `typed`, or where it has no type.
+- Cost: a branch that only passes such code on, as to `astToStr`, stays for hand. So does one with a
+  lambda or a field that a keyword names, as `q.type`, though the fix would be right.
 - Rejected: a constant read from the case of its name. A global `let` or `var` takes that case
   too, as `IS_TALLYING` of `pga_visualiser` does, and the build fixes neither.
 - Cost: a constant of a package that the run does not read, such as the library that a project
