@@ -2,8 +2,10 @@
 ##   Unwinder of C library reads stack from table that compiler writes for exceptions.
 ##     So each build holds what it needs, but for one built with `-fno-asynchronous-unwind-tables`.
 ##   Same stack counts in one site, which holds its addresses alone.
-##     Names come from table of symbols in file of program, once reader asks (`routines.nim`).
-##       Program that was stripped holds no such table, so nobody is named there.
+##     Names come from table of symbols in file that holds tallier, once reader asks.
+##       That file is program, or library that program loaded, and `routines.nim` reads each name.
+##       File that was stripped holds no such table, so nobody is named there.
+##       Cost: routine of any other file is passed over, as program is by its library.
 ##     Cost: routine that compiler put inline stands in no stack, so its caller is named.
 ##   Sites stand in storage of fixed size, and one lock guards them for all threads.
 ##     Cost: stack that finds no place counts with no name.
@@ -11,7 +13,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, tables]
+import std/[algorithm, options, os, strutils, tables]
 
 import ./[measures, routines]
 
@@ -149,10 +151,31 @@ func find(symbols: seq[Symbol], address: uint): Option[Symbol] =
   if index < 0 or address >= symbols[index].finish: none(Symbol) else: some(symbols[index])
 
 
+func findFile(maps: string, address: uint): string =
+  ## Get path of file loaded at address, from lines that kernel gives; empty where none is.
+  ##   Line reads `start-finish rights offset device number path`, and path can hold spaces.
+  for line in maps.splitLines:
+    let parts = line.splitWhitespace(maxsplit = 5)
+    if parts.len < 6: continue
+    let bounds = parts[0].split('-')
+    try:
+      if address in fromHex[uint](bounds[0]) ..< fromHex[uint](bounds[1]): return parts[5]
+    except ValueError:
+      continue
+
+
+proc readFileOwn(): string {.raises: [IOError, OSError].} =
+  ## Read file that holds tallier, i.e. program, or library that program loaded.
+  ##   Program is read through link of kernel, which stands though its file was replaced since.
+  const PROGRAM = "/proc/self/exe"
+  let path = readFile("/proc/self/maps").findFile(cast[uint](anchor))
+  readFile(if path == expandSymlink(PROGRAM): PROGRAM else: path)
+
+
 proc readCallers*(measure: Measure): Option[seq[Caller]] =
-  ## Name routines behind work of that measure, none where file of program names no routine.
+  ## Name routines behind work of that measure, none where file names no routine.
   var symbols: seq[Symbol]
-  try: symbols = readFile("/proc/self/exe").readSymbols
+  try: symbols = readFileOwn().readSymbols
   except IOError, OSError: return none(seq[Caller])
   var shift = none(uint)
   for symbol in symbols:
