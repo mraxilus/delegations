@@ -12,6 +12,8 @@
 ##   | --record:<directory>      | replay page of 2xx or 3xx, and service reply holding   |
 ##   |                           | answer model produced; send rest; write each reply     |
 ##   | --replay:<directory>      | read every exchange from files; send nothing           |
+##   | --nif                     | print suggestions as NIF, each with gloss and          |
+##   |                           | confidence, in place of list of gismu                  |
 ##   | --                        | end flags, so passage may open with `-`                |
 ##   | --serve[:<port>]          | serve tag page on loopback; each text posted runs this |
 ##   |                           | binary on it, under same mode, and page shows report   |
@@ -22,6 +24,8 @@
 ##   Standard output gets each gismu kept, one to line, in order of answer.
 ##   So `tagger tag <name> $(suggester ...)`, unquoted, takes each as tag.
 ##   Gismu holds five letters, so no glob or space enters split.
+##   Under `--nif` it gets one text of NIF instead (`nif.nim`), which program reads.
+##   Either way it gets nothing where no gismu is kept.
 ##   Report goes to standard error.
 ##   Argument opening with `-`, but `-` alone, is flag before text and after it.
 ##   That holds unless `--` came first.
@@ -154,7 +158,7 @@ from std/posix import close, mkdir, O_CREAT, O_EXCL, open, O_WRONLY
 
 import ricysoho
 
-import ../src/rictadni/suggestions
+import ../src/rictadni/[nif, suggestions]
 import ./exchanges
 
 
@@ -173,6 +177,7 @@ type  #  Define mode, command line, variable, and outcome of settings, fetch and
     argument: string  ## Hold text given, joined by one space, or URL; text of input once read.
     is_url: bool  ## Tell whether argument is one http or https URL, so page is fetched.
     is_input: bool  ## Tell whether argument is `-` alone, so text is read from standard input.
+    as_nif: bool  ## Tell whether run prints suggestions as NIF, rather than each gismu alone.
     port_served: Option[int]
       ## Hold port `--serve` serves tag page on; `none` where run reads text.
 
@@ -219,7 +224,8 @@ type  #  Define mode, command line, variable, and outcome of settings, fetch and
     value: string  ## Hold value read; empty where neither name holds one.
 
 const  #  Fix usage, flags, marks of page, environment names and bounds of run.
-  USAGE = "Usage: suggester [--record:<directory>|--replay:<directory>] [--] <text>...|<url>|-\n" &
+  USAGE = "Usage: suggester [--record:<directory>|--replay:<directory>] [--nif] [--] " &
+      "<text>...|<url>|-\n" &
       "       suggester [--record:<directory>|--replay:<directory>] --serve[:<port>]\n"
     ## Hold text printed on usage error.
   RULE_AUTHORITY = "name host and port as RFC 3986 section 3.2 splits them"
@@ -228,6 +234,7 @@ const  #  Fix usage, flags, marks of page, environment names and bounds of run.
     ##   Proxy problem of `send` in `exchanges.nim` words same rule.
   FLAG_RECORD = "--record:"  ## Hold prefix of flag naming directory record mode writes.
   FLAG_REPLAY = "--replay:"  ## Hold prefix of flag naming directory replay mode reads.
+  FLAG_NIF = "--nif"  ## Hold flag that prints suggestions as NIF.
   FLAG_SERVE = "--serve"  ## Hold flag serving tag page; `:<port>` after it names port.
   PORT_SERVED_DEFAULT = 8461
     ## Hold port `--serve` takes where flag names none; any free port serves.
@@ -274,6 +281,7 @@ func readCommand(arguments: openArray[string]): Commanded =
   ## Read mode and text given, URL or `-` from arguments; usage error where usage is wrong.
   ##   Leading arguments opening with `-` are flags.
   ##   One is `--record:<directory>` or `--replay:<directory>`, directory nonempty.
+  ##   `--nif` stands once, and never with `--serve`, whose page reads NIF of each run already.
   ##   Then comes `--`, which ends flags.
   ##   Any other flag is usage error, so mistyped flag never goes out as passage of paid request.
   ##   Without `--`, no argument of passage but `-` alone opens with `-`.
@@ -301,6 +309,9 @@ func readCommand(arguments: openArray[string]): Commanded =
       is_ended = true
       break
     var is_taken = false
+    if flag == FLAG_NIF and not command.as_nif:
+      command.as_nif = true
+      continue
     if command.port_served.isNone and (flag == FLAG_SERVE or flag.startsWith(FLAG_SERVE & ":")):
       let port =
         if flag == FLAG_SERVE: PORT_SERVED_DEFAULT
@@ -317,6 +328,7 @@ func readCommand(arguments: openArray[string]): Commanded =
     if not is_taken: return Commanded(is_read: false)
   let rest = @arguments[at .. ^1]
   if command.port_served.isSome:
+    if command.as_nif: return Commanded(is_read: false)
     if rest.len == 0 and not is_ended: return Commanded(is_read: true, command: command)
     return Commanded(is_read: false, problem: "`--serve` should take no text, since page posts " &
         "each; got `" & rest.join(" ").toPrintable(RUNES_SHOWN) & "`.")
@@ -677,7 +689,8 @@ proc fetch(url: string, command: Command, context: var SslContext): Fetched =
 
 func toPageServed(page, text, output, report: string; code: int): string =
   ## Fill page with text posted, in its box, and run of child, in hidden elements its script shows.
-  ##   Report goes in `served` with exit as `data-code`, and gismu printed in `served-output`.
+  ##   Report goes in `served` with exit as `data-code`, and suggestions in `served-output`, as NIF
+  ##     that child printed.
   page.replace(
     MARK_TEXT,
     MARK_TEXT.replace("></textarea>", ">" & text.escapeMarkup & "</textarea>")
@@ -697,7 +710,7 @@ proc runChild(command: Command, text: string): tuple[output, report: string, cod
   of Mode.Live: discard
   of Mode.Record: arguments.add FLAG_RECORD & command.directory
   of Mode.Replay: arguments.add FLAG_REPLAY & command.directory
-  arguments.add "-"
+  arguments.add [FLAG_NIF, "-"]
   let child = startProcess(getAppFilename(), args = arguments, options = {})
   child.inputStream.write text
   child.inputStream.close()
@@ -805,6 +818,13 @@ proc serve(command: Command): int =
 
 #[ Entry ]#
 
+func toOutput(suggestions: openArray[Suggestion], as_nif: bool): string =
+  ## Render what run prints: NIF of suggestions, or each gismu on its own line; nothing where none.
+  if suggestions.len == 0: ""
+  elif as_nif: suggestions.toNif
+  else: suggestions.mapIt($it.gismu & "\n").join
+
+
 proc main(): int =
   ## Read arguments and environment, build passage, ask service or exchange.
   ##   Print each gismu kept and report.
@@ -841,7 +861,7 @@ proc main(): int =
       stderr.writeLine given.get.explain
       return 1
     if given.isSome:
-      for w in [given.get].gismu: stdout.write $w & "\n"
+      stdout.write [given.get].suggestions.toOutput(command.as_nif)
       stderr.write toReportGiven(command.argument, given.get.tag)
       return 0
   let configured = readSettings(
@@ -894,11 +914,11 @@ proc main(): int =
             Verdict(is_kept: false, failure: exchanged.failure, detail: exchanged.detail),
           ]
         )
-    kept = answer.verdicts.gismu
+    kept = answer.verdicts.suggestions
   if exchanged.is_replied and exchanged.note.len > 0: notes.add exchanged.note
   for note in notes: stderr.writeLine note
   stderr.write answer.toReport(passage, settings.model)
-  for w in kept: stdout.write $w & "\n"
+  stdout.write kept.toOutput(command.as_nif)
   if kept.len > 0: 0 else: 1
 
 

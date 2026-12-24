@@ -360,7 +360,7 @@ proc runSuite() {.async.} =
   ended "Sample, new text and text of writer replace box, and none of them loses text of writer"
 
   let width = "#editor".width
-  discard node("[data-sample]:nth-child(8)").click()
+  discard node("[data-sample]:nth-child(9)").click()
   await settled()
   expectThat "#editor".height > heightShown(), "long sample passes view"
   expectThat "#editor".width == width, "text keeps its width once page scrolls; got `" &
@@ -374,8 +374,14 @@ proc runSuite() {.async.} =
   scrolledTo("#editor".height / 2)
   await settled()
   expectThat scrolledAt() > 0, "long text of writer stands scrolled before pick"
-  discard node("[data-sample]:nth-child(8)").click()
+  discard node("[data-sample]:nth-child(9)").click()
   expectThat scrolledAt() == 0, "text that is picked shows its start; got `" & $scrolledAt() & "`"
+  scrolledTo("#editor".height / 2)
+  await settled()
+  expectThat scrolledAt() > 0, "picked text stands scrolled before its second pick"
+  discard node("[data-sample]:nth-child(9)").click()
+  expectThat scrolledAt() == 0, "text that is picked again shows its start; got `" &
+      $scrolledAt() & "`"
   ended "Text that is picked starts at its top, and scroll bar moves no word"
 
   commanded("new text")

@@ -61,7 +61,7 @@
 import std/[base64, json, options, os, osproc, sequtils, strutils, tables, unicode]
 
 import ../src/browser/[draw, lessons, samples_layers]
-from ../src/browser/editor import partsLujvo
+from ../src/browser/editor import partsLujvo, toParagraphs
 import ../src/ricysoho/[layers, live, nif, prose]
 import ../tests/sample_tatoeba/sentences
 import ./[drive, lists, meanings, page]
@@ -210,6 +210,22 @@ func described(text: string): string =
         $bar.parent & " " & $bar.height & "\n"
 
 
+func nifParagraphs(text: string): string =
+  ## ciska le tricu be ro ju'agri be `text` fi `NIF` ta'i lo nu tcidu ro ju'agri pe ke'a po'o
+  ##   .i le papri cu tcidu ta'i le mintu to `#1277D4` toi
+  ##   .i ro ju'agri cu zvati pa linji gi'e ciska ro stuzi ta'i lo nu kancu fi le krasi be `text`
+  ##   .i pa selci'a poi vasru no ju'agri cu se tcidu ta'i pa ju'agri to `toParagraphsWhole` toi
+  let found = text.toParagraphs
+  result = HEADER
+  for paragraph in (if found.len > 0: found else: @[0..text.high]):
+    var reading = text[paragraph].readTextMarked
+    for occurrence in reading.occurrences.mitems:
+      occurrence.start += paragraph.a
+      occurrence.finish += paragraph.a
+    reading.size += paragraph.a
+    result.add reading.tree.toNif(reading) & "\n"
+
+
 func meant(text: string, found: OrderedTable[string, Meaning]): string =
   ## ciska le karda be ro valsi pe le se tcidu pe `text` ta'i pa linji
   ##   .i lo tabmlu cu sepli le stedu .e le glico valsi pe le pagbu .e le pagbu be le lujvo .e le
@@ -285,7 +301,7 @@ proc writeCasesLayers() =
     writeFile(DIRECTORY_LAYERS / $k & ".layers", text.described)
     writeFile(DIRECTORY_LAYERS / $k & ".meanings", text.meant(found))
     writeFile(DIRECTORY_LAYERS / $k & ".kinds", text.kinded(found))
-    let nif = text.readTextMarked.toNif
+    let nif = text.nifParagraphs
     writeFile(DIRECTORY_LAYERS / $k & ".nif", nif)
     writeFile(DIRECTORY_LAYERS / $k & ".tree", drawn(nif, "").html)
     inc k

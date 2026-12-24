@@ -43,7 +43,7 @@ const  #  Fix paths, tokens and names of page build and drive.
   PATH_COLLECTOR = "tools" / "drive" / "collector.nim"
     ## Hold source of collector drive runs in page.
   PATH_SUITE = "tests" / "browser" / "suite_page.nim"  ## Hold source of suite drive runs on page.
-  MODES_SUITE = ["runtime", "served", "server"]  ## Hold each mode suite runs page in.
+  MODES_SUITE = ["runtime", "answered", "served", "server"]  ## Hold each mode suite runs page in.
   DIRECTORY_PAGE = ROOT_BUILT / "page"  ## Hold directory of built page and its script.
   PATH_COMPILED = DIRECTORY_PAGE / "page.js"  ## Hold script of page, compiled.
   PATH_PAGE* = DIRECTORY_PAGE / "tagger.html"

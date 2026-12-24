@@ -191,6 +191,25 @@ func chainFrom(
   chainOn(tokens, partners, head, source)
 
 
+func isCommand(
+  piece: Piece, tokens: openArray[Token], partners: openArray[int], source: string
+): bool =
+  ## Decide whether value is command call, i.e. operand right after operand, as `up x`.
+  ##   Rest of concatenation is its argument, so text added there would change what it takes.
+  ##   `&` glued to operand after it alone opens argument too, as `up &"{x}"`, and joins nothing.
+  let
+    elements = elements(tokens, partners, piece.first, piece.last, source)
+    next = piece.last + 1
+  if next < tokens.high and tokens[next].spelling(source) == "&" and
+      tokens[next].first > tokens[piece.last].after and
+      tokens[next+1].first == tokens[next].after:
+    return true
+  toSeq(1..elements.high).anyIt(
+    elements[it-1].kind == KindElement.Operand and
+        elements[it].kind in {KindElement.Operand, KindElement.Prefix}
+  )
+
+
 func isShapeable(
   piece: Piece, tokens: openArray[Token], partners: openArray[int], source: string
 ): bool =
@@ -215,8 +234,13 @@ func valuesBare(
   ##     There every span of message before `got` has closed.
   ##     So value inside span another value or text opens (`` `{w}x{h}` ``) is held already.
   ##   Operand glued to backtick that closes span is text of message, never value.
+  ##   Command call, and each value after it, takes no backtick, since its argument holds them.
+  let command = toSeq(0..chain.high).filterIt(
+    chain[it].literal < 0 and chain[it].isCommand(tokens, partners, source)
+  )
   var is_inside = false
   for p, piece in chain:
+    let is_argument = command.len > 0 and p >= command[0]
     if piece.literal < 0:
       if is_inside or tokens[piece.first].first < tail: continue
       let
@@ -230,7 +254,8 @@ func valuesBare(
         first: tokens[piece.first].first,
         text: source[tokens[piece.first].first ..< tokens[piece.last].after],
       )
-      if previous >= 0 and next >= 0:
+      if is_argument: discard
+      elif previous >= 0 and next >= 0:
         value.inserts.add (tokens[previous].content(source)[1], $BACKTICK)
         value.inserts.add (tokens[next].content(source)[0], $BACKTICK)
       elif previous >= 0 and p == chain.high and piece.isShapeable(tokens, partners, source):
@@ -266,7 +291,7 @@ func valuesBare(
           line: source[0 ..< k].count('\n'),
           first: k,
           text: source[k .. close],
-          inserts: @[(k, $BACKTICK), (close + 1, $BACKTICK)],
+          inserts: if is_argument: @[] else: @[(k, $BACKTICK), (close + 1, $BACKTICK)],
         )
       k = close + 1
 

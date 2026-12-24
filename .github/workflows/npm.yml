@@ -32,13 +32,15 @@
 #   `gh issue`, and `actions: read` since run's own link spells `/actions/`, which
 #   `workflows.nim` reads as reach.
 #   Weekly, as Architect asked, so advisory waits one week at most before issue says so.
+#   Runs on Wednesday, as `WEEKDAY_WEEKLY` in `workflows.nim` gives, since GitHub starts it hours
+#     late and usage of delegates resets on Thursday.
 #   Cost: npm of runner image serves verb, so its version moves with image, never with commit.
 
 name: npm
 
 on:
   schedule:
-    - cron: '41 5 * * 1'
+    - cron: '41 5 * * 3'
   workflow_dispatch:
 
 concurrency:

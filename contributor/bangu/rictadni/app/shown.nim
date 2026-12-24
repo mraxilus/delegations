@@ -2,18 +2,15 @@
 ##   That is tiles, command of `tagger`, report and status.
 ##   No element of page is touched here.
 ##   Tiles come from verdicts `readAnswer` keeps.
-##   So page shows gismu reader kept, each once, in order.
-##   It shows them as `gismu` of `suggestions.nim` prints them.
+##   So page shows each suggestion of `suggestions.nim`, once, in order, with gloss and confidence.
 ##   Report is never read back (II.9).
-##   Run of server gives tiles from gismu child printed, one to line, with no gloss.
-##   Child prints none, and report holds each.
-##     Cost: served tiles carry no gloss; report beside them names each.
+##   Run of server gives same suggestions, as NIF that child printed (`nif.nim`).
 ##
 ##   |-----------------|-----------------------------------------------------------------------|
 ##   | Routine         | Effect                                                                |
 ##   |-----------------|-----------------------------------------------------------------------|
-##   | `toShownAnswer` | read answer of `sample` for text: kept pairs, report and status       |
-##   | `toShownServed` | read output, report and exit of child: gismu, report and status       |
+##   | `toShownAnswer` | read answer of `sample` for text: suggestions, report and status      |
+##   | `toShownServed` | read output, report and exit of child: same three                     |
 ##   | `toCommand`     | command of `tagger` that tags thing of name so; empty where no tag    |
 ##   |-----------------|-----------------------------------------------------------------------|
 
@@ -21,17 +18,12 @@
 
 import std/[sequtils, strutils]
 
-import ricysoho
-
-import ../src/rictadni/[suggestions, tags]
+import ../src/rictadni/[nif, suggestions]
 
 
 type  #  Define what page shows for answer or run.
-  Pair* = tuple[gismu, gloss: string]
-    ## Define gismu kept, with gloss model gave; empty gloss where none.
-
   Shown* = object  ## Define what page shows for one answer or run.
-    pairs*: seq[Pair]  ## Hold each gismu kept, in order, each once.
+    suggestions*: seq[Suggestion]  ## Hold each gismu kept, in order, each once.
     report*: string  ## Hold report of answer, as `suggester` writes it to standard error.
     status*: string  ## Hold one sentence under button.
     is_fail*: bool  ## Tell whether status reports failure: no gismu, or run refused.
@@ -74,30 +66,32 @@ func spanObject*(answer: string): string =
 
 
 func toShownAnswer*(text, answer, model: string): Shown =
-  ## Read answer of `sample` for text: each gismu reader keeps, with gloss, then report.
+  ## Read answer of `sample` for text: each suggestion reader keeps, then report.
   let
     read = readAnswer(answer.spanObject, model)
     named = if model.len > 0: model else: MODEL_UNNAMED
-  for verdict in read.verdicts:
-    if not verdict.is_kept: continue
-    for w in verdict.tag.gismu:
-      if result.pairs.allIt(it.gismu != $w): result.pairs.add (gismu: $w, gloss: verdict.gloss)
+  result.suggestions = read.verdicts.suggestions
   result.report = read.toReport(text.toPassage, named)
-  result.is_fail = result.pairs.len == 0
+  result.is_fail = result.suggestions.len == 0
   result.status =
     if result.is_fail: "Claude gave no gismu of the list; report says why."
-    else: result.pairs.len.toStatusKept
+    else: result.suggestions.len.toStatusKept
 
 
 func toShownServed*(output, report: string; code: int): Shown =
-  ## Read run of child of server: each gismu it printed, its report, and status by its exit.
-  for line in output.splitLines:
-    if line.len > 0: result.pairs.add (gismu: line, gloss: "")
+  ## Read run of child of server: each suggestion it printed, its report, and status by its exit.
+  ##   Child prints nothing where it kept none; output page cannot read is failure, named in report.
   result.report = report
-  result.is_fail = code != 0 or result.pairs.len == 0
+  if output.len > 0:
+    let read = output.readSuggestions
+    if read.is_read: result.suggestions = read.suggestions
+    else: result.report.add read.problem & "\n"
+  result.is_fail = code != 0 or result.suggestions.len == 0
   result.status =
     case code
-    of 0: result.pairs.len.toStatusKept
+    of 0:
+      if result.is_fail: "Page cannot read what suggester gave; report says why."
+      else: result.suggestions.len.toStatusKept
     of 1: "No gismu of the list was kept; report says why."
     else: "Suggester refused to run, with exit " & $code & "; report says why."
 

@@ -111,7 +111,7 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   ENTRY_HARNESS = BUILD / "drive" / "main.js"
     ## Locate harness as dispatcher's `types` emits it, run by node.
   BUILD_HOSTED = BUILD / "hosted"
-    ## Name directory each page lands in as publish host serves it, for harness to render.
+    ## Name directory each page lands in as it goes up, for harness to render.
   PATH_CROWDED = BUILD / "crowded.json"
     ## Locate pairs of blocks of card harness found too close, page by page, as data (`render.nim`).
   PATH_CLIPPED = BUILD / "clipped.json"
@@ -796,7 +796,7 @@ proc pages() =
 proc renderedChecked(
   built: OrderedTable[string, string], font_faces: Table[string, string]
 ): seq[Finding] =
-  ## Render every built page and control pages as publish host serves them.
+  ## Render every built page and control pages as they go up.
   ##   Write what each page draws for `koch drive` to judge.
   ##   Judge where blocks of card touch, and where box of layers clips (`render.nim`).
   ##   Judge where click on card of layers scrolls page, or draws what is not its own.
@@ -804,7 +804,7 @@ proc renderedChecked(
   ##   Hold control to cards and boxes it expects.
   ##   Harness and browser are dispatcher's to ready, before `drive` reaches here.
 
-  # Write each page, and control page of layout, as publish host serves it.
+  # Write each page as it goes up, and control page of layout in same skeleton.
   let
     control = readDocument(PATH_CONTROL)
     (cards, boxes, picks, walks) = (cards(control), boxes(control), picks(control), walks(control))
