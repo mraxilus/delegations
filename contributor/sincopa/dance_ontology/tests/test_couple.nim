@@ -1263,7 +1263,11 @@ suite "Internal: Couple in motion":
           check route.gap > 0.0
           check reached > least
           var figure = initFigure(hold)
-          for i, pose in route.poses: discard figure.measured(route.guides[i], pose)
+          for i, pose in route.poses:
+            let (length, gap) = figure.measured(route.guides[i], pose)
+            checkpoint &"moment `{i}`: length `{length}`, gap `{gap}`"
+            check length < LENGTH_MISS
+            check gap > 0.0
 
 
 
@@ -1355,8 +1359,12 @@ suite "Internal: Dance":
     check not score.isLed(0, once.poses.high)
 
 
+  # Play social dance once for laws below, since play takes seconds.
+  let social_played = initScoreSocial().play
+
+
   test "social dance read off video is played with nothing touching and every limit kept":
-    let dance = initScoreSocial().play
+    let dance = social_played
     checkpoint &"blocked at `{dance.blocked}`, strained at `{dance.strained}`"
     check dance.blocked.len == 0
     check dance.strained.len == 0
@@ -1456,7 +1464,7 @@ suite "Internal: Dance":
 
 
   test "chest of each dancer faces where it is seen to face, however far hips turn under it":
-    let dance = initScoreSocial().play
+    let dance = social_played
     for (time, who, facing) in CHESTEDS:
       let
         i = int(round((time - TIME_FROM) * dance.score.rate))
@@ -1468,7 +1476,7 @@ suite "Internal: Dance":
 
 
   test "hands of social dance are played where they are seen: before, behind, beside or over":
-    let dance = initScoreSocial().play
+    let dance = social_played
     for (time, arm, who, look) in SEENS:
       let
         i = int(round((time - TIME_FROM) * dance.score.rate))
@@ -1494,7 +1502,7 @@ suite "Internal: Dance":
 
 
   test "elbow of social dance stands over head where film shows it there, as hand combs hair":
-    let dance = initScoreSocial().play
+    let dance = social_played
     for (time, arm) in RAISEDS:
       let
         i = int(round((time - TIME_FROM) * dance.score.rate))
@@ -1548,16 +1556,18 @@ suite "Internal: Dance":
     true
 
 
-  # Play each moved dance once for laws below, since play takes seconds.
-  var moveds: seq[Dance]
-  for seed in SEEDS_MOVED: moveds.add initScoreSocial().movedOff(seed).play
+  # Play and repair each moved dance once for laws below, since each takes seconds.
+  var moveds, repaireds: seq[Dance]
+  for seed in SEEDS_MOVED:
+    moveds.add initScoreSocial().movedOff(seed).play
+    repaireds.add moveds[^1].bettered
 
 
   test "social dance moved off itself is repaired clean, within slack, and same each time":
     for k, seed in SEEDS_MOVED:
       let
         read = moveds[k].score
-        dance = moveds[k].bettered
+        dance = repaireds[k]
       checkpoint &"seed `{seed}` blocked at `{dance.blocked}`, strained at `{dance.strained}`"
       check moveds[k].blocked.len > 0
       check dance.blocked.len == 0
@@ -1572,15 +1582,15 @@ suite "Internal: Dance":
         check figure.measured(dance.guides[i], dance.poses[i]).length < LENGTH_MISS
 
       check dance.score.isWithinSlack(read)
-      if k == 0: check moveds[k].bettered.poses == dance.poses
+      if k == moveds.high: check moveds[k].bettered.poses == dance.poses
 
 
   test "social dance that is repaired and played over and over comes out clean in one play":
     # Repair left score as it was where held ends alone showed way, so next play broke there again.
-    for moved in moveds:
+    for k, moved in moveds:
       var
-        dance = moved
-        rounds = 0
+        dance = repaireds[k].score.play
+        rounds = 1
       while dance.blocked.len + dance.strained.len + dance.hasty.len > 0 and
           rounds < ROUNDS_REPAIR:
         dance = dance.bettered(read = moved.score).score.play
