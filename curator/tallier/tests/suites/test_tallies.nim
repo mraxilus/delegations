@@ -267,6 +267,62 @@ suite "Internal: Tallies":
     check frame.rows[Stage.Place].own[Measure.Time] == some(3.0)  # act names its work in frame too
 
 
+  test "unit inside other one of same name leaves that one whole":
+    # Found by reviewer on 2026-12-24: inner one took place of outer one, whose time was lost.
+    proc runs(depth: int) =
+      ## Run so many runs, each inside last one, and each 1 ms longer than one inside it.
+      rest(1.0)
+      if depth > 1: TALLY_SUITE.run: runs(depth - 1)
+
+    proc acts(depth: int) =
+      ## Do same with acts.
+      rest(1.0)
+      if depth > 1: TALLY_SUITE.act(Stage.Pick): acts(depth - 1)
+
+    proc batches(depth: int) =
+      ## Do same with batches of two calls, whose inner one runs in each call.
+      rest(1.0)
+      if depth > 1: TALLY_SUITE.batch(2): batches(depth - 1)
+
+    TALLY_SUITE.run: runs(4)
+    TALLY_SUITE.act(Stage.Pick): acts(4)
+    TALLY_SUITE.batch(2): batches(2)
+    for unit in [Unit.Run, Unit.Act]:
+      check TALLY_SUITE.len(unit) == 4
+      for age in 0..<TALLY_SUITE.len(unit):
+        check TALLY_SUITE.reading(unit, age).get.whole[Measure.Time] == some(float(4 - age))
+    check TALLY_SUITE.len(Unit.Call) == 3
+    check TALLY_SUITE.reading(Unit.Call).get.whole[Measure.Time] == some(6.0)
+
+
+  test "act that begins again before first one ends gives reading of each":
+    TALLY_SUITE.begin(Stage.Pick)
+    rest(1.0)
+    TALLY_SUITE.begin(Stage.Pick)
+    rest(2.0)
+    TALLY_SUITE.finish(Stage.Pick)
+    rest(4.0)
+    TALLY_SUITE.finish(Stage.Pick)
+    TALLY_SUITE.finish(Stage.Pick)  # finds none open, so closes nothing
+    check TALLY_SUITE.len(Unit.Act) == 2
+    check TALLY_SUITE.reading(Unit.Act, 1).get.whole[Measure.Time] == some(2.0)
+    check TALLY_SUITE.reading(Unit.Act, 0).get.whole[Measure.Time] == some(7.0)
+
+
+  test "act that never ends leaves room for later ones":
+    for _ in 0..<100: TALLY_SUITE.begin(Stage.Pick)
+    TALLY_SUITE.finish(Stage.Pick)
+    TALLY_SUITE.act(Stage.Draw): rest(3.0)
+    check TALLY_SUITE.reading(Unit.Act).get.act == some(Stage.Draw)
+    check TALLY_SUITE.reading(Unit.Act).get.whole[Measure.Time] == some(3.0)
+    TALLY_SUITE.frame
+    for _ in 0..<100: TALLY_SUITE.begin(Stage.Pick)
+    TALLY_SUITE.act(Stage.Place): rest(5.0)
+    TALLY_SUITE.frame
+    check TALLY_SUITE.reading(Unit.Act).get.act == some(Stage.Place)
+    check TALLY_SUITE.reading(Unit.Frame).get.whole[Measure.Time] == some(5.0)
+
+
   test "act that began before its handler holds that wait, and no stage does":
     MS_SIMULATED = 100.0
     TALLY_SUITE.begin(Stage.Pick, ms_from = 88.0)
