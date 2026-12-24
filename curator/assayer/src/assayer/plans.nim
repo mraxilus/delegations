@@ -30,9 +30,11 @@
 ##   Template naming no `$options` refuses file too, except where action is `reject`.
 ##     It gives run no cache or program of its own (`refusalTemplate`).
 ##
-##   Cost: configuration naming its own `--out` or `--nimCache` moves program or cache where run
-##       never looks.
+##   Cost: file testament passes with no `$options` (`nim c $file`, `nim check $file`) is refused.
+##   Cost: configuration or command naming its own `--out` or `--nimCache` moves program or cache
+##       where run never looks.
 ##     Program run cannot find fails run, by name.
+##     Parallel runs of `compile` then share that cache, and one can break other.
 ##   Cost: test reading files beside its own program (`getAppDir`) reads cache instead; no test
 ##     here does.
 
@@ -164,7 +166,7 @@ func refusalTemplate*(header: Header): string =
   ##   Template naming no `$options` refuses too, except where action is `reject`.
   ##     Program of `run` would land where no run looks.
   ##     Parallel runs of `compile` would write one cache together, and break each other.
-  ##     Compile that rejects writes neither.
+  ##     Compile that rejects writes neither, and one that does not fails its file anyway.
   let name = header.command.nameUnfilled
   if name.len > 0: return "header command names `" & name & "`, which testament does not fill"
   if header.action != Action.Reject and not header.command.isPlaced:
@@ -239,7 +241,7 @@ func planRuns*(path: string; header: Header; compiler, node, root: string): seq[
         run.rerun =
           fillCommand(head, target, options_rerun, path, absolute.parentDir, compiler).spacesJoined
       except ValueError:
-        doAssert refusal.len > 0,
+        doAssert header.command.nameUnfilled.len > 0,
           "Template that `%` refuses names no unfilled `$` name; got `" & header.command &
               "` for `cmd`."
       if target == Target.JavaScript:
