@@ -195,7 +195,7 @@ guess as a hint, since one of three is wrong even where somebody said a sound:
 | `e'¿?` or `e'?`      | an unclear sound with no guess                             |
 | `e?`                 | a clear `e`, and then an unclear sound with no guess       |
 
-`tsicrepu` writes no guess yet (#1706).
+A pair holds each sound up to its `?`, over commas too. `tsicrepu` writes no guess yet (#1706).
 
 ```text
 $ nim r --hints:off --path:src --eval:'import rickuhi

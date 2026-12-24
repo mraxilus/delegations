@@ -454,10 +454,11 @@ Wikipedia, as the tests of the parser hold them. The same 112 passages, with oth
 Oz is a story as Alice is, and it helps Alice alone. So texts like the speech count for more than
 the number of their words.
 
-**The listener may write its guess for an unclear sound, as `e'¿e?`, and most guesses help.** The
-Architect ruled so (#918D9), and `tsicrepu` is asked to write the form (#1706). `README.md` gives
-each case of it. A scratch copy of `tsicrepu` wrote the likeliest sound of each mark between the two
-signs, on 2026-12-24:
+**The listener may write its guess for an unclear sound, as `e'¿e?`, and guesses bring more words
+back.** The Architect ruled so (#918D9), and `tsicrepu` is asked to write the form (#1706).
+`README.md` gives each case of it. For the recordings, a scratch copy of `tsicrepu` wrote the
+likeliest sound of each mark between the two signs, on 2026-12-24. The suite writes the guesses of
+its own sentences. There, 65% of the guesses for a sound said are right:
 
 | Speech, and the mark in it    | Words back        | Right among sure  |
 |-------------------------------|-------------------|-------------------|
@@ -468,21 +469,25 @@ signs, on 2026-12-24:
 | Sentences of the suite, `?`   | 1277 of 1707, 75% | 1037 of 1108, 94% |
 | Sentences of the suite, `¿e?` | 1406 of 1707, 82% | 1170 of 1251, 94% |
 
-- **The rule and the forecast stood before the first run**, on
-  [#918](https://github.com/mraxilus/delegations/issues/918#issuecomment-8042330548). That run gave
-  the search the chance of every sound, and 181 words came back, so it passed. The form came later.
+- **The rule stood before the first run**, on
+  [#918](https://github.com/mraxilus/delegations/issues/918#issuecomment-8042330548). It asked for
+  176 words of the recordings heard whole. With the chance of every sound that the listener weighs,
+  181 come back.
 - **So the text needs no chance beside the guess.** The letters alone bring as many words back.
 - **The guess is a hint, and never a sound.** Of 80 marks that stand for a sound said, 54 have the
   right guess. Heard live, 102 of 161 do. A script aligned them. So the search takes 65% as the
   chance of a guess. Another 29 marks heard whole stand for no sound, and their guesses mislead.
 - **The letters do it, and not the added code.** With the chances shuffled among the marks, 154 to
   158 words came back in four runs. That is fewer than with a bare `?`.
-- **Guesses of little chance help too.** Without each guess under 40%, the words heard live fell
-  from 171 to 166. So the listener is asked for a guess wherever it has one.
+- **No floor under a guess helps.** Without each guess under 40%, 5 fewer words come back live
+  (sign test, p = 0.06), and as many heard whole. A scratch search gave both counts.
 - Two phrases get worse. `mi na jimpe` comes out as `mi na djim pei`. The listener heard a `d` that
   nobody said, and the text then holds `¿dj?im`.
-- Limits: two speakers made the recordings, and two recordings hold 193 of the 223 words. A taught
-  listener leaves fewer sounds unclear, so guesses can bring less there. Nobody measured that.
+- **A pair goes on over a comma and a pause, until its `?`.** A letter inside it would otherwise
+  read as a clear sound. Cost: a pair that never closes makes a guess of each sound after it.
+- Limits: two speakers made the recordings, and two recordings hold 193 of the 223 words. The 65%
+  comes from the same recordings, so they are no fresh test of it. A taught listener leaves fewer
+  sounds unclear, so guesses can bring less there. Nobody measured that.
 - Text without a guess gives the same words and chances as before the form. Verified on 309 passages
   with a script, which is not kept.
 
