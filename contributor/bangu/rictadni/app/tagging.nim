@@ -2,7 +2,7 @@
 ##   Part holds index, name of thing in front, and gismu suggested for its text.
 ##   Each act runs verb of `tagger` through `run` of `commands.nim`.
 ##     So page and command line answer each act alike, and page holds no copy of verb (II.9).
-##   Page reads data of each outcome, i.e. `index`, `found` and `toExplanation`.
+##   Page reads data of each outcome, i.e. `index`, `printed` and `toExplanation`.
 ##     It never reads text of verb back, and shows report of verb as given.
 ##   Part draws into elements host page gives (`Hosts`), and wires their events itself.
 ##     So editor can take part over with elements of its own, once it is project `rictaigau`.

@@ -26,7 +26,8 @@
 ##     Cost: line says nothing of how many terms of `find` its entity satisfies.
 ##     Cost: line leaves confidence of each tag out.
 ##   Flag `--nif` before verb prints entities as NIF in place of lines, confidence too (`nif.nim`).
-##     Program then reads them as it reads index file.
+##     Program then reads them as it reads index file, which `show` prints whole.
+##     `find` prints by rank, so its text is no index file, whose names are in order.
 ##     Verb exiting 0 prints whole text, header alone where it prints no entity.
 ##     `read` prints no entity, so flag before it is usage error.
 ##   Report goes to standard error: how each term read, and why each refusal.
