@@ -186,12 +186,18 @@ proc listEmpty(): JsObject {.importjs: "[]@".}
 
 #[ Wrappers ]#
 
-proc trace(measure: Measure, count: float, bytes = 0.0) =
-  ## Keep stack behind count, where reader asks for it.
-  if TRACERS == 0 or count <= 0.0: return
+proc traceWork(measure: Measure; count, bytes: float) =
+  ## Keep stack behind count, with work of tallier left out.
+  if count <= 0.0: return
   inc DEPTH_QUIET
   noteStack(measure, count, bytes)
   dec DEPTH_QUIET
+
+
+template trace(measure: Measure, count: float, bytes = 0.0) =
+  ## Keep stack behind count, where reader asks for it.
+  ##   Test stands in each wrapper, so one that counts alone calls nothing and reads no bytes.
+  if TRACERS > 0: traceWork(measure, count, bytes)
 
 
 proc copyWrapped(plain, into, source, kind: JsObject): JsObject =

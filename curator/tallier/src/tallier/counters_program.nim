@@ -110,9 +110,17 @@ proc claimBlock() {.bare.} =
   BLOCK_MINE = addr BLOCKS[min(index, THREADS_MAX - 1)]
 
 
+proc trace(measure: Measure, bytes: int) {.bare, noinline.} =
+  ## Keep stack behind count, with work of unwinder left out.
+  inc DEPTH_QUIET
+  noteStack(measure, bytes)
+  dec DEPTH_QUIET
+
+
 proc charge(measure, measure_bytes: MeasureCounted; bytes: csize_t) {.bare, noinline.} =
   ## Count one call and its bytes in block of this thread.
   ##   Store is atomic with no ordering, so reader on other thread sees no half of it.
+  ##   Trace comes last and apart, so count alone keeps no register for it.
   if DEPTH_QUIET > 0: return
   if BLOCK_MINE == nil: claimBlock()
   let (count, sum) = (addr BLOCK_MINE.counts[measure], addr BLOCK_MINE.counts[measure_bytes])
@@ -122,10 +130,7 @@ proc charge(measure, measure_bytes: MeasureCounted; bytes: csize_t) {.bare, noin
   else:
     atomicStoreN(count, count[] +% 1, ATOMIC_RELAXED)
     atomicStoreN(sum, sum[] +% int(bytes), ATOMIC_RELAXED)
-  if TRACERS == 0: return
-  inc DEPTH_QUIET  # Unwinder copies by itself.
-  noteStack(measure, int(bytes))
-  dec DEPTH_QUIET
+  if TRACERS > 0: trace(measure, int(bytes))
 
 
 
