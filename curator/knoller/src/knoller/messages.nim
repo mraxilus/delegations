@@ -66,7 +66,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, sequtils, strutils]
-import ./[declared, form, precedence, reports, tokens]
+import ./[conversions {.all.}, declared, form, precedence, reports, tokens]
 
 
 type  #  Define value that message echoes, and concatenation that holds it.
@@ -546,12 +546,19 @@ func kindRun(run: seq[Element]; tokens: openArray[Token]; source: string): KindR
 
 
 func isColonBare(text: string): bool =
-  ## Decide whether text holds `:` outside brackets, which interpolation reads as its format.
-  var depth = 0
+  ## Decide whether text holds `:` that interpolation reads as start of its format.
+  ##   `strformat` scans so: it counts `(` and `)` alone, and none between two `'`.
+  ##     So `:` of `[0: 1]` is bare, and one after `1'u8` may be.
+  var
+    depth = 0
+    is_quoted = false
   for c in text:
     case c
-    of '(', '[', '{': inc depth
-    of ')', ']', '}': dec depth
+    of '\'': is_quoted = not is_quoted
+    of '(':
+      if not is_quoted: inc depth
+    of ')':
+      if not is_quoted: dec depth
     of ':':
       if depth == 0: return true
     else: discard
@@ -614,14 +621,21 @@ func joining(
     of KindRun.Value:
       var (start, stop) = (tokens[a].first, tokens[b].after)
       # Braces turn value to text by `$` (`formatValue`), so `$x` reads `x`, and group its content.
+      #   Tuple keeps its parentheses, since braces take one value.
+      #   Value is text under `$`, or after literal; else `&` may join sequences, as `flags & "x"`.
       if run.len == 2 and run[0].kind == KindElement.Prefix and tokens[a].spelling(source) == "$":
         let operand = run[1].first
         start = tokens[operand].first
         if tokens[operand].kind == KindToken.Open and tokens[operand].spelling(source) == "(" and
-            partners[operand] == b:
+            partners[operand] == b and isGroup(tokens, partners, operand, b, source):
           (start, stop) = (tokens[operand].after, tokens[b].first)
-      let text = source[start ..< stop].strip
-      if text.anyIt(it in CHARS_UNREAD) or text.isColonBare: is_read = false
+      let
+        text = source[start..<stop].strip
+        is_text = (run.len == 2 and tokens[a].spelling(source) == "$") or
+            kinds[0..<r].anyIt(it in {KindRun.Interpolated, KindRun.Plain})
+        is_type = text in TYPES_BUILTIN or text.startsWith("typeof(")  # `formatValue` takes none.
+      if text.anyIt(it in CHARS_UNREAD) or text.isColonBare or is_type or not is_text:
+        is_read = false
       content.add "{" & text & "}"
     of KindRun.Unread: is_read = false
 
