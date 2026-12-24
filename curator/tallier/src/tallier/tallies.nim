@@ -69,6 +69,7 @@ type  #  Define tally, and unit that it has open.
     is_measuring: bool
     is_counting: bool  ## Tell whether counts are taken beside times.
     is_traced: bool  ## Tell whether routine behind each count is kept too.
+    trace: int  ## Hold number of trace that this tally began or joined.
     has_tasks, has_scripts: bool  ## Tell whether engine reports long tasks, and names scripts.
     measures: int  ## Bound measures taken: each one, or time alone, which is first.
     count_starts: int  ## Count starts, so loop of earlier start can tell that it is late.
@@ -577,10 +578,12 @@ proc shares*[S](
 proc callers*[S](tally: Tally[S], measure: Measure): Option[seq[Caller]] =
   ## Name routines behind each copy, fill, block, element or read of size, busiest one first.
   ##   Gives none where start did not ask for it, or where nothing here can name them.
-  ##   Holds all since first tally that asked for it started, and stays after stop.
-  ##     Take it once tally stopped, since list that it builds counts as work of program.
-  if tally.is_traced and tally.instrument.coverage[measure] != Coverage.Absent:
-    quietly: result = readCallers(measure)
+  ##   Tallies that trace at once share one trace, which holds all since first of them started.
+  ##     It stays after stop, until any tally begins next one, and gives none from then on.
+  ##   Take it once tally stopped, since list that it builds counts as work of program.
+  if not tally.is_traced or tally.trace != numberTrace(): return
+  if tally.instrument.coverage[measure] == Coverage.Absent: return
+  quietly: result = readCallers(measure)
 
 
 
@@ -646,6 +649,7 @@ proc start*[S](
       let (coverage, gaps) = startCounters(tally.is_traced)
       tally.instrument.coverage = coverage
       tally.instrument.gaps = gaps
+      tally.trace = numberTrace()
     else:
       for measure in Measure:
         let is_time = measure == Measure.Time

@@ -41,6 +41,10 @@ proc startCounters*(
   for measure in Measure.Copies..Measure.high: result.gaps[measure] = {Gap.Target}
 
 
+proc numberTrace*(): int = 0
+  ## Number no trace, since none is taken here.
+
+
 proc readCallers*(measure: Measure): Option[seq[Caller]] = none(seq[Caller])
   ## Name nobody, since nothing is counted here.
 

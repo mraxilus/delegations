@@ -104,6 +104,7 @@ var  #  Hold counts and replaced routines, global since engine reaches wrappers 
   COUNTS: array[MeasureCounted, float]
   READERS = 0  ## Count tallies that measure, since two can cut same time.
   TRACERS = 0  ## Count tallies that ask for routine behind each count.
+  TRACES = 0  ## Count traces begun, each of which forgets one before.
   DEPTH_QUIET* = 0  ## Count open stretches of tallier's own work.
   DEPTH_COPY = 0  ## Count copies open, of which outermost alone counts.
   REPLACED: seq[Replacement]  ## Hold each routine replaced, and wrapper that stop left there.
@@ -500,7 +501,9 @@ proc startCounters*(
   DEPTH_QUIET = depth
   TRACERS = tracers
   if should_trace:
-    if TRACERS == 0: startStacks()
+    if TRACERS == 0:
+      startStacks()
+      inc TRACES
     inc TRACERS
   var has_risen: array[MeasureCounted, bool]
   for measure in MeasureCounted:
@@ -520,6 +523,10 @@ proc startCounters*(
       else: (if has_risen[measure]: Gap.Compiler else: Gap.Engine)
     result.gaps[measure] = {gap}
   dec DEPTH_QUIET
+
+
+proc numberTrace*(): int = TRACES
+  ## Number trace whose stacks are held, so tally can tell whether it is its own still.
 
 
 proc readCallers*(measure: Measure): Option[seq[Caller]] =

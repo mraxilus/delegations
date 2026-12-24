@@ -74,6 +74,7 @@ type  #  Define what one thread counted.
 var  #  Hold counts and readers, global since linker reaches wrappers from everywhere.
   READERS = 0  ## Count tallies that measure, since two can cut same time.
   TRACERS = 0  ## Count tallies that ask for routine behind each count.
+  TRACES = 0  ## Count traces begun, each of which forgets one before.
   BLOCKS: array[THREADS_MAX, Block]
   BLOCKS_CLAIMED = 0  ## Count threads that asked for block.
   BLOCK_MINE {.threadvar.}: ptr Block  ## Locate block of this thread, once it counted.
@@ -427,7 +428,9 @@ proc startCounters*(
   DEPTH_QUIET = depth
   TRACERS = tracers
   if should_trace:
-    if TRACERS == 0: startStacks()
+    if TRACERS == 0:
+      startStacks()
+      inc TRACES
     inc TRACERS
   for measure in MeasureCounted:
     let risen = BLOCK_MINE.counts[measure] - counts[measure]
@@ -454,6 +457,10 @@ proc startCounters*(
     result.gaps[Measure.BytesHeld] = {Gap.Threads}
   for measure in Measure.Elements..Measure.SizesRead: result.gaps[measure] = {Gap.Target}
   closeQuiet()
+
+
+proc numberTrace*(): int = TRACES
+  ## Number trace whose stacks are held, so tally can tell whether it is its own still.
 
 
 proc readCallers*(measure: Measure): Option[seq[Caller]] =

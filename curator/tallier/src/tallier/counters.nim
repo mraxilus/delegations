@@ -6,6 +6,7 @@
 ##   | `stopCounters`  | stops to count, once each tally that started them stops          |
 ##   | `readCounts`    | writes running count of each measure but time                    |
 ##   | `readCallers`   | names routines behind each count, where reader asked for them    |
+##   | `numberTrace`   | numbers trace whose stacks are held                              |
 ##   | `quietly`       | runs work of tallier itself, of which nothing is counted         |
 ##   | `storing`       | does same for work that keeps memory                             |
 ##   | `quiet`         | does same for work that gives value                              |
