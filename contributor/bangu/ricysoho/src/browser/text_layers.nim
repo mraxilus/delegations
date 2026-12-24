@@ -6040,7 +6040,10 @@ proc replaced(text: cstring, key: cstring = "", caret = 0) =
   ##   .i le gunka cu tcidu ri to `changed` toi
   ##   .i se ki'u bo le papri cu denpa no nu tcidu
   ##   .i le pu selci'a cu stali le samtci gi'e xruti ca lo nu xruti pa nu cenba
-  if text == CURRENT.text: return
+  ##   .i va'o lo nu le mupli pu se jarco kei le papri cu jarco le krasi be ri po'o
+  if text == CURRENT.text:
+    SELF.scrollTo(0, 0)
+    return
   kept()
   UNDO.add Edit(text: CURRENT.text, a: max(0, CARET_KEPT), f: max(0, CARET_KEPT), key: KEPT_KEY)
   REDO.setLen 0
