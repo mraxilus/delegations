@@ -4671,35 +4671,6 @@ open act that moved, and one number over two acts (`checkActsNumbered`).
   Verified by hand with the built `koch hook prompt` over them, on the branches `coordinator` and
   `curator/probe`: the line stands on the first alone.
 
-**`checkListDelegates` reads the list of delegates that the coordinator gives where no act waits, as
-row 53 of #1525 asks.** Any heading of `HEADINGS_LIST` marks such a message. The check reads four
-things, and logs each finding:
-
-- Each live thread stands above `## Inactive` or in it, and never in both. `parseTurn` reads the
-  threads from the results of the two tools that give them (`TOOLS_THREADS`). An archived thread
-  drops out, and so does the thread of the coordinator.
-- Each group has one line between its heading and its table, of at most 25 words.
-- Each cell of time has its form.
-- Each table is in order, and the groups follow the first row of each one.
-
-The choices and the costs:
-
-- A list with no read of the threads behind it is a finding, since the rule asks for a fresh read.
-- Rejected: each result of the turn as a source of threads. A transcript of another delegate that
-  the turn reads can quote a list of its own.
-- Choice: `**Overdue**` stands right below `**Ready**`, since its time lies before each other one.
-  The row names no place for it.
-- Choice: `by 3 Jan` passes too. The row gives a date to a median on a later day, and a maximum on a
-  later day needs one as much.
-- Choice: a date names no year, so a month at most half a year ahead counts as later. So `3 Jan`
-  stands after `27 Dec`.
-- Cost: a list of threads so long that the harness saves it to a file gives none, so its message
-  reports a missing read. The list of 18 threads held 9,899 characters on 2026-12-24.
-- Cost: the hook never knows whether a cell is true, a median has passed or the list was due. It
-  does not compare the line of a group with the line of the list before.
-- Verified by `suites/test_hooks.nim`. Verified on the list that the coordinator gave on 2026-12-24
-  at 21:04 UTC, over the 16 live threads that its turn read: no finding.
-
 Each card takes the check of a decision, and each block the check of a pull request. So a card out
 of form goes back to its delegate, and not to the Architect.
 
@@ -4721,6 +4692,41 @@ of form goes back to its delegate, and not to the Architect.
 - A block reads by its link, its state, its sentence and the header of its table. The run on its
   bold line, and each row, are left to reading.
 - Verified by `suites/test_hooks.nim`, over each part taken out alone, and through `verdictStop`.
+
+**`checkListDelegates` reads the list of delegates that the coordinator gives where no act waits, as
+rows 53 and 54 of #1525 ask.** Any heading of `HEADINGS_LIST` marks such a message. The check reads
+four things, and logs each finding:
+
+- Each live thread stands above `## Inactive` or in it, and never in both. `parseTurn` reads the
+  threads from the results of the tool that lists them, and of the tool that reads one. An archived
+  thread drops out, and so does one whose title opens with no role of a delegate.
+- The line of each group says what the group is for, in at most 25 words after its bold name.
+- Each cell of time has its marker and its form, as the table in `COORDINATOR.md` pairs them.
+- Each table is in order, and the groups follow the first row of each one.
+
+The choices and the costs:
+
+- A list with no read of the threads behind it is a finding, since the rule asks for a fresh read.
+- Rejected: each result of the turn as a source of threads. A transcript of another delegate that
+  the turn reads can quote a list of its own.
+- Choice: `**Overdue**` stands right below `**Ready**`, since its time lies before each other one.
+  The row names no place for it.
+- Choice: `⏳ by 3 Jan` passes too. The row gives a date to a median on a later day, and a maximum on
+  a later day needs one as much.
+- Choice: a cell with a variation selector and one without it read the same, as in each other table
+  of markers.
+- Choice: a date names no year, so a month less than half a year ahead counts as later. So `3 Jan`
+  stands after `27 Dec`. Cost: two dates half a year apart or more sort wrongly.
+- Choice: a read of one thread is no list, so it counts only beside a list. Else a turn whose list
+  is lost would hold the message to that thread alone.
+- Cost: a list of threads so long that the harness saves it to a file gives none, so its message
+  reports a missing read. The list of 18 threads held 9,591 characters on 2026-12-24.
+- Cost: the hook never knows whether a cell is true, a median has passed or the list was due. It
+  does not compare the line of a group with the line of the list before, and it reads no legend.
+- Cost: these pass unread: a second table in one section, a heading in other words, and a time such
+  as `99:99`.
+- Verified by `suites/test_hooks.nim`. On 2026-12-24 at 21:20 UTC the coordinator gave such a list.
+  It gives no finding of this check, over the 16 live threads that its read of 21:03 gave.
 
 **A bold line of a pull request takes a sentence below it, in each sign-off.** `findingsPull` holds
 it for each role, since the coordinator relays that block whole (row 25). Case as found: a sign-off
