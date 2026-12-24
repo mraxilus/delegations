@@ -135,6 +135,8 @@ proc trapped(
   plain: JsObject, construct: proc(target, given, asked: JsObject): JsObject
 ): JsObject {.importjs: "new Proxy(#, {construct: #})".}
   ## Stand before constructor, which keeps each other trait of it.
+proc placeNamed(given: JsObject): cstring {.importjs: "String(#[0]).toLowerCase()".}
+  ## Read place that first argument names, in lower case.
 proc arrayMade(count: int): JsObject {.importjs: "new Float64Array(#)".}
   ## Make typed array as code that Nim emits does.
 proc called(plain, into, source, kind: JsObject): JsObject {.importjs: "#(#, #, #)".}
@@ -181,44 +183,69 @@ proc countUnder(node: JsObject): float = node.querySelectorAll(cstring"*").lengt
   ## Count elements that node holds, at each depth.
 
 
-proc made(count: float) =
-  ## Add elements to count, unless tallier makes them.
-  if DEPTH_QUIET == 0: COUNTS[Measure.Elements] += count
-
-
 proc elementWrapped(plain, owner, given: JsObject): JsObject =
-  ## Make one element, and count it.
-  made(1.0)
+  ## Make one element, and count it, unless tallier makes it.
+  if DEPTH_QUIET == 0: COUNTS[Measure.Elements] += 1.0
   plain.applied(owner, given)
+
+
+proc madeMany(elements, count: float) =
+  ## Count elements that routine made by itself, since count stood where first figure says.
+  ##   Element of its own kind can make children meanwhile, which counted one by one already.
+  ##     Larger of both counts stands, since nobody knows which children joined tree.
+  if DEPTH_QUIET > 0: return
+  COUNTS[Measure.Elements] = max(COUNTS[Measure.Elements], elements + count)
 
 
 proc cloneWrapped(plain, owner, given: JsObject): JsObject =
   ## Clone node, and count each element that clone holds, itself too.
+  let elements = COUNTS[Measure.Elements]
   result = plain.applied(owner, given)
   let kind = result.nodeType.to(int)
-  if kind == NODE_ELEMENT: made(1.0 + result.countUnder)
-  elif kind == NODE_FRAGMENT: made(result.countUnder)
+  if kind == NODE_ELEMENT: madeMany(elements, 1.0 + result.countUnder)
+  elif kind == NODE_FRAGMENT: madeMany(elements, result.countUnder)
 
 
 proc markupWrapped(plain, owner, given: JsObject): JsObject =
   ## Set markup of element, and count each element that it then holds.
+  let elements = COUNTS[Measure.Elements]
   result = plain.applied(owner, given)
-  made(owner.countUnder)
+  madeMany(elements, owner.countUnder)
+
+
+proc insertWrapped(plain, owner, given: JsObject): JsObject =
+  ## Insert markup beside element or in it, and count each element between its old neighbours.
+  ##   Rejected: elements of whole tree before and after, which took 242 ms for 100 inserts in page
+  ##       of 100,000 elements, against 0.4 ms (Chromium 159, 2026-12-24).
+  let
+    elements = COUNTS[Measure.Elements]
+    place = given.placeNamed
+    is_inside = place == "afterbegin" or place == "beforeend"
+    parent = if is_inside: owner else: owner.parentNode
+    before =
+      if place == "beforebegin": owner.previousElementSibling
+      elif place == "beforeend": owner.lastElementChild
+      elif place == "afterend": owner
+      else: nil
+    after =
+      if place == "beforebegin": owner
+      elif place == "afterbegin": owner.firstElementChild
+      elif place == "afterend": owner.nextElementSibling
+      else: nil
+  result = plain.applied(owner, given)
+  var
+    count = 0.0
+    node = if before == nil: parent.firstElementChild else: before.nextElementSibling
+  while node != nil and node != after:
+    count += 1.0 + node.countUnder
+    node = node.nextElementSibling
+  madeMany(elements, count)
 
 
 proc sizeWrapped(plain, owner, given: JsObject): JsObject =
   ## Read size or place, and count that read.
   if DEPTH_QUIET == 0: COUNTS[Measure.SizesRead] += 1.0
   plain.applied(owner, given)
-
-
-proc insertWrapped(plain, owner, given: JsObject): JsObject =
-  ## Insert markup beside element, and count what tree of it gained.
-  let
-    root = owner.getRootNode()
-    before = root.countUnder
-  result = plain.applied(owner, given)
-  made(root.countUnder - before)
 
 
 
