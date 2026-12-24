@@ -18,7 +18,7 @@ cmd: "nim c --hints:off -d:testing -d:danger $options $file"
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, options, random, sequtils, strformat, unittest]
+import std/[hashes, math, options, random, sequtils, strformat, unittest]
 
 import ../couple/[ask, braid, clear, dance, figure, limits, settle, social, trace, turn]
 import ../couple/band {.all.}
@@ -106,7 +106,9 @@ const  #  List holds, and count samples with floor of each.
   MEETINGS_FLOOR = 7  ## Set floor of meetings that moved dances hold, and that laws read.
   PARTED_FLOOR = 6  ## Set floor of meetings that pushing alone parts.
   SWAYS_FLOOR = 10  ## Set floor of sides to which moved bodies open gap.
-  SWAY_SHARE = 1e-3  ## Move bodies by this share of slack, to read which way gap goes.
+  SWAY_SHARE = 1e-5
+    ## Move bodies by this share of slack, to read which way gap goes.
+    ##   Coarser step reads curve of way too, and shuts gap by 2 nm where side points straight up.
   SWAY_STILL = 0.05  ## Take places as still where they move by less than this share of it.
   NUDGES = 60  ## Move score so many times over, as stretch played again and again is.
   STOOP_STEPS = 8  ## Bend by so many steps.
@@ -1864,9 +1866,10 @@ suite "Internal: Dance":
         station.turned[who] += offs[int(at)] * (1.0 - share) + offs[int(at)+1] * share
     for kept in result.kepts.mitems:
       for stop in kept.stops.mitems:
+        # Draw by arm and time, so stop put in or taken out changes no other draw.
+        var drawn = initRand(hash((seed, ord(kept.arm), int(round(stop.time * 1000.0)))))
         let off: Vector = (
-          generator.gauss(0.0, MOVED_ARM), generator.gauss(0.0, MOVED_ARM),
-          generator.gauss(0.0, MOVED_ARM))
+          drawn.gauss(0.0, MOVED_ARM), drawn.gauss(0.0, MOVED_ARM), drawn.gauss(0.0, MOVED_ARM))
         stop.carry = (stop.carry.elbow + off, stop.carry.wrist + off)
 
 
@@ -2040,6 +2043,20 @@ suite "Internal: Dance":
       # Swap is one moment, so its two marks move as one.
       check moved.helds[0].time_to == moved.helds[1].time_from
       check abs(moved.helds[0].time_to - SCORE_SWAP.helds[0].time_to) <= SLACK_READ.time + 1e-9
+
+
+  test "arm that repair has pushed stays within slack, its elbow as well as its wrist":
+    # Push elbows alone to end of slack, as repair does, and let nudge carry whole arm from there.
+    let read = initScoreSocial()
+    var
+      generator = initRand(6)
+      moved = read
+    for kept in moved.kepts.mitems:
+      for stop in kept.stops.mitems:
+        stop.carry.elbow = stop.carry.elbow + (SLACK_READ.place, 0.0, 0.0)
+    for _ in 0..<NUDGES:
+      moved = moved.nudged(read, SLACK_READ, 1.0, (first: 600, last: 900), generator)
+    check moved.isWithinSlack(read)
 
 
   test "hand that is to land twice is drawn to nearer landing":
