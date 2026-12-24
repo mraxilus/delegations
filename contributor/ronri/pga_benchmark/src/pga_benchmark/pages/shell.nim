@@ -3,10 +3,12 @@
 ##     `pages/shell.html`, committed and checked as any file is. Body is rendered here from
 ##     committed files, so page says only what they say. Built page is one long line
 ##     under ignored `build/` (CONTRIBUTOR.md, "Pages and assets").
-##   Shell carries tokens: `@TITLE@`, `@BODY@`, and one `@EMBED:<file>@` per font face it
-##     draws with. Font faces are named here and fetched by `koch fetch-assets`. Fetch checks
-##     each digest against repository's store (`curator/audit/src/assets.nim`). Bytes are
+##   Shell carries tokens: `@TITLE@`, `@LANGUAGE@`, `@BODY@`, and one `@EMBED:<file>@` per font
+##     face it draws with. Font faces are named here and fetched by `koch fetch-assets`. Fetch
+##     checks each digest against repository's store (`curator/audit/src/assets.nim`). Bytes are
 ##     inlined, so page names no font face viewer may lack (Article X.8).
+##   Page names its language twice (XIII.6): on root of skeleton, and on one element of shell that
+##     holds whole body. Second one stands where host writes root of its own.
 ##   Built page holds no document skeleton. `hosted` wraps it in one, and that copy goes up, since
 ##     host asks for whole document. So `drive` renders document viewer receives.
 ##   Page holds no byte past ASCII: `toAscii` spells each other one as escape of its context.
@@ -30,10 +32,12 @@ import std/[base64, json, strutils, tables]
 from std/unicode import runeAt, runeLenAt
 
 import ../[changes, markdown]
+import ./words
 
 
 const  # Name tokens, marks, letters and font faces shell fills page with, and its views.
   TOKEN_TITLE* = "@TITLE@"  ## Mark token page's title replaces.
+  TOKEN_LANGUAGE* = "@LANGUAGE@"  ## Mark token tag of language that page shows replaces.
   TOKEN_BODY* = "@BODY@"  ## Mark token rendered body replaces.
   TOKEN_EMBED* = "@EMBED:"  ## Mark token one font face replaces, closed by `@`.
   MARKS_UNDER = [0x0331, 0x0332]  ## List bar marks font draws under base: macron below, low line.
@@ -56,17 +60,14 @@ const  # Name tokens, marks, letters and font faces shell fills page with, and i
     ##   Each Noto font face ships whole, as TrueType of its own release, never as subset (X.8).
     ##     Commit Mono is no Noto, so its Latin subset stays.
     ##   Same six as `pga_visualiser` page, from same store.
-  VIEWS* = [("home", "PGA benchmark"), ("progress", "Progress"), ("docket", "Performance"),
-    ("proposals", "Proposals")]
+  VIEWS* = [("home", Message.ViewHome), ("progress", Message.ViewProgress),
+    ("docket", Message.ViewPerformance), ("proposals", Message.ViewProposals)]
     ## Pair page name with title for home and each view, in order bar shows them.
     ##   Performance keeps page name `docket`, and Proposals keeps `proposals`, so URLs stay.
   SKELETON_HOST* = (
-    "<!doctype html><html><head><meta charset=\"utf-8\">" &
+    "<!doctype html><html lang=\"" & $LANGUAGE_SHOWN & "\"><head><meta charset=\"utf-8\">" &
     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" &
-    "<meta name=\"claude:search\" content=\"Page of a benchmark of a Nim library for projective " &
-    "and conformal geometric algebra. It shows measured times and operation counts, or one " &
-    "proposed change with its reasons, its diff and its measurements. A reader filters, sorts " &
-    "and opens rows, and the page saves nothing.\"></head><body>",
+    "<meta name=\"claude:search\" content=\"" & words(Message.SearchHost) & "\"></head><body>",
     "</body></html>",
   )
     ## Document skeleton each page goes up in: opening, then closing.
@@ -226,7 +227,8 @@ func assemble*(shell, title, body: string; font_faces: Table[string, string]): s
   ## Fill shell: title escaped, body as rendered with marks boxed, each font face as base64 data.
   ##   Every character beyond ASCII is escaped before font faces go in, which are ASCII already.
   result = toAscii(
-    shell.replace(TOKEN_TITLE, escapeHtml(title)).replace(TOKEN_BODY, htmlMarked(body))
+    shell.replace(TOKEN_TITLE, escapeHtml(title)).replace(TOKEN_LANGUAGE, $LANGUAGE_SHOWN)
+      .replace(TOKEN_BODY, htmlMarked(body))
   )
   for font_face, bytes in font_faces.pairs:
     result = result.replace(
@@ -251,9 +253,10 @@ func htmlViews*(urls: Table[string, string], current: string, is_view = true): s
   ## Render bar every page opens with: home and each view, linked where published.
   ##   `current` names view page belongs to. Page that is view itself marks it as current page,
   ##     and proposal page marks its view alone.
-  result = "<nav class=\"views\" aria-label=\"Views\">"
-  for (name, title) in VIEWS:
+  result = "<nav class=\"views\" aria-label=\"" & words(Message.ViewsNamed) & "\">"
+  for (name, message) in VIEWS:
     let
+      title = words(message)
       url = urls.getOrDefault(name)
       mark =
         if name != current: ""
@@ -269,23 +272,10 @@ func htmlViews*(urls: Table[string, string], current: string, is_view = true): s
 
 #[ Formatting ]#
 
-func grouped*(number: int): string =
-  ## Format integer with thin groups of three digits, as `2 125`.
-  let digits = $abs(number)
-  for index, digit in digits:
-    if index > 0 and (digits.len - index) mod 3 == 0: result.add ' '
-    result.add digit
-  if number < 0: result = "−" & result
-
-
 func fixed*(value: float, places = 2): string =
-  ## Format float to fixed places.
+  ## Format float to fixed places, as style sheet reads it in every language.
+  ##   Person reads value through `decimal` of `words.nim`.
   formatFloat(value, ffDecimal, places)
-
-
-func textRatio*(ratio: float): string =
-  ## Format ratio of times as `×0.72`.
-  "×" & ratio.fixed
 
 
 func code*(text: string): string =
@@ -293,11 +283,21 @@ func code*(text: string): string =
   "<code>" & escapeHtml(text) & "</code>"
 
 
-func measuredAt*(taken: JsonNode): string =
+func pinMeasured*(taken: JsonNode): string =
   ## Render commit figures were measured at, where their stamp moved since (`head.nim`).
   ##   Render empty string where figures were measured at commit stamp names.
   let commit = if taken.isNil: "" else: taken{"measured_at"}.getStr
-  if commit.len == 0: "" else: " at pga " & code(commit[0..<min(7, commit.len)])
+  if commit.len == 0: "" else: code(commit[0..<min(7, commit.len)])
+
+
+func htmlPin*(commit: string): string =
+  ## Render pin of library, as name of library and short commit; both are names, no words.
+  toData("pga " & code(commit[0..<min(7, commit.len)]))
+
+
+func htmlNone*(message: Message): string =
+  ## Render mark of empty list, in words of message that names what is absent there.
+  "<span class=\"none\">" & words(message) & "</span>"
 
 
 func chip*(text, kind: string): string =

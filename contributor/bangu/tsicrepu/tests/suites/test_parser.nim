@@ -84,6 +84,7 @@ suite "Internal: Parser":
 
   test "Parser of today leaves run around missing syllable unread, and reads past next pause":
     # TODO: Expect `klama` and `le` read once parser reads beside missing syllable (#919).
-    let nif = "mi.klAmale?.do.bAjra".toHeards.toLeaves.toText.readTextMarked.toNif
-    check "\"KLA,ma,le,?\"" in nif
-    check "(BRIVLA 18 24 \"bajra\")" in nif
+    for (mark, bajra) in {"?": "18 24", "¿e?": "21 27"}:  # Guess never passes for clear sound.
+      let nif = ("mi.klAmale" & mark & ".do.bAjra").toHeards.toLeaves.toText.readTextMarked.toNif
+      check "\"KLA,ma,le," & mark & "\"" in nif
+      check "(BRIVLA " & bajra & " \"bajra\")" in nif

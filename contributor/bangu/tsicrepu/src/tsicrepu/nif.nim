@@ -8,6 +8,7 @@
 ##   |---------------------------------------------------|--------------------------------------|
 ##   | `(slaka 3 6 "KLA" 200 460 (basna 88))`            | syllable, chance of its stress       |
 ##   | `(claxu 7 8 "?" 460 620 (Noise 60) (Quiet 40))`   | missing syllable, chances of reasons |
+##   | `(claxu 7 11 "¿e?" 460 620 (Noise 60) (Quiet 40))`| same, whose guess is `e` (#918D9)    |
 ##   | `(denpa 8 9 "." 620 620)`                         | pause, at time where it starts       |
 ##   |---------------------------------------------------|--------------------------------------|
 ##

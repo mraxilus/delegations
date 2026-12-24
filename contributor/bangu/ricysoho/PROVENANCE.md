@@ -4502,10 +4502,46 @@ ni'o **le liste cu fendi le temci be ro pixra ta'i le klesi be lo nu gunka to `W
   .i ca lo nu ri kalri kei pa nu gunka cu tcidu le temci re roi
   .i le temci be lo nu tcidu le temci na se merli
   .i pa nu gunka poi fasnu ba lo nu ralte pa pixra cu se kancu le bavla'i pixra
+  .i le gunka be le pixra poi le liste cu binxo lo ganlo ca ke'a na se ralte
+      Verified by `browser/suite_editor.nim`.
+  .i ki'u bo ri na gunka be le pamoi pixra poi fasnu ba lo nu le liste cu za'u re'u kalri
   .i le skari be ro klesi cu se cuxna fi le skari pe `dataviz`
   .i ri se cipra fi `validate_palette.js`
   .i ca le blabi skari ku vo skari cu na zmadu `3:1` le skari be le dizlo
   .i se ki'u bo le liste cu cusku le cmene .e le namcu be ro klesi
+
+ni'o **le liste cu kancu ro nu fukpi .e ro dacti poi ri zbasu ke'a .e ro dacti be le papri ca pa
+    pixra to `#1489D12 a` toi** Verified by `suites/test_frames.nim` .e `browser/suite_editor.nim`.
+  .i ki'u bo le temci po'o na cusku le krinu be pa masno pixra
+  .i ro nu fukpi pe `Nim` cu pilno pa fancu po'o to `nimCopy` toi
+  .i se ki'u bo pa nu basti pa fancu cu kancu ro nu fukpi
+  .i pa nu pilno `nimCopy` cu na nu fukpi ca lo nu le se dunda cu namcu ja judri
+  .i se ki'u bo ri na se kancu
+  .i le papri cu basti le re fancu ca lo nu le liste cu kalri po'o
+      Verified by `browser/suite_editor.nim`.
+  .i `innerHTML` na pilno `createElement`
+  .i se ki'u bo le papri cu kancu ro dacti be le tricu ba lo nu ri se zbasu
+      Verified by `browser/suite_editor.nim`.
+  .i ro klesi be lo se zbasu cu ponse le traji klani be vo'a
+  .i se ki'u bo le ci klani be pa klesi be lo nu gunka cu ka'e se zbasu ca lo ci pixra
+  .i ca lo nu ciska pa kunti lerfu kei le midju temci cu du `1.4 ms` ca lo nu le liste cu ganlo .e
+      `1.5 ms` ca lo nu ri kalri
+  .i pu lo nu cenba kei ri du `1.5 ms` .e `1.3 ms`
+  .i di'u se merli fi lo nu ciska pa kunti lerfu 24 roi ne'i `headless Chromium` de'i `2026-12-24`
+  .i le 24 temci poi le liste cu kalri ca ke'a cu zvati le jbini be `1.1 ms` .e `4.9 ms`
+  .i se ki'u bo pa cmalu frica na se jdice
+  .i pa nu fukpi pa liste be ci namcu cu pilno `100 ns` ca lo nu le liste be lo pixra cu ganlo .e
+      `116 ns` ca lo nu ri kalri
+  .i pa nu pixra le liste be `2,040` pixra cu pilno `3.2 ms` gi'e pu pilno `1.9 ms` pu lo nu kancu
+  .i ki'u bo le liste cu tcidu ro pixra ji'a
+  .i pa pixra poi zbasu no da na se tcidu ta'i ro klesi be lo nu gunka
+  .i se ki'u bo ri ralte le sumji be le se zbasu
+  .i va'o lo nu no sumji cu se ralte kei pa nu pixra le liste cu pilno `5.3 ms`
+  .i pa samtci na cusku le klani be ro dacti be vo'a
+  .i ca lo nu pa papri cu zbasu `4 MB` ca ro pixra kei `performance.memory` cu cusku li 0
+  .i se ki'u bo le liste na kancu lo dacti .a lo lerpoi poi pa nu fukpi na zbasu ke'a
+  .i ji'a le liste cu kancu no se zbasu be le gunka
+  .i ji'a le liste na cusku le fancu poi cpedu pa nu fukpi
 
 ni'o **pa kunti lerfu cu fukpi ro valsi be le se tcidu pa roi po'o**
     Verified by `browser/suite_writing.nim`.

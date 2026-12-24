@@ -102,7 +102,7 @@ suite "Selection":
     #   Words survive only where three are *taught*, in drawer's own legend, which prints both.
     check label(DragChoice.Join) == notationSymbolic(Operation.Wedge)
     check label(DragChoice.Project) == notationSymbolic(Operation.ProjectOrthogonal)
-    check word(DragChoice.Join) == "join"
+    check word(LANGUAGE_DEFAULT, DragChoice.Join) == "join"
     # Way out to rest of catalogue is bare ellipsis.
     #   Beside three pieces of notation word is odd one out.
     #   No operation is written with one.

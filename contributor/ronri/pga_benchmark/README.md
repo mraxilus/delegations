@@ -122,6 +122,7 @@ nim r tools/build.nim evaluate all  # try every change and proposal at pin, into
 nim r tools/build.nim evaluate all --thorough  # the same, at rga3d and cga4d as well
 nim r tools/build.nim restamp       # move timed records to the pin where their C is the same
 nim r tools/build.nim pages         # build every page into build/<name>.html
+nim r tools/build.nim worded        # the same in a false language; name words that no table holds
 nim r tools/build.nim sweep         # five runs at two to six dimensions, into baseline/sweep.json
 nim r tools/build.nim unitized      # point forms of Lengyel's code, into baseline/unitized.json
 ```
@@ -164,6 +165,7 @@ src/pga_benchmark/proposals.nim    proposal directories: record, change, claims
 src/pga_benchmark/evaluations.nim  try change or proposal on copy of library at pin
 src/pga_benchmark/head.nim         hold pin to head, and every file and page to pin
 src/pga_benchmark/pages/           shell assembly, one renderer per page kind, docket's search
+src/pga_benchmark/pages/words.nim  every word that the pages show, in one table
 tools/build.nim                    driver: every verb, standard library alone
 tools/verbs.nim                    each verb that compiles project code, run through the driver
 tools/drive/                       render harness: what pages draw and ship, and crowded cards

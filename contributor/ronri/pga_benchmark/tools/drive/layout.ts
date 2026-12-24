@@ -67,6 +67,17 @@
 //     Read asks for less motion, so each scroll lands at once, and taps run in page without
 //       waits. Cost: smooth scroll goes unread; it ends where scroll at once lands.
 //     Read keeps one entry for each box, kind of tap and width, with most it stood outside.
+//   Page in false language runs each message longer, and in brackets (`words.nim`). Read opens
+//     every `details` and shows every filter and tab in turn, sets each width driver names, and
+//     keeps each element whose message leaves its box (XIII.9). Box is nearest ancestor that lays
+//     its text out as block. Text leaves it past either side, or past its foot. Ancestor that hides
+//     what passes it cuts text at its own edge. Ancestor that scrolls holds text it lets reader
+//     reach, on axis it scrolls. Text past right edge of page is cut too.
+//     Read takes geometry of text, since cut leaves words in page.
+//     Cost: text of SVG goes unread, since no line of it wraps; nor is text of `option`, which
+//       browser lays out itself, nor hover text.
+//     Cost: read takes text node that holds bracket. So node that stands inside message, between
+//       two pieces of markup, goes unread.
 
 import type { Locator, Page } from '@playwright/test';
 
@@ -151,6 +162,14 @@ export interface Walked {
   width: number;
   outside: number;
   wrong: number;
+}
+
+/** One element whose message leaves its box, on page in false language, at one width. */
+export interface Spilled {
+  element: string;
+  words: string;
+  width: number;
+  overflow: number;
 }
 
 /** Name each count of `Picked` that reads fault where it is past zero; twin of `faults` of
@@ -267,6 +286,120 @@ export async function readClipped(page: Page, widths: number[]): Promise<Clipped
   }
   if (viewport !== null) await page.setViewportSize(viewport);
   return clipped;
+}
+
+/** Read every element of page in false language whose message leaves its box, and every head of
+ *  layer that runs into card under it, at each width, on each tab. */
+export async function readSpilled(page: Page, widths: number[]): Promise<Spilled[]> {
+  const viewport = page.viewportSize();
+  const spilled: Spilled[] = [];
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: HEIGHT_READ });
+    spilled.push(...await page.evaluate(async ([width_read, slack]: [number, number]) => {
+      await document.fonts.ready;
+      const found = new Map<string, Spilled>();
+
+      // Name element by tag, id and classes, as `readCrowded` names it.
+      const named = (element: Element): string => {
+        const classes = (element.getAttribute('class') ?? '').split(/\s+/)
+          .filter((name) => name.length > 0).map((name) => `.${name}`).join('');
+        return `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}${classes}`;
+      };
+
+      // Measure how far text passes edges of its box, and of each ancestor that hides it.
+      //   Letters stand taller than their line where line height is tight, so foot of text is
+      //     foot of its line.
+      const overflowOf = (text: DOMRect, parent: Element): number => {
+        const height_line = parseFloat(getComputedStyle(parent).lineHeight);
+        const foot = text.bottom - Math.max(0, (text.height - height_line) / 2 || 0);
+        let overflow = 0;
+        let is_boxed = false;
+        let is_scrolled = false;
+        for (let at: Element | null = parent; at !== null; at = at.parentElement) {
+          const style = getComputedStyle(at);
+          if (style.display === 'contents') continue;
+          const box = at.getBoundingClientRect();
+          const is_block = style.display !== 'inline';
+          const is_hiding_x = style.overflowX === 'hidden' || style.overflowX === 'clip';
+          const is_hiding_y = style.overflowY === 'hidden' || style.overflowY === 'clip';
+          is_scrolled ||= style.overflowX === 'auto' || style.overflowX === 'scroll';
+          if (!is_scrolled && ((is_block && !is_boxed) || is_hiding_x)) {
+            overflow = Math.max(overflow, text.right - box.right, box.left - text.left);
+          }
+          if ((is_block && !is_boxed) || is_hiding_y) {
+            overflow = Math.max(overflow, foot - box.bottom);
+          }
+          is_boxed ||= is_block;
+        }
+        return is_scrolled ? overflow : Math.max(overflow, text.right - window.innerWidth);
+      };
+
+      // Read each message drawn now, by text node that holds one of its brackets.
+      const readMessages = (): void => {
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+          const parent = node.parentElement;
+          const words = node.textContent ?? '';
+          if (parent === null || !/[\u27e6\u27e7]/.test(words)) continue;
+          if (parent.closest('svg, script, style, option') !== null) continue;
+          range.selectNodeContents(node);
+          let overflow = 0;
+          for (const line of range.getClientRects()) {
+            if (line.width > 0) overflow = Math.max(overflow, overflowOf(line, parent));
+          }
+          if (overflow <= slack) continue;
+          const key = `${named(parent)}\n${words}`;
+          const prior = found.get(key);
+          if (prior !== undefined && prior.overflow >= overflow) continue;
+          found.set(key, {
+            element: named(parent), words: words.replace(/\s+/g, ' ').trim().slice(0, 48),
+            width: width_read, overflow: Math.ceil(overflow),
+          });
+        }
+      };
+
+      // Read how far head of layer runs into card under it, since head takes height of its words
+      //   and card stands at height that build found for head.
+      const readHeads = (): void => {
+        for (const head of document.querySelectorAll('.layers .layer-head')) {
+          const box = head.getBoundingClientRect();
+          if (box.width === 0) continue;
+          let overflow = 0;
+          for (const card of head.parentElement?.querySelectorAll(':scope > .node') ?? []) {
+            const under = card.getBoundingClientRect();
+            const is_beside = under.right <= box.left || under.left >= box.right;
+            if (under.width === 0 || is_beside || under.top < box.top) continue;
+            overflow = Math.max(overflow, box.bottom - under.top);
+          }
+          if (overflow <= slack) continue;
+          const words = (head.textContent ?? '').replace(/\s+/g, ' ').trim();
+          const key = `${named(head)}\n${words}`;
+          const prior = found.get(key);
+          if (prior !== undefined && prior.overflow >= overflow) continue;
+          found.set(key, {
+            element: named(head), words: words.slice(0, 48), width: width_read,
+            overflow: Math.ceil(overflow),
+          });
+        }
+      };
+
+      for (const details of document.querySelectorAll('details')) details.open = true;
+      const toggles = [...document.querySelectorAll<HTMLInputElement>('.toggle input')];
+      const tabs = [...document.querySelectorAll<HTMLInputElement>('nav.tabs input[type="radio"]')];
+      for (const is_toggled of toggles.length > 0 ? [false, true] : [false]) {
+        for (const toggle of toggles) toggle.checked = is_toggled;
+        for (const tab of tabs.length > 0 ? tabs : [null]) {
+          if (tab !== null) tab.checked = true;
+          readMessages();
+          readHeads();
+        }
+      }
+      return [...found.values()];
+    }, [width, SLACK_CLIP] as [number, number]));
+  }
+  if (viewport !== null) await page.setViewportSize(viewport);
+  return spilled;
 }
 
 /** Read every card of layers whose click scrolls page, shows piece of link outside its lineage,

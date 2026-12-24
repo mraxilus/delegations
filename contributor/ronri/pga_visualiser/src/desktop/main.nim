@@ -124,7 +124,7 @@ import ./[arena, gif, gui, image, opengl as gl, panel, renderer, sampler, sdl3]
 #[ Application Configuration ]#
 
 const  #  Fix window's title, samples and size, font faces and their variables, and export path.
-  TITLE* = captionWindow()
+  TITLE* = captionWindow(LANGUAGE_WINDOW)
     ## Name window wears in whatever bar host draws for it.
     ##   Read from `wording.captionWindow` rather than typed again.
     ##     Product naming itself two ways is exactly drift catalogue exists to stop.
@@ -177,7 +177,7 @@ const  #  Fix window's title, samples and size, font faces and their variables, 
   ENV_FONT_TITLE* = "PGA_FONT_TITLE"  ## Name environment variable locating title font face.
   ENV_FONT_MONO* = "PGA_FONT_MONO"  ## Name environment variable locating mono font face.
   SIZE_FONT* = 16.0'f32
-  PATH_EXPORT_DEFAULT* = "pga_visualiser.png"
+  PATH_EXPORT_DEFAULT* = $words(NameFileImage) & ".png"
 
 const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities and driven runs.
   FRAMES_SETTLE = 2  ## Draw this many frames before capturing, so widget layout has settled.
@@ -190,8 +190,6 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
   STRIDE_GIF = 2
     ## Keep every this-many-th pixel in both directions.
     ##   Storyboard's GIF then stays short preview.
-  WIDTH_KIND_WORD = 32
-    ## Bound length of kind word alone, longest being "horizon plane, nothing to draw".
   WIDTH_EXPORT_MAX* {.define: "visualiser.width_export_max".} = 3840
     ## Bound largest window pixel readback or PNG export is ever asked to cover.
   HEIGHT_EXPORT_MAX* {.define: "visualiser.height_export_max".} = 2160
@@ -533,7 +531,7 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-hover": options.is_hover_driven = true
   of "drive-help":
     for path in HelpPath:
-      if title(path) == value: options.path_help_driven = some(path)
+      if identifier(path) == value: options.path_help_driven = some(path)
     doAssert options.path_help_driven.isSome,
       &"Help tab must be one this build has; got `{value}`."
   else:
@@ -1075,7 +1073,7 @@ proc drawRuler(camera: Camera, scale: DrawExtent, height: int) =
     TONE_RULER_LABEL.green,
     TONE_RULER_LABEL.blue,
     1.0,
-    buildChars(line, appendRuler(line, cursor, span)),
+    buildChars(line, appendRuler(line, cursor, LANGUAGE_WINDOW, span)),
   )
 
 
@@ -1236,7 +1234,7 @@ proc renderFrame(
     #   Only refusal earns sentence, and only key can reach one.
     #     Either button greys out where its side of timeline is empty.
     if not stepHistory(panel, scene, camera, HISTORY_DESKTOP, is_undo):
-      panel.say(stepMessage(is_undo), now)
+      panel.say($words(if is_undo: NoteUndoEnd else: NoteRedoEnd), now)
   layoutPanel(panel, scene, camera, HISTORY_DESKTOP, interaction.speedFlying, now)
   # Row of constant controls floats over scene beside panel, as browser's chip row does.
   layoutChipRow(panel, scene, camera, HISTORY_DESKTOP, now)
@@ -1348,7 +1346,7 @@ proc exportFrame(path: string; width, height: int): string =
   ##   Must run before buffers are swapped, as back buffer is what was drawn into.
   ##   Reads into program arena's pixel buffer, and writes through export's scratch.
   ##     It overwrites that scratch from start.
-  if len(path) == 0: return "Export path is empty; nothing written."
+  if len(path) == 0: return $words(NoteExportPathEmpty)
   doAssert width <= WIDTH_EXPORT_MAX and height <= HEIGHT_EXPORT_MAX,
     &"Window must fit the {WIDTH_EXPORT_MAX}x{HEIGHT_EXPORT_MAX} export bound, raise " &
     &"`--define:visualiser.width_export_max` or `...height_export_max`; got `{width}x{height}`."
@@ -1356,7 +1354,7 @@ proc exportFrame(path: string; width, height: int): string =
   capturePixels(width, height, PIXELS_READBACK.toOpenArray(0, count - 1))
   ARENA_SCRATCH_EXPORT.reset()
   writePng(ARENA_SCRATCH_EXPORT, path, width, height, PIXELS_READBACK.toOpenArray(0, count - 1))
-  &"Wrote {width}x{height} frame to `{path}`."
+  imageWrittenMessage(LANGUAGE_WINDOW, path, width, height)
 
 
 func downsampleInto(
@@ -1517,7 +1515,7 @@ proc handleEvent(
         of BackOut.Gesture:
           if interaction.is_dragging:
             interaction.cancelDrag()
-            panel.say(cancelledMessage(), now)
+            panel.say($words(NoteCancelled), now)
           interaction.cancelHold()
         of BackOut.Edit: panel.session = none(EditSession)
         of BackOut.MenuSelection: panel.hideSelectionMenu()
@@ -1600,7 +1598,7 @@ proc handleEvent(
   of uint32(EventKind.MouseButtonUp):
     let is_shifted = (sdl3.getModState() and MODIFIER_SHIFT) != 0
     if button_dragging == some(event.button.button):
-      let outcome = interaction.endDrag(scene, now)
+      let outcome = interaction.endDrag(scene, LANGUAGE_WINDOW, now)
       panel.say(outcome.message, now)
       if outcome.index_clicked.isSome:
         # Select what press that never became drag came down on.
@@ -2651,8 +2649,8 @@ proc verdictDriven(
       let codepoints =
         if role == RoleFontFace.Title:
           codepoints([
-            $wordingText(NameHeadApply), $wordingText(NameHeadObjects),
-            $wordingText(NameHeadView), $wordingText(NameHeadDiagnostics),
+            $words(NameHeadApply), $words(NameHeadObjects),
+            $words(NameHeadView), $words(NameHeadDiagnostics),
           ])
         else: codepoints_shown
       var missing: seq[string]
@@ -2949,7 +2947,7 @@ proc verdictDriven(
       panel.is_help_open and countEntries(options.path_help_driven.get) > 0,
       &"open {panel.is_help_open}, " &
       &"{countEntries(options.path_help_driven.get)} rows in " &
-      &"`{title(options.path_help_driven.get)}`",
+      &"`{identifier(options.path_help_driven.get)}`",
     )
   count_failed
 
@@ -3255,7 +3253,7 @@ proc runInteractive(
       let reason = if IS_SAMPLER_BUILT: NoteDiagnosticsShareWaiting
         elif defined(linux): NoteDiagnosticsShareFrames
         else: NoteDiagnosticsShareLinux
-      echo &"  PGA share: {wordingText(reason)}"
+      echo &"  PGA share: {words(reason)}"
     if COUNTS_CROSSING_RUN[Crossing.Frames] > 0:
       echo &"  Values per frame: euclidean → algebra " &
           &"{COUNTS_CROSSING_RUN.perFrame(Crossing.ToAlgebra):.1f}, algebra → euclidean " &
@@ -3341,7 +3339,7 @@ proc runStoryboard(
   scene.restoreFrom initScene()
   addSeeds(scene, clock)
   let count_seeds = scene.len
-  panel.say("Seeds placed.", clock)
+  panel.say($words(NoteSeedsPlaced), clock)
   captureStep("00_seeds")
 
   # Keep every object visible once added, dimming by recency.
@@ -3383,7 +3381,8 @@ proc runStoryboard(
       panel.tween_camera.offerAimAt(camera, derived, PIXELS_WIDTH, PIXELS_HEIGHT, 0.0, 0.0)
       panel.tween_camera.settle(camera)
 
-    panel.say(derivedMessage(step.label, kindText(derived)), clock)
+    let kind = kindText(LANGUAGE_WINDOW, derived)
+    panel.say(derivedMessage(LANGUAGE_WINDOW, step.label, kind), clock)
     panel.selection.selectOnly(count_seeds + index)
     captureStep(step.stem)
 
@@ -3436,7 +3435,7 @@ proc main() =
   let options = parseOptions()
   if options.is_tabs_listed:
     # Print before SDL starts: caller wants names, not window, and headless machine has none.
-    for path in HelpPath: echo title(path)
+    for path in HelpPath: echo identifier(path)
     return
   doAssert sdl3.init(INIT_VIDEO), &"SDL3 must start; got `{sdl3.getError()}`."
   defer: sdl3.quit()
@@ -3527,7 +3526,7 @@ proc main() =
     # Frame for window this run opens at; reader who resizes reframes by looking.
     showOrrery(scene, camera, PIXELS_WIDTH, PIXELS_HEIGHT, options.scale_demo.get, now_startup)
   elif len(options.path_load_scene) > 0:
-    echo loadScene(scene, options.path_load_scene, now_startup)
+    echo loadScene(scene, options.path_load_scene, LANGUAGE_WINDOW, now_startup)
   else:
     # Replay rather than place whole, as loaded scene and browser's opening are.
     #   Not inside `addSeeds`, because `runStoryboard` sweeps each step's animation

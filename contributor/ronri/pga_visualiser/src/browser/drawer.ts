@@ -68,6 +68,16 @@ function settleToggles(): void {
 settleToggles();
 fits_toggles.addEventListener('change', settleToggles);
 
+// Tell style sheet how tall row of chips stands, since its words may wrap it onto second line.
+//   Menu, toast and drawer stand under it by that height, and would cover menu button by any
+//   height written down.
+if (typeof ResizeObserver === 'function') {
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty(
+      '--height-chips', row_chip.getBoundingClientRect().height + 'px');
+  }).observe(row_chip);
+}
+
 document.querySelectorAll('.section-header').forEach((header) => {
   header.addEventListener('click', () => {
     const section = header.parentElement;
@@ -107,7 +117,7 @@ elementById('toggle-grid').addEventListener('click', (e) => {
 //   asked does not need to explain itself unasked. Five gestures that dismissed
 //   pill now dismiss nothing, which is why no call replaced them.
 
-// Built from `help.HELP_ENTRIES` across bridge, so this panel and desktop's.
+// Built from `help.LUT_ENTRIES_BY_LANGUAGE` across bridge, so this panel and desktop's.
 //   own say same thing by construction. Four strings per entry; see nimHelpEntries.
 //   One tab per path, because reader opens this in middle of one way of working and
 //   only that way's rows are any use to them right then. Tab row belongs to is
@@ -139,6 +149,7 @@ function buildHelp() {
     row.dataset.path = path;
     const cell_action = document.createElement('div');
     cell_action.className = 'help-action' + (touch ? ' help-touch' : '');
+    if (touch) cell_action.dataset.touch = nimWording(Wording.NameHelpTouch);
     cell_action.textContent = action;
     const cell_outcome = document.createElement('div');
     cell_outcome.className = 'help-outcome';
@@ -267,7 +278,7 @@ function stepHistory(is_undo: boolean) {
     adoptConstructionSelection();
     refreshObjectsUI();
   } else {
-    toast(nimStepMessage(is_undo));
+    toast(nimWording(is_undo ? Wording.NoteUndoEnd : Wording.NoteRedoEnd));
   }
   refreshUndoRedoButtons();
 }
