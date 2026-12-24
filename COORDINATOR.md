@@ -180,6 +180,9 @@ can name a group of projects that you coordinate. The Lojban projects are the fi
   none of them.
 - **You propose the order, and each delegate can answer it there.** Where two delegates disagree
   on it, the Architect decides, with a card on that issue.
+- **A group can hold projects of several domains, and a project can stand in two groups.** An act
+  of such a project goes with the group whose shared issue holds it, or links its issue or pull
+  request. Where no group or both groups do, it goes in the message of its delegate alone.
 - **You tell each delegate when its turn comes**, as `After the brief` says.
 
 ## Effort
@@ -325,8 +328,9 @@ order on an issue labelled `curator`, so that a curator changes this file.
 
 **Keep the delegates of one domain together**, so that the Architect changes context less often.
 The domain that holds the most urgent item comes first, and the classes order the delegates inside
-it. The curator projects and you make one domain. A red `main` still comes before each domain. The
-cost: an urgent item of a second domain can wait behind a less urgent one of the first.
+it. The curator projects and you make one domain. A group of several domains stands with the domain
+of its most urgent act. A red `main` still comes before each domain. The cost: an urgent item of a
+second domain can wait behind a less urgent one of the first.
 
 **An item that the Architect puts off goes last**, until the Architect takes it up.
 
