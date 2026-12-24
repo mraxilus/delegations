@@ -35,12 +35,18 @@
 import std/[json, options, sequtils, strutils, tables]
 
 import ../[changes, markdown, proposals]
-import ./[evaluation, layers, shell]
+import ./[evaluation, layers, shell, words]
 
 
-const TEXT_DEFERRED* = "deferred, tested apart"
-  ## Fill chip of deferred proposal where evaluation would stand.
-  ##   It waits on release outside project, so general evaluation leaves it out.
+const SECTIONS_SHOWN = [
+  ("1", "problem", Message.SectionProblem), ("2", "idea", Message.SectionIdea),
+  ("3", "alternatives", Message.SectionAlternatives), ("4", "costs", Message.SectionCosts),
+  ("5", "open-decisions", Message.SectionDecisions), ("A", "code", Message.SectionCode),
+  ("B", "evidence", Message.SectionEvidence),
+]
+  ## List sections page shows, in order, each with its mark, its id and its words.
+  ##   Appendix is lettered. Id is heading of `proposal.md` in lowercase, joined by dashes, so
+  ##     links into page and blocks of section hold in every language.
 
 
 func htmlBlocks(
@@ -51,10 +57,10 @@ func htmlBlocks(
     let figure = node.figure(directory)
     if figure.isSome and figure.get.path in figures:
       result.add "<figure class=\"figure\"><div class=\"figure-art\">" &
-          figures[figure.get.path] & "</div><figcaption>" & renderInline(figure.get.caption) &
-          "</figcaption></figure>"
+          svgWorded(figures[figure.get.path]) & "</div><figcaption>" &
+          toData(renderInline(figure.get.caption)) & "</figcaption></figure>"
     else:
-      result.add renderBlock(node, level)
+      result.add toData(renderBlock(node, level))
 
 
 func htmlDependencies*(
@@ -66,25 +72,26 @@ func htmlDependencies*(
 
   func named(cited: Proposal, through: seq[Proposal], urls: Table[string, string]): string =
     ## Cite one proposal with its title, then those it is reached through.
-    result = citeLinked(cited, urls) & " " & renderInline(cited.title)
+    result = citeLinked(cited, urls) & " " & toData(renderInline(cited.title))
     if through.len > 0:
-      result.add " (through " & through.mapIt(citeLinked(it, urls)).join(", ") & ")"
+      result = textThrough(result, through.mapIt(citeLinked(it, urls)).join(", "))
 
   func htmlItems(items: seq[string]): string =
-    ## Render items one per line, or `none` where there are none.
-    if items.len == 0: "<span class=\"none\">none</span>"
+    ## Render items one per line, or mark that there are none.
+    if items.len == 0: htmlNone(Message.NoneProposals)
     else: "<span>" & items.join("</span><span>") & "</span>"
 
   var needs, blocks: seq[string]
   for base in proposals:
     if base.name in proposal.builds_on and base.isImplemented:
-      needs.add named(base, @[], urls) & " (implemented)"
+      needs.add textImplemented(named(base, @[], urls))
   for base in dependencies(proposals, proposal)[0]:
     needs.add named(base, basesToward(proposals, proposal, base), urls)
   for dependent in dependents(proposals, proposal):
     blocks.add named(dependent, basesToward(proposals, dependent, proposal), urls)
-  "<dl class=\"depends\"><div><dt>Depends on</dt><dd>" & htmlItems(needs) &
-      "</dd></div><div><dt>Blocks if rejected</dt><dd>" & htmlItems(blocks) & "</dd></div></dl>"
+  "<dl class=\"depends\"><div><dt>" & words(Message.DependsOn) & "</dt><dd>" & htmlItems(needs) &
+      "</dd></div><div><dt>" & words(Message.BlocksRejected) & "</dt><dd>" & htmlItems(blocks) &
+      "</dd></div></dl>"
 
 
 func htmlProposal*(
@@ -118,38 +125,51 @@ func htmlProposal*(
         defined = block:
           var names: seq[string]
           for define in claim{"defines"}.getElems: names.add code(define.getStr)
-          if names.len == 0: "" else: ", with " & names.join(" and ")
-        against = if claim.isAgainstBase: "base" else: "pristine"
+          names
       case claim{"kind"}.getStr
-      of "suites": "library's own suites pass on changed library" & defined
+      of "suites": textClaimSuites(defined)
       of "tables":
-        let order =
-          if claim{"terms"}.getStr == "sorted": ", terms of each cell in any order" else: ""
-        $claim{"pairs"}.len & " tables equal " & against & " ones cell for cell at " & algebras &
-            order
+        textClaimTables(
+          claim{"pairs"}.len,
+          claim.isAgainstBase,
+          claim{"terms"}.getStr == "sorted",
+          algebras,
+        )
       of "program":
-        let backend = if claim{"backend"}.getStr == "js": " on JS" else: ""
-        code(claim{"path"}.getStr) & " compiles and runs clean" & backend & " at " & algebras &
-            defined
-      of "count": code(claim{"measurand"}.getStr) & " spends " & $claim{"value"}.getInt & " " &
-          claim{"metric"}.getStr & " at " & claim{"algebra"}.getStr
+        textClaimProgram(
+          code(claim{"path"}.getStr),
+          claim{"backend"}.getStr == "js",
+          algebras,
+          defined,
+        )
+      of "count":
+        textClaimCount(
+          code(claim{"measurand"}.getStr),
+          claim{"value"}.getInt,
+          claim{"metric"}.getStr,
+          claim{"algebra"}.getStr,
+        )
       of "build":
-        "compiling library alone costs at most ×" & claim{"at_most"}.getFloat.fixed & " of " &
-            against & " " &
-            (if claim{"metric"}.getStr == "seconds": "seconds" else: "peak memory") & " at " &
-            claim{"algebra"}.getStr
-      else: escapeHtml(claim{"kind"}.getStr)
+        textClaimBuild(
+          claim{"at_most"}.getFloat,
+          claim.isAgainstBase,
+          claim{"metric"}.getStr == "seconds",
+          claim{"algebra"}.getStr,
+        )
+      else: toData(escapeHtml(claim{"kind"}.getStr))
 
-    if evaluation.isNil: return "<p class=\"note\">No evaluation yet; claims are unchecked.</p>"
+    if evaluation.isNil:
+      return "<p class=\"note\">" & words(Message.ClaimsUnchecked) & "</p>"
     result = "<ul class=\"claims\">"
     for claim in evaluation{"claims"}:
       let is_holding = claim{"passed"}.getBool
       var detail: seq[string]
       for line in claim{"detail"}.getElems: detail.add escapeHtml(line.getStr)
       result.add "<li>" &
-          chip(if is_holding: "holds" else: "fails", if is_holding: "pass" else: "fail") & " " &
+          (if is_holding: chip(words(Message.ClaimHolds), "pass")
+            else: chip(words(Message.ClaimFails), "fail")) & " " &
           textClaim(claim) &
-          (if detail.len > 0: "<span class=\"detail\">" & detail.join("<br>") & "</span>"
+          (if detail.len > 0: "<span class=\"detail\">" & toData(detail.join("<br>")) & "</span>"
             else: "") &
           "</li>"
     result.add "</ul>"
@@ -158,24 +178,27 @@ func htmlProposal*(
     commit_shown =
       if proposal.isFrozen and not evaluation.isNil: evaluation{"taken", "pga"}.getStr else: pin
     standing =
-      if proposal.isImplemented: "implemented in " & code(
-        proposal.implemented_in[
-          0..<min(7, proposal.implemented_in.len)],
-      )
-      elif proposal.isDeferred: "deferred"
-      elif proposal.isFrozen: "withdrawn"
-      else: "proposed"
+      if proposal.isImplemented:
+        textImplementedIn(code(
+          proposal.implemented_in[0..<min(7, proposal.implemented_in.len)],
+        ))
+      elif proposal.isDeferred: words(Message.StandingDeferred)
+      elif proposal.isFrozen: words(Message.StandingWithdrawn)
+      else: words(Message.StandingProposed)
   let
     (title, section, part) = ("h" & $level, "h" & $(level + 1), "h" & $(level + 2))
     anchor = proposal.name & "-"  # Ids stay apart where list page holds every proposal.
 
   # Header: title, where proposal stands, then other pages.
   result = "<header><" & title & ">" & escapeHtml(proposal.citation) & ": " &
-      renderInline(proposal.title) & "</" & title & "><p class=\"meta\">" & standing & " · pga " &
-      code(commit_shown[0..<min(7, commit_shown.len)])
+      toData(renderInline(proposal.title)) & "</" & title & "><p class=\"meta\">" & standing &
+      " · " & htmlPin(commit_shown)
   if not evaluation.isNil:
-    result.add " · tried " & escapeHtml(evaluation{"taken", "date"}.getStr) &
-        measuredAt(evaluation{"taken"}) & ", " & escapeHtml(evaluation{"taken", "machine"}.getStr)
+    result.add " · " & textTried(
+      escapeHtml(evaluation{"taken", "date"}.getStr),
+      pinMeasured(evaluation{"taken"}),
+      escapeHtml(evaluation{"taken", "machine"}.getStr),
+    )
   result.add "</p>"
 
   # Split argument: summary above first section, then each section by its name.
@@ -189,20 +212,16 @@ func htmlProposal*(
     if node.kind == KindBlock.Heading and node.level == 2: sections.add (node.lines[0], @[])
     elif sections.len > 0: sections[^1][1].add node
 
-  func blocks(sections: seq[(string, seq[Block])], name: string): seq[Block] =
-    ## Get blocks of section of name; none where argument lacks it.
+  func blocks(sections: seq[(string, seq[Block])], id: string): seq[Block] =
+    ## Get blocks of section whose heading gives id; none where argument lacks it.
     for (heading, nodes) in sections:
-      if heading == name: return nodes
+      if heading.toLowerAscii.replace(' ', '-') == id: return nodes
 
   # Contents, numbered as sections are.
-  const shown = [
-    ("1", "Problem"), ("2", "Idea"), ("3", "Alternatives"), ("4", "Costs"),
-    ("5", "Open decisions"), ("A", "Code"), ("B", "Evidence"),
-  ]  ## List sections page shows, in order, each with its mark; appendix is lettered.
   result.add "<nav class=\"contents\">"
-  for (mark, name) in shown:
-    result.add "<a href=\"#" & anchor & name.toLowerAscii.replace(' ', '-') &
-        "\"><span class=\"num\">" & mark & "</span> " & name & "</a>"
+  for (mark, id, message) in SECTIONS_SHOWN:
+    result.add "<a href=\"#" & anchor & id & "\"><span class=\"num\">" & mark & "</span> " &
+        words(message) & "</a>"
   result.add "</nav></header>"
 
   # Summary card: what it is, is for and costs, then what it needs and blocks, then verdicts.
@@ -214,8 +233,8 @@ func htmlProposal*(
     if node.kind == KindBlock.Paragraph and text.startsWith("**"):
       let close = text.find(".**")
       if close > 2:
-        result.add "<div><dt>" & escapeHtml(text[2..<close]) & "</dt><dd>" &
-            renderInline(text[close+3 .. ^1].strip) & "</dd></div>"
+        result.add "<div><dt>" & toData(escapeHtml(text[2..<close])) & "</dt><dd>" &
+            toData(renderInline(text[close+3 .. ^1].strip)) & "</dd></div>"
         is_labelled = true
     if not is_labelled: rest.add node
   result.add "</dl>"
@@ -223,64 +242,63 @@ func htmlProposal*(
     result.add "<div class=\"prose\">" & htmlBlocks(rest, proposal.directory, figures, level) &
         "</div>"
   result.add htmlDependencies(proposals, proposal, urls) &
-      "<dl class=\"depends\"><div><dt>Tried at pin</dt><dd><div class=\"chips\">" &
-      (if proposal.isDeferred and evaluation.isNil: chip(TEXT_DEFERRED, "")
+      "<dl class=\"depends\"><div><dt>" & words(Message.TriedAtPin) & "</dt><dd><div " &
+      "class=\"chips\">" &
+      (if proposal.isDeferred and evaluation.isNil: chip(words(Message.TestedApart), "")
        else: chipsVerdict(evaluation, baselines, spread)) & "</div></dd></div></dl>"
   let around = htmlLayersAround(proposals, proposal, urls)
   if around.len > 0:
-    result.add "<figure class=\"figure\">" & around & "<figcaption>Proposals one link from " &
-        escapeHtml(proposal.citation) & ", each in the layer that it belongs to. A dashed box " &
-        "holds the proposals farther away, beside the one that they pass through. Each code " &
-        "links to its page." &
-        "</figcaption></figure>"
+    result.add "<figure class=\"figure\">" & around & "<figcaption>" &
+        textAround(escapeHtml(proposal.citation)) & "</figcaption></figure>"
   result.add "</section>"
 
-  func opening(anchor, section, name, mark: string): string =
-    ## Open section of name under its mark, with id contents link to; appendix opens apart.
-    "<section class=\"block prose" & (if mark == "A": " appendix" else: "") & "\" id=\"" &
-        anchor & name.toLowerAscii.replace(' ', '-') & "\"><" & section & "><span class=\"num\">" &
-        mark & "</span> " & name & "</" & section & ">"
+  func opening(anchor, section, id, mark: string; message: Message): string =
+    ## Open section under its mark, with id contents link to; appendix opens apart.
+    "<section class=\"block prose" & (if mark == "A": " appendix\" data-words=\"" &
+        words(Message.Appendix) else: "") & "\" id=\"" & anchor & id & "\"><" & section &
+        "><span class=\"num\">" & mark & "</span> " & words(message) & "</" & section & ">"
 
-  for (mark, name) in shown:
-    result.add opening(anchor, section, name, mark)
-    case name
-    of "Evidence":
+  for (mark, id, message) in SECTIONS_SHOWN:
+    result.add opening(anchor, section, id, mark, message)
+    case message
+    of Message.SectionEvidence:
       if proposal.isDeferred and evaluation.isNil:
-        result.add "<p class=\"note\">Deferred: general evaluation leaves this proposal out, " &
-            "so no claim is checked at pin. Its evidence stands in notes below.</p>"
+        result.add "<p class=\"note\">" & words(Message.EvidenceDeferred) & "</p>"
       else:
-        result.add "<" & part & ">Claims</" & part & ">" & htmlClaims(evaluation) & "<" & part &
-            ">Gains and losses at pin</" & part & ">"
+        result.add "<" & part & ">" & words(Message.ClaimsTitle) & "</" & part & ">" &
+            htmlClaims(evaluation) & "<" & part & ">" & words(Message.EvidenceTitle) & "</" &
+            part & ">"
         let bases = dependencies(proposals, proposal)[0]
         if bases.len > 0 and not evaluation.isNil:
-          result.add "<p class=\"note\">Proposal is measured with " &
-              bases.mapIt(citeLinked(it, urls)).join(", ") & " applied first, so its figures " &
-              "hold their gains too.</p>"
+          result.add "<p class=\"note\">" &
+              textBased(bases.mapIt(citeLinked(it, urls)).join(", ")) & "</p>"
         result.add htmlEvidence(evaluation, baselines, spread)
-      let notes = sections.blocks(name)
+      let notes = sections.blocks(id)
       if notes.len > 0:
-        result.add "<" & part & ">Notes</" & part & ">" &
+        result.add "<" & part & ">" & words(Message.NotesTitle) & "</" & part & ">" &
             htmlBlocks(notes, proposal.directory, figures, level)
-    of "Code":
-      let landing = sections.blocks("Landing")
+    of Message.SectionCode:
+      let landing = sections.blocks("landing")
       if landing.len > 0:
-        result.add "<" & part & ">How it lands</" & part & ">" &
+        result.add "<" & part & ">" & words(Message.LandingTitle) & "</" & part & ">" &
             htmlBlocks(landing, proposal.directory, figures, level)
       if proposal.change.edits.len > 0:
         var based = files
         for base in dependencies(proposals, proposal)[0]:
           discard applyChange(based, base.change, base.directory)  # Misfit is `drive`'s finding.
-        result.add "<" & part & ">Files</" & part & ">" & htmlCode(proposal.change, based)
+        result.add "<" & part & ">" & words(Message.FilesTitle) & "</" & part & ">" &
+            htmlCode(proposal.change, based)
       else:
-        result.add "<p class=\"note\">Proposal carries no change.</p>"
+        result.add "<p class=\"note\">" & words(Message.ChangeLacking) & "</p>"
     else:
-      result.add htmlBlocks(sections.blocks(name), proposal.directory, figures, level)
+      result.add htmlBlocks(sections.blocks(id), proposal.directory, figures, level)
     result.add "</section>"
 
   # Section outside standard set stays on page, after it, and `drive` names it.
   for (heading, nodes) in sections:
     if heading notin SECTIONS_PROPOSAL:
-      result.add "<section class=\"block prose\"><" & section & ">" & renderInline(heading) & "</" &
+      result.add "<section class=\"block prose\"><" & section & ">" &
+          toData(renderInline(heading)) & "</" &
           section & ">" & htmlBlocks(nodes, proposal.directory, figures, level) & "</section>"
 
   # Other pages close page, apart from what proposal says.

@@ -82,7 +82,7 @@ suite "Share":
 
   test "the tooltip names the span the ring pools over":
     # Catalogue holds literal text alone, so span is written there twice and held equal here.
-    check ($SECONDS_SHARE & " seconds") in $wordingText(TipDiagnosticsPga)
+    check ($SECONDS_SHARE & " seconds") in said(TipDiagnosticsPga)
 
 
   test "the ring pools the last twenty seconds, and forgets a second that left them":

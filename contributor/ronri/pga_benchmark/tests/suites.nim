@@ -8,8 +8,8 @@
 when compileOption("profiler"): import std/nimprof
 
 import std/[
-  algorithm, compilesettings, json, macros, math, options, os, sequtils, strutils, tables,
-  unittest,
+  algorithm, compilesettings, importutils, json, macros, math, options, os, sequtils, strutils,
+  tables, unittest,
 ]
 from std/unicode import runeLen
 
@@ -20,7 +20,7 @@ import ../src/pga_benchmark/[
 ]
 import ../src/pga_benchmark/pages/[
   completion, docket, evaluation, home, hops, layers, lineages, listing, proposal, render, search,
-  shell,
+  shell, worded, words,
 ]
 from ../src/pga_benchmark/evaluations {.all.} import
   algebrasEvaluated, buildCosts, Candidate, checkClaims, compareNan, compileCost, CostBuild,
@@ -30,6 +30,9 @@ from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
 from ../src/pga_benchmark/inspect {.all.} import
   keyLibrary, keyReference, keyedCatalogue, stemLibrary
 from ../src/pga_benchmark/machine import entries
+from ../src/pga_benchmark/pages/layers {.all.} import
+  GUTTER, heightCard, heightHeadBand, heightHeadColumn, Held, INSET_CARD, INSET_CHIP, INSET_PAGE,
+  linesWrapped, WIDTH_LETTER_CHIP, WIDTH_LETTER_HEAD, WIDTH_LETTER_NAME
 from ../src/pga_benchmark/unitized import nil
 
 
@@ -2380,10 +2383,10 @@ suiteInProc "Internal: Head":
 
 
   test "restamped figures name commit they were measured at":
-    check measuredAt(%*{"pga": pin}) == ""  # measured at stamp
-    check measuredAt(%*{"pga": pin, "measured_at": "0bc4655aa"}) ==
-        " at pga <code>0bc4655</code>"  # restamped
-    check measuredAt(nil) == ""  # no stamp
+    check pinMeasured(%*{"pga": pin}) == ""  # measured at stamp
+    check pinMeasured(%*{"pga": pin, "measured_at": "0bc4655aa"}) ==
+        "<code>0bc4655</code>"  # restamped
+    check pinMeasured(nil) == ""  # no stamp
 
 
 
@@ -3084,8 +3087,8 @@ suiteInProc "Internal: Figures":
         "bd6b23c590d7",
         "",
       )
-    check "1 tables equal pristine ones cell for cell at rga4d" in body  # in order by default
-    check "1 tables equal pristine ones cell for cell at cga5d, terms of each cell in any order" in
+    check "1 table equals pristine one cell for cell at rga4d" in body  # in order by default
+    check "1 table equals pristine one cell for cell at cga5d, terms of each cell in any order" in
       body
 
 
@@ -3114,8 +3117,8 @@ suiteInProc "Internal: Figures":
         "bd6b23c590d7",
         "",
       )
-    check "1 tables equal base ones cell for cell at rga4d" in body  # base named
-    check "1 tables equal pristine ones cell for cell at cga5d" in body  # pin keeps its words
+    check "1 table equals base one cell for cell at rga4d" in body  # base named
+    check "1 table equals pristine one cell for cell at cga5d" in body  # pin keeps its words
     check "costs at most ×1.50 of base peak memory at cga5d" in body
     check "costs at most ×2.50 of pristine seconds at cga6d" in body  # naming neither reads pin
 
@@ -3193,7 +3196,8 @@ suiteInProc "Internal: Figures":
       let found = body.find("id=\"p-" & name & "\"><h2><span class=\"num\">" & mark)
       check found > at  # each section marked, in order
       at = found
-    check "<section class=\"block prose appendix\" id=\"p-code\">" in body  # appendix opens
+    check "<section class=\"block prose appendix\" data-words=\"Appendix\" id=\"p-code\">" in
+        body  # appendix opens
     check body.find("After P02.") > body.find("id=\"p-code\"")  # landing inside code
     check body.find("Argument.") > body.find("id=\"p-evidence\"")  # other section last
     check body.find("<footer class=\"pages\"><a href=\"u\">docket</a></footer>") > at  # links last
@@ -3582,7 +3586,7 @@ suiteInProc "Internal: Pages":
     check read.count == 400  # evaluation over five runs left out
     check read.low == times["m2"][2].getFloat and read.high == times["m397"][2].getFloat
       # 99%: two ratios of 400 cut from each end
-    check "99% of 400 time ratios" in textSpread(read)
+    check "99% of 400 time ratios" in textSpread(read.low, read.high, read.count, 1)
     check spread([few]).count == 0  # 100 ratios cut none from each end: spread assumed
 
 
@@ -3984,9 +3988,230 @@ suiteInProc "Internal: Pages":
         "",
       )
     check "<p class=\"meta\">deferred · pga <code>bd6b23c</code>" in body  # status in header
-    check "<span class=\"chip \">" & TEXT_DEFERRED & "</span>" in body  # chip says why
+    check "<span class=\"chip \">" & words(Message.TestedApart) & "</span>" in body  # chip says why
     check "no evaluation" notin body and "Claims</h3>" notin body  # nothing reads as failure
     check "Deferred: general evaluation leaves this proposal out" in body  # notes hold evidence
+
+
+
+suiteInProc "Internal: Shown words":
+  const
+    map_raw = staticRead("../pages/derivation-map.svg")  ## Read library map as committed.
+    sources = [staticRead("../src/pga_benchmark/pages/completion.nim"),
+      staticRead("../src/pga_benchmark/pages/docket.nim"),
+      staticRead("../src/pga_benchmark/pages/evaluation.nim"),
+      staticRead("../src/pga_benchmark/pages/home.nim"),
+      staticRead("../src/pga_benchmark/pages/hops.nim"),
+      staticRead("../src/pga_benchmark/pages/layers.nim"),
+      staticRead("../src/pga_benchmark/pages/listing.nim"),
+      staticRead("../src/pga_benchmark/pages/marginalia.nim"),
+      staticRead("../src/pga_benchmark/pages/proposal.nim"),
+      staticRead("../src/pga_benchmark/pages/shell.nim"),
+      staticRead("../src/pga_benchmark/pages/walker.nim"), staticRead("../tools/verbs.nim")]
+      ## Read each source that shows words.
+
+  func isNaming(source, message: string): bool =
+    ## Tell whether source names message, and no longer name that opens alike.
+    var at = source.find(message)
+    while at >= 0:
+      if at + message.len == source.len or source[at+message.len] notin Letters: return true
+      at = source.find(message, at + 1)
+
+  func wordsMap(text: string): seq[string] =
+    ## List words of text of map past its tokens and tags: letters in row, two or more.
+    ##   Name of code, in `tspan` of class `code`, is none.
+    const mark_code = "<tspan class=\"code\">"
+    var
+      at = 0
+      word = ""
+    while at <= text.len:
+      let is_letter = at < text.len and text[at] in Letters
+      if is_letter: word.add text[at]
+      elif word.len >= 2: result.add word
+      if not is_letter: word = ""
+      if at == text.len: break
+      if text.continuesWith(mark_code, at): at = text.find("</tspan>", at)
+      if text[at] == '<': at = text.find('>', at)
+      elif text[at] == MARK_TOKEN: at = text.find(MARK_TOKEN, at + 1)
+      inc at
+
+
+  test "each message holds plain words, which stand in text and in attribute alike":
+    for message, row in LUT_WORDS_BY_MESSAGE:
+      for language, text in row:
+        checkpoint $message & " in " & $language
+        check text.len > 0
+        for sign in ['<', '>', '"', '&', MARK_TOKEN]: check sign notin text
+
+
+  test "no two languages share words of one message":
+    when Language.low == Language.high: skip()  # one language; starts with second
+    else:
+      for message, row in LUT_WORDS_BY_MESSAGE:
+        for language, text in row:
+          for other in Language:
+            checkpoint $message
+            check other == language or row[other] != text
+
+
+  test "each message is shown by some page, so no row outlives its place":
+    for message in Message:
+      checkpoint $message
+      check sources.anyIt(it.isNaming("Message." & $message)) or
+          (MARK_TOKEN & $message & MARK_TOKEN) in map_raw
+
+
+  test "message that counts chooses its plural at zero, one and two":
+    check [0, 1, 2].mapIt(textMoved(it)) ==
+        ["0 functions moved", "1 function moved", "2 functions moved"]
+    check [0, 1, 2].mapIt(textOperations(it)) ==
+        ["median over 0 operations", "median over 1 operation", "median over 2 operations"]
+    check [0, 1, 2].mapIt(textUnchanged(it)) ==
+        ["0 unchanged lines", "1 unchanged line", "2 unchanged lines"]
+    check [0, 1, 2].mapIt(textDefinitions(it)) == ["0 definitions", "1 definition", "2 definitions"]
+    check [0, 1, 2].mapIt(textProposals(it)) == ["0 proposals", "1 proposal", "2 proposals"]
+    check [0, 1, 2].mapIt(textChanges(it)) == ["0 changes", "1 change", "2 changes"]
+    check [0, 1, 2].mapIt(textNotes(it)) == ["0 notes", "1 note", "2 notes"]
+    check [0, 1, 2].mapIt(textSummed(it, false)) ==
+        ["0 operations.", "1 operation.", "2 operations."]
+    check [0, 1, 2].mapIt(textSummed(it, true)) == ["0 measurands with all three.",
+      "1 measurand with all three.", "2 measurands with all three."]
+    check [0, 1, 2].mapIt(textBody(it)) == ["body · 0 lines", "body · 1 line", "body · 2 lines"]
+    check [0, 1, 2].mapIt(textFlat(it).startsWith($it & (if it == 1: " operation " else:
+      " operations "))) == [true, true, true]
+    check [0, 1, 2].mapIt((if it == 1: "quote 1 time in" else: "quote " & $it & " times in") in
+        textQuoted(it)) == [true, true, true]
+    check [0, 1, 2].mapIt(textSpentAlone(true, it)) == [
+      "library 0 bytes; nothing derived to measure against",
+      "library 1 byte; nothing derived to measure against",
+      "library 2 bytes; nothing derived to measure against"]
+    check [0, 1, 2].mapIt(textSpent(false, it, 3, true, some(2))) == [
+      "library 0 multiplies, reference 3, multivector lower bound 2",
+      "library 1 multiply, reference 3, multivector lower bound 2",
+      "library 2 multiplies, reference 3, multivector lower bound 2"]
+    check textMovement(0, 1, 2, 1, 0, true) ==
+        "Library: 0 zero fills, 1 intermediate, 2 copies, 1 error check, 0 divides, inline."
+    check textMovement(1, 0, 1, 2, 1, false) ==
+        "Library: 1 zero fill, 0 intermediates, 1 copy, 2 error checks, 1 divide, not inline."
+    check [0, 1, 2].mapIt(textClaimTables(it, false, false, "rga4d")) == [
+      "0 tables equal pristine ones cell for cell at rga4d",
+      "1 table equals pristine one cell for cell at rga4d",
+      "2 tables equal pristine ones cell for cell at rga4d"]
+    check [0, 1, 2].mapIt(textTimeMedian(it, 1.5, 0.0, true)) == [
+      "Time, median of 0 runs: library 1.5 ns.", "Time, median of 1 run: library 1.5 ns.",
+      "Time, median of 2 runs: library 1.5 ns."]
+    check [0, 1, 2].mapIt(textHop(it, ["Bases", "Metric", "Parts"][0..<it])) ==
+        ["0 in 0 blocks", "1 in Bases", "2 in 2 blocks"]
+    check [0, 1, 2].mapIt(textClaimCount("m", it, "adds", "rga4d")) ==
+        ["adds of m at rga4d: 0", "adds of m at rga4d: 1", "adds of m at rga4d: 2"]
+    for fact in Fact:  # each figure of Progress takes its words from its count
+      checkpoint $fact
+      let worded = [0, 1, 2].mapIt(textFact(fact, it).split(' ')[0])
+      check worded in [@["boxes", "box", "boxes"], @["routes", "route", "routes"],
+        @["places", "place", "places"]]
+    check textFact(Fact.BoxesTabled, 1) == "box the library builds from a table of its own"
+    check [0, 1, 2].mapIt(textSpread(0.9, 1.1, it, it)) == [
+      "Times outside ×0.90 to ×1.10 count as moved. That spread is assumed, since too few " &
+          "evaluations here change nothing.",
+      "Times outside ×0.90 to ×1.10 count as moved. That spread holds 99% of 1 time ratio in " &
+          "evaluations over 1 run that change no library function.",
+      "Times outside ×0.90 to ×1.10 count as moved. That spread holds 99% of 2 time ratios in " &
+          "evaluations over 2 runs that change no library function."]
+    check [0, 1, 2].mapIt(textListed(["a", "b", "c"][0..it])) == ["a", "a and b", "a, b and c"]
+
+
+  test "value that person reads is written apart from value that style sheet reads":
+    check [0, 7, 999, 2125, -1234567].mapIt(grouped(it)) == ["0", "7", "999", "2 125", "−1 234 567"]
+    check decimal(1234.5678) == "1234.57" and decimal(0.5, 1) == "0.5"
+    check textRatio(0.725) in ["×0.72", "×0.73"] and textPercent(12) == "12%"
+    check fixed(12.5) == "12.50"  # style sheet reads decimal point in every language
+
+
+  test "false language runs each message longer, by its own words, and none of its markup":
+    check lengthened("Find") == "Find Find Find"  # three times, up to 10 characters
+    check lengthened("undecided works").runeLen in 30..45  # twice, up to 30
+    check lengthened("Select a proposal in the graph to read it").runeLen in 61..80  # half again
+    check lengthened("by <a href=\"x\">P01</a>") == "by <a href=\"x\">P01</a> by P01 by P01"
+    check lengthened("a" & MARK_DATA_OPEN & "b" & MARK_DATA_CLOSE).count(MARK_DATA_OPEN) == 1
+    for message in Message: check words(message) == LUT_WORDS_BY_MESSAGE[message][LANGUAGE_SHOWN]
+      # build that ships runs none longer
+
+
+  test "word that no table holds is finding, and message or datum is none":
+
+    func message(text: string): string =
+      ## Give text as message of false language.
+      MARK_MESSAGE_OPEN & text & MARK_MESSAGE_CLOSE
+
+    func datum(text: string): string =
+      ## Give text as datum of false language.
+      MARK_DATA_OPEN & text & MARK_DATA_CLOSE
+
+    func assembled(body: string): string =
+      ## Assemble page of body as build does, so each mark stands as character reference.
+      assemble("@BODY@", "", body, initTable[string, string]())
+
+    let passing = [
+      "<p>" & message("Every box") & " · 4D ×1/8 &amp; " & datum("P04 Basis set forms") & "</p>",
+      "<p>" & message("as <a href=\"https://x/y\">" & datum("P01 Title") & "</a> says") & "</p>",
+      "<p title=\"" & message("Clear") & "\" class=\"note wide\"><code>nimZeroMem</code></p>",
+      "<style>.note{color:red}</style><script>const a = 'word';</script><!-- plain words -->",
+      "<svg><text>where gr</text></svg><pre class=\"code\"><code>let a = 1</code></pre>",
+    ]
+    for body in passing: check checkWorded(assembled(body), "p").len == 0
+    let failing = {
+      "<p>Every box</p>": "in text; add message to `words.nim`, or mark datum by `toData`; got " &
+          "`Every box`.",
+      "<p>" & message("Every") & " box</p>": "got `box`.",
+      "<pre>terms of table</pre>": "got `terms of table`.",
+      "<p>4D Œuvre</p>": "got `Œuvre`.",  # word opens past ASCII
+      "<p>Ωμέγα</p>": "got `Ωμέγα`.",  # word has no letter of ASCII
+      "<p>" & MARK_MESSAGE_OPEN & "Every box</p>": "got `1` messages and `0` data open",
+    }
+    for (body, words_finding) in failing:
+      let findings = checkWorded(assembled(body), "p")
+      checkpoint body
+      check findings.len == 1 and words_finding in findings[0].message
+    for attribute in ATTRIBUTES_SHOWN:
+      let findings = checkWorded(assembled("<p " & attribute & "=\"Clear\"></p>"), "p")
+      checkpoint attribute
+      check findings.len == 1 and "in `" & attribute & "`; " in findings[0].message
+
+
+  test "each word of library map is token of table, and each token names message":
+    const notation = ["cos", "cosh", "exp", "gr", "pq", "sin", "sinh", "tan", "tanh"]
+      ## List functions of book, and product of two factors, which every language writes alike.
+    check wordsMap("<text>where k = gr 𝐮<tspan class=\"code\">Basis.origin</tspan></text>") ==
+        @["where", "gr"]  # reading that finds no word shows nothing
+    for tag in ["text", "title", "desc"]:
+      var
+        at = map_raw.find("<" & tag & " ")
+        count = 0
+      while at >= 0:
+        let ending = map_raw.find("</" & tag & ">", at)
+        checkpoint map_raw[at..<ending]
+        if not map_raw.continuesWith("<text class=\"code ", at):  # names of code alone
+          check wordsMap(map_raw[at..<ending]).allIt(it in notation)
+        inc count
+        at = map_raw.find("<" & tag & " ", ending)
+      check count == map_raw.count("</" & tag & ">") and count > 0
+    let filled = svgWorded(map_raw)
+    check MARK_TOKEN notin filled and "Interior products</text>" in filled
+    check svgWorded("<text>@MapNothing@ @MapInput@</text>") == "<text>@MapNothing@ input</text>"
+      # token that names no message stays
+
+
+  test "page names its language on root, and on element that holds its body":
+    const shell_html = staticRead("../pages/shell.html")
+    let document = hosted(assemble(shell_html, "T", "<p>B</p>", initTable[string, string]()))
+    check "<html lang=\"en\">" in document
+    check "<div lang=\"en\"><p>B</p></div>" in document
+    check document.count("lang=\"en\"") == 2
+    check "walker.setAttribute(\"lang\", cstring($LANGUAGE_SHOWN))" in sources[10]
+      # walker stands outside that element
+    var strings = shell_html.split("content: \"")  # style draws words by attribute alone
+    strings.delete(0)
+    for text in strings: check text[0..<text.find('"')].allIt(it notin Letters)
 
 
 
@@ -4523,7 +4748,7 @@ suiteInProc "Internal: Proposal list":
       body = listing(@[listed(1), listed(99, "deferred")])
       alone = listing(@[listed(1)])
     check "<span class=\"chip \">deferred</span>" in body  # standing
-    check "<span class=\"chip \">" & TEXT_DEFERRED & "</span>" in body  # claims chip
+    check "<span class=\"chip \">" & words(Message.TestedApart) & "</span>" in body  # claims chip
     check body.count("no evaluation") == alone.count("no evaluation")
       # deferred one adds no failing chip, where P01 lacks evaluation it needs
 
@@ -4537,6 +4762,74 @@ suiteInProc "Internal: Proposal list":
     for name in ["proposals", "marginalia"]:
       check "body:has(#view-" & name & ":checked) .view:not(.view-" & name & ")" in page
         # each tab hides other
+
+
+  test "text wraps at its spaces, and word longer than its line breaks anywhere":
+    check linesWrapped("", 10.0, 100.0) == 1  # line stands with no word
+    check linesWrapped("ab cd efg", 10.0, 90.0) == 1  # nine letters fill line exactly
+    check linesWrapped("ab cd efg", 10.0, 89.0) == 2
+    check linesWrapped("abcdefghij", 10.0, 100.0) == 1  # word fills line and no more
+    check linesWrapped("abcdefghijabcdefghij", 10.0, 100.0) == 2
+    check linesWrapped("abcdefghijk", 10.0, 100.0) == 2
+    check linesWrapped("ab abcdefghijk", 10.0, 100.0) == 3  # long word starts line of its own
+    check linesWrapped("ωω ωω", 10.0, 50.0) == 1  # letters count, and not their bytes
+
+
+  test "card grows by line of its name, and by row of its chips":
+    privateAccess(Held)
+    let
+      letters = int((300.0 - INSET_CARD) / WIDTH_LETTER_NAME)  # most letters of one line
+      chip_whole = "c".repeat(int((300.0 - INSET_CARD - 4 - INSET_CHIP) / WIDTH_LETTER_CHIP))
+    check heightCard(Held(texts: @["a".repeat(letters)], chips: @["c"]), 300.0) == 64
+    check heightCard(Held(texts: @["a ".repeat(letters div 2) & "aaa"], chips: @["c"]), 300.0) == 82
+    check heightCard(Held(texts: @["a"], chips: @["c", "c"]), 300.0) == 64  # both share row
+    check heightCard(Held(texts: @["a"], chips: @[chip_whole, "c"]), 300.0) == 92
+    check heightCard(Held(texts: @["a"], chips: @["c " & chip_whole]), 300.0) == 82
+      # chip wraps inside itself
+    check heightCard(Held(texts: @["a", "b", "c"]), 300.0) == 72  # chip of figure: no chips in it
+    check heightCard(Held(texts: @["a"]), 300.0) == 64  # none stands lower
+
+
+  test "head of layer grows by line of longest one, at narrowest width of its layout":
+    let
+      width_band = float(WIDTHS_BANDS[^1] - INSET_PAGE - 2 * GUTTER)
+      letters = int(width_band / WIDTH_LETTER_HEAD)  # most letters of one line of band
+      heads = ["a", "a".repeat(letters)]
+    check heightHeadBand(heads, 0) == 36
+    check heightHeadBand(["a", "a".repeat(letters - 2) & " aa"], 0) == 54
+    check heightHeadBand(["a a", "a".repeat(letters - 2) & " aa a".repeat(letters)], 0) > 72
+    check heightHeadBand(heads, 40) == 54  # summary card takes width from figure
+    check heightHeadColumn(["Layer 0"], 3, 0) == 40
+    check heightHeadColumn(["Layer 0 of ten columns"], 10, 0) > 58
+      # ten columns leave 54 px each
+
+
+  test "card and head take height that their words need, at each width shell gives them":
+    const shell_html = staticRead("../pages/shell.html")
+
+    func heights(figure: string): seq[int] =
+      ## Read height of head of columns, then of card at each width, columns first.
+      for name in ["--head-h", "--card-wide", "--card-middle", "--card-narrow", "--card-band",
+          "--card-band-narrow"]:
+        let first = figure.find(name & ": ") + name.len + 2
+        result.add parseInt(figure[first..<figure.find("px", first)])
+
+    check widthsNarrowest(shell_html) == @WIDTHS_COLUMNS & @WIDTHS_BANDS
+    for name in ["--card-wide", "--card-middle", "--card-narrow", "--card-band",
+        "--card-band-narrow"]:
+      check "var(" & name & ")" in shell_html  # shell reads height that figure gives
+    check "--gap-x: 56px" in shell_html and "--gap-x: 32px" in shell_html  # gaps widths leave out
+    let urls_none = initTable[string, string]()
+    check heights(htmlLayers(proposals, urls_none)) == @[40, 64, 64, 64, 64, 64]
+      # one line, one row of chips
+    var longer = proposals
+    longer[4].name = "name-of-eight-words-that-runs-over-every-card"
+    let grown = heights(htmlLayers(longer, urls_none))
+    check grown[0] == 40 and grown[1..^1].allIt((it - 64) mod 18 == 0)  # whole lines of name
+    check grown[3] > 64 and grown[3] >= grown[1]  # narrower card takes more lines
+    let bases = toSeq(1..12).mapIt(listed(it)) & @[listed(13, bases = toSeq(1..12))]
+    check heights(htmlLayers(bases, urls_none))[5] > 64  # chip of twelve codes wraps on phone
+
 
 
 
@@ -4561,6 +4854,7 @@ func countCrossingsByBlock(svg: string): Table[string, int] =
   for crossing in crossings(svg):
     for (top, bottom, name) in frames:
       if crossing.point[1] in top..bottom: result.mgetOrPut(name, 0).inc
+
 
 
 
@@ -4691,7 +4985,7 @@ suiteInProc "Internal: Library map":
         "bd6b23c590d7", "")  # stale mark counts no route
     check "<g class=\"route\" data-wrong=\"Equation 4.45\">" in body  # route kept as drawn
     check "<g data-ids=\"support\" data-state=\"composite\">" in body  # box keeps its state
-    check "<dt>1</dt><dd>routes wrong at pin</dd>" in body
+    check "<dt>1</dt><dd>route wrong at pin</dd>" in body
     check "boxes wrong at pin" notin body
 
 
@@ -5066,7 +5360,8 @@ suiteInProc "Internal: Library map":
     check routes(svg).filterIt(it.wrong.len > 0).mapIt(it.formulas) == @[@["‖𝐮‖⊘ = √‖𝐮‖⊘²"]]
     check boxes(svg).filterIt(it.ids == @["norm_radius"]).mapIt(it.state(pinned)) ==
         @[StateBox.Composed]  # box keeps state library holds
-    check boxes(svg).filterIt(it.section == "Homogeneous scalars").len == 13  # ε² and twelve
+    check boxes(svgWorded(svg)).filterIt(it.section == words(Message.BlockHomogeneous)).len ==
+        13  # ε² and twelve
 
 
   test "library map holds one route library takes into each box, and each test of P01":
@@ -5090,8 +5385,8 @@ suiteInProc "Internal: Library map":
     let findings = checkCrossings(svg, "pages/derivation-map.svg")
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 0
-    check countCrossingsByBlock(svg) == {"Transitional products": 2, "Interior products": 3,
-      "Properties": 2, "Conformal properties": 2}.toTable
+    check countCrossingsByBlock(svgWorded(svg)) == {"Transitional products": 2,
+      "Interior products": 3, "Properties": 2, "Conformal properties": 2}.toTable
       # fewest found in each block, and none in other blocks; PROVENANCE.md, Derivation map
     check crossings(svg).len == 9  # sum of blocks, so none in gap between blocks
 
@@ -5281,8 +5576,8 @@ suiteInProc "Internal: Lineages":
 
 
   test "walker names hop by its block, or by count of blocks, and arrow by side":
-    check label(3, ["Interior products"]) == "3 in Interior products"
-    check label(21, ["Bases", "Metric", "Parts"]) == "21 in 3 blocks"
+    check textHop(3, ["Interior products"]) == "3 in Interior products"
+    check textHop(21, ["Bases", "Metric", "Parts"]) == "21 in 3 blocks"
     check [arrow(-2), arrow(0), arrow(1)] == ["↑2", "this", "↓1"]
     check toMembers("").len == 0
     let members = lineage(links(map), "map-box-wedge-dot")
@@ -5760,7 +6055,7 @@ suiteInProc "Internal: Render":
 
   test "page whose strings lack ASCII of its bar is finding, as #784 found the collector":
     let
-      bar = VIEWS.mapIt(it[1]).join  # titles bar of every page draws, all ASCII
+      bar = VIEWS.mapIt(words(it[1])).join  # titles bar of every page draws, all ASCII
       whole = %*{"home": {"runs": [
         {"codepoints": bar.mapIt(ord(it))}, {"codepoints": [ord('a'), 0x2227]}]}}
       past = %*{"home": {"runs": [{"codepoints": [0x2227]}, {"codepoints": [0x2228]}]}}
@@ -5773,23 +6068,69 @@ suiteInProc "Internal: Render":
     check checkWritten(newJObject(), [], "h", "f/written.json").len == 0  # no page, nothing held
 
 
+  test "control of false language expects message that spills, is cut or heads card, and no other":
+    let
+      messages = messages(parseJson(fixture))
+      body = bodyWorded(messages)
+    check spilledExpected(messages) == @["p#spilling", "p#cut", "div#heading.layer-head"]
+    check messages.mapIt(it.id) == @["spilling", "cut", "scrolling", "heading", "wrapping"]
+    for message in messages:  # each box on page by id, its message in brackets harness looks for
+      let opening =
+        if message.is_heading: "<div id=\"" & message.id & "\" class=\"layer-head\">"
+        else: "<p id=\"" & message.id & "\" style=\"width: 120px; "
+      check opening in body
+    check body.count(">" & MARK_MESSAGE_OPEN & "Control") == messages.len
+
+
+  test "message outside its box is finding, and control raised at each width is none":
+    let
+      expected = @["p#spilling", "p#cut"]
+      control = %*[
+        {"element": "p#spilling", "words": "a", "width": 861, "overflow": 90},
+        {"element": "p#cut", "words": "a", "width": 861, "overflow": 20},
+        {"element": "p#spilling", "words": "a", "width": 320, "overflow": 90},
+        {"element": "p#cut", "words": "a", "width": 320, "overflow": 20}]
+      spilled = %*{"control": control, "docket.worded": [
+        {"element": "span.v", "words": "none none none", "width": 320, "overflow": 37}]}
+    check checkSpilled(spilled, expected, [861, 320], "control", "w").mapIt(it.render) == @[
+      "w/docket.worded.html:0: span.v `none none none`: Longer words leave their box, which " &
+          "grows or wraps in every language (XIII.9), at `320 px` wide; got `37 px` past edge."]
+
+
+  test "control of false language absent at one width is blind there, and stray one is finding":
+    let
+      once = %*{"control": [
+        {"element": "p#spilling", "words": "a", "width": 861, "overflow": 90}]}
+      blind = checkSpilled(once, ["p#spilling"], [861, 320], "control", "w")
+    check blind.len == 1 and "Check is blind at `320 px`" in blind[0].message  # width skipped
+    let wrapping = %*{"control": [
+      {"element": "p#spilling", "words": "a", "width": 320, "overflow": 90},
+      {"element": "p#wrapping", "words": "a", "width": 320, "overflow": 1}]}
+    check checkSpilled(wrapping, ["p#spilling"], [320], "control", "w").len == 1  # wraps, yet read
+    let none = checkSpilled(newJObject(), [], [320], "control", "w")
+    check none.len == 1 and "proves nothing" in none[0].message  # vacuous control refused
+
+
   test "harness reads control of layout for layout alone, and of font faces for text alone":
     let pages = ["h/docket.html", "h/home.html"]
     check argumentsHarness(
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
-      "h/control_render.html", [861, 320], pages, some("f/control.html"),
+      "b/spilled.json", "h/control_render.html", [861, 320], pages,
+      ["w/home.worded.html", "w/control_worded.html"], some("f/control.html"),
     ) == @[
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
-      "--widths", "861,320", "--widths-picked", "861,320", "h/docket.html", "h/home.html",
-      "--layout-only", "h/control_render.html", "--text-only", "f/control.html",
+      "b/spilled.json", "--widths", "861,320", "--widths-picked", "861,320", "h/docket.html",
+      "h/home.html", "--layout-only", "h/control_render.html", "--words-only",
+      "w/home.worded.html", "--words-only", "w/control_worded.html", "--text-only",
+      "f/control.html",
     ]  # each page read for both, control of layout never for text, so out of `written.json`
     check argumentsHarness(
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
-      "h/control_render.html", [320], pages, none(string),
+      "b/spilled.json", "h/control_render.html", [320], pages, [], none(string),
     ) == @[
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
-      "--widths", "320", "--widths-picked", "320", "h/docket.html", "h/home.html", "--layout-only",
-      "h/control_render.html",
+      "b/spilled.json", "--widths", "320", "--widths-picked", "320", "h/docket.html",
+      "h/home.html", "--layout-only", "h/control_render.html",
     ]  # no control page of font faces, so `written.json` holds pages alone
 
 
@@ -5872,7 +6213,7 @@ suiteInProc "Internal: Driver":
     let branches = branched(driver)
     var handed: seq[string]
     for verb, body in branches:
-      if "delegated()" in body: handed.add verb
+      if "delegated(" in body: handed.add verb
     check handed.sorted == dispatched(verbs).sorted  # each verb handed on is answered there
     check "types" notin handed and "system" notin handed  # neither compiles project code
     check "types()" in branches["drive"] and "browser()" in branches["drive"]  # readied first
@@ -5898,8 +6239,8 @@ suiteInProc "Internal: Driver":
     let
       start = verbs.find("proc renderedChecked(")
       body = verbs[start..<verbs.find("\n\n\n", start)]
-    check "PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, path_control," in
-        body
+    check "PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, PATH_SPILLED,\n" &
+        "      path_control, widths, paths, paths_worded, control_font_faces," in body
       # arguments of `argumentsHarness`, held by `Internal: Render`
     check "widths = widthsNarrowest(text_shell)" in body  # widths come from shell pages ship
     check "checkCrowded(readDocument(PATH_CROWDED)" in body  # judge reads file harness writes
@@ -5911,7 +6252,24 @@ suiteInProc "Internal: Driver":
       # judge reads walked file, held to control at each width harness tapped
     check "bodyControl(cards, boxes, picks, walks, htmlWalker(compileScript(ENTRY_WALKER)))," in
         body  # control runs style and script Progress page runs
+    check "readDocument(PATH_SPILLED), spilledExpected(messages), widths, CONTROL_WORDED," in body
+      # judge reads messages outside their box, held to control of false language
     check "checkWritten(readDocument(PATH_WRITTEN)" in body  # and holds file it writes for koch
+
+
+  test "drive builds false language beside its other work, and reads words no table holds":
+    let
+      start = verbs.find("proc drive() =")
+      body = verbs[start..<verbs.find("\n\n\n", start)]
+
+    func flags(source: string): string =
+      ## Read flags of build in false language, as source spells them.
+      let first = source.find("FLAGS_WORDED = [")
+      source[first..<source.find('\n', first)]
+
+    check body.find("startWorded()") < body.find("inspect()")  # it runs beside rest
+    check "findings.add wordedChecked(process_worded)" in body  # its findings are findings
+    check flags(driver) == flags(verbs) and "words_long" in flags(driver)  # twins agree
 
 
   test "header table names files verbs write":

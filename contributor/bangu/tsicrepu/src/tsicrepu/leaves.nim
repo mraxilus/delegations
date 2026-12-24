@@ -1,8 +1,10 @@
 ## Gather sounds heard into leaves: syllables, missing syllables and pauses.
 ##   Authority is `The Complete Lojban Language` (CLL), 3.3 and 3.9.
-##   Leaves hold what was heard and nothing else: no word, no guess and no correction.
+##   Leaves hold what was heard, and mark what was not heard clearly: no word and no correction.
 ##     Sound nobody can make out stays unclear, and other projects of `bangu` fill it.
-##     So wrong sound stays wrong too: parser marks it, and arborist mends tree.
+##       Its likeliest sound stands between marks, as `¿e?`, since Architect ruled so (#918D9).
+##       So reader never takes guess for clear sound, and may drop it.
+##     Wrong sound stays wrong too: parser marks it, and arborist mends tree.
 ##   Leaf settles once next nucleus or pause comes, since consonants before it may close syllable.
 ##     Leaf that settled never changes, so live reader takes each as it comes.
 ##     Cost: each syllable waits for next one, or for pause.
@@ -45,6 +47,8 @@ type  #  Define what is heard, and what is gathered from it.
     of true: sound*: Sound
     of false:
       chances*: Chances  ## Give chance of each reason that sound is unclear.
+      guess*: Option[Sound]
+        ## Name likeliest sound, which is often wrong; none where that is glottal stop.
       as_nucleus*: bool  ## Take sound as vowel, which makes syllable, and as consonant else.
 
   KindLeaf* {.pure.} = enum  ## Define kinds of leaf.
@@ -52,7 +56,7 @@ type  #  Define what is heard, and what is gathered from it.
 
   Leaf* = object  ## Define one leaf of tree: letters, place in text, and time in audio.
     kind*: KindLeaf
-    letters*: string  ## Spell sounds of leaf, with `MARK_UNCLEAR` for unclear one.
+    letters*: string  ## Spell sounds of leaf, each unclear one between its marks (`spell`).
     start*, finish*: int  ## Give bytes of text that leaf spans, as parser counts them.
     time_start*, time_finish*: Moment
     stress*: Option[Percent]  ## Give chance of stress, where syllable has nucleus that tells.
@@ -66,6 +70,7 @@ type  #  Define what is heard, and what is gathered from it.
 
 const  #  Fix how letters show what is unclear, and what is stressed.
   MARK_UNCLEAR* = '?'  ## Mark unclear sound in letters; CLL gives it no sound (3.1).
+  MARK_GUESS* = "¿"  ## Open guess of unclear sound, which `MARK_UNCLEAR` closes (#918D9).
   SOUNDS_MOST = 20  ## Bound sounds that wait for next vowel; words hold far fewer (3.7).
   STRESS_CLEAR* = Percent(70)  ## Fix least chance of stress that makes capitals.
 
@@ -125,6 +130,26 @@ func countCoda(cluster: openArray[Heard]): int =
     while result > 0 and isInitial(cluster[result-1], cluster[result]): dec result
 
 
+func spell(heards: openArray[Heard]): string =
+  ## Spell sounds of one syllable, and guess of each unclear one between marks, as `¿e?`.
+  ##   Neighbours share one pair of marks, as `¿dj?`, since reader takes each letter for sound.
+  ##     Two whose letters meet as diphthong stand apart, as `¿a?¿i?` and `¿ia?¿i?` (3.5).
+  ##   Unclear sound with no guess is `?` alone.
+  var prev = ""  # Letters of guess that last mark closes, right before sound.
+  for heard in heards:
+    if heard.is_clear:
+      result.add $heard.sound
+      prev = ""
+      continue
+    let guess = if heard.guess.isSome: $heard.guess.get else: ""
+    if guess.len > 0:
+      let is_shared = prev.len > 0 and not SOUNDS_DIPHTHONG.anyIt($it == prev[^1] & guess[0])
+      if is_shared: result.setLen(result.len - 1) else: result.add MARK_GUESS
+      result.add guess
+    result.add MARK_UNCLEAR
+    prev = guess
+
+
 func settle(collector: var Collector, count: int): Leaf =
   ## Settle first sounds kept as one leaf, at its place in text.
   ##   Comma parts it from syllable before (3.3), but apostrophe parts two syllables itself (3.9).
@@ -132,14 +157,13 @@ func settle(collector: var Collector, count: int): Leaf =
   collector.heards = collector.heards[count..^1]
   result = Leaf(
     kind: if heards.allIt(it.is_clear): KindLeaf.Syllable else: KindLeaf.Missing,
+    letters: heards.spell,
     time_start: heards[0].time_start,
     time_finish: heards[^1].time_finish
   )
   var weights: array[Reason, float]
   for heard in heards:
-    if heard.is_clear: result.letters.add $heard.sound
-    else:
-      result.letters.add MARK_UNCLEAR
+    if not heard.is_clear:
       for reason in Reason: weights[reason] += float(heard.chances[reason])
     if heard.isNucleus: result.stress = heard.stress  # Syllable has one nucleus at most.
   if result.kind == KindLeaf.Missing: result.chances = weights.toChances
@@ -162,6 +186,8 @@ func gather*(collector: var Collector, heard: Heard): seq[Leaf] =
   if not heard.is_clear:
     doAssert heard.chances.sum == 100,
       "Chances of unclear sound should be 100 in all; got `" & $heard.chances.sum & "`."
+    doAssert heard.guess != some(Sound.Pause),
+      "Guess should be no pause, since its period in text would claim one."
   collector.time_finish = heard.time_finish
   if heard.is_clear and heard.sound == Sound.Pause:
     if collector.heards.len > 0: result.add collector.settle(collector.heards.len)

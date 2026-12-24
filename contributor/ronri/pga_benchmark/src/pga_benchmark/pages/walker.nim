@@ -16,7 +16,7 @@
 
 import std/[algorithm, dom, options, sequtils, strutils, tables]
 
-import ./hops
+import ./[hops, words]
 
 
 type
@@ -40,6 +40,9 @@ const
     ## List classes selection gives, so clearing takes each back.
   ROOM_MARGIN = 8.0  ## Keep box this far, in CSS pixels, from each edge of room.
   TAG_HEIGHT = 18.0  ## Set height of tag, in units of map; width follows its text.
+  WORDS_SELECTED = words(Message.WalkSelected)  ## Bind words, so script carries no table.
+  WORDS_UP = words(Message.WalkUp)  ## Bind name of arrow up.
+  WORDS_DOWN = words(Message.WalkDown)  ## Bind name of arrow down.
 
 
 proc closest(element: Element; selectors: cstring): Element {.importjs: "#.closest(#)".}
@@ -87,6 +90,7 @@ proc main() =
   if svg == nil: return
   walker.id = "walker"
   walker.setAttribute("hidden", "")
+  walker.setAttribute("lang", cstring($LANGUAGE_SHOWN))  # Stands outside element of body.
   document.body.appendChild(walker)
 
   # Read each frame, text and dashed group of map once.
@@ -249,13 +253,14 @@ proc main() =
       name = proc (id: string): string = boxes[id].element.attribute("data-name")
       block_of = proc (id: string): string = boxes[id].element.attribute("data-block")
       chip = proc (id: string): string =
-        "<button class=\"walker-name\" data-box=\"" & id & "\">" & escaped(name(id)) & "</button>"
+        "<button class=\"walker-name\" data-box=\"" & id & "\">" & toData(escaped(name(id))) &
+            "</button>"
     var blocks: seq[string]
     for member in members:
       if block_of(member.id) notin blocks: blocks.add block_of(member.id)
     let text =
-      if walk.hop == 0: escaped(name(walk.selected)) & " · selected"
-      else: escaped(label(members.len, blocks))
+      if walk.hop == 0: toData(escaped(name(walk.selected))) & " · " & WORDS_SELECTED
+      else: escaped(textHop(members.len, blocks))
     var names = ""
     if walk.is_open:
       names.add "<div class=\"walker-grid\">"
@@ -269,13 +274,13 @@ proc main() =
     else: names = "<div class=\"walker-names\">" & members.mapIt(chip(it.id)).join & "</div>"
     walker.innerHTML = cstring(
       "<div class=\"walker-bar\"><button class=\"walker-arrow\" data-act=\"up\" aria-label=\"" &
-      "Walk one hop up\"" & (if at == 0: " disabled" else: "") & ">↑</button>" &
+      WORDS_UP & "\"" & (if at == 0: " disabled" else: "") & ">↑</button>" &
       "<div class=\"walker-middle\"><div class=\"walker-label\" data-act=\"toggle\" " &
       "role=\"button\" tabindex=\"0\" aria-expanded=\"" & $walk.is_open & "\"><span " &
       "class=\"walker-hop " & side(walk.hop) & "\">" & arrow(walk.hop) & "</span> " & text &
       "<span class=\"walker-grip\">" & (if walk.is_open: "▾" else: "▴") & "</span></div>" &
-      names & "</div><button class=\"walker-arrow\" data-act=\"down\" aria-label=\"Walk one " &
-      "hop down\"" & (if at == hops.high: " disabled" else: "") & ">↓</button></div>")
+      names & "</div><button class=\"walker-arrow\" data-act=\"down\" aria-label=\"" &
+      WORDS_DOWN & "\"" & (if at == hops.high: " disabled" else: "") & ">↓</button></div>")
     ring()
     keep()
 

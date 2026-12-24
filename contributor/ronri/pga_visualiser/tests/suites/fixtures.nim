@@ -49,6 +49,14 @@ const  #  Fix sample count and extent, tolerance of comparison, and frame suites
     ## Set frame most suites open camera on: wide enough that opening stands its least, 19 units.
 
 
+func said*(key: Wording): string = $wordingText(LANGUAGE_DEFAULT, key)
+  ## Read words of `key` in language each front-end opens in.
+
+
+func kindSaid*(m: Multivector): string = kindText(LANGUAGE_DEFAULT, m)
+  ## Read kind of `m` in language each front-end opens in.
+
+
 let ORIGIN* = Position(x: 0, y: 0, z: 0)  ## Hold world origin, as position.
 
 

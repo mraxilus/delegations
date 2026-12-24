@@ -26,7 +26,7 @@
 import std/[algorithm, json, math, options, sequtils, strutils, tables]
 
 import ../markdown
-import ./shell
+import ./[shell, words]
 from ../gaps import TOLERANCE
 from ../report import isModuleLibrary, median
 
@@ -58,9 +58,11 @@ type  # Define rows of docket with their figures, and parts of page that shows t
   Axis = object
     ## Define log axis every deviation bar on page shares: whole powers of two, low to high.
     exponent_low, exponent_high: int
+  Measure {.pure.} = enum  ## Define measures of row, each by class its bar takes.
+    Multiplies = "multiplies", Bytes = "bytes", Time = "time"
   Deviation = object
     ## Define one deviation bar: library over lower bound it is measured against, and its marks.
-    name_measure: string  ## Name measure bar shows: multiplies, bytes or time.
+    measure: Measure  ## Tell which measure bar shows.
     ratio: float  ## Give ratio of library over lower bound; zero where none reads.
     is_over_zero: bool
       ## Tell whether lower bound is zero and library spends above it, so bar runs to axis end.
@@ -93,19 +95,25 @@ const  # List operand kinds, sorts and filters that docket page offers.
   KINDS = ["point", "line", "plane", "motor", "flector", "round_point", "dipole", "circle",
     "sphere", "flat_point", "flat_line", "flat_plane", "scalar"]
     ## List operand kinds as typed measurand's id spells them, in order operand dropdown lists them.
-  SORTS = [("bytes", "bytes moved, furthest over lower bound"),
-    ("multiplies", "multiplies, furthest over lower bound"), ("time", "time ratio, greatest"),
-    ("spread", "spread of run ratios, widest"), ("divides", "divides, most"),
-    ("checks", "error checks, most")]
+  SORTS = [("bytes", Message.SortBytes), ("multiplies", Message.SortMultiplies),
+    ("time", Message.SortTime), ("spread", Message.SortSpread), ("divides", Message.SortDivides),
+    ("checks", Message.SortChecks)]
     ## Sort key and its option; row's rank under key is custom property `--o-<key>`.
-  SHOWS = [("over", "over on any measure", false),
-    ("over-multiplies", "over lower bound on multiplies", false),
-    ("over-bytes", "over lower bound on bytes moved", false),
-    ("over-time", "time over " & textRatio(TOLERANCE), false),
-    ("at-bound", "at lower bound on both counts", false), ("chain", "chains", false),
-    ("checks", "with error checks", false), ("fills", "with zero fills", false),
-    ("nan", "returns NaN", false), ("typed", "typed measurands only", true)]
-    ## Pair row class with its option, and whether option shows only beside typed measurands.
+  SHOWS = [("over", words(Message.ShowOver), false),
+    ("over-multiplies", words(Message.ShowOverMultiplies), false),
+    ("over-bytes", words(Message.ShowOverBytes), false),
+    ("over-time", textTimeOver(TOLERANCE), false),
+    ("at-bound", words(Message.ShowAtBound), false), ("chain", words(Message.ShowChain), false),
+    ("checks", words(Message.ShowChecks), false), ("fills", words(Message.ShowFills), false),
+    ("nan", words(Message.ShowNan), false), ("typed", words(Message.ShowTyped), true)]
+    ## Pair row class with words of its option, and whether option shows only beside typed
+    ##   measurands. Words stand here, since one of them holds value.
+  LUT_MESSAGE_BY_MEASURE: array[Measure, Message] = [
+    Measure.Multiplies: Message.MeasureMultiplies,
+    Measure.Bytes: Message.MeasureBytes,
+    Measure.Time: Message.MeasureTime,
+  ]
+    ## Name message beside bar of each measure.
 
 
 
@@ -242,13 +250,13 @@ func metric(bound: Option[FiguresBound], is_bytes: bool): Option[int] =
   else: some(bound.get.multiplies)
 
 
-func target(row: Row, is_bytes: bool): (Option[int], string) =
-  ## Read what row's count is measured against, with its name.
+func target(row: Row, is_bytes: bool): (Option[int], bool) =
+  ## Read what row's count is measured against, and whether that is reference.
   ##   Reference on typed row that carries one, multivector lower bound else.
   if not row.is_general and row.reference.isSome:
-    (metric(row.reference, is_bytes), "reference")
+    (metric(row.reference, is_bytes), true)
   else:
-    (metric(row.bound, is_bytes), "multivector lower bound")
+    (metric(row.bound, is_bytes), false)
 
 
 func ratioCount(row: Row, is_bytes: bool): float =
@@ -346,37 +354,43 @@ func htmlFacts(sheet: Sheet, rows: openArray[Row]): string =
     ratios_typed = rows.filterIt(not it.is_general).mapIt(it.ratioTime).filterIt(it > 0).sorted
     fill = shareFill(sheet)
   result = "<dl class=\"facts\">"
-  for (tally, name_class, noun) in [(general, "typed-off", "operations"),
-      (typed, "typed-only", "measurands")]:
-    result.add "<div class=\"" & name_class & "\"><dt>" & $tally.at_multiplies & "/" &
-        $tally.bounded & "</dt><dd>" & noun & " at multivector bound on multiplies</dd></div>" &
-        "<div class=\"" & name_class & "\"><dt>" & $tally.at_bytes & "/" & $tally.bounded &
-        "</dt><dd>at it on bytes moved</dd></div>"
-  result.add "<div><dt>" & $fill & "%</dt><dd>of library's modelled bytes are zero fill</dd></div>"
-  for (ratios, name_class, against) in [(ratios_general, "typed-off", "dense form"),
-      (ratios_typed, "typed-only", "reference")]:
+  for (name_class, at_bound, bounded, message) in [
+    ("typed-off", general.at_multiplies, general.bounded, Message.FactOperationsMultiplies),
+    ("typed-off", general.at_bytes, general.bounded, Message.FactOperationsBytes),
+    ("typed-only", typed.at_multiplies, typed.bounded, Message.FactMeasurandsMultiplies),
+    ("typed-only", typed.at_bytes, typed.bounded, Message.FactMeasurandsBytes),
+  ]:
+    result.add "<div class=\"" & name_class & "\"><dt>" & grouped(at_bound) & "/" &
+        grouped(bounded) & "</dt><dd>" & words(message) & "</dd></div>"
+  result.add "<div><dt>" & textPercent(fill) & "</dt><dd>" & words(Message.FactFill) &
+      "</dd></div>"
+  for (ratios, name_class, is_dense) in [(ratios_general, "typed-off", true),
+      (ratios_typed, "typed-only", false)]:
     if ratios.len == 0: continue
-    result.add "<div class=\"" & name_class & "\"><dt>" & textRatio(ratios[ratios.len div 2]) &
-        "</dt><dd>median time over " & against & ", worst " & textRatio(ratios[^1]) & "</dd></div>"
+    let (median, compared) = textMedianOver(is_dense, ratios[ratios.len div 2], ratios[^1])
+    result.add "<div class=\"" & name_class & "\"><dt>" & median & "</dt><dd>" & compared &
+        "</dd></div>"
   result.add "</dl>"
   let sums = [(general, "typed-off"), (typed, "typed-only")]
-  result.add "<div class=\"aggregate\"><div class=\"legend\"><span class=\"library\">library " &
-      "now</span><span class=\"bound\">multivector lower bound</span><span class=\"reference " &
-      "typed-only\">reference</span></div>"
-  for (label, index) in [("Multiplies, summed", 0), ("Bytes moved, summed", 1)]:
+  result.add "<div class=\"aggregate\"><div class=\"legend\"><span class=\"library\">" &
+      words(Message.SumLibrary) & "</span><span class=\"bound\">" & words(Message.SideBound) &
+      "</span><span class=\"reference typed-only\">" & words(Message.SideReference) &
+      "</span></div>"
+  for (label, index) in [(words(Message.SumMultiplies), 0), (words(Message.SumBytes), 1)]:
     for (tally, name_class) in sums:
       let top = max(
         [tally.sums_library[index], tally.sums_bound[index],
           tally.sums_reference[index]],
       )
       result.add "<div class=\"" & name_class & "\"><h4>" & label & "</h4><div class=\"bars\">" &
-          bar("library", tally.sums_library[index], top, "library") &
-          bar("bound", tally.sums_bound[index], top, "multivector lower bound")
+          bar("library", tally.sums_library[index], top, words(Message.SideLibrary)) &
+          bar("bound", tally.sums_bound[index], top, words(Message.SideBound))
       if name_class == "typed-only":
-        result.add bar("reference", tally.sums_reference[index], top, "reference")
-      result.add "</div><p class=\"caption\">" & $tally.full & " " &
-          (if name_class == "typed-only": "measurands with all three" else: "operations") &
-          ".</p></div>"
+        result.add bar(
+          "reference", tally.sums_reference[index], top, words(Message.SideReference)
+        )
+      result.add "</div><p class=\"caption\">" &
+          textSummed(tally.full, name_class == "typed-only") & "</p></div>"
   result.add "</div>"
 
 
@@ -391,27 +405,23 @@ func htmlRow(row: Row, axis: Axis, order: array[SORTS.len, int]): string =
     ## Read deviation of one count: ratio, or excess where lower bound is zero.
     ##   Tick sits at multivector lower bound where typed row is measured against reference.
     let
-      unit = if is_bytes: " bytes" else: " multiplies"
       library = metric(row.library, is_bytes)
-      (target, name_target) = target(row, is_bytes)
-      bound = metric(row.bound, is_bytes)
-    result.name_measure = if is_bytes: "bytes" else: "multiplies"
+      (target, is_reference) = target(row, is_bytes)
+      bound = if is_reference: metric(row.bound, is_bytes) else: none(int)
+    result.measure = if is_bytes: Measure.Bytes else: Measure.Multiplies
     if library.isNone:
-      result.label = "none"
-      result.tip = "no library function: expression calls several"
+      result.label = words(Message.NoneFigure)
+      result.tip = words(Message.FunctionLacking)
       return
     if target.isNone:
-      result.label = "none"
-      result.tip = "library " & grouped(library.get) & unit & "; nothing derived to measure against"
+      result.label = words(Message.NoneFigure)
+      result.tip = textSpentAlone(is_bytes, library.get)
       return
-    result.tip = "library " & grouped(library.get) & unit & ", " & name_target & " " &
-        grouped(target.get)
-    if name_target == "reference" and bound.isSome:
-      result.tip.add ", multivector lower bound " & grouped(bound.get)
-      if bound.get > 0 and target.get > 0: result.tick = bound.get / target.get
+    result.tip = textSpent(is_bytes, library.get, target.get, is_reference, bound)
+    if bound.isSome and bound.get > 0 and target.get > 0: result.tick = bound.get / target.get
     if target.get == 0 and library.get > 0:
       result.is_over_zero = true
-      result.label = grouped(library.get) & " over 0"
+      result.label = textOverZero(library.get)
     else:
       result.ratio = row.ratioCount(is_bytes)
       result.label = textRatio(result.ratio)
@@ -420,24 +430,21 @@ func htmlRow(row: Row, axis: Axis, order: array[SORTS.len, int]): string =
     ## Read deviation of time, with each run's ratio.
     ##   Ratio is median run ratio over reference on typed row, and over dense form on general.
     ##   Nanoseconds alone where nothing else is timed.
-    result.name_measure = "time"
+    result.measure = Measure.Time
     if row.ns_library <= 0:
-      result.label = "untimed"
-      result.tip = "no runtime measurement"
+      result.label = words(Message.Untimed)
+      result.tip = words(Message.RunLacking)
       return
-    result.tip = "library " & row.ns_library.fixed(1) & " ns"
     let ratio = row.ratioTime
     if ratio == 0:
-      result.label = row.ns_library.fixed(1) & " ns"
+      result.label = textNanoseconds(row.ns_library)
+      result.tip = textTimeSpent(row.ns_library, 0.0, row.is_general, [])
       return
     let ratios = row.ratiosRuns
     result.ratio = ratio
     result.label = textRatio(ratio)
-    result.tip.add ", " & (if row.is_general: "dense form " else: "reference ") &
-        row.ns_against.fixed(1) & " ns"
-    if ratios.len > 1:
-      result.runs = ratios
-      result.tip.add ", runs " & ratios.mapIt(textRatio(it)).join(" ")
+    if ratios.len > 1: result.runs = ratios
+    result.tip = textTimeSpent(row.ns_library, row.ns_against, row.is_general, result.runs)
 
   func htmlDeviation(deviation: Deviation, axis: Axis): string =
     ## Render one deviation bar on shared axis.
@@ -456,51 +463,58 @@ func htmlRow(row: Row, axis: Axis, order: array[SORTS.len, int]): string =
       marks.add "<b style=\"left:" & axis.position(deviation.tick).fixed & "%\"></b>"
     for run in deviation.runs:
       marks.add "<s style=\"left:" & axis.position(run).fixed & "%\"></s>"
-    let
-      is_bare = deviation.ratio == 0 and not deviation.is_over_zero
-      name = if deviation.name_measure == "bytes": "bytes moved" else: deviation.name_measure
-    "<div class=\"deviation " & deviation.name_measure & (if is_bare: " bare" else: "") &
-        "\" title=\"" & escapeHtml(deviation.tip) & "\"><span class=\"k\">" & name &
-        "</span><div class=\"axis\">" & marks & "</div><span class=\"v\">" &
+    let is_bare = deviation.ratio == 0 and not deviation.is_over_zero
+    "<div class=\"deviation " & $deviation.measure & (if is_bare: " bare" else: "") &
+        "\" title=\"" & escapeHtml(deviation.tip) & "\"><span class=\"k\">" &
+        words(LUT_MESSAGE_BY_MEASURE[deviation.measure]) & "</span><div class=\"axis\">" & marks &
+        "</div><span class=\"v\">" &
         escapeHtml(deviation.label) & "</span></div>"
 
   func detail(row: Row): string =
     ## Render row's breakdown: expression, citation, shape, time, and counts by cause.
     ##   Dense form stands beside library on general row, as reference does on typed one.
     let shape =
-      if row.bound.isNone: "no derived shape"
-      elif row.bound.get.is_chain: "chain: " & row.bound.get.steps.join(" → ")
-      else: row.bound.get.shape
-    result = "<div class=\"detail\"><p>" & code(row.expression) & " · " & escapeHtml(row.cite) &
-        " · " & escapeHtml(shape) & "</p>"
+      if row.bound.isNone: words(Message.ShapeLacking)
+      elif row.bound.get.is_chain: textChain(row.bound.get.steps.join(" → "))
+      else: toData(row.bound.get.shape)
+    result = "<div class=\"detail\"><p>" & code(row.expression) & " · " &
+        toData(escapeHtml(row.cite)) & " · " & escapeHtml(shape) & "</p>"
     if row.library.isSome:
       let library = row.library.get
-      result.add "<p>Library: " & $library.fills & " zero fills, " &
-          $library.count_intermediates & " intermediates, " & $library.copies & " copies, " &
-          $library.checks & " error checks, " & $library.divides & " divides, " &
-          (if library.is_inline: "inline" else: "not inline") & ".</p>"
+      result.add "<p>" & textMovement(
+        library.fills,
+        library.count_intermediates,
+        library.copies,
+        library.checks,
+        library.divides,
+        library.is_inline,
+      ) & "</p>"
     if row.ns_library > 0:
-      result.add "<p>Time, median of " & $max(1, row.ns_runs_library.len) & " runs: library " &
-          row.ns_library.fixed(1) & " ns"
-      if row.ns_against > 0:
-        result.add (if row.is_general: ", dense form " else: ", reference ") &
-            row.ns_against.fixed(1) & " ns"
-      result.add ".</p>"
-    result.add "<div class=\"table\"><table><tr><th></th><th>multiplies</th><th>bytes read</th>" &
-        "<th>written</th><th>zero fill</th><th>intermediates</th><th>copies</th>" &
-        "<th>bytes moved</th></tr>"
-    for (name, side, name_class) in [("library", row.library, ""),
-        ("reference", row.reference, " class=\"typed-only\""), ("dense form", row.dense, "")]:
+      result.add "<p>" & textTimeMedian(
+        max(1, row.ns_runs_library.len),
+        row.ns_library,
+        row.ns_against,
+        row.is_general,
+      ) & "</p>"
+    result.add "<div class=\"table\"><table><tr><th></th>"
+    for column in [Message.MeasureMultiplies, Message.BytesRead, Message.BytesWritten,
+        Message.BytesFill, Message.BytesIntermediates, Message.BytesCopies, Message.MeasureBytes]:
+      result.add "<th>" & words(column) & "</th>"
+    result.add "</tr>"
+    for (message, side, name_class) in [(Message.SideLibrary, row.library, ""),
+        (Message.SideReference, row.reference, " class=\"typed-only\""),
+        (Message.SideDense, row.dense, "")]:
       if side.isNone: continue
       let figures = side.get
-      result.add "<tr" & name_class & "><td>" & name & "</td><td>" & grouped(figures.multiplies) &
+      result.add "<tr" & name_class & "><td>" & words(message) & "</td><td>" &
+          grouped(figures.multiplies) &
           "</td><td>" & grouped(figures.read) & "</td><td>" & grouped(figures.written) &
           "</td><td>" & grouped(figures.zeroed) & "</td><td>" & grouped(figures.intermediates) &
           "</td><td>" & grouped(figures.copied) & "</td><td>" & grouped(figures.bytes) &
           "</td></tr>"
     if row.bound.isSome:
       let bound = row.bound.get
-      result.add "<tr><td>multivector lower bound</td><td>" & grouped(bound.multiplies) &
+      result.add "<tr><td>" & words(Message.SideBound) & "</td><td>" & grouped(bound.multiplies) &
           "</td><td>" & grouped(bound.read) & "</td><td>" & grouped(bound.written) &
           "</td><td>0</td><td>0</td><td>0</td><td>" & grouped(bound.bytes) & "</td></tr>"
     result.add "</table></div></div>"
@@ -529,14 +543,14 @@ func htmlRow(row: Row, axis: Axis, order: array[SORTS.len, int]): string =
   for index, (key, _) in SORTS: ranks.add "--o-" & key & ":" & $order[index]
   let
     nan =
-      if row.share_nan > 0: chip("NaN " & $int(round(100 * row.share_nan)) & "%", "fail") else: ""
-    words = (@[row.measurand, row.id, row.symbol, row.operation.replace('_', ' '),
+      if row.share_nan > 0: chip(textNan(int(round(100 * row.share_nan))), "fail") else: ""
+    found = (@[row.measurand, row.id, row.symbol, row.operation.replace('_', ' '),
       row.expression] & row.operands.mapIt(it.replace('_', ' '))).filterIt(it.len > 0)
   "<details class=\"" & classes.join(" ") & "\" style=\"" & ranks.join(";") &
-      "\" data-find=\"" & escapeHtml(words.join(" ").toLowerAscii) &
+      "\" data-find=\"" & escapeHtml(found.join(" ").toLowerAscii) &
       "\"><summary><span class=\"op\">" &
-      "<span class=\"n\">" & escapeHtml(row.measurand) & "</span><span class=\"sub\">" &
-      escapeHtml(row.id) & " · " & escapeHtml(row.symbol) & "</span>" & nan & "</span>" &
+      "<span class=\"n\">" & toData(escapeHtml(row.measurand)) & "</span><span class=\"sub\">" &
+      toData(escapeHtml(row.id) & " · " & escapeHtml(row.symbol)) & "</span>" & nan & "</span>" &
       htmlDeviation(deviationCount(row, false), axis) &
       htmlDeviation(deviationCount(row, true), axis) & htmlDeviation(deviationTime(row), axis) &
       "</summary>" & detail(row) & "</details>"
@@ -581,19 +595,23 @@ func htmlProposals(sheets: openArray[Sheet], overlays: openArray[Overlay]): stri
         elif is_at_bound_proposal: inc result[index].gained
         elif is_at_bound_now: inc result[index].lost
 
-  func htmlCount(parity: Parity; name_measure, title_algebra: string): string =
+  func htmlCount(parity: Parity; is_bytes: bool; title_algebra: string): string =
     ## Render one count as bar over operations bounded now, segment per fate, counts beside.
     ##   Label names both totals where proposal drops operation, else one.
     let
       (now, proposal) = (parity.kept + parity.lost, parity.kept + parity.gained)
-      label =
-        if parity.bounded == parity.bounded_proposal:
-          $now & " → " & $proposal & " of " & $parity.bounded
-        else:
-          $now & " of " & $parity.bounded & " → " & $proposal & " of " & $parity.bounded_proposal
-      tip = title_algebra & ", " & name_measure & ": " & $now & " of " & $parity.bounded &
-          " at bound now, " & $proposal & " of " & $parity.bounded_proposal &
-          " with proposal; " & $parity.gained & " brought to it, " & $parity.lost & " taken off it"
+      label = textParity(now, parity.bounded, proposal, parity.bounded_proposal)
+      tip = textParityWhole(
+        title_algebra,
+        is_bytes,
+        now,
+        parity.bounded,
+        proposal,
+        parity.bounded_proposal,
+        parity.gained,
+        parity.lost,
+      )
+      name = words(if is_bytes: Message.MeasureBytes else: Message.MeasureMultiplies)
     var
       marks: string
       at = 0.0
@@ -604,73 +622,49 @@ func htmlProposals(sheets: openArray[Sheet], overlays: openArray[Overlay]): stri
       marks.add "<i class=\"" & name_class & "\" style=\"left:" & at.fixed & "%;width:" &
           width.fixed & "%\"></i>"
       at += width
-    "<div class=\"count\" title=\"" & escapeHtml(tip) & "\"><span class=\"k\">" & name_measure &
+    "<div class=\"count\" title=\"" & escapeHtml(tip) & "\"><span class=\"k\">" & name &
         "</span><div class=\"track\">" & marks & "</div><span class=\"v\">" & label &
         "</span></div>"
 
   if overlays.len == 0: return ""
-  result = "<section class=\"block\"><h2>Proposals against the bound</h2><p class=\"note\">" &
-      "Each proposal's evaluation replaces the functions it changes; the rest stay as baselines " &
-      "hold them. Each bar spans the operations bounded now; beside it, how many stand at the " &
-      "multivector lower bound now → with the proposal.</p><div class=\"legend\"><span " &
-      "class=\"kept\">at bound now and with proposal</span><span class=\"gained\">brought to " &
-      "bound by proposal</span><span class=\"lost\">taken off bound by proposal</span></div>" &
-      "<div class=\"parities\"><div class=\"parity parity-head\" aria-hidden=\"true\">" &
-      "<span>Proposal</span><div class=\"line\"><span>Algebra</span><span>At bound on " &
-      "multiplies</span><span>At bound on bytes moved</span></div></div>"
+  result = "<section class=\"block\"><h2>" & words(Message.ParityTitle) &
+      "</h2><p class=\"note\">" & words(Message.ParityNote) &
+      "</p><div class=\"legend\"><span class=\"kept\">" & words(Message.ParityKept) &
+      "</span><span class=\"gained\">" & words(Message.ParityGained) &
+      "</span><span class=\"lost\">" & words(Message.ParityLost) &
+      "</span></div><div class=\"parities\"><div class=\"parity parity-head\" " &
+      "aria-hidden=\"true\"><span>" & words(Message.ColumnProposal) &
+      "</span><div class=\"line\"><span>" & words(Message.ParityAlgebra) & "</span><span>" &
+      words(Message.ParityMultiplies) & "</span><span>" & words(Message.ParityBytes) &
+      "</span></div></div>"
   for overlay in overlays:
     var lines: string
     for sheet in sheets:
       if sheet.name notin overlay.functions: continue
       let parities = parities(sheet, overlay.functions[sheet.name])
       lines.add "<div class=\"line\"><span>" & sheet.title & "</span>" &
-          htmlCount(parities[0], "multiplies", sheet.title) &
-          htmlCount(parities[1], "bytes moved", sheet.title) & "</div>"
+          htmlCount(parities[0], false, sheet.title) &
+          htmlCount(parities[1], true, sheet.title) & "</div>"
     if lines.len == 0: continue
     let title =
       if overlay.url.len > 0:
-        "<a href=\"" & escapeHtml(overlay.url) & "\">" & escapeHtml(overlay.title) & "</a>"
-      else: escapeHtml(overlay.title)
+        "<a href=\"" & escapeHtml(overlay.url) & "\">" & toData(escapeHtml(overlay.title)) & "</a>"
+      else: toData(escapeHtml(overlay.title))
     result.add "<div class=\"parity\"><p>" & title & "</p><div class=\"lines\">" & lines &
         "</div></div>"
   result.add "</div></section>"
 
 
 const  # Spell fixed markup of docket page: legend, method and style.
-  LEGEND = """<div class="legend"><span class="mark-bar">library over what it is measured
-against, log scale</span><span class="mark-origin typed-off">×1: multivector lower bound for
-counts, dense form for time</span><span class="mark-origin typed-only">×1: reference on typed
-rows; multivector lower bound and dense form on general ones</span><span class="mark-tick
-typed-only">multivector lower bound</span><span class="mark-runs">each run</span></div>"""
+  LEGEND = "<div class=\"legend\"><span class=\"mark-bar\">" & words(Message.LegendBar) &
+      "</span><span class=\"mark-origin typed-off\">" & words(Message.LegendOriginGeneral) &
+      "</span><span class=\"mark-origin typed-only\">" & words(Message.LegendOriginTyped) &
+      "</span><span class=\"mark-tick typed-only\">" & words(Message.SideBound) &
+      "</span><span class=\"mark-runs\">" & words(Message.LegendRuns) & "</span></div>"
     ## Draw legend of deviation bars, same for every algebra.
-  METHOD = """<section class="block"><details><summary>How each figure is computed</summary>
-<pre class="formula">W = sizeof(Multivector) = 2^D × 8 bytes
-
-multiplies    = terms `) * (` in emitted C, callees folded, loops by trip
-zero fills    = `nimZeroMem` calls
-intermediates = local full-width multivectors declared
-copies        = whole-object assignments
-
-bytes moved   = operands read + result written
-              + (zero fills + intermediates + copies) × W
-
-multivector lower bound, derived from axioms:
-bytes         = operands × W + result width        no fill, no intermediate, no copy
-multiplies    = terms metric keeps                 wedge 3^D; geometric 4 per dimension,
-                                                   3 per null one
-chain: multiplies sum steps of its definition, an estimate
-
-bar           = library ÷ what row is measured against, log scale
-                typed row: reference, tick at multivector lower bound
-                general row: multivector lower bound, and dense form for time
-time          = median over runs of library ÷ that, within each run
-                one tick at each run's ratio
-
-dense form    = each coefficient once, as sum of terms library's tables keep: no fill,
-                no intermediate, no call; operand already a product binds scalars</pre>
-<p class="note">Bytes are modelled from the C, not measured. They rank two versions of one
-operation, and do not predict time across different operations. Inspect one yourself with
-<code>nim r tools/build.nim show ∧</code>.</p></details></section>"""
+  METHOD = "<section class=\"block\"><details><summary>" & words(Message.MethodTitle) &
+      "</summary><pre class=\"formula\">" & words(Message.Method) & "</pre><p class=\"note\">" &
+      textMethodNote("<code>nim r tools/build.nim show ∧</code>") & "</p></details></section>"
     ## Explain method, same for every algebra.
   STYLE = """
 .overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
@@ -779,24 +773,30 @@ func bodyDocket*(
         for kind in row.operands:
           if sheet.name notin kinds.mgetOrPut(kind, @[]): kinds[kind].add sheet.name
     let names_operation = operations.keys.toSeq.sorted
-    var html = "<div class=\"controls\">" & LEGEND & "<label class=\"control\">Find <input " &
-        "type=\"search\" id=\"find\" placeholder=\"wedge, ∧, G060\" autocomplete=\"off\">" &
-        "</label><label class=\"control\">Sort <select id=\"sort\">"
-    for index, (key, label) in SORTS: html.add option(key, label, @[], index == 0)
-    html.add option("docket", "docket order", @[]) & "</select></label><label " &
-        "class=\"control\">Show <select id=\"show\">" & option("all", "all measurands", @[], true)
+    var html = "<div class=\"controls\">" & LEGEND & "<label class=\"control\">" &
+        words(Message.ControlFind) & " <input type=\"search\" id=\"find\" placeholder=\"" &
+        toData("wedge, ∧, G060") &
+        "\" autocomplete=\"off\"></label><label class=\"control\">" &
+        words(Message.ControlSort) & " <select id=\"sort\">"
+    for index, (key, message) in SORTS: html.add option(key, words(message), @[], index == 0)
+    html.add option("docket", words(Message.SortDocket), @[]) & "</select></label><label " &
+        "class=\"control\">" & words(Message.ControlShow) & " <select id=\"show\">" &
+        option("all", words(Message.ShowAll), @[], true)
     for (name_class, label, is_typed_only) in SHOWS:
       html.add option(name_class, label, if is_typed_only: @["typed-only"] else: @[])
-    html.add "</select></label><label class=\"control\">Operation <select id=\"operation\">" &
-        option("all", "every operation", @[], true)
+    html.add "</select></label><label class=\"control\">" & words(Message.ControlOperation) &
+        " <select id=\"operation\">" & option("all", words(Message.OperationEvery), @[], true)
     for name in names_operation:
       let entry = operations[name]
-      html.add option(name, strip(name & " " & entry.symbol), entry.algebras.mapIt("in-" & it) &
+      html.add option(name, toData(strip(name & " " & entry.symbol)),
+        entry.algebras.mapIt("in-" & it) &
         (if entry.is_general: @[] else: @["typed-only"]))
-    html.add "</select></label><label class=\"control typed-only\">Operand <select " &
-        "id=\"operand\">" & option("all", "any operand", @[], true)
+    html.add "</select></label><label class=\"control typed-only\">" &
+        words(Message.ControlOperand) & " <select id=\"operand\">" &
+        option("all", words(Message.OperandAny), @[], true)
     for kind in KINDS:
-      if kind in kinds: html.add option(kind, kind.replace('_', ' '), kinds[kind].mapIt("in-" & it))
+      if kind notin kinds: continue
+      html.add option(kind, toData(kind.replace('_', ' ')), kinds[kind].mapIt("in-" & it))
     html.add "</select></label></div>"
     var rules: string
     for (key, _) in SORTS:
@@ -836,11 +836,12 @@ func bodyDocket*(
             axis.position(pow(2.0, float(exponent))).fixed & "%\">" & label & "</i>"
       result.add "</span>"
 
-    "<div class=\"head\" aria-hidden=\"true\"><span>Operation</span>" &
-        "<span class=\"deviation-head\"><span class=\"name\">Multiplies</span>" & scale(axis, "") &
-        "</span><span class=\"deviation-head\"><span class=\"name\">Bytes moved</span>" &
-        scale(axis, "") & "</span><span class=\"deviation-head\"><span class=\"name\">Time</span>" &
-        scale(axis, "") & "</span></div>"
+    result = "<div class=\"head\" aria-hidden=\"true\"><span>" & words(Message.ColumnOperation) &
+        "</span>"
+    for column in [Message.ColumnMultiplies, Message.ColumnBytesMoved, Message.ColumnTime]:
+      result.add "<span class=\"deviation-head\" data-words=\"" & words(Message.Scale) &
+          "\"><span class=\"name\">" & words(column) & "</span>" & scale(axis, "") & "</span>"
+    result.add "</div>"
 
   var every: seq[seq[Row]]
   for sheet in sheets: every.add rowsDocket(sheet, ids)
@@ -857,20 +858,19 @@ func bodyDocket*(
     while index < dates.len and dates[index][0] != date: inc index
     if index == dates.len: dates.add (date, @[])
     dates[index][1].add sheet.title
-  var text_dates = ""
-  for (date, titles) in dates:
-    if text_dates.len > 0: text_dates.add ", "
-    text_dates.add date
-    if dates.len > 1: text_dates.add " for " & titles.join(" and ")
+  let text_dates = dates.mapIt(if dates.len > 1: textDateFor(it[0], it[1]) else: it[0]).join(", ")
 
   result = "<div class=\"page\" style=\"--origin:" & axis.position(1.0).fixed & "%;--octaves:" &
-      $(axis.exponent_high - axis.exponent_low) & "\"><header><h1>Performance</h1>" &
-      "<p class=\"meta\">pga " & code(pin[0..<7]) & " · time " & escapeHtml(text_dates) &
-      measuredAt(taken) & ", " & escapeHtml(taken{"machine"}.getStr) &
-      (if count_runs > 1: ", median of " & $count_runs & " runs" else: "") &
-      " · counts read from emitted C, exact</p><label class=\"toggle\"><input " &
-      "type=\"checkbox\" id=\"typed\"> typed measurands</label></header><nav class=\"tabs\" " &
-      "aria-label=\"Algebra\">"
+      $(axis.exponent_high - axis.exponent_low) & "\"><header><h1>" &
+      words(Message.ViewPerformance) & "</h1><p class=\"meta\">" & htmlPin(pin) & " · " &
+      textTimed(
+        escapeHtml(text_dates),
+        pinMeasured(taken),
+        escapeHtml(taken{"machine"}.getStr),
+        count_runs,
+      ) & " · " & words(Message.CountsExact) & "</p><label class=\"toggle\"><input " &
+      "type=\"checkbox\" id=\"typed\"> " & words(Message.TypedShow) & "</label></header><nav " &
+      "class=\"tabs\" aria-label=\"" & words(Message.AlgebrasNamed) & "\">"
   for index, sheet in sheets:
     result.add "<label><input type=\"radio\" name=\"algebra\" id=\"algebra-" & sheet.name & "\"" &
         (if index == 0: " checked" else: "") & "> " & sheet.title & "</label>"
@@ -891,7 +891,8 @@ func bodyDocket*(
       keys = rows.mapIt(sortKeys(it))
     var order: array[SORTS.len, Table[string, int]]
     for index_sort in 0..<SORTS.len: order[index_sort] = ranks(rows, keys.mapIt(it[index_sort]))
-    result.add "<section class=\"algebra algebra-" & sheet.name & "\"><div class=\"rows\">"
+    result.add "<section class=\"algebra algebra-" & sheet.name & "\"><div class=\"rows\" " &
+        "data-words=\"" & words(Message.RowsShown) & "\">"
     for row in rows:
       var ranks_row: array[SORTS.len, int]
       for index_sort in 0..<SORTS.len: ranks_row[index_sort] = order[index_sort][row.id]
