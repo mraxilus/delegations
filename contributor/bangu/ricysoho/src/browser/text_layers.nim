@@ -5296,8 +5296,8 @@ func diff*(source, goal: cstring): (int, int, cstring) =
   (low, source.lengthUnits - k, goal.slice(low, goal.lengthUnits - k))
 
 
-func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): Model =
-  ## le se tcidu poi muvdu ja'i pa nu cenba
+func shift(goal: var Model, model: Model, low, high: int, inserted, text: cstring) =
+  ## muvdu le se tcidu pe `model` ja'i pa nu cenba gi'e punji ri `goal`
   ##   .i lo valsi poi lidne le nu cenba cu stali
   ##   .i lo valsi poi selkra le nu cenba cu muvdu
   ##   .i pa valsi poi le nu cenba cu pencu le fanmo .a le krasi be ke'a cu banro
@@ -5305,6 +5305,8 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
   ##   .i se ki'u bo pa valsi poi le nu cenba cu katna ke'a cu stali le pagbu be ke'a po'o
   ##       poi na se vimcu
   ##   .i no valsi cu cfari ne'i lo valsi poi lidne ke'a
+  ##   .i `goal` cu se ciska bu'u le vo'a stuzi po'o
+  ##   .i ki'u bo pa fancu poi dunda pa se tcidu cu fukpi ro valsi be ri fi `JavaScript`
   ##   .i pa linji cu stali ro valsi poi stali
   let d = inserted.lengthUnits - (high - low)
   var is_solid = inserted.lengthUnits > 0
@@ -5314,13 +5316,13 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
   template moved(at: int): int =
     ## le stuzi poi `at` cu muvdu fi ke'a
     if at >= high: at + d else: min(at, low)
-  result = Model(text: text, rows: model.rows, nodes: model.nodes, sentences: model.sentences,
+  goal = Model(text: text, rows: model.rows, nodes: model.nodes, sentences: model.sentences,
       is_moved: true, nif: model.nif, is_placed: model.is_placed, waiting: model.waiting)
   for stop in model.stops:
     var found = stop
     (found.at, found.ending, found.opened) = (moved(stop.at), moved(stop.ending),
         moved(stop.opened))
-    result.stops.add found
+    goal.stops.add found
   var
     index = newSeq[int](model.words.len)
     after = 0
@@ -5337,14 +5339,14 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
       index[i] = -1
       continue
     after = e
-    index[i] = result.words.len
+    index[i] = goal.words.len
     # pa valsi poi zvati lo bartu be le cenba cu stali le sinxa .e le valsi poi ke'a se tcidu
     #     ta'i ke'a
     let
       is_outside = word.e < low or word.s > high
       is_kept = word.sign_s >= 0 and is_outside
       shift = if word.s > high: d else: 0
-    result.words.add Word(s: s, e: e, group: word.group, gloss: word.gloss,
+    goal.words.add Word(s: s, e: e, group: word.group, gloss: word.gloss,
         text: text.slice(s, e), spoken: if is_outside: word.spoken else: text.slice(s, e),
         sign_s: if is_kept: word.sign_s + shift else: -1,
         sign_e: if is_kept: word.sign_e + shift else: -1, refusal: word.refusal,
@@ -5364,8 +5366,8 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
     moved.first = first
     moved.last = last
     moved.parent = if parent >= 0: kept[parent] else: -1
-    kept[k] = result.bars.len
-    result.bars.add moved
+    kept[k] = goal.bars.len
+    goal.bars.add moved
   # pa stuzi cu stali va'o lo nu ro valsi pe ke'a cu stali
   for found in model.places:
     let words = [found.first, found.last, found.head, found.unit_first, found.unit_last]
@@ -5376,22 +5378,27 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
     moved.head = index[found.head]
     moved.unit_first = index[found.unit_first]
     moved.unit_last = index[found.unit_last]
-    result.places.add moved
+    goal.places.add moved
   # pa brivla cu stali le cmavo be `SE` va'o lo nu ro valsi pe ke'a cu stali
   for found in model.converted:
     if [found.first, found.head].anyIt(it notin 0 ..< index.len or index[it] < 0): continue
     var moved = found
     moved.first = index[found.first]
     moved.head = index[found.head]
-    result.converted.add moved
+    goal.converted.add moved
 
 
-func shiftedTo(model: Model, text: cstring): Model =
-  ## le se tcidu pe `model` poi muvdu ja'i le nu cenba poi zbasu `text` to `shifted` toi
+func shift(goal: var Model, model: Model, text: cstring) =
+  ## muvdu le se tcidu pe `model` ja'i le nu cenba poi zbasu `text` gi'e punji ri `goal`
   ##   .i le se tcidu poi le selci'a be ke'a du `text` cu stali
   let (low, high, inserted) = diff(model.text, text)
-  if low == high and inserted.lengthUnits == 0 and model.text == text: model
-  else: model.shifted(low, high, inserted, text)
+  if low == high and inserted.lengthUnits == 0 and model.text == text: goal = model
+  else: goal.shift(model, low, high, inserted, text)
+
+
+func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): Model =
+  ## le se tcidu poi muvdu ja'i pa nu cenba to `shift` toi
+  result.shift(model, low, high, inserted, text)
 
 
 func sentenceAt(model: Model, word: int): int =
@@ -5603,8 +5610,11 @@ proc redrawnUnits(
   # le pixra cu cenba ro pagbu poi cenba gi'e cmene ri
   #   .i ro da poi lo cnino pixra cu vimcu ke'a cu se vimcu ji'a to `drawn` toi
   (IS_DRAW_PENDING, ANSWER_PENDING) = (false, none(Model))
+  # le pixra cu ralte `model` ta'i lo nu le dacti po'o cu cenba
+  #   .i ki'u bo pa nu fukpi cu kancu ro valsi pe le selci'a
+  #   .i `CURRENT` cu fukpi ki'u lo nu `paragraphsMerged` cu cenba le re se tcidu pa roi ro ri
   CURRENT = model
-  view.model = model
+  view.toJs.model = model.toJs
   view.units = units
   inc view.revision
   if view.hovered.isSome:
@@ -5763,8 +5773,8 @@ proc modelPending(): Model =
   ##   .i le se tcidu cu se lebna le se tcidu pe le gunka .a le pixra
   if not IS_DRAW_PENDING: return CURRENT
   IS_DRAW_PENDING = false
-  result = if ANSWER_PENDING.isSome: ANSWER_PENDING.get.shiftedTo(CURRENT.text)
-    else: DRAWING.model.shiftedTo(CURRENT.text)
+  if ANSWER_PENDING.isSome: result.shift(ANSWER_PENDING.get, CURRENT.text)
+  else: result.shift(DRAWING.model, CURRENT.text)
   ANSWER_PENDING = none(Model)
 
 
