@@ -4824,11 +4824,17 @@ func isTurnWriting*(calls: openArray[Call]): bool =
 proc leavesJson*(text: string): seq[string] =
   ## Read text, then each string its JSON holds, and each string JSON of such string holds.
   ##   Result of tool that reads other transcript holds its text as JSON, escaped twice at most.
-  ##   Text that is no JSON gives itself alone.
+  ##     Such tool wraps that JSON in words of its own, on line of its own, so each line reads too.
+  ##   Text that holds no JSON gives itself alone.
   result = @[text]
   var nodes: seq[tuple[node: JsonNode, depth: int]]
   try: nodes.add (node: text.parseJson, depth: 1)
-  except JsonParsingError, ValueError: return
+  except JsonParsingError, ValueError:
+    for line in text.splitLines:
+      let bare = line.strip
+      if bare.len == 0 or bare[0] notin {'[', '{'}: continue
+      try: nodes.add (node: bare.parseJson, depth: 1)
+      except JsonParsingError, ValueError: discard
   while nodes.len > 0:
     let (node, depth) = nodes.pop
     case node.kind
