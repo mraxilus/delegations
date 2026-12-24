@@ -1034,8 +1034,11 @@ proc runGit*(
 proc listed*(directory: string): tuple[files: seq[string], refusal: string] =
   ## Read Nim files git lists under directory, sorted, or why it names none.
   ##   What git writes on stderr never reaches path (`runGit`).
-  let (output, _, code) = runGit(directory, ["ls-files", "-z"])
-  listing(directory, output, code)
+  ##   File index holds and work tree lacks is left out, so no read of it raises.
+  let
+    (output, _, code) = runGit(directory, ["ls-files", "-z"])
+    present = output.split('\0').filterIt(it.len > 0 and fileExists(directory / it))
+  listing(directory, present.join("\0"), code)
 
 
 proc converted*(paths: openArray[string]): HashSet[string] =
