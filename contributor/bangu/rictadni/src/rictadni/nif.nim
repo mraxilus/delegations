@@ -1,4 +1,4 @@
-## Spell suggestions and tagged things in NIF, and read them back: one form for tools and page.
+## Spell suggestions and entities in NIF, and read them back: one form for tools and page.
 ##   Lojban projects share their trees in NIF, whose reader `ricysoho` exports.
 ##   So program that reads tree reads tags too, and page reads both, compiled to JavaScript.
 ##   NIF is text, so person reads index file too, as Architect ruled in #1673D2.
@@ -13,13 +13,13 @@
 ##   |--------------------------------------------|----------------------------------------------|
 ##   | `(stidi "cukta" "book" 80)`                | suggestion: gismu, its gloss, its confidence |
 ##   | `(stidi "cukta" "book")`                   | suggestion whose confidence model gave not   |
-##   | `(dacti "notes/plan.md" (tcita "notci"))`  | tagged thing: its name, then each tag        |
-##   | `(tcita "datni+vreji" 80)`                 | tag as tanru, and confidence it came with    |
+##   | `(dacti "notes/plan.md" (tcita "notci"))`  | entity: its name, then each tag              |
+##   | `(tcita "cukta" 80)`                       | tag as tanru, and confidence it came with    |
 ##   | `(tcita "datni+vreji")`                    | tag with no confidence, as one person typed  |
 ##   |--------------------------------------------|----------------------------------------------|
 ##
 ##   Tag of node is one gismu, as parser and `tsicrepu` name node that CLL gives no name.
-##     `stidi` suggests, `dacti` is thing, and `tcita` is label.
+##     `stidi` suggests, `dacti` is thing that carries tags, and `tcita` is label.
 ##   Each confidence is whole percent, as `tsicrepu` writes each chance.
 ##   Header names format and its version, after version directive every NIF opens with.
 ##     Text of suggestions and index file open so alike, and node tells which one text is.
@@ -55,8 +55,8 @@ const  #  Fix header and tag of form.
   HEADER_NIF* = VERSION & "\n(.lang \"" & LANGUAGE & "\")\n"
     ## Hold lines every text of this form opens with, index file among them.
   TAG_SUGGESTION = "stidi"  ## Hold tag of node of one suggestion.
-  TAG_THING = "dacti"  ## Hold tag of node of one tagged thing.
-  TAG_KEPT = "tcita"  ## Hold tag of node of one tag thing keeps.
+  TAG_ENTITY = "dacti"  ## Hold tag of node of one entity.
+  TAG_KEPT = "tcita"  ## Hold tag of node of one tag entity keeps.
   CONTROLS_LITERAL = {'(', ')', '[', ']', '{', '}', '~', '\'', '"', '\\', '@'}
     ## Hold characters no literal of NIF holds as they are, i.e. control characters of NIF but `#`
     ##   and `:`; copy of what `escaped` of `ricysoho/nif.nim` escapes, which it exports not.
@@ -135,13 +135,13 @@ func readSuggestions*(text: string): SuggestionsRead =
 
 
 
-#[ Tagged Things ]#
+#[ Entities ]#
 
 func toNif*(entities: openArray[Entity]): string =
-  ## Spell tagged things as one text of NIF, one to line, in order; each tag as tanru.
+  ## Spell entities as one text of NIF, one to line, in order; each tag as tanru.
   result = HEADER_NIF
   for entity in entities:
-    result.add "(" & TAG_THING & " " & entity.name.toLiteral
+    result.add "(" & TAG_ENTITY & " " & entity.name.toLiteral
     for kept in entity.kept:
       result.add " (" & TAG_KEPT & " " & kept.tag.toTanru.toLiteral & kept.confidence.toPercent &
           ")"
@@ -152,9 +152,9 @@ func toNif*(index: Index): string = index.entities.toNif
   ## Spell index as text of its file.
 
 
-func isThing(node: NodeNif): bool =
-  ## Test node has shape of tagged thing: name, then nodes of tag, each with percent or none.
-  if node.kind != KindNif.Compound or node.text != TAG_THING or node.children.len == 0 or
+func isEntity(node: NodeNif): bool =
+  ## Test node has shape of entity: name, then nodes of tag, each with percent or none.
+  if node.kind != KindNif.Compound or node.text != TAG_ENTITY or node.children.len == 0 or
       node.children[0].kind != KindNif.Literal: return false
   for child in node.children[1..^1]:
     if child.kind != KindNif.Compound or child.text != TAG_KEPT or
@@ -164,7 +164,7 @@ func isThing(node: NodeNif): bool =
 
 
 func readIndexNif(text: string): Loaded =
-  ## Read NIF as index; refuse whole text at first node that is no thing, or thing out of order.
+  ## Read NIF as index; refuse whole text at first node that is no entity, or is out of order.
   func refuse(problem, offending: string): Loaded =
     ## Build outcome of text refused, naming what is at fault.
     Loaded(is_loaded: false, problem: problem & "; got `" & offending.toPrintable(RUNES_SHOWN) &
@@ -174,8 +174,8 @@ func readIndexNif(text: string): Loaded =
   if not read.is_read: return Loaded(is_loaded: false, problem: read.problem)
   var index: Index
   for k, node in read.nodes:
-    if not node.isThing:
-      return Loaded(is_loaded: false, problem: "Node should be `(" & TAG_THING & " name (" &
+    if not node.isEntity:
+      return Loaded(is_loaded: false, problem: "Node should be `(" & TAG_ENTITY & " name (" &
           TAG_KEPT & " tanru percent))`, percent in 1..99 where given; got node `" & $(k + 1) &
           "`.")
     let name = node.children[0].text

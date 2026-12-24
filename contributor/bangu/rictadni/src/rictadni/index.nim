@@ -34,7 +34,7 @@ import std/[algorithm, options, sequtils, strutils]
 import ./tags
 
 
-type  #  Define tag kept, tagged thing, index, and outcome of reading index.
+type  #  Define tag kept, entity, index, and outcome of reading index.
   TagKept* = object  ## Define tag entity keeps, and how sure suggestion it came from was.
     tag*: Tag  ## Hold tag.
     confidence*: Option[int]
