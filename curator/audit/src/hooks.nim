@@ -293,7 +293,8 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
       ##   Each string its JSON holds follows it, so text that JSON escapes reads as written.
       ##   Empty for other role, whose checks read none.
     threads*: seq[tuple[id, title: string]]
-      ## List each live thread that those results give, with its title; empty for other role.
+      ## List each live thread that those results give, with its title; empty where they hold no
+      ##   list of threads, and for other role.
     texts*: seq[tuple[text: string, calls: int]]
       ## List text of each assistant message of turn, with count of calls of turn before it.
       ##   Empty for other role, whose checks read none.
@@ -498,21 +499,31 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   LENGTH_DAY = 10  ## Count characters of day that opens time of entry, as `2026-12-24`.
   HEADINGS_LIST = ["## Groups", "## On their own", "## Inactive"]
     ## List headings of list of delegates, in order of message (row 53 of #1525).
-    ##   First one holds one table for each group, under heading of its own.
+    ##   First one holds one table for each group, under line of its own.
   HEADER_WORKING = @["When (UTC)", "Delegate", "Works on"]
     ## Spell header of each table of delegates at work.
   HEADER_INACTIVE = @["Since (UTC)", "Delegate", "Last work"]
     ## Spell header of table of each other delegate.
-  CELL_READY = "**Ready**"  ## Spell cell `When (UTC)` of work that waits on Architect now.
-  CELL_OVERDUE = "**Overdue**"  ## Spell that cell where maximum has passed too.
-  OPENING_MAX = "by "  ## Open that cell where it gives maximum, since median has passed.
+  OPENING_GROUP = BOLD & "["  ## Open line of group, whose bold name links its shared issue.
+  CLOSING_GROUP = ")" & BOLD & " · "  ## Close name of group, before what it is for.
+  CELLS_READY = ["⛔ **Ready**", "⚠ **Ready**"]
+    ## List cells `When (UTC)` of work that waits on Architect now: on merge, or on answer.
+    ##   Each marker of list stands here without `SELECTOR`, which check strips from cell.
+  CELL_OVERDUE = "🚫 **Overdue**"  ## Spell that cell where maximum has passed too.
+  MARKERS_AHEAD = ["⏳ ", "⏸ "]
+    ## List markers that open that cell before time: work under way, and work set aside.
+  OPENING_MAX = "by "  ## Open that time where it is maximum, since median has passed.
+  MARKER_INACTIVE = "☑ "  ## Open cell `Since (UTC)`, since work of delegate concluded.
   MONTHS = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
   ]
     ## List months as date of cell `When (UTC)` names them, as `27 Dec`.
   KEY_STATUS = "session_status"  ## Spell key by which list of threads gives state of each one.
-  TOOLS_THREADS = ["__list_sessions", "__get_session"]
-    ## List closes of names of tools that give threads, whatever server serves them.
+  TOOL_LIST = "__list_sessions"
+    ## Spell close of name of tool that lists threads, whatever server serves it.
+  TOOL_THREAD = "__get_session"  ## Spell close of name of tool that reads one thread.
+  OPENINGS_THREAD = ["curator", "contrib"]
+    ## List openings of title of thread of delegate, whose role string opens it.
   STATUS_ARCHIVED = "SESSION_STATUS_ARCHIVED"
     ## Spell state of thread that ended, which stands in no list.
   HEADER_ACTS = @["#", "Delegate", "Act", "What follows"]
@@ -3138,13 +3149,6 @@ func tablesIn(lines: openArray[string]): seq[tuple[header: seq[string], rows: se
     elif not cells.isRowSeparator: result[^1].rows.add cells
 
 
-func firstTable(lines: openArray[string]): int =
-  ## Read index of line that opens first pipe table of lines; their count where none does.
-  for i, line in lines:
-    if line.cellsRow.len > 0: return i
-  lines.len
-
-
 func isTimeCell(cell: string): bool =
   ## Decide whether cell `Since (UTC)` holds time `11:06`, or date and time `12-18 11:06`, alone.
   func isPair(text: string; mark: char): bool =
@@ -3669,29 +3673,36 @@ func checkActsNumbered*(turn: Turn): seq[Finding] =
 
 
 func minuteIn(clock: string): int = clock[0..1].parseInt * 60 + clock[3..4].parseInt
-  ## Count minutes since midnight of time `11:06`.
+  ## Count minutes since midnight of time `11:06`, which holds no space.
 
 
 func momentWhen(cell: string): Option[Moment] =
-  ## Read cell `When (UTC)` of delegate at work; none where it has no form of row 53.
-  ##   Forms are `**Ready**`, `**Overdue**`, `19:35`, `by 20:10`, `27 Dec` and `by 3 Jan`.
-  if cell == CELL_READY: return some(Moment(rank: 0))
+  ## Read cell `When (UTC)` of delegate at work; none where marker and form do not fit (row 54).
+  ##   Cell comes without `SELECTOR`.
+  ##   Forms are `⛔ **Ready**`, `⚠️ **Ready**`, `🚫 **Overdue**`, and time after `⏳` or `⏸️`.
+  ##   Time is `21:45`, `by 22:30`, `27 Dec` or `by 3 Jan`.
+  if cell in CELLS_READY: return some(Moment(rank: 0))
   if cell == CELL_OVERDUE: return some(Moment(rank: 1))
-  var text = cell
+  if not MARKERS_AHEAD.anyIt(cell.startsWith(it)): return
+  var text = cell[cell.find(' ')+1..^1]
   text.removePrefix(OPENING_MAX)
-  let parts = text.split(' ')
-  if parts.len == 1 and text.isTimeCell: return some(Moment(rank: 2, minute: text.minuteIn))
+  let parts = text.splitWhitespace
+  if parts.len == 1 and parts[0].isTimeCell:
+    return some(Moment(rank: 2, minute: parts[0].minuteIn))
   if parts.len != 2 or parts[0].len notin 1..2 or not parts[0].allCharsInSet(Digits): return
   let month = MONTHS.find(parts[1]) + 1
   if month > 0: result = some(Moment(rank: 3, month: month, day: parts[0].parseInt))
 
 
 func momentSince(cell: string): Option[Moment] =
-  ## Read cell `Since (UTC)` of inactive delegate; none where it has no form of `isTimeCell`.
+  ## Read cell `Since (UTC)` of inactive delegate, as `☑️ 12:19`; none where it has no such form.
+  ##   Cell comes without `SELECTOR`.
   ##   Time alone is of today, so it stands after each date.
-  if not cell.isTimeCell: return
+  if not cell.startsWith(MARKER_INACTIVE): return
+  let text = cell[MARKER_INACTIVE.len..^1]
+  if not text.isTimeCell: return
   let
-    parts = cell.strip.split(' ')
+    parts = text.splitWhitespace
     minute = parts[^1].minuteIn
   if parts.len == 1: return some(Moment(rank: 1, minute: minute))
   some(Moment(
@@ -3701,21 +3712,22 @@ func momentSince(cell: string): Option[Moment] =
 
 func isAfter(a, b: Moment): bool =
   ## Decide whether `a` stands after `b` in time.
-  ##   Dates name no year, so month at most half year ahead is later one, as `3 Jan` after `27 Dec`.
+  ##   Dates name no year, so month less than half year ahead is later, as `3 Jan` after `27 Dec`.
+  ##   Cost: dates half year apart or more sort wrongly.
   if a.rank != b.rank: return a.rank > b.rank
-  if a.month != b.month: return euclMod(a.month - b.month, 12) <= 6
+  if a.month != b.month: return euclMod(a.month - b.month, 12) < 6
   (a.day, a.minute) > (b.day, b.minute)
 
 
 func partsList(message: string): seq[tuple[heading: string; section: int; lines: seq[string]]] =
   ## Read each heading of list of delegates, with its place in `HEADINGS_LIST` and lines under it.
-  ##   Heading of group takes place of first section, and other section of message is left out.
+  ##   Line of group counts as heading in first section, and other section of message is left out.
   var section = -1
   for line in message.fencedOut.splitLines:
     let is_section = line.startsWith("## ")
     if is_section: section = HEADINGS_LIST.find(line.strip)
     if section < 0: continue
-    if is_section or (section == 0 and line.startsWith("### ")):
+    if is_section or (section == 0 and line.startsWith(OPENING_GROUP)):
       result.add (heading: line.strip, section: section, lines: @[])
     else: result[^1].lines.add line
 
@@ -3732,7 +3744,9 @@ func checkListDelegates*(
   ##     Each table is in order, and groups follow first row of each one.
   ##   Costs, each logged and refusing nothing:
   ##     Message that gives sign-off where list is due passes, since hook reads no wish.
-  ##     Thread that no read of turn lists passes unseen, as one coordinator did not start.
+  ##     Thread that no read of turn lists passes unseen, as one coordinator did not start, and so
+  ##         does one whose title opens with no role of delegate (`OPENINGS_THREAD`).
+  ##     Second table of one section passes unread, and so does heading in other words.
   ##     Hook never knows whether cell or work is true, or whether median has passed.
   let parts = message.partsList
   if parts.len == 0: return
@@ -3758,32 +3772,41 @@ func checkListDelegates*(
       header = if is_inactive: HEADER_INACTIVE else: HEADER_WORKING
       tables = part.lines.tablesIn
     if part.heading == HEADINGS_LIST[0]:
-      if tables.len > 0: report("Table of group stands under heading of its own", "none")
+      if tables.len > 0: report("Table of group stands under line of its own", "none")
       continue
     if tables.len == 0 or tables[0].header != header:
       report(
-        "Table under `" & part.heading & "` has columns `" & header.join(" | ") & "`",
+        "Table under `" & part.heading.shortened & "` has columns `" & header.join(" | ") & "`",
         "`" & (if tables.len == 0: "" else: tables[0].header.join(" | ")) & "`",
       )
       continue
-    if part.section == 0:
-      let units = part.lines[0 ..< part.lines.firstTable].unitsIn
-      if units.len != 1 or units[0].splitWhitespace.len > WORDS_SENTENCE:
-        report(
-          "One sentence of at most " & $WORDS_SENTENCE & " words under `" & part.heading &
-            "` says what group is for",
-          "`" & units.join(" ").shortened & "`",
-        )
+    let
+      close = part.heading.find(CLOSING_GROUP)
+      purpose = if close < 0: "" else: part.heading[close + CLOSING_GROUP.len .. ^1]
+    if part.section == 0 and purpose.splitWhitespace.len notin 1..WORDS_SENTENCE:
+      report(
+        "Line of group says what it is for in at most " & $WORDS_SENTENCE & " words, as " &
+          "`**[Lojban (#1605)](…)** · Tools to write it.`",
+        "`" & part.heading.shortened & "`",
+      )
     var moments: seq[Moment]
     for cells in tables[0].rows:
-      if cells.len != header.len: continue
+      if cells.len != header.len:
+        report(
+          "Row under `" & part.heading.shortened & "` has " & $header.len & " cells",
+          "`" & cells.join(" | ").shortened & "`",
+        )
+        continue
       links[int(is_inactive)].add cells[1].threadsIn
-      let moment = if is_inactive: cells[0].momentSince else: cells[0].momentWhen
+      let
+        time = cells[0].replace(SELECTOR, "")
+        moment = if is_inactive: time.momentSince else: time.momentWhen
       if moment.isNone:
         report(
           "Cell `" & header[0] & "` holds " & (
-            if is_inactive: "time, as `11:06`, or date and time, as `12-18 11:06`"
-            else: "`" & CELL_READY & "`, `19:35`, `by 20:10`, `" & CELL_OVERDUE & "` or `27 Dec`"
+            if is_inactive: "`☑️ 11:06`, or date too, as `☑️ 12-18 11:06`"
+            else: "`⛔ **Ready**`, `⚠️ **Ready**`, `🚫 **Overdue**`, or `⏳` or `⏸️` and time, as " &
+              "`⏳ 21:45`, `⏳ by 22:30`, `⏸️ 25 Dec` or `⏳ by 3 Jan`"
           ),
           "`" & cells[0] & "`",
         )
@@ -3794,19 +3817,22 @@ func checkListDelegates*(
       if is_wrong:
         report(
           (if is_inactive: "Delegate that stopped last" else: "Work that comes first") &
-            " stands first under `" & part.heading & "`",
+            " stands first under `" & part.heading.shortened & "`",
           "`" & cells[0] & "` too late",
         )
       moments.add moment.get
     if part.section > 0 or moments.len == 0: continue
     if firsts.len > 0 and firsts[^1].isAfter(moments[0]):
-      report("Groups stand in order of first row of each one", "`" & part.heading & "` too late")
+      report(
+        "Groups stand in order of first row of each one",
+        "`" & part.heading.shortened & "` too late",
+      )
     firsts.add moments[0]
 
   # Hold list to threads that turn read.
   if threads.len == 0: report("Turn that lists delegates reads their threads first", "no read")
   for (id, title) in threads:
-    if title == COORDINATOR: continue
+    if not OPENINGS_THREAD.anyIt(title.startsWith(it)): continue
     let counts = links.mapIt(it.countIt("/" & id & ")" in it))
     if (counts[0] > 0) == (counts[1] > 0):
       report(
@@ -5345,8 +5371,8 @@ proc threadsListed(results: openArray[string]): seq[tuple[id, title: string]] =
   ## Read each live thread that results of turn list, with its title; last state of each one wins.
   ##   Tool wraps its JSON in words of its own, so each line reads alone, as in `leavesJson`.
   ##   Thread stands in object with its id, title and `KEY_STATUS`, in list or alone.
-  ##   Caller hands results of `TOOLS_THREADS` alone, since transcript of other delegate that turn
-  ##       reads can quote list of its own.
+  ##   Caller hands results of `TOOL_LIST` and `TOOL_THREAD` alone, since transcript of other
+  ##       delegate that turn reads can quote list of its own.
   for text in results:
     if KEY_STATUS notin text: continue
     for line in text.splitLines:
@@ -5468,12 +5494,16 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
 
   # Read id of each call whose result came back as error, so failed send carries no picture.
   #   Read text of each result since message of Architect too, where coordinator relays it.
-  var failed, ids_threads, lists: seq[string]  # Then ids of calls that list threads, and results.
+  var
+    failed: seq[string]
+    ids_list, ids_thread: seq[string]  # Calls that list threads, then calls that read one.
+    results_list, results_threads: seq[string]  # Results of first ones, then of all.
   for i, e in entries:
     if is_coordinator and e{"type"}.getStr == "assistant":
       for item in e{"message", "content"}.getElems:
         let name = item{"name"}.getStr
-        if TOOLS_THREADS.anyIt(name.endsWith(it)): ids_threads.add item{"id"}.getStr
+        if name.endsWith(TOOL_LIST): ids_list.add item{"id"}.getStr
+        if name.endsWith(TOOL_THREAD): ids_thread.add item{"id"}.getStr
     if e{"type"}.getStr != "user": continue
     for item in e{"message", "content"}.getElems:
       if item{"type"}.getStr != "tool_result": continue
@@ -5486,9 +5516,12 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
           elif content.kind == JArray: content.getElems.mapIt(it{"text"}.getStr).join("\n")
           else: content.getStr
       if text.len > 0: result.results.add text.leavesJson
-      if item{"tool_use_id"}.getStr in ids_threads: lists.add text
+      let id = item{"tool_use_id"}.getStr
+      if id in ids_list: results_list.add text
+      if id in ids_list or id in ids_thread: results_threads.add text
 
-  result.threads = lists.threadsListed
+  # Read threads only where list gave some, since read of one thread leaves out each other one.
+  if results_list.threadsListed.len > 0: result.threads = results_threads.threadsListed
 
   # Read path of each call of Read of whole transcript, as picture sent asks for one.
   for e in entries:
