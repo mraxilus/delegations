@@ -9,7 +9,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[random, unittest]
+import std/[math, random, sequtils, unittest]
 
 import ../src/[teacher, works]
 
@@ -23,8 +23,9 @@ const  #  Fix samples, and frames of each comparison.
   FRAMES = 30  ## Count frames that each form of attractor and Julia set draws.
   FRAMES_LACE = int((ROUND_LAST - ROUND_FIRST + 4) * SECONDS_ROUND / SECONDS_FRAME)
     ## Count frames that take lace past its last round, and three rounds on.
+  GLOW_MAX = 100_000  ## Bound glow that test puts in cell, past brightest level.
   FRAMES_FADED = 120
-    ## Count frames that take brightest glow to ground, since each one takes eighth of it.
+    ## Count frames that take such glow to ground, since each one takes eighth of it.
   FORMS_WORK = {Form.Lean..Form.Hoarded}  ## Hold forms whose fault stands in work.
 
 func `=~`(a, b: float): bool = abs(a - b) <= 1e-9 * max(1.0, max(abs(a), abs(b)))
@@ -86,14 +87,30 @@ suite "Sheet":
       check studio.sheet(work).palette[0] == ground
 
 
-  test "census counts each cell once":
+  test "ramp leads evenly from stop to stop":
+
+    func even(share: float): float = share
+      ## Leave place of level as it is.
+
+    const ramp = constructRamp(
+      [Stop(place: 0, code: "000000"), Stop(place: 0.5, code: "ff0000"),
+          Stop(place: 1, code: "ffffff")],
+      even
+    )
+    for level in 0..<LEVELS_MAX:
+      let place = level / (LEVELS_MAX - 1)
+      check ramp[level].red =~ min(2 * place, 1)
+      check ramp[level].green =~ max(2 * place - 1, 0)
+      check ramp[level].blue =~ max(2 * place - 1, 0)
+
+
+  test "census counts cells at each level":
     var studio: Studio
     studio.prepare
     for work in Work.Attractor..Work.Lace:
       for _ in 0..<FRAMES: studio.draw(work, SECONDS_FRAME, [], Form.Lean, true)
-      var cells = 0
-      for level in 0..<LEVELS_MAX: cells += studio.sheet(work).census[level]
-      check cells == CELLS
+      for level in 0..<LEVELS_MAX:
+        check studio.sheet(work).census[level] == studio.sheet(work).levels.count(uint8(level))
 
 
 
@@ -109,6 +126,17 @@ suite "Attractor":
         check p.cell in 0..<CELLS
 
 
+  test "point moves by both equations from its old place":
+    for _ in 0..<SAMPLES:
+      let
+        drift = toDrift(rand(1.0))
+        (x, y) = (rand(-3.0..3.0), rand(-1.65..1.65))
+      var p = Point(x: x, y: y)
+      p.move(drift)
+      check p.x =~ sin(drift.a * y) + drift.c * cos(drift.a * x)
+      check p.y =~ sin(drift.b * x) + drift.d * cos(drift.b * y)
+
+
   test "𝑥 runs along row of sheet, and 𝑦 down its column":
     for _ in 0..<SAMPLES:
       let
@@ -121,13 +149,19 @@ suite "Attractor":
       if p.y < q.y: check cell <= cell_y
 
 
-  test "glow of points that left fades to ground":
+  test "glow loses eighth in each frame, and fades to ground once its points left":
     var work: Attractor
     work.prepare
     for _ in 0..<FRAMES: work.draw(SECONDS_FRAME, [], Form.Lean)
     check max(work.sheet.levels) > 0
     work.bound = 0
-    for _ in 0..<FRAMES_FADED: work.draw(SECONDS_FRAME, [], Form.Lean)
+    for glow in work.glow.mitems: glow = int32(rand(GLOW_MAX))
+    for _ in 0..<FRAMES_FADED:
+      let glow_before = work.glow
+      work.draw(SECONDS_FRAME, [], Form.Lean)
+      for cell in 0..<CELLS:
+        check work.glow[cell] == glow_before[cell] - glow_before[cell] div 8
+        check int(work.sheet.levels[cell]) == min(int(glow_before[cell]) div 32, LEVELS_MAX - 1)
     check max(work.sheet.levels) == 0
 
 
@@ -223,6 +257,32 @@ suite "Lace":
       for cell in 0..<CELLS:
         let (before, now) = (int(grid_before[cell]), int(work.gridNow[cell]))
         check int(work.sheet.levels[cell]) == before * MODULUS + now
+
+
+  test "colour of cell goes from step before to step now, slow at both ends":
+
+    func light(pixel: uint32, place: int): int = int(pixel shr (8 * place) and 0xff)
+      ## Read one light of pixel, i.e. red, green or blue.
+
+    var
+      work: Lace
+      seconds = 0.0  # Time since round came, as suite counts it.
+    work.prepare
+    for _ in 0..<40:
+      work.draw(SECONDS_FRAME, [], Form.Lean)
+      seconds += SECONDS_FRAME
+      if seconds >= SECONDS_ROUND: seconds -= SECONDS_ROUND
+      let share = 3 * (seconds / SECONDS_ROUND)^2 - 2 * (seconds / SECONDS_ROUND)^3
+      for before in 0..<MODULUS:
+        for now in 0..<MODULUS:
+
+          template colour(before, now: int): uint32 = work.sheet.palette[before*MODULUS+now]
+            ## Alias colour of pair; pair of one step twice has colour of that step.
+
+          for place in 0..2:
+            let (first, last) = (colour(before, before).light(place), colour(now, now).light(place))
+            check abs(float(colour(before, now).light(place)) -
+                (float(first) + float(last - first) * share)) <= 1
 
 
   test "lace takes at most one round in any second, however long frame lasts":
