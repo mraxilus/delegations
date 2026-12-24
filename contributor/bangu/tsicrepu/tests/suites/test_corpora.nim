@@ -110,6 +110,16 @@ suite "Internal: Corpora":
     check corpora.len == 1
 
 
+  test "Damaged file is refused, and empty one gives no speech":
+    write(@[speechCounted(STEPS_LONG)], path)
+    let whole = readFile(path)
+    writeFile(path, whole[0 ..< whole.len div 2])
+    expect ValueError: corpora.add path
+    writeFile(path, "")
+    corpora.add path
+    check corpora.len == 0
+
+
   test "Clip of voices holds whole sentences, with their sounds in order":
     var speeches: seq[Speech]
     for i, steps in STEPS_SENTENCE:
