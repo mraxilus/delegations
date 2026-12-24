@@ -66,7 +66,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, sequtils, strutils]
-import ./[conversions {.all.}, declared, form, precedence, reports, tokens]
+import ./[conversions {.all.}, declared, form, precedence, reports, tokens, views]
 
 
 type  #  Define value that message echoes, and concatenation that holds it.
@@ -223,12 +223,31 @@ func isShapeable(
   )
 
 
+func namesProse(tokens: openArray[Token], source: string): seq[string] =
+  ## List each constant of module whose text is prose, as it holds space or backtick.
+  ##   Build fixes such text, so it is part of message, and no value that may be empty.
+  ##   Name that other declaration of module takes is none, as local that hides constant does.
+  let names = source.declarations
+  for d in names:
+    if not d.is_constant or d.reach != Reach.Global: continue
+    if names.countIt(it.name.identity == d.name.identity) > 1: continue
+    for k in 0..<tokens.high:
+      if tokens[k].line != d.line - 1 or tokens[k].spelling(source) != d.name: continue
+      var at = k + 1
+      while at < tokens.high and tokens[at].spelling(source) != "=": inc at
+      if tokens[at+1].kind != KindToken.Text: break
+      let (start, stop) = tokens[at+1].content(source)
+      if source[start..<stop].contains(Whitespace + {BACKTICK}): result.add d.name.identity
+      break
+
+
 func valuesBare(
   chain: seq[Piece];
   tokens: openArray[Token];
   partners: openArray[int];
   tail: int;
   source: string;
+  proses: openArray[string];
   ending = ENDING;
 ): seq[Value] =
   ## Read every bare value of chain past byte offset `tail`, with backticks or shape it lacks.
@@ -237,6 +256,7 @@ func valuesBare(
   ##     So value inside span another value or text opens (`` `{w}x{h}` ``) is held already.
   ##   Operand glued to backtick that closes span is text of message, never value.
   ##   Command call, and each value after it, takes no backtick, since its argument holds them.
+  ##   Constant that `proses` names is text of message, never value (`namesProse`).
   let command = toSeq(0..chain.high).filterIt(
     chain[it].literal < 0 and chain[it].isCommand(tokens, partners, source)
   )
@@ -245,6 +265,8 @@ func valuesBare(
     let is_argument = command.len > 0 and p >= command[0]
     if piece.literal < 0:
       if is_inside or tokens[piece.first].first < tail: continue
+      if piece.first == piece.last and tokens[piece.first].spelling(source).identity in proses:
+        continue
       let
         previous = if p > 0: chain[p - 1].literal else: -1
         next = if p + 1 < chain.len: chain[p + 1].literal else: -1
@@ -288,7 +310,7 @@ func valuesBare(
           if depth == 0: break
         inc close
       if close >= stop: break
-      if not is_inside and k >= tail:
+      if not is_inside and k >= tail and source[k+1..<close].strip.identity notin proses:
         result.add Value(
           line: source[0 ..< k].count('\n'),
           first: k,
@@ -303,6 +325,7 @@ func tails(source: string): seq[Value] =
   let
     tokens = source.tokens
     partners = tokens.partners
+    proses = tokens.namesProse(source)
   var seen: seq[int]
   for k, t in tokens:
     if t.kind != KindToken.Text or k in seen: continue
@@ -311,7 +334,7 @@ func tails(source: string): seq[Value] =
     let chain = chainFrom(tokens, partners, k, source)
     for piece in chain:
       if piece.literal >= 0: seen.add piece.literal
-    result.add valuesBare(chain, tokens, partners, t.first + at + MARKER.len, source)
+    result.add valuesBare(chain, tokens, partners, t.first + at + MARKER.len, source, proses)
 
 
 func checkMessages*(path, source: string): seq[Report] =
@@ -479,13 +502,15 @@ func echoes(
   let
     tokens = source.tokens
     partners = tokens.partners
+    proses = tokens.namesProse(source)
     tailed = source.tails.mapIt(it.first)
   for chain in messages(tokens, partners, source):
     let start = tokens[chain[0].first].first
-    for value in valuesBare(chain, tokens, partners, start, source, ENDING_ECHO):
+    for value in valuesBare(chain, tokens, partners, start, source, proses, ENDING_ECHO):
       if value.first notin tailed and value notin result.bare: result.bare.add value
     let opened = chain.opening(tokens, source)
-    if opened.value.len > 0 and opened notin result.opened: result.opened.add opened
+    if opened.value.len == 0 or opened in result.opened: continue
+    if opened.value.strip(chars = {'{', '}', ' '}).identity notin proses: result.opened.add opened
 
 
 func checkEchoes*(path, source: string): seq[Report] =
