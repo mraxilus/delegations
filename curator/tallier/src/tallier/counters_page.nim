@@ -26,6 +26,9 @@
 ##     So `made.constructor == Float64Array` is false while tally measures, and `instanceof` holds.
 ##     Rejected: wrapper as constructor of prototype too. `slice` then took 1.2 times as long, and
 ##         went on so once it was put back (Node 22, 2026-12-24).
+##   Element of its own kind can move others as it joins page, from callback of its own.
+##     Insert whose neighbours moved counts nothing but what that callback made one by one.
+##     Cost: element that takes older ones in counts them as made, as nobody can tell them apart.
 ##   Copy counts once, with all that it holds, since `nimCopy` calls itself for each part.
 ##     Its bytes are defined count, and no reading of engine. Typed array counts its real length,
 ##         and each number, flag, reference, character and member of set counts 8.
@@ -218,6 +221,11 @@ proc markupWrapped(plain, owner, given: JsObject): JsObject =
   madeMany(elements, owner.countUnder)
 
 
+proc isGone(node, parent: JsObject): bool =
+  ## Tell whether node stands under parent no more; one that never stood has not left.
+  node != nil and node.parentNode != parent
+
+
 proc insertWrapped(plain, owner, given: JsObject): JsObject =
   ## Insert markup beside element or in it, and count each element between its old neighbours.
   ##   Rejected: elements of whole tree before and after, which took 242 ms for 100 inserts in page
@@ -238,6 +246,7 @@ proc insertWrapped(plain, owner, given: JsObject): JsObject =
       elif place == "afterend": owner.nextElementSibling
       else: nil
   result = plain.applied(owner, given)
+  if before.isGone(parent) or after.isGone(parent): return  # Walk has no end to trust then.
   var
     count = 0.0
     node = if before == nil: parent.firstElementChild else: before.nextElementSibling
