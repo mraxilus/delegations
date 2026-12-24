@@ -396,10 +396,6 @@ type  #  Define doc to write and doc to move, and declaration that takes it.
 
 
 const  #  List keywords that declare or continue, spell docs that wait, and bound forward.
-  KEYWORDS_SECTION = ["const", "let", "type", "var"]
-    ## List keywords opening section whose lines declare.
-  KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
-    ## List keywords declaring routine, whose doc keeps routine's own position.
   ROUTINES_DEFAULTED = ["converter", "func", "iterator", "method", "proc"]
     ## List keywords whose parameter without type takes type of its default.
   KEYWORDS_CONTINUING = [

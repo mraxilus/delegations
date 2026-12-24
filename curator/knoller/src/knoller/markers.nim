@@ -91,10 +91,6 @@ type  #  Define private symbol, and use of it from other module.
 
 
 const  #  List words that open declaration, and pragmas that marker rule reads.
-  KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
-    ## List keywords declaring routine.
-  KEYWORDS_SECTION = ["const", "let", "type", "var"]  ## List keywords opening section or lone one.
-  WORDS_CHAIN = ["elif", "else", "when"]  ## List words opening branch of `when` chain.
   PRAGMA_USED = "used"  ## Name pragma marking symbol another module uses.
   PRAGMA_ALL = "all"  ## Name pragma of import opening private symbols.
   ENTRY = "isMainModule"  ## Spell name whose `when` opens entry block, which import never runs.

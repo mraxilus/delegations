@@ -164,8 +164,6 @@ const  #  List keywords that fix where line may break, and steps of indent.
     "block", "case", "elif", "except", "for", "if", "of", "try", "when", "while",
   ]
     ## List keywords opening block head whose `:` ending line opens body on next line.
-  KEYWORDS_SIGNATURE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
-    ## List keywords opening routine signature whose `=` ending line opens body on next line.
   OPERATORS_IGNORED = [".", ":", "::", "="]
     ## List operator tokens ending line that continue no expression: field, type, assignment.
   PASSES_MAX = 16
@@ -1102,7 +1100,7 @@ func liftsHead(s: Scan, held: Held): seq[Lift] =
   ##     So shallowest takes `STEP_CONTINUATION` past head's first line, and hand's shape of rest
   ##         stays.
   ##   Head whose line would widen held line is left whole.
-  ##   Head opens line with `KEYWORDS_HEAD`, ending on `:`, or `KEYWORDS_SIGNATURE`, ending on `=`.
+  ##   Head opens line with `KEYWORDS_HEAD`, ending on `:`, or `KEYWORDS_ROUTINE`, ending on `=`.
   ##     It ends at depth it opens at.
   ##     Each line before ends inside bracket, or on binary operator or comma.
   ##   Body is next code line, deeper than head.
@@ -1114,7 +1112,7 @@ func liftsHead(s: Scan, held: Held): seq[Lift] =
     if firsts[t.line] != k: continue
     let
       word = s.spelling(k)
-      is_signature = word in KEYWORDS_SIGNATURE
+      is_signature = word in KEYWORDS_ROUTINE
     if word notin KEYWORDS_HEAD and not is_signature: continue
 
     # Walk head to its line-ending `:` or `=` at depth it opens at; anything else ends no head.

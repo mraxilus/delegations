@@ -58,16 +58,11 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, sequtils, strutils]
-import ./views
+import ./[tokens, views]
 
 
 const  #  List words that open or qualify declaration.
-  KEYWORDS_ROUTINE* = ["proc", "func", "iterator", "template", "macro", "converter", "method"]
-    ## List keywords opening routine declaration.
   KEYWORDS_BINDING = ["let", "var", "const"]  ## List keywords opening binding, single or section.
-  KEYWORDS_SECTION = ["let", "var", "const", "type"]
-    ## List keywords that, alone on line, open section and no scope.
-  WORDS_CHAIN = ["when", "elif", "else"]  ## List words opening branch of `when` chain.
   MODIFIERS_CONCEPT = ["var", "ref", "ptr", "type"]
     ## List words standing before concept placeholder.
   TYPES_GENERIC = ["typedesc", "type"]

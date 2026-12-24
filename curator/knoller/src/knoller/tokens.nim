@@ -81,8 +81,11 @@ const  #  List characters and keywords that split source into tokens.
     "static", "template", "try", "tuple", "type", "using", "var", "when", "while", "xor", "yield",
   ]
     ## List words lexer reads as keywords (`TokType`), never as identifiers.
-  KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
+  KEYWORDS_ROUTINE* = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
     ## List keywords opening routine, its type, or lambda.
+  KEYWORDS_SECTION* = ["const", "let", "type", "var"]
+    ## List keywords opening section where alone on line, else lone declaration.
+  WORDS_CHAIN* = ["elif", "else", "when"]  ## List words opening branch of `when` chain.
   INTERPOLATORS = ["&", "fmt"]  ## List prefixes of string strformat interpolates (`&"…{x}…"`).
   STEP_UNREAD* = 2  ## Count spaces after `#` that mark doc Nim reads not (VI.9; D1 b of #1020).
   MARK_UNREAD* = "#" & ' '.repeat(STEP_UNREAD)  ## Mark opening doc Nim reads not.
