@@ -70,13 +70,17 @@ suite "Message":
   test "each message that counts reads at none, one and several":
     # Fault: `object(s)` gave both forms, and neither read well (Article XIII.4).
     const language = LANGUAGE_DEFAULT
-    for (count, objects, frames) in [
-      (0, "0 objects", "0 frames"), (1, "1 object", "1 frame"), (2, "2 objects", "2 frames"),
+    for (count, objects, frames, handles) in [
+      (0, "0 objects", "0 frames", "0 handles"),
+      (1, "1 object", "1 frame", "1 handle"),
+      (2, "2 objects", "2 frames", "2 handles"),
     ]:
       check deletedMessage(language, count) == &"Deleted {objects}."
       check visibilityMessage(language, count, is_shown = true) == &"Showed {objects}."
-      check orreryMessage(language, count, 5) ==
-          &"Loaded the orrery: {objects}, {5 - count} handles free."
+      check orreryMessage(language, count, count + 5) ==
+          &"Loaded the orrery: {objects}, 5 handles free."
+      check orreryMessage(language, 5, count + 5) ==
+          &"Loaded the orrery: 5 objects, {handles} free."
       check sceneReadyMessage(language, count) == &"A scene file holding {objects} is ready."
       check fileLoadedMessage(language, "a.pgascene", count) ==
           &"Loaded {objects} from `a.pgascene`."

@@ -231,6 +231,31 @@ suite "Wording":
     for i in 1..<codepoints.len: check codepoints[i-1] < codepoints[i]
     for codepoint in 0x20..0x7E: check codepoint in codepoints
     for accent in [0x2CD, 0x2F7]: check accent in codepoints  # Left complement, antireverse.
+    # Fault: sentences composed with value were left out, so en dash and `×` were asked of none.
+    const source = staticRead("../../src/pga_visualiser/wording.nim")
+    for line in source.splitLines:
+      if line.strip.startsWith("#"): continue
+      for rune in line.split("  #")[0].runes: check int(rune) in codepoints
+
+
+  test "each member of a list of the program is named by its own row":
+    # Pairs stand by hand in `scene` and `interaction`, so swapped pair would teach wrong button.
+    for language in Language:
+      for operation in Operation:
+        check notationNamed(language, operation) ==
+            $wordingText(language, parseEnum[Wording]("TermOperation" & $operation))
+      for button in PointerButton:
+        check nameSpoken(language, button) ==
+            $wordingText(language, parseEnum[Wording]("TermButton" & $button))
+      for choice in DragChoice:
+        check word(language, choice) ==
+            $wordingText(language, parseEnum[Wording]("TermChoice" & $choice))
+      for key in Key:
+        let spoken = nameSpoken(language, key)
+        if spoken.runeLen == 1: continue  # Prints one character, which every language keeps.
+        check spoken == $wordingText(language, parseEnum[Wording]("TermKey" & $key))
+    for button in PointerButton:
+      check nameSpoken(Language.English, button) == toLowerAscii($button)
 
 
   test "the driver's reading of the catalogue as text holds every key and every row":
