@@ -106,7 +106,7 @@ from std/unicode import isUpper, runeAt
 import ./[form, reports, tokens]
 
 
-type  #  TODO: Document.
+type  #  Define comment, and what its outline reports.
   KindComment* {.pure.} = enum  ## Define kind of comment, which decides how its outline reads.
     Doc  ## Mark `##` doc, as lexer joins it.
     Unread
@@ -140,7 +140,7 @@ type  #  TODO: Document.
     stepless*: seq[bool]  ## Tell whether line holds no prose: no step, aligned column or code.
 
 
-const  #  TODO: Document.
+const  #  List marks that end sentence or claim, and steps of outline.
   MARKS_SENTENCE = {'!', '.', '?'}
     ## Mark end of sentence (VIII.2 asks question as one); `sentences.nim` reaches it too.
   CHARS_CLOSER = {'"', '\'', ')', ']', '}'}

@@ -11,7 +11,7 @@ import std/[options, os, sequtils, strutils, tables, tempfiles, unittest]
 import ../../src/knoller/[pools, symbols]
 
 
-const  #  TODO: Document.
+const  #  Spell answers of `nimsuggest`, and size of load on its pipe.
   LINE_ANSWER = "def\tskType\tsystem.float\tfloat\t/lib/system/basic_types.nim\t15\t2\t\"\"\t100"
     ## Spell one answer line of `def`, as `nimsuggest --v3` prints it.
   OUTPUT = "!EOF!\n!EOF!\n" & LINE_ANSWER & "\n!EOF!\n!EOF!\n"

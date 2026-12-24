@@ -60,7 +60,7 @@ type KindCut {.pure.} = enum  ## Define shape breaking cut of V.2 that words dec
   Axis  ## Mark axis value before word it qualifies: `left_name`.
 
 
-const  #  TODO: Document.
+const  #  List words whose place in name V.2 fixes, and what exempts name.
   PROPERTIES = ["centroid", "grade", "norm", "order", "parity"]
     ## List properties that lead name of value they belong to (V.2, V.3, #443).
   PREFIX_ANTI = "anti"  ## Spell qualifier domain glues first, which goes after word it qualifies.

@@ -7,7 +7,7 @@ import std/[options, sequtils, strutils, times, unittest]
 import ../../src/assayer/[headers, plans, reports, runs]
 
 
-const  #  TODO: Document.
+const  #  Name files, program and output that each report of suite takes.
   ROOT = "/work"  ## Name working directory each line of suite resolves against.
   FILE = "tests/test_k.nim"  ## Name test file each run of suite names.
   PROGRAM = ROOT & "/nimcache/assayer/tests/test_k/c_2/test_k"

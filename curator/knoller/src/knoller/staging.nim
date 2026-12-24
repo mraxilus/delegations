@@ -74,7 +74,7 @@ import std/[options, sequtils, strutils]
 import ./[declared, form, reports, views]
 
 
-const  #  TODO: Document.
+const  #  List pragmas, words and calls that show what build fixes.
   PRAGMA_STAGE = "compileTime"  ## Name pragma each member of compile-time family carries.
   PRAGMAS_RUNTIME = ["codegenDecl", "inline", "noinit", "noinline"]
     ## List pragmas acting on generated code alone, which compile-time routine has none of.
@@ -99,7 +99,7 @@ const  #  TODO: Document.
     ## List keywords declaring name, which `when` lets reach block around branch.
 
 
-type  #  TODO: Document.
+type  #  Define family of compile-time routines, by its members.
   Extent = tuple[first, last: int]  ## Define one-based lines of block, both included.
 
   Member = object  ## Define routine of compile-time family, as check reads it.
@@ -458,7 +458,7 @@ func isDeclaring(lines: openArray[string], k: int, tail: string): bool =
   false
 
 
-type  #  TODO: Document.
+type  #  Define branch that build could settle.
   Branch = object  ## Define `if` on what build fixes, as fix reads it.
     line: int  ## Locate `if` by one-based line.
     at: int  ## Locate `if` in its line by index.

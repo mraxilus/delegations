@@ -6,7 +6,7 @@ import std/[options, strutils, unittest]
 import ../../src/knoller/pins
 
 
-const  #  TODO: Document.
+const  #  Name version and commit, and nimble text that pins them.
   PIN = "2.2.4"  ## Name compiler version nimble text pins.
   COMMIT = "295bafc0d7e9a0c9a3ba0d9b39b5b0b6a4c1d2e3"
     ## Name compiler commit, forty lowercase hex, standing where nimble text pins commit.

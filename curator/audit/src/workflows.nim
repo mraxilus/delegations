@@ -47,7 +47,7 @@ import std/[options, sequtils, strutils]
 import ./findings
 
 
-const  #  TODO: Document.
+const  #  Spell lines of workflow that rules on token and on merge gate read.
   DIRECTORY_WORKFLOW* = ".github/workflows/"  ## Name directory every workflow lives in.
   KEY_PERMISSIONS* = "permissions:"
     ## Spell line opening grant, at column zero; job-level block is indented and left to its job.

@@ -43,7 +43,7 @@ import std/[
 import ./[headers, plans]
 
 
-type  #  TODO: Document.
+type  #  Define what commands and runs give back, and what threads share.
   Step* = object  ## Define what one command did.
     command*: string  ## Hold command as run.
     output*: string  ## Hold its stdout and stderr together.

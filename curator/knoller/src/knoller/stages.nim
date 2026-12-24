@@ -43,7 +43,7 @@ from std/unicode import runeLen
 import ./[form, outlines, reports, tokens, views]
 
 
-type  #  TODO: Document.
+type  #  Define body of routine, and paragraph that takes stage comment.
   Body = object  ## Define body of routine or test, by lines it spans.
     head: int  ## Locate routine's keyword, or `test`, by zero-based line.
     first: int  ## Locate zero-based first line below `=` or `:` opening body.
@@ -55,7 +55,7 @@ type  #  TODO: Document.
     got: string  ## Quote first line as message echoes it, trailing comment left out.
 
 
-const  #  TODO: Document.
+const  #  List keywords that open body, and bound paragraph that needs comment.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
     ## List keywords declaring routine, whose body holds stages.
   PLACEHOLDER = "# TODO: Describe stage's purpose."

@@ -20,7 +20,7 @@
 import std/[options, strutils]
 
 
-const  #  TODO: Document.
+const  #  Spell form of pin in nimble file.
   NIM* = "nim"  ## Name requirement pin carries, and compiler in its `bin`.
   EXACT* = "=="  ## Spell operator exact pin uses; ranges are rejected.
   MARK_COMMIT = "#"  ## Mark opening commit nimble names after package, as `nim#<commit>`.

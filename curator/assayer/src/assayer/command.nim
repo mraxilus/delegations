@@ -42,7 +42,7 @@ import knoller/[compilers, pins]
 import ./[headers, plans, reports, runs]
 
 
-const  #  TODO: Document.
+const  #  Hold usage text that command prints.
   SYNOPSIS = "Usage: assayer [--jobs:n] [--nim:path] file..."  ## Spell first line of usage.
   USAGE = SYNOPSIS & """
 

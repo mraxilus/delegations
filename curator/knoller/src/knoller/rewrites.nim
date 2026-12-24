@@ -60,7 +60,7 @@ import std/[algorithm, options, sequtils, strutils, tables]
 import ./[edits, form, rules, symbols, tokens, views]
 
 
-type  #  TODO: Document.
+type  #  Define rename, and plan that makes or refuses it.
   Rename* = object  ## Define rename to plan: declaration site, old and new name, rule.
     path*: string  ## Locate declaring file by repository-relative path.
     line*: int  ## Locate declared name by one-based line.
@@ -81,7 +81,7 @@ type  #  TODO: Document.
       ##     take it.
 
 
-const  #  TODO: Document.
+const  #  Give help of refused rename, and name symbols that rename treats apart.
   NAME_RESULT = "result"  ## Name compiler declares in each routine returning value.
   HELP_REFUSED = "rename by hand, since "
     ## Give help of finding whose rename fix refuses, before why.

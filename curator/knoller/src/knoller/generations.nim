@@ -33,7 +33,7 @@ type Generation = object  ## Define one dotted call of `define…` or `emit…` 
   got: string  ## Quote call as written, receiver to name.
 
 
-const  #  TODO: Document.
+const  #  List verbs and tokens that show call of generation, and bound passes of fixer.
   VERBS_PREFIX = ["define", "emit"]
     ## List verbs of generation whose call is prefix call (STYLE.md §5); `construct` is free.
   PASSES_MAX = 8  ## Bound passes fixer takes; each writes calls whose receivers hold none.

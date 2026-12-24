@@ -100,7 +100,7 @@
 import std/[algorithm, options, sequtils, strutils, tables, unicode]
 
 
-type  #  TODO: Document.
+type  #  Define finding as renderer takes it, and forms that it prints in.
   Form* {.pure.} = enum  ## Define form finding prints in (STYLE.md §3).
     Terminal  ## Print blocks over several lines, for reader at terminal; colored where caller asks.
     Line  ## Print one line, for pipe or log, each value quoted.
@@ -150,7 +150,7 @@ type  #  TODO: Document.
     plural*: string  ## Spell noun after each other count, as `word classes`.
 
 
-const  #  TODO: Document.
+const  #  Set color, mark and width of each part that renderer prints.
   COLOR_LOCATION = "\e[1m"  ## Show location, and path and lines of row, bold in default color.
   COLOR_RULE = "\e[2m"  ## Tint rule dim.
   COLOR_SUMMARY = "\e[1m"  ## Show summary bold.

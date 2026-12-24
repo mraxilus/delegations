@@ -45,7 +45,7 @@ import ../../knoller/src/knoller
 import ./findings
 
 
-const  #  TODO: Document.
+const  #  Name projects that koch compiles as one program, and files that pin its compiler.
   DIRECTORY_DRIVER* = "curator/audit"
     ## Name project whose pin is driver version, since koch compiles its modules.
   DIRECTORY_KNOLLER* = "curator/knoller"

@@ -17,7 +17,7 @@ import ../../src/crier/report
 from std/unicode import runeLen
 
 
-const  #  TODO: Document.
+const  #  Hold findings of rulings, and text that each one prints as.
   NAME_CUT = Notice(
     path: "pga/algebra.nim", line: 186, column: 11, span: 10, rule: "name-cut",
     summary: "name puts `anti` after the word it qualifies", actual: some("antiscalar"),

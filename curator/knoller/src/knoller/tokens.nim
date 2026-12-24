@@ -31,7 +31,7 @@ import std/strutils
 import ./views
 
 
-type  #  TODO: Document.
+type  #  Define token, as layout rules tell one from other.
   KindToken* {.pure.} = enum  ## Define what one token is, as layout rules tell tokens apart.
     Word  ## Mark identifier or keyword, e.g. `proc`, `x`.
     Quoted  ## Mark name in backticks, e.g. `` `+` ``.
@@ -52,7 +52,7 @@ type  #  TODO: Document.
     line*: int  ## Locate token by zero-based line it opens on.
 
 
-const  #  TODO: Document.
+const  #  List characters and keywords that split source into tokens.
   CHARS_OPERATOR = {
     '!', '$', '%', '&', '*', '+', '-', '.', '/', ':', '<', '=', '>', '?', '@', '\\', '^', '|', '~',
   }

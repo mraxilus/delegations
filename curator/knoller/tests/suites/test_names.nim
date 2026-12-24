@@ -10,7 +10,7 @@ import ../../src/knoller/[declared, entry, names, reports, rules]
 import ./sources
 
 
-const  #  TODO: Document.
+const  #  Hold blocks whose names suite reads.
   BLOCKS = """
 const TOP = 1
 when defined(js):

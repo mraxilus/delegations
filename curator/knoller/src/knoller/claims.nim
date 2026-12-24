@@ -91,7 +91,7 @@ import std/[algorithm, options, sequtils, strutils, unicode]
 import ./[declared, form, outlines {.all.}, reports]
 
 
-type  #  TODO: Document.
+type  #  Define text that claim takes, and each way that it breaks.
   KindSpan {.pure.} = enum  ## Define what bare span is, which its message names.
     Path, Literal, Name
 
@@ -130,7 +130,7 @@ type  #  TODO: Document.
     spelling: string
 
 
-const  #  TODO: Document.
+const  #  List words and characters that split claim, and give message of each fault.
   EXTENSIONS_FILE = [
     "c", "cfg", "cpp", "css", "csv", "h", "html", "js", "json", "lock", "md", "mjs", "nim",
     "nimble", "nims", "png", "py", "sh", "svg", "toml", "ts", "txt", "wasm", "yaml", "yml",

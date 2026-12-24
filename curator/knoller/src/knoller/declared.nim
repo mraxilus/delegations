@@ -61,7 +61,7 @@ import std/[sequtils, strutils]
 import ./views
 
 
-const  #  TODO: Document.
+const  #  List words that open or qualify declaration.
   KEYWORDS_ROUTINE = ["proc", "func", "iterator", "template", "macro", "converter", "method"]
     ## List keywords opening routine declaration.
   KEYWORDS_BINDING = ["let", "var", "const"]  ## List keywords opening binding, single or section.
@@ -84,7 +84,7 @@ const  #  TODO: Document.
     ##     `curator/audit` renames no name they mark, nor `entry.nim` moves it.
 
 
-type  #  TODO: Document.
+type  #  Define declared name, and what its rules need to know of it.
   KindName* {.pure.} = enum  ## Define what declaration introduces name.
     Binding, Routine, Type, Field, Parameter, Member, Placeholder
 

@@ -9,7 +9,7 @@ import ../../src/[
 import ./fixtures
 
 
-const  #  TODO: Document.
+const  #  List projects of fixture tree, and records that plan reads.
   DIRECTORIES = [DIRECTORY_ALPHA, DIRECTORY_AUDIT]
     ## List unlisted project directories fixture tree holds, in sorted order selection returns them.
     ##   Order holds since `contributor` sorts before `curator`.

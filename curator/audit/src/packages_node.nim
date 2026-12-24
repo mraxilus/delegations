@@ -99,7 +99,7 @@ from ./kinds import Kind
 from ./releases import isBelow
 
 
-const  #  TODO: Document.
+const  #  List packages script may take, marks scanner reads, and what ask of npm takes.
   PACKAGES_ALLOWED* = [
     ("@playwright/test", "drives browser through real events for `drive`"),
     ("typescript", "type-checks scripts for `types`"),
@@ -154,7 +154,7 @@ const  #  TODO: Document.
     ##   Body can run to hundreds of lines.
 
 
-type  #  TODO: Document.
+type  #  Define what rules on packages read: lock, script, page and answer of npm.
   Advisory* = object  ## Define one package that npm names vulnerable in lock.
     name*: string  ## Name package, as lock keys it.
     severity*: string  ## Rank advisory by severity npm gives, as `high`.

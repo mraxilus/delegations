@@ -94,7 +94,7 @@ from ../../../audit/src/transcripts import Subagents
 from ./blocks import CELLS_FORM, FormClaim, UnitNumber, unitText
 
 
-type  #  TODO: Document.
+type  #  Define figures of claims, and groups that they are counted over.
   Field* {.pure.} = enum  ## Define field of claim that groups claims (#964).
     Delegate  ## Group claims by `sessionId` of delegate whose reflection gives claim.
     Model  ## Group claims by model of call claim takes.
@@ -153,7 +153,7 @@ type  #  TODO: Document.
     time: Option[float]
       ## Hold minutes that result of its last number of time gives; none where none does.
 
-const  #  TODO: Document.
+const  #  Set constants of scores, bands and units, and list columns of each table.
   CONFIDENCE_EVEN = 0.5  ## Hold confidence of coin, against which baseline score counts.
   FLOOR_CHANCE = 0.01
     ## Bound chance of option ruled from below, so option at 0% scores as at 1%.

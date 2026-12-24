@@ -8,7 +8,7 @@ import std/[sequtils, unittest]
 import ../../src/[findings, kinds, waits]
 
 
-const  #  TODO: Document.
+const  #  Name folder of drive code, and hold sample of it.
   DIRECTORIES = ["contributor/ronri/viewer"]
   DRIVE_NIM = """
 proc settle(page: Page) {.async.} =

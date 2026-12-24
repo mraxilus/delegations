@@ -37,7 +37,7 @@ import std/[algorithm, options, sequtils, sets, strutils, tables]
 import ./[edits, form, reports, rules, spacing, symbols, tokens]
 
 
-type  #  TODO: Document.
+type  #  Define conversion before and after semantic pass settles it.
 
   Candidate = object  ## Define `x.T` text cannot settle: receiver, dot and type name tokens.
     first: int  ## Locate receiver's first token by index.
@@ -57,7 +57,7 @@ type  #  TODO: Document.
       ## Tell whether receiver ends on name of global, which check passes over for now.
 
 
-const  #  TODO: Document.
+const  #  List types and kinds of symbol that make `x.T` conversion.
   TYPES_BUILTIN = [
     "bool", "byte", "cchar", "cdouble", "cfloat", "char", "cint", "clong", "clonglong",
     "cshort", "csize_t", "cstring", "cuint", "culong", "float", "float32", "float64", "int",

@@ -10,7 +10,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[reports, spacing, tokens]
 
 
-const  #  TODO: Document.
+const  #  Hold expression of stacked operators, and one breach of each rule.
   STACKED =
     "let d = (|∙ ⊖(m ∧ n)) div (|∙ (⊖m ∧ ⊖n))\nlet x = - -y\nlet z = -  -y + (+ -1)\n"
     ## Hold prefix operator before operand opening with operator character, which glued would merge:

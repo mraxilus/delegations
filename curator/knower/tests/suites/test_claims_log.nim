@@ -17,7 +17,7 @@ import ../../../audit/tests/suites/fixtures
 import ../../src/knower/[blocks, claims_log, claims_map, sums_exact]
 
 
-const  #  TODO: Document.
+const  #  Name branch whose log suite writes, and hold parts of entry its rows come from.
   KINDS = ["builder", "critic", "resolver", "reviewer"]
     ## List kinds templates of scratch root name.
     ##   `resolver` stays, since log still reads each row that resolver marked.

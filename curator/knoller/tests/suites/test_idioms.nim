@@ -8,7 +8,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[idioms, reports]
 
 
-const  #  TODO: Document.
+const  #  Name nimble file of fixture, and count lines above its body.
   LINES_HEAD = 4  ## Count lines `module` puts before body: doc, blank, pragma, blank.
   NIMBLE = "x.nimble"  ## Name nimble file of package at root, which each path here lies in.
 

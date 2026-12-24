@@ -56,7 +56,7 @@ import std/[algorithm, options, os, sequtils, sets, strutils, tables]
 import ./[edits, form, reports, symbols, tokens, views]
 
 
-type  #  TODO: Document.
+type  #  Define private symbol, and use of it from other module.
   UsePrivate* = object  ## Define where semantic pass finds private symbol used.
     siblings*: seq[string]
       ## List file name of each sibling using it, outside `tests` of package, as `cayleys.nim`.
@@ -90,7 +90,7 @@ type  #  TODO: Document.
     after: int  ## Bound span by byte offset after `.}`.
 
 
-const  #  TODO: Document.
+const  #  List words that open declaration, and pragmas that marker rule reads.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
     ## List keywords declaring routine.
   KEYWORDS_SECTION = ["const", "let", "type", "var"]  ## List keywords opening section or lone one.

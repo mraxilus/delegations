@@ -111,7 +111,7 @@ type FontFace = object  ## Define one `@font-face` rule page declares, with code
   codepoints: HashSet[int]  ## Hold codepoints its file maps to glyph other than `.notdef`.
 
 
-const  #  TODO: Document.
+const  #  Hold weights and file names that matching of font faces takes.
   WEIGHT_NORMAL = 400  ## Hold weight keyword `normal` names, and weight of rule setting none.
   WEIGHT_BOLD = 700  ## Hold weight keyword `bold` names.
   WEIGHTS_UPWARD = 400 .. 500

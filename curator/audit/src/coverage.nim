@@ -58,7 +58,7 @@ type Character* = object  ## Define one character page source uses: where, which
     ## Spell character as source writes it: character itself, or reference such as `&uarr;`.
 
 
-const  #  TODO: Document.
+const  #  Bound codepoints that check reads, and pair each reference and font face with its own.
   ASCII_MAX = 0x7F  ## Bound ASCII by its last codepoint, which check never reads.
   CODEPOINT_MAX = 0x10FFFF
     ## Bound codepoints at last one Unicode defines; reference past it names none.

@@ -51,7 +51,7 @@ import std/[options, parseutils, sequtils, sets, strutils, tables]
 import ./[findings, markdown]
 
 
-const  #  TODO: Document.
+const  #  List what stamp covers, and what header and claims of record hold.
   RULES* = ["CONSTITUTION.md", "STYLE.md", "CONTRIBUTOR.md", "EXAMPLES.md", "GUIDE.md"]
     ## List documents stamp covers, in digest order; CURATOR.md is excluded as curator-only.
   SECTIONS_PROCESS* = [

@@ -40,7 +40,7 @@ import std/[options, os, osproc, sequtils, strutils, tables, tempfiles]
 import ./[compilers, parentheses, pins, reports]
 
 
-type  #  TODO: Document.
+type  #  Define prover, and what it answered.
   Proving* = object  ## Define what one run of prover answered.
     answers*: seq[seq[int]]  ## List byte offset of `(` of each group proven, one list per source.
     failure*: string  ## Explain why no compiler answered, ending with value; empty where one did.
@@ -52,7 +52,7 @@ type  #  TODO: Document.
     ## Define prover of each pin: parser of compiler serving it.
 
 
-const  #  TODO: Document.
+const  #  Hold probe that asks parser, and mark of its answers.
   MARK = "knoller-proof "  ## Open each answer line probe prints.
   PROBE = """
 import std/[macros, strutils]

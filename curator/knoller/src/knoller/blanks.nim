@@ -53,7 +53,7 @@ import std/[algorithm, options, sequtils, strutils]
 import ./[reports, tokens, views]
 
 
-type  #  TODO: Document.
+type  #  Define run of blank lines, and what decides its count.
   Target {.pure.} = enum  ## Define what run stands beside, which decides its count and its message.
     Suite  ## Mark run before suite.
     Test  ## Mark run before test.
@@ -112,7 +112,7 @@ type  #  TODO: Document.
     line: int  ## Locate definition run stands before, by zero-based head line.
 
 
-const  #  TODO: Document.
+const  #  Map each place to its count of blank lines and its help, and list words that open item.
   LUT_BLANKS_BY_TARGET: array[Target, int] = [3, 2, 0, 1, 1, 0]
     ## Count blank lines each target takes.
   LUT_HELP_BY_TARGET: array[Target, string] = [

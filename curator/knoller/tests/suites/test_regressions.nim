@@ -19,7 +19,7 @@ import ../../src/knoller/[chain, command, proofs, reports]
 import ./sources
 
 
-const  #  TODO: Document.
+const  #  Quote lines where past fixer erred, and open module that holds them.
   NIM = getCurrentCompilerExe()  ## Locate compiler building suite, at pin, whose parser answers.
   HEAD = "{.experimental: \"strictFuncs\".}\n\n"  ## Open module chain writes nothing to.
   DISTANCES =

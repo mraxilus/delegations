@@ -16,7 +16,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[blanks, reports]
 
 
-const  #  TODO: Document.
+const  #  Open message of each count of blank lines, and name module that takes it.
   PATH = "pga/operators.nim"  ## Name path of library module, outside `tests/`.
   TWO = "definition takes two blank lines before it; got `"
     ## Open message for definition no other bullet of X.2 names.

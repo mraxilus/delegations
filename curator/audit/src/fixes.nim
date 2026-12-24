@@ -111,7 +111,7 @@ import ./[
 
 
 
-type  #  TODO: Document.
+type  #  Define what fixers read, what they write, and one job of pool.
 
   Context* = object
     ## Define what whole tree and semantic pass tell fixer of one file that its text cannot:

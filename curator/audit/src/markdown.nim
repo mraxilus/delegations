@@ -28,7 +28,7 @@ import std/[sequtils, strutils]
 const BOLD* = "**"  ## Open and close bold text; `blocks.nim` of knower and `hooks.nim` read it.
 
 
-type  #  TODO: Document.
+type  #  Define parts that document divides into.
   Section* = object  ## Define one part of document, cut at `## ` line outside fenced code.
     heading*: string  ## Hold heading line, line end cut; empty for part before first heading.
     text*: string  ## Hold every line of part, heading included, line ends kept.

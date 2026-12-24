@@ -10,7 +10,7 @@ import ../../src/knoller/pools
 
 const BARRIER = 4  ## Count jobs that must stand at barrier at once before any leaves it.
 
-var  #  TODO: Document.
+var  #  Count jobs of pool, since closure of thread can capture no local.
   ARRIVED: Atomic[int]  ## Count jobs that reached barrier of side-by-side test.
   STARTED: Atomic[int]  ## Count jobs that started in test of exception.
 

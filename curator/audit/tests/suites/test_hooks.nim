@@ -10,7 +10,7 @@ import ../../src/[findings, findings_log, hooks, lags, transcripts, tree]
 import ./[fixtures, fixtures_transcripts]
 
 
-const  #  TODO: Document.
+const  #  Name branch and role of each turn, and hold sign-off that passes.
   BRANCH = "contributor/ronri/pga_benchmark/gap-list"
   ROLE = "**Role:** contributor/ronri/pga_benchmark"
   SIGNOFF = """

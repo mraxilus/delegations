@@ -13,7 +13,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[declarations, reports, skips, stages]
 
 
-const  #  TODO: Document.
+const  #  Quote tests of PGA library that skip, and message and help of each finding.
   EQUATION_87 =
     "  test \"Equation 2.87-89\":\n    when IS_RIGID:\n" &
     "      for 𝐦, _, _ in sampleMultivectors():\n" &

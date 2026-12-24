@@ -20,7 +20,7 @@ import std/strutils
 import ./[declared, reports, tokens, views]
 
 
-const  #  TODO: Document.
+const  #  Spell parts of entry block, and list what may stand at module level.
   GUARD_MAIN* = "when isMainModule:"  ## Open block making module entry of program (STYLE.md §1).
   PRAGMAS_MODULE = @MARKS_FOREIGN & @["global", "threadvar"]
     ## List pragmas binding name at module level alone, or across foreign boundary
@@ -34,7 +34,7 @@ const  #  TODO: Document.
     ## Tell what reader does about binding of entry block, before why fix refuses it where it does.
 
 
-type  #  TODO: Document.
+type  #  Define entry block, and bindings that it holds.
   BlockEntry* = object
     ## Define entry block of module, bindings it holds, and why fix cannot move its body (V.10).
     head: int  ## Locate `when isMainModule:` by zero-based line; `-1` where none is read.

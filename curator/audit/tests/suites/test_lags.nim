@@ -8,7 +8,7 @@ import ../../src/[lags, layout]
 import ./fixtures
 
 
-const  #  TODO: Document.
+const  #  Name locks, and commits that they name.
   LOCK = "curator/assayer/atlas.lock"  ## Locate lock that names knoller, as assayer holds it.
   LOCK_TAGGER = "contributor/bangu/lojban_tagger/atlas.lock"
     ## Locate lock that names lojban_parser.
