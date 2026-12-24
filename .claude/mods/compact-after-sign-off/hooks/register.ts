@@ -5,7 +5,7 @@
 //     on its issue.
 //   Settings hook cannot do this, since no documented result of one starts compaction.
 //   Each fault leaves session as it was, since engine skips hook that fails.
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, PromptOrigin, Register } from 'claude-code'
 
 /** Name mod as its manifest does, since engine names it so in each command it runs. */
 const NAME = 'compact-after-sign-off'
@@ -15,6 +15,9 @@ const HEADING_SIGNOFF = '## Sign-off'
 
 /** Open line that closes turn while work goes on (`transcripts.nim` of audit). */
 const LABEL_WORKING = '**Working:**'
+
+/** Name origin that engine gives notice, as end of background command or event of GitHub. */
+const KIND_NOTICE: PromptOrigin['kind'] = 'task-notification'
 
 /** Decide whether message closes work; undefined where it holds neither sign-off nor working line.
  *   Last of them wins, where stop hook of koch lets sign-off win, so doubt compacts nothing.
@@ -48,9 +51,23 @@ export const register: Register = (on, options) => {
   // Hold state of last turn of main loop; reload starts it over, so reload compacts nothing.
   let is_closed = false
   let is_working = false
+  let is_noticed = false // Next turn answers notice, and no message.
 
+  // Keep sign-off through turn that notice starts, since act of sign-off can send that notice.
+  //   GitHub reports pull request marked ready within second, so its turn starts before idle.
+  //   Each other origin clears it, whether its message starts turn or enters one that runs.
+  on('prompt.submit', ($, e, next) => {
+    const is_notice = e.origin.kind === KIND_NOTICE
+    if (!is_notice) is_closed = false
+    if (e.turnId === undefined) is_noticed = is_notice
+    return next(e)
+  })
+
+  // Clear sign-off for each other turn, as message that waited behind turn starts one alone.
   on('turn.start', ($, e, next) => {
-    if (e.agentId === undefined) is_closed = false
+    if (e.agentId !== undefined) return next(e)
+    if (!is_noticed) is_closed = false
+    is_noticed = false
     return next(e)
   })
 
