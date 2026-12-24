@@ -510,7 +510,8 @@ procedure.
   alone, and a directory outside a work tree is refused.
 - A file that the index holds and the work tree lacks is no file of the listing, as before a
   `git rm`. So no read of it raises, and a directory whose Nim files are all deleted is refused as
-  one that names none. Cost: one test of existence for each file listed. Verified by
+  one that names none. Cost: one test of existence for each file listed. Cost: a file in a folder
+  that the run cannot search reads as absent too, so no finding names it. Verified by
   `suites/test_command.nim`.
 
 ## Git
