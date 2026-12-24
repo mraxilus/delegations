@@ -4,6 +4,8 @@
 ##   Same file named twice, by paths that normalize alike, runs once.
 ##     It does so since two runs of one configuration would share cache.
 ##     Link to file reads as path of its own, so it runs again, into directory of its own.
+##     `..` after link to directory normalizes past link, so other file can read as same path.
+##       It then does not run, and no line says so.
 ##   Compiler of file is first of these that applies (`compiler`):
 ##     One `--nim` names.
 ##     One serving pin of nearest nimble file at or above directory of file, from toolchain of
