@@ -483,7 +483,7 @@ suite "Parts":
     ]
 
 
-  test "each rule gives each part its check knows, so no part drops unseen (#1127)":
+  test "each rule gives help, and place whole or none (#1127)":
     # Domain: every rule.
     #   Case over every rule builds `found`, so rule added without source that breaks it fails to
     #       compile.
