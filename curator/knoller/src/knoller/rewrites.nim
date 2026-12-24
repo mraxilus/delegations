@@ -274,13 +274,13 @@ func templateNaming(source, name: string): Option[(string, int)] =
     var last = tokens[partners[k]].line + 1
     while last < indents.len and indents[last] notin 0..indents[tokens[routine.get].line]:
       inc last
-    for i in partners[k] + 1 ..< tokens.high:
+    for i in partners[k] + 1 .. tokens.high:
       if tokens[i].line >= last: break
       if tokens[i].spelling(source).identity != name.identity: continue
       let
         is_field = tokens[i-1].spelling(source) == "."
-        is_argument = tokens[i-1].kind in {KindToken.Open, KindToken.Comma} and
-            tokens[i+1].spelling(source) in ["=", ":"]
+        is_argument = i < tokens.high and tokens[i+1].spelling(source) in ["=", ":"] and
+            tokens[i-1].kind in {KindToken.Open, KindToken.Comma}
       if is_field or is_argument:
         return some((tokens[routine.get+1].spelling(source), tokens[i].line + 1))
 
