@@ -364,7 +364,7 @@ proc checkAnswered() =
   expectThat not byId("report-box").open.to(bool), "report stays closed, since status says enough"
   expectThat not isShown("example"), "note of example hides"
   for line in texts("p"):
-    expectThat "Claude" notin line, "no line names Claude, since server can ask other model; got `" &
+    expectThat "Claude" notin line, "no line names Claude, as server can ask other; got `" &
         line & "`"
   discard byId("keep").click()
   expectThat texts("#tags .chip") == @["purdi", "barda"], "keep all keeps each"

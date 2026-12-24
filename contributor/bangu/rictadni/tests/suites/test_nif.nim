@@ -46,7 +46,7 @@ suite "Internal: NIF of suggestions":
     check [suggest("cukta", "book", some(80)), suggest("ractu", "rabbit")].toNif ==
         HEADER & "(stidi \"cukta\" \"book\" 80)\n(stidi \"ractu\" \"rabbit\")\n"
     check [suggest("cukta", "a (\"b\") \\ 'c'\n@ #:\x7F")].toNif == HEADER &
-        "(stidi \"cukta\" \"a \\28\\22b\\22\\29 \\5C \\27c\\27\\0A\\40 #:\\7F\")\n"  # NIF 2027 escapes
+        "(stidi \"cukta\" \"a \\28\\22b\\22\\29 \\5C \\27c\\27\\0A\\40 #:\\7F\")\n"  # NIF 2027
 
 
   test "any suggestions written read back whole":
