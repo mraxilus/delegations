@@ -14,7 +14,7 @@ func names(source: string): seq[string] =
 
 
 
-suite "Declarations":
+suite "Internal: Declared Names":
   test "declarations of every kind are read":
     # List is whole, so name no line declares fails too, as `ctx` of comment would.
     let found = SOURCE.declarations

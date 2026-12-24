@@ -56,6 +56,7 @@ const  #  Locate corpus, and bound what law reads of it.
   BYTES_MAX = 40_000  ## Bound size of module law reads.
   MODULES_MIN = 150  ## Bound modules law reads from below; it reads 163 on 2.4.4.
   CHANGES_MIN = 2_000  ## Bound texts steps write from below; they write 2,129 on 2.4.4.
+  SUITES_MIN = 50  ## Bound suites of package from below; it holds 58 on 2026-12-24.
   STEPS_SILENT = 3
     ## Count steps that write in no module here, since each needs what law gives none.
     ##   Needless parentheses need answer of parser.
@@ -185,6 +186,16 @@ proc tallied(module: Module): Tally {.gcsafe, nimcall.} =
 
 
 suite "Internal: Laws":
+  test "each suite of package takes name of its own, so failure names one (IX.10)":
+    # Case as found by review of 2026-12-24: `Style §5` named suite of seven files.
+    var names: seq[string]
+    for path in walkFiles(currentSourcePath().parentDir / "test_*.nim"):
+      for line in readFile(path).splitLines:
+        if line.strip.startsWith("suite \"") and line.endsWith("\":"): names.add line.strip
+    check names.len >= SUITES_MIN
+    check names.deduplicate == names
+
+
   test "tree tells apart texts that read otherwise, and no texts that read same":
     # Law rests on this reading, so it is held on pairs of texts first.
     for (a, b) in [

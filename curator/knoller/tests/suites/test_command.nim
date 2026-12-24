@@ -151,7 +151,7 @@ func isNaming(line: string, rule: Rule): bool =
 
 
 
-suite "Command line":
+suite "Internal: Command Line":
   test "path is required, and option other than `--check` is usage error":
     check parseOptions(["a.nim"]).get.paths == @["a.nim"]  # path alone fixes
     check parseOptions(["--check", "a.nim", "src"]).get.is_check  # check, two paths

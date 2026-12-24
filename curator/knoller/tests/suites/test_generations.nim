@@ -77,7 +77,7 @@ func isSettled(source: string): bool =
 
 
 
-suite "Style §5":
+suite "Style §5: Generation Call":
   test "dotted call of `define…` or `emit…` becomes prefix call, receiver first":
     for (source, prefixed) in CALLS_FIXED:
       check checkGenerations("a.nim", source).len > 0

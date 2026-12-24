@@ -18,7 +18,7 @@ const  #  List words that random comments draw from, and bound their samples.
 
 
 
-suite "Article VI":
+suite "Article VI.5":
   test "VI.5 articles found regardless of case and punctuation":
     check findArticles("Skip the header") == @["the"]  # VI.5
     check findArticles("A value, an index (the end).") == @["a", "an", "the"]  # VI.5, order kept
@@ -120,7 +120,7 @@ suite "Article VI":
 
 
 
-suite "Article VI fixes":
+suite "Article VI.5 fixes":
   test "VI.5 article naming value, capital, glued punctuation, code and quote stay":
     for kept in [
       "# Swap a and b.\n",  # function word after: `a` names value

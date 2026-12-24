@@ -31,7 +31,7 @@ func nested(depth: int): string =
 
 
 
-suite "Style §5":
+suite "Style §5: Conversion Prefix":
   test "`to<Target>` of compound argument by dot becomes prefix call, group's parentheses its own":
     for (given, written) in [
       ("let b = (not f.toFlags and mask).toBasis.toSigned\n",

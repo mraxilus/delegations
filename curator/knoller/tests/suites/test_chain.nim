@@ -152,7 +152,7 @@ func toggled(path, source: string): Fix =
 
 
 
-suite "Chain":
+suite "Internal: Chain":
   test "every layout rule settles in one run, and second run writes nothing":
     let found = checkFormatting("a.nim", LAYOUT, Dialect.Module)
     for rule in ["first-tier banner", "binary operator takes one space",
@@ -431,7 +431,7 @@ suite "Chain":
 
 
 
-suite "Repair that widens its line":
+suite "Internal: Widening Repair":
   test "spacing past `LINE_MAX` splits call crossing it, arguments one level in":
     check (HEAD & PICKING).fixed == HEAD & "  let\n    lateral = tangent_half_view * hypot(\n" &
         "      clip_x / depth * float(width) / float(height),\n      clip_y / depth\n    )\n"

@@ -18,7 +18,7 @@ func converted(source: string): string =
 
 
 
-suite "Style §5":
+suite "Style §5: Type Conversion":
   test "type conversion `x.T` that semantic pass settles becomes prefix call `T(x)`":
     let
       source = "let\n  y = x.float\n  z = (a + b).int\n  w = rigid3.Point\n  v = -x.float.int\n" &

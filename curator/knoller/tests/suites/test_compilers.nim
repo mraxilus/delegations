@@ -110,7 +110,7 @@ proc writeSource(directory, pin, meanwhile: string) =
 
 
 
-suite "Compilers":
+suite "Internal: Compilers":
   test "platform names tarball nim-lang.org publishes, or nothing":
     check platform("linux", "amd64") == "linux_x64"  # runner and owner's machine
     check platform("macosx", "amd64") == "macosx_x64"

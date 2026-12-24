@@ -33,7 +33,7 @@ func kinds(source: string): seq[KindToken] =
 
 
 
-suite "Tokens":
+suite "Internal: Tokens":
   test "each byte outside whitespace lies in one token, and tokens keep source order":
     let found = SAMPLE.tokens
     var covered = newSeq[bool](SAMPLE.len)

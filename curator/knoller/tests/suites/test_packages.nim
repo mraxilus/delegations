@@ -34,7 +34,7 @@ proc writeTree(root: string, files: openArray[(string, string)]) =
 
 
 
-suite "Names of package":
+suite "Internal: Package Names":
   test "names come from modules of run, by nimble file of package, and reach its files alone":
     let
       files = [("p/src/algebra.nim", ALGEBRA), ("p/src/uses.nim", USES), ("q/src/uses.nim", USES)]

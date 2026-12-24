@@ -19,7 +19,7 @@ func isSettled(source: string): bool =
 
 
 
-suite "Style §5":
+suite "Style §5: Conversion Target":
   test "`to<Target>` of plain argument takes it first: name, call, index or field chain":
     check "let m = toMultivector(eye)\n".fixed == "let m = eye.toMultivector\n"
     check "check toText(scene.labelAt(h)) == s\n".fixed == "check scene.labelAt(h).toText == s\n"

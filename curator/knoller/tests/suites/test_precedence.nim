@@ -20,7 +20,7 @@ func isSettled(source: string): bool =
 
 
 
-suite "Article X":
+suite "Article X.4":
   test "X.4 each run of `and` between `or` takes parentheses, as parser groups it":
     check "if a and b or c: discard\n".fixed == "if (a and b) or c: discard\n"
     check "let x = a or b and c\n".fixed == "let x = a or (b and c)\n"
