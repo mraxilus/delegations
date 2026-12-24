@@ -465,7 +465,7 @@ lojban can hold 423 pairs, names aside, and `suites/passage.nim` holds each one.
   `suites/test_passage.nim` fails where a change of the text loses a pair. It also asks the parser
   to read each sentence and each word.
 - **No sentence is idle.** Each one holds a pair that no other one holds, by the same suite.
-- **It is a story, and that is its cost.** It takes 568 words and 1,974 letters. A search over the
+- **It is a story, and that is its cost.** It takes 568 words and 1,998 letters. A search over the
   word lists of the Logical Language Group found 134 words that hold the same pairs, but `dl`. A
   person reads such a list in another voice than a story.
 - The story is the hare and the tortoise of Aesop, told anew here, so no licence binds it.
