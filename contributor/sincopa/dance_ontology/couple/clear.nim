@@ -10,7 +10,7 @@
 ##   Pair measured once is passed over until its parts have moved as far as they stood apart.
 ##     So nothing is measured that cannot meet yet, and answer is same as if all were (`Rooms`).
 ##   Links run short between moments, since elbow swings round shoulder and spot runs straight.
-##     Nothing bounds that. In social dance it was 8.9 mm at most, measured halfway (2026-12-22).
+##     Nothing bounds that. In social dance it was 6.5 mm at most, measured halfway (2026-12-24).
 
 {.experimental: "strictFuncs".}
 

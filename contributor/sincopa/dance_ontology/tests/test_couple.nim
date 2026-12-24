@@ -781,7 +781,8 @@ suite "Internal: Dancer who bends":
           palm = figure.tip(arm).at - figure.wrist(arm)
           turn = arccos(clamp(dot(fore, way), -1.0, 1.0))
           short = arccos(clamp(dot(palm.unit.get, way), -1.0, 1.0))
-        checkpoint &"`{arm}` asked `{radToDeg(turn):.0f}` off forearm stops `{radToDeg(short):.0f}` short"
+        checkpoint &"`{arm}` asked `{radToDeg(turn):.0f}` off forearm," &
+            &" stops `{radToDeg(short):.0f}` short"
         check abs(norm(palm) - straight) < 1e-4
         check abs(short - max(0.0, turn - wrist_most)) < 1e-6
         check figure.roomJoints(pose, arm)[Joint.Wrist] > MARGIN - 1e-6
@@ -791,8 +792,8 @@ suite "Internal: Dancer who bends":
         let
           who = arm.dancer
           heading = ask.turned[who] + float(ord(who)) * PI
-          (right, ahead): (Vector, Vector) =
-            ((cos(heading), sin(heading), 0.0), (-sin(heading), cos(heading), 0.0))
+          right = (cos(heading), sin(heading), 0.0)
+          ahead = (-sin(heading), cos(heading), 0.0)
           leg = figure.capsules[LINKS+10*ord(who)+8+ord(arm.side)]
           thigh = figure.spots[leg.a].at - figure.spots[leg.z].at
           leads = stoops[who].thighs[arm.side]

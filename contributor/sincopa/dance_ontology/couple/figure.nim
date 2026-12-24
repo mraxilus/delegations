@@ -532,7 +532,7 @@ func initFigure*(hold: Hold): Figure = initFigure(Contact(hold: hold))
 
 
 func pointed(forearm, way: Vector): Vector =
-  ## Point hand `way` asked, or as near to it as wrist bends, each as one unit.
+  ## Give way hand goes when `way` is asked of it: that one, or as near to it as wrist bends.
   ##   So no way that is asked bends wrist past its end.
   let along = dot(forearm, way)
   if along >= COS_PALM: return way
