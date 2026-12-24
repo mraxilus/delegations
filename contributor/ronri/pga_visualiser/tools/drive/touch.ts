@@ -2,12 +2,13 @@
 //   debugging protocol, which only node reaches.
 //   Playwright's touch API is single-touch, so pinch is dispatched through CDP directly.
 //   Touch is where pinch regression lived, and no suite has finger at all.
-//   Touch ids are never reused across gestures, and every gesture starts by asking page
-//     whether any pointer is still down. Id reused from gesture before is indistinguishable
-//     from finger left live by dropped or reordered lift: page keys pointers by id, so
-//     stale finger is overwritten in silence and pair page reads is not pair harness sent
-//     (repository issues 153 and 154). Fresh id leaves stale one standing, where guard names
-//     it and gesture's own check fails on it, rather than passing or failing by luck.
+//   Touch id comes back only once every other one was handed out, and every gesture starts by
+//     asking page whether any pointer is still down. Press under id that still stands reaches
+//     page as move of finger left live by dropped or reordered lift, so stale finger is
+//     carried in silence and pair page reads is not pair harness sent (repository issues 153
+//     and 154). Other id leaves stale one standing, where guard names it and gesture's own
+//     check fails on it, rather than passing or failing by luck.
+//   Ids run round ring, since Chromium 161 takes `IDS_TOUCH` of them and refuses every other.
 //   Guard reads events browser delivered, tracked by listener harness installs, never
 //     page's own bookkeeping: page's surface is not widened for test, and what is asserted
 //     is what page received.
@@ -100,15 +101,18 @@ export type TouchKind = 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel';
 /** Ids browser takes, from 0: Chromium 161 refuses 32 and -1, where 153 took both. */
 const IDS_TOUCH = 32;
 
-// Ids of fingers down now, and next id to hand out: one id per finger per gesture, never
-//   reused, so finger left standing from gesture before cannot wear new finger's id.
+// Ids of fingers down now, and id handed out last.
 let ids_down: number[] = [];
-let id_touch_next = 1;
+let id_touch_last = 0;
 
-/** Hand out id of next finger, one never handed out before. */
+/** Hand out id of next finger, round ring of every id browser takes.
+ *
+ *  So id comes back only once every other one was handed out, and finger left standing from
+ *  gesture before is named by guard of next gesture, long before new finger could wear its id.
+ */
 function takeIdTouch(): number {
-  id_touch_next += 1;
-  return id_touch_next;
+  id_touch_last = (id_touch_last + 1) % IDS_TOUCH;
+  return id_touch_last;
 }
 
 /** Report that every id is one browser takes, and that none comes back while other is unused.
