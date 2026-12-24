@@ -2447,7 +2447,9 @@ suite "Blocks":
       opening = "**Subagent:** builder of the fix, "
       found = opening & "$1.10 at list price.\n- **Not predicted:** the 39,000 tokens of the " &
         "critic."
-      blocks = ["- ", "* ", "+ ", "1. ", "2) ", "  - ", "| 5 | ", "> ", "# ", "## ", "###### "]
+      blocks = [
+        "- ", "* ", "+ ", "1. ", "2) ", "  - ", "| 5 | ", "> ", "# ", "## ", "###### ", "##\t"
+      ]
     func figures(text: string): (Option[int], Option[float]) =
       ## Read tokens and cost of line `**Subagent:**` of text.
       let read = text.figuresLine(LABELS_SUBAGENT)
