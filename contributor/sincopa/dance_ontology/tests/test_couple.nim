@@ -164,14 +164,15 @@ const  #  List what is seen in video, read frame by frame and apart from score.
     (19.67, Dancer.Follow, -108.0), (25.17, Dancer.Follow, 88.0), (26.12, Dancer.Follow, 111.0),
     (28.46, Dancer.Follow, -123.0), (31.83, Dancer.Follow, 123.0), (32.75, Dancer.Follow, 104.0),
   ]
-  WHIRLS: array[18, Whirl] = [
+  WHIRLS: array[19, Whirl] = [
     (5.33, 6.71, {Side.Left, Side.Right}), (8.42, 9.17, {Side.Left}), (9.38, 9.75, {Side.Left}),
     (11.38, 11.42, {Side.Left}), (13.58, 14.17, {}), (15.25, 15.29, {}),
     (16.04, 16.75, {Side.Left}), (17.79, 17.96, {}), (19.21, 19.25, {}), (20.17, 20.29, {}),
     (20.46, 20.58, {}),
     (21.08, 22.0, {}), (23.71, 24.21, {}), (26.38, 26.5, {Side.Left}),
     (28.71, 29.21, {Side.Left, Side.Right}), (29.5, 29.79, {Side.Left, Side.Right}),
-    (31.71, 31.79, {Side.Left, Side.Right}), (33.5, 33.92, {Side.Left, Side.Right}),
+    (31.71, 31.79, {Side.Left, Side.Right}), (33.5, 33.73, {Side.Left, Side.Right}),
+    (33.85, 33.92, {Side.Left}),
   ]
   JOINEDS: array[7, Joined] = [
     (Side.Right, Side.Left, 4.54, 7.05),
@@ -180,9 +181,9 @@ const  #  List what is seen in video, read frame by frame and apart from score.
     (Side.Right, Side.Left, 11.85, 12.08),
     (Side.Left, Side.Right, 16.02, 17.35),
     (Side.Left, Side.Right, 26.12, 34.25),
-    (Side.Right, Side.Left, 28.19, 34.25),
+    (Side.Right, Side.Left, 28.19, 33.79),
   ]
-  SEENS: array[36, Seen] = [
+  SEENS: array[39, Seen] = [
     (5.55, Arm.FollowRight, Dancer.Follow, Look.Before),
     (6.35, Arm.FollowLeft, Dancer.Follow, Look.Over),
     (6.45, Arm.LeadLeft, Dancer.Lead, Look.Before),
@@ -198,6 +199,7 @@ const  #  List what is seen in video, read frame by frame and apart from score.
     (11.1, Arm.FollowRight, Dancer.Lead, Look.Behind),
     (11.38, Arm.FollowLeft, Dancer.Lead, Look.Nape),
     (13.3, Arm.LeadLeft, Dancer.Follow, Look.Against),
+    (13.42, Arm.FollowRight, Dancer.Follow, Look.Before),
     (14.0, Arm.FollowLeft, Dancer.Follow, Look.Over),
     (14.04, Arm.FollowRight, Dancer.Follow, Look.Over),
     (14.5, Arm.FollowRight, Dancer.Follow, Look.Aside),
@@ -214,11 +216,13 @@ const  #  List what is seen in video, read frame by frame and apart from score.
     (21.0, Arm.LeadRight, Dancer.Follow, Look.Behind),
     (25.7, Arm.LeadRight, Dancer.Follow, Look.Behind),
     (25.8, Arm.FollowLeft, Dancer.Lead, Look.Behind),
+    (25.83, Arm.LeadLeft, Dancer.Lead, Look.Against),
     (29.54, Arm.FollowRight, Dancer.Follow, Look.Against),
     (30.0, Arm.LeadRight, Dancer.Lead, Look.Collar),
     (30.42, Arm.LeadRight, Dancer.Lead, Look.Over),
     (31.3, Arm.LeadRight, Dancer.Follow, Look.Over),
     (33.67, Arm.LeadLeft, Dancer.Follow, Look.Over),
+    (34.04, Arm.LeadRight, Dancer.Lead, Look.Against),
   ]
   RAISEDS: array[5, tuple[time: float, arm: Arm]] = [
     (6.96, Arm.FollowLeft), (7.04, Arm.FollowLeft), (7.17, Arm.FollowLeft), (7.25, Arm.FollowLeft),
