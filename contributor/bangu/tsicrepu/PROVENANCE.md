@@ -329,8 +329,8 @@ holds the bounds. They are guesses of this delegate, and nobody measured what ea
 **The network runs from its own file, step by step.** `app/teaching/networks.nim` reads the graph of
 ONNX, and runs each step through LibTorch, which gives the slopes. So no copy of the network stands
 here. Another network of the same steps would learn too, where its file keeps each array as raw
-bytes. A file that keeps them elsewhere is refused. Rejected: the network written again in Nim, which
-would explain it (II.8), but which nothing here needs yet.
+bytes. A file that keeps them elsewhere is refused. Rejected: the network written again in Nim,
+which would explain it (II.8), but which nothing here needs yet.
 
 - **Its file is the one that the listener opens**, in half precision. So a taught model takes the
   place of the published one with no other change.
