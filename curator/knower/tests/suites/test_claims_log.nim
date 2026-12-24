@@ -1472,7 +1472,7 @@ suite "Log of claims":
     for prefix in [PROJECT, "curator/knoller", CURATOR]:
       for count in [-1, 0, 1, 9, 39, 127, 200]:
         let
-          root = repoTemp()
+          root = repoBranch(prefix & "/base")  # with identity, which commit of hook takes
           folder = (if prefix == CURATOR: DIRECTORY_CURATOR else: prefix)
           waiting = root / ".git" / FILE_WAITING  # outside tree
           base = rowsNumbered("main", max(0, count), prefix)
@@ -1481,6 +1481,7 @@ suite "Log of claims":
           root.writeInto(folder / FILE_LOG, HEADER_LOG & base.mapIt(it.lineClaim & "\n").join)
         discard root.git("add -A")
         discard root.git("commit -q -m 'chore(curator): base'")
+        discard root.git("branch -f main")
 
         # Commit rows of each branch as hook does, each from same base.
         var branches: seq[string]
@@ -1762,6 +1763,84 @@ suite "Log of claims":
     discard root.git("add -- " & path)
     check commitClaims(root, BRANCH)
     check root.subject == "chore(rictadni): log the claims of the critic"
+    removeDir(root)
+
+
+  test "rows that one branch leaves with no commit reach commit of next branch (#1676)":
+    # Case as found by reviewer of #1682: file of `first` waited, as its last commit was `test`.
+    #   Switch carried it to `second`, which committed its own file alone.
+    #   So rows reached no commit, and `koch claims` held them back with cause that was false.
+    #   Domain: file that waits new, staged and with rows of `HEAD`, and `claims.txtpb` of earlier
+    #       form; rows that waited outside tree; roll that waits for its commit.
+    const (first, second) = (PROJECT & "/first", PROJECT & "/second")
+    let
+      base = rowsNumbered("main", 2)
+      added = rowsNumbered("first", 3)
+    for name in ["new", "staged", "held", "earlier", "waiting"]:
+      checkpoint name
+      let
+        root = repoBranch(first)
+        waiting = root / ".git" / FILE_WAITING
+        path = (if name == "earlier": PROJECT / FILE_LOG else: first.pathLog)
+        has_base = name in ["held", "earlier"]
+        text = HEADER_LOG & base.mapIt(it.lineClaim & "\n").join
+      if has_base:
+        root.writeInto(path, text)
+        discard root.git("add -A")
+      discard root.git("commit -q --allow-empty -m 'test(rictadni): hold it'")
+      case name
+      of "waiting":
+        check appendClaims(root, "HEAD", waiting, added) == 3
+        check claimsMoved(root, first, waiting).code == 1  # last commit is `test`
+      of "earlier": writeFile(root / path, text & added.mapIt(it.lineClaim & "\n").join)
+      else:
+        check appendClaims(root, first, waiting, added) == 3
+        check not commitClaims(root, first)
+      discard root.git("checkout -q -b " & second)
+      discard root.git("commit -q --allow-empty -m 'fix(rictadni): hold it'")
+      if name == "staged": discard root.git("add -A")
+      if name == "waiting":
+        check claimsMoved(root, second, waiting).code == 0
+        check not fileExists(waiting)
+      else: check commitClaims(root, second)
+      check root.git("status --porcelain").len == 0
+      check root.git("show --format= --name-only HEAD").strip == second.pathLog
+      check readFile(root / second.pathLog) == HEADER_LOG & added.mapIt(it.lineClaim & "\n").join
+      check fileExists(root / path) == has_base
+      if has_base: check readFile(root / path) == text
+      check rowsCommitted(root, "HEAD", PROJECT).len == 3 + (if has_base: 2 else: 0)
+      removeDir(root)
+
+    # Leave rows that `HEAD` holds in other file, as roll with no row to drop writes them.
+    let root = repoBranch(first)
+    root.writeInto(PROJECT / "claims/other.txtpb", HEADER_LOG & base[0].lineClaim & "\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(rictadni): log it'")
+    let rolled = HEADER_LOG & base[0].lineClaim & "\n"
+    root.writeInto(PROJECT / FILE_LOG, rolled)
+    removeFile(root / PROJECT / "claims/other.txtpb")
+    check not commitClaims(root, first)
+    check readFile(root / PROJECT / FILE_LOG) == rolled
+    check not fileExists(root / first.pathLog)
+    removeDir(root)
+
+
+  test "rows of commit read whole where file lacks its last newline":
+    # Case as found by reviewer of #1682: two files read as one text, so one row hid in other.
+    let
+      root = repoBranch(BRANCH)
+      rows = rowsNumbered("main", 3)
+    check rowsCommitted(root, "HEAD", PROJECT).len == 0  # no log yet
+    root.writeInto(PROJECT / FILE_LOG, HEADER_LOG & rows[0].lineClaim)
+    root.writeInto(PROJECT / "claims/a.txtpb", rows[1].lineClaim)
+    root.writeInto(PROJECT / "claims/b.txtpb", rows[2].lineClaim & "\n")
+    root.writeInto(PROJECT / "claims/b.md", rows[2].lineClaim & "\n")  # no file of log
+    root.writeInto("contributor/bangu/rickuhi/claims/a.txtpb", rows[2].lineClaim & "\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(rictadni): log it'")
+    for commit in ["HEAD", root.git("rev-parse HEAD^{tree}").strip]:
+      check rowsCommitted(root, commit, PROJECT) == rows.mapIt(it.lineClaim)
+    expect IOError: discard rowsCommitted(root, "0".repeat(40), PROJECT)
     removeDir(root)
 
 

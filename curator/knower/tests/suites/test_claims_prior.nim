@@ -13,7 +13,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, os, random, sequtils, sets, strutils, times, unittest]
+import std/[algorithm, options, os, osproc, random, sequtils, sets, strutils, times, unittest]
 import ../../../audit/src/[audit, findings]
 import ../../../audit/tests/suites/fixtures
 import ../../src/knower/[claims_log, claims_prior, claims_scores]
@@ -632,6 +632,37 @@ suite "Roll of branch":
     removeDir(root)
 
 
+  test "roll and new file of other branch merge as GitHub merges, first roll too (#1676)":
+    # Case as found by reviewer of #1682: first roll of project made `claims.txtpb` and removed
+    #     folder `claims`.
+    #   Git read that as rename of folder, so new file of other branch conflicted there.
+    let bare = "--attr-source=" & execCmdEx("git hash-object -t tree /dev/null").output.strip
+    for is_rolled_before in [true, false]:
+      let root = repoLog([rowDated("2026-01-01", key = "s1/c1/1/STATE_HIT")])
+      if not is_rolled_before: discard root.git("rm -q -- " & PATH_LOG)
+      for (name, count) in [("a", 20), ("b", 4)]:
+        var text = HEADER_LOG
+        for k in 1..count:
+          text.add rowDated("2026-06-01", key = name & "s/c1/" & $k & "/STATE_HIT").lineClaim & "\n"
+        root.writeInto(PROJECT / "claims" / name & ".txtpb", text)
+      discard root.git("add -A")
+      discard root.git("commit -q -m 'chore(rictadni): log the claims'")
+      discard root.git("branch other")
+      discard rollLog(root, BRANCH, [])
+      discard root.git("add -A")
+      discard root.git("commit -q -m 'chore(rictadni): roll the log'")
+      discard root.git("checkout -q other")
+      root.writeInto(PROJECT / "claims/other.txtpb", HEADER_LOG &
+        rowDated("2026-06-02", key = "s3/c1/1/STATE_HIT").lineClaim & "\n")
+      discard root.git("add -A")
+      discard root.git("commit -q -m 'chore(rictadni): log the claims'")
+      for pair in [BRANCH & " other", "other " & BRANCH]:
+        checkpoint pair & " " & $is_rolled_before
+        check execCmdEx("git -C " & root.quoteShell & " " & bare & " merge-tree --write-tree " &
+          pair).exitCode == 0
+      removeDir(root)
+
+
   test "roll joins file of each branch into one log, and removes each such file (#1676)":
     # Domain: rows that roll and rows that stay, in log and in files of two branches.
     #   Claim waits in one file, and its mark stands in other.
@@ -661,7 +692,11 @@ suite "Roll of branch":
       check written.startsWith(HEADER_LOG) and written.count("# Log of claims") == 1
       check written.logText.claims == rows[3 .. 3]
       check written.logText.prior.get.keys.len == 3 + ord(is_rolled_before)
-      check toSeq(walkDir(root / PROJECT / "claims")).len == 0
+      if is_rolled_before: check toSeq(walkDir(root / PROJECT / "claims")).len == 0
+      else:
+        check toSeq(walkDir(root / PROJECT / "claims", relative = true)).mapIt(it.path) ==
+          @[BRANCH.pathLog.extractFilename]
+        check readFile(root / BRANCH.pathLog) == HEADER_LOG
       check fileExists(root / beside)
       check (linesTree(root, "kind"), ratesTree(root)) == before
       removeDir(root)
