@@ -262,20 +262,24 @@ func column(asked: Asked): int =
 iterator amounts[S](ring: Ring[S], asked: Asked): float =
   ## Yield amount of each reading asked for, in order that column holds them.
   ##   Order is nothing to sum, so walk over whole ring starts where column does.
+  ##   Reading in which stage was only counted holds no figure for it, so sum passes it by.
   let
     count = min(asked.count, ring.len)
     first = if count == ring.len: 0 else: ring.index(count - 1)
     at = asked.column * ring.capacity
     at_time = (HEAD_WHOLE + ord(Measure.Time)) * ring.capacity
-    at_charges = (HEADS + max(asked.stage, 0) * COLUMNS + COLUMN_CHARGES) * ring.capacity
-    is_ran_asked = asked.as_ran and asked.stage >= 0
+    at_row = (HEADS + max(asked.stage, 0) * COLUMNS) * ring.capacity
+    at_calls = at_row + COLUMN_CALLS * ring.capacity
+    at_charges = at_row + COLUMN_CHARGES * ring.capacity
+    is_whole = asked.stage < 0
   if ring.coverage[asked.measure] != Coverage.Absent:
     var place = first
     for _ in 0..<count:
       let
         is_slow = asked.ms_least <= 0.0 or ring.cells[at_time+place] >= asked.ms_least
-        is_ran = not is_ran_asked or ring.cells[at_charges+place] > 0.0
-      if is_slow and is_ran: yield ring.cells[at+place]
+        is_taken = is_whole or ring.cells[at_charges+place] > 0.0 or
+          (not asked.as_ran and ring.cells[at_calls+place] == 0.0)
+      if is_slow and is_taken: yield ring.cells[at+place]
       inc place
       if place == ring.capacity: place = 0
 
