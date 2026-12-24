@@ -13,7 +13,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, os, random, sequtils, sets, strutils, times, unittest]
+import std/[algorithm, options, os, osproc, random, sequtils, sets, strutils, times, unittest]
 import ../../../audit/src/[audit, findings]
 import ../../../audit/tests/suites/fixtures
 import ../../src/knower/[claims_log, claims_prior, claims_scores]
@@ -622,11 +622,84 @@ suite "Roll of branch":
     discard root.git("commit -q -am 'chore(rictadni): roll the log'")
     let before = (linesTree(root, "kind"), ratesTree(root))
     check appendClaims(root, BRANCH, root / "waiting.txtpb", rows[0 .. 0]) == 1
+    check fileExists(root / BRANCH.pathLog)  # beside prior that names its row
     check (linesTree(root, "kind"), ratesTree(root)) == before
-    discard root.git("commit -q -am 'chore(rictadni): log the claims'")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(rictadni): log the claims'")
     check rollLog(root, BRANCH, []) == (0, PATH_LOG)
     check readFile(root / PATH_LOG).logText.claims == rows[1 .. 1]
+    check not fileExists(root / BRANCH.pathLog)
     removeDir(root)
+
+
+  test "roll and new file of other branch merge as GitHub merges, first roll too (#1676)":
+    # Case as found by reviewer of #1682: first roll of project made `claims.txtpb` and removed
+    #     folder `claims`.
+    #   Git read that as rename of folder, so new file of other branch conflicted there.
+    let bare = "--attr-source=" & execCmdEx("git hash-object -t tree /dev/null").output.strip
+    for is_rolled_before in [true, false]:
+      let root = repoLog([rowDated("2026-01-01", key = "s1/c1/1/STATE_HIT")])
+      if not is_rolled_before: discard root.git("rm -q -- " & PATH_LOG)
+      for (name, count) in [("a", 20), ("b", 4)]:
+        var text = HEADER_LOG
+        for k in 1..count:
+          text.add rowDated("2026-06-01", key = name & "s/c1/" & $k & "/STATE_HIT").lineClaim & "\n"
+        root.writeInto(PROJECT / "claims" / name & ".txtpb", text)
+      discard root.git("add -A")
+      discard root.git("commit -q -m 'chore(rictadni): log the claims'")
+      discard root.git("branch other")
+      discard rollLog(root, BRANCH, [])
+      discard root.git("add -A")
+      discard root.git("commit -q -m 'chore(rictadni): roll the log'")
+      discard root.git("checkout -q other")
+      root.writeInto(PROJECT / "claims/other.txtpb", HEADER_LOG &
+        rowDated("2026-06-02", key = "s3/c1/1/STATE_HIT").lineClaim & "\n")
+      discard root.git("add -A")
+      discard root.git("commit -q -m 'chore(rictadni): log the claims'")
+      for pair in [BRANCH & " other", "other " & BRANCH]:
+        checkpoint pair & " " & $is_rolled_before
+        check execCmdEx("git -C " & root.quoteShell & " " & bare & " merge-tree --write-tree " &
+          pair).exitCode == 0
+      removeDir(root)
+
+
+  test "roll joins file of each branch into one log, and removes each such file (#1676)":
+    # Domain: rows that roll and rows that stay, in log and in files of two branches.
+    #   Claim waits in one file, and its mark stands in other.
+    #   Project beside it keeps its files, and roll refuses file that no commit holds.
+    #   Second case has no `claims.txtpb` yet.
+    let rows = @[rowDated("2026-01-01", key = "s1/c1/1/STATE_HIT"),
+      rowDated("2026-01-02", State.Waiting, "s1/c2/2/STATE_WAITING"),
+      rowDated("2026-01-03", key = "s1/c2/2/STATE_HIT"),
+      rowDated("2026-06-01", key = "s1/c3/3/STATE_HIT"),
+      rowDated("2026-01-04", key = "s1/c4/4/STATE_HIT")]
+    for is_rolled_before in [true, false]:
+      let
+        root = repoLog(rows[0 .. 0])
+        beside = "contributor/bangu/rickuhi/claims/slips.txtpb"
+      if not is_rolled_before: discard root.git("rm -q -- " & PATH_LOG)
+      root.writeInto(PROJECT / "claims/a.txtpb", HEADER_LOG & rows[1].lineClaim & "\n")
+      root.writeInto(PROJECT / "claims/b.txtpb", HEADER_LOG &
+        rows[2 .. 4].mapIt(it.lineClaim & "\n").join)
+      root.writeInto(beside, HEADER_LOG & rowDated("2025-01-01").lineClaim & "\n")
+      expect IOError: discard rollLog(root, BRANCH, [])  # files that no commit holds
+      check fileExists(root / PROJECT / "claims/a.txtpb")
+      discard root.git("add -A")
+      discard root.git("commit -q -m 'chore(rictadni): log the claims'")
+      let before = (linesTree(root, "kind"), ratesTree(root))
+      check rollLog(root, BRANCH, []) == (3 + ord(is_rolled_before), PATH_LOG)
+      let written = readFile(root / PATH_LOG)
+      check written.startsWith(HEADER_LOG) and written.count("# Log of claims") == 1
+      check written.logText.claims == rows[3 .. 3]
+      check written.logText.prior.get.keys.len == 3 + ord(is_rolled_before)
+      if is_rolled_before: check toSeq(walkDir(root / PROJECT / "claims")).len == 0
+      else:
+        check toSeq(walkDir(root / PROJECT / "claims", relative = true)).mapIt(it.path) ==
+          @[BRANCH.pathLog.extractFilename]
+        check readFile(root / BRANCH.pathLog) == HEADER_LOG
+      check fileExists(root / beside)
+      check (linesTree(root, "kind"), ratesTree(root)) == before
+      removeDir(root)
 
 
 
@@ -634,16 +707,15 @@ suite "Cap of log":
   test "log past 5,000 rows is finding at its path, and comment, blank and prior lines count none":
     # `D3 a` of #1049 (comment 7200192998): each log holds at most 5,000 rows.
     check ROWS_LOG == 5000
-    let path = PATH_LOG
     for rows in [0, 1, ROWS_LOG - 1, ROWS_LOG, ROWS_LOG + 1, ROWS_LOG + 2]:
       let
         text = HEADER_LOG & Prior(date_first: "2026-01-01").linePrior & "\n\n" &
           (Claim(text: "a").lineClaim & "\n").repeat(rows)
-        found = checkCap(path, text)
+        found = checkCap(PROJECT, text.rowsLog)
       check found.len == ord(rows > ROWS_LOG)
       if found.len > 0:
         check found[0].rule == "koch.log-length"
-        check found[0].path == path
+        check found[0].path == PATH_LOG
         check found[0].brief.contains("got `" & $rows & "`")
 
 
@@ -654,6 +726,15 @@ suite "Cap of log":
     check treeGood().with(entry(path, HEADER_LOG & row.repeat(ROWS_LOG))).auditTree.len == 0
     let found = treeGood().with(entry(path, HEADER_LOG & row.repeat(ROWS_LOG + 1))).auditTree
     check found.mapIt((it.path, it.rule)) == @[(path, "koch.log-length")]
+
+    # Cap holds rows of project over all its files, so many small files pass no more than one log.
+    let
+      half = HEADER_LOG & row.repeat(ROWS_LOG div 2)
+      beside = DIRECTORY_ALPHA & "/claims/beside.txtpb"
+      split = treeGood().with(entry(path, half)).with(entry(beside, half))
+      third = entry(DIRECTORY_ALPHA & "/claims/third.txtpb", HEADER_LOG & row)
+    check split.auditTree.len == 0
+    check split.with(third).auditTree.mapIt((it.path, it.rule)) == @[(path, "koch.log-length")]
 
 
 

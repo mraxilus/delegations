@@ -1,8 +1,9 @@
 // Schema of log of claims: one `Claim` for each row of each reflection (#964).
-//   Each project keeps log `claims.txtpb` beside its record, and curator keeps one in
-//     `curator/audit/`, as Architect ruled on #964; `stop` appends rows (`claims_log.nim`).
-//   Log is text format of one `Log`, one row to line, so `merge=union` of `.gitattributes`
-//     joins rows two branches append.
+//   Each project keeps log beside its record, and curator keeps one in `curator/audit/`, as
+//     Architect ruled on #964.
+//   `stop` appends rows to `claims/<name>.txtpb` of its branch, and roll joins these files into
+//     `claims.txtpb` (`claims_log.nim`, #1676).
+//   Each file is text format of one `Log`, one row to line, so files join line by line.
 //   Field numbers carry versions of format: field joins under new number, and leaves only with
 //     its number and name reserved (CONTRIBUTOR.md, Data).
 //   Only `outcome` is `optional`, since result of number can be zero; each other field reads

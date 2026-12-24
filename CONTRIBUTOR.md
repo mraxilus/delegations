@@ -222,10 +222,10 @@ git merge --ff-only origin/main
   intention to a commit. An update to `PROVENANCE.md` and `GLOSSARY.md` travels in its own
   `docs(<project>)` commit, in the same delivery as the change it describes.
 - Never rewrite pushed history (Article XI.2).
-- On a work branch, the `stop` hook writes each row of your log of claims into `claims.txtpb` of
-  your project, and commits that log alone. On the rest branch, a row waits outside the tree,
-  with the project of your role. `nim r koch claims` on your next work branch moves those rows
-  into its log and commits them. The `pre-push` hook refuses a push of a branch while rows of
+- On a work branch, the `stop` hook writes each row of your log of claims into
+  `claims/<name>.txtpb` of your project, and commits it alone. On the rest branch, a row waits
+  outside the tree, with the project of your role. `nim r koch claims` on your next work branch
+  moves and commits those rows. The `pre-push` hook refuses a push of a branch while rows of
   its project wait.
 - `nim r koch check` at the repository root passes on the content that you push.
   Only then push with `git push -u origin <branch>`, and open a draft pull request from the

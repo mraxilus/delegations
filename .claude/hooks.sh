@@ -7,6 +7,12 @@
 #     koch and knoller share one toolchain for each pin.
 #   Tarball is linux_x64; other platform with `nim` already on PATH falls through, and one
 #   without it fails loudly at build rather than silently at every hook.
+#   Tarball unpacks beside folder of pin, and moves in once whole, as `compilers.nim` does.
+#     Download that stops early can hold compiler and lack its library, which no start repairs.
+#     Of two starts at once, first one moves its tree in, and second one drops its own.
+#     Start that is killed leaves its tree, which start after one hour removes.
+#   Cost: folder of pin with no compiler is replaced, and file or link kept there goes with it.
+#   Cost: digest that nim-lang.org publishes is unread here, so swapped tarball passes.
 #   `binaries/` is ignored by git, so built koch never reaches audit or repository.
 #   Binary keeps key beside it: object ids of koch, its flags, nimble file and source of audit,
 #   of knoller, which audit imports by path, of crier, which both import by path, of bouncer,
@@ -44,9 +50,20 @@ KEY="$(git -C "$ROOT" rev-parse HEAD:koch.nim HEAD:koch.nim.cfg \
 
 if [ "$1" = start ]; then
   if ! command -v nim >/dev/null 2>&1; then
-    mkdir -p "$CACHE"
-    curl -sSL "https://nim-lang.org/download/nim-$PIN-linux_x64.tar.xz" |
-      tar xJ -C "$CACHE" --strip-components=1
+    : "${PIN:?should stand in curator/audit/audit.nimble}"  # Here alone, so no other hook refuses.
+    FRESH="$CACHE.fetching.$$"
+    find "${CACHE%/*}" -maxdepth 1 -name "$PIN.fetching.*" -mmin +60 -exec rm -rf {} + \
+      2>/dev/null || true
+    mkdir -p "$FRESH"
+    if curl -sSL "https://nim-lang.org/download/nim-$PIN-linux_x64.tar.xz" |
+      tar xJ -C "$FRESH" --strip-components=1; then
+      [ -x "$CACHE/bin/nim" ] || rm -rf "$CACHE"
+      mv -T "$FRESH" "$CACHE" 2>/dev/null || rm -rf "$FRESH"  # Other start moved its own in.
+    else
+      rm -rf "$FRESH"
+      echo "Download of Nim $PIN should unpack whole; next start fetches it again." >&2
+      exit 1
+    fi
   fi
   if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
     echo "export PATH=\"$CACHE/bin:\$PATH\"" >> "$CLAUDE_ENV_FILE"
