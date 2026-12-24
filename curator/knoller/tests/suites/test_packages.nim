@@ -200,6 +200,41 @@ suite "Names of package":
     ]
 
 
+  test "rename through compiler reads nested routine and file that other includes":
+    # Cases as found by review of #1716, through real pass.
+    #   First: argument of nested `copyFile` named parameter of `os.copyFile` after fix, with no
+    #       error, so program copied file.
+    #   Second: included file kept old name, and build failed.
+    const
+      nested =
+          "import std/os\n\nproc plan*(): bool =\n" &
+          "  proc copyFile(source, dest: string) = discard\n" &
+          "  copyFile(source = \"a\", dest = \"b\")\n  fileExists(\"b\")\n"
+      including = "import ./z\nlet total = fuzz + 1\ninclude ./part\n"
+      files = [
+        ("p/a.nim", nested),
+        ("p/b.nim", including),
+        ("p/part.nim", "echo fuzz\n"),
+        ("p/z.nim", "let fuzz* = 5\n"),
+      ]
+    let root = createTempDir("knoller_", "_nested")
+    defer: removeDir(root)
+    root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files)
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let
+      rules = {Rule.Abbreviation, Rule.CaseName}
+      plans = files.planRenames([], NIM, root, toolchains, listings, rules = rules)
+      written = outcome(files, [], false, root, plans = plans, rules = rules).written.toTable
+    check written.getOrDefault("p/a.nim") == nested.replace("dest", "destination")
+    check written.getOrDefault("p/part.nim") == "echo FUZZ\n"
+    check written.getOrDefault("p/z.nim") == "let FUZZ* = 5\n"
+    check "FUZZ + 1" in written.getOrDefault("p/b.nim")
+
+
   test "local that template of other file takes as argument keeps its name":
     # Domain: local renamed by cut, which reaches its own file alone, and template beside it.
     #   Text refuses it, so no compiler runs.

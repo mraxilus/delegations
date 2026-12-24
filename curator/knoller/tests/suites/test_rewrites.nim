@@ -139,6 +139,63 @@ suite "Internal: Rewrites":
         "import ./a\necho f(ctx = 1), f(\"s\", context = 2)\n"
 
 
+  test "parameter of nested routine is its own, though answers spell its name apart":
+    # Case as found by review of #1716: `plan.copyFile.dest` of parameter beside `a.plan.copyFile`
+    #     of routine, so argument `dest =` stayed and named parameter of `os.copyFile`.
+    #   Domain: routine of parameter, and routine of same name in other scope.
+    let
+      nested = "proc f() =\n  proc g(ctx: int) = discard\n  g(ctx = 1)\n"
+      source = nested & "proc g(ctx: int) = discard\n"
+      other = Symbol(kind: "skProc", name: "a.g", file: "/r/p/a.nim", line: 4, column: 5)
+    for (callee, written) in [
+      (Symbol(kind: "skProc", name: "a.f.g", file: "/r/p/a.nim", line: 2, column: 7), "context"),
+      (other, "ctx"),
+    ]:
+      var
+        rename = RENAME
+        resolved = initTable[string, Answer]()
+      (rename.line, rename.column) = (2, 9)
+      resolved["p/a.nim"] = Answer(path: "p/a.nim")
+      resolved["p/a.nim"].symbols[(2, 9)] =
+          Symbol(kind: "skParam", name: "f.g.ctx", file: "/r/p/a.nim", line: 2, column: 9)
+      resolved["p/a.nim"].symbols[(3, 2)] = callee
+      resolved["p/a.nim"].symbols[(4, 7)] =
+          Symbol(kind: "skParam", name: "a.g.ctx", file: "/r/p/a.nim", line: 4, column: 7)
+      let plan = planRename(rename, [("p/a.nim", source)], resolved, initTable[string, seq[int]]())
+      check plan.refusal.len == 0
+      check source.applied(plan.edits["p/a.nim"]) ==
+          source.replace(
+            "proc g(ctx: int) = discard\n  g(ctx",
+            "proc g(context: int) = discard\n  g(" & written
+          )
+
+
+  test "parameter whose type `using` gives keeps its name":
+    # Case as found by review of #1716: `using ctx: int` stayed, so parameter lost its type.
+    for (head, is_refused) in [
+      ("proc f*(ctx) = discard\n", true),
+      ("proc f*(ctx; b: int) = discard\n", true),
+      ("proc f*(ctx, b) = discard\n", true),
+      ("proc f*(ctx, b: int) = discard\n", false),  # group gives it type
+      ("proc f*(ctx = 1) = discard\n", false),
+    ]:
+      for section in ["using ctx: int\n", ""]:
+        var
+          rename = RENAME
+          resolved = initTable[string, Answer]()
+        let
+          source = head & section
+          symbol = Symbol(kind: "skParam", name: "a.f.ctx", file: "/r/p/a.nim", line: 1, column: 8)
+        resolved["p/a.nim"] = Answer(path: "p/a.nim")
+        for site in [(1, 8), (2, 6)]: resolved["p/a.nim"].symbols[site] = symbol
+        let
+          files = [("p/a.nim", source)]
+          plan = planRename(rename, files, resolved, initTable[string, seq[int]]())
+        if is_refused and section.len > 0:
+          check plan.refusal == "`using` gives type of parameter by its name"
+        else: check plan.refusal.len == 0
+
+
   test "forward declaration and its routine take one name, by plan of either":
     # Case as found by probe of K2: Nim matches two only where parameters share names.
     #   Domain: parameter of first, then of second, whose lists break lines otherwise.
@@ -170,6 +227,24 @@ suite "Internal: Rewrites":
       check plan.lines.mapIt(it[1]) == lines  # plan of other one reports its own sites
       let fenced = planRename(rename, files, resolved, {"p/a.nim": @[0]}.toTable)
       check fenced.refusal == "`p/a.nim:1` is fenced"  # so neither is written
+    # Cases as found by review of #1716: comment, last separator, or `;` for `,` parted pair.
+    for (first, second, is_pair) in [
+      ("(ctx: int, n = 1)", "(\n  ctx: int,  # Depth.\n  n = 1,\n)", true),
+      ("(ctx: int; n = 1)", "(ctx: int, n = 1;)", true),
+      ("(ctx: int, n = 1)", "(ctx: int, n = 2)", false),
+      ("(ctx: int, n = 1)", "(ctx: int)", false),
+    ]:
+      let
+        paired = "proc f*" & first & ": int\nproc f" & second & ": int = 1\n"
+        line = if '\n' in second: 3 else: 2
+        column = if '\n' in second: 2 else: 7
+      var sites = initTable[string, Answer]()
+      sites["p/a.nim"] = Answer(path: "p/a.nim")
+      for (line, column) in [(1, 8), (line, column)]:
+        sites["p/a.nim"].symbols[(line, column)] =
+            Symbol(kind: "skParam", name: "a.f.ctx", file: "/r/p/a.nim", line: line, column: column)
+      let plan = planRename(RENAME, [("p/a.nim", paired)], sites, initTable[string, seq[int]]())
+      check plan.edits["p/a.nim"].len == (if is_pair: 2 else: 1)
 
 
   test "name through callee that may take field from elsewhere refuses rename":
@@ -190,6 +265,8 @@ suite "Internal: Rewrites":
       (parameter, "skLet", "held", 9, "`p/b.nim:1` names it through `held`, which declares none"),
       (parameter, "skType", "Other", 7, ""),
       (parameter, "skType", "Heir", 4, ""),  # constructor names no parameter
+      (field, "skParam", "kind", 9, "`p/b.nim:1` names it through `kind`, which declares none"),
+        # case as found by review of #1716: parameter `typedesc` constructs type it stands for
     ]:
       var
         rename = RENAME
@@ -211,6 +288,29 @@ suite "Internal: Rewrites":
         )
       check site in resolved["p/b.nim"].symbols and plan.refusal == refusal
       if refusal.len == 0: check ("p/b.nim" in plan.edits) == (name == "Base")
+
+
+  test "callee is read in its own file, though path of other file ends as its path does":
+    # Case as found by review of #1716: `sub/a.nim` was read as `a.nim`, whose type declares `ctx`.
+    let
+      base = "type Base* = object of RootObj\n  ctx*: int\n"
+      files = [
+        ("a.nim", "type Heir = object\n  ctx: int\n"),
+        ("b.nim", base),
+        ("sub/a.nim", "type Heir = object of Base\nlet a = Heir(ctx: 1)\n"),
+      ]
+      field = Symbol(kind: "skField", name: "b.Base.ctx", file: "/r/b.nim", line: 2, column: 2)
+      heir = Symbol(kind: "skType", name: "a.Heir", file: "/r/sub/a.nim", line: 1, column: 5)
+      rename = Rename(path: "b.nim", line: 2, column: 2, name: "ctx", renamed: "context",
+                      rule: Rule.Abbreviation)
+    var resolved = initTable[string, Answer]()
+    for (path, _) in files: resolved[path] = Answer(path: path)
+    resolved["a.nim"].symbols[(2, 2)] =
+        Symbol(kind: "skField", name: "a.Heir.ctx", file: "/r/a.nim", line: 2, column: 2)
+    resolved["b.nim"].symbols[(2, 2)] = field
+    resolved["sub/a.nim"].symbols[(2, 8)] = heir
+    check planRename(rename, files, resolved, initTable[string, seq[int]]()).refusal ==
+        "`sub/a.nim:2` names it through `Heir`, which declares none"
 
 
   test "template naming field or argument by its parameter refuses rename of that name":
