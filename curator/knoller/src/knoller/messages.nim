@@ -633,7 +633,9 @@ func joining(
         text = source[start..<stop].strip
         is_text = (run.len == 2 and tokens[a].spelling(source) == "$") or
             kinds[0..<r].anyIt(it in {KindRun.Interpolated, KindRun.Plain})
-      if text.anyIt(it in CHARS_UNREAD) or text.isColonBare or not is_text: is_read = false
+        is_type = text in TYPES_BUILTIN or text.startsWith("typeof(")  # `formatValue` takes none.
+      if text.anyIt(it in CHARS_UNREAD) or text.isColonBare or is_type or not is_text:
+        is_read = false
       content.add "{" & text & "}"
     of KindRun.Unread: is_read = false
 

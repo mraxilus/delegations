@@ -21,6 +21,8 @@
 ##   Cost: calling convention refuses block though its routine reads no binding.
 ##   Cost: value of block is destroyed where `main` ends, not where program does.
 ##     So `=destroy` prints earlier, and pointer to value reads freed stack below block.
+##   Cost: generic that reads name of block by `mixin`, with no argument of routine there, reads
+##       other name once block moves.
 ##   Cost: name that template or macro binds in block is unread, as is `module.name` in it.
 ##     Build fails where code reads either.
 
