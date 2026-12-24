@@ -163,8 +163,8 @@ func explain(prefix: string, flaw: Flaw): string =
       else: ""
   case flaw
   of Flaw.PrefixLength:
-    "it has `" & $prefix.len & "` characters, but a prefix has at most " & $LENGTH_PREFIX_MAX & "." &
-      fix
+    "it has `" & $prefix.len & "` characters, but a prefix has at most " & $LENGTH_PREFIX_MAX &
+      "." & fix
   of Flaw.PrefixEdge:
     "it " & (if prefix[0] == SEPARATOR: "starts" else: "ends") &
       " with `_`, but a prefix cannot start or end with `_`." & fix
@@ -393,7 +393,7 @@ func toTypeId*[T](text: string, t: typedesc[TypeId[T]]): Option[TypeId[T]] {.err
 
 func `$`*[T](id: TypeId[T]): string =
   ## Write TypeID as text: prefix of its type, separator, then suffix (section Separator).
-  ##   Prefix resolves at build time, and build fails where it breaks section Type Prefix (`prefix`).
+  ##   Prefix resolves at build time, and build fails where it breaks its section (`prefix`).
   const text_prefix = T.prefix
   id.uuid.toText(text_prefix)
 
