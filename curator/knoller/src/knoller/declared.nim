@@ -62,7 +62,7 @@ import ./views
 
 
 const  #  List words that open or qualify declaration.
-  KEYWORDS_ROUTINE = ["proc", "func", "iterator", "template", "macro", "converter", "method"]
+  KEYWORDS_ROUTINE* = ["proc", "func", "iterator", "template", "macro", "converter", "method"]
     ## List keywords opening routine declaration.
   KEYWORDS_BINDING = ["let", "var", "const"]  ## List keywords opening binding, single or section.
   KEYWORDS_SECTION = ["let", "var", "const", "type"]

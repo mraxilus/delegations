@@ -1803,6 +1803,8 @@ banner fixer sets each run beside a banner to the count that `checkBanners` read
 `strictFuncs` moves to the place where a missing one goes. The blank lines above it go with it
 where blank lines stand below it too.
 
+- A banner spelled inside a string or a block comment that spans lines is text of it, and so is a
+  blank line there (`runsBlank`). A blank line put there would change what the program prints.
 - An absent `strictFuncs` goes above the doc of the first line of code. That doc is a run of `#`
   lines directly above the line, under a blank line or the start of the file. A `##` run there
   stays the doc of the module. Verified by `suites/test_idioms.nim`.
@@ -1872,15 +1874,20 @@ moves.
 - Cost: a helper inside a `when`, an `if` or a loop of the body is not read. X.11 asks each
   helper first in the body.
 
-**A parameter drops a type that its literal default gives exactly (X.12).** An integer literal
-gives `int`, a float literal `float`, `true` and `false` give `bool`, and a string or a character
-literal gives `string` or `char`. `default(T)` gives `T`, and `none(T)` gives `Option[T]`.
+**A parameter drops a type that its literal default gives exactly (X.12).** A whole number gives
+`int` inside the range of `int32`, and `int64` past it. A float literal gives `float`, `true` and
+`false` give `bool`, and a string or a character literal gives `string` or `char`. `default(T)`
+gives `T`, and `none(T)` gives `Option[T]`.
 
 - `float = 0`, `cfloat = 0.0`, `HalfTurns = 0` and a named constant stay, because there the
-  literal gives another type, or none.
+  literal gives another type, or none. `int = 5_000_000_000` stays for the same reason, since Nim
+  reads that literal as `int64`.
+- Digits of base 16, 8 or 2 spell the bits of an `int64` (`typeWhole`). So `0xFFFF_FFFF` gives
+  `int64`, and sixteen digits `F` spell -1 and give `int`. Verified by `typeof` on Nim 2.4.4, native
+  and on the JS backend.
 - A template and a macro stay, because a parameter of theirs without a type reads otherwise.
-- Cost: a literal with a suffix, such as `0'u8`, and a raw string keep their type, though it is
-  exact.
+- Cost: a literal with a suffix, such as `0'u8` or `0u8`, and a raw string keep their type, though
+  it is exact.
 
 **A rewrite that widens its line past `LINE_MAX` stays only where a wrap fits.** `## Wraps` gives
 which fixers widen, which wraps follow, and what the chain holds where none fits.
@@ -2844,7 +2851,12 @@ such as `got none.`, echoes no value and is no finding.
   backtick goes at the end of the literal before the value, and `& "`."` goes after it. So the
   message ends on its value, in the form that IV.4 gives as its example.
 - A value whose operator binds as loosely as `&`, or more loosely, keeps its finding, since the
-  appended literal would join that operator. So `"got " & a == b` stays.
+  appended literal would join that operator. So `"got " & a == b` stays. A command call stays too,
+  as `"got " & up x`, since the rest of the concatenation is its argument. So each value after it
+  stays with it. An `&` glued to the text after it alone opens such an argument too, as
+  `up &"{x}"`.
+- A command call before `got` is read as the call that takes the message, as `echo` is. So
+  `"Bad " & up x & "; got " & y` takes the shape inside the argument of `up`.
 - The rule reads every value of the tail, so a context after the value takes backticks too, as
   `for {manner}` does.
 - An operand glued to a backtick that closes a span is text of the message, never a value. A
@@ -4034,6 +4046,45 @@ idiom that the static pass of `curator/audit` reads.
   testament header, without `-r`, `batchable` or `joinable`.
 - No fixer reaches `{.used.}`, `{.push.}`, the seed, the header of a stub or debug output. Each
   needs knowledge that the text does not hold.
+
+**`return result` stays where the routine binds its own `result` above it (`returnsResult`).** That
+binding hides the `result` of the routine, so a bare `return` would hand back another value. The
+check reports none there.
+
+- The text of the names decides (`isBinding`). The list of declarations misses nested tuples, a name
+  in backticks and a second binding on a line.
+- It stays in a template and in a macro too, since their `return` leaves the routine that calls
+  them.
+- It stays in the block of a call that takes `result`, since that call can bind it (`isGiven`). The
+  call stands in parentheses or in command form, alone or after `=`, `discard` or `else:`. Its head
+  can run over lines. The block of an `if` or a `for` is its own, so `result` in its head binds
+  nothing.
+- A routine opens on the nearest line above, at a smaller indent, that opens with its keyword.
+- The line at the end of a routine goes, unless the statement before it can give a value
+  (`isValued`). Nim takes the value of the last statement for `result`, as of a discardable call.
+  So the line becomes a bare `return` there, which exits with `result` still.
+- That statement gives no value where it opens with a keyword and no branch of it can. No statement
+  gives one where the body assigns `result = …`, alone, in a loop or in a branch. An assignment
+  under `finally`, under `defer` or in a branch of `when` does not count.
+- Rejected: the finding left for the hand, since the hand that deletes the line meets the same
+  fault in silence.
+- Cost: that bare `return` ends a routine, which `STYLE.md` §5 keeps for an early exit. It also
+  stands where the call before it gives nothing, since no type is at hand.
+- Cost: a binding in a block or a routine beside the line counts too, so a `return result` that
+  could go stays. Where no line above opens with such a keyword, as for `let g = proc …`, a binding
+  anywhere above counts.
+- Cost: three cases are unread, and in each one the fixer still changes the value of the routine:
+  - a binding that a template injects, where its call does not name `result`;
+  - a call that takes `result`, stands alone and opens no block, as `mk(result)` for a template
+    `mk` that expands to `var result = 5`;
+  - a macro that takes `result` out of `result.each:` or out of an argument `result.x`.
+- Cost: a call on `result` is read as one that gives no value, as `result.add x`.
+- Verified by `suites/test_idioms.nim`. Verified by hand with Nim 2.4.4, 2026-12-24, by two sets:
+  - 351 programs, each compiled and run before and after the four rules of #1693. Three returned
+    another value, each through a call that stands alone, as above.
+  - 572 bodies that end on `return result`, each compiled and run with the line and without it. The
+    fixer deletes the line in 444 of them, and the value stays in each one. In 54 of the 128
+    others, the deletion would keep the value too.
 
 **A module takes every idiom, and a script or a package takes those of any Nim code.** Bindings,
 pragmas, `return result` and the rules of a test read any Nim code, so `.nims` and `.nimble` take
