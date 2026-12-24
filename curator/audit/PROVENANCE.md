@@ -4556,7 +4556,8 @@ logs each of these, and the next turn opens with them:
 - A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
   16). The results count from the last message of the Architect, with whitespace collapsed. A result
   holds the text of a transcript as JSON, so each string of that JSON is read too, two levels deep
-  (`leavesJson`).
+  (`leavesJson`). The tool that reads events of another delegate wraps that JSON in its own words.
+  So each line that is JSON reads too.
 - A post with a block quote (row 6), and a relayed ruling with no time (#1525D2 a). The body of a
   post through `gh api` comes from its file, read against the directory of its call.
 
@@ -4568,7 +4569,9 @@ logs each of these, and the next turn opens with them:
   explanation that the coordinator relays (row 11), since no mark sets one apart in a message. It
   also holds the order of the domains (row 35), and that the home of a card has its label.
 - Cost: a card that the coordinator writes itself, or one read before the last message of the
-  Architect, is logged as not relayed. The file of a post removed before the stop reads as no body.
+  Architect, is logged as not relayed. So is a card out of a result that the harness saved to a
+  file, where a read gives that file in parts. The file of a post removed before the stop reads as
+  no body.
 - Verified by `suites/test_hooks.nim`: each part dropped, moved or empty, and each kind of cell. It
   also drives each part of the older form, and a turn read for another role.
 
