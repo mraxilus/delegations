@@ -161,7 +161,8 @@ const  #  List operators and keywords by gap that each one takes.
   ]
     ## List keywords whose next name declares, so `*` glued after it marks export.
   KEYWORDS_CLASS = [
-    "distinct", "enum", "func", "iterator", "object", "proc", "ptr", "ref", "tuple", "type", "var",
+    "distinct", "enum", "func", "iterator", "object", "out", "proc", "ptr", "ref", "static",
+    "tuple", "type", "var",
   ]
     ## List keywords that name type class by themselves, as `ptr | pointer` does.
   HEADS_GENERIC = [
