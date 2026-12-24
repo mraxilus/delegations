@@ -14,6 +14,7 @@
 ##   Same reader as live answer reads it.
 ##   Index stays in storage of browser, as text index file holds (`toText`, `readIndex`).
 ##     Cost: it lasts only where browser keeps storage, and one viewer alone sees it.
+##     Text there that `readIndex` refuses stays as it is, as `tagger` leaves such file.
 ##
 ##   |-------------|---------------------------------------------------------------------------|
 ##   | Routine     | Effect                                                                    |
@@ -36,7 +37,11 @@ import ../src/rictadni/[index, suggestions]
 import ./[browser, shown, tagging]
 
 
-const KEY_INDEX = "rictadni index"  ## Hold key storage keeps index under, as index file holds it.
+const  #  Name place of index in storage, and what page says of index it cannot read.
+  KEY_INDEX = "rictadni index"  ## Hold key storage keeps index under, as index file holds it.
+  PROBLEM_INDEX = "This page cannot read the index that this browser keeps, so it leaves that " &
+      "index as it is. New tags last for this visit alone. "
+    ## Hold problem shown before reason `readIndex` gives.
 
 proc called(function: JsObject, prompt: cstring, options: JsObject): JsObject {.importjs:
     "#(#, #)".}
@@ -204,18 +209,25 @@ proc load() =
     for element in DOCUMENT.querySelectorAll(cstring("." & id)).toArray.to(seq[JsObject]):
       element.textContent = cstring(text)
 
-  # Read index storage keeps; empty where none, or where text is no index file.
+  # Read index storage keeps; empty where none, or where page cannot read its text.
+  #   Page never writes over text it cannot read, since that text may be index of later version.
   var index: Index
-  let loaded = stored(KEY_INDEX).readIndex
+  let
+    text_kept = stored(KEY_INDEX)
+    loaded = text_kept.readIndex
+    is_writable = text_kept.len == 0 or loaded.is_loaded
   if loaded.is_loaded: index = loaded.index
   let hosts = Hosts(name: byId("name"), tags: byId("tags"), entry: byId("entry"),
       problem: byId("problem"), suggested: byId("tiles"), keep: byId("keep"),
       command: byId("command"), card: byId("card"), terms: byId("terms"), found: byId("found"),
       notice: byId("notice"))
   initTagging(hosts, index, NAME_DEFAULT,
-      on_change = proc(index: Index) = store(KEY_INDEX, index.toText),
+      on_change = proc(index: Index) = (if is_writable: store(KEY_INDEX, index.toText)),
       on_find = proc(query: string) = openFind(query),
       on_open = proc(name: string) = closeFind())
+  if not is_writable:
+    byId("problem").textContent = cstring(PROBLEM_INDEX & loaded.problem)
+    byId("problem").hidden = false
 
   # Show run of server, else worked example, by same reader as live answer.
   let served = byId("served")
