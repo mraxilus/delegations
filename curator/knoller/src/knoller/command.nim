@@ -13,12 +13,13 @@
 ##   Named file of other extension is passed over, beside Nim file.
 ##   File that two paths name is read once (`filesNamed`).
 ##   Path naming nothing is usage error, and so are directory and run naming no Nim file.
+##     So is run whose every file is locked nimble file (`locked`).
 ##     Error says why: directory lies outside git work tree, or work tree holds no Nim file git
 ##         lists under it (`listing`).
 ##     Silent `0 findings.` would read as clean run over files never read.
 ##   Git runs as direct process, its stderr read apart from paths (`runGit`).
 ##     So warning never glues to first of them.
-##   Nimble file whose copy `atlas.lock` beside it holds is passed over (`nimblesLocked`).
+##   Nimble file whose copy `atlas.lock` beside it holds is passed over (`locked`).
 ##   Fix writes only file that changes; `--check` writes none, and reports each change due.
 ##   Each finding takes one group (`report.nim` of crier, #1127).
 ##     Rewrite is `auto`.
@@ -1066,24 +1067,37 @@ proc runGit*(
   result.code = process.waitForExit
 
 
-proc links(path: string): int =
-  ## Count symbolic links path goes through, file itself among them.
-  for at in path.absolutePath.parentDirs:
-    if at.symlinkExists: inc result
+proc toDisk(path, directory: string): string =
+  ## Read path of file on disk, each link resolved, so it tells files apart.
+  ##   Path is named from directory, and separator is `/` (`slashed`).
+  ##   Path that names no file reads whole, as `toAbsolute` reads it.
+  ##   Windows resolves no link (`expandFilename`), so link reads as file of its own there.
+  let whole = if path.isAbsolute: path else: directory & "/" & path
+  if fileExists(whole): slashed(whole.expandFilename) else: path.toAbsolute(directory)
+
+
+func endingShared(a, b: string): int =
+  ## Count names that two paths share at their end, name of file first.
+  let (a, b) = (a.split('/'), b.split('/'))
+  while result < min(a.len, b.len) and a[^(result+1)] == b[^(result+1)]: inc result
 
 
 proc filesDistinct(paths: openArray[string]): seq[string] =
-  ## Keep one path of each file that exists, in order given.
-  ##   Path on disk tells files apart, each link resolved.
+  ## Keep one path of each file, in order given.
+  ##   Path on disk tells files apart (`toDisk`).
   ##     So `./a.nim` and `a.nim` are one file, and so is link to it.
-  ##     Windows resolves no link there (`expandFilename`), so link reads as file of its own.
-  ##   Path through fewest links stays, and first of those.
+  ##   Path that ends most like path on disk stays, and first of those.
   ##     Rules read package, folder and extension from path, and link can stand in others.
   ##     So link that hid its target would hide findings of target too.
+  ##     Link above folder of package changes none of these, so it costs path nothing.
+  let
+    directory = getCurrentDir()
+    files = paths.mapIt((it, it.toDisk(directory)))
   var kept: Table[string, string]
-  let files = paths.mapIt((it, it.expandFilename))
   for (path, file) in files:
-    if file notin kept or path.links < kept[file].links: kept[file] = path
+    if file notin kept or path.toAbsolute(directory).endingShared(file) >
+        kept[file].toAbsolute(directory).endingShared(file):
+      kept[file] = path
   for (path, file) in files:
     if kept.getOrDefault(file) != path: continue
     result.add path
@@ -1486,6 +1500,7 @@ proc planRenames*(
   ##     Project of declaring file is nearest directory holding nimble file.
   ##     Local binding reads its own file alone.
   ##   Rename is refused where it would write file not named (D2 of #558).
+  ##     Path on disk decides (`toDisk`), so rename writes through link where run names its target.
   ##   Plan's paths are paths as named.
   ##   Rename refused before semantic pass, as `renamesCase` refuses it, is plan with reason and
   ##       its clash.
@@ -1500,7 +1515,7 @@ proc planRenames*(
     plannings: seq[Planning]  # Each rename, in order of files and of renames of each.
     runs: seq[Run]  # Each run of `nimsuggest` of pass, once.
   let
-    named = files.mapIt(it[0].toAbsolute(directory))
+    named = files.mapIt(it[0].toDisk(directory))
     packages = files.namesByPackage(nimbles, initTable[string, seq[string]]())
   for (path, source) in files:
     if path.dialect.isNone or path in locked: continue
@@ -1581,7 +1596,7 @@ proc planRenames*(
         for answer in run.answered(written[k]): answers[answer.path] = answer
       for (file, text) in planning.reach: fenced[file] = text.fence.lines
       plan = planRename(plan.rename, planning.reach, answers, fenced)
-      let outside = plan.edits.keys.toSeq.filterIt(slashed(project / it) notin named)
+      let outside = plan.edits.keys.toSeq.filterIt(it.toDisk(project) notin named)
       if plan.refusal.len == 0 and outside.len > 0:
         plan.refusal = "it would write `" & outside[0] & "`, which this run leaves alone"
         plan.edits.clear
@@ -1591,19 +1606,24 @@ proc planRenames*(
       let project = planning.project
       plan.rename.path = planning.path
       var edits = initTable[string, seq[Edit]]()
-      for file, list in plan.edits: edits[files[named.find(slashed(project / file))][0]] = list
+      for file, list in plan.edits: edits[files[named.find(file.toDisk(project))][0]] = list
       plan.edits = edits
-      plan.lines = plan.lines.mapIt((files[named.find(slashed(project / it[0]))][0], it[1]))
+      plan.lines = plan.lines.mapIt((files[named.find(it[0].toDisk(project))][0], it[1]))
     result.add plan
 
 
 proc locked(paths: openArray[string]): seq[string] =
   ## Read each nimble file of paths whose copy `atlas.lock` beside it holds, as paths name it.
+  ##   Lock beside link and lock beside its target each count, since fix writes target.
+  let directory = getCurrentDir()
   for path in paths:
     if path.dialect != some(Dialect.Package): continue
-    let lock = path.parentDir / FILE_LOCK
-    if not fileExists(lock): continue
-    if path.extractFilename in nimblesLocked([(FILE_LOCK, readFile(lock))]): result.add path
+    for file in [path, path.toDisk(directory)].deduplicate:
+      let lock = file.parentDir / FILE_LOCK
+      if not fileExists(lock): continue
+      if file.extractFilename notin nimblesLocked([(FILE_LOCK, readFile(lock))]): continue
+      result.add path
+      break
 
 
 func pathConfigured(line: string): string =
@@ -1639,14 +1659,22 @@ proc modulesLibrary*(nimbles: Table[string, string]): Table[string, seq[string]]
     if sources.len > 0: result[nimble] = sources
 
 
-proc filesNamed*(paths: openArray[string]): tuple[files: seq[string], refusal: string] =
+func got(paths: openArray[string]): string =
+  ## Render what refusal of paths got: first path, and count of others.
+  ##   So refusal stays one line that prints whole, however many paths run names.
+  let others = if paths.len > 1: " and " & $(paths.len - 1) & " more" else: ""
+  "; got `" & paths[0] & "`" & others & "."
+
+
+proc filesNamed(paths: openArray[string]): tuple[files: seq[string], refusal: string] =
   ## Read each file paths of command line name, once, or why run refuses them.
+  ##   Command line names one path or more (`parseOptions`).
   ##   Directory gives Nim files git lists under it (`listed`).
   ##   File that two paths name is read once (`filesDistinct`).
   ##     Read twice, it would take two plans of each rename, which write one edit twice.
   ##   File of no Nim dialect is passed over, before link to it could be.
-  ##   Run that names no Nim file is refused, since `0 findings.` would read as clean run.
-  ##     Refusal names first path and counts others, so it stays one line that prints whole.
+  ##   Run that reads no file is refused, since `0 findings.` would read as clean run.
+  ##     So run is refused that names no Nim file, or locked nimble files alone (`locked`).
   var named: seq[string]
   for path in paths:
     if dirExists(path):
@@ -1654,11 +1682,12 @@ proc filesNamed*(paths: openArray[string]): tuple[files: seq[string], refusal: s
       if refusal.len > 0: return (@[], refusal)
       named.add listed
     elif fileExists(path): named.add path
-    else: return (@[], "Path names no file or directory; got `" & path & "`.")
-  result.files = named.filterIt(it.dialect.isSome).filesDistinct
-  if result.files.len == 0:
-    let others = if named.len > 1: " and " & $(named.len - 1) & " more" else: ""
-    result.refusal = "No path names Nim file; got `" & named[0] & "`" & others & "."
+    else: return (@[], "Path names no file or directory" & [path].got)
+  let files = named.filterIt(it.dialect.isSome).filesDistinct
+  if files.len == 0: return (@[], "No path names Nim file" & named.got)
+  if files.locked.len == files.len:
+    return (@[], "Lock holds each file that paths name, so run reads none" & files.got)
+  (files, "")
 
 
 proc main*(): int =
