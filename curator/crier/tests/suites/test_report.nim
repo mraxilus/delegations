@@ -260,6 +260,22 @@ suite "Report":
       check '\n' notin line and '\r' notin line  # one line, whatever value holds
 
 
+  test "line form escapes control character of path, source name and rule, so finding is one line":
+    # Case as found by review of 2026-12-24: newline of path and escape of rule printed raw.
+    let found = Notice(path: "a\nb.nim", line: 2, rule: "r\x1b[31m", summary: "s")
+    check found.render(Form.Line) == "a\\nb.nim:2: r\\x1B[31m: message=\"s\""
+    check Notice(source_name: "x\ny", rule: "r", summary: "s").render(Form.Line) ==
+      "<x\\ny>: r: message=\"s\""
+    for c in '\0' .. '\x7F':  # Domain: each byte of ASCII in each part of location and in rule.
+      for notice in [
+        Notice(path: "a" & $c, line: 1, rule: "r", summary: "s"),
+        Notice(source_name: "a" & $c, line: 1, rule: "r", summary: "s"),
+        Notice(path: "a.nim", rule: "r" & $c, summary: "s"),
+      ]:
+        let line = notice.render(Form.Line)
+        check line.allIt(not (it < ' ' or it == '\x7F'))  # no control character stands raw
+
+
   test "terminal form colors each part where asked, and color adds escapes alone":
     let colored = NAME_CUT.render(Form.Terminal, is_colored = true)
     check "\e[1mpga/algebra.nim:186:11\e[0m  \e[2mname-cut\e[0m" in colored  # bold, then dim
