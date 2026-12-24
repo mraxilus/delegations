@@ -1,9 +1,10 @@
 ## Roll rows of log of claims that can change no more into prior at its head (#1049).
 ##   Hold each log to its cap (#1049).
 ##   Role that writes log rolls it, as `D2 a` of #1049 rules (comment 7200192998).
-##     Verb rolls log that branch of checkout writes (`pathLog`), as `koch claims` moves rows
-##         into it.
+##     Verb rolls log of project that branch of checkout writes in (`folderLog`).
 ##     So no branch rolls log of other project.
+##     Roll joins file of each branch into `claims.txtpb`, and removes it, so few files stand.
+##       Cost: branch that adds to its file after `main` holds it conflicts with roll once.
 ##   Figures read prior of each log (`logsTree`), so priors of tree sum to one prior of repository.
 ##   Prior holds one tally for each model, effort, project, kind, marker, band and doubt
 ##       (`talliesMarked`).
@@ -45,7 +46,8 @@
 ##     `stop` writes rolled row again on replay, since log holds no key that prior names.
 ##     Roll drops each such copy, and writes one prior at head again.
 ##   Verb refuses log that differs from `HEAD`, so commit before roll holds each row roll takes.
-##   Cap: log past `ROWS_LOG` rows is finding at its path (`D3 a`), which its role clears by roll.
+##   Cap: log of project past `ROWS_LOG` rows, over its files, is finding at `claims.txtpb`
+##       (`D3 a`), which its role clears by roll.
 ##   Form: log that reader of figures refuses is finding at its path too.
 ##     So merge that writes it fails branch that makes it, rather than `koch figures` and start of
 ##         whole tree.
@@ -249,30 +251,42 @@ proc dateCutoff*(claims: openArray[Claim]): string =
 proc rollLog*(
   root, branch: string; prefixes: openArray[string]
 ): tuple[rolled: int, path: string] =
-  ## Roll each row of log of branch that can change no more into its prior (`textRolled`).
+  ## Roll each row of log of project of branch that can change no more into its prior
+  ##     (`textRolled`).
   ##   Roll takes rows before cutoff of its rows (`dateCutoff`), and drops each copy.
-  ##   Count rows rolled, with path of log from root.
+  ##   File of each branch joins `claims.txtpb` and goes, whether its rows roll or stay.
+  ##   Count rows rolled, with path of `claims.txtpb` of project from root.
   ##   `IOError` for branch outside grammar, and for log that differs from `HEAD`.
-  result.path = branch.pathLog
-  if result.path.len == 0:
+  let own = branch.pathLog
+  if own.len == 0:
     raise newException(IOError, &"Branch outside grammar owns no log of claims; got `{branch}`.")
-  if not fileExists(root / result.path): return
-  if fieldsGit(root, ["status", "--porcelain", "-z", "--", result.path]).len > 0:
-    raise newException(IOError, "Log differs from `HEAD`, so no commit holds each row that roll " &
-      &"takes; commit it first; got `{result.path}`.")
   let
-    text = readFile(root / result.path)
+    folder = own.folderLog
+    paths = pathsLog(root, folder)
+  result.path = folder / FILE_LOG
+  if paths.len == 0: return
+  let differing = fieldsGit(root, @["status", "--porcelain", "-z", "--"] & paths)
+  if differing.len > 0:
+    raise newException(IOError, "Log differs from `HEAD`, so no commit holds each row that roll " &
+      &"takes; commit it first; got `{differing[0]}`.")
+
+  # Write joined log first, so stop between two steps leaves copy of row and loses none.
+  let
+    text = textProject(root, folder)
     (written, rolled) = textRolled(text, text.claimsLog.dateCutoff, prefixes)
-  if written != text: writeFile(root / result.path, written)
+  if paths != @[result.path] or written != text: writeFile(root / result.path, written)
+  for path in paths:
+    if path != result.path: removeFile(root / path)
   result.rolled = rolled
 
 
-func checkCap*(path, source: string): seq[Finding] =
-  ## Report log of claims past `ROWS_LOG` rows (`D3 a` of #1049), at its path.
-  let count = source.rowsLog
+func checkCap*(folder: string; count: int): seq[Finding] =
+  ## Report log of claims of project at folder past `ROWS_LOG` rows (`D3 a` of #1049).
+  ##   Count holds rows of each of its files, and finding stands at `claims.txtpb`, which roll
+  ##       writes.
   if count > ROWS_LOG:
     result.add finding(
-      path,
+      folder / FILE_LOG,
       0,
       Check.LengthLog,
       "Log of claims over " & $ROWS_LOG & " rows (#1049); got `" & $count & "`.",
@@ -282,7 +296,7 @@ func checkCap*(path, source: string): seq[Finding] =
 
 
 func checkFormLog*(path, source: string): seq[Finding] =
-  ## Report log of claims that reader of figures and start refuses (`logText`), at its path.
+  ## Report file of log of claims that reader of figures and start refuses (`logText`), at its path.
   ##   So merge that joins two rolls fails branch that makes it, and never tree that reads it later.
   try: discard source.logText
   except ValueError as error:

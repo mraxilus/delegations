@@ -60,11 +60,17 @@
 ##     So reflection written again in later turn adds no row.
 ##     Later mark of claim that waits adds one.
 ##     Turns that one stop reads keep latest row of each claim alone (`claimsTurn`).
-##   Log is `claims.txtpb` of scope branch writes (`pathLog`), with project its role names.
-##     Rows go to place near end of log that name of branch gives (`placeBranch`).
-##       GitHub reads no merge driver, so rows two branches add at one place conflict there.
-##       Rejected: file for each reflection, which adds file to tree at each turn that reflects.
-##       Rejected: rows sorted by key, since first sort rewrites log, and open branches conflict.
+##   Each branch writes rows to file of its own in folder `claims` of its project (`pathLog`).
+##     GitHub reads no merge driver, so rows that two branches add to one file can conflict there.
+##       Files of two branches never do, whatever log holds (#1676).
+##     Rows carry project that role of branch names.
+##     Log of project is its `claims.txtpb` and each such file, joined (`addFile`).
+##       Roll joins files into `claims.txtpb`, which keeps prior and rows of earlier form.
+##     Rejected: place in one file by hash of name of branch.
+##       Of 128 places, two branches still share one in 1 of 128 pairs, and short log has fewer.
+##     Rejected: file for each reflection, which adds file to tree at each turn that reflects.
+##     Rejected: rows sorted by key, since first sort rewrites log, and open branches conflict.
+##     Cost: one file for each branch that writes rows, until its project rolls its log.
 ##   Other checkout writes file outside tree, with project its role names (`projectBranch`).
 ##     Rest branch names role, so rows of resting delegate keep its project (`D4 a` of #1491).
 ##     Checkout that names no role gives `curator`, as detached one of root curator does.
@@ -118,7 +124,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, sequtils, sets, strformat, strutils, tables]
+import std/[algorithm, options, os, sequtils, sets, strformat, strutils, tables]
 from std/unicode import runeLen
 import ../../../audit/src/[checks, commits, domains, findings, transcripts, tree]
 import ../../../bouncer/src/bouncer
@@ -239,9 +245,14 @@ type  #  Define row of log of claims, and parts that it is read from.
     at: int  ## Locate next character to read by index.
 
 const  #  Name files and fields of log of claims, and words that reader matches.
-  FILE_LOG* = "claims.txtpb"  ## Name log of each project, beside its record (#964).
-  PATH_LOG_CURATOR* = CURATOR & "/audit/" & FILE_LOG
-    ## Name log of root branch of curator.
+  FILE_LOG* = "claims.txtpb"
+    ## Name file of rolled rows of each project, beside its record (#964).
+  DIRECTORY_LOG* = "claims"
+    ## Name folder of project that holds file of each branch (#1676).
+    ##   Cost: project itself never takes this name, since `isLog` reads its folder as this one.
+  EXTENSION_LOG = ".txtpb"  ## Close name of file of each branch.
+  DIRECTORY_CURATOR* = CURATOR & "/audit"
+    ## Name project that holds log of root branch of curator.
     ##   `checkLayout` takes only index directly under `curator/`, so record of checker holds it.
   KEY_CLAIMS = "KOCH_CLAIMS_DIR"
     ## Name environment variable overriding folder of rows outside tree.
@@ -321,11 +332,6 @@ const  #  Name files and fields of log of claims, and words that reader matches.
   POINT = '.'  ## Separate digits from decimal part of number.
   COMMA = ','  ## Separate groups of three digits of number, as in `170,000`.
   DIGITS_GROUP = 3  ## Count digits of group after comma.
-  PLACES_LOG = 128
-    ## Count places near end of log that branches spread over (`placeBranch`).
-    ##   Two of four branches that all add rows then share place in about 5% of cases.
-    ##     Expected from hash alone: `n(n-1)/2` pairs over count of places.
-    ##   Row then stands up to 127 rows above end, and no reader of figures needs its order.
   LENGTH_DATE = 10  ## Count characters of day of ISO 8601 timestamp, as `2026-11-20`.
   OFFSET_FNV = 0xcbf29ce484222325'u64  ## Start hash of FNV-1a, 64 bits, before first byte.
   PRIME_FNV = 0x100000001b3'u64  ## Hold prime of FNV-1a, 64 bits, that each byte meets.
@@ -1130,15 +1136,42 @@ func keysIn*(text: string): HashSet[string] =
     except ValueError: discard
 
 
+func isLog*(path: string): bool =
+  ## Decide whether path from root names log of claims: file of rolled rows, or file of one branch.
+  let (folder, name) = path.splitPath
+  name == FILE_LOG or (folder.extractFilename == DIRECTORY_LOG and name.endsWith(EXTENSION_LOG))
+
+
+func folderLog*(path: string): string =
+  ## Read folder of project whose rows log at path holds (`isLog`).
+  ##   Folder `claims` goes first, so file of branch named `claims` reads as file of branch.
+  let folder = path.parentDir
+  if folder.extractFilename == DIRECTORY_LOG: folder.parentDir else: folder
+
+
 func pathLog*(branch: string): string =
-  ## Read path from root of log branch writes rows to.
+  ## Read path from root of file branch writes rows to, in folder of its project (`folderLog`).
   ##   Path is empty where branch is outside grammar.
   ##     Checkout of root curator, which keeps `main` detached, is such.
+  ##   Cost: `curator/<name>` and `curator/audit/<name>` share one file, as both write in audit.
   let parsed = branch.parseBranch
   if parsed.isNone: return ""
-  case parsed.get.role
-  of Role.Curator: PATH_LOG_CURATOR
-  of Role.CuratorProject, Role.Contributor: parsed.get.prefix & FILE_LOG
+  let folder =
+    case parsed.get.role
+    of Role.Curator: DIRECTORY_CURATOR
+    of Role.CuratorProject, Role.Contributor: parsed.get.nameRole
+  folder / DIRECTORY_LOG / parsed.get.name & EXTENSION_LOG
+
+
+func addFile(joined: var string; text: string) =
+  ## Add text of next file of log of project to text of files before it.
+  ##   Head of first file stands, and comment lines of each next file go.
+  if joined.len == 0:
+    joined = text
+    return
+  if not joined.endsWith("\n"): joined.add "\n"
+  for line in text.splitLines:
+    if line.len > 0 and line[0] != MARK_COMMENT: joined.add line & "\n"
 
 
 func projectBranch*(branch: string): string =
@@ -1151,11 +1184,29 @@ func projectBranch*(branch: string): string =
 
 
 proc logsTree*(root: string): seq[Log] =
-  ## Read each log of claims that tree holds, in order of its path (`listPaths`).
+  ## Read log of claims of each project that tree holds, in order of its first path (`listPaths`).
+  ##   Log joins each file of project (`addFile`), so prior of one names row of other.
   ##   So figures join log of each project (#964).
   ##   They sum prior of each into one prior of repository (#1049).
+  var texts: OrderedTable[string, string]  # Text of log of each project, by its folder.
   for path in root.listPaths:
-    if path.extractFilename == FILE_LOG: result.add readFile(root / path).logText
+    if path.isLog: texts.mgetOrPut(path.folderLog).addFile readFile(root / path)
+  for text in texts.values: result.add text.logText
+
+
+proc pathsLog*(root, folder: string): seq[string] =
+  ## List path from root of each file of log of project at folder, as `listPaths` sorts them.
+  ##   Rolled rows come first, then file of each branch by its name.
+  ##   Disk answers, so read takes no call of git.
+  if fileExists(root / folder / FILE_LOG): result.add folder / FILE_LOG
+  let files = toSeq(walkDir(root / folder / DIRECTORY_LOG, relative = true))
+  for name in files.filterIt(it.kind == pcFile).mapIt(it.path).sorted:
+    if name.endsWith(EXTENSION_LOG): result.add folder / DIRECTORY_LOG / name
+
+
+proc textProject*(root, folder: string): string =
+  ## Read text of log of project at folder, each file joined (`addFile`); empty where it holds none.
+  for path in pathsLog(root, folder): result.addFile readFile(root / path)
 
 
 proc claimsTree*(root: string): seq[Claim] =
@@ -1171,56 +1222,33 @@ proc pathWaiting*(): string =
   (if root.len > 0: root else: getHomeDir() / DIRECTORY_CLAIMS) / FILE_WAITING
 
 
-func placeBranch(branch: string, count: int): int =
-  ## Count rows of log that stay below rows that branch adds, where log holds count of rows.
-  ##   GitHub reads no merge driver, so rows that two branches add at one place conflict there.
-  ##     So each branch takes place by hash of its name, within last `PLACES_LOG` rows.
-  ##   Later rows of branch then follow its earlier ones, since rows below them stay as many.
-  ##     They stand above them once, where log reaches `PLACES_LOG` rows between two turns.
-  ##   Log of fewer rows than places takes rows at its end, so rows of branch stand together there.
-  ##     Cost: two branches that add rows to such log conflict, as each branch did before.
-  ##       Such log is of one project, which seldom holds two branches at once (expected).
-  if count >= PLACES_LOG: int(branch.hashKey mod PLACES_LOG) else: 0
-
-
-proc writeLines(path, text: string; branch = "") =
-  ## Add lines of text to file at path, opening it with `HEADER_LOG` where it is new.
-  ##   Lines go to place of branch (`placeBranch`), and to end of file where branch is empty.
+proc writeLines(path, text: string) =
+  ## Add lines of text at end of file at path, opening it with `HEADER_LOG` where it is new.
   ##   Whole file goes to path at once, through file beside it.
   var before = (if fileExists(path): readFile(path) else: HEADER_LOG)
   if before.len > 0 and not before.endsWith("\n"): before.add "\n"
-
-  # Find where place of branch opens, above each line that stays below it.
-  var at = before.len
-  if branch.len > 0:
-    for _ in 1..placeBranch(branch, before.rowsLog): at = before.rfind('\n', 0, at - 2) + 1
-
-  # Write whole file beside path, so reader never meets half of it.
   createDir(path.parentDir)
   let written = path & ".new"
-  writeFile(written, before[0..<at] & text & before[at..^1])
+  writeFile(written, before & text)
   moveFile(written, path)
 
 
 proc appendClaims*(root, branch, waiting: string; claims: openArray[Claim]): int =
-  ## Add each claim whose key neither log of branch nor file `waiting` holds to log of branch.
-  ##   Rows go to place of branch in its log (`placeBranch`).
-  ##   Else add it to `waiting`, at its end.
+  ## Add each claim whose key neither log of project nor file `waiting` holds to file of branch.
+  ##   Else, for checkout outside grammar, add it to `waiting`.
   ##   Count claims written.
-  let
-    relative = branch.pathLog
-    path = (if relative.len > 0: root / relative else: waiting)
+  let relative = branch.pathLog
   var
     known: HashSet[string]
     text = ""
-  for file in [path, waiting]:
-    if fileExists(file): known.incl readFile(file).keysIn
+  if relative.len > 0: known.incl textProject(root, relative.folderLog).keysIn
+  if fileExists(waiting): known.incl readFile(waiting).keysIn
   for claim in claims:
     if claim.key in known: continue
     known.incl claim.key
     text.add claim.lineClaim & "\n"
     inc result
-  if text.len > 0: writeLines(path, text, branch = (if relative.len > 0: branch else: ""))
+  if text.len > 0: writeLines((if relative.len > 0: root / relative else: waiting), text)
 
 
 func projectLine(line: string): string =
@@ -1254,8 +1282,9 @@ func rowsTaken(text, branch: string): seq[string] =
 
 
 proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string] =
-  ## Move each row of file `waiting` that branch takes, and whose key its log lacks, into that log.
-  ##   Count rows moved, with path of log from root.
+  ## Move each row of file `waiting` that branch takes, and whose key log of its project lacks, into
+  ##     file of branch.
+  ##   Count rows moved, with path of that file from root.
   ##   Work branch takes rows of its project (`projectsTaken`), so they ride in current pull
   ##       request (#1491).
   ##     Row keeps project that wrote it, whatever log takes it.
@@ -1263,16 +1292,14 @@ proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string]
   ##   Path is empty for checkout outside grammar, and nothing moves.
   result.path = branch.pathLog
   if result.path.len == 0 or not fileExists(waiting): return
-  let
-    path = root / result.path
-    known = (if fileExists(path): readFile(path).keysIn else: initHashSet[string]())
+  let known = textProject(root, result.path.folderLog).keysIn
   var text = ""
   for line in readFile(waiting).rowsTaken(branch):
     let keys = line.keysIn
     if keys.len > 0 and keys.toSeq[0] in known: continue
     text.add line & "\n"
     inc result.moved
-  if text.len > 0: writeLines(path, text, branch = branch)
+  if text.len > 0: writeLines(root / result.path, text)
 
 
 func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
@@ -1362,10 +1389,10 @@ func phraseKinds(kinds: openArray[string]): string =
 
 func messageClaims(path: string, kinds: openArray[string]): (string, string) =
   ## Render subject and body of commit of log at path that adds rows of kinds.
-  ##   Scope is folder holding log, as `audit` for log of root branch of curator.
+  ##   Scope is project of log, as `audit` for log of root branch of curator.
   ##   Subject wider than `SUBJECT_MAX` names subagents, since commit hook refuses it otherwise.
   let
-    opening = &"chore({path.parentDir.extractFilename}): log the claims of the "
+    opening = &"chore({path.folderLog.extractFilename}): log the claims of the "
     named = opening & kinds.phraseKinds
     subject = if named.runeLen <= SUBJECT_MAX: named else: opening & "subagents"
   (subject, "The `stop` hook or `koch claims` commits the rows of each reflection, by the path " &
@@ -1425,11 +1452,18 @@ proc commitClaims*(root, branch: string): bool =
     false
 
 
-proc keysHead(root, relative: string): HashSet[string] =
-  ## Read key of each row that log at path holds at `HEAD`; none where `HEAD` lacks log.
-  ##   `IOError` where git fails.
-  if fieldsGit(root, ["ls-tree", "-z", "--name-only", "HEAD", "--", relative]).len > 0:
-    result = fieldsGit(root, ["show", "HEAD:" & relative]).join.keysIn
+proc textCommitted*(root, commit, folder: string): string =
+  ## Read text of log of project at folder in commit or tree, each file after other.
+  ##   One call of git reads every file, whatever their count.
+  ##   Empty where commit holds none; `IOError` where git fails.
+  let paths = fieldsGit(root, ["ls-tree", "-r", "-z", "--name-only", commit, "--",
+    folder / FILE_LOG, folder / DIRECTORY_LOG]).filterIt(it.isLog)
+  if paths.len > 0: result = fieldsGit(root, @["show"] & paths.mapIt(commit & ":" & it)).join
+
+
+proc keysHead(root, folder: string): HashSet[string] =
+  ## Read key of each row that log of project at folder holds at `HEAD` (`textCommitted`).
+  textCommitted(root, "HEAD", folder).keysIn
 
 
 proc removeRows(waiting: string; rows: openArray[string]) =
@@ -1480,7 +1514,7 @@ proc claimsMoved*(root, branch, waiting: string): tuple[code: int, line: string]
     if not is_committed: return (0, line_none & ".")
     return (0, line_none & "; rows of `" & path & "` that `HEAD` lacked are committed.")
   var pending = taken.len  # Rows `HEAD` lacks; each where git fails.
-  try: pending = (taken.join("\n").keysIn - keysHead(root, path)).len
+  try: pending = (taken.join("\n").keysIn - keysHead(root, path.folderLog)).len
   except IOError: discard
   if pending > 0:
     return (1, $pending & " row(s) moved to `" & path & "` wait for its commit; run `nim r " &

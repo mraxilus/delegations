@@ -190,7 +190,8 @@
 import std/[algorithm, json, math, options, os, sequtils, strutils, tables, times, uri]
 from ../../knoller/src/knoller/chain import FILE_LOCK
 import ../../knower/src/knower/blocks
-from ../../knower/src/knower/claims_log import FILE_LOG, OptionChoice, Pick
+from ../../knower/src/knower/claims_log import
+  folderLog, isLog, OptionChoice, Pick, rowsLog, textCommitted
 from ../../knower/src/knower/claims_prior import checkCap, checkFormLog
 import ./[checker, commits, domains, english, findings, findings_log, markdown, role, scope,
   transcripts]
@@ -4153,8 +4154,7 @@ proc logsMoved(root, recorded, tree: string): Option[seq[string]] =
   let paths =
     try: fieldsGit(root, ["diff-tree", "-r", "-z", "--name-only", recorded.strip, tree.strip])
     except IOError: return
-  if paths.allIt(it.extractFilename == FILE_LOG and '/' in it.parentDir and
-      it.parentDir.isStringRole):
+  if paths.allIt(it.isLog and '/' in it.folderLog and it.folderLog.isStringRole):
     some(paths)
   else: none(seq[string])
 
@@ -4176,8 +4176,9 @@ proc findingsPush*(root, recorded, tree: string): seq[Finding] =
       except IOError: continue  # Log that commit removed.
     let kind = path.classify
     if kind.isSome: result.add checkForm(path, source, kind.get.rule)
-    result.add checkCap(path, source)
     result.add checkFormLog(path, source)
+  for folder in logs.get.mapIt(it.folderLog).deduplicate:
+    result.add checkCap(folder, textCommitted(root, tree.strip, folder).rowsLog)
 
 
 func checkWorkUnchecked*(checkout: string; is_dirty, is_merged, is_checked: bool): seq[Finding] =
