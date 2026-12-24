@@ -4560,8 +4560,8 @@ logs each of these, and the next turn opens with them:
   log in the sign-off takes the same form.
 - A picture that stands right below neither a live update nor the block or card of an act (row 46).
   The last text before the picture decides, and a block ends with its table. So a picture above its
-  block, or inside it, is a finding. Cost: so is a picture of a relayed explanation, since no mark
-  sets one apart.
+  block, inside it or after a sign-off is a finding. Cost: so is a picture of a relayed explanation,
+  since no mark sets one apart. A picture of one act below the block of another passes.
 - An option with a letter that stands under no name of a decision (row 40). The coordinator had
   asked about security fixes in a form of its own, with no name, class, home or chance.
 - A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
@@ -4595,7 +4595,9 @@ the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.n
 
 **`stop` reads each message in which the coordinator gives what waits, as row 34 of #1525 asks.**
 `checkGroupsWhole` reads the texts of a turn as one message above its sign-off, since a picture
-between two blocks splits it (row 46). The checks of relayed cards and of options read them so too.
+between two blocks splits it (row 46). The checks of numbers, options, relayed cards and names read
+them so too (`messageWhole`). So a link before the picture serves a number after it.
+
 A heading of a place, a card or a block marks such a message. The heading gives the place in the
 queue, a table numbers the acts, and a line gives an example of a reply. The delegate stands second
 in the table, as in the table of the sign-off (row 45).
@@ -4606,8 +4608,14 @@ delegate that the table gives for the act (row 44).
 **The number of an act opens with the letter C, as `C58` (row 47).** The items of a delegate and the
 issues have numbers too, so a bare number can name three things. The letter stands for coordinator,
 since the Architect left its choice open. A number with no letter is a finding in a cell `#`, in a
-heading and in the example of an answer (`actIn`, `isNamingAct`). Cost: a bare number in a sentence
-passes, so reading holds it there.
+heading and in the example of an answer (`actIn`, `isNamingActs`).
+
+- Cost: a bare number in a sentence passes, so reading holds it there. A count in the example of an
+  answer, as `2 of 3`, is a finding.
+- Cost: a number that two acts take, a heading over an act with no block, and an act that only the
+  example names each pass.
+- A fact stands below the block or card of its act, with no heading. One with neither above it is a
+  finding.
 
 Each card takes the check of a decision, and each block the check of a pull request. So a card out
 of form goes back to its delegate, and not to the Architect.
