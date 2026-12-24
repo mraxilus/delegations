@@ -394,8 +394,9 @@ line and a rule id, and the same sentence comes last.
   `suites/test_command.nim`.
 - Of the paths that name one file, the path through the fewest links stays. The rules read the
   package, the folder and the extension from the path, and a link can stand in others. So a link
-  that hides its target can end a run in `0 findings.`. Rejected: the first path stays, since a
-  directory lists its links in the order of their names.
+  that hides its target can end a run in `0 findings.`. Cost: a finding that only the path of the
+  link gives is lost, as of a file that `tests` links in from another folder. Rejected: the first
+  path stays, since a directory lists its links in the order of their names.
 - The listing of a directory leaves out a link whose target it lists too, so a rename edits the
   target alone. A link whose target it does not list stays, since a rename must see each use in it.
 - A file of no Nim dialect is passed over first. So a Nim link to a text file is read, whichever
