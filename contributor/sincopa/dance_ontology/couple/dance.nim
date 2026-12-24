@@ -875,8 +875,10 @@ func swayed(dance: Dance; read: Score; slack: Slack; near, span: Span): seq[Scor
       result.add dance.score.moved(read, slack, span, float(i) / read.rate, by)
 
 
-proc bettered*(dance: Dance, slack = SLACK_READ): Dance =
+proc bettered*(dance: Dance, slack = SLACK_READ, read = dance.score): Dance =
   ## Play again each stretch where something meets or strains, within slack, until none is left.
+  ##   Slack is off `read`: dance that is played and repaired over and over names its first score.
+  ##     Without it, each round has slack of its own, and score drifts off what was read.
   ##   Each fault is mended by what shows its cause, and only what is left is sought at random.
   ##     What meets is parted (`part`), and what strains lets score yield (`ease`).
   ##     Then bodies move as their slopes have it (`swayed`), and at last all moves at random.
@@ -900,9 +902,9 @@ proc bettered*(dance: Dance, slack = SLACK_READ): Dance =
         span = result.around(spot, WIDE_SECONDS)
         near = result.around(spot, 0.5 * CLUSTER_SECONDS)
         was = result.taken(span)
-        swayed = result.swayed(dance.score, slack, near, span)
-      desk.part(result, dance.score, slack, near, span)
-      desk.ease(result, dance.score, slack, near, span)
+        swayed = result.swayed(read, slack, near, span)
+      desk.part(result, read, slack, near, span)
+      desk.ease(result, read, slack, near, span)
 
       # Move bodies as slopes have it, then all at random.
       #   Each moves score further than last, so that dance stays as near what was read as it can.
@@ -916,11 +918,11 @@ proc bettered*(dance: Dance, slack = SLACK_READ): Dance =
         result.put(was)
         if n > swayed.len:
           let share = float(n - swayed.len) / float(TRIES)
-          result.score = result.score.nudged(dance.score, slack, share, span, generator)
+          result.score = result.score.nudged(read, slack, share, span, generator)
         else: result.score = swayed[n-1]
         if result.score.isWhole:
           desk.replay(result, span)
-          desk.part(result, dance.score, slack, near, span)
-          desk.ease(result, dance.score, slack, near, span)
+          desk.part(result, read, slack, near, span)
+          desk.ease(result, read, slack, near, span)
         if result.uneasy(span) >= uneasy_best: result.put(best)
         elif result.uneasy(near) == 0: desk.trim(result, was, span)
