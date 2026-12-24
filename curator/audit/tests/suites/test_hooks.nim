@@ -1763,6 +1763,8 @@ suite "Hooks":
     check live.lineThreads.countThreads == ids.len
     check live.lineThreads(is_plain = true).countThreads == ids.len
     check live.lineThreads("list_events").countThreads == 0
+    check (live.lineThreads & [thread("01H", "IDLE")].lineThreads("list_events"))
+      .countThreads == ids.len
     check live.lineThreads("get_session").countThreads == 0
     check (live[0 .. 1].lineThreads & live[2 .. 3].lineThreads("get_session")).countThreads == 4
     check (live.lineThreads & lineUser("List them.", "human")).countThreads == 0
