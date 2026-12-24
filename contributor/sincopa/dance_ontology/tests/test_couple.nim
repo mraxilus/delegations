@@ -1271,12 +1271,16 @@ suite "Internal: Couple in motion":
       for q in POINTS..<SIZE:
         first[q] += generator.rand(-0.01..0.01)
         last[q] = first[q] + generator.rand(-reach..reach)
-      figure.place(ask.turned, first)
+      var
+        equations: Equations
+        rooms: Rooms
+      equations.weigh(figure, rooms, ask.guide, first, first, 0.0)
       let places_first = figure.places
       figure.place(ask.turned, last)
       let
         places_last = figure.places
         clearance = clearance(figure, places_first, places_last)
+      check isClear(figure, rooms, places_first, places_last) == clearance.is_clear
       var gap = Inf
       for k in 0..SAMPLES_STRETCH:
         let share = float(k) / SAMPLES_STRETCH
@@ -1313,7 +1317,7 @@ suite "Internal: Couple in motion":
       rooms: Rooms
       pose = desk.stills(figure, ask, 1)[0].pose
       places = figure.places
-      count_far = 0
+      (count_far, count_met) = (0, 0)
     figure.place(ask.turned, pose)
     places = figure.places
     for i in 0..<ROOMS_SAMPLED:
@@ -1333,10 +1337,13 @@ suite "Internal: Couple in motion":
         with_rooms = clearance(figure, rooms, places, figure.places)
         without = clearance(figure, places, figure.places)
       check with_rooms.is_clear == without.is_clear
+      check isClear(figure, rooms, places, figure.places) == without.is_clear
+      if not without.is_clear: inc count_met
       if without.is_clear: check with_rooms.gap == without.gap
       places = figure.places
-    checkpoint &"passed over `{count_far}`"
+    checkpoint &"passed over `{count_far}`, met on `{count_met}` stretches"
     check count_far > ROOMS_SAMPLED * figure.bound div 2
+    check count_met > ROOMS_SAMPLED div 20
 
 
   test "slope of gaps half way between two moments is what each of them changes by":

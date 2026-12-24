@@ -238,7 +238,7 @@ proc relaxInBouts(band: var Band) =
     let broken = band.relax(STEPS_BOUT).broken
     var blocked = 0.0
     for i in 1..<band.poses.len:
-      if not band.clearance(i).is_clear: blocked += 1.0
+      if not band.isClear(i): blocked += 1.0
     if blocked == 0.0 and broken < BROKEN_DONE: return
     if blocked >= blocked_last and broken > BROKEN_LESS * broken_last: return
     (blocked_last, broken_last) = (blocked, broken)

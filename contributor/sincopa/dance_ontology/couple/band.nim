@@ -94,7 +94,11 @@ func broken*(band: Band, i: int): tuple[amount: float, worst: Limit] =
 
 func isClear(band: Band, places: seq[Places], i: int): bool =
   ## Decide whether nothing meets anything from last moment to this one.
-  clearance(band.figures[band.worn[i]], band.rooms[i], places[i-1], places[i]).is_clear
+  isClear(band.figures[band.worn[i]], band.rooms[i], places[i-1], places[i])
+
+
+func isClear*(band: Band, i: int): bool = band.isClear(band.places, i)
+  ## Decide whether nothing meets anything from last moment to this one, as band lies.
 
 
 proc sum(
@@ -314,7 +318,7 @@ proc relax*(band: var Band, steps_most: int = STEPS_BAND, is_brief = false): Eas
   band.weighMiddles(band.poses, band.middles)
   result = band.sum(band.poses, band.now, band.middles, band.uneasy)
   if band.is_guarded:
-    for i in 1..<count: band.is_clear[i] = band.isClear(band.places, i)
+    for i in 1..<count: band.is_clear[i] = band.isClear(i)
   var refused = 0
   for _ in 1..steps_most:
     if not band.step:
@@ -350,7 +354,7 @@ proc relax*(band: var Band, steps_most: int = STEPS_BAND, is_brief = false): Eas
       swap(band.places, band.places_tried)
       if band.is_guarded:
         for i in 1..<count:
-          if not band.is_clear[i]: band.is_clear[i] = band.isClear(band.places, i)
+          if not band.is_clear[i]: band.is_clear[i] = band.isClear(i)
       swap(band.uneasy, band.uneasy_next)
       result = tried
       refused = 0

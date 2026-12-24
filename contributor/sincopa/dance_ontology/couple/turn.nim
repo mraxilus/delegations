@@ -202,9 +202,9 @@ func strung(
   some(poses)
 
 
-proc mendAll(band: var Band, proofs: var seq[Clearance]) =
+proc mendAll(band: var Band, proofs: var seq[bool]) =
   ## Relax band again wherever it touches or breaks limit, and there alone, until it does nowhere.
-  ##   `proofs` says of each moment how its stretch from last one stands, and is kept so.
+  ##   `proofs` says of each moment whether its stretch from last one is clear, and is kept so.
   let last = band.poses.high
   var is_stale = newSeq[bool](last + 1)
   for value in is_stale.mitems: value = true
@@ -213,9 +213,9 @@ proc mendAll(band: var Band, proofs: var seq[Clearance]) =
     # Prove what moved, and mark each moment in trouble.
     var troubles: seq[int]
     for k in 0..last:
-      if is_stale[k] and k > 0: proofs[k] = band.clearance(k)
+      if is_stale[k] and k > 0: proofs[k] = band.isClear(k)
       is_stale[k] = false
-      let is_blocked = k > 0 and not proofs[k].is_clear
+      let is_blocked = k > 0 and not proofs[k]
       if is_blocked: band.is_watched[k] = true
       if is_blocked or band.broken(k).amount > BROKEN_MOST: troubles.add k
     if troubles.len == 0 or turn == MENDS_MOST: return
@@ -238,7 +238,7 @@ proc finish(
   ## Fill coarse band in, relax it, and prove how far it goes.
   var
     guides: seq[Guide]
-    proofs: seq[Clearance]
+    proofs: seq[bool]
   for k in 0..band.poses.high * coarse: guides.add ask.turnedBy(who, step * float(k)).guide
   if coarse > 1: band.refine(guides)
 
@@ -258,10 +258,10 @@ proc finish(
   if not ask.isAbove:
     proofs.setLen guides.len
     for k in 1..<kept:
-      proofs[k] = band.clearance(k)
-      if not proofs[k].is_clear: break
+      proofs[k] = band.isClear(k)
+      if not proofs[k]: break
   for k in countdown(kept - 1, 1):
-    if not proofs[k].is_clear: kept = k
+    if not proofs[k]: kept = k
 
   # Read what is kept, and whether nothing blocks it.
   result = Route(
@@ -272,8 +272,8 @@ proc finish(
     let (amount, worst) = band.broken(k)
     if amount > result.broken: (result.broken, result.worst) = (amount, worst)
     if k == 0: continue
-    is_clear = is_clear and proofs[k].is_clear
-    result.gap = min(result.gap, proofs[k].gap)
+    is_clear = is_clear and proofs[k]
+    result.gap = min(result.gap, band.clearance(k).gap)
     result.stride = max(result.stride, stride(band.poses[k-1], band.poses[k]))
   result.is_kept = is_clear and result.broken <= BROKEN_MOST and
     figure.countWrong(ask, result.poses, who, step) == 0
@@ -352,7 +352,7 @@ proc walkedRound(ask: Ask; who: Dancer; amount: float; coarse, starts: int): Rou
       eased = band.relax(steps)
     for k in 1..band.poses.high:
       stride_most = max(stride_most, stride(band.poses[k-1], band.poses[k]))
-      is_clear = is_clear and band.clearance(k).is_clear
+      is_clear = is_clear and band.isClear(k)
     var cost = eased.cost / float(band.poses.len) + (if is_clear: 0.0 else: TOUCHED)
     cost += max(0.0, eased.broken - BROKEN_MOST) + STRIDE_WEIGHT * stride_most * stride_most
     cost -= FURTHER * float(band.poses.len)
