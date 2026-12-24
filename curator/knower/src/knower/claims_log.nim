@@ -1316,13 +1316,13 @@ func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
   ##   Form is its cell, else its words, for row written before column of form (`formWords`).
   ##   First mark of each claim counts, as backtest on #1515 read it.
   ##     Identity reads UUID of delegate, so row of bare UUID and row of TypeID name one delegate.
-  ##   Number, pick, mark of resolver and figure at or outside 0 and 1 give none.
+  ##   Number, pick, mark of resolver, `NaN` and figure at or outside 0 and 1 give none.
   ##     Bound takes no baseline score either (`scoreBaseline`), and its log odds are infinite.
   var seen: HashSet[string]
   for claim in claims:
     if claim.kind == KIND_PICK or claim.number.isSome or claim.marker == Marker.Resolver or
-        claim.state notin {State.Hit, State.Miss} or claim.confidence <= 0 or
-        claim.confidence >= 1:
+        claim.state notin {State.Hit, State.Miss} or
+        not (claim.confidence > 0 and claim.confidence < 1):  # `NaN` fails both.
       continue
     let identity = [$claim.delegate.uuid, claim.call, $claim.position].join($MARK_KEY)
     if identity in seen: continue
