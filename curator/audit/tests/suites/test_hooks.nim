@@ -6,7 +6,7 @@ import std/[json, options, os, osproc, sequtils, strutils, tempfiles, times, uni
 import ../../../knower/src/knower/blocks
 from ../../../knower/src/knower/claims_log import OptionChoice, Pick
 import ../../../knower/tests/suites/fixtures_blocks
-import ../../src/[findings, findings_log, hooks, lags, transcripts, tree]
+import ../../src/[findings, findings_log, hooks, lags, markdown, transcripts, tree]
 import ./[fixtures, fixtures_transcripts]
 
 
@@ -2607,7 +2607,7 @@ suite "Hooks":
     if at >= 0:
       var placed: seq[tuple[marker, places: string]]
       for line in guide[at + opening.len .. ^1].splitLines:
-        if line.startsWith("#"): break  # Next heading ends section.
+        if line.isLineHeading: break  # Next heading ends section.
         let cells = line.split('|').mapIt(it.strip)
         if cells.len < 6 or cells[1] in ["Marker", "---"]: continue
         placed.add (cells[1].replace("\u{FE0F}", ""), cells[4])

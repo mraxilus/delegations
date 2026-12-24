@@ -18,7 +18,7 @@ suite "Duty 10":
     check doc.paragraphs.mapIt((it.text, it.line)) == @[("first para continues", 3), ("second", 12)]
     check paragraphs("").len == 0
     check paragraphs("  spaced   words  \n").mapIt(it.text) == @["spaced words"]  # collapsed
-    check paragraphs("rule of\n#795. It holds\n## Next\n").mapIt((it.text, it.line)) ==
+    check paragraphs("rule of\n#795. It holds\n  ## Next\n").mapIt((it.text, it.line)) ==
       @[("rule of #795. It holds", 1)]  # number wrapped to line start is prose (#1440)
 
 
