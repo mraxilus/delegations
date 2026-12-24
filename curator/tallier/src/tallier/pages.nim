@@ -234,9 +234,10 @@ proc afterPaint*(handler: proc()) =
 template actPainted*(tally: untyped; name: untyped; event: JsObject; body: untyped) =
   ## Run body as stage of act, from time of its input until engine painted frame after it.
   ##   Tally is global of importer, since act ends after routine that opens it.
-  tally.begin(name, ms_from = event.timeStamp.to(float))
-  tally.stage(name): body
-  afterPaint(proc() = tally.finish(name))
+  let held = name
+  tally.begin(held, ms_from = event.timeStamp.to(float))
+  tally.stage(held): body
+  afterPaint(proc() = tally.finish(held))
 
 
 

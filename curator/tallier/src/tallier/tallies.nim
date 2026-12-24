@@ -176,9 +176,10 @@ template stage*[S](tally: var Tally[S], name: S, body: untyped): untyped =
   ## Run body as stage of that name, and give its value where it has one.
   ##   Body runs either way, so measured path and other one cannot differ.
   ##   Stage closes where body returns, breaks or raises too.
-  tally.enter(name)
+  let held = name  # Else name that changes in body closes other stage.
+  tally.enter(held)
   try: body
-  finally: tally.leave(name)
+  finally: tally.leave(held)
 
 
 func count*[S](tally: var Tally[S], stage: S, calls = 1) =
@@ -325,12 +326,13 @@ proc finish*[S](tally: var Tally[S], act: S) =
 
 template act*[S](tally: var Tally[S], name: S, body: untyped): untyped =
   ## Run body as act of that name, and as stage of it, so frame around it names it too.
-  tally.begin(name)
-  tally.enter(name)
+  let held = name
+  tally.begin(held)
+  tally.enter(held)
   try: body
   finally:
-    tally.leave(name)
-    tally.finish(name)
+    tally.leave(held)
+    tally.finish(held)
 
 
 proc beginNameless*[S](tally: var Tally[S], unit: Unit) =
