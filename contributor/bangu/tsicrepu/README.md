@@ -7,8 +7,9 @@ speech, and `ricyso'o` grows the tree of each sentence from them.
 
 It writes lojban speech as syllables, one at a time, with a capital for stress. It records only
 what it hears clearly. A sound that nobody can make out becomes a missing syllable, with the
-chance of each likely reason, such as noise or a quiet voice. It never guesses the sound. The
-parser and the arborist `ricku'i` fill the gaps.
+chance of each likely reason, such as noise or a quiet voice. Its likeliest sound stands between
+marks, as `¿e?`, so nobody takes a guess for a clear sound. The parser and the arborist `ricku'i`
+fill the gaps.
 
 ## What works now
 
@@ -17,23 +18,25 @@ speaker says `mi na jimpe`, "I do not understand":
 
 ```text
 $ nim r tools/build.nim listen jimpe.ogg
-MI,na,??im,pei.
+MI,na,¿dj?im,pei.
 (.nif27)
 (.lang "cll-21.1")
 (slaka 0 2 "MI" 710 1070 (basna 73))
 (slaka 3 5 "na" 1070 1530 (basna 50))
-(claxu 6 10 "??im" 1530 1970 (basna 53) (Blend 91) (Foreign 9))
-(slaka 11 14 "pei" 1970 2240 (basna 45))
-(denpa 14 15 "." 2240 2240)
+(claxu 6 13 "¿dj?im" 1530 1970 (basna 53) (Blend 91) (Foreign 9))
+(slaka 14 17 "pei" 1970 2240 (basna 45))
+(denpa 17 18 "." 2240 2240)
 ```
 
-The `j` was not clear, and two marks stand for it. The `i` at the end is wrong, and has no mark. The
-stress belongs on `jim`, and not on `mi`. The chances show how unsure that is: `jim` comes second.
+The `j` was not clear, and two unclear sounds stand for it, with the guesses `d` and `j`. The `i` at
+the end is wrong, and has no mark. The stress belongs on `jim`, and not on `mi`. The chances show
+how unsure that is: `jim` comes second.
 
 - `slaka` is a syllable. Its first two numbers are the bytes of its letters in the text, and the
   last two are milliseconds of the audio.
-- `claxu` is a missing syllable. It keeps the letters that were clear, `?` for the sound that was
-  not, and the chance of each reason in percent.
+- `claxu` is a missing syllable. It keeps the letters that were clear, and the chance of each reason
+  in percent. Each sound from `¿` to `?` is a guess for one that was not clear, and a `?` alone has
+  no guess. Two guesses in three are right.
 - `denpa` is a pause. Both of its times are the moment where it starts.
 - `basna` is the chance in percent that the speaker stressed the syllable. The letters are capitals
   where it is 70 or more. In a name of NIF, `h` stands for `'`.

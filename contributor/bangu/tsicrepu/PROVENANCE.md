@@ -303,10 +303,27 @@ it.
 
 ## Leaves
 
-**This project records what it hears clearly, and nothing else.** The Architect ruled so on #919.
-A sound that nobody can make out stays unclear, and the other projects of `bangu` fill it. So a
-leaf holds no word, no guess and no second candidate for a sound. A sound heard wrongly stays
-wrong, and the parser marks it where it stands.
+**This project records what it hears clearly, and marks what it guesses.** The Architect ruled so on
+#919 and on #918D9. A sound that nobody can make out stays unclear, and the other projects of
+`bangu` fill it. So a leaf holds no word and no second candidate for a sound. A sound heard wrongly
+stays wrong, and the parser marks it where it stands.
+
+**An unclear sound gives its likeliest sound, between `¿` and `?`, as in `e'¿e?`.** The arborist
+`ricku'i` asked for it (#1706), since its search brings more words back with it.
+
+- **Neighbours in one syllable share one pair of marks**, as in `¿dj?im`. Two guesses that would
+  read as one diphthong stand apart, as `¿i?¿a?`.
+- A `?` alone has no guess. That is so where the likeliest sound is the glottal stop, since a period
+  in the text would claim a pause.
+- **Two guesses in three are right.** Of the marks that stand for a sound said, 56 of 83 name it in
+  whole recordings, and 105 of 166 live. `drive` holds both counts (Tests).
+- **A guess is wrong for each mark that stands for no sound**, and one mark in four does. The
+  arborist measured that the guesses still pay, and its record gives those figures.
+- Rejected: a guess that keeps to the kind of the sound, a vowel or a consonant. Both counts stayed
+  the same.
+- Rejected: no guess below some chance. By the count of the arborist, fewer words then come back.
+- Verified by `suites/test_leaves.nim`, for each run of three guesses, and by
+  `suites/test_hearing.nim`.
 
 **A leaf is a syllable, a missing syllable or a pause.** The tree of text and the tree of
 syllables are one tree, as the Architect ruled, and these are its leaves. Each one holds its
@@ -323,7 +340,7 @@ syllable with two unclear sounds holds the mean of both.
 
 **An unclear sound stands as a vowel or as a consonant.** A listener often knows which of the two it
 was. An unclear vowel makes a syllable of its own, and an unclear consonant stays beside a clear
-vowel, as in `??im`. A pair that holds one opens the next syllable, since nothing says that it may
+vowel, as in `¿dj?im`. A pair that holds one opens the next syllable, since nothing says that it may
 not. Rejected: each unclear sound as a vowel, which adds a syllable for each lost consonant. The
 letters still tell which it was, because each syllable has one vowel.
 
@@ -347,9 +364,9 @@ The parser needs each one. It reads `mi,KLA,ma,le,ZAR,ci.` as `mi klama le zarci
 without capitals as one borrowed word. So an error of stress costs whole words. Verified by
 `suites/test_parser.nim`.
 
-**An unclear vowel has a chance of stress too, since its loudness is known.** Its `?` cannot be a
-capital, so the text alone loses the stress. A syllable whose consonant alone is unclear keeps its
-capital. A syllable with no vowel holds no chance.
+**An unclear vowel has a chance of stress too, since its loudness is known.** Its guess is a capital
+then, as in `¿E?`. A `?` alone cannot be one, so the text loses that stress. A syllable whose
+consonant alone is unclear keeps its capital. A syllable with no vowel holds no chance.
 
 **A run of pauses is one leaf, and speech ends in one.** CLL 3.3 gives the period no length, and
 the silence after the last sound is a pause too. The cost is that the leaf holds the time where the
@@ -377,9 +394,10 @@ NIF, and never asks the writer here. Verified by `suites/test_nif.nim`, on seede
 stands in it at its own bytes. A comma parts two syllables, but none stands before an apostrophe,
 because the parser refuses that and CLL 3.9 calls the apostrophe a break itself.
 
-**A `?` stands for an unclear sound in the text.** The parser then leaves each word between two
-pauses unread. Rejected: a period in place of the `?`. It would claim a pause, and the parser
-would then read the end of `zar?ci` as the word `ci`. Verified by `suites/test_parser.nim`.
+**A `?` closes each unclear sound in the text.** The parser then leaves each word between two
+pauses unread, whether a guess stands there or not. Rejected: a period in place of the `?`. It would
+claim a pause, and the parser would then read the end of `zar?ci` as the word `ci`. Verified by
+`suites/test_parser.nim`.
 
 ## Reading through ricysoho
 
@@ -423,6 +441,8 @@ The rules of the measure, and what it does not reach:
   instruction `cpuid` without AVX-512, then without AVX and FMA too. `ffmpeg` also decoded without
   AVX2. Comment 8028492933 on #1627 holds the library. In whole recordings, nearly each chance above
   zero changed, by at most 0.0009.
+- **Nor should any move a guess.** The likeliest two sounds of an unclear one differ by 0.0063 at
+  least in these recordings, on 2026-12-24. That is seven times the difference above.
 - **The nearest chance stands close to its bound.** A trial put random noise on each chance, 40 runs
   at each size. Noise of twice the measured difference moved no count. Noise of five times moved one
   in 5 runs, by at most 2.
