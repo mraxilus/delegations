@@ -1269,9 +1269,8 @@ func failWhole(failure: Failure, detail: string): Answer =
 func readConfidence(item: JsonNode): Option[int] =
   ## Read confidence of tag: whole percent of `CONFIDENCES_READ`; `none` where tag holds other.
   ##   Fraction, as `0.8`, is `none` too, since it can mean 80% or less than 1%.
-  let value = item{"confidence"}
-  if value.isNil or value.kind notin {JInt, JFloat}: return
-  let percent = value.getFloat
+  ##   Missing value and one that is no number read as 0, which lies outside.
+  let percent = item{"confidence"}.getFloat
   if percent notin float(CONFIDENCES_READ.a)..float(CONFIDENCES_READ.b): return
   if percent == float(int(percent)): some(int(percent)) else: none(int)
 
