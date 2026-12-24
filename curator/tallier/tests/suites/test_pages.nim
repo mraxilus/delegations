@@ -207,6 +207,26 @@ suite "Internal: Pages":
     TALLY_SUITE.stop
 
 
+  test "browser's share starts where its frame does, though its message was posted before":
+    # Found by reviewer on 2026-12-24: frame of 16 ms held share of 3,991 ms, after page was hidden.
+    for is_late in [false, true]:
+      MS_SIMULATED = 0.0
+      TALLY_SUITE.start
+      TALLY_SUITE.frame
+      let number = TALLY_SUITE.numberFrame
+      MS_SIMULATED += 4000.0
+      TALLY_SUITE.skipFrame
+      MS_SIMULATED += 10.0
+      if not is_late: TALLY_SUITE.browserTook(number, 9.0)
+      MS_SIMULATED += 6.0
+      TALLY_SUITE.frame
+      if is_late: TALLY_SUITE.browserTook(number, 9.0)
+      let reading = TALLY_SUITE.reading(Unit.Frame).get
+      check reading.whole[Measure.Time] == some(16.0)
+      check reading.ms_browser == some(if is_late: 16.0 else: 10.0)
+      TALLY_SUITE.stop
+
+
   test "frame that was skipped gives no reading":
     TALLY_SUITE.start
     TALLY_SUITE.frame
