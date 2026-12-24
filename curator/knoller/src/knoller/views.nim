@@ -106,15 +106,20 @@ func identity*(name: string): string =
   if name.len == 0: "" else: name[0] & name[1 .. ^1].replace("_", "").toLowerAscii
 
 
-func wordsPragma*(code: string): seq[string] =
-  ## Read every name inside each `{. .}` of code, values included, in order.
-  ##   E.g. `{.push importc, header: H.}` gives `push`, `importc`, `header`, `H`.
-  ##   Name outside each `{. .}` is never read.
+func pragmas*(code: string): seq[string] =
+  ## Read text inside each `{. .}` of code, in order, lines it spans included.
   var at = 0
   while true:
     let open = code.find("{.", at)
     if open < 0: break
     let close = code.find(".}", open + 2)
     if close < 0: break
-    result.add code[open + 2 ..< close].wordsCode
+    result.add code[open + 2 ..< close]
     at = close + 2
+
+
+func wordsPragma*(code: string): seq[string] =
+  ## Read every name inside each `{. .}` of code, values included, in order.
+  ##   E.g. `{.push importc, header: H.}` gives `push`, `importc`, `header`, `H`.
+  ##   Name outside each `{. .}` is never read.
+  for pragma in code.pragmas: result.add pragma.wordsCode

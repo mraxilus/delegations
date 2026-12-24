@@ -65,9 +65,13 @@
 ##   Cost: fewer findings, never false one, in two cases:
 ##     Condition spanning lines is unread.
 ##     Constant of package run does not read reads as runtime.
+##   Cost: false fix, where branch calls template of other module that declares name there.
+##     `when` lets that name out, so line below branch can read it in place of outer one.
+##     Text of one file never shows it. Template of file itself is read (`writingCode`).
 ##   Cost: false finding, which build refuses, where runtime name from dependency spells constant.
 ##     Constant counts in each file of its package, imported or not.
 ##     So such runtime name reads as fixed.
+##     Parameter of lambda that spells constant reads as fixed too.
 
 {.experimental: "strictFuncs".}
 
@@ -109,6 +113,8 @@ const  #  List pragmas, words and calls that show what build fixes.
     ##   Cost: any such word counts, so lambda or `q.type` in branch leaves it for hand too.
   KEYWORDS_SCOPE = ["block", "except", "finally", "for", "if", "of", "try", "while"]
     ## List keywords of statement whose body opens scope, so nothing in it reaches past it.
+  KEYWORDS_CONTINUING = ["elif", "else"]
+    ## List keywords that take scope of statement they continue: `if` opens one, and `when` none.
 
 
 type  #  Define family of compile-time routines, by its members, and branch build could settle.
@@ -186,12 +192,15 @@ func isInside(extents: openArray[Extent], line: int): bool =
 
 
 func isSpreadingForeign(code: string): bool =
-  ## Decide whether code line hands pragma that gives routine foreign caller to routines below.
+  ## Decide whether code hands pragma that gives routine foreign caller to routines below it.
   ##   E.g. `{.push exportc.}`, and `{.pragma: api, exportc.}` for each routine marked `api`.
   ##   Cost: name of pragma that other module declares so is unread.
-  let words = code.wordsPragma
-  words.len > 0 and words[0] in PRAGMAS_SPREADING and
-      words.anyIt(it.isWordAmong(PRAGMAS_FOREIGN))
+  for pragma in code.pragmas:
+    let words = pragma.wordsCode
+    if words.len > 0 and words[0] in PRAGMAS_SPREADING and
+        words.anyIt(it.isWordAmong(PRAGMAS_FOREIGN)):
+      return true
+  false
 
 
 func members(source: string): seq[Member] =
@@ -202,10 +211,11 @@ func members(source: string): seq[Member] =
   ##     Module spreads pragma that gives routine such caller.
   ##   So there only pragma or nesting counts.
   let
-    lines = source.codeOnly.splitLines
+    code = source.codeOnly
+    lines = code.splitLines
     heads = source.heads
     (fixed, typed, quoted) = lines.regions
-    is_open = lines.anyIt("include" in it.wordsCode) or lines.anyIt(it.isSpreadingForeign)
+    is_open = "include" in code.wordsCode or code.isSpreadingForeign
   if not heads.anyIt(PRAGMA_STAGE in it.pragmas): return
   var
     extents: seq[Extent]
@@ -491,21 +501,51 @@ func wordsAt(code, word: string): seq[int] =
     at = code.find(word, at + word.len)
 
 
-func isNaming(words, taken: openArray[string]): bool =
-  ## Decide whether words name code that routine takes, by identity of each.
+func isNaming(words, writing: openArray[string]): bool =
+  ## Decide whether words name what writes code in place of its name, by identity of each.
+  ##   It is code that routine takes, or template or macro of file (`writingCode`).
   ##   Such code can declare name or defer act.
   ##   Cost: branch that only passes that code on, as to `astToStr`, stays for hand too.
-  taken.len > 0 and words.anyIt(it.identity in taken)
+  writing.len > 0 and words.anyIt(it.identity in writing)
 
 
-func isBound(lines: openArray[string], k: int, tail: string, taken: openArray[string]): bool =
+func writingCode(code: openArray[string], heads: openArray[Head]): seq[string] =
+  ## Read identity of each template and macro of file that can declare name where it is called.
+  ##   Template does where its body holds bound word, or calls such template above it.
+  ##   Macro counts always, since its body never shows what it writes.
+  ##   Cost: name that template keeps to itself, as each is without `inject`, counts too.
+  for h in heads:
+    if h.keyword == "macro": result.add h.name.identity
+    if h.keyword != "template": continue
+    let
+      text = code[h.line - 1 .. code.lastBlock(h.line - 1, h.last - 1)].join("\n")
+      (open, equal) = (text.find('('), text.find('='))
+      close = if open in 0 ..< equal: text.closing(open, '(') else: none(int)
+      words = text[close.get(max(equal, 0)) .. ^1].wordsCode  # type `var T` declares nothing
+    if words.anyIt(it in KEYWORDS_BOUND) or words.isNaming(result): result.add h.name.identity
+
+
+func isScope(lines: openArray[string], k: int): bool =
+  ## Decide whether statement at zero-based line `k` opens scope for its body.
+  ##   `elif` and `else` read it from line above at their indent that opens their chain.
+  ##   So `else` of expression, whose `if` stands inside its line, reads as opening none.
+  let indent = lines[k].indentWidth
+  for j in countdown(k, 0):
+    if lines[j].strip.len == 0 or lines[j].indentWidth > indent: continue
+    let word = lines[j].strip.identifierAt(0)
+    if lines[j].indentWidth == indent and word in KEYWORDS_CONTINUING: continue
+    return lines[j].indentWidth == indent and word in KEYWORDS_SCOPE
+  false
+
+
+func isBound(lines: openArray[string], k: int, tail: string, writing: openArray[string]): bool =
   ## Decide whether branch opening at zero-based line `k` holds what its scope bounds.
   ##   Read text after its `:`, and lines below deeper than it.
   ##     Any word there counts, since bracket opens no scope: `(var a = b; a)`.
   ##     Body of statement that opens scope of its own holds its names, so it is passed.
-  ##   Branch that names code routine takes (`taken`) anywhere counts too.
+  ##   Branch that names what writes code (`writing`) anywhere counts too.
   let words_tail = tail.wordsCode
-  if words_tail.anyIt(it in KEYWORDS_BOUND) or words_tail.isNaming(taken): return true
+  if words_tail.anyIt(it in KEYWORDS_BOUND) or words_tail.isNaming(writing): return true
   let indent = lines[k].indentWidth
   var scope = -1  # indent of statement whose scope holds line, where one does
   for j in k + 1 ..< lines.len:
@@ -514,10 +554,10 @@ func isBound(lines: openArray[string], k: int, tail: string, taken: openArray[st
     let width = lines[j].indentWidth
     if width <= indent: break
     let words = s.wordsCode
-    if words.isNaming(taken): return true
+    if words.isNaming(writing): return true
     if scope >= 0 and width > scope: continue
     if words.anyIt(it in KEYWORDS_BOUND): return true
-    scope = if s.identifierAt(0) in KEYWORDS_SCOPE: width else: -1
+    scope = if lines.isScope(j): width else: -1
   false
 
 
@@ -530,6 +570,7 @@ func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =
     heads = source.heads
     (fixed, _, _) = code.regions
     declared = source.declarations
+    writing_file = code.writingCode(heads)
   var
     passed = fixed
     extents: seq[Extent]
@@ -542,7 +583,9 @@ func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =
   for d in declared:
     if d.kind != KindName.Binding or d.reach != Reach.Global: continue
     if d.is_constant: global.add d.name else: runtime.add d.name
-  global = global.filterIt(it notin runtime)  # global `let` or `var` shadows constant of package
+  let ids_runtime = runtime.mapIt(it.identity)
+  global = global.filterIt(it.identity notin ids_runtime)
+    # global `let` or `var` shadows constant of package
 
   for i, line in code:
     let one = i + 1
@@ -557,8 +600,10 @@ func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =
       #   Static parameters and placeholders of each routine around line.
       # Runtime parameter, binding or loop variable of one name shadows constant.
       #   So its name reads as runtime.
-      # Code that routine around line takes, as `untyped` parameter, goes to `taken` by identity.
-      var names, shadowed, taken = newSeq[string]()
+      # Code that routine around line takes, as `untyped` parameter, joins `writing` by identity.
+      var
+        names, shadowed = newSeq[string]()
+        writing = writing_file
       names.add global
       for k, h in heads:
         if not extents[k].isHolding(one): continue
@@ -566,7 +611,7 @@ func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =
         var group: seq[string]  # names sharing type of next piece: `a, b: static int`
         for piece in h.parameters.split({',', ';'}):
           let
-            name = piece.strip.identifierAt(0)
+            name = piece.strip(chars = Whitespace + {'`'}).identifierAt(0)
             colon = piece.find(':')
           if colon < 0 and '=' in piece:  # default whose literal fixes type at runtime
             shadowed.add name
@@ -576,21 +621,26 @@ func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =
           let words = piece[colon + 1 .. ^1].wordsCode
           if words.len > 0 and words[0] in ["static", "typedesc", "type"]: names.add group
           else: shadowed.add group
-          if words.anyIt(it in ["typed", "untyped"]): taken.add group.mapIt(it.identity)
+          if words.anyIt(it.isWordAmong(["typed", "untyped"])):
+            writing.add group.mapIt(it.identity)
           group = @[]
         shadowed.add group  # names with no type, which template reads as `untyped`
-        taken.add group.mapIt(it.identity)
+        writing.add group.mapIt(it.identity)
         for d in declared:
           if d.kind != KindName.Binding or d.reach != Reach.Local or d.line >= one or
               not extents[k].isHolding(d.line):
             continue
           if d.is_constant: names.add d.name else: shadowed.add d.name
-      for j in 0 ..< i:
+      let before = line[0 ..< at].wordsCode
+      for (keyword, name) in before.zip(before[min(1, before.len) .. ^1]):
+        if keyword in ["let", "var"]: shadowed.add name  # e.g. `(let X = g(); if X: 1 else: 2)`
+      for j in 0 .. i:
         let s = code[j].strip
         if not s.startsWith("for ") or " in " notin s or code.lastBlock(j, j) < i: continue
         for variable in s["for ".len ..< s.find(" in ")].split(','):
           shadowed.add variable.strip(chars = {' ', '(', ')'}).identifierAt(0)
-      names = names.filterIt(it notin shadowed)
+      let ids_shadowed = shadowed.mapIt(it.identity)
+      names = names.filterIt(it.identity notin ids_shadowed)
       if not line[first ..< last].isStaticCondition(names): continue
 
       # Chain: `elif` on same line after condition, or lines below at its indent.
@@ -609,11 +659,11 @@ func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =
             tail = if j == i: line[last + 1 .. ^1] else: code[j]
             s = tail.strip
           let words = s.wordsCode
-          if words.anyIt(it in KEYWORDS_BOUND) or words.isNaming(taken): is_bound = true
+          if words.anyIt(it in KEYWORDS_BOUND) or words.isNaming(writing): is_bound = true
           if j == i or s.identifierAt(0) != "elif": continue
           if not code[j].isStaticAt(code[j].indentWidth + 4, names): is_static = false
       if is_statement:
-        is_bound = code.isBound(i, line[last + 1 .. ^1], taken)
+        is_bound = code.isBound(i, line[last + 1 .. ^1], writing)
         let indent = line.indentWidth
         for j in i + 1 ..< code.len:
           let s = code[j].strip
@@ -626,7 +676,7 @@ func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =
             after = code[j].indentWidth + word.len
             closing = code[j].colonCondition(after)
           if word == "elif" and not code[j].isStaticAt(after, names): is_static = false
-          if closing.isSome and code.isBound(j, code[j][closing.get + 1 .. ^1], taken):
+          if closing.isSome and code.isBound(j, code[j][closing.get + 1 .. ^1], writing):
             is_bound = true
       if not is_static: continue
       result.add Branch(
