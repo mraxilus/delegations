@@ -1550,14 +1550,14 @@ that requires knoller clones nothing more. Atlas restores the clone into `depend
 
 **`-d:nimAllocStats` stands outside the configuration of the tool, since it slows each thread.** Nim
 counts blocks in one number that every thread raises at once (`memalloc.nim`). With the flag, a
-run takes ×1.51 of its time on 4 cores, and ×1.02 on one, with tallier absent. Measured 2026-12-24, over
-the sources of knoller, as the median of 11 pairs and of 7.
+run takes ×1.51 of its time on 4 cores, and ×1.02 on one, with tallier absent. Measured 2026-12-24,
+over the sources of knoller, as the median of 11 pairs and of 7.
 
 - The count of copies costs nothing that this run shows: the tool took ×0.98 on 4 cores.
-- Verified by valgrind, 2026-12-24: over `pools.nim`, DHAT counts 174,916 copies of 13.75 MB in the
-  whole program, and tallier 174,864 copies of 13.7 MB in the run.
-- `cores` comes from the clock of the process (`msProcessor`), since tallier takes no processor time.
-  Rejected: `cpuTime` of `std/times`, which reads the thread that asks alone.
+- Verified by DHAT of valgrind, 2026-12-24, over `pools.nim` alone. DHAT counts 174,916 copies of
+  13.75 MB in the whole program. Tallier counts 174,864 copies of 13.7 MB in the run.
+- `cores` comes from the clock of the process (`msProcessor`), since tallier takes no time of the
+  processor. Rejected: `cpuTime` of `std/times`, which reads the thread that asks alone.
 - Verified by `suites/test_tally.nim`. The tool gives the output and the exit code of the command
   line. Its rows are the stages that ran, and the counts of a second run are the same.
 
