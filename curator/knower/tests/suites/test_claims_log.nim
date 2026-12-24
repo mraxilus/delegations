@@ -1922,7 +1922,7 @@ suite "Log of claims":
 
   test "push hook reads each branch that git pushes, and skips delete and tag (#1491)":
     # Branch of push is ref git gives on each line, never branch of checkout that pushes.
-    #   Domain: branch of curator, of contributor, tag, delete, and short line.
+    #   Domain: branch of curator, of contributor, tag, delete, branch of zeros, and short line.
     const
       object_new = "1111111111111111111111111111111111111111"
       object_none = "0000000000000000000000000000000000000000"
@@ -1933,6 +1933,7 @@ suite "Log of claims":
         &"refs/heads/{BRANCH} {object_new} refs/heads/{BRANCH} {object_none}",
         &"refs/tags/v1 {object_new} refs/tags/v1 {object_none}",
         &"(delete) {object_none} refs/heads/curator/old {object_new}",
+        &"refs/heads/curator/gone {object_none} refs/heads/curator/gone {object_new}",
         "refs/heads/curator/short",
       ].join("\n")
       text = HEADER_LOG & "curator".rowsProject
