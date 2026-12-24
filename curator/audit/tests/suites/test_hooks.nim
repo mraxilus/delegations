@@ -1434,8 +1434,60 @@ suite "Hooks":
       after = (asked & sent & lineAssistant(update) & lineSaid("Sent."))
         .parseTurn(is_coordinator = true)
     check before.texts.mapIt(it.calls) == @[0, 1] and before.calls[0].files == @["/r/a.png"]
-    check checkPicturesUpdate(before).len == 0
-    check checkPicturesUpdate(after).mapIt(it.rule) == @["koch.live-update"]
+    check checkPicturesTurn(before).len == 0
+    check checkPicturesTurn(after).mapIt(it.rule) == @["koch.live-update"]
+
+
+  test "picture follows end of its update, block or card, right before it (row 46 of #1525)":
+    # Case as found on 2026-12-24: picture of act stood above each word on it.
+    #   Domain: text right before picture ends with each part of message, and with block and card
+    #       cut short.
+    let
+      asked = lineUser("Show all.", "human")
+      sent = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use",
+        "id": "toolu_s", "name": "SendUserFile", "input": {"files": ["/r/a.png"]}}]}}) & "\n"
+      card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
+      fact = "**ℹ️" & SIGNOFF.split("\n\n**ℹ️")[1].split("\n\n")[0 .. 1].join("\n\n")
+      block_pull = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
+      head = "### 4 · [ronri](" & THREAD & ")\n\n"
+      update = "**🆕 [ronri](" & THREAD & ") drew the page.** One. Two."
+      table = "| # | Delegate | Act | What follows |\n| --- | --- | --- | --- |\n" &
+        "| 4 | [ronri](" & THREAD & ") | Merge the gap list | The page ships. |"
+
+    proc countLate(texts: varargs[string]): int =
+      ## Count findings of turn that sends one picture after each text.
+      var lines = asked
+      for text in texts: lines.add lineAssistant(text) & sent
+      checkPicturesTurn((lines & lineSaid("Done.")).parseTurn(is_coordinator = true)).len
+
+    for text in [
+      update,
+      "Two updates came.\n\n" & update & "\n\n" & update,
+      head & block_pull,
+      "## 1 of 1 · Ronri\n\n" & table & "\n\n" & head & block_pull,
+      head & "My view differs: wait.\n\n" & block_pull,
+      head & card,
+      head & block_pull & "\n\n" & fact,
+    ]:
+      checkpoint text
+      check countLate(text) == 0
+      check countLate(text, "") == 0  # second picture of same act
+      check countLate(text, "I read the next thread.") == 1  # other words stand between
+    for text in [
+      "",
+      "I read the next thread.",
+      update & "\n\n**Reply like:** `merged, 4a`",
+      "## 1 of 1 · Ronri\n\n" & table,  # table of acts belongs to no act
+      head,
+      head & block_pull.split("\n\n")[0],  # table of block comes after picture
+      head & card.split("\n\n**Delay")[0],
+      head & block_pull & "\n\n**Reply like:** `merged, 4a`",
+      head & block_pull & "\n\n" & table,  # table of no act
+      block_pull,  # no number above
+      head & "**Delay costs:** one day.",  # last part of card that lacks its question
+    ]:
+      checkpoint text
+      check countLate(text) == 1
 
 
   test "card and block relay as tool result gave them, escaped as JSON or not":
@@ -1651,6 +1703,38 @@ suite "Hooks":
       let logged = if fileExists(path): readFile(path) else: ""
       for rule in ["koch.whole-group", "koch.bare-delegate"]:
         check (rule in logged) == (count > 0)
+
+    # Picture between two blocks splits message, so texts of turn read as one (row 46).
+    #   Card relayed word for word, and letter with no name, are read in earlier text too.
+    let
+      block_pull = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
+      ronri = "[ronri](" & THREAD & ")"
+      opening = "## 1 of 1 · Ronri\n\n| # | Delegate | Act | What follows |\n" &
+        "| --- | --- | --- | --- |\n| 4 | " & ronri & " | Merge the gap list | It ships. |\n\n" &
+        "### 4 · " & ronri & "\n\n" & block_pull
+      relayed = $(%*{"type": "user", "message": {"content": [{"type": "tool_result",
+        "tool_use_id": "toolu_r", "content": block_pull}]}}) & "\n"
+
+    proc rulesLogged(first, last: string; result_read = relayed): seq[string] =
+      ## Read rule of each finding that stop logs for turn of two texts with call between.
+      removeFile(path)
+      discard verdictStop(
+        (asked & result_read & lineAssistant(first) & read & lineSaid(last))
+          .parseTurn(is_coordinator = true),
+        COORDINATOR, path, "t4", [], [], [], false,
+      )
+      if not fileExists(path): return
+      const rules = ["koch.whole-group", "koch.relayed-card", "koch.decision"]
+      let logged = readFile(path)
+      rules.filterIt(it in logged)
+
+    check rulesLogged(opening, "**Reply like:** `merged`\n") == newSeq[string]()
+    check rulesLogged(opening, "I am done.\n") == @["koch.whole-group"]  # no example of answer
+    check rulesLogged(opening, "**Reply like:** `merged`\n", "") == @["koch.relayed-card"]
+    check "koch.decision" in rulesLogged("- **a. Keep** (75%): one.\n", "Which one?\n")
+    check rulesLogged(SIGNOFF_COORDINATOR, opening) == @["koch.whole-group"]
+      # Example of answer in earlier sign-off serves no later message.
+
     let pushed = (asked & read & linesCall("git push") & lineSaid("Pushed.\n"))
       .parseTurn(is_coordinator = true)
     check verdictStop(pushed, COORDINATOR, path, "t2", [], [], [], false)
