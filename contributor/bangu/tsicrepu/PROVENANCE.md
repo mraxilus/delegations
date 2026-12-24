@@ -605,8 +605,8 @@ Each row counts how many of 40 random sentences the judge named, of 27 sounds ea
 | skipped one word | 40 | 40 |
 | said one word twice | 38 | 38 |
 
-- **One swapped sound in three is missed, so some errors still teach.** Most of those are vowels that
-  lie near, as `a` for `y`.
+- **One swapped sound in three is missed, so some errors still teach.** Most of those are vowels
+  that lie near, as `a` for `y`.
 - **Some right sentences are named too**, so the speaker hears that place and decides. A synthetic
   reading of the passage had 4 of its 29 sentences named, by either of two voices. ZIPA named 14.
 - Some of those are true slips of the voice. In another count, 17 of 28 names were an `r` or an `x`
