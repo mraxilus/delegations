@@ -2910,9 +2910,9 @@ behind his back. A hand laid on a body slides from place to place (`Rested`).
 off the skin, so the proof that nothing passes through still has room. Every other pair of parts
 keeps 10 mm. The hand comes in from outside, along the way that the skin faces, until it meets the
 first part that is there. So it lies on the chest, the hips or a head that nods onto it, whatever
-the bend. Verified by the laws "hand that rests touches skin, with no air and nothing inside, all
-over body and arms" and "hand of social dance touches body wherever film shows it touch, with no air
-between".
+the bend. The law "hand that rests touches skin, with no air and nothing inside, all over body and
+arms" holds it on every place. The law "hand of social dance touches body wherever film shows it
+touch, with no air between" holds it on the video.
 
 Rejected: 15 mm off, as each other part keeps. A partner led by the shoulder was then led by air,
 12 to 24 mm of it in the median.
@@ -2953,7 +2953,8 @@ in a circle.
 stretch out clean. The next whole play then breaks there again. One play of a repaired score is
 often not clean yet, so a tool repeats play and repair, and names the first score as `read`. The
 law "social dance that is repaired and played over and over comes out clean in one play" holds it.
-Three of four moved dances took 2 to 7 rounds on 2026-12-24. The fourth was not clean after 12: one
+
+Three of four moved dances took 2 to 7 rounds on 2026-12-24. The fourth was not clean after 12. One
 arm stays 8 mm too short in the last tenth of a second, where the end of the dance is held.
 
 **What a repair changed goes back into the readings.** The tool rounds each repair as the tables of
@@ -3015,7 +3016,7 @@ proved is the route, so an easier one can stay unseen.
 **A pair is not measured again until its parts moved as far as they stood apart** (`clear.Rooms`).
 Verified by the law "pair passed over for its room is one that measuring would not have pressed".
 
-## Comfort of the couple
+## Comfort and pain
 
 **The limits of the joints are held to two dancers who dance salsa.** The evidence is motion capture
 of subjects 60 and 61 of the Carnegie Mellon database, eight trials, 65,228 arm-moments. The edge
@@ -3044,10 +3045,12 @@ shoulder needs 148, and the film shows one there.
 
 **No arm is thrown harder than the arms of the captured couple.** The picture shows no depth, so an
 arm can flip toward the camera and back in one frame, and no mark speaks against it. The capture
-gives the bound: over a twentieth of a second, one moment in ten thousand goes beyond 189 m/s². It
-also bounds how far a hand turns on its wrist and back. The laws "no arm of social dance is thrown
-harder than arms of couple who were captured" and "no hand of social dance turns on its wrist and
-back within sixth of second" hold both.
+gives the bound. Over a twentieth of a second, one of its moments in ten thousand goes beyond 189
+m/s². The law "no arm of social dance is thrown harder than arms of couple who were captured" holds
+it.
+
+The capture also bounds how far a hand turns on its wrist and back. The law "no hand of social dance
+turns on its wrist and back within sixth of second" holds that.
 
 The turn of the upper arm is read off the middle of the reach of the shoulder. Read off a hanging
 arm, that window seemed to change with each direction. A hanging arm is the pole of that reading.
@@ -3140,15 +3143,15 @@ until each gate reads nought. Do not start a step before the gate above it reads
 5. Settle the holds and the rests. **Gate:** no hand is unread for 0.35 s, no rest wanders, and no
    hold ends out of sight. No marked wrist of a joined hand is far from the hand that it holds.
 6. Fit both bodies, the holds and the marks at once. **Gate:** no seen joint is 60 px off, no body
-   leaps, and nothing meets, on a frame or between two. The hips agree with both readers. The middle
-   and the line of the shoulders agree with the pose reader, or the enlarged film shows it wrong.
-   Joined hands stay joined, and each hand at rest lies within 1 cm of the place where it was read.
-   No sure face is 30 degrees off, and no arm is thrown harder than people throw it. The winding of
-   the two joined pairs is one number.
+   leaps, and nothing meets, on a frame or between two. The hips agree with both readers, and the
+   shoulders agree with the pose reader or with the enlarged film. Joined hands stay joined, and
+   each hand at rest lies within 1 cm of the place where it was read. No sure face is 30 degrees
+   off, and no arm is thrown harder than people throw it. The winding of the two joined pairs is one
+   number.
 7. Play the dance in the engine, repair it, and write each repair back into the score. **Gate:** one
-   play is clean, so nothing is blocked, strained or hasty. No touch has 7 mm of air under it. No
-   hand turns on its wrist and back within a sixth of a second. No joint goes past its end, and no
-   seen joint of the played dance is 60 px off. No joint that the film hides stands in the open.
+   play is clean, so nothing is blocked, strained or hasty. No touch has 7 mm of air under it, and
+   no hand turns on its wrist and back within a sixth of a second. No joint goes past its end, and
+   no seen joint of the played dance is 60 px off. No joint that the film hides stands in the open.
    Under each arm that stands in the open, the film has the colour of that arm.
 8. Look at the model over the film, at every fourth frame. **Gate:** you find no difference.
 9. Let fresh blind readers compare the film with the model. **Gate:** they find no difference.
