@@ -339,14 +339,16 @@ func times*[S](ring: Ring[S], into: var openArray[float]): int =
     into[place] = ring.times[(ring.count - result + place) mod ring.times.len]
 
 
-func shares*[S](ring: var Ring[S], marks: openArray[float], into: var openArray[float]) =
+func shares*[S](ring: var Ring[S], marks: openArray[float], into: var openArray[float]): int =
   ## Write share of readings that took at least each mark, marks in rising order.
+  ##   Gives count of readings shared among, and writes nothing where that is 0.
   ##   Sorts times once, then walks both lists together, so curve of many marks costs one pass.
-  let count = ring.lenTimes
-  ring.scratch.setLen(count)
-  for place in 0..<count: ring.scratch[place] = ring.times[place]
+  result = ring.lenTimes
+  if result == 0: return
+  ring.scratch.setLen(result)
+  for place in 0..<result: ring.scratch[place] = ring.times[place]
   ring.scratch.sort
   var below = 0
   for index in 0..<min(marks.len, into.len):
-    while below < count and ring.scratch[below] < marks[index]: inc below
-    into[index] = if count == 0: 0.0 else: float(count - below) / float(count)
+    while below < result and ring.scratch[below] < marks[index]: inc below
+    into[index] = float(result - below) / float(result)
