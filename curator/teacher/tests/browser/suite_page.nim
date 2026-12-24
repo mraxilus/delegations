@@ -22,6 +22,8 @@
 
 import std/[algorithm, jsffi, math, sequtils, strutils]
 
+import pkg/tallier
+
 import ../../app/shown
 import ../../src/works
 import ./report
@@ -46,21 +48,33 @@ let  #  Name globals of browser suite reaches.
   DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Hold document of page.
 
 proc holdClock() {.importjs:
-    "(() => { window.HELD = {now: 0, asked: []}; performance.now = () => HELD.now; " &
-        "window.requestAnimationFrame = (f) => HELD.asked.push(f); })()".}
-  ## Hold clock and frames of page, so that suite alone moves them.
+    "(() => { window.HELD = {now: 0, asked: [], messages: [], put: 0, turn: 0}; " &
+        "performance.now = () => HELD.now; " &
+        "window.requestAnimationFrame = (f) => HELD.asked.push(f); " &
+        "window.MessageChannel = function () { " &
+        "const one = {close() { one.onmessage = null; }}; this.port1 = one; " &
+        "this.port2 = {postMessage(data) { " &
+        "HELD.messages.push(() => one.onmessage && one.onmessage({data})); }}; }; " &
+        "const plain = CanvasRenderingContext2D.prototype; const put = plain.putImageData; " &
+        "plain.putImageData = function (...given) { HELD.now += HELD.put; " &
+        "return put.apply(this, given); }; " &
+        "const cos = Math.cos; Math.cos = (x) => { HELD.now += HELD.turn; return cos(x); }; })()".}
+  ## Hold clock, frames and messages of page, so that suite alone moves them.
+  ##   Put of pixels and cosine move clock by what suite says, as code that takes time does.
 
-proc stepClock(milliseconds: float) {.importjs:
-    "((by) => { HELD.now += by; const asked = HELD.asked; HELD.asked = []; " &
-        "for (const f of asked) f(HELD.now); })(#)".}
-  ## Move clock, and run each frame that page asked for.
+proc stepClock(milliseconds: float, paint = 0.0) {.importjs:
+    "((by, paint) => { HELD.now += by - paint; const asked = HELD.asked; HELD.asked = []; " &
+        "for (const f of asked) f(HELD.now); HELD.now += paint; " &
+        "const messages = HELD.messages; HELD.messages = []; " &
+        "for (const f of messages) f(); })(#, #)".}
+  ## Move clock, run each frame that page asked for, then paint for so long and hand messages on.
 
-proc takeTimeToPut(milliseconds: float) {.importjs:
-    "((by) => { const plain = CanvasRenderingContext2D.prototype; " &
-        "const put = plain.putImageData; " &
-        "plain.putImageData = function (...given) { HELD.now += by; " &
-        "return put.apply(this, given); }; })(#)".}
-  ## Move held clock whenever page puts pixels, as code that takes time does.
+proc takeTimeToPut(milliseconds: float) {.importjs: "(HELD.put = #)".}
+  ## Move held clock by so much whenever page puts pixels.
+
+proc takeTimeToTurn(milliseconds: float) {.importjs: "(HELD.turn = #)".}
+  ## Move held clock by so much whenever page takes cosine.
+  ##   Julia set takes one for its number, and one for each palette that it turns.
 
 proc countReadings() {.importjs:
     "(() => { HELD.sizes = 0; HELD.elements = 0; " &
@@ -298,7 +312,7 @@ proc checkCurve() =
   expectThat byId("axis").text == LANGUAGE.axisShown(768), "axis doubles until it holds slowest"
   expectThat points().len > 100, "curve has its points"
   checkPoints(is_logarithmic = false)
-  expectThat byId("slow").text == LANGUAGE.slowShown(600, spans.len), "panel names slow frame"
+  expectThat byId("slow").text == LANGUAGE.fewShown(spans.len), "few frames give no hundredth"
 
   # Hold that each mark stands at its own time.
   for mark in all(".mark"):
@@ -316,6 +330,13 @@ proc checkCurve() =
   expectThat all("#levels i").mapIt(it.text) == @["90", "99", "99.9"], "lines name their shares"
   discard byId("log").click()
   expectThat points() == points_linear, "second press brings first scale back"
+
+  # Hold that slow frames count for as long as curve holds them, past frames that rows cover.
+  for _ in 1..10: stepLace(200)
+  for _ in 1..READINGS + 40: stepLace(STEP)
+  expectThat byId("slow").text.startsWith(LANGUAGE.slowShown(200, 1).split(',')[0]),
+    "slow frames stay in curve; got `" & byId("slow").text & "`"
+  expectThat byId("axis").text == LANGUAGE.axisShown(768), "axis holds slowest frame of curve"
   ended "Curve gives share of frames under each time, on both scales"
 
 
@@ -391,6 +412,22 @@ proc checkMove() =
     let found = rowsShown().filterIt(it.name == Message.StageColour.words(LANGUAGE))[0].found
     expectThat found == (if form == Form.Lean: "" else: LANGUAGE.runsShown(3)),
       "two moves and one frame are three runs under `Bursting` alone; got `" & found & "`"
+
+  # Hold same after each act that has tally begin again.
+  proc checkAgain(act: string) =
+    ## Move slider twice, and expect its runs.
+    for _ in 1..FRAMES_PANEL: stepLace(STEP)
+    for place in ["0.5", "0"]: turnTo(place)
+    for _ in 1..FRAMES_PANEL: stepLace(STEP)
+    let found = rowsShown().filterIt(it.name == Message.StageColour.words(LANGUAGE))[0].found
+    expectThat found == LANGUAGE.runsShown(3), "list counts moves after " & act
+
+  for _ in 1..2: discard byId("pause").click()
+  checkAgain("pause")
+  for is_open in [true, false]:
+    byId("census").open = is_open
+    discard byId("census").dispatchEvent(initEvent("toggle"))
+    checkAgain("census")
   pick("fault", $Form.Lean)
   ended "List counts each move of slider"
 
@@ -434,54 +471,120 @@ proc checkCensus() =
     ## Open census or close it, as person does.
     byId("census").open = is_open
     discard byId("census").dispatchEvent(initEvent("toggle"))
-    stepClock(STEP)
+    stepLace(STEP)
 
   let chart = byId("chart")
-  for _ in 1..FRAMES_PANEL: stepClock(STEP)
+  for _ in 1..FRAMES_PANEL: stepLace(STEP)
   expectThat chart.countColours == 1, "closed census draws nothing"
   open(true)
   expectThat chart.countColours > 4, "open census draws its chart"
 
   # Hold that list counts stage of census while it is open, and drops its row after.
   let name = Message.StageCensus.words(LANGUAGE)
-  for _ in 1..FRAMES_PANEL: stepClock(STEP)
+  for _ in 1..FRAMES_PANEL: stepLace(STEP)
   expectThat rowsShown().anyIt(it.name == name and it.steps.len > 0), "list counts open census"
+  expectThat rowsShown().allIt("runs" notin it.found), "open census is no fault"
   open(false)
-  for _ in 1..FRAMES_PANEL: stepClock(STEP)
+  for _ in 1..FRAMES_PANEL: stepLace(STEP)
   expectThat not rowsShown().anyIt(it.name == name), "list has no row of closed census"
   ended "Census draws while it is open, and never before"
 
 
+proc rowOf(message: Message): seq[string] =
+  ## Read cells of row by name of its stage: mean, longest and steps; none where it is hidden.
+  for row in all("#stages tr:not(.found)"):
+    if row.firstElementChild.text != message.words(LANGUAGE) or not row.isShown: continue
+    for cell in 1..3: result.add row.children[cell].text
+
+
+proc shareOf(bar: int, stage: string): float =
+  ## Read share of bar that stage takes, 0 for bar of mean frame and 1 for that of slowest.
+  let piece = all(".split")[bar].querySelector(cstring("[data-stage=" & stage & "]"))
+  ($piece.style.width.to(cstring)).strip(chars = {'%'}).parseFloat / 100
+
+
 proc checkFigures() =
-  ## Hold that page writes both figures, from clock of page, and drops them at each pick.
-  const taken = 2.0  # Time that code takes in each frame, in milliseconds.
-  takeTimeToPut(taken)
+  ## Hold that figures come from clock of page, one frame slower than others, and go at each pick.
+  const
+    put = 2.0  # Time that code takes in each frame, in milliseconds.
+    put_slow = 20.0  # Time that it takes in one frame.
+    paint = 3.0  # Time that browser takes after each frame.
   pick("fault", $Form.Overrun)  # Each pick measures from its first frame.
   pick("fault", $Form.Lean)
-  for _ in 0..<60: stepClock(STEP)
-  expectThat byId("interval").text == LANGUAGE.millisecondsShown(STEP + taken),
+  takeTimeToPut(put)
+  for frame in 1..200:
+    takeTimeToPut(if frame == 60: put_slow else: put)
+    stepClock(STEP, paint)
+  let
+    frames = byId("slow").text.split(' ')[^2].parseInt
+    mean = (put * float(frames - 1) + put_slow) / float(frames)
+
+  # Hold words beside curve, and curve of code.
+  expectThat frames > 100, "curve covers frames so far"
+  expectThat byId("interval").text == LANGUAGE.millisecondsShown(STEP + put),
     "interval goes from frame to frame"
-  expectThat byId("script").text == LANGUAGE.millisecondsShown(taken), "script is time of code"
-  for row in all("#stages tr:not(.found)"):
-    let
-      name = row.firstElementChild.text
-      mean = row.children[1].text
-    if name == Message.StageCanvas.words(LANGUAGE):
-      expectThat mean == LANGUAGE.numberShown(taken), "row of canvas holds time that put takes"
-    elif name == Message.StageWait.words(LANGUAGE):
-      expectThat mean == LANGUAGE.numberShown(STEP), "row of wait holds rest of frame"
-    elif row.isShown:
-      expectThat mean == LANGUAGE.numberShown(0), "row of `" & name & "` takes no time"
-  for piece in all(".split [data-stage=Canvas]"):
-    let share = ($piece.style.width.to(cstring)).strip(chars = {'%'}).parseFloat / 100
-    expectThat abs(share - taken / (STEP + taken)) < 0.001, "bar gives stage its share of frame"
+  expectThat byId("script").text == LANGUAGE.millisecondsShown(put), "script is time of code"
+  expectThat byId("slow").text == LANGUAGE.slowShown(STEP + put_slow, frames),
+    "one frame in hundred is slow one"
   expectThat not byId("waits").isShown, "figures stand in place of words that promise them"
+  let points = ($byId("curve-code").getAttribute("d").to(cstring)).split('L')
+  for (time, share) in [(1.0, 0.0), (10.0, 1 - 1 / frames), (30.0, 1.0)]:
+    let height = 1000 - points[int(time / 48 * float(points.len - 1))].splitWhitespace[1].parseInt
+    expectThat abs(float(height) - 1000 * share) <= 1, "curve of code gives its share at `" &
+        $time & "` ms"
+
+  # Hold rows and bars.
+  expectThat rowOf(Message.StageCanvas)[0..1] == @[LANGUAGE.numberShown(mean),
+      LANGUAGE.numberShown(put_slow)], "row of canvas holds mean and longest time of put"
+  expectThat rowOf(Message.StageBrowser)[0..1] == @[LANGUAGE.numberShown(paint), ""],
+    "row of browser holds mean time of paint, and no longest one"
+  expectThat rowOf(Message.StageWait)[0] == LANGUAGE.numberShown(STEP - paint),
+    "row of wait holds rest of frame"
+  expectThat rowOf(Message.StageColour)[0] == LANGUAGE.numberShown(0), "other rows take no time"
+  let whole = STEP + mean
+  expectThat abs(shareOf(0, "Canvas") - mean / whole) < 0.001, "bar of mean frame gives its share"
+  expectThat abs(shareOf(0, "Browser") - paint / whole) < 0.001, "bar gives browser its share"
+  expectThat abs(shareOf(1, "Canvas") - put_slow / (STEP + put_slow)) < 0.001,
+    "bar of slowest frame gives its share"
+  takeTimeToPut(0)
   pick("fault", $Form.Copied)
   for id in ["script", "interval"]:
     expectThat byId(id).text.len == 0, "`" & id & "` keeps no figure of fault before"
   for cell in all("#stages td, #bars dd"):
     expectThat cell.text.len == 0, "list keeps no figure of fault before"
+  pick("fault", $Form.Lean)
   ended "Figures come from clock of page, and go with each pick"
+
+
+proc checkCode() =
+  ## Hold that time of code takes in answers to events, which run between frames.
+  pick("work", $Work.Julia)
+  pick("fault", $Form.Bursting)
+  for _ in 1..FRAMES_PANEL: stepClock(STEP)
+  takeTimeToTurn(1)
+  for _ in 1..60:
+    for place in ["0.3", "0.6", "0"]: turnTo(place)
+    stepClock(STEP)
+
+  # Each answer takes one cosine for its number and one for palette, and frame takes one.
+  expectThat rowOf(Message.StageCompute)[0] == LANGUAGE.numberShown(4), "answers compute again"
+  expectThat rowOf(Message.StageColour)[0] == LANGUAGE.numberShown(3), "answers colour again"
+  expectThat byId("script").text == LANGUAGE.millisecondsShown(7), "code holds answers; got `" &
+      byId("script").text & "`"
+  takeTimeToTurn(0)
+  pick("fault", $Form.Lean)
+  ended "Time of code holds answers to events"
+
+
+proc checkBars() =
+  ## Hold that no piece of bar leaves it, however few stages take time.
+  pick("work", $Work.Lace)
+  takeTimeToPut(500)
+  for _ in 1..FRAMES_PANEL: stepClock(1)
+  for bar in all(".split"):
+    expectThat bar.scrollWidth.to(int) <= bar.clientWidth.to(int), "pieces stay inside their bar"
+  takeTimeToPut(0)
+  ended "Pieces of each bar stay inside it"
 
 
 proc checkStill() =
@@ -636,10 +739,12 @@ proc runSuite(mode: string) =
     checkTurns()
     checkCurve()
     checkNames()
+    checkCensus()
     checkMove()
     checkPause()
-    checkCensus()
     checkFigures()
+    checkBars()
+    checkCode()
     checkLanguage()
   of "still": checkStill()
   of "words":

@@ -322,6 +322,13 @@ func slowShown*(language: Language, milliseconds: float, frames: int): string =
     dressed(if frames == 1: &"{time}, of 1 frame" else: &"{time}, of {counted} frames", IS_FALSE)
 
 
+func fewShown*(language: Language, frames: int): string =
+  ## Say how many frames curve holds, where they are too few to speak of one in hundred.
+  case language
+  of Language.English:
+    dressed(if frames == 1: "1 frame so far" else: &"{frames} frames so far", IS_FALSE)
+
+
 func bytesShown(language: Language, bytes: int): string =
   ## Write count of bytes with its unit, in thousands or millions where it reaches them.
   case language
