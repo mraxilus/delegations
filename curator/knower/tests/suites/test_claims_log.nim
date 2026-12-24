@@ -575,6 +575,21 @@ suite "Log of claims":
     check (claims[0].call, claims[0].effort) == ("toolu_r2", "high")
 
 
+  test "row that quotes block of later call alone is refused, as log keeps none of it":
+    # Hook read blocks of every call of session, so it passed such row, and log dropped it.
+    let
+      opening = lineUser("Review the diff.", "human") &
+        linesPredicted(PREDICTION_TABLE, "reviewer", id = "toolu_a") &
+        lineSaid(PREDICTION_TABLE.claimNamed(1)) & lineUser("timer", "task-notification")
+      text_own = opening & linesCalling(REFLECTION_TABLE, "reviewer", "max", "toolu_b")
+      text_later = opening &
+        linesCalling(REFLECTION_TABLE.claimNamed(1), "reviewer", "max", "toolu_b")
+    check text_later.claimsRead.allIt(it.position != 1)
+    check text_later.messagesHook.countIt("names claim of" in it) == 1
+    check text_own.claimsRead.anyIt(it.position == 1)
+    check text_own.messagesHook.allIt("names claim of" notin it)
+
+
   test "reflections of parallel calls whose blocks share claims write each row at its own call":
     # Case as found on 2026-12-21: turn reflected on seven reviewers, whose estimates shared words.
     #   Each shared claim took latest call, so 42 rows wrote 29 claims.
