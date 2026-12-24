@@ -28,7 +28,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[importutils, options, random, sequtils, sets, strutils, unittest]
+import std/[importutils, math, options, random, sequtils, sets, strutils, unittest]
 
 import ../../src/ricysoho/[grammar {.all.}, prose, selmaho, stream]
 import ../../src/ricysoho/lists/cmavo
@@ -60,6 +60,11 @@ const  # lo stodi pe le cipra pe le gerna
   COUNT_ELIDED = 12
     ## lo te kancu be lo mupli pe le vi datnyvei zi'e poi ciska lo fanmo valsi po'o ne'i lo kurfa
     ##     grile'u
+  COUNT_KEYS_LEAST = 5000
+    ## lo klani be lo cmima pe le romoi selcmi poi le cipra be lo nu sisku cu tcidu ke'a
+  PROBES_KEY_MOST = 3
+    ## le klani be lo nu sisku poi pa namcu cu ka'e nitcu ke'a
+    ##   .i lo cunso namcu cu nitcu su'e li 2 va'o lo nu lo re fi'u ci pagbu be le porsi cu culno
   EXAMPLES = [
     Example(section: "5.1", number: "5.1", text: "do mamta mi"),
     Example(section: "5.1", number: "5.5", text: "ta blotrskunri"),
@@ -585,6 +590,33 @@ suite "Internal: Grammar":
         keys.incl key
     check count_over == 0  # le namcu cu mleca li 2 te'a 31
     check keys.len == 4 * heads  # pa namcu cu sinxa pa jvasni .e pa krasi po'o
+
+
+  test "Keys of last set stand in table with few probes, where part holds 2^8 - 1 terminals":
+    # lo cnita lerfu pe lo namcu pe `seen` cu vasru le krasi po'o va'o le vi klani
+    #   .i lo namcu poi mintu le cnita lerfu cu sisku ne'i pa clani porsi
+    #   .i se ki'u bo pa clani selci'a poi le gerna cu sisti bu'u le krasi be ke'a cu masno
+    #   .i le cipra cu kancu lo nu sisku po'o gi'e merli no temci
+    privateAccess(Chart)
+    var chart = default(Chart)
+    let brivla = "klama".occurrencesRead[0].reading.toTerminal.get
+    check chart.fillSets(repeat(brivla, 255), true) == 256
+    let
+      cmima = chart.sets[^1]
+      length = nextPowerOfTwo(cmima.len * 3 div 2)  # le ni `HashSet` cu barda
+    var
+      is_taken = newSeq[bool](length)
+      count_probes = 0
+    for item in cmima:
+      let key = (item.production * WIDTH_BODY + item.dot) * 256 + item.origin
+      var slot = hash(KeyChart(key)) and (length - 1)
+      inc count_probes
+      while is_taken[slot]:
+        slot = (slot + 1) and (length - 1)
+        inc count_probes
+      is_taken[slot] = true
+    check cmima.len > COUNT_KEYS_LEAST
+    check count_probes <= PROBES_KEY_MOST * cmima.len
 
 
   test "Terminator text leaves out changes no tree, as square brackets of CLL mark":
