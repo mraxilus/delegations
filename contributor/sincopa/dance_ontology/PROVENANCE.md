@@ -2826,6 +2826,10 @@ So a follow can duck under an arm that keeps its hold. The shoulders lean with t
 limit of a joint is read off the leaning chest. Cost: the back and the neck each bend at one place,
 and neither curves. Verified by the suite "Internal: Dancer who bends".
 
+The knees go straight ahead of the hips as the hips come down. Cost: the thigh grows by up to 52 mm
+at 0.3 m down. Verified by the law "knee goes ahead of its hip as hips come down, and thigh keeps
+its length".
+
 **A state of a chain is a braid, and the braid is a whole number.** Two connections between two
 dancers are a braid of two strands. Such a braid is a number of signed crossings, one for each half
 turn. So neutral, cross, diamond and swan are 0, 1, 2 and 3. A pose is the right state exactly where
@@ -2854,6 +2858,14 @@ So a stretch is clear where the gaps at both ends outlast that movement, and is 
 not. The proof can refuse a stretch that is clear by less than 0.1 mm. Verified by the law "stretch
 proved clear is clear wherever it is looked at, and stretch that meets is refused".
 
+**Every part of one dancer is kept from every part of the other, and a law counts the pairs.** That
+is 370 pairs of capsules, legs among them. Verified by the law "every part of one dancer is kept
+from every part of other". Cost: a pair that is far apart still takes one test of two balls.
+
+Rejected: a list of the pairs that seem likely to meet. Such a list held no pair of legs. The thighs
+of the social dance then crossed at 112 of its 1,799 moments, by up to 106 mm. No other measure
+showed it.
+
 **A wrap and a lock are turns below the head, and nothing in the code names them.** A connection
 held low or high winds round the body as its dancer turns. The turn ends where the arm runs out.
 
@@ -2875,11 +2887,20 @@ between two knots is proved clear. Rejected: a knot at each moment. A hand then 
 arm within one moment, and the band cannot slow it there. The links of that arm stayed up to 56 mm
 too long.
 
+## Social dance as points
+
 **A score says where an arm goes, where the holds leave it open** (`score.Kept`). A hand can pass
 before a back or behind it, with the same holds and the same turns. So a score can take any arm
 along stops, free or joined. Each stop is a place from the shoulder of the arm. Between two stops
 the hand goes round the outside of its own body, so no way leads through the trunk. Verified by the
 law "arm that score takes behind back goes there round outside, held or free".
+
+**A score says which way a free hand points, and which way each thigh points** (`score.Pointed`,
+`score.Striding`). A free hand bends off its forearm by at most 54 degrees, which is the end of the
+wrist less the margin of the solver. A hand that holds or rests takes its place from the contact,
+and not from the score. A thigh points from its hip, and nothing below the knee is in the model.
+Verified by the law "free hand points where it is asked, as far as wrist bends, and thigh points
+there too".
 
 **A contact has a time, a manner and a place** (`score`). Two joined hands lie palm to palm, or
 hook their fingers. They can be kept against either body (`Seated`), as a hand that a lead holds
@@ -2893,7 +2914,8 @@ the score says, and it stays on the far side of what it must pass.
 **A dance is played once, and then bettered where something meets** (`dance.bettered`). Only the
 stretch round it is played again, and both ends of the stretch stay as they stand. So each try can
 only better the dance. Rejected: play the whole dance again. A stretch far off then falls out in
-another way, and can meet something there.
+another way, and can meet something there. Verified by the law "repair never leaves dance less easy
+than it was, and clears what slack can clear".
 
 The score moves within the slack that it was read with: 10 degrees, 0.03 s, and 0.05 m for a stop.
 No stretch leaves that slack, however often it is played again. Each try moves an arm one way over
@@ -2914,7 +2936,7 @@ than 13 m/s. The fastest arm of the captured couple goes 12.3 m/s.
 
 | Played on 2026-12-24 | Moments | Contact | Limit | Speed | Time |
 | --- | --- | --- | --- | --- | --- |
-| Video as read, once | 1,799 | 0 | 0 | 0 | 4.2 s |
+| Video as read, once | 1,799 | 0 | 0 | 0 | 3.7 s |
 | Seven captured dances, once | 6,342 | 19 | 80 | 16 | 51 s |
 | The same, bettered | 6,342 | 1 | 28 | 2 | 1,921 s more |
 
@@ -2926,22 +2948,31 @@ limits are in trial 8. These stay open.
 Each time is of one core of a 2.1 GHz Xeon, with `-d:danger`
 and `-O3`. The first row has link-time optimisation too, and the other two ran three at once.
 
-**A still is some thousands of times faster than in `simulation/`, and a turn 40 to 150 times.**
-Both engines answered the same question on one core of the container. `simulation/` ran at `4cdd7d6`
-on 2026-12-22, and `couple/` on 2026-12-24. `simulation/` asks more. It stands each still of a chain
-on an engine of rigid bodies, and seeks the easiest plan of 32.
+**A still is some thousands of times faster than in `simulation/`, one hand that turns about 1000
+times, and a chain about 400 times.** Both engines answered the same question on one core of the
+container. `simulation/` ran at `4cdd7d6` on 2026-12-22, and `couple/` on 2026-12-24. `simulation/`
+asks more. It stands each still of a chain on an engine of rigid bodies, and seeks the easiest plan
+of 32.
 
 | Question | `simulation/` | `couple/` | Ratio |
 | --- | --- | --- | --- |
-| Still of C01, cross-name chain at one turn and a half | 300.1 s | 1.2 ms | 250,000 |
-| Still of C02, the same at one turn | 113.3 s | 4.7 ms | 24,000 |
-| Still of A17, the same at half a turn | 2.70 s | 0.71 ms | 3,800 |
-| One hand, two turns, both ways | 37.3 s | 0.25 s | 150 |
-| Cross-name chain, both ways | 34.3 s, 1.24 turns | 0.85 s, 1.5 turns | 40 |
+| Still of C01, cross-name chain at one turn and a half | 300.1 s | 1.0 ms | 300,000 |
+| Still of C02, the same at one turn | 113.3 s | 3.5 ms | 32,000 |
+| Still of A17, the same at half a turn | 2.70 s | 0.58 ms | 4,700 |
+| One hand, two turns, both ways | 37.3 s | 0.036 s | 1,000 |
+| Cross-name chain, both ways | 34.3 s, 1.24 turns | 0.087 s, 1.5 turns | 400 |
 
-A still is the median of 15 runs, and a turn of five. `couple/` ran with link-time optimisation,
-which halves its time here. The 1000 times that were asked hold for a still, and not yet for a turn.
-A turn proves each of its moments clear and in the right braid, and that is most of its cost.
+A still is the median of 15 runs, and a turn of five. `couple/` ran with link-time optimisation. The
+1000 times that were asked hold for a still and for one hand, and not yet for a chain. More than
+half of the poses that a chain weighs find its still and carry it round the heads.
+
+**A turn above the heads starts from one seed.** One pair is laid out at each moment as if it stood
+there. A chain is carried both ways from the still one half turn from rest. Rejected: a blend of the
+stills of each half turn, since the arms then pass through a head. Cost: the first seed that is
+proved is the route, so an easier one can stay unseen.
+
+**A pair is not measured again until its parts moved as far as they stood apart** (`clear.Rooms`).
+Verified by the law "pair passed over for its room is one that measuring would not have pressed".
 
 **The limits of the joints are held to two dancers who dance salsa.** The evidence is motion capture
 of subjects 60 and 61 of the Carnegie Mellon database, eight trials, 65,228 arm-moments. The edge
@@ -2963,9 +2994,17 @@ The turn of the upper arm is read off the middle of the reach of the shoulder. R
 arm, that window seemed to change with each direction. A hanging arm is the pole of that reading.
 
 **No pose that the solver accepts hurts a joint, and two measures say so.** The solver takes no pose
-that stands past an end. It keeps a margin of 6 degrees before each end, and can give a part of it.
-In the social dance, the joint nearest its end stood 4.6 degrees inside, on 2026-12-24.
+that stands past an end. It keeps a margin of 6 degrees before each end, and can give 2 of them. In
+the social dance, the joint nearest its end stood 4.6 degrees inside, on 2026-12-24.
 `settle.roomJoints` reads that room for any pose, wherever the pose comes from.
+
+A straight arm shows no roll, so roll is weighed by the sine of the bend. By that weight alone, an
+arm bent less than 19.5 degrees could stand past its end. The solver therefore also judges roll
+against the end itself, from 10 degrees of bend on. Below that bend, nothing judges roll. Verified
+by the law "arm bent little, and turned past its end, is refused wherever it is laid".
+
+Rejected: weigh roll in full from 10 degrees on. Hands then wind less far round a body, and the
+social dance breaks its limits. Cost: an arm past its end is refused, and is not pushed back harder.
 
 The tests hold a second measure, `pain`, which reads the arm as a clinic does and shares no code
 with the first. It is read by the law "pose that couple change at random hurts no arm
@@ -2983,9 +3022,12 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 **What it does not hold.**
 
 - The back and the neck each bend at one place. So a deep dip is stiffer than that of a person.
-- A played elbow or wrist stands 6 to 10 px from its mark in the picture, in the median. The most is
-  45 px, on 2026-12-24. The fit read the same marks, so this shows that the dance keeps to them.
-  It does not show that a mark is right.
+- A played elbow or wrist stands 8 px from a sure mark in the picture in the median, and 19 px at
+  the 90th percentile. One mark in a thousand is more than 60 px off, on 2026-12-24. The fit read
+  the same marks, so this shows that the dance keeps to them. It does not show that a mark is right.
+- The lower half of an upper arm can sink some 40 mm into its own chest. The solver keeps an arm out
+  of its own chest from the elbow on, since the shoulder starts inside it.
+- The head has no hair, and a leg ends at the knee.
 - How far a hidden hand stands from the camera is inferred, from its limbs and its contacts.
 - The joined hands of the captured dances stand 17 to 25 cm from where they were captured, in the
   median of each trial. The capture itself reads two joined hands 5 to 30 cm apart.
@@ -3024,19 +3066,21 @@ until each gate reads nought. Do not start a step before the gate above it reads
 5. Settle the holds and the rests. **Gate:** no hand is unread for 0.35 s, no rest wanders, and no
    hold ends out of sight. No marked wrist of a joined hand is far from the hand that it holds.
 6. Fit both bodies, the holds and the marks at once. **Gate:** no seen joint is 60 px off, no body
-   leaps, and nothing meets, on a frame or between two. The hips agree with both readers. Joined
-   hands stay joined, and each hand at rest lies where it was read. The winding of the two joined
-   pairs is one number.
+   leaps, and nothing meets, on a frame or between two. The hips agree with both readers. The middle
+   and the line of the shoulders agree with the pose reader, or the enlarged film shows it wrong.
+   Joined hands stay joined, and each hand at rest lies where it was read. The winding of the two
+   joined pairs is one number.
 7. Play the dance in the engine, repair it, and write each repair back into the score. **Gate:** one
    play is clean, so nothing is blocked, strained or hasty. No joint goes past its end, and no seen
-   joint of the played dance is 60 px off.
+   joint of the played dance is 60 px off. No joint that the film hides stands in the open. Under
+   each arm that stands in the open, the film has the colour of that arm.
 8. Look at the model over the film, at every fourth frame. **Gate:** you find no difference.
 9. Let fresh blind readers compare the film with the model. **Gate:** they find no difference.
 
 A blind reader gets the frames and the instructions, and never a score, a fit or your view. At step
-4, the readers give five things, 12 times a second or more:
+4, the readers give five things. They give them 12 times a second or more, and 24 in a spin:
 
-- the elbow and the wrist of each arm, and whether each is seen, blurred or hidden;
+- the elbow, the wrist and the palm of each arm, and whether each is seen, blurred or hidden;
 - the facing of the hips, and each whole turn with its direction;
 - which hands are joined, from which frame and to which frame;
 - where each hidden arm is, who holds it, and what each free hand touches;
@@ -3093,15 +3137,30 @@ gate catches it.
 | A hand at rest lies on the wrong side. | One place was read for a whole turn. | 5 |
 | A shoulder goes past its end. | A hidden hand was read as fallen, and it stayed up. | 7 |
 | A hand combs no hair, or stops at the ear. | The neck could not nod under the hand. | 7 |
+| A hidden joint stands in the open. | Its mark was dropped, and held nothing. | 7 |
+| The chest twists off the hips, or leans. | Only the hips were compared. | 6 |
+| Free hands point the wrong way. | The palms were read, and never put into the score. | 7 |
+| The thighs of the two dancers cross. | No pair of legs was on the list of the engine. | 7 |
+| A raised elbow is drawn at the side. | It was taken for a bystander behind the head. | 4 |
+| An arm is drawn over bare floor. | No mark lies there, and only marks were compared. | 7 |
+| The played dance leaves a good fit by 10 cm. | A repair moved more than the miss needed. | 7 |
 
-Six rules follow from these rows:
+Ten rules follow from these rows:
 
 - **A hold goes on while it is hidden.** It ends only at a frame that shows the two hands apart.
+- **Hidden is a reading too.** A hidden joint has something nearer to the camera over it, so compare
+  each hidden mark with the model.
+- **Look for a hidden limb behind the head, on both sides of it.** A small patch of skin that moves
+  with the dancer, and not with the crowd, belongs to the dancer.
+- **Repair by the smallest move that serves.** Then measure the played dance against the film again,
+  and not only the fit.
 - **Never reject a reading because it is fast or odd.** The film decides, and not habit.
 - **Report the count over a limit and the worst case.** Never report the median alone.
 - **Bound each free variable that nothing measures.** It takes up the errors of all the others.
 - **Search each side of each arm over the whole stretch at once.** A fit that goes downhill keeps
   the side where it starts, and the wrong side can look nearly as good.
+- **Let the body speak against a mark.** The length of an arm and the end of a joint bar some poses.
+  Where a mark asks for such a pose, enlarge the film and read again.
 - **Start from marks and a fit, and never from a score written by hand.** To patch such a score
   corrects one place at a time, and the next fault of the same kind stays.
 
@@ -3164,8 +3223,8 @@ The section Reading a dance off video gives the order of work that these rules s
   and the winding of the pairs. One of them alone is not enough.
 - **Give a hand at rest a new place for each quarter second of a turn.** The body turns under it, so
   one bearing for the whole rest is wrong at both ends.
-- **Say what a frame shows, and what you infer.** A hand that no frame shows is named as inferred in
-  the header of `social`.
+- **Say what a frame shows, and what you infer.** The header of `social` says how a hidden hand is
+  inferred, and names no single hand.
 - **Where a dancer ducks or dips, read the bend, and keep the hold and the turn.** Read how far the
   trunk leans, how far the hips go down, and how the neck nods. The hand keeps its contact.
 - **Where each way out of a meeting breaks a joint, doubt the reading, and not the engine.** Ask
