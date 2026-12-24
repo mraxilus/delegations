@@ -13,7 +13,19 @@ import std/[math, random, sequtils, unittest]
 
 import ../src/[teacher, works]
 
-when not defined(js):
+when defined(js):
+  var COPIES {.exportc.} = 0  ## Count copies that page takes, each with all that it holds.
+
+  {.emit: """
+  const copy_plain = nimCopy;
+  let depth_copy = 0;
+  nimCopy = function (target, source, kind) {
+    if (depth_copy === 0) COPIES += 1;
+    depth_copy += 1;
+    try { return copy_plain(target, source, kind); } finally { depth_copy -= 1; }
+  };
+  """.}
+else:
   import std/strutils
 
 
@@ -26,6 +38,7 @@ const  #  Fix samples, and frames of each comparison.
   GLOW_MAX = 100_000  ## Bound glow that test puts in cell, past brightest level.
   FRAMES_FADED = 120
     ## Count frames that take such glow to ground, since each one takes eighth of it.
+  FRAMES_COPIED = 4  ## Count frames whose copies suite counts.
   FORMS_WORK = {Form.Lean..Form.Hoarded}  ## Hold forms whose fault stands in work.
 
 func `=~`(a, b: float): bool = abs(a - b) <= 1e-9 * max(1.0, max(abs(a), abs(b)))
@@ -366,6 +379,43 @@ suite "Forms":
           checkpoint "Form `" & $form & "` of `" & $work & "` changes frame `" & $frame & "`."
           fail()
           break
+
+
+  test "copied value alone copies on page, and lean frame copies nothing":
+    when not defined(js): skip()  # C copies in place, and has no such call to count.
+    else:
+      var studio: Studio
+      studio.prepare
+
+      proc countCopies(work: WorkDrawn, form: Form): int =
+        ## Count copies that `FRAMES_COPIED` frames of work take.
+        COPIES = 0
+        for _ in 0..<FRAMES_COPIED: studio.draw(work, SECONDS_FRAME, [], form, false)
+        COPIES
+
+      for work in Work.Attractor..Work.Lace:
+        check countCopies(work, Form.Copied) >= FRAMES_COPIED
+
+        # Hold every other form but hoarded one, whose kept state is copy too.
+        for form in FORMS_WORK - {Form.Copied, Form.Hoarded}:
+          let copies = countCopies(work, form)
+          checkpoint "Form `" & $form & "` of `" & $work & "` takes `" & $copies & "` copies."
+          check copies == 0
+
+
+  test "hoarded states go once their fault does":
+    when defined(js): skip()  # Node gives live memory after forced collection alone.
+    else:
+      var studio: Studio
+      studio.prepare
+      for work in Work.Attractor..Work.Lace:
+        studio.draw(work, SECONDS_FRAME, [], Form.Lean, false)
+        let occupied = getOccupiedMem()
+        for _ in 0..<FRAMES: studio.draw(work, SECONDS_FRAME, [], Form.Hoarded, false)
+        check getOccupiedMem() > occupied + CELLS
+      let hoarded = getOccupiedMem()
+      studio.draw(Work.Attractor, SECONDS_FRAME, [], Form.Lean, false)
+      check getOccupiedMem() < hoarded - (Work.Lace.ord + 1) * CELLS
 
 
   test "no planted fault changes result of search":
