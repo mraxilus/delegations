@@ -186,7 +186,7 @@ suite "Internal: Chain":
 
 
   test "idioms of any Nim code reach script and package, checks and fixers, module's do not":
-    # Case held (#557): static pass of `curator/audit` ran idiom checks on `.nim` alone.
+    # Case held (#557): `checkIdioms` of `curator/audit` read `.nim` files alone.
     #   Chain took idiom fixers in module alone (`audit.nim`, `steps`).
     #   So script and package read none.
     #   Domain is each dialect, idioms of any Nim code in each, module's in module alone.
@@ -405,7 +405,8 @@ suite "Internal: Chain":
 
 
   test "fixed wait reads where caller says file is drive code, at any path, and nowhere else":
-    # Case held (#886): chain read each file under directory `tests` or `tools` as drive code.
+    # Case held (#886): `isFileDrive` read each file under directory `tests` or `tools` as drive
+    #     code.
     #   Directories `tests` and `tools` are layout of one repository.
     #   Domain: path of each layout, with caller's word and without it.
     #     Each path runs in checks of source and in fence warning.
