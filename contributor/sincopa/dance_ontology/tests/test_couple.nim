@@ -18,7 +18,7 @@ cmd: "nim c --hints:off -d:testing -d:danger $options $file"
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, options, random, strformat, unittest]
+import std/[math, options, random, sequtils, strformat, unittest]
 
 import ../couple/[ask, braid, clear, dance, figure, limits, settle, social, trace, turn]
 import ../couple/band {.all.}
@@ -921,6 +921,38 @@ suite "Internal: Dancer who bends":
         check room.worst.room <= room[joint]
       checkpoint &"{name}: `{stood}` arms stand"
       check stood == stands
+
+
+  test "neck that would hurt is refused in still pose and in dance, and easy one stands":
+    # Ask neck by score, in degrees ahead, to right and turned left: solver cannot ease it.
+    var
+      desk: Desk
+      figure = initFigure(default(Hold))
+    let
+      ask = initAsk(default(Hold), Level.Low)
+      still = desk.stills(figure, ask, 1)[0].pose
+    for (nod, tilt, look, stands) in [
+      (40.0, 0.0, 0.0, true), (-70.0, 0.0, 0.0, true), (0.0, 38.0, 0.0, true),
+      (0.0, 0.0, 75.0, true), (0.0, 0.0, -75.0, true), (20.0, 0.0, -60.0, true),
+      (60.0, 0.0, 0.0, false), (-90.0, 0.0, 0.0, false), (0.0, 55.0, 0.0, false),
+      (0.0, -55.0, 0.0, false), (0.0, 0.0, 95.0, false), (0.0, 0.0, -95.0, false),
+      (0.0, 40.0, 70.0, false), (45.0, 0.0, 70.0, false),  # Neither end alone refuses these.
+    ]:
+      for who in Dancer:
+        var guide = ask.guide
+        guide.stoops[who].nod = degToRad(nod)
+        guide.stoops[who].tilt = degToRad(tilt)
+        guide.stoops[who].look = degToRad(look)
+        let settled = desk.settle(figure, guide, still, still)
+        checkpoint &"`{who}` nods `{nod}`, tilts `{tilt}`, looks `{look}`: `{desk.miss}`"
+        check settled.is_standing == stands
+
+    # Turn one head too far for part of dance: those moments are listed, and no other.
+    var score = SCORE_SWAP
+    for i in 100..120: score.stations[i].stoops[Dancer.Follow].look = degToRad(95.0)
+    let dance = score.play
+    checkpoint &"strained at `{dance.strained}`"
+    check dance.strained == toSeq(100..120)
 
 
   test "arm bent little, and turned past its end, is refused wherever it is laid":
