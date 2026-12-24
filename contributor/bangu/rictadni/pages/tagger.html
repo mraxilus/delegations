@@ -9,6 +9,9 @@
        Placeholders `@EMBED:<file>@` take font faces of store, `@SCRIPT@` takes script, and
        `@EXAMPLE_TEXT@` and `@EXAMPLE_ANSWER@` take worked example `alice` of `tools/examples.nim`;
        build replaces each before page ships.
+       Fields `entry` and `query` take 500 characters, since time to read one word grows with square
+       of its length: 119 ms at 500 letters, 1,188 ms at 2,000 (Chromium 158 on Linux, 2026-12-24).
+       Cost: browser cuts longer paste, and gives no notice.
        No doctype, html, head or body: provider of page wraps it. -->
 <title>rictadni tags</title>
 <meta name="claude:search" content="A tagger whose tags are lojban words. A person names a thing,
@@ -258,7 +261,7 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
         <div class="strip">
           <ul id="tags" class="strip" aria-labelledby="tags-heading"></ul>
           <input id="entry" class="entry" type="text" spellcheck="false" autocomplete="off"
-            autocapitalize="off" lang="jbo" placeholder="add gismu or lujvo"
+            autocapitalize="off" lang="jbo" maxlength="500" placeholder="add gismu or lujvo"
             aria-label="Add tags: gismu or lujvo, space apart, then Enter">
         </div>
         <p id="problem" class="problem" role="alert" hidden></p>
@@ -315,7 +318,8 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
     <div id="palette" class="palette" role="dialog" aria-modal="true" aria-label="Find things">
       <label class="find-row"><span class="hidden-text">Find things by gismu, lujvo or
         English</span><input id="query" type="text" spellcheck="false" autocomplete="off"
-        autocapitalize="off" placeholder="Find by gismu, lujvo or English" role="combobox"
+        autocapitalize="off" maxlength="500" placeholder="Find by gismu, lujvo or English"
+        role="combobox"
         aria-expanded="true" aria-controls="found" aria-autocomplete="list"><kbd
         aria-hidden="true">Esc</kbd></label>
       <div class="palette-body">
