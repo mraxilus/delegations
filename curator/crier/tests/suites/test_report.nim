@@ -363,6 +363,23 @@ suite "Report":
     expect RangeDefect: discard Span(column: negative)
 
 
+  test "span of each width a `Natural` holds renders, and stops at end of line":
+    # Case as found by review of #1636: span of `Natural.high` overflowed sum of column and span.
+    for width in [0, 1, 3, 4, 1_000, Natural.high - 1, Natural.high]:  # Domain: edges of type.
+      let
+        primary = Notice(
+          path: "a.nim", line: 1, column: 2, span: width, rule: "r", source: some("abc")
+        )
+        second = Notice(
+          path: "a.nim", line: 1, column: 1, rule: "r", source: some("abc"),
+          spans_secondary: @[Span(column: 2, span: width)],
+        )
+      check primary.render(Form.Terminal).splitLines[^1] ==
+        "       │  " & "─".repeat(max(min(width, 2), 1))  # marker stops at end of line
+      check second.render(Form.Terminal).splitLines[^1] ==
+        "       │ ─" & "┄".repeat(max(min(width, 2), 1))
+
+
 
 suite "Optional parts":
   test "both examples of ruling of 2026-11-30 on #1016 print line for line, color aside":
