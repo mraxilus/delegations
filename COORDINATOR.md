@@ -64,6 +64,11 @@ works in one folder, as `CURATOR.md` says. A second root coordinator would prese
 queue, and the Architect would again move between two places.
 
 So a new root coordinator starts from the `architect` label, and never from a list of its own.
+
+Its hooks read no message of an earlier thread. So the coordinator before it posts the last line of
+numbers of acts that `prompt` printed, on the issue that hands over. The new one gives its first
+acts from that line.
+
 Only the Architect starts a coordinator of an effort, and likely tells you when it does. You start
 none, because each delegate that you start holds one project (Start a delegate). Nothing checks
 how many coordinators work. The Architect holds it by starting each one.
@@ -354,7 +359,8 @@ Its parts come in this order, and a part with nothing in it does not show:
 3. **`**Waits on you**`**, over one table. Its columns are `#`, `Delegate`, `You do` and
    `Since (UTC)`.
    - `#` holds the number of the act, as `C58`, which the messages of Give what waits give it. An
-     item that the Architect put off holds `Put off` there, and comes last.
+     item that the Architect put off holds `Put off` there, and comes last. Its cell `You do` then
+     opens with the number, as `C14: …`.
    - `Delegate` holds the role string, as a link to the live thread. Build each link from the live
      threads at each sign-off, since a handover archives the thread before it.
    - `You do` names the act, and links its pull request or card.
@@ -393,8 +399,11 @@ Each message holds these parts, in this order:
 2. **`**Why together:**`** is one line, for a group of two delegates or more alone.
 3. **The table of acts** has the columns `#`, `Delegate`, `Act` and `What follows`. Merges come
    first, and open with `Merge`. Then come decisions, which open with `Decide`, then each other act.
-   - Its numbers run on over each message, so that one number names one act. A new act takes the
-     next number, and they start again at `C1` once no act waits.
+   - A new act takes the lowest free number above each number given that day, in UTC. So the
+     numbers of a day only rise, and show how much came. The first new act of a day takes `C1`.
+   - An open act keeps its number, also over midnight and while it is put off. A new act passes that
+     number by. The number of an act that finished is free again on the next day.
+   - The hook `prompt` prints your next numbers and each open act. Copy them, and count none.
    - Each number opens with the letter C, for coordinator, as `C58`. The items of a delegate and
      the issues have numbers too, so a bare number can name three things. Write the letter in each
      place, as `act C58` in a sentence. Read a bare number in an answer as the number of an act.
@@ -522,6 +531,7 @@ commit or a push from that branch shows that you did not follow this file. So th
 | --- | --- |
 | `start` | prints your role, the read order of this file, and the command that reads your queue |
 | `prompt` | prints the time of each message, and names `/groups` and `/triage all` |
+| `prompt` | prints the next numbers of acts, the highest one of the day and each open act |
 | `path` | refuses each write inside the clone |
 | `bash` | refuses each git command that writes, but `git fetch` and the fast-forward to `main` |
 | `bash` | refuses `git commit` and `git push`, and names `/refresh` |
@@ -555,6 +565,8 @@ turn opens with them:
 - a table whose columns differ from the columns of its section;
 - a cell `#` that holds neither a number as `C58` nor `Put off`, and a number out of order;
 - a cell `#` of the table of acts that holds anything but a number as `C58`;
+- a new act whose number is not the lowest free one above each number given that day;
+- an open act with another number than before, and one number over two acts;
 - a line `**Reply like:**` that names no act by its number, or that holds a bare number;
 - a cell `Delegate` whose link does not open with `https://claude.ai/code/session_`;
 - a cell `Since (UTC)` that holds more than a time, or a date and a time;
