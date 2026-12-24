@@ -52,7 +52,8 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   KEY_INDEX = "rictadni index"
     ## Hold key page keeps index under; sibling of `KEY_INDEX` of `app/page.nim`, written apart
     ##   so suite reads no code it tests (II.9).
-  KEY_NAME = "rictadni name"  ## Hold key page keeps name of thing under while form posts; sibling too.
+  KEY_NAME = "rictadni name"
+    ## Hold key page keeps name of thing under while form posts; sibling of `KEY_NAME` there.
   TEXT_UNREAD = "rictadni index 9\nnotes/text.md\tcukta\n"
     ## Hold text of storage page cannot read as index, i.e. of later version, in mode `served`.
   NAME_STORED = "notes/text.md"  ## Hold thing storage holds before page loads, and its name.

@@ -221,7 +221,8 @@ proc showProblem(text: string, words = "") =
 
 
 proc showNotice(text: string) =
-  ## Name last act in line of notice; empty text where it did nothing, since line of problem says so.
+  ## Name last act in line of notice; empty text where words were refused, since line of problem
+  ##   says why.
   TAGGING_PAGE.hosts.notice.textContent = cstring(text)
 
 
