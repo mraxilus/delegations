@@ -1633,6 +1633,105 @@ suite "Hooks":
     check checkGroupsWhole(whole.replace(table, table_before)).len == 1
 
 
+  test "list of delegates holds each live thread once, in its order (row 53 of #1525)":
+    # Form of message that coordinator gave on 2026-12-24 at 21:04 UTC, with fewer delegates.
+    const status = "SESSION_STATUS_"
+    func thread(id, state: string): string =
+      ## Write thread as list of threads gives it.
+      "{\"id\":\"session_" & id & "\",\"title\":\"curator/" & id & "\",\"session_status\":\"" &
+        status & state & "\"}"
+    func row(time, id: string): string =
+      ## Write row of delegate, with link to its thread.
+      "| " & time & " | [" & id & "](https://claude.ai/code/session_" & id & ") | Its work |\n"
+    proc turnListing(message: string; threads: openArray[string]; tool = "list_sessions"): Turn =
+      ## Read turn that lists threads by tool, then says message.
+      let
+        call = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use",
+          "id": "toolu_l", "name": "mcp__claude-code-remote__" & tool, "input": {}}]}}) & "\n"
+        listed = "Words of tool.\n    {\"ccr\":{\"data\":[" & threads.join(",") & "]}}\n"
+        result_list = $(%*{"type": "user", "message": {"content": [{"type": "tool_result",
+          "tool_use_id": "toolu_l", "content": [{"type": "text", "text": listed}]}]}}) & "\n"
+      (lineUser("Next.", "human") & call & result_list & lineSaid(message))
+        .parseTurn(is_coordinator = true)
+    proc read(message: string; threads: varargs[string]): seq[string] =
+      ## Read findings of message over threads that its turn lists.
+      checkListDelegates(message, message.turnListing(threads).threads).messages
+    const
+      ids = ["01A", "01B", "01C", "01D", "01E", "01F"]
+      working = "| When (UTC) | Delegate | Works on |\n| --- | --- | --- |\n"
+      inactive = "| Since (UTC) | Delegate | Last work |\n| --- | --- | --- |\n"
+      line_group = "One profiler that each project can import."
+      group_a = "### [Profilers (#1698)](https://x/issues/1698)\n\n" & line_group & "\n\n" &
+        working & row("**Ready**", "01A") & row("by 21:45", "01B") & row("21:45", "01A") & "\n"
+      group_b = "### [Lojban (#1605)](https://x/issues/1605)\n\nTools that share one tree.\n\n" &
+        working & row("**Overdue**", "01C") & row("22:45", "01C") & "\n"
+      own = "## On their own\n\n" & working & row("22:00", "01D") & row("27 Dec", "01A") &
+        row("by 3 Jan", "01D") & "\n"
+      rest = "## Inactive\n\n" & inactive & row("12:19", "01E") & row("12:02", "01E") &
+        row("12-23 13:08", "01F") & row("12-22 14:00", "01F") & "\n"
+      close = "**Waits on you:** C62.\n\n**Working:** my next read is at 21:45 UTC.\n"
+      whole = "It is done.\n\n## Groups\n\n" & group_a & group_b & own & rest & close
+    let live = ids.mapIt(thread(it, "IDLE")) & thread("01G", "ARCHIVED")
+    check read(whole, live).len == 0
+    check read(whole.replace("## Groups\n\n" & group_a & group_b, ""),
+      live[0], live[3], live[4], live[5]).len == 0  # no group
+    check read(whole.replace(rest, "").replace(own, ""), live[0 .. 2]).len == 0
+    check read("Nothing waits.\n", live).len == 0  # message of other kind
+    check read("```\n## Groups\n```\n", live).len == 0  # example inside fence
+    check read(whole, live & """{"id":"session_9","title":"coordinator","session_status":"X"}""")
+      .len == 0  # its own thread stands in no list
+    for (broken, part) in [
+      (whole.replace(line_group & "\n\n", ""), "says what group is for; got ``"),
+      (whole.replace(line_group, line_group & "\n\nTwo."), "says what group is for"),
+      (whole.replace(line_group, "word ".repeat(25) & "end."), "says what group is for"),
+      (whole.replace(group_b & own, own & group_b), "`curator/01C` in neither"),  # group too low
+      (whole.replace(own & rest, rest & own), "stand in order `## Groups`"),
+      (whole.replace(group_a & group_b, group_b & group_a), "stand in order of first row"),
+      (whole.replace(group_a, working & row("**Ready**", "01A") & "\n" & group_a), "of its own"),
+      (whole.replace(working & row("22:00", "01D"), "| When | Delegate | Works on |\n| --- | --- " &
+        "| --- |\n" & row("22:00", "01D")), "under `## On their own` has columns"),
+      (whole.replace("| Last work |", "| Work |"), "under `## Inactive` has columns"),
+      (whole.replace("| **Ready** |", "| Ready |"), "`**Ready**`, `19:35`"),
+      (whole.replace("| 22:45 |", "| 22:45 (21:00 to 23:00) |"), "`**Ready**`, `19:35`"),
+      (whole.replace("| 22:45 |", "| 12-24 22:45 |"), "`**Ready**`, `19:35`"),  # other table
+      (whole.replace("| 27 Dec |", "| 27 December |"), "`**Ready**`, `19:35`"),
+      (whole.replace("| 27 Dec |", "| Dec 27 |"), "`**Ready**`, `19:35`"),
+      (whole.replace("| 12:19 |", "| 12:19 UTC |"), "time, as `11:06`"),
+      (whole.replace("| **Ready** |", "| 23:00 |"), "that comes first"),
+      (whole.replace("| **Overdue** |", "| 23:00 |"), "that comes first"),
+      (whole.replace("| 22:00 |", "| 28 Dec |"), "that comes first"),
+      (whole.replace("| 27 Dec |", "| 4 Jan |"), "that comes first"),
+      (whole.replace("| 12:19 |", "| 12:01 |"), "stopped last"),
+      (whole.replace("| 12:19 |", "| 12-22 12:19 |"), "stopped last"),
+      (whole.replace("| 12-23 13:08 |", "| 12-22 13:08 |"), "stopped last"),
+      (whole.replace("| 12-23 13:08 |", "| 01-02 13:08 |").replace("12-22 14:00", "01-03 14:00"),
+        "stopped last"),
+      (whole.replace("| 12-22 14:00 |", "| 01-02 14:00 |"), "stopped last"),  # year turned
+      (whole.replace(close, "").strip & "\n" & row("12-01 09:00", "01A"), "`curator/01A` in both"),
+    ]:
+      checkpoint part
+      check broken != whole
+      check read(broken, live).anyIt(part in it)
+    check read(whole).anyIt("reads their threads first" in it)  # older list given again
+    for id in ids:  # each thread in no table, exhaustive
+      check read(whole.replace("session_" & id, "session_01H"), live) ==
+        @["each live thread stands above `## Inactive` or in it, and not in both; got `curator/" &
+          id & "` in neither (COORDINATOR.md, Give what waits)"]
+    # Stop logs it for coordinator alone.
+    let directory = createTempDir("delegations_", "_lists")
+    defer: removeDir(directory)
+    let path = directory / "log.jsonl"
+    check verdictStop(whole.turnListing([]), COORDINATOR, path, "t1", [], [], [], false) == ""
+    check "koch.delegate-list" in readFile(path)
+
+    # Transcript of other delegate that turn reads can quote its own list, which counts for none.
+    check whole.turnListing(live, "list_events").threads.len == 0
+    check whole.turnListing(live, "get_session").threads.len == ids.len
+
+    # Later state of one thread wins.
+    check read(whole, live & thread("01H", "RUNNING") & thread("01H", "ARCHIVED")).len == 0
+
+
   test "act that asks Architect for answer is refused, by each verb (row 48 of #1525)":
     # Case as found on 2026-12-24: act `Say yes` asked for leave to load mod, with no card.
     func act(cell: string): seq[string] =
