@@ -706,7 +706,7 @@ func counted(node: Node): int =
   ## lo klani be lo jgena poi na genvla gi'e zvati `node`
   if node.is_terminal: return 0
   result = 1
-  for child in node.children: result += child.counted
+  for k in 0 ..< node.children.len: result += node.children[k].counted
 
 
 proc toParagraph(text: string, is_placed: bool): Paragraph =
